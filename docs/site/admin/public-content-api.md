@@ -126,5 +126,5 @@ Errors are JSON, `{"error": "<message>"}`.
 | `400` | A bad paging value, for example `page=0`, `per_page=abc`, or the unknown parameter `limit` (the message says to use `per_page`). |
 | `404` | The switch is off, the content type or term kind is unknown, the entry is not listed, or the route does not exist. Also the site access modes above. |
 | `429` | The rate limit was hit. |
-| `503` | Maintenance mode is on. |
+| `503` | Maintenance mode is on, or the site settings that decide what is public could not be read. The API then lists nothing rather than guess, and the answer is not cached. Try again. |
 | `500` | The server failed to answer. Try again. |
