@@ -356,7 +356,7 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 	for i, step := range pl.Pages {
 		kp := pl.Kit.Pages[i]
 		schema := pageSchema(kp)
-		existing, err := d.Pages.GetPage(ctx, schema, kp.Slug)
+		existing, err := d.Pages.GetPage(ctx, nil, schema, kp.Slug)
 		if err != nil {
 			return err
 		}
@@ -497,7 +497,7 @@ func setHomepage(ctx context.Context, d Deps, pl *Plan, res *Result) error {
 	if i < 0 {
 		return nil
 	}
-	page, err := d.Pages.GetPage(ctx, pageSchema(pl.Kit.Pages[i]), pl.Homepage.Page)
+	page, err := d.Pages.GetPage(ctx, nil, pageSchema(pl.Kit.Pages[i]), pl.Homepage.Page)
 	if err != nil || page == nil {
 		return fmt.Errorf("homepage page %s: %w", pl.Homepage.Page, errors.Join(err, entity.ErrEntityNotFound))
 	}

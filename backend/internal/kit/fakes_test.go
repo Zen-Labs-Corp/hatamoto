@@ -280,8 +280,17 @@ func (f *fake) SetSchemaComments(_ context.Context, slug, order string, p commen
 
 // Pages
 
-func (f *fake) GetPage(_ context.Context, schema, slug string) (*entity.Entity, error) {
-	return f.pages[schema+"/"+slug], nil
+// pageKey keys a page by content type, parent and slug; a root page keeps the
+// plain "schema/slug" key.
+func pageKey(schema string, parent *uuid.UUID, slug string) string {
+	if parent == nil {
+		return schema + "/" + slug
+	}
+	return schema + "/" + parent.String() + "/" + slug
+}
+
+func (f *fake) GetPage(_ context.Context, parent *uuid.UUID, schema, slug string) (*entity.Entity, error) {
+	return f.pages[pageKey(schema, parent, slug)], nil
 }
 func (f *fake) CreatePublished(_ context.Context, in *entity.CreateEntityInput, _ *uuid.UUID) (*entity.Entity, error) {
 	if in.Slug == f.failPage {
@@ -289,10 +298,10 @@ func (f *fake) CreatePublished(_ context.Context, in *entity.CreateEntityInput, 
 		return nil, errors.New("page store down")
 	}
 	f.write("create page %s", in.Slug)
-	e := &entity.Entity{ID: uuid.New(), SchemaID: in.SchemaID, Name: in.Name, Slug: in.Slug, Attributes: in.Attributes, Status: entity.StatusPublished}
+	e := &entity.Entity{ID: uuid.New(), SchemaID: in.SchemaID, Name: in.Name, Slug: in.Slug, ParentID: in.ParentID, Attributes: in.Attributes, Status: entity.StatusPublished}
 	for slug, r := range f.schemas {
 		if r.s.ID == in.SchemaID {
-			f.pages[slug+"/"+in.Slug] = e
+			f.pages[pageKey(slug, in.ParentID, in.Slug)] = e
 		}
 	}
 	return e, nil

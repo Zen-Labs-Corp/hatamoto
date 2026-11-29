@@ -173,7 +173,7 @@ func (r *kitRig) apply(a Accepts) (*Plan, *Result) {
 
 func (r *kitRig) page(slug string) *entity.Entity {
 	r.t.Helper()
-	e, err := r.d.Pages.GetPage(context.Background(), "page", slug)
+	e, err := r.d.Pages.GetPage(context.Background(), nil, "page", slug)
 	if err != nil {
 		r.t.Fatal(err)
 	}

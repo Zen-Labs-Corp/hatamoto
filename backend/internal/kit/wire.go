@@ -127,8 +127,8 @@ func (a schemasAdapter) SchemaOrigin(ctx context.Context, slug string) (string, 
 
 type pagesAdapter struct{ e *entity.Service }
 
-func (a pagesAdapter) GetPage(ctx context.Context, schemaSlug, slug string) (*entity.Entity, error) {
-	e, err := a.e.GetEntityByParentSlug(ctx, nil, slug, schemaSlug)
+func (a pagesAdapter) GetPage(ctx context.Context, parent *uuid.UUID, schemaSlug, slug string) (*entity.Entity, error) {
+	e, err := a.e.GetEntityByParentSlug(ctx, parent, slug, schemaSlug)
 	if errors.Is(err, entity.ErrEntityNotFound) {
 		return nil, nil
 	}

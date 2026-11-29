@@ -400,7 +400,7 @@ func (pl *Plan) planPages(ctx context.Context, d Deps) error {
 		if schema == "" {
 			schema = "page"
 		}
-		e, err := d.Pages.GetPage(ctx, schema, kp.Slug)
+		e, err := d.Pages.GetPage(ctx, nil, schema, kp.Slug)
 		if err != nil {
 			return err
 		}
