@@ -153,7 +153,7 @@ func ValidIdentityAccount(s string) bool {
 const (
 	// data.seal: DataSealArgs -> DataSealResult
 	FnDataSeal = "data.seal"
-	// data.seal: DataOpenArgs -> DataOpenResult
+	// data.open: DataOpenArgs -> DataOpenResult
 	FnDataOpen = "data.open"
 )
 
