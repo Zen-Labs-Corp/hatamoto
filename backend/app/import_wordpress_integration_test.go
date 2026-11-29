@@ -371,8 +371,9 @@ func TestWordPressFixtureWXR_Integration(t *testing.T) {
 	}
 	rep := wpimport.Scan(dump, "wxr")
 	t.Log("\n" + rep.Summary())
-	if rep.SEOPlugin != "yoast" || !contains(rep.Forms, "Contact Form 7") || !contains(rep.PageBuilders, "Elementor") || rep.Shortcodes["acme_pricing_table"] != 1 {
-		t.Errorf("scan: seo=%q forms=%v builders=%v shortcodes=%v", rep.SEOPlugin, rep.Forms, rep.PageBuilders, rep.Shortcodes)
+	// The export carries the Contact Form 7 form, so its shortcode counts as imported, not removed.
+	if rep.SEOPlugin != "yoast" || rep.FormsImported != 1 || len(rep.Forms) != 0 || !contains(rep.PageBuilders, "Elementor") || rep.Shortcodes["acme_pricing_table"] != 1 {
+		t.Errorf("scan: seo=%q forms imported=%d forms=%v builders=%v shortcodes=%v", rep.SEOPlugin, rep.FormsImported, rep.Forms, rep.PageBuilders, rep.Shortcodes)
 	}
 	res := r.run(dump, true)
 	r.assertDone(dump, res, 10)
