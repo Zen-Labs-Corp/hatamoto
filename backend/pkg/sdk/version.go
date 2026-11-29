@@ -172,9 +172,14 @@ package sdk
 // commenter_session field of a public route response let a plugin sign visitors
 // in as commenters it vouches for, without an email. A plugin that uses them
 // declares ^0.29: an older host refuses the unknown permission.
-const Version = "0.29.0"
+//
+// 0.30.0 is additive over 0.29: the permission data.seal and the host functions
+// data.seal and data.open, which seal a plugin's own values with a key derived
+// from the server secret. A host that does not implement them answers
+// unknown_function. A plugin that relies on them declares ^0.30.
+const Version = "0.30.0"
 
 // CompatibleWith lists earlier versions whose plugins this SDK still serves.
 // Caret ranges before 1.0 stop at the next minor, so a purely additive minor
 // lists its predecessors here. 0.4 plugins were native Go.
-var CompatibleWith = []string{"0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.14.0", "0.15.0", "0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.22.2", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.27.1", "0.28.0", "0.28.1"}
+var CompatibleWith = []string{"0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.14.0", "0.15.0", "0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.22.2", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.27.1", "0.28.0", "0.28.1", "0.29.0"}
