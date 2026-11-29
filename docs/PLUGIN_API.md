@@ -706,7 +706,7 @@ A plugin that holds `data.seal` can keep a value of its own, such as an API toke
 SDK 0.30.0 defines these functions; a host that does not implement them answers `unknown_function`. A host that implements them answers:
 
 - `unavailable` when it has no sealing key (no server secret), and when a value does not open: it belongs to another plugin or another context, it was tampered with, or the server secret changed. One code covers both "no sealing key" and "does not open" on purpose: a plugin cannot tell these cases apart, so it learns nothing about why.
-- `invalid_argument` for a malformed `sealed` value, an empty or over-long `plaintext`, or a bad `context`.
+- `invalid_argument` for a malformed `sealed` value, an empty or over-long `plaintext`, or a bad `context`. Text that is not valid UTF-8 (raw bad bytes or a lone surrogate escape such as `\ud800`) in any argument is refused as `invalid_argument` rather than replaced.
 - `capability_denied` without the `data.seal` grant.
 
 ## Visitor and commenter keys (SDK 0.27)
