@@ -78,8 +78,8 @@ const idOf = async (q) => {
 const aboutId = await idOf("About");
 const postId = await idOf("QA Post 1");
 
-// AT-06: plugin UI frame without a ticket; control: the real frame of the plugin page loads with its ticket
-await admin.goto(`${base}${addr}/plugins/uiplug/settings`);
+// AT-06: plugin UI frame without a ticket; control: the real frame on the plugin screen loads with its ticket
+await admin.goto(`${base}${addr}/plugins/uiplug/app`);
 await admin.waitForSelector("iframe.hm-pluginframe", { state: "attached" });
 await admin.waitForTimeout(1000);
 const uiCtl = statusOf("/plugin-ui/uiplug/index.html", "admin").includes(200);
