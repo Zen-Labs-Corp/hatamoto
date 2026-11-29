@@ -75,8 +75,29 @@ func TestWordPressWizardImport_Integration(t *testing.T) {
 		}
 		return n
 	}
+	// The server's warnings and errors, printed (password redacted) only when the test fails,
+	// so a CI failure such as a public page answering 500 names its cause.
+	var logMu sync.Mutex
+	var logBuf bytes.Buffer
+	t.Cleanup(func() {
+		if !t.Failed() {
+			return
+		}
+		logMu.Lock()
+		defer logMu.Unlock()
+		out := logBuf.String()
+		if wpPass != "" {
+			out = strings.ReplaceAll(out, wpPass, "[redacted]")
+		}
+		t.Logf("server log (warnings and errors):\n%s", out)
+	})
+	logW := writerFunc(func(p []byte) (int, error) {
+		logMu.Lock()
+		defer logMu.Unlock()
+		return logBuf.Write(p)
+	})
 	newServer := func() *Server {
-		s := New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		s := New(cfg, db, slog.New(slog.NewTextHandler(logW, &slog.HandlerOptions{Level: slog.LevelWarn})))
 		if s.renderErr != nil {
 			t.Fatal(s.renderErr)
 		}
@@ -450,3 +471,8 @@ func scratchMigratedDB(t *testing.T, base string) string {
 	}
 	return u.String()
 }
+
+// writerFunc adapts a function to io.Writer.
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
