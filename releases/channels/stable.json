@@ -527,6 +527,25 @@
         }
       ],
       "halted": false
+    },
+    {
+      "version": "v1.4.7",
+      "record_sig": "d7effd9870698586:m9ezWfB+blnZhvBp2sMUncc4CFyBlgvAWY/3n/EvM73jlMyvFWmRHjNvwnEm0u/SBCbvwgFSZ2KDUchUmcSyDQ==",
+      "ramp": [
+        {
+          "from": "2026-12-06T21:55:00Z",
+          "pct": 5
+        },
+        {
+          "from": "2026-12-08T21:55:00Z",
+          "pct": 25
+        },
+        {
+          "from": "2026-12-10T21:55:00Z",
+          "pct": 100
+        }
+      ],
+      "halted": false
     }
   ],
   "yanked": []
