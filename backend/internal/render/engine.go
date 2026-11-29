@@ -812,6 +812,9 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	if consent != "" {
 		out = spliceHeadStart(out, consent) // first in <head>: the Consent Mode defaults precede every other script
 	}
+	if !bytes.Contains(out, []byte(`name="generator"`)) {
+		out = spliceHead(out, generatorMeta) // lets public crawlers (HTTP Archive) count Hatamoto sites
+	}
 	if !editor && !c.theme.NoPrefetch && !bytes.Contains(out, []byte(`type="speculationrules"`)) {
 		out = spliceHead(out, speculationRules())
 	}

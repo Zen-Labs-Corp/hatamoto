@@ -208,3 +208,13 @@ func TestSpliceHeadInsertsBeforeLastHeadClose(t *testing.T) {
 		t.Errorf("no head: %s", got)
 	}
 }
+
+func TestGeneratorMetaInHead(t *testing.T) {
+	out := renderSpeculation(t, "", &PageView{Path: "/", BaseURL: "https://x.io"})
+	if n := strings.Count(out, string(generatorMeta)); n != 1 {
+		t.Fatalf("want one generator tag, got %d", n)
+	}
+	if strings.Index(out, string(generatorMeta)) > strings.Index(out, "</head>") {
+		t.Error("generator tag not in head")
+	}
+}

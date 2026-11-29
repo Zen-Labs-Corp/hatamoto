@@ -53,3 +53,7 @@ var speculationBlock = sync.OnceValue(func() template.HTML {
 	}
 	return template.HTML(`<script type="speculationrules">` + string(b) + `</script>`) // #nosec G203 -- JSON encoded HTML-safe
 })
+
+// generatorMeta names the CMS without a version, so it reveals nothing an
+// attacker could match against advisories.
+const generatorMeta template.HTML = `<meta name="generator" content="Hatamoto">`
