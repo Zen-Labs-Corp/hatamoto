@@ -3,9 +3,13 @@ package pluginhost
 import (
 	"context"
 	"encoding/base64"
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/sdk"
 )
@@ -194,4 +198,50 @@ func TestSealNoSecret(t *testing.T) {
 	wantSealCode(t, doSeal(t, a, "a", "", "c"), sdk.ErrInvalidArgument)
 	wantSealCode(t, doSeal(t, a, "a", "v", ""), sdk.ErrInvalidArgument)
 	wantSealCode(t, doOpen(t, a, "a", "junk", "c"), sdk.ErrInvalidArgument)
+}
+
+func newSealRig(t *testing.T) *capaRig {
+	t.Helper()
+	logs := &lockedBuf{}
+	log := slog.New(slog.NewTextHandler(logs, nil))
+	engine := hooks.New(log)
+	rt, err := NewRuntime(log, engine, cacheDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { rt.Close(context.Background()) })
+	svc := entity.NewService(&memSchemas{}, &memEntities{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	rt.Configure(Config{Services: Services{Entities: svc, EntityWrites: svc, Sealer: NewSealer("test-secret")}, Scheduler: &fakeScheduler{}})
+	r := &capaRig{rt: rt, engine: engine, svc: svc, logs: logs}
+	r.load(t, func(m *sdk.Manifest) {
+		m.Permissions = append(m.Permissions, sdk.PermDataSeal)
+	})
+	return r
+}
+
+func TestSealCapDeniedUntilGranted(t *testing.T) {
+	r := newSealRig(t)
+	calls := map[string]any{
+		sdk.FnDataSeal: map[string]any{"plaintext": "v", "context": "c"},
+		sdk.FnDataOpen: map[string]any{"sealed": "x", "context": "c"},
+	}
+	for fn, args := range calls {
+		if o := r.do(t, fn, args); o.Code != sdk.ErrCapabilityDenied || o.Cap != sdk.PermDataSeal {
+			t.Errorf("%s: %+v", fn, o)
+		}
+	}
+	r.grant(t, sdk.PermDataSeal)
+	o := r.do(t, sdk.FnDataSeal, calls[sdk.FnDataSeal])
+	if o.Code != "" {
+		t.Fatalf("seal after grant: %+v", o)
+	}
+	var sealed sdk.DataSealResult
+	if err := jsonx.UnmarshalPinned(o.Result, &sealed); err != nil {
+		t.Fatal(err)
+	}
+	o = r.do(t, sdk.FnDataOpen, map[string]any{"sealed": sealed.Sealed, "context": "c"})
+	var opened sdk.DataOpenResult
+	if err := jsonx.UnmarshalPinned(o.Result, &opened); err != nil || o.Code != "" || opened.Plaintext != "v" {
+		t.Fatalf("open after grant: %+v %s %v", o, o.Result, err)
+	}
 }
