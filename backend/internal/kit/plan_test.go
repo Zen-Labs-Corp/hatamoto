@@ -2,6 +2,7 @@ package kit
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"slices"
 	"strings"
 	"testing"
@@ -340,7 +341,7 @@ func TestPlanChildOfNewParentIsCreate(t *testing.T) {
 		}
 	}
 
-	nested := &schemaRec{s: &entity.EntitySchema{ID: uuid.New(), Slug: "nested"}}
+	nested := &schemaRec{s: &entity.EntitySchema{ID: uuid.New(), Slug: "nested", Settings: jsontext.Value(`{"url_pattern":"/{path}"}`)}}
 	f.schemas["nested"] = nested
 	shop := &entity.Entity{ID: uuid.New(), SchemaID: nested.s.ID, Slug: "shop"}
 	f.pages["nested/shop"] = shop
@@ -356,6 +357,25 @@ func TestPlanChildOfNewParentIsCreate(t *testing.T) {
 	pl = mustPlan(t, f, kitPackage(t, withNestedPages))
 	if a := pageAction(pl, "details"); a != ActionKeep {
 		t.Errorf("details already under shop: %s", a)
+	}
+}
+
+func TestPlanRefusesChildInFlatSiteSchema(t *testing.T) {
+	for name, settings := range map[string]string{
+		"flat":          `{"url_pattern":"/{slug}"}`,
+		"flat override": `{"url_pattern":"/{slug}","overrides":[{"url_pattern":"/x/{slug}"}]}`,
+	} {
+		f := newFake(t).withRegistry(t)
+		f.schemas["nested"] = &schemaRec{s: &entity.EntitySchema{ID: uuid.New(), Slug: "nested", Settings: jsontext.Value(settings)}}
+		pl := mustPlan(t, f, kitPackage(t, withNestedPages))
+		if !hasText(pl.Refusals, "child page") {
+			t.Errorf("%s: refusals %v lack the child page", name, pl.Refusals)
+		}
+	}
+	f := newFake(t).withRegistry(t)
+	f.schemas["nested"] = &schemaRec{s: &entity.EntitySchema{ID: uuid.New(), Slug: "nested", Settings: jsontext.Value(`{"url_pattern":"/{slug}","overrides":[{"url_pattern":"/x/{path}"}]}`)}}
+	if pl := mustPlan(t, f, kitPackage(t, withNestedPages)); len(pl.Refusals) != 0 {
+		t.Errorf("nested override: refusals %v", pl.Refusals)
 	}
 }
 

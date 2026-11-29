@@ -220,7 +220,7 @@ func (k *Kit) validatePages(nested map[string]bool) (map[string]bool, error) {
 			case p.Homepage:
 				return nil, refuse("%s.parent: the homepage cannot be a child page", f)
 			case !nested[p.Schema]:
-				return nil, refuse("%s.parent: content type %q needs a kit url_pattern with {path} or {parent}", f, p.Schema)
+				return nil, refuse("%s.parent: content type %q is not nested; declare a kit content type whose settings.url_pattern has {path} or {parent}", f, p.Schema)
 			}
 		}
 		byslug[p.Slug] = p
