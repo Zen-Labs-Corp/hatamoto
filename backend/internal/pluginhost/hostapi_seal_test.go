@@ -195,6 +195,12 @@ func TestSealNoSecret(t *testing.T) {
 	good := sealedOf(t, doSeal(t, sealAPI(t, NewSealer("A")), "a", "v", "c"))
 	wantSealCode(t, doSeal(t, a, "a", "v", "c"), sdk.ErrUnavailable)
 	wantSealCode(t, doOpen(t, a, "a", good, "c"), sdk.ErrUnavailable)
+	// No secret and a value that does not open answer identically.
+	noSecret := doOpen(t, a, "a", good, "c")
+	wrongCtx := doOpen(t, sealAPI(t, NewSealer("A")), "a", good, "other")
+	if noSecret.Error.Code != wrongCtx.Error.Code || noSecret.Error.Message != wrongCtx.Error.Message {
+		t.Fatalf("no secret %+v differs from unopenable %+v", noSecret.Error, wrongCtx.Error)
+	}
 	wantSealCode(t, doSeal(t, a, "a", "", "c"), sdk.ErrInvalidArgument)
 	wantSealCode(t, doSeal(t, a, "a", "v", ""), sdk.ErrInvalidArgument)
 	wantSealCode(t, doOpen(t, a, "a", "junk", "c"), sdk.ErrInvalidArgument)

@@ -22,8 +22,9 @@ const (
 
 var maxSealedTextBytes = len(SealTextPrefix) + base64.StdEncoding.EncodedLen(sdk.MaxSealPlaintextBytes+sealOverhead)
 
-// errSealUnopenable is the one answer for every AEAD failure, so a caller
-// cannot tell a wrong plugin from a wrong context or a changed secret.
+// errSealUnopenable is the one answer for every data.open failure on a
+// well-formed value, so a caller cannot tell a wrong plugin from a wrong
+// context, a changed secret or no secret at all.
 var errSealUnopenable = herr(sdk.ErrUnavailable, "sealed value cannot be opened here (another plugin or context, a damaged value, or the site's secret changed)")
 
 // Sealer seals plugin values under a key derived from the server secret;
@@ -65,7 +66,7 @@ func (s *Sealer) open(plugin, sealContext, text string) ([]byte, error) {
 		return nil, errSealedMalformed()
 	}
 	if s == nil || len(s.key) == 0 {
-		return nil, unavailable("data.seal")
+		return nil, errSealUnopenable
 	}
 	plain, err := secretbox.Open(s.key, sealAAD(plugin, sealContext), blob)
 	if err != nil {
