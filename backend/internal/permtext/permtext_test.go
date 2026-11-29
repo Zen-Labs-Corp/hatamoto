@@ -157,3 +157,10 @@ func TestContractPermText(t *testing.T) {
 		t.Errorf("comments.read Help = %q", h)
 	}
 }
+
+func TestDataSealIsPlain(t *testing.T) {
+	tx := Lookup(sdk.PermDataSeal)
+	if tx.Help == "" || tx.Short != "" || tx.Warn {
+		t.Errorf("data.seal text = %+v, want help only and no warning", tx)
+	}
+}

@@ -50,6 +50,7 @@ var texts = map[string]Text{
 	sdk.PermPackagesInspect: {Help: "Download and check Hatamoto packages from the web"},
 	sdk.PermKV:              {Help: "Keep small values of its own"},
 	sdk.PermDB:              {Help: "Keep its own data tables"},
+	sdk.PermDataSeal:        {Help: "Encrypt values of its own with a key of this site and decrypt them again"},
 	sdk.PermBuilderData:     {Help: "Offer data sources to the page builder"},
 	sdk.PermEntitiesFilter: {
 		Help:  "Sees every page, post and draft when it is saved, and can change or refuse the save.",
