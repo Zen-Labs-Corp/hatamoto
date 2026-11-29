@@ -84,6 +84,8 @@ type Services struct {
 	CommentModerator CommentModerator
 	// CommentIdentity serves comments.identity.ensure/revoke; nil = unavailable.
 	CommentIdentity CommentIdentity
+	// Sealer serves data.seal/data.open; nil = unavailable (no server secret).
+	Sealer *Sealer
 	// Audit records a plugin's successful write on the owner-visible audit log; nil = not recorded.
 	Audit    func(ctx context.Context, action, target string, detail map[string]any)
 	Mail     Mailer
@@ -373,11 +375,17 @@ func (a *API) dispatch(ctx context.Context, plugin string, in []byte) (any, erro
 // decodeArgs strictly decodes args into T (unknown fields are an error: a typo
 // should not silently do nothing).
 func decodeArgs[T any](raw jsontext.Value) (T, error) {
+	return decodeArgsWith[T](raw)
+}
+
+// decodeArgsWith is decodeArgs plus extra decode options, applied last.
+func decodeArgsWith[T any](raw jsontext.Value, extra ...jsonv2.Options) (T, error) {
 	var v T
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return v, nil
 	}
-	if err := jsonx.Unmarshal(raw, &v, jsonx.PinnedUnmarshal, jsonv2.RejectUnknownMembers(true)); err != nil {
+	opts := append([]jsonv2.Options{jsonx.PinnedUnmarshal, jsonv2.RejectUnknownMembers(true)}, extra...)
+	if err := jsonx.Unmarshal(raw, &v, opts...); err != nil {
 		return v, herr(sdk.ErrInvalidArgument, "bad arguments: %v", err)
 	}
 	return v, nil
@@ -460,6 +468,10 @@ var hostFns = map[string]hostFn{
 	// SDK 0.29 functions (hostapi_identity.go).
 	sdk.FnCommentsIdentityEnsure: {perm: sdk.PermCommentsIdentity, run: fnCommentsIdentityEnsure},
 	sdk.FnCommentsIdentityRevoke: {perm: sdk.PermCommentsIdentity, run: fnCommentsIdentityRevoke},
+
+	// SDK 0.30 functions (hostapi_seal.go).
+	sdk.FnDataSeal: {perm: sdk.PermDataSeal, run: fnDataSeal},
+	sdk.FnDataOpen: {perm: sdk.PermDataSeal, run: fnDataOpen},
 }
 
 func fnPermissions(_ context.Context, a *API, e *callEnv, _ jsontext.Value) (any, error) {
