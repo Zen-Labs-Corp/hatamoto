@@ -263,3 +263,37 @@ func TestSealGoldenLiteral(t *testing.T) {
 	}
 	wantSealCode(t, doOpen(t, a, "b", golden, "golden-ctx"), sdk.ErrUnavailable)
 }
+
+func TestSealRefusesInvalidUTF8(t *testing.T) {
+	a := sealAPI(t, NewSealer("A"))
+	good := sealedOf(t, doSeal(t, a, "a", "v", "c"))
+	for name, args := range map[string]string{
+		"lone surrogate context":   `{"plaintext":"v","context":"a\ud800"}`,
+		"raw 0xFF in context":      "{\"plaintext\":\"v\",\"context\":\"a\xff\"}",
+		"raw 0xFF in plaintext":    "{\"plaintext\":\"v\xff\",\"context\":\"c\"}",
+		"lone surrogate plaintext": `{"plaintext":"\udc00","context":"c"}`,
+	} {
+		in := []byte(`{"fn":"` + sdk.FnDataSeal + `","args":` + args + `}`)
+		var resp sdk.CallResponse
+		if err := jsonx.UnmarshalPinned(a.Call(context.Background(), "a", in), &resp); err != nil {
+			t.Fatal(err)
+		}
+		if resp.OK || resp.Error == nil || resp.Error.Code != sdk.ErrInvalidArgument {
+			t.Errorf("seal %s: %+v", name, resp)
+		}
+	}
+	for name, args := range map[string]string{
+		"lone surrogate context": `{"sealed":"` + good + `","context":"a\ud800"}`,
+		"raw 0xFF in context":    `{"sealed":"` + good + "\",\"context\":\"a\xff\"}",
+		"raw 0xFF in sealed":     `{"sealed":"` + good + "\xff\",\"context\":\"c\"}",
+	} {
+		in := []byte(`{"fn":"` + sdk.FnDataOpen + `","args":` + args + `}`)
+		var resp sdk.CallResponse
+		if err := jsonx.UnmarshalPinned(a.Call(context.Background(), "a", in), &resp); err != nil {
+			t.Fatal(err)
+		}
+		if resp.OK || resp.Error == nil || resp.Error.Code != sdk.ErrInvalidArgument {
+			t.Errorf("open %s: %+v", name, resp)
+		}
+	}
+}

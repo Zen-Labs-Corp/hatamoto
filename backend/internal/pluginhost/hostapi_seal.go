@@ -84,8 +84,14 @@ func checkSealContext(c string) error {
 	return nil
 }
 
+// decodeSealArgs refuses invalid UTF-8 and lone surrogates instead of
+// turning them into U+FFFD, which would seal different bytes than were sent.
+func decodeSealArgs[T any](raw jsontext.Value) (T, error) {
+	return decodeArgsWith[T](raw, jsontext.AllowInvalidUTF8(false))
+}
+
 func fnDataSeal(_ context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
-	args, err := decodeArgs[sdk.DataSealArgs](raw)
+	args, err := decodeSealArgs[sdk.DataSealArgs](raw)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +112,7 @@ func fnDataSeal(_ context.Context, a *API, e *callEnv, raw jsontext.Value) (any,
 }
 
 func fnDataOpen(_ context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
-	args, err := decodeArgs[sdk.DataOpenArgs](raw)
+	args, err := decodeSealArgs[sdk.DataOpenArgs](raw)
 	if err != nil {
 		return nil, err
 	}

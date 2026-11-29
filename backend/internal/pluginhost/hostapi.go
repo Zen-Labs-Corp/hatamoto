@@ -375,11 +375,17 @@ func (a *API) dispatch(ctx context.Context, plugin string, in []byte) (any, erro
 // decodeArgs strictly decodes args into T (unknown fields are an error: a typo
 // should not silently do nothing).
 func decodeArgs[T any](raw jsontext.Value) (T, error) {
+	return decodeArgsWith[T](raw)
+}
+
+// decodeArgsWith is decodeArgs plus extra decode options, applied last.
+func decodeArgsWith[T any](raw jsontext.Value, extra ...jsonv2.Options) (T, error) {
 	var v T
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return v, nil
 	}
-	if err := jsonx.Unmarshal(raw, &v, jsonx.PinnedUnmarshal, jsonv2.RejectUnknownMembers(true)); err != nil {
+	opts := append([]jsonv2.Options{jsonx.PinnedUnmarshal, jsonv2.RejectUnknownMembers(true)}, extra...)
+	if err := jsonx.Unmarshal(raw, &v, opts...); err != nil {
 		return v, herr(sdk.ErrInvalidArgument, "bad arguments: %v", err)
 	}
 	return v, nil
