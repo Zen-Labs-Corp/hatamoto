@@ -159,8 +159,8 @@ func TestContractPermText(t *testing.T) {
 }
 
 func TestDataSealIsPlain(t *testing.T) {
-	tx := Lookup(sdk.PermDataSeal)
-	if tx.Help == "" || tx.Short != "" || tx.Warn {
-		t.Errorf("data.seal text = %+v, want help only and no warning", tx)
+	want := Text{Help: "Encrypt values of its own with a key of this site and decrypt them again"}
+	if tx := Lookup(sdk.PermDataSeal); tx != want {
+		t.Errorf("data.seal text = %+v, want %+v (help only, no warning)", tx, want)
 	}
 }
