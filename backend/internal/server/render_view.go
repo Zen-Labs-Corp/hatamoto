@@ -109,6 +109,20 @@ func (s *Server) seoSettings(ctx context.Context) *seo.Settings {
 	return &set
 }
 
+// seoSettingsOrErr is seoSettings for callers that must not guess: it returns
+// the read error instead of falling back to defaults. A warm or stale-but-real
+// cached copy still counts as a successful read (the store reports no error).
+func (s *Server) seoSettingsOrErr(ctx context.Context) (*seo.Settings, error) {
+	if s.seoStore == nil {
+		return nil, nil
+	}
+	set, err := s.seoStore.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &set, nil
+}
+
 // requestPath is the request path without a trailing slash ("/" stays "/").
 func requestPath(r *http.Request) string {
 	p := r.URL.Path
