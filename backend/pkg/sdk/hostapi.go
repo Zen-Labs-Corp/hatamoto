@@ -148,8 +148,8 @@ func ValidIdentityAccount(s string) bool {
 	return true
 }
 
-// Host functions of the SDK 0.30 contract. This SDK version defines them; a
-// host that does not implement them answers unknown_function.
+// Host functions of the SDK 0.30 contract (Hatamoto v1.4.7 and later). A plugin
+// that calls them declares ^0.30: an older host refuses the data.seal permission.
 const (
 	// data.seal: DataSealArgs -> DataSealResult
 	FnDataSeal = "data.seal"

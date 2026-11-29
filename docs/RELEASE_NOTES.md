@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased: plugins can seal their own values (SDK 0.30)
+
+- **What.** The permission `data.seal` and the host functions `data.seal` and `data.open` let a plugin keep a value of its own, such as an API token, encrypted at rest with AES-256-GCM under a key derived from the server secret and bound to the plugin and a context string. See [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030).
+- **Compatibility.** Additive. The SDK is 0.30.0; a plugin that relies on the functions declares `"sdk": "^0.30"`. Existing plugins are unaffected. When the server secret changes, values sealed before can no longer be opened, as with write-only settings.
+- **Migration.** None. **Rollback floor:** unchanged for the schema. An older binary does not know the `data.seal` permission, so rolling back below this release after a plugin was granted `data.seal` needs that plugin removed first.
+
 ## Unreleased: a read-only public content API, off by default
 
 - **What.** Three `GET` routes under `/api/v1/public` give other programs the published content as JSON: `content/{schema}` (a page of entries), `content/{schema}/{slug}` (one entry) and `terms/{kind}` (terms with their entry counts). An entry has `id`, `schema`, `slug`, `url`, `title`, `excerpt`, `published_at`, `updated_at`, `author` and `terms`. Lists page with `page` and `per_page` (1 to 100) and answer `meta` with the totals. Answers are cached for 60 seconds, carry a weak `ETag` and honour `If-None-Match`. The owner turns the API on in **Settings > Integrations > Public content API**. See [Public content API](site/admin/public-content-api.md).
