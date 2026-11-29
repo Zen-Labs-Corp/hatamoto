@@ -1,4 +1,4 @@
-# Plugin API (SDK 0.29)
+# Plugin API (SDK 0.30)
 
 Compatibility promises for everything on this page: [STABILITY.md](../STABILITY.md).
 
@@ -169,13 +169,13 @@ still navigate itself once, so a plugin UI can leak what it can read (what the
 bridge returned to it) through that navigation; the CSP cannot stop it. Install
 only plugins you trust with what their page can see.
 
-The contract is the Go module `hatamoto.dev/sdk` (version `0.29.0`; plugins built for `^0.5` to `^0.28.1` still load, unless they request a removed write permission):
+The contract is the Go module `hatamoto.dev/sdk` (version `0.30.0`; plugins built for `^0.5` to `^0.29` still load, unless they request a removed write permission):
 hook names, payload types and the manifest. Its subpackage `sdk/guest` is the
 Go guest layer. Any language with an [Extism PDK](https://extism.org/docs/concepts/pdk)
 can write a plugin from this document alone.
 
 ```sh
-go get hatamoto.dev/sdk@v0.29.0
+go get hatamoto.dev/sdk@v0.30.0
 ```
 
 SDK 0.19.0 ships with Hatamoto `v1.1.0`, which serves every range back to `^0.5`. Declare the oldest range your plugin needs, so it also loads on older servers. The `site.scripts` permission belongs to SDK 0.12.0, but the range you declare does not gate it: hosts from v0.30.0 accept it under any range and enforce it, older hosts reject it as unknown.
@@ -185,7 +185,7 @@ answers `?go-get=1` with a `go-import` meta tag pointing at the code repository
 (`deploy/caddy/hatamoto.dev.caddy`), so the import path never changes when the
 repository moves. `hatamoto.dev/sdk` is the public repository
 [Zen-Labs-Corp/hatamoto-sdk](https://github.com/Zen-Labs-Corp/hatamoto-sdk), a root module with
-plain release tags: version `0.29.0` is the git tag `v0.29.0`. The core repository stays
+plain release tags: version `0.30.0` is the git tag `v0.30.0`. The core repository stays
 the source of truth for the code (`backend/pkg/sdk`); `scripts/publish-sdk.sh` exports that
 directory to the SDK repository and tags it `v<Version>` (the `Version` constant in
 `version.go`), or `--tag v<Version>-rc.N` for a release candidate of the same tree. Send SDK changes to core. Core release tags are plain `vX.Y.Z` too, in a
@@ -514,7 +514,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 |---|---|
 | `name` | `^[a-z][a-z0-9-]{1,39}$`; equals the directory name. `browse`, `security`, `webhooks`, `gtm` and `google-analytics` are reserved: a new install under them is refused (the admin serves `/plugins/browse` and `/plugins/security`), while a plugin already installed as `browse` or `security` can still be updated and uninstalled, and one already installed as `webhooks`, `gtm` or `google-analytics` can only be uninstalled |
 | `version` | the plugin's own semver |
-| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.29.0 and also serves `^0.5` to `^0.28.1` plugins |
+| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.30.0 and also serves `^0.5` to `^0.29` plugins |
 | `license` | `""` (default) or `"commercial"` (SDK 0.26). A commercial plugin installs and runs only on a host whose edition registered a plugin key (`edition.RegisterPluginKey`), is signed by that key and is entitled (`edition.PluginEntitled`). Declare `"sdk": "^0.26"` or later: an older host ignores the field, so install refuses a range that admits one. A new install refuses any other value (`"Commercial"`, `"MIT"`, an object); a plugin already installed with one keeps loading as a normal plugin, because only the exact string `"commercial"` has meaning when a manifest is loaded |
 | `description` | optional |
 | `config` | string map readable in the guest (`pdk.GetConfig`) |
@@ -571,6 +571,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `entities.write.own` | `entities.create`, `entities.update`, `entities.delete` on the one content type declared in `entity_schema`, and only on entries the plugin created (SDK 0.27, declare `^0.27`). A warning permission: entries publish at once, without the owner's review. 60 writes per minute per plugin, burst 20, fixed and not owner-tunable; audit actions `plugin.entity.create`, `plugin.entity.update`, `plugin.entity.delete`. An update that newly asks for it needs the owner's confirmation and clears the grants |
 | `comments.moderate` | `comments.mark_dead`, `comments.restore`, `comments.set_rank`, `comments.set_viewer`, only for comments on the plugin's own `entity_schema` (SDK 0.27, declare `^0.27`). A warning permission: it changes what visitors see without the owner's review. It cannot post comments or touch other content types. Same limiter as `entities.write.own` (60 per minute per plugin, burst 20, fixed); audit action `plugin.comment.moderate`. An update that newly asks for it needs the owner's confirmation and clears the grants |
 | `comments.identity` | `comments.identity.ensure`, `comments.identity.revoke`, and the `commenter_session` field of a public route response (SDK 0.29, declare `^0.29`). A warning permission: the plugin decides who may comment as which commenter, with no email involved. The manifest must also ask for `comments.read` and declare `entity_schema` (which needs `entities.write.own`), else it is refused at load. Same writes limiter as `entities.write.own` (60 per minute per plugin, burst 20, fixed, one token per call); audit action `plugin.comment.identity` (`ensure`, `link` and `revoke` are the recorded events, in `detail.fn`; the raw account is never logged or audited). An update that newly asks for it needs the owner's confirmation and clears the plugin's grants |
+| `data.seal` | `data.seal`, `data.open` (SDK 0.30, declare `^0.30`). Not a warning permission. It has no manifest dependencies. |
 
 ## Host functions
 
@@ -612,6 +613,8 @@ Error codes: `capability_denied` (the error also has `capability`: the missing p
 | `comments.set_viewer` (`sdk.FnCommentsSetViewer`, SDK 0.27) | `{ "commenter_key", "show_dead" }` | `{}`. Stores the show-dead flag for that commenter; it affects only the plugin's own content type and takes effect within 30 seconds. `show_dead` false clears the flag. Needs `comments.moderate` |
 | `comments.identity.ensure` (`sdk.FnCommentsIdentityEnsure`, SDK 0.29) | `{ "account" }`: 1 to 128 bytes of text without control characters, an id that is stable in the plugin (for example `u_42`) | `{ "commenter_key" }`. Idempotent: the same account always gives the same commenter and key; the first call creates a commenter with no email. The key is this plugin's `commenter_key` for it. A fresh key may take up to about 2 seconds to resolve in `comments.by_author` and `comments.set_viewer` (an unknown key is an empty page or ignored until then). Needs `comments.identity`; writes limiter |
 | `comments.identity.revoke` (`sdk.FnCommentsIdentityRevoke`, SDK 0.29) | `{ "account" }` | `{ "revoked" }`. Signs the account's commenter out in every browser; it signs in again with `commenter_session`. An account the plugin has no commenter for gives `false`. Needs `comments.identity`; writes limiter |
+| `data.seal` (`sdk.FnDataSeal`, SDK 0.30) | `{ "plaintext", "context" }`: `plaintext` is 1 to 65536 bytes of UTF-8 text (`sdk.MaxSealPlaintextBytes`; encode binary as base64 first), `context` is 1 to 128 bytes of text without control characters (`sdk.MaxSealContextBytes`, `sdk.ValidSealContext`) | `{ "sealed" }`: opaque text, store it as is. Needs `data.seal` |
+| `data.open` (`sdk.FnDataOpen`, SDK 0.30) | `{ "sealed", "context" }` | `{ "plaintext" }`. Needs `data.seal` |
 | `settings.get` | `{}` | the plugin's own settings object, schema defaults merged in (write-only values included: they are the plugin's own secrets; one that cannot be read is left out) |
 | `log` | `{ "level": "debug|info|warn|error", "message" }` | `{}`. At most 10 lines/s (burst 20), then `rate_limited`; messages are cut at 4 KiB |
 | `mail.send` | `{ "to": [1..10 plain addresses], "subject", "text"?, "html"? }` | `{ "sent": n }`. Goes through the site's mail service and From identity; owner-set recipients per hour (default 360, which is 6 a minute; 1 to 3600, set by the owner on the plugin Permissions tab; burst clamp(N/36, 10, 100), so a very low quota still allows a short burst of up to 10; one token per recipient), then `rate_limited` "mail quota (N recipients per hour) reached"; `unavailable` when mail is not configured. The plugin cannot change the limit |
@@ -695,6 +698,16 @@ Menu items: `link_type` is `entity`, `custom`, `external`, `archive` or `none`. 
 **packages.inspect** (SDK 0.21) downloads one package and returns a verdict; it needs the `packages.inspect` permission. It reaches only the hosts `http.fetch` may reach: the URL host must match the manifest's `allowed_hosts` (a `*` entry counts only with the `http.fetch.any` grant, and during the fetch phase of a run only the hosts the owner confirmed for that run count), and so must the host of every redirect hop; a host outside the list is `blocked`, as for `http.fetch`. A package on a GitHub release therefore needs `github.com` and the host GitHub redirects release downloads to, currently `release-assets.githubusercontent.com` (older links used `objects.githubusercontent.com`), in `allowed_hosts`. `url` must be `https` (`invalid_argument` if it is another scheme or empty, or longer than 2,048 bytes). Credentials in the URL, a port other than 443 or a missing host are `blocked`. The host resolves the name itself and refuses non-public addresses and every redirect hop that is not https on port 443 (`blocked`), exactly like `http.fetch`. The host runs at most two inspections at once (`rate_limited` "busy" while both are taken); a call that gets a slot then spends one token of the plugin's `http.fetch` rate limit (`rate_limited`). The whole call is subject to the 15 s host call ceiling (`timeout`). The archive is read up to 64 MiB; a longer body stops the read and is reported as a problem. `signer_key` is the base64 ed25519 public key the package is expected to be signed by; without it the signature is not accepted. The result is never an error for a bad package: an unreachable URL, a non-2xx answer ("download answered 404"), an oversized or corrupt archive, an unsigned package, a signature by another key (the problem names the package's own signer id, also returned as `signer_key_id`) or a changed file all give `signature_ok: false` and one or more strings in `problems` (never null). `kind`, `name`, `version`, `sdk`, `permissions`, `allowed_hosts` and `description` come from the package manifest and are filled only when the archive parsed; `kind` is `plugin`, `theme` or `kit` (a kit is applied with `hatamoto kit apply`, never installed); there is no `title`. `sha256` and `size` describe the archive. The package body, or any part of it, is never returned or logged, and nothing is installed.
 
 **Registry helper (SDK 0.21).** The package `hatamoto.dev/sdk/registry` has the types of a registry index (`Index`, `Entry`, `Revocation`) and `registry.SignIndex(index, privateKey)`, which signs an index JSON document into the same signed envelope the server verifies, byte for byte the same as the server's own signer, plus `registry.KeyID(publicKey)`. It uses the standard library only, so a plugin can import it. `Index.Revoked`, `Revocation` and `Entry.SignerKey` are enforced for the developer index only: a revocation there disables (does not delete) the installed developer package on the next read of that index, which happens about every 6 hours while a developer package is installed. The first-party registry ignores them.
+
+### Sealed values of a plugin (SDK 0.30)
+
+A plugin that holds `data.seal` can keep a value of its own, such as an API token or a note, encrypted at rest. `data.seal` returns an opaque text; it starts with a version marker chosen by the host, so the host can read a value sealed under an older algorithm after a later change; the plugin must treat the text as opaque and never parse it. The plugin stores it wherever it likes (a `kv` entry, a column of its own table) and gives it back to `data.open` later. The value is sealed with AES-256-GCM under a key derived from the server secret and bound to the plugin and to the `context` string, so another plugin, or the same plugin with another context, cannot open it. Use one context per kind of value (for example `api-token`). The key has the same lifecycle as write-only settings (see "Secrets are write-only settings"): when the server secret changes, values sealed before can no longer be opened.
+
+SDK 0.30.0 defines these functions; a host that does not implement them answers `unknown_function`. A host that implements them answers:
+
+- `unavailable` when it has no sealing key (no server secret), and when a value does not open: it belongs to another plugin or another context, it was tampered with, or the server secret changed. One code covers both "no sealing key" and "does not open" on purpose: a plugin cannot tell these cases apart, so it learns nothing about why.
+- `invalid_argument` for a malformed `sealed` value, an empty or over-long `plaintext`, or a bad `context`.
+- `capability_denied` without the `data.seal` grant.
 
 ## Visitor and commenter keys (SDK 0.27)
 

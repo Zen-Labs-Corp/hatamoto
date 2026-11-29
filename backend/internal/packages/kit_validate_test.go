@@ -51,6 +51,12 @@ func pluginGrant(g string) string {
 	return `"plugins":[{"name":"example-board","range":"^1","grant":` + g + `}]`
 }
 
+const nestedSchema = `"schemas":[{"slug":"nested","name":"Nested","schema":{"type":"object"},"settings":{"url_pattern":"/{path}"}}]`
+
+func nestedPages(extra string) string {
+	return `,` + nestedSchema + `,"pages":[{"slug":"shop","name":"Shop","schema":"nested"}` + extra + `]`
+}
+
 func TestKitValidate(t *testing.T) {
 	bigBlock := `{"type":"rich-text","props":{"html":"` + strings.Repeat("a", MaxKitPageBytes) + `"}}`
 	smallBlock := `{"type":"rich-text","props":{"html":"` + strings.Repeat("a", MaxKitPageBytes-200) + `"}}`
@@ -105,6 +111,25 @@ func TestKitValidate(t *testing.T) {
 		{"two homepage pages", kitWith(`,"pages":[{"slug":"a","name":"A","homepage":true},{"slug":"b","name":"B","homepage":true}]`), false},
 		{"homepage mismatch", kitWith(`,"pages":[{"slug":"a","name":"A","homepage":true},{"slug":"b","name":"B"}],"switches":{"homepage":"b"}`), false},
 		{"homepage match", kitWith(`,"pages":[{"slug":"a","name":"A","homepage":true}],"switches":{"homepage":"a"}`), true},
+		{"child page ok", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop"}`)), true},
+		{"parent missing", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"nope"}`)), false},
+		{"parent listed later", kitWith(`,` + nestedSchema + `,"pages":[{"slug":"details","name":"D","schema":"nested","parent":"shop"},{"slug":"shop","name":"Shop","schema":"nested"}]`), false},
+		{"self parent", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"details"}`)), false},
+		{"grandchild", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop"},{"slug":"more","name":"M","schema":"nested","parent":"details"}`)), false},
+		{"parent schema mismatch", kitWith(nestedPages(`,{"slug":"details","name":"D","parent":"shop"}`)), false},
+		{"child homepage", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop","homepage":true}`)), false},
+		{"switches.homepage names a child", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop"}`) + `,"switches":{"homepage":"details"}`), false},
+		{"switches.homepage names the parent", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop"}`) + `,"switches":{"homepage":"shop"}`), true},
+		{"child of builtin page type", kitWith(`,"pages":[{"slug":"shop","name":"Shop"},{"slug":"details","name":"D","parent":"shop"}]`), false},
+		{"child on slug pattern", kitWith(`,` + storySchema(`{"url_pattern":"/{slug}"}`) + `,"pages":[{"slug":"shop","name":"Shop","schema":"story"},{"slug":"details","name":"D","schema":"story","parent":"shop"}]`), false},
+		{"child on parent pattern", kitWith(`,` + storySchema(`{"url_pattern":"/{parent}/{slug}"}`) + `,"pages":[{"slug":"shop","name":"Shop","schema":"story"},{"slug":"details","name":"D","schema":"story","parent":"shop"}]`), true},
+		{"bad parent slug", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"Shop/"}`)), false},
+		{"32 pages with children", kitWith(nestedPages(`,` + repeatJSON(31, func(i int) string {
+			return fmt.Sprintf(`{"slug":"c%d","name":"C","schema":"nested","parent":"shop"}`, i)
+		}))), true},
+		{"33 pages with children", kitWith(nestedPages(`,` + repeatJSON(32, func(i int) string {
+			return fmt.Sprintf(`{"slug":"c%d","name":"C","schema":"nested","parent":"shop"}`, i)
+		}))), false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -139,6 +164,13 @@ func TestKitJSONSizeLimit(t *testing.T) {
 func TestKitErrorsNameTheField(t *testing.T) {
 	_, err := parseKit([]byte(kitWith(`,"menus":[{"location":"header","name":"H","items":[{"label":"x","url":"nope"}]}]`)))
 	if err == nil || !strings.Contains(err.Error(), "menus[0].items[0].url") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestKitParentErrorNamesTheField(t *testing.T) {
+	_, err := parseKit([]byte(kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"nope"}`))))
+	if err == nil || !strings.Contains(err.Error(), "pages[1].parent") {
 		t.Fatalf("err = %v", err)
 	}
 }

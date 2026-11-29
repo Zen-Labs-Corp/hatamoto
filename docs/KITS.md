@@ -91,10 +91,11 @@ owner edits or deletes like any other.
 | `schemas[].name` | string | display name | required |
 | `schemas[].schema` | object | a JSON Schema object | required |
 | `schemas[].settings` | object | `url_pattern` and `comments` (see Rules) | none |
-| `pages` | array of `{slug, name, schema, blocks, homepage}` | at most 32; each page document at most 64 KiB | none |
+| `pages` | array of `{slug, name, schema, parent, blocks, homepage}` | at most 32; each page document at most 64 KiB | none |
 | `pages[].slug` | string | the page slug rule | required |
 | `pages[].name` | string | display name | required |
 | `pages[].schema` | string | the content type slug, normally `page` | `page` |
+| `pages[].parent` | string | slug of an earlier page of this kit; the page is created as its child. One level (the parent has no parent), same content type, not the homepage; the content type must be a kit schema whose `url_pattern` has `{path}` or `{parent}` (the built-in `page` type is kept as the site has it, `/{slug}`) | none |
 | `pages[].blocks` | array of `{type, props}` | within the 64 KiB page document | none |
 | `pages[].homepage` | boolean | a request, needs the owner's tick | `false` |
 | `menus` | array of `{location, name, items}` | at most 24 items each | none |
@@ -111,7 +112,13 @@ owner edits or deletes like any other.
   [URL_PATTERNS.md](URL_PATTERNS.md)). A pattern ending in `{id}` is refused.
 - Unknown top-level keys refuse the kit.
 - Limits: at most 16 schemas, 32 pages (each page document at most 64 KiB),
-  24 items per menu, and 8 plugins and 8 themes.
+  24 items per menu, and 8 plugins and 8 themes. Child pages count toward the
+  32 pages.
+- Page slugs are unique in the whole kit, also between a parent and its
+  children.
+- A kit that uses `pages[].parent` is refused by an older Hatamoto with an
+  unknown key `parent`, before its `sdk` range is read. Declare an `sdk` range
+  the new core serves (for example `^0.30`) to record the requirement.
 - A `range` is checked against the single version the registry lists for that
   name. A mismatch refuses the kit.
 - `grant: "all"` grants every permission in the plugin's manifest **except**
@@ -129,6 +136,16 @@ owner edits or deletes like any other.
   and the message names the missing features. A `switches.comment_policy` entry
   for a feature not listed in `requires` is skipped, with a message.
 
+A child page is declared after its parent:
+
+```json
+{"slug": "shop", "name": "Shop", "schema": "nested"},
+{"slug": "details", "name": "Details", "schema": "nested", "parent": "shop"}
+```
+
+With a `nested` schema whose `url_pattern` is `/{path}`, the second page is
+served at `/shop/details`.
+
 ## Ownership of a content type
 
 When a kit plugin declares `entity_schema` with the slug of a kit `schemas`
@@ -137,8 +154,8 @@ that entry's `settings`.
 
 ## Apply
 
-Apply is ensure-by-key: a schema by its slug, a page by its slug, a menu by its
-location. A kit never overwrites something the owner edited. The order is fixed:
+Apply is ensure-by-key: a schema by its slug, a page by its slug and parent, a menu by
+its location. A kit never overwrites something the owner edited. The order is fixed:
 
 1. Resolve and inspect all packages first.
 2. Plugins.
@@ -153,9 +170,12 @@ location. A kit never overwrites something the owner edited. The order is fixed:
 ### Apply in detail
 
 - **Ensure by key.** A content type is found by its slug, a page by its slug
-  (inside its content type), a menu by its location. Missing: created. Present:
+  and parent (inside its content type), a menu by its location. Missing: created. Present:
   **kept**, which means left exactly as the owner has it; nothing is
-  overwritten, reordered or republished. Content types that exist but lack some
+  overwritten, reordered or republished. A child page is looked up under its
+  kit parent: if the owner deleted the parent, it is created again and the
+  child is created under it; a child the owner moved elsewhere is created again
+  under the kit parent, as a deleted page is. Content types that exist but lack some
   of the kit's `settings` are kept as they are; the exception is a content type
   created by a kit plugin (`entity_schema`), see below.
 - **Plugins and themes** that are already installed are kept, at the installed

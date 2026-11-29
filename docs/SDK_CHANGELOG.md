@@ -2,6 +2,10 @@
 
 Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current contract is [PLUGIN_API.md](PLUGIN_API.md); the compatibility promises are in [STABILITY.md](../STABILITY.md). Minor versions are additive unless an entry says otherwise; before 1.0 a breaking change bumps the minor.
 
+## 0.30.0
+
+New: the permission `data.seal` and the host functions `data.seal` and `data.open`, which seal a plugin's own values (see [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030)). A host that does not implement them answers `unknown_function`. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission. The host reports `0.30.0`, so declare `"sdk": "^0.30"`.
+
 ## 0.29.0
 
 New: the permission `comments.identity`, the host functions `comments.identity.ensure` and `comments.identity.revoke`, and the `commenter_session` field of a public route response (see [Commenter sign-in by a plugin](PLUGIN_API.md#commenter-sign-in-by-a-plugin-sdk-029)). A plugin that relies on them declares `^0.29`: an older host refuses the unknown permission. The host reports `0.29.0`, so declare `"sdk": "^0.29"`.

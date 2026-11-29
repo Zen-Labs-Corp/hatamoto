@@ -38,10 +38,10 @@ type Schemas interface {
 	SchemaOrigin(ctx context.Context, slug string) (string, error)
 }
 
-// Pages is the page store. GetPage looks a slug up inside one content type and
-// returns (nil, nil) when it is free.
+// Pages is the page store. GetPage looks a slug up under parent (nil = a root page)
+// inside one content type and returns (nil, nil) when it is free.
 type Pages interface {
-	GetPage(ctx context.Context, schemaSlug, slug string) (*entity.Entity, error)
+	GetPage(ctx context.Context, parent *uuid.UUID, schemaSlug, slug string) (*entity.Entity, error)
 	CreatePublished(ctx context.Context, in *entity.CreateEntityInput, by *uuid.UUID) (*entity.Entity, error)
 }
 

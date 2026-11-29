@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
@@ -395,22 +396,69 @@ func (pl *Plan) isKitPlugin(name string) bool {
 }
 
 func (pl *Plan) planPages(ctx context.Context, d Deps) error {
+	ids := map[string]*uuid.UUID{} // kit slug -> id of the page on the site (nil: to be created)
 	for _, kp := range pl.Kit.Pages {
 		schema := kp.Schema
 		if schema == "" {
 			schema = "page"
 		}
-		e, err := d.Pages.GetPage(ctx, schema, kp.Slug)
+		step := ItemStep{Key: kp.Slug, Name: kp.Name, Action: ActionCreate}
+		var parent *uuid.UUID
+		if kp.Parent != "" {
+			if err := pl.checkNestedSite(ctx, d, schema, kp.Slug); err != nil {
+				return err
+			}
+			if parent = ids[kp.Parent]; parent == nil {
+				// The parent is new, so the child is too.
+				ids[kp.Slug] = nil
+				pl.Pages = append(pl.Pages, step)
+				continue
+			}
+		}
+		e, err := d.Pages.GetPage(ctx, parent, schema, kp.Slug)
 		if err != nil {
 			return err
 		}
-		step := ItemStep{Key: kp.Slug, Name: kp.Name, Action: ActionCreate}
+		ids[kp.Slug] = nil
 		if e != nil {
 			step.Action = ActionKeep
 			pl.Kept = append(pl.Kept, fmt.Sprintf("page '%s'", kp.Slug))
+			id := e.ID
+			ids[kp.Slug] = &id
 		}
 		pl.Pages = append(pl.Pages, step)
 	}
+	return nil
+}
+
+// checkNestedSite refuses a child page when the content type stays as the site
+// has it (the kit's settings are not applied to it) and the site's url_pattern,
+// or one of its overrides, has neither {path} nor {parent}: the child would be
+// stored under its parent but served flat. Same rule as entity_schema_nested.
+func (pl *Plan) checkNestedSite(ctx context.Context, d Deps, schema, page string) error {
+	i := slices.IndexFunc(pl.Schemas, func(s ItemStep) bool { return s.Key == schema })
+	if i < 0 || (pl.Schemas[i].Action != ActionKeep && pl.Schemas[i].Action != ActionFill) {
+		return nil
+	}
+	cur, err := d.Schemas.GetSchemaBySlug(ctx, schema)
+	if errors.Is(err, entity.ErrSchemaNotFound) {
+		return nil // a plugin of the kit creates it
+	}
+	if err != nil {
+		return err
+	}
+	st, err := cur.URLSettings()
+	if err != nil {
+		return err
+	}
+	nested := func(p string) bool { return strings.Contains(p, "{path}") || strings.Contains(p, "{parent}") }
+	if pl.Schemas[i].Action == ActionFill && st.URLPattern == "" {
+		return nil // the fill adds the kit's url_pattern, which validation checked
+	}
+	if nested(st.URLPattern) || slices.ContainsFunc(st.Overrides, func(o entity.SchemaURLOverride) bool { return nested(o.URLPattern) }) {
+		return nil
+	}
+	pl.refuse("page '%s' is a child page, but this site's content type '%s' has a url_pattern without {path} or {parent}", page, schema)
 	return nil
 }
 

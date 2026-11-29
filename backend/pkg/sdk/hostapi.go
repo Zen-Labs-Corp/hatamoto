@@ -148,6 +148,59 @@ func ValidIdentityAccount(s string) bool {
 	return true
 }
 
+// Host functions of the SDK 0.30 contract. This SDK version defines them; a
+// host that does not implement them answers unknown_function.
+const (
+	// data.seal: DataSealArgs -> DataSealResult
+	FnDataSeal = "data.seal"
+	// data.open: DataOpenArgs -> DataOpenResult
+	FnDataOpen = "data.open"
+)
+
+// Limits of data.seal and data.open.
+const (
+	MaxSealPlaintextBytes = 64 << 10 // plaintext: 1 to 65536 bytes of UTF-8 text
+	MaxSealContextBytes   = 128      // context: 1 to 128 bytes, see ValidSealContext
+)
+
+// DataSealArgs asks the host to seal Plaintext for Context. Binary values are
+// base64-encoded by the caller first.
+type DataSealArgs struct {
+	Plaintext string `json:"plaintext"`
+	Context   string `json:"context"`
+}
+
+// DataSealResult carries the sealed value: opaque text, safe to store in a
+// text column; only the same plugin with the same context can open it.
+type DataSealResult struct {
+	Sealed string `json:"sealed"`
+}
+
+// DataOpenArgs asks the host to open a value sealed for Context.
+type DataOpenArgs struct {
+	Sealed  string `json:"sealed"`
+	Context string `json:"context"`
+}
+
+// DataOpenResult carries the opened plaintext.
+type DataOpenResult struct {
+	Plaintext string `json:"plaintext"`
+}
+
+// ValidSealContext reports whether s is a usable context: 1 to
+// MaxSealContextBytes bytes of UTF-8 text without control characters.
+func ValidSealContext(s string) bool {
+	if s == "" || len(s) > MaxSealContextBytes || !utf8.ValidString(s) {
+		return false
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			return false
+		}
+	}
+	return true
+}
+
 // CommenterSession asks the host to sign this browser in as the commenter of
 // Account, or out (SignOut). Honoured only on a non-GET public route response
 // of a plugin holding comments.identity, from a same-origin request.

@@ -455,3 +455,43 @@ func TestPlanSDKRangeFollowsCompatibleWith(t *testing.T) {
 		}
 	}
 }
+
+// withNestedPages adds a content type served under /{path} and two pages of it,
+// the second a child of the first.
+func withNestedPages(k *packages.Kit) {
+	k.Schemas = append(k.Schemas, packages.KitSchema{
+		Slug: "nested", Name: "Nested", Schema: jsontext.Value(`{"type":"object"}`),
+		Settings: jsontext.Value(`{"url_pattern":"/{path}"}`),
+	})
+	k.Pages = append(k.Pages,
+		packages.KitPage{Slug: "shop", Name: "Shop", Schema: "nested"},
+		packages.KitPage{Slug: "details", Name: "Details", Schema: "nested", Parent: "shop"},
+	)
+}
+
+func TestApplyCreatesChildUnderParent(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	res, err := apply(t, f, kitPackage(t, withNestedPages), Accepts{}, &enabler{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Created["pages"] != 6 {
+		t.Fatalf("created = %v", res.Created)
+	}
+	shop := f.pages["nested/shop"]
+	if shop == nil || shop.ParentID != nil {
+		t.Fatalf("shop = %+v", shop)
+	}
+	child := f.pages["nested/"+shop.ID.String()+"/details"]
+	if child == nil || child.ParentID == nil || *child.ParentID != shop.ID {
+		t.Fatalf("child = %+v, want parent %s", child, shop.ID)
+	}
+
+	res, err = apply(t, f, kitPackage(t, withNestedPages), Accepts{}, &enabler{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Total() != 0 || !slices.Contains(res.Kept, "page 'details'") {
+		t.Errorf("second apply: created=%v kept=%v", res.Created, res.Kept)
+	}
+}

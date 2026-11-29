@@ -86,6 +86,11 @@ const (
 	// no email. A manifest asking for it must also hold comments.read and
 	// declare entity_schema (which itself needs entities.write.own).
 	PermCommentsIdentity Permission = "comments.identity"
+
+	// PermDataSeal (SDK 0.30.0) lets a plugin seal values of its own with a
+	// key derived from the server secret and open them again (data.seal,
+	// data.open). Not a warning permission.
+	PermDataSeal Permission = "data.seal"
 )
 
 // Permissions lists every capability, in a stable order.
@@ -96,7 +101,7 @@ var Permissions = []Permission{
 	PermBuilderData, PermBuilderIsland, PermSiteScripts,
 	PermPackagesInspect, PermEntitiesFilter, PermCommentsRead,
 	PermClientKey, PermEntitiesWriteOwn, PermCommentsModerate,
-	PermCommentsIdentity,
+	PermCommentsIdentity, PermDataSeal,
 }
 
 // ValidPermission reports whether p is a known capability.

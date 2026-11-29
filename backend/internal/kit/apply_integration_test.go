@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
@@ -29,6 +30,7 @@ import (
 // manager that reads a signed registry served over httptest.
 type kitRig struct {
 	t    *testing.T
+	db   *database.DB
 	d    Deps
 	mgr  *packages.Manager
 	ents *entity.Service
@@ -52,7 +54,7 @@ func newKitRig(t *testing.T) *kitRig {
 		t.Fatal(err)
 	}
 
-	r := &kitRig{t: t, blob: map[string][]byte{}}
+	r := &kitRig{t: t, db: db, blob: map[string][]byte{}}
 	if r.key, err = packages.GenerateKey(); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +175,7 @@ func (r *kitRig) apply(a Accepts) (*Plan, *Result) {
 
 func (r *kitRig) page(slug string) *entity.Entity {
 	r.t.Helper()
-	e, err := r.d.Pages.GetPage(context.Background(), "page", slug)
+	e, err := r.d.Pages.GetPage(context.Background(), nil, "page", slug)
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -383,5 +385,65 @@ func TestPlanFreshSiteWithoutExplicitHomepage(t *testing.T) {
 	}
 	if plan().Fresh {
 		t.Fatal("edited home page: plan still fresh")
+	}
+}
+
+func TestApplyCreatesNestedChildPage(t *testing.T) {
+	r := newKitRig(t)
+	ctx := context.Background()
+	r.publishFixture("", func(k *packages.Kit) {
+		withNestedPages(k)
+		// The real validator wants a described field.
+		k.Schemas[len(k.Schemas)-1].Schema = jsontext.Value(`{"type":"object","properties":{"summary":{"type":"string"}}}`)
+	})
+
+	pl, res := r.apply(Accepts{})
+	if len(pl.Refusals) != 0 {
+		t.Fatalf("refusals: %v", pl.Refusals)
+	}
+	if res.Created["pages"] != 6 {
+		t.Fatalf("created = %v", res.Created)
+	}
+
+	shop, err := r.d.Pages.GetPage(ctx, nil, "nested", "shop")
+	if err != nil || shop == nil {
+		t.Fatalf("shop: %+v %v", shop, err)
+	}
+	child, err := r.d.Pages.GetPage(ctx, &shop.ID, "nested", "details")
+	if err != nil || child == nil {
+		t.Fatalf("child: %+v %v", child, err)
+	}
+	if child.ParentID == nil || *child.ParentID != shop.ID {
+		t.Fatalf("child parent = %v, want %s", child.ParentID, shop.ID)
+	}
+
+	snap, err := r.ents.URLRegistry().Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub := entity.NewPostgresPublicRepository(r.db)
+	for _, c := range []struct {
+		segs []string
+		want string
+		id   uuid.UUID
+	}{
+		{[]string{"shop"}, "/shop", shop.ID},
+		{[]string{"shop", "details"}, "/shop/details", child.ID},
+	} {
+		e, err := pub.GetPublishedByPath(ctx, c.segs, []string{"nested"})
+		if err != nil {
+			t.Fatalf("%v: %v", c.segs, err)
+		}
+		if e.ID != c.id {
+			t.Errorf("%v resolves to %s, want %s", c.segs, e.ID, c.id)
+		}
+		if got := snap.EntityPath(e, c.segs[:len(c.segs)-1]); got != c.want {
+			t.Errorf("path = %q, want %q", got, c.want)
+		}
+	}
+
+	pl, res = r.apply(Accepts{})
+	if res.Total() != 0 || !slices.Contains(pl.Kept, "page 'details'") {
+		t.Errorf("second apply: created=%v kept=%v", res.Created, pl.Kept)
 	}
 }

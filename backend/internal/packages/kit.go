@@ -109,9 +109,13 @@ type KitSchema struct {
 
 // KitPage is a page a kit creates.
 type KitPage struct {
-	Slug     string     `json:"slug"`
-	Name     string     `json:"name"`
-	Schema   string     `json:"schema,omitempty"`
+	Slug   string `json:"slug"`
+	Name   string `json:"name"`
+	Schema string `json:"schema,omitempty"`
+	// Parent is the slug of an earlier page of this kit; the page is created
+	// under it. One level, same content type, and that content type must be a
+	// kit schema whose url_pattern has {path} or {parent}.
+	Parent   string     `json:"parent,omitempty"`
 	Blocks   []KitBlock `json:"blocks,omitzero"`
 	Homepage bool       `json:"homepage,omitzero"`
 }

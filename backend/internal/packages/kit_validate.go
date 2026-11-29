@@ -54,11 +54,11 @@ func (k *Kit) validate() error {
 	if err := k.validatePackages(); err != nil {
 		return err
 	}
-	schemas, err := k.validateSchemas()
+	schemas, nested, err := k.validateSchemas()
 	if err != nil {
 		return err
 	}
-	pages, err := k.validatePages()
+	pages, err := k.validatePages(nested)
 	if err != nil {
 		return err
 	}
@@ -137,52 +137,58 @@ func (g KitGrant) validate(field string) error {
 	return nil
 }
 
-func (k *Kit) validateSchemas() (map[string]bool, error) {
+// validateSchemas returns the schema slugs and the subset whose url_pattern
+// can address a child page ({path} or {parent}).
+func (k *Kit) validateSchemas() (slugs, nested map[string]bool, err error) {
 	if len(k.Schemas) > MaxKitSchemas {
-		return nil, refuse("schemas: at most %d, got %d", MaxKitSchemas, len(k.Schemas))
+		return nil, nil, refuse("schemas: at most %d, got %d", MaxKitSchemas, len(k.Schemas))
 	}
-	slugs := map[string]bool{}
+	slugs = map[string]bool{}
+	nested = map[string]bool{}
 	for i, s := range k.Schemas {
 		f := "schemas[" + strconv.Itoa(i) + "]"
 		if !kitSlugRe.MatchString(s.Slug) {
-			return nil, refuse("%s.slug: %q is invalid (want %s)", f, s.Slug, kitSlugRe)
+			return nil, nil, refuse("%s.slug: %q is invalid (want %s)", f, s.Slug, kitSlugRe)
 		}
 		if slugs[s.Slug] {
-			return nil, refuse("%s.slug: %q is listed twice", f, s.Slug)
+			return nil, nil, refuse("%s.slug: %q is listed twice", f, s.Slug)
 		}
 		slugs[s.Slug] = true
 		if strings.TrimSpace(s.Name) == "" {
-			return nil, refuse("%s.name is required", f)
+			return nil, nil, refuse("%s.name is required", f)
 		}
 		if s.Schema.Kind() != '{' {
-			return nil, refuse("%s.schema must be a JSON object", f)
+			return nil, nil, refuse("%s.schema must be a JSON object", f)
 		}
 		if len(s.Settings) == 0 || s.Settings.Kind() == 'n' {
 			continue
 		}
 		if s.Settings.Kind() != '{' {
-			return nil, refuse("%s.settings must be a JSON object", f)
+			return nil, nil, refuse("%s.settings must be a JSON object", f)
 		}
 		var st struct {
 			URLPattern *string `json:"url_pattern"`
 		}
 		if err := jsonx.Unmarshal(s.Settings, &st, jsonx.Stored); err != nil {
-			return nil, refuse("%s.settings: %v", f, err)
+			return nil, nil, refuse("%s.settings: %v", f, err)
 		}
 		if st.URLPattern != nil {
-			if _, err := urlpattern.Parse(*st.URLPattern); err != nil {
-				return nil, refuse("%s.settings.url_pattern: %v", f, err)
+			pat, err := urlpattern.Parse(*st.URLPattern)
+			if err != nil {
+				return nil, nil, refuse("%s.settings.url_pattern: %v", f, err)
 			}
+			nested[s.Slug] = pat.HasPath() || pat.HasParent()
 		}
 	}
-	return slugs, nil
+	return slugs, nested, nil
 }
 
-func (k *Kit) validatePages() (map[string]bool, error) {
+func (k *Kit) validatePages(nested map[string]bool) (map[string]bool, error) {
 	if len(k.Pages) > MaxKitPages {
 		return nil, refuse("pages: at most %d, got %d", MaxKitPages, len(k.Pages))
 	}
 	slugs := map[string]bool{}
+	byslug := map[string]*KitPage{}
 	homepage := ""
 	for i := range k.Pages {
 		p := &k.Pages[i]
@@ -200,6 +206,24 @@ func (k *Kit) validatePages() (map[string]bool, error) {
 		if p.Schema == "" {
 			p.Schema = "page"
 		}
+		if p.Parent != "" {
+			par, ok := byslug[p.Parent]
+			switch {
+			case !kitSlugRe.MatchString(p.Parent):
+				return nil, refuse("%s.parent: %q is invalid (want %s)", f, p.Parent, kitSlugRe)
+			case !ok:
+				return nil, refuse("%s.parent: %q is not an earlier page of this kit", f, p.Parent)
+			case par.Parent != "":
+				return nil, refuse("%s.parent: %q is a child page itself; one level only", f, p.Parent)
+			case par.Schema != p.Schema:
+				return nil, refuse("%s.parent: %q has content type %q, this page %q", f, p.Parent, par.Schema, p.Schema)
+			case p.Homepage:
+				return nil, refuse("%s.parent: the homepage cannot be a child page", f)
+			case !nested[p.Schema]:
+				return nil, refuse("%s.parent: content type %q is not nested; declare a kit content type whose settings.url_pattern has {path} or {parent}", f, p.Schema)
+			}
+		}
+		byslug[p.Slug] = p
 		for j, b := range p.Blocks {
 			if b.Type == "" {
 				return nil, refuse("%s.blocks[%d].type is required", f, j)
@@ -218,6 +242,9 @@ func (k *Kit) validatePages() (map[string]bool, error) {
 			}
 			homepage = p.Slug
 		}
+	}
+	if bp := byslug[k.Switches.Homepage]; bp != nil && bp.Parent != "" {
+		return nil, refuse("switches.homepage: %q is a child page; the homepage must be a root page", bp.Slug)
 	}
 	if h := k.Switches.Homepage; h != "" && homepage != "" && h != homepage {
 		return nil, refuse("switches.homepage %q differs from the page that asks for it (%q)", h, homepage)
