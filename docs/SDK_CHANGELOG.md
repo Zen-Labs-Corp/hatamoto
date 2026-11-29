@@ -4,7 +4,7 @@ Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current 
 
 ## 0.30.0
 
-New: the permission `data.seal` and the host functions `data.seal` and `data.open`, which seal a plugin's own values (see [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030)). A host that does not implement them answers `unknown_function`. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission. The host reports `0.30.0`, so declare `"sdk": "^0.30"`.
+New: the permission `data.seal` and the host functions `data.seal` and `data.open`, which seal a plugin's own values (see [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030)). Hatamoto implements them from v1.4.7. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission, so the plugin never runs where they are missing. The host reports `0.30.0`, so declare `"sdk": "^0.30"`.
 
 ## 0.29.0
 

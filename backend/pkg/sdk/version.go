@@ -175,8 +175,8 @@ package sdk
 //
 // 0.30.0 is additive over 0.29: the permission data.seal and the host functions
 // data.seal and data.open, which seal a plugin's own values with a key derived
-// from the server secret. A host that does not implement them answers
-// unknown_function. A plugin that relies on them declares ^0.30.
+// from the server secret. Hatamoto implements them from v1.4.7. A plugin that
+// relies on them declares ^0.30: an older host refuses the unknown permission.
 const Version = "0.30.0"
 
 // CompatibleWith lists earlier versions whose plugins this SDK still serves.
