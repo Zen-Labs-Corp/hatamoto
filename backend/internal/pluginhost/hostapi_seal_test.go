@@ -245,3 +245,15 @@ func TestSealCapDeniedUntilGranted(t *testing.T) {
 		t.Fatalf("open after grant: %+v %s %v", o, o.Result, err)
 	}
 }
+
+// TestSealGoldenLiteral opens a literal produced once by data.seal. It pins
+// the key domain, the AAD layout, the prefix and the nonce||ciphertext layout:
+// a change to any of them strands every sealed value already stored.
+func TestSealGoldenLiteral(t *testing.T) {
+	const golden = "hm-seal:v1:28m/VUkl3FNI4Qq+xwEUc8A0dSaeZjBiJi/pdZ1lgtjLU+Bdw6+Y9fnb1R0="
+	a := sealAPI(t, NewSealer("golden-test-secret"))
+	if got := openedOf(t, doOpen(t, a, "a", golden, "golden-ctx")); got != "golden plaintext" {
+		t.Fatalf("golden literal opened to %q", got)
+	}
+	wantSealCode(t, doOpen(t, a, "b", golden, "golden-ctx"), sdk.ErrUnavailable)
+}
