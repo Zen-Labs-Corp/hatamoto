@@ -116,9 +116,9 @@ owner edits or deletes like any other.
   32 pages.
 - Page slugs are unique in the whole kit, also between a parent and its
   children.
-- A kit that uses `pages[].parent` is refused by an older Hatamoto (unknown
-  key). Declare an `sdk` range the new core serves (for example `^0.30`) so
-  the message is a clear version mismatch.
+- A kit that uses `pages[].parent` is refused by an older Hatamoto with an
+  unknown key `parent`, before its `sdk` range is read. Declare an `sdk` range
+  the new core serves (for example `^0.30`) to record the requirement.
 - A `range` is checked against the single version the registry lists for that
   name. A mismatch refuses the kit.
 - `grant: "all"` grants every permission in the plugin's manifest **except**
