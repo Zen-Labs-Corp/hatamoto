@@ -84,6 +84,8 @@ type Services struct {
 	CommentModerator CommentModerator
 	// CommentIdentity serves comments.identity.ensure/revoke; nil = unavailable.
 	CommentIdentity CommentIdentity
+	// Sealer serves data.seal/data.open; nil = unavailable (no server secret).
+	Sealer *Sealer
 	// Audit records a plugin's successful write on the owner-visible audit log; nil = not recorded.
 	Audit    func(ctx context.Context, action, target string, detail map[string]any)
 	Mail     Mailer
