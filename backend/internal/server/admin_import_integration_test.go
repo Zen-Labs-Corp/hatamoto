@@ -288,6 +288,14 @@ func TestWordPressWizardImport_Integration(t *testing.T) {
 		return title(b) == "Import report"
 	})
 	t.Logf("saw the live progress page: %v", sawProgress)
+	// The runner marks the run completed (and the report page says so) before the job drops the
+	// credential and writes import.completed, its last step: wait for that row before checking.
+	for deadline := time.Now().Add(15 * time.Second); count(`SELECT count(*) FROM hatamoto_admin_audit WHERE action = 'import.completed' AND target = $1`, "import_run:"+id) == 0; {
+		if time.Now().After(deadline) {
+			t.Fatal("the job never wrote import.completed after the run completed")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 	var raw jsontext.Value
 	var status string
 	if err := db.Pool().QueryRow(ctx, `SELECT status, report FROM hatamoto_import_runs WHERE id = $1`, id).Scan(&status, &raw); err != nil {
