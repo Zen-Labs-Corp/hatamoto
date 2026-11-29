@@ -353,14 +353,22 @@ func fillMissing(have, add map[string]any) bool {
 }
 
 func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Result) error {
+	ids := map[string]*uuid.UUID{} // kit slug -> id of the page on the site
 	for i, step := range pl.Pages {
 		kp := pl.Kit.Pages[i]
 		schema := pageSchema(kp)
-		existing, err := d.Pages.GetPage(ctx, nil, schema, kp.Slug)
+		var parent *uuid.UUID
+		if kp.Parent != "" {
+			if parent = ids[kp.Parent]; parent == nil {
+				return fmt.Errorf("page %s: parent %s was not created", kp.Slug, kp.Parent)
+			}
+		}
+		existing, err := d.Pages.GetPage(ctx, parent, schema, kp.Slug)
 		if err != nil {
 			return err
 		}
 		if existing != nil {
+			ids[kp.Slug] = &existing.ID
 			res.Kept = append(res.Kept, fmt.Sprintf("page '%s'", step.Key))
 			continue
 		}
@@ -376,9 +384,11 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 		if err != nil {
 			return err
 		}
-		if _, err := d.Pages.CreatePublished(ctx, &entity.CreateEntityInput{SchemaID: sc.ID, Name: kp.Name, Slug: kp.Slug, Attributes: attrs}, o.ActorID); err != nil {
+		created, err := d.Pages.CreatePublished(ctx, &entity.CreateEntityInput{SchemaID: sc.ID, Name: kp.Name, Slug: kp.Slug, ParentID: parent, Attributes: attrs}, o.ActorID)
+		if err != nil {
 			return fmt.Errorf("creating page %s: %w", kp.Slug, err)
 		}
+		ids[kp.Slug] = &created.ID
 		res.created("pages")
 	}
 	return nil

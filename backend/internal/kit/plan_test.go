@@ -330,3 +330,40 @@ func TestPlanFingerprintFollowsWhatWasResolved(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanChildOfNewParentIsCreate(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	pl := mustPlan(t, f, kitPackage(t, withNestedPages))
+	for _, key := range []string{"shop", "details"} {
+		if a := pageAction(pl, key); a != ActionCreate {
+			t.Errorf("page %s on a fresh site: %s", key, a)
+		}
+	}
+
+	nested := &schemaRec{s: &entity.EntitySchema{ID: uuid.New(), Slug: "nested"}}
+	f.schemas["nested"] = nested
+	shop := &entity.Entity{ID: uuid.New(), SchemaID: nested.s.ID, Slug: "shop"}
+	f.pages["nested/shop"] = shop
+	pl = mustPlan(t, f, kitPackage(t, withNestedPages))
+	if a := pageAction(pl, "shop"); a != ActionKeep {
+		t.Errorf("shop: %s", a)
+	}
+	if a := pageAction(pl, "details"); a != ActionCreate {
+		t.Errorf("details under an existing shop: %s", a)
+	}
+
+	f.pages["nested/"+shop.ID.String()+"/details"] = &entity.Entity{ID: uuid.New(), Slug: "details", ParentID: &shop.ID}
+	pl = mustPlan(t, f, kitPackage(t, withNestedPages))
+	if a := pageAction(pl, "details"); a != ActionKeep {
+		t.Errorf("details already under shop: %s", a)
+	}
+}
+
+func pageAction(pl *Plan, key string) Action {
+	for _, s := range pl.Pages {
+		if s.Key == key {
+			return s.Action
+		}
+	}
+	return ""
+}

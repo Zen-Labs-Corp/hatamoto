@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
@@ -395,19 +396,32 @@ func (pl *Plan) isKitPlugin(name string) bool {
 }
 
 func (pl *Plan) planPages(ctx context.Context, d Deps) error {
+	ids := map[string]*uuid.UUID{} // kit slug -> id of the page on the site (nil: to be created)
 	for _, kp := range pl.Kit.Pages {
 		schema := kp.Schema
 		if schema == "" {
 			schema = "page"
 		}
-		e, err := d.Pages.GetPage(ctx, nil, schema, kp.Slug)
+		step := ItemStep{Key: kp.Slug, Name: kp.Name, Action: ActionCreate}
+		var parent *uuid.UUID
+		if kp.Parent != "" {
+			if parent = ids[kp.Parent]; parent == nil {
+				// The parent is new, so the child is too.
+				ids[kp.Slug] = nil
+				pl.Pages = append(pl.Pages, step)
+				continue
+			}
+		}
+		e, err := d.Pages.GetPage(ctx, parent, schema, kp.Slug)
 		if err != nil {
 			return err
 		}
-		step := ItemStep{Key: kp.Slug, Name: kp.Name, Action: ActionCreate}
+		ids[kp.Slug] = nil
 		if e != nil {
 			step.Action = ActionKeep
 			pl.Kept = append(pl.Kept, fmt.Sprintf("page '%s'", kp.Slug))
+			id := e.ID
+			ids[kp.Slug] = &id
 		}
 		pl.Pages = append(pl.Pages, step)
 	}
