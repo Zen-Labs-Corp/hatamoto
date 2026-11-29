@@ -237,6 +237,8 @@ func TestNoRunStartHostFunction(t *testing.T) {
 		"comments.set_viewer",
 		"comments.subtree",
 		"comments.thread",
+		"data.open",
+		"data.seal",
 		"db.exec",
 		"db.query",
 		"entities.create",

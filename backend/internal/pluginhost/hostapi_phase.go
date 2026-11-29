@@ -101,6 +101,9 @@ var fnPhases = map[string]phaseSet{
 
 	// SDK 0.29: account identity is a live-request matter, never a run's.
 	sdk.FnCommentsIdentityEnsure: phNone, sdk.FnCommentsIdentityRevoke: phNone,
+
+	// SDK 0.30: sealing is plain computation, callable from any hook.
+	sdk.FnDataSeal: phNone, sdk.FnDataOpen: phNone,
 }
 
 // runOnly are the functions that exist only inside a run. They carry no

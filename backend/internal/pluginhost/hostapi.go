@@ -462,6 +462,10 @@ var hostFns = map[string]hostFn{
 	// SDK 0.29 functions (hostapi_identity.go).
 	sdk.FnCommentsIdentityEnsure: {perm: sdk.PermCommentsIdentity, run: fnCommentsIdentityEnsure},
 	sdk.FnCommentsIdentityRevoke: {perm: sdk.PermCommentsIdentity, run: fnCommentsIdentityRevoke},
+
+	// SDK 0.30 functions (hostapi_seal.go).
+	sdk.FnDataSeal: {perm: sdk.PermDataSeal, run: fnDataSeal},
+	sdk.FnDataOpen: {perm: sdk.PermDataSeal, run: fnDataOpen},
 }
 
 func fnPermissions(_ context.Context, a *API, e *callEnv, _ jsontext.Value) (any, error) {
