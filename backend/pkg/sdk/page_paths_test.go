@@ -73,3 +73,19 @@ func TestPagePathsJSONKey(t *testing.T) {
 		t.Errorf("PagePaths = %v", m.PagePaths)
 	}
 }
+
+// TestPagePathsNestedWithQuery pins the shape a multi-step plugin uses: nested
+// page paths and a set of query keys in one manifest.
+func TestPagePathsNestedWithQuery(t *testing.T) {
+	m := Manifest{
+		Name: "shop-flow", Version: "0.1.0", SDK: "^0.27",
+		PagePaths: []string{"/shop", "/shop/details", "/shop/done", "/account", "/visit", "/visit/done"},
+		PageQuery: []string{"from", "to", "qty", "extra", "item", "plan", "t", "step", "who"},
+	}
+	if err := m.Validate(); err != nil {
+		t.Fatalf("nested page_paths with page_query refused: %v", err)
+	}
+	if len(m.PagePaths) > MaxPagePaths || len(m.PageQuery) > MaxPageQueryKeys {
+		t.Fatal("fixture exceeds the caps")
+	}
+}
