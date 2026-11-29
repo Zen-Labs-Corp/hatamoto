@@ -118,6 +118,8 @@ func TestKitValidate(t *testing.T) {
 		{"grandchild", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop"},{"slug":"more","name":"M","schema":"nested","parent":"details"}`)), false},
 		{"parent schema mismatch", kitWith(nestedPages(`,{"slug":"details","name":"D","parent":"shop"}`)), false},
 		{"child homepage", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop","homepage":true}`)), false},
+		{"switches.homepage names a child", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop"}`) + `,"switches":{"homepage":"details"}`), false},
+		{"switches.homepage names the parent", kitWith(nestedPages(`,{"slug":"details","name":"D","schema":"nested","parent":"shop"}`) + `,"switches":{"homepage":"shop"}`), true},
 		{"child of builtin page type", kitWith(`,"pages":[{"slug":"shop","name":"Shop"},{"slug":"details","name":"D","parent":"shop"}]`), false},
 		{"child on slug pattern", kitWith(`,` + storySchema(`{"url_pattern":"/{slug}"}`) + `,"pages":[{"slug":"shop","name":"Shop","schema":"story"},{"slug":"details","name":"D","schema":"story","parent":"shop"}]`), false},
 		{"child on parent pattern", kitWith(`,` + storySchema(`{"url_pattern":"/{parent}/{slug}"}`) + `,"pages":[{"slug":"shop","name":"Shop","schema":"story"},{"slug":"details","name":"D","schema":"story","parent":"shop"}]`), true},

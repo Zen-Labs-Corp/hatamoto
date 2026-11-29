@@ -243,6 +243,9 @@ func (k *Kit) validatePages(nested map[string]bool) (map[string]bool, error) {
 			homepage = p.Slug
 		}
 	}
+	if bp := byslug[k.Switches.Homepage]; bp != nil && bp.Parent != "" {
+		return nil, refuse("switches.homepage: %q is a child page; the homepage must be a root page", bp.Slug)
+	}
 	if h := k.Switches.Homepage; h != "" && homepage != "" && h != homepage {
 		return nil, refuse("switches.homepage %q differs from the page that asks for it (%q)", h, homepage)
 	}
