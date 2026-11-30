@@ -427,3 +427,33 @@ func TestFlightGraceIsOnce(t *testing.T) {
 		t.Fatalf("took %s, want two bounds", d)
 	}
 }
+
+// doneSlowCtx makes the waiter's select start only after the bound timer has
+// fired and the load has finished, so both cases are ready together.
+type doneSlowCtx struct {
+	context.Context
+	wait func()
+}
+
+func (c doneSlowCtx) Done() <-chan struct{} {
+	c.wait()
+	return c.Context.Done()
+}
+
+func TestFlightFinishedLoadIsNotReportedBusy(t *testing.T) {
+	t.Parallel()
+	for i := 0; i < 50; i++ {
+		var f Flight[int]
+		loaded := make(chan struct{})
+		load := func(context.Context) (int, error) { close(loaded); return 1, nil }
+		base := WithAcquireBound(context.Background(), time.Millisecond)
+		ctx := doneSlowCtx{Context: base, wait: func() {
+			<-loaded
+			time.Sleep(50 * time.Millisecond) // the 1ms bound has fired, the load is done
+		}}
+		v, err := f.Do(ctx, load)
+		if err != nil || v != 1 {
+			t.Fatalf("round %d: v=%d err=%v, want the finished load", i, v, err)
+		}
+	}
+}
