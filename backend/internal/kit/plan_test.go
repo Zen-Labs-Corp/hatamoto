@@ -3,6 +3,7 @@ package kit
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -107,6 +108,7 @@ func TestPlanRefusals(t *testing.T) {
 		{"registry version out of range", nil, func(k *packages.Kit) { k.Plugins[0].Range = "^2" }, "outside the range ^2"},
 		{"installed out of range", func(f *fake) { f.installed["plugin/community-plug"] = "0.9.0" }, nil, "update community-plug first"},
 		{"sdk range", nil, func(k *packages.Kit) { k.SDK = "^0.1" }, "needs SDK ^0.1"},
+		{"invalid content type schema", nil, func(k *packages.Kit) { k.Schemas[0].Schema = jsontext.Value(`{"type":"object"}`) }, "content type 'story'"},
 		{"foreign plugin owns the type", func(f *fake) {
 			f.schemas["story"] = &schemaRec{s: &entity.EntitySchema{ID: uuid.New(), Slug: "story"}, origin: "someone-else"}
 		}, nil, "belongs to the plugin someone-else"},
@@ -168,6 +170,30 @@ func TestPlanContentTypeOwnedByAKitPlugin(t *testing.T) {
 	pl = mustPlan(t, f2, kitPackage(t, nil))
 	if pl.Schemas[0].Action != ActionFill || len(pl.Refusals) != 0 {
 		t.Errorf("schema step: %+v refusals %v", pl.Schemas[0], pl.Refusals)
+	}
+}
+
+func TestApplyRefusesInvalidContentTypeBeforeAnyInstall(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Schemas[0].Schema = jsontext.Value(`{"type":"object"}`) }))
+	_, err := Apply(context.Background(), f.deps(), pl, Accepts{}, ApplyOptions{})
+	var re *RefusedError
+	if !errors.As(err, &re) || !hasText(re.Refusals, "content type 'story'") {
+		t.Fatalf("err = %v", err)
+	}
+	if len(f.writes) != 0 || len(f.installed) != 0 {
+		t.Errorf("writes %v, installed %v", f.writes, f.installed)
+	}
+}
+
+// A content type the kit's plugin creates never uses the kit's schema, so a
+// minimal one is not validated.
+func TestPlanDoesNotValidatePluginOwnedKitSchema(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.publish(packages.KindPlugin, "community-plug", "1.2.0", pluginZip(t, "community-plug", "1.2.0", `,"entity_schema":"story"`))
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Schemas[0].Schema = jsontext.Value(`{"type":"object"}`) }))
+	if len(pl.Refusals) != 0 || pl.Schemas[0].Action != ActionFill {
+		t.Fatalf("schema step %+v refusals %v", pl.Schemas[0], pl.Refusals)
 	}
 }
 

@@ -368,6 +368,9 @@ func (pl *Plan) planSchemas(ctx context.Context, d Deps) error {
 		switch {
 		case errors.Is(err, entity.ErrSchemaNotFound):
 			step.Action = ActionCreate
+			if err := validateKitSchema(ks); err != nil {
+				pl.refuse("content type '%s': %v", ks.Slug, err)
+			}
 		case err != nil:
 			return err
 		default:
@@ -389,6 +392,22 @@ func (pl *Plan) planSchemas(ctx context.Context, d Deps) error {
 		pl.Schemas = append(pl.Schemas, step)
 	}
 	return nil
+}
+
+// validateKitSchema runs the checks entity.Service.CreateSchema runs before it
+// writes, so the plan refuses what apply would fail on half-way.
+func validateKitSchema(ks packages.KitSchema) error {
+	rest, _, err := splitComments(ks.Settings)
+	if err != nil {
+		return nil // refused as a comments error by the caller
+	}
+	if err := entity.NewValidator().ValidateSchema(ks.Schema); err != nil {
+		return err
+	}
+	if err := entity.ValidateSchemaSettingsForWrite(rest); err != nil {
+		return err
+	}
+	return entity.ValidateEditorSetting(ks.Slug, ks.Schema, rest)
 }
 
 func (pl *Plan) isKitPlugin(name string) bool {

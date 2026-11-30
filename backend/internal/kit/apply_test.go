@@ -473,7 +473,7 @@ func TestPlanSDKRangeFollowsCompatibleWith(t *testing.T) {
 // the second a child of the first.
 func withNestedPages(k *packages.Kit) {
 	k.Schemas = append(k.Schemas, packages.KitSchema{
-		Slug: "nested", Name: "Nested", Schema: jsontext.Value(`{"type":"object"}`),
+		Slug: "nested", Name: "Nested", Schema: jsontext.Value(`{"type":"object","properties":{}}`),
 		Settings: jsontext.Value(`{"url_pattern":"/{path}"}`),
 	})
 	k.Pages = append(k.Pages,
