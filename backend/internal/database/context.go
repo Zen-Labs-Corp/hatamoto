@@ -52,7 +52,7 @@ type acquireBoundKey struct{}
 type acquireBound struct {
 	d     time.Duration
 	hit   atomic.Bool
-	cause *atomic.Pointer[string] // first give-up only; shared with WithPoolBusyScope children
+	cause *atomic.Pointer[string] // first give-up only; a WithPoolBusyScope child has its own
 	// growing reports whether the pool is still opening connections; nil means never.
 	growing func() bool
 }
@@ -76,11 +76,12 @@ func WithAcquireBoundGrowth(ctx context.Context, d time.Duration, growing func()
 // WithPoolBusyScope returns ctx with the same bound but its own busy flag: a
 // give-up under the returned ctx does not flag the request. It is for reads
 // whose failure is harmless to the answer being built (a page-cache lookup).
-// The growth probe and the recorded cause are shared with the parent.
+// The growth probe is shared with the parent; the cause is not, so a harmless
+// give-up never names the parent's later 503 (see NotePoolBusyFrom).
 // ctx unchanged when it carries no bound.
 func WithPoolBusyScope(ctx context.Context) context.Context {
 	if b, _ := ctx.Value(acquireBoundKey{}).(*acquireBound); b != nil && b.d > 0 {
-		return context.WithValue(ctx, acquireBoundKey{}, &acquireBound{d: b.d, cause: b.cause, growing: b.growing})
+		return context.WithValue(ctx, acquireBoundKey{}, &acquireBound{d: b.d, cause: new(atomic.Pointer[string]), growing: b.growing})
 	}
 	return ctx
 }
@@ -96,6 +97,16 @@ func AcquireBound(ctx context.Context) time.Duration {
 // NotePoolBusy records that a bounded acquire on ctx's request gave up. It is a
 // no-op without a bound.
 func NotePoolBusy(ctx context.Context) { notePoolBusy(ctx, "noted") }
+
+// NotePoolBusyFrom flags parent's request as NotePoolBusy does, with the cause
+// recorded under scoped (a WithPoolBusyScope child of parent) that gave up.
+func NotePoolBusyFrom(parent, scoped context.Context) {
+	if c := PoolBusyCause(scoped); c != "" {
+		notePoolBusy(parent, c)
+		return
+	}
+	NotePoolBusy(parent)
+}
 
 // notePoolBusy flags the request and records cause unless an earlier give-up
 // already did.

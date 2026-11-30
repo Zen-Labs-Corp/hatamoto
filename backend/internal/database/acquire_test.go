@@ -165,7 +165,7 @@ func TestAcquireExhaustedPoolGivesUpAfterOneBound(t *testing.T) {
 	}
 }
 
-func TestPoolBusyScopeKeepsGrowthAndSharesCause(t *testing.T) {
+func TestPoolBusyScopeKeepsGrowthButNotCause(t *testing.T) {
 	a := &scriptedAcquirer{}
 	parent := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return true })
 	scoped := WithPoolBusyScope(parent)
@@ -178,11 +178,21 @@ func TestPoolBusyScopeKeepsGrowthAndSharesCause(t *testing.T) {
 	if PoolBusyHit(parent) {
 		t.Fatal("scoped give-up flagged the parent")
 	}
-	if got := PoolBusyCause(parent); got != "pool acquire" {
-		t.Fatalf("parent cause = %q", got)
+	if got := PoolBusyCause(parent); got != "" {
+		t.Fatalf("parent cause = %q, want none after a harmless give-up", got)
 	}
-	NotePoolBusy(parent)
-	if got := PoolBusyCause(parent); got != "pool acquire" {
-		t.Fatalf("cause after NotePoolBusy = %q, want the earlier one", got)
+	notePoolBusy(parent, "shared load")
+	if got := PoolBusyCause(parent); got != "shared load" {
+		t.Fatalf("parent cause = %q, want the one that flagged it", got)
+	}
+}
+
+func TestNotePoolBusyFromCarriesScopedCause(t *testing.T) {
+	parent := WithAcquireBound(context.Background(), time.Second)
+	scoped := WithPoolBusyScope(parent)
+	notePoolBusy(scoped, "pool acquire")
+	NotePoolBusyFrom(parent, scoped)
+	if !PoolBusyHit(parent) || PoolBusyCause(parent) != "pool acquire" {
+		t.Fatalf("hit=%v cause=%q", PoolBusyHit(parent), PoolBusyCause(parent))
 	}
 }
