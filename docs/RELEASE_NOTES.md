@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased: plugins can seal their own values (SDK 0.30)
+## v1.4.7: plugins can seal their own values (SDK 0.30)
 
 - **What.** The permission `data.seal` and the host functions `data.seal` and `data.open` let a plugin keep a value of its own, such as an API token, encrypted at rest with AES-256-GCM under a key derived from the server secret and bound to the plugin and a context string. See [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030).
 - **Compatibility.** Additive. The SDK is 0.30.0; a plugin that relies on the functions declares `"sdk": "^0.30"`. Existing plugins are unaffected. When the server secret changes, values sealed before can no longer be opened, as with write-only settings.
