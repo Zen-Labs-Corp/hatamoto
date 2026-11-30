@@ -197,6 +197,41 @@ func TestPlanDoesNotValidatePluginOwnedKitSchema(t *testing.T) {
 	}
 }
 
+func TestPlanFreshSiteReplacesTheStarterHome(t *testing.T) {
+	homeKit := func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }
+	t.Run("seed", func(t *testing.T) {
+		f := newFake(t).withRegistry(t)
+		f.pages["page/home"] = f.home
+		pl := mustPlan(t, f, kitPackage(t, homeKit))
+		if !pl.Fresh || pl.Pages[0].Action != ActionCreate || pl.Pages[0].Note != "replaces the starter home" {
+			t.Fatalf("fresh=%v step %+v", pl.Fresh, pl.Pages[0])
+		}
+		if slices.Contains(pl.Kept, "page 'home'") {
+			t.Errorf("kept %v", pl.Kept)
+		}
+		if len(f.writes) != 0 {
+			t.Errorf("plan wrote: %v", f.writes)
+		}
+	})
+	t.Run("edited", func(t *testing.T) {
+		f := newFake(t).withRegistry(t)
+		f.pages["page/home"] = f.home
+		f.home.Attributes = jsontext.Value(`{"page_sections":[{"id":"mine"}]}`)
+		pl := mustPlan(t, f, kitPackage(t, homeKit))
+		if pl.Pages[0].Action != ActionKeep || !slices.Contains(pl.Kept, "page 'home'") {
+			t.Errorf("step %+v kept %v", pl.Pages[0], pl.Kept)
+		}
+	})
+	t.Run("not the homepage", func(t *testing.T) {
+		f := newFake(t).withRegistry(t)
+		f.pages["page/home"] = f.home
+		pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[1].Slug = "home" }))
+		if pl.Pages[1].Action != ActionKeep || !slices.Contains(pl.Kept, "page 'home'") {
+			t.Errorf("step %+v kept %v", pl.Pages[1], pl.Kept)
+		}
+	})
+}
+
 func TestPlanMenuLocations(t *testing.T) {
 	edit := func(k *packages.Kit) { k.Menus[0].Location = "sidebar-x" }
 

@@ -440,10 +440,15 @@ func (pl *Plan) planPages(ctx context.Context, d Deps) error {
 		}
 		ids[kp.Slug] = nil
 		if e != nil {
-			step.Action = ActionKeep
-			pl.Kept = append(pl.Kept, fmt.Sprintf("page '%s'", kp.Slug))
 			id := e.ID
 			ids[kp.Slug] = &id
+			if parent == nil && pl.Fresh && kp.Slug == kitHomepage(pl.Kit) && starter.IsSeed(e) {
+				// Stays a create step: apply rewrites the untouched first-boot home in place.
+				step.Note = "replaces the starter home"
+			} else {
+				step.Action = ActionKeep
+				pl.Kept = append(pl.Kept, fmt.Sprintf("page '%s'", kp.Slug))
+			}
 		}
 		pl.Pages = append(pl.Pages, step)
 	}
@@ -551,16 +556,22 @@ func (pl *Plan) planSwitches(ctx context.Context, d Deps) error {
 			return err
 		}
 	}
-	pl.Homepage.Page = sw.Homepage
-	if pl.Homepage.Page == "" {
-		for _, kp := range pl.Kit.Pages {
-			if kp.Homepage {
-				pl.Homepage.Page = kp.Slug
-				break
-			}
+	pl.Homepage.Page = kitHomepage(pl.Kit)
+	return nil
+}
+
+// kitHomepage is the slug of the kit page that becomes the homepage:
+// switches.homepage, else the first page marked homepage.
+func kitHomepage(k *packages.Kit) string {
+	if k.Switches.Homepage != "" {
+		return k.Switches.Homepage
+	}
+	for _, kp := range k.Pages {
+		if kp.Homepage {
+			return kp.Slug
 		}
 	}
-	return nil
+	return ""
 }
 
 // planPolicy sorts the kit's policy types into those the owner's tick turns on
