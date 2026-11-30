@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -64,7 +65,8 @@ func (b *busyLog) wrap(next http.Handler) http.Handler {
 	})
 }
 
-// busyStatusRecorder remembers the status the client was sent.
+// busyStatusRecorder remembers the status the client was sent. It records it in
+// WriteHeader only; a handler that writes without one was answered 200.
 type busyStatusRecorder struct {
 	http.ResponseWriter
 	code int
@@ -78,13 +80,14 @@ func (s *busyStatusRecorder) WriteHeader(code int) {
 	s.ResponseWriter.WriteHeader(code)
 }
 
-func (s *busyStatusRecorder) Write(p []byte) (int, error) {
-	s.sent = true
-	return s.ResponseWriter.Write(p)
-}
-
 // Unwrap lets http.ResponseController reach the underlying writer.
 func (s *busyStatusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
+// oneLine strips CR and LF so a request path cannot forge a log line.
+func oneLine(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
+}
 
 func (b *busyLog) note(r *http.Request) {
 	window, now := b.window, time.Now
@@ -107,7 +110,7 @@ func (b *busyLog) note(r *http.Request) {
 	b.mu.Unlock()
 
 	attrs := []any{
-		"path", logutil.CapField(requestPath(r)),
+		"path", oneLine(logutil.CapField(requestPath(r))),
 		"cause", database.PoolBusyCause(r.Context()),
 		"suppressed", suppressed,
 	}
