@@ -50,26 +50,37 @@ type acquireBoundKey struct{}
 // ErrPoolBusy, even if the caller swallowed the error and rendered without
 // the data.
 type acquireBound struct {
-	d   time.Duration
-	hit atomic.Bool
+	d     time.Duration
+	hit   atomic.Bool
+	cause *atomic.Pointer[string] // first give-up only; shared with WithPoolBusyScope children
+	// growing reports whether the pool is still opening connections; nil means never.
+	growing func() bool
 }
 
 // WithAcquireBound marks ctx so that connection acquires made with it give up
 // after d with ErrPoolBusy. d <= 0 returns ctx unchanged.
 func WithAcquireBound(ctx context.Context, d time.Duration) context.Context {
+	return WithAcquireBoundGrowth(ctx, d, nil)
+}
+
+// WithAcquireBoundGrowth is WithAcquireBound plus a probe: when the bound runs
+// out while growing() is true the pool is still opening connections (a
+// warm-up, not exhaustion) and the wait gets ONE more bound before it gives up.
+func WithAcquireBoundGrowth(ctx context.Context, d time.Duration, growing func() bool) context.Context {
 	if d <= 0 {
 		return ctx
 	}
-	return context.WithValue(ctx, acquireBoundKey{}, &acquireBound{d: d})
+	return context.WithValue(ctx, acquireBoundKey{}, &acquireBound{d: d, cause: new(atomic.Pointer[string]), growing: growing})
 }
 
 // WithPoolBusyScope returns ctx with the same bound but its own busy flag: a
 // give-up under the returned ctx does not flag the request. It is for reads
 // whose failure is harmless to the answer being built (a page-cache lookup).
+// The growth probe and the recorded cause are shared with the parent.
 // ctx unchanged when it carries no bound.
 func WithPoolBusyScope(ctx context.Context) context.Context {
-	if d := AcquireBound(ctx); d > 0 {
-		return context.WithValue(ctx, acquireBoundKey{}, &acquireBound{d: d})
+	if b, _ := ctx.Value(acquireBoundKey{}).(*acquireBound); b != nil && b.d > 0 {
+		return context.WithValue(ctx, acquireBoundKey{}, &acquireBound{d: b.d, cause: b.cause, growing: b.growing})
 	}
 	return ctx
 }
@@ -84,10 +95,34 @@ func AcquireBound(ctx context.Context) time.Duration {
 
 // NotePoolBusy records that a bounded acquire on ctx's request gave up. It is a
 // no-op without a bound.
-func NotePoolBusy(ctx context.Context) {
+func NotePoolBusy(ctx context.Context) { notePoolBusy(ctx, "noted") }
+
+// notePoolBusy flags the request and records cause unless an earlier give-up
+// already did.
+func notePoolBusy(ctx context.Context, cause string) {
 	if b, _ := ctx.Value(acquireBoundKey{}).(*acquireBound); b != nil {
 		b.hit.Store(true)
+		if b.cause != nil {
+			b.cause.CompareAndSwap(nil, &cause)
+		}
 	}
+}
+
+// PoolBusyCause returns what gave up first ("pool acquire", "shared load",
+// "noted" for an external NotePoolBusy), or "" when nothing did.
+func PoolBusyCause(ctx context.Context) string {
+	if b, _ := ctx.Value(acquireBoundKey{}).(*acquireBound); b != nil && b.cause != nil {
+		if c := b.cause.Load(); c != nil {
+			return *c
+		}
+	}
+	return ""
+}
+
+// poolGrowing reports whether ctx's growth probe says the pool is still growing.
+func poolGrowing(ctx context.Context) bool {
+	b, _ := ctx.Value(acquireBoundKey{}).(*acquireBound)
+	return b != nil && b.growing != nil && b.growing()
 }
 
 // PoolBusyHit reports whether any bounded acquire or shared-load wait of the

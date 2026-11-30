@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -97,5 +98,91 @@ func TestAcquireAfterPoolBusyFailsFast(t *testing.T) {
 	}
 	if d := time.Since(start); d > time.Second {
 		t.Fatalf("took %s, want an immediate failure", d)
+	}
+}
+
+// scriptedAcquirer blocks until ctx is done on every call before succeedOn,
+// and returns (nil, nil) from call succeedOn on (0 = never succeeds).
+type scriptedAcquirer struct {
+	calls     atomic.Int32
+	succeedOn int32
+}
+
+func (s *scriptedAcquirer) Acquire(ctx context.Context) (*pgxpool.Conn, error) {
+	n := s.calls.Add(1)
+	if s.succeedOn > 0 && n >= s.succeedOn {
+		return nil, nil
+	}
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+func TestAcquireGrowingPoolGetsOneGraceBound(t *testing.T) {
+	a := &scriptedAcquirer{succeedOn: 2}
+	ctx := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return true })
+	start := time.Now()
+	if _, err := acquire(ctx, a); err != nil {
+		t.Fatalf("err = %v, want nil", err)
+	}
+	if a.calls.Load() != 2 {
+		t.Fatalf("calls = %d, want 2", a.calls.Load())
+	}
+	if PoolBusyHit(ctx) {
+		t.Fatal("PoolBusyHit true after a successful grace acquire")
+	}
+	if d := time.Since(start); d < 200*time.Millisecond {
+		t.Fatalf("returned after %s, before the first bound ran out", d)
+	}
+}
+
+func TestAcquireGrowingPoolGivesUpAfterGrace(t *testing.T) {
+	a := &scriptedAcquirer{}
+	ctx := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return true })
+	start := time.Now()
+	_, err := acquire(ctx, a)
+	if !errors.Is(err, ErrPoolBusy) {
+		t.Fatalf("err = %v, want ErrPoolBusy", err)
+	}
+	if d := time.Since(start); d < 400*time.Millisecond || d > 2*time.Second {
+		t.Fatalf("took %s, want two bounds", d)
+	}
+	if a.calls.Load() != 2 {
+		t.Fatalf("calls = %d, want 2", a.calls.Load())
+	}
+	if got := PoolBusyCause(ctx); got != "pool acquire" {
+		t.Fatalf("cause = %q", got)
+	}
+}
+
+func TestAcquireExhaustedPoolGivesUpAfterOneBound(t *testing.T) {
+	a := &scriptedAcquirer{}
+	ctx := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return false })
+	if _, err := acquire(ctx, a); !errors.Is(err, ErrPoolBusy) {
+		t.Fatalf("err = %v, want ErrPoolBusy", err)
+	}
+	if a.calls.Load() != 1 {
+		t.Fatalf("calls = %d, want 1", a.calls.Load())
+	}
+}
+
+func TestPoolBusyScopeKeepsGrowthAndSharesCause(t *testing.T) {
+	a := &scriptedAcquirer{}
+	parent := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return true })
+	scoped := WithPoolBusyScope(parent)
+	if _, err := acquire(scoped, a); !errors.Is(err, ErrPoolBusy) {
+		t.Fatalf("err = %v, want ErrPoolBusy", err)
+	}
+	if a.calls.Load() != 2 {
+		t.Fatalf("calls = %d, want 2 (growth probe lost in the scope)", a.calls.Load())
+	}
+	if PoolBusyHit(parent) {
+		t.Fatal("scoped give-up flagged the parent")
+	}
+	if got := PoolBusyCause(parent); got != "pool acquire" {
+		t.Fatalf("parent cause = %q", got)
+	}
+	NotePoolBusy(parent)
+	if got := PoolBusyCause(parent); got != "pool acquire" {
+		t.Fatalf("cause after NotePoolBusy = %q, want the earlier one", got)
 	}
 }

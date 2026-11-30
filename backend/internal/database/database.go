@@ -145,21 +145,43 @@ func acquire(ctx context.Context, a acquirer) (*pgxpool.Conn, error) {
 		// queue behind it again.
 		return nil, fmt.Errorf("failed to acquire connection: %w", ErrPoolBusy)
 	}
-	actx := ctx
-	if bound := AcquireBound(ctx); bound > 0 {
-		var cancel context.CancelFunc
-		actx, cancel = context.WithTimeout(ctx, bound)
-		defer cancel()
+	bound := AcquireBound(ctx)
+	conn, err := acquireWithin(ctx, a, bound)
+	if err != nil && bound > 0 && boundExpired(ctx, err) && poolGrowing(ctx) {
+		// The pool is still opening connections: one more bound, never more.
+		conn, err = acquireWithin(ctx, a, bound)
 	}
-	conn, err := a.Acquire(actx)
 	if err != nil {
-		if ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded) && AcquireBound(ctx) > 0 {
-			NotePoolBusy(ctx)
+		if bound > 0 && boundExpired(ctx, err) {
+			notePoolBusy(ctx, "pool acquire")
 			return nil, fmt.Errorf("failed to acquire connection: %w", ErrPoolBusy)
 		}
 		return nil, fmt.Errorf("failed to acquire connection: %w", err)
 	}
 	return conn, nil
+}
+
+// acquireWithin acquires with a timeout of bound (none when bound <= 0).
+func acquireWithin(ctx context.Context, a acquirer, bound time.Duration) (*pgxpool.Conn, error) {
+	if bound <= 0 {
+		return a.Acquire(ctx)
+	}
+	actx, cancel := context.WithTimeout(ctx, bound)
+	defer cancel()
+	return a.Acquire(actx)
+}
+
+// boundExpired reports whether err is the acquire bound running out while the
+// caller's own ctx is still alive.
+func boundExpired(ctx context.Context, err error) bool {
+	return ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded)
+}
+
+// PoolGrowing reports whether the pool is still opening connections or has
+// room to: a bounded wait then is a warm-up, not exhaustion.
+func (db *DB) PoolGrowing() bool {
+	s := db.pool.Stat()
+	return s.ConstructingConns() > 0 || s.TotalConns() < s.MaxConns()
 }
 
 // WithTx executes a function within a transaction with tenant context.
