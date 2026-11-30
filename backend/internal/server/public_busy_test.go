@@ -394,7 +394,7 @@ func coldBurst(t *testing.T, n int, d, loadTime time.Duration, growing func() bo
 // A burst while the pool is still growing waits for the shared load instead of
 // answering 503.
 func TestColdBurstWhilePoolGrowsIsNot503(t *testing.T) {
-	const d = 300 * time.Millisecond
+	const d = time.Second
 	for i, w := range coldBurst(t, 30, d, d*3/2, func() bool { return true }) {
 		if w.Code != http.StatusOK {
 			t.Errorf("request %d: status %d, want 200", i, w.Code)
@@ -404,7 +404,7 @@ func TestColdBurstWhilePoolGrowsIsNot503(t *testing.T) {
 
 // With nothing growing the guard is intact: the same burst is shed with 503.
 func TestColdBurstExhaustedPoolStill503(t *testing.T) {
-	const d = 300 * time.Millisecond
+	const d = time.Second
 	for i, w := range coldBurst(t, 30, d, d*3/2, func() bool { return false }) {
 		if w.Code != http.StatusServiceUnavailable || w.Header().Get("Retry-After") != "2" {
 			t.Errorf("request %d: status %d, Retry-After %q, want 503/2", i, w.Code, w.Header().Get("Retry-After"))

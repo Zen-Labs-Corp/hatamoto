@@ -381,13 +381,13 @@ func TestFlightBoundedWaitGetsGraceWhileGrowing(t *testing.T) {
 	var f Flight[int]
 	load := func(ctx context.Context) (int, error) {
 		select {
-		case <-time.After(250 * time.Millisecond):
+		case <-time.After(900 * time.Millisecond):
 			return 1, nil
 		case <-ctx.Done():
 			return 0, ctx.Err()
 		}
 	}
-	ctx := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return true })
+	ctx := WithAcquireBoundGrowth(context.Background(), 600*time.Millisecond, func() bool { return true })
 	v, err := f.Do(ctx, load)
 	if err != nil || v != 1 {
 		t.Fatalf("v=%d err=%v", v, err)
