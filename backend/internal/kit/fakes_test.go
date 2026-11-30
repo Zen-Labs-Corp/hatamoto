@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/firstboot"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -125,7 +126,7 @@ func newFake(t testing.TB) *fake {
 		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, applied: map[string]Applied{},
 		address: "https://example.com", pluginCreates: true,
 	}
-	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Attributes: jsontext.Value(`{"page_sections":[{"id":"welcome"}]}`)}
+	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Name: "Site", Attributes: seedAttrs(t, "Site")}
 	return f
 }
 
@@ -391,4 +392,18 @@ func (f *fake) Record(_ context.Context, a Applied) error {
 	f.write("record %s", a.Name)
 	f.applied[a.Name] = a
 	return nil
+}
+
+// seedAttrs is the stored attributes of the first-boot home page for name.
+func seedAttrs(t testing.TB, name string) jsontext.Value {
+	t.Helper()
+	doc, err := jsonx.Marshal(firstboot.HomeDoc(name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := jsonx.Marshal(map[string]jsontext.Value{"page_doc": doc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

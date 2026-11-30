@@ -222,6 +222,18 @@ func TestPlanFreshSiteReplacesTheStarterHome(t *testing.T) {
 			t.Errorf("step %+v kept %v", pl.Pages[0], pl.Kept)
 		}
 	})
+	t.Run("edited text, same ids", func(t *testing.T) {
+		f := newFake(t).withRegistry(t)
+		f.pages["page/home"] = f.home
+		f.home.Attributes = jsontext.Value(strings.Replace(string(f.home.Attributes), `"headline":"Site"`, `"headline":"My shop"`, 1))
+		if !strings.Contains(string(f.home.Attributes), "My shop") {
+			t.Fatal("fixture headline not edited")
+		}
+		pl := mustPlan(t, f, kitPackage(t, homeKit))
+		if pl.Pages[0].Action != ActionKeep || !slices.Contains(pl.Kept, "page 'home'") {
+			t.Errorf("step %+v kept %v", pl.Pages[0], pl.Kept)
+		}
+	})
 	t.Run("not the homepage", func(t *testing.T) {
 		f := newFake(t).withRegistry(t)
 		f.pages["page/home"] = f.home

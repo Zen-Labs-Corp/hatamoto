@@ -442,7 +442,7 @@ func (pl *Plan) planPages(ctx context.Context, d Deps) error {
 		if e != nil {
 			id := e.ID
 			ids[kp.Slug] = &id
-			if parent == nil && pl.Fresh && kp.Slug == kitHomepage(pl.Kit) && starter.IsSeed(e) {
+			if parent == nil && pl.Fresh && kp.Slug == kitHomepage(pl.Kit) && untouchedStarter(e) {
 				// Stays a create step: apply rewrites the untouched first-boot home in place.
 				step.Note = "replaces the starter home"
 			} else {

@@ -83,6 +83,20 @@ func TestApplyKeepsAStarterHomeEditedAfterThePlan(t *testing.T) {
 	}
 }
 
+func TestApplyKeepsAStarterHomeWithEditedTextAfterThePlan(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }))
+	f.home.Attributes = jsontext.Value(strings.Replace(string(f.home.Attributes), `"headline":"Site"`, `"headline":"My shop"`, 1))
+	res, err := Apply(context.Background(), f.deps(), pl, Accepts{Homepage: true}, ApplyOptions{Actor: "owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.wrote("replace page") != 0 || !slices.Contains(res.Kept, "page 'home'") || !strings.Contains(string(f.home.Attributes), "My shop") {
+		t.Errorf("kept=%v writes=%v", res.Kept, f.writes)
+	}
+}
+
 func (f *fake) wrote(prefix string) int {
 	n := 0
 	for _, w := range f.writes {

@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
@@ -374,7 +373,7 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 			ids[kp.Slug] = &existing.ID
 			// The plan offered to replace the untouched first-boot home; checked
 			// again here, the owner may have edited it since.
-			if step.Action == ActionCreate && starter.IsSeed(existing) {
+			if step.Action == ActionCreate && untouchedStarter(existing) {
 				attrs, err := pageAttrs(kp)
 				if err != nil {
 					return err
