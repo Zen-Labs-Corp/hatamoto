@@ -118,13 +118,15 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 	if err := applySchemas(ctx, d, pl, a, res); err != nil {
 		return res, err
 	}
+	// Menus before the theme: activating a theme seeds its default menus only
+	// at locations no menu holds, so the kit's menus must hold theirs first.
+	if err := applyMenus(ctx, d, pl, res); err != nil {
+		return res, err
+	}
 	if err := applyThemes(ctx, d, pl, a, res); err != nil {
 		return res, err
 	}
 	if err := applyPages(ctx, d, pl, o, res); err != nil {
-		return res, err
-	}
-	if err := applyMenus(ctx, d, pl, res); err != nil {
 		return res, err
 	}
 	if err := applySwitches(ctx, d, pl, a, o, turnOn, res); err != nil {
@@ -369,6 +371,25 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 		}
 		if existing != nil {
 			ids[kp.Slug] = &existing.ID
+			// The plan offered to replace the untouched first-boot home; checked
+			// again here, the owner may have edited it since.
+			if step.Action == ActionCreate && untouchedStarter(existing) {
+				attrs, err := pageAttrs(kp)
+				if err != nil {
+					return err
+				}
+				_, err = d.Pages.ReplacePage(ctx, existing.ID, existing.Version, kp.Name, attrs, o.ActorID)
+				if errors.Is(err, entity.ErrVersionConflict) {
+					// Edited since it was read: the owner's page wins.
+					res.Kept = append(res.Kept, fmt.Sprintf("page '%s'", step.Key))
+					continue
+				}
+				if err != nil {
+					return fmt.Errorf("replacing page %s: %w", kp.Slug, err)
+				}
+				res.created("pages")
+				continue
+			}
 			res.Kept = append(res.Kept, fmt.Sprintf("page '%s'", step.Key))
 			continue
 		}
@@ -376,11 +397,7 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 		if err != nil {
 			return fmt.Errorf("page %s: content type %s: %w", kp.Slug, schema, err)
 		}
-		secs := make([]builder.Section, len(kp.Blocks))
-		for j, b := range kp.Blocks {
-			secs[j] = builder.Section{ID: fmt.Sprintf("%s-%d", b.Type, j+1), Type: b.Type, SortOrder: j + 1, Content: b.Props}
-		}
-		attrs, err := jsonx.Marshal(map[string]any{"page_doc": builder.FromSections(secs)})
+		attrs, err := pageAttrs(kp)
 		if err != nil {
 			return err
 		}
@@ -392,6 +409,16 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 		res.created("pages")
 	}
 	return nil
+}
+
+// pageAttrs builds the page_doc attributes of a kit page (create and replace).
+func pageAttrs(kp packages.KitPage) (jsontext.Value, error) {
+	secs := make([]builder.Section, len(kp.Blocks))
+	for j, b := range kp.Blocks {
+		secs[j] = builder.Section{ID: fmt.Sprintf("%s-%d", b.Type, j+1), Type: b.Type, SortOrder: j + 1, Content: b.Props}
+	}
+	b, err := jsonx.Marshal(map[string]any{"page_doc": builder.FromSections(secs)})
+	return jsontext.Value(b), err
 }
 
 func pageSchema(kp packages.KitPage) string {

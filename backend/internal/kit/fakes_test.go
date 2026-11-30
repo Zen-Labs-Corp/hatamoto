@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/firstboot"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -93,6 +94,8 @@ type fake struct {
 	grants      map[string][]string
 	activeTheme string
 	themeLocs   []string
+	versionBump bool      // GetPage hands out the page, then an edit bumps its version
+	homeID      uuid.UUID // the page the site serves at "/"
 	activated   []string
 	installErr  error
 
@@ -125,7 +128,8 @@ func newFake(t testing.TB) *fake {
 		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, applied: map[string]Applied{},
 		address: "https://example.com", pluginCreates: true,
 	}
-	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Attributes: jsontext.Value(`{"page_sections":[{"id":"welcome"}]}`)}
+	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Name: "Site", Attributes: seedAttrs(t, "Site")}
+	f.homeID = f.home.ID
 	return f
 }
 
@@ -290,7 +294,14 @@ func pageKey(schema string, parent *uuid.UUID, slug string) string {
 }
 
 func (f *fake) GetPage(_ context.Context, parent *uuid.UUID, schema, slug string) (*entity.Entity, error) {
-	return f.pages[pageKey(schema, parent, slug)], nil
+	e := f.pages[pageKey(schema, parent, slug)]
+	if e != nil && f.versionBump {
+		// An edit lands right after this read: the caller holds the old version.
+		read := *e
+		e.Version++
+		return &read, nil
+	}
+	return e, nil
 }
 func (f *fake) CreatePublished(_ context.Context, in *entity.CreateEntityInput, _ *uuid.UUID) (*entity.Entity, error) {
 	if in.Slug == f.failPage {
@@ -305,6 +316,21 @@ func (f *fake) CreatePublished(_ context.Context, in *entity.CreateEntityInput, 
 		}
 	}
 	return e, nil
+}
+
+// ReplacePage mutates the stored entity in place, so f.home (the same pointer) follows.
+func (f *fake) ReplacePage(_ context.Context, id uuid.UUID, version int, name string, attrs jsontext.Value, _ *uuid.UUID) (*entity.Entity, error) {
+	for _, e := range f.pages {
+		if e.ID == id {
+			if version != e.Version {
+				return nil, &entity.VersionConflictError{Current: e.Version}
+			}
+			f.write("replace page %s", e.Slug)
+			e.Name, e.Attributes = name, attrs
+			return e, nil
+		}
+	}
+	return nil, entity.ErrEntityNotFound
 }
 
 // Menus
@@ -351,14 +377,22 @@ func (f *fake) ReplaceMenu(_ context.Context, id uuid.UUID, fields *menu.UpdateM
 
 // Site
 
-func (f *fake) Homepage(context.Context) (*entity.Entity, error) { return f.home, nil }
-func (f *fake) SetHomepage(_ context.Context, id uuid.UUID) error {
-	f.write("set homepage")
+// Homepage looks the page up by the stored homepage id, so a test sees which
+// page the site really serves, not just which pointer f.home holds.
+func (f *fake) Homepage(context.Context) (*entity.Entity, error) {
 	for _, e := range f.pages {
-		if e.ID == id {
-			f.home = e
+		if e.ID == f.homeID {
+			return e, nil
 		}
 	}
+	if f.home != nil && f.home.ID == f.homeID {
+		return f.home, nil
+	}
+	return nil, nil
+}
+func (f *fake) SetHomepage(_ context.Context, id uuid.UUID) error {
+	f.write("set homepage")
+	f.homeID = id
 	return nil
 }
 func (f *fake) Address(context.Context) string { return f.address }
@@ -379,4 +413,18 @@ func (f *fake) Record(_ context.Context, a Applied) error {
 	f.write("record %s", a.Name)
 	f.applied[a.Name] = a
 	return nil
+}
+
+// seedAttrs is the stored attributes of the first-boot home page for name.
+func seedAttrs(t testing.TB, name string) jsontext.Value {
+	t.Helper()
+	doc, err := jsonx.Marshal(firstboot.HomeDoc(name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := jsonx.Marshal(map[string]jsontext.Value{"page_doc": doc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

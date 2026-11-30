@@ -40,7 +40,7 @@ owner edits or deletes like any other.
     {
       "slug": "story",
       "name": "Stories",
-      "schema": {"type": "object"},
+      "schema": {"type": "object", "properties": {}},
       "settings": {
         "url_pattern": "/item/{slug}",
         "comments": {
@@ -160,12 +160,14 @@ its location. A kit never overwrites something the owner edited. The order is fi
 1. Resolve and inspect all packages first.
 2. Plugins.
 3. Schemas.
-4. Theme.
-5. Pages and menus.
-6. Switches.
-7. Record the kit in `hatamoto_applied_kits`.
-8. Write the audit entry `kit.apply` (an owner-only action).
-9. Invalidate the cache once.
+4. Menus. They come before the theme: activating a theme seeds its default
+   menus only at locations no menu holds, so the kit's menus stay.
+5. Theme.
+6. Pages.
+7. Switches.
+8. Record the kit in `hatamoto_applied_kits`.
+9. Write the audit entry `kit.apply` (an owner-only action).
+10. Invalidate the cache once.
 
 ### Apply in detail
 
@@ -186,10 +188,23 @@ its location. A kit never overwrites something the owner edited. The order is fi
   the home page created at first start. On a fresh site the theme's `activate`
   and the `homepage` switch are applied without an extra tick; on any other
   site they are applied only when the owner ticks them (`--activate-theme` and
-  `--homepage` on the command line).
-- **Menu locations.** A menu is created only at a location the active theme
-  declares. When the location is already held by a menu, or the theme does not
-  declare it, the menu is skipped and listed with a message.
+  `--homepage` on the command line). Separately from that, the untouched home
+  page from first start is replaced in place by the kit page that is the kit's
+  homepage when it has the same slug: same page, new name and content, and
+  the earlier content stays in the page history. This happens whether or not
+  the `homepage` switch is ticked, and also when the site is no longer fresh
+  (for example when an earlier run stopped after the theme was switched), as
+  long as that page is still the site's home page. "Untouched" means word for
+  word as first start wrote it: a home page whose text, sections or settings
+  the owner changed is kept, and so is the old one-section starter page. A page that was edited while the apply ran is
+  kept too.
+- **Menu locations.** A menu is created at a core location or at one the
+  active theme or the kit's theme declares; for the kit's theme only when it
+  is marked `activate`. The kit's menus are written before its theme is
+  installed, and also when the owner leaves the theme's activation unticked.
+  An untouched new-site menu is replaced; when the location is already held by
+  another menu, or no theme declares it, the menu is skipped and listed with
+  a message.
 - **Comments.** `switches.comments` turns comments on only with the owner's
   accept of both warnings and only when the site has an address (Settings >
   General, or `PUBLIC_BASE_URL`). Without an address the apply is refused
@@ -277,7 +292,9 @@ hatamoto kit list
   names permissions beyond what the kit's `grant` gives, as `<plugin>:<permission>`
   (a bare name works only when one plugin of the kit asks for it); those
   "Handle with care" permissions and `ui.allow:*` are granted only when named here. `--dry-run` prints the steps
-  and changes nothing. `--dev` allows an unsigned dev kit (never in
+  and changes nothing. The plan checks each content type the kit would create
+  with the same validation as creating it; a kit that fails is refused before
+  anything is installed (the review screen, `apply` and `--dry-run` alike). `--dev` allows an unsigned dev kit (never in
   production). A refused kit prints each reason, changes nothing and exits 1.
   Running the command again prints `kit <name> <version> is already applied:
   nothing to change`.

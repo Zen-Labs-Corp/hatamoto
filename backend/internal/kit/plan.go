@@ -368,6 +368,9 @@ func (pl *Plan) planSchemas(ctx context.Context, d Deps) error {
 		switch {
 		case errors.Is(err, entity.ErrSchemaNotFound):
 			step.Action = ActionCreate
+			if err := validateKitSchema(ks); err != nil {
+				pl.refuse("content type '%s': %v", ks.Slug, err)
+			}
 		case err != nil:
 			return err
 		default:
@@ -391,12 +394,32 @@ func (pl *Plan) planSchemas(ctx context.Context, d Deps) error {
 	return nil
 }
 
+// validateKitSchema runs the checks entity.Service.CreateSchema runs before it
+// writes, so the plan refuses what apply would fail on half-way.
+func validateKitSchema(ks packages.KitSchema) error {
+	rest, _, err := splitComments(ks.Settings)
+	if err != nil {
+		return nil // refused as a comments error by the caller
+	}
+	if err := entity.NewValidator().ValidateSchema(ks.Schema); err != nil {
+		return err
+	}
+	if err := entity.ValidateSchemaSettingsForWrite(rest); err != nil {
+		return err
+	}
+	return entity.ValidateEditorSetting(ks.Slug, ks.Schema, rest)
+}
+
 func (pl *Plan) isKitPlugin(name string) bool {
 	return slices.ContainsFunc(pl.Kit.Plugins, func(kp packages.KitPackage) bool { return kp.Name == name })
 }
 
 func (pl *Plan) planPages(ctx context.Context, d Deps) error {
 	ids := map[string]*uuid.UUID{} // kit slug -> id of the page on the site (nil: to be created)
+	home, err := d.Site.Homepage(ctx)
+	if err != nil {
+		return err
+	}
 	for _, kp := range pl.Kit.Pages {
 		schema := kp.Schema
 		if schema == "" {
@@ -421,10 +444,16 @@ func (pl *Plan) planPages(ctx context.Context, d Deps) error {
 		}
 		ids[kp.Slug] = nil
 		if e != nil {
-			step.Action = ActionKeep
-			pl.Kept = append(pl.Kept, fmt.Sprintf("page '%s'", kp.Slug))
 			id := e.ID
 			ids[kp.Slug] = &id
+			// Not gated on Fresh: a run stopped after the theme switched must still finish.
+			if parent == nil && home != nil && home.ID == e.ID && kp.Slug == kitHomepage(pl.Kit) && untouchedStarter(e) {
+				// Stays a create step: apply rewrites the untouched first-boot home in place.
+				step.Note = "replaces the starter home"
+			} else {
+				step.Action = ActionKeep
+				pl.Kept = append(pl.Kept, fmt.Sprintf("page '%s'", kp.Slug))
+			}
 		}
 		pl.Pages = append(pl.Pages, step)
 	}
@@ -532,16 +561,22 @@ func (pl *Plan) planSwitches(ctx context.Context, d Deps) error {
 			return err
 		}
 	}
-	pl.Homepage.Page = sw.Homepage
-	if pl.Homepage.Page == "" {
-		for _, kp := range pl.Kit.Pages {
-			if kp.Homepage {
-				pl.Homepage.Page = kp.Slug
-				break
-			}
+	pl.Homepage.Page = kitHomepage(pl.Kit)
+	return nil
+}
+
+// kitHomepage is the slug of the kit page that becomes the homepage:
+// switches.homepage, else the first page marked homepage.
+func kitHomepage(k *packages.Kit) string {
+	if k.Switches.Homepage != "" {
+		return k.Switches.Homepage
+	}
+	for _, kp := range k.Pages {
+		if kp.Homepage {
+			return kp.Slug
 		}
 	}
-	return nil
+	return ""
 }
 
 // planPolicy sorts the kit's policy types into those the owner's tick turns on

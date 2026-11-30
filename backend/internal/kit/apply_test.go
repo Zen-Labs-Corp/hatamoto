@@ -30,6 +30,121 @@ func apply(t *testing.T, f *fake, p *packages.Package, a Accepts, en *enabler) (
 	return Apply(context.Background(), f.deps(), pl, a, ApplyOptions{Actor: "owner", EnableComments: en.enable})
 }
 
+// The kit's menus are written before the theme is activated, so the theme's
+// default menus only fill the locations the kit left empty.
+func TestApplyCreatesKitMenusBeforeThemeActivation(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	if _, err := apply(t, f, kitPackage(t, nil), Accepts{ActivateTheme: true}, &enabler{}); err != nil {
+		t.Fatal(err)
+	}
+	menuAt, themeAt := slices.Index(f.writes, "create menu header"), slices.Index(f.writes, "activate community-look")
+	if menuAt < 0 || themeAt < 0 || menuAt > themeAt {
+		t.Fatalf("menu at %d, activation at %d: %v", menuAt, themeAt, f.writes)
+	}
+}
+
+func TestApplyReplacesTheUntouchedStarterHome(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	id := f.home.ID
+	edit := func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }
+	res, err := apply(t, f, kitPackage(t, edit), Accepts{Homepage: true}, &enabler{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := f.pages["page/home"]
+	if f.wrote("replace page home") != 1 || f.wrote("create page home") != 0 || res.Created["pages"] != 4 {
+		t.Fatalf("created=%v writes=%v", res.Created, f.writes)
+	}
+	if got.ID != id || got.Name != "Latest" || !strings.Contains(string(got.Attributes), "page_doc") || f.homeID != id {
+		t.Errorf("page %+v", got)
+	}
+	// Applied again, the replaced page is the kit's own and is kept.
+	res, err = apply(t, f, kitPackage(t, edit), Accepts{Homepage: true}, &enabler{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.wrote("replace page") != 1 || res.Created["pages"] != 0 || !slices.Contains(res.Kept, "page 'home'") {
+		t.Errorf("second apply: created=%v kept=%v writes=%v", res.Created, res.Kept, f.writes)
+	}
+}
+
+func TestApplyKeepsAStarterHomeEditedAfterThePlan(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }))
+	f.home.Attributes = jsontext.Value(`{"page_sections":[{"id":"mine"}]}`)
+	res, err := Apply(context.Background(), f.deps(), pl, Accepts{Homepage: true}, ApplyOptions{Actor: "owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.wrote("replace page") != 0 || !slices.Contains(res.Kept, "page 'home'") {
+		t.Errorf("kept=%v writes=%v", res.Kept, f.writes)
+	}
+}
+
+func TestApplyKeepsAStarterHomeWithEditedTextAfterThePlan(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }))
+	f.home.Attributes = jsontext.Value(strings.Replace(string(f.home.Attributes), `"headline":"Site"`, `"headline":"My shop"`, 1))
+	res, err := Apply(context.Background(), f.deps(), pl, Accepts{Homepage: true}, ApplyOptions{Actor: "owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.wrote("replace page") != 0 || !slices.Contains(res.Kept, "page 'home'") || !strings.Contains(string(f.home.Attributes), "My shop") {
+		t.Errorf("kept=%v writes=%v", res.Kept, f.writes)
+	}
+}
+
+// The kit page replaces the starter home in place, so it is the homepage even
+// when the homepage switch is not ticked, and nothing needs to set it.
+func TestApplyReplacedStarterHomeIsTheHomepage(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	if _, err := apply(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }), Accepts{}, &enabler{}); err != nil {
+		t.Fatal(err)
+	}
+	h, _ := f.Homepage(context.Background())
+	if h == nil || h.Name != "Latest" || !strings.Contains(string(h.Attributes), "page_doc") || strings.Contains(string(h.Attributes), "Hello world") || f.wrote("set homepage") != 0 {
+		t.Errorf("homepage %+v writes %v", h, f.writes)
+	}
+}
+
+// A run stopped after the theme switched leaves a non-fresh site; applying
+// again still replaces the starter home.
+func TestApplyReplacesTheStarterHomeOnceTheThemeIsActive(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	f.activeTheme = "community-look"
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }))
+	if pl.Fresh {
+		t.Fatal("fixture should not be fresh")
+	}
+	if _, err := Apply(context.Background(), f.deps(), pl, Accepts{Homepage: true}, ApplyOptions{Actor: "owner"}); err != nil {
+		t.Fatal(err)
+	}
+	if h, _ := f.Homepage(context.Background()); f.wrote("replace page home") != 1 || h == nil || h.Name != "Latest" {
+		t.Errorf("homepage %+v writes %v", h, f.writes)
+	}
+}
+
+// An edit that lands between the apply's read and its write bumps the version;
+// the conditional write fails and the owner's page is kept.
+func TestApplyKeepsAStarterHomeEditedDuringTheWrite(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }))
+	f.versionBump = true
+	res, err := Apply(context.Background(), f.deps(), pl, Accepts{Homepage: true}, ApplyOptions{Actor: "owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.wrote("replace page") != 0 || !slices.Contains(res.Kept, "page 'home'") || res.Created["pages"] != 3 {
+		t.Errorf("created=%v kept=%v writes=%v", res.Created, res.Kept, f.writes)
+	}
+}
+
 func (f *fake) wrote(prefix string) int {
 	n := 0
 	for _, w := range f.writes {
@@ -74,8 +189,8 @@ func TestApplyFreshSiteThenAgainCreatesNothing(t *testing.T) {
 	if !slices.Equal(f.grants["community-plug"], []string{"db", "settings"}) {
 		t.Errorf("grant = %v: site.scripts needs the owner's tick", f.grants["community-plug"])
 	}
-	if len(f.activated) != 0 || f.home.Slug != "home" || en.calls != 0 {
-		t.Errorf("no tick given: activated=%v home=%s comments calls=%d", f.activated, f.home.Slug, en.calls)
+	if len(f.activated) != 0 || f.homeID != f.home.ID || en.calls != 0 {
+		t.Errorf("no tick given: activated=%v comments calls=%d", f.activated, en.calls)
 	}
 	if policyEnabled(t, f) {
 		t.Error("the community policy is stored off")
@@ -107,8 +222,8 @@ func TestApplyTicksSwitchThingsOn(t *testing.T) {
 	if !slices.Equal(f.grants["community-plug"], []string{"db", "settings", "site.scripts"}) {
 		t.Errorf("grant = %v (a tick outside the plugin's extra, or one without its plugin, grants nothing)", f.grants["community-plug"])
 	}
-	if !slices.Equal(f.activated, []string{"community-look"}) || f.home.Slug != "latest" || en.calls != 1 {
-		t.Errorf("activated=%v home=%s comments calls=%d", f.activated, f.home.Slug, en.calls)
+	if !slices.Equal(f.activated, []string{"community-look"}) || f.homeID == f.home.ID || en.calls != 1 {
+		t.Errorf("activated=%v comments calls=%d", f.activated, en.calls)
 	}
 	if hasText(res.Messages, "Comments left off") {
 		t.Errorf("messages: %v", res.Messages)
@@ -346,14 +461,14 @@ func TestApplyInterruptedRunIsFinishedByRunningAgain(t *testing.T) {
 	if _, err := apply(t, f, kitPackage(t, nil), Accepts{}, &enabler{}); err == nil {
 		t.Fatal("the page store failure must surface")
 	}
-	if len(f.applied) != 0 || f.wrote("create menu") != 0 {
+	if len(f.applied) != 0 || f.wrote("record") != 0 {
 		t.Fatalf("nothing is recorded after a failure: %v %v", f.applied, f.writes)
 	}
 	res, err := apply(t, f, kitPackage(t, nil), Accepts{}, &enabler{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Recorded || res.Created["pages"] != 2 || f.wrote("create page") != 4 || f.wrote("record") != 1 || f.wrote("install") != 2 {
+	if !res.Recorded || res.Created["pages"] != 2 || f.wrote("create page") != 4 || f.wrote("record") != 1 || f.wrote("install") != 2 || f.wrote("create menu") != 1 {
 		t.Errorf("created=%v writes=%v", res.Created, f.writes)
 	}
 }
@@ -460,7 +575,7 @@ func TestPlanSDKRangeFollowsCompatibleWith(t *testing.T) {
 // the second a child of the first.
 func withNestedPages(k *packages.Kit) {
 	k.Schemas = append(k.Schemas, packages.KitSchema{
-		Slug: "nested", Name: "Nested", Schema: jsontext.Value(`{"type":"object"}`),
+		Slug: "nested", Name: "Nested", Schema: jsontext.Value(`{"type":"object","properties":{}}`),
 		Settings: jsontext.Value(`{"url_pattern":"/{path}"}`),
 	})
 	k.Pages = append(k.Pages,

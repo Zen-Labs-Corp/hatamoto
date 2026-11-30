@@ -319,9 +319,10 @@ func TestApplyReplacesTheNewSiteHeader(t *testing.T) {
 	}
 }
 
-// A kit menu at a location the kit's own theme declares: activating the theme
-// seeds that location first, so the kit's menu is kept and listed (ensure-only).
-func TestApplyKitMenuAtAThemeLocationIsKeptAfterActivation(t *testing.T) {
+// A kit menu at a location the kit's own theme declares: the kit's menus are
+// written before the theme is activated, so the kit's menu holds the location
+// and the theme's default menu is not seeded over it.
+func TestApplyKitMenuAtAThemeLocationWinsOverThemeDefault(t *testing.T) {
 	r := newKitRig(t)
 	ctx := context.Background()
 	r.publishFixture(`,"menus":{"rail":{"title":"Rail","default":[{"label":"Home","url":"/"}]}}`, func(k *packages.Kit) {
@@ -331,18 +332,75 @@ func TestApplyKitMenuAtAThemeLocationIsKeptAfterActivation(t *testing.T) {
 	if len(pl.Refusals) != 0 || pl.Menus[0].Action != ActionCreate {
 		t.Fatalf("the plan offers the theme's location: %+v %v", pl.Menus, pl.Refusals)
 	}
-	if res.Created["menus"] != 0 || !slices.Contains(res.Kept, "menu 'Rail'") {
+	if res.Created["menus"] != 1 || slices.Contains(res.Kept, "menu 'Rail'") {
 		t.Fatalf("created=%v kept=%v", res.Created, res.Kept)
 	}
 	m, err := r.d.Menus.GetMenuByLocation(ctx, "rail")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if full, err := r.mnus.GetMenuWithItems(ctx, m.ID); err != nil || len(full.Items) != 1 || !strings.Contains(full.Items[0].Label, "Home") {
-		t.Errorf("the theme's default menu stays: %+v %v", full, err)
+	full, err := r.mnus.GetMenuWithItems(ctx, m.ID)
+	if err != nil || len(full.Items) != 3 || full.Items[0].Label != "Latest" || full.Items[1].Label != "Newest" || full.Items[2].Label != "Submit" {
+		t.Errorf("the kit's items hold the location: %+v %v", full, err)
 	}
 	if name, err := r.d.Packages.ActiveTheme(ctx); err != nil || name != "community-look" {
 		t.Errorf("active theme %q %v", name, err)
+	}
+}
+
+// On a fresh site the kit's header menu wins over the theme's default header
+// menu, while the theme still seeds the footer the kit has no menu for.
+func TestApplyKitMenusWinOverThemeDefaultsOnAFreshSite(t *testing.T) {
+	r := newKitRig(t)
+	ctx := context.Background()
+	r.publishFixture(`,"menus":{"header":{"title":"Header","default":[{"label":"Home","url":"/"}]},"footer":{"title":"Footer","default":[{"label":"About","url":"/about"}]}}`, nil)
+	_, res := r.apply(Accepts{ActivateTheme: true})
+	if res.Created["menus"] != 1 || slices.Contains(res.Kept, "menu 'Header'") {
+		t.Fatalf("created=%v kept=%v", res.Created, res.Kept)
+	}
+	items := func(loc string) []*menu.MenuItem {
+		t.Helper()
+		m, err := r.d.Menus.GetMenuByLocation(ctx, loc)
+		if err != nil {
+			t.Fatalf("%s: %v", loc, err)
+		}
+		full, err := r.mnus.GetMenuWithItems(ctx, m.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return full.Items
+	}
+	if h := items("header"); len(h) != 3 || h[0].Label != "Latest" {
+		t.Errorf("header holds the kit's items: %+v", h)
+	}
+	if f := items("footer"); len(f) != 1 || f[0].Label != "About" {
+		t.Errorf("footer is the theme's seeded menu: %+v", f)
+	}
+}
+
+// The untouched first-boot home is rewritten in place by the kit's homepage.
+func TestApplyReplacesTheStarterHomeOnRealServices(t *testing.T) {
+	r := newKitRig(t)
+	ctx := context.Background()
+	r.publishFixture("", func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" })
+	sc, err := r.ents.GetSchemaBySlug(ctx, "page")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := r.d.Pages.CreatePublished(ctx, &entity.CreateEntityInput{SchemaID: sc.ID, Name: "Example", Slug: "home", Attributes: seedAttrs(t, "Example")}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, res := r.apply(Accepts{Homepage: true, ActivateTheme: true})
+	got := r.page("home")
+	if got.ID != old.ID || got.Name != "Latest" || !strings.Contains(string(got.Attributes), "rich-text") {
+		t.Fatalf("page not replaced in place: %+v", got)
+	}
+	if res.Created["pages"] != 4 {
+		t.Errorf("created=%v", res.Created)
+	}
+	if h, err := r.d.Site.Homepage(ctx); err != nil || h == nil || h.ID != old.ID {
+		t.Errorf("homepage %v %v", h, err)
 	}
 }
 
