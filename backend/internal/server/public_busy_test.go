@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -91,7 +94,7 @@ func TestPublicAcquireBoundMarksPublicRoutesOnly(t *testing.T) {
 func TestPublicAcquireBoundDisabled(t *testing.T) {
 	for _, d := range []time.Duration{0, -time.Second} {
 		var got time.Duration
-		h := publicAcquireBound(d)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		h := publicAcquireBound(d, nil)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 			got = database.AcquireBound(r.Context())
 		}))
 		h.ServeHTTP(nil, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -191,7 +194,7 @@ func TestBusyPoolAnswers503OnNonPageRoutes(t *testing.T) {
 
 // Without a flagged acquire the converter is invisible.
 func TestBusyConverterPassesHealthyAnswers(t *testing.T) {
-	h := publicAcquireBound(time.Second)(busyConverter(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	h := publicAcquireBound(time.Second, nil)(busyConverter(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=60")
 		w.WriteHeader(http.StatusTeapot)
 		_, _ = w.Write([]byte("ok"))
@@ -346,5 +349,110 @@ func TestPrefixedSearchIsLimitedWhileLocaleLookupFails(t *testing.T) {
 		if limited != 1 {
 			t.Fatalf("%s: limiter ran %d times, want 1", path, limited)
 		}
+	}
+}
+
+// coldBurst sends n concurrent GETs of /about through the public bound
+// (d, growing) and busyConverter, over a page whose shared snapshot load takes
+// loadTime the first time it runs. It returns the recorders.
+func coldBurst(t *testing.T, n int, d, loadTime time.Duration, growing func() bool) []*httptest.ResponseRecorder {
+	t.Helper()
+	f := newRenderFixture(t)
+	f.next = okPage("About")
+	var fl database.Flight[*entity.URLSnapshot]
+	var loads atomic.Int32
+	f.h.snapshot = func(ctx context.Context) (*entity.URLSnapshot, error) {
+		return fl.Do(ctx, func(ctx context.Context) (*entity.URLSnapshot, error) {
+			if loads.Add(1) == 1 {
+				select {
+				case <-time.After(loadTime):
+				case <-ctx.Done():
+					return nil, ctx.Err()
+				}
+			}
+			return entity.DefaultURLSnapshot(), nil
+		})
+	}
+	h := publicAcquireBound(d, growing)(busyConverter(http.HandlerFunc(f.h.handleRenderCatchAll)))
+	out := make([]*httptest.ResponseRecorder, n)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range out {
+		out[i] = httptest.NewRecorder()
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			h.ServeHTTP(out[i], httptest.NewRequest(http.MethodGet, "/about", nil))
+		}()
+	}
+	close(start)
+	wg.Wait()
+	return out
+}
+
+// A burst while the pool is still growing waits for the shared load instead of
+// answering 503.
+func TestColdBurstWhilePoolGrowsIsNot503(t *testing.T) {
+	const d = 300 * time.Millisecond
+	for i, w := range coldBurst(t, 30, d, d*3/2, func() bool { return true }) {
+		if w.Code != http.StatusOK {
+			t.Errorf("request %d: status %d, want 200", i, w.Code)
+		}
+	}
+}
+
+// With nothing growing the guard is intact: the same burst is shed with 503.
+func TestColdBurstExhaustedPoolStill503(t *testing.T) {
+	const d = 300 * time.Millisecond
+	for i, w := range coldBurst(t, 30, d, d*3/2, func() bool { return false }) {
+		if w.Code != http.StatusServiceUnavailable || w.Header().Get("Retry-After") != "2" {
+			t.Errorf("request %d: status %d, Retry-After %q, want 503/2", i, w.Code, w.Header().Get("Retry-After"))
+		}
+	}
+}
+
+func TestBusyLogOncePerWindow(t *testing.T) {
+	var buf bytes.Buffer
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	bl := &busyLog{
+		log:   slog.New(slog.NewTextHandler(&buf, nil)),
+		stats: func() []any { return []any{"total", 3} },
+		now:   func() time.Time { return now },
+	}
+	serve := func(busy bool) {
+		h := bl.wrap(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			if busy {
+				database.NotePoolBusy(r.Context())
+			}
+		}))
+		r := httptest.NewRequest(http.MethodGet, "/x?secret=1", nil)
+		r = r.WithContext(database.WithAcquireBound(r.Context(), time.Second))
+		h.ServeHTTP(httptest.NewRecorder(), r)
+	}
+	count := func() int { return strings.Count(buf.String(), "public: busy") }
+
+	serve(false)
+	if buf.Len() != 0 {
+		t.Fatalf("healthy request logged: %q", buf.String())
+	}
+	for i := 0; i < 3; i++ {
+		serve(true)
+	}
+	if count() != 1 {
+		t.Fatalf("lines in window = %d, want 1: %q", count(), buf.String())
+	}
+	for _, want := range []string{"level=WARN", "cause=noted", "path=/x", "suppressed=0", "total=3"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("line lacks %q: %q", want, buf.String())
+		}
+	}
+	if strings.Contains(buf.String(), "secret") {
+		t.Errorf("query string logged: %q", buf.String())
+	}
+	now = now.Add(11 * time.Second)
+	serve(true)
+	if count() != 2 || !strings.Contains(buf.String(), "suppressed=2") {
+		t.Fatalf("second window: %q", buf.String())
 	}
 }
