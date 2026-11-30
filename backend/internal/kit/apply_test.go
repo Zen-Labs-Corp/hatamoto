@@ -30,6 +30,19 @@ func apply(t *testing.T, f *fake, p *packages.Package, a Accepts, en *enabler) (
 	return Apply(context.Background(), f.deps(), pl, a, ApplyOptions{Actor: "owner", EnableComments: en.enable})
 }
 
+// The kit's menus are written before the theme is activated, so the theme's
+// default menus only fill the locations the kit left empty.
+func TestApplyCreatesKitMenusBeforeThemeActivation(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	if _, err := apply(t, f, kitPackage(t, nil), Accepts{ActivateTheme: true}, &enabler{}); err != nil {
+		t.Fatal(err)
+	}
+	menuAt, themeAt := slices.Index(f.writes, "create menu header"), slices.Index(f.writes, "activate community-look")
+	if menuAt < 0 || themeAt < 0 || menuAt > themeAt {
+		t.Fatalf("menu at %d, activation at %d: %v", menuAt, themeAt, f.writes)
+	}
+}
+
 func (f *fake) wrote(prefix string) int {
 	n := 0
 	for _, w := range f.writes {
@@ -346,14 +359,14 @@ func TestApplyInterruptedRunIsFinishedByRunningAgain(t *testing.T) {
 	if _, err := apply(t, f, kitPackage(t, nil), Accepts{}, &enabler{}); err == nil {
 		t.Fatal("the page store failure must surface")
 	}
-	if len(f.applied) != 0 || f.wrote("create menu") != 0 {
+	if len(f.applied) != 0 || f.wrote("record") != 0 {
 		t.Fatalf("nothing is recorded after a failure: %v %v", f.applied, f.writes)
 	}
 	res, err := apply(t, f, kitPackage(t, nil), Accepts{}, &enabler{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Recorded || res.Created["pages"] != 2 || f.wrote("create page") != 4 || f.wrote("record") != 1 || f.wrote("install") != 2 {
+	if !res.Recorded || res.Created["pages"] != 2 || f.wrote("create page") != 4 || f.wrote("record") != 1 || f.wrote("install") != 2 || f.wrote("create menu") != 1 {
 		t.Errorf("created=%v writes=%v", res.Created, f.writes)
 	}
 }

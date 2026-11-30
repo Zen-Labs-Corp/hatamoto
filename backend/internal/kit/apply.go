@@ -118,13 +118,15 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 	if err := applySchemas(ctx, d, pl, a, res); err != nil {
 		return res, err
 	}
+	// Menus before the theme: activating a theme seeds its default menus only
+	// at locations no menu holds, so the kit's menus must hold theirs first.
+	if err := applyMenus(ctx, d, pl, res); err != nil {
+		return res, err
+	}
 	if err := applyThemes(ctx, d, pl, a, res); err != nil {
 		return res, err
 	}
 	if err := applyPages(ctx, d, pl, o, res); err != nil {
-		return res, err
-	}
-	if err := applyMenus(ctx, d, pl, res); err != nil {
 		return res, err
 	}
 	if err := applySwitches(ctx, d, pl, a, o, turnOn, res); err != nil {
