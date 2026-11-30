@@ -131,30 +131,40 @@ func (f *Flight[T]) DoCommit(ctx context.Context, load func(context.Context) (T,
 
 	var bound <-chan time.Time
 	d := AcquireBound(ctx)
+	var t *time.Timer
 	if d > 0 {
-		t := time.NewTimer(d)
+		t = time.NewTimer(d)
 		defer t.Stop()
 		bound = t.C
 	}
-	select {
-	case <-c.done:
-		if c.expired && d > 0 {
-			// The cap is a limit of the bounded callers: this one gets the
-			// same answer as if its own bound had run out.
-			NotePoolBusy(ctx)
+	extended := false
+	for {
+		select {
+		case <-c.done:
+			if c.expired && d > 0 {
+				// The cap is a limit of the bounded callers: this one gets the
+				// same answer as if its own bound had run out.
+				notePoolBusy(ctx, "shared load")
+				return zero, fmt.Errorf("waiting for shared load: %w", ErrPoolBusy)
+			}
+			if c.expired && c.bounded {
+				// The shared load ran out of the cap of a bounded caller; this
+				// caller never agreed to that limit, so it loads for itself.
+				return f.own(ctx, gen, load, commit)
+			}
+			return c.val, c.err
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		case <-bound:
+			if !extended && poolGrowing(ctx) {
+				// The pool is still opening connections: one more bound.
+				extended = true
+				t.Reset(d)
+				continue
+			}
+			notePoolBusy(ctx, "shared load")
 			return zero, fmt.Errorf("waiting for shared load: %w", ErrPoolBusy)
 		}
-		if c.expired && c.bounded {
-			// The shared load ran out of the cap of a bounded caller; this
-			// caller never agreed to that limit, so it loads for itself.
-			return f.own(ctx, gen, load, commit)
-		}
-		return c.val, c.err
-	case <-ctx.Done():
-		return zero, ctx.Err()
-	case <-bound:
-		NotePoolBusy(ctx)
-		return zero, fmt.Errorf("waiting for shared load: %w", ErrPoolBusy)
 	}
 }
 
