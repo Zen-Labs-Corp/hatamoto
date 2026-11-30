@@ -66,3 +66,36 @@ func TestGetMenuWithItemsReportsEntitySchemaSlug(t *testing.T) {
 		t.Fatalf("EntitySchemaSlug = %v (SchemaSlug %v)", it.EntitySchemaSlug, it.SchemaSlug)
 	}
 }
+
+// GetMenuWithItems must not hold a connection while loading the menu row: on a
+// pool of one with a short bound it still returns the menu.
+func TestGetMenuWithItemsHoldsOneConnAtATime(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	db, err := database.New(ctx, config.DatabaseConfig{URL: dsn, MaxConnections: 1, MinConnections: 0,
+		MaxConnLifetime: 30 * time.Minute, MaxConnIdleTime: 5 * time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+
+	repo := NewPostgresRepository(db)
+	suffix := uuid.NewString()[:8]
+	m, err := repo.CreateMenu(ctx, &CreateMenuInput{Name: "it-one-" + suffix, Slug: "it-one-" + suffix})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = repo.DeleteMenu(ctx, m.ID) })
+
+	bctx := database.WithPoolBusyScope(database.WithAcquireBound(ctx, 300*time.Millisecond))
+	got, err := repo.GetMenuWithItems(bctx, m.ID)
+	if err != nil || database.PoolBusyHit(bctx) {
+		t.Fatalf("GetMenuWithItems on a pool of one: %v (busy hit %v)", err, database.PoolBusyHit(bctx))
+	}
+	if got.ID != m.ID {
+		t.Fatalf("got menu %s, want %s", got.ID, m.ID)
+	}
+}
