@@ -177,11 +177,12 @@ func boundExpired(ctx context.Context, err error) bool {
 	return ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded)
 }
 
-// PoolGrowing reports whether the pool is still opening connections or has
-// room to: a bounded wait then is a warm-up, not exhaustion.
+// PoolGrowing reports whether the pool is opening connections right now: a
+// bounded wait then is a warm-up, not exhaustion. A warm pool with room to grow
+// but no dial in flight is not growing. A slow or unreachable database keeps
+// connections constructing, so it counts as growing too.
 func (db *DB) PoolGrowing() bool {
-	s := db.pool.Stat()
-	return s.ConstructingConns() > 0 || s.TotalConns() < s.MaxConns()
+	return db.pool.Stat().ConstructingConns() > 0
 }
 
 // WithTx executes a function within a transaction with tenant context.

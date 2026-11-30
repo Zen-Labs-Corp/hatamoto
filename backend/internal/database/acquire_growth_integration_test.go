@@ -104,3 +104,35 @@ func TestExhaustedPoolStillPoolBusy(t *testing.T) {
 		t.Fatalf("took %s, want one bound (%s), not a grace", d, bound)
 	}
 }
+
+// Room in the pool is not growth: only a dial in flight is.
+func TestPoolGrowingOnlyWhileDialing(t *testing.T) {
+	db := slowDialPool(t, 4, 300*time.Millisecond)
+	if db.PoolGrowing() {
+		t.Fatal("PoolGrowing = true with nothing being dialed")
+	}
+	// The ping at open left one idle connection: take it so the next acquire dials.
+	held, err := db.GetConn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Release()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if conn, err := db.GetConn(context.Background()); err == nil {
+			conn.Release()
+		}
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for !db.PoolGrowing() {
+		if time.Now().After(deadline) {
+			t.Fatal("PoolGrowing never became true during a dial")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	<-done
+	if db.PoolGrowing() {
+		t.Fatal("PoolGrowing = true after the dial finished with room left")
+	}
+}
