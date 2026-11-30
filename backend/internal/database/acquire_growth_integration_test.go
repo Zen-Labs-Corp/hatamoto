@@ -49,8 +49,10 @@ func slowDialPool(t *testing.T, maxConns int32, dialDelay time.Duration) *DB {
 // A burst on a pool that is still dialing must wait for the dial instead of
 // tripping the bound.
 func TestColdPoolBurstGetsNoPoolBusy(t *testing.T) {
-	const bound = 250 * time.Millisecond
-	db := slowDialPool(t, 4, 300*time.Millisecond)
+	// The dial outlasts the first bound by half a bound, so a late timer on a
+	// busy host still finds the pool dialing; the grace covers the rest.
+	const bound = time.Second
+	db := slowDialPool(t, 4, bound*3/2)
 
 	var wg sync.WaitGroup
 	errs := make(chan error, 8)
@@ -64,7 +66,7 @@ func TestColdPoolBurstGetsNoPoolBusy(t *testing.T) {
 				errs <- err
 				return
 			}
-			time.Sleep(50 * time.Millisecond)
+			time.Sleep(10 * time.Millisecond)
 			conn.Release()
 		}()
 	}
@@ -78,7 +80,7 @@ func TestColdPoolBurstGetsNoPoolBusy(t *testing.T) {
 // With every connection taken and none being opened the guard still answers
 // ErrPoolBusy after one bound.
 func TestExhaustedPoolStillPoolBusy(t *testing.T) {
-	const bound = 300 * time.Millisecond
+	const bound = 500 * time.Millisecond
 	db := slowDialPool(t, 2, 0)
 
 	ctx := context.Background()
@@ -98,7 +100,7 @@ func TestExhaustedPoolStillPoolBusy(t *testing.T) {
 	if !errors.Is(err, ErrPoolBusy) {
 		t.Fatalf("err = %v, want ErrPoolBusy", err)
 	}
-	if d := time.Since(start); d > 2*bound+300*time.Millisecond {
-		t.Fatalf("took %s, want about one bound", d)
+	if d := time.Since(start); d >= bound+bound/2 {
+		t.Fatalf("took %s, want one bound (%s), not a grace", d, bound)
 	}
 }
