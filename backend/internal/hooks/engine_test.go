@@ -379,3 +379,14 @@ func TestApplyStrictStillReturnsAfterDedupe(t *testing.T) {
 		t.Fatalf("lines = %d, want 1", n)
 	}
 }
+
+func TestFilterPanicNotHiddenBehindFailureLine(t *testing.T) {
+	e, buf, _ := loggedEngine()
+	e.For("p").AddFilter("f", 1, failing)
+	e.For("p").AddFilter("f", 2, func(context.Context, any) (any, error) { panic("kaboom") })
+	e.Apply(context.Background(), "f", 1)
+	out := buf.String()
+	if !strings.Contains(out, "hooks: filter failed") || !strings.Contains(out, "hooks: filter panicked") {
+		t.Fatalf("want a failed and a panicked line:\n%s", out)
+	}
+}

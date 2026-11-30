@@ -72,7 +72,7 @@ type filterLogState struct {
 	quiet int
 }
 
-// logFilter logs one filter problem at Error unless the same plugin and hook
+// logFilter logs one filter problem at Error unless the same plugin, hook and kind
 // already logged one in the last filterLogWindow. Those are counted and
 // reported as "suppressed" on the next line, so a plugin that fails on every
 // request (a cold start under a burst) writes one line, not one per request.
@@ -82,7 +82,7 @@ func (e *Engine) logFilter(msg, plugin, hook string, attrs ...any) {
 		now = e.now
 	}
 	t := now()
-	key := plugin + "\x00" + hook
+	key := plugin + "\x00" + hook + "\x00" + msg
 	e.logMu.Lock()
 	st := e.logSeen[key]
 	if st == nil {
