@@ -94,6 +94,7 @@ type fake struct {
 	grants      map[string][]string
 	activeTheme string
 	themeLocs   []string
+	homeID      uuid.UUID // the page the site serves at "/"
 	activated   []string
 	installErr  error
 
@@ -127,6 +128,7 @@ func newFake(t testing.TB) *fake {
 		address: "https://example.com", pluginCreates: true,
 	}
 	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Name: "Site", Attributes: seedAttrs(t, "Site")}
+	f.homeID = f.home.ID
 	return f
 }
 
@@ -364,14 +366,22 @@ func (f *fake) ReplaceMenu(_ context.Context, id uuid.UUID, fields *menu.UpdateM
 
 // Site
 
-func (f *fake) Homepage(context.Context) (*entity.Entity, error) { return f.home, nil }
-func (f *fake) SetHomepage(_ context.Context, id uuid.UUID) error {
-	f.write("set homepage")
+// Homepage looks the page up by the stored homepage id, so a test sees which
+// page the site really serves, not just which pointer f.home holds.
+func (f *fake) Homepage(context.Context) (*entity.Entity, error) {
 	for _, e := range f.pages {
-		if e.ID == id {
-			f.home = e
+		if e.ID == f.homeID {
+			return e, nil
 		}
 	}
+	if f.home != nil && f.home.ID == f.homeID {
+		return f.home, nil
+	}
+	return nil, nil
+}
+func (f *fake) SetHomepage(_ context.Context, id uuid.UUID) error {
+	f.write("set homepage")
+	f.homeID = id
 	return nil
 }
 func (f *fake) Address(context.Context) string { return f.address }

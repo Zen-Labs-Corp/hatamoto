@@ -56,7 +56,7 @@ func TestApplyReplacesTheUntouchedStarterHome(t *testing.T) {
 	if f.wrote("replace page home") != 1 || f.wrote("create page home") != 0 || res.Created["pages"] != 4 {
 		t.Fatalf("created=%v writes=%v", res.Created, f.writes)
 	}
-	if got.ID != id || got.Name != "Latest" || !strings.Contains(string(got.Attributes), "page_doc") || f.home.ID != id {
+	if got.ID != id || got.Name != "Latest" || !strings.Contains(string(got.Attributes), "page_doc") || f.homeID != id {
 		t.Errorf("page %+v", got)
 	}
 	// Applied again, the replaced page is the kit's own and is kept.
@@ -94,6 +94,38 @@ func TestApplyKeepsAStarterHomeWithEditedTextAfterThePlan(t *testing.T) {
 	}
 	if f.wrote("replace page") != 0 || !slices.Contains(res.Kept, "page 'home'") || !strings.Contains(string(f.home.Attributes), "My shop") {
 		t.Errorf("kept=%v writes=%v", res.Kept, f.writes)
+	}
+}
+
+// The kit page replaces the starter home in place, so it is the homepage even
+// when the homepage switch is not ticked, and nothing needs to set it.
+func TestApplyReplacedStarterHomeIsTheHomepage(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	if _, err := apply(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }), Accepts{}, &enabler{}); err != nil {
+		t.Fatal(err)
+	}
+	h, _ := f.Homepage(context.Background())
+	if h == nil || h.Name != "Latest" || !strings.Contains(string(h.Attributes), "page_doc") || strings.Contains(string(h.Attributes), "Hello world") || f.wrote("set homepage") != 0 {
+		t.Errorf("homepage %+v writes %v", h, f.writes)
+	}
+}
+
+// A run stopped after the theme switched leaves a non-fresh site; applying
+// again still replaces the starter home.
+func TestApplyReplacesTheStarterHomeOnceTheThemeIsActive(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	f.activeTheme = "community-look"
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }))
+	if pl.Fresh {
+		t.Fatal("fixture should not be fresh")
+	}
+	if _, err := Apply(context.Background(), f.deps(), pl, Accepts{Homepage: true}, ApplyOptions{Actor: "owner"}); err != nil {
+		t.Fatal(err)
+	}
+	if h, _ := f.Homepage(context.Background()); f.wrote("replace page home") != 1 || h == nil || h.Name != "Latest" {
+		t.Errorf("homepage %+v writes %v", h, f.writes)
 	}
 }
 
@@ -141,8 +173,8 @@ func TestApplyFreshSiteThenAgainCreatesNothing(t *testing.T) {
 	if !slices.Equal(f.grants["community-plug"], []string{"db", "settings"}) {
 		t.Errorf("grant = %v: site.scripts needs the owner's tick", f.grants["community-plug"])
 	}
-	if len(f.activated) != 0 || f.home.Slug != "home" || en.calls != 0 {
-		t.Errorf("no tick given: activated=%v home=%s comments calls=%d", f.activated, f.home.Slug, en.calls)
+	if len(f.activated) != 0 || f.homeID != f.home.ID || en.calls != 0 {
+		t.Errorf("no tick given: activated=%v comments calls=%d", f.activated, en.calls)
 	}
 	if policyEnabled(t, f) {
 		t.Error("the community policy is stored off")
@@ -174,8 +206,8 @@ func TestApplyTicksSwitchThingsOn(t *testing.T) {
 	if !slices.Equal(f.grants["community-plug"], []string{"db", "settings", "site.scripts"}) {
 		t.Errorf("grant = %v (a tick outside the plugin's extra, or one without its plugin, grants nothing)", f.grants["community-plug"])
 	}
-	if !slices.Equal(f.activated, []string{"community-look"}) || f.home.Slug != "latest" || en.calls != 1 {
-		t.Errorf("activated=%v home=%s comments calls=%d", f.activated, f.home.Slug, en.calls)
+	if !slices.Equal(f.activated, []string{"community-look"}) || f.homeID == f.home.ID || en.calls != 1 {
+		t.Errorf("activated=%v comments calls=%d", f.activated, en.calls)
 	}
 	if hasText(res.Messages, "Comments left off") {
 		t.Errorf("messages: %v", res.Messages)

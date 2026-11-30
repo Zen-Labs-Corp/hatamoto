@@ -234,6 +234,25 @@ func TestPlanFreshSiteReplacesTheStarterHome(t *testing.T) {
 			t.Errorf("step %+v kept %v", pl.Pages[0], pl.Kept)
 		}
 	})
+	t.Run("theme already active", func(t *testing.T) {
+		f := newFake(t).withRegistry(t)
+		f.pages["page/home"] = f.home
+		f.activeTheme = "community-look"
+		pl := mustPlan(t, f, kitPackage(t, homeKit))
+		if pl.Fresh || pl.Pages[0].Action != ActionCreate || pl.Pages[0].Note != "replaces the starter home" {
+			t.Errorf("fresh=%v step %+v", pl.Fresh, pl.Pages[0])
+		}
+	})
+	t.Run("not the site homepage", func(t *testing.T) {
+		f := newFake(t).withRegistry(t)
+		other := *f.home
+		other.ID = uuid.New()
+		f.pages["page/home"] = &other
+		pl := mustPlan(t, f, kitPackage(t, homeKit))
+		if pl.Pages[0].Action != ActionKeep {
+			t.Errorf("step %+v", pl.Pages[0])
+		}
+	})
 	t.Run("not the homepage", func(t *testing.T) {
 		f := newFake(t).withRegistry(t)
 		f.pages["page/home"] = f.home

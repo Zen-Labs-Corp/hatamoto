@@ -416,6 +416,10 @@ func (pl *Plan) isKitPlugin(name string) bool {
 
 func (pl *Plan) planPages(ctx context.Context, d Deps) error {
 	ids := map[string]*uuid.UUID{} // kit slug -> id of the page on the site (nil: to be created)
+	home, err := d.Site.Homepage(ctx)
+	if err != nil {
+		return err
+	}
 	for _, kp := range pl.Kit.Pages {
 		schema := kp.Schema
 		if schema == "" {
@@ -442,7 +446,8 @@ func (pl *Plan) planPages(ctx context.Context, d Deps) error {
 		if e != nil {
 			id := e.ID
 			ids[kp.Slug] = &id
-			if parent == nil && pl.Fresh && kp.Slug == kitHomepage(pl.Kit) && untouchedStarter(e) {
+			// Not gated on Fresh: a run stopped after the theme switched must still finish.
+			if parent == nil && home != nil && home.ID == e.ID && kp.Slug == kitHomepage(pl.Kit) && untouchedStarter(e) {
 				// Stays a create step: apply rewrites the untouched first-boot home in place.
 				step.Note = "replaces the starter home"
 			} else {
