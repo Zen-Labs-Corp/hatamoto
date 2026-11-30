@@ -81,6 +81,14 @@ out=$(run "$pl") || fail "shared name: $out"
 [ -f "$work/o/pk/community.kit.hmp" ] && [ "$(cat "$work/o/pk/community.hmp")" = plugin ] || fail "shared name: wrong files"
 jq -e '.community == {"tier":"community"}' "$work/o/meta.json" >/dev/null || fail "plugin meta overwritten: $(cat "$work/o/meta.json")"
 jq -e --arg c "$commit" '.["kit:community"].tier == "community" and .["kit:community"].commit == $c' "$work/o/meta.json" >/dev/null || fail "kit meta missing: $(cat "$work/o/meta.json")"
+# A second kit after one keyed kit:<name> is still signed with the key file (the meta
+# key must not overwrite the signing key variable).
+src2=$work/src2; mkkit "$src2" zeta; commit2=$(gitinit "$src2")
+pl2=$work/plugins2; manifest "$pl2" community "$(base community "$src" "$commit")"; manifest "$pl2" zeta "$(base zeta "$src2" "$commit2")"
+rm -rf "$work/o"; mkdir -p "$work/o/pk"; printf 'plugin' >"$work/o/pk/community.hmp"
+out=$(run "$pl2") || fail "second kit after a shared name: $out"
+"$bin" kit check --package "$work/o/pk/zeta.kit.hmp" --expect-name zeta | grep -qx 'kit zeta 1.0.0: ok' || fail "second kit does not verify"
+jq -e '.zeta.tier == "community" and .["kit:community"].tier == "community"' "$work/o/meta.json" >/dev/null || fail "two kits meta: $(cat "$work/o/meta.json")"
 # Same, with the plugin only in the meta file (a bare entry from another source).
 rm -rf "$work/o"; mkdir -p "$work/o"
 printf '{"community":{"tier":"community","source":"https://example.org/other"}}' >"$work/o/meta.json"
