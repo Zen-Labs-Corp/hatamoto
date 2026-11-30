@@ -56,7 +56,7 @@ func (b *busyLog) wrap(next http.Handler) http.Handler {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		sw := &statusWriter{ResponseWriter: w, code: http.StatusOK}
+		sw := &busyStatusRecorder{ResponseWriter: w, code: http.StatusOK}
 		next.ServeHTTP(sw, r)
 		if sw.code == http.StatusServiceUnavailable && database.PoolBusyHit(r.Context()) {
 			b.note(r)
@@ -64,27 +64,27 @@ func (b *busyLog) wrap(next http.Handler) http.Handler {
 	})
 }
 
-// statusWriter remembers the status the client was sent.
-type statusWriter struct {
+// busyStatusRecorder remembers the status the client was sent.
+type busyStatusRecorder struct {
 	http.ResponseWriter
 	code int
 	sent bool
 }
 
-func (s *statusWriter) WriteHeader(code int) {
+func (s *busyStatusRecorder) WriteHeader(code int) {
 	if !s.sent {
 		s.code, s.sent = code, true
 	}
 	s.ResponseWriter.WriteHeader(code)
 }
 
-func (s *statusWriter) Write(p []byte) (int, error) {
+func (s *busyStatusRecorder) Write(p []byte) (int, error) {
 	s.sent = true
 	return s.ResponseWriter.Write(p)
 }
 
 // Unwrap lets http.ResponseController reach the underlying writer.
-func (s *statusWriter) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+func (s *busyStatusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func (b *busyLog) note(r *http.Request) {
 	window, now := b.window, time.Now
