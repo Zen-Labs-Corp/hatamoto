@@ -420,21 +420,27 @@ func TestBusyLogOncePerWindow(t *testing.T) {
 		stats: func() []any { return []any{"total", 3} },
 		now:   func() time.Time { return now },
 	}
-	serve := func(busy bool) {
-		h := bl.wrap(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+	serveAs := func(busy bool, status int) {
+		h := bl.wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if busy {
 				database.NotePoolBusy(r.Context())
 			}
+			w.WriteHeader(status)
 		}))
 		r := httptest.NewRequest(http.MethodGet, "/x?secret=1", nil)
 		r = r.WithContext(database.WithAcquireBound(r.Context(), time.Second))
 		h.ServeHTTP(httptest.NewRecorder(), r)
 	}
+	serve := func(busy bool) { serveAs(busy, http.StatusServiceUnavailable) }
 	count := func() int { return strings.Count(buf.String(), "public: busy") }
 
 	serve(false)
 	if buf.Len() != 0 {
 		t.Fatalf("healthy request logged: %q", buf.String())
+	}
+	serveAs(true, http.StatusOK)
+	if buf.Len() != 0 {
+		t.Fatalf("flagged request answered 200 logged as 503: %q", buf.String())
 	}
 	for i := 0; i < 3; i++ {
 		serve(true)

@@ -49,19 +49,42 @@ type busyLog struct {
 	quiet int
 }
 
-// wrap notes every request that ends with a flagged pool give-up. A nil busyLog
-// returns next unchanged.
+// wrap notes every request that ends with a flagged pool give-up and was
+// answered 503. A nil busyLog returns next unchanged.
 func (b *busyLog) wrap(next http.Handler) http.Handler {
 	if b == nil {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		next.ServeHTTP(w, r)
-		if database.PoolBusyHit(r.Context()) {
+		sw := &statusWriter{ResponseWriter: w, code: http.StatusOK}
+		next.ServeHTTP(sw, r)
+		if sw.code == http.StatusServiceUnavailable && database.PoolBusyHit(r.Context()) {
 			b.note(r)
 		}
 	})
 }
+
+// statusWriter remembers the status the client was sent.
+type statusWriter struct {
+	http.ResponseWriter
+	code int
+	sent bool
+}
+
+func (s *statusWriter) WriteHeader(code int) {
+	if !s.sent {
+		s.code, s.sent = code, true
+	}
+	s.ResponseWriter.WriteHeader(code)
+}
+
+func (s *statusWriter) Write(p []byte) (int, error) {
+	s.sent = true
+	return s.ResponseWriter.Write(p)
+}
+
+// Unwrap lets http.ResponseController reach the underlying writer.
+func (s *statusWriter) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func (b *busyLog) note(r *http.Request) {
 	window, now := b.window, time.Now
