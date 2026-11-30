@@ -188,15 +188,23 @@ its location. A kit never overwrites something the owner edited. The order is fi
   the home page created at first start. On a fresh site the theme's `activate`
   and the `homepage` switch are applied without an extra tick; on any other
   site they are applied only when the owner ticks them (`--activate-theme` and
-  `--homepage` on the command line). On a fresh site the untouched home page
-  from first start is replaced in place by the kit page that is the kit's
+  `--homepage` on the command line). Separately from that, the untouched home
+  page from first start is replaced in place by the kit page that is the kit's
   homepage when it has the same slug: same page, new name and content, and
-  the earlier content stays in the page history. A home page the owner has
-  edited is kept.
+  the earlier content stays in the page history. This happens whether or not
+  the `homepage` switch is ticked, and also when the site is no longer fresh
+  (for example when an earlier run stopped after the theme was switched), as
+  long as that page is still the site's home page. "Untouched" means word for
+  word as first start wrote it: a home page whose text, sections or settings
+  the owner changed is kept. A page that was edited while the apply ran is
+  kept too.
 - **Menu locations.** A menu is created at a core location or at one the
-  active theme or the kit's theme declares. An untouched new-site menu is
-  replaced; when the location is already held by another menu, or no theme
-  declares it, the menu is skipped and listed with a message.
+  active theme or the kit's theme declares; for the kit's theme only when it
+  is marked `activate`. The kit's menus are written before its theme is
+  installed, and also when the owner leaves the theme's activation unticked.
+  An untouched new-site menu is replaced; when the location is already held by
+  another menu, or no theme declares it, the menu is skipped and listed with
+  a message.
 - **Comments.** `switches.comments` turns comments on only with the owner's
   accept of both warnings and only when the site has an address (Settings >
   General, or `PUBLIC_BASE_URL`). Without an address the apply is refused
