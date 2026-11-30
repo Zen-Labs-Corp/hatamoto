@@ -387,8 +387,7 @@ func TestApplyReplacesTheStarterHomeOnRealServices(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seed := `{"page_doc":{"v":2,"nodes":[{"t":"container","id":"c-welcome","p":{"v1":true,"tag":"section"},"c":[{"t":"component","id":"welcome","p":{"type":"hero","content":{"headline":"Example"}}}]}]}}`
-	old, err := r.d.Pages.CreatePublished(ctx, &entity.CreateEntityInput{SchemaID: sc.ID, Name: "Example", Slug: "home", Attributes: []byte(seed)}, nil)
+	old, err := r.d.Pages.CreatePublished(ctx, &entity.CreateEntityInput{SchemaID: sc.ID, Name: "Example", Slug: "home", Attributes: seedAttrs(t, "Example")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
