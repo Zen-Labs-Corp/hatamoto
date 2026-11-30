@@ -196,7 +196,7 @@ its location. A kit never overwrites something the owner edited. The order is fi
   (for example when an earlier run stopped after the theme was switched), as
   long as that page is still the site's home page. "Untouched" means word for
   word as first start wrote it: a home page whose text, sections or settings
-  the owner changed is kept. A page that was edited while the apply ran is
+  the owner changed is kept, and so is the old one-section starter page. A page that was edited while the apply ran is
   kept too.
 - **Menu locations.** A menu is created at a core location or at one the
   active theme or the kit's theme declares; for the kit's theme only when it

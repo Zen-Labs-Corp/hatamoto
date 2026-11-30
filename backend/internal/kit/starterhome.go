@@ -4,10 +4,20 @@ import (
 	"reflect"
 
 	"hatamoto.dev/core/internal/admin/starter"
+	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/firstboot"
 	"hatamoto.dev/core/internal/jsonx"
 )
+
+// starterDocs lists every first-boot home page ever shipped, as builders of the
+// page_doc for a site name. A stored seed is the doc of the version that first
+// booted the install, so a reworded firstboot.HomeDoc must keep its previous
+// version here (see TestCurrentStarterDocIsPinned), or older installs' unedited
+// home pages would count as edited.
+var starterDocs = []func(siteName string) *builder.Doc{
+	firstboot.HomeDoc,
+}
 
 // untouchedStarter reports a page that is still the first-boot home word for
 // word: the seed's section IDs (starter.IsSeed) and a page_doc equal to the one
@@ -24,13 +34,15 @@ func untouchedStarter(e *entity.Entity) bool {
 	if jsonx.Unmarshal(e.Attributes, &attrs, jsonx.StoredLoose) != nil || attrs.Doc == nil {
 		return false
 	}
-	raw, err := jsonx.Marshal(firstboot.HomeDoc(e.Name))
-	if err != nil {
-		return false
+	for _, home := range starterDocs {
+		raw, err := jsonx.Marshal(home(e.Name))
+		if err != nil {
+			continue
+		}
+		var want any
+		if jsonx.Unmarshal(raw, &want) == nil && reflect.DeepEqual(attrs.Doc, want) {
+			return true
+		}
 	}
-	var want any
-	if jsonx.Unmarshal(raw, &want) != nil {
-		return false
-	}
-	return reflect.DeepEqual(attrs.Doc, want)
+	return false
 }
