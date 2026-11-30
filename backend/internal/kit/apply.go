@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
@@ -371,6 +372,19 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 		}
 		if existing != nil {
 			ids[kp.Slug] = &existing.ID
+			// The plan offered to replace the untouched first-boot home; checked
+			// again here, the owner may have edited it since.
+			if step.Action == ActionCreate && starter.IsSeed(existing) {
+				attrs, err := pageAttrs(kp)
+				if err != nil {
+					return err
+				}
+				if _, err := d.Pages.ReplacePage(ctx, existing.ID, kp.Name, attrs, o.ActorID); err != nil {
+					return fmt.Errorf("replacing page %s: %w", kp.Slug, err)
+				}
+				res.created("pages")
+				continue
+			}
 			res.Kept = append(res.Kept, fmt.Sprintf("page '%s'", step.Key))
 			continue
 		}
@@ -378,11 +392,7 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 		if err != nil {
 			return fmt.Errorf("page %s: content type %s: %w", kp.Slug, schema, err)
 		}
-		secs := make([]builder.Section, len(kp.Blocks))
-		for j, b := range kp.Blocks {
-			secs[j] = builder.Section{ID: fmt.Sprintf("%s-%d", b.Type, j+1), Type: b.Type, SortOrder: j + 1, Content: b.Props}
-		}
-		attrs, err := jsonx.Marshal(map[string]any{"page_doc": builder.FromSections(secs)})
+		attrs, err := pageAttrs(kp)
 		if err != nil {
 			return err
 		}
@@ -394,6 +404,16 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 		res.created("pages")
 	}
 	return nil
+}
+
+// pageAttrs builds the page_doc attributes of a kit page (create and replace).
+func pageAttrs(kp packages.KitPage) (jsontext.Value, error) {
+	secs := make([]builder.Section, len(kp.Blocks))
+	for j, b := range kp.Blocks {
+		secs[j] = builder.Section{ID: fmt.Sprintf("%s-%d", b.Type, j+1), Type: b.Type, SortOrder: j + 1, Content: b.Props}
+	}
+	b, err := jsonx.Marshal(map[string]any{"page_doc": builder.FromSections(secs)})
+	return jsontext.Value(b), err
 }
 
 func pageSchema(kp packages.KitPage) string {

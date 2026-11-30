@@ -378,6 +378,33 @@ func TestApplyKitMenusWinOverThemeDefaultsOnAFreshSite(t *testing.T) {
 	}
 }
 
+// The untouched first-boot home is rewritten in place by the kit's homepage.
+func TestApplyReplacesTheStarterHomeOnRealServices(t *testing.T) {
+	r := newKitRig(t)
+	ctx := context.Background()
+	r.publishFixture("", func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" })
+	sc, err := r.ents.GetSchemaBySlug(ctx, "page")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seed := `{"page_doc":{"v":2,"nodes":[{"t":"container","id":"c-welcome","p":{"v1":true,"tag":"section"},"c":[{"t":"component","id":"welcome","p":{"type":"hero","content":{"headline":"Example"}}}]}]}}`
+	old, err := r.d.Pages.CreatePublished(ctx, &entity.CreateEntityInput{SchemaID: sc.ID, Name: "Example", Slug: "home", Attributes: []byte(seed)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, res := r.apply(Accepts{Homepage: true, ActivateTheme: true})
+	got := r.page("home")
+	if got.ID != old.ID || got.Name != "Latest" || !strings.Contains(string(got.Attributes), "rich-text") {
+		t.Fatalf("page not replaced in place: %+v", got)
+	}
+	if res.Created["pages"] != 4 {
+		t.Errorf("created=%v", res.Created)
+	}
+	if h, err := r.d.Site.Homepage(ctx); err != nil || h == nil || h.ID != old.ID {
+		t.Errorf("homepage %v %v", h, err)
+	}
+}
+
 // A fresh site has no explicit homepage: "/" serves its first-boot "home" page.
 // The plan must still count it as fresh, so the theme and homepage ticks start on.
 func TestPlanFreshSiteWithoutExplicitHomepage(t *testing.T) {

@@ -43,6 +43,46 @@ func TestApplyCreatesKitMenusBeforeThemeActivation(t *testing.T) {
 	}
 }
 
+func TestApplyReplacesTheUntouchedStarterHome(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	id := f.home.ID
+	edit := func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }
+	res, err := apply(t, f, kitPackage(t, edit), Accepts{Homepage: true}, &enabler{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := f.pages["page/home"]
+	if f.wrote("replace page home") != 1 || f.wrote("create page home") != 0 || res.Created["pages"] != 4 {
+		t.Fatalf("created=%v writes=%v", res.Created, f.writes)
+	}
+	if got.ID != id || got.Name != "Latest" || !strings.Contains(string(got.Attributes), "page_doc") || f.home.ID != id {
+		t.Errorf("page %+v", got)
+	}
+	// Applied again, the replaced page is the kit's own and is kept.
+	res, err = apply(t, f, kitPackage(t, edit), Accepts{Homepage: true}, &enabler{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.wrote("replace page") != 1 || res.Created["pages"] != 0 || !slices.Contains(res.Kept, "page 'home'") {
+		t.Errorf("second apply: created=%v kept=%v writes=%v", res.Created, res.Kept, f.writes)
+	}
+}
+
+func TestApplyKeepsAStarterHomeEditedAfterThePlan(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Pages[0].Slug, k.Switches.Homepage = "home", "home" }))
+	f.home.Attributes = jsontext.Value(`{"page_sections":[{"id":"mine"}]}`)
+	res, err := Apply(context.Background(), f.deps(), pl, Accepts{Homepage: true}, ApplyOptions{Actor: "owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.wrote("replace page") != 0 || !slices.Contains(res.Kept, "page 'home'") {
+		t.Errorf("kept=%v writes=%v", res.Kept, f.writes)
+	}
+}
+
 func (f *fake) wrote(prefix string) int {
 	n := 0
 	for _, w := range f.writes {
