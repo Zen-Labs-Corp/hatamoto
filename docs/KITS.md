@@ -40,7 +40,7 @@ owner edits or deletes like any other.
     {
       "slug": "story",
       "name": "Stories",
-      "schema": {"type": "object"},
+      "schema": {"type": "object", "properties": {}},
       "settings": {
         "url_pattern": "/item/{slug}",
         "comments": {
