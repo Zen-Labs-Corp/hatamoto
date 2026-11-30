@@ -2,6 +2,7 @@ package kit
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -43,6 +44,9 @@ type Schemas interface {
 type Pages interface {
 	GetPage(ctx context.Context, parent *uuid.UUID, schemaSlug, slug string) (*entity.Entity, error)
 	CreatePublished(ctx context.Context, in *entity.CreateEntityInput, by *uuid.UUID) (*entity.Entity, error)
+	// ReplacePage rewrites the name and attributes of an existing page (the
+	// untouched first-boot home a kit replaces); slug, parent and status stay.
+	ReplacePage(ctx context.Context, id uuid.UUID, name string, attrs jsontext.Value, by *uuid.UUID) (*entity.Entity, error)
 }
 
 // Menus is the menu store.

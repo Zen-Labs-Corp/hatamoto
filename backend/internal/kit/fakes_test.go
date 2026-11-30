@@ -307,6 +307,18 @@ func (f *fake) CreatePublished(_ context.Context, in *entity.CreateEntityInput, 
 	return e, nil
 }
 
+// ReplacePage mutates the stored entity in place, so f.home (the same pointer) follows.
+func (f *fake) ReplacePage(_ context.Context, id uuid.UUID, name string, attrs jsontext.Value, _ *uuid.UUID) (*entity.Entity, error) {
+	for _, e := range f.pages {
+		if e.ID == id {
+			f.write("replace page %s", e.Slug)
+			e.Name, e.Attributes = name, attrs
+			return e, nil
+		}
+	}
+	return nil, entity.ErrEntityNotFound
+}
+
 // Menus
 
 func (f *fake) GetMenuByLocation(_ context.Context, loc string) (*menu.Menu, error) {
