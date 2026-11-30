@@ -551,17 +551,18 @@ func (r *PostgresRepository) DeleteMenuItem(ctx context.Context, id uuid.UUID) e
 
 // GetMenuWithItems retrieves a menu with all items in nested structure.
 func (r *PostgresRepository) GetMenuWithItems(ctx context.Context, menuID uuid.UUID) (*Menu, error) {
+	// Load the menu before taking the items conn: GetMenuByID acquires its own,
+	// and holding both can deadlock a saturated pool.
+	menu, err := r.GetMenuByID(ctx, menuID)
+	if err != nil {
+		return nil, err
+	}
+
 	conn, err := r.db.GetConn(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer conn.Release()
-
-	// Get menu
-	menu, err := r.GetMenuByID(ctx, menuID)
-	if err != nil {
-		return nil, err
-	}
 
 	// Get all items for the menu with entity info
 	query := "SELECT " + menuItemColumns + `

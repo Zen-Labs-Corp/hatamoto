@@ -375,3 +375,85 @@ func TestFlightAfterPoolBusyFailsFast(t *testing.T) {
 		t.Fatalf("err = %v, loads = %d, want ErrPoolBusy without a load", err, calls.Load())
 	}
 }
+
+func TestFlightBoundedWaitGetsGraceWhileGrowing(t *testing.T) {
+	t.Parallel()
+	var f Flight[int]
+	load := func(ctx context.Context) (int, error) {
+		select {
+		case <-time.After(900 * time.Millisecond):
+			return 1, nil
+		case <-ctx.Done():
+			return 0, ctx.Err()
+		}
+	}
+	ctx := WithAcquireBoundGrowth(context.Background(), 600*time.Millisecond, func() bool { return true })
+	v, err := f.Do(ctx, load)
+	if err != nil || v != 1 {
+		t.Fatalf("v=%d err=%v", v, err)
+	}
+	if PoolBusyHit(ctx) {
+		t.Fatal("PoolBusyHit true after a load that finished within the grace")
+	}
+}
+
+func TestFlightBoundedWaitNoGraceWhenNotGrowing(t *testing.T) {
+	t.Parallel()
+	var f Flight[int]
+	release := make(chan struct{})
+	defer close(release)
+	load := func(context.Context) (int, error) { <-release; return 1, nil }
+	ctx := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return false })
+	if _, err := f.Do(ctx, load); !errors.Is(err, ErrPoolBusy) {
+		t.Fatalf("err = %v", err)
+	}
+	if got := PoolBusyCause(ctx); got != "shared load" {
+		t.Fatalf("cause = %q", got)
+	}
+}
+
+func TestFlightGraceIsOnce(t *testing.T) {
+	t.Parallel()
+	var f Flight[int]
+	release := make(chan struct{})
+	defer close(release)
+	load := func(context.Context) (int, error) { <-release; return 1, nil }
+	ctx := WithAcquireBoundGrowth(context.Background(), 200*time.Millisecond, func() bool { return true })
+	start := time.Now()
+	if _, err := f.Do(ctx, load); !errors.Is(err, ErrPoolBusy) {
+		t.Fatalf("err = %v", err)
+	}
+	if d := time.Since(start); d < 400*time.Millisecond || d > 2*time.Second {
+		t.Fatalf("took %s, want two bounds", d)
+	}
+}
+
+// doneSlowCtx makes the waiter's select start only after the bound timer has
+// fired and the load has finished, so both cases are ready together.
+type doneSlowCtx struct {
+	context.Context
+	wait func()
+}
+
+func (c doneSlowCtx) Done() <-chan struct{} {
+	c.wait()
+	return c.Context.Done()
+}
+
+func TestFlightFinishedLoadIsNotReportedBusy(t *testing.T) {
+	t.Parallel()
+	for i := 0; i < 50; i++ {
+		var f Flight[int]
+		loaded := make(chan struct{})
+		load := func(context.Context) (int, error) { close(loaded); return 1, nil }
+		base := WithAcquireBound(context.Background(), time.Millisecond)
+		ctx := doneSlowCtx{Context: base, wait: func() {
+			<-loaded
+			time.Sleep(50 * time.Millisecond) // the 1ms bound has fired, the load is done
+		}}
+		v, err := f.Do(ctx, load)
+		if err != nil || v != 1 {
+			t.Fatalf("round %d: v=%d err=%v, want the finished load", i, v, err)
+		}
+	}
+}

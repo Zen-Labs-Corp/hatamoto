@@ -2,10 +2,14 @@ package server
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
+	"strings"
+	"sync"
 	"time"
 
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/logutil"
 	"hatamoto.dev/core/internal/render"
 )
 
@@ -16,16 +20,104 @@ const busyRetryAfter = "2"
 // publicAcquireBound marks public page requests so that a database connection
 // acquire gives up after d with database.ErrPoolBusy instead of queueing
 // behind a starved pool. d <= 0 disables the bound. Admin, API and background
-// work never pass through it.
-func publicAcquireBound(d time.Duration) func(http.Handler) http.Handler {
+// work never pass through it. growing (nil = never) reports whether the pool is
+// still opening connections: a wait that runs out then gets one more bound.
+func publicAcquireBound(d time.Duration, growing func() bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		if d <= 0 {
 			return next
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			next.ServeHTTP(w, r.WithContext(database.WithAcquireBound(r.Context(), d)))
+			next.ServeHTTP(w, r.WithContext(database.WithAcquireBoundGrowth(r.Context(), d, growing)))
 		})
 	}
+}
+
+// busyLogWindow is how often a busy 503 is logged at Warn.
+const busyLogWindow = 10 * time.Second
+
+// busyLog logs the first busy answer of every window at Warn: which bounded
+// wait gave up and the pool counts, so an operator can tell warm-up from
+// exhaustion. Later busy answers in the window are only counted.
+type busyLog struct {
+	log    *slog.Logger
+	stats  func() []any // pool counts as log attributes; nil ok
+	window time.Duration
+	now    func() time.Time
+
+	mu    sync.Mutex
+	last  time.Time
+	quiet int
+}
+
+// wrap notes every request that ends with a flagged pool give-up and was
+// answered 503. A nil busyLog returns next unchanged.
+func (b *busyLog) wrap(next http.Handler) http.Handler {
+	if b == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sw := &busyStatusRecorder{ResponseWriter: w, code: http.StatusOK}
+		next.ServeHTTP(sw, r)
+		if sw.code == http.StatusServiceUnavailable && database.PoolBusyHit(r.Context()) {
+			b.note(r)
+		}
+	})
+}
+
+// busyStatusRecorder remembers the status the client was sent. It records it in
+// WriteHeader only; a handler that writes without one was answered 200.
+type busyStatusRecorder struct {
+	http.ResponseWriter
+	code int
+	sent bool
+}
+
+func (s *busyStatusRecorder) WriteHeader(code int) {
+	if !s.sent {
+		s.code, s.sent = code, true
+	}
+	s.ResponseWriter.WriteHeader(code)
+}
+
+// Unwrap lets http.ResponseController reach the underlying writer.
+func (s *busyStatusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
+// oneLine strips CR and LF so a request path cannot forge a log line.
+func oneLine(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
+}
+
+func (b *busyLog) note(r *http.Request) {
+	window, now := b.window, time.Now
+	if window <= 0 {
+		window = busyLogWindow
+	}
+	if b.now != nil {
+		now = b.now
+	}
+	b.mu.Lock()
+	t := now()
+	if !b.last.IsZero() && t.Sub(b.last) < window {
+		b.quiet++
+		b.mu.Unlock()
+		return
+	}
+	b.last = t
+	suppressed := b.quiet
+	b.quiet = 0
+	b.mu.Unlock()
+
+	attrs := []any{
+		"path", oneLine(logutil.CapField(requestPath(r))),
+		"cause", database.PoolBusyCause(r.Context()),
+		"suppressed", suppressed,
+	}
+	if b.stats != nil {
+		attrs = append(attrs, b.stats()...)
+	}
+	b.log.Warn("public: busy, answered 503", attrs...)
 }
 
 // busyConverter makes a public route that built its answer after a bounded

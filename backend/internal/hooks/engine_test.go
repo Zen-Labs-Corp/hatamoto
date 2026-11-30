@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -319,5 +320,73 @@ func TestFireQueuedRunsInOrderOnOneGoroutine(t *testing.T) {
 	}
 	if peak.Load() != 1 {
 		t.Errorf("%d callbacks ran at once, want 1", peak.Load())
+	}
+}
+
+func loggedEngine() (*Engine, *strings.Builder, *time.Time) {
+	var buf strings.Builder
+	clock := time.Unix(1_700_000_000, 0)
+	e := New(slog.New(slog.NewTextHandler(&buf, nil)))
+	e.now = func() time.Time { return clock }
+	return e, &buf, &clock
+}
+
+func failing(_ context.Context, v any) (any, error) { return v, errors.New("boom") }
+
+func TestFilterFailureLoggedOncePerWindow(t *testing.T) {
+	e, buf, clock := loggedEngine()
+	e.For("p").AddFilter("f", 1, failing)
+	for range 5 {
+		if got := e.Apply(context.Background(), "f", 1); got != 1 {
+			t.Fatalf("got %v", got)
+		}
+	}
+	if n := strings.Count(buf.String(), "hooks: filter failed"); n != 1 {
+		t.Fatalf("lines = %d, want 1:\n%s", n, buf)
+	}
+	*clock = clock.Add(61 * time.Second)
+	e.Apply(context.Background(), "f", 1)
+	out := buf.String()
+	if n := strings.Count(out, "hooks: filter failed"); n != 2 || !strings.Contains(out, "suppressed=4") {
+		t.Fatalf("want 2 lines with suppressed=4:\n%s", out)
+	}
+}
+
+func TestFilterFailureLogKeyedByPluginAndHook(t *testing.T) {
+	e, buf, _ := loggedEngine()
+	e.For("a").AddFilter("f", 1, failing)
+	e.For("b").AddFilter("f", 2, failing)
+	e.For("a").AddFilter("g", 1, failing)
+	e.Apply(context.Background(), "f", 1)
+	if n := strings.Count(buf.String(), "hooks: filter failed"); n != 2 {
+		t.Fatalf("two plugins, one hook: lines = %d", n)
+	}
+	e.Apply(context.Background(), "g", 1)
+	if n := strings.Count(buf.String(), "hooks: filter failed"); n != 3 {
+		t.Fatalf("same plugin, second hook: lines = %d", n)
+	}
+}
+
+func TestApplyStrictStillReturnsAfterDedupe(t *testing.T) {
+	e, buf, _ := loggedEngine()
+	e.For("p").AddFilter("f", 1, failing)
+	for range 2 {
+		if _, err := e.ApplyClosed(context.Background(), "f", 1); !errors.Is(err, ErrFailClosed) {
+			t.Fatalf("err = %v", err)
+		}
+	}
+	if n := strings.Count(buf.String(), "hooks: filter failed"); n != 1 {
+		t.Fatalf("lines = %d, want 1", n)
+	}
+}
+
+func TestFilterPanicNotHiddenBehindFailureLine(t *testing.T) {
+	e, buf, _ := loggedEngine()
+	e.For("p").AddFilter("f", 1, failing)
+	e.For("p").AddFilter("f", 2, func(context.Context, any) (any, error) { panic("kaboom") })
+	e.Apply(context.Background(), "f", 1)
+	out := buf.String()
+	if !strings.Contains(out, "hooks: filter failed") || !strings.Contains(out, "hooks: filter panicked") {
+		t.Fatalf("want a failed and a panicked line:\n%s", out)
 	}
 }

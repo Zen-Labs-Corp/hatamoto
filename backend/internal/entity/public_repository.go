@@ -609,6 +609,18 @@ func (r *PostgresPublicRepository) GetHomepage(ctx context.Context) (*Entity, er
 //
 // Reads hatamoto_site_config.homepage_entity_id.
 func (r *PostgresPublicRepository) getHomepageFromSettings(ctx context.Context) (*Entity, error) {
+	homepageID, err := r.homepageEntityID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// The settings conn is already released here: GetPublishedByID acquires its
+	// own, and holding both can deadlock a saturated pool.
+	return r.GetPublishedByID(ctx, *homepageID)
+}
+
+// homepageEntityID reads the configured homepage id on a conn it releases
+// before returning.
+func (r *PostgresPublicRepository) homepageEntityID(ctx context.Context) (*uuid.UUID, error) {
 	conn, err := r.db.GetConn(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to acquire connection: %w", err)
@@ -621,8 +633,7 @@ func (r *PostgresPublicRepository) getHomepageFromSettings(ctx context.Context) 
 	if err != nil || homepageID == nil {
 		return nil, ErrEntityNotFound
 	}
-
-	return r.GetPublishedByID(ctx, *homepageID)
+	return homepageID, nil
 }
 
 // getFirstPublishedPage retrieves the first published page entity for a tenant.
@@ -772,9 +783,20 @@ func (r *PostgresPublicRepository) GetPublishedByPath(ctx context.Context, segme
 	if len(segments) == 0 || len(segments) > urlpattern.MaxPathDepth {
 		return nil, ErrEntityNotFound
 	}
+	id, err := r.publishedIDByPath(ctx, segments, schemaSlugs)
+	if err != nil {
+		return nil, err
+	}
+	// The path-lookup conn is already released here: GetPublishedByID acquires
+	// its own, and holding both can deadlock a saturated pool.
+	return r.GetPublishedByID(ctx, id)
+}
+
+// publishedIDByPath resolves the id on a conn it releases before returning.
+func (r *PostgresPublicRepository) publishedIDByPath(ctx context.Context, segments []string, schemaSlugs []string) (uuid.UUID, error) {
 	conn, err := r.db.GetConn(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to acquire connection: %w", err)
+		return uuid.Nil, fmt.Errorf("failed to acquire connection: %w", err)
 	}
 	defer conn.Release()
 
@@ -793,12 +815,12 @@ func (r *PostgresPublicRepository) GetPublishedByPath(ctx context.Context, segme
 		WHERE c.depth = cardinality($1::text[]) AND e.status = 'published' AND s.slug = ANY($2) AND `+HiddenPersonFor("$3")+`
 		ORDER BY `+scopedLocaleFirstSQL("$3")+`, e.created_at, e.id LIMIT 1`, segments, schemaSlugs, VisibleLocales(ctx)).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrEntityNotFound
+		return uuid.Nil, ErrEntityNotFound
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to resolve entity path: %w", err)
+		return uuid.Nil, fmt.Errorf("failed to resolve entity path: %w", err)
 	}
-	return r.GetPublishedByID(ctx, id)
+	return id, nil
 }
 
 // GetPublishedBySlugAndSchema retrieves a published base entity by slug, restricted to a specific schema slug.

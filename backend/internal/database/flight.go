@@ -131,17 +131,18 @@ func (f *Flight[T]) DoCommit(ctx context.Context, load func(context.Context) (T,
 
 	var bound <-chan time.Time
 	d := AcquireBound(ctx)
+	var t *time.Timer
 	if d > 0 {
-		t := time.NewTimer(d)
+		t = time.NewTimer(d)
 		defer t.Stop()
 		bound = t.C
 	}
-	select {
-	case <-c.done:
+	extended := false
+	finish := func() (T, error) {
 		if c.expired && d > 0 {
 			// The cap is a limit of the bounded callers: this one gets the
 			// same answer as if its own bound had run out.
-			NotePoolBusy(ctx)
+			notePoolBusy(ctx, "shared load")
 			return zero, fmt.Errorf("waiting for shared load: %w", ErrPoolBusy)
 		}
 		if c.expired && c.bounded {
@@ -150,11 +151,30 @@ func (f *Flight[T]) DoCommit(ctx context.Context, load func(context.Context) (T,
 			return f.own(ctx, gen, load, commit)
 		}
 		return c.val, c.err
-	case <-ctx.Done():
-		return zero, ctx.Err()
-	case <-bound:
-		NotePoolBusy(ctx)
-		return zero, fmt.Errorf("waiting for shared load: %w", ErrPoolBusy)
+	}
+	for {
+		select {
+		case <-c.done:
+			return finish()
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		case <-bound:
+			select {
+			case <-c.done:
+				// select picks at random when both are ready: a load that
+				// finished is never reported as busy.
+				return finish()
+			default:
+			}
+			if !extended && poolGrowing(ctx) {
+				// The pool is still opening connections: one more bound.
+				extended = true
+				t.Reset(d)
+				continue
+			}
+			notePoolBusy(ctx, "shared load")
+			return zero, fmt.Errorf("waiting for shared load: %w", ErrPoolBusy)
+		}
 	}
 }
 

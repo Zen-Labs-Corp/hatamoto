@@ -43,6 +43,13 @@ func coldBurstEnv(t *testing.T, bound string) (*wireEnv, *httptest.Server) {
 	}
 	exec(`INSERT INTO hatamoto_entities (id,schema_id,name,slug,status,published_at,attributes,origin)
 		SELECT $1,id,'Home','home','published',now(),'{}'::jsonb,'test' FROM hatamoto_entity_schemas WHERE slug='page'`, uuid.New())
+	// A schema whose pages live at "/{path}" and an explicit homepage: both
+	// resolve through a lookup that then loads the entity itself.
+	pathSchemaID := uuid.New()
+	exec(`INSERT INTO hatamoto_entity_schemas (id,name,slug,schema,settings) VALUES ($1,'nested-page','nested-page','{"type":"object"}','{"url_pattern":"/{path}"}')`, pathSchemaID)
+	exec(`INSERT INTO hatamoto_entities (id,schema_id,name,slug,status,published_at,attributes,origin)
+		VALUES ($1,$2,'Nested','nested-1','published',now(),'{}'::jsonb,'test')`, uuid.New(), pathSchemaID)
+	exec(`UPDATE hatamoto_site_config SET homepage_entity_id = (SELECT id FROM hatamoto_entities WHERE slug = 'home')`)
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
 	return e, ts
@@ -111,6 +118,42 @@ func TestColdBurstPublicPagesStayBounded_Integration(t *testing.T) {
 		t.Error("no request was served")
 	}
 	t.Logf("%d of %d served, slowest %s", ok, n, slowest)
+}
+
+// Pages resolved through a "/{path}" pattern and through homepage_entity_id
+// must not hold one connection while taking a second: a burst larger than the
+// pool is queued, never answered 503.
+func TestBurstOnNestedLookupsGetsNo503_Integration(t *testing.T) {
+	_, ts := coldBurstEnv(t, "1s")
+	paths := []string{"/nested-1", "/"}
+	client := &http.Client{Timeout: 20 * time.Second}
+
+	const n = 50
+	statuses := make([]int, n)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			resp, err := client.Get(ts.URL + paths[i%len(paths)])
+			if err != nil {
+				statuses[i] = -1
+				return
+			}
+			_, _ = io.Copy(io.Discard, resp.Body)
+			_ = resp.Body.Close()
+			statuses[i] = resp.StatusCode
+		}()
+	}
+	close(start)
+	wg.Wait()
+	for i, st := range statuses {
+		if st != http.StatusOK {
+			t.Errorf("request %d (%s): status %d, want 200", i, paths[i%len(paths)], st)
+		}
+	}
 }
 
 // With every pool connection held, a public page answers 503 within the bound

@@ -57,6 +57,53 @@ type Engine struct {
 	qmu      sync.Mutex
 	queue    []queuedFire
 	draining bool
+
+	logMu   sync.Mutex
+	logSeen map[string]*filterLogState
+	now     func() time.Time // nil = time.Now
+}
+
+// filterLogWindow is the minimum gap between two logged filter problems of the
+// same plugin and hook.
+const filterLogWindow = time.Minute
+
+type filterLogState struct {
+	last  time.Time
+	quiet int
+}
+
+// logFilter logs one filter problem at Error unless the same plugin, hook and kind
+// already logged one in the last filterLogWindow. Those are counted and
+// reported as "suppressed" on the next line, so a plugin that fails on every
+// request (a cold start under a burst) writes one line, not one per request.
+func (e *Engine) logFilter(msg, plugin, hook string, attrs ...any) {
+	now := time.Now
+	if e.now != nil {
+		now = e.now
+	}
+	t := now()
+	key := plugin + "\x00" + hook + "\x00" + msg
+	e.logMu.Lock()
+	st := e.logSeen[key]
+	if st == nil {
+		if e.logSeen == nil {
+			e.logSeen = map[string]*filterLogState{}
+		}
+		st = &filterLogState{}
+		e.logSeen[key] = st
+	} else if t.Sub(st.last) < filterLogWindow {
+		st.quiet++
+		e.logMu.Unlock()
+		return
+	}
+	quiet := st.quiet
+	st.last, st.quiet = t, 0
+	e.logMu.Unlock()
+	args := append([]any{slog.String("plugin", plugin), slog.String("hook", hook)}, attrs...)
+	if quiet > 0 {
+		args = append(args, slog.Int("suppressed", quiet))
+	}
+	e.log.Error(msg, args...)
 }
 
 type queuedFire struct {
@@ -348,8 +395,7 @@ func (e *Engine) apply(ctx context.Context, name string, v any, strict, closed b
 		next, err, panicked := e.callFilter(ctx, ent, v, len(list)-i)
 		switch {
 		case panicked:
-			e.log.Error("hooks: filter panicked",
-				slog.String("plugin", ent.plugin), slog.String("hook", name), slog.Any("panic", err))
+			e.logFilter("hooks: filter panicked", ent.plugin, name, slog.Any("panic", err))
 			if closed {
 				return v, fmt.Errorf("%w: %s panicked: %v", ErrFailClosed, ent.plugin, err)
 			}
@@ -359,16 +405,14 @@ func (e *Engine) apply(ctx context.Context, name string, v any, strict, closed b
 			if strict && (errors.As(err, &rej) || errors.Is(err, ErrFailClosed)) {
 				return v, err
 			}
-			e.log.Error("hooks: filter failed",
-				slog.String("plugin", ent.plugin), slog.String("hook", name), slog.Any("error", err))
+			e.logFilter("hooks: filter failed", ent.plugin, name, slog.Any("error", err))
 			if closed {
 				return v, fmt.Errorf("%w: %s: %v", ErrFailClosed, ent.plugin, err)
 			}
 			continue
 		}
 		if v != nil && reflect.TypeOf(next) != reflect.TypeOf(v) {
-			e.log.Error("hooks: filter returned wrong payload type; ignored",
-				slog.String("plugin", ent.plugin), slog.String("hook", name),
+			e.logFilter("hooks: filter returned wrong payload type; ignored", ent.plugin, name,
 				slog.String("want", fmt.Sprintf("%T", v)), slog.String("got", fmt.Sprintf("%T", next)))
 			if closed {
 				return v, fmt.Errorf("%w: %s returned %T", ErrFailClosed, ent.plugin, next)

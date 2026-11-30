@@ -75,6 +75,18 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	if s.fonts != nil {
 		fontsHandler = fonts.Handler(s.fonts)
 	}
+	var poolGrowing func() bool
+	var bl *busyLog
+	if s.db != nil {
+		poolGrowing = s.db.PoolGrowing
+		bl = &busyLog{log: s.logger, stats: func() []any {
+			st := s.db.Pool().Stat()
+			return []any{
+				"acquired", st.AcquiredConns(), "total", st.TotalConns(),
+				"max", st.MaxConns(), "constructing", st.ConstructingConns(),
+			}
+		}}
+	}
 	mountRenderRoutes(r, renderRoutes{
 		hosting:            &s.hosting,
 		pages:              h,
@@ -104,6 +116,8 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		favicon:            s.siteFavicon,
 
 		acquireBound: s.cfg.Database.PublicAcquireTimeout,
+		poolGrowing:  poolGrowing,
+		busyLog:      bl,
 	})
 }
 
@@ -120,9 +134,13 @@ const (
 type renderRoutes struct {
 	// acquireBound is the public acquire timeout; 0 disables the bound.
 	acquireBound time.Duration
-	pages        *renderHandlers
-	hosting      *statichost.Holder // static hosting snapshot; nil means served mode
-	assets       http.Handler
+	// poolGrowing (optional) reports a pool that is still opening connections.
+	poolGrowing func() bool
+	// busyLog (optional) logs busy 503s, rate limited.
+	busyLog *busyLog
+	pages   *renderHandlers
+	hosting *statichost.Holder // static hosting snapshot; nil means served mode
+	assets  http.Handler
 	// fonts (optional) serves GET /fonts/<sha256>.woff2 from the font store.
 	fonts      http.Handler
 	robots     http.HandlerFunc
@@ -182,10 +200,10 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 	// Public page requests (and only those) give up on a busy connection pool
 	// after the acquire bound and answer 503. It wraps capture, so every
 	// crawler-visible route below carries it.
-	bound, record := publicAcquireBound(rt.acquireBound), capture
+	bound, record := publicAcquireBound(rt.acquireBound, rt.poolGrowing), capture
 	capture = func(next http.Handler) http.Handler {
 		if rt.acquireBound > 0 {
-			next = busyConverter(next)
+			next = rt.busyLog.wrap(busyConverter(next))
 		}
 		return bound(record(next))
 	}

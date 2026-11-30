@@ -331,7 +331,7 @@ func (h *renderHandlers) failFastIfBusy(w http.ResponseWriter, r *http.Request, 
 	if !database.PoolBusyHit(scoped) {
 		return false
 	}
-	database.NotePoolBusy(r.Context())
+	database.NotePoolBusyFrom(r.Context(), scoped)
 	h.writeBusy(w, r)
 	return true
 }
