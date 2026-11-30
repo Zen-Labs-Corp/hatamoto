@@ -324,11 +324,12 @@ for f in ${manifests[@]+"${manifests[@]}"}; do
   # The meta file is keyed by bare name for plugins and themes. A kit whose name one of
   # them holds (a file <name>.hmp here, or a bare entry from another source) is keyed
   # "kit:<name>", so neither entry overwrites the other.
-  key=$name
+  # (meta_key, not key: $key is the signing key file for the next kit.)
+  meta_key=$name
   if [ -e "$packages/$name.hmp" ] || ! jq -e --arg n "$name" --arg s "$repo" '(.[$n].source // $s) == $s' "$stage/meta.json" >/dev/null; then
-    key="kit:$name"
+    meta_key="kit:$name"
   fi
-  jq --arg n "$key" --arg a "$author" --arg t "$title" --arg s "$repo" --arg c "$commit" \
+  jq --arg n "$meta_key" --arg a "$author" --arg t "$title" --arg s "$repo" --arg c "$commit" \
     --arg about "$(field "$f" about)" --argjson feat "$(jq -c '.features // null' "$f")" \
     '.[$n] = ({author: $a, source: $s, commit: $c, tier: "community"} + (if $t != "" then {title: $t} else {} end) + (if $about != "" then {about: $about} else {} end) + (if $feat != null then {features: $feat} else {} end))' \
     "$stage/meta.json" >"$stage/meta.next" || die "$name: meta merge failed"
