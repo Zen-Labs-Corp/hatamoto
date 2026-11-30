@@ -1106,6 +1106,7 @@ func (s *Server) Start() error {
 	seedCancel()
 	s.refreshStaticHosting(s.lifecycleCtx) // before the first request, so it already sees the mode
 	s.loadPageCache(s.lifecycleCtx)
+	warmPublicCaches(s.lifecycleCtx, s.logger, 5*time.Second, s.publicWarmSteps()...)
 	if s.mediaRebuilder != nil {
 		s.mediaRebuilder.Resume(s.lifecycleCtx)
 	}
