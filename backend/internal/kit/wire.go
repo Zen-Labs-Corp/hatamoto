@@ -144,8 +144,8 @@ func (a pagesAdapter) CreatePublished(ctx context.Context, in *entity.CreateEnti
 	return a.e.UpdateEntityStatus(ctx, e.ID, by, entity.StatusPublished)
 }
 
-func (a pagesAdapter) ReplacePage(ctx context.Context, id uuid.UUID, name string, attrs jsontext.Value, by *uuid.UUID) (*entity.Entity, error) {
-	return a.e.UpdateEntity(ctx, id, by, &entity.UpdateEntityInput{Name: &name, Attributes: &attrs})
+func (a pagesAdapter) ReplacePage(ctx context.Context, id uuid.UUID, version int, name string, attrs jsontext.Value, by *uuid.UUID) (*entity.Entity, error) {
+	return a.e.UpdateEntity(ctx, id, by, &entity.UpdateEntityInput{Name: &name, Attributes: &attrs, ExpectedVersion: &version})
 }
 
 type siteAdapter struct {

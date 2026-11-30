@@ -46,7 +46,7 @@ type Pages interface {
 	CreatePublished(ctx context.Context, in *entity.CreateEntityInput, by *uuid.UUID) (*entity.Entity, error)
 	// ReplacePage rewrites the name and attributes of an existing page (the
 	// untouched first-boot home a kit replaces); slug, parent and status stay.
-	ReplacePage(ctx context.Context, id uuid.UUID, name string, attrs jsontext.Value, by *uuid.UUID) (*entity.Entity, error)
+	ReplacePage(ctx context.Context, id uuid.UUID, version int, name string, attrs jsontext.Value, by *uuid.UUID) (*entity.Entity, error)
 }
 
 // Menus is the menu store.

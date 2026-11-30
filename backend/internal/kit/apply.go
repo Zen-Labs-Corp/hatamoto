@@ -378,7 +378,13 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 				if err != nil {
 					return err
 				}
-				if _, err := d.Pages.ReplacePage(ctx, existing.ID, kp.Name, attrs, o.ActorID); err != nil {
+				_, err = d.Pages.ReplacePage(ctx, existing.ID, existing.Version, kp.Name, attrs, o.ActorID)
+				if errors.Is(err, entity.ErrVersionConflict) {
+					// Edited since it was read: the owner's page wins.
+					res.Kept = append(res.Kept, fmt.Sprintf("page '%s'", step.Key))
+					continue
+				}
+				if err != nil {
 					return fmt.Errorf("replacing page %s: %w", kp.Slug, err)
 				}
 				res.created("pages")

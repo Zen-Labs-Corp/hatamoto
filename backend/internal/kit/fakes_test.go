@@ -94,6 +94,7 @@ type fake struct {
 	grants      map[string][]string
 	activeTheme string
 	themeLocs   []string
+	versionBump bool      // GetPage hands out the page, then an edit bumps its version
 	homeID      uuid.UUID // the page the site serves at "/"
 	activated   []string
 	installErr  error
@@ -293,7 +294,14 @@ func pageKey(schema string, parent *uuid.UUID, slug string) string {
 }
 
 func (f *fake) GetPage(_ context.Context, parent *uuid.UUID, schema, slug string) (*entity.Entity, error) {
-	return f.pages[pageKey(schema, parent, slug)], nil
+	e := f.pages[pageKey(schema, parent, slug)]
+	if e != nil && f.versionBump {
+		// An edit lands right after this read: the caller holds the old version.
+		read := *e
+		e.Version++
+		return &read, nil
+	}
+	return e, nil
 }
 func (f *fake) CreatePublished(_ context.Context, in *entity.CreateEntityInput, _ *uuid.UUID) (*entity.Entity, error) {
 	if in.Slug == f.failPage {
@@ -311,9 +319,12 @@ func (f *fake) CreatePublished(_ context.Context, in *entity.CreateEntityInput, 
 }
 
 // ReplacePage mutates the stored entity in place, so f.home (the same pointer) follows.
-func (f *fake) ReplacePage(_ context.Context, id uuid.UUID, name string, attrs jsontext.Value, _ *uuid.UUID) (*entity.Entity, error) {
+func (f *fake) ReplacePage(_ context.Context, id uuid.UUID, version int, name string, attrs jsontext.Value, _ *uuid.UUID) (*entity.Entity, error) {
 	for _, e := range f.pages {
 		if e.ID == id {
+			if version != e.Version {
+				return nil, &entity.VersionConflictError{Current: e.Version}
+			}
 			f.write("replace page %s", e.Slug)
 			e.Name, e.Attributes = name, attrs
 			return e, nil
