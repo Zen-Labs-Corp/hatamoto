@@ -8,11 +8,57 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	_ "time/tzdata" // zone database for formatDate's tz argument on minimal images
 
 	"hatamoto.dev/core/internal/entity"
 )
+
+// siteTZ is the source of the site time zone (Settings > Site) that
+// formatDate uses when a template names none; nil or "" means UTC. One binary
+// serves one site, so it is process-wide.
+var (
+	siteTZ   atomic.Pointer[func() string]
+	tzByName sync.Map // zone name -> *time.Location
+)
+
+// SetSiteTimezone installs the site time zone source used by formatDate (and
+// the bound date fields) when a template passes no zone. fn is called per
+// formatted date, so it must be cheap (the site config is cached).
+func SetSiteTimezone(fn func() string) {
+	if fn == nil {
+		siteTZ.Store(nil)
+		return
+	}
+	siteTZ.Store(&fn)
+}
+
+// zone loads an IANA zone once; nil for "", "UTC" or an unknown name.
+func zone(name string) *time.Location {
+	if name == "" || name == "UTC" {
+		return nil
+	}
+	if l, ok := tzByName.Load(name); ok {
+		return l.(*time.Location)
+	}
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return nil
+	}
+	tzByName.Store(name, loc)
+	return loc
+}
+
+// siteLocation is the installed site time zone, nil when unset or UTC.
+func siteLocation() *time.Location {
+	fn := siteTZ.Load()
+	if fn == nil {
+		return nil
+	}
+	return zone((*fn)())
+}
 
 // nowFunc is the clock behind the "year" template func (swapped in tests).
 var nowFunc = time.Now
@@ -286,11 +332,14 @@ func sanitisedSectionHTML(v any) template.HTML {
 // formatDate formats t (time.Time, *time.Time or an RFC3339 / YYYY-MM-DD
 // string) with a Go time layout. Zero or unparseable values give "". Month and
 // weekday names are English (Go has no localised names).
-// By default the value's own zone is used (UTC for stored timestamps). An
-// optional IANA zone name ("Australia/Sydney") converts first, so a late-UTC
-// publish prints as the local calendar day; an unknown zone is ignored.
+// A timestamp prints in the site time zone (SetSiteTimezone), so a late-UTC
+// publish shows the local calendar day; with no site zone (or UTC) the
+// value's own zone is used. An optional IANA zone name ("Australia/Sydney")
+// overrides the site zone; an unknown one is ignored. A plain YYYY-MM-DD
+// string is a calendar date and is never shifted.
 func formatDate(t any, layout string, tz ...string) string {
 	var tm time.Time
+	dateOnly := false
 	switch v := t.(type) {
 	case time.Time:
 		tm = v
@@ -299,20 +348,25 @@ func formatDate(t any, layout string, tz ...string) string {
 			tm = *v
 		}
 	case string:
-		for _, l := range []string{time.RFC3339, "2006-01-02"} {
-			if p, err := time.Parse(l, v); err == nil {
-				tm = p
-				break
-			}
+		if p, err := time.Parse(time.RFC3339, v); err == nil {
+			tm = p
+		} else if p, err := time.Parse("2006-01-02", v); err == nil {
+			tm, dateOnly = p, true
 		}
 	}
 	if tm.IsZero() {
 		return ""
 	}
+	if dateOnly {
+		return tm.Format(layout)
+	}
 	if len(tz) > 0 && tz[0] != "" {
 		if loc, err := time.LoadLocation(tz[0]); err == nil {
-			tm = tm.In(loc)
+			return tm.In(loc).Format(layout)
 		}
+	}
+	if loc := siteLocation(); loc != nil {
+		tm = tm.In(loc)
 	}
 	return tm.Format(layout)
 }

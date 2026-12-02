@@ -336,3 +336,32 @@ func TestSafeURLAgreesWithAllowedInlineHref(t *testing.T) {
 		}
 	}
 }
+
+// The site time zone (Settings > Site) is the default for timestamps: a
+// morning post in Sydney is stored late on the previous UTC day and must show
+// the Sydney date. Not parallel: it swaps the process-wide source.
+func TestFormatDateSiteTimezone(t *testing.T) {
+	SetSiteTimezone(func() string { return "Australia/Sydney" })
+	t.Cleanup(func() { SetSiteTimezone(nil) })
+	late := time.Date(2026, 12, 1, 23, 0, 0, 0, time.UTC) // 2 Dec 10:00 AEDT
+	for name, in := range map[string]any{"time": late, "ptr": &late, "rfc3339": "2026-12-01T23:00:00Z"} {
+		if got := formatDate(in, "2 January 2006"); got != "2 December 2026" {
+			t.Errorf("%s: got %q, want the Sydney date", name, got)
+		}
+	}
+	if got := formatDate("2026-12-01", "2 January 2006"); got != "1 December 2026" {
+		t.Errorf("a calendar date is never shifted, got %q", got)
+	}
+	if got := formatDate(late, "2 January 2006", "America/New_York"); got != "1 December 2026" {
+		t.Errorf("an explicit zone overrides the site zone, got %q", got)
+	}
+	if got := formatDate(late, dateLayout); got != "2 December 2026" { // the bound published_at field
+		t.Errorf("bound date layout: got %q", got)
+	}
+	for _, name := range []string{"", "UTC", "Not/AZone"} {
+		SetSiteTimezone(func() string { return name })
+		if got := formatDate(late, "2 January 2006"); got != "1 December 2026" {
+			t.Errorf("site zone %q must leave UTC, got %q", name, got)
+		}
+	}
+}

@@ -516,6 +516,16 @@ func (s *Server) setupDependencies() {
 		return ""
 	})
 
+	// Public dates (formatDate, bound date fields) print in the site time zone.
+	render.SetSiteTimezone(func() string {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if cfg, err := s.siteConfig.Get(ctx); err == nil && cfg != nil {
+			return cfg.Timezone
+		}
+		return ""
+	})
+
 	// The public locale prefix is read from the site settings.
 	s.entityService.URLRegistry().SetLocales(s.siteConfig.LocaleSource())
 
