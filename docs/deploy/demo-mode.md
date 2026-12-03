@@ -116,7 +116,7 @@ further one is an instance of the template units.
 | unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`); the blog stays on 8091 |
 | OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data; the parents `/etc/hatamoto-demo` and `/var/lib/hatamoto-demo` must be traversable (`o+x`) by every demo user |
 | config | `/etc/hatamoto-demo/<name>/{demo.env,reset.env,pgpass,pitch.json}`; examples in `deploy/demo/<name>/`, with the pitch file in the format above |
-| data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`, each owned by `hatamoto-demo-<name>` with mode 0750 (the directory itself too), ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
+| data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`; the directory and `template-data` are `root:hatamoto-demo-<name>` 0750, only `data` belongs to `hatamoto-demo-<name>`, ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
 | database | `hatamoto_demo_<name>`, copied from `hatamoto_demo_<name>_template` |
 | roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
 | reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `hn` at :20 and `hotel` at :40, the blog at :00 |
@@ -126,9 +126,11 @@ To add a demo (`<name>` is 1 to 16 lowercase letters and digits; `reset`, `templ
 refused):
 
 1. Create the user `hatamoto-demo-<name>`. Create `/etc/hatamoto-demo/<name>` as
-   `root:hatamoto-demo-<name>` 0750, and `/var/lib/hatamoto-demo/<name>`, `.../data` and
-   `.../template-data` owned by `hatamoto-demo-<name>`, all 0750. `reset.sh` copies the template
-   directory's mode onto the data directory, so the template directory must be 0750 too. Put the
+   `root:hatamoto-demo-<name>` 0750, and `/var/lib/hatamoto-demo/<name>` and `.../template-data` the same.
+   Only `.../data` is owned by `hatamoto-demo-<name>` (0750). The reset runs as root and reads the
+   template, so the demo user must not be able to rename it or its parent into a symlink. `reset.sh`
+   copies the template directory's mode onto `data` and its `chown -R` hands the copy to the demo user.
+   Put the
    config files listed above in `/etc/hatamoto-demo/<name>`.
 2. In each `reset.env`, `DEMO_USER` and `DEMO_UNIT` must be this demo's own `hatamoto-demo-<name>` and
    `hatamoto-demo@<name>.service`. `reset.sh` checks the database names and the data directory against
@@ -144,9 +146,13 @@ refused):
    (`-v app_role=hatamoto_demo_<name> -d hatamoto_demo_<name>_template`). Start a server on the template
    with `DATABASE_URL` pointing at `hatamoto_demo_<name>_template`, `HATAMOTO_DATA` and `MEDIA_UPLOAD_DIR`
    inside `/var/lib/hatamoto-demo/<name>/template-data` (not the live `data`), demo mode off,
-   `HATAMOTO_ADMIN_PATH=/admin` and the registry reachable, and run `scripts/demo-seed-kit.sh <kit>`
-   against it, as `hatamoto-demo-<name>` or followed by a `chown -R` and `chmod -R o-rwx` of
-   `template-data`. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
+   `HATAMOTO_ADMIN_PATH=/admin` and the registry reachable, and run
+   `BASE=http://127.0.0.1:<port> scripts/demo-seed-kit.sh <kit>` against it, where `<port>` is the port
+   the seed server listens on (its `API_PORT`, for example 8092 for `hn`; the default 8090 is another
+   site's). The script header lists the rest of its environment (`DATABASE_URL`,
+   `HATAMOTO_DEMO_LOGIN_EMAIL`, `HATAMOTO_DEMO_LOGIN_PASSWORD`, `PUBLIC_BASE_URL`). Run the seed server as
+   `hatamoto-demo-<name>` or as root; afterwards `chown -R root:hatamoto-demo-<name>` and
+   `chmod -R o-rwx` `template-data` (its top directory stays 0750). The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
    `note:` on stderr for what it skipped. Stop the server.
 6. Remove the temporary `pg_hba.conf` line and reload.
 7. Run the first reset by hand, then enable the timer and its drop-in.
