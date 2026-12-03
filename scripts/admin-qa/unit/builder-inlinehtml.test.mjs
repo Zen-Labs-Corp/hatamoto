@@ -12,7 +12,7 @@ register(
       return next(s, c);
     }`),
 );
-const { textOf, inlineOps } = await import(new URL("../../../backend/web/admin/js/builder/inlinehtml.js", import.meta.url));
+const { textOf, inlineOps, splitOps, mountInline } = await import(new URL("../../../backend/web/admin/js/builder/inlinehtml.js", import.meta.url));
 const S = await import(new URL("../../../backend/web/admin/js/builder/store.js", import.meta.url));
 
 test("textOf drops tags, maps br to a newline, decodes the three bridge entities", () => {
@@ -93,4 +93,62 @@ test("mountInline.repatch: commits the node's own values (or restages when it ha
   i.text("h", "text", "x", true);
   i.end("h"); // a plain edit is shown again once it is over
   assert.equal(calls.length, 3);
+});
+
+const withText = (p) => ({ v: 2, nodes: [{ id: "a", t: "text", p }] });
+const loc = (doc, id) => S.locate(doc, id);
+
+test("splitOps: plain|plain, html|plain, plain|html, empty after", () => {
+  const d = withText({ text: "ab" });
+  const [t, h, ins] = splitOps(loc(d, "a"), "a", "b", "nx");
+  assert.deepEqual([t, h], inlineOps({ id: "a" }, "text", "a"));
+  assert.deepEqual(ins, { op: "insert", parent: "", index: 1, node: { id: "nx", t: "text", p: { text: "b" } } });
+  const o = splitOps(loc(d, "a"), "<em>a</em>", "b &amp; c", "nx");
+  assert.deepEqual(o.slice(0, 2), inlineOps({ id: "a" }, "html", "<em>a</em>"));
+  assert.deepEqual(o[2].node.p, { text: "b & c" });
+  const q = splitOps(loc(d, "a"), "a", "b<strong>c</strong>", "nx");
+  assert.deepEqual(q[2].node.p, { text: "bc", html: "b<strong>c</strong>" });
+  assert.deepEqual(splitOps(loc(d, "a"), "ab", "", "nx")[2].node.p, { text: "" });
+});
+
+test("splitOps: a nested text inserts after itself in its parent", () => {
+  const d = { v: 2, nodes: [{ id: "c", t: "container", c: [{ id: "x", t: "text", p: { text: "1" } }, { id: "y", t: "text", p: { text: "2" } }] }] };
+  const ins = splitOps(loc(d, "x"), "1", "", "nx")[2];
+  assert.equal(ins.parent, "c");
+  assert.equal(ins.index, 1);
+});
+
+test("a split is one history entry; undo restores text and html and removes the new node", () => {
+  const d = withText({ text: "ab", html: "<em>ab</em>" });
+  let s = S.createStore(d);
+  s = S.commit(s, splitOps(loc(d, "a"), "<em>a</em>", "b", "nx"), { label: "Split text" });
+  assert.equal(s.past.length, 1);
+  assert.deepEqual(S.find(s.doc, "nx").p, { text: "b" });
+  assert.equal(s.doc.nodes.length, 2);
+  const u = S.undo(s);
+  assert.equal(u.doc.nodes.length, 1);
+  assert.deepEqual(S.find(u.doc, "a").p, { text: "ab", html: "<em>ab</em>" });
+});
+
+test("mountInline.split runs the ops, selects and edits the new text; refuses a bound or unknown text", async () => {
+  const kinds = [{ kind: "text", props: [{ key: "text" }, { key: "html" }] }];
+  let doc = withText({ text: "ab" });
+  const log = [];
+  const i = mountInline({
+    run: (ops, o) => (log.push(["run", ops.length, o.label]), true),
+    doc: () => doc,
+    renderer: { idle: () => Promise.resolve(), stage: () => log.push("stage"), commit: () => log.push("commit") },
+    kinds,
+    select: (id) => log.push(["select", id]),
+    edit: (id) => log.push(["edit", id]),
+    refused: (id) => log.push(["refused", id]),
+  });
+  const nid = i.split("a", "text", "a", "b");
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(log, [["run", 3, "Split text"], ["select", nid], ["edit", nid]]);
+  assert.equal(i.split("zz", "text", "a", "b"), null);
+  doc = { v: 2, nodes: [{ id: "a", t: "text", p: { text: "ab" }, b: { text: "x" } }] };
+  assert.equal(i.split("a", "text", "a", "b"), null);
+  assert.equal(log.filter((e) => e[0] === "refused").length, 2);
 });
