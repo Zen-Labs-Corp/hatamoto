@@ -186,3 +186,26 @@ test("stripPlace: the row is the owner's content box when it borders the boundar
   assert.deepEqual([dflt.x, dflt.w], [30, 160]);
   assert.deepEqual(stripPlace({ y: 0, before: null, after: null }, []), { place: "gap", y: 0, x: null, w: null, band: null });
 });
+
+test("stripPlace: a full-bleed section's row is its content column (the children's union), not the canvas (#516)", () => {
+  const a = sbox("a", 0, 100, { w: 1280 }), b2 = sbox("b", 100, 100, { w: 1280 });
+  const kid = (id, p, x, w) => ({ id, p, x, y: 10, w, h: 20 });
+  const nodes = [a, b2, kid("k1", "a", 240, 800), kid("k2", "a", 300, 400), kid("k3", "b", 240, 800)];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes, { owner: "a" });
+  assert.deepEqual([r.x, r.w], [240, 800]);
+  const pad = sbox("p", 0, 100, { w: 1280, pd: [0, 100, 0, 100] });
+  const clipped = stripPlace({ y: 100, before: "p", after: null }, [pad, kid("k", "p", 0, 1280)], { owner: "p" });
+  assert.deepEqual([clipped.x, clipped.w], [100, 1080], "intersected with the padding box");
+});
+
+test("stripPlace: an empty section keeps the padding box", () => {
+  const nodes = [sbox("a", 0, 100, { w: 1280, pd: [0, 40, 0, 40] }), sbox("b", 100, 100, { w: 1280 })];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes, { owner: "a" });
+  assert.deepEqual([r.x, r.w], [40, 1200]);
+});
+
+test("stripPlace: the side test uses the column, so a narrow column leaves room right of it on a full-bleed section (#516)", () => {
+  const nodes = [sbox("a", 0, 100, { w: 1280 }), sbox("b", 100, 100, { w: 1280 }), { id: "k1", p: "a", x: 240, y: 0, w: 800, h: 100 }, { id: "k2", p: "b", x: 240, y: 0, w: 800, h: 100 }];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes, { owner: "a", stageW: 1280 });
+  assert.equal(r.place, "side");
+});

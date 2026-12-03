@@ -153,11 +153,14 @@ await check("B4 the selected section's strips stay in its content width with a c
   const n = await lines.count();
   need(n > 0, "no strip of the selected section");
   const left = c.x + parseFloat(c.pl) * c.k, right = c.x + c.w - parseFloat(c.pr) * c.k;
+  const t = await boxOf(text.id); // the section's content column is the union of its child blocks (#516)
+  const colL = Math.max(left, t.x), colR = Math.min(right, t.x + t.w);
   const out = [];
   for (let i = 0; i < n; i++) {
     const l = lines.nth(i);
     const r = await rectOf(l);
     need(r.x >= left - 1.5 && r.x + r.w <= right + 1.5, `strip ${i} spans ${r.x.toFixed(0)}..${(r.x + r.w).toFixed(0)}, content ${left.toFixed(0)}..${right.toFixed(0)}`);
+    need(r.x >= colL - 1 && r.x + r.w <= colR + 1, `strip ${i} spans ${r.x.toFixed(0)}..${(r.x + r.w).toFixed(0)}, child blocks ${colL.toFixed(0)}..${colR.toFixed(0)}`);
     const pill = l.locator(".hm-pe__pill");
     const pr = await rectOf(pill);
     need(pr.w <= 24, `pill is ${pr.w.toFixed(0)} px wide`);
