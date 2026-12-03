@@ -229,6 +229,21 @@ await check("A3 single keys do nothing right after a text edit", async () => {
   return "Insert tab shut, device kept, block kept";
 });
 
+await check("A3 a Navigator pick that ends an edit keeps single keys on", async () => {
+  const c = await fresh("pick");
+  const at = await bp(c.id);
+  await p.mouse.dblclick(at.x, at.y);
+  await waitEditing(c.id);
+  await p.locator(`[data-hm-bs-tree] [role="treeitem"][data-id="${c.cont.id}"]`).click();
+  await waitEditing(c.id, false);
+  await settle(300);
+  const dev = await device();
+  await p.keyboard.press(dev.split(",")[1] === "true" ? "1" : "2"); // the other device
+  await p.waitForFunction((d) => [...document.querySelectorAll("[data-hm-bs-device]")].map((e) => e.getAttribute("aria-pressed")).join(",") !== d, dev, { timeout: 3000 });
+  await p.keyboard.press("1");
+  return "the device key worked after the pick";
+});
+
 await check("A4 a click on selected text edits at the click point", async () => {
   const c = await fresh("alphabet soup");
   await p.locator(`[data-hm-bs-tree] [role="treeitem"][data-id="${c.cont.id}"]`).click(); // the text is not selected now

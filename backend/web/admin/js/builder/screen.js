@@ -266,7 +266,7 @@ function start(root, boot) {
       onNodeTextLimit: () => warn("This text is at the 20,000-character limit. Nothing more can be added."),
       onSplit: (id, prop, before, after) => inline().then((i) => i.split(id, prop, before, after)).catch(() => (warn("Text editing did not load. Reload the page."), renderer.stage())),
       onNodeTextEnd: (id) => {
-        quiet = true;
+        quiet = selected === id; // a pick elsewhere ended this edit: that selection is fresh
         inline().then((i) => (flushLoopText(id), i.end(id))).catch(() => (flushLoopText(id), warn("Text editing did not load. Reload the page.")));
         withBar((b) => b.hide());
       },
