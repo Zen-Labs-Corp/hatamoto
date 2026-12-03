@@ -92,3 +92,13 @@ test("quiet follows the edit that ended: a fresh pick elsewhere that ended it le
 test("a split's programmatic select keeps quiet on, so keys that outrun the handover reach no shortcut", () => {
   assert.match(src, /mountInline\(\{[^}]*select: \(id\) => \(select\(id\), \(quiet = true\)\)/);
 });
+
+test("the post-insert edit keeps the reveal but never takes focus the user has moved or pressed away from", () => {
+  const i = src.indexOf("function afterInsert(");
+  const body = src.slice(i, src.indexOf("\n  }\n", i));
+  assert.match(body, /const from = document\.activeElement/);
+  assert.match(body, /addEventListener\("pointerdown", touch, true\)/);
+  assert.match(body, /addEventListener\("keydown", touch, true\)/);
+  assert.match(body, /removeEventListener\("pointerdown", touch, true\)/);
+  assert.match(body, /canvas\.reveal\(key\);\s*if \(edit && !touched && document\.activeElement === from && /);
+});

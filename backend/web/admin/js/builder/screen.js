@@ -339,13 +339,20 @@ function start(root, boot) {
   };
   /** After an Insert-tab insert: once the frame has the node, scroll to it and flash it; a clicked Text or Heading then starts editing with its placeholder selected. */
   function afterInsert(id, { edit = false } = {}) {
+    const from = document.activeElement; // the clicked tile (or body, where a click does not focus a button)
+    let touched = false; // the user pressed or typed in the host after the click: the edit must not take that focus
+    const touch = () => (touched = true);
+    document.addEventListener("pointerdown", touch, true);
+    document.addEventListener("keydown", touch, true);
     renderer.idle().then(() => {
+      document.removeEventListener("pointerdown", touch, true);
+      document.removeEventListener("keydown", touch, true);
       if (selected !== id) return; // the user moved on
       const n = find(st.doc, id);
       if (!n) return;
       const { sel, key } = frameRef(n, locate(st.doc, id));
       canvas.reveal(key);
-      if (edit && (n.t === "text" || n.t === "heading") && ownsText(n)) canvas.edit(key, sel, { caret: "all" }); // the frame takes focus, typing replaces the placeholder
+      if (edit && !touched && document.activeElement === from && (n.t === "text" || n.t === "heading") && ownsText(n)) canvas.edit(key, sel, { caret: "all" }); // the frame takes focus, typing replaces the placeholder
     });
   }
   // The left pane's tabs; the Insert tab's body is the lazy addtab.js, mounted the first time the tab shows.
