@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 111336,
+      "value": 111507,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 111476
+      "cap": 111647
     },
     "editor_js_total_gzip": {
-      "value": 306577,
+      "value": 306748,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 306643
+      "cap": 306888
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -130,6 +130,10 @@
     },
     {
       "reason": "Insert tab review fixes (focus guard on the post-insert edit, reduced-motion reveal, padding wake): editor_js_first_gzip 111145 -> 111336, cap 111285 -> 111476 (140 B headroom kept); editor_js_total_gzip 306308 -> 306577, canvas_host_gzip 9106 -> 9169, measured",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "post-insert edit focus guard no longer needs the clicked tile: editor_js_first_gzip 111336 -> 111507, cap 111476 -> 111647; editor_js_total_gzip 306577 -> 306748, cap 306643 -> 306888 (140 B headroom kept), measured",
       "date": "2026-12-03"
     }
   ]
