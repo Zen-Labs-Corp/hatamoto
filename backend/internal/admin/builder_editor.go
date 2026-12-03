@@ -53,7 +53,10 @@ func (a *Admin) handleBuilderScreen(w http.ResponseWriter, r *http.Request, e *e
 // builderShell is what the shell's markup needs beyond the outline's data.
 type builderShell struct {
 	SchemaName, ListHref, VersionsHref, ViewHref, DeleteHref, DuplicateHref, ShareHref string
-	StatusBadge                                                                        *ui.Badge
+	// PreviewLink is the draft Preview button's endpoint (save, then a one-hour link); empty when
+	// the page is not a draft the user can share.
+	PreviewLink string
+	StatusBadge *ui.Badge
 	// Boot is the whole <script type="application/json"> element the screen
 	// module starts from. html/template would JS-escape a value placed in a
 	// script element, so the element is built here: jsonx.HTMLSafe escapes <, > and
@@ -177,6 +180,9 @@ func (a *Admin) builderShellData(r *http.Request, e *entity.Entity, sc *entity.E
 		user = u.ID
 	}
 	a.shellReuse(r, sh, e, sc)
+	if sh.Role == "" && sh.ShareHref != "" && a.can(r.Context(), authz.ActionEntityShare) {
+		sh.PreviewLink = base + "/builder/preview-link"
+	}
 	if sh.Role == "" {
 		if _, ok := a.multiLocale(r.Context()); ok && e.Locale != entity.LocaleShared && a.deps.Content.Copier != nil {
 			sh.Translations = base + "/builder/translations"
@@ -202,6 +208,12 @@ func (a *Admin) builderShellData(r *http.Request, e *entity.Entity, sc *entity.E
 			"recovery": base + "/builder/recovery", "recoveryDiscard": base + "/builder/recovery/discard",
 		},
 		"canStyle": canStyle,
+	}
+	if sh.PreviewLink != "" {
+		bootMap["urls"].(map[string]string)["previewLink"] = sh.PreviewLink
+	}
+	if sh.ViewHref != "" && a.deps.Content.Preview != nil {
+		bootMap["urls"].(map[string]string)["preview"] = base + "/builder/preview"
 	}
 	if sh.Translations != "" {
 		bootMap["urls"].(map[string]string)["translations"] = sh.Translations

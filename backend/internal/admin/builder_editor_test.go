@@ -102,7 +102,7 @@ func TestBuilderBarSaveStateAndMenu(t *testing.T) {
 	}
 }
 
-// Preview links to the view URL on a published page and is a disabled, explained button on a draft.
+// Preview links to the view URL on a published page; on a draft it is a save-and-preview button, or a disabled, explained one without a link store.
 func TestBuilderBarPreview(t *testing.T) {
 	t.Parallel()
 
@@ -118,6 +118,24 @@ func TestBuilderBarPreview(t *testing.T) {
 	body = r.do("GET", r.path(), "owner-token", nil, nil).Body.String()
 	has(t, body, `aria-label="Preview" aria-describedby="bs-preview-why" aria-disabled="true" data-hm-bs-preview="" title="Publish to view"`, `id="bs-preview-why">Publish to view</span>`)
 	lacks(t, body, `rel="noopener" target="_blank"`, `data-hm-bs-proxy="[data-hm-bs-preview]"`, `disabled="disabled" title="Publish to view"`)
+
+	// A draft or scheduled page the user can share: an enabled, JS-only button that saves and opens a link.
+	r.a.deps.Content.PreviewLinks = &fakeLinks{}
+	for _, st := range []entity.EntityStatus{entity.StatusDraft, entity.StatusScheduled} {
+		r.ent.Status = st
+		body = r.do("GET", r.path(), "owner-token", nil, nil).Body.String()
+		has(t, body, `data-hm-bs-preview`, `title="Save and preview this draft in a new tab"`, `data-hm-bs-js`, `data-hm-bs-proxy="[data-hm-bs-preview]">Preview</button>`, `/builder/preview-link`)
+		lacks(t, body, `Publish to view`, `aria-disabled="true" data-hm-bs-preview`, `"preview":"`)
+	}
+
+	// A published page with the render wired offers the unsaved-edits route to the screen.
+	r.ent.Status = entity.StatusPublished
+	r.a.deps.Content.Preview = http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	body = r.do("GET", r.path(), "owner-token", nil, nil).Body.String()
+	has(t, body, `/builder/preview"`)
+	lacks(t, body, `preview-link`)
+	r.a.deps.Content.Preview = nil
+	r.a.deps.Content.PreviewLinks = nil
 
 	// No Publish action (a reusable block) or no public address: Preview is absent, not a false promise.
 	r.ent.Status = entity.StatusPublished

@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 109177,
+      "value": 109811,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 109317
+      "cap": 109951
     },
     "editor_js_total_gzip": {
-      "value": 300514,
+      "value": 301952,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 301538
+      "cap": 302976
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -127,6 +127,10 @@
     {
       "reason": "vendored @noble/curves 2.4.0 and @scure/base 2.4.0 for browser age key generation (backup encryption): vendor_noble-curves_bytes 92232, vendor_scure-base_bytes 13233, vendor_total_bytes 658206 -> 763671",
       "date": "2026-11-28"
+    },
+    {
+      "reason": "editor Preview on drafts (save, preview link) and unsaved published preview: editor_js_first_gzip 109177 -> 109811, cap 109317 -> 109951 (140 B headroom kept); editor_js_total_gzip 300514 -> 301952, cap 301538 -> 302976, measured",
+      "date": "2026-12-03"
     }
   ]
 }
