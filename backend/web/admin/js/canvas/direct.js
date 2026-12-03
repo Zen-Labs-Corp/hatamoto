@@ -183,6 +183,10 @@ export function mountDirect(canvas, hd) {
     const st = stage.getBoundingClientRect?.();
     if (dy && st && p._pl.band && (pr.y + dy < st.top + p._pl.band[0] * canvas.scale - 0.5 || pr.y + dy + pr.h > st.top + p._pl.band[1] * canvas.scale + 0.5)) dy = null;
     if (dy) pill.style.top = `${dy}px`;
+    if (dy === null && others.some((o) => overlaps(pr, o))) {
+      p.setAttribute("data-place", "tight"); // no free spot in the band and it sits on a handle, badge or toolbar: inert like a tight boundary, the tab stop stays
+      p._pl = { ...p._pl, place: "tight" };
+    }
     if (dy === null) {
       const stop = (e) => e.getAttribute("tabindex") === "0"; // a tab stop is never hidden: the other pill yields
       near.forEach((q) => {
