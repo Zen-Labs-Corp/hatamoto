@@ -13,7 +13,7 @@ register(
       return next(s, c);
     }`),
 );
-const { placeBar, linkInput, cmdsFor, HEADING_CMDS } = await import(new URL("../../../backend/web/admin/js/canvas/fmtbar.js", import.meta.url));
+const { titleOf, placeBar, linkInput, cmdsFor, HEADING_CMDS } = await import(new URL("../../../backend/web/admin/js/canvas/fmtbar.js", import.meta.url));
 
 const box = { barW: 200, barH: 30, stageW: 800 };
 
@@ -73,4 +73,12 @@ test("a heading's bar is B, I, Link and Clear; a text keeps all seven", () => {
 test("the link field takes a page path or an anchor from the datalist", () => {
   assert.deepEqual(linkInput("/about"), { href: "/about" });
   assert.deepEqual(linkInput("#pricing"), { href: "#pricing" });
+});
+
+test("titleOf: name and shortcut", () => {
+  assert.equal(titleOf("bold", "Bold"), "Bold (Ctrl/Cmd+B)");
+  assert.equal(titleOf("italic", "Italic"), "Italic (Ctrl/Cmd+I)");
+  assert.equal(titleOf("underline", "Underline"), "Underline (Ctrl/Cmd+U)");
+  assert.equal(titleOf("link", "Link"), "Link (Ctrl/Cmd+K)");
+  assert.equal(titleOf("strike", "Strikethrough"), "Strikethrough");
 });

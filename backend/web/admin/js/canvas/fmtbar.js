@@ -17,6 +17,9 @@ const BUTTONS = [
   ["link", "Link", "link", "Link"],
   ["clear", "Clear", null, "Clear formatting"],
 ];
+const KEYS = { bold: "Ctrl/Cmd+B", italic: "Ctrl/Cmd+I", underline: "Ctrl/Cmd+U", link: "Ctrl/Cmd+K" };
+/** The tooltip of a bar button: its name and its shortcut. Pure. */
+export const titleOf = (cmd, name) => (KEYS[cmd] ? `${name} (${KEYS[cmd]})` : name);
 /** A heading takes only these; a text takes them all. */
 export const HEADING_CMDS = ["bold", "italic", "link", "clear"];
 export const cmdsFor = (kind) => (kind === "heading" ? HEADING_CMDS : BUTTONS.map(([cmd]) => cmd));
@@ -53,7 +56,7 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
   const send = (cmd, opts) => sel && canvas.format(sel.id, cmd, opts);
 
   const buttons = BUTTONS.map(([cmd, text, mark, name]) =>
-    h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-cmd": cmd, "aria-label": name, "aria-pressed": mark ? "false" : null, "aria-expanded": cmd === "link" ? "false" : null, "aria-controls": cmd === "link" ? "hm-fmt-link" : null, text }),
+    h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-cmd": cmd, "aria-label": name, title: titleOf(cmd, name), "aria-pressed": mark ? "false" : null, "aria-expanded": cmd === "link" ? "false" : null, "aria-controls": cmd === "link" ? "hm-fmt-link" : null, text }),
   );
   const linkBtn = buttons[BUTTONS.findIndex(([cmd]) => cmd === "link")];
   const href = h("input", { type: "text", id: "hm-fmt-href", class: "hm-field__control", inputmode: "url", autocomplete: "off", "aria-describedby": "hm-fmt-err", placeholder: "https:// or /page" });

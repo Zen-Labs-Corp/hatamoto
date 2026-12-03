@@ -135,7 +135,7 @@ export function mountToolbar(canvas, handlers) {
     size.hidden = !on || editing;
     if (!on) return;
     const nm = (sel.k === "s" ? handlers.sectionLabel?.(sel.id) : handlers.nodeLabel?.(sel.id, sel.k, sel.t)) || sel.t;
-    const text = editing ? "Editing text \u00b7 Enter to finish \u00b7 Esc to cancel" : TEXT_KINDS.has(sel.t) ? "Double-click or Enter to edit text" : "";
+    const text = editing ? "Editing text \u00b7 Enter adds a paragraph \u00b7 Esc to cancel" : TEXT_KINDS.has(sel.t) ? "Click or Enter to edit text" : "";
     const info = { ...stateOf(sel, nm), editing };
     const model = toolbarModel(info);
     const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden, editing].join("|");
