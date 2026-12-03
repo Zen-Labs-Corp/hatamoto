@@ -334,16 +334,18 @@ function start(root, boot) {
     else if (!pos && isLayoutItem(item)) pos = layoutPoint(st.doc, selected, boot.kinds);
     if (item.kind === "template" || item.kind === "block") return insertReuse(item, pos, o);
     const ok = insertItem(item, pos, o);
-    if (ok && !o?.keepOpen) afterInsert(selected);
+    if (ok && !o?.keepOpen) afterInsert(selected, { edit: o?.keyboard === false }); // a pointer click on a tile (addtab passes keyboard: e.detail === 0)
     return ok;
   };
-  /** After an Insert-tab insert: once the frame has the node, scroll to it and flash it. */
-  function afterInsert(id) {
+  /** After an Insert-tab insert: once the frame has the node, scroll to it and flash it; a clicked Text or Heading then starts editing with its placeholder selected. */
+  function afterInsert(id, { edit = false } = {}) {
     renderer.idle().then(() => {
       if (selected !== id) return; // the user moved on
       const n = find(st.doc, id);
       if (!n) return;
-      canvas.reveal(frameRef(n, locate(st.doc, id)).key);
+      const { sel, key } = frameRef(n, locate(st.doc, id));
+      canvas.reveal(key);
+      if (edit && (n.t === "text" || n.t === "heading") && ownsText(n)) canvas.edit(key, sel, { caret: "all" }); // the frame takes focus, typing replaces the placeholder
     });
   }
   // The left pane's tabs; the Insert tab's body is the lazy addtab.js, mounted the first time the tab shows.

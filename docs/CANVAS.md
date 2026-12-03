@@ -74,7 +74,7 @@ last message of a batch). A node reference is `{sel:"section"|"node", key:id}`; 
 | `remove` | node ref | removes a node and its css |
 | `setVar` | node ref, `decls:[[prop, value|null]]` | inline declarations (the style preview) |
 | `css` | node ref, `css:{id:rules}` | swaps the node's `<style data-hm-css>` and drops the inline values |
-| `edit` | node ref, optional `caret` (`"start"`: put the caret at the start of the text, used after a split) | starts inline editing of a node's text |
+| `edit` | node ref, optional `caret` (`"start"`: put the caret at the start of the text, used after a split; `"all"`: select the whole text, used after a clicked Text or Heading insert) | starts inline editing of a node's text |
 | `select` | node ref, `scrollIntoView` | selects a node |
 | `deselect` | none | clears the selection and ends an open text edit |
 | `scrollTo` | `y` | scrolls the frame |
@@ -117,7 +117,7 @@ These are what `protocol.js` enforces and `testdata/canvas_protocol_cases.json` 
 * `selection`: `id`, `k`, `prop` as for `text`; `rect` has four finite numbers; `marks` has at most 6 entries, each one of `bold`, `italic`, `underline`, `strike`, `code`, `link`, without repeats. `kind`, when present, is `heading` or `text` (anything else drops the whole message). Sent while a heading or text is being edited, when the selection moves.
 * `format`: a node ref and `cmd`, one of `bold`, `italic`, `underline`, `strike`, `code`, `link`, `unlink`, `clear`, `done` (exact case). `href` is a string of 1 to 2,000 characters and is required for `link` only; `newTab` is an optional boolean. The bridge re-checks the link target before it writes it, and the server sanitises the result.
 * `textend`: `id`, `k` and `prop` as for `text`, no value. The host re-renders a loop whose item text was typed in (inline `text` sends no patch under a loop).
-* `split`: `id`, `k` and `prop` as for `text`; `before` and `after` are strings of at most 20,000 characters each (missing or longer is refused). The host commits one undo step (the text before the caret, plus a new Text block holding the rest) and answers with `edit` and `caret:"start"`. `caret`, when present on `edit`, is exactly `"start"`.
+* `split`: `id`, `k` and `prop` as for `text`; `before` and `after` are strings of at most 20,000 characters each (missing or longer is refused). The host commits one undo step (the text before the caret, plus a new Text block holding the rest) and answers with `edit` and `caret:"start"`. `caret`, when present on `edit`, is exactly `"start"` or `"all"`.
 * `select`: `shift` and `ctrl` are both required booleans.
 * Editing style: the bridge's injected style floors an empty `[data-hm-node]` at `min-height: 48px` with a dashed outline (editor only), so a fresh layout (empty columns) can be selected and dropped into. The public page never carries it.
 * `contextmenu`: `id`, `k` as for `hover`; `x` and `y` are finite numbers (frame-viewport pixels; the host adds the frame offset and scale). The bridge cancels the browser menu only for an editable v2 frame, and only on a node.

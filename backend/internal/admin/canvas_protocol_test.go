@@ -474,7 +474,7 @@ func refValidOut(data any) bool {
 		return subject()
 	case "edit":
 		caret, has := m["caret"]
-		return subject() && (!has || caret == "start")
+		return subject() && (!has || caret == "start" || caret == "all")
 	case "setVar":
 		d, ok := m["decls"].([]any)
 		if !subject() || !ok || len(d) > 50 {
