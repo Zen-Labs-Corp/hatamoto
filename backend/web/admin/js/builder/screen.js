@@ -332,8 +332,20 @@ function start(root, boot) {
     addTarget = null;
     if (!pos && isSectionItem(item)) pos = sectionPoint(st.doc, selected); // a section lands after the selected one, never inside it
     else if (!pos && isLayoutItem(item)) pos = layoutPoint(st.doc, selected, boot.kinds);
-    return item.kind === "template" || item.kind === "block" ? insertReuse(item, pos, o) : insertItem(item, pos, o);
+    if (item.kind === "template" || item.kind === "block") return insertReuse(item, pos, o);
+    const ok = insertItem(item, pos, o);
+    if (ok && !o?.keepOpen) afterInsert(selected);
+    return ok;
   };
+  /** After an Insert-tab insert: once the frame has the node, scroll to it and flash it. */
+  function afterInsert(id) {
+    renderer.idle().then(() => {
+      if (selected !== id) return; // the user moved on
+      const n = find(st.doc, id);
+      if (!n) return;
+      canvas.reveal(frameRef(n, locate(st.doc, id)).key);
+    });
+  }
   // The left pane's tabs; the Insert tab's body is the lazy addtab.js, mounted the first time the tab shows.
   let palette = null;
   const paletteChunk = lazy(() =>
