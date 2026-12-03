@@ -10,7 +10,7 @@ import { resolveKey } from "@hm/builder/keymap";
 import { BP_NAME, BREAKPOINT_MAX, hiddenAt, ownValue, inheritedValue } from "@hm/builder/bp";
 import { mountInspector as drawInspector } from "@hm/builder/inspector";
 import { idle, lazy } from "@hm/builder/lazy";
-import { insertPoint, sectionPoint, isSectionItem, makeNode, itemsOf, docPos, posValid, addLabel } from "@hm/builder/palette";
+import { insertPoint, sectionPoint, isSectionItem, isLayoutItem, layoutPoint, makeNode, itemsOf, docPos, posValid, addLabel } from "@hm/builder/palette";
 import { paletteExtra, wantsSlot } from "@hm/builder/reusecore";
 import { insertOps, insertAll } from "@hm/builder/reuseops";
 import { innerRef, loopAbove } from "@hm/builder/bridge";
@@ -331,6 +331,7 @@ function start(root, boot) {
     let pos = posValid(st.doc, addTarget) ? addTarget : null; // a position the doc has outgrown falls back to the usual insert point
     addTarget = null;
     if (!pos && isSectionItem(item)) pos = sectionPoint(st.doc, selected); // a section lands after the selected one, never inside it
+    else if (!pos && isLayoutItem(item)) pos = layoutPoint(st.doc, selected, boot.kinds);
     return item.kind === "template" || item.kind === "block" ? insertReuse(item, pos, o) : insertItem(item, pos, o);
   };
   // The left pane's tabs; the Insert tab's body is the lazy addtab.js, mounted the first time the tab shows.
