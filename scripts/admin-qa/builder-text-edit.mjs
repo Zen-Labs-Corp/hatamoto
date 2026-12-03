@@ -271,8 +271,7 @@ await check("A4 a click on selected text edits at the click point", async () => 
 
 await check("A4 deselect via the crumb, then a single click selects (no edit)", async () => {
   const c = await fresh("alphabet soup");
-  await p.keyboard.press("Escape");
-  await settle(500);
+  if ((await p.evaluate(() => window.__hmBuilder.selected())) !== c.id) throw new Error("the text is not selected before the crumb");
   await p.locator("[data-hm-pe-strip] .hm-pe__crumb").first().click().catch(() => {});
   await settle(400);
   if ((await p.evaluate(() => window.__hmBuilder.selected())) === c.id) throw new Error("the crumb did not deselect");
@@ -287,8 +286,7 @@ await check("A4 deselect via the crumb, then a single click selects (no edit)", 
 
 await check("A4 a drag across a word starts the edit; the bar has shortcut titles", async () => {
   const c = await fresh("alphabet soup");
-  await p.keyboard.press("Escape");
-  await settle(500);
+  if ((await p.evaluate(() => window.__hmBuilder.selected())) !== c.id) throw new Error("the text is not selected before the crumb");
   await p.locator("[data-hm-pe-strip] .hm-pe__crumb").first().click().catch(() => {});
   await settle(400);
   if (await editing(c.id)) throw new Error("already editing");
