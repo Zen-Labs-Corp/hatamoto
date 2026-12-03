@@ -54,6 +54,7 @@ automatic rollback; [ship-db-restore.sh](ship-db-restore.sh) restores that backu
 | --- | --- |
 | [new-component.sh](new-component.sh) | scaffold an admin component with all its artefacts |
 | [demo-seed.sh](demo-seed.sh) | seed the content of the public demo (`HATAMOTO_DEMO=1`) |
+| [demo-seed-kit.sh](demo-seed-kit.sh) | seed a kit demo's template (kit apply + `deploy/demo/<kit>/seed.sh`), demo mode off |
 | [admin-qa/](admin-qa/README.md) | browser checks of the admin: consistency, accessibility, screenshots |
 | [homepage-shots/](homepage-shots/README.md) | regenerate the homepage and README screenshots from a seeded demo site |
 
