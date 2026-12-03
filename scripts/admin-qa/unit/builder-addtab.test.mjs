@@ -57,6 +57,17 @@ test("Show all patterns: the same button keeps focus, aria-expanded flips, and m
   assert.equal(first.getAttribute("aria-expanded"), "false");
 });
 
+test("Insert tab: a visible hint under the search field says click or drag", () => {
+  const host = new El("div");
+  body.append(host);
+  mountPalette(host, { kinds: [{ kind: "container", children: true }], sections: [], onInsert() {}, storage: { getItem: () => null, setItem() {} } });
+  const kids = host.kids;
+  const hint = kids.find((n) => typeof n === "object" && "data-hm-bs-pal-hint" in n.attrs);
+  assert.ok(hint, "hint present");
+  assert.equal(hint.textContent, "Click to add, or drag onto the page");
+  assert.ok(kids.indexOf(hint) < kids.findIndex((n) => n.attrs?.id === "hm-bs-pal-list"), "before the list");
+});
+
 test("Insert tab: section cards (thumbnail, name, hint) and a block grid of data-pal buttons", () => {
   const kinds = [{ kind: "container", children: true }, { kind: "heading", label: "Heading", hint: "A headline", group: "Elements" }];
   const host = new El("div");
