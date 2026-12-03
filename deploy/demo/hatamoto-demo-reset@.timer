@@ -1,0 +1,14 @@
+# Reset of the public demo %i every hour. To move it off :00, install
+# /etc/systemd/system/hatamoto-demo-reset@<name>.timer.d/stagger.conf from deploy/demo/<name>/reset-timer.conf.
+[Unit]
+Description=Reset the Hatamoto public demo %i every hour
+
+[Timer]
+# On the hour; the random delay keeps it off other jobs.
+OnCalendar=hourly
+RandomizedDelaySec=60
+Persistent=false
+Unit=hatamoto-demo-reset@%i.service
+
+[Install]
+WantedBy=timers.target

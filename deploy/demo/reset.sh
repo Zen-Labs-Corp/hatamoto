@@ -28,11 +28,12 @@
 # Config (reset.env, see deploy/demo/reset.env.example): DEMO_APP_ENV DEMO_DB DEMO_TEMPLATE_DB
 #   DEMO_DATA_DIR DEMO_DATA_TEMPLATE DEMO_ADMIN_URL DEMO_OWNER_ROLE DEMO_UNIT DEMO_USER
 #   DEMO_HEALTH_URL DEMO_DATA_ROOT DEMO_PGPASSFILE DEMO_PG_DATA DEMO_PG_PORT, and optionally DEMO_PG_UNIT
-#   (hatamoto-demo-pg.service), DEMO_BALLAST (default $DEMO_DATA_ROOT/.ballast) and DEMO_BALLAST_MB (64; 0 = none).
+#   (hatamoto-demo-pg.service), DEMO_BALLAST (default $DEMO_DATA_ROOT/.ballast, or .ballast-<name> for hatamoto_demo_<name>) and DEMO_BALLAST_MB (64; 0 = none).
 # DEMO_ADMIN_URL must not carry a password (it would show in the process list): the password
 # goes in a 0600 pgpass file named by DEMO_PGPASSFILE, e.g. /etc/hatamoto-demo/pgpass with the line
 #   127.0.0.1:5442:*:hatamoto_demo_reset:<password>
-# Overrides for tests: PSQL, SYSTEMCTL, CURL, DEMO_LOCK (default /run/hatamoto-demo-reset.lock).
+# Overrides for tests: PSQL, SYSTEMCTL, CURL, DEMO_LOCK (default /run/hatamoto-demo-reset.lock, or -<name>.lock).
+# Several demos: one config per demo (--config /etc/hatamoto-demo/<name>/reset.env).
 set -Eeuo pipefail
 
 DRY=0; CONFIG=/etc/hatamoto-demo/reset.env
@@ -40,7 +41,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -n|--dry-run) DRY=1 ;;
     --config) CONFIG=${2:?--config needs a file}; shift ;;
-    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
     *) echo "reset: unknown argument $1" >&2; exit 64 ;;
   esac
   shift
@@ -63,13 +64,17 @@ DEMO_HEALTH_URL=${DEMO_HEALTH_URL:-http://127.0.0.1:8091/health}
 DEMO_DATA_TEMPLATE=${DEMO_DATA_TEMPLATE:-}
 DEMO_PGPASSFILE=${DEMO_PGPASSFILE:-}
 DEMO_PG_UNIT=${DEMO_PG_UNIT:-hatamoto-demo-pg.service}
-DEMO_BALLAST=${DEMO_BALLAST:-$DEMO_DATA_ROOT/.ballast}
 DEMO_BALLAST_MB=${DEMO_BALLAST_MB:-64}
 
 # ---- checks: nothing below runs unless every one passes ----------------------------
 ident='^[a-z][a-z0-9_]{0,62}$'
 [[ $DEMO_DB =~ $ident && $DEMO_DB == hatamoto_demo* ]] || refuse "DEMO_DB '$DEMO_DB' must be a plain name starting with hatamoto_demo"
 [[ $DEMO_TEMPLATE_DB =~ $ident && $DEMO_TEMPLATE_DB == hatamoto_demo* ]] || refuse "DEMO_TEMPLATE_DB '$DEMO_TEMPLATE_DB' must be a plain name starting with hatamoto_demo"
+# The demo's short name: empty for the blog demo (hatamoto_demo), hn for hatamoto_demo_hn. DEMO_DB is a checked
+# plain name, so it is safe in a path. The per-demo defaults keep two demos off each other's lock and ballast.
+name=${DEMO_DB#hatamoto_demo}; name=${name#_}
+DEMO_BALLAST=${DEMO_BALLAST:-$DEMO_DATA_ROOT/.ballast${name:+-$name}}
+LOCK=${DEMO_LOCK:-/run/hatamoto-demo-reset${name:+-$name}.lock}
 [[ $DEMO_OWNER_ROLE =~ $ident ]] || refuse "DEMO_OWNER_ROLE '$DEMO_OWNER_ROLE' is not a plain role name"
 [ "$DEMO_DB" != "$DEMO_TEMPLATE_DB" ] || refuse "DEMO_DB and DEMO_TEMPLATE_DB are the same"
 [[ $DEMO_PG_PORT =~ ^[0-9]{2,5}$ ]] || refuse "DEMO_PG_PORT '$DEMO_PG_PORT' is not a port number"
@@ -124,7 +129,7 @@ sqldb() { local db=$1; shift; "$PSQL" "$(sed -E "s#^([^/]*//[^/]*)/[^?]*#\1/$db#
 
 # ---- free space first: nothing here needs Postgres ----------------------------------------------------
 if [ "$DRY" = 0 ]; then
-  exec 9>"${DEMO_LOCK:-/run/hatamoto-demo-reset.lock}"
+  exec 9>"$LOCK"
   flock -n 9 || refuse "another reset is running"
 fi
 CURRENT="stop $DEMO_UNIT"; step "stop $DEMO_UNIT"
@@ -160,7 +165,7 @@ fi
 if [ "$exists" = 1 ]; then
   say "before: cluster $(du -sh "$DEMO_PG_DATA" 2>/dev/null | cut -f1), database $DEMO_DB is $(sql -c "select pg_size_pretty(pg_database_size('$DEMO_DB'))") , data dir $(du -sh "$DEMO_DATA_DIR" 2>/dev/null | cut -f1)"
 fi
-say "checks passed: database $DEMO_DB from $DEMO_TEMPLATE_DB in the demo cluster $cluster_dir (port $cluster_port), data dir $DEMO_DATA_DIR, unit $DEMO_UNIT"
+say "checks passed: database $DEMO_DB from $DEMO_TEMPLATE_DB in the demo cluster $cluster_dir (port $cluster_port), data dir $DEMO_DATA_DIR, unit $DEMO_UNIT, lock $LOCK, ballast $DEMO_BALLAST"
 
 # ---- the reset ------------------------------------------------------------------------
 recover() { # a failure after the stop must not leave the demo down when it can still be started

@@ -103,3 +103,73 @@ read. In demo mode a missing or invalid file stops the server at start with the 
 database, data directory refilled from a template copy); `scripts/demo-seed.sh` builds that seed.
 `deploy/demo/` holds a systemd unit and an hourly timer, a Caddy block and the database setup.
 Run them only on a machine and database that exist for the demo.
+
+## Several demos on one machine
+
+One machine can run several demos side by side, for example a blog, a kit-built community (`hn`) and a
+hotel (`hotel`), each at its own address and all reset every hour. They share the demo's Postgres
+cluster and the binary; everything else is per demo. The first demo keeps `hatamoto-demo.service`; a
+further one is an instance of the template units.
+
+| Per demo | Where |
+|---|---|
+| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`); the blog stays on 8091 |
+| OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data; the parents `/etc/hatamoto-demo` and `/var/lib/hatamoto-demo` must be traversable (`o+x`) by every demo user |
+| config | `/etc/hatamoto-demo/<name>/{demo.env,reset.env,pgpass,pitch.json}`; examples in `deploy/demo/<name>/`, with the pitch file in the format above |
+| data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`; the directory and `template-data` are `root:hatamoto-demo-<name>` 0750, only `data` belongs to `hatamoto-demo-<name>`, ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
+| database | `hatamoto_demo_<name>`, copied from `hatamoto_demo_<name>_template` |
+| roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
+| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `hn` at :20 and `hotel` at :40, the blog at :00 |
+| address | one Caddy file per host, `deploy/demo/<name>.demo.hatamoto.dev.caddy` |
+
+To add a demo (`<name>` is 1 to 16 lowercase letters and digits; `reset`, `template`, `pg` and `data` are
+refused):
+
+1. Create the user `hatamoto-demo-<name>`. Create `/etc/hatamoto-demo/<name>` as
+   `root:hatamoto-demo-<name>` 0750, and `/var/lib/hatamoto-demo/<name>` and `.../template-data` the same.
+   Only `.../data` is owned by `hatamoto-demo-<name>` (0750). The reset runs as root and reads the
+   template, so the demo user must not be able to rename it or its parent into a symlink. `reset.sh`
+   copies the template directory's mode onto `data` and its `chown -R` hands the copy to the demo user.
+   Put the
+   config files listed above in `/etc/hatamoto-demo/<name>`.
+2. In each `reset.env`, `DEMO_USER` and `DEMO_UNIT` must be this demo's own `hatamoto-demo-<name>` and
+   `hatamoto-demo@<name>.service`. `reset.sh` checks the database names and the data directory against
+   the service's environment, but it does not cross-check these two: a copied file with the wrong values
+   would chown this demo's data to another user, or restart another demo's unit.
+3. Run `setup.sql -v demo=<name>` as the cluster's superuser, add the demo's `pg_hba.demo.conf` lines and
+   reload.
+4. Create the marker the reset requires: `touch /var/lib/hatamoto-demo/<name>/data/.hatamoto-demo`.
+5. Build the template. The demo's login may not connect to the template database, so add one line at
+   the very top of `pg_hba.conf` and reload:
+   `host  hatamoto_demo_<name>_template  hatamoto_demo_<name>  127.0.0.1/32  scram-sha-256`.
+   Run `deploy/sql/role-admin-bootstrap.sql` on the template as the superuser
+   (`-v app_role=hatamoto_demo_<name> -d hatamoto_demo_<name>_template`). Start a server on the template
+   with `DATABASE_URL` pointing at `hatamoto_demo_<name>_template`, `HATAMOTO_DATA` and `MEDIA_UPLOAD_DIR`
+   inside `/var/lib/hatamoto-demo/<name>/template-data` (not the live `data`), demo mode off,
+   `HATAMOTO_ADMIN_PATH=/admin` and the registry reachable, and run
+   `BASE=http://127.0.0.1:<port> scripts/demo-seed-kit.sh <kit>` against it, where `<port>` is the port
+   the seed server listens on (its `API_PORT`, for example 8092 for `hn`; the default 8090 is another
+   site's). The script header lists the rest of its environment (`DATABASE_URL`,
+   `HATAMOTO_DEMO_LOGIN_EMAIL`, `HATAMOTO_DEMO_LOGIN_PASSWORD`, `PUBLIC_BASE_URL`). Run the seed server as
+   root, because `template-data` is root-owned and the demo user cannot write there (or `chown -R` it to
+   the demo user for the seed only); afterwards `chown -R root:hatamoto-demo-<name>` and
+   `chmod -R o-rwx` `template-data` (its top directory stays 0750), which is the ownership `reset.sh`
+   reads. `DATABASE_URL` must have the form
+   `postgresql://USER:PASSWORD@127.0.0.1:<pgport>/hatamoto_demo_<name>_template?sslmode=disable`; the seed
+   refuses anything else, so keep `@ / ? #` out of the password. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
+   `note:` on stderr for what it skipped. Stop the server.
+6. Remove the temporary `pg_hba.conf` line and reload.
+7. Run the first reset by hand, then enable the timer and its drop-in.
+
+Sizing: the cluster allows 48 connections (the blog pool is 10, each further demo's 6, the reset roles 2
+each) and each may spill 32 MB, so spill is bounded by 48 x 32 MB = 1.5 GB. With three demos the capped
+filesystem for `/var/lib/hatamoto-demo` is 4 GiB, not the 2 GiB one demo needs.
+
+After an upgrade, read each demo's instance id (`select left(id, 8) from hatamoto_instance`) in its
+template before dropping its databases, then run `drop-stale-roles.sql -v ids=<id8>[,<id8>]` as the
+superuser. Without `ids` it only lists the ids it finds, `live` or `stale`, and drops nothing; it refuses
+an id a database still uses, so another demo's roles are never dropped.
+
+What the `hn` and `hotel` demos cannot show: the hotel has no online check-in (the guest's link exists
+only in the pre-arrival email, and a demo sends none) and no paid checkout (its rate plan is pay at the
+hotel; the payment keys are placeholders, as a demo makes no outbound request).

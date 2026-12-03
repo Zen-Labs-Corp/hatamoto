@@ -7,7 +7,17 @@
 --
 -- Run again later it leaves the passwords alone (no env needed); DEMO_ROTATE_PASSWORDS=1 sets new ones.
 --
--- Creates
+-- One demo per run. Without -v demo it sets up the blog demo, with the names below. With -v demo=<name>
+-- (1-16 lowercase letters and digits, not reset or template) it sets up a further demo on the same cluster:
+--
+--   ... psql -X -h /run/hatamoto-demo-pg -p 5442 -U postgres -v demo=hn -f deploy/demo/setup.sql
+--
+-- and every name below carries the demo: hatamoto_demo_<name>, hatamoto_demo_<name>_reset and
+-- hatamoto_demo_<name>_template (the login's connection limit is 8 there, not 12: six pool connections
+-- plus a little room). Each demo has its own reset role, a member of its own login role only, so one
+-- demo's reset password cannot reset another demo.
+--
+-- Creates (blog demo names)
 --   * role hatamoto_demo        LOGIN, no superuser, no CREATEDB, no CREATEROLE: the demo service's login.
 --                               It owns the demo databases, so the app can migrate and seed them.
 --   * role hatamoto_demo_reset  LOGIN, CREATEDB only, member of hatamoto_demo: what reset.sh uses to
@@ -16,6 +26,18 @@
 --   * database hatamoto_demo_template, owned by hatamoto_demo, commented 'hatamoto-demo-template'.
 -- The live database hatamoto_demo is created by the first reset.sh run.
 \set ON_ERROR_STOP on
+\if :{?demo}
+\else
+  \set demo ''
+\endif
+SELECT :'demo' ~ '^([a-z][a-z0-9]{0,15})?$' AND :'demo' NOT IN ('reset', 'template', 'pg', 'data') AS demo_ok \gset
+\if :demo_ok
+\else
+  DO $$ BEGIN RAISE EXCEPTION 'setup.sql: demo must be empty or 1-16 lowercase letters and digits (not reset, template, pg or data)'; END $$;
+\endif
+SELECT 'hatamoto_demo' || CASE WHEN :'demo' = '' THEN '' ELSE '_' || :'demo' END AS app_role \gset
+SELECT :'app_role' || '_reset' AS reset_role, :'app_role' || '_template' AS tpl_db,
+       CASE WHEN :'demo' = '' THEN 12 ELSE 8 END AS conn_limit \gset
 \getenv app_pw DEMO_APP_PASSWORD
 \getenv reset_pw DEMO_RESET_PASSWORD
 \getenv rotate DEMO_ROTATE_PASSWORDS
@@ -34,8 +56,8 @@
 \endif
 -- Passwords are set when a role is created, or when DEMO_ROTATE_PASSWORDS=1. A re-run (after
 -- a release, to recreate the template) leaves existing passwords alone, so the env files stay valid.
-SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hatamoto_demo') AS need_app,
-       NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hatamoto_demo_reset') AS need_reset,
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app_role') AS need_app,
+       NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'reset_role') AS need_reset,
        :'rotate' = '1' AS rotate \gset
 SELECT (:'need_app'::boolean OR :'need_reset'::boolean OR :'rotate'::boolean) AS need_pw,
        length(:'app_pw') >= 16 AND length(:'reset_pw') >= 16 AS pw_ok \gset
@@ -48,30 +70,30 @@ SELECT (:'need_app'::boolean OR :'need_reset'::boolean OR :'rotate'::boolean) AS
 \endif
 
 \if :need_app
-  CREATE ROLE hatamoto_demo LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 12;
+  CREATE ROLE :"app_role" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT :conn_limit;
 \endif
-ALTER ROLE hatamoto_demo WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE :"app_role" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 \if :need_pw
-  ALTER ROLE hatamoto_demo PASSWORD :'app_pw';
+  ALTER ROLE :"app_role" PASSWORD :'app_pw';
 \endif
-ALTER ROLE hatamoto_demo SET statement_timeout = '30s';
-ALTER ROLE hatamoto_demo SET idle_in_transaction_session_timeout = '30s';
+ALTER ROLE :"app_role" SET statement_timeout = '30s';
+ALTER ROLE :"app_role" SET idle_in_transaction_session_timeout = '30s';
 -- Disk bounds are cluster-wide, in postgresql.demo.conf (temp_file_limit, max_connections,
 -- max_wal_size): this cluster's data dir is on the size-capped filesystem, which is the hard bound.
 
 \if :need_reset
-  CREATE ROLE hatamoto_demo_reset LOGIN CREATEDB NOSUPERUSER NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 2;
+  CREATE ROLE :"reset_role" LOGIN CREATEDB NOSUPERUSER NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 2;
 \endif
-ALTER ROLE hatamoto_demo_reset WITH LOGIN CREATEDB NOSUPERUSER NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE :"reset_role" WITH LOGIN CREATEDB NOSUPERUSER NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 \if :need_pw
-  ALTER ROLE hatamoto_demo_reset PASSWORD :'reset_pw';
+  ALTER ROLE :"reset_role" PASSWORD :'reset_pw';
 \endif
-GRANT hatamoto_demo TO hatamoto_demo_reset;
+GRANT :"app_role" TO :"reset_role";
 -- reset.sh checks which cluster it is talking to (data_directory, port, cluster_name) before it drops anything
-GRANT pg_read_all_settings TO hatamoto_demo_reset;
+GRANT pg_read_all_settings TO :"reset_role";
 
-SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'hatamoto_demo_template') AS need_tpl \gset
+SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'tpl_db') AS need_tpl \gset
 \if :need_tpl
-  CREATE DATABASE hatamoto_demo_template OWNER hatamoto_demo;
+  CREATE DATABASE :"tpl_db" OWNER :"app_role";
 \endif
-COMMENT ON DATABASE hatamoto_demo_template IS 'hatamoto-demo-template';
+COMMENT ON DATABASE :"tpl_db" IS 'hatamoto-demo-template';
