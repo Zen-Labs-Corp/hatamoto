@@ -1,23 +1,23 @@
 {
   "metrics": {
     "admin_css_gzip": {
-      "value": 72162,
+      "value": 72242,
       "unit": "bytes",
       "tol_abs": 1024
     },
     "canvas_host_gzip": {
-      "value": 8844,
+      "value": 9106,
       "unit": "bytes",
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 110545,
+      "value": 110891,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 110685
+      "cap": 111031
     },
     "editor_js_total_gzip": {
-      "value": 305619,
+      "value": 306054,
       "unit": "bytes",
       "tol_abs": 1024,
       "cap": 306643
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder Layers panel (part 1): navigator rows, thumbnails and caption; editor_js_first_gzip 103783 -> 104404, editor_js_total_gzip 274966 -> 275587, measured",
-      "date": "2026-11-03"
-    },
     {
       "reason": "builder Layers panel (part 1): field selection, inspector field mode and the canvas field outline; editor_js_first_gzip 104404 -> 106251, editor_js_total_gzip 275587 -> 278389, measured",
       "date": "2026-11-03"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "text editing: Enter split, click and drag to edit: editor_js_first_gzip 109993 -> 110545, cap 110133 -> 110685 (140 B headroom kept); editor_js_total_gzip 304064 -> 305619, cap 305088 -> 306643 (1 KiB headroom kept), canvas_host_gzip 8773 -> 8844, admin_css_gzip 71751 -> 72162, measured",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
       "date": "2026-12-03"
     }
   ]

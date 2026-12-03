@@ -1,13 +1,13 @@
 {
   "metrics": {
     "alloc_RenderNodesEndpoint_allocs": {
-      "value": 9393,
+      "value": 9398,
       "unit": "allocs",
       "tol_pct": 10,
       "tol_abs": 2
     },
     "alloc_RenderNodesEndpoint_bytes": {
-      "value": 657508,
+      "value": 658212,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
@@ -30,10 +30,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder-e0-budget-split: split editor_js_gzip into editor_js_first_gzip/editor_js_total_gzip (first-paint vs lazy)",
-      "date": "2026-10-24"
-    },
     {
       "reason": "builder-e0-budget-split: idle prefetch of section-form chunks (first-paint +776 B)",
       "date": "2026-10-24"
@@ -109,6 +105,10 @@
     {
       "reason": "default theme first-boot chrome: monogram logo, footer columns and credit, framed empty archive",
       "date": "2026-11-25"
+    },
+    {
+      "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
+      "date": "2026-12-03"
     }
   ]
 }

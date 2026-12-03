@@ -25,25 +25,25 @@
       "tol_abs": 64
     },
     "alloc_RenderPage72_allocs": {
-      "value": 754,
+      "value": 723,
       "unit": "allocs",
       "tol_pct": 10,
       "tol_abs": 2
     },
     "alloc_RenderPage72_bytes": {
-      "value": 82441,
+      "value": 81868,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
     },
     "alloc_RenderPageStat72_allocs": {
-      "value": 2378,
+      "value": 2345,
       "unit": "allocs",
       "tol_pct": 10,
       "tol_abs": 2
     },
     "alloc_RenderPageStat72_bytes": {
-      "value": 191464,
+      "value": 190803,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
@@ -55,30 +55,30 @@
       "tol_abs": 2
     },
     "alloc_RenderTop10_bytes": {
-      "value": 7541,
+      "value": 7542,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
     },
     "alloc_comments_page50_allocs": {
-      "value": 27258,
+      "value": 27204,
       "unit": "allocs",
       "tol_pct": 10,
       "tol_abs": 2
     },
     "alloc_comments_page50_bytes": {
-      "value": 1110283,
+      "value": 1106591,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
     },
     "canvas_bridge_gzip": {
-      "value": 18029,
+      "value": 18062,
       "unit": "bytes",
       "tol_abs": 512
     },
     "comments_page50_bytes": {
-      "value": 81830,
+      "value": 81742,
       "unit": "bytes",
       "tol_pct": 5
     },
@@ -103,7 +103,7 @@
       "tol_pct": 5
     },
     "golden_page-shell_bytes": {
-      "value": 5096,
+      "value": 5008,
       "unit": "bytes",
       "tol_pct": 5
     },
@@ -128,7 +128,7 @@
       "tol_pct": 5
     },
     "page_allwidgets_html_bytes": {
-      "value": 41161,
+      "value": 41073,
       "unit": "bytes",
       "tol_pct": 5
     },
@@ -163,7 +163,7 @@
       "cap": 8192
     },
     "page_settings_html_bytes": {
-      "value": 8052,
+      "value": 7964,
       "unit": "bytes",
       "tol_pct": 5
     },
@@ -172,21 +172,17 @@
       "unit": "count"
     },
     "theme_default_css_gzip": {
-      "value": 15689,
+      "value": 15005,
       "unit": "bytes",
       "tol_abs": 1024
     },
     "theme_default_js_gzip": {
-      "value": 5358,
+      "value": 5597,
       "unit": "bytes",
       "tol_abs": 512
     }
   },
   "history": [
-    {
-      "reason": "builder-e5: inline rich text (bridge normaliser/format, host selection, lazy fmtbar) - provisional, bridge selection and format",
-      "date": "2026-10-24"
-    },
     {
       "reason": "builder-e5-inline-rich-text: inline rich text editing in the canvas bridge, lazy formatting bar",
       "date": "2026-10-24"
@@ -261,6 +257,10 @@
     },
     {
       "reason": "editor-text-edit: canvas bridge Enter split, click/drag edit, caret handback (canvas_bridge_gzip 16847 -> 18029)",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
       "date": "2026-12-03"
     }
   ]
