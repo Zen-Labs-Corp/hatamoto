@@ -349,3 +349,13 @@ test("a selected field is outlined by its reported box in place of the section; 
   assert.deepEqual(frame.posted.at(-1), { hm: 2, type: "field", sel: "section", key: "s1", paths: null });
   assert.deepEqual(classes(), ["hm-pe__outline"], "cleared");
 });
+
+test("a split message reaches onSplit; edit() can ask for the caret at the start", () => {
+  const calls = [];
+  const { host, canvas, frame } = rig({ onSplit: (...a) => calls.push(a) });
+  dom.deliver(host, { hm: 2, type: "split", id: "a2", k: "n", prop: "html", before: "a", after: "<em>b</em>" });
+  assert.deepEqual(calls, [["a2", "html", "a", "<em>b</em>"]]);
+  const before = frame.posted.length;
+  canvas.edit("a2", "node", { caret: "start" });
+  assert.deepEqual(frame.posted.slice(before), [{ hm: 2, type: "edit", sel: "node", key: "a2", caret: "start" }]);
+});
