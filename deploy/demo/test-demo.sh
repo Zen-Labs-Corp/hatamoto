@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
-for f in $here/reset.sh $here/test-demo.sh scripts/demo-seed.sh; do bash -n "$f"; done
+for f in $here/reset.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
 CADDY=${REAL_CADDY:-$(command -v caddy || true)}
@@ -43,9 +43,9 @@ sed -i '1i host  hatamoto_demo_template  hatamoto_demo  127.0.0.1/32  scram-sha-
 SU() { "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -At -v ON_ERROR_STOP=1 "$@"; }
 AS() { # AS ROLE PASSWORD DB sql...
   local r=$1 p=$2 db=$3; shift 3; PGPASSWORD=$p "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U "$r" -d "$db" -X -At "$@"; }
-[ "$(SU -c "show cluster_name")" = hatamoto-demo ] && [ "$(SU -c "show max_connections")" = 24 ] && [ "$(SU -c "show temp_file_limit")" = 32MB ] \
+[ "$(SU -c "show cluster_name")" = hatamoto-demo ] && [ "$(SU -c "show max_connections")" = 48 ] && [ "$(SU -c "show temp_file_limit")" = 32MB ] \
   && [ "$(SU -c "show max_parallel_workers_per_gather")" = 0 ] && [ "$(SU -c "show listen_addresses")" = 127.0.0.1 ] || fail "the demo cluster does not carry postgresql.demo.conf"
-ok "own cluster: cluster_name hatamoto-demo, max_connections 24, temp_file_limit 32MB (per process; no parallel workers), loopback only"
+ok "own cluster: cluster_name hatamoto-demo, max_connections 48, temp_file_limit 32MB (per process; no parallel workers), loopback only"
 "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U postgres -d postgres -X -At -c "select 1" >/dev/null 2>&1 && fail "the superuser connects over TCP"
 ok "the cluster's superuser has no TCP login (socket only)"
 
@@ -133,6 +133,12 @@ ok "after seeding, the demo role cannot connect to the template database"
 cat > "$D/systemctl" <<STUB
 #!/usr/bin/env bash
 echo "systemctl \$*" >> "$D/systemctl.log"
+u=\${2:-}
+case "\$u" in
+  hatamoto-demo@*.service) n=\${u#hatamoto-demo@}; n=\${n%.service}   # a further demo: record only, no server (CURL=true in its resets)
+     mkdir -p "$D/\$n"
+     case "\$1" in start) touch "$D/\$n/running" ;; stop) rm -f "$D/\$n/running" ;; esac; exit 0 ;;
+esac
 case "\$1" in
   start) if [ "\${2:-}" = hatamoto-demo-pg.service ]; then   # the demo's Postgres unit
            "$PG_BIN/pg_ctl" -D "$PGDEMO" -o "-p $PORT -k $SOCK" -l "$D/pg.log" -w start >/dev/null 2>&1; exit 0; fi
@@ -161,8 +167,8 @@ curl -fs "http://127.0.0.1:$APP/features" | grep -q "data-hm-demo-banner" || fai
 for path in / /about /contact /features /blog /blog/what-to-try; do
   curl -fsS -D "$D/h.txt" -o "$D/page.html" "http://127.0.0.1:$APP$path" || fail "GET $path"
   grep -qi '^content-security-policy:' "$D/h.txt" && ! grep -qi '^content-security-policy-report-only:' "$D/h.txt" || { cat "$D/h.txt"; fail "$path: no enforcing Content-Security-Policy header"; }
-  # an executable inline script would be blocked; JSON-LD data blocks (type="application/ld+json") are not executed
-  ! grep -iE '<script' "$D/page.html" | grep -viE ' src=|ld\+json' | grep -q . || fail "$path: an inline <script>"
+  # an executable inline script would be blocked; JSON-LD and speculation-rules data blocks are not executed
+  ! grep -iE '<script' "$D/page.html" | grep -viE ' src=|ld\+json|speculationrules' | grep -q . || fail "$path: an inline <script>"
   ! grep -qiE ' on(click|load|error|mouseover|submit|focus)=' "$D/page.html" || fail "$path: an inline event handler"
 done
 ok "the seeded pages are served with an enforcing CSP and contain no inline script or handler"
@@ -296,15 +302,21 @@ SU -d hatamoto_demo -c "revoke connect on database hatamoto_demo from hm_p_00000
 ok "plugin roles reach only the demo database (pg_hba)"
 
 # ---- an upgrade: a new template gets a new instance id; drop-stale-roles.sql removes the old roles ------
-# (docs/deploy/public-demo.md "After a new release": drop both databases, drop the stale roles, recreate the template)
+# (after a new release: drop both databases, drop the stale roles, recreate the template; the caller names the ids)
+old8=$(SU -d hatamoto_demo_template -c "select left(id,8) from hatamoto_instance")
 "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 -c "drop database hatamoto_demo with (force)" -c "drop database hatamoto_demo_template with (force)" >/dev/null
 SU -c "select count(*) from pg_roles where rolname like 'hatamoto\_role\_admin\_%' or rolname like 'hm\_p\_%'" | grep -qv '^0$' || fail "the test cluster has no role-admin/plugin roles to drop"
-SU -v ON_ERROR_STOP=1 -q -f $here/drop-stale-roles.sql >/dev/null 2>"$D/stale.err" || { cat "$D/stale.err"; fail "drop-stale-roles.sql"; }
-[ "$(SU -c "select count(*) from pg_roles where rolname like 'hatamoto\_role\_admin\_%' or rolname like 'hm\_p\_%'")" = 0 ] || fail "stale roles survived"
+stale_roles="select count(*) from pg_roles where rolname like 'hatamoto\\_role\\_admin\\_%' or rolname like 'hm\\_p\\_%'"
+SU -v ON_ERROR_STOP=1 -f $here/drop-stale-roles.sql >"$D/stale.list" 2>&1 || { cat "$D/stale.list"; fail "drop-stale-roles.sql without ids"; }
+grep -q "$old8.*stale" "$D/stale.list" && grep -q 'nothing was dropped' "$D/stale.list" || { cat "$D/stale.list"; fail "list mode"; }
+[ "$(SU -c "$stale_roles")" != 0 ] || fail "the call without ids dropped roles"
+SU -v ON_ERROR_STOP=1 -q -v ids=$old8 -f $here/drop-stale-roles.sql >/dev/null 2>"$D/stale.err" || { cat "$D/stale.err"; fail "drop-stale-roles.sql ids=$old8"; }
+[ "$(SU -c "$stale_roles")" = 0 ] || fail "stale roles survived"
+SU -v ON_ERROR_STOP=1 -q -v ids=nothex -f $here/drop-stale-roles.sql >/dev/null 2>&1 && fail "bad ids accepted"
 [ "$(SU -c "select count(*) from pg_roles where rolname in ('hatamoto_demo','hatamoto_demo_reset')")" = 2 ] || fail "drop-stale-roles.sql dropped a demo login"
 "$PG_BIN/psql" -h 127.0.0.1 -p "$MPORT" -U postgres -X -q -c "select 1" >/dev/null 2>&1 || true
 PGPASSWORD=pw "$PG_BIN/psql" -h 127.0.0.1 -p "$MPORT" -U postgres -X -At -f $here/drop-stale-roles.sql 2>&1 | grep -q "not the hatamoto-demo cluster\|cluster_name" || fail "drop-stale-roles.sql did not refuse the main cluster"
-ok "an upgrade leaves no stale roles: drop-stale-roles.sql drops the old role admin and plugin roles, keeps the logins, and refuses another cluster"
+ok "an upgrade leaves no stale roles: drop-stale-roles.sql lists without ids, drops the named ids' role admin and plugin roles, keeps the logins, rejects bad ids and refuses another cluster"
 
 # ---- a mistyped HATAMOTO_DEMO must stop the server, not start a normal instance ----------------------
 for v in enabled 2 tru; do
