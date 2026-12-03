@@ -52,7 +52,7 @@ export function boundaryIndex(boundary, indexOf, total) {
   return Number.isInteger(i) ? i : null;
 }
 
-export const PILL = 20; // CSS px: the compact "+" of a boundary (pageeditor.css .hm-pe__pill)
+export const PILL = 24; // CSS px: the pill's hit box, a 20px circle in a 2px ring (pageeditor.css .hm-pe__pill inline-size/height); keep the two in sync
 
 /** A layout node's content box (its box less `pd` [t, r, b, l], missing = 0), document px. */
 export function contentBox(n) {

@@ -3,6 +3,7 @@
 import { register } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const root = new URL("../../../backend/web/admin/js/", import.meta.url).href;
 register(
@@ -149,7 +150,9 @@ test("stripPlace: a real gap fits the pill, unless the zoom shrinks it below the
   assert.equal(r.y, 120);
   assert.deepEqual(r.band, [100, 140]);
   assert.equal(stripPlace(b, nodes, { scale: 0.4 }).place, "tight"); // 16 px < PILL
-  assert.equal(PILL, 20);
+  assert.equal(PILL, 24);
+  const css = readFileSync(new URL("../../../backend/web/admin/css/pages/pageeditor.css", import.meta.url), "utf8");
+  assert.match(css, new RegExp(`\\.hm-pe__pill \\{[^}]*inline-size: ${PILL}px; height: ${PILL}px`), "PILL is the CSS hit box");
 });
 
 test("stripPlace: the paddings of both neighbours count as free band", () => {

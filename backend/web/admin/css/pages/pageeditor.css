@@ -97,8 +97,7 @@
 .hm-pe__gapline[data-yield] { visibility: hidden; } /* a selected section's pill with no free spot keeps its row: the pill it would cover yields */
 .hm-pe__gapline::before { content: ""; position: absolute; inset-inline: 0; top: 50%; block-size: 2px; transform: translateY(-50%); background: var(--color-accent); opacity: 0; pointer-events: none; }
 .hm-pe__gapline[data-show]::before, .hm-pe__gapline:focus-visible::before { opacity: .85; }
-.hm-pe__pill { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--color-accent); color: var(--surface); box-shadow: 0 0 0 2px var(--surface); font-size: var(--text-md); font-weight: var(--weight-semibold); white-space: nowrap; opacity: 0; pointer-events: none; }
-.hm-pe__pill svg { width: 12px; height: 12px; }
+.hm-pe__pill { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 24px; height: 24px; padding: 0; border: 2px solid var(--surface); border-radius: 50%; background: var(--color-accent); color: var(--surface); font-size: var(--text-md); font-weight: var(--weight-semibold); white-space: nowrap; opacity: 0; pointer-events: none; }
 .hm-pe__gapline[data-show] .hm-pe__pill { opacity: .85; pointer-events: auto; }
 .hm-pe__gapline[data-place="tight"] .hm-pe__pill { opacity: 0; pointer-events: none; } /* no room off content: never over a section's text; the tab stop still shows it on focus */
 .hm-pe__gapline[data-place="side"] .hm-pe__pill { position: absolute; inset-inline-start: calc(100% + var(--space-2)); } /* beside the content box, in the stage margin */
