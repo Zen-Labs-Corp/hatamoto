@@ -517,10 +517,10 @@ func (s *Server) setupDependencies() {
 	})
 
 	// Public dates (formatDate, bound date fields) print in the site time zone.
+	// The cached config only: a page render has already loaded it, and a date
+	// format must never start a database load of its own.
 	render.SetSiteTimezone(func() string {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		if cfg, err := s.siteConfig.Get(ctx); err == nil && cfg != nil {
+		if cfg := s.siteConfig.Cached(); cfg != nil {
 			return cfg.Timezone
 		}
 		return ""
