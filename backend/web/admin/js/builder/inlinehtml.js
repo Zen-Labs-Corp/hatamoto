@@ -99,7 +99,7 @@ export function repatchOps(n) {
  * Typing sends no patch (the caret must not move); end(id) does, once, when the edit is over. Every message of a session
  * shares one undo key, whichever of text/html it carries, and the next session starts a new one.
  */
-export function mountInline({ run, doc, renderer, kinds = [], select = () => {}, edit = () => {}, refused = () => {} }) {
+export function mountInline({ run, doc, renderer, kinds = [], select = () => {}, edit = () => {}, refused = () => {}, announce = () => {} }) {
   const typed = new Set();
   let seq = 0;
   // Show the server's markup of a node again: a commit of its own values (nothing changes), else the whole doc.
@@ -128,6 +128,7 @@ export function mountInline({ run, doc, renderer, kinds = [], select = () => {},
       const ops = splitOps(loc, before, after);
       if (!run(ops, { label: "Split text" })) return repatch(id), null;
       const nid = ops[ops.length - 1].node.id;
+      announce("New paragraph added");
       renderer.idle?.().then(() => (select(nid), edit(nid))); // the frame gets the block first, or it would drop the selection
       return nid;
     },
