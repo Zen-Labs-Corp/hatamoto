@@ -71,6 +71,7 @@ function rig({ nodes, selected = "a", scale = 1, section = true, bp = "base", ed
   const canvas = {
     stage,
     get scale() { return state.scale; },
+    get viewport() { return state.viewport; },
     get nodes() { return state.nodes; },
     get editable() { return state.editable; },
     get editingId() { return state.editing; },
@@ -424,12 +425,32 @@ test("a strip sits on every boundary, leading and trailing included, and a click
   const strips = r.strips.children;
   assert.equal(strips.length, 3);
   assert.deepEqual(strips.map((s) => s.style.top), ["0px", "200px", "400px"]);
+  assert.deepEqual(strips.map((s) => s.attrs["data-place"]), ["tight", "tight", "tight"], "touching sections, no padding, no stage width: no room off content");
   assert.equal(strips[1].attrs["aria-label"], "Add section after Section a");
   assert.equal(strips[1].attrs.class, "hm-pe__gapline", "not the breadcrumb strip class");
-  assert.equal(find(strips[0], () => true).textContent, "Add section");
+  assert.equal(find(strips[0], () => true).textContent, "+");
   strips.forEach((s) => s.fire("click"));
   assert.deepEqual(r.adds.map(([i]) => i), [0, 1, 2], "leading 0, between = the doc index of the one below, trailing = total");
   assert.equal(r.adds[1][1], strips[1], "the picker anchors on the strip");
+});
+
+test("a strip spans its section's content box; the empty page's keeps the CSS row", () => {
+  const pd = [20, 40, 20, 40];
+  const r = rig({ nodes: [pdNode("a", 0, 200, pd), pdNode("b", 200, 200, pd)] });
+  const mid = r.strips.children[1];
+  assert.equal(mid.attrs["data-place"], "gap");
+  assert.equal(mid.style.top, "200px");
+  assert.equal(mid.style.left, "40px");
+  assert.equal(mid.style.width, "1200px");
+  assert.equal(mid.style.right, "auto");
+  assert.equal(rig({ nodes: [], selected: null }).strips.children[0].style.left, "");
+});
+
+test("a strip goes beside the content when the stage has room there", () => {
+  const r = rig({ nodes: [pdNode("a", 0, 200), pdNode("b", 200, 200)] });
+  r.state.viewport = 1600;
+  r.direct.update();
+  assert.equal(r.strips.children[1].attrs["data-place"], "side");
 });
 
 test("a pill shows around the hover, alone on an empty page and on the selected section's edges only while it is hovered; the boundary after the selection is the one tab stop", () => {
@@ -492,6 +513,8 @@ test("the boundary row never takes the pointer itself; its pill does while shown
   assert.match(css, /\.hm-pe__gapline\[data-show\] \.hm-pe__pill \{[^}]*pointer-events: auto/, "only the shown pill takes the pointer, not the full-width row");
   assert.match(css, /\.hm-pe__gapline:not\(\[data-show\]\):not\(\[tabindex="0"\]\) \{ visibility: hidden/, "an inert row is hidden; the tab stop stays focusable");
   assert.match(css, /\.hm-pe__gapline:focus-visible \.hm-pe__pill \{ outline/);
+  assert.match(css, /\.hm-pe__gapline\[data-place="tight"\] \.hm-pe__pill \{[^}]*pointer-events: none/, "a tight boundary's pill never takes the pointer");
+  assert.ok(css.indexOf('[data-place="tight"] .hm-pe__pill') < css.indexOf(".hm-pe__gapline:focus-visible .hm-pe__pill { opacity"), "the focus rule comes later, so the tab stop still shows the pill");
   assert.doesNotMatch(css, /\.hm-pe__pill:focus-visible/, "the pill is never the focused element");
 });
 
@@ -587,6 +610,26 @@ test("a pill with no free spot yields the other pill, never the selected section
     assert.ok(pills.length >= 2);
     assert.ok(pills.some((q) => q.attrs["data-yield"] !== undefined), "the collision is real: something yielded");
     for (const q of pills) if (q.attrs.tabindex === "0") assert.equal(q.attrs["data-yield"], undefined, "a tab stop is never data-yield");
+  } finally {
+    for (const [k, d] of saved) d ? Object.defineProperty(El.prototype, k, d) : delete El.prototype[k];
+  }
+});
+
+test("a pill with no free spot that sits on a handle, badge or toolbar turns inert (data-place tight), never data-yield on the tab stop", () => {
+  const rect = { left: 0, top: 0, width: 88, height: 26, right: 88, bottom: 26 };
+  const box = (o) => ({ getBoundingClientRect: () => o, hidden: false });
+  const saved = ["getBoundingClientRect", "querySelectorAll", "parentElement"].map((k) => [k, Object.getOwnPropertyDescriptor(El.prototype, k)]);
+  Object.defineProperties(El.prototype, {
+    getBoundingClientRect: { configurable: true, value: () => rect },
+    querySelectorAll: { configurable: true, value: () => [box({ left: -50, top: -5000, width: 1000, height: 10000 })] },
+    parentElement: { configurable: true, get: () => ({ ...box({ left: 0, top: 0, width: 1000, height: 26 }), addEventListener() {}, removeEventListener() {} }) },
+  });
+  try {
+    const r = rig();
+    const pills = r.strips.children;
+    const stops = pills.filter((q) => q.attrs.tabindex === "0");
+    assert.ok(stops.length);
+    for (const q of stops) assert.equal(q.attrs["data-place"], "tight", "the tab stop is kept but takes no pointer over the obstacle");
   } finally {
     for (const [k, d] of saved) d ? Object.defineProperty(El.prototype, k, d) : delete El.prototype[k];
   }

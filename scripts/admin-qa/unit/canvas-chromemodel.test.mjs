@@ -3,6 +3,7 @@
 import { register } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const root = new URL("../../../backend/web/admin/js/", import.meta.url).href;
 register(
@@ -12,7 +13,7 @@ register(
       return next(s, c);
     }`),
 );
-const { toolbarModel, pillPoints, boundaryIndex, sizeText, hatchRects, sizeAnchor, keepInside } = await import(new URL("canvas/chromemodel.js", root));
+const { toolbarModel, pillPoints, boundaryIndex, sizeText, hatchRects, sizeAnchor, keepInside, contentBox, stripPlace, PILL } = await import(new URL("canvas/chromemodel.js", root));
 const { selectionInfo, sectionOf } = await import(new URL("builder/selinfo.js", root));
 
 const comp = (id, c) => ({ id, t: "component", p: { type: "hero" }, ...(c ? { c } : {}) });
@@ -123,4 +124,88 @@ test("a handle on the frame's edge is pulled inside by half its thickness; a sho
   assert.equal(keepInside(390, 12, 390), 378);
   assert.equal(keepInside(200, 12, 390), 200);
   assert.equal(keepInside(5, 12, 10), 12);
+});
+
+const sbox = (id, y, h, extra = {}) => ({ id, p: "", x: 0, y, w: 100, h, ...extra });
+
+test("contentBox: the box less its padding, with or without pd", () => {
+  assert.deepEqual(contentBox({ x: 10, y: 20, w: 100, h: 50 }), { x: 10, y: 20, w: 100, h: 50 });
+  assert.deepEqual(contentBox({ x: 10, y: 20, w: 100, h: 50, pd: [5, 6, 7, 8] }), { x: 18, y: 25, w: 86, h: 38 });
+  assert.equal(contentBox({ x: 0, y: 0, w: 10, h: 10, pd: [20, 20, 20, 20] }).w, 0);
+});
+
+test("stripPlace: touching hugging sections leave no room, the pill takes no pointer", () => {
+  const nodes = [sbox("a", 0, 100), sbox("b", 100, 100)];
+  const inner = stripPlace({ y: 100, before: "a", after: "b" }, nodes);
+  assert.equal(inner.place, "tight");
+  assert.equal(inner.y, 100);
+  assert.equal(stripPlace({ y: 0, before: null, after: "a" }, nodes).place, "tight");
+});
+
+test("stripPlace: a real gap fits the pill, unless the zoom shrinks it below the pill size", () => {
+  const nodes = [sbox("a", 0, 100), sbox("b", 140, 100)];
+  const b = { y: 120, before: "a", after: "b" };
+  const r = stripPlace(b, nodes);
+  assert.equal(r.place, "gap");
+  assert.equal(r.y, 120);
+  assert.deepEqual(r.band, [100, 140]);
+  assert.equal(stripPlace(b, nodes, { scale: 0.4 }).place, "tight"); // 16 px < PILL
+  assert.equal(PILL, 24);
+  const css = readFileSync(new URL("../../../backend/web/admin/css/pages/pageeditor.css", import.meta.url), "utf8");
+  assert.match(css, new RegExp(`\\.hm-pe__pill \\{[^}]*inline-size: ${PILL}px; height: ${PILL}px`), "PILL is the CSS hit box");
+});
+
+test("stripPlace: the paddings of both neighbours count as free band", () => {
+  const nodes = [sbox("a", 0, 100, { pd: [0, 0, 12, 0] }), sbox("b", 100, 100, { pd: [12, 0, 0, 0] })];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes);
+  assert.equal(r.place, "gap");
+  assert.equal(r.y, 100);
+  assert.deepEqual(r.band, [88, 112]);
+});
+
+test("stripPlace: no band but room right of the content boxes is a side placement", () => {
+  const nodes = [sbox("a", 0, 100, { w: 800, pd: [0, 40, 0, 40] }), sbox("b", 100, 100, { w: 800, pd: [0, 40, 0, 40] })];
+  const b = { y: 100, before: "a", after: "b" };
+  assert.equal(stripPlace(b, nodes, { stageW: 1280 }).place, "side");
+  assert.equal(stripPlace(b, nodes, { stageW: 0 }).place, "tight");
+});
+
+test("stripPlace: side needs the owner's content to reach as far right as the other section's, else the pill would cover that section (#519)", () => {
+  const narrow = sbox("a", 0, 100, { w: 800, pd: [0, 200, 0, 40] }), wide = sbox("b", 100, 100, { w: 800, pd: [0, 40, 0, 40] });
+  const b = { y: 100, before: "a", after: "b" };
+  assert.equal(stripPlace(b, [narrow, wide], { owner: "a", stageW: 1280 }).place, "tight", "owner narrower");
+  assert.equal(stripPlace(b, [narrow, wide], { owner: "b", stageW: 1280 }).place, "side", "owner wider");
+});
+
+test("stripPlace: the row is the owner's content box when it borders the boundary, else the section above; an empty page has none", () => {
+  const nodes = [sbox("a", 0, 100, { x: 10, w: 200, pd: [0, 20, 0, 20] }), sbox("b", 100, 100, { x: 50, w: 300 })];
+  const b = { y: 100, before: "a", after: "b" };
+  const own = stripPlace(b, nodes, { owner: "b" });
+  assert.deepEqual([own.x, own.w], [50, 300]);
+  const dflt = stripPlace(b, nodes, { owner: "zzz" });
+  assert.deepEqual([dflt.x, dflt.w], [30, 160]);
+  assert.deepEqual(stripPlace({ y: 0, before: null, after: null }, []), { place: "gap", y: 0, x: null, w: null, band: null });
+});
+
+test("stripPlace: a full-bleed section's row is its content column (the children's union), not the canvas (#516)", () => {
+  const a = sbox("a", 0, 100, { w: 1280 }), b2 = sbox("b", 100, 100, { w: 1280 });
+  const kid = (id, p, x, w) => ({ id, p, x, y: 10, w, h: 20 });
+  const nodes = [a, b2, kid("k1", "a", 240, 800), kid("k2", "a", 300, 400), kid("k3", "b", 240, 800)];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes, { owner: "a" });
+  assert.deepEqual([r.x, r.w], [240, 800]);
+  const pad = sbox("p", 0, 100, { w: 1280, pd: [0, 100, 0, 100] });
+  const clipped = stripPlace({ y: 100, before: "p", after: null }, [pad, kid("k", "p", 0, 1280)], { owner: "p" });
+  assert.deepEqual([clipped.x, clipped.w], [100, 1080], "intersected with the padding box");
+});
+
+test("stripPlace: an empty section keeps the padding box", () => {
+  const nodes = [sbox("a", 0, 100, { w: 1280, pd: [0, 40, 0, 40] }), sbox("b", 100, 100, { w: 1280 })];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes, { owner: "a" });
+  assert.deepEqual([r.x, r.w], [40, 1200]);
+});
+
+test("stripPlace: the side test uses the column, so a narrow column leaves room right of it on a full-bleed section (#516)", () => {
+  const nodes = [sbox("a", 0, 100, { w: 1280 }), sbox("b", 100, 100, { w: 1280 }), { id: "k1", p: "a", x: 240, y: 0, w: 800, h: 100 }, { id: "k2", p: "b", x: 240, y: 0, w: 800, h: 100 }];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes, { owner: "a", stageW: 1280 });
+  assert.equal(r.place, "side");
 });

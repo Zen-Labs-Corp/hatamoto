@@ -4,7 +4,7 @@
 // end a drag. A drag only previews in the frame (setVar, no commit); pointer-up makes ONE commit through handlers.onPadCommit.
 import { styleDecls } from "@hm/canvas/host";
 import { toBridge } from "@hm/canvas/protocol";
-import { boundaryIndex, hatchRects, keepInside, overlaps, pillPoints, pillShift } from "@hm/canvas/chromemodel";
+import { boundaryIndex, hatchRects, keepInside, overlaps, pillPoints, pillShift, stripPlace } from "@hm/canvas/chromemodel";
 import { OPPOSITE, SIDES, padAria, padLabel, padValue, padWrites, startPx } from "@hm/canvas/padding";
 
 const SIDE_LIST = ["top", "right", "bottom", "left"]; // the order of a layout node's `pd`
@@ -150,7 +150,8 @@ export function mountDirect(canvas, hd) {
     while (n && n.p !== "") n = canvas.nodes.find((x) => x.id === n.p);
     return n?.id ?? null;
   };
-  // A pill shows (and takes the pointer) around the hovered section and alone on an empty page. At rest the selected section's edges show none:
+  // A pill shows (and takes the pointer) around the hovered section and alone on an empty page, only off content (data-place gap or side, stripPlace:
+  // the free band between two sections' content, or the stage margin); a "tight" boundary shows the pill to the keyboard only. At rest the selected section's edges show none:
   // its padding handles and W x H badge own them. Hovering the selected section shows its two pills ("sel"), drawn at the right end of the row
   // (data-sel, pageeditor.css) clear of the centred handle and badge. The boundary after the selected section is also the one tab stop.
   // The rest are inert, so no invisible element swallows a click.
@@ -160,7 +161,7 @@ export function mountDirect(canvas, hd) {
     return null;
   }
 
-  // A selected section's pill sits at the row's right end. On a narrow stage (a phone at 50%) or a short section that is under the centred handle, the badge, the toolbar or
+  // A selected section's pill ("+") sits at the row's right end. On a narrow stage (a phone at 50%) or a short section that is under the centred handle, the badge, the toolbar or
   // the next boundary's pill: measured against their rects, it drops to its own row (below a bottom edge, above a top one) instead, never out of the visible stage (under the
   // sticky bar). `outward` is 0 for a pill off the selected section's edges. With no free spot it keeps its row and the colliding pill yields (one pill per boundary stays clickable).
   const rectOf = (e) => {
@@ -169,15 +170,23 @@ export function mountDirect(canvas, hd) {
   };
   function placePill(p, outward) {
     const pill = p.children[0];
-    if (!outward || typeof pill.getBoundingClientRect !== "function") return;
+    if (!outward || p._pl?.place !== "gap" || typeof pill.getBoundingClientRect !== "function") return;
     const stage = canvas.stage;
     const others = [...stage.querySelectorAll("[data-hm-pe-padh], [data-hm-pe-size], [data-hm-pe-toolbar], .hm-pe__tag--sel")].filter((e) => !e.hidden).map(rectOf);
     const near = pills.filter((q) => q !== p && !q.hasAttribute("data-yield"));
     const scroller = stage.parentElement;
     const sr = scroller?.getBoundingClientRect?.();
     const bounds = sr ? { x: sr.left, y: sr.top + (canvas.inset ?? 0), w: sr.width, h: sr.height - (canvas.inset ?? 0) } : null;
-    const dy = pillShift(rectOf(pill), [...others, ...near.map((q) => rectOf(q.children[0]))], outward, 4, bounds);
+    const pr = rectOf(pill);
+    let dy = pillShift(pr, [...others, ...near.map((q) => rectOf(q.children[0]))], outward, 4, bounds);
+    // a shift never leaves the free band (client coords): a pointer-active pill must not land over content; no spot left in it = no free spot
+    const st = stage.getBoundingClientRect?.();
+    if (dy && st && p._pl.band && (pr.y + dy < st.top + p._pl.band[0] * canvas.scale - 0.5 || pr.y + dy + pr.h > st.top + p._pl.band[1] * canvas.scale + 0.5)) dy = null;
     if (dy) pill.style.top = `${dy}px`;
+    if (dy === null && others.some((o) => overlaps(pr, o))) {
+      p.setAttribute("data-place", "tight"); // no free spot in the band and it sits on a handle, badge or toolbar: inert like a tight boundary, the tab stop stays
+      p._pl = { ...p._pl, place: "tight" };
+    }
     if (dy === null) {
       const stop = (e) => e.getAttribute("tabindex") === "0"; // a tab stop is never hidden: the other pill yields
       near.forEach((q) => {
@@ -199,7 +208,7 @@ export function mountDirect(canvas, hd) {
     points.forEach((b, i) => {
       let p = pills[i];
       if (!p) {
-        p = el("button", { type: "button", class: "hm-pe__gapline", "data-hm-pe-gapline": "" }, el("span", { class: "hm-pe__pill", "aria-hidden": "true", text: "Add section" }));
+        p = el("button", { type: "button", class: "hm-pe__gapline", "data-hm-pe-gapline": "" }, el("span", { class: "hm-pe__pill", "aria-hidden": "true", text: "+" }));
         p.addEventListener("click", () => {
           const at = boundaryIndex(p._b, hd.indexOf, hd.total());
           if (at !== null) hd.onAddSection(at, p);
@@ -215,7 +224,13 @@ export function mountDirect(canvas, hd) {
       if (selTop && (b.before === selTop || b.after === selTop)) p.setAttribute("data-sel", "");
       else p.removeAttribute("data-sel");
       p.setAttribute("tabindex", (selTop && b.before === selTop) || show === "page" ? "0" : "-1");
-      p.style.top = `${b.y * canvas.scale}px`;
+      const mine = selTop && (b.before === selTop || b.after === selTop) ? selTop : hoverTop;
+      const pl = stripPlace(b, canvas.nodes, { owner: mine, scale: canvas.scale, stageW: canvas.viewport ?? 0 });
+      p._pl = pl;
+      p.setAttribute("data-place", pl.place);
+      p.style.top = `${pl.y * canvas.scale}px`;
+      if (pl.x === null) { p.style.left = ""; p.style.width = ""; p.style.right = ""; }
+      else { p.style.left = `${pl.x * canvas.scale}px`; p.style.width = `${pl.w * canvas.scale}px`; p.style.right = "auto"; }
       p.children[0].style.top = "";
     });
     // once every row is in place, so each pill measures its neighbours where they really are; for every state: the pill must not jump while the pointer is on its way to it

@@ -134,6 +134,40 @@ test("insertionPoints: points closer than gap are dropped, the selected scope's 
   assert.ok(few.some((p) => p.key === ":1"), "the page-level point (first in scope) stays over the nested one at the same place");
 });
 
+test("insertionPoints: a short child keeps its before and after points closer than gap", () => {
+  const nodes = [
+    { id: "c", k: "n", t: "container", p: "", x: 0, y: 0, w: 400, h: 24, c: 1, dir: "column" },
+    { id: "t", k: "n", t: "text", p: "c", x: 0, y: 0, w: 400, h: 24 },
+  ];
+  const pts = insertionPoints(nodes, new Set(["c"]), { gap: 26 });
+  assert.deepEqual(pts.map((p) => p.key), ["c:0", "c:1"]);
+  assert.deepEqual(pts.map((p) => p.y), [0, 24]);
+  assert.deepEqual(pts.map((p) => p.x), [200, 200]);
+});
+
+test("insertionPoints: a nested edge point yields to the inner container's on the same spot", () => {
+  const box = { x: 0, y: 0, w: 400, h: 60 };
+  const nodes = [
+    { id: "A", k: "n", t: "container", p: "", ...box, c: 1, dir: "column" },
+    { id: "B", k: "n", t: "container", p: "A", ...box, c: 1, dir: "column" },
+    { id: "t", k: "n", t: "text", p: "B", ...box },
+  ];
+  const pts = insertionPoints(nodes, new Set(["B", "A"]), { gap: 26 });
+  assert.deepEqual(pts.map((p) => p.key).sort(), ["B:0", "B:1"]);
+  for (const p of pts) for (const q of pts) if (p !== q && p.parent !== q.parent) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 26);
+});
+
+test("insertionPoints: interior points still crowd", () => {
+  const nodes = [
+    { id: "c", k: "n", t: "container", p: "", x: 0, y: 0, w: 400, h: 30, c: 1, dir: "column" },
+    ...[0, 10, 20].map((y, i) => ({ id: `k${i}`, k: "n", t: "text", p: "c", x: 0, y, w: 400, h: 10 })),
+  ];
+  const all = insertionPoints(nodes, new Set(["c"]), { gap: 0 });
+  const few = insertionPoints(nodes, new Set(["c"]), { gap: 26 });
+  assert.ok(few.length < all.length);
+  assert.ok(few.some((p) => p.index === 0) && few.some((p) => p.index === 3), "both edge points stay");
+});
+
 test("placeToolbar: the inside toolbar never covers `avoid` (the top padding handle)", () => {
   const box = { x: 0, y: 0, w: 600, h: 600 };
   const avoid = { x: 278, y: 0, w: 44, h: 24 }; // top handle, 0 padding, centred

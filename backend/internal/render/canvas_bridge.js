@@ -538,7 +538,7 @@
       if (el.classList.contains('hm-c')) {
         var cs = window.getComputedStyle(el);
         item.c = 1;
-        item.dir = cs.display === 'grid' ? 'grid' : (cs.flexDirection.indexOf('row') === 0 ? 'row' : 'column');
+        item.dir = /grid$/.test(cs.display) ? 'grid' : (/flex$/.test(cs.display) && cs.flexDirection.indexOf('row') === 0 ? 'row' : 'column');
       }
       if (item.p === '') {
         // Rendered padding (top, right, bottom, left) of the first box-generating element: the parent cannot read it across the sandbox.

@@ -52,6 +52,49 @@ export function boundaryIndex(boundary, indexOf, total) {
   return Number.isInteger(i) ? i : null;
 }
 
+export const PILL = 24; // CSS px: the pill's hit box, a 20px circle in a 2px ring (pageeditor.css .hm-pe__pill inline-size/height); keep the two in sync
+
+/** A layout node's content box (its box less `pd` [t, r, b, l], missing = 0), document px. */
+export function contentBox(n) {
+  const [t = 0, r = 0, b = 0, l = 0] = n.pd ?? [];
+  return { x: n.x + l, y: n.y + t, w: Math.max(0, n.w - l - r), h: Math.max(0, n.h - t - b) };
+}
+
+/**
+ * A section's content box narrowed horizontally to its content column: the union of its direct children's rects (nodes with p === id) inside the padding box.
+ * A full-bleed section with a centred inner column is the column, not the canvas; with no children (empty section) it stays the padding box. Vertical is the padding box's.
+ */
+export function columnBox(n, nodes) {
+  const c = contentBox(n);
+  const kids = nodes.filter((k) => k.p === n.id && k.w > 0);
+  if (!kids.length) return c;
+  const l = Math.max(c.x, Math.min(...kids.map((k) => k.x)));
+  const r = Math.min(c.x + c.w, Math.max(...kids.map((k) => k.x + k.w)));
+  return r > l ? { ...c, x: l, w: r - l } : c;
+}
+
+/**
+ * Where a boundary's strip goes so its pill never covers content. The free band is the span between the content bottom of the section above and the content top of the one
+ * below (their paddings and the real gap; at the page top/end only the first/last section's own padding, never the header or footer). -> {place, y, x, w, band}:
+ * "gap" the band fits the pill (scaled): centred in it; "side" no band, the owner's content reaches at least as far right as the other section's and the stage has room beyond it: on the boundary, pill beside the content;
+ * "tight" neither: on the boundary, the pill takes no pointer. x, w: the owner's content column (columnBox) (owner if it borders the boundary, else above, else below); null on an empty page.
+ */
+export function stripPlace(b, nodes, { owner = null, scale = 1, stageW = 0, pill = PILL } = {}) {
+  const byId = (id) => (id ? nodes.find((n) => n.id === id) : null);
+  const above = byId(b.before), below = byId(b.after);
+  if (!above && !below) return { place: "gap", y: b.y, x: null, w: null, band: null };
+  const ca = above && columnBox(above, nodes), cb = below && columnBox(below, nodes);
+  const top = above ? ca.y + ca.h : below.y;
+  const bottom = below ? cb.y : above.y + above.h;
+  const own = owner && (owner === b.before || owner === b.after) ? (owner === b.before ? ca : cb) : ca ?? cb;
+  const base = { x: own.x, w: own.w, band: [top, bottom] };
+  if ((bottom - top) * scale >= pill) return { ...base, place: "gap", y: (top + bottom) / 2 };
+  // The side pill is drawn at the OWNER's content right edge (pageeditor.css), so it only clears both sections when that edge is the furthest right.
+  const right = Math.max(...[ca, cb].filter(Boolean).map((c) => c.x + c.w));
+  if (stageW && own.x + own.w >= right && (stageW - right) * scale >= pill + 8) return { ...base, place: "side", y: b.y };
+  return { ...base, place: "tight", y: b.y };
+}
+
 /** "1280 × 412": the page's CSS px, rounded, whatever the zoom. */
 export const sizeText = (box) => `${Math.round(box.w)} × ${Math.round(box.h)}`;
 
