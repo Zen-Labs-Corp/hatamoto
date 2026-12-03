@@ -48,6 +48,7 @@ var contentWriteAllow = map[string]string{
 	"POST /admin/entities/{id}/builder/recovery/discard":                "the builder's own unsaved-changes copy",
 	"POST /admin/entities/{id}/builder/save":                            "builder save: checked in the service",
 	"POST /admin/entities/{id}/builder/stage":                           "builder staging of the posted document, stores nothing",
+	"POST /admin/entities/{id}/builder/preview":                         "builder preview of the posted document, stores nothing",
 	"POST /admin/entities/{id}/seo":                                     "inline SEO save: checked in the service",
 	"POST /admin/entities/{id}/status":                                  "status change: checked in the service",
 	"POST /admin/entities/{id}/versions/{version}/nodes/{node}/restore": "node restore: checked in the service",

@@ -300,6 +300,8 @@ POST /admin/entities/{id}/builder/analyze -> admin.(*Admin).handleBuilderAnalyze
 POST /admin/entities/{id}/builder/block -> admin.(*Admin).handleMakeBlock-fm
 POST /admin/entities/{id}/builder/component -> admin.(*Admin).handleBuilderComponent-fm
 POST /admin/entities/{id}/builder/paste -> admin.(*Admin).handleBuilderPaste-fm
+POST /admin/entities/{id}/builder/preview -> admin.(*Admin).handleBuilderPreview-fm
+POST /admin/entities/{id}/builder/preview-link -> admin.(*Admin).handlePreviewLink-fm
 POST /admin/entities/{id}/builder/recovery -> admin.(*Admin).handleBuilderRecoveryPut-fm
 POST /admin/entities/{id}/builder/recovery/discard -> admin.(*Admin).handleBuilderRecoveryDiscard-fm
 POST /admin/entities/{id}/builder/save -> admin.(*Admin).handleBuilderSave-fm
