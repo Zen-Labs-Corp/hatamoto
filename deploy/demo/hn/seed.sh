@@ -79,7 +79,8 @@ seed_content() {
   # The plugin's routes appear a few seconds after the kit is applied: wait for its public feed.
   curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors "$BASE/p/hn/rss" \
     || { echo "demo-seed-kit: the hn plugin did not come up" >&2; return 1; }
-  HN_DIR=$(mktemp -d)
+  HN_DIR=$(mktemp -d) || exit 1
+  [ -n "$HN_DIR" ] && [ -d "$HN_DIR" ] || exit 1
   # Visitors: each signs up and stays signed in on its own cookie jar.
   for u in "${HN_USERS[@]}"; do
     : >"$(hn_jar "$u")"
