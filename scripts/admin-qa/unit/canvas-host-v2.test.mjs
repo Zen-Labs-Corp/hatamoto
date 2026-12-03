@@ -370,3 +370,23 @@ test("reveal flashes a just-inserted node once, when a layout holds it", () => {
   dom.deliver(host, layoutWith("h9"));
   assert.equal(flashes().length, 1, "once");
 });
+
+test("reveal scrolls smoothly, but jumps when the user prefers reduced motion", () => {
+  const was = globalThis.matchMedia;
+  try {
+    const behaviours = [];
+    for (const reduce of [false, true]) {
+      globalThis.matchMedia = (q) => ({ matches: reduce && q.includes("prefers-reduced-motion") });
+      const { host, canvas } = rig();
+      host.clientHeight = 100;
+      host.scrollTop = 0;
+      host.scrollTo = (o) => behaviours.push(o.behavior);
+      dom.deliver(host, { hm: 2, type: "layout", docH: 900, main: { x: 0, y: 0, w: 100, h: 900 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", x: 0, y: 0, w: 100, h: 900 }, { id: "h9", k: "n", t: "text", p: "s1", x: 10, y: 700, w: 50, h: 18 }] });
+      canvas.reveal("h9");
+      dom.deliver(host, { hm: 2, type: "layout", docH: 900, main: { x: 0, y: 0, w: 100, h: 900 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", x: 0, y: 0, w: 100, h: 900 }, { id: "h9", k: "n", t: "text", p: "s1", x: 10, y: 700, w: 50, h: 18 }] });
+    }
+    assert.deepEqual(behaviours, ["smooth", "auto"]);
+  } finally {
+    globalThis.matchMedia = was;
+  }
+});

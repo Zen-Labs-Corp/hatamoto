@@ -434,7 +434,7 @@ export function createCanvas(root, handlers, opts = {}) {
     revealKey = null;
     const top = box.y * scale;
     const bottom = (box.y + box.h) * scale;
-    if (top < root.scrollTop + inset || bottom > root.scrollTop + root.clientHeight) root.scrollTo?.({ top: Math.max(0, top - root.clientHeight / 3), behavior: "smooth" });
+    if (top < root.scrollTop + inset || bottom > root.scrollTop + root.clientHeight) root.scrollTo?.({ top: Math.max(0, top - root.clientHeight / 3), behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); // reduced motion: jump
     const flash = h("div", { class: "hm-pe__flash", "data-hm-pe-flash": "", "aria-hidden": "true" });
     flash.style.cssText = `top:${top}px;left:${box.x * scale}px;width:${box.w * scale}px;height:${box.h * scale}px`;
     stage.append(flash);
