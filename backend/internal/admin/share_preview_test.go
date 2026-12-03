@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync"
@@ -20,9 +21,10 @@ type fakeLinks struct {
 	links []previewlink.Link
 	max   int
 	ttls  []time.Duration
+	by    map[uuid.UUID]uuid.UUID // link id -> creator
 }
 
-func (f *fakeLinks) Create(_ context.Context, id uuid.UUID, _ *uuid.UUID, name string, ttl time.Duration) (string, *previewlink.Link, error) {
+func (f *fakeLinks) Create(_ context.Context, id uuid.UUID, by *uuid.UUID, name string, ttl time.Duration) (string, *previewlink.Link, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.max > 0 && len(f.links) >= f.max {
@@ -31,6 +33,12 @@ func (f *fakeLinks) Create(_ context.Context, id uuid.UUID, _ *uuid.UUID, name s
 	f.ttls = append(f.ttls, ttl)
 	l := previewlink.Link{ID: fid(60 + len(f.links)), EntityID: id, Tail: "x7Kq", CreatedByName: name, ExpiresAt: t0.Add(ttl)}
 	f.links = append(f.links, l)
+	if by != nil {
+		if f.by == nil {
+			f.by = map[uuid.UUID]uuid.UUID{}
+		}
+		f.by[l.ID] = *by
+	}
 	return "SECRETTOKEN0123456789abcdefghijklmnopqrstuvx7Kq", &l, nil
 }
 
@@ -50,6 +58,22 @@ func (f *fakeLinks) Revoke(_ context.Context, _, link uuid.UUID) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+func (f *fakeLinks) RevokeCreated(_ context.Context, _, by uuid.UUID, name string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var kept []previewlink.Link
+	var n int64
+	for _, l := range f.links {
+		if l.CreatedByName == name && f.by[l.ID] == by {
+			n++
+			continue
+		}
+		kept = append(kept, l)
+	}
+	f.links = kept
+	return n, nil
 }
 
 func TestSharePreviewFlow(t *testing.T) {
@@ -138,5 +162,78 @@ func TestSharePreviewRefusesPublishedAndMissingStore(t *testing.T) {
 	}
 	if rec := c.post(pub+"/share", url.Values{"lifetime": {"1h"}}); rec.Code != 409 && rec.Code != 422 {
 		t.Errorf("create on published: %d", rec.Code)
+	}
+}
+
+func TestEditorPreviewLink(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	fl := &fakeLinks{}
+	c.rig.a.deps.Content.PreviewLinks = fl
+	var audits []AuditEvent
+	c.rig.a.deps.Audit = func(_ context.Context, e AuditEvent) { audits = append(audits, e) }
+	path := func(n int) string { return "/admin/entities/" + fid(n).String() + "/builder/preview-link" }
+	mint := func(token, p string, hdr map[string]string) *httptest.ResponseRecorder {
+		return c.rig.postJSON(p, token, `{}`, hdr)
+	}
+
+	rec := mint("owner-token", path(12), nil)
+	if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("mint: %d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+	var got struct {
+		URL string `json:"url"`
+	}
+	if err := jsonx.Unmarshal(rec.Body.Bytes(), &got); err != nil || !strings.HasSuffix(got.URL, "/preview/SECRETTOKEN0123456789abcdefghijklmnopqrstuvx7Kq") {
+		t.Errorf("url %q: %v", got.URL, err)
+	}
+	if len(fl.ttls) != 1 || fl.ttls[0] != previewlink.Min {
+		t.Errorf("ttls = %v", fl.ttls)
+	}
+	if len(audits) != 1 || audits[0].Action != auditPreviewLinkCreate {
+		t.Fatalf("audits = %+v", audits)
+	}
+	b, _ := jsonx.Marshal(audits[0].Detail)
+	if !strings.Contains(string(b), `"source":"editor"`) || strings.Contains(string(b), "SECRETTOKEN") {
+		t.Errorf("audit detail: %s", b)
+	}
+
+	// Ten clicks leave one live link, labelled as the editor's.
+	for range 9 {
+		if rec := mint("owner-token", path(12), nil); rec.Code != 200 {
+			t.Fatalf("repeat: %d", rec.Code)
+		}
+	}
+	if len(fl.links) != 1 || !strings.HasSuffix(fl.links[0].CreatedByName, editorPreviewSuffix) {
+		t.Errorf("links after ten clicks = %+v", fl.links)
+	}
+	// Another user's link on the same page is left alone.
+	other := uuid.New()
+	_, _, _ = fl.Create(context.Background(), fid(12), &other, "Ann"+editorPreviewSuffix, time.Hour)
+	mint("owner-token", path(12), nil)
+	if len(fl.links) != 2 {
+		t.Errorf("another user's link was revoked: %+v", fl.links)
+	}
+
+	if rec := mint("owner-token", path(12), map[string]string{"X-CSRF-Token": ""}); rec.Code != 403 {
+		t.Errorf("no csrf: %d", rec.Code)
+	}
+	if rec := mint("owner-token", path(11), nil); rec.Code != 409 {
+		t.Errorf("published: %d", rec.Code)
+	}
+	if rec := mint("owner-token", path(13), nil); rec.Code != 404 {
+		t.Errorf("archived: %d", rec.Code)
+	}
+	if rec := mint("", path(12), nil); rec.Code == 200 {
+		t.Error("minted without a session")
+	}
+	fl.links = []previewlink.Link{{ID: fid(90), EntityID: fid(12), CreatedByName: "Bo"}}
+	fl.max = 1
+	if rec := mint("owner-token", path(12), nil); rec.Code != 422 || !strings.Contains(rec.Body.String(), `"too_many"`) {
+		t.Errorf("cap: %d %s", rec.Code, rec.Body)
+	}
+	c.rig.a.deps.Content.PreviewLinks = nil
+	if rec := mint("owner-token", path(12), nil); rec.Code != 404 {
+		t.Errorf("no store: %d", rec.Code)
 	}
 }

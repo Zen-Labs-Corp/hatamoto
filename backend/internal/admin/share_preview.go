@@ -10,6 +10,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/previewlink"
 )
 
@@ -25,6 +26,7 @@ type PreviewLinkStore interface {
 	Create(ctx context.Context, entityID uuid.UUID, createdBy *uuid.UUID, name string, ttl time.Duration) (string, *previewlink.Link, error)
 	List(ctx context.Context, entityID uuid.UUID) ([]previewlink.Link, error)
 	Revoke(ctx context.Context, entityID, linkID uuid.UUID) (bool, error)
+	RevokeCreated(ctx context.Context, entityID, createdBy uuid.UUID, name string) (int64, error)
 }
 
 // shareLifetimes are the lifetimes on offer, in display order.
@@ -105,6 +107,49 @@ func (a *Admin) handleShareCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	a.auditEntity(r, auditPreviewLinkCreate, e.ID, e, map[string]any{"link_id": l.ID.String(), "lifetime": pick})
 	a.renderShare(w, r, http.StatusOK, e, pick, "", a.addressOrigin(r)+"/preview/"+tok)
+}
+
+// editorPreviewSuffix names the links the editor's Preview button makes, so they
+// stay recognisable (and revocable) on the share page.
+const editorPreviewSuffix = " (editor preview)"
+
+// handlePreviewLink mints the editor Preview button's link: one hour, one live
+// link per user and entity (the previous one is revoked). JSON: {"url": ...}.
+func (a *Admin) handlePreviewLink(w http.ResponseWriter, r *http.Request) {
+	e, _, ok := a.loadSharable(w, r)
+	if !ok {
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if e.Status == entity.StatusPublished {
+		jsonx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "A published page has no draft preview.", "code": "published"})
+		return
+	}
+	u, actor := userFrom(r.Context()), actorID(r)
+	if u == nil || actor == nil {
+		jsonx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "Sign in again to preview."})
+		return
+	}
+	fail := func(err error) {
+		a.logger().Error("admin: editor preview link", "err", err)
+		jsonx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "The preview could not be opened."})
+	}
+	name := u.Name + editorPreviewSuffix
+	if _, err := a.deps.Content.PreviewLinks.RevokeCreated(r.Context(), e.ID, *actor, name); err != nil {
+		fail(err)
+		return
+	}
+	tok, l, err := a.deps.Content.PreviewLinks.Create(r.Context(), e.ID, actor, name, previewlink.Min)
+	switch {
+	case errors.Is(err, previewlink.ErrTooMany):
+		jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "This page already has 10 active preview links. Revoke one under More > Share preview.", "code": "too_many"})
+		return
+	case err != nil:
+		fail(err)
+		return
+	}
+	a.auditEntity(r, auditPreviewLinkCreate, e.ID, e, map[string]any{"link_id": l.ID.String(), "lifetime": "1h", "source": "editor"})
+	jsonx.WriteJSON(w, http.StatusOK, map[string]string{"url": a.addressOrigin(r) + "/preview/" + tok})
 }
 
 func (a *Admin) handleShareRevoke(w http.ResponseWriter, r *http.Request) {
