@@ -238,6 +238,20 @@ func TestBridgeEnterSplitsRichText(t *testing.T) {
 	}
 }
 
+// A click on the selected text edits it at the click point, and a drag-select in a text starts the edit.
+func TestBridgeClickAndDragStartTheEdit(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{
+		"caretRangeFromPoint",
+		"caretPositionFromPoint",
+		"doc.addEventListener('mouseup'",
+	} {
+		if !strings.Contains(canvasBridgeJS, want) {
+			t.Errorf("bridge missing %q", want)
+		}
+	}
+}
+
 // The frame forwards the builder's plain and Alt shortcuts (mod:false), but only outside form controls and text,
 // the selection keys only with an element selected, and never Alt+Left/Right (browser back/forward); the
 // Ctrl/Cmd chords are cancelled so Ctrl+D cannot bookmark the page.

@@ -205,7 +205,7 @@
     openDetailsOf(target.closest && target.closest('summary, [data-hm-field]'));
     var field = target.closest ? target.closest('[data-hm-field]') : null;
     var section = sectionOf(target);
-    if (v2) clickNode2(target, e.shiftKey, e.ctrlKey || e.metaKey);
+    if (v2) clickNode2(target, e.shiftKey, e.ctrlKey || e.metaKey, e);
     if (section) {
       var id = section.getAttribute('data-hm-section');
       var selectMsg = { type: 'hm:select', sectionId: id };
@@ -618,10 +618,26 @@
     if (el) el.setAttribute('data-hm-force', forced.state);
   }
 
-  function clickNode2(target, shift, ctrl) {
+  function caretAt(x, y) {
+    if (doc.caretRangeFromPoint) return doc.caretRangeFromPoint(x, y);
+    var p = doc.caretPositionFromPoint && doc.caretPositionFromPoint(x, y);
+    if (!p) return null;
+    var r = doc.createRange();
+    r.setStart(p.offsetNode, p.offset);
+    r.collapse(true);
+    return r;
+  }
+  function clickNode2(target, shift, ctrl, e) {
     var nd = nodeOf(target);
     if (!nd) return;
     if (editingProp && nd.contains(editingProp)) return; // clicking into the text being edited
+    var pe = !shift && !ctrl && editable && e && selectedKey === keyOf(nd) && target.closest && target.closest('[data-hm-prop]');
+    if (pe && nodeOf(pe) === nd && richKind(pe)) { // a click on the selected text edits it at the click point
+      var r = caretAt(e.clientX, e.clientY);
+      startProp(pe);
+      if (r && pe.contains(r.startContainer)) { var g = doc.getSelection(); g.removeAllRanges(); g.addRange(r); }
+      return;
+    }
     selectNode(nd, false);
     var key = keyOf(nd);
     if (isId(key)) post2({ type: 'select', id: key, k: kindOf(nd), shift: !!shift, ctrl: !!ctrl });
@@ -879,6 +895,18 @@
     if (!v2 || !editable) return;
     var el = e.target.closest && e.target.closest('[data-hm-prop]');
     if (el) startProp(el);
+  });
+  doc.addEventListener('mouseup', function (e) { // a drag-select in a text starts its edit
+    if (!v2 || !editable || editingProp || e.button !== 0) return;
+    var g = doc.getSelection(), r = g && g.rangeCount ? g.getRangeAt(0) : null;
+    if (!r || r.collapsed) return;
+    var c = r.commonAncestorContainer, el = (c.nodeType === 1 ? c : c.parentNode).closest('[data-hm-prop]');
+    var nd = el && richKind(el) && propRef(el);
+    if (!nd) return;
+    var o = { s: offsetIn(el, r.startContainer, r.startOffset), e: offsetIn(el, r.endContainer, r.endOffset) };
+    if (selectedKey !== keyOf(nd)) { selectNode(nd, false); post2({ type: 'select', id: keyOf(nd), k: kindOf(nd), shift: false, ctrl: false }); }
+    startProp(el);
+    selectOffsets(el, o);
   });
   function richKind(el) {
     var nd = nodeOf(el);
