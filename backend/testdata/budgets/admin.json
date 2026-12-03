@@ -6,18 +6,18 @@
       "tol_abs": 1024
     },
     "canvas_host_gzip": {
-      "value": 9106,
+      "value": 9169,
       "unit": "bytes",
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 111145,
+      "value": 111336,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 111285
+      "cap": 111476
     },
     "editor_js_total_gzip": {
-      "value": 306308,
+      "value": 306577,
       "unit": "bytes",
       "tol_abs": 1024,
       "cap": 306643
@@ -126,6 +126,10 @@
     },
     {
       "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "Insert tab review fixes (focus guard on the post-insert edit, reduced-motion reveal, padding wake): editor_js_first_gzip 111145 -> 111336, cap 111285 -> 111476 (140 B headroom kept); editor_js_total_gzip 306308 -> 306577, canvas_host_gzip 9106 -> 9169, measured",
       "date": "2026-12-03"
     }
   ]
