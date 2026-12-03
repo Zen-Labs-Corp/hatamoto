@@ -23,8 +23,12 @@ guard() { # guard refuse|accept URL
 for u in 'postgres://u:p@evil.example/db?application_name=me@localhost' 'postgres://evil.example/db?x=@127.0.0.1:5432' \
   'postgres://evil.example?@localhost' 'postgres://evil.example#@localhost' 'postgres://u:p@evil.example/db?x=a@' \
   'postgres:///db?host=evil.example' 'postgres://localhost/db?host=evil.example' 'postgres://localhost/db?a=1&HostAddr=203.0.113.9' \
-  'postgres:///db' 'host=evil.example dbname=d password=x@localhost'; do guard refuse "$u"; done
-for u in 'postgresql://u:p@localhost:5432/d' 'postgresql://u:p@127.0.0.1/d?sslmode=disable' 'postgres://u:p@[::1]:5432/d'; do guard accept "$u"; done
+  'postgres:///db' 'host=evil.example dbname=d password=x@localhost' \
+  'postgres://localhost?x@evil.example/db' 'postgres://localhost#@evil.example/db' \
+  'postgresql://u:p@localhost/db?h%6Fst=evil.example' 'postgresql://u:p@localhost/db? host=evil.example' \
+  'postgresql://u:p@localhost/db?sslmode=disable&host=evil.example'; do guard refuse "$u"; done
+for u in 'postgresql://u:p@localhost:5432/d' 'postgresql://u:p@127.0.0.1/d?sslmode=disable' 'postgres://u:p@[::1]:5432/d' \
+  'postgresql://hatamoto_demo_hn:Ab1_x.y-z~!$%@127.0.0.1:5442/hatamoto_demo_hn?sslmode=disable' 'postgres://hatamoto@localhost/hm_demo'; do guard accept "$u"; done
 echo "ok   the kit seed's DATABASE_URL guard"
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo-seed: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi

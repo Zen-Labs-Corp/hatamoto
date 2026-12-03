@@ -40,17 +40,12 @@ EMAIL=$HATAMOTO_DEMO_LOGIN_EMAIL
 PASS=$HATAMOTO_DEMO_LOGIN_PASSWORD
 
 # The seed adds an owner with a public password: only ever to a database on this machine.
-# Parsed the way pgx does: a postgres(ql):// URL, the authority ends at the first / ? or #, the host is
-# what follows the last @ of the authority, and the query may not name another host.
-[[ $DATABASE_URL =~ ^postgres(ql)?://([^/?#]*)([/?#].*)?$ ]] \
-  || die "refusing to seed: DATABASE_URL must be a postgres:// or postgresql:// URL"
-host=${BASH_REMATCH[2]##*@}
-rest=${BASH_REMATCH[3]}; query=""; [[ $rest == *\?* ]] && query=${rest#*\?}; query=${query%%#*}
-[[ $host =~ ^(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?$ ]] \
-  || die "refusing to seed a non-local database (host '$host')"
-shopt -s nocasematch
-[[ "&$query" =~ \&(host|hostaddr)= ]] && die "refusing to seed: DATABASE_URL names a host in its query"
-shopt -u nocasematch
+# This accepts one strict shape only and does not parse: user[:password]@host[:port]/database with an
+# optional single ?sslmode=. The user is plain characters, the password has no @ / ? # or whitespace, so
+# no URL parser can read another host out of it, and no query key (host, service, ...) is allowed.
+re='^postgres(ql)?://[A-Za-z0-9_.-]+(:[^@/?#[:space:]]*)?@(127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?/[A-Za-z0-9_]+(\?sslmode=(disable|allow|prefer|require))?$'
+[[ $DATABASE_URL =~ $re ]] \
+  || die "refusing to seed: DATABASE_URL must be postgres://USER[:PASSWORD]@127.0.0.1|localhost|[::1][:PORT]/DB[?sslmode=MODE] (percent-encode @ / ? # in the password)"
 # An explicit host wins over these, but nothing may redirect the connection: the children never see them.
 unset PGHOST PGHOSTADDR
 [[ $BASE =~ ^http://(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?(/|$) ]] \
