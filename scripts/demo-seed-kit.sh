@@ -40,15 +40,11 @@ EMAIL=$HATAMOTO_DEMO_LOGIN_EMAIL
 PASS=$HATAMOTO_DEMO_LOGIN_PASSWORD
 
 # The seed adds an owner with a public password: only ever to a database on this machine.
-host=${DATABASE_URL#*://}; host=${host#*@}; host=${host%%[/?]*}
-case "$host" in
-  localhost|localhost:*|127.0.0.1|127.0.0.1:*|"[::1]"|"[::1]:"*|"") ;;
-  *) die "refusing to seed a non-local database (host '$host')" ;;
-esac
-case "$BASE" in
-  http://127.0.0.1*|http://localhost*|http://\[::1\]*) ;;
-  *) die "BASE must be a local address (http://127.0.0.1:PORT), got $BASE" ;;
-esac
+host=${DATABASE_URL#*://}; host=${host##*@}; host=${host%%[/?]*}
+[[ $host =~ ^((127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?)?$ ]] \
+  || die "refusing to seed a non-local database (host '$host')"
+[[ $BASE =~ ^http://(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?(/|$) ]] \
+  || die "BASE must be a local address (http://127.0.0.1:PORT), got $BASE"
 command -v "$BIN" >/dev/null 2>&1 || [ -x "$BIN" ] || die "hatamoto binary not found ($BIN); set HATAMOTO_BIN"
 curl -fsS -o /dev/null "$BASE/health" || die "no Hatamoto server answers at $BASE/health; start one on this database first"
 # The admin serves documents only to what a browser navigation sends, and a token that lives in the page, not in a cookie.
