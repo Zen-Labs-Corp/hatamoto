@@ -612,6 +612,9 @@ fp_neg "first-party from a file repo outside the owner dir" acme-seo "$(fp acme-
 fp_neg "searchconsole first-party from another owner" searchconsole "$(fp searchconsole https://github.com/acme/searchconsole)" "reserved for a first-party plugin"
 fp_neg "searchconsole without the tier" searchconsole "$(fp searchconsole $zl/searchconsole | jq 'del(.tier) + {author:"acme"}')" "reserved for a first-party plugin"
 fp_neg "community searchconsole" searchconsole "$(base searchconsole https://github.com/acme/searchconsole $good)" "reserved for a first-party plugin"
+fp_neg "event-calendar first-party from another owner" event-calendar "$(fp event-calendar https://github.com/acme/event-calendar)" "reserved for a first-party plugin"
+fp_neg "community event-calendar" event-calendar "$(base event-calendar https://github.com/acme/event-calendar $good)" "reserved for a first-party plugin"
+fp_neg "first-party tier for a name core does not list" acme-seo "$(fp acme-seo $zl/acme-seo)" "needs the name in"
 fp_neg "webhooks first-party from the owner" webhooks "$(fp webhooks $zl/webhooks)" "name is reserved"
 fp_neg "gtm first-party from the owner" gtm "$(fp gtm $zl/gtm)" "name is reserved"
 fp_neg "community gtm" gtm "$(base gtm https://github.com/acme/gtm $good)" "name is reserved"
@@ -697,7 +700,7 @@ for cp in '\u3164' '\u115f' '\u1160' '\uffa0'; do
   nt acme-sync "Acme$(printf "$cp")Sync" "invisible characters" "title with the filler $cp"
 done
 nt sync-tool "$(printf '\u02e2\u1d57\u02b3\u2071\u1d56\u1d49') Sync Tool" "invisible characters" "title in modifier letters"
-fp_neg "first-party Hangul title with a filler" acme-seo "$(fp acme-seo $zl/x | jq --arg t "$(printf '\ube14\ub85c\uadf8\u3164\ub3c4\uad6c')" '.title=$t')" "invisible characters"
+fp_neg "first-party Hangul title with a filler" polls "$(fp polls $zl/polls | jq --arg t "$(printf '\ube14\ub85c\uadf8\u3164\ub3c4\uad6c')" '.title=$t')" "invisible characters"
 echo "ok: $((n - ln0)) listing rule negative cases"
 # about and features (optional): one negative per rule.
 an0=$n
@@ -763,7 +766,7 @@ tok five-sync "Five Sync 5g"
 tok acme-sync "Acme -- Sync"
 tok acme-sync "Acme--Sync"
 tok acme-sync "Acme - Sync"
-tok acme-seo "$(printf '\u65e5\u3005\u30e1\u30e2\u309d\u30fc')" fp
+tok polls "$(printf '\u65e5\u3005\u30e1\u30e2\u309d\u30fc')" fp
 echo "ok: title rule (brands, separators)"
 
 # Policy: missing, empty, symlinked or unreadable lists stop the build before pass 1.

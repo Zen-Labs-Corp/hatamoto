@@ -1,0 +1,35 @@
+# First-party plugins: maintained by the core team in Zen-Labs-Corp/hatamoto-first-party.
+# One name per line. A plugin on this list that a first-party key signed is OriginFirstParty
+# (it may be granted site.scripts and builder.island); the registry build reserves every name
+# here for a first-party manifest from an allowed owner. Edit only in a reviewed commit.
+ads-conversions
+alt-text
+appointments
+auto-translate
+bing-webmaster
+cdn-purge
+crm-sync
+devportal
+downloads
+event-calendar
+event-tickets
+feed-reader
+form-alerts
+hn
+link-checker
+meta-capi
+pagespeed
+payment-links
+polls
+popups
+ratings
+registry-pages
+reviews
+searchconsole
+share-buttons
+social-feeds
+stats
+stay-booking
+stock-photos
+subscriber-sync
+uptime-monitor

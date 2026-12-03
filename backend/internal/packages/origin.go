@@ -1,7 +1,9 @@
 package packages
 
 import (
+	_ "embed"
 	"slices"
+	"strings"
 
 	"hatamoto.dev/core/internal/config"
 )
@@ -27,9 +29,24 @@ const (
 // in the site origin and image hosts only in the csp block.
 func (o Origin) restricted() bool { return o == OriginCommunity || o == OriginDeveloper }
 
-// FirstPartyPlugins are the plugins the core team maintains. The list is the
-// rule; the author is not checked.
-var FirstPartyPlugins = []string{"searchconsole"}
+// FirstPartyPlugins are the plugins the core team maintains, from
+// first_party_plugins.txt (the registry build reads the same file to reserve
+// the names). The list is the rule; the author is not checked.
+var FirstPartyPlugins = parseNameList(firstPartyPluginsTxt)
+
+//go:embed first_party_plugins.txt
+var firstPartyPluginsTxt string
+
+// parseNameList reads one name per line, skipping blank lines and # comments.
+func parseNameList(s string) []string {
+	var out []string
+	for _, l := range strings.Split(s, "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			out = append(out, l)
+		}
+	}
+	return out
+}
 
 // FirstPartyKeyIDs are the key ids first-party packages were ever signed under:
 // the key rotated out on 2026-10-16 (docs/PACKAGES.md) and the one that replaced
