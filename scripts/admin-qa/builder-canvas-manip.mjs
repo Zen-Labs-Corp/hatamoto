@@ -1,7 +1,7 @@
 // Builder canvas direct manipulation, by mouse: the padding handles of a selected section (aria-labels, size badge, dark
 // toolbar with its chip), a drag with the hatch and value badge and ONE undo entry, Shift snap to 8, Alt for the opposite side,
 // undo/redo, the Tablet drag writing only md, the "↑ parent" toolbar button, the hover outline with its name tag, the boundary
-// "Add section" pill opening the picker at its index, and in-place heading edit kept across a click away.
+// compact "+" boundary control opening the picker at its index, and in-place heading edit kept across a click away.
 //
 // Runs two ways:
 //   local   PG_BIN=<pg bin dir> bash scripts/admin-qa/run-local.sh builder-canvas-manip.mjs     (seeded throwaway instance)
@@ -109,8 +109,8 @@ async function pointOf(id, fx, fy) {
 const padh = (side) => p.locator(`[data-hm-pe-padh][data-side="${side}"]`);
 const padNow = async (side) => Number(await padh(side).getAttribute("aria-valuenow"));
 async function selectOnCanvas(id) {
-  // A section filled by its content is hit at its very top edge (a click inside selects the deepest element); else the Navigator row.
-  for (const [fx, fy] of [[0.5, 0.5], [0.5, 0.004], [0.995, 0.5]]) {
+  // A section filled by its content is hit at its very top edge (a click inside selects the deepest element), off the centre where the edge "+" sits; else the Navigator row.
+  for (const [fx, fy] of [[0.5, 0.5], [0.15, 0.004], [0.995, 0.5]]) {
     const at = await pointOf(id, fx, fy);
     await settle(200);
     await p.mouse.click(at.x, at.y);
@@ -234,6 +234,10 @@ async function pillsClear(where) {
   const others = [...["top", "right", "bottom", "left"].map((s) => [`${s} padding handle`, padh(s)]), ["size badge", p.locator("[data-hm-pe-size]").first()], ["toolbar", p.locator("[data-hm-pe-toolbar]").first()]];
   for (const [which, pl] of [["bottom", pill], ["top", p.locator("[data-hm-pe-gapline][data-sel]").first().locator(".hm-pe__pill")]]) {
     if (!(await pl.isVisible())) continue;
+    if ((await pl.evaluate((e) => e.closest("[data-hm-pe-gapline]").getAttribute("data-place"))) === "tight") { // no room off content: hidden to the mouse, never over the section's content
+      if ((await pl.evaluate((e) => getComputedStyle(e).pointerEvents)) !== "none") throw new Error(`${where}: the ${which} pill of a tight boundary takes the pointer`);
+      continue;
+    }
     const pb = await pl.boundingBox();
     // on the stage, not under the sticky stage bar or off the scroller, and the topmost thing at its centre: nothing covers it
     const seen = await pl.evaluate((e) => {
@@ -251,9 +255,14 @@ async function pillsClear(where) {
     }
   }
   const pb = await pill.boundingBox();
-  await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2, { steps: 4 });
-  await p.mouse.down();
-  await p.mouse.up();
+  if ((await line.getAttribute("data-place")) === "tight") {
+    await line.evaluate((e) => e.focus()); // the keyboard path: the tab stop after the selected section
+    await p.keyboard.press("Enter");
+  } else {
+    await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2, { steps: 4 });
+    await p.mouse.down();
+    await p.mouse.up();
+  }
   const dlg = p.getByRole("dialog", { name: "Add a section" });
   await dlg.waitFor({ timeout: 3000 }).catch(() => { throw new Error(`${where}: the click on the pill ${JSON.stringify(pb)} did not open the picker`); });
   await p.keyboard.press("Escape");
@@ -442,7 +451,7 @@ await check("A4 hover another element: outline + name tag", async () => {
   return `outline with tag "${text}"`;
 });
 
-await check("A4 hover a boundary between sections: 'Add section' pill, click opens the picker at that index (closed without inserting)", async () => {
+await check("A4 hover a boundary between sections: '+' boundary control, press opens the picker at that index (closed without inserting)", async () => {
   await p.locator("[data-hm-pe-strip] .hm-pe__crumb").first().click().catch(() => {});
   const total = (await tops()).length;
   const lines = p.locator("[data-hm-pe-gapline]");
@@ -456,9 +465,12 @@ await check("A4 hover a boundary between sections: 'Add section' pill, click ope
   await settle(300);
   const pill = line.locator(".hm-pe__pill");
   if (!(await pill.isVisible())) throw new Error("the pill is not visible on hover");
-  if ((await pill.textContent()).trim() !== "Add section") throw new Error("pill text " + (await pill.textContent()));
+  if ((await pill.textContent()).trim() !== "+") throw new Error("pill text " + (await pill.textContent()));
   const name = await line.getAttribute("aria-label");
-  await line.click();
+  if ((await line.getAttribute("data-place")) === "tight") { // no room off content: the keyboard path
+    await line.evaluate((e) => e.focus());
+    await p.keyboard.press("Enter");
+  } else await pill.click();
   const dlg = p.getByRole("dialog", { name: "Add a section" });
   await dlg.waitFor({ timeout: 3000 });
   // Where the insert would land: pick a 1-column layout through the API only to learn the index is 1, then undo is not needed: we just compare labels.
