@@ -11,7 +11,8 @@
  * A point sits in the gap between its two neighbours, or at the edge of its one neighbour, halfway to the container's own
  * edge: never inside a child's text. In a row of wrapped children (a grid, a wrapping flex row) a point sits between two
  * items only when they share a line; at a line end it sits at the end of that line's last item. `gap` (document px, 0 = no
- * limit) is the least distance between two points: the one of lower priority (empty, then the order of `parents`) goes.
+ * limit) is the least distance between two points: the one of lower priority (empty, then the order of `parents`) goes,
+ * except that an edge point (first/last of a container) never yields to a point of its own container.
  * Pure.
  */
 export function insertionPoints(nodes, parents, { gap = 0 } = {}) {
@@ -47,8 +48,14 @@ export function insertionPoints(nodes, parents, { gap = 0 } = {}) {
     else if (parents.has(n.id)) for (let i = 0; i <= kids.length; i++) at(n.id, kids, n, dirOf(n), i);
   }
   if (!gap) return out;
+  // An edge point (before the first child, after the last) of a container never yields to a point of its own container: a short child keeps both its
+  // "+"; it yields only to another container's point on the same spot, which keeps that spot insertable. The page level ("") is never an edge here.
+  const edge = (pt) => !pt.empty && pt.parent !== "" && (pt.after === null || pt.before === null);
   const kept = [];
-  for (const pt of [...out].sort((a, b) => a.rank - b.rank)) if (kept.every((k) => Math.hypot(k.x - pt.x, k.y - pt.y) >= gap)) kept.push(pt);
+  for (const pt of [...out].sort((a, b) => a.rank - b.rank || edge(b) - edge(a))) {
+    const near = kept.filter((k) => Math.hypot(k.x - pt.x, k.y - pt.y) < gap);
+    if (!near.length || (edge(pt) && near.every((k) => k.parent === pt.parent))) kept.push(pt);
+  }
   const keep = new Set(kept);
   return out.filter((pt) => keep.has(pt));
 }
