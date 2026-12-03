@@ -608,7 +608,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BEFORE_SHA: ${{ github.event.before }}
           LABEL: admin UI
-          PATTERN: '^(backend/web/admin/|backend/internal/admin/|scripts/admin-qa/|\.github/workflows/)'
+          PATTERN: '^(backend/web/admin/|backend/internal/admin/|backend/internal/render/|scripts/admin-qa/|\.github/workflows/)'
         run: bash scripts/ci-relevance.sh
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         if: steps.rel.outputs.relevant == 'true'
