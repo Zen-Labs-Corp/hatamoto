@@ -1,4 +1,4 @@
-// The #520 journey on a fresh draft, by mouse and keyboard only: new page -> heading -> type -> Enter -> paragraph.
+// The #520 journey on a fresh draft, by mouse and keyboard only: new page -> heading -> type -> Enter -> paragraph -> bold -> link -> preview.
 // run-local.sh builder-journey.mjs   It saves one draft page and deletes it at the end. Exit 1 on any problem. Chromium.
 // The page doc is only read (window.__hmBuilder.doc()); every change goes through the UI.
 import { launch, newSession, base, admin } from "./lib.mjs";
@@ -54,6 +54,29 @@ async function waitEditing(id) {
   const why = await (await frame()).evaluate(`(() => { const e = ${EL(id)}; return e ? e.outerHTML + ' active=' + document.activeElement?.tagName : 'no element'; })()`).catch((x) => String(x));
   throw new Error(`the tile click did not start the edit (Insert tab: afterInsert, canvas.edit caret "all"): ${why}`);
 }
+// A point at each end of a word of the node's text, in page coordinates (the frame is scaled to the stage).
+async function wordSpan(id, word) {
+  const f = await frame();
+  const r = await f.evaluate(`((word) => { const e = ${EL(id)}; const w = document.createTreeWalker(e, 4); let n; while ((n = w.nextNode())) { const i = n.nodeValue.indexOf(word); if (i >= 0) { const a = document.createRange(); a.setStart(n, i); a.setEnd(n, i + word.length); const b = a.getBoundingClientRect(); return { l: b.left + 1, r: b.right - 1, y: b.top + b.height / 2 }; } } return null; })(${JSON.stringify(word)})`);
+  if (!r) throw new Error(`no word ${word} in ${id}`);
+  const box = await (await f.frameElement()).boundingBox();
+  const k = box.width / (await f.evaluate(() => innerWidth));
+  const pg = (x, y) => ({ x: box.x + x * k, y: box.y + y * k });
+  return { a: pg(r.l, r.y), z: pg(r.r, r.y) };
+}
+const selection = async () => (await frame()).evaluate(() => String(getSelection()));
+// Selects a word of the text being edited with a mouse drag.
+async function dragSelect(id, word) {
+  await p.keyboard.press("Home"); // pressing inside a selection would start a text drag, not a new selection
+  const { a, z } = await wordSpan(id, word);
+  await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(z.x, z.y, { steps: 6 }); await p.mouse.up();
+  await until(async () => (await selection()) === word);
+  if ((await selection()) !== word) throw new Error(`the drag selected "${await selection()}", wanted "${word}"`);
+}
+const BAR = ".hm-pe__fmt";
+// The text being edited: its html is committed to the doc when the edit ends, so the live element is read while editing.
+const html = async (id) => (await st(id))?.html ?? "";
+const strongs = (h) => [...h.matchAll(/<strong>(.*?)<\/strong>/g)].map((m) => m[1].trim());
 // Clicks an Insert tab tile and returns the node it added.
 async function add(kind) {
   await p.locator('[data-hm-bs-ltab="add"]').first().click();
@@ -107,6 +130,61 @@ try {
     await until(async () => (await st(text.id))?.editing === true);
     if (!(await st(text.id))?.editing) throw new Error("the new Text is not being edited");
     return JSON.stringify(k);
+  });
+
+  await check("one word bold with Ctrl+B", async () => {
+    await p.keyboard.press("End");
+    await p.keyboard.press("Control+Shift+ArrowLeft");
+    const sel = (await selection()).trim();
+    await p.keyboard.press("Control+b");
+    await until(async () => strongs(await html(text.id)).includes("check"));
+    const h = await html(text.id);
+    if (sel !== "check" || !strongs(h).includes("check")) throw new Error(`selected "${sel}", doc html: ${h}`);
+    return h;
+  });
+
+  await check("another word bold with the format bar's Bold button", async () => {
+    await dragSelect(text.id, "world");
+    await p.locator(`${BAR} button[data-cmd="bold"]`).first().click();
+    await until(async () => strongs(await html(text.id)).includes("world"));
+    const h = await html(text.id);
+    if (strongs(h).length < 2 || !strongs(h).includes("world")) throw new Error(`doc html: ${h}`);
+    return h;
+  });
+
+  await check("a word linked with the format bar's Link button, still editing", async () => {
+    await dragSelect(text.id, "journey");
+    await p.locator(`${BAR} button[data-cmd="link"]`).first().click();
+    const input = p.locator("#hm-fmt-href");
+    await input.waitFor({ state: "visible", timeout: 5000 });
+    await input.fill("https://example.com/journey");
+    await p.keyboard.press("Enter");
+    await until(async () => (await html(text.id)).includes('<a href="https://example.com/journey"'));
+    const h = await html(text.id);
+    if (!h.includes('<a href="https://example.com/journey"')) throw new Error(`doc html: ${h}`);
+    if (!(await st(text.id))?.editing) throw new Error("applying the link ended the edit");
+    return h;
+  });
+
+  await check("Preview opens the draft in a new tab: heading, paragraph, bold, link and the banner", async () => {
+    await (await frame()).evaluate(() => document.activeElement?.blur?.()); // a blur ends the edit and keeps the text
+    await until(async () => !(await st(text.id))?.editing);
+    const [tab] = await Promise.all([p.context().waitForEvent("page", { timeout: 20000 }), p.locator("[data-hm-bs-preview]").first().click()]);
+    await tab.waitForURL(/\/preview\/[A-Za-z0-9_-]{43}$/, { timeout: 20000 }); // set only after the draft is saved
+    await tab.waitForLoadState("load");
+    const r = await tab.evaluate((t) => ({
+      heading: [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].some((e) => e.textContent.trim() === t),
+      body: document.body.innerText,
+      strong: [...document.querySelectorAll("strong")].map((e) => e.textContent.trim()),
+      links: [...document.querySelectorAll("a[href]")].map((e) => e.getAttribute("href")),
+    }), TITLE);
+    await tab.close();
+    if (!r.heading) throw new Error(`no heading reads "${TITLE}": ${r.body.slice(0, 200)}`);
+    if (!r.body.includes(PARA)) throw new Error(`the preview lacks the paragraph: ${r.body.slice(0, 200)}`);
+    for (const w of ["check", "world"]) if (!r.strong.includes(w)) throw new Error(`no <strong>${w}</strong>: ${JSON.stringify(r.strong)}`);
+    if (!r.links.includes("https://example.com/journey")) throw new Error(`no link: ${JSON.stringify(r.links)}`);
+    if (!r.body.includes("Preview - this draft is not published.")) throw new Error("the preview lacks the draft banner");
+    return `strong ${JSON.stringify(r.strong)}`;
   });
 } finally {
   await p.goto(`${base}${admin}/entities`).catch(() => {});
