@@ -63,6 +63,16 @@ export function sectionPoint(doc, selectedId) {
 /** Whether an item is a whole section (a theme pattern or a saved template); saved synced blocks are parts and go by insertPoint. */
 export const isSectionItem = (item) => item.group === "Patterns" || item.kind === "template" || item.kind === "component";
 
+/** Whether an item is a layout (Container, or a kind the server groups as "Layout"); the Content slot keeps the usual rule. */
+export const isLayoutItem = (item) => item.kind === "container" || (item.group === "Layout" && item.kind !== "slot" && !isSectionItem(item));
+
+/** Where a layout goes: inside a selected EMPTY element that takes children, else after the selected top-level section (sectionPoint). */
+export function layoutPoint(doc, selectedId, kinds) {
+  const at = selectedId ? locate(doc, selectedId) : null;
+  if (at && canHold(kinds, at.node.t) && !(at.node.c ?? []).length) return { parent: at.node.id, index: 0 };
+  return sectionPoint(doc, selectedId);
+}
+
 /** The Insert tab's three lists: sections (Patterns), blocks (the native kinds' groups), and the rest (plugin widgets, saved blocks). */
 export function insertSplit(items) {
   const out = { sections: [], blocks: [], rest: [] };
