@@ -421,6 +421,26 @@ export function createCanvas(root, handlers, opts = {}) {
       marks.append(chip);
     }
     chrome?.update();
+    revealNow();
+  }
+
+  let revealKey = null; // a just-inserted node: scrolled to and flashed once a layout holds it
+  function revealNow() {
+    if (!revealKey) return;
+    const n = nodes.find((x) => x.id === revealKey);
+    const s = n ? null : layout.sections.find((x) => x.id === revealKey);
+    const box = n ? { x: n.x, y: n.y, w: n.w, h: n.h } : s ? { x: 0, y: s.top, w: viewport, h: s.height } : null;
+    if (!box) return;
+    revealKey = null;
+    const top = box.y * scale;
+    const bottom = (box.y + box.h) * scale;
+    if (top < root.scrollTop + inset || bottom > root.scrollTop + root.clientHeight) root.scrollTo?.({ top: Math.max(0, top - root.clientHeight / 3), behavior: "smooth" });
+    const flash = h("div", { class: "hm-pe__flash", "data-hm-pe-flash": "", "aria-hidden": "true" });
+    flash.style.cssText = `top:${top}px;left:${box.x * scale}px;width:${box.w * scale}px;height:${box.h * scale}px`;
+    stage.append(flash);
+    const done = () => flash.remove();
+    flash.addEventListener("animationend", done);
+    setTimeout(done, 1000);
   }
 
   /** The style-table entry for key; the table is fetched once, on first use. */
@@ -466,6 +486,11 @@ export function createCanvas(root, handlers, opts = {}) {
       drawMarks();
       const box = id && scroll ? nodes.find((n) => n.id === id) : null;
       if (box) root.scrollTo?.({ top: box.y * scale, behavior: "smooth" });
+    },
+    /** Scrolls a just-inserted node (frame key) into view and flashes it once, as soon as a layout reports it. */
+    reveal(key) {
+      revealKey = key || null;
+      revealNow();
     },
     /** Marks a content field of the selected section (paths: the data-hm-field paths that make it up, at most 6) or clears it with null. The frame reports its box in the next layout. */
     setSelectedField(req) {

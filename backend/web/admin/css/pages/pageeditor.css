@@ -22,6 +22,10 @@
 .hm-pe__marks { position: absolute; inset: 0; pointer-events: none; }
 .hm-pe__outline { position: absolute; left: 0; right: 0; border: 2px solid var(--color-accent); border-radius: var(--radius-sm); pointer-events: none; }
 .hm-pe__hover { position: absolute; border: 1px solid var(--color-accent); pointer-events: none; }
+/* A just-inserted element flashes once (host.js reveal): a tint that fades; at rest it is transparent, so reduced motion shows nothing. */
+.hm-pe__flash { position: absolute; pointer-events: none; border-radius: var(--radius-sm); opacity: 0; background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: 0 0 0 2px var(--color-accent); }
+@media (prefers-reduced-motion: no-preference) { .hm-pe__flash { animation: hm-pe-flash 0.6s var(--ease); } }
+@keyframes hm-pe-flash { from { opacity: 1; } to { opacity: 0; } }
 /* Canvas-only aliases: the guide pink and the always-dark surface of the floating toolbar (it must not flip with the theme). */
 .hm-pe, .hm-pe__stage { --pe-guide-pad: var(--color-guide-pad); --pe-ui-bg: var(--color-inverse-bg); --pe-ui-fg: var(--color-inverse-fg); --pe-ui-muted: var(--color-inverse-muted); --pe-ui-hover: var(--color-inverse-hover); }
 /* The element toolbar floats outside the element (built once, moved by place(), sits inside the top edge when there is no room: [data-inside]); its buttons take clicks, the gaps do too, so it never lets a press through to text under it. */

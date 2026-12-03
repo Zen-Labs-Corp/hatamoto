@@ -354,3 +354,19 @@ test("clearing the selection tells the frame to deselect", () => {
   canvas.setSelectedNode(null);
   assert.deepEqual(frame.posted.slice(before), [{ hm: 2, type: "deselect" }]);
 });
+
+test("reveal flashes a just-inserted node once, when a layout holds it", () => {
+  const { host, canvas } = rig();
+  const flashes = () => { const out = []; const walk = (e) => { if (e.attrs?.class === "hm-pe__flash") out.push(e); (e.children ?? []).forEach(walk); }; walk(host); return out; };
+  const layoutWith = (...ids) => ({ hm: 2, type: "layout", docH: 400, main: { x: 0, y: 0, w: 100, h: 400 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", x: 0, y: 0, w: 100, h: 400 }, ...ids.map((id, i) => ({ id, k: "n", t: "text", p: "s1", x: 10, y: 20 * (i + 1), w: 50, h: 18 }))] });
+  dom.deliver(host, layoutWith());
+  canvas.reveal("h9");
+  assert.equal(flashes().length, 0, "the layout does not hold it yet");
+  dom.deliver(host, layoutWith("h9"));
+  assert.equal(flashes().length, 1);
+  const s = flashes()[0].style.cssText;
+  assert.match(s, new RegExp(`left:${10 * canvas.scale}px`));
+  assert.match(s, new RegExp(`width:${50 * canvas.scale}px`));
+  dom.deliver(host, layoutWith("h9"));
+  assert.equal(flashes().length, 1, "once");
+});
