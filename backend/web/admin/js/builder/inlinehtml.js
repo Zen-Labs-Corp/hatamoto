@@ -128,8 +128,7 @@ export function mountInline({ run, doc, renderer, kinds = [], select = () => {},
       const ops = splitOps(loc, before, after);
       if (!run(ops, { label: "Split text" })) return repatch(id), null;
       const nid = ops[ops.length - 1].node.id;
-      select(nid);
-      renderer.idle?.().then(() => edit(nid));
+      renderer.idle?.().then(() => (select(nid), edit(nid))); // the frame gets the block first, or it would drop the selection
       return nid;
     },
     end(id) {

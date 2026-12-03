@@ -144,6 +144,7 @@ test("mountInline.split runs the ops, selects and edits the new text; refuses a 
     refused: (id) => log.push(["refused", id]),
   });
   const nid = i.split("a", "text", "a", "b");
+  assert.deepEqual(log, [["run", 3, "Split text"]]); // the frame has no such block yet: select only once it rendered
   await Promise.resolve();
   await Promise.resolve();
   assert.deepEqual(log, [["run", 3, "Split text"], ["select", nid], ["edit", nid]]);
