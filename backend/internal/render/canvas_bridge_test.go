@@ -76,7 +76,7 @@ func TestBridgeV2PostsOnlyFixtureTypes(t *testing.T) {
 	if !strings.Contains(src, "if (!v2) return;") || !strings.Contains(src, "if (v2) { sendLayout2(); return; }") {
 		t.Error("v2 behaviour is not gated on the init handshake")
 	}
-	for _, typ := range []string{"init", "patch", "insert", "move", "remove", "setVar", "css", "edit", "select", "scrollTo", "field", "force", "format"} {
+	for _, typ := range []string{"init", "patch", "insert", "move", "remove", "setVar", "css", "edit", "select", "deselect", "scrollTo", "field", "force", "format"} {
 		if !strings.Contains(src, "case '"+typ+"'") {
 			t.Errorf("bridge does not handle v2 %q", typ)
 		}
