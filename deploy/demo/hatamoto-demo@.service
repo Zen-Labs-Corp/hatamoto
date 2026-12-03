@@ -1,0 +1,59 @@
+# One more public demo beside the blog demo: the instance name is the demo name (hn, hotel, ...).
+# Reads /etc/hatamoto-demo/%i/demo.env and keeps its data in /var/lib/hatamoto-demo/%i/. Each demo has
+# its own OS user, so one demo cannot read another's secrets (docs/deploy/demo-mode.md, "Several demos
+# on one machine"). The owner installs it.
+[Unit]
+Description=Hatamoto public demo %i
+After=network-online.target hatamoto-demo-pg.service
+Wants=network-online.target hatamoto-demo-pg.service
+# hatamoto-demo-reset@%i.service stops and starts this unit once an hour.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=hatamoto-demo-%i
+Group=hatamoto-demo-%i
+WorkingDirectory=/var/lib/hatamoto-demo/%i
+EnvironmentFile=/etc/hatamoto-demo/%i/demo.env
+# `serve`, not `supervise`: the demo never updates itself.
+ExecStart=/opt/hatamoto-demo/bin/hatamoto serve
+Restart=on-failure
+RestartSec=5
+
+# Isolation: this process sees its own data dir and nothing of the main site.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+# Only the live data dir is writable: the template (what every reset restores) is not.
+ReadWritePaths=/var/lib/hatamoto-demo/%i/data
+ReadOnlyPaths=/var/lib/hatamoto-demo/%i/template-data
+# /etc/hatamoto-demo stays visible: the demo reads its pitch file there. Each demo's directory is
+# root:hatamoto-demo-<name> 0750, so the user of one demo cannot enter another's.
+InaccessiblePaths=-/opt/hatamoto -/etc/hatamoto -/var/lib/hatamoto-demo/pg -/var/lib/hatamoto-demo/data -/var/lib/hatamoto-demo/template-data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0027
+
+# It must never starve the main site on the same box.
+MemoryMax=384M
+TasksMax=512
+CPUQuota=100%
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
