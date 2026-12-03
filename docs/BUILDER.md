@@ -918,7 +918,7 @@ From inside the canvas frame Ctrl/Cmd+Z, Shift+Z, Y, D, C, X, V, G, Shift+G, K a
   step, empty clears it). The caret before a row folds it.
 * **"+" picker.** The round "+" buttons between elements and inside empty containers (drawn by the canvas host's lazy
   `canvas/chrome.js` from `canvas/points.js`; only for the selected and the hovered container, in gaps and never over text,
-  none within 26 screen px of another, hidden while text is edited) open a popover of layouts: 1, 2, 3 and 4 columns
+  none within 24 screen px of another, hidden while text is edited) open a popover of layouts: 1, 2, 3 and 4 columns
   (the `columns` widget), 33/67 and 67/33 and a 2×2 grid (a `container` in grid layout with a column template), and
   **Choose an element…** and **Insert a ready-made section…** for the Insert tab (at the same position). Each layout is one undo step ("Add section: 3 columns" at the page level, "Add 3 columns" nested).
   The buttons are pointer only: the keyboard path is the toolbar's **Insert after** (the same picker after the selection) or the Insert tab.
@@ -1060,8 +1060,8 @@ is stored.
   **Duplicate**, **Wrap** (accessible name "Wrap in container"), **Hide** ("Hide on this device" or "Show on this
   device"), **Delete**, **More** ("More element actions", the element menu). It sits above, inside at the top edge (below only while editing text),
   clamped, and shrinks while editing text so the format bar stays clear. The handle press is delegated on the stage.
-* **"+" handles.** From `canvas/points.js`: page level, the selection's container and its parent, the last hovered
-  container, and always inside an empty container; a keyed pool of 32 px buttons with an insertion line on hover. The
+* **"+" handles.** From `canvas/points.js`: the selection's container and its parent, the last hovered
+  container, and always inside an empty container (the page level is the section strips', see CANVAS.md: a compact "+" on the section boundaries, taking the pointer only off content); a keyed pool of 24 px buttons, centred on the top and bottom edge of a block in a stacked container, with an insertion line on hover. The
   picker's **Choose an element…** and **Insert a ready-made section…** open the Insert tab (patterns shown) and insert at
   the same position (`screen.addAt`, `docPos`, which maps frame keys, v1 section keys included, to a doc position).
 * **Text.** Enter edits the selected element's own text; the format bar shows B, I, Link, Clear on a heading (the

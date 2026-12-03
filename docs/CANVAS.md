@@ -211,7 +211,7 @@ select the component, open the inspector and focus that field (the parent re-ren
 The parent page draws the editing chrome over the frame, so the bridge stays small and the public markup never carries
 it: one hover outline (1 px, accent) with the element's name tag and one selection outline with corner handles and a
 centred **W × H** size badge from the `layout` rects, the element toolbar (above the element, inside it at the top edge),
-a thin **Add section** line that shows on the boundaries of the hovered section, and, while the selected section is hovered, on its two boundaries (drawn at the right end, clear of its handles and badge), the padding handles
+a compact "+" on each boundary of the hovered section (and, while the selected section is hovered, on its two boundaries, drawn at the right end, clear of its handles and badge) whose thin line spans the section's content width (it is named "Add section after …" for assistive tech and stays the tab stop). The "+" takes the pointer only off content (in the gap, the section padding or the stage margin); a boundary with no room there is reached by keyboard only, so it never swallows a click on text. The round "+" handles sit centred on the top and bottom edge of a block in a stacked container (the layout `dir` is `column` unless the container is a flex row or a grid). The padding handles
 (pills centred in the padding bands, shown in the guide-pad colour), the stage bar (breadcrumbs, and the page width and
 scale as `1440px · 75%`), the Tablet or Phone band and the round "+" handles. They are built by the lazy
 `canvas/chrome.js` (geometry in `canvas/points.js`) from `layout` (`id`, `k`, `p`, `c`, `dir`, boxes), `hover` and
