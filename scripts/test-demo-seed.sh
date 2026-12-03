@@ -7,6 +7,25 @@
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 bash -n scripts/demo-seed.sh
+
+# The kit seed's DATABASE_URL guard, no server needed: a refused URL stops at "refusing" (exit 2), an
+# accepted one goes on as far as the missing binary, which is before any network call.
+guard() { # guard refuse|accept URL
+  local out rc=0
+  out=$(PGHOST=db.remote DATABASE_URL=$2 HATAMOTO_DEMO_LOGIN_EMAIL=a@example.test HATAMOTO_DEMO_LOGIN_PASSWORD=123456789012 \
+    PUBLIC_BASE_URL=http://x HATAMOTO_BIN=/nonexistent bash scripts/demo-seed-kit.sh hn 2>&1) || rc=$?
+  [ "$rc" = 2 ] || { echo "FAIL guard $2: exit $rc"; exit 1; }
+  case $1:$out in
+    refuse:*refusing*|accept:*"binary not found"*) ;;
+    *) echo "FAIL guard $1 $2: $out"; exit 1 ;;
+  esac
+}
+for u in 'postgres://u:p@evil.example/db?application_name=me@localhost' 'postgres://evil.example/db?x=@127.0.0.1:5432' \
+  'postgres://evil.example?@localhost' 'postgres://evil.example#@localhost' 'postgres://u:p@evil.example/db?x=a@' \
+  'postgres:///db?host=evil.example' 'postgres://localhost/db?host=evil.example' 'postgres://localhost/db?a=1&HostAddr=203.0.113.9' \
+  'postgres:///db' 'host=evil.example dbname=d password=x@localhost'; do guard refuse "$u"; done
+for u in 'postgresql://u:p@localhost:5432/d' 'postgresql://u:p@127.0.0.1/d?sslmode=disable' 'postgres://u:p@[::1]:5432/d'; do guard accept "$u"; done
+echo "ok   the kit seed's DATABASE_URL guard"
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo-seed: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
 export TMPDIR=${TMPDIR:-/tmp}

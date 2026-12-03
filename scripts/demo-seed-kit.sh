@@ -40,9 +40,19 @@ EMAIL=$HATAMOTO_DEMO_LOGIN_EMAIL
 PASS=$HATAMOTO_DEMO_LOGIN_PASSWORD
 
 # The seed adds an owner with a public password: only ever to a database on this machine.
-host=${DATABASE_URL#*://}; host=${host##*@}; host=${host%%[/?]*}
-[[ $host =~ ^((127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?)?$ ]] \
+# Parsed the way pgx does: a postgres(ql):// URL, the authority ends at the first / ? or #, the host is
+# what follows the last @ of the authority, and the query may not name another host.
+[[ $DATABASE_URL =~ ^postgres(ql)?://([^/?#]*)([/?#].*)?$ ]] \
+  || die "refusing to seed: DATABASE_URL must be a postgres:// or postgresql:// URL"
+host=${BASH_REMATCH[2]##*@}
+rest=${BASH_REMATCH[3]}; query=""; [[ $rest == *\?* ]] && query=${rest#*\?}; query=${query%%#*}
+[[ $host =~ ^(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?$ ]] \
   || die "refusing to seed a non-local database (host '$host')"
+shopt -s nocasematch
+[[ "&$query" =~ \&(host|hostaddr)= ]] && die "refusing to seed: DATABASE_URL names a host in its query"
+shopt -u nocasematch
+# An explicit host wins over these, but nothing may redirect the connection: the children never see them.
+unset PGHOST PGHOSTADDR
 [[ $BASE =~ ^http://(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?(/|$) ]] \
   || die "BASE must be a local address (http://127.0.0.1:PORT), got $BASE"
 command -v "$BIN" >/dev/null 2>&1 || [ -x "$BIN" ] || die "hatamoto binary not found ($BIN); set HATAMOTO_BIN"
