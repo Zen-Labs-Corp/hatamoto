@@ -652,14 +652,14 @@ By hand, in light, dark and at phone width, on a page you can throw away:
 
 ## Builder inline rich text (builder-e5-inline-rich-text)
 
-Source: `docs/BUILDER.md` "Inline rich text" and `docs/CANVAS.md`. Automated: the Go sanitiser, schema, render, diff, outline and protocol tests, the pure client suites (`bridge-inline`, `builder-inlinehtml`, `builder-inlinefield`, `fmtbar`, `canvas-host-v1`, `builder-bridge`), and `scripts/admin-qa/builder-inline.mjs` (bold and link by mouse and keyboard, saved and rendered markup, rich paste, Esc, Shift+Enter, the component field click, keystroke p95 <= 2 ms on a 60-node page, no `patch` while typing, axe with the bar open, the inspector editor at phone width).
+Source: `docs/BUILDER.md` "Inline rich text" and `docs/CANVAS.md`. Automated: the Go sanitiser, schema, render, diff, outline and protocol tests, the pure client suites (`bridge-inline`, `builder-inlinehtml`, `builder-inlinefield`, `fmtbar`, `canvas-host-v1`, `builder-bridge`), `scripts/admin-qa/builder-text-edit.mjs` (Enter splits, click to edit) and `scripts/admin-qa/builder-inline.mjs` (bold and link by mouse and keyboard, saved and rendered markup, rich paste, Esc, Shift+Enter, the component field click, keystroke p95 <= 2 ms on a 60-node page, no `patch` while typing, axe with the bar open, the inspector editor at phone width).
 
 By hand, in light, dark and at phone width, on a page you can throw away:
 
 * Double-click a heading: it becomes editable and a bar appears above it. Select a word, press **B**: it turns bold and the **B** shows pressed. Ctrl+B, Ctrl+I and Ctrl+U do the same without the bar.
 * **Link** (or Ctrl+K): type an address, tick **Open in new tab**, Enter. The word is a link. `javascript:alert(1)` is refused with a message. **Remove link** takes it off.
 * Paste from a web page or a Word file into a text: only bold, italic, underline, strike, code, links and line breaks stay.
-* Shift+Enter in a text adds a line break; in a heading it does nothing. Enter ends the edit. Esc puts the text back as it was.
+* Shift+Enter in a text adds a line break; in a heading it does nothing. Enter starts a new Text block after it. Click outside ends the edit and keeps it. Esc puts the text back as it was.
 * Click outside the page to end an edit: the bar goes. The public page shows the same marks; a new-tab link opens with no opener.
 * Select a component on the canvas and click its body: its editor in the inspector takes focus. Type in its headline: the field takes focus and the canvas shows the stored text.
 * In the inspector, the **Text** of a heading has its own small editor (B, I, U, S, code, Link): use it with the keyboard alone, then check the canvas follows.
@@ -728,17 +728,17 @@ Source: `docs/BUILDER.md` "UX canvas and inspector" and `docs/CANVAS.md` "Host c
 
 ```
 scripts/admin-qa/run-local.sh builder-ux-tasks.mjs      # result: scripts/admin-qa/results/builder-ux-tasks.json
-scripts/admin-qa/run-local.sh builder-inline.mjs        # Enter, Esc, Ctrl+K, format undo, heading bar, link panel
+scripts/admin-qa/run-local.sh builder-inline.mjs        # Enter splits, Esc, Ctrl+K, format undo, heading bar, link panel
 scripts/admin-qa/run-local.sh builder-loop-filters.mjs  # Query loop sort and filter rows, canvas shows only future entries
 QA_ONLY=restore-dialog scripts/admin-qa/run-local.sh builder-ux-tasks.mjs
 ```
 
 By hand, in light, dark and at phone width, on a page you can throw away:
 
-* Hover an element: a 1 px accent outline and its name. Click it: corner handles, a centred W × H badge and a toolbar outside it with its name and parent ("Name ↑ Parent", one button that selects the parent), Duplicate, Wrap, Hide, Delete and More; arrow keys move between them. On a text the hint reads "Double-click or Enter to edit text".
+* Hover an element: a 1 px accent outline and its name. Click it: corner handles, a centred W × H badge and a toolbar outside it with its name and parent ("Name ↑ Parent", one button that selects the parent), Duplicate, Wrap, Hide, Delete and More; arrow keys move between them. On a text the hint reads "Click or Enter to edit text".
 * Stage bar above the page: breadcrumbs select each parent, "Page" selects nothing; it reads the page width and scale (for example `1440px · 75%`). In the top bar, **Fit ▾** applies Fit, 50, 75 and 100; there is no zoom below 50 (Fit may go lower only at phone width); a resize keeps a chosen zoom. Tablet and Phone show a coloured band with the label.
 * Pointing at a section shows a thin **Add section** line on its two boundaries; the selected section shows them only while it is hovered, at the right end of the row clear of its padding handle and W × H badge. Round **+** between elements, at the top, and inside an empty box: the picker lists the six layouts, **Choose an element…** and **Insert a ready-made section…**; each inserts at the spot. The empty page offers one too.
-* Select a text, press Enter: you are typing. Enter again keeps it; do it again, type, press Esc: the text goes back. Ctrl/Cmd+K while typing opens the link panel (no wider than 360 px, with a page and anchor list); with the page itself focused it opens the command palette.
+* Select a text, press Enter: you are typing. Enter again adds a paragraph below; click outside to keep the text, or type and press Esc: the text goes back. Ctrl/Cmd+K while typing opens the link panel (no wider than 360 px, with a page and anchor list); with the page itself focused it opens the command palette.
 * A heading's bar shows B, I, Link, Clear; a text's bar shows the full set. Make words bold, then press Ctrl/Cmd+Z: the bold goes. Type, then Ctrl/Cmd+Z: the typing goes first. There is no redo for a format.
 * Inspector: the header names the element, "Editing Tablet" on Tablet, and **Element options** has Copy style, Paste style (greyed with a tip until a copy) and Restore from an earlier version…. The row under it says **Class**, not Preset or Overrides.
 * Style tab: a context line (breakpoint, State) is first, then the groups Layout, Spacing, Fill, Typography, Corners & border and Effects, each collapsible (on a heading, text or button Typography is first and open); otherwise a group with a value set here starts open, one without starts closed with a +. A control set here shows a filled dot and a Reset button (the words Set here are only for screen readers); the others show an Inherited from…, From class or Custom value chip. Reset clears just that one.
