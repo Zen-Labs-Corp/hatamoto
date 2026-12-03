@@ -431,11 +431,11 @@ ok "per-demo roles: each login and reset role reaches its own databases only"
 # setup.sql refuses names it must not take, and creates nothing
 objs() { SU -c "select (select string_agg(rolname, ',' order by 1) from pg_roles), (select string_agg(datname, ',' order by 1) from pg_database)"; }
 before=$(objs)
-for bad in reset template Bad hn_x 12345678901234567; do
+for bad in reset template pg data Bad hn_x 12345678901234567; do
   "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 -v demo=$bad -f $here/setup.sql >/dev/null 2>&1 && fail "setup.sql accepted demo=$bad"
 done
 [ "$(objs)" = "$before" ] || fail "a refused setup.sql changed roles or databases"
-ok "setup.sql -v demo=reset|template|Bad|hn_x|too long: refused, nothing created"
+ok "setup.sql -v demo=reset|template|pg|data|Bad|hn_x|too long: refused, nothing created"
 
 # upgrade of one demo: its ids are dropped, the other demo's roles stay; a live id is refused
 live_roles="select count(*) from pg_roles where rolname like 'hatamoto\\_role\\_admin\\_$hotel8' or rolname like 'hm\\_p\\_${hotel8}\\_%'"

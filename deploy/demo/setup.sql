@@ -30,10 +30,10 @@
 \else
   \set demo ''
 \endif
-SELECT :'demo' ~ '^([a-z][a-z0-9]{0,15})?$' AND :'demo' NOT IN ('reset', 'template') AS demo_ok \gset
+SELECT :'demo' ~ '^([a-z][a-z0-9]{0,15})?$' AND :'demo' NOT IN ('reset', 'template', 'pg', 'data') AS demo_ok \gset
 \if :demo_ok
 \else
-  DO $$ BEGIN RAISE EXCEPTION 'setup.sql: demo must be empty or 1-16 lowercase letters and digits (not reset or template)'; END $$;
+  DO $$ BEGIN RAISE EXCEPTION 'setup.sql: demo must be empty or 1-16 lowercase letters and digits (not reset, template, pg or data)'; END $$;
 \endif
 SELECT 'hatamoto_demo' || CASE WHEN :'demo' = '' THEN '' ELSE '_' || :'demo' END AS app_role \gset
 SELECT :'app_role' || '_reset' AS reset_role, :'app_role' || '_template' AS tpl_db,
