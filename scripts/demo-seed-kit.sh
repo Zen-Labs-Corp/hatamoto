@@ -51,7 +51,10 @@ case "$BASE" in
 esac
 command -v "$BIN" >/dev/null 2>&1 || [ -x "$BIN" ] || die "hatamoto binary not found ($BIN); set HATAMOTO_BIN"
 curl -fsS -o /dev/null "$BASE/health" || die "no Hatamoto server answers at $BASE/health; start one on this database first"
-[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/admin/login")" = 200 ] \
+# The admin serves documents only to what a browser navigation sends, and a token that lives in the page, not in a cookie.
+NAV=(-H 'Sec-Fetch-Site: same-origin' -H 'Sec-Fetch-Mode: navigate' -H 'Sec-Fetch-Dest: document')
+# A fresh site sends the sign-in page on to the setup wizard, hence -L.
+[ "$(curl -sL -o /dev/null -w '%{http_code}' "${NAV[@]}" "$BASE/admin/login")" = 200 ] \
   || die "$BASE/admin/login is not 200: run the server with HATAMOTO_ADMIN_PATH=/admin and HATAMOTO_DEMO off"
 
 KIT_GRANTS=""; VERIFY_PATHS=(/); seed_content() { :; }
@@ -67,8 +70,6 @@ else
   die "could not create the owner (is the database already seeded?)"
 fi
 
-# The admin serves documents only to what a browser navigation sends, and a token that lives in the page, not in a cookie.
-NAV=(-H 'Sec-Fetch-Site: same-origin' -H 'Sec-Fetch-Mode: navigate' -H 'Sec-Fetch-Dest: document')
 # token PATH: GET a navigated admin page with the jar (it keeps hm_pre, then the session) and print its csrf meta token.
 token() { curl -fsL "${NAV[@]}" -b "$jar" -c "$jar" "$BASE$1" | sed -n 's/.*<meta name="csrf-token" content="\([^"]*\)".*/\1/p' | head -1; }
 # csrf: the token the next POST carries, read once per sign-in state (the sign-in screens are rate limited, so not per POST).
