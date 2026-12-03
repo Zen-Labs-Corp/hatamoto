@@ -108,7 +108,7 @@ const draftBannerStyle = `<style data-hm-preview-style>` +
 	`.hm-preview-banner strong{font-weight:700}` +
 	`</style>`
 
-// markDraftBanner adds the banner of a shared draft preview. Other renders
+// markDraftBanner adds the banner of a draft or unsaved-changes preview. Other renders
 // pass through untouched.
 func markDraftBanner(out []byte, v *PageView) []byte {
 	if v == nil || !v.Preview || !v.DraftBanner {
@@ -117,7 +117,11 @@ func markDraftBanner(out []byte, v *PageView) []byte {
 	if i := bytes.Index(out, []byte("</head>")); i >= 0 {
 		out = spliceAt(out, i, []byte(draftBannerStyle))
 	}
-	banner := `<p class="hm-preview-banner" role="note"><strong>Preview of a draft.</strong> Not public.</p>`
+	text := `<strong>Preview</strong> - this draft is not published.`
+	if v.BannerUnsaved {
+		text = `<strong>Preview</strong> - unsaved changes, not live yet.`
+	}
+	banner := `<p class="hm-preview-banner" role="note">` + text + `</p>`
 	if loc := bodyOpenRe.FindIndex(out); loc != nil {
 		out = spliceAt(out, loc[1], []byte(banner))
 	}

@@ -155,7 +155,7 @@ func (s *Server) stagedSource(ctx context.Context) stagedSource {
 // stagedRenderOpts varies renderStagedWith. The zero value is a changeset
 // preview.
 type stagedRenderOpts struct {
-	// draftBanner renders a shared draft preview: the "Preview of a draft"
+	// draftBanner renders a shared draft preview: the "this draft is not published"
 	// banner and no change marks.
 	draftBanner bool
 	// from is the request being answered. Its host, scheme and proxy headers

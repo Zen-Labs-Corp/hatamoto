@@ -207,9 +207,12 @@ type PageView struct {
 	// Changes marks the new and changed parts of a changeset preview. Only the
 	// changeset preview sets it; nil renders exactly as before.
 	Changes *PageChanges
-	// DraftBanner adds the "Preview of a draft" banner of a shared preview
-	// link (with Preview). It marks no changes.
+	// DraftBanner adds the "this draft is not published" banner of a preview
+	// (with Preview). It marks no changes.
 	DraftBanner bool
+	// BannerUnsaved switches the DraftBanner text to the one for unsaved edits
+	// of a published page (the builder's Preview). Only with DraftBanner.
+	BannerUnsaved bool
 	// NoFrames marks a document served in a CSP sandbox without
 	// allow-same-origin (editor preview, pages with community scripts): its
 	// opaque origin cannot frame a same-site PDF, so the pdf widget renders its
