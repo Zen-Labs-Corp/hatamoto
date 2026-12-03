@@ -107,7 +107,7 @@ await check("B2 page-level points never crowd out the container's own + (contain
     const c = centre(t);
     await p.mouse.move(c.x, c.y); await settle(400);
     const before = await plus("before").count(), after = await plus("after").count();
-    if (how === "container") need(before && after, `container selected: before ${before}, after ${after}`);
+    need(before && after, `container selected: before ${before}, after ${after}`);
     out.push(`${how}: ${before}/${after}`);
   }
   return out.join(", ");
@@ -138,6 +138,7 @@ await check("B3 a double click and a drag at the section's top and bottom edge r
     out.push(`y ${y.toFixed(0)}`);
   }
   const live = await p.$$eval('[data-hm-pe-gapline][data-place="tight"] .hm-pe__pill', (ps) => ps.map((e) => getComputedStyle(e).pointerEvents));
+  need(live.length > 0, "no tight boundary on the page: the inert-pill check has nothing to check");
   need(live.every((v) => v === "none"), `a tight boundary's pill takes the pointer: ${live.join(",")}`);
   return `${out.join(", ")}; ${live.length} tight pill(s) inert`;
 });
