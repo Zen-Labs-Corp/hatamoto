@@ -53,16 +53,16 @@
 .hm-pe__handle { color: var(--pe-ui-muted); }
 .hm-pe__handle:hover, .hm-pe__handle:focus-visible { background: var(--pe-ui-hover); color: var(--pe-ui-fg); }
 .hm-pe__handle:focus-visible { outline: 2px solid var(--pe-ui-fg); outline-offset: -2px; }
-/* The "+" buttons: a 32 px hit target centred on the insertion point, faint until hovered (bold by the selection and in an empty container); the line shows where the element lands. Only the buttons take clicks. */
+/* The "+" buttons: a 24 px hit target centred on the insertion point, faint until hovered (bold by the selection and in an empty container); the line shows where the element lands. Only the buttons take clicks. */
 .hm-pe__pluses { position: absolute; inset: 0; pointer-events: none; }
-.hm-pe__plus { all: unset; box-sizing: border-box; position: absolute; width: 32px; height: 32px; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: none; opacity: 0; }
+.hm-pe__plus { all: unset; box-sizing: border-box; position: absolute; width: 24px; height: 24px; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: none; opacity: 0; }
 /* only a visible button takes the pointer: an invisible one would swallow clicks meant for the text under it */
 .hm-pe__plus[data-show] { opacity: .85; pointer-events: auto; }
 .hm-pe__plus[data-show="hover"] { opacity: .55; }
 .hm-pe__pluses[hidden] { display: none; }
 .hm-pe__plus:hover, .hm-pe__plus:focus-visible { opacity: 1; z-index: var(--z-raised); }
 .hm-pe__plus:focus-visible .hm-pe__plusmark { outline: var(--focus-ring); outline-offset: 2px; }
-.hm-pe__plusmark { width: 22px; height: 22px; border-radius: 50%; background: var(--color-accent); color: var(--surface); display: flex; align-items: center; justify-content: center; font-size: var(--text-md); font-weight: var(--weight-semibold); box-shadow: 0 0 0 2px var(--surface); }
+.hm-pe__plusmark { width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--surface); display: flex; align-items: center; justify-content: center; font-size: var(--text-md); font-weight: var(--weight-semibold); box-shadow: 0 0 0 2px var(--surface); }
 .hm-pe__plusline { position: absolute; left: 50%; top: 50%; display: none; background: var(--color-accent); pointer-events: none; transform: translate(-50%, -50%); }
 .hm-pe__plus[data-dir="column"] .hm-pe__plusline { height: 2px; }
 .hm-pe__plus[data-dir="row"] .hm-pe__plusline { width: 2px; }

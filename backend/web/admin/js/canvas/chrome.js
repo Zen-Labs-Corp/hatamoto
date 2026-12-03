@@ -5,7 +5,7 @@ import { sizeAnchor, sizeText, toolbarModel } from "@hm/canvas/chromemodel";
 import { placeToolbar, withinFrame } from "@hm/canvas/layout";
 import { insertionPoints } from "@hm/canvas/points";
 
-const MIN_GAP = 26; // screen px: "+" buttons never sit closer than this
+const MIN_GAP = 24; // screen px: "+" buttons never sit closer than this (their hit box, pageeditor.css .hm-pe__plus)
 
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -248,7 +248,7 @@ export function mountDirectLayer(canvas, handlers) {
  * Built from a pool keyed by position (a button, and the layout picker anchored to it, survives the marks redraw);
  * only the buttons take clicks. The page level, the selection's container and its parent, and the container last
  * hovered get points (all visible, bold by the selection, fainter by the hover); an empty container always shows its own.
- * Points closer than MIN_GAP on screen are dropped, and the layer is hidden while text is edited.
+ * Points closer than MIN_GAP on screen are dropped (the page level is not in that pool: the strips draw it), and the layer is hidden while text is edited.
  * canvas: the host (stage, scale, nodes, selectedId, hoverId); handlers: {nodeLabel, sectionLabel, onAdd(point, button)}.
  */
 export function mountHandles(canvas, handlers) {
@@ -284,7 +284,9 @@ export function mountHandles(canvas, handlers) {
     scope(lastHover, parents);
     const sc = canvas.scale;
     layer.hidden = canvas.editingId != null; // no "+" over the text being typed or over its formatting bar
-    const points = layer.hidden ? [] : insertionPoints(canvas.nodes, parents, { gap: MIN_GAP / sc });
+    // the page level is the "Add section" strips' (direct.js): its points are never drawn here, so they must not crowd a container's own out either
+    const scoped = new Set([...parents].filter((id) => id !== ""));
+    const points = layer.hidden ? [] : insertionPoints(canvas.nodes, scoped, { gap: MIN_GAP / sc });
     const keep = new Set();
     for (const pt of points) {
       if (pt.parent === "") continue; // the page level has the "Add section" lines

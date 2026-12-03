@@ -241,6 +241,28 @@ test("every '+' button is visible (data-show), so none is an invisible click-swa
   delete globalThis.requestAnimationFrame;
 });
 
+test("a top-level container hugging its child keeps a '+' before and after it: page-level points never crowd them out", async () => {
+  globalThis.requestAnimationFrame = () => {};
+  const { host, canvas } = rig({ nodeLabel: (id, _k, t) => t, onAdd() {} });
+  dom.deliver(host, { hm: 2, type: "layout", docH: 400, main: { x: 0, y: 0, w: 100, h: 400 }, nodes: [
+    { id: "c", k: "n", t: "container", p: "", x: 0, y: 0, w: 100, h: 24, c: 1, dir: "column" },
+    { id: "t", k: "n", t: "text", p: "c", x: 0, y: 0, w: 100, h: 24 },
+  ] });
+  dom.deliver(host, { hm: 2, type: "select", id: "t", k: "n", shift: false, ctrl: false });
+  await new Promise((r) => setTimeout(r, 150)); // the chrome is a lazy chunk
+  const plus = [];
+  const walk = (e) => { if (e.attrs?.["data-hm-pe-plus"] !== undefined) plus.push(e); (e.children ?? []).forEach(walk); };
+  walk(canvas.stage);
+  const labels = plus.map((b) => b.attrs["aria-label"]);
+  assert.ok(labels.includes("Add before text"), labels.join("|"));
+  assert.ok(labels.includes("Add after text"), labels.join("|"));
+  const top = (l) => plus.find((b) => b.attrs["aria-label"] === l).style.top;
+  assert.equal(top("Add before text"), "0px");
+  assert.equal(top("Add after text"), "24px");
+  assert.ok(plus.every((b) => b._pt.parent !== ""));
+  delete globalThis.requestAnimationFrame;
+});
+
 test("the toolbar: parent, move, duplicate, hide, delete, more; the tab stop lands on the first enabled button; Hide turns into Show", async () => {
   globalThis.requestAnimationFrame = () => {};
   let hidden = false;
