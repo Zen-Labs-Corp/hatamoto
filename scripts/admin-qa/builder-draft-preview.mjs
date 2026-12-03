@@ -124,6 +124,18 @@ try {
     return "1 row, the first link is revoked";
   });
 
+  await check("D2: a double click opens one preview tab", async () => {
+    let opened = 0;
+    const count = () => opened++;
+    p.context().on("page", count);
+    await p.locator("[data-hm-bs-preview]").first().dblclick();
+    await settle(2500);
+    p.context().off("page", count);
+    for (const t of p.context().pages()) if (t !== p) await t.close();
+    if (opened !== 1) throw new Error(`${opened} tabs opened, want 1`);
+    return "1 tab";
+  });
+
   // D3: a published page. A generated title and address are refused on publish, so give it a real name first.
   const name = "Draft preview QA " + Date.now();
   await p.locator("[data-hm-bs-title]").fill(name);

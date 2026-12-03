@@ -135,9 +135,13 @@ func (a *Admin) handlePreviewLink(w http.ResponseWriter, r *http.Request) {
 		jsonx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "The preview could not be opened."})
 	}
 	name := u.Name + editorPreviewSuffix
-	if _, err := a.deps.Content.PreviewLinks.RevokeCreated(r.Context(), e.ID, *actor, name); err != nil {
+	n, err := a.deps.Content.PreviewLinks.RevokeCreated(r.Context(), e.ID, *actor, name)
+	if err != nil {
 		fail(err)
 		return
+	}
+	if n > 0 {
+		a.auditEntity(r, auditPreviewLinkRevoke, e.ID, e, map[string]any{"source": "editor", "count": n})
 	}
 	tok, l, err := a.deps.Content.PreviewLinks.Create(r.Context(), e.ID, actor, name, previewlink.Min)
 	switch {

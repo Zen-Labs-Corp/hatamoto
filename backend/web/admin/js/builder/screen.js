@@ -873,15 +873,25 @@ function start(root, boot) {
 
   /** Preview, for the button, its narrow-width proxy and the palette. A draft is saved, then opened by a 1-hour
    * preview link; a published page is never saved: clean opens the live page, unsaved edits are rendered as posted. */
+  let previewing = false; // a second trigger while the first runs would save twice and rotate the link under it
   async function openPreview() {
     const u = boot.urls;
     if (u.previewLink) {
+      if (previewing) return;
       const w = window.open("about:blank", "_blank"); // before any await: a popup needs the click
       if (!w) return warn("The browser blocked the preview tab. Allow pop-ups for this site.");
       w.opener = null;
+      previewing = true;
       try {
         if (saver.dirty || saver.q.state === "saving") {
           const res = await saver.save("save");
+          if (res.conflict) return w.close(); // the status line already says "Changed somewhere else"
+          if (res.ok && res.status === "pending_review") {
+            // held for review: the stored page is unchanged, so do what Save does
+            w.close();
+            if (res.note) rememberNote(noteKey, res.note);
+            return location.reload();
+          }
           if (!res.ok) throw new Error(res.message || "Save the draft first: the preview shows the saved draft.");
           if (res.note) showNote(res.note);
         }
@@ -892,6 +902,8 @@ function start(root, boot) {
       } catch (err) {
         w.close();
         warn(err.message);
+      } finally {
+        previewing = false;
       }
       return;
     }

@@ -207,6 +207,15 @@ func TestEditorPreviewLink(t *testing.T) {
 	if len(fl.links) != 1 || !strings.HasSuffix(fl.links[0].CreatedByName, editorPreviewSuffix) {
 		t.Errorf("links after ten clicks = %+v", fl.links)
 	}
+	revokes := 0
+	for _, ev := range audits {
+		if ev.Action == auditPreviewLinkRevoke {
+			revokes++
+		}
+	}
+	if revokes != 9 {
+		t.Errorf("rotation revoke audits = %d, want 9", revokes)
+	}
 	// Another user's link on the same page is left alone.
 	other := uuid.New()
 	_, _, _ = fl.Create(context.Background(), fid(12), &other, "Ann"+editorPreviewSuffix, time.Hour)

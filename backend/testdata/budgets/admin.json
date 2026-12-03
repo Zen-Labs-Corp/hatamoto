@@ -11,10 +11,10 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 109811,
+      "value": 109993,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 109951
+      "cap": 110133
     },
     "editor_js_total_gzip": {
       "value": 301952,
@@ -130,6 +130,10 @@
     },
     {
       "reason": "editor Preview on drafts (save, preview link) and unsaved published preview: editor_js_first_gzip 109177 -> 109811, cap 109317 -> 109951 (140 B headroom kept); editor_js_total_gzip 300514 -> 301952, cap 301538 -> 302976, measured",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "editor Preview review fixes (in-flight guard, held-for-review and conflict replies): editor_js_first_gzip 109811 -> 109993, cap 109951 -> 110133; editor_js_total_gzip 301952 -> 302134 (cap unchanged), measured",
       "date": "2026-12-03"
     }
   ]

@@ -665,8 +665,8 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
   for 1 hour, with a "Preview - this draft is not published." banner; on a published page it opens the live page, or,
   with unsaved changes, renders them without saving under a "Preview - unsaved changes, not live yet." banner; icon
   only on a laptop width; absent on a page with no address, disabled with "Publish to view" for users who cannot share
-  previews). Share preview under **More** is unchanged; the button's link shows there as "<name> (editor preview)"
-  and replaces the previous one, one status chip (`role=status`: "Draft · Saved 14:02", "Saving…",
+  previews; Share preview under **More** is unchanged, and the button's link shows there as "<name> (editor preview)"
+  and replaces the previous one), one status chip (`role=status`: "Draft · Saved 14:02", "Saving…",
   "Not saved", "Changed somewhere else"), Save draft and Publish (draft) or Update page (published), and a **More**
   menu: Versions, Page settings, Site styles (owners; `boot.canStyle`), Keyboard shortcuts (there is no separate
   shortcuts button; Esc from the sheet returns focus to **More**), a separator and Delete page
