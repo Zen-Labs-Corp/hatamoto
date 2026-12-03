@@ -200,7 +200,7 @@ function start(root, boot) {
     }
   };
   let ui = {}; // the inline session and the formatting bar, once loaded
-  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer }))));
+  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer, kinds: boot.kinds, select: (id) => select(id), edit: (id) => canvas.edit(id, "node", { caret: "start" }), refused: () => warn("This text cannot be split here.") }))));
   const repatch = (id) => inline().then((i) => i.repatch(id)).catch(() => renderer.stage());
   const fieldJump = lazy(() => import("@hm/builder/fieldjump"));
   /** Selects a content field of a component (a Navigator field row); keys: arrowing onto it, so focus stays in the tree. */
@@ -263,6 +263,7 @@ function start(root, boot) {
       onRichOpen: (id, path) => jumpTo(id, path),
       onSelection: (m) => withBar((b) => b.show(m)),
       onNodeTextLimit: () => warn("This text is at the 20,000-character limit. Nothing more can be added."),
+      onSplit: (id, prop, before, after) => inline().then((i) => i.split(id, prop, before, after)).catch(() => (warn("Text editing did not load. Reload the page."), renderer.stage())),
       onNodeTextEnd: (id) => {
         inline().then((i) => (flushLoopText(id), i.end(id))).catch(() => (flushLoopText(id), warn("Text editing did not load. Reload the page.")));
         withBar((b) => b.hide());
