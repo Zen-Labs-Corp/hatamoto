@@ -119,15 +119,24 @@ async function pick(re) {
   await p.waitForSelector(MENU, { state: "detached", timeout: 3000 });
   await settle(400);
 }
-// The page-level "Add section" pill (top: before the first section) takes the pointer only while it shows: hover the section next to it first.
+// The page-level "Add section" "+" (top: before the first section) takes the pointer only while it shows: hover the section next to it first.
 async function clickTopPill() {
   await p.locator(".hm-pe__crumb", { hasText: "Page" }).click(); // nothing selected: the selected section's own handles take its edges, not the pill
   const line = p.locator('[data-hm-pe-gapline][aria-label="Add section at the top"]');
   await line.waitFor({ state: "attached", timeout: 5000 });
   const box = await line.boundingBox();
   await p.mouse.move(box.x + 8, box.y + box.height + 8, { steps: 4 }); // just inside the first section (it may be short), at its left edge, clear of its "+" buttons
+  await pressLine(line);
+}
+// The "+" takes the pointer only off content (data-place gap or side); a tight boundary is reached by keyboard (its tab stop).
+async function pressLine(line) {
+  if ((await line.getAttribute("data-place")) === "tight") {
+    await line.evaluate((e) => e.focus());
+    await p.keyboard.press("Enter");
+    return;
+  }
   await line.locator(".hm-pe__pill").waitFor({ state: "visible", timeout: 3000 });
-  await line.click();
+  await line.locator(".hm-pe__pill").click();
 }
 async function addColumns3() {
   await clickTopPill();
@@ -264,11 +273,10 @@ await check("'+' between sections and inside an empty column inserts at that exa
   const after = p.locator(`[data-hm-pe-gapline][aria-label="Add section at the end"]`);
   await after.first().waitFor({ state: "attached", timeout: 5000 });
   if ((await after.count()) !== 1) throw new Error("expected one end-of-page Add section line, got " + (await after.count()));
-  // a pill takes the pointer only while it shows: hover the last section, then click its pill
+  // a pill takes the pointer only while it shows and off content: hover the last section, then press its "+"
   const endBox = await after.first().boundingBox();
   await p.mouse.move(endBox.x + endBox.width / 2, endBox.y - 40, { steps: 4 });
-  await after.first().locator(".hm-pe__pill").waitFor({ state: "visible", timeout: 3000 });
-  await after.first().click();
+  await pressLine(after.first());
   await p.getByRole("dialog", { name: "Add a section" }).getByRole("button", { name: "1 column" }).click();
   await settle(500);
   const top = await tops();
