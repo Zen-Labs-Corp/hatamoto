@@ -103,3 +103,42 @@ read. In demo mode a missing or invalid file stops the server at start with the 
 database, data directory refilled from a template copy); `scripts/demo-seed.sh` builds that seed.
 `deploy/demo/` holds a systemd unit and an hourly timer, a Caddy block and the database setup.
 Run them only on a machine and database that exist for the demo.
+
+## Several demos on one machine
+
+One machine can run several demos side by side, for example a blog, a kit-built community (`hn`) and a
+hotel (`hotel`), each at its own address and all reset every hour. They share the demo's Postgres
+cluster and the binary; everything else is per demo. The first demo keeps `hatamoto-demo.service`; a
+further one is an instance of the template units.
+
+| Per demo | Where |
+|---|---|
+| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`); the blog stays on 8091 |
+| OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data |
+| config | `/etc/hatamoto-demo/<name>/{demo.env,reset.env,pgpass,pitch.json}`; examples in `deploy/demo/<name>/`, with the pitch file in the format above |
+| data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`, ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
+| database | `hatamoto_demo_<name>`, copied from `hatamoto_demo_<name>_template` |
+| roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
+| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `hn` at :20 and `hotel` at :40, the blog at :00 |
+| address | one Caddy file per host, `deploy/demo/<name>.demo.hatamoto.dev.caddy` |
+
+To add a demo: create the user and the directories, run `setup.sql -v demo=<name>` (1 to 16 lowercase
+letters and digits; `reset` and `template` are refused) as the cluster's superuser, add the demo's
+`pg_hba.demo.conf` lines and reload, run `deploy/sql/role-admin-bootstrap.sql` on the template, then build
+the template with `scripts/demo-seed-kit.sh <kit>` against a server on it (demo mode off,
+`HATAMOTO_ADMIN_PATH=/admin`, the registry reachable). The kit's sample content comes from
+`deploy/demo/<kit>/seed.sh`; the script prints a `note:` on stderr for what it skipped. Then run the
+first reset by hand, and enable the timer and its drop-in.
+
+Sizing: the cluster allows 48 connections (the blog pool is 10, each further demo's 6, the reset roles 2
+each) and each may spill 32 MB, so spill is bounded by 48 x 32 MB = 1.5 GB. With three demos the capped
+filesystem for `/var/lib/hatamoto-demo` is 4 GiB, not the 2 GiB one demo needs.
+
+After an upgrade, read each demo's instance id (`select left(id, 8) from hatamoto_instance`) in its
+template before dropping its databases, then run `drop-stale-roles.sql -v ids=<id8>[,<id8>]` as the
+superuser. Without `ids` it only lists the ids it finds, `live` or `stale`, and drops nothing; it refuses
+an id a database still uses, so another demo's roles are never dropped.
+
+What the `hn` and `hotel` demos cannot show: the hotel has no online check-in (the guest's link exists
+only in the pre-arrival email, and a demo sends none) and no paid checkout (its rate plan is pay at the
+hotel; the payment keys are placeholders, as a demo makes no outbound request).
