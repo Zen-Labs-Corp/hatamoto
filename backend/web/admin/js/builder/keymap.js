@@ -14,7 +14,8 @@ const ALT = { ArrowUp: "moveup", ArrowDown: "movedown", ArrowLeft: "outdent", Ar
  * navigator), free (focus is on the page body, canvas pane or navigator), selected (a node is selected),
  * range (text is selected on the page: Ctrl+C/X/A stay the browser's),
  * canvasText (the canvas has a text edit open: Ctrl/Cmd+K is the link shortcut there),
- * control (the target is a button, link or other control: Enter stays its own)}.
+ * control (the target is a button, link or other control: Enter stays its own),
+ * quiet (a canvas text edit just ended: single keys, Backspace and Delete do nothing)}.
  * Actions: save undo redo duplicate copystyle pastestyle remove inspect palette slash sheet prev next first last
  * collapse expand moveup movedown outdent indent togglenav toggleinspector copynode cutnode pastenode
  * wrap unwrap selectsiblings history rename menu commandk enter parent prevsection nextsection device-base device-md device-sm.
@@ -61,6 +62,7 @@ export function resolveKey(e, ctx) {
     return null;
   }
   if (mod) return null;
+  if (ctx.quiet && (k === "Backspace" || k === "Delete" || (typeof k === "string" && k.length === 1))) return null; // an edit just ended: no single-key action until a fresh selection or Esc
   const page = !ctx.tree && !ctx.control;
   if (k === "Escape" && !e.shiftKey && ctx.selected && !ctx.control) return "parent";
   if (!e.shiftKey && !ctx.control && /^[123]$/.test(k)) return DEVICE[k];
