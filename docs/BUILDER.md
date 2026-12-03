@@ -661,8 +661,12 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
 * **Top bar**: back link, the page name (plain text until hovered or focused), labelled **Navigator** and
   **Inspector** toggles (`Ctrl/Cmd+Alt+[` and `]`), Undo, Redo, History, the device switch (an icon per device,
   the width limit muted, centred in the bar), the **Fit ▾** menu (Fit, 50, 75, 100; the trigger names the applied zoom),
-  **Preview** (a link to the public page in a new tab; icon only on a laptop width; absent or disabled when the page
-  has no address), one status chip (`role=status`: "Draft · Saved 14:02", "Saving…",
+  **Preview** (a new tab: on a draft or scheduled page it saves unsaved changes, then opens a preview link that works
+  for 1 hour, with a "Preview - this draft is not published." banner; on a published page it opens the live page, or,
+  with unsaved changes, renders them without saving under a "Preview - unsaved changes, not live yet." banner; icon
+  only on a laptop width; absent on a page with no address, disabled with "Publish to view" for users who cannot share
+  previews). Share preview under **More** is unchanged; the button's link shows there as "<name> (editor preview)"
+  and replaces the previous one, one status chip (`role=status`: "Draft · Saved 14:02", "Saving…",
   "Not saved", "Changed somewhere else"), Save draft and Publish (draft) or Update page (published), and a **More**
   menu: Versions, Page settings, Site styles (owners; `boot.canStyle`), Keyboard shortcuts (there is no separate
   shortcuts button; Esc from the sheet returns focus to **More**), a separator and Delete page
@@ -717,7 +721,7 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
   "insert link" (`resolveKey` returns `null` when `ctx.canvasText`; the bridge forwards the key from inside the canvas frame). A combobox over a listbox with
   `aria-activedescendant`: Recent, Patterns, Elements, Blocks and Commands (Undo, Redo, Desktop, Tablet, Phone, Show or
   hide Navigator, Show or hide Inspector, History, Keyboard shortcuts, Save as block…, Save as template…, Site styles
-  for owners, Preview when the page has an address).
+  for owners, Preview when the page has an address or is a draft you can share).
 * **Canvas** (middle): the sandboxed frame (`allow-scripts`, no `allow-same-origin`) with a parent-side layer for
   hover and selection boxes and the drop indicator. The device switch reads Desktop, Tablet ≤1024 and Phone ≤640
   (`BREAKPOINT_MAX` in `bp.js` mirrors Go `breakpointMaxWidth`, a test keeps them equal), sizes the frame and sets the
