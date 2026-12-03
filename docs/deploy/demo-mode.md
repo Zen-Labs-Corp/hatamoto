@@ -151,8 +151,12 @@ refused):
    the seed server listens on (its `API_PORT`, for example 8092 for `hn`; the default 8090 is another
    site's). The script header lists the rest of its environment (`DATABASE_URL`,
    `HATAMOTO_DEMO_LOGIN_EMAIL`, `HATAMOTO_DEMO_LOGIN_PASSWORD`, `PUBLIC_BASE_URL`). Run the seed server as
-   `hatamoto-demo-<name>` or as root; afterwards `chown -R root:hatamoto-demo-<name>` and
-   `chmod -R o-rwx` `template-data` (its top directory stays 0750). The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
+   root, because `template-data` is root-owned and the demo user cannot write there (or `chown -R` it to
+   the demo user for the seed only); afterwards `chown -R root:hatamoto-demo-<name>` and
+   `chmod -R o-rwx` `template-data` (its top directory stays 0750), which is the ownership `reset.sh`
+   reads. `DATABASE_URL` must have the form
+   `postgresql://USER:PASSWORD@127.0.0.1:<pgport>/hatamoto_demo_<name>_template?sslmode=disable`; the seed
+   refuses anything else, so keep `@ / ? #` out of the password. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
    `note:` on stderr for what it skipped. Stop the server.
 6. Remove the temporary `pg_hba.conf` line and reload.
 7. Run the first reset by hand, then enable the timer and its drop-in.
