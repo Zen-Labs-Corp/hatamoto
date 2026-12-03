@@ -310,8 +310,10 @@
       if (lk === 'k') { e.preventDefault(); post2({ type: 'key', key: 'k', shift: !!e.shiftKey }); return; }
     }
     if (e.key === 'Enter' && !code) {
+      if (e.isComposing) return;
       e.preventDefault();
       if (rk && e.shiftKey) { if (rk === 'text') insertBreak(el); return; } // a line break in a text; a heading is one line
+      if (rk && !e.shiftKey) { splitAt(el, rk); return; }
       el.blur();
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -469,7 +471,8 @@
       case 'patch': return subject && okHtml(m) && (m.css === undefined || okCSS(m.css));
       case 'insert': return okHtml(m) && (m.css === undefined || okCSS(m.css)) && okPlace(m);
       case 'move': return subject && okPlace(m);
-      case 'remove': case 'edit': return subject;
+      case 'remove': return subject;
+      case 'edit': return subject && (m.caret === undefined || m.caret === 'start');
       case 'setVar': return subject && okDecls(m.decls);
       case 'css': return subject && okCSS(m.css);
       case 'select': return subject && typeof m.scrollIntoView === 'boolean';
@@ -871,6 +874,7 @@
   }
   /* hm:inline:end */
 
+  style.textContent += 'html[data-hm-editing] [data-hm-prop]:empty{min-height:1.2em}';
   doc.addEventListener('dblclick', function (e) {
     if (!v2 || !editable) return;
     var el = e.target.closest && e.target.closest('[data-hm-prop]');
@@ -933,6 +937,20 @@
     if (last) caretAfter(range, last);
     typed(el);
     return true;
+  }
+  var pend = null; // keys typed between a split and the host's edit of the new block
+  function splitAt(el, rk) {
+    var nd = propRef(el), o = curOffsets(el);
+    if (!nd || !o) { el.blur(); return; }
+    var cut = inlineCut(clean(el, rk), o.s, o.e);
+    if (rk === 'heading' && !textOfTree(cut[0])) cut = [clean(el, rk), []]; // a heading never empties on Enter
+    var before = ser(cut[0]), after = ser(cut[1]);
+    if (before.length > 20000 || after.length > 20000) return;
+    fill(el, cut[0]);
+    post2({ type: 'split', id: keyOf(nd), k: kindOf(nd), prop: el.getAttribute('data-hm-prop'), before: before, after: after });
+    pend = { t: Date.now(), s: '' };
+    stopProp();
+    el.blur();
   }
   function insertBreak(el) {
     var range = rangeIn(el);
@@ -1118,6 +1136,7 @@
   }
 
   doc.addEventListener('keydown', function (e) {
+    if (pend) { if (Date.now() - pend.t < 1500) { if (String(e.key).length === 1 && !e.ctrlKey && !e.metaKey) pend.s += e.key; e.preventDefault(); return; } pend = null; }
     if (!v2 || !editable || editingProp || e.defaultPrevented || (e.target.hasAttribute && e.target.hasAttribute('contenteditable'))) return;
     var k = e.key;
     var mod = e.ctrlKey || e.metaKey;
@@ -1289,7 +1308,11 @@
         }
         return true;
       case 'edit':
-        editIn(find(m.sel, m.key), false);
+        if (editIn(find(m.sel, m.key), false) && m.caret === 'start') {
+          selectOffsets(editingProp, { s: 0, e: 0 });
+          if (pend && pend.s) insertTree(editingProp, [pend.s]);
+        }
+        pend = null;
         return true;
       case 'force':
         forced = m.state === null ? null : { sel: m.sel, key: m.key, state: m.state };
