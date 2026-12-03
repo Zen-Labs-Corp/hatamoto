@@ -17,10 +17,10 @@
       "cap": 110133
     },
     "editor_js_total_gzip": {
-      "value": 304491,
+      "value": 304064,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 305515
+      "cap": 305088
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -134,11 +134,11 @@
     },
     {
       "reason": "editor Preview review fixes (in-flight guard, held-for-review and conflict replies): editor_js_first_gzip 109811 -> 109993, cap 109951 -> 110133; editor_js_total_gzip 301952 -> 302134 (cap unchanged), measured",
-        "date": "2026-12-03"
-      },
-      {
-        "reason": "editor insert points (section strip placement from content boxes, edge-point crowding, compact plus): editor_js_total_gzip 302134 -> 304491, cap 302976 -> 305515, measured",
-        "date": "2026-12-03"
-      }
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "editor insert points (section strip placement from content boxes, edge-point crowding, compact plus): editor_js_total_gzip 302134 -> 304064, cap 302976 -> 305088, measured",
+      "date": "2026-12-03"
+    }
   ]
 }
