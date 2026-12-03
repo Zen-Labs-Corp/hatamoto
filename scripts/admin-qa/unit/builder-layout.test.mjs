@@ -43,12 +43,12 @@ const bar = { w: 300, h: 32 };
 
 test("placeToolbar: above the element, off its first line", () => {
   const r = placeToolbar({ box: { x: 40, y: 200, w: 400, h: 80 }, bar, view });
-  assert.deepEqual(r, { x: 40, y: 160, flip: false, inside: false });
+  assert.deepEqual(r, { x: 40, y: 160, below: false, inside: false });
 });
 
-test("placeToolbar: no room above goes inside the element, never below it", () => {
+test("placeToolbar: no room above goes below the element", () => {
   const r = placeToolbar({ box: { x: 40, y: 10, w: 400, h: 80 }, bar, view });
-  assert.deepEqual(r, { x: 48, y: 18, flip: false, inside: true });
+  assert.deepEqual(r, { x: 40, y: 98, below: true, inside: false });
 });
 
 test("placeToolbar: clamps into the view on both sides", () => {
@@ -56,15 +56,10 @@ test("placeToolbar: clamps into the view on both sides", () => {
   assert.equal(placeToolbar({ box: { x: -50, y: 200, w: 90, h: 40 }, bar, view }).x, 0, "left edge");
 });
 
-test("placeToolbar: `below` (text editing) puts it under the element, back above when there is no room under", () => {
-  assert.equal(placeToolbar({ box: { x: 0, y: 200, w: 100, h: 40 }, bar, view, below: true }).y, 248);
-  const r = placeToolbar({ box: { x: 0, y: 400, w: 100, h: 190 }, bar, view, below: true });
-  assert.deepEqual([r.y, r.flip], [360, false]);
-});
-
-test("placeToolbar: no room above or below sits inside the element's top edge, 8px in", () => {
-  assert.deepEqual(placeToolbar({ box: { x: 0, y: 0, w: 100, h: 600 }, bar, view }), { x: 8, y: 8, flip: false, inside: true }, "a section at the page top");
-  assert.deepEqual(placeToolbar({ box: { x: 0, y: 5, w: 100, h: 590 }, bar, view }), { x: 8, y: 13, flip: false, inside: true });
+test("placeToolbar: no room above or below sits inside the element's top-right corner, 8px in", () => {
+  assert.deepEqual(placeToolbar({ box: { x: 0, y: 0, w: 700, h: 600 }, bar, view }), { x: 392, y: 8, below: false, inside: true }, "a section at the page top");
+  assert.deepEqual(placeToolbar({ box: { x: 0, y: 5, w: 700, h: 590 }, bar, view }), { x: 392, y: 13, below: false, inside: true });
+  assert.equal(placeToolbar({ box: { x: 0, y: 0, w: 100, h: 600 }, bar, view }).x, 0, "a box narrower than the bar clamps to the view's left edge");
   const r = placeToolbar({ box: { x: 0, y: -300, w: 100, h: 1200 }, bar, view });
   assert.deepEqual([r.y, r.inside], [0, true], "a tall element scrolled past: clamped to the top of the view");
 });
