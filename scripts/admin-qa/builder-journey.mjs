@@ -1,7 +1,8 @@
 // The #520 journey on a fresh draft, by mouse and keyboard only: new page -> heading -> type -> Enter -> paragraph -> bold -> link -> preview.
 // run-local.sh builder-journey.mjs   It saves one draft page and deletes it at the end. Exit 1 on any problem. Chromium.
 // The page doc is only read (window.__hmBuilder.doc()); every change goes through the UI.
-import { launch, newSession, base, admin } from "./lib.mjs";
+import { launch, newSession, base, admin, outDir } from "./lib.mjs";
+import path from "node:path";
 
 if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname) && process.env.QA_ALLOW_REMOTE_SAVE !== "1") {
   console.error(`refusing to run against ${base}: this script saves a draft. Use a local install, or set QA_ALLOW_REMOTE_SAVE=1 to accept that.`);
@@ -26,15 +27,16 @@ const doc = () => p.evaluate(() => window.__hmBuilder.doc());
 const nodes = async () => flat((await doc()).nodes);
 const byId = async (id) => (await nodes()).find((n) => n.id === id);
 
-let bad = 0, n = 0, broken = false, draftId = null;
+let bad = 0, n = 0, skipped = 0, broken = false, draftId = null;
 // The steps form one chain: after a FAIL the rest are reported as skipped, so the output shows one root cause.
 async function check(name, fn) {
   n++;
-  if (broken) { bad++; console.log(`FAIL ${name}: skipped (an earlier step failed)`); return; }
+  if (broken) { skipped++; console.log(`FAIL ${name}: skipped (an earlier step failed)`); return; }
   try { console.log(`ok   ${name}: ${await fn()}`); }
   catch (e) {
     bad++; broken = true;
     console.log(`FAIL ${name}: ${String(e.message || e).split("\n").slice(0, process.env.QA_VERBOSE ? 30 : 1).join(" | ")}`);
+    await p.screenshot({ path: path.join(outDir, "builder-journey-failed.png") }).catch(() => {}); // the CI artifact upload keeps outDir
     for (let i = 0; i < 2; i++) { await p.keyboard.press("Escape").catch(() => {}); await settle(300); }
   }
 }
@@ -92,7 +94,7 @@ const parentOf = async (id) => flat((await doc()).nodes).find((x) => (x.c ?? [])
 
 try {
   await check("new draft page opened in the editor with the mouse (Create > Page)", async () => {
-    await p.goto(`${base}${admin}/entities`);
+    await p.goto(`${base}${admin}/entities`, { timeout: 60000 });
     await p.locator('[popovertarget="create-menu"]').first().click();
     await Promise.all([
       p.waitForURL(/\/entities\/[0-9a-f-]{36}\/edit/, { timeout: 60000 }),
@@ -100,7 +102,7 @@ try {
     ]);
     draftId = p.url().match(/entities\/([0-9a-f-]{36})\/edit/)[1];
     // the read-only test hook exists only with ?qa=1: reopen the same editor page with it
-    await p.goto(`${base}${admin}/entities/${draftId}/edit?qa=1`, { waitUntil: "load" });
+    await p.goto(`${base}${admin}/entities/${draftId}/edit?qa=1`, { waitUntil: "load", timeout: 60000 });
     await p.waitForFunction(() => !!window.__hmBuilder, null, { timeout: 60000 });
     return draftId;
   });
@@ -167,8 +169,7 @@ try {
   });
 
   await check("Preview opens the draft in a new tab: heading, paragraph, bold, link and the banner", async () => {
-    await (await frame()).evaluate(() => document.activeElement?.blur?.()); // a blur ends the edit and keeps the text
-    await until(async () => !(await st(text.id))?.editing);
+    // no blur first: Preview is clicked mid-edit, with the Text still being edited and unsaved
     const [tab] = await Promise.all([p.context().waitForEvent("page", { timeout: 20000 }), p.locator("[data-hm-bs-preview]").first().click()]);
     await tab.waitForURL(/\/preview\/[A-Za-z0-9_-]{43}$/, { timeout: 20000 }); // set only after the draft is saved
     await tab.waitForLoadState("load");
@@ -197,5 +198,5 @@ try {
   await b.close();
 }
 if (errors.length) { bad++; console.log("FAIL page errors: " + errors.join(" | ")); }
-if (bad) { console.log(`builder-journey: ${bad} of ${n} failed`); process.exit(1); }
+if (bad) { console.log(`builder-journey: ${bad} of ${n} failed${skipped ? `, ${skipped} skipped` : ""}`); process.exit(1); }
 console.log(`PASS builder-journey (${n} checks)`);
