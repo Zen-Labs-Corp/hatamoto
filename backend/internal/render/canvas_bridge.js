@@ -799,6 +799,14 @@
     }
     return out;
   }
+  // [head, tail] trees of a cut at plain-text offsets s..e (the selected part is dropped; a line break at the cut goes)
+  function inlineCut(tree, s, e) {
+    var parts = inlineSplit(inlineRuns(tree, [], []), s, e), a = [], b = [], i, p;
+    for (i = 0; i < parts.length; i++) { p = parts[i]; if (p.on) continue; (p.at < s || (p.br && p.at <= s) ? a : b).push(p); }
+    while (a.length && a[a.length - 1].br) a.pop();
+    while (b.length && b[0].br) b.shift();
+    return [inlineGroup(a, 0), inlineGroup(b, 0)];
+  }
   function inlineLinkSpan(runs, at) {
     var lens = runs.map(function (r) { return r.br ? 0 : r.s.length; });
     var pos = 0, hit = -1, i;
