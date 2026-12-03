@@ -318,6 +318,137 @@ SU -v ON_ERROR_STOP=1 -q -v ids=nothex -f $here/drop-stale-roles.sql >/dev/null 
 PGPASSWORD=pw "$PG_BIN/psql" -h 127.0.0.1 -p "$MPORT" -U postgres -X -At -f $here/drop-stale-roles.sql 2>&1 | grep -q "not the hatamoto-demo cluster\|cluster_name" || fail "drop-stale-roles.sql did not refuse the main cluster"
 ok "an upgrade leaves no stale roles: drop-stale-roles.sql lists without ids, drops the named ids' role admin and plugin roles, keeps the logins, rejects bad ids and refuses another cluster"
 
+# ---- two demos side by side (hn, hotel): one reset never touches the other ------------------------------
+# Each demo: setup.sql -v demo=<name>, its own data dirs, env files, pgpass and reset config, a template migrated
+# as its own role. The demo servers are not started: the systemctl stub only records, and the resets run CURL=true.
+for n in hn hotel; do
+  case $n in hn) AP=$((APP+10)) ;; hotel) AP=$((APP+11)) ;; esac
+  "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 -v demo=$n -f $here/setup.sql >/dev/null 2>&1 || fail "setup.sql -v demo=$n"
+  mkdir -p "$D/$n" "$R/$n/data" "$R/$n/template-data"; touch "$R/$n/data/.hatamoto-demo"
+  SU -d hatamoto_demo_${n}_template -q -v app_role=hatamoto_demo_$n -f deploy/sql/role-admin-bootstrap.sql >/dev/null 2>&1 || fail "plugin role bootstrap on the $n template"
+  cat > "$D/$n/demo.env" <<ENV
+ENVIRONMENT=development
+API_HOST=127.0.0.1
+API_PORT=$AP
+PUBLIC_BASE_URL=http://127.0.0.1:$AP
+DATABASE_URL=postgresql://hatamoto_demo_$n:$DEMO_APP_PASSWORD@127.0.0.1:$PORT/hatamoto_demo_$n?sslmode=disable
+HATAMOTO_DATA=$R/$n/data
+MEDIA_UPLOAD_DIR=$R/$n/data/uploads
+HATAMOTO_DEMO=1
+CSP_ENFORCE=true
+HATAMOTO_DEMO_LOGIN_EMAIL=demo@example.test
+HATAMOTO_DEMO_LOGIN_PASSWORD=demo-password-123
+HATAMOTO_REGISTRY_URL=off
+WORKER_DISABLE_JOBS=agent_ranges_refresh,agent_verify,update_check,webhook_deliver,webhook_prune
+HATAMOTO_AGENT_RANGES=off
+ENV
+  echo "127.0.0.1:$PORT:*:hatamoto_demo_${n}_reset:$DEMO_RESET_PASSWORD" > "$D/$n/pgpass"; chmod 600 "$D/$n/pgpass"
+  cat > "$D/$n/reset.env" <<ENV
+DEMO_APP_ENV=$D/$n/demo.env
+DEMO_DB=hatamoto_demo_$n
+DEMO_TEMPLATE_DB=hatamoto_demo_${n}_template
+DEMO_OWNER_ROLE=hatamoto_demo_$n
+DEMO_DATA_DIR=$R/$n/data
+DEMO_DATA_TEMPLATE=$R/$n/template-data
+DEMO_DATA_ROOT=$R
+DEMO_PG_DATA=$(realpath "$PGDEMO")
+DEMO_PG_PORT=$PORT
+DEMO_ADMIN_URL=postgresql://hatamoto_demo_${n}_reset@127.0.0.1:$PORT/postgres?sslmode=disable
+DEMO_PGPASSFILE=$D/$n/pgpass
+DEMO_UNIT=hatamoto-demo@$n.service
+DEMO_USER=$(id -un)
+DEMO_HEALTH_URL=http://127.0.0.1:$AP/health
+DEMO_BALLAST_MB=4
+ENV
+  # the template is migrated by the app as its own role: the seeding-time hba line for this demo, a short boot, removed again
+  sed -i "1i host  hatamoto_demo_${n}_template  hatamoto_demo_$n  127.0.0.1/32  scram-sha-256" "$HBA"; "$PG_BIN/pg_ctl" -D "$PGDEMO" reload >/dev/null; sleep 1
+  ( set -a; . "$D/$n/demo.env"; set +a
+    export DATABASE_URL="postgresql://hatamoto_demo_$n:$DEMO_APP_PASSWORD@127.0.0.1:$PORT/hatamoto_demo_${n}_template?sslmode=disable" HATAMOTO_DATA=$R/$n/template-data MEDIA_UPLOAD_DIR=$R/$n/template-data/uploads
+    "$BIN" serve >"$D/tpl-$n.log" 2>&1 & echo $! > "$D/tpl-$n.pid"
+    for _ in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$AP/health" && break; sleep 1; done
+    curl -fs -o /dev/null "http://127.0.0.1:$AP/health"; rc=$?
+    kill "$(cat "$D/tpl-$n.pid")"; wait "$(cat "$D/tpl-$n.pid")" 2>/dev/null; exit $rc ) || fail "migrating the $n template"
+  sed -i "/^host  hatamoto_demo_${n}_template  hatamoto_demo_$n  127/d" "$HBA"; "$PG_BIN/pg_ctl" -D "$PGDEMO" reload >/dev/null
+done
+reset2() { local n=$1; shift; SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-$n" bash $here/reset.sh --config "$D/$n/reset.env" "$@"; }
+attrs=$(SU -c "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolconnlimit from pg_roles where rolname ~ '^hatamoto_demo_(hn|hotel)' order by 1")
+[ "$attrs" = $'hatamoto_demo_hn|f|f|f|f|f|8\nhatamoto_demo_hn_reset|f|f|t|f|f|2\nhatamoto_demo_hotel|f|f|f|f|f|8\nhatamoto_demo_hotel_reset|f|f|t|f|f|2' ] || fail "role attributes of the further demos: $attrs"
+[ "$(SU -c "select pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hn','member'), pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hotel','member'), pg_has_role('hatamoto_demo_hotel_reset','hatamoto_demo_hn','member')")" = "t|f|f" ] || fail "a reset role is a member of another demo's login"
+# per-demo defaults: a dry run without DEMO_LOCK and DEMO_BALLAST names its own lock and ballast (and writes nothing to /run)
+SYSTEMCTL=$D/systemctl PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/dry-hn.out" 2>&1 || { cat "$D/dry-hn.out"; fail "dry run of hn"; }
+grep -q "lock /run/hatamoto-demo-reset-hn.lock, ballast $R/.ballast-hn" "$D/dry-hn.out" || { cat "$D/dry-hn.out"; fail "per-demo lock and ballast defaults"; }
+reset2 hn >"$D/run-hn.out" 2>&1 && reset2 hotel >"$D/run-hotel.out" 2>&1 || { cat "$D/run-hn.out" "$D/run-hotel.out"; fail "the first resets of hn and hotel"; }
+ok "two demos: setup.sql -v demo, templates migrated, per-demo role attributes and defaults, both first resets"
+
+# sentinels in hotel: a row, a data-dir file, its ballast (another size than a reset makes), a plugin role of its own
+hotel8=$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance"); hn8=$(SU -d hatamoto_demo_hn -c "select left(id,8) from hatamoto_instance")
+[[ $hotel8 =~ ^[0-9a-f]{8}$ && $hn8 =~ ^[0-9a-f]{8}$ && $hotel8 != "$hn8" ]] || fail "the demos' instance ids: $hn8 $hotel8"
+SU -c "create role vtmp login password 'x'" >/dev/null; verifier=$(SU -c "select rolpassword from pg_authid where rolname='vtmp'"); SU -c "drop role vtmp" >/dev/null
+for n in hn hotel; do
+  id8=$hn8; p=orphan; [ $n = hotel ] && { id8=$hotel8; p=keep; }
+  AS hatamoto_demo_$n "$DEMO_APP_PASSWORD" hatamoto_demo_$n -v ON_ERROR_STOP=1 -c "select hatamoto_admin.provision_plugin_role('$p', '$verifier')" \
+    -c "grant connect on database hatamoto_demo_$n to hm_p_${id8}_$p" >/dev/null 2>"$D/prov.err" || { cat "$D/prov.err"; fail "plugin role of $n"; }
+done
+AS hatamoto_demo_hotel "$DEMO_APP_PASSWORD" hatamoto_demo_hotel -c "create table sentinel(x int); insert into sentinel values (7)" >/dev/null || fail "hotel sentinel row"
+echo sentinel > "$R/hotel/data/sentinel"; fallocate -l 5M "$R/.ballast-hotel"
+hotel_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
+[ -f "$R/.ballast-hn" ] && [ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not at its own default path"
+: > "$D/systemctl.log"
+reset2 hn >"$D/run-hn2.out" 2>&1 || { cat "$D/run-hn2.out"; fail "second reset of hn"; }
+[ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")" = "$hotel_oid" ] \
+  && [ "$(AS hatamoto_demo_hotel "$DEMO_APP_PASSWORD" hatamoto_demo_hotel -c "select x from sentinel")" = 7 ] || fail "the reset of hn touched hotel's database"
+[ "$(cat "$R/hotel/data/sentinel")" = sentinel ] && [ "$(stat -c %s "$R/.ballast-hotel")" = 5242880 ] || fail "the reset of hn touched hotel's data dir or ballast"
+[ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${hotel8}_keep'")" = 1 ] || fail "the reset of hn dropped hotel's plugin role"
+[ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${hn8}_orphan'")" = 0 ] || fail "the reset of hn kept its orphaned plugin role"
+[ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not recreated"
+[ -s "$D/systemctl.log" ] && ! grep -qv '^systemctl \(stop\|start\) hatamoto-demo@hn.service$' "$D/systemctl.log" || { cat "$D/systemctl.log"; fail "the reset of hn called systemctl for something else than hatamoto-demo@hn.service"; }
+ok "a reset of hn leaves hotel's database (same oid, sentinel row), data dir, ballast and plugin role alone; systemctl saw only hatamoto-demo@hn.service"
+
+# one demo's running reset does not block another demo's
+flock "$D/lock-hotel" sleep 20 & holder=$!
+for _ in $(seq 1 20); do flock -n "$D/lock-hotel" true 2>/dev/null || break; sleep 0.2; done
+reset2 hotel >"$D/locked.out" 2>&1 && { kill "$holder" 2>/dev/null; fail "a second reset of hotel ran under its lock"; }
+grep -q "another reset is running" "$D/locked.out" || { kill "$holder" 2>/dev/null; cat "$D/locked.out"; fail "no lock refusal"; }
+reset2 hn >"$D/run-hn3.out" 2>&1 || { kill "$holder" 2>/dev/null; cat "$D/run-hn3.out"; fail "hn reset while hotel's lock is held"; }
+kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
+ok "locks are per demo: hotel's held lock refuses a second hotel reset and does not stop hn's"
+
+# the roles of one demo reach nothing of another
+for r in hatamoto_demo_hn hatamoto_demo_hn_reset; do
+  for db in hatamoto_demo_hotel hatamoto_demo_hotel_template; do
+    AS $r "$DEMO_APP_PASSWORD" $db -c "select 1" >/dev/null 2>&1 && fail "$r connects to $db"
+    AS $r "$DEMO_RESET_PASSWORD" $db -c "select 1" >/dev/null 2>&1 && fail "$r connects to $db"
+  done
+done
+AS hatamoto_demo_hn_reset "$DEMO_RESET_PASSWORD" hatamoto_demo_hn -c "select 1" >/dev/null || fail "the hn reset role cannot read the hn database"
+AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn -c "select 1" >/dev/null || fail "the hn login cannot use the hn database"
+AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "the hn login reaches the hn template"
+# a plugin role may log in to another demo's database (the pg_hba pattern is per name, not per id) but reads none of its data
+AS hm_p_${hotel8}_keep x hatamoto_demo_hn -c "select count(*) from hatamoto_instance" >/dev/null 2>&1 && fail "a hotel plugin role reads hn's data"
+AS hm_p_${hotel8}_keep x hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "a hotel plugin role reaches the hn template"
+ok "per-demo roles: each login and reset role reaches its own databases only"
+
+# setup.sql refuses names it must not take, and creates nothing
+objs() { SU -c "select (select string_agg(rolname, ',' order by 1) from pg_roles), (select string_agg(datname, ',' order by 1) from pg_database)"; }
+before=$(objs)
+for bad in reset template Bad hn_x 12345678901234567; do
+  "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 -v demo=$bad -f $here/setup.sql >/dev/null 2>&1 && fail "setup.sql accepted demo=$bad"
+done
+[ "$(objs)" = "$before" ] || fail "a refused setup.sql changed roles or databases"
+ok "setup.sql -v demo=reset|template|Bad|hn_x|too long: refused, nothing created"
+
+# upgrade of one demo: its ids are dropped, the other demo's roles stay; a live id is refused
+live_roles="select count(*) from pg_roles where rolname like 'hatamoto\\_role\\_admin\\_$hotel8' or rolname like 'hm\\_p\\_${hotel8}\\_%'"
+SU -v ON_ERROR_STOP=1 -q -v ids=$hotel8 -f $here/drop-stale-roles.sql >/dev/null 2>&1 && fail "drop-stale-roles.sql dropped a live id"
+[ "$(SU -c "$live_roles")" = 2 ] || fail "a refused drop-stale-roles.sql changed hotel's roles"
+SU -v ON_ERROR_STOP=1 -f $here/drop-stale-roles.sql 2>&1 | grep -q "$hotel8.*live" || fail "list mode does not show hotel's id as live"
+"$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 -c "drop database hatamoto_demo_hn with (force)" -c "drop database hatamoto_demo_hn_template with (force)" >/dev/null
+SU -v ON_ERROR_STOP=1 -q -v ids=$hn8 -f $here/drop-stale-roles.sql >/dev/null 2>"$D/stale.err" || { cat "$D/stale.err"; fail "drop-stale-roles.sql ids=$hn8"; }
+[ "$(SU -c "select count(*) from pg_roles where rolname like 'hatamoto\\_role\\_admin\\_$hn8' or rolname like 'hm\\_p\\_${hn8}\\_%'")" = 0 ] || fail "hn's stale roles survived"
+[ "$(SU -c "$live_roles")" = 2 ] || fail "dropping hn's ids touched hotel's roles"
+[ "$(SU -c "select count(*) from pg_roles where rolname in ('hatamoto_demo_hn','hatamoto_demo_hn_reset','hatamoto_demo_hotel','hatamoto_demo_hotel_reset')")" = 4 ] || fail "drop-stale-roles.sql dropped a demo login"
+ok "drop-stale-roles.sql: a live id is refused, hn's ids are dropped, hotel's roles and the logins stay"
+
 # ---- a mistyped HATAMOTO_DEMO must stop the server, not start a normal instance ----------------------
 for v in enabled 2 tru; do
   HATAMOTO_DEMO=$v timeout 20 "$BIN" serve >"$D/badflag.out" 2>&1 && fail "HATAMOTO_DEMO=$v started the server"
@@ -351,10 +482,46 @@ if command -v systemd-analyze >/dev/null; then
 fi
 ok "unit files: own user, ProtectSystem, no /opt/hatamoto, hourly timer; systemd-analyze verify clean"
 
-# ---- Caddy block: validates, and answers with the right headers ------------------------------------------
+# the template units, the timer drop-ins, the per-demo examples and pitch files
+t=$here/hatamoto-demo@.service
+for want in User=hatamoto-demo-%i Group=hatamoto-demo-%i ProtectSystem=strict ProtectHome=true NoNewPrivileges=true EnvironmentFile=/etc/hatamoto-demo/%i/demo.env ReadWritePaths=/var/lib/hatamoto-demo/%i/data ReadOnlyPaths=/var/lib/hatamoto-demo/%i/template-data ExecStart="/opt/hatamoto-demo/bin/hatamoto serve" MemoryMax=384M; do
+  grep -q -- "^$want" $t || fail "$t lacks $want"
+done
+grep -q '^ReadWritePaths=/var/lib/hatamoto-demo/%i/data$' $t && ! grep -q '^ReadWritePaths=.*template-data' $t || fail "$t lets a demo write its template data dir"
+# /etc/hatamoto-demo stays readable (the pitch file); the main site's and the cluster's paths do not
+grep -q '^InaccessiblePaths=.*-/opt/hatamoto ' $t && grep -q '^InaccessiblePaths=.*-/etc/hatamoto ' $t && grep -q '^InaccessiblePaths=.*-/var/lib/hatamoto-demo/pg' $t \
+  && ! grep -q '^InaccessiblePaths=.*/etc/hatamoto-demo' $t || fail "$t InaccessiblePaths"
+grep -q 'hatamoto-demo-pg.service' $t && grep -q 'hatamoto-demo-pg.service' $here/hatamoto-demo-reset@.service || fail "the template units do not wait for the demo cluster"
+grep -q '^ExecStart=/opt/hatamoto-demo/reset.sh --config /etc/hatamoto-demo/%i/reset.env$' $here/hatamoto-demo-reset@.service || fail "reset@ ExecStart"
+grep -q '^OnCalendar=hourly' $here/hatamoto-demo-reset@.timer && grep -q '^Unit=hatamoto-demo-reset@%i.service' $here/hatamoto-demo-reset@.timer || fail "reset@ timer"
+[ "$(grep -c '^OnCalendar=' $here/hn/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hn/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:20:00$' $here/hn/reset-timer.conf || fail "hn timer drop-in"
+[ "$(grep -c '^OnCalendar=' $here/hotel/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hotel/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:40:00$' $here/hotel/reset-timer.conf || fail "hotel timer drop-in"
+for n in hn:8092 hotel:8093; do
+  name=${n%:*}; port=${n#*:}
+  for f in demo.env.example reset.env.example; do
+    grep -q '5442' $here/$name/$f && ! grep -q '5432' $here/$name/$f || fail "$name/$f is not on the demo cluster's port"
+  done
+  for want in CSP_ENFORCE=true HATAMOTO_DEMO=1 API_PORT=$port HATAMOTO_DEMO_PITCH_FILE=/etc/hatamoto-demo/$name/pitch.json; do
+    grep -q "^$want" $here/$name/demo.env.example || fail "$name/demo.env.example lacks $want"
+  done
+  grep -q "^DEMO_UNIT=hatamoto-demo@$name.service" $here/$name/reset.env.example || fail "$name/reset.env.example lacks its unit"
+  python3 - "$here/$name/pitch.json" <<'PY' || fail "$name/pitch.json"
+import json, re, sys
+d = json.load(open(sys.argv[1]))
+assert d and all(re.fullmatch(r"[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?", k) for k in d), "key"
+assert all(isinstance(v.get("body"), str) and 0 < len(v["body"]) <= 400 and len(v.get("title", "")) <= 80 for v in d.values()), "body"
+PY
+done
+if command -v systemd-analyze >/dev/null; then
+  cp $t "$D/hatamoto-demo@t.service"; cp $here/hatamoto-demo-reset@.service "$D/hatamoto-demo-reset@t.service"; cp $here/hatamoto-demo-reset@.timer "$D/hatamoto-demo-reset@t.timer"
+  cp $here/hatamoto-demo-pg.service "$D/hatamoto-demo-pg.service"
+  out=$(cd "$D" && systemd-analyze verify ./hatamoto-demo@t.service ./hatamoto-demo-reset@t.service ./hatamoto-demo-reset@t.timer ./hatamoto-demo-pg.service 2>&1 | grep -v "is not executable: No such file" || true)
+  [ -z "$out" ] || fail "systemd-analyze verify (template units): $out"
+fi
+ok "template units, timer drop-ins (:20, :40), hn/hotel examples and pitch files; systemd-analyze verify clean"
+
+# ---- Caddy blocks: each validates, and answers with the right headers ------------------------------------
 if [ -n "$CADDY" ]; then
-  "$CADDY" validate --config $here/demo.hatamoto.dev.caddy --adapter caddyfile >/dev/null 2>&1 || fail "caddy validate"
-  ok "caddy validate: $here/demo.hatamoto.dev.caddy"
   UP=$((APP + 1)); CP=$((APP + 2))
   cat > "$D/up.py" <<PY
 import http.server
@@ -366,17 +533,26 @@ class H(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(("127.0.0.1", $UP), H).serve_forever()
 PY
   python3 "$D/up.py" >/dev/null 2>&1 & echo $! > "$D/up.pid"
-  # the same block, served on a local port instead of the public name and the demo port replaced by the stand-in
-  sed -e "s#^demo.hatamoto.dev {#http://127.0.0.1:$CP {#" -e "s#127.0.0.1:8091#127.0.0.1:$UP#" $here/demo.hatamoto.dev.caddy > "$D/Caddyfile"
-  ( cd "$D" && "$CADDY" run --config "$D/Caddyfile" --adapter caddyfile >"$D/caddy.log" 2>&1 & echo $! > "$D/caddy.pid" )
-  for _ in $(seq 1 30); do curl -fs -o /dev/null "http://127.0.0.1:$CP/" && break; sleep 0.5; done
-  h=$(curl -sI "http://127.0.0.1:$CP/about")
-  grep -qi '^x-robots-tag: noindex, nofollow, noarchive' <<<"$h" || { echo "$h"; fail "no X-Robots-Tag noindex"; }
-  [ "$(grep -ci '^strict-transport-security:' <<<"$h")" = 1 ] && grep -qi 'max-age=63072000' <<<"$h" || { echo "$h"; fail "HSTS is not exactly one Caddy header"; }
-  grep -qi '^x-frame-options: DENY' <<<"$h" || fail "the app's own headers must pass through"
-  curl -s "http://127.0.0.1:$CP/robots.txt" | grep -q "Disallow: /" || fail "robots.txt"
-  ok "caddy live: X-Robots-Tag noindex, one HSTS (Caddy's), app headers kept, robots.txt disallows"
+  for cf in demo.hatamoto.dev.caddy hn.demo.hatamoto.dev.caddy hotel.demo.hatamoto.dev.caddy; do
+    "$CADDY" validate --config $here/$cf --adapter caddyfile >/dev/null 2>&1 || fail "caddy validate $cf"
+    ok "caddy validate: $here/$cf"
+    # the same block, served on a local port instead of the public name and the demo port replaced by the stand-in
+    sed -e "s#^[a-z.]*demo\.hatamoto\.dev {#http://127.0.0.1:$CP {#" -e "s#127\.0\.0\.1:809[0-9]#127.0.0.1:$UP#" $here/$cf > "$D/Caddyfile"
+    grep -q "^http://127.0.0.1:$CP {" "$D/Caddyfile" && grep -q "127.0.0.1:$UP" "$D/Caddyfile" || fail "$cf: the live-check rewrite did not apply"
+    ( cd "$D" && "$CADDY" run --config "$D/Caddyfile" --adapter caddyfile >"$D/caddy.log" 2>&1 & echo $! > "$D/caddy.pid" )
+    for _ in $(seq 1 30); do curl -fs -o /dev/null "http://127.0.0.1:$CP/" && break; sleep 0.5; done
+    h=$(curl -sI "http://127.0.0.1:$CP/about")
+    grep -qi '^x-robots-tag: noindex, nofollow, noarchive' <<<"$h" || { echo "$h"; fail "$cf: no X-Robots-Tag noindex"; }
+    [ "$(grep -ci '^strict-transport-security:' <<<"$h")" = 1 ] && grep -qi 'max-age=63072000' <<<"$h" || { echo "$h"; fail "$cf: HSTS is not exactly one Caddy header"; }
+    grep -qi '^x-frame-options: DENY' <<<"$h" || fail "$cf: the app's own headers must pass through"
+    curl -s "http://127.0.0.1:$CP/robots.txt" | grep -q "Disallow: /" || fail "$cf: robots.txt"
+    ok "caddy live ($cf): X-Robots-Tag noindex, one HSTS (Caddy's), app headers kept, robots.txt disallows"
+    # one Caddy at a time: the next block needs its admin and listen ports
+    kill "$(cat "$D/caddy.pid")" 2>/dev/null || true
+    for _ in $(seq 1 20); do kill -0 "$(cat "$D/caddy.pid")" 2>/dev/null || break; sleep 0.25; done
+    rm -f "$D/caddy.pid"
+  done
 else
-  echo "note: no caddy (set REAL_CADDY): the Caddy block was not checked"
+  echo "note: no caddy (set REAL_CADDY): the Caddy blocks were not checked"
 fi
 echo "test-demo: all ok"
