@@ -71,6 +71,7 @@ function rig({ nodes, selected = "a", scale = 1, section = true, bp = "base", ed
   const canvas = {
     stage,
     get scale() { return state.scale; },
+    get viewport() { return state.viewport; },
     get nodes() { return state.nodes; },
     get editable() { return state.editable; },
     get editingId() { return state.editing; },
@@ -424,12 +425,32 @@ test("a strip sits on every boundary, leading and trailing included, and a click
   const strips = r.strips.children;
   assert.equal(strips.length, 3);
   assert.deepEqual(strips.map((s) => s.style.top), ["0px", "200px", "400px"]);
+  assert.deepEqual(strips.map((s) => s.attrs["data-place"]), ["tight", "tight", "tight"], "touching sections, no padding, no stage width: no room off content");
   assert.equal(strips[1].attrs["aria-label"], "Add section after Section a");
   assert.equal(strips[1].attrs.class, "hm-pe__gapline", "not the breadcrumb strip class");
-  assert.equal(find(strips[0], () => true).textContent, "Add section");
+  assert.equal(find(strips[0], () => true).textContent, "+");
   strips.forEach((s) => s.fire("click"));
   assert.deepEqual(r.adds.map(([i]) => i), [0, 1, 2], "leading 0, between = the doc index of the one below, trailing = total");
   assert.equal(r.adds[1][1], strips[1], "the picker anchors on the strip");
+});
+
+test("a strip spans its section's content box; the empty page's keeps the CSS row", () => {
+  const pd = [20, 40, 20, 40];
+  const r = rig({ nodes: [pdNode("a", 0, 200, pd), pdNode("b", 200, 200, pd)] });
+  const mid = r.strips.children[1];
+  assert.equal(mid.attrs["data-place"], "gap");
+  assert.equal(mid.style.top, "200px");
+  assert.equal(mid.style.left, "40px");
+  assert.equal(mid.style.width, "1200px");
+  assert.equal(mid.style.right, "auto");
+  assert.equal(rig({ nodes: [], selected: null }).strips.children[0].style.left, "");
+});
+
+test("a strip goes beside the content when the stage has room there", () => {
+  const r = rig({ nodes: [pdNode("a", 0, 200), pdNode("b", 200, 200)] });
+  r.state.viewport = 1600;
+  r.direct.update();
+  assert.equal(r.strips.children[1].attrs["data-place"], "side");
 });
 
 test("a pill shows around the hover, alone on an empty page and on the selected section's edges only while it is hovered; the boundary after the selection is the one tab stop", () => {
