@@ -11,13 +11,13 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 110891,
+      "value": 111145,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 111031
+      "cap": 111285
     },
     "editor_js_total_gzip": {
-      "value": 306054,
+      "value": 306308,
       "unit": "bytes",
       "tol_abs": 1024,
       "cap": 306643
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder Layers panel (part 1): field selection, inspector field mode and the canvas field outline; editor_js_first_gzip 104404 -> 106251, editor_js_total_gzip 275587 -> 278389, measured",
-      "date": "2026-11-03"
-    },
     {
       "reason": "builder Layers panel (part 1): Pages tab (lazy), solid row and Layers CSS; editor_js_first_gzip 106251 -> 106337, editor_js_total_gzip 278389 -> 279460, admin_css_gzip 64038 -> 64406, canvas_host_gzip 8050 -> 8410 (canvas field outline), measured",
       "date": "2026-11-03"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
       "date": "2026-12-03"
     }
   ]

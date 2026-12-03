@@ -1,13 +1,13 @@
 {
   "metrics": {
     "alloc_RenderNodesEndpoint_allocs": {
-      "value": 9398,
+      "value": 9399,
       "unit": "allocs",
       "tol_pct": 10,
       "tol_abs": 2
     },
     "alloc_RenderNodesEndpoint_bytes": {
-      "value": 658212,
+      "value": 658343,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
@@ -30,10 +30,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder-e0-budget-split: idle prefetch of section-form chunks (first-paint +776 B)",
-      "date": "2026-10-24"
-    },
     {
       "reason": "builder-e1-style-depth: StyleSpec v2 all-keys page CSS metric",
       "date": "2026-10-24"
@@ -108,6 +104,10 @@
     },
     {
       "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
       "date": "2026-12-03"
     }
   ]

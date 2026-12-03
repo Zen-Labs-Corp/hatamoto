@@ -31,7 +31,7 @@
       "tol_abs": 2
     },
     "alloc_RenderPage72_bytes": {
-      "value": 81868,
+      "value": 81831,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
@@ -43,7 +43,7 @@
       "tol_abs": 2
     },
     "alloc_RenderPageStat72_bytes": {
-      "value": 190803,
+      "value": 190498,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
@@ -61,19 +61,19 @@
       "tol_abs": 64
     },
     "alloc_comments_page50_allocs": {
-      "value": 27204,
+      "value": 27205,
       "unit": "allocs",
       "tol_pct": 10,
       "tol_abs": 2
     },
     "alloc_comments_page50_bytes": {
-      "value": 1106591,
+      "value": 1105527,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
     },
     "canvas_bridge_gzip": {
-      "value": 18062,
+      "value": 18110,
       "unit": "bytes",
       "tol_abs": 512
     },
@@ -184,10 +184,6 @@
   },
   "history": [
     {
-      "reason": "builder-e5-inline-rich-text: inline rich text editing in the canvas bridge, lazy formatting bar",
-      "date": "2026-10-24"
-    },
-    {
       "reason": "e5 review fixes: canonical inline html (canonHTML), repatch/fallback in the lazy inline chunk, selection el/link, fmtbar placement and link prefill, chunk-failure handling; first paint +~660 B for the failure handling and the bar/undo reset on swap",
       "date": "2026-10-25"
     },
@@ -261,6 +257,10 @@
     },
     {
       "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
       "date": "2026-12-03"
     }
   ]
