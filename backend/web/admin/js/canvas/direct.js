@@ -120,11 +120,14 @@ export function mountDirect(canvas, hd) {
       const hov = canvas.hoverId;
       const hn = hov && hov !== t.id ? canvas.nodes.find((n) => n.id === hov) : null;
       const onPad = hov === t.id || (!!hn && hn.x === t.box.x && hn.y === t.box.y && hn.w === t.box.w && hn.h === t.box.h);
+      // A side with no padding has none of the section's own surface to hover: a child fills it, so the handle (8px inside, over that child) wakes while a node inside the section is hovered.
+      let inside = false;
+      for (let n = hn; n && !inside; n = n.p ? canvas.nodes.find((x) => x.id === n.p) : null) inside = n.p === t.id;
       const awake = !!drag || overSide !== null || hoverSide !== null || focusSide !== null || onPad;
       SIDE_LIST.forEach((s, i) => {
         const hnd = handles[s];
         hnd.hidden = false;
-        hnd.toggleAttribute("data-rest", !awake);
+        hnd.toggleAttribute("data-rest", !awake && !(inside && pd[i] === 0));
         const room = canvas.stage.offsetWidth || Infinity; // the frame: a handle on its edge (padding 0) must not be cut off
         let left = VERTICAL[s] ? at[s][0] * sc : keepInside(at[s][0] * sc, HANDLE_HALF, room);
         let top = VERTICAL[s] ? at[s][1] : at[s][1] * sc;

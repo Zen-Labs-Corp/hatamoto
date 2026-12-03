@@ -293,6 +293,23 @@ test("a selected section's handles rest until the pointer is over its padding, a
   assert.equal(r.layer.hasAttribute("data-drag"), false, "ended");
 });
 
+test("a side with no padding wakes its handle while a node inside the section is hovered; the padded sides stay at rest", () => {
+  const sides = ["top", "right", "bottom", "left"];
+  const resting = (r) => sides.map((s) => r.handle(s).hasAttribute("data-rest"));
+  const kid = { id: "k", k: "n", t: "text", p: "a", x: 0, y: 100, w: 1240, h: 304 };
+  const deep = { id: "d", k: "n", t: "text", p: "k", x: 0, y: 100, w: 1240, h: 304 };
+  const r = rig({ nodes: [pdNode("a", 100, 400, [0, 40, 96, 0]), kid, deep, pdNode("b", 500, 300, [10, 10, 10, 10])] });
+  assert.deepEqual(resting(r), [true, true, true, true]);
+  for (const id of ["k", "d"]) {
+    r.state.hover = id;
+    r.direct.update();
+    assert.deepEqual(resting(r), [false, true, true, false], `${id}: only the zero-padding sides wake`);
+  }
+  r.state.hover = "b"; // another section's node
+  r.direct.update();
+  assert.deepEqual(resting(r), [true, true, true, true]);
+});
+
 test("pointer-down focuses the handle (so Esc reaches the host); losing the capture without a pointer-up cancels, after one it does not", () => {
   const r = rig();
   down(r, "top");
