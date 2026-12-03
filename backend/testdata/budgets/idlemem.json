@@ -1,7 +1,7 @@
 {
   "metrics": {
     "idle_pss_bytes": {
-      "value": 109273088,
+      "value": 105504768,
       "unit": "bytes",
       "tol_pct": 30,
       "cap": 125829120
@@ -19,14 +19,6 @@
     {
       "reason": "idle heap: lazy theme layouts, lazy zstd",
       "date": "2026-11-13"
-    },
-    {
-      "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
-      "date": "2026-12-03"
-    },
-    {
-      "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
-      "date": "2026-12-03"
     }
   ]
 }
