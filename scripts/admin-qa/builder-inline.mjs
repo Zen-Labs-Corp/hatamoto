@@ -987,14 +987,13 @@ async function clickSelect(id) {
   }
   throw new Error(`a click never selected ${id}`);
 }
-await check("Enter on a selected text starts the edit, a blur finishes it (typed text kept); Esc cancels and keeps the selection; the toolbar says so", async () => {
+await check("Enter on a selected text starts the edit, a blur finishes it (typed text kept); Esc cancels and keeps the selection", async () => {
   await clickSelect(textId);
   if (await (await frame()).evaluate(`!!${EL(textId)}.hasAttribute('contenteditable')`)) throw new Error("a single click started the edit");
   await p.keyboard.press("Enter");
   for (let j = 0; j < 10 && !(await elState(textId))?.editing; j++) await settle(100);
   if (!(await elState(textId))?.editing) throw new Error("Enter did not start the edit");
-  const hint = await p.locator("[data-hm-pe-toolbar] .hm-pe__thint").innerText();
-  if (!/Enter adds a paragraph/.test(hint) || !/Esc to cancel/.test(hint)) throw new Error("toolbar hint while editing: " + hint);
+  await p.locator("[data-hm-pe-toolbar]:not([hidden])").waitFor({ state: "detached", timeout: 1500 }).catch(() => { throw new Error("the element toolbar shows while typing"); });
   await p.keyboard.type("ZZ");
   await endEdit(textId); // Enter would add a paragraph
   if (!/ZZ/.test(String((await byId(textId)).p.html ?? (await byId(textId)).p.text))) throw new Error("the typed text was not kept");
@@ -1009,7 +1008,7 @@ await check("Enter on a selected text starts the edit, a blur finishes it (typed
   if ((await elState(textId)).editing) throw new Error("Esc left the edit open");
   if (await sig() !== before) throw new Error("Esc did not cancel what was typed");
   if ((await p.evaluate(() => window.__hmBuilder.selected())) !== textId) throw new Error("Esc dropped the selection");
-  return "click selects, Enter edits (hint shown), a blur keeps ZZ, Esc cancels QQ and the selection stays";
+  return "click selects, Enter edits (toolbar hidden), a blur keeps ZZ, Esc cancels QQ and the selection stays";
 });
 
 await check("Ctrl+K with the frame focused and no text edit opens the command palette, not the browser search; Esc closes it", async () => {

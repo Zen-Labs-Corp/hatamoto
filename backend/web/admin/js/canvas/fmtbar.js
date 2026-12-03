@@ -25,16 +25,18 @@ export const HEADING_CMDS = ["bold", "italic", "link", "clear"];
 export const cmdsFor = (kind) => (kind === "heading" ? HEADING_CMDS : BUTTONS.map(([cmd]) => cmd));
 
 /**
- * Where the bar goes: above the edited element's box (document space, times the preview scale), below it when
- * there is no room above in the visible part of the stage (view: {top, height}, stage space), and kept inside
- * the view and the stage's right edge. It follows the element, not the caret, so it never covers the line
- * being typed. Pure.
+ * Where the bar goes: centred above the selected range's box (document space, times the preview scale), below it when
+ * there is no room above in the visible part of the stage (view: {top, height}, stage space), kept inside the view and
+ * the stage's edges, and the bar never leaves the view: a range that fills it gets the bar over its words, not off-screen. Pure.
  */
 export function placeBar({ rect, scale, barW, barH, stageW, view = { top: 0, height: Infinity } }) {
-  const above = rect.y * scale - barH - GAP;
-  let top = above >= view.top ? above : (rect.y + rect.h) * scale + GAP;
-  top = Math.max(view.top, Math.min(top, view.top + view.height - barH));
-  return { top, left: Math.max(0, Math.min(rect.x * scale, stageW - barW)) };
+  const y0 = rect.y * scale;
+  const y1 = (rect.y + rect.h) * scale;
+  const above = y0 - barH - GAP;
+  const want = above >= view.top ? above : y1 + GAP;
+  const top = Math.max(view.top, Math.min(want, view.top + view.height - barH));
+  const cx = (rect.x + rect.w / 2) * scale;
+  return { top, left: Math.max(0, Math.min(cx - barW / 2, stageW - barW)) };
 }
 
 /**
@@ -93,7 +95,7 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
     const scroller = canvas.stage.parentElement;
     const inset = canvas.inset ?? 0; // the sticky strip covers the top of the scroller
     const view = scroller ? { top: scroller.scrollTop - canvas.stage.offsetTop + inset, height: scroller.clientHeight - inset } : undefined;
-    const { top, left } = placeBar({ rect: sel.el ?? sel.rect, scale: canvas.scale, barW: bar.offsetWidth, barH: bar.offsetHeight, stageW: canvas.stage.clientWidth, view });
+    const { top, left } = placeBar({ rect: sel.rect, scale: canvas.scale, barW: bar.offsetWidth, barH: bar.offsetHeight, stageW: canvas.stage.clientWidth, view });
     bar.style.top = `${top}px`;
     bar.style.left = `${left}px`;
   };

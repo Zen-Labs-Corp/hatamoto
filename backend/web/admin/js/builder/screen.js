@@ -10,7 +10,7 @@ import { resolveKey } from "@hm/builder/keymap";
 import { BP_NAME, BREAKPOINT_MAX, hiddenAt, ownValue, inheritedValue } from "@hm/builder/bp";
 import { mountInspector as drawInspector } from "@hm/builder/inspector";
 import { idle, lazy } from "@hm/builder/lazy";
-import { insertPoint, sectionPoint, isSectionItem, makeNode, itemsOf, docPos, posValid, addLabel } from "@hm/builder/palette";
+import { insertPoint, sectionPoint, isSectionItem, isLayoutItem, layoutPoint, makeNode, itemsOf, docPos, posValid, addLabel } from "@hm/builder/palette";
 import { paletteExtra, wantsSlot } from "@hm/builder/reusecore";
 import { insertOps, insertAll } from "@hm/builder/reuseops";
 import { innerRef, loopAbove } from "@hm/builder/bridge";
@@ -331,8 +331,38 @@ function start(root, boot) {
     let pos = posValid(st.doc, addTarget) ? addTarget : null; // a position the doc has outgrown falls back to the usual insert point
     addTarget = null;
     if (!pos && isSectionItem(item)) pos = sectionPoint(st.doc, selected); // a section lands after the selected one, never inside it
-    return item.kind === "template" || item.kind === "block" ? insertReuse(item, pos, o) : insertItem(item, pos, o);
+    else if (!pos && isLayoutItem(item)) pos = layoutPoint(st.doc, selected, boot.kinds);
+    if (item.kind === "template" || item.kind === "block") return insertReuse(item, pos, o);
+    const ok = insertItem(item, pos, o);
+    if (ok && !o?.keepOpen) afterInsert(selected, { edit: o?.keyboard === false }); // a pointer click on a tile (addtab passes keyboard: e.detail === 0)
+    return ok;
   };
+  /** After an Insert-tab insert: once the frame has the node, scroll to it and flash it; a clicked Text or Heading then starts editing with its placeholder selected. */
+  function afterInsert(id, { edit = false } = {}) {
+    let touched = false; // the user pressed or typed in the host after the click: the edit must not take that focus
+    const touch = () => (touched = true);
+    // Armed inside the click handler, so the click's own pointerdown/keydown (already dispatched) cannot set it.
+    document.addEventListener("pointerdown", touch, true);
+    document.addEventListener("keydown", touch, true);
+    const disarm = () => {
+      document.removeEventListener("pointerdown", touch, true);
+      document.removeEventListener("keydown", touch, true);
+    };
+    // The palette repaints after an insert, so the clicked tile is gone and focus is on body: that, or still in the palette, is fine.
+    const focusFree = () => {
+      const a = document.activeElement;
+      return !a || a === document.body || !!a.closest("[data-hm-bs-palette]") || !a.closest("input, textarea, select, button, [contenteditable]");
+    };
+    renderer.idle().then(() => {
+      disarm();
+      if (selected !== id) return; // the user moved on
+      const n = find(st.doc, id);
+      if (!n) return;
+      const { sel, key } = frameRef(n, locate(st.doc, id));
+      canvas.reveal(key);
+      if (edit && !touched && focusFree() && (n.t === "text" || n.t === "heading") && ownsText(n)) canvas.edit(key, sel, { caret: "all" }); // the frame takes focus, typing replaces the placeholder
+    }).finally(disarm); // a rejected idle() leaves no listeners behind either
+  }
   // The left pane's tabs; the Insert tab's body is the lazy addtab.js, mounted the first time the tab shows.
   let palette = null;
   const paletteChunk = lazy(() =>

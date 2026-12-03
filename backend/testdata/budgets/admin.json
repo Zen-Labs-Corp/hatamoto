@@ -1,26 +1,26 @@
 {
   "metrics": {
     "admin_css_gzip": {
-      "value": 72162,
+      "value": 72242,
       "unit": "bytes",
       "tol_abs": 1024
     },
     "canvas_host_gzip": {
-      "value": 8844,
+      "value": 9169,
       "unit": "bytes",
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 110545,
+      "value": 111507,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 110685
+      "cap": 111647
     },
     "editor_js_total_gzip": {
-      "value": 305619,
+      "value": 306748,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 306643
+      "cap": 306888
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,14 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder Layers panel (part 1): navigator rows, thumbnails and caption; editor_js_first_gzip 103783 -> 104404, editor_js_total_gzip 274966 -> 275587, measured",
-      "date": "2026-11-03"
-    },
-    {
-      "reason": "builder Layers panel (part 1): field selection, inspector field mode and the canvas field outline; editor_js_first_gzip 104404 -> 106251, editor_js_total_gzip 275587 -> 278389, measured",
-      "date": "2026-11-03"
-    },
     {
       "reason": "builder Layers panel (part 1): Pages tab (lazy), solid row and Layers CSS; editor_js_first_gzip 106251 -> 106337, editor_js_total_gzip 278389 -> 279460, admin_css_gzip 64038 -> 64406, canvas_host_gzip 8050 -> 8410 (canvas field outline), measured",
       "date": "2026-11-03"
@@ -126,6 +118,22 @@
     },
     {
       "reason": "text editing: Enter split, click and drag to edit: editor_js_first_gzip 109993 -> 110545, cap 110133 -> 110685 (140 B headroom kept); editor_js_total_gzip 304064 -> 305619, cap 305088 -> 306643 (1 KiB headroom kept), canvas_host_gzip 8773 -> 8844, admin_css_gzip 71751 -> 72162, measured",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "Insert tab review fixes (focus guard on the post-insert edit, reduced-motion reveal, padding wake): editor_js_first_gzip 111145 -> 111336, cap 111285 -> 111476 (140 B headroom kept); editor_js_total_gzip 306308 -> 306577, canvas_host_gzip 9106 -> 9169, measured",
+      "date": "2026-12-03"
+    },
+    {
+      "reason": "post-insert edit focus guard no longer needs the clicked tile: editor_js_first_gzip 111336 -> 111507, cap 111476 -> 111647; editor_js_total_gzip 306577 -> 306748, cap 306643 -> 306888 (140 B headroom kept), measured",
       "date": "2026-12-03"
     }
   ]

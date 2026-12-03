@@ -123,33 +123,20 @@ test("the toolbar is built once and survives mark redraws (hover, selection, lay
   assert.equal(bar.hidden, false);
 });
 
-test("the toolbar hint under the formatting bar moves down when the link row opens", async () => {
-  let watch = null;
-  const seen = [];
-  globalThis.requestAnimationFrame = () => {}; // the chunk looks once more a frame later; here the test drives it
-  globalThis.ResizeObserver = class { constructor(f) { watch = f; } observe(e) { seen.push(e); } disconnect() {} };
+test("the element toolbar is hidden while the selected node's text is edited, and the size badge until a padding drag", async () => {
   const { host, canvas } = rig({ nodeLabel: (id, _k, t) => t, onAction() {} });
-  const fmt = { offsetTop: 40, offsetHeight: 30 }; // the formatting bar under the element: one row
-  canvas.stage.querySelector = (q) => (q === ".hm-pe__fmt:not([hidden])" ? fmt : null);
   const box = { x: 0, y: 0, w: 100, h: 20 };
   dom.deliver(host, { hm: 2, type: "layout", docH: 400, main: { x: 0, y: 0, w: 100, h: 400 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", ...box }, { id: "h1", k: "n", t: "heading", p: "s1", ...box }] });
   dom.deliver(host, { hm: 2, type: "select", id: "h1", k: "n", shift: false, ctrl: false });
-  dom.deliver(host, { hm: 2, type: "selection", id: "h1", k: "n", prop: "html", rect: { x: 1, y: 1, w: 5, h: 5 }, marks: [] });
   await new Promise((r) => setTimeout(r, 150)); // the toolbar is a lazy chunk
-  let bar = null;
-  const walk = (e) => { if (e.attrs?.["data-hm-pe-toolbar"] !== undefined) bar = e; (e.children ?? []).forEach(walk); };
-  walk(canvas.stage);
-  assert.ok(bar && watch, "the toolbar mounted and watches the formatting bar");
-  assert.equal(seen.at(-1), fmt, "it watches the formatting bar's size");
-  Object.assign(bar, { offsetWidth: 200, offsetHeight: 20 });
-  watch();
-  const before = parseFloat(bar.style.top);
-  assert.ok(before >= 40 + 30, `the hint starts below the one-row formatting bar, at ${before}`);
-  fmt.offsetHeight = 90; // the link row opened
-  watch();
-  assert.ok(parseFloat(bar.style.top) >= 40 + 90, `the hint starts below the taller formatting bar, at ${bar.style.top}`);
-  delete globalThis.ResizeObserver;
-  delete globalThis.requestAnimationFrame;
+  const named = (attr) => { let hit = null; const walk = (e) => { if (e.attrs?.[attr] !== undefined) hit = e; (e.children ?? []).forEach(walk); }; walk(canvas.stage); return hit; };
+  const bar = named("data-hm-pe-toolbar");
+  assert.equal(bar.hidden, false, "shown on a selection");
+  assert.equal(named("data-hm-pe-size").hidden, true, "no size badge at rest");
+  dom.deliver(host, { hm: 2, type: "selection", id: "h1", k: "n", prop: "html", rect: { x: 1, y: 1, w: 5, h: 5 }, marks: [] });
+  assert.equal(bar.hidden, true, "hidden while typing");
+  dom.deliver(host, { hm: 2, type: "textend", id: "h1", k: "n", prop: "html" });
+  assert.equal(bar.hidden, false, "back after the edit");
 });
 
 test("a k key reaches onKey with the edit state: in a text edit it is the link, otherwise the command palette", () => {
@@ -306,7 +293,7 @@ test("the strip carries no device band label (the inspector context line shows t
   assert.ok(!strip.children.some((c) => c.attrs.class === "hm-pe__bandlabel"), "no band label element");
 });
 
-test("a selected element carries four corner squares and its mono name tag; a field outline carries neither", () => {
+test("a selected element carries its mono name tag and no corner squares; a field outline carries neither", () => {
   const { host, canvas } = rig({ nodeLabel: (_id, _k, t) => `Label ${t}`, sectionLabel: () => "Hero" });
   const box = { x: 0, y: 0, w: 100, h: 20 };
   const layout = (field) => ({ hm: 2, type: "layout", docH: 400, main: { x: 0, y: 0, w: 100, h: 400 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", ...box }, { id: "h1", k: "n", t: "heading", p: "s1", ...box }], ...(field && { field }) });
@@ -314,7 +301,7 @@ test("a selected element carries four corner squares and its mono name tag; a fi
   dom.deliver(host, layout());
   dom.deliver(host, { hm: 2, type: "select", id: "h1", k: "n", shift: false, ctrl: false });
   const kids = outline("hm-pe__outline").children;
-  assert.deepEqual(kids.filter((c) => c.attrs.class === "hm-pe__hdl").map((c) => c.attrs["data-corner"]), ["nw", "ne", "sw", "se"]);
+  assert.equal(kids.filter((c) => c.attrs.class === "hm-pe__hdl").length, 0);
   const tag = kids.find((c) => c.attrs.class === "hm-pe__tag hm-pe__tag--sel");
   assert.equal(tag.textContent, "Label heading");
   canvas.setSelectedNode("s1", { sel: "section" });
@@ -366,4 +353,40 @@ test("clearing the selection tells the frame to deselect", () => {
   const before = frame.posted.length;
   canvas.setSelectedNode(null);
   assert.deepEqual(frame.posted.slice(before), [{ hm: 2, type: "deselect" }]);
+});
+
+test("reveal flashes a just-inserted node once, when a layout holds it", () => {
+  const { host, canvas } = rig();
+  const flashes = () => { const out = []; const walk = (e) => { if (e.attrs?.class === "hm-pe__flash") out.push(e); (e.children ?? []).forEach(walk); }; walk(host); return out; };
+  const layoutWith = (...ids) => ({ hm: 2, type: "layout", docH: 400, main: { x: 0, y: 0, w: 100, h: 400 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", x: 0, y: 0, w: 100, h: 400 }, ...ids.map((id, i) => ({ id, k: "n", t: "text", p: "s1", x: 10, y: 20 * (i + 1), w: 50, h: 18 }))] });
+  dom.deliver(host, layoutWith());
+  canvas.reveal("h9");
+  assert.equal(flashes().length, 0, "the layout does not hold it yet");
+  dom.deliver(host, layoutWith("h9"));
+  assert.equal(flashes().length, 1);
+  const s = flashes()[0].style.cssText;
+  assert.match(s, new RegExp(`left:${10 * canvas.scale}px`));
+  assert.match(s, new RegExp(`width:${50 * canvas.scale}px`));
+  dom.deliver(host, layoutWith("h9"));
+  assert.equal(flashes().length, 1, "once");
+});
+
+test("reveal scrolls smoothly, but jumps when the user prefers reduced motion", () => {
+  const was = globalThis.matchMedia;
+  try {
+    const behaviours = [];
+    for (const reduce of [false, true]) {
+      globalThis.matchMedia = (q) => ({ matches: reduce && q.includes("prefers-reduced-motion") });
+      const { host, canvas } = rig();
+      host.clientHeight = 100;
+      host.scrollTop = 0;
+      host.scrollTo = (o) => behaviours.push(o.behavior);
+      dom.deliver(host, { hm: 2, type: "layout", docH: 900, main: { x: 0, y: 0, w: 100, h: 900 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", x: 0, y: 0, w: 100, h: 900 }, { id: "h9", k: "n", t: "text", p: "s1", x: 10, y: 700, w: 50, h: 18 }] });
+      canvas.reveal("h9");
+      dom.deliver(host, { hm: 2, type: "layout", docH: 900, main: { x: 0, y: 0, w: 100, h: 900 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", x: 0, y: 0, w: 100, h: 900 }, { id: "h9", k: "n", t: "text", p: "s1", x: 10, y: 700, w: 50, h: 18 }] });
+    }
+    assert.deepEqual(behaviours, ["smooth", "auto"]);
+  } finally {
+    globalThis.matchMedia = was;
+  }
 });

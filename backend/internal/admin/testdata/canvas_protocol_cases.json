@@ -3183,6 +3183,18 @@
    }
   },
   {
+   "name": "out edit caret all",
+   "dir": "out",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "caret": "all"
+   }
+  },
+  {
    "name": "out edit bad caret",
    "dir": "out",
    "valid": false,

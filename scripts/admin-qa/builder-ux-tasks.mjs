@@ -245,6 +245,12 @@ async function seed(p, keys) {
     await tileFor(p, k).click();
     await p.waitForFunction((n) => JSON.stringify(window.__hmBuilder.doc()).length > n, before, { timeout: 5000 });
     await settle(p, 300);
+    // A clicked Text or Heading starts a canvas edit: a click on the Navigator tab (not Escape, which reverts) ends it.
+    if (k === "text" || k === "heading") {
+      await (await frame(p).catch(() => null))?.waitForFunction(() => document.querySelector("[contenteditable]"), null, { timeout: 2000 }).catch(() => {});
+      await showNav(p);
+      await settle(p, 200);
+    }
   }
 }
 // Reload so nothing is selected and the history is empty, with the Navigator tab showing.
@@ -478,7 +484,7 @@ T.T4 = {
     await toNavigator(a);
     await a.click(row(p, first.id));
     await toInspector(a);
-    await a.click(p.getByRole("tab", { name: "Style" }));
+    await a.click(p.getByRole("tab", { name: "Design" }));
     await p.locator('[data-hm-bs-panel] select[aria-label="State"]').selectOption("hover");
     const effects = p.locator("[data-hm-bs-panel] .hm-bs-grp__t", { hasText: "Effects" });
     if ((await effects.getAttribute("aria-expanded")) === "false") await a.click(effects); // open already in some states
@@ -499,7 +505,6 @@ T.T4 = {
     await treeTo(a, first.id);
     await a.press("Enter");
     await a.tabTo(() => document.activeElement?.getAttribute("role") === "tab", null, 20, "Shift+Tab");
-    await a.press("ArrowRight"); // Style
     await a.tabTo(() => document.activeElement?.getAttribute("aria-label") === "State");
     await a.press("ArrowDown"); // Hover
     await a.tabTo(() => document.activeElement?.classList.contains("hm-bs-grp__t") && /Effects/.test(document.activeElement.textContent));
@@ -551,7 +556,7 @@ T.T5 = {
     await toNavigator(a);
     await a.click(await rowOfKind(p, "heading"));
     await toInspector(a);
-    await a.click(p.getByRole("tab", { name: "Style" }));
+    await a.click(p.getByRole("tab", { name: "Design" }));
     await a.click(p.locator("button.hm-bs-grp__t", { hasText: /^Layout/ })); // a heading starts with the Layout group closed
     await a.click(p.locator("[data-hm-bs-panel] .hm-bs-showon label", { hasText: "Phone" }));
     await settle(p, 250);
@@ -858,7 +863,7 @@ T.T10 = {
       need(crumbs.length >= 5 && crumbs[0] === "Page" && crumbs.at(-1) === "Heading", "breadcrumbs: " + crumbs.join(" > "));
     }
     await toInspector(a);
-    await a.click(p.getByRole("tab", { name: "Style" }));
+    await a.click(p.getByRole("tab", { name: "Design" }));
     await a.click(p.locator("button.hm-bs-grp__t", { hasText: /^Spacing/ })); // a heading starts with Spacing closed
     await a.click(p.locator('[data-hm-bs-panel] [aria-label^="Padding top"]'));
     await a.type("20");
@@ -870,7 +875,6 @@ T.T10 = {
     await treeTo(a, (await nodes(p)).find((n) => n.t === "heading").id);
     await a.press("Enter");
     await a.tabTo(() => document.activeElement?.getAttribute("role") === "tab", null, 20, "Shift+Tab"); // back to the tab list
-    await a.press("ArrowRight"); // Style
     await a.tabTo(() => document.activeElement?.classList.contains("hm-bs-grp__t") && /^Spacing/.test(document.activeElement.textContent));
     await a.press("Enter");
     await a.tabTo(() => /^Padding top/.test(document.activeElement?.getAttribute("aria-label") ?? ""));
@@ -1285,6 +1289,8 @@ await check("add-tab-compact: one short Sections row with a toggle, blocks in vi
   await main.waitForFunction(() => window.__hmBuilder.doc().nodes.length > 0, null, { timeout: 5000 });
   const t = (await doc(main)).nodes[0].t;
   need(t === "heading", "he + Enter inserted " + t);
+  await settle(main, 800); // a keyboard insert never starts the text edit (only a pointer click on a tile does)
+  need(!(await (await frame(main)).evaluate(() => !!document.querySelector("[contenteditable]"))), "a keyboard insert started a canvas text edit");
   await drop(main, id);
   return `${n} pattern tiles, Heading in view, he + Enter inserted ${t}`;
 });
@@ -1548,7 +1554,7 @@ await check("axe: builder with a selection", async () => {
   return axeOn(ax, "builder with a selection");
 });
 await check("axe: Style tab (State, groups, source chips, Show on, box model)", async () => {
-  await ax.getByRole("tab", { name: "Style" }).click();
+  await ax.getByRole("tab", { name: "Design" }).click();
   await settle(ax, 300);
   try { return await axeOn(ax, "Style tab"); } finally { await ax.getByRole("tab", { name: "Content" }).click(); }
 });
@@ -1625,7 +1631,7 @@ await check("shell-dark: dark theme reads (axe colour contrast on the shell, the
   await (await rowOfKind(d, "heading")).click();
   await device(d, "md").click();
   // the Style tab in dark: State switch (pressed option), source chips, Show on switches, box-model link toggles
-  await d.getByRole("tab", { name: "Style" }).click();
+  await d.getByRole("tab", { name: "Design" }).click();
   await settle(d, 300);
   const rs = await axeOn(d, "dark mode style tab");
   await d.keyboard.press("Control+k");

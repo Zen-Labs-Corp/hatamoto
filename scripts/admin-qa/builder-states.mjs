@@ -54,7 +54,7 @@ async function selectCardAndStyle() {
   await p.keyboard.type("heading"); await settle();
   await press("ArrowDown"); await press("Enter"); await settle(500);
   await p.locator('[data-hm-bs-ltab="nav"]').click(); // the Insert tab hides the tree: back to the Navigator for the row clicks
-  await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Style" }).click(); await settle();
+  await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Design" }).click(); await settle();
 }
 
 await check("State switch by keyboard: Tab reaches the State select, ArrowDown selects Hover and the canvas forces it", async () => {
@@ -133,14 +133,14 @@ await check("selection change and tab change clear the State and the force", asy
   await p.keyboard.type("heading"); await settle();
   await press("ArrowDown"); await press("Enter"); await settle(500);
   await p.locator('[data-hm-bs-ltab="nav"]').click();
-  await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Style" }).click(); await settle();
+  await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Design" }).click(); await settle();
   let checked = await stateNow();
   if (checked.trim() !== "Normal" || (await forced()) !== null) throw new Error(`after selection: state ${checked}, force ${await forced()}`);
   await setState("hover");
   if ((await forced()) === null) throw new Error("Hover did not force the second element");
   await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Content" }).click(); await settle(300);
   if ((await forced()) !== null) throw new Error("force kept on the Content tab");
-  await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Style" }).click(); await settle(300);
+  await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Design" }).click(); await settle(300);
   checked = await stateNow();
   if (checked.trim() !== "Normal") throw new Error("State is " + checked + " after the tab round trip");
   return "Normal, no force";

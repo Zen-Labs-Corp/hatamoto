@@ -22,12 +22,10 @@
 .hm-pe__marks { position: absolute; inset: 0; pointer-events: none; }
 .hm-pe__outline { position: absolute; left: 0; right: 0; border: 2px solid var(--color-accent); border-radius: var(--radius-sm); pointer-events: none; }
 .hm-pe__hover { position: absolute; border: 1px solid var(--color-accent); pointer-events: none; }
-/* Selection corners: 8px squares centred on the outline's corners. */
-.hm-pe__hdl { position: absolute; box-sizing: border-box; width: 8px; height: 8px; background: var(--surface); border: 1.5px solid var(--color-accent); border-radius: var(--radius-2xs); pointer-events: none; }
-.hm-pe__hdl[data-corner^="n"] { top: -5px; }
-.hm-pe__hdl[data-corner^="s"] { bottom: -5px; }
-.hm-pe__hdl[data-corner$="w"] { left: -5px; }
-.hm-pe__hdl[data-corner$="e"] { right: -5px; }
+/* A just-inserted element flashes once (host.js reveal): a tint that fades; at rest it is transparent, so reduced motion shows nothing. */
+.hm-pe__flash { position: absolute; pointer-events: none; border-radius: var(--radius-sm); opacity: 0; background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: 0 0 0 2px var(--color-accent); }
+@media (prefers-reduced-motion: no-preference) { .hm-pe__flash { animation: hm-pe-flash 0.6s var(--ease); } }
+@keyframes hm-pe-flash { from { opacity: 1; } to { opacity: 0; } }
 /* Canvas-only aliases: the guide pink and the always-dark surface of the floating toolbar (it must not flip with the theme). */
 .hm-pe, .hm-pe__stage { --pe-guide-pad: var(--color-guide-pad); --pe-ui-bg: var(--color-inverse-bg); --pe-ui-fg: var(--color-inverse-fg); --pe-ui-muted: var(--color-inverse-muted); --pe-ui-hover: var(--color-inverse-hover); }
 /* The element toolbar floats outside the element (built once, moved by place(), sits inside the top edge when there is no room: [data-inside]); its buttons take clicks, the gaps do too, so it never lets a press through to text under it. */
@@ -87,6 +85,9 @@
 .hm-pe__padh:hover::after { opacity: 1; transform: scale(1.15); }
 .hm-pe__padh:focus-visible { outline: none; } /* the ring goes on the visible pill, not the 44px target */
 .hm-pe__padh:focus-visible::after { opacity: 1; outline: var(--focus-ring); outline-offset: 2px; }
+.hm-pe__padh[data-rest] { opacity: 0; pointer-events: none; } /* until the pointer is over the padding (direct.js); still tabbable */
+.hm-pe__padh[data-rest]:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .hm-pe__padh { transition: opacity 0.12s var(--ease); } }
 .hm-pe__padbadge { position: absolute; transform: translate(-50%, -50%); padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-2xs); background: var(--pe-guide-pad); color: var(--color-paper); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: var(--weight-semibold); line-height: var(--leading-5); pointer-events: none; }
 .hm-pe__padbadge[hidden] { display: none; }
 /* "Add section" on a boundary: a 26px row centred on it, as wide as the owner section's content (direct.js sets left/width; the empty page keeps left/right 0), a 2px accent line and a compact "+" pill. The row itself never takes the pointer; only the pill does, and only while direct.js
@@ -105,7 +106,6 @@
 .hm-pe__gapline:focus-visible .hm-pe__pill { outline: var(--focus-ring); outline-offset: 2px; }
 @media (forced-colors: active) {
   .hm-pe__toolbar, .hm-pe__tag, .hm-pe__size, .hm-pe__padbadge, .hm-pe__pill { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
-  .hm-pe__hdl { background: Canvas; border-color: Highlight; }
   .hm-pe__padh::after { background: Highlight; border-color: Canvas; }
   .hm-pe__gapline::before { background: Highlight; }
   .hm-pe__hatch { background: none; border: 1px dashed Highlight; }

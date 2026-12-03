@@ -17,12 +17,13 @@ const { titleOf, placeBar, linkInput, isCollapsed, cmdsFor, HEADING_CMDS } = awa
 
 const box = { barW: 200, barH: 30, stageW: 800 };
 
-test("placeBar: above the selection, scaled", () => {
-  assert.deepEqual(placeBar({ rect: { x: 100, y: 200, w: 50, h: 20 }, scale: 0.5, ...box }), { top: 200 * 0.5 - 30 - 6, left: 50 });
+test("placeBar: centred above the selected range", () => {
+  assert.deepEqual(placeBar({ rect: { x: 400, y: 200, w: 100, h: 20 }, scale: 1, ...box }), { top: 164, left: 350 });
+  assert.deepEqual(placeBar({ rect: { x: 100, y: 200, w: 50, h: 20 }, scale: 0.5, ...box }), { top: 64, left: 0 });
 });
 
 test("placeBar: flips below when there is no room above", () => {
-  assert.deepEqual(placeBar({ rect: { x: 10, y: 20, w: 50, h: 20 }, scale: 1, ...box }), { top: 46, left: 10 });
+  assert.deepEqual(placeBar({ rect: { x: 10, y: 20, w: 50, h: 20 }, scale: 1, ...box }), { top: 46, left: 0 });
 });
 
 test("placeBar: stays inside the stage on the right and on the left", () => {
@@ -33,12 +34,36 @@ test("placeBar: stays inside the stage on the right and on the left", () => {
 test("placeBar: flips below and clamps against the visible part of a scrolled stage", () => {
   const view = { top: 300, height: 400 };
   // the element starts above the visible top: below it would still be above the view, so it is pulled into the view
-  assert.deepEqual(placeBar({ rect: { x: 10, y: 250, w: 50, h: 20 }, scale: 1, ...box, view }), { top: 300, left: 10 });
+  assert.deepEqual(placeBar({ rect: { x: 10, y: 250, w: 50, h: 20 }, scale: 1, ...box, view }), { top: 300, left: 0 });
   // room above inside the view: above
   assert.equal(placeBar({ rect: { x: 10, y: 500, w: 50, h: 20 }, scale: 1, ...box, view }).top, 464);
   // the element at the bottom edge with no room above it in the view: stays inside the view
   assert.equal(placeBar({ rect: { x: 10, y: 320, w: 50, h: 20 }, scale: 1, ...box, view }).top, 346);
   assert.equal(placeBar({ rect: { x: 10, y: 690, w: 50, h: 30 }, scale: 1, ...box, view: { top: 300, height: 400 } }).top, 654);
+});
+
+test("placeBar: clear of the range while there is room in view, inside the view when there is not", () => {
+  const view = { top: 300, height: 400 };
+  // a range that fills the view has no free spot in it: the bar stays inside the view
+  assert.deepEqual(placeBar({ rect: { x: 300, y: 305, w: 100, h: 370 }, scale: 1, ...box, view }), { top: 670, left: 250 });
+  assert.deepEqual(placeBar({ rect: { x: 300, y: 100, w: 100, h: 900 }, scale: 1, ...box, view }), { top: 670, left: 250 });
+  const cases = [
+    [{ x: 400, y: 200, w: 100, h: 20 }, 1, undefined],
+    [{ x: 100, y: 200, w: 50, h: 20 }, 0.5, undefined],
+    [{ x: 10, y: 20, w: 50, h: 20 }, 1, undefined],
+    [{ x: 10, y: 250, w: 50, h: 20 }, 1, view],
+    [{ x: 10, y: 320, w: 50, h: 20 }, 1, view],
+    [{ x: 300, y: 305, w: 100, h: 300 }, 1, view],
+  ];
+  for (const [rect, scale, v] of cases) {
+    const { top } = placeBar({ rect, scale, ...box, ...(v && { view: v }) });
+    assert.ok(top + 30 <= rect.y * scale || top >= (rect.y + rect.h) * scale, `clear of ${JSON.stringify(rect)}`);
+  }
+});
+
+test("the bar follows the selected range, not the element box", () => {
+  const src = readFileSync(new URL("../../../backend/web/admin/js/canvas/fmtbar.js", import.meta.url), "utf8");
+  assert.match(src, /placeBar\(\{ rect: sel\.rect,/);
 });
 
 test("linkInput applies what the shared href fixture allows and refuses everything it refuses", () => {

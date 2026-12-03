@@ -713,10 +713,13 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
   * **Insert** (lazy `addtab.js`, mounted on first open): a search field (focused), Recent (last inserts per user,
     `recent.js`), Patterns (one short row of four with "Show all patterns (N)", drawn thumbnails from `patterns.js`),
     then Layout, Elements, Content, Media, Interactive, Data and Blocks. Search ranks by name first (`search.js`). It is
-    inline, not a modal, so cards (and the blocks grid) can be dragged. Enter inserts the first tile, Shift+Enter inserts and keeps the
+    inline, not a modal, so cards (and the blocks grid) can be dragged: a pointer cursor and the line "Click to add, or drag onto the page" say both work. Enter inserts the first tile, Shift+Enter inserts and keeps the
     search open. The foot has Save as block… and Save as template… (`reuse.js`, with the name dialog `savedialog.js`).
   * Insert position (`insertPoint`): the "+" position through `insertAt`, else sections, patterns, components and templates go after the selected top-level section
-    (`sectionPoint`), blocks inside the selected container, and an empty or unselected page takes the end.
+    (`sectionPoint`), blocks inside the selected container, and an empty or unselected page takes the end. Layouts (Container and the Layout
+    group) also go after the selected top-level section (`layoutPoint`), and inside a selected container only when it is empty.
+    A clicked insert scrolls the new element into view and flashes it; a clicked Text or Heading then starts editing with its
+    placeholder selected, so typing replaces it. Keyboard inserts (Enter, Command-K, the slash menu), Shift+Enter and a drag do not start an edit.
 * **Command palette** (lazy `commandk.js`): `Ctrl/Cmd+K` anywhere except a canvas text edit, where it stays
   "insert link" (`resolveKey` returns `null` when `ctx.canvasText`; the bridge forwards the key from inside the canvas frame). A combobox over a listbox with
   `aria-activedescendant`: Recent, Patterns, Elements, Blocks and Commands (Undo, Redo, Desktop, Tablet, Phone, Show or

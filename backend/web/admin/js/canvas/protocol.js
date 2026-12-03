@@ -234,7 +234,7 @@ export function validToBridge(msg) {
     case "remove":
       return isNodeRef(msg.sel, msg.key);
     case "edit":
-      return isNodeRef(msg.sel, msg.key) && (msg.caret === undefined || msg.caret === "start");
+      return isNodeRef(msg.sel, msg.key) && (msg.caret === undefined || msg.caret === "start" || msg.caret === "all");
     case "setVar":
       return isNodeRef(msg.sel, msg.key) && okDecls(msg.decls);
     case "css":

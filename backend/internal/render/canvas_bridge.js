@@ -473,7 +473,7 @@
       case 'insert': return okHtml(m) && (m.css === undefined || okCSS(m.css)) && okPlace(m);
       case 'move': return subject && okPlace(m);
       case 'remove': return subject;
-      case 'edit': return subject && (m.caret === undefined || m.caret === 'start');
+      case 'edit': return subject && (m.caret === undefined || m.caret === 'start' || m.caret === 'all');
       case 'setVar': return subject && okDecls(m.decls);
       case 'css': return subject && okCSS(m.css);
       case 'select': return subject && typeof m.scrollIntoView === 'boolean';
@@ -1343,10 +1343,10 @@
         }
         return true;
       case 'edit':
-        if (editIn(find(m.sel, m.key), false) && m.caret === 'start') {
+        if (editIn(find(m.sel, m.key), false) && m.caret) {
           editAt = Date.now();
-          selectOffsets(editingProp, { s: 0, e: 0 });
-          if (pend && pend.s) insertTree(editingProp, [pend.s]);
+          if (m.caret === 'all') { var ar = doc.createRange(); ar.selectNodeContents(editingProp); var ag = doc.getSelection(); ag.removeAllRanges(); ag.addRange(ar); curOffsets(editingProp); }
+          else { selectOffsets(editingProp, { s: 0, e: 0 }); if (pend && pend.s) insertTree(editingProp, [pend.s]); }
         }
         pend = null;
         return true;

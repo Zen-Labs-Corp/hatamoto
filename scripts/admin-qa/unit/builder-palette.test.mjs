@@ -144,6 +144,23 @@ test("sectionPoint: end of the page, after the top-level section, whatever the d
   assert.deepEqual(P.sectionPoint(doc, "nope"), { parent: "", index: 2 });
 });
 
+test("layoutPoint: after the top-level section, inside only an empty container", () => {
+  const kinds = [{ kind: "container", children: true }, { kind: "heading" }];
+  const doc = { nodes: [{ id: "a", t: "container", c: [{ id: "leaf", t: "heading" }, { id: "e", t: "container" }] }, { id: "b", t: "container", c: [{ id: "x", t: "heading" }] }] };
+  assert.deepEqual(P.layoutPoint(doc, "b", kinds), { parent: "", index: 2 }, "non-empty container: after it");
+  assert.deepEqual(P.layoutPoint(doc, "leaf", kinds), { parent: "", index: 1 }, "deep leaf: after its section");
+  assert.deepEqual(P.layoutPoint(doc, "e", kinds), { parent: "e", index: 0 }, "empty nested container: inside");
+  assert.deepEqual(P.layoutPoint(doc, null, kinds), { parent: "", index: 2 }, "nothing selected: end of page");
+});
+
+test("isLayoutItem: Container and Layout widgets, not the slot or other kinds", () => {
+  assert.equal(P.isLayoutItem({ kind: "container", group: "Elements" }), true);
+  assert.equal(P.isLayoutItem({ kind: "columns", group: "Layout" }), true);
+  assert.equal(P.isLayoutItem({ kind: "slot", group: "Layout" }), false);
+  assert.equal(P.isLayoutItem({ kind: "text", group: "Elements" }), false);
+  assert.equal(P.isLayoutItem({ kind: "component", group: "Patterns" }), false);
+});
+
 test("insertSplit: patterns are sections, native groups blocks, plugin widgets and saved blocks the rest", () => {
   const items = [
     ...P.itemsOf([{ kind: "container", children: true }, { kind: "heading" }, { kind: "chart", group: "Plugin widgets" }], sections),

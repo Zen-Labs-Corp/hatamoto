@@ -42,7 +42,8 @@ export function mountPalette(root, { kinds, sections, onInsert, announce = () =>
     // The insert asks the Navigator to focus the new row on the next frame; a hidden tab cannot take focus, so a keyboard insert shows it.
     if (o.keyboard && !o.keepOpen) root.closest("[data-hm-builder]")?.querySelector('[data-hm-bs-ltab="nav"]')?.click();
   };
-  root.append(h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: "hm-bs-pal-q", text: "Search blocks and sections" }), search), list);
+  const hint = h("p", { class: "hm-bs-pal__sub", "data-hm-bs-pal-hint": "", text: "Click to add, or drag onto the page" });
+  root.append(h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: "hm-bs-pal-q", text: "Search blocks and sections" }), search), hint, list);
 
   const btn = (i, cls, ...kids) => h("button", { type: "button", class: cls, "data-pal": i.key, title: whereText(i) }, ...kids);
   const tile = (i) => h("li", {}, btn(i, "hm-bs-pal__item", h("span", { class: "hm-bs-pal__n", text: i.name })));

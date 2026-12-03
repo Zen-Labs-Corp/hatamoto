@@ -1,5 +1,5 @@
-// Builder canvas direct manipulation, by mouse: the padding handles of a selected section (aria-labels, size badge, dark
-// toolbar with its chip), a drag with the hatch and value badge and ONE undo entry, Shift snap to 8, Alt for the opposite side,
+// Builder canvas direct manipulation, by mouse: the padding handles of a selected section (aria-labels, no corner squares or size badge at rest, dark
+// toolbar with its chip), a drag with the W × H badge, the hatch and the value badge and ONE undo entry, Shift snap to 8, Alt for the opposite side,
 // undo/redo, the Tablet drag writing only md, the "↑ parent" toolbar button, the hover outline with its name tag, the boundary
 // compact "+" boundary control opening the picker at its index, and in-place heading edit kept across a click away.
 //
@@ -145,7 +145,17 @@ async function dragHandle(side, d, { shift = false, alt = false, hold = false } 
   const hb = await padh(side).boundingBox();
   const x = hb.x + hb.width / 2, y = hb.y + hb.height / 2;
   const vertical = side === "top" || side === "bottom";
-  await p.mouse.move(x, y);
+  // The handles rest until the pointer is over the padding: wake them beside the handle (clear of the "+" at the child's edge), then move onto it.
+  await p.mouse.move(100, 500, { steps: 3 }); // off the canvas first: the frame reports a hover only when the pointer changes node
+  await settle(200);
+  const wx = vertical ? x - 140 : x, wy = vertical ? y : y - 140;
+  for (let i = 0; i <= 8; i++) { await p.mouse.move(wx + (vertical ? i * 6 : 0), wy + (vertical ? 0 : i * 6)); await settle(60); }
+  const awake = p.locator(`[data-hm-pe-padh][data-side="${side}"]:not([data-rest])`);
+  if (!(await awake.waitFor({ state: "attached", timeout: 2000 }).then(() => true, () => false))) { // a narrow stage (Tablet): the keyboard reveals it the same way
+    await padh(side).focus();
+    await awake.waitFor({ state: "attached", timeout: 3000 });
+  }
+  await p.mouse.move(x, y, { steps: 6 });
   if (process.env.QA_VERBOSE) console.log("  handle", side, JSON.stringify(hb), "top element", await p.evaluate(([a, c]) => { const e = document.elementFromPoint(a, c); return e && e.tagName + "." + e.className; }, [x, y]));
   if (alt) await p.keyboard.down("Alt");
   await p.mouse.down();
@@ -157,6 +167,7 @@ async function dragHandle(side, d, { shift = false, alt = false, hold = false } 
   await p.mouse.up();
   if (shift) await p.keyboard.up("Shift");
   if (alt) await p.keyboard.up("Alt");
+  await p.evaluate(() => document.activeElement?.blur?.()); // the handle keeps focus after a press: a later hover must not be read as keyboard use
   await settle(500);
 }
 
@@ -176,16 +187,27 @@ await check("setup: open the page, remember its document and status, insert a sc
   await settle(900);
   head = flat([(await tops())[0]]).find((n) => n.t === "heading");
   if (!head) throw new Error("no heading in the scratch section");
+  // The handles wake over the section's padding only, so the scratch section gets some (the inspector's box model, as a user would).
+  await row(sec.id).click();
+  await settle(500);
+  await p.locator('[data-hm-bs-panel] [role="tab"][data-tab="style"]').first().click();
+  for (const side of ["top", "bottom"]) {
+    const f = p.locator(`.hm-bs-bm__p input[data-side="${side}"]`).first();
+    await f.waitFor({ state: "visible", timeout: 3000 });
+    await f.fill("48");
+    await f.press("Enter");
+    await f.blur();
+    await settle(300);
+  }
   return `scratch section ${sec.id}, heading ${head.id}; status "${startStatus}"`;
 });
 
 let top0 = 0;
-await check("A1 select a section on the canvas: 4 padding handles with aria-labels, 'W × H' badge, dark toolbar with the chip name", async () => {
+await check("A1 select a section on the canvas: 4 padding handles with aria-labels, no size badge or corner squares at rest, dark toolbar with the chip name", async () => {
   await selectOnCanvas(sec.id);
   const labels = await p.locator("[data-hm-pe-padh]:not([hidden])").evaluateAll((hs) => hs.map((h) => `${h.dataset.side}=${h.getAttribute("aria-label")}`));
   if (labels.length !== 4 || !labels.every((l) => /^(\w+)=[A-Z]\w+ padding, \d+px$/.test(l))) throw new Error("handles: " + labels.join("|"));
-  const size = (await p.locator("[data-hm-pe-size]").first().textContent()).trim();
-  if (!/^\d+ × \d+$/.test(size)) throw new Error(`size badge reads "${size}"`);
+  if (await p.locator("[data-hm-pe-size]:not([hidden])").count()) throw new Error("the W × H badge shows at rest: it belongs to a padding drag");
   const tb = p.locator("[data-hm-pe-toolbar]");
   await tb.waitFor({ state: "visible", timeout: 3000 });
   const bg = await tb.evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -193,19 +215,14 @@ await check("A1 select a section on the canvas: 4 padding handles with aria-labe
   if ((0.299 * r + 0.587 * g + 0.114 * bl) > 60) throw new Error("toolbar is not dark: " + bg);
   const chip = (await p.locator("[data-hm-pe-toolbar] .hm-pe__tname").textContent()).trim();
   if (!chip) throw new Error("the toolbar chip has no name");
-  // The selection: 4 corner squares, the accent W × H badge centred under it, a mono name tag, the toolbar above (or just inside) the outline, no "Add section" line on show.
+  // The selection: no corner squares, a mono name tag, the toolbar clear of the outline (above, below when there is no room), no "Add section" line on show.
   const outline = p.locator(".hm-pe__outline").first();
-  if ((await outline.locator(".hm-pe__hdl").count()) !== 4) throw new Error("the selection has no 4 corner squares");
+  if ((await p.locator(".hm-pe__hdl").count()) !== 0) throw new Error("the selection draws corner squares");
   const ob = await outline.boundingBox();
-  const sb = await p.locator("[data-hm-pe-size]").first().boundingBox();
-  if (Math.abs(sb.x + sb.width / 2 - (ob.x + ob.width / 2)) > 4) throw new Error(`the size badge is not centred under the selection (${(sb.x + sb.width / 2).toFixed(0)} vs ${(ob.x + ob.width / 2).toFixed(0)})`);
-  const badgeBg = await p.locator("[data-hm-pe-size]").first().evaluate((e) => getComputedStyle(e).backgroundColor);
-  const accent = await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--color-accent)"; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; });
-  if (badgeBg !== accent) throw new Error(`the size badge is ${badgeBg}, not the accent ${accent}`);
   const tagFont = await outline.locator(".hm-pe__tag").first().evaluate((e) => getComputedStyle(e).fontFamily);
   if (!/mono|menlo|consolas|courier/i.test(tagFont)) throw new Error(`the selection name tag is not mono: ${tagFont}`);
   const tbb = await tb.boundingBox();
-  if (tbb.y > ob.y + 40) throw new Error(`the toolbar is below the top of the selection (${tbb.y.toFixed(0)} vs ${ob.y.toFixed(0)})`);
+  if (tbb.x < ob.x + ob.width && ob.x < tbb.x + tbb.width && tbb.y < ob.y + ob.height && ob.y < tbb.y + tbb.height) throw new Error(`the toolbar ${JSON.stringify(tbb)} overlaps the selection outline ${JSON.stringify(ob)}`);
   const nav = await row(sec.id).boundingBox();
   await p.mouse.move(nav.x + nav.width / 2, nav.y + nav.height / 2, { steps: 5 }); // off the canvas: the click that selected the section left the pointer on it
   await settle(300);
@@ -214,7 +231,7 @@ await check("A1 select a section on the canvas: 4 padding handles with aria-labe
   await p.locator('[role="tab"][data-tab="style"]').first().click().catch(() => {}); // the inspector's padding fields
   await settle(400);
   await shot("section-selected.png");
-  return `${labels.join(", ")}; badge "${size}"; toolbar ${bg}; chip "${chip}"`;
+  return `${labels.join(", ")}; no badge or corners at rest; toolbar ${bg}; chip "${chip}"`;
 });
 
 // The selected section's two edge pills while it is hovered, against everything else drawn on those edges.
@@ -331,6 +348,13 @@ await check("A1 drag the top handle +40 px: value badge + hatch during the drag,
   const badge = p.locator("[data-hm-pe-padbadge]:not([hidden])");
   if (!(await badge.count())) throw new Error("no value badge during the drag");
   const shown = (await badge.textContent()).trim();
+  const size = p.locator("[data-hm-pe-size]:not([hidden])");
+  if ((await size.count()) !== 1) throw new Error("the W × H badge is not shown during the drag");
+  const sizeText = (await size.textContent()).trim();
+  if (!/^\d+ × \d+$/.test(sizeText)) throw new Error(`size badge reads "${sizeText}"`);
+  const badgeBg = await size.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const accent = await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--color-accent)"; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; });
+  if (badgeBg !== accent) throw new Error(`the size badge is ${badgeBg}, not the accent ${accent}`);
   const hatch = p.locator("[data-hm-pe-hatch]:not([hidden])");
   if (!(await hatch.count())) throw new Error("no hatch during the drag");
   const seen = await hatch.first().evaluate((e) => ({ op: getComputedStyle(e).opacity, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }));
@@ -437,6 +461,8 @@ await check("A3 block selected: toolbar shows '↑ <section>' and a click select
 await check("A4 hover another element: outline + name tag", async () => {
   await p.locator("[data-hm-pe-strip] .hm-pe__crumb").first().click().catch(() => {}); // nothing selected: the tag shows on a hover
   await settle(300);
+  await pointOf(head.id, 0.3, 0.5); // scrolls the heading into view; read the point again once the pane has stopped
+  await settle(800);
   const at = await pointOf(head.id, 0.3, 0.5);
   await p.mouse.move(at.x - 30, at.y - 10);
   await p.mouse.move(at.x, at.y, { steps: 5 });
