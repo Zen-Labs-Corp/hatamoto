@@ -337,14 +337,18 @@ and point `HATAMOTO_REGISTRY_URL` at it.
 
 ## First-party plugins
 
-One integration ships as a signed plugin instead of core code. It lives in the
-`Zen-Labs-Corp/hatamoto-first-party` monorepo, which is its source of record, and
-is listed in the plugins repository by a manifest with `"tier": "first-party"`
-(no `author`), like every other plugin:
+The plugins the core team maintains live in the
+`Zen-Labs-Corp/hatamoto-first-party` monorepo, which is their source of record (one
+folder per plugin under `plugins/`), and are listed in the plugins repository by
+manifests with `"tier": "first-party"` (no `author`), like every other plugin.
 
-| Plugin | Repository | What it does |
-|---|---|---|
-| `searchconsole` | [Zen-Labs-Corp/hatamoto-first-party/plugins/searchconsole](https://github.com/Zen-Labs-Corp/hatamoto-first-party/tree/main/plugins/searchconsole) | Google Search Console: OAuth, sites, sitemap submit, URL inspection, daily performance import |
+Their names are in `backend/internal/packages/first_party_plugins.txt`, one per line.
+That file is the rule on both sides: core classifies a plugin on the list that a
+first-party key signed as first-party (so the owner may grant it `site.scripts` and
+`builder.island`; every other plugin signed by that key gets the community policy), and
+`registry/build-community.sh` reserves every name on it for a first-party manifest from
+an allowed owner and refuses the first-party tier for a name that is not on it. Adding a
+plugin to the monorepo means adding its name to the file in a reviewed core commit.
 
 Google Tag Manager was a first-party plugin too. It and the former Google Analytics plugin are built into core now (Settings > Privacy & tracking > Tracking) and their names are reserved.
 
@@ -356,8 +360,8 @@ Its source is the reference for real-world plugins. The `tier` is only the
 label in the plugin directory: `registry/build-community.sh` accepts it for a
 repository owner listed in `FIRST_PARTY_OWNERS` (the Makefile fixes it to
 `zenlabscorp Zen-Labs-Corp` (the first only until the plugin manifests move) with `override`, so an environment variable cannot widen it; to change it, edit that line in a reviewed commit) and refuses it, never downgrading silently, for anyone else; the
-name `searchconsole` is reserved for it. Trust is the signature, not
-the label.
+names in `first_party_plugins.txt` are reserved for it. Trust is the signature and
+that list, not the label.
 
 `make registry COMMUNITY_DIR=<plugins clone>` builds every manifest and the signed
 index into `registry/` (`registry/packages/*.hmp`, `registry/registry.json`; see

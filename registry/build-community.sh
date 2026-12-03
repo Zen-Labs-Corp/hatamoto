@@ -73,7 +73,8 @@
 #     loudly). Escape hatch for a pinned commit that no longer exists upstream.
 #   FIRST_PARTY_OWNERS="a b"      GitHub owners whose manifests may carry "tier": "first-party"
 #     (space separated, compared case-insensitively; default empty = nobody). The name
-#     searchconsole is reserved for first-party manifests from these owners; webhooks, hello,
+#     names in backend/internal/packages/first_party_plugins.txt are reserved for first-party
+#     manifests from these owners, and only they may carry the tier; webhooks, hello,
 #     gtm and google-analytics are reserved for everyone (core ships webhooks and the gtm and
 #     google-analytics tracking tags, hello is the example).
 # Environment (tests only; honoured only when this script is run directly by the tests,
@@ -153,6 +154,11 @@ repo_owner() {
   printf '%s' "$o" | tr '[:upper:]' '[:lower:]'
 }
 # owner_allowed <lowercase-owner>
+# first_party_name <name>: on core's first-party plugin list (one file, read by core and this build).
+fp_list="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/backend/internal/packages/first_party_plugins.txt"
+[ -r "$fp_list" ] || { echo "build-community: missing $fp_list" >&2; exit 2; }
+mapfile -t fp_names < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$fp_list" | grep -v '^$')
+first_party_name() { local w; for w in "${fp_names[@]}"; do [ "$w" = "$1" ] && return 0; done; return 1; }
 owner_allowed() { local w; for w in ${fp_owners[@]+"${fp_owners[@]}"}; do [ "$w" = "$1" ] && return 0; done; return 1; }
 
 # field <file> <key>: the string value, or empty when absent or not a string.
@@ -554,11 +560,15 @@ for f in ${manifests[@]+"${manifests[@]}"}; do
   owner_allowed "$(repo_owner "$repo")" && owner_ok=1
   case $name in
     webhooks|hello|gtm|google-analytics) die "$name: name is reserved" ;;
-    searchconsole) { [ -n "$tier" ] && [ -n "$owner_ok" ]; } || die "$name: name is reserved for a first-party plugin from an allowed owner" ;;
   esac
+  if first_party_name "$name"; then
+    { [ -n "$tier" ] && [ -n "$owner_ok" ]; } || die "$name: name is reserved for a first-party plugin from an allowed owner"
+  fi
   if [ -n "$tier" ]; then
     [ -n "$owner_ok" ] || die "$name: tier first-party is not allowed for the owner of $repo"
     ! jq -e 'has("author")' "$f" >/dev/null || die "$name: a first-party manifest must not have an author"
+    # Core trusts a first-party plugin by name: a label it would not honour is refused.
+    first_party_name "$name" || die "$name: tier first-party needs the name in backend/internal/packages/first_party_plugins.txt"
   else
     [[ $author =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]] || die "$name: bad author"
     # A community listing is published by the owner of the repo (case-insensitive).
