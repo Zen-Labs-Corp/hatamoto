@@ -12,7 +12,7 @@ register(
       return next(s, c);
     }`),
 );
-const { toolbarModel, pillPoints, boundaryIndex, sizeText, hatchRects, sizeAnchor, keepInside } = await import(new URL("canvas/chromemodel.js", root));
+const { toolbarModel, pillPoints, boundaryIndex, sizeText, hatchRects, sizeAnchor, keepInside, contentBox, stripPlace, PILL } = await import(new URL("canvas/chromemodel.js", root));
 const { selectionInfo, sectionOf } = await import(new URL("builder/selinfo.js", root));
 
 const comp = (id, c) => ({ id, t: "component", p: { type: "hero" }, ...(c ? { c } : {}) });
@@ -123,4 +123,56 @@ test("a handle on the frame's edge is pulled inside by half its thickness; a sho
   assert.equal(keepInside(390, 12, 390), 378);
   assert.equal(keepInside(200, 12, 390), 200);
   assert.equal(keepInside(5, 12, 10), 12);
+});
+
+const sbox = (id, y, h, extra = {}) => ({ id, p: "", x: 0, y, w: 100, h, ...extra });
+
+test("contentBox: the box less its padding, with or without pd", () => {
+  assert.deepEqual(contentBox({ x: 10, y: 20, w: 100, h: 50 }), { x: 10, y: 20, w: 100, h: 50 });
+  assert.deepEqual(contentBox({ x: 10, y: 20, w: 100, h: 50, pd: [5, 6, 7, 8] }), { x: 18, y: 25, w: 86, h: 38 });
+  assert.equal(contentBox({ x: 0, y: 0, w: 10, h: 10, pd: [20, 20, 20, 20] }).w, 0);
+});
+
+test("stripPlace: touching hugging sections leave no room, the pill takes no pointer", () => {
+  const nodes = [sbox("a", 0, 100), sbox("b", 100, 100)];
+  const inner = stripPlace({ y: 100, before: "a", after: "b" }, nodes);
+  assert.equal(inner.place, "tight");
+  assert.equal(inner.y, 100);
+  assert.equal(stripPlace({ y: 0, before: null, after: "a" }, nodes).place, "tight");
+});
+
+test("stripPlace: a real gap fits the pill, unless the zoom shrinks it below the pill size", () => {
+  const nodes = [sbox("a", 0, 100), sbox("b", 140, 100)];
+  const b = { y: 120, before: "a", after: "b" };
+  const r = stripPlace(b, nodes);
+  assert.equal(r.place, "gap");
+  assert.equal(r.y, 120);
+  assert.deepEqual(r.band, [100, 140]);
+  assert.equal(stripPlace(b, nodes, { scale: 0.4 }).place, "tight"); // 16 px < PILL
+  assert.equal(PILL, 20);
+});
+
+test("stripPlace: the paddings of both neighbours count as free band", () => {
+  const nodes = [sbox("a", 0, 100, { pd: [0, 0, 12, 0] }), sbox("b", 100, 100, { pd: [12, 0, 0, 0] })];
+  const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes);
+  assert.equal(r.place, "gap");
+  assert.equal(r.y, 100);
+  assert.deepEqual(r.band, [88, 112]);
+});
+
+test("stripPlace: no band but room right of the content boxes is a side placement", () => {
+  const nodes = [sbox("a", 0, 100, { w: 800, pd: [0, 40, 0, 40] }), sbox("b", 100, 100, { w: 800, pd: [0, 40, 0, 40] })];
+  const b = { y: 100, before: "a", after: "b" };
+  assert.equal(stripPlace(b, nodes, { stageW: 1280 }).place, "side");
+  assert.equal(stripPlace(b, nodes, { stageW: 0 }).place, "tight");
+});
+
+test("stripPlace: the row is the owner's content box when it borders the boundary, else the section above; an empty page has none", () => {
+  const nodes = [sbox("a", 0, 100, { x: 10, w: 200, pd: [0, 20, 0, 20] }), sbox("b", 100, 100, { x: 50, w: 300 })];
+  const b = { y: 100, before: "a", after: "b" };
+  const own = stripPlace(b, nodes, { owner: "b" });
+  assert.deepEqual([own.x, own.w], [50, 300]);
+  const dflt = stripPlace(b, nodes, { owner: "zzz" });
+  assert.deepEqual([dflt.x, dflt.w], [30, 160]);
+  assert.deepEqual(stripPlace({ y: 0, before: null, after: null }, []), { place: "gap", y: 0, x: null, w: null, band: null });
 });
