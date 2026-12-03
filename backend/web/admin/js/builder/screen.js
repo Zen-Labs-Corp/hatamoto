@@ -201,7 +201,7 @@ function start(root, boot) {
   };
   let quiet = false; // a canvas text edit just ended: single keys do nothing until a fresh selection or Esc
   let ui = {}; // the inline session and the formatting bar, once loaded
-  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer, kinds: boot.kinds, select: (id) => select(id), edit: (id) => canvas.edit(id, "node", { caret: "start" }), refused: () => warn("This text cannot be split here.") }))));
+  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer, kinds: boot.kinds, select: (id) => (select(id), (quiet = true)), edit: (id) => canvas.edit(id, "node", { caret: "start" }), refused: () => warn("This text cannot be split here.") }))));
   const repatch = (id) => inline().then((i) => i.repatch(id)).catch(() => renderer.stage());
   const fieldJump = lazy(() => import("@hm/builder/fieldjump"));
   /** Selects a content field of a component (a Navigator field row); keys: arrowing onto it, so focus stays in the tree. */

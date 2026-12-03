@@ -88,3 +88,7 @@ test("quiet follows the edit that ended: a fresh pick elsewhere that ended it le
   const i = src.indexOf("onNodeTextEnd:");
   assert.match(src.slice(i, i + 120), /quiet = selected === id;/);
 });
+
+test("a split's programmatic select keeps quiet on, so keys that outrun the handover reach no shortcut", () => {
+  assert.match(src, /mountInline\(\{[^}]*select: \(id\) => \(select\(id\), \(quiet = true\)\)/);
+});
