@@ -100,7 +100,7 @@
 .hm-pe__pill { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--color-accent); color: var(--surface); box-shadow: 0 0 0 2px var(--surface); font-size: var(--text-md); font-weight: var(--weight-semibold); white-space: nowrap; opacity: 0; pointer-events: none; }
 .hm-pe__pill svg { width: 12px; height: 12px; }
 .hm-pe__gapline[data-show] .hm-pe__pill { opacity: .85; pointer-events: auto; }
-.hm-pe__gapline[data-place="tight"] .hm-pe__pill { opacity: 0; pointer-events: none; } /* no room off content: never over a section's text (#519); the tab stop still shows it on focus */
+.hm-pe__gapline[data-place="tight"] .hm-pe__pill { opacity: 0; pointer-events: none; } /* no room off content: never over a section's text; the tab stop still shows it on focus */
 .hm-pe__gapline[data-place="side"] .hm-pe__pill { position: absolute; inset-inline-start: calc(100% + var(--space-2)); } /* beside the content box, in the stage margin */
 .hm-pe__gapline[data-show] .hm-pe__pill:hover, .hm-pe__gapline:focus-visible .hm-pe__pill { opacity: 1; }
 .hm-pe__gapline:focus-visible .hm-pe__pill { outline: var(--focus-ring); outline-offset: 2px; }
