@@ -167,6 +167,13 @@ test("stripPlace: no band but room right of the content boxes is a side placemen
   assert.equal(stripPlace(b, nodes, { stageW: 0 }).place, "tight");
 });
 
+test("stripPlace: side needs the owner's content to reach as far right as the other section's, else the pill would cover that section (#519)", () => {
+  const narrow = sbox("a", 0, 100, { w: 800, pd: [0, 200, 0, 40] }), wide = sbox("b", 100, 100, { w: 800, pd: [0, 40, 0, 40] });
+  const b = { y: 100, before: "a", after: "b" };
+  assert.equal(stripPlace(b, [narrow, wide], { owner: "a", stageW: 1280 }).place, "tight", "owner narrower");
+  assert.equal(stripPlace(b, [narrow, wide], { owner: "b", stageW: 1280 }).place, "side", "owner wider");
+});
+
 test("stripPlace: the row is the owner's content box when it borders the boundary, else the section above; an empty page has none", () => {
   const nodes = [sbox("a", 0, 100, { x: 10, w: 200, pd: [0, 20, 0, 20] }), sbox("b", 100, 100, { x: 50, w: 300 })];
   const b = { y: 100, before: "a", after: "b" };

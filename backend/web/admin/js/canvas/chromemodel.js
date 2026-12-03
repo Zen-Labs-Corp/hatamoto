@@ -63,7 +63,7 @@ export function contentBox(n) {
 /**
  * Where a boundary's strip goes so its pill never covers content. The free band is the span between the content bottom of the section above and the content top of the one
  * below (their paddings and the real gap; at the page top/end only the first/last section's own padding, never the header or footer). -> {place, y, x, w, band}:
- * "gap" the band fits the pill (scaled): centred in it; "side" no band but the stage has room right of both content boxes: on the boundary, pill beside the content;
+ * "gap" the band fits the pill (scaled): centred in it; "side" no band, the owner's content reaches at least as far right as the other section's and the stage has room beyond it: on the boundary, pill beside the content;
  * "tight" neither: on the boundary, the pill takes no pointer. x, w: the owner's content box (owner if it borders the boundary, else above, else below); null on an empty page.
  */
 export function stripPlace(b, nodes, { owner = null, scale = 1, stageW = 0, pill = PILL } = {}) {
@@ -76,8 +76,9 @@ export function stripPlace(b, nodes, { owner = null, scale = 1, stageW = 0, pill
   const own = contentBox(owner && (owner === b.before || owner === b.after) ? byId(owner) : above ?? below);
   const base = { x: own.x, w: own.w, band: [top, bottom] };
   if ((bottom - top) * scale >= pill) return { ...base, place: "gap", y: (top + bottom) / 2 };
+  // The side pill is drawn at the OWNER's content right edge (pageeditor.css), so it only clears both sections when that edge is the furthest right.
   const right = Math.max(...[ca, cb].filter(Boolean).map((c) => c.x + c.w));
-  if (stageW && (stageW - right) * scale >= pill + 8) return { ...base, place: "side", y: b.y };
+  if (stageW && own.x + own.w >= right && (stageW - right) * scale >= pill + 8) return { ...base, place: "side", y: b.y };
   return { ...base, place: "tight", y: b.y };
 }
 
