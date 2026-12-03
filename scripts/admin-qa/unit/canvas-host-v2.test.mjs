@@ -306,7 +306,7 @@ test("the strip carries no device band label (the inspector context line shows t
   assert.ok(!strip.children.some((c) => c.attrs.class === "hm-pe__bandlabel"), "no band label element");
 });
 
-test("a selected element carries four corner squares and its mono name tag; a field outline carries neither", () => {
+test("a selected element carries its mono name tag and no corner squares; a field outline carries neither", () => {
   const { host, canvas } = rig({ nodeLabel: (_id, _k, t) => `Label ${t}`, sectionLabel: () => "Hero" });
   const box = { x: 0, y: 0, w: 100, h: 20 };
   const layout = (field) => ({ hm: 2, type: "layout", docH: 400, main: { x: 0, y: 0, w: 100, h: 400 }, nodes: [{ id: "s1", k: "s", t: "section", p: "", ...box }, { id: "h1", k: "n", t: "heading", p: "s1", ...box }], ...(field && { field }) });
@@ -314,7 +314,7 @@ test("a selected element carries four corner squares and its mono name tag; a fi
   dom.deliver(host, layout());
   dom.deliver(host, { hm: 2, type: "select", id: "h1", k: "n", shift: false, ctrl: false });
   const kids = outline("hm-pe__outline").children;
-  assert.deepEqual(kids.filter((c) => c.attrs.class === "hm-pe__hdl").map((c) => c.attrs["data-corner"]), ["nw", "ne", "sw", "se"]);
+  assert.equal(kids.filter((c) => c.attrs.class === "hm-pe__hdl").length, 0);
   const tag = kids.find((c) => c.attrs.class === "hm-pe__tag hm-pe__tag--sel");
   assert.equal(tag.textContent, "Label heading");
   canvas.setSelectedNode("s1", { sel: "section" });
