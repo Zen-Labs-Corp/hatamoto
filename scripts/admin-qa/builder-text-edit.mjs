@@ -1,7 +1,7 @@
 // Text editing on the builder canvas: Enter splits a Text or Heading at the caret (the keys typed right after
 // Enter land in the new block), one undo step, Shift+Enter, quiet single keys after an edit, click on selected
 // text edits at the click point, a drag-select starts the edit, and the format bar tooltips.
-// Builds a fresh draft page each run (nothing to clean up).
+// Builds a fresh draft page each run and deletes it at the end.
 // node scripts/admin-qa/builder-text-edit.mjs   Exit 1 on any problem. Chromium.
 import { launch, newSession, base } from "./lib.mjs";
 
@@ -11,6 +11,11 @@ const p = await newSession(b, { theme: "light", width: 1920, bypassCSP: true });
 const errors = [];
 p.on("pageerror", (e) => { errors.push(e.message); if (process.env.QA_VERBOSE) console.log("  pageerror", e.message); });
 const settle = (ms = 300) => p.waitForTimeout(ms);
+// Polls a condition (up to 5 s); true when it held. Callers assert the value after, so a miss reports what was there.
+async function until(fn) {
+  for (let i = 0; i < 50; i++) { if (await fn()) return true; await settle(100); }
+  return false;
+}
 const flat = (ns) => ns.flatMap((n) => [n, ...flat(n.c ?? [])]);
 const doc = () => p.evaluate(() => window.__hmBuilder.doc());
 const nodes = async () => flat((await doc()).nodes);
@@ -65,7 +70,7 @@ async function add(kind) {
   await settle(300);
   const had = new Set((await nodes()).map((n) => n.id));
   await tile(kind).click();
-  await settle(1200);
+  await until(async () => (await nodes()).some((x) => !had.has(x.id)));
   const n = (await nodes()).find((x) => !had.has(x.id));
   if (!n) throw new Error(`inserting ${kind} added no node`);
   return n;
@@ -85,7 +90,7 @@ async function fresh(text, kind = "Text") {
   await p.keyboard.type(text);
   await (await frame()).evaluate(() => document.activeElement?.blur?.());
   await waitEditing(n.id, false);
-  await settle(600);
+  await until(async () => (await byId(n.id))?.p?.text === text);
   if ((await byId(n.id))?.p?.text !== text) throw new Error(`setup: the text is ${JSON.stringify((await byId(n.id))?.p?.text)}`);
   return { cont, id: n.id };
 }
@@ -124,7 +129,7 @@ await check("A1 Enter splits and the keys typed at once land in the new block", 
   await p.keyboard.press("Enter");
   await p.keyboard.type("second para"); // no wait: the frame buffers the keys until the new block is ready
   await waitKids(c.cont, 2);
-  await settle(800);
+  await until(async () => (await kids(c.cont))[1]?.text === "second para");
   const k = await kids(c.cont);
   if (!k[0].text.endsWith("first line") || k[0].id !== c.id) throw new Error("block 1: " + JSON.stringify(k[0]));
   if (k[1].t !== "text" || k[1].text !== "second para") throw new Error("block 2: " + JSON.stringify(k[1]));
@@ -144,7 +149,7 @@ await check("A2 Enter mid-text: head stays, tail moves, next key at index 0", as
   await p.keyboard.press("Enter");
   await p.keyboard.type("X");
   await waitKids(c.cont, 2);
-  await settle(800);
+  await until(async () => (await kids(c.cont))[1]?.text === "Xdef");
   const k = await kids(c.cont);
   if (k[0].text !== "abc" || k[1].text !== "Xdef") throw new Error(JSON.stringify(k));
   return "abc | Xdef";
@@ -163,7 +168,7 @@ await check("A2 Enter at the end of a Heading adds an empty Text after it", asyn
   if (k[1].t !== "text" || k[1].text !== "") throw new Error("the new block: " + JSON.stringify(k[1]));
   await waitEditing(k[1].id);
   await p.keyboard.type("t");
-  await settle(800);
+  await until(async () => (await kids(c.cont))[1]?.text === "t");
   k = await kids(c.cont);
   if (k[1].text !== "t") throw new Error("the key did not land in the new Text: " + JSON.stringify(k));
   return "heading kept, t typed in the new Text";
@@ -217,6 +222,7 @@ await check("A3 single keys do nothing right after a text edit", async () => {
       await waitEditing(c.id, false);
     }
     await settle(500);
+    if ((await p.evaluate(() => window.__hmBuilder.selected())) !== c.id) throw new Error(`${how}: the text is not selected, so quiet is not what keeps the keys inert`);
     const dev = await device();
     await p.keyboard.press("a");
     await p.keyboard.press("1");
@@ -306,6 +312,10 @@ await check("A4 a drag across a word starts the edit; the bar has shortcut title
 });
 
 if (errors.length) { bad++; console.log("FAIL page errors: " + errors.slice(0, 3).join(" | ")); }
+// Delete the draft this run made.
+await p.goto(`${base}/admin/entities`).catch(() => {});
+const del = await p.evaluate(async ([i, t]) => (await fetch(`/admin/entities/${i}/delete`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ _csrf: t }) })).status, [did, token]).catch((e) => String(e));
+if (!(typeof del === "number" && del < 400)) { bad++; console.log("FAIL could not delete the draft: " + del); }
 await b.close();
 if (bad) { console.log(`${bad} check(s) failed`); process.exit(1); }
 console.log("builder-text-edit: all checks passed");
