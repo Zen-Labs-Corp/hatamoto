@@ -27,15 +27,14 @@ export const cmdsFor = (kind) => (kind === "heading" ? HEADING_CMDS : BUTTONS.ma
 /**
  * Where the bar goes: centred above the selected range's box (document space, times the preview scale), below it when
  * there is no room above in the visible part of the stage (view: {top, height}, stage space), kept inside the view and
- * the stage's edges, and never over the range itself (a clamp that would cover it is dropped). Pure.
+ * the stage's edges, and the bar never leaves the view: a range that fills it gets the bar over its words, not off-screen. Pure.
  */
 export function placeBar({ rect, scale, barW, barH, stageW, view = { top: 0, height: Infinity } }) {
   const y0 = rect.y * scale;
   const y1 = (rect.y + rect.h) * scale;
   const above = y0 - barH - GAP;
   const want = above >= view.top ? above : y1 + GAP;
-  let top = Math.max(view.top, Math.min(want, view.top + view.height - barH));
-  if (top < y1 && top + barH > y0) top = want; // the view clamp would put the bar over the selected words
+  const top = Math.max(view.top, Math.min(want, view.top + view.height - barH));
   const cx = (rect.x + rect.w / 2) * scale;
   return { top, left: Math.max(0, Math.min(cx - barW / 2, stageW - barW)) };
 }

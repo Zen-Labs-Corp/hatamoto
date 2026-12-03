@@ -42,16 +42,18 @@ test("placeBar: flips below and clamps against the visible part of a scrolled st
   assert.equal(placeBar({ rect: { x: 10, y: 690, w: 50, h: 30 }, scale: 1, ...box, view: { top: 300, height: 400 } }).top, 654);
 });
 
-test("placeBar: never over the selected range", () => {
+test("placeBar: clear of the range while there is room in view, inside the view when there is not", () => {
   const view = { top: 300, height: 400 };
-  assert.deepEqual(placeBar({ rect: { x: 300, y: 305, w: 100, h: 370 }, scale: 1, ...box, view }), { top: 681, left: 250 });
+  // a range that fills the view has no free spot in it: the bar stays inside the view
+  assert.deepEqual(placeBar({ rect: { x: 300, y: 305, w: 100, h: 370 }, scale: 1, ...box, view }), { top: 670, left: 250 });
+  assert.deepEqual(placeBar({ rect: { x: 300, y: 100, w: 100, h: 900 }, scale: 1, ...box, view }), { top: 670, left: 250 });
   const cases = [
     [{ x: 400, y: 200, w: 100, h: 20 }, 1, undefined],
     [{ x: 100, y: 200, w: 50, h: 20 }, 0.5, undefined],
     [{ x: 10, y: 20, w: 50, h: 20 }, 1, undefined],
     [{ x: 10, y: 250, w: 50, h: 20 }, 1, view],
     [{ x: 10, y: 320, w: 50, h: 20 }, 1, view],
-    [{ x: 300, y: 305, w: 100, h: 370 }, 1, view],
+    [{ x: 300, y: 305, w: 100, h: 300 }, 1, view],
   ];
   for (const [rect, scale, v] of cases) {
     const { top } = placeBar({ rect, scale, ...box, ...(v && { view: v }) });
