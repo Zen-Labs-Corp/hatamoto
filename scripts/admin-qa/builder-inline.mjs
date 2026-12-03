@@ -152,7 +152,7 @@ async function waitBar() {
   await p.locator(BAR).first().waitFor({ state: "visible", timeout: 4000 }).catch(() => { throw new Error("the formatting bar never appeared"); });
 }
 async function endEdit(id) {
-  await p.keyboard.press("Enter"); // Enter ends the edit of a heading and a text
+  await (await frame()).evaluate(() => document.activeElement?.blur?.()); // a blur ends the edit and keeps the text, like a click outside (Enter splits the block)
   for (let j = 0; j < 20; j++) { if (!(await elState(id))?.editing) break; await settle(100); }
   await settle(500); // the canvas re-renders the node from the server
 }
@@ -615,7 +615,7 @@ await check("Shift+Enter inserts a <br> in a text and does nothing in a heading"
   return "br in text, none in heading";
 });
 
-await check("a plain text node: type, Enter; the canvas keeps the typed text after its re-render (nothing is blanked, no 'fell behind')", async () => {
+await check("a plain text node: type, end the edit; the canvas keeps the typed text after its re-render (nothing is blanked, no 'fell behind')", async () => {
   const from = errors.length;
   const plain = (await nodes()).find((n) => n.t === "text" && n.id !== textId && !n.p.html && n.p.text);
   await startEdit(plain.id);
@@ -873,8 +873,8 @@ await check("the text chunk fails to load: a visible message, and what was typed
     await startEdit(plainText.id);
     await p.keyboard.press("End");
     await p.keyboard.type("Zq");
-    await p.keyboard.press("Enter");
-    await settle(800);
+    await endEdit(plainText.id);
+    await settle(300);
     const said = await p.evaluate(() => document.querySelector("[data-hm-bs-state]")?.textContent ?? "");
     const live = await p.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent).join(" | "));
     if (!/did not load/i.test(said + live)) throw new Error(`no message; status "${said}", live "${live}"`);
@@ -890,8 +890,8 @@ await check("the text chunk fails to load: a visible message, and what was typed
   await p.keyboard.press("End");
   await p.keyboard.press("Backspace");
   await p.keyboard.press("Backspace");
-  await p.keyboard.press("Enter");
-  await settle(800);
+  await endEdit(plainText.id);
+  await settle(300);
   if ((await byId(plainText.id)).p.text !== plainText.p.text) throw new Error("could not undo the typing");
   noErrors(from);
   return "message shown, text kept";
@@ -969,8 +969,10 @@ await check("while typing the status chip says the page is not saved and the ins
 });
 
 // One click selects (the frame has the focus); Enter then starts the edit: the keyboard path into the canvas text.
+// A click on the text that is already selected edits it, so first select another node (a tree row).
 async function clickSelect(id) {
-  if (await p.locator("[data-hm-pe-toolbar]:not([hidden])").count()) await p.locator("[data-hm-pe-strip] .hm-pe__crumb").first().click().catch(() => {});
+  await row(id === headId ? textId : headId).click().catch(() => {});
+  await settle(300);
   for (let i = 0; i < 6; i++) {
     const at = await nodePoint(id);
     if (at) {
@@ -982,16 +984,16 @@ async function clickSelect(id) {
   }
   throw new Error(`a click never selected ${id}`);
 }
-await check("Enter on a selected text starts the edit, Enter finishes it (typed text kept); Esc cancels and keeps the selection; the toolbar says so", async () => {
+await check("Enter on a selected text starts the edit, a blur finishes it (typed text kept); Esc cancels and keeps the selection; the toolbar says so", async () => {
   await clickSelect(textId);
   if (await (await frame()).evaluate(`!!${EL(textId)}.hasAttribute('contenteditable')`)) throw new Error("a single click started the edit");
   await p.keyboard.press("Enter");
   for (let j = 0; j < 10 && !(await elState(textId))?.editing; j++) await settle(100);
   if (!(await elState(textId))?.editing) throw new Error("Enter did not start the edit");
   const hint = await p.locator("[data-hm-pe-toolbar] .hm-pe__thint").innerText();
-  if (!/Enter to finish/.test(hint) || !/Esc to cancel/.test(hint)) throw new Error("toolbar hint while editing: " + hint);
+  if (!/Enter adds a paragraph/.test(hint) || !/Esc to cancel/.test(hint)) throw new Error("toolbar hint while editing: " + hint);
   await p.keyboard.type("ZZ");
-  await endEdit(textId);
+  await endEdit(textId); // Enter would add a paragraph
   if (!/ZZ/.test(String((await byId(textId)).p.html ?? (await byId(textId)).p.text))) throw new Error("the typed text was not kept");
   await clickSelect(textId);
   await p.keyboard.press("Enter");
@@ -1004,7 +1006,7 @@ await check("Enter on a selected text starts the edit, Enter finishes it (typed 
   if ((await elState(textId)).editing) throw new Error("Esc left the edit open");
   if (await sig() !== before) throw new Error("Esc did not cancel what was typed");
   if ((await p.evaluate(() => window.__hmBuilder.selected())) !== textId) throw new Error("Esc dropped the selection");
-  return "click selects, Enter edits (hint shown), Enter keeps ZZ, Esc cancels QQ and the selection stays";
+  return "click selects, Enter edits (hint shown), a blur keeps ZZ, Esc cancels QQ and the selection stays";
 });
 
 await check("Ctrl+K with the frame focused and no text edit opens the command palette, not the browser search; Esc closes it", async () => {
