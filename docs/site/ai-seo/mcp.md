@@ -44,7 +44,7 @@ hatamoto apikey create --name "docs agent" \
 | `--out` | none | Write the key to this new file with mode `0600`. Refuses to overwrite an existing file. Without it the key alone is printed on standard output, once. |
 | `--as` | the oldest owner | Email of the user the key acts as. |
 | `--description` | empty | What the key is for. |
-| `--rate-limit` | `0` (the default, 1000) | Requests per hour. The flag help says per minute, but the limiter counts per hour. |
+| `--rate-limit` | `0` (the default, 1000) | Requests per hour. |
 
 With `--out` the command prints:
 

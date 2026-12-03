@@ -110,7 +110,7 @@ func runAPIKeyCreate(ctx context.Context, args []string, logger *slog.Logger, ou
 		fs.StringVar(&outFile, "out", "", "write the key to this new file (mode 0600) instead of stdout")
 		fs.StringVar(&as, "as", "", "email of the user the key acts as (default: the oldest owner)")
 		fs.StringVar(&desc, "description", "", "what the key is for")
-		fs.IntVar(&rate, "rate-limit", 0, "requests per minute (default as in the admin)")
+		fs.IntVar(&rate, "rate-limit", 0, "requests per hour (default as in the admin)")
 	})
 	if err != nil {
 		return err

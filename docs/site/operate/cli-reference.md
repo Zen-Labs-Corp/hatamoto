@@ -238,7 +238,7 @@ hatamoto apikey create --name N --scopes a,b [--out FILE] [--as EMAIL] [--descri
 hatamoto plugin settings set <plugin> key=value...
 ```
 
-`apikey create` prints the new key once: to the new file `FILE` with mode 0600 (an existing file is never overwritten), or alone on standard output when `--out` is omitted. Scopes are checked as in the admin, and `--rate-limit` is in requests per minute (the admin default when omitted). The key acts with its creator's authority: `--as EMAIL`, or the oldest owner. The audit log records the name, scopes and prefix, never the key.
+`apikey create` prints the new key once: to the new file `FILE` with mode 0600 (an existing file is never overwritten), or alone on standard output when `--out` is omitted. Scopes are checked as in the admin, and `--rate-limit` is in requests per hour (the admin default when omitted). The key acts with its creator's authority: `--as EMAIL`, or the oldest owner. The audit log records the name, scopes and prefix, never the key.
 
 `plugin settings set` takes top-level `key=value` pairs, checks them against the plugin's `settings_schema` and saves them, merging over the stored settings. Keep secrets off the command line: `token=@/run/secrets/acme` reads the value from a file and `token=-` from standard input. A literal value that starts with `@` is written `@@x`.
 
