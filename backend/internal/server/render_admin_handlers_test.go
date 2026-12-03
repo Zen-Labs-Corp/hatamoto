@@ -101,6 +101,29 @@ func TestRenderPreviewCanvasFlag(t *testing.T) {
 	}
 }
 
+func TestRenderPreviewBanner(t *testing.T) {
+	h := newPreviewHandlers(t)
+	const attrs = `"schema":"page","attributes":{"meta_title":"Draft"}`
+	for _, c := range []struct{ member, want string }{
+		{``, ``},
+		{`,"banner":"x"`, ``},
+		{`,"banner":"draft"`, `this draft is not published.`},
+		{`,"banner":"unsaved"`, `unsaved changes, not live yet.`},
+	} {
+		w := preview(t, h, `{`+attrs+c.member+`}`)
+		if w.Code != 200 {
+			t.Fatalf("%q: status %d", c.member, w.Code)
+		}
+		body := w.Body.String()
+		if has := strings.Contains(body, "hm-preview-banner"); has != (c.want != "") {
+			t.Errorf("%q: banner present = %v", c.member, has)
+		}
+		if c.want != "" && !strings.Contains(body, c.want) {
+			t.Errorf("%q: body lacks %q", c.member, c.want)
+		}
+	}
+}
+
 func TestRenderPreviewCanvasNoSections(t *testing.T) {
 	h := newPreviewHandlers(t)
 	w := preview(t, h, `{"schema":"blog","attributes":{"content":"<p>Body only</p>"},"canvas":true}`)

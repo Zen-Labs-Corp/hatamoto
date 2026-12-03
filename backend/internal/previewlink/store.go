@@ -140,6 +140,20 @@ func (s *Store) Revoke(ctx context.Context, entityID, linkID uuid.UUID) (bool, e
 	return tag.RowsAffected() > 0, nil
 }
 
+// RevokeCreated ends the entity's live links that createdBy made under name. The
+// editor's Preview button rotates its own link this way, so clicking it never
+// fills the per-entity cap. It returns how many were revoked.
+func (s *Store) RevokeCreated(ctx context.Context, entityID, createdBy uuid.UUID, name string) (int64, error) {
+	tag, err := s.db.Pool().Exec(ctx, `
+		UPDATE hatamoto_preview_links SET revoked_at = $4
+		 WHERE entity_id = $1 AND created_by = $2 AND created_by_name = $3 AND revoked_at IS NULL`,
+		entityID, createdBy, name, s.now().UTC())
+	if err != nil {
+		return 0, fmt.Errorf("previewlink: revoke created: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
 // RevokeEntities ends every live link of the given entities. It is run when an
 // entity leaves the draft state: a link is for reviewing a draft, and must
 // not come back to life if the page is later unpublished or archived.

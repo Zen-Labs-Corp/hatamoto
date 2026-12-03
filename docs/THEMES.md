@@ -1423,9 +1423,14 @@ Request (`application/json`, max 4 MiB, else `413`):
   "entity_id": "optional uuid (puts data-hm-entity on <main>)",
   "schema": "page",
   "attributes": { "meta_title": "Draft", "page_sections": [ { "id": "s1", "type": "hero", "sort_order": 1, "content": {} } ] },
-  "path": "optional local path, default /"
+  "path": "optional local path, default /",
+  "banner": "optional: draft | unsaved"
 }
 ```
+
+`banner` is additive: `draft` adds a "this draft is not published" note at the
+top of the body, `unsaved` an "unsaved changes, not live yet" note. Absent or
+unknown, the output is unchanged.
 
 Response: `200 text/html`. Posted section content is sanitised exactly like
 stored content (scripts removed, `data-hm-*` stripped from rich text). The

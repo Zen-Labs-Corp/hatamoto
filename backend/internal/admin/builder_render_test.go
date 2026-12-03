@@ -3,6 +3,7 @@ package admin
 import (
 	"encoding/json/jsontext"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -167,6 +168,55 @@ func TestBuilderStage(t *testing.T) {
 	}
 	if rec := r.postJSON(r.url(r.ent, "/builder/stage"), "owner-token", `{"doc":`+stageDoc+`}`, nil); rec.Code != 200 {
 		t.Errorf("sections-only page: %d", rec.Code)
+	}
+}
+
+func TestBuilderPreviewWorkingDoc(t *testing.T) {
+	t.Parallel()
+
+	r := newBuilderRenderRig(t)
+	pub := r.ents.addEntity(76, r.renderRig.page, "Live page", "live-page", entity.StatusPublished,
+		`{"title":"T","page_doc":{"v":2,"nodes":[{"id":"old","t":"container"}]},"page_sections":[]}`, t0)
+	path := r.url(pub, "/builder/preview")
+	form := url.Values{"doc": {stageDoc}, "name": {"Edited"}}
+
+	rec := r.browserForm(path, "owner-token", "", form, nil)
+	if rec.Code != 200 {
+		t.Fatalf("preview: %d %s", rec.Code, rec.Body)
+	}
+	var got struct {
+		Canvas     bool                      `json:"canvas"`
+		Banner     string                    `json:"banner"`
+		Name       string                    `json:"name"`
+		Attributes map[string]jsontext.Value `json:"attributes"`
+	}
+	if err := jsonx.Unmarshal(r.lastBody, &got); err != nil {
+		t.Fatalf("request: %v %s", err, r.lastBody)
+	}
+	if got.Canvas || got.Banner != "unsaved" || got.Name != "Edited" ||
+		!strings.Contains(string(got.Attributes["page_doc"]), `"h1"`) || got.Attributes["page_sections"] != nil {
+		t.Errorf("request: %s", r.lastBody)
+	}
+	// Nothing was saved.
+	if s := r.ents.ents[pub.ID]; s.Version != pub.Version || strings.Contains(string(s.Attributes), `"h1"`) {
+		t.Errorf("the page was stored: version %d, %s", s.Version, s.Attributes)
+	}
+
+	if rec := r.do("POST", path, "owner-token", form, map[string]string{"X-CSRF-Token": ""}); rec.Code != http.StatusForbidden {
+		t.Errorf("no csrf: %d", rec.Code)
+	}
+	if rec := r.do("POST", path, "", form, nil); rec.Code == 200 {
+		t.Error("rendered without a session")
+	}
+	if rec := r.browserForm(path, "owner-token", "", url.Values{"doc": {`{"v":1}`}}, nil); rec.Code != 422 {
+		t.Errorf("bad doc: %d", rec.Code)
+	}
+	if rec := r.browserForm(path, "owner-token", "", url.Values{"doc": {stageDoc + strings.Repeat(" ", previewMaxBody)}}, nil); rec.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("oversize: %d", rec.Code)
+	}
+	r.a.deps.Content.Preview = nil
+	if rec := r.browserForm(path, "owner-token", "", form, nil); rec.Code != 404 {
+		t.Errorf("no preview dep: %d", rec.Code)
 	}
 }
 

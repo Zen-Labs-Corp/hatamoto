@@ -98,6 +98,9 @@ type previewRequest struct {
 	Name        string     `json:"name,omitempty"`
 	PublishedAt *time.Time `json:"published_at,omitempty"`
 	UpdatedAt   *time.Time `json:"updated_at,omitempty"`
+	// Banner adds the preview banner: "draft" (a draft), "unsaved" (unsaved
+	// edits of a published page). Empty or unknown: none.
+	Banner string `json:"banner,omitempty"`
 }
 
 // previewSandboxCSP sandboxes preview and canvas responses so a direct
@@ -132,6 +135,12 @@ func (h *renderAdminHandlers) handleRenderPreview(w http.ResponseWriter, r *http
 	v.Canvas = req.Canvas
 	v.NoFrames = true // previewSandboxCSP: an opaque origin cannot frame a PDF
 	v.Page.NoIndex = true
+	switch req.Banner {
+	case "draft":
+		v.DraftBanner = true
+	case "unsaved":
+		v.DraftBanner, v.BannerUnsaved = true, true
+	}
 
 	var buf bytes.Buffer
 	if err := h.engine.RenderPage(&buf, v); err != nil {

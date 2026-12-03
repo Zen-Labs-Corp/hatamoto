@@ -867,9 +867,59 @@ function start(root, boot) {
   function runCommand(id) {
     if (id.startsWith("device-")) return $(bar, `[data-hm-bs-device="${id.slice(7)}"]`)?.click();
     if (id === "sitestyles") return $(bar, "[data-hm-bs-sitestyles]")?.click();
-    if (id === "preview") return window.open(boot.urls.view, "_blank", "noopener");
+    if (id === "preview") return openPreview();
     dispatch(id);
   }
+
+  /** Preview, for the button, its narrow-width proxy and the palette. A draft is saved, then opened by a 1-hour
+   * preview link; a published page is never saved: clean opens the live page, unsaved edits are rendered as posted. */
+  let previewing = false; // a second trigger while the first runs would save twice and rotate the link under it
+  async function openPreview() {
+    const u = boot.urls;
+    if (u.previewLink) {
+      if (previewing) return;
+      const w = window.open("about:blank", "_blank"); // before any await: a popup needs the click
+      if (!w) return warn("The browser blocked the preview tab. Allow pop-ups for this site.");
+      w.opener = null;
+      previewing = true;
+      try {
+        if (saver.dirty || saver.q.state === "saving") {
+          const res = await saver.save("save");
+          if (res.conflict) return w.close(); // the status line already says "Changed somewhere else"
+          if (res.ok && res.status === "pending_review") {
+            // held for review: the stored page is unchanged, so do what Save does
+            w.close();
+            if (res.note) rememberNote(noteKey, res.note);
+            return location.reload();
+          }
+          if (!res.ok) throw new Error(res.message || "Save the draft first: the preview shows the saved draft.");
+          if (res.note) showNote(res.note);
+        }
+        const r = await fetch(u.previewLink, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() }, body: "{}" });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok || !out.url) throw new Error(out.error || "The preview could not be opened.");
+        w.location.href = out.url;
+      } catch (err) {
+        w.close();
+        warn(err.message);
+      } finally {
+        previewing = false;
+      }
+      return;
+    }
+    if (!u.view) return;
+    if (!saver.dirty || !u.preview) return void window.open(u.view, "_blank", "noopener");
+    const field = (name, value) => h("input", { type: "hidden", name, value });
+    const f = h("form", { method: "post", action: u.preview, target: "_blank", hidden: "" }, field("_csrf", csrf()), field("doc", JSON.stringify(st.doc)), field("name", nameInput?.value ?? boot.name));
+    document.body.append(f);
+    f.submit();
+    f.remove();
+  }
+  $(bar, "[data-hm-bs-preview]")?.addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true") return;
+    e.preventDefault();
+    openPreview();
+  });
 
   function dispatch(action, fromCanvas = false) {
     switch (action) {
@@ -926,7 +976,7 @@ function start(root, boot) {
         return inspector.focus();
       case "commandk":
         return commandChunk()
-          .then((m) => (cmdk ??= m.createCommandK({ getItems: () => [...itemsOf(boot.kinds, boot.sections, { slot: !!reuse && wantsSlot(reuse) }), ...(reuse ? paletteExtra(reuse, boot.entity) : [])], canStyle: !!boot.canStyle, preview: !!boot.urls.view, user: boot.user ?? "", onInsert: insertFrom, onRun: runCommand, announce })).open())
+          .then((m) => (cmdk ??= m.createCommandK({ getItems: () => [...itemsOf(boot.kinds, boot.sections, { slot: !!reuse && wantsSlot(reuse) }), ...(reuse ? paletteExtra(reuse, boot.entity) : [])], canStyle: !!boot.canStyle, preview: !!(boot.urls.view || boot.urls.previewLink), user: boot.user ?? "", onInsert: insertFrom, onRun: runCommand, announce })).open())
           .catch(() => warn("The command palette did not load. Reload the page."));
       case "palette":
         return showAdd();

@@ -122,7 +122,7 @@ func TestPreviewShareServesTheDraft(t *testing.T) {
 			t.Fatalf("preview: %d %.300s\n%s", rec.Code, rec.Body, r.logs)
 		}
 		body := rec.Body.String()
-		for _, want := range []string{"Preview of a draft", "Draft " + slug, "noindex"} {
+		for _, want := range []string{"this draft is not published", "Draft " + slug, "noindex"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("body lacks %q", want)
 			}
@@ -227,7 +227,7 @@ func TestPreviewSharePublishedAnswersNotFound(t *testing.T) {
 	if rec.Code != http.StatusNotFound || rec.Header().Get("Location") != "" {
 		t.Fatalf("published: %d Location=%q", rec.Code, rec.Header().Get("Location"))
 	}
-	if strings.Contains(rec.Body.String(), "Preview of a draft") {
+	if strings.Contains(rec.Body.String(), "this draft is not published") {
 		t.Error("the draft was served after publishing")
 	}
 }
@@ -275,7 +275,7 @@ func TestPreviewShareOtherKinds(t *testing.T) {
 		id := c.id
 		tok, _ := r.link(id)
 		rec := r.get("/preview/" + tok)
-		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Preview of a draft") || !strings.Contains(rec.Body.String(), c.title) {
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "this draft is not published") || !strings.Contains(rec.Body.String(), c.title) {
 			t.Errorf("%s: %d %.200s", name, rec.Code, rec.Body)
 		}
 	}

@@ -73,6 +73,7 @@ func (a *Admin) mountEntities(authed *httpx.Group) {
 	sh := authed.Group("", a.RequireCan(authz.ActionEntityShare))
 	sh.HandleFunc("GET /entities/{id}/share", a.handleShare)
 	sh.HandleFunc("POST /entities/{id}/share", a.handleShareCreate)
+	sh.HandleFunc("POST /entities/{id}/builder/preview-link", a.handlePreviewLink)
 	sh.HandleFunc("POST /entities/{id}/share/{link}/revoke", a.handleShareRevoke)
 	tr := authed.Group("", a.RequireCan(authz.ActionEntityTranslate))
 	tr.HandleFunc("GET /entities/{id}/translations/candidates", a.handleTranslationCandidates)

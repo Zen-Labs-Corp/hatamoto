@@ -231,16 +231,16 @@ await check("A1: the title is plain until pointed at, the device switch is centr
   if (!/^\d+px · \d+%$/.test(readout)) throw new Error(`stage bar reads "${readout}"`);
   if (await p.locator("[data-hm-pe-strip] [data-zoom]").count()) throw new Error("the stage bar still has zoom buttons");
   if (!(await p.locator('[data-hm-pe-strip] nav[aria-label="Selected element path"]').count())) throw new Error("the stage bar lost its breadcrumbs");
-  // Preview: a link to the page when published, otherwise disabled with a reason.
+  // Preview: a link to the page when published; on a draft an enabled button (save, then a preview link).
   const pv = p.locator("[data-hm-bs-preview]").first();
-  const link = await pv.evaluate((e) => ({ href: e.getAttribute("href"), target: e.getAttribute("target"), rel: e.getAttribute("rel"), disabled: e.getAttribute("aria-disabled") === "true" && !e.hasAttribute("disabled"), title: e.getAttribute("title") }));
+  const link = await pv.evaluate((e) => ({ href: e.getAttribute("href"), target: e.getAttribute("target"), rel: e.getAttribute("rel"), disabled: e.getAttribute("aria-disabled") === "true", title: e.getAttribute("title"), hidden: e.hidden }));
   if (link.href) { if (link.target !== "_blank" || !/noopener/.test(link.rel || "")) throw new Error(`Preview link ${JSON.stringify(link)}`); }
-  else if (!link.disabled || link.title !== "Publish to view") throw new Error(`Preview on a draft ${JSON.stringify(link)}`);
+  else if (link.disabled || link.hidden || link.title === "Publish to view") throw new Error(`Preview on a draft ${JSON.stringify(link)}`);
   // Shortcuts: the ⋯ menu item only, no separate bar icon.
   const keys = await p.locator("[data-hm-bs-keys]").evaluateAll((es) => es.map((e) => !!e.closest("#bs-more")));
   if (keys.length !== 1 || !keys[0]) throw new Error(`[data-hm-bs-keys] elements: ${JSON.stringify(keys)}`);
   await shot("chrome-topbar.png");
-  return `${d.toFixed(1)}px off centre, title plain at rest, Fit ${zooms}, readout "${readout}", Preview ${link.href ? "link" : "disabled"}, Shortcuts in ⋯`;
+  return `${d.toFixed(1)}px off centre, title plain at rest, Fit ${zooms}, readout "${readout}", Preview ${link.href ? "link" : "button"}, Shortcuts in ⋯`;
 });
 
 await check("A4: a fresh browser shows the hint bar; Dismiss hints removes it for good (stored as bar)", async () => {

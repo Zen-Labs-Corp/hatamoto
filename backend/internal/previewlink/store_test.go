@@ -92,6 +92,35 @@ func TestTokenStoredAsHashOnly(t *testing.T) {
 	}
 }
 
+func TestRevokeCreated(t *testing.T) {
+	s, _, id := fixture(t)
+	ctx := context.Background()
+	ann, bob := uuid.New(), uuid.New()
+	const name = "Ann (editor preview)"
+	tokOld, _, _ := s.Create(ctx, id, &ann, name, time.Hour)
+	tokShare, _, _ := s.Create(ctx, id, &ann, "Ann", time.Hour)
+	tokBob, _, _ := s.Create(ctx, id, &bob, name, time.Hour)
+
+	n, err := s.RevokeCreated(ctx, id, ann, name)
+	if err != nil || n != 1 {
+		t.Fatalf("RevokeCreated = %d, %v", n, err)
+	}
+	if _, ok := s.Resolve(ctx, tokOld); ok {
+		t.Error("the rotated link still resolves")
+	}
+	for label, tok := range map[string]string{"share link": tokShare, "other user": tokBob} {
+		if _, ok := s.Resolve(ctx, tok); !ok {
+			t.Errorf("%s was revoked", label)
+		}
+	}
+	if ls, _ := s.List(ctx, id); len(ls) != 2 {
+		t.Errorf("List = %d, want 2", len(ls))
+	}
+	if n, _ := s.RevokeCreated(ctx, id, ann, name); n != 0 {
+		t.Errorf("second RevokeCreated = %d", n)
+	}
+}
+
 func TestExpiryRevokeAndCap(t *testing.T) {
 	s, _, id := fixture(t)
 	ctx := context.Background()

@@ -44,9 +44,12 @@ This endpoint renders unsaved attributes as a full HTML document. It never write
     "page_doc": { "v": 2, "nodes": [] }
   },
   "path": "optional local path, default /",
-  "canvas": false
+  "canvas": false,
+  "banner": "optional: draft | unsaved"
 }
 ```
+
+`banner` adds a fixed notice above the page ("this draft is not published" or "unsaved changes, not live yet"). It is additive: absent or unknown means no banner and the output is unchanged.
 
 The body is `application/json`, at most 4 MiB, otherwise the response is `413` with `preview body too large`. A successful call returns `200 text/html`.
 
