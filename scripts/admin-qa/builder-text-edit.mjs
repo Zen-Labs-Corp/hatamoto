@@ -248,6 +248,22 @@ await check("A4 a click on selected text edits at the click point", async () => 
   return `caret at ${o.a} of ${o.n}`;
 });
 
+await check("A4 deselect via the crumb, then a single click selects (no edit)", async () => {
+  const c = await fresh("alphabet soup");
+  await p.keyboard.press("Escape");
+  await settle(500);
+  await p.locator("[data-hm-pe-strip] .hm-pe__crumb").first().click().catch(() => {});
+  await settle(400);
+  if ((await p.evaluate(() => window.__hmBuilder.selected())) === c.id) throw new Error("the crumb did not deselect");
+  const at = await pt(c.id, 0.6);
+  await p.mouse.click(at.x, at.y);
+  await settle(700);
+  const sel = await p.evaluate(() => window.__hmBuilder.selected());
+  if (sel !== c.id) throw new Error(`one click selected ${sel}, not ${c.id}`);
+  if (await editing(c.id)) throw new Error("a single click after a deselect started an edit");
+  return "selected, not editing";
+});
+
 await check("A4 a drag across a word starts the edit; the bar has shortcut titles", async () => {
   const c = await fresh("alphabet soup");
   await p.keyboard.press("Escape");
@@ -262,6 +278,8 @@ await check("A4 a drag across a word starts the edit; the bar has shortcut title
   await p.mouse.up();
   await waitEditing(c.id);
   await settle(500);
+  const dsel = await p.evaluate(() => window.__hmBuilder.selected());
+  if (dsel !== c.id) throw new Error(`the drag edits ${c.id} but the host selection is ${dsel}`);
   const got = await (await frame()).evaluate(() => getSelection().toString());
   if (!got || !"alphabet soup".includes(got)) throw new Error("the selection is " + JSON.stringify(got));
   if (!(await p.locator(".hm-pe__fmt").first().isVisible())) throw new Error("the format bar is not visible");

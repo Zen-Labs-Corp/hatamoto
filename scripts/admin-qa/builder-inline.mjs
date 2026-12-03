@@ -969,10 +969,8 @@ await check("while typing the status chip says the page is not saved and the ins
 });
 
 // One click selects (the frame has the focus); Enter then starts the edit: the keyboard path into the canvas text.
-// A click on the text that is already selected edits it, so first select another node (a tree row).
 async function clickSelect(id) {
-  await row(id === headId ? textId : headId).click().catch(() => {});
-  await settle(300);
+  if (await p.locator("[data-hm-pe-toolbar]:not([hidden])").count()) await p.locator("[data-hm-pe-strip] .hm-pe__crumb").first().click().catch(() => {});
   for (let i = 0; i < 6; i++) {
     const at = await nodePoint(id);
     if (at) {

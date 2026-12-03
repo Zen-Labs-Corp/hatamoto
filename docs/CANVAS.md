@@ -76,6 +76,7 @@ last message of a batch). A node reference is `{sel:"section"|"node", key:id}`; 
 | `css` | node ref, `css:{id:rules}` | swaps the node's `<style data-hm-css>` and drops the inline values |
 | `edit` | node ref, optional `caret` (`"start"`: put the caret at the start of the text, used after a split) | starts inline editing of a node's text |
 | `select` | node ref, `scrollIntoView` | selects a node |
+| `deselect` | none | clears the selection and ends an open text edit |
 | `scrollTo` | `y` | scrolls the frame |
 | `format` | node ref, `cmd` (`bold`, `italic`, `underline`, `strike`, `code`, `link`, `unlink`, `clear`, `done`), `href` (required for `link`), optional `newTab` | applies an inline mark to the selection of the heading or text being edited; `done` ends the edit |
 | `field` | node ref (the section), `paths` (1 to 6 `data-hm-field` paths, or `null`) | marks a content field of the selected section: the next `layout` carries the box of the markers whose `data-hm-field` is one of `paths` or starts with `path.`; `null` clears it. Never changes the DOM |

@@ -477,6 +477,7 @@
       case 'setVar': return subject && okDecls(m.decls);
       case 'css': return subject && okCSS(m.css);
       case 'select': return subject && typeof m.scrollIntoView === 'boolean';
+      case 'deselect': return true;
       case 'scrollTo': return typeof m.y === 'number' && isFinite(m.y);
       case 'field': return subject && okPaths(m.paths);
       case 'format': return subject && isStr(m.cmd) && /^(bold|italic|underline|strike|code|link|unlink|clear|done)$/.test(m.cmd) &&
@@ -1356,6 +1357,10 @@
         if (editingProp && nodeOf(editingProp) !== find(m.sel, m.key)) stopProp(); // the host moved on to another node
         if (forced && forced.key !== m.key) forced = null;
         selectNode(find(m.sel, m.key), m.scrollIntoView);
+        return true;
+      case 'deselect':
+        stopProp();
+        selectNode(null);
         return true;
       case 'field':
         fieldSel = m.paths ? { sel: m.sel, key: m.key, paths: m.paths.slice() } : null;

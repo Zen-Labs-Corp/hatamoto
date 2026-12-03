@@ -501,6 +501,8 @@ func refValidOut(data any) bool {
 	case "select":
 		_, ok := m["scrollIntoView"].(bool)
 		return subject() && ok
+	case "deselect":
+		return true
 	case "scrollTo":
 		return refIsNum(m["y"])
 	case "field":
@@ -602,7 +604,7 @@ func TestProtocolFixtureCoversEveryType(t *testing.T) {
 			t.Errorf("no valid inbound case for %q", typ)
 		}
 	}
-	for _, typ := range []string{"init", "patch", "insert", "move", "remove", "setVar", "css", "edit", "select", "scrollTo", "field", "force", "format"} {
+	for _, typ := range []string{"init", "patch", "insert", "move", "remove", "setVar", "css", "edit", "select", "deselect", "scrollTo", "field", "force", "format"} {
 		if !out[typ] {
 			t.Errorf("no valid outbound case for %q", typ)
 		}

@@ -463,7 +463,7 @@ export function createCanvas(root, handlers, opts = {}) {
       const section = sel === "section";
       selectedId = id && section ? id : null;
       selectedNode = id ? { id, k: section ? "s" : "n" } : null;
-      if (id) postV2(active, toBridge.select({ sel, key: id, scrollIntoView: false }));
+      postV2(active, id ? toBridge.select({ sel, key: id, scrollIntoView: false }) : toBridge.deselect());
       drawMarks();
       const box = id && scroll ? nodes.find((n) => n.id === id) : null;
       if (box) root.scrollTo?.({ top: box.y * scale, behavior: "smooth" });

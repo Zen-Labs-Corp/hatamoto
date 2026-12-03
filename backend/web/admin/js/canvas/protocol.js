@@ -241,6 +241,8 @@ export function validToBridge(msg) {
       return isNodeRef(msg.sel, msg.key) && okCssMap(msg.css);
     case "select":
       return isNodeRef(msg.sel, msg.key) && typeof msg.scrollIntoView === "boolean";
+    case "deselect":
+      return true;
     case "scrollTo":
       return isNum(msg.y);
     case "field":
@@ -276,6 +278,7 @@ export const toBridge = {
   force: (o) => withSeq({ hm: 2, type: "force", sel: o.sel, key: o.key, state: o.state ?? null }, o),
   format: (o) =>
     withSeq({ hm: 2, type: "format", sel: o.sel, key: o.key, cmd: o.cmd, ...(o.href !== undefined ? { href: o.href } : {}), ...(o.newTab !== undefined ? { newTab: o.newTab } : {}) }, o),
+  deselect: (o = {}) => withSeq({ hm: 2, type: "deselect" }, o),
   scrollTo: (o) => withSeq({ hm: 2, type: "scrollTo", y: o.y }, o),
   field: (o) => withSeq({ hm: 2, type: "field", sel: o.sel, key: o.key, paths: o.paths ?? null }, o),
 };

@@ -359,3 +359,11 @@ test("a split message reaches onSplit; edit() can ask for the caret at the start
   canvas.edit("a2", "node", { caret: "start" });
   assert.deepEqual(frame.posted.slice(before), [{ hm: 2, type: "edit", sel: "node", key: "a2", caret: "start" }]);
 });
+
+test("clearing the selection tells the frame to deselect", () => {
+  const { canvas, frame } = rig();
+  canvas.setSelectedNode("a2", { sel: "node" });
+  const before = frame.posted.length;
+  canvas.setSelectedNode(null);
+  assert.deepEqual(frame.posted.slice(before), [{ hm: 2, type: "deselect" }]);
+});

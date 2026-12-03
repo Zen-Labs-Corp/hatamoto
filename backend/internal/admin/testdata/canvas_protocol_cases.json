@@ -3592,6 +3592,15 @@
    }
   },
   {
+   "name": "out deselect",
+   "dir": "out",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "deselect"
+   }
+  },
+  {
    "name": "out scrollTo",
    "dir": "out",
    "valid": true,
