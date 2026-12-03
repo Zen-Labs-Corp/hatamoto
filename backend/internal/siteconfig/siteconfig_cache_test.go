@@ -214,3 +214,22 @@ func TestReviewEnabledFallbackLogsWarning(t *testing.T) {
 		t.Errorf("log = %q", out)
 	}
 }
+
+// Cached never loads: nil before the first Get, the loaded config after it.
+func TestCachedNeverLoads(t *testing.T) {
+	t.Parallel()
+	var calls atomic.Int32
+	s := seamStore(func(context.Context) (*Config, error) {
+		calls.Add(1)
+		return &Config{Timezone: "Australia/Sydney"}, nil
+	})
+	if s.Cached() != nil || calls.Load() != 0 {
+		t.Fatalf("Cached before any Get: %v, %d loads", s.Cached(), calls.Load())
+	}
+	if _, err := s.Get(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if c := s.Cached(); c == nil || c.Timezone != "Australia/Sydney" || calls.Load() != 1 {
+		t.Fatalf("Cached after Get: %+v, %d loads", c, calls.Load())
+	}
+}

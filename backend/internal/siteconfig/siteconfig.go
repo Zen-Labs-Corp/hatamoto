@@ -297,6 +297,16 @@ func (s *Store) store(cfg *Config) {
 	s.mu.Unlock()
 }
 
+// Cached returns the last loaded config (however old) without touching the
+// database, or nil when nothing was loaded yet. For hot paths that must not
+// start a load of their own, such as formatting a date inside a template:
+// the page render has already called Get by then.
+func (s *Store) Cached() *Config {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.cached
+}
+
 // Invalidate forces the next Get to hit the DB. Call from any write path
 // that mutates hatamoto_site_config so admin UI changes are immediately visible.
 func (s *Store) Invalidate() {
