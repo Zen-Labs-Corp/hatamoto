@@ -65,7 +65,7 @@ const KIND_ICON = { section: "layers", heading: "heading", text: "file-text", bu
 /**
  * mountToolbar(canvas, handlers) -> {update, destroy}
  * The floating dark toolbar of the selected element: built once from toolbarModel and repositioned, never rebuilt by the marks redraw.
- * It also carries the size badge under the selection.
+ * It also carries the W x H size badge, shown only while a padding handle is dragged.
  * canvas: the host (stage, scale, inset, selectionBox, editingId, editable, nodeChain); handlers: {nodeLabel, sectionLabel, toolbarState(id, k), isHidden(id), onAction(name), onCrumb(id, k), onMore(rect), onHandleDown}.
  */
 export function mountToolbar(canvas, handlers) {
@@ -114,11 +114,7 @@ export function mountToolbar(canvas, handlers) {
   });
 
   let shown = "";
-  let retried = "";
   let padSeen = "";
-  // The formatting bar grows when its link row opens (Ctrl/Cmd+K): the hint under it moves down with it.
-  const grown = typeof ResizeObserver === "function" ? new ResizeObserver(() => update()) : null;
-  let watched = null;
   /** What the toolbar shows for the selection: the screen's toolbarState when it supplies one, else what the host alone knows. */
   function stateOf(sel, nm) {
     const given = handlers.toolbarState?.(sel.id, sel.k);
@@ -130,29 +126,29 @@ export function mountToolbar(canvas, handlers) {
   function update() {
     const sel = canvas.selectionBox;
     const on = !!sel && canvas.editable;
-    bar.hidden = !on;
     const editing = on && canvas.editingId === sel.id;
-    size.hidden = !on || editing;
-    if (!on) return;
+    bar.hidden = !on || editing; // never over the text being typed (the formatting bar owns that)
+    size.hidden = !on || editing || !canvas.stage.querySelector("[data-hm-pe-pad][data-drag]");
+    if (!on || editing) return;
     const nm = (sel.k === "s" ? handlers.sectionLabel?.(sel.id) : handlers.nodeLabel?.(sel.id, sel.k, sel.t)) || sel.t;
-    const text = editing ? "Editing text \u00b7 Enter adds a paragraph \u00b7 Esc to cancel" : TEXT_KINDS.has(sel.t) ? "Click or Enter to edit text" : "";
-    const info = { ...stateOf(sel, nm), editing };
+    const text = TEXT_KINDS.has(sel.t) ? "Click or Enter to edit text" : "";
+    const info = stateOf(sel, nm);
     const model = toolbarModel(info);
-    const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden, editing].join("|");
+    const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden].join("|");
     if (sig !== shown) {
       shown = sig;
       name.textContent = model.title.name;
       chipIcon.replaceChildren(icon(KIND_ICON[model.title.icon] ?? "puzzle"));
       hint.textContent = text;
       hint.hidden = !text;
-      actions.hidden = editing;
-      handle.hidden = editing || !handlers.onHandleDown;
+      actions.hidden = false;
+      handle.hidden = !handlers.onHandleDown;
       handle.setAttribute("data-id", sel.id);
       upId = model.up?.id ?? null;
-      const toParent = !!model.up && !editing;
+      const toParent = !!model.up;
       chip.toggleAttribute("disabled", !toParent);
       up.hidden = !toParent;
-      sep.hidden = editing;
+      sep.hidden = false;
       if (toParent) {
         up.textContent = model.up.text;
         chip.setAttribute("aria-label", model.up.aria); // the visible text, so the name contains the label
@@ -181,27 +177,22 @@ export function mountToolbar(canvas, handlers) {
     const left = scroller ? scroller.scrollLeft - canvas.stage.offsetLeft : 0;
     const seen = scroller ? { top, left, right: left + scroller.clientWidth, bottom: top + scroller.clientHeight - inset } : { top: 0, left: 0, right: Infinity, bottom: Infinity };
     const view = withinFrame(seen, canvas.stage.offsetWidth || Infinity);
-    // While editing, the text formatting bar owns the space it chose (above the element, or below when there is no room above):
-    // the toolbar, now only a hint, goes under the element, and under the formatting bar when that is the one below.
     // a bar wider than the view (a phone) drops its hint, then the rest scrolls inside it
     bar.style.maxWidth = `${Math.max(0, view.right - view.left)}px`; // the view, not the (scaled) stage
     hint.hidden = !text;
     if (!hint.hidden && actions.scrollWidth > actions.clientWidth) hint.hidden = true; // the buttons are squeezed: the hint goes first
-    let box = { x: sel.x * sc, y: sel.y * sc, w: sel.w * sc, h: sel.h * sc };
+    const box = { x: sel.x * sc, y: sel.y * sc, w: sel.w * sc, h: sel.h * sc };
     const label = sizeText(sel); // CSS px, whatever the zoom
     if (size.textContent !== label) size.textContent = label;
     const tag = canvas.stage.querySelector(".hm-pe__tag--sel");
     const at = sizeAnchor(box, tag?.offsetWidth ?? 0, size.offsetWidth);
     size.style.left = `${at.x}px`;
     size.style.top = `calc(${box.y + box.h + (at.below ? tag.offsetHeight + 2 : 0)}px + var(--space-1))`; // under the name tag when they would overlap
-    const fmt = editing ? canvas.stage.querySelector(".hm-pe__fmt:not([hidden])") : null;
-    if (fmt && fmt.offsetTop >= box.y) box = { ...box, h: fmt.offsetTop + fmt.offsetHeight - box.y };
-    if (fmt && fmt !== watched) grown?.observe((watched = fmt));
     // the top padding handle (canvas/direct.js) hangs inward from the section's padding edge: the inside toolbar keeps off it
-    const ph = canvas.stage.querySelector('[data-hm-pe-padh][data-side="top"]:not([hidden])');
+    const ph = canvas.stage.querySelector('[data-hm-pe-padh][data-side="top"]:not([hidden]):not([data-rest])');
     const pw = ph?.offsetWidth || 44;
     const avoid = ph ? { x: parseFloat(ph.style.left) - pw / 2, y: parseFloat(ph.style.top), w: pw, h: ph.offsetHeight || 24 } : null;
-    const { x, y, inside } = placeToolbar({ box, bar: { w: bar.offsetWidth, h: bar.offsetHeight }, view, below: editing, avoid: avoid && avoid.y === avoid.y ? avoid : null });
+    const { x, y, inside } = placeToolbar({ box, bar: { w: bar.offsetWidth, h: bar.offsetHeight }, view, avoid: avoid && avoid.y === avoid.y ? avoid : null });
     const padSig = avoid ? `${avoid.x},${avoid.y}` : "";
     if (inside && padSig !== padSeen) {
       padSeen = padSig; // the direct layer paints after the toolbar: look again once it has moved the handle
@@ -211,17 +202,12 @@ export function mountToolbar(canvas, handlers) {
     bar.style.top = `${y}px`;
     if (inside) bar.setAttribute("data-inside", "");
     else bar.removeAttribute("data-inside");
-    // the formatting bar places itself after the selection report: look again once, next frame
-    if (editing && retried !== sig) {
-      retried = sig;
-      requestAnimationFrame?.(update);
-    }
   }
   canvas.stage.parentElement?.addEventListener("scroll", update, { passive: true });
   update();
   return {
     update,
-    destroy: () => (grown?.disconnect(), bar.remove(), size.remove()),
+    destroy: () => (bar.remove(), size.remove()),
   };
 }
 
