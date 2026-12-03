@@ -146,7 +146,8 @@ func TestBridgeInlineBlockIsPure(t *testing.T) {
 }
 
 // Chromium fires the editor's focusout while the frame still has focus when the host takes it (the formatting bar's
-// link field). A rich edit must therefore not end in that handler; it asks again a tick later. The browser behaviour
+// link field). A rich edit must therefore not end in that handler; it asks again a tick later (and keeps an edit handed over in the last 250 ms: the host's focus handover after an
+// Enter split blurs the new editor once). The browser behaviour
 // is covered by scripts/admin-qa/builder-inline.mjs.
 func TestBridgeRichEditSurvivesHostFocusInFocusout(t *testing.T) {
 	src := bridgeSource(t)
@@ -156,7 +157,7 @@ func TestBridgeRichEditSurvivesHostFocusInFocusout(t *testing.T) {
 	}
 	end := strings.Index(src[i:], "\n  });")
 	h := src[i : i+end]
-	if !regexp.MustCompile(`setTimeout\(function \(\) \{ if \(editingProp === el && doc\.hasFocus\(\)\) stopProp\(\); \}, 0\)`).MatchString(h) {
+	if !regexp.MustCompile(`(?s)setTimeout\(function \(\) \{\s*if \(editingProp !== el \|\| !doc\.hasFocus\(\)\) return;.*else stopProp\(\);\s*\}, 0\)`).MatchString(h) {
 		t.Errorf("a rich focusout must re-check doc.hasFocus() in a timeout before stopProp:\n%s", h)
 	}
 }

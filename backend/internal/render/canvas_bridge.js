@@ -298,6 +298,7 @@
   doc.addEventListener('keydown', function (e) {
     var el = e.target;
     if (!el.hasAttribute || !el.hasAttribute('contenteditable')) return;
+    editAt = 0; // the user is driving the edit now
     // Typing inside <summary> must not toggle the disclosure.
     if (el.closest('summary') && (e.key === ' ' || e.key === 'Enter')) e.stopPropagation();
     var code = el.getAttribute('data-hm-kind') === 'code';
@@ -994,6 +995,7 @@
     typed(el);
   }
   // ---- selection and formatting of the rich editor: the selection is kept as plain-text offsets
+  var editAt = 0; // when the host last handed the caret to a new block
   var savedOffs = null; // {s, e} of the last selection seen inside the editor
   var selFrame = 0;
   var lastSel = '';
@@ -1128,7 +1130,11 @@
     if (richKind(el) && !e.relatedTarget) {
       // Chromium blurs the editor while the frame still has focus when the host takes it (the link field): decide a tick later
       curOffsets(el);
-      setTimeout(function () { if (editingProp === el && doc.hasFocus()) stopProp(); }, 0);
+      setTimeout(function () {
+        if (editingProp !== el || !doc.hasFocus()) return;
+        if (Date.now() - editAt < 250) { el.focus(); if (savedOffs) selectOffsets(el, savedOffs); } // the host's focus handover just landed: keep the handed-over edit
+        else stopProp();
+      }, 0);
       return;
     }
     stopProp();
@@ -1337,6 +1343,7 @@
         return true;
       case 'edit':
         if (editIn(find(m.sel, m.key), false) && m.caret === 'start') {
+          editAt = Date.now();
           selectOffsets(editingProp, { s: 0, e: 0 });
           if (pend && pend.s) insertTree(editingProp, [pend.s]);
         }
