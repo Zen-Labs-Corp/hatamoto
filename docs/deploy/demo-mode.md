@@ -114,21 +114,42 @@ further one is an instance of the template units.
 | Per demo | Where |
 |---|---|
 | unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`); the blog stays on 8091 |
-| OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data |
+| OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data; the parents `/etc/hatamoto-demo` and `/var/lib/hatamoto-demo` must be traversable (`o+x`) by every demo user |
 | config | `/etc/hatamoto-demo/<name>/{demo.env,reset.env,pgpass,pitch.json}`; examples in `deploy/demo/<name>/`, with the pitch file in the format above |
-| data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`, ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
+| data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`, each owned by `hatamoto-demo-<name>` with mode 0750 (the directory itself too), ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
 | database | `hatamoto_demo_<name>`, copied from `hatamoto_demo_<name>_template` |
 | roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
 | reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `hn` at :20 and `hotel` at :40, the blog at :00 |
 | address | one Caddy file per host, `deploy/demo/<name>.demo.hatamoto.dev.caddy` |
 
-To add a demo: create the user and the directories, run `setup.sql -v demo=<name>` (1 to 16 lowercase
-letters and digits; `reset` and `template` are refused) as the cluster's superuser, add the demo's
-`pg_hba.demo.conf` lines and reload, run `deploy/sql/role-admin-bootstrap.sql` on the template, then build
-the template with `scripts/demo-seed-kit.sh <kit>` against a server on it (demo mode off,
-`HATAMOTO_ADMIN_PATH=/admin`, the registry reachable). The kit's sample content comes from
-`deploy/demo/<kit>/seed.sh`; the script prints a `note:` on stderr for what it skipped. Then run the
-first reset by hand, and enable the timer and its drop-in.
+To add a demo (`<name>` is 1 to 16 lowercase letters and digits; `reset`, `template`, `pg` and `data` are
+refused):
+
+1. Create the user `hatamoto-demo-<name>`. Create `/etc/hatamoto-demo/<name>` as
+   `root:hatamoto-demo-<name>` 0750, and `/var/lib/hatamoto-demo/<name>`, `.../data` and
+   `.../template-data` owned by `hatamoto-demo-<name>`, all 0750. `reset.sh` copies the template
+   directory's mode onto the data directory, so the template directory must be 0750 too. Put the
+   config files listed above in `/etc/hatamoto-demo/<name>`.
+2. In each `reset.env`, `DEMO_USER` and `DEMO_UNIT` must be this demo's own `hatamoto-demo-<name>` and
+   `hatamoto-demo@<name>.service`. `reset.sh` checks the database names and the data directory against
+   the service's environment, but it does not cross-check these two: a copied file with the wrong values
+   would chown this demo's data to another user, or restart another demo's unit.
+3. Run `setup.sql -v demo=<name>` as the cluster's superuser, add the demo's `pg_hba.demo.conf` lines and
+   reload.
+4. Create the marker the reset requires: `touch /var/lib/hatamoto-demo/<name>/data/.hatamoto-demo`.
+5. Build the template. The demo's login may not connect to the template database, so add one line at
+   the very top of `pg_hba.conf` and reload:
+   `host  hatamoto_demo_<name>_template  hatamoto_demo_<name>  127.0.0.1/32  scram-sha-256`.
+   Run `deploy/sql/role-admin-bootstrap.sql` on the template as the superuser
+   (`-v app_role=hatamoto_demo_<name> -d hatamoto_demo_<name>_template`). Start a server on the template
+   with `DATABASE_URL` pointing at `hatamoto_demo_<name>_template`, `HATAMOTO_DATA` and `MEDIA_UPLOAD_DIR`
+   inside `/var/lib/hatamoto-demo/<name>/template-data` (not the live `data`), demo mode off,
+   `HATAMOTO_ADMIN_PATH=/admin` and the registry reachable, and run `scripts/demo-seed-kit.sh <kit>`
+   against it, as `hatamoto-demo-<name>` or followed by a `chown -R` and `chmod -R o-rwx` of
+   `template-data`. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
+   `note:` on stderr for what it skipped. Stop the server.
+6. Remove the temporary `pg_hba.conf` line and reload.
+7. Run the first reset by hand, then enable the timer and its drop-in.
 
 Sizing: the cluster allows 48 connections (the blog pool is 10, each further demo's 6, the reset roles 2
 each) and each may spill 32 MB, so spill is bounded by 48 x 32 MB = 1.5 GB. With three demos the capped
