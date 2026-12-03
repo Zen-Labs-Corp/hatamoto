@@ -74,7 +74,7 @@ last message of a batch). A node reference is `{sel:"section"|"node", key:id}`; 
 | `remove` | node ref | removes a node and its css |
 | `setVar` | node ref, `decls:[[prop, value|null]]` | inline declarations (the style preview) |
 | `css` | node ref, `css:{id:rules}` | swaps the node's `<style data-hm-css>` and drops the inline values |
-| `edit` | node ref | starts inline editing of a node's text |
+| `edit` | node ref, optional `caret` (`"start"`: put the caret at the start of the text, used after a split) | starts inline editing of a node's text |
 | `select` | node ref, `scrollIntoView` | selects a node |
 | `scrollTo` | `y` | scrolls the frame |
 | `format` | node ref, `cmd` (`bold`, `italic`, `underline`, `strike`, `code`, `link`, `unlink`, `clear`, `done`), `href` (required for `link`), optional `newTab` | applies an inline mark to the selection of the heading or text being edited; `done` ends the edit |
@@ -93,6 +93,7 @@ Bridge to parent:
 | `text` | `id`, `k`, `prop`, and `value` (plain text) or, for `prop` `html`, `html` (canonical inline markup) |
 | `selection` | `id`, `k`, `prop`, `rect:{x,y,w,h}` (document px, the space of `layout` rects), `marks` (the marks active at the selection), optional `el` (the edited element's box), `link` (the link under the selection), `kind` (`heading` or `text`: the bar offers only B, I, Link and Clear on a heading) |
 | `textend` | `id`, `k`, `prop` (the text edit on that prop ended: blur) |
+| `split` | `id`, `k`, `prop`, `before`, `after` (Enter in a heading or text edit: the canonical html before and after the caret) |
 | `textlimit` | `id`, `k`, `prop` (typing or paste was refused: the text is at the 20,000-character bound; the host shows a message) |
 | `painted` | `seq` |
 | `key` | `key`, `shift` (see the key list below) |
@@ -115,10 +116,11 @@ These are what `protocol.js` enforces and `testdata/canvas_protocol_cases.json` 
 * `selection`: `id`, `k`, `prop` as for `text`; `rect` has four finite numbers; `marks` has at most 6 entries, each one of `bold`, `italic`, `underline`, `strike`, `code`, `link`, without repeats. `kind`, when present, is `heading` or `text` (anything else drops the whole message). Sent while a heading or text is being edited, when the selection moves.
 * `format`: a node ref and `cmd`, one of `bold`, `italic`, `underline`, `strike`, `code`, `link`, `unlink`, `clear`, `done` (exact case). `href` is a string of 1 to 2,000 characters and is required for `link` only; `newTab` is an optional boolean. The bridge re-checks the link target before it writes it, and the server sanitises the result.
 * `textend`: `id`, `k` and `prop` as for `text`, no value. The host re-renders a loop whose item text was typed in (inline `text` sends no patch under a loop).
+* `split`: `id`, `k` and `prop` as for `text`; `before` and `after` are strings of at most 20,000 characters each (missing or longer is refused). The host commits one undo step (the text before the caret, plus a new Text block holding the rest) and answers with `edit` and `caret:"start"`. `caret`, when present on `edit`, is exactly `"start"`.
 * `select`: `shift` and `ctrl` are both required booleans.
 * Editing style: the bridge's injected style floors an empty `[data-hm-node]` at `min-height: 48px` with a dashed outline (editor only), so a fresh layout (empty columns) can be selected and dropped into. The public page never carries it.
 * `contextmenu`: `id`, `k` as for `hover`; `x` and `y` are finite numbers (frame-viewport pixels; the host adds the frame offset and scale). The bridge cancels the browser menu only for an editable v2 frame, and only on a node.
-* `painted`: `seq` is a non-negative integer. `key`: 1 to 20 characters. The bridge forwards Delete and, with Ctrl or Cmd (no Alt), `z Z y d` and the node clipboard and wrap keys `c C x X v V g G` (`shift` carries Shift); never while a widget text is being edited (the one exception: Ctrl or Cmd+K while a heading or text is edited forwards `k` so the host can open its link dialog; Ctrl/Cmd+B, I and U apply in the frame). Outside a text edit Ctrl or Cmd+K (no Alt, no Shift) forwards `k` too (the frame cancels the browser search) and the host opens the command palette: the host tells the two apart by its own edit state. Enter on the selected element, outside a text edit, starts editing its own text (no message: the same as the `edit` message the host sends from the Navigator or the toolbar; an element whose text belongs to a descendant is not edited), and not `c`/`x` while page text is selected. F2, Shift+F10, Ctrl+H and Ctrl+A are not forwarded: they act in the parent only.
+* `painted`: `seq` is a non-negative integer. `key`: 1 to 20 characters. The bridge forwards Delete and, with Ctrl or Cmd (no Alt), `z Z y d` and the node clipboard and wrap keys `c C x X v V g G` (`shift` carries Shift); never while a widget text is being edited (the one exception: Ctrl or Cmd+K while a heading or text is edited forwards `k` so the host can open its link dialog; Ctrl/Cmd+B, I and U apply in the frame). Outside a text edit Ctrl or Cmd+K (no Alt, no Shift) forwards `k` too (the frame cancels the browser search) and the host opens the command palette: the host tells the two apart by its own edit state. Enter in a heading or text edit posts `split` instead of a key (a button label still ends the edit; Shift+Enter is unchanged). The frame still forwards single keys, but the host ignores `a / ? 1 2 3`, Backspace and Delete right after an edit ends, until a fresh selection or Esc. Enter on the selected element, outside a text edit, starts editing its own text (no message: the same as the `edit` message the host sends from the Navigator or the toolbar; an element whose text belongs to a descendant is not edited), and not `c`/`x` while page text is selected. F2, Shift+F10, Ctrl+H and Ctrl+A are not forwarded: they act in the parent only.
 * `html` at most 1,000,000 characters. `css` is a map of at most 200 entries, each key an id and each rule at most 100,000
   characters. `decls` has at most 50 entries, each `[prop, value]` with `prop` matching `^[a-z-]{1,40}$` and a value of
   at most 200 characters or `null`.
@@ -191,14 +193,14 @@ No `patch` is sent while typing; `textend` makes the parent re-render the node f
 frame: input -> clean/ser -> text{html|value} ----> parent: inline ops (html + text projection), no patch
 frame: selectionchange (rAF) -> selection{rect,marks,kind} -> parent: lazy formatting bar above the node (a link panel of at most 360 px with a page and anchor list)
 parent: bar button / link dialog -> format{cmd,href,newTab} -> frame: Range edit, input event, selection report
-frame: Ctrl/Cmd+K -> key{key:"k"} -> parent: link dialog (in a text edit) or command palette (otherwise); Enter / Esc / format done / click elsewhere -> textend
+frame: Ctrl/Cmd+K -> key{key:"k"} -> parent: link dialog (in a text edit) or command palette (otherwise); Enter in a heading/text -> split; Esc / format done / click elsewhere -> textend
 ```
 
 Undo in a rich edit: a format (the bar, Ctrl/Cmd+B, I, U, the link dialog, Clear) rewrites the editor's DOM, which breaks the browser's own undo, so the bridge keeps a snapshot per format (markup before it, and the selection; at most 50, per edit session). Ctrl/Cmd+Z, or the Edit menu's undo, restores the last snapshot while the text still is what that format produced; once something was typed after it, the browser's undo takes the typing back first and the format is next. There is no redo for a format. Nothing crosses the wire: the restore is an ordinary `text` report.
 
 Keys in the frame while editing: Ctrl/Cmd+B, I, U apply locally (no round trip, no `<b>`/`<i>`); Ctrl/Cmd+K is the one
-key forwarded out; Enter ends the edit; Shift+Enter inserts `<br>` in a text only; Esc restores the serialised markup
-it started with. Focus: the bar keeps focus in the frame (its pointer events are cancelled); the link field takes it,
+key forwarded out; Enter splits at the caret: the text before it stays, the rest moves to a new Text block after it, and the caret goes there (a button label: Enter ends the edit); Shift+Enter inserts `<br>` in a text only; Esc restores the serialised markup
+it started with. A click on the already selected text starts the edit with the caret at the click point, and dragging across words in a text starts it with those words selected. Focus: the bar keeps focus in the frame (its pointer events are cancelled); the link field takes it,
 and the frame keeps the edit and its selection (kept as plain-text offsets) until Apply, Esc or `done`. Chromium
 reports the editor's blur before the frame loses focus, so the bridge decides a tick later.
 
@@ -220,7 +222,7 @@ selection. The toolbar and handles are outside the element, so the bridge needs 
 they act by the existing parent operations (select, duplicate, wrap, hide, delete, insert) and by `edit` for text.
 
 Keys from the frame that matter here: **Enter** on the selected element starts editing its own text (handled in the
-bridge, no message), **Esc** in an edit restores the text and **Enter** in an edit ends it, **Ctrl/Cmd+K** is forwarded as
+bridge, no message), **Esc** in an edit restores the text and **Enter** in an edit makes a new Text block (`split`), **Ctrl/Cmd+K** is forwarded as
 `key` and the host opens the link dialog during a text edit and the command palette otherwise, and **Ctrl/Cmd+Z** in a
 text edit undoes the last format from the bridge's snapshot stack (see [Inline rich text](#inline-rich-text)).
 
