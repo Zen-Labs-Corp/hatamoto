@@ -652,7 +652,7 @@ By hand, in light, dark and at phone width, on a page you can throw away:
 
 ## Builder inline rich text (builder-e5-inline-rich-text)
 
-Source: `docs/BUILDER.md` "Inline rich text" and `docs/CANVAS.md`. Automated: the Go sanitiser, schema, render, diff, outline and protocol tests, the pure client suites (`bridge-inline`, `builder-inlinehtml`, `builder-inlinefield`, `fmtbar`, `canvas-host-v1`, `builder-bridge`), `scripts/admin-qa/builder-text-edit.mjs` (Enter splits, click to edit) and `scripts/admin-qa/builder-inline.mjs` (bold and link by mouse and keyboard, saved and rendered markup, rich paste, Esc, Shift+Enter, the component field click, keystroke p95 <= 2 ms on a 60-node page, no `patch` while typing, axe with the bar open, the inspector editor at phone width).
+Source: `docs/BUILDER.md` "Inline rich text" and `docs/CANVAS.md`. Automated: the Go sanitiser, schema, render, diff, outline and protocol tests, the pure client suites (`bridge-inline`, `builder-inlinehtml`, `builder-inlinefield`, `fmtbar`, `canvas-host-v1`, `builder-bridge`), `scripts/admin-qa/builder-text-edit.mjs` (Enter splits, click to edit), `scripts/admin-qa/builder-journey.mjs` (the whole add-a-title-and-paragraph journey through Preview; also run by CI's admin-ui job) and `scripts/admin-qa/builder-inline.mjs` (bold and link by mouse and keyboard, saved and rendered markup, rich paste, Esc, Shift+Enter, the component field click, keystroke p95 <= 2 ms on a 60-node page, no `patch` while typing, axe with the bar open, the inspector editor at phone width).
 
 By hand, in light, dark and at phone width, on a page you can throw away:
 

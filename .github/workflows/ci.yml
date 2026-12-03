@@ -658,6 +658,11 @@ jobs:
         run: |
           PW="$GITHUB_WORKSPACE/scripts/admin-qa/node_modules/playwright-core" CHROME=$(which google-chrome) QA_STRICT=1 \
             node scripts/admin-qa/consistency.mjs
+      - name: Builder journey (new page, heading, paragraph, bold, link, preview)
+        if: steps.rel.outputs.relevant == 'true'
+        run: |
+          PW="$GITHUB_WORKSPACE/scripts/admin-qa/node_modules/playwright-core" CHROME=$(which google-chrome) QA_STRICT=1 \
+            node scripts/admin-qa/builder-journey.mjs
       - name: Keep screenshots, results and server log
         if: always() && steps.rel.outputs.relevant == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
