@@ -54,6 +54,7 @@ export function mountDirect(canvas, hd) {
   let hoverSide = null; // from the inspector's padding fields
   let overSide = null; // the handle under the pointer: its band shows too
   let shownId = null; // the section the handles were last drawn for
+  let focusSide = null; // a handle has keyboard focus: it stays revealed
   const hot = () => overSide ?? hoverSide;
   let current = null; // {id, box, pd}: what the handles show now
   const pills = [];
@@ -90,6 +91,7 @@ export function mountDirect(canvas, hd) {
     if (t?.id !== shownId) overSide = null; // the selection moved under a still pointer: no pointerleave comes, so the old hover is dropped
     shownId = t?.id ?? null;
     layer.hidden = !t;
+    layer.toggleAttribute("data-drag", !!drag); // chrome.js shows the W x H badge only while this is set
     if (!t) {
       for (const s of SIDE_LIST) hatches[s].hidden = handles[s].hidden = true;
       badge.hidden = true;
@@ -113,9 +115,16 @@ export function mountDirect(canvas, hd) {
       const topC = Math.max(y0 + EDGE, (y + pd[0] / 2) * sc);
       const botC = Math.min(y1 - EDGE, (y + h - pd[2] / 2) * sc);
       const at = { top: [x + w / 2, topC], right: [x + w - pd[1] / 2, y + h / 2], bottom: [x + w / 2, botC], left: [x + pd[3] / 2, y + h / 2] };
+      // The handles rest (invisible, inert, still tabbable) until the pointer is over the section's own surface: the frame's hover names the deepest node, which is the section only off its children
+      // (a v1 section's wrapper reports its own key: a hovered node with the section's box counts).
+      const hov = canvas.hoverId;
+      const hn = hov && hov !== t.id ? canvas.nodes.find((n) => n.id === hov) : null;
+      const onPad = hov === t.id || (!!hn && hn.x === t.box.x && hn.y === t.box.y && hn.w === t.box.w && hn.h === t.box.h);
+      const awake = !!drag || overSide !== null || hoverSide !== null || focusSide !== null || onPad;
       SIDE_LIST.forEach((s, i) => {
         const hnd = handles[s];
         hnd.hidden = false;
+        hnd.toggleAttribute("data-rest", !awake);
         const room = canvas.stage.offsetWidth || Infinity; // the frame: a handle on its edge (padding 0) must not be cut off
         let left = VERTICAL[s] ? at[s][0] * sc : keepInside(at[s][0] * sc, HANDLE_HALF, room);
         let top = VERTICAL[s] ? at[s][1] : at[s][1] * sc;
@@ -325,6 +334,14 @@ export function mountDirect(canvas, hd) {
     hnd.addEventListener("pointerup", (e) => end(true, e));
     hnd.addEventListener("pointercancel", (e) => end(false, e));
     hnd.addEventListener("lostpointercapture", (e) => end(false, e)); // the capture ended without a pointer-up (after a pointer-up, the drag is already over)
+    hnd.addEventListener("focus", () => {
+      focusSide = side;
+      if (!drag) paint();
+    });
+    hnd.addEventListener("blur", () => {
+      focusSide = null;
+      if (!drag) paint();
+    });
     hnd.addEventListener("blur", endSession); // after focus leaves, an undo or the inspector may change the value
     hnd.addEventListener("keydown", (e) => {
       const dir = STEP[e.key];

@@ -81,6 +81,9 @@
 .hm-pe__padh:hover::after { opacity: 1; transform: scale(1.15); }
 .hm-pe__padh:focus-visible { outline: none; } /* the ring goes on the visible pill, not the 44px target */
 .hm-pe__padh:focus-visible::after { opacity: 1; outline: var(--focus-ring); outline-offset: 2px; }
+.hm-pe__padh[data-rest] { opacity: 0; pointer-events: none; } /* until the pointer is over the padding (direct.js); still tabbable */
+.hm-pe__padh[data-rest]:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .hm-pe__padh { transition: opacity 0.12s var(--ease); } }
 .hm-pe__padbadge { position: absolute; transform: translate(-50%, -50%); padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-2xs); background: var(--pe-guide-pad); color: var(--color-paper); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: var(--weight-semibold); line-height: var(--leading-5); pointer-events: none; }
 .hm-pe__padbadge[hidden] { display: none; }
 /* "Add section" on a boundary: a 26px row centred on it, as wide as the owner section's content (direct.js sets left/width; the empty page keeps left/right 0), a 2px accent line and a compact "+" pill. The row itself never takes the pointer; only the pill does, and only while direct.js

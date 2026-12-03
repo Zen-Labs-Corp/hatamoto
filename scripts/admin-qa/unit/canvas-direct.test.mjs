@@ -29,6 +29,7 @@ class El {
   setAttribute(k, v) { this.attrs[k] = String(v); }
   removeAttribute(k) { delete this.attrs[k]; }
   hasAttribute(k) { return k in this.attrs; }
+  toggleAttribute(k, on) { if (on) this.attrs[k] = ""; else delete this.attrs[k]; }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
   append(...kids) { kids.forEach((k) => (k.parent = this)); this.children.push(...kids); }
   addEventListener(t, f) { (this.listeners[t] ??= []).push(f); }
@@ -263,6 +264,33 @@ test("Esc restores the preview and commits nothing; the next pointer-up does not
   assert.equal(r.commits.length, 0);
   assert.equal(r.handle("top").attrs["aria-label"], "Top padding, 112px");
   assert.equal((docListeners.keydown ?? []).length, 0, "the Esc listener is gone");
+});
+
+test("a selected section's handles rest until the pointer is over its padding, a handle, or focus; a drag marks the layer", () => {
+  const sides = ["top", "right", "bottom", "left"];
+  const resting = (r) => sides.map((s) => r.handle(s).hasAttribute("data-rest"));
+  const r = rig();
+  assert.deepEqual(resting(r), [true, true, true, true], "at rest");
+  assert.ok(sides.every((s) => r.handle(s).hidden === false), "resting is not hidden: still tabbable");
+  r.state.hover = "a";
+  r.direct.update();
+  assert.deepEqual(resting(r), [false, false, false, false], "the pointer is on the section's own surface");
+  r.state.hover = "zzz";
+  r.direct.update();
+  assert.deepEqual(resting(r), [true, true, true, true], "a child is hovered");
+  r.handle("left").fire("pointerenter");
+  assert.deepEqual(resting(r), [false, false, false, false], "over a handle");
+  r.handle("left").fire("pointerleave");
+  assert.deepEqual(resting(r), [true, true, true, true]);
+  r.handle("top").fire("focus");
+  assert.deepEqual(resting(r), [false, false, false, false], "keyboard focus");
+  r.handle("top").fire("blur");
+  assert.deepEqual(resting(r), [true, true, true, true]);
+  assert.equal(r.layer.hasAttribute("data-drag"), false);
+  down(r, "top");
+  assert.equal(r.layer.hasAttribute("data-drag"), true, "a live drag");
+  r.handle("top").fire("pointerup", { pointerId: 7 });
+  assert.equal(r.layer.hasAttribute("data-drag"), false, "ended");
 });
 
 test("pointer-down focuses the handle (so Esc reaches the host); losing the capture without a pointer-up cancels, after one it does not", () => {
