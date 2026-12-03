@@ -212,13 +212,13 @@ select the component, open the inspector and focus that field (the parent re-ren
 ## Host chrome (not in the frame)
 
 The parent page draws the editing chrome over the frame, so the bridge stays small and the public markup never carries
-it: one hover outline (1 px, accent) with the element's name tag and one selection outline with corner handles and a
-centred **W × H** size badge from the `layout` rects, the element toolbar (above the element, inside it at the top edge),
+it: one hover outline (1 px, accent) with the element's name tag and one selection outline (no corner handles) and a
+**W × H** size badge from the `layout` rects that shows only while a padding handle is dragged, the element toolbar (above the element, below it when there is no room, inside its top-right corner only when neither fits, and hidden while the text is edited),
 a compact "+" on each boundary of the hovered section (and, while the selected section is hovered, on its two boundaries, drawn at the right end, clear of its handles and badge) whose thin line spans the section's content width (it is named "Add section after …" for assistive tech and stays the tab stop). The "+" takes the pointer only off content (in the gap, the section padding or the stage margin); a boundary with no room there is reached by keyboard only, so it never swallows a click on text. The round "+" handles sit centred on the top and bottom edge of a block in a stacked container (the layout `dir` is `column` unless the container is a flex row or a grid). The padding handles
-(pills centred in the padding bands, shown in the guide-pad colour), the stage bar (breadcrumbs, and the page width and
+(pills centred in the padding bands, shown in the guide-pad colour; they appear when the pointer is over the selected section's padding, or on keyboard focus), the stage bar (breadcrumbs, and the page width and
 scale as `1440px · 75%`), the Tablet or Phone band and the round "+" handles. They are built by the lazy
 `canvas/chrome.js` (geometry in `canvas/points.js`) from `layout` (`id`, `k`, `p`, `c`, `dir`, boxes), `hover` and
-`select`. A v1 frame's own outlines are drawn only on a v1 canvas; a v1 `hm:select` never replaces a deeper v2
+`select`. After a click on an Insert tile the host calls `reveal`, which scrolls the new element into view and flashes it on the stage. A v1 frame's own outlines are drawn only on a v1 canvas; a v1 `hm:select` never replaces a deeper v2
 selection. The toolbar and handles are outside the element, so the bridge needs no extra protocol message for them:
 they act by the existing parent operations (select, duplicate, wrap, hide, delete, insert) and by `edit` for text.
 
