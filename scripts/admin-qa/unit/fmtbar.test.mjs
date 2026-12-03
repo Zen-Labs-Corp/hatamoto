@@ -13,7 +13,7 @@ register(
       return next(s, c);
     }`),
 );
-const { titleOf, placeBar, linkInput, cmdsFor, HEADING_CMDS } = await import(new URL("../../../backend/web/admin/js/canvas/fmtbar.js", import.meta.url));
+const { titleOf, placeBar, linkInput, isCollapsed, cmdsFor, HEADING_CMDS } = await import(new URL("../../../backend/web/admin/js/canvas/fmtbar.js", import.meta.url));
 
 const box = { barW: 200, barH: 30, stageW: 800 };
 
@@ -81,4 +81,11 @@ test("titleOf: name and shortcut", () => {
   assert.equal(titleOf("underline", "Underline"), "Underline (Ctrl/Cmd+U)");
   assert.equal(titleOf("link", "Link"), "Link (Ctrl/Cmd+K)");
   assert.equal(titleOf("strike", "Strikethrough"), "Strikethrough");
+});
+
+test("isCollapsed: a caret is zero-wide or the element's own box; a range is not", () => {
+  const el = { x: 10, y: 10, w: 400, h: 24 };
+  assert.equal(isCollapsed({ rect: { x: 50, y: 10, w: 0, h: 24 }, el }), true);
+  assert.equal(isCollapsed({ rect: { ...el }, el }), true);
+  assert.equal(isCollapsed({ rect: { x: 50, y: 10, w: 80, h: 24 }, el }), false);
 });

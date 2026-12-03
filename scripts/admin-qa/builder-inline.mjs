@@ -148,7 +148,12 @@ async function dragSelect(id, word) {
 }
 const barButton = (cmd) => p.locator(`${BAR} button[data-cmd="${cmd}"]`);
 const barVisible = () => p.locator(BAR).first().isVisible().catch(() => false);
+// The bar shows over a range of text, not a caret: when the edit starts on a caret, select a letter first.
 async function waitBar() {
+  if (!(await p.locator(BAR).first().waitFor({ state: "visible", timeout: 800 }).then(() => true, () => false))) {
+    await p.keyboard.press("Home");
+    await p.keyboard.press("Shift+ArrowRight");
+  }
   await p.locator(BAR).first().waitFor({ state: "visible", timeout: 4000 }).catch(() => { throw new Error("the formatting bar never appeared"); });
 }
 async function endEdit(id) {
@@ -360,7 +365,7 @@ await check("the bar is ready before any edit and shows with the first selection
     if ((await fresh.locator(BAR).count()) !== 1) throw new Error("the formatting bar is not mounted ahead of the first edit (it would wait for its chunk)");
   } finally { await fresh.close(); }
   await startEdit(headId);
-  await p.waitForSelector(`${BAR}:not([hidden])`, { timeout: 700 }).catch(() => { throw new Error("no bar within 700ms of the double-click"); });
+  if (await p.locator(`${BAR}:not([hidden])`).count() && !(await elState(headId)).sel) throw new Error("the bar shows over a caret");
   await p.keyboard.press("Escape"); await settle(500);
   await startEdit(headId);
   await p.keyboard.press("Home");

@@ -130,6 +130,8 @@ await check("A1 Enter splits and the keys typed at once land in the new block", 
   await p.keyboard.type("second para"); // no wait: the frame buffers the keys until the new block is ready
   await waitKids(c.cont, 2);
   await until(async () => (await kids(c.cont))[1]?.text === "second para");
+  await settle(500);
+  if (await p.locator(".hm-pe__fmt").first().isVisible()) throw new Error("the format bar shows while typing a caret");
   const k = await kids(c.cont);
   if (!k[0].text.endsWith("first line") || k[0].id !== c.id) throw new Error("block 1: " + JSON.stringify(k[0]));
   if (k[1].t !== "text" || k[1].text !== "second para") throw new Error("block 2: " + JSON.stringify(k[1]));
