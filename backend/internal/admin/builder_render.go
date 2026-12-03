@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
@@ -116,6 +117,43 @@ func (a *Admin) handleBuilderRender(w http.ResponseWriter, r *http.Request, e *e
 		return
 	}
 	serveJSON(a.deps.Content.RenderNodes, w, r, body)
+}
+
+// handleBuilderPreview renders the posted working doc as a full page for a new
+// tab (the builder's Preview on a published page with unsaved edits). It is a
+// form POST (_csrf, doc, name): nothing is stored and no frame ticket is made;
+// the render is sandboxed and no-store, with the "unsaved changes" banner.
+func (a *Admin) handleBuilderPreview(w http.ResponseWriter, r *http.Request) {
+	e, sc, ok := a.builderGate(w, r)
+	if !ok {
+		return
+	}
+	if a.deps.Content.Preview == nil {
+		a.Error(w, r, http.StatusNotFound, "No preview", "The page preview is not available.")
+		return
+	}
+	raw := r.PostFormValue("doc")
+	if len(raw) > previewMaxBody {
+		http.Error(w, "This page is too large to preview.", http.StatusRequestEntityTooLarge)
+		return
+	}
+	doc := jsontext.Value(raw)
+	if _, err := builder.Parse(doc); err != nil {
+		a.Error(w, r, http.StatusUnprocessableEntity, "No preview", "The page could not be read. Reload the editor and try again.")
+		return
+	}
+	req := a.builderBase(r, e, sc, false)
+	req["attributes"].(map[string]jsontext.Value)["page_doc"] = doc
+	if n := strings.TrimSpace(r.PostFormValue("name")); n != "" {
+		req["name"] = n
+	}
+	req["banner"] = "unsaved"
+	body, err := jsonx.Marshal(req)
+	if err != nil {
+		a.serverError(w, r, "The preview could not be built", err)
+		return
+	}
+	a.servePreview(w, r, body)
 }
 
 // handleBuilderStage stages the posted doc as a canvas page and answers the

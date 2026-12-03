@@ -304,6 +304,7 @@ POST /admin/entities/{id}/builder/analyze anon=303 read-only=403 author=404 cont
 POST /admin/entities/{id}/builder/block anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/entities/{id}/builder/component anon=303 read-only=403 author=404 contributor=404 reviewer=404
 POST /admin/entities/{id}/builder/paste anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/entities/{id}/builder/preview anon=303 read-only=403 author=404 contributor=404 reviewer=404
 POST /admin/entities/{id}/builder/preview-link anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/entities/{id}/builder/recovery anon=303 read-only=403 author=404 contributor=404 reviewer=404
 POST /admin/entities/{id}/builder/recovery/discard anon=303 read-only=403 author=404 contributor=404 reviewer=404
