@@ -83,3 +83,12 @@ test("a section insert opens its Content tab before select(): insertItem (compon
   const drp = src.slice(src.indexOf("function drop("), src.indexOf("function frameRef("));
   assert.match(drp, /if \(spec\.node\.t === "component"\) inspector\.openContent\(spec\.node\.id\);\s*select\(spec\.node\.id\);/);
 });
+
+test("quiet follows the edit that ended: a fresh pick elsewhere that ended it leaves single keys on", () => {
+  const i = src.indexOf("onNodeTextEnd:");
+  assert.match(src.slice(i, i + 120), /quiet = selected === id;/);
+});
+
+test("a split's programmatic select keeps quiet on, so keys that outrun the handover reach no shortcut", () => {
+  assert.match(src, /mountInline\(\{[^}]*select: \(id\) => \(select\(id\), \(quiet = true\)\)/);
+});

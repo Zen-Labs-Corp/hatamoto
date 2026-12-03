@@ -106,3 +106,16 @@ test("1/2/3 switch the device from the page and the tree, never from text, a con
   assert.equal(resolveKey(key("1"), { selected: true }), null, "outside the free zones");
   for (const m of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }]) assert.equal(resolveKey(key("2", m), page), null, JSON.stringify(m));
 });
+
+test("quiet (a text edit just ended): single keys, Backspace and Delete do nothing; Esc, Enter, arrows and chords still work", () => {
+  const q = { free: true, selected: true, quiet: true };
+  for (const key of ["a", "/", "?", "1", "Backspace", "Delete"]) {
+    assert.equal(resolveKey({ key }, q), null, key);
+    assert.notEqual(resolveKey({ key }, { free: true, selected: true }) ?? "x", null, key + " without quiet");
+  }
+  assert.equal(resolveKey({ key: "Escape" }, q), "parent");
+  assert.equal(resolveKey({ key: "Enter" }, q), "enter");
+  assert.equal(resolveKey({ key: "ArrowDown" }, q), "nextsection");
+  assert.equal(resolveKey({ key: "z", ctrlKey: true }, q), "undo");
+  assert.equal(resolveKey({ key: "k", ctrlKey: true }, q), "commandk");
+});

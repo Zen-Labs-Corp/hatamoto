@@ -76,7 +76,7 @@ func TestBridgeV2PostsOnlyFixtureTypes(t *testing.T) {
 	if !strings.Contains(src, "if (!v2) return;") || !strings.Contains(src, "if (v2) { sendLayout2(); return; }") {
 		t.Error("v2 behaviour is not gated on the init handshake")
 	}
-	for _, typ := range []string{"init", "patch", "insert", "move", "remove", "setVar", "css", "edit", "select", "scrollTo", "field", "force", "format"} {
+	for _, typ := range []string{"init", "patch", "insert", "move", "remove", "setVar", "css", "edit", "select", "deselect", "scrollTo", "field", "force", "format"} {
 		if !strings.Contains(src, "case '"+typ+"'") {
 			t.Errorf("bridge does not handle v2 %q", typ)
 		}
@@ -146,7 +146,8 @@ func TestBridgeInlineBlockIsPure(t *testing.T) {
 }
 
 // Chromium fires the editor's focusout while the frame still has focus when the host takes it (the formatting bar's
-// link field). A rich edit must therefore not end in that handler; it asks again a tick later. The browser behaviour
+// link field). A rich edit must therefore not end in that handler; it asks again a tick later (and keeps an edit handed over in the last 250 ms: the host's focus handover after an
+// Enter split blurs the new editor once). The browser behaviour
 // is covered by scripts/admin-qa/builder-inline.mjs.
 func TestBridgeRichEditSurvivesHostFocusInFocusout(t *testing.T) {
 	src := bridgeSource(t)
@@ -156,7 +157,7 @@ func TestBridgeRichEditSurvivesHostFocusInFocusout(t *testing.T) {
 	}
 	end := strings.Index(src[i:], "\n  });")
 	h := src[i : i+end]
-	if !regexp.MustCompile(`setTimeout\(function \(\) \{ if \(editingProp === el && doc\.hasFocus\(\)\) stopProp\(\); \}, 0\)`).MatchString(h) {
+	if !regexp.MustCompile(`(?s)setTimeout\(function \(\) \{\s*if \(editingProp !== el \|\| !doc\.hasFocus\(\)\) return;.*else stopProp\(\);\s*\}, 0\)`).MatchString(h) {
 		t.Errorf("a rich focusout must re-check doc.hasFocus() in a timeout before stopProp:\n%s", h)
 	}
 }
@@ -215,6 +216,36 @@ func TestBridgeEnterEditsAndPaletteKeyIsForwarded(t *testing.T) {
 		"post2({ type: 'key', key: 'k', shift: false })",
 		"editIn(find(m.sel, m.key), false)",
 		"(own && nodeOf(t) !== el)",
+	} {
+		if !strings.Contains(canvasBridgeJS, want) {
+			t.Errorf("bridge missing %q", want)
+		}
+	}
+}
+
+// Enter in a heading or text edit splits the block: the bridge posts the two halves, buffers the keys typed
+// until the host's `edit` (caret: start) hands the new block over.
+func TestBridgeEnterSplitsRichText(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{
+		"post2({ type: 'split'",
+		"if (rk && !e.shiftKey) { splitAt(el, rk); return; }",
+		"m.caret === 'start'",
+		"pend = null",
+	} {
+		if !strings.Contains(canvasBridgeJS, want) {
+			t.Errorf("bridge missing %q", want)
+		}
+	}
+}
+
+// A click on the selected text edits it at the click point, and a drag-select in a text starts the edit.
+func TestBridgeClickAndDragStartTheEdit(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{
+		"caretRangeFromPoint",
+		"caretPositionFromPoint",
+		"doc.addEventListener('mouseup'",
 	} {
 		if !strings.Contains(canvasBridgeJS, want) {
 			t.Errorf("bridge missing %q", want)

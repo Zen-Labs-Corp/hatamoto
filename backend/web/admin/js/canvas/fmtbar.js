@@ -17,6 +17,9 @@ const BUTTONS = [
   ["link", "Link", "link", "Link"],
   ["clear", "Clear", null, "Clear formatting"],
 ];
+const KEYS = { bold: "Ctrl/Cmd+B", italic: "Ctrl/Cmd+I", underline: "Ctrl/Cmd+U", link: "Ctrl/Cmd+K" };
+/** The tooltip of a bar button: its name and its shortcut. Pure. */
+export const titleOf = (cmd, name) => (KEYS[cmd] ? `${name} (${KEYS[cmd]})` : name);
 /** A heading takes only these; a text takes them all. */
 export const HEADING_CMDS = ["bold", "italic", "link", "clear"];
 export const cmdsFor = (kind) => (kind === "heading" ? HEADING_CMDS : BUTTONS.map(([cmd]) => cmd));
@@ -32,6 +35,14 @@ export function placeBar({ rect, scale, barW, barH, stageW, view = { top: 0, hei
   let top = above >= view.top ? above : (rect.y + rect.h) * scale + GAP;
   top = Math.max(view.top, Math.min(top, view.top + view.height - barH));
   return { top, left: Math.max(0, Math.min(rect.x * scale, stageW - barW)) };
+}
+
+/**
+ * Whether a selection report is a caret, not a range of text: the frame reports a caret as a zero-width rect, and
+ * (in an empty block, where it has no caret box) as the element's own box. The bar shows only over a range. Pure.
+ */
+export function isCollapsed({ rect, el }) {
+  return rect.w < 1 || (!!el && rect.x === el.x && rect.y === el.y && rect.w === el.w && rect.h === el.h);
 }
 
 /** What the link dialog does with the typed address: {href} to apply, or {error} to show. Pure. */
@@ -53,7 +64,7 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
   const send = (cmd, opts) => sel && canvas.format(sel.id, cmd, opts);
 
   const buttons = BUTTONS.map(([cmd, text, mark, name]) =>
-    h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-cmd": cmd, "aria-label": name, "aria-pressed": mark ? "false" : null, "aria-expanded": cmd === "link" ? "false" : null, "aria-controls": cmd === "link" ? "hm-fmt-link" : null, text }),
+    h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-cmd": cmd, "aria-label": name, title: titleOf(cmd, name), "aria-pressed": mark ? "false" : null, "aria-expanded": cmd === "link" ? "false" : null, "aria-controls": cmd === "link" ? "hm-fmt-link" : null, text }),
   );
   const linkBtn = buttons[BUTTONS.findIndex(([cmd]) => cmd === "link")];
   const href = h("input", { type: "text", id: "hm-fmt-href", class: "hm-field__control", inputmode: "url", autocomplete: "off", "aria-describedby": "hm-fmt-err", placeholder: "https:// or /page" });
@@ -70,6 +81,13 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
   );
   const bar = h("div", { class: "hm-pe__fmt", role: "toolbar", "aria-label": "Text formatting", hidden: true }, h("div", { class: "hm-pe__fmt-row" }, ...buttons), form);
 
+  const reveal = () => {
+    const shows = cmdsFor(sel.kind);
+    buttons.forEach((b, i) => (b.hidden = !shows.includes(BUTTONS[i][0])));
+    bar.hidden = false;
+    buttons.forEach((b, i) => BUTTONS[i][2] && b.setAttribute("aria-pressed", String(sel.marks.includes(BUTTONS[i][2]))));
+    place();
+  };
   const place = () => {
     if (!sel || bar.hidden) return;
     const scroller = canvas.stage.parentElement;
@@ -147,6 +165,7 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
 
   function openLink() {
     if (!sel) return;
+    reveal(); // Ctrl/Cmd+K from a caret: the bar is hidden then
     error.hidden = true;
     href.removeAttribute("aria-invalid");
     href.value = sel.link?.href ?? ""; // the link under the selection, else nothing carried over from the last one
@@ -163,11 +182,8 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
   return {
     show(s) {
       sel = s;
-      const shows = cmdsFor(s.kind);
-      buttons.forEach((b, i) => (b.hidden = !shows.includes(BUTTONS[i][0])));
-      bar.hidden = false;
-      buttons.forEach((b, i) => BUTTONS[i][2] && b.setAttribute("aria-pressed", String(s.marks.includes(BUTTONS[i][2]))));
-      place();
+      if (isCollapsed(s) && form.hidden) bar.hidden = true; // typing: no bar over the line; the link form keeps it
+      else reveal();
       if (applied && Date.now() - applied < 1500 && s.marks.includes("link")) announce("Link applied");
       applied = 0;
     },

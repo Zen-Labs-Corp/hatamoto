@@ -26,13 +26,15 @@ export const GROUPS = [
       ["Alt + Up / Down", "Move the element among its siblings"],
       ["Alt + Left", "Outdent: move it out, after its parent"],
       ["Alt + Right", "Indent: move it into the previous container"],
-      ["Enter", "Edit the selected element in the inspector (Navigator); on the page, edit its text or select its first child"],
+      ["Enter", "Edit the selected element in the inspector (Navigator); on the page, edit its text (a click on selected text does too) or select its first child"],
       ["Shift + F10 or Menu key", "Open the element's actions menu"],
     ],
   ],
   [
     "Edit",
     [
+      ["Enter while typing", "Start a new paragraph after the text (Shift + Enter: a line break)"],
+      ["Ctrl/Cmd + B / I / U / K while typing", "Bold, italic, underline, link"],
       ["F2", "Rename the element in the Navigator"],
       ["Delete", "Delete the element"],
       ["Backspace", "Delete the element (on the page or in the Navigator)"],

@@ -199,8 +199,9 @@ function start(root, boot) {
       if (n && loopAbove(st.doc, id)) renderer.commit(st.doc, st.doc, [{ op: "setProp", id, key: prop, value: n.p?.[prop] ?? "" }]);
     }
   };
+  let quiet = false; // a canvas text edit just ended: single keys do nothing until a fresh selection or Esc
   let ui = {}; // the inline session and the formatting bar, once loaded
-  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer }))));
+  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer, kinds: boot.kinds, select: (id) => (select(id), (quiet = true)), edit: (id) => canvas.edit(id, "node", { caret: "start" }), refused: () => warn("This text cannot be split here."), announce }))));
   const repatch = (id) => inline().then((i) => i.repatch(id)).catch(() => renderer.stage());
   const fieldJump = lazy(() => import("@hm/builder/fieldjump"));
   /** Selects a content field of a component (a Navigator field row); keys: arrowing onto it, so focus stays in the tree. */
@@ -263,7 +264,9 @@ function start(root, boot) {
       onRichOpen: (id, path) => jumpTo(id, path),
       onSelection: (m) => withBar((b) => b.show(m)),
       onNodeTextLimit: () => warn("This text is at the 20,000-character limit. Nothing more can be added."),
+      onSplit: (id, prop, before, after) => inline().then((i) => i.split(id, prop, before, after)).catch(() => (warn("Text editing did not load. Reload the page."), renderer.stage())),
       onNodeTextEnd: (id) => {
+        quiet = selected === id; // a pick elsewhere ended this edit: that selection is fresh
         inline().then((i) => (flushLoopText(id), i.end(id))).catch(() => (flushLoopText(id), warn("Text editing did not load. Reload the page.")));
         withBar((b) => b.hide());
       },
@@ -708,6 +711,7 @@ function start(root, boot) {
     const was = selection.size;
     selectedField = field; // every other way of selecting passes none, which clears it
     selection = r.selection;
+    if (userPick || r.primary !== selected) quiet = false;
     selected = r.primary;
     anchor = r.anchor;
     if (was > 1 || selection.size > 1) inspector.draw();
@@ -1052,11 +1056,13 @@ function start(root, boot) {
   function keyAction(key, shift, c = {}) {
     const mod = c.mod ?? key !== "Delete";
     const e = { key, ctrlKey: mod, shiftKey: shift, altKey: !!c.alt };
-    const action = resolveKey(e, { free: true, selected: !!selected });
+    if (key === "Escape") quiet = false;
+    const action = resolveKey(e, { free: true, selected: !!selected, quiet });
     if (action) perform(action, true);
   }
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") quiet = false;
     const t = e.target;
     const tr = !!t.closest?.("[data-hm-bs-tree]");
     const ctx = {
@@ -1065,6 +1071,7 @@ function start(root, boot) {
       free: tr || t === document.body || !!t.closest?.("[data-hm-bs-canvas]"),
       control: !!t.closest?.("button, a, summary, [role=button], [role=tab], [role=menuitem]"),
       selected: !!selected,
+      quiet,
       range: !!getSelection()?.toString(),
     };
     const action = resolveKey(e, ctx);

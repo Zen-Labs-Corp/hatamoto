@@ -73,7 +73,7 @@
       "tol_abs": 64
     },
     "canvas_bridge_gzip": {
-      "value": 16847,
+      "value": 18029,
       "unit": "bytes",
       "tol_abs": 512
     },
@@ -184,10 +184,6 @@
   },
   "history": [
     {
-      "reason": "builder-e5: inline rich text (bridge normaliser/format, host selection, lazy fmtbar) - provisional, bridge normaliser and rich editing",
-      "date": "2026-10-24"
-    },
-    {
       "reason": "builder-e5: inline rich text (bridge normaliser/format, host selection, lazy fmtbar) - provisional, bridge selection and format",
       "date": "2026-10-24"
     },
@@ -262,6 +258,10 @@
     {
       "reason": "default theme first-boot chrome: monogram logo, footer columns and credit, framed empty archive",
       "date": "2026-11-25"
+    },
+    {
+      "reason": "editor-text-edit: canvas bridge Enter split, click/drag edit, caret handback (canvas_bridge_gzip 16847 -> 18029)",
+      "date": "2026-12-03"
     }
   ]
 }

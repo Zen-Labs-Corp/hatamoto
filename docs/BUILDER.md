@@ -894,7 +894,7 @@ Shortcut keys act on the page, never inside a text control (those keep their own
 | Ctrl/Cmd+Z | undo |
 | Ctrl/Cmd+Shift+Z, Ctrl+Y | redo |
 | Ctrl/Cmd+S | save |
-| Enter | on the page or canvas: edit the selected element's own text (a text or heading), else select its first child; in the Navigator: open its settings in the inspector |
+| Enter | on the page or canvas: edit the selected element's own text (a text or heading; a click on selected text does too), else select its first child; in the Navigator: open its settings in the inspector |
 | Ctrl/Cmd+K | command palette, also from the canvas frame (in a canvas text edit: insert link) |
 | Ctrl/Cmd+Alt+[ / Ctrl/Cmd+Alt+] | show or hide the Navigator / the Inspector |
 | `/` | with a section selected: a popover of section cards at the selection (arrows rove, Enter inserts after the section, Esc closes; the selection and inspector stay); with nothing selected or on a phone: the Insert tab |
@@ -902,7 +902,7 @@ Shortcut keys act on the page, never inside a text control (those keep their own
 | `?` | shortcut sheet |
 | Escape | cancel a drag |
 
-From inside the canvas frame Ctrl/Cmd+Z, Shift+Z, Y, D, C, X, V, G, Shift+G, K and Delete reach the shell, and so do the plain keys `/`, `?`, `A`, `1`, `2`, `3` and, with an element selected, Esc, Up, Down, Backspace and Alt+Up/Down (the `key` message carries `alt` and `mod:false` for them; never from a form control or text) (Enter on a selected text starts the edit inside the bridge), through the bridge's `key` message (with the page's own text selected, C and X stay the browser's). F2, Shift+F10, Ctrl/Cmd+A and Ctrl/Cmd+H need focus outside the frame; a right-click in the frame opens the menu. The other keys work once focus is outside the frame.
+From inside the canvas frame Ctrl/Cmd+Z, Shift+Z, Y, D, C, X, V, G, Shift+G, K and Delete reach the shell, and so do the plain keys `/`, `?`, `A`, `1`, `2`, `3` and, with an element selected, Esc, Up, Down, Backspace and Alt+Up/Down (the `key` message carries `alt` and `mod:false` for them; never from a form control or text) (Enter on a selected text starts the edit inside the bridge; right after an edit the single keys are ignored until a fresh selection or Esc), through the bridge's `key` message (with the page's own text selected, C and X stay the browser's). F2, Shift+F10, Ctrl/Cmd+A and Ctrl/Cmd+H need focus outside the frame; a right-click in the frame opens the menu. The other keys work once focus is outside the frame.
 
 ### Direct manipulation (builder-e4)
 
@@ -940,8 +940,9 @@ Double-click a heading or text on the canvas to edit it in place; a formatting b
 
 * **Marks.** Bold, italic, underline, strike, code, link and line break. Shortcuts: Ctrl/Cmd+B, I, U; Ctrl/Cmd+K opens
   the link dialog (address and **Open in new tab**; only `http`, `https`, `mailto`, `tel`, `sms` and relative
-  addresses). Enter ends the edit, Shift+Enter inserts a line break in a text (a heading is one line), Esc puts the
-  text back as it was. Paste keeps only these marks; drops are blocked.
+  addresses). Enter starts a new Text block after it (split at the caret; in a heading the rest goes to the new Text),
+  Shift+Enter inserts a line break in a text (a heading is one line), a click outside ends the edit and keeps it,
+  Esc puts the text back as it was. Paste keeps only these marks; drops are blocked.
 * **Storage.** Text without marks is stored in `text`, as before. Text with marks is stored in `html` and `text`
   keeps the plain projection, so search and the outline still work. One edit session is one undo step.
 * **Sanitiser.** `html` is cleaned on save and again at render (`entity.SanitizeInlineHTML`): `strong em b i u s code
@@ -1064,7 +1065,7 @@ is stored.
   container, and always inside an empty container (the page level is the section strips', see CANVAS.md: a compact "+" on the section boundaries, taking the pointer only off content); a keyed pool of 24 px buttons, centred on the top and bottom edge of a block in a stacked container, with an insertion line on hover. The
   picker's **Choose an element…** and **Insert a ready-made section…** open the Insert tab (patterns shown) and insert at
   the same position (`screen.addAt`, `docPos`, which maps frame keys, v1 section keys included, to a doc position).
-* **Text.** Enter edits the selected element's own text; the format bar shows B, I, Link, Clear on a heading (the
+* **Text.** Enter edits the selected element's own text, and so does a click on selected text or a drag-select of words (the bar's tooltips list the shortcuts); the format bar shows B, I, Link, Clear on a heading (the
   `selection` message carries `kind`); the link panel is at most 360 px with a page and anchor list (`linkChoices`);
   Ctrl/Cmd+Z in a text edit undoes the last format from the bridge's snapshot stack (no redo). See
   [CANVAS.md](CANVAS.md#inline-rich-text).

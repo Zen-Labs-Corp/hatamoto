@@ -15,6 +15,7 @@ register(
 );
 const S = await import(new URL("../../../backend/web/admin/js/builder/store.js", import.meta.url));
 const { planCommit, innerRef, finish, reanchor, loopAbove } = await import(new URL("../../../backend/web/admin/js/builder/bridge.js", import.meta.url));
+const { splitOps } = await import(new URL("../../../backend/web/admin/js/builder/inlinehtml.js", import.meta.url));
 const { validToBridge, toBridge } = await import(new URL("../../../backend/web/admin/js/canvas/protocol.js", import.meta.url));
 
 const leaf = (id, t = "text", p = { text: id }) => ({ id, t, p });
@@ -285,4 +286,15 @@ test("toBridge.force builds a valid message; bad states and a missing state are 
   for (const state of ["visited", "HOVER", "", 1]) assert.ok(!validToBridge(toBridge.force({ sel: "node", key: "a", state })));
   assert.ok(!validToBridge({ hm: 2, type: "force", sel: "node", key: "a" }));
   assert.ok(!validToBridge(toBridge.force({ sel: "main", key: "a", state: "hover" })));
+});
+
+test("planCommit of a text split inside a container: a patch of the original, an insert right after it", () => {
+  const d = base();
+  const p = plan(d, splitOps(S.locate(d, "a1"), "x", "y", "nx"));
+  const msgs = p.messages.map((e) => e.msg);
+  assert.equal(msgs[0].type, "patch");
+  assert.equal(msgs[0].key, "a1");
+  const ins = msgs.find((m) => m.type === "insert");
+  assert.deepEqual(ins.before, { sel: "node", key: "a2" }); // a1's next sibling: lands right after a1
+  assert.equal(p.reload, false);
 });

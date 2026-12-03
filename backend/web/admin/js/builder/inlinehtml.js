@@ -2,7 +2,8 @@
 // or marked-up html (prop "html"). The parent never parses the html; it stores it as given
 // (Go sanitises on save and at render) and keeps `text` as the plain projection for search,
 // MCP and hints. Pure.
-import { find } from "@hm/builder/store";
+import { find, locate, newId, canEditText } from "@hm/builder/store";
+import { loopAbove } from "@hm/builder/bridge";
 
 const ENT = { lt: "<", gt: ">", nbsp: "\u00a0", amp: "&" };
 
@@ -73,6 +74,15 @@ export const inlineOps = (node, prop, v) => [
   { op: "setProp", id: node.id, key: "html", value: prop === "html" ? v : null },
 ];
 
+const side = (html) => (/</.test(html) ? ["html", html] : ["text", textOf(html)]); // no tag: plain text (html null)
+
+/** The ops of an Enter split of node loc.node: its own text becomes `before`, a new plain Text after it holds `after`. Pure. */
+export function splitOps(loc, before, after, id = newId()) {
+  const [k, v] = side(after);
+  const node = { id, t: "text", p: k === "html" ? { text: textOf(v), html: v } : { text: v } };
+  return [...inlineOps(loc.node, ...side(before)), { op: "insert", parent: loc.parentId, index: loc.index + 1, node }];
+}
+
 /**
  * Ops that change nothing but make the server render node `n` again (the commit's ops decide what is rendered):
  * its text/html, else its type (components) or first prop, each set to the value it has. Empty when it has no props.
@@ -89,7 +99,7 @@ export function repatchOps(n) {
  * Typing sends no patch (the caret must not move); end(id) does, once, when the edit is over. Every message of a session
  * shares one undo key, whichever of text/html it carries, and the next session starts a new one.
  */
-export function mountInline({ run, doc, renderer }) {
+export function mountInline({ run, doc, renderer, kinds = [], select = () => {}, edit = () => {}, refused = () => {}, announce = () => {} }) {
   const typed = new Set();
   let seq = 0;
   // Show the server's markup of a node again: a commit of its own values (nothing changes), else the whole doc.
@@ -107,6 +117,20 @@ export function mountInline({ run, doc, renderer }) {
     text(id, prop, value, plain) {
       if (plain) typed.add(id);
       run(inlineOps({ id }, prop, value), { coalesce: `inline:${id}:${seq}`, label: "Change Text" }, { inline: true });
+    },
+    /** Enter in a text edit: splits the text at the caret into this node and a new Text after it; returns the new id (null: refused). */
+    split(id, prop, before, after) {
+      const loc = locate(doc(), id);
+      const n = loc?.node;
+      seq++;
+      typed.delete(id); // the split's patch shows the server markup; the next typing is a new undo step
+      if (!n || (n.t !== "heading" && n.t !== "text") || n.b?.text || !canEditText(kinds, n, prop) || loopAbove(doc(), id)) return refused(id), repatch(id), null;
+      const ops = splitOps(loc, before, after);
+      if (!run(ops, { label: "Split text" })) return repatch(id), null;
+      const nid = ops[ops.length - 1].node.id;
+      announce("New paragraph added");
+      renderer.idle?.().then(() => (select(nid), edit(nid))); // the frame gets the block first, or it would drop the selection
+      return nid;
     },
     end(id) {
       seq++;

@@ -1334,6 +1334,98 @@
    }
   },
   {
+   "name": "v2 split",
+   "dir": "in",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "split",
+    "id": "h1",
+    "k": "n",
+    "prop": "html",
+    "before": "<strong>ab</strong>",
+    "after": "c<em>d</em>"
+   },
+   "expect": {
+    "hm": 2,
+    "type": "split",
+    "id": "h1",
+    "k": "n",
+    "prop": "html",
+    "before": "<strong>ab</strong>",
+    "after": "c<em>d</em>"
+   }
+  },
+  {
+   "name": "v2 split plain",
+   "dir": "in",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "split",
+    "id": "h1",
+    "k": "n",
+    "prop": "text",
+    "before": "ab",
+    "after": ""
+   },
+   "expect": {
+    "hm": 2,
+    "type": "split",
+    "id": "h1",
+    "k": "n",
+    "prop": "text",
+    "before": "ab",
+    "after": ""
+   }
+  },
+  {
+   "name": "v2 split bad prop",
+   "dir": "in",
+   "valid": false,
+   "msg": {
+    "hm": 2,
+    "type": "split",
+    "id": "h1",
+    "k": "n",
+    "prop": "a b",
+    "before": "x",
+    "after": "y"
+   }
+  },
+  {
+   "name": "v2 split long after",
+   "dir": "in",
+   "valid": false,
+   "msg": {
+    "hm": 2,
+    "type": "split",
+    "id": "h1",
+    "k": "n",
+    "prop": "html",
+    "before": "x",
+    "after": {
+     "$str": [
+      "a",
+      20001
+     ]
+    }
+   }
+  },
+  {
+   "name": "v2 split missing before",
+   "dir": "in",
+   "valid": false,
+   "msg": {
+    "hm": 2,
+    "type": "split",
+    "id": "h1",
+    "k": "n",
+    "prop": "html",
+    "after": "y"
+   }
+  },
+  {
    "name": "v2 textlimit",
    "dir": "in",
    "valid": true,
@@ -3079,6 +3171,30 @@
    }
   },
   {
+   "name": "out edit caret start",
+   "dir": "out",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "caret": "start"
+   }
+  },
+  {
+   "name": "out edit bad caret",
+   "dir": "out",
+   "valid": false,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "caret": "end"
+   }
+  },
+  {
    "name": "out setVar",
    "dir": "out",
    "valid": true,
@@ -3473,6 +3589,15 @@
     "type": "select",
     "sel": "section",
     "key": "a"
+   }
+  },
+  {
+   "name": "out deselect",
+   "dir": "out",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "deselect"
    }
   },
   {

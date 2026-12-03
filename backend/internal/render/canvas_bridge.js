@@ -205,7 +205,7 @@
     openDetailsOf(target.closest && target.closest('summary, [data-hm-field]'));
     var field = target.closest ? target.closest('[data-hm-field]') : null;
     var section = sectionOf(target);
-    if (v2) clickNode2(target, e.shiftKey, e.ctrlKey || e.metaKey);
+    if (v2) clickNode2(target, e.shiftKey, e.ctrlKey || e.metaKey, e);
     if (section) {
       var id = section.getAttribute('data-hm-section');
       var selectMsg = { type: 'hm:select', sectionId: id };
@@ -298,6 +298,7 @@
   doc.addEventListener('keydown', function (e) {
     var el = e.target;
     if (!el.hasAttribute || !el.hasAttribute('contenteditable')) return;
+    editAt = 0; // the user is driving the edit now
     // Typing inside <summary> must not toggle the disclosure.
     if (el.closest('summary') && (e.key === ' ' || e.key === 'Enter')) e.stopPropagation();
     var code = el.getAttribute('data-hm-kind') === 'code';
@@ -310,8 +311,10 @@
       if (lk === 'k') { e.preventDefault(); post2({ type: 'key', key: 'k', shift: !!e.shiftKey }); return; }
     }
     if (e.key === 'Enter' && !code) {
+      if (e.isComposing) return;
       e.preventDefault();
       if (rk && e.shiftKey) { if (rk === 'text') insertBreak(el); return; } // a line break in a text; a heading is one line
+      if (rk && !e.shiftKey) { splitAt(el, rk); return; }
       el.blur();
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -469,10 +472,12 @@
       case 'patch': return subject && okHtml(m) && (m.css === undefined || okCSS(m.css));
       case 'insert': return okHtml(m) && (m.css === undefined || okCSS(m.css)) && okPlace(m);
       case 'move': return subject && okPlace(m);
-      case 'remove': case 'edit': return subject;
+      case 'remove': return subject;
+      case 'edit': return subject && (m.caret === undefined || m.caret === 'start');
       case 'setVar': return subject && okDecls(m.decls);
       case 'css': return subject && okCSS(m.css);
       case 'select': return subject && typeof m.scrollIntoView === 'boolean';
+      case 'deselect': return true;
       case 'scrollTo': return typeof m.y === 'number' && isFinite(m.y);
       case 'field': return subject && okPaths(m.paths);
       case 'format': return subject && isStr(m.cmd) && /^(bold|italic|underline|strike|code|link|unlink|clear|done)$/.test(m.cmd) &&
@@ -615,10 +620,26 @@
     if (el) el.setAttribute('data-hm-force', forced.state);
   }
 
-  function clickNode2(target, shift, ctrl) {
+  function caretAt(x, y) {
+    if (doc.caretRangeFromPoint) return doc.caretRangeFromPoint(x, y);
+    var p = doc.caretPositionFromPoint && doc.caretPositionFromPoint(x, y);
+    if (!p) return null;
+    var r = doc.createRange();
+    r.setStart(p.offsetNode, p.offset);
+    r.collapse(true);
+    return r;
+  }
+  function clickNode2(target, shift, ctrl, e) {
     var nd = nodeOf(target);
     if (!nd) return;
     if (editingProp && nd.contains(editingProp)) return; // clicking into the text being edited
+    var pe = !shift && !ctrl && editable && e && selectedKey === keyOf(nd) && target.closest && target.closest('[data-hm-prop]');
+    if (pe && nodeOf(pe) === nd && richKind(pe)) { // a click on the selected text edits it at the click point
+      var r = caretAt(e.clientX, e.clientY);
+      startProp(pe);
+      if (r && pe.contains(r.startContainer)) { var g = doc.getSelection(); g.removeAllRanges(); g.addRange(r); }
+      return;
+    }
     selectNode(nd, false);
     var key = keyOf(nd);
     if (isId(key)) post2({ type: 'select', id: key, k: kindOf(nd), shift: !!shift, ctrl: !!ctrl });
@@ -799,6 +820,14 @@
     }
     return out;
   }
+  // [head, tail] trees of a cut at plain-text offsets s..e (the selected part is dropped; a line break at the cut goes)
+  function inlineCut(tree, s, e) {
+    var parts = inlineSplit(inlineRuns(tree, [], []), s, e), a = [], b = [], i, p;
+    for (i = 0; i < parts.length; i++) { p = parts[i]; if (p.on) continue; (p.at < s || (p.br && p.at <= s) ? a : b).push(p); }
+    while (a.length && a[a.length - 1].br) a.pop();
+    while (b.length && b[0].br) b.shift();
+    return [inlineGroup(a, 0), inlineGroup(b, 0)];
+  }
   function inlineLinkSpan(runs, at) {
     var lens = runs.map(function (r) { return r.br ? 0 : r.s.length; });
     var pos = 0, hit = -1, i;
@@ -863,10 +892,23 @@
   }
   /* hm:inline:end */
 
+  style.textContent += 'html[data-hm-editing] [data-hm-prop]:empty{min-height:1.2em}';
   doc.addEventListener('dblclick', function (e) {
     if (!v2 || !editable) return;
     var el = e.target.closest && e.target.closest('[data-hm-prop]');
     if (el) startProp(el);
+  });
+  doc.addEventListener('mouseup', function (e) { // a drag-select in a text starts its edit
+    if (!v2 || !editable || editingProp || e.button !== 0) return;
+    var g = doc.getSelection(), r = g && g.rangeCount ? g.getRangeAt(0) : null;
+    if (!r || r.collapsed) return;
+    var c = r.commonAncestorContainer, el = (c.nodeType === 1 ? c : c.parentNode).closest('[data-hm-prop]');
+    var nd = el && richKind(el) && propRef(el);
+    if (!nd) return;
+    var o = { s: offsetIn(el, r.startContainer, r.startOffset), e: offsetIn(el, r.endContainer, r.endOffset) };
+    if (selectedKey !== keyOf(nd)) { selectNode(nd, false); post2({ type: 'select', id: keyOf(nd), k: kindOf(nd), shift: false, ctrl: false }); }
+    startProp(el);
+    selectOffsets(el, o);
   });
   function richKind(el) {
     var nd = nodeOf(el);
@@ -926,6 +968,20 @@
     typed(el);
     return true;
   }
+  var pend = null; // keys typed between a split and the host's edit of the new block
+  function splitAt(el, rk) {
+    var nd = propRef(el), o = curOffsets(el);
+    if (!nd || !o) { el.blur(); return; }
+    var cut = inlineCut(clean(el, rk), o.s, o.e);
+    if (rk === 'heading' && !textOfTree(cut[0])) cut = [clean(el, rk), []]; // a heading never empties on Enter
+    var before = ser(cut[0]), after = ser(cut[1]);
+    if (before.length > 20000 || after.length > 20000) return;
+    fill(el, cut[0]);
+    post2({ type: 'split', id: keyOf(nd), k: kindOf(nd), prop: el.getAttribute('data-hm-prop'), before: before, after: after });
+    pend = { t: Date.now(), s: '' };
+    stopProp();
+    el.blur();
+  }
   function insertBreak(el) {
     var range = rangeIn(el);
     if (!range) return;
@@ -940,6 +996,7 @@
     typed(el);
   }
   // ---- selection and formatting of the rich editor: the selection is kept as plain-text offsets
+  var editAt = 0; // when the host last handed the caret to a new block
   var savedOffs = null; // {s, e} of the last selection seen inside the editor
   var selFrame = 0;
   var lastSel = '';
@@ -1074,7 +1131,11 @@
     if (richKind(el) && !e.relatedTarget) {
       // Chromium blurs the editor while the frame still has focus when the host takes it (the link field): decide a tick later
       curOffsets(el);
-      setTimeout(function () { if (editingProp === el && doc.hasFocus()) stopProp(); }, 0);
+      setTimeout(function () {
+        if (editingProp !== el || !doc.hasFocus()) return;
+        if (Date.now() - editAt < 250) { el.focus(); if (savedOffs) selectOffsets(el, savedOffs); } // the host's focus handover just landed: keep the handed-over edit
+        else stopProp();
+      }, 0);
       return;
     }
     stopProp();
@@ -1110,6 +1171,7 @@
   }
 
   doc.addEventListener('keydown', function (e) {
+    if (pend) { if (Date.now() - pend.t < 1500) { if (String(e.key).length === 1 && !e.ctrlKey && !e.metaKey) pend.s += e.key; e.preventDefault(); return; } pend = null; }
     if (!v2 || !editable || editingProp || e.defaultPrevented || (e.target.hasAttribute && e.target.hasAttribute('contenteditable'))) return;
     var k = e.key;
     var mod = e.ctrlKey || e.metaKey;
@@ -1281,7 +1343,12 @@
         }
         return true;
       case 'edit':
-        editIn(find(m.sel, m.key), false);
+        if (editIn(find(m.sel, m.key), false) && m.caret === 'start') {
+          editAt = Date.now();
+          selectOffsets(editingProp, { s: 0, e: 0 });
+          if (pend && pend.s) insertTree(editingProp, [pend.s]);
+        }
+        pend = null;
         return true;
       case 'force':
         forced = m.state === null ? null : { sel: m.sel, key: m.key, state: m.state };
@@ -1290,6 +1357,10 @@
         if (editingProp && nodeOf(editingProp) !== find(m.sel, m.key)) stopProp(); // the host moved on to another node
         if (forced && forced.key !== m.key) forced = null;
         selectNode(find(m.sel, m.key), m.scrollIntoView);
+        return true;
+      case 'deselect':
+        stopProp();
+        selectNode(null);
         return true;
       case 'field':
         fieldSel = m.paths ? { sel: m.sel, key: m.key, paths: m.paths.slice() } : null;

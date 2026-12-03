@@ -312,6 +312,9 @@ export function createCanvas(root, handlers, opts = {}) {
         drawMarks();
         handlers.onNodeTextEnd?.(m.id, m.prop);
         break;
+      case "split":
+        handlers.onSplit?.(m.id, m.prop, m.before, m.after);
+        break;
       case "textlimit":
         handlers.onNodeTextLimit?.(m.id, m.prop);
         break;
@@ -460,7 +463,7 @@ export function createCanvas(root, handlers, opts = {}) {
       const section = sel === "section";
       selectedId = id && section ? id : null;
       selectedNode = id ? { id, k: section ? "s" : "n" } : null;
-      if (id) postV2(active, toBridge.select({ sel, key: id, scrollIntoView: false }));
+      postV2(active, id ? toBridge.select({ sel, key: id, scrollIntoView: false }) : toBridge.deselect());
       drawMarks();
       const box = id && scroll ? nodes.find((n) => n.id === id) : null;
       if (box) root.scrollTo?.({ top: box.y * scale, behavior: "smooth" });
@@ -574,11 +577,11 @@ export function createCanvas(root, handlers, opts = {}) {
       forced = state ? msg : null;
       if (v2 && trusted[active] && v2Ready[active]) postV2(active, toBridge.force(msg));
     },
-    /** Starts editing the text of a node (sel "node" or "section"): the frame takes the focus, then the bridge opens its editor. */
-    edit(id, sel = "node") {
+    /** Starts editing the text of a node (sel "node" or "section"): the frame takes the focus, then the bridge opens its editor (opts.caret "start": the caret at the start). */
+    edit(id, sel = "node", opts = {}) {
       if (!v2 || !trusted[active] || !v2Ready[active]) return;
       frames[active].focus?.();
-      postV2(active, toBridge.edit({ sel, key: id }));
+      postV2(active, toBridge.edit({ sel, key: id, ...(opts.caret && { caret: opts.caret }) }));
     },
     /** Formats the text being edited on node `id` (cmd as in protocol.js; opts {href, newTab}). */
     format(id, cmd, opts = {}) {

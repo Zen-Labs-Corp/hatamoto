@@ -9,9 +9,9 @@ const src = readFileSync(new URL("../../../backend/internal/render/canvas_bridge
 const a = src.indexOf("/* hm:inline:start */");
 const b = src.indexOf("/* hm:inline:end */");
 assert.ok(a > 0 && b > a, "inline marker block");
-const { clean, ser, build, inlineHrefOk, textOfTree, applyFormat, marksOfTree, linkOfTree } = new Function(
+const { clean, ser, build, inlineHrefOk, textOfTree, applyFormat, marksOfTree, linkOfTree, inlineCut } = new Function(
   src.slice(a, b) +
-    "; return { clean: clean, ser: ser, build: build, inlineHrefOk: inlineHrefOk, textOfTree: textOfTree, applyFormat: applyFormat, marksOfTree: marksOfTree, linkOfTree: linkOfTree };",
+    "; return { clean: clean, ser: ser, build: build, inlineHrefOk: inlineHrefOk, textOfTree: textOfTree, applyFormat: applyFormat, marksOfTree: marksOfTree, linkOfTree: linkOfTree, inlineCut: inlineCut };",
 )();
 
 // ---- stub DOM: nodeType, nodeName, childNodes, getAttribute, nodeValue ----
@@ -247,4 +247,26 @@ test("fmt refuses underline, strike and code on a heading", () => {
 test("startProp puts a caret in the element when focus left none", () => {
   const i = src.indexOf("function startProp(el)");
   assert.match(src.slice(i, i + 900), /if \(!rangeIn\(el\)\)[\s\S]*collapse\(false\)/);
+});
+
+// ---- inlineCut: [head, tail] of a cut at text offsets ----
+const cut = (kids, s, e) => inlineCut(tree(...kids), s, e).map(ser);
+test("inlineCut: a mid-word cut keeps the marks on both sides", () => {
+  assert.deepEqual(cut(["a", el("strong", {}, "bc"), "d"], 2, 2), ["a<strong>b</strong>", "<strong>c</strong>d"]);
+});
+test("inlineCut: a cut at the start and at the end leaves one empty side", () => {
+  assert.deepEqual(cut(["ab"], 0, 0), ["", "ab"]);
+  assert.deepEqual(cut(["ab"], 2, 2), ["ab", ""]);
+  assert.deepEqual(inlineCut(tree("ab"), 0, 0)[0], []);
+});
+test("inlineCut: a selection is dropped", () => {
+  assert.deepEqual(cut(["abcde"], 1, 4), ["a", "e"]);
+});
+test("inlineCut: a line break at the cut goes", () => {
+  assert.deepEqual(cut(["ab", el("br"), "cd"], 2, 2), ["ab", "cd"]);
+  assert.deepEqual(cut(["ab", el("br"), "cd"], 1, 3), ["a", "d"]);
+});
+test("inlineCut: a link spanning the cut stays a link on both sides", () => {
+  const a = el("a", { href: "/x" }, "link");
+  assert.deepEqual(cut([a], 2, 2), ['<a href="/x">li</a>', '<a href="/x">nk</a>']);
 });
