@@ -226,6 +226,15 @@ func refParseV2(typ string, m refObj) refObj {
 		if _, both := m[other]; ok && !both && len([]rune(v)) <= 20000 {
 			return out("id", "k", "prop", key)
 		}
+	case "split":
+		// the html before and after the caret, each at most 20,000 characters
+		p, ok := refIsStr(m["prop"])
+		b, okB := refIsStr(m["before"])
+		a, okA := refIsStr(m["after"])
+		if refIsID(m["id"]) && refIsKind(m["k"]) && ok && refTextPropRe.MatchString(p) && okB && okA &&
+			len([]rune(b)) <= 20000 && len([]rune(a)) <= 20000 {
+			return out("id", "k", "prop", "before", "after")
+		}
 	case "selection":
 		p, ok := refIsStr(m["prop"])
 		rect, ok2 := refIsObj(m["rect"])
@@ -461,8 +470,11 @@ func refValidOut(data any) bool {
 		return html() && optCSS() && place()
 	case "move":
 		return subject() && place()
-	case "remove", "edit":
+	case "remove":
 		return subject()
+	case "edit":
+		caret, has := m["caret"]
+		return subject() && (!has || caret == "start")
 	case "setVar":
 		d, ok := m["decls"].([]any)
 		if !subject() || !ok || len(d) > 50 {
@@ -585,7 +597,7 @@ func TestProtocolFixtureCoversEveryType(t *testing.T) {
 		}
 	}
 	for _, typ := range []string{"hm:ready", "hm:layout", "hm:select", "hm:edit", "hm:edit-text", "hm:rich-open", "hm:chrome-click", "hm:scroll", "hm:save", "hm:details-open",
-		"ready", "layout", "hover", "select", "contextmenu", "text", "textend", "textlimit", "selection", "painted", "key"} {
+		"ready", "layout", "hover", "select", "contextmenu", "text", "textend", "split", "textlimit", "selection", "painted", "key"} {
 		if !in[typ] {
 			t.Errorf("no valid inbound case for %q", typ)
 		}
