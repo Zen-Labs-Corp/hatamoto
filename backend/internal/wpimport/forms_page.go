@@ -65,7 +65,7 @@ func (r *Runner) pageForms(ctx context.Context, have map[string]bool) (forms []S
 		}
 		fetched++
 		body, _, final, err := client.doFinal(ctx, it.Link, maxFormPageBytes)
-		if err == nil && !strings.EqualFold(final.Hostname(), r.siteHost) {
+		if err == nil && !r.sameSite(final) {
 			err = fmt.Errorf("the page moved to another site")
 		}
 		if err != nil {
@@ -97,5 +97,27 @@ func (r *Runner) pageFetchable(link string) bool {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return false
 	}
-	return r.siteHost != "" && strings.EqualFold(u.Hostname(), r.siteHost)
+	return r.sameSite(u)
+}
+
+// sameSite tells whether u is on the site's host (with or without www.) and
+// port, so the fallback never reaches another service of the same machine.
+func (r *Runner) sameSite(u *url.URL) bool {
+	host := strings.ToLower(u.Hostname())
+	if r.siteHost == "" || !(host == r.siteHost || r.hosts[host]) {
+		return false
+	}
+	site, err := url.Parse(r.dump.Site.URL)
+	return err == nil && effectivePort(u) == effectivePort(site)
+}
+
+// effectivePort is the port of u, the scheme's default when it names none.
+func effectivePort(u *url.URL) string {
+	if p := u.Port(); p != "" {
+		return p
+	}
+	if u.Scheme == "https" {
+		return "443"
+	}
+	return "80"
 }

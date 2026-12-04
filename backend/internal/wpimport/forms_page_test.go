@@ -140,3 +140,19 @@ func TestPageFormsGetATitle(t *testing.T) {
 		}
 	}
 }
+
+func TestPageFetchableSameSiteHostAndPort(t *testing.T) {
+	r := &Runner{siteHost: "example.com", hosts: map[string]bool{"example.com": true, "www.example.com": true}, dump: &Dump{Site: Site{URL: "https://example.com"}}}
+	for link, want := range map[string]bool{
+		"https://example.com/a/":      true,
+		"https://www.example.com/a/":  true,
+		"https://example.com:8443/a/": false,
+		"https://example.com:6379/":   false,
+		"https://other.test/a/":       false,
+		"ftp://example.com/a/":        false,
+	} {
+		if got := r.pageFetchable(link); got != want {
+			t.Errorf("pageFetchable(%q) = %v, want %v", link, got, want)
+		}
+	}
+}
