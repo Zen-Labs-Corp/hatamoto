@@ -29,10 +29,18 @@ func (r *Runner) pageForms(ctx context.Context, have map[string]bool) (forms []S
 	if r.dump == nil {
 		return nil, nil
 	}
-	add := func(list []SourceForm) {
+	// add takes the forms found on the page of pageTitle; a form without a
+	// heading is named after that page, else after its plugin and id.
+	add := func(list []SourceForm, pageTitle string) {
 		for _, sf := range list {
 			if k := formKey(sf.Plugin, sf.ID); !have[k] {
 				have[k] = true
+				if sf.Title == "" {
+					sf.Title = pluginName(sf.Plugin) + " form " + sf.ID
+					if t := oneLine(pageTitle); t != "" {
+						sf.Title = "Form on " + t
+					}
+				}
 				forms = append(forms, sf)
 			}
 		}
@@ -44,7 +52,7 @@ func (r *Runner) pageForms(ctx context.Context, have map[string]bool) (forms []S
 		if len(missing) == 0 {
 			continue
 		}
-		add(FormsFromHTML(it.Content))
+		add(FormsFromHTML(it.Content), it.Title)
 		if len(missingFormRefs(it.Content, have)) == 0 || !r.pageFetchable(it.Link) || fetched >= maxFormPages {
 			continue
 		}
@@ -64,7 +72,7 @@ func (r *Runner) pageForms(ctx context.Context, have map[string]bool) (forms []S
 			failed++
 			continue
 		}
-		add(FormsFromHTML(string(body)))
+		add(FormsFromHTML(string(body)), it.Title)
 	}
 	if failed > 0 {
 		notes = append(notes, fmt.Sprintf("%s could not be read to rebuild forms", plural(failed, "public page", "public pages")))

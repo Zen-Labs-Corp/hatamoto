@@ -122,3 +122,21 @@ func TestFormsPageFormWithoutFieldsIsSkippedWithAdvice(t *testing.T) {
 		t.Errorf("a form without fields was created")
 	}
 }
+
+func TestPageFormsGetATitle(t *testing.T) {
+	r := pageRunner(t, "http://example.test",
+		Item{ID: "1", Title: "Contact us", Content: `<div class="gform_wrapper" id="gform_wrapper_3"><h3 class="gform_title">Quote request</h3><input name="input_1" type="text"></div>
+<div class="wpforms-container" id="wpforms-12"><input name="wpforms[fields][1]" type="text"></div>`},
+		Item{ID: "2", Content: `<div class="wpforms-container" id="wpforms-13"><input name="wpforms[fields][1]" type="text"></div>`})
+	forms, _ := r.pageForms(context.Background(), map[string]bool{})
+	got := map[string]string{}
+	for _, f := range forms {
+		got[f.ID] = f.Title
+	}
+	want := map[string]string{"3": "Quote request", "12": "Form on Contact us", "13": "WPForms form 13"}
+	for id, title := range want {
+		if got[id] != title {
+			t.Errorf("form %s title = %q, want %q (all: %v)", id, got[id], title, got)
+		}
+	}
+}

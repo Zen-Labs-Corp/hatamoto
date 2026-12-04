@@ -186,7 +186,33 @@ func htmlSourceForm(wrap *xhtml.Node, plugin, id string) SourceForm {
 		m.FieldNames[g.name] = f.Name
 	}
 	validateMapped(&m)
-	return SourceForm{Plugin: plugin, Via: ViaPage, ID: id, Mapped: m}
+	return SourceForm{Plugin: plugin, Via: ViaPage, ID: id, Title: htmlFormTitle(wrap), Mapped: m}
+}
+
+// htmlFormTitle is the text of the first heading inside a wrapper (Gravity
+// Forms writes gform_title, WPForms wpforms-title), "" when it has none.
+func htmlFormTitle(wrap *xhtml.Node) string {
+	title := ""
+	var walk func(n *xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		for c := n.FirstChild; c != nil && title == ""; c = c.NextSibling {
+			if c.Type != xhtml.ElementNode {
+				continue
+			}
+			switch c.Data {
+			case "script", "style", "template":
+				continue
+			case "h1", "h2", "h3", "h4", "h5", "h6":
+				if t := oneLine(formNodeText(c)); t != "" && utf8.RuneCountInString(t) <= 120 {
+					title = t
+					return
+				}
+			}
+			walk(c)
+		}
+	}
+	walk(wrap)
+	return title
 }
 
 // scan walks the wrapper in document order and fills the groups.
