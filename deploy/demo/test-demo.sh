@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
-for f in $here/reset.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
+for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
 CADDY=${REAL_CADDY:-$(command -v caddy || true)}
@@ -492,6 +492,73 @@ SU -v ON_ERROR_STOP=1 -q -v ids=$hn8 -f $here/drop-stale-roles.sql >/dev/null 2>
 [ "$(SU -c "select count(*) from pg_roles where rolname in ('hatamoto_demo_hn','hatamoto_demo_hn_reset','hatamoto_demo_hotel','hatamoto_demo_hotel_reset')")" = 4 ] || fail "drop-stale-roles.sql dropped a demo login"
 ok "drop-stale-roles.sql: a live id is refused, hn's ids are dropped, hotel's roles and the logins stay"
 
+# ---- weekly rebuild of hotel's template: a failed seed changes nothing; a good one swaps, resets, drops the old roles ----
+# (hn's databases are gone here; hotel's live database, template, $hotel8 and its hand-made plugin role are intact.)
+SEEDP=$((APP+21))
+printf 'DEMO_SEED_PORT=%s\nDEMO_PG_SOCKET=%s\n' "$SEEDP" "$SOCK" >> "$D/hotel/reset.env"
+rebuild() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-hotel" DEMO_REBUILD_LOCK="$D/rlock-hotel" \
+  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="$BIN" bash $here/rebuild.sh --config "${CFG:-$D/hotel/reset.env}" --kit hotel "$@"; }
+# the stand-ins use what rebuild.sh gives the seed (BASE, HATAMOTO_DATA); CURL=true skips rebuild.sh's own wait, so they wait themselves
+cat > "$D/seed-fail" <<'S'
+#!/usr/bin/env bash
+curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors "$BASE/health" || exit 3
+echo "seed stand-in: failing on purpose"; exit 1
+S
+cat > "$D/seed-ok" <<'S'
+#!/usr/bin/env bash
+curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors "$BASE/health" || exit 3
+touch "$HATAMOTO_DATA/rebuilt"; echo "seed stand-in: ok"
+S
+chmod +x "$D/seed-fail" "$D/seed-ok"
+tpl_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'"); live_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
+tpl_names="select count(*) from pg_database where datname in ('hatamoto_demo_hotel_template_new','hatamoto_demo_hotel_template_prev')"
+nothing_left() { ! curl -fs -o /dev/null --max-time 2 "http://127.0.0.1:$SEEDP/health" && ! grep -q 'hatamoto_demo_hotel_template_new' "$HBA" && [ ! -e "$R/hotel/template-data.new" ] && [ "$(SU -c "$tpl_names")" = 0 ]; }
+
+# a failed seed
+DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-fail.out" 2>&1 && { cat "$D/rb-fail.out"; fail "a failed seed did not fail the rebuild"; }
+grep -q "seed stand-in: failing on purpose" "$D/rb-fail.out" || { cat "$D/rb-fail.out"; fail "the failing seed stand-in did not run"; }
+[ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'")" = "$tpl_oid" ] \
+  && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")" = "$live_oid" ] \
+  && [ "$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")" != "" ] \
+  && [ ! -e "$R/hotel/template-data/rebuilt" ] && nothing_left || { cat "$D/rb-fail.out"; fail "a failed rebuild left changes"; }
+ok "rebuild: a failed seed fails the run and keeps the old template and live database; no _new database, hba line, data dir or seed server is left"
+
+# a config reset.sh refuses is refused by rebuild.sh too, and nothing is created
+cp "$D/hotel/reset.env" "$D/hotel/bad.env"; echo "DEMO_UNIT=hatamoto-demo@hn.service" >> "$D/hotel/bad.env"
+rc=0; CFG=$D/hotel/bad.env DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-bad.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q REFUSED "$D/rb-bad.out" && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'")" = "$tpl_oid" ] && nothing_left; } || { cat "$D/rb-bad.out"; fail "rebuild did not refuse a wrong DEMO_UNIT (exit $rc)"; }
+rc=0; DEMO_ALLOW_USER_MISMATCH= DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-user.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "REFUSED" "$D/rb-user.out" && nothing_left; } || { cat "$D/rb-user.out"; fail "rebuild did not refuse the user mismatch that reset.sh refuses (exit $rc)"; }
+rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild --blog >"$D/rb-args.out" 2>&1 || rc=$?
+[ "$rc" = 64 ] || { cat "$D/rb-args.out"; fail "--kit with --blog was not a usage error (exit $rc)"; }
+ok "rebuild: refuses what reset.sh refuses (wrong unit, wrong user) and bad arguments; nothing was created"
+
+# a good seed: swapped, one reset, the old instance's roles dropped
+echo old > "$R/hotel/template-data/old-marker"; : > "$D/systemctl.log"
+DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-ok.out" 2>&1 || { cat "$D/rb-ok.out"; fail "rebuild"; }
+new8=$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")
+[[ $new8 =~ ^[0-9a-f]{8}$ && $new8 != "$hotel8" ]] || fail "the rebuilt template has no new instance id"
+[ "$(SU -c "select shobj_description(oid,'pg_database') from pg_database where datname='hatamoto_demo_hotel_template'")" = hatamoto-demo-template ] || fail "rebuilt template comment"
+[ "$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance")" = "$new8" ] || fail "the live hotel database was not reset from the new template"
+[ "$(SU -c "$tpl_names")" = 0 ] || fail "temporary databases left"
+[ -f "$R/hotel/template-data/rebuilt" ] && [ ! -e "$R/hotel/template-data/old-marker" ] && [ -f "$R/hotel/data/rebuilt" ] && [ ! -e "$R/hotel/template-data.prev" ] || fail "data dirs not swapped/reset"
+[ "$(SU -c "select count(*) from pg_roles where rolname like 'hm\\_p\\_${hotel8}\\_%' or rolname = 'hatamoto_role_admin_$hotel8'")" = 0 ] || fail "the old instance's roles survived the rebuild"
+grep -q 'systemctl stop hatamoto-demo@hotel.service' "$D/systemctl.log" && grep -q 'systemctl start hatamoto-demo@hotel.service' "$D/systemctl.log" || fail "the rebuild did not run one reset"
+nothing_left || fail "something temporary is left after the rebuild"
+SU -c "create role nopriv2 nologin" >/dev/null; [ "$(can_connect nopriv2 hatamoto_demo_hotel_template)" = f ] && [ "$(can_connect nopriv2 hatamoto_demo_hotel)" = f ] || fail "PUBLIC CONNECT on the rebuilt template or the live database"; SU -c "drop role nopriv2" >/dev/null
+ok "rebuild: the seeded template is swapped in (new instance $new8), the demo reset from it, the old instance's roles dropped, nothing temporary left"
+
+# a leftover _prev is refused, and so is a leftover .prev dir; nothing is changed
+SU -c "create database hatamoto_demo_hotel_template_prev" >/dev/null
+rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-prev.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "_prev exists" "$D/rb-prev.out"; } || { cat "$D/rb-prev.out"; fail "a leftover _prev database was not refused (exit $rc)"; }
+SU -c "drop database hatamoto_demo_hotel_template_prev" >/dev/null
+mkdir "$R/hotel/template-data.prev"
+rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-prev2.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "template-data.prev exists" "$D/rb-prev2.out"; } || { cat "$D/rb-prev2.out"; fail "a leftover .prev dir was not refused (exit $rc)"; }
+rmdir "$R/hotel/template-data.prev"; nothing_left || fail "a refused rebuild created something"
+ok "rebuild: a leftover _prev database or .prev data dir is refused (exit 2) and nothing is created"
+
 # ---- a mistyped HATAMOTO_DEMO must stop the server, not start a normal instance ----------------------
 for v in enabled 2 tru; do
   HATAMOTO_DEMO=$v timeout 20 "$BIN" serve >"$D/badflag.out" 2>&1 && fail "HATAMOTO_DEMO=$v started the server"
@@ -539,6 +606,22 @@ grep -q '^ExecStart=/opt/hatamoto-demo/reset.sh --config /etc/hatamoto-demo/%i/r
 grep -q '^OnCalendar=hourly' $here/hatamoto-demo-reset@.timer && grep -q '^Unit=hatamoto-demo-reset@%i.service' $here/hatamoto-demo-reset@.timer || fail "reset@ timer"
 [ "$(grep -c '^OnCalendar=' $here/hn/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hn/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:20:00$' $here/hn/reset-timer.conf || fail "hn timer drop-in"
 [ "$(grep -c '^OnCalendar=' $here/hotel/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hotel/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:40:00$' $here/hotel/reset-timer.conf || fail "hotel timer drop-in"
+# the weekly rebuild units and drop-ins
+rs=$here/hatamoto-demo-rebuild@.service; rt=$here/hatamoto-demo-rebuild@.timer
+grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/%i/reset.env --kit %i$' $rs || fail "rebuild@ ExecStart"
+for want in NoNewPrivileges=true ProtectSystem=strict "ReadWritePaths=/var/lib/hatamoto-demo /run" TimeoutStartSec= Type=oneshot; do
+  grep -q -- "^$want" $rs || fail "$rs lacks $want"
+done
+grep -q '^OnCalendar=Sun \*-\*-\* 04:00:00 UTC$' $rt && grep -q '^Unit=hatamoto-demo-rebuild@%i.service$' $rt && grep -q '^Persistent=false$' $rt || fail "rebuild@ timer"
+dropin() { # dropin FILE TIME: two OnCalendar lines, the first empty, then the Sunday slot
+  [ "$(grep -c '^OnCalendar=' "$1")" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' "$1" | head -1)" = "" ] && grep -q "^OnCalendar=Sun \*-\*-\* $2 UTC\$" "$1"; }
+dropin $here/hotel/rebuild-timer.conf 04:30:00 || fail "hotel rebuild timer drop-in"
+dropin $here/rebuild-timer-blog.conf 05:00:00 || fail "blog rebuild timer drop-in"
+[ "$(grep -c '^ExecStart=' $here/rebuild-blog.conf)" = 2 ] && [ "$(sed -n 's/^ExecStart=//p' $here/rebuild-blog.conf | head -1)" = "" ] \
+  && grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/reset.env --blog$' $here/rebuild-blog.conf || fail "blog rebuild service drop-in"
+for f in reset.env.example hn/reset.env.example hotel/reset.env.example; do
+  grep -q '^DEMO_SEED_PORT=' $here/$f && ! grep -q '5432' $here/$f || fail "$f lacks DEMO_SEED_PORT"
+done
 for n in hn:8092 hotel:8093; do
   name=${n%:*}; port=${n#*:}
   for f in demo.env.example reset.env.example; do
@@ -558,10 +641,11 @@ done
 if command -v systemd-analyze >/dev/null; then
   cp $t "$D/hatamoto-demo@t.service"; cp $here/hatamoto-demo-reset@.service "$D/hatamoto-demo-reset@t.service"; cp $here/hatamoto-demo-reset@.timer "$D/hatamoto-demo-reset@t.timer"
   cp $here/hatamoto-demo-pg.service "$D/hatamoto-demo-pg.service"
-  out=$(cd "$D" && systemd-analyze verify ./hatamoto-demo@t.service ./hatamoto-demo-reset@t.service ./hatamoto-demo-reset@t.timer ./hatamoto-demo-pg.service 2>&1 | grep -v "is not executable: No such file" || true)
+  cp $rs "$D/hatamoto-demo-rebuild@t.service"; cp $rt "$D/hatamoto-demo-rebuild@t.timer"
+  out=$(cd "$D" && systemd-analyze verify ./hatamoto-demo@t.service ./hatamoto-demo-reset@t.service ./hatamoto-demo-reset@t.timer ./hatamoto-demo-pg.service ./hatamoto-demo-rebuild@t.service ./hatamoto-demo-rebuild@t.timer 2>&1 | grep -v "is not executable: No such file" || true)
   [ -z "$out" ] || fail "systemd-analyze verify (template units): $out"
 fi
-ok "template units, timer drop-ins (:20, :40), hn/hotel examples and pitch files; systemd-analyze verify clean"
+ok "template units, timer drop-ins (:20, :40), rebuild units and drop-ins (Sun 04:00/04:30/05:00), hn/hotel examples and pitch files; systemd-analyze verify clean"
 
 # ---- Caddy blocks: each validates, and answers with the right headers ------------------------------------
 if [ -n "$CADDY" ]; then
