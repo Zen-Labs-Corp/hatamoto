@@ -591,7 +591,10 @@ ok "rebuild: refuses what reset.sh refuses (wrong unit, wrong user), a kit that 
 # (a killed run left a temporary hba line, of another login than rebuild.sh writes: only its marker identifies it)
 sed -i "1i host  hatamoto_demo_hotel_template_new  gone_role  127.0.0.1/32  scram-sha-256  # demo-rebuild:hatamoto_demo_hotel_template_new" "$HBA"
 echo old > "$R/hotel/template-data/old-marker"; : > "$D/systemctl.log"
-DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-ok.out" 2>&1 || { cat "$D/rb-ok.out"; fail "rebuild"; }
+# (cwd is /, as under the rebuild unit: the seed server's secret must not be written relative to it)
+rootsrc=$(cd "$here" && pwd)
+(cd / && here=$rootsrc DEMO_SEED_CMD="$D/seed-ok" rebuild) >"$D/rb-ok.out" 2>&1 || { cat "$D/rb-ok.out"; fail "rebuild from a non-writable cwd"; }
+[ -n "$(ls -A "$R/hotel/template-data/secrets" 2>/dev/null)" ] || fail "the seed server's secret is not in the template data dir"
 new8=$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")
 [[ $new8 =~ ^[0-9a-f]{8}$ && $new8 != "$hotel8" ]] || fail "the rebuilt template has no new instance id"
 [ "$(SU -c "select shobj_description(oid,'pg_database') from pg_database where datname='hatamoto_demo_hotel_template'")" = hatamoto-demo-template ] || fail "rebuilt template comment"

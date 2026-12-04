@@ -162,6 +162,9 @@ senv() { # the demo's env, pointed at the new template; run inside a subshell
   export DATABASE_URL HATAMOTO_DATA=$data_new MEDIA_UPLOAD_DIR=$data_new/uploads
   export API_HOST=127.0.0.1 API_PORT=${DEMO_SEED_PORT:-$((API_PORT + 100))} HATAMOTO_ADMIN_PATH=/admin
   export HOME=$tmp/home TMPDIR=$tmp/home
+  # the live units run in WorkingDirectory=<root>/<name>, where serve's default ./data/secrets is HATAMOTO_DATA/secrets;
+  # here cwd is / (not writable), so name that same place: reset.sh copies it from the template into the live data dir
+  export HATAMOTO_SECRETS_DIR=$data_new/secrets
   unset HATAMOTO_DEMO
 }
 seed_port=$(senv; echo "$API_PORT")
