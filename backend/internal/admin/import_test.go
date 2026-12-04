@@ -176,11 +176,25 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 			Note: "nested repeaters and flexible content inside rows are stored as text"},
 		{Group: "Sections", Label: "Map", Type: "google_map", Target: "page", Status: "skipped", Note: "a property map of another type exists; field skipped"},
 	}}
-	acfRes.Forms = &wpimport.FormsResult{Found: 2, MailNotImported: true, Forms: []wpimport.FormResult{
-		{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5},
-		{Title: "Quote request", Slug: "quote-request", Status: "partly", Fields: 4, Dropped: []string{"1 conditional rule not carried"}},
-	}}
+	acfRes.Forms = &wpimport.FormsResult{Found: 3, Created: 3, ShortcodesReplaced: 7, PagesWithShortcodes: 6, EntriesCreated: 14,
+		Notes: []string{"Entries are only copied for Gravity Forms."}, Forms: []wpimport.FormResult{
+			{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5, Plugin: wpimport.PluginCF7, Via: wpimport.ViaREST, Notify: "site admin"},
+			{Title: "Quote request", Slug: "quote-request", Status: "partly", Fields: 4, Plugin: wpimport.PluginGF, Via: wpimport.ViaExport, Notify: "sales@example.com", Rules: 2, Entries: 14,
+				Dropped: []string{"1 conditional rule not carried"}},
+			{Title: "Newsletter", Slug: "newsletter", Status: "imported", Fields: 2, Plugin: wpimport.PluginWPForms, Via: wpimport.ViaWXR, Notify: "site admin"},
+		}}
 	acfDone.Result = &acfRes
+	// A scanned run that found three form plugins joins the fixtures before its page.
+	formsScanned := *f.runs[ids["scanned"]]
+	formsScanned.ID = uuid.MustParse("00000000-0000-4000-8000-00000000000b")
+	formsRep := *formsScanned.Report
+	formsRep.FormSources = []wpimport.FormSource{
+		{Plugin: wpimport.PluginCF7, Count: 2, Via: wpimport.ViaREST},
+		{Plugin: wpimport.PluginGF, Count: 2, Via: wpimport.ViaREST},
+		{Plugin: wpimport.PluginWPForms, Count: 1, Via: wpimport.ViaExport},
+	}
+	formsScanned.Report = &formsRep
+	f.runs[formsScanned.ID] = &formsScanned
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -189,6 +203,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"scan-existing", "/admin/settings/import/wordpress/" + ids["existing"].String()},
 		{"options", "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options"},
 		{"options-existing", "/admin/settings/import/wordpress/" + ids["existing"].String() + "/options"},
+		{"options-forms", "/admin/settings/import/wordpress/" + formsScanned.ID.String() + "/options"},
 		{"running", "/admin/settings/import/wordpress/" + ids["running"].String()},
 		{"report", "/admin/settings/import/wordpress/" + ids["done"].String()},
 		{"report-existing", "/admin/settings/import/wordpress/" + existingDone.ID.String()},
@@ -745,7 +760,7 @@ func TestImportStartFormFiles(t *testing.T) {
 	for name, files := range refused {
 		rec := importStartForms(g, ids["scanned"], files...)
 		body := rec.Body.String()
-		if rec.Code != http.StatusUnprocessableEntity {
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "not a supported form export") {
 			t.Errorf("%s: %d", name, rec.Code)
 		}
 		if strings.Contains(body, "SECRET-BODY") {
@@ -767,6 +782,22 @@ func TestImportOptionsShowTheDetectedPlugin(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("options page lacks %q", want)
 		}
+	}
+}
+
+func TestImportOptionsFormsCard(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginGF, Count: 2, Via: wpimport.ViaExport}}
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/options", "owner-token", nil, nil).Body.String()
+	for _, want := range []string{`id="opt-forms"`, "Forms (2)", "Gravity Forms", "needs an export file", `name="form_files"`, `name="form_entries"`, "Also import past entries", "<span>Start the import</span>", "data-hm-dropzone>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("options page lacks %q", want)
+		}
+	}
+	if strings.Contains(body, `id="form_entries" name="form_entries" value="1" checked`) {
+		t.Error("past entries are on by default")
 	}
 }
 

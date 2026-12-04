@@ -453,6 +453,7 @@ type importScanData struct {
 	Detected     []countRow // unused label/value pairs are rendered by name below
 	SEO          string
 	Shortcodes   []countRow
+	FormSources  []formSourceView
 	Low          []noteRow
 	MoreLow      int
 	OptionsURL   string
@@ -535,7 +536,7 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		return
 	}
 	d := importScanData{Steps: importStepList(1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
-		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options"}
+		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources)}
 	if d.Existing {
 		d.ModeTitle = "This site already has content"
 	} else {
@@ -581,6 +582,44 @@ type optionRow struct {
 	Checked                bool
 }
 
+// formSourceView is one form plugin found on the old site: its name, how many
+// forms it has and how they are read.
+type formSourceView struct {
+	Plugin string
+	Count  int
+	How    string
+}
+
+func formPluginName(p string) string {
+	switch p {
+	case wpimport.PluginCF7:
+		return "Contact Form 7"
+	case wpimport.PluginGF:
+		return "Gravity Forms"
+	case wpimport.PluginWPForms:
+		return "WPForms"
+	case wpimport.PluginNinja:
+		return "Ninja Forms"
+	}
+	return p
+}
+
+// formSourceViews words the scan's form plugins for the scan and options pages.
+func formSourceViews(src []wpimport.FormSource) []formSourceView {
+	out := make([]formSourceView, 0, len(src))
+	for _, fs := range src {
+		how := "needs an export file"
+		switch fs.Via {
+		case wpimport.ViaREST:
+			how = "read with the app password"
+		case wpimport.ViaWXR:
+			how = "in the export file"
+		}
+		out = append(out, formSourceView{Plugin: formPluginName(fs.Plugin), Count: fs.Count, How: how})
+	}
+	return out
+}
+
 type importOptionsData struct {
 	Steps    []ui.Step
 	Run      *importjob.Run
@@ -595,6 +634,10 @@ type importOptionsData struct {
 	SEO          bool
 	SEOPlugin    string
 	SEOFileError string
+	// FormSources are the form plugins found; FormEntries the switch for
+	// copying past entries.
+	FormSources []formSourceView
+	FormEntries bool
 	// FormFileError the refusal of an uploaded form export.
 	FormFileError string
 	Patterns      []ui.RadioCardItem
@@ -612,6 +655,7 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
 	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr,
+		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
 	want := map[string]bool{}
 	for _, t := range o.Types {
@@ -634,6 +678,15 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 	for _, t := range custom {
 		add(t, "Custom type "+t, rep.CustomTypes[t])
 	}
+	forms := 0
+	for _, fs := range rep.FormSources {
+		forms += fs.Count
+	}
+	label := "Forms"
+	if forms > 0 {
+		label = fmt.Sprintf("Forms (%d)", forms)
+	}
+	d.Types = append(d.Types, optionRow{ID: "opt-forms-on", Name: "forms", Label: label, Value: "1", Checked: !o.NoForms})
 	keep := o.KeepPatterns || existing || rep.PermalinkPattern == ""
 	d.Patterns = []ui.RadioCardItem{
 		{Value: "wordpress", Title: "Use the WordPress URL structure", Description: "Most old addresses keep working as they are.", Checked: !keep},
@@ -975,6 +1028,8 @@ func newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
 				v.Lines = append(v.Lines, extraLineView{"Imported", "success", l.Label, l.Detail})
 			case wpimport.LinePartly:
 				v.Lines = append(v.Lines, extraLineView{"Partly", "warning", l.Label, l.Detail})
+			case wpimport.LineReplaced:
+				v.Lines = append(v.Lines, extraLineView{"Replaced", "success", l.Label, l.Detail})
 			case wpimport.LineSkipped:
 				v.Lines = append(v.Lines, extraLineView{"Skipped", "neutral", l.Label, l.Detail})
 			default:
