@@ -170,6 +170,5 @@ template before dropping its databases, then run `drop-stale-roles.sql -v ids=<i
 superuser. Without `ids` it only lists the ids it finds, `live` or `stale`, and drops nothing; it refuses
 an id a database still uses, so another demo's roles are never dropped.
 
-What the `hn` and `hotel` demos cannot show: the hotel has no online check-in (the guest's link exists
-only in the pre-arrival email, and a demo sends none) and no paid checkout (its rate plan is pay at the
-hotel; the payment keys are placeholders, as a demo makes no outbound request).
+What the `hn` and `hotel` demos cannot show: paid checkout (the hotel's rate plan is pay at the hotel,
+and a demo makes no outbound request, so no payment keys are set).
