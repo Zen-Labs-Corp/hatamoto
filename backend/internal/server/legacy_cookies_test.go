@@ -84,7 +84,7 @@ func TestExpireLegacyCookies_LiveSessionRevokedAndExpired(t *testing.T) {
 	if s == nil || c == nil || s.MaxAge != -1 || c.MaxAge != -1 || s.Path != "/" || c.Path != "/" {
 		t.Fatalf("legacy cookies not expired on Path=/: %v", got)
 	}
-	if !s.HttpOnly || c.HttpOnly || !s.Secure || !c.Secure {
+	if !s.HttpOnly || !c.HttpOnly || !s.Secure || !c.Secure {
 		t.Errorf("attrs: session %+v csrf %+v", s, c)
 	}
 }
