@@ -32,6 +32,15 @@ var (
 	idAttrRe = sync.OnceValue(func() *regexp.Regexp {
 		return regexp.MustCompile(`(?i)\sid\s*=\s*(?:"([^"]{1,100})"|'([^']{1,100})')`)
 	})
+	// formBlockRe finds the block-editor embed of Gravity Forms, WPForms or
+	// Ninja Forms: <!-- wp:gravityforms/form {"formId":"3"} /-->.
+	formBlockRe = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`<!--\s*wp:(gravityforms/form|wpforms/form-selector|ninja-forms/form)\s+(\{.*?\})\s*/?-->`)
+	})
+	// formBlockIDRe reads the form id out of the attributes of such a block.
+	formBlockIDRe = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`(?i)"form_?id"\s*:\s*"?(\d{1,9})"?\s*[,}]`)
+	})
 	// numericIDRe is a form id of Gravity Forms, WPForms and Ninja Forms.
 	numericIDRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\d{1,9}$`) })
 )
@@ -78,6 +87,29 @@ func wrapperFormRef(id string) (formRef, bool) {
 	return formRef{}, false
 }
 
+// formBlocksToShortcodes rewrites the block-editor embeds of the three form
+// plugins to their shortcodes, so one code path finds and replaces both. A
+// block without a form id is left alone (the converter drops it as a comment).
+func formBlocksToShortcodes(body string) string {
+	if !strings.Contains(body, "<!--") {
+		return body
+	}
+	return formBlockRe().ReplaceAllStringFunc(body, func(m string) string {
+		p := formBlockRe().FindStringSubmatch(m)
+		id := formBlockIDRe().FindStringSubmatch(p[2])
+		if id == nil {
+			return m
+		}
+		switch p[1] {
+		case "gravityforms/form":
+			return `[gravityforms id="` + id[1] + `"]`
+		case "wpforms/form-selector":
+			return `[wpforms id="` + id[1] + `"]`
+		}
+		return `[ninja_form id=` + id[1] + `]`
+	})
+}
+
 // scanFormRefs lists the distinct form references in a body: shortcodes
 // first, then rendered wrappers, each in order of appearance.
 func scanFormRefs(body string) []formRef {
@@ -89,6 +121,7 @@ func scanFormRefs(body string) []formRef {
 			out = append(out, r)
 		}
 	}
+	body = formBlocksToShortcodes(body)
 	for _, m := range shortcodeRe().FindAllStringSubmatch(body, -1) {
 		if m[1] != "/" {
 			add(shortcodeFormRef(m[2], m[3]))

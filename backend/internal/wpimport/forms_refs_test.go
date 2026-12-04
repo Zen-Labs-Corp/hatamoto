@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -74,5 +75,28 @@ func TestScanFormRefs(t *testing.T) {
 	}
 	if scanFormRefs("") != nil || scanFormRefs("<p>plain [gallery] text</p>") != nil {
 		t.Error("body without forms must give none")
+	}
+}
+
+func TestFormBlockEmbedsAreRefsAndReplaced(t *testing.T) {
+	body := `<!-- wp:gravityforms/form {"formId":"3","title":false,"fieldValues":{"a":"b"}} /-->
+<!-- wp:wpforms/form-selector {"formId":"12"} /-->
+<!-- wp:ninja-forms/form {"formID":5} /-->
+<!-- wp:paragraph --><p>Hi</p><!-- /wp:paragraph -->`
+	var got []string
+	for _, r := range scanFormRefs(body) {
+		got = append(got, r.Key())
+	}
+	if want := []string{"gf:3", "wpforms:12", "ninja:5"}; !slices.Equal(got, want) {
+		t.Fatalf("refs = %v, want %v", got, want)
+	}
+	res := Convert(body, true, WithForms(map[string]string{"gf:3": "quote", "wpforms:12": "contact", "ninja:5": "news"}))
+	for _, slug := range []string{"quote", "contact", "news"} {
+		if !strings.Contains(res.HTML, `[form slug=&#34;`+slug+`&#34;]`) {
+			t.Errorf("html lacks form %s: %s", slug, res.HTML)
+		}
+	}
+	if len(res.FormRefs) != 3 {
+		t.Errorf("FormRefs = %v", res.FormRefs)
 	}
 }

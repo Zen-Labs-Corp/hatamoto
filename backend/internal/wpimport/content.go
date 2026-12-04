@@ -109,7 +109,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	o.raw = raw
 	var res Converted
 	res.Builders = DetectBuilders(in)
-	s := commentRe().ReplaceAllString(in, "")
+	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
 	shortcodes := map[string]bool{}
 	if strings.Contains(s, "[vc_") {
 		s = wpbakery(s, &o, &res, shortcodes)
