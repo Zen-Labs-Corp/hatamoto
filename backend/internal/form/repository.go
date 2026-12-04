@@ -411,6 +411,9 @@ func (r *PostgresRepository) CreateSubmission(ctx context.Context, formID uuid.U
 
 	id := uuid.New()
 	now := time.Now()
+	if !input.CreatedAt.IsZero() {
+		now = input.CreatedAt.UTC()
+	}
 
 	dataJSON, err := jsonx.Marshal(input.Data)
 	if err != nil {
