@@ -402,7 +402,7 @@ function clearBusy() {
 document.addEventListener("submit", (evt) => {
   const form = evt.target;
   if (evt.defaultPrevented || !form.matches?.("form[method=post i]")) return;
-  if (form.matches("[hx-post],[hx-get],[hx-put],[hx-patch],[hx-delete],[data-hm-bulk-toolbar],[data-hm-dropzone],[target]") || form.closest("#hm-confirm")) return;
+  if (form.matches("[hx-post],[hx-get],[hx-put],[hx-patch],[hx-delete],[data-hm-bulk-toolbar],[data-hm-dropzone]:not(:has([data-hm-dropzone-keep-submit])),[target]") || form.closest("#hm-confirm")) return;
   const external = form.id ? `button[type=submit][form="${CSS.escape(form.id)}"]` : null;
   const btn = evt.submitter ?? form.querySelector("button[type=submit]:not([form])") ?? (external && document.querySelector(external));
   if (btn?.getAttribute("aria-busy") === "true" || [...busyButtons].some((b) => b.form === form)) return evt.preventDefault();
