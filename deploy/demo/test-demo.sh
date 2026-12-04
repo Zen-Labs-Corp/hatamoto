@@ -647,6 +647,25 @@ if command -v systemd-analyze >/dev/null; then
 fi
 ok "template units, timer drop-ins (:20, :40), rebuild units and drop-ins (Sun 04:00/04:30/05:00), hn/hotel examples and pitch files; systemd-analyze verify clean"
 
+# ---- hn stories.json: the fixture the hn seed hook reads (offline checks; the full seed needs the registry) ----
+st=$(python3 - "$here/hn/stories.json" <<'PY' || fail "hn/stories.json"
+import json, re, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+keys = {"item", "title", "url", "text", "kind", "points"}
+assert isinstance(d, list) and d, "empty"
+assert all(isinstance(r, dict) and set(r) == keys for r in d), "keys must be exactly " + ",".join(sorted(keys))
+n = [r["item"] for r in d]
+assert all(type(i) is int for i in n) and n[0] == 1 and all(a < b for a, b in zip(n, n[1:])), "items must be ints, ascending, from 1"
+assert all(isinstance(r["title"], str) and 0 < len(r["title"]) <= 80 and r["title"] == " ".join(r["title"].split()) for r in d), "title: 1 to 80 characters, single spaces"
+assert all(r["url"] == "" or re.match(r"https?://", r["url"]) for r in d), "url"
+assert all(isinstance(r["text"], str) and type(r["points"]) is int and r["points"] >= 1 for r in d), "text/points"
+email = re.compile(r"[^@\s]+@[^@\s]+\.[a-z]+", re.I)
+assert not any(email.search(r["title"]) or email.search(r["url"]) for r in d), "an e-mail address in a title or url"
+print(len(d), n[-1])
+PY
+)
+ok "hn stories.json: ${st% *} items, last ${st#* }"
+
 # ---- Caddy blocks: each validates, and answers with the right headers ------------------------------------
 if [ -n "$CADDY" ]; then
   UP=$((APP + 1)); CP=$((APP + 2))
