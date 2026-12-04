@@ -162,7 +162,7 @@ func (a *Admin) saveLookSettings(ctx context.Context, pk PackageAdmin, name stri
 		a.logger().Error("import look: read theme settings failed", "theme", name, "err", err)
 		return "The theme settings could not be read."
 	}
-	mapped, _ := designprofile.Map(p)
+	mapped, _ := designprofile.MapDetected(p)
 	errs, err := pk.SaveThemeSettings(ctx, name, designprofile.Merge(cur, mapped))
 	if err != nil {
 		a.logger().Error("import look: save theme settings failed", "theme", name, "err", err)

@@ -110,11 +110,6 @@ func TestImportLookUseStarterInstallsSavesActivates(t *testing.T) {
 		t.Errorf("saved for %v, activated %q", pk.savedFor, pk.activated)
 	}
 	saved := pk.saved[0]
-	for _, k := range designprofile.Contract() {
-		if _, ok := saved[k.Key]; !ok {
-			t.Errorf("the saved settings lack the contract key %s", k.Key)
-		}
-	}
 	if saved["color_primary"] != "#1e6fd9" || saved["font_body"] != "inter" || saved["footer_columns"] != 3 {
 		t.Errorf("saved %v", saved)
 	}
@@ -277,5 +272,25 @@ func TestImportLookNeedsThemeManage(t *testing.T) {
 	}
 	if strings.Contains(body, `type="radio"`) || strings.Contains(body, "Use Starter") {
 		t.Error("the apply controls are hidden without theme.manage")
+	}
+}
+
+// Keys the old site did not show keep the value the owner has stored; detected keys are replaced.
+func TestImportLookKeepsStoredSettingsForUndetectedKeys(t *testing.T) {
+	g, pk, _, u := lookRig(t)
+	pk.themes = append(pk.themes, ThemeInfo{Name: u["starter"], Version: "1.0.0"})
+	pk.themeSettings = map[string]map[string]any{u["starter"]: {"density": "compact", "color_header_bg": "#000000", "color_primary": "#222222", "extra": 7}}
+	if rec := g.do("POST", u["look"], "owner-token", url.Values{"theme": {u["starter"]}}, nil); rec.Code != http.StatusSeeOther {
+		t.Fatalf("apply: %d", rec.Code)
+	}
+	if len(pk.saved) != 1 {
+		t.Fatalf("saved %d times", len(pk.saved))
+	}
+	saved := pk.saved[0]
+	if saved["density"] != "compact" || saved["color_header_bg"] != "#000000" || saved["extra"] != 7 {
+		t.Errorf("undetected keys were reset: %v", saved)
+	}
+	if saved["color_primary"] != "#1e6fd9" || saved["font_body"] != "inter" {
+		t.Errorf("detected keys were not applied: %v", saved)
 	}
 }

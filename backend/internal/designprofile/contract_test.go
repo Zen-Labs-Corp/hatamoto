@@ -169,3 +169,13 @@ func TestStarter(t *testing.T) {
 		t.Fatalf("Starter() = %q, %q", name, title)
 	}
 }
+
+func TestMapDetectedLeavesOutWhatTheProfileLacks(t *testing.T) {
+	got, _ := MapDetected(Profile{Colors: Colors{Primary: "#1e6fd9"}, FooterColumns: 2})
+	if len(got) != 2 || got["color_primary"] != "#1e6fd9" || got["footer_columns"] != 2 {
+		t.Errorf("MapDetected = %v", got)
+	}
+	if empty, _ := MapDetected(Profile{}); len(empty) != 0 {
+		t.Errorf("an empty profile detects nothing: %v", empty)
+	}
+}

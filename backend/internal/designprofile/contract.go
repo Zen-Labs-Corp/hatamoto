@@ -100,6 +100,43 @@ func Map(p Profile) (map[string]any, []string) {
 	return out, notes
 }
 
+// MapDetected is Map limited to the keys the profile has a value for. A key the old site
+// did not show (a colour that was not read, the density) is left out, so merging the result
+// over the stored settings keeps whatever the owner already has there.
+func MapDetected(p Profile) (map[string]any, []string) {
+	all, notes := Map(p)
+	out := map[string]any{}
+	for _, k := range loadContract().Keys {
+		if k.detected(p) {
+			out[k.Key] = all[k.Key]
+		}
+	}
+	return out, notes
+}
+
+// detected reports whether the profile holds a value for the key's source.
+func (k Key) detected(p Profile) bool {
+	switch k.Transform {
+	case "default":
+		return false
+	case "mode":
+		return p.Colors.Background != ""
+	case "enum":
+		return slices.Contains(k.Enum, k.str(p))
+	case "clamp", "width":
+		return k.number(p) > 0
+	case "bool":
+		return p.Sidebar
+	case "hex":
+		return NormalizeHex(k.str(p)) != ""
+	case "font":
+		return p.fontOf(k.Source).Family != ""
+	case "radius":
+		return p.ButtonRadiusSet
+	}
+	return false
+}
+
 func (k Key) apply(p Profile, note func(string)) any {
 	switch k.Transform {
 	case "default":
