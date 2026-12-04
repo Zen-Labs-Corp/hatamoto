@@ -20,7 +20,8 @@
 # The seed server and the seed run as DEMO_USER (setpriv --reuid, --regid, --init-groups, --no-new-privs), not as
 #   root: they own only the new data dir and the demo's database login; SETPRIV (setpriv) is the command. Only
 #   the cluster work (the superuser socket, chown, mv, the hba file) stays root. A run that is not root (the
-#   test) does not drop anything; REBUILD_EUID=0 (test only) acts as root so a stand-in SETPRIV can be checked.
+#   test) does not drop anything; REBUILD_EUID=0 (environment only, honoured only together with SETPRIV, like
+#   reset.sh's DEMO_ALLOW_USER_MISMATCH with SYSTEMCTL) acts as root so a stand-in SETPRIV can be checked.
 # Leftovers of a run that died: <template>_new is dropped at the next start (only when commented
 # 'hatamoto-demo-template-new'); <template>_prev is refused, see docs/deploy/demo-mode.md.
 set -Eeuo pipefail
@@ -28,6 +29,11 @@ set -Eeuo pipefail
 say() { echo "rebuild: $*"; }
 refuse() { echo "rebuild: REFUSED: $*" >&2; exit 2; }
 die() { echo "rebuild: FAILED: $*" >&2; exit 1; }
+
+# the test override comes from the environment only, never from the config sourced below
+EUID_NOW=$EUID
+[ -z "${SETPRIV:-}" ] || EUID_NOW=${REBUILD_EUID:-$EUID}
+unset REBUILD_EUID
 
 CONFIG=; KIT=; BLOG=0
 while [ $# -gt 0 ]; do
@@ -145,7 +151,7 @@ mkdir -m 0750 -- "$data_new"
 # the seed server and the seed run as the demo's user: it owns the new data dir and its own home and temp dir
 # (a root-only $tmp would lock it out); a run that is not root runs them as itself
 AS=()
-if [ "${REBUILD_EUID:-$EUID}" = 0 ]; then
+if [ "$EUID_NOW" = 0 ]; then
   AS=("${SETPRIV:-setpriv}" "--reuid=$DEMO_USER" "--regid=$(id -g -- "$DEMO_USER")" --init-groups --no-new-privs --)
   chmod 0711 "$tmp"; mkdir -m 0700 -- "$tmp/home"
   chown -R -- "$DEMO_USER": "$data_new" "$tmp/home" || die "cannot give $data_new to $DEMO_USER"

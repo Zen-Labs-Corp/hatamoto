@@ -556,6 +556,11 @@ grep -q "seed stand-in: failing on purpose" "$D/rb-priv.out" || { cat "$D/rb-pri
 want="--reuid=$me --regid=$(id -g) --init-groups --no-new-privs -- "
 [ "$(grep -c -- "^$want" "$D/setpriv.log")" = 2 ] && grep -q -- "^${want}$BIN serve\$" "$D/setpriv.log" && grep -q -- "^${want}bash -c $D/seed-fail\$" "$D/setpriv.log" || { cat "$D/setpriv.log"; fail "the seed server and the seed are not both started as DEMO_USER"; }
 nothing_left || fail "the setpriv run left something behind"
+# REBUILD_EUID alone (no SETPRIV in the environment) is ignored: nothing is dropped and no setpriv is called
+: > "$D/setpriv.log"
+REBUILD_EUID=0 DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-euid.out" 2>&1 && fail "a failed seed did not fail the rebuild (REBUILD_EUID alone)"
+grep -q "seed stand-in: failing on purpose" "$D/rb-euid.out" && [ ! -s "$D/setpriv.log" ] || { cat "$D/rb-euid.out"; fail "REBUILD_EUID without SETPRIV changed how the seed is started"; }
+nothing_left || fail "the REBUILD_EUID run left something behind"
 ok "rebuild (as root): the seed server and the seed are both started through setpriv as DEMO_USER, with no new privileges"
 
 # a seed server that dies at start: its log tail reaches the journal without the connection string's password or a secret
