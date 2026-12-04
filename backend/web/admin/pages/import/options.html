@@ -15,7 +15,8 @@
 {{template "hm/card-start" dict "Title" "Forms" "ID" "opt-forms" "Heading" "h2"}}<div class="hm-stack">
 {{if .FormSources}}<dl class="hm-dl">{{range .FormSources}}<dt>{{.Plugin}}</dt><dd>{{if .Count}}{{.Count}} {{if eq .Count 1}}form{{else}}forms{{end}}, {{end}}{{.How}}</dd>
 {{end}}</dl>{{else}}<p class="hm-muted">No form plugin seen. Add export files below if the old site had forms.</p>{{end}}
-{{template "hm/dropzone" (dict "ID" "form_files" "Name" "form_files" "Accept" ".json,.nff" "MaxMB" 1 "Help" "Gravity Forms, WPForms, Ninja Forms. Optional, up to 8 files of 1 MiB." "Compact" true "Optional" true "KeepSubmit" true)}}
+<p class="hm-field__label" id="form_files-label">Add form exports (optional)</p>
+{{template "hm/dropzone" (dict "ID" "form_files" "Name" "form_files" "Accept" ".json,.nff" "MaxMB" 1 "Help" "Gravity Forms, WPForms, Ninja Forms. Optional, up to 8 files of 1 MiB." "Compact" true "Optional" true "KeepSubmit" true "LabelledBy" "form_files-label")}}
 {{with .FormFileError}}<p class="hm-field__error" role="alert">{{.}}</p>{{end}}
 {{template "hm/field" dict "ID" "form_entries" "Name" "form_entries" "Label" "Also import past entries" "Control" "switch" "Value" "1" "Checked" .FormEntries "Help" "Copies names, emails and messages people sent. Kept by your form retention setting."}}
 </div>{{template "hm/card-end"}}

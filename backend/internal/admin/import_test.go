@@ -802,7 +802,7 @@ func TestImportOptionsFormsCard(t *testing.T) {
 	rep.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginGF, Count: 2, Via: wpimport.ViaExport}}
 	f.runs[ids["scanned"]].Report = &rep
 	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/options", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{`id="opt-forms"`, "Forms (2)", "Gravity Forms", "needs an export file", `name="form_files"`, `name="form_entries"`, "Also import past entries", "<span>Start the import</span>", "data-hm-dropzone>"} {
+	for _, want := range []string{`id="opt-forms"`, "Forms (2)", "Gravity Forms", "needs an export file", `name="form_files"`, "Add form exports (optional)", `aria-labelledby="form_files-label form_files-text"`, `name="form_entries"`, "Also import past entries", "<span>Start the import</span>", "data-hm-dropzone>"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("options page lacks %q", want)
 		}
