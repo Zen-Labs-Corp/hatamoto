@@ -1,0 +1,42 @@
+{
+  "12": {
+    "id": "12",
+    "field_id": 9,
+    "fields": {
+      "1": {"id": "1", "type": "name", "label": "Name", "format": "first-last", "required": "1"},
+      "2": {"id": "2", "type": "email", "label": "Email", "required": "1", "placeholder": "you@example.com", "description": "We reply <em>quickly</em>"},
+      "3": {"id": "3", "type": "select", "label": "Topic", "choices": {
+        "1": {"label": "Sales", "value": ""}, "2": {"label": "Support", "value": "support"}}},
+      "4": {"id": "4", "type": "textarea", "label": "Message", "limit_enabled": "1", "limit_count": "500",
+        "conditional_logic": "1", "conditional_type": "show",
+        "conditionals": [[{"field": "3", "operator": "==", "value": "Support"}]]},
+      "5": {"id": "5", "type": "payment-single", "label": "Donation"},
+      "6": {"id": "6", "type": "gdpr-checkbox", "label": "GDPR", "required": "1", "choices": {"1": {"label": "I agree to the privacy policy", "value": ""}}},
+      "7": {"id": "7", "type": "divider", "label": "Extra"},
+      "8": {"id": "8", "type": "text", "label": "Order number",
+        "conditional_logic": "1", "conditional_type": "hide",
+        "conditionals": [[{"field": "3", "operator": "==", "value": "Sales"}], [{"field": "2", "operator": "e", "value": ""}]]}
+    },
+    "settings": {
+      "form_title": "Contact form",
+      "submit_text": "Send it",
+      "notification_enable": "1",
+      "notifications": {
+        "1": {"notification_name": "Admin", "email": "{admin_email}, office@example.com", "subject": "New entry from {field_id=\"1\"} ({form_name})",
+          "replyto": "{field_id=\"2\"}", "message": "{all_fields}"},
+        "2": {"notification_name": "User", "email": "{field_id=\"2\"}", "subject": "Thanks"}
+      },
+      "confirmations": {"1": {"type": "message", "message": "<p>Thanks, we got it.</p>", "message_scroll": "1"}}
+    },
+    "meta": {"template": "blank"}
+  },
+  "13": {
+    "id": "13",
+    "fields": [
+      {"id": "1", "type": "email", "label": "Email", "required": "1"},
+      {"id": "2", "type": "checkbox", "label": "Lists", "choices": [{"label": "News", "value": "news"}, {"label": "Offers", "value": "offers"}]}
+    ],
+    "settings": {"form_title": "Signup", "notification_enable": "0",
+      "confirmations": {"1": {"type": "redirect", "redirect": "https://example.com/welcome"}}}
+  }
+}
