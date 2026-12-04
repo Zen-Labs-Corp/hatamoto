@@ -971,6 +971,37 @@ CSS is bundled: `assets/css/base.css`, the other `assets/css/*.css` files
 (immutable cache). `assets/js/hm.js` is served at `/theme/assets/hm.js`. Other
 files under `assets/` are served from `/theme/assets/...`.
 
+## Settings for an imported look
+
+A WordPress import reads the old site's design (colours, fonts, header layout, footer columns, width, button
+radius) into a design profile and can apply it to the theme the owner picks (see
+[Design profile](IMPORT-WORDPRESS.md#design-profile)). A theme takes part by declaring these keys in its
+`settings_schema`, with exactly these names, types and values. A theme that declares none of them is still
+offered, but nothing is configured on it. A theme that declares only some gets only those keys; core never
+writes a key the theme does not declare.
+
+| Key | Type | Values | Default |
+|---|---|---|---|
+| `color_mode` | string | `light` `dark` `auto` | `light` |
+| `header_layout` | string | `logo-left` `centered` `topbar` `transparent` | `logo-left` |
+| `footer_columns` | integer | 1 to 4 | 3 |
+| `blog_sidebar` | boolean |  | false |
+| `color_primary` | string | `#rrggbb` or empty | empty (theme default) |
+| `color_accent` | string | `#rrggbb` or empty | empty |
+| `color_text` | string | `#rrggbb` or empty | empty |
+| `color_background` | string | `#rrggbb` or empty | empty |
+| `color_header_bg` | string | `#rrggbb` or empty | empty |
+| `color_footer_bg` | string | `#rrggbb` or empty | empty |
+| `font_heading` | string | `system` `inter` `roboto` `open-sans` `lato` `montserrat` `poppins` `source-sans-3` `nunito` `raleway` `work-sans` `merriweather` `playfair-display` `lora` `libre-baskerville` | `system` |
+| `font_body` | string | same list | `system` |
+| `container_width` | string | `narrow` (960) `normal` (1200) `wide` (1400) | `normal` |
+| `button_radius` | string | `square` `soft` `round` | `soft` |
+| `density` | string | `comfortable` `compact` | `comfortable` |
+
+An empty colour means the theme's own default. Fonts are the theme's to bundle (self-hosted, free licences);
+core maps any font it finds on the old site to the nearest name in this list and reports the ones it had to
+approximate. The logo and site icon are not theme settings: they go to the site settings.
+
 ## Page cache
 
 Rendered public pages (and archives, feeds and sitemaps) are kept in an
