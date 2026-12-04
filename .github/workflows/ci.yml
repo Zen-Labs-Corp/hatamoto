@@ -625,8 +625,7 @@ jobs:
       - name: Install the QA harness
         if: steps.rel.outputs.relevant == 'true'
         working-directory: scripts/admin-qa
-        run: |
-          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+        run: npm ci --no-audit --no-fund
       # serve writes ./data/secrets in its cwd: run it from a temp dir. Do not set
       # HATAMOTO_ADMIN_DIR: it re-parses every admin template on every request
       # (about 1s each, 2s+ per asset under load), so a cold builder page with its

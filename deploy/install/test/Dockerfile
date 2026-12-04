@@ -1,7 +1,7 @@
 # Test image for the installer end-to-end test: a bare distro with systemd and
 # only what a stock cloud image has. The installer adds everything else, so the
 # test sees what a real blank server sees. No secrets, no Hatamoto files.
-ARG BASE=ubuntu:24.04
+ARG BASE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 FROM ${BASE}
 
 ENV DEBIAN_FRONTEND=noninteractive

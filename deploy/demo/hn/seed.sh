@@ -96,7 +96,11 @@ hn_comment() {
 }
 
 # The public JSON API of an item: the title (empty when there is none) and the status code.
-hn_api_field() { curl -s "$BASE/p/hn/api/item/$1" | python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1], ""))' "$2" 2>/dev/null; }
+hn_api_field() {
+  local j
+  j=$(curl -s "$BASE/p/hn/api/item/$1") || return
+  printf '%s' "$j" | python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1], ""))' "$2" 2>/dev/null
+}
 hn_api_code() { curl -s -o /dev/null -w '%{http_code}' "$BASE/p/hn/api/item/$1"; }
 
 # hn_submit N USER TITLE URL TEXT: the story is item N, or the seed ends. No retry: a refused submit can

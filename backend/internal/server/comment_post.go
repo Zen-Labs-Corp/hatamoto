@@ -112,8 +112,7 @@ func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var notice, errCode string
-	target := path
+	var notice, errCode, target string
 	switch out.Kind {
 	case commentsubmit.NotFound:
 		s.commentNotFound(w, r)
