@@ -55,6 +55,12 @@ type fakePackages struct {
 	activated    string
 	settings     map[string]any
 	saved        []map[string]any
+	// schemas holds a settings schema per theme, consulted before the "sunrise" default.
+	schemas map[string][]byte
+	// themeSettings holds stored settings per theme, consulted before settings.
+	themeSettings map[string]map[string]any
+	savedFor      []string // theme name of each SaveThemeSettings call
+	fetched       []string // plugin or theme name of each Fetch call
 	// plugin ui
 	uiFiles   map[string]string
 	routeCall []string
@@ -76,6 +82,7 @@ func (f *fakePackages) RefreshRegistry(context.Context) RegistryView {
 	return f.registry
 }
 func (f *fakePackages) Fetch(_ context.Context, kind, name string) ([]byte, error) {
+	f.fetched = append(f.fetched, name)
 	if name == "nope" {
 		return nil, &Refusal{Msg: "the registry has no plugin \"nope\""}
 	}
@@ -242,6 +249,9 @@ func (f *fakePackages) Activate(_ context.Context, theme string) error {
 	return nil
 }
 func (f *fakePackages) ThemeSettingsSchema(_ context.Context, theme string) []byte {
+	if s, ok := f.schemas[theme]; ok {
+		return s
+	}
 	if theme == "sunrise" {
 		if f.themeSchema != nil {
 			return f.themeSchema
@@ -259,14 +269,18 @@ func (f *fakePackages) ThemeStrings(_ context.Context, theme string) (themestrin
 	}
 	return nil, false
 }
-func (f *fakePackages) ThemeSettings(context.Context, string) (map[string]any, error) {
+func (f *fakePackages) ThemeSettings(_ context.Context, theme string) (map[string]any, error) {
+	if v, ok := f.themeSettings[theme]; ok {
+		return v, nil
+	}
 	return f.settings, nil
 }
-func (f *fakePackages) SaveThemeSettings(_ context.Context, _ string, v map[string]any) (schemaform.Errors, error) {
+func (f *fakePackages) SaveThemeSettings(_ context.Context, theme string, v map[string]any) (schemaform.Errors, error) {
 	if v["accent"] == "bad" {
 		return schemaform.Errors{"accent": {"Not an accent we know"}}, nil
 	}
 	f.saved = append(f.saved, v)
+	f.savedFor = append(f.savedFor, theme)
 	return nil, nil
 }
 func (f *fakePackages) PreviewURL(theme string) string { return "/?hm_theme_preview=tok-" + theme }
