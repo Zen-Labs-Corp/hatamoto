@@ -140,7 +140,7 @@ func TestImportLookKeepChangesNothing(t *testing.T) {
 }
 
 func TestImportLookRegistryUnreachableKeepsTheme(t *testing.T) {
-	g, pk, f, u := lookRig(t)
+	g, pk, _, u := lookRig(t)
 	pk.registry = RegistryView{Err: "registry unreachable"}
 	rec := g.do("GET", u["look"], "owner-token", nil, nil)
 	body := rec.Body.String()
@@ -157,9 +157,9 @@ func TestImportLookRegistryUnreachableKeepsTheme(t *testing.T) {
 	}
 
 	// The registry answers but the download is refused: 422, nothing changes, the profile stays.
-	g, pk, f, u = lookRig(t)
+	g2, pk, f, u := lookRig(t)
 	pk.fetchFails = map[string]string{u["starter"]: "registry unreachable"}
-	rec = g.do("POST", u["look"], "owner-token", url.Values{"theme": {u["starter"]}}, nil)
+	rec = g2.do("POST", u["look"], "owner-token", url.Values{"theme": {u["starter"]}}, nil)
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "registry unreachable") || !strings.Contains(rec.Body.String(), "Apply matched look") {
 		t.Errorf("refused download: %d %s", rec.Code, rec.Body.String())
 	}
