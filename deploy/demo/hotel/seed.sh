@@ -20,8 +20,10 @@ VERIFY_PATHS=(/ /rooms /rooms/garden-room /rooms/harbour-room /rooms/family-suit
 # release the hotel kit installs.
 HOTEL_MIN_STAY_BOOKING=0.2.0
 
-# The same-origin headers the public forms need from a script (a browser sends them itself).
-HOTEL_H=(-H "Origin: $BASE" -H 'Sec-Fetch-Site: same-origin')
+# The same-origin headers the public forms need from a script (a browser sends them itself). The plugin compares the
+# Origin with the origin of the server's PUBLIC_BASE_URL, which is not the loopback BASE once that is a public address.
+HOTEL_ORIGIN=$(printf '%s' "${PUBLIC_BASE_URL:-$BASE}" | grep -oE '^https?://[^/]+')
+HOTEL_H=(-H "Origin: $HOTEL_ORIGIN" -H 'Sec-Fetch-Site: same-origin')
 
 # hotel_day N: the date N days from today, UTC.
 hotel_day() { date -u -d "+$1 days" +%F; }
@@ -59,27 +61,30 @@ hotel_post() {
   curl -s -o /dev/null -w '%{redirect_url}' -c "$g" -b "$g" "${HOTEL_H[@]}" --data-urlencode "t=$t" "$@" "$BASE/p/stay-booking/checkin/$path"
 }
 
+# hotel_die JAR MESSAGE: stop the seed and remove the guest's cookie jar first.
+hotel_die() { rm -f "$1"; die "$2"; }
+
 # hotel_checkin JAR CONFIRMED_URL NAME ADULTS: open the "Check in online" link on the guest's confirmation page and
 # complete it: the arrival step, one card per adult, the signature. Stops the seed when any step fails.
 hotel_checkin() {
   local g=$1 url=$2 name=$3 adults=$4 href t n loc
   case "$url" in http*) ;; *) url="$BASE$url" ;; esac
   href=$(curl -s -c "$g" -b "$g" "$url" | grep -o 'href="[^"]*check-in?t=[^"]*"' | head -1 | cut -d'"' -f2)
-  [ -n "$href" ] || die "no check-in link on the confirmation page of $name"
+  [ -n "$href" ] || hotel_die "$g" "no check-in link on the confirmation page of $name"
   href=${href//&amp;/&}
   t=${href#*t=}; t=${t%%&*}; t=$(printf '%b' "${t//%/\\x}")   # the token as the guest's browser sends it
-  [ "$(curl -s -o /dev/null -w '%{http_code}' -b "$g" "$BASE$href")" = 200 ] || die "the check-in page of $name did not open"
+  [ "$(curl -s -o /dev/null -w '%{http_code}' -b "$g" "$BASE$href")" = 200 ] || hotel_die "$g" "the check-in page of $name did not open"
   loc=$(hotel_post "$g" "$t" step --data-urlencode step=arrival --data-urlencode arrival_time=15:00 --data-urlencode car_plate= --data-urlencode requests=)
-  case "$loc" in *arrival_bad*) die "the check-in arrival of $name was refused ($loc)" ;; esac
+  case "$loc" in *arrival_bad*) hotel_die "$g" "the check-in arrival of $name was refused ($loc)" ;; esac
   for ((n = 1; n <= adults; n++)); do
     loc=$(hotel_post "$g" "$t" step --data-urlencode step=guest --data-urlencode "guest=$n" --data-urlencode "first_name=${name%% *}" \
       --data-urlencode surname=Visitor --data-urlencode nationality=GB --data-urlencode "birth_date=198$n-04-1$n")
-    case "$loc" in *guest_missing*|*guest_retype*) die "check-in guest $n of $name was refused ($loc)" ;; esac
+    case "$loc" in *guest_missing*|*guest_retype*) hotel_die "$g" "check-in guest $n of $name was refused ($loc)" ;; esac
   done
   loc=$(hotel_post "$g" "$t" sign --data-urlencode "signed_name=$name" --data-urlencode agree=1)
   case "$loc" in
     *'/check-in/done'*) echo "online check-in: $name"; HOTEL_CHECKED_IN=$((HOTEL_CHECKED_IN + 1)) ;;
-    *) die "the online check-in of $name did not finish ($loc)" ;;
+    *) hotel_die "$g" "the online check-in of $name did not finish ($loc)" ;;
   esac
 }
 
@@ -121,9 +126,10 @@ seed_content() {
 
   # Pay at hotel needs no payment keys: allow it here and the one rate plan below is "Pay at hotel".
   # checkin_preset=basic puts the online check-in link on the confirmation page (the default, off, shows none).
-  "$BIN" plugin settings set stay-booking hotel_name="Harbour Rest" currency=EUR timezone=UTC allow_pay_at_hotel=true \
-    checkin_preset=basic contact_email=front-desk@example.invalid phone="+00 000 0000" address="1 Example Quay, Exampleton" >/dev/null 2>&1 \
-    || echo "note: the stay-booking settings were not saved" >&2
+  local err
+  err=$("$BIN" plugin settings set stay-booking hotel_name="Harbour Rest" currency=EUR timezone=UTC allow_pay_at_hotel=true \
+    checkin_preset=basic contact_email=front-desk@example.invalid phone="+00 000 0000" address="1 Example Quay, Exampleton" 2>&1) \
+    || die "the stay-booking settings were not saved: $err"
 
   hotel_room garden-room "Garden room" "1 double bed" Garden 22 2 1 "Wi-Fi|Rain shower|Writing desk" "Opens onto the garden"
   hotel_room harbour-room "Harbour room" "1 king bed" Harbour 26 3 1 "Wi-Fi|Bathtub|Sea-facing balcony|Coffee machine" "Morning light over the water"
@@ -167,4 +173,6 @@ seed_content() {
   hotel_book "$h" "Grace Visitor" grace@example.invalid 45 3 2
   hotel_book "$f" "Linus Visitor" linus@example.invalid 20 3 3
   echo "rooms 3 (synced, no re-save), bookings $HOTEL_BOOKED, online check-in $HOTEL_CHECKED_IN"
+  [ "$HOTEL_BOOKED" = 4 ] && [ "$HOTEL_CHECKED_IN" = 1 ] \
+    || die "seeded $HOTEL_BOOKED of 4 bookings and $HOTEL_CHECKED_IN of 1 online check-ins (see the notes above)"
 }
