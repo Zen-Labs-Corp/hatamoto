@@ -75,22 +75,23 @@ func retireLegacySession(w http.ResponseWriter, r *http.Request, sessions legacy
 		log.Warn("legacy session revoke failed", slog.String("session_id", sess.ID.String()), slog.String("error", err.Error()))
 		return
 	}
-	expireIfPresent(w, r, legacySessionCookie, true)
+	expireIfPresent(w, r, legacySessionCookie)
 	if middleware.CSRFCookieName != legacyCSRFCookie {
-		expireIfPresent(w, r, legacyCSRFCookie, false)
+		expireIfPresent(w, r, legacyCSRFCookie)
 	}
 }
 
-// expireIfPresent expires name when the request carries it. Secure follows the
-// active session name: the __Host- prefix is only used in secure mode.
-func expireIfPresent(w http.ResponseWriter, r *http.Request, name string, httpOnly bool) {
+// expireIfPresent expires name when the request carries it. The expiry is
+// HttpOnly: no script needs to see a cookie that is being removed. Secure
+// follows the active session name: the __Host- prefix is only used in secure mode.
+func expireIfPresent(w http.ResponseWriter, r *http.Request, name string) {
 	if _, err := r.Cookie(name); err != nil {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     name,
 		Path:     "/",
-		HttpOnly: httpOnly,
+		HttpOnly: true,
 		Secure:   strings.HasPrefix(auth.SessionCookieName, "__Host-"),
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   -1,
