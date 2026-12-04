@@ -151,20 +151,19 @@ func TestRESTBlockThemeGlobalStylesFailureWarns(t *testing.T) {
 	}
 }
 
-// WordPress before 6.3 has no is_block_theme: a block theme is told by its supports or
-// by the palette of its own in the global styles.
-func TestRESTBlockThemeWithoutTheFieldIsRecognised(t *testing.T) {
-	for name, tc := range map[string]struct {
-		ds   designSite
-		want bool
-	}{
-		"block-templates support": {designSite{noBlockField: true, supports: `"block-templates":true`, globalStyles: http.StatusNotFound}, true},
-		"theme palette":           {designSite{noBlockField: true}, true},
-		"palette but classic":     {designSite{noBlockField: true, supports: `"editor-color-palette":[{"slug":"a"}]`}, false},
+// WordPress before 6.3 has no is_block_theme. A classic theme that ships a theme.json
+// reports block-templates support too, so an absent field means classic and the
+// global styles (which carry core's grey button) are not trusted.
+func TestRESTThemeWithoutTheFieldIsClassic(t *testing.T) {
+	for name, ds := range map[string]designSite{
+		"nothing":             {noBlockField: true},
+		"block-templates":     {noBlockField: true, supports: `"block-templates":true`},
+		"editor palette":      {noBlockField: true, supports: `"editor-color-palette":[{"slug":"a"}]`},
+		"block-templates 404": {noBlockField: true, supports: `"block-templates":true`, globalStyles: http.StatusNotFound},
 	} {
-		d := loadDesignSite(t, &tc.ds, true)
-		if d.Design == nil || d.Design.BlockTheme != tc.want {
-			t.Errorf("%s: design %+v, want block theme %v", name, d.Design, tc.want)
+		d := loadDesignSite(t, &ds, true)
+		if d.Design == nil || d.Design.BlockTheme {
+			t.Errorf("%s: design %+v, want a classic theme", name, d.Design)
 		}
 	}
 }

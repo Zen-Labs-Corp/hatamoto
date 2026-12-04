@@ -966,26 +966,19 @@ const designBodyMax = 1 << 20
 // only for block themes, which are the ones that must have global styles.
 func (s *RESTSource) design(ctx context.Context, logoID, iconID int, warn func(string)) *DesignInput {
 	in := &DesignInput{}
-	// unknownKind: the theme did not say whether it is a block theme (WordPress < 6.3).
-	var unknownKind, editorPalette bool
 	var themes []struct {
 		Stylesheet string `json:"stylesheet"`
 		Template   string `json:"template"`
 		Name       any    `json:"name"`
-		// is_block_theme is missing before WordPress 6.3.
-		BlockTheme *bool          `json:"is_block_theme"`
-		Supports   map[string]any `json:"theme_supports"`
+		// is_block_theme is missing before WordPress 6.3. No other field tells a block
+		// theme from a classic one that ships a theme.json (both report block-templates
+		// support), so an absent field counts as classic and the static read is used.
+		BlockTheme *bool `json:"is_block_theme"`
 	}
 	if _, err := s.c.JSON(ctx, "/wp/v2/themes", url.Values{"status": {"active"}}, &themes); err == nil && len(themes) > 0 {
 		t := themes[0]
 		in.ThemeSlug, in.ThemeTemplate = strings.ToLower(t.Stylesheet), strings.ToLower(t.Template)
-		if t.BlockTheme != nil {
-			in.BlockTheme, unknownKind = *t.BlockTheme, false
-		} else {
-			unknownKind = true
-			in.BlockTheme, _ = t.Supports["block-templates"].(bool)
-			_, editorPalette = t.Supports["editor-color-palette"]
-		}
+		in.BlockTheme = t.BlockTheme != nil && *t.BlockTheme
 		switch n := t.Name.(type) {
 		case string:
 			in.ThemeName = html.UnescapeString(n)
@@ -1002,9 +995,6 @@ func (s *RESTSource) design(ctx context.Context, logoID, iconID int, warn func(s
 		switch {
 		case err == nil:
 			in.GlobalStyles = body
-			if unknownKind && !in.BlockTheme && !editorPalette && hasThemePalette(body) {
-				in.BlockTheme = true
-			}
 			if id := userStylesID(links); id != "" {
 				if user, _, err := s.designStyles(ctx, "/wp/v2/global-styles/"+id, url.Values{"context": {"edit"}}); err == nil {
 					in.UserStyles = user
@@ -1020,21 +1010,6 @@ func (s *RESTSource) design(ctx context.Context, logoID, iconID int, warn func(s
 		return nil
 	}
 	return in
-}
-
-// hasThemePalette reports whether global styles carry a colour palette of the theme
-// itself, which only a theme.json theme has (a classic theme shows the core defaults).
-func hasThemePalette(body []byte) bool {
-	var gs struct {
-		Settings struct {
-			Color struct {
-				Palette struct {
-					Theme []any `json:"theme"`
-				} `json:"palette"`
-			} `json:"color"`
-		} `json:"settings"`
-	}
-	return jsonx.Unmarshal(body, &gs, remoteOpts) == nil && len(gs.Settings.Color.Palette.Theme) > 0
 }
 
 // restUnavailable reports whether err says the route is absent or not allowed.

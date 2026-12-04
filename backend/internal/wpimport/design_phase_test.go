@@ -178,3 +178,25 @@ func TestImportDesignIgnoresCoreDefaultGlobalStylesOfAClassicTheme(t *testing.T)
 		t.Errorf("source %q", d.Source)
 	}
 }
+
+// WordPress before 6.3 leaves is_block_theme out and a classic theme with a theme.json
+// still reports block-templates support: the core grey button must not beat the site's.
+func TestImportDesignWithoutBlockFieldKeepsTheStaticButton(t *testing.T) {
+	var hits []string
+	srv := designSiteServer(t, &hits)
+	d := loadDesignSite(t, &designSite{noBlockField: true, supports: `"block-templates":true`}, true)
+	if d.Design == nil {
+		t.Fatal("no design read")
+	}
+	r := seoTestRunner(t, srv.URL, Options{SkipMedia: true})
+	in := *d.Design
+	in.ThemeSlug, in.ThemeName = "astra", "Astra"
+	in.GlobalStyles = readDesignFixture(t, "classic-core-defaults/global-styles.json")
+	r.dump.Design = &in
+	if err := r.importDesign(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.res.Design.Profile.Colors.Primary; got != "#1e6fd9" {
+		t.Errorf("primary %q, want the static #1e6fd9", got)
+	}
+}
