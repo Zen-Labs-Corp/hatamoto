@@ -844,9 +844,13 @@ type importReportData struct {
 	// Extra are the custom field and form cards, ExtraHeadline the one-line outcome of the run.
 	Extra         []extraSectionView
 	ExtraHeadline string
-	ResyncURL     string
-	ResumeTo      string
-	CSRFHint      bool
+	// Design is the card of the old site's look; LookURL opens the Pick your look step
+	// and is set only for a finished run that found a design.
+	Design    *extraSectionView
+	LookURL   string
+	ResyncURL string
+	ResumeTo  string
+	CSRFHint  bool
 }
 
 // seoReportView is the "SEO settings" card: Applied on a new site, Would on
@@ -1001,6 +1005,12 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		if secs := wpimport.ReportSections(res); secs != nil {
 			d.Extra, d.ExtraHeadline = newExtraSections(secs), wpimport.Headline(res)
+		}
+		if sec := wpimport.DesignSection(res); sec != nil {
+			d.Design = &newExtraSections([]wpimport.ReportSection{*sec})[0]
+			if run.Status == importjob.StatusCompleted {
+				d.LookURL = a.runURL(run.ID) + "/look"
+			}
 		}
 		for _, rd := range run.Redirects {
 			d.Redirects = append(d.Redirects, linkRow{Path: rd.From, Link: sitePath(rd.From), Note: fmt.Sprintf("%d to %s", rd.Code, rd.To)})

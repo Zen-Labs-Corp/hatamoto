@@ -118,7 +118,7 @@ func importFixtures() (map[uuid.UUID]*importjob.Run, map[string]uuid.UUID) {
 	rep := importReport(wpimport.ModeEmpty)
 	dn.Report = rep
 	dn.Result = &wpimport.Result{RunID: ids["done"], Created: 19, Updated: 0, Terms: 8, Authors: 2, MediaImported: 29, MediaReused: 1, Menus: 2, Redirects: 2, LinksRewritten: 6,
-		SiteMode: wpimport.ModeEmpty, Report: rep,
+		SiteMode: wpimport.ModeEmpty, Report: rep, Design: lookProfile(),
 		Errors:       []wpimport.ItemError{{Kind: "media", ID: "9", Title: "https://old.example.com/wp-content/uploads/gone.jpg", Err: "HTTP 404"}},
 		Warnings:     []string{"site title is Old here, Acme in WordPress"},
 		URLConflicts: []wpimport.URLConflict{{URL: "/about", Target: "/about-2", Reason: "a live page answers at /about"}},
@@ -270,9 +270,17 @@ func TestImportReportLinks(t *testing.T) {
 		`href="/2024/05/hello"`,
 		`/admin/settings/import/wordpress?from=` + ids["done"].String(), // re-sync
 		"HTTP 404", "answers 404",
+		`href="/admin/settings/import/wordpress/` + ids["done"].String() + `/look"`, // the look step
+		"matched from Astra",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("report lacks %q", want)
+		}
+	}
+	// A run that did not finish never offers the look step.
+	for _, id := range []uuid.UUID{ids["failed"], ids["interrupted"]} {
+		if body := g.do("GET", "/admin/settings/import/wordpress/"+id.String(), "owner-token", nil, nil).Body.String(); strings.Contains(body, "/look") {
+			t.Errorf("run %s offers the look step", id)
 		}
 	}
 }
