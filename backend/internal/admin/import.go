@@ -45,7 +45,7 @@ const (
 	listCap     = 200
 )
 
-var importSteps = []string{"Source", "Scan report", "Options", "Run", "Report"}
+var importSteps = []string{"Source", "Scan report", "Options", "Run", "Report", "Pick your look"}
 
 func importStepList(current int) []ui.Step {
 	out := make([]ui.Step, len(importSteps))
@@ -56,8 +56,8 @@ func importStepList(current int) []ui.Step {
 }
 
 // limitImportBody caps what an import form may upload before anything reads
-// it (the CSRF check parses the body). Only the options (/start) and cancel
-// forms take the small cap; every other route, the begin and resume uploads
+// it (the CSRF check parses the body). Only the options (/start), cancel and
+// look forms take the small cap; every other route, the begin and resume uploads
 // included, may carry the export file. A declared size over the cap is refused
 // with a clear message.
 func limitImportBody(prefix string) func(http.Handler) http.Handler {
@@ -77,7 +77,7 @@ func limitImportBody(prefix string) func(http.Handler) http.Handler {
 			}
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, prefix+importBase) {
 				limit, msg := int64(importBodyLimit), fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", importjob.MaxWXRBytes>>20)
-				if strings.HasSuffix(r.URL.Path, "/start") || strings.HasSuffix(r.URL.Path, "/cancel") {
+				if strings.HasSuffix(r.URL.Path, "/start") || strings.HasSuffix(r.URL.Path, "/cancel") || strings.HasSuffix(r.URL.Path, "/look") {
 					limit, msg = importFormLimit, fmt.Sprintf("That upload is too large. The settings file can be up to %d MiB.", wpimport.MaxSEOFileBytes>>20)
 				}
 				if r.ContentLength > limit {
@@ -103,6 +103,8 @@ func (a *Admin) mountImport(authed *httpx.Group) {
 	owner.HandleFunc("POST /settings/import/wordpress/{id}/resume", a.handleImportResume)
 	owner.HandleFunc("GET /settings/import/wordpress/{id}/cancel", a.handleImportCancelForm)
 	owner.HandleFunc("POST /settings/import/wordpress/{id}/cancel", a.handleImportCancel)
+	owner.HandleFunc("GET /settings/import/wordpress/{id}/look", a.handleImportLook)
+	owner.HandleFunc("POST /settings/import/wordpress/{id}/look", a.handleImportLookApply)
 	a.mountImportCSV(owner)
 }
 
@@ -355,7 +357,7 @@ type importProgressData struct {
 var phaseLabels = map[string]string{
 	"read": "Reading the source", "settings": "Site settings", "schemas": "Content types", "media": "Media files", "authors": "Authors",
 	"terms": "Categories and tags", "content": "Pages and posts", "links": "Internal links", "menus": "Menus", "redirects": "Redirects",
-	"seo": "SEO settings", "finish": "Final checks", "audit": "Checking every old URL",
+	"seo": "SEO settings", "design": "Design", "finish": "Final checks", "audit": "Checking every old URL",
 }
 
 func (a *Admin) handleImportRun(w http.ResponseWriter, r *http.Request) {

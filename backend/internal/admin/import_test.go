@@ -22,7 +22,7 @@ import (
 )
 
 func init() {
-	areaPages["import"] = []string{"import/source", "import/scan", "import/options", "import/progress", "import/report"}
+	areaPages["import"] = []string{"import/source", "import/scan", "import/options", "import/progress", "import/report", "import/look"}
 }
 
 // fakeImport is an ImportService over fixed runs.
