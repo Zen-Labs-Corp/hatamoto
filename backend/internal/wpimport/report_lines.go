@@ -191,7 +191,7 @@ func formDetail(x FormResult) string {
 		case "site admin":
 			parts = append(parts, "notifications go to the site admin")
 		default:
-			parts = append(parts, "notifications to "+x.Notify)
+			parts = append(parts, "notifications go to the form's recipient")
 		}
 	}
 	if x.Rules > 0 {

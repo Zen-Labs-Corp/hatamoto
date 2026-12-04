@@ -179,7 +179,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	acfRes.Forms = &wpimport.FormsResult{Found: 3, Created: 3, ShortcodesReplaced: 7, PagesWithShortcodes: 6, EntriesCreated: 14,
 		Notes: []string{"Entries are only copied for Gravity Forms."}, Forms: []wpimport.FormResult{
 			{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5, Plugin: wpimport.PluginCF7, Via: wpimport.ViaREST, Notify: "site admin"},
-			{Title: "Quote request", Slug: "quote-request", Status: "partly", Fields: 4, Plugin: wpimport.PluginGF, Via: wpimport.ViaExport, Notify: "sales@example.com", Rules: 2, Entries: 14,
+			{Title: "Quote request", Slug: "quote-request", Status: "partly", Fields: 4, Plugin: wpimport.PluginGF, Via: wpimport.ViaExport, Notify: wpimport.NotifyRecipient, Rules: 2, Entries: 14,
 				Dropped: []string{"1 conditional rule not carried"}},
 			{Title: "Newsletter", Slug: "newsletter", Status: "imported", Fields: 2, Plugin: wpimport.PluginWPForms, Via: wpimport.ViaWXR, Notify: "site admin"},
 		}}

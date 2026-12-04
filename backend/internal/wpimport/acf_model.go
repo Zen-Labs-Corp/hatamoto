@@ -122,6 +122,9 @@ type FormsResult struct {
 	Forms []FormResult `json:"forms,omitempty"`
 }
 
+// NotifyRecipient is FormResult.Notify for a form with its own recipient.
+const NotifyRecipient = "form recipient"
+
 // FormResult is the report line of one Contact Form 7 form.
 type FormResult struct {
 	Title   string   `json:"title"`
@@ -133,7 +136,8 @@ type FormResult struct {
 	// Plugin and Via say which plugin the form came from and how it was read.
 	Plugin string `json:"plugin,omitzero"`
 	Via    string `json:"via,omitzero"`
-	// Notify is where notifications go: an address list or "site admin".
+	// Notify is where notifications go: "site admin" or NotifyRecipient. It
+	// never holds an address: reports are stored.
 	Notify string `json:"notify,omitzero"`
 	// Rules counts converted conditional rules; Entries counts copied entries.
 	Rules   int `json:"rules,omitzero"`

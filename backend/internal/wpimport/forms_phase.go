@@ -259,8 +259,9 @@ func createdFormResult(sf SourceForm, fm *form.Form) FormResult {
 		Title: sf.Title, Slug: fm.Slug, Status: "imported", Fields: len(fm.Fields),
 		Plugin: sf.Plugin, Via: sf.Via, Notify: "site admin", Rules: m.Rules,
 	}
+	// The address is the site owner's, but a report is stored and shared, so it only says one was set.
 	if m.Settings.NotifyEmail != nil {
-		line.Notify = *m.Settings.NotifyEmail
+		line.Notify = NotifyRecipient
 	}
 	for _, d := range m.Dropped {
 		line.Dropped = append(line.Dropped, d+" dropped")

@@ -9,7 +9,7 @@
     ~ Partly      Intro (text): values kept as data, built-in types cannot gain fields
     ✗ Skipped     Sections > Map (google map): a property map of another type exists; field skipped
   Forms                                     5 forms
-    ✔ Imported    Contact (Contact Form 7, REST): 5 fields, notifications to hello@example.com
+    ✔ Imported    Contact (Contact Form 7, REST): 5 fields, notifications go to the form's recipient
     ✔ Imported    Quote request (Gravity Forms, REST): 9 fields, notifications go to the site admin, 2 conditional rules, 31 entries
     ~ Partly      Job application (WPForms, export file): 6 fields, notifications go to the site admin, payment field not carried
     ~ Partly      Newsletter (from the public page): fields rebuilt, notifications go to the site admin

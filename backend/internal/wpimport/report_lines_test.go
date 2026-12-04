@@ -32,7 +32,7 @@ func reportFixture() *Result {
 			{Group: "Sections", Label: "Map", Type: "google_map", Target: "page", Status: "skipped", Note: "a property map of another type exists; field skipped"},
 		}},
 		Forms: &FormsResult{Found: 5, ShortcodesReplaced: 7, PagesWithShortcodes: 6, Forms: []FormResult{
-			{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5, Plugin: PluginCF7, Via: ViaREST, Notify: "hello@example.com"},
+			{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5, Plugin: PluginCF7, Via: ViaREST, Notify: NotifyRecipient},
 			{Title: "Quote request", Slug: "quote-request", Status: "imported", Fields: 9, Plugin: PluginGF, Via: ViaREST, Notify: "site admin", Rules: 2, Entries: 31},
 			{Title: "Job application", Slug: "job-application", Status: "partly", Fields: 6, Plugin: PluginWPForms, Via: ViaExport, Notify: "site admin",
 				Dropped: []string{"payment field dropped"}},
@@ -69,7 +69,7 @@ func TestReportFormsFollowTheClientMockup(t *testing.T) {
 	WriteReportText(&b, reportFixture())
 	for _, want := range []string{
 		"Forms                                     5 forms",
-		"✔ Imported    Contact (Contact Form 7, REST): 5 fields, notifications to hello@example.com",
+		"✔ Imported    Contact (Contact Form 7, REST): 5 fields, notifications go to the form's recipient",
 		"✔ Imported    Quote request (Gravity Forms, REST): 9 fields, notifications go to the site admin, 2 conditional rules, 31 entries",
 		"~ Partly      Job application (WPForms, export file): 6 fields, notifications go to the site admin, payment field not carried",
 		"~ Partly      Newsletter (from the public page): fields rebuilt, notifications go to the site admin",
