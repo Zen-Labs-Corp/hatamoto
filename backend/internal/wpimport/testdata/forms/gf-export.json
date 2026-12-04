@@ -1,0 +1,52 @@
+{
+  "0": {
+    "title": "Contact us",
+    "description": "",
+    "button": {"type": "text", "text": "Send message"},
+    "fields": [
+      {"type": "name", "id": 1, "label": "Name", "isRequired": true, "choices": "", "conditionalLogic": "",
+       "inputs": [
+         {"id": "1.2", "label": "Prefix", "isHidden": true},
+         {"id": "1.3", "label": "First"},
+         {"id": "1.6", "label": "Last"}
+       ]},
+      {"type": "email", "id": 2, "label": "Email", "isRequired": true, "placeholder": "you@example.com"},
+      {"type": "select", "id": 3, "label": "Topic", "isRequired": false,
+       "choices": [{"text": "Sales", "value": "sales"}, {"text": "Support", "value": "support"}]},
+      {"type": "textarea", "id": 4, "label": "Message", "description": "Tell us <b>more</b>",
+       "conditionalLogic": {"actionType": "show", "logicType": "all", "rules": [{"fieldId": "3", "operator": "is", "value": "support"}]}},
+      {"type": "section", "id": 5, "label": "Details"},
+      {"type": "consent", "id": 6, "label": "Consent", "isRequired": true, "checkboxLabel": "I agree to be contacted"},
+      {"type": "product", "id": 7, "label": "Widget"},
+      {"type": "page", "id": 8},
+      {"type": "fileupload", "id": 9, "label": "Attachment", "allowedExtensions": "pdf, png", "maxFileSize": "2"},
+      {"type": "text", "id": 10, "label": "Reference",
+       "conditionalLogic": {"actionType": "show", "logicType": "any", "rules": [
+         {"fieldId": "3", "operator": "is", "value": "sales"}, {"fieldId": "2", "operator": "contains", "value": "example"}]}}
+    ],
+    "notifications": {
+      "5f0a1": {"id": "5f0a1", "isActive": true, "name": "Admin", "event": "form_submission", "toType": "email",
+        "to": "{admin_email}, office@example.com", "subject": "New message from {Name (First):1.3}\r\nBcc: x@example.com",
+        "message": "{all_fields}", "replyTo": "{Email:2}"},
+      "5f0a2": {"id": "5f0a2", "isActive": true, "name": "Copy", "event": "form_submission", "toType": "field", "to": "2", "subject": "Thanks", "message": "Thanks"}
+    },
+    "confirmations": {
+      "5f0c1": {"id": "5f0c1", "name": "Default", "isDefault": true, "type": "message", "message": "Thanks <b>for</b> writing, {Name (First):1.3}!"}
+    },
+    "id": "1",
+    "version": "2.7.1"
+  },
+  "1": {
+    "title": "Newsletter",
+    "fields": [
+      {"type": "email", "id": 1, "label": "Email", "isRequired": true},
+      {"type": "checkbox", "id": 2, "label": "Updates", "choices": [{"text": "Weekly", "value": "weekly"}, {"text": "Monthly", "value": "monthly"}]},
+      {"type": "text", "id": 3, "label": "Company",
+       "conditionalLogic": {"actionType": "hide", "logicType": "all", "rules": [{"fieldId": "2", "operator": "isnot", "value": "weekly"}]}}
+    ],
+    "notifications": [],
+    "confirmations": {"a": {"id": "a", "isDefault": true, "type": "redirect", "url": "https://example.com/thanks"}},
+    "id": 2
+  },
+  "version": "2.7.1"
+}
