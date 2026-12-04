@@ -22,7 +22,7 @@ func acfCLIResult() *wpimport.Result {
 func TestPrintImportResultACF(t *testing.T) {
 	var b bytes.Buffer
 	printImportResult(&b, acfCLIResult(), time.Second, false)
-	for _, want := range []string{"Custom fields (ACF)", "Run 2: nothing new, 0 changed", "Forms (Contact Form 7)"} {
+	for _, want := range []string{"Custom fields (ACF)", "Run 2: nothing new, 0 changed", "Forms  "} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, b.String())
 		}

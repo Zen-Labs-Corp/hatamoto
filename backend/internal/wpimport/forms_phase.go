@@ -288,3 +288,13 @@ func (r *Runner) createForm(ctx context.Context, sf SourceForm) (*form.Form, err
 	}
 	return nil, err
 }
+
+// countFormRefs adds the form shortcodes replaced in one body to the report
+// and counts the body as a page with shortcodes.
+func (r *Runner) countFormRefs(conv Converted) {
+	if r.res == nil || r.res.Forms == nil || len(conv.FormRefs) == 0 {
+		return
+	}
+	r.res.Forms.ShortcodesReplaced += len(conv.FormRefs)
+	r.res.Forms.PagesWithShortcodes++
+}

@@ -224,3 +224,14 @@ func TestFormsNoFormsOption(t *testing.T) {
 		t.Errorf("err %v forms %v", err, r.res.Forms)
 	}
 }
+
+func TestCountFormRefsCountsShortcodesAndPages(t *testing.T) {
+	r := &Runner{res: &Result{Forms: &FormsResult{}}}
+	r.countFormRefs(Converted{FormRefs: []string{"cf7:7", "gf:3"}})
+	r.countFormRefs(Converted{})
+	r.countFormRefs(Converted{FormRefs: []string{"cf7:7"}})
+	if f := r.res.Forms; f.ShortcodesReplaced != 3 || f.PagesWithShortcodes != 2 {
+		t.Errorf("forms = %+v, want 3 shortcodes in 2 pages", f)
+	}
+	(&Runner{res: &Result{}}).countFormRefs(Converted{FormRefs: []string{"cf7:7"}})
+}

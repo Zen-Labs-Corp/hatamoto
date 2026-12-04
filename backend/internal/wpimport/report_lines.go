@@ -17,6 +17,9 @@ const (
 	LineImported LineStatus = "imported"
 	LineSkipped  LineStatus = "skipped"
 	LineNote     LineStatus = "note"
+	// LineReplaced is a source thing swapped for its imported counterpart,
+	// such as form shortcodes in page bodies.
+	LineReplaced LineStatus = "replaced"
 )
 
 // ReportLine is one line of the custom fields and forms report. It holds
@@ -55,7 +58,7 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// ReportSections returns the ACF and Contact Form 7 sections of a result; nil
+// ReportSections returns the ACF and forms sections of a result; nil
 // when the result has neither, as for runs stored before they were imported.
 func ReportSections(r *Result) []ReportSection {
 	if r == nil || (r.ACF == nil && r.Forms == nil) {
@@ -138,24 +141,95 @@ func acfFieldLine(f ACFFieldResult) ReportLine {
 	return l
 }
 
+// viaLabel names how a form was read, for the report.
+func viaLabel(via string) string {
+	switch via {
+	case ViaREST:
+		return "REST"
+	case ViaExport:
+		return "export file"
+	case ViaWXR:
+		return "WordPress export"
+	}
+	return ""
+}
+
+// formLabel is "Title (Plugin, how it was read)" or, for a form rebuilt from a
+// page, "Title (from the public page)". Runs stored before forms of other
+// plugins were imported have no plugin and keep the bare title.
+func formLabel(x FormResult) string {
+	var tail string
+	switch {
+	case x.Via == ViaPage:
+		tail = "from the public page"
+	case x.Plugin != "" && viaLabel(x.Via) != "":
+		tail = pluginName(x.Plugin) + ", " + viaLabel(x.Via)
+	case x.Plugin != "":
+		tail = pluginName(x.Plugin)
+	default:
+		return x.Title
+	}
+	return x.Title + " (" + tail + ")"
+}
+
+// notCarried words a dropped part of a form as "<x> not carried"; results
+// stored by earlier versions already carry a suffix.
+func notCarried(d string) string {
+	if strings.HasSuffix(d, " not carried") {
+		return d
+	}
+	return strings.TrimSuffix(d, " dropped") + " not carried"
+}
+
+// formDetail lists what came over for a form that was created.
+func formDetail(x FormResult) string {
+	var parts []string
+	if x.Via != ViaPage {
+		parts = append(parts, plural(x.Fields, "field", "fields"))
+		switch x.Notify {
+		case "":
+		case "site admin":
+			parts = append(parts, "notifications go to the site admin")
+		default:
+			parts = append(parts, "notifications to "+x.Notify)
+		}
+	}
+	if x.Rules > 0 {
+		parts = append(parts, plural(x.Rules, "conditional rule", "conditional rules"))
+	}
+	if x.Entries > 0 {
+		parts = append(parts, plural(x.Entries, "entry", "entries"))
+	}
+	for _, d := range x.Dropped {
+		parts = append(parts, notCarried(d))
+	}
+	if x.Note != "" {
+		parts = append(parts, x.Note)
+	}
+	return strings.Join(parts, ", ")
+}
+
 func formsSection(f *FormsResult) ReportSection {
-	sec := ReportSection{Title: "Forms (Contact Form 7)", Summary: plural(f.Found, "form", "forms")}
+	sec := ReportSection{Title: "Forms", Summary: plural(f.Found, "form", "forms")}
 	for _, x := range f.Forms {
+		label := formLabel(x)
 		switch x.Status {
 		case "already":
-			sec.Lines = append(sec.Lines, ReportLine{Status: LineImported, Label: x.Title, Detail: "already imported"})
+			sec.Lines = append(sec.Lines, ReportLine{Status: LineImported, Label: label, Detail: "already imported"})
 		case "skipped":
-			sec.Lines = append(sec.Lines, ReportLine{Status: LineSkipped, Label: x.Title, Detail: x.Note})
+			sec.Lines = append(sec.Lines, ReportLine{Status: LineSkipped, Label: label, Detail: x.Note})
 		case "partly":
-			detail := fmt.Sprintf("%s -> form %q", plural(x.Fields, "field", "fields"), x.Slug)
-			if len(x.Dropped) > 0 {
-				detail += "; " + strings.Join(x.Dropped, ", ")
-			}
-			sec.Lines = append(sec.Lines, ReportLine{Status: LinePartly, Label: x.Title, Detail: detail})
+			sec.Lines = append(sec.Lines, ReportLine{Status: LinePartly, Label: label, Detail: formDetail(x)})
 		default:
-			detail := fmt.Sprintf("%s -> form %q; [contact-form-7] replaced by [form slug=%s]", plural(x.Fields, "field", "fields"), x.Slug, x.Slug)
-			sec.Lines = append(sec.Lines, ReportLine{Status: LineImported, Label: x.Title, Detail: detail})
+			sec.Lines = append(sec.Lines, ReportLine{Status: LineImported, Label: label, Detail: formDetail(x)})
 		}
+	}
+	for _, n := range f.Notes {
+		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: n})
+	}
+	if f.ShortcodesReplaced > 0 {
+		sec.Lines = append(sec.Lines, ReportLine{Status: LineReplaced,
+			Detail: fmt.Sprintf("%s in %s", plural(f.ShortcodesReplaced, "form shortcode", "form shortcodes"), plural(f.PagesWithShortcodes, "page", "pages"))})
 	}
 	if f.MailNotImported {
 		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: "Notifications and mail templates are not imported: set the recipient under Forms."})
@@ -235,6 +309,8 @@ func reportLineText(l ReportLine) string {
 		glyph, word = "~", "Partly"
 	case LineSkipped:
 		glyph, word = "✗", "Skipped"
+	case LineReplaced:
+		glyph, word = "✔", "Replaced"
 	default:
 		return "  " + text
 	}

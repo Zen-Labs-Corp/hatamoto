@@ -31,10 +31,15 @@ func reportFixture() *Result {
 				Note: "values kept as data, built-in types cannot gain fields"},
 			{Group: "Sections", Label: "Map", Type: "google_map", Target: "page", Status: "skipped", Note: "a property map of another type exists; field skipped"},
 		}},
-		Forms: &FormsResult{Found: 2, MailNotImported: true, Forms: []FormResult{
-			{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5},
-			{Title: "Quote request", Slug: "quote-request", Status: "partly", Fields: 4, Dropped: []string{"1 conditional rule not carried", "quiz dropped"}},
-		}},
+		Forms: &FormsResult{Found: 5, ShortcodesReplaced: 7, PagesWithShortcodes: 6, Forms: []FormResult{
+			{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5, Plugin: PluginCF7, Via: ViaREST, Notify: "hello@example.com"},
+			{Title: "Quote request", Slug: "quote-request", Status: "imported", Fields: 9, Plugin: PluginGF, Via: ViaREST, Notify: "site admin", Rules: 2, Entries: 31},
+			{Title: "Job application", Slug: "job-application", Status: "partly", Fields: 6, Plugin: PluginWPForms, Via: ViaExport, Notify: "site admin",
+				Dropped: []string{"payment field dropped"}},
+			{Title: "Newsletter", Slug: "newsletter", Status: "partly", Fields: 2, Plugin: PluginCF7, Via: ViaPage, Notify: "site admin",
+				Note: htmlPageNote},
+			{Title: "Old form", Status: "already", Plugin: PluginNinja, Via: ViaExport},
+		}, Notes: []string{"Entries are only copied from Gravity Forms; WPForms entries were not imported"}},
 	}
 }
 
@@ -56,6 +61,35 @@ func TestReportTextGolden(t *testing.T) {
 	}
 	if b.String() != string(want) {
 		t.Errorf("report text differs from %s (run with -update)\ngot:\n%s\nwant:\n%s", path, b.String(), want)
+	}
+}
+
+func TestReportFormsFollowTheClientMockup(t *testing.T) {
+	var b bytes.Buffer
+	WriteReportText(&b, reportFixture())
+	for _, want := range []string{
+		"Forms                                     5 forms",
+		"✔ Imported    Contact (Contact Form 7, REST): 5 fields, notifications to hello@example.com",
+		"✔ Imported    Quote request (Gravity Forms, REST): 9 fields, notifications go to the site admin, 2 conditional rules, 31 entries",
+		"~ Partly      Job application (WPForms, export file): 6 fields, notifications go to the site admin, payment field not carried",
+		"~ Partly      Newsletter (from the public page): fields rebuilt, notifications go to the site admin",
+		"✔ Replaced    7 form shortcodes in 6 pages",
+	} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("report lacks %q:\n%s", want, b.String())
+		}
+	}
+}
+
+func TestReportFormsOldStoredResultKeepsItsWording(t *testing.T) {
+	sec := formsSection(&FormsResult{Found: 1, MailNotImported: true, Forms: []FormResult{
+		{Title: "Quote", Status: "partly", Fields: 4, Dropped: []string{"1 conditional rule not carried", "quiz dropped"}},
+	}})
+	if got := sec.Lines[0]; got.Label != "Quote" || got.Detail != "4 fields, 1 conditional rule not carried, quiz not carried" {
+		t.Errorf("line = %+v", got)
+	}
+	if len(sec.Lines) != 2 || sec.Lines[1].Status != LineNote {
+		t.Errorf("lines = %+v", sec.Lines)
 	}
 }
 

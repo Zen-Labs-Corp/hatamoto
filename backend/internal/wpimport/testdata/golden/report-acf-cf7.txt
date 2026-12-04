@@ -8,7 +8,11 @@
     ~ Partly      Nested blocks (flexible content): nested content kept as text, rebuild in the page editor
     ~ Partly      Intro (text): values kept as data, built-in types cannot gain fields
     ✗ Skipped     Sections > Map (google map): a property map of another type exists; field skipped
-  Forms (Contact Form 7)                    2 forms
-    ✔ Imported    Contact: 5 fields -> form "contact"; [contact-form-7] replaced by [form slug=contact]
-    ~ Partly      Quote request: 4 fields -> form "quote-request"; 1 conditional rule not carried, quiz dropped
-  Notifications and mail templates are not imported: set the recipient under Forms.
+  Forms                                     5 forms
+    ✔ Imported    Contact (Contact Form 7, REST): 5 fields, notifications to hello@example.com
+    ✔ Imported    Quote request (Gravity Forms, REST): 9 fields, notifications go to the site admin, 2 conditional rules, 31 entries
+    ~ Partly      Job application (WPForms, export file): 6 fields, notifications go to the site admin, payment field not carried
+    ~ Partly      Newsletter (from the public page): fields rebuilt, notifications go to the site admin
+    ✔ Imported    Old form (Ninja Forms, export file): already imported
+  Entries are only copied from Gravity Forms; WPForms entries were not imported
+    ✔ Replaced    7 form shortcodes in 6 pages
