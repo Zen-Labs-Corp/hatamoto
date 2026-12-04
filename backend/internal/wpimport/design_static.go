@@ -4,6 +4,7 @@ import (
 	"html"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -217,13 +218,42 @@ func classTokens(markup string) []string {
 	return out
 }
 
-func anyContains(classes []string, frags ...string) bool {
+// layoutUtilityPrefixes start the class names of generic layout utilities ("text-center",
+// "items-center"), which say nothing about the header layout.
+var layoutUtilityPrefixes = map[string]bool{"text": true, "items": true, "justify": true, "content": true, "align": true,
+	"self": true, "place": true, "flex": true, "mx": true, "my": true, "m": true}
+
+// hasMarker reports whether a class token names one of the markers as whole words: a
+// marker is a run of words in the token, split at '-' and '_' ("header-center" holds
+// "center", "ast-builder-grid-row-no-center" does not). A negated marker ("no-center",
+// "not-center") and a layout utility ("text-center") never count.
+func hasMarker(classes []string, markers ...string) bool {
 	for _, c := range classes {
-		for _, f := range frags {
-			if strings.Contains(c, f) {
-				return true
+		for _, tok := range strings.Fields(c) {
+			words := strings.FieldsFunc(tok, func(r rune) bool { return r == '-' || r == '_' })
+			if len(words) == 0 || layoutUtilityPrefixes[words[0]] {
+				continue
+			}
+			for _, m := range markers {
+				if wordRun(words, strings.Split(m, "-")) {
+					return true
+				}
 			}
 		}
+	}
+	return false
+}
+
+// wordRun reports whether run occurs in words, not directly after a negation.
+func wordRun(words, run []string) bool {
+	for i := 0; i+len(run) <= len(words); i++ {
+		if !slices.Equal(words[i:i+len(run)], run) {
+			continue
+		}
+		if i > 0 && (words[i-1] == "no" || words[i-1] == "not" || words[i-1] == "non") {
+			continue
+		}
+		return true
 	}
 	return false
 }
@@ -269,13 +299,13 @@ func ProfileFromStatic(pg StaticPage, css []string) (designprofile.Profile, []st
 
 	// Header layout.
 	switch {
-	case anyContains(pg.headerClasses, "center"):
+	case hasMarker(pg.headerClasses, "center", "centered", "centre", "centred"):
 		p.Header = "centered"
-	case anyContains(pg.headerClasses, "top-bar", "topbar", "above-header"):
+	case hasMarker(pg.headerClasses, "top-bar", "topbar", "above-header"):
 		p.Header = "topbar"
-	case anyContains(pg.headerClasses, "transparent"):
+	case hasMarker(pg.headerClasses, "transparent"):
 		p.Header = "transparent"
-	case anyContains(pg.headerClasses, "site-branding", "custom-logo", "site-logo"):
+	case hasMarker(pg.headerClasses, "site-branding", "custom-logo", "site-logo"):
 		p.Header = "logo-left"
 	}
 

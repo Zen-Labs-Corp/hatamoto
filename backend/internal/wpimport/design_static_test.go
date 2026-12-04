@@ -144,3 +144,21 @@ func TestStaticReadsInlineStyleBlocks(t *testing.T) {
 		t.Errorf("inline styles total %d bytes, cap %d", total, staticCSSMax)
 	}
 }
+
+// The default Astra and Kadence headers carry a "no-center" class; that is a logo-left header.
+func TestStaticHeaderMatchesWholeClassTokens(t *testing.T) {
+	base, _ := url.Parse("http://old.example.test/")
+	for name, tc := range map[string]struct{ header, want string }{
+		"astra-no-center":   {`<header class="site-header"><div class="ast-builder-grid-row ast-builder-grid-row-no-center"><div class="site-branding"></div></div></header>`, "logo-left"},
+		"kadence-no-center": {`<header id="masthead" class="site-header"><div class="site-header-row site-header-row-no-center"><div class="site-branding"></div></div></header>`, "logo-left"},
+		"text-utility":      {`<header class="site-header"><p class="text-center"></p><div class="custom-logo-link"></div></header>`, "logo-left"},
+		"generatepress":     {`<header class="site-header header-center"></header>`, "centered"},
+		"kadence-centered":  {`<header class="site-header site-header-centered"></header>`, "centered"},
+		"astra-aligned":     {`<header class="header-aligned-center"></header>`, "centered"},
+	} {
+		pg := ParseHomepage([]byte(tc.header), base)
+		if p, _ := ProfileFromStatic(pg, nil); p.Header != tc.want {
+			t.Errorf("%s: header %q, want %q", name, p.Header, tc.want)
+		}
+	}
+}
