@@ -8,12 +8,16 @@
 # template now and then to keep the sample bookings in the future.
 #
 # Not seeded, and why:
-#  - Online check-in: the guest's link exists only inside the pre-arrival email, and a demo sends no email.
 #  - Paid rate plans: they would charge through Stripe, and the demo allows no outbound request.
 
 # Beyond what the kit grants itself, the popups plugin asks for site.scripts (the kit's dry run lists it).
 KIT_GRANTS="popups:site.scripts"
 VERIFY_PATHS=(/ /rooms /rooms/garden-room /rooms/harbour-room /rooms/family-suite /offers /book /my-booking /about /dining /location /gallery /faq /policies /contact /privacy)
+
+# The oldest stay-booking release that books "Pay at hotel" without payment keys, copies rooms made by the command
+# line into its catalogue and links online check-in from the confirmation page. Adjust this one line to the
+# release the hotel kit installs.
+HOTEL_MIN_STAY_BOOKING=0.2.0
 
 # The same-origin headers the public forms need from a script (a browser sends them itself).
 HOTEL_H=(-H "Origin: $BASE" -H 'Sec-Fetch-Site: same-origin')
@@ -31,18 +35,21 @@ hotel_bridge() {
 # hotel_rates KIND ROW_JSON: save one row of the plugin's rates screen (units, rate plans, prices).
 hotel_rates() { hotel_bridge POST /admin/rates "{\"kind\":\"$1\",\"op\":\"save\",\"row\":$2}" >/dev/null; }
 
-# hotel_room SLUG NAME BEDS VIEW M2 ADULTS CHILDREN AMENITIES HIGHLIGHT: a published room. The plugin mirrors a room
-# into its catalogue when the room is saved by the running server (the command line does not tell it), so
-# the room is saved once more through the admin form, as an owner pressing Save.
+# hotel_need_plugin: stop unless the installed stay-booking is at least HOTEL_MIN_STAY_BOOKING.
+hotel_need_plugin() {
+  local v
+  v=$("$BIN" package list 2>/dev/null | awk -F'\t' '$1 == "plugin" && $2 == "stay-booking" { print $3 }')
+  [ -n "$v" ] || die "stay-booking is not installed (the hotel kit should have installed it)"
+  [ "$(printf '%s\n%s\n' "$HOTEL_MIN_STAY_BOOKING" "$v" | sort -V | head -1)" = "$HOTEL_MIN_STAY_BOOKING" ] \
+    || die "stay-booking $v is installed; this seed needs $HOTEL_MIN_STAY_BOOKING or later (update the hotel kit or the registry)"
+}
+
+# hotel_room SLUG NAME BEDS VIEW M2 ADULTS CHILDREN AMENITIES HIGHLIGHT: a published room. The plugin copies a room
+# made by the command line into its catalogue on the next booking page view, so no second save is needed.
 hotel_room() {
-  local slug=$1 name=$2 beds=$3 view=$4 m2=$5 adults=$6 children=$7 amen=$8 high=$9 id js
+  local slug=$1 name=$2 beds=$3 view=$4 m2=$5 adults=$6 children=$7 amen=$8 high=$9 js
   js=$(printf '"%s"' "$amen" | sed 's/|/","/g')
   mk room "$slug" "$name" "{\"beds\":\"$beds\",\"view\":\"$view\",\"size_m2\":$m2,\"max_adults\":$adults,\"max_children\":$children,\"amenities\":[$js],\"highlights\":[\"$high\"]}"
-  id=$("$BIN" entity list --schema room 2>/dev/null | awk -v s="$slug" '$4 == s { print $1 }')
-  [ -n "$id" ] || { echo "note: room $slug was not created" >&2; return 0; }
-  form "/admin/entities/$id" "name=$name" "slug=$slug" "status=published" "attr.beds=$beds" "attr.view=$view" "attr.size_m2=$m2" \
-    "attr.max_adults=$adults" "attr.max_children=$children" "_present.attr.amenities=1" "attr.amenities=${amen//|/$'\n'}" \
-    "_present.attr.highlights=1" "attr.highlights=$high" "_present.attr.gallery=1" >/dev/null
 }
 
 # hotel_book ROOM_ID NAME EMAIL FROM_DAYS NIGHTS ADULTS: a guest books on the public pages and chooses "Pay at hotel".
@@ -68,28 +75,28 @@ hotel_book() {
 
 seed_content() {
   local i
+  hotel_need_plugin
   # The plugin's admin route answers a few seconds after the kit is applied.
   for ((i = 0; i < 60; i++)); do
     hotel_bridge GET /admin/status "" | grep -q 'room_types' && break
     sleep 1
   done
 
-  # The booking pages open only with payment keys saved; the keys are placeholders (a demo makes no outbound
-  # request) and the one rate plan below is "Pay at hotel", so nothing is ever charged.
+  # Pay at hotel needs no payment keys: allow it here and the one rate plan below is "Pay at hotel".
+  # checkin_preset=basic puts the online check-in link on the confirmation page (the default, off, shows none).
   "$BIN" plugin settings set stay-booking hotel_name="Harbour Rest" currency=EUR timezone=UTC allow_pay_at_hotel=true \
-    contact_email=front-desk@example.invalid phone="+00 000 0000" address="1 Example Quay, Exampleton" \
-    stripe_secret_key="$(printf 'sk_%s_%s' test DemoPlaceholderNotARealKey0)" stripe_webhook_secret="$(printf 'whsec_%s' DemoPlaceholder0000)" >/dev/null 2>&1 \
+    checkin_preset=basic contact_email=front-desk@example.invalid phone="+00 000 0000" address="1 Example Quay, Exampleton" >/dev/null 2>&1 \
     || echo "note: the stay-booking settings were not saved" >&2
-  echo "note: online check-in not seeded: the guest's link exists only in the pre-arrival email, and a demo sends no email" >&2
-  echo "note: paid rate plans not seeded: they charge through Stripe, which a demo cannot reach" >&2
 
   hotel_room garden-room "Garden room" "1 double bed" Garden 22 2 1 "Wi-Fi|Rain shower|Writing desk" "Opens onto the garden"
   hotel_room harbour-room "Harbour room" "1 king bed" Harbour 26 3 1 "Wi-Fi|Bathtub|Sea-facing balcony|Coffee machine" "Morning light over the water"
   hotel_room family-suite "Family suite" "1 double bed and 2 singles" Courtyard 38 4 2 "Wi-Fi|Two bathrooms|Kitchenette" "Room for the whole family"
 
-  # Wait until the plugin has mirrored the three rooms.
-  for ((i = 0; i < 30; i++)); do
+  # The plugin copies the rooms into its catalogue on the next booking page view: view it, then wait for the three.
+  for ((i = 0; ; i++)); do
+    curl -s -o /dev/null "$BASE/book"
     [ "$(hotel_bridge GET /admin/status "" | grep -o 'room_types[^0-9]*[0-9]*' | grep -o '[0-9]*$')" = 3 ] && break
+    [ "$i" -lt 30 ] || die "stay-booking did not list the 3 rooms within 30 s"
     sleep 1
   done
 
