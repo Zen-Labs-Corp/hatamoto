@@ -141,6 +141,20 @@ func TestPageFormsGetATitle(t *testing.T) {
 	}
 }
 
+func TestSameSiteAcrossDefaultPorts(t *testing.T) {
+	r := &Runner{siteHost: "example.com", hosts: map[string]bool{"example.com": true}, dump: &Dump{Site: Site{URL: "http://example.com"}}}
+	for link, want := range map[string]bool{
+		"https://example.com/x":      true,
+		"http://example.com/x":       true,
+		"https://example.com:8443/x": false,
+	} {
+		u, _ := url.Parse(link)
+		if got := r.sameSite(u); got != want {
+			t.Errorf("sameSite(%q) = %v, want %v", link, got, want)
+		}
+	}
+}
+
 func TestPageFetchableSameSiteHostAndPort(t *testing.T) {
 	r := &Runner{siteHost: "example.com", hosts: map[string]bool{"example.com": true, "www.example.com": true}, dump: &Dump{Site: Site{URL: "https://example.com"}}}
 	for link, want := range map[string]bool{

@@ -108,7 +108,11 @@ func (r *Runner) sameSite(u *url.URL) bool {
 		return false
 	}
 	site, err := url.Parse(r.dump.Site.URL)
-	return err == nil && effectivePort(u) == effectivePort(site)
+	if err != nil {
+		return false
+	}
+	// No explicit port on either side is the same site across http and https.
+	return (u.Port() == "" && site.Port() == "") || effectivePort(u) == effectivePort(site)
 }
 
 // effectivePort is the port of u, the scheme's default when it names none.
