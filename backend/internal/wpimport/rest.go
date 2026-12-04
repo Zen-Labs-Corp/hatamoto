@@ -85,7 +85,7 @@ func skipType(name string) bool {
 	}
 	switch name {
 	case "attachment", "nav_menu_item", "revision", "custom_css", "customize_changeset", "oembed_cache",
-		"user_request", "elementor_library", "wpcf7_contact_form", "shop_order", "shop_coupon":
+		"user_request", "elementor_library", "wpcf7_contact_form", "wpforms", "shop_order", "shop_coupon":
 		return true
 	}
 	return false
@@ -255,6 +255,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			}
 			d.Design = s.design(ctx, int(st.SiteLogo), int(st.SiteIcon), func(w string) { d.Warnings = append(d.Warnings, w) })
 		}
+		s.loadForms(ctx, d, idx.Namespaces)
 	} else {
 		d.Warnings = append(d.Warnings, "no application password: drafts, private posts, menus and settings are not read")
 	}

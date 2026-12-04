@@ -1,0 +1,8 @@
+{
+  "total_count": 3,
+  "entries": [
+    {"id": "101", "form_id": "3", "date_created": "2024-01-02 03:04:05", "status": "active", "1": "Ada Lovelace", "2": "555-0100", "3": "am", "ip": "192.0.2.1", "source_url": "https://example.com/contact/"},
+    {"id": "102", "form_id": "3", "date_created": "2024-02-03 04:05:06", "status": "active", "1": "Grace Hopper", "2": "555-0101", "3": "pm"},
+    {"id": "103", "form_id": "3", "date_created": "2024-03-04 05:06:07", "status": "trash", "1": "Gone", "2": "555-0102"}
+  ]
+}
