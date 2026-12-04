@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -26,7 +28,7 @@ func (m *memFormRepo) CreateForm(_ context.Context, in *form.CreateFormInput) (*
 			return nil, form.ErrSlugAlreadyExists
 		}
 	}
-	f := &form.Form{ID: uuid.New(), Name: in.Name, Slug: in.Slug, Fields: in.Fields, Status: in.Status}
+	f := &form.Form{ID: uuid.New(), Name: in.Name, Slug: in.Slug, Fields: in.Fields, Settings: in.Settings, Status: in.Status}
 	m.byID[f.ID] = f
 	return f, nil
 }
@@ -70,11 +72,11 @@ func TestFormsImportNothingToDo(t *testing.T) {
 func TestFormsCreateRetriesTakenSlug(t *testing.T) {
 	r, repo := formTestRunner()
 	f := CF7Form{ID: "7", Hash: "abc1234", Slug: "contact", Title: "Contact", Template: `<p>[text* your-name] [submit "Send"]</p>`}
-	first, err := r.createForm(context.Background(), f, MapCF7(f.Template))
+	first, err := r.createForm(context.Background(), cf7SourceForm(f, ViaWXR))
 	if err != nil || first.Slug != "contact" || first.Status != form.StatusActive {
 		t.Fatalf("first = %+v, %v", first, err)
 	}
-	second, err := r.createForm(context.Background(), f, MapCF7(f.Template))
+	second, err := r.createForm(context.Background(), cf7SourceForm(f, ViaWXR))
 	if err != nil || second.Slug != "contact-2" {
 		t.Fatalf("second = %+v, %v", second, err)
 	}
@@ -83,7 +85,7 @@ func TestFormsCreateRetriesTakenSlug(t *testing.T) {
 	}
 	slugs := map[string]string{}
 	addFormSlug(slugs, f, second.Slug)
-	if slugs["7"] != "contact-2" || slugs["abc1234"] != "contact-2" || len(slugs) != 2 {
+	if len(slugs) != 4 || slugs["7"] != "contact-2" || slugs["abc1234"] != "contact-2" || slugs["cf7:7"] != "contact-2" || slugs["cf7:abc1234"] != "contact-2" {
 		t.Errorf("slugs = %v", slugs)
 	}
 }
@@ -99,7 +101,120 @@ func TestFormsCreateGivesUpAfterManyTries(t *testing.T) {
 		repo.byID[id] = &form.Form{ID: id, Slug: slug}
 	}
 	f := CF7Form{ID: "7", Slug: "contact", Title: "Contact", Template: `[text name]`}
-	if _, err := r.createForm(context.Background(), f, MapCF7(f.Template)); err == nil {
+	if _, err := r.createForm(context.Background(), cf7SourceForm(f, ViaWXR)); err == nil {
 		t.Error("expected an error once every slug is taken")
+	}
+}
+
+const formRunnerTemplate = `<p>[text* your-name] [email* your-email] [submit "Send"]</p>`
+
+func TestFormsRESTWinsOverWXRForTheSameKey(t *testing.T) {
+	r, repo := formTestRunner()
+	rest := cf7SourceForm(CF7Form{ID: "7", Slug: "contact", Title: "From REST", Template: formRunnerTemplate}, ViaREST)
+	r.dump.Forms = []SourceForm{rest}
+	r.dump.CF7 = []CF7Form{{ID: "7", Slug: "contact", Title: "From WXR", Template: formRunnerTemplate}, {ID: "8", Slug: "other", Title: "Other", Template: formRunnerTemplate}}
+	if err := r.importForms(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(repo.byID) != 2 || r.res.Forms.Found != 2 || r.res.Forms.Created != 2 {
+		t.Fatalf("forms=%d result=%+v", len(repo.byID), r.res.Forms)
+	}
+	first := r.res.Forms.Forms[0]
+	if first.Title != "From REST" || first.Via != ViaREST || first.Plugin != PluginCF7 {
+		t.Errorf("first = %+v", first)
+	}
+	if r.formSlugs["cf7:7"] != "contact" || r.formSlugs["7"] != "contact" || r.formSlugs["cf7:8"] != "other" {
+		t.Errorf("slugs = %v", r.formSlugs)
+	}
+}
+
+func TestFormsLegacyCF7KeyIsAlreadyImported(t *testing.T) {
+	r, repo := formTestRunner()
+	existing := &form.Form{ID: uuid.New(), Slug: "contact-old", Fields: []form.FormField{{Name: "a"}}}
+	repo.byID[existing.ID] = existing
+	r.memMap(KindForm)["7"] = existing.ID // key of an import before form keys existed
+	r.dump.CF7 = []CF7Form{{ID: "7", Hash: "abc1234", Slug: "contact", Title: "Contact", Template: formRunnerTemplate}}
+	if err := r.importForms(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	res := r.res.Forms
+	if res.Created != 0 || res.AlreadyImported != 1 || len(repo.byID) != 1 || res.Forms[0].Status != "already" {
+		t.Fatalf("result = %+v", res)
+	}
+	if r.formSlugs["cf7:7"] != "contact-old" || r.formSlugs["7"] != "contact-old" {
+		t.Errorf("slugs = %v", r.formSlugs)
+	}
+}
+
+func TestFormsKeyedImportIsAlreadyAndDeletedIsRecreated(t *testing.T) {
+	r, repo := formTestRunner()
+	r.dump.Forms = []SourceForm{{Plugin: PluginGF, Via: ViaREST, ID: "3", Title: "Quote", Mapped: MappedForm{
+		Fields: []form.FormField{{Name: "name", Label: "Name", Type: form.FieldTypeText}}, Submit: "Go",
+	}}}
+	ctx := context.Background()
+	if err := r.importForms(ctx); err != nil || r.res.Forms.Created != 1 {
+		t.Fatalf("first: %v %+v", err, r.res.Forms)
+	}
+	got := r.memMap(KindForm)["gf:3"]
+	if got == uuid.Nil || repo.byID[got].Settings.SubmitButtonText != "Go" {
+		t.Fatalf("id map gf:3 = %v, form = %+v", got, repo.byID[got])
+	}
+	r.res = &Result{}
+	if err := r.importForms(ctx); err != nil || r.res.Forms.Created != 0 || r.res.Forms.AlreadyImported != 1 || len(repo.byID) != 1 {
+		t.Fatalf("second: %v %+v forms=%d", err, r.res.Forms, len(repo.byID))
+	}
+	for id := range repo.byID {
+		delete(repo.byID, id)
+	}
+	r.res = &Result{}
+	if err := r.importForms(ctx); err != nil || r.res.Forms.Created != 1 || len(repo.byID) != 1 {
+		t.Fatalf("third: %v %+v", err, r.res.Forms)
+	}
+}
+
+func TestFormsCreatedWithSettingsAndExportFile(t *testing.T) {
+	r, repo := formTestRunner()
+	dir := t.TempDir()
+	good := filepath.Join(dir, "1.json")
+	bad := filepath.Join(dir, "2.json")
+	data, err := os.ReadFile("testdata/forms/gf-export.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(good, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bad, []byte("<html>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.opts.FormFiles = []string{bad, good}
+	if err := r.importForms(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	res := r.res.Forms
+	if res.Created == 0 || len(res.Notes) != 1 || !strings.Contains(res.Notes[0], "2.json") || len(r.res.Errors) != 1 {
+		t.Fatalf("result = %+v errors=%v", res, r.res.Errors)
+	}
+	line := res.Forms[0]
+	if line.Plugin != PluginGF || line.Via != ViaExport || line.Notify == "" {
+		t.Errorf("line = %+v", line)
+	}
+	want := false
+	for _, f := range repo.byID {
+		if f.Slug != "" && len(f.Fields) > 0 {
+			want = true
+		}
+	}
+	if !want {
+		t.Error("no form with fields was created")
+	}
+}
+
+func TestFormsNoFormsOption(t *testing.T) {
+	r, repo := formTestRunner()
+	r.opts.NoForms = true
+	r.dump.CF7 = []CF7Form{{ID: "7", Template: formRunnerTemplate}}
+	if err := r.importForms(context.Background()); err != nil || r.res.Forms != nil || len(repo.byID) != 0 {
+		t.Errorf("err %v forms %v", err, r.res.Forms)
 	}
 }
