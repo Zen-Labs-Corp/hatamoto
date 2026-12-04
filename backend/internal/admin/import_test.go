@@ -767,7 +767,11 @@ func TestImportStartFormFiles(t *testing.T) {
 	for name, files := range refused {
 		rec := importStartForms(g, ids["scanned"], files...)
 		body := rec.Body.String()
-		if rec.Code != http.StatusUnprocessableEntity || !(strings.Contains(body, "not a supported form export") || name == "oversized" && strings.Contains(body, "larger than 1 MiB")) {
+		want := "not a supported form export"
+		if name == "oversized" {
+			want = "larger than 1 MiB"
+		}
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, want) {
 			t.Errorf("%s: %d", name, rec.Code)
 		}
 		if strings.Contains(body, "SECRET-BODY") {

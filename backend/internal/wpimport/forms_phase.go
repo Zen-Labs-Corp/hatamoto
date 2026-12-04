@@ -114,7 +114,7 @@ func (r *Runner) bindNinjaIDs(forms []SourceForm) (note string) {
 	if len(idless) == 1 && len(refs) == 1 {
 		forms[idless[0]].ID = refs[0]
 		forms[idless[0]].NoID = false
-		return ""
+		return "The uploaded Ninja Forms export has no form id; it was matched to [ninja_form id=" + refs[0] + "], the only Ninja Forms shortcode on the site. Check it is the right form"
 	}
 	r.ninjaUnbound = len(idless)
 	if len(refs) == 0 {

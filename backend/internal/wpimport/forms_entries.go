@@ -115,17 +115,18 @@ func joinNote(note, add string) string {
 
 // entryNotes adds one note per plugin whose entries cannot be copied.
 func (r *Runner) entryNotes(forms []SourceForm) {
-	seen := map[string]bool{}
 	for _, sf := range forms {
-		key := sf.Plugin + "/" + sf.Via
-		if sf.LoadEntries != nil || seen[key] {
+		if sf.LoadEntries != nil {
 			continue
 		}
-		seen[key] = true
 		note := "Entries are only copied from Gravity Forms; " + pluginName(sf.Plugin) + " entries were not imported"
-		if sf.Plugin == PluginGF {
+		if sf.Plugin == PluginGF && sf.Via == ViaExport {
 			note = "Gravity Forms entries are only copied when the forms are read with the application password, not from an export file"
+		} else if sf.Plugin == PluginGF {
+			note = "Gravity Forms entries were not copied: they are only available with the application password"
 		}
-		r.res.Forms.Notes = append(r.res.Forms.Notes, note)
+		if !hasString(r.res.Forms.Notes, note) {
+			r.res.Forms.Notes = append(r.res.Forms.Notes, note)
+		}
 	}
 }

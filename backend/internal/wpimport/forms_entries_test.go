@@ -156,3 +156,17 @@ func TestEntryNotesCoverGFFromAnExport(t *testing.T) {
 		t.Errorf("notes = %v", n)
 	}
 }
+
+func TestEntryNotesAreDedupedAndWordedPerSource(t *testing.T) {
+	r, _ := formTestRunner()
+	r.res.Forms = &FormsResult{}
+	r.entryNotes([]SourceForm{
+		{Plugin: PluginCF7, Via: ViaWXR, ID: "1"},
+		{Plugin: PluginCF7, Via: ViaPage, ID: "2"},
+		{Plugin: PluginGF, Via: ViaPage, ID: "3"},
+	})
+	n := r.res.Forms.Notes
+	if len(n) != 2 || strings.Contains(strings.Join(n, "|"), "export file") {
+		t.Errorf("notes = %v", n)
+	}
+}

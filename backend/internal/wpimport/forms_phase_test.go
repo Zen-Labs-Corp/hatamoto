@@ -265,6 +265,9 @@ func TestFormsNinjaExportWithoutIDBindsTheOnlyShortcode(t *testing.T) {
 			t.Errorf("contradictory skipped line: %+v", f)
 		}
 	}
+	if n := r.res.Forms.Notes; len(n) != 1 || !strings.Contains(n[0], "matched to [ninja_form id=5]") {
+		t.Errorf("notes = %v", n)
+	}
 }
 
 func TestFormsNinjaExportWithoutIDAmbiguousIsReported(t *testing.T) {
