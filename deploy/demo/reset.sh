@@ -8,7 +8,7 @@
 #   1. (stopped above)
 #   2. drop the plugin roles visitors created since the template (Postgres roles are cluster-wide)
 #   3. drop the demo database and create it again from the template database
-#      then revoke CONNECT from PUBLIC and grant it to the owner role and this instance's plugin roles
+#      then revoke CONNECT from PUBLIC (on the template too) and grant it to the owner role and this instance's plugin roles
 #   4. empty the demo data dir and fill it from the template data dir
 #   5. recreate the ballast, start the service and wait until it is healthy
 #
@@ -244,8 +244,10 @@ CURRENT="create $DEMO_DB"; step "create $DEMO_DB from template $DEMO_TEMPLATE_DB
   sql -c "COMMENT ON DATABASE $DEMO_DB IS 'hatamoto-demo'"
 }
 # Postgres does not copy database-level GRANTs from a template, so the CONNECT rights are set after every create.
-CURRENT="connect rights"; step "revoke CONNECT on $DEMO_DB from PUBLIC; grant it to $DEMO_OWNER_ROLE and this instance's plugin roles"
+# The template gets the same revoke on every run: a template made before setup.sql revoked it keeps PUBLIC's CONNECT otherwise.
+CURRENT="connect rights"; step "revoke CONNECT on $DEMO_TEMPLATE_DB and $DEMO_DB from PUBLIC; grant it on $DEMO_DB to $DEMO_OWNER_ROLE and this instance's plugin roles"
 [ "$DRY" = 1 ] || {
+  sql -c "REVOKE CONNECT ON DATABASE $DEMO_TEMPLATE_DB FROM PUBLIC"
   sql -c "REVOKE CONNECT ON DATABASE $DEMO_DB FROM PUBLIC" -c "GRANT CONNECT ON DATABASE $DEMO_DB TO $DEMO_OWNER_ROLE"
   new8=$(sqldb "$DEMO_DB" -c "select left(id,8) from hatamoto_instance" 2>/dev/null || true)   # $id8 is empty on a first reset
   if [[ $new8 =~ ^[0-9a-f]{8}$ ]]; then

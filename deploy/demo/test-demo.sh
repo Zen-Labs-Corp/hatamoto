@@ -442,6 +442,9 @@ AS hatamoto_demo_hotel "$DEMO_APP_PASSWORD" hatamoto_demo_hotel -c "create table
 echo sentinel > "$R/hotel/data/sentinel"; fallocate -l 5M "$R/.ballast-hotel"
 hotel_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
 [ -f "$R/.ballast-hn" ] && [ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not at its own default path"
+# a template made before setup.sql revoked PUBLIC's CONNECT: the next reset takes it away again
+SU -c "grant connect on database hatamoto_demo_hn_template to public" >/dev/null; SU -c "create role nopriv3 nologin" >/dev/null
+[ "$(can_connect nopriv3 hatamoto_demo_hn_template)" = t ] || fail "the test could not give PUBLIC CONNECT on the hn template"
 : > "$D/systemctl.log"
 reset2 hn >"$D/run-hn2.out" 2>&1 || { cat "$D/run-hn2.out"; fail "second reset of hn"; }
 [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")" = "$hotel_oid" ] \
@@ -451,6 +454,7 @@ reset2 hn >"$D/run-hn2.out" 2>&1 || { cat "$D/run-hn2.out"; fail "second reset o
 [ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${hn8}_orphan'")" = 0 ] || fail "the reset of hn kept its orphaned plugin role"
 [ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not recreated"
 [ -s "$D/systemctl.log" ] && ! grep -qv '^systemctl \(stop\|start\) hatamoto-demo@hn.service$' "$D/systemctl.log" || { cat "$D/systemctl.log"; fail "the reset of hn called systemctl for something else than hatamoto-demo@hn.service"; }
+[ "$(can_connect nopriv3 hatamoto_demo_hn_template)" = f ] && [ "$(can_connect hatamoto_demo_hn_reset hatamoto_demo_hn_template)" = t ] || fail "the reset did not revoke PUBLIC's CONNECT on the template (or took it from the reset role)"; SU -c "drop role nopriv3" >/dev/null
 ok "a reset of hn leaves hotel's database (same oid, sentinel row), data dir, ballast and plugin role alone; systemctl saw only hatamoto-demo@hn.service"
 
 # one demo's running reset does not block another demo's
