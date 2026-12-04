@@ -152,17 +152,20 @@ redirect by hand.
 ## Design profile
 
 The import also reads the look of the old site, so the new site does not start from a blank theme. This is a
-phase of the run (after the content) and never fails it: whatever cannot be read appears as a note in the
+phase of the run (after the media, before the authors and the content) and never fails it: whatever cannot be read appears as a note in the
 report's **Design** card.
 
-- **What is read.** With an application password, the active theme's global styles (block themes: palette,
-  font families, layout width) and its name. Without one, or for what the global styles do not say, the
-  homepage markup and up to four same-origin stylesheets (colours, fonts, header layout, footer columns,
-  sidebar, container width, button radius). Gaps are filled from a table of known themes (Astra,
+- **What is read.** With an application password, the active theme's name and, for a block theme only, its
+  global styles (palette, font families, layout width). A classic theme's global styles are the WordPress
+  defaults, so they are ignored. Without a password, or for what the global styles do not say, the
+  homepage markup, its inline `<style>` blocks and up to four same-origin stylesheets (colours, fonts, header
+  layout, footer columns, sidebar, container width, button radius). Inline styles win over the linked ones. Gaps are filled from a table of known themes (Astra,
   GeneratePress, Kadence, OceanWP, Hello Elementor, Divi, Avada and Twenty Twenty-One to Twenty Twenty-Five); a child theme resolves
-  through its parent. Global styles win over the markup, and the markup wins over the table.
+  through its parent. Block-theme global styles win over the markup, and the markup wins over the table.
 - **Logo and site icon** are copied to the site settings, on an empty site only, and only when none is set
-  yet. On a site with content, or with media off, nothing is copied and the report says the current one was kept.
+  yet. On a site with content of its own, or when one is set already, nothing is copied and the report says the
+  current one was kept. With media off, nothing is copied either: the report says "not found" and notes that
+  files are not imported.
 - **Fonts** are mapped to the nearest font the starter theme bundles. A font with no free licence, or one served
   by a paid service, is approximated and listed as "Fonts approximated" in the report: the match is the closest
   free font, not the original.

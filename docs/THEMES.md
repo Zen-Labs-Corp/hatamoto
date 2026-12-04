@@ -976,9 +976,10 @@ files under `assets/` are served from `/theme/assets/...`.
 A WordPress import reads the old site's design (colours, fonts, header layout, footer columns, width, button
 radius) into a design profile and can apply it to the theme the owner picks (see
 [Design profile](IMPORT-WORDPRESS.md#design-profile)). A theme takes part by declaring these keys in its
-`settings_schema`, with exactly these names, types and values. A theme that declares none of them is still
-offered, but nothing is configured on it. A theme that declares only some gets only those keys; core never
-writes a key the theme does not declare.
+`settings_schema`, with exactly these names, types and values. A theme supports the look only when it declares
+**all** of the keys below. A theme that declares none, or only some, is still offered and is activated, but
+nothing is configured on it. Core applies only the values it detected on the old site and keeps the stored
+value of every other key.
 
 | Key | Type | Values | Default |
 |---|---|---|---|
