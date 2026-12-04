@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -38,13 +39,24 @@ const warmPoolHealthCheck = 5 * time.Minute
 // has no pool_health_check_period.
 const pgxDefaultHealthCheck = time.Minute
 
+// poolSize converts a pool size setting to pgx's int32, clamped to [0, math.MaxInt32].
+func poolSize(n int) int32 {
+	if n < 0 {
+		return 0
+	}
+	if n > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	return int32(n)
+}
+
 // applyPoolConfig copies the pool settings from cfg. A pool that may drain
 // (MinConnections 0, the idle-gated setup) keeps pgx's health-check period, so
 // idle connections still close promptly between idle beats. A period the
 // operator set in the URL is kept.
 func applyPoolConfig(pc *pgxpool.Config, cfg config.DatabaseConfig) {
-	pc.MaxConns = int32(cfg.MaxConnections)
-	pc.MinConns = int32(cfg.MinConnections)
+	pc.MaxConns = poolSize(cfg.MaxConnections)
+	pc.MinConns = poolSize(cfg.MinConnections)
 	pc.MaxConnLifetime = cfg.MaxConnLifetime
 	pc.MaxConnIdleTime = cfg.MaxConnIdleTime
 	if cfg.MinConnections > 0 && pc.HealthCheckPeriod == pgxDefaultHealthCheck {

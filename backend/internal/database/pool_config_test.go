@@ -1,6 +1,8 @@
 package database
 
 import (
+	"math"
+	"strconv"
 	"testing"
 	"time"
 
@@ -48,5 +50,22 @@ func TestApplyPoolConfigKeepsOperatorHealthCheck(t *testing.T) {
 	applyPoolConfig(pc, config.DatabaseConfig{MaxConnections: 20, MinConnections: 5})
 	if pc.HealthCheckPeriod != 10*time.Second {
 		t.Fatalf("HealthCheckPeriod = %v, want the URL's 10s", pc.HealthCheckPeriod)
+	}
+}
+
+func TestApplyPoolConfigBoundsSizes(t *testing.T) {
+	if strconv.IntSize < 64 {
+		t.Skip("int is 32-bit")
+	}
+	over := int64(math.MaxInt32) + 5 // runtime value: no constant overflow on 32-bit builds
+	pc := parsePool(t)
+	applyPoolConfig(pc, config.DatabaseConfig{MaxConnections: int(over), MinConnections: -1})
+	if pc.MaxConns != math.MaxInt32 || pc.MinConns != 0 {
+		t.Fatalf("MaxConns=%d MinConns=%d, want %d and 0", pc.MaxConns, pc.MinConns, int32(math.MaxInt32))
+	}
+	pc = parsePool(t)
+	applyPoolConfig(pc, config.DatabaseConfig{MaxConnections: 10, MinConnections: int(over)})
+	if pc.MinConns != math.MaxInt32 {
+		t.Fatalf("MinConns=%d, want %d", pc.MinConns, int32(math.MaxInt32))
 	}
 }
