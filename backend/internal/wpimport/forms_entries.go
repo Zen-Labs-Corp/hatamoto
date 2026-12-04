@@ -117,10 +117,15 @@ func joinNote(note, add string) string {
 func (r *Runner) entryNotes(forms []SourceForm) {
 	seen := map[string]bool{}
 	for _, sf := range forms {
-		if sf.Plugin == PluginGF || sf.LoadEntries != nil || seen[sf.Plugin] {
+		key := sf.Plugin + "/" + sf.Via
+		if sf.LoadEntries != nil || seen[key] {
 			continue
 		}
-		seen[sf.Plugin] = true
-		r.res.Forms.Notes = append(r.res.Forms.Notes, "Entries are only copied from Gravity Forms; "+pluginName(sf.Plugin)+" entries were not imported")
+		seen[key] = true
+		note := "Entries are only copied from Gravity Forms; " + pluginName(sf.Plugin) + " entries were not imported"
+		if sf.Plugin == PluginGF {
+			note = "Gravity Forms entries are only copied when the forms are read with the application password, not from an export file"
+		}
+		r.res.Forms.Notes = append(r.res.Forms.Notes, note)
 	}
 }

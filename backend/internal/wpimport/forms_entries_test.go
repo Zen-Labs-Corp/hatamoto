@@ -144,3 +144,15 @@ func TestMapEntryData(t *testing.T) {
 		t.Errorf("got %v files %d", got, files)
 	}
 }
+
+func TestEntryNotesCoverGFFromAnExport(t *testing.T) {
+	r, _ := formTestRunner()
+	r.res.Forms = &FormsResult{}
+	r.entryNotes([]SourceForm{
+		{Plugin: PluginGF, Via: ViaExport, ID: "1"},
+		entryForm(func(context.Context) ([]MappedEntry, error) { return nil, nil }),
+	})
+	if n := r.res.Forms.Notes; len(n) != 1 || !strings.Contains(n[0], "Gravity Forms entries are only copied when") {
+		t.Errorf("notes = %v", n)
+	}
+}
