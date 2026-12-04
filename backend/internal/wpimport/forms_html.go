@@ -1,10 +1,8 @@
 package wpimport
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	xhtml "golang.org/x/net/html"
@@ -21,26 +19,6 @@ const (
 
 // htmlPageNote is the note on every form rebuilt from a page.
 const htmlPageNote = "fields rebuilt, notifications go to the site admin"
-
-// htmlWrapperIDRe reads the form id out of a wrapper id: the groups are CF7,
-// Gravity Forms, WPForms and Ninja Forms.
-var htmlWrapperIDRe = sync.OnceValue(func() *regexp.Regexp {
-	return regexp.MustCompile(`^(?:wpcf7-f(\d{1,9})-|gform_wrapper_(\d{1,9})$|wpforms-(?:container-|form-)?(\d{1,9})$|nf-form-(\d{1,9})-cont$)`)
-})
-
-// htmlWrapperRef maps a wrapper element id to its plugin and form id.
-func htmlWrapperRef(id string) (plugin, formID string) {
-	m := htmlWrapperIDRe().FindStringSubmatch(id)
-	if m == nil {
-		return "", ""
-	}
-	for i, p := range []string{PluginCF7, PluginGF, PluginWPForms, PluginNinja} {
-		if m[i+1] != "" {
-			return p, m[i+1]
-		}
-	}
-	return "", ""
-}
 
 // htmlWrapperClass is the class a plugin puts on the element around a form.
 var htmlWrapperClass = []string{"wpcf7", "gform_wrapper", "wpforms-container", "nf-form-cont"}
@@ -91,8 +69,8 @@ func FormsFromHTML(doc string) []SourceForm {
 // htmlWrapperOf reads the plugin and form id of a wrapper from its id or, when
 // that has none, from the id of the form inside it.
 func htmlWrapperOf(n *xhtml.Node) (plugin, id string) {
-	if plugin, id = htmlWrapperRef(attr(n, "id")); plugin != "" {
-		return plugin, id
+	if r, ok := wrapperFormRef(attr(n, "id")); ok {
+		return r.Plugin, r.ID
 	}
 	var found func(c *xhtml.Node)
 	found = func(c *xhtml.Node) {
@@ -100,7 +78,9 @@ func htmlWrapperOf(n *xhtml.Node) (plugin, id string) {
 			return
 		}
 		if c.Type == xhtml.ElementNode && c.Data == "form" {
-			plugin, id = htmlWrapperRef(attr(c, "id"))
+			if r, ok := wrapperFormRef(attr(c, "id")); ok {
+				plugin, id = r.Plugin, r.ID
+			}
 		}
 		for k := c.FirstChild; k != nil; k = k.NextSibling {
 			found(k)
