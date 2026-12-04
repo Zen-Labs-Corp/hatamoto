@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"reflect"
 	"sort"
 	"strings"
@@ -27,14 +28,15 @@ func init() {
 
 // fakeImport is an ImportService over fixed runs.
 type fakeImport struct {
-	mu       sync.Mutex
-	runs     map[uuid.UUID]*importjob.Run
-	began    []importjob.Source
-	started  []importjob.Options
-	seoFiles []*wpimport.SEOFile
-	resumed  []*importjob.Source
-	cancels  int
-	err      error
+	mu          sync.Mutex
+	runs        map[uuid.UUID]*importjob.Run
+	began       []importjob.Source
+	started     []importjob.Options
+	seoFiles    []*wpimport.SEOFile
+	formUploads [][]importjob.FormUpload
+	resumed     []*importjob.Source
+	cancels     int
+	err         error
 }
 
 func (f *fakeImport) Begin(_ context.Context, _ importjob.Actor, src importjob.Source) (uuid.UUID, error) {
@@ -63,11 +65,12 @@ func (f *fakeImport) Recent(context.Context, int) ([]importjob.Run, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].ID.String() < out[j].ID.String() })
 	return out, nil
 }
-func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile, _ []importjob.FormUpload) error {
+func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.started = append(f.started, o)
 	f.seoFiles = append(f.seoFiles, seo)
+	f.formUploads = append(f.formUploads, forms)
 	return nil
 }
 func (f *fakeImport) Resume(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, c *importjob.Source) error {
@@ -365,9 +368,15 @@ func TestImportStartOptions(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("start: %d", rec.Code)
 	}
-	want := importjob.Options{Types: []string{"post", "page"}, Menus: true, Media: true, KeepPatterns: true}
+	want := importjob.Options{Types: []string{"post", "page"}, Menus: true, Media: true, KeepPatterns: true, NoForms: true}
 	if len(f.started) != 1 || !reflect.DeepEqual(f.started[0], want) {
 		t.Errorf("options %+v, want %+v", f.started, want)
+	}
+	// Forms on, entries on: only booleans reach the options.
+	g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token",
+		url.Values{"types": {"post"}, "forms": {"1"}, "form_entries": {"1"}}, nil)
+	if got := f.started[len(f.started)-1]; got.NoForms || !got.FormEntries || got.FormFiles != 0 {
+		t.Errorf("forms options %+v", got)
 	}
 	// Nothing chosen: the form comes back.
 	rec = g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token", url.Values{"menus": {"1"}}, nil)
@@ -418,7 +427,7 @@ func TestImportResumeAndCancel(t *testing.T) {
 	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
 	rec = httptest.NewRecorder()
 	g.h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rec.Body.String(), "settings file") {
+	if rec.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rec.Body.String(), "Settings files") {
 		t.Errorf("oversized start: %d %s", rec.Code, rec.Body.String())
 	}
 	// Resume re-uploads the export, so it keeps the WXR cap: a body past the
@@ -675,6 +684,75 @@ func TestImportStartSEOFile(t *testing.T) {
 		}
 	}
 	if len(f.started) != 3 {
+		t.Errorf("a refused file still started a run: %d", len(f.started))
+	}
+}
+
+// formUpload is one file of the options form's form_files input.
+type formUpload struct{ name, body string }
+
+// importStartForms posts the options form with form export files.
+func importStartForms(g *rig, id uuid.UUID, files ...formUpload) *httptest.ResponseRecorder {
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("_csrf", csrfValue)
+	_ = mw.WriteField("types", "post")
+	_ = mw.WriteField("forms", "1")
+	for _, fu := range files {
+		part, _ := mw.CreateFormFile("form_files", fu.name)
+		_, _ = part.Write([]byte(fu.body))
+	}
+	_ = mw.Close()
+	req := httptest.NewRequest("POST", "/admin/settings/import/wordpress/"+id.String()+"/start", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+	rec := httptest.NewRecorder()
+	g.h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestImportStartFormFiles(t *testing.T) {
+	g, f, ids := importRig(t)
+	gf, err := os.ReadFile("../wpimport/testdata/forms/gf-export.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := importStartForms(g, ids["scanned"], formUpload{"contact.json", string(gf)}); rec.Code != http.StatusSeeOther {
+		t.Fatalf("valid export: %d", rec.Code)
+	}
+	if len(f.started) != 1 || f.started[0].FormFiles != 1 || f.started[0].FormEntries || f.started[0].NoForms {
+		t.Fatalf("options %+v", f.started)
+	}
+	if up := f.formUploads[0]; len(up) != 1 || up[0].Ext != ".json" || string(up[0].Data) != string(gf) {
+		t.Errorf("uploads %+v", f.formUploads)
+	}
+	// No file: the run starts without any.
+	if rec := importStartForms(g, ids["scanned"]); rec.Code != http.StatusSeeOther || len(f.formUploads[1]) != 0 {
+		t.Fatalf("no files: %d", rec.Code)
+	}
+	secret := "<html>SECRET-BODY</html>"
+	nine := make([]formUpload, wpimport.MaxFormFiles+1)
+	for i := range nine {
+		nine[i] = formUpload{"f.json", string(gf)}
+	}
+	refused := map[string][]formUpload{
+		"html as json": {{"a.json", secret}},
+		"wrong ext":    {{"a.txt", string(gf)}},
+		"too many":     nine,
+		"oversized":    {{"a.json", `{"x":"` + strings.Repeat("a", wpimport.MaxFormFileBytes) + `"}`}},
+	}
+	for name, files := range refused {
+		rec := importStartForms(g, ids["scanned"], files...)
+		body := rec.Body.String()
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+		if strings.Contains(body, "SECRET-BODY") {
+			t.Errorf("%s: the page echoes the file", name)
+		}
+	}
+	if len(f.started) != 2 {
 		t.Errorf("a refused file still started a run: %d", len(f.started))
 	}
 }
