@@ -11,7 +11,9 @@ import (
 
 type designSite struct {
 	blockTheme    bool
-	globalStyles  int // status of the theme global styles route; 0 = serve the fixture
+	noBlockField  bool   // WordPress < 6.3 leaves is_block_theme out
+	supports      string // theme_supports body when the field is left out
+	globalStyles  int    // status of the theme global styles route; 0 = serve the fixture
 	routesHit     []string
 	anonymousHits int
 }
@@ -41,6 +43,10 @@ func (ds *designSite) handler(t *testing.T) http.Handler {
 		case route == "/wp/v2/settings":
 			fmt.Fprint(w, `{"title":"Site","language":"en_US","site_logo":"7","site_icon":8}`)
 		case route == "/wp/v2/themes":
+			if ds.noBlockField {
+				fmt.Fprintf(w, `[{"stylesheet":"example-block","template":"example-block","name":{"raw":"Example Block","rendered":"Example Block"},"theme_supports":{%s}}]`, ds.supports)
+				return
+			}
 			fmt.Fprintf(w, `[{"stylesheet":"example-block","template":"example-block","name":{"raw":"Example Block","rendered":"Example Block"},"is_block_theme":%v}]`, ds.blockTheme)
 		case route == "/wp/v2/global-styles/themes/example-block":
 			if ds.globalStyles != 0 {
@@ -142,5 +148,23 @@ func TestRESTBlockThemeGlobalStylesFailureWarns(t *testing.T) {
 	}
 	if d.Design == nil || d.Design.LogoURL == "" {
 		t.Errorf("the logo is still read: %+v", d.Design)
+	}
+}
+
+// WordPress before 6.3 has no is_block_theme: a block theme is told by its supports or
+// by the palette of its own in the global styles.
+func TestRESTBlockThemeWithoutTheFieldIsRecognised(t *testing.T) {
+	for name, tc := range map[string]struct {
+		ds   designSite
+		want bool
+	}{
+		"block-templates support": {designSite{noBlockField: true, supports: `"block-templates":true`, globalStyles: http.StatusNotFound}, true},
+		"theme palette":           {designSite{noBlockField: true}, true},
+		"palette but classic":     {designSite{noBlockField: true, supports: `"editor-color-palette":[{"slug":"a"}]`}, false},
+	} {
+		d := loadDesignSite(t, &tc.ds, true)
+		if d.Design == nil || d.Design.BlockTheme != tc.want {
+			t.Errorf("%s: design %+v, want block theme %v", name, d.Design, tc.want)
+		}
 	}
 }
