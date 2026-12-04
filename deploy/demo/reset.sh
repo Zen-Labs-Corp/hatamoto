@@ -32,7 +32,9 @@
 # DEMO_ADMIN_URL must not carry a password (it would show in the process list): the password
 # goes in a 0600 pgpass file named by DEMO_PGPASSFILE, e.g. /etc/hatamoto-demo/pgpass with the line
 #   127.0.0.1:5442:*:hatamoto_demo_reset:<password>
-# Overrides for tests: PSQL, SYSTEMCTL, CURL, DEMO_LOCK (default /run/hatamoto-demo-reset.lock, or -<name>.lock).
+# Overrides for tests: PSQL, SYSTEMCTL, CURL, DEMO_LOCK (default /run/hatamoto-demo-reset.lock, or -<name>.lock),
+#   and DEMO_ALLOW_USER_MISMATCH=1 (environment only, honoured only together with SYSTEMCTL): accept a DEMO_USER
+#   other than hatamoto-demo[-<name>]. DEMO_UNIT must always be hatamoto-demo.service or hatamoto-demo@<name>.service.
 # Several demos: one config per demo (--config /etc/hatamoto-demo/<name>/reset.env).
 set -Eeuo pipefail
 
@@ -41,16 +43,22 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -n|--dry-run) DRY=1 ;;
     --config) CONFIG=${2:?--config needs a file}; shift ;;
-    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
     *) echo "reset: unknown argument $1" >&2; exit 64 ;;
   esac
   shift
 done
 
+SYSTEMCTL_FROM_ENV=${SYSTEMCTL:-}
 PSQL=${PSQL:-psql}; SYSTEMCTL=${SYSTEMCTL:-systemctl}; CURL=${CURL:-curl}
 say() { echo "reset: $*"; }
 refuse() { echo "reset: REFUSED: $*" >&2; exit 2; }
 step() { if [ "$DRY" = 1 ]; then say "would: $*"; else say "$*"; fi; }
+
+# the test override comes from the environment only, never from the config sourced below
+ALLOW_USER_MISMATCH=0
+[ "${DEMO_ALLOW_USER_MISMATCH:-}" = 1 ] && [ -n "$SYSTEMCTL_FROM_ENV" ] && ALLOW_USER_MISMATCH=1
+unset DEMO_ALLOW_USER_MISMATCH
 
 [ -r "$CONFIG" ] || refuse "cannot read $CONFIG"
 # shellcheck disable=SC1090
@@ -73,6 +81,14 @@ ident='^[a-z][a-z0-9_]{0,62}$'
 # The demo's short name: empty for the blog demo (hatamoto_demo), hn for hatamoto_demo_hn. DEMO_DB is a checked
 # plain name, so it is safe in a path. The per-demo defaults keep two demos off each other's lock and ballast.
 name=${DEMO_DB#hatamoto_demo}; name=${name#_}
+# The unit and user must be this demo's own: a copied config for another demo must not stop that demo's service.
+if [ -z "$name" ]; then want_user=hatamoto-demo; want_unit=hatamoto-demo.service
+else want_user=hatamoto-demo-$name; want_unit=hatamoto-demo@$name.service; fi
+[ "$DEMO_UNIT" = "$want_unit" ] || refuse "DEMO_UNIT $DEMO_UNIT is not this demo's unit ($want_unit)"
+if [ "${DEMO_USER:-}" != "$want_user" ]; then
+  [ "$ALLOW_USER_MISMATCH" = 1 ] || refuse "DEMO_USER ${DEMO_USER:-} is not this demo's user ($want_user)"
+  say "note: test mode (SYSTEMCTL and DEMO_ALLOW_USER_MISMATCH set): DEMO_USER ${DEMO_USER:-} accepted"
+fi
 DEMO_BALLAST=${DEMO_BALLAST:-$DEMO_DATA_ROOT/.ballast${name:+-$name}}
 LOCK=${DEMO_LOCK:-/run/hatamoto-demo-reset${name:+-$name}.lock}
 [[ $DEMO_OWNER_ROLE =~ $ident ]] || refuse "DEMO_OWNER_ROLE '$DEMO_OWNER_ROLE' is not a plain role name"

@@ -148,7 +148,7 @@ case "\$1" in
 esac
 STUB
 chmod +x "$D/systemctl"
-reset() { SYSTEMCTL="$D/systemctl" PSQL="${PSQL:-$PG_BIN/psql}" DEMO_LOCK="$D/lock" bash $here/reset.sh --config "${CFG:-$D/reset.env}" "$@"; }
+reset() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL="${PSQL:-$PG_BIN/psql}" DEMO_LOCK="$D/lock" bash $here/reset.sh --config "${CFG:-$D/reset.env}" "$@"; }
 
 # ---- dry run: checks pass, nothing changes -----------------------------------------------------
 echo sentinel > "$R/data/sentinel"
@@ -241,6 +241,8 @@ refused "DEMO_DB is the main database" DEMO_DB=hatamoto_core_fake
 refused "DEMO_DB not a demo name" DEMO_DB=postgres
 refused "DEMO_DB differs from the service's DATABASE_URL" DEMO_DB=hatamoto_demo_other
 refused "template equals the database" DEMO_TEMPLATE_DB=hatamoto_demo
+DEMO_ALLOW_USER_MISMATCH= refused "DEMO_USER of another demo" DEMO_USER=hatamoto-demo-hotel
+refused "DEMO_UNIT of another demo" DEMO_UNIT=hatamoto-demo@hn.service
 refused "data dir /opt/hatamoto" DEMO_DATA_DIR=/opt/hatamoto/data
 refused "data dir outside the demo root" DEMO_DATA_DIR=$D
 refused "data dir with .." DEMO_DATA_DIR=$R/data/../../etc
@@ -370,15 +372,38 @@ ENV
     kill "$(cat "$D/tpl-$n.pid")"; wait "$(cat "$D/tpl-$n.pid")" 2>/dev/null; exit $rc ) || fail "migrating the $n template"
   sed -i "/^host  hatamoto_demo_${n}_template  hatamoto_demo_$n  127/d" "$HBA"; "$PG_BIN/pg_ctl" -D "$PGDEMO" reload >/dev/null
 done
-reset2() { local n=$1; shift; SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-$n" bash $here/reset.sh --config "$D/$n/reset.env" "$@"; }
+reset2() { local n=$1; shift; DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-$n" bash $here/reset.sh --config "${CFG:-$D/$n/reset.env}" "$@"; }
 attrs=$(SU -c "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolconnlimit from pg_roles where rolname ~ '^hatamoto_demo_(hn|hotel)' order by 1")
 [ "$attrs" = $'hatamoto_demo_hn|f|f|f|f|f|8\nhatamoto_demo_hn_reset|f|f|t|f|f|2\nhatamoto_demo_hotel|f|f|f|f|f|8\nhatamoto_demo_hotel_reset|f|f|t|f|f|2' ] || fail "role attributes of the further demos: $attrs"
 [ "$(SU -c "select pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hn','member'), pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hotel','member'), pg_has_role('hatamoto_demo_hotel_reset','hatamoto_demo_hn','member')")" = "t|f|f" ] || fail "a reset role is a member of another demo's login"
 # per-demo defaults: a dry run without DEMO_LOCK and DEMO_BALLAST names its own lock and ballast (and writes nothing to /run)
-SYSTEMCTL=$D/systemctl PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/dry-hn.out" 2>&1 || { cat "$D/dry-hn.out"; fail "dry run of hn"; }
+DEMO_ALLOW_USER_MISMATCH=1 SYSTEMCTL=$D/systemctl PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/dry-hn.out" 2>&1 || { cat "$D/dry-hn.out"; fail "dry run of hn"; }
 grep -q "lock /run/hatamoto-demo-reset-hn.lock, ballast $R/.ballast-hn" "$D/dry-hn.out" || { cat "$D/dry-hn.out"; fail "per-demo lock and ballast defaults"; }
 reset2 hn >"$D/run-hn.out" 2>&1 && reset2 hotel >"$D/run-hotel.out" 2>&1 || { cat "$D/run-hn.out" "$D/run-hotel.out"; fail "the first resets of hn and hotel"; }
 ok "two demos: setup.sql -v demo, templates migrated, per-demo role attributes and defaults, both first resets"
+
+# the user/unit cross-check on hn: another demo's user or unit, the override outside test mode or from the config
+hn_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hn'")
+hn_refused() { # hn_refused LABEL MESSAGE-OR-EMPTY CONFIGLINE [ENV...]
+  local label=$1 msg=$2 line=$3; shift 3
+  cp "$D/hn/reset.env" "$D/hn/bad.env"; echo "$line" >> "$D/hn/bad.env"
+  CFG=$D/hn/bad.env env "$@" bash -c 'reset2 hn --dry-run' >"$D/hn-refuse.out" 2>&1 && { cat "$D/hn-refuse.out"; fail "hn $label was not refused"; }
+  grep -q "REFUSED" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "hn $label: no REFUSED line"; }
+  [ -z "$msg" ] || grep -qF "$msg" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "hn $label: message"; }
+  [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hn'")" = "$hn_oid" ] || fail "hn $label changed the database"
+  ok "refused (hn): $label"
+}
+export -f reset2; export D PG_BIN here
+hn_refused "DEMO_USER of another demo" "DEMO_USER hatamoto-demo-hotel is not this demo's user (hatamoto-demo-hn)" DEMO_USER=hatamoto-demo-hotel DEMO_ALLOW_USER_MISMATCH=
+hn_refused "DEMO_UNIT of another demo" "is not this demo's unit" DEMO_UNIT=hatamoto-demo@hotel.service
+cp "$D/hn/reset.env" "$D/hn/bad.env"
+env -u SYSTEMCTL DEMO_ALLOW_USER_MISMATCH=1 PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/hn-refuse.out" 2>&1 && fail "the user override without test mode was accepted"
+grep -q "REFUSED: DEMO_USER" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "override without SYSTEMCTL: message"; }
+ok "refused (hn): the override without SYSTEMCTL"
+hn_refused "the override written into the config" "is not this demo's user" DEMO_ALLOW_USER_MISMATCH=1 DEMO_ALLOW_USER_MISMATCH=
+cp "$D/hn/reset.env" "$D/hn/bad.env"; echo DEMO_USER=hatamoto-demo-hn >> "$D/hn/bad.env"
+CFG=$D/hn/bad.env DEMO_ALLOW_USER_MISMATCH= reset2 hn --dry-run >"$D/hn-ok.out" 2>&1 && grep -q "checks passed" "$D/hn-ok.out" || { cat "$D/hn-ok.out"; fail "hn with its own user was refused"; }
+ok "hn with its own DEMO_USER passes the dry run without the override"
 
 # sentinels in hotel: a row, a data-dir file, its ballast (another size than a reset makes), a plugin role of its own
 hotel8=$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance"); hn8=$(SU -d hatamoto_demo_hn -c "select left(id,8) from hatamoto_instance")
