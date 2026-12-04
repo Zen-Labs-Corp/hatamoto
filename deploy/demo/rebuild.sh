@@ -17,6 +17,10 @@
 #   DEMO_REBUILD_LOCK; DEMO_REBUILD_RETRY_SLEEP (seconds between reset retries, 20); HATAMOTO_BIN
 #   (/opt/hatamoto-demo/bin/hatamoto); DEMO_SRC (the tree that holds deploy/ and scripts/, default the repo
 #   root above this script, /opt/hatamoto-demo/src on the box).
+# The seed server and the seed run as DEMO_USER (setpriv --reuid, --regid, --init-groups, --no-new-privs), not as
+#   root: they own only the new data dir and the demo's database login; SETPRIV (setpriv) is the command. Only
+#   the cluster work (the superuser socket, chown, mv, the hba file) stays root. A run that is not root (the
+#   test) does not drop anything; REBUILD_EUID=0 (test only) acts as root so a stand-in SETPRIV can be checked.
 # Leftovers of a run that died: <template>_new is dropped at the next start (only when commented
 # 'hatamoto-demo-template-new'); <template>_prev is refused, see docs/deploy/demo-mode.md.
 set -Eeuo pipefail
@@ -138,6 +142,14 @@ su_sql -c "CREATE DATABASE $new OWNER $DEMO_OWNER_ROLE" \
        -c "REVOKE CONNECT ON DATABASE $new FROM PUBLIC" >/dev/null
 su_sql -d "$new" -q -v app_role="$DEMO_OWNER_ROLE" -f "$DEMO_SRC/deploy/sql/role-admin-bootstrap.sql" >/dev/null
 mkdir -m 0750 -- "$data_new"
+# the seed server and the seed run as the demo's user: it owns the new data dir and its own home and temp dir
+# (a root-only $tmp would lock it out); a run that is not root runs them as itself
+AS=()
+if [ "${REBUILD_EUID:-$EUID}" = 0 ]; then
+  AS=("${SETPRIV:-setpriv}" "--reuid=$DEMO_USER" "--regid=$(id -g -- "$DEMO_USER")" --init-groups --no-new-privs --)
+  chmod 0711 "$tmp"; mkdir -m 0700 -- "$tmp/home"
+  chown -R -- "$DEMO_USER": "$data_new" "$tmp/home" || die "cannot give $data_new to $DEMO_USER"
+else mkdir -m 0700 -- "$tmp/home"; fi
 
 # 6. the demo's login may reach $new for now (a line at the top of the hba file); a server on its own port
 #    runs on demo.env with the new database and data dir, and the seed talks to it. The plugins the seed installs
@@ -149,6 +161,7 @@ senv() { # the demo's env, pointed at the new template; run inside a subshell
   DATABASE_URL=$(sed -E "s#^([^/]*//[^/]*)/[^?]*#\1/$new#" <<<"$DATABASE_URL")
   export DATABASE_URL HATAMOTO_DATA=$data_new MEDIA_UPLOAD_DIR=$data_new/uploads
   export API_HOST=127.0.0.1 API_PORT=${DEMO_SEED_PORT:-$((API_PORT + 100))} HATAMOTO_ADMIN_PATH=/admin
+  export HOME=$tmp/home TMPDIR=$tmp/home
   unset HATAMOTO_DEMO
 }
 seed_port=$(senv; echo "$API_PORT")
@@ -156,7 +169,7 @@ seed_port=$(senv; echo "$API_PORT")
 live_port=$(sed -n 's/^[[:space:]]*API_PORT=//p' "$DEMO_APP_ENV" | tail -1 | tr -d "\"' ")
 [ "$seed_port" != "$live_port" ] || die "the seed port $seed_port is the live demo's port"
 say "building $new, seed server on 127.0.0.1:$seed_port"
-( senv; exec "$HATAMOTO_BIN" serve ) >"$tmp/serve.log" 2>&1 &
+( senv; exec "${AS[@]}" "$HATAMOTO_BIN" serve ) >"$tmp/serve.log" 2>&1 &
 spid=$!
 up=0
 for _ in $(seq 1 60); do
@@ -167,11 +180,11 @@ done
 # the log can quote a connection string or a secret: those never go to the journal
 [ "$up" = 1 ] || { tail -n 20 "$tmp/serve.log" | sed -E -e 's#(://[^:/@ ]*:)[^@ ]*@#\1***@#g' -e 's/((password|passwd|secret|token|key)[a-z_]*[=:] *)[^ ,;"]+/\1***/Ig' >&2; die "the seed server did not come up on port $seed_port; the old template keeps serving"; }
 if [ -n "${DEMO_SEED_CMD:-}" ]; then
-  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; bash -c "$DEMO_SEED_CMD" ) || die "the seed failed; the old template keeps serving"
+  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; "${AS[@]}" bash -c "$DEMO_SEED_CMD" ) || die "the seed failed; the old template keeps serving"
 elif [ "$BLOG" = 1 ]; then
-  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; bash "$DEMO_SRC/scripts/demo-seed.sh" ) || die "the seed failed; the old template keeps serving"
+  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; "${AS[@]}" bash "$DEMO_SRC/scripts/demo-seed.sh" ) || die "the seed failed; the old template keeps serving"
 else
-  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; bash "$DEMO_SRC/scripts/demo-seed-kit.sh" "$KIT" ) || die "the seed failed; the old template keeps serving"
+  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; "${AS[@]}" bash "$DEMO_SRC/scripts/demo-seed-kit.sh" "$KIT" ) || die "the seed failed; the old template keeps serving"
 fi
 
 # 7. the seed passed: the new instance must be a new one; stop the server, close the hba line, hand over the data

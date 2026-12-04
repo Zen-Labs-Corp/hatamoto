@@ -544,6 +544,20 @@ grep -q "seed stand-in: failing on purpose" "$D/rb-fail.out" || { cat "$D/rb-fai
   && [ ! -e "$R/hotel/template-data/rebuilt" ] && nothing_left || { cat "$D/rb-fail.out"; fail "a failed rebuild left changes"; }
 ok "rebuild: a failed seed fails the run and keeps the old template and live database; no _new database, hba line, data dir or seed server is left"
 
+# the seed server and the seed run as DEMO_USER, not as root: a stand-in setpriv records how it is called (REBUILD_EUID=0
+# makes rebuild.sh act as root; the stand-in drops nothing)
+cat > "$D/setpriv-stub" <<S
+#!/usr/bin/env bash
+echo "\$*" >> "$D/setpriv.log"; while [ "\$1" != -- ]; do shift; done; shift; exec "\$@"
+S
+chmod +x "$D/setpriv-stub"; : > "$D/setpriv.log"; me=$(id -un)
+REBUILD_EUID=0 SETPRIV="$D/setpriv-stub" DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-priv.out" 2>&1 && fail "a failed seed did not fail the rebuild (setpriv run)"
+grep -q "seed stand-in: failing on purpose" "$D/rb-priv.out" || { cat "$D/rb-priv.out"; fail "the seed did not run through setpriv"; }
+want="--reuid=$me --regid=$(id -g) --init-groups --no-new-privs -- "
+[ "$(grep -c -- "^$want" "$D/setpriv.log")" = 2 ] && grep -q -- "^${want}$BIN serve\$" "$D/setpriv.log" && grep -q -- "^${want}bash -c $D/seed-fail\$" "$D/setpriv.log" || { cat "$D/setpriv.log"; fail "the seed server and the seed are not both started as DEMO_USER"; }
+nothing_left || fail "the setpriv run left something behind"
+ok "rebuild (as root): the seed server and the seed are both started through setpriv as DEMO_USER, with no new privileges"
+
 # a seed server that dies at start: its log tail reaches the journal without the connection string's password or a secret
 # (the fake secrets are made up here, so no literal in this file looks like one)
 sec1=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec2=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec3=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n')
@@ -651,7 +665,8 @@ grep -q '^OnCalendar=hourly' $here/hatamoto-demo-reset@.timer && grep -q '^Unit=
 # the weekly rebuild units and drop-ins
 rs=$here/hatamoto-demo-rebuild@.service; rt=$here/hatamoto-demo-rebuild@.timer
 grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/%i/reset.env --kit %i$' $rs || fail "rebuild@ ExecStart"
-for want in NoNewPrivileges=true ProtectSystem=strict "ReadWritePaths=/var/lib/hatamoto-demo /run" TimeoutStartSec= Type=oneshot; do
+for want in NoNewPrivileges=true ProtectSystem=strict "ReadWritePaths=/var/lib/hatamoto-demo /run" TimeoutStartSec= Type=oneshot PrivateDevices=true \
+  ProtectKernelTunables=true ProtectControlGroups=true RestrictNamespaces=true RestrictSUIDSGID=true "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX" SystemCallFilter=@system-service; do
   grep -q -- "^$want" $rs || fail "$rs lacks $want"
 done
 grep -q '^OnCalendar=Sun \*-\*-\* 04:00:00 UTC$' $rt && grep -q '^Unit=hatamoto-demo-rebuild@%i.service$' $rt && grep -q '^Persistent=false$' $rt || fail "rebuild@ timer"
