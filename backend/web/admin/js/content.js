@@ -337,6 +337,8 @@ function initUpload(root) {
     const submit = form.querySelector('button[type="submit"]') ?? (form.id ? document.querySelector(`button[form="${form.id}"]`) : null);
     const label = submit?.querySelector("span") ?? submit;
     const idle = label?.textContent ?? "";
+    // KeepSubmit: the submit button belongs to a bigger form, so it keeps its own label.
+    const keepLabel = input.hasAttribute("data-hm-dropzone-keep-submit");
     const tpl = (sel) => form.querySelector("[data-hm-dropzone-tpl]").content.querySelector(sel).cloneNode(true);
     let rows = [];
 
@@ -367,7 +369,7 @@ function initUpload(root) {
         const buttons = list?.querySelectorAll("[data-hm-remove]") ?? [];
         (buttons[removeFocusIndex(focusAt, buttons.length)] ?? input).focus();
       }
-      if (label) label.textContent = keep.files.length ? `Upload ${keep.files.length} ${keep.files.length === 1 ? "file" : "files"}` : idle;
+      if (label && !keepLabel) label.textContent = keep.files.length ? `Upload ${keep.files.length} ${keep.files.length === 1 ? "file" : "files"}` : idle;
     };
 
     ["dragenter", "dragover"].forEach((t) => area.addEventListener(t, (e) => { e.preventDefault(); area.classList.add("hm-dropzone--over"); }));

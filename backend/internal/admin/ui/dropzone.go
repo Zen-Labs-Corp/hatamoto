@@ -8,4 +8,8 @@ type Dropzone struct {
 	Help    string
 	MaxMB   int
 	Compact bool
+	// Optional drops required from the input.
+	Optional bool
+	// KeepSubmit stops the script from relabelling the submit button.
+	KeepSubmit bool
 }
