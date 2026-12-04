@@ -102,11 +102,13 @@ rm -rf -- "$data_new"
 # 4. until the swap, every way out undoes what was made: the server, the temporary hba line, $new and $data_new
 made=0 swapped=0 spid=
 hba_line="host  $new  $DEMO_OWNER_ROLE  127.0.0.1/32  scram-sha-256"
+# the plugins the kit installs connect as their own roles (hm_p_<id8>_<plugin>); they get CONNECT from the app at install
+hba_plugin_line="host  $new  \"/^hm_p_[0-9a-f]{8}_\"  127.0.0.1/32  scram-sha-256"
 stop_server() {
   [ -z "$spid" ] || { kill "$spid" 2>/dev/null || true; wait "$spid" 2>/dev/null || true; spid=; }
 }
 drop_hba_line() {
-  sed -i "/^host  $new  $DEMO_OWNER_ROLE  127.0.0.1\/32  scram-sha-256\$/d" "$hba"
+  sed -i -e "/^host  $new  $DEMO_OWNER_ROLE  127.0.0.1\/32  scram-sha-256\$/d" -e "/^host  $new  \"\/^hm_p_\[0-9a-f\]{8}_\"  127.0.0.1\/32  scram-sha-256\$/d" "$hba"
   su_sql -c "select pg_reload_conf()" >/dev/null
 }
 cleanup() {
@@ -131,8 +133,9 @@ su_sql -d "$new" -q -v app_role="$DEMO_OWNER_ROLE" -f "$DEMO_SRC/deploy/sql/role
 mkdir -m 0750 -- "$data_new"
 
 # 6. the demo's login may reach $new for now (a line at the top of the hba file); a server on its own port
-#    runs on demo.env with the new database and data dir, and the seed talks to it
-sed -i "1i $hba_line" "$hba"
+#    runs on demo.env with the new database and data dir, and the seed talks to it. The plugins the seed installs
+#    log in as hm_p_<id8>_* roles: a second line admits them to $new only (PUBLIC has no CONNECT there)
+sed -i -e "1i $hba_plugin_line" -e "1i $hba_line" "$hba"
 su_sql -c "select pg_reload_conf()" >/dev/null
 senv() { # the demo's env, pointed at the new template; run inside a subshell
   set -a; . "$DEMO_APP_ENV"; set +a

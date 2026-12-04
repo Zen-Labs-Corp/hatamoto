@@ -507,9 +507,18 @@ S
 cat > "$D/seed-ok" <<'S'
 #!/usr/bin/env bash
 curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors "$BASE/health" || exit 3
+# a plugin of the kit: the app makes its role and grants it CONNECT at install; its pool then logs in over TCP as that
+# role to the database being seeded (DATABASE_URL), which only the rebuild's temporary pg_hba line admits
+dbn=${DATABASE_URL##*/}; dbn=${dbn%%\?*}
+id8=$("$PG_BIN/psql" "$DATABASE_URL" -XAt -c "select left(id,8) from hatamoto_instance") || exit 4
+"$PG_BIN/psql" "$DATABASE_URL" -XAt -v ON_ERROR_STOP=1 -c "select hatamoto_admin.provision_plugin_role('seedplug', '$PLUG_VERIFIER')" \
+  -c "grant connect on database $dbn to hm_p_${id8}_seedplug" >/dev/null || exit 4
+[ "$(PGPASSWORD=x "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U "hm_p_${id8}_seedplug" -d "$dbn" -XAt -c "select 1")" = 1 ] \
+  || { echo "seed stand-in: the plugin role cannot connect to $dbn"; exit 5; }
 touch "$HATAMOTO_DATA/rebuilt"; echo "seed stand-in: ok"
 S
 chmod +x "$D/seed-fail" "$D/seed-ok"
+SU -c "create role vtmp2 login password 'x'" >/dev/null; export PLUG_VERIFIER=$(SU -c "select rolpassword from pg_authid where rolname='vtmp2'") PG_BIN PORT; SU -c "drop role vtmp2" >/dev/null
 tpl_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'"); live_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
 tpl_names="select count(*) from pg_database where datname in ('hatamoto_demo_hotel_template_new','hatamoto_demo_hotel_template_prev')"
 nothing_left() { ! curl -fs -o /dev/null --max-time 2 "http://127.0.0.1:$SEEDP/health" && ! grep -q 'hatamoto_demo_hotel_template_new' "$HBA" && [ ! -e "$R/hotel/template-data.new" ] && [ "$(SU -c "$tpl_names")" = 0 ]; }
