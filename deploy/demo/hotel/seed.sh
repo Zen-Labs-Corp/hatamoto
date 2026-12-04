@@ -4,7 +4,8 @@
 # The rooms are content entries; the stay-booking plugin keeps its own catalogue (units, rate plans,
 # prices) behind its admin screen, which this hook fills through the same bridge the screen uses, as the
 # owner. The bookings go in as a guest would make them: search, choose a rate, enter details, "Pay at
-# hotel". The hotel is fictional. Dates are relative to the day the template is built, so rebuild the
+# hotel". One guest then completes online check-in from the link on the confirmation page, as a guest
+# would. The hotel is fictional. Dates are relative to the day the template is built, so rebuild the
 # template now and then to keep the sample bookings in the future.
 #
 # Not seeded, and why:
@@ -52,10 +53,41 @@ hotel_room() {
   mk room "$slug" "$name" "{\"beds\":\"$beds\",\"view\":\"$view\",\"size_m2\":$m2,\"max_adults\":$adults,\"max_children\":$children,\"amenities\":[$js],\"highlights\":[\"$high\"]}"
 }
 
-# hotel_book ROOM_ID NAME EMAIL FROM_DAYS NIGHTS ADULTS: a guest books on the public pages and chooses "Pay at hotel".
+# hotel_post JAR TOKEN STEP FIELD...: one same-origin form post of the online check-in; prints the redirect it answers with.
+hotel_post() {
+  local g=$1 t=$2 path=$3; shift 3
+  curl -s -o /dev/null -w '%{redirect_url}' -c "$g" -b "$g" "${HOTEL_H[@]}" --data-urlencode "t=$t" "$@" "$BASE/p/stay-booking/checkin/$path"
+}
+
+# hotel_checkin JAR CONFIRMED_URL NAME ADULTS: open the "Check in online" link on the guest's confirmation page and
+# complete it: the arrival step, one card per adult, the signature. Stops the seed when any step fails.
+hotel_checkin() {
+  local g=$1 url=$2 name=$3 adults=$4 href t n loc
+  case "$url" in http*) ;; *) url="$BASE$url" ;; esac
+  href=$(curl -s -c "$g" -b "$g" "$url" | grep -o 'href="[^"]*check-in?t=[^"]*"' | head -1 | cut -d'"' -f2)
+  [ -n "$href" ] || die "no check-in link on the confirmation page of $name"
+  href=${href//&amp;/&}
+  t=${href#*t=}; t=${t%%&*}; t=$(printf '%b' "${t//%/\\x}")   # the token as the guest's browser sends it
+  [ "$(curl -s -o /dev/null -w '%{http_code}' -b "$g" "$BASE$href")" = 200 ] || die "the check-in page of $name did not open"
+  loc=$(hotel_post "$g" "$t" step --data-urlencode step=arrival --data-urlencode arrival_time=15:00 --data-urlencode car_plate= --data-urlencode requests=)
+  case "$loc" in *arrival_bad*) die "the check-in arrival of $name was refused ($loc)" ;; esac
+  for ((n = 1; n <= adults; n++)); do
+    loc=$(hotel_post "$g" "$t" step --data-urlencode step=guest --data-urlencode "guest=$n" --data-urlencode "first_name=${name%% *}" \
+      --data-urlencode surname=Visitor --data-urlencode nationality=GB --data-urlencode "birth_date=198$n-04-1$n")
+    case "$loc" in *guest_missing*|*guest_retype*) die "check-in guest $n of $name was refused ($loc)" ;; esac
+  done
+  loc=$(hotel_post "$g" "$t" sign --data-urlencode "signed_name=$name" --data-urlencode agree=1)
+  case "$loc" in
+    *'/check-in/done'*) echo "online check-in: $name"; HOTEL_CHECKED_IN=$((HOTEL_CHECKED_IN + 1)) ;;
+    *) die "the online check-in of $name did not finish ($loc)" ;;
+  esac
+}
+
+# hotel_book ROOM_ID NAME EMAIL FROM_DAYS NIGHTS ADULTS [CHECKIN]: a guest books on the public pages and chooses "Pay at
+# hotel". With a 7th argument the guest also checks in online from the confirmation page.
 # The pages carry a signed time stamp: a form sent within a few seconds of its render counts as a bot.
 hotel_book() {
-  local rid=$1 name=$2 email=$3 from=$4 nights=$5 adults=$6 ci co pg ft loc t g
+  local rid=$1 name=$2 email=$3 from=$4 nights=$5 adults=$6 checkin=${7:-} ci co pg ft loc t g
   g=$(mktemp); ci=$(hotel_day "$from"); co=$(hotel_day $((from + nights)))
   pg=$(curl -s -c "$g" -b "$g" "$BASE/book?adults=$adults&checkin=$ci&checkout=$co&children=0&room=$rid")
   ft=$(printf '%s' "$pg" | grep -o 'name="ft" value="[^"]*"' | head -1 | cut -d'"' -f4)
@@ -69,7 +101,12 @@ hotel_book() {
   loc=$(curl -s -o /dev/null -w '%{redirect_url}' -c "$g" -b "$g" "${HOTEL_H[@]}" --data-urlencode "name=$name" --data-urlencode "email=$email" \
     --data-urlencode phone= --data-urlencode arrival=15:00 --data-urlencode terms=1 --data-urlencode "t=$t" --data-urlencode pay=hotel \
     "$BASE/p/stay-booking/book/details")
-  case "$loc" in *'/book/confirmed'*) echo "booking: $name, $ci to $co" ;; *) echo "note: the booking of $name was not confirmed ($loc)" >&2 ;; esac
+  case "$loc" in
+    *'/book/confirmed'*)
+      echo "booking: $name, $ci to $co"; HOTEL_BOOKED=$((HOTEL_BOOKED + 1))
+      [ -z "$checkin" ] || hotel_checkin "$g" "$loc" "$name" "$adults" ;;
+    *) echo "note: the booking of $name was not confirmed ($loc)" >&2 ;;
+  esac
   rm -f "$g"
 }
 
@@ -124,8 +161,10 @@ seed_content() {
   hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$f\",\"season_id\":null,\"adults\":4,\"cents\":27000}"
 
   # Four guests book on the public pages (one room type twice, so the second guest gets the second room).
-  hotel_book "$g" "Ada Visitor" ada@example.invalid 30 2 2
+  HOTEL_BOOKED=0 HOTEL_CHECKED_IN=0
+  hotel_book "$g" "Ada Visitor" ada@example.invalid 30 2 2 checkin
   hotel_book "$g" "Margaret Visitor" margaret@example.invalid 30 2 2
   hotel_book "$h" "Grace Visitor" grace@example.invalid 45 3 2
   hotel_book "$f" "Linus Visitor" linus@example.invalid 20 3 3
+  echo "rooms 3 (synced, no re-save), bookings $HOTEL_BOOKED, online check-in $HOTEL_CHECKED_IN"
 }
