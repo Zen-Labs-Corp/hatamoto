@@ -128,9 +128,9 @@ var cf7BenignTags = map[string]bool{
 
 // cf7StockLineRe matches a line of the stock Contact Form 7 mail body once its
 // tags are replaced by "§": a header or a bare list of tags, the "Message
-// Body:" caption, the "--" rule and the "sent from a contact form" footer.
+// Body:" caption, the "--" rule and the "sent from a contact form" footer (or the 5.4+ "notification" one).
 var cf7StockLineRe = sync.OnceValue(func() *regexp.Regexp {
-	return regexp.MustCompile(`(?i)^(?:(?:from|subject|to|reply-to):?\s*)?[§\s<>"',:()-]*$|^message body:$|^--\s*$|^this e-?mail was sent from a contact form on [§\s()]*$`)
+	return regexp.MustCompile(`(?i)^(?:(?:from|subject|to|reply-to):?\s*)?[§\s<>"',:()-]*$|^message body:$|^--\s*$|^this e-?mail was sent from a contact form on [§\s()]*$|^this is a notification that a contact form was submitted on your website [§\s().]*$`)
 })
 
 // cf7StockBody tells whether a mail body only lays out the form's own fields

@@ -66,6 +66,11 @@ func TestCF7StockMailIsNotPartly(t *testing.T) {
 	if len(sf.Mapped.Notes) != 0 {
 		t.Errorf("stock mail gave notes %v", sf.Mapped.Notes)
 	}
+	modern := stock
+	modern.Mail.Body = "From: [your-name] <[your-email]>\nSubject: [your-subject]\n\nMessage Body:\n[your-message]\n\n-- \nThis is a notification that a contact form was submitted on your website ([_site_title] [_site_url])."
+	if n := cf7SourceForm(modern, ViaREST).Mapped.Notes; len(n) != 0 {
+		t.Errorf("modern stock mail gave notes %v", n)
+	}
 	custom := stock
 	custom.Mail.Body = "Please call this person back today.\n[your-message]"
 	custom.Mail.Subject = "[_remote_ip] [your-subject]"
