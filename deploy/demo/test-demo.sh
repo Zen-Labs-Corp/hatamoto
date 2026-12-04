@@ -255,14 +255,18 @@ refused "DEMO_DB differs from the service's DATABASE_URL" DEMO_DB=hatamoto_demo_
 refused "template equals the database" DEMO_TEMPLATE_DB=hatamoto_demo
 DEMO_ALLOW_USER_MISMATCH= refused "DEMO_USER of another demo" DEMO_USER=hatamoto-demo-hotel
 refused "DEMO_UNIT of another demo" DEMO_UNIT=hatamoto-demo@hn.service
+refused "the blog demo with another demo's login role" DEMO_OWNER_ROLE=hatamoto_demo_hn
+refused "the blog demo with another demo's service env" DEMO_APP_ENV=/etc/hatamoto-demo/hn/demo.env
+refused "the blog demo with another demo's template data dir" DEMO_DATA_TEMPLATE=$R/hn/template-data
 refused "data dir /opt/hatamoto" DEMO_DATA_DIR=/opt/hatamoto/data
 refused "data dir outside the demo root" DEMO_DATA_DIR=$D
 refused "data dir with .." DEMO_DATA_DIR=$R/data/../../etc
 refused "data dir differs from the service's HATAMOTO_DATA" DEMO_DATA_DIR=$R/template-data
 rm "$R/data/.hatamoto-demo"; refused "data dir without the marker"; touch "$R/data/.hatamoto-demo"
 SU -c "create database hatamoto_demo_decoy" >/dev/null
-sed "s#/hatamoto_demo?#/hatamoto_demo_decoy?#" "$D/demo.env" > "$D/decoy.env"
-refused "a database without the demo comment" DEMO_APP_ENV=$D/decoy.env DEMO_DB=hatamoto_demo_decoy
+mkdir -p "$D/decoy" "$R/decoy/template-data"; sed "s#/hatamoto_demo?#/hatamoto_demo_decoy?#" "$D/demo.env" > "$D/decoy/demo.env"
+refused "a database without the demo comment" DEMO_APP_ENV=$D/decoy/demo.env DEMO_DB=hatamoto_demo_decoy DEMO_TEMPLATE_DB=hatamoto_demo_decoy_template DEMO_OWNER_ROLE=hatamoto_demo_decoy DEMO_DATA_TEMPLATE=$R/decoy/template-data DEMO_UNIT=hatamoto-demo@decoy.service
+grep -q "is not commented\|not the demo database" "$D/refuse.out" || { cat "$D/refuse.out"; fail "the decoy was refused for another reason than its comment"; }
 [ "$(SU -c "select count(*) from pg_database where datname='hatamoto_demo_decoy'")" = 1 ] || fail "the decoy was dropped"
 refused "unreadable service env" DEMO_APP_ENV=$D/nope.env
 refused "wrong admin password" "DEMO_ADMIN_URL=postgresql://hatamoto_demo_reset:wrong@127.0.0.1:$PORT/postgres?sslmode=disable"
@@ -412,6 +416,10 @@ hn_refused() { # hn_refused LABEL MESSAGE-OR-EMPTY CONFIGLINE [ENV...]
 export -f reset2; export D PG_BIN here
 hn_refused "DEMO_USER of another demo" "DEMO_USER hatamoto-demo-hotel is not this demo's user (hatamoto-demo-hn)" DEMO_USER=hatamoto-demo-hotel DEMO_ALLOW_USER_MISMATCH=
 hn_refused "DEMO_UNIT of another demo" "is not this demo's unit" DEMO_UNIT=hatamoto-demo@hotel.service
+hn_refused "DEMO_OWNER_ROLE of another demo" "DEMO_OWNER_ROLE hatamoto_demo_hotel is not this demo's login" DEMO_OWNER_ROLE=hatamoto_demo_hotel
+hn_refused "DEMO_TEMPLATE_DB of another demo" "is not this demo's template" DEMO_TEMPLATE_DB=hatamoto_demo_hotel_template
+hn_refused "DEMO_DATA_TEMPLATE of another demo" "is not this demo's template data dir" DEMO_DATA_TEMPLATE=$R/hotel/template-data
+hn_refused "DEMO_APP_ENV of another demo" "is not in this demo's directory" DEMO_APP_ENV=$D/hotel/demo.env
 cp "$D/hn/reset.env" "$D/hn/bad.env"
 env -u SYSTEMCTL DEMO_ALLOW_USER_MISMATCH=1 PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/hn-refuse.out" 2>&1 && fail "the user override without test mode was accepted"
 grep -q "REFUSED: DEMO_USER" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "override without SYSTEMCTL: message"; }

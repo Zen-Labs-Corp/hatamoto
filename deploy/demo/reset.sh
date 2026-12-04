@@ -15,6 +15,9 @@
 # It touches nothing else. Before any change it checks, and refuses (exit 2) unless:
 #   * the database is named hatamoto_demo* , is not the main site's database, and the
 #     name in the reset config is the one in the demo service's DATABASE_URL;
+#   * the login role, the template database, the template data dir and the service env are this demo's own
+#     (hatamoto_demo[_<name>], <db>_template, <root>/[<name>/]template-data, .../[<name>/]demo.env), as are
+#     DEMO_USER and DEMO_UNIT (hatamoto-demo[-<name>], hatamoto-demo[@<name>].service);
 #   * the data dir is the demo service's HATAMOTO_DATA, lies under /var/lib/hatamoto-demo
 #     (or DEMO_DATA_ROOT) and holds the marker file .hatamoto-demo;
 #   * the database carries the comment "hatamoto-demo" (set once by the runbook);
@@ -44,7 +47,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -n|--dry-run) DRY=1 ;;
     --config) CONFIG=${2:?--config needs a file}; shift ;;
-    -h|--help) sed -n '2,39p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
     *) echo "reset: unknown argument $1" >&2; exit 64 ;;
   esac
   shift
@@ -90,6 +93,16 @@ if [ "${DEMO_USER:-}" != "$want_user" ]; then
   [ "$ALLOW_USER_MISMATCH" = 1 ] || refuse "DEMO_USER ${DEMO_USER:-} is not this demo's user ($want_user)"
   say "note: test mode (SYSTEMCTL and DEMO_ALLOW_USER_MISMATCH set): DEMO_USER ${DEMO_USER:-} accepted"
 fi
+# the same for the rest of the config that names a demo's own things (setup.sql and the examples set these names)
+[ "$DEMO_OWNER_ROLE" = "hatamoto_demo${name:+_$name}" ] || refuse "DEMO_OWNER_ROLE $DEMO_OWNER_ROLE is not this demo's login (hatamoto_demo${name:+_$name})"
+[ "$DEMO_TEMPLATE_DB" = "${DEMO_DB}_template" ] || refuse "DEMO_TEMPLATE_DB $DEMO_TEMPLATE_DB is not this demo's template (${DEMO_DB}_template)"
+if [ -n "$DEMO_DATA_TEMPLATE" ] && [ "${DEMO_DATA_TEMPLATE%/}" != "${DEMO_DATA_ROOT%/}/${name:+$name/}template-data" ]; then
+  refuse "DEMO_DATA_TEMPLATE $DEMO_DATA_TEMPLATE is not this demo's template data dir (${DEMO_DATA_ROOT%/}/${name:+$name/}template-data)"
+fi
+# the service env sits in /etc/hatamoto-demo/<name>/ (the blog demo's directly in /etc/hatamoto-demo/)
+app_env_dir=$(dirname -- "$DEMO_APP_ENV")
+if [ -n "$name" ]; then [ "$(basename -- "$app_env_dir")" = "$name" ] || refuse "DEMO_APP_ENV $DEMO_APP_ENV is not in this demo's directory (.../$name/)"
+else case "$app_env_dir" in /etc/hatamoto-demo/*) refuse "DEMO_APP_ENV $DEMO_APP_ENV belongs to another demo, this is the blog demo" ;; esac; fi
 DEMO_BALLAST=${DEMO_BALLAST:-$DEMO_DATA_ROOT/.ballast${name:+-$name}}
 LOCK=${DEMO_LOCK:-/run/hatamoto-demo-reset${name:+-$name}.lock}
 [[ $DEMO_OWNER_ROLE =~ $ident ]] || refuse "DEMO_OWNER_ROLE '$DEMO_OWNER_ROLE' is not a plain role name"
