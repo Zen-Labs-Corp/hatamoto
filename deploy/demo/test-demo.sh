@@ -428,6 +428,9 @@ hn_refused "the override written into the config" "is not this demo's user" DEMO
 cp "$D/hn/reset.env" "$D/hn/bad.env"; echo DEMO_USER=hatamoto-demo-hn >> "$D/hn/bad.env"
 CFG=$D/hn/bad.env DEMO_ALLOW_USER_MISMATCH= reset2 hn --dry-run >"$D/hn-ok.out" 2>&1 && grep -q "checks passed" "$D/hn-ok.out" || { cat "$D/hn-ok.out"; fail "hn with its own user was refused"; }
 ok "hn with its own DEMO_USER passes the dry run without the override"
+cp "$D/hn/reset.env" "$D/hn/slash.env"; echo "DEMO_DATA_TEMPLATE=$R/hn/template-data//" >> "$D/hn/slash.env"
+CFG=$D/hn/slash.env DEMO_ALLOW_USER_MISMATCH=1 reset2 hn --dry-run >"$D/hn-slash.out" 2>&1 && grep -q "copy $R/hn/template-data into" "$D/hn-slash.out" || { cat "$D/hn-slash.out"; fail "a trailing slash on DEMO_DATA_TEMPLATE was not normalised"; }
+ok "hn: trailing slashes on DEMO_DATA_TEMPLATE are stripped"
 
 # sentinels in hotel: a row, a data-dir file, its ballast (another size than a reset makes), a plugin role of its own
 hotel8=$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance"); hn8=$(SU -d hatamoto_demo_hn -c "select left(id,8) from hatamoto_instance")
@@ -561,6 +564,16 @@ nothing_left || fail "the setpriv run left something behind"
 REBUILD_EUID=0 DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-euid.out" 2>&1 && fail "a failed seed did not fail the rebuild (REBUILD_EUID alone)"
 grep -q "seed stand-in: failing on purpose" "$D/rb-euid.out" && [ ! -s "$D/setpriv.log" ] || { cat "$D/rb-euid.out"; fail "REBUILD_EUID without SETPRIV changed how the seed is started"; }
 nothing_left || fail "the REBUILD_EUID run left something behind"
+# a trailing slash on DEMO_DATA_TEMPLATE: the new data dir is template-data.new, not template-data/.new
+cp "$D/hotel/reset.env" "$D/hotel/slash.env"; echo "DEMO_DATA_TEMPLATE=$R/hotel/template-data/" >> "$D/hotel/slash.env"
+cat > "$D/seed-where" <<S
+#!/usr/bin/env bash
+echo "seed data: \$HATAMOTO_DATA"; exit 1
+S
+chmod +x "$D/seed-where"
+CFG=$D/hotel/slash.env DEMO_SEED_CMD="$D/seed-where" rebuild >"$D/rb-slash.out" 2>&1 && fail "the slash run did not fail"
+grep -q "seed data: $R/hotel/template-data.new\$" "$D/rb-slash.out" || { cat "$D/rb-slash.out"; fail "a trailing slash on DEMO_DATA_TEMPLATE changed the new data dir"; }
+nothing_left || fail "the slash run left something behind"
 ok "rebuild (as root): the seed server and the seed are both started through setpriv as DEMO_USER, with no new privileges"
 
 # a seed server that dies at start: its log tail reaches the journal without the connection string's password or a secret

@@ -77,6 +77,7 @@ name=${DEMO_DB#hatamoto_demo}; name=${name#_}
 if [ "$BLOG" = 1 ]; then [ -z "$name" ] || refuse "--blog is for the blog demo, this config is the demo '$name'"
 else [ "$KIT" = "$name" ] || refuse "--kit $KIT does not match this config's demo '${name:-<the blog demo>}'"; fi
 [ -n "${DEMO_DATA_TEMPLATE:-}" ] || refuse "DEMO_DATA_TEMPLATE is required for a rebuild"
+while [[ $DEMO_DATA_TEMPLATE == */ && $DEMO_DATA_TEMPLATE != / ]]; do DEMO_DATA_TEMPLATE=${DEMO_DATA_TEMPLATE%/}; done
 tpl=$DEMO_TEMPLATE_DB; new=${tpl}_new; prev=${tpl}_prev
 data_new=$DEMO_DATA_TEMPLATE.new; data_prev=$DEMO_DATA_TEMPLATE.prev
 ident='^[a-z][a-z0-9_]{0,62}$'
