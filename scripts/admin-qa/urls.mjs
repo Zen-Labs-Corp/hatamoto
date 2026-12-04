@@ -279,6 +279,7 @@ export const primaryScreens = () => inventory().filter((s) => s.primary);
 export const crawlIgnore = [
   { re: /^\/admin\/plugins\/[^/?]+\/settings$/, reason: "plugin settings need an installed plugin; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/settings\/import\/wordpress\/[^/?]+\/options$/, reason: "import options need a finished WordPress scan (see Not inventoried above)" },
+  { re: /^\/admin\/settings\/import\/wordpress\/[^/?]+\/look$/, reason: "needs a finished run; covered by import-look.mjs and Go goldens" },
   { re: /^\/admin\/plugins\/[^/?]+\/changesets\/\d+(\/preview)?$/, reason: "changeset pages need a staged changeset; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/plugins\/[^/?]+\/automatic$/, reason: "the Automatic updates tab needs a plugin that declares a standing approval; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/changesets\/\d+\/frame\/\d+\/[^/?]+$/, reason: "the changeset preview frame URL is one-time: a crawl would spend its ticket and a reload is a 404 by design" },

@@ -1,0 +1,139 @@
+{
+  "name": "ikigai",
+  "version": "0.0.1",
+  "description": "QA fixture declaring the import settings contract",
+  "settings_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "color_mode": {
+        "type": "string",
+        "enum": [
+          "light",
+          "dark",
+          "auto"
+        ],
+        "default": "light"
+      },
+      "header_layout": {
+        "type": "string",
+        "enum": [
+          "logo-left",
+          "centered",
+          "topbar",
+          "transparent"
+        ],
+        "default": "logo-left"
+      },
+      "footer_columns": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "default": 3
+      },
+      "blog_sidebar": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_primary": {
+        "type": "string",
+        "pattern": "^(#[0-9a-f]{6})?$",
+        "default": ""
+      },
+      "color_accent": {
+        "type": "string",
+        "pattern": "^(#[0-9a-f]{6})?$",
+        "default": ""
+      },
+      "color_text": {
+        "type": "string",
+        "pattern": "^(#[0-9a-f]{6})?$",
+        "default": ""
+      },
+      "color_background": {
+        "type": "string",
+        "pattern": "^(#[0-9a-f]{6})?$",
+        "default": ""
+      },
+      "color_header_bg": {
+        "type": "string",
+        "pattern": "^(#[0-9a-f]{6})?$",
+        "default": ""
+      },
+      "color_footer_bg": {
+        "type": "string",
+        "pattern": "^(#[0-9a-f]{6})?$",
+        "default": ""
+      },
+      "font_heading": {
+        "type": "string",
+        "enum": [
+          "system",
+          "inter",
+          "roboto",
+          "open-sans",
+          "lato",
+          "montserrat",
+          "poppins",
+          "source-sans-3",
+          "nunito",
+          "raleway",
+          "work-sans",
+          "merriweather",
+          "playfair-display",
+          "lora",
+          "libre-baskerville"
+        ],
+        "default": "system"
+      },
+      "font_body": {
+        "type": "string",
+        "enum": [
+          "system",
+          "inter",
+          "roboto",
+          "open-sans",
+          "lato",
+          "montserrat",
+          "poppins",
+          "source-sans-3",
+          "nunito",
+          "raleway",
+          "work-sans",
+          "merriweather",
+          "playfair-display",
+          "lora",
+          "libre-baskerville"
+        ],
+        "default": "system"
+      },
+      "container_width": {
+        "type": "string",
+        "enum": [
+          "narrow",
+          "normal",
+          "wide"
+        ],
+        "default": "normal"
+      },
+      "button_radius": {
+        "type": "string",
+        "enum": [
+          "square",
+          "soft",
+          "round"
+        ],
+        "default": "soft"
+      },
+      "density": {
+        "type": "string",
+        "enum": [
+          "comfortable",
+          "compact"
+        ],
+        "default": "comfortable"
+      }
+    }
+  }
+}
