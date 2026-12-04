@@ -2,7 +2,7 @@
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Import options" "Description" "Choose what comes across. You can run the import again later to pick up changes." "CSRF" $.CSRF}}
 {{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
 {{if .Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Error "Inline" true)}}{{end}}
-<form method="post" action="{{.Action}}" enctype="multipart/form-data" class="hm-stack">
+<form method="post" action="{{.Action}}" enctype="multipart/form-data" class="hm-stack" data-hm-dropzone>
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "Title" "Content" "ID" "opt-content" "Heading" "h2"}}<div class="hm-stack">
 <div class="hm-field"><fieldset class="hm-field__group"><legend class="hm-field__label">What to import</legend>
@@ -11,6 +11,14 @@
 </fieldset></div>
 {{template "hm/field" dict "ID" "menus" "Name" "menus" "Label" "Menus" "Control" "switch" "Value" "1" "Checked" .Menus}}
 {{template "hm/field" dict "ID" "drafts" "Name" "drafts" "Label" "Drafts and private content" "Control" "switch" "Value" "1" "Checked" .Drafts "Help" "Imported as drafts, including password-protected items."}}
+</div>{{template "hm/card-end"}}
+{{template "hm/card-start" dict "Title" "Forms" "ID" "opt-forms" "Heading" "h2"}}<div class="hm-stack">
+{{if .FormSources}}<dl class="hm-dl">{{range .FormSources}}<dt>{{.Plugin}}</dt><dd>{{if .Count}}{{.Count}} {{if eq .Count 1}}form{{else}}forms{{end}}, {{end}}{{.How}}</dd>
+{{end}}</dl>{{else}}<p class="hm-muted">No form plugin seen. Add export files below if the old site had forms.</p>{{end}}
+<p class="hm-field__label" id="form_files-label">Add form exports (optional)</p>
+{{template "hm/dropzone" (dict "ID" "form_files" "Name" "form_files" "Accept" ".json,.nff" "MaxMB" 1 "Help" "Gravity Forms, WPForms, Ninja Forms. Optional, up to 8 files of 1 MiB." "Compact" true "Optional" true "KeepSubmit" true "LabelledBy" "form_files-label")}}
+{{with .FormFileError}}<p class="hm-field__error" role="alert">{{.}}</p>{{end}}
+{{template "hm/field" dict "ID" "form_entries" "Name" "form_entries" "Label" "Also import past entries" "Control" "switch" "Value" "1" "Checked" .FormEntries "Help" "Copies names, emails and messages people sent. Kept by your form retention setting."}}
 </div>{{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Files" "ID" "opt-files" "Heading" "h2"}}
 {{template "hm/field" dict "ID" "media" "Name" "media" "Label" "Download images and files" "Control" "switch" "Value" "1" "Checked" .Media "Help" "Off: no file is copied, and images and attachments are left out of the text."}}

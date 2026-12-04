@@ -26,6 +26,13 @@ type Options struct {
 	// operator's own command line. Never bind it from request data and never
 	// restore it from a stored run's options.
 	AllowPrivate bool
+	// FormFiles are the spooled form export files to import. Memory only:
+	// never put it in Stored.
+	FormFiles []string
+	// FormEntries also copies the entries of the forms that offer them.
+	FormEntries bool
+	// NoForms skips the forms step.
+	NoForms bool
 	// Client downloads media; built from the site URL when nil (WXR).
 	Client *Client
 	// MediaConcurrency bounds parallel downloads; 0 means 4.
@@ -180,9 +187,14 @@ type Runner struct {
 	// relIDs maps source post ids to entity ids from the id map, for related
 	// items outside this run's selection; loaded on first use.
 	relIDs map[string]uuid.UUID
-	// formSlugs maps a Contact Form 7 id and 7-character hash to the slug of
-	// the imported form, for the shortcodes in bodies.
+	// formSlugs maps a form key ("cf7:7", "gf:3") to the slug of the imported
+	// form, for the shortcodes in bodies; Contact Form 7 also by bare id and hash.
 	formSlugs map[string]string
+	// ninjaUnbound counts Ninja Forms exports without a form id that could not
+	// be matched to a shortcode.
+	ninjaUnbound int
+	// mem is the id map kept in memory when there is no store (tests).
+	mem map[string]map[string]uuid.UUID
 	// acfWarns counts the ACF value warnings, which are capped.
 	acfWarns int
 }

@@ -116,7 +116,7 @@
 <li class="hm-steps__item"><span class="hm-steps__num" aria-hidden="true">6</span><span class="hm-steps__label">Pick your look</span></li>
 </ol><p class="hm-steps__count">Step 3 of 6</p></div>
 
-<form method="post" action="/admin/settings/import/wordpress/00000000-0000-4000-8000-000000000002/start" enctype="multipart/form-data" class="hm-stack">
+<form method="post" action="/admin/settings/import/wordpress/00000000-0000-4000-8000-000000000002/start" enctype="multipart/form-data" class="hm-stack" data-hm-dropzone>
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
 <section class="hm-card" id="opt-content" aria-labelledby="opt-content-title">
 <div class="hm-card__head"><h2 class="hm-card__title" id="opt-content-title">Content</h2></div>
@@ -125,6 +125,7 @@
 <label class="hm-field__check" for="type-post"><input class="hm-field__box" type="checkbox" id="type-post" name="types" value="post" checked><span>Posts (12)</span></label>
 <label class="hm-field__check" for="type-page"><input class="hm-field__box" type="checkbox" id="type-page" name="types" value="page" checked><span>Pages (5)</span></label>
 <label class="hm-field__check" for="type-portfolio"><input class="hm-field__box" type="checkbox" id="type-portfolio" name="types" value="portfolio" checked><span>Custom type portfolio (2)</span></label>
+<label class="hm-field__check" for="opt-forms-on"><input class="hm-field__box" type="checkbox" id="opt-forms-on" name="forms" value="1" checked><span>Forms</span></label>
 
 </fieldset></div>
 <div class="hm-field">
@@ -133,6 +134,20 @@
 <div class="hm-field">
 <label class="hm-field__check hm-switch" for="drafts"><input class="hm-field__box" type="checkbox" role="switch" id="drafts" name="drafts" value="1" checked aria-describedby="drafts-help"><span>Drafts and private content</span></label>
 <p class="hm-field__help" id="drafts-help">Imported as drafts, including password-protected items.</p>
+</div>
+</div></div></section>
+<section class="hm-card" id="opt-forms" aria-labelledby="opt-forms-title">
+<div class="hm-card__head"><h2 class="hm-card__title" id="opt-forms-title">Forms</h2></div>
+<div class="hm-card__body"><div class="hm-stack">
+<p class="hm-muted">No form plugin seen. Add export files below if the old site had forms.</p>
+<p class="hm-field__label" id="form_files-label">Add form exports (optional)</p>
+<label class="hm-dropzone hm-dropzone--compact" for="form_files" data-hm-dropzone-area><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span id="form_files-text">Drop files here, or <u>browse</u>.</span><span class="hm-field__help" id="form_files-help">Gravity Forms, WPForms, Ninja Forms. Optional, up to 8 files of 1 MiB.</span><input class="hm-visually-hidden" type="file" id="form_files" aria-labelledby="form_files-label form_files-text" name="form_files" multiple accept=".json,.nff" aria-describedby="form_files-help" data-hm-max-mb="1" data-hm-dropzone-keep-submit></label>
+<ul class="hm-dropzone__files" data-hm-dropzone-files role="list" aria-live="polite"></ul>
+<template data-hm-dropzone-tpl><button type="button" class="hm-btn hm-btn--ghost hm-btn--sm" data-hm-remove=""><span>Remove</span></button><button type="button" class="hm-btn hm-btn--ghost hm-btn--sm" data-hm-retry=""><span>Try again</span></button></template>
+
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="form_entries"><input class="hm-field__box" type="checkbox" role="switch" id="form_entries" name="form_entries" value="1" aria-describedby="form_entries-help"><span>Also import past entries</span></label>
+<p class="hm-field__help" id="form_entries-help">Copies names, emails and messages people sent. Kept by your form retention setting.</p>
 </div>
 </div></div></section>
 <section class="hm-card" id="opt-files" aria-labelledby="opt-files-title">

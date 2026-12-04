@@ -74,7 +74,11 @@ func itemStatus(it *Item) entity.EntityStatus {
 // body converts an item's HTML and rewrites its links. withEntities resolves
 // internal links to imported entities (the second pass).
 func (r *Runner) body(ctx context.Context, it *Item, withEntities bool) (string, Converted, RewriteStats) {
-	return r.bodyOf(ctx, it.Content, withEntities)
+	out, conv, st := r.bodyOf(ctx, it.Content, withEntities)
+	if !withEntities {
+		r.countFormRefs(conv)
+	}
+	return out, conv, st
 }
 
 // bodyHTML converts and rewrites an HTML value that is not an item body,

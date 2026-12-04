@@ -1,6 +1,7 @@
 package importjob
 
 import (
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/jsonx"
@@ -51,5 +52,29 @@ func TestOptionsTypesNilMeansAll(t *testing.T) {
 				t.Fatalf("kept %d items, want %d", len(d.Items), c.kept)
 			}
 		})
+	}
+}
+
+// Runs stored before the forms step have none of the form keys: forms stay on,
+// entries stay off, and the new keys are absent from the stored column until set.
+func TestStoredOptionsFormKeys(t *testing.T) {
+	var o Options
+	if err := jsonx.Unmarshal([]byte(`{"drafts":true,"media":true,"menus":true,"keep_patterns":false,"keep_edited":false,"no_seo_live":false}`), &o, jsonx.StoredLoose); err != nil {
+		t.Fatal(err)
+	}
+	if o.NoForms || o.FormEntries || o.FormFiles != 0 {
+		t.Fatalf("old options decoded to %+v, want forms on, entries off, no files", o)
+	}
+	b, err := jsonx.Marshal(Options{NoForms: true, FormEntries: true, FormFiles: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back Options
+	if err := jsonx.Unmarshal(b, &back, jsonx.StoredLoose); err != nil || !back.NoForms || !back.FormEntries || back.FormFiles != 2 {
+		t.Fatalf("form keys did not survive: %s -> %+v, %v", b, back, err)
+	}
+	b, _ = jsonx.Marshal(DefaultOptions())
+	if strings.Contains(string(b), "form") {
+		t.Fatalf("default options store form keys: %s", b)
 	}
 }

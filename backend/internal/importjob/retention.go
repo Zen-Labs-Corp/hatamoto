@@ -56,8 +56,18 @@ func (m *Manager) Sweep(ctx context.Context) (secrets, files int, err error) {
 		skip[id] = true
 	}
 	for _, e := range entries {
-		id, perr := uuid.Parse(strings.TrimSuffix(e.Name(), ".wxr"))
-		if perr != nil || !strings.HasSuffix(e.Name(), ".wxr") || skip[id] {
+		name, isDir := strings.CutSuffix(e.Name(), ".forms")
+		if isDir != e.IsDir() {
+			continue
+		}
+		if !isDir {
+			var ok bool
+			if name, ok = strings.CutSuffix(e.Name(), ".wxr"); !ok {
+				continue
+			}
+		}
+		id, perr := uuid.Parse(name)
+		if perr != nil || skip[id] {
 			continue
 		}
 		var last *time.Time
@@ -69,7 +79,7 @@ func (m *Manager) Sweep(ctx context.Context) (secrets, files int, err error) {
 		case last != nil && last.After(cutoff):
 			continue
 		}
-		if os.Remove(filepath.Join(m.cfg.SpoolDir, e.Name())) == nil {
+		if os.RemoveAll(filepath.Join(m.cfg.SpoolDir, e.Name())) == nil {
 			files++
 		}
 	}

@@ -1,0 +1,20 @@
+{
+  "id": 7,
+  "slug": "contact",
+  "title": "Contact",
+  "locale": "en_US",
+  "hash": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  "properties": {
+    "form": "<label>Your name\n[text* your-name]</label>\n<label>Your email\n[email* your-email]</label>\n<label>Message\n[textarea your-message]</label>\n[submit \"Send\"]",
+    "mail": {
+      "active": true,
+      "subject": "New message from [your-name] on [_site_title]",
+      "sender": "Sample Site <info@example.test>",
+      "recipient": "[_site_admin_email], office@example.com",
+      "body": "From: [your-name]\n\n[your-message]",
+      "additional_headers": "Reply-To: [your-email]\nCc: copy@example.com",
+      "use_html": false
+    },
+    "mail_2": {"active": false}
+  }
+}

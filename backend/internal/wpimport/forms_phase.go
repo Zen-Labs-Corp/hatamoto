@@ -4,15 +4,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/taxonomy"
 )
 
 // maxFormSlugTries is how many numbered slugs (slug-2, slug-3, ...) an
 // imported form tries before it fails.
 const maxFormSlugTries = 20
 
-// contentStep imports the Contact Form 7 forms, so the bodies can link to
+// contentStep imports the forms, so the bodies can link to
 // them, and then the items and their comments.
 func (r *Runner) contentStep(ctx context.Context) error {
 	if err := r.importForms(ctx); err != nil {
@@ -21,64 +28,222 @@ func (r *Runner) contentStep(ctx context.Context) error {
 	return r.importContentAndComments(ctx)
 }
 
-// importForms creates a Hatamoto form for each Contact Form 7 form of the
-// source. A form imported by an earlier run is kept as it is, never updated;
-// one that was deleted since is created again. A form that cannot be created
-// is reported and the step goes on; an unreadable id map stops it.
+// collectForms merges the form sources in order of preference: REST, export
+// files, WordPress export (Contact Form 7 first, then the other plugins). The
+// first source of a form key wins. Notes report export files that could not be
+// read; the run goes on without them. Forms rebuilt from public pages come
+// last, and only for references no other source supplies.
+func (r *Runner) collectForms(ctx context.Context) (forms []SourceForm, notes []string) {
+	seen := map[string]bool{}
+	add := func(list ...SourceForm) {
+		for _, sf := range list {
+			if k := formKey(sf.Plugin, sf.ID); !seen[k] {
+				seen[k] = true
+				forms = append(forms, sf)
+			}
+		}
+	}
+	via := func(v string) []SourceForm {
+		var out []SourceForm
+		for _, sf := range r.dump.Forms {
+			if sf.Via == v {
+				out = append(out, sf)
+			}
+		}
+		return out
+	}
+	add(via(ViaREST)...)
+	for _, path := range r.opts.FormFiles {
+		list, err := parseFormFile(path)
+		if err != nil {
+			notes = append(notes, fmt.Sprintf("Form export file %s was not imported: %v", filepath.Base(path), err))
+			continue
+		}
+		add(list...)
+	}
+	for _, f := range r.dump.CF7 {
+		add(cf7SourceForm(f, ViaWXR))
+	}
+	add(via(ViaWXR)...)
+	if n := r.bindNinjaIDs(forms); n != "" {
+		notes = append(notes, n)
+	}
+	have := map[string]bool{}
+	for _, sf := range forms {
+		have[formKey(sf.Plugin, sf.ID)] = true
+		if sf.Hash != "" {
+			have[formKey(sf.Plugin, sf.Hash)] = true
+		}
+	}
+	pages, pageNotes := r.pageForms(ctx, have)
+	add(pages...)
+	return forms, append(notes, pageNotes...)
+}
+
+// bindNinjaIDs gives a Ninja Forms export that has no form id the id of the
+// one [ninja_form id=N] reference no other form answers, so the shortcode is
+// replaced. With several candidates on either side there is no way to tell
+// which belongs to which (a Ninja export has no id and the page renders on
+// the client), so nothing is guessed: r.ninjaUnbound counts the exports left
+// and the report says so.
+func (r *Runner) bindNinjaIDs(forms []SourceForm) (note string) {
+	r.ninjaUnbound = 0
+	var idless []int
+	known := map[string]bool{}
+	for i, sf := range forms {
+		known[formKey(sf.Plugin, sf.ID)] = true
+		if sf.Plugin == PluginNinja && sf.NoID {
+			idless = append(idless, i)
+		}
+	}
+	if len(idless) == 0 {
+		return ""
+	}
+	var refs []string
+	seen := map[string]bool{}
+	if r.dump != nil {
+		for _, it := range r.dump.Items {
+			for _, ref := range scanFormRefs(it.Content) {
+				if ref.Plugin == PluginNinja && !known[ref.Key()] && !seen[ref.ID] {
+					seen[ref.ID] = true
+					refs = append(refs, ref.ID)
+				}
+			}
+		}
+	}
+	if len(idless) == 1 && len(refs) == 1 {
+		forms[idless[0]].ID = refs[0]
+		forms[idless[0]].NoID = false
+		return "The uploaded Ninja Forms export has no form id; it was matched to [ninja_form id=" + refs[0] + "], the only Ninja Forms shortcode on the site. Check it is the right form"
+	}
+	r.ninjaUnbound = len(idless)
+	if len(refs) == 0 {
+		return ""
+	}
+	sort.Strings(refs)
+	return "Ninja Forms shortcodes stay unresolved (id " + strings.Join(refs, ", ") + "): the uploaded export has no form id, so it cannot be matched to a form"
+}
+
+// parseFormFile reads one spooled export file.
+func parseFormFile(path string) ([]SourceForm, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return ParseFormExport(f)
+}
+
+// idMap reads the id map of a kind. Without a store (tests) it is the
+// in-memory map of the runner.
+func (r *Runner) idMap(ctx context.Context, kind string) (map[string]uuid.UUID, error) {
+	if r.st == nil {
+		return r.memMap(kind), nil
+	}
+	return r.st.All(ctx, kind)
+}
+
+// putID records an id-map entry, in memory without a store.
+func (r *Runner) putID(ctx context.Context, kind, key string, id uuid.UUID, hash string) error {
+	if r.st == nil {
+		r.memMap(kind)[key] = id
+		return nil
+	}
+	return r.st.Put(ctx, r.run.ID, kind, key, id, hash)
+}
+
+// memMap is the in-memory id map of a kind, used when there is no store.
+func (r *Runner) memMap(kind string) map[string]uuid.UUID {
+	if r.mem == nil {
+		r.mem = map[string]map[string]uuid.UUID{}
+	}
+	if r.mem[kind] == nil {
+		r.mem[kind] = map[string]uuid.UUID{}
+	}
+	return r.mem[kind]
+}
+
+// importForms creates a Hatamoto form for each form of the source. A form
+// imported by an earlier run is kept as it is, never updated; one that was
+// deleted since is created again. A form that cannot be created is reported
+// and the step goes on; an unreadable id map stops it.
 func (r *Runner) importForms(ctx context.Context) error {
-	if len(r.dump.CF7) == 0 {
+	if r.opts.NoForms {
 		return nil
 	}
-	res := &FormsResult{Found: len(r.dump.CF7)}
+	forms, notes := r.collectForms(ctx)
+	if len(forms) == 0 && len(notes) == 0 {
+		return nil
+	}
+	res := &FormsResult{Found: len(forms), Notes: notes}
 	r.res.Forms = res
-	if r.d.Forms == nil {
-		r.res.Warnings = append(r.res.Warnings, "Contact Form 7 forms not imported: no form service")
+	for _, n := range notes {
+		r.res.Errors = append(r.res.Errors, ItemError{Kind: "form", Err: n})
+	}
+	if len(forms) == 0 {
 		return nil
 	}
-	done, err := r.st.All(ctx, KindForm)
+	if r.d.Forms == nil {
+		r.res.Warnings = append(r.res.Warnings, "Forms not imported: no form service")
+		return nil
+	}
+	done, err := r.idMap(ctx, KindForm)
 	if err != nil {
 		return fmt.Errorf("read the imported forms: %w", err)
 	}
+	var entryDone map[string]uuid.UUID
+	if r.opts.FormEntries {
+		if entryDone, err = r.idMap(ctx, KindFormEntry); err != nil {
+			return fmt.Errorf("read the imported entries: %w", err)
+		}
+		r.entryNotes(forms)
+	}
 	slugs := map[string]string{}
-	for _, f := range r.dump.CF7 {
-		if id, ok := done[f.ID]; ok {
+	for _, sf := range forms {
+		if sf.Via == ViaPage && len(sf.Mapped.Fields) == 0 {
+			note := pageFormNote
+			if sf.Plugin == PluginNinja && r.ninjaUnbound > 0 {
+				note = ninjaUnboundNote
+			}
+			r.formFailed(sf, errors.New(note))
+			continue
+		}
+		if id, ok := lookupDone(done, sf); ok {
 			fm, err := r.d.Forms.GetForm(ctx, id)
 			if err == nil {
-				addFormSlug(slugs, f, fm.Slug)
+				addSourceFormSlug(slugs, sf, fm.Slug)
 				res.AlreadyImported++
-				res.Forms = append(res.Forms, FormResult{Title: f.Title, Slug: fm.Slug, Status: "already", Fields: len(fm.Fields)})
+				res.Forms = append(res.Forms, FormResult{
+					Title: sf.Title, Slug: fm.Slug, Status: "already", Fields: len(fm.Fields), Plugin: sf.Plugin, Via: sf.Via,
+				})
+				if r.opts.FormEntries {
+					if err := r.importEntries(ctx, fm, sf, entryDone, &res.Forms[len(res.Forms)-1]); err != nil {
+						return err
+					}
+				}
 				continue
 			}
 			if !errors.Is(err, form.ErrFormNotFound) {
-				r.formFailed(f, err)
+				r.formFailed(sf, err)
 				continue
 			}
 			// The owner deleted it: create it again.
 		}
-		m := MapCF7(f.Template)
-		fm, err := r.createForm(ctx, f, m)
+		fm, err := r.createForm(ctx, sf)
 		if err != nil {
-			r.formFailed(f, err)
+			r.formFailed(sf, err)
 			continue
 		}
-		if err := r.st.Put(ctx, r.run.ID, KindForm, f.ID, fm.ID, f.Hash); err != nil {
+		if err := r.putID(ctx, KindForm, formKey(sf.Plugin, sf.ID), fm.ID, sf.Hash); err != nil {
 			r.res.Warnings = append(r.res.Warnings, "id map: "+err.Error())
 		}
-		addFormSlug(slugs, f, fm.Slug)
+		addSourceFormSlug(slugs, sf, fm.Slug)
 		res.Created++
-		line := FormResult{Title: f.Title, Slug: fm.Slug, Status: "imported", Fields: len(fm.Fields)}
-		for _, d := range m.Dropped {
-			line.Dropped = append(line.Dropped, d+" dropped")
-		}
-		if m.Conditional {
-			line.Dropped = append(line.Dropped, "conditional rules not carried")
-		}
-		if len(line.Dropped) > 0 {
-			line.Status = "partly"
-		}
-		res.Forms = append(res.Forms, line)
-		if f.HasMail {
-			res.MailNotImported = true
+		res.Forms = append(res.Forms, createdFormResult(sf, fm))
+		if r.opts.FormEntries {
+			if err := r.importEntries(ctx, fm, sf, entryDone, &res.Forms[len(res.Forms)-1]); err != nil {
+				return err
+			}
 		}
 	}
 	if len(slugs) > 0 {
@@ -87,28 +252,78 @@ func (r *Runner) importForms(ctx context.Context) error {
 	return nil
 }
 
-// addFormSlug records the slug of an imported form under its CF7 id and hash.
-func addFormSlug(slugs map[string]string, f CF7Form, slug string) {
-	for _, k := range []string{f.ID, f.Hash} {
-		if k != "" {
+// createdFormResult is the report line of a form that was just created.
+func createdFormResult(sf SourceForm, fm *form.Form) FormResult {
+	m := sf.Mapped
+	line := FormResult{
+		Title: sf.Title, Slug: fm.Slug, Status: "imported", Fields: len(fm.Fields),
+		Plugin: sf.Plugin, Via: sf.Via, Notify: "site admin", Rules: m.Rules,
+	}
+	// The address is the site owner's, but a report is stored and shared, so it only says one was set.
+	if m.Settings.NotifyEmail != nil {
+		line.Notify = NotifyRecipient
+	}
+	for _, d := range m.Dropped {
+		line.Dropped = append(line.Dropped, d+" dropped")
+	}
+	if m.Conditional {
+		line.Dropped = append(line.Dropped, "conditional rules not carried")
+	}
+	line.Note = strings.Join(m.Notes, "; ")
+	if len(line.Dropped) > 0 || len(m.Notes) > 0 {
+		line.Status = "partly"
+	}
+	return line
+}
+
+// lookupDone finds the id of a form an earlier run imported. Contact Form 7
+// forms are also found under the bare id, the key older imports used.
+func lookupDone(done map[string]uuid.UUID, sf SourceForm) (uuid.UUID, bool) {
+	if id, ok := done[formKey(sf.Plugin, sf.ID)]; ok {
+		return id, true
+	}
+	if sf.Plugin == PluginCF7 {
+		id, ok := done[sf.ID]
+		return id, ok
+	}
+	return uuid.Nil, false
+}
+
+// addSourceFormSlug records the slug of an imported form under its form key
+// and hash key; Contact Form 7 forms also under the bare id and hash, which
+// bodies converted before this version used.
+func addSourceFormSlug(slugs map[string]string, sf SourceForm, slug string) {
+	for _, k := range []string{sf.ID, sf.Hash} {
+		if k == "" {
+			continue
+		}
+		slugs[formKey(sf.Plugin, k)] = slug
+		if sf.Plugin == PluginCF7 {
 			slugs[k] = slug
 		}
 	}
 }
 
 // formFailed reports a form that could not be imported.
-func (r *Runner) formFailed(f CF7Form, err error) {
-	r.res.Errors = append(r.res.Errors, ItemError{Kind: "form", ID: f.ID, Title: f.Title, Err: err.Error()})
-	r.res.Forms.Forms = append(r.res.Forms.Forms, FormResult{Title: f.Title, Status: "skipped", Note: "not imported: " + err.Error()})
+func (r *Runner) formFailed(sf SourceForm, err error) {
+	r.res.Errors = append(r.res.Errors, ItemError{Kind: "form", ID: sf.ID, Title: sf.Title, Err: err.Error()})
+	r.res.Forms.Forms = append(r.res.Forms.Forms, FormResult{
+		Title: sf.Title, Status: "skipped", Note: "not imported: " + err.Error(), Plugin: sf.Plugin, Via: sf.Via,
+	})
 }
 
 // createForm creates the form; a slug that is taken becomes slug-2, slug-3, ...
-// The form is active so [form slug=...] renders. Mail settings are not imported.
-func (r *Runner) createForm(ctx context.Context, f CF7Form, m CF7Mapped) (*form.Form, error) {
-	base := f.Slug
+// The form is active so [form slug=...] renders.
+func (r *Runner) createForm(ctx context.Context, sf SourceForm) (*form.Form, error) {
+	base := sf.Slug
 	if base == "" {
-		base = "form-" + f.ID
+		base = taxonomy.Slugify(sf.Title)
 	}
+	if base == "" {
+		base = "form-" + sf.ID
+	}
+	settings := sf.Mapped.Settings
+	settings.SubmitButtonText = sf.Mapped.Submit
 	var err error
 	for try := 1; try <= maxFormSlugTries; try++ {
 		slug := base
@@ -117,12 +332,22 @@ func (r *Runner) createForm(ctx context.Context, f CF7Form, m CF7Mapped) (*form.
 		}
 		var fm *form.Form
 		fm, err = r.d.Forms.CreateForm(ctx, &form.CreateFormInput{
-			Name: firstNonEmpty(f.Title, base), Slug: slug, Fields: m.Fields,
-			Settings: form.FormSettings{SubmitButtonText: m.Submit}, Status: form.StatusActive,
+			Name: firstNonEmpty(sf.Title, base), Slug: slug, Fields: sf.Mapped.Fields,
+			Settings: settings, Status: form.StatusActive,
 		})
 		if !errors.Is(err, form.ErrSlugAlreadyExists) {
 			return fm, err
 		}
 	}
 	return nil, err
+}
+
+// countFormRefs adds the form shortcodes replaced in one body to the report
+// and counts the body as a page with shortcodes.
+func (r *Runner) countFormRefs(conv Converted) {
+	if r.res == nil || r.res.Forms == nil || len(conv.FormRefs) == 0 {
+		return
+	}
+	r.res.Forms.ShortcodesReplaced += len(conv.FormRefs)
+	r.res.Forms.PagesWithShortcodes++
 }

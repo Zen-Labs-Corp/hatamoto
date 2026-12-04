@@ -140,7 +140,8 @@ func vcValue(span string, i int, noCloser map[vcKind]bool) (string, int) {
 type convertOpts struct {
 	media map[string]Media
 	raw   bool // the body is raw (paragraphs not wrapped yet)
-	// forms maps a Contact Form 7 id or hash to the slug of the imported form.
+	// forms maps an id-map key ("cf7:7", "gf:3") to the slug of the imported
+	// form; Contact Form 7 also by its bare id or hash.
 	forms map[string]string
 }
 
@@ -163,9 +164,10 @@ func WithMedia(byID map[string]Media) ConvertOption {
 	return func(o *convertOpts) { o.media = byID }
 }
 
-// WithForms lets Convert replace [contact-form-7] shortcodes with the form
-// shortcode of the imported form. byIDOrHash maps a CF7 post id or 7-character
-// hash to the form slug. Without it the shortcode is removed.
+// WithForms lets Convert replace form plugin shortcodes and rendered form
+// wrappers with the form shortcode of the imported form. byIDOrHash maps a
+// form key ("cf7:7", "gf:3", "wpforms:12", "ninja:5") to the form slug; a CF7
+// post id or 7-character hash alone also matches. Without it they are removed.
 func WithForms(byIDOrHash map[string]string) ConvertOption {
 	return func(o *convertOpts) { o.forms = byIDOrHash }
 }

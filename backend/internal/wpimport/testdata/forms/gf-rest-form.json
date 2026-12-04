@@ -1,0 +1,15 @@
+{
+  "id": "3",
+  "title": "Callback",
+  "button": {"type": "text", "text": "Call me"},
+  "fields": [
+    {"type": "text", "id": 1, "label": "Your name", "isRequired": true},
+    {"type": "phone", "id": 2, "label": "Phone", "isRequired": true},
+    {"type": "radio", "id": 3, "label": "Time", "choices": [{"text": "Morning", "value": "am"}, {"text": "Evening", "value": "pm"}]},
+    {"type": "text", "id": 4, "label": "Best number", "conditionalLogic": {"actionType": "show", "logicType": "all", "rules": [{"fieldId": 3, "operator": "isnot", "value": "pm"}]}}
+  ],
+  "notifications": {
+    "n1": {"id": "n1", "isActive": true, "toType": "email", "to": "{admin_email}", "subject": "Callback request from {Your name:1}", "message": "{all_fields}"}
+  },
+  "confirmations": {"c1": {"id": "c1", "isDefault": true, "type": "message", "message": "We will call you."}}
+}

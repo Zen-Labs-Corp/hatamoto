@@ -1,10 +1,14 @@
 package admin
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,7 +31,7 @@ type ImportService interface {
 	Begin(ctx context.Context, actor importjob.Actor, src importjob.Source) (uuid.UUID, error)
 	Get(ctx context.Context, id uuid.UUID) (*importjob.Run, error)
 	Recent(ctx context.Context, limit int) ([]importjob.Run, error)
-	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile) error
+	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error
 	Resume(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, cred *importjob.Source) error
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
 }
@@ -36,9 +40,9 @@ const (
 	importBase = "/settings/import/wordpress"
 	// importBodyLimit bounds an import form: the export file and a little more.
 	importBodyLimit = importjob.MaxWXRBytes + 1<<20
-	// importFormLimit bounds the options and cancel forms: the
-	// optional settings file and a little more.
-	importFormLimit = wpimport.MaxSEOFileBytes + 1<<20
+	// importFormLimit bounds the options and cancel forms: the optional
+	// settings file, the optional form exports and a little more.
+	importFormLimit = wpimport.MaxSEOFileBytes + wpimport.MaxFormFiles*wpimport.MaxFormFileBytes + 1<<20
 	// pollEvery is how often the progress panel asks again (htmx), and how
 	// often a browser without JS reloads the page.
 	pollSeconds = 3
@@ -78,7 +82,7 @@ func limitImportBody(prefix string) func(http.Handler) http.Handler {
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, prefix+importBase) {
 				limit, msg := int64(importBodyLimit), fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", importjob.MaxWXRBytes>>20)
 				if strings.HasSuffix(r.URL.Path, "/start") || strings.HasSuffix(r.URL.Path, "/cancel") || strings.HasSuffix(r.URL.Path, "/look") {
-					limit, msg = importFormLimit, fmt.Sprintf("That upload is too large. The settings file can be up to %d MiB.", wpimport.MaxSEOFileBytes>>20)
+					limit, msg = importFormLimit, fmt.Sprintf("That upload is too large. Settings files up to %d MiB, form exports up to %d MiB each.", wpimport.MaxSEOFileBytes>>20, wpimport.MaxFormFileBytes>>20)
 				}
 				if r.ContentLength > limit {
 					http.Error(w, msg, http.StatusRequestEntityTooLarge)
@@ -449,10 +453,13 @@ type importScanData struct {
 	Detected     []countRow // unused label/value pairs are rendered by name below
 	SEO          string
 	Shortcodes   []countRow
-	Low          []noteRow
-	MoreLow      int
-	OptionsURL   string
-	StartURL     string
+	FormSources  []formSourceView
+	// OtherForms names the form plugins found that cannot be imported; their markup is removed.
+	OtherForms []string
+	Low        []noteRow
+	MoreLow    int
+	OptionsURL string
+	StartURL   string
 }
 
 func seoName(s string) string {
@@ -531,7 +538,7 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		return
 	}
 	d := importScanData{Steps: importStepList(1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
-		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options"}
+		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
 	if d.Existing {
 		d.ModeTitle = "This site already has content"
 	} else {
@@ -577,6 +584,64 @@ type optionRow struct {
 	Checked                bool
 }
 
+// formSourceView is one form plugin found on the old site: its name, how many
+// forms it has and how they are read.
+type formSourceView struct {
+	Plugin string
+	Count  int
+	How    string
+}
+
+func formPluginName(p string) string {
+	switch p {
+	case wpimport.PluginCF7:
+		return "Contact Form 7"
+	case wpimport.PluginGF:
+		return "Gravity Forms"
+	case wpimport.PluginWPForms:
+		return "WPForms"
+	case wpimport.PluginNinja:
+		return "Ninja Forms"
+	}
+	return p
+}
+
+// otherFormPlugins lists the form plugins whose markup the import removes: the
+// ones the scan found that have no form source.
+func otherFormPlugins(rep *wpimport.Report) []string {
+	known := map[string]bool{}
+	for _, fs := range rep.FormSources {
+		known[formPluginName(fs.Plugin)] = true
+	}
+	var out []string
+	for _, name := range rep.Forms {
+		if !known[name] {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// formSourceViews words the scan's form plugins for the scan and options pages.
+func formSourceViews(src []wpimport.FormSource) []formSourceView {
+	out := make([]formSourceView, 0, len(src))
+	for _, fs := range src {
+		how := "needs an export file"
+		if fs.Plugin == wpimport.PluginCF7 {
+			// Contact Form 7 has no export upload.
+			how = "add an application password, or include Contact Forms in the WordPress export"
+		}
+		switch fs.Via {
+		case wpimport.ViaREST:
+			how = "read with the app password"
+		case wpimport.ViaWXR:
+			how = "in the export file"
+		}
+		out = append(out, formSourceView{Plugin: formPluginName(fs.Plugin), Count: fs.Count, How: how})
+	}
+	return out
+}
+
 type importOptionsData struct {
 	Steps    []ui.Step
 	Run      *importjob.Run
@@ -591,21 +656,28 @@ type importOptionsData struct {
 	SEO          bool
 	SEOPlugin    string
 	SEOFileError string
-	Patterns     []ui.RadioCardItem
-	Pattern      string // the WordPress structure as a URL pattern ("" when none)
-	Error        string
-	Action       string
-	Back         string
+	// FormSources are the form plugins found; FormEntries the switch for
+	// copying past entries.
+	FormSources []formSourceView
+	FormEntries bool
+	// FormFileError the refusal of an uploaded form export.
+	FormFileError string
+	Patterns      []ui.RadioCardItem
+	Pattern       string // the WordPress structure as a URL pattern ("" when none)
+	Error         string
+	Action        string
+	Back          string
 }
 
-func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg, fileErr string) {
+func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg, fileErr, formErr string) {
 	rep := run.Report
 	if rep == nil {
 		a.ErrorBack(w, r, http.StatusConflict, "Scan first", "This import has no scan report yet.", a.runURL(run.ID), "Back to the import")
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr,
+	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr,
+		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
 	want := map[string]bool{}
 	for _, t := range o.Types {
@@ -628,6 +700,15 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 	for _, t := range custom {
 		add(t, "Custom type "+t, rep.CustomTypes[t])
 	}
+	forms := 0
+	for _, fs := range rep.FormSources {
+		forms += fs.Count
+	}
+	label := "Forms"
+	if forms > 0 {
+		label = fmt.Sprintf("Forms (%d)", forms)
+	}
+	d.Types = append(d.Types, optionRow{ID: "opt-forms-on", Name: "forms", Label: label, Value: "1", Checked: !o.NoForms})
 	keep := o.KeepPatterns || existing || rep.PermalinkPattern == ""
 	d.Patterns = []ui.RadioCardItem{
 		{Value: "wordpress", Title: "Use the WordPress URL structure", Description: "Most old addresses keep working as they are.", Checked: !keep},
@@ -648,7 +729,7 @@ func (a *Admin) handleImportOptions(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
-	a.renderImportOptions(w, r, http.StatusOK, run, run.Options, "", "")
+	a.renderImportOptions(w, r, http.StatusOK, run, run.Options, "", "", "")
 }
 
 func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
@@ -661,7 +742,7 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(err), "")
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(err), "", "")
 		return
 	}
 	valid := map[string]bool{"post": run.Report.Posts > 0, "page": run.Report.Pages > 0}
@@ -678,17 +759,24 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 	o := importjob.Options{
 		Types: types, Drafts: r.PostFormValue("drafts") != "", Menus: r.PostFormValue("menus") != "", Media: r.PostFormValue("media") != "",
 		KeepPatterns: r.PostFormValue("patterns") == "keep" || existing, KeepEdited: r.PostFormValue("keep_edited") != "", NoSEOLive: r.PostFormValue("seo_live") == "",
+		NoForms: r.PostFormValue("forms") == "", FormEntries: r.PostFormValue("form_entries") == "1",
 	}
 	if len(types) == 0 {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "Choose at least one kind of content to import.", "")
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "Choose at least one kind of content to import.", "", "")
 		return
 	}
 	seo, fileErr := readSEOFile(r)
 	if fileErr != "" {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", fileErr)
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", fileErr, "")
 		return
 	}
-	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, seo)
+	forms, formErr := readFormFiles(r)
+	o.FormFiles = len(forms)
+	if formErr != "" {
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", "", formErr)
+		return
+	}
+	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, seo, forms)
 	if a.importActionFailed(w, r, run.ID, err) {
 		return
 	}
@@ -713,6 +801,56 @@ func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
 		return nil, seoFileRefused
 	}
 	return seo, ""
+}
+
+var (
+	formFileRefused = fmt.Sprintf("That is not a supported form export. Use a Gravity Forms, WPForms or Ninja Forms export (.json or .nff), up to %d MiB each and at most %d files.", wpimport.MaxFormFileBytes>>20, wpimport.MaxFormFiles)
+	formFileTooBig  = fmt.Sprintf("That form export is larger than %d MiB, more than any Gravity Forms, WPForms or Ninja Forms export should be.", wpimport.MaxFormFileBytes>>20)
+)
+
+// readFormFiles validates the optional form exports of the options form: the
+// extension, the size and a full parse. The refusal is a fixed sentence: the
+// file's content and name are never echoed. The bytes go on to the spool only.
+func readFormFiles(r *http.Request) ([]importjob.FormUpload, string) {
+	if r.MultipartForm == nil {
+		return nil, ""
+	}
+	var hdrs []*multipart.FileHeader
+	for _, h := range r.MultipartForm.File["form_files"] {
+		if h.Filename != "" {
+			hdrs = append(hdrs, h)
+		}
+	}
+	if len(hdrs) > wpimport.MaxFormFiles {
+		return nil, formFileRefused
+	}
+	var out []importjob.FormUpload
+	for _, h := range hdrs {
+		ext := strings.ToLower(path.Ext(h.Filename))
+		if ext != ".json" && ext != ".nff" {
+			return nil, formFileRefused
+		}
+		if h.Size > wpimport.MaxFormFileBytes {
+			return nil, formFileTooBig
+		}
+		f, err := h.Open()
+		if err != nil {
+			return nil, formFileRefused
+		}
+		b, err := io.ReadAll(io.LimitReader(f, wpimport.MaxFormFileBytes+1))
+		_ = f.Close()
+		if err != nil {
+			return nil, formFileRefused
+		}
+		if len(b) > wpimport.MaxFormFileBytes {
+			return nil, formFileTooBig
+		}
+		if _, err := wpimport.ParseFormExport(bytes.NewReader(b)); err != nil {
+			return nil, formFileRefused
+		}
+		out = append(out, importjob.FormUpload{Ext: ext, Data: b})
+	}
+	return out, ""
 }
 
 // importActionFailed answers a Start, Resume or Cancel error; it reports
@@ -921,6 +1059,8 @@ func newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
 				v.Lines = append(v.Lines, extraLineView{"Imported", "success", l.Label, l.Detail})
 			case wpimport.LinePartly:
 				v.Lines = append(v.Lines, extraLineView{"Partly", "warning", l.Label, l.Detail})
+			case wpimport.LineReplaced:
+				v.Lines = append(v.Lines, extraLineView{"Replaced", "success", l.Label, l.Detail})
 			case wpimport.LineSkipped:
 				v.Lines = append(v.Lines, extraLineView{"Skipped", "neutral", l.Label, l.Detail})
 			default:

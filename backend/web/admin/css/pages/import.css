@@ -4,3 +4,5 @@
 /* One source card at a time. The rules need :has() and a checked radio, so a browser without :has() or without the checked radio shows both cards. */
 .hm-import__source:has(#kind-0:checked) #wxr-card,
 .hm-import__source:has(#kind-1:checked) #rest { display: none; }
+/* Report detail lines are prose: break at spaces, and inside a word only when one is wider than the column (.hm-dl dd in content.css breaks anywhere). */
+.hm-import__lines dd { word-break: normal; overflow-wrap: break-word; }

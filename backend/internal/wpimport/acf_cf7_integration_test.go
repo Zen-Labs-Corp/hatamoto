@@ -39,6 +39,8 @@ type acfEnv struct {
 	host  string
 	dump  *Dump
 	store *Store
+	// opts are the options of the run; AllowPrivate is always on.
+	opts Options
 }
 
 // newACFEnv parses fixture for a fresh local host. dropSchemas names the
@@ -104,7 +106,9 @@ func newACFEnv(t *testing.T, fixture string, dropSchemas ...string) *acfEnv {
 // run imports the dump once: schemas, media, forms, items and the second pass.
 func (e *acfEnv) run() *Runner {
 	e.t.Helper()
-	r, err := NewRunner(e.d, e.store, e.dump, Options{AllowPrivate: true})
+	opts := e.opts
+	opts.AllowPrivate = true
+	r, err := NewRunner(e.d, e.store, e.dump, opts)
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -396,7 +400,7 @@ func importCF7(t *testing.T, clash bool) {
 
 	r1 := e.run()
 	fr := r1.res.Forms
-	if fr == nil || fr.Found != 2 || fr.Created != 2 || !fr.MailNotImported {
+	if fr == nil || fr.Found != 2 || fr.Created != 2 || fr.MailNotImported {
 		t.Fatalf("forms result = %+v", fr)
 	}
 	if got := e.count(`SELECT count(*) FROM hatamoto_forms`); got != baseForms+2 {
@@ -427,8 +431,8 @@ func importCF7(t *testing.T, clash bool) {
 			t.Fatal(err)
 		}
 		slugs[f.Slug] = f
-		if f.Settings.NotifyEmail != nil {
-			t.Errorf("form %s has a notify address", f.Slug)
+		if f.Settings.NotifyEmail == nil || *f.Settings.NotifyEmail != "info@example.test" {
+			t.Errorf("form %s notify = %v, want the CF7 recipient", f.Slug, f.Settings.NotifyEmail)
 		}
 	}
 	if slugs[wantSlug] == nil || slugs["quote-request"] == nil || len(slugs) != 2 {

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"reflect"
 	"sort"
 	"strings"
@@ -27,14 +28,15 @@ func init() {
 
 // fakeImport is an ImportService over fixed runs.
 type fakeImport struct {
-	mu       sync.Mutex
-	runs     map[uuid.UUID]*importjob.Run
-	began    []importjob.Source
-	started  []importjob.Options
-	seoFiles []*wpimport.SEOFile
-	resumed  []*importjob.Source
-	cancels  int
-	err      error
+	mu          sync.Mutex
+	runs        map[uuid.UUID]*importjob.Run
+	began       []importjob.Source
+	started     []importjob.Options
+	seoFiles    []*wpimport.SEOFile
+	formUploads [][]importjob.FormUpload
+	resumed     []*importjob.Source
+	cancels     int
+	err         error
 }
 
 func (f *fakeImport) Begin(_ context.Context, _ importjob.Actor, src importjob.Source) (uuid.UUID, error) {
@@ -63,11 +65,12 @@ func (f *fakeImport) Recent(context.Context, int) ([]importjob.Run, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].ID.String() < out[j].ID.String() })
 	return out, nil
 }
-func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile) error {
+func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.started = append(f.started, o)
 	f.seoFiles = append(f.seoFiles, seo)
+	f.formUploads = append(f.formUploads, forms)
 	return nil
 }
 func (f *fakeImport) Resume(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, c *importjob.Source) error {
@@ -173,11 +176,25 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 			Note: "nested repeaters and flexible content inside rows are stored as text"},
 		{Group: "Sections", Label: "Map", Type: "google_map", Target: "page", Status: "skipped", Note: "a property map of another type exists; field skipped"},
 	}}
-	acfRes.Forms = &wpimport.FormsResult{Found: 2, MailNotImported: true, Forms: []wpimport.FormResult{
-		{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5},
-		{Title: "Quote request", Slug: "quote-request", Status: "partly", Fields: 4, Dropped: []string{"1 conditional rule not carried"}},
-	}}
+	acfRes.Forms = &wpimport.FormsResult{Found: 3, Created: 3, ShortcodesReplaced: 7, PagesWithShortcodes: 6, EntriesCreated: 14,
+		Notes: []string{"Entries are only copied for Gravity Forms."}, Forms: []wpimport.FormResult{
+			{Title: "Contact", Slug: "contact", Status: "imported", Fields: 5, Plugin: wpimport.PluginCF7, Via: wpimport.ViaREST, Notify: "site admin"},
+			{Title: "Quote request", Slug: "quote-request", Status: "partly", Fields: 4, Plugin: wpimport.PluginGF, Via: wpimport.ViaExport, Notify: wpimport.NotifyRecipient, Rules: 2, Entries: 14,
+				Dropped: []string{"1 conditional rule not carried"}},
+			{Title: "Newsletter", Slug: "newsletter", Status: "imported", Fields: 2, Plugin: wpimport.PluginWPForms, Via: wpimport.ViaWXR, Notify: "site admin"},
+		}}
 	acfDone.Result = &acfRes
+	// A scanned run that found three form plugins joins the fixtures before its page.
+	formsScanned := *f.runs[ids["scanned"]]
+	formsScanned.ID = uuid.MustParse("00000000-0000-4000-8000-00000000000b")
+	formsRep := *formsScanned.Report
+	formsRep.FormSources = []wpimport.FormSource{
+		{Plugin: wpimport.PluginCF7, Count: 2, Via: wpimport.ViaREST},
+		{Plugin: wpimport.PluginGF, Count: 2, Via: wpimport.ViaREST},
+		{Plugin: wpimport.PluginWPForms, Count: 1, Via: wpimport.ViaExport},
+	}
+	formsScanned.Report = &formsRep
+	f.runs[formsScanned.ID] = &formsScanned
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -186,6 +203,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"scan-existing", "/admin/settings/import/wordpress/" + ids["existing"].String()},
 		{"options", "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options"},
 		{"options-existing", "/admin/settings/import/wordpress/" + ids["existing"].String() + "/options"},
+		{"options-forms", "/admin/settings/import/wordpress/" + formsScanned.ID.String() + "/options"},
 		{"running", "/admin/settings/import/wordpress/" + ids["running"].String()},
 		{"report", "/admin/settings/import/wordpress/" + ids["done"].String()},
 		{"report-existing", "/admin/settings/import/wordpress/" + existingDone.ID.String()},
@@ -365,9 +383,15 @@ func TestImportStartOptions(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("start: %d", rec.Code)
 	}
-	want := importjob.Options{Types: []string{"post", "page"}, Menus: true, Media: true, KeepPatterns: true}
+	want := importjob.Options{Types: []string{"post", "page"}, Menus: true, Media: true, KeepPatterns: true, NoForms: true}
 	if len(f.started) != 1 || !reflect.DeepEqual(f.started[0], want) {
 		t.Errorf("options %+v, want %+v", f.started, want)
+	}
+	// Forms on, entries on: only booleans reach the options.
+	g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token",
+		url.Values{"types": {"post"}, "forms": {"1"}, "form_entries": {"1"}}, nil)
+	if got := f.started[len(f.started)-1]; got.NoForms || !got.FormEntries || got.FormFiles != 0 {
+		t.Errorf("forms options %+v", got)
 	}
 	// Nothing chosen: the form comes back.
 	rec = g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token", url.Values{"menus": {"1"}}, nil)
@@ -418,7 +442,7 @@ func TestImportResumeAndCancel(t *testing.T) {
 	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
 	rec = httptest.NewRecorder()
 	g.h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rec.Body.String(), "settings file") {
+	if rec.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rec.Body.String(), "Settings files") {
 		t.Errorf("oversized start: %d %s", rec.Code, rec.Body.String())
 	}
 	// Resume re-uploads the export, so it keeps the WXR cap: a body past the
@@ -679,6 +703,86 @@ func TestImportStartSEOFile(t *testing.T) {
 	}
 }
 
+// formUpload is one file of the options form's form_files input.
+type formUpload struct{ name, body string }
+
+// importStartForms posts the options form with form export files.
+func importStartForms(g *rig, id uuid.UUID, files ...formUpload) *httptest.ResponseRecorder {
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("_csrf", csrfValue)
+	_ = mw.WriteField("types", "post")
+	_ = mw.WriteField("forms", "1")
+	for _, fu := range files {
+		part, _ := mw.CreateFormFile("form_files", fu.name)
+		_, _ = part.Write([]byte(fu.body))
+	}
+	_ = mw.Close()
+	req := httptest.NewRequest("POST", "/admin/settings/import/wordpress/"+id.String()+"/start", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+	rec := httptest.NewRecorder()
+	g.h.ServeHTTP(rec, req)
+	return rec
+}
+
+// The options template words the form file caps by hand; they must follow the real ones.
+func TestImportOptionsFormFileCapsMatch(t *testing.T) {
+	if wpimport.MaxFormFileBytes != 1<<20 || wpimport.MaxFormFiles != 8 {
+		t.Fatalf("caps changed to %d bytes, %d files: update the options.html help and data-hm-max-mb", wpimport.MaxFormFileBytes, wpimport.MaxFormFiles)
+	}
+}
+
+func TestImportStartFormFiles(t *testing.T) {
+	g, f, ids := importRig(t)
+	gf, err := os.ReadFile("../wpimport/testdata/forms/gf-export.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := importStartForms(g, ids["scanned"], formUpload{"contact.json", string(gf)}); rec.Code != http.StatusSeeOther {
+		t.Fatalf("valid export: %d", rec.Code)
+	}
+	if len(f.started) != 1 || f.started[0].FormFiles != 1 || f.started[0].FormEntries || f.started[0].NoForms {
+		t.Fatalf("options %+v", f.started)
+	}
+	if up := f.formUploads[0]; len(up) != 1 || up[0].Ext != ".json" || string(up[0].Data) != string(gf) {
+		t.Errorf("uploads %+v", f.formUploads)
+	}
+	// No file: the run starts without any.
+	if rec := importStartForms(g, ids["scanned"]); rec.Code != http.StatusSeeOther || len(f.formUploads[1]) != 0 {
+		t.Fatalf("no files: %d", rec.Code)
+	}
+	secret := "<html>SECRET-BODY</html>"
+	nine := make([]formUpload, wpimport.MaxFormFiles+1)
+	for i := range nine {
+		nine[i] = formUpload{"f.json", string(gf)}
+	}
+	refused := map[string][]formUpload{
+		"html as json": {{"a.json", secret}},
+		"wrong ext":    {{"a.txt", string(gf)}},
+		"too many":     nine,
+		"oversized":    {{"a.json", `{"x":"` + strings.Repeat("a", wpimport.MaxFormFileBytes) + `"}`}},
+	}
+	for name, files := range refused {
+		rec := importStartForms(g, ids["scanned"], files...)
+		body := rec.Body.String()
+		want := "not a supported form export"
+		if name == "oversized" {
+			want = "larger than 1 MiB"
+		}
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, want) {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+		if strings.Contains(body, "SECRET-BODY") {
+			t.Errorf("%s: the page echoes the file", name)
+		}
+	}
+	if len(f.started) != 2 {
+		t.Errorf("a refused file still started a run: %d", len(f.started))
+	}
+}
+
 func TestImportOptionsShowTheDetectedPlugin(t *testing.T) {
 	g, f, ids := importRig(t)
 	rep := *f.runs[ids["scanned"]].Report
@@ -692,10 +796,43 @@ func TestImportOptionsShowTheDetectedPlugin(t *testing.T) {
 	}
 }
 
+func TestImportOptionsFormsCard(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginGF, Count: 2, Via: wpimport.ViaExport}}
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/options", "owner-token", nil, nil).Body.String()
+	for _, want := range []string{`id="opt-forms"`, "Forms (2)", "Gravity Forms", "needs an export file", `name="form_files"`, "Add form exports (optional)", `aria-labelledby="form_files-label form_files-text"`, `name="form_entries"`, "Also import past entries", "<span>Start the import</span>", "data-hm-dropzone>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("options page lacks %q", want)
+		}
+	}
+	if strings.Contains(body, `id="form_entries" name="form_entries" value="1" checked`) {
+		t.Error("past entries are on by default")
+	}
+}
+
 func TestEveryImportPhaseHasALabel(t *testing.T) {
 	for _, p := range importjob.Phases {
 		if phaseLabels[p] == "" {
 			t.Errorf("phase %q has no label", p)
 		}
+	}
+}
+
+func TestImportScanListsUnsupportedFormPluginsAndCF7Hint(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.Forms = []string{"Contact Form 7", "Formidable"}
+	rep.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginCF7, Count: 1, Via: wpimport.ViaExport}}
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Formidable: form markup is removed", "add an application password"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("scan page lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "Contact Form 7 (1): needs an export file") || strings.Contains(body, "Contact Form 7: form markup is removed") {
+		t.Error("Contact Form 7 is a form source, not an unsupported plugin, and has no export upload")
 	}
 }

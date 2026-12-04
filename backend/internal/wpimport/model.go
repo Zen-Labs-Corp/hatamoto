@@ -51,6 +51,12 @@ type Dump struct {
 	// Design is the raw design data of the active theme; nil when the source
 	// could not read it (no application password, WXR).
 	Design *DesignInput
+	// Forms holds the forms of Gravity Forms, WPForms and Ninja Forms, and
+	// the Contact Form 7 forms read over REST. Entries are never kept here.
+	Forms []SourceForm `json:"forms,omitempty"`
+	// FormNeedsExport lists the plugins whose forms need an export file
+	// because the REST API refused the credentials.
+	FormNeedsExport []string `json:"form_needs_export,omitempty"`
 	// Warnings are non-fatal problems met while reading.
 	Warnings []string
 }

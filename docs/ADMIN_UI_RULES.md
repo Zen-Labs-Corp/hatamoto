@@ -587,6 +587,8 @@ Partial: `hm/dropzone`. Contract: `components.json` key `dropzone`.
 
 Rules: every file upload uses `hm/dropzone` (media dialog, `/media/new`, picker with `Compact`). It wraps a real file input, so it works without JS. The border is neutral at rest; accent is only for `--over` and focus. Choosing or dropping files only lists them in `data-hm-dropzone-files`; it never submits. A rejected file shows an inline error and is left out. Never hand-write a drop area.
 
+Params `Optional` and `KeepSubmit` (both off by default, so existing pages do not change): `Optional` drops `required` from the input, for a drop area inside a larger form where the files are not needed; `KeepSubmit` stops `js/content.js` from relabelling the form's submit button to "Upload N files", for a form whose submit does more than upload.
+
 ### Save state
 
 Partial: `hm/savestate`. Contract: `components.json` key `savestate`.

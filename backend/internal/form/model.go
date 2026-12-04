@@ -272,6 +272,9 @@ type CreateSubmissionInput struct {
 	Status string `json:"-"`
 	// Attribution is set by the server from the classified hm_attr field.
 	Attribution *Attribution `json:"-"`
+	// CreatedAt backdates an imported submission; zero means now. Set by
+	// importers, never read from a request body.
+	CreatedAt time.Time `json:"-"`
 }
 
 // UpdateSubmissionInput represents input for updating a submission.

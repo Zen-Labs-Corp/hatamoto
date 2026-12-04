@@ -59,10 +59,16 @@ func cf7FromWXR(w wxrItem) CF7Form {
 	if len(hash) > 7 {
 		hash = hash[:7]
 	}
-	return CF7Form{
+	f := CF7Form{
 		ID: w.fields["post_id"], Hash: hash, Slug: w.fields["post_name"], Title: htmlText(w.fields["title"]),
 		Template: w.meta["_form"], HasMail: strings.TrimSpace(w.meta["_mail"]) != "",
 	}
+	if set, err := phpUnserialize(w.meta["_mail"]); err == nil {
+		if _, ok := set.(*phpArray); ok {
+			f.Mail = cf7MailFromMap(func(k string) string { return phpText(set, k) }, phpGet(set, "active"))
+		}
+	}
+	return f
 }
 
 type acfDefNode struct {

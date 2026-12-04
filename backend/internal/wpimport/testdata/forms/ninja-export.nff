@@ -1,0 +1,20 @@
+{
+  "settings": {"title": "Contact us", "key": "", "default_label_pos": "above"},
+  "fields": [
+    {"id": 11, "settings": {"type": "textbox", "label": "Your name", "key": "your_name", "required": 1, "placeholder": "Jane Doe"}},
+    {"id": 12, "settings": {"type": "email", "label": "Email", "key": "email", "required": 1}},
+    {"id": 13, "settings": {"type": "listselect", "label": "Topic", "key": "topic", "options": [{"label": "Sales", "value": "sales"}, {"label": "Support", "value": "support"}]}},
+    {"id": 14, "settings": {"type": "textarea", "label": "Message", "key": "message", "conditions": [{"when": "topic"}]}},
+    {"id": 15, "settings": {"type": "checkbox", "label": "I accept the terms", "key": "terms"}},
+    {"id": 16, "settings": {"type": "total", "label": "Total", "key": "total"}},
+    {"id": 17, "settings": {"type": "recaptcha", "label": "Captcha", "key": "captcha"}},
+    {"id": 18, "settings": {"type": "submit", "label": "Send message", "key": "submit"}}
+  ],
+  "actions": [
+    {"settings": {"type": "email", "label": "Receipt", "to": "{field:email}", "email_subject": "Thanks", "active": 1}},
+    {"settings": {"type": "email", "label": "Notification", "to": "{system:admin_email}, team@example.com", "email_subject": "New message from {field:your_name} {field:all_fields}", "reply_to": "{field:email}", "active": 1}},
+    {"settings": {"type": "email", "label": "Off", "to": "x@example.com", "active": 0}},
+    {"settings": {"type": "successmessage", "success_msg": "<p>Thanks, we will reply soon.</p>", "active": 1}},
+    {"settings": {"type": "redirect", "redirect_url": "/thank-you", "active": 1}}
+  ]
+}

@@ -66,3 +66,17 @@ func TestComponentsJSListensForPageshowOnWindow(t *testing.T) {
 		t.Error("the danger card must re-sync on window pageshow")
 	}
 }
+
+// A dropzone form that keeps its own submit button (a plain POST such as the import options)
+// has no htmx request to lock the button, so the shared submit guard must still cover it.
+func TestComponentsJSGuardsKeepSubmitDropzoneForms(t *testing.T) {
+	t.Parallel()
+
+	src := readComponentsJS(t)
+	if strings.Contains(src, "[data-hm-dropzone],") {
+		t.Error("the submit guard must not skip every [data-hm-dropzone] form")
+	}
+	if !strings.Contains(src, "[data-hm-dropzone]:not(:has([data-hm-dropzone-keep-submit]))") {
+		t.Error("the submit guard must skip only dropzone forms without data-hm-dropzone-keep-submit")
+	}
+}
