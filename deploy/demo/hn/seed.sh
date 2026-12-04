@@ -124,7 +124,25 @@ hn_gap() {
 # The stored value of one hn setting (empty when absent or when psql is not there).
 hn_setting() {
   command -v psql >/dev/null 2>&1 || return 0
-  psql "$DATABASE_URL" -XAt -c "select coalesce(settings->>'$1','') from hatamoto_plugin_settings where plugin='hn'" 2>/dev/null
+  hn_psql -c "select coalesce(settings->>'$1','') from hatamoto_plugin_settings where plugin='hn'" 2>/dev/null
+}
+
+# hn_psql ARGS...: psql on DATABASE_URL (the strict shape demo-seed-kit.sh checked), the password in the
+# environment and not in the arguments, which any local user can read from the process list.
+hn_psql() {
+  local rest=${DATABASE_URL#*://} cred hostport db user pass port e
+  cred=${rest%%@*}; rest=${rest#*@}; hostport=${rest%%/*}; db=${rest#*/}
+  user=${cred%%:*}; pass=""; [ "$cred" = "$user" ] || pass=${cred#*:}
+  pass=$(printf '%b' "${pass//%/\\x}")
+  case "$hostport" in
+    \[*\]*) port=${hostport##*]}; hostport=${hostport%"$port"}; hostport=${hostport#[}; hostport=${hostport%]}; port=${port#:} ;;
+    *:*) port=${hostport##*:}; hostport=${hostport%:*} ;;
+    *) port="" ;;
+  esac
+  e=(PGPASSWORD="$pass" PGHOST="$hostport" PGUSER="$user" PGDATABASE="${db%%\?*}")
+  [ -z "$port" ] || e+=(PGPORT="$port")
+  [[ $db != *sslmode=* ]] || e+=(PGSSLMODE="${db##*sslmode=}")
+  env "${e[@]}" psql -X -A -t "$@"
 }
 
 # Puts submit_per_hour back (once); used by the EXIT trap and at the end of seed_content.

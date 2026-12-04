@@ -508,8 +508,8 @@ ok "drop-stale-roles.sql: a live id is refused, hn's ids are dropped, hotel's ro
 # (hn's databases are gone here; hotel's live database, template, $hotel8 and its hand-made plugin role are intact.)
 SEEDP=$((APP+21))
 printf 'DEMO_SEED_PORT=%s\nDEMO_PG_SOCKET=%s\n' "$SEEDP" "$SOCK" >> "$D/hotel/reset.env"
-rebuild() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-hotel" DEMO_REBUILD_LOCK="$D/rlock-hotel" \
-  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="$BIN" bash $here/rebuild.sh --config "${CFG:-$D/hotel/reset.env}" ${KITARGS---kit hotel} "$@"; }
+rebuild() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=${RB_CURL:-true} DEMO_LOCK="$D/lock-hotel" DEMO_REBUILD_LOCK="$D/rlock-hotel" \
+  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="${RB_BIN:-$BIN}" bash $here/rebuild.sh --config "${CFG:-$D/hotel/reset.env}" ${KITARGS---kit hotel} "$@"; }
 # the stand-ins use what rebuild.sh gives the seed (BASE, HATAMOTO_DATA); CURL=true skips rebuild.sh's own wait, so they wait themselves
 cat > "$D/seed-fail" <<'S'
 #!/usr/bin/env bash
@@ -543,6 +543,21 @@ grep -q "seed stand-in: failing on purpose" "$D/rb-fail.out" || { cat "$D/rb-fai
   && [ "$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")" != "" ] \
   && [ ! -e "$R/hotel/template-data/rebuilt" ] && nothing_left || { cat "$D/rb-fail.out"; fail "a failed rebuild left changes"; }
 ok "rebuild: a failed seed fails the run and keeps the old template and live database; no _new database, hba line, data dir or seed server is left"
+
+# a seed server that dies at start: its log tail reaches the journal without the connection string's password or a secret
+# (the fake secrets are made up here, so no literal in this file looks like one)
+sec1=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec2=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec3=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n')
+cat > "$D/serve-dies" <<S
+#!/usr/bin/env bash
+echo "level=ERROR msg=\\"cannot connect\\" dsn=postgresql://hatamoto_demo_hotel:$sec1@127.0.0.1:5442/x?sslmode=disable"
+echo "SESSION_SECRET=$sec2 api_key: $sec3"
+exit 1
+S
+chmod +x "$D/serve-dies"
+RB_CURL=false RB_BIN="$D/serve-dies" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-dies.out" 2>&1 && fail "a seed server that died did not fail the rebuild"
+grep -q "did not come up" "$D/rb-dies.out" && grep -q "cannot connect" "$D/rb-dies.out" && ! grep -q "$sec1\\|$sec2\\|$sec3" "$D/rb-dies.out" || { cat "$D/rb-dies.out"; fail "the seed server's log tail is missing or shows a secret"; }
+nothing_left || fail "a dead seed server left something behind"
+ok "rebuild: a seed server that dies at start fails the run; the log tail shows no password or secret"
 
 # a config reset.sh refuses is refused by rebuild.sh too, and nothing is created
 cp "$D/hotel/reset.env" "$D/hotel/bad.env"; echo "DEMO_UNIT=hatamoto-demo@hn.service" >> "$D/hotel/bad.env"
@@ -692,6 +707,19 @@ print(len(d), n[-1])
 PY
 )
 ok "hn stories.json: ${st% *} items, last ${st#* }"
+
+# ---- hn seed hook: psql gets the password from the environment, never on its command line ----------------------
+mkdir "$D/fakebin"; cat > "$D/fakebin/psql" <<'FP'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$FAKE_PSQL_OUT"; printf 'PGPASSWORD=%s PGHOST=%s PGPORT=%s PGUSER=%s PGDATABASE=%s PGSSLMODE=%s\n' "${PGPASSWORD-}" "${PGHOST-}" "${PGPORT-}" "${PGUSER-}" "${PGDATABASE-}" "${PGSSLMODE-}" >> "$FAKE_PSQL_OUT"
+echo 3
+FP
+chmod +x "$D/fakebin/psql"
+got=$(PATH="$D/fakebin:$PATH" FAKE_PSQL_OUT="$D/fake-psql.out" DATABASE_URL='postgresql://hatamoto_demo_hn:pa%40ss-w0rd@127.0.0.1:5442/hatamoto_demo_hn_template_new?sslmode=disable' \
+  bash -c 'die() { echo "$*" >&2; exit 2; }; BASE=http://127.0.0.1:1; . "$1"; hn_setting submit_per_hour' _ $here/hn/seed.sh) || fail "the hn hook's hn_setting"
+[ "$got" = 3 ] && ! grep -q 'pa%40ss\|pa@ss\|postgresql:' <(head -1 "$D/fake-psql.out") \
+  && grep -qx 'PGPASSWORD=pa@ss-w0rd PGHOST=127.0.0.1 PGPORT=5442 PGUSER=hatamoto_demo_hn PGDATABASE=hatamoto_demo_hn_template_new PGSSLMODE=disable' "$D/fake-psql.out" || { cat "$D/fake-psql.out"; fail "the hn hook puts the database password on psql's command line, or reads the URL wrong"; }
+ok "hn seed hook: psql reads the password from PGPASSWORD (decoded), host/port/user/database from the environment; none of it in the arguments"
 
 # ---- Caddy blocks: each validates, and answers with the right headers ------------------------------------
 if [ -n "$CADDY" ]; then

@@ -164,7 +164,8 @@ for _ in $(seq 1 60); do
   "${CURL:-curl}" -fsS -o /dev/null --max-time 3 "http://127.0.0.1:$seed_port/health" 2>/dev/null && { up=1; break; }
   sleep 1
 done
-[ "$up" = 1 ] || { tail -n 20 "$tmp/serve.log" >&2; die "the seed server did not come up on port $seed_port; the old template keeps serving"; }
+# the log can quote a connection string or a secret: those never go to the journal
+[ "$up" = 1 ] || { tail -n 20 "$tmp/serve.log" | sed -E -e 's#(://[^:/@ ]*:)[^@ ]*@#\1***@#g' -e 's/((password|passwd|secret|token|key)[a-z_]*[=:] *)[^ ,;"]+/\1***/Ig' >&2; die "the seed server did not come up on port $seed_port; the old template keeps serving"; }
 if [ -n "${DEMO_SEED_CMD:-}" ]; then
   ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; bash -c "$DEMO_SEED_CMD" ) || die "the seed failed; the old template keeps serving"
 elif [ "$BLOG" = 1 ]; then
