@@ -217,9 +217,13 @@ it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`),
    instance's id, so its plugin roles go too.
 
 Any temporary `pg_hba.conf` line a killed run (SIGKILL, power loss) left behind is removed by its marker at
-the start of the next run. The seed server listens on loopback and logs in with the demo's published owner
-password, so another local process could reach it while the rebuild runs; it can do no more than the demo
-user, which is what the server runs as (not root, no new privileges). The `psql` call of the hn seed hook
+the start of the next run. For the length of the seed, the seed server listens on loopback (`API_PORT` + 100, or `DEMO_SEED_PORT`)
+with the demo's published owner login, as the demo user (not root, no new privileges), and not in demo
+mode. The template's owner password has to be the published one, because the seed and the live demo's login
+use the same credentials, so the window cannot be closed with a per-run password. This is an accepted
+risk: a process on the box that is already compromised could sign in during the window and change
+`<template>_new`, and every hourly reset then restores that change for a week; it cannot do more than the demo
+user can. The `psql` call of the hn seed hook
 takes the password from `PGPASSWORD`, never from the command line, and a seed server that fails to start has
 its log tail printed with connection-string passwords and secrets masked.
 
