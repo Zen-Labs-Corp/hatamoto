@@ -276,6 +276,5 @@ while it posts and puts the old value back on every way out, and it pins item 1,
 refused or misnumbered story ends the seed with an error, so a weekly rebuild then keeps the old template.
 The pace between writes is `HN_SEED_PAUSE` seconds (default 2).
 
-What the `hn` and `hotel` demos cannot show: the hotel has no online check-in (the guest's link exists
-only in the pre-arrival email, and a demo sends none) and no paid checkout (its rate plan is pay at the
-hotel; the payment keys are placeholders, as a demo makes no outbound request).
+What the `hn` and `hotel` demos cannot show: paid checkout (the hotel's rate plan is pay at the hotel,
+and a demo makes no outbound request, so no payment keys are set).

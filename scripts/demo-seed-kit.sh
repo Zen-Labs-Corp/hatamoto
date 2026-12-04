@@ -115,4 +115,5 @@ for p in "${VERIFY_PATHS[@]}"; do
   s=$(curl -s -o /dev/null -w '%{http_code}' "$BASE$p"); echo "GET $p $s"
   [ "$s" = 200 ] || die "$p answered $s"
 done
+echo "verify: ${#VERIFY_PATHS[@]}/${#VERIFY_PATHS[@]} paths 200"
 echo "demo-seed-kit: done. Sign in at $BASE/admin/login as $EMAIL"
