@@ -12,4 +12,6 @@ type Dropzone struct {
 	Optional bool
 	// KeepSubmit stops the script from relabelling the submit button.
 	KeepSubmit bool
+	// LabelledBy is the id of a visible heading that names the input.
+	LabelledBy string
 }
