@@ -1,0 +1,16 @@
+{
+  "settings": {
+    "color": {
+      "palette": {
+        "default": [
+          {"slug": "black", "color": "#000000", "name": "Black"},
+          {"slug": "vivid-red", "color": "#cf2e2e", "name": "Vivid red"}
+        ]
+      }
+    }
+  },
+  "styles": {
+    "color": {"background": "#ffffff", "text": "#000000"},
+    "elements": {"button": {"color": {"background": "#32373c", "text": "#ffffff"}}}
+  }
+}

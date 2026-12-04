@@ -32,7 +32,9 @@ func (r *Runner) importDesign(ctx context.Context) error {
 	in := r.dump.Design
 	var p designprofile.Profile
 	var src []string
-	if in != nil && len(in.GlobalStyles) > 0 {
+	// A classic theme answers the global styles route with the core defaults of
+	// WordPress, not with its own look, so only a block theme is trusted here.
+	if in != nil && in.BlockTheme && len(in.GlobalStyles) > 0 {
 		gp, n, err := ProfileFromGlobalStyles(in.GlobalStyles, in.UserStyles)
 		if err != nil {
 			notes("the theme's global styles could not be read")

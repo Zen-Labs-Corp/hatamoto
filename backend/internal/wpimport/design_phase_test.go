@@ -155,3 +155,26 @@ func TestImportDesignRefusesAnotherOrigin(t *testing.T) {
 		t.Errorf("design %+v warnings %v", r.res.Design, r.res.Warnings)
 	}
 }
+
+// A classic theme still gets the core default global styles from WordPress; those
+// must not override what the pages and stylesheets say.
+func TestImportDesignIgnoresCoreDefaultGlobalStylesOfAClassicTheme(t *testing.T) {
+	var hits []string
+	srv := designSiteServer(t, &hits)
+	r := seoTestRunner(t, srv.URL, Options{SkipMedia: true})
+	r.dump.Design = &DesignInput{ThemeSlug: "astra", ThemeName: "Astra", BlockTheme: false,
+		GlobalStyles: readDesignFixture(t, "classic-core-defaults/global-styles.json")}
+	if err := r.importDesign(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	d := r.res.Design
+	if d == nil {
+		t.Fatal("no design")
+	}
+	if d.Profile.Colors.Primary != "#1e6fd9" || d.Profile.Colors.Background == "#ffffff" && d.Profile.Colors.Text == "#000000" {
+		t.Errorf("core defaults overrode the site: %+v", d.Profile.Colors)
+	}
+	if strings.Contains(d.Source, "global-styles") {
+		t.Errorf("source %q", d.Source)
+	}
+}
