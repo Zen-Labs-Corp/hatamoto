@@ -1,0 +1,117 @@
+package wpimport
+
+import (
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"hatamoto.dev/core/internal/designprofile"
+)
+
+func staticFixture(t *testing.T, dir string) (StaticPage, designprofile.Profile, []string) {
+	t.Helper()
+	base, _ := url.Parse("http://old.example.test/")
+	pg := ParseHomepage(readDesignFixture(t, dir+"/home.html"), base)
+	p, notes := ProfileFromStatic(pg, []string{string(readDesignFixture(t, dir+"/style.css"))})
+	return pg, p, notes
+}
+
+func TestStaticAstraFixture(t *testing.T) {
+	pg, p, _ := staticFixture(t, "classic-astra")
+	if pg.ThemeSlug != "astra" || p.ThemeSlug != "astra" || p.Theme != "Astra" {
+		t.Errorf("theme slug %q profile %q/%q", pg.ThemeSlug, p.ThemeSlug, p.Theme)
+	}
+	if len(pg.Stylesheets) != 1 || !strings.Contains(pg.Stylesheets[0], "/themes/astra/style.css") {
+		t.Errorf("only the same-origin stylesheet is kept: %v", pg.Stylesheets)
+	}
+	if pg.LogoURL != "http://old.example.test/wp-content/uploads/logo.png" || pg.IconURL != "http://old.example.test/wp-content/uploads/icon-32.png" {
+		t.Errorf("logo %q icon %q", pg.LogoURL, pg.IconURL)
+	}
+	if p.Header != "logo-left" || p.FooterColumns != 3 || p.Sidebar {
+		t.Errorf("header %q footer %d sidebar %v", p.Header, p.FooterColumns, p.Sidebar)
+	}
+	c := p.Colors
+	if c.Primary != "#1e6fd9" || c.Accent != "#f59e0b" || c.Text != "#1f2937" || c.Background != "#ffffff" {
+		t.Errorf("colours %+v", c)
+	}
+	if p.BodyFont.Family != "Inter" || p.BodyFont.Provider != "google" || p.HeadingFont.Family != "Merriweather" {
+		t.Errorf("fonts body %+v heading %+v", p.BodyFont, p.HeadingFont)
+	}
+	if p.ContainerPx != 1240 || p.ButtonRadiusPx != 4 || !p.ButtonRadiusSet {
+		t.Errorf("container %d radius %d", p.ContainerPx, p.ButtonRadiusPx)
+	}
+}
+
+func TestStaticGeneratePressFixture(t *testing.T) {
+	pg, p, notes := staticFixture(t, "classic-generatepress")
+	if !pg.Adobe || p.ThemeSlug != "generatepress" {
+		t.Errorf("adobe %v slug %q", pg.Adobe, p.ThemeSlug)
+	}
+	if p.Header != "centered" || p.FooterColumns != 4 {
+		t.Errorf("header %q footer %d", p.Header, p.FooterColumns)
+	}
+	if p.BodyFont != (designprofile.Font{Family: "Proxima Nova", Provider: "adobe"}) {
+		t.Errorf("body font %+v", p.BodyFont)
+	}
+	if p.Colors.Primary != "#1e6fd9" || p.Colors.Accent != "#f59e0b" || p.Colors.Text != "#1f2937" {
+		t.Errorf("colours %+v", p.Colors)
+	}
+	if !p.ButtonRadiusSet || p.ButtonRadiusPx != 0 {
+		t.Errorf("a detected 0px radius must be kept: %d/%v", p.ButtonRadiusPx, p.ButtonRadiusSet)
+	}
+	if p.ContainerPx != 1200 {
+		t.Errorf("container %d (a percentage inside @media is not px)", p.ContainerPx)
+	}
+	if pg.IconURL != "http://old.example.test/favicon.ico" {
+		t.Errorf("icon %q", pg.IconURL)
+	}
+	_ = notes
+}
+
+func TestStaticPresetFillsGapsOnly(t *testing.T) {
+	// No stylesheet read: everything not in the markup comes from the preset.
+	base, _ := url.Parse("http://old.example.test/")
+	pg := ParseHomepage(readDesignFixture(t, "classic-astra/home.html"), base)
+	p, notes := ProfileFromStatic(pg, nil)
+	preset, _ := designprofile.PresetFor("astra")
+	if p.Colors.Primary != preset.Profile.Colors.Primary || p.Header != "logo-left" || len(notes) != 1 {
+		t.Errorf("preset fill: %+v notes %v", p, notes)
+	}
+}
+
+func TestStaticChildThemeUsesTemplatePreset(t *testing.T) {
+	base, _ := url.Parse("http://old.example.test/")
+	pg := ParseHomepage([]byte(`<link rel="stylesheet" href="/wp-content/themes/shop-child/style.css">`), base)
+	css := "/*\nTheme Name: Shop Child\nTemplate: astra\n*/\nbody{color:#222}"
+	p, _ := ProfileFromStatic(pg, []string{css})
+	if p.ThemeSlug != "shop-child" || p.Theme != "Astra" || p.Colors.Text != "#222222" || p.FooterColumns != 3 {
+		t.Errorf("child theme profile %+v", p)
+	}
+}
+
+func TestStaticHostileInputIsBounded(t *testing.T) {
+	base, _ := url.Parse("http://old.example.test/")
+	start := time.Now()
+	ParseHomepage([]byte(strings.Repeat("<div", 700_000)), base)
+	ParseHomepage([]byte("<header class=\""+strings.Repeat("a ", 2<<20)), base)
+	for name, css := range map[string]string{
+		"comments":   strings.Repeat("/*", 600_000),
+		"nested":     strings.Repeat("/*/**/", 200_000),
+		"braces":     strings.Repeat("{", 1<<20),
+		"at-rules":   strings.Repeat("@media a{", 100_000),
+		"selectors":  strings.Repeat("a{}", 300_000),
+		"var-cycle":  ":root{--a:var(--b);--b:var(--a)} body{color:var(--a)}",
+		"unclosed":   "body{color:red",
+		"font-face":  strings.Repeat("@font-face{", 100_000),
+		"keyframes":  "@keyframes x{0%{a:b}",
+		"huge-value": "body{color:" + strings.Repeat("rgb(", 400_000) + "}",
+	} {
+		pg := StaticPage{}
+		ProfileFromStatic(pg, []string{css})
+		_ = name
+	}
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("hostile input took %v", d)
+	}
+}

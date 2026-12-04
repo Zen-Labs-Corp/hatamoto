@@ -12,7 +12,7 @@ func TestLazyRegexpsCompile(t *testing.T) {
 		"acfDateRe": acfDateRe, "acfEmailRe": acfEmailRe, "acfKeyRe": acfKeyRe, "acfNumberRe": acfNumberRe, "acfRowKeyRe": acfRowKeyRe,
 		"attrPairRe": attrPairRe, "blankLinesRe": blankLinesRe, "blockStart": blockStart,
 		"canonicalRe": canonicalRe, "captionImg": captionImg, "captionRe": captionRe,
-		"commentRe": commentRe, "cssLengthRe": cssLengthRe, "presetPipeRe": presetPipeRe, "presetVarRe": presetVarRe, "embedSCRe": embedSCRe, "linkTagRe": linkTagRe,
+		"commentRe": commentRe, "classAttrRe": classAttrRe, "colorTokenRe": colorTokenRe, "cssLengthRe": cssLengthRe, "imgTagRe": imgTagRe, "secondaryIDRe": secondaryIDRe, "templateHdrRe": templateHdrRe, "themePathRe": themePathRe, "varCallRe": varCallRe, "presetPipeRe": presetPipeRe, "presetVarRe": presetVarRe, "embedSCRe": embedSCRe, "linkTagRe": linkTagRe,
 		"metaContentRE": metaContentRE, "metaTagRe": metaTagRe, "shortcodeRe": shortcodeRe,
 		"tagRe": tagRe, "titleRe": titleRe, "twitterURLRE": twitterURLRE,
 		"vcKeyRe": vcKeyRe, "vcIframeSrcRe": vcIframeSrcRe, "vcRawPairRe": vcRawPairRe, "vcTagRe": vcTagRe, "vimeoRe": vimeoRe, "youtubeRe": youtubeRe,
