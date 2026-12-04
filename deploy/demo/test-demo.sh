@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
-for f in $here/reset.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
+for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
 CADDY=${REAL_CADDY:-$(command -v caddy || true)}
@@ -40,6 +40,7 @@ HBA=$PGDEMO/pg_hba.conf
 sed -i '1i host  hatamoto_demo_template  hatamoto_demo  127.0.0.1/32  scram-sha-256' "$HBA"
 # the unit passes the port and the socket directory on the command line; so does this test
 "$PG_BIN/pg_ctl" -D "$PGDEMO" -o "-p $PORT -k $SOCK" -l "$D/pg.log" -w start >/dev/null
+can_connect() { SU -c "select has_database_privilege('$1','$2','CONNECT')"; } # can_connect ROLE DB -> t|f
 SU() { "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -At -v ON_ERROR_STOP=1 "$@"; }
 AS() { # AS ROLE PASSWORD DB sql...
   local r=$1 p=$2 db=$3; shift 3; PGPASSWORD=$p "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U "$r" -d "$db" -X -At "$@"; }
@@ -67,6 +68,10 @@ env -u DEMO_APP_PASSWORD -u DEMO_RESET_PASSWORD "$PG_BIN/psql" -h "$SOCK" -p "$P
 PGPASSWORD=$DEMO_APP_PASSWORD "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U hatamoto_demo -d hatamoto_demo_template -X -At -c "select 1" >/dev/null 2>&1 || fail "the re-run changed the demo role's password"
 PGPASSWORD=$DEMO_RESET_PASSWORD "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U hatamoto_demo_reset -d postgres -X -At -c "select 1" >/dev/null 2>&1 || fail "the re-run changed the reset role's password"
 ok "setup.sql runs twice; the second run keeps the passwords"
+SU -c "create role nopriv nologin" >/dev/null
+[ "$(can_connect nopriv hatamoto_demo_template)" = f ] && [ "$(can_connect hatamoto_demo_reset hatamoto_demo_template)" = t ] || fail "setup.sql: CONNECT on the template is not revoked from PUBLIC"
+SU -c "drop role nopriv" >/dev/null
+ok "setup.sql revokes CONNECT on the template from PUBLIC; the reset role keeps it"
 DEMO_ROTATE_PASSWORDS=1 DEMO_APP_PASSWORD= DEMO_RESET_PASSWORD= "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -f $here/setup.sql 2>&1 | grep -q "set DEMO_APP_PASSWORD" && ok "setup.sql refuses empty passwords when it must set them"
 attrs=$(SU -c "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls from pg_roles where rolname like 'hatamoto_demo%' order by 1")
 [ "$attrs" = $'hatamoto_demo|f|f|f|f|f\nhatamoto_demo_reset|f|f|t|f|f' ] || fail "role attributes: $attrs"
@@ -148,7 +153,7 @@ case "\$1" in
 esac
 STUB
 chmod +x "$D/systemctl"
-reset() { SYSTEMCTL="$D/systemctl" PSQL="${PSQL:-$PG_BIN/psql}" DEMO_LOCK="$D/lock" bash $here/reset.sh --config "${CFG:-$D/reset.env}" "$@"; }
+reset() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL="${PSQL:-$PG_BIN/psql}" DEMO_LOCK="$D/lock" bash $here/reset.sh --config "${CFG:-$D/reset.env}" "$@"; }
 
 # ---- dry run: checks pass, nothing changes -----------------------------------------------------
 echo sentinel > "$R/data/sentinel"
@@ -175,6 +180,11 @@ ok "the seeded pages are served with an enforcing CSP and contain no inline scri
 [ "$(SU -c "select shobj_description(oid,'pg_database') from pg_database where datname='hatamoto_demo'")" = hatamoto-demo ] || fail "demo database comment"
 [ "$(SU -c "select pg_get_userbyid(datdba) from pg_database where datname='hatamoto_demo'")" = hatamoto_demo ] || fail "owner"
 ok "real run: database recreated from the template, data dir restored, service started, healthy"
+SU -c "create role nopriv nologin" >/dev/null
+[ "$(can_connect nopriv hatamoto_demo)" = f ] && [ "$(can_connect hatamoto_demo hatamoto_demo)" = t ] && [ "$(can_connect hatamoto_demo_reset hatamoto_demo)" = t ] || fail "the reset did not set CONNECT on the demo database"
+SU -c "drop role nopriv" >/dev/null
+SU -c "select datacl from pg_database where datname='hatamoto_demo'" | grep -qE '(^\{|,)=[A-Za-z]*c[A-Za-z]*/' && fail "the demo database still grants CONNECT to PUBLIC"
+ok "the reset leaves CONNECT to the owner and the reset role only (no CONNECT for PUBLIC in datacl)"
 
 # ---- vandalism disappears on the next run; a second run is safe ---------------------------------
 DATABASE_URL=$APP_URL HATAMOTO_DATA=$R/data "$BIN" entity create --schema post --name "Vandal" --slug vandal --publish >/dev/null 2>&1 || fail "could not vandalise"
@@ -194,6 +204,8 @@ grep -q "dropping plugin role hm_p_${id8}_vandalplug" "$D/dry2.out" && [ "$(SU -
 reset >"$D/run2.out" 2>&1 || { cat "$D/run2.out"; fail "second reset"; }
 [ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${id8}_vandalplug'")" = 0 ] || { cat "$D/run2.out"; fail "the orphaned plugin role survived the reset"; }
 [ "$(SU -c "select count(*) from pg_roles where rolname in ('hm_p_deadbeef_other','hm_p_${id8}_byhand')")" = 2 ] || fail "the reset dropped a role that is not this database's plugin role"
+[ "$(can_connect hm_p_${id8}_byhand hatamoto_demo)" = t ] && [ "$(can_connect hm_p_deadbeef_other hatamoto_demo)" = f ] || fail "the reset must re-grant CONNECT to this instance's plugin roles only"
+SU -c "revoke connect on database hatamoto_demo from hm_p_${id8}_byhand" >/dev/null
 SU -c "drop role hm_p_deadbeef_other; drop role hm_p_${id8}_byhand" >/dev/null
 ok "orphaned plugin roles are dropped by the reset; other roles are left alone"
 [ "$(AS hatamoto_demo "$DEMO_APP_PASSWORD" hatamoto_demo -c "select count(*) from hatamoto_entities where slug='vandal'")" = 0 ] && [ ! -e "$R/data/uploads/vandal.txt" ] || fail "changes survived the reset"
@@ -241,14 +253,20 @@ refused "DEMO_DB is the main database" DEMO_DB=hatamoto_core_fake
 refused "DEMO_DB not a demo name" DEMO_DB=postgres
 refused "DEMO_DB differs from the service's DATABASE_URL" DEMO_DB=hatamoto_demo_other
 refused "template equals the database" DEMO_TEMPLATE_DB=hatamoto_demo
+DEMO_ALLOW_USER_MISMATCH= refused "DEMO_USER of another demo" DEMO_USER=hatamoto-demo-hotel
+refused "DEMO_UNIT of another demo" DEMO_UNIT=hatamoto-demo@hn.service
+refused "the blog demo with another demo's login role" DEMO_OWNER_ROLE=hatamoto_demo_hn
+refused "the blog demo with another demo's service env" DEMO_APP_ENV=/etc/hatamoto-demo/hn/demo.env
+refused "the blog demo with another demo's template data dir" DEMO_DATA_TEMPLATE=$R/hn/template-data
 refused "data dir /opt/hatamoto" DEMO_DATA_DIR=/opt/hatamoto/data
 refused "data dir outside the demo root" DEMO_DATA_DIR=$D
 refused "data dir with .." DEMO_DATA_DIR=$R/data/../../etc
 refused "data dir differs from the service's HATAMOTO_DATA" DEMO_DATA_DIR=$R/template-data
 rm "$R/data/.hatamoto-demo"; refused "data dir without the marker"; touch "$R/data/.hatamoto-demo"
 SU -c "create database hatamoto_demo_decoy" >/dev/null
-sed "s#/hatamoto_demo?#/hatamoto_demo_decoy?#" "$D/demo.env" > "$D/decoy.env"
-refused "a database without the demo comment" DEMO_APP_ENV=$D/decoy.env DEMO_DB=hatamoto_demo_decoy
+mkdir -p "$D/decoy" "$R/decoy/template-data"; sed "s#/hatamoto_demo?#/hatamoto_demo_decoy?#" "$D/demo.env" > "$D/decoy/demo.env"
+refused "a database without the demo comment" DEMO_APP_ENV=$D/decoy/demo.env DEMO_DB=hatamoto_demo_decoy DEMO_TEMPLATE_DB=hatamoto_demo_decoy_template DEMO_OWNER_ROLE=hatamoto_demo_decoy DEMO_DATA_TEMPLATE=$R/decoy/template-data DEMO_UNIT=hatamoto-demo@decoy.service
+grep -q "is not commented\|not the demo database" "$D/refuse.out" || { cat "$D/refuse.out"; fail "the decoy was refused for another reason than its comment"; }
 [ "$(SU -c "select count(*) from pg_database where datname='hatamoto_demo_decoy'")" = 1 ] || fail "the decoy was dropped"
 refused "unreadable service env" DEMO_APP_ENV=$D/nope.env
 refused "wrong admin password" "DEMO_ADMIN_URL=postgresql://hatamoto_demo_reset:wrong@127.0.0.1:$PORT/postgres?sslmode=disable"
@@ -293,7 +311,7 @@ PGPASSWORD=$DEMO_APP_PASSWORD "$PG_BIN/psql" -h 127.0.0.1 -p "$MPORT" -U hatamot
 ok "isolation: roles stay inside their databases, cannot create roles or databases, and do not exist in the main cluster"
 # plugin roles (hm_p_<id>_<name>) reach the demo database, and only it
 SU -c "create role hm_p_00000000_probe login password 'probe-pw'" >/dev/null
-AS hm_p_00000000_probe probe-pw hatamoto_demo -c "select 1" >/dev/null 2>&1 || true   # no CONNECT privilege yet, as for a real plugin role
+AS hm_p_00000000_probe probe-pw hatamoto_demo -c "select 1" >/dev/null 2>&1 && fail "a plugin role connects without a CONNECT grant"   # no CONNECT privilege yet, as for a real plugin role
 SU -d hatamoto_demo -c "grant connect on database hatamoto_demo to hm_p_00000000_probe" >/dev/null
 AS hm_p_00000000_probe probe-pw hatamoto_demo -c "select 1" >/dev/null || fail "a plugin role cannot reach the demo database"
 AS hm_p_00000000_probe probe-pw postgres -c "select 1" >/dev/null 2>&1 && fail "a plugin role reaches the postgres database"
@@ -370,15 +388,49 @@ ENV
     kill "$(cat "$D/tpl-$n.pid")"; wait "$(cat "$D/tpl-$n.pid")" 2>/dev/null; exit $rc ) || fail "migrating the $n template"
   sed -i "/^host  hatamoto_demo_${n}_template  hatamoto_demo_$n  127/d" "$HBA"; "$PG_BIN/pg_ctl" -D "$PGDEMO" reload >/dev/null
 done
-reset2() { local n=$1; shift; SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-$n" bash $here/reset.sh --config "$D/$n/reset.env" "$@"; }
+reset2() { local n=$1; shift; DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-$n" bash $here/reset.sh --config "${CFG:-$D/$n/reset.env}" "$@"; }
 attrs=$(SU -c "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolconnlimit from pg_roles where rolname ~ '^hatamoto_demo_(hn|hotel)' order by 1")
 [ "$attrs" = $'hatamoto_demo_hn|f|f|f|f|f|8\nhatamoto_demo_hn_reset|f|f|t|f|f|2\nhatamoto_demo_hotel|f|f|f|f|f|8\nhatamoto_demo_hotel_reset|f|f|t|f|f|2' ] || fail "role attributes of the further demos: $attrs"
 [ "$(SU -c "select pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hn','member'), pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hotel','member'), pg_has_role('hatamoto_demo_hotel_reset','hatamoto_demo_hn','member')")" = "t|f|f" ] || fail "a reset role is a member of another demo's login"
 # per-demo defaults: a dry run without DEMO_LOCK and DEMO_BALLAST names its own lock and ballast (and writes nothing to /run)
-SYSTEMCTL=$D/systemctl PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/dry-hn.out" 2>&1 || { cat "$D/dry-hn.out"; fail "dry run of hn"; }
+DEMO_ALLOW_USER_MISMATCH=1 SYSTEMCTL=$D/systemctl PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/dry-hn.out" 2>&1 || { cat "$D/dry-hn.out"; fail "dry run of hn"; }
 grep -q "lock /run/hatamoto-demo-reset-hn.lock, ballast $R/.ballast-hn" "$D/dry-hn.out" || { cat "$D/dry-hn.out"; fail "per-demo lock and ballast defaults"; }
 reset2 hn >"$D/run-hn.out" 2>&1 && reset2 hotel >"$D/run-hotel.out" 2>&1 || { cat "$D/run-hn.out" "$D/run-hotel.out"; fail "the first resets of hn and hotel"; }
 ok "two demos: setup.sql -v demo, templates migrated, per-demo role attributes and defaults, both first resets"
+SU -c "create role nopriv nologin" >/dev/null
+for db in hatamoto_demo_hn hatamoto_demo_hn_template; do [ "$(can_connect nopriv $db)" = f ] || fail "PUBLIC can connect to $db"; done
+SU -c "drop role nopriv" >/dev/null
+ok "hn's database and template do not grant CONNECT to PUBLIC"
+
+# the user/unit cross-check on hn: another demo's user or unit, the override outside test mode or from the config
+hn_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hn'")
+hn_refused() { # hn_refused LABEL MESSAGE-OR-EMPTY CONFIGLINE [ENV...]
+  local label=$1 msg=$2 line=$3; shift 3
+  cp "$D/hn/reset.env" "$D/hn/bad.env"; echo "$line" >> "$D/hn/bad.env"
+  CFG=$D/hn/bad.env env "$@" bash -c 'reset2 hn --dry-run' >"$D/hn-refuse.out" 2>&1 && { cat "$D/hn-refuse.out"; fail "hn $label was not refused"; }
+  grep -q "REFUSED" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "hn $label: no REFUSED line"; }
+  [ -z "$msg" ] || grep -qF "$msg" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "hn $label: message"; }
+  [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hn'")" = "$hn_oid" ] || fail "hn $label changed the database"
+  ok "refused (hn): $label"
+}
+export -f reset2; export D PG_BIN here
+hn_refused "DEMO_USER of another demo" "DEMO_USER hatamoto-demo-hotel is not this demo's user (hatamoto-demo-hn)" DEMO_USER=hatamoto-demo-hotel DEMO_ALLOW_USER_MISMATCH=
+hn_refused "DEMO_UNIT of another demo" "is not this demo's unit" DEMO_UNIT=hatamoto-demo@hotel.service
+hn_refused "DEMO_OWNER_ROLE of another demo" "DEMO_OWNER_ROLE hatamoto_demo_hotel is not this demo's login" DEMO_OWNER_ROLE=hatamoto_demo_hotel
+hn_refused "DEMO_TEMPLATE_DB of another demo" "is not this demo's template" DEMO_TEMPLATE_DB=hatamoto_demo_hotel_template
+hn_refused "DEMO_DATA_TEMPLATE of another demo" "is not this demo's template data dir" DEMO_DATA_TEMPLATE=$R/hotel/template-data
+hn_refused "DEMO_APP_ENV of another demo" "is not in this demo's directory" DEMO_APP_ENV=$D/hotel/demo.env
+cp "$D/hn/reset.env" "$D/hn/bad.env"
+env -u SYSTEMCTL DEMO_ALLOW_USER_MISMATCH=1 PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/hn-refuse.out" 2>&1 && fail "the user override without test mode was accepted"
+grep -q "REFUSED: DEMO_USER" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "override without SYSTEMCTL: message"; }
+ok "refused (hn): the override without SYSTEMCTL"
+hn_refused "the override written into the config" "is not this demo's user" DEMO_ALLOW_USER_MISMATCH=1 DEMO_ALLOW_USER_MISMATCH=
+cp "$D/hn/reset.env" "$D/hn/bad.env"; echo DEMO_USER=hatamoto-demo-hn >> "$D/hn/bad.env"
+CFG=$D/hn/bad.env DEMO_ALLOW_USER_MISMATCH= reset2 hn --dry-run >"$D/hn-ok.out" 2>&1 && grep -q "checks passed" "$D/hn-ok.out" || { cat "$D/hn-ok.out"; fail "hn with its own user was refused"; }
+ok "hn with its own DEMO_USER passes the dry run without the override"
+cp "$D/hn/reset.env" "$D/hn/slash.env"; echo "DEMO_DATA_TEMPLATE=$R/hn/template-data//" >> "$D/hn/slash.env"
+CFG=$D/hn/slash.env DEMO_ALLOW_USER_MISMATCH=1 reset2 hn --dry-run >"$D/hn-slash.out" 2>&1 && grep -q "copy $R/hn/template-data into" "$D/hn-slash.out" || { cat "$D/hn-slash.out"; fail "a trailing slash on DEMO_DATA_TEMPLATE was not normalised"; }
+ok "hn: trailing slashes on DEMO_DATA_TEMPLATE are stripped"
 
 # sentinels in hotel: a row, a data-dir file, its ballast (another size than a reset makes), a plugin role of its own
 hotel8=$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance"); hn8=$(SU -d hatamoto_demo_hn -c "select left(id,8) from hatamoto_instance")
@@ -393,6 +445,9 @@ AS hatamoto_demo_hotel "$DEMO_APP_PASSWORD" hatamoto_demo_hotel -c "create table
 echo sentinel > "$R/hotel/data/sentinel"; fallocate -l 5M "$R/.ballast-hotel"
 hotel_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
 [ -f "$R/.ballast-hn" ] && [ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not at its own default path"
+# a template made before setup.sql revoked PUBLIC's CONNECT: the next reset takes it away again
+SU -c "grant connect on database hatamoto_demo_hn_template to public" >/dev/null; SU -c "create role nopriv3 nologin" >/dev/null
+[ "$(can_connect nopriv3 hatamoto_demo_hn_template)" = t ] || fail "the test could not give PUBLIC CONNECT on the hn template"
 : > "$D/systemctl.log"
 reset2 hn >"$D/run-hn2.out" 2>&1 || { cat "$D/run-hn2.out"; fail "second reset of hn"; }
 [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")" = "$hotel_oid" ] \
@@ -402,6 +457,7 @@ reset2 hn >"$D/run-hn2.out" 2>&1 || { cat "$D/run-hn2.out"; fail "second reset o
 [ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${hn8}_orphan'")" = 0 ] || fail "the reset of hn kept its orphaned plugin role"
 [ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not recreated"
 [ -s "$D/systemctl.log" ] && ! grep -qv '^systemctl \(stop\|start\) hatamoto-demo@hn.service$' "$D/systemctl.log" || { cat "$D/systemctl.log"; fail "the reset of hn called systemctl for something else than hatamoto-demo@hn.service"; }
+[ "$(can_connect nopriv3 hatamoto_demo_hn_template)" = f ] && [ "$(can_connect hatamoto_demo_hn_reset hatamoto_demo_hn_template)" = t ] || fail "the reset did not revoke PUBLIC's CONNECT on the template (or took it from the reset role)"; SU -c "drop role nopriv3" >/dev/null
 ok "a reset of hn leaves hotel's database (same oid, sentinel row), data dir, ballast and plugin role alone; systemctl saw only hatamoto-demo@hn.service"
 
 # one demo's running reset does not block another demo's
@@ -423,7 +479,9 @@ done
 AS hatamoto_demo_hn_reset "$DEMO_RESET_PASSWORD" hatamoto_demo_hn -c "select 1" >/dev/null || fail "the hn reset role cannot read the hn database"
 AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn -c "select 1" >/dev/null || fail "the hn login cannot use the hn database"
 AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "the hn login reaches the hn template"
-# a plugin role may log in to another demo's database (the pg_hba pattern is per name, not per id) but reads none of its data
+# a plugin role passes pg_hba's per-name pattern of another demo, but CONNECT keeps it in its own database
+AS hm_p_${hotel8}_keep x hatamoto_demo_hn -c "select 1" >/dev/null 2>&1 && fail "a hotel plugin role connects to hn's database"
+AS hm_p_${hotel8}_keep x hatamoto_demo_hotel -c "select 1" >/dev/null || fail "hotel's plugin role cannot reach hotel"
 AS hm_p_${hotel8}_keep x hatamoto_demo_hn -c "select count(*) from hatamoto_instance" >/dev/null 2>&1 && fail "a hotel plugin role reads hn's data"
 AS hm_p_${hotel8}_keep x hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "a hotel plugin role reaches the hn template"
 ok "per-demo roles: each login and reset role reaches its own databases only"
@@ -448,6 +506,135 @@ SU -v ON_ERROR_STOP=1 -q -v ids=$hn8 -f $here/drop-stale-roles.sql >/dev/null 2>
 [ "$(SU -c "$live_roles")" = 2 ] || fail "dropping hn's ids touched hotel's roles"
 [ "$(SU -c "select count(*) from pg_roles where rolname in ('hatamoto_demo_hn','hatamoto_demo_hn_reset','hatamoto_demo_hotel','hatamoto_demo_hotel_reset')")" = 4 ] || fail "drop-stale-roles.sql dropped a demo login"
 ok "drop-stale-roles.sql: a live id is refused, hn's ids are dropped, hotel's roles and the logins stay"
+
+# ---- weekly rebuild of hotel's template: a failed seed changes nothing; a good one swaps, resets, drops the old roles ----
+# (hn's databases are gone here; hotel's live database, template, $hotel8 and its hand-made plugin role are intact.)
+SEEDP=$((APP+21))
+printf 'DEMO_SEED_PORT=%s\nDEMO_PG_SOCKET=%s\n' "$SEEDP" "$SOCK" >> "$D/hotel/reset.env"
+rebuild() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=${RB_CURL:-true} DEMO_LOCK="$D/lock-hotel" DEMO_REBUILD_LOCK="$D/rlock-hotel" \
+  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="${RB_BIN:-$BIN}" bash $here/rebuild.sh --config "${CFG:-$D/hotel/reset.env}" ${KITARGS---kit hotel} "$@"; }
+# the stand-ins use what rebuild.sh gives the seed (BASE, HATAMOTO_DATA); CURL=true skips rebuild.sh's own wait, so they wait themselves
+cat > "$D/seed-fail" <<'S'
+#!/usr/bin/env bash
+curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors "$BASE/health" || exit 3
+echo "seed stand-in: failing on purpose"; exit 1
+S
+cat > "$D/seed-ok" <<'S'
+#!/usr/bin/env bash
+curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors "$BASE/health" || exit 3
+# a plugin of the kit: the app makes its role and grants it CONNECT at install; its pool then logs in over TCP as that
+# role to the database being seeded (DATABASE_URL), which only the rebuild's temporary pg_hba line admits
+dbn=${DATABASE_URL##*/}; dbn=${dbn%%\?*}
+id8=$("$PG_BIN/psql" "$DATABASE_URL" -XAt -c "select left(id,8) from hatamoto_instance") || exit 4
+"$PG_BIN/psql" "$DATABASE_URL" -XAt -v ON_ERROR_STOP=1 -c "select hatamoto_admin.provision_plugin_role('seedplug', '$PLUG_VERIFIER')" \
+  -c "grant connect on database $dbn to hm_p_${id8}_seedplug" >/dev/null || exit 4
+[ "$(PGPASSWORD=x "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U "hm_p_${id8}_seedplug" -d "$dbn" -XAt -c "select 1")" = 1 ] \
+  || { echo "seed stand-in: the plugin role cannot connect to $dbn"; exit 5; }
+touch "$HATAMOTO_DATA/rebuilt"; echo "seed stand-in: ok"
+S
+chmod +x "$D/seed-fail" "$D/seed-ok"
+SU -c "create role vtmp2 login password 'x'" >/dev/null; export PLUG_VERIFIER=$(SU -c "select rolpassword from pg_authid where rolname='vtmp2'") PG_BIN PORT; SU -c "drop role vtmp2" >/dev/null
+tpl_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'"); live_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
+tpl_names="select count(*) from pg_database where datname in ('hatamoto_demo_hotel_template_new','hatamoto_demo_hotel_template_prev')"
+nothing_left() { ! curl -fs -o /dev/null --max-time 2 "http://127.0.0.1:$SEEDP/health" && ! grep -q 'hatamoto_demo_hotel_template_new' "$HBA" && [ ! -e "$R/hotel/template-data.new" ] && [ "$(SU -c "$tpl_names")" = 0 ]; }
+
+# a failed seed
+DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-fail.out" 2>&1 && { cat "$D/rb-fail.out"; fail "a failed seed did not fail the rebuild"; }
+grep -q "seed stand-in: failing on purpose" "$D/rb-fail.out" || { cat "$D/rb-fail.out"; fail "the failing seed stand-in did not run"; }
+[ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'")" = "$tpl_oid" ] \
+  && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")" = "$live_oid" ] \
+  && [ "$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")" != "" ] \
+  && [ ! -e "$R/hotel/template-data/rebuilt" ] && nothing_left || { cat "$D/rb-fail.out"; fail "a failed rebuild left changes"; }
+ok "rebuild: a failed seed fails the run and keeps the old template and live database; no _new database, hba line, data dir or seed server is left"
+
+# the seed server and the seed run as DEMO_USER, not as root: a stand-in setpriv records how it is called (REBUILD_EUID=0
+# makes rebuild.sh act as root; the stand-in drops nothing)
+cat > "$D/setpriv-stub" <<S
+#!/usr/bin/env bash
+echo "\$*" >> "$D/setpriv.log"; while [ "\$1" != -- ]; do shift; done; shift; exec "\$@"
+S
+chmod +x "$D/setpriv-stub"; : > "$D/setpriv.log"; me=$(id -un)
+REBUILD_EUID=0 SETPRIV="$D/setpriv-stub" DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-priv.out" 2>&1 && fail "a failed seed did not fail the rebuild (setpriv run)"
+grep -q "seed stand-in: failing on purpose" "$D/rb-priv.out" || { cat "$D/rb-priv.out"; fail "the seed did not run through setpriv"; }
+want="--reuid=$me --regid=$(id -g) --init-groups --no-new-privs -- "
+[ "$(grep -c -- "^$want" "$D/setpriv.log")" = 2 ] && grep -q -- "^${want}$BIN serve\$" "$D/setpriv.log" && grep -q -- "^${want}bash -c $D/seed-fail\$" "$D/setpriv.log" || { cat "$D/setpriv.log"; fail "the seed server and the seed are not both started as DEMO_USER"; }
+nothing_left || fail "the setpriv run left something behind"
+# REBUILD_EUID alone (no SETPRIV in the environment) is ignored: nothing is dropped and no setpriv is called
+: > "$D/setpriv.log"
+REBUILD_EUID=0 DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-euid.out" 2>&1 && fail "a failed seed did not fail the rebuild (REBUILD_EUID alone)"
+grep -q "seed stand-in: failing on purpose" "$D/rb-euid.out" && [ ! -s "$D/setpriv.log" ] || { cat "$D/rb-euid.out"; fail "REBUILD_EUID without SETPRIV changed how the seed is started"; }
+nothing_left || fail "the REBUILD_EUID run left something behind"
+# a trailing slash on DEMO_DATA_TEMPLATE: the new data dir is template-data.new, not template-data/.new
+cp "$D/hotel/reset.env" "$D/hotel/slash.env"; echo "DEMO_DATA_TEMPLATE=$R/hotel/template-data/" >> "$D/hotel/slash.env"
+cat > "$D/seed-where" <<S
+#!/usr/bin/env bash
+echo "seed data: \$HATAMOTO_DATA"; exit 1
+S
+chmod +x "$D/seed-where"
+CFG=$D/hotel/slash.env DEMO_SEED_CMD="$D/seed-where" rebuild >"$D/rb-slash.out" 2>&1 && fail "the slash run did not fail"
+grep -q "seed data: $R/hotel/template-data.new\$" "$D/rb-slash.out" || { cat "$D/rb-slash.out"; fail "a trailing slash on DEMO_DATA_TEMPLATE changed the new data dir"; }
+nothing_left || fail "the slash run left something behind"
+ok "rebuild (as root): the seed server and the seed are both started through setpriv as DEMO_USER, with no new privileges"
+
+# a seed server that dies at start: its log tail reaches the journal without the connection string's password or a secret
+# (the fake secrets are made up here, so no literal in this file looks like one)
+sec1=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec2=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec3=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n')
+cat > "$D/serve-dies" <<S
+#!/usr/bin/env bash
+echo "level=ERROR msg=\\"cannot connect\\" dsn=postgresql://hatamoto_demo_hotel:$sec1@127.0.0.1:5442/x?sslmode=disable"
+echo "SESSION_SECRET=$sec2 api_key: $sec3"
+exit 1
+S
+chmod +x "$D/serve-dies"
+RB_CURL=false RB_BIN="$D/serve-dies" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-dies.out" 2>&1 && fail "a seed server that died did not fail the rebuild"
+grep -q "did not come up" "$D/rb-dies.out" && grep -q "cannot connect" "$D/rb-dies.out" && ! grep -q "$sec1\\|$sec2\\|$sec3" "$D/rb-dies.out" || { cat "$D/rb-dies.out"; fail "the seed server's log tail is missing or shows a secret"; }
+nothing_left || fail "a dead seed server left something behind"
+ok "rebuild: a seed server that dies at start fails the run; the log tail shows no password or secret"
+
+# a config reset.sh refuses is refused by rebuild.sh too, and nothing is created
+cp "$D/hotel/reset.env" "$D/hotel/bad.env"; echo "DEMO_UNIT=hatamoto-demo@hn.service" >> "$D/hotel/bad.env"
+rc=0; CFG=$D/hotel/bad.env DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-bad.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q REFUSED "$D/rb-bad.out" && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'")" = "$tpl_oid" ] && nothing_left; } || { cat "$D/rb-bad.out"; fail "rebuild did not refuse a wrong DEMO_UNIT (exit $rc)"; }
+rc=0; DEMO_ALLOW_USER_MISMATCH= DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-user.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "REFUSED" "$D/rb-user.out" && nothing_left; } || { cat "$D/rb-user.out"; fail "rebuild did not refuse the user mismatch that reset.sh refuses (exit $rc)"; }
+rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild --blog >"$D/rb-args.out" 2>&1 || rc=$?
+[ "$rc" = 64 ] || { cat "$D/rb-args.out"; fail "--kit with --blog was not a usage error (exit $rc)"; }
+rc=0; KITARGS="--kit hn" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-kit.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "REFUSED: --kit hn does not match" "$D/rb-kit.out" && nothing_left; } || { cat "$D/rb-kit.out"; fail "rebuild --kit hn on hotel's config was not refused (exit $rc)"; }
+rc=0; KITARGS="--blog" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-blog.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "REFUSED: --blog is for the blog demo" "$D/rb-blog.out" && nothing_left; } || { cat "$D/rb-blog.out"; fail "rebuild --blog on hotel's config was not refused (exit $rc)"; }
+ok "rebuild: refuses what reset.sh refuses (wrong unit, wrong user), a kit that is not the config's demo, --blog on a kit demo, and bad arguments; nothing was created"
+
+# a good seed: swapped, one reset, the old instance's roles dropped
+# (a killed run left a temporary hba line, of another login than rebuild.sh writes: only its marker identifies it)
+sed -i "1i host  hatamoto_demo_hotel_template_new  gone_role  127.0.0.1/32  scram-sha-256  # demo-rebuild:hatamoto_demo_hotel_template_new" "$HBA"
+echo old > "$R/hotel/template-data/old-marker"; : > "$D/systemctl.log"
+# (cwd is /, as under the rebuild unit: the seed server's secret must not be written relative to it)
+rootsrc=$(cd "$here" && pwd)
+(cd / && here=$rootsrc DEMO_SEED_CMD="$D/seed-ok" rebuild) >"$D/rb-ok.out" 2>&1 || { cat "$D/rb-ok.out"; fail "rebuild from a non-writable cwd"; }
+[ -n "$(ls -A "$R/hotel/template-data/secrets" 2>/dev/null)" ] || fail "the seed server's secret is not in the template data dir"
+new8=$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")
+[[ $new8 =~ ^[0-9a-f]{8}$ && $new8 != "$hotel8" ]] || fail "the rebuilt template has no new instance id"
+[ "$(SU -c "select shobj_description(oid,'pg_database') from pg_database where datname='hatamoto_demo_hotel_template'")" = hatamoto-demo-template ] || fail "rebuilt template comment"
+[ "$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance")" = "$new8" ] || fail "the live hotel database was not reset from the new template"
+[ "$(SU -c "$tpl_names")" = 0 ] || fail "temporary databases left"
+[ -f "$R/hotel/template-data/rebuilt" ] && [ ! -e "$R/hotel/template-data/old-marker" ] && [ -f "$R/hotel/data/rebuilt" ] && [ ! -e "$R/hotel/template-data.prev" ] || fail "data dirs not swapped/reset"
+[ "$(SU -c "select count(*) from pg_roles where rolname like 'hm\\_p\\_${hotel8}\\_%' or rolname = 'hatamoto_role_admin_$hotel8'")" = 0 ] || fail "the old instance's roles survived the rebuild"
+grep -q 'systemctl stop hatamoto-demo@hotel.service' "$D/systemctl.log" && grep -q 'systemctl start hatamoto-demo@hotel.service' "$D/systemctl.log" || fail "the rebuild did not run one reset"
+nothing_left || fail "something temporary is left after the rebuild"
+SU -c "create role nopriv2 nologin" >/dev/null; [ "$(can_connect nopriv2 hatamoto_demo_hotel_template)" = f ] && [ "$(can_connect nopriv2 hatamoto_demo_hotel)" = f ] || fail "PUBLIC CONNECT on the rebuilt template or the live database"; SU -c "drop role nopriv2" >/dev/null
+ok "rebuild: the seeded template is swapped in (new instance $new8), the demo reset from it, the old instance's roles dropped, nothing temporary left (a leftover hba line of a killed run is removed at the start)"
+
+# a leftover _prev is refused, and so is a leftover .prev dir; nothing is changed
+SU -c "create database hatamoto_demo_hotel_template_prev" >/dev/null
+rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-prev.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "_prev exists" "$D/rb-prev.out"; } || { cat "$D/rb-prev.out"; fail "a leftover _prev database was not refused (exit $rc)"; }
+SU -c "drop database hatamoto_demo_hotel_template_prev" >/dev/null
+mkdir "$R/hotel/template-data.prev"
+rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-prev2.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "template-data.prev exists" "$D/rb-prev2.out"; } || { cat "$D/rb-prev2.out"; fail "a leftover .prev dir was not refused (exit $rc)"; }
+rmdir "$R/hotel/template-data.prev"; nothing_left || fail "a refused rebuild created something"
+ok "rebuild: a leftover _prev database or .prev data dir is refused (exit 2) and nothing is created"
 
 # ---- a mistyped HATAMOTO_DEMO must stop the server, not start a normal instance ----------------------
 for v in enabled 2 tru; do
@@ -496,6 +683,23 @@ grep -q '^ExecStart=/opt/hatamoto-demo/reset.sh --config /etc/hatamoto-demo/%i/r
 grep -q '^OnCalendar=hourly' $here/hatamoto-demo-reset@.timer && grep -q '^Unit=hatamoto-demo-reset@%i.service' $here/hatamoto-demo-reset@.timer || fail "reset@ timer"
 [ "$(grep -c '^OnCalendar=' $here/hn/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hn/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:20:00$' $here/hn/reset-timer.conf || fail "hn timer drop-in"
 [ "$(grep -c '^OnCalendar=' $here/hotel/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hotel/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:40:00$' $here/hotel/reset-timer.conf || fail "hotel timer drop-in"
+# the weekly rebuild units and drop-ins
+rs=$here/hatamoto-demo-rebuild@.service; rt=$here/hatamoto-demo-rebuild@.timer
+grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/%i/reset.env --kit %i$' $rs || fail "rebuild@ ExecStart"
+for want in NoNewPrivileges=true ProtectSystem=strict "ReadWritePaths=/var/lib/hatamoto-demo /run" TimeoutStartSec= Type=oneshot PrivateDevices=true \
+  ProtectKernelTunables=true ProtectControlGroups=true RestrictNamespaces=true RestrictSUIDSGID=true "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX" SystemCallFilter=@system-service; do
+  grep -q -- "^$want" $rs || fail "$rs lacks $want"
+done
+grep -q '^OnCalendar=Sun \*-\*-\* 04:00:00 UTC$' $rt && grep -q '^Unit=hatamoto-demo-rebuild@%i.service$' $rt && grep -q '^Persistent=false$' $rt || fail "rebuild@ timer"
+dropin() { # dropin FILE TIME: two OnCalendar lines, the first empty, then the Sunday slot
+  [ "$(grep -c '^OnCalendar=' "$1")" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' "$1" | head -1)" = "" ] && grep -q "^OnCalendar=Sun \*-\*-\* $2 UTC\$" "$1"; }
+dropin $here/hotel/rebuild-timer.conf 04:30:00 || fail "hotel rebuild timer drop-in"
+dropin $here/rebuild-timer-blog.conf 05:00:00 || fail "blog rebuild timer drop-in"
+[ "$(grep -c '^ExecStart=' $here/rebuild-blog.conf)" = 2 ] && [ "$(sed -n 's/^ExecStart=//p' $here/rebuild-blog.conf | head -1)" = "" ] \
+  && grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/reset.env --blog$' $here/rebuild-blog.conf || fail "blog rebuild service drop-in"
+for f in reset.env.example hn/reset.env.example hotel/reset.env.example; do
+  grep -q '^DEMO_SEED_PORT=' $here/$f && ! grep -q '5432' $here/$f || fail "$f lacks DEMO_SEED_PORT"
+done
 for n in hn:8092 hotel:8093; do
   name=${n%:*}; port=${n#*:}
   for f in demo.env.example reset.env.example; do
@@ -515,10 +719,43 @@ done
 if command -v systemd-analyze >/dev/null; then
   cp $t "$D/hatamoto-demo@t.service"; cp $here/hatamoto-demo-reset@.service "$D/hatamoto-demo-reset@t.service"; cp $here/hatamoto-demo-reset@.timer "$D/hatamoto-demo-reset@t.timer"
   cp $here/hatamoto-demo-pg.service "$D/hatamoto-demo-pg.service"
-  out=$(cd "$D" && systemd-analyze verify ./hatamoto-demo@t.service ./hatamoto-demo-reset@t.service ./hatamoto-demo-reset@t.timer ./hatamoto-demo-pg.service 2>&1 | grep -v "is not executable: No such file" || true)
+  cp $rs "$D/hatamoto-demo-rebuild@t.service"; cp $rt "$D/hatamoto-demo-rebuild@t.timer"
+  out=$(cd "$D" && systemd-analyze verify ./hatamoto-demo@t.service ./hatamoto-demo-reset@t.service ./hatamoto-demo-reset@t.timer ./hatamoto-demo-pg.service ./hatamoto-demo-rebuild@t.service ./hatamoto-demo-rebuild@t.timer 2>&1 | grep -v "is not executable: No such file" || true)
   [ -z "$out" ] || fail "systemd-analyze verify (template units): $out"
 fi
-ok "template units, timer drop-ins (:20, :40), hn/hotel examples and pitch files; systemd-analyze verify clean"
+ok "template units, timer drop-ins (:20, :40), rebuild units and drop-ins (Sun 04:00/04:30/05:00), hn/hotel examples and pitch files; systemd-analyze verify clean"
+
+# ---- hn stories.json: the fixture the hn seed hook reads (offline checks; the full seed needs the registry) ----
+st=$(python3 - "$here/hn/stories.json" <<'PY' || fail "hn/stories.json"
+import json, re, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+keys = {"item", "title", "url", "text", "kind", "points"}
+assert isinstance(d, list) and d, "empty"
+assert all(isinstance(r, dict) and set(r) == keys for r in d), "keys must be exactly " + ",".join(sorted(keys))
+n = [r["item"] for r in d]
+assert all(type(i) is int for i in n) and n[0] == 1 and all(a < b for a, b in zip(n, n[1:])), "items must be ints, ascending, from 1"
+assert all(isinstance(r["title"], str) and 0 < len(r["title"]) <= 80 and r["title"] == " ".join(r["title"].split()) for r in d), "title: 1 to 80 characters, single spaces"
+assert all(r["url"] == "" or re.match(r"https?://", r["url"]) for r in d), "url"
+assert all(isinstance(r["text"], str) and type(r["points"]) is int and r["points"] >= 1 for r in d), "text/points"
+email = re.compile(r"[^@\s]+@[^@\s]+\.[a-z]+", re.I)
+assert not any(email.search(r["title"]) or email.search(r["url"]) for r in d), "an e-mail address in a title or url"
+print(len(d), n[-1])
+PY
+)
+ok "hn stories.json: ${st% *} items, last ${st#* }"
+
+# ---- hn seed hook: psql gets the password from the environment, never on its command line ----------------------
+mkdir "$D/fakebin"; cat > "$D/fakebin/psql" <<'FP'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$FAKE_PSQL_OUT"; printf 'PGPASSWORD=%s PGHOST=%s PGPORT=%s PGUSER=%s PGDATABASE=%s PGSSLMODE=%s\n' "${PGPASSWORD-}" "${PGHOST-}" "${PGPORT-}" "${PGUSER-}" "${PGDATABASE-}" "${PGSSLMODE-}" >> "$FAKE_PSQL_OUT"
+echo 3
+FP
+chmod +x "$D/fakebin/psql"
+got=$(PATH="$D/fakebin:$PATH" FAKE_PSQL_OUT="$D/fake-psql.out" DATABASE_URL='postgresql://hatamoto_demo_hn:pa%40ss-w0rd@127.0.0.1:5442/hatamoto_demo_hn_template_new?sslmode=disable' \
+  bash -c 'die() { echo "$*" >&2; exit 2; }; BASE=http://127.0.0.1:1; . "$1"; hn_setting submit_per_hour' _ $here/hn/seed.sh) || fail "the hn hook's hn_setting"
+[ "$got" = 3 ] && ! grep -q 'pa%40ss\|pa@ss\|postgresql:' <(head -1 "$D/fake-psql.out") \
+  && grep -qx 'PGPASSWORD=pa@ss-w0rd PGHOST=127.0.0.1 PGPORT=5442 PGUSER=hatamoto_demo_hn PGDATABASE=hatamoto_demo_hn_template_new PGSSLMODE=disable' "$D/fake-psql.out" || { cat "$D/fake-psql.out"; fail "the hn hook puts the database password on psql's command line, or reads the URL wrong"; }
+ok "hn seed hook: psql reads the password from PGPASSWORD (decoded), host/port/user/database from the environment; none of it in the arguments"
 
 # ---- Caddy blocks: each validates, and answers with the right headers ------------------------------------
 if [ -n "$CADDY" ]; then

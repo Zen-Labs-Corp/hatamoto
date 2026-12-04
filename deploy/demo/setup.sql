@@ -97,3 +97,5 @@ SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'tpl_db') AS need_
   CREATE DATABASE :"tpl_db" OWNER :"app_role";
 \endif
 COMMENT ON DATABASE :"tpl_db" IS 'hatamoto-demo-template';
+-- Plugin roles of every demo pass pg_hba's per-name regex; CONNECT is what keeps them in their own database.
+REVOKE CONNECT ON DATABASE :"tpl_db" FROM PUBLIC;

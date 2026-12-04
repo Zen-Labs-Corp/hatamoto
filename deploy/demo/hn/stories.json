@@ -1,0 +1,1202 @@
+[
+  {
+    "item": 1,
+    "title": "Welcome to this site: build your own Hacker News with Hatamoto",
+    "url": "",
+    "text": "This site is a Hacker News style community built with Hatamoto, an open-source CMS that runs as one Go binary with Postgres.\n\nEverything here (stories, votes, comments, karma, flags, the classic look) comes from three pieces in the public Hatamoto registry: the hn plugin, the hn-classic theme and the hn kit that sets them up together.\n\nYou can run your own:\n\n1. Install Hatamoto: https://hatamoto.dev (docker compose up, or the single binary).\n\n2. In the setup wizard choose \"Start from a kit\" and pick the Hacker News style community kit. On an existing site use Settings > Kits, or run: hatamoto kit apply hn --accept-comment-warnings --grant hn:entities.write.own,hn:comments.moderate,hn:client.key,hn:comments.identity\n\n3. Check the review screen, turn on the two comment switches it asks for, and press Apply kit. Your front page, submit form, comments and user pages are live.\n\nThen make it yours: the site name, the guidelines and FAQ pages, the menus and the moderation settings (karma needed to flag or downvote, submissions per hour) are all in the admin.\n\nDocs and source: https://hatamoto.dev",
+    "kind": "story",
+    "points": 4
+  },
+  {
+    "item": 24,
+    "title": "Chris Poole (2015)",
+    "url": "http://avc.com/2015/09/chris-poole",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 26,
+    "title": "I committed email suicide. (2025)",
+    "url": "https://www.neverenough.com/newsletter/i-committed-email-suicide",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 27,
+    "title": "Cut Us Off Again! (2018)",
+    "url": "https://deadessays.blogspot.com/2018/03/cut-us-off-again.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 28,
+    "title": "Roguelikes I Enjoy (2025)",
+    "url": "https://radredoubt.neocities.org/blog/bp0007",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 29,
+    "title": "Tech Brats Turning 30 (2024)",
+    "url": "https://earthly-delights.net/blog/tech-brats-turning-30/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 30,
+    "title": "The Art of Unix Programming (2012)",
+    "url": "http://www.catb.org/~esr/writings/taoup/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 31,
+    "title": "Ship / Show / Ask: A modern branching strategy (2021)",
+    "url": "https://martinfowler.com/articles/ship-show-ask.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 32,
+    "title": "What I'm Up to Now (2021)",
+    "url": "https://martinfowler.com/articles/202107-what-doing-now.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 33,
+    "title": "Zen Buddhism and Alan Watts (2014)",
+    "url": "http://aeon.co/magazine/philosophy/tim-lott-zen-buddhism-alan-watts/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 34,
+    "title": "It's time to take alternatives to dark matter seriously (2020)",
+    "url": "https://aeon.co/essays/why-its-time-to-take-alternatives-to-dark-matter-seriously",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 35,
+    "title": "How and why I stopped buying new laptops (2020)",
+    "url": "https://solar.lowtechmagazine.com/2020/12/how-and-why-i-stopped-buying-new-laptops.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 36,
+    "title": "A solar-powered, self-hosted version of Low-Tech Magazine (2019)",
+    "url": "https://solar.lowtechmagazine.com/about.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 37,
+    "title": ".su",
+    "url": "https://en.wikipedia.org/wiki/.su",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 38,
+    "title": "Dishwasher Salmon",
+    "url": "https://en.wikipedia.org/wiki/Dishwasher_salmon",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 39,
+    "title": "Wikipedians question Wikimedia fundraising ethics after “somewhat-viral” tweet",
+    "url": "https://en.wikipedia.org/wiki/Wikipedia:Wikipedia_Signpost/2022-10-31/News_and_notes",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 40,
+    "title": "Stolperstein",
+    "url": "https://en.wikipedia.org/wiki/Stolperstein",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 41,
+    "title": "When Knowing Someone at Meta Is the Only Way to Break Out of \"Content Jail\"",
+    "url": "https://www.eff.org/pages/when-knowing-someone-meta-only-way-break-out-content-jail",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 42,
+    "title": "Athlon 64: How AMD turned the tables on Intel (2025)",
+    "url": "https://dfarq.homeip.net/athlon-64-how-amd-turned-the-tables-on-intel/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 43,
+    "title": "Apple: SSH and FileVault (2025)",
+    "url": "https://keith.github.io/xcode-man-pages/apple_ssh_and_filevault.7.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 77,
+    "title": "Serial Ultrabay USB enhanced (2025)",
+    "url": "https://chonkyrabbit.eu/blog/serial-ultrabay-usb-enhanced",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 78,
+    "title": "Exploring Mountains of Extracted Data and Revealing How Much Information (2020)",
+    "url": "https://cask.zone/degoogling-my-life-part-ii-exploring-the-mountains-of-extracted-data/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 79,
+    "title": "Tower 45 (1955) (2020)",
+    "url": "https://mikeeckman.com/2020/08/tower-45-1957/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 80,
+    "title": "Bug-Byte (2022)",
+    "url": "https://whereweretheynow.blogspot.com/2022/11/bug-byte.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 81,
+    "title": "Building a Self-Hosted Chess Blunder Trainer",
+    "url": "https://mrlokans.work/posts/building-self-hosted-chess-blunder-trainer/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 82,
+    "title": "The router that ran out of memory without leaking buffers",
+    "url": "https://blog.radix63.dk/posts/router-out-of-memory/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 83,
+    "title": "Talking Dirty (Dishes): Sniffing the Rinse Cycle",
+    "url": "https://giddi.net/posts/talking-dirty-dishes-sniffing-the-rinse-cycle/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 84,
+    "title": "Long time, no see! New blog entry + video section on index page (2025)",
+    "url": "https://frippenator.neocities.org/blog/2025_10_11",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 85,
+    "title": "the mouse is an accessory",
+    "url": "https://axlefublr.github.io/mouse-mode/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 86,
+    "title": "Pentium II Microcode: collected tweets part 1 (2022)",
+    "url": "https://pbx.sh/pentiumii-part1/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 87,
+    "title": "Fil-C: How it works and is it safe",
+    "url": "https://gowind.github.io/blog/notes_on_filc/",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 88,
+    "title": "Damn you, computer “hackers”! (2017)",
+    "url": "https://toddhdow.com/2017/06/23/damn-you-computer-hackers/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 89,
+    "title": "Why I like Zig (2024)",
+    "url": "https://www.nmichaels.org/musings/zig/why/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 90,
+    "title": "Bye Steve (2011)",
+    "url": "https://seanbonner.com/2011/10/06/bye-steve/",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 91,
+    "title": "Terrible, horrible, no good, very bad password policies (2022)",
+    "url": "https://www.jameswarrick.com/blog/terrible-horrible-no-good-very-bad-password-policies/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 92,
+    "title": "Proposal for a Friendly Dialect of C (2014)",
+    "url": "http://blog.regehr.org/archives/1180",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 93,
+    "title": "Everything Is Correlated (2019)",
+    "url": "https://www.gwern.net/Everything",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 94,
+    "title": "Low-tech Magazine underscores the potential of past technologies (2024)",
+    "url": "https://solar.lowtechmagazine.com/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 95,
+    "title": "Consciousness Began When the Gods Stopped Speaking (2015)",
+    "url": "http://nautil.us/issue/24/error/consciousness-began-when-the-gods-stopped-speaking",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 96,
+    "title": "Mathematicians have found a new upper limit to the Ramsey number (2023)",
+    "url": "https://www.quantamagazine.org/after-nearly-a-century-a-new-limit-for-patterns-in-graphs-20230502/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 97,
+    "title": "Kelly Criterion",
+    "url": "https://en.wikipedia.org/wiki/Kelly_criterion",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 98,
+    "title": "Severance payments at Wikimedia Foundation",
+    "url": "https://en.wikipedia.org/wiki/Wikipedia:Wikipedia_Signpost/2023-05-22/News_and_notes",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 99,
+    "title": "Gell-Mann amnesia effect",
+    "url": "https://en.wikipedia.org/wiki/Gell-Mann_amnesia_effect",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 100,
+    "title": "Pantone 448 C",
+    "url": "https://en.wikipedia.org/wiki/Pantone_448_C",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 101,
+    "title": "Losing Sight (2015)",
+    "url": "http://tink.uk/losing-sight/",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 102,
+    "title": "From Radio to Porn, British Spies Track Web Users’ Online Identities (2015)",
+    "url": "https://theintercept.com/2015/09/25/gchq-radio-porn-spies-track-web-users-online-identities/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 103,
+    "title": "Tech companies lobbying for CISA are abandoning their users' privacy (2015)",
+    "url": "https://www.youbetrayedus.org/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 104,
+    "title": "Recovering from Invalid ROM table on an SNR8503M",
+    "url": "https://www.tspi.at/2026/05/27/snr8503minvalidromtable.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 105,
+    "title": "Getting the C64 Online with WiC64 (2022)",
+    "url": "https://pickledlight.blogspot.com/2022/04/getting-c64-online-with-wic64.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 106,
+    "title": "My Floppy Disk Archiving Process (2025)",
+    "url": "https://wol.fm/blog/floppy-disk-archival-process.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 107,
+    "title": "Necro Files, edited by Cheryl Mullenax (2013)",
+    "url": "https://www.oddthingsconsidered.com/necro-files-edited-by-cheryl-mullenax/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 108,
+    "title": "Why Unsigned Integers in C/C++ are Evil",
+    "url": "https://arch1t3cht.org/blog/unsigned/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 109,
+    "title": "Zee C900 Computer Story (2021)",
+    "url": "http://ode2commies.blogspot.com/2021/04/my-zee-c900-computer-story.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 110,
+    "title": "Privacy in the Digital Age (2022)",
+    "url": "https://jlamothe.net/blog/2022-01-14/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 111,
+    "title": "Hacking the PY32: Extracting Firmware from a Cheap AliExpress LED Toy",
+    "url": "https://chiptron.eu/hacking-the-py32-extracting-firmware-from-a-cheap-aliexpress-led-toy/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 112,
+    "title": "Numbers are weird (2025)",
+    "url": "https://tomscheers.github.io/2025/08/02/Numbers-are-weird.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 113,
+    "title": "255 Tores Magiques d'Ordre 4, et 1 Tore Magique d'Ordre 3 (2020)",
+    "url": "https://carresmagiques.blogspot.com/2020/04/255-tores-magiques-dordre-4-et-1-tore.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 114,
+    "title": "5 Things I Dislike About Daily Driving Linux #Blaugust2026",
+    "url": "https://academicaesthetic.com/5-things-i-dislike-about-daily-driving-linux-blaugust2026/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 115,
+    "title": "One second per second is harder than it sounds (2014)",
+    "url": "https://rachelbythebay.com/w/2014/06/14/time/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 116,
+    "title": "Facebook is wrong, text is deathless (2016)",
+    "url": "http://kottke.org/16/06/facebook-is-wrong-text-is-deathless",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 117,
+    "title": "Cloning a Laptop over NVMe TCP (2024)",
+    "url": "https://copyninja.in/blog/clone_laptop_nvmet.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 118,
+    "title": "Amazon Restaurants (2016)",
+    "url": "https://primenow.amazon.com/restaurants",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 119,
+    "title": "The Little C Function From Hell (2012)",
+    "url": "http://blog.regehr.org/archives/482",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 120,
+    "title": "The building blocks of understanding are memorization and repetition (2016)",
+    "url": "http://nautil.us/issue/40/learning/how-i-rewired-my-brain-to-become-fluent-in-math-rp",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 121,
+    "title": "Reverse engineering a car key fob signal (2024)",
+    "url": "https://0x44.cc/radio/2024/03/13/reversing-a-car-key-fob-signal.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 122,
+    "title": "On clock faces, 4 is Expressed as IIII, not IV (2024)",
+    "url": "https://museum.seiko.co.jp/en/knowledge/trivia02/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 123,
+    "title": "Google employees are listening to Google Home conversations (2019)",
+    "url": "https://translate.google.com/translate?sl=nl&tl=en&u=https%3A%2F%2Fnos.nl%2Fartikel%2F2292889-google-medewerkers-luisteren-nederlandse-gesprekken-mee.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 124,
+    "title": "Revolt: Open-Source Alternative to Discord (2025)",
+    "url": "https://revolt.chat",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 125,
+    "title": "What happened with LEGO (2013)",
+    "url": "http://therealityprose.wordpress.com/2013/01/17/what_happened_with_lego/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 126,
+    "title": "Iceland Kicked Out FBI Agents Who Flew in Unannounced to Investigate WikiLeaks",
+    "url": "http://clevelandleader.com/node/20013",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 127,
+    "title": "The Polygons of Doom: PSX (2020)",
+    "url": "http://fabiensanglard.net/doom_psx/index.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 128,
+    "title": "Joel Spolsky: Can your programming language do this? (2011)",
+    "url": "http://www.joelonsoftware.com/items/2006/08/01.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 129,
+    "title": "My First BillG Review (2006)",
+    "url": "https://www.joelonsoftware.com/2006/06/16/my-first-billg-review/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 130,
+    "title": "The Principles of Versioning in Go (2019)",
+    "url": "https://research.swtch.com/vgo-principles",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 131,
+    "title": "Making a DNS query in Ruby from scratch (2022)",
+    "url": "https://jvns.ca/blog/2022/11/06/making-a-dns-query-in-ruby-from-scratch/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 132,
+    "title": "Batch editing files with ed (2018)",
+    "url": "https://jvns.ca/blog/2018/05/11/batch-editing-files-with-ed/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 133,
+    "title": "To Hell with Facebook (2021)",
+    "url": "https://www.damninteresting.com/to-hell-with-facebook/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 134,
+    "title": "1950s New York City’s ‘Mad Bomber’ (2017)",
+    "url": "https://www.damninteresting.com/ghoulish-acts-dastardly-deeds/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 135,
+    "title": "Tamil Bell",
+    "url": "https://en.wikipedia.org/wiki/Tamil_bell",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 136,
+    "title": "List of oldest companies: Before 1300",
+    "url": "https://en.wikipedia.org/wiki/List_of_oldest_companies",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 137,
+    "title": "User: Junnn11",
+    "url": "https://en.wikipedia.org/wiki/User:Junnn11",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 138,
+    "title": "Two capacitor paradox",
+    "url": "https://en.wikipedia.org/wiki/Two_capacitor_paradox",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 139,
+    "title": "An unexpected victory: container stacking at the port of Los Angeles (2021)",
+    "url": "https://thezvi.wordpress.com/2021/10/28/an-unexpected-victory-container-stacking-at-the-port-of-los-angeles/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 140,
+    "title": "Police can’t demand you reveal your phone passcode then tell a jury you refused",
+    "url": "https://www.eff.org/deeplinks/2021/10/police-cant-demand-you-reveal-your-phone-passcode-and-then-tell-jury-you-refused",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 141,
+    "title": "Female African elephants are evolving without tusks due to ivory poaching (2021)",
+    "url": "https://theswaddle.com/female-african-elephants-are-evolving-without-tusks-due-to-ivory-poaching/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 142,
+    "title": "Google Tried to Patent My Work After a Job Interview (2018)",
+    "url": "https://patentpandas.org/stories/company-patented-my-idea",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 143,
+    "title": "The Cube Rule of Food Identification (2017)",
+    "url": "http://cuberule.com",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 144,
+    "title": "The Best Programming Advice I Ever Got (2012)",
+    "url": "http://russolsen.com/articles/2012/08/09/the-best-programming-advice-i-ever-got.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 145,
+    "title": "What to Learn (2021)",
+    "url": "https://danluu.com/learn-what/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 146,
+    "title": "Is there data on the quality of management decisions? (2017)",
+    "url": "http://danluu.com/bad-decisions/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 147,
+    "title": "Curves and Surfaces (2021)",
+    "url": "https://ciechanow.ski/curves-and-surfaces/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 148,
+    "title": "How is a binary executable organized? Let's explore it (2014)",
+    "url": "https://jvns.ca/blog/2014/09/06/how-to-read-an-executable/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 149,
+    "title": "Twenty years of blogging (2023)",
+    "url": "https://eli.thegreenplace.net/2023/twenty-years-of-blogging/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 150,
+    "title": "How I went about learning Rust (2022)",
+    "url": "https://eli.thegreenplace.net/2022/how-i-went-about-learning-rust/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 151,
+    "title": "A googol-to-one gear ratio [video] (2020)",
+    "url": "https://www.kottke.org/20/03/heres-what-a-googol-to-one-gear-ratio-looks-like",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 152,
+    "title": "I made a floppy disk from scratch (2025)",
+    "url": "https://kottke.org/25/08/i-made-a-floppy-disk-from-scratch",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 153,
+    "title": "Against metrics: how measuring performance by numbers backfires (2019)",
+    "url": "https://aeon.co/ideas/against-metrics-how-measuring-performance-by-numbers-backfires",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 154,
+    "title": "Shirley Cards (2021)",
+    "url": "https://99percentinvisible.org/episode/shirley-cards/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 155,
+    "title": "AT&T’s Abandoned Microwave Tower Network (2017)",
+    "url": "https://99percentinvisible.org/article/vintage-skynet-atts-abandoned-long-lines-microwave-tower-network/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 156,
+    "title": "Category:Obsolete occupations",
+    "url": "https://en.wikipedia.org/wiki/Category:Obsolete_occupations",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 157,
+    "title": "Cyc",
+    "url": "https://en.wikipedia.org/wiki/Cyc",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 158,
+    "title": "Burned House Horizon",
+    "url": "https://en.wikipedia.org/wiki/Burned_house_horizon",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 159,
+    "title": "Rest-client gem is hijacked (2019)",
+    "url": "https://github.com/rest-client/rest-client/issues/713",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 160,
+    "title": "Fewer Than Half of Google Searches Now Result in a Click (2019)",
+    "url": "https://sparktoro.com/blog/less-than-half-of-google-searches-now-result-in-a-click/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 161,
+    "title": "Tasty Seaweed Reduces Cows’ Methane Emissions by 99% (2019)",
+    "url": "https://www.goodnewsnetwork.org/gamechanging-pink-seaweed-reduces-cow-emissions/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 162,
+    "title": "Modern x86 assembly (2007)",
+    "url": "https://t-a-w.blogspot.com/2007/03/modern-x86-assembly.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 163,
+    "title": "Lamest Edit Wars",
+    "url": "https://en.wikipedia.org/wiki/Wikipedia:Lamest_edit_wars",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 164,
+    "title": "Introduction to Linux (2018)",
+    "url": "https://blog.codefarm.me/introduction-to-linux/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 165,
+    "title": "Late 70s and the 80s: Forget BASIC, we had Pascal and C (2024)",
+    "url": "https://retrofun.pl/70s-and-80s-forget-basic-we-had-pascal-and-c/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 166,
+    "title": "From Typewriter to Split Keyboard: How I Fell in Love with Typing (2025)",
+    "url": "https://www.stefanimhoff.de/writing/from-typewriter-to-split-keyboard/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 167,
+    "title": "Temperature chart for the last 11,000 years (2013)",
+    "url": "http://kottke.org/13/09/temperature-chart-for-the-last-11000-years",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 168,
+    "title": "What the Hell Is Going On? Effects of Information Abundance (2019)",
+    "url": "https://www.perell.com/blog/what-the-hell-is-going-on",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 169,
+    "title": "76 requests per second? (2020)",
+    "url": "https://gerdzellweger.com/bugs/2020/03/08/76-requests-per-second.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 170,
+    "title": "Coming Home to Vim (2012)",
+    "url": "http://stevelosh.com/blog/2010/09/coming-home-to-vim/?",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 171,
+    "title": "Cord Cutters Anonymous (2013)",
+    "url": "https://codecurmudgeon.com/wp/2013/02/cord-cutters-anonymous/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 172,
+    "title": "Capitol Hill's mystery soda machine",
+    "url": "https://en.wikipedia.org/wiki/Capitol_Hill%27s_mystery_soda_machine",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 173,
+    "title": "Living with Windows NT on PowerPC in the 1990s",
+    "url": "https://retro.swarm.cz/living-with-windows-nt-on-powerpc-in-the-1990s/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 174,
+    "title": "Nintendo is killing Switch Emulation via Murky Legal Theory (2024)",
+    "url": "https://stalereference.com/posts/2024/switch-emulation/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 175,
+    "title": "The (Shocking) History &#038; Physics of Electric Transformers (2023)",
+    "url": "https://kathylovesphysics.com/the-shocking-history-physics-of-electric-transformers/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 176,
+    "title": "Seth Rogen Speaks Truth to Billionaires, Gets Censored for It (2025)",
+    "url": "https://kottke.org/25/04/seth-rogan-speaks-truth-to-billionaires-gets-censored-for-it",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 177,
+    "title": "Algorithm Solves Graph Isomorphism in Record Time (2015)",
+    "url": "https://www.quantamagazine.org/algorithm-solves-graph-isomorphism-in-record-time-20151214/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 178,
+    "title": "The Toyota Way",
+    "url": "https://en.wikipedia.org/wiki/The_Toyota_Way",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 179,
+    "title": "K73 Build Log (2020)",
+    "url": "https://michaelgruen.com/K73/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 180,
+    "title": "Cyberia://moving.on.from.Windows.to.Linux (2024)",
+    "url": "https://rustredriver.com/rustredriver.com/blog/20241025-cyberia-moving-to-linux.html",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 181,
+    "title": "Dell XPS 13 2-in-1 7390 Review (2020)",
+    "url": "https://gadgetoid.com/2020/08/16/dell-xps-13-2-in-1-7390-review/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 182,
+    "title": "Unix Won by Losing",
+    "url": "https://yamada-blog.pages.dev/blog/0008/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 183,
+    "title": "Quartus Prime is Horrendous",
+    "url": "https://www.zwhuang.dev/blog/quartus_horrendous",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 184,
+    "title": "Dangerous Skyscrapers Channel Wind and Sun, Topple Pedestrians and Start Fires",
+    "url": "http://99percentinvisible.org/article/dangerous-skyscrapers-channel-wind-sun-topple-pedestrians-start-fires/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 185,
+    "title": "Mathematicians Find Wrinkle in Famed Fluid Equations (2017)",
+    "url": "https://www.quantamagazine.org/mathematicians-find-wrinkle-in-famed-fluid-equations-20171221/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 186,
+    "title": "Pop Loser Vol. 1 (2024)",
+    "url": "https://tylerhellard.com/poploser/vol1/",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 187,
+    "title": "Love Letter to the Early Internet (2025)",
+    "url": "https://blog.cani.ne.jp/garden/love-letter-to-early-internet.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 188,
+    "title": "The Programming Language Conundrum (2019)",
+    "url": "http://evrl.com/programming/2019/03/28/the-language-conundrum.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 189,
+    "title": "I made: Cardboard Macintosh with a Raspberry Pi (2021)",
+    "url": "https://soupbowl.io/2021/04/i-made-cardboard-macintosh-with-a-raspberry-pi/",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 190,
+    "title": "Better Taste for a Tiny Camera",
+    "url": "https://www.arjunsriva.com/posts/tiny-camera-better-taste/",
+    "text": "",
+    "kind": "story",
+    "points": 3
+  },
+  {
+    "item": 191,
+    "title": "Stop Saying The SPUs Were Difficult To Program (2024)",
+    "url": "http://maisonikkoku.com/2024/12/07/stop-saying-the-spus-were-difficult-to-program/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 192,
+    "title": "Why I use a Linux workstation (2021)",
+    "url": "https://petersanchez.com/why-i-use-linux-workstation/",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 193,
+    "title": "European Parliament set to end EU-wide daylight savings (2019)",
+    "url": "https://www.dw.com/en/european-parliament-set-to-end-eu-wide-daylight-savings/a-47775317",
+    "text": "",
+    "kind": "story",
+    "points": 3
+  },
+  {
+    "item": 194,
+    "title": "Gall's Law",
+    "url": "https://en.wikipedia.org/wiki/John_Gall_(author)",
+    "text": "",
+    "kind": "story",
+    "points": 3
+  },
+  {
+    "item": 195,
+    "title": "Goodbye, Hugo! Say hello to Lume!",
+    "url": "https://www.folliehiyuki.com/blog/goodbye-hugo-say-hello-to-lume/",
+    "text": "",
+    "kind": "story",
+    "points": 3
+  },
+  {
+    "item": 196,
+    "title": "How the Maker of TurboTax Fought Free, Simple Tax Filing (2013)",
+    "url": "https://www.propublica.org/article/how-the-maker-of-turbotax-fought-free-simple-tax-filing",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 197,
+    "title": "List of oldest continuously inhabited cities",
+    "url": "https://en.wikipedia.org/wiki/List_of_oldest_continuously_inhabited_cities",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 198,
+    "title": "Mastodon 2026",
+    "url": "https://zeroatthebone.us/post/mastodon2026/",
+    "text": "",
+    "kind": "story",
+    "points": 3
+  },
+  {
+    "item": 199,
+    "title": "Area code 710",
+    "url": "https://en.wikipedia.org/wiki/Area_code_710",
+    "text": "",
+    "kind": "story",
+    "points": 3
+  },
+  {
+    "item": 200,
+    "title": "TheMKat's blog",
+    "url": "https://themkat.net/68k.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 201,
+    "title": "What other coronaviruses tell us about SARS-CoV-2 (2020)",
+    "url": "https://www.quantamagazine.org/what-can-other-coronaviruses-tell-us-about-sars-cov-2-20200429/",
+    "text": "",
+    "kind": "story",
+    "points": 1
+  },
+  {
+    "item": 202,
+    "title": "Why Are Human Teeth So Messed Up? (2017)",
+    "url": "https://www.sapiens.org/body/human-teeth-evolution/",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 203,
+    "title": "My NixOS Router Journey (2022)",
+    "url": "https://pavluk.org/blog/2022/01/26/nixos_router.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 204,
+    "title": "ROM Hacking a Game Boy Game",
+    "url": "https://www.chciken.com/game/boy/2026/03/21/rom-hacking-a-game-boy-game.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 205,
+    "title": "Reverse Engineering a Chip (or well, a GDS)",
+    "url": "https://pradyun.net/blog/reverse_engineering.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  },
+  {
+    "item": 206,
+    "title": "Honey, I Shrunk the Chat64 (2025)",
+    "url": "https://pickledlight.blogspot.com/2025/12/honey-i-shrunk-chat64.html",
+    "text": "",
+    "kind": "story",
+    "points": 2
+  }
+]

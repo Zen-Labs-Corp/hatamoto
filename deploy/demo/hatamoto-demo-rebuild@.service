@@ -1,0 +1,41 @@
+# One rebuild of the public demo %i's template: a new template seeded from the kit, swapped in only after the seed
+# passed, then one reset (deploy/demo/rebuild.sh). Run weekly by hatamoto-demo-rebuild@%i.timer. The blog demo
+# replaces ExecStart with deploy/demo/rebuild-blog.conf.
+# rebuild.sh stays root only for what needs it: the cluster's superuser socket (0700, owned by the cluster's user),
+# the hba file, chown, and moving the data directories. The seed server and the seed drop to the demo's user
+# (setpriv). The rest of the isolation of hatamoto-demo@.service applies where it fits.
+[Unit]
+Description=Rebuild the template of the Hatamoto public demo %i
+After=hatamoto-demo-pg.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/%i/reset.env --kit %i
+# The seed installs the kit's plugins from the registry and posts the sample content: minutes, not seconds.
+TimeoutStartSec=3600
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# CapabilityBoundingSet is left out on purpose: rebuild.sh ends with reset.sh, which talks to systemd (stop/start of the
+# demo unit), and a bounded set could break that authorisation. A box check can try CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+# CAP_SETUID CAP_SETGID plus whatever systemctl needs.
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0027
+TasksMax=512
+ReadWritePaths=/var/lib/hatamoto-demo /run
+InaccessiblePaths=-/opt/hatamoto -/etc/hatamoto

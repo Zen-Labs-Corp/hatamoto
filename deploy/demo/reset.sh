@@ -8,12 +8,16 @@
 #   1. (stopped above)
 #   2. drop the plugin roles visitors created since the template (Postgres roles are cluster-wide)
 #   3. drop the demo database and create it again from the template database
+#      then revoke CONNECT from PUBLIC (on the template too) and grant it to the owner role and this instance's plugin roles
 #   4. empty the demo data dir and fill it from the template data dir
 #   5. recreate the ballast, start the service and wait until it is healthy
 #
 # It touches nothing else. Before any change it checks, and refuses (exit 2) unless:
 #   * the database is named hatamoto_demo* , is not the main site's database, and the
 #     name in the reset config is the one in the demo service's DATABASE_URL;
+#   * the login role, the template database, the template data dir and the service env are this demo's own
+#     (hatamoto_demo[_<name>], <db>_template, <root>/[<name>/]template-data, .../[<name>/]demo.env), as are
+#     DEMO_USER and DEMO_UNIT (hatamoto-demo[-<name>], hatamoto-demo[@<name>].service);
 #   * the data dir is the demo service's HATAMOTO_DATA, lies under /var/lib/hatamoto-demo
 #     (or DEMO_DATA_ROOT) and holds the marker file .hatamoto-demo;
 #   * the database carries the comment "hatamoto-demo" (set once by the runbook);
@@ -32,7 +36,9 @@
 # DEMO_ADMIN_URL must not carry a password (it would show in the process list): the password
 # goes in a 0600 pgpass file named by DEMO_PGPASSFILE, e.g. /etc/hatamoto-demo/pgpass with the line
 #   127.0.0.1:5442:*:hatamoto_demo_reset:<password>
-# Overrides for tests: PSQL, SYSTEMCTL, CURL, DEMO_LOCK (default /run/hatamoto-demo-reset.lock, or -<name>.lock).
+# Overrides for tests: PSQL, SYSTEMCTL, CURL, DEMO_LOCK (default /run/hatamoto-demo-reset.lock, or -<name>.lock),
+#   and DEMO_ALLOW_USER_MISMATCH=1 (environment only, honoured only together with SYSTEMCTL): accept a DEMO_USER
+#   other than hatamoto-demo[-<name>]. DEMO_UNIT must always be hatamoto-demo.service or hatamoto-demo@<name>.service.
 # Several demos: one config per demo (--config /etc/hatamoto-demo/<name>/reset.env).
 set -Eeuo pipefail
 
@@ -41,16 +47,22 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -n|--dry-run) DRY=1 ;;
     --config) CONFIG=${2:?--config needs a file}; shift ;;
-    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
     *) echo "reset: unknown argument $1" >&2; exit 64 ;;
   esac
   shift
 done
 
+SYSTEMCTL_FROM_ENV=${SYSTEMCTL:-}
 PSQL=${PSQL:-psql}; SYSTEMCTL=${SYSTEMCTL:-systemctl}; CURL=${CURL:-curl}
 say() { echo "reset: $*"; }
 refuse() { echo "reset: REFUSED: $*" >&2; exit 2; }
 step() { if [ "$DRY" = 1 ]; then say "would: $*"; else say "$*"; fi; }
+
+# the test override comes from the environment only, never from the config sourced below
+ALLOW_USER_MISMATCH=0
+[ "${DEMO_ALLOW_USER_MISMATCH:-}" = 1 ] && [ -n "$SYSTEMCTL_FROM_ENV" ] && ALLOW_USER_MISMATCH=1
+unset DEMO_ALLOW_USER_MISMATCH
 
 [ -r "$CONFIG" ] || refuse "cannot read $CONFIG"
 # shellcheck disable=SC1090
@@ -62,6 +74,7 @@ DEMO_USER=${DEMO_USER:-hatamoto-demo}
 DEMO_DATA_ROOT=${DEMO_DATA_ROOT:-/var/lib/hatamoto-demo}
 DEMO_HEALTH_URL=${DEMO_HEALTH_URL:-http://127.0.0.1:8091/health}
 DEMO_DATA_TEMPLATE=${DEMO_DATA_TEMPLATE:-}
+while [[ $DEMO_DATA_TEMPLATE == */ && $DEMO_DATA_TEMPLATE != / ]]; do DEMO_DATA_TEMPLATE=${DEMO_DATA_TEMPLATE%/}; done
 DEMO_PGPASSFILE=${DEMO_PGPASSFILE:-}
 DEMO_PG_UNIT=${DEMO_PG_UNIT:-hatamoto-demo-pg.service}
 DEMO_BALLAST_MB=${DEMO_BALLAST_MB:-64}
@@ -73,6 +86,24 @@ ident='^[a-z][a-z0-9_]{0,62}$'
 # The demo's short name: empty for the blog demo (hatamoto_demo), hn for hatamoto_demo_hn. DEMO_DB is a checked
 # plain name, so it is safe in a path. The per-demo defaults keep two demos off each other's lock and ballast.
 name=${DEMO_DB#hatamoto_demo}; name=${name#_}
+# The unit and user must be this demo's own: a copied config for another demo must not stop that demo's service.
+if [ -z "$name" ]; then want_user=hatamoto-demo; want_unit=hatamoto-demo.service
+else want_user=hatamoto-demo-$name; want_unit=hatamoto-demo@$name.service; fi
+[ "$DEMO_UNIT" = "$want_unit" ] || refuse "DEMO_UNIT $DEMO_UNIT is not this demo's unit ($want_unit)"
+if [ "${DEMO_USER:-}" != "$want_user" ]; then
+  [ "$ALLOW_USER_MISMATCH" = 1 ] || refuse "DEMO_USER ${DEMO_USER:-} is not this demo's user ($want_user)"
+  say "note: test mode (SYSTEMCTL and DEMO_ALLOW_USER_MISMATCH set): DEMO_USER ${DEMO_USER:-} accepted"
+fi
+# the same for the rest of the config that names a demo's own things (setup.sql and the examples set these names)
+[ "$DEMO_OWNER_ROLE" = "hatamoto_demo${name:+_$name}" ] || refuse "DEMO_OWNER_ROLE $DEMO_OWNER_ROLE is not this demo's login (hatamoto_demo${name:+_$name})"
+[ "$DEMO_TEMPLATE_DB" = "${DEMO_DB}_template" ] || refuse "DEMO_TEMPLATE_DB $DEMO_TEMPLATE_DB is not this demo's template (${DEMO_DB}_template)"
+if [ -n "$DEMO_DATA_TEMPLATE" ] && [ "${DEMO_DATA_TEMPLATE%/}" != "${DEMO_DATA_ROOT%/}/${name:+$name/}template-data" ]; then
+  refuse "DEMO_DATA_TEMPLATE $DEMO_DATA_TEMPLATE is not this demo's template data dir (${DEMO_DATA_ROOT%/}/${name:+$name/}template-data)"
+fi
+# the service env sits in /etc/hatamoto-demo/<name>/ (the blog demo's directly in /etc/hatamoto-demo/)
+app_env_dir=$(dirname -- "$DEMO_APP_ENV")
+if [ -n "$name" ]; then [ "$(basename -- "$app_env_dir")" = "$name" ] || refuse "DEMO_APP_ENV $DEMO_APP_ENV is not in this demo's directory (.../$name/)"
+else case "$app_env_dir" in /etc/hatamoto-demo/*) refuse "DEMO_APP_ENV $DEMO_APP_ENV belongs to another demo, this is the blog demo" ;; esac; fi
 DEMO_BALLAST=${DEMO_BALLAST:-$DEMO_DATA_ROOT/.ballast${name:+-$name}}
 LOCK=${DEMO_LOCK:-/run/hatamoto-demo-reset${name:+-$name}.lock}
 [[ $DEMO_OWNER_ROLE =~ $ident ]] || refuse "DEMO_OWNER_ROLE '$DEMO_OWNER_ROLE' is not a plain role name"
@@ -212,6 +243,20 @@ CURRENT="create $DEMO_DB"; step "create $DEMO_DB from template $DEMO_TEMPLATE_DB
 [ "$DRY" = 1 ] || {
   sql -c "CREATE DATABASE $DEMO_DB TEMPLATE $DEMO_TEMPLATE_DB OWNER $DEMO_OWNER_ROLE"
   sql -c "COMMENT ON DATABASE $DEMO_DB IS 'hatamoto-demo'"
+}
+# Postgres does not copy database-level GRANTs from a template, so the CONNECT rights are set after every create.
+# The template gets the same revoke on every run: a template made before setup.sql revoked it keeps PUBLIC's CONNECT otherwise.
+CURRENT="connect rights"; step "revoke CONNECT on $DEMO_TEMPLATE_DB and $DEMO_DB from PUBLIC; grant it on $DEMO_DB to $DEMO_OWNER_ROLE and this instance's plugin roles"
+[ "$DRY" = 1 ] || {
+  sql -c "REVOKE CONNECT ON DATABASE $DEMO_TEMPLATE_DB FROM PUBLIC"
+  sql -c "REVOKE CONNECT ON DATABASE $DEMO_DB FROM PUBLIC" -c "GRANT CONNECT ON DATABASE $DEMO_DB TO $DEMO_OWNER_ROLE"
+  new8=$(sqldb "$DEMO_DB" -c "select left(id,8) from hatamoto_instance" 2>/dev/null || true)   # $id8 is empty on a first reset
+  if [[ $new8 =~ ^[0-9a-f]{8}$ ]]; then
+    for suffix in $(sql -c "select substr(rolname, 15) from pg_roles where rolname like 'hm\\_p\\_${new8}\\_%'"); do
+      [[ $suffix =~ ^[a-z][a-z0-9_]{0,40}$ ]] || continue
+      sql -c "GRANT CONNECT ON DATABASE $DEMO_DB TO hm_p_${new8}_${suffix}"
+    done
+  else say "note: cannot read the instance id of $DEMO_DB; no plugin role was granted CONNECT"; fi
 }
 
 if [ -n "$DEMO_DATA_TEMPLATE" ]; then
