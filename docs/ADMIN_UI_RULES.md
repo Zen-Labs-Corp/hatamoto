@@ -663,7 +663,7 @@ The builder inspector's Design tab shows a group's main rows and puts the rest b
 
 Partial: `hm/radiocard`. Contract: `components.json` key `radiocard`.
 
-Rules: use it when each choice needs a title and a sentence (the setup theme and content steps, the people duplicate "Keep" pick; the content step shows a fourth card, "Start from a kit", only while the registry lists a kit, and then continues instead of finishing); a plain short list stays a `hm/field` select or radio group. One fieldset with a `Legend`, one native radio per card, the selected card has an ink ring. `Cols` 2 gives a two-column grid that stacks on phones; `IDPrefix` keeps ids unique when several groups on a page share a `Name`. `Tag` takes a `ui.Badge` after the title. Never hand-build a bordered radio.
+Rules: use it when each choice needs a title and a sentence (the setup theme and content steps, the people duplicate "Keep" pick; the content step shows a fourth card, "Start from a kit", only while the registry lists a kit, and then continues instead of finishing); a plain short list stays a `hm/field` select or radio group. One fieldset with a `Legend`, one native radio per card, the selected card has an ink ring. `Cols` 2 gives a two-column grid that stacks on phones; `IDPrefix` keeps ids unique when several groups on a page share a `Name`. `Tag` takes a `ui.Badge` after the title. `Image` (optional) shows a decorative screenshot at the top of the card (the import look step); actions such as Preview never go inside the label, they sit below the group. Never hand-build a bordered radio.
 
 ### DangerConfirm
 

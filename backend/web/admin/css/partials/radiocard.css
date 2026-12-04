@@ -19,3 +19,4 @@
 .hm-radiocard__input { flex: none; margin: var(--space-0-5) 0 0; accent-color: var(--color-sumi); }
 .hm-radiocard__body { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .hm-radiocard__title { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-weight: var(--weight-medium); }
+.hm-radiocard__img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: var(--space-2); }
