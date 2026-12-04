@@ -1,0 +1,13 @@
+# Weekly rebuild of the public demo %i's template, Sunday 04:00 UTC (hn). Other demos move with a drop-in:
+# /etc/systemd/system/hatamoto-demo-rebuild@<name>.timer.d/stagger.conf from deploy/demo/<name>/rebuild-timer.conf.
+[Unit]
+Description=Rebuild the template of the Hatamoto public demo %i every week
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 UTC
+RandomizedDelaySec=60
+Persistent=false
+Unit=hatamoto-demo-rebuild@%i.service
+
+[Install]
+WantedBy=timers.target

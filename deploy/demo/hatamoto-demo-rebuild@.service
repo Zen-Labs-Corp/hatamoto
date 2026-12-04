@@ -1,0 +1,19 @@
+# One rebuild of the public demo %i's template: a new template seeded from the kit, swapped in only after the seed
+# passed, then one reset (deploy/demo/rebuild.sh). Run weekly by hatamoto-demo-rebuild@%i.timer. The blog demo
+# replaces ExecStart with deploy/demo/rebuild-blog.conf.
+[Unit]
+Description=Rebuild the template of the Hatamoto public demo %i
+After=hatamoto-demo-pg.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/%i/reset.env --kit %i
+# The seed installs the kit's plugins from the registry and posts the sample content: minutes, not seconds.
+TimeoutStartSec=3600
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hatamoto-demo /run
+InaccessiblePaths=-/opt/hatamoto -/etc/hatamoto
