@@ -119,34 +119,7 @@ func cf7Label(pending string) string {
 }
 
 // cf7Name makes a form field name from a CF7 tag name.
-func cf7Name(raw string, taken map[string]bool) string {
-	var b strings.Builder
-	for _, r := range strings.ToLower(raw) {
-		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_' {
-			b.WriteRune(r)
-		} else {
-			b.WriteByte('_')
-		}
-	}
-	n := b.String()
-	if n == "" || n[0] < 'a' || n[0] > 'z' {
-		n = "f_" + n
-	}
-	if len(n) > 64 {
-		n = n[:64]
-	}
-	base := n
-	for i := 2; taken[n]; i++ {
-		suffix := "_" + strconv.Itoa(i)
-		n = base
-		if len(n)+len(suffix) > 64 {
-			n = n[:64-len(suffix)]
-		}
-		n += suffix
-	}
-	taken[n] = true
-	return n
-}
+func cf7Name(raw string, taken map[string]bool) string { return uniqueFieldName(raw, taken) }
 
 func cf7Options(values []string) []form.FieldOption {
 	var out []form.FieldOption
@@ -329,25 +302,4 @@ func cf7Validation(t cf7Tag) *form.FieldValidation {
 
 // cf7Validate drops the fields the form definition checks refuse, so the
 // rest of the form can still be created.
-func cf7Validate(res *CF7Mapped) {
-	errs := form.ValidateDefinitionStrict(res.Fields)
-	if len(errs) == 0 {
-		return
-	}
-	bad := map[string]bool{}
-	for _, e := range errs {
-		if e.FieldID != "" {
-			bad[e.FieldID] = true
-		}
-	}
-	kept := res.Fields[:0]
-	for _, f := range res.Fields {
-		if bad[f.ID] {
-			res.Dropped = append(res.Dropped, strings.TrimSpace(f.Type+" "+f.Name))
-			continue
-		}
-		f.Position = len(kept)
-		kept = append(kept, f)
-	}
-	res.Fields = kept
-}
+func cf7Validate(res *CF7Mapped) { validateMapped(res) }
