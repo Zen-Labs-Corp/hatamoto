@@ -23,6 +23,7 @@ const (
 )
 
 var (
+	styleBlockRe  = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)<style\b[^>]*>(.*?)</style>`) })
 	imgTagRe      = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)<img\s+[^>]*>`) })
 	classAttrRe   = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')`) })
 	secondaryIDRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?i)\bid\s*=\s*["']secondary["']`) })
@@ -46,6 +47,10 @@ type StaticPage struct {
 	// Adobe is true when the page loads Adobe Fonts (Typekit).
 	Adobe            bool
 	LogoURL, IconURL string
+	// InlineStyles are the bodies of the page's <style> blocks, in page order and
+	// capped to staticCSSMax bytes together. Classic themes print their Customizer
+	// colours there. In the cascade they win over the linked stylesheets.
+	InlineStyles []string
 
 	headerClasses, footerClasses []string
 	sidebar                      bool
@@ -105,6 +110,19 @@ func ParseHomepage(page []byte, base *url.URL) StaticPage {
 		if m := themePathRe().FindStringSubmatch(themeSheets[0]); m != nil {
 			pg.ThemeSlug = strings.ToLower(m[1])
 		}
+	}
+
+	left := staticCSSMax
+	for _, m := range styleBlockRe().FindAllStringSubmatch(doc, -1) {
+		if left <= 0 {
+			break
+		}
+		body := m[1]
+		if len(body) > left {
+			body = body[:left]
+		}
+		left -= len(body)
+		pg.InlineStyles = append(pg.InlineStyles, body)
 	}
 
 	for _, tag := range imgTagRe().FindAllString(doc, -1) {
@@ -222,15 +240,23 @@ func countContaining(classes []string, frag string) int {
 }
 
 // ProfileFromStatic builds a profile from the homepage markup and its stylesheets
-// (css holds the bodies, in any order), then fills the gaps from the preset of the
+// (css holds the bodies of the linked sheets; the inline blocks of pg are read first,
+// as they win over linked sheets in the browser), then fills the gaps from the preset of the
 // detected theme. Values read from the site always win over the preset.
 func ProfileFromStatic(pg StaticPage, css []string) (designprofile.Profile, []string) {
 	var p designprofile.Profile
 	var notes []string
 	p.ThemeSlug = pg.ThemeSlug
 
-	sheets := make([]cssSheet, 0, len(css))
-	for _, c := range css {
+	sheets := make([]cssSheet, 0, len(pg.InlineStyles)+len(css))
+	// The first sheet to set a value wins, so the inline blocks (which win in the
+	// browser), last one first, come ahead of the linked sheets.
+	all := make([]string, 0, len(pg.InlineStyles)+len(css))
+	for i := len(pg.InlineStyles) - 1; i >= 0; i-- {
+		all = append(all, pg.InlineStyles[i])
+	}
+	all = append(all, css...)
+	for _, c := range all {
 		if len(c) > staticCSSMax {
 			c = c[:staticCSSMax]
 		}

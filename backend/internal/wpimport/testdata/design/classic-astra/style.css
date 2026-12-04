@@ -2,12 +2,6 @@
 Theme Name: Astra
 Version: 4.0
 */
-:root {
-  --ast-global-color-0: #1E6FD9;
-  --ast-global-color-1: #f59e0b;
-  --ast-global-color-3: #1f2937;
-  --ast-global-color-4: rgb(255, 255, 255);
-}
 body { font-family: "Inter", sans-serif; color: var(--ast-global-color-3); background-color: var(--ast-global-color-4); }
 h1, h2, h3 { font-family: Merriweather, serif; }
 button, .button, .wp-block-button__link { background-color: var(--ast-global-color-0); border-radius: 4px; }

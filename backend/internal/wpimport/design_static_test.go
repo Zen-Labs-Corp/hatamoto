@@ -72,7 +72,9 @@ func TestStaticGeneratePressFixture(t *testing.T) {
 func TestStaticPresetFillsGapsOnly(t *testing.T) {
 	// No stylesheet read: everything not in the markup comes from the preset.
 	base, _ := url.Parse("http://old.example.test/")
-	pg := ParseHomepage(readDesignFixture(t, "classic-astra/home.html"), base)
+	pg := ParseHomepage([]byte(`<link rel="stylesheet" href="/wp-content/themes/astra/style.css">
+<header class="site-header"><div class="site-branding"></div></header>
+<footer><div class="footer-widget-area"></div><div class="footer-widget-area"></div><div class="footer-widget-area"></div></footer>`), base)
 	p, notes := ProfileFromStatic(pg, nil)
 	preset, _ := designprofile.PresetFor("astra")
 	if p.Colors.Primary != preset.Profile.Colors.Primary || p.Header != "logo-left" || len(notes) != 1 {
@@ -113,5 +115,32 @@ func TestStaticHostileInputIsBounded(t *testing.T) {
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("hostile input took %v", d)
+	}
+}
+
+// Classic themes print the Customizer colours in inline <style> blocks, and those win
+// over the linked stylesheets.
+func TestStaticReadsInlineStyleBlocks(t *testing.T) {
+	base, _ := url.Parse("http://old.example.test/")
+	page := `<link rel="stylesheet" href="/wp-content/themes/astra/style.css">
+<style id="astra-theme-css-inline-css">:root{--ast-global-color-0:#1e6fd9;--ast-global-color-3:#1f2937}</style>
+<style>body{background-color:#fafafa}</style>`
+	pg := ParseHomepage([]byte(page), base)
+	if len(pg.InlineStyles) != 2 {
+		t.Fatalf("inline styles %q", pg.InlineStyles)
+	}
+	linked := ":root{--ast-global-color-0:#111111} body{color:var(--ast-global-color-3)} body{background-color:#000000}"
+	p, _ := ProfileFromStatic(pg, []string{linked})
+	if p.Colors.Primary != "#1e6fd9" || p.Colors.Text != "#1f2937" || p.Colors.Background != "#fafafa" {
+		t.Errorf("inline colours must win: %+v", p.Colors)
+	}
+
+	big := strings.Repeat("<style>"+strings.Repeat("a", 600_000)+"</style>", 5)
+	total := 0
+	for _, b := range ParseHomepage([]byte(big), base).InlineStyles {
+		total += len(b)
+	}
+	if total > staticCSSMax {
+		t.Errorf("inline styles total %d bytes, cap %d", total, staticCSSMax)
 	}
 }
