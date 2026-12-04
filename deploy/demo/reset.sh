@@ -8,6 +8,7 @@
 #   1. (stopped above)
 #   2. drop the plugin roles visitors created since the template (Postgres roles are cluster-wide)
 #   3. drop the demo database and create it again from the template database
+#      then revoke CONNECT from PUBLIC and grant it to the owner role and this instance's plugin roles
 #   4. empty the demo data dir and fill it from the template data dir
 #   5. recreate the ballast, start the service and wait until it is healthy
 #
@@ -43,7 +44,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -n|--dry-run) DRY=1 ;;
     --config) CONFIG=${2:?--config needs a file}; shift ;;
-    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,39p' "$0"; exit 0 ;;
     *) echo "reset: unknown argument $1" >&2; exit 64 ;;
   esac
   shift
@@ -228,6 +229,18 @@ CURRENT="create $DEMO_DB"; step "create $DEMO_DB from template $DEMO_TEMPLATE_DB
 [ "$DRY" = 1 ] || {
   sql -c "CREATE DATABASE $DEMO_DB TEMPLATE $DEMO_TEMPLATE_DB OWNER $DEMO_OWNER_ROLE"
   sql -c "COMMENT ON DATABASE $DEMO_DB IS 'hatamoto-demo'"
+}
+# Postgres does not copy database-level GRANTs from a template, so the CONNECT rights are set after every create.
+CURRENT="connect rights"; step "revoke CONNECT on $DEMO_DB from PUBLIC; grant it to $DEMO_OWNER_ROLE and this instance's plugin roles"
+[ "$DRY" = 1 ] || {
+  sql -c "REVOKE CONNECT ON DATABASE $DEMO_DB FROM PUBLIC" -c "GRANT CONNECT ON DATABASE $DEMO_DB TO $DEMO_OWNER_ROLE"
+  new8=$(sqldb "$DEMO_DB" -c "select left(id,8) from hatamoto_instance" 2>/dev/null || true)   # $id8 is empty on a first reset
+  if [[ $new8 =~ ^[0-9a-f]{8}$ ]]; then
+    for suffix in $(sql -c "select substr(rolname, 15) from pg_roles where rolname like 'hm\\_p\\_${new8}\\_%'"); do
+      [[ $suffix =~ ^[a-z][a-z0-9_]{0,40}$ ]] || continue
+      sql -c "GRANT CONNECT ON DATABASE $DEMO_DB TO hm_p_${new8}_${suffix}"
+    done
+  else say "note: cannot read the instance id of $DEMO_DB; no plugin role was granted CONNECT"; fi
 }
 
 if [ -n "$DEMO_DATA_TEMPLATE" ]; then

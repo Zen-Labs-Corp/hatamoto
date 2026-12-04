@@ -40,6 +40,7 @@ HBA=$PGDEMO/pg_hba.conf
 sed -i '1i host  hatamoto_demo_template  hatamoto_demo  127.0.0.1/32  scram-sha-256' "$HBA"
 # the unit passes the port and the socket directory on the command line; so does this test
 "$PG_BIN/pg_ctl" -D "$PGDEMO" -o "-p $PORT -k $SOCK" -l "$D/pg.log" -w start >/dev/null
+can_connect() { SU -c "select has_database_privilege('$1','$2','CONNECT')"; } # can_connect ROLE DB -> t|f
 SU() { "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -At -v ON_ERROR_STOP=1 "$@"; }
 AS() { # AS ROLE PASSWORD DB sql...
   local r=$1 p=$2 db=$3; shift 3; PGPASSWORD=$p "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U "$r" -d "$db" -X -At "$@"; }
@@ -67,6 +68,10 @@ env -u DEMO_APP_PASSWORD -u DEMO_RESET_PASSWORD "$PG_BIN/psql" -h "$SOCK" -p "$P
 PGPASSWORD=$DEMO_APP_PASSWORD "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U hatamoto_demo -d hatamoto_demo_template -X -At -c "select 1" >/dev/null 2>&1 || fail "the re-run changed the demo role's password"
 PGPASSWORD=$DEMO_RESET_PASSWORD "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U hatamoto_demo_reset -d postgres -X -At -c "select 1" >/dev/null 2>&1 || fail "the re-run changed the reset role's password"
 ok "setup.sql runs twice; the second run keeps the passwords"
+SU -c "create role nopriv nologin" >/dev/null
+[ "$(can_connect nopriv hatamoto_demo_template)" = f ] && [ "$(can_connect hatamoto_demo_reset hatamoto_demo_template)" = t ] || fail "setup.sql: CONNECT on the template is not revoked from PUBLIC"
+SU -c "drop role nopriv" >/dev/null
+ok "setup.sql revokes CONNECT on the template from PUBLIC; the reset role keeps it"
 DEMO_ROTATE_PASSWORDS=1 DEMO_APP_PASSWORD= DEMO_RESET_PASSWORD= "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -f $here/setup.sql 2>&1 | grep -q "set DEMO_APP_PASSWORD" && ok "setup.sql refuses empty passwords when it must set them"
 attrs=$(SU -c "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls from pg_roles where rolname like 'hatamoto_demo%' order by 1")
 [ "$attrs" = $'hatamoto_demo|f|f|f|f|f\nhatamoto_demo_reset|f|f|t|f|f' ] || fail "role attributes: $attrs"
@@ -175,6 +180,11 @@ ok "the seeded pages are served with an enforcing CSP and contain no inline scri
 [ "$(SU -c "select shobj_description(oid,'pg_database') from pg_database where datname='hatamoto_demo'")" = hatamoto-demo ] || fail "demo database comment"
 [ "$(SU -c "select pg_get_userbyid(datdba) from pg_database where datname='hatamoto_demo'")" = hatamoto_demo ] || fail "owner"
 ok "real run: database recreated from the template, data dir restored, service started, healthy"
+SU -c "create role nopriv nologin" >/dev/null
+[ "$(can_connect nopriv hatamoto_demo)" = f ] && [ "$(can_connect hatamoto_demo hatamoto_demo)" = t ] && [ "$(can_connect hatamoto_demo_reset hatamoto_demo)" = t ] || fail "the reset did not set CONNECT on the demo database"
+SU -c "drop role nopriv" >/dev/null
+SU -c "select datacl from pg_database where datname='hatamoto_demo'" | grep -qE '(^\{|,)=[A-Za-z]*c[A-Za-z]*/' && fail "the demo database still grants CONNECT to PUBLIC"
+ok "the reset leaves CONNECT to the owner and the reset role only (no CONNECT for PUBLIC in datacl)"
 
 # ---- vandalism disappears on the next run; a second run is safe ---------------------------------
 DATABASE_URL=$APP_URL HATAMOTO_DATA=$R/data "$BIN" entity create --schema post --name "Vandal" --slug vandal --publish >/dev/null 2>&1 || fail "could not vandalise"
@@ -194,6 +204,8 @@ grep -q "dropping plugin role hm_p_${id8}_vandalplug" "$D/dry2.out" && [ "$(SU -
 reset >"$D/run2.out" 2>&1 || { cat "$D/run2.out"; fail "second reset"; }
 [ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${id8}_vandalplug'")" = 0 ] || { cat "$D/run2.out"; fail "the orphaned plugin role survived the reset"; }
 [ "$(SU -c "select count(*) from pg_roles where rolname in ('hm_p_deadbeef_other','hm_p_${id8}_byhand')")" = 2 ] || fail "the reset dropped a role that is not this database's plugin role"
+[ "$(can_connect hm_p_${id8}_byhand hatamoto_demo)" = t ] && [ "$(can_connect hm_p_deadbeef_other hatamoto_demo)" = f ] || fail "the reset must re-grant CONNECT to this instance's plugin roles only"
+SU -c "revoke connect on database hatamoto_demo from hm_p_${id8}_byhand" >/dev/null
 SU -c "drop role hm_p_deadbeef_other; drop role hm_p_${id8}_byhand" >/dev/null
 ok "orphaned plugin roles are dropped by the reset; other roles are left alone"
 [ "$(AS hatamoto_demo "$DEMO_APP_PASSWORD" hatamoto_demo -c "select count(*) from hatamoto_entities where slug='vandal'")" = 0 ] && [ ! -e "$R/data/uploads/vandal.txt" ] || fail "changes survived the reset"
@@ -295,7 +307,7 @@ PGPASSWORD=$DEMO_APP_PASSWORD "$PG_BIN/psql" -h 127.0.0.1 -p "$MPORT" -U hatamot
 ok "isolation: roles stay inside their databases, cannot create roles or databases, and do not exist in the main cluster"
 # plugin roles (hm_p_<id>_<name>) reach the demo database, and only it
 SU -c "create role hm_p_00000000_probe login password 'probe-pw'" >/dev/null
-AS hm_p_00000000_probe probe-pw hatamoto_demo -c "select 1" >/dev/null 2>&1 || true   # no CONNECT privilege yet, as for a real plugin role
+AS hm_p_00000000_probe probe-pw hatamoto_demo -c "select 1" >/dev/null 2>&1 && fail "a plugin role connects without a CONNECT grant"   # no CONNECT privilege yet, as for a real plugin role
 SU -d hatamoto_demo -c "grant connect on database hatamoto_demo to hm_p_00000000_probe" >/dev/null
 AS hm_p_00000000_probe probe-pw hatamoto_demo -c "select 1" >/dev/null || fail "a plugin role cannot reach the demo database"
 AS hm_p_00000000_probe probe-pw postgres -c "select 1" >/dev/null 2>&1 && fail "a plugin role reaches the postgres database"
@@ -381,6 +393,10 @@ DEMO_ALLOW_USER_MISMATCH=1 SYSTEMCTL=$D/systemctl PSQL=$PG_BIN/psql CURL=true ba
 grep -q "lock /run/hatamoto-demo-reset-hn.lock, ballast $R/.ballast-hn" "$D/dry-hn.out" || { cat "$D/dry-hn.out"; fail "per-demo lock and ballast defaults"; }
 reset2 hn >"$D/run-hn.out" 2>&1 && reset2 hotel >"$D/run-hotel.out" 2>&1 || { cat "$D/run-hn.out" "$D/run-hotel.out"; fail "the first resets of hn and hotel"; }
 ok "two demos: setup.sql -v demo, templates migrated, per-demo role attributes and defaults, both first resets"
+SU -c "create role nopriv nologin" >/dev/null
+for db in hatamoto_demo_hn hatamoto_demo_hn_template; do [ "$(can_connect nopriv $db)" = f ] || fail "PUBLIC can connect to $db"; done
+SU -c "drop role nopriv" >/dev/null
+ok "hn's database and template do not grant CONNECT to PUBLIC"
 
 # the user/unit cross-check on hn: another demo's user or unit, the override outside test mode or from the config
 hn_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hn'")
@@ -448,7 +464,9 @@ done
 AS hatamoto_demo_hn_reset "$DEMO_RESET_PASSWORD" hatamoto_demo_hn -c "select 1" >/dev/null || fail "the hn reset role cannot read the hn database"
 AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn -c "select 1" >/dev/null || fail "the hn login cannot use the hn database"
 AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "the hn login reaches the hn template"
-# a plugin role may log in to another demo's database (the pg_hba pattern is per name, not per id) but reads none of its data
+# a plugin role passes pg_hba's per-name pattern of another demo, but CONNECT keeps it in its own database
+AS hm_p_${hotel8}_keep x hatamoto_demo_hn -c "select 1" >/dev/null 2>&1 && fail "a hotel plugin role connects to hn's database"
+AS hm_p_${hotel8}_keep x hatamoto_demo_hotel -c "select 1" >/dev/null || fail "hotel's plugin role cannot reach hotel"
 AS hm_p_${hotel8}_keep x hatamoto_demo_hn -c "select count(*) from hatamoto_instance" >/dev/null 2>&1 && fail "a hotel plugin role reads hn's data"
 AS hm_p_${hotel8}_keep x hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "a hotel plugin role reaches the hn template"
 ok "per-demo roles: each login and reset role reaches its own databases only"
