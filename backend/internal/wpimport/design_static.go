@@ -262,7 +262,8 @@ var layoutUtilityPrefixes = map[string]bool{"text": true, "items": true, "justif
 // hasMarker reports whether a class token names one of the markers as whole words: a
 // marker is a run of words in the token, split at '-' and '_' ("header-center" holds
 // "center", "ast-builder-grid-row-no-center" does not). A negated marker ("no-center",
-// "not-center") and a layout utility ("text-center") never count.
+// "not-center"), a layout utility ("text-center") and a text or content alignment
+// ("has-text-align-center", "is-content-justification-center") never count.
 func hasMarker(classes []string, markers ...string) bool {
 	for _, c := range classes {
 		for _, tok := range strings.Fields(c) {
@@ -287,6 +288,9 @@ func wordRun(words, run []string) bool {
 			continue
 		}
 		if i > 0 && (words[i-1] == "no" || words[i-1] == "not" || words[i-1] == "non") {
+			continue
+		}
+		if slices.ContainsFunc(words[:i], func(w string) bool { return w == "align" || w == "justification" || w == "justify" }) {
 			continue
 		}
 		return true
