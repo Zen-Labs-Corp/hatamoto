@@ -11,8 +11,10 @@ import (
 )
 
 const (
-	// MaxFormFileBytes caps one uploaded form export file.
-	MaxFormFileBytes = 8 << 20
+	// MaxFormFileBytes caps one uploaded form export file. Real exports are
+	// tens of KiB; the cap is the PHP reader's, so a .nff is never accepted
+	// here and then refused by the parser.
+	MaxFormFileBytes = phpMaxLen
 	// MaxFormFiles is how many form export files one import takes.
 	MaxFormFiles = 8
 )

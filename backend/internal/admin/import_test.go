@@ -727,6 +727,13 @@ func importStartForms(g *rig, id uuid.UUID, files ...formUpload) *httptest.Respo
 	return rec
 }
 
+// The options template words the form file caps by hand; they must follow the real ones.
+func TestImportOptionsFormFileCapsMatch(t *testing.T) {
+	if wpimport.MaxFormFileBytes != 1<<20 || wpimport.MaxFormFiles != 8 {
+		t.Fatalf("caps changed to %d bytes, %d files: update the options.html help and data-hm-max-mb", wpimport.MaxFormFileBytes, wpimport.MaxFormFiles)
+	}
+}
+
 func TestImportStartFormFiles(t *testing.T) {
 	g, f, ids := importRig(t)
 	gf, err := os.ReadFile("../wpimport/testdata/forms/gf-export.json")
@@ -760,7 +767,7 @@ func TestImportStartFormFiles(t *testing.T) {
 	for name, files := range refused {
 		rec := importStartForms(g, ids["scanned"], files...)
 		body := rec.Body.String()
-		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "not a supported form export") {
+		if rec.Code != http.StatusUnprocessableEntity || !(strings.Contains(body, "not a supported form export") || name == "oversized" && strings.Contains(body, "larger than 1 MiB")) {
 			t.Errorf("%s: %d", name, rec.Code)
 		}
 		if strings.Contains(body, "SECRET-BODY") {

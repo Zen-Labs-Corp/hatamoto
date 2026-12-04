@@ -803,7 +803,10 @@ func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
 	return seo, ""
 }
 
-const formFileRefused = "That is not a supported form export. Use a Gravity Forms, WPForms or Ninja Forms export (.json or .nff), up to 8 MiB each and at most 8 files."
+var (
+	formFileRefused = fmt.Sprintf("That is not a supported form export. Use a Gravity Forms, WPForms or Ninja Forms export (.json or .nff), up to %d MiB each and at most %d files.", wpimport.MaxFormFileBytes>>20, wpimport.MaxFormFiles)
+	formFileTooBig  = fmt.Sprintf("That form export is larger than %d MiB, more than any Gravity Forms, WPForms or Ninja Forms export should be.", wpimport.MaxFormFileBytes>>20)
+)
 
 // readFormFiles validates the optional form exports of the options form: the
 // extension, the size and a full parse. The refusal is a fixed sentence: the
@@ -824,8 +827,11 @@ func readFormFiles(r *http.Request) ([]importjob.FormUpload, string) {
 	var out []importjob.FormUpload
 	for _, h := range hdrs {
 		ext := strings.ToLower(path.Ext(h.Filename))
-		if (ext != ".json" && ext != ".nff") || h.Size > wpimport.MaxFormFileBytes {
+		if ext != ".json" && ext != ".nff" {
 			return nil, formFileRefused
+		}
+		if h.Size > wpimport.MaxFormFileBytes {
+			return nil, formFileTooBig
 		}
 		f, err := h.Open()
 		if err != nil {
@@ -833,8 +839,11 @@ func readFormFiles(r *http.Request) ([]importjob.FormUpload, string) {
 		}
 		b, err := io.ReadAll(io.LimitReader(f, wpimport.MaxFormFileBytes+1))
 		_ = f.Close()
-		if err != nil || len(b) > wpimport.MaxFormFileBytes {
+		if err != nil {
 			return nil, formFileRefused
+		}
+		if len(b) > wpimport.MaxFormFileBytes {
+			return nil, formFileTooBig
 		}
 		if _, err := wpimport.ParseFormExport(bytes.NewReader(b)); err != nil {
 			return nil, formFileRefused

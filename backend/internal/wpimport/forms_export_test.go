@@ -53,3 +53,10 @@ func TestParseFormExportRefusals(t *testing.T) {
 		}
 	}
 }
+
+// A .nff the upload accepts must not fail in the PHP reader for its size alone.
+func TestMaxFormFileBytesNotAbovePHPReaderCap(t *testing.T) {
+	if MaxFormFileBytes > phpMaxLen {
+		t.Errorf("MaxFormFileBytes %d exceeds phpMaxLen %d", MaxFormFileBytes, phpMaxLen)
+	}
+}
