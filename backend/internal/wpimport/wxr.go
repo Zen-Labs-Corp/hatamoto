@@ -441,6 +441,17 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			d.CF7 = append(d.CF7, cf7FromWXR(w))
 			d.CommentsDropped += len(w.comments)
 			continue
+		case typ == PluginWPForms:
+			if sf, err := wpformsFromJSON([]byte(f["content"]), ViaWXR); err == nil {
+				if sf.ID == "" {
+					sf.ID = id
+				}
+				d.Forms = append(d.Forms, sf)
+			} else {
+				d.Warnings = append(d.Warnings, "A WPForms form in the export could not be read: "+err.Error())
+			}
+			d.CommentsDropped += len(w.comments)
+			continue
 		case typ == "" || skipType(typ):
 			d.CommentsDropped += len(w.comments)
 			continue
