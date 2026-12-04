@@ -30,8 +30,9 @@ func (r *Runner) contentStep(ctx context.Context) error {
 // collectForms merges the form sources in order of preference: REST, export
 // files, WordPress export (Contact Form 7 first, then the other plugins). The
 // first source of a form key wins. Notes report export files that could not be
-// read; the run goes on without them.
-func (r *Runner) collectForms() (forms []SourceForm, notes []string) {
+// read; the run goes on without them. Forms rebuilt from public pages come
+// last, and only for references no other source supplies.
+func (r *Runner) collectForms(ctx context.Context) (forms []SourceForm, notes []string) {
 	seen := map[string]bool{}
 	add := func(list ...SourceForm) {
 		for _, sf := range list {
@@ -63,7 +64,16 @@ func (r *Runner) collectForms() (forms []SourceForm, notes []string) {
 		add(cf7SourceForm(f, ViaWXR))
 	}
 	add(via(ViaWXR)...)
-	return forms, notes
+	have := map[string]bool{}
+	for _, sf := range forms {
+		have[formKey(sf.Plugin, sf.ID)] = true
+		if sf.Hash != "" {
+			have[formKey(sf.Plugin, sf.Hash)] = true
+		}
+	}
+	pages, pageNotes := r.pageForms(ctx, have)
+	add(pages...)
+	return forms, append(notes, pageNotes...)
 }
 
 // parseFormFile reads one spooled export file.
@@ -113,7 +123,7 @@ func (r *Runner) importForms(ctx context.Context) error {
 	if r.opts.NoForms {
 		return nil
 	}
-	forms, notes := r.collectForms()
+	forms, notes := r.collectForms(ctx)
 	if len(forms) == 0 && len(notes) == 0 {
 		return nil
 	}
@@ -142,6 +152,10 @@ func (r *Runner) importForms(ctx context.Context) error {
 	}
 	slugs := map[string]string{}
 	for _, sf := range forms {
+		if sf.Via == ViaPage && len(sf.Mapped.Fields) == 0 {
+			r.formFailed(sf, errors.New(pageFormNote))
+			continue
+		}
 		if id, ok := lookupDone(done, sf); ok {
 			fm, err := r.d.Forms.GetForm(ctx, id)
 			if err == nil {
