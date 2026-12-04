@@ -273,7 +273,7 @@ func (k *Kit) validateMenus() error {
 			if strings.TrimSpace(it.Label) == "" {
 				return refuse("%s.items[%d].label is required", f, j)
 			}
-			local := strings.HasPrefix(it.URL, "/") && !strings.HasPrefix(it.URL, "//")
+			local := localMenuURL(it.URL)
 			if !local && !strings.HasPrefix(it.URL, "https://") {
 				return refuse("%s.items[%d].url: %q must start with / or https://", f, j, it.URL)
 			}
@@ -300,4 +300,19 @@ func checkKitSize(b []byte) error {
 		return refuse("%s is larger than %d bytes", KitManifest, MaxKitJSON)
 	}
 	return nil
+}
+
+// localMenuURL reports whether u is a path on this site: one leading slash,
+// no backslash and no control bytes (browsers read "\" as "/" and drop tabs
+// and newlines inside a URL).
+func localMenuURL(u string) bool {
+	if !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") || strings.HasPrefix(u, "/\\") {
+		return false
+	}
+	for i := 0; i < len(u); i++ {
+		if c := u[i]; c == '\\' || c < 0x20 || c == 0x7f {
+			return false
+		}
+	}
+	return true
 }
