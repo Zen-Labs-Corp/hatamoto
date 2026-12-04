@@ -63,6 +63,9 @@ type SourceForm struct {
 	Via string
 	// ID is the form id on the source site.
 	ID string
+	// NoID is set when the export file carries no form id (Ninja Forms
+	// exports), so ID is only a stable hash of the fields.
+	NoID bool
 	// Hash is the short CF7 hash shortcodes may use, "" for other plugins.
 	Hash  string
 	Title string

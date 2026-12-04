@@ -397,7 +397,8 @@ func ninjaSourceForm(f nfForm) SourceForm {
 	if id == "" {
 		id = firstNonEmpty(nfStr(f.Settings, "id"), nfStr(f.Settings, "form_id"))
 	}
-	if id == "" {
+	noID := id == ""
+	if noID {
 		h := sha256.New()
 		for _, fld := range f.Fields {
 			fmt.Fprintf(h, "%s|%s|%s\n", nfStr(fld.Settings, "type"), nfStr(fld.Settings, "key"), nfStr(fld.Settings, "label"))
@@ -405,7 +406,7 @@ func ninjaSourceForm(f nfForm) SourceForm {
 		id = "x" + hex.EncodeToString(h.Sum(nil))[:10]
 	}
 	return SourceForm{
-		Plugin: PluginNinja, Via: ViaExport, ID: id,
+		Plugin: PluginNinja, Via: ViaExport, ID: id, NoID: noID,
 		Title:  nfStr(f.Settings, "title"),
 		Mapped: MapNinja(f),
 	}

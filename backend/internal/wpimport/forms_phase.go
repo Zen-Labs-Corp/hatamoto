@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
@@ -64,6 +65,9 @@ func (r *Runner) collectForms(ctx context.Context) (forms []SourceForm, notes []
 		add(cf7SourceForm(f, ViaWXR))
 	}
 	add(via(ViaWXR)...)
+	if n := r.bindNinjaIDs(forms); n != "" {
+		notes = append(notes, n)
+	}
 	have := map[string]bool{}
 	for _, sf := range forms {
 		have[formKey(sf.Plugin, sf.ID)] = true
@@ -74,6 +78,50 @@ func (r *Runner) collectForms(ctx context.Context) (forms []SourceForm, notes []
 	pages, pageNotes := r.pageForms(ctx, have)
 	add(pages...)
 	return forms, append(notes, pageNotes...)
+}
+
+// bindNinjaIDs gives a Ninja Forms export that has no form id the id of the
+// one [ninja_form id=N] reference no other form answers, so the shortcode is
+// replaced. With several candidates on either side there is no way to tell
+// which belongs to which (a Ninja export has no id and the page renders on
+// the client), so nothing is guessed: r.ninjaUnbound counts the exports left
+// and the report says so.
+func (r *Runner) bindNinjaIDs(forms []SourceForm) (note string) {
+	r.ninjaUnbound = 0
+	var idless []int
+	known := map[string]bool{}
+	for i, sf := range forms {
+		known[formKey(sf.Plugin, sf.ID)] = true
+		if sf.Plugin == PluginNinja && sf.NoID {
+			idless = append(idless, i)
+		}
+	}
+	if len(idless) == 0 {
+		return ""
+	}
+	var refs []string
+	seen := map[string]bool{}
+	if r.dump != nil {
+		for _, it := range r.dump.Items {
+			for _, ref := range scanFormRefs(it.Content) {
+				if ref.Plugin == PluginNinja && !known[ref.Key()] && !seen[ref.ID] {
+					seen[ref.ID] = true
+					refs = append(refs, ref.ID)
+				}
+			}
+		}
+	}
+	if len(idless) == 1 && len(refs) == 1 {
+		forms[idless[0]].ID = refs[0]
+		forms[idless[0]].NoID = false
+		return ""
+	}
+	r.ninjaUnbound = len(idless)
+	if len(refs) == 0 {
+		return ""
+	}
+	sort.Strings(refs)
+	return "Ninja Forms shortcodes stay unresolved (id " + strings.Join(refs, ", ") + "): the uploaded export has no form id, so it cannot be matched to a form"
 }
 
 // parseFormFile reads one spooled export file.
@@ -153,7 +201,11 @@ func (r *Runner) importForms(ctx context.Context) error {
 	slugs := map[string]string{}
 	for _, sf := range forms {
 		if sf.Via == ViaPage && len(sf.Mapped.Fields) == 0 {
-			r.formFailed(sf, errors.New(pageFormNote))
+			note := pageFormNote
+			if sf.Plugin == PluginNinja && r.ninjaUnbound > 0 {
+				note = ninjaUnboundNote
+			}
+			r.formFailed(sf, errors.New(note))
 			continue
 		}
 		if id, ok := lookupDone(done, sf); ok {

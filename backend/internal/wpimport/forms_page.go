@@ -17,6 +17,10 @@ const (
 // pageFormNote is the report note of a form that has no fields on the page.
 const pageFormNote = "could not rebuild from the page: upload the export file"
 
+// ninjaUnboundNote is the note of a Ninja Forms reference that stays unresolved
+// although an export file was uploaded: the file has no form id to match.
+const ninjaUnboundNote = "the shortcode stays unresolved: the uploaded Ninja Forms export has no form id, so it cannot be matched to this form; replace the shortcode with [form slug=...] by hand"
+
 // pageForms rebuilds the forms that bodies reference but no other source
 // supplied. A rendered body (REST) is read as it is; otherwise the public
 // page of the item is fetched once, from the site's own host only and without

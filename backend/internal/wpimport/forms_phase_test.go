@@ -235,3 +235,47 @@ func TestCountFormRefsCountsShortcodesAndPages(t *testing.T) {
 	}
 	(&Runner{res: &Result{}}).countFormRefs(Converted{FormRefs: []string{"cf7:7"}})
 }
+
+func ninjaFileRunner(t *testing.T, body string) (*Runner, *memFormRepo) {
+	t.Helper()
+	r, repo := formTestRunner()
+	data, err := os.ReadFile("testdata/forms/ninja-export.nff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "1.nff")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.opts.FormFiles = []string{path}
+	r.dump.Items = []Item{{Content: body}}
+	return r, repo
+}
+
+func TestFormsNinjaExportWithoutIDBindsTheOnlyShortcode(t *testing.T) {
+	r, _ := ninjaFileRunner(t, `<p>[ninja_form id=5]</p>`)
+	if err := r.importForms(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if r.formSlugs["ninja:5"] == "" {
+		t.Fatalf("ninja:5 has no slug: %v", r.formSlugs)
+	}
+	for _, f := range r.res.Forms.Forms {
+		if f.Status == "skipped" {
+			t.Errorf("contradictory skipped line: %+v", f)
+		}
+	}
+}
+
+func TestFormsNinjaExportWithoutIDAmbiguousIsReported(t *testing.T) {
+	r, _ := ninjaFileRunner(t, `<p>[ninja_form id=5] [ninja_form id=6]</p>`)
+	if err := r.importForms(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if r.formSlugs["ninja:5"] != "" {
+		t.Errorf("guessed a binding: %v", r.formSlugs)
+	}
+	if n := r.res.Forms.Notes; len(n) != 1 || !strings.Contains(n[0], "id 5, 6") {
+		t.Errorf("notes = %v", n)
+	}
+}

@@ -190,6 +190,9 @@ type Runner struct {
 	// formSlugs maps a form key ("cf7:7", "gf:3") to the slug of the imported
 	// form, for the shortcodes in bodies; Contact Form 7 also by bare id and hash.
 	formSlugs map[string]string
+	// ninjaUnbound counts Ninja Forms exports without a form id that could not
+	// be matched to a shortcode.
+	ninjaUnbound int
 	// mem is the id map kept in memory when there is no store (tests).
 	mem map[string]map[string]uuid.UUID
 	// acfWarns counts the ACF value warnings, which are capped.
