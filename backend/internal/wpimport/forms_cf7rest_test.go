@@ -45,7 +45,32 @@ func TestCF7FromRESTDetail(t *testing.T) {
 		t.Fatalf("FieldNames = %v", m.FieldNames)
 	}
 	notes := strings.Join(m.Notes, "|")
-	for _, want := range []string{"[_site_title]", "Cc and Bcc", "custom mail body", "site admin address is not added"} {
+	for _, want := range []string{"Cc and Bcc", "site admin address is not added"} {
+		if !strings.Contains(notes, want) {
+			t.Errorf("notes %q lack %q", notes, want)
+		}
+	}
+	for _, not := range []string{"_site_title", "mail body"} {
+		if strings.Contains(notes, not) {
+			t.Errorf("notes %q mention the benign %q", notes, not)
+		}
+	}
+}
+
+func TestCF7StockMailIsNotPartly(t *testing.T) {
+	stock := CF7Form{ID: "1", Template: "[text* your-name] [email* your-email] [text your-subject] [textarea your-message]", HasMail: true, Mail: CF7Mail{
+		Recipient: "[_site_admin_email]", Subject: `[_site_title] "[your-subject]"`,
+		Body: "From: [your-name] <[your-email]>\nSubject: [your-subject]\n\nMessage Body:\n[your-message]\n\n-- \nThis e-mail was sent from a contact form on [_site_title] ([_site_url])",
+	}}
+	sf := cf7SourceForm(stock, ViaREST)
+	if len(sf.Mapped.Notes) != 0 {
+		t.Errorf("stock mail gave notes %v", sf.Mapped.Notes)
+	}
+	custom := stock
+	custom.Mail.Body = "Please call this person back today.\n[your-message]"
+	custom.Mail.Subject = "[_remote_ip] [your-subject]"
+	notes := strings.Join(cf7SourceForm(custom, ViaREST).Mapped.Notes, "|")
+	for _, want := range []string{"custom mail body", "[_remote_ip]"} {
 		if !strings.Contains(notes, want) {
 			t.Errorf("notes %q lack %q", notes, want)
 		}

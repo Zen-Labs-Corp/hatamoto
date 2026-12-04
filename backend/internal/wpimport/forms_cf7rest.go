@@ -3,6 +3,7 @@ package wpimport
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -118,6 +119,33 @@ func cf7SourceForm(f CF7Form, via string) SourceForm {
 	return SourceForm{Plugin: PluginCF7, Via: via, ID: f.ID, Hash: f.Hash, Title: f.Title, Slug: f.Slug, Mapped: m}
 }
 
+// cf7BenignTags are the special mail tags about the site or the moment. A
+// notification has no use for them, so dropping them is not a loss to report.
+var cf7BenignTags = map[string]bool{
+	"_site_title": true, "_site_url": true, "_site_description": true, "_site_admin_email": true,
+	"_date": true, "_time": true,
+}
+
+// cf7StockLineRe matches a line of the stock Contact Form 7 mail body once its
+// tags are replaced by "§": a header or a bare list of tags, the "Message
+// Body:" caption, the "--" rule and the "sent from a contact form" footer.
+var cf7StockLineRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`(?i)^(?:(?:from|subject|to|reply-to):?\s*)?[§\s<>"',:()-]*$|^message body:$|^--\s*$|^this e-?mail was sent from a contact form on [§\s()]*$`)
+})
+
+// cf7StockBody tells whether a mail body only lays out the form's own fields
+// and the site tags, as the stock template does. Notifications list every
+// field anyway, so nothing is lost; any other text is a custom body.
+func cf7StockBody(body string) bool {
+	body = cf7MailTagRe().ReplaceAllString(body, "§")
+	for _, line := range strings.Split(body, "\n") {
+		if !cf7StockLineRe().MatchString(strings.TrimSpace(line)) {
+			return false
+		}
+	}
+	return true
+}
+
 // cf7ApplyMail sets the notification from the first CF7 mail template.
 // Mail tags become {{name}} of the field they name; the others are dropped.
 func cf7ApplyMail(m *MappedForm, mail CF7Mail) {
@@ -144,6 +172,7 @@ func cf7ApplyMail(m *MappedForm, mail CF7Mail) {
 	}
 	subject, removed := rewriteTokens(mail.Subject, cf7MailTagRe(), lookup)
 	n.Subject = subject
+	removed = slices.DeleteFunc(removed, func(tag string) bool { return cf7BenignTags[strings.Trim(tag, "[]")] })
 	if len(removed) > 0 {
 		m.Notes = append(m.Notes, "mail subject tags not carried: "+strings.Join(removed, " "))
 	}
@@ -158,7 +187,7 @@ func cf7ApplyMail(m *MappedForm, mail CF7Mail) {
 	if cf7CCRe().MatchString(mail.ReplyTo) {
 		m.Notes = append(m.Notes, "Cc and Bcc recipients not carried")
 	}
-	if strings.TrimSpace(mail.Body) != "" {
+	if !cf7StockBody(mail.Body) {
 		m.Notes = append(m.Notes, "custom mail body not carried: notifications list every field")
 	}
 	applyNotification(m, n)
