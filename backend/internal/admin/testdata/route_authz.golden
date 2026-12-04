@@ -156,6 +156,7 @@ GET /admin/settings/import/csv/{id}/report anon=303 editor=403 owner=503
 GET /admin/settings/import/wordpress anon=303 editor=403 owner=503
 GET /admin/settings/import/wordpress/{id} anon=303 editor=403 owner=503
 GET /admin/settings/import/wordpress/{id}/cancel anon=303 editor=403 owner=503
+GET /admin/settings/import/wordpress/{id}/look anon=303 editor=403 owner=503
 GET /admin/settings/import/wordpress/{id}/options anon=303 editor=403 owner=503
 GET /admin/settings/integrations anon=303 editor=403 owner=302
 GET /admin/settings/jobs anon=303 editor=403 owner=503
@@ -450,6 +451,7 @@ POST /admin/settings/import/csv/{id}/map anon=303 editor=403 owner=503
 POST /admin/settings/import/csv/{id}/run anon=303 editor=403 owner=503
 POST /admin/settings/import/wordpress anon=303 editor=403 owner=503
 POST /admin/settings/import/wordpress/{id}/cancel anon=303 editor=403 owner=503
+POST /admin/settings/import/wordpress/{id}/look anon=303 editor=403 owner=503
 POST /admin/settings/import/wordpress/{id}/resume anon=303 editor=403 owner=503
 POST /admin/settings/import/wordpress/{id}/start anon=303 editor=403 owner=503
 POST /admin/settings/jobs/{id}/run anon=303 editor=403 owner=503
