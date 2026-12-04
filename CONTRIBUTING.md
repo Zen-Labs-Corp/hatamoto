@@ -7,7 +7,7 @@ Postgres. There is no Node toolchain to install for the product itself.
 
 - **Go 1.27** (the exact toolchain is pinned by the `toolchain` line in
   `backend/go.mod`; with `GOTOOLCHAIN=auto`, the default, `go` fetches it).
-- **PostgreSQL 16 or 18** (pull requests run a PG18 smoke; the `ci-full` workflow tests 16 and 18) for the integration tests and for running the server
+- **PostgreSQL 18** (pull requests run a PG18 smoke; the `ci-full` workflow tests 16 and 18) for the integration tests and for running the server
   (`docker compose up db` starts one on `127.0.0.1:5432`).
 - `git`, `bash`, `make`, `jq`, `curl` and [Caddy](https://caddyserver.com/) 2 for the
   repository checks (`make check` runs the Caddy splice test; `REAL_CADDY=/path/to/caddy`
