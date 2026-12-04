@@ -88,7 +88,7 @@ func cf7FromREST(b []byte) (CF7Form, error) {
 		return CF7Form{}, errors.New("not a Contact Form 7 form")
 	}
 	if r.ID == "" {
-		return CF7Form{}, errors.New("Contact Form 7 form without an id")
+		return CF7Form{}, errors.New("form without an id (Contact Form 7)")
 	}
 	return r.toForm(), nil
 }
