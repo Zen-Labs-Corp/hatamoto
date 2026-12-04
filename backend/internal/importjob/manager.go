@@ -89,6 +89,13 @@ type Options struct {
 	// NoSEOLive skips reading the old site's SEO settings from its pages
 	// (inverted so older stored options keep the read on).
 	NoSEOLive bool `json:"no_seo_live"`
+	// NoForms skips the forms (inverted so older stored options keep them on).
+	NoForms bool `json:"no_forms,omitzero"`
+	// FormEntries also copies the entries of forms that offer them (off by default).
+	FormEntries bool `json:"form_entries,omitzero"`
+	// FormFiles is how many form export files were uploaded. The bytes live in
+	// the spool, never in the stored options.
+	FormFiles int `json:"form_files,omitzero"`
 }
 
 // DefaultOptions imports everything and copies the permalink structure.
@@ -327,6 +334,7 @@ func cleanSiteURL(raw string) (string, error) {
 func (m *Manager) deleteRun(ctx context.Context, id uuid.UUID) {
 	_, _ = m.cfg.Pool.Exec(ctx, `DELETE FROM hatamoto_import_runs WHERE id = $1`, id)
 	_ = os.Remove(m.spoolPath(id))
+	_ = os.RemoveAll(m.formsDir(id))
 }
 
 // ---- spool and secrets ----
@@ -395,10 +403,11 @@ func (m *Manager) getSecret(ctx context.Context, id uuid.UUID) (string, bool, er
 	return s.Password, true, nil
 }
 
-// dropCredentials forgets the sealed password and the spooled file.
+// dropCredentials forgets the sealed password and the spooled files.
 func (m *Manager) dropCredentials(ctx context.Context, id uuid.UUID) {
 	_, _ = m.cfg.Pool.Exec(ctx, `DELETE FROM hatamoto_import_secrets WHERE run_id = $1`, id)
 	_ = os.Remove(m.spoolPath(id))
+	_ = os.RemoveAll(m.formsDir(id))
 }
 
 // ---- jobs ----
@@ -572,18 +581,19 @@ func (m *Manager) scanJob(ctx context.Context, id uuid.UUID, j *job) {
 // Start imports the scanned source with the chosen options. host is the
 // address the audit asks the site at (the admin's own Host). seo is an
 // optional parsed settings file: it lives in memory for this run only and is
-// never stored or audited.
-func (m *Manager) Start(ctx context.Context, id uuid.UUID, actor Actor, host string, o Options, seo *wpimport.SEOFile) error {
-	return m.startRun(ctx, id, actor, host, &o, nil, seo)
+// never stored or audited. forms are the validated form export files: they
+// are spooled for this run and replace any earlier ones.
+func (m *Manager) Start(ctx context.Context, id uuid.UUID, actor Actor, host string, o Options, seo *wpimport.SEOFile, forms []FormUpload) error {
+	return m.startRun(ctx, id, actor, host, &o, nil, seo, forms)
 }
 
 // Resume continues a failed, canceled or interrupted run with the options it
 // had. cred replaces the stored credential (nil keeps it).
 func (m *Manager) Resume(ctx context.Context, id uuid.UUID, actor Actor, host string, cred *Source) error {
-	return m.startRun(ctx, id, actor, host, nil, cred, nil)
+	return m.startRun(ctx, id, actor, host, nil, cred, nil, nil)
 }
 
-func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host string, o *Options, cred *Source, seo *wpimport.SEOFile) (err error) {
+func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host string, o *Options, cred *Source, seo *wpimport.SEOFile, forms []FormUpload) (err error) {
 	// The slot comes first: nothing below changes anything until this request
 	// is the only one starting the run.
 	j, err := m.reserve(id, false)
@@ -620,6 +630,12 @@ func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host 
 				return err
 			}
 		}
+	}
+	if o != nil {
+		if err := m.spoolForms(id, forms); err != nil {
+			return err
+		}
+		o.FormFiles = len(forms)
 	}
 	if o == nil {
 		o = rec.st.Options
@@ -684,7 +700,7 @@ func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Optio
 	}
 	opts := wpimport.Options{
 		Actor: &actor.ID, AllowPrivate: m.AllowPrivate, Client: client, NoPermalinks: o.KeepPatterns, KeepEdited: o.KeepEdited,
-		SkipMedia: !o.Media, NoSEOLive: o.NoSEOLive, SEOFile: seo, Progress: j.say, Purge: m.cfg.Purge, Stored: map[string]any{"kind": rec.st.Kind, "url": rec.st.URL, "user": rec.st.User, "wizard": o},
+		SkipMedia: !o.Media, NoSEOLive: o.NoSEOLive, SEOFile: seo, FormFiles: m.formFilePaths(id), FormEntries: o.FormEntries, NoForms: o.NoForms, Progress: j.say, Purge: m.cfg.Purge, Stored: map[string]any{"kind": rec.st.Kind, "url": rec.st.URL, "user": rec.st.User, "wizard": o},
 	}
 	if m.cfg.AdminPath != nil {
 		opts.AdminPath = m.cfg.AdminPath()

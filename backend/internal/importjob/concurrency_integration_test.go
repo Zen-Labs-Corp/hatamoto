@@ -161,7 +161,7 @@ func TestConcurrentStartRunsOneEngine(t *testing.T) {
 		do           func(m *Manager, id uuid.UUID) error
 	}{
 		{"start", StatusScanned, func(m *Manager, id uuid.UUID) error {
-			return m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil)
+			return m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil, nil)
 		}},
 		{"resume", StatusFailed, func(m *Manager, id uuid.UUID) error { return m.Resume(context.Background(), id, Actor{}, "h", nil) }},
 	} {
@@ -210,7 +210,7 @@ func TestCancelInTheStartGapWins(t *testing.T) {
 			t.Errorf("cancel in the gap: %v", err)
 		}
 	}
-	if err := r.m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil); err != nil {
+	if err := r.m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	r.waitFree(id)
@@ -226,7 +226,7 @@ func TestStartIsConditionalOnTheStatus(t *testing.T) {
 	r := newRig(t)
 	for _, status := range []string{StatusCompleted} {
 		id := r.run(status)
-		if err := r.m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil); !errors.Is(err, ErrState) {
+		if err := r.m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil, nil); !errors.Is(err, ErrState) {
 			t.Errorf("start from %s: %v", status, err)
 		}
 		if got := r.status(id); got != status {
@@ -245,7 +245,7 @@ func TestImportLockIsSharedWithTheCLI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = r.m.Start(ctx, id, Actor{}, "h", DefaultOptions(), nil)
+	err = r.m.Start(ctx, id, Actor{}, "h", DefaultOptions(), nil, nil)
 	if !errors.Is(err, ErrImportRunning) || !strings.Contains(err.Error(), "another import is running") {
 		t.Fatalf("start while the lock is held: %v", err)
 	}
@@ -258,7 +258,7 @@ func TestImportLockIsSharedWithTheCLI(t *testing.T) {
 	release()
 
 	// The wizard's job holds it: the command line is refused.
-	if err := r.m.Start(ctx, id, Actor{}, "h", DefaultOptions(), nil); err != nil {
+	if err := r.m.Start(ctx, id, Actor{}, "h", DefaultOptions(), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := wpimport.AcquireImportLock(ctx, wpimport.PoolSource{Pool: r.pool}); !errors.Is(err, wpimport.ErrImportRunning) {
@@ -279,7 +279,7 @@ func TestImportLockIsSharedWithTheCLI(t *testing.T) {
 func TestShutdownMidRunLeavesTheRunInterrupted(t *testing.T) {
 	r := newRig(t)
 	id := r.run(StatusScanned)
-	if err := r.m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil); err != nil {
+	if err := r.m.Start(context.Background(), id, Actor{}, "h", DefaultOptions(), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	for r.engines.Load() == 0 {
@@ -331,5 +331,53 @@ func TestSweepDropsAbandonedCredentials(t *testing.T) {
 	}
 	if _, err := os.Stat(r.m.spoolPath(orphan)); err == nil {
 		t.Error("a spool file without a run was kept")
+	}
+}
+
+func TestFormFilesAreRemovedWithTheRun(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	up := []FormUpload{{".json", []byte("[]")}}
+	spooled := func(id uuid.UUID) bool { _, err := os.Stat(r.m.formsDir(id)); return err == nil }
+
+	done := r.run(StatusCompleted)
+	if err := r.m.spoolForms(done, up); err != nil {
+		t.Fatal(err)
+	}
+	r.m.dropCredentials(ctx, done)
+	if spooled(done) {
+		t.Error("a completed run kept its form files")
+	}
+
+	gone := r.run(StatusFailed)
+	if err := r.m.spoolForms(gone, up); err != nil {
+		t.Fatal(err)
+	}
+	r.m.deleteRun(ctx, gone)
+	if spooled(gone) {
+		t.Error("a deleted run kept its form files")
+	}
+}
+
+func TestSweepDropsAbandonedFormFiles(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	up := []FormUpload{{".json", []byte("[]")}}
+	old, fresh, orphan := r.run(StatusFailed), r.run(StatusFailed), uuid.New()
+	if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET started_at = now() - interval '9 days' WHERE id = $1`, old); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []uuid.UUID{old, fresh, orphan} {
+		if err := r.m.spoolForms(id, up); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, files, err := r.m.Sweep(ctx); err != nil || files != 2 {
+		t.Fatalf("sweep: %d files, %v", files, err)
+	}
+	for id, want := range map[uuid.UUID]bool{old: false, fresh: true, orphan: false} {
+		if _, err := os.Stat(r.m.formsDir(id)); (err == nil) != want {
+			t.Errorf("form files of %s kept = %v, want %v", id, err == nil, want)
+		}
 	}
 }
