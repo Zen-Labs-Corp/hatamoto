@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/a11y"
+	"hatamoto.dev/core/internal/authzstate"
 	"hatamoto.dev/core/internal/designprofile"
 	"hatamoto.dev/core/internal/wpimport"
 )
@@ -240,5 +242,40 @@ func TestImportLookEscapesHostileStrings(t *testing.T) {
 		if strings.Contains(body, bad) {
 			t.Errorf("the page carries %s", bad)
 		}
+	}
+}
+
+// denyAction keeps every built-in answer except one action, which nobody holds.
+type denyAction struct{ action authz.Action }
+
+func (d denyAction) Can(ctx context.Context, s authz.Subject, a authz.Action, o authz.Object) (bool, error) {
+	if a == d.action {
+		return false, nil
+	}
+	return authz.Default().Can(ctx, s, a, o)
+}
+
+// Installing and activating a theme needs theme.manage, not only import.run.
+// Not parallel: it installs a process-wide authorizer.
+func TestImportLookNeedsThemeManage(t *testing.T) {
+	g, pk, _, u := lookRig(t)
+	authzstate.Set(denyAction{authz.ActionThemeManage})
+	t.Cleanup(authzstate.Reset)
+
+	rec := g.do("POST", u["look"], "owner-token", url.Values{"theme": {u["starter"]}}, nil)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("apply without theme.manage = %d, want 403", rec.Code)
+	}
+	if len(pk.fetched)+len(pk.installed)+len(pk.saved) > 0 || pk.activated != "" {
+		t.Errorf("the theme changed: fetched %v installed %v saved %d activated %q", pk.fetched, pk.installed, len(pk.saved), pk.activated)
+	}
+
+	rec = g.do("GET", u["look"], "owner-token", nil, nil)
+	body := rec.Body.String()
+	if rec.Code != 200 || !strings.Contains(body, "#1e6fd9") || !strings.Contains(body, ">Keep current theme<") {
+		t.Fatalf("the step still shows the matched summary and Keep current: %d", rec.Code)
+	}
+	if strings.Contains(body, `type="radio"`) || strings.Contains(body, "Use Starter") {
+		t.Error("the apply controls are hidden without theme.manage")
 	}
 }

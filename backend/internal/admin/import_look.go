@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/designprofile"
 	"hatamoto.dev/core/internal/importjob"
@@ -90,6 +91,10 @@ func (a *Admin) handleImportLook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) handleImportLookApply(w http.ResponseWriter, r *http.Request) {
+	// Installing and switching a theme is theme management, whatever route asks.
+	if !a.requireCan(w, r, authz.ActionThemeManage) {
+		return
+	}
 	run, ok := a.loadLookRun(w, r)
 	if !ok {
 		return
@@ -272,7 +277,12 @@ func (a *Admin) renderImportLook(w http.ResponseWriter, r *http.Request, status 
 			}
 		}
 	}
-	if offer.Starter == nil || failed {
+	canApply := a.can(r.Context(), authz.ActionThemeManage)
+	if !canApply {
+		// Without theme.manage the step shows what was matched and the way back only.
+		d.Later = "Your matched look is saved. Ask someone who can manage themes to apply it from the Themes page."
+		offer = lookOffer{}
+	} else if offer.Starter == nil || failed {
 		d.Later = "Your matched look is saved and your site keeps its current theme. Use Apply matched look on the Themes page to try again later."
 		if offer.Starter == nil {
 			d.Later = offer.StarterTitle + " can't be installed right now. " + d.Later
