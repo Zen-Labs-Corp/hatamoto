@@ -279,7 +279,7 @@ func TestImportReportLinks(t *testing.T) {
 
 func TestImportIsOwnerOnlyAndNeedsAService(t *testing.T) {
 	g, _, ids := importRig(t)
-	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["done"].String(), "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options"} {
+	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["done"].String(), "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options", "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"} {
 		if rec := g.do("GET", p, "editor-token", nil, nil); rec.Code != http.StatusForbidden {
 			t.Errorf("editor GET %s = %d", p, rec.Code)
 		}
@@ -287,7 +287,7 @@ func TestImportIsOwnerOnlyAndNeedsAService(t *testing.T) {
 			t.Errorf("signed out GET %s = %d", p, rec.Code)
 		}
 	}
-	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/start", "/admin/settings/import/wordpress/" + ids["failed"].String() + "/resume", "/admin/settings/import/wordpress/" + ids["running"].String() + "/cancel"} {
+	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/start", "/admin/settings/import/wordpress/" + ids["failed"].String() + "/resume", "/admin/settings/import/wordpress/" + ids["running"].String() + "/cancel", "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"} {
 		if rec := g.do("POST", p, "editor-token", url.Values{"kind": {"rest"}}, nil); rec.Code != http.StatusForbidden {
 			t.Errorf("editor POST %s = %d", p, rec.Code)
 		}
@@ -510,8 +510,11 @@ func TestImportWizardCSRFNeverFromQuery(t *testing.T) {
 		return rec.Code
 	}
 	resume := "/admin/settings/import/wordpress/" + ids["failed"].String() + "/resume"
-	if got := post(resume+"?_csrf="+csrfValue, false); got != http.StatusForbidden {
-		t.Errorf("token in the query string: %d, want 403", got)
+	look := "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"
+	for _, target := range []string{resume, look} {
+		if got := post(target+"?_csrf="+csrfValue, false); got != http.StatusForbidden {
+			t.Errorf("token in the query string of %s: %d, want 403", target, got)
+		}
 	}
 	if got := post(resume, true); got != http.StatusSeeOther {
 		t.Errorf("token as the first part: %d, want 303", got)
