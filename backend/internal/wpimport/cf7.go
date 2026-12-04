@@ -15,16 +15,7 @@ import (
 const cf7MaxFields = 60
 
 // CF7Mapped is a Contact Form 7 template turned into Hatamoto form fields.
-type CF7Mapped struct {
-	Fields []form.FormField
-	// Submit is the label of the [submit] tag, "" when it had none.
-	Submit string
-	// Dropped lists the tags that were not carried over, as "type name".
-	Dropped []string
-	// Conditional is true when the template used conditional groups, whose
-	// show/hide rules are not imported.
-	Conditional bool
-}
+type CF7Mapped = MappedForm
 
 type cf7Token struct {
 	text   string

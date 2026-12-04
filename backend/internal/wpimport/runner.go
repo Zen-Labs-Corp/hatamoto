@@ -26,6 +26,13 @@ type Options struct {
 	// operator's own command line. Never bind it from request data and never
 	// restore it from a stored run's options.
 	AllowPrivate bool
+	// FormFiles are the spooled form export files to import. Memory only:
+	// never put it in Stored.
+	FormFiles []string
+	// FormEntries also copies the entries of the forms that offer them.
+	FormEntries bool
+	// NoForms skips the forms step.
+	NoForms bool
 	// Client downloads media; built from the site URL when nil (WXR).
 	Client *Client
 	// MediaConcurrency bounds parallel downloads; 0 means 4.

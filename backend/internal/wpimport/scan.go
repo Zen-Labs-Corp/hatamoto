@@ -26,6 +26,9 @@ type Fidelity struct {
 
 // Report is the scan of a source: what is there and what will not survive.
 type Report struct {
+	// FormSources lists the form plugins found, with how each is read.
+	FormSources []FormSource `json:"form_sources,omitzero"`
+
 	Source string `json:"source"`
 	Site   Site   `json:"site"`
 
@@ -324,4 +327,14 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// FormSource is one form plugin of the source site with how its forms are read.
+type FormSource struct {
+	// Plugin is one of the Plugin constants.
+	Plugin string `json:"plugin"`
+	// Count is how many forms the plugin has.
+	Count int `json:"count"`
+	// Via is one of the Via constants.
+	Via string `json:"via"`
 }

@@ -5,6 +5,8 @@ package wpimport
 const (
 	KindACFField = "acf_field"
 	KindForm     = "form"
+	// KindFormEntry maps a copied form entry; the key is "<formKey>:<entryID>".
+	KindFormEntry = "form_entry"
 )
 
 // ACFGroup is an Advanced Custom Fields field group of the source site.
@@ -58,7 +60,25 @@ type CF7Form struct {
 	Slug     string
 	Title    string
 	Template string // the form markup with [tags]
-	HasMail  bool   // mail settings were present (never imported)
+	HasMail  bool   // mail settings were present
+	// Mail holds the first mail template (_mail) when present.
+	Mail CF7Mail `json:"mail,omitzero"`
+}
+
+// CF7Mail is the notification mail template of a Contact Form 7 form.
+type CF7Mail struct {
+	// Recipient is the "to" address list, with [tags].
+	Recipient string
+	// Subject is the mail subject, with [tags].
+	Subject string
+	// Sender is the "from" header.
+	Sender string
+	// ReplyTo is the additional headers (Reply-To line).
+	ReplyTo string
+	// Body is the mail body template.
+	Body string
+	// Active is true when the mail is switched on.
+	Active bool
 }
 
 // ACFResult is what the ACF schema and value steps did.
@@ -87,11 +107,19 @@ type ACFFieldResult struct {
 
 // FormsResult is what the forms step did.
 type FormsResult struct {
-	Found           int          `json:"found"`
-	Created         int          `json:"created,omitzero"`
-	AlreadyImported int          `json:"already_imported,omitzero"`
-	MailNotImported bool         `json:"mail_not_imported,omitzero"`
-	Forms           []FormResult `json:"forms,omitempty"`
+	Found           int  `json:"found"`
+	Created         int  `json:"created,omitzero"`
+	AlreadyImported int  `json:"already_imported,omitzero"`
+	MailNotImported bool `json:"mail_not_imported,omitzero"`
+	// EntriesCreated counts the form entries copied.
+	EntriesCreated int `json:"entries_created,omitzero"`
+	// ShortcodesReplaced counts form shortcodes and wrappers replaced in bodies.
+	ShortcodesReplaced int `json:"shortcodes_replaced,omitzero"`
+	// PagesWithShortcodes counts the bodies that held at least one.
+	PagesWithShortcodes int `json:"pages_with_shortcodes,omitzero"`
+	// Notes are plugin-level report notes.
+	Notes []string     `json:"notes,omitzero"`
+	Forms []FormResult `json:"forms,omitempty"`
 }
 
 // FormResult is the report line of one Contact Form 7 form.
@@ -102,4 +130,12 @@ type FormResult struct {
 	Note    string   `json:"note,omitempty"`
 	Fields  int      `json:"fields,omitzero"`
 	Dropped []string `json:"dropped,omitempty"`
+	// Plugin and Via say which plugin the form came from and how it was read.
+	Plugin string `json:"plugin,omitzero"`
+	Via    string `json:"via,omitzero"`
+	// Notify is where notifications go: an address list or "site admin".
+	Notify string `json:"notify,omitzero"`
+	// Rules counts converted conditional rules; Entries counts copied entries.
+	Rules   int `json:"rules,omitzero"`
+	Entries int `json:"entries,omitzero"`
 }
