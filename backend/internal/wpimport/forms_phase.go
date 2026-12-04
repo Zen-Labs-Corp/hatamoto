@@ -251,11 +251,6 @@ func addSourceFormSlug(slugs map[string]string, sf SourceForm, slug string) {
 	}
 }
 
-// addFormSlug records the slug of an imported Contact Form 7 form.
-func addFormSlug(slugs map[string]string, f CF7Form, slug string) {
-	addSourceFormSlug(slugs, SourceForm{Plugin: PluginCF7, ID: f.ID, Hash: f.Hash}, slug)
-}
-
 // formFailed reports a form that could not be imported.
 func (r *Runner) formFailed(sf SourceForm, err error) {
 	r.res.Errors = append(r.res.Errors, ItemError{Kind: "form", ID: sf.ID, Title: sf.Title, Err: err.Error()})

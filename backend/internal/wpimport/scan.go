@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -81,7 +82,7 @@ type Report struct {
 // mapped namespaces are handled (or reported) by name; they are not "unsupported".
 var mappedNamespaces = map[string]string{
 	"yoast/": "Yoast SEO", "rankmath/": "Rank Math", "seopress/": "SEOPress", "aioseo/": "All in One SEO", "tsf/": "The SEO Framework",
-	"contact-form-7/": "Contact Form 7", "gravityforms/": "Gravity Forms", "wpforms/": "WPForms", "ninja-forms": "Ninja Forms",
+	"contact-form-7/": "Contact Form 7", "gravityforms/": "Gravity Forms", "gf/": "Gravity Forms", "wpforms/": "WPForms", "ninja-forms": "Ninja Forms",
 	"elementor/": "Elementor", "pll/": "Polylang", "wpml/": "WPML",
 }
 
@@ -104,10 +105,16 @@ func Scan(d *Dump, source string) *Report {
 		r.PermalinkPattern, r.PermalinkKept = p, true
 	}
 	var forms []string
-	cf7 := map[string]string{}
+	slugs := map[string]string{}
+	var sources []SourceForm
 	for _, f := range d.CF7 {
-		addFormSlug(cf7, f, f.Slug)
+		sources = append(sources, cf7SourceForm(f, ViaWXR))
 	}
+	sources = append(sources, d.Forms...)
+	for _, sf := range sources {
+		addSourceFormSlug(slugs, sf, firstNonEmpty(sf.Slug, "form-"+sf.ID))
+	}
+	detected := map[string]bool{}
 	for _, ns := range d.Detect.Namespaces {
 		name, mapped := "", false
 		for prefix, n := range mappedNamespaces {
@@ -116,10 +123,9 @@ func Scan(d *Dump, source string) *Report {
 			}
 		}
 		switch {
-		case mapped && name == "Contact Form 7" && len(d.CF7) > 0:
-			// the forms come with the export: only a shortcode with no form is reported
 		case mapped && formPlugins[name]:
-			forms = appendUnique(forms, name)
+			// reported in FormSources; only a shortcode with no form is "removed"
+			detected[name] = true
 		case mapped && name == "Elementor":
 			r.PageBuilders = appendUnique(r.PageBuilders, name)
 		case mapped:
@@ -158,7 +164,7 @@ func Scan(d *Dump, source string) *Report {
 				r.CommentPings++
 			}
 		}
-		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(cf7))
+		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs))
 		r.Embeds += c.Embeds
 		r.FormsImported += c.FormsImported
 		for _, sc := range c.Shortcodes {
@@ -217,6 +223,7 @@ func Scan(d *Dump, source string) *Report {
 	}
 	r.Forms = forms
 	sort.Strings(r.Forms)
+	r.FormSources = formSources(d, detected)
 	sort.Strings(r.PageBuilders)
 	sort.Strings(r.UnsupportedPlugins)
 	if len(r.Languages) > 0 {
@@ -285,7 +292,7 @@ func (r *Report) Summary() string {
 	list("Page builders", r.PageBuilders)
 	list("Forms", r.Forms)
 	if r.FormsImported > 0 {
-		fmt.Fprintf(&b, "Forms imported: %d Contact Form 7 shortcodes are replaced by the imported forms\n", r.FormsImported)
+		fmt.Fprintf(&b, "Forms imported: %d form shortcodes are replaced by the imported forms\n", r.FormsImported)
 	}
 	list("Multilingual", r.Multilingual)
 	list("Unsupported plugins", r.UnsupportedPlugins)
@@ -337,4 +344,51 @@ type FormSource struct {
 	Count int `json:"count"`
 	// Via is one of the Via constants.
 	Via string `json:"via"`
+}
+
+// formSources lists the form plugins of the source with how each is read. A
+// plugin counts as found when its forms are in the Dump, when the site names it
+// (detected holds the plugin names) or when a body refers to one of its forms.
+// The count is the forms in the Dump, else the distinct forms bodies refer to.
+// Without forms in the Dump the plugin needs its export file.
+func formSources(d *Dump, detected map[string]bool) []FormSource {
+	inDump := map[string]int{}
+	via := map[string]string{}
+	add := func(plugin, v string) {
+		inDump[plugin]++
+		if via[plugin] == "" || v == ViaREST {
+			via[plugin] = v
+		}
+	}
+	for range d.CF7 {
+		add(PluginCF7, ViaWXR)
+	}
+	for _, sf := range d.Forms {
+		add(sf.Plugin, sf.Via)
+	}
+	refs := map[string]map[string]bool{}
+	for _, it := range d.Items {
+		if it.Status == wpTrash || it.Status == "auto-draft" {
+			continue
+		}
+		for _, ref := range scanFormRefs(it.Content) {
+			if refs[ref.Plugin] == nil {
+				refs[ref.Plugin] = map[string]bool{}
+			}
+			refs[ref.Plugin][ref.ID] = true
+		}
+	}
+	var out []FormSource
+	for _, plugin := range []string{PluginCF7, PluginGF, PluginWPForms, PluginNinja} {
+		name := pluginName(plugin)
+		if inDump[plugin] == 0 && len(refs[plugin]) == 0 && !detected[name] && !slices.Contains(d.FormNeedsExport, plugin) {
+			continue
+		}
+		fs := FormSource{Plugin: plugin, Count: inDump[plugin], Via: via[plugin]}
+		if fs.Count == 0 {
+			fs.Count, fs.Via = len(refs[plugin]), ViaExport
+		}
+		out = append(out, fs)
+	}
+	return out
 }

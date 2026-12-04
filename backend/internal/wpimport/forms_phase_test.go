@@ -90,7 +90,7 @@ func TestFormsCreateRetriesTakenSlug(t *testing.T) {
 		t.Errorf("forms %d, fields %d", len(repo.byID), len(second.Fields))
 	}
 	slugs := map[string]string{}
-	addFormSlug(slugs, f, second.Slug)
+	addSourceFormSlug(slugs, cf7SourceForm(f, ViaWXR), second.Slug)
 	if len(slugs) != 4 || slugs["7"] != "contact-2" || slugs["abc1234"] != "contact-2" || slugs["cf7:7"] != "contact-2" || slugs["cf7:abc1234"] != "contact-2" {
 		t.Errorf("slugs = %v", slugs)
 	}
