@@ -145,9 +145,8 @@ func (r *Runner) readDesignLive(ctx context.Context) (StaticPage, []string, []st
 	pg := ParseHomepage(body, final)
 	var css []string
 	for _, sheet := range pg.Stylesheets {
-		if b, _ := fetch(sheet, designSheetMax); b != nil {
-			css = append(css, string(b))
-		}
+		b, _ := fetch(sheet, designSheetMax)
+		css = append(css, string(b))
 	}
 	return pg, css, notes
 }

@@ -118,8 +118,8 @@ func TestStaticHostileInputIsBounded(t *testing.T) {
 	}
 }
 
-// Classic themes print the Customizer colours in inline <style> blocks, and those win
-// over the linked stylesheets.
+// Classic themes print the Customizer colours in inline <style> blocks; a block after
+// the linked stylesheet wins over it.
 func TestStaticReadsInlineStyleBlocks(t *testing.T) {
 	base, _ := url.Parse("http://old.example.test/")
 	page := `<link rel="stylesheet" href="/wp-content/themes/astra/style.css">
@@ -132,7 +132,7 @@ func TestStaticReadsInlineStyleBlocks(t *testing.T) {
 	linked := ":root{--ast-global-color-0:#111111} body{color:var(--ast-global-color-3)} body{background-color:#000000}"
 	p, _ := ProfileFromStatic(pg, []string{linked})
 	if p.Colors.Primary != "#1e6fd9" || p.Colors.Text != "#1f2937" || p.Colors.Background != "#fafafa" {
-		t.Errorf("inline colours must win: %+v", p.Colors)
+		t.Errorf("the later inline colours must win: %+v", p.Colors)
 	}
 
 	big := strings.Repeat("<style>"+strings.Repeat("a", 600_000)+"</style>", 5)
@@ -159,6 +159,35 @@ func TestStaticHeaderMatchesWholeClassTokens(t *testing.T) {
 		pg := ParseHomepage([]byte(tc.header), base)
 		if p, _ := ProfileFromStatic(pg, nil); p.Header != tc.want {
 			t.Errorf("%s: header %q, want %q", name, p.Header, tc.want)
+		}
+	}
+}
+
+// Core's compatibility block prints before the theme sheet and must not set the look; the
+// document order decides between the sheets that remain.
+func TestStaticSkipsCoreInlineStylesAndKeepsDocumentOrder(t *testing.T) {
+	base, _ := url.Parse("http://old.example.test/")
+	page := `<style id="classic-theme-styles-inline-css">.wp-block-button__link{background-color:#32373c;border-radius:9999px}</style>
+<style id="wp-block-library-theme-inline-css">.wp-block-button__link{background-color:#32373c;border-radius:9999px}</style>
+<link rel="stylesheet" href="/wp-content/themes/custom/style.css">`
+	pg := ParseHomepage([]byte(page), base)
+	if len(pg.InlineStyles) != 0 {
+		t.Fatalf("core blocks must be skipped: %q", pg.InlineStyles)
+	}
+	theme := ".wp-block-button__link{background-color:#c0392b;border-radius:4px}"
+	p, _ := ProfileFromStatic(pg, []string{theme})
+	if p.Colors.Primary != "#c0392b" || p.ButtonRadiusPx != 4 {
+		t.Errorf("theme button read as %q, %dpx", p.Colors.Primary, p.ButtonRadiusPx)
+	}
+
+	// An unknown block ahead of the sheet loses to it; one after it wins.
+	for name, tc := range map[string]struct{ page, want string }{
+		"before": {`<style>button{background:#111111}</style><link rel="stylesheet" href="/wp-content/themes/custom/style.css">`, "#c0392b"},
+		"after":  {`<link rel="stylesheet" href="/wp-content/themes/custom/style.css"><style>button{background:#111111}</style>`, "#111111"},
+	} {
+		pg := ParseHomepage([]byte(tc.page), base)
+		if p, _ := ProfileFromStatic(pg, []string{theme}); p.Colors.Primary != tc.want {
+			t.Errorf("%s: primary %q, want %q", name, p.Colors.Primary, tc.want)
 		}
 	}
 }

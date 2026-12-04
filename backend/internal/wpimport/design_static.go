@@ -24,7 +24,10 @@ const (
 )
 
 var (
-	styleBlockRe  = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)<style\b[^>]*>(.*?)</style>`) })
+	styleBlockRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)<style\b([^>]*)>(.*?)</style>`) })
+	coreStyleRe  = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`(?i)\bid\s*=\s*["'](?:classic-theme-styles|wp-block-library(?:-[a-z0-9-]+)?)-inline-css["']`)
+	})
 	imgTagRe      = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)<img\s+[^>]*>`) })
 	classAttrRe   = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')`) })
 	secondaryIDRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?i)\bid\s*=\s*["']secondary["']`) })
@@ -50,12 +53,20 @@ type StaticPage struct {
 	LogoURL, IconURL string
 	// InlineStyles are the bodies of the page's <style> blocks, in page order and
 	// capped to staticCSSMax bytes together. Classic themes print their Customizer
-	// colours there. In the cascade they win over the linked stylesheets.
+	// colours there. The compatibility blocks of WordPress core are left out.
 	InlineStyles []string
+
+	// order lists the linked sheets (index into Stylesheets) and inline blocks (index
+	// into InlineStyles) in document order, which is the order of the cascade.
+	order []styleRef
 
 	headerClasses, footerClasses []string
 	sidebar                      bool
 }
+
+// styleRef points at one stylesheet of a page: a linked one (sheet >= 0, an index into
+// Stylesheets) or an inline block (sheet < 0, inline indexes InlineStyles).
+type styleRef struct{ sheet, inline int }
 
 // ParseHomepage reads the homepage markup. base is the page's own URL: relative links
 // are resolved against it and stylesheets of other origins are ignored.
@@ -69,9 +80,15 @@ func ParseHomepage(page []byte, base *url.URL) StaticPage {
 		pg.ThemeSlug = strings.ToLower(m[1])
 	}
 
-	var sheets, themeSheets []string
-	for _, tag := range linkTagRe().FindAllString(doc, -1) {
-		a := attrsOf(tag)
+	// Linked sheets and inline blocks, merged in document order.
+	type found struct {
+		pos           int
+		url, body     string
+		theme, inline bool
+	}
+	var items []found
+	for _, loc := range linkTagRe().FindAllStringIndex(doc, -1) {
+		a := attrsOf(doc[loc[0]:loc[1]])
 		rel, href := strings.ToLower(a["rel"]), strings.TrimSpace(a["href"])
 		if href == "" {
 			continue
@@ -90,11 +107,7 @@ func ParseHomepage(page []byte, base *url.URL) StaticPage {
 			default:
 				if sameOrigin(u, base) {
 					u.Fragment = ""
-					if themePathRe().MatchString(u.Path) {
-						themeSheets = append(themeSheets, u.String())
-					} else {
-						sheets = append(sheets, u.String())
-					}
+					items = append(items, found{pos: loc[0], url: u.String(), theme: themePathRe().MatchString(u.Path)})
 				}
 			}
 		case strings.Contains(rel, "icon") && !strings.Contains(rel, "apple-touch"):
@@ -103,27 +116,50 @@ func ParseHomepage(page []byte, base *url.URL) StaticPage {
 			}
 		}
 	}
-	pg.Stylesheets = append(themeSheets, sheets...)
+	left := staticCSSMax
+	for _, m := range styleBlockRe().FindAllStringSubmatchIndex(doc, -1) {
+		if left <= 0 {
+			break
+		}
+		if coreStyleRe().MatchString(doc[m[2]:m[3]]) {
+			continue
+		}
+		body := doc[m[4]:m[5]]
+		if len(body) > left {
+			body = body[:left]
+		}
+		left -= len(body)
+		items = append(items, found{pos: m[0], body: body, inline: true})
+	}
+	slices.SortStableFunc(items, func(x, y found) int { return x.pos - y.pos })
+
+	// Theme sheets are fetched first, so they survive the cap on linked sheets.
+	var themeSheets, sheets []string
+	for _, it := range items {
+		switch {
+		case it.inline:
+		case it.theme:
+			themeSheets = append(themeSheets, it.url)
+		default:
+			sheets = append(sheets, it.url)
+		}
+	}
+	pg.Stylesheets = append(slices.Clone(themeSheets), sheets...)
 	if len(pg.Stylesheets) > staticStylesheets {
 		pg.Stylesheets = pg.Stylesheets[:staticStylesheets]
+	}
+	for _, it := range items {
+		if it.inline {
+			pg.order = append(pg.order, styleRef{sheet: -1, inline: len(pg.InlineStyles)})
+			pg.InlineStyles = append(pg.InlineStyles, it.body)
+		} else if i := slices.Index(pg.Stylesheets, it.url); i >= 0 {
+			pg.order = append(pg.order, styleRef{sheet: i})
+		}
 	}
 	if pg.ThemeSlug == "" && len(themeSheets) > 0 {
 		if m := themePathRe().FindStringSubmatch(themeSheets[0]); m != nil {
 			pg.ThemeSlug = strings.ToLower(m[1])
 		}
-	}
-
-	left := staticCSSMax
-	for _, m := range styleBlockRe().FindAllStringSubmatch(doc, -1) {
-		if left <= 0 {
-			break
-		}
-		body := m[1]
-		if len(body) > left {
-			body = body[:left]
-		}
-		left -= len(body)
-		pg.InlineStyles = append(pg.InlineStyles, body)
 	}
 
 	for _, tag := range imgTagRe().FindAllString(doc, -1) {
@@ -270,22 +306,30 @@ func countContaining(classes []string, frag string) int {
 }
 
 // ProfileFromStatic builds a profile from the homepage markup and its stylesheets
-// (css holds the bodies of the linked sheets; the inline blocks of pg are read first,
-// as they win over linked sheets in the browser), then fills the gaps from the preset of the
+// (css holds the bodies of the linked sheets, one per pg.Stylesheets entry; they and the
+// inline blocks follow the order of the page, later ones winning), then fills the gaps from the preset of the
 // detected theme. Values read from the site always win over the preset.
 func ProfileFromStatic(pg StaticPage, css []string) (designprofile.Profile, []string) {
 	var p designprofile.Profile
 	var notes []string
 	p.ThemeSlug = pg.ThemeSlug
 
-	sheets := make([]cssSheet, 0, len(pg.InlineStyles)+len(css))
-	// The first sheet to set a value wins, so the inline blocks (which win in the
-	// browser), last one first, come ahead of the linked sheets.
-	all := make([]string, 0, len(pg.InlineStyles)+len(css))
-	for i := len(pg.InlineStyles) - 1; i >= 0; i-- {
-		all = append(all, pg.InlineStyles[i])
+	// css holds the body of each linked sheet, index for index with pg.Stylesheets ("" for
+	// one that could not be read). The sheets are read last one first, so the first to set
+	// a value wins and the last in the document wins, as in the browser.
+	var all []string
+	for _, ref := range pg.order {
+		switch {
+		case ref.sheet < 0:
+			all = append(all, pg.InlineStyles[ref.inline])
+		case ref.sheet < len(css):
+			all = append(all, css[ref.sheet])
+		}
 	}
-	all = append(all, css...)
+	if len(pg.order) == 0 {
+		all = css
+	}
+	sheets := make([]cssSheet, 0, len(all))
 	for _, c := range all {
 		if len(c) > staticCSSMax {
 			c = c[:staticCSSMax]
@@ -295,6 +339,7 @@ func ProfileFromStatic(pg StaticPage, css []string) (designprofile.Profile, []st
 		}
 		sheets = append(sheets, parseCSS(c))
 	}
+	slices.Reverse(sheets)
 	preset, hasPreset := designprofile.PresetFor(firstNonEmpty(pg.ThemeTemplate, pg.ThemeSlug))
 
 	// Header layout.

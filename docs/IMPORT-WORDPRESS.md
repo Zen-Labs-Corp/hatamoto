@@ -159,7 +159,7 @@ report's **Design** card.
   global styles (palette, font families, layout width). A classic theme's global styles are the WordPress
   defaults, so they are ignored. Without a password, or for what the global styles do not say, the
   homepage markup, its inline `<style>` blocks and up to four same-origin stylesheets (colours, fonts, header
-  layout, footer columns, sidebar, container width, button radius). Inline styles win over the linked ones. Gaps are filled from a table of known themes (Astra,
+  layout, footer columns, sidebar, container width, button radius). Inline styles and linked ones count in page order, the later one winning (the compatibility styles of WordPress core are skipped). Gaps are filled from a table of known themes (Astra,
   GeneratePress, Kadence, OceanWP, Hello Elementor, Divi, Avada and Twenty Twenty-One to Twenty Twenty-Five); a child theme resolves
   through its parent. Block-theme global styles win over the markup, and the markup wins over the table.
 - **Logo and site icon** are copied to the site settings, on an empty site only, and only when none is set
