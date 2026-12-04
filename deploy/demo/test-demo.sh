@@ -543,6 +543,8 @@ rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild --blog >"$D/rb-args.out" 2>&1 || rc=$?
 ok "rebuild: refuses what reset.sh refuses (wrong unit, wrong user) and bad arguments; nothing was created"
 
 # a good seed: swapped, one reset, the old instance's roles dropped
+# (a killed run left a temporary hba line, of another login than rebuild.sh writes: only its marker identifies it)
+sed -i "1i host  hatamoto_demo_hotel_template_new  gone_role  127.0.0.1/32  scram-sha-256  # demo-rebuild:hatamoto_demo_hotel_template_new" "$HBA"
 echo old > "$R/hotel/template-data/old-marker"; : > "$D/systemctl.log"
 DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-ok.out" 2>&1 || { cat "$D/rb-ok.out"; fail "rebuild"; }
 new8=$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")
@@ -555,7 +557,7 @@ new8=$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_in
 grep -q 'systemctl stop hatamoto-demo@hotel.service' "$D/systemctl.log" && grep -q 'systemctl start hatamoto-demo@hotel.service' "$D/systemctl.log" || fail "the rebuild did not run one reset"
 nothing_left || fail "something temporary is left after the rebuild"
 SU -c "create role nopriv2 nologin" >/dev/null; [ "$(can_connect nopriv2 hatamoto_demo_hotel_template)" = f ] && [ "$(can_connect nopriv2 hatamoto_demo_hotel)" = f ] || fail "PUBLIC CONNECT on the rebuilt template or the live database"; SU -c "drop role nopriv2" >/dev/null
-ok "rebuild: the seeded template is swapped in (new instance $new8), the demo reset from it, the old instance's roles dropped, nothing temporary left"
+ok "rebuild: the seeded template is swapped in (new instance $new8), the demo reset from it, the old instance's roles dropped, nothing temporary left (a leftover hba line of a killed run is removed at the start)"
 
 # a leftover _prev is refused, and so is a leftover .prev dir; nothing is changed
 SU -c "create database hatamoto_demo_hotel_template_prev" >/dev/null

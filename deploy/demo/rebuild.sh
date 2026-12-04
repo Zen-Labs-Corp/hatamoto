@@ -83,6 +83,12 @@ su_sql() { ${SU_PSQL:-psql} -h "${DEMO_PG_SOCKET:-/run/hatamoto-demo-pg}" -p "$D
 [ "$(realpath -m -- "$(su_sql -c "show data_directory")")" = "$(realpath -m -- "$DEMO_PG_DATA")" ] || refuse "the superuser connection's data directory is not DEMO_PG_DATA"
 hba=$(su_sql -c "show hba_file")
 [[ $hba == "$DEMO_DATA_ROOT"/* ]] || refuse "hba_file $hba is not under $DEMO_DATA_ROOT"
+# every temporary hba line ends in this marker, so the next run can remove what a killed run left (SIGKILL, power loss)
+hba_mark="# demo-rebuild:$new"
+drop_hba_line() {
+  sed -i "/$hba_mark\$/d" "$hba"
+  su_sql -c "select pg_reload_conf()" >/dev/null
+}
 dbcount() { su_sql -c "select count(*) from pg_database where datname='$1'"; }
 [ "$(dbcount "$prev")" = 0 ] || refuse "$prev exists: a previous rebuild did not finish: see docs/deploy/demo-mode.md"
 [ ! -e "$data_prev" ] || refuse "$data_prev exists: a previous rebuild did not finish: see docs/deploy/demo-mode.md"
@@ -92,7 +98,8 @@ if [ "$(dbcount "$new")" = 1 ]; then
 fi
 old8=$(su_sql -d "$tpl" -c "select left(id,8) from hatamoto_instance")
 [[ $old8 =~ ^[0-9a-f]{8}$ ]] || refuse "cannot read the template's instance id"
-# (nothing has been changed so far: the leftovers of a dead run are removed only now)
+# (nothing has been changed so far: the leftovers of a dead run are removed only now, the temporary hba lines first)
+drop_hba_line
 if [ "$(dbcount "$new")" = 1 ]; then
   say "dropping the leftover $new"
   su_sql -c "DROP DATABASE $new WITH (FORCE)" || die "cannot drop the leftover $new"
@@ -101,15 +108,11 @@ rm -rf -- "$data_new"
 
 # 4. until the swap, every way out undoes what was made: the server, the temporary hba line, $new and $data_new
 made=0 swapped=0 spid=
-hba_line="host  $new  $DEMO_OWNER_ROLE  127.0.0.1/32  scram-sha-256"
+hba_line="host  $new  $DEMO_OWNER_ROLE  127.0.0.1/32  scram-sha-256  $hba_mark"
 # the plugins the kit installs connect as their own roles (hm_p_<id8>_<plugin>); they get CONNECT from the app at install
-hba_plugin_line="host  $new  \"/^hm_p_[0-9a-f]{8}_\"  127.0.0.1/32  scram-sha-256"
+hba_plugin_line="host  $new  \"/^hm_p_[0-9a-f]{8}_\"  127.0.0.1/32  scram-sha-256  $hba_mark"
 stop_server() {
   [ -z "$spid" ] || { kill "$spid" 2>/dev/null || true; wait "$spid" 2>/dev/null || true; spid=; }
-}
-drop_hba_line() {
-  sed -i -e "/^host  $new  $DEMO_OWNER_ROLE  127.0.0.1\/32  scram-sha-256\$/d" -e "/^host  $new  \"\/^hm_p_\[0-9a-f\]{8}_\"  127.0.0.1\/32  scram-sha-256\$/d" "$hba"
-  su_sql -c "select pg_reload_conf()" >/dev/null
 }
 cleanup() {
   stop_server
