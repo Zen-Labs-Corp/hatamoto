@@ -1,0 +1,181 @@
+package wpimport
+
+import (
+	"errors"
+	"regexp"
+	"strings"
+	"sync"
+
+	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/jsonx"
+)
+
+// cf7MailTagRe finds a [mail-tag] in a Contact Form 7 mail template.
+var cf7MailTagRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\[([^\[\]\s]+)\]`) })
+
+// cf7ReplyToRe finds the Reply-To line in the additional mail headers.
+var cf7ReplyToRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?im)^\s*reply-to\s*:(.*)$`) })
+
+// cf7CCRe finds a Cc or Bcc line in the additional mail headers.
+var cf7CCRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?im)^\s*b?cc\s*:`) })
+
+// cf7AdminTag is the mail tag for the site administrator address.
+const cf7AdminTag = "_site_admin_email"
+
+// cf7RESTForm is a form as /contact-form-7/v1/contact-forms[/{id}] returns it.
+// Values are read loosely: the plugin writes an empty PHP array as [] where a
+// settings object is expected.
+type cf7RESTForm struct {
+	ID         jsonNumberOrString `json:"id"`
+	Slug       string             `json:"slug"`
+	Title      any                `json:"title"`
+	Hash       string             `json:"hash"`
+	Properties struct {
+		Form any `json:"form"`
+		Mail any `json:"mail"`
+	} `json:"properties"`
+}
+
+// toForm converts the decoded REST form.
+func (r cf7RESTForm) toForm() CF7Form {
+	f := CF7Form{ID: string(r.ID), Slug: r.Slug, Hash: r.Hash, Title: restString(r.Title)}
+	if len(f.Hash) > 7 {
+		f.Hash = f.Hash[:7]
+	}
+	f.Template, _ = r.Properties.Form.(string)
+	if m, ok := r.Properties.Mail.(map[string]any); ok && len(m) > 0 {
+		f.Mail = cf7MailFromMap(func(k string) string { return restString(m[k]) }, m["active"])
+		f.HasMail = true
+	}
+	return f
+}
+
+// restString reads a JSON string, or the "rendered" member of a WordPress
+// text object; anything else is "".
+func restString(v any) string {
+	switch t := v.(type) {
+	case string:
+		return t
+	case map[string]any:
+		s, _ := t["rendered"].(string)
+		return s
+	}
+	return ""
+}
+
+// cf7MailFromMap builds the mail template from a getter for its keys.
+// CF7 always sends the first mail, so an absent "active" counts as on.
+func cf7MailFromMap(get func(string) string, active any) CF7Mail {
+	on := true
+	switch t := active.(type) {
+	case bool:
+		on = t
+	case string:
+		on = t != "" && t != "0"
+	}
+	return CF7Mail{
+		Recipient: get("recipient"), Subject: get("subject"), Sender: get("sender"),
+		ReplyTo: get("additional_headers"), Body: get("body"), Active: on,
+	}
+}
+
+// cf7FromREST decodes /contact-form-7/v1/contact-forms/{id}: id, slug, title,
+// hash (when present), properties.form and properties.mail.
+func cf7FromREST(b []byte) (CF7Form, error) {
+	var r cf7RESTForm
+	if err := jsonx.Unmarshal(b, &r, jsonx.ExactNumbers); err != nil {
+		return CF7Form{}, errors.New("not a Contact Form 7 form")
+	}
+	if r.ID == "" {
+		return CF7Form{}, errors.New("Contact Form 7 form without an id")
+	}
+	return r.toForm(), nil
+}
+
+// cf7ListFromREST decodes /contact-form-7/v1/contact-forms: an array of forms
+// that usually carry no properties, so the template is read from each detail.
+func cf7ListFromREST(b []byte) ([]CF7Form, error) {
+	var rs []cf7RESTForm
+	if err := jsonx.Unmarshal(b, &rs, jsonx.ExactNumbers); err != nil {
+		return nil, errors.New("not a Contact Form 7 form list")
+	}
+	var out []CF7Form
+	for _, r := range rs {
+		if r.ID != "" {
+			out = append(out, r.toForm())
+		}
+	}
+	return out, nil
+}
+
+// cf7SourceForm maps a CF7Form (any source) to a SourceForm with the
+// notification settings of its first mail.
+func cf7SourceForm(f CF7Form, via string) SourceForm {
+	m := MapCF7(f.Template)
+	if f.HasMail || f.Mail != (CF7Mail{}) {
+		cf7ApplyMail(&m, f.Mail)
+	}
+	return SourceForm{Plugin: PluginCF7, Via: via, ID: f.ID, Hash: f.Hash, Title: f.Title, Slug: f.Slug, Mapped: m}
+}
+
+// cf7ApplyMail sets the notification from the first CF7 mail template.
+// Mail tags become {{name}} of the field they name; the others are dropped.
+func cf7ApplyMail(m *MappedForm, mail CF7Mail) {
+	names := map[string]string{}
+	lookup := func(tok string) (string, bool) {
+		tok = strings.TrimPrefix(tok, "_raw_")
+		name := uniqueFieldName(tok, map[string]bool{})
+		for _, f := range m.Fields {
+			if f.Name == name && f.Type != form.FieldTypeHeading && f.Type != form.FieldTypeParagraph {
+				names[tok] = name
+				return name, true
+			}
+		}
+		return "", false
+	}
+	var n notification
+	for _, part := range strings.Split(mail.Recipient, ",") {
+		part = oneLine(part)
+		if sub := cf7MailTagRe().FindStringSubmatch(part); sub != nil && sub[1] == cf7AdminTag {
+			n.ToAdmin = true
+		} else if strings.Contains(part, "@") && !strings.Contains(part, "[") {
+			n.To = append(n.To, part)
+		}
+	}
+	subject, removed := rewriteTokens(mail.Subject, cf7MailTagRe(), lookup)
+	n.Subject = subject
+	if len(removed) > 0 {
+		m.Notes = append(m.Notes, "mail subject tags not carried: "+strings.Join(removed, " "))
+	}
+	if sub := cf7ReplyToRe().FindStringSubmatch(mail.ReplyTo); sub != nil {
+		for _, t := range cf7MailTagRe().FindAllStringSubmatch(sub[1], -1) {
+			if name, ok := lookup(t[1]); ok && m.fieldType(name) == form.FieldTypeEmail {
+				n.ReplyToField = name
+				break
+			}
+		}
+	}
+	if cf7CCRe().MatchString(mail.ReplyTo) {
+		m.Notes = append(m.Notes, "Cc and Bcc recipients not carried")
+	}
+	if strings.TrimSpace(mail.Body) != "" {
+		m.Notes = append(m.Notes, "custom mail body not carried: notifications list every field")
+	}
+	applyNotification(m, n)
+	if m.FieldNames == nil {
+		m.FieldNames = map[string]string{}
+	}
+	for tok, name := range names {
+		m.FieldNames[tok] = name
+	}
+}
+
+// fieldType is the type of the field with the given name, "" when absent.
+func (m *MappedForm) fieldType(name string) string {
+	for _, f := range m.Fields {
+		if f.Name == name {
+			return f.Type
+		}
+	}
+	return ""
+}
