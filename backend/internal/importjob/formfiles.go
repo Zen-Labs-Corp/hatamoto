@@ -7,10 +7,9 @@ import (
 	"sort"
 
 	"github.com/google/uuid"
-)
 
-// maxFormFiles is how many form export files one run takes.
-const maxFormFiles = 8
+	"hatamoto.dev/core/internal/wpimport"
+)
 
 // FormUpload is one uploaded form export. Ext is ".json" or ".nff"; the
 // handler has already sniffed and parsed Data.
@@ -34,8 +33,8 @@ func (m *Manager) spoolForms(id uuid.UUID, files []FormUpload) error {
 	if len(files) == 0 {
 		return nil
 	}
-	if len(files) > maxFormFiles {
-		return &ValidationError{"form_files", fmt.Sprintf("Upload at most %d form files.", maxFormFiles)}
+	if len(files) > wpimport.MaxFormFiles {
+		return &ValidationError{"form_files", fmt.Sprintf("Upload at most %d form files.", wpimport.MaxFormFiles)}
 	}
 	for _, f := range files {
 		if f.Ext != ".json" && f.Ext != ".nff" {

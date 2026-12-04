@@ -15,6 +15,10 @@ func TestLazyRegexpsCompile(t *testing.T) {
 		"commentRe": commentRe, "classAttrRe": classAttrRe, "colorTokenRe": colorTokenRe, "cssLengthRe": cssLengthRe, "designHexRe": designHexRe, "imgTagRe": imgTagRe, "secondaryIDRe": secondaryIDRe, "templateHdrRe": templateHdrRe, "themePathRe": themePathRe, "varCallRe": varCallRe, "presetPipeRe": presetPipeRe, "presetVarRe": presetVarRe, "embedSCRe": embedSCRe, "linkTagRe": linkTagRe,
 		"metaContentRE": metaContentRE, "metaTagRe": metaTagRe, "shortcodeRe": shortcodeRe,
 		"tagRe": tagRe, "titleRe": titleRe, "twitterURLRE": twitterURLRE,
+		"cf7CCRe": cf7CCRe, "cf7MailTagRe": cf7MailTagRe, "cf7ReplyToRe": cf7ReplyToRe,
+		"gfFieldTagRe": gfFieldTagRe, "gfMergeTagRe": gfMergeTagRe, "idAttrRe": idAttrRe, "manyNewlinesRe": manyNewlinesRe,
+		"ninjaTokenRe": ninjaTokenRe, "numericIDRe": numericIDRe, "shortcodeIDRe": shortcodeIDRe, "vcNextKeyRe": vcNextKeyRe,
+		"wpfFieldTagRe": wpfFieldTagRe, "wrapperIDRe": wrapperIDRe,
 		"vcKeyRe": vcKeyRe, "vcIframeSrcRe": vcIframeSrcRe, "vcRawPairRe": vcRawPairRe, "vcTagRe": vcTagRe, "vimeoRe": vimeoRe, "youtubeRe": youtubeRe,
 	}
 	for name, get := range lazy {

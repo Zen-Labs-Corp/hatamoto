@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 func TestSpoolFormsWritesPrivateFilesInOrder(t *testing.T) {
@@ -43,7 +45,7 @@ func TestSpoolFormsWritesPrivateFilesInOrder(t *testing.T) {
 func TestSpoolFormsRefusals(t *testing.T) {
 	m := &Manager{cfg: Config{SpoolDir: t.TempDir()}}
 	id := uuid.New()
-	many := make([]FormUpload, maxFormFiles+1)
+	many := make([]FormUpload, wpimport.MaxFormFiles+1)
 	for i := range many {
 		many[i] = FormUpload{".json", []byte("[]")}
 	}
