@@ -62,6 +62,10 @@ DEMO_OWNER_ROLE=${DEMO_OWNER_ROLE:-hatamoto_demo}
 DEMO_USER=${DEMO_USER:-hatamoto-demo}
 DEMO_DATA_ROOT=${DEMO_DATA_ROOT:-/var/lib/hatamoto-demo}
 name=${DEMO_DB#hatamoto_demo}; name=${name#_}
+# the kit is the demo's name (hn for hatamoto_demo_hn); --blog is the blog demo (hatamoto_demo) only: a mistyped
+# kit must not seed one demo's template with another's content
+if [ "$BLOG" = 1 ]; then [ -z "$name" ] || refuse "--blog is for the blog demo, this config is the demo '$name'"
+else [ "$KIT" = "$name" ] || refuse "--kit $KIT does not match this config's demo '${name:-<the blog demo>}'"; fi
 [ -n "${DEMO_DATA_TEMPLATE:-}" ] || refuse "DEMO_DATA_TEMPLATE is required for a rebuild"
 tpl=$DEMO_TEMPLATE_DB; new=${tpl}_new; prev=${tpl}_prev
 data_new=$DEMO_DATA_TEMPLATE.new; data_prev=$DEMO_DATA_TEMPLATE.prev

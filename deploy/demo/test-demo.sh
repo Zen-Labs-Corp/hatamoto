@@ -497,7 +497,7 @@ ok "drop-stale-roles.sql: a live id is refused, hn's ids are dropped, hotel's ro
 SEEDP=$((APP+21))
 printf 'DEMO_SEED_PORT=%s\nDEMO_PG_SOCKET=%s\n' "$SEEDP" "$SOCK" >> "$D/hotel/reset.env"
 rebuild() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-hotel" DEMO_REBUILD_LOCK="$D/rlock-hotel" \
-  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="$BIN" bash $here/rebuild.sh --config "${CFG:-$D/hotel/reset.env}" --kit hotel "$@"; }
+  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="$BIN" bash $here/rebuild.sh --config "${CFG:-$D/hotel/reset.env}" ${KITARGS---kit hotel} "$@"; }
 # the stand-ins use what rebuild.sh gives the seed (BASE, HATAMOTO_DATA); CURL=true skips rebuild.sh's own wait, so they wait themselves
 cat > "$D/seed-fail" <<'S'
 #!/usr/bin/env bash
@@ -540,7 +540,11 @@ rc=0; DEMO_ALLOW_USER_MISMATCH= DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-user.
 { [ "$rc" = 2 ] && grep -q "REFUSED" "$D/rb-user.out" && nothing_left; } || { cat "$D/rb-user.out"; fail "rebuild did not refuse the user mismatch that reset.sh refuses (exit $rc)"; }
 rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild --blog >"$D/rb-args.out" 2>&1 || rc=$?
 [ "$rc" = 64 ] || { cat "$D/rb-args.out"; fail "--kit with --blog was not a usage error (exit $rc)"; }
-ok "rebuild: refuses what reset.sh refuses (wrong unit, wrong user) and bad arguments; nothing was created"
+rc=0; KITARGS="--kit hn" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-kit.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "REFUSED: --kit hn does not match" "$D/rb-kit.out" && nothing_left; } || { cat "$D/rb-kit.out"; fail "rebuild --kit hn on hotel's config was not refused (exit $rc)"; }
+rc=0; KITARGS="--blog" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-blog.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q "REFUSED: --blog is for the blog demo" "$D/rb-blog.out" && nothing_left; } || { cat "$D/rb-blog.out"; fail "rebuild --blog on hotel's config was not refused (exit $rc)"; }
+ok "rebuild: refuses what reset.sh refuses (wrong unit, wrong user), a kit that is not the config's demo, --blog on a kit demo, and bad arguments; nothing was created"
 
 # a good seed: swapped, one reset, the old instance's roles dropped
 # (a killed run left a temporary hba line, of another login than rebuild.sh writes: only its marker identifies it)
