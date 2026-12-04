@@ -19,11 +19,13 @@ type Converted struct {
 	HTML       string
 	Shortcodes []string // names of shortcodes found (and removed)
 	Forms      []string // form plugins whose markup or shortcode was removed
-	// FormsImported counts the [contact-form-7] shortcodes replaced by an imported form (WithForms).
+	// FormsImported counts the form shortcodes and rendered form wrappers replaced by an imported form (WithForms).
 	FormsImported int
-	Builders      []string // page builders whose markers were found
-	Embeds        int      // YouTube and Vimeo embeds kept
-	Dropped       []string // other things removed: unsupported iframes
+	// FormRefs lists the id-map key (as "cf7:7") of every form replaced, one per replacement.
+	FormRefs []string
+	Builders []string // page builders whose markers were found
+	Embeds   int      // YouTube and Vimeo embeds kept
+	Dropped  []string // other things removed: unsupported iframes
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
@@ -73,7 +75,8 @@ var formMarkers = []struct {
 	Shortcode string
 }{
 	{"Contact Form 7", []string{"wpcf7"}, "contact-form-7"},
-	{"Gravity Forms", []string{"gform_wrapper", "gform_wrapper"}, "gravityform"},
+	{"Gravity Forms", []string{"gform_wrapper"}, "gravityform"},
+	{"Gravity Forms", nil, "gravityforms"},
 	{"WPForms", []string{"wpforms-container", "wpforms-form"}, "wpforms"},
 	{"Ninja Forms", []string{"nf-form-cont"}, "ninja_form"},
 	{"Formidable", []string{"frm_forms"}, "formidable"},
@@ -282,7 +285,45 @@ func emptyParagraph(n *xhtml.Node) bool {
 	return true
 }
 
-// form removes the markup of a form plugin.
+// formSlug is the slug of the imported form ref names, "" when it was not
+// imported. Contact Form 7 forms are also found under their bare id or hash,
+// the key older imports used.
+func (c *converter) formSlug(ref formRef) string {
+	if slug, ok := c.opts.forms[ref.Key()]; ok {
+		return slug
+	}
+	if ref.Plugin == PluginCF7 {
+		return c.opts.forms[ref.ID]
+	}
+	return ""
+}
+
+// replaceForm swaps a replaced form's markup or shortcode for the form shortcode.
+func (c *converter) replaceForm(ref formRef, slug string) string {
+	c.res.FormsImported++
+	c.res.FormRefs = append(c.res.FormRefs, ref.Key())
+	return `[form slug="` + slug + `"]`
+}
+
+// wrapperRef finds the form a rendered wrapper stands for: its own id, or the
+// id of the first element inside it that names a form.
+func wrapperRef(n *xhtml.Node) (formRef, bool) {
+	if ref, ok := wrapperFormRef(attr(n, "id")); ok {
+		return ref, true
+	}
+	for ch := n.FirstChild; ch != nil; ch = ch.NextSibling {
+		if ch.Type != xhtml.ElementNode {
+			continue
+		}
+		if ref, ok := wrapperRef(ch); ok {
+			return ref, true
+		}
+	}
+	return formRef{}, false
+}
+
+// form replaces the markup of an imported form with its shortcode and removes
+// the markup of any other form plugin.
 func (c *converter) form(n *xhtml.Node) bool {
 	cls := attr(n, "class")
 	if cls == "" && n.DataAtom != atom.Form {
@@ -291,6 +332,17 @@ func (c *converter) form(n *xhtml.Node) bool {
 	for _, f := range formMarkers {
 		for _, m := range f.Markers {
 			if strings.Contains(cls, m) {
+				if ref, ok := wrapperRef(n); ok {
+					if slug := c.formSlug(ref); slug != "" {
+						if c.replace == nil {
+							c.replace = map[*xhtml.Node]*xhtml.Node{}
+						}
+						para := &xhtml.Node{Type: xhtml.ElementNode, DataAtom: atom.P, Data: "p"}
+						para.AppendChild(&xhtml.Node{Type: xhtml.TextNode, Data: c.replaceForm(ref, slug)})
+						c.replace[n] = para
+						return true
+					}
+				}
 				c.forms[f.Name] = true
 				c.drop = append(c.drop, n)
 				return true
@@ -320,10 +372,9 @@ func (c *converter) text(n *xhtml.Node) {
 			return m // "[sic]", "[1]": not a shortcode
 		}
 		changed = true
-		if name == "contact-form-7" && p[1] != "/" {
-			if slug, ok := c.opts.forms[cf7ShortcodeID(attrs)]; ok {
-				c.res.FormsImported++
-				return `[form slug="` + slug + `"]`
+		if ref, ok := shortcodeFormRef(name, attrs); ok && p[1] != "/" {
+			if slug := c.formSlug(ref); slug != "" {
+				return c.replaceForm(ref, slug)
 			}
 		}
 		c.shortcodes[name] = true
