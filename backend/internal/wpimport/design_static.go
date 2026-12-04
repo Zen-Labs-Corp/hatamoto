@@ -32,6 +32,9 @@ var (
 	varCallRe     = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?i)^var\(\s*(--[a-z0-9_-]+)\s*(?:,\s*(.*))?\)$`) })
 )
 
+// designPresetNote starts the note that says gaps were filled from a known theme's defaults.
+const designPresetNote = "some values come from the defaults of "
+
 // StaticPage is what the homepage markup says about the look. It holds no values
 // copied from the site beyond names and URLs.
 type StaticPage struct {
@@ -332,7 +335,7 @@ func ProfileFromStatic(pg StaticPage, css []string) (designprofile.Profile, []st
 		before := p
 		p.Fill(preset.Profile)
 		if p != before {
-			notes = append(notes, "some values come from the defaults of "+preset.Name)
+			notes = append(notes, designPresetNote+preset.Name)
 		}
 	}
 	return p, notes

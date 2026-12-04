@@ -280,6 +280,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		{"schemas", r.schemasStep},
 		{"seo", r.importSEO},
 		{"media", func(ctx context.Context) error { r.importMedia(ctx); return nil }},
+		{"design", r.importDesign},
 		{"authors", r.importAuthors},
 		{"terms", r.importTerms},
 		{"content", r.contentStep},
