@@ -29,7 +29,7 @@ type Key struct {
 
 type themeInfo struct {
 	Title string `json:"title"`
-	Role  string `json:"role"`
+	Kind  string `json:"kind"`
 }
 
 type contractFile struct {
@@ -59,7 +59,7 @@ func Contract() []Key { return slices.Clone(loadContract().Keys) }
 func Starter() (name, title string) {
 	c := loadContract()
 	for _, n := range slices.Sorted(maps.Keys(c.Themes)) {
-		if c.Themes[n].Role == "starter" {
+		if c.Themes[n].Kind == "starter" {
 			return n, c.Themes[n].Title
 		}
 	}

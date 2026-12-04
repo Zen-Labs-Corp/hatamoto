@@ -176,7 +176,7 @@
  "themes": {
   "ikigai": {
    "title": "Starter",
-   "role": "starter"
+   "kind": "starter"
   }
  }
 }
