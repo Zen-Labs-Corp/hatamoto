@@ -63,7 +63,7 @@ func (f *fakeImport) Recent(context.Context, int) ([]importjob.Run, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].ID.String() < out[j].ID.String() })
 	return out, nil
 }
-func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile) error {
+func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile, _ []importjob.FormUpload) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.started = append(f.started, o)

@@ -27,7 +27,7 @@ type ImportService interface {
 	Begin(ctx context.Context, actor importjob.Actor, src importjob.Source) (uuid.UUID, error)
 	Get(ctx context.Context, id uuid.UUID) (*importjob.Run, error)
 	Recent(ctx context.Context, limit int) ([]importjob.Run, error)
-	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile) error
+	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error
 	Resume(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, cred *importjob.Source) error
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
 }
@@ -688,7 +688,7 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", fileErr)
 		return
 	}
-	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, seo)
+	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, seo, nil)
 	if a.importActionFailed(w, r, run.ID, err) {
 		return
 	}
