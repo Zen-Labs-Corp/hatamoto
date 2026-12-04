@@ -133,6 +133,13 @@ func (r *Runner) importForms(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("read the imported forms: %w", err)
 	}
+	var entryDone map[string]uuid.UUID
+	if r.opts.FormEntries {
+		if entryDone, err = r.idMap(ctx, KindFormEntry); err != nil {
+			return fmt.Errorf("read the imported entries: %w", err)
+		}
+		r.entryNotes(forms)
+	}
 	slugs := map[string]string{}
 	for _, sf := range forms {
 		if id, ok := lookupDone(done, sf); ok {
@@ -143,6 +150,11 @@ func (r *Runner) importForms(ctx context.Context) error {
 				res.Forms = append(res.Forms, FormResult{
 					Title: sf.Title, Slug: fm.Slug, Status: "already", Fields: len(fm.Fields), Plugin: sf.Plugin, Via: sf.Via,
 				})
+				if r.opts.FormEntries {
+					if err := r.importEntries(ctx, fm, sf, entryDone, &res.Forms[len(res.Forms)-1]); err != nil {
+						return err
+					}
+				}
 				continue
 			}
 			if !errors.Is(err, form.ErrFormNotFound) {
@@ -162,6 +174,11 @@ func (r *Runner) importForms(ctx context.Context) error {
 		addSourceFormSlug(slugs, sf, fm.Slug)
 		res.Created++
 		res.Forms = append(res.Forms, createdFormResult(sf, fm))
+		if r.opts.FormEntries {
+			if err := r.importEntries(ctx, fm, sf, entryDone, &res.Forms[len(res.Forms)-1]); err != nil {
+				return err
+			}
+		}
 	}
 	if len(slugs) > 0 {
 		r.formSlugs = slugs

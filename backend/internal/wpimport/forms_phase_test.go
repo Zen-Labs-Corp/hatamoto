@@ -20,6 +20,12 @@ import (
 type memFormRepo struct {
 	form.Repository
 	byID map[uuid.UUID]*form.Form
+	subs []*form.CreateSubmissionInput
+}
+
+func (m *memFormRepo) CreateSubmission(_ context.Context, formID uuid.UUID, in *form.CreateSubmissionInput) (*form.FormSubmission, error) {
+	m.subs = append(m.subs, in)
+	return &form.FormSubmission{ID: uuid.New(), FormID: formID, Data: in.Data}, nil
 }
 
 func (m *memFormRepo) CreateForm(_ context.Context, in *form.CreateFormInput) (*form.Form, error) {
