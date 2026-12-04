@@ -454,10 +454,12 @@ type importScanData struct {
 	SEO          string
 	Shortcodes   []countRow
 	FormSources  []formSourceView
-	Low          []noteRow
-	MoreLow      int
-	OptionsURL   string
-	StartURL     string
+	// OtherForms names the form plugins found that cannot be imported; their markup is removed.
+	OtherForms []string
+	Low        []noteRow
+	MoreLow    int
+	OptionsURL string
+	StartURL   string
 }
 
 func seoName(s string) string {
@@ -536,7 +538,7 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		return
 	}
 	d := importScanData{Steps: importStepList(1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
-		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources)}
+		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
 	if d.Existing {
 		d.ModeTitle = "This site already has content"
 	} else {
@@ -604,11 +606,31 @@ func formPluginName(p string) string {
 	return p
 }
 
+// otherFormPlugins lists the form plugins whose markup the import removes: the
+// ones the scan found that have no form source.
+func otherFormPlugins(rep *wpimport.Report) []string {
+	known := map[string]bool{}
+	for _, fs := range rep.FormSources {
+		known[formPluginName(fs.Plugin)] = true
+	}
+	var out []string
+	for _, name := range rep.Forms {
+		if !known[name] {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // formSourceViews words the scan's form plugins for the scan and options pages.
 func formSourceViews(src []wpimport.FormSource) []formSourceView {
 	out := make([]formSourceView, 0, len(src))
 	for _, fs := range src {
 		how := "needs an export file"
+		if fs.Plugin == wpimport.PluginCF7 {
+			// Contact Form 7 has no export upload.
+			how = "add an application password, or include Contact Forms in the WordPress export"
+		}
 		switch fs.Via {
 		case wpimport.ViaREST:
 			how = "read with the app password"

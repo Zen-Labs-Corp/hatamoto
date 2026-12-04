@@ -808,3 +808,20 @@ func TestEveryImportPhaseHasALabel(t *testing.T) {
 		}
 	}
 }
+
+func TestImportScanListsUnsupportedFormPluginsAndCF7Hint(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.Forms = []string{"Contact Form 7", "Formidable"}
+	rep.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginCF7, Count: 1, Via: wpimport.ViaExport}}
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Formidable: form markup is removed", "add an application password"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("scan page lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "Contact Form 7 (1): needs an export file") || strings.Contains(body, "Contact Form 7: form markup is removed") {
+		t.Error("Contact Form 7 is a form source, not an unsupported plugin, and has no export upload")
+	}
+}
