@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
 	"fmt"
 	"io"
 	"regexp"
@@ -17,8 +18,52 @@ import (
 var wpfFieldTagRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\{field_id="(\d+)"\}$`) })
 
 type wpfChoice struct {
+	// Key is the choice id (the key of the choices object, 1-based for a
+	// list); conditional rules refer to a choice by it.
+	Key   string
 	Label jsonNumberOrString `json:"label"`
 	Value jsonNumberOrString `json:"value"`
+}
+
+// wpfChoices reads the choices of a field, an object keyed by choice id or a
+// list, keeping the keys.
+type wpfChoices []wpfChoice
+
+func (c *wpfChoices) UnmarshalJSON(b []byte) error {
+	*c = nil
+	b = bytes.TrimSpace(b)
+	if len(b) == 0 || b[0] != '{' {
+		var list jsonList[wpfChoice]
+		if err := list.UnmarshalJSON(b); err != nil {
+			return err
+		}
+		for i, ch := range list {
+			ch.Key = strconv.Itoa(i + 1)
+			*c = append(*c, ch)
+		}
+		return nil
+	}
+	dec := jsontext.NewDecoder(bytes.NewReader(b))
+	if _, err := dec.ReadToken(); err != nil {
+		return nil
+	}
+	for dec.PeekKind() != '}' && len(*c) < maxJSONListItems {
+		tok, err := dec.ReadToken()
+		if err != nil {
+			break
+		}
+		key := tok.String()
+		raw, err := dec.ReadValue()
+		if err != nil {
+			break
+		}
+		var ch wpfChoice
+		if jsonx.Unmarshal(raw, &ch, jsonx.StoredLoose) == nil {
+			ch.Key = key
+			*c = append(*c, ch)
+		}
+	}
+	return nil
 }
 
 // wpfRule is one condition of a field's conditional logic.
@@ -46,7 +91,7 @@ type wpfField struct {
 	Max              jsonNumberOrString          `json:"max"`
 	Extensions       string                      `json:"extensions"`
 	MaxSize          jsonNumberOrString          `json:"max_size"`
-	Choices          jsonList[wpfChoice]         `json:"choices"`
+	Choices          wpfChoices                  `json:"choices"`
 	ConditionalLogic jsonBool                    `json:"conditional_logic"`
 	ConditionalType  string                      `json:"conditional_type"`
 	Conditionals     jsonList[jsonList[wpfRule]] `json:"conditionals"`
@@ -102,7 +147,7 @@ func wpfOp(op string) string {
 
 // MapWPForms converts a WPForms form into Hatamoto fields and settings.
 func MapWPForms(f wpfForm) MappedForm {
-	b := &wpfBuilder{taken: map[string]bool{}, ids: map[string]string{}}
+	b := &wpfBuilder{taken: map[string]bool{}, ids: map[string]string{}, choices: map[string]map[string]string{}}
 	b.m.FieldNames = map[string]string{}
 	b.m.Submit = strings.TrimSpace(f.Settings.SubmitText)
 	for i, wf := range f.Fields {
@@ -118,7 +163,7 @@ func MapWPForms(f wpfForm) MappedForm {
 		for _, g := range p.field.Conditionals {
 			groups++
 			for _, r := range g {
-				rules = append(rules, rule{Field: string(r.Field), Op: wpfOp(r.Operator), Value: string(r.Value)})
+				rules = append(rules, b.wpfRule(r))
 			}
 		}
 		if groups == 1 {
@@ -147,13 +192,38 @@ type wpfBuilder struct {
 	m     MappedForm
 	taken map[string]bool
 	ids   map[string]string // source field id -> Hatamoto field id
-	logic []wpfPendingLogic
-	seen  int // fields that had conditional logic
+	// choices maps a source field id to its choice ids and option values.
+	choices map[string]map[string]string
+	logic   []wpfPendingLogic
+	seen    int // fields that had conditional logic
 }
 
 type wpfPendingLogic struct {
 	index int // into m.Fields
 	field wpfField
+}
+
+// wpfRule converts a rule. WPForms stores the choice id as the value of a rule
+// on a choice field; Hatamoto compares the option value. A value that is not a
+// choice id of its field is kept when it names an option, else the rule is
+// marked as not carried.
+func (b *wpfBuilder) wpfRule(r wpfRule) rule {
+	out := rule{Field: string(r.Field), Op: wpfOp(r.Operator), Value: string(r.Value)}
+	choices, ok := b.choices[out.Field]
+	if !ok || out.Op == "empty" || out.Op == "filled" {
+		return out
+	}
+	if v, ok := choices[out.Value]; ok {
+		out.Value = v
+		return out
+	}
+	for _, v := range choices {
+		if v == out.Value {
+			return out
+		}
+	}
+	out.Op = "other"
+	return out
 }
 
 func (b *wpfBuilder) note(s string) {
@@ -213,9 +283,13 @@ func (b *wpfBuilder) field(wf wpfField) {
 			return
 		}
 		f.Type = wf.Type
+		keys := map[string]string{}
 		for _, c := range wf.Choices {
-			f.Options = append(f.Options, form.FieldOption{Label: string(c.Label), Value: firstNonEmpty(string(c.Value), string(c.Label))})
+			v := firstNonEmpty(string(c.Value), string(c.Label))
+			f.Options = append(f.Options, form.FieldOption{Label: string(c.Label), Value: v})
+			keys[c.Key] = v
 		}
+		b.choices[string(wf.ID)] = keys
 		if f.Type == form.FieldTypeCheckbox && len(f.Options) <= 1 {
 			f.Options = nil
 		}

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 func TestParseWPFormsExport(t *testing.T) {
@@ -46,7 +48,7 @@ func TestParseWPFormsExport(t *testing.T) {
 		t.Errorf("rules = %d conditional = %v", m.Rules, m.Conditional)
 	}
 	msg := m.Fields[4]
-	if msg.Logic == nil || msg.Logic.FieldID != m.Fields[3].ID || msg.Logic.Op != "is" || msg.Logic.Value != "Support" {
+	if msg.Logic == nil || msg.Logic.FieldID != m.Fields[3].ID || msg.Logic.Op != "is" || msg.Logic.Value != "support" {
 		t.Errorf("logic = %+v", msg.Logic)
 	}
 	if msg.Validation == nil || *msg.Validation.MaxLength != 500 {
@@ -118,5 +120,19 @@ func TestMapWPFormsDroppedLogicTarget(t *testing.T) {
 	m := sf.Mapped
 	if len(m.Fields) != 1 || m.Fields[0].Logic != nil || m.Rules != 0 || !m.Conditional || m.Dropped[0] != "multi-page" {
 		t.Fatalf("m = %+v", m)
+	}
+}
+
+func TestMapWPFormsRuleOnUnknownChoiceKeyIsDropped(t *testing.T) {
+	var f wpfForm
+	src := `{"id":"1","settings":{"form_title":"T"},"fields":{
+	"1":{"id":"1","type":"select","label":"Topic","choices":{"1":{"label":"Sales","value":""},"2":{"label":"Support","value":"support"}}},
+	"2":{"id":"2","type":"text","label":"A","conditional_logic":"1","conditional_type":"show","conditionals":[[{"field":"1","operator":"==","value":"9"}]]}}}`
+	if err := jsonx.Unmarshal([]byte(src), &f, jsonx.StoredLoose); err != nil {
+		t.Fatal(err)
+	}
+	m := MapWPForms(f)
+	if m.Rules != 0 || m.Fields[1].Logic != nil || !strings.Contains(strings.Join(m.Notes, "|"), "1 conditional rules not carried") {
+		t.Errorf("rules=%d logic=%+v notes=%v", m.Rules, m.Fields[1].Logic, m.Notes)
 	}
 }
