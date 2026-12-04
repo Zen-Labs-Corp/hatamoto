@@ -387,7 +387,8 @@ type SendOptions struct {
 	ListUnsubscribe string
 }
 
-// ErrBadHeader is returned when a header value supplied in SendOptions is unsafe.
+// ErrBadHeader is returned when a header value (subject, sender, reply-to,
+// recipient or an option such as ListUnsubscribe) contains line breaks or is otherwise unsafe.
 var ErrBadHeader = errors.New("email: unsafe header value")
 
 // validListUnsubscribe reports whether v is safe to put inside <> in a header.
@@ -433,6 +434,12 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	if opts.ListUnsubscribe != "" && !validListUnsubscribe(opts.ListUnsubscribe) {
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusFailed, ErrBadHeader)
 		return "", ErrBadHeader
+	}
+	for _, v := range append([]string{subject, opts.ReplyTo, opts.FromName, opts.FromAddress}, to...) {
+		if _, ok := SanitizeHeader(v); !ok {
+			s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusFailed, ErrBadHeader)
+			return "", ErrBadHeader
+		}
 	}
 	if !c.configured() {
 		s.logger.Info("email service not configured, dropping send",
