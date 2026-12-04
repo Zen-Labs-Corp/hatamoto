@@ -18,4 +18,5 @@ type RadioCardItem struct {
 	Checked                   bool
 	Tag                       *Badge
 	Initials                  string // decorative avatar before the title (a person)
+	Image                     string // optional decorative screenshot above the title (https or same-origin URL), alt=""
 }

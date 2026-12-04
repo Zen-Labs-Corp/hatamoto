@@ -155,6 +155,7 @@ GET /admin/settings/import/csv/{id}/report -> admin.(*Admin).handleCSVReport-fm
 GET /admin/settings/import/wordpress -> admin.(*Admin).handleImportSource-fm
 GET /admin/settings/import/wordpress/{id} -> admin.(*Admin).handleImportRun-fm
 GET /admin/settings/import/wordpress/{id}/cancel -> admin.(*Admin).handleImportCancelForm-fm
+GET /admin/settings/import/wordpress/{id}/look -> admin.(*Admin).handleImportLook-fm
 GET /admin/settings/import/wordpress/{id}/options -> admin.(*Admin).handleImportOptions-fm
 GET /admin/settings/integrations -> admin.(*Admin).mountSettingsFrame.func1
 GET /admin/settings/jobs -> admin.(*Admin).handleJobs-fm
@@ -446,6 +447,7 @@ POST /admin/settings/import/csv/{id}/map -> admin.(*Admin).handleCSVMap-fm
 POST /admin/settings/import/csv/{id}/run -> admin.(*Admin).handleCSVRun-fm
 POST /admin/settings/import/wordpress -> admin.(*Admin).handleImportBegin-fm
 POST /admin/settings/import/wordpress/{id}/cancel -> admin.(*Admin).handleImportCancel-fm
+POST /admin/settings/import/wordpress/{id}/look -> admin.(*Admin).handleImportLookApply-fm
 POST /admin/settings/import/wordpress/{id}/resume -> admin.(*Admin).handleImportResume-fm
 POST /admin/settings/import/wordpress/{id}/start -> admin.(*Admin).handleImportStart-fm
 POST /admin/settings/jobs/{id}/run -> admin.(*Admin).handleJobRun-fm

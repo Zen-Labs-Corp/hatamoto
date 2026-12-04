@@ -149,6 +149,36 @@ An old author URL (`/author/jane`) is redirected to the person's page only once 
 then it has no page to go to, so nothing is written. Run the import again after switching them on, or add the
 redirect by hand.
 
+## Design profile
+
+The import also reads the look of the old site, so the new site does not start from a blank theme. This is a
+phase of the run (after the media, before the authors and the content) and never fails it: whatever cannot be read appears as a note in the
+report's **Design** card.
+
+- **What is read.** With an application password, the active theme's name and, for a block theme only, its
+  global styles (palette, font families, layout width). A classic theme's global styles are the WordPress
+  defaults, so they are ignored. Without a password, or for what the global styles do not say, the
+  homepage markup, its inline `<style>` blocks and up to four same-origin stylesheets (colours, fonts, header
+  layout, footer columns, sidebar, container width, button radius). Inline styles and linked ones count in page order, the later one winning (the compatibility styles of WordPress core are skipped). Gaps are filled from a table of known themes (Astra,
+  GeneratePress, Kadence, OceanWP, Hello Elementor, Divi, Avada and Twenty Twenty-One to Twenty Twenty-Five); a child theme resolves
+  through its parent. Block-theme global styles win over the markup, and the markup wins over the table.
+- **Logo and site icon** are copied to the site settings, on an empty site only, and only when none is set
+  yet. On a site with content of its own, or when one is set already, nothing is copied and the report says the
+  current one was kept. With media off, nothing is copied either: the report says "not found" and notes that
+  files are not imported.
+- **Fonts** are mapped to the nearest font the starter theme bundles. A font with no free licence, or one served
+  by a paid service, is approximated and listed as "Fonts approximated" in the report: the match is the closest
+  free font, not the original.
+- **Nothing is copied wholesale.** Only values (hex colours, font names, a few layout words and numbers) are kept
+  in the run's report; no theme CSS, template or asset is copied.
+- **Reading failures** (an unreachable homepage, a stylesheet that moved to another site, global styles that do not
+  parse) show as Design notes. Reading goes through the same private-host guard as the rest of the import.
+- **Code use.** `Options.NoDesignLive` skips the live read of the homepage and stylesheets, so only the dump
+  (global styles, theme name) and the table of known themes are used.
+
+The profile is applied by the last step of the wizard (below) to a theme that declares the settings it maps to:
+see [Settings for an imported look](THEMES.md#settings-for-an-imported-look).
+
 ## ACF and Contact Form 7
 
 Both come from a WXR file only. The REST source brings neither.
@@ -255,7 +285,7 @@ The admin import wizard is a UI over this engine (see below).
 ## The admin wizard
 
 `<admin>/settings/import/wordpress`, owners only, linked from the sidebar and from the setup wizard's "Import from
-WordPress" choice (which finishes setup and opens the wizard). Five steps, each a plain page that works
+WordPress" choice (which finishes setup and opens the wizard). Six steps, each a plain page that works
 without JavaScript:
 
 1. **Source**: the site's address with a username and application password, or an uploaded WXR file (up
@@ -291,6 +321,18 @@ without JavaScript:
    overwritten or kept, a **Comments** card (counts by status, commenters created, pingbacks skipped with their
    list, author URLs dropped, with a note that comments remain off), and the pages to review, each linking to its edit screen. **Re-sync** opens the Source
    step prefilled with the address and username (never the password).
+6. **Pick your look**: opens from the report's "Pick your look" button when the run read a design. It shows what
+   was matched ("We matched your old site (Astra)": colours, fonts, header, footer and what was approximated)
+   and up to four themes as cards: the Starter theme first and preselected ("Matches your old site"), then up to
+   three alternatives ranked on the profile (dark or light, blog or business, and themes that declare the
+   settings contract). **Preview** opens the home page in an installed theme on this site's own content; a theme that is
+   not installed yet shows a link to its public demo instead. Choosing a theme installs it from the registry
+   when missing, saves the matched settings if the theme declares them, and only then makes it the live theme,
+   so a failure leaves the current theme alone and says why. **Keep current theme** changes nothing. If the
+   Starter theme cannot be installed (the registry is unreachable or does not list it), the step says so, keeps
+   the current theme and offers the alternatives, if any; the matched look stays saved with the run,
+   and **Apply matched look** on the Themes page (a notice shown while a finished import has a saved look)
+   opens the same step later.
 
 The wizard cannot lift the engine's private-host guard: the source is fetched through the same SSRF guard as
 plugin `http.fetch`, and nothing a request carries can turn it off. `--allow-private-hosts` exists on the

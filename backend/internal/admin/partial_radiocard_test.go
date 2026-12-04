@@ -28,6 +28,10 @@ func TestPartialRadiocard(t *testing.T) {
 	if !strings.Contains(s, `hm-radiocards--3"`) || !strings.Contains(s, `id="mode" aria-describedby="mode"`) {
 		t.Errorf("three columns, id and describedby: %s", s)
 	}
+	s = checkPartial(t, a, "hm/radiocard", "image", ui.RadioCard{Legend: "Look", Name: "look", Items: []ui.RadioCardItem{{Value: "a", Title: "A", Image: "https://example.com/a.png"}, {Value: "b", Title: "B"}}})
+	if !strings.Contains(s, `<img class="hm-radiocard__img" src="https://example.com/a.png" alt="" loading="lazy" decoding="async">`) || strings.Count(s, "<img") != 1 {
+		t.Errorf("only the item with an image gets one: %s", s)
+	}
 	if _, err := a.RenderPartial("hm/radiocard", ui.RadioCard{Name: "x"}); err == nil {
 		t.Error("radio cards without a legend must not render")
 	}

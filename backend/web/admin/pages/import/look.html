@@ -1,0 +1,16 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Pick your look" "Description" "Choose how your imported site looks. You can change the theme and its settings later." "CSRF" $.CSRF}}
+{{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
+{{if .Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Error "Inline" true)}}{{end}}
+{{template "hm/card-start" dict "Title" (cond (ne .Theme "") (printf "We matched your old site (%s)" .Theme) "We matched your old site") "ID" "look-matched" "Heading" "h2"}}
+{{if .Matched}}<ul>{{range .Matched}}<li>{{.}}</li>{{end}}</ul>{{else}}<p class="hm-muted">No colours, fonts or layout could be read from the old site.</p>{{end}}
+{{template "hm/card-end"}}
+<form method="post" action="{{.Action}}" class="hm-stack">
+{{template "hm/csrf" $}}
+{{if .Items}}{{template "hm/radiocard" (dict "Legend" "Pick your look" "Name" "theme" "Cols" 3 "IDPrefix" "look" "Items" .Items)}}
+{{if .Previews}}<div class="hm-row">{{range .Previews}}{{template "hm/button" .Dict}}{{end}}</div>
+<p class="hm-muted">Preview opens your home page in that theme.</p>{{end}}{{end}}
+{{if .Later}}{{template "hm/callout" (dict "Kind" "info" "Body" .Later)}}{{end}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" "Keep current theme" "Variant" "ghost" "Href" .Back}}{{if .Items}}{{template "hm/button" dict "Label" .Submit "Variant" "primary" "Type" "submit"}}{{end}}{{template "hm/foot-end"}}
+</form>
+{{end}}{{end}}

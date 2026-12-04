@@ -53,6 +53,9 @@ type Options struct {
 	// NoSEOLive skips reading the global SEO settings from the live site; the
 	// zero value reads it.
 	NoSEOLive bool
+	// NoDesignLive skips reading the live homepage and its stylesheets for the
+	// design profile; the zero value reads them. Runner-only: not stored.
+	NoDesignLive bool
 	// AdminPath is the site's admin address; imported robots.txt lines naming
 	// it are dropped. Empty skips that check.
 	AdminPath string
@@ -118,6 +121,9 @@ type Result struct {
 	// the source had none (and for runs stored before they were imported).
 	ACF   *ACFResult   `json:"acf,omitempty"`
 	Forms *FormsResult `json:"forms,omitempty"`
+	// Design is the look of the old site; nil when nothing was found (and for
+	// runs stored before it was read).
+	Design *DesignResult `json:"design,omitempty"`
 	// RunNumber counts the runs of this source that are not plain scans, up to
 	// and including this one.
 	RunNumber int `json:"run_number,omitzero"`
@@ -274,6 +280,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		{"schemas", r.schemasStep},
 		{"seo", r.importSEO},
 		{"media", func(ctx context.Context) error { r.importMedia(ctx); return nil }},
+		{"design", r.importDesign},
 		{"authors", r.importAuthors},
 		{"terms", r.importTerms},
 		{"content", r.contentStep},

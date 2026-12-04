@@ -48,6 +48,9 @@ type Dump struct {
 	ACF []ACFGroup `json:"acf,omitempty"`
 	// CF7 holds the Contact Form 7 forms of the export.
 	CF7 []CF7Form `json:"cf7,omitempty"`
+	// Design is the raw design data of the active theme; nil when the source
+	// could not read it (no application password, WXR).
+	Design *DesignInput
 	// Warnings are non-fatal problems met while reading.
 	Warnings []string
 }

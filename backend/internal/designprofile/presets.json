@@ -1,0 +1,285 @@
+{
+ "astra": {
+  "name": "Astra",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1240,
+  "colors": {
+   "primary": "#046bd2",
+   "accent": "#045cb4",
+   "text": "#3a3a3a",
+   "background": "#ffffff"
+  },
+  "vars": {
+   "primary": [
+    "--ast-global-color-0"
+   ],
+   "accent": [
+    "--ast-global-color-1"
+   ],
+   "text": [
+    "--ast-global-color-3"
+   ],
+   "background": [
+    "--ast-global-color-4"
+   ]
+  },
+  "footer_selectors": [
+   "ast-footer-column",
+   "footer-widget-area"
+  ]
+ },
+ "generatepress": {
+  "name": "GeneratePress",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1200,
+  "colors": {
+   "primary": "#1e73be",
+   "accent": "#0366d6",
+   "text": "#222222",
+   "background": "#ffffff"
+  },
+  "vars": {
+   "primary": [
+    "--accent"
+   ],
+   "text": [
+    "--contrast"
+   ],
+   "background": [
+    "--base-3"
+   ]
+  },
+  "footer_selectors": [
+   "footer-widget-"
+  ]
+ },
+ "kadence": {
+  "name": "Kadence",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1290,
+  "colors": {
+   "primary": "#2b6cb0",
+   "accent": "#215387",
+   "text": "#2d3748",
+   "background": "#ffffff"
+  },
+  "vars": {
+   "primary": [
+    "--global-palette1"
+   ],
+   "accent": [
+    "--global-palette2"
+   ],
+   "text": [
+    "--global-palette4"
+   ],
+   "background": [
+    "--global-palette9"
+   ]
+  },
+  "footer_selectors": [
+   "footer-widget",
+   "site-footer-section"
+  ]
+ },
+ "oceanwp": {
+  "name": "OceanWP",
+  "header": "logo-left",
+  "footer_columns": 4,
+  "container_px": 1200,
+  "colors": {
+   "primary": "#13aff0",
+   "accent": "#0b7cac",
+   "text": "#3a3a3a",
+   "background": "#ffffff"
+  },
+  "vars": {
+   "primary": [
+    "--ocean-primary"
+   ],
+   "accent": [
+    "--ocean-hover"
+   ],
+   "text": [
+    "--ocean-text"
+   ],
+   "background": [
+    "--ocean-bg"
+   ]
+  },
+  "footer_selectors": [
+   "footer-box",
+   "footer-widgets"
+  ]
+ },
+ "hello-elementor": {
+  "name": "Hello Elementor",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1140,
+  "colors": {
+   "primary": "#cc3366",
+   "accent": "#6ec1e4",
+   "text": "#333333",
+   "background": "#ffffff"
+  },
+  "vars": {
+   "primary": [
+    "--e-global-color-primary"
+   ],
+   "accent": [
+    "--e-global-color-accent"
+   ],
+   "text": [
+    "--e-global-color-text"
+   ]
+  },
+  "footer_selectors": [
+   "footer-widget",
+   "elementor-column"
+  ]
+ },
+ "divi": {
+  "name": "Divi",
+  "header": "logo-left",
+  "footer_columns": 4,
+  "container_px": 1080,
+  "colors": {
+   "primary": "#2ea3f2",
+   "accent": "#7ebec5",
+   "text": "#666666",
+   "background": "#ffffff"
+  },
+  "vars": {
+   "primary": [
+    "--et-global-color-primary",
+    "--primary-color"
+   ]
+  },
+  "footer_selectors": [
+   "footer-widget",
+   "et_pb_widget"
+  ]
+ },
+ "avada": {
+  "name": "Avada",
+  "header": "logo-left",
+  "footer_columns": 4,
+  "container_px": 1100,
+  "colors": {
+   "primary": "#65bc7b",
+   "accent": "#a0ce4e",
+   "text": "#212934",
+   "background": "#ffffff"
+  },
+  "vars": {
+   "primary": [
+    "--awb-color4",
+    "--primary_color"
+   ],
+   "accent": [
+    "--awb-color5"
+   ],
+   "text": [
+    "--awb-color8"
+   ],
+   "background": [
+    "--awb-color1"
+   ]
+  },
+  "footer_selectors": [
+   "fusion-footer-widget-column"
+  ]
+ },
+ "twentytwentyone": {
+  "name": "Twenty Twenty-One",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1240,
+  "colors": {
+   "primary": "#000000",
+   "accent": "#d1e4dd",
+   "text": "#28303d",
+   "background": "#d1e4dd"
+  },
+  "vars": {},
+  "footer_selectors": [
+   "widget-area"
+  ]
+ },
+ "twentytwentytwo": {
+  "name": "Twenty Twenty-Two",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1200,
+  "colors": {
+   "primary": "#000000",
+   "accent": "#1a4548",
+   "text": "#000000",
+   "background": "#ffffff"
+  },
+  "body_font": "Source Serif Pro",
+  "heading_font": "Source Serif Pro",
+  "vars": {},
+  "footer_selectors": [
+   "wp-block-column"
+  ]
+ },
+ "twentytwentythree": {
+  "name": "Twenty Twenty-Three",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1200,
+  "colors": {
+   "primary": "#000000",
+   "accent": "#6d5aea",
+   "text": "#000000",
+   "background": "#ffffff"
+  },
+  "body_font": "Inter",
+  "heading_font": "Inter",
+  "vars": {},
+  "footer_selectors": [
+   "wp-block-column"
+  ]
+ },
+ "twentytwentyfour": {
+  "name": "Twenty Twenty-Four",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1280,
+  "colors": {
+   "primary": "#111111",
+   "accent": "#cfcabe",
+   "text": "#111111",
+   "background": "#ffffff"
+  },
+  "body_font": "Inter",
+  "heading_font": "Cardo",
+  "vars": {},
+  "footer_selectors": [
+   "wp-block-column"
+  ]
+ },
+ "twentytwentyfive": {
+  "name": "Twenty Twenty-Five",
+  "header": "logo-left",
+  "footer_columns": 3,
+  "container_px": 1340,
+  "colors": {
+   "primary": "#111111",
+   "accent": "#f9f9f9",
+   "text": "#111111",
+   "background": "#ffffff"
+  },
+  "body_font": "Manrope",
+  "heading_font": "Fira Sans",
+  "vars": {},
+  "footer_selectors": [
+   "wp-block-column"
+  ]
+ }
+}

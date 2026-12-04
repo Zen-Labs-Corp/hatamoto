@@ -1,0 +1,182 @@
+{
+ "keys": [
+  {
+   "key": "color_mode",
+   "type": "string",
+   "enum": [
+    "light",
+    "dark",
+    "auto"
+   ],
+   "default": "light",
+   "source": "dark",
+   "transform": "mode"
+  },
+  {
+   "key": "header_layout",
+   "type": "string",
+   "enum": [
+    "logo-left",
+    "centered",
+    "topbar",
+    "transparent"
+   ],
+   "default": "logo-left",
+   "source": "header",
+   "transform": "enum"
+  },
+  {
+   "key": "footer_columns",
+   "type": "integer",
+   "min": 1,
+   "max": 4,
+   "default": 3,
+   "source": "footer_columns",
+   "transform": "clamp"
+  },
+  {
+   "key": "blog_sidebar",
+   "type": "boolean",
+   "default": false,
+   "source": "sidebar",
+   "transform": "bool"
+  },
+  {
+   "key": "color_primary",
+   "type": "string",
+   "pattern": "^(#[0-9a-f]{6})?$",
+   "default": "",
+   "source": "colors.primary",
+   "transform": "hex"
+  },
+  {
+   "key": "color_accent",
+   "type": "string",
+   "pattern": "^(#[0-9a-f]{6})?$",
+   "default": "",
+   "source": "colors.accent",
+   "transform": "hex"
+  },
+  {
+   "key": "color_text",
+   "type": "string",
+   "pattern": "^(#[0-9a-f]{6})?$",
+   "default": "",
+   "source": "colors.text",
+   "transform": "hex"
+  },
+  {
+   "key": "color_background",
+   "type": "string",
+   "pattern": "^(#[0-9a-f]{6})?$",
+   "default": "",
+   "source": "colors.background",
+   "transform": "hex"
+  },
+  {
+   "key": "color_header_bg",
+   "type": "string",
+   "pattern": "^(#[0-9a-f]{6})?$",
+   "default": "",
+   "source": "colors.header_bg",
+   "transform": "hex"
+  },
+  {
+   "key": "color_footer_bg",
+   "type": "string",
+   "pattern": "^(#[0-9a-f]{6})?$",
+   "default": "",
+   "source": "colors.footer_bg",
+   "transform": "hex"
+  },
+  {
+   "key": "font_heading",
+   "type": "string",
+   "enum": [
+    "system",
+    "inter",
+    "roboto",
+    "open-sans",
+    "lato",
+    "montserrat",
+    "poppins",
+    "source-sans-3",
+    "nunito",
+    "raleway",
+    "work-sans",
+    "merriweather",
+    "playfair-display",
+    "lora",
+    "libre-baskerville"
+   ],
+   "default": "system",
+   "source": "heading_font",
+   "transform": "font"
+  },
+  {
+   "key": "font_body",
+   "type": "string",
+   "enum": [
+    "system",
+    "inter",
+    "roboto",
+    "open-sans",
+    "lato",
+    "montserrat",
+    "poppins",
+    "source-sans-3",
+    "nunito",
+    "raleway",
+    "work-sans",
+    "merriweather",
+    "playfair-display",
+    "lora",
+    "libre-baskerville"
+   ],
+   "default": "system",
+   "source": "body_font",
+   "transform": "font"
+  },
+  {
+   "key": "container_width",
+   "type": "string",
+   "enum": [
+    "narrow",
+    "normal",
+    "wide"
+   ],
+   "default": "normal",
+   "source": "container_px",
+   "transform": "width"
+  },
+  {
+   "key": "button_radius",
+   "type": "string",
+   "enum": [
+    "square",
+    "soft",
+    "round"
+   ],
+   "default": "soft",
+   "source": "button_radius_px",
+   "transform": "radius"
+  },
+  {
+   "key": "density",
+   "type": "string",
+   "enum": [
+    "comfortable",
+    "compact"
+   ],
+   "default": "comfortable",
+   "source": "",
+   "transform": "default"
+  }
+ ],
+ "themes": {
+  "ikigai": {
+   "title": "Starter",
+   "kind": "starter"
+  }
+ }
+}

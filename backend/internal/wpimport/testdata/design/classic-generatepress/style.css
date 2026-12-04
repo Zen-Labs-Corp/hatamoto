@@ -1,0 +1,7 @@
+/*! Example generated stylesheet */
+:root { --accent: #1e6fd9; --contrast: #1f2937; --base-3: #ffffff; }
+body { font-family: "Proxima Nova", Helvetica, sans-serif; color: var(--contrast); background-color: var(--base-3); }
+a { color: #f59e0b; }
+.button, button { background-color: var(--accent); border-radius: 0; }
+.grid-container { max-width: 1200px; }
+@media (max-width: 768px) { .grid-container { max-width: 100%; } }

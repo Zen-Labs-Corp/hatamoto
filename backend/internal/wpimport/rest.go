@@ -242,6 +242,8 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			ShowOnFront string `json:"show_on_front"`
 			PageOnFront int    `json:"page_on_front"`
 			PageForPost int    `json:"page_for_posts"`
+			SiteLogo    wpID   `json:"site_logo"`
+			SiteIcon    wpID   `json:"site_icon"`
 		}
 		if _, err := s.c.JSON(ctx, "/wp/v2/settings", nil, &st); err != nil {
 			d.Warnings = append(d.Warnings, "could not read settings with the application password: "+err.Error())
@@ -251,6 +253,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			if st.Timezone != "" {
 				d.Site.Timezone = st.Timezone
 			}
+			d.Design = s.design(ctx, int(st.SiteLogo), int(st.SiteIcon), func(w string) { d.Warnings = append(d.Warnings, w) })
 		}
 	} else {
 		d.Warnings = append(d.Warnings, "no application password: drafts, private posts, menus and settings are not read")
@@ -940,4 +943,123 @@ func inferStructure(items []Item) string {
 		}
 	}
 	return best
+}
+
+// wpID is an attachment id that WordPress sends as a number or a string; unset is 0.
+type wpID int
+
+func (n *wpID) UnmarshalJSON(b []byte) error {
+	f, err := strconv.ParseFloat(strings.Trim(strings.TrimSpace(string(b)), `"`), 64)
+	if err != nil || f < 0 || f > 1<<31 {
+		f = 0
+	}
+	*n = wpID(f)
+	return nil
+}
+
+// designBodyMax caps one global styles response.
+const designBodyMax = 1 << 20
+
+// design reads the active theme, its global styles and the site logo and icon. It
+// needs the application password, so callers use it only when authenticated. A route
+// that is not there (401, 403, 404) is normal and silent; other failures are warnings
+// only for block themes, which are the ones that must have global styles.
+func (s *RESTSource) design(ctx context.Context, logoID, iconID int, warn func(string)) *DesignInput {
+	in := &DesignInput{}
+	var themes []struct {
+		Stylesheet string `json:"stylesheet"`
+		Template   string `json:"template"`
+		Name       any    `json:"name"`
+		// is_block_theme is missing before WordPress 6.3. No other field tells a block
+		// theme from a classic one that ships a theme.json (both report block-templates
+		// support), so an absent field counts as classic and the static read is used.
+		BlockTheme *bool `json:"is_block_theme"`
+	}
+	if _, err := s.c.JSON(ctx, "/wp/v2/themes", url.Values{"status": {"active"}}, &themes); err == nil && len(themes) > 0 {
+		t := themes[0]
+		in.ThemeSlug, in.ThemeTemplate = strings.ToLower(t.Stylesheet), strings.ToLower(t.Template)
+		in.BlockTheme = t.BlockTheme != nil && *t.BlockTheme
+		switch n := t.Name.(type) {
+		case string:
+			in.ThemeName = html.UnescapeString(n)
+		case map[string]any:
+			name, _ := n["raw"].(string)
+			if name == "" {
+				name, _ = n["rendered"].(string)
+			}
+			in.ThemeName = html.UnescapeString(name)
+		}
+	}
+	if in.ThemeSlug != "" && !strings.ContainsAny(in.ThemeSlug, "/?#\\ ") {
+		body, links, err := s.designStyles(ctx, "/wp/v2/global-styles/themes/"+in.ThemeSlug, nil)
+		switch {
+		case err == nil:
+			in.GlobalStyles = body
+			if id := userStylesID(links); id != "" {
+				if user, _, err := s.designStyles(ctx, "/wp/v2/global-styles/"+id, url.Values{"context": {"edit"}}); err == nil {
+					in.UserStyles = user
+				}
+			}
+		case !restUnavailable(err) && in.BlockTheme:
+			warn("design: could not read the theme's global styles: " + err.Error())
+		}
+	}
+	in.LogoURL, in.LogoMime = s.designMedia(ctx, logoID)
+	in.IconURL, in.IconMime = s.designMedia(ctx, iconID)
+	if in.ThemeSlug == "" && in.LogoURL == "" && in.IconURL == "" {
+		return nil
+	}
+	return in
+}
+
+// restUnavailable reports whether err says the route is absent or not allowed.
+func restUnavailable(err error) bool {
+	var he *HTTPError
+	return errors.As(err, &he) && (he.Status == http.StatusUnauthorized || he.Status == http.StatusForbidden || he.Status == http.StatusNotFound)
+}
+
+// designStyles reads one global styles body (capped) and the _links of the response.
+func (s *RESTSource) designStyles(ctx context.Context, route string, q url.Values) ([]byte, map[string]any, error) {
+	body, _, err := s.c.Do(ctx, s.c.restURL(route, q), designBodyMax)
+	if err != nil {
+		return nil, nil, err
+	}
+	var env struct {
+		Links map[string]any `json:"_links"`
+	}
+	_ = jsonx.Unmarshal(body, &env, remoteOpts)
+	return body, env.Links, nil
+}
+
+// userStylesID finds the id of the owner's global styles in the _links of the theme's.
+func userStylesID(links map[string]any) string {
+	for _, key := range []string{"wp:user-global-styles", "https://api.w.org/user-global-styles"} {
+		list, _ := links[key].([]any)
+		for _, l := range list {
+			href, _ := dig(l, "href").(string)
+			if i := strings.LastIndexByte(strings.TrimRight(href, "/"), '/'); i >= 0 {
+				id := strings.TrimRight(href, "/")[i+1:]
+				if n, err := strconv.Atoi(id); err == nil && n > 0 {
+					return id
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// designMedia resolves an attachment id to its URL and type; empty when there is none.
+func (s *RESTSource) designMedia(ctx context.Context, id int) (src, mime string) {
+	if id <= 0 {
+		return "", ""
+	}
+	var m struct {
+		Src  string `json:"source_url"`
+		Mime string `json:"mime_type"`
+	}
+	q := url.Values{"_fields": {"source_url,mime_type"}}
+	if _, err := s.c.JSON(ctx, "/wp/v2/media/"+strconv.Itoa(id), q, &m); err != nil {
+		return "", ""
+	}
+	return m.Src, m.Mime
 }

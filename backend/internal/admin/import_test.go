@@ -22,7 +22,7 @@ import (
 )
 
 func init() {
-	areaPages["import"] = []string{"import/source", "import/scan", "import/options", "import/progress", "import/report"}
+	areaPages["import"] = []string{"import/source", "import/scan", "import/options", "import/progress", "import/report", "import/look"}
 }
 
 // fakeImport is an ImportService over fixed runs.
@@ -118,7 +118,7 @@ func importFixtures() (map[uuid.UUID]*importjob.Run, map[string]uuid.UUID) {
 	rep := importReport(wpimport.ModeEmpty)
 	dn.Report = rep
 	dn.Result = &wpimport.Result{RunID: ids["done"], Created: 19, Updated: 0, Terms: 8, Authors: 2, MediaImported: 29, MediaReused: 1, Menus: 2, Redirects: 2, LinksRewritten: 6,
-		SiteMode: wpimport.ModeEmpty, Report: rep,
+		SiteMode: wpimport.ModeEmpty, Report: rep, Design: lookProfile(),
 		Errors:       []wpimport.ItemError{{Kind: "media", ID: "9", Title: "https://old.example.com/wp-content/uploads/gone.jpg", Err: "HTTP 404"}},
 		Warnings:     []string{"site title is Old here, Acme in WordPress"},
 		URLConflicts: []wpimport.URLConflict{{URL: "/about", Target: "/about-2", Reason: "a live page answers at /about"}},
@@ -270,16 +270,24 @@ func TestImportReportLinks(t *testing.T) {
 		`href="/2024/05/hello"`,
 		`/admin/settings/import/wordpress?from=` + ids["done"].String(), // re-sync
 		"HTTP 404", "answers 404",
+		`href="/admin/settings/import/wordpress/` + ids["done"].String() + `/look"`, // the look step
+		"matched from Astra",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("report lacks %q", want)
+		}
+	}
+	// A run that did not finish never offers the look step.
+	for _, id := range []uuid.UUID{ids["failed"], ids["interrupted"]} {
+		if body := g.do("GET", "/admin/settings/import/wordpress/"+id.String(), "owner-token", nil, nil).Body.String(); strings.Contains(body, "/look") {
+			t.Errorf("run %s offers the look step", id)
 		}
 	}
 }
 
 func TestImportIsOwnerOnlyAndNeedsAService(t *testing.T) {
 	g, _, ids := importRig(t)
-	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["done"].String(), "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options"} {
+	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["done"].String(), "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options", "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"} {
 		if rec := g.do("GET", p, "editor-token", nil, nil); rec.Code != http.StatusForbidden {
 			t.Errorf("editor GET %s = %d", p, rec.Code)
 		}
@@ -287,7 +295,7 @@ func TestImportIsOwnerOnlyAndNeedsAService(t *testing.T) {
 			t.Errorf("signed out GET %s = %d", p, rec.Code)
 		}
 	}
-	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/start", "/admin/settings/import/wordpress/" + ids["failed"].String() + "/resume", "/admin/settings/import/wordpress/" + ids["running"].String() + "/cancel"} {
+	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/start", "/admin/settings/import/wordpress/" + ids["failed"].String() + "/resume", "/admin/settings/import/wordpress/" + ids["running"].String() + "/cancel", "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"} {
 		if rec := g.do("POST", p, "editor-token", url.Values{"kind": {"rest"}}, nil); rec.Code != http.StatusForbidden {
 			t.Errorf("editor POST %s = %d", p, rec.Code)
 		}
@@ -510,8 +518,11 @@ func TestImportWizardCSRFNeverFromQuery(t *testing.T) {
 		return rec.Code
 	}
 	resume := "/admin/settings/import/wordpress/" + ids["failed"].String() + "/resume"
-	if got := post(resume+"?_csrf="+csrfValue, false); got != http.StatusForbidden {
-		t.Errorf("token in the query string: %d, want 403", got)
+	look := "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"
+	for _, target := range []string{resume, look} {
+		if got := post(target+"?_csrf="+csrfValue, false); got != http.StatusForbidden {
+			t.Errorf("token in the query string of %s: %d, want 403", target, got)
+		}
 	}
 	if got := post(resume, true); got != http.StatusSeeOther {
 		t.Errorf("token as the first part: %d, want 303", got)

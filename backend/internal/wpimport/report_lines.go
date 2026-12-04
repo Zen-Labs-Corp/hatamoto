@@ -185,14 +185,19 @@ func Headline(r *Result) string {
 	return fmt.Sprintf("%s: %d new, %d changed", prefix, n, changed)
 }
 
-// WriteReportText writes the custom fields and forms report as plain text;
-// nothing when the result has neither.
+// WriteReportText writes the custom fields, forms and design report as plain
+// text; nothing when the result has none of them.
 func WriteReportText(w io.Writer, r *Result) {
 	secs := ReportSections(r)
+	if design := DesignSection(r); design != nil {
+		secs = append(secs, *design)
+	}
 	if secs == nil {
 		return
 	}
-	fmt.Fprintf(w, "  %-*s%s\n", reportTitleWidth-2, "WordPress import report", Headline(r))
+	if r.ACF != nil || r.Forms != nil {
+		fmt.Fprintf(w, "  %-*s%s\n", reportTitleWidth-2, "WordPress import report", Headline(r))
+	}
 	for _, s := range secs {
 		fmt.Fprintf(w, "  %-*s%s\n", reportTitleWidth-2, s.Title, s.Summary)
 		for _, l := range s.Lines {

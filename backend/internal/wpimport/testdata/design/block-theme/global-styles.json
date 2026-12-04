@@ -1,0 +1,41 @@
+{
+  "id": 0,
+  "title": {"raw": "Example Block", "rendered": "Example Block"},
+  "settings": {
+    "color": {
+      "palette": {
+        "theme": [
+          {"slug": "primary", "color": "#1E6FD9", "name": "Primary"},
+          {"slug": "accent", "color": "#f59e0b", "name": "Accent"},
+          {"slug": "contrast", "color": "#1f2937", "name": "Contrast"},
+          {"slug": "base", "color": "#f9fafb", "name": "Base"}
+        ],
+        "default": [
+          {"slug": "primary", "color": "#000000", "name": "Default primary"}
+        ]
+      }
+    },
+    "typography": {
+      "fontFamilies": {
+        "theme": [
+          {"slug": "inter", "fontFamily": "Inter, sans-serif", "name": "Inter"},
+          {"slug": "merriweather", "fontFamily": "\"Merriweather\", serif", "name": "Merriweather"}
+        ]
+      }
+    },
+    "layout": {"contentSize": "720px", "wideSize": "1200px"}
+  },
+  "styles": {
+    "color": {"text": "var(--wp--preset--color--contrast)", "background": "var(--wp--preset--color--base)"},
+    "typography": {"fontFamily": "var(--wp--preset--font-family--inter)"},
+    "elements": {
+      "link": {"color": {"text": "var(--wp--preset--color--primary)"}},
+      "button": {
+        "color": {"background": "var:preset|color|primary", "text": "var(--wp--preset--color--base)"},
+        "border": {"radius": "6px"}
+      },
+      "heading": {"typography": {"fontFamily": "var:preset|font-family|merriweather"}}
+    }
+  },
+  "_links": {}
+}

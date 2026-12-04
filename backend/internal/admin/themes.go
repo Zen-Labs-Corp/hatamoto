@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -97,6 +98,32 @@ type themesPage struct {
 	Developer bool
 	// Actions are the header's Browse themes link and Upload theme button (opens the dialog).
 	Actions []ui.Button
+	// LookURL opens the Pick your look step of the newest import that matched a design,
+	// LookTheme names the old site's theme. Both are empty when there is none.
+	LookURL, LookTheme string
+}
+
+// latestLookRun finds the newest finished import with a design profile, so the Themes page
+// can offer its matched look again. It reads nothing when the owner may not run imports.
+func (a *Admin) latestLookRun(ctx context.Context) (url, theme string) {
+	if a.deps.Import == nil || !a.can(ctx, authz.ActionImportRun) {
+		return "", ""
+	}
+	runs, err := a.deps.Import.Recent(ctx, 10)
+	if err != nil {
+		a.logger().Error("list imports for the matched look failed", "err", err)
+		return "", ""
+	}
+	for _, r := range runs {
+		if r.Status != importjob.StatusCompleted {
+			continue
+		}
+		full, err := a.deps.Import.Get(ctx, r.ID)
+		if err == nil && full.Result != nil && full.Result.Design != nil {
+			return a.runURL(r.ID) + "/look", full.Result.Design.Profile.Theme
+		}
+	}
+	return "", ""
 }
 
 func (a *Admin) handleThemes(w http.ResponseWriter, r *http.Request) {
@@ -120,6 +147,7 @@ func (a *Admin) handleThemes(w http.ResponseWriter, r *http.Request) {
 			{Label: "Upload theme", Href: a.adminPath + "/plugins/upload?for=theme", Icon: "upload", Attrs: map[string]string{"data-hm-open": "upload-pkg"}},
 			{Label: "Browse themes", Href: a.adminPath + "/theme/browse", Variant: "primary", Icon: "search"},
 		}}
+	d.LookURL, d.LookTheme = a.latestLookRun(r.Context())
 	v := a.NewView(w, r, "Theme")
 	v.Section, v.Tab = "themes", "themes"
 	v.Data = d
