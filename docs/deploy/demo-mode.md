@@ -126,8 +126,10 @@ further one is an instance of the template units.
 
 Database access: `pg_hba.conf` lets every demo's plugin roles (`hm_p_<id>_*`) in by a per-name pattern, so
 the file alone does not keep one demo's plugin roles out of another's database. `CONNECT` does. Every demo
-database and template has it revoked from `PUBLIC`: `setup.sql` does it for the template, and `reset.sh`
-does it after each copy of the template, because `CREATE DATABASE ... TEMPLATE` does not copy grants. The
+database and template has it revoked from `PUBLIC`: `setup.sql` does it for a new template, and `reset.sh`
+does it for the template on every run (idempotent, so a template made before this rule is fixed by its next
+reset) and for the database after each copy of the template, because `CREATE DATABASE ... TEMPLATE` does not
+copy grants. The
 login (`DEMO_OWNER_ROLE`) and the plugin roles of that demo's own instance get `CONNECT` back, read from the
 new database's instance id. The app grants `CONNECT` to the roles it creates at install time itself, so
 installing a plugin keeps working.
@@ -143,16 +145,19 @@ refused):
    Put the
    config files listed above in `/etc/hatamoto-demo/<name>`.
 2. In each `reset.env`, `DEMO_USER` and `DEMO_UNIT` must be this demo's own `hatamoto-demo-<name>` and
-   `hatamoto-demo@<name>.service` (`hatamoto-demo` and `hatamoto-demo.service` for the blog). `reset.sh`
-   refuses (exit 2, before any change) a file with other values: a copied file with the wrong ones
-   would chown this demo's data to another user, or restart another demo's unit. The tests relax only
+   `hatamoto-demo@<name>.service` (`hatamoto-demo` and `hatamoto-demo.service` for the blog), and so must
+   `DEMO_OWNER_ROLE` (`hatamoto_demo_<name>`), `DEMO_TEMPLATE_DB` (`<DEMO_DB>_template`),
+   `DEMO_DATA_TEMPLATE` (`<root>/<name>/template-data`) and `DEMO_APP_ENV` (in `/etc/hatamoto-demo/<name>/`;
+   the blog's directly in `/etc/hatamoto-demo/`). `reset.sh` refuses (exit 2, before any change) a file with
+   other values: a copied file with the wrong ones would chown this demo's data to another user, restart
+   another demo's unit, or reset (and `rebuild.sh` swap) another demo's template. The tests relax only
    the user, with `DEMO_ALLOW_USER_MISMATCH=1` from the environment, and only together with `SYSTEMCTL`
    (test mode); a setting in the config file has no effect.
 3. Run `setup.sql -v demo=<name>` as the cluster's superuser, add the demo's `pg_hba.demo.conf` lines and
    reload.
 4. Create the marker the reset requires: `touch /var/lib/hatamoto-demo/<name>/data/.hatamoto-demo`.
-5. Build the template. The demo's login may not connect to the template database, so add one line at
-   the very top of `pg_hba.conf` and reload:
+5. Build the template (a weekly `rebuild.sh` does all of this for you; by hand:). The demo's login may not
+   connect to the template database, so add one line at the very top of `pg_hba.conf` and reload:
    `host  hatamoto_demo_<name>_template  hatamoto_demo_<name>  127.0.0.1/32  scram-sha-256`.
    Run `deploy/sql/role-admin-bootstrap.sql` on the template as the superuser
    (`-v app_role=hatamoto_demo_<name> -d hatamoto_demo_<name>_template`). Start a server on the template
@@ -163,8 +168,7 @@ refused):
    the seed server listens on (its `API_PORT`, for example 8092 for `hn`; the default 8090 is another
    site's). The script header lists the rest of its environment (`DATABASE_URL`,
    `HATAMOTO_DEMO_LOGIN_EMAIL`, `HATAMOTO_DEMO_LOGIN_PASSWORD`, `PUBLIC_BASE_URL`). Run the seed server as
-   root, because `template-data` is root-owned and the demo user cannot write there (or `chown -R` it to
-   the demo user for the seed only); afterwards `chown -R root:hatamoto-demo-<name>` and
+   the demo user, not root: `chown -R` `template-data` to the demo user for the seed only; afterwards `chown -R root:hatamoto-demo-<name>` and
    `chmod -R o-rwx` `template-data` (its top directory stays 0750), which is the ownership `reset.sh`
    reads. `DATABASE_URL` must have the form
    `postgresql://USER:PASSWORD@127.0.0.1:<pgport>/hatamoto_demo_<name>_template?sslmode=disable`; the seed
@@ -186,16 +190,21 @@ it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`),
 `scripts/demo-seed.sh`. In order:
 
 1. It runs `reset.sh --dry-run --config <reset.env>`, so every refusal of the reset (the config, the names,
-   the paths, the user and unit cross-check, the demo's own cluster) applies, and it creates nothing when
-   one fires (exit 2). It also refuses when a `<template>_prev` database or a `template-data.prev` directory
+   the paths, the cross-check of the demo's user, unit, login role, template, template data dir and service
+   env, the demo's own cluster) applies, and it creates nothing when one fires (exit 2). It also refuses
+   (exit 2) a `--kit` that is not the config's demo (the kit is the name in `DEMO_DB`, `hn` for
+   `hatamoto_demo_hn`) and `--blog` for any config but the blog's. It also refuses when a `<template>_prev` database or a `template-data.prev` directory
    is left over (see Recovery). It connects to the cluster as `postgres` through the socket
    (`DEMO_PG_SOCKET`, default `/run/hatamoto-demo-pg`) and checks that this is the cluster named
    `hatamoto-demo`.
 2. It creates `<template>_new` (owner: the demo's login, `CONNECT` revoked from `PUBLIC`) with a new data
-   directory `template-data.new`, adds a temporary line to `pg_hba.conf` for the login, and starts the
-   release's `hatamoto serve` on `DEMO_SEED_PORT` with the demo's `demo.env` pointed at the new database
-   and directory (demo mode off). The live demo keeps serving; an hourly reset in between only reads the
-   old template.
+   directory `template-data.new`, adds two temporary lines to `pg_hba.conf` (each ends in the marker
+   `# demo-rebuild:<template>_new`): one for the login, one for the plugin roles (`hm_p_<id8>_*`), both for
+   `<template>_new` only. The kit's plugins connect as their own roles, and the app grants those `CONNECT` at
+   install, so nothing else is let in. It then starts the release's `hatamoto serve` on `DEMO_SEED_PORT`
+   with the demo's `demo.env` pointed at the new database and directory (demo mode off), as the demo's OS
+   user (`setpriv`), and so does the seed. The live demo keeps serving; an hourly reset in between only
+   reads the old template.
 3. The seed runs against that server. If it fails, the temporary line, the server, `<template>_new` and
    `template-data.new` are removed, the unit shows failed, and the old template keeps serving.
 4. After a good seed, and only if the new database's instance id differs from the old one: it stops the
@@ -207,6 +216,21 @@ it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`),
 6. It drops `<template>_prev` and `template-data.prev`, and runs `drop-stale-roles.sql` for the old
    instance's id, so its plugin roles go too.
 
+Any temporary `pg_hba.conf` line a killed run (SIGKILL, power loss) left behind is removed by its marker at
+the start of the next run. The seed server listens on loopback and logs in with the demo's published owner
+password, so another local process could reach it while the rebuild runs; it can do no more than the demo
+user, which is what the server runs as (not root, no new privileges). The `psql` call of the hn seed hook
+takes the password from `PGPASSWORD`, never from the command line, and a seed server that fails to start has
+its log tail printed with connection-string passwords and secrets masked.
+
+What stays root: the rebuild unit (`hatamoto-demo-rebuild@.service`) has the sandbox of the live unit
+(kernel, clock, namespaces, devices, address families, system-call filter, no new privileges) but no
+`CapabilityBoundingSet`, because the run is root for the cluster's superuser socket (a 0700 directory of the
+cluster's user), the hba file, `chown`, the moves of the data directories, and the reset it ends with, which
+calls `systemctl`. Bounding the capabilities (`CAP_CHOWN`, `CAP_DAC_OVERRIDE`, `CAP_FOWNER`, `CAP_SETUID`,
+`CAP_SETGID` and what `systemctl` needs) is left for a try on the box. The demo user must be able to read
+the binary and `scripts/` and `deploy/` of the source tree.
+
 It needs the source tree at `/opt/hatamoto-demo/src` (the units run `deploy/demo/rebuild.sh` from there; copy
 `deploy/` and `scripts/` of the release that matches `/opt/hatamoto-demo/bin/hatamoto` at each upgrade), the
 binary, and the registry reachable from the box, because the kit installs its plugins from it. The hn seed
@@ -217,7 +241,9 @@ Install: copy `hatamoto-demo-rebuild@.service` and `hatamoto-demo-rebuild@.timer
 `/etc/systemd/system/hatamoto-demo-rebuild@hotel.timer.d/stagger.conf` and, for the blog,
 `deploy/demo/rebuild-timer-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.timer.d/stagger.conf`
 and `deploy/demo/rebuild-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.service.d/blog.conf`
-(the first line of each file names its path). Add `DEMO_SEED_PORT` to each `reset.env` (the examples have it),
+(the first line of each file names its path). On an existing box, also run once
+`REVOKE CONNECT ON DATABASE <template> FROM PUBLIC` for each template made before this rule (the next hourly
+reset does it too). Add `DEMO_SEED_PORT` to each `reset.env` (the examples have it),
 run `systemctl daemon-reload` and enable `hatamoto-demo-rebuild@<name>.timer` for each demo. The timers do
 not catch up: a missed run waits a week. To run one by hand: `rebuild.sh --config <reset.env> --kit <name>`.
 
@@ -226,7 +252,9 @@ the next run refuses. Check that the live demo works, read the old instance's id
 (`select left(id, 8) from hatamoto_instance`), drop that database, run
 `drop-stale-roles.sql -v ids=<id8>` as the superuser, and remove `template-data.prev`. A leftover
 `<template>_new` (commented `hatamoto-demo-template-new`) or `template-data.new` from a run that died
-before the swap is removed by the next run.
+before the swap is removed by the next run. If the run died while it set the comments after the swap,
+`<template>` carries `hatamoto-demo-template-new` (or none) and every reset refuses: run
+`COMMENT ON DATABASE <template> IS 'hatamoto-demo-template'` as the superuser, then one reset.
 
 After an upgrade, run `rebuild.sh` for each demo (or wait for Sunday). By hand, read each demo's instance
 id (`select left(id, 8) from hatamoto_instance`) in its template before dropping its databases, then run
