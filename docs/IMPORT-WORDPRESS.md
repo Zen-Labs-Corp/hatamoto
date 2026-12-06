@@ -73,6 +73,9 @@ whole read is limited to 2 GiB of REST and sitemap data and 4 hours; sitemaps an
 WPBakery shortcodes are bounded too: the decoded HTML of one raw HTML block is capped at 256 KiB and all of
 them in one body at 1 MiB, containers nest at most 64 deep, and a body is converted for at most 5000 WPBakery
 shortcodes. Over a limit the part is dropped (the text around it is kept) and reported.
+Elementor is bounded as well: `_elementor_data` is read up to 8 MiB, nesting up to 64 levels and 5000
+elements; a rendered page is read up to 2 MiB, and one page becomes at most 1000 builder nodes. Over a
+limit the page keeps its text as HTML and the report says so.
 
 ## The scan report
 
@@ -84,8 +87,11 @@ plugins (WPML, Polylang: every language is imported and tagged where the source 
 other plugins found (listed as unsupported), every shortcode left in a body, and **expected fidelity**:
 the share of items that import without loss, with each medium or low item and why. A WPBakery item whose only
 loss is layout is a small loss ("WPBakery: layout not kept, content converted"); with forms, other
-shortcodes, unreadable or oversized raw HTML or images missing from the library it needs a look. Other page
-builders always need a look. The percentage is still the share of items with no loss at all. For a WXR file it also
+shortcodes, unreadable or oversized raw HTML or images missing from the library it needs a look. Elementor
+pages get a builder layout: exact from a WXR export, approximated when only the REST API is available.
+Widgets without a match keep their text and are listed in the report. Elementor Pro forms in a WXR export
+become Hatamoto forms, posts keep clean HTML, and the kit's colours and fonts feed the design profile.
+Other page builders always need a look. The percentage is still the share of items with no loss at all. For a WXR file it also
 counts the comments found and the pingbacks and trackbacks that will be skipped.
 
 ## What is imported and how
