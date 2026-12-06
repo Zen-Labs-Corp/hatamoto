@@ -182,7 +182,8 @@ package sdk
 // plugin as the site's access provider, and the access.check filter asks it
 // whether a visitor may read an entry that requires an access level (members,
 // paid or named tiers). A plugin that relies on them declares ^0.31: an older
-// host ignores the field and never calls the filter.
+// host rejects the access.check hook timeout key, so the plugin never runs
+// where they are missing.
 const Version = "0.31.0"
 
 // CompatibleWith lists earlier versions whose plugins this SDK still serves.

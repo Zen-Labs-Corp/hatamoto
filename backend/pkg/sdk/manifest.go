@@ -176,7 +176,8 @@ type Manifest struct {
 	// AccessProvider (SDK 0.31) marks the plugin as the site's access
 	// provider: the host asks it, through the access.check filter, whether a
 	// visitor may read an entry that requires an access level. A site has at
-	// most one enabled access provider. An older host ignores the field.
+	// most one enabled access provider. A plugin that sets it declares ^0.31:
+	// an older host rejects the access.check hook timeout key.
 	AccessProvider bool `json:"access_provider,omitempty"`
 
 	// Funcs are template functions: the theme calls plugin_<name>_<func>

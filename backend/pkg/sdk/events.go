@@ -335,10 +335,11 @@ type AccessRequirement struct {
 }
 
 // AccessCheckValue is the value of the access.check filter (SDK 0.31). In:
-// Cookies (only the cookie names the provider declared, by their manifest
-// name), Entity and Required. Out: Granted, and optionally Level, the level
-// the visitor holds (one of the Access* names) for display. The host decides
-// on Granted alone; anything but a well-formed answer is not granted.
+// Cookies (the host must pass only the cookie names the provider declared, by
+// their manifest name), Entity and Required. Out: Granted, and optionally
+// Level, the level the visitor holds (one of the Access* names) for display.
+// The host must decide on Granted alone and treat anything but a well-formed
+// answer as not granted.
 type AccessCheckValue struct {
 	Cookies  map[string]string `json:"cookies"`
 	Entity   EntityRef         `json:"entity"`

@@ -124,11 +124,11 @@ var (
 
 	// AccessCheck (SDK 0.31) asks the site's access provider (the enabled
 	// plugin whose manifest sets access_provider) whether the visitor may read
-	// an entry that requires an access level. It is called for that plugin
-	// only, once per gated entry a request renders in full, with the cookies
-	// the plugin declared. Any error, trap, timeout, busy plugin, open breaker
-	// or malformed answer means not granted (fail closed): the visitor gets
-	// the part before the cut.
+	// an entry that requires an access level. The host must call that
+	// plugin only, once per gated entry a request renders in full, with the
+	// cookies the plugin declared. The host must treat any error, trap,
+	// timeout, busy plugin, open breaker or malformed answer as not granted
+	// (fail closed): the visitor gets the part before the cut.
 	AccessCheck = Filter[AccessCheckValue]{"access.check"}
 )
 
