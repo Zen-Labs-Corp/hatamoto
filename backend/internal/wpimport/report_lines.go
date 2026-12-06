@@ -272,7 +272,7 @@ func WriteReportText(w io.Writer, r *Result) {
 	if secs == nil {
 		return
 	}
-	if r.ACF != nil || r.Forms != nil {
+	if r.ACF != nil || r.Forms != nil || r.Divi != nil {
 		fmt.Fprintf(w, "  %-*s%s\n", reportTitleWidth-2, "WordPress import report", Headline(r))
 	}
 	for _, s := range secs {
