@@ -70,9 +70,9 @@ func TestAllowUnsignedCheapGatesComeBeforeThePassword(t *testing.T) {
 	}
 }
 
+// Not parallel: it pins the package clock pluginsNow, which the parallel
+// Browse tests read ("refreshed 3 minutes ago").
 func TestAllowUnsignedAccepted(t *testing.T) {
-	t.Parallel()
-
 	now := time.Date(2030, 5, 6, 7, 8, 9, 0, time.UTC)
 	old := pluginsNow
 	pluginsNow = func() time.Time { return now }

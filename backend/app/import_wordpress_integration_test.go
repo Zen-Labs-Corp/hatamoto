@@ -265,8 +265,9 @@ func TestWordPressFixtureImport_Integration(t *testing.T) {
 	if rep.SEOPlugin != "yoast" || rep.Permalink != "/%year%/%monthnum%/%postname%/" || rep.PermalinkPattern != "/{year}/{month}/{slug}" {
 		t.Errorf("scan: seo=%q permalink=%q pattern=%q", rep.SEOPlugin, rep.Permalink, rep.PermalinkPattern)
 	}
-	if !contains(rep.Forms, "Contact Form 7") || !contains(rep.PageBuilders, "Elementor") || rep.Shortcodes["acme_pricing_table"] != 1 {
-		t.Errorf("scan: forms=%v builders=%v shortcodes=%v", rep.Forms, rep.PageBuilders, rep.Shortcodes)
+	// The Contact Form 7 form is read over REST, so its shortcode counts as imported, not removed.
+	if rep.FormsImported != 1 || len(rep.Forms) != 0 || !contains(rep.PageBuilders, "Elementor") || rep.Shortcodes["acme_pricing_table"] != 1 {
+		t.Errorf("scan: forms imported=%d forms=%v builders=%v shortcodes=%v", rep.FormsImported, rep.Forms, rep.PageBuilders, rep.Shortcodes)
 	}
 	if rep.Private != 1 || rep.CustomTypes["portfolio"] != 2 || rep.Embeds < 2 {
 		t.Errorf("scan: private=%d cpt=%v embeds=%d", rep.Private, rep.CustomTypes, rep.Embeds)
@@ -440,7 +441,7 @@ func TestWordPressCLIScanOnly_Integration(t *testing.T) {
 	if err := runImportWordPress(r.ctx, r.db, r.cfg, args, quietLogger(), &out); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	for _, want := range []string{"SEO plugin: yoast", "Page builders: Elementor", "Forms: Contact Form 7", "Expected fidelity"} {
+	for _, want := range []string{"SEO plugin: yoast", "Page builders: Elementor", "Forms imported: 1", "Expected fidelity"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("scan output lacks %q:\n%s", want, out.String())
 		}
