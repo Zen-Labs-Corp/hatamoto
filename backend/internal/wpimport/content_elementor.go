@@ -435,7 +435,9 @@ func elWidgetSettings(el *elElement, w *xhtml.Node) {
 			set["title"] = elText(t)
 		}
 	case "accordion", "toggle", "tabs":
-		titles := elFindAll(body, func(c *xhtml.Node) bool { return elHas(c, "elementor-tab-title") })
+		titles := elFindAll(body, func(c *xhtml.Node) bool {
+			return elHas(c, "elementor-tab-title") && !elHas(c, "elementor-tab-mobile-title")
+		})
 		contents := elFindAll(body, func(c *xhtml.Node) bool { return elHas(c, "elementor-tab-content") })
 		if len(titles) == 0 || len(titles) != len(contents) {
 			html()

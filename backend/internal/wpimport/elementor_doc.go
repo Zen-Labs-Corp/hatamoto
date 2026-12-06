@@ -412,6 +412,9 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 	default:
 		ok = false
 	}
+	if ok && len(nodes) == 0 && strings.TrimSpace(setStr(s, "_html")) != "" {
+		ok = false // the markup could not be read into settings: keep the rendered HTML
+	}
 	if !ok {
 		m.drop(widgetName(e.WidgetType))
 		return m.rich(m.text(e), id)
