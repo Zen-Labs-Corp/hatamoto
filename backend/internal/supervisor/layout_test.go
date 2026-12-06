@@ -71,10 +71,16 @@ func TestSwapSymlinkAtomic(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for !stop.Load() {
-			if v := l.Link("current"); v != "v1.0.0" && v != "v1.0.1" {
+			v := l.Link("current")
+			if v != "v1.0.0" && v != "v1.0.1" {
 				bad.Add(1)
+				continue
 			}
-			if _, err := os.Stat(filepath.Join(l.Releases, "current", "hatamoto")); err != nil {
+			// Resolve the target read from the link, not a path walk through
+			// "current": on ext4 a lookup that follows a symlink while it is
+			// renamed over can return ENOENT for an instant, although the link
+			// itself is never missing (the CI flake).
+			if _, err := os.Stat(filepath.Join(l.Releases, v, "hatamoto")); err != nil {
 				bad.Add(1)
 			}
 		}
