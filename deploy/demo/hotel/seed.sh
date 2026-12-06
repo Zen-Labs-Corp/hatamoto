@@ -26,7 +26,9 @@ HOTEL_EMAIL="stay@kumo-ryokan.example"
 HOTEL_PHONE="+44 20 7946 0321"
 
 HOTEL_MEDIA_DIR=${HOTEL_MEDIA_DIR:-$(dirname "${BASH_SOURCE[0]}")/media}
+HOTEL_PAGES=${HOTEL_PAGES:-$(dirname "${BASH_SOURCE[0]}")/pages.json}
 command -v python3 >/dev/null 2>&1 || die "the hotel seed needs python3"
+[ -r "$HOTEL_PAGES" ] || die "no $HOTEL_PAGES"
 
 # The oldest stay-booking release that books "Pay at hotel" without payment keys, copies rooms made by the command
 # line into its catalogue and links online check-in from the confirmation page. Adjust this one line to the
@@ -70,10 +72,15 @@ hotel_upload() {
 # so a missing folder or a failed upload stops the seed.
 declare -A HOTEL_IMG
 hotel_photos() {
-  local f b n=0
+  local f b t n=0
   for f in "$HOTEL_MEDIA_DIR"/*.jpg; do
     [ -r "$f" ] || continue
-    b=$(basename "$f"); HOTEL_IMG[$b]=$(hotel_upload "$f")
+    b=$(basename "$f")
+    # A busy machine can take longer than the server allows for an upload: try a photo up to three times.
+    for ((t = 0; t < 3; t++)); do
+      HOTEL_IMG[$b]=$(hotel_upload "$f")
+      case "${HOTEL_IMG[$b]}" in /media/*|http*) break ;; esac
+    done
     case "${HOTEL_IMG[$b]}" in /media/*|http*) n=$((n + 1)) ;; *) die "the photo $b was not uploaded" ;; esac
   done
   [ "$n" -ge 10 ] || die "found $n photos in $HOTEL_MEDIA_DIR, expected 10 (does the source copy include the media folder?)"
@@ -179,6 +186,88 @@ hotel_identity() {
     "loc_en.address.country=JP"
 }
 
+# hotel_revoke_key ID: revoke the API key the page writes used, so the template keeps none that works. The key list
+# must show the key as revoked afterwards; if it does not, the seed says so.
+hotel_revoke_key() {
+  [ -n "$1" ] || return 0
+  form "/admin/settings/api-keys/$1/revoke" >/dev/null
+  curl -s "${NAV[@]}" -b "$jar" "$BASE/admin/settings/api-keys" | sed 's/<[^>]*>/ /g' | tr -s ' \n' ' ' | grep -oE 'demo-seed.{0,120}' | grep -q Revoked \
+    || echo "note: revoke the demo-seed API key by hand (Settings, API keys)" >&2
+}
+
+# hotel_pages: replace the kit's placeholder pages with pages.json, each photo token (media:FILE.jpg) turned into the
+# URL it was uploaded to. The pages are written through the REST API with a short-lived key (merge patch, so the
+# page is validated and versioned like any edit) and the key is revoked at the end, also when a write failed.
+hotel_pages() {
+  local kf media ids out kid k
+  kf=$(mktemp -u); media=$(mktemp); ids=$(mktemp)
+  for k in "${!HOTEL_IMG[@]}"; do printf '%s\t%s\n' "$k" "${HOTEL_IMG[$k]}"; done >"$media"
+  "$BIN" entity list --schema page 2>/dev/null >"$ids"
+  kid=$("$BIN" apikey create --name demo-seed --scopes read:entities,write:entities --out "$kf" --as "$EMAIL" 2>/dev/null \
+    | sed -n 's/^created API key \([0-9a-f-]*\) .*/\1/p')
+  if [ -z "$kid" ] || [ ! -s "$kf" ]; then rm -f "$media" "$ids" "$kf"; die "could not create the seed's API key"; fi
+  out=$(HOTEL_KEY_FILE=$kf python3 - "$HOTEL_PAGES" "$media" "$ids" "$BASE" <<'PY'
+import json, os, re, sys, urllib.request
+
+pages = json.load(open(sys.argv[1], encoding="utf-8"))
+media = dict(l.rstrip("\n").split("\t", 1) for l in open(sys.argv[2]) if l.strip())
+ids = {c[3]: c[0] for c in (l.rstrip("\n").split("\t") for l in open(sys.argv[3])) if len(c) > 3}  # id, status, schema, slug, name
+base = sys.argv[4]
+key = open(os.environ["HOTEL_KEY_FILE"]).read().strip()
+
+
+def resolve(v):
+    if isinstance(v, str):
+        return re.sub(r"media:([a-z0-9-]+\.jpg)", lambda m: media[m.group(1)], v)  # a KeyError is a missing photo: fail loud
+    if isinstance(v, list):
+        return [resolve(x) for x in v]
+    if isinstance(v, dict):
+        return {k: resolve(x) for k, x in v.items()}
+    return v
+
+
+bad = []
+for slug, sections in pages.items():
+    if slug not in ids:
+        bad.append(slug + ": no such page")
+        continue
+    # The shape of builder.FromSections: one container per section, the section inside it.
+    nodes = []
+    for i, sec in enumerate(sections, 1):
+        cid = "%s-%d" % (sec["type"], i)
+        nodes.append({"id": "c-" + cid, "t": "container", "p": {"tag": "section", "v1": True},
+                      "c": [{"id": cid, "t": "component", "p": {"type": sec["type"], "content": resolve(sec.get("content", {}))}}]})
+    req = urllib.request.Request("%s/api/v1/entities/%s" % (base, ids[slug]), method="PATCH",
+                                 data=json.dumps({"attributes": {"page_doc": {"v": 2, "nodes": nodes}}}).encode(),
+                                 headers={"X-API-Key": key, "Content-Type": "application/merge-patch+json"})
+    try:
+        urllib.request.urlopen(req).read()
+    except Exception as e:
+        bad.append("%s: %s %s" % (slug, e, getattr(e, "read", lambda: b"")()[:200]))
+print("\n".join(bad) if bad else "pages rewritten: %d" % len(pages))
+PY
+)
+  rm -f "$media" "$ids" "$kf"
+  hotel_revoke_key "$kid"
+  case "$out" in "pages rewritten: 12") echo "$out" ;; *) die "page rewrite failed: $out" ;; esac
+}
+
+# hotel_check_photos: stop the seed when a photo does not show, so a template without photos is never copied.
+hotel_check_photos() {
+  local r p
+  curl -s "$BASE/" | grep -qF "${HOTEL_IMG[hero-entrance.jpg]}" || die "the home page shows no hero photo"
+  for r in garden-tatami-room:garden-room.jpg mountain-view-room:mountain-room.jpg onsen-suite:onsen-suite.jpg; do
+    curl -s "$BASE/rooms/${r%%:*}" | grep -qF "${HOTEL_IMG[${r#*:}]}" || die "the room ${r%%:*} shows no photo"
+  done
+  [ "$(curl -s "$BASE/rooms" | grep -c 'class="yg-card__img" src="/media/')" -ge 3 ] || die "the room cards show no photos"
+  for p in / /rooms /offers /about /dining /location /gallery /faq /policies /book-direct /contact /privacy; do
+    ! curl -s "$BASE$p" | grep -q 'Replace this text' || die "$p still has placeholder text"
+    ! curl -s "$BASE$p" | grep -q 'section render failed' || die "$p has a section the theme cannot render"
+  done
+  curl -s "$BASE/contact" | grep -qF "$HOTEL_EMAIL" || die "the contact page shows no email"
+  echo "photos and page copy checked"
+}
+
 seed_content() {
   local i
   hotel_need_plugin
@@ -248,5 +337,6 @@ seed_content() {
   [ "$HOTEL_BOOKED" = 5 ] && [ "$HOTEL_CHECKED_IN" = 1 ] \
     || die "seeded $HOTEL_BOOKED of 5 bookings and $HOTEL_CHECKED_IN of 1 online check-ins (see the notes above)"
 
-  # The page copy and the render checks go here (hotel_pages).
+  hotel_pages
+  hotel_check_photos
 }
