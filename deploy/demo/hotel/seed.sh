@@ -1,11 +1,14 @@
 # deploy/demo/hotel/seed.sh - sample content for the hotel demo. Sourced by scripts/demo-seed-kit.sh hotel
 # (contract in that script's header); it is not run on its own.
 #
+# The hotel is Kumo Ryokan, a small fictional Japanese inn. Its photos live in media/ (credits and licences in
+# media/NOTICE.md) and are uploaded through the admin; the page copy is in pages.json. Needs python3 and curl.
+#
 # The rooms are content entries; the stay-booking plugin keeps its own catalogue (units, rate plans,
 # prices) behind its admin screen, which this hook fills through the same bridge the screen uses, as the
 # owner. The bookings go in as a guest would make them: search, choose a rate, enter details, "Pay at
 # hotel". One guest then completes online check-in from the link on the confirmation page, as a guest
-# would. The hotel is fictional. Dates are relative to the day the template is built, so rebuild the
+# would. Dates are relative to the day the template is built, so rebuild the
 # template now and then to keep the sample bookings in the future.
 #
 # Not seeded, and why:
@@ -13,7 +16,17 @@
 
 # Beyond what the kit grants itself, the popups plugin asks for site.scripts (the kit's dry run lists it).
 KIT_GRANTS="popups:site.scripts"
-VERIFY_PATHS=(/ /rooms /rooms/garden-room /rooms/harbour-room /rooms/family-suite /offers /book /my-booking /about /dining /location /gallery /faq /policies /contact /privacy)
+VERIFY_PATHS=(/ /rooms /rooms/garden-tatami-room /rooms/mountain-view-room /rooms/onsen-suite /offers /offers/kaiseki-dinner /offers/long-stay /book /my-booking /about /dining /location /gallery /faq /policies /book-direct /contact /privacy)
+
+# The demo-seed-kit.sh wizard reads SITE after this hook is sourced.
+SITE="Kumo Ryokan"
+HOTEL_TAGLINE="A small inn above the hot springs"
+# Fictional contact details: .example is a reserved domain and 020 7946 is a number range kept for fiction.
+HOTEL_EMAIL="stay@kumo-ryokan.example"
+HOTEL_PHONE="+44 20 7946 0321"
+
+HOTEL_MEDIA_DIR=${HOTEL_MEDIA_DIR:-$(dirname "${BASH_SOURCE[0]}")/media}
+command -v python3 >/dev/null 2>&1 || die "the hotel seed needs python3"
 
 # The oldest stay-booking release that books "Pay at hotel" without payment keys, copies rooms made by the command
 # line into its catalogue and links online check-in from the confirmation page. Adjust this one line to the
@@ -47,12 +60,44 @@ hotel_need_plugin() {
     || die "stay-booking $v is installed; this seed needs $HOTEL_MIN_STAY_BOOKING or later (update the hotel kit or the registry)"
 }
 
-# hotel_room SLUG NAME BEDS VIEW M2 ADULTS CHILDREN AMENITIES HIGHLIGHT: a published room. The plugin copies a room
-# made by the command line into its catalogue on the next booking page view, so no second save is needed.
+# hotel_upload FILE: upload one photo through the admin as the owner and print its /media/... URL (nothing on failure).
+hotel_upload() {
+  curl -s -c "$jar" -b "$jar" "${NAV[@]}" -H "Origin: $BASE" -H "X-CSRF-Token: $(csrf)" -F "file=@$1;type=image/jpeg" "$BASE/admin/media/upload?json=1" \
+    | python3 -c 'import json, sys; f = json.load(sys.stdin).get("files") or []; print(f[0]["url"] if f else "")' 2>/dev/null
+}
+
+# hotel_photos: upload every photo in media/ into HOTEL_IMG (file name -> URL). A template without photos must not ship,
+# so a missing folder or a failed upload stops the seed.
+declare -A HOTEL_IMG
+hotel_photos() {
+  local f b n=0
+  for f in "$HOTEL_MEDIA_DIR"/*.jpg; do
+    [ -r "$f" ] || continue
+    b=$(basename "$f"); HOTEL_IMG[$b]=$(hotel_upload "$f")
+    case "${HOTEL_IMG[$b]}" in /media/*|http*) n=$((n + 1)) ;; *) die "the photo $b was not uploaded" ;; esac
+  done
+  [ "$n" -ge 10 ] || die "found $n photos in $HOTEL_MEDIA_DIR, expected 10 (does the source copy include the media folder?)"
+  echo "photos uploaded: $n"
+}
+
+# hotel_urls A.jpg|B.jpg: the uploaded URLs of those photos as the inside of a JSON array.
+hotel_urls() {
+  local f out=""
+  local IFS='|'
+  for f in $1; do [ -n "${HOTEL_IMG[$f]:-}" ] || die "no uploaded photo $f"; out="$out${out:+,}\"${HOTEL_IMG[$f]}\""; done
+  printf '%s' "$out"
+}
+
+# hotel_room_id SLUG: the entity id of a room.
+hotel_room_id() { "$BIN" entity list --schema room 2>/dev/null | awk -v s="$1" '$4 == s { print $1 }'; }
+
+# hotel_room SLUG NAME BEDS VIEW M2 ADULTS CHILDREN AMENITIES HIGHLIGHT FEATURED GALLERY: a published room. FEATURED is the
+# photo the room card and the room page use (an attribute the card reads, not declared by the kit), GALLERY the thumbnails.
+# The plugin copies a room made by the command line into its catalogue on the next booking page view, so no second save is needed.
 hotel_room() {
-  local slug=$1 name=$2 beds=$3 view=$4 m2=$5 adults=$6 children=$7 amen=$8 high=$9 js
+  local slug=$1 name=$2 beds=$3 view=$4 m2=$5 adults=$6 children=$7 amen=$8 high=$9 feat=${10} gal=${11} js
   js=$(printf '"%s"' "$amen" | sed 's/|/","/g')
-  mk room "$slug" "$name" "{\"beds\":\"$beds\",\"view\":\"$view\",\"size_m2\":$m2,\"max_adults\":$adults,\"max_children\":$children,\"amenities\":[$js],\"highlights\":[\"$high\"]}"
+  mk room "$slug" "$name" "{\"featured_image\":\"${HOTEL_IMG[$feat]}\",\"gallery\":[$(hotel_urls "$gal")],\"beds\":\"$beds\",\"view\":\"$view\",\"size_m2\":$m2,\"max_adults\":$adults,\"max_children\":$children,\"amenities\":[$js],\"highlights\":[\"$high\"]}"
 }
 
 # hotel_post JAR TOKEN STEP FIELD...: one same-origin form post of the online check-in; prints the redirect it answers with.
@@ -92,10 +137,15 @@ hotel_checkin() {
 # hotel". With a 7th argument the guest also checks in online from the confirmation page.
 # The pages carry a signed time stamp: a form sent within a few seconds of its render counts as a bot.
 hotel_book() {
-  local rid=$1 name=$2 email=$3 from=$4 nights=$5 adults=$6 checkin=${7:-} ci co pg ft loc t g
+  local rid=$1 name=$2 email=$3 from=$4 nights=$5 adults=$6 checkin=${7:-} ci co pg ft loc t g tries
   g=$(mktemp); ci=$(hotel_day "$from"); co=$(hotel_day $((from + nights)))
-  pg=$(curl -s -c "$g" -b "$g" "$BASE/book?adults=$adults&checkin=$ci&checkout=$co&children=0&room=$rid")
-  ft=$(printf '%s' "$pg" | grep -o 'name="ft" value="[^"]*"' | head -1 | cut -d'"' -f4)
+  # The plugin may need a few seconds after the catalogue was saved before it offers the room: ask again.
+  for ((tries = 0; tries < 10; tries++)); do
+    pg=$(curl -s -c "$g" -b "$g" "$BASE/book?adults=$adults&checkin=$ci&checkout=$co&children=0&room=$rid")
+    ft=$(printf '%s' "$pg" | grep -o 'name="ft" value="[^"]*"' | head -1 | cut -d'"' -f4)
+    [ -z "$ft" ] || break
+    sleep 2
+  done
   if [ -z "$ft" ]; then echo "note: no booking form for $name" >&2; rm -f "$g"; return 0; fi
   sleep 4
   loc=$(curl -s -o /dev/null -w '%{redirect_url}' -c "$g" -b "$g" "${HOTEL_H[@]}" --data-urlencode rate=flex --data-urlencode "checkin=$ci" \
@@ -115,6 +165,20 @@ hotel_book() {
   rm -f "$g"
 }
 
+# hotel_form PATH FIELD...: post one admin form and stop unless it answers with the redirect or the page.
+hotel_form() {
+  local out; out=$(form "$@")
+  case "$out" in *" 303"|*" 200") ;; *) die "the form $1 answered: $out" ;; esac
+}
+
+# hotel_identity: the tagline, and the business details the footer, the booking bar and the contact page read.
+hotel_identity() {
+  hotel_form /admin/settings/general/identity "name=$SITE" "url=" "language=en" "timezone=UTC" "tagline=$HOTEL_TAGLINE"
+  hotel_form /admin/settings/locales/business/en "loc_en.name=$SITE" "loc_en.phone=$HOTEL_PHONE" "loc_en.email=$HOTEL_EMAIL" \
+    "loc_en.hours_note=Reception 07:00 to 22:00" "loc_en.address.street=2-7 Kumoyama" "loc_en.address.city=Yunokawa Onsen" \
+    "loc_en.address.country=JP"
+}
+
 seed_content() {
   local i
   hotel_need_plugin
@@ -127,13 +191,22 @@ seed_content() {
   # Pay at hotel needs no payment keys: allow it here and the one rate plan below is "Pay at hotel".
   # checkin_preset=basic puts the online check-in link on the confirmation page (the default, off, shows none).
   local err
-  err=$("$BIN" plugin settings set stay-booking hotel_name="Harbour Rest" currency=EUR timezone=UTC allow_pay_at_hotel=true \
-    checkin_preset=basic contact_email=front-desk@example.invalid phone="+00 000 0000" address="1 Example Quay, Exampleton" 2>&1) \
+  err=$("$BIN" plugin settings set stay-booking hotel_name="$SITE" currency=EUR timezone=UTC allow_pay_at_hotel=true \
+    checkin_preset=basic contact_email="$HOTEL_EMAIL" phone="$HOTEL_PHONE" address="2-7 Kumoyama, Yunokawa Onsen, Japan" 2>&1) \
     || die "the stay-booking settings were not saved: $err"
+  hotel_identity
 
-  hotel_room garden-room "Garden room" "1 double bed" Garden 22 2 1 "Wi-Fi|Rain shower|Writing desk" "Opens onto the garden"
-  hotel_room harbour-room "Harbour room" "1 king bed" Harbour 26 3 1 "Wi-Fi|Bathtub|Sea-facing balcony|Coffee machine" "Morning light over the water"
-  hotel_room family-suite "Family suite" "1 double bed and 2 singles" Courtyard 38 4 2 "Wi-Fi|Two bathrooms|Kitchenette" "Room for the whole family"
+  hotel_photos
+
+  hotel_room garden-tatami-room "Garden tatami room" "Futons on tatami for two" Garden 22 2 1 \
+    "Wi-Fi|Yukata and slippers|Green tea set|Shared indoor and outdoor baths" "Shoji screens open towards the courtyard garden" \
+    garden-room.jpg "garden-room.jpg|garden-view.jpg|onsen-bath.jpg"
+  hotel_room mountain-view-room "Mountain view room" "Futons for up to three" Mountains 26 3 1 \
+    "Wi-Fi|Yukata and slippers|Low table by the window|Shared indoor and outdoor baths" "A wide window over the valley" \
+    mountain-room.jpg "mountain-room.jpg|mountain-view.jpg|corridor.jpg"
+  hotel_room onsen-suite "Onsen suite" "Two tatami rooms, futons for four" "Garden and mountains" 38 4 2 \
+    "Wi-Fi|Private cypress bath on the terrace|Yukata and slippers|Sitting room" "Your own hot spring bath" \
+    onsen-suite.jpg "onsen-suite.jpg|onsen-bath.jpg|garden-view.jpg"
 
   # The plugin copies the rooms into its catalogue on the next booking page view: view it, then wait for the three.
   for ((i = 0; ; i++)); do
@@ -143,36 +216,37 @@ seed_content() {
     sleep 1
   done
 
-  mk offer long-stay "Stay four nights, pay three" "{\"summary\":\"Book four nights in any room and the fourth is on us.\",\"valid_from\":\"$(hotel_day 0)\",\"valid_to\":\"$(hotel_day 180)\",\"rate_code\":\"flex\"}"
-  mk offer midweek "Midweek escape" "{\"summary\":\"Arrive on a Sunday, Monday or Tuesday and enjoy a late check-out.\",\"valid_from\":\"$(hotel_day 0)\",\"valid_to\":\"$(hotel_day 180)\",\"rate_code\":\"flex\"}"
+  # The offers' savings are taken off the bill at the inn: the online price is the flexible rate.
+  mk offer kaiseki-dinner "Kaiseki dinner included" "{\"image\":\"${HOTEL_IMG[kaiseki-dinner.jpg]}\",\"summary\":\"Dinner for every guest is included in your stay. The cost of the dinners is taken off your bill at the inn.\",\"valid_from\":\"$(hotel_day 0)\",\"valid_to\":\"$(hotel_day 180)\",\"rate_code\":\"flex\"}"
+  mk offer long-stay "Stay four nights, pay three" "{\"image\":\"${HOTEL_IMG[onsen-bath.jpg]}\",\"summary\":\"Book four nights in any room and the cheapest night is taken off your bill at the inn.\",\"valid_from\":\"$(hotel_day 0)\",\"valid_to\":\"$(hotel_day 180)\",\"rate_code\":\"flex\"}"
 
   # The catalogue: rooms to sell, one flexible rate paid at the hotel, a price per night by number of adults.
+  # One adult pays the room's price, as in many ryokan, so a single guest can still book every room type.
   hotel_rates rate_plan '{"code":"flex","name":"Flexible rate","payment_mode":"pay_at_hotel","deposit_percent":0,"child_supplement_cents":0,"extra_adult_cents":0,"cancel_days_before":2,"active":true}'
-  local g h f
-  g=$("$BIN" entity list --schema room 2>/dev/null | awk '$4 == "garden-room" { print $1 }')
-  h=$("$BIN" entity list --schema room 2>/dev/null | awk '$4 == "harbour-room" { print $1 }')
-  f=$("$BIN" entity list --schema room 2>/dev/null | awk '$4 == "family-suite" { print $1 }')
-  hotel_rates unit "{\"room_type_id\":\"$g\",\"label\":\"G1\",\"active\":true}"
-  hotel_rates unit "{\"room_type_id\":\"$g\",\"label\":\"G2\",\"active\":true}"
-  hotel_rates unit "{\"room_type_id\":\"$h\",\"label\":\"H1\",\"active\":true}"
-  hotel_rates unit "{\"room_type_id\":\"$h\",\"label\":\"H2\",\"active\":true}"
-  hotel_rates unit "{\"room_type_id\":\"$f\",\"label\":\"F1\",\"active\":true}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$g\",\"season_id\":null,\"adults\":1,\"cents\":11000}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$g\",\"season_id\":null,\"adults\":2,\"cents\":13000}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$h\",\"season_id\":null,\"adults\":1,\"cents\":14000}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$h\",\"season_id\":null,\"adults\":2,\"cents\":16000}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$h\",\"season_id\":null,\"adults\":3,\"cents\":19000}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$f\",\"season_id\":null,\"adults\":2,\"cents\":21000}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$f\",\"season_id\":null,\"adults\":3,\"cents\":24000}"
-  hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$f\",\"season_id\":null,\"adults\":4,\"cents\":27000}"
+  local gid mid oid p n
+  gid=$(hotel_room_id garden-tatami-room); mid=$(hotel_room_id mountain-view-room); oid=$(hotel_room_id onsen-suite)
+  [ -n "$gid" ] && [ -n "$mid" ] && [ -n "$oid" ] || die "a room id is missing (garden '$gid', mountain '$mid', onsen '$oid')"
+  # Six rooms of each type, so a few abandoned holds never empty the demo.
+  for p in G:$gid M:$mid O:$oid; do
+    for n in 1 2 3 4 5 6; do hotel_rates unit "{\"room_type_id\":\"${p#*:}\",\"label\":\"${p%%:*}$n\",\"active\":true}"; done
+  done
+  n=$(hotel_bridge GET /admin/rates "" | grep -o 'label[^,]*' | grep -cE '"[GMO][1-6]')
+  [ "$n" = 18 ] || die "the catalogue lists $n of 18 rooms"
+  for p in "$gid 1 13000" "$gid 2 13000" "$mid 1 16000" "$mid 2 16000" "$mid 3 19000" "$oid 2 21000" "$oid 3 24000" "$oid 4 27000"; do
+    set -- $p
+    hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$1\",\"season_id\":null,\"adults\":$2,\"cents\":$3}"
+  done
 
-  # Four guests book on the public pages (one room type twice, so the second guest gets the second room).
+  # Five guests book on the public pages, one room type twice so the second guest gets the second room.
   HOTEL_BOOKED=0 HOTEL_CHECKED_IN=0
-  hotel_book "$g" "Ada Visitor" ada@example.invalid 30 2 2 checkin
-  hotel_book "$g" "Margaret Visitor" margaret@example.invalid 30 2 2
-  hotel_book "$h" "Grace Visitor" grace@example.invalid 45 3 2
-  hotel_book "$f" "Linus Visitor" linus@example.invalid 20 3 3
+  hotel_book "$gid" "Ada Visitor" ada@guest.example 6 2 2 checkin
+  hotel_book "$gid" "Margaret Visitor" margaret@guest.example 13 2 2
+  hotel_book "$mid" "Grace Visitor" grace@guest.example 20 3 2
+  hotel_book "$oid" "Linus Visitor" linus@guest.example 30 3 3
+  hotel_book "$mid" "Hedy Visitor" hedy@guest.example 45 2 1
   echo "rooms 3 (synced, no re-save), bookings $HOTEL_BOOKED, online check-in $HOTEL_CHECKED_IN"
-  [ "$HOTEL_BOOKED" = 4 ] && [ "$HOTEL_CHECKED_IN" = 1 ] \
-    || die "seeded $HOTEL_BOOKED of 4 bookings and $HOTEL_CHECKED_IN of 1 online check-ins (see the notes above)"
+  [ "$HOTEL_BOOKED" = 5 ] && [ "$HOTEL_CHECKED_IN" = 1 ] \
+    || die "seeded $HOTEL_BOOKED of 5 bookings and $HOTEL_CHECKED_IN of 1 online check-ins (see the notes above)"
+
+  # The page copy and the render checks go here (hotel_pages).
 }
