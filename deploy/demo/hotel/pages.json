@@ -133,13 +133,10 @@
   ],
   "contact": [
     {
-      "type": "contact_info",
+      "type": "content",
       "content": {
-        "heading": "Contact us",
-        "address": "2-7 Kumoyama, Yunokawa Onsen, Japan",
-        "phone": "+44 20 7946 0321",
-        "email": "stay@kumo-ryokan.example",
-        "hours": "Reception 07:00 to 22:00"
+        "headline": "Contact us",
+        "body": "<ul><li><strong>Address:</strong> 2-7 Kumoyama, Yunokawa Onsen, Japan</li><li><strong>Phone:</strong> +44 20 7946 0321</li><li><strong>Email:</strong> <a href=\"mailto:stay@kumo-ryokan.example\">stay@kumo-ryokan.example</a></li><li><strong>Reception:</strong> 07:00 to 22:00</li></ul><p>Questions about a room, dinner or the way here are best sent by email. To change a booking, use <a href=\"/my-booking\">Manage booking</a>.</p>"
       }
     },
     {
