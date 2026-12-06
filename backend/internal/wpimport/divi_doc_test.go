@@ -1,6 +1,7 @@
 package wpimport
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -170,5 +171,44 @@ func TestDiviDocLimits(t *testing.T) {
 	}
 	if _, _, reason := diviDoc(&diviNode{}, diviEnv{}); reason != "no content" {
 		t.Errorf("empty reason = %q", reason)
+	}
+}
+
+// diviDocHTML is every html and richtext prop of the doc.
+func diviDocHTML(ns []*builder.Node) []string {
+	var out []string
+	for _, n := range ns {
+		if h, ok := n.P["html"].(string); ok && (n.T == "html" || n.T == "richtext") {
+			out = append(out, h)
+		}
+		out = append(out, diviDocHTML(n.C)...)
+	}
+	return out
+}
+
+// TestDiviDocShortcodesInModules: shortcodes inside a module are handled as
+// in the body path, not left as literal text in the page doc.
+func TestDiviDocShortcodesInModules(t *testing.T) {
+	forms := map[string]string{formRef{Plugin: PluginCF7, ID: "5"}.Key(): "contact"}
+	env := diviFixtureEnv(nil, forms)
+	body := `[et_pb_section][et_pb_row][et_pb_column type="4_4"]` +
+		`[et_pb_text]<p>Write to us</p><p>[contact-form-7 id="5" title="Contact"]</p><p>[dsm_fancy a="1"]Hi[/dsm_fancy] [et_pb_divider/]</p>[/et_pb_text]` +
+		`[et_pb_code]<p>[other_plugin x="1"]code[/other_plugin]</p>[/et_pb_code]` +
+		`[et_pb_pricing_table title="Plan" ]<p>[unknown_code a="1"]</p>[/et_pb_pricing_table]` +
+		`[/et_pb_column][/et_pb_row][/et_pb_section]`
+	doc, st := diviTestDoc(t, body, env)
+	all := strings.Join(diviDocHTML(doc.Nodes), "\n")
+	if !strings.Contains(all, "[form slug=&#34;contact&#34;]") {
+		t.Fatalf("form shortcode missing: %s", all)
+	}
+	for _, bad := range []string{"contact-form-7", "[dsm_fancy", "[/dsm_fancy", "[et_pb_", "[other_plugin", "[unknown_code"} {
+		if strings.Contains(all, bad) {
+			t.Fatalf("%q left in %s", bad, all)
+		}
+	}
+	for _, want := range []string{"dsm_fancy", "other_plugin", "unknown_code"} {
+		if !slices.Contains(st.Dropped, want) {
+			t.Errorf("Dropped = %v, want %s", st.Dropped, want)
+		}
 	}
 }

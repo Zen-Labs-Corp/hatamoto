@@ -34,5 +34,13 @@ func FuzzDiviDoc(f *testing.F) {
 		if err := diviCheckDoc(doc); err != nil {
 			t.Fatalf("doc built but does not pass the checks: %v", err)
 		}
+		for _, h := range diviDocHTML(doc.Nodes) {
+			if strings.Contains(h, "[et_pb_") {
+				t.Fatalf("Divi shortcode left in the doc: %q", h)
+			}
+			if c := Convert(h, false); len(c.Shortcodes) > 0 {
+				t.Fatalf("shortcode %v left in the doc: %q", c.Shortcodes, h)
+			}
+		}
 	})
 }

@@ -178,6 +178,22 @@ func diviFlatText(n *diviNode, b *diviBuilder) string {
 	return sb.String()
 }
 
+// shortcodes runs module HTML through the converter of the body path: forms
+// become [form slug], caption and embed are handled, any other shortcode is
+// removed and reported. Run it once per text: its own [form] output would be
+// removed as unknown by a second pass.
+func (b *diviBuilder) shortcodes(s string) string {
+	opts := []ConvertOption{WithMedia(b.env.media)}
+	if len(b.env.forms) > 0 {
+		opts = append(opts, WithForms(b.env.forms))
+	}
+	c := Convert(s, false, opts...)
+	for _, name := range c.Shortcodes {
+		b.drop(name)
+	}
+	return c.HTML
+}
+
 // textAttrs is the visible text attributes of n as paragraphs.
 func (b *diviBuilder) textAttrs(n *diviNode) string {
 	var sb strings.Builder
@@ -186,7 +202,7 @@ func (b *diviBuilder) textAttrs(n *diviNode) string {
 			sb.WriteString("<p>" + v + "</p>")
 		}
 	}
-	return sb.String()
+	return b.shortcodes(sb.String())
 }
 
 // body is module text as block HTML, rewritten for the new site.
@@ -198,6 +214,7 @@ func (b *diviBuilder) body(s string) string {
 	if b.env.raw || !strings.Contains(s, "<p") {
 		s = autop(s)
 	}
+	s = b.shortcodes(s)
 	if b.env.rewrite != nil {
 		s = b.env.rewrite(s)
 	}
@@ -224,6 +241,7 @@ func (b *diviBuilder) richtext(s string, headings bool) []*builder.Node {
 	if b.env.raw || !strings.Contains(s, "<p") {
 		s = autop(s)
 	}
+	s = b.shortcodes(s)
 	top, err := xhtml.ParseFragment(strings.NewReader(s), &xhtml.Node{Type: xhtml.ElementNode, DataAtom: atom.Body, Data: "body"})
 	if err != nil {
 		top = nil
@@ -388,10 +406,10 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		return b.withKids([]*builder.Node{{T: "stat", P: p}}, n, depth)
 	case "et_pb_code", "et_pb_fullwidth_code":
 		b.st.Mapped++
-		return b.withKids([]*builder.Node{b.htmlNode(strings.TrimSpace(n.Inner), false)}, n, depth)
+		return b.withKids([]*builder.Node{b.htmlNode(b.shortcodes(strings.TrimSpace(n.Inner)), false)}, n, depth)
 	case "et_pb_testimonial":
 		b.st.Mapped++
-		p := map[string]any{"text": divPlain(n.Inner, maxDiviQuote)}
+		p := map[string]any{"text": divPlain(b.shortcodes(n.Inner), maxDiviQuote)}
 		if v := divPlain(a["author"], maxDiviLabel); v != "" {
 			p["cite"] = v
 		}
@@ -625,7 +643,7 @@ func (b *diviBuilder) header(n *diviNode) *builder.Node {
 	a := n.Attrs
 	var c []*builder.Node
 	c = b.heading(c, a["title"], 1)
-	c = append(c, b.richtext(diviTextHTML(a["subhead"])+b.body(n.Inner), false)...)
+	c = append(c, b.richtext(diviTextHTML(a["subhead"])+n.Inner, false)...)
 	var btns []*builder.Node
 	for _, p := range []string{"button_one", "button_two"} {
 		for _, x := range b.button(a[p+"_text"], a[p+"_url"], "") {
