@@ -94,6 +94,14 @@ func (r *Runner) bodyOf(ctx context.Context, in string, withEntities bool) (stri
 		opts = append(opts, WithForms(r.formSlugs))
 	}
 	conv := Convert(in, r.dump.RawBodies, opts...)
+	rw := r.newRewriter(ctx, withEntities)
+	out, st := rw.Rewrite(conv.HTML)
+	return entity.SanitizeRichText(out), conv, st
+}
+
+// newRewriter is the link and media rewrite of item bodies. withEntities
+// resolves internal links to imported entities (the second pass).
+func (r *Runner) newRewriter(ctx context.Context, withEntities bool) *Rewriter {
 	rw := &Rewriter{Hosts: r.hosts, Media: r.resolveMedia(ctx), Path: func(p string) (string, bool) {
 		np, ok := r.termPaths[normPath(p)]
 		return np, ok
@@ -104,8 +112,7 @@ func (r *Runner) bodyOf(ctx context.Context, in string, withEntities bool) (stri
 		site, _ := r.siteLanguage(ctx)
 		rw.Entity = func(p string, q url.Values) (EntityRef, bool) { return r.entityFor(site, p, q) }
 	}
-	out, st := rw.Rewrite(conv.HTML)
-	return entity.SanitizeRichText(out), conv, st
+	return rw
 }
 
 // entityFor resolves an old-site path or ?p=ID link to an imported entity in
@@ -200,6 +207,10 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 	for k, v := range r.diviAttrs(ctx, it, withEntities) {
 		attrs[k] = v
 	}
+	layout := false
+	if _, ok := attrs["page_doc"]; !ok {
+		layout = r.layoutAttrs(ctx, it, attrs, withEntities)
+	}
 	if _, ok := attrs["page_doc"]; !ok {
 		if doc := r.diviStaleDoc(ctx, it, content); doc != nil {
 			attrs["page_doc"] = doc
@@ -236,6 +247,9 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		Attributes: rawAttrs, Metadata: meta,
 		CreatedAt: it.Date, UpdatedAt: it.Modified,
 	}
+	if layout {
+		ii.ReplacePaths = append(ii.ReplacePaths, "page_doc")
+	}
 	if ii.Status == entity.StatusPublished || ii.Status == entity.StatusScheduled {
 		ii.PublishedAt = it.Date
 	}
@@ -269,6 +283,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	r.edited = edited
 	var batch []entity.ImportItem
 	var batchSrc []*Item
 	flush := func() error {

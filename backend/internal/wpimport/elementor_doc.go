@@ -15,10 +15,6 @@ import (
 	"hatamoto.dev/core/internal/builder"
 )
 
-// elementorFormPlugin is the form id-map plugin name for Elementor Pro forms.
-// Task 6 unifies it with the plugin constant of the forms importer.
-const elementorFormPlugin = "elementor"
-
 // Field length limits of the builder kinds this file fills (widgets/<kind>/schema.json).
 const (
 	elMaxHeading   = 20000 // heading text/html
@@ -852,7 +848,7 @@ func (m *elMapper) counter(id string, s map[string]any) ([]*builder.Node, bool) 
 // form maps an imported Elementor Pro form to a form node, else keeps its labels as text.
 func (m *elMapper) form(e elElement, id string) []*builder.Node {
 	if m.env.formSlug != nil {
-		if slug, ok := m.env.formSlug(formKey(elementorFormPlugin, m.postID+"-"+e.ID)); ok && slug != "" && len(slug) <= elMaxSlug {
+		if slug, ok := m.env.formSlug(formKey(PluginElementor, m.postID+"-"+e.ID)); ok && slug != "" && len(slug) <= elMaxSlug {
 			m.mapped++
 			return []*builder.Node{m.mk(id, "form", map[string]any{"slug": slug}, nil)}
 		}
