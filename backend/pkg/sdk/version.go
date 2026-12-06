@@ -181,9 +181,9 @@ package sdk
 // 0.31.0 is additive over 0.30: the manifest field access_provider marks the
 // plugin as the site's access provider, and the access.check filter asks it
 // whether a visitor may read an entry that requires an access level (members,
-// paid or named tiers). A plugin that relies on them declares ^0.31: an older
-// host rejects the access.check hook timeout key, so the plugin never runs
-// where they are missing.
+// paid or named tiers). A plugin that relies on them declares ^0.31, which an
+// older host refuses. A provider that declares a lower range loads on an older
+// host that never calls access.check.
 const Version = "0.31.0"
 
 // CompatibleWith lists earlier versions whose plugins this SDK still serves.
