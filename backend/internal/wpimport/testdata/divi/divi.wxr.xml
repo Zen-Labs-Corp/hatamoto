@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" xmlns:content="http://purl.org/rss/1.0/modules/content/"
+ xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wp="http://wordpress.org/export/1.2/">
+<channel>
+ <title>Divi Site</title><link>https://old.example.test</link><description>Fixture</description><language>en-US</language>
+ <wp:base_site_url>https://old.example.test</wp:base_site_url>
+ <wp:author><wp:author_login><![CDATA[editor]]></wp:author_login><wp:author_display_name><![CDATA[Sample Editor]]></wp:author_display_name></wp:author>
+ <item><title>Gallery one</title><wp:post_id>30</wp:post_id><wp:post_type><![CDATA[attachment]]></wp:post_type><wp:status><![CDATA[inherit]]></wp:status>
+  <wp:attachment_url><![CDATA[https://old.example.test/wp-content/uploads/gallery-1.jpg]]></wp:attachment_url></item>
+ <item><title>Gallery two</title><wp:post_id>31</wp:post_id><wp:post_type><![CDATA[attachment]]></wp:post_type><wp:status><![CDATA[inherit]]></wp:status>
+  <wp:attachment_url><![CDATA[https://old.example.test/wp-content/uploads/gallery-2.jpg]]></wp:attachment_url></item>
+ <item><title>Hero</title><wp:post_id>32</wp:post_id><wp:post_type><![CDATA[attachment]]></wp:post_type><wp:status><![CDATA[inherit]]></wp:status>
+  <wp:attachment_url><![CDATA[https://old.example.test/wp-content/uploads/hero.jpg]]></wp:attachment_url></item>
+ <item>
+  <title>About</title><link>https://old.example.test/about/</link><dc:creator><![CDATA[editor]]></dc:creator>
+  <content:encoded><![CDATA[[et_pb_section background_color="#0f172a" custom_padding="64px||64px|"][et_pb_row][et_pb_column type="1_2"][et_pb_text]
+<h2>Our services</h2><p>We build websites.</p>
+[/et_pb_text][/et_pb_column][et_pb_column type="1_2"][et_pb_image src="https://old.example.test/wp-content/uploads/hero.jpg" alt="Hero"][/et_pb_image][/et_pb_column][/et_pb_row][et_pb_row][et_pb_column type="4_4"][et_pb_button button_text="Book a call" button_url="/contact/"][/et_pb_button][/et_pb_column][/et_pb_row][/et_pb_section][et_pb_section][et_pb_row][et_pb_column type="1_3"][et_pb_blurb title="Fast builds" image="https://old.example.test/wp-content/uploads/hero.jpg"]Pages ship in days.[/et_pb_blurb][et_pb_cta title="Say %22hi%22 to us" button_text="Get started" button_url="/contact/"]Talk to the team.[/et_pb_cta][/et_pb_column][et_pb_column type="2_3"][et_pb_testimonial author="Cy Example" job_title="Owner" company_name="Example Co"]Great work, delivered on time.[/et_pb_testimonial][et_pb_accordion][et_pb_accordion_item title="What do you build?" open="on"]Sites and shops.[/et_pb_accordion_item][et_pb_accordion_item title="How long does it take?" open="off"]A few weeks.[/et_pb_accordion_item][/et_pb_accordion][et_pb_toggle title="Do you offer support?" open="off"]Yes, monthly.[/et_pb_toggle][et_pb_toggle title="Can I edit pages?" open="on"]Yes, in the editor.[/et_pb_toggle][et_pb_tabs][et_pb_tab title="Design"]Layouts and colour.[/et_pb_tab][et_pb_tab title="Build"]Code and content.[/et_pb_tab][/et_pb_tabs][/et_pb_column][/et_pb_row][et_pb_row][et_pb_column type="4_4"][et_pb_video src="https://www.youtube.com/watch?v=dQw4w9WgXcQ"][/et_pb_video][et_pb_gallery gallery_ids="30,31"][/et_pb_gallery][et_pb_divider][/et_pb_divider][et_pb_number_counter title="Projects" number="120" percent_sign="off"][/et_pb_number_counter][et_pb_number_counter title="Happy clients" number="98" percent_sign="on"][/et_pb_number_counter][et_pb_code]
+<div class="note">Use %91shortcode%93 for embeds.</div>
+[/et_pb_code][/et_pb_column][/et_pb_row][/et_pb_section][et_pb_section fullwidth="on"][et_pb_fullwidth_header title="Welcome to Example" subhead="Websites that work" button_one_text="Contact us" button_one_url="/contact/" button_two_text="See work" button_two_url="/work/"]Built by a small team.[/et_pb_fullwidth_header][/et_pb_section]]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded>
+  <wp:post_id>10</wp:post_id><wp:post_date_gmt><![CDATA[2025-03-01 09:00:00]]></wp:post_date_gmt><wp:post_modified_gmt><![CDATA[2025-03-02 09:00:00]]></wp:post_modified_gmt>
+  <wp:post_name><![CDATA[about]]></wp:post_name><wp:status><![CDATA[publish]]></wp:status><wp:post_parent>0</wp:post_parent><wp:menu_order>0</wp:menu_order><wp:post_type><![CDATA[page]]></wp:post_type>
+ </item>
+ <item>
+  <title>Contact</title><link>https://old.example.test/contact/</link><dc:creator><![CDATA[editor]]></dc:creator>
+  <content:encoded><![CDATA[[et_pb_section][et_pb_row][et_pb_column type="4_4"][et_pb_text]
+<p>Write to us and we reply within a day.</p>
+[/et_pb_text][et_pb_contact_form title="Contact" _unique_id="x"][et_pb_contact_field field_id="Name" field_title="Name" field_type="input" required_mark="on"][/et_pb_contact_field][et_pb_contact_field field_id="Email" field_title="Email Address" field_type="email"][/et_pb_contact_field][et_pb_contact_field field_id="Message" field_title="Message" field_type="text"][/et_pb_contact_field][/et_pb_contact_form][/et_pb_column][/et_pb_row][/et_pb_section]]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded>
+  <wp:post_id>11</wp:post_id><wp:post_date_gmt><![CDATA[2025-03-01 09:00:00]]></wp:post_date_gmt><wp:post_modified_gmt><![CDATA[2025-03-02 09:00:00]]></wp:post_modified_gmt>
+  <wp:post_name><![CDATA[contact]]></wp:post_name><wp:status><![CDATA[publish]]></wp:status><wp:post_parent>0</wp:post_parent><wp:menu_order>0</wp:menu_order><wp:post_type><![CDATA[page]]></wp:post_type>
+ </item>
+ <item>
+  <title>Team</title><link>https://old.example.test/team/</link><dc:creator><![CDATA[editor]]></dc:creator>
+  <content:encoded><![CDATA[[et_pb_section][et_pb_row][et_pb_column type="4_4"][et_pb_team_member name="Ada Example" position="Engineer"]Ada writes the code.[/et_pb_team_member][/et_pb_column][/et_pb_row][/et_pb_section]]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded>
+  <wp:post_id>12</wp:post_id><wp:post_date_gmt><![CDATA[2025-03-01 09:00:00]]></wp:post_date_gmt><wp:post_modified_gmt><![CDATA[2025-03-02 09:00:00]]></wp:post_modified_gmt>
+  <wp:post_name><![CDATA[team]]></wp:post_name><wp:status><![CDATA[publish]]></wp:status><wp:post_parent>0</wp:post_parent><wp:menu_order>0</wp:menu_order><wp:post_type><![CDATA[page]]></wp:post_type>
+ </item>
+ <item>
+  <title>Divi post</title><link>https://old.example.test/news/divi-post/</link><dc:creator><![CDATA[editor]]></dc:creator>
+  <content:encoded><![CDATA[[et_pb_section][et_pb_row][et_pb_column type="4_4"][et_pb_text]
+<p>Post text kept</p>
+[/et_pb_text][et_pb_team_member name="Bo Example" position="Writer"]Bo writes the news.[/et_pb_team_member][/et_pb_column][/et_pb_row][/et_pb_section]]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded>
+  <wp:post_id>20</wp:post_id><wp:post_date_gmt><![CDATA[2025-03-01 09:00:00]]></wp:post_date_gmt><wp:post_modified_gmt><![CDATA[2025-03-02 09:00:00]]></wp:post_modified_gmt>
+  <wp:post_name><![CDATA[divi-post]]></wp:post_name><wp:status><![CDATA[publish]]></wp:status><wp:post_parent>0</wp:post_parent><wp:menu_order>0</wp:menu_order><wp:post_type><![CDATA[post]]></wp:post_type>
+ </item>
+</channel>
+</rss>

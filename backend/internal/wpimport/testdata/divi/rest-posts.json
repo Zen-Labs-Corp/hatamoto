@@ -1,0 +1,24 @@
+[
+ {
+  "id": 20,
+  "date_gmt": "2025-03-01T09:00:00",
+  "modified_gmt": "2025-03-02T09:00:00",
+  "slug": "divi-post",
+  "status": "publish",
+  "type": "post",
+  "link": "https://old.example.test/news/divi-post/",
+  "title": {
+   "rendered": "Divi post"
+  },
+  "content": {
+   "rendered": "<p>[et_pb_section][et_pb_row][et_pb_column type=&#8221;4_4&#8221;][et_pb_text]</p>\n<p>Post text kept</p>\n<p>[/et_pb_text][et_pb_team_member name=&#8221;Bo Example&#8221; position=&#8221;Writer&#8221;]Bo writes the news.[/et_pb_team_member][/et_pb_column][/et_pb_row][/et_pb_section]</p>",
+   "protected": false
+  },
+  "excerpt": {
+   "rendered": ""
+  },
+  "author": 1,
+  "featured_media": 0,
+  "parent": 0
+ }
+]
