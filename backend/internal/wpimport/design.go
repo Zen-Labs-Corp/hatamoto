@@ -11,6 +11,7 @@ type DesignInput struct {
 	// site owner's layer on top of it.
 	GlobalStyles []byte
 	UserStyles   []byte
+	ElementorKit string // _elementor_page_settings of the active Elementor kit (WXR)
 	// LogoURL and IconURL are the site logo and site icon, resolved from their
 	// media ids.
 	LogoURL, IconURL   string

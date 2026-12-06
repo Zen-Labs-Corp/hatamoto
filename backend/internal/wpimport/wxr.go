@@ -452,6 +452,15 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 			d.CommentsDropped += len(w.comments)
 			continue
+		case typ == "elementor_library" && w.meta["_elementor_template_type"] == "kit":
+			if d.Design == nil {
+				d.Design = &DesignInput{}
+			}
+			if d.Design.ElementorKit == "" && len(w.meta["_elementor_page_settings"]) <= elementorKitMax {
+				d.Design.ElementorKit = w.meta["_elementor_page_settings"]
+			}
+			d.CommentsDropped += len(w.comments)
+			continue
 		case typ == "" || skipType(typ):
 			d.CommentsDropped += len(w.comments)
 			continue
