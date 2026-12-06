@@ -93,6 +93,8 @@ func pluginName(p string) string {
 		return "WPForms"
 	case PluginNinja:
 		return "Ninja Forms"
+	case PluginDivi:
+		return "Divi"
 	}
 	return p
 }
