@@ -1,0 +1,162 @@
+{
+  "home": [
+    {
+      "type": "hero",
+      "content": {
+        "headline": "Kumo Ryokan",
+        "subheadline": "A small inn above the hot springs",
+        "heroImage": "media:hero-entrance.jpg",
+        "imageAlt": "Timber inn buildings with a thatched roof beside a mountain path in autumn",
+        "layout": "centered"
+      }
+    },
+    {
+      "type": "booking_search",
+      "content": {}
+    },
+    {
+      "type": "content",
+      "content": {
+        "headline": "Welcome",
+        "body": "<p>Kumo Ryokan has 18 tatami rooms on a hillside above a river, a short walk from the village baths. You sleep on futons, soak in the hot spring in the evening and sit down to a seasonal dinner at 18:30.</p><p>Mornings are quiet. Breakfast is Japanese, the garden is a few steps from the front door, and reception is open from 07:00 to 22:00.</p>"
+      }
+    },
+    {
+      "type": "room_cards",
+      "content": {
+        "heading": "Our rooms",
+        "linkLabel": "See all rooms",
+        "linkUrl": "/rooms"
+      }
+    },
+    {
+      "type": "offer_cards",
+      "content": {
+        "heading": "Offers",
+        "linkLabel": "See all offers",
+        "linkUrl": "/offers"
+      }
+    }
+  ],
+  "rooms": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Our rooms",
+        "body": "<p>There are three room types, six rooms of each. All have tatami floors, a low table and cushions, a kettle with green tea, and a yukata and slippers for each guest. Staff lay out your futons while you are at dinner.</p><p>Check-in is from 15:00 and check-out by 10:00. Wi-Fi is free in every room. The room rate is per room, per night, for the number of guests you choose when you book.</p>"
+      }
+    },
+    {
+      "type": "room_cards",
+      "content": {
+        "limit": 12
+      }
+    }
+  ],
+  "offers": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Offers",
+        "body": "<p>Two offers for guests who plan to stay a little longer or eat in. Book the flexible rate online as usual. The saving for an offer is taken off your bill at the inn when you check out, so the price you see while booking does not include it.</p><p>Tell reception which offer you want when you check in.</p>"
+      }
+    },
+    {
+      "type": "offer_cards",
+      "content": {
+        "limit": 12
+      }
+    }
+  ],
+  "about": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "About the inn",
+        "body": "<figure><img src=\"media:corridor.jpg\" alt=\"Sliding shoji screens and wooden frames in a tatami room\" loading=\"lazy\"><figcaption>Shoji screens, one of the details we care about</figcaption></figure><p>Kumo Ryokan is a small inn run by a handful of staff who also cook, clean the baths and carry bags. We keep the number of rooms low so that dinner can be cooked to order and the baths stay quiet.</p><h3>The baths</h3><p>The indoor bath and the outdoor stone bath are filled from the same hot spring and are open from 15:00 to 23:00 and from 06:00 to 09:00. Baths are shared, with separate times for men and women that change halfway through the evening. The Onsen suite has its own cypress bath on the terrace.</p><h3>The garden</h3><p>A small courtyard garden sits behind reception, with stone lanterns that are lit after dark. You can see it from the corridor and from the garden-side rooms.</p>"
+      }
+    }
+  ],
+  "dining": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Dining",
+        "body": "<figure><img src=\"media:kaiseki-dinner.jpg\" alt=\"A kaiseki course served on a cypress tray with an autumn maple leaf\" loading=\"lazy\"><figcaption>A first course in autumn. The menu follows the season.</figcaption></figure><p>Dinner is a kaiseki meal of small seasonal courses, served at 18:30 in the dining room. It usually runs for about two hours. Breakfast is Japanese, with rice, grilled fish, egg, pickles and miso soup, from 07:30 to 09:00.</p><h3>Dietary needs</h3><p>Tell us about allergies, vegetarian or other needs when you book, or at least three days before you arrive. The kitchen cannot change a course on the evening.</p><p>Dinner is included in the Kaiseki dinner offer. Otherwise it can be added at the inn.</p>"
+      }
+    }
+  ],
+  "location": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Getting here",
+        "body": "<figure><img src=\"media:onsen-town.jpg\" alt=\"Lanterns glowing along a river in a hot spring town at dusk\" loading=\"lazy\"><figcaption>The river in the village in the evening</figcaption></figure><p>Kumo Ryokan stands on the slope above Yunokawa Onsen, a small hot spring village in the mountains. The address is 2-7 Kumoyama, Yunokawa Onsen, Japan. The inn and the village are made up for this demo.</p><h3>By train and bus</h3><p>Take the train to the nearest station, then the local bus to the Kumoyama stop. The ride takes about 25 minutes. From the stop it is a five minute walk uphill, and we can send someone to meet you if you call from the stop.</p><h3>By car</h3><p>There is free parking for 12 cars. The last stretch of road is narrow, so please drive slowly.</p><h3>Within a walk</h3><p>The river path, two public bath houses and a few small shops are all within ten minutes on foot.</p>"
+      }
+    }
+  ],
+  "gallery": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Gallery",
+        "body": "<p>Rooms, baths, dinner and the village around the inn.</p><figure><img src=\"media:hero-entrance.jpg\" alt=\"Timber inn buildings and a gate beside a mountain path in autumn\" loading=\"lazy\"><figcaption>The path to the front gate</figcaption></figure><figure><img src=\"media:garden-room.jpg\" alt=\"Tatami room with a red lacquer table and a window\" loading=\"lazy\"><figcaption>A garden tatami room</figcaption></figure><figure><img src=\"media:mountain-room.jpg\" alt=\"Tatami room with a window onto the mountains\" loading=\"lazy\"><figcaption>A mountain view room</figcaption></figure><figure><img src=\"media:onsen-suite.jpg\" alt=\"Tatami room with an alcove, a hanging scroll and an iron kettle\" loading=\"lazy\"><figcaption>The sitting room of the Onsen suite</figcaption></figure><figure><img src=\"media:garden-view.jpg\" alt=\"Courtyard garden with stone lanterns at night\" loading=\"lazy\"><figcaption>The courtyard garden after dark</figcaption></figure><figure><img src=\"media:onsen-bath.jpg\" alt=\"Outdoor stone hot spring bath under a small roof, surrounded by trees\" loading=\"lazy\"><figcaption>The outdoor bath</figcaption></figure><figure><img src=\"media:kaiseki-dinner.jpg\" alt=\"A kaiseki course on a cypress tray\" loading=\"lazy\"><figcaption>Dinner</figcaption></figure><figure><img src=\"media:corridor.jpg\" alt=\"Shoji screens and wooden frames\" loading=\"lazy\"><figcaption>Shoji screens</figcaption></figure><figure><img src=\"media:mountain-view.jpg\" alt=\"A river in an autumn valley with mountains behind\" loading=\"lazy\"><figcaption>The valley in autumn</figcaption></figure><figure><img src=\"media:onsen-town.jpg\" alt=\"Lanterns along the river in the village at dusk\" loading=\"lazy\"><figcaption>The village river at dusk</figcaption></figure>"
+      }
+    }
+  ],
+  "faq": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Frequently asked questions",
+        "body": "<h3>What time can I arrive and leave?</h3><p>Check-in is from 15:00 and check-out is by 10:00. Reception is open from 07:00 to 22:00. If you will arrive after 22:00, tell us beforehand.</p><h3>Can I check in online?</h3><p>Yes. Before you arrive we send you an email with your personal check-in link. It opens <a href=\"/check-in\">online check-in</a>, where you add your arrival time and your guests' details. The same link is on your confirmation page.</p><h3>Can I change or cancel my booking?</h3><p>Yes. Open <a href=\"/my-booking\">Manage booking</a> with your booking reference and email. Cancelling is free until 2 days before arrival.</p><h3>How do the baths work?</h3><p>Wash and rinse fully at the stools before you get in, keep towels out of the water and tie up long hair. Swimwear is not worn in the baths.</p><h3>Can I use the baths with a tattoo?</h3><p>Yes. Small tattoos can be covered with a waterproof patch, which we have at reception. For large tattoos we can book you the Onsen suite bath or a private slot in the shared bath. Ask when you book.</p><h3>Do you take children?</h3><p>Yes. Children are welcome in every room type. Tell us their ages when you book and we will set up the dinner and futons for them.</p>"
+      }
+    }
+  ],
+  "policies": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Policies",
+        "body": "<h3>Cancellation</h3><p>You can cancel or change a booking for free until 2 days before arrival. After that, the first night is charged.</p><h3>Payment</h3><p>You pay at the inn when you check out. We take no card details online.</p><h3>House rules</h3><ul><li>Shoes come off at the entrance. Slippers are provided.</li><li>Quiet hours are from 22:00 to 07:00.</li><li>No smoking in the rooms or in the baths.</li></ul><h3>Children</h3><p>Children of any age are welcome. Please keep them with an adult in the baths.</p><h3>Pets</h3><p>Pets are not allowed, except assistance dogs.</p>"
+      }
+    }
+  ],
+  "book-direct": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Book direct",
+        "body": "<p>Booking on this site means you deal with the inn itself, with nobody in between.</p><ul><li><strong>The flexible rate is here.</strong> It is the rate we publish, and the offers on the <a href=\"/offers\">offers page</a> apply to it.</li><li><strong>You can change it yourself.</strong> Use <a href=\"/my-booking\">Manage booking</a> to change dates or cancel, free until 2 days before arrival.</li><li><strong>You can check in online.</strong> Add your arrival time and guest details ahead of the trip, so check-in at the desk takes a minute.</li><li><strong>You talk to us.</strong> Questions about the rooms, dinner or the way here go to the people who work at the inn.</li></ul>"
+      }
+    }
+  ],
+  "contact": [
+    {
+      "type": "contact_info",
+      "content": {
+        "heading": "Contact us",
+        "address": "2-7 Kumoyama, Yunokawa Onsen, Japan",
+        "phone": "+44 20 7946 0321",
+        "email": "stay@kumo-ryokan.example",
+        "hours": "Reception 07:00 to 22:00"
+      }
+    },
+    {
+      "type": "content",
+      "content": {
+        "headline": "A fictional inn",
+        "body": "<p>Kumo Ryokan exists only in this demo. The address, phone number and email on this page are made up and reach no one.</p>"
+      }
+    }
+  ],
+  "privacy": [
+    {
+      "type": "content",
+      "content": {
+        "headline": "Privacy",
+        "body": "<p>This is a demo site. Bookings, check-ins and messages made here are sample data, and the site is reset every hour, which deletes them.</p><p>Nothing you enter is sent to anyone, and no payment is taken. Please do not type real personal details into the booking form.</p>"
+      }
+    }
+  ]
+}
