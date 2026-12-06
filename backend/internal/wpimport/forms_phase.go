@@ -66,6 +66,7 @@ func (r *Runner) collectForms(ctx context.Context) (forms []SourceForm, notes []
 	}
 	add(via(ViaWXR)...)
 	add(r.diviForms()...)
+	add(elementorForms(r.dump.Items)...)
 	if n := r.bindNinjaIDs(forms); n != "" {
 		notes = append(notes, n)
 	}
