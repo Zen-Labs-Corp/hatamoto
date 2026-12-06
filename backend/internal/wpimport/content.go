@@ -5,6 +5,7 @@ import (
 	"html"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -63,7 +64,7 @@ var builderMarkers = []struct {
 	Name    string
 	Markers []string
 }{
-	{"Elementor", []string{"data-elementor-type", `class="elementor`, "elementor-section", "elementor-widget", "_elementor_data"}},
+	{"Elementor", []string{"data-elementor-type", `class="elementor`, "elementor-section", "elementor-widget", "_elementor_data", " e-con", "elementor-element"}},
 	{"Divi", []string{"et_pb_", "et-boc", "et_builder"}},
 	{"WPBakery", []string{"vc_row", "wpb_wrapper", "vc_column", "[vc_"}},
 	{"Avada", []string{"fusion-builder", "fusion_builder", "[fusion_"}},
@@ -112,6 +113,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	o.raw = raw
 	var res Converted
 	res.Builders = DetectBuilders(in)
+	if slices.Contains(res.Builders, "Elementor") {
+		in = elementorUnwrap(in)
+	}
 	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
 	shortcodes := map[string]bool{}
 	if strings.Contains(s, "[vc_") {
