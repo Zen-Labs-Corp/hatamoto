@@ -194,6 +194,14 @@ func Scan(d *Dump, source string) *Report {
 			if len(c.Shortcodes)+len(c.Forms)+len(c.Dropped)+len(c.MissingImages) > 0 {
 				level = 2
 			}
+		} else if lr, ok := buildLayout(&it, c.Builders, layoutEnv{}); ok && lr.Builder == "Elementor" && (it.Type == "page" && lr.Doc != nil || it.Type == "post") {
+			r.PageBuilders = appendUnique(r.PageBuilders, lr.Builder)
+			level = 1
+			reasons = append(reasons, elementorReason(it, lr))
+			if it.Type == "page" && len(lr.Dropped) > 0 {
+				level = 2
+				reasons = append(reasons, "widgets without a match (text kept): "+listCapped(lr.Dropped, maxListedMissing))
+			}
 		} else if len(c.Builders) > 0 {
 			level = 2
 			for _, b := range c.Builders {
@@ -268,6 +276,17 @@ const wpbakeryReason = "WPBakery: layout not kept, content converted"
 
 // diviReason is the note of an item whose Divi layout is converted on builder pages.
 const diviReason = "Divi: layout converted on builder pages, text kept"
+
+// elementorReason is the note of an item whose Elementor layout was read.
+func elementorReason(it Item, lr layoutResult) string {
+	switch {
+	case it.Type != "page":
+		return "Elementor: text kept as clean HTML (no builder on this type)"
+	case lr.Route == RouteJSON:
+		return "Elementor: layout kept as a builder layout"
+	}
+	return "Elementor: layout approximated from the rendered page"
+}
 
 func note(it Item, reason string) ItemNote {
 	return ItemNote{ID: it.ID, Type: it.Type, Title: it.Title, Link: it.Link, Reason: reason}

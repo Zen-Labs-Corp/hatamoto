@@ -1,0 +1,44 @@
+package wpimport
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestScanElementorClassification(t *testing.T) {
+	data := `[{"id":"a1","elType":"section","settings":{},"elements":[{"id":"b2","elType":"column","settings":{},"elements":[{"id":"c3","elType":"widget","widgetType":"heading","settings":{"title":"Hello"}}]}]}]`
+	soup := `<div data-elementor-type="wp-page"><section class="elementor-section"><div class="elementor-container"><div class="elementor-column"><div class="elementor-widget-wrap"><div class="elementor-element elementor-widget elementor-widget-heading"><div class="elementor-widget-container"><h2 class="elementor-heading-title">Hello</h2></div></div></div></div></div></section></div>`
+	d := &Dump{
+		RawBodies: true,
+		Items: []Item{
+			{ID: "1", Type: "page", Status: "publish", Title: "Data", Content: "x", Meta: map[string]string{elementorDataKey: data}},
+			{ID: "2", Type: "page", Status: "publish", Title: "Rendered", Content: soup},
+			{ID: "3", Type: "post", Status: "publish", Title: "Post", Content: soup},
+			{ID: "4", Type: "page", Status: "publish", Title: "Plain", Content: "Just text."},
+		},
+	}
+	r := Scan(d, "test")
+	if !slices.Equal(r.PageBuilders, []string{"Elementor"}) {
+		t.Errorf("PageBuilders = %v", r.PageBuilders)
+	}
+	reason := map[string]string{}
+	for _, n := range r.LowFidelity {
+		reason[n.ID] = n.Reason
+	}
+	for id, want := range map[string]string{
+		"1": "Elementor: layout kept as a builder layout",
+		"2": "Elementor: layout approximated from the rendered page",
+		"3": "Elementor: text kept as clean HTML (no builder on this type)",
+	} {
+		if !strings.Contains(reason[id], want) {
+			t.Errorf("item %s: reason %q lacks %q", id, reason[id], want)
+		}
+	}
+	if _, ok := reason["4"]; ok {
+		t.Error("a plain page must not be listed")
+	}
+	if f := r.Fidelity; f.High != 1 || f.Low != 0 || f.Medium != 3 {
+		t.Errorf("Fidelity = %+v", f)
+	}
+}
