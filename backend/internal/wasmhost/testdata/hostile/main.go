@@ -160,6 +160,9 @@ func filterJSONLDEnrich() int32 { return misbehave() }
 //go:wasmexport filter_entity_before_save
 func filterEntityBeforeSave() int32 { return misbehave() }
 
+//go:wasmexport filter_access_check
+func filterAccessCheck() int32 { return misbehave() }
+
 //go:wasmexport on_entity_published
 func onEntityPublished() int32 { return misbehave() }
 

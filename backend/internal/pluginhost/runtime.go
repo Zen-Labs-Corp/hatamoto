@@ -383,6 +383,9 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 		if hook == sdk.BuilderData.Name && !r.offersBuilderData(m) {
 			continue // not granted or no declared sources: the filter is not registered
 		}
+		if hook == sdk.AccessCheck.Name && !m.AccessProvider {
+			continue // only the site's access provider answers access.check
+		}
 		if p := filterGrant(hook); p != "" && !r.caps.grants.Has(name, p) {
 			continue // not granted: the filter is not registered
 		}

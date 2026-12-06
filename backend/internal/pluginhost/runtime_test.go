@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -466,5 +467,27 @@ func TestLoadRefusesNewerSDKRange(t *testing.T) {
 		if !strings.Contains(st.Error, part) {
 			t.Errorf("error %q lacks %q", st.Error, part)
 		}
+	}
+}
+
+// access.check is registered only for a plugin whose manifest sets
+// access_provider, even when another plugin exports filter_access_check.
+func TestAccessCheckRegisteredOnlyForProvider(t *testing.T) {
+	rt, _, _ := newRuntime(t)
+	load := func(name string, provider bool) Status {
+		t.Helper()
+		m := sdk.Manifest{Name: name, Version: "0.1.0", SDK: "^0.31", AccessProvider: provider,
+			Limits: sdk.Limits{MemoryPages: 256}}
+		st := rt.Load(context.Background(), m, hostileWasm)
+		if !st.Loaded {
+			t.Fatalf("%s: %s", name, st.Error)
+		}
+		return st
+	}
+	if st := load("plain", false); slices.Contains(st.Hooks, sdk.AccessCheck.Name) {
+		t.Fatalf("a non-provider must not be registered for access.check: %v", st.Hooks)
+	}
+	if st := load("provider", true); !slices.Contains(st.Hooks, sdk.AccessCheck.Name) {
+		t.Fatalf("a provider must be registered for access.check: %v", st.Hooks)
 	}
 }
