@@ -409,7 +409,7 @@ func wireTypes() map[string]reflect.Type {
 		sdk.CallRequest{}, sdk.CallResponse{}, sdk.HostError{}, sdk.HTTPRequest{}, sdk.HTTPUser{}, sdk.HTTPResponse{}, sdk.CronEvent{},
 		sdk.Limits{}, sdk.Manifest{}, sdk.CSP{}, sdk.BuilderSource{}, sdk.BuilderParam{}, sdk.BuilderOption{}, sdk.PageOptions{}, sdk.Route{}, sdk.AdminUI{}, sdk.CronJob{},
 		sdk.Run{}, sdk.StandingApproval{}, sdk.RunInput{}, sdk.RunStep{}, sdk.RunStepResult{}, sdk.RunInfo{}, sdk.RunCheckpointArgs{}, sdk.RunProgressArgs{}, sdk.RunFinishArgs{}, sdk.RunFailArgs{}, sdk.UploadReadArgs{}, sdk.UploadChunk{}, sdk.BufferPutArgs{}, sdk.BufferGetArgs{}, sdk.BufferValue{}, sdk.BufferListArgs{}, sdk.BufferKeys{}, sdk.MediaImportURLArgs{}, sdk.MediaHandle{}, sdk.SiteInfo{}, sdk.SlugTakenArgs{}, sdk.SlugTaken{}, sdk.SEO{}, sdk.EntityUpsert{}, sdk.TermUpsert{}, sdk.PersonUpsert{}, sdk.MediaAttach{}, sdk.MediaAlt{}, sdk.MenuUpsert{}, sdk.MenuItem{}, sdk.RedirectUpsert{}, sdk.ChangesetDeleteArgs{}, sdk.UpsertResult{}, sdk.Proposal{},
-		sdk.EntityWrite{}, sdk.EntityDeleteArgs{}, sdk.CommentsThreadArgs{}, sdk.CommentIDsArgs{}, sdk.CommentRankItem{}, sdk.CommentRankArgs{}, sdk.CommentsChanged{}, sdk.CommentViewerArgs{}, sdk.CommentsByAuthorArgs{}, sdk.CommentSubtreeArgs{}, sdk.CommentSubtree{}, sdk.CommentDraft{}} {
+		sdk.EntityWrite{}, sdk.EntityDeleteArgs{}, sdk.CommentsThreadArgs{}, sdk.CommentIDsArgs{}, sdk.CommentRankItem{}, sdk.CommentRankArgs{}, sdk.CommentsChanged{}, sdk.CommentViewerArgs{}, sdk.CommentsByAuthorArgs{}, sdk.CommentSubtreeArgs{}, sdk.CommentSubtree{}, sdk.CommentDraft{}, sdk.AccessCheckValue{}, sdk.AccessRequirement{}} {
 		t := reflect.TypeOf(v)
 		m[t.Name()] = t
 	}
@@ -716,6 +716,12 @@ var wireCases = []struct{ typ, state, want string }{
 	{"CommentDraft", "zero", `{"commenter_key":"","author_name":"","schema":""}`},
 	{"CommentDraft", "full", `{"commenter_key":"s\u003c","author_name":"s\u003c","schema":"s\u003c","reject":"s\u003c"}`},
 	{"CommentDraft", "edge", `{"commenter_key":"","author_name":"","schema":""}`},
+	{"AccessCheckValue", "zero", `{"cookies":null,"entity":{"id":"","schema_slug":"","slug":"","locale":"","name":"","status":"","version":0},"required":{"level":""}}`},
+	{"AccessCheckValue", "full", `{"cookies":{"k":"s\u003c"},"entity":{"id":"s\u003c","schema_slug":"s\u003c","slug":"s\u003c","locale":"s\u003c","name":"s\u003c","status":"s\u003c","version":1},"required":{"level":"s\u003c","tiers":["s\u003c"]},"granted":true,"level":"s\u003c"}`},
+	{"AccessCheckValue", "edge", `{"cookies":{},"entity":{"id":"","schema_slug":"","slug":"","locale":"","name":"","status":"","version":0},"required":{"level":""}}`},
+	{"AccessRequirement", "zero", `{"level":""}`},
+	{"AccessRequirement", "full", `{"level":"s\u003c","tiers":["s\u003c"]}`},
+	{"AccessRequirement", "edge", `{"level":""}`},
 	{"CommentCounts", "zero", `{"counts":null}`},
 	{"CommentCounts", "full", `{"counts":{"k":1}}`},
 	{"CommentCounts", "edge", `{"counts":{}}`},

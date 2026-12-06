@@ -121,6 +121,15 @@ var (
 	// Reject. Any error, trap or timeout rejects the draft (fail closed). It is
 	// registered only while the plugin holds comments.read.
 	CommentDraftF = Filter[CommentDraft]{"comment.draft"}
+
+	// AccessCheck (SDK 0.31) asks the site's access provider (the enabled
+	// plugin whose manifest sets access_provider) whether the visitor may read
+	// an entry that requires an access level. It is called for that plugin
+	// only, once per gated entry a request renders in full, with the cookies
+	// the plugin declared. Any error, trap, timeout, busy plugin, open breaker
+	// or malformed answer means not granted (fail closed): the visitor gets
+	// the part before the cut.
+	AccessCheck = Filter[AccessCheckValue]{"access.check"}
 )
 
 // ActionNames and FilterNames list every built-in hook, in a stable order.
@@ -132,7 +141,7 @@ var (
 	}
 	FilterNames = []string{
 		JSONLDEnrich.Name, SitemapURLsF.Name, RenderHead.Name, RenderPage.Name, EntityBeforeSave.Name, BuilderData.Name, RenderSiteGraph.Name, RequestRedirect.Name,
-		CommentCheckF.Name, CommentDraftF.Name,
+		CommentCheckF.Name, CommentDraftF.Name, AccessCheck.Name,
 	}
 )
 
