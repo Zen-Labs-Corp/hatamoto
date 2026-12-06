@@ -58,10 +58,10 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// ReportSections returns the ACF and forms sections of a result; nil
-// when the result has neither, as for runs stored before they were imported.
+// ReportSections returns the ACF, forms and page builder sections of a
+// result; nil when it has none, as for runs stored before they were imported.
 func ReportSections(r *Result) []ReportSection {
-	if r == nil || (r.ACF == nil && r.Forms == nil) {
+	if r == nil || (r.ACF == nil && r.Forms == nil && r.Divi == nil) {
 		return nil
 	}
 	var out []ReportSection
@@ -70,6 +70,9 @@ func ReportSections(r *Result) []ReportSection {
 	}
 	if r.Forms != nil {
 		out = append(out, formsSection(r.Forms))
+	}
+	if r.Divi != nil {
+		out = append(out, diviSection(r.Divi))
 	}
 	return out
 }

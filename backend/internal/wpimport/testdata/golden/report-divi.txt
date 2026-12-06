@@ -1,0 +1,7 @@
+  Page builders                             Divi (3 pages)
+    ✔ Mapped      Layouts kept: 3 pages opened as builder layouts
+    ~ Partly      Needs a look: 1 page
+    ✔ Mapped      /about: Divi: 14 mapped, 0 dropped
+    ✔ Mapped      /contact: Divi: 6 mapped, 0 dropped; contact form -> form "contact"
+    ~ Partly      /team: Divi: 9 mapped, 1 dropped; dropped et_pb_team_member (text kept)
+  Posts (no builder on type): 31, text kept as clean HTML
