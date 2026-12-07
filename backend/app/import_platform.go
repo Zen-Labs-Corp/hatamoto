@@ -24,14 +24,14 @@ import (
 	"hatamoto.dev/core/internal/wpimport"
 )
 
-const importPlatformUsage = `usage: hatamoto import substack <export.zip> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
-       hatamoto import ghost <export.json|export.zip> [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
-       hatamoto import feed <feed.xml|https://...> [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]`
+const importPlatformUsage = `usage: hatamoto import substack <export.zip> [--author NAME|ID] [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
+       hatamoto import ghost <export.json|export.zip> [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
+       hatamoto import feed <feed.xml|https://...> [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]`
 
 type platformFlags struct {
-	source, file, author, resume, auditURL string
-	scanOnly, allowPrivate, asJSON         bool
-	mediaConc                              int
+	source, file, author, resume, auditURL   string
+	scanOnly, allowPrivate, asJSON, noDrafts bool
+	mediaConc                                int
 }
 
 // hasHelp reports whether args ask for help.
@@ -52,6 +52,7 @@ func parsePlatformFlags(source string, args []string) (*platformFlags, error) {
 		if source == platformimport.SourceSubstack {
 			fs.StringVar(&f.author, "author", "", "credit every post to this person (name or id) when the export names no authors")
 		}
+		fs.BoolVar(&f.noDrafts, "no-drafts", false, "skip posts that are drafts in the export (default: import them as drafts)")
 		fs.BoolVar(&f.scanOnly, "scan-only", false, "print the scan report and import nothing")
 		fs.StringVar(&f.resume, "resume", "", "continue an earlier run (id); finished work is not repeated")
 		fs.StringVar(&f.auditURL, "audit-url", "", "check every old URL against this running Hatamoto site (301/200)")
@@ -141,7 +142,7 @@ func importPlatform(ctx context.Context, deps *wpimport.Deps, f *platformFlags, 
 	}
 
 	opts := platformimport.Options{
-		AllowPrivate: f.allowPrivate, MediaConcurrency: f.mediaConc, Progress: say, Stored: platformStoredOptions(f),
+		Drafts: !f.noDrafts, AllowPrivate: f.allowPrivate, MediaConcurrency: f.mediaConc, Progress: say, Stored: platformStoredOptions(f),
 	}
 	if f.author != "" {
 		if id, err := uuid.Parse(f.author); err == nil {

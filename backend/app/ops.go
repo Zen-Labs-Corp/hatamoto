@@ -54,7 +54,7 @@ const opsUsage = `  entity list [--schema S] [--status S] [--search Q] [--limit 
   import <file.tar.gz> [--force]            into an empty database only; users need reset-password; --force: different server secret, drops commenter emails
   import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL]
                                             import a WordPress site (docs/IMPORT-WORDPRESS.md)
-  import substack|ghost|feed <file> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL]
+  import substack|ghost|feed <file> [--author NAME|ID] [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL]
                                             import another platform's export or a feed (docs/IMPORT-PLATFORMS.md)
   backup create [--config P]                full backup into $HATAMOTO_DATA/backups (needs DATABASE_URL and pg_dump); holds secrets
   backup list [--json] [--remote]           backups on disk, or in the off-site bucket with --remote (no database needed)

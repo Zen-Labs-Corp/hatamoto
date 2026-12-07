@@ -38,6 +38,12 @@ func TestParsePlatformFlags(t *testing.T) {
 	if f.file != "export.zip" || f.author != "Ada" || !f.scanOnly || !f.asJSON {
 		t.Errorf("flags = %+v", f)
 	}
+	if f.noDrafts {
+		t.Error("drafts are skipped by default, want imported like the wizard")
+	}
+	if f, err := parsePlatformFlags("ghost", []string{"a.json", "--no-drafts"}); err != nil || !f.noDrafts {
+		t.Errorf("--no-drafts: %+v, %v", f, err)
+	}
 	if _, err := parsePlatformFlags("feed", []string{"feed.xml", "--author", "Ada"}); err == nil {
 		t.Error("--author on feed was accepted")
 	}
