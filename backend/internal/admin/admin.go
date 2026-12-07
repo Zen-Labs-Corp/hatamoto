@@ -383,7 +383,7 @@ type Deps struct {
 	// that page as unavailable. Set it only when non-nil.
 	Hosting HostingService
 	// AgentLogIngest is true when access-log ingest is configured: the ingest endpoint or the
-	// Caddy log tailer.
+	// access-log tailer.
 	AgentLogIngest bool
 	// MediaStorage checks that the media object storage is reachable, for the
 	// Media storage row of the Site health card; nil (local media) hides the
