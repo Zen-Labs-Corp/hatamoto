@@ -48,7 +48,7 @@ func apache(in Input, rules []rule) string {
 	} else {
 		w("# Islands and the admin live on %s, which is passed to Hatamoto on %s.", hostOf(in.Live), in.Upstream)
 	}
-	w("# Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
+	w("# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
 	name, port := nginxListen(in.Site)
 	w("<VirtualHost *:%s>", port)
 	tlsNote(w, name)
@@ -72,8 +72,10 @@ func apache(in Input, rules []rule) string {
 		proxyHeaders()
 	}
 	w("\tRewriteEngine On")
+	// ^/+: before Apache 2.4.39 a request for //_redirects kept both slashes in
+	// the vhost and slipped past a ^/_redirects$ rule (the file was still served).
 	for _, f := range hiddenFiles {
-		w("\tRewriteRule ^%s$ - [R=404,L]", regexp.QuoteMeta(f))
+		w("\tRewriteRule ^/+%s$ - [R=404,L]", regexp.QuoteMeta(strings.TrimPrefix(f, "/")))
 	}
 	for _, l := range apacheRedirects(rules) {
 		w("\t%s", l)

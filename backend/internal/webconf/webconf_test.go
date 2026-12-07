@@ -403,3 +403,25 @@ func TestApacheTLSNoteUsesSeparateRedirectVhost(t *testing.T) {
 		}
 	}
 }
+
+func TestApacheHiddenFilesCoverDoubleSlash(t *testing.T) {
+	t.Parallel()
+	for name, in := range map[string]Input{"same host": sameHostInput(), "live origin": liveOriginInput()} {
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			`RewriteRule ^/+_redirects$ - [R=404,L]`,
+			`RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]`,
+			"Apache 2.4.39 or newer",
+		} {
+			if !strings.Contains(out.Apache, want) {
+				t.Errorf("%s: missing %q", name, want)
+			}
+		}
+		if strings.Contains(out.Apache, "RewriteRule ^/_redirects$") {
+			t.Errorf("%s: single-slash hidden rule left", name)
+		}
+	}
+}
