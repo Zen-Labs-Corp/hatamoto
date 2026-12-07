@@ -62,6 +62,44 @@ export const Faq = Node.create({
   renderHTML: () => ["div", { class: "faq" }, 0],
 });
 
+const cutCount = (doc) => {
+  let n = 0;
+  doc.descendants((node) => {
+    if (node.type.name === "cut") n++;
+  });
+  return n;
+};
+
+/**
+ * The cut: where an entry whose access is limited stops being public. It is the
+ * publisher contract's `<hr class="hm-cut">`; one per entry, so a second insert
+ * is refused and so is any change that would leave two.
+ */
+export const Cut = Node.create({
+  name: "cut",
+  group: "block",
+  atom: true,
+  selectable: true,
+  parseHTML: () => [{ tag: "hr.hm-cut", priority: 60 }],
+  renderHTML: () => ["hr", { class: "hm-cut" }],
+  addCommands() {
+    return {
+      insertCut:
+        () =>
+        ({ state, commands }) =>
+          cutCount(state.doc) === 0 && commands.insertContent([{ type: "cut" }, { type: "paragraph" }]),
+    };
+  },
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("cutOnce"),
+        filterTransaction: (tr, state) => !tr.docChanged || cutCount(tr.doc) <= 1 || cutCount(tr.doc) <= cutCount(state.doc),
+      }),
+    ];
+  },
+});
+
 /** A YouTube or Vimeo player. Only allowlisted addresses are ever read or written. */
 export const Embed = Node.create({
   name: "embed",

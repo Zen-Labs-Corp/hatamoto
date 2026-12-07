@@ -1,0 +1,11 @@
+{
+  "name": "accessplug",
+  "version": "0.1.0",
+  "sdk": "^0.31",
+  "description": "QA fixture: an access provider that lists access options for the post editor. Use it through run-local.sh, which builds its plugin.wasm.",
+  "access_provider": true,
+  "cookies": ["s", "ref"],
+  "limits": { "hook_timeouts_ms": { "access.check": 1000 } },
+  "permissions": ["builder.data"],
+  "builder_sources": [{ "name": "access_options", "label": "Access options", "kind": "items" }]
+}

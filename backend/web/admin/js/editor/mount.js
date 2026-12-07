@@ -14,7 +14,7 @@ let kitPromise = null;
 export const loadKit = () => (kitPromise ??= Promise.all([import("@hm/editor/kit"), import("@hm/editor/fieldsview"), import("@hm/editor/slash"), import("@hm/editor/bubble")]).then(([kit, fields, slash, bubble]) => ({ ...kit, ...fields, slash, bubble })));
 
 // Blocks the page editor's rich text does not have nodes for.
-const SLASH_SKIP = new Set(["upload", "embed", "callout", "faq", "html"]);
+const SLASH_SKIP = new Set(["upload", "embed", "callout", "faq", "html", "cut"]);
 
 /**
  * The same quiet rich text as the blog editor: the toolbar stays mounted but hidden

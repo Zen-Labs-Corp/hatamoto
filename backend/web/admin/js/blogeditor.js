@@ -910,6 +910,10 @@ export class BlogEditor {
       pickImage: () => this.ed?.element.querySelector('[aria-label="Insert image from the library"]')?.click(),
       uploadImage: () => files.click(),
       askEmbed: () => ask.open("", () => this.ed.focus()),
+      refuseCut: () => {
+        this.notify("This entry already has a cut");
+        alertToast("This entry already has a cut");
+      },
     };
     const files = Object.assign(document.createElement("input"), { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", multiple: true, hidden: true });
     files.setAttribute("aria-hidden", "true");
@@ -931,7 +935,7 @@ export class BlogEditor {
         siteHosts: (this.body.dataset.hmSiteHosts ?? "").split(",").filter(Boolean),
         image: blocks.CaptionedImage,
         extensions: [
-          blocks.Callout, blocks.Faq, blocks.FaqItem, blocks.FaqQuestion, blocks.FaqAnswer, blocks.Embed, blocks.HtmlBlock, blocks.CurrentBlock,
+          blocks.Callout, blocks.Cut, blocks.Faq, blocks.FaqItem, blocks.FaqQuestion, blocks.FaqAnswer, blocks.Embed, blocks.HtmlBlock, blocks.CurrentBlock,
           paste.PasteClean,
           slash.SlashMenu.configure({ ctx }),
           bubble.BubbleMenu.configure({ ctx }),
@@ -950,6 +954,7 @@ export class BlogEditor {
           const extra = [
             add("Callout", "Callout", () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === "callout"), selectionRange(this.ed.editor), ctx)),
             add("FAQ block", "FAQ", () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === "faq"), selectionRange(this.ed.editor), ctx)),
+            add("Cut: readers without access stop here", "Cut", () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === "cut"), selectionRange(this.ed.editor), ctx)),
             add("Video embed", "Video", () => ctx.askEmbed()),
             add("Upload image", "Upload", () => ctx.uploadImage()),
           ];
