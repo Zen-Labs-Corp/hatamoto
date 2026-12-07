@@ -18,6 +18,9 @@
 # in /proc/net/tcp6 of the proxy container) and refuses unknown names: connection closed on port
 # 80 (curl 52), handshake refused on 443 with an unknown or no SNI (curl 35).
 #
+# The docs drift check also proves statically that every 443 block of the nginx and Apache
+# files and recipes carries the three TLS lines (the live rows below cannot: the images' OpenSSL
+# refuses TLS 1.0 and 1.1 by itself).
 # Every proxy must refuse TLS 1.0 and 1.1 (server alert) and accept 1.2 and 1.3. When the host
 # openssl cannot offer 1.0 or 1.1 the row prints SKIP, which does not fail the run; the 1.2 and
 # 1.3 rows are the positive controls and always count. The commented pre-1.19.4 nginx variant
@@ -69,6 +72,31 @@ block() {
     inb && keep { l = $0; if (substr(l, 1, ind) ~ /^ *$/) l = substr(l, ind + 1); print l }
     END { exit (n == 1 ? 0 : 2) }' "$1"
 }
+# tls_lines KIND FILE COUNT: every 443 server block (nginx: a server with a "listen ... 443"
+# line; Apache: a <VirtualHost *:443>) carries the three TLS lines below, and there are COUNT
+# of them. Static, because the images' OpenSSL refuses TLS 1.0/1.1 even without these lines.
+TLS_NGINX_P='ssl_protocols TLSv1.2 TLSv1.3;'
+TLS_NGINX_C='ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;'
+TLS_NGINX_H='ssl_prefer_server_ciphers off;'
+TLS_APACHE_P='SSLProtocol -all +TLSv1.2 +TLSv1.3'
+TLS_APACHE_C='SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305'
+TLS_APACHE_H='SSLHonorCipherOrder off'
+tls_lines() {
+  local kind=$1 file=$2 want=$3 p c h
+  if [ "$kind" = nginx ]; then p=$TLS_NGINX_P c=$TLS_NGINX_C h=$TLS_NGINX_H; else p=$TLS_APACHE_P c=$TLS_APACHE_C h=$TLS_APACHE_H; fi
+  awk -v kind="$kind" -v want="$want" -v p="$p" -v c="$c" -v h="$h" '
+    function close_block() { if (inb && is443) { n++; if (!(hp && hc && hh)) { bad++; printf "FAIL: %s: 443 block at line %d lacks a TLS line\n", FILENAME, start > "/dev/stderr" } } inb = 0 }
+    { line = $0; sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line) }
+    kind == "nginx" && line == "server {" { close_block(); inb = 1; is443 = hp = hc = hh = 0; start = NR }
+    kind == "apache" && line ~ /^<VirtualHost / { close_block(); inb = 1; hp = hc = hh = 0; start = NR; is443 = (line ~ /:443>$/) }
+    inb && kind == "nginx" && line ~ /^listen .*443( |;)/ { is443 = 1 }
+    inb && line == p { hp = 1 }
+    inb && line == c { hc = 1 }
+    inb && line == h { hh = 1 }
+    kind == "nginx" && /^}/ { close_block() }
+    kind == "apache" && line == "</VirtualHost>" { close_block() }
+    END { if (n != want) { printf "FAIL: %s: %d 443 blocks, want %d\n", FILENAME, n, want > "/dev/stderr"; exit 1 } exit (bad ? 1 : 0) }' "$file"
+}
 drift_check() {
   local d=${DOCS_OPERATE_DIR:-$root/docs/site/operate} page tag file
   while read -r page tag file; do
@@ -90,6 +118,24 @@ LIST
   sed '/^ *```nginx[ \t]*$/,/^ *```[ \t]*$/s/example\.com/example.org/' "$d/reverse-proxy-nginx.md" >"$w0/neg.md"
   block "$w0/neg.md" nginx | cmp -s - "$root/deploy/proxy/nginx/hatamoto.conf" && fail "drift check missed a changed byte"
   echo "ok: doc blocks equal deploy/proxy files"
+  # the TLS floor is in every 443 block of the files and of the no-domain recipes
+  tls_lines nginx "$root/deploy/proxy/nginx/hatamoto.conf" 3 || fail "nginx file: TLS lines"
+  tls_lines apache "$root/deploy/proxy/apache/hatamoto.conf" 3 || fail "Apache file: TLS lines"
+  block "$d/reverse-proxy-nginx.md" nginx-ip >"$w0/ip" || fail "nginx page: want exactly one \`\`\`nginx-ip block"
+  tls_lines nginx "$w0/ip" 1 || fail "nginx-ip recipe: TLS lines"
+  block "$d/reverse-proxy-apache.md" apache-ip >"$w0/ip" || fail "Apache page: want exactly one \`\`\`apache-ip block"
+  tls_lines apache "$w0/ip" 1 || fail "apache-ip recipe: TLS lines"
+  # self-test: dropping any one TLS line from the first 443 block must be caught
+  local pat
+  for pat in 'ssl_protocols' 'ssl_ciphers' 'ssl_prefer_server_ciphers'; do
+    sed "0,/^ *$pat /{/^ *$pat /d}" "$root/deploy/proxy/nginx/hatamoto.conf" >"$w0/neg.conf"
+    ! tls_lines nginx "$w0/neg.conf" 3 2>/dev/null || fail "TLS check missed a removed $pat line"
+  done
+  for pat in 'SSLProtocol' 'SSLCipherSuite' 'SSLHonorCipherOrder'; do
+    sed "0,/^ *$pat /{/^ *$pat /d}" "$root/deploy/proxy/apache/hatamoto.conf" >"$w0/neg.conf"
+    ! tls_lines apache "$w0/neg.conf" 3 2>/dev/null || fail "TLS check missed a removed $pat line"
+  done
+  echo "ok: every 443 block carries the TLS lines"
 }
 drift_check
 
