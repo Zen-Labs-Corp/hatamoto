@@ -585,6 +585,7 @@ func firstAttr(m map[string]any, keys ...string) string {
 // listItem is the card view of a listed entity. The excerpt falls back to the
 // start of attributes.content (tags stripped), so imported posts still get one.
 func listItem(e *entity.Entity, path string) render.RelatedItem {
+	e = entity.TeaserOf(e)
 	attrs := attrsForView(e.Attributes)
 	excerpt := firstAttr(attrs, excerptKeys...)
 	if excerpt == "" {
