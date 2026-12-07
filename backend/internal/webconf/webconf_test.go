@@ -447,7 +447,10 @@ func TestApacheListenForCustomPort(t *testing.T) {
 	if strings.Index(out, "Listen 8443") > strings.Index(out, "<VirtualHost") {
 		t.Error("Listen comes after the first <VirtualHost")
 	}
-	if n := strings.Count(gen("https://example.com:8443", "https://live.example.com:8443"), "Listen 8443"); n != 1 {
+	if want := "duplicate listeners.\nListen 8443\n"; !strings.Contains(out, want) {
+		t.Errorf("Listen 8443 lacks the remove-duplicates comment right above it\n%s", out)
+	}
+	if n := strings.Count(gen("https://example.com:8443", "https://live.example.com:8443"), "\nListen 8443\n"); n != 1 {
 		t.Errorf("shared port: Listen 8443 count = %d, want 1", n)
 	}
 	out = gen("https://example.com:8443", "https://live.example.com:8080")

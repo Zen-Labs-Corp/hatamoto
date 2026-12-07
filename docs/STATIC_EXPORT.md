@@ -438,7 +438,9 @@ Do not let certbot add its own redirect to this vhost: it would sit after the
 rewrite rules, and pages those rules answer would stay on plain HTTP.
 
 A site address with a port other than 80 or 443 gets a `Listen` line at the top
-of the file. The proxied paths come before your wildcard redirects, as in nginx,
+of the file. Apache refuses two `Listen` lines for the same port, so remove any
+existing `Listen` line for that port (for example `Listen 8443`) from `ports.conf` or another site file, or
+delete the generated one. The proxied paths come before your wildcard redirects, as in nginx,
 so a redirect such as `/api/*` never shadows a path Hatamoto answers. With
 `nocanon` the prefix paths reach Hatamoto exactly as the visitor sent them (the
 exact paths, such as `/search`, go without it, so that a query string does not

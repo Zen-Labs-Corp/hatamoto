@@ -106,6 +106,7 @@ func apache(in Input, rules []rule) string {
 			continue
 		}
 		seen[p] = true
+		w("# Remove any existing \"Listen %s\" (ports.conf or another vhost file): Apache refuses duplicate listeners.", p)
 		w("Listen %s", p)
 	}
 	w("<VirtualHost *:%s>", port)
