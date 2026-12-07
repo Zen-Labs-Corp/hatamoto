@@ -145,7 +145,8 @@ func apacheWrapper(serverRoot, modDir, state, vhosts string, port int) string {
 	b.WriteString("ServerRoot \"" + serverRoot + "\"\n")
 	b.WriteString("PidFile \"" + state + "/httpd.pid\"\nErrorLog \"" + state + "/error.log\"\n")
 	for _, m := range []string{"mpm_event", "unixd", "authz_core", "dir", "headers", "rewrite", "proxy", "proxy_http", "ssl"} {
-		b.WriteString("LoadModule " + m + "_module " + modDir + "/mod_" + m + ".so\n")
+		// Debian builds some of these in (mod_unixd): loading one is an error.
+		b.WriteString("<IfModule !" + m + "_module>\nLoadModule " + m + "_module " + modDir + "/mod_" + m + ".so\n</IfModule>\n")
 	}
 	b.WriteString("ServerName localhost\nListen 127.0.0.1:" + strconv.Itoa(port) + "\n")
 	b.WriteString(apacheLoopback(vhosts, port))
@@ -165,7 +166,8 @@ func dockerRun(timeout time.Duration, stdin string, args ...string) ([]byte, err
 	return cmd.CombinedOutput()
 }
 
-// TestApacheConfig runs httpd -t on both layouts: with a local Apache, else in
+// TestApacheConfig runs httpd -t on both layouts: with a local Apache binary (not
+// apachectl, which on some distributions ignores -f), else in
 // a container (the config goes in on stdin, so a confined docker needs no
 // mount). It skips when neither is there or the image cannot be fetched.
 func TestApacheConfig(t *testing.T) {
@@ -176,7 +178,7 @@ func TestApacheConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, name := range []string{"apachectl", "apache2", "httpd"} {
+	for _, name := range []string{"apache2", "httpd"} {
 		bin, err := exec.LookPath(name)
 		if err != nil {
 			continue
@@ -208,7 +210,7 @@ func TestApacheConfig(t *testing.T) {
 	}
 
 	if _, err := exec.LookPath("docker"); err != nil {
-		t.Skip("no apachectl, apache2, httpd or docker on PATH")
+		t.Skip("no apache2, httpd or docker on PATH")
 	}
 	if testing.Short() {
 		t.Skip("docker run skipped in -short mode")
