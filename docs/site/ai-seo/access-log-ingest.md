@@ -112,7 +112,7 @@ AGENT_LOG_INGEST=true
 AGENT_LOG_PATH=/var/log/caddy/example.access.log
 ```
 
-`AGENT_LOG_CADDY_PATH` still works as the older name. Older Hatamoto versions read only `AGENT_LOG_CADDY_PATH`, so keep it set too if you may roll back.
+`AGENT_LOG_CADDY_PATH` still works as the older name. Older Hatamoto versions read only `AGENT_LOG_CADDY_PATH`, so for Caddy the rollback-safe setup is to keep only `AGENT_LOG_CADDY_PATH` (with the Caddy format). Setting both variables works, but Hatamoto logs a warning on every start.
 
 The tailer starts at the end of the file, polls every second, and follows rotation by rename or truncation. It keeps no offset, so lines written while Hatamoto is down are not read. Add the secret too if you also want the HTTP endpoint. See [Reverse proxy and TLS](../operate/reverse-proxy-tls.md) for a complete Caddy setup.
 
@@ -126,6 +126,8 @@ If you prefer JSON, add this format and log to it:
 log_format hatamoto_json escape=json '{"ts":"$time_iso8601","remote_addr":"$remote_addr","cf_connecting_ip":"$http_cf_connecting_ip","method":"$request_method","uri":"$request_uri","status":$status,"bytes":$body_bytes_sent,"user_agent":"$http_user_agent"}';
 access_log /var/log/nginx/hatamoto.access.json hatamoto_json;
 ```
+
+This adds a second `access_log` that writes to its own file, so it does not duplicate lines in `access.log`. Do not point both `access_log` directives at the same file, or every request is written twice and counted as two hits.
 
 Then set the variables for the Hatamoto process, pointing at the JSON file written above:
 
@@ -145,7 +147,7 @@ On Debian and Ubuntu the default virtual host writes the `combined` format, whic
 CustomLog ${APACHE_LOG_DIR}/access.log combined
 ```
 
-To log the real client address behind Cloudflare, enable `mod_remoteip` (`RemoteIPHeader CF-Connecting-IP` plus `RemoteIPTrustedProxy` for the edge ranges) and log `%a`, which holds the restored address. The stock `combined` format logs `%h`, so define a variant that uses `%a` and log to it. Hatamoto reads it the same way, because the fields are positional:
+To log the real client address behind Cloudflare, enable `mod_remoteip` (`RemoteIPHeader CF-Connecting-IP` plus `RemoteIPTrustedProxy` for the edge ranges) and log `%a`, which holds the restored address. The stock `combined` format logs `%h`, so define a variant that uses `%a` and log to it. Replace the stock `CustomLog` line with the one below, or point the new line at a separate file. If both lines write to the same file, each request is written twice and Hatamoto counts double the hits. Hatamoto reads the new format the same way, because the fields are positional:
 
 ```apache
 LogFormat "%a %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" combined_remoteip
@@ -180,5 +182,5 @@ https://example.com/api/v1/public/agent-logs?header_X-Agent-Log-Secret=<secret>
 Verification trusts the IP stored with a hit. The server takes the rightmost untrusted `X-Forwarded-For` entry. If Cloudflare or another CDN sits in front of the site, that entry is the CDN's address, and real crawlers would look `spoofed`. Two things fix it:
 
 - **For the hits the server records itself**, set `HATAMOTO_TRUSTED_CDN=cloudflare` (see [Trusted CDN](../operate/configuration-reference.md#trusted-cdn)).
-- **For log feeds**, the log carries its own client address. Logpush's `ClientIP` is the original visitor. A Caddy line's `client_ip` is the visitor only if you have set `trusted_proxies` in Caddy to the CDN's ranges; otherwise it is the edge address. With the preset on, Hatamoto checks each Caddy address: when it is a Cloudflare edge address, it uses the logged `Cf-Connecting-Ip` request header instead, provided the header holds a valid non-edge address. If the line has no usable header, the hit is stored with an **empty IP** rather than the edge address, and verifies as `unverifiable`, never `spoofed`. Without the preset, Caddy addresses are taken as logged.
+- **For log feeds**, the log carries its own client address. Logpush's `ClientIP` is the original visitor. A Caddy line's `client_ip` is the visitor only if you have set `trusted_proxies` in Caddy to the CDN's ranges; otherwise it is the CDN's edge address, not the visitor's. With the preset on, Hatamoto checks each Caddy address: when it is a Cloudflare edge address, it uses the logged `Cf-Connecting-Ip` request header instead, provided the header holds a valid non-edge address. If the line has no usable header, the hit is stored with an **empty IP** rather than the edge address, and verifies as `unverifiable`, never `spoofed`. Without the preset, Caddy addresses are taken as logged.
 - **For nginx and Apache logs**, a combined line carries `$remote_addr` (nginx) or `%h` (Apache's stock format): the address the web server saw. For Apache, log `%a` instead of `%h` (see the Apache section) so `mod_remoteip` takes effect. Behind Cloudflare that is the edge, unless you set up nginx `real_ip` (`set_real_ip_from` plus `real_ip_header CF-Connecting-IP`) or Apache `mod_remoteip` (`RemoteIPHeader CF-Connecting-IP` plus `RemoteIPTrustedProxy`). With `HATAMOTO_TRUSTED_CDN=cloudflare`, an edge address in a combined line is stored as an empty IP: it cannot be verified, and it is never spoofed. The JSON format's `cf_connecting_ip` is used like Caddy's header, only when the logged address is an edge address.
