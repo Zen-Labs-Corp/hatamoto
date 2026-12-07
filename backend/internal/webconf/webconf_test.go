@@ -536,3 +536,31 @@ func TestApacheProxiedPathsBeforeWildcardRedirects(t *testing.T) {
 		t.Errorf("%d pass-through rules, want one per ProxyPass path (%d)", n, proxied)
 	}
 }
+
+func TestApacheProxyKeepsRawPath(t *testing.T) {
+	t.Parallel()
+	out, err := Generate(sameHostInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := out.Apache
+	if strings.Contains(a, "%{REQUEST_URI} [P") || strings.Contains(a, "[P,L]") {
+		t.Errorf("a [P] rule takes the decoded path:\n%s", a)
+	}
+	// the theme preview plus the fallback prefixes (.well-known, fonts, media, theme)
+	if n, c := strings.Count(a, "[P,NE,L]"), strings.Count(a, "RewriteCond %{THE_REQUEST}"); n != 5 || c != n {
+		t.Errorf("[P,NE,L] rules = %d, THE_REQUEST conditions = %d, want 5 each", n, c)
+	}
+	for _, l := range strings.Split(a, "\n") {
+		if strings.HasPrefix(l, "\tProxyPass") && !strings.HasSuffix(l, " nocanon") {
+			t.Errorf("ProxyPass line without nocanon: %q", l)
+		}
+	}
+	live, err := Generate(liveOriginInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "ProxyPass / http://127.0.0.1:8090/ flushpackets=on nocanon"; !strings.Contains(live.Apache, want) {
+		t.Errorf("missing %q", want)
+	}
+}

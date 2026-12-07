@@ -78,6 +78,13 @@ func apache(in Input, rules []rule) string {
 		w("\tRequestHeader set X-Forwarded-Proto \"expr=%%{REQUEST_SCHEME}\"")
 	}
 	upstream := "http://" + in.Upstream
+	// rawPath is the last condition of every [P] rule: %{REQUEST_URI} is decoded, so
+	// %3F and %25 would reach Hatamoto as ? and % (and Apache 2.4.60+ refuses a ?
+	// from a decoded path). THE_REQUEST has the path as the client sent it, origin
+	// or absolute form; NE keeps mod_proxy from encoding it again (proxy-nocanon).
+	rawPath := func() {
+		w("\tRewriteCond %%{THE_REQUEST} \"^\\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\\s]*)\"")
+	}
 
 	w("# Static site published by Hatamoto: %s is served from disk.", in.Root)
 	if in.Live == "" {
@@ -136,11 +143,13 @@ func apache(in Input, rules []rule) string {
 		// A theme preview is a query or a cookie on any page: pass it to Hatamoto.
 		w("\tRewriteCond %%{QUERY_STRING} (^|&)%s=[^&] [OR]", previewName)
 		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;]", previewName)
-		w("\tRewriteRule ^ %s%%{REQUEST_URI} [P,L]", upstream)
+		rawPath()
+		w("\tRewriteRule ^ %s%%1 [P,NE,L]", upstream)
 		for _, p := range in.Proxy {
 			if p.Fallback { // the file when the folder has it, else Hatamoto
 				w("\tRewriteCond %%{DOCUMENT_ROOT}%%{REQUEST_URI} !-f")
-				w("\tRewriteRule ^%s %s%%{REQUEST_URI} [P,L]", regexp.QuoteMeta(p.Path), upstream)
+				rawPath()
+				w("\tRewriteRule ^%s %s%%1 [P,NE,L]", regexp.QuoteMeta(p.Path), upstream)
 			}
 		}
 		// Stop rewriting on the ProxyPass paths, so that a wildcard redirect below
@@ -159,9 +168,10 @@ func apache(in Input, rules []rule) string {
 			if p.Fallback {
 				continue
 			}
-			stream := ""
+			// nocanon: pass the path as sent (mod_proxy uses the decoded one when the raw path does not match)
+			stream := " nocanon"
 			if strings.HasPrefix(p.Path, "/mcp") { // MCP answers with a stream
-				stream = " flushpackets=on"
+				stream = " flushpackets=on nocanon"
 			}
 			switch {
 			case p.Locale:
@@ -188,7 +198,7 @@ func apache(in Input, rules []rule) string {
 			w("\tLimitRequestBody %d", in.MaxBodyMB<<20)
 		}
 		adminLimit()
-		w("\tProxyPass / %s/ flushpackets=on", upstream)
+		w("\tProxyPass / %s/ flushpackets=on nocanon", upstream)
 		w("</VirtualHost>")
 	}
 	return b.String()

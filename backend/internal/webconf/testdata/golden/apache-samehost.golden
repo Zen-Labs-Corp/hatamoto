@@ -40,15 +40,20 @@
 	RewriteRule ^/promo$ https://example.com/offers?src=old [R=302,L]
 	RewriteCond %{QUERY_STRING} (^|&)hm_theme_preview=[^&] [OR]
 	RewriteCond %{HTTP_COOKIE} (^|;\s*)hm_theme_preview=[^;]
-	RewriteRule ^ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\s]*)"
+	RewriteRule ^ http://127.0.0.1:8090%1 [P,NE,L]
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
-	RewriteRule ^/\.well-known/ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\s]*)"
+	RewriteRule ^/\.well-known/ http://127.0.0.1:8090%1 [P,NE,L]
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
-	RewriteRule ^/fonts/ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\s]*)"
+	RewriteRule ^/fonts/ http://127.0.0.1:8090%1 [P,NE,L]
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
-	RewriteRule ^/media/ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\s]*)"
+	RewriteRule ^/media/ http://127.0.0.1:8090%1 [P,NE,L]
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
-	RewriteRule ^/theme/ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\s]*)"
+	RewriteRule ^/theme/ http://127.0.0.1:8090%1 [P,NE,L]
 	RewriteRule ^/-/ - [L]
 	RewriteRule ^/admin$ - [L]
 	RewriteRule ^/admin/ - [L]
@@ -69,23 +74,23 @@
 	RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)/amp$ /articles/$1 [R=301,L]
 	RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/$1 [R=308,L]
 	# skipped: /gone /elsewhere 410
-	ProxyPass /-/ http://127.0.0.1:8090/-/
-	ProxyPassMatch ^(/admin)$ http://127.0.0.1:8090$1
-	ProxyPass /admin/ http://127.0.0.1:8090/admin/
-	ProxyPassMatch ^(/api-public)$ http://127.0.0.1:8090$1
-	ProxyPass /api-public/ http://127.0.0.1:8090/api-public/
-	ProxyPass /api/ http://127.0.0.1:8090/api/
-	ProxyPass /auth/ http://127.0.0.1:8090/auth/
-	ProxyPass /f/ http://127.0.0.1:8090/f/
-	ProxyPass /forms/ http://127.0.0.1:8090/forms/
-	ProxyPassMatch ^(/mcp)$ http://127.0.0.1:8090$1 flushpackets=on
-	ProxyPass /mcp/ http://127.0.0.1:8090/mcp/ flushpackets=on
-	ProxyPass /p/ http://127.0.0.1:8090/p/
-	ProxyPass /plugin-ui/ http://127.0.0.1:8090/plugin-ui/
-	ProxyPass /preview/ http://127.0.0.1:8090/preview/
-	ProxyPassMatch ^(/search)$ http://127.0.0.1:8090$1
-	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1
-	ProxyPassMatch ^(/theme/assets/hm-live\.js)$ http://127.0.0.1:8090$1
+	ProxyPass /-/ http://127.0.0.1:8090/-/ nocanon
+	ProxyPassMatch ^(/admin)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPass /admin/ http://127.0.0.1:8090/admin/ nocanon
+	ProxyPassMatch ^(/api-public)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPass /api-public/ http://127.0.0.1:8090/api-public/ nocanon
+	ProxyPass /api/ http://127.0.0.1:8090/api/ nocanon
+	ProxyPass /auth/ http://127.0.0.1:8090/auth/ nocanon
+	ProxyPass /f/ http://127.0.0.1:8090/f/ nocanon
+	ProxyPass /forms/ http://127.0.0.1:8090/forms/ nocanon
+	ProxyPassMatch ^(/mcp)$ http://127.0.0.1:8090$1 flushpackets=on nocanon
+	ProxyPass /mcp/ http://127.0.0.1:8090/mcp/ flushpackets=on nocanon
+	ProxyPass /p/ http://127.0.0.1:8090/p/ nocanon
+	ProxyPass /plugin-ui/ http://127.0.0.1:8090/plugin-ui/ nocanon
+	ProxyPass /preview/ http://127.0.0.1:8090/preview/ nocanon
+	ProxyPassMatch ^(/search)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPassMatch ^(/theme/assets/hm-live\.js)$ http://127.0.0.1:8090$1 nocanon
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
 	RewriteRule ^(.*[^/])$ $1/index.html [L]

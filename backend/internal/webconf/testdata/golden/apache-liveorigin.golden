@@ -57,5 +57,5 @@
 	<Location /admin/>
 		LimitRequestBody 314572800
 	</Location>
-	ProxyPass / http://127.0.0.1:8090/ flushpackets=on
+	ProxyPass / http://127.0.0.1:8090/ flushpackets=on nocanon
 </VirtualHost>
