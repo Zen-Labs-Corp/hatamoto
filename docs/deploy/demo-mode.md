@@ -173,7 +173,9 @@ refused):
    reads. `DATABASE_URL` must have the form
    `postgresql://USER:PASSWORD@127.0.0.1:<pgport>/hatamoto_demo_<name>_template?sslmode=disable`; the seed
    refuses anything else, so keep `@ / ? #` out of the password. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
-   `note:` on stderr for what it skipped. Stop the server.
+   `note:` on stderr for what it skipped. The hotel seed also reads `deploy/demo/hotel/pages.json` and uploads
+   `deploy/demo/hotel/media/*.jpg`, so the source copy on the machine must include that folder and the seed
+   needs python3. `MEDIA_MAX_SIZE_MB` must be at least the largest photo (each is under 200 KB; the example env sets 2). Stop the server.
 6. Remove the temporary `pg_hba.conf` line and reload.
 7. Run the first reset by hand, then enable the timer and its drop-in, and the weekly rebuild timer
    (below).
@@ -275,6 +277,19 @@ and `linus`, because the plugin allows three sign-ups an hour per address. The s
 while it posts and puts the old value back on every way out, and it pins item 1, the welcome item. A
 refused or misnumbered story ends the seed with an error, so a weekly rebuild then keeps the old template.
 The pace between writes is `HN_SEED_PAUSE` seconds (default 2).
+
+## What the hotel demo shows
+
+The hotel template is Kumo Ryokan, a fictional Japanese inn: its name, address, phone number and email are made
+up (the email uses the reserved `.example` domain). It has three room types of six rooms each, 18 in all, so a few
+abandoned holds never empty it, one flexible rate paid at the inn, and five bookings made on the public pages at
+dates counted from the build day. The weekly rebuild keeps them in the future. One guest has completed online
+check-in from the link on the confirmation page.
+
+The page copy is `deploy/demo/hotel/pages.json`. The photos are in `deploy/demo/hotel/media/`; each keeps its own
+licence, listed with its author and source in `media/NOTICE.md`, and none is covered by the repository's licence.
+The seed uploads them through the admin, writes the pages through the REST API with a short-lived key and revokes
+that key before it ends. It stops with an error when a photo does not show, so a rebuild then keeps the old template.
 
 What the `hn` and `hotel` demos cannot show: paid checkout (the hotel's rate plan is pay at the hotel,
 and a demo makes no outbound request, so no payment keys are set).

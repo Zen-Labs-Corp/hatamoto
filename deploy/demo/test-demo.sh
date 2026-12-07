@@ -5,11 +5,28 @@
 #   second run, refusals), isolation of the demo roles from a stand-in main database, the unit
 #   files, and the Caddy block (validate + live headers).
 # Needs PG_BIN (initdb, pg_ctl, psql), Go (or HATAMOTO_BIN), caddy (REAL_CADDY) and python3.
+# Before that, without PG_BIN, it also checks the demos' data files (JSON, pitch limits, the hotel photos' credits and size).
 # Without PG_BIN it prints a note and exits 0. Env: PG_BIN, HATAMOTO_BIN, REAL_CADDY, PGPORT_T (55951), APP_PORT (18192).
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
 for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
+python3 - "$here" <<'PY' || { echo "FAIL demo data files"; exit 1; }
+import json, os, sys
+here = sys.argv[1]
+for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json"):
+    json.load(open(os.path.join(here, f), encoding="utf-8"))
+for f in ("hn/pitch.json", "hotel/pitch.json"):
+    for k, v in json.load(open(os.path.join(here, f), encoding="utf-8")).items():
+        assert len(v["body"]) <= 400 and len(v.get("title", "")) <= 80, (f, k)
+m = os.path.join(here, "hotel/media")
+notice = open(os.path.join(m, "NOTICE.md"), encoding="utf-8").read()
+jpgs = sorted(x for x in os.listdir(m) if x.endswith(".jpg"))
+assert jpgs and all("| %s |" % x in notice for x in jpgs), "a photo has no NOTICE.md row"
+assert all(os.path.getsize(os.path.join(m, x)) <= 200_000 for x in jpgs), "a photo is over 200 KB"
+assert sum(os.path.getsize(os.path.join(m, x)) for x in jpgs) < 2_000_000, "the photos exceed 2 MB"
+print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget")
+PY
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
 CADDY=${REAL_CADDY:-$(command -v caddy || true)}
