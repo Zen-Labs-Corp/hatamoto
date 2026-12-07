@@ -150,3 +150,17 @@ func TestRedirectsRejectUnsafeTargets(t *testing.T) {
 }
 
 func strconvQuote(s string) string { return strconv.Quote(s) }
+
+func TestJSONUnknownVisibilityIsPaid(t *testing.T) {
+	for vis, want := range map[string]string{"": "public", "public": "public", "filter": "paid", "Members-Only": "paid"} {
+		exp := &Export{}
+		p := jsonToPost(exp, jsonPost{ID: "1", Title: "T", Slug: "t", HTML: "<p>x</p>", Status: "published", PublishedAt: "2025-01-01T00:00:00Z", Visibility: vis},
+			func(s string) string { return s }, nil, nil, nil, nil, nil, nil)
+		if p.Access.Level != want {
+			t.Errorf("visibility %q -> %q, want %q", vis, p.Access.Level, want)
+		}
+		if warned := len(exp.Warnings) > 0; warned != (want == "paid") {
+			t.Errorf("visibility %q: warnings %v", vis, exp.Warnings)
+		}
+	}
+}

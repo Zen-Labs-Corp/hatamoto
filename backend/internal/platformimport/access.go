@@ -92,15 +92,16 @@ func quoteList(names []string) string {
 }
 
 // zipAudience maps the audience column of an export zip. ok is false for an
-// unknown value (the post is then public and the reader warns).
+// unknown value (the post is then paid and the reader warns: a body made
+// public by mistake cannot be taken back).
 func zipAudience(v string) (a Access, ok bool) {
 	switch strings.ToLower(strings.TrimSpace(v)) {
-	case "everyone":
+	case "", "everyone":
 		return Access{Level: "public"}, true
 	case "only_free":
 		return Access{Level: "members"}, true
 	case "only_paid", "founding":
 		return Access{Level: "paid"}, true
 	}
-	return Access{Level: "public"}, false
+	return Access{Level: "paid"}, false
 }

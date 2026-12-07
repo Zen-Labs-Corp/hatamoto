@@ -92,7 +92,7 @@ func zipPost(a *Archive, exp *Export, rec []string, pid string, get func([]strin
 		p.Access = aud
 	} else {
 		p.Access = aud
-		exp.Warnings = append(exp.Warnings, fmt.Sprintf("%s: unknown audience %q, imported as public", p.Title, get(rec, "audience")))
+		exp.Warnings = append(exp.Warnings, fmt.Sprintf("%s: unknown audience %q, imported as paid", p.Title, get(rec, "audience")))
 	}
 	if strings.EqualFold(get(rec, "is_published"), "true") {
 		if t, ok := parseTime(get(rec, "post_date")); ok {

@@ -78,13 +78,13 @@ func TestAccessAttrLongTierSlug(t *testing.T) {
 }
 
 func TestZipAudience(t *testing.T) {
-	for in, want := range map[string]string{"everyone": "public", "only_free": "members", "only_paid": "paid", "founding": "paid", "ONLY_PAID": "paid"} {
+	for in, want := range map[string]string{"everyone": "public", "": "public", "only_free": "members", "only_paid": "paid", "founding": "paid", "ONLY_PAID": "paid"} {
 		a, ok := zipAudience(in)
 		if !ok || a.Level != want {
 			t.Fatalf("%s -> %v %v", in, a, ok)
 		}
 	}
-	if a, ok := zipAudience("vip"); ok || a.Level != "public" {
+	if a, ok := zipAudience("vip"); ok || a.Level != "paid" {
 		t.Fatalf("unknown -> %v %v", a, ok)
 	}
 }

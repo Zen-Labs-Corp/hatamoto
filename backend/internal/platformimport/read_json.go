@@ -248,8 +248,11 @@ func jsonToPost(exp *Export, jp jsonPost, fill func(string) string, tags map[fle
 			p.Access = Access{Level: "paid"}
 			exp.Warnings = append(exp.Warnings, p.Title+": visible to tiers but no tier is named in the export, imported as paid")
 		}
-	default:
+	case "", "public":
 		p.Access = Access{Level: "public"}
+	default:
+		p.Access = Access{Level: "paid"}
+		exp.Warnings = append(exp.Warnings, fmt.Sprintf("%s: unknown visibility %q, imported as paid", p.Title, jp.Visibility))
 	}
 	if strings.TrimSpace(p.HTML) == "" {
 		p.Status = StatusDraft

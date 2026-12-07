@@ -104,7 +104,7 @@ func TestZipReaderMissingBodyIsDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := exp.Posts[0]
-	if p.Status != StatusDraft || len(p.OldPaths) != 0 || p.Access.Level != "public" || len(exp.Warnings) != 2 {
+	if p.Status != StatusDraft || len(p.OldPaths) != 0 || p.Access.Level != "paid" || len(exp.Warnings) != 2 {
 		t.Fatalf("post = %+v, warnings = %v", p, exp.Warnings)
 	}
 }
