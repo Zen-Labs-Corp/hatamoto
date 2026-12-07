@@ -379,12 +379,14 @@ the admin has its own policy.
 
 #### Apache
 
-Save this as `/etc/apache2/sites-available/example.com.conf`, then run
+This needs Apache 2.4.39 or newer: older versions keep a doubled slash in the
+path (the hidden-file rules cover it too, but the other fixes depend on the
+newer behaviour). Save this as `/etc/apache2/sites-available/example.com.conf`, then run
 `a2enmod ssl rewrite proxy proxy_http headers` and `a2ensite example.com`, and
 reload Apache.
 
 ```
-# Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
+# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
 <VirtualHost *:80>
 	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
 	# SSLEngine on
@@ -407,16 +409,21 @@ reload Apache.
 	DirectoryIndex index.html
 	ErrorDocument 404 /404.html
 	ProxyPreserveHost On
+	ProxyAddHeaders Off
+	RequestHeader unset X-Forwarded-Host
+	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
 	RewriteEngine On
-	RewriteRule ^/_redirects$ - [R=404,L]
-	RewriteRule ^/\.hatamoto-static\.json$ - [R=404,L]
+	RewriteRule ^/+_redirects$ - [R=404,L]
+	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
-	ProxyPass /forms/ http://127.0.0.1:8090/forms/
+	RewriteRule ^/forms/ - [L]
+	# ... the same for the other paths, then the wildcard redirects
+	ProxyPass /forms/ http://127.0.0.1:8090/forms/ nocanon
 	# ... the same line for /-/, /f/, /p/, /api/, /auth/, /plugin-ui/,
 	# /preview/, the admin path, and ProxyPassMatch for /mcp, /search
 	# and /theme/assets/hm-live.js
-	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1
+	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1 nocanon
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
 	RewriteRule ^(.*[^/])$ $1/index.html [L]
@@ -429,6 +436,13 @@ HTTP on 443. Run `certbot --apache --no-redirect` if you want it to write them,
 and add the separate `*:80` vhost that only redirects (the commented lines).
 Do not let certbot add its own redirect to this vhost: it would sit after the
 rewrite rules, and pages those rules answer would stay on plain HTTP.
+
+A site address with a port other than 80 or 443 gets a `Listen` line at the top
+of the file. The proxied paths come before your wildcard redirects, as in nginx,
+so a redirect such as `/api/*` never shadows a path Hatamoto answers. With
+`nocanon` the paths reach Hatamoto exactly as the visitor sent them. Apache does
+not pass `X-Forwarded-Host` (the config removes any the client sent): Hatamoto
+reads the host from `Host`.
 
 The generated config is longer: it lists every path, sets the full header set
 inside `<Directory>` (so only on files Apache serves), limits request bodies,
