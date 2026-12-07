@@ -179,7 +179,7 @@ done
 pass "apache: catch-all, TLS floor, hidden-file block, IncludeOptional before ProxyPass"
 
 # --- helpers: body limit formula, cipher constant, version compare
-for pair in 10:261 191:261 192:262 300:406 :261 abc:261 0:261; do
+for pair in 10:261 191:261 192:262 300:406 :261 abc:261 0:261 00:261 08:261 010:261 0300:406 0192:262; do
   [ "$(pure fb_proxy_body_mb "${pair%%:*}")" = "${pair##*:}" ] || fail "fb_proxy_body_mb ${pair%%:*}: want ${pair##*:}"
 done
 # shellcheck disable=SC2016 # the single-quoted script expands in the child shell

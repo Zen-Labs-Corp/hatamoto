@@ -21,6 +21,8 @@ PROXY_DEFAULT_CERT=_default # /etc/ssl/hatamoto/_default: throwaway pair of the 
 fb_proxy_body_mb() {
   pbm_m="$1"
   case "$pbm_m" in "" | *[!0-9]* | 0) pbm_m=10 ;; esac
+  pbm_m=${pbm_m#"${pbm_m%%[!0]*}"} # leading zeros are decimal, not octal, and 08 is no arithmetic
+  [ -n "$pbm_m" ] || pbm_m=10
   pbm_mcp=$(((pbm_m * 4 + 2) / 3 + 1))
   [ "$pbm_mcp" -ge 256 ] || pbm_mcp=256
   echo $((pbm_mcp + 5))
