@@ -26,6 +26,11 @@ for my $p (@paths) {
 }
 `
 
+// waitForLastUpstreamLine polls up to 10s for the stub's log line of the last
+// proxied probe (/api/x): the stub logs after it has answered, so the line can
+// trail the probe's own output.
+const waitForLastUpstreamLine = `i=0; while ! grep -q "GET /api/x " /tmp/up.log 2>/dev/null; do i=$((i+1)); [ $i -gt 100 ] && break; sleep 0.1; done`
+
 // TestApacheRequests starts the generated vhost in a container with a stub
 // Hatamoto (a second vhost that logs the request line and the forwarded
 // headers) and sends raw requests: what httpd -t cannot show.
@@ -59,7 +64,7 @@ func TestApacheRequests(t *testing.T) {
 		"Listen 127.0.0.1:8091\n<VirtualHost 127.0.0.1:8091>\n\tDocumentRoot /tmp\n" +
 		"\tCustomLog /tmp/up.log \"%r|XFH=%{X-Forwarded-Host}i|XFF=%{X-Forwarded-For}i\"\n</VirtualHost>\n"
 	script := "mkdir -p '" + root + "' && echo ok > '" + root + "/index.html' && cat > /tmp/hm.conf && " +
-		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && sleep 1 && echo '--- up.log' && cat /tmp/up.log"
+		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && " + waitForLastUpstreamLine + " && echo '--- up.log' && cat /tmp/up.log"
 
 	// --rm does not survive a killed docker client, and a confined docker cannot
 	// write a --cidfile: tag the container with a label unique to this run and
