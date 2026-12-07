@@ -170,10 +170,12 @@ Install Apache on the host and use the file above unchanged, with Hatamoto's por
 2. The official `httpd` image has no `a2enmod`, so build a small image that turns the modules on and includes the file. Save this as `Dockerfile.apache`:
 
    ```dockerfile
-   FROM httpd:2.4
+   FROM httpd:2.4.71
    RUN for m in ssl socache_shmcb proxy proxy_http headers deflate filter; do sed -i "s|^#\(LoadModule ${m}_module \)|\1|" /usr/local/apache2/conf/httpd.conf; done
    RUN printf 'Listen 443\nServerName example.com\nInclude conf/extra/hatamoto.conf\n' >> /usr/local/apache2/conf/httpd.conf
    ```
+
+   The tag is the version this page is tested with; move to a newer one deliberately.
 
 3. Get the certificate on the host, with certbot's `--standalone` or `--webroot` mode in place of `--apache`, for the same two names. Then add Apache to `production.yml` and stop publishing Hatamoto's port:
 
@@ -195,15 +197,28 @@ Install Apache on the host and use the file above unchanged, with Hatamoto's por
          - "443:443"
        volumes:
          - ./hatamoto.conf:/usr/local/apache2/conf/extra/hatamoto.conf:ro
+         - ./hatamoto.d:/etc/apache2/hatamoto.d:ro
          - /etc/letsencrypt:/etc/letsencrypt:ro
+       networks:
+         default:
+           ipv4_address: 172.30.0.10
+
+   networks:
+     default:
+       ipam:
+         config:
+           - subnet: 172.30.0.0/24
    ```
 
    The `depends_on` entry restarts Apache whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
 
-4. Apache connects from the Compose network, so trust that network. Read its range and set it as `HATAMOTO_TRUSTED_PROXIES` under the `hatamoto` service `environment:`:
+4. Apache connects from its fixed address on the Compose network, so trust only that address: set `HATAMOTO_TRUSTED_PROXIES: 172.30.0.10` under the `hatamoto` service `environment:`. Do not trust the whole network: any other container on it could then forge `X-Forwarded-For`. Pick a subnet that no other network on the host uses. Compose applies it only when it creates the network, so if the stack already runs, run `docker compose -f docker-compose.yml -f production.yml down` once first.
 
-   ```bash
-   docker network inspect <project>_default --format '{{(index .IPAM.Config 0).Subnet}}'
+   ```yaml
+   services:
+     hatamoto:
+       environment:
+         HATAMOTO_TRUSTED_PROXIES: 172.30.0.10
    ```
 
 5. Start it, and reload Apache after each certificate renewal with a deploy hook in `/etc/letsencrypt/renewal-hooks/deploy/`:
@@ -272,6 +287,8 @@ Optionally, make Apache's own access log show the visitor. Add these lines to th
 LogFormat "%{CF-Connecting-IP}i %h %t \"%r\" %>s %b" visitor
 CustomLog ${APACHE_LOG_DIR}/hatamoto.log visitor
 ```
+
+`CF-Connecting-IP` is a request header: unless only Cloudflare can reach this server, a client that connects directly can write any address into this log column. Admit only Cloudflare (firewall or Authenticated Origin Pulls), see [Behind Cloudflare](reverse-proxy-tls.md#behind-cloudflare).
 
 `mod_remoteip` also works for this, with one effect to know about: when the connecting address is in `RemoteIPTrustedProxy`, Apache logs the restored visitor in `%h` and `%a`, and the `X-Forwarded-For` header it sends to the backend carries that visitor address instead of the Cloudflare edge address (the address Apache appends to `X-Forwarded-For` was tested with Apache 2.4, `mod_proxy` and `RemoteIPHeader CF-Connecting-IP`). When the connecting address is not trusted, the header is ignored and `X-Forwarded-For` carries the connecting address. See [Access-log ingest](../ai-seo/access-log-ingest.md#tailing-an-apache-log).
 
