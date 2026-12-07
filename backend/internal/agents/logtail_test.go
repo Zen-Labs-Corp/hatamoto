@@ -37,6 +37,16 @@ func caddyLineFor(path string, status int) string {
 		`","headers":{"User-Agent":["GPTBot/1.2"]}},"status":` + itoa(status) + `,"size":1,"duration":0.01}` + "\n"
 }
 
+func combinedLineFor(path string, status int) string {
+	return `203.0.113.9 - - [` + time.Now().Format("02/Jan/2006:15:04:05 -0700") + `] "GET ` + path + ` HTTP/1.1" ` +
+		itoa(status) + ` 1 "-" "GPTBot/1.2"` + "\n"
+}
+
+func proxyJSONLineFor(path string, status int) string {
+	return `{"ts":"` + time.Now().Format(time.RFC3339) + `","remote_addr":"203.0.113.9","cf_connecting_ip":"","method":"GET","uri":"` +
+		path + `","status":` + itoa(status) + `,"bytes":1,"user_agent":"GPTBot/1.2"}` + "\n"
+}
+
 func itoa(n int) string {
 	s := ""
 	for ; n > 0; n /= 10 {
@@ -59,9 +69,14 @@ func appendTo(t *testing.T, path, s string) {
 
 func startTestTailer(t *testing.T, path string) (*tailRecorder, context.CancelFunc, *Tailer) {
 	t.Helper()
+	return startTestTailerFormat(t, path, "")
+}
+
+func startTestTailerFormat(t *testing.T, path string, f LogFormat) (*tailRecorder, context.CancelFunc, *Tailer) {
+	t.Helper()
 	rec := &tailRecorder{}
 	ctx, cancel := context.WithCancel(context.Background())
-	tl := &Tailer{path: path, rec: rec, logger: discard, poll: 10 * time.Millisecond}
+	tl := &Tailer{path: path, format: f, rec: rec, logger: discard, poll: 10 * time.Millisecond}
 	tl.start(ctx)
 	t.Cleanup(func() { cancel(); tl.Wait() })
 	return rec, cancel, tl
@@ -128,6 +143,46 @@ func TestTailerRotation(t *testing.T) {
 	waitPaths(t, rec, "/media/1.png", "/media/2.png")
 	appendTo(t, path, caddyLineFor("/media/3.png", 200))
 	waitPaths(t, rec, "/media/1.png", "/media/2.png", "/media/3.png")
+}
+
+func TestTailerRotationCombined(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "access.log")
+	appendTo(t, path, "")
+	rec, _, _ := startTestTailer(t, path)
+	time.Sleep(60 * time.Millisecond)
+	appendTo(t, path, combinedLineFor("/media/1.png", 200))
+	appendTo(t, path, proxyJSONLineFor("/media/2.png", 200))
+	waitPaths(t, rec, "/media/1.png", "/media/2.png")
+
+	if err := os.Rename(path, filepath.Join(dir, "access.log.1")); err != nil {
+		t.Fatal(err)
+	}
+	appendTo(t, path, combinedLineFor("/media/3.png", 200)) // new file, read from its start
+	waitPaths(t, rec, "/media/1.png", "/media/2.png", "/media/3.png")
+	appendTo(t, path, proxyJSONLineFor("/media/4.png", 200))
+	waitPaths(t, rec, "/media/1.png", "/media/2.png", "/media/3.png", "/media/4.png")
+}
+
+func TestTailerMixedAuto(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "access.log")
+	appendTo(t, path, "")
+	rec, _, _ := startTestTailer(t, path)
+	time.Sleep(60 * time.Millisecond)
+	appendTo(t, path, combinedLineFor("/media/c.png", 200))
+	appendTo(t, path, proxyJSONLineFor("/media/j.png", 200))
+	appendTo(t, path, caddyLineFor("/media/k.png", 200))
+	waitPaths(t, rec, "/media/c.png", "/media/j.png", "/media/k.png")
+}
+
+func TestTailerCaddyFormatSkipsCombined(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "access.log")
+	appendTo(t, path, "")
+	rec, _, _ := startTestTailerFormat(t, path, LogFormatCaddy)
+	time.Sleep(60 * time.Millisecond)
+	appendTo(t, path, combinedLineFor("/media/c.png", 200))
+	appendTo(t, path, caddyLineFor("/media/k.png", 200))
+	waitPaths(t, rec, "/media/k.png")
 }
 
 func TestTailerTruncation(t *testing.T) {

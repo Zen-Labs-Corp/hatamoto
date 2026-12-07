@@ -1142,7 +1142,7 @@ func (s *Server) Start() error {
 	// Optional Caddy access-log tailer: dark unless AGENT_LOG_INGEST is on and
 	// a path is set. Read-only; the file need not exist yet.
 	if s.cfg.AgentAnalytics.LogIngestEnabled && s.cfg.AgentAnalytics.CaddyLogPath != "" && s.agentWriter != nil {
-		s.agentLogTailer = agents.StartTailer(s.lifecycleCtx, s.cfg.AgentAnalytics.CaddyLogPath, s.agentWriter, s.logger)
+		s.agentLogTailer = agents.StartTailer(s.lifecycleCtx, s.cfg.AgentAnalytics.CaddyLogPath, agents.LogFormatCaddy, s.agentWriter, s.logger)
 	}
 
 	// Plugin hook actions run under the same lifecycle context.
