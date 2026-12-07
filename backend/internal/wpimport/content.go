@@ -59,12 +59,18 @@ var (
 	knownShortcodes = map[string]bool{"gallery": true, "caption": true, "embed": true, "audio": true, "video": true, "playlist": true, "wpforms": true}
 )
 
+// elConClassRe finds "e-con" as a class token of a class attribute: prose such
+// as "an e-consultation" is not an Elementor container.
+var elConClassRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`class=["'](?:[^"']*\s)?e-con(?:\s|["'])`)
+})
+
 // builderMarkers maps a page builder to substrings of its markup or shortcodes.
 var builderMarkers = []struct {
 	Name    string
 	Markers []string
 }{
-	{"Elementor", []string{"data-elementor-type", `class="elementor`, "elementor-section", "elementor-widget", "_elementor_data", " e-con", "elementor-element"}},
+	{"Elementor", []string{"data-elementor-type", `class="elementor`, "elementor-section", "elementor-widget", "_elementor_data", "elementor-element", "e-con-boxed", "e-con-full", "e-parent"}},
 	{"Divi", []string{"et_pb_", "et-boc", "et_builder"}},
 	{"WPBakery", []string{"vc_row", "wpb_wrapper", "vc_column", "[vc_"}},
 	{"Avada", []string{"fusion-builder", "fusion_builder", "[fusion_"}},
@@ -90,11 +96,12 @@ var formMarkers = []struct {
 func DetectBuilders(s string) []string {
 	var out []string
 	for _, b := range builderMarkers {
+		found := b.Name == "Elementor" && elConClassRe().MatchString(s)
 		for _, m := range b.Markers {
-			if strings.Contains(s, m) {
-				out = append(out, b.Name)
-				break
-			}
+			found = found || strings.Contains(s, m)
+		}
+		if found {
+			out = append(out, b.Name)
 		}
 	}
 	return out

@@ -162,3 +162,22 @@ func TestElementorUnresolvedMediaIsLeftOut(t *testing.T) {
 		t.Errorf("note %q", res.Note)
 	}
 }
+
+func TestDetectElementorContainerMarker(t *testing.T) {
+	for in, want := range map[string]bool{
+		`<p>Book an e-consultation or sign the e-contract</p>`: false,
+		`<p>we love e-con tent</p>`:                            false,
+		`<div class="e-con e-parent" data-id="1">x</div>`:      true,
+		`<div class="foo e-con">x</div>`:                       true,
+		`<div class='e-con'>x</div>`:                           true,
+		`<div class="e-con-boxed">x</div>`:                     true,
+	} {
+		got := false
+		for _, b := range DetectBuilders(in) {
+			got = got || b == "Elementor"
+		}
+		if got != want {
+			t.Errorf("%q: Elementor=%v, want %v", in, got, want)
+		}
+	}
+}
