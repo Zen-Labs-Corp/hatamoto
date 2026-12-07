@@ -86,3 +86,24 @@ func TestElementorNestedWidgetKeepsChildContent(t *testing.T) {
 		}
 	}
 }
+
+func TestElementorDataNeedsBuilderEditMode(t *testing.T) {
+	data := `[{"id":"a1","elType":"container","settings":{},"elements":[{"id":"h1","elType":"widget","widgetType":"heading","settings":{"title":"Old layout"},"elements":[]}]}]`
+	it := &Item{ID: "7", Type: "page", Content: "<p>Rewritten in the block editor</p>", Meta: map[string]string{elementorDataKey: data}}
+	if _, ok := buildLayout(it, nil, layoutEnv{}); ok {
+		t.Error("stale _elementor_data used without _elementor_edit_mode")
+	}
+	it.Meta[elementorEditModeKey] = "builder"
+	if res, ok := buildLayout(it, nil, layoutEnv{}); !ok || res.Route != RouteJSON {
+		t.Errorf("builder page not read: ok=%v route=%q", ok, res.Route)
+	}
+	if got := len(elementorForms([]Item{*it})); got != 0 {
+		t.Fatalf("forms %d", got)
+	}
+	form := `[{"id":"a1","elType":"widget","widgetType":"form","settings":{"form_name":"Enquiry","form_fields":[{"field_type":"text","field_label":"Name","custom_id":"name"}]},"elements":[]}]`
+	stale := Item{ID: "8", Title: "Old", Meta: map[string]string{elementorDataKey: form}}
+	built := Item{ID: "9", Title: "New", Meta: map[string]string{elementorDataKey: form, elementorEditModeKey: "builder"}}
+	if forms := elementorForms([]Item{stale, built}); len(forms) != 1 || forms[0].ID != "9-a1" {
+		t.Errorf("forms %+v", forms)
+	}
+}

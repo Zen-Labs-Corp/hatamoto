@@ -152,6 +152,9 @@ func elementorField(m *MappedForm, taken map[string]bool, ef map[string]any) {
 func elementorForms(items []Item) []SourceForm {
 	var out []SourceForm
 	for _, it := range items {
+		if !builtWithElementor(it.Meta) {
+			continue
+		}
 		els, err := parseElementorData(it.Meta[elementorDataKey])
 		if err != nil {
 			continue

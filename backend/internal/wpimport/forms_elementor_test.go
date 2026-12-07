@@ -54,8 +54,8 @@ func TestElementorFormsFromItems(t *testing.T) {
 		{"id":"w2","elType":"widget","widgetType":"heading","settings":{}}]}]}]`
 	const data2 = `[{"id":"w9","elType":"widget","widgetType":"form","settings":[]}]`
 	items := []Item{
-		{ID: "10", Title: "Home", Meta: map[string]string{elementorDataKey: data}},
-		{ID: "11", Title: "Other", Meta: map[string]string{elementorDataKey: data2}},
+		{ID: "10", Title: "Home", Meta: map[string]string{elementorDataKey: data, elementorEditModeKey: "builder"}},
+		{ID: "11", Title: "Other", Meta: map[string]string{elementorDataKey: data2, elementorEditModeKey: "builder"}},
 		{ID: "12", Title: "Broken", Meta: map[string]string{elementorDataKey: `[{"id":`}},
 		{ID: "13", Title: "None"},
 	}

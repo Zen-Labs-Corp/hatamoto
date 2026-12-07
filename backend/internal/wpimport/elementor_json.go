@@ -9,6 +9,7 @@ import (
 
 const (
 	elementorDataKey      = "_elementor_data"
+	elementorEditModeKey  = "_elementor_edit_mode"
 	maxElementorDataBytes = 8 << 20 // one page's _elementor_data
 	maxElementorDepth     = 64      // JSON nesting (objects+arrays), checked on bytes before decoding
 	maxElementorElements  = 5000    // elements (sections, columns, containers, widgets) per page
@@ -123,4 +124,11 @@ func jsonDepth(b []byte) int {
 		}
 	}
 	return max
+}
+
+// builtWithElementor mirrors Elementor's own check: _elementor_data counts only
+// while _elementor_edit_mode is "builder" (switching back to the WordPress
+// editor removes the mode and leaves the data behind).
+func builtWithElementor(meta map[string]string) bool {
+	return meta[elementorEditModeKey] == "builder"
 }

@@ -12,7 +12,7 @@ import (
 // buildLayout converts one item's page-builder layout; ok is false when the
 // item has none this importer reads.
 func buildLayout(it *Item, builders []string, env layoutEnv) (layoutResult, bool) {
-	if raw := it.Meta[elementorDataKey]; raw != "" {
+	if raw := it.Meta[elementorDataKey]; raw != "" && builtWithElementor(it.Meta) {
 		if els, err := parseElementorData(raw); err == nil && len(els) > 0 {
 			return elementorLayout(els, RouteJSON, it.ID, env), true
 		}
@@ -67,7 +67,7 @@ func (r *Runner) layoutPalette() map[string]string {
 func (r *Runner) layoutAttrs(ctx context.Context, it *Item, attrs map[string]any, withEntities bool) bool {
 	builders := DetectBuilders(it.Content)
 	_, hasData := it.Meta[elementorDataKey]
-	isElementor := hasData || slices.Contains(builders, "Elementor")
+	isElementor := hasData && builtWithElementor(it.Meta) || slices.Contains(builders, "Elementor")
 	if !r.builderType(ctx, it.Type) {
 		if isElementor && !withEntities {
 			r.builderResult().PlainItems++

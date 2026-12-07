@@ -8,7 +8,7 @@ import (
 
 func TestBuilderLayoutDispatch(t *testing.T) {
 	t.Run("json data wins", func(t *testing.T) {
-		it := &Item{ID: "7", Type: "page", Meta: map[string]string{elementorDataKey: elTestClassic}, Content: "<p>x</p>"}
+		it := &Item{ID: "7", Type: "page", Meta: map[string]string{elementorDataKey: elTestClassic, elementorEditModeKey: "builder"}, Content: "<p>x</p>"}
 		res, ok := buildLayout(it, nil, layoutEnv{})
 		if !ok || res.Route != RouteJSON || res.Doc == nil {
 			t.Fatalf("got ok=%v route=%q doc=%v note=%q", ok, res.Route, res.Doc != nil, res.Note)

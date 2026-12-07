@@ -12,7 +12,7 @@ func TestScanElementorClassification(t *testing.T) {
 	d := &Dump{
 		RawBodies: true,
 		Items: []Item{
-			{ID: "1", Type: "page", Status: "publish", Title: "Data", Content: "x", Meta: map[string]string{elementorDataKey: data}},
+			{ID: "1", Type: "page", Status: "publish", Title: "Data", Content: "x", Meta: map[string]string{elementorDataKey: data, elementorEditModeKey: "builder"}},
 			{ID: "2", Type: "page", Status: "publish", Title: "Rendered", Content: soup},
 			{ID: "3", Type: "post", Status: "publish", Title: "Post", Content: soup},
 			{ID: "4", Type: "page", Status: "publish", Title: "Plain", Content: "Just text."},
