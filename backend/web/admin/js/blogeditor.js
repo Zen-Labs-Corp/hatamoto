@@ -936,7 +936,7 @@ export class BlogEditor {
         siteHosts: (this.body.dataset.hmSiteHosts ?? "").split(",").filter(Boolean),
         image: blocks.CaptionedImage,
         extensions: [
-          blocks.Callout, blocks.Cut, blocks.Faq, blocks.FaqItem, blocks.FaqQuestion, blocks.FaqAnswer, blocks.Embed, blocks.HtmlBlock, blocks.CurrentBlock,
+          blocks.Callout, blocks.Cut.configure({ onRefuse: ctx.refuseCut }), blocks.Faq, blocks.FaqItem, blocks.FaqQuestion, blocks.FaqAnswer, blocks.Embed, blocks.HtmlBlock, blocks.CurrentBlock,
           paste.PasteClean,
           slash.SlashMenu.configure({ ctx }),
           bubble.BubbleMenu.configure({ ctx }),
@@ -953,9 +953,9 @@ export class BlogEditor {
           const add = (title, label2, run) => ({ title, label: label2, run, active: null });
           const at = specs.findIndex((s) => s.title === "Insert table");
           const extra = [
-            add("Callout", "Callout", () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === "callout"), selectionRange(this.ed.editor), ctx)),
-            add("FAQ block", "FAQ", () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === "faq"), selectionRange(this.ed.editor), ctx)),
-            add("Cut: readers without access stop here", "Cut", () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === "cut"), selectionRange(this.ed.editor), ctx)),
+            ...[["Callout", "Callout", "callout"], ["FAQ block", "FAQ", "faq"], ["Cut: readers without access stop here", "Cut", "cut"]].map(([title, label2, id]) =>
+              add(title, label2, () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === id), selectionRange(this.ed.editor), ctx)),
+            ),
             add("Video embed", "Video", () => ctx.askEmbed()),
             add("Upload image", "Upload", () => ctx.uploadImage()),
           ];

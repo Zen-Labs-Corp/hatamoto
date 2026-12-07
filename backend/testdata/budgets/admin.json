@@ -14,13 +14,13 @@
       "value": 111523,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 111663
+      "cap": 111647
     },
     "editor_js_total_gzip": {
-      "value": 306920,
+      "value": 306880,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 307060
+      "cap": 306888
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -125,7 +125,7 @@
       "date": "2026-12-03"
     },
     {
-      "reason": "post editor cut block and Who can read this card: editor_js_first_gzip 111507 -> 111523, cap 111647 -> 111663; editor_js_total_gzip 306748 -> 306920, cap 306888 -> 307060 (140 B headroom kept); admin_css_gzip 72242 -> 72389, measured",
+      "reason": "post editor cut block and Who can read this card: editor_js_first_gzip 111507 -> 111523, editor_js_total_gzip 306748 -> 306880, admin_css_gzip 72242 -> 72389, measured; caps unchanged",
       "date": "2026-12-07"
     }
   ]

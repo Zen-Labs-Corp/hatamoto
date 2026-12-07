@@ -77,14 +77,16 @@ export const Cut = Node.create({
   name: "cut",
   group: "block",
   atom: true,
+  addOptions: () => ({ onRefuse: null }),
   parseHTML: () => [{ tag: "hr.hm-cut", priority: 60 }],
   renderHTML: () => ["hr", { class: "hm-cut" }],
   addCommands() {
     return {
+      // A second cut is refused: nothing is inserted and onRefuse tells the writer.
       insertCut:
         () =>
         ({ state, commands }) =>
-          cutCount(state.doc) === 0 && commands.insertContent([{ type: "cut" }, { type: "paragraph" }]),
+          cutCount(state.doc) === 0 ? commands.insertContent([{ type: "cut" }, { type: "paragraph" }]) : (this.options.onRefuse?.(), true),
     };
   },
   addProseMirrorPlugins() {
