@@ -32,7 +32,7 @@ func TestParseWXRKeepsLargeElementorData(t *testing.T) {
 	if err != nil || len(els) != 2 {
 		t.Fatalf("parse fixture data: %d elements, err %v", len(els), err)
 	}
-	if els[1].Settings != nil && len(els[1].Settings) != 0 {
+	if len(els[1].Settings) != 0 {
 		t.Errorf("settings [] should be empty, got %v", els[1].Settings)
 	}
 }
