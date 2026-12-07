@@ -540,8 +540,9 @@ jobs:
 
   # ci-full only (not a required check, so a skipped job is fine): the installer end to end in a
   # systemd container, once per supported distro: against
-  # a local mirror (ubuntu2404, debian12), and the floor-* legs against the real released
-  # floor binary with the production keys.
+  # a local mirror (ubuntu2404, debian12), the floor-* legs against the real released
+  # floor binary with the production keys, and the nginx-* and apache-* legs for
+  # HATAMOTO_PROXY (all-in-one install plus a live set-domain).
   installer-e2e:
     if: inputs.tier == 'full'
     runs-on: ubuntu-latest
@@ -549,7 +550,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        distro: [ubuntu2404, debian12, floor-ubuntu2404, floor-debian12]
+        distro: [ubuntu2404, debian12, floor-ubuntu2404, floor-debian12, nginx-ubuntu2404, nginx-debian12, apache-ubuntu2404, apache-debian12]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

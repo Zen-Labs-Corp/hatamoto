@@ -61,6 +61,8 @@ main() {
         --seal) seal=1 ;;
         *) die "unknown argument: $1" ;;
       esac
+      proxy_resolve
+      [ "$seal" = 0 ] || [ "$IN_PROXY" = caddy ] || die "build --seal makes a Caddy image: unset HATAMOTO_PROXY (prebuilt images use Caddy)"
       run_part stage_build
       if [ "$seal" = 1 ]; then run_part stage_seal; fi
       ;;

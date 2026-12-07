@@ -2,6 +2,7 @@
 # test-container.sh - end-to-end test of install.sh on a blank distro container.
 #
 #   bash deploy/install/test-container.sh [ubuntu2404|debian12|all|floor-ubuntu2404|floor-debian12|floor]
+#   bash deploy/install/test-container.sh [nginx-ubuntu2404|nginx-debian12|apache-ubuntu2404|apache-debian12|proxies]
 #
 # Per distro: a systemd container (privileged, like a small VM) runs the
 # installer against a local release mirror signed with throwaway keys, so
@@ -22,6 +23,12 @@
 # 18 is the installed cluster, then `install.sh set-domain` moves the site and the old host
 # redirects. Needs network access to the release site. `all` keeps the mirror legs only.
 #
+# The proxy modes (nginx-*, apache-*, proxies = all four) run HATAMOTO_PROXY=nginx|apache with
+# HATAMOTO_TLS=internal against the local mirror, all-in-one only (prebuilt images stay Caddy,
+# so no seal leg): the config test, the same first-boot assertions through the chosen proxy,
+# the port 80 redirect, then a live `set-domain` with a permanent redirect from the old host.
+# They are opt-in: `all` does not run them.
+#
 # Needs: docker (also through `sg docker -c`), go, python3, jq, openssl, network
 # access for apt. Without docker it prints SKIP and exits 0, unless
 # HATAMOTO_REQUIRE_DOCKER=1 (CI), which makes it an error.
@@ -32,8 +39,9 @@ want="${1:-all}"
 MIRROR=0
 case "$want" in
   ubuntu2404 | debian12 | all) MIRROR=1 ;;
+  nginx-ubuntu2404 | nginx-debian12 | apache-ubuntu2404 | apache-debian12 | proxies) MIRROR=1 ;;
   floor-ubuntu2404 | floor-debian12 | floor) ;;
-  *) echo "usage: $0 [ubuntu2404|debian12|all|floor-ubuntu2404|floor-debian12|floor]" >&2; exit 2 ;;
+  *) echo "usage: $0 [ubuntu2404|debian12|all|floor-ubuntu2404|floor-debian12|floor|nginx-ubuntu2404|nginx-debian12|apache-ubuntu2404|apache-debian12|proxies]" >&2; exit 2 ;;
 esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -146,13 +154,14 @@ start_container() { # start_container IMAGE NAME; the local mirror only in the m
 }
 
 # inputs for a container first boot: test TLS, no firewall, local mirror.
-fb_env() { echo "HATAMOTO_TLS=internal" "HATAMOTO_PUBLIC_IP=$1" "HATAMOTO_FIREWALL=0" "HATAMOTO_RELEASE_BASE=$GOOD"; }
+# HATAMOTO_PROXY is passed only when set (the proxy modes).
+fb_env() { echo "HATAMOTO_TLS=internal" "HATAMOTO_PUBLIC_IP=$1" "HATAMOTO_FIREWALL=0" "HATAMOTO_RELEASE_BASE=$GOOD" ${HATAMOTO_PROXY:+"HATAMOTO_PROXY=$HATAMOTO_PROXY"}; }
 
 # assert_stack LABEL IP: the running install answers like a real one.
 assert_stack() {
   local label="$1" ip="$2" host link motd code page
   host="$(echo "$ip" | tr . -).sslip.io"
-  check "$label: /health through Caddy is 200" \
+  check "$label: /health through ${PROXY_LABEL:-Caddy} is 200" \
     test "$(ex curl -sk -o /dev/null -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host/health")" = 200
   link="$(ex cat /var/lib/hatamoto-install/link 2>/dev/null | head -n1)"
   case "$link" in http*) pass "$label: admin address recorded ($link)" ;; *) fail "$label: admin address not recorded" ;; esac
@@ -292,6 +301,54 @@ run_floor() {
   dk rm -f -v "$C" >/dev/null 2>&1 || true
 }
 
+# run_proxy NAME BASE PROXY: all-in-one install with nginx or Apache, then a live set-domain.
+# One container only: sealed images stay Caddy, so there is no seal leg.
+run_proxy() {
+  local name="$1" base="$2" proxy="$3" img="hatamoto-install-test:$3-$1-$$" ip host new=proxy.example.com out svc test_cmd label
+  label="$proxy-$name"
+  case "$proxy" in
+    nginx) svc=nginx test_cmd="nginx -t" ;;
+    apache) svc=apache2 test_cmd="apachectl configtest" ;;
+  esac
+  echo "== $label ($base)"
+  dk build -q --build-arg "BASE=$base" -t "$img" "$here/test" >/dev/null
+  IMAGES+=("$img")
+  start_container "$img" "hm-inst-$label-$$" || { fail "$label: the container did not boot"; return 0; }
+  ip="$(dk inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$C")"
+  host="$(echo "$ip" | tr . -).sslip.io"
+  # shellcheck disable=SC2046 # fb_env prints words on purpose
+  if ex env $(HATAMOTO_PROXY="$proxy" fb_env "$ip") sh -c 'sh < /root/install.sh' >"$E/all-$label.log" 2>&1; then
+    pass "$label: all-in-one install succeeds"
+  else
+    fail "$label: all-in-one install failed (tail of the log below)"; tail -n 30 "$E/all-$label.log"; return 0
+  fi
+  PROXY_LABEL="$proxy" assert_stack "$label/all-in-one" "$ip"
+  # shellcheck disable=SC2086 # test_cmd is a command with arguments
+  check "$label: the proxy config test passes" ex $test_cmd
+  check "$label: Caddy is not installed" ex sh -c '! command -v caddy'
+  check "$label: $svc is active" test "$(ex systemctl is-active "$svc" 2>/dev/null)" = active
+  check "$label: the install choice is saved" ex grep -qx "HATAMOTO_PROXY=$proxy" /etc/default/hatamoto-install
+  check "$label: http on port 80 redirects to https" \
+    test "$(ex curl -s -o /dev/null -w '%{http_code}' --resolve "$host:80:127.0.0.1" "http://$host/health")" = 301
+
+  # set-domain end to end: the new name resolves here through /etc/hosts.
+  ex sh -c "echo '$ip $new' >> /etc/hosts"
+  if out="$(ex env "HATAMOTO_PUBLIC_IP=$ip" sh /root/install.sh set-domain "$new" 2>&1)"; then
+    pass "$label: set-domain succeeds"
+  else
+    fail "$label: set-domain failed"; printf '%s\n' "$out" | tail -n 20; return 0
+  fi
+  # shellcheck disable=SC2086
+  check "$label: the proxy config test still passes" ex $test_cmd
+  check "$label: /health answers on the new host" \
+    test "$(ex curl -sk -o /dev/null -w '%{http_code}' --resolve "$new:443:127.0.0.1" "https://$new/health")" = 200
+  check "$label: the old host redirects permanently to the new one" \
+    test "$(ex curl -sk -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$host:443:127.0.0.1" "https://$host/health")" = "301 https://$new/health"
+  check "$label: the admin link names the new host" \
+    test "$(ex cat /var/lib/hatamoto-install/link | head -n 1 | grep -c "^https://$new/")" = 1
+  dk rm -f -v "$C" >/dev/null 2>&1 || true
+}
+
 if [ "$MIRROR" = 1 ]; then setup_mirror; fi
 # The floor legs build the installer as shipped: production keys and floor, never the test keys.
 if [ "$MIRROR" != 1 ]; then bash "$here/build-install.sh" --out "$E/asm" >/dev/null; fi
@@ -303,6 +360,13 @@ case "$want" in
   floor-ubuntu2404) run_floor ubuntu2404 ubuntu:24.04 ;;
   floor-debian12) run_floor debian12 debian:12 ;;
   floor) run_floor ubuntu2404 ubuntu:24.04; run_floor debian12 debian:12 ;;
+  nginx-ubuntu2404) run_proxy ubuntu2404 ubuntu:24.04 nginx ;;
+  nginx-debian12) run_proxy debian12 debian:12 nginx ;;
+  apache-ubuntu2404) run_proxy ubuntu2404 ubuntu:24.04 apache ;;
+  apache-debian12) run_proxy debian12 debian:12 apache ;;
+  proxies)
+    run_proxy ubuntu2404 ubuntu:24.04 nginx; run_proxy debian12 debian:12 nginx
+    run_proxy ubuntu2404 ubuntu:24.04 apache; run_proxy debian12 debian:12 apache ;;
 esac
 
 if [ "$FAILS" -ne 0 ]; then echo "CONTAINER E2E RESULT: FAIL ($FAILS)"; exit 1; fi

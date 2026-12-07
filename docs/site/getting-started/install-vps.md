@@ -14,7 +14,7 @@ In this guide you install Hatamoto on a **VPS**, a small server you rent from a 
 - Optional: a domain name. Without one, Hatamoto uses a free name of the form `203-0-113-7.sslip.io` built from your server's address.
 - The provider's firewall must let in ports 80 and 443. On Lightsail, open 443 in the Lightsail networking tab of the instance. Other providers have a similar firewall page: allow 22, 80 and 443 there too.
 
-The installer sets up Postgres, Hatamoto under systemd and Caddy, a web server that gets HTTPS certificates by itself. It also turns on nightly backups and signed automatic updates. Ubuntu 22.04 has no Caddy package, so the installer adds the official Caddy apt repository there.
+The installer sets up Postgres, Hatamoto under systemd and Caddy, a web server that gets HTTPS certificates by itself. It also turns on nightly backups and signed automatic updates. Ubuntu 22.04 has no Caddy package, so the installer adds the official Caddy apt repository there. To use nginx or Apache 2.4 instead of Caddy, set `HATAMOTO_PROXY` (see [nginx or Apache instead of Caddy](#nginx-or-apache-instead-of-caddy)): the installer then sets up that server with certbot, the Let's Encrypt client, and does not install Caddy.
 
 ## Steps
 
@@ -48,7 +48,8 @@ In a cloud-init file or launch script, put the same names after `env` in the ins
 | `HATAMOTO_ADMIN_EMAIL` | Your email address, given to the certificate authority for expiry notices. | none |
 | `HATAMOTO_SETUP_CODE` | Your own setup code, at least 12 letters or digits. | a random code |
 | `HATAMOTO_BACKUPS` | `1` for nightly backups, `0` for none. | `1` |
-| `HATAMOTO_TLS` | `auto` for real certificates, `internal` for test certificates, `off` for plain HTTP. With `off`, a browser that reaches the server over plain HTTP gets the not-found page for every admin page: browsers send the headers the admin checks only over HTTPS. | `auto` |
+| `HATAMOTO_TLS` | `auto` for real certificates, `internal` for test certificates (with nginx or Apache, a self-signed certificate for the host name), `off` for plain HTTP. With `off`, a browser that reaches the server over plain HTTP gets the not-found page for every admin page: browsers send the headers the admin checks only over HTTPS. | `auto` |
+| `HATAMOTO_PROXY` | `caddy`, `nginx` or `apache` (Apache 2.4). The web server in front of Hatamoto. nginx and Apache get their certificates from certbot. Prebuilt images always use Caddy. | `caddy` |
 | `HATAMOTO_FIREWALL` | `0` leaves the server's firewall alone, for hosts with a provider firewall only. | `1` |
 | `HATAMOTO_PUBLIC_IP` | The server's public address. Detected by asking an outside service and checking the answer against the addresses on the server. If they differ, the server's own public address wins. If the server has none (providers that put it behind NAT, such as Amazon Lightsail), the outside answer is used and a warning names both. Set this to decide yourself. | detected |
 
@@ -57,6 +58,27 @@ If you build a machine image for others to launch (`build --seal`), never put `H
 If you set `HATAMOTO_DOMAIN`, create a DNS record for it first. **DNS** is the system that maps a domain name to a server address: add an `A` record pointing the domain at the server's address. If the record is not ready yet, Hatamoto starts on the sslip.io name and switches to your domain within minutes of the record working.
 
 The sslip.io names are shared by many servers and may hit shared certificate limits. Use your own domain for production.
+
+### nginx or Apache instead of Caddy
+
+Caddy is the default. If you already run nginx or Apache 2.4 on your servers, choose it when you install:
+
+```bash
+curl -fsSL https://hatamoto.dev/install.sh | sudo env HATAMOTO_DOMAIN=cms.example.com HATAMOTO_ADMIN_EMAIL=you@example.com HATAMOTO_PROXY=nginx sh
+```
+
+Use `HATAMOTO_PROXY=apache` for Apache. What the installer does then:
+
+- It installs the server and certbot, and does not install Caddy.
+- It writes the site file for Hatamoto: `/etc/nginx/sites-available/hatamoto` for nginx, `/etc/apache2/sites-available/hatamoto.conf` for Apache. The installer owns this file and `set-domain` rewrites it, so keep your own changes in a separate file. It turns off the distribution's default site. For Apache it also enables the modules `ssl`, `proxy`, `proxy_http`, `headers`, `rewrite` and `deflate`.
+- It gets the certificate with `certbot certonly --webroot`. The webroot is the folder `/var/www/hatamoto-acme`, which port 80 serves for the certificate check, so the server never has to stop for it.
+- certbot renews the certificate by itself through its systemd timer, `certbot.timer`, and a hook reloads the server after each renewal. To test renewal, run `sudo certbot renew --dry-run`.
+
+At first start the certificate needs the domain's DNS record to point at the server and ports 80 and 443 to be open. If not, the install stops with a message. Fix it and run the same command again, or reboot, and it continues.
+
+Prebuilt machine images always use Caddy: `build --seal` refuses `HATAMOTO_PROXY=nginx` or `apache`. Switching the web server on a server that is already installed is a manual step. Follow the page for the new server, then stop Caddy with `sudo systemctl disable --now caddy`. Add `HATAMOTO_PROXY=nginx` (or `apache`) to `/etc/default/hatamoto-install` only if your site file is at the installer's path above. Otherwise change the domain by hand.
+
+The pages for each server describe the same setup in full: [Caddy](../operate/reverse-proxy-caddy.md), [nginx](../operate/reverse-proxy-nginx.md) and [Apache 2.4](../operate/reverse-proxy-apache.md).
 
 ### Which version is installed
 

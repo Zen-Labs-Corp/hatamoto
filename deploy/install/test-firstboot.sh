@@ -470,4 +470,154 @@ grep -q '^ssh-keygen -A' "$tmp/calls" || fail "host keys not generated"
 grep -q '^systemctl restart ssh' "$tmp/calls" || fail "sshd not restarted"
 pass "missing SSH host keys are generated"
 
+# --- nginx and Apache (HATAMOTO_PROXY) ---------------------------------------------------------
+mk nginx <<'FAKE'
+#!/bin/sh
+printf 'nginx %s\n' "$*" >> "$CALLS"
+[ -z "${FAKE_NGINX_FAIL:-}" ] || { echo "nginx: [emerg] boom" >&2; exit 1; }
+FAKE
+mk apachectl <<'FAKE'
+#!/bin/sh
+printf 'apachectl %s\n' "$*" >> "$CALLS"
+[ -z "${FAKE_APACHE_FAIL:-}" ] || { echo "AH00526: boom" >&2; exit 1; }
+FAKE
+for a2 in a2enmod a2ensite a2dissite; do
+  mk "$a2" <<'FAKE'
+#!/bin/sh
+printf '%s %s\n' "$(basename "$0")" "$*" >> "$CALLS"
+FAKE
+done
+mk certbot <<'FAKE'
+#!/bin/sh
+printf 'certbot %s\n' "$*" >> "$CALLS"
+[ -z "${FAKE_CERTBOT_FAIL:-}" ] || { echo "certbot: boom" >&2; exit 1; }
+host=""
+while [ $# -gt 0 ]; do case "$1" in -d) host="$2"; shift ;; esac; shift; done
+mkdir -p "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host"
+echo pem > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/fullchain.pem"
+echo pem > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/privkey.pem"
+FAKE
+mk openssl <<'FAKE'
+#!/bin/sh
+printf 'openssl %s\n' "$*" >> "$CALLS"
+while [ $# -gt 0 ]; do case "$1" in -keyout | -out) echo pem > "$2"; shift ;; esac; shift; done
+FAKE
+
+mkroot_proxy() { # mkroot_proxy NAME: a root with the nginx and Apache directories
+  local r; r="$(mkroot "$1")"
+  mkdir -p "$r/etc/nginx/sites-available" "$r/etc/nginx/sites-enabled" "$r/etc/apache2/sites-available"
+  : > "$r/etc/nginx/sites-available/default"
+  ln -s ../sites-available/default "$r/etc/nginx/sites-enabled/default"
+  echo "$r"
+}
+pxsite() { case "$1" in nginx) echo "$2/etc/nginx/sites-available/hatamoto" ;; apache) echo "$2/etc/apache2/sites-available/hatamoto.conf" ;; esac; }
+pxsvc() { case "$1" in nginx) echo nginx ;; apache) echo apache2 ;; esac; }
+nocaddy() { if grep -q '^systemctl .*caddy' "$tmp/calls"; then fail "$1: caddy was touched"; fi; [ "$(cat "$2/etc/caddy/Caddyfile")" = "# package default" ] || fail "$1: Caddyfile changed"; }
+host=203-0-113-7.sslip.io
+mkdir -p "$tmp/bin2"
+for f in "$bin"/*; do case "$(basename "$f")" in nginx | apachectl) ;; *) ln -sf "$f" "$tmp/bin2/" ;; esac; done
+
+for p in nginx apache; do
+  svc="$(pxsvc "$p")"
+  r="$(mkroot_proxy "px-auto-$p")"; site="$(pxsite "$p" "$r")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_ADMIN_EMAIL=ops@example.com || fail "$p auto run failed: $(cat "$tmp/err")"
+  grep -q '^# Written by the Hatamoto installer' "$site" || fail "$p: site marker"
+  grep -qF "/etc/letsencrypt/live/$host/" "$site" || fail "$p: site lacks the certificate path"
+  grep -qF "certbot certonly --webroot -w /var/www/hatamoto-acme -d $host" "$tmp/calls" || fail "$p: certbot call: $(grep certbot "$tmp/calls")"
+  grep -q -- '--email ops@example.com --no-eff-email' "$tmp/calls" || fail "$p: certbot email"
+  grep -qx 'systemctl enable --now certbot.timer' "$tmp/calls" || fail "$p: certbot.timer"
+  hook="$r/etc/letsencrypt/renewal-hooks/deploy/hatamoto-reload-proxy"
+  [ "$(stat -c %a "$hook")" = 755 ] || fail "$p: hook mode"
+  for d in var/www var/www/hatamoto-acme var/www/hatamoto-acme/.well-known var/www/hatamoto-acme/.well-known/acme-challenge; do
+    [ "$(stat -c %a "$r/$d")" = 755 ] || fail "$p: $d mode $(stat -c %a "$r/$d"), the web server cannot read ACME challenges"
+  done
+  grep -qx "systemctl reload $svc" "$hook" || fail "$p: hook does not reload $svc"
+  grep -qx "systemctl restart $svc" "$tmp/calls" || fail "$p: $svc not restarted"
+  grep -qx 'systemctl restart hatamoto-api' "$tmp/calls" || fail "$p: api not restarted"
+  nocaddy "$p auto" "$r"
+  grep -q 'ssl_certificate' "$site" || [ "$p" = apache ] || fail "nginx: no tls block"
+  if [ "$p" = nginx ]; then
+    if [ -e "$r/etc/nginx/sites-enabled/default" ] || [ -L "$r/etc/nginx/sites-enabled/default" ]; then fail "nginx: default site still enabled"; fi
+    [ -L "$r/etc/nginx/sites-enabled/hatamoto" ] || fail "nginx: site not enabled"
+    grep -qx 'nginx -t -q' "$tmp/calls" || fail "nginx: config test"
+  else
+    grep -qx 'a2enmod -q ssl proxy proxy_http headers rewrite deflate' "$tmp/calls" || fail "apache: modules: $(grep a2enmod "$tmp/calls")"
+    grep -qx 'a2dissite -q 000-default' "$tmp/calls" || fail "apache: default site"
+    grep -qx 'a2ensite -q hatamoto' "$tmp/calls" || fail "apache: a2ensite"
+    grep -qx 'apachectl configtest' "$tmp/calls" || fail "apache: config test"
+  fi
+  [ "$(cat "$r/etc/caddy/Caddyfile")" = "# package default" ] || fail "$p: Caddyfile changed"
+  grep -qx "HATAMOTO_PROXY=$p" "$r/etc/default/hatamoto-install" || fail "$p: choice not saved"
+  grep -qx "hatamoto: proxy: $p (change the domain later: install.sh set-domain HOST)" "$tmp/out" || fail "$p: proxy line"
+  [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker"
+  pass "$p: auto TLS end to end"
+
+  r="$(mkroot_proxy "px-nomail-$p")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p || fail "$p no-email run failed: $(cat "$tmp/err")"
+  grep -q -- '--register-unsafely-without-email' "$tmp/calls" || fail "$p: no-email flag"
+  pass "$p: certbot without an email"
+
+  r="$(mkroot_proxy "px-int-$p")"; site="$(pxsite "$p" "$r")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_TLS=internal || fail "$p internal run failed: $(cat "$tmp/err")"
+  grep -q '^openssl req' "$tmp/calls" || fail "$p: openssl not called"
+  if grep -q '^certbot' "$tmp/calls"; then fail "$p: certbot with TLS internal"; fi
+  [ "$(stat -c %a "$r/etc/ssl/hatamoto/$host/privkey.pem")" = 600 ] || fail "$p: key mode"
+  grep -qF "/etc/ssl/hatamoto/$host/" "$site" || fail "$p: site lacks the self-signed path"
+  grep -q -- '-fsSk' "$tmp/calls" || fail "$p: internal health check should skip verification"
+  pass "$p: internal TLS"
+
+  r="$(mkroot_proxy "px-off-$p")"; site="$(pxsite "$p" "$r")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_TLS=off || fail "$p off run failed: $(cat "$tmp/err")"
+  if grep -qE '^(certbot|openssl)' "$tmp/calls"; then fail "$p: certificate tool with TLS off"; fi
+  if grep -qE 'ssl_certificate|SSLEngine|443' "$site"; then fail "$p: TLS in a plain http site"; fi
+  grep -qx "PUBLIC_BASE_URL=http://$host" "$r/opt/hatamoto/config/hatamoto.env" || fail "$p: http base url"
+  pass "$p: TLS off"
+
+  r="$(mkroot_proxy "px-cbfail-$p")"
+  if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1; then fail "$p: a certbot failure was accepted"; fi
+  grep -q 'certbot could not get a certificate for 203-0-113-7.sslip.io' "$tmp/err" || fail "$p: certbot message: $(cat "$tmp/err")"
+  [ ! -e "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker after a certbot failure"
+  pass "$p: certbot failure dies"
+
+  r="$(mkroot_proxy "px-cfgfail-$p")"
+  : > "$tmp/calls"
+  if [ "$p" = nginx ]; then flag=FAKE_NGINX_FAIL=1; else flag=FAKE_APACHE_FAIL=1; fi
+  if run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_TLS=off "$flag"; then fail "$p: a rejected site file was accepted"; fi
+  grep -q "$svc rejected the site file" "$tmp/err" || fail "$p: config message: $(cat "$tmp/err")"
+  if grep -q '^systemctl restart hatamoto-api' "$tmp/calls"; then fail "$p: api restarted after a rejected site file"; fi
+  pass "$p: config test failure dies before the api"
+
+  r="$(mkroot_proxy "px-noans-$p")"
+  if run_fb "$r" HATAMOTO_PROXY=$p FAKE_PROXY_FAIL=1; then fail "$p: a missing answer was accepted"; fi
+  grep -q "no answer through $p" "$tmp/err" || fail "$p: no-answer message: $(cat "$tmp/err")"
+  pass "$p: no answer through the proxy fails"
+
+  # resume with only the saved inputs, as the unit starts it
+  r="$(mkroot_proxy "px-resume-$p")"
+  mkdir -p "$r/etc/default"; printf 'HATAMOTO_PROXY=%s\n' "$p" > "$r/etc/default/hatamoto-install"
+  : > "$tmp/calls"
+  run_fb "$r" || fail "$p: resume from the saved choice failed: $(cat "$tmp/err")"
+  [ -f "$(pxsite "$p" "$r")" ] || fail "$p: saved choice ignored"
+  nocaddy "$p resume" "$r"
+  other=nginx; [ "$p" = nginx ] && other=apache
+  rm -f "$r/var/lib/hatamoto-install/firstboot.done"
+  if run_fb "$r" HATAMOTO_PROXY=$other; then fail "$p: an explicit mismatch was accepted"; fi
+  grep -q "set up for $p" "$tmp/err" || fail "$p: mismatch message: $(cat "$tmp/err")"
+  pass "$p: saved choice resumes, a mismatch dies"
+
+  r="$(mkroot_proxy "px-nobin-$p")"
+  bincmd=nginx; [ "$p" = nginx ] || bincmd=apachectl
+  if run_fb "$r" HATAMOTO_PROXY=$p PATH="$tmp/bin2:$PATH"; then fail "$p: ran without $bincmd"; fi
+  grep -q "HATAMOTO_PROXY=$p but .* is not installed" "$tmp/err" || fail "$p: missing binary message: $(cat "$tmp/err")"
+  pass "$p: missing binary refused"
+done
+r="$(mkroot badproxy)"
+if run_fb "$r" HATAMOTO_PROXY=haproxy; then fail "unknown proxy accepted"; fi
+grep -q 'HATAMOTO_PROXY must be caddy, nginx or apache' "$tmp/err" || fail "unknown proxy message"
+pass "unknown proxy refused"
+
 echo "ok: test-firstboot"

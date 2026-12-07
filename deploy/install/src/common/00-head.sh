@@ -11,6 +11,7 @@
 #   HATAMOTO_PUBLIC_IP      public IPv4 address (default: detected)
 #   HATAMOTO_TLS            auto (default), internal or off
 #   HATAMOTO_PG_MAJOR       PostgreSQL major to install: 16, 17 or 18 (default 18; an existing cluster keeps its own)
+#   HATAMOTO_PROXY          caddy (default), nginx or apache
 #   HATAMOTO_FIREWALL       1 (default) configure ufw, 0 skip
 #   HATAMOTO_RELEASE_BASE   release site (signatures still bind)
 set -eu
@@ -31,6 +32,8 @@ IN_PUBLIC_IP="${HATAMOTO_PUBLIC_IP:-}"
 IN_TLS="${HATAMOTO_TLS:-auto}"
 # shellcheck disable=SC2034 # part contract: used by the install or firstboot parts
 IN_PG_MAJOR="${HATAMOTO_PG_MAJOR:-}"
+# shellcheck disable=SC2034 # part contract: used by the install or firstboot parts
+IN_PROXY="${HATAMOTO_PROXY:-}"
 # shellcheck disable=SC2034 # part contract: used by the install or firstboot parts
 IN_FIREWALL="${HATAMOTO_FIREWALL:-1}"
 # shellcheck disable=SC2034 # part contract: used by the install or firstboot parts
@@ -58,6 +61,26 @@ need_cmd() {
 # dest prints an absolute path under the install root.
 dest() {
   printf '%s%s\n' "$R" "$1"
+}
+
+# proxy_resolve sets IN_PROXY: the explicit HATAMOTO_PROXY, else the choice saved in
+# /etc/default/hatamoto-install, else caddy. Caddy installs save nothing, so a box with no saved
+# choice that finished first boot or carries the installer's Caddyfile counts as caddy.
+# Not a subshell, so die exits the installer.
+proxy_resolve() {
+  prs_saved="$(sed -n 's/^HATAMOTO_PROXY=//p' "$(dest /etc/default/hatamoto-install)" 2>/dev/null | head -n 1)"
+  if [ -z "$prs_saved" ] && { [ -f "$(dest "$STATE_DIR/firstboot.done")" ] ||
+    grep -q '^# Written by the Hatamoto installer' "$(dest /etc/caddy/Caddyfile)" 2>/dev/null; }; then
+    prs_saved=caddy
+  fi
+  if [ -n "$IN_PROXY" ] && [ -n "$prs_saved" ] && [ "$IN_PROXY" != "$prs_saved" ]; then
+    die "HATAMOTO_PROXY=$IN_PROXY but this machine is set up for $prs_saved (switching the proxy is a manual step, see the install guide)"
+  fi
+  [ -n "$IN_PROXY" ] || IN_PROXY="${prs_saved:-caddy}"
+  case "$IN_PROXY" in
+    caddy | nginx | apache) ;;
+    *) die "HATAMOTO_PROXY must be caddy, nginx or apache (got $IN_PROXY)" ;;
+  esac
 }
 
 # arch prints amd64 or arm64.

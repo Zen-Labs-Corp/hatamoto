@@ -13,6 +13,27 @@ CADDY_KEY_FPR=65760C51EDEA2017CEA2CA15155B6D79CA56EA34 # gitleaks:allow
 PGDG_KEY_FPR=B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8 # gitleaks:allow
 BUILD_PACKAGES="ca-certificates curl jq openssl sudo iproute2 ufw unattended-upgrades caddy"
 
+# build_proxy_packages prints the package list for the chosen proxy; caddy keeps BUILD_PACKAGES as is.
+build_proxy_packages() {
+  case "$IN_PROXY" in
+    nginx) printf '%s\n' "${BUILD_PACKAGES% caddy} nginx certbot" ;;
+    apache) printf '%s\n' "${BUILD_PACKAGES% caddy} apache2 certbot" ;;
+    *) printf '%s\n' "$BUILD_PACKAGES" ;;
+  esac
+}
+
+# build_record_proxy saves a non-default proxy choice so a later first-boot or rerun keeps it.
+build_record_proxy() {
+  [ "$IN_PROXY" != caddy ] || return 0
+  brp_file="$(dest /etc/default/hatamoto-install)"
+  mkdir -p "$(dirname "$brp_file")"
+  [ -e "$brp_file" ] || : > "$brp_file"
+  chmod 0600 "$brp_file"
+  ! grep -q '^HATAMOTO_PROXY=' "$brp_file" || return 0
+  [ ! -s "$brp_file" ] || [ -z "$(tail -c1 "$brp_file")" ] || printf '\n' >> "$brp_file"
+  printf 'HATAMOTO_PROXY=%s\n' "$IN_PROXY" >> "$brp_file"
+}
+
 # build_os prints "ID VERSION_ID CODENAME" from the os-release file, or dies.
 # Ubuntu LTS 22.04, 24.04, 26.04 and Debian 12, 13 are supported; another Ubuntu
 # release is tried with a warning (short-term releases work, they are just untested).
@@ -46,7 +67,7 @@ build_pg_major() {
     [ -d "$bm_dir" ] || continue
     bm_have="$bm_have ${bm_dir##*/}"
   done
-  # shellcheck disable=SC2086 # the list is words on purpose
+  # shellcheck disable=SC2046,SC2086 # the list is words on purpose
   set -- $bm_have
   if [ $# -eq 0 ]; then
     printf '%s\n' "${bm_want:-18}"
@@ -304,6 +325,7 @@ stage_build() {
   sb_id="${sb_os%% *}"
   sb_codename="${sb_os##* }"
   sb_pg="$(build_pg_major)"
+  proxy_resolve
   arch >/dev/null
   need_cmd apt-get
   log "build stage on $sb_os, PostgreSQL $sb_pg"
@@ -312,10 +334,10 @@ stage_build() {
   build_apt update -qq
   build_apt install -y --no-install-recommends ca-certificates curl gnupg
   build_pgdg "$sb_id" "$sb_codename"
-  build_caddy "$sb_id" "$sb_codename"
+  case "$IN_PROXY" in caddy) build_caddy "$sb_id" "$sb_codename" ;; esac
   build_apt update -qq
-  # shellcheck disable=SC2086 # the list is words on purpose
-  build_apt install -y --no-install-recommends -o Dpkg::Options::=--force-confold $BUILD_PACKAGES "postgresql-$sb_pg"
+  # shellcheck disable=SC2046,SC2086 # the list is words on purpose
+  build_apt install -y --no-install-recommends -o Dpkg::Options::=--force-confold $(build_proxy_packages) "postgresql-$sb_pg"
   build_policy_restore
   build_check_pg_dump "$sb_pg"
 
@@ -325,5 +347,6 @@ stage_build() {
   build_firewall
   build_unattended
   build_firstboot_files
+  build_record_proxy
   log "build stage done"
 }
