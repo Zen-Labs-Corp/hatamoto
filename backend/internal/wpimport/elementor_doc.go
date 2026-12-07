@@ -4,6 +4,7 @@ import (
 	"html"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -459,17 +460,18 @@ func (m *elMapper) text(e elElement) string {
 	return strings.Join(parts, "\n")
 }
 
-// elTextKeys are the setting names (or "_"-suffixes of them) that hold visitor-facing text.
+// elTextKeys are the words that, as a "_"-separated part of a setting name, mark visitor-facing visitor-facing text.
 var elTextKeys = []string{
 	"title", "heading", "text", "content", "description", "editor", "html", "label", "caption", "name",
 	"quote", "price", "subtitle", "excerpt", "message", "placeholder", "button", "period", "badge",
+	"bio", "address", "info", "job", "shortcode",
 }
 
 // textKey reports whether a setting key names visitor-facing text rather than a switch or an enum.
 func textKey(k string) bool {
 	k = strings.ToLower(k)
-	for _, n := range elTextKeys {
-		if k == n || strings.HasSuffix(k, "_"+n) {
+	for _, part := range strings.Split(k, "_") {
+		if slices.Contains(elTextKeys, part) {
 			return true
 		}
 	}
