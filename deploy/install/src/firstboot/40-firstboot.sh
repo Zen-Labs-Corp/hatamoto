@@ -368,6 +368,7 @@ fb_persist_inputs() {
   fb_persist_one "$fpi_file" HATAMOTO_FIREWALL "${HATAMOTO_FIREWALL:-}"
   fb_persist_one "$fpi_file" HATAMOTO_ADMIN_EMAIL "${HATAMOTO_ADMIN_EMAIL:-}"
   fb_persist_one "$fpi_file" HATAMOTO_VERSION "${HATAMOTO_VERSION:-}"
+  fb_persist_one "$fpi_file" HATAMOTO_PROXY "${HATAMOTO_PROXY:-}"
 }
 
 # fb_stage NAME runs a stage defined by another part.
@@ -390,6 +391,15 @@ stage_firstboot() {
   need_cmd curl
   case "$IN_TLS" in auto | internal | off) ;; *) die "HATAMOTO_TLS must be auto, internal or off" ;; esac
   [ -z "$IN_EMAIL" ] || fb_valid_email "$IN_EMAIL" || die "HATAMOTO_ADMIN_EMAIL is not an email address: $IN_EMAIL"
+  proxy_resolve
+  case "$IN_PROXY" in
+    nginx) command -v nginx >/dev/null 2>&1 || die "HATAMOTO_PROXY=nginx but nginx is not installed: run install.sh with HATAMOTO_PROXY=nginx (prebuilt images use Caddy)" ;;
+    apache) command -v apachectl >/dev/null 2>&1 || die "HATAMOTO_PROXY=apache but Apache is not installed: run install.sh with HATAMOTO_PROXY=apache (prebuilt images use Caddy)" ;;
+  esac
+  if [ "$IN_PROXY" != caddy ]; then
+    [ "$IN_TLS" != auto ] || command -v certbot >/dev/null 2>&1 || die "HATAMOTO_PROXY=$IN_PROXY with HATAMOTO_TLS=auto needs certbot: run install.sh with HATAMOTO_PROXY=$IN_PROXY (prebuilt images use Caddy)"
+    [ "$IN_TLS" != internal ] || need_cmd openssl
+  fi
   fb_persist_inputs
 
   FB_TMP="$(mktemp -d)"
@@ -459,18 +469,23 @@ stage_firstboot() {
   install -m 0640 -o root -g "$APP_USER" "$FB_TMP/hatamoto.env" "$fs_envfile"
   fb_as_app migrate >/dev/null || die "database migration failed: see the output above"
 
-  fs_caddy="$(dest /etc/caddy/Caddyfile)"
-  mkdir -p "$(dirname "$fs_caddy")"
-  if [ -f "$fs_caddy" ] && ! grep -q '^# Written by the Hatamoto installer' "$fs_caddy" && [ ! -e "$fs_caddy.orig" ]; then
-    cp "$fs_caddy" "$fs_caddy.orig"
-  fi
-  fb_render_caddyfile "$fs_host" "$IN_TLS" "$IN_EMAIL" > "$FB_TMP/Caddyfile"
-  install -m 0644 "$FB_TMP/Caddyfile" "$fs_caddy"
+  case "$IN_PROXY" in
+    caddy)
+      fs_caddy="$(dest /etc/caddy/Caddyfile)"
+      mkdir -p "$(dirname "$fs_caddy")"
+      if [ -f "$fs_caddy" ] && ! grep -q '^# Written by the Hatamoto installer' "$fs_caddy" && [ ! -e "$fs_caddy.orig" ]; then
+        cp "$fs_caddy" "$fs_caddy.orig"
+      fi
+      fb_render_caddyfile "$fs_host" "$IN_TLS" "$IN_EMAIL" > "$FB_TMP/Caddyfile"
+      install -m 0644 "$FB_TMP/Caddyfile" "$fs_caddy"
 
-  # Restart, not just start: on a sealed image or a resumed run both services may
-  # already be running with the package default config / the old env file.
-  systemctl enable caddy >/dev/null 2>&1 || die "cannot enable caddy"
-  systemctl restart caddy >/dev/null 2>&1 || die "cannot start caddy: see journalctl -u caddy"
+      # Restart, not just start: on a sealed image or a resumed run both services may
+      # already be running with the package default config / the old env file.
+      systemctl enable caddy >/dev/null 2>&1 || die "cannot enable caddy"
+      systemctl restart caddy >/dev/null 2>&1 || die "cannot start caddy: see journalctl -u caddy"
+      ;;
+    *) fb_proxy_firstboot "$IN_PROXY" "$fs_host" "$IN_TLS" "$IN_EMAIL" ;;
+  esac
   systemctl enable hatamoto-api >/dev/null 2>&1 || die "cannot enable hatamoto-api"
   systemctl restart hatamoto-api >/dev/null 2>&1 || die "cannot start hatamoto-api: see journalctl -u hatamoto-api"
   fb_wait_ready
@@ -481,9 +496,14 @@ stage_firstboot() {
   fs_link="$fs_admin/setup#code=$fs_code"
 
   if ! fb_wait_proxy "$fs_host"; then
-    # With a public certificate the issuance may still be pending; with Caddy's own CA or plain http nothing can be.
-    [ "$IN_TLS" = auto ] || die "no answer through Caddy: see journalctl -u caddy"
-    warn "no answer through Caddy yet: the certificate may still be pending (Caddy keeps retrying); see journalctl -u caddy"
+    case "$IN_PROXY" in
+      caddy)
+        # With a public certificate the issuance may still be pending; with Caddy's own CA or plain http nothing can be.
+        [ "$IN_TLS" = auto ] || die "no answer through Caddy: see journalctl -u caddy"
+        warn "no answer through Caddy yet: the certificate may still be pending (Caddy keeps retrying); see journalctl -u caddy"
+        ;;
+      *) die "no answer through $IN_PROXY: see journalctl -u $(fb_proxy_service "$IN_PROXY")" ;;
+    esac
   fi
 
   # Housekeeping parts, then the done marker last.
@@ -501,6 +521,7 @@ stage_firstboot() {
   else
     log "the owner account already exists: no setup code to show"
   fi
+  [ "$IN_PROXY" = caddy ] || log "proxy: $IN_PROXY (change the domain later: install.sh set-domain HOST)"
   : > "$fs_done"
   log "first boot done"
 }
