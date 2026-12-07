@@ -149,7 +149,7 @@ CustomLog ${APACHE_LOG_DIR}/access.log combined
 
 To log the real client address behind Cloudflare, enable `mod_remoteip` (`RemoteIPHeader CF-Connecting-IP` plus `RemoteIPTrustedProxy` for the edge ranges). When the connecting address is a trusted proxy, `mod_remoteip` replaces the client address Apache logs in both `%h` and `%a` (tested with Apache 2.4 and `HostnameLookups Off`, the default), so the stock `combined` format above already logs the visitor. When the connecting address is not trusted, the header is ignored and both show the connecting address.
 
-Two cautions. The `common` format has no user agent, so its lines are skipped. The `vhost_combined` format (the `other_vhosts_access.log` file on Debian and Ubuntu) is read too:
+Two cautions. First, the `common` format has no user agent, so its lines are skipped. Second, the `vhost_combined` format (the `other_vhosts_access.log` file on Debian and Ubuntu) is read too:
 
 ```apache
 LogFormat "%v:%p %h %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" vhost_combined
