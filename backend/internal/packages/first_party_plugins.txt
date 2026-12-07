@@ -10,6 +10,7 @@ bing-webmaster
 cdn-purge
 crm-sync
 devportal
+doc-tools
 downloads
 event-calendar
 event-tickets
