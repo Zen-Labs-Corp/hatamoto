@@ -22,6 +22,23 @@ func tlsNote(w func(string, ...any), name string) {
 	w("\t#   </VirtualHost>")
 }
 
+// apacheDirPath escapes a path for <Directory>, which Apache matches with
+// fnmatch: /srv/site* would also open /srv/site-old. A bracket is the escape
+// that works there; a backslash makes Apache compare the text literally and
+// deny the folder.
+func apacheDirPath(p string) string {
+	var b strings.Builder
+	for _, r := range p {
+		switch r {
+		case '*', '?', '[':
+			b.WriteString("[" + string(r) + "]")
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 // apache renders Apache 2.4 virtual hosts. mod_rewrite runs before ProxyPass in
 // a virtual host, so the redirects, the preview and the file-first paths are
 // RewriteRules, and the plain proxy paths follow as ProxyPass lines.
@@ -68,7 +85,7 @@ func apache(in Input, rules []rule) string {
 	tlsNote(w, name)
 	w("\tServerName %s", name)
 	w("\tDocumentRoot %s", in.Root)
-	w("\t<Directory %s>", in.Root)
+	w("\t<Directory %s>", apacheDirPath(in.Root))
 	w("\t\tRequire all granted")
 	w("\t\tAllowOverride None")
 	w("\t\tOptions -Indexes")

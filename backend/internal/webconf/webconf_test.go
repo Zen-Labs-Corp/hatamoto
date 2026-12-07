@@ -458,3 +458,26 @@ func TestApacheListenForCustomPort(t *testing.T) {
 		t.Error("port 443 emitted a Listen line")
 	}
 }
+
+func TestApacheDirectoryEscapesGlob(t *testing.T) {
+	t.Parallel()
+	in := sameHostInput()
+	in.Root = "/srv/a[b]*?c"
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<Directory /srv/a[[]b][*][?]c>", "DocumentRoot /srv/a[b]*?c"} {
+		if !strings.Contains(out.Apache, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	in.Root = "/srv/site/public"
+	out, err = Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.Apache, "<Directory /srv/site/public>") {
+		t.Error("plain root changed")
+	}
+}
