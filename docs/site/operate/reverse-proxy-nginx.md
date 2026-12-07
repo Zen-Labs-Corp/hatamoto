@@ -1,0 +1,205 @@
+---
+title: Put nginx in front
+nav_title: nginx
+description: Run nginx in front of Hatamoto with a certbot certificate, on the host or as a Docker Compose service.
+next: reverse-proxy-tls.md, hardening.md, configuration-reference.md
+---
+
+In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certificate, which certbot obtains and renews, and forwards every request to Hatamoto's one port. At the end your site answers on `https://example.com`.
+
+## Before you start
+
+- Hatamoto running and answering on `127.0.0.1:8090`. See [Deploy with systemd](deploy-systemd.md) or [Deploy with Docker](deploy-docker.md).
+- nginx 1.25.1 or later, because the file uses `http2 on;`, and certbot with its nginx plugin.
+- A domain, here `example.com` and `www.example.com`, whose DNS points at the server, with ports 80 and 443 open.
+
+## Steps
+
+### Set up nginx
+
+1. Get the certificate first. certbot never edits your nginx file, so the file below stays as shown:
+
+   ```bash
+   sudo certbot certonly --nginx -d example.com -d www.example.com
+   ```
+
+   If you already have a certificate from another source, change the two `ssl_certificate` paths in the file to point at it.
+
+2. Write `/etc/nginx/conf.d/hatamoto.conf`. It is the same file as `deploy/proxy/nginx/hatamoto.conf` in the repository:
+
+   ```nginx
+   # Hatamoto behind nginx: /etc/nginx/conf.d/hatamoto.conf
+   # Replace example.com with your domain. Get the certificate first:
+   #   sudo certbot certonly --nginx -d example.com -d www.example.com
+   # Hatamoto sends its own security headers: do not add them here.
+
+   server {
+       listen 80;
+       server_name example.com www.example.com;
+       return 301 https://example.com$request_uri;
+   }
+
+   server {
+       listen 443 ssl;
+       http2 on;
+       server_name www.example.com;
+       ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+       return 301 https://example.com$request_uri;
+   }
+
+   server {
+       listen 443 ssl;
+       http2 on;
+       server_name example.com;
+       ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+       # Above MEDIA_MAX_SIZE_MB (default 10). Larger admin uploads: see below.
+       client_max_body_size 20m;
+
+       gzip on;
+       gzip_vary on;
+       gzip_types text/css text/javascript application/javascript application/json application/ld+json application/xml application/rss+xml application/atom+xml text/xsl text/plain image/svg+xml;
+
+       proxy_http_version 1.1;
+       proxy_set_header Connection "";
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_set_header X-Forwarded-Host $host;
+
+       location / {
+           proxy_pass http://127.0.0.1:8090;
+       }
+
+       # MCP answers with a stream: pass it on as it comes.
+       location = /mcp {
+           proxy_pass http://127.0.0.1:8090;
+           proxy_buffering off;
+           proxy_read_timeout 3600s;
+           gzip off;
+       }
+
+       # WordPress import (up to 257 MiB), backups and CSV imports. Put your admin
+       # address (hatamoto admin-url) in place of /k7qm-x2rf-9tdc/ and remove the # signs.
+       # BEGIN large admin uploads
+       # location ^~ /k7qm-x2rf-9tdc/ {
+       #     proxy_pass http://127.0.0.1:8090;
+       #     client_max_body_size 300m;
+       #     proxy_request_buffering off;
+       #     proxy_read_timeout 900s;
+       #     proxy_send_timeout 900s;
+       # }
+       # END large admin uploads
+   }
+   ```
+
+3. Read what the file does, and change what is yours:
+
+   - The `proxy_set_header` lines sit at server level on purpose. A `location` that sets any `proxy_set_header` of its own inherits none of the others, so the locations below only add `proxy_pass` and other directives.
+   - `$proxy_add_x_forwarded_for` appends the address nginx saw to what the client sent. That is safe: Hatamoto reads the list from the right and stops at the first address it does not trust, so entries a client invents on the left are ignored.
+   - The `/mcp` block passes the stream of the MCP endpoint (the way AI tools talk to your site) on as it comes: no buffering, no compression, and a read timeout longer than its 30 minute session.
+   - The file has no `zstd`, because nginx has no built-in zstd, so it compresses with gzip only (`text/html` is always compressed once `gzip on;` is set). Hatamoto's own compression and the proxy's do not double-compress.
+   - `client_max_body_size 20m;` is above `MEDIA_MAX_SIZE_MB` (default 10). A WordPress import of up to 257 MiB, a backup restore or a CSV import needs more, and a longer timeout. Put your admin address (`hatamoto admin-url`) in place of `/k7qm-x2rf-9tdc/` in the commented block and remove the `#` signs, and only the admin gets the larger limit.
+   - The file listens on IPv4 only. For IPv6, add `listen [::]:80;` and `listen [::]:443 ssl;` beside the matching `listen` lines.
+   - Do not add the security headers here with `add_header`. Hatamoto sends them, and a second copy would appear twice.
+
+4. Check the file and load it:
+
+   ```bash
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+5. Go on with the shared steps in [Reverse proxy and TLS](reverse-proxy-tls.md): security headers, the public address, trusted proxies and production mode.
+
+### With Docker: nginx on the host
+
+Install nginx on the host and use the file above unchanged, with Hatamoto's port published on loopback only (`127.0.0.1:8090:8090`, as in [Deploy with Docker](deploy-docker.md)). nginx then reaches Hatamoto from the network's bridge gateway, not from loopback, so set `HATAMOTO_TRUSTED_PROXIES` to that gateway as step 4 of [Reverse proxy and TLS](reverse-proxy-tls.md) describes.
+
+### With Docker: nginx as a Compose service
+
+1. Save the file above as `hatamoto.conf` beside `docker-compose.yml`, and point it at the Hatamoto service:
+
+   ```bash
+   sed -i 's/127.0.0.1:8090/hatamoto:8090/' hatamoto.conf
+   ```
+
+2. Get the certificate on the host, with certbot's `--standalone` or `--webroot` mode in place of `--nginx`, for the same two names. Then add nginx to `production.yml` and stop publishing Hatamoto's port:
+
+   ```yaml
+   services:
+     hatamoto:
+       ports: !reset []
+     nginx:
+       image: nginx:stable
+       restart: unless-stopped
+       ports:
+         - "80:80"
+         - "443:443"
+       volumes:
+         - ./hatamoto.conf:/etc/nginx/conf.d/hatamoto.conf:ro
+         - /etc/letsencrypt:/etc/letsencrypt:ro
+   ```
+
+3. Make nginx pick up renewed certificates. Put a deploy hook in `/etc/letsencrypt/renewal-hooks/deploy/` that runs this in the directory of your compose files:
+
+   ```bash
+   docker compose -f docker-compose.yml -f production.yml exec nginx nginx -s reload
+   ```
+
+4. nginx connects from the Compose network, so trust that network. Read its range and set it as `HATAMOTO_TRUSTED_PROXIES` under the `hatamoto` service `environment:`:
+
+   ```bash
+   docker network inspect <project>_default --format '{{(index .IPAM.Config 0).Subnet}}'
+   ```
+
+5. Start it:
+
+   ```bash
+   docker compose -f docker-compose.yml -f production.yml up -d
+   ```
+
+### Without a domain
+
+Create a self-signed test certificate for the server's address on your network, here `192.168.1.20`, on the server:
+
+```bash
+sudo mkdir -p /etc/nginx/ssl
+sudo openssl req -x509 -newkey rsa:2048 -nodes -days 90 -subj /CN=192.168.1.20 -addext subjectAltName=IP:192.168.1.20 -keyout /etc/nginx/ssl/hatamoto.key -out /etc/nginx/ssl/hatamoto.crt
+```
+
+In the main `server` block, change these three lines and leave the rest:
+
+```text
+server_name 192.168.1.20;
+ssl_certificate /etc/nginx/ssl/hatamoto.crt;
+ssl_certificate_key /etc/nginx/ssl/hatamoto.key;
+```
+
+Open `https://192.168.1.20/` and accept the browser's certificate warning on each device. The warning stays because the certificate does not come from a public authority, so use this for testing only.
+
+### Behind Cloudflare
+
+Leave the forwarding lines alone. nginx adds the address it saw (a Cloudflare edge address) to `X-Forwarded-For`, and Cloudflare's `CF-Connecting-IP` header passes through to Hatamoto unchanged, which is what Hatamoto reads. Do not strip or rewrite that header.
+
+Optionally, make nginx's own access log show the visitor. Add a `log_format` in a file in `/etc/nginx/conf.d/` and use it in the main `server` block:
+
+```text
+log_format visitor '$http_cf_connecting_ip - $remote_addr [$time_local] "$request" $status $body_bytes_sent';
+access_log /var/log/nginx/hatamoto.log visitor;
+```
+
+Do not use `real_ip_header` for this: it changes the address nginx puts in `X-Forwarded-For`.
+
+## Check it worked
+
+From any machine:
+
+```bash
+curl -sI https://example.com/health
+```
+
+You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line. Two lines, or `DENY`, mean something in your nginx configuration sets the header again.
+
+If an upload fails with `413`, it is above `client_max_body_size`: raise it, or use the admin block. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).
