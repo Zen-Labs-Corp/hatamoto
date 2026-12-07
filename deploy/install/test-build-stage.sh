@@ -30,6 +30,7 @@ case "$(basename "$0")" in
       [ -z "${FAKE_APT_UPDATE_DOWN:-}" ] || { echo "$lockmsg" >&2; exit 100; }
       if [ -n "${FAKE_APT_UPDATE_ONCE:-}" ] && [ ! -e "$FAKE_APT_UPDATE_ONCE" ]; then : > "$FAKE_APT_UPDATE_ONCE"; echo "$lockmsg" >&2; exit 100; fi
     fi
+    case "$*" in *postgresql-*) [ -z "${FAKE_APT_INSTALL_FAIL:-}" ] || { echo "E: fake install failure" >&2; exit 100; } ;; esac
     [ ! -x "$HATAMOTO_INSTALL_ROOT/usr/sbin/policy-rc.d" ] || echo "policy-rc.d present during $3" >> "$CALLS" ;;
   useradd) : > "$HATAMOTO_INSTALL_ROOT/.user-created" ;;
   curl) # the suite probe (-I) or a repository key: write the -o/--output file, tagged with its URL
@@ -401,6 +402,52 @@ for marker in donefile caddyfile; do
   run_build "$pc" HATAMOTO_PROXY=caddy >/dev/null 2>"$tmp/err" || fail "caddy refused on an existing Caddy install ($marker): $(cat "$tmp/err")"
 done
 pass "an existing Caddy install refuses nginx and Apache before any change"
+
+# --- an installed or half-installed Caddy machine with no saved choice refuses nginx and Apache
+for signal in caddyfile sourcelist; do
+  pg="$(mkroot "proxyguard$signal" ubuntu 24.04 noble)"
+  case "$signal" in
+    caddyfile) mkdir -p "$pg/etc/caddy"; printf '# package default\n' > "$pg/etc/caddy/Caddyfile" ;;
+    sourcelist) mkdir -p "$pg/etc/apt/sources.list.d"; : > "$pg/etc/apt/sources.list.d/caddy-stable.list" ;;
+  esac
+  before="$(snapshot "$pg")"
+  for other in nginx apache; do
+    : > "$tmp/calls"
+    if run_build "$pg" HATAMOTO_PROXY=$other >/dev/null 2>"$tmp/err"; then fail "$other accepted on a Caddy machine ($signal)"; fi
+    grep -q 'set up for caddy' "$tmp/err" || fail "guard message ($signal): $(cat "$tmp/err")"
+    grep -q 'second web server' "$tmp/err" || fail "guard message lacks 'second web server' ($signal)"
+    grep -q 'Nothing changed' "$tmp/err" || fail "guard message lacks 'Nothing changed' ($signal)"
+    [ ! -s "$tmp/calls" ] || fail "guard ($signal): commands ran: $(cat "$tmp/calls")"
+    [ "$(snapshot "$pg")" = "$before" ] || fail "guard ($signal): files changed"
+  done
+  run_build "$pg" HATAMOTO_PROXY=caddy >/dev/null 2>"$tmp/err" || fail "explicit caddy refused ($signal): $(cat "$tmp/err")"
+  run_build "$pg" >/dev/null 2>"$tmp/err" || fail "default build refused ($signal): $(cat "$tmp/err")"
+  [ ! -e "$pg/etc/default/hatamoto-install" ] || fail "a Caddy build recorded a proxy ($signal)"
+done
+pass "a Caddy machine with no saved choice refuses nginx and Apache before any change"
+
+# --- the installed binary alone is no Caddy signal: a nginx build that failed under the previous
+# installer (binary installed, no record) reruns with the same proxy
+for other in nginx apache; do
+  pb="$(mkroot "proxybinary$other" ubuntu 24.04 noble)"
+  mkdir -p "$pb/opt/hatamoto/bin"; printf 'x\n' > "$pb/opt/hatamoto/bin/hatamoto"; chmod +x "$pb/opt/hatamoto/bin/hatamoto"
+  run_build "$pb" HATAMOTO_PROXY=$other >/dev/null 2>"$tmp/err" || fail "$other rerun refused with only the binary present: $(cat "$tmp/err")"
+  grep -qxF "HATAMOTO_PROXY=$other" "$pb/etc/default/hatamoto-install" || fail "$other rerun did not record the proxy"
+done
+pass "the installed binary alone does not block an nginx or Apache rerun"
+
+# --- the proxy is recorded before the first package install: a failed build still refuses another proxy
+pr="$(mkroot proxyearly ubuntu 24.04 noble)"
+: > "$tmp/calls"
+if run_build "$pr" HATAMOTO_PROXY=nginx FAKE_APT_INSTALL_FAIL=1 >/dev/null 2>"$tmp/err"; then fail "failing install did not fail the build"; fi
+grep -q 'fake install failure' "$tmp/err" || fail "build failed for another reason: $(cat "$tmp/err")"
+grep -qxF 'HATAMOTO_PROXY=nginx' "$pr/etc/default/hatamoto-install" || fail "nginx not recorded before the failed install"
+[ "$(stat -c %a "$pr/etc/default/hatamoto-install")" = 600 ] || fail "early record is not mode 600"
+: > "$tmp/calls"
+if run_build "$pr" HATAMOTO_PROXY=apache >/dev/null 2>"$tmp/err"; then fail "apache accepted after a failed nginx build"; fi
+grep -q 'set up for nginx' "$tmp/err" || fail "rerun conflict message: $(cat "$tmp/err")"
+[ ! -s "$tmp/calls" ] || fail "the refused rerun ran commands"
+pass "the proxy choice is recorded before the first package install"
 
 # --- build --seal is a Caddy image only
 ps="$(mkroot proxyseal ubuntu 24.04 noble)"

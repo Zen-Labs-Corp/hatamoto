@@ -115,6 +115,8 @@ grep -qx 'systemctl disable --now hatamoto-dns-switch.timer' "$tmp/calls" || fai
 [ "$(cat "$r/var/lib/hatamoto-install/link")" = "https://example.com/k7qm-x2rf-9tdc" ] || fail "link not refreshed"
 [ "$(stat -c %a "$r/var/lib/hatamoto-install/link")" = 600 ] || fail "link perms"
 if grep -q 'K7M2' "$tmp/o"; then fail "code printed by the timer script"; fi
+[ ! -e "$r/var/lib/hatamoto-install/dns-certbot-backoff" ] || fail "backoff state on a Caddy box"
+if grep -q '^certbot' "$tmp/calls"; then fail "certbot on a Caddy box"; fi
 pass "dns match switches env, Caddyfile, link; disables timer; keeps perms; no code in output"
 
 h="$(sha256sum "$envf" "$r/etc/caddy/Caddyfile" | sha256sum)"
@@ -346,6 +348,7 @@ pass "install.sh set-domain refuses an old core, refreshes the on-box scripts an
 # --- nginx and Apache (HATAMOTO_PROXY): set-domain, the DNS-switch timer, rollback
 mk nginx <<'F'
 #!/bin/sh
+case "$1" in -v) echo "nginx version: nginx/${FAKE_NGINX_VERSION:-1.24.0}" >&2; exit 0 ;; esac
 echo "nginx $*" >> "$CALLS"
 [ -z "${FAKE_NGINX_FAIL:-}" ] || { echo "nginx: [emerg] boom" >&2; exit 1; }
 F
@@ -367,6 +370,7 @@ F
 mk openssl <<'F'
 #!/bin/sh
 echo "openssl $*" >> "$CALLS"
+case "$1" in x509) [ -z "${FAKE_CERT_EXPIRING:-}" ] || exit 1; exit 0 ;; esac
 while [ $# -gt 0 ]; do case "$1" in -keyout | -out) echo pem > "$2"; shift ;; esac; shift; done
 F
 mk systemctl <<'F'
@@ -376,9 +380,18 @@ case "$*" in *caddy*) [ -z "${FAKE_CADDY_FAIL:-}" ] || exit 1 ;; esac
 [ "$*" != "restart hatamoto-api" ] || [ -z "${FAKE_API_FAIL:-}" ] || exit 1
 F
 
+# date: `-u +%s` answers FAKE_NOW when set; everything else is the real date.
+realdate="$(command -v date)"
+mk date <<F
+#!/bin/sh
+if [ -n "\${FAKE_NOW:-}" ] && [ "\$*" = "-u +%s" ]; then echo "\$FAKE_NOW"; exit 0; fi
+exec $realdate "\$@"
+F
+
 oldhost=203-0-113-7.sslip.io
 pxsite() { case "$1" in nginx) echo "$2/etc/nginx/sites-available/hatamoto" ;; apache) echo "$2/etc/apache2/sites-available/hatamoto.conf" ;; esac; }
 pxsvc() { case "$1" in nginx) echo nginx ;; apache) echo apache2 ;; esac; }
+pxsvc_dir() { case "$1" in nginx) echo nginx ;; apache) echo apache2 ;; esac; }
 pxflag() { case "$1" in nginx) echo FAKE_NGINX_FAIL=1 ;; apache) echo FAKE_APACHE_FAIL=1 ;; esac; }
 psd_root() { # psd_root NAME PROXY TLS: a finished install set up with nginx or Apache
   local d; d="$(sd_root "$1" "# package default")"
@@ -435,15 +448,44 @@ for p in nginx apache; do
   done
   pass "$p: an invalid old host is dropped with a warning"
 
+  # the override folder survives set-domain; the body limit follows MEDIA_MAX_SIZE_MB
+  r="$(psd_root "psd-keep-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
+  case "$p" in nginx) hd="$r/etc/nginx/hatamoto.d" ;; apache) hd="$r/etc/apache2/hatamoto.d" ;; esac
+  mkdir -p "$hd"
+  case "$p" in
+    nginx) printf 'client_max_body_size 1g;\nproxy_read_timeout 900s;\n' > "$hd/10-local.conf" ;;
+    apache) printf 'ProxyTimeout 300\n' > "$hd/10-local.conf" ;;
+  esac
+  printf 'operator note\n' > "$hd/README"; cp "$hd/10-local.conf" "$tmp/local.before"; cp "$hd/README" "$tmp/readme.before"
+  echo 'MEDIA_MAX_SIZE_MB=300' >> "$envf"
+  for kh in cms.example.com www.example.com; do
+    SD_ARGS=("$kh"); : > "$tmp/calls"
+    sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p: set-domain $kh with an override folder failed: $(cat "$tmp/o")"
+    cmp -s "$hd/10-local.conf" "$tmp/local.before" || fail "$p: set-domain changed hatamoto.d/10-local.conf"
+    cmp -s "$hd/README" "$tmp/readme.before" || fail "$p: set-domain rewrote the README"
+    if [ "$p" = nginx ]; then
+      grep -qxF $'\tclient_max_body_size 406m;' "$site" || fail "nginx: limit not derived from MEDIA_MAX_SIZE_MB"
+      [ "$(grep -c '^[[:space:]]*client_max_body_size ' "$site")" = 1 ] || fail "nginx: duplicate client_max_body_size in the site"
+      grep -qxF $'\t\tinclude /etc/nginx/hatamoto.d/*.conf;' "$site" || fail "nginx: include inside location /"
+    else
+      grep -qxF $'\tIncludeOptional /etc/apache2/hatamoto.d/*.conf' "$site" || fail "apache: include"
+    fi
+    grep -qF "/etc/letsencrypt/live/$kh/" "$site" || fail "$p: site not switched to $kh"
+    [ -z "$(leftovers "$r")" ] || fail "$p: files left: $(leftovers "$r")"
+  done
+  pass "$p: set-domain keeps hatamoto.d and derives the body limit"
+
   # certbot failure: nothing changed
   r="$(psd_root "psd-cb-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
   cp "$site" "$tmp/site.before"; cp "$envf" "$tmp/env.before"; : > "$tmp/calls"
+  mkdir -p "$r/etc/$(pxsvc_dir "$p")/hatamoto.d"; echo 'operator file' > "$r/etc/$(pxsvc_dir "$p")/hatamoto.d/10-local.conf"
   SD_ARGS=(cms.example.com)
   if sdrun "$r" FAKE_DNS_IP=203.0.113.7 FAKE_CERTBOT_FAIL=1 >"$tmp/o" 2>&1; then fail "$p: a certbot failure was accepted"; fi
   cmp -s "$site" "$tmp/site.before" || fail "$p: site file changed after a certbot failure"
   cmp -s "$envf" "$tmp/env.before" || fail "$p: env changed after a certbot failure"
   grep -q 'nothing changed' "$tmp/o" || fail "$p: certbot message: $(cat "$tmp/o")"
   [ -z "$(leftovers "$r")" ] || fail "$p: files left after a certbot failure"
+  [ "$(ls "$r/etc/$(pxsvc_dir "$p")/hatamoto.d")" = 10-local.conf ] || fail "$p: hatamoto.d changed after a certbot failure"
   pass "$p: certbot failure changes nothing"
 
   # config test failure: previous site file back, retry works
@@ -475,7 +517,19 @@ for p in nginx apache; do
   grep -q '^openssl req .*CN=cms.example.com' "$tmp/calls" || fail "$p: openssl not called for the new host"
   if grep -q '^certbot' "$tmp/calls"; then fail "$p: certbot with TLS internal"; fi
   grep -qF "/etc/ssl/hatamoto/cms.example.com/" "$site" || fail "$p: self-signed path"
-  pass "$p: internal TLS uses a self-signed certificate"
+  if [ "$p" = apache ]; then [ -s "$r/etc/ssl/hatamoto/_default/fullchain.pem" ] || fail "apache: no _default pair after an internal set-domain"; fi
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  { grep -qx 'OnCalendar=daily' "$u.timer" && grep -qx 'Type=oneshot' "$u.service" && [ -x "$r/usr/local/lib/hatamoto/selfsigned-renew.sh" ]; } || fail "$p: renewal timer or script missing"
+  renew() { envrun "$r" "$@" sh "$r/usr/local/lib/hatamoto/selfsigned-renew.sh"; }
+  : > "$tmp/calls"
+  renew >"$tmp/o" 2>&1 || fail "$p: renewal run failed: $(cat "$tmp/o")"
+  if grep -qE '^openssl req|^systemctl reload' "$tmp/calls"; then fail "$p: renewed a certificate that is not expiring: $(cat "$tmp/calls")"; fi
+  : > "$tmp/calls"
+  renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: expiring renewal failed: $(cat "$tmp/o")"
+  grep -q '^openssl req .*CN=cms.example.com' "$tmp/calls" || fail "$p: expiring certificate not renewed: $(cat "$tmp/calls")"
+  [ "$(grep -cx "systemctl reload $svc" "$tmp/calls")" = 1 ] || fail "$p: proxy must reload exactly once: $(cat "$tmp/calls")"
+  [ -z "$(find "$r/etc/ssl" -name '*.new')" ] || fail "$p: .new files left"
+  pass "$p: internal TLS uses a self-signed certificate, renewed when it expires"
 
   # the old host has no certificate: no redirect, a warning
   r="$(psd_root "psd-nocert-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; : > "$tmp/calls"
@@ -499,6 +553,48 @@ for p in nginx apache; do
   [ ! -e "$r/var/lib/hatamoto-install/dns-pending" ] || fail "$p: pending kept"
   grep -qx 'systemctl disable --now hatamoto-dns-switch.timer' "$tmp/calls" || fail "$p: timer not disabled"
   pass "$p: the DNS-switch timer switches the saved proxy"
+
+  # certbot backoff: 1 h after the first failure, doubling, at most 24 h; manual set-domain is never gated
+  r="$(psd_root "psd-bo-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
+  setup "$r" cms.example.com >/dev/null 2>&1 || fail "$p: backoff timer setup failed"
+  printf 'cms.example.com 203.0.113.7 auto -\n' > "$r/var/lib/hatamoto-install/dns-pending"
+  bo="$r/var/lib/hatamoto-install/dns-certbot-backoff"
+  cp "$site" "$tmp/site.before"; cp "$envf" "$tmp/env.before"; : > "$tmp/calls"
+  if sw FAKE_DNS_IP=203.0.113.7 FAKE_CERTBOT_FAIL=1 FAKE_NOW=1000000 >"$tmp/o" 2>&1; then fail "$p: a certbot failure was accepted"; fi
+  [ "$(grep -c '^certbot' "$tmp/calls")" = 1 ] || fail "$p: certbot calls: $(cat "$tmp/calls")"
+  grep -qF 'certbot failed for cms.example.com (attempt 1); next attempt in 1h (at 1970-01-12T14:46Z)' "$tmp/o" || fail "$p: backoff line: $(cat "$tmp/o")"
+  cmp -s "$site" "$tmp/site.before" || fail "$p: site changed by a failed attempt"
+  cmp -s "$envf" "$tmp/env.before" || fail "$p: env changed by a failed attempt"
+  [ -s "$r/var/lib/hatamoto-install/dns-pending" ] || fail "$p: pending lost"
+  [ "$(cat "$bo")" = "cms.example.com 1 1003600" ] || fail "$p: state: $(cat "$bo")"
+  : > "$tmp/calls"
+  sw FAKE_DNS_IP=203.0.113.7 FAKE_CERTBOT_FAIL=1 FAKE_NOW=1001800 >"$tmp/o" 2>&1 || fail "$p: a run inside the window failed: $(cat "$tmp/o")"
+  if grep -q '^certbot' "$tmp/calls"; then fail "$p: certbot inside the backoff window"; fi
+  [ ! -s "$tmp/o" ] || fail "$p: output inside the window: $(cat "$tmp/o")"
+  n=2
+  for h in 2 4 8 16 24 24; do
+    next="$(cut -d' ' -f3 "$bo")"; : > "$tmp/calls"
+    if sw FAKE_DNS_IP=203.0.113.7 FAKE_CERTBOT_FAIL=1 FAKE_NOW="$((next - 1))" >"$tmp/o" 2>&1 && grep -q '^certbot' "$tmp/calls"; then fail "$p: certbot one second early"; fi
+    if sw FAKE_DNS_IP=203.0.113.7 FAKE_CERTBOT_FAIL=1 FAKE_NOW="$next" >"$tmp/o" 2>&1; then fail "$p: attempt $n accepted"; fi
+    grep -qF "(attempt $n); next attempt in ${h}h (at " "$tmp/o" || fail "$p: attempt $n line: $(cat "$tmp/o")"
+    [ "$(cut -d' ' -f3 "$bo")" = "$((next + h * 3600))" ] || fail "$p: attempt $n next epoch: $(cat "$bo")"
+    n=$((n + 1))
+  done
+  next="$(cut -d' ' -f3 "$bo")"; : > "$tmp/calls"
+  sw FAKE_DNS_IP=203.0.113.7 FAKE_NOW="$next" >"$tmp/o" 2>&1 || fail "$p: the attempt after the window failed: $(cat "$tmp/o")"
+  [ "$(grep -c '^certbot' "$tmp/calls")" = 1 ] || fail "$p: certbot must run once: $(cat "$tmp/calls")"
+  { [ ! -e "$bo" ] && [ ! -e "$r/var/lib/hatamoto-install/dns-pending" ]; } || fail "$p: state left after success"
+  grep -qx 'systemctl disable --now hatamoto-dns-switch.timer' "$tmp/calls" || fail "$p: timer not disabled"
+  grep -q 'cms.example.com' "$site" || fail "$p: backoff success did not switch the site"
+  pass "$p: the DNS-switch timer backs off after certbot failures"
+
+  r="$(psd_root "psd-bom-$p" "$p" auto)"; : > "$tmp/calls"
+  mkdir -p "$r/var/lib/hatamoto-install"; echo 'cms.example.com 3 9999999999' > "$r/var/lib/hatamoto-install/dns-certbot-backoff"
+  SD_ARGS=(cms.example.com)
+  sdrun "$r" FAKE_DNS_IP=203.0.113.7 FAKE_NOW=1000000 >"$tmp/o" 2>&1 || fail "$p: manual set-domain gated: $(cat "$tmp/o")"
+  grep -q '^certbot' "$tmp/calls" || fail "$p: manual set-domain did not call certbot"
+  [ ! -e "$r/var/lib/hatamoto-install/dns-certbot-backoff" ] || fail "$p: backoff kept after a manual set-domain"
+  pass "$p: a manual set-domain is never gated and clears the backoff"
 
   # an explicit HATAMOTO_PROXY that disagrees with the saved one dies before any work
   other=nginx; [ "$p" = nginx ] && other=apache

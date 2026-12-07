@@ -34,17 +34,83 @@ fb_proxy_reload() {
   systemctl reload "$pxr_svc" || systemctl restart "$pxr_svc"
 }
 
-# fb_proxy_selfsigned HOST creates a self-signed certificate for HOST (TLS internal); an
-# existing pair is kept.
+SELFSIGNED_UNIT=hatamoto-selfsigned-renew
+
+# fb_proxy_selfsigned NAME [force] creates the self-signed pair in /etc/ssl/hatamoto/NAME (NAME
+# is a host, or _default for the catch-all, CN default.invalid). An existing pair is kept unless
+# force; a new pair is written next to the old one and moved into place.
 fb_proxy_selfsigned() {
   pxs_dir="$(dest "$(fb_proxy_certdir "$1" internal)")"
-  [ ! -s "$pxs_dir/fullchain.pem" ] || return 0
+  [ "${2:-}" = force ] || [ ! -s "$pxs_dir/fullchain.pem" ] || return 0
+  pxs_cn="$1"
+  [ "$1" != _default ] || pxs_cn=default.invalid
   install -d -m 0700 "$pxs_dir"
-  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 -subj "/CN=$1" \
-    -addext "subjectAltName=DNS:$1" -keyout "$pxs_dir/privkey.pem" -out "$pxs_dir/fullchain.pem" >/dev/null 2>&1 ||
-    die "cannot create a self-signed certificate for $1"
-  chmod 0600 "$pxs_dir/privkey.pem"
-  chmod 0644 "$pxs_dir/fullchain.pem"
+  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 -subj "/CN=$pxs_cn" \
+    -addext "subjectAltName=DNS:$pxs_cn" -keyout "$pxs_dir/privkey.pem.new" -out "$pxs_dir/fullchain.pem.new" >/dev/null 2>&1 ||
+    { rm -f "$pxs_dir/privkey.pem.new" "$pxs_dir/fullchain.pem.new"; die "cannot create a self-signed certificate for $pxs_cn"; }
+  chmod 0600 "$pxs_dir/privkey.pem.new"
+  chmod 0644 "$pxs_dir/fullchain.pem.new"
+  mv -f "$pxs_dir/privkey.pem.new" "$pxs_dir/privkey.pem"
+  mv -f "$pxs_dir/fullchain.pem.new" "$pxs_dir/fullchain.pem"
+}
+
+# fb_proxy_selfsigned_renew P renews every self-signed pair that expires within 30 days, then
+# reloads P once.
+fb_proxy_selfsigned_renew() {
+  pxw_n=0
+  for pxw_c in "$(dest /etc/ssl/hatamoto)"/*/fullchain.pem; do
+    [ -s "$pxw_c" ] || continue
+    pxw_name="$(basename "$(dirname "$pxw_c")")"
+    [ "$pxw_name" = _default ] || fb_valid_domain "$pxw_name" || continue
+    ! openssl x509 -checkend 2592000 -noout -in "$pxw_c" >/dev/null 2>&1 || continue
+    fb_proxy_selfsigned "$pxw_name" force
+    log "renewed the self-signed certificate for $pxw_name"
+    pxw_n=$((pxw_n + 1))
+  done
+  [ "$pxw_n" = 0 ] || fb_proxy_reload "$1"
+}
+
+# install_selfsigned_renew writes the renewal script, service and daily timer (TLS internal,
+# nginx and Apache only: Caddy renews its own certificates).
+install_selfsigned_renew() {
+  isr_unit="$(dest /etc/systemd/system)"
+  mkdir -p "$isr_unit" "$(dest "$LIB_DIR")"
+  cat > "$(dest "$LIB_DIR/selfsigned-renew.sh")" <<'HM_RENEW'
+#!/bin/sh
+# Renews the self-signed certificates that expire within 30 days. Run daily by
+# hatamoto-selfsigned-renew.timer.
+set -eu
+HATAMOTO_INSTALL_SOURCE_ONLY=1
+export HATAMOTO_INSTALL_SOURCE_ONLY
+. "${HATAMOTO_INSTALL_ROOT:-}/usr/local/lib/hatamoto/firstboot.sh"
+umask 077
+proxy_resolve
+[ "$IN_PROXY" != caddy ] || exit 0
+fb_proxy_selfsigned_renew "$IN_PROXY"
+HM_RENEW
+  chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")"
+  cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE
+[Unit]
+Description=Renew the self-signed certificates of the Hatamoto site
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh $LIB_DIR/selfsigned-renew.sh
+HM_SERVICE
+  cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER'
+[Unit]
+Description=Renew the self-signed certificates of the Hatamoto site daily
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+HM_TIMER
+  systemctl daemon-reload
+  systemctl enable --now "$SELFSIGNED_UNIT.timer" >/dev/null 2>&1 || warn "cannot enable $SELFSIGNED_UNIT.timer: renew the certificates by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
 }
 
 # fb_proxy_certbot HOST EMAIL gets a certificate for HOST through the port 80 server's ACME
@@ -68,6 +134,76 @@ fb_proxy_hook() {
   chmod 0755 "$pxh_dir/hatamoto-reload-proxy"
 }
 
+# fb_proxy_unsite P SITE takes the installer site out after a failed first boot: an operator's
+# file saved as SITE.orig comes back, else the site is disabled and removed; the proxy reloads.
+# A proxy that cannot reload would keep serving the plain-HTTP app, so it is stopped.
+fb_proxy_unsite() {
+  if [ -f "$2.orig" ]; then
+    mv -f "$2.orig" "$2"
+  else
+    case "$1" in
+      nginx) rm -f "$(dest /etc/nginx/sites-enabled/hatamoto)" ;;
+      apache) a2dissite -q hatamoto >/dev/null 2>&1 || true ;;
+    esac
+    rm -f "$2"
+  fi
+  if ! fb_proxy_reload "$1" >/dev/null 2>&1; then
+    warn "cannot reload $(fb_proxy_service "$1") after removing the plain-HTTP site: stopping it"
+    systemctl stop "$(fb_proxy_service "$1")" >/dev/null 2>&1 || warn "cannot stop $(fb_proxy_service "$1"): stop it by hand"
+  fi
+}
+
+# fb_proxy_readme P prints the note placed in the override folder hatamoto.d.
+fb_proxy_readme() {
+  case "$1" in
+    nginx)
+      cat <<'HM_README'
+Files named *.conf here are included inside "location /" of the Hatamoto site, so they
+apply to every path. set-domain and first boot never change them.
+Use them for client_max_body_size and proxy_*_timeout, for example:
+  client_max_body_size 1g;
+  proxy_read_timeout 900s;
+Never put proxy_set_header here: it would drop the forwarding headers of the site.
+HM_README
+      ;;
+    apache)
+      cat <<'HM_README'
+Files named *.conf here are read inside the Hatamoto virtual host, before its ProxyPass
+lines. set-domain and first boot never change them.
+Use them for settings such as ProxyTimeout 300, or a ProxyPass line for one path with a
+longer timeout= (it comes before the site's own ProxyPass "/" and wins).
+Do not set or unset X-Forwarded-* with RequestHeader, and do not allow dot paths with
+Require all granted.
+HM_README
+      ;;
+  esac
+}
+
+# fb_proxy_prepare P TLS sets the renderer globals from this machine (IPv6, nginx version,
+# MEDIA_MAX_SIZE_MB), creates the hatamoto.d folder the site includes and, when a 443
+# catch-all needs one, the throwaway _default certificate.
+# shellcheck disable=SC2034 # the PX_* globals are read by the renderers in 45-proxy-render.sh
+fb_proxy_prepare() {
+  if grep -q . "$(dest /proc/net/if_inet6)" 2>/dev/null; then PX_IPV6=1; else PX_IPV6=0; fi
+  PXN_SSL_REJECT=1
+  if [ "$1" = nginx ]; then
+    pxp_v="$(nginx -v 2>&1 | sed -n 's#.*nginx/\([0-9][0-9.]*\).*#\1#p' | head -n 1)"
+    fb_ver_ge "$pxp_v" 1.19.4 || PXN_SSL_REJECT=0 # ssl_reject_handshake needs 1.19.4
+  fi
+  # Quotes and spaces are dropped; anything else falls back to 10.
+  PX_BODY_MB="$(fb_proxy_body_mb "$(fb_env_get "$(dest /opt/hatamoto/config/hatamoto.env)" MEDIA_MAX_SIZE_MB 2>/dev/null | tr -d "\"' ")")"
+  case "$1" in nginx) pxp_d=/etc/nginx/hatamoto.d ;; apache) pxp_d=/etc/apache2/hatamoto.d ;; esac
+  install -d -m 0755 "$(dest "$pxp_d")"
+  chmod 0755 "$(dest "$pxp_d")"
+  if [ ! -e "$(dest "$pxp_d/README")" ]; then
+    fb_proxy_readme "$1" > "$(dest "$pxp_d/README")"
+    chmod 0644 "$(dest "$pxp_d/README")"
+  fi
+  if [ "$2" != off ] && { [ "$1" = apache ] || [ "$PXN_SSL_REJECT" = 0 ]; }; then
+    fb_proxy_selfsigned "$PROXY_DEFAULT_CERT"
+  fi
+}
+
 # fb_proxy_firstboot P HOST TLS EMAIL writes the site file, gets the certificate and starts
 # the proxy; the first-boot stage calls it where Caddy would be configured.
 fb_proxy_firstboot() {
@@ -77,6 +213,7 @@ fb_proxy_firstboot() {
   if [ -f "$pxf_site" ] && ! grep -q '^# Written by the Hatamoto installer' "$pxf_site" && [ ! -e "$pxf_site.orig" ]; then
     cp "$pxf_site" "$pxf_site.orig"
   fi
+  fb_proxy_prepare "$1" "$3"
   # Certbot answers through port 80, so a certificate needs a plain http site first. The
   # site file must exist before a2ensite.
   if [ "$3" = auto ]; then
@@ -91,7 +228,10 @@ fb_proxy_firstboot() {
     fb_proxy_test "$1" || die "$pxf_svc rejected the site file $pxf_site: see the output above"
     systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
     systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
-    fb_proxy_certbot "$2" "$4" || die "certbot could not get a certificate for $2: DNS must point here and ports 80 and 443 must be open; see /var/log/letsencrypt/letsencrypt.log, then run install.sh first-boot again"
+    if ! fb_proxy_certbot "$2" "$4"; then
+      fb_proxy_unsite "$1" "$pxf_site"
+      die "certbot could not get a certificate for $2: DNS must point here and ports 80 and 443 must be open; see /var/log/letsencrypt/letsencrypt.log, then run install.sh first-boot again"
+    fi
     log "certificate for $2 (certbot webroot) ok"
     fb_proxy_hook "$1"
     systemctl enable --now certbot.timer >/dev/null 2>&1 || warn "cannot enable certbot.timer: renew with certbot renew"
@@ -101,6 +241,7 @@ fb_proxy_firstboot() {
   fb_proxy_test "$1" || die "$pxf_svc rejected the site file $pxf_site: see the output above"
   systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
   systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
+  if [ "$3" = internal ]; then install_selfsigned_renew; fi
   log "site file $pxf_site ok"
 }
 
@@ -141,7 +282,7 @@ proxy_dns_apply() {
   [ -f "$pda_site" ] || die "no $pda_site: this machine was not set up with HATAMOTO_PROXY=$pda_p"
 
   case "$pda_tls" in
-    auto) fb_proxy_certbot "$pda_domain" "$pda_email" || die "certbot could not get a certificate for $pda_domain; nothing changed: DNS must point here and ports 80 and 443 must be open, see /var/log/letsencrypt/letsencrypt.log, then run it again" ;;
+    auto) [ "${PX_CERT_READY:-}" = "$pda_domain" ] || fb_proxy_certbot "$pda_domain" "$pda_email" || die "certbot could not get a certificate for $pda_domain; nothing changed: DNS must point here and ports 80 and 443 must be open, see /var/log/letsencrypt/letsencrypt.log, then run it again" ;;
     internal) fb_proxy_selfsigned "$pda_domain" ;;
   esac
   if [ -z "$pda_old" ] || [ "$pda_old" = "$pda_domain" ]; then
@@ -158,6 +299,7 @@ proxy_dns_apply() {
     esac
   fi
 
+  fb_proxy_prepare "$pda_p" "$pda_tls"
   fb_render_proxy "$pda_p" "$pda_domain" "$pda_tls" "$pda_old" > "$pda_site.new"
   chmod 0644 "$pda_site.new"
   rm -f "$pda_site.prev"
@@ -184,6 +326,7 @@ proxy_dns_apply() {
     die "hatamoto-api did not restart on $pda_base; the previous site file and PUBLIC_BASE_URL are back: see journalctl -u hatamoto-api, then run it again"
   fi
   rm -f "$pda_site.prev"
+  if [ "$pda_tls" = internal ]; then install_selfsigned_renew; fi
   fb_wait_ready
   pda_link="$(dest "$STATE_DIR/link")"
   fb_admin_url > "$pda_link.new"

@@ -22,7 +22,21 @@ build_proxy_packages() {
   esac
 }
 
+# build_proxy_guard refuses an explicit nginx or Apache on a machine the build already set up
+# for Caddy (the Caddy package's /etc/caddy/Caddyfile or its repository present) when no choice
+# is saved: the rerun would install a second web server. The installed binary is no signal: a
+# nginx or Apache build that failed under an older installer leaves it too. Runs before any change.
+build_proxy_guard() {
+  [ "$IN_PROXY" != caddy ] || return 0
+  ! grep -q '^HATAMOTO_PROXY=' "$(dest /etc/default/hatamoto-install)" 2>/dev/null || return 0
+  if [ -e "$(dest /etc/caddy/Caddyfile)" ] ||
+    [ -e "$(dest /etc/apt/sources.list.d/caddy-stable.list)" ]; then
+    die "HATAMOTO_PROXY=$IN_PROXY but this machine is set up for caddy: that would install a second web server. Nothing changed (switching the proxy is a manual step, see the install guide)"
+  fi
+}
+
 # build_record_proxy saves a non-default proxy choice so a later first-boot or rerun keeps it.
+# It runs before any package, so a failed build still refuses another proxy.
 build_record_proxy() {
   [ "$IN_PROXY" != caddy ] || return 0
   brp_file="$(dest /etc/default/hatamoto-install)"
@@ -326,6 +340,8 @@ stage_build() {
   sb_codename="${sb_os##* }"
   sb_pg="$(build_pg_major)"
   proxy_resolve
+  build_proxy_guard
+  build_record_proxy
   arch >/dev/null
   need_cmd apt-get
   log "build stage on $sb_os, PostgreSQL $sb_pg"
@@ -347,6 +363,5 @@ stage_build() {
   build_firewall
   build_unattended
   build_firstboot_files
-  build_record_proxy
   log "build stage done"
 }

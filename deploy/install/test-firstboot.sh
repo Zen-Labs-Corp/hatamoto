@@ -47,6 +47,11 @@ FAKE
 mk systemctl <<'FAKE'
 #!/bin/sh
 printf 'systemctl %s\n' "$*" >> "$CALLS"
+# FAKE_UNSITE_RELOAD_FAIL: reload and restart of the proxy fail once certbot has run
+case "$*" in
+  "reload nginx" | "restart nginx" | "reload apache2" | "restart apache2")
+    if [ -n "${FAKE_UNSITE_RELOAD_FAIL:-}" ] && grep -q '^certbot' "$CALLS"; then exit 1; fi ;;
+esac
 FAKE
 mk curl <<'FAKE'
 #!/bin/sh
@@ -322,6 +327,7 @@ r="$(mkroot tlsint)"
 run_fb "$r" HATAMOTO_TLS=internal || fail "internal run failed"
 grep -qxP '\ttls internal' "$r/etc/caddy/Caddyfile" || fail "tls internal not written"
 grep -q -- '-fsSk' "$tmp/calls" || fail "internal CA health check should skip verification"
+[ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "renewal timer on a Caddy box"
 r="$(mkroot tlsoff)"
 run_fb "$r" HATAMOTO_TLS=off || fail "off run failed"
 grep -qx 'http://203-0-113-7.sslip.io {' "$r/etc/caddy/Caddyfile" || fail "http site"
@@ -473,6 +479,7 @@ pass "missing SSH host keys are generated"
 # --- nginx and Apache (HATAMOTO_PROXY) ---------------------------------------------------------
 mk nginx <<'FAKE'
 #!/bin/sh
+case "$1" in -v) echo "nginx version: nginx/${FAKE_NGINX_VERSION:-1.24.0}" >&2; exit 0 ;; esac
 printf 'nginx %s\n' "$*" >> "$CALLS"
 [ -z "${FAKE_NGINX_FAIL:-}" ] || { echo "nginx: [emerg] boom" >&2; exit 1; }
 FAKE
@@ -551,7 +558,43 @@ for p in nginx apache; do
   grep -qx "HATAMOTO_PROXY=$p" "$r/etc/default/hatamoto-install" || fail "$p: choice not saved"
   grep -qx "hatamoto: proxy: $p (change the domain later: install.sh set-domain HOST)" "$tmp/out" || fail "$p: proxy line"
   [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker"
+  [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS auto"
   pass "$p: auto TLS end to end"
+
+  case "$p" in nginx) hd="$r/etc/nginx/hatamoto.d" ;; apache) hd="$r/etc/apache2/hatamoto.d" ;; esac
+  [ "$(stat -c %a "$hd")" = 755 ] || fail "$p: hatamoto.d mode"
+  [ -s "$hd/README" ] || fail "$p: hatamoto.d README missing"
+  if [ -n "$(find "$hd" -name '*.conf')" ]; then fail "$p: the installer wrote a .conf into hatamoto.d"; fi
+  if [ "$p" = nginx ]; then
+    grep -qxF $'\tclient_max_body_size 261m;' "$site" || fail "nginx: body limit"
+    grep -qxF $'\tssl_reject_handshake on;' "$site" || fail "nginx: catch-all reject"
+    grep -qxF $'\t\tinclude /etc/nginx/hatamoto.d/*.conf;' "$site" || fail "nginx: include inside location /"
+    [ ! -e "$r/etc/ssl/hatamoto/_default" ] || fail "nginx: _default certificate with ssl_reject_handshake"
+    if grep -qF '[::]' "$site"; then fail "nginx: IPv6 listen without IPv6"; fi
+    # IPv6 present
+    r6="$(mkroot_proxy "px-v6-$p")"; mkdir -p "$r6/proc/net"
+    echo '00000000000000000000000000000001 01 80 10 80       lo' > "$r6/proc/net/if_inet6"
+    run_fb "$r6" HATAMOTO_PROXY=nginx || fail "nginx ipv6 run failed: $(cat "$tmp/err")"
+    grep -qxF $'\tlisten [::]:443 ssl;' "$(pxsite nginx "$r6")" || fail "nginx: no IPv6 443 listen"
+    grep -qxF $'\tlisten [::]:80 default_server;' "$(pxsite nginx "$r6")" || fail "nginx: no IPv6 80 listen"
+    # nginx older than 1.19.4
+    r6="$(mkroot_proxy "px-old-$p")"
+    run_fb "$r6" HATAMOTO_PROXY=nginx FAKE_NGINX_VERSION=1.18.0 || fail "old nginx run failed: $(cat "$tmp/err")"
+    [ -s "$r6/etc/ssl/hatamoto/_default/fullchain.pem" ] || fail "old nginx: no _default certificate"
+    grep -qF '/etc/ssl/hatamoto/_default/fullchain.pem' "$(pxsite nginx "$r6")" || fail "old nginx: site lacks _default"
+    if grep -q 'ssl_reject_handshake' "$(pxsite nginx "$r6")"; then fail "old nginx: ssl_reject_handshake"; fi
+  else
+    [ -s "$r/etc/ssl/hatamoto/_default/fullchain.pem" ] && [ -s "$r/etc/ssl/hatamoto/_default/privkey.pem" ] || fail "apache: _default pair missing"
+    grep -qxF $'\tIncludeOptional /etc/apache2/hatamoto.d/*.conf' "$site" || fail "apache: include"
+    grep -qxF $'\tServerName catch-all.invalid' "$site" || fail "apache: catch-all host"
+    grep -qF '<LocationMatch "/\.(?!well-known(/|$))">' "$site" || fail "apache: dot path block"
+  fi
+  # An operator's README is not overwritten.
+  printf 'mine\n' > "$hd/README"
+  rm -f "$r/var/lib/hatamoto-install/firstboot.done"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_ADMIN_EMAIL=ops@example.com || fail "$p: rerun failed: $(cat "$tmp/err")"
+  [ "$(cat "$hd/README")" = mine ] || fail "$p: README overwritten"
+  pass "$p: override folder, limit, catch-all, IPv6 and old nginx"
 
   r="$(mkroot_proxy "px-nomail-$p")"
   : > "$tmp/calls"
@@ -567,6 +610,12 @@ for p in nginx apache; do
   [ "$(stat -c %a "$r/etc/ssl/hatamoto/$host/privkey.pem")" = 600 ] || fail "$p: key mode"
   grep -qF "/etc/ssl/hatamoto/$host/" "$site" || fail "$p: site lacks the self-signed path"
   grep -q -- '-fsSk' "$tmp/calls" || fail "$p: internal health check should skip verification"
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  grep -qx 'OnCalendar=daily' "$u.timer" || fail "$p: renewal timer schedule"
+  grep -qx 'Persistent=true' "$u.timer" || fail "$p: renewal timer not persistent"
+  grep -qx 'Type=oneshot' "$u.service" || fail "$p: renewal service type"
+  [ "$(stat -c %a "$r/usr/local/lib/hatamoto/selfsigned-renew.sh")" = 755 ] || fail "$p: renewal script mode"
+  grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "$p: renewal timer not enabled"
   pass "$p: internal TLS"
 
   r="$(mkroot_proxy "px-off-$p")"; site="$(pxsite "$p" "$r")"
@@ -575,13 +624,40 @@ for p in nginx apache; do
   if grep -qE '^(certbot|openssl)' "$tmp/calls"; then fail "$p: certificate tool with TLS off"; fi
   if grep -qE 'ssl_certificate|SSLEngine|443' "$site"; then fail "$p: TLS in a plain http site"; fi
   grep -qx "PUBLIC_BASE_URL=http://$host" "$r/opt/hatamoto/config/hatamoto.env" || fail "$p: http base url"
+  [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS off"
+  [ -d "$r/etc/$(case "$p" in nginx) echo nginx ;; apache) echo apache2 ;; esac)/hatamoto.d" ] || fail "$p: hatamoto.d missing with TLS off"
   pass "$p: TLS off"
 
   r="$(mkroot_proxy "px-cbfail-$p")"
+  : > "$tmp/calls"
   if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1; then fail "$p: a certbot failure was accepted"; fi
   grep -q 'certbot could not get a certificate for 203-0-113-7.sslip.io' "$tmp/err" || fail "$p: certbot message: $(cat "$tmp/err")"
   [ ! -e "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker after a certbot failure"
-  pass "$p: certbot failure dies"
+    site="$(pxsite "$p" "$r")"
+  [ ! -e "$site" ] || fail "$p: plain-HTTP site left after a certbot failure"
+  if [ -e "$r/etc/nginx/sites-enabled/hatamoto" ] || [ -L "$r/etc/nginx/sites-enabled/hatamoto" ]; then fail "$p: enabled link left"; fi
+  [ "$p" != apache ] || [ "$(grep -c '^a2dissite -q hatamoto$' "$tmp/calls")" = 1 ] || fail "apache: site not disabled"
+  [ "$(grep -n '^certbot' "$tmp/calls" | tail -n 1 | cut -d: -f1)" -lt "$(grep -n "^systemctl reload $svc" "$tmp/calls" | tail -n 1 | cut -d: -f1)" ] || fail "$p: no reload after the certbot failure"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p || fail "$p: rerun after a certbot failure: $(cat "$tmp/err")"
+  grep -qF "/etc/letsencrypt/live/$host/" "$site" || fail "$p: rerun site lacks the certificate path"
+  [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: rerun left no done marker"
+  pass "$p: certbot failure dies, removes the plain-HTTP site, a rerun succeeds"
+
+  r="$(mkroot_proxy "px-cbfail-stop-$p")"
+  : > "$tmp/calls"
+  if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1 FAKE_UNSITE_RELOAD_FAIL=1; then fail "$p: a certbot failure was accepted (reload fails)"; fi
+  grep -q 'certbot could not get a certificate' "$tmp/err" || fail "$p: certbot message with a failing reload: $(cat "$tmp/err")"
+  grep -qx "systemctl stop $svc" "$tmp/calls" || fail "$p: proxy not stopped after the reload failed"
+  [ "$(grep -n '^certbot' "$tmp/calls" | tail -n 1 | cut -d: -f1)" -lt "$(grep -nx "systemctl stop $svc" "$tmp/calls" | tail -n 1 | cut -d: -f1)" ] || fail "$p: proxy stopped before certbot ran"
+  pass "$p: a failed reload after the certbot failure stops the proxy"
+
+  r="$(mkroot_proxy "px-cbfail-orig-$p")"; site="$(pxsite "$p" "$r")"
+  mkdir -p "$(dirname "$site")"; echo '# operator site' > "$site"
+  if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1; then fail "$p: a certbot failure was accepted (orig)"; fi
+  [ "$(cat "$site")" = '# operator site' ] || fail "$p: operator site not restored: $(cat "$site")"
+  [ ! -e "$site.orig" ] || fail "$p: .orig left"
+  pass "$p: certbot failure restores the operator's site file"
 
   r="$(mkroot_proxy "px-cfgfail-$p")"
   : > "$tmp/calls"
