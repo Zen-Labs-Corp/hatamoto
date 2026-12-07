@@ -142,6 +142,10 @@ type API struct {
 	manifest func(plugin string) (sdk.Manifest, bool)
 	log      *slog.Logger
 
+	// provider names the site's access provider; nil (a rig without a runtime)
+	// means there is none, so no plugin reads the body of a gated entry.
+	provider func() (AccessProviderInfo, bool)
+
 	mu       sync.Mutex
 	limiters map[string]*pluginLimits
 }
@@ -780,6 +784,27 @@ type entityTermDTO struct {
 	Name string `json:"name"`
 }
 
+// entityDTOFor is entityDTO for a plugin: the full text of a gated entry goes
+// only to the site's access provider, and not in the fetch phase of a run.
+// Every other caller, and any doubt (no provider, a second flagged plugin, no
+// call environment), gets the teaser. Public entries come back unchanged.
+func (a *API) entityDTOFor(ctx context.Context, env *callEnv, e *entity.Entity) entityDTO {
+	if !a.isAccessProvider(ctx, env) {
+		e = entity.TeaserOf(e)
+	}
+	return a.entityDTO(ctx, e)
+}
+
+// isAccessProvider reports whether env is the one active access provider
+// outside the fetch phase of a run.
+func (a *API) isAccessProvider(ctx context.Context, env *callEnv) bool {
+	if env == nil || !env.manifest.AccessProvider || a.provider == nil || inFetchPhase(ctx) {
+		return false
+	}
+	prov, ok := a.provider()
+	return ok && prov.Plugin == env.plugin
+}
+
 func (a *API) entityDTO(ctx context.Context, e *entity.Entity) entityDTO {
 	if e.Schema == nil {
 		if s, err := a.svc.Entities.GetSchema(ctx, e.SchemaID); err == nil {
@@ -810,8 +835,8 @@ func (a *API) entityDTO(ctx context.Context, e *entity.Entity) entityDTO {
 // always means "ungrouped", so a failed lookup is an error, never a silent
 // omission. For create, update and status the write is already committed when
 // the lookup runs; the plugin sees internal and can read the entity back.
-func (a *API) entityDTOGrouped(ctx context.Context, e *entity.Entity) (entityDTO, error) {
-	dto := a.entityDTO(ctx, e)
+func (a *API) entityDTOGrouped(ctx context.Context, env *callEnv, e *entity.Entity) (entityDTO, error) {
+	dto := a.entityDTOFor(ctx, env, e)
 	if a.svc.Groups == nil {
 		return dto, nil
 	}
@@ -926,7 +951,7 @@ func fnEntitiesGet(ctx context.Context, a *API, env *callEnv, raw jsontext.Value
 			return nil, herr(sdk.ErrNotFound, "entity not found")
 		}
 	}
-	dto, err := a.entityDTOGrouped(ctx, ent)
+	dto, err := a.entityDTOGrouped(ctx, env, ent)
 	if err != nil {
 		return nil, err
 	}
@@ -1082,7 +1107,7 @@ func fnEntitiesList(ctx context.Context, a *API, env *callEnv, raw jsontext.Valu
 	}
 	items := make([]entityDTO, 0, len(res.Items))
 	for _, it := range res.Items {
-		dto := a.entityDTO(ctx, it)
+		dto := a.entityDTOFor(ctx, env, it)
 		if g, ok := groups[it.ID]; ok {
 			dto.TranslationGroup = g.Group.String()
 		}

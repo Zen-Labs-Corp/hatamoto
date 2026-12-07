@@ -52,7 +52,7 @@ func fnEntitiesCreate(ctx context.Context, a *API, e *callEnv, raw jsontext.Valu
 	if err != nil {
 		return nil, entityWriteErr(sdk.FnEntitiesCreate, err)
 	}
-	return a.entityDTO(ctx, ent), nil
+	return a.entityDTOFor(ctx, e, ent), nil
 }
 
 func fnEntitiesUpdate(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
@@ -81,7 +81,7 @@ func fnEntitiesUpdate(ctx context.Context, a *API, e *callEnv, raw jsontext.Valu
 	if err != nil {
 		return nil, entityWriteErr(sdk.FnEntitiesUpdate, err)
 	}
-	return a.entityDTO(ctx, ent), nil
+	return a.entityDTOFor(ctx, e, ent), nil
 }
 
 func fnEntitiesDelete(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {

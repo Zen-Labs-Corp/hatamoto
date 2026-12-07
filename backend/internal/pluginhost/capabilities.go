@@ -71,6 +71,7 @@ func (r *Runtime) Configure(c Config) {
 	c.Services.MailQuotas = c.MailQuotas
 	r.caps = capabilities{grants: c.Grants, cron: c.Scheduler, db: c.Services.DB, keys: c.ClientKeys, commenterKey: c.CommenterKey}
 	r.caps.api = NewAPI(c.Services, c.Grants, r.manifest, r.log)
+	r.caps.api.provider = r.AccessProvider
 	r.host.SetHostCall(r.caps.api.Call)
 	r.caps.admin = NewRouteRegistry(r.host.Call, false, r.log)
 	r.caps.public = NewRouteRegistry(r.host.Call, true, r.log)
