@@ -474,6 +474,7 @@ pass "missing SSH host keys are generated"
 # --- nginx and Apache (HATAMOTO_PROXY) ---------------------------------------------------------
 mk nginx <<'FAKE'
 #!/bin/sh
+case "$1" in -v) echo "nginx version: nginx/${FAKE_NGINX_VERSION:-1.24.0}" >&2; exit 0 ;; esac
 printf 'nginx %s\n' "$*" >> "$CALLS"
 [ -z "${FAKE_NGINX_FAIL:-}" ] || { echo "nginx: [emerg] boom" >&2; exit 1; }
 FAKE
@@ -555,6 +556,41 @@ for p in nginx apache; do
   [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS auto"
   pass "$p: auto TLS end to end"
 
+  case "$p" in nginx) hd="$r/etc/nginx/hatamoto.d" ;; apache) hd="$r/etc/apache2/hatamoto.d" ;; esac
+  [ "$(stat -c %a "$hd")" = 755 ] || fail "$p: hatamoto.d mode"
+  [ -s "$hd/README" ] || fail "$p: hatamoto.d README missing"
+  if [ -n "$(find "$hd" -name '*.conf')" ]; then fail "$p: the installer wrote a .conf into hatamoto.d"; fi
+  if [ "$p" = nginx ]; then
+    grep -qxF $'\tclient_max_body_size 261m;' "$site" || fail "nginx: body limit"
+    grep -qxF $'\tssl_reject_handshake on;' "$site" || fail "nginx: catch-all reject"
+    grep -qxF $'\t\tinclude /etc/nginx/hatamoto.d/*.conf;' "$site" || fail "nginx: include inside location /"
+    [ ! -e "$r/etc/ssl/hatamoto/_default" ] || fail "nginx: _default certificate with ssl_reject_handshake"
+    if grep -qF '[::]' "$site"; then fail "nginx: IPv6 listen without IPv6"; fi
+    # IPv6 present
+    r6="$(mkroot_proxy "px-v6-$p")"; mkdir -p "$r6/proc/net"
+    echo '00000000000000000000000000000001 01 80 10 80       lo' > "$r6/proc/net/if_inet6"
+    run_fb "$r6" HATAMOTO_PROXY=nginx || fail "nginx ipv6 run failed: $(cat "$tmp/err")"
+    grep -qxF $'\tlisten [::]:443 ssl;' "$(pxsite nginx "$r6")" || fail "nginx: no IPv6 443 listen"
+    grep -qxF $'\tlisten [::]:80 default_server;' "$(pxsite nginx "$r6")" || fail "nginx: no IPv6 80 listen"
+    # nginx older than 1.19.4
+    r6="$(mkroot_proxy "px-old-$p")"
+    run_fb "$r6" HATAMOTO_PROXY=nginx FAKE_NGINX_VERSION=1.18.0 || fail "old nginx run failed: $(cat "$tmp/err")"
+    [ -s "$r6/etc/ssl/hatamoto/_default/fullchain.pem" ] || fail "old nginx: no _default certificate"
+    grep -qF '/etc/ssl/hatamoto/_default/fullchain.pem' "$(pxsite nginx "$r6")" || fail "old nginx: site lacks _default"
+    if grep -q 'ssl_reject_handshake' "$(pxsite nginx "$r6")"; then fail "old nginx: ssl_reject_handshake"; fi
+  else
+    [ -s "$r/etc/ssl/hatamoto/_default/fullchain.pem" ] && [ -s "$r/etc/ssl/hatamoto/_default/privkey.pem" ] || fail "apache: _default pair missing"
+    grep -qxF $'\tIncludeOptional /etc/apache2/hatamoto.d/*.conf' "$site" || fail "apache: include"
+    grep -qxF $'\tServerName catch-all.invalid' "$site" || fail "apache: catch-all host"
+    grep -qF '<LocationMatch "/\.(?!well-known(/|$))">' "$site" || fail "apache: dot path block"
+  fi
+  # An operator's README is not overwritten.
+  printf 'mine\n' > "$hd/README"
+  rm -f "$r/var/lib/hatamoto-install/firstboot.done"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_ADMIN_EMAIL=ops@example.com || fail "$p: rerun failed: $(cat "$tmp/err")"
+  [ "$(cat "$hd/README")" = mine ] || fail "$p: README overwritten"
+  pass "$p: override folder, limit, catch-all, IPv6 and old nginx"
+
   r="$(mkroot_proxy "px-nomail-$p")"
   : > "$tmp/calls"
   run_fb "$r" HATAMOTO_PROXY=$p || fail "$p no-email run failed: $(cat "$tmp/err")"
@@ -584,6 +620,7 @@ for p in nginx apache; do
   if grep -qE 'ssl_certificate|SSLEngine|443' "$site"; then fail "$p: TLS in a plain http site"; fi
   grep -qx "PUBLIC_BASE_URL=http://$host" "$r/opt/hatamoto/config/hatamoto.env" || fail "$p: http base url"
   [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS off"
+  [ -d "$r/etc/$(case "$p" in nginx) echo nginx ;; apache) echo apache2 ;; esac)/hatamoto.d" ] || fail "$p: hatamoto.d missing with TLS off"
   pass "$p: TLS off"
 
   r="$(mkroot_proxy "px-cbfail-$p")"

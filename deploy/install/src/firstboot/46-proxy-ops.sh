@@ -149,6 +149,57 @@ fb_proxy_unsite() {
   fb_proxy_reload "$1" >/dev/null 2>&1 || true
 }
 
+# fb_proxy_readme P prints the note placed in the override folder hatamoto.d.
+fb_proxy_readme() {
+  case "$1" in
+    nginx)
+      cat <<'HM_README'
+Files named *.conf here are included inside "location /" of the Hatamoto site, so they
+apply to every path. set-domain and first boot never change them.
+Use them for client_max_body_size and proxy_*_timeout, for example:
+  client_max_body_size 1g;
+  proxy_read_timeout 900s;
+Never put proxy_set_header here: it would drop the forwarding headers of the site.
+HM_README
+      ;;
+    apache)
+      cat <<'HM_README'
+Files named *.conf here are read inside the Hatamoto virtual host, before its ProxyPass
+lines. set-domain and first boot never change them.
+Use them for settings such as ProxyTimeout 300, or a ProxyPass line for one path with a
+longer timeout= (it comes before the site's own ProxyPass "/" and wins).
+Do not set or unset X-Forwarded-* with RequestHeader, and do not allow dot paths with
+Require all granted.
+HM_README
+      ;;
+  esac
+}
+
+# fb_proxy_prepare P TLS sets the renderer globals from this machine (IPv6, nginx version,
+# MEDIA_MAX_SIZE_MB), creates the hatamoto.d folder the site includes and, when a 443
+# catch-all needs one, the throwaway _default certificate.
+# shellcheck disable=SC2034 # the PX_* globals are read by the renderers in 45-proxy-render.sh
+fb_proxy_prepare() {
+  if grep -q . "$(dest /proc/net/if_inet6)" 2>/dev/null; then PX_IPV6=1; else PX_IPV6=0; fi
+  PXN_SSL_REJECT=1
+  if [ "$1" = nginx ]; then
+    pxp_v="$(nginx -v 2>&1 | sed -n 's#.*nginx/\([0-9][0-9.]*\).*#\1#p' | head -n 1)"
+    fb_ver_ge "$pxp_v" 1.19.4 || PXN_SSL_REJECT=0 # ssl_reject_handshake needs 1.19.4
+  fi
+  # Quotes and spaces are dropped; anything else falls back to 10.
+  PX_BODY_MB="$(fb_proxy_body_mb "$(fb_env_get "$(dest /opt/hatamoto/config/hatamoto.env)" MEDIA_MAX_SIZE_MB 2>/dev/null | tr -d "\"' ")")"
+  case "$1" in nginx) pxp_d=/etc/nginx/hatamoto.d ;; apache) pxp_d=/etc/apache2/hatamoto.d ;; esac
+  install -d -m 0755 "$(dest "$pxp_d")"
+  chmod 0755 "$(dest "$pxp_d")"
+  if [ ! -e "$(dest "$pxp_d/README")" ]; then
+    fb_proxy_readme "$1" > "$(dest "$pxp_d/README")"
+    chmod 0644 "$(dest "$pxp_d/README")"
+  fi
+  if [ "$2" != off ] && { [ "$1" = apache ] || [ "$PXN_SSL_REJECT" = 0 ]; }; then
+    fb_proxy_selfsigned "$PROXY_DEFAULT_CERT"
+  fi
+}
+
 # fb_proxy_firstboot P HOST TLS EMAIL writes the site file, gets the certificate and starts
 # the proxy; the first-boot stage calls it where Caddy would be configured.
 fb_proxy_firstboot() {
@@ -158,6 +209,7 @@ fb_proxy_firstboot() {
   if [ -f "$pxf_site" ] && ! grep -q '^# Written by the Hatamoto installer' "$pxf_site" && [ ! -e "$pxf_site.orig" ]; then
     cp "$pxf_site" "$pxf_site.orig"
   fi
+  fb_proxy_prepare "$1" "$3"
   # Certbot answers through port 80, so a certificate needs a plain http site first. The
   # site file must exist before a2ensite.
   if [ "$3" = auto ]; then
@@ -243,6 +295,7 @@ proxy_dns_apply() {
     esac
   fi
 
+  fb_proxy_prepare "$pda_p" "$pda_tls"
   fb_render_proxy "$pda_p" "$pda_domain" "$pda_tls" "$pda_old" > "$pda_site.new"
   chmod 0644 "$pda_site.new"
   rm -f "$pda_site.prev"
