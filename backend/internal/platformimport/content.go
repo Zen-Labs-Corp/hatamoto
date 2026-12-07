@@ -66,6 +66,9 @@ func (r *Runner) importContent(ctx context.Context) error {
 		total++
 		stored, edited, err := r.storedEntry(ctx, p)
 		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
 			r.fail(p, err)
 			continue
 		}

@@ -4,6 +4,7 @@ package platformimport
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -312,9 +313,9 @@ func TestImportRun_AdoptedTagKeptOnRerun(t *testing.T) {
 	}
 }
 
-// A failed lookup of the stored entity fails that item; the guards are never
-// skipped and nothing is written.
-func TestImportContent_LookupErrorFailsItem(t *testing.T) {
+// A cancelled context during the content phase returns the context error
+// instead of failing every remaining post; nothing is written.
+func TestImportContent_CancelReturnsContextError(t *testing.T) {
 	e := newTestEnv(t, SourceSubstack)
 	exp := readFixtureZip(t)
 	picked := e.pickedPerson(t, SourceSubstack)
@@ -326,11 +327,11 @@ func TestImportContent_LookupErrorFailsItem(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := r.importContent(ctx); err != nil {
-		t.Fatal(err)
+	if err := r.importContent(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v, want the context error", err)
 	}
-	if r.res.Failed != len(exp.Posts) || r.res.Created+r.res.Updated != 0 {
-		t.Fatalf("failed %d of %d, created %d, updated %d", r.res.Failed, len(exp.Posts), r.res.Created, r.res.Updated)
+	if r.res.Failed != 0 || r.res.Created+r.res.Updated != 0 {
+		t.Fatalf("failed %d, created %d, updated %d; a cancelled run must not list posts as failed", r.res.Failed, r.res.Created, r.res.Updated)
 	}
 	if got := e.entityCount(t, SourceSubstack); got != before {
 		t.Fatalf("entities %d, was %d", got, before)
