@@ -322,6 +322,7 @@ r="$(mkroot tlsint)"
 run_fb "$r" HATAMOTO_TLS=internal || fail "internal run failed"
 grep -qxP '\ttls internal' "$r/etc/caddy/Caddyfile" || fail "tls internal not written"
 grep -q -- '-fsSk' "$tmp/calls" || fail "internal CA health check should skip verification"
+[ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "renewal timer on a Caddy box"
 r="$(mkroot tlsoff)"
 run_fb "$r" HATAMOTO_TLS=off || fail "off run failed"
 grep -qx 'http://203-0-113-7.sslip.io {' "$r/etc/caddy/Caddyfile" || fail "http site"
@@ -551,6 +552,7 @@ for p in nginx apache; do
   grep -qx "HATAMOTO_PROXY=$p" "$r/etc/default/hatamoto-install" || fail "$p: choice not saved"
   grep -qx "hatamoto: proxy: $p (change the domain later: install.sh set-domain HOST)" "$tmp/out" || fail "$p: proxy line"
   [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker"
+  [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS auto"
   pass "$p: auto TLS end to end"
 
   r="$(mkroot_proxy "px-nomail-$p")"
@@ -567,6 +569,12 @@ for p in nginx apache; do
   [ "$(stat -c %a "$r/etc/ssl/hatamoto/$host/privkey.pem")" = 600 ] || fail "$p: key mode"
   grep -qF "/etc/ssl/hatamoto/$host/" "$site" || fail "$p: site lacks the self-signed path"
   grep -q -- '-fsSk' "$tmp/calls" || fail "$p: internal health check should skip verification"
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  grep -qx 'OnCalendar=daily' "$u.timer" || fail "$p: renewal timer schedule"
+  grep -qx 'Persistent=true' "$u.timer" || fail "$p: renewal timer not persistent"
+  grep -qx 'Type=oneshot' "$u.service" || fail "$p: renewal service type"
+  [ "$(stat -c %a "$r/usr/local/lib/hatamoto/selfsigned-renew.sh")" = 755 ] || fail "$p: renewal script mode"
+  grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "$p: renewal timer not enabled"
   pass "$p: internal TLS"
 
   r="$(mkroot_proxy "px-off-$p")"; site="$(pxsite "$p" "$r")"
@@ -575,6 +583,7 @@ for p in nginx apache; do
   if grep -qE '^(certbot|openssl)' "$tmp/calls"; then fail "$p: certificate tool with TLS off"; fi
   if grep -qE 'ssl_certificate|SSLEngine|443' "$site"; then fail "$p: TLS in a plain http site"; fi
   grep -qx "PUBLIC_BASE_URL=http://$host" "$r/opt/hatamoto/config/hatamoto.env" || fail "$p: http base url"
+  [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS off"
   pass "$p: TLS off"
 
   r="$(mkroot_proxy "px-cbfail-$p")"

@@ -34,17 +34,83 @@ fb_proxy_reload() {
   systemctl reload "$pxr_svc" || systemctl restart "$pxr_svc"
 }
 
-# fb_proxy_selfsigned HOST creates a self-signed certificate for HOST (TLS internal); an
-# existing pair is kept.
+SELFSIGNED_UNIT=hatamoto-selfsigned-renew
+
+# fb_proxy_selfsigned NAME [force] creates the self-signed pair in /etc/ssl/hatamoto/NAME (NAME
+# is a host, or _default for the catch-all, CN default.invalid). An existing pair is kept unless
+# force; a new pair is written next to the old one and moved into place.
 fb_proxy_selfsigned() {
   pxs_dir="$(dest "$(fb_proxy_certdir "$1" internal)")"
-  [ ! -s "$pxs_dir/fullchain.pem" ] || return 0
+  [ "${2:-}" = force ] || [ ! -s "$pxs_dir/fullchain.pem" ] || return 0
+  pxs_cn="$1"
+  [ "$1" != _default ] || pxs_cn=default.invalid
   install -d -m 0700 "$pxs_dir"
-  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 -subj "/CN=$1" \
-    -addext "subjectAltName=DNS:$1" -keyout "$pxs_dir/privkey.pem" -out "$pxs_dir/fullchain.pem" >/dev/null 2>&1 ||
-    die "cannot create a self-signed certificate for $1"
-  chmod 0600 "$pxs_dir/privkey.pem"
-  chmod 0644 "$pxs_dir/fullchain.pem"
+  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 -subj "/CN=$pxs_cn" \
+    -addext "subjectAltName=DNS:$pxs_cn" -keyout "$pxs_dir/privkey.pem.new" -out "$pxs_dir/fullchain.pem.new" >/dev/null 2>&1 ||
+    { rm -f "$pxs_dir/privkey.pem.new" "$pxs_dir/fullchain.pem.new"; die "cannot create a self-signed certificate for $pxs_cn"; }
+  chmod 0600 "$pxs_dir/privkey.pem.new"
+  chmod 0644 "$pxs_dir/fullchain.pem.new"
+  mv -f "$pxs_dir/privkey.pem.new" "$pxs_dir/privkey.pem"
+  mv -f "$pxs_dir/fullchain.pem.new" "$pxs_dir/fullchain.pem"
+}
+
+# fb_proxy_selfsigned_renew P renews every self-signed pair that expires within 30 days, then
+# reloads P once.
+fb_proxy_selfsigned_renew() {
+  pxw_n=0
+  for pxw_c in "$(dest /etc/ssl/hatamoto)"/*/fullchain.pem; do
+    [ -s "$pxw_c" ] || continue
+    pxw_name="$(basename "$(dirname "$pxw_c")")"
+    [ "$pxw_name" = _default ] || fb_valid_domain "$pxw_name" || continue
+    ! openssl x509 -checkend 2592000 -noout -in "$pxw_c" >/dev/null 2>&1 || continue
+    fb_proxy_selfsigned "$pxw_name" force
+    log "renewed the self-signed certificate for $pxw_name"
+    pxw_n=$((pxw_n + 1))
+  done
+  [ "$pxw_n" = 0 ] || fb_proxy_reload "$1"
+}
+
+# install_selfsigned_renew writes the renewal script, service and daily timer (TLS internal,
+# nginx and Apache only: Caddy renews its own certificates).
+install_selfsigned_renew() {
+  isr_unit="$(dest /etc/systemd/system)"
+  mkdir -p "$isr_unit" "$(dest "$LIB_DIR")"
+  cat > "$(dest "$LIB_DIR/selfsigned-renew.sh")" <<'HM_RENEW'
+#!/bin/sh
+# Renews the self-signed certificates that expire within 30 days. Run daily by
+# hatamoto-selfsigned-renew.timer.
+set -eu
+HATAMOTO_INSTALL_SOURCE_ONLY=1
+export HATAMOTO_INSTALL_SOURCE_ONLY
+. "${HATAMOTO_INSTALL_ROOT:-}/usr/local/lib/hatamoto/firstboot.sh"
+umask 077
+proxy_resolve
+[ "$IN_PROXY" != caddy ] || exit 0
+fb_proxy_selfsigned_renew "$IN_PROXY"
+HM_RENEW
+  chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")"
+  cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE
+[Unit]
+Description=Renew the self-signed certificates of the Hatamoto site
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh $LIB_DIR/selfsigned-renew.sh
+HM_SERVICE
+  cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER'
+[Unit]
+Description=Renew the self-signed certificates of the Hatamoto site daily
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+HM_TIMER
+  systemctl daemon-reload
+  systemctl enable --now "$SELFSIGNED_UNIT.timer" >/dev/null 2>&1 || warn "cannot enable $SELFSIGNED_UNIT.timer: renew the certificates by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
 }
 
 # fb_proxy_certbot HOST EMAIL gets a certificate for HOST through the port 80 server's ACME
@@ -119,6 +185,7 @@ fb_proxy_firstboot() {
   fb_proxy_test "$1" || die "$pxf_svc rejected the site file $pxf_site: see the output above"
   systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
   systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
+  if [ "$3" = internal ]; then install_selfsigned_renew; fi
   log "site file $pxf_site ok"
 }
 
@@ -202,6 +269,7 @@ proxy_dns_apply() {
     die "hatamoto-api did not restart on $pda_base; the previous site file and PUBLIC_BASE_URL are back: see journalctl -u hatamoto-api, then run it again"
   fi
   rm -f "$pda_site.prev"
+  if [ "$pda_tls" = internal ]; then install_selfsigned_renew; fi
   fb_wait_ready
   pda_link="$(dest "$STATE_DIR/link")"
   fb_admin_url > "$pda_link.new"

@@ -367,6 +367,7 @@ F
 mk openssl <<'F'
 #!/bin/sh
 echo "openssl $*" >> "$CALLS"
+case "$1" in x509) [ -z "${FAKE_CERT_EXPIRING:-}" ] || exit 1; exit 0 ;; esac
 while [ $# -gt 0 ]; do case "$1" in -keyout | -out) echo pem > "$2"; shift ;; esac; shift; done
 F
 mk systemctl <<'F'
@@ -475,7 +476,18 @@ for p in nginx apache; do
   grep -q '^openssl req .*CN=cms.example.com' "$tmp/calls" || fail "$p: openssl not called for the new host"
   if grep -q '^certbot' "$tmp/calls"; then fail "$p: certbot with TLS internal"; fi
   grep -qF "/etc/ssl/hatamoto/cms.example.com/" "$site" || fail "$p: self-signed path"
-  pass "$p: internal TLS uses a self-signed certificate"
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  { grep -qx 'OnCalendar=daily' "$u.timer" && grep -qx 'Type=oneshot' "$u.service" && [ -x "$r/usr/local/lib/hatamoto/selfsigned-renew.sh" ]; } || fail "$p: renewal timer or script missing"
+  renew() { envrun "$r" "$@" sh "$r/usr/local/lib/hatamoto/selfsigned-renew.sh"; }
+  : > "$tmp/calls"
+  renew >"$tmp/o" 2>&1 || fail "$p: renewal run failed: $(cat "$tmp/o")"
+  if grep -qE '^openssl req|^systemctl reload' "$tmp/calls"; then fail "$p: renewed a certificate that is not expiring: $(cat "$tmp/calls")"; fi
+  : > "$tmp/calls"
+  renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: expiring renewal failed: $(cat "$tmp/o")"
+  grep -q '^openssl req .*CN=cms.example.com' "$tmp/calls" || fail "$p: expiring certificate not renewed: $(cat "$tmp/calls")"
+  [ "$(grep -cx "systemctl reload $svc" "$tmp/calls")" = 1 ] || fail "$p: proxy must reload exactly once: $(cat "$tmp/calls")"
+  [ -z "$(find "$r/etc/ssl" -name '*.new')" ] || fail "$p: .new files left"
+  pass "$p: internal TLS uses a self-signed certificate, renewed when it expires"
 
   # the old host has no certificate: no redirect, a warning
   r="$(psd_root "psd-nocert-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; : > "$tmp/calls"
