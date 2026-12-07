@@ -1104,6 +1104,12 @@ func (s *Server) Start() error {
 	if s.geoHolder != nil {
 		go s.runGeoReload(s.lifecycleCtx, time.Minute)
 	}
+	// Settings > Embeds: apply the stored provider list now, and again every
+	// minute so a save made by another process reaches this one.
+	if s.db != nil && s.siteConfig != nil {
+		applyEmbedProviders(s.lifecycleCtx, s.siteConfig.Get, s.logger)
+		go runEmbedProvidersReload(s.lifecycleCtx, time.Minute, s.siteConfig.Get, s.logger)
+	}
 	// Boot counts as activity, so nothing is released in the first seconds.
 	s.lastReq.Store(time.Now().UnixNano())
 	s.startMemReleaser(s.lifecycleCtx)
