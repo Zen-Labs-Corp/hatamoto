@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # test-container.sh - end-to-end test of install.sh on a blank distro container.
 #
-#   bash deploy/install/test-container.sh [ubuntu2404|debian12|all|floor-ubuntu2404|floor-debian12|floor]
-#   bash deploy/install/test-container.sh [nginx-ubuntu2404|nginx-debian12|apache-ubuntu2404|apache-debian12|proxies]
+#   bash deploy/install/test-container.sh [ubuntu2404|ubuntu2204|debian12|all|floor-ubuntu2404|floor-debian12|floor]
+#   bash deploy/install/test-container.sh [nginx-ubuntu2404|nginx-ubuntu2204|nginx-debian12|apache-ubuntu2404|apache-ubuntu2204|apache-debian12|proxies]
 #
 # Per distro: a systemd container (privileged, like a small VM) runs the
 # installer against a local release mirror signed with throwaway keys, so
@@ -38,10 +38,10 @@ set -euo pipefail
 want="${1:-all}"
 MIRROR=0
 case "$want" in
-  ubuntu2404 | debian12 | all) MIRROR=1 ;;
-  nginx-ubuntu2404 | nginx-debian12 | apache-ubuntu2404 | apache-debian12 | proxies) MIRROR=1 ;;
+  ubuntu2404 | ubuntu2204 | debian12 | all) MIRROR=1 ;;
+  nginx-ubuntu2404 | nginx-ubuntu2204 | nginx-debian12 | apache-ubuntu2404 | apache-ubuntu2204 | apache-debian12 | proxies) MIRROR=1 ;;
   floor-ubuntu2404 | floor-debian12 | floor) ;;
-  *) echo "usage: $0 [ubuntu2404|debian12|all|floor-ubuntu2404|floor-debian12|floor|nginx-ubuntu2404|nginx-debian12|apache-ubuntu2404|apache-debian12|proxies]" >&2; exit 2 ;;
+  *) echo "usage: $0 [ubuntu2404|ubuntu2204|debian12|all|floor-ubuntu2404|floor-debian12|floor|nginx-ubuntu2404|nginx-ubuntu2204|nginx-debian12|apache-ubuntu2404|apache-ubuntu2204|apache-debian12|proxies]" >&2; exit 2 ;;
 esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -355,18 +355,21 @@ if [ "$MIRROR" != 1 ]; then bash "$here/build-install.sh" --out "$E/asm" >/dev/n
 
 case "$want" in
   ubuntu2404) run_distro ubuntu2404 ubuntu:24.04 ;;
+  ubuntu2204) run_distro ubuntu2204 ubuntu:22.04 ;;
   debian12) run_distro debian12 debian:12 ;;
-  all) run_distro ubuntu2404 ubuntu:24.04; run_distro debian12 debian:12 ;;
+  all) run_distro ubuntu2404 ubuntu:24.04; run_distro ubuntu2204 ubuntu:22.04; run_distro debian12 debian:12 ;;
   floor-ubuntu2404) run_floor ubuntu2404 ubuntu:24.04 ;;
   floor-debian12) run_floor debian12 debian:12 ;;
   floor) run_floor ubuntu2404 ubuntu:24.04; run_floor debian12 debian:12 ;;
   nginx-ubuntu2404) run_proxy ubuntu2404 ubuntu:24.04 nginx ;;
+  nginx-ubuntu2204) run_proxy ubuntu2204 ubuntu:22.04 nginx ;;
   nginx-debian12) run_proxy debian12 debian:12 nginx ;;
   apache-ubuntu2404) run_proxy ubuntu2404 ubuntu:24.04 apache ;;
+  apache-ubuntu2204) run_proxy ubuntu2204 ubuntu:22.04 apache ;;
   apache-debian12) run_proxy debian12 debian:12 apache ;;
   proxies)
-    run_proxy ubuntu2404 ubuntu:24.04 nginx; run_proxy debian12 debian:12 nginx
-    run_proxy ubuntu2404 ubuntu:24.04 apache; run_proxy debian12 debian:12 apache ;;
+    run_proxy ubuntu2404 ubuntu:24.04 nginx; run_proxy ubuntu2204 ubuntu:22.04 nginx; run_proxy debian12 debian:12 nginx
+    run_proxy ubuntu2404 ubuntu:24.04 apache; run_proxy ubuntu2204 ubuntu:22.04 apache; run_proxy debian12 debian:12 apache ;;
 esac
 
 if [ "$FAILS" -ne 0 ]; then echo "CONTAINER E2E RESULT: FAIL ($FAILS)"; exit 1; fi
