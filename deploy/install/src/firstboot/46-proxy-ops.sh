@@ -226,7 +226,7 @@ proxy_dns_apply() {
   [ -f "$pda_site" ] || die "no $pda_site: this machine was not set up with HATAMOTO_PROXY=$pda_p"
 
   case "$pda_tls" in
-    auto) fb_proxy_certbot "$pda_domain" "$pda_email" || die "certbot could not get a certificate for $pda_domain; nothing changed: DNS must point here and ports 80 and 443 must be open, see /var/log/letsencrypt/letsencrypt.log, then run it again" ;;
+    auto) [ "${PX_CERT_READY:-}" = "$pda_domain" ] || fb_proxy_certbot "$pda_domain" "$pda_email" || die "certbot could not get a certificate for $pda_domain; nothing changed: DNS must point here and ports 80 and 443 must be open, see /var/log/letsencrypt/letsencrypt.log, then run it again" ;;
     internal) fb_proxy_selfsigned "$pda_domain" ;;
   esac
   if [ -z "$pda_old" ] || [ "$pda_old" = "$pda_domain" ]; then

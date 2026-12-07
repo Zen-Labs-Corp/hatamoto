@@ -36,13 +36,50 @@ HM_MOTD
   chmod 0755 "$im_file"
 }
 
+DNS_BACKOFF=dns-certbot-backoff # $STATE_DIR file: DOMAIN FAILS NEXT_EPOCH
+
+# dns_backoff_due DOMAIN: 0 when certbot may run now for DOMAIN (no state, another domain, or the
+# wait is over).
+dns_backoff_due() {
+  dbd_f="$(dest "$STATE_DIR/$DNS_BACKOFF")"
+  [ -r "$dbd_f" ] || return 0
+  read -r dbd_d _ dbd_next < "$dbd_f" || return 0
+  [ "$dbd_d" = "$1" ] || return 0
+  case "$dbd_next" in "" | *[!0-9]*) return 0 ;; esac # a damaged file never blocks forever
+  [ "$(date -u +%s)" -ge "$dbd_next" ]
+}
+
+# dns_backoff_fail DOMAIN records one more failed attempt and logs the next one: 1 h after the
+# first failure, doubling, at most 24 h. date -d @N is GNU date (Debian and Ubuntu only).
+dns_backoff_fail() {
+  dbf_f="$(dest "$STATE_DIR/$DNS_BACKOFF")"
+  dbf_n=0
+  dbf_d=""
+  if [ -r "$dbf_f" ]; then
+    read -r dbf_d dbf_n _ < "$dbf_f" || true
+    [ "$dbf_d" = "$1" ] || dbf_n=0
+  fi
+  case "$dbf_n" in "" | *[!0-9]*) dbf_n=0 ;; esac
+  dbf_n=$((dbf_n + 1))
+  dbf_h=1
+  dbf_i=1
+  while [ "$dbf_i" -lt "$dbf_n" ] && [ "$dbf_h" -lt 24 ]; do
+    dbf_h=$((dbf_h * 2))
+    dbf_i=$((dbf_i + 1))
+  done
+  [ "$dbf_h" -le 24 ] || dbf_h=24
+  dbf_next=$(($(date -u +%s) + dbf_h * 3600))
+  printf '%s %s %s\n' "$1" "$dbf_n" "$dbf_next" > "$dbf_f"
+  log "certbot failed for $1 (attempt $dbf_n); next attempt in ${dbf_h}h (at $(date -u -d "@$dbf_next" +%Y-%m-%dT%H:%MZ))"
+}
+
 # dns_remove drops the timer and its files.
 dns_remove() {
   if [ -f "$(dest /etc/systemd/system/$DNS_UNIT.timer)" ]; then
     systemctl disable --now "$DNS_UNIT.timer" >/dev/null 2>&1 || true
   fi
   rm -f "$(dest /etc/systemd/system/$DNS_UNIT.timer)" "$(dest /etc/systemd/system/$DNS_UNIT.service)" \
-    "$(dest "$LIB_DIR/dns-switch.sh")" "$(dest "$STATE_DIR/dns-pending")"
+    "$(dest "$LIB_DIR/dns-switch.sh")" "$(dest "$STATE_DIR/dns-pending")" "$(dest "$STATE_DIR/$DNS_BACKOFF")"
 }
 
 # set_base_url FILE URL prints the env file with PUBLIC_BASE_URL set to URL.
@@ -205,6 +242,7 @@ install_dns_switch() {
   install -d -m 0700 "$ids_state"
   mkdir -p "$ids_unit" "$(dest "$LIB_DIR")"
   printf '%s %s %s %s\n' "$FB_PENDING_DOMAIN" "$FB_IP" "$IN_TLS" "${IN_EMAIL:--}" > "$ids_state/dns-pending"
+  rm -f "$ids_state/$DNS_BACKOFF"
 
   cat > "$(dest "$LIB_DIR/dns-switch.sh")" <<'HM_SWITCH'
 #!/bin/sh
@@ -224,6 +262,19 @@ read -r domain ip tls email < "$pending"
 [ "$email" != - ] || email=""
 fb_valid_domain "$domain" || die "bad domain in $pending"
 fb_dns_matches "$domain" "$ip" || exit 0
+
+# nginx and Apache with TLS auto: certbot is rate limited, so a failed attempt waits 1 h, 2 h,
+# 4 h ... up to 24 h. Inside the wait the timer stays quiet.
+proxy_resolve
+if [ "$IN_PROXY" != caddy ] && [ "$tls" = auto ]; then
+  dns_backoff_due "$domain" || exit 0
+  if ! fb_proxy_certbot "$domain" "$email"; then
+    dns_backoff_fail "$domain"
+    exit 1
+  fi
+  rm -f "$(dest "$STATE_DIR/dns-certbot-backoff")"
+  PX_CERT_READY="$domain"
+fi
 
 log "$domain now points here: switching the site to it"
 dns_apply "$domain" "$tls" "$email"
