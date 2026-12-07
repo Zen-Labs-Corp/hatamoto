@@ -34,6 +34,9 @@ func buildPageJSONLD(ctx context.Context, ent *entity.Entity, baseURL, pagePath 
 	if doc != nil {
 		entity.EnrichJSONLD(ent, baseURL, doc)
 	}
+	if doc != nil && entity.AccessOf(ent.Attributes).Gated() {
+		markPaywalled(doc)
+	}
 	doc = entity.WrapFAQ(doc, faqItems)
 	if ent.Schema != nil {
 		entity.ApplyCanonicalToJSONLD(doc, ent.Schema.Slug, baseURL+pagePath)
@@ -43,6 +46,27 @@ func buildPageJSONLD(ctx context.Context, ent *entity.Entity, baseURL, pagePath 
 		doc = switchWebPage(doc, *sw.WebPage, ent.Name, baseURL, pagePath)
 	}
 	return doc, noBreadcrumbLD, nil
+}
+
+// markPaywalled flags the entity node as partly behind access control: the
+// page is not free and the gated wrapper is the part that is not.
+func markPaywalled(doc map[string]any) {
+	doc["isAccessibleForFree"] = false
+	part := map[string]any{
+		"@type":               "WebPageElement",
+		"isAccessibleForFree": false,
+		"cssSelector":         "." + entity.GatedClass,
+	}
+	switch parts := doc["hasPart"].(type) {
+	case []map[string]any:
+		doc["hasPart"] = append(parts, part)
+	case []any:
+		doc["hasPart"] = append(parts, part)
+	case nil:
+		doc["hasPart"] = []map[string]any{part}
+	default:
+		doc["hasPart"] = []any{parts, part}
+	}
 }
 
 // switchWebPage drops the WebPage node (on = false) or makes sure the

@@ -308,15 +308,17 @@ func pageFAQItems(ent *entity.Entity) []entity.FAQItem {
 	if st, err := ent.Schema.URLSettings(); err == nil && !st.FAQEnabled() {
 		return nil
 	}
+	// A gated entry offers its teaser only: no question from behind the cut.
+	teaser := entity.TeaserOf(ent).Attributes
 	var body struct {
 		Content string `json:"content"`
 	}
-	if jsonx.Unmarshal(ent.Attributes, &body, jsonx.StoredLoose) != nil {
+	if jsonx.Unmarshal(teaser, &body, jsonx.StoredLoose) != nil {
 		return nil
 	}
 	items := entity.ExtractFAQItems(body.Content)
 	var attrs map[string]any
-	if jsonx.Unmarshal(ent.Attributes, &attrs, jsonx.StoredLoose) == nil {
+	if jsonx.Unmarshal(teaser, &attrs, jsonx.StoredLoose) == nil {
 		items = append(items, entity.FAQItemsFromAttributes(attrs)...)
 	}
 	return items
