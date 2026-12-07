@@ -49,12 +49,12 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
        ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
        ssl_prefer_server_ciphers off;
        ssl_reject_handshake on;
-       # nginx before 1.19.4: delete the line above, create the certificate the page shows
+       return 444;
+       # nginx before 1.19.4: delete the ssl_reject_handshake line, create the certificate the page shows
        # and remove the # signs below.
        # BEGIN nginx before 1.19.4
        # ssl_certificate /etc/nginx/ssl/catch-all.crt;
        # ssl_certificate_key /etc/nginx/ssl/catch-all.key;
-       # return 444;
        # END nginx before 1.19.4
    }
 
@@ -147,7 +147,7 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
 
      nginx includes those files inside `location /`, so they apply to every path and win over the server-level value (nginx refuses the same directive twice in one block, which is why the include sits one level down). `/mcp` keeps its own read timeout and the admin block its own limit. Do not put `proxy_set_header` there. The files survive when you replace this one.
    - The file listens on IPv4 and IPv6. On a server with IPv6 turned off in the kernel nginx cannot start with the `[::]` lines, so delete them there.
-   - The first two `server` blocks take requests for any other name or a bare address: plain HTTP gets its connection closed (444) and HTTPS has its handshake refused (`ssl_reject_handshake`), so scanners never reach Hatamoto. On nginx 1.18, delete `ssl_reject_handshake on;`, create a throwaway certificate and remove the `#` signs between the `BEGIN` and `END nginx before 1.19.4` lines:
+   - The first two `server` blocks take requests for any other name or a bare address: plain HTTP gets its connection closed (444) and HTTPS has its handshake refused (`ssl_reject_handshake`) or, when the certificate name matches but the `Host` header does not, its connection closed (`return 444`), so scanners never reach Hatamoto. On nginx 1.18, delete `ssl_reject_handshake on;`, create a throwaway certificate and remove the `#` signs between the `BEGIN` and `END nginx before 1.19.4` lines:
 
      ```bash
      sudo mkdir -p /etc/nginx/ssl

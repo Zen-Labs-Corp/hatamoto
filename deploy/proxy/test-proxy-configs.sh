@@ -349,6 +349,8 @@ live() {
       [ "$rc" = 52 ] && row "$leg" "catch-all http 444" ok || row "$leg" "catch-all http 444" FAIL
       rc=0; c -o /dev/null https://unknown.test/ 2>/dev/null || rc=$?
       [ "$rc" = 35 ] && row "$leg" "catch-all sni refused" ok || row "$leg" "catch-all sni refused" FAIL
+      rc=0; c -o "$w/body" -H 'Host: unknown.test' https://example.com/ 2>/dev/null || rc=$?
+      if [ "$rc" = 52 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "foreign Host on valid SNI 444" ok; else row "$leg" "foreign Host on valid SNI 444" FAIL; fi
       rc=0; curl -sk -o /dev/null "https://127.0.0.1:$p443/" 2>/dev/null || rc=$?
       [ "$rc" = 35 ] && row "$leg" "no-sni refused" ok || row "$leg" "no-sni refused" FAIL ;;
     apache*)
