@@ -3,6 +3,7 @@ www.example.com {
 }
 
 example.com {
-    encode zstd gzip
+    @notmcp not path /mcp
+    encode @notmcp zstd gzip
     reverse_proxy localhost:8090
 }
