@@ -29,6 +29,7 @@ import (
 	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/auditlog"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/platformimport"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -51,10 +52,24 @@ const (
 const (
 	KindREST = "rest"
 	KindWXR  = "wxr"
+	// KindFile is an uploaded export of another platform.
+	KindFile = "file"
 )
 
 // Phases a run goes through, in order, for the progress display.
 var Phases = []string{"read", "settings", "schemas", "seo", "media", "design", "authors", "terms", "content", "links", "menus", "redirects", "finish", "audit"}
+
+// PlatformPhases are the phases of a run of a platform importer (content
+// exports, feeds).
+var PlatformPhases = []string{"inspect", "media", "authors", "terms", "content", "redirects", "finish", "audit"}
+
+// PhasesFor is the ordered phase list of a source family; "" is WordPress.
+func PhasesFor(source string) []string {
+	if source == "" || source == wpimport.SourceName {
+		return Phases
+	}
+	return PlatformPhases
+}
 
 // Actor is who started or stopped a job.
 type Actor struct {
@@ -72,6 +87,9 @@ type Source struct {
 	// WXR is the uploaded export; it is copied to disk.
 	WXR     io.Reader
 	WXRName string
+	// Platform names a platformimport source; empty is WordPress. The file is
+	// then WXR/WXRName (the field name is kept: it is the one upload).
+	Platform string
 }
 
 // Options are the choices of the options step.
@@ -96,6 +114,9 @@ type Options struct {
 	// FormFiles is how many form export files were uploaded. The bytes live in
 	// the spool, never in the stored options.
 	FormFiles int `json:"form_files,omitzero"`
+	// Author is the id of the person picked in the wizard as the author of
+	// imported content (platform importers).
+	Author string `json:"author,omitzero"`
 }
 
 // DefaultOptions imports everything and copies the permalink structure.
@@ -192,6 +213,8 @@ type cached struct {
 	id     uuid.UUID
 	dump   *wpimport.Dump
 	client *wpimport.Client
+	// export is the scanned file of a platform run (dump is nil then).
+	export *platformimport.Export
 	at     time.Time
 }
 
@@ -255,6 +278,9 @@ type stored struct {
 // Begin records a run for the source and scans it in the background. The
 // source's password is sealed; the upload is spooled to disk.
 func (m *Manager) Begin(ctx context.Context, actor Actor, src Source) (uuid.UUID, error) {
+	if src.Platform != "" {
+		return m.beginPlatform(ctx, actor, src)
+	}
 	st := stored{Kind: src.Kind, StartedBy: actor.Email}
 	ref := "upload"
 	switch src.Kind {
@@ -345,6 +371,16 @@ func (m *Manager) spoolPath(id uuid.UUID) string {
 
 // spool copies the upload to disk, refusing more than MaxWXRBytes.
 func (m *Manager) spool(id uuid.UUID, r io.Reader) error {
+	return m.spoolFile(id, r, "wxr", fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", MaxWXRBytes>>20))
+}
+
+// spoolExport is spool for another platform's export file.
+func (m *Manager) spoolExport(id uuid.UUID, r io.Reader) error {
+	return m.spoolFile(id, r, "export", fmt.Sprintf("The file is larger than %d MB.", MaxWXRBytes>>20))
+}
+
+// spoolFile is spool with the form field and the text of a too-large file.
+func (m *Manager) spoolFile(id uuid.UUID, r io.Reader, field, tooLarge string) error {
 	if err := CheckSpoolDir(m.cfg.SpoolDir); err != nil {
 		return err
 	}
@@ -357,10 +393,10 @@ func (m *Manager) spool(id uuid.UUID, r io.Reader) error {
 		err = cerr
 	}
 	if err == nil && n > MaxWXRBytes {
-		err = &ValidationError{"wxr", fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", MaxWXRBytes>>20)}
+		err = &ValidationError{field, tooLarge}
 	}
 	if err == nil && n == 0 {
-		err = &ValidationError{"wxr", "The file is empty."}
+		err = &ValidationError{field, "The file is empty."}
 	}
 	if err != nil {
 		_ = os.Remove(m.spoolPath(id))
@@ -547,9 +583,13 @@ func (m *Manager) load(ctx context.Context, id uuid.UUID, st stored, j *job) (*w
 }
 
 func (m *Manager) scanJob(ctx context.Context, id uuid.UUID, j *job) {
-	rec, err := m.record(ctx, id)
+	rec, err := m.record(ctx, id, "")
 	if err != nil {
 		m.settle(id, j, err)
+		return
+	}
+	if rec.source != wpimport.SourceName {
+		m.platformScanJob(ctx, id, rec, j)
 		return
 	}
 	_, _ = m.cfg.Pool.Exec(ctx, `UPDATE hatamoto_import_runs SET phase = 'read' WHERE id = $1`, id)
@@ -606,7 +646,7 @@ func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host 
 			j.finish(id)
 		}
 	}()
-	rec, err := m.record(ctx, id)
+	rec, err := m.record(ctx, id, "")
 	if err != nil {
 		return err
 	}
@@ -626,7 +666,11 @@ func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host 
 			}
 		}
 		if cred.WXR != nil {
-			if err := m.spool(id, cred.WXR); err != nil {
+			spool := m.spool
+			if rec.source != wpimport.SourceName {
+				spool = m.spoolExport
+			}
+			if err := spool(id, cred.WXR); err != nil {
 				return err
 			}
 		}
@@ -672,6 +716,10 @@ func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host 
 	launched = true
 	if scanOnly {
 		m.launch(id, j, func(ctx context.Context, j *job) { m.scanJob(ctx, id, j) })
+		return nil
+	}
+	if rec.source != wpimport.SourceName {
+		m.launch(id, j, func(ctx context.Context, j *job) { m.platformRunJob(ctx, id, rec, *o, actor, host, j) })
 		return nil
 	}
 	m.launch(id, j, func(ctx context.Context, j *job) { m.runFn(ctx, id, rec, *o, seo, actor, host, j) })
@@ -758,7 +806,7 @@ func (m *Manager) Cancel(ctx context.Context, id uuid.UUID, actor Actor) error {
 		return err
 	}
 	defer j.finish(id)
-	rec, err := m.record(ctx, id)
+	rec, err := m.record(ctx, id, "")
 	if err != nil {
 		return err
 	}

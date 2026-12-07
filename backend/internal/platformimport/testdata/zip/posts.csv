@@ -1,0 +1,6 @@
+post_id,post_date,is_published,email_sent_at,inbox_sent_at,type,audience,title,subtitle,podcast_url
+1001.first-roast,2025-03-04T09:30:00.000Z,true,2025-03-04T09:30:00.000Z,2025-03-04T09:31:00.000Z,newsletter,everyone,The first roast,A small batch and a notebook,
+1002.members-notes,2025-03-11T09:30:00.000Z,true,2025-03-11T09:30:00.000Z,2025-03-11T09:31:00.000Z,newsletter,only_free,Notes for members,What the cupping scores meant,
+1003.paid-deep-dive,2025-03-18T09:30:00.000Z,true,2025-03-18T09:30:00.000Z,2025-03-18T09:31:00.000Z,newsletter,only_paid,A paid deep dive,Costs per cup in detail,
+1004.founders-letter,2025-03-25T09:30:00.000Z,true,2025-03-25T09:30:00.000Z,2025-03-25T09:31:00.000Z,newsletter,founding,A letter to founders,Thank you for the early belief,
+1005.draft-idea,,false,,,newsletter,everyone,An idea in draft,Not ready yet,

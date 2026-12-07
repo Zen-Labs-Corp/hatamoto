@@ -19,6 +19,9 @@ func (a *Admin) ownBodyLimit(p string) bool {
 	case strings.HasPrefix(p, a.adminPath+csvBase), strings.HasPrefix(p, a.adminPath+importBase):
 		return true // capped by limitImportBody, which runs first
 	}
+	if _, _, ok := platformImportPath(p, a.adminPath); ok {
+		return true // capped by limitImportBody too
+	}
 	return false
 }
 

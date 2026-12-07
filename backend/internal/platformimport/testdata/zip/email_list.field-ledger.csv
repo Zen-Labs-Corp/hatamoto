@@ -1,0 +1,2 @@
+email,active_subscription,expiry,plan,email_disabled,created_at
+reader@example.test,true,,yearly,false,2025-01-01

@@ -1,0 +1,17 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Scan report" "Description" (printf "Your export: %s" .File) "CSRF" $.CSRF}}
+{{template "hm/steps" (dict "Items" .Steps "Label" "Import steps")}}
+<form method="post" action="{{.StartURL}}" class="hm-stack">
+{{template "hm/csrf" $}}
+{{if .Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Error "Inline" true)}}{{end}}
+{{if .ShowAuthor}}{{template "hm/field" dict "ID" "author" "Name" "author" "Label" "Author for every post" "Control" "select" "Options" .AuthorOptions "Help" "The file names no author for its posts. The person you pick is credited on all of them."}}{{end}}
+{{template "hm/card-start" dict "Title" "What is in the file" "ID" "counts" "Heading" "h2"}}
+<dl class="hm-dl">{{range .Rows}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>
+{{end}}</dl>
+{{template "hm/card-end"}}
+{{if .Warnings}}{{template "hm/card-start" dict "Title" "Warnings" "ID" "warnings" "Heading" "h2"}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{template "hm/field" dict "ID" "drafts" "Name" "drafts" "Label" "Import drafts" "Control" "switch" "Value" "1" "Checked" .Drafts "Help" "Drafts stay drafts. Switch this off to leave them behind."}}
+<p class="hm-muted">Nothing has been written yet.</p>
+{{template "hm/foot"}}{{template "hm/button" dict "Label" "Use another file" "Variant" "ghost" "Href" (adminPath "settings" "import" "platforms")}}{{template "hm/button" dict "Label" "Download report" "Variant" "secondary" "Href" .ReportURL}}{{if .Count}}{{template "hm/button" dict "Label" .ImportLabel "Variant" "primary" "Type" "submit"}}{{end}}{{template "hm/foot-end"}}
+</form>
+{{end}}{{end}}

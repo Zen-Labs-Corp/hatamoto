@@ -1,0 +1,17 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Import from another platform" "Description" "Move your archive here and keep every old address working. Nothing is written until you have seen the scan report." "CSRF" $.CSRF}}
+{{template "hm/steps" (dict "Items" .Steps "Label" "Import steps")}}
+{{template "hm/formerrors" dict "Errors" .Summary}}
+<form method="post" action="{{adminPath}}/settings/import/platforms" enctype="multipart/form-data" class="hm-stack">
+{{template "hm/csrf" $}}
+{{template "hm/card-start" dict "Title" "Your export" "ID" "export-card" "Heading" "h2"}}
+{{template "hm/field" dict "ID" "export" "Name" "export" "Label" "Export file" "Type" "file" "Required" true "Help" (printf "Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to %d MB. Nothing is written until you have seen the scan report." .MaxMB) "Error" (index .Errors "export") "Attrs" (attrmap "accept" .Accept)}}
+{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Scan the file" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
+</form>
+<p class="hm-muted"><a href="{{adminPath}}/settings/import/csv">Import a CSV file instead</a></p>
+{{if .Recent}}{{template "hm/card-start" dict "Title" "Earlier imports" "ID" "runs" "Heading" "h2"}}{{template "hm/tracker" .Trend}}
+<div class="hm-table__scroll" role="region" aria-label="Earlier imports" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Earlier imports</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Started</th><th scope="col">State</th></tr></thead>
+<tbody>{{range .Recent}}<tr><th scope="row" class="hm-table__rowhead"><a href="{{.Href}}">{{.Source}}</a></th><td data-label="Started">{{.Started}}</td><td data-label="State">{{template "hm/badge" .Status}}</td></tr>
+{{end}}</tbody></table></div>{{template "hm/card-end"}}{{end}}
+{{end}}{{end}}

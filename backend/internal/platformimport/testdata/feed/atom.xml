@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>The Weekly Ledger</title>
+  <id>tag:ledger.example.test,2025:feed</id>
+  <link rel="self" href="https://ledger.example.test/atom.xml"/>
+  <link rel="alternate" href="https://ledger.example.test/"/>
+  <updated>2025-06-02T08:00:00Z</updated>
+  <author><name>Priya Raman</name><email>priya@example.test</email></author>
+  <entry>
+    <title>Week twenty-two</title>
+    <id>tag:ledger.example.test,2025:22</id>
+    <link rel="alternate" href="https://ledger.example.test/notes/week-22"/>
+    <published>2025-05-26T08:00:00Z</published>
+    <updated>2025-05-27T08:00:00Z</updated>
+    <category term="Ledger"/>
+    <summary>What changed this week.</summary>
+    <content type="html">&lt;p&gt;Numbers went up, a little.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Week twenty-three</title>
+    <id>tag:ledger.example.test,2025:23</id>
+    <link rel="alternate" href="https://ledger.example.test/notes/week-23"/>
+    <published>2025-06-02T08:00:00Z</published>
+    <category term="Ledger"/>
+    <category term="Forecast"/>
+    <content type="html">&lt;p&gt;Numbers went sideways.&lt;/p&gt;</content>
+  </entry>
+</feed>

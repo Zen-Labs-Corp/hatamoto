@@ -418,3 +418,24 @@ func TestSiteAccessGateHoldsAIFiles(t *testing.T) {
 		}
 	}
 }
+
+// /p/<x> and /p/<unknown>/... render pages (stored redirects, themed 404), so
+// they follow the mode; an installed plugin's routes keep bypassing it.
+func TestSiteAccessGatePluginFallthrough(t *testing.T) {
+	x := newGateFixture(t)
+	x.gate.pluginKnown = func(name string) bool { return name == "capa" }
+	x.set.Mode = siteaccess.ModeMaintenance
+
+	for _, p := range []string{"/p/x", "/p/x/", "/p/nobody/y", "/p/"} {
+		before := x.reach
+		if w := x.do("GET", p, ""); w.Code != 503 || x.reach != before {
+			t.Errorf("GET %s: %d, reached site %v; want the 503 gate answer", p, w.Code, x.reach != before)
+		}
+	}
+	for _, p := range []string{"/p/capa/who/ada", "/p/capa/assets/plugin.css", "/p/capa"} {
+		before := x.reach
+		if w := x.do("GET", p, ""); x.reach != before+1 {
+			t.Errorf("GET %s: %d, did not reach the site (gate answered)", p, w.Code)
+		}
+	}
+}

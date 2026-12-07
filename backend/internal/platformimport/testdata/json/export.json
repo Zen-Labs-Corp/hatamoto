@@ -1,0 +1,66 @@
+{
+  "db": [
+    {
+      "meta": {"exported_on": 1746000000000, "version": "5.0.0"},
+      "data": {
+        "posts": [
+          {"id": "p1", "title": "Why we measure twice", "slug": "why-we-measure-twice", "type": "post", "status": "published", "visibility": "public",
+           "html": "<p>A note on measuring.</p><p><img src=\"__GHOST_URL__/content/images/inline.png\" alt=\"A ruler\"></p>",
+           "custom_excerpt": "Measuring twice saves a cut.", "feature_image": "__GHOST_URL__/content/images/a.png",
+           "published_at": "2025-05-02T08:00:00.000Z", "created_at": "2025-05-01T08:00:00.000Z", "updated_at": "2025-05-02T09:00:00.000Z"},
+          {"id": "p2", "title": "Members only notes", "slug": "members-only-notes", "type": "post", "status": "published", "visibility": "members",
+           "html": "<p>Notes for members.</p>", "custom_excerpt": "", "feature_image": "__GHOST_URL__/content/images/b.png",
+           "published_at": "2025-05-09T08:00:00.000Z", "created_at": "2025-05-08T08:00:00.000Z", "updated_at": "2025-05-09T08:00:00.000Z"},
+          {"id": "p3", "title": "Paid field report", "slug": "paid-field-report", "type": "post", "status": "sent", "visibility": "paid",
+           "html": "<p>A report for paying readers.</p>", "custom_excerpt": "What the field taught us.", "feature_image": null,
+           "published_at": "2025-05-16T08:00:00.000Z", "created_at": "2025-05-15T08:00:00.000Z", "updated_at": "2025-05-16T08:00:00.000Z"},
+          {"id": "p4", "title": "Inner circle dispatch", "slug": "inner-circle-dispatch", "type": "post", "status": "published", "visibility": "tiers",
+           "html": "<p>A dispatch for one tier.</p>", "custom_excerpt": "", "feature_image": null,
+           "published_at": "2025-05-23T08:00:00.000Z", "created_at": "2025-05-22T08:00:00.000Z", "updated_at": "2025-05-23T08:00:00.000Z"},
+          {"id": "p5", "title": "Unfinished thought", "slug": "unfinished-thought", "type": "post", "status": "draft", "visibility": "public",
+           "html": "<p>Still thinking.</p>", "custom_excerpt": "", "feature_image": null,
+           "published_at": null, "created_at": "2025-05-30T08:00:00.000Z", "updated_at": "2025-05-30T08:00:00.000Z"},
+          {"id": "p6", "title": "About this notebook", "slug": "about", "type": "page", "status": "published", "visibility": "public",
+           "html": "<p>Who writes here and why.</p>", "custom_excerpt": "Who writes here.", "feature_image": null,
+           "published_at": "2025-04-01T08:00:00.000Z", "created_at": "2025-04-01T08:00:00.000Z", "updated_at": "2025-04-01T08:00:00.000Z"}
+        ],
+        "tags": [
+          {"id": "t1", "name": "Field notes", "slug": "field-notes", "description": "Notes from the field"},
+          {"id": "t2", "name": "Tools", "slug": "tools", "description": null},
+          {"id": "t3", "name": "#hidden", "slug": "hash-hidden", "description": "internal"}
+        ],
+        "users": [
+          {"id": "u1", "name": "Mara Okafor", "slug": "mara", "email": "mara@example.test", "bio": "Writes about measuring things.", "profile_image": "__GHOST_URL__/content/images/mara.png"},
+          {"id": "u2", "name": "Tomas Reyes", "slug": "tomas", "email": "tomas@example.test", "bio": "Edits and photographs.", "profile_image": null}
+        ],
+        "posts_tags": [
+          {"post_id": "p1", "tag_id": "t2", "sort_order": 1},
+          {"post_id": "p1", "tag_id": "t1", "sort_order": 0},
+          {"post_id": "p1", "tag_id": "t3", "sort_order": 2},
+          {"post_id": "p2", "tag_id": "t1", "sort_order": 0}
+        ],
+        "posts_authors": [
+          {"post_id": "p1", "author_id": "u2", "sort_order": 1},
+          {"post_id": "p1", "author_id": "u1", "sort_order": 0},
+          {"post_id": "p2", "author_id": "u1", "sort_order": 0},
+          {"post_id": "p3", "author_id": "u1", "sort_order": 0},
+          {"post_id": "p4", "author_id": "u2", "sort_order": 0},
+          {"post_id": "p5", "author_id": "u1", "sort_order": 0},
+          {"post_id": "p6", "author_id": "u1", "sort_order": 0}
+        ],
+        "products": [
+          {"id": "r1", "name": "Supporter", "slug": "supporter"},
+          {"id": "r2", "name": "Inner Circle", "slug": "inner-circle"}
+        ],
+        "posts_products": [
+          {"post_id": "p4", "product_id": "r2"}
+        ],
+        "settings": [
+          {"key": "title", "value": "Field Notes"},
+          {"key": "url", "value": "https://blog.example.test/"},
+          {"key": "description", "value": null}
+        ]
+      }
+    }
+  ]
+}

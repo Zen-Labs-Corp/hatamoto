@@ -21,6 +21,7 @@ import (
 	"hatamoto.dev/core/internal/entitycsv"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/importjob"
+	"hatamoto.dev/core/internal/platformimport"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -31,6 +32,10 @@ type ImportService interface {
 	Begin(ctx context.Context, actor importjob.Actor, src importjob.Source) (uuid.UUID, error)
 	Get(ctx context.Context, id uuid.UUID) (*importjob.Run, error)
 	Recent(ctx context.Context, limit int) ([]importjob.Run, error)
+	// GetSource and RecentSource are Get and Recent for a run of another
+	// platform's importer (the WordPress ones only ever see WordPress runs).
+	GetSource(ctx context.Context, id uuid.UUID, source string) (*importjob.Run, error)
+	RecentSource(ctx context.Context, source string, limit int) ([]importjob.Run, error)
 	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error
 	Resume(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, cred *importjob.Source) error
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
@@ -79,6 +84,18 @@ func limitImportBody(prefix string) func(http.Handler) http.Handler {
 				}
 				r.Body = http.MaxBytesReader(w, r.Body, limit)
 			}
+			if _, rest, ok := platformImportPath(r.URL.Path, prefix); r.Method == http.MethodPost && ok {
+				// The upload and the resume carry the export file; the start and cancel forms do not.
+				limit, msg := int64(platformBodyLimit), fmt.Sprintf("The file is larger than %d MB.", platformimport.MaxFileBytes>>20)
+				if rest != "" && !strings.HasSuffix(rest, "/resume") {
+					limit, msg = platformFormLimit, "That form is too large."
+				}
+				if r.ContentLength > limit {
+					http.Error(w, msg, http.StatusRequestEntityTooLarge)
+					return
+				}
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
+			}
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, prefix+importBase) {
 				limit, msg := int64(importBodyLimit), fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", importjob.MaxWXRBytes>>20)
 				if strings.HasSuffix(r.URL.Path, "/start") || strings.HasSuffix(r.URL.Path, "/cancel") || strings.HasSuffix(r.URL.Path, "/look") {
@@ -110,6 +127,7 @@ func (a *Admin) mountImport(authed *httpx.Group) {
 	owner.HandleFunc("GET /settings/import/wordpress/{id}/look", a.handleImportLook)
 	owner.HandleFunc("POST /settings/import/wordpress/{id}/look", a.handleImportLookApply)
 	a.mountImportCSV(owner)
+	a.mountImportPlatforms(owner)
 }
 
 func (a *Admin) importService(w http.ResponseWriter, r *http.Request) (ImportService, bool) {
@@ -925,15 +943,12 @@ func (a *Admin) handleImportCancelForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
-	svc, ok := a.importService(w, r)
+	// loadRun: only a WordPress run is stopped from the WordPress route.
+	svc, run, ok := a.loadRun(w, r)
 	if !ok {
 		return
 	}
-	id, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		a.ErrorBack(w, r, http.StatusNotFound, "Import not found", "There is no import with that address.", a.adminPath+importBase, "Back to the import")
-		return
-	}
+	id := run.ID
 	if a.importActionFailed(w, r, id, svc.Cancel(r.Context(), id, importActor(r))) {
 		return
 	}

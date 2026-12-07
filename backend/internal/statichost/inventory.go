@@ -36,7 +36,8 @@ var inventory = []Island{
 	{Key: "track", Name: "Pageview beacon", Where: Live, Routes: []string{"POST /api/v1/track"}},
 	{Key: "plugins", Name: "Plugin public routes", Where: Live, Routes: []string{
 		"GET /p/{plugin}/{rest...}", "POST /p/{plugin}/{rest...}", "PUT /p/{plugin}/{rest...}",
-		"PATCH /p/{plugin}/{rest...}", "DELETE /p/{plugin}/{rest...}"}},
+		"PATCH /p/{plugin}/{rest...}", "DELETE /p/{plugin}/{rest...}",
+		"GET /p/{slug}"}, Note: "one segment: stored redirects answer here"},
 
 	// Stays on Hatamoto:
 	{Key: "comment-links", Name: "Comment confirm and unsubscribe links", Where: Stays, Routes: []string{

@@ -90,6 +90,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	mountRenderRoutes(r, renderRoutes{
 		hosting:            &s.hosting,
 		pages:              h,
+		pluginKnown:        s.publicPluginKnown,
 		assets:             s.renderEngine.AssetHandler(),
 		fonts:              fontsHandler,
 		robots:             s.handleRobots,
@@ -142,11 +143,14 @@ type renderRoutes struct {
 	hosting *statichost.Holder // static hosting snapshot; nil means served mode
 	assets  http.Handler
 	// fonts (optional) serves GET /fonts/<sha256>.woff2 from the font store.
-	fonts      http.Handler
-	robots     http.HandlerFunc
-	sitemap    http.HandlerFunc
-	subSitemap http.HandlerFunc
-	llms       http.HandlerFunc
+	fonts http.Handler
+	// pluginKnown (optional) reports an installed plugin name: a bare
+	// /p/<plugin> keeps its 307 to /p/<plugin>/ instead of rendering a page.
+	pluginKnown func(name string) bool
+	robots      http.HandlerFunc
+	sitemap     http.HandlerFunc
+	subSitemap  http.HandlerFunc
+	llms        http.HandlerFunc
 	// llmsFull (optional) serves /llms-full.txt.
 	llmsFull http.HandlerFunc
 	// adsTxt and appAdsTxt (optional) serve /ads.txt and /app-ads.txt.
@@ -333,6 +337,17 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 			}
 		}
 		page.ServeHTTP(w, req)
+	})
+	pages.HandleFunc("GET "+pluginSlugPath, func(w http.ResponseWriter, req *http.Request) {
+		if name := req.PathValue("slug"); rt.pluginKnown != nil && rt.pluginKnown(name) {
+			to := "/p/" + name + "/"
+			if req.URL.RawQuery != "" {
+				to += "?" + req.URL.RawQuery
+			}
+			http.Redirect(w, req, to, http.StatusTemporaryRedirect)
+			return
+		}
+		rt.pages.handleRenderCatchAll(w, req)
 	})
 	pages.HandleFunc("GET /{rest...}", rt.pages.handleRenderCatchAll)
 }

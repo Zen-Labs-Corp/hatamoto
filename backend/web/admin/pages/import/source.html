@@ -19,6 +19,10 @@
 </div>
 </form>
 <p class="hm-muted"><a href="{{adminPath}}/settings/import/csv">Import a CSV file instead</a></p>
+{{template "hm/card-start" dict "Title" "Moving from another platform?" "ID" "platforms" "Heading" "h2"}}
+<p>Import an export zip, a JSON content export or an RSS or Atom feed.</p>
+{{template "hm/button" dict "Label" "Import from another platform" "Variant" "secondary" "Href" (adminPath "settings" "import" "platforms")}}
+{{template "hm/card-end"}}
 {{if .Recent}}{{template "hm/card-start" dict "Title" "Earlier imports" "ID" "runs" "Heading" "h2"}}{{template "hm/tracker" .Trend}}
 <div class="hm-table__scroll" role="region" aria-label="Earlier imports" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Earlier imports</caption>
 <thead><tr><th scope="col">Source</th><th scope="col">Started</th><th scope="col">State</th></tr></thead>

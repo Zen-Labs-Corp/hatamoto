@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -24,6 +25,9 @@ import (
 const (
 	pluginAdminMount  = "/p/{plugin}/{rest...}" // under /api/v1, behind auth and CSRF
 	pluginPublicMount = "/p/{plugin}/{rest...}" // at the root, anonymous and rate limited
+	// pluginSlugPath is one segment, so it is not a plugin mount: stored
+	// redirects (e.g. imported /p/<slug> addresses) answer here.
+	pluginSlugPath = "/p/{slug}"
 )
 
 // mountPluginAdminRoutes registers the fixed catch-all for plugin routes in
@@ -67,7 +71,21 @@ func withVisitorIP(r *http.Request) context.Context {
 	return clientkey.WithIP(ctx, middleware.GetClientIP(r))
 }
 
+// publicPluginKnown reports whether name is an installed plugin package or has
+// public routes.
+func (s *Server) publicPluginKnown(name string) bool {
+	if s.packages != nil && s.packages.PluginPackage(name) != nil {
+		return true
+	}
+	return s.plugins != nil && slices.Contains(s.plugins.PublicRoutes().Plugins(), name)
+}
+
 func (s *Server) handlePluginPublicRoute(w http.ResponseWriter, r *http.Request) {
+	// Not a plugin: a stored redirect may own the address, else the HTML 404.
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && s.renderHandlers != nil && !s.publicPluginKnown(r.PathValue("plugin")) {
+		s.renderHandlers.handleRenderCatchAll(w, r)
+		return
+	}
 	if s.plugins == nil {
 		notFoundHandler(w, r)
 		return
