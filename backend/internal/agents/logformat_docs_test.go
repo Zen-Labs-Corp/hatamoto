@@ -2,6 +2,7 @@ package agents
 
 import (
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -34,6 +35,9 @@ func TestDocumentedLogFormatsParse(t *testing.T) {
 		t.Fatalf("access-log page not readable (moved or renamed? update this path and the docs links): %v", err)
 	}
 	doc := string(raw)
+	if want := strconv.Itoa(unparsedWarnAfter) + " lines read, " + strconv.Itoa(unparsedWarnAfter) + " skipped (no supported format); see access-log ingest docs"; !strings.Contains(doc, want) {
+		t.Errorf("tailer warning not documented as %q", want)
+	}
 	for _, c := range []struct{ name, prefix, want string }{
 		{"nginx json", "log_format hatamoto_json", docNginxJSON},
 		{"apache json", `LogFormat "{`, docApacheJSON},

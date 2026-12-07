@@ -162,6 +162,8 @@ LogFormat "%v:%p %h %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" v
 
 Hatamoto ignores the leading `%v:%p` (virtual host and port), so every site that writes to that file adds its `/media/` hits. Point `AGENT_LOG_PATH` at a file only the Hatamoto site writes.
 
+When the tailer has read 500 lines since it opened the file and none of them is in a format `AGENT_LOG_FORMAT` accepts (for example the Apache `common` format, or `caddy` set for an nginx log), it logs one warning: `agent log tail: /var/log/apache2/access.log: 500 lines read, 500 skipped (no supported format); see access-log ingest docs`. Lines that are read correctly but are not `/media/` requests do not count, so a normal log never triggers it. The count starts again when the file is rotated, replaced or truncated.
+
 For JSON, define this format and log to it. It uses `%B` for the size (not `%b`, which writes `-`) and `%a` for the client address:
 
 ```apache
