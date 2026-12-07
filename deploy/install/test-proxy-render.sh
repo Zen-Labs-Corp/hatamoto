@@ -70,6 +70,15 @@ render apache h.example off > "$tmp/r"
 render apache h.example auto > "$tmp/r"; has "$tmp/r" $'\tRequestHeader set X-Forwarded-Proto "https"' || fail "apache https protocol header"
 pass "per-server details"
 
+# --- helpers: body limit formula, cipher constant, version compare
+for pair in 10:261 191:261 192:262 300:406 :261 abc:261 0:261; do
+  [ "$(pure fb_proxy_body_mb "${pair%%:*}")" = "${pair##*:}" ] || fail "fb_proxy_body_mb ${pair%%:*}: want ${pair##*:}"
+done
+[ "$(pure eval 'printf %s "$PX_TLS_CIPHERS"')" = "$(grep -m1 -oE 'ssl_ciphers [^;]+' "$repo/deploy/proxy/nginx/hatamoto.conf" | cut -d' ' -f2)" ] || fail "PX_TLS_CIPHERS differs from deploy/proxy"
+for v in 1.19.4 1.22.1 1.24.0; do pure fb_ver_ge "$v" 1.19.4 || fail "fb_ver_ge $v 1.19.4 should hold"; done
+for v in 1.18.0 1.2 "" 1.x; do if pure fb_ver_ge "$v" 1.19.4; then fail "fb_ver_ge '$v' 1.19.4 should fail"; fi; done
+pass "body limit formula, cipher constant, version compare"
+
 # --- directives shared with deploy/proxy, compared on the auto render for example.com
 norm() { sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]\{1,\}/ /g' -e 's/[[:space:]]*$//'; }
 parity() { # parity PROXY FILE KEYS...: every upstream line of FILE is in the render

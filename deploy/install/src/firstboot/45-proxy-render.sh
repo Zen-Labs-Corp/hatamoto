@@ -3,9 +3,36 @@
 # limit, compression, the /mcp stream) follow deploy/proxy/{nginx,apache}/hatamoto.conf.
 # No http2 directive: its syntax differs between nginx releases. No security headers:
 # Hatamoto sends its own.
-
+#
+# Renderer knobs (unset means the default; the callers probe the machine and set them):
+#   PX_IPV6         1|0, default 1: nginx also listens on [::]
+#   PXN_SSL_REJECT  1|0, default 1: the nginx 443 catch-all refuses the handshake
+#                   (needs nginx >= 1.19.4); 0 serves the _default certificate instead
+#   PX_BODY_MB      nginx request body limit in MiB, default fb_proxy_body_mb 10
 PROXY_ACME_ROOT=/var/www/hatamoto-acme
 PXN_GZIP_TYPES="text/css text/javascript application/javascript application/json application/ld+json application/xml application/rss+xml application/atom+xml text/xsl text/plain image/svg+xml"
+# TLS 1.2 ciphers of deploy/proxy/{nginx,apache}/hatamoto.conf (TLS 1.3 suites are the library defaults).
+PX_TLS_CIPHERS="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305"
+PROXY_DEFAULT_CERT=_default # /etc/ssl/hatamoto/_default: throwaway pair of the catch-all
+
+# fb_proxy_body_mb MEDIA_MB prints the request body limit in MiB: the MCP upload of a
+# MEDIA_MB file (base64, plus 1 MiB) or the WordPress import (256 MiB), whichever is larger,
+# plus 5 MiB of room. Anything but a positive integer counts as the default 10.
+fb_proxy_body_mb() {
+  pbm_m="$1"
+  case "$pbm_m" in "" | *[!0-9]* | 0) pbm_m=10 ;; esac
+  pbm_mcp=$(((pbm_m * 4 + 2) / 3 + 1))
+  [ "$pbm_mcp" -ge 256 ] || pbm_mcp=256
+  echo $((pbm_mcp + 5))
+}
+
+# fb_ver_ge A B: A >= B for dotted numeric versions; an empty or non-numeric A is older.
+fb_ver_ge() {
+  case "$1" in "" | *[!0-9.]*) return 1 ;; esac
+  awk -v a="$1" -v b="$2" 'BEGIN { na = split(a, x, "."); nb = split(b, y, ".");
+    for (i = 1; i <= 3; i++) { p = (i <= na) ? x[i] + 0 : 0; q = (i <= nb) ? y[i] + 0 : 0;
+      if (p > q) exit 0; if (p < q) exit 1 } exit 0 }'
+}
 
 # fb_proxy_site P prints the installer-owned site file of the proxy (a server path).
 fb_proxy_site() {
