@@ -62,13 +62,76 @@ pass "nginx and Apache renders: marker, TLS modes, ACME location, old host redir
 has() { grep -qxF -- "$2" "$1"; }
 render nginx h.example auto > "$tmp/r"; has "$tmp/r" $'\tserver_name h.example;' || fail "nginx server_name"
 render nginx h.example auto old.example > "$tmp/r"
-[ "$(grep -c 'listen 80' "$tmp/r")" = 1 ] || fail "nginx: one port 80 server in TLS mode"
+[ "$(grep -cxF $'\tlisten 80;' "$tmp/r")" = 1 ] || fail "nginx: one port 80 site server in TLS mode"
+[ "$(grep -cxF $'\tlisten 80 default_server;' "$tmp/r")" = 1 ] || fail "nginx: one port 80 catch-all in TLS mode"
 render nginx h.example off old.example > "$tmp/r"; has "$tmp/r" $'\treturn 301 http://h.example$request_uri;' || fail "nginx off redirect"
 render apache h.example auto old.example > "$tmp/r"; has "$tmp/r" $'\tServerAlias old.example' || fail "apache alias"
 render apache h.example off > "$tmp/r"
 [ "$(grep -c 'X-Forwarded-Proto "http"' "$tmp/r")" = 1 ] || fail "apache off protocol header"
 render apache h.example auto > "$tmp/r"; has "$tmp/r" $'\tRequestHeader set X-Forwarded-Proto "https"' || fail "apache https protocol header"
 pass "per-server details"
+
+# --- nginx hardening: catch-all, IPv6, TLS floor, body limit, include placement
+# count FILE PATTERN: matching lines (grep -c exits 1 on zero, which set -e would trip on)
+count() { grep -cE -- "$2" "$1" || true; }
+# lineno FILE FIXED-LINE [N]: line number of the Nth exact match
+lineno() { grep -nxF -- "$2" "$1" | sed -n "${3:-1}p" | cut -d: -f1; }
+for m in auto internal off; do
+  for old in "" old.example; do
+    label="nginx $m${old:+ with old host}"
+    render nginx h.example "$m" $old > "$tmp/r"
+    [ "$(count "$tmp/r" '^	client_max_body_size ')" = 1 ] || fail "$label: client_max_body_size count"
+    [ "$(count "$tmp/r" '^[[:space:]]*client_max_body_size ')" = 1 ] || fail "$label: client_max_body_size outside server level"
+    has "$tmp/r" $'\tclient_max_body_size 261m;' || fail "$label: limit is not 261m at server level"
+    first="$(lineno "$tmp/r" 'server {')"
+    [ "$(lineno "$tmp/r" $'\tclient_max_body_size 261m;')" -gt "$first" ] || fail "$label: limit before the first server"
+    loc="$(grep -nxF $'\tlocation / {' "$tmp/r" | cut -d: -f1 | while read -r n; do
+      sed -n "$((n + 1))p" "$tmp/r" | grep -q 'proxy_pass' && echo "$n"; done)"
+    [ -n "$loc" ] || fail "$label: no proxying location /"
+    [ "$(lineno "$tmp/r" $'\tclient_max_body_size 261m;')" -lt "$loc" ] || fail "$label: limit after location /"
+    [ "$(count "$tmp/r" '^		include /etc/nginx/hatamoto.d/\*.conf;$')" = 1 ] || fail "$label: include count or depth"
+    [ "$(count "$tmp/r" 'include ')" = 1 ] || fail "$label: include outside location /"
+    inc="$(lineno "$tmp/r" $'\t\tinclude /etc/nginx/hatamoto.d/*.conf;')"
+    mcp="$(lineno "$tmp/r" $'\t\tlocation = /mcp {')"
+    [ "$inc" -gt "$loc" ] && [ "$inc" -lt "$mcp" ] || fail "$label: include not between location / and the nested /mcp"
+    [ "$(count "$tmp/r" '^	location = /mcp \{')" = 0 ] || fail "$label: /mcp is a sibling of location /"
+    [ "$(count "$tmp/r" '^	listen 80 default_server;$')" = 1 ] || fail "$label: catch-all count"
+    awk '/^server \{/ { blk = "" } { blk = blk $0 "\n" }
+      /^\}/ { if (blk ~ /default_server/ && blk ~ /server_name/) bad = 1
+               if (blk ~ /default_server/ && blk !~ /return 444;/) bad = 1
+               if (blk ~ /server_name h\.example;/ && blk ~ /default_server/) bad = 1 }
+      END { exit bad }' "$tmp/r" || fail "$label: catch-all has a server_name or no 444, or the site is default_server"
+    case "$m" in
+      off) [ "$(count "$tmp/r" 'return 444;')" = 1 ] || fail "$label: one 444 expected" ;;
+      *)
+        [ "$(count "$tmp/r" 'return 444;')" = 2 ] || fail "$label: two 444 expected"
+        [ "$(count "$tmp/r" 'ssl_reject_handshake on;')" = 1 ] || fail "$label: one ssl_reject_handshake expected"
+        [ "$(count "$tmp/r" 'ssl_protocols TLSv1.2 TLSv1.3;')" = "$(count "$tmp/r" '^	listen 443 ')" ] || fail "$label: TLS floor not in every 443 server"
+        [ "$(count "$tmp/r" '^	ssl_ciphers ')" = "$(count "$tmp/r" '^	listen 443 ')" ] || fail "$label: ciphers not in every 443 server"
+        [ "$(count "$tmp/r" '^	ssl_prefer_server_ciphers off;')" = "$(count "$tmp/r" '^	listen 443 ')" ] || fail "$label: ssl_prefer_server_ciphers not in every 443 server" ;;
+    esac
+    has "$tmp/r" $'\tlisten [::]:80 default_server;' || fail "$label: no IPv6 catch-all"
+    has "$tmp/r" $'\tlisten [::]:80;' || fail "$label: no IPv6 site listen"
+    if [ "$m" != off ]; then
+      has "$tmp/r" $'\tlisten [::]:443 ssl default_server;' || fail "$label: no IPv6 TLS catch-all"
+      has "$tmp/r" $'\tlisten [::]:443 ssl;' || fail "$label: no IPv6 TLS site listen"
+    fi
+    PX_IPV6=0 render nginx h.example "$m" $old > "$tmp/r"
+    [ "$(count "$tmp/r" '\[::\]')" = 0 ] || fail "$label: [::] with PX_IPV6=0"
+    PXN_SSL_REJECT=0 render nginx h.example "$m" $old > "$tmp/r"
+    if [ "$m" = off ]; then
+      [ "$(count "$tmp/r" 'return 444;')" = 1 ] || fail "$label: PXN_SSL_REJECT=0 changes TLS off"
+    else
+      grep -qF '/etc/ssl/hatamoto/_default/fullchain.pem' "$tmp/r" || fail "$label: no _default certificate"
+      grep -qF '/etc/ssl/hatamoto/_default/privkey.pem' "$tmp/r" || fail "$label: no _default key"
+      [ "$(count "$tmp/r" 'ssl_reject_handshake')" = 0 ] || fail "$label: ssl_reject_handshake with PXN_SSL_REJECT=0"
+      [ "$(count "$tmp/r" 'return 444;')" = 2 ] || fail "$label: two 444 expected with PXN_SSL_REJECT=0"
+    fi
+    PX_BODY_MB=406 render nginx h.example "$m" $old > "$tmp/r"
+    has "$tmp/r" $'\tclient_max_body_size 406m;' || fail "$label: PX_BODY_MB ignored"
+  done
+done
+pass "nginx: catch-all, IPv6, TLS floor, server-level limit, include inside location /"
 
 # --- helpers: body limit formula, cipher constant, version compare
 for pair in 10:261 191:261 192:262 300:406 :261 abc:261 0:261; do
@@ -87,7 +150,7 @@ parity() { # parity PROXY FILE KEYS...: every upstream line of FILE is in the re
   while IFS= read -r line; do
     n=$((n + 1))
     printf '%s\n' "$rendered" | grep -qxF -- "$line" || fail "$p: line of deploy/proxy missing from the render: $line"
-  done < <(norm < "$file" | awk -v keys=" $* " 'substr($0, 1, 1) != "#" { k = $1; if (index(keys, " " k " ")) print }' | sort -u)
+  done < <(norm < "$file" | sed 's/^\(listen .*\) http2;$/\1;/' | awk -v keys=" $* " 'substr($0, 1, 1) != "#" { k = $1; if (index(keys, " " k " ")) print }' | sort -u)
   [ "$n" -gt 0 ] || fail "$p: no directive compared"
 }
 nginx_conf="$repo/deploy/proxy/nginx/hatamoto.conf"
@@ -95,9 +158,10 @@ apache_conf="$repo/deploy/proxy/apache/hatamoto.conf"
 if [ ! -f "$nginx_conf" ] || [ ! -f "$apache_conf" ]; then
   echo "SKIP: deploy/proxy is absent (part proxy-docs not merged): directive parity not checked"
 else
-  parity nginx "$nginx_conf" proxy_pass proxy_http_version proxy_set_header client_max_body_size proxy_read_timeout \
+  parity nginx "$nginx_conf" proxy_pass proxy_http_version proxy_set_header proxy_read_timeout \
     proxy_send_timeout proxy_buffering proxy_request_buffering gzip gzip_types gzip_proxied gzip_vary gzip_min_length \
-    ssl_certificate ssl_certificate_key
+    ssl_certificate ssl_certificate_key listen return include ssl_protocols ssl_ciphers ssl_prefer_server_ciphers \
+    ssl_reject_handshake
   parity apache "$apache_conf" ProxyRequests ProxyPreserveHost ProxyPass ProxyPassReverse RequestHeader LimitRequestBody \
     ProxyTimeout AddOutputFilterByType SetEnv SSLEngine SSLCertificateFile SSLCertificateKeyFile
   pass "every upstream directive of deploy/proxy/{nginx,apache}/hatamoto.conf is rendered"

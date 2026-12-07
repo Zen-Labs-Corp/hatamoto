@@ -58,19 +58,57 @@ fb_proxy_certdir() {
   esac
 }
 
-# pxn_upstream prints the proxied part of an nginx server block.
+# pxn_listen PORT [ssl] [default_server] prints the listen lines of a server: IPv4, and
+# IPv6 unless PX_IPV6=0.
+pxn_listen() {
+  pxl_opts="${2:+ $2}${3:+ $3}"
+  printf '\tlisten %s%s;\n' "$1" "$pxl_opts"
+  [ "${PX_IPV6:-1}" != 1 ] || printf '\tlisten [::]:%s%s;\n' "$1" "$pxl_opts"
+}
+
+# pxn_tls prints the TLS floor of a 443 server (deploy/proxy order).
+pxn_tls() {
+  printf '\tssl_protocols TLSv1.2 TLSv1.3;\n\tssl_ciphers %s;\n\tssl_prefer_server_ciphers off;\n' "$PX_TLS_CIPHERS"
+}
+
+# pxn_catchall TLS prints the servers that answer every other name and bare addresses:
+# connection closed (444), no certificate shown when the handshake can be refused.
+pxn_catchall() {
+  printf '# Other names and bare addresses: connection closed, handshake refused.\n'
+  printf '\nserver {\n'
+  pxn_listen 80 "" default_server
+  printf '\treturn 444;\n}\n'
+  [ "$1" != off ] || return 0
+  printf '\nserver {\n'
+  pxn_listen 443 ssl default_server
+  pxn_tls
+  if [ "${PXN_SSL_REJECT:-1}" = 1 ]; then
+    printf '\tssl_reject_handshake on;\n'
+  else
+    printf '\tssl_certificate /etc/ssl/hatamoto/%s/fullchain.pem;\n' "$PROXY_DEFAULT_CERT"
+    printf '\tssl_certificate_key /etc/ssl/hatamoto/%s/privkey.pem;\n' "$PROXY_DEFAULT_CERT"
+  fi
+  printf '\treturn 444;\n}\n'
+}
+
+# pxn_upstream prints the proxied part of an nginx server block. The body limit is at server
+# level and the hatamoto.d include one level down, so a file there can set its own limit.
 # shellcheck disable=SC2016 # nginx variables ($host, $scheme) are printed literally
 pxn_upstream() {
-  printf '\tclient_max_body_size 30m;\n\n'
+  printf '\t# Request body limit from MEDIA_MAX_SIZE_MB, with room for MCP uploads and imports.\n'
+  printf '\t# Raise it in /etc/nginx/hatamoto.d/, not here: nginx refuses the same directive twice.\n'
+  printf '\tclient_max_body_size %sm;\n\n' "${PX_BODY_MB:-$(fb_proxy_body_mb 10)}"
   printf '\tgzip on;\n\tgzip_vary on;\n\tgzip_types %s;\n\n' "$PXN_GZIP_TYPES"
   printf '\tproxy_http_version 1.1;\n\tproxy_set_header Connection "";\n'
   printf '\tproxy_set_header Host $host;\n'
   printf '\tproxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n'
   printf '\tproxy_set_header X-Forwarded-Proto $scheme;\n'
   printf '\tproxy_set_header X-Forwarded-Host $host;\n\n'
-  printf '\tlocation / {\n\t\tproxy_pass http://127.0.0.1:%s;\n\t}\n\n' "$APP_PORT"
-  printf '\tlocation = /mcp {\n\t\tproxy_pass http://127.0.0.1:%s;\n' "$APP_PORT"
-  printf '\t\tproxy_buffering off;\n\t\tproxy_read_timeout 3600s;\n\t\tgzip off;\n\t}\n'
+  printf '\tlocation / {\n\t\tproxy_pass http://127.0.0.1:%s;\n' "$APP_PORT"
+  printf '\t\t# Files here may set client_max_body_size and proxy_*_timeout. Never proxy_set_header.\n'
+  printf '\t\tinclude /etc/nginx/hatamoto.d/*.conf;\n\n'
+  printf '\t\tlocation = /mcp {\n\t\t\tproxy_pass http://127.0.0.1:%s;\n' "$APP_PORT"
+  printf '\t\t\tproxy_buffering off;\n\t\t\tproxy_read_timeout 3600s;\n\t\t\tgzip off;\n\t\t}\n\t}\n'
 }
 
 # pxn_acme prints the location every port 80 server keeps for certificate issue and renewal.
@@ -86,29 +124,43 @@ fb_render_nginx() {
   pxn_old=""
   if [ -n "${3:-}" ] && [ "$3" != "$1" ]; then pxn_old="$3"; fi
   printf '# Written by the Hatamoto installer.\n'
+  pxn_catchall "$2"
   if [ "$2" = off ]; then
-    printf '\nserver {\n\tlisten 80 default_server;\n\tserver_name %s;\n\n' "$1"
+    printf '\nserver {\n'
+    pxn_listen 80
+    printf '\tserver_name %s;\n\n' "$1"
     pxn_acme
     printf '\n'
     pxn_upstream
     printf '}\n'
     if [ -n "$pxn_old" ]; then
-      printf '\nserver {\n\tlisten 80;\n\tserver_name %s;\n\treturn 301 http://%s$request_uri;\n}\n' "$pxn_old" "$1"
+      printf '\nserver {\n'
+      pxn_listen 80
+      printf '\tserver_name %s;\n\treturn 301 http://%s$request_uri;\n}\n' "$pxn_old" "$1"
     fi
     return 0
   fi
-  printf '\nserver {\n\tlisten 80 default_server;\n\tserver_name %s%s;\n\n' "$1" "${pxn_old:+ $pxn_old}"
+  printf '\nserver {\n'
+  pxn_listen 80
+  printf '\tserver_name %s%s;\n\n' "$1" "${pxn_old:+ $pxn_old}"
   pxn_acme
   printf '\n\tlocation / {\n\t\treturn 301 https://%s$request_uri;\n\t}\n}\n' "$1"
   pxn_dir="$(fb_proxy_certdir "$1" "$2")"
-  printf '\nserver {\n\tlisten 443 ssl;\n\tserver_name %s;\n' "$1"
-  printf '\tssl_certificate %s/fullchain.pem;\n\tssl_certificate_key %s/privkey.pem;\n\n' "$pxn_dir" "$pxn_dir"
+  printf '\nserver {\n'
+  pxn_listen 443 ssl
+  printf '\tserver_name %s;\n' "$1"
+  printf '\tssl_certificate %s/fullchain.pem;\n\tssl_certificate_key %s/privkey.pem;\n' "$pxn_dir" "$pxn_dir"
+  pxn_tls
+  printf '\n'
   pxn_upstream
   printf '}\n'
   if [ -n "$pxn_old" ]; then
     pxn_dir="$(fb_proxy_certdir "$pxn_old" "$2")"
-    printf '\nserver {\n\tlisten 443 ssl;\n\tserver_name %s;\n' "$pxn_old"
+    printf '\nserver {\n'
+    pxn_listen 443 ssl
+    printf '\tserver_name %s;\n' "$pxn_old"
     printf '\tssl_certificate %s/fullchain.pem;\n\tssl_certificate_key %s/privkey.pem;\n' "$pxn_dir" "$pxn_dir"
+    pxn_tls
     printf '\treturn 301 https://%s$request_uri;\n}\n' "$1"
   fi
 }
