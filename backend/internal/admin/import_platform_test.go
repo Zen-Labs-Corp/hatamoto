@@ -224,7 +224,7 @@ func TestPlatformScanPageShowsTheBlueprintRows(t *testing.T) {
 		"Your export: roast-ledger-export.zip", "Author for every post", "Mara Okafor",
 		"214 (38 paid, 6 members-only, 9 drafts)", "1,340 to copy to your media library", "205 redirects, /p/{slug} to your site&#39;s addresses",
 		"slugs, publish dates, excerpts, subtitles as excerpts, access levels", "comments, stats (12), member list (1)",
-		"Nothing has been written yet.", "Import 214 posts", "Download report", `href="/admin/settings/import/substack/` + pfID(4).String() + `/report.json"`,
+		"Nothing has been written yet.", "Import posts", "Download report", `href="/admin/settings/import/substack/` + pfID(4).String() + `/report.json"`,
 		"Import steps", "Scan report", "URL check",
 	} {
 		if !strings.Contains(body, want) {

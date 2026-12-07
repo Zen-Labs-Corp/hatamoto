@@ -388,7 +388,8 @@ func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, statu
 	if d.File == "" {
 		d.File = run.File
 	}
-	d.ImportLabel = "Import " + platformCount(d.Count, "post", "posts")
+	// No count: the drafts switch changes it in the browser, so a number here could be wrong.
+	d.ImportLabel = "Import posts"
 	if rep.NeedsAuthor && a.deps.Content.Authors != nil {
 		if list, err := a.deps.Content.Authors.List(r.Context()); err == nil {
 			d.ShowAuthor = true
