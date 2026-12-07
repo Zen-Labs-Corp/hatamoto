@@ -47,6 +47,9 @@ func isACFKey(meta map[string]string, k string) bool {
 
 // keepMeta says whether a meta value is stored in Item.Meta.
 func keepMeta(meta map[string]string, k, v string) bool {
+	if k == elementorDataKey {
+		return len(v) <= maxElementorDataBytes
+	}
 	if len(v) < 2048 {
 		return true
 	}

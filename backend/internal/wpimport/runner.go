@@ -134,6 +134,8 @@ type Result struct {
 	// Divi is what the Divi layout conversion did; nil when no body held Divi
 	// shortcodes (and for runs stored before it existed).
 	Divi *DiviResult `json:"divi,omitempty"`
+	// Builders is what the page-builder layouts became; nil when no page had one.
+	Builders *BuilderResult `json:"builders,omitempty"`
 	// RunNumber counts the runs of this source that are not plain scans, up to
 	// and including this one.
 	RunNumber int `json:"run_number,omitzero"`
@@ -198,6 +200,8 @@ type Runner struct {
 	ninjaUnbound int
 	// mem is the id map kept in memory when there is no store (tests).
 	mem map[string]map[string]uuid.UUID
+	// edited holds the ids edited since the last import (importContent).
+	edited map[string]bool
 	// acfWarns counts the ACF value warnings, which are capped.
 	acfWarns int
 }

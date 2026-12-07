@@ -95,6 +95,8 @@ func pluginName(p string) string {
 		return "Ninja Forms"
 	case PluginDivi:
 		return "Divi"
+	case PluginElementor:
+		return "Elementor"
 	}
 	return p
 }

@@ -5,6 +5,7 @@ import (
 	"html"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -58,12 +59,19 @@ var (
 	knownShortcodes = map[string]bool{"gallery": true, "caption": true, "embed": true, "audio": true, "video": true, "playlist": true, "wpforms": true}
 )
 
+// elConClassRe finds an Elementor container class ("e-con", "e-con-boxed",
+// "e-con-full", "e-parent") as a token of a class attribute: prose such as
+// "an e-consultation" or "single-parent families" is not an Elementor container.
+var elConClassRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`class=["'](?:[^"']*\s)?(?:e-con(?:-boxed|-full)?|e-parent)(?:\s|["'])`)
+})
+
 // builderMarkers maps a page builder to substrings of its markup or shortcodes.
 var builderMarkers = []struct {
 	Name    string
 	Markers []string
 }{
-	{"Elementor", []string{"data-elementor-type", `class="elementor`, "elementor-section", "elementor-widget", "_elementor_data"}},
+	{"Elementor", []string{"data-elementor-type", `class="elementor`, "elementor-section", "elementor-widget", "_elementor_data", "elementor-element"}},
 	{"Divi", []string{"et_pb_", "et-boc", "et_builder"}},
 	{"WPBakery", []string{"vc_row", "wpb_wrapper", "vc_column", "[vc_"}},
 	{"Avada", []string{"fusion-builder", "fusion_builder", "[fusion_"}},
@@ -89,11 +97,12 @@ var formMarkers = []struct {
 func DetectBuilders(s string) []string {
 	var out []string
 	for _, b := range builderMarkers {
+		found := b.Name == "Elementor" && elConClassRe().MatchString(s)
 		for _, m := range b.Markers {
-			if strings.Contains(s, m) {
-				out = append(out, b.Name)
-				break
-			}
+			found = found || strings.Contains(s, m)
+		}
+		if found {
+			out = append(out, b.Name)
 		}
 	}
 	return out
@@ -112,6 +121,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	o.raw = raw
 	var res Converted
 	res.Builders = DetectBuilders(in)
+	if slices.Contains(res.Builders, "Elementor") {
+		in = elementorUnwrap(in)
+	}
 	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
 	shortcodes := map[string]bool{}
 	if strings.Contains(s, "[vc_") {

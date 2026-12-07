@@ -44,6 +44,16 @@ func (r *Runner) importDesign(ctx context.Context) error {
 		}
 		notes(n...)
 	}
+	if in != nil && in.ElementorKit != "" {
+		kp, n, err := ProfileFromElementorKit(in.ElementorKit)
+		if err != nil {
+			notes("the Elementor kit could not be read")
+		} else {
+			p.Fill(kp)
+			src = append(src, "elementor")
+		}
+		notes(n...)
+	}
 
 	var pg StaticPage
 	var css []string
