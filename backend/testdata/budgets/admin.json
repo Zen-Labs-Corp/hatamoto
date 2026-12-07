@@ -1,7 +1,7 @@
 {
   "metrics": {
     "admin_css_gzip": {
-      "value": 72389,
+      "value": 72699,
       "unit": "bytes",
       "tol_abs": 1024
     },
@@ -17,10 +17,10 @@
       "cap": 111647
     },
     "editor_js_total_gzip": {
-      "value": 306880,
+      "value": 307564,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 306888
+      "cap": 307572
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder chrome review fixes (Fit menu radio items, Add section pill placement, Preview states): editor_js_total_gzip 290019 -> 292701 (+2682 B), editor_js_first_gzip 107862 -> 108180 (+318 B), measured; caps move by the same amount",
-      "date": "2026-11-04"
-    },
     {
       "reason": "Order page drag handle and visible row-button styles: admin_css_gzip 66978 -> 68025 (+1047 B), measured",
       "date": "2026-11-05"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "post editor cut block and Who can read this card: editor_js_first_gzip 111507 -> 111523, editor_js_total_gzip 306748 -> 306880, admin_css_gzip 72242 -> 72389, measured; caps unchanged",
+      "date": "2026-12-07"
+    },
+    {
+      "reason": "long-form blocks, audio/file pickers and provider-driven embeds in the blog editor, rebased on the cut block: editor_js_total_gzip 306880 -> 307564 (+684 B), admin_css_gzip 72389 -> 72699, measured; total cap moves by the same amount",
       "date": "2026-12-07"
     }
   ]
