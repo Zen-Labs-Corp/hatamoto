@@ -187,25 +187,33 @@ hotel_identity() {
 }
 
 # hotel_revoke_key ID: revoke the API key the page writes used, so the template keeps none that works. The key list
-# must show the key as revoked afterwards; if it does not, the seed says so.
+# must show the key as revoked afterwards; if it does not, this fails and the seed stops (a failed seed keeps the old
+# template, a template with a live owner key must never be copied).
 hotel_revoke_key() {
   [ -n "$1" ] || return 0
   form "/admin/settings/api-keys/$1/revoke" >/dev/null
   curl -s "${NAV[@]}" -b "$jar" "$BASE/admin/settings/api-keys" | sed 's/<[^>]*>/ /g' | tr -s ' \n' ' ' | grep -oE 'demo-seed.{0,120}' | grep -q Revoked \
-    || echo "note: revoke the demo-seed API key by hand (Settings, API keys)" >&2
+    || { echo "the demo-seed API key $1 is still active: revoke it by hand (Settings, API keys)" >&2; return 1; }
 }
 
 # hotel_pages: replace the kit's placeholder pages with pages.json, each photo token (media:FILE.jpg) turned into the
 # URL it was uploaded to. The pages are written through the REST API with a short-lived key (merge patch, so the
 # page is validated and versioned like any edit) and the key is revoked at the end, also when a write failed.
 hotel_pages() {
-  local kf media ids out kid k
+  local kf media ids out kid made k
   kf=$(mktemp -u); media=$(mktemp); ids=$(mktemp)
   for k in "${!HOTEL_IMG[@]}"; do printf '%s\t%s\n' "$k" "${HOTEL_IMG[$k]}"; done >"$media"
   "$BIN" entity list --schema page 2>/dev/null >"$ids"
-  kid=$("$BIN" apikey create --name demo-seed --scopes read:entities,write:entities --out "$kf" --as "$EMAIL" 2>/dev/null \
-    | sed -n 's/^created API key \([0-9a-f-]*\) .*/\1/p')
-  if [ -z "$kid" ] || [ ! -s "$kf" ]; then rm -f "$media" "$ids" "$kf"; die "could not create the seed's API key"; fi
+  # The key id comes from the success line, or from the error that says the key was created but the file was not
+  # written. No trap here: the hook is sourced, the kit's own EXIT trap must stay.
+  made=$("$BIN" apikey create --name demo-seed --scopes read:entities,write:entities --out "$kf" --as "$EMAIL" 2>&1)
+  kid=$(printf '%s\n' "$made" | sed -nE 's/^created API key ([0-9a-f-]+) .*/\1/p; s/.*the key ([0-9a-f-]+) was created.*/\1/p' | head -1)
+  if [ -z "$kid" ] || [ ! -s "$kf" ]; then
+    rm -f "$media" "$ids" "$kf"
+    [ -n "$kid" ] || die "could not create the seed's API key, and none was reported: check Settings, API keys for a demo-seed key (${made:0:200})"
+    hotel_revoke_key "$kid" || die "could not write the seed's API key file, and its key $kid is still active"
+    die "could not write the seed's API key file; its key $kid was revoked"
+  fi
   out=$(HOTEL_KEY_FILE=$kf python3 - "$HOTEL_PAGES" "$media" "$ids" "$BASE" <<'PY'
 import json, os, re, sys, urllib.request
 
@@ -248,7 +256,7 @@ print("\n".join(bad) if bad else "pages rewritten: %d" % len(pages))
 PY
 )
   rm -f "$media" "$ids" "$kf"
-  hotel_revoke_key "$kid"
+  hotel_revoke_key "$kid" || die "the pages were written but the seed's API key could not be revoked"
   case "$out" in "pages rewritten: 12") echo "$out" ;; *) die "page rewrite failed: $out" ;; esac
 }
 
