@@ -68,6 +68,21 @@ fb_proxy_hook() {
   chmod 0755 "$pxh_dir/hatamoto-reload-proxy"
 }
 
+# fb_proxy_unsite P SITE takes the installer site out after a failed first boot: an operator's
+# file saved as SITE.orig comes back, else the site is disabled and removed; the proxy reloads.
+fb_proxy_unsite() {
+  if [ -f "$2.orig" ]; then
+    mv -f "$2.orig" "$2"
+  else
+    case "$1" in
+      nginx) rm -f "$(dest /etc/nginx/sites-enabled/hatamoto)" ;;
+      apache) a2dissite -q hatamoto >/dev/null 2>&1 || true ;;
+    esac
+    rm -f "$2"
+  fi
+  fb_proxy_reload "$1" >/dev/null 2>&1 || true
+}
+
 # fb_proxy_firstboot P HOST TLS EMAIL writes the site file, gets the certificate and starts
 # the proxy; the first-boot stage calls it where Caddy would be configured.
 fb_proxy_firstboot() {
@@ -91,7 +106,10 @@ fb_proxy_firstboot() {
     fb_proxy_test "$1" || die "$pxf_svc rejected the site file $pxf_site: see the output above"
     systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
     systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
-    fb_proxy_certbot "$2" "$4" || die "certbot could not get a certificate for $2: DNS must point here and ports 80 and 443 must be open; see /var/log/letsencrypt/letsencrypt.log, then run install.sh first-boot again"
+    if ! fb_proxy_certbot "$2" "$4"; then
+      fb_proxy_unsite "$1" "$pxf_site"
+      die "certbot could not get a certificate for $2: DNS must point here and ports 80 and 443 must be open; see /var/log/letsencrypt/letsencrypt.log, then run install.sh first-boot again"
+    fi
     log "certificate for $2 (certbot webroot) ok"
     fb_proxy_hook "$1"
     systemctl enable --now certbot.timer >/dev/null 2>&1 || warn "cannot enable certbot.timer: renew with certbot renew"

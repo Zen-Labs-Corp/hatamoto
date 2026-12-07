@@ -578,10 +578,27 @@ for p in nginx apache; do
   pass "$p: TLS off"
 
   r="$(mkroot_proxy "px-cbfail-$p")"
+  : > "$tmp/calls"
   if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1; then fail "$p: a certbot failure was accepted"; fi
   grep -q 'certbot could not get a certificate for 203-0-113-7.sslip.io' "$tmp/err" || fail "$p: certbot message: $(cat "$tmp/err")"
   [ ! -e "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker after a certbot failure"
-  pass "$p: certbot failure dies"
+    site="$(pxsite "$p" "$r")"
+  [ ! -e "$site" ] || fail "$p: plain-HTTP site left after a certbot failure"
+  if [ -e "$r/etc/nginx/sites-enabled/hatamoto" ] || [ -L "$r/etc/nginx/sites-enabled/hatamoto" ]; then fail "$p: enabled link left"; fi
+  [ "$p" != apache ] || [ "$(grep -c '^a2dissite -q hatamoto$' "$tmp/calls")" = 1 ] || fail "apache: site not disabled"
+  [ "$(grep -n '^certbot' "$tmp/calls" | tail -n 1 | cut -d: -f1)" -lt "$(grep -n "^systemctl reload $svc" "$tmp/calls" | tail -n 1 | cut -d: -f1)" ] || fail "$p: no reload after the certbot failure"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p || fail "$p: rerun after a certbot failure: $(cat "$tmp/err")"
+  grep -qF "/etc/letsencrypt/live/$host/" "$site" || fail "$p: rerun site lacks the certificate path"
+  [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: rerun left no done marker"
+  pass "$p: certbot failure dies, removes the plain-HTTP site, a rerun succeeds"
+
+  r="$(mkroot_proxy "px-cbfail-orig-$p")"; site="$(pxsite "$p" "$r")"
+  mkdir -p "$(dirname "$site")"; echo '# operator site' > "$site"
+  if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1; then fail "$p: a certbot failure was accepted (orig)"; fi
+  [ "$(cat "$site")" = '# operator site' ] || fail "$p: operator site not restored: $(cat "$site")"
+  [ ! -e "$site.orig" ] || fail "$p: .orig left"
+  pass "$p: certbot failure restores the operator's site file"
 
   r="$(mkroot_proxy "px-cfgfail-$p")"
   : > "$tmp/calls"
