@@ -154,7 +154,13 @@ LogFormat "%a %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" combine
 CustomLog ${APACHE_LOG_DIR}/access.log combined_remoteip
 ```
 
-Two cautions. The `common` format has no user agent, so its lines are skipped. The `vhost_combined` format (the `other_vhosts_access.log` file) is not read; use `combined` instead.
+Two cautions. The `common` format has no user agent, so its lines are skipped. The `vhost_combined` format (the `other_vhosts_access.log` file on Debian and Ubuntu) is read too:
+
+```apache
+LogFormat "%v:%p %h %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" vhost_combined
+```
+
+Hatamoto ignores the leading `%v:%p` (virtual host and port), so every site that writes to that file adds its `/media/` hits. Point `AGENT_LOG_PATH` at a file only the Hatamoto site writes.
 
 For JSON, define this format and log to it. It uses `%B` for the size (not `%b`, which writes `-`) and `%a` for the client address:
 
