@@ -136,6 +136,7 @@ fb_proxy_hook() {
 
 # fb_proxy_unsite P SITE takes the installer site out after a failed first boot: an operator's
 # file saved as SITE.orig comes back, else the site is disabled and removed; the proxy reloads.
+# A proxy that cannot reload would keep serving the plain-HTTP app, so it is stopped.
 fb_proxy_unsite() {
   if [ -f "$2.orig" ]; then
     mv -f "$2.orig" "$2"
@@ -146,7 +147,10 @@ fb_proxy_unsite() {
     esac
     rm -f "$2"
   fi
-  fb_proxy_reload "$1" >/dev/null 2>&1 || true
+  if ! fb_proxy_reload "$1" >/dev/null 2>&1; then
+    warn "cannot reload $(fb_proxy_service "$1") after removing the plain-HTTP site: stopping it"
+    systemctl stop "$(fb_proxy_service "$1")" >/dev/null 2>&1 || warn "cannot stop $(fb_proxy_service "$1"): stop it by hand"
+  fi
 }
 
 # fb_proxy_readme P prints the note placed in the override folder hatamoto.d.

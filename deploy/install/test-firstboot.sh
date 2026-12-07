@@ -47,6 +47,11 @@ FAKE
 mk systemctl <<'FAKE'
 #!/bin/sh
 printf 'systemctl %s\n' "$*" >> "$CALLS"
+# FAKE_UNSITE_RELOAD_FAIL: reload and restart of the proxy fail once certbot has run
+case "$*" in
+  "reload nginx" | "restart nginx" | "reload apache2" | "restart apache2")
+    if [ -n "${FAKE_UNSITE_RELOAD_FAIL:-}" ] && grep -q '^certbot' "$CALLS"; then exit 1; fi ;;
+esac
 FAKE
 mk curl <<'FAKE'
 #!/bin/sh
@@ -638,6 +643,14 @@ for p in nginx apache; do
   grep -qF "/etc/letsencrypt/live/$host/" "$site" || fail "$p: rerun site lacks the certificate path"
   [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: rerun left no done marker"
   pass "$p: certbot failure dies, removes the plain-HTTP site, a rerun succeeds"
+
+  r="$(mkroot_proxy "px-cbfail-stop-$p")"
+  : > "$tmp/calls"
+  if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1 FAKE_UNSITE_RELOAD_FAIL=1; then fail "$p: a certbot failure was accepted (reload fails)"; fi
+  grep -q 'certbot could not get a certificate' "$tmp/err" || fail "$p: certbot message with a failing reload: $(cat "$tmp/err")"
+  grep -qx "systemctl stop $svc" "$tmp/calls" || fail "$p: proxy not stopped after the reload failed"
+  [ "$(grep -n '^certbot' "$tmp/calls" | tail -n 1 | cut -d: -f1)" -lt "$(grep -nx "systemctl stop $svc" "$tmp/calls" | tail -n 1 | cut -d: -f1)" ] || fail "$p: proxy stopped before certbot ran"
+  pass "$p: a failed reload after the certbot failure stops the proxy"
 
   r="$(mkroot_proxy "px-cbfail-orig-$p")"; site="$(pxsite "$p" "$r")"
   mkdir -p "$(dirname "$site")"; echo '# operator site' > "$site"
