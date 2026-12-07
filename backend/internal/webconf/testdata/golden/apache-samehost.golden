@@ -31,6 +31,8 @@
 	ProxyPreserveHost On
 	ProxyAddHeaders Off
 	RequestHeader unset X-Forwarded-Host
+	RequestHeader unset X-Real-IP
+	RequestHeader unset Forwarded
 	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
 	RewriteEngine On

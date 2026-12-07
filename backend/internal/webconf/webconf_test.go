@@ -498,6 +498,8 @@ func TestApacheForwardedHeaders(t *testing.T) {
 		for _, want := range []string{
 			"ProxyAddHeaders Off",
 			"RequestHeader unset X-Forwarded-Host",
+			"RequestHeader unset X-Real-IP",
+			"RequestHeader unset Forwarded",
 			`RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"`,
 		} {
 			if n := strings.Count(out.Apache, want); n != 1 {

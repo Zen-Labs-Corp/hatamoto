@@ -74,6 +74,9 @@ func apache(in Input, rules []rule) string {
 		// forwarded headers are set here, never taken from the client.
 		w("\tProxyAddHeaders Off")
 		w("\tRequestHeader unset X-Forwarded-Host")
+		// Hatamoto falls back to these when X-Forwarded-For has no untrusted hop.
+		w("\tRequestHeader unset X-Real-IP")
+		w("\tRequestHeader unset Forwarded")
 		w("\tRequestHeader append X-Forwarded-For \"expr=%%{REMOTE_ADDR}\"")
 		w("\tRequestHeader set X-Forwarded-Proto \"expr=%%{REQUEST_SCHEME}\"")
 	}
