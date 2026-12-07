@@ -1,0 +1,5 @@
+{"ts":"2025-10-09T13:55:36-07:00","remote_addr":"20.171.206.1","cf_connecting_ip":"","method":"GET","uri":"/media/a.png?x=1","status":200,"bytes":4821,"user_agent":"GPTBot/1.2"}
+{"ts":"2025-10-09T22:01:02+0200","remote_addr":"2001:db8::1","cf_connecting_ip":"-","method":"GET","uri":"/media/b.pdf","status":200,"bytes":0,"user_agent":"ClaudeBot/1.0 \"q\""}
+{"ts":"2025-10-09T22:02:03+0200","remote_addr":"172.64.0.9","cf_connecting_ip":"20.171.206.1","method":"GET","uri":"/media/c.png","status":200,"bytes":10,"user_agent":"GPTBot/1.2"}
+{"ts":"2025-10-09T22:03:04+0200","remote_addr":"172.64.0.9","cf_connecting_ip":"-","method":"GET","uri":"/media/d.png","status":200,"bytes":10,"user_agent":"GPTBot/1.2"}
+{"ts":"2025-10-09T22:04:05+0200","remote_addr":"203.0.113.9","cf_connecting_ip":"","method":"GET","uri":"/media/e.png","status":"200","bytes":"-","user_agent":"GPTBot/1.2"}

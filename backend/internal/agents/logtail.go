@@ -13,12 +13,14 @@ import (
 
 const tailPollInterval = time.Second
 
-// Tailer follows a Caddy JSON access log and records the lines ParseLogLine
-// keeps. It is strictly read-only on the file and never touches Caddy config.
+// Tailer follows an access log (Caddy JSON, nginx/Apache combined or the proxy
+// JSON shape, per format) and records the lines it keeps. It is strictly
+// read-only on the file and never touches proxy config.
 // There is no offset persistence: a restart resumes at the end of the file, so
 // lines written while the backend was down are not ingested.
 type Tailer struct {
 	path   string
+	format LogFormat // "" = auto
 	rec    Recorder
 	logger *slog.Logger
 	poll   time.Duration
@@ -29,8 +31,8 @@ type Tailer struct {
 // StartTailer starts following path until ctx is cancelled. The file does not
 // need to exist yet (it is retried every poll). Call Wait after cancelling ctx
 // and before closing the writer.
-func StartTailer(ctx context.Context, path string, rec Recorder, logger *slog.Logger) *Tailer {
-	t := &Tailer{path: path, rec: rec, logger: logger, poll: tailPollInterval}
+func StartTailer(ctx context.Context, path string, format LogFormat, rec Recorder, logger *slog.Logger) *Tailer {
+	t := &Tailer{path: path, format: format, rec: rec, logger: logger, poll: tailPollInterval}
 	t.start(ctx)
 	return t
 }
@@ -80,7 +82,7 @@ func (t *Tailer) run(ctx context.Context) {
 						offset = end
 					}
 				}
-				t.logger.Info("agent log tail: following", slog.String("path", t.path))
+				t.logger.Info("agent log tail: following", slog.String("path", t.path), slog.String("format", t.format.String()))
 			}
 		}
 		first = false
@@ -112,7 +114,7 @@ func (t *Tailer) drain(f *os.File, rd *bufio.Reader, offset int64, partial []byt
 			}
 			return offset, partial
 		}
-		if hit, ok := ParseLogLine(partial); ok {
+		if hit, ok := ParseLogLineFormat(partial, t.format); ok {
 			t.rec.Record(hit)
 		}
 		partial = partial[:0]

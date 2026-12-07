@@ -200,7 +200,7 @@ type Server struct {
 	redirectService        *redirect.Service
 	agentWriter            *agents.Writer
 	agentLogHandlers       *agents.LogHandlers // nil unless AGENT_LOG_INGEST + secret
-	agentLogTailer         *agents.Tailer      // nil unless AGENT_LOG_INGEST + AGENT_LOG_CADDY_PATH
+	agentLogTailer         *agents.Tailer      // nil unless AGENT_LOG_INGEST + AGENT_LOG_PATH/AGENT_LOG_CADDY_PATH
 	agentAdminHandlers     *agents.AdminHandlers
 	agentFirstCrawl        *agents.FirstCrawlTracker
 	robotsPolicy           agents.RobotsStore
@@ -1139,10 +1139,11 @@ func (s *Server) Start() error {
 		go func() { _ = s.runAttributionBackfillJob(s.lifecycleCtx) }()
 	}
 
-	// Optional Caddy access-log tailer: dark unless AGENT_LOG_INGEST is on and
-	// a path is set. Read-only; the file need not exist yet.
-	if s.cfg.AgentAnalytics.LogIngestEnabled && s.cfg.AgentAnalytics.CaddyLogPath != "" && s.agentWriter != nil {
-		s.agentLogTailer = agents.StartTailer(s.lifecycleCtx, s.cfg.AgentAnalytics.CaddyLogPath, s.agentWriter, s.logger)
+	// Optional access-log tailer (Caddy, nginx or Apache): dark unless AGENT_LOG_INGEST is on and
+	// AGENT_LOG_PATH (or AGENT_LOG_CADDY_PATH) is set. Read-only; the file need not exist yet.
+	if ai := s.cfg.AgentAnalytics; ai.TailerActive() && s.agentWriter != nil {
+		path, format := ai.TailPath()
+		s.agentLogTailer = agents.StartTailer(s.lifecycleCtx, path, agents.LogFormat(format), s.agentWriter, s.logger)
 	}
 
 	// Plugin hook actions run under the same lifecycle context.

@@ -11,6 +11,8 @@ func TestAgentAnalyticsConfigDefaultsOff(t *testing.T) {
 	t.Setenv("AGENT_LOG_INGEST", "")
 	t.Setenv("AGENT_LOG_INGEST_SECRET", "")
 	t.Setenv("AGENT_LOG_CADDY_PATH", "")
+	t.Setenv("AGENT_LOG_PATH", "")
+	t.Setenv("AGENT_LOG_FORMAT", "")
 	got := loadAgentAnalyticsConfig()
 	if got.LogIngestEnabled || got.LogIngestSecret != "" || got.CaddyLogPath != "" || got.LogIngestActive() {
 		t.Fatalf("defaults must be off/empty, got %+v", got)
@@ -21,6 +23,8 @@ func TestAgentAnalyticsConfigEnv(t *testing.T) {
 	t.Setenv("AGENT_LOG_INGEST", "true")
 	t.Setenv("AGENT_LOG_INGEST_SECRET", "s3cret")
 	t.Setenv("AGENT_LOG_CADDY_PATH", "/var/log/caddy/x.log")
+	t.Setenv("AGENT_LOG_PATH", "")
+	t.Setenv("AGENT_LOG_FORMAT", "")
 	got := loadAgentAnalyticsConfig()
 	if !got.LogIngestEnabled || got.LogIngestSecret != "s3cret" || got.CaddyLogPath != "/var/log/caddy/x.log" || !got.LogIngestActive() {
 		t.Fatalf("got %+v", got)
@@ -259,5 +263,87 @@ func TestPublicAcquireTimeout(t *testing.T) {
 	cfg, _ = Load()
 	if err := cfg.Database.Validate(); err == nil {
 		t.Fatal("negative must be rejected")
+	}
+}
+
+func TestAgentLogCaddyPathAlias(t *testing.T) {
+	t.Setenv("AGENT_LOG_INGEST", "true")
+	t.Setenv("AGENT_LOG_PATH", "")
+	t.Setenv("AGENT_LOG_FORMAT", "")
+	t.Setenv("AGENT_LOG_CADDY_PATH", "/var/log/caddy/a.log")
+	c := loadAgentAnalyticsConfig()
+	if p, f := c.TailPath(); p != "/var/log/caddy/a.log" || f != "caddy" {
+		t.Fatalf("TailPath = %q, %q", p, f)
+	}
+	if !c.TailerActive() {
+		t.Error("tailer should be active with the flag on")
+	}
+	c.LogIngestEnabled = false
+	if c.TailerActive() {
+		t.Error("tailer must not run with the flag off")
+	}
+}
+
+func TestAgentLogPathWins(t *testing.T) {
+	t.Setenv("AGENT_LOG_PATH", "/var/log/nginx/access.log")
+	t.Setenv("AGENT_LOG_CADDY_PATH", "/var/log/caddy/a.log")
+	t.Setenv("AGENT_LOG_FORMAT", "")
+	c := loadAgentAnalyticsConfig()
+	if p, f := c.TailPath(); p != "/var/log/nginx/access.log" || f != "auto" {
+		t.Fatalf("TailPath = %q, %q", p, f)
+	}
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	warned := false
+	for _, w := range cfg.Warnings {
+		warned = warned || strings.Contains(w, "AGENT_LOG_PATH and AGENT_LOG_CADDY_PATH")
+	}
+	if !warned {
+		t.Fatalf("warnings %v", cfg.Warnings)
+	}
+}
+
+func TestAgentLogFormatParsing(t *testing.T) {
+	for env, want := range map[string]string{"": "", "auto": "auto", " Combined ": "combined", "json": "json", "caddy": "caddy"} {
+		t.Setenv("AGENT_LOG_FORMAT", env)
+		c := loadAgentAnalyticsConfig()
+		if c.LogFormat != want || c.Validate() != nil {
+			t.Errorf("%q: format %q, err %v", env, c.LogFormat, c.Validate())
+		}
+	}
+	t.Setenv("AGENT_LOG_FORMAT", "w3c")
+	const msg = `AGENT_LOG_FORMAT: "w3c" is not a known format (auto, caddy, combined, json)`
+	if err := loadAgentAnalyticsConfig().Validate(); err == nil || err.Error() != msg {
+		t.Fatalf("err = %v", err)
+	}
+	for _, c := range []AgentAnalyticsConfig{{LogPath: "/var/log/a.log", LogFormat: "json"}, {CaddyLogPath: "/var/log/a.log", LogFormat: "combined"}} {
+		if _, f := c.TailPath(); f != c.LogFormat {
+			t.Errorf("explicit format lost: %+v -> %q", c, f)
+		}
+	}
+}
+
+func TestValidateRejectsAgentLogFormat(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("AGENT_LOG_FORMAT", "bogus")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "AGENT_LOG_FORMAT") {
+		t.Fatalf("Validate err = %v", err)
+	}
+}
+
+func TestAgentLogPathInactiveWithoutFlag(t *testing.T) {
+	c := AgentAnalyticsConfig{LogPath: "/var/log/x.log"}
+	if c.TailerActive() {
+		t.Error("tailer active with the flag off")
+	}
+	c.LogIngestEnabled = true
+	if c.LogIngestActive() {
+		t.Error("LogIngestActive must ignore paths")
 	}
 }

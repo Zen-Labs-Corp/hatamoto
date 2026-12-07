@@ -357,8 +357,44 @@ type AgentAnalyticsConfig struct {
 	LogIngestSecret string
 	// CaddyLogPath (AGENT_LOG_CADDY_PATH), when set with the flag on, makes
 	// the backend tail that Caddy JSON access log (read-only).
+	// CaddyLogPath is the older name of LogPath; format caddy unless
+	// AGENT_LOG_FORMAT says otherwise. LogPath wins when both are set.
 	CaddyLogPath string
+	// LogPath (AGENT_LOG_PATH), with the flag on, makes the backend tail that
+	// access log (Caddy JSON, nginx/Apache combined or the documented JSON
+	// shape), read-only.
+	LogPath string
+	// LogFormat (AGENT_LOG_FORMAT) is auto|caddy|combined|json, "" when unset.
+	LogFormat string
+	formatErr error
 }
+
+// TailPath returns the access log to follow and its format, or "", "" when
+// none is set.
+func (c AgentAnalyticsConfig) TailPath() (path, format string) {
+	switch {
+	case c.LogPath != "":
+		path, format = c.LogPath, "auto"
+	case c.CaddyLogPath != "":
+		path, format = c.CaddyLogPath, "caddy"
+	default:
+		return "", ""
+	}
+	if c.LogFormat != "" {
+		format = c.LogFormat
+	}
+	return path, format
+}
+
+// TailerActive reports whether the access-log tailer should run: the flag and
+// a path.
+func (c AgentAnalyticsConfig) TailerActive() bool {
+	p, _ := c.TailPath()
+	return c.LogIngestEnabled && p != ""
+}
+
+// Validate rejects an unknown AGENT_LOG_FORMAT.
+func (c AgentAnalyticsConfig) Validate() error { return c.formatErr }
 
 // LogIngestActive reports whether the log ingest endpoint should be mounted:
 // the flag is on and a secret is configured.
@@ -367,11 +403,19 @@ func (c AgentAnalyticsConfig) LogIngestActive() bool {
 }
 
 func loadAgentAnalyticsConfig() AgentAnalyticsConfig {
-	return AgentAnalyticsConfig{
+	c := AgentAnalyticsConfig{
 		LogIngestEnabled: getEnvBool("AGENT_LOG_INGEST", false),
 		LogIngestSecret:  getEnv("AGENT_LOG_INGEST_SECRET", ""),
 		CaddyLogPath:     getEnv("AGENT_LOG_CADDY_PATH", ""),
+		LogPath:          getEnv("AGENT_LOG_PATH", ""),
 	}
+	switch v := strings.ToLower(strings.TrimSpace(os.Getenv("AGENT_LOG_FORMAT"))); v {
+	case "", "auto", "caddy", "combined", "json":
+		c.LogFormat = v
+	default:
+		c.formatErr = fmt.Errorf("AGENT_LOG_FORMAT: %q is not a known format (auto, caddy, combined, json)", v)
+	}
+	return c
 }
 
 // Load reads configuration from environment variables.
@@ -468,6 +512,9 @@ func Load() (*Config, error) {
 	}
 
 	cfg.AgentAnalytics = loadAgentAnalyticsConfig()
+	if a := cfg.AgentAnalytics; a.LogPath != "" && a.CaddyLogPath != "" {
+		cfg.Warnings = append(cfg.Warnings, "AGENT_LOG_PATH and AGENT_LOG_CADDY_PATH are both set: following AGENT_LOG_PATH")
+	}
 
 	// SMTP config for email notifications. SMTP_FROM and SMTP_FROM_NAME are
 	// brand-bearing strings (the From header recipients see) — no default,
@@ -629,6 +676,9 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.PublicSite.Validate(); err != nil {
+		return err
+	}
+	if err := c.AgentAnalytics.Validate(); err != nil {
 		return err
 	}
 	// The admin lives on the public host, so one comparison covers both.

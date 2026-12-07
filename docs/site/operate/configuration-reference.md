@@ -173,9 +173,11 @@ How these are used is described in [How updates work](../updates/index.md) and [
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AGENT_LOG_INGEST` | `false` | Turns on log ingest. The HTTP endpoint also needs `AGENT_LOG_INGEST_SECRET`; the Caddy log reader (`AGENT_LOG_CADDY_PATH`) does not. |
+| `AGENT_LOG_INGEST` | `false` | Turns on log ingest. The HTTP endpoint also needs `AGENT_LOG_INGEST_SECRET`; the access-log tailer (`AGENT_LOG_PATH`) does not. |
 | `AGENT_LOG_INGEST_SECRET` | empty | Shared secret sent as `X-Agent-Log-Secret` to `POST /api/v1/public/agent-logs`. No default. |
-| `AGENT_LOG_CADDY_PATH` | empty | When set with the flag on, the server follows this Caddy JSON access log (read-only). |
+| `AGENT_LOG_PATH` | empty | When set with the flag on, the server follows this access log (read-only): Caddy JSON, nginx or Apache combined, or the documented JSON format. See [Access-log ingest](../ai-seo/access-log-ingest.md). |
+| `AGENT_LOG_FORMAT` | `auto` (`caddy` when only `AGENT_LOG_CADDY_PATH` is set) | `auto`, `caddy`, `combined` or `json`. Any other value stops the start. |
+| `AGENT_LOG_CADDY_PATH` | empty | Older name for `AGENT_LOG_PATH` (format `caddy` unless `AGENT_LOG_FORMAT` is set). `AGENT_LOG_PATH` wins when both are set. |
 | `HATAMOTO_AGENT_RANGES` | on | `off` stops the daily download of AI-crawler IP ranges (see below). Any other value leaves it on. |
 
 ### Crawler IP-range refresh

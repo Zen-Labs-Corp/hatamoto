@@ -13,7 +13,7 @@ func staticNoteFor(mode string, ingest bool) *staticNote {
 		return nil
 	}
 	return &staticNote{
-		Body:     "This site is served as static files. AI crawler hits on your CDN are not counted here. Send your CDN or server access logs to Hatamoto (the Caddy log tailer or POST /agent-logs) to keep them.",
+		Body:     "This site is served as static files. AI crawler hits on your CDN are not counted here. Send your CDN or server access logs to Hatamoto (the access-log tailer for Caddy, nginx or Apache, or POST /agent-logs) to keep them.",
 		Href:     ingestDocsURL,
 		LinkText: "How to set up",
 	}

@@ -13,10 +13,10 @@ import (
 )
 
 // logEdge reports whether an address is a CDN edge. Unset (the default) keeps
-// the logged Caddy address as is.
+// the logged address as is.
 var logEdge atomic.Pointer[func(netip.Addr) bool]
 
-// SetLogEdgeCheck installs the CDN edge check used for Caddy log lines. nil
+// SetLogEdgeCheck installs the CDN edge check used for log lines. nil
 // clears it. The agents package cannot import the middleware that owns the
 // trust set, so the server wires the two together.
 func SetLogEdgeCheck(f func(netip.Addr) bool) {
@@ -86,14 +86,32 @@ type caddyLine struct {
 	} `json:"request"`
 }
 
-// ParseLogLine parses one access-log line (Cloudflare Logpush or Caddy JSON,
-// auto-detected) into a RawHit. It reports false for lines that are not
+// proxyJSONLine is the documented nginx/Apache JSON shape (docs: access-log-ingest.md).
+type proxyJSONLine struct {
+	TS             jsontext.Value `json:"ts"`
+	RemoteAddr     string         `json:"remote_addr"`
+	CFConnectingIP string         `json:"cf_connecting_ip"`
+	Method         string         `json:"method"`
+	URI            string         `json:"uri"`
+	Status         jsontext.Value `json:"status"` // number or numeric string
+	Bytes          jsontext.Value `json:"bytes"`  // number, numeric string, "-" or "" (=0)
+	UserAgent      string         `json:"user_agent"`
+}
+
+// ParseLogLine parses one access-log line (Cloudflare Logpush, Caddy JSON or
+// the proxy JSON shape, auto-detected) into a RawHit. Combined lines are read
+// only through ParseLogLineFormat. It reports false for lines that are not
 // parseable or that decision 19 (as amended in the P5 review) assigns to
 // another capture source: only /media/* lines (any status) are kept, because
 // pages, sitemaps, llms.txt and robots.txt, 5xx included, are already recorded
 // by the middleware, the backend and the robots route. Query strings are stripped.
 func ParseLogLine(line []byte) (RawHit, bool) {
 	return parseLogLineAt(line, time.Now())
+}
+
+// ParseLogLineFormat parses a line the tailer read, accepting the shapes of f.
+func ParseLogLineFormat(line []byte, f LogFormat) (RawHit, bool) {
+	return parseLineAt(line, f.kinds(), time.Now())
 }
 
 // Log timestamps outside [now-maxLogAge, now+maxLogFuture] are rejected: rows
@@ -105,29 +123,57 @@ const (
 )
 
 func parseLogLineAt(line []byte, now time.Time) (RawHit, bool) {
+	return parseLineAt(line, endpointKinds, now)
+}
+
+func parseLineAt(line []byte, kinds lineKinds, now time.Time) (RawHit, bool) {
 	line = bytes.TrimSpace(line)
-	if len(line) == 0 || line[0] != '{' {
-		return RawHit{}, false
-	}
-	var probe map[string]jsontext.Value
-	if jsonx.UnmarshalPinned(line, &probe) != nil {
+	if len(line) == 0 {
 		return RawHit{}, false
 	}
 	var hit RawHit
+	needTime := false // combined and proxy JSON: a missing ts must not bypass the window
+	if line[0] != '{' {
+		if kinds&kindCombined == 0 {
+			return RawHit{}, false
+		}
+		h, ok := parseCombined(line)
+		if !ok {
+			return RawHit{}, false
+		}
+		hit, needTime = h, true
+	} else {
+		var ok bool
+		if hit, needTime, ok = parseJSONKinds(line, kinds); !ok {
+			return RawHit{}, false
+		}
+	}
+	if needTime && hit.At.IsZero() {
+		return RawHit{}, false
+	}
+	return finishHit(hit, now)
+}
+
+// parseJSONKinds probes a JSON line and parses it as the first allowed shape.
+func parseJSONKinds(line []byte, kinds lineKinds) (hit RawHit, needTime, ok bool) {
+	var probe map[string]jsontext.Value
+	if jsonx.UnmarshalPinned(line, &probe) != nil {
+		return RawHit{}, false, false
+	}
 	switch {
-	case probe["ClientRequestURI"] != nil:
+	case probe["ClientRequestURI"] != nil && kinds&kindLogpush != 0:
 		var l logpushLine
 		if jsonx.UnmarshalPinned(line, &l) != nil {
-			return RawHit{}, false
+			return RawHit{}, false, false
 		}
 		hit = RawHit{
 			At: parseLogpushTime(l.StartedAt), UA: l.UserAgent, IP: l.ClientIP,
 			Method: l.Method, Path: l.URI, Status: l.Status, Bytes: int(l.Bytes),
 		}
-	case probe["request"] != nil:
+	case probe["request"] != nil && kinds&kindCaddy != 0:
 		var l caddyLine
 		if jsonx.UnmarshalPinned(line, &l) != nil {
-			return RawHit{}, false
+			return RawHit{}, false, false
 		}
 		ip := l.Request.ClientIP
 		if ip == "" {
@@ -142,9 +188,34 @@ func parseLogLineAt(line []byte, now time.Time) (RawHit, bool) {
 			Status: l.Status, Bytes: int(l.Size), DurationMS: int(l.Duration * 1000),
 		}
 		hit.At = parseCaddyTime(l.TS)
+	case probe["remote_addr"] != nil && kinds&kindProxyJSON != 0:
+		var l proxyJSONLine
+		if jsonx.UnmarshalPinned(line, &l) != nil {
+			return RawHit{}, false, false
+		}
+		status, ok1 := jsonInt(l.Status)
+		size, ok2 := jsonInt(l.Bytes)
+		if !ok1 || !ok2 {
+			return RawHit{}, false, false
+		}
+		var hdr map[string][]string
+		if c := strings.TrimSpace(l.CFConnectingIP); c != "" {
+			hdr = map[string][]string{"Cf-Connecting-Ip": {c}}
+		}
+		hit = RawHit{
+			At: parseProxyTime(l.TS), UA: l.UserAgent, IP: caddyClientIP(l.RemoteAddr, hdr),
+			Method: l.Method, Path: l.URI, Status: status, Bytes: size,
+		}
+		needTime = true
 	default:
-		return RawHit{}, false
+		return RawHit{}, false, false
 	}
+	return hit, needTime, true
+}
+
+// finishHit applies the rules every format shares: query stripped, a user
+// agent, /media/ only, a sane status and the timestamp window.
+func finishHit(hit RawHit, now time.Time) (RawHit, bool) {
 	if i := strings.IndexAny(hit.Path, "?#"); i >= 0 {
 		hit.Path = hit.Path[:i]
 	}
@@ -159,6 +230,28 @@ func parseLogLineAt(line []byte, now time.Time) (RawHit, bool) {
 	}
 	hit.Source = SourceLog
 	return hit, true
+}
+
+// jsonInt reads a JSON number or numeric string; "-" and "" count as 0.
+func jsonInt(raw jsontext.Value) (int, bool) {
+	s := strings.Trim(string(raw), `"`)
+	if s == "" || s == "-" {
+		return 0, true
+	}
+	n, err := strconv.Atoi(s)
+	return n, err == nil
+}
+
+// parseProxyTime accepts RFC 3339, ISO 8601 with a colon-less offset (Apache
+// %z) and the combined-log layout. Zero means unparseable.
+func parseProxyTime(raw jsontext.Value) time.Time {
+	s := strings.Trim(string(raw), `"`)
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05Z0700", combinedTimeLayout} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.UTC()
+		}
+	}
+	return time.Time{}
 }
 
 // parseCaddyTime accepts Caddy's default float seconds, or a string ts
