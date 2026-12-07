@@ -911,8 +911,9 @@ export class BlogEditor {
       uploadImage: () => files.click(),
       askEmbed: () => ask.open("", () => this.ed.focus()),
       refuseCut: () => {
-        this.notify("This entry already has a cut");
-        alertToast("This entry already has a cut");
+        const m = "This entry already has a cut";
+        this.notify(m);
+        alertToast(m);
       },
     };
     const files = Object.assign(document.createElement("input"), { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", multiple: true, hidden: true });

@@ -64,9 +64,7 @@ export const Faq = Node.create({
 
 const cutCount = (doc) => {
   let n = 0;
-  doc.descendants((node) => {
-    if (node.type.name === "cut") n++;
-  });
+  doc.descendants((node) => void (node.type.name === "cut" && n++));
   return n;
 };
 
@@ -79,7 +77,6 @@ export const Cut = Node.create({
   name: "cut",
   group: "block",
   atom: true,
-  selectable: true,
   parseHTML: () => [{ tag: "hr.hm-cut", priority: 60 }],
   renderHTML: () => ["hr", { class: "hm-cut" }],
   addCommands() {
@@ -94,7 +91,7 @@ export const Cut = Node.create({
     return [
       new Plugin({
         key: new PluginKey("cutOnce"),
-        filterTransaction: (tr, state) => !tr.docChanged || cutCount(tr.doc) <= 1 || cutCount(tr.doc) <= cutCount(state.doc),
+        filterTransaction: (tr, state) => !tr.docChanged || cutCount(tr.doc) <= Math.max(1, cutCount(state.doc)),
       }),
     ];
   },

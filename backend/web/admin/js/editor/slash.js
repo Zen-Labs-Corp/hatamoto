@@ -28,7 +28,6 @@ const ICON_PATHS = {
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   minus: '<path d="M5 12h14"/>',
-  scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
 };
 
 /** A decorative inline SVG for a name in ICON_PATHS (aria-hidden; the control carries the name). */
@@ -65,7 +64,7 @@ export const SLASH_COMMANDS = [
   { id: "upload", label: "Upload image", group: "Media and blocks", icon: "upload", hint: "", description: "Choose a file from your computer", keywords: "picture photo file", run: (c, ctx) => (ctx.uploadImage?.(), c) },
   { id: "embed", label: "Video embed", group: "Media and blocks", icon: "video", hint: "", description: "YouTube or Vimeo", keywords: "youtube vimeo video", run: (c, ctx) => (ctx.askEmbed?.(), c) },
   { id: "divider", label: "Divider", group: "Basic", icon: "minus", hint: "---", description: "A horizontal line", keywords: "hr rule line separator", run: (c) => c.setHorizontalRule() },
-  { id: "cut", label: "Cut: readers without access stop here", group: "Media and blocks", icon: "scissors", hint: "", description: "The public part ends at this line", keywords: "cut access paywall teaser members paid private", run: (c, ctx) => c.command(({ commands }) => (commands.insertCut() || ctx.refuseCut?.(), true)) },
+  { id: "cut", label: "Cut: readers without access stop here", group: "Media and blocks", icon: "minus", hint: "", description: "The public part ends here", keywords: "access teaser", run: (c, ctx) => c.command(({ commands }) => (commands.insertCut() || ctx.refuseCut?.(), true)) },
   { id: "callout", label: "Callout", group: "Media and blocks", icon: "info", hint: "", description: "Make a note stand out", keywords: "note info tip warning aside", run: (c) => c.insertContent({ type: "callout", content: [{ type: "paragraph" }] }) },
   {
     id: "faq",
