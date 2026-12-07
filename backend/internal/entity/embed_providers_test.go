@@ -1,6 +1,9 @@
 package entity
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestEmbedProviders_Defaults(t *testing.T) {
 	names := []string{"YouTube", "Vimeo", "Spotify", "Apple Podcasts", "SoundCloud", "Bluesky", "X", "Datawrapper"}
@@ -63,5 +66,62 @@ func TestEmbedProviders_RuleSafety(t *testing.T) {
 	p.Link = "ftp://x.example/{id}"
 	if ValidateEmbedProvider(p)["link"] == "" {
 		t.Error("ftp link accepted")
+	}
+}
+
+// swapEmbedProviders installs ps for one test and restores the previous list.
+func swapEmbedProviders(t *testing.T, ps []EmbedProvider) {
+	t.Helper()
+	prev := EmbedProviders()
+	t.Cleanup(func() { SetEmbedProviders(prev) })
+	SetEmbedProviders(ps)
+}
+
+func TestEmbedSettings_DisabledProviderStripped(t *testing.T) {
+	ps := DefaultEmbedProviders()
+	for i := range ps {
+		if ps[i].Name == "Vimeo" {
+			ps[i].Enabled = false
+		}
+	}
+	swapEmbedProviders(t, ps)
+	out := SanitizeRichText(`<iframe src="https://player.vimeo.com/video/123"></iframe><iframe src="https://www.youtube-nocookie.com/embed/abcdefghijk"></iframe>`)
+	if strings.Contains(out, "vimeo") || !strings.Contains(out, "youtube-nocookie.com/embed/abcdefghijk") {
+		t.Errorf("got %s", out)
+	}
+}
+
+func TestEmbedProviders_NonListedHostStripped(t *testing.T) {
+	out := SanitizeRichText(`<iframe src="https://evil.example/embed/x"></iframe>`)
+	if strings.Contains(out, "evil.example") {
+		t.Errorf("got %s", out)
+	}
+}
+
+func TestEmbedProviders_Swap(t *testing.T) {
+	const src = "https://charts.example.org/c/abc123"
+	in := `<iframe src="` + src + `"></iframe>`
+	swapEmbedProviders(t, DefaultEmbedProviders())
+	if strings.Contains(SanitizeRichText(in), "charts.example.org") || IframeSrcAllowed(src) {
+		t.Fatal("custom host allowed before the swap")
+	}
+	SetEmbedProviders(append(DefaultEmbedProviders(), EmbedProvider{Name: "Charts", Link: "https://charts.example.org/{id}", Player: "https://charts.example.org/c/{id}", Enabled: true}))
+	if !strings.Contains(SanitizeRichText(in), src) || !IframeSrcAllowed(src) {
+		t.Error("custom host dropped after the swap")
+	}
+	SetEmbedProviders(nil)
+	if IframeSrcAllowed("https://www.youtube-nocookie.com/embed/abc") || strings.Contains(SanitizeRichText(in), "iframe") {
+		t.Error("an empty list must strip every iframe")
+	}
+}
+
+func TestEmbedProviders_LegacyYouTubeAlias(t *testing.T) {
+	swapEmbedProviders(t, DefaultEmbedProviders())
+	in := `<iframe src="https://www.youtube.com/embed/abcdefghijk"></iframe>`
+	if out := SanitizeRichText(in); !strings.Contains(out, "https://www.youtube.com/embed/abcdefghijk") {
+		t.Errorf("got %s", out)
+	}
+	if IframeSrcAllowed("https://www.youtube.com/watch?v=abcdefghijk") {
+		t.Error("watch page must not be an iframe source")
 	}
 }
