@@ -406,6 +406,7 @@ for p in nginx apache; do
   cn="$(grep -n '^certbot' "$tmp/calls" | head -n 1 | cut -d: -f1)"
   rn="$(grep -nx "systemctl reload $svc" "$tmp/calls" | head -n 1 | cut -d: -f1)"
   { [ -n "$cn" ] && [ -n "$rn" ] && [ "$cn" -lt "$rn" ]; } || fail "$p: certbot ($cn) must run before the reload ($rn)"
+  [ "$(stat -c %a "$r/var/www/hatamoto-acme/.well-known/acme-challenge")" = 755 ] || fail "$p: ACME webroot not 0755, the web server cannot read challenges"
   grep -q 'cms.example.com' "$site" || fail "$p: new host missing from the site file"
   grep -qF "/etc/letsencrypt/live/cms.example.com/" "$site" || fail "$p: new certificate path"
   if [ "$p" = nginx ]; then

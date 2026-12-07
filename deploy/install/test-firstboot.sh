@@ -529,6 +529,9 @@ for p in nginx apache; do
   grep -qx 'systemctl enable --now certbot.timer' "$tmp/calls" || fail "$p: certbot.timer"
   hook="$r/etc/letsencrypt/renewal-hooks/deploy/hatamoto-reload-proxy"
   [ "$(stat -c %a "$hook")" = 755 ] || fail "$p: hook mode"
+  for d in var/www var/www/hatamoto-acme var/www/hatamoto-acme/.well-known var/www/hatamoto-acme/.well-known/acme-challenge; do
+    [ "$(stat -c %a "$r/$d")" = 755 ] || fail "$p: $d mode $(stat -c %a "$r/$d"), the web server cannot read ACME challenges"
+  done
   grep -qx "systemctl reload $svc" "$hook" || fail "$p: hook does not reload $svc"
   grep -qx "systemctl restart $svc" "$tmp/calls" || fail "$p: $svc not restarted"
   grep -qx 'systemctl restart hatamoto-api' "$tmp/calls" || fail "$p: api not restarted"

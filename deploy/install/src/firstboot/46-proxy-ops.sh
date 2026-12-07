@@ -50,7 +50,11 @@ fb_proxy_selfsigned() {
 # fb_proxy_certbot HOST EMAIL gets a certificate for HOST through the port 80 server's ACME
 # location (webroot), so certbot never edits the site file. Returns certbot's status.
 fb_proxy_certbot() {
-  mkdir -p "$(dest "$PROXY_ACME_ROOT")"
+  # First boot runs under umask 077: the web server's user must still reach the challenge files.
+  for pxc_d in /var/www "$PROXY_ACME_ROOT" "$PROXY_ACME_ROOT/.well-known" "$PROXY_ACME_ROOT/.well-known/acme-challenge"; do
+    install -d -m 0755 "$(dest "$pxc_d")"
+    chmod 0755 "$(dest "$pxc_d")"
+  done
   if [ -n "$2" ]; then pxc_who="--email $2 --no-eff-email"; else pxc_who="--register-unsafely-without-email"; fi
   # shellcheck disable=SC2086 # pxc_who is words on purpose
   certbot certonly --webroot -w "$PROXY_ACME_ROOT" -d "$1" --cert-name "$1" --non-interactive --agree-tos --keep-until-expiring $pxc_who
