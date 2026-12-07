@@ -159,7 +159,7 @@ go run ./tools/release channel halt stable v1.2.3 --reason "regression in the ed
 go run ./tools/release channel yank stable v1.2.3 --reason "bad migration" --to v1.2.2 --dir DIR
 ```
 
-Ramp steps are `TIME:PERCENT`, where the time is `now`, `+Nd` or `+Nh`. Percentages never fall and times strictly rise. Ramp times count from when the command runs; on the schedule in [Release cadence](#release-cadence) the stable add runs on day 7.
+Ramp steps are `TIME:PERCENT`, where the time is `now`, `+Nd` or `+Nh`. Percentages never fall and times strictly rise. Ramp times count from when the command runs, and the first step may be in the future, which is how a release is scheduled ahead (see [Release cadence](#release-cadence)).
 
 The two keys are deliberately separate. The release key signs what a release is and lives offline. The manifest key signs which release is currently offered and lives on the maintainer's signing machine, never in CI. Compromising the manifest key can therefore halt or delay a rollout, but it cannot make a client accept a binary that the release key did not sign. Clients check both signatures. See [Trust and signing](../updates/trust-and-signing.md).
 
@@ -177,11 +177,18 @@ A scheduled release is cut every 14 days, on a Tuesday. The first cut on this sc
 
 Stable reaches every install on the day the next release is cut.
 
-Each channel is added on its day. Edge on day 3 uses `--ramp now:100`, and stable on day 7 uses `--ramp now:5,+3d:25,+7d:100`.
+On day 0 the release is added to all three channels, each with a ramp that starts later:
+
+```bash
+cd backend
+go run ./tools/release channel add canary vX.Y.Z --record release.json --sig release.json.sig --ramp now:100 --dir DIR
+go run ./tools/release channel add edge vX.Y.Z --record release.json --sig release.json.sig --ramp +3d:100 --dir DIR
+go run ./tools/release channel add stable vX.Y.Z --record release.json --sig release.json.sig --ramp +7d:5,+10d:25,+14d:100 --dir DIR
+```
 
 Off-cycle releases are only for security fixes, which are fast-tracked, and for fixes to critical regressions. Everything else waits for the next cut.
 
-Before a release is moved to stable by hand, it spends at least 72 hours on edge.
+The 72 hour soak on edge applies when a release is promoted to stable early by hand instead of waiting for the schedule. Security fast-track releases follow the security process instead.
 
 ## Channel signing
 
