@@ -12,7 +12,7 @@ const DEFAULTS = [
   P("Spotify", "https://open.spotify.com/{kind}/{id}", "https://open.spotify.com/embed/{kind}/{id}"),
   P("Apple Podcasts", "https://podcasts.apple.com/{country}/podcast/{show}/{id}", "https://embed.podcasts.apple.com/{country}/podcast/{show}/{id}"),
   P("SoundCloud", "https://soundcloud.com/{user}/{track}", "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2F{user}%2F{track}"),
-  P("Bluesky", "https://bsky.app/profile/{handle}/post/{id}", "https://embed.bsky.app/embed/{handle}/app.bsky.feed.post/{id}"),
+  P("Bluesky", "https://bsky.app/profile/{did}/post/{id}", "https://embed.bsky.app/embed/{did}/app.bsky.feed.post/{id}"),
   P("X", "https://x.com/{user}/status/{id}", "https://platform.twitter.com/embed/Tweet.html?id={id}"),
   P("Datawrapper", "https://datawrapper.dwcdn.net/{id}/", "https://datawrapper.dwcdn.net/{id}/"),
 ];
@@ -96,8 +96,24 @@ export function parseEmbedURL(input, { any = false } = {}) {
   return null;
 }
 
+/**
+ * A link that fills a {did} slot with a handle (bsky.app/profile/alice.example/post/...):
+ * the embed service accepts only the account's did:plc: address, so it would show an error frame.
+ */
+function handleForDid(input) {
+  const raw = String(input ?? "").trim();
+  return providers.some((p) => {
+    if (!p.enabled || !/\{did\}/.test(p.link)) return false;
+    const did = linkRegExp(p.link).exec(raw)?.groups?.did;
+    return did !== undefined && !did.startsWith("did:");
+  });
+}
+
 /** Validator for askRow: {ok, value} or {ok:false, error}. */
 export function validateEmbedURL(input) {
+  if (handleForDid(input)) {
+    return { ok: false, error: "This link names the account by handle, and the embed needs its did:plc: address. Put the did:plc: address in the link where the handle is." };
+  }
   const e = parseEmbedURL(input);
   return e ? { ok: true, value: e.src } : { ok: false, error: "Use the address of a post, video or chart from a provider in Settings > Embeds." };
 }

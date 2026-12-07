@@ -55,6 +55,12 @@ test("other hosts and schemes are refused", () => {
   assert.equal(src("https://open.spotify.com/embed/track/abc\" onload=\"x"), null);
   assert.equal(E.validateEmbedURL("nope").ok, false);
   assert.equal(E.validateEmbedURL("https://x.com/a/status/1").ok, true);
+  const handle = E.validateEmbedURL("https://bsky.app/profile/alice.example/post/3kabc");
+  assert.equal(handle.ok, false);
+  assert.match(handle.error, /did:plc:/);
+  const did = E.validateEmbedURL("https://bsky.app/profile/did:plc:abc123/post/3kabc");
+  assert.equal(did.ok, true);
+  assert.equal(did.value, "https://embed.bsky.app/embed/did%3Aplc%3Aabc123/app.bsky.feed.post/3kabc");
 });
 
 test("a disabled provider refuses insert but keeps an existing embed", () => {

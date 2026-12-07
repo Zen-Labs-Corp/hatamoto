@@ -1,5 +1,5 @@
 {{template "layouts/editor" .}}
-{{define "modules"}}@hm/blogeditor @hm/seopanel @hm/repeater @hm/content @hm/editor/kit @hm/editor/blocks @hm/editor/slash @hm/editor/bubble @hm/editor/upload @hm/editor/paste @hm/editor/embed{{end}}
+{{define "modules"}}@hm/blogeditor @hm/seopanel @hm/repeater @hm/content @hm/editor/kit @hm/editor/blocks @hm/editor/slash @hm/editor/bubble @hm/editor/upload @hm/editor/paste @hm/editor/embed @hm/editor/longform @hm/editor/footnotes @hm/editor/mediablocks{{end}}
 {{define "scripts"}}sortablejs{{end}}
 {{define "editorbar"}}{{with .Data}}<a class="hm-editor-bar__back" href="{{.ListHref}}" aria-label="Back to posts">{{icon "chevron-left"}}</a>
 <nav class="hm-crumbs hm-editor-bar__crumbs" aria-label="Breadcrumb"><ol class="hm-crumbs__list"><li><a href="{{adminPath}}/entities">Content</a></li><li><a href="{{.ListHref}}">{{.SchemaName}}</a></li><li><span aria-current="page">{{or .Name (printf "Untitled %s" .Noun)}}</span></li></ol></nav>
@@ -54,8 +54,8 @@
 {{with index .Errors "name"}}<p class="hm-field__error" id="name-error">{{.}}</p>{{end}}</div>
 <p class="hm-be__meta"><span data-hm-be-count>{{.Panel.Words}} words · {{.Panel.ReadingMinutes}} min read</span>{{with .EditedBy}}<span aria-hidden="true">·</span><span>Last edited by {{.}}</span>{{end}}</p>
 <div class="hm-field"><label class="hm-field__label" for="content">Body</label>
-<textarea class="hm-field__control hm-be__body" id="content" name="content" rows="24" data-hm-editor="blog" data-hm-site-hosts="{{.SiteHost}}">{{.Content}}</textarea>
-<p class="hm-field__help" id="content-help">Rich text. Type / for blocks (headings, lists, images, embeds, FAQ). Without JavaScript this is plain HTML.</p></div>
+<textarea class="hm-field__control hm-be__body" id="content" name="content" rows="24" data-hm-editor="blog" data-hm-site-hosts="{{.SiteHost}}" data-hm-embed-providers="{{.EmbedProviders}}">{{.Content}}</textarea>
+<p class="hm-field__help" id="content-help">Rich text. Type / for blocks (headings, lists, images, galleries, audio, files, footnotes, pull quotes, embeds, FAQ). Without JavaScript this is plain HTML.</p></div>
 </div>
 <aside class="hm-be__side" aria-label="Post settings">
 <div class="hm-be__side-head" hidden data-hm-be-drawer-js><h2 class="hm-be__side-title">Post settings</h2>{{template "hm/button" (dict "Label" "Close" "Size" "sm" "Attrs" (attrmap "data-hm-be-settings-close" ""))}}</div>

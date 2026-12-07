@@ -135,14 +135,20 @@ export function askRow(label, { validate, onApply, onRemove } = {}) {
  * The library picker (content.js) works on a button carrying
  * data-hm-media-picker=<input id> and writes the chosen address into that input,
  * firing "change". This is that pair, kept out of sight, so the editor reuses the
- * one picker dialog instead of growing a second one.
+ * one picker dialog instead of growing a second one. type ("document", "audio") picks
+ * what the dialog lists; onPick(value, {size, mime, name}) also gets the tile's metadata.
  */
-function mediaBridge(root, onPick) {
+export function mediaBridge(root, onPick, { type } = {}) {
   const input = h("input", { type: "hidden", id: nextId("hm-ed-media") });
   const button = h("button", { type: "button", "data-hm-media-picker": input.id, hidden: true, tabindex: "-1", "aria-hidden": "true", text: "Choose image" });
+  if (type) button.dataset.hmMediaType = type;
   input.addEventListener("change", () => {
-    if (input.value) onPick(input.value);
+    const meta = { size: Number(input.dataset.hmPickSize) || 0, mime: input.dataset.hmPickMime ?? "", name: input.dataset.hmPickName ?? "" };
+    if (input.value) onPick(input.value, meta);
     input.value = "";
+    delete input.dataset.hmPickSize;
+    delete input.dataset.hmPickMime;
+    delete input.dataset.hmPickName;
   });
   root.append(input, button);
   return () => button.click();

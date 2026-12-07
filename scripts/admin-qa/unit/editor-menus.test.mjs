@@ -19,7 +19,7 @@ const { SLASH_COMMANDS, SLASH_GROUPS, filterCommands, groupCommands } = await im
 const { BUBBLE_ITEMS } = await import(new URL("bubble.js", root));
 
 test("every slash command has a group, icon and label", () => {
-  assert.equal(SLASH_COMMANDS.length, 17);
+  assert.equal(SLASH_COMMANDS.length, 21);
   for (const c of SLASH_COMMANDS) {
     assert.ok(SLASH_GROUPS.includes(c.group), c.id);
     assert.ok(c.icon, c.id);
@@ -29,6 +29,12 @@ test("every slash command has a group, icon and label", () => {
 
 test("filtering by ta puts Table first", () => {
   assert.equal(filterCommands("ta")[0].id, "table");
+});
+
+test("the long-form blocks are found by their first letters", () => {
+  for (const [q, id] of [["foot", "footnote"], ["pull", "pullquote"], ["gal", "gallery"], ["aud", "audio"], ["file", "file"]]) {
+    assert.equal(filterCommands(q)[0].id, id, q);
+  }
 });
 
 test("groupCommands keeps each group contiguous", () => {
