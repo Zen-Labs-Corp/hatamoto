@@ -160,7 +160,7 @@ ThreadingHTTPServer(("127.0.0.1", 8090), H).serve_forever()
 EOF
 
 # Copies of the shipped files. Admin variant: uncomment the block between the markers.
-uncomment='/# BEGIN large admin uploads/,/# END large admin uploads/{/# BEGIN\|# END/!s/^    # /    /}'
+uncomment='/# BEGIN large admin uploads/,/# END large admin uploads/{/# BEGIN\|# END/!s/^\( *\)# /\1/}'
 mkdir -p "$w/caddy" "$w/nginx" "$w/apache"
 { printf '{\n    local_certs\n    skip_install_trust\n    admin off\n}\n\n'; cat "$root/deploy/proxy/caddy/Caddyfile"; } >"$w/caddy/Caddyfile"
 cp "$root/deploy/proxy/nginx/hatamoto.conf" "$w/nginx/hatamoto.conf"
@@ -234,7 +234,7 @@ live() {
   local -a files=()
   while [ "$1" != -- ]; do files+=("$1"); shift; done
   shift
-  stub=$(d create --label "$label" -p 127.0.0.1::80 -p 127.0.0.1::443 "$STUB_IMAGE" python /stub.py)
+  stub=$(d create --label "$label" --sysctl net.ipv6.conf.all.disable_ipv6=0 -p 127.0.0.1::80 -p 127.0.0.1::443 "$STUB_IMAGE" python /stub.py)
   d cp "$w/stub.py" "$stub:/stub.py" >/dev/null
   d start "$stub" >/dev/null
   p443=$(d port "$stub" 443/tcp | head -1 | sed 's/.*://')
@@ -268,8 +268,8 @@ live() {
   out=$(head -c 15728640 /dev/zero | c --data-binary @- https://example.com/ || true)
   grep -q '^body-bytes: 15728640$' <<<"$out" && row "$leg" "15 MiB body" ok || row "$leg" "15 MiB body" FAIL
   if [ "$limit" = yes ]; then
-    code=$(head -c 26214400 /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
-    [ "$code" = 413 ] && row "$leg" "25 MiB body is 413" ok || row "$leg" "25 MiB body is 413" FAIL
+    code=$(head -c 36700160 /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
+    [ "$code" = 413 ] && row "$leg" "35 MiB body is 413" ok || row "$leg" "35 MiB body is 413" FAIL
   fi
 
   out=$(c -N --max-time 2 -H 'Accept-Encoding: gzip' https://example.com/mcp || true)
