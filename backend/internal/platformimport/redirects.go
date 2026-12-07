@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -80,6 +81,17 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	}
 	want := map[string]bool{}
 	redirectTo := func(old, to, title string, self uuid.UUID) {
+		if strings.ContainsAny(old, redirectPatternChars) {
+			// A wildcard source would redirect a whole prefix: list it, store
+			// nothing, and leave it out of the audit.
+			r.auditPaths = slices.DeleteFunc(r.auditPaths, func(p string) bool { return p == old })
+			what := fmt.Sprintf("the old address %q holds pattern characters, so no redirect was made for it", old)
+			if title != "" {
+				what = title + ": " + what
+			}
+			r.res.Warnings = append(r.res.Warnings, what)
+			return
+		}
 		if owner, ok := live[old]; ok && owner != self {
 			r.res.URLConflicts = append(r.res.URLConflicts, wpimport.URLConflict{URL: old, Target: to, Reason: "an existing page answers at this address, so no redirect was made; the imported content lives at " + to})
 			return
@@ -104,10 +116,6 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		to := snap.EntityPath(ent, nil)
 		for _, old := range p.OldPaths {
 			old = normPath(old)
-			if strings.ContainsAny(old, redirectPatternChars) {
-				r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s: the old address %q holds pattern characters, so no redirect was made for it", p.Title, old))
-				continue
-			}
 			r.auditPaths = append(r.auditPaths, old)
 			if old == "/" || old == normPath(to) {
 				continue

@@ -245,3 +245,27 @@ func TestImportRedirects_PatternOldPathNotStored(t *testing.T) {
 		t.Errorf("%d /news/ redirects stored", n)
 	}
 }
+
+// Every redirect source is checked for pattern characters, not only the old
+// addresses of posts: an author slug of "**" must not become a catch-all.
+func TestImportRedirects_PatternAuthorAndTagPathsNotStored(t *testing.T) {
+	e := newTestEnv(t, SourceGhost)
+	exp := readFixtureJSON(t)
+	exp.Authors[0].OldPath = "/author/**"
+	exp.Tags[0].OldPath = "/tag/a/**"
+	res := e.run(t, exp, Options{Drafts: true, SkipMedia: true})
+	noErrors(t, res)
+	for from := range e.storedRedirects(t, SourceGhost) {
+		if strings.ContainsAny(from, redirectPatternChars) {
+			t.Errorf("pattern source stored: %q", from)
+		}
+	}
+	for _, old := range []string{`"/author/**"`, `"/tag/a/**"`} {
+		if !slices.ContainsFunc(res.Warnings, func(w string) bool { return strings.Contains(w, old) }) {
+			t.Errorf("%s not listed: %v", old, res.Warnings)
+		}
+	}
+	if n := e.count(t, `SELECT count(*) FROM hatamoto_redirects WHERE source_path LIKE '/author/%' OR source_path LIKE '/tag/a/%'`); n != 0 {
+		t.Errorf("%d pattern redirects stored", n)
+	}
+}
