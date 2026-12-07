@@ -1,7 +1,7 @@
 // Settings > Hosting on the SFTP target (QA_SEED_HOSTING=1 QA_HOSTING_TARGET=sftp QA_HOSTING_LIVE_ORIGIN= so the
 // seed saves an SFTP target with a trusted host key and no live origin): SFTP is the chosen target, its fields
 // show and the folder and S3 fields are hidden, switching Sign in with to Private key swaps the password field
-// for the key textarea, and ?setup=apache opens the Apache / cPanel tab with the .htaccess preview. The seed
+// for the key textarea, and ?setup=apache opens the Apache tab with the .htaccess preview. The seed
 // stores a placeholder credential that cannot be opened, so the page shows the "can no longer be read" help. The run sets https://example.com on Settings > General
 // first (the setup card needs a site address) and puts the original back at the end. Screenshots of the target
 // card and the setup card go to $SHOTS (default shots-out/hosting-sftp).
@@ -56,8 +56,8 @@ await page.locator("#hosting-target-card").screenshot({ path: path.join(shots, "
 
 await page.goto(`${url}?setup=apache`);
 const tabs = (await page.locator("#hosting-setup .hm-tabs__tab").allInnerTexts()).map((t) => t.trim());
-ok(tabs.includes("Apache / cPanel"), `tabs: ${tabs.join(" | ")}`);
-ok((await page.locator('#hosting-setup .hm-tabs__tab[aria-current="page"]').innerText()).trim() === "Apache / cPanel", "the Apache / cPanel tab is active");
+ok(tabs.includes("Apache"), `tabs: ${tabs.join(" | ")}`);
+ok((await page.locator('#hosting-setup .hm-tabs__tab[aria-current="page"]').innerText()).trim() === "Apache", "the Apache tab is active");
 ok((await page.locator("#hosting-setup-config").count()) === 1, "the .htaccess preview is shown");
 await page.locator("#hosting-setup").screenshot({ path: path.join(shots, "apache-tab.png") });
 

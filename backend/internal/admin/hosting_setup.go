@@ -13,7 +13,8 @@ const (
 	hostingSetupCaddy = "caddy"
 	hostingSetupNginx = "nginx"
 	hostingSetupS3    = "s3"
-	// hostingSetupApache is the tab of the SFTP target (cPanel / shared hosting).
+	// hostingSetupApache is the Apache tab: the vhost, or the .htaccess block
+	// for the SFTP target (cPanel / shared hosting).
 	hostingSetupApache = "apache"
 )
 
@@ -30,7 +31,7 @@ type hostingSetupView struct {
 	Tabs   []ui.Tab
 	Kind   string // hostingSetupCaddy, hostingSetupNginx, hostingSetupS3 or hostingSetupApache; "" shows only the note
 	Checks []hostingCheck
-	// Config is the readonly text of the Caddy or nginx tab; Note says why
+	// Config is the readonly text of the Caddy, nginx or Apache tab; Note says why
 	// there is none; Error is a safe refusal from the generator.
 	Config, Help, Note, Error string
 	Headers                   []string // security headers for a CDN
@@ -58,7 +59,7 @@ func hostingSetupFrom(s HostingSetup, tab, adminPath string, loc *time.Location)
 		}
 	}
 	v.Kind = tab
-	for _, t := range []struct{ id, label string }{{hostingSetupCaddy, "Caddy"}, {hostingSetupNginx, "nginx"}, {hostingSetupS3, "S3 + CDN"}, {hostingSetupApache, "Apache / cPanel"}} {
+	for _, t := range []struct{ id, label string }{{hostingSetupCaddy, "Caddy"}, {hostingSetupNginx, "nginx"}, {hostingSetupApache, "Apache"}, {hostingSetupS3, "S3 + CDN"}} {
 		v.Tabs = append(v.Tabs, ui.Tab{Label: t.label, Href: adminPath + hostingPath + "?setup=" + t.id + "#hosting-setup", Active: t.id == tab})
 	}
 	switch {
@@ -71,10 +72,7 @@ func hostingSetupFrom(s HostingSetup, tab, adminPath string, loc *time.Location)
 	case s.Target == HostingTargetSFTP:
 		// Another web server's tab: the files go to the host, which serves them.
 		v.Kind = ""
-		v.Note = "Your files go to your host over SFTP and its web server serves them. See the Apache / cPanel tab."
-	case tab == hostingSetupApache:
-		v.Kind = ""
-		v.Note = "The Apache / cPanel setup is for the SFTP target. Choose SFTP under Publish to."
+		v.Note = "Your files go to your host over SFTP and its web server serves them. See the Apache tab."
 	default:
 		v.Checks = hostingChecks(s, tab == hostingSetupS3, loc)
 		switch {
@@ -85,15 +83,24 @@ func hostingSetupFrom(s HostingSetup, tab, adminPath string, loc *time.Location)
 			v.Error = s.GenError
 		case tab == hostingSetupNginx:
 			v.Config = s.Nginx
+		case tab == hostingSetupApache:
+			v.Config = s.Apache
 		default:
 			v.Config = s.Caddy
 		}
 	}
 	switch {
-	case v.Kind == hostingSetupApache && v.Config != "":
+	case v.Kind == hostingSetupApache && s.Target == HostingTargetSFTP && v.Config != "":
 		v.Help = "Preview from your redirect rules. Each export writes this block between # BEGIN Hatamoto and # END Hatamoto and keeps the rest of .htaccess."
-	case v.Config != "" && s.Upstream != "":
-		v.Help = fmt.Sprintf("Upstream %s is this server's listen address. Change it if your web server reaches it differently. Copy the config again after you change captcha, plugins or the theme.", s.Upstream)
+	case v.Config != "":
+		var parts []string
+		if v.Kind == hostingSetupApache {
+			parts = append(parts, "Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
+		}
+		if s.Upstream != "" {
+			parts = append(parts, fmt.Sprintf("Upstream %s is this server's listen address. Change it if your web server reaches it differently. Copy the config again after you change captcha, plugins or the theme.", s.Upstream))
+		}
+		v.Help = strings.Join(parts, " ")
 	}
 	return v
 }
@@ -141,7 +148,7 @@ func hostingChecks(s HostingSetup, onS3Tab bool, loc *time.Location) []hostingCh
 	return out
 }
 
-// hostingApacheChecks lists the rows of the Apache / cPanel tab. It never
+// hostingApacheChecks lists the rows of the Apache tab (SFTP target). It never
 // connects: the remote folder row reads the last run to this target.
 func hostingApacheChecks(s HostingSetup, loc *time.Location) []hostingCheck {
 	var out []hostingCheck

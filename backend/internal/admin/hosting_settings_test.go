@@ -324,6 +324,7 @@ func dirSetupHosting() *fakeHosting {
 	f.setup = HostingSetup{
 		Saved: true, Target: HostingTargetDir, SameHost: true, Site: "https://example.com", Upstream: "127.0.0.1:8090",
 		Caddy: "example.com {\n\treverse_proxy 127.0.0.1:8090\n}\n", Nginx: "server {\n\tproxy_pass http://127.0.0.1:8090;\n}\n",
+		Apache: "<VirtualHost *:80>\n\tProxyPass /forms/ http://127.0.0.1:8090/forms/\n</VirtualHost>\n",
 		Folder: HostingCheckOK, Exact: 3, Wildcard: 1, RedirectsSplit: true, RedirectsTotal: 4, Reach: HostingCheckUnknown,
 		HeaderNames: []string{"X-Content-Type-Options", "X-Frame-Options"},
 	}
@@ -367,6 +368,11 @@ func TestHostingPageSetupCard(t *testing.T) {
 	if !strings.Contains(nginx, "proxy_pass http://127.0.0.1:8090") || strings.Contains(nginx, "reverse_proxy") || !strings.Contains(nginx, `aria-current="page">nginx`) {
 		t.Error("the nginx tab does not show the nginx config")
 	}
+	apache := get("?setup=apache")
+	if !strings.Contains(apache, "&lt;VirtualHost *:80&gt;") || strings.Contains(apache, "reverse_proxy") || !strings.Contains(apache, `aria-current="page">Apache`) ||
+		!strings.Contains(apache, `data-hm-copy-field="hosting-setup-config"`) || !strings.Contains(apache, "Needs mod_ssl, mod_rewrite") {
+		t.Error("the Apache tab does not show the vhost")
+	}
 	s3 := get("?setup=s3")
 	if !strings.Contains(s3, "A bucket cannot pass islands to this server") || !strings.Contains(s3, "<code>X-Frame-Options</code>") || strings.Contains(s3, `id="hosting-setup-config"`) {
 		t.Error("the S3 + CDN tab lacks its guidance")
@@ -403,7 +409,7 @@ func TestHostingPageSetupCardForS3AndErrors(t *testing.T) {
 
 	// A refused config shows its reason, never a config.
 	f = dirSetupHosting()
-	f.setup.Caddy, f.setup.Nginx, f.setup.GenError = "", "", "The folder contains characters a web server config cannot hold."
+	f.setup.Caddy, f.setup.Nginx, f.setup.Apache, f.setup.GenError = "", "", "", "The folder contains characters a web server config cannot hold."
 	body = newHostingRig(t, f).do("GET", hostingURL, "owner-token", nil, nil).Body.String()
 	if !strings.Contains(body, `id="hosting-setup-error"`) || strings.Contains(body, `id="hosting-setup-config"`) {
 		t.Error("a refused config is not shown as an error")
