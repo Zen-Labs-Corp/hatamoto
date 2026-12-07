@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/redirect"
@@ -221,5 +222,26 @@ func TestImportAudit_ConflictIsUnresolved(t *testing.T) {
 	res := e.run(t, exp, Options{AuthorID: &picked, SkipMedia: true, Audit: e.siteProber(t, SourceSubstack)})
 	if a := res.Audit; a == nil || len(a.Unresolved) != 1 || a.Unresolved[0].URL != "/p/first-roast" {
 		t.Fatalf("audit = %+v", res.Audit)
+	}
+}
+
+// An old address with pattern characters (a feed link ending in /news/**) is
+// listed and never stored: a wildcard source would redirect a whole prefix.
+func TestImportRedirects_PatternOldPathNotStored(t *testing.T) {
+	e := newTestEnv(t, SourceFeed)
+	exp := readFixtureFeed(t, "rss.xml")
+	exp.Posts[0].OldPaths = []string{"/news/**"}
+	res := e.run(t, exp, Options{Drafts: true, SkipMedia: true})
+	noErrors(t, res)
+	for from := range e.storedRedirects(t, SourceFeed) {
+		if strings.ContainsAny(from, redirectPatternChars) {
+			t.Errorf("pattern source stored: %q", from)
+		}
+	}
+	if !slices.ContainsFunc(res.Warnings, func(w string) bool { return strings.Contains(w, `"/news/**"`) }) {
+		t.Errorf("rejected address not listed: %v", res.Warnings)
+	}
+	if n := e.count(t, `SELECT count(*) FROM hatamoto_redirects WHERE source_path LIKE '/news/%'`); n != 0 {
+		t.Errorf("%d /news/ redirects stored", n)
 	}
 }

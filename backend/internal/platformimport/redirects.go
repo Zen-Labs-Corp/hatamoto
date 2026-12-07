@@ -3,6 +3,8 @@ package platformimport
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -12,6 +14,10 @@ import (
 	"hatamoto.dev/core/internal/taxonomy"
 	"hatamoto.dev/core/internal/wpimport"
 )
+
+// redirectPatternChars make a source path a pattern, not a literal address.
+// Only literal old addresses are ever stored as redirects.
+const redirectPatternChars = `^$*+?()[]{}|\`
 
 // errOwnerRedirect marks a source path that a redirect of the owner (not of an
 // import) already handles.
@@ -98,6 +104,10 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		to := snap.EntityPath(ent, nil)
 		for _, old := range p.OldPaths {
 			old = normPath(old)
+			if strings.ContainsAny(old, redirectPatternChars) {
+				r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s: the old address %q holds pattern characters, so no redirect was made for it", p.Title, old))
+				continue
+			}
 			r.auditPaths = append(r.auditPaths, old)
 			if old == "/" || old == normPath(to) {
 				continue

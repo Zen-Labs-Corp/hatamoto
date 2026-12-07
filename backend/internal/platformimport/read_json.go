@@ -322,7 +322,7 @@ func literalFrom(from string) (string, bool) {
 			break
 		}
 	}
-	if s == "" || strings.ContainsAny(s, `^$*+?()[]{}|\`) || !strings.HasPrefix(s, "/") {
+	if s == "" || strings.ContainsAny(s, redirectPatternChars) || !strings.HasPrefix(s, "/") {
 		return "", false
 	}
 	return normPath(s), true
