@@ -210,6 +210,76 @@ type blogData struct {
 	SchemaName, ListHref, VersionsHref, DetailsHref, ViewHref, DuplicateHref, ShareHref, UpdatedAt, EditedBy string
 	StatusBadge                                                                                              *ui.Badge
 	Ownership                                                                                                *ownershipPanel // nil: no plugin imported the entity
+	Access                                                                                                   *accessPanel    // "Who can read this"; nil on the checks fragment
+}
+
+// accessPanel is the "Who can read this" card. Levels is Public plus what the
+// access provider offers; Tiers are the provider's tier items. Unavailable is
+// set when the provider gave no options: the card then posts no marker, so a
+// save keeps the stored access, and shows Note when that access is not public.
+type accessPanel struct {
+	Levels      []ui.Option
+	Tiers       []accessTier
+	Unavailable bool
+	Note        string
+}
+
+// accessTier is one tier checkbox of the card.
+type accessTier struct {
+	Slug, Label string
+	Checked     bool
+}
+
+// accessPanelFor builds the card for the access held in attrs (the stored
+// attributes, or the posted ones on a re-render).
+func (a *Admin) accessPanelFor(ctx context.Context, attrs map[string]any) *accessPanel {
+	raw, _ := jsonx.Marshal(attrs)
+	cur := entity.AccessOf(raw)
+	pub := ui.Option{Value: string(entity.LevelPublic), Label: "Public", Selected: cur.Level == entity.LevelPublic}
+	var opts AccessOptions
+	loaded := false
+	if f := a.deps.Content.AccessOptions; f != nil {
+		opts, loaded = f(ctx)
+	}
+	if !loaded {
+		p := &accessPanel{Levels: []ui.Option{pub}, Unavailable: true}
+		if cur.Gated() {
+			p.Levels = nil
+			level := "restricted"
+			if cur.Level != entity.LevelUnknown {
+				level = string(cur.Level)
+			}
+			p.Note = "The access provider did not answer; this entry stays " + level + "."
+		}
+		return p
+	}
+	p := &accessPanel{Levels: []ui.Option{pub}}
+	for _, o := range opts.Options {
+		if o.Level != string(entity.LevelTiers) {
+			p.Levels = append(p.Levels, ui.Option{Value: o.Level, Label: o.Label, Selected: cur.Level == entity.AccessLevel(o.Level)})
+			continue
+		}
+		if len(p.Tiers) == 0 {
+			p.Levels = append(p.Levels, ui.Option{Value: o.Level, Label: "Specific tiers", Selected: cur.Level == entity.LevelTiers})
+		}
+		p.Tiers = append(p.Tiers, accessTier{Slug: o.Tier, Label: o.Label, Checked: cur.Level == entity.LevelTiers && slices.Contains(cur.Tiers, o.Tier)})
+	}
+	return p
+}
+
+// mergeAccess writes the posted access into attrs: public removes the
+// attribute, the other levels store the canonical object. Whether it is valid
+// is checked on save (entity.CheckAccessAttrs).
+func mergeAccess(attrs map[string]any, level string, tiers []string) {
+	switch level {
+	case "":
+	case string(entity.LevelPublic):
+		delete(attrs, "access")
+	case string(entity.LevelTiers):
+		attrs["access"] = map[string]any{"level": level, "tiers": tiers}
+	default:
+		attrs["access"] = map[string]any{"level": level}
+	}
 }
 
 // asideTab is one tab of the blog editor's settings aside.
@@ -320,6 +390,9 @@ func (a *Admin) readBlogForm(r *http.Request, prev map[string]any) (*posted, blo
 	}
 	b.mergeBlog(p.attrs)
 	b.mergeSEO(p.attrs)
+	if r.PostFormValue("_access") == "1" { // the card's marker: sent only when the provider's options were shown
+		mergeAccess(p.attrs, r.PostFormValue("access_level"), r.PostForm["access_tiers"])
+	}
 	p.f.SEO.keepUnpostedSchema(r, prev)
 	p.f.SEO.keepUnpostedRobots(r, prev)
 	p.f.SEO.keepUnpostedSitemap(r, prev)
@@ -528,6 +601,9 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	}
 	d.SlugAuto = neverPublished(e) && (f.Slug == "" || strings.HasPrefix(f.Slug, "untitled-") || f.Slug == slugifyName(e.Name))
 	d.Panel = a.panelFor(r, e, sc, p, b)
+	if full {
+		d.Access = a.accessPanelFor(r.Context(), p.attrs)
+	}
 	if a.deps.BaseURL != nil {
 		if u, err := url.Parse(a.deps.BaseURL(r)); err == nil {
 			d.SiteHost = u.Hostname()
@@ -560,7 +636,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 }
 
 func (a *Admin) renderBlog(w http.ResponseWriter, r *http.Request, status int, d *blogData) {
-	for _, k := range []struct{ id, label string }{{"name", "Title"}, {"slug", "Slug"}, {"status", "Status"}, {"schedule", "Publish date"}, {"new_term_name", "New term"}, {"seo_title", "SEO title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}, {"seo_og_title", "Social title"}, {"seo_og_description", "Social description"}, {"seo_schema_type", "Schema type"}, {"seo_custom_jsonld", "Custom JSON-LD"}, {"seo_jsonld_webpage", "WebPage"}, {"seo_jsonld_breadcrumb", "BreadcrumbList"}, {"seo_max_snippet", "Max snippet"}, {"seo_max_image_preview", "Max image preview"}} {
+	for _, k := range []struct{ id, label string }{{"name", "Title"}, {"slug", "Slug"}, {"status", "Status"}, {"schedule", "Publish date"}, {"access", "Who can read this"}, {"new_term_name", "New term"}, {"seo_title", "SEO title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}, {"seo_og_title", "Social title"}, {"seo_og_description", "Social description"}, {"seo_schema_type", "Schema type"}, {"seo_custom_jsonld", "Custom JSON-LD"}, {"seo_jsonld_webpage", "WebPage"}, {"seo_jsonld_breadcrumb", "BreadcrumbList"}, {"seo_max_snippet", "Max snippet"}, {"seo_max_image_preview", "Max image preview"}} {
 		if m := d.Errors[k.id]; m != "" {
 			d.Summary = append(d.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
 		}
@@ -629,6 +705,11 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 		return
 	}
 	raw, _ := jsonx.Marshal(p.attrs)
+	if err := entity.CheckAccessAttrs(raw); err != nil {
+		p.f.Errors["access"] = sentence(err.Error())
+		render(http.StatusUnprocessableEntity, false)
+		return
+	}
 	summary := "Updated in the blog editor"
 	in := &entity.UpdateEntityInput{Name: &p.f.Name, Attributes: (*jsontext.Value)(&raw), ChangeSummary: &summary}
 	if p.f.Slug != "" {

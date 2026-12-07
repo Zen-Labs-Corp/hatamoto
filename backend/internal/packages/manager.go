@@ -465,6 +465,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		if err := redirectPathConflict(rows, p); err != nil {
 			return nil, err
 		}
+		if err := accessProviderConflict(rows, p); err != nil {
+			return nil, err
+		}
 	}
 	// An update of a developer package must come from the same developer key.
 	// This is not a confirmation: Confirm cannot bypass it.
@@ -1103,6 +1106,9 @@ func (m *Manager) SetEnabled(ctx context.Context, name string, on bool) error {
 			return err
 		}
 		if err := redirectPathConflict(rows, p); err != nil {
+			return err
+		}
+		if err := accessProviderConflict(rows, p); err != nil {
 			return err
 		}
 		// A plugin installed before content types existed may ship a schema the

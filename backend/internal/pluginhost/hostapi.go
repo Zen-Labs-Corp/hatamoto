@@ -142,6 +142,10 @@ type API struct {
 	manifest func(plugin string) (sdk.Manifest, bool)
 	log      *slog.Logger
 
+	// provider names the site's access provider; nil (a rig without a runtime)
+	// means there is none, so no plugin reads the body of a gated entry.
+	provider func() (AccessProviderInfo, bool)
+
 	mu       sync.Mutex
 	limiters map[string]*pluginLimits
 }
@@ -762,12 +766,16 @@ type entityDTO struct {
 	// canonical public path and URL the same with the public origin in front
 	// (just the path while no origin is configured); both are absent when the
 	// host has no URL routing.
-	ParentID    string         `json:"parent_id,omitempty"`
-	Path        string         `json:"path,omitempty"`
-	URL         string         `json:"url,omitempty"`
-	Attributes  jsontext.Value `json:"attributes"`
-	PublishedAt *time.Time     `json:"published_at,omitempty"`
-	UpdatedAt   time.Time      `json:"updated_at"`
+	ParentID   string         `json:"parent_id,omitempty"`
+	Path       string         `json:"path,omitempty"`
+	URL        string         `json:"url,omitempty"`
+	Attributes jsontext.Value `json:"attributes"`
+	// BodyWithheld is true only on a gated entry whose body this plugin does
+	// not get: attributes hold the teaser. Absent everywhere else, so a public
+	// entry keeps its bytes.
+	BodyWithheld bool       `json:"body_withheld,omitempty"`
+	PublishedAt  *time.Time `json:"published_at,omitempty"`
+	UpdatedAt    time.Time  `json:"updated_at"`
 	// Terms is set only for a plugin entitled to it (see termsEntitled). A nil
 	// pointer leaves the key out, so every other plugin sees the same bytes as
 	// before; a pointer to an empty slice is "terms": [].
@@ -778,6 +786,50 @@ type entityTermDTO struct {
 	Kind string `json:"kind"`
 	Slug string `json:"slug"`
 	Name string `json:"name"`
+}
+
+// entityDTOFor is entityDTO for a plugin: the full text of a gated entry goes
+// only to the site's access provider, and not in the fetch phase of a run.
+// Every other caller, and any doubt (no provider, a second flagged plugin, no
+// call environment), gets the teaser. Public entries come back unchanged.
+func (a *API) entityDTOFor(ctx context.Context, env *callEnv, e *entity.Entity) entityDTO {
+	if a.isAccessProvider(ctx, env) {
+		return a.entityDTO(ctx, e)
+	}
+	gated := entity.AccessOf(e.Attributes).Gated()
+	dto := a.entityDTO(ctx, entity.TeaserOf(e))
+	dto.BodyWithheld = gated
+	return dto
+}
+
+// refuseGatedBody refuses a write of body attributes by a plugin that is not
+// the access provider when the entry it targets is gated: the plugin read only
+// the teaser, so what it writes would replace the body or pass for it. gated
+// is asked only when attrs sets a body attribute.
+func (a *API) refuseGatedBody(ctx context.Context, env *callEnv, attrs jsontext.Value, gated func() bool) error {
+	if len(attrs) == 0 || !entity.WritesBody(attrs) || a.isAccessProvider(ctx, env) || !gated() {
+		return nil
+	}
+	return invalid("content, body, page_doc and page_sections cannot be written to a gated entry: this plugin reads only its teaser (see body_withheld)")
+}
+
+// storedGated reports whether the stored entry with this id is gated.
+func (a *API) storedGated(ctx context.Context, id uuid.UUID) bool {
+	if a.svc.Entities == nil {
+		return false
+	}
+	ent, err := a.svc.Entities.GetEntity(ctx, id)
+	return err == nil && entity.AccessOf(ent.Attributes).Gated()
+}
+
+// isAccessProvider reports whether env is the one active access provider
+// outside the fetch phase of a run.
+func (a *API) isAccessProvider(ctx context.Context, env *callEnv) bool {
+	if env == nil || !env.manifest.AccessProvider || a.provider == nil || inFetchPhase(ctx) {
+		return false
+	}
+	prov, ok := a.provider()
+	return ok && prov.Plugin == env.plugin
 }
 
 func (a *API) entityDTO(ctx context.Context, e *entity.Entity) entityDTO {
@@ -810,8 +862,8 @@ func (a *API) entityDTO(ctx context.Context, e *entity.Entity) entityDTO {
 // always means "ungrouped", so a failed lookup is an error, never a silent
 // omission. For create, update and status the write is already committed when
 // the lookup runs; the plugin sees internal and can read the entity back.
-func (a *API) entityDTOGrouped(ctx context.Context, e *entity.Entity) (entityDTO, error) {
-	dto := a.entityDTO(ctx, e)
+func (a *API) entityDTOGrouped(ctx context.Context, env *callEnv, e *entity.Entity) (entityDTO, error) {
+	dto := a.entityDTOFor(ctx, env, e)
 	if a.svc.Groups == nil {
 		return dto, nil
 	}
@@ -926,7 +978,7 @@ func fnEntitiesGet(ctx context.Context, a *API, env *callEnv, raw jsontext.Value
 			return nil, herr(sdk.ErrNotFound, "entity not found")
 		}
 	}
-	dto, err := a.entityDTOGrouped(ctx, ent)
+	dto, err := a.entityDTOGrouped(ctx, env, ent)
 	if err != nil {
 		return nil, err
 	}
@@ -1082,7 +1134,7 @@ func fnEntitiesList(ctx context.Context, a *API, env *callEnv, raw jsontext.Valu
 	}
 	items := make([]entityDTO, 0, len(res.Items))
 	for _, it := range res.Items {
-		dto := a.entityDTO(ctx, it)
+		dto := a.entityDTOFor(ctx, env, it)
 		if g, ok := groups[it.ID]; ok {
 			dto.TranslationGroup = g.Group.String()
 		}

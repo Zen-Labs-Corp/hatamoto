@@ -98,6 +98,17 @@ case " $* " in *" frame-tickets.mjs "*|*" tabs.mjs "*|*" runs-screens.mjs "*|*" 
     (cd "$ROOT/backend/internal/pluginhost/testdata/runner" && GOOS=wasip1 GOARCH=wasm GOWORK=off go build -buildmode=c-shared -o "$PLUGIN_DIR/frameplug/plugin.wasm" .) || die "building the fixture wasm failed"
   fi ;;
 esac
+# access-editor.mjs: the editor's "Who can read this" card lists what an access provider offers. The fixture
+# is the access provider test plugin (backend/internal/pluginhost/testdata/accessprovider); QA_ACCESS_PROVIDER=0
+# runs without it, which leaves the card with Public only.
+case " $* " in *" access-editor.mjs "*)
+  if [ "${QA_ACCESS_PROVIDER:-1}" != 0 ] && { [ -z "$PLUGIN_DIR" ] || [ "$PLUGIN_DIR" = "$W/plugins" ]; }; then
+    PLUGIN_DIR="$W/plugins"
+    mkdir -p "$PLUGIN_DIR"
+    cp -R "$QA/fixtures/access-plugin/accessplug" "$PLUGIN_DIR/"
+    (cd "$ROOT/backend/internal/pluginhost/testdata/accessprovider" && GOOS=wasip1 GOARCH=wasm GOWORK=off go build -buildmode=c-shared -o "$PLUGIN_DIR/accessplug/plugin.wasm" .) || die "building the access fixture wasm failed"
+  fi ;;
+esac
 # kits-admin.mjs: the registry is off, so Settings > Kits shows its "registry unavailable" state. A fixture
 # registry on this machine cannot be used: the server's registry client refuses loopback and private
 # addresses (safefetch), so the review and apply screens stay with their Go tests and goldens.

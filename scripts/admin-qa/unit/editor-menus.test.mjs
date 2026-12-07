@@ -19,7 +19,7 @@ const { SLASH_COMMANDS, SLASH_GROUPS, filterCommands, groupCommands } = await im
 const { BUBBLE_ITEMS } = await import(new URL("bubble.js", root));
 
 test("every slash command has a group, icon and label", () => {
-  assert.equal(SLASH_COMMANDS.length, 16);
+  assert.equal(SLASH_COMMANDS.length, 17);
   for (const c of SLASH_COMMANDS) {
     assert.ok(SLASH_GROUPS.includes(c.group), c.id);
     assert.ok(c.icon, c.id);

@@ -52,7 +52,7 @@ func fnEntitiesCreate(ctx context.Context, a *API, e *callEnv, raw jsontext.Valu
 	if err != nil {
 		return nil, entityWriteErr(sdk.FnEntitiesCreate, err)
 	}
-	return a.entityDTO(ctx, ent), nil
+	return a.entityDTOFor(ctx, e, ent), nil
 }
 
 func fnEntitiesUpdate(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
@@ -74,6 +74,9 @@ func fnEntitiesUpdate(ctx context.Context, a *API, e *callEnv, raw jsontext.Valu
 	if err != nil {
 		return nil, err
 	}
+	if err := a.refuseGatedBody(ctx, e, in.Attributes, func() bool { return a.storedGated(ctx, id) }); err != nil {
+		return nil, err
+	}
 	if err := a.allowWrite(e.plugin, sdk.FnEntitiesUpdate); err != nil {
 		return nil, err
 	}
@@ -81,7 +84,7 @@ func fnEntitiesUpdate(ctx context.Context, a *API, e *callEnv, raw jsontext.Valu
 	if err != nil {
 		return nil, entityWriteErr(sdk.FnEntitiesUpdate, err)
 	}
-	return a.entityDTO(ctx, ent), nil
+	return a.entityDTOFor(ctx, e, ent), nil
 }
 
 func fnEntitiesDelete(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {

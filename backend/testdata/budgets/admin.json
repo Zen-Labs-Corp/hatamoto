@@ -1,7 +1,7 @@
 {
   "metrics": {
     "admin_css_gzip": {
-      "value": 72242,
+      "value": 72389,
       "unit": "bytes",
       "tol_abs": 1024
     },
@@ -11,13 +11,13 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 111507,
+      "value": 111523,
       "unit": "bytes",
       "tol_abs": 1024,
       "cap": 111647
     },
     "editor_js_total_gzip": {
-      "value": 306748,
+      "value": 306880,
       "unit": "bytes",
       "tol_abs": 1024,
       "cap": 306888
@@ -48,18 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder Layers panel (part 1): Pages tab (lazy), solid row and Layers CSS; editor_js_first_gzip 106251 -> 106337, editor_js_total_gzip 278389 -> 279460, admin_css_gzip 64038 -> 64406, canvas_host_gzip 8050 -> 8410 (canvas field outline), measured",
-      "date": "2026-11-03"
-    },
-    {
-      "reason": "builder inspector restyle (part 2): editor_js_total_gzip 279460 -> 285115 (+5655 B), editor_js_first_gzip 106337 -> 106987 (+650 B), admin_css_gzip 64406 -> 65543 (+1137 B), measured",
-      "date": "2026-11-03"
-    },
-    {
-      "reason": "builder chrome match (top bar, stage bar, canvas selection marks, Insert cards, slash popover): editor_js_total_gzip 286662 -> 290019 (+3357 B), editor_js_first_gzip 106987 -> 107862 (+875 B), admin_css_gzip 65543 -> 66978 (+1435 B), canvas_host_gzip 8410 -> 8645, measured; caps move with the measurements",
-      "date": "2026-11-03"
-    },
     {
       "reason": "builder chrome review fixes (Fit menu radio items, Add section pill placement, Preview states): editor_js_total_gzip 290019 -> 292701 (+2682 B), editor_js_first_gzip 107862 -> 108180 (+318 B), measured; caps move by the same amount",
       "date": "2026-11-04"
@@ -135,6 +123,10 @@
     {
       "reason": "post-insert edit focus guard no longer needs the clicked tile: editor_js_first_gzip 111336 -> 111507, cap 111476 -> 111647; editor_js_total_gzip 306577 -> 306748, cap 306643 -> 306888 (140 B headroom kept), measured",
       "date": "2026-12-03"
+    },
+    {
+      "reason": "post editor cut block and Who can read this card: editor_js_first_gzip 111507 -> 111523, editor_js_total_gzip 306748 -> 306880, admin_css_gzip 72242 -> 72389, measured; caps unchanged",
+      "date": "2026-12-07"
     }
   ]
 }

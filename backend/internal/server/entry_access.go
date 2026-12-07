@@ -1,0 +1,133 @@
+package server
+
+import (
+	"context"
+	"maps"
+	"net/http"
+	"strings"
+	"time"
+
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/pluginhost"
+	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/sdk"
+)
+
+// entryAccessTimeout bounds one grant decision. The checker has its own limit;
+// this one also covers a checker that does not watch its context.
+const entryAccessTimeout = time.Second
+
+// accessChecker asks the access provider whether a visitor may read an entry.
+type accessChecker interface {
+	Granted(ctx context.Context, cookies map[string]string, ent sdk.EntityRef, req sdk.AccessRequirement) bool
+}
+
+// entryAccess decides, per rendered page, whether the visitor gets the full
+// body of a gated entry or its teaser. The zero value and nil are inert.
+type entryAccess struct {
+	check    accessChecker
+	provider func() (pluginhost.AccessProviderInfo, bool)
+}
+
+// newEntryAccess wires the decision to the plugin runtime's access provider.
+func newEntryAccess(check accessChecker, rt *pluginhost.Runtime) *entryAccess {
+	return &entryAccess{check: check, provider: func() (pluginhost.AccessProviderInfo, bool) {
+		if rt == nil {
+			return pluginhost.AccessProviderInfo{}, false
+		}
+		return rt.AccessProvider()
+	}}
+}
+
+// sessionCookie reports whether the request carries the provider's session
+// cookie. Only that cookie makes a response specific to the visitor: every other
+// provider cookie (such as a referral marker) leaves the page shared-cacheable.
+// Nil-safe; a request without any Cookie header costs nothing.
+func (a *entryAccess) sessionCookie(r *http.Request) bool {
+	if a == nil || a.provider == nil || r.Header.Get("Cookie") == "" {
+		return false
+	}
+	info, ok := a.provider()
+	if !ok || info.Session == "" {
+		return false
+	}
+	c, err := r.Cookie(info.Session)
+	return err == nil && c.Value != ""
+}
+
+// apply withholds the body of a gated entry from a visitor who is not granted
+// it, after the view is built and before it renders. attrs are the entity's
+// stored attributes. Granted is decided only for a request that carries the
+// session cookie, once per page; any doubt serves the teaser.
+func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.PageView, attrs []byte, session bool) {
+	acc := entity.AccessOf(attrs)
+	if !acc.Gated() {
+		return
+	}
+	var info pluginhost.AccessProviderInfo
+	var ok bool
+	if a != nil && a.provider != nil {
+		info, ok = a.provider()
+	}
+	granted := false
+	if ok && session && acc.Checkable() && a.check != nil {
+		cctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
+		granted = a.check.Granted(cctx, providerCookies(r, info), entityRef(v), sdk.AccessRequirement{Level: string(acc.Level), Tiers: acc.Tiers})
+		granted = granted && cctx.Err() == nil
+		cancel()
+	}
+	view := &render.EntryAccessView{Gated: true, Granted: granted}
+	if ok {
+		view.GateType = info.GateType
+		view.GateContent = map[string]any{"entity_id": v.EntityID, "level": string(acc.Level)}
+		if acc.Level == entity.LevelTiers {
+			view.GateContent["tiers"] = append([]string(nil), acc.Tiers...)
+		}
+	}
+	v.EntryAccess = view
+	if granted {
+		return
+	}
+	var teaser map[string]any
+	_ = jsonx.Unmarshal(entity.TeaserAttributes(attrs), &teaser, jsonx.Stored)
+	if teaser == nil {
+		teaser = map[string]any{}
+	}
+	attrsView := maps.Clone(v.Attrs)
+	if attrsView == nil {
+		attrsView = map[string]any{}
+	}
+	attrsView["content"] = teaser["content"]
+	for _, k := range []string{"body", "page_doc", "page_sections"} {
+		delete(attrsView, k)
+	}
+	v.Attrs = attrsView
+	if v.Entity != nil {
+		e := *v.Entity
+		e.Attributes = attrsView
+		v.Entity = &e
+	}
+	v.Sections, v.Doc = nil, nil
+}
+
+// providerCookies are the request's cookies that belong to the provider, by
+// browser name.
+func providerCookies(r *http.Request, info pluginhost.AccessProviderInfo) map[string]string {
+	prefix := pluginhost.PluginCookieName(info.Plugin, "")
+	out := map[string]string{}
+	for _, c := range r.Cookies() {
+		if strings.HasPrefix(c.Name, prefix) {
+			out[c.Name] = c.Value
+		}
+	}
+	return out
+}
+
+func entityRef(v *render.PageView) sdk.EntityRef {
+	ref := sdk.EntityRef{ID: v.EntityID, SchemaSlug: v.SchemaSlug, Locale: v.Locale, Name: v.Page.Name}
+	if v.Entity != nil {
+		ref.Slug = v.Entity.Slug
+	}
+	return ref
+}

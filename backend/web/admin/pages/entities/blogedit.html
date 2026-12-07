@@ -86,6 +86,16 @@
 {{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Slug" "Value" .Slug "Help" (or (and .SlugAuto "Follows the title until you change it.") "The address of this post. Changing it after publishing breaks links.") "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off" "data-hm-slug-from" "name" "data-hm-slug-auto" (or (and .SlugAuto "1") "0"))}}
 </div>
 {{template "hm/card-end"}}
+{{$errs := .Errors}}{{with .Access}}{{template "hm/card-start" dict "ID" "be-access" "Title" "Who can read this"}}
+<div class="hm-stack">
+{{if not .Unavailable}}<input type="hidden" name="_access" value="1">{{end}}
+{{if .Note}}<p class="hm-muted" id="access" tabindex="-1">{{.Note}}</p>{{with index $errs "access"}}<p class="hm-field__error" id="access-error">{{.}}</p>{{end}}
+{{else}}{{template "hm/field" dict "ID" "access" "Name" "access_level" "Label" "Readers" "Control" "radio" "Options" .Levels "Error" (index $errs "access") "Help" (cond (not .Unavailable) "Readers without access see the start of the post, up to the cut." "")}}
+{{if .Tiers}}<fieldset class="hm-field__group"><legend class="hm-field__label">Tiers</legend>
+<div class="hm-field__chips">{{range $i, $t := .Tiers}}{{template "hm/field" dict "ID" (printf "access-tier-%d" $i) "Name" "access_tiers" "Control" "chip" "Label" $t.Label "Value" $t.Slug "Checked" $t.Checked}}
+{{end}}</div></fieldset>{{end}}{{end}}
+</div>
+{{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" dict "ID" "be-image" "Title" "Featured image"}}
 <div class="hm-stack">
 <div class="hm-field"><label class="hm-field__label" for="featured_image">Image address</label>

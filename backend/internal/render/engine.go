@@ -21,6 +21,7 @@ import (
 	"sync/atomic"
 
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/menu"
 )
 
@@ -715,7 +716,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		d.Blocks = prepareSectionsFor(c.theme, v.Sections, v.Canvas, v)
 	}
 	// Body is expanded here, before the form island decision below.
-	d.Body = template.HTML(RewriteEntityLinks(string(sanitisedHTML(v.Attrs["content"], v)), v.EntityLinks)) // #nosec G203 -- sanitised, only href replaced
+	d.Body = template.HTML(RewriteEntityLinks(string(e.entryBody(c, tmpl, v, settings)), v.EntityLinks)) // #nosec G203 -- sanitised, only href replaced
 	docCSS.markFormSections(d.Blocks, v.Forms)
 	if parts, pc := e.renderParts(c, le, v); pc != nil {
 		d.Part = parts
@@ -834,6 +835,52 @@ func dropScriptSrc(tags []extTag) []extTag {
 		}
 	}
 	return out
+}
+
+// entryBody is the entry body for the layout: sanitised, split at the cut
+// marker, shortcodes expanded on each piece. Without EntryAccess, or for a
+// public entry, the marker is just removed. For a gated entry a granted reader
+// gets the part after the cut inside <div class="hm-gated">; any other reader
+// gets nothing after the cut (the server already swapped in the teaser) and the
+// access provider's gate section at the cut. A gate type with no definition
+// renders nothing.
+func (e *Engine) entryBody(c *compiled, tmpl *template.Template, v *PageView, settings map[string]any) template.HTML {
+	html := entity.SanitizeRichText(strVal(v.Attrs["content"]))
+	a := v.EntryAccess
+	if a == nil || !a.Gated {
+		if entity.CountCuts(html) == 0 {
+			return expandShortcodes(html, v)
+		}
+		before, after, _ := entity.SplitAtCut(html)
+		return expandShortcodes(before+after, v)
+	}
+	before, after, cut := entity.SplitAtCut(html)
+	if a.Granted {
+		if !cut {
+			return expandShortcodes(before, v)
+		}
+		return expandShortcodes(before, v) + `<div class="hm-gated">` + expandShortcodes(after, v) + `</div>` // #nosec G203 -- constant markup around sanitised pieces
+	}
+	return expandShortcodes(before, v) + e.gateMarkup(c, tmpl, v, settings, a)
+}
+
+// gateMarkup renders the access provider's gate section for a reader who is
+// not granted the full body ("" when there is no gate type, no definition, or
+// the section fails).
+func (e *Engine) gateMarkup(c *compiled, tmpl *template.Template, v *PageView, settings map[string]any, a *EntryAccessView) template.HTML {
+	if a.GateType == "" {
+		return ""
+	}
+	p, ok := prepareBlock(c, v, Section{ID: "entry-gate", Type: a.GateType, Content: a.GateContent}, v.Canvas, settings)
+	if !ok || p.Comment != "" {
+		return ""
+	}
+	var buf bytes.Buffer
+	if err := execDispatch(tmpl, &buf, p); err != nil {
+		e.log.ErrorContext(v.Ctx, "render: entry gate section failed", "type", a.GateType, "error", err)
+		return ""
+	}
+	return template.HTML(buf.String()) // #nosec G203 -- rendered by an html/template section
 }
 
 // finishBlock completes a prepared section with the page-level context its

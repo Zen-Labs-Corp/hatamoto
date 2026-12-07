@@ -148,7 +148,7 @@ func feedItems(posts []*entity.Entity, base string, locate func(*entity.Entity) 
 		if path == "" {
 			continue
 		}
-		attrs := attrsForView(e.Attributes)
+		attrs := attrsForView(entity.TeaserOf(e).Attributes)
 		content := render.RewriteEntityLinks(stripInvalidXML(entity.SanitizeRichText(strAttr(attrs, "content"))), links)
 		it := feedItem{
 			Title:       firstNonEmpty(strAttr(attrs, "title"), e.Name),
@@ -395,7 +395,7 @@ func feedContents(posts []*entity.Entity) []any {
 	var out []any
 	for _, e := range posts {
 		if e != nil {
-			out = append(out, strAttr(attrsForView(e.Attributes), "content"))
+			out = append(out, strAttr(attrsForView(entity.TeaserOf(e).Attributes), "content"))
 		}
 	}
 	return out

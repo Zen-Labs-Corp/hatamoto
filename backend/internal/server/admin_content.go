@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/person"
+	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/recovery"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/taxonomy"
@@ -66,6 +67,18 @@ func (s *Server) contentDeps() admin.ContentDeps {
 	}
 	if s.sectionTemplateService != nil {
 		d.Templates = s.sectionTemplateService
+	}
+	// The plugin runtime may be set after the admin is mounted: look it up per call.
+	d.AccessOptions = func(ctx context.Context) (admin.AccessOptions, bool) {
+		got, ok := pluginhost.ListAccessOptions(ctx, s.plugins, s.hooks)
+		if !ok {
+			return admin.AccessOptions{}, false
+		}
+		out := admin.AccessOptions{Options: make([]admin.AccessOption, len(got.Options))}
+		for i, o := range got.Options {
+			out.Options[i] = admin.AccessOption(o)
+		}
+		return out, true
 	}
 	// The page editor reads the theme and renders previews through the
 	// engine, which may be set after the admin is mounted: look it up per call.

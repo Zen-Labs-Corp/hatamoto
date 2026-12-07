@@ -262,3 +262,26 @@ func TestCopyServiceRefusesShared(t *testing.T) {
 		t.Errorf("shared source: %v", err)
 	}
 }
+
+func TestCopyServiceEmptyKeepsAccess(t *testing.T) {
+	ctx := context.Background()
+	f := newCopyFixture(t, `{}`)
+	src := f.page(t, "a", "en", `{"content":"<p>free</p><hr class=\"hm-cut\"><p>paid</p>","access":{"level":"paid"}}`, nil)
+	for _, from := range []CopyFrom{CopyFromEmpty, CopyFromThis} {
+		loc := map[CopyFrom]string{CopyFromEmpty: "fr", CopyFromThis: "es"}[from]
+		cp, err := f.copies.CreateCopy(ctx, f.user, src.ID, CopyOptions{Locale: loc, From: from})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := AccessOf(cp.Attributes); got.Level != LevelPaid {
+			t.Errorf("%s copy access = %v, want paid", from, got)
+		}
+		if from == CopyFromEmpty {
+			var m map[string]any
+			_ = jsonx.Unmarshal(cp.Attributes, &m)
+			if _, ok := m["content"]; ok {
+				t.Errorf("an empty copy carries the body: %v", m)
+			}
+		}
+	}
+}

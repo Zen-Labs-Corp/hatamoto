@@ -131,6 +131,13 @@ switch, so review would silently turn off and people's changes to published entr
 directly, so no release after it takes a floor below it. The floor is set when the release is recorded (`release record --rollback-floor`), naming
 this release by its version.
 
+The release that adds the per-entry access level (core 1.4.8, SDK 0.31) is a fourth recorded minimum. An
+older binary does not know the `access` attribute of an entry: it renders the full body of every gated
+entry for everyone, stores it in the shared page cache and puts it in feeds, `llms-full.txt`, search and
+plugin reads. Pages cached that way outlive the rollback. So no release after it takes a floor below it.
+As with the third, the floor is set when the release is recorded (`release record --rollback-floor`), naming
+this release by its version; nothing in the repository holds it.
+
 ### Squashing migrations
 
 The migration chain is folded into a new baseline only at a major release, never in a patch or

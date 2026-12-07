@@ -142,7 +142,11 @@ func (c *CopyService) copyOne(ctx context.Context, userID uuid.UUID, link, conte
 		in.Slug = o.Slug
 	}
 	if o.From == CopyFromEmpty {
-		in.Attributes = jsontext.Value(`{}`)
+		attrs, err := onlyAccess(content.Attributes)
+		if err != nil {
+			return nil, err
+		}
+		in.Attributes = attrs
 	} else {
 		attrs, err := withoutCanonical(content.Attributes)
 		if err != nil {
@@ -347,6 +351,26 @@ func membersHave(ms []Member, locale string) bool {
 
 // withoutCanonical returns attrs without the canonical_url key: a copy's
 // canonical address would point at the page it translates.
+// onlyAccess is the attributes of an empty copy: nothing but the source's
+// access, so a translation never opens what the original gates.
+func onlyAccess(attrs jsontext.Value) (jsontext.Value, error) {
+	var m map[string]jsontext.Value
+	if len(attrs) > 0 {
+		if err := jsonx.Unmarshal(attrs, &m, jsonx.StoredLoose); err != nil {
+			return nil, fmt.Errorf("read attributes: %w", err)
+		}
+	}
+	access, ok := m[accessAttr]
+	if !ok {
+		return jsontext.Value(`{}`), nil
+	}
+	out, err := jsonx.Marshal(map[string]jsontext.Value{accessAttr: access})
+	if err != nil {
+		return nil, fmt.Errorf("write attributes: %w", err)
+	}
+	return out, nil
+}
+
 func withoutCanonical(attrs jsontext.Value) (jsontext.Value, error) {
 	if len(attrs) == 0 {
 		return jsontext.Value(`{}`), nil

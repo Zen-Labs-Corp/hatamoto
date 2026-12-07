@@ -86,6 +86,9 @@ type Runtime struct {
 	pageIdx atomic.Pointer[pageIndex]
 	pageMu  sync.Mutex
 
+	// accessDupLogged limits the "two access providers" error to one line.
+	accessDupLogged atomic.Bool
+
 	// gate decides about runs a cron job starts (see SetStandingGate).
 	gate atomic.Pointer[StandingGate]
 
@@ -390,7 +393,11 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 			continue // not granted: the filter is not registered
 		}
 		if r.host.HasExport(name, export) {
-			reg.AddFilter(hook, 0, r.hookFilter(m, hook, export))
+			if hook == sdk.AccessCheck.Name {
+				reg.AddFilter(hook, 0, r.accessCheckFilter(m, r.filter(name, export)))
+			} else {
+				reg.AddFilter(hook, 0, r.hookFilter(m, hook, export))
+			}
 			got = append(got, hook)
 		}
 	}

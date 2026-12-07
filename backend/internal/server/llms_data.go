@@ -507,6 +507,7 @@ func (s *Server) loadLLMsNames(ctx context.Context, locales *entity.LocaleSet, r
 
 // describeEntity picks the list-line facts of one entity.
 func describeEntity(e *entity.Entity, resolve llmstxt.RefResolver) llmsEnt {
+	e = entity.TeaserOf(e)
 	attrs := entityAttrs(e)
 	desc, _ := metaDescriptionAndImage(attrs, e.Schema)
 	if strings.TrimSpace(desc) == "" {
@@ -586,6 +587,7 @@ func (s *Server) llmsResolver(ctx context.Context) llmstxt.RefResolver {
 // llmsBody is the Markdown body of one entity: content, else the builder doc,
 // else a person's bio, else the description. Never themed HTML.
 func llmsBody(e *entity.Entity, base string, resolve llmstxt.RefResolver) string {
+	e = entity.TeaserOf(e)
 	attrs := entityAttrs(e)
 	if c := strAttr(attrs, "content"); c != "" {
 		return llmstxt.HTMLToMarkdown(absolutizeHTML(c, base))
