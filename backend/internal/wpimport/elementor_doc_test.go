@@ -1,12 +1,14 @@
 package wpimport
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -363,4 +365,57 @@ func TestElMediaRe(t *testing.T) {
 	if !elMediaRe().MatchString("/media/a/b.jpg") || elMediaRe().MatchString("https://x.test/a.jpg") || elMediaRe().MatchString("/media/../a.jpg") {
 		t.Error("media path pattern")
 	}
+}
+
+// TestElementorFixtureSectionStyleSurvivesNormalize maps the section of page 101
+// in the WXR fixture and checks its background and padding reach the stored doc.
+func TestElementorFixtureSectionStyleSurvivesNormalize(t *testing.T) {
+	wxr := readElementorFixture(t, "elementor.wxr.xml")
+	_, rest, ok := strings.Cut(wxr, "<wp:meta_key><![CDATA[_elementor_data]]></wp:meta_key><wp:meta_value><![CDATA[")
+	if !ok {
+		t.Fatal("no _elementor_data in fixture")
+	}
+	data, _, ok := strings.Cut(rest, "]]></wp:meta_value>")
+	if !ok {
+		t.Fatal("unterminated _elementor_data")
+	}
+	res := elTestLayout(t, data, layoutEnv{})
+	if res.Doc == nil {
+		t.Fatalf("no doc: %q", res.Note)
+	}
+	check := func(stage string, s map[string]map[string]string) {
+		t.Helper()
+		base := s["base"]
+		if base["bg"] != "#0f172a" {
+			t.Errorf("%s: bg = %q, S = %v", stage, base["bg"], s)
+		}
+		for _, k := range []string{"pt", "pr", "pb", "pl"} {
+			if base[k] != snapSpace(40) || !strings.HasPrefix(base[k], "space-") {
+				t.Errorf("%s: %s = %q, S = %v", stage, k, base[k], s)
+			}
+		}
+	}
+	check("mapped", res.Doc.Nodes[0].S)
+
+	raw, err := jsonx.Marshal(map[string]any{"page_doc": res.Doc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := entity.NormalizeAttributes(nil, raw)
+	if err != nil {
+		t.Fatalf("NormalizeAttributes: %v", err)
+	}
+	var stored struct {
+		PageDoc json.RawMessage `json:"page_doc"`
+	}
+	if err := json.Unmarshal(out, &stored); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := builder.Parse(stored.PageDoc)
+	if err != nil {
+		t.Fatalf("builder.Parse(stored): %v", err)
+	}
+	check("normalized", doc.Nodes[0].S)
+	b, _ := json.Marshal(doc.Nodes[0].S)
+	t.Logf("section S = %s", b)
 }
