@@ -181,3 +181,16 @@ func TestDetectElementorContainerMarker(t *testing.T) {
 		}
 	}
 }
+
+func TestElementorCardDescriptionKeepsMarkup(t *testing.T) {
+	data := `[{"id":"a1","elType":"container","settings":{},"elements":[` +
+		`{"id":"b1","elType":"widget","widgetType":"icon-box","settings":{"title_text":"Visit","description_text":"Open <strong>daily</strong><br>Tea & cake"},"elements":[]},` +
+		`{"id":"b2","elType":"widget","widgetType":"image-box","settings":{"title_text":"Plain","description_text":"Fish & chips"},"elements":[]}]}]`
+	text := elTestText(elTestLayout(t, data, layoutEnv{}))
+	if !strings.Contains(text, "Open <strong>daily</strong><br>Tea") || strings.Contains(text, "&lt;") {
+		t.Errorf("markup escaped: %q", text)
+	}
+	if !strings.Contains(text, "<p>Fish &amp; chips</p>") {
+		t.Errorf("plain description: %q", text)
+	}
+}

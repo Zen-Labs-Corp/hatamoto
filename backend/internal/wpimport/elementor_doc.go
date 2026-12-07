@@ -870,7 +870,10 @@ func (m *elMapper) card(id string, s map[string]any, depth int, titleKey, descKe
 		}
 	}
 	if d := setStr(s, descKey); d != "" {
-		kids = append(kids, m.rich("<p>"+html.EscapeString(d)+"</p>", m.sub(id, "t"))...)
+		if !strings.Contains(d, "<") {
+			d = "<p>" + html.EscapeString(d) + "</p>" // textarea markup (<br>, <strong>, links) goes to the sanitiser as it is
+		}
+		kids = append(kids, m.rich(d, m.sub(id, "t"))...)
 	}
 	kids = append(kids, m.button(m.sub(id, "b"), buttonText, link)...)
 	if len(kids) == 0 {
