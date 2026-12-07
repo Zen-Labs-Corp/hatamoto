@@ -186,14 +186,28 @@ func diviDocHTML(ns []*builder.Node) []string {
 	return out
 }
 
+// diviDocForms is the slug of each form node, in order.
+func diviDocForms(ns []*builder.Node) []string {
+	var out []string
+	for _, n := range ns {
+		if s, ok := n.P["slug"].(string); ok && n.T == "form" {
+			out = append(out, s)
+		}
+		out = append(out, diviDocForms(n.C)...)
+	}
+	return out
+}
+
 // TestDiviDocShortcodesInModules: shortcodes inside a module are handled as
 // in the body path, not left as literal text in the page doc.
 func TestDiviDocShortcodesInModules(t *testing.T) {
-	forms := map[string]string{formRef{Plugin: PluginCF7, ID: "5"}.Key(): "contact"}
+	forms := map[string]string{formRef{Plugin: PluginCF7, ID: "5"}.Key(): "contact", formRef{Plugin: PluginCF7, ID: "6"}.Key(): "support"}
 	env := diviFixtureEnv(nil, forms)
 	body := `[et_pb_section][et_pb_row][et_pb_column type="4_4"]` +
 		`[et_pb_text]<p>Write to us</p><p>[contact-form-7 id="5" title="Contact"]</p><p>[dsm_fancy a="1"]Hi[/dsm_fancy] [et_pb_divider/]</p>[/et_pb_text]` +
 		`[et_pb_code]<p>[other_plugin x="1"]code[/other_plugin]</p>[/et_pb_code]` +
+		`[et_pb_code]<p>Ask us</p>[contact-form-7 id="6" title="Support"]<p>[contact-form-7 id="6"]</p>[/et_pb_code]` +
+		`[et_pb_pricing_table title="Plan B"][contact-form-7 id="6"][/et_pb_pricing_table]` +
 		`[et_pb_pricing_table title="Plan" ]<p>[unknown_code a="1"]</p>[/et_pb_pricing_table]` +
 		`[/et_pb_column][/et_pb_row][/et_pb_section]`
 	doc, st := diviTestDoc(t, body, env)
@@ -201,7 +215,10 @@ func TestDiviDocShortcodesInModules(t *testing.T) {
 	if !strings.Contains(all, "[form slug=&#34;contact&#34;]") {
 		t.Fatalf("form shortcode missing: %s", all)
 	}
-	for _, bad := range []string{"contact-form-7", "[dsm_fancy", "[/dsm_fancy", "[et_pb_", "[other_plugin", "[unknown_code"} {
+	if got := diviDocForms(doc.Nodes); !slices.Equal(got, []string{"support", "support", "support"}) {
+		t.Errorf("form nodes in code and unknown modules = %v, want 3 x support", got)
+	}
+	for _, bad := range []string{"contact-form-7", "[form slug=&#34;support", `[form slug="support`, "[dsm_fancy", "[/dsm_fancy", "[et_pb_", "[other_plugin", "[unknown_code"} {
 		if strings.Contains(all, bad) {
 			t.Fatalf("%q left in %s", bad, all)
 		}

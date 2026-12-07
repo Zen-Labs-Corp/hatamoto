@@ -3,9 +3,11 @@ package wpimport
 import (
 	"html"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	xhtml "golang.org/x/net/html"
@@ -163,7 +165,7 @@ func (b *diviBuilder) node(n *diviNode, depth int) []*builder.Node {
 	}
 	b.st = snap
 	b.drop(diviName(n.Name))
-	return []*builder.Node{b.htmlNode(diviFlatText(n, b), false)}
+	return b.htmlNodes(diviFlatText(n, b))
 }
 
 // diviFlatText is the text attributes and content of n and everything inside it.
@@ -235,6 +237,33 @@ func (b *diviBuilder) htmlNode(s string, rewrite bool) *builder.Node {
 		b.failWith("text too long")
 	}
 	return &builder.Node{T: "html", P: map[string]any{"html": s}}
+}
+
+var diviFormShortcodeRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`(?:<p>\s*)?\[form slug=(?:"|&#34;|&quot;)([^"&\]]*)(?:"|&#34;|&quot;)\](?:\s*</p>)?`)
+})
+
+// htmlNodes is s as html nodes with each [form slug] the shortcode pass wrote
+// pulled out into a form node: the html widget does not expand shortcodes.
+func (b *diviBuilder) htmlNodes(s string) []*builder.Node {
+	ms := diviFormShortcodeRe().FindAllStringSubmatchIndex(s, -1)
+	if ms == nil {
+		return []*builder.Node{b.htmlNode(s, false)}
+	}
+	var out []*builder.Node
+	chunk := func(h string) {
+		if strings.TrimSpace(h) != "" {
+			out = append(out, b.htmlNode(h, false))
+		}
+	}
+	last := 0
+	for _, m := range ms {
+		chunk(s[last:m[0]])
+		out = append(out, &builder.Node{T: "form", P: map[string]any{"slug": html.UnescapeString(s[m[2]:m[3]])}})
+		last = m[1]
+	}
+	chunk(s[last:])
+	return out
 }
 
 // richtext is HTML as richtext nodes, split on top-level blocks to stay under
@@ -420,7 +449,7 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		return b.withKids([]*builder.Node{{T: "stat", P: p}}, n, depth)
 	case "et_pb_code", "et_pb_fullwidth_code":
 		b.st.Mapped++
-		return b.withKids([]*builder.Node{b.htmlNode(b.shortcodes(strings.TrimSpace(n.Inner)), false)}, n, depth)
+		return b.withKids(b.htmlNodes(b.shortcodes(strings.TrimSpace(n.Inner))), n, depth)
 	case "et_pb_testimonial":
 		b.st.Mapped++
 		p := map[string]any{"text": divPlain(b.shortcodes(n.Inner), maxDiviQuote)}
@@ -473,9 +502,9 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 	b.drop(diviName(n.Name))
 	text := b.textAttrs(n)
 	inner := b.body(n.Inner)
-	out := []*builder.Node{b.htmlNode(text+inner, false)}
-	if text+inner == "" {
-		out = nil
+	var out []*builder.Node
+	if text+inner != "" {
+		out = b.htmlNodes(text + inner)
 	}
 	return b.withKids(out, n, depth)
 }
