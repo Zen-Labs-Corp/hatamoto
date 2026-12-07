@@ -314,7 +314,7 @@ The editor uses a rich-text surface. Type `/` for the slash menu: text, headings
 | Content | Behaviour |
 |---|---|
 | Images | Paste or drop an image and it uploads to the media library with a progress bar. Alt text and caption are inputs under the picture. A captioned image becomes `<figure>`. |
-| Embeds | YouTube and Vimeo addresses only, rewritten to the privacy-friendly player addresses. |
+| Embeds | Addresses of the providers enabled in Settings > Embeds only, rewritten to their player addresses. |
 | FAQ blocks | Reach the public page as FAQ structured data as well as visible markup. |
 | Pasting | Content from Google Docs or Word is cleaned: wrapper elements, classes, styles and ids are dropped, Word lists become real lists, and `h1` becomes `h2`. |
 | HTML block | Cleaned to the sanitiser's tag set and shown as source, never rendered inside the admin. |
