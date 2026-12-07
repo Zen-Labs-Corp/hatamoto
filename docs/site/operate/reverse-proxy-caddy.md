@@ -81,11 +81,12 @@ Install Caddy on the host and use the file above unchanged, with Hatamoto's port
        ipam:
          config:
            - subnet: 172.30.0.0/24
+             ip_range: 172.30.0.128/25
    ```
 
    The tag is the version this page is tested with; move to a newer one deliberately.
 
-3. Caddy connects from its fixed address on the Compose network, so trust only that address: set `HATAMOTO_TRUSTED_PROXIES: 172.30.0.10` under the `hatamoto` service `environment:`. Do not trust the whole network: any other container on it could then forge `X-Forwarded-For`. Pick a subnet that no other network on the host uses. Compose applies it only when it creates the network, so if the stack already runs, run `docker compose -f docker-compose.yml -f production.yml down` once first.
+3. Caddy connects from its fixed address on the Compose network, so trust only that address: set `HATAMOTO_TRUSTED_PROXIES: 172.30.0.10` under the `hatamoto` service `environment:`. Do not trust the whole network: any other container on it could then forge `X-Forwarded-For`. Pick a subnet that no other network on the host uses. The `ip_range` line makes Docker hand out dynamic addresses only from `172.30.0.128/25`, so no other container is given `172.30.0.10`. Compose applies it only when it creates the network, so if the stack already runs, run `docker compose -f docker-compose.yml -f production.yml down` once first.
 
    ```yaml
    services:
