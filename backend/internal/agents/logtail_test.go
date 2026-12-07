@@ -1,10 +1,13 @@
 package agents
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -221,5 +224,131 @@ func TestTailerStopsOnCancel(t *testing.T) {
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("tailer did not stop after cancel")
+	}
+}
+
+// syncBuf is a log sink the tail goroutine and the test can share.
+type syncBuf struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuf) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuf) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
+
+func startTestTailerLog(t *testing.T, path string, f LogFormat, warnAfter int) (*tailRecorder, *syncBuf) {
+	t.Helper()
+	rec, buf := &tailRecorder{}, &syncBuf{}
+	ctx, cancel := context.WithCancel(context.Background())
+	tl := &Tailer{path: path, format: f, rec: rec, logger: slog.New(slog.NewTextHandler(buf, nil)),
+		poll: 10 * time.Millisecond, warnAfter: warnAfter}
+	tl.start(ctx)
+	t.Cleanup(func() { cancel(); tl.Wait() })
+	return rec, buf
+}
+
+func waitCount(t *testing.T, buf *syncBuf, sub string, want int) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if strings.Count(buf.String(), sub) == want {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("timeout: %q count = %d, want %d\n%s", sub, strings.Count(buf.String(), sub), want, buf.String())
+}
+
+const noFormatMsg = "no supported format"
+
+func apacheCommonLine() string {
+	return `198.51.100.2 - - [` + time.Now().Format("02/Jan/2006:15:04:05 -0700") + `] "GET /media/a.png HTTP/1.1" 200 10` + "\n"
+}
+
+func TestTailerWarnsOnUnsupportedFormat(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "access.log")
+	appendTo(t, path, "")
+	rec, buf := startTestTailerLog(t, path, "", 5)
+	time.Sleep(60 * time.Millisecond)
+	for range 5 {
+		appendTo(t, path, apacheCommonLine())
+	}
+	waitCount(t, buf, noFormatMsg, 1)
+	if want := "agent log tail: " + path + ": 5 lines read, 5 skipped"; !strings.Contains(buf.String(), want) {
+		t.Fatalf("missing %q in\n%s", want, buf.String())
+	}
+	for range 5 {
+		appendTo(t, path, apacheCommonLine())
+	}
+	appendTo(t, path, combinedLineFor("/media/sync.png", 200))
+	waitPaths(t, rec, "/media/sync.png")
+	waitCount(t, buf, noFormatMsg, 1) // latched
+
+	if err := os.Truncate(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	for range 6 {
+		appendTo(t, path, apacheCommonLine())
+	}
+	waitCount(t, buf, noFormatMsg, 2) // reset on truncation
+}
+
+func TestTailerWarnsAgainAfterRotation(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "access.log")
+	appendTo(t, path, "")
+	_, buf := startTestTailerLog(t, path, "", 3)
+	time.Sleep(60 * time.Millisecond)
+	for range 3 {
+		appendTo(t, path, "garbage\n")
+	}
+	waitCount(t, buf, noFormatMsg, 1)
+	if err := os.Rename(path, filepath.Join(dir, "access.log.1")); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		appendTo(t, path, "garbage\n")
+	}
+	waitCount(t, buf, noFormatMsg, 2) // reset on reopen
+}
+
+func TestTailerNoWarnOnFilteredLines(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "access.log")
+	appendTo(t, path, "")
+	rec, buf := startTestTailerLog(t, path, "", 5)
+	time.Sleep(60 * time.Millisecond)
+	for range 10 {
+		appendTo(t, path, combinedLineFor("/about", 200)) // valid format, filtered
+	}
+	for range 3 {
+		appendTo(t, path, "garbage\n")
+	}
+	appendTo(t, path, combinedLineFor("/media/ok.png", 200))
+	waitPaths(t, rec, "/media/ok.png")
+	if strings.Contains(buf.String(), noFormatMsg) {
+		t.Fatalf("healthy log must not warn:\n%s", buf.String())
+	}
+}
+
+func TestTailerWrongFormatWarns(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "access.log")
+	appendTo(t, path, "")
+	rec, buf := startTestTailerLog(t, path, LogFormatCaddy, 3)
+	time.Sleep(60 * time.Millisecond)
+	for i := range 3 {
+		appendTo(t, path, combinedLineFor("/media/"+strconv.Itoa(i)+".png", 200))
+	}
+	waitCount(t, buf, noFormatMsg, 1)
+	if got := rec.paths(); len(got) != 0 {
+		t.Fatalf("no hits expected, got %v", got)
 	}
 }
