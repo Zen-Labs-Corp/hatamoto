@@ -169,6 +169,10 @@ fb_render_nginx() {
 pxa_upstream() {
   printf '\tProxyRequests Off\n\tProxyPreserveHost On\n'
   printf '\tRequestHeader unset X-Forwarded-Host\n\tRequestHeader set X-Forwarded-Proto "%s"\n\n' "$1"
+  # Dot paths stay hidden, also behind a doubled slash; /.well-known/ (ACME) is not matched.
+  # shellcheck disable=SC2016 # literal $ in the Apache regex
+  printf '\t<LocationMatch "/\\.(?!well-known(/|$))">\n\t\tRequire all denied\n\t</LocationMatch>\n\n'
+  printf '\tIncludeOptional /etc/apache2/hatamoto.d/*.conf\n\n'
   printf '\tAddOutputFilterByType DEFLATE text/html %s\n\n' "$PXN_GZIP_TYPES"
   printf '\tProxyPass "/mcp" "http://127.0.0.1:%s/mcp" flushpackets=on timeout=3600\n' "$APP_PORT"
   printf '\t<Location "/mcp">\n\t\tSetEnv no-gzip 1\n\t</Location>\n\n'
@@ -182,9 +186,21 @@ pxa_acme() {
   printf '\t<Directory %s/.well-known/acme-challenge/>\n\t\tRequire all granted\n\t</Directory>\n' "$PROXY_ACME_ROOT"
 }
 
-# pxa_tls DIR prints the certificate directives of a 443 virtual host.
+# pxa_tls DIR prints the TLS floor and certificate of a 443 virtual host (deploy/proxy order).
 pxa_tls() {
-  printf '\tSSLEngine on\n\tSSLCertificateFile %s/fullchain.pem\n\tSSLCertificateKeyFile %s/privkey.pem\n' "$1" "$1"
+  printf '\tSSLEngine on\n\tSSLProtocol -all +TLSv1.2 +TLSv1.3\n\tSSLCipherSuite %s\n\tSSLHonorCipherOrder off\n' "$PX_TLS_CIPHERS"
+  printf '\tSSLCertificateFile %s/fullchain.pem\n\tSSLCertificateKeyFile %s/privkey.pem\n' "$1" "$1"
+}
+
+# pxa_catchall TLS prints the first virtual hosts, so a request for another name never
+# reaches Hatamoto.
+pxa_catchall() {
+  printf '# Other names and bare addresses: refused.\n'
+  printf '\n<VirtualHost *:80>\n\tServerName catch-all.invalid\n\t<Location "/">\n\t\tRequire all denied\n\t</Location>\n</VirtualHost>\n'
+  [ "$1" != off ] || return 0
+  printf '\n<VirtualHost *:443>\n\tServerName catch-all.invalid\n'
+  pxa_tls "/etc/ssl/hatamoto/$PROXY_DEFAULT_CERT"
+  printf '\t<Location "/">\n\t\tRequire all denied\n\t</Location>\n</VirtualHost>\n'
 }
 
 # fb_render_apache HOST TLS [OLD] prints the Apache 2.4 site file; arguments as fb_render_nginx.
@@ -192,6 +208,7 @@ fb_render_apache() {
   pxa_old=""
   if [ -n "${3:-}" ] && [ "$3" != "$1" ]; then pxa_old="$3"; fi
   printf '# Written by the Hatamoto installer.\n'
+  pxa_catchall "$2"
   if [ "$2" = off ]; then
     printf '\n<VirtualHost *:80>\n\tServerName %s\n\n' "$1"
     pxa_acme

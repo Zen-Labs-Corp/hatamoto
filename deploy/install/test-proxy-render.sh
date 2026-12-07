@@ -133,6 +133,42 @@ for m in auto internal off; do
 done
 pass "nginx: catch-all, IPv6, TLS floor, server-level limit, include inside location /"
 
+# --- Apache hardening: catch-all, TLS floor, hidden-file block, include placement
+for m in auto internal off; do
+  for old in "" old.example; do
+    label="apache $m${old:+ with old host}"
+    render apache h.example "$m" $old > "$tmp/r"
+    # vhost N of PORT (1-based) printed whole
+    vhost() { awk -v port="$1" -v want="$2" '/^<VirtualHost / { on = ($0 == "<VirtualHost *:" port ">"); if (on) n++ }
+      on && n == want { print } /^<\/VirtualHost>/ { on = 0 }' "$tmp/r"; }
+    vhost 80 1 | grep -qxF $'\tServerName catch-all.invalid' || fail "$label: first *:80 is not the catch-all"
+    vhost 80 1 | grep -qxF $'\t\tRequire all denied' || fail "$label: catch-all 80 does not deny"
+    if [ "$m" != off ]; then
+      vhost 443 1 | grep -qxF $'\tServerName catch-all.invalid' || fail "$label: first *:443 is not the catch-all"
+      vhost 443 1 | grep -qxF $'\tSSLCertificateFile /etc/ssl/hatamoto/_default/fullchain.pem' || fail "$label: catch-all 443 does not use the _default pair"
+      vhost 443 1 | grep -qxF $'\t\tRequire all denied' || fail "$label: catch-all 443 does not deny"
+      nv="$(count "$tmp/r" '^<VirtualHost \*:443>')"
+      [ "$(count "$tmp/r" '^	SSLProtocol -all \+TLSv1.2 \+TLSv1.3$')" = "$nv" ] || fail "$label: TLS floor not in every 443 vhost"
+      for i in $(seq "$nv"); do
+        v="$(vhost 443 "$i")"
+        e="$(printf '%s\n' "$v" | grep -nxF $'\tSSLEngine on' | cut -d: -f1)"
+        p="$(printf '%s\n' "$v" | grep -n '^	SSLProtocol ' | cut -d: -f1)"
+        c="$(printf '%s\n' "$v" | grep -n '^	SSLCertificateFile ' | cut -d: -f1)"
+        [ "$e" -lt "$p" ] && [ "$p" -lt "$c" ] || fail "$label: 443 vhost $i: SSLProtocol not between SSLEngine and SSLCertificateFile"
+      done
+    fi
+    [ "$(count "$tmp/r" '^	IncludeOptional /etc/apache2/hatamoto.d/\*.conf$')" = 1 ] || fail "$label: IncludeOptional count"
+    [ "$(grep -cxF $'\t<LocationMatch "/\\.(?!well-known(/|$))">' "$tmp/r")" = 1 ] || fail "$label: hidden-file block count"
+    lm="$(lineno "$tmp/r" $'\t</LocationMatch>')"
+    inc="$(lineno "$tmp/r" $'\tIncludeOptional /etc/apache2/hatamoto.d/*.conf')"
+    aof="$(grep -n '^	AddOutputFilterByType ' "$tmp/r" | head -n 1 | cut -d: -f1)"
+    pp="$(grep -n '^	ProxyPass "/mcp"' "$tmp/r" | head -n 1 | cut -d: -f1)"
+    [ "$lm" -lt "$inc" ] && [ "$inc" -lt "$aof" ] && [ "$aof" -lt "$pp" ] || fail "$label: order LocationMatch < IncludeOptional < AddOutputFilterByType < ProxyPass"
+    if grep -q LimitRequestBody "$tmp/r"; then fail "$label: LimitRequestBody"; fi
+  done
+done
+pass "apache: catch-all, TLS floor, hidden-file block, IncludeOptional before ProxyPass"
+
 # --- helpers: body limit formula, cipher constant, version compare
 for pair in 10:261 191:261 192:262 300:406 :261 abc:261 0:261; do
   [ "$(pure fb_proxy_body_mb "${pair%%:*}")" = "${pair##*:}" ] || fail "fb_proxy_body_mb ${pair%%:*}: want ${pair##*:}"
@@ -163,7 +199,8 @@ else
     ssl_certificate ssl_certificate_key listen return include ssl_protocols ssl_ciphers ssl_prefer_server_ciphers \
     ssl_reject_handshake
   parity apache "$apache_conf" ProxyRequests ProxyPreserveHost ProxyPass ProxyPassReverse RequestHeader LimitRequestBody \
-    ProxyTimeout AddOutputFilterByType SetEnv SSLEngine SSLCertificateFile SSLCertificateKeyFile
+    ProxyTimeout AddOutputFilterByType SetEnv SSLEngine SSLCertificateFile SSLCertificateKeyFile SSLProtocol \
+    SSLCipherSuite SSLHonorCipherOrder IncludeOptional '<LocationMatch' Require
   pass "every upstream directive of deploy/proxy/{nginx,apache}/hatamoto.conf is rendered"
 fi
 
