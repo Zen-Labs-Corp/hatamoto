@@ -22,7 +22,7 @@ func TestStaticNoteFor(t *testing.T) {
 		if (n != nil) != tc.want {
 			t.Errorf("staticNoteFor(%q, %v) = %v, want note %v", tc.mode, tc.ingest, n, tc.want)
 		}
-		if n != nil && (n.Href != ingestDocsURL || !strings.Contains(n.Body, "not counted here")) {
+		if n != nil && (n.Href != ingestDocsURL || !strings.Contains(n.Body, "not counted here") || !strings.Contains(n.Body, "Caddy, nginx or Apache")) {
 			t.Errorf("note = %+v", n)
 		}
 	}
