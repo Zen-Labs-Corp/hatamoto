@@ -118,8 +118,7 @@ func TestTailerAppendStartsAtEOF(t *testing.T) {
 func TestTailerPartialLine(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "access.log")
 	appendTo(t, path, "")
-	rec, _, _ := startTestTailer(t, path)
-	time.Sleep(60 * time.Millisecond)
+	rec := startFollowing(t, path)
 	line := caddyLineFor("/media/p.png", 200)
 	appendTo(t, path, line[:30])
 	time.Sleep(60 * time.Millisecond)
@@ -134,8 +133,7 @@ func TestTailerRotation(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "access.log")
 	appendTo(t, path, "")
-	rec, _, _ := startTestTailer(t, path)
-	time.Sleep(60 * time.Millisecond)
+	rec := startFollowing(t, path)
 	appendTo(t, path, caddyLineFor("/media/1.png", 200))
 	waitPaths(t, rec, "/media/1.png")
 
@@ -152,8 +150,7 @@ func TestTailerRotationCombined(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "access.log")
 	appendTo(t, path, "")
-	rec, _, _ := startTestTailer(t, path)
-	time.Sleep(60 * time.Millisecond)
+	rec := startFollowing(t, path)
 	appendTo(t, path, combinedLineFor("/media/1.png", 200))
 	appendTo(t, path, proxyJSONLineFor("/media/2.png", 200))
 	waitPaths(t, rec, "/media/1.png", "/media/2.png")
@@ -170,8 +167,7 @@ func TestTailerRotationCombined(t *testing.T) {
 func TestTailerMixedAuto(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "access.log")
 	appendTo(t, path, "")
-	rec, _, _ := startTestTailer(t, path)
-	time.Sleep(60 * time.Millisecond)
+	rec := startFollowing(t, path)
 	appendTo(t, path, combinedLineFor("/media/c.png", 200))
 	appendTo(t, path, proxyJSONLineFor("/media/j.png", 200))
 	appendTo(t, path, caddyLineFor("/media/k.png", 200))
@@ -181,24 +177,35 @@ func TestTailerMixedAuto(t *testing.T) {
 func TestTailerCaddyFormatSkipsCombined(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "access.log")
 	appendTo(t, path, "")
-	rec, _, _ := startTestTailerFormat(t, path, LogFormatCaddy)
-	time.Sleep(60 * time.Millisecond)
+	rec := startFollowing(t, path, LogFormatCaddy)
 	appendTo(t, path, combinedLineFor("/media/c.png", 200))
 	appendTo(t, path, caddyLineFor("/media/k.png", 200))
 	waitPaths(t, rec, "/media/k.png")
 }
 
+func fileSize(t *testing.T, path string) int64 {
+	t.Helper()
+	fi, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fi.Size()
+}
+
 func TestTailerTruncation(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "access.log")
 	appendTo(t, path, "")
-	rec, _, _ := startTestTailer(t, path)
-	time.Sleep(60 * time.Millisecond)
+	rec := startFollowing(t, path)
 	appendTo(t, path, caddyLineFor("/media/long-name-aaaaaaaaaaaaaaaaaaaa.png", 200))
 	waitPaths(t, rec, "/media/long-name-aaaaaaaaaaaaaaaaaaaa.png")
+	before := fileSize(t, path)
 	if err := os.Truncate(path, 0); err != nil {
 		t.Fatal(err)
 	}
 	appendTo(t, path, caddyLineFor("/media/b.png", 200))
+	if after := fileSize(t, path); after >= before {
+		t.Fatalf("rewritten file (%d bytes) must be smaller than the old offset (%d)", after, before)
+	}
 	waitPaths(t, rec, "/media/long-name-aaaaaaaaaaaaaaaaaaaa.png", "/media/b.png")
 }
 
@@ -227,6 +234,20 @@ func TestTailerStopsOnCancel(t *testing.T) {
 	}
 }
 
+const followingMsg = "agent log tail: following"
+
+// startFollowing starts a tailer and returns once it has opened the file and
+// recorded its start offset, so lines appended afterwards are always read.
+func startFollowing(t *testing.T, path string, f ...LogFormat) *tailRecorder {
+	t.Helper()
+	var format LogFormat
+	if len(f) > 0 {
+		format = f[0]
+	}
+	rec, _ := startTestTailerLog(t, path, format, 0)
+	return rec
+}
+
 // syncBuf is a log sink the tail goroutine and the test can share.
 type syncBuf struct {
 	mu sync.Mutex
@@ -253,6 +274,7 @@ func startTestTailerLog(t *testing.T, path string, f LogFormat, warnAfter int) (
 		poll: 10 * time.Millisecond, warnAfter: warnAfter}
 	tl.start(ctx)
 	t.Cleanup(func() { cancel(); tl.Wait() })
+	waitCount(t, buf, followingMsg, 1)
 	return rec, buf
 }
 
@@ -278,7 +300,6 @@ func TestTailerWarnsOnUnsupportedFormat(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "access.log")
 	appendTo(t, path, "")
 	rec, buf := startTestTailerLog(t, path, "", 5)
-	time.Sleep(60 * time.Millisecond)
 	for range 5 {
 		appendTo(t, path, apacheCommonLine())
 	}
@@ -307,7 +328,6 @@ func TestTailerWarnsAgainAfterRotation(t *testing.T) {
 	path := filepath.Join(dir, "access.log")
 	appendTo(t, path, "")
 	_, buf := startTestTailerLog(t, path, "", 3)
-	time.Sleep(60 * time.Millisecond)
 	for range 3 {
 		appendTo(t, path, "garbage\n")
 	}
@@ -325,7 +345,6 @@ func TestTailerNoWarnOnFilteredLines(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "access.log")
 	appendTo(t, path, "")
 	rec, buf := startTestTailerLog(t, path, "", 5)
-	time.Sleep(60 * time.Millisecond)
 	for range 10 {
 		appendTo(t, path, combinedLineFor("/about", 200)) // valid format, filtered
 	}
@@ -343,7 +362,6 @@ func TestTailerWrongFormatWarns(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "access.log")
 	appendTo(t, path, "")
 	rec, buf := startTestTailerLog(t, path, LogFormatCaddy, 3)
-	time.Sleep(60 * time.Millisecond)
 	for i := range 3 {
 		appendTo(t, path, combinedLineFor("/media/"+strconv.Itoa(i)+".png", 200))
 	}
@@ -351,4 +369,21 @@ func TestTailerWrongFormatWarns(t *testing.T) {
 	if got := rec.paths(); len(got) != 0 {
 		t.Fatalf("no hits expected, got %v", got)
 	}
+}
+
+func TestTailerNoWarnBelowThreshold(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "access.log")
+	appendTo(t, path, "")
+	_, buf := startTestTailerLog(t, path, "", 5)
+	for range 4 { // warnAfter-1
+		appendTo(t, path, "garbage\n")
+	}
+	// No processed-marker exists for unparsed lines, so give the tailer many
+	// poll intervals to read them, then require silence.
+	time.Sleep(20 * 10 * time.Millisecond)
+	if strings.Contains(buf.String(), noFormatMsg) {
+		t.Fatalf("warned below the threshold:\n%s", buf.String())
+	}
+	appendTo(t, path, "garbage\n") // the 5th line crosses it
+	waitCount(t, buf, noFormatMsg, 1)
 }
