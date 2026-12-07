@@ -168,12 +168,15 @@ func TestElementorUnresolvedMediaIsLeftOut(t *testing.T) {
 
 func TestDetectElementorContainerMarker(t *testing.T) {
 	for in, want := range map[string]bool{
-		`<p>Book an e-consultation or sign the e-contract</p>`: false,
-		`<p>we love e-con tent</p>`:                            false,
-		`<div class="e-con e-parent" data-id="1">x</div>`:      true,
-		`<div class="foo e-con">x</div>`:                       true,
-		`<div class='e-con'>x</div>`:                           true,
-		`<div class="e-con-boxed">x</div>`:                     true,
+		`<p>Book an e-consultation or sign the e-contract</p>`:  false,
+		`<p>we love e-con tent</p>`:                             false,
+		`<p>Support for single-parent families, e-con-full</p>`: false,
+		`<div class="e-parent">x</div>`:                         true,
+		`<div class="x e-con-full">x</div>`:                     true,
+		`<div class="e-con e-parent" data-id="1">x</div>`:       true,
+		`<div class="foo e-con">x</div>`:                        true,
+		`<div class='e-con'>x</div>`:                            true,
+		`<div class="e-con-boxed">x</div>`:                      true,
 	} {
 		got := false
 		for _, b := range DetectBuilders(in) {
