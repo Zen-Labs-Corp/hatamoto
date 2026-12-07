@@ -1,6 +1,6 @@
 # Static site published by Hatamoto: /srv/site/public is served from disk.
 # Islands and the admin live on live.example.com, which is passed to Hatamoto on 127.0.0.1:8090.
-# Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
+# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
 <VirtualHost *:80>
 	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
 	# SSLEngine on
@@ -25,8 +25,8 @@
 	DirectoryIndex index.html
 	ErrorDocument 404 /404.html
 	RewriteEngine On
-	RewriteRule ^/_redirects$ - [R=404,L]
-	RewriteRule ^/\.hatamoto-static\.json$ - [R=404,L]
+	RewriteRule ^/+_redirects$ - [R=404,L]
+	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/promo$ https://example.com/offers?src=old [R=302,L]
 	RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)/amp$ /articles/$1 [R=301,L]
@@ -49,10 +49,15 @@
 	#   </VirtualHost>
 	ServerName live.example.com
 	ProxyPreserveHost On
+	ProxyAddHeaders Off
+	RequestHeader unset X-Forwarded-Host
+	RequestHeader unset X-Real-IP
+	RequestHeader unset Forwarded
+	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
 	LimitRequestBody 15728640
 	<Location /admin/>
 		LimitRequestBody 314572800
 	</Location>
-	ProxyPass / http://127.0.0.1:8090/ flushpackets=on
+	ProxyPass / http://127.0.0.1:8090/ flushpackets=on nocanon
 </VirtualHost>

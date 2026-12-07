@@ -195,6 +195,9 @@ func TestGenerateRejectsUnsafeValues(t *testing.T) {
 		"site path":       func(in *Input) { in.Site = "https://example.com/x" },
 		"site scheme":     func(in *Input) { in.Site = "ftp://example.com" },
 		"site host":       func(in *Input) { in.Site = "https://exa mple.com" },
+		"site port 0":     func(in *Input) { in.Site = "https://example.com:0" },
+		"site port big":   func(in *Input) { in.Site = "https://example.com:65536" },
+		"live port 0":     func(in *Input) { in.Live = "https://live.example.com:0" },
 		"live host":       func(in *Input) { in.Live = "https://live.example.com;x" },
 		"header quote":    func(in *Input) { in.Headers = []Header{{"X-A", `a"b`}} },
 		"header var":      func(in *Input) { in.Headers = []Header{{"X-A", "${x}"}} },
@@ -401,5 +404,176 @@ func TestApacheTLSNoteUsesSeparateRedirectVhost(t *testing.T) {
 		if !strings.Contains(got.Apache, want) {
 			t.Errorf("TLS note lacks %q:\n%s", want, got.Apache)
 		}
+	}
+}
+
+func TestApacheHiddenFilesCoverDoubleSlash(t *testing.T) {
+	t.Parallel()
+	for name, in := range map[string]Input{"same host": sameHostInput(), "live origin": liveOriginInput()} {
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			`RewriteRule ^/+_redirects$ - [R=404,L]`,
+			`RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]`,
+			"Apache 2.4.39 or newer",
+		} {
+			if !strings.Contains(out.Apache, want) {
+				t.Errorf("%s: missing %q", name, want)
+			}
+		}
+		if strings.Contains(out.Apache, "RewriteRule ^/_redirects$") {
+			t.Errorf("%s: single-slash hidden rule left", name)
+		}
+	}
+}
+
+func TestApacheListenForCustomPort(t *testing.T) {
+	t.Parallel()
+	gen := func(site, live string) string {
+		in := sameHostInput()
+		in.Site, in.Live = site, live
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Apache
+	}
+	if out := gen("https://example.com", ""); strings.Contains(out, "Listen") {
+		t.Error("default port emitted a Listen line")
+	}
+	out := gen("https://example.com:8443", "")
+	if n := strings.Count(out, "\nListen 8443\n"); n != 1 {
+		t.Errorf("Listen 8443 count = %d, want 1", n)
+	}
+	if strings.Index(out, "Listen 8443") > strings.Index(out, "<VirtualHost") {
+		t.Error("Listen comes after the first <VirtualHost")
+	}
+	if want := "duplicate listeners.\nListen 8443\n"; !strings.Contains(out, want) {
+		t.Errorf("Listen 8443 lacks the remove-duplicates comment right above it\n%s", out)
+	}
+	if n := strings.Count(gen("https://example.com:8443", "https://live.example.com:8443"), "\nListen 8443\n"); n != 1 {
+		t.Errorf("shared port: Listen 8443 count = %d, want 1", n)
+	}
+	out = gen("https://example.com:8443", "https://live.example.com:8080")
+	if !strings.Contains(out, "\nListen 8443\n") || !strings.Contains(out, "\nListen 8080\n") {
+		t.Errorf("two ports: want both Listen lines\n%s", out)
+	}
+	if out := gen("https://example.com:443", ""); strings.Contains(out, "Listen") {
+		t.Error("port 443 emitted a Listen line")
+	}
+}
+
+func TestApacheDirectoryEscapesGlob(t *testing.T) {
+	t.Parallel()
+	in := sameHostInput()
+	in.Root = "/srv/a[b]*?c"
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<Directory /srv/a[[]b][*][?]c>", "DocumentRoot /srv/a[b]*?c"} {
+		if !strings.Contains(out.Apache, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	in.Root = "/srv/site/public"
+	out, err = Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.Apache, "<Directory /srv/site/public>") {
+		t.Error("plain root changed")
+	}
+}
+
+func TestApacheForwardedHeaders(t *testing.T) {
+	t.Parallel()
+	for name, in := range map[string]Input{"same host": sameHostInput(), "live origin": liveOriginInput()} {
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			"ProxyAddHeaders Off",
+			"RequestHeader unset X-Forwarded-Host",
+			"RequestHeader unset X-Real-IP",
+			"RequestHeader unset Forwarded",
+			`RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"`,
+		} {
+			if n := strings.Count(out.Apache, want); n != 1 {
+				t.Errorf("%s: %q count = %d, want 1", name, want, n)
+			}
+		}
+		for _, bad := range []string{"RequestHeader set X-Forwarded-Host", "RequestHeader add X-Forwarded-Host", "RequestHeader append X-Forwarded-Host"} {
+			if strings.Contains(out.Apache, bad) {
+				t.Errorf("%s: contains %q", name, bad)
+			}
+		}
+	}
+}
+
+func TestApacheProxiedPathsBeforeWildcardRedirects(t *testing.T) {
+	t.Parallel()
+	in := sameHostInput()
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := out.Apache
+	first, last := strings.Index(a, "^/old-page$"), strings.Index(a, "RewriteRule ^/blog/")
+	if first < 0 || last < 0 {
+		t.Fatalf("redirect rules missing:\n%s", a)
+	}
+	for _, m := range []string{
+		"RewriteRule ^/admin/ - [L]", "RewriteRule ^/api/ - [L]", "RewriteRule ^/[^/]+/search$ - [L]",
+		`RewriteRule ^/\.well-known/`, "hm_theme_preview",
+	} {
+		if i := strings.Index(a, m); i < first || i > last {
+			t.Errorf("%q at %d, want between the exact redirects (%d) and the wildcard ones (%d)", m, i, first, last)
+		}
+	}
+	proxied := 0
+	for _, p := range in.Proxy {
+		if !p.Fallback {
+			proxied++
+		}
+	}
+	if n := strings.Count(a, " - [L]"); n != proxied {
+		t.Errorf("%d pass-through rules, want one per ProxyPass path (%d)", n, proxied)
+	}
+}
+
+func TestApacheProxyKeepsRawPath(t *testing.T) {
+	t.Parallel()
+	out, err := Generate(sameHostInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := out.Apache
+	if strings.Contains(a, "%{REQUEST_URI} [P") || strings.Contains(a, "[P,L]") {
+		t.Errorf("a [P] rule takes the decoded path:\n%s", a)
+	}
+	// the theme preview plus the fallback prefixes (.well-known, fonts, media, theme)
+	if n, c := strings.Count(a, "[P,NE,L]"), strings.Count(a, "RewriteCond %{THE_REQUEST}"); n != 5 || c != n {
+		t.Errorf("[P,NE,L] rules = %d, THE_REQUEST conditions = %d, want 5 each", n, c)
+	}
+	for _, l := range strings.Split(a, "\n") {
+		// Exact paths go without nocanon: with a query string mod_proxy cannot match
+		// the raw URI against ^(/search)$ and logs AH01136 on every request.
+		if strings.HasPrefix(l, "\tProxyPass ") && !strings.HasSuffix(l, " nocanon") {
+			t.Errorf("ProxyPass line without nocanon: %q", l)
+		}
+		if strings.HasPrefix(l, "\tProxyPassMatch ") && strings.Contains(l, "nocanon") {
+			t.Errorf("exact-path ProxyPassMatch carries nocanon: %q", l)
+		}
+	}
+	live, err := Generate(liveOriginInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "ProxyPass / http://127.0.0.1:8090/ flushpackets=on nocanon"; !strings.Contains(live.Apache, want) {
+		t.Errorf("missing %q", want)
 	}
 }

@@ -188,15 +188,21 @@ func TestApacheRedirects(t *testing.T) {
 		{"/old", "/new", 301},
 		{"/gone", "/x", 410},
 	})
-	want := []string{
+	wantExact := []string{
 		`RewriteRule ^/pct$ /a\%20b [R=301,NE,L]`,
 		`RewriteRule ^/café$ /coffee [R=301,L]`,
 		`RewriteRule ^/old$ /new [R=301,L]`,
+	}
+	wantWild := []string{
 		`RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)$ /b/$1 [R=302,L]`,
 		`# skipped: /a%20b /spaced 301`,
 		`# skipped: /gone /x 410`,
 	}
-	if got := apacheRedirects(rules); !reflect.DeepEqual(got, want) {
-		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	exact, wild := apacheRedirects(rules)
+	if !reflect.DeepEqual(exact, wantExact) {
+		t.Errorf("exact: got\n%s\nwant\n%s", strings.Join(exact, "\n"), strings.Join(wantExact, "\n"))
+	}
+	if !reflect.DeepEqual(wild, wantWild) {
+		t.Errorf("wild: got\n%s\nwant\n%s", strings.Join(wild, "\n"), strings.Join(wantWild, "\n"))
 	}
 }

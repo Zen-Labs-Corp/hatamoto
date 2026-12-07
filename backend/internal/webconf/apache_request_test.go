@@ -1,0 +1,139 @@
+package webconf
+
+import (
+	"os/exec"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+// requestProbe waits for httpd, sends each path as a raw HTTP/1.0 request
+// (a client library would normalise the path first) and prints
+// "<path> <status>". No single quotes: it sits inside sh -c '...'.
+const requestProbe = `
+use IO::Socket::INET;
+my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/x", "/api/x", "//_redirects");
+for my $p (@paths) {
+	my $s;
+	for (1..50) { $s = IO::Socket::INET->new(PeerAddr => q{127.0.0.1:8080}) and last; select(undef, undef, undef, 0.2); }
+	die qq{httpd not up\n} unless $s;
+	print $s qq{GET $p HTTP/1.0\r\nHost: example.com\r\nX-Forwarded-Host: evil.example.com\r\nX-Forwarded-For: 192.0.2.1\r\n\r\n};
+	my $status = <$s> // q{};
+	$status =~ s/^\S+\s+(\d+).*$/$1/s;
+	print qq{$p $status\n};
+	close $s;
+}
+`
+
+// waitForLastUpstreamLine polls up to 10s for the stub's log line of the last
+// proxied probe (/api/x): the stub logs after it has answered, so the line can
+// trail the probe's own output.
+const waitForLastUpstreamLine = `i=0; while ! grep -q "GET /api/x " /tmp/up.log 2>/dev/null; do i=$((i+1)); [ $i -gt 100 ] && break; sleep 0.1; done`
+
+// TestApacheRequests starts the generated vhost in a container with a stub
+// Hatamoto (a second vhost that logs the request line and the forwarded
+// headers) and sends raw requests: what httpd -t cannot show.
+func TestApacheRequests(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("docker"); err != nil {
+		t.Skip("no docker on PATH")
+	}
+	if testing.Short() {
+		t.Skip("docker run skipped in -short mode")
+	}
+	if _, err := dockerRun(30*time.Second, "", "image", "inspect", apacheDockerImage); err != nil {
+		if out, err := dockerRun(120*time.Second, "", "pull", apacheDockerImage); err != nil {
+			t.Skipf("docker cannot provide %s: %v\n%s", apacheDockerImage, err, out)
+		}
+	}
+
+	const root = "/srv/hm/si*te" // a glob character in the root
+	in := sameHostInput()
+	in.Root, in.Upstream = root, "127.0.0.1:8091"
+	// A wildcard redirect over a proxied path: the proxy must win.
+	in.Redirects = append(in.Redirects, Redirect{From: "/api/*", To: "/elsewhere/:splat", Status: 301})
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The stub goes after the wrapper: its loopback rewrite only covers out.Apache.
+	conf := apacheWrapper("/usr/local/apache2", "/usr/local/apache2/modules", "/tmp", out.Apache, 8080) +
+		"User daemon\nGroup daemon\n<Directory />\n\tRequire all denied\n</Directory>\n" +
+		"<IfModule !log_config_module>\nLoadModule log_config_module /usr/local/apache2/modules/mod_log_config.so\n</IfModule>\n" +
+		"Listen 127.0.0.1:8091\n<VirtualHost 127.0.0.1:8091>\n\tDocumentRoot /tmp\n" +
+		"\tCustomLog /tmp/up.log \"%r|XFH=%{X-Forwarded-Host}i|XFF=%{X-Forwarded-For}i\"\n</VirtualHost>\n"
+	script := "mkdir -p '" + root + "' && echo ok > '" + root + "/index.html' && cat > /tmp/hm.conf && " +
+		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && " + waitForLastUpstreamLine + " && echo '--- up.log' && cat /tmp/up.log"
+
+	// --rm does not survive a killed docker client, and a confined docker cannot
+	// write a --cidfile: tag the container with a label unique to this run and
+	// remove the ids that label resolves to.
+	label := "hm-apache-request-test=" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	t.Cleanup(func() {
+		ids, err := exec.Command("docker", "ps", "-aq", "--filter", "label="+label).Output()
+		if err != nil {
+			return
+		}
+		for _, id := range strings.Fields(string(ids)) {
+			_ = exec.Command("docker", "rm", "-f", id).Run()
+		}
+	})
+	res, err := dockerRun(90*time.Second, conf, "run", "--rm", "-i", "--label", label, "--network", "none",
+		apacheDockerImage, "sh", "-c", script)
+	if err != nil {
+		t.Fatalf("docker run: %v\n%s", err, res)
+	}
+	got := string(res)
+	status, upLog, ok := strings.Cut(got, "--- up.log\n")
+	if !ok {
+		t.Fatalf("no up.log in output:\n%s", got)
+	}
+	fail := func(format string, args ...any) {
+		t.Helper()
+		t.Errorf(format+"\n--- docker output:\n%s", append(args, got)...)
+	}
+
+	// Item 1: the raw path reaches Hatamoto, not %253F and not a 403.
+	for _, want := range []string{"GET /media/a%3Fb%25c ", "GET /api/a%3Fb%25c?q=1 ", "GET /x%3Fy?hm_theme_preview=1 "} {
+		if !strings.Contains(upLog, want) {
+			fail("up.log lacks %q", want)
+		}
+	}
+	// Item 2: a client-sent X-Forwarded-Host never arrives, X-Forwarded-For is appended to.
+	lines := strings.Split(strings.TrimSpace(upLog), "\n")
+	for _, l := range lines {
+		if !strings.Contains(l, "|XFH=-|") {
+			fail("up.log line carries X-Forwarded-Host: %q", l)
+		}
+		_, xff, _ := strings.Cut(l, "|XFF=")
+		if !strings.HasPrefix(xff, "192.0.2.1, ") || strings.HasSuffix(xff, ", ") {
+			fail("up.log line: X-Forwarded-For does not append the client address: %q", l)
+		}
+	}
+	// Item 3: a wildcard redirect does not shadow a proxied path.
+	if s := probeStatus(status, "/api/x"); s == "301" || s == "" {
+		fail("/api/x status %q, want a proxied answer", s)
+	}
+	if !strings.Contains(upLog, "GET /api/x ") {
+		fail("up.log lacks GET /api/x")
+	}
+	// Item 5: a root containing * is served as is.
+	if s := probeStatus(status, "/"); s != "200" {
+		fail("/ status %q, want 200", s)
+	}
+	// Item 6: a doubled slash does not expose the hidden file.
+	if s := probeStatus(status, "//_redirects"); s != "404" {
+		fail("//_redirects status %q, want 404", s)
+	}
+}
+
+// probeStatus is the status the probe printed for path, "" when absent.
+func probeStatus(output, path string) string {
+	for _, l := range strings.Split(output, "\n") {
+		if p, s, ok := strings.Cut(strings.TrimSpace(l), " "); ok && p == path {
+			return s
+		}
+	}
+	return ""
+}

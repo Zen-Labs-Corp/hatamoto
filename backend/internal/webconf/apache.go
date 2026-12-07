@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"hatamoto.dev/core/internal/statichost"
 )
 
 // tlsNote is the comment for HTTPS: the rules below must sit in the *:443 vhost,
@@ -22,6 +24,35 @@ func tlsNote(w func(string, ...any), name string) {
 	w("\t#   </VirtualHost>")
 }
 
+// apacheDirPath escapes a path for <Directory>, which Apache matches with
+// fnmatch: /srv/site* would also open /srv/site-old. A bracket is the escape
+// that works there; a backslash makes Apache compare the text literally and
+// deny the folder.
+func apacheDirPath(p string) string {
+	var b strings.Builder
+	for _, r := range p {
+		switch r {
+		case '*', '?', '[':
+			b.WriteString("[" + string(r) + "]")
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// apacheProxyPattern is the mod_rewrite pattern of the path a ProxyPass line maps.
+func apacheProxyPattern(p statichost.ProxyPath) string {
+	switch {
+	case p.Locale:
+		return "^/[^/]+" + regexp.QuoteMeta(p.Path) + "$"
+	case p.Prefix:
+		return "^" + regexp.QuoteMeta(p.Path)
+	default:
+		return "^" + regexp.QuoteMeta(p.Path) + "$"
+	}
+}
+
 // apache renders Apache 2.4 virtual hosts. mod_rewrite runs before ProxyPass in
 // a virtual host, so the redirects, the preview and the file-first paths are
 // RewriteRules, and the plain proxy paths follow as ProxyPass lines.
@@ -38,9 +69,25 @@ func apache(in Input, rules []rule) string {
 	}
 	proxyHeaders := func() {
 		w("\tProxyPreserveHost On")
+		// mod_proxy would add X-Forwarded-Host on plain HTTP too, and Hatamoto reads
+		// it as "behind TLS"; Host and X-Forwarded-Proto say all it needs. The
+		// forwarded headers are set here, never taken from the client.
+		w("\tProxyAddHeaders Off")
+		w("\tRequestHeader unset X-Forwarded-Host")
+		// Hatamoto falls back to these when X-Forwarded-For has no untrusted hop.
+		w("\tRequestHeader unset X-Real-IP")
+		w("\tRequestHeader unset Forwarded")
+		w("\tRequestHeader append X-Forwarded-For \"expr=%%{REMOTE_ADDR}\"")
 		w("\tRequestHeader set X-Forwarded-Proto \"expr=%%{REQUEST_SCHEME}\"")
 	}
 	upstream := "http://" + in.Upstream
+	// rawPath is the last condition of every [P] rule: %{REQUEST_URI} is decoded, so
+	// %3F and %25 would reach Hatamoto as ? and % (and Apache 2.4.60+ refuses a ?
+	// from a decoded path). THE_REQUEST has the path as the client sent it, origin
+	// or absolute form; NE keeps mod_proxy from encoding it again (proxy-nocanon).
+	rawPath := func() {
+		w("\tRewriteCond %%{THE_REQUEST} \"^\\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\\s]*)\"")
+	}
 
 	w("# Static site published by Hatamoto: %s is served from disk.", in.Root)
 	if in.Live == "" {
@@ -48,13 +95,28 @@ func apache(in Input, rules []rule) string {
 	} else {
 		w("# Islands and the admin live on %s, which is passed to Hatamoto on %s.", hostOf(in.Live), in.Upstream)
 	}
-	w("# Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
+	w("# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
 	name, port := nginxListen(in.Site)
+	lname, lport := "", ""
+	if in.Live != "" {
+		lname, lport = nginxListen(in.Live)
+	}
+	// Distributions listen on 80 and 443 already, and a second Listen on the same
+	// port stops Apache; any other port needs its own line or the vhost is unreachable.
+	seen := map[string]bool{}
+	for _, p := range []string{port, lport} {
+		if p == "" || p == "80" || p == "443" || seen[p] {
+			continue
+		}
+		seen[p] = true
+		w("# Remove any existing \"Listen %s\" (ports.conf or another vhost file): Apache refuses duplicate listeners.", p)
+		w("Listen %s", p)
+	}
 	w("<VirtualHost *:%s>", port)
 	tlsNote(w, name)
 	w("\tServerName %s", name)
 	w("\tDocumentRoot %s", in.Root)
-	w("\t<Directory %s>", in.Root)
+	w("\t<Directory %s>", apacheDirPath(in.Root))
 	w("\t\tRequire all granted")
 	w("\t\tAllowOverride None")
 	w("\t\tOptions -Indexes")
@@ -72,36 +134,56 @@ func apache(in Input, rules []rule) string {
 		proxyHeaders()
 	}
 	w("\tRewriteEngine On")
+	// ^/+: before Apache 2.4.39 a request for //_redirects kept both slashes in
+	// the vhost and slipped past a ^/_redirects$ rule (the file was still served).
 	for _, f := range hiddenFiles {
-		w("\tRewriteRule ^%s$ - [R=404,L]", regexp.QuoteMeta(f))
+		w("\tRewriteRule ^/+%s$ - [R=404,L]", regexp.QuoteMeta(strings.TrimPrefix(f, "/")))
 	}
-	for _, l := range apacheRedirects(rules) {
+	exact, wild := apacheRedirects(rules)
+	for _, l := range exact {
 		w("\t%s", l)
 	}
 	if in.Live == "" {
 		// A theme preview is a query or a cookie on any page: pass it to Hatamoto.
 		w("\tRewriteCond %%{QUERY_STRING} (^|&)%s=[^&] [OR]", previewName)
 		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;]", previewName)
-		w("\tRewriteRule ^ %s%%{REQUEST_URI} [P,L]", upstream)
+		rawPath()
+		w("\tRewriteRule ^ %s%%1 [P,NE,L]", upstream)
 		for _, p := range in.Proxy {
 			if p.Fallback { // the file when the folder has it, else Hatamoto
 				w("\tRewriteCond %%{DOCUMENT_ROOT}%%{REQUEST_URI} !-f")
-				w("\tRewriteRule ^%s %s%%{REQUEST_URI} [P,L]", regexp.QuoteMeta(p.Path), upstream)
+				rawPath()
+				w("\tRewriteRule ^%s %s%%1 [P,NE,L]", regexp.QuoteMeta(p.Path), upstream)
 			}
 		}
+		// Stop rewriting on the ProxyPass paths, so that a wildcard redirect below
+		// cannot take them (nginx and Caddy match them first too).
+		for _, p := range in.Proxy {
+			if !p.Fallback {
+				w("\tRewriteRule %s - [L]", apacheProxyPattern(p))
+			}
+		}
+	}
+	for _, l := range wild {
+		w("\t%s", l)
+	}
+	if in.Live == "" {
 		for _, p := range in.Proxy {
 			if p.Fallback {
 				continue
 			}
-			stream := ""
+			// nocanon passes a prefix path as sent. Exact paths go without it: mod_proxy
+			// then matches the pattern against the raw URI with its query string, misses
+			// ^(/search)$ on /search?q=x and logs AH01136 on every such request.
+			stream, raw := "", " nocanon"
 			if strings.HasPrefix(p.Path, "/mcp") { // MCP answers with a stream
-				stream = " flushpackets=on"
+				stream, raw = " flushpackets=on", " flushpackets=on nocanon"
 			}
 			switch {
 			case p.Locale:
 				w("\tProxyPassMatch ^(/[^/]+%s)$ %s$1%s", regexp.QuoteMeta(p.Path), upstream, stream)
 			case p.Prefix:
-				w("\tProxyPass %s %s%s%s", p.Path, upstream, p.Path, stream)
+				w("\tProxyPass %s %s%s%s", p.Path, upstream, p.Path, raw)
 			default:
 				w("\tProxyPassMatch ^(%s)$ %s$1%s", regexp.QuoteMeta(p.Path), upstream, stream)
 			}
@@ -113,7 +195,6 @@ func apache(in Input, rules []rule) string {
 	w("</VirtualHost>")
 
 	if in.Live != "" {
-		lname, lport := nginxListen(in.Live)
 		w("")
 		w("<VirtualHost *:%s>", lport)
 		tlsNote(w, lname)
@@ -123,7 +204,7 @@ func apache(in Input, rules []rule) string {
 			w("\tLimitRequestBody %d", in.MaxBodyMB<<20)
 		}
 		adminLimit()
-		w("\tProxyPass / %s/ flushpackets=on", upstream)
+		w("\tProxyPass / %s/ flushpackets=on nocanon", upstream)
 		w("</VirtualHost>")
 	}
 	return b.String()

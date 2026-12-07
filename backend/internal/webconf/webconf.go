@@ -139,8 +139,8 @@ func splitOrigin(o string) (scheme, hostport string, err error) {
 		return "", "", errors.New("unsupported host")
 	}
 	if p := u.Port(); p != "" {
-		if _, err := strconv.ParseUint(p, 10, 16); err != nil {
-			return "", "", err
+		if n, err := strconv.ParseUint(p, 10, 16); err != nil || n == 0 {
+			return "", "", errors.New("port out of range")
 		}
 	}
 	return u.Scheme, u.Host, nil
