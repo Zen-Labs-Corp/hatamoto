@@ -18,10 +18,11 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/platformimport"
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 func init() {
-	areaPages["importplatform"] = []string{"import/platform-source", "import/platform-scan"}
+	areaPages["importplatform"] = []string{"import/platform-source", "import/platform-scan", "import/platform-progress", "import/platform-report"}
 }
 
 // pfID is the id of a platform run fixture (fixedID stops at 9).
@@ -56,6 +57,25 @@ func platformRuns() map[uuid.UUID]*importjob.Run {
 		NeedsAuthor: true, Tags: 27, Images: 1340, OldAddresses: 205, AddressExample: "/p/{slug}",
 		KeptAsIs:    []string{"slugs", "publish dates", "excerpts", "subtitles as excerpts", "access levels"},
 		NotImported: []platformimport.Skipped{{What: "comments", Note: "not part of this import"}, {What: "stats", Count: 12}, {What: "member list", Count: 1, Note: "see the membership plugin"}}}
+	// A scan in progress, an import in progress, a finished import and a failed one.
+	sc := add(5, platformimport.SourceFeed, "notes.xml", importjob.StatusScanning, 10*time.Minute)
+	sc.Phase = "inspect"
+	rn := add(6, platformimport.SourceSubstack, "roast-ledger-export.zip", importjob.StatusRunning, 5*time.Minute)
+	rn.Phase, rn.PhaseIndex, rn.Platform = "content", 5, runs[pfID(4)].Platform
+	rn.Progress = []string{"06:02:01 media: start", "06:04:09 content: start"}
+	dn := add(7, platformimport.SourceSubstack, "roast-ledger-export.zip", importjob.StatusCompleted, 4*time.Hour)
+	dn.Platform = runs[pfID(4)].Platform
+	dn.PlatformResult = &platformimport.Result{RunID: dn.ID, Report: dn.Platform, Created: 213, Updated: 0, Failed: 1, Authors: 0, Terms: 27, MediaImported: 1338, MediaReused: 1,
+		MediaFailed: []platformimport.FailedImage{{URL: "https://cdn.example.test/img/missing.png", Err: "HTTP 404"}},
+		Redirects:   205, URLConflicts: []wpimport.URLConflict{{URL: "/about", Target: "/about-2", Reason: "a live page answers at /about"}},
+		Audit:    &wpimport.AuditResult{Checked: 205, OK: 100, Redirected: 104, Failures: []wpimport.AuditFailure{{URL: "/p/gone-post", Status: 404, Reason: "answers 404"}}},
+		Errors:   []wpimport.ItemError{{Kind: "post", ID: "1007", Title: "Broken post", Err: "slug is taken"}},
+		Warnings: []string{"Members note: tier name \"!!!\" is not a usable tier name and was left out"}}
+	dn.Redirects = []importjob.RedirectRow{{From: "/p/first-roast", To: "/2024/first-roast", Code: 301}}
+	fl := add(8, platformimport.SourceGhost, "export.json", importjob.StatusFailed, 6*time.Hour)
+	fl.Error, fl.NeedsCredentials = "images: connection reset", true
+	fl.Platform = runs[pfID(3)].Platform
+	fl.PlatformResult = &platformimport.Result{RunID: fl.ID, Report: fl.Platform, Created: 4, Failed: 1}
 	return runs
 }
 
@@ -97,6 +117,10 @@ func TestPlatformImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"source", "/admin/settings/import/platforms"},
 		{"scan", "/admin/settings/import/ghost/" + pfID(3).String()},
 		{"scan-author", "/admin/settings/import/substack/" + pfID(4).String()},
+		{"scanning", "/admin/settings/import/feed/" + pfID(5).String()},
+		{"running", "/admin/settings/import/substack/" + pfID(6).String()},
+		{"report", "/admin/settings/import/substack/" + pfID(7).String()},
+		{"report-failed", "/admin/settings/import/ghost/" + pfID(8).String()},
 	}
 	for _, p := range pages {
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
@@ -266,5 +290,96 @@ func TestPlatformReportDownloads(t *testing.T) {
 	}
 	if rec := g.do("GET", "/admin/settings/import/ghost/"+pfID(1).String()+"/report.json", "owner-token", nil, nil); rec.Code != http.StatusNotFound {
 		t.Errorf("run without a report or of another source: %d", rec.Code)
+	}
+}
+
+func TestEveryPlatformPhaseHasALabel(t *testing.T) {
+	t.Parallel()
+	for _, p := range importjob.PlatformPhases {
+		if platformPhaseLabels[p] == "" {
+			t.Errorf("phase %q has no label", p)
+		}
+	}
+}
+
+func TestPlatformRunPagesByState(t *testing.T) {
+	g, _ := platformRig(t)
+	page := func(source string, n int, query string) string {
+		return g.do("GET", "/admin/settings/import/"+source+"/"+pfID(n).String()+query, "owner-token", nil, nil).Body.String()
+	}
+	body := page("substack", 6, "")
+	for _, want := range []string{`<noscript><meta http-equiv="refresh" content="3"></noscript>`, `hx-trigger="every 3s"`, "hm-tracker", "Importing your posts", "Posts and pages: in progress",
+		`action="/admin/settings/import/substack/` + pfID(6).String() + `/cancel"`, "Stop the import"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("running page lacks %q", want)
+		}
+	}
+	if !strings.Contains(page("feed", 5, ""), "Now: Checking the site.") {
+		t.Error("the scanning callout keeps the live phase")
+	}
+	body = page("substack", 7, "")
+	for _, want := range []string{"https://cdn.example.test/img/missing.png", `href="/p/gone-post"`, `href="/p/first-roast"`, "slug is taken", "205 old addresses checked.", "Import another file", "URL check"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	if strings.Contains(body, `/resume" enctype`) || strings.Contains(body, "http-equiv") {
+		t.Error("a finished report offers resume or refreshes")
+	}
+	// A failed run with its file gone asks for the file again.
+	body = page("ghost", 8, "")
+	if !strings.Contains(body, `name="export"`) || !strings.Contains(body, "Resume the import") || !strings.Contains(body, "images: connection reset") {
+		t.Error("failed report: resume form")
+	}
+	// A poll that finds the run in another state moves the page; a poll in the same state answers the fragment.
+	rec := g.do("GET", "/admin/settings/import/substack/"+pfID(7).String()+"?poll=running", "owner-token", nil, map[string]string{"HX-Request": "true", "HX-Target": "import-progress"})
+	if rec.Header().Get("HX-Redirect") != "/admin/settings/import/substack/"+pfID(7).String() {
+		t.Errorf("poll of a finished run: %d %v", rec.Code, rec.Header())
+	}
+	rec = g.do("GET", "/admin/settings/import/substack/"+pfID(6).String()+"?poll=running", "owner-token", nil, map[string]string{"HX-Request": "true", "HX-Target": "import-progress"})
+	if rec.Code != 200 || rec.Header().Get("HX-Redirect") != "" || strings.Contains(rec.Body.String(), "<html") {
+		t.Errorf("poll of a running run answers the fragment: %d", rec.Code)
+	}
+}
+
+func TestPlatformCancel(t *testing.T) {
+	g, f := platformRig(t)
+	target := "/admin/settings/import/substack/" + pfID(6).String() + "/cancel"
+	if rec := g.do("POST", target, "owner-token", url.Values{}, nil); rec.Code != http.StatusSeeOther || f.cancels != 1 || rec.Header().Get("Location") != "/admin/settings/import/substack/"+pfID(6).String() {
+		t.Errorf("cancel: %d %d %s", rec.Code, f.cancels, rec.Header().Get("Location"))
+	}
+	if rec := g.do("POST", target, "editor-token", url.Values{}, nil); rec.Code != http.StatusForbidden || f.cancels != 1 {
+		t.Errorf("editor cancel: %d", rec.Code)
+	}
+	// A run of another source, or a WordPress run, is never cancelled through this route.
+	if rec := g.do("POST", "/admin/settings/import/feed/"+pfID(6).String()+"/cancel", "owner-token", url.Values{}, nil); rec.Code != http.StatusNotFound || f.cancels != 1 {
+		t.Errorf("wrong source: %d", rec.Code)
+	}
+}
+
+func TestPlatformResume(t *testing.T) {
+	g, f := platformRig(t)
+	target := "/admin/settings/import/ghost/" + pfID(8).String() + "/resume"
+	// The same kind of file goes on to Resume, with the file.
+	const ghostJSON = `{"db":[{"meta":{},"data":{"posts":[]}}]}`
+	rec := platformUpload(g, target, "owner-token", "export", "export.json", []byte(ghostJSON))
+	if rec.Code != http.StatusSeeOther || len(f.resumed) != 1 || f.resumed[0] == nil || f.resumed[0].WXRName != "export.json" || f.resumed[0].Platform != platformimport.SourceGhost {
+		t.Fatalf("resume: %d %+v", rec.Code, f.resumed)
+	}
+	// Another kind of file, a member list, or no file at all (the file is gone) is a field error.
+	for name, c := range map[string]struct {
+		file, data, want string
+	}{
+		"other kind": {"notes.xml", platformFeedFile, "not the same kind of file"},
+		"members":    {"members.csv", platformMembers, "Member lists are imported by your membership plugin."},
+		"no file":    {"", "", "Upload the same export file again."},
+	} {
+		rec := platformUpload(g, target, "owner-token", "export", c.file, []byte(c.data))
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), c.want) {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+	}
+	if len(f.resumed) != 1 {
+		t.Errorf("Resume was called %d times", len(f.resumed))
 	}
 }
