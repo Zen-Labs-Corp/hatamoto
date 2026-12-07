@@ -314,11 +314,15 @@ func TestTailerWarnsOnUnsupportedFormat(t *testing.T) {
 	waitPaths(t, rec, "/media/sync.png")
 	waitCount(t, buf, noFormatMsg, 1) // latched
 
+	before := fileSize(t, path)
 	if err := os.Truncate(path, 0); err != nil {
 		t.Fatal(err)
 	}
 	for range 6 {
 		appendTo(t, path, apacheCommonLine())
+	}
+	if after := fileSize(t, path); after >= before {
+		t.Fatalf("rewritten file (%d bytes) must be smaller than the old offset (%d)", after, before)
 	}
 	waitCount(t, buf, noFormatMsg, 2) // reset on truncation
 }
@@ -386,4 +390,7 @@ func TestTailerNoWarnBelowThreshold(t *testing.T) {
 	}
 	appendTo(t, path, "garbage\n") // the 5th line crosses it
 	waitCount(t, buf, noFormatMsg, 1)
+	if want := "agent log tail: " + path + ": 5 lines read, 5 skipped"; !strings.Contains(buf.String(), want) {
+		t.Fatalf("missing %q in\n%s", want, buf.String())
+	}
 }
