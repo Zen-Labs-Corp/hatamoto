@@ -153,6 +153,13 @@ func (f *diviFlattener) flat(n *diviNode) {
 	case "et_pb_contact_form":
 		f.res.Divi++
 		f.form(n)
+		// What follows a tag cut inside the form hangs on the form.
+		f.block(n.Inner)
+		for _, k := range n.Kids {
+			if k.Name == "" {
+				f.flat(k)
+			}
+		}
 		return
 	}
 	f.res.Divi++

@@ -47,6 +47,10 @@ func TestConvertDiviLimits(t *testing.T) {
 	if strings.Contains(c.HTML, "[et_pb_") || !strings.Contains(c.HTML, "kept tail") || !slices.Contains(c.Dropped, "Divi (too many shortcodes)") {
 		t.Errorf("tag cap: %v %.80s", c.Dropped, c.HTML)
 	}
+	c = Convert(`[et_pb_contact_form title="x"]`+strings.Repeat(`[et_pb_contact_field field_id="a" field_type="input"/]`, maxDiviTags)+"tail after cap", true)
+	if !strings.Contains(c.HTML, "tail after cap") || strings.Contains(c.HTML, "[et_pb_") {
+		t.Errorf("tag cap inside a contact form: %.80s", c.HTML)
+	}
 	deep := strings.Repeat("[et_pb_section]", maxDiviDepth+1) + "deep text" + strings.Repeat("[/et_pb_section]", maxDiviDepth+1)
 	c = Convert(deep, true)
 	if strings.Contains(c.HTML, "[et_pb_") || !strings.Contains(c.HTML, "deep text") || !slices.Contains(c.Dropped, "Divi (nesting too deep)") {
