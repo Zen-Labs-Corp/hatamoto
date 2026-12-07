@@ -322,6 +322,17 @@
         }
       ],
       "halted": false
+    },
+    {
+      "version": "v1.5.0",
+      "record_sig": "d7effd9870698586:9AYBXN0LeNMTQVwohTHQkA3gpXCP3eS5pCYV0bs4lPgzvA7zFP+y4l9PCLf30KOxNWWQ7QNsRS5VQ4pX1QECDQ==",
+      "ramp": [
+        {
+          "from": "2026-12-07T03:47:00Z",
+          "pct": 100
+        }
+      ],
+      "halted": false
     }
   ],
   "yanked": []
