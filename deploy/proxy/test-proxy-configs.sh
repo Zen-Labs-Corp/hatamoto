@@ -12,7 +12,16 @@
 # The shipped files are never edited: the copies get Caddy's test-only global options, the
 # admin block uncommented and, for httpd, the modules the page tells you to enable.
 #
-# Caddy and Apache set no proxy body cap, so only nginx gets the 413 check.
+# Caddy and Apache set no proxy body cap, so only nginx gets the 413 check (35 MiB, above the
+# shipped 30m). A second nginx run adds a file in /etc/nginx/hatamoto.d/ that raises the limit
+# to 40m and expects the same body to reach the stub. The nginx file listens on IPv6 too (checked
+# in /proc/net/tcp6 of the proxy container) and refuses unknown names: connection closed on port
+# 80 (curl 52), handshake refused on 443 with an unknown or no SNI (curl 35).
+#
+# Every proxy must refuse TLS 1.0 and 1.1 (server alert) and accept 1.2 and 1.3. When the host
+# openssl cannot offer 1.0 or 1.1 the row prints SKIP, which does not fail the run; the 1.2 and
+# 1.3 rows are the positive controls and always count. The commented pre-1.19.4 nginx variant
+# is uncommented and parse-checked on nginx 1.22.
 #
 # The "Without a domain" recipes on the nginx and Apache pages (nginx-ip and apache-ip blocks)
 # are parse-checked too, with a self-signed certificate at the paths they name.
@@ -175,6 +184,16 @@ mkdir -p "$w/nginx-etc/ssl" "$w/apache-etc/ssl"
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=192.168.1.20 -addext subjectAltName=IP:192.168.1.20 \
   -keyout "$w/nginx-etc/ssl/hatamoto.key" -out "$w/nginx-etc/ssl/hatamoto.crt" 2>/dev/null
 cp "$w/nginx-etc/ssl/"* "$w/apache-etc/ssl/"
+# nginx before 1.19.4: drop ssl_reject_handshake and uncomment the alternative between its markers.
+sed -e '/ssl_reject_handshake on;/d' \
+  -e '/# BEGIN nginx before 1.19.4/,/# END nginx before 1.19.4/{/# BEGIN\|# END/!s/^\( *\)# /\1/}' \
+  "$root/deploy/proxy/nginx/hatamoto.conf" >"$w/nginx/hatamoto-old.conf"
+cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-old.conf" && fail "pre-1.19.4 block not found in the nginx file"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=catch-all.invalid \
+  -keyout "$w/nginx-etc/ssl/catch-all.key" -out "$w/nginx-etc/ssl/catch-all.crt" 2>/dev/null
+# hatamoto.d override: a file that raises the body limit.
+mkdir -p "$w/nginx-d"
+echo 'client_max_body_size 40m;' >"$w/nginx-d/50-test.conf"
 cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-admin.conf" && fail "admin block not found in the nginx file"
 cmp -s "$w/apache/hatamoto.conf" "$w/apache/hatamoto-admin.conf" && fail "admin block not found in the Apache file"
 # httpd: the official httpd.conf with the modules the page tells you to enable, the
@@ -186,9 +205,20 @@ done
 printf 'Listen 443\nServerName localhost\nInclude conf/extra/hatamoto.conf\n' >>"$w/apache/httpd.conf"
 
 bad=0
-row() { # row LEG CHECK ok|FAIL
-  printf '%-7s %-28s %s\n' "$1" "$2" "$3"
-  [ "$3" = ok ] || bad=1
+row() { # row LEG CHECK ok|FAIL|SKIP   (SKIP does not fail the run)
+  printf '%-8s %-34s %s\n' "$1" "$2" "$3"
+  [ "$3" = ok ] || [ "$3" = SKIP ] || bad=1
+}
+
+# tls_probe PORT VERSION: prints ok (handshake done), refused (server alert) or skip (this
+# openssl cannot offer VERSION). OPENSSL_CONF=/dev/null and SECLEVEL=0 let it speak TLS 1.0/1.1.
+tls_probe() {
+  local o rc=0
+  o=$(OPENSSL_CONF=/dev/null openssl s_client -connect "127.0.0.1:$1" -servername example.com "-$2" \
+        -cipher 'ALL:@SECLEVEL=0' </dev/null 2>&1) || rc=$?
+  if [ "$rc" = 0 ] && grep -q '^New, TLSv1' <<<"$o"; then echo ok
+  elif grep -q 'alert protocol version' <<<"$o"; then echo refused
+  else echo skip; fi
 }
 
 # run_once IMAGE FILES... -- CMD...: create, copy, start attached; exit code is the result.
@@ -225,12 +255,14 @@ parse nginx "nginx -t (no domain)" "$NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/c
   "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
 parse nginx "nginx -t (1.22, no domain)" "$OLD_NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/conf.d/hatamoto.conf" \
   "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
+parse nginx "nginx -t (1.22, pre-1.19.4)" "$OLD_NGINX_IMAGE" "$w/nginx/hatamoto-old.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
 parse apache "configtest (no domain)" "$HTTPD_IMAGE" "$w/apache/ip.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
   "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/apache-etc=/etc/apache2" -- apachectl configtest
 
-# live LEG IMAGE CHECK_413 FILES... -- CMD...
+# live LEG IMAGE MODE FILES... -- CMD...   MODE: no | 413 (35 MiB is refused) | override (35 MiB passes)
 live() {
-  local leg=$1 image=$2 limit=$3 stub proxy p80 p443 i out code spec; shift 3
+  local leg=$1 image=$2 mode=$3 rc stub proxy p80 p443 i out code spec; shift 3
   local -a files=()
   while [ "$1" != -- ]; do files+=("$1"); shift; done
   shift
@@ -244,7 +276,8 @@ live() {
   d start "$proxy" >/dev/null
   c() {
     curl -sk --connect-to "example.com:443:127.0.0.1:$p443" --connect-to "www.example.com:443:127.0.0.1:$p443" \
-      --connect-to "example.com:80:127.0.0.1:$p80" "$@"
+      --connect-to "example.com:80:127.0.0.1:$p80" \
+      --connect-to "unknown.test:443:127.0.0.1:$p443" --connect-to "unknown.test:80:127.0.0.1:$p80" "$@"
   }
   for i in $(seq 100); do
     c -fs -o /dev/null https://example.com/ 2>/dev/null && break
@@ -267,10 +300,38 @@ live() {
 
   out=$(head -c 15728640 /dev/zero | c --data-binary @- https://example.com/ || true)
   grep -q '^body-bytes: 15728640$' <<<"$out" && row "$leg" "15 MiB body" ok || row "$leg" "15 MiB body" FAIL
-  if [ "$limit" = yes ]; then
-    code=$(head -c 36700160 /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
-    [ "$code" = 413 ] && row "$leg" "35 MiB body is 413" ok || row "$leg" "35 MiB body is 413" FAIL
-  fi
+  case $mode in
+    413)
+      code=$(head -c 36700160 /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
+      [ "$code" = 413 ] && row "$leg" "35 MiB body is 413" ok || row "$leg" "35 MiB body is 413" FAIL ;;
+    override)
+      out=$(head -c 36700160 /dev/zero | c --data-binary @- https://example.com/ || true)
+      grep -q '^body-bytes: 36700160$' <<<"$out" && row "$leg" "35 MiB body via hatamoto.d" ok || row "$leg" "35 MiB body via hatamoto.d" FAIL ;;
+  esac
+
+  for v in tls1 tls1_1; do
+    case $(tls_probe "$p443" "$v") in
+      refused) row "$leg" "$v refused" ok ;;
+      skip) row "$leg" "$v refused" SKIP ;;
+      *) row "$leg" "$v refused" FAIL ;;
+    esac
+  done
+  for v in tls1_2 tls1_3; do
+    [ "$(tls_probe "$p443" "$v")" = ok ] && row "$leg" "$v accepted" ok || row "$leg" "$v accepted" FAIL
+  done
+
+  case $leg in
+    nginx*)
+      d exec "$proxy" cat /proc/net/tcp6 >"$w/tcp6" 2>/dev/null || : >"$w/tcp6"
+      if awk '$4=="0A"{print $2}' "$w/tcp6" | grep -q ':0050$' && awk '$4=="0A"{print $2}' "$w/tcp6" | grep -q ':01BB$'; then
+        row "$leg" "ipv6 listen 80 443" ok; else row "$leg" "ipv6 listen 80 443" FAIL; fi
+      rc=0; c -o /dev/null http://unknown.test/ 2>/dev/null || rc=$?
+      [ "$rc" = 52 ] && row "$leg" "catch-all http 444" ok || row "$leg" "catch-all http 444" FAIL
+      rc=0; c -o /dev/null https://unknown.test/ 2>/dev/null || rc=$?
+      [ "$rc" = 35 ] && row "$leg" "catch-all sni refused" ok || row "$leg" "catch-all sni refused" FAIL
+      rc=0; curl -sk -o /dev/null "https://127.0.0.1:$p443/" 2>/dev/null || rc=$?
+      [ "$rc" = 35 ] && row "$leg" "no-sni refused" ok || row "$leg" "no-sni refused" FAIL ;;
+  esac
 
   out=$(c -N --max-time 2 -H 'Accept-Encoding: gzip' https://example.com/mcp || true)
   grep -q '^data: one' <<<"$out" && ! grep -q '^data: two' <<<"$out" \
@@ -286,8 +347,10 @@ live() {
 
 live caddy "$CADDY_IMAGE" no "$w/caddy/Caddyfile=/etc/caddy/Caddyfile" -- \
   caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
-live nginx "$NGINX_IMAGE" yes "$w/nginx/hatamoto.conf=/etc/nginx/conf.d/hatamoto.conf" \
+live nginx "$NGINX_IMAGE" 413 "$w/nginx/hatamoto.conf=/etc/nginx/conf.d/hatamoto.conf" \
   "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" -- nginx -g 'daemon off;'
+live nginx.d "$NGINX_IMAGE" override "$w/nginx/hatamoto.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" "$w/nginx-d=/etc/nginx/hatamoto.d" -- nginx -g 'daemon off;'
 live apache "$HTTPD_IMAGE" no "$w/apache/hatamoto.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
   "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/le=/etc/letsencrypt" -- httpd-foreground
 
