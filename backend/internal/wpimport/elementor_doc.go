@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"html"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -313,8 +314,8 @@ func (m *elMapper) styles(set map[string]any) map[string]map[string]string {
 			bg = snapColor(setStr(set, "background_color"), m.env.palette)
 		}
 		put("base", "bg", bg)
-		if u := setStr(setObj(set, "background_image"), "url"); u != "" && m.env.media != nil {
-			if p := m.env.media(u); elMediaRe().MatchString(p) {
+		if u := setStr(setObj(set, "background_image"), "url"); u != "" {
+			if p := m.media(u); elMediaRe().MatchString(p) {
 				put("base", "bgimg", p)
 				put("base", "bgsize", "cover")
 				put("base", "bgpos", "center")
@@ -645,16 +646,24 @@ func (m *elMapper) href(raw string) string {
 	return raw
 }
 
+// media imports a file of the old site (wp-content or wp-includes, as the body
+// rewriter does) and returns its media path; other URLs are never fetched.
+func (m *elMapper) media(raw string) string {
+	u, err := url.Parse(raw)
+	if m.env.media == nil || err != nil || !IsWPContent(u.Path) {
+		return ""
+	}
+	return m.env.media(raw)
+}
+
 // src is the imported media path of an image URL, else the URL as it was.
 func (m *elMapper) src(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return ""
 	}
-	if m.env.media != nil {
-		if p := m.env.media(raw); p != "" {
-			raw = p
-		}
+	if p := m.media(raw); p != "" {
+		raw = p
 	}
 	if len(raw) > elMaxHref {
 		return ""

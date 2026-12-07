@@ -124,3 +124,25 @@ func TestElementorUnknownHarvestSkipsSettingsEnums(t *testing.T) {
 		}
 	}
 }
+
+func TestElementorMediaOnlyForWPContent(t *testing.T) {
+	var asked []string
+	env := layoutEnv{media: func(raw string) string {
+		asked = append(asked, raw)
+		return "/media/abc/pic.jpg"
+	}}
+	data := `[{"id":"a1","elType":"container","settings":{"background_background":"classic","background_image":{"url":"https://cdn.example.test/bg/hero.jpg"}},"elements":[` +
+		`{"id":"i1","elType":"widget","widgetType":"image","settings":{"image":{"url":"https://cdn.example.test/img/hero.jpg"}},"elements":[]},` +
+		`{"id":"i2","elType":"widget","widgetType":"image","settings":{"image":{"url":"https://old.example.test/wp-content/uploads/2025/01/pic.jpg"}},"elements":[]}]}]`
+	res := elTestLayout(t, data, env)
+	if len(asked) != 1 || !strings.Contains(asked[0], "/wp-content/") {
+		t.Errorf("media asked for %v", asked)
+	}
+	var srcs []string
+	for _, n := range elTestFind(res, "image") {
+		srcs = append(srcs, n.P["src"].(string))
+	}
+	if strings.Join(srcs, " ") != "https://cdn.example.test/img/hero.jpg /media/abc/pic.jpg" {
+		t.Errorf("srcs %v", srcs)
+	}
+}

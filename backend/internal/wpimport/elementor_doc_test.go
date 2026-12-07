@@ -168,9 +168,9 @@ func TestElementorCounterAndVideoFallback(t *testing.T) {
 
 func TestElementorStylesAndMedia(t *testing.T) {
 	els, _ := parseElementorData(`[{"id":"a","elType":"section","settings":{"background_background":"classic","background_color":"rgba(15, 23, 42, 0.5)",
-	 "background_image":{"url":"https://old.example.test/a.jpg"},"padding":{"unit":"px","top":"64","bottom":"13","left":"","right":"0"},"padding_tablet":{"unit":"px","top":"32"},"padding_mobile":{"unit":"px","top":"16"}},
+	 "background_image":{"url":"https://old.example.test/wp-content/uploads/a.jpg"},"padding":{"unit":"px","top":"64","bottom":"13","left":"","right":"0"},"padding_tablet":{"unit":"px","top":"32"},"padding_mobile":{"unit":"px","top":"16"}},
 	 "elements":[{"id":"c","elType":"column","settings":[],"elements":[{"id":"w","elType":"widget","widgetType":"heading","settings":{"title":"Hi"}}]}]},
-	 {"id":"b","elType":"section","settings":{"background_color":"navy","__globals__":{"background_color":"globals/colors?id=primary"},"background_image":{"url":"https://old.example.test/b.jpg"}},
+	 {"id":"b","elType":"section","settings":{"background_color":"navy","__globals__":{"background_color":"globals/colors?id=primary"},"background_image":{"url":"https://old.example.test/wp-content/uploads/b.jpg"}},
 	 "elements":[{"id":"d","elType":"column","settings":[],"elements":[{"id":"x","elType":"widget","widgetType":"heading","settings":{"title":"Yo"}}]}]}]`)
 	env := layoutEnv{media: func(u string) string {
 		if strings.HasSuffix(u, "a.jpg") {
