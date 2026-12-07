@@ -318,6 +318,36 @@ type CommentDraft struct {
 	Reject       string `json:"reject,omitempty"`
 }
 
+// Access levels an entry may require (SDK 0.31). An entry without an access
+// attribute is AccessPublic and never reaches access.check.
+const (
+	AccessPublic  = "public"
+	AccessMembers = "members"
+	AccessPaid    = "paid"
+	AccessTiers   = "tiers"
+)
+
+// AccessRequirement is the access an entry requires: a Level and, for
+// AccessTiers, the stable tier slugs of which any one grants access.
+type AccessRequirement struct {
+	Level string   `json:"level"`
+	Tiers []string `json:"tiers,omitempty"`
+}
+
+// AccessCheckValue is the value of the access.check filter (SDK 0.31). In:
+// Cookies (the host must pass only the cookie names the provider declared, by
+// their manifest name), Entity and Required. Out: Granted, and optionally
+// Level, the level the visitor holds (one of the Access* names) for display.
+// The host must decide on Granted alone and treat anything but a well-formed
+// answer as not granted.
+type AccessCheckValue struct {
+	Cookies  map[string]string `json:"cookies"`
+	Entity   EntityRef         `json:"entity"`
+	Required AccessRequirement `json:"required"`
+	Granted  bool              `json:"granted,omitempty"`
+	Level    string            `json:"level,omitempty"`
+}
+
 // CommentCounts is the result of comments.counts: approved comments per entity id.
 type CommentCounts struct {
 	Counts map[string]int `json:"counts"`
