@@ -36,6 +36,8 @@
       ],
       "reference": [
         {"slug": "settings-users-email", "title": "Settings reference"},
+        "roles-and-permissions",
+        "localization",
         "entity-types-and-taxonomies",
         "builder-reference",
         "accessibility-and-security",

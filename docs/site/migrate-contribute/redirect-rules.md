@@ -88,7 +88,7 @@ To retire a whole prefix, add two rules, both with status 301:
 | `/old-prefix` | `/` |
 | `/old-prefix/**` | `/$1` |
 
-`/old-prefix/page` then lands on `/page`. Sites that once served language prefixes already received these two rules for each prefix from the migration that removed languages, and a prefix that already had a redirect row or a page of that name was skipped. See [One site, one language](../getting-started/one-site-one-language.md).
+`/old-prefix/page` then lands on `/page`. Sites that once served language prefixes already received these two rules for each prefix from the migration that removed languages, and a prefix that already had a redirect row or a page of that name was skipped. See [Site language](../getting-started/one-site-one-language.md).
 
 ### Safety rules
 

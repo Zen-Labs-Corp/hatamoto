@@ -20,10 +20,12 @@ Each account has a **role**, which decides what it may do:
 |---|---|
 | `owner` | Everything, including settings, users, packages and updates. |
 | `editor` | Content work: pages, posts, media and similar. |
-| `author` | Reads the admin and changes nothing for now. Content permissions arrive in a later release. |
-| `contributor` | Reads the admin and changes nothing for now. Content permissions arrive in a later release. |
-| `reviewer` | Reads the admin and changes nothing for now. Content permissions arrive in a later release. |
+| `author` | Writes and publishes their own content. |
+| `contributor` | Writes drafts and sends them for review. |
+| `reviewer` | Approves others' changes and can publish any entry. |
 | `read-only` | Sees the admin and changes nothing. Keeps their own profile, password and two-step sign-in. |
+
+The full list of what each role may do is in [Roles and permissions](../admin/roles-and-permissions.md).
 
 A new account is an `owner` unless you say otherwise.
 

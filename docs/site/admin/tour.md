@@ -45,10 +45,12 @@ In this guide you sign in to the admin, the private part of your site where you 
 
 4. Open **Theme**. It has its own second menu too: Themes, Colours and fonts, Design system, Style presets, Layout parts, Blocks, Templates and Menus.
 
-5. Check which **role** your account has. A role is what an account may do. If an editor opens a screen that is for owners only, the admin shows a **Not allowed** page. There are two roles:
+5. Check which **role** your account has. A role is what an account may do. If an editor opens a screen that is for owners only, the admin shows a **Not allowed** page. There are six roles: owner, editor, author, contributor, reviewer and read-only. The two you meet most are:
 
    - An **owner** can do everything: content, users, settings, themes and plugins. A site always keeps at least one owner: the last owner can never be deleted or made an editor.
    - An **editor** works on content: pages and posts, media, menus, forms and the messages they receive, redirects, internal links, reusable blocks, templates and AI analytics.
+
+   [Roles and permissions](roles-and-permissions.md) lists what all six roles may do.
 
 ### See how the admin behaves
 
@@ -64,7 +66,7 @@ In this guide you sign in to the admin, the private part of your site where you 
 
 ## Check it worked
 
-You can answer three questions: where your content list is (**Content**), where the menus of your site are (**Theme > Menus**) and which role you have. If you cannot see **Plugins** or most of **Settings**, you are signed in as an editor, which is normal.
+You can answer three questions: where your content list is (**Content**), where the menus of your site are (**Theme > Menus**) and which role you have. If you cannot see **Plugins** or most of **Settings**, you are signed in with a role other than owner, which is normal.
 
 If you forgot your password, open `<admin>/forgot` and enter your email address. When the site can send email, you receive a reset link that works once, for one hour. When it cannot, ask someone with access to the server to run this command there, with your address:
 

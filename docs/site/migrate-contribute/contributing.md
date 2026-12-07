@@ -62,7 +62,7 @@ Hatamoto is licensed under Apache-2.0 and developed in the open. In this guide y
 
 1. Branch from `main`, keep the change focused, and read the code around it first. Follow the patterns that are already there.
 2. Keep to the project rules:
-   - **One site, one language.** Never add a language or region segment to a URL, a path example or a schema.
+   - **No language or region segment** in a URL pattern or a path example, except on a page about locales.
    - **Where content lives is data, not code.** URL patterns, archive paths and aliases are schema settings. Never add a per-schema URL switch: use the URL registry in `backend/internal/entity`. See [URL patterns](../ai-seo/url-patterns.md).
    - **No site-specific code.** Features for one site are plugins built on the SDK, in their own repositories.
    - **Never edit an applied migration.** Add a new one that the previous release can still run against.

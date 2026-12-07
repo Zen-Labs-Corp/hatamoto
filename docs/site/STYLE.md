@@ -366,7 +366,7 @@ These terms are fine in guides once glossed.
   > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
   The old `/admin` stays only where it is the subject: the "Old admin addresses" redirect tables, the `--admin-url` flag of `backup restore`, checks that pin `HATAMOTO_ADMIN_PATH=/admin` (the n-1 smoke set, QA), source paths such as `internal/admin`, and relative links to `admin/*.md` pages.
-- Hosts and emails use `example.com`: `https://example.com`, `you@example.com`. Example paths have no language or region segment: `/blog/hello`, not `/en/blog/hello`.
+- Hosts and emails use `example.com`: `https://example.com`, `you@example.com`. Example paths have no language or region segment: `/blog/hello`, not `/en/blog/hello`. The exception is a page about locales, where a prefix such as `/fr/about` is the subject.
 - No internal slice, phase or ticket labels, and none of the words the repository's neutral check bans (`scripts/check-neutral.sh`). The lint catches both.
 - Do not promise what the code does not do, and do not describe plans or future features.
 - British spelling, as in the rest of the docs: colour, behaviour, licence (noun).

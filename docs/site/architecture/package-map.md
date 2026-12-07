@@ -21,7 +21,7 @@ hatamoto (one Go program)                       Postgres 16
  '- plugins         Extism (wazero) WASM sandbox      media: files on local disk
 ```
 
-One install is one site in one language. There are no per-language address prefixes or per-language settings. The site has a single `language` setting that feeds `<html lang>`, structured data and feeds. See [One site, one language](../getting-started/one-site-one-language.md).
+One install is one site. It has one site language and can serve further locales, each under its own address prefix (see [Localization](../admin/localization.md)). The `language` setting feeds `<html lang>`, structured data and feeds. See [Site language](../getting-started/one-site-one-language.md).
 
 ## Stack
 
