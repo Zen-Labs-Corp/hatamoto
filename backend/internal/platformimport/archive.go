@@ -11,6 +11,7 @@ import (
 	"hash/crc32"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"path"
 	"sort"
@@ -54,6 +55,9 @@ func OpenArchive(r io.ReaderAt, size int64, lim Limits) (*Archive, error) {
 	}
 	if n, ok := declaredEntries(r, size); ok && n > uint64(lim.Entries) {
 		return nil, unsafeArchive("the archive declares %d entries, more than %d", n, lim.Entries)
+	}
+	if err := checkDirectoryRecords(r, size, lim.Entries); err != nil {
+		return nil, err
 	}
 	zr, err := zip.NewReader(r, size)
 	if err != nil {
@@ -138,6 +142,99 @@ func declaredEntries(r io.ReaderAt, size int64) (n uint64, ok bool) {
 		return n, true
 	}
 	return binary.LittleEndian.Uint64(rec[32:]), true
+}
+
+// directoryStarts returns where archive/zip will start reading central
+// directory records, found the way it finds them (end record, zip64 override,
+// base offset), and the offset without the base shift: both are walked, so a
+// misleading base cannot hide records. ok is false when no end record is found.
+func directoryStarts(r io.ReaderAt, size int64) (starts []int64, ok bool) {
+	const eocdLen = 22
+	var buf []byte
+	var endAt int64
+	for _, window := range []int64{1024, 65 * 1024} {
+		window = min(window, size)
+		buf = make([]byte, window)
+		if _, err := r.ReadAt(buf, size-window); err != nil && err != io.EOF {
+			return nil, false
+		}
+		p := -1
+		for i := len(buf) - eocdLen; i >= 0; i-- {
+			if string(buf[i:i+4]) == "PK\x05\x06" {
+				if int(binary.LittleEndian.Uint16(buf[i+20:]))+eocdLen+i <= len(buf) {
+					p = i
+				}
+				break
+			}
+		}
+		if p >= 0 {
+			buf, endAt = buf[p:], size-window+int64(p)
+			break
+		}
+		if window == size || window == 65*1024 {
+			return nil, false
+		}
+	}
+	records := uint64(binary.LittleEndian.Uint16(buf[10:]))
+	dirSize := uint64(binary.LittleEndian.Uint32(buf[12:]))
+	offset := uint64(binary.LittleEndian.Uint32(buf[16:]))
+	if records == 0xffff || dirSize == 0xffff || offset == 0xffffffff {
+		// zip64: the locator right before the end record points at the zip64 record.
+		if locAt := endAt - 20; locAt >= 0 {
+			loc := make([]byte, 20)
+			if _, err := r.ReadAt(loc, locAt); err == nil && string(loc[:4]) == "PK\x06\x07" &&
+				binary.LittleEndian.Uint32(loc[4:]) == 0 && binary.LittleEndian.Uint32(loc[16:]) == 1 {
+				at := binary.LittleEndian.Uint64(loc[8:])
+				rec := make([]byte, 56)
+				if at > math.MaxInt64 {
+					return nil, false
+				}
+				if _, err := r.ReadAt(rec, int64(at)); err != nil || string(rec[:4]) != "PK\x06\x06" {
+					return nil, false
+				}
+				dirSize = binary.LittleEndian.Uint64(rec[40:])
+				offset = binary.LittleEndian.Uint64(rec[48:])
+				endAt = int64(at)
+			}
+		}
+	}
+	if dirSize > math.MaxInt64 || offset > math.MaxInt64 || int64(offset) >= size {
+		return nil, false
+	}
+	starts = []int64{int64(offset)}
+	if base := endAt - int64(dirSize) - int64(offset); base > 0 && base+int64(offset) < size {
+		starts = append(starts, base+int64(offset))
+	}
+	return starts, true
+}
+
+// checkDirectoryRecords counts the central directory records itself, from the
+// start archive/zip would use, and refuses more than limit. archive/zip reads
+// records until one is malformed, whatever the end record declares, so the
+// declared count says nothing about the memory NewReader will take. The walk
+// stops at limit+1 records and never reads past the archive.
+func checkDirectoryRecords(r io.ReaderAt, size int64, limit int) error {
+	starts, ok := directoryStarts(r, size)
+	if !ok {
+		return nil // zip.NewReader reports the damage
+	}
+	for _, start := range starts {
+		br := bufio.NewReader(io.NewSectionReader(r, start, size-start))
+		var hdr [46]byte
+		for n := 0; ; n++ {
+			if n > limit {
+				return unsafeArchive("the central directory holds more than %d entries", limit)
+			}
+			if _, err := io.ReadFull(br, hdr[:]); err != nil || string(hdr[:4]) != "PK\x01\x02" {
+				break
+			}
+			skip := int(binary.LittleEndian.Uint16(hdr[28:])) + int(binary.LittleEndian.Uint16(hdr[30:])) + int(binary.LittleEndian.Uint16(hdr[32:]))
+			if _, err := br.Discard(skip); err != nil {
+				break
+			}
+		}
+	}
+	return nil
 }
 
 func checkEntryName(name string, lim Limits) error {

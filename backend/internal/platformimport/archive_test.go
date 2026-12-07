@@ -3,7 +3,9 @@ package platformimport
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -158,5 +160,52 @@ func TestReadPlainCapsFileSize(t *testing.T) {
 	}
 	if b, err := readPlain(strings.NewReader("abc"), 3, lim); err != nil || string(b) != "abc" {
 		t.Fatalf("small file: %q %v", b, err)
+	}
+}
+
+// archive/zip reads records until one is malformed and compares only the count
+// modulo 65536, so an end record that says 1 hides 65537 real records. The walk
+// must see them before NewReader allocates one File for each.
+func TestArchiveCountsCentralDirectoryRecords(t *testing.T) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for i := 0; i < 65537; i++ {
+		if _, err := zw.CreateHeader(&zip.FileHeader{Name: fmt.Sprintf("f%d", i), Method: zip.Store}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	b := buf.Bytes()
+	loc := bytes.LastIndex(b, []byte("PK\x06\x07"))
+	rec := int(binary.LittleEndian.Uint64(b[loc+8:]))
+	if string(b[rec:rec+4]) != "PK\x06\x06" {
+		t.Fatal("no zip64 end record")
+	}
+	binary.LittleEndian.PutUint64(b[rec+24:], 1) // entries on this disk
+	binary.LittleEndian.PutUint64(b[rec+32:], 1) // entries in total
+	if n, _ := declaredEntries(bytes.NewReader(b), int64(len(b))); n != 1 {
+		t.Fatalf("declared %d", n)
+	}
+	lim := DefaultLimits()
+	lim.Entries = 100
+	_, err := OpenArchive(bytes.NewReader(b), int64(len(b)), lim)
+	if !errors.Is(err, ErrUnsafeArchive) || !strings.Contains(err.Error(), "central directory holds more than 100") {
+		t.Fatalf("got %v", err)
+	}
+	lim.Entries = 70000
+	if _, err := OpenArchive(bytes.NewReader(b), int64(len(b)), lim); err != nil {
+		t.Fatalf("under the limit: %v", err)
+	}
+}
+
+func TestCheckDirectoryRecordsPlainEnd(t *testing.T) {
+	r, n := memZip(t, zipEntry{name: "a"}, zipEntry{name: "b"}, zipEntry{name: "c"}, zipEntry{name: "d"}, zipEntry{name: "e"})
+	if err := checkDirectoryRecords(r, n, 4); !errors.Is(err, ErrUnsafeArchive) {
+		t.Fatalf("5 records, limit 4: %v", err)
+	}
+	if err := checkDirectoryRecords(r, n, 5); err != nil {
+		t.Fatalf("5 records, limit 5: %v", err)
 	}
 }
