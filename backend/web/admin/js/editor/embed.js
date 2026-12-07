@@ -19,9 +19,12 @@ const DEFAULTS = [
 
 let providers = DEFAULTS;
 
-/** Replaces the provider list ({name, link, player, enabled}); an empty or invalid list restores the defaults. */
+/**
+ * Replaces the provider list ({name, link, player, enabled}). Like the server, an empty list means
+ * no embeds at all; the defaults apply only when no list is given (null, undefined, not an array).
+ */
 export function setEmbedProviders(list) {
-  providers = Array.isArray(list) && list.length ? list : DEFAULTS;
+  providers = Array.isArray(list) ? list : DEFAULTS;
 }
 export function embedProviders() {
   return providers;

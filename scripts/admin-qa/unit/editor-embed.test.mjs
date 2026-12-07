@@ -75,3 +75,15 @@ test("a custom list replaces the defaults", () => {
   assert.equal(src("https://charts.example/abc"), "https://charts.example/embed/abc");
   assert.equal(src("https://vimeo.com/123456789"), null);
 });
+
+test("an empty list means no embeds, like the server; only a missing list gives the defaults", () => {
+  E.setEmbedProviders([]);
+  assert.equal(E.embedProviders().length, 0);
+  assert.equal(src("https://vimeo.com/123456789"), null);
+  assert.equal(src("https://vimeo.com/123456789", { any: true }), null);
+  for (const none of [null, undefined, "x"]) {
+    E.setEmbedProviders(none);
+    assert.ok(E.embedProviders().length > 0);
+    assert.equal(src("https://vimeo.com/123456789"), "https://player.vimeo.com/video/123456789");
+  }
+});

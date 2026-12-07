@@ -906,9 +906,11 @@ export class BlogEditor {
     }
     const [kit, blocks, slash, bubble, upload, paste, embed, longform, footnotes, mediablocks] = mods;
     try {
-      embed.setEmbedProviders(JSON.parse(this.body.dataset.hmEmbedProviders || "[]"));
+      // An absent attribute gives the stock providers; a present "[]" is a real empty list (no embeds).
+      const raw = this.body.dataset.hmEmbedProviders;
+      embed.setEmbedProviders(raw === undefined ? null : JSON.parse(raw));
     } catch {
-      embed.setEmbedProviders([]); // the stock providers
+      embed.setEmbedProviders(null); // unreadable: the stock providers
     }
     const ctx = {
       askLink: () => this.ed?.element.querySelector('[aria-label="Link"]')?.click(),
