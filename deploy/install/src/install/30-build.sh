@@ -23,12 +23,13 @@ build_proxy_packages() {
 }
 
 # build_proxy_guard refuses an explicit nginx or Apache on a machine the build already set up
-# for Caddy (Hatamoto installed, or the Caddy package or repository present) when no choice
-# is saved: the rerun would install a second web server. Runs before any change.
+# for Caddy (the Caddy package's /etc/caddy/Caddyfile or its repository present) when no choice
+# is saved: the rerun would install a second web server. The installed binary is no signal: a
+# nginx or Apache build that failed under an older installer leaves it too. Runs before any change.
 build_proxy_guard() {
   [ "$IN_PROXY" != caddy ] || return 0
   ! grep -q '^HATAMOTO_PROXY=' "$(dest /etc/default/hatamoto-install)" 2>/dev/null || return 0
-  if [ -x "$(dest "$APP_DIR/bin/hatamoto")" ] || [ -e "$(dest /etc/caddy/Caddyfile)" ] ||
+  if [ -e "$(dest /etc/caddy/Caddyfile)" ] ||
     [ -e "$(dest /etc/apt/sources.list.d/caddy-stable.list)" ]; then
     die "HATAMOTO_PROXY=$IN_PROXY but this machine is set up for caddy: that would install a second web server. Nothing changed (switching the proxy is a manual step, see the install guide)"
   fi

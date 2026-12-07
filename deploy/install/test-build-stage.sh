@@ -404,10 +404,9 @@ done
 pass "an existing Caddy install refuses nginx and Apache before any change"
 
 # --- an installed or half-installed Caddy machine with no saved choice refuses nginx and Apache
-for signal in binary caddyfile sourcelist; do
+for signal in caddyfile sourcelist; do
   pg="$(mkroot "proxyguard$signal" ubuntu 24.04 noble)"
   case "$signal" in
-    binary) mkdir -p "$pg/opt/hatamoto/bin"; printf 'x\n' > "$pg/opt/hatamoto/bin/hatamoto"; chmod +x "$pg/opt/hatamoto/bin/hatamoto" ;;
     caddyfile) mkdir -p "$pg/etc/caddy"; printf '# package default\n' > "$pg/etc/caddy/Caddyfile" ;;
     sourcelist) mkdir -p "$pg/etc/apt/sources.list.d"; : > "$pg/etc/apt/sources.list.d/caddy-stable.list" ;;
   esac
@@ -426,6 +425,16 @@ for signal in binary caddyfile sourcelist; do
   [ ! -e "$pg/etc/default/hatamoto-install" ] || fail "a Caddy build recorded a proxy ($signal)"
 done
 pass "a Caddy machine with no saved choice refuses nginx and Apache before any change"
+
+# --- the installed binary alone is no Caddy signal: a nginx build that failed under the previous
+# installer (binary installed, no record) reruns with the same proxy
+for other in nginx apache; do
+  pb="$(mkroot "proxybinary$other" ubuntu 24.04 noble)"
+  mkdir -p "$pb/opt/hatamoto/bin"; printf 'x\n' > "$pb/opt/hatamoto/bin/hatamoto"; chmod +x "$pb/opt/hatamoto/bin/hatamoto"
+  run_build "$pb" HATAMOTO_PROXY=$other >/dev/null 2>"$tmp/err" || fail "$other rerun refused with only the binary present: $(cat "$tmp/err")"
+  grep -qxF "HATAMOTO_PROXY=$other" "$pb/etc/default/hatamoto-install" || fail "$other rerun did not record the proxy"
+done
+pass "the installed binary alone does not block an nginx or Apache rerun"
 
 # --- the proxy is recorded before the first package install: a failed build still refuses another proxy
 pr="$(mkroot proxyearly ubuntu 24.04 noble)"
