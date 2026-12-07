@@ -29,6 +29,9 @@ type Converted struct {
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
+
+	Divi        int      // Divi shortcodes converted or unwrapped
+	DiviUnknown []string // Divi modules kept as text only (sorted, unique)
 }
 
 var (
@@ -113,6 +116,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	shortcodes := map[string]bool{}
 	if strings.Contains(s, "[vc_") {
 		s = wpbakery(s, &o, &res, shortcodes)
+	}
+	if strings.Contains(s, "[et_pb_") {
+		s = divi(s, &o, &res, shortcodes)
 	}
 	s = embedSCRe().ReplaceAllString(s, "<p>$1</p>")
 	s = captionRe().ReplaceAllStringFunc(s, func(m string) string {
@@ -261,8 +267,11 @@ func (c *converter) visit(n *xhtml.Node) {
 			return
 		}
 	case atom.P, atom.Div:
-		if n.DataAtom == atom.P && c.res.WPBakery > 0 && emptyParagraph(n) {
+		if n.DataAtom == atom.P && (c.res.WPBakery > 0 || c.res.Divi > 0) && emptyParagraph(n) {
 			c.drop = append(c.drop, n) // what a converted shortcode left behind
+			return
+		}
+		if id := attr(n, "data-divi-form"); n.DataAtom == atom.Div && id != "" && c.diviNonce(n) && c.diviForm(n, id) {
 			return
 		}
 		if c.bareEmbed(n) {

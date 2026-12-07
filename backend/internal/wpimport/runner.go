@@ -131,6 +131,9 @@ type Result struct {
 	// Design is the look of the old site; nil when nothing was found (and for
 	// runs stored before it was read).
 	Design *DesignResult `json:"design,omitempty"`
+	// Divi is what the Divi layout conversion did; nil when no body held Divi
+	// shortcodes (and for runs stored before it existed).
+	Divi *DiviResult `json:"divi,omitempty"`
 	// RunNumber counts the runs of this source that are not plain scans, up to
 	// and including this one.
 	RunNumber int `json:"run_number,omitzero"`

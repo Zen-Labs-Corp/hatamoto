@@ -197,6 +197,14 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 	for k, v := range r.acfAttrs(ctx, it, withEntities) {
 		attrs[k] = v
 	}
+	for k, v := range r.diviAttrs(ctx, it, withEntities) {
+		attrs[k] = v
+	}
+	if _, ok := attrs["page_doc"]; !ok {
+		if doc := r.diviStaleDoc(ctx, it, content); doc != nil {
+			attrs["page_doc"] = doc
+		}
+	}
 	rawAttrs, err := jsonx.Marshal(attrs)
 	if err != nil {
 		return entity.ImportItem{}, st, err
@@ -273,7 +281,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 	for _, it := range items {
 		if edited[it.ID] {
 			label := fmt.Sprintf("%s %q (%s)", it.Type, it.Title, it.ID)
-			if r.opts.KeepEdited {
+			if r.opts.KeepEdited || r.diviKeep(ctx, it) {
 				if err := r.keepEdited(ctx, it); err != nil {
 					r.fail(it, err)
 				} else {

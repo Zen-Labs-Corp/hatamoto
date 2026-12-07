@@ -187,6 +187,13 @@ func Scan(d *Dump, source string) *Report {
 			if len(c.MissingImages) > 0 {
 				reasons = append(reasons, "images not found in the media library: "+listCapped(c.MissingImages, maxListedMissing))
 			}
+		} else if c.Divi > 0 && len(c.Builders) == 1 && c.Builders[0] == "Divi" {
+			r.PageBuilders = appendUnique(r.PageBuilders, "Divi")
+			reasons = append(reasons, diviReason)
+			level = 1
+			if len(c.Shortcodes)+len(c.Forms)+len(c.Dropped)+len(c.MissingImages) > 0 {
+				level = 2
+			}
 		} else if len(c.Builders) > 0 {
 			level = 2
 			for _, b := range c.Builders {
@@ -258,6 +265,9 @@ func listCapped(list []string, max int) string {
 
 // wpbakeryReason is the note of an item whose only loss is WPBakery layout.
 const wpbakeryReason = "WPBakery: layout not kept, content converted"
+
+// diviReason is the note of an item whose Divi layout is converted on builder pages.
+const diviReason = "Divi: layout converted on builder pages, text kept"
 
 func note(it Item, reason string) ItemNote {
 	return ItemNote{ID: it.ID, Type: it.Type, Title: it.Title, Link: it.Link, Reason: reason}

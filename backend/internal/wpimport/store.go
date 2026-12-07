@@ -128,6 +128,19 @@ func (s *Store) Lookup(ctx context.Context, kind, sourceID string) (uuid.UUID, b
 	return id, err == nil, err
 }
 
+// HasLayout reports whether the entity a source id was imported as holds a page
+// doc written by the Divi import (node ids dv-N). One query, no attribute load.
+func (s *Store) HasLayout(ctx context.Context, kind, sourceID string) (bool, error) {
+	var ok bool
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE(e.attributes->'page_doc'->'nodes'->0->>'id' LIKE 'dv-%', false)
+		FROM hatamoto_import_map m JOIN hatamoto_entities e ON e.id = m.target_id
+		WHERE m.source = $1 AND m.kind = $2 AND m.source_id = $3`, s.ref, kind, sourceID).Scan(&ok)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return ok, err
+}
+
 // LookupHash returns a target imported with the same content hash (media dedup).
 func (s *Store) LookupHash(ctx context.Context, kind, hash string) (uuid.UUID, bool, error) {
 	var id uuid.UUID
