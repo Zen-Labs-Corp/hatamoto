@@ -29,7 +29,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
    - Your WordPress **permalink** structure, the rule WordPress uses to build post addresses, and whether Hatamoto can use the same rule.
    - Plugins it noticed, such as an SEO plugin, a page builder, a form plugin or a multilingual plugin.
    - **Expected fidelity**: the share of items that come across without loss, and each item that does not, with the reason.
-   - A warning if the site is in several languages. Every language is imported and tagged with its own locale. Only the site language is public, because one install serves one language.
+   - A warning if the site is in several languages. Every language is imported and tagged with its own locale. Only the site language is public, because the import does not add the other languages as locales of the site.
 
 ### Choose and run
 

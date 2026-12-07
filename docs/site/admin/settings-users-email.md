@@ -47,9 +47,9 @@ Entity types and taxonomies are described in [Entity types and taxonomies](entit
 - **Homepage**: which entity is served at `/`.
 - **Email**: the **notification email** (where form messages and alerts go), and whether outgoing mail is set up, with a link to **Settings > Email**. See [Email](#email).
 
-The business details (phone, hours, address and the rest) are not on this page. They live per language under **Settings > Locales > Business details**, where the default locale's card is your organisation. See the locales section of the admin guide.
+The business details (phone, hours, address and the rest) are not on this page. They live per language under **Settings > Locales > Business details**, where the default locale's card is your organisation. See [Localization](localization.md).
 
-A Hatamoto site serves one language. The Language setting declares it for markup and feeds; it does not create language-prefixed addresses. See [One site, one language](../getting-started/one-site-one-language.md).
+The Language setting is the site's main language and, on a site with several locales, the default locale. It sets the language for markup and feeds. See [Site language](../getting-started/one-site-one-language.md).
 
 ## Branding
 

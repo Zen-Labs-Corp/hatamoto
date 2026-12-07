@@ -45,7 +45,7 @@ In this guide you claim your new Hatamoto site in the browser. A wizard of seven
    |---|---|
    | Site name | Shown in the header and in page titles. Up to 120 characters. |
    | Site address | Your public address, such as `https://example.com`, with no path. You may leave it empty for now. |
-   | Language | The one language of your whole site; see [One site, one language](one-site-one-language.md). It starts as `en`. |
+   | Language | The main language of your site; you can add more locales later. See [Site language](one-site-one-language.md). It starts as `en`. |
    | Time zone | It starts as `UTC`. Pick the zone your site works in. |
 
 6. On **Email**, enter your mail provider's details so password resets and form notices reach people, and select **Save and continue**. Hatamoto checks the connection first and saves nothing if it fails. Or select **Skip** to set email up later at **Settings > Email**, or to keep using the server's `SMTP_*` settings; see [Set up email](../operate/email.md).

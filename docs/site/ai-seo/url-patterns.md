@@ -53,7 +53,7 @@ The rules are enforced when you save:
 - Each token fills a whole segment, and each token appears at most once. Partial tokens such as `/a-{slug}` are refused.
 - Values never contain `/`, except a `{path}` value, whose segments are not empty and at most 8.
 - The first literal segment is the **section prefix**: `docs` in `/docs/{slug}`.
-- There is no language segment. One install is one site in one language, set by the site setting `language`.
+- There is no language segment in a pattern. On a site with several locales, Hatamoto adds the locale's address prefix in front of the pattern; see [Localization](../admin/localization.md).
 
 Examples: `/{slug}`, `/blog/{slug}`, `/people/{parent}/{slug}`, `/{path}`, `/news/{year}/{month}/{day}/{slug}`.
 
