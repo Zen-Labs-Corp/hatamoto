@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"encoding/json"
 	"net/url"
 	"strconv"
 	"strings"
@@ -14,7 +13,7 @@ import (
 
 // jsonEq reports whether got encodes to the JSON text want.
 func jsonEq(got any, want string) bool {
-	b, _ := json.Marshal(got)
+	b, _ := jsonx.Marshal(got)
 	return string(b) == want
 }
 

@@ -2,12 +2,12 @@ package pluginhost
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"time"
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/hooks"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/sdk"
 )
 
@@ -68,7 +68,7 @@ func accessOptionsOf(items []sdk.BuilderDataItem) []AccessOption {
 		case string(entity.LevelMembers), string(entity.LevelPaid):
 		case string(entity.LevelTiers):
 			o.Tier = it.Attrs["tier"]
-			raw, _ := json.Marshal(map[string]any{"level": o.Level, "tiers": []string{o.Tier}})
+			raw, _ := jsonx.Marshal(map[string]any{"level": o.Level, "tiers": []string{o.Tier}})
 			if entity.ValidateAccess(raw) != nil {
 				continue
 			}
