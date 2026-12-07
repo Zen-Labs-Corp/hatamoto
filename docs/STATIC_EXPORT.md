@@ -377,6 +377,59 @@ and [Security headers](#security-headers)). Security headers are set only on
 the files your web server serves. Hatamoto sets its own on what it answers, and
 the admin has its own policy.
 
+#### Apache
+
+Save this as `/etc/apache2/sites-available/example.com.conf`, then run
+`a2enmod ssl rewrite proxy proxy_http headers` and `a2ensite example.com`, and
+reload Apache.
+
+```
+# Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
+<VirtualHost *:80>
+	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache writes these):
+	# SSLEngine on
+	# SSLCertificateFile /etc/letsencrypt/live/example.com/fullchain.pem
+	# SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
+	ServerName example.com
+	DocumentRoot /srv/site/public
+	<Directory /srv/site/public>
+		Require all granted
+		AllowOverride None
+		Options -Indexes
+		Header always set X-Content-Type-Options "nosniff"
+		# ... the rest of the security headers
+	</Directory>
+	DirectoryIndex index.html
+	ErrorDocument 404 /404.html
+	ProxyPreserveHost On
+	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
+	RewriteEngine On
+	RewriteRule ^/_redirects$ - [R=404,L]
+	RewriteRule ^/\.hatamoto-static\.json$ - [R=404,L]
+	RewriteRule ^/old-page$ /new-page [R=301,L]
+	ProxyPass /forms/ http://127.0.0.1:8090/forms/
+	# ... the same line for /-/, /f/, /p/, /api/, /auth/, /plugin-ui/,
+	# /preview/, the admin path, and ProxyPassMatch for /mcp, /search
+	# and /theme/assets/hm-live.js
+	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1
+	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d
+	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
+	RewriteRule ^(.*[^/])$ $1/index.html [L]
+</VirtualHost>
+```
+
+The TLS lines stay commented out: the vhost listens on the site's port (80 by
+default), so uncommenting them without switching to `*:443` would serve plain
+HTTP on 443. Run `certbot --apache` instead if you want it to write them.
+
+The generated config is longer: it lists every path, sets the full header set
+inside `<Directory>` (so only on files Apache serves), limits request bodies,
+passes theme previews and `/media/`, `/theme/`, `/fonts/` and `/.well-known/`
+(file first, else Hatamoto) to Hatamoto, and translates your redirects (see
+[Redirects](#redirects-on-a-plain-web-server) and
+[Security headers](#security-headers)). Hatamoto sets its own headers on what
+it answers, and the admin has its own policy.
+
 ### Separate live origin
 
 The files are served from the site address and the islands answer on a second
@@ -392,9 +445,10 @@ origin* in the hosting settings.
 - The Content Security Policy of the static site must allow the live origin in
   `script-src`, `connect-src` and `form-action`. The generated config does this.
 
-The generated Caddy and nginx configs then have two sites: one serving the
-files without a proxy, and one for the live host that proxies everything to
-Hatamoto (`reverse_proxy 127.0.0.1:8090` in Caddy, `proxy_pass` in nginx).
+The generated Caddy, nginx and Apache configs then have two sites: one serving
+the files without a proxy, and one for the live host that proxies everything to
+Hatamoto (`reverse_proxy 127.0.0.1:8090` in Caddy, `proxy_pass` in nginx,
+`ProxyPass` in Apache, which is a second `<VirtualHost>`).
 
 ### S3 + CDN
 
@@ -472,14 +526,15 @@ RewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,L]
 - `/.hatamoto-static.json` and `/_redirects` can be read on Apache: they are
   public file lists, with no secrets.
 
-The Apache / cPanel tab of the setup card shows a preview of the block built
-from your redirect rules. The export also writes redirects it finds while
+The Apache tab of the setup card shows a preview of the block built from your
+redirect rules for an SFTP target, and the full vhost (see
+[Apache](#apache)) for a folder target. The export also writes redirects it finds while
 crawling, so the block in the file is the authoritative one.
 
 ### Redirects on a plain web server
 
-`_redirects` is read by Netlify and Cloudflare Pages, not by Caddy, nginx or a
-bucket. The setup card counts the exact and the wildcard rules in the last
+`_redirects` is read by Netlify and Cloudflare Pages, not by Caddy, nginx, Apache or
+a bucket. The setup card counts the exact and the wildcard rules in the last
 export's `_redirects` (for a directory target) and translates them:
 
 - Caddy: an exact rule becomes `redir <from> <to> <status>`; a wildcard rule
@@ -487,6 +542,12 @@ export's `_redirects` (for a directory target) and translates them:
 - nginx: an exact rule becomes `location = <from> { return <status> <to>; }`; a
   wildcard rule becomes a regular-expression `location` that returns with the
   captures.
+- Apache: every rule becomes a `RewriteRule` in the vhost, as in the SFTP
+  `.htaccess` block. An exact rule is anchored, `RewriteRule ^/old-page$
+  /new-page [R=301,L]`, and exact rules are written ahead of wildcard rules.
+  A target containing `%` is escaped and gets the `NE` flag. A target without
+  a `?` keeps the visitor's query string, unlike Caddy and nginx, which drop
+  it.
 
 Rules the generator cannot express safely (a status other than 301, 302, 307 or
 308, unusual characters, a placeholder inside text) are left out as a
@@ -613,7 +674,8 @@ and a blank field keeps the saved one. The live islands card offers *Same host*
 origin stays empty) or, under *Advanced: separate live origin*, an address where
 the islands answer; that one must differ from the site address in its host.
 The *Set up your web server* card shows the config for the saved settings (see
-[Hosting setups](#hosting-setups)); for SFTP it has an Apache / cPanel tab.
+[Hosting setups](#hosting-setups)); its tabs are Caddy, nginx, Apache and S3 + CDN, and for SFTP the Apache tab
+shows the `.htaccess` preview.
 Rolling back to an older release while an SFTP target is saved makes exports
 fail with an unknown target: switch the target back to a folder or S3 first. While the site is static,
 a Save that changes the target, any of its fields, the secret key or the live
