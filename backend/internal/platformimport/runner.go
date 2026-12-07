@@ -90,8 +90,10 @@ type Runner struct {
 
 	authorIDs map[string]uuid.UUID // author id -> person id
 	termIDs   map[string]uuid.UUID // tag id -> term id
-	ents      map[string]*entity.Entity
-	schemas   map[string]*entity.EntitySchema
+	// auditPaths are the old addresses the audit phase checks.
+	auditPaths []string
+	ents       map[string]*entity.Entity
+	schemas    map[string]*entity.EntitySchema
 
 	// mediaURLs maps a source image address to its media URL; mediaMu
 	// serialises the identical-bytes check and upload (media.go).
