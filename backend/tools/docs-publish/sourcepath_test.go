@@ -83,3 +83,28 @@ func TestSetSourcePathsRelativeRoot(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestSetSourcePathsResolvesSymlinkedRoot(t *testing.T) {
+	t.Parallel()
+	repo, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	real := filepath.Join(repo, "docs", "site")
+	if err := os.MkdirAll(filepath.Join(real, "s"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(real, "s", "a.md"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip("symlinks unavailable:", err)
+	}
+	pages := []Page{{Path: filepath.Join(link, "s", "a.md")}}
+	base := SourceRoot(link, env(map[string]string{baseDirEnv: repo}))
+	SetSourcePaths(pages, link, base)
+	if got := pages[0].SourcePath; got != "docs/site/s/a.md" {
+		t.Fatalf("got %q", got)
+	}
+}
