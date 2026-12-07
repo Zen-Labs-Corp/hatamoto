@@ -73,11 +73,15 @@ pxn_tls() {
 
 # pxn_catchall TLS prints the servers that answer every other name and bare addresses:
 # connection closed (444), no certificate shown when the handshake can be refused.
+# Deliberate difference from deploy/proxy: the port 80 catch-all still serves the ACME
+# webroot for any Host, because certbot asks for a new domain before the site names it.
 pxn_catchall() {
   printf '# Other names and bare addresses: connection closed, handshake refused.\n'
+  printf '# Port 80 keeps the ACME path for any name: a new domain is validated before the site lists it.\n'
   printf '\nserver {\n'
   pxn_listen 80 "" default_server
-  printf '\treturn 444;\n}\n'
+  pxn_acme
+  printf '\n\tlocation / {\n\t\treturn 444;\n\t}\n}\n'
   [ "$1" != off ] || return 0
   printf '\nserver {\n'
   pxn_listen 443 ssl default_server
@@ -193,10 +197,15 @@ pxa_tls() {
 }
 
 # pxa_catchall TLS prints the first virtual hosts, so a request for another name never
-# reaches Hatamoto.
+# reaches Hatamoto. Deliberate difference from deploy/proxy: the port 80 one still serves the
+# ACME webroot for any name (certbot asks for a new domain before the site names it); the
+# later, more specific Location grants it.
 pxa_catchall() {
-  printf '# Other names and bare addresses: refused.\n'
-  printf '\n<VirtualHost *:80>\n\tServerName catch-all.invalid\n\t<Location "/">\n\t\tRequire all denied\n\t</Location>\n</VirtualHost>\n'
+  printf '# Other names and bare addresses: refused (port 80 keeps the ACME path).\n'
+  printf '\n<VirtualHost *:80>\n\tServerName catch-all.invalid\n'
+  pxa_acme
+  printf '\t<Location "/">\n\t\tRequire all denied\n\t</Location>\n'
+  printf '\t<Location "/.well-known/acme-challenge/">\n\t\tRequire all granted\n\t</Location>\n</VirtualHost>\n'
   [ "$1" != off ] || return 0
   printf '\n<VirtualHost *:443>\n\tServerName catch-all.invalid\n'
   pxa_tls "/etc/ssl/hatamoto/$PROXY_DEFAULT_CERT"

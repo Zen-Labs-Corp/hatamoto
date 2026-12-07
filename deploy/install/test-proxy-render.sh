@@ -111,6 +111,12 @@ for m in auto internal off; do
         [ "$(count "$tmp/r" '^	ssl_prefer_server_ciphers off;')" = "$(count "$tmp/r" '^	listen 443 ')" ] || fail "$label: ssl_prefer_server_ciphers not in every 443 server" ;;
     esac
     has "$tmp/r" $'\tlisten [::]:80 default_server;' || fail "$label: no IPv6 catch-all"
+    # the port 80 catch-all answers ACME for any Host (certbot runs before the site names a new domain)
+    cs="$(awk '/^server \{/ { blk = "" } { blk = blk $0 "\n" } /^\}/ { if (blk ~ /listen 80 default_server;/) printf "%s", blk }' "$tmp/r")"
+    printf '%s\n' "$cs" | grep -qxF $'\tlocation /.well-known/acme-challenge/ {' || fail "$label: catch-all 80 has no ACME location"
+    printf '%s\n' "$cs" | grep -qxF $'\t\troot /var/www/hatamoto-acme;' || fail "$label: catch-all 80 ACME root"
+    printf '%s\n' "$cs" | grep -qxF $'\tlocation / {' || fail "$label: catch-all 80 has no refusing location /"
+    printf '%s\n' "$cs" | grep -qxF $'\t\treturn 444;' || fail "$label: catch-all 80 does not refuse other paths"
     has "$tmp/r" $'\tlisten [::]:80;' || fail "$label: no IPv6 site listen"
     if [ "$m" != off ]; then
       has "$tmp/r" $'\tlisten [::]:443 ssl default_server;' || fail "$label: no IPv6 TLS catch-all"
@@ -143,6 +149,9 @@ for m in auto internal off; do
       on && n == want { print } /^<\/VirtualHost>/ { on = 0 }' "$tmp/r"; }
     vhost 80 1 | grep -qxF $'\tServerName catch-all.invalid' || fail "$label: first *:80 is not the catch-all"
     vhost 80 1 | grep -qxF $'\t\tRequire all denied' || fail "$label: catch-all 80 does not deny"
+    vhost 80 1 | grep -qxF $'\tAlias /.well-known/acme-challenge/ /var/www/hatamoto-acme/.well-known/acme-challenge/' || fail "$label: catch-all 80 has no ACME alias"
+    vhost 80 1 | grep -qxF $'\t<Location "/.well-known/acme-challenge/">' || fail "$label: catch-all 80 does not grant the ACME path"
+    vhost 80 1 | awk '/<Location "\/">/ { d = NR } /<Location "\/.well-known\/acme-challenge\/">/ { g = NR } END { exit !(d && g > d) }' || fail "$label: ACME grant must follow the deny"
     if [ "$m" != off ]; then
       vhost 443 1 | grep -qxF $'\tServerName catch-all.invalid' || fail "$label: first *:443 is not the catch-all"
       vhost 443 1 | grep -qxF $'\tSSLCertificateFile /etc/ssl/hatamoto/_default/fullchain.pem' || fail "$label: catch-all 443 does not use the _default pair"
