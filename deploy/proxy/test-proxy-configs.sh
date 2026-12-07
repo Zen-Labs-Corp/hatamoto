@@ -230,18 +230,19 @@ live() {
       --connect-to "example.com:80:127.0.0.1:$p80" "$@"
   }
   for i in $(seq 100); do
-    c -o /dev/null https://example.com/ 2>/dev/null && break
+    c -fs -o /dev/null https://example.com/ 2>/dev/null && break
     [ "$i" -lt 100 ] || { d logs "$proxy" >&2 || true; d rm -f "$proxy" "$stub" >/dev/null; fail "$leg: proxy did not answer"; }
     sleep 0.2
   done
 
-  out=$(c -D "$w/hdr" -H 'X-Forwarded-For: 198.51.100.9' -H 'X-Forwarded-Proto: http' -H 'X-Forwarded-Host: evil.test' https://example.com/ | tr -d '\r')
+  : >"$w/hdr"
+  out=$(c -D "$w/hdr" -H 'X-Forwarded-For: 198.51.100.9' -H 'X-Forwarded-Proto: http' -H 'X-Forwarded-Host: evil.test' https://example.com/ | tr -d '\r' || true)
   tr -d '\r' <"$w/hdr" >"$w/hdr.clean"
   [ "$(grep -c '^host: example.com$' <<<"$out")" = 1 ] && row "$leg" "host" ok || row "$leg" "host" FAIL
   [ "$(grep -c '^x-forwarded-proto:' <<<"$out")" = 1 ] && grep -q '^x-forwarded-proto: https$' <<<"$out" \
     && row "$leg" "x-forwarded-proto https once" ok || row "$leg" "x-forwarded-proto https once" FAIL
   [ "$(grep -c '^x-forwarded-host:' <<<"$out")" = 1 ] && grep -q '^x-forwarded-host: example.com$' <<<"$out" && row "$leg" "x-forwarded-host" ok || row "$leg" "x-forwarded-host" FAIL
-  xff=$(grep '^x-forwarded-for:' <<<"$out" | sed 's/.*: //; s/.*, *//')
+  xff=$(grep '^x-forwarded-for:' <<<"$out" | sed 's/.*: //; s/.*, *//' || true)
   if grep -qE '^[0-9a-fA-F.:]+$' <<<"$xff" && [ "$xff" != 198.51.100.9 ]; then row "$leg" "x-forwarded-for appended" ok
   else row "$leg" "x-forwarded-for appended" FAIL; fi
   [ "$(grep -ci '^x-frame-options:' "$w/hdr.clean")" = 1 ] && grep -qi '^x-frame-options: SAMEORIGIN$' "$w/hdr.clean" \
