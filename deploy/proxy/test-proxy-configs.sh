@@ -5,7 +5,7 @@
 # keep the upstream's X-Frame-Options and stream /mcp. Needs docker, curl, openssl.
 #
 # Each proxy runs in the official image, pinned by digest (override with CADDY_IMAGE,
-# NGINX_IMAGE, HTTPD_IMAGE, STUB_IMAGE). The stub upstream owns the network namespace and
+# NGINX_IMAGE, OLD_NGINX_IMAGE, HTTPD_IMAGE, STUB_IMAGE). The stub upstream owns the network namespace and
 # publishes ports 80 and 443 on 127.0.0.1; the proxy joins it (--network container:), so the
 # shipped 127.0.0.1:8090 upstream is used unmodified. Files go in with docker cp, never a
 # bind mount (the snap-packaged docker cannot read /tmp, so staging is under $HOME).
@@ -26,6 +26,7 @@ root=$(cd "$here/../.." && pwd)
 CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b}
 NGINX_IMAGE=${NGINX_IMAGE:-nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9}
 HTTPD_IMAGE=${HTTPD_IMAGE:-httpd:2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959}
+OLD_NGINX_IMAGE=${OLD_NGINX_IMAGE:-nginx:1.22.1@sha256:fc5f5fb7574755c306aaf88456ebfbe0b006420a184d52b923d2f0197108f6b7}
 STUB_IMAGE=${STUB_IMAGE:-python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd}
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -203,6 +204,8 @@ caddy_cmd=(caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile)
 parse caddy "parse Caddyfile" "$CADDY_IMAGE" "$w/caddy/Caddyfile=/etc/caddy/Caddyfile" -- "${caddy_cmd[@]}"
 for v in hatamoto hatamoto-admin; do
   parse nginx "nginx -t ($v)" "$NGINX_IMAGE" "$w/nginx/$v.conf=/etc/nginx/conf.d/hatamoto.conf" \
+    "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" -- nginx -t
+  [ "$v" != hatamoto ] || parse nginx "nginx -t (1.22, $v)" "$OLD_NGINX_IMAGE" "$w/nginx/$v.conf=/etc/nginx/conf.d/hatamoto.conf" \
     "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" -- nginx -t
   parse apache "configtest ($v)" "$HTTPD_IMAGE" "$w/apache/$v.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
     "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/le=/etc/letsencrypt" -- apachectl configtest

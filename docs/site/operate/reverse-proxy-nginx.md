@@ -10,7 +10,7 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
 ## Before you start
 
 - Hatamoto running and answering on `127.0.0.1:8090`. See [Deploy with systemd](deploy-systemd.md) or [Deploy with Docker](deploy-docker.md).
-- nginx 1.25.1 or later, because the file uses `http2 on;`, and certbot with its nginx plugin.
+- nginx and certbot with its nginx plugin. The file works on the nginx that Debian 12 and Ubuntu 22.04 and 24.04 ship. On nginx 1.25.1 or later, `nginx -t` warns that the `http2` parameter of `listen` is deprecated: the warning is harmless, and you can silence it by deleting `http2` from the two `listen 443` lines and adding `http2 on;` below each.
 - A domain, here `example.com` and `www.example.com`, whose DNS points at the server, with ports 80 and 443 open.
 
 ## Steps
@@ -40,8 +40,7 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
    }
 
    server {
-       listen 443 ssl;
-       http2 on;
+       listen 443 ssl http2;
        server_name www.example.com;
        ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
        ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
@@ -49,8 +48,7 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
    }
 
    server {
-       listen 443 ssl;
-       http2 on;
+       listen 443 ssl http2;
        server_name example.com;
        ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
        ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
