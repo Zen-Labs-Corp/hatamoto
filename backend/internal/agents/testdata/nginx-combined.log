@@ -1,0 +1,4 @@
+20.171.206.1 - - [09/Oct/2025:13:55:36 -0700] "GET /media/2025/a.png?w=640 HTTP/1.1" 200 4821 "-" "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)"
+198.51.100.4 - - [09/Oct/2025:20:56:01 +0000] "GET /media/c.jpg HTTP/1.1" 200 1024 "https://example.com/" "ClaudeBot/1.0" "203.0.113.7"
+198.51.100.5 - - [09/Oct/2025:20:57:10 +0000] "GET /media/d.png HTTP/1.1" 200 512 "-" "Bot \x22quoted\x22 agent/1.0"
+198.51.100.6 - - [09/Oct/2025:20:58:20 +0000] "GET /media/e.png HTTP/1.1" 304 0 "-" "PerplexityBot/1.0"

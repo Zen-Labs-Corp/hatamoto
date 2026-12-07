@@ -1,0 +1,4 @@
+2001:db8::1 - - [09/Oct/2025:22:01:02 +0200] "GET /media/b.pdf HTTP/1.1" 200 - "-" "ClaudeBot/1.0 \"quoted\" back\\slash"
+198.51.100.2 - - [09/Oct/2025:22:02:03 +0200] "GET /media/c.png HTTP/1.1" 200 10
+198.51.100.3 - - [09/Oct/2025:22:03:04 +0200] "-" 408 - "-" "-"
+this is not an access log line
