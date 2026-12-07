@@ -10,7 +10,7 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 ## Before you start
 
 - Hatamoto running and answering on `127.0.0.1:8090`. See [Deploy with systemd](deploy-systemd.md) or [Deploy with Docker](deploy-docker.md).
-- Apache 2.4 with the Debian or Ubuntu layout (`a2enmod`, `a2ensite`), and certbot with its Apache plugin.
+- Apache 2.4.39 or later (older versions let a `//` prefix slip past path rules such as the hidden-file block; Debian 11 and Ubuntu 20.04 and later ship newer) with the Debian or Ubuntu layout (`a2enmod`, `a2ensite`), and certbot with its Apache plugin.
 - A domain, here `example.com` and `www.example.com`, whose DNS points at the server, with ports 80 and 443 open.
 
 ## Steps
@@ -30,6 +30,8 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
    ```
 
    If you already have a certificate from another source, change the two certificate paths in the file to point at it.
+
+   certbot uses the distribution's `000-default` site on port 80 for this first certificate only. Step 6 replaces that site with the file's own `*:80` hosts instead of keeping both, so renewals and plain-HTTP requests go through this file.
 
 3. Write `/etc/apache2/sites-available/hatamoto.conf`. It is the same file as `deploy/proxy/apache/hatamoto.conf` in the repository:
 
@@ -132,6 +134,10 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 
    - `RequestHeader set X-Forwarded-Proto "https"` is required. `mod_proxy` adds `X-Forwarded-For` and `X-Forwarded-Host` but not the scheme, and Hatamoto trusts the scheme header, so it must be set, never passed on from the client. `RequestHeader unset X-Forwarded-Host` drops a value a client sends, because `mod_proxy` would otherwise append its own after it.
    - The `/mcp` lines pass the stream of the MCP endpoint (the way AI tools talk to your site) on as it comes: `flushpackets=on`, a long timeout and no compression. They come before the catch-all `ProxyPass`, which Apache applies in order.
+   - The first two hosts answer any other name, or a bare address, with `403`, so scanners never reach Hatamoto. Apache answers an unknown name from the first host it loaded: step 6 disables the stock sites; on a server with other sites whose files sort before `hatamoto.conf`, save this file as `000-hatamoto.conf` instead. The `*:443` catch-all needs a certificate and uses the site's own.
+   - `SSLProtocol -all +TLSv1.2 +TLSv1.3` and the cipher list (Mozilla's intermediate profile) refuse TLS 1.0 and 1.1; every `*:443` host carries them because the first one decides the handshake.
+   - The `LocationMatch` block refuses `/.env`, `/.git` and any path with a part starting with a dot, except `/.well-known`. Hatamoto's scanner-probe counter then does not see those requests; delete the block to let them through.
+   - To keep your own settings when you replace this file, create `/etc/apache2/hatamoto.d/` (`sudo mkdir -p /etc/apache2/hatamoto.d`). Files there are read inside the main host before the `ProxyPass` lines, for example `ProxyTimeout 300`, or the admin `ProxyPass` line.
    - Compression comes from `mod_deflate`. Hatamoto's own compression and the proxy's do not double-compress.
    - Apache sets no proxy body cap, and Hatamoto enforces its own limits (`MEDIA_MAX_SIZE_MB` and the import caps). Do not add `LimitRequestBody`: Apache does not apply it to proxied requests.
    - A WordPress import, a backup restore or a CSV import takes longer than Apache's default timeout. Put your admin address (`hatamoto admin-url`) in place of `/k7qm-x2rf-9tdc/` in the commented block and remove the `#` signs. The timeout is the `timeout=` key of `ProxyPass`, because `ProxyTimeout` is not valid inside a `Location`.
@@ -141,8 +147,11 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 6. Enable the site, check the configuration and reload:
 
    ```bash
+   sudo a2dissite 000-default default-ssl
    sudo a2ensite hatamoto && sudo apachectl configtest && sudo systemctl reload apache2
    ```
+
+   `a2dissite` says "already disabled" for a site that is off, which is fine. This is the step that replaces the distribution's `*:80` site rather than adding a second one beside it.
 
    Then go on with the shared steps in [Reverse proxy and TLS](reverse-proxy-tls.md): security headers, the public address, trusted proxies and production mode.
 
@@ -224,6 +233,9 @@ This replaces the file above: skip the certbot step, and enable this file instea
 <VirtualHost *:443>
     ServerName 192.168.1.20
     SSLEngine on
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+    SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+    SSLHonorCipherOrder off
     SSLCertificateFile /etc/apache2/ssl/hatamoto.crt
     SSLCertificateKeyFile /etc/apache2/ssl/hatamoto.key
 
@@ -231,6 +243,10 @@ This replaces the file above: skip the certbot step, and enable this file instea
     ProxyPreserveHost On
     RequestHeader unset X-Forwarded-Host
     RequestHeader set X-Forwarded-Proto "https"
+
+    <LocationMatch "/\.(?!well-known(/|$))">
+        Require all denied
+    </LocationMatch>
 
     ProxyPass "/mcp" "http://127.0.0.1:8090/mcp" flushpackets=on timeout=3600
     <Location "/mcp">
