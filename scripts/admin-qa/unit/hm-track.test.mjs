@@ -30,6 +30,7 @@ function run({ engage = true, store = {}, referrer = "", search = "", path = "/l
       addEventListener: (n, f) => (docL[n] = f),
       removeEventListener: (n) => delete docL[n],
       querySelectorAll: () => forms,
+      querySelector: () => null,
       createElement: () => ({}),
     },
     location: { hostname: host, host, search, pathname: path, href: `https://${host}${path}` },
@@ -66,8 +67,8 @@ function run({ engage = true, store = {}, referrer = "", search = "", path = "/l
 }
 
 // A stub <form> with the given action; appended inputs land in .inputs.
-function form(action) {
-  const f = { inputs: [], getAttribute: () => action, closest: () => f, querySelector: (q) => f.inputs.find((i) => i.name === "hm_attr") || null, appendChild: (i) => f.inputs.push(i) };
+function form(action, marked = false) {
+  const f = { inputs: [], getAttribute: () => action, hasAttribute: (n) => marked && n === "data-hm-attr", closest: () => f, querySelector: (q) => f.inputs.find((i) => i.name === "hm_attr") || null, appendChild: (i) => f.inputs.push(i) };
   return f;
 }
 const submit = (r, f) => r.docL.submit({ target: f });
@@ -143,7 +144,7 @@ test("ENGAGE=false sends only the pageview and adds no scroll listener", () => {
 test("sandboxed pages post with a credential-less fetch", async () => {
   const bodies = [];
   const ctx = {
-    document: { referrer: "", documentElement: { dataset: {} } },
+    document: { referrer: "", documentElement: { dataset: {} }, querySelector: () => null },
     location: { hostname: "a.com", search: "", pathname: "/" },
     navigator: { sendBeacon() { throw new Error("no beacon"); } },
     sessionStorage: { getItem: () => null, setItem() {} },
@@ -192,6 +193,26 @@ test("hm_attr is injected only for same-host form submit actions, once, and neve
   }
   assert.ok(!r.posts.some((p) => p.blob.text.includes("hm_attr")));
   assert.deepEqual(Object.keys(r.events[0]).sort(), ["entry", "path", "paid", "ref", "type", "utm_campaign", "utm_medium", "utm_source"].sort());
+});
+
+test("a same-host form marked data-hm-attr gets hm_attr on submit, unless it has one", () => {
+  const r = run({ referrer: "https://news.example.org/", search: "?utm_source=Letter" });
+  for (const action of ["/members/signup", "", "https://example.com/join"]) {
+    const f = form(action, true);
+    submit(r, f);
+    assert.equal(f.inputs.length, 1, action);
+    assert.deepEqual(attr(f).l, { h: "news.example.org", s: "letter", m: "", c: "", p: "/landing", g: false });
+    assert.equal(attr(f).l.h, r.events[0].ref, "same source as the pageview");
+  }
+  const own = form("/members/signup", true);
+  own.inputs.push({ name: "hm_attr", value: "set-by-page" });
+  submit(r, own);
+  assert.equal(own.inputs.length, 1);
+  assert.equal(own.inputs[0].value, "set-by-page", "an existing field is kept");
+  for (const f of [form("https://other.com/members/signup", true), form("/members/signup"), form("http://[", true)]) {
+    submit(r, f);
+    assert.equal(f.inputs.length, 0);
+  }
 });
 
 test("no hm_attr without sessionStorage", () => {
