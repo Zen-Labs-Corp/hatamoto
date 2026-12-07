@@ -131,3 +131,22 @@ func TestRichCodeFigureUntouched(t *testing.T) {
 		t.Errorf("figure bytes changed: %q", out)
 	}
 }
+
+func TestRichCodeKeepsWordCountAndExcerpt(t *testing.T) {
+	t.Parallel()
+	body := `<p>Intro text.</p>` +
+		`<pre><code class="language-js">const x = foo(1, "a b"); // note here</code></pre>` +
+		`<pre><code class="language-bash">echo "hi there" # c</code></pre>` +
+		`<pre><code class="language-go">func main() { x := 42 }</code></pre>` +
+		`<pre><code class="language-json">{"k": [1, true]}</code></pre><p>End.</p>`
+	hl := highlightRichCode(body)
+	if hl == body {
+		t.Fatal("body was not highlighted")
+	}
+	if a, b := WordCount(hl), WordCount(body); a != b {
+		t.Errorf("WordCount highlighted=%d plain=%d", a, b)
+	}
+	if a, b := excerptFn(hl, 500), excerptFn(body, 500); a != b {
+		t.Errorf("excerpt highlighted=%q plain=%q", a, b)
+	}
+}

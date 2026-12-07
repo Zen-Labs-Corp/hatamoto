@@ -380,7 +380,7 @@ func readingTime(v any) int { return ReadingTime(strVal(v)) }
 
 // WordCount is the number of words in the text of an HTML string.
 func WordCount(markup string) int {
-	return len(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(markup, " "))))
+	return len(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(stripTokSpans(markup), " "))))
 }
 
 // ReadingTime is the whole minutes needed to read the text of an HTML string:
