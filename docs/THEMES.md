@@ -370,8 +370,8 @@ a delete form (posted to `.DeleteAction`).
 
 Every func is generic (nothing here knows a site, a language or a schema) and
 fail-open: bad input gives a zero value, never a failed render. None returns
-trusted markup except `sanitisedHTML` and `sanitisedSectionHTML`, so
-`html/template` escapes every other result.
+trusted markup except `sanitisedHTML`, `sanitisedSectionHTML`, `hl` and `hlrich`,
+so `html/template` escapes every other result.
 
 **Arithmetic** (integers; arguments may be ints, floats (truncated) or numeric
 strings, anything else counts as 0; operands are clamped to about ±2·10⁹ so a
@@ -1177,6 +1177,11 @@ Output is built only from escaped input. Shared partials: `section-head`
 (eyebrow, heading, subheading) and `code-panel` (framed `<pre>` plus optional
 output strip), with `.hm-frame`, `.hm-code`, `.hm-outs` in `base.css`.
 
+Rich-text code blocks (see [Code highlighting in rich text](#code-highlighting-in-rich-text-codehighlight))
+use the same span shape with the classes `k` (keyword), `s` (string), `c` (comment),
+`n` (number) and `f` (function call). The default theme colours all five, in
+light and dark, in `base.css`.
+
 ### Section library of the default theme
 
 | Type | Fields (camelCase) | Notes |
@@ -1387,6 +1392,24 @@ setting. Editor frames (preview and canvas) and access notices carry no block. T
 (`csp.strictScripts`) allows the block with the `'inline-speculation-rules'` keyword in `script-src`, which permits
 speculation rules only, never an executable inline script; the default policy already allows inline script and is
 unchanged.
+
+### Code highlighting in rich text (`code.highlight`)
+
+`theme.json` may carry `"code": {"highlight": true}`. Entry bodies (single, blog, docs, pages and previews) of a
+theme that sets it get `span.hm-tok.hm-tok--k|s|c|n|f` inside every `pre > code` whose `class` has a `language-x`
+word. The work is done on the server; no script is involved. Languages and their aliases: `bash` (`sh`, `shell`,
+`zsh`), `json`, `yaml` (`yml`), `go`, `js` (`javascript`, `ts`, `typescript`, `tsx`, `jsx`), `html` (`htm`, `xml`),
+`css` and `sql`. An unknown or missing language stays plain. Only plain-text code is highlighted: a `code` element
+with child tags is left alone. Caps: 64 KB of code text per block and 256 KB per page; over either, the block stays
+as it was.
+
+Escaping guarantee: the code text is decoded, tokenised, and every piece is HTML-escaped again; the only markup the
+pass adds is the span. Bytes outside code elements are unchanged. A theme without the key renders exactly as before,
+and released versions that do not know the key ignore it. The default theme opts in.
+
+`hlrich v` does the same for theme-owned rich text, with or without the flag. A `template.HTML` value is highlighted
+as it is; a string is sanitised with the rich-text policy first. Feeds, `llms.txt` and section rich text are not
+highlighted; call `hlrich` in a section template to do it there.
 
 ### Layout parts (`builder.parts`)
 
