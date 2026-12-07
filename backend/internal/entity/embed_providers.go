@@ -20,6 +20,10 @@ type EmbedProvider struct {
 // MaxEmbedProviders bounds the stored list.
 const MaxEmbedProviders = 50
 
+// MaxEmbedTemplate bounds the length of a link or player template, so the
+// allowlist pattern built from them stays small.
+const MaxEmbedTemplate = 300
+
 // placeholderRE is a named slot in a link or player template. Slots are only
 // valid in the path and query, never in the host.
 var placeholderRE = regexp.MustCompile(`\{[a-z]{1,20}\}`)
@@ -70,6 +74,9 @@ func ValidateEmbedProvider(p EmbedProvider) map[string]string {
 // message. It applies the rules both share: a literal host, no userinfo or
 // port, no wildcard, and braces only as whole placeholders in path or query.
 func checkTemplate(raw string, schemes ...string) (*url.URL, string) {
+	if len(raw) > MaxEmbedTemplate {
+		return nil, "The address is too long (at most 300 characters)."
+	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
 		return nil, "Enter a full web address, for example https://example.com/embed/{id}."

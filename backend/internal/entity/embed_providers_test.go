@@ -125,3 +125,28 @@ func TestEmbedProviders_LegacyYouTubeAlias(t *testing.T) {
 		t.Error("watch page must not be an iframe source")
 	}
 }
+
+func TestEmbedProviders_TemplateLengthCap(t *testing.T) {
+	prev := EmbedProviders()
+	t.Cleanup(func() { SetEmbedProviders(prev) })
+
+	long := "https://big.example.org/" + strings.Repeat("a", MaxEmbedTemplate)
+	p := EmbedProvider{Name: "Big", Link: long, Player: long, Enabled: true}
+	errs := ValidateEmbedProvider(p)
+	if errs["player"] == "" || errs["link"] == "" {
+		t.Errorf("an over-long template must be refused, got %v", errs)
+	}
+	ok := "https://big.example.org/" + strings.Repeat("a", MaxEmbedTemplate-len("https://big.example.org/"))
+	if errs := ValidateEmbedProvider(EmbedProvider{Name: "Edge", Link: ok, Player: ok, Enabled: true}); len(errs) != 0 {
+		t.Errorf("a template at the cap must pass, got %v", errs)
+	}
+
+	// A stored list that skipped validation neither panics nor opens the host.
+	SetEmbedProviders([]EmbedProvider{p, DefaultEmbedProviders()[1]})
+	if IframeSrcAllowed(long) {
+		t.Error("an over-long player template was allowed")
+	}
+	if !IframeSrcAllowed("https://player.vimeo.com/video/123") {
+		t.Error("the valid provider next to it was lost")
+	}
+}

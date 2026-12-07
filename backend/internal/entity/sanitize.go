@@ -49,6 +49,17 @@ var embedHostRE = sync.OnceValue(func() *regexp.Regexp {
 // suffix never matches). Alternatives are sorted so the pattern is stable.
 // With nothing allowed the result never matches, so every iframe is stripped.
 func compileEmbedRE(providers []EmbedProvider, env string) *regexp.Regexp {
+	re, err := tryCompileEmbedRE(providers, env)
+	if err != nil {
+		slog.Warn("embed providers: allowlist did not compile, embeds are off", "err", err)
+		return regexp.MustCompile(`[^\s\S]`)
+	}
+	return re
+}
+
+// tryCompileEmbedRE is compileEmbedRE that reports a pattern that does not
+// compile instead of panicking (a stored template can come from any process).
+func tryCompileEmbedRE(providers []EmbedProvider, env string) (*regexp.Regexp, error) {
 	set := map[string]struct{}{}
 	for _, p := range providers {
 		if !p.Enabled {
@@ -80,10 +91,10 @@ func compileEmbedRE(providers []EmbedProvider, env string) *regexp.Regexp {
 		}
 	}
 	if len(set) == 0 {
-		return regexp.MustCompile(`[^\s\S]`)
+		return regexp.MustCompile(`[^\s\S]`), nil
 	}
 	alts := slices.Sorted(maps.Keys(set))
-	return regexp.MustCompile(`^https://(` + strings.Join(alts, "|") + `)`)
+	return regexp.Compile(`^https://(` + strings.Join(alts, "|") + `)`)
 }
 
 // embedState is one consistent set of allowlist, policies and providers. It is
@@ -101,21 +112,30 @@ func currentEmbed() *embedState {
 	if s := embedCur.Load(); s != nil {
 		return s
 	}
-	embedCur.CompareAndSwap(nil, buildEmbedState(DefaultEmbedProviders()))
+	st, _ := buildEmbedState(DefaultEmbedProviders())
+	embedCur.CompareAndSwap(nil, st)
 	return embedCur.Load()
 }
 
-func buildEmbedState(ps []EmbedProvider) *embedState {
-	re := compileEmbedRE(ps, os.Getenv(EmbedHostsEnv))
-	return &embedState{re: re, rich: newRichTextPolicy(re), sec: newHTMLSectionPolicy(re), providers: slices.Clone(ps)}
+func buildEmbedState(ps []EmbedProvider) (*embedState, error) {
+	re, err := tryCompileEmbedRE(ps, os.Getenv(EmbedHostsEnv))
+	if err != nil {
+		re = regexp.MustCompile(`[^\s\S]`) // only reached for the defaults, which compile
+	}
+	return &embedState{re: re, rich: newRichTextPolicy(re), sec: newHTMLSectionPolicy(re), providers: slices.Clone(ps)}, err
 }
 
 // SetEmbedProviders swaps the embed allowlist and both policies without a
 // restart. When the compiled pattern is unchanged the policies are kept and
-// only the provider list is replaced.
+// only the provider list is replaced. A list whose allowlist does not compile
+// is refused: the previous state stays and a warning is logged.
 func SetEmbedProviders(ps []EmbedProvider) {
 	cur := currentEmbed()
-	next := buildEmbedState(ps)
+	next, err := buildEmbedState(ps)
+	if err != nil {
+		slog.Warn("embed providers: list refused, keeping the previous one", "err", err)
+		return
+	}
 	if next.re.String() == cur.re.String() {
 		next.re, next.rich, next.sec = cur.re, cur.rich, cur.sec
 	}
