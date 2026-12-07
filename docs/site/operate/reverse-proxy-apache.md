@@ -139,6 +139,10 @@ Install Apache on the host and use the file above unchanged, with Hatamoto's por
          context: .
          dockerfile: Dockerfile.apache
        restart: unless-stopped
+       depends_on:
+         hatamoto:
+           condition: service_started
+           restart: true
        ports:
          - "80:80"
          - "443:443"
@@ -146,6 +150,8 @@ Install Apache on the host and use the file above unchanged, with Hatamoto's por
          - ./hatamoto.conf:/usr/local/apache2/conf/extra/hatamoto.conf:ro
          - /etc/letsencrypt:/etc/letsencrypt:ro
    ```
+
+   The `depends_on` entry restarts Apache whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
 
 4. Apache connects from the Compose network, so trust that network. Read its range and set it as `HATAMOTO_TRUSTED_PROXIES` under the `hatamoto` service `environment:`:
 

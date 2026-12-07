@@ -132,6 +132,10 @@ Install nginx on the host and use the file above unchanged, with Hatamoto's port
      nginx:
        image: nginx:stable
        restart: unless-stopped
+       depends_on:
+         hatamoto:
+           condition: service_started
+           restart: true
        ports:
          - "80:80"
          - "443:443"
@@ -139,6 +143,8 @@ Install nginx on the host and use the file above unchanged, with Hatamoto's port
          - ./hatamoto.conf:/etc/nginx/conf.d/hatamoto.conf:ro
          - /etc/letsencrypt:/etc/letsencrypt:ro
    ```
+
+   The `depends_on` entry restarts nginx whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
 
 3. Make nginx pick up renewed certificates. Put a deploy hook in `/etc/letsencrypt/renewal-hooks/deploy/` that runs this in the directory of your compose files:
 
