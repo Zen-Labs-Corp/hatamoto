@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 
@@ -74,7 +75,10 @@ func (r *Runner) importContent(ctx context.Context) error {
 		}
 		ii, err := r.buildItem(p)
 		if err == nil && stored != nil {
-			err = keepStoredAccess(&ii, stored)
+			var warn string
+			if warn, err = keepStoredAccess(&ii, stored); warn != "" {
+				r.res.Warnings = append(r.res.Warnings, p.Title+": "+warn)
+			}
 		}
 		if err != nil {
 			r.fail(p, err)
@@ -106,28 +110,49 @@ func (r *Runner) keepEdited(ctx context.Context, p *Post, ent *entity.Entity) {
 	r.res.KeptEdits = append(r.res.KeptEdits, fmt.Sprintf("%s %q (%s)", p.Kind, p.Title, p.ID))
 }
 
-// keepStoredAccess makes an update keep the access the entity has: a re-run
-// never drops or widens it, even for an entity the edit check cannot tell apart.
-func keepStoredAccess(ii *entity.ImportItem, stored *entity.Entity) error {
+// accessRank orders access for keepStoredAccess: public < members < paid. Tiers
+// and an unrecognised value count as paid.
+func accessRank(a entity.Access) int {
+	switch a.Level {
+	case entity.LevelPublic:
+		return 0
+	case entity.LevelMembers:
+		return 1
+	}
+	return 2
+}
+
+// keepStoredAccess makes an update keep the stricter of the access the entity
+// has and the access the export brings, so a re-run never widens it. At the
+// same rank the stored value wins (the owner may have picked other tiers). warn
+// is not empty when the two differ.
+func keepStoredAccess(ii *entity.ImportItem, stored *entity.Entity) (warn string, err error) {
 	var have map[string]any
 	if err := jsonx.Unmarshal(stored.Attributes, &have, jsonx.StoredLoose); err != nil {
-		return nil
+		return "", nil
 	}
 	access, ok := have["access"]
 	if !ok {
-		return nil
+		return "", nil
+	}
+	was, now := entity.AccessOf(stored.Attributes), entity.AccessOf(ii.Attributes)
+	if accessRank(now) > accessRank(was) {
+		return "access made stricter in the export: the stricter level is used", nil
+	}
+	if reflect.DeepEqual(was, now) {
+		return "", nil
 	}
 	var attrs map[string]any
 	if err := jsonx.Unmarshal(ii.Attributes, &attrs, jsonx.StoredLoose); err != nil {
-		return err
+		return "", err
 	}
 	attrs["access"] = access
 	raw, err := jsonx.Marshal(attrs)
 	if err != nil {
-		return err
+		return "", err
 	}
 	ii.Attributes = raw
-	return nil
+	return "the export has a different access: the stored one is kept", nil
 }
 
 // buildItem maps a post to an import item.
