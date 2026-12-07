@@ -55,10 +55,6 @@ func (r *Runner) importContent(ctx context.Context) error {
 		defer func() { batch, src = nil, nil }()
 		return r.runBatch(ctx, batch, src)
 	}
-	edited, err := r.st.EditedEntities(ctx)
-	if err != nil {
-		return err
-	}
 	total := 0
 	for i := range r.exp.Posts {
 		p := &r.exp.Posts[i]
@@ -67,13 +63,12 @@ func (r *Runner) importContent(ctx context.Context) error {
 			continue
 		}
 		total++
-		var stored *entity.Entity
-		if id, ok, err := r.st.Lookup(ctx, wpimport.KindEntity, postKey(p)); err != nil {
-			return err
-		} else if ok {
-			stored, _ = r.d.Entities.GetEntity(ctx, id) // gone: the import creates it again
+		stored, edited, err := r.storedEntry(ctx, p)
+		if err != nil {
+			r.fail(p, err)
+			continue
 		}
-		if stored != nil && edited[postKey(p)] && !r.opts.OverwriteEdited {
+		if stored != nil && edited && !r.opts.OverwriteEdited {
 			r.keepEdited(ctx, p, stored)
 			continue
 		}

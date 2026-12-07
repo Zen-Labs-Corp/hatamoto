@@ -233,6 +233,55 @@ func TestImportRun_KeepsOwnerEdits(t *testing.T) {
 	}
 }
 
+// The edit and access guards follow the entity, not the export's file name: a
+// re-run under another file name still keeps what the owner changed.
+func TestImportRun_KeepsOwnerEditsUnderNewFileName(t *testing.T) {
+	e := newTestEnv(t, SourceSubstack)
+	r, n := buildZip(t, "testdata/zip")
+	a, err := OpenArchive(r, n, DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(name string) *Export {
+		exp, err := readZip(a, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return exp
+	}
+	expA, expB := read("export-a.zip"), read("export-b.zip")
+	if expA.Ref == expB.Ref {
+		t.Fatalf("refs match: %q", expA.Ref)
+	}
+	picked := e.pickedPerson(t, SourceSubstack)
+	o := Options{AuthorID: &picked, Drafts: true, SkipMedia: true}
+	res := e.run(t, expA, o)
+	noErrors(t, res)
+	if len(res.KeptEdits) != 0 {
+		t.Fatalf("first run kept %v", res.KeptEdits)
+	}
+	tag, err := e.pool.Exec(context.Background(), `UPDATE hatamoto_entities SET attributes = attributes || '{"access":{"level":"paid"},"seo_title":"Mine"}'::jsonb, updated_at = now() + interval '1 minute' WHERE metadata->>'import_key' = 'substack:post:1001'`)
+	if err != nil || tag.RowsAffected() != 1 {
+		t.Fatalf("edit: %v %v", err, tag)
+	}
+	res = e.run(t, expB, o)
+	noErrors(t, res)
+	if len(res.KeptEdits) != 1 {
+		t.Fatalf("kept %v", res.KeptEdits)
+	}
+	kept := e.row(t, "substack:post:1001")
+	wantAccess(t, kept, map[string]any{"level": "paid"})
+	if kept.Attrs["seo_title"] != "Mine" {
+		t.Errorf("attribute lost: %v", kept.Attrs)
+	}
+	// A third run under the first name sees the same edit.
+	res = e.run(t, expA, o)
+	noErrors(t, res)
+	if len(res.KeptEdits) != 1 {
+		t.Fatalf("third run kept %v", res.KeptEdits)
+	}
+}
+
 // A tag of the site that the first run adopted is not rewritten by later runs.
 func TestImportRun_AdoptedTagKeptOnRerun(t *testing.T) {
 	e := newTestEnv(t, SourceGhost)
