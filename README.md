@@ -259,7 +259,7 @@ flowchart LR
 | Hardening (HTTPS, HSTS, CSP, secrets, SMTP) | [Hardening](docs/site/operate/hardening.md) |
 | Every environment variable | [Configuration reference](docs/site/operate/configuration-reference.md) |
 | Every `hatamoto` command | [CLI reference](docs/site/operate/cli-reference.md) |
-| Reverse proxy and TLS | [Reverse proxy and TLS](docs/site/operate/reverse-proxy-tls.md) |
+| Reverse proxy and TLS (Caddy, nginx, Apache) | [Reverse proxy and TLS](docs/site/operate/reverse-proxy-tls.md) |
 | systemd or Docker | [Deploy with systemd](docs/site/operate/deploy-systemd.md), [Deploy with Docker](docs/site/operate/deploy-docker.md) |
 | Backups and updates | [Backups](docs/site/operate/backups.md), [Updates](docs/site/updates/index.md) |
 

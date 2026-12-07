@@ -1,0 +1,9 @@
+www.example.com {
+    redir https://example.com{uri} permanent
+}
+
+example.com {
+    @notmcp not path /mcp
+    encode @notmcp zstd gzip
+    reverse_proxy localhost:8090
+}

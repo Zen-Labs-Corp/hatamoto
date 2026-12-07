@@ -565,6 +565,37 @@ jobs:
           DISTRO: ${{ matrix.distro }}
         run: bash deploy/install/test-container.sh "$DISTRO"
 
+  # The shipped reverse-proxy files (deploy/proxy/) parse in the official caddy, nginx and
+  # httpd images, forward the headers Hatamoto reads through a stub upstream, and equal the
+  # copies in the docs pages.
+  # Fast tier: the job always runs (a skipped job would not count as passed), but its steps only
+  # when those paths or workflows changed (scripts/ci-relevance.sh); ci-full always.
+  proxy-configs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - name: Decide whether this job applies
+        id: rel
+        env:
+          TIER: ${{ inputs.tier }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          LABEL: reverse-proxy configs
+          PATTERN: '^(deploy/proxy/|docs/site/operate/reverse-proxy-|\.github/workflows/)'
+        run: bash scripts/ci-relevance.sh
+      - name: Reverse-proxy config test
+        if: steps.rel.outputs.relevant == 'true'
+        env:
+          HATAMOTO_REQUIRE_DOCKER: "1"
+        run: bash deploy/proxy/test-proxy-configs.sh
+
   # Admin UI consistency (docs/ADMIN_UI_RULES.md): a real server, seeded, and
   # computed-style checks in Chrome. Any violation fails the job; the screenshots,
   # JSON results and server log are kept as an artifact either way.

@@ -1,0 +1,295 @@
+#!/usr/bin/env bash
+# test-proxy-configs.sh - the shipped reverse-proxy files under deploy/proxy/ parse
+# (caddy validate, nginx -t, apachectl configtest) and, in front of a stub upstream,
+# forward what Hatamoto reads (Host, X-Forwarded-For/-Proto/-Host, the last two set even when forged), accept a 15 MiB body,
+# keep the upstream's X-Frame-Options and stream /mcp. Needs docker, curl, openssl.
+#
+# Each proxy runs in the official image, pinned by digest (override with CADDY_IMAGE,
+# NGINX_IMAGE, OLD_NGINX_IMAGE, HTTPD_IMAGE, STUB_IMAGE). The stub upstream owns the network namespace and
+# publishes ports 80 and 443 on 127.0.0.1; the proxy joins it (--network container:), so the
+# shipped 127.0.0.1:8090 upstream is used unmodified. Files go in with docker cp, never a
+# bind mount (the snap-packaged docker cannot read /tmp, so staging is under $HOME).
+# The shipped files are never edited: the copies get Caddy's test-only global options, the
+# admin block uncommented and, for httpd, the modules the page tells you to enable.
+#
+# Caddy and Apache set no proxy body cap, so only nginx gets the 413 check.
+#
+# The "Without a domain" recipes on the nginx and Apache pages (nginx-ip and apache-ip blocks)
+# are parse-checked too, with a self-signed certificate at the paths they name.
+#
+# The docs drift check runs first and needs no docker.
+# Without docker: SKIP + exit 0, unless HATAMOTO_REQUIRE_DOCKER=1 (CI), which makes it an error.
+# row never fails, so the A && row ok || row FAIL pairs below are if-then-else.
+# shellcheck disable=SC2015
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd "$here/../.." && pwd)
+
+CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b}
+NGINX_IMAGE=${NGINX_IMAGE:-nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9}
+HTTPD_IMAGE=${HTTPD_IMAGE:-httpd:2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959}
+OLD_NGINX_IMAGE=${OLD_NGINX_IMAGE:-nginx:1.22.1@sha256:fc5f5fb7574755c306aaf88456ebfbe0b006420a184d52b923d2f0197108f6b7}
+STUB_IMAGE=${STUB_IMAGE:-python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd}
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# Drift check: the full config on each docs page is the shipped file, byte for byte. It runs
+# before the docker probe, so it is enforced where docker is missing too. DOCS_OPERATE_DIR
+# points it at another copy of the pages (used to test the check itself).
+w0=$(mktemp -d)
+trap 'rm -rf "$w0"' EXIT
+
+# block <page> <tag>: the one fenced block with that language tag, de-indented by its
+# opening fence's indent. Exit 2 unless exactly one exists.
+block() {
+  awk -v tag="$2" '
+    function lead(s) { match(s, /^ */); return RLENGTH }
+    !inb && /^ *```[A-Za-z0-9_+.-]*[ \t]*$/ { t = $0; sub(/^ *```/, "", t); sub(/[ \t]*$/, "", t)
+      ind = lead($0); inb = 1; keep = (t == tag); if (keep) n++; next }
+    inb && /^ *```[ \t]*$/ { inb = 0; next }
+    inb && keep { l = $0; if (substr(l, 1, ind) ~ /^ *$/) l = substr(l, ind + 1); print l }
+    END { exit (n == 1 ? 0 : 2) }' "$1"
+}
+drift_check() {
+  local d=${DOCS_OPERATE_DIR:-$root/docs/site/operate} page tag file
+  while read -r page tag file; do
+    [ -f "$d/$page" ] || fail "$page: page not found in $d"
+    block "$d/$page" "$tag" >"$w0/blk" || fail "$page: want exactly one \`\`\`$tag block"
+    cmp -s "$w0/blk" "$root/$file" || { diff -u "$root/$file" "$w0/blk" >&2 || true; fail "$page \`\`\`$tag block differs from $file"; }
+  done <<'LIST'
+reverse-proxy-caddy.md caddyfile deploy/proxy/caddy/Caddyfile
+reverse-proxy-nginx.md nginx deploy/proxy/nginx/hatamoto.conf
+reverse-proxy-apache.md apache deploy/proxy/apache/hatamoto.conf
+LIST
+  ! grep -qE '^ *```(caddyfile|nginx|apache)[ \t]*$' "$d/reverse-proxy-tls.md" 2>/dev/null || fail "reverse-proxy-tls.md carries a full config block"
+  # self-test: a one-byte change must be caught
+  sed '/^ *```nginx[ \t]*$/,/^ *```[ \t]*$/s/example\.com/example.org/' "$d/reverse-proxy-nginx.md" >"$w0/neg.md"
+  block "$w0/neg.md" nginx | cmp -s - "$root/deploy/proxy/nginx/hatamoto.conf" && fail "drift check missed a changed byte"
+  echo "ok: doc blocks equal deploy/proxy files"
+}
+drift_check
+
+DOCKER_MODE=""
+if docker info >/dev/null 2>&1; then DOCKER_MODE=plain
+elif sg docker -c 'docker info' >/dev/null 2>&1; then DOCKER_MODE=sg
+fi
+if [ -z "$DOCKER_MODE" ]; then
+  echo "SKIP: docker is not usable here (docker info fails, also through sg docker): proxy config test not run" >&2
+  [ "${HATAMOTO_REQUIRE_DOCKER:-0}" != 1 ] || exit 1
+  exit 0
+fi
+d() {
+  if [ "$DOCKER_MODE" = sg ]; then sg docker -c "$(printf '%q ' docker "$@")"; else docker "$@"; fi
+}
+
+label="hatamoto-proxy-test=$$-$RANDOM"
+w=$(mktemp -d "$HOME/hatamoto-proxy-test.XXXXXX")
+cleanup() {
+  local c
+  for c in $(d ps -aq --filter "label=$label"); do d rm -f "$c" >/dev/null 2>&1 || true; done
+  rm -rf "$w" "$w0"
+}
+trap cleanup EXIT
+
+# Test certificate for the paths the nginx and Apache files reference.
+mkdir -p "$w/le/live/example.com"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=example.com \
+  -addext subjectAltName=DNS:example.com,DNS:www.example.com \
+  -keyout "$w/le/live/example.com/privkey.pem" -out "$w/le/live/example.com/fullchain.pem" 2>/dev/null
+
+# Stub upstream: echoes the request headers it saw and the body size.
+cat >"$w/stub.py" <<'EOF'
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class H(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def body_len(self):
+        n = 0
+        if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+            while True:
+                size = int(self.rfile.readline().split(b";")[0], 16)
+                if size == 0:
+                    self.rfile.readline()
+                    return n
+                n += len(self.rfile.read(size))
+                self.rfile.readline()
+        left = int(self.headers.get("Content-Length") or 0)
+        while left > 0:
+            chunk = self.rfile.read(min(left, 1 << 20))
+            if not chunk:
+                break
+            left -= len(chunk)
+            n += len(chunk)
+        return n
+
+    def handle_any(self):
+        n = self.body_len()
+        if self.path.startswith("/mcp"):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(b"data: one\n\n")
+            self.wfile.flush()
+            time.sleep(3)
+            self.wfile.write(b"data: two\n\n")
+            self.wfile.flush()
+            self.close_connection = True
+            return
+        lines = [k.lower() + ": " + v for k, v in self.headers.items()]
+        lines.append("body-bytes: %d" % n)
+        out = ("\n".join(lines) + "\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+    do_GET = do_POST = do_PUT = handle_any
+
+
+ThreadingHTTPServer(("127.0.0.1", 8090), H).serve_forever()
+EOF
+
+# Copies of the shipped files. Admin variant: uncomment the block between the markers.
+uncomment='/# BEGIN large admin uploads/,/# END large admin uploads/{/# BEGIN\|# END/!s/^    # /    /}'
+mkdir -p "$w/caddy" "$w/nginx" "$w/apache"
+{ printf '{\n    local_certs\n    skip_install_trust\n    admin off\n}\n\n'; cat "$root/deploy/proxy/caddy/Caddyfile"; } >"$w/caddy/Caddyfile"
+cp "$root/deploy/proxy/nginx/hatamoto.conf" "$w/nginx/hatamoto.conf"
+sed "$uncomment" "$root/deploy/proxy/nginx/hatamoto.conf" >"$w/nginx/hatamoto-admin.conf"
+cp "$root/deploy/proxy/apache/hatamoto.conf" "$w/apache/hatamoto.conf"
+sed "$uncomment" "$root/deploy/proxy/apache/hatamoto.conf" >"$w/apache/hatamoto-admin.conf"
+: >"$w/nginx/default.conf"
+block "$root/docs/site/operate/reverse-proxy-nginx.md" nginx-ip >"$w/nginx/ip.conf" || fail "nginx page: want exactly one \`\`\`nginx-ip block"
+block "$root/docs/site/operate/reverse-proxy-apache.md" apache-ip >"$w/apache/ip.conf" || fail "Apache page: want exactly one \`\`\`apache-ip block"
+# Self-signed certificate for the no-domain recipes, at the paths those blocks use.
+mkdir -p "$w/nginx-etc/ssl" "$w/apache-etc/ssl"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=192.168.1.20 -addext subjectAltName=IP:192.168.1.20 \
+  -keyout "$w/nginx-etc/ssl/hatamoto.key" -out "$w/nginx-etc/ssl/hatamoto.crt" 2>/dev/null
+cp "$w/nginx-etc/ssl/"* "$w/apache-etc/ssl/"
+cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-admin.conf" && fail "admin block not found in the nginx file"
+cmp -s "$w/apache/hatamoto.conf" "$w/apache/hatamoto-admin.conf" && fail "admin block not found in the Apache file"
+# httpd: the official httpd.conf with the modules the page tells you to enable, the
+# listener, and the shipped file included.
+d run --rm "$HTTPD_IMAGE" cat /usr/local/apache2/conf/httpd.conf >"$w/apache/httpd.conf"
+for m in ssl socache_shmcb proxy proxy_http headers deflate filter; do
+  sed -i "s|^#\(LoadModule ${m}_module \)|\1|" "$w/apache/httpd.conf"
+done
+printf 'Listen 443\nServerName localhost\nInclude conf/extra/hatamoto.conf\n' >>"$w/apache/httpd.conf"
+
+bad=0
+row() { # row LEG CHECK ok|FAIL
+  printf '%-7s %-28s %s\n' "$1" "$2" "$3"
+  [ "$3" = ok ] || bad=1
+}
+
+# run_once IMAGE FILES... -- CMD...: create, copy, start attached; exit code is the result.
+run_once() {
+  local image=$1 c rc=0 spec; shift
+  local -a files=()
+  while [ "$1" != -- ]; do files+=("$1"); shift; done
+  shift
+  c=$(d create --label "$label" "$image" "$@")
+  for spec in "${files[@]}"; do d cp "${spec%%=*}" "$c:${spec#*=}" >/dev/null; done
+  d start -a "$c" >"$w/parse.log" 2>&1 || rc=$?
+  [ "$rc" = 0 ] || sed 's/^/    /' "$w/parse.log" >&2
+  d rm -f "$c" >/dev/null
+  return "$rc"
+}
+
+parse() { # parse LEG CHECK IMAGE FILES... -- CMD...
+  local leg=$1 check=$2; shift 2
+  if run_once "$@"; then row "$leg" "$check" ok; else row "$leg" "$check" FAIL; fi
+}
+
+caddy_cmd=(caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile)
+parse caddy "parse Caddyfile" "$CADDY_IMAGE" "$w/caddy/Caddyfile=/etc/caddy/Caddyfile" -- "${caddy_cmd[@]}"
+for v in hatamoto hatamoto-admin; do
+  parse nginx "nginx -t ($v)" "$NGINX_IMAGE" "$w/nginx/$v.conf=/etc/nginx/conf.d/hatamoto.conf" \
+    "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" -- nginx -t
+  [ "$v" != hatamoto ] || parse nginx "nginx -t (1.22, $v)" "$OLD_NGINX_IMAGE" "$w/nginx/$v.conf=/etc/nginx/conf.d/hatamoto.conf" \
+    "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" -- nginx -t
+  parse apache "configtest ($v)" "$HTTPD_IMAGE" "$w/apache/$v.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
+    "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/le=/etc/letsencrypt" -- apachectl configtest
+done
+# Without a domain: the recipe replaces the domain file, with no Let's Encrypt certificate.
+parse nginx "nginx -t (no domain)" "$NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
+parse nginx "nginx -t (1.22, no domain)" "$OLD_NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
+parse apache "configtest (no domain)" "$HTTPD_IMAGE" "$w/apache/ip.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
+  "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/apache-etc=/etc/apache2" -- apachectl configtest
+
+# live LEG IMAGE CHECK_413 FILES... -- CMD...
+live() {
+  local leg=$1 image=$2 limit=$3 stub proxy p80 p443 i out code spec; shift 3
+  local -a files=()
+  while [ "$1" != -- ]; do files+=("$1"); shift; done
+  shift
+  stub=$(d create --label "$label" -p 127.0.0.1::80 -p 127.0.0.1::443 "$STUB_IMAGE" python /stub.py)
+  d cp "$w/stub.py" "$stub:/stub.py" >/dev/null
+  d start "$stub" >/dev/null
+  p443=$(d port "$stub" 443/tcp | head -1 | sed 's/.*://')
+  p80=$(d port "$stub" 80/tcp | head -1 | sed 's/.*://')
+  proxy=$(d create --label "$label" --network "container:$stub" "$image" "$@")
+  for spec in "${files[@]}"; do d cp "${spec%%=*}" "$proxy:${spec#*=}" >/dev/null; done
+  d start "$proxy" >/dev/null
+  c() {
+    curl -sk --connect-to "example.com:443:127.0.0.1:$p443" --connect-to "www.example.com:443:127.0.0.1:$p443" \
+      --connect-to "example.com:80:127.0.0.1:$p80" "$@"
+  }
+  for i in $(seq 100); do
+    c -fs -o /dev/null https://example.com/ 2>/dev/null && break
+    [ "$i" -lt 100 ] || { d logs "$proxy" >&2 || true; d rm -f "$proxy" "$stub" >/dev/null; fail "$leg: proxy did not answer"; }
+    sleep 0.2
+  done
+
+  : >"$w/hdr"
+  out=$(c -D "$w/hdr" -H 'X-Forwarded-For: 198.51.100.9' -H 'X-Forwarded-Proto: http' -H 'X-Forwarded-Host: evil.test' https://example.com/ | tr -d '\r' || true)
+  tr -d '\r' <"$w/hdr" >"$w/hdr.clean"
+  [ "$(grep -c '^host: example.com$' <<<"$out")" = 1 ] && row "$leg" "host" ok || row "$leg" "host" FAIL
+  [ "$(grep -c '^x-forwarded-proto:' <<<"$out")" = 1 ] && grep -q '^x-forwarded-proto: https$' <<<"$out" \
+    && row "$leg" "x-forwarded-proto https once" ok || row "$leg" "x-forwarded-proto https once" FAIL
+  [ "$(grep -c '^x-forwarded-host:' <<<"$out")" = 1 ] && grep -q '^x-forwarded-host: example.com$' <<<"$out" && row "$leg" "x-forwarded-host" ok || row "$leg" "x-forwarded-host" FAIL
+  xff=$(grep '^x-forwarded-for:' <<<"$out" | sed 's/.*: //; s/.*, *//' || true)
+  if grep -qE '^[0-9a-fA-F.:]+$' <<<"$xff" && [ "$xff" != 198.51.100.9 ]; then row "$leg" "x-forwarded-for appended" ok
+  else row "$leg" "x-forwarded-for appended" FAIL; fi
+  [ "$(grep -ci '^x-frame-options:' "$w/hdr.clean")" = 1 ] && grep -qi '^x-frame-options: SAMEORIGIN$' "$w/hdr.clean" \
+    && row "$leg" "x-frame-options once" ok || row "$leg" "x-frame-options once" FAIL
+
+  out=$(head -c 15728640 /dev/zero | c --data-binary @- https://example.com/ || true)
+  grep -q '^body-bytes: 15728640$' <<<"$out" && row "$leg" "15 MiB body" ok || row "$leg" "15 MiB body" FAIL
+  if [ "$limit" = yes ]; then
+    code=$(head -c 26214400 /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
+    [ "$code" = 413 ] && row "$leg" "25 MiB body is 413" ok || row "$leg" "25 MiB body is 413" FAIL
+  fi
+
+  out=$(c -N --max-time 2 -H 'Accept-Encoding: gzip' https://example.com/mcp || true)
+  grep -q '^data: one' <<<"$out" && ! grep -q '^data: two' <<<"$out" \
+    && row "$leg" "mcp streams, uncompressed" ok || row "$leg" "mcp streams, uncompressed" FAIL
+
+  out=$(c -o /dev/null -w '%{http_code} %{redirect_url}' http://example.com/x || true)
+  [[ "$out" =~ ^(301|308)\ https://example.com/x$ ]] && row "$leg" "http redirects" ok || row "$leg" "http redirects" FAIL
+  out=$(c -o /dev/null -w '%{http_code} %{redirect_url}' https://www.example.com/x || true)
+  [[ "$out" =~ ^(301|308)\ https://example.com/x$ ]] && row "$leg" "www redirects" ok || row "$leg" "www redirects" FAIL
+
+  d rm -f "$proxy" "$stub" >/dev/null
+}
+
+live caddy "$CADDY_IMAGE" no "$w/caddy/Caddyfile=/etc/caddy/Caddyfile" -- \
+  caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+live nginx "$NGINX_IMAGE" yes "$w/nginx/hatamoto.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" -- nginx -g 'daemon off;'
+live apache "$HTTPD_IMAGE" no "$w/apache/hatamoto.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
+  "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/le=/etc/letsencrypt" -- httpd-foreground
+
+[ "$bad" = 0 ] || fail "proxy configs: see FAIL rows above"
+echo "ok: proxy configs (caddy nginx apache)"
