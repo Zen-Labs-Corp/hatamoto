@@ -478,18 +478,11 @@ func textKey(k string) bool {
 	return false
 }
 
-// slugLike reports a short single-token lowercase value ("yes", "desc", "main-menu"): an enum or slug, not text.
-func slugLike(s string) bool {
-	if len(s) > 12 {
-		return false
-	}
-	for _, r := range s {
-		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
-			return false
-		}
-	}
-	return true
-}
+// elSwitchValues are the values of Elementor on/off settings, which are never visitor-facing text.
+var elSwitchValues = []string{"yes", "no", "on", "off", "true", "false", "show", "hide", "none", "default", "inherit"}
+
+// slugLike reports a pure toggle value ("yes", "hide"): a switch, not text.
+func slugLike(s string) bool { return slices.Contains(elSwitchValues, s) }
 
 // harvestText collects the strings under content-like keys (textKey), in key
 // order, skipping "_" keys, styling keys and slug-like values; plain strings

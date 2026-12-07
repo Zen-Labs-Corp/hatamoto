@@ -113,6 +113,7 @@ func TestElementorUnknownHarvestSkipsSettingsEnums(t *testing.T) {
 		`{"id":"p1","elType":"widget","widgetType":"posts","settings":{"classic_meta_data":["author","date"],"posts_orderby":"date","posts_order":"desc","classic_masonry":"yes","classic_thumbnail":"top","pagination_prev_label":"Previous page","pagination_next_label":"Next page","nav_menu":"main-menu","classic_read_more_text":"Read the story"},"elements":[]},` +
 		`{"id":"s1","elType":"widget","widgetType":"slides","settings":{"autoplay":"yes","infinite":"yes","navigation":"both","transition":"slide","slides":[{"_id":"x","heading":"Spring open studio","description":"Walk in any Saturday morning","button_text":"See dates","background_position":"center","content_animation":"fadeInUp"}]},"elements":[]},` +
 		`{"id":"f1","elType":"widget","widgetType":"flip-box","settings":{"title_text_a":"Beginners","description_text_a":"Six-week course, no experience needed","title_text_b":"Advanced","description_text_b":"Bring your own wheel","button_text":"Learn more"},"elements":[]},` +
+		`{"id":"t1","elType":"widget","widgetType":"tabs","settings":{"tab_title":"overview","button_text":"enroll","heading":"menu"},"elements":[]},` +
 		`{"id":"f2","elType":"widget","widgetType":"author-box","settings":{"author_bio":"Potter since 1999","footer_additional_info":"Cancel any time","address":"12 Kiln Road"},"elements":[]}]}]`
 	text := elTestText(elTestLayout(t, data, layoutEnv{}))
 	for _, bad := range []string{">yes<", ">desc<", ">date<", ">top<", ">author<", ">both<", ">main-menu<", ">slide<"} {
