@@ -119,3 +119,24 @@ func TestDiviBoundKeepsAttributeText(t *testing.T) {
 		t.Error("shortcode left")
 	}
 }
+
+func TestDiviSafeURL(t *testing.T) {
+	for u, want := range map[string]bool{
+		"https://example.com/a":  true,
+		"/relative":              true,
+		"mailto:a@example.com":   true,
+		"javascript:alert(1)":    false,
+		" JavaScript:alert(1)":   false,
+		"\x01javascript:x":       false,
+		"\x00\x1fjava\tscript:x": false,
+		"java\nscript:x":         false,
+		"\u00a0data:text/html,x": false,
+		"vbscript:x":             false,
+		"\x01":                   false,
+		"":                       false,
+	} {
+		if got := diviSafeURL(u); got != want {
+			t.Errorf("diviSafeURL(%q) = %v, want %v", u, got, want)
+		}
+	}
+}

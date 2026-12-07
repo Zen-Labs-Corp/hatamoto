@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode"
 
 	xhtml "golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -62,14 +63,21 @@ type diviFlattener struct {
 // diviText is an attribute value as escaped text.
 func diviText(v string) string { return html.EscapeString(strings.TrimSpace(html.UnescapeString(v))) }
 
-// diviSafeURL reports whether u may be written into an href or src.
+// diviSafeURL reports whether u may be written into an href or src. Browsers
+// ignore control characters and whitespace in a scheme, so they are removed
+// before the scheme is read.
 func diviSafeURL(u string) bool {
-	l := strings.ToLower(strings.TrimSpace(u))
+	l := strings.Map(func(r rune) rune {
+		if r <= ' ' || r == 0x7f || unicode.IsSpace(r) || unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, strings.ToLower(u))
 	if l == "" {
 		return false
 	}
 	for _, bad := range []string{"javascript:", "data:", "vbscript:"} {
-		if strings.HasPrefix(strings.Join(strings.Fields(l), ""), bad) {
+		if strings.HasPrefix(l, bad) {
 			return false
 		}
 	}
