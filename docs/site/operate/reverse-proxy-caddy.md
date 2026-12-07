@@ -63,7 +63,7 @@ Install Caddy on the host and use the file above unchanged, with Hatamoto's port
      hatamoto:
        ports: !reset []
      caddy:
-       image: caddy:2
+       image: caddy:2.11.9
        restart: unless-stopped
        ports:
          - "80:80"
@@ -71,14 +71,27 @@ Install Caddy on the host and use the file above unchanged, with Hatamoto's port
        volumes:
          - ./Caddyfile:/etc/caddy/Caddyfile:ro
          - caddy_data:/data
+       networks:
+         default:
+           ipv4_address: 172.30.0.10
    volumes:
      caddy_data:
+   networks:
+     default:
+       ipam:
+         config:
+           - subnet: 172.30.0.0/24
    ```
 
-3. Caddy connects from the Compose network, so trust that network. Read its range and set it as `HATAMOTO_TRUSTED_PROXIES` under the `hatamoto` service `environment:`:
+   The tag is the version this page is tested with; move to a newer one deliberately.
 
-   ```bash
-   docker network inspect <project>_default --format '{{(index .IPAM.Config 0).Subnet}}'
+3. Caddy connects from its fixed address on the Compose network, so trust only that address: set `HATAMOTO_TRUSTED_PROXIES: 172.30.0.10` under the `hatamoto` service `environment:`. Do not trust the whole network: any other container on it could then forge `X-Forwarded-For`. Pick a subnet that no other network on the host uses. Compose applies it only when it creates the network, so if the stack already runs, run `docker compose -f docker-compose.yml -f production.yml down` once first.
+
+   ```yaml
+   services:
+     hatamoto:
+       environment:
+         HATAMOTO_TRUSTED_PROXIES: 172.30.0.10
    ```
 
 4. Start it:
@@ -105,6 +118,8 @@ Open `https://192.168.1.20/` and accept the browser's certificate warning on eac
 Leave Caddy's `reverse_proxy` defaults alone. Caddy adds the address it saw (a Cloudflare edge address) to `X-Forwarded-For`, and Cloudflare's `CF-Connecting-IP` header passes through to Hatamoto unchanged, which is what Hatamoto reads. Do not strip or rewrite that header.
 
 Optionally, give Caddy the same ranges so that its access log also carries the visitor in `client_ip`: add Cloudflare's addresses under `trusted_proxies` in the Caddy `servers` options. Hatamoto's own log ingest works without that. To feed Caddy's access log into crawler analytics, see [Access-log ingest](../ai-seo/access-log-ingest.md); it needs the path of the JSON log file.
+
+Caddy's log records `Cf-Connecting-Ip` as a request header: unless only Cloudflare can reach this server, a client that connects directly can write any address into this log column. Admit only Cloudflare (firewall or Authenticated Origin Pulls), see [Behind Cloudflare](reverse-proxy-tls.md#behind-cloudflare).
 
 ## Check it worked
 
