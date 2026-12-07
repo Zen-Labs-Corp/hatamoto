@@ -144,6 +144,14 @@ type TemplateStore interface {
 	RecordUsage(ctx context.Context, id uuid.UUID) error
 }
 
+// AccessOption is one thing an access provider lets an editor require of a
+// reader: a level (members, paid or tiers), the tier slug of a tier item, and
+// the label to show.
+type AccessOption struct{ Level, Tier, Label string }
+
+// AccessOptions are the options of the access provider. The editor adds Public.
+type AccessOptions struct{ Options []AccessOption }
+
 // ContentDeps are the services behind the entity, schema, taxonomy and media
 // screens. Any may be nil only in route-table builds.
 type ContentDeps struct {
@@ -176,6 +184,10 @@ type ContentDeps struct {
 	Terms      TermStore
 	Media      MediaStore
 	Authors    AuthorStore
+	// AccessOptions asks the access provider what an entry may require of its
+	// readers. It reports false without a provider or when the provider does not
+	// answer. Nil hides the choices: the editor then keeps the stored access.
+	AccessOptions func(ctx context.Context) (AccessOptions, bool)
 	// PublicPath is the public URL path of an entity ("" when unknown).
 	PublicPath func(ctx context.Context, e *entity.Entity) string
 	// PublicPaths is PublicPath for many entities of one schema at once (one
