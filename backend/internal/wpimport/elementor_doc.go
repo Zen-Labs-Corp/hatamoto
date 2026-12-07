@@ -54,7 +54,11 @@ func elementorLayout(els []elElement, route string, postID string, env layoutEnv
 	nodes := m.elements(els, 1)
 	nodes = append(nodes, m.flushOverflow()...)
 	res := layoutResult{Builder: "Elementor", Route: route, Mapped: m.mapped, Dropped: m.dropped}
+	if m.missing > 0 {
+		m.note(strconv.Itoa(m.missing) + " image(s) not imported and left out")
+	}
 	if len(nodes) == 0 {
+		res.Note = strings.Join(m.notes, "; ")
 		return res
 	}
 	doc, note := finishLayout(nodes)
@@ -74,6 +78,7 @@ type elMapper struct {
 	nodes    int      // nodes created so far (budget: layoutMaxNodes less elNodeReserve)
 	dropped  []string // widget display names without a native node, once each
 	notes    []string
+	missing  int      // wp-content images that could not be imported and were left out
 	overflow []string // text of elements met after the node budget ran out
 }
 
@@ -664,6 +669,9 @@ func (m *elMapper) src(raw string) string {
 	}
 	if p := m.media(raw); p != "" {
 		raw = p
+	} else if u, err := url.Parse(raw); m.env.media != nil && err == nil && IsWPContent(u.Path) {
+		m.missing++ // nothing may point back into a WordPress tree: the image is left out
+		return ""
 	}
 	if len(raw) > elMaxHref {
 		return ""

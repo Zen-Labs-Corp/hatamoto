@@ -146,3 +146,19 @@ func TestElementorMediaOnlyForWPContent(t *testing.T) {
 		t.Errorf("srcs %v", srcs)
 	}
 }
+
+func TestElementorUnresolvedMediaIsLeftOut(t *testing.T) {
+	data := `[{"id":"a1","elType":"container","settings":{},"elements":[` +
+		`{"id":"i1","elType":"widget","widgetType":"image","settings":{"image":{"url":"https://old.example.test/wp-content/uploads/2025/01/gone.jpg"}},"elements":[]},` +
+		`{"id":"h1","elType":"widget","widgetType":"heading","settings":{"title":"Still here"},"elements":[]}]}]`
+	res := elTestLayout(t, data, layoutEnv{media: func(string) string { return "" }})
+	if n := len(elTestFind(res, "image")); n != 0 {
+		t.Errorf("%d image node(s) kept", n)
+	}
+	if strings.Contains(elTestText(res), "old.example.test") {
+		t.Errorf("old URL kept: %q", elTestText(res))
+	}
+	if !strings.Contains(res.Note, "1 image(s) not imported") {
+		t.Errorf("note %q", res.Note)
+	}
+}
