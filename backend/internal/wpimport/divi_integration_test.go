@@ -140,6 +140,17 @@ func TestImportDiviReimport_Integration(t *testing.T) {
 		t.Errorf("kept edits = %v", r2.res.KeptEdits)
 	}
 
+	// The page loses its Divi layout in WordPress: the layout of run 2 must not outlive it.
+	for i := range e.dump.Items {
+		if e.dump.Items[i].ID == "10" {
+			e.dump.Items[i].Content, e.dump.Items[i].Raw = "<p>Rebuilt without Divi</p>", "<p>Rebuilt without Divi</p>"
+		}
+	}
+	e.run()
+	if got := e.text(`SELECT (attributes->'page_doc')::text FROM hatamoto_entities WHERE metadata->>'import_key' = $1`, key+"10"); strings.Contains(got, "Our services") || !strings.Contains(got, "Rebuilt without Divi") {
+		t.Errorf("page 10 still shows the old layout: %s", got)
+	}
+
 	// An edit in Hatamoto: run 3 leaves page 12 as it is.
 	before := e.attrs("12")
 	e.text(`WITH u AS (UPDATE hatamoto_entities SET updated_at = now() + interval '1 minute' WHERE metadata->>'import_key' = $1 RETURNING 1) SELECT count(*)::text FROM u`, key+"12")

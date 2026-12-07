@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 )
@@ -138,6 +139,41 @@ func (r *Runner) diviAttrs(ctx context.Context, it *Item, withEntities bool) map
 	page.Layout = true
 	record()
 	return map[string]any{"page_doc": doc}
+}
+
+// diviStaleDoc is the page doc that replaces a layout an earlier run wrote
+// (node ids dv-N) when this run keeps none: the converted body as one text
+// block. Without it the seam keeps the stored doc and the page shows the old
+// layout instead of the new text. nil when there is nothing to replace.
+func (r *Runner) diviStaleDoc(ctx context.Context, it *Item, content string) *builder.Doc {
+	if !r.diviEligible(ctx, it.Type) {
+		return nil
+	}
+	id, ok, err := r.st.Lookup(ctx, KindEntity, it.ID)
+	if err != nil || !ok {
+		return nil
+	}
+	ent, err := r.d.Entities.GetEntity(ctx, id)
+	if err != nil {
+		return nil
+	}
+	var stored struct {
+		Doc struct {
+			Nodes []struct {
+				ID string `json:"id"`
+			} `json:"nodes"`
+		} `json:"page_doc"`
+	}
+	if jsonx.Unmarshal(ent.Attributes, &stored, jsonx.StoredLoose) != nil || len(stored.Doc.Nodes) == 0 ||
+		!strings.HasPrefix(stored.Doc.Nodes[0].ID, "dv-") {
+		return nil
+	}
+	root := &diviNode{Kids: []*diviNode{{Inner: content}}}
+	doc, _, reason := diviDoc(root, diviEnv{plain: true})
+	if reason != "" || diviCheckDoc(doc) != nil {
+		return nil
+	}
+	return doc
 }
 
 // diviRewriter is the link and media rewriter of bodyOf, for the text and

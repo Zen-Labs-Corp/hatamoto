@@ -35,6 +35,7 @@ type diviEnv struct {
 	rewrite  func(html string) string
 	href     func(string) string // link rewrite for button and image links
 	raw      bool                // module text is a raw body: autop it
+	plain    bool                // module text is converted already: no shortcode pass
 }
 
 // diviStats is what one page's conversion did.
@@ -183,6 +184,9 @@ func diviFlatText(n *diviNode, b *diviBuilder) string {
 // removed and reported. Run it once per text: its own [form] output would be
 // removed as unknown by a second pass.
 func (b *diviBuilder) shortcodes(s string) string {
+	if b.env.plain {
+		return s
+	}
 	opts := []ConvertOption{WithMedia(b.env.media)}
 	if len(b.env.forms) > 0 {
 		opts = append(opts, WithForms(b.env.forms))
