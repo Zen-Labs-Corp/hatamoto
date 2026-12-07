@@ -48,17 +48,17 @@ type Input struct {
 
 // Output is the config for each server and the redirect rules left out.
 type Output struct {
-	Caddy, Nginx string
-	Skipped      []string
+	Caddy, Nginx, Apache string
+	Skipped              []string
 }
 
-// Generate validates in and renders both configs. On ErrUnsafe nothing is returned.
+// Generate validates in and renders the configs. On ErrUnsafe nothing is returned.
 func Generate(in Input) (Output, error) {
 	if err := in.validate(); err != nil {
 		return Output{}, err
 	}
 	rules, skipped := planRedirects(in.Redirects)
-	return Output{Caddy: caddy(in, rules), Nginx: nginx(in, rules), Skipped: skipped}, nil
+	return Output{Caddy: caddy(in, rules), Nginx: nginx(in, rules), Apache: apache(in, rules), Skipped: skipped}, nil
 }
 
 var (
@@ -70,6 +70,12 @@ var (
 	unsafeChars  = "{};#\"'\\$` \t\r\n"
 	headerUnsafe = "{}\"\\$`"
 )
+
+// isApacheExpr reports a header value Apache would evaluate as an expression
+// (Header set "expr=..." can read files), which no other server does.
+func isApacheExpr(v string) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(v)), "expr=")
+}
 
 func hasControl(v string) bool {
 	return strings.IndexFunc(v, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0
@@ -110,7 +116,7 @@ func (in Input) validate() error {
 		}
 	}
 	for _, h := range in.Headers {
-		if !headerName.MatchString(h.Name) || strings.ContainsAny(h.Value, headerUnsafe) || hasControl(h.Value) {
+		if !headerName.MatchString(h.Name) || strings.ContainsAny(h.Value, headerUnsafe) || hasControl(h.Value) || isApacheExpr(h.Value) {
 			return fmt.Errorf("%w: header %q", ErrUnsafe, h.Name)
 		}
 	}

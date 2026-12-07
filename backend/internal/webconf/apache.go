@@ -1,0 +1,130 @@
+package webconf
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+// tlsNote is the comment for HTTPS: the rules below must sit in the *:443 vhost,
+// and plain HTTP gets its own vhost that only redirects. A redirect that
+// certbot appended after these rules would never run for the pages the
+// rewrites already answer, leaving deep links on HTTP.
+func tlsNote(w func(string, ...any), name string) {
+	w("\t# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):")
+	w("\t# SSLEngine on")
+	w("\t# SSLCertificateFile /etc/letsencrypt/live/%s/fullchain.pem", name)
+	w("\t# SSLCertificateKeyFile /etc/letsencrypt/live/%s/privkey.pem", name)
+	w("\t# Then add a separate <VirtualHost *:80> that only redirects, so that every page upgrades:")
+	w("\t#   <VirtualHost *:80>")
+	w("\t#   ServerName %s", name)
+	w("\t#   Redirect permanent / https://%s/", name)
+	w("\t#   </VirtualHost>")
+}
+
+// apache renders Apache 2.4 virtual hosts. mod_rewrite runs before ProxyPass in
+// a virtual host, so the redirects, the preview and the file-first paths are
+// RewriteRules, and the plain proxy paths follow as ProxyPass lines.
+func apache(in Input, rules []rule) string {
+	var b strings.Builder
+	w := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
+	adminPath := strings.TrimRight(in.AdminPath, "/")
+	adminLimit := func() {
+		if in.AdminBodyMB > 0 && adminPath != "" {
+			w("\t<Location %s/>", adminPath)
+			w("\t\tLimitRequestBody %d", in.AdminBodyMB<<20)
+			w("\t</Location>")
+		}
+	}
+	proxyHeaders := func() {
+		w("\tProxyPreserveHost On")
+		w("\tRequestHeader set X-Forwarded-Proto \"expr=%%{REQUEST_SCHEME}\"")
+	}
+	upstream := "http://" + in.Upstream
+
+	w("# Static site published by Hatamoto: %s is served from disk.", in.Root)
+	if in.Live == "" {
+		w("# Island paths, the admin and previews are passed to Hatamoto on %s.", in.Upstream)
+	} else {
+		w("# Islands and the admin live on %s, which is passed to Hatamoto on %s.", hostOf(in.Live), in.Upstream)
+	}
+	w("# Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
+	name, port := nginxListen(in.Site)
+	w("<VirtualHost *:%s>", port)
+	tlsNote(w, name)
+	w("\tServerName %s", name)
+	w("\tDocumentRoot %s", in.Root)
+	w("\t<Directory %s>", in.Root)
+	w("\t\tRequire all granted")
+	w("\t\tAllowOverride None")
+	w("\t\tOptions -Indexes")
+	for _, h := range in.Headers { // files only: a proxied response never enters <Directory>
+		w("\t\tHeader always set %s \"%s\"", h.Name, strings.ReplaceAll(h.Value, "%", "%%"))
+	}
+	w("\t</Directory>")
+	w("\tDirectoryIndex index.html")
+	w("\tErrorDocument 404 /404.html")
+	if in.Live == "" {
+		if in.MaxBodyMB > 0 {
+			w("\tLimitRequestBody %d", in.MaxBodyMB<<20)
+		}
+		adminLimit()
+		proxyHeaders()
+	}
+	w("\tRewriteEngine On")
+	for _, f := range hiddenFiles {
+		w("\tRewriteRule ^%s$ - [R=404,L]", regexp.QuoteMeta(f))
+	}
+	for _, l := range apacheRedirects(rules) {
+		w("\t%s", l)
+	}
+	if in.Live == "" {
+		// A theme preview is a query or a cookie on any page: pass it to Hatamoto.
+		w("\tRewriteCond %%{QUERY_STRING} (^|&)%s=[^&] [OR]", previewName)
+		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;]", previewName)
+		w("\tRewriteRule ^ %s%%{REQUEST_URI} [P,L]", upstream)
+		for _, p := range in.Proxy {
+			if p.Fallback { // the file when the folder has it, else Hatamoto
+				w("\tRewriteCond %%{DOCUMENT_ROOT}%%{REQUEST_URI} !-f")
+				w("\tRewriteRule ^%s %s%%{REQUEST_URI} [P,L]", regexp.QuoteMeta(p.Path), upstream)
+			}
+		}
+		for _, p := range in.Proxy {
+			if p.Fallback {
+				continue
+			}
+			stream := ""
+			if strings.HasPrefix(p.Path, "/mcp") { // MCP answers with a stream
+				stream = " flushpackets=on"
+			}
+			switch {
+			case p.Locale:
+				w("\tProxyPassMatch ^(/[^/]+%s)$ %s$1%s", regexp.QuoteMeta(p.Path), upstream, stream)
+			case p.Prefix:
+				w("\tProxyPass %s %s%s%s", p.Path, upstream, p.Path, stream)
+			default:
+				w("\tProxyPassMatch ^(%s)$ %s$1%s", regexp.QuoteMeta(p.Path), upstream, stream)
+			}
+		}
+	}
+	w("\tRewriteCond %%{DOCUMENT_ROOT}%%{REQUEST_URI} -d")
+	w("\tRewriteCond %%{DOCUMENT_ROOT}%%{REQUEST_URI}/index.html -f")
+	w("\tRewriteRule ^(.*[^/])$ $1/index.html [L]")
+	w("</VirtualHost>")
+
+	if in.Live != "" {
+		lname, lport := nginxListen(in.Live)
+		w("")
+		w("<VirtualHost *:%s>", lport)
+		tlsNote(w, lname)
+		w("\tServerName %s", lname)
+		proxyHeaders()
+		if in.MaxBodyMB > 0 {
+			w("\tLimitRequestBody %d", in.MaxBodyMB<<20)
+		}
+		adminLimit()
+		w("\tProxyPass / %s/ flushpackets=on", upstream)
+		w("</VirtualHost>")
+	}
+	return b.String()
+}

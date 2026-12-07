@@ -98,12 +98,12 @@ func TestHostingSetupTabsIncludeApache(t *testing.T) {
 	t.Parallel()
 
 	labels, _ := tabLabels(setupView(HostingSetup{Saved: true, Target: HostingTargetDir}, ""))
-	if strings.Join(labels, "|") != "Caddy|nginx|S3 + CDN|Apache / cPanel" {
+	if strings.Join(labels, "|") != "Caddy|nginx|Apache|S3 + CDN" {
 		t.Errorf("tabs = %v", labels)
 	}
 	v := setupView(sftpSetup(), "apache")
 	for _, tab := range v.Tabs {
-		if tab.Label == "Apache / cPanel" && !strings.Contains(tab.Href, "?setup=apache#hosting-setup") {
+		if tab.Label == "Apache" && !strings.Contains(tab.Href, "?setup=apache#hosting-setup") {
 			t.Errorf("apache tab href = %q", tab.Href)
 		}
 	}
@@ -113,10 +113,10 @@ func TestHostingSetupSFTPDefaultsToApache(t *testing.T) {
 	t.Parallel()
 
 	v := setupView(sftpSetup(), "")
-	if _, active := tabLabels(v); active != "Apache / cPanel" || v.Kind != hostingSetupApache {
+	if _, active := tabLabels(v); active != "Apache" || v.Kind != hostingSetupApache {
 		t.Errorf("active %q, kind %q", active, v.Kind)
 	}
-	if _, active := tabLabels(setupView(sftpSetup(), "bogus")); active != "Apache / cPanel" {
+	if _, active := tabLabels(setupView(sftpSetup(), "bogus")); active != "Apache" {
 		t.Errorf("a bogus tab leaves %q active", active)
 	}
 	if !strings.Contains(v.Config, "# BEGIN Hatamoto") || !strings.Contains(v.Help, "Preview from your redirect rules.") {
@@ -165,17 +165,32 @@ func TestHostingSetupApacheChecks(t *testing.T) {
 	}
 }
 
-func TestHostingSetupApacheOtherTargetNote(t *testing.T) {
+func TestHostingSetupApacheVhost(t *testing.T) {
 	t.Parallel()
 
-	for _, target := range []string{HostingTargetDir, HostingTargetS3} {
-		v := setupView(HostingSetup{Saved: true, Target: target}, "apache")
-		if v.Note != "The Apache / cPanel setup is for the SFTP target. Choose SFTP under Publish to." || len(v.Checks) != 0 || v.Config != "" || v.Kind != "" {
-			t.Errorf("%s: %+v", target, v)
-		}
-		if _, active := tabLabels(v); active != "Apache / cPanel" {
-			t.Errorf("%s: active %q", target, active)
-		}
+	s := HostingSetup{Saved: true, Target: HostingTargetDir, Upstream: "127.0.0.1:8090", Caddy: "caddy config", Apache: "<VirtualHost *:80>\n</VirtualHost>\n"}
+	v := setupView(s, "apache")
+	if v.Kind != hostingSetupApache || v.Config != s.Apache || len(v.Checks) == 0 || v.Note != "" || v.Error != "" {
+		t.Errorf("dir: %+v", v)
+	}
+	if !strings.HasPrefix(v.Help, "Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.") || !strings.Contains(v.Help, "Upstream 127.0.0.1:8090") || strings.Contains(v.Help, "Preview from your redirect rules") {
+		t.Errorf("dir help = %q", v.Help)
+	}
+	if _, active := tabLabels(v); active != "Apache" {
+		t.Errorf("active %q", active)
+	}
+	if h := setupView(sftpSetup(), "apache").Help; strings.Contains(h, "Needs mod_ssl") {
+		t.Errorf("sftp help = %q", h)
+	}
+
+	v = setupView(HostingSetup{Saved: true, Target: HostingTargetS3, Apache: "stale"}, "apache")
+	if v.Note != "The files are in a bucket, so there is no web server config to copy. See S3 + CDN." || v.Config != "" {
+		t.Errorf("s3: %+v", v)
+	}
+
+	v = setupView(HostingSetup{Saved: true, Target: HostingTargetDir, GenError: "refused"}, "apache")
+	if v.Error != "refused" || v.Config != "" {
+		t.Errorf("gen error: %+v", v)
 	}
 }
 
@@ -186,7 +201,7 @@ func TestHostingSetupSFTPOnCaddyTabNote(t *testing.T) {
 		s := sftpSetup()
 		s.Caddy, s.Nginx = "caddy config", "nginx config"
 		v := setupView(s, tab)
-		if v.Note != "Your files go to your host over SFTP and its web server serves them. See the Apache / cPanel tab." || v.Config != "" || v.Kind != "" || len(v.Checks) != 0 {
+		if v.Note != "Your files go to your host over SFTP and its web server serves them. See the Apache tab." || v.Config != "" || v.Kind != "" || len(v.Checks) != 0 {
 			t.Errorf("%s: %+v", tab, v)
 		}
 	}
@@ -205,7 +220,7 @@ func TestHostingPageSFTP(t *testing.T) {
 		`name="sftp_user" value="alice"`, `name="sftp_auth"`, `name="sftp_password"`, `name="sftp_key"`, `name="sftp_dir" value="public_html"`,
 		`name="sftp_htaccess"`, `Saved. Leave blank to keep the saved password.`, testSFTPPrint,
 		`id="hostkey-form" method="get" action="/admin/settings/hosting/host-key"`, `form="hostkey-form"`,
-		"Apache / cPanel", "# BEGIN Hatamoto", "Host key", "Remote folder",
+		"Apache", "# BEGIN Hatamoto", "Host key", "Remote folder",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)

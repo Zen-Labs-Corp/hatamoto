@@ -126,9 +126,9 @@ type HostingSetup struct {
 	Site     string
 	Upstream string // host:port the generated config proxies to
 
-	Caddy, Nginx string   // "" when not generated (S3 target or unsafe value)
-	GenError     string   // safe text when generation was refused
-	Skipped      []string // redirect rules left out of the config
+	Caddy, Nginx, Apache string   // "" when not generated (S3 target or unsafe value)
+	GenError             string   // safe text when generation was refused
+	Skipped              []string // redirect rules left out of the config
 
 	Folder string // HostingCheckOK, NotWritable, Missing or Unknown
 
