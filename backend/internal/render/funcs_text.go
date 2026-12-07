@@ -13,6 +13,14 @@ import (
 	"hatamoto.dev/core/internal/entity"
 )
 
+// tokSpanRe matches a span added by the code highlighter. Those spans never
+// nest and their text holds no "<", so unwrapping them leaves the words alone.
+var tokSpanRe = regexp.MustCompile(`<span class="hm-tok hm-tok--[a-z]">([^<]*)</span>`)
+
+// stripTokSpans returns s with highlighter spans replaced by their text, so
+// that highlighting code does not split words when tags become spaces.
+func stripTokSpans(s string) string { return tokSpanRe.ReplaceAllString(s, "$1") }
+
 var rawBlockRe = regexp.MustCompile(`(?is)<(script|style)\b.*?(?:</(?:script|style)\s*>|$)`)
 
 // plainTextMax is the most characters (runes) plainText keeps; it is far above
@@ -31,7 +39,7 @@ func excerptFn(s, n any) string {
 	if limit <= 0 {
 		return ""
 	}
-	text := rawBlockRe.ReplaceAllString(toStr(s), " ")
+	text := rawBlockRe.ReplaceAllString(stripTokSpans(toStr(s)), " ")
 	text = tagRe.ReplaceAllString(text, " ")
 	text = strings.ToValidUTF8(html.UnescapeString(text), "")
 	text = strings.Join(strings.Fields(text), " ")

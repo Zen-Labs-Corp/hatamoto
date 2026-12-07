@@ -8,7 +8,7 @@ This page lists every function you can call from a theme template, grouped by wh
 
 ## Behaviour
 
-Every function here is generic (nothing in it knows a site, a language or a schema) and fail-open: bad input gives a zero value, never a failed render. The one exception is `dict`, which returns an error for an odd number of arguments or a non-string key. None returns trusted markup except `sanitisedHTML`, `sanitisedSectionHTML` and `hl`, so `html/template` escapes every other result. This page was checked against the function maps in `backend/internal/render/funcs.go`, `funcs_extra.go` and `datafuncs.go`.
+Every function here is generic (nothing in it knows a site, a language or a schema) and fail-open: bad input gives a zero value, never a failed render. The one exception is `dict`, which returns an error for an odd number of arguments or a non-string key. None returns trusted markup except `sanitisedHTML`, `sanitisedSectionHTML`, `hl` and `hlrich`, so `html/template` escapes every other result. This page was checked against the function maps in `backend/internal/render/funcs.go`, `funcs_extra.go` and `datafuncs.go`.
 
 ## Markers
 
@@ -77,6 +77,8 @@ To show a value that changes often, such as a price, have the plugin keep it in 
 **`sanitisedSectionHTML v`** applies the policy html sections are sanitised with on save, and emits it unescaped. Use it for markup a plugin function built, because the rich-text policy drops `id`, `style`, `aria-*` and `data-*`, which such fragments need. It keeps `class`, `id`, `role`, a vetted `style`, a fixed set of `aria-*` and `data-*`, and links with allowed schemes. It removes `script`, `style` blocks, forms, event handlers, `javascript:` URLs, `data-hm-*` and iframes off the allowlist.
 
 **`hl lang source`** highlights source text for `code` fields. It HTML-escapes the source first, then wraps strings, comments and a small keyword set in `<span class="hm-tok hm-tok--k|s|c">`, so the output is built only from escaped input. `#` comments are highlighted for every language except `go`, `js`, `javascript` and `html`.
+
+**`hlrich v`** highlights code blocks in rich text for a theme that owns the markup. A `template.HTML` value is highlighted as it is; a string is sanitised with the rich-text policy first. Inside `pre > code` with a `language-x` class it wraps keywords, strings, comments, numbers and function calls in `<span class="hm-tok hm-tok--k|s|c|n|f">`, and every piece of code text is HTML-escaped again. Only plain-text code is touched, a block over 64 KB stays as it was, and so does any block that would take one entry body (one `hlrich` call) past 256 KB of highlighted output, and anything that is not a string or `template.HTML` gives an empty string. The `code.highlight` key in `theme.json` does the same for entry bodies.
 
 ## Navigation helpers
 

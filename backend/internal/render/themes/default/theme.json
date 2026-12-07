@@ -4,6 +4,9 @@
   "csp": {
     "strictScripts": true
   },
+  "code": {
+    "highlight": true
+  },
   "menu": {
     "styles": [
       { "id": "default", "label": "Default", "class": "hm-nav__item--default" },

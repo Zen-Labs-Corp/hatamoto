@@ -409,6 +409,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 	snap := e.plugins.gated()
 	maps.Copy(funcs, snap.funcs)
 	funcs["t"] = newTFunc(th.Strings) // after the copy: the snapshot carries the generic one
+	funcs["hlrich"] = hlrich          // after the copy: a plugin func cannot shadow it
 	// Compile-set only: the plugin snapshot never carries it, so plugin source cannot call it.
 	funcs[rangeBudgetFunc] = func(plugin, tmpl string) *rangeHandle { return newRangeHandle(e.log, plugin, tmpl) }
 
@@ -837,6 +838,19 @@ func dropScriptSrc(tags []extTag) []extTag {
 	return out
 }
 
+// hlrich highlights code blocks in rich text for theme templates. A
+// template.HTML value is already trusted and only highlighted; a string is
+// sanitised first; anything else gives "".
+func hlrich(v any) template.HTML {
+	switch s := v.(type) {
+	case template.HTML:
+		return template.HTML(highlightRichCode(string(s))) // #nosec G203 -- trusted input, only escaped text added
+	case string:
+		return template.HTML(highlightRichCode(entity.SanitizeRichText(s))) // #nosec G203 -- sanitised, only escaped text added
+	}
+	return ""
+}
+
 // entryBody is the entry body for the layout: sanitised, split at the cut
 // marker, shortcodes expanded on each piece. Without EntryAccess, or for a
 // public entry, the marker is just removed. For a gated entry a granted reader
@@ -846,6 +860,9 @@ func dropScriptSrc(tags []extTag) []extTag {
 // renders nothing.
 func (e *Engine) entryBody(c *compiled, tmpl *template.Template, v *PageView, settings map[string]any) template.HTML {
 	html := entity.SanitizeRichText(strVal(v.Attrs["content"]))
+	if c.theme.HighlightCode {
+		html = highlightRichCode(html)
+	}
 	a := v.EntryAccess
 	if a == nil || !a.Gated {
 		if entity.CountCuts(html) == 0 {
