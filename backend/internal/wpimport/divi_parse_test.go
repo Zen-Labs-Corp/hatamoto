@@ -122,6 +122,20 @@ func TestParseDiviStaysFast(t *testing.T) {
 	}
 }
 
+// Stray closing tags leave the stack as it is: the text between them must be
+// gathered in linear time, not re-copied for every tag.
+func TestParseDiviStrayTagsStayFast(t *testing.T) {
+	body := strings.Repeat(strings.Repeat("A", 2000)+"[/et_pb_x]", maxDiviTags-1)
+	start := time.Now()
+	root, _, _ := parseDivi(body)
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("parseDivi took %s", d)
+	}
+	if want := 2000 * (maxDiviTags - 1); len(root.Inner) != want {
+		t.Errorf("text kept: %d bytes, want %d", len(root.Inner), want)
+	}
+}
+
 func TestDiviFormID(t *testing.T) {
 	a, _, _ := parseDivi(`[et_pb_contact_form title="Contact &amp; us"][et_pb_contact_field field_id="Name" field_type="input" field_title="Name" /][/et_pb_contact_form]`)
 	b, _, _ := parseDivi(`<p>[et_pb_contact_form title=&#8221;Contact & us&#8221;]</p><p>[et_pb_contact_field field_id=&#8221;Name&#8221; field_type=&#8221;input&#8221; field_title=&#8221;Name&#8221; /]</p><p>[/et_pb_contact_form]</p>`)

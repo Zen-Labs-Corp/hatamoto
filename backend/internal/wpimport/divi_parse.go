@@ -103,7 +103,17 @@ func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
 		}
 	}
 	stack := []*diviNode{root}
+	// Text before a node's first child is gathered here, not by +=, which
+	// copies the whole string again for every stray tag.
+	pending := map[*diviNode]*strings.Builder{}
+	settle := func(n *diviNode) {
+		if sb, ok := pending[n]; ok {
+			n.Inner = sb.String()
+			delete(pending, n)
+		}
+	}
 	finish := func(n *diviNode) {
+		settle(n)
 		if len(n.Kids) == 0 {
 			n.Inner = diviTrimInner(n.Inner)
 		} else {
@@ -113,7 +123,13 @@ func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
 	text := func(t string) {
 		top := stack[len(stack)-1]
 		if len(top.Kids) == 0 {
-			top.Inner += t
+			sb := pending[top]
+			if sb == nil {
+				sb = &strings.Builder{}
+				sb.WriteString(top.Inner)
+				pending[top] = sb
+			}
+			sb.WriteString(t)
 			return
 		}
 		if t = diviTrimStray(t); t != "" {
@@ -167,6 +183,7 @@ func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
 			n.Attrs[k] = diviUnescape.Replace(v)
 		}
 		top := stack[len(stack)-1]
+		settle(top)
 		top.Kids = append(top.Kids, n)
 		if selfClosed || (diviLeaves[name] && closers[name] <= 0) {
 			continue

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	xhtml "golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -253,11 +254,13 @@ func (b *diviBuilder) richtext(s string, headings bool) []*builder.Node {
 	}
 	var out []*builder.Node
 	var run strings.Builder
+	runLen := 0 // runes in run
 	flush := func() {
 		if h := strings.TrimSpace(run.String()); h != "" {
 			out = append(out, &builder.Node{T: "richtext", P: map[string]any{"html": h}})
 		}
 		run.Reset()
+		runLen = 0
 	}
 	for _, t := range top {
 		if headings && t.Type == xhtml.ElementNode && len(t.Data) == 2 && t.Data[0] == 'h' && t.Data[1] >= '1' && t.Data[1] <= '6' {
@@ -277,7 +280,8 @@ func (b *diviBuilder) richtext(s string, headings bool) []*builder.Node {
 		if b.env.rewrite != nil {
 			h = b.env.rewrite(h)
 		}
-		if run.Len() > 0 && len([]rune(run.String()))+len([]rune(h)) > maxDiviRich {
+		hLen := utf8.RuneCountInString(h)
+		if run.Len() > 0 && runLen+hLen > maxDiviRich {
 			flush()
 		}
 		// One block over the cap is cut; the doc check reports a doc still too long once cleaned.
@@ -287,6 +291,7 @@ func (b *diviBuilder) richtext(s string, headings bool) []*builder.Node {
 			h = string(r[maxDiviRich:])
 		}
 		run.WriteString(h)
+		runLen += utf8.RuneCountInString(h)
 	}
 	flush()
 	return out
