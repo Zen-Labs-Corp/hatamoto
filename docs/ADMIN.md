@@ -549,8 +549,9 @@ keyword, SEO title and description, canonical, social image, noindex, include in
   admin loads and are never restored. The SEO panel's refresh runs
   the checks only; the AI-crawler card and author/term lists load with the page.
 * **Slash menu, bubble menu, shortcuts.** `editor/slash.js` (commands: text, headings 2-4,
-  lists, quote, code block, table, library image, upload image, video embed, divider,
-  callout, FAQ block, html block), `editor/bubble.js` (bold, italic, link, inline code),
+  lists, quote, code block, table, library image, upload image, embed (a link from any
+  provider in Settings > Embeds), divider, callout, FAQ block, html block, footnote, pull
+  quote, gallery, audio, file), `editor/bubble.js` (bold, italic, link, inline code),
   Markdown input rules from StarterKit, `Ctrl/Cmd+S` (flush autosave), `K` (link), `Shift+F`
   (focus mode). They are Tiptap extensions passed in `opts.extensions`; the toolbar gets
   Callout, FAQ, Video and Upload through `opts.toolbar`; `opts.image` swaps in the captioned
@@ -558,11 +559,23 @@ keyword, SEO title and description, canonical, social image, noindex, include in
 * **Blocks and what the server keeps.** Callout `div.callout`, FAQ
   `div.faq > div.faq-item > h3.faq-q + div.faq-a`, embed `div.embed > iframe` and the html
   block `div.html-block` all survive the rich-text sanitiser (classes on div, an allowlisted
-  iframe). Embeds accept only YouTube (watch, youtu.be, embed, shorts, nocookie) and Vimeo
-  addresses, rewritten to `youtube-nocookie.com/embed/ID` or `player.vimeo.com/video/ID`
-  (`editor/embed.js`; the server's `iframeSrcAllowlist` is the authority). The html block's
-  source is cleaned to the sanitiser's tag set and shown as source, never rendered in the
-  admin.
+  iframe). Embeds take a link from any provider in Settings > Embeds and rewrite it to that
+  provider's player address (`editor/embed.js`; the server's `iframeSrcAllowlist` is the
+  authority). The html block's source is cleaned to the sanitiser's tag set and shown as
+  source, never rendered in the admin.
+* **Long-form blocks.** The sanitiser also keeps: footnote markers `sup.hm-fn-ref >
+  a#fnref-N` with the list `ol.hm-footnotes > li#fn-N` and back links `a.hm-fn-back`; pull
+  quote `blockquote.hm-pullquote`; gallery `figure.hm-gallery.hm-gallery--2..4 > figure >
+  img + figcaption`; audio `figure.hm-audio > audio[controls][src]`; file
+  `p.hm-file > a + span`. Footnote numbers follow marker order, and deleting a marker
+  renumbers the rest. Ids are kept only on `a` and `li`, and only in the form `fn-N` or
+  `fnref-N`. The library accepts MP3, M4A, OGG and WAV audio (M4A is served as `video/mp4`,
+  Ogg as `application/ogg`). Theme classes: see [THEMES.md](THEMES.md#long-form-block-classes).
+* **Settings > Embeds.** Owner only. Each provider has a name, a link pattern, a player
+  address and an On switch. The link pattern and player address take placeholders such as
+  `{id}`. The player must be https, on its own host, with a path. A default list of
+  providers ships and can be switched off or edited. `HATAMOTO_EMBED_HOSTS` adds hosts on
+  top of the enabled providers.
 * **Images.** Paste or drop an image: `editor/upload.js` posts it to
   `<admin>/media/upload?json=1` (the media service; the CSRF token in the header; the
   answer is `{files:[{id,url,name}], errors}`), shows a progress bar in the text, inserts

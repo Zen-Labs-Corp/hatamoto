@@ -116,7 +116,7 @@ With several processes, multiply the maximum by the number of processes and chec
 | `ADMIN_COOKIE_SECURE` | `true` when `ENVIRONMENT=production`, else `false` | Forces the `Secure` flag on admin cookies. Requests that arrive over HTTPS get it regardless. |
 | `ENABLE_COOKIE_AUTH` | `false` | Lets the JSON API session also travel as an HttpOnly cookie with CSRF checks. It is its own session with its own cookie: the admin sign-in cookie never authenticates the API. The admin does not depend on it. |
 | `HATAMOTO_SETUP_CODE` | random per boot | Code the first-run wizard asks for. Must be at least 12 characters and not a repeated character or pattern (such as `aaaaaaaaaaaa` or `abcabcabcabc`), after case, spaces and dashes are removed. While no users exist a weaker code stops the boot; once the site has users the code is unused and a weak one only logs a warning. When unset, a random code is logged at warn level at every boot while no users exist. |
-| `HATAMOTO_EMBED_HOSTS` | empty | Host names allowed for `iframe` embeds in rich text. See [Embeds in rich text](#embeds-in-rich-text). |
+| `HATAMOTO_EMBED_HOSTS` | empty | Extra host names allowed for `iframe` embeds in rich text, on top of Settings > Embeds. See [Embeds in rich text](#embeds-in-rich-text). |
 | `HTML_SECTION_TYPE_ALIASES` | empty | Comma-separated extra section types whose body is treated as HTML and sanitised, like the `html` type. |
 | `HATAMOTO_MCP_ALLOWED_ORIGINS` | empty | Comma-separated browser origins, besides the public origin, that may call `/mcp`. Requests without an `Origin` header are unaffected. |
 
@@ -269,7 +269,7 @@ Report-only mode (older installs until the owner switches) never blocks anything
 
 Rich text may contain `iframe` embeds only from an allowlist. By default it holds YouTube (`www.youtube.com`, `youtube.com` and the `youtube-nocookie.com` names, under `/embed/`) and Vimeo (`player.vimeo.com`, under `/video/`). Only `https` sources match.
 
-`HATAMOTO_EMBED_HOSTS` is a comma-separated list of bare host names with at least one dot, such as `player.example.com`. When it holds at least one valid host, it replaces the default list: add the YouTube or Vimeo names to it if you still want them. A listed host that is not a default one may be embedded at any path. Invalid entries are skipped with a log warning, and a value with no valid host leaves the defaults in place.
+`HATAMOTO_EMBED_HOSTS` is a comma-separated list of bare host names with at least one dot, such as `player.example.com`. It adds hosts on top of the providers switched on in Settings > Embeds; to restrict the stock providers, switch them off there. A listed host that is not a default one may be embedded at any path. Invalid entries are skipped with a log warning, and a value with no valid host adds nothing.
 
 ## Cookies and sessions
 

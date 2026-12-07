@@ -1,5 +1,11 @@
 # Release notes
 
+## v1.4.7: long-form blocks and Settings > Embeds
+
+- **What.** The blog editor gains Footnote, Pull quote, Gallery, Audio and File blocks, and the library accepts MP3, M4A, OGG and WAV audio. Owners manage the video and media providers editors may embed in **Settings > Embeds**. See [Blog editor](ADMIN.md#blog-editor-v1-13) and [Long-form block classes](THEMES.md#long-form-block-classes).
+- **Compatibility.** `HATAMOTO_EMBED_HOSTS` now adds hosts instead of replacing the defaults. The stock allowlist grows from YouTube and Vimeo to the eight default providers; to restrict it, switch providers off in Settings > Embeds.
+- **Migration.** None (one `theme_extra` key). **Rollback floor:** unchanged. An older binary ignores the key and goes back to YouTube and Vimeo, with the environment list as a replacement.
+
 ## v1.4.7: plugins can seal their own values (SDK 0.30)
 
 - **What.** The permission `data.seal` and the host functions `data.seal` and `data.open` let a plugin keep a value of its own, such as an API token, encrypted at rest with AES-256-GCM under a key derived from the server secret and bound to the plugin and a context string. See [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030).

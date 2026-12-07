@@ -494,17 +494,14 @@ allowlist below. A non-string gives `""`.
 **Iframe embed hosts.** Both sanitiser policies (rich text and html sections,
 on save and in `sanitisedHTML` / `sanitisedSectionHTML`) and `embedAllowed`
 keep an `<iframe src>` only for https URLs on an allowed host.
+The allowed players come from the providers switched on in Settings > Embeds.
 `HATAMOTO_EMBED_HOSTS` is a comma-separated list of host names (no scheme,
-port or wildcard). Unset, the default is today's: `youtube.com`,
-`www.youtube.com`, `youtube-nocookie.com`, `www.youtube-nocookie.com` (path
-`/embed/`) and `player.vimeo.com` (path `/video/`). A set list **replaces** the
-default, and the editor's embed tool and the WordPress importer only ever
-produce YouTube-nocookie and Vimeo addresses, so **always list those hosts
-again** if editors embed videos, or existing videos disappear at the next save
-and at render; the stock hosts keep their
-path restriction and any other listed host may be embedded at any path.
-Invalid entries are logged and ignored, and a list with no valid entry leaves
-the default, so a typo never opens the policy. The host must be followed by `/`
+port or wildcard) that **adds** hosts on top of them; it no longer replaces
+anything. The editor's embed tool produces the player addresses of the enabled
+providers. A provider's player keeps its path restriction and any other listed
+host may be embedded at any path.
+Invalid entries are logged and ignored, and a list with no valid entry adds
+nothing, so a typo never opens the policy. The host must be followed by `/`
 in the URL, so userinfo (`host@evil`), ports and look-alike suffixes
 (`host.evil.test`) do not match. Security reasoning: an iframe is the one
 element that can run third-party script inside the page, so the allowlist is
@@ -616,6 +613,25 @@ All of these are pure and fail-open: bad input gives the zero value, never an er
 `now` (under a minute), `min`, `hour`, `day` (up to 30 days) or `date`, and `N`
 counts minutes, hours or days. Pair it with `t` strings for the wording; see
 [Comments](#comments).
+
+## Long-form block classes
+
+The blog editor writes long-form blocks as plain HTML with these classes. The
+sanitiser keeps them, and no JavaScript is needed to show them.
+
+| Class | Element | Purpose |
+|---|---|---|
+| `.hm-fn-ref` | `sup` holding `a#fnref-N` | Footnote marker in the text, linking to the note |
+| `.hm-footnotes` | `ol` of `li#fn-N` | The list of notes at the end of the body |
+| `.hm-fn-back` | `a` inside a note | Link from a note back to its marker |
+| `.hm-pullquote` | `blockquote` | Pull quote, set apart from the running text |
+| `.hm-gallery` | `figure` of `figure > img + figcaption` | Image gallery |
+| `.hm-gallery--2`, `.hm-gallery--3`, `.hm-gallery--4` | modifier on `.hm-gallery` | Number of columns |
+| `.hm-audio` | `figure` holding `audio[controls][src]` | Audio player |
+| `.hm-file` | `p` holding `a` and `span` | Download link; the `span` holds `(TYPE, SIZE)`, for example `(PDF, 2.4 MB)` |
+
+The default theme styles them in `assets/css/longform.css`, with design tokens
+only. A theme may restyle them in its own stylesheet.
 
 ## Template hierarchy
 
