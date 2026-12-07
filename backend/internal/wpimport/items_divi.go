@@ -149,23 +149,7 @@ func (r *Runner) diviStaleDoc(ctx context.Context, it *Item, content string) *bu
 	if !r.diviEligible(ctx, it.Type) {
 		return nil
 	}
-	id, ok, err := r.st.Lookup(ctx, KindEntity, it.ID)
-	if err != nil || !ok {
-		return nil
-	}
-	ent, err := r.d.Entities.GetEntity(ctx, id)
-	if err != nil {
-		return nil
-	}
-	var stored struct {
-		Doc struct {
-			Nodes []struct {
-				ID string `json:"id"`
-			} `json:"nodes"`
-		} `json:"page_doc"`
-	}
-	if jsonx.Unmarshal(ent.Attributes, &stored, jsonx.StoredLoose) != nil || len(stored.Doc.Nodes) == 0 ||
-		!strings.HasPrefix(stored.Doc.Nodes[0].ID, "dv-") {
+	if had, err := r.st.HasLayout(ctx, KindEntity, it.ID); err != nil || !had {
 		return nil
 	}
 	root := &diviNode{Kids: []*diviNode{{Inner: content}}}
