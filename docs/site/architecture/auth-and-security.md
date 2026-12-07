@@ -23,7 +23,7 @@ Hatamoto has two kinds of principals.
 | A person in the admin | the admin UI, and the JSON API when called from a browser session | an opaque session cookie, `__Host-s` (`s` on plain HTTP) |
 | An API key | scripts, the command line, MCP clients, publishers | a key sent in the `X-API-Key` header (or as a bearer token to `/mcp`) |
 
-There are six built-in roles: owner, editor, author, contributor, reviewer and read-only. By default owners manage settings, users, plugins, themes and keys; the other roles work with content to different degrees, see [Roles and permissions](../admin/roles-and-permissions.md). Role checks run per route. Plugin admin routes and admin pages are owner-only unless the plugin manifest lists more `roles`. There is no visitor login and no gated content: the public site is anonymous.
+There are six built-in roles: owner, editor, author, contributor, reviewer and read-only. By default owners manage settings, users, plugins, themes and keys; the other roles work with content to different degrees, see [Roles and permissions](../admin/roles-and-permissions.md). Role checks run per route. Plugin admin routes and admin pages are owner-only unless the plugin manifest lists more `roles` and the role's permissions allow it (by default only editors besides owners). There is no visitor login and no gated content: the public site is anonymous.
 
 ## Passwords and lockout
 

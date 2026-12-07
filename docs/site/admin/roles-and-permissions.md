@@ -10,7 +10,7 @@ This page lists what each role may do on a stock install. To invite people and g
 
 ## Overview
 
-Every account has one **role**, which decides what the account may do. There are six built-in roles, shown here in the order the admin lists them:
+Every account has one **role**, which decides what the account may do. There are six built-in roles, shown here in the order of the filter on the users list:
 
 | Role | The admin describes it as |
 |---|---|
@@ -58,7 +58,7 @@ Managing the taxonomies themselves, meaning the groups of terms such as categori
 
 ## Review
 
-Review is a switch at **Settings > Review** (`<admin>/settings/review`). It is off by default. While it is off, none of the rules below hold anyone back. While it is on, a change to published content from a role without the bypass right waits for a decision.
+Review is a switch at **Settings > Review** (`<admin>/settings/review`). It is off by default. While it is off, none of the rules below hold anyone back. While it is on, publishing, scheduling or changing published content from a role without the bypass right waits for a decision.
 
 | Action | Owner | Editor | Author | Contributor | Reviewer | Read-only |
 |---|---|---|---|---|---|---|
@@ -86,7 +86,7 @@ Some editor rights look like administration but are not: reusable blocks, sectio
 
 Installing, removing and configuring plugins, granting them permissions and reviewing their changes are owner only.
 
-An editor can see the plugin list, call a plugin's routes and open a plugin's own admin page, but only when the plugin's manifest lists the editor role for its pages. Authors, contributors, reviewers and read-only accounts never see plugin pages.
+The plugin list itself is for owners. An editor can open a plugin's own admin page when the plugin's manifest lists the editor role for its UI, and call a plugin route when that route's `roles` list includes the editor role. Authors, contributors, reviewers and read-only accounts never see plugin pages.
 
 A plugin's own permissions, such as writing entities, are grants you give the plugin. They are separate from the roles of people.
 
@@ -102,7 +102,7 @@ Because the role is read each time the key is used, demoting the creator narrows
 By default only owners can create keys, so in practice keys carry an owner's role. Some points to know:
 
 - The scopes `read:seo`, `write:seo` and `write:terms` work only when the creator is an owner, even if the key holds `*`.
-- Some actions have no scope, so no key can do them whatever its creator is: managing users, settings, plugins, themes, keys and webhooks, deleting entries, duplicating, exporting and sharing entries, and deciding a review. A key never approves a change.
+- Some actions have no scope, so no key can do them whatever its creator is: managing users, settings other than SEO (see `write:seo` above), plugins, themes, keys and webhooks, deleting, exporting and sharing entries, and deciding a review. A key never approves a change.
 - With Review on, a key's publishing follows its creator's role. Keys made by an owner or reviewer publish directly. Keys made by an editor, author or contributor are held. [Edit your site with AI safely](../ai-seo/edit-your-site-with-ai-safely.md) shows how to use this.
 
 For the list of scopes and the command line, see the [Settings reference](settings-users-email.md).
@@ -110,7 +110,7 @@ For the list of scopes and the command line, see the [Settings reference](settin
 ## Limits and errors
 
 - A site always keeps one owner. The last owner cannot be deleted or demoted. An owner with an access end date needs another owner who has no end date.
-- Only an owner can give the owner role. Anyone else who tries sees **Not allowed** with the message "Only owners can grant the owner role."
+- Only an owner can give the owner role. Anyone else is stopped with **Not allowed**.
 - A screen above your role shows a **Not allowed** page.
 - The admin is in English only, whatever locales the site has. Roles do not change that. See [Localization](localization.md).
 

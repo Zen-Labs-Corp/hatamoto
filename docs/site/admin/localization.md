@@ -48,7 +48,7 @@ A hidden locale answers "not found" at its address, and it is left out of sitema
 
 ### Manage a locale
 
-Each row has a menu with these actions, shown when the site has two or more locales:
+Each row has a menu with these actions, shown when the site has two or more locales. Not every row has every action: the default locale's row has no **Make public**, **Hide from visitors** or **Remove**, and the first and last rows lack **Move up** and **Move down** respectively.
 
 | Action | What it does |
 |---|---|
@@ -57,7 +57,7 @@ Each row has a menu with these actions, shown when the site has two or more loca
 | **Make public**, **Hide from visitors** | Switch the locale on or off. |
 | **Remove** | Take the locale out of the list. Its pages stop being reachable, but they are not deleted. |
 
-Changing an address prefix moves every page of that locale to the new address. The default locale is always public and cannot be removed. To remove it, first change the site language. When only one locale is left, the site is a single-locale site again.
+Changing an address prefix moves every page of that locale to the new address. The default locale is always public and cannot be removed. To remove it, first change the site language. The locale chosen as **Default for search engines** cannot be removed either, until you pick another one in **Addresses and search engines**. When only one locale is left, the site is a single-locale site again.
 
 ### Addresses
 
@@ -65,7 +65,7 @@ The default locale has no prefix, so its pages keep their addresses. Every other
 
 ## Addresses and search engines
 
-This tab appears once the site has two or more locales. It holds three settings:
+This tab is always listed, but its three settings appear only once the site has two or more locales. Before that it shows "Add a second locale first". The settings are:
 
 | Setting | What it does |
 |---|---|
@@ -120,6 +120,7 @@ The converter is meant to run once, before the site has a locale list, and you c
 | A hidden locale | Its address answers "not found" until you switch **Public** on. |
 | One locale only | The visitor entry card and the Addresses and search engines tab have nothing to do. |
 | Removing the default locale | Refused. Change the site language first. |
+| Removing the locale set as **Default for search engines** | Refused. Pick another one in **Addresses and search engines** first. |
 | Adding a locale twice | Refused with "That locale is already on your site." |
 | Admin language | English only. |
 | Machine translation | Not provided. |

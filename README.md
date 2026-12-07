@@ -220,7 +220,7 @@ API keys act within the creator's role. [Roles and permissions](docs/site/admin/
 
 One site, one or more locales:
 
-- The site language sets `<html lang>`, JSON-LD and feeds.
+- The site language sets the feeds and, on a one-locale site, `<html lang>` and JSON-LD.
 - **Settings > Locales**: add a locale, switch it on when it is ready.
 - **Visitor entry** sends visitors to the locale that suits them (off by default).
 - **Theme strings**: translate the theme's own text per locale.
