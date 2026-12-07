@@ -33,7 +33,8 @@ var nameAllowed = []string{
 // nameFilesMustExist are allow-list entries that name one file: a rename
 // would silently widen nothing but would leave the list stale.
 var nameFilesMustExist = []string{
-	"backend/app/ops.go", "docs/IMPORT-PLATFORMS.md", "docs/CLI.md", "scripts/admin-qa/urls.mjs",
+	"backend/app/ops.go", "docs/IMPORT-PLATFORMS.md", "docs/CLI.md",
+	"scripts/admin-qa/import-platforms.mjs", "scripts/admin-qa/urls.mjs",
 }
 
 // TestNeutralSourceNames fails when a tracked file outside the allow-list names

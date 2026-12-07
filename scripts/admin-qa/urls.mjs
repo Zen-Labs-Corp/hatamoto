@@ -186,6 +186,7 @@ export const screens = [
   { name: "settings-seo-indexnow", path: "/admin/settings/seo/indexnow", mock: null, roles: O },
   { name: "settings-seo-404", path: "/admin/settings/seo/404-monitor", mock: null, roles: O },
   { name: "settings-import", path: "/admin/settings/import", legacy: "/admin/import", mock: "settings-import", roles: O },
+  { name: "settings-import-platforms", path: "/admin/settings/import/platforms", mock: null, roles: O },
   { name: "settings-export", path: "/admin/settings/export", legacy: null, mock: "settings-export", roles: O },
   // Account, errors, signed-out
   { name: "profile", path: "/admin/profile", mock: null, roles: OE },
@@ -280,6 +281,7 @@ export const crawlIgnore = [
   { re: /^\/admin\/plugins\/[^/?]+\/settings$/, reason: "plugin settings need an installed plugin; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/settings\/import\/wordpress\/[^/?]+\/options$/, reason: "import options need a finished WordPress scan (see Not inventoried above)" },
   { re: /^\/admin\/settings\/import\/wordpress\/[^/?]+\/look$/, reason: "needs a finished run; covered by import-look.mjs and Go goldens" },
+  { re: /^\/admin\/settings\/import\/(substack|ghost|feed)(\/[^/?]+(\/(start|resume|cancel|report\.json))?)?$/, reason: "needs an uploaded export; covered by import-platforms.mjs and Go goldens" },
   { re: /^\/admin\/plugins\/[^/?]+\/changesets\/\d+(\/preview)?$/, reason: "changeset pages need a staged changeset; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/plugins\/[^/?]+\/automatic$/, reason: "the Automatic updates tab needs a plugin that declares a standing approval; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/changesets\/\d+\/frame\/\d+\/[^/?]+$/, reason: "the changeset preview frame URL is one-time: a crawl would spend its ticket and a reload is a 404 by design" },
