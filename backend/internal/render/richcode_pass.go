@@ -9,7 +9,8 @@ import (
 )
 
 // Caps for highlightRichCode: a block over richCodeBlockMax bytes of code text,
-// or one that would take the call past richCodePageMax highlighted bytes, stays plain.
+// or one that would take the call (one entry body, one hlrich call) past
+// richCodePageMax bytes of highlighted output, stays plain.
 const (
 	richCodeBlockMax = 64 << 10
 	richCodePageMax  = 256 << 10

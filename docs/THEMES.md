@@ -1400,8 +1400,8 @@ theme that sets it get `span.hm-tok.hm-tok--k|s|c|n|f` inside every `pre > code`
 word. The work is done on the server; no script is involved. Languages and their aliases: `bash` (`sh`, `shell`,
 `zsh`), `json`, `yaml` (`yml`), `go`, `js` (`javascript`, `ts`, `typescript`, `tsx`, `jsx`), `html` (`htm`, `xml`),
 `css` and `sql`. An unknown or missing language stays plain. Only plain-text code is highlighted: a `code` element
-with child tags is left alone. Caps: 64 KB of code text per block and 256 KB per page; over either, the block stays
-as it was.
+with child tags is left alone. Caps: 64 KB of code text per block, and 256 KB of highlighted output per entry body (per `hlrich` call);
+over either, the block stays as it was.
 
 Escaping guarantee: the code text is decoded, tokenised, and every piece is HTML-escaped again; the only markup the
 pass adds is the span. Bytes outside code elements are unchanged. A theme without the key renders exactly as before,
