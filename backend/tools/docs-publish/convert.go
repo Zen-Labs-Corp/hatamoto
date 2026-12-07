@@ -15,7 +15,7 @@ import (
 //
 // Supported: ##, ### and #### headings, paragraphs, bullet and numbered lists
 // (nested by indentation), fenced code, inline code, bold, italic, links,
-// images, blockquotes, pipe tables and rules. Anything else (raw HTML, h1,
+// images, blockquotes, callouts (> [!NOTE]), pipe tables and rules. Anything else (raw HTML, h1,
 // indented code, unknown link schemes) is an error
 // that names the line within the body; nothing is passed through.
 func Convert(md string, linkFor func(href string) (string, error)) (string, error) {
@@ -37,10 +37,20 @@ var (
 	ruleRe      = regexp.MustCompile(`^(-{3,}|\*{3,}|_{3,})[ \t]*$`)
 	listRe      = regexp.MustCompile(`^( *)([-*+]|\d{1,9}\.)[ \t]+(.*)$`)
 	fenceOpenRe = regexp.MustCompile("^(```|~~~)[ \t]*([A-Za-z0-9_+.-]*)[ \t]*$")
+	calloutRe   = regexp.MustCompile(`^\[!([^\]]*)\][ \t]*(.*)$`)
 	tableSepRe  = regexp.MustCompile(`^\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$`)
 	rawHTMLRe   = regexp.MustCompile(`<[A-Za-z/!?]`)
 	schemeRe    = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 )
+
+type calloutKind struct{ class, title string }
+
+var calloutKinds = map[string]calloutKind{
+	"NOTE":    {"note", "Note"},
+	"TIP":     {"tip", "Tip"},
+	"WARNING": {"warning", "Warning"},
+	"CAUTION": {"danger", "Caution"},
+}
 
 func lineErr(n int, format string, a ...any) error {
 	return fmt.Errorf("line %d: %s", n, fmt.Sprintf(format, a...))
@@ -143,6 +153,24 @@ func (c *converter) quote(b *strings.Builder, lines []string, start, base int) (
 	for ; j < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[j]), ">"); j++ {
 		t := strings.TrimPrefix(strings.TrimSpace(lines[j]), ">")
 		inner = append(inner, strings.TrimPrefix(t, " "))
+	}
+	if m := calloutRe.FindStringSubmatch(strings.TrimSpace(inner[0])); m != nil {
+		n := base + start + 1
+		k, ok := calloutKinds[m[1]]
+		switch {
+		case !ok:
+			return 0, lineErr(n, "unknown callout type %q (use NOTE, TIP, WARNING or CAUTION)", m[1])
+		case m[2] != "":
+			return 0, lineErr(n, "callout marker [!%s] must be alone on its line: put the text on the next > line", m[1])
+		case strings.TrimSpace(strings.Join(inner[1:], "")) == "":
+			return 0, lineErr(n, "callout [!%s] is empty", m[1])
+		}
+		fmt.Fprintf(b, "<div class=\"hm-callout hm-callout--%s\">\n<p class=\"hm-callout__title\">%s</p>\n", k.class, k.title)
+		if err := c.blocks(b, inner[1:], base+start+1); err != nil {
+			return 0, err
+		}
+		b.WriteString("</div>\n")
+		return j, nil
 	}
 	b.WriteString("<blockquote>\n")
 	if err := c.blocks(b, inner, base+start); err != nil {
