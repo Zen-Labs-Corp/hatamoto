@@ -51,7 +51,7 @@ func ldNodeWith(doc map[string]any, key string) map[string]any {
 
 func TestAccessJSONLD(t *testing.T) {
 	t.Parallel()
-	content := mustJSONString(t, accessFAQContent(true))
+	content := jsonLDString(t, accessFAQContent(true))
 	doc, qs := ldJSONString(t, `{"title":"Hello","access":"members","content":`+content+`}`)
 	n := ldNodeWith(doc, "isAccessibleForFree")
 	if n == nil || n["isAccessibleForFree"] != false {
@@ -65,7 +65,7 @@ func TestAccessJSONLD(t *testing.T) {
 		t.Errorf("FAQ questions = %v, want only the one before the cut", qs)
 	}
 
-	pub, qs := ldJSONString(t, `{"title":"Hello","content":`+mustJSONString(t, accessFAQContent(false))+`}`)
+	pub, qs := ldJSONString(t, `{"title":"Hello","content":`+jsonLDString(t, accessFAQContent(false))+`}`)
 	if ldNodeWith(pub, "isAccessibleForFree") != nil || ldNodeWith(pub, "hasPart") != nil {
 		t.Errorf("public doc carries paywall markup: %v", pub)
 	}
@@ -74,7 +74,7 @@ func TestAccessJSONLD(t *testing.T) {
 	}
 }
 
-func mustJSONString(t *testing.T, s string) string {
+func jsonLDString(t *testing.T, s string) string {
 	t.Helper()
 	b, err := jsonx.Marshal(s)
 	if err != nil {
