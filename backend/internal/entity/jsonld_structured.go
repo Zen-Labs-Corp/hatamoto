@@ -59,6 +59,7 @@ func absoluteURL(baseURL, u string) string {
 var creativeWorkTypes = map[string]bool{
 	"Article": true, "BlogPosting": true, "NewsArticle": true,
 	"Course": true, "HowTo": true, "WebPage": true, "CreativeWork": true,
+	"PodcastEpisode": true,
 }
 
 // applyStructuredLinks adds the site-graph references and the term set to a

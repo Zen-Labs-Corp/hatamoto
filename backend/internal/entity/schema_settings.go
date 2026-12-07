@@ -180,6 +180,7 @@ const EditorPost = "post"
 var AllowedSchemaOrgTypes = []string{
 	"Article", "BlogPosting", "NewsArticle", "DefinedTerm", "Person", "Service",
 	"Course", "HowTo", "WebPage", "CreativeWork", "Organization", "LocalBusiness",
+	"PodcastEpisode",
 }
 
 // IsAllowedSchemaOrgType reports whether t is in AllowedSchemaOrgTypes.
