@@ -28,7 +28,7 @@ The wizard detects the source from the file's content, not its name, and sends y
 | Tag or category | A tag term; the post gets it |
 | Published | Published, with its publish date |
 | Scheduled in the future (content JSON) | Scheduled |
-| Draft | Imported as a draft; the scan page has a switch to leave drafts behind |
+| Draft | Imported as a draft by default; the scan page has a switch (and the CLI `--no-drafts`) to leave drafts behind |
 
 The export zip and most feeds name no author for the posts: the wizard shows an author picker (the CLI has `--author NAME|ID` for `substack`) and credits the person you pick on every post. With no pick the posts get no byline.
 
@@ -38,12 +38,13 @@ Each published post keeps its audience, stored in the entry attribute `access` (
 
 | Audience in the export | Stored value |
 |---|---|
-| zip `everyone`; content JSON `public`; feed items | none (public) |
+| zip `everyone`; content JSON `public`; empty; feed items | none (public) |
+| any other value | `{"level":"paid"}`, with a warning |
 | zip `only_free`; content JSON `members` | `{"level":"members"}` |
 | zip `only_paid` and `founding`; content JSON `paid` | `{"level":"paid"}` |
 | content JSON `tiers` | `{"level":"tiers","tiers":["slug", ...]}` |
 
-Tier names become slugs (lower case, hyphens), cut at 40 characters, sorted and de-duplicated; a slug matches `^[a-z]([a-z0-9]|-[a-z0-9]){0,39}$`, at most 32 tiers. An unknown zip audience is imported as public and listed under Warnings. An access value is never silently widened:
+Tier names become slugs (lower case, hyphens), cut at 40 characters, sorted and de-duplicated; a slug matches `^[a-z]([a-z0-9]|-[a-z0-9]){0,39}$`, at most 32 tiers. An empty value, `public` and `everyone` stay public. Any other visibility or audience value (in either file type) is imported as `{"level":"paid"}` and listed under Warnings, so an unknown value is never silently widened. An access value is never silently widened:
 
 - a tier name without a usable slug is dropped, with a warning;
 - when no tier is left (or the post says "tiers" but names none) the post is imported as `{"level":"paid"}`, with a warning;
@@ -67,20 +68,28 @@ For every published post the old address is redirected (301) to the new one, unl
 | `ghost` | `/<slug>`, tag pages `/tag/<slug>`, author pages `/author/<slug>`, and every literal entry of `redirects.json` |
 | `feed` | the path of each item's link on its own site |
 
-Redirects are stored without a trailing slash. `/p/<slug>` works although `/p/` is also where plugins mount: a one-segment `/p/<slug>` that is not a plugin answers its stored redirect, or a normal not-found page. Rules:
+Redirects are stored without a trailing slash. `/p/<slug>` works although `/p/` is also where plugins mount: a one-segment `/p/<slug>` that is not an installed plugin answers its stored redirect, or a normal not-found page. Rules:
+
+- An old address containing any of `* ^ $ + ? ( ) [ ] { } | \` gets no redirect (it would be read as a pattern); it is listed as a warning in the report.
 
 - A page that answers at the old address wins: no redirect is made and the clash is listed under the URL check.
 - A redirect you made yourself is never overwritten; the address is listed instead.
 - Redirects of an earlier run that are no longer wanted are removed.
-- `redirects.json` is a JSON list of `{"from","to","permanent"}`. An entry whose `from` is a pattern (regular expression characters), a redirect to another site and a YAML redirects file are not imported and are listed under Not imported. A redirect whose target is the old address of an imported post goes straight to the post's new address.
+- `redirects.json` is a JSON list of `{"from","to","permanent"}`. A target must be a same-site path that passes the safe-location check: a backslash, a leading `//` and encoded variants are skipped and counted as "redirect to another site". An entry whose `from` is a pattern (regular expression characters), a redirect to another site and a YAML redirects file are not imported and are listed under Not imported. A redirect whose target is the old address of an imported post goes straight to the post's new address.
 - Author pages answer "not found" until the person is public, so they are redirected but left out of the URL check; make the person public, then run again.
 
 The URL check requests every old address on the new site and expects 200, or one 301 to a page that answers 200. In the wizard it is the last step; the CLI runs it with `--audit-url https://your-new-site`.
 
+### Edge cases
+
+- **Plugin names.** `/p/<name>/...` belongs to an installed plugin of that name. If an old slug equals an installed plugin's name, the bare `/p/<name>` (no trailing slash) answers the plugin's 307 to `/p/<name>/` instead of the stored redirect. Rename or remove the plugin, or accept that this one address does not redirect.
+- **Site lock.** `/p/` addresses that no installed plugin owns are pages, so they follow the site access mode (password or private): a visitor sees the lock screen there like on any other page. Only an installed plugin's own `/p/<name>/...` routes bypass the lock.
+- **Static hosting.** The stored redirects are served by the running Hatamoto server. A static export of the site does not contain them, so old addresses do not redirect on a static host; add them to that host's own redirect rules. The URL check requests the live handler, so it can pass while a static copy of the site still lacks the redirects.
+
 ## Limits
 
-- File size: 256 MB (wizard and CLI). A bigger file is refused with "The file is larger than 256 MB."
-- Zip: at most 20,000 entries, 64 MB per unpacked file, 512 MB unpacked in total, compression ratio at most 200:1 (checked on the bytes actually read), entry names up to 255 bytes. Absolute or `..` names, backslashes, links, special files, encrypted entries and duplicate names (any case) are refused. Hidden files and `__MACOSX` are skipped. Nothing is unpacked to disk.
+- File size: 256 MB (wizard and CLI). A bigger file is refused with "The file is larger than 256 MB." A plain JSON or feed file, which is read into memory whole, is capped at 64 MB, the same as one file inside a zip.
+- Zip: at most 20,000 entries (a zip that declares more is refused before anything is read), 64 MB per unpacked file, 512 MB unpacked in total, compression ratio at most 200:1 (checked on the bytes actually read), entry names up to 255 bytes. Absolute or `..` names, backslashes, links, special files, encrypted entries and duplicate names (any case) are refused. Hidden files and `__MACOSX` are skipped. Nothing is unpacked to disk.
 - XML (feeds): nesting depth 64, 5,000,000 elements; entity declarations are refused.
 - At most 50,000 posts, tags or authors per file.
 - Images and feed addresses go through the safe fetcher (no private hosts, no redirects into them).
@@ -91,12 +100,20 @@ Comments, notes, subscriber or member lists (use your membership plugin), email 
 
 ## Re-running
 
-Items are keyed by source, kind and id (`<source>:<kind>:<id>`), and the run reference comes from the file (the site address in a JSON export, the feed link, or the zip's file name without `.zip`). Run the same export again to update what was imported: nothing is duplicated, finished images are not fetched again. **Keep the file name** of an export zip: renaming it makes a new reference. A slug that another page already uses is imported as `slug-2`, `slug-3`, and so on; the page that is there is never changed.
+Items are keyed by source, kind and id (`<source>:<kind>:<id>`), and the run reference comes from the file (the site address in a JSON export, the feed link, or the zip's file name without `.zip`). Run the same export again to update what was imported: nothing is duplicated, finished images are not fetched again. A slug that another page already uses is imported as `slug-2`, `slug-3`, and so on; the page that is there is never changed.
+
+**Keep the file name** of an export zip. Renaming it makes a new reference: the images are copied again and the old addresses of the first import show up as conflicts. This is a known limitation.
+
+What a re-run does to things you changed in Hatamoto:
+
+- An entry, person or term edited in Hatamoto after its last import is left alone and reported as kept (`kept_edits` in the JSON report, plus a warning). A stored access is never dropped or widened by an update.
+- The engine has an option that replaces edited items. It still keeps their access. Neither the CLI nor the wizard exposes it.
+- A site tag with the same slug as an exported tag is adopted once and never modified by later runs.
 
 ## Admin wizard
 
 1. **Source**: upload the file (up to 256 MB). Nothing is written.
-2. **Scan report**: rows for Posts (with paid, members-only, drafts), Authors, Tags, Images, Old addresses, Kept as is and Not imported, plus Warnings. Pick the author when the file names none, choose whether to import drafts, then **Import N posts**. "Download report" gives the JSON.
+2. **Scan report**: rows for Posts (with paid, members-only, drafts), Authors, Tags, Images, Old addresses, Kept as is and Not imported, plus Warnings. Pick the author when the file names none, choose whether to import drafts (on by default), then **Import posts**. "Download report" gives the JSON.
 3. **Import**: runs in the background with progress; you can leave and come back. **Stop the import** keeps what was imported.
 4. **URL check**: the result, failed items and images, the redirects created, and old addresses that do not resolve.
 
@@ -105,12 +122,12 @@ One import runs at a time, across the wizard and the CLI. An interrupted or stop
 ## Command line
 
 ```sh
-hatamoto import substack <export.zip> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
-hatamoto import ghost <export.json|export.zip> [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
-hatamoto import feed <feed.xml|https://...> [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
+hatamoto import substack <export.zip> [--author NAME|ID] [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
+hatamoto import ghost <export.json|export.zip> [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
+hatamoto import feed <feed.xml|https://...> [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
 ```
 
-`--help` prints the usage without opening the database. `--scan-only` prints the scan report and writes only a run record. `--json` prints the report as JSON. `--media-concurrency N` sets parallel image downloads (default 4). Member files are refused.
+`--help` prints the usage without opening the database. `--no-drafts` leaves drafts behind (they are imported as drafts by default, like the wizard). `--scan-only` prints the scan report and writes only a run record. `--json` prints the report as JSON. `--media-concurrency N` sets parallel image downloads (default 4). Member files are refused.
 
 ```sh
 # Look first
