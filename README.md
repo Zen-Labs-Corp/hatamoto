@@ -201,6 +201,33 @@ without touching code. [Browse themes](https://hatamoto.dev/themes), [Write a th
 - An **MCP server**, so AI agents can write and publish through the CMS. [MCP](docs/site/ai-seo/mcp.md)
 - Signed releases with automatic updates you control. [Updates](docs/site/updates/index.md), [docs/UPGRADES.md](docs/UPGRADES.md)
 
+## Roles and permissions
+
+Every account has one of six roles. By default:
+
+| Role | Publish | Edit others' work | Review | Users and settings |
+|---|---|---|---|---|
+| Owner | Yes | Yes | Decides, publishes without review | Yes |
+| Editor | Yes | Yes | Decides; held when review is on | No |
+| Author | Own entries | No | Sends own entries for review | No |
+| Contributor | No | No | Sends own entries for review | No |
+| Reviewer | Yes | Yes | Decides, publishes without review | No |
+| Read-only | No | No | No | No |
+
+API keys act within the creator's role. [Roles and permissions](docs/site/admin/roles-and-permissions.md)
+
+## Localization
+
+One site, one or more locales:
+
+- The site language sets `<html lang>`, JSON-LD and feeds.
+- **Settings > Locales**: add a locale, switch it on when it is ready.
+- **Visitor entry** sends visitors to the locale that suits them (off by default).
+- **Theme strings**: translate the theme's own text per locale.
+- Convert region page trees into locales once; addresses stay the same.
+
+The admin itself is in English. [Localization](docs/site/admin/localization.md)
+
 ## How it fits together
 
 One program, `hatamoto`, and one Postgres database. The site, the admin, the JSON API, the MCP endpoint,
