@@ -44,11 +44,27 @@ idle=$(awk '/^      - name: Idle memory budget really runs/{f=1;print;next} f&&/
 [ -n "$idle" ] || fail "no Idle memory budget step in ci.yml"
 grep -qF 'TestBudgetIdleMemory' <<<"$idle" || fail "the idle memory step does not run TestBudgetIdleMemory"
 grep -qF 'must-run-check.sh' <<<"$idle" || fail "the idle memory step does not call must-run-check.sh"
+ap=$(awk '/^      - name: Install apache2/{f=1;print;next} f&&/^      - name:/{exit} f' "$ci")
+[ -n "$ap" ] || fail "no Install apache2 step in ci.yml"
+grep -qF "if: matrix.pg == '18'" <<<"$ap" || fail "the apache2 install is not on the PG18 leg"
+grep -qF 'mod_rewrite.so' <<<"$ap" || fail "the apache2 install does not assert mod_rewrite"
+if grep -qF "inputs.tier" <<<"$ap"; then fail "the apache2 install is full-tier only; it must run on a PR"; fi
+av=$(awk '/^      - name: Apache vhost tests really run/{f=1;print;next} f&&/^      - name:/{exit} f' "$ci")
+[ -n "$av" ] || fail "no Apache vhost tests step in ci.yml"
+grep -qF 'TestApacheConfig|TestApacheRequests' <<<"$av" || fail "the apache step does not run both tests"
+grep -qF './internal/webconf' <<<"$av" || fail "the apache step does not run ./internal/webconf"
+grep -qF 'must-run-check.sh' <<<"$av" || fail "the apache step does not call must-run-check.sh"
+grep -qF 'TestApacheConfig TestApacheRequests' <<<"$av" || fail "the apache step does not require both PASS lines"
+grep -qF "if: matrix.pg == '18'" <<<"$av" || fail "the apache step is not on the PG18 leg"
+if grep -qF "inputs.tier" <<<"$av"; then fail "the apache step is full-tier only; it must run on a PR"; fi
 job=$(awk '/^  backend-matrix:/{f=1;print;next} f&&/^  [a-z]/{exit} f' "$ci")
 inst=$(grep -nF 'postgresql-client-' <<<"$job" | head -1 | cut -d: -f1 || true)
 [ -n "$inst" ] || fail "no postgresql-client install in backend-matrix"
 must=$(grep -nF -- '- name: Must-run tests' <<<"$job" | head -1 | cut -d: -f1)
 [ "$inst" -lt "$must" ] || fail "the client install comes after the Must-run step"
+apinst=$(grep -nF -- '- name: Install apache2' <<<"$job" | head -1 | cut -d: -f1)
+aprun=$(grep -nF -- '- name: Apache vhost tests really run' <<<"$job" | head -1 | cut -d: -f1)
+[ "$apinst" -lt "$aprun" ] || fail "apache2 is installed after the Apache vhost step"
 instblock=$(awk '/^      - name: Install PostgreSQL client/{f=1;print;next} f&&/^      - name:/{exit} f' "$ci")
 grep -qF 'matrix.pg' <<<"$instblock" || fail "the client install does not use matrix.pg"
 grep -qF '/usr/lib/postgresql/' <<<"$instblock" || fail "the client install does not put /usr/lib/postgresql/<major>/bin on PATH"

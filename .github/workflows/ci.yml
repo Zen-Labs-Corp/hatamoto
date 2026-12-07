@@ -249,6 +249,22 @@ jobs:
         run: |
           go test -count=1 -v -tags=integration -run '^TestBudgetRenderQueries$' ./internal/server | tee /tmp/rq.log
           bash ../scripts/must-run-check.sh /tmp/rq.log TestBudgetRenderQueries
+      # TestApacheConfig runs apache2 -t on the distro's Apache and skips without it. The runner
+      # image may already ship apache2; install it when missing, keep the service off, and
+      # require mod_rewrite (the generated vhosts use it).
+      - name: Install apache2
+        if: matrix.pg == '18'
+        run: |
+          command -v apache2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y apache2; }
+          sudo systemctl disable --now apache2 || true
+          test -e /usr/lib/apache2/modules/mod_rewrite.so
+      # Both tests skip without their tools (TestApacheRequests needs docker and the pinned httpd
+      # image) and a skip passes silently, so the PASS lines are required. Runs on every PR.
+      - name: Apache vhost tests really run
+        if: matrix.pg == '18'
+        run: |
+          go test -count=1 -v -run '^(TestApacheConfig|TestApacheRequests)$' ./internal/webconf | tee /tmp/apache.log
+          bash ../scripts/must-run-check.sh /tmp/apache.log TestApacheConfig TestApacheRequests
       # The idle memory budget boots the real binary against a scratch database and measures
       # the Pss of the supervisor and its serve child (about 3 minutes). It skips without the
       # binary, a database or Linux, and a skip passes silently, so the PASS line is required.
