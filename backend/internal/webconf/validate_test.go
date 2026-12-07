@@ -166,7 +166,7 @@ func TestApacheDockerImageMatchesProxyScript(t *testing.T) {
 	t.Parallel()
 	script, err := os.ReadFile("../../../deploy/proxy/test-proxy-configs.sh")
 	if err != nil {
-		t.Skipf("proxy test script not in this checkout: %v", err)
+		t.Fatalf("cannot read the proxy test script (was it moved?): %v", err)
 	}
 	var pin string
 	for _, l := range strings.Split(string(script), "\n") {
