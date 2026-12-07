@@ -132,3 +132,31 @@ func TestArchiveTotalCapOnRead(t *testing.T) {
 		t.Fatalf("third read: %v", err)
 	}
 }
+
+func TestArchiveRefusesDeclaredEntryCountBeforeParsing(t *testing.T) {
+	r, n := memZip(t, zipEntry{name: "a.txt", body: "x"})
+	b := make([]byte, n)
+	if _, err := r.ReadAt(b, 0); err != nil && err != io.EOF {
+		t.Fatal(err)
+	}
+	i := bytes.LastIndex(b, []byte("PK\x05\x06"))
+	b[i+8], b[i+9], b[i+10], b[i+11] = 0x60, 0xEA, 0x60, 0xEA // 60000 entries, no records behind them
+	_, err := OpenArchive(bytes.NewReader(b), n, DefaultLimits())
+	if !errors.Is(err, ErrUnsafeArchive) || !strings.Contains(err.Error(), "declares 60000 entries") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+type noRead struct{ t *testing.T }
+
+func (n noRead) ReadAt([]byte, int64) (int, error) { n.t.Error("file was read"); return 0, io.EOF }
+
+func TestReadPlainCapsFileSize(t *testing.T) {
+	lim := DefaultLimits()
+	if _, err := readPlain(noRead{t}, lim.File+1, lim); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("err = %v", err)
+	}
+	if b, err := readPlain(strings.NewReader("abc"), 3, lim); err != nil || string(b) != "abc" {
+		t.Fatalf("small file: %q %v", b, err)
+	}
+}

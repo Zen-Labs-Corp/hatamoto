@@ -3,7 +3,9 @@ package platformimport
 import (
 	"archive/zip"
 	"bufio"
+	"bytes"
 	"compress/flate"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"hash/crc32"
@@ -49,6 +51,9 @@ type Archive struct {
 func OpenArchive(r io.ReaderAt, size int64, lim Limits) (*Archive, error) {
 	if size > MaxFileBytes {
 		return nil, ErrTooLarge
+	}
+	if n, ok := declaredEntries(r, size); ok && n > uint64(lim.Entries) {
+		return nil, unsafeArchive("the archive declares %d entries, more than %d", n, lim.Entries)
 	}
 	zr, err := zip.NewReader(r, size)
 	if err != nil {
@@ -97,6 +102,42 @@ func OpenArchive(r io.ReaderAt, size int64, lim Limits) (*Archive, error) {
 	}
 	sort.Strings(a.names)
 	return a, nil
+}
+
+// declaredEntries reads the entry count from the end-of-central-directory
+// record (the zip64 one when the count does not fit), so a hostile count is
+// refused before zip.NewReader allocates a record for every entry. ok is false
+// when no record is found: zip.NewReader then reports the damage.
+func declaredEntries(r io.ReaderAt, size int64) (n uint64, ok bool) {
+	const eocdLen, maxComment = 22, 1 << 16
+	tail := min(size, eocdLen+maxComment)
+	buf := make([]byte, tail)
+	if _, err := r.ReadAt(buf, size-tail); err != nil && err != io.EOF {
+		return 0, false
+	}
+	i := bytes.LastIndex(buf, []byte("PK\x05\x06"))
+	if i < 0 || len(buf)-i < eocdLen {
+		return 0, false
+	}
+	n = uint64(binary.LittleEndian.Uint16(buf[i+10:]))
+	if n != 0xFFFF {
+		return n, true
+	}
+	// zip64: a locator right before the record points at the zip64 record.
+	const locLen = 20
+	loc := make([]byte, locLen)
+	locAt := size - tail + int64(i) - locLen
+	if locAt < 0 {
+		return n, true
+	}
+	if _, err := r.ReadAt(loc, locAt); err != nil || string(loc[:4]) != "PK\x06\x07" {
+		return n, true
+	}
+	rec := make([]byte, 56)
+	if _, err := r.ReadAt(rec, int64(binary.LittleEndian.Uint64(loc[8:]))); err != nil || string(rec[:4]) != "PK\x06\x06" {
+		return n, true
+	}
+	return binary.LittleEndian.Uint64(rec[32:]), true
 }
 
 func checkEntryName(name string, lim Limits) error {

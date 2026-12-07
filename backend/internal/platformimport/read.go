@@ -38,18 +38,27 @@ func Read(ctx context.Context, source string, r io.ReaderAt, size int64, name st
 		if isZip {
 			return readJSONZip(r, size, name, lim)
 		}
-		data, err := io.ReadAll(io.NewSectionReader(r, 0, size))
+		data, err := readPlain(r, size, lim)
 		if err != nil {
 			return nil, err
 		}
 		return readJSON(data, nil, name)
 	default:
-		data, err := io.ReadAll(io.NewSectionReader(r, 0, size))
+		data, err := readPlain(r, size, lim)
 		if err != nil {
 			return nil, err
 		}
 		return readFeed(data, name, lim)
 	}
+}
+
+// readPlain reads a plain (not zipped) file, which is held in memory whole:
+// it gets the same cap as one file of an archive.
+func readPlain(r io.ReaderAt, size int64, lim Limits) ([]byte, error) {
+	if size > lim.File {
+		return nil, fmt.Errorf("%w: a plain file may be at most %d bytes", ErrTooLarge, lim.File)
+	}
+	return io.ReadAll(io.NewSectionReader(r, 0, size))
 }
 
 // readJSONZip reads a zip with one content JSON and, optionally, its
