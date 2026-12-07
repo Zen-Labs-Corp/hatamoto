@@ -322,6 +322,26 @@ parse nginx "nginx -t (1.22, pre-1.19.4)" "$OLD_NGINX_IMAGE" "$w/nginx/hatamoto-
 parse apache "configtest (no domain)" "$HTTPD_IMAGE" "$w/apache/ip.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
   "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/apache-etc=/etc/apache2" -- apachectl configtest
 
+# v6req PORT: GET /x over [::1]:PORT with Host example.com (TLS with SNI example.com on 443); prints the reply.
+v6req='
+import socket, ssl, sys
+port = int(sys.argv[1])
+s = socket.create_connection(("::1", port), timeout=5)
+if port == 443:
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    s = ctx.wrap_socket(s, server_hostname="example.com")
+s.sendall(b"GET /x HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")
+buf = b""
+while True:
+    b = s.recv(65536)
+    if not b:
+        break
+    buf += b
+sys.stdout.write(buf.decode("latin1").replace("\r", ""))
+'
+
 # live LEG IMAGE MODE FILES... -- CMD...   MODE: no | 413 (35 MiB is refused) | override (35 MiB passes)
 live() {
   local leg=$1 image=$2 mode=$3 rc stub proxy p80 p443 i out code spec; shift 3
@@ -386,6 +406,15 @@ live() {
   for v in tls1_2 tls1_3; do
     [ "$(tls_probe "$p443" "$v")" = ok ] && row "$leg" "$v accepted" ok || row "$leg" "$v accepted" FAIL
   done
+
+  # A real IPv6 request from inside the shared network namespace: SNI and Host example.com.
+  case $leg in
+    nginx*)
+      out=$(d exec "$stub" python -c "$v6req" 443 || true)
+      grep -q '^body-bytes:' <<<"$out" && grep -q '^host: example.com$' <<<"$out" && row "$leg" "ipv6 https reaches app" ok || row "$leg" "ipv6 https reaches app" FAIL
+      out=$(d exec "$stub" python -c "$v6req" 80 || true)
+      head -1 <<<"$out" | grep -qE '^HTTP/1.1 (301|308) ' && grep -qi '^location: https://example.com/x' <<<"$out" && row "$leg" "ipv6 http redirects" ok || row "$leg" "ipv6 http redirects" FAIL ;;
+  esac
 
   case $leg in
     nginx*)
