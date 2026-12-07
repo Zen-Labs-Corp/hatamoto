@@ -79,6 +79,21 @@ func TestConvertCallout(t *testing.T) {
 	}
 }
 
+func TestConvertCodeTitle(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct{ in, want string }{
+		"lang and title": {"```bash title=\"install.sh\"\necho hi\n```", "<figure class=\"hm-code\">\n<figcaption class=\"hm-code__title\">install.sh</figcaption>\n<pre><code class=\"language-bash\">echo hi</code></pre>\n</figure>\n"},
+		"title only":     {"```title=\"x\"\ny\n```", "<figure class=\"hm-code\">\n<figcaption class=\"hm-code__title\">x</figcaption>\n<pre><code>y</code></pre>\n</figure>\n"},
+		"tilde escaped":  {"~~~go title=\"a & <b>\"\nz\n~~~", "<figure class=\"hm-code\">\n<figcaption class=\"hm-code__title\">a &amp; &lt;b&gt;</figcaption>\n<pre><code class=\"language-go\">z</code></pre>\n</figure>\n"},
+		"title as lang":  {"```title\nz\n```", "<pre><code class=\"language-title\">z</code></pre>\n"},
+	}
+	for name, tc := range cases {
+		if got := conv(t, tc.in); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", name, got, tc.want)
+		}
+	}
+}
+
 func TestConvertLinks(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
@@ -117,7 +132,12 @@ func TestConvertErrors(t *testing.T) {
 		"html comment":      {"a <!-- c -->", "raw HTML"},
 		"indented code":     {"para\n\n    code", "line 3: indented code"},
 		"unclosed fence":    {"x\n```go\ncode", "line 2: code fence is never closed"},
-		"odd fence":         {"```go title=x\ncode\n```", "unsupported code fence"},
+		"odd fence":         {"```go {x}\ncode\n```", "unsupported code fence"},
+		"unquoted title":    {"```go title=x\ncode\n```", "code fence title must be"},
+		"empty title":       {"```go title=\"\"\ncode\n```", "code fence title must be"},
+		"long title":        {"```go title=\"" + strings.Repeat("a", 121) + "\"\ncode\n```", "code fence title must be"},
+		"glued title":       {"```bashtitle=\"x\"\ncode\n```", "code fence title must be"},
+		"quote in title":    {"```go title=\"a\"b\"\ncode\n```", "code fence title must be"},
 		"unclosed code":     {"a `b", "unclosed inline code"},
 		"js link":           {"[x](javascript:alert(1))", "scheme"},
 		"data image":        {"![x](data:image/png;base64,AAAA)", "image scheme"},
@@ -182,7 +202,7 @@ func TestConvertAllowlist(t *testing.T) {
 	t.Parallel()
 	sample := "## Heading\n\nText with **b**, *i*, `c<x>` and [link](../a/b.md#c) and [ext](https://example.com).\n\n" +
 		"![pic](https://example.com/p.png)\n\n> quote\n\n- a\n  - b\n1. n\n\n---\n\n" +
-		"```sh\necho \"<hi>\" && ls\n```\n\n| H | I |\n|---|---|\n| `a` | [l](#x) |\n\n### Sub\n#### Deep\n"
+		"```sh\necho \"<hi>\" && ls\n```\n\n```sh title=\"a<b>.sh\"\nls\n```\n\n> [!WARNING]\n> careful\n\n| H | I |\n|---|---|\n| `a` | [l](#x) |\n\n### Sub\n#### Deep\n"
 	out := conv(t, sample)
 	if got, want := len(anyAngleRe.FindAllString(out, -1)), len(tagScanRe.FindAllString(out, -1)); got != want {
 		t.Fatalf("output has %d angle brackets groups but %d well formed tags:\n%s", got, want, out)
