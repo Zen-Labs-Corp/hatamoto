@@ -1,0 +1,8 @@
+www.example.com {
+    redir https://example.com{uri} permanent
+}
+
+example.com {
+    encode zstd gzip
+    reverse_proxy localhost:8090
+}
