@@ -268,3 +268,29 @@ func TestCheckDirectoryRecordsZip64Triggers(t *testing.T) {
 		}
 	}
 }
+
+// A zip64 locator whose offset is above MaxInt64 goes negative in archive/zip,
+// which then keeps the end record's values; the check must do the same instead
+// of skipping the archive.
+func TestCheckDirectoryRecordsLocatorOffsetAboveMaxInt64(t *testing.T) {
+	r, n := memZip(t, zipEntry{name: "a"}, zipEntry{name: "b"}, zipEntry{name: "c"}, zipEntry{name: "d"}, zipEntry{name: "e"})
+	orig := make([]byte, n)
+	if _, err := r.ReadAt(orig, 0); err != nil {
+		t.Fatal(err)
+	}
+	eocd := len(orig) - 22
+	loc := make([]byte, 20)
+	copy(loc, "PK\x06\x07")
+	binary.LittleEndian.PutUint64(loc[8:], 1<<63)
+	binary.LittleEndian.PutUint32(loc[16:], 1)
+	b := append(append(bytes.Clone(orig[:eocd]), loc...), orig[eocd:]...)
+	binary.LittleEndian.PutUint16(b[eocd+20+10:], 0xffff) // the count triggers the zip64 lookup
+	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err == nil {
+		t.Logf("archive/zip reads %d records", len(zr.File))
+	}
+	err = checkDirectoryRecords(bytes.NewReader(b), int64(len(b)), 4)
+	if !errors.Is(err, ErrUnsafeArchive) || !strings.Contains(err.Error(), "central directory holds more than 4") {
+		t.Fatalf("got %v", err)
+	}
+}

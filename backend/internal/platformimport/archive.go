@@ -185,17 +185,18 @@ func directoryStarts(r io.ReaderAt, size int64) (starts []int64, ok bool) {
 			loc := make([]byte, 20)
 			if _, err := r.ReadAt(loc, locAt); err == nil && string(loc[:4]) == "PK\x06\x07" &&
 				binary.LittleEndian.Uint32(loc[4:]) == 0 && binary.LittleEndian.Uint32(loc[16:]) == 1 {
-				at := binary.LittleEndian.Uint64(loc[8:])
-				rec := make([]byte, 56)
-				if at > math.MaxInt64 {
-					return nil, false
+				// archive/zip converts the offset with int64(), so a value
+				// above MaxInt64 goes negative and it keeps the end record's
+				// values instead of reading a zip64 record.
+				if at := binary.LittleEndian.Uint64(loc[8:]); at <= math.MaxInt64 {
+					rec := make([]byte, 56)
+					if _, err := r.ReadAt(rec, int64(at)); err != nil || string(rec[:4]) != "PK\x06\x06" {
+						return nil, false
+					}
+					dirSize = binary.LittleEndian.Uint64(rec[40:])
+					offset = binary.LittleEndian.Uint64(rec[48:])
+					endAt = int64(at)
 				}
-				if _, err := r.ReadAt(rec, int64(at)); err != nil || string(rec[:4]) != "PK\x06\x06" {
-					return nil, false
-				}
-				dirSize = binary.LittleEndian.Uint64(rec[40:])
-				offset = binary.LittleEndian.Uint64(rec[48:])
-				endAt = int64(at)
 			}
 		}
 	}
