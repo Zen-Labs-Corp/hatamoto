@@ -500,7 +500,7 @@ you. The details are in [The update agent](#the-update-agent).
 | Delay releases | Settings > Updates > Defer updates (0 to 14 days; security fixes still apply) |
 | Stay on one minor | `hatamoto update pin v1.4` and `hatamoto update unpin` (security releases inside the same major still apply) |
 | Pick a time | Settings > Updates > Maintenance window |
-| Early releases | `HATAMOTO_UPDATE_CHANNEL=edge` or `canary` (default `stable`). Default schedule: canary (bleeding edge, for testing, may break) gets each release first, edge 2 days later, stable from day 7 (5%, then 25% on day 9, 100% on day 11). The schedule is the operator's convention, and you can also choose the channel in Settings > Updates. |
+| Early releases | `HATAMOTO_UPDATE_CHANNEL=edge` or `canary` (default `stable`). Default schedule: canary (bleeding edge, for testing, may break) gets each release first, edge on day 3, stable from day 7 (5%, then 25% on day 10, 100% on day 14). A new release is cut every 14 days; see [Release cadence](site/migrate-contribute/release-process.md#release-cadence). The schedule is the operator's convention, and you can also choose the channel in Settings > Updates. |
 | Long-term support | `HATAMOTO_UPDATE_CHANNEL=lts`: security fixes only, for 18 months, on one long-term support line per major version. Choose it only while the server runs an LTS version: on any other version, or while no LTS line exists, it gets no updates at all, not even security fixes |
 | Go back | `hatamoto update rollback` (to the previous release, when the schema allows it) |
 | No internet | download the binary plus `release.json` and its `.sig`, then `hatamoto update apply --file F --record R --sig S` |
