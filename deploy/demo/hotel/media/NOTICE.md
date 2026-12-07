@@ -8,6 +8,9 @@ metadata removed; the Changes column lists any crop. The source page of each fil
 
 Every file is CC0 or public domain, so no credit is required; it is given as a courtesy.
 
+Some photos show real places, among them the Kasumi room of a real ryokan. Kumo Ryokan is fictional and is not
+affiliated with any inn shown in the photos.
+
 | File | Subject | Author | Source | Licence | Changes |
 |---|---|---|---|---|---|
 | corridor.jpg | Shoji screens and wooden frames, tatami floor | Daderot | https://commons.wikimedia.org/wiki/File:Kasumi_room_-_Takahan_ryokan_-_Gala_Yuzawa,_Niigata_Prefecture,_Japan_-_DSC09387.JPG | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | resized and recompressed |
