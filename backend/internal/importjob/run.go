@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/platformimport"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -63,20 +64,24 @@ func (r *record) effective(active bool) string {
 
 // Run is a run as the wizard shows it.
 type Run struct {
-	ID       uuid.UUID
-	Source   string // the source family, "wordpress" for the WordPress importer
-	Status   string
-	Phase    string
-	Kind     string
-	URL      string
-	User     string
-	File     string
-	Options  Options
-	Report   *wpimport.Report // the scan: set once the source was read
-	Result   *wpimport.Result // set once an import ran (also a failed one)
-	Error    string
-	Started  time.Time
-	Finished *time.Time
+	ID      uuid.UUID
+	Source  string // the source family, "wordpress" for the WordPress importer
+	Status  string
+	Phase   string
+	Kind    string
+	URL     string
+	User    string
+	File    string
+	Options Options
+	Report  *wpimport.Report // the scan: set once the source was read
+	Result  *wpimport.Result // set once an import ran (also a failed one)
+	// Platform and PlatformResult are Report and Result of a run of another
+	// platform's importer.
+	Platform       *platformimport.Report
+	PlatformResult *platformimport.Result
+	Error          string
+	Started        time.Time
+	Finished       *time.Time
 	// NeedsCredentials: resuming asks for the password or the file again.
 	NeedsCredentials bool
 	Progress         []string
@@ -111,7 +116,9 @@ func (m *Manager) GetSource(ctx context.Context, id uuid.UUID, source string) (*
 	}
 	j := m.job(id)
 	run := m.view(rec, j)
-	if rec.hasReport() {
+	if rec.hasReport() && rec.source != wpimport.SourceName {
+		decodePlatformReport(rec.report, run)
+	} else if rec.hasReport() {
 		var res wpimport.Result
 		if jsonx.Unmarshal(rec.report, &res, jsonx.StoredLoose) == nil && res.RunID != uuid.Nil {
 			run.Result, run.Report = &res, res.Report
