@@ -62,8 +62,10 @@ inst=$(grep -nF 'postgresql-client-' <<<"$job" | head -1 | cut -d: -f1 || true)
 [ -n "$inst" ] || fail "no postgresql-client install in backend-matrix"
 must=$(grep -nF -- '- name: Must-run tests' <<<"$job" | head -1 | cut -d: -f1)
 [ "$inst" -lt "$must" ] || fail "the client install comes after the Must-run step"
-apinst=$(grep -nF -- '- name: Install apache2' <<<"$job" | head -1 | cut -d: -f1)
-aprun=$(grep -nF -- '- name: Apache vhost tests really run' <<<"$job" | head -1 | cut -d: -f1)
+apinst=$(grep -nF -- '- name: Install apache2' <<<"$job" | head -1 | cut -d: -f1 || true)
+aprun=$(grep -nF -- '- name: Apache vhost tests really run' <<<"$job" | head -1 | cut -d: -f1 || true)
+[ -n "$apinst" ] || fail "no Install apache2 step in backend-matrix"
+[ -n "$aprun" ] || fail "no Apache vhost tests really run step in backend-matrix"
 [ "$apinst" -lt "$aprun" ] || fail "apache2 is installed after the Apache vhost step"
 instblock=$(awk '/^      - name: Install PostgreSQL client/{f=1;print;next} f&&/^      - name:/{exit} f' "$ci")
 grep -qF 'matrix.pg' <<<"$instblock" || fail "the client install does not use matrix.pg"

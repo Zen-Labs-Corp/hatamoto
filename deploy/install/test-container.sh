@@ -23,11 +23,12 @@
 # 18 is the installed cluster, then `install.sh set-domain` moves the site and the old host
 # redirects. Needs network access to the release site. `all` keeps the mirror legs only.
 #
-# The proxy modes (nginx-*, apache-*, proxies = all four) run HATAMOTO_PROXY=nginx|apache with
+# The proxy modes (nginx-*, apache-*, proxies = all six) run HATAMOTO_PROXY=nginx|apache with
 # HATAMOTO_TLS=internal against the local mirror, all-in-one only (prebuilt images stay Caddy,
 # so no seal leg): the config test, the same first-boot assertions through the chosen proxy,
 # the port 80 redirect, then a live `set-domain` with a permanent redirect from the old host.
-# They are opt-in: `all` does not run them.
+# They are opt-in: `all` does not run them. nginx-ubuntu2204 exercises the installer's
+# pre-1.19.4 nginx catch-all branch. There is no 22.04 floor leg.
 #
 # Needs: docker (also through `sg docker -c`), go, python3, jq, openssl, network
 # access for apt. Without docker it prints SKIP and exits 0, unless
