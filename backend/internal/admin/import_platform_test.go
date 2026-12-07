@@ -355,6 +355,10 @@ func TestPlatformCancel(t *testing.T) {
 	if rec := g.do("POST", "/admin/settings/import/feed/"+pfID(6).String()+"/cancel", "owner-token", url.Values{}, nil); rec.Code != http.StatusNotFound || f.cancels != 1 {
 		t.Errorf("wrong source: %d", rec.Code)
 	}
+	// And the WordPress route does not stop a platform run.
+	if rec := g.do("POST", "/admin/settings/import/wordpress/"+pfID(6).String()+"/cancel", "owner-token", url.Values{}, nil); rec.Code != http.StatusNotFound || f.cancels != 1 {
+		t.Errorf("WordPress route on a platform run: %d, %d cancels", rec.Code, f.cancels)
+	}
 }
 
 func TestPlatformResume(t *testing.T) {

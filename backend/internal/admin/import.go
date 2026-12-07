@@ -943,15 +943,12 @@ func (a *Admin) handleImportCancelForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
-	svc, ok := a.importService(w, r)
+	// loadRun: only a WordPress run is stopped from the WordPress route.
+	svc, run, ok := a.loadRun(w, r)
 	if !ok {
 		return
 	}
-	id, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		a.ErrorBack(w, r, http.StatusNotFound, "Import not found", "There is no import with that address.", a.adminPath+importBase, "Back to the import")
-		return
-	}
+	id := run.ID
 	if a.importActionFailed(w, r, id, svc.Cancel(r.Context(), id, importActor(r))) {
 		return
 	}

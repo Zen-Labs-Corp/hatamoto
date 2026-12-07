@@ -51,7 +51,8 @@ func (f *fakeImport) Begin(_ context.Context, _ importjob.Actor, src importjob.S
 func (f *fakeImport) Get(_ context.Context, id uuid.UUID) (*importjob.Run, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if r, ok := f.runs[id]; ok {
+	// Like the real Get, only a WordPress run (fixtures leave Source empty).
+	if r, ok := f.runs[id]; ok && (r.Source == "" || r.Source == wpimport.SourceName) {
 		c := *r
 		return &c, nil
 	}
