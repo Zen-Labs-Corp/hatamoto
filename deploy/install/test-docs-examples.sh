@@ -81,3 +81,12 @@ pass "install guide banner matches fb_banner"
 verify="$here/../../docs/site/updates/verify-a-download.md"
 grep -q 'install.sh download --channel' "$verify" || fail "verify-a-download.md does not document download --channel"
 pass "verify-a-download documents --channel"
+
+# set-domain to the domain the site already answers on returns early, so the guide must not
+# tell operators to run it again to re-derive the body limit.
+# shellcheck disable=SC2016 # backticks are literal doc text
+if grep -q 'Run `set-domain` again after you raise `MEDIA_MAX_SIZE_MB`' "$guide"; then
+  fail "the install guide sends operators to set-domain to re-derive the body limit, which it does not"
+fi
+grep -q 'hatamoto.d/limits.conf' "$guide" || fail "the install guide does not show the working client_max_body_size override"
+pass "install guide gives a body limit instruction that works"
