@@ -6,20 +6,30 @@ import (
 	"testing"
 )
 
+// realTempDir is t.TempDir with symlinks resolved (macOS: /var -> /private/var).
+func realTempDir(t *testing.T) string {
+	t.Helper()
+	d, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
 func TestSourceRoot(t *testing.T) {
 	t.Parallel()
 	none := env(nil)
 
 	t.Run("env wins", func(t *testing.T) {
 		t.Parallel()
-		base := t.TempDir()
+		base := realTempDir(t)
 		if got := SourceRoot(filepath.Join(base, "x"), env(map[string]string{baseDirEnv: base})); got != base {
 			t.Fatalf("got %q, want %q", got, base)
 		}
 	})
 	t.Run("git dir", func(t *testing.T) {
 		t.Parallel()
-		repo := t.TempDir()
+		repo := realTempDir(t)
 		root := filepath.Join(repo, "docs", "site")
 		if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o755); err != nil {
 			t.Fatal(err)
@@ -33,7 +43,7 @@ func TestSourceRoot(t *testing.T) {
 	})
 	t.Run("git file", func(t *testing.T) {
 		t.Parallel()
-		repo := t.TempDir()
+		repo := realTempDir(t)
 		root := filepath.Join(repo, "docs", "site")
 		if err := os.MkdirAll(root, 0o755); err != nil {
 			t.Fatal(err)
@@ -47,7 +57,7 @@ func TestSourceRoot(t *testing.T) {
 	})
 	t.Run("no git falls back to the parent of root", func(t *testing.T) {
 		t.Parallel()
-		root := t.TempDir()
+		root := realTempDir(t)
 		if _, err := os.Stat("/.git"); err == nil {
 			t.Skip("filesystem root is a repository")
 		}
@@ -59,7 +69,7 @@ func TestSourceRoot(t *testing.T) {
 
 func TestSetSourcePaths(t *testing.T) {
 	t.Parallel()
-	repo := t.TempDir()
+	repo := realTempDir(t)
 	root := filepath.Join(repo, "docs", "site")
 	pages := []Page{{Path: filepath.Join(root, "s", "a.md")}, {Path: filepath.Join(root, "..", "..", "..", "out", "b.md")}}
 	SetSourcePaths(pages, root, repo)
@@ -72,8 +82,14 @@ func TestSetSourcePaths(t *testing.T) {
 }
 
 func TestSetSourcePathsRelativeRoot(t *testing.T) {
-	repo := t.TempDir()
+	repo := realTempDir(t)
 	if err := os.MkdirAll(filepath.Join(repo, "docs", "site"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(repo, "docs", "site", "s"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "docs", "site", "s", "a.md"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(repo)
@@ -86,10 +102,7 @@ func TestSetSourcePathsRelativeRoot(t *testing.T) {
 
 func TestSetSourcePathsResolvesSymlinkedRoot(t *testing.T) {
 	t.Parallel()
-	repo, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	repo := realTempDir(t)
 	real := filepath.Join(repo, "docs", "site")
 	if err := os.MkdirAll(filepath.Join(real, "s"), 0o755); err != nil {
 		t.Fatal(err)
@@ -104,6 +117,30 @@ func TestSetSourcePathsResolvesSymlinkedRoot(t *testing.T) {
 	pages := []Page{{Path: filepath.Join(link, "s", "a.md")}}
 	base := SourceRoot(link, env(map[string]string{baseDirEnv: repo}))
 	SetSourcePaths(pages, link, base)
+	if got := pages[0].SourcePath; got != "docs/site/s/a.md" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestSetSourcePathsSymlinkedRootGitWalk(t *testing.T) {
+	t.Parallel()
+	repo := realTempDir(t)
+	real := filepath.Join(repo, "docs", "site")
+	if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(real, "s"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(real, "s", "a.md"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip("symlinks unavailable:", err)
+	}
+	pages := []Page{{Path: filepath.Join(link, "s", "a.md")}}
+	SetSourcePaths(pages, link, SourceRoot(link, env(nil)))
 	if got := pages[0].SourcePath; got != "docs/site/s/a.md" {
 		t.Fatalf("got %q", got)
 	}

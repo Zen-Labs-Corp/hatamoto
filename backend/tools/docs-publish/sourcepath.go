@@ -19,6 +19,7 @@ func SourceRoot(root string, getenv func(string) string) string {
 	if err != nil {
 		return filepath.Dir(root)
 	}
+	abs = resolveLinks(abs)
 	for d := abs; ; d = filepath.Dir(d) {
 		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
 			return d
@@ -46,6 +47,7 @@ func SetSourcePaths(pages []Page, root, base string) {
 	if err != nil {
 		absRoot = root
 	}
+	absRoot = resolveLinks(absRoot)
 	for i := range pages {
 		abs, err := filepath.Abs(pages[i].Path)
 		if err != nil {
