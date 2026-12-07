@@ -383,6 +383,25 @@ run_build "$pn" >/dev/null 2>"$tmp/err" || fail "saved nginx without env failed:
 [ "$(apt_line)" = "$base_line nginx certbot postgresql-18" ] || fail "saved nginx not used: $(apt_line)"
 pass "bad proxy and proxy conflict die before any change, a saved choice is kept"
 
+# --- an existing Caddy install (nothing saved) counts as caddy: nginx and Apache die as a mismatch
+for marker in donefile caddyfile; do
+  pc="$(mkroot "proxyexisting$marker" ubuntu 24.04 noble)"
+  case "$marker" in
+    donefile) mkdir -p "$pc/var/lib/hatamoto-install"; : > "$pc/var/lib/hatamoto-install/firstboot.done" ;;
+    caddyfile) mkdir -p "$pc/etc/caddy"; printf '# Written by the Hatamoto installer.\nexample.com {\n}\n' > "$pc/etc/caddy/Caddyfile" ;;
+  esac
+  before="$(snapshot "$pc")"
+  for other in nginx apache; do
+    : > "$tmp/calls"
+    if run_build "$pc" HATAMOTO_PROXY=$other >/dev/null 2>"$tmp/err"; then fail "$other accepted on an existing Caddy install ($marker)"; fi
+    grep -q 'set up for caddy' "$tmp/err" || fail "existing Caddy install ($marker) mismatch message: $(cat "$tmp/err")"
+    [ ! -s "$tmp/calls" ] || fail "existing Caddy install ($marker): commands ran: $(cat "$tmp/calls")"
+    [ "$(snapshot "$pc")" = "$before" ] || fail "existing Caddy install ($marker): files changed"
+  done
+  run_build "$pc" HATAMOTO_PROXY=caddy >/dev/null 2>"$tmp/err" || fail "caddy refused on an existing Caddy install ($marker): $(cat "$tmp/err")"
+done
+pass "an existing Caddy install refuses nginx and Apache before any change"
+
 # --- build --seal is a Caddy image only
 ps="$(mkroot proxyseal ubuntu 24.04 noble)"
 before="$(snapshot "$ps")"

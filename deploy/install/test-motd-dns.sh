@@ -501,9 +501,9 @@ done
 r="$(sd_root sdcaddynginx "$auto_cf")"; cp "$r/etc/caddy/Caddyfile" "$tmp/cf.before"; cp "$r/opt/hatamoto/config/hatamoto.env" "$tmp/env.before"; : > "$tmp/calls"
 SD_ARGS=(cms.example.com)
 if sdrun "$r" FAKE_DNS_IP=203.0.113.7 HATAMOTO_PROXY=nginx >"$tmp/o" 2>&1; then fail "nginx on a Caddy box accepted"; fi
-grep -q 'etc/nginx/sites-available/hatamoto: this machine was not set up with HATAMOTO_PROXY=nginx' "$tmp/o" || fail "missing site message: $(cat "$tmp/o")"
+grep -q 'set up for caddy' "$tmp/o" || fail "caddy mismatch message: $(cat "$tmp/o")"
 cmp -s "$r/etc/caddy/Caddyfile" "$tmp/cf.before" || fail "Caddyfile changed"
 cmp -s "$r/opt/hatamoto/config/hatamoto.env" "$tmp/env.before" || fail "env changed"
-pass "a Caddy box asked for nginx dies naming the missing site file"
+pass "a Caddy box asked for nginx dies as a proxy mismatch"
 
 echo "ok: test-motd-dns"

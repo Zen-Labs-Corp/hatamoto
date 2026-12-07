@@ -64,9 +64,15 @@ dest() {
 }
 
 # proxy_resolve sets IN_PROXY: the explicit HATAMOTO_PROXY, else the choice saved in
-# /etc/default/hatamoto-install, else caddy. Not a subshell, so die exits the installer.
+# /etc/default/hatamoto-install, else caddy. Caddy installs save nothing, so a box with no saved
+# choice that finished first boot or carries the installer's Caddyfile counts as caddy.
+# Not a subshell, so die exits the installer.
 proxy_resolve() {
   prs_saved="$(sed -n 's/^HATAMOTO_PROXY=//p' "$(dest /etc/default/hatamoto-install)" 2>/dev/null | head -n 1)"
+  if [ -z "$prs_saved" ] && { [ -f "$(dest "$STATE_DIR/firstboot.done")" ] ||
+    grep -q '^# Written by the Hatamoto installer' "$(dest /etc/caddy/Caddyfile)" 2>/dev/null; }; then
+    prs_saved=caddy
+  fi
   if [ -n "$IN_PROXY" ] && [ -n "$prs_saved" ] && [ "$IN_PROXY" != "$prs_saved" ]; then
     die "HATAMOTO_PROXY=$IN_PROXY but this machine is set up for $prs_saved (switching the proxy is a manual step, see the install guide)"
   fi
