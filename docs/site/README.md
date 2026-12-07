@@ -79,10 +79,24 @@ The body starts at `##`. An h1 in the body is an error. The converter accepts
 headings `##` to `####`, paragraphs, bullet and numbered lists (nested by
 indentation; a fenced code block or table indented under an item stays inside
 it and the list stays one list), fenced code with an optional language, inline code, bold, italic,
-links, images with an https or relative source, blockquotes, pipe tables and
-rules. Raw HTML, indented code blocks and unknown link schemes are errors with
-a line number. Links to other pages are relative `.md` paths, for example
+links, images with an https or relative source, blockquotes, callouts, pipe
+tables and rules. Raw HTML, indented code blocks and unknown link schemes are
+errors with a line number. Links to other pages are relative `.md` paths, for example
 `[Layouts](../themes/layout.md#template-hierarchy)`; the tool rewrites them to site paths.
+
+A callout is a blockquote whose first line is only `> [!NOTE]`, `> [!TIP]`,
+`> [!WARNING]` or `> [!CAUTION]`, with the content on the following `>` lines
+(paragraphs, lists and code blocks may be nested). Any other type, such as
+`[!IMPORTANT]`, is an error. It renders as
+`<div class="hm-callout hm-callout--note">` with a `hm-callout__title` element
+and the content; the modifier is `note`, `tip`, `warning` or `danger`, and
+`[!CAUTION]` uses `danger` with the title "Caution". A fenced code block may
+carry a title: the info string `lang title="file.ext"` or just `title="..."`
+(1 to 120 characters, no quotes inside) renders a
+`<figure class="hm-code">` with a `hm-code__title` caption above the code.
+
+Converter errors give line numbers counted from the first line after the front
+matter (the body line). Front-matter and style lint messages give file lines.
 
 A guide ends with a Next steps block that the tool renders from `next`: an `h2`
 "Next steps" followed by a list (`<ul class="hm-next-steps">`) with one link per
@@ -147,7 +161,8 @@ moved). The tool never deletes or unpublishes them; do that in the admin. `--app
    it already holds exactly the items that would be written,
 4. creates the redirects of the `moved` map (below), last.
 
-Each entity stores a hash (`source_hash`) of its source file, the converter
+Each entity stores a hash (`source_hash`) of its source file, its source path
+(`source_path`, the repo-relative path with forward slashes), the converter
 version, its parent path and its converted HTML, so moving a linked page or
 fixing the converter updates the pages it affects. A second
 `--apply` on unchanged sources performs no writes. The tool talks to the API
@@ -271,7 +286,7 @@ curl -s -X POST "$SITE/api/v1/auth/logout" -H "Authorization: Bearer $TOKEN"
 
    or, in the admin, open Settings, Entity models, Entity types, create a type
    with the properties and settings in `doc-schema.json` (`content` as rich
-   text, `description`, `nav_title`, `source_hash` as text; URL pattern
+   text, `description`, `nav_title`, `source_hash`, `source_path` as text; URL pattern
    `/docs/{path}`; archive address `/docs`; turn on "Entities named like the
    archive address become section pages"). Copy the schema id.
 2. **Create an empty menu** with the location `sidebar`. The tool replaces its
@@ -290,6 +305,12 @@ curl -s -X POST "$SITE/api/v1/auth/logout" -H "Authorization: Bearer $TOKEN"
 3. **Tell the tool the schema id**: set `HATAMOTO_DOC_SCHEMA_ID` (or pass
    `--schema-id`). The REST list API cannot tell the doc schema apart by name, so
    the id is required.
+
+An existing install created before `source_path` existed needs one more step:
+add the property `source_path` (type string, field `plaintext`) to the doc
+type, as in `doc-schema.json`. The tool warns, without failing, when the key can
+read schemas and the property is missing. The first run after this change
+updates every page once, because the source path is part of the hash.
 
 Then create the API key as described above. There is no page to create by hand:
 the tool publishes `index.md` as a root `doc` entity with the slug `docs`, and
