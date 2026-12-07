@@ -222,8 +222,8 @@ async function openPicker(opener) {
   pickerTarget = document.getElementById(opener.dataset.hmMediaPicker);
   const body = dlg.querySelector("#hm-media-picker-body");
   const type = opener.dataset.hmMediaType || "";
-  const docs = type === "document";
-  dlg.querySelector("#hm-media-picker-title").textContent = docs ? "Choose a document" : "Choose an image";
+  const title = { document: "Choose a document", audio: "Choose an audio file" }[type] || "Choose an image";
+  dlg.querySelector("#hm-media-picker-title").textContent = title;
   const mine = ++pickerLoad;
   const kept = pickerPages.get(type);
   // The body carries no sync attribute: forms inside inherit it and a search would abort an upload.
@@ -232,7 +232,7 @@ async function openPicker(opener) {
     body.innerHTML = kept; // the server's own markup from the first open
     window.htmx?.process(body);
   } else {
-    body.innerHTML = '<div class="hm-media-skeleton" role="status"><span class="hm-visually-hidden">' + (docs ? "Loading documents…" : "Loading images…") + "</span>" + "<i></i>".repeat(8) + "</div>";
+    body.innerHTML = '<div class="hm-media-skeleton" role="status"><span class="hm-visually-hidden">' + ({ document: "Loading documents…", audio: "Loading audio…" }[type] || "Loading images…") + "</span>" + "<i></i>".repeat(8) + "</div>";
   }
   dlg.showModal();
   if (kept === undefined) {
@@ -260,6 +260,10 @@ document.addEventListener("click", (evt) => {
   const pick = evt.target.closest?.("[data-hm-pick]");
   if (pick && pickerTarget) {
     pickerTarget.value = pick.dataset.hmPick;
+    for (const k of ["hmPickSize", "hmPickMime", "hmPickName"]) {
+      if (pick.dataset[k] != null) pickerTarget.dataset[k] = pick.dataset[k];
+      else delete pickerTarget.dataset[k];
+    }
     pickerTarget.dispatchEvent(new Event("input", { bubbles: true }));
     pickerTarget.dispatchEvent(new Event("change", { bubbles: true }));
     const img = pickerTarget.closest(".hm-field")?.querySelector("img.hm-sf-image");

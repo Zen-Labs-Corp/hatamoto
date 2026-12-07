@@ -69,6 +69,9 @@ type ListMediaFilter struct {
 	Folder   string
 	MimeType string
 	Search   string
+	// Audio limits the list to the library's audio files: the types the
+	// upload sniffer gives an MP3, WAV, OGG or M4A.
+	Audio bool
 }
 
 // CreateMediaInput contains the input for creating media.
