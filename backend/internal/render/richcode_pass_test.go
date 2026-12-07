@@ -68,11 +68,12 @@ func TestRichCodeCaps(t *testing.T) {
 		t.Error("2 MB block was not left plain")
 	}
 
-	body := strings.Repeat("var a = 1;\n", 6000)[:60<<10]
+	// About 47 KB of output per block: five fit the page budget, the sixth does not.
+	body := strings.Repeat("var "+strings.Repeat("a", 196)+"\n", 200)
 	block := `<pre><code class="language-js">` + body + closeTag
-	got := strings.Split(highlightRichCode(strings.Repeat(block, 5)), "</pre>")
-	for i := 0; i < 5; i++ {
-		if want := i < 4; strings.Contains(got[i], "hm-tok") != want {
+	got := strings.Split(highlightRichCode(strings.Repeat(block, 6)), "</pre>")
+	for i := 0; i < 6; i++ {
+		if want := i < 5; strings.Contains(got[i], "hm-tok") != want {
 			t.Errorf("block %d highlighted=%v, want %v", i, !want, want)
 		}
 	}
@@ -148,5 +149,22 @@ func TestRichCodeKeepsWordCountAndExcerpt(t *testing.T) {
 	}
 	if a, b := excerptFn(hl, 500), excerptFn(body, 500); a != b {
 		t.Errorf("excerpt highlighted=%q plain=%q", a, b)
+	}
+}
+
+func TestRichCodePageBudgetCountsOutput(t *testing.T) {
+	t.Parallel()
+	block := `<pre><code class="language-js">` + strings.Repeat("1 ", 1000) + `</code></pre>`
+	in := strings.Repeat(block, 20)
+	out := highlightRichCode(in)
+	if len(out) > len(in)+richCodePageMax {
+		t.Errorf("output %d bytes, want at most %d", len(out), len(in)+richCodePageMax)
+	}
+	parts := strings.Split(out, "</pre>")
+	if !strings.Contains(parts[0], "hm-tok") {
+		t.Error("first block was not highlighted")
+	}
+	if last := parts[len(parts)-2]; strings.Contains(last, "hm-tok") {
+		t.Error("last block was highlighted past the page budget")
 	}
 }

@@ -57,12 +57,18 @@ func highlightRichCode(s string) string {
 			switch {
 			case tt == xhtml.TextToken:
 				raw.Write(tok)
-				text.WriteString(html.UnescapeString(string(tok)))
+				if text.Len() <= richCodeBlockMax { // over the cap the block stays verbatim
+					text.WriteString(html.UnescapeString(string(tok)))
+				}
 				continue
 			case tt == xhtml.EndTagToken && name == "code":
-				if text.Len() <= richCodeBlockMax && text.Len() <= budget {
-					out.WriteString(tokenizeCode(rules, text.String()))
-					budget -= text.Len()
+				hl := ""
+				if text.Len() <= richCodeBlockMax {
+					hl = tokenizeCode(rules, text.String())
+				}
+				if hl != "" && len(hl) <= budget {
+					out.WriteString(hl)
+					budget -= len(hl)
 				} else {
 					out.WriteString(raw.String())
 				}
