@@ -391,3 +391,15 @@ func TestFallbackPrefixesKeepSecurityHeaders(t *testing.T) {
 		}
 	}
 }
+
+// certbot appends its redirect after the rewrites, so deep links would stay on
+// HTTP: the TLS note must tell the operator to use a separate redirect vhost.
+func TestApacheTLSNoteUsesSeparateRedirectVhost(t *testing.T) {
+	t.Parallel()
+	got, _ := Generate(sameHostInput())
+	for _, want := range []string{"--no-redirect", "# Then add a separate <VirtualHost *:80>", "#   Redirect permanent / https://example.com/"} {
+		if !strings.Contains(got.Apache, want) {
+			t.Errorf("TLS note lacks %q:\n%s", want, got.Apache)
+		}
+	}
+}

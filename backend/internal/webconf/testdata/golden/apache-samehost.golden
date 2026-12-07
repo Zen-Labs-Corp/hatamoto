@@ -2,10 +2,15 @@
 # Island paths, the admin and previews are passed to Hatamoto on 127.0.0.1:8090.
 # Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
 <VirtualHost *:80>
-	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache writes these):
+	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
 	# SSLEngine on
 	# SSLCertificateFile /etc/letsencrypt/live/example.com/fullchain.pem
 	# SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
+	# Then add a separate <VirtualHost *:80> that only redirects, so that every page upgrades:
+	#   <VirtualHost *:80>
+	#   ServerName example.com
+	#   Redirect permanent / https://example.com/
+	#   </VirtualHost>
 	ServerName example.com
 	DocumentRoot /srv/site/public
 	<Directory /srv/site/public>

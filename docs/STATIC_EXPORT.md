@@ -386,10 +386,15 @@ reload Apache.
 ```
 # Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
 <VirtualHost *:80>
-	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache writes these):
+	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
 	# SSLEngine on
 	# SSLCertificateFile /etc/letsencrypt/live/example.com/fullchain.pem
 	# SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
+	# Then add a separate <VirtualHost *:80> that only redirects, so that every page upgrades:
+	#   <VirtualHost *:80>
+	#   ServerName example.com
+	#   Redirect permanent / https://example.com/
+	#   </VirtualHost>
 	ServerName example.com
 	DocumentRoot /srv/site/public
 	<Directory /srv/site/public>
@@ -420,7 +425,10 @@ reload Apache.
 
 The TLS lines stay commented out: the vhost listens on the site's port (80 by
 default), so uncommenting them without switching to `*:443` would serve plain
-HTTP on 443. Run `certbot --apache` instead if you want it to write them.
+HTTP on 443. Run `certbot --apache --no-redirect` if you want it to write them,
+and add the separate `*:80` vhost that only redirects (the commented lines).
+Do not let certbot add its own redirect to this vhost: it would sit after the
+rewrite rules, and pages those rules answer would stay on plain HTTP.
 
 The generated config is longer: it lists every path, sets the full header set
 inside `<Directory>` (so only on files Apache serves), limits request bodies,

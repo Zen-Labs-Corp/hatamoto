@@ -6,6 +6,22 @@ import (
 	"strings"
 )
 
+// tlsNote is the comment for HTTPS: the rules below must sit in the *:443 vhost,
+// and plain HTTP gets its own vhost that only redirects. A redirect that
+// certbot appended after these rules would never run for the pages the
+// rewrites already answer, leaving deep links on HTTP.
+func tlsNote(w func(string, ...any), name string) {
+	w("\t# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):")
+	w("\t# SSLEngine on")
+	w("\t# SSLCertificateFile /etc/letsencrypt/live/%s/fullchain.pem", name)
+	w("\t# SSLCertificateKeyFile /etc/letsencrypt/live/%s/privkey.pem", name)
+	w("\t# Then add a separate <VirtualHost *:80> that only redirects, so that every page upgrades:")
+	w("\t#   <VirtualHost *:80>")
+	w("\t#   ServerName %s", name)
+	w("\t#   Redirect permanent / https://%s/", name)
+	w("\t#   </VirtualHost>")
+}
+
 // apache renders Apache 2.4 virtual hosts. mod_rewrite runs before ProxyPass in
 // a virtual host, so the redirects, the preview and the file-first paths are
 // RewriteRules, and the plain proxy paths follow as ProxyPass lines.
@@ -35,10 +51,7 @@ func apache(in Input, rules []rule) string {
 	w("# Needs mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
 	name, port := nginxListen(in.Site)
 	w("<VirtualHost *:%s>", port)
-	w("\t# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache writes these):")
-	w("\t# SSLEngine on")
-	w("\t# SSLCertificateFile /etc/letsencrypt/live/%s/fullchain.pem", name)
-	w("\t# SSLCertificateKeyFile /etc/letsencrypt/live/%s/privkey.pem", name)
+	tlsNote(w, name)
 	w("\tServerName %s", name)
 	w("\tDocumentRoot %s", in.Root)
 	w("\t<Directory %s>", in.Root)
@@ -103,10 +116,7 @@ func apache(in Input, rules []rule) string {
 		lname, lport := nginxListen(in.Live)
 		w("")
 		w("<VirtualHost *:%s>", lport)
-		w("\t# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache writes these):")
-		w("\t# SSLEngine on")
-		w("\t# SSLCertificateFile /etc/letsencrypt/live/%s/fullchain.pem", lname)
-		w("\t# SSLCertificateKeyFile /etc/letsencrypt/live/%s/privkey.pem", lname)
+		tlsNote(w, lname)
 		w("\tServerName %s", lname)
 		proxyHeaders()
 		if in.MaxBodyMB > 0 {
