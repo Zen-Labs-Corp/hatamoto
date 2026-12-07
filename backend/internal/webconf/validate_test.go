@@ -157,8 +157,31 @@ func apacheWrapper(serverRoot, modDir, state, vhosts string, port int) string {
 }
 
 // apacheDockerImage is the official image the vhost is checked in when no
-// Apache is installed.
-const apacheDockerImage = "httpd:2.4"
+// Apache is installed. It is pinned by digest and must equal HTTPD_DEFAULT in
+// deploy/proxy/test-proxy-configs.sh (TestApacheDockerImageMatchesProxyScript).
+const apacheDockerImage = "httpd:2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959"
+
+// TestApacheDockerImageMatchesProxyScript keeps the two httpd pins in step.
+func TestApacheDockerImageMatchesProxyScript(t *testing.T) {
+	t.Parallel()
+	script, err := os.ReadFile("../../../deploy/proxy/test-proxy-configs.sh")
+	if err != nil {
+		t.Skipf("proxy test script not in this checkout: %v", err)
+	}
+	var pin string
+	for _, l := range strings.Split(string(script), "\n") {
+		if v, ok := strings.CutPrefix(l, "HTTPD_DEFAULT="); ok {
+			pin = strings.Trim(strings.TrimSpace(v), `"'`)
+			break
+		}
+	}
+	if pin == "" {
+		t.Fatal("no HTTPD_DEFAULT= line in deploy/proxy/test-proxy-configs.sh")
+	}
+	if pin != apacheDockerImage {
+		t.Errorf("apacheDockerImage = %q, but test-proxy-configs.sh pins HTTPD_DEFAULT=%q", apacheDockerImage, pin)
+	}
+}
 
 // dockerRun runs docker with a time limit and the config on stdin.
 func dockerRun(timeout time.Duration, stdin string, args ...string) ([]byte, error) {
