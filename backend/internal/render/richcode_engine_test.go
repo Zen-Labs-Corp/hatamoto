@@ -108,3 +108,16 @@ func TestHlrichSanitisesString(t *testing.T) {
 		t.Errorf("hlrich through the engine:\n%s", mainInner(t, out))
 	}
 }
+
+func TestRichCodeDefaultThemeSingleDoc(t *testing.T) {
+	t.Parallel()
+	e := newTestEngine(t, Options{})
+	v := minimalView()
+	v.EntityID, v.SchemaSlug, v.Kind = "e1", "doc", KindSingle
+	v.Entity = &EntityView{Title: "Doc", Schema: "doc"}
+	v.Attrs = map[string]any{"content": `<pre><code class="language-bash">if true; then echo &#34;x&#34;; fi</code></pre>`}
+	out := renderToString(t, e, v)
+	if !strings.Contains(out, `<span class="hm-tok hm-tok--k">if</span>`) {
+		t.Errorf("default theme did not highlight:\n%s", mainInner(t, out))
+	}
+}
