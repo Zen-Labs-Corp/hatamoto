@@ -60,7 +60,7 @@ reverse-proxy-apache.md apache deploy/proxy/apache/hatamoto.conf
 LIST
   ! grep -qE '^ *```(caddyfile|nginx|apache)[ \t]*$' "$d/reverse-proxy-tls.md" 2>/dev/null || fail "reverse-proxy-tls.md carries a full config block"
   # self-test: a one-byte change must be caught
-  sed '0,/example.com/s//example.org/' "$d/reverse-proxy-nginx.md" >"$w0/neg.md"
+  sed '/^ *```nginx[ \t]*$/,/^ *```[ \t]*$/s/example\.com/example.org/' "$d/reverse-proxy-nginx.md" >"$w0/neg.md"
   block "$w0/neg.md" nginx | cmp -s - "$root/deploy/proxy/nginx/hatamoto.conf" && fail "drift check missed a changed byte"
   echo "ok: doc blocks equal deploy/proxy files"
 }
