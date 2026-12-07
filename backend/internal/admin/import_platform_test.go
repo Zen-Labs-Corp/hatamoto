@@ -387,3 +387,18 @@ func TestPlatformResume(t *testing.T) {
 		t.Errorf("Resume was called %d times", len(f.resumed))
 	}
 }
+
+// The platform pages sit under the WordPress import tab's path but are not
+// that page, so the trail must not name it.
+func TestPlatformPagesCrumbsDoNotSayWordPressImport(t *testing.T) {
+	g, _ := platformRig(t)
+	for _, p := range []string{"/admin/settings/import/platforms", "/admin/settings/import/ghost/" + pfID(3).String(),
+		"/admin/settings/import/substack/" + pfID(6).String(), "/admin/settings/import/substack/" + pfID(7).String()} {
+		body := g.do("GET", p, "owner-token", nil, nil).Body.String()
+		i := strings.Index(body, `aria-label="Breadcrumb"`)
+		crumbs := body[i : i+strings.Index(body[i:], "</nav>")]
+		if strings.Contains(crumbs, "WordPress import") || !strings.Contains(crumbs, "Other platforms") {
+			t.Errorf("%s: crumbs %s", p, crumbs)
+		}
+	}
+}

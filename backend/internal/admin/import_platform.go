@@ -119,6 +119,18 @@ type platformSourceData struct {
 	MaxMB   int
 }
 
+// platformCrumbs is Settings, Tools, Other platforms, then the step. Like the
+// CSV wizard, these pages live under the WordPress import tab's path but are
+// not that page.
+func (a *Admin) platformCrumbs(step string) []Crumb {
+	trail := a.areaCrumbs("import")
+	trail = trail[:len(trail)-1]
+	if step == "" {
+		return append(trail, Crumb{Label: "Other platforms"})
+	}
+	return append(trail, Crumb{Label: "Other platforms", Href: a.adminPath + platformUploadPath}, Crumb{Label: step})
+}
+
 func (a *Admin) renderPlatformSource(w http.ResponseWriter, r *http.Request, svc ImportService, status int, d platformSourceData) {
 	d.Steps, d.MaxMB = platformStepList(0), platformimport.MaxFileBytes>>20
 	d.Accept = platformAccept
@@ -135,6 +147,7 @@ func (a *Admin) renderPlatformSource(w http.ResponseWriter, r *http.Request, svc
 	}
 	d.Trend = importTrend(d.Recent, runs)
 	v := a.NewView(w, r, "Import from another platform")
+	v.Crumbs = a.platformCrumbs("")
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/platform-source", v)
@@ -400,6 +413,7 @@ func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, statu
 		}
 	}
 	v := a.NewView(w, r, "Scan report")
+	v.Crumbs = a.platformCrumbs(v.Title)
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/platform-scan", v)
@@ -523,6 +537,7 @@ func (a *Admin) renderPlatformProgress(w http.ResponseWriter, r *http.Request, r
 		d.Log = d.Log[n-30:]
 	}
 	v := a.NewView(w, r, d.Title)
+	v.Crumbs = a.platformCrumbs(v.Title)
 	v.Refresh = pollSeconds
 	v.Data = d
 	v.Width = "narrow"
@@ -632,6 +647,7 @@ func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, sta
 		d.File = run.Platform.File
 	}
 	v := a.NewView(w, r, "Import report")
+	v.Crumbs = a.platformCrumbs(v.Title)
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/platform-report", v)
