@@ -147,6 +147,7 @@ type stack struct {
 	events        []string
 	menuID        string // "" = no sidebar menu
 	noSection     bool   // the doc schema lacks section_pages
+	schema        string // "" = no schema key, "with"/"without" = properties with/without source_path, "error" = the call fails
 	sse           bool
 	items         []MenuItem
 	redirects     []redirectRow // stored redirect rules, in creation order
@@ -243,7 +244,18 @@ func (s *stack) route(w http.ResponseWriter, r *http.Request) {
 			}
 			text(map[string]any{"id": s.menuID, "slug": "docs-sidebar", "items": menuTree(s.items)}, false)
 		case "schemas_get":
-			text(map[string]any{"slug": "doc", "settings": map[string]any{"section_pages": !s.noSection}}, false)
+			if s.schema == "error" {
+				text("denied", true)
+				return
+			}
+			res := map[string]any{"slug": "doc", "settings": map[string]any{"section_pages": !s.noSection}}
+			switch s.schema {
+			case "with":
+				res["schema"] = map[string]any{"properties": map[string]any{"content": map[string]any{}, "source_path": map[string]any{"type": "string"}}}
+			case "without":
+				res["schema"] = map[string]any{"properties": map[string]any{"content": map[string]any{}}}
+			}
+			text(res, false)
 		case "menus_update":
 			var a struct {
 				ID    string     `json:"id"`
@@ -614,6 +626,37 @@ func TestPublishWarnsWithoutSectionPages(t *testing.T) {
 		}
 		if got := strings.Contains(out.String(), "section pages turned on"); got != noSection {
 			t.Errorf("noSection=%v: warning printed = %v\n%s", noSection, got, out.String())
+		}
+	}
+}
+
+func TestPublishWarnsWithoutSourcePathProperty(t *testing.T) {
+	t.Parallel()
+	_, pages, m := docsDir(t)
+	for _, tc := range []struct {
+		schema string
+		warn   bool
+	}{{"", false}, {"with", false}, {"without", true}, {"error", false}} {
+		s := newStack(t)
+		s.schema = tc.schema
+		c, mc := s.clients()
+		var out bytes.Buffer
+		if err := publish(context.Background(), c, mc, fakeSchema, false, pages, m, &out); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(out.String(), "no source_path property"); got != tc.warn {
+			t.Errorf("schema=%q: warning printed = %v\n%s", tc.schema, got, out.String())
+		}
+		n := 0
+		s.mu.Lock()
+		for _, e := range s.events {
+			if e == "MCP schemas_get" {
+				n++
+			}
+		}
+		s.mu.Unlock()
+		if n != 1 {
+			t.Errorf("schema=%q: %d schemas_get calls, want 1", tc.schema, n)
 		}
 	}
 }
