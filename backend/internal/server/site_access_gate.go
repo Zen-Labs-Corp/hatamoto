@@ -36,9 +36,13 @@ type siteAccessGate struct {
 	pages func() *renderHandlers
 	// apiPrefix is the extra public API mount (PUBLIC_API_PREFIX), "" if none.
 	apiPrefix string
-	key       []byte
-	limiter   *middleware.RateLimiter
-	now       func() time.Time
+	// pluginKnown reports an installed plugin name. Only its /p/<name>/...
+	// routes bypass the gate; any other /p/ address is a page (stored redirect
+	// or themed 404) and follows the mode. nil treats every name as known.
+	pluginKnown func(name string) bool
+	key         []byte
+	limiter     *middleware.RateLimiter
+	now         func() time.Time
 }
 
 // siteAccessKey derives the cookie key from the server secret, so it never
@@ -55,9 +59,10 @@ func (s *Server) siteAccessGate(next http.Handler) http.Handler {
 			ok, err := auth.VerifyPasswordContext(ctx, password, hash)
 			return err == nil && ok
 		},
-		pages:   func() *renderHandlers { return s.renderHandlers },
-		limiter: middleware.NewRateLimiter(0.2, 5),
-		now:     time.Now,
+		pages:       func() *renderHandlers { return s.renderHandlers },
+		pluginKnown: s.publicPluginKnown,
+		limiter:     middleware.NewRateLimiter(0.2, 5),
+		now:         time.Now,
 	}
 	if s.cfg != nil {
 		g.apiPrefix = s.cfg.PublicSite.APIPrefix
@@ -126,7 +131,7 @@ func (g *siteAccessGate) wrap(next http.Handler) http.Handler {
 			return
 		}
 		path := r.URL.Path
-		if g.agentLogs(path) || (!g.publicAPI(path) && siteaccess.Bypass(path)) {
+		if g.agentLogs(path) || (!g.publicAPI(path) && siteaccess.Bypass(path) && !g.pluginFallthrough(path)) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -148,6 +153,17 @@ func (g *siteAccessGate) wrap(next http.Handler) http.Handler {
 		}
 		g.refuse(w, r, set)
 	})
+}
+
+// pluginFallthrough reports a /p/ path that no installed plugin owns: /p/<x>
+// and /p/<unknown>/... render as pages, so they are not plugin routes.
+func (g *siteAccessGate) pluginFallthrough(p string) bool {
+	rest, ok := strings.CutPrefix(p, "/p/")
+	if !ok || g.pluginKnown == nil {
+		return false
+	}
+	name, _, _ := strings.Cut(rest, "/")
+	return !g.pluginKnown(name)
 }
 
 func (g *siteAccessGate) hasCookie(r *http.Request, set siteaccess.Settings) bool {
