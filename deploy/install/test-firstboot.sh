@@ -494,8 +494,8 @@ printf 'certbot %s\n' "$*" >> "$CALLS"
 host=""
 while [ $# -gt 0 ]; do case "$1" in -d) host="$2"; shift ;; esac; shift; done
 mkdir -p "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host"
-: > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/fullchain.pem"
-: > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/privkey.pem"
+echo pem > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/fullchain.pem"
+echo pem > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/privkey.pem"
 FAKE
 mk openssl <<'FAKE'
 #!/bin/sh

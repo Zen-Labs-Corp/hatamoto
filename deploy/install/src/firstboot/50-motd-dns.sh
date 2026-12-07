@@ -70,6 +70,14 @@ dns_rollback() {
 # being replaced keeps a permanent redirect), restart, readiness, refreshed admin link.
 # Shared by the DNS-switch timer and set-domain. A Caddyfile that does not load is rolled back.
 dns_apply() {
+  proxy_resolve
+  case "$IN_PROXY" in
+    caddy) ;;
+    *)
+      proxy_dns_apply "$IN_PROXY" "$@"
+      return
+      ;;
+  esac
   da_domain="$1"
   da_tls="$2"
   da_email="$3"
@@ -140,6 +148,7 @@ fb_set_domain() {
   [ -z "$fsd_email" ] || fb_valid_email "$fsd_email" || die "not an email address: $fsd_email"
   [ -f "$(dest "$STATE_DIR/firstboot.done")" ] || die "first boot has not finished here: run install.sh first"
   [ -x "$(dest "$APP_DIR/bin/hatamoto")" ] || die "Hatamoto is not installed here: run install.sh first"
+  proxy_resolve
 
   fsd_saved="$(dest /etc/default/hatamoto-install)"
   fsd_cf="$(dest /etc/caddy/Caddyfile)"

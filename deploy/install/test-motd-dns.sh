@@ -343,4 +343,166 @@ if isdrun "$r" cms.example.com >/dev/null 2>&1; then fail "set-domain without a 
 if isdrun "$r" >/dev/null 2>&1; then fail "set-domain without a host accepted"; fi
 pass "install.sh set-domain refuses an old core, refreshes the on-box scripts and forwards arguments"
 
+# --- nginx and Apache (HATAMOTO_PROXY): set-domain, the DNS-switch timer, rollback
+mk nginx <<'F'
+#!/bin/sh
+echo "nginx $*" >> "$CALLS"
+[ -z "${FAKE_NGINX_FAIL:-}" ] || { echo "nginx: [emerg] boom" >&2; exit 1; }
+F
+mk apachectl <<'F'
+#!/bin/sh
+echo "apachectl $*" >> "$CALLS"
+[ -z "${FAKE_APACHE_FAIL:-}" ] || { echo "AH00526: boom" >&2; exit 1; }
+F
+mk certbot <<'F'
+#!/bin/sh
+echo "certbot $*" >> "$CALLS"
+[ -z "${FAKE_CERTBOT_FAIL:-}" ] || { echo "certbot: boom" >&2; exit 1; }
+host=""
+while [ $# -gt 0 ]; do case "$1" in -d) host="$2"; shift ;; esac; shift; done
+mkdir -p "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host"
+echo pem > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/fullchain.pem"
+echo pem > "$HATAMOTO_INSTALL_ROOT/etc/letsencrypt/live/$host/privkey.pem"
+F
+mk openssl <<'F'
+#!/bin/sh
+echo "openssl $*" >> "$CALLS"
+while [ $# -gt 0 ]; do case "$1" in -keyout | -out) echo pem > "$2"; shift ;; esac; shift; done
+F
+mk systemctl <<'F'
+#!/bin/sh
+echo "systemctl $*" >> "$CALLS"
+case "$*" in *caddy*) [ -z "${FAKE_CADDY_FAIL:-}" ] || exit 1 ;; esac
+[ "$*" != "restart hatamoto-api" ] || [ -z "${FAKE_API_FAIL:-}" ] || exit 1
+F
+
+oldhost=203-0-113-7.sslip.io
+pxsite() { case "$1" in nginx) echo "$2/etc/nginx/sites-available/hatamoto" ;; apache) echo "$2/etc/apache2/sites-available/hatamoto.conf" ;; esac; }
+pxsvc() { case "$1" in nginx) echo nginx ;; apache) echo apache2 ;; esac; }
+pxflag() { case "$1" in nginx) echo FAKE_NGINX_FAIL=1 ;; apache) echo FAKE_APACHE_FAIL=1 ;; esac; }
+psd_root() { # psd_root NAME PROXY TLS: a finished install set up with nginx or Apache
+  local d; d="$(sd_root "$1" "# package default")"
+  mkdir -p "$d/etc/default" "$(dirname "$(pxsite "$2" "$d")")"
+  printf 'HATAMOTO_PROXY=%s\nHATAMOTO_TLS=%s\n' "$2" "$3" > "$d/etc/default/hatamoto-install"
+  # shellcheck disable=SC2016 # the single-quoted script expands in the child shell
+  envrun "$d" HATAMOTO_INSTALL_SOURCE_ONLY=1 sh -c '. "$1"; shift; fb_render_proxy "$@"' _ "$fb" "$2" "$oldhost" "$3" > "$(pxsite "$2" "$d")"
+  if [ "$3" = auto ]; then
+    mkdir -p "$d/etc/letsencrypt/live/$oldhost"
+    echo pem > "$d/etc/letsencrypt/live/$oldhost/fullchain.pem"
+  fi
+  echo "$d"
+}
+nocaddy() { if grep -q 'caddy' "$tmp/calls"; then fail "$1: caddy was touched"; fi; [ "$(cat "$2/etc/caddy/Caddyfile")" = "# package default" ] || fail "$1: Caddyfile changed"; }
+leftovers() { find "$1/etc" \( -name '*.prev' -o -name '*.new' \) | grep . || true; }
+
+for p in nginx apache; do
+  svc="$(pxsvc "$p")"; flag="$(pxflag "$p")"
+  r="$(psd_root "psd-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
+  : > "$tmp/calls"
+  SD_ARGS=(Cms.Example.com --email you@example.com)
+  sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p set-domain failed: $(cat "$tmp/o")"
+  grep -qF -- '-d cms.example.com' "$tmp/calls" || fail "$p: certbot not asked for the new host"
+  grep -q -- '--email you@example.com --no-eff-email' "$tmp/calls" || fail "$p: certbot email"
+  cn="$(grep -n '^certbot' "$tmp/calls" | head -n 1 | cut -d: -f1)"
+  rn="$(grep -nx "systemctl reload $svc" "$tmp/calls" | head -n 1 | cut -d: -f1)"
+  { [ -n "$cn" ] && [ -n "$rn" ] && [ "$cn" -lt "$rn" ]; } || fail "$p: certbot ($cn) must run before the reload ($rn)"
+  grep -q 'cms.example.com' "$site" || fail "$p: new host missing from the site file"
+  grep -qF "/etc/letsencrypt/live/cms.example.com/" "$site" || fail "$p: new certificate path"
+  if [ "$p" = nginx ]; then
+    grep -qF "return 301 https://cms.example.com\$request_uri;" "$site" || fail "nginx: old-host redirect"
+  else
+    grep -qF 'Redirect permanent / https://cms.example.com/' "$site" || fail "apache: old-host redirect"
+  fi
+  grep -qF "/etc/letsencrypt/live/$oldhost/" "$site" || fail "$p: old-host certificate path"
+  grep -qx 'systemctl restart hatamoto-api' "$tmp/calls" || fail "$p: api not restarted"
+  grep -qx 'PUBLIC_BASE_URL=https://cms.example.com' "$envf" || fail "$p: base url"
+  [ -z "$(leftovers "$r")" ] || fail "$p: files left: $(leftovers "$r")"
+  nocaddy "$p set-domain" "$r"
+  [ "$(cat "$r/var/lib/hatamoto-install/link")" = "https://cms.example.com/k7qm-x2rf-9tdc" ] || fail "$p: link"
+  pass "$p: set-domain gets the certificate first, switches the site, redirects the old host"
+
+  # certbot failure: nothing changed
+  r="$(psd_root "psd-cb-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
+  cp "$site" "$tmp/site.before"; cp "$envf" "$tmp/env.before"; : > "$tmp/calls"
+  SD_ARGS=(cms.example.com)
+  if sdrun "$r" FAKE_DNS_IP=203.0.113.7 FAKE_CERTBOT_FAIL=1 >"$tmp/o" 2>&1; then fail "$p: a certbot failure was accepted"; fi
+  cmp -s "$site" "$tmp/site.before" || fail "$p: site file changed after a certbot failure"
+  cmp -s "$envf" "$tmp/env.before" || fail "$p: env changed after a certbot failure"
+  grep -q 'nothing changed' "$tmp/o" || fail "$p: certbot message: $(cat "$tmp/o")"
+  [ -z "$(leftovers "$r")" ] || fail "$p: files left after a certbot failure"
+  pass "$p: certbot failure changes nothing"
+
+  # config test failure: previous site file back, retry works
+  r="$(psd_root "psd-cfg-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
+  cp "$site" "$tmp/site.before"; cp "$envf" "$tmp/env.before"; : > "$tmp/calls"
+  if sdrun "$r" FAKE_DNS_IP=203.0.113.7 "$flag" >"$tmp/o" 2>&1; then fail "$p: a rejected site file was accepted"; fi
+  cmp -s "$site" "$tmp/site.before" || fail "$p: site file not restored"
+  cmp -s "$envf" "$tmp/env.before" || fail "$p: env changed after a rejected site file"
+  grep -q 'the previous site file and PUBLIC_BASE_URL are back' "$tmp/o" || fail "$p: rollback message: $(cat "$tmp/o")"
+  if grep -q '^systemctl restart hatamoto-api' "$tmp/calls"; then fail "$p: api restarted after a rejected site file"; fi
+  [ -z "$(leftovers "$r")" ] || fail "$p: files left after a rollback"
+  sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p: retry failed: $(cat "$tmp/o")"
+  grep -qx 'PUBLIC_BASE_URL=https://cms.example.com' "$envf" || fail "$p: retry did not switch"
+  pass "$p: a rejected site file is rolled back; the retry switches"
+
+  # api restart failure: site file and PUBLIC_BASE_URL back
+  r="$(psd_root "psd-api-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
+  cp "$site" "$tmp/site.before"; cp "$envf" "$tmp/env.before"; : > "$tmp/calls"
+  if sdrun "$r" FAKE_DNS_IP=203.0.113.7 FAKE_API_FAIL=1 >"$tmp/o" 2>&1; then fail "$p: an api failure was accepted"; fi
+  cmp -s "$site" "$tmp/site.before" || fail "$p: site file not restored after an api failure"
+  cmp -s "$envf" "$tmp/env.before" || fail "$p: PUBLIC_BASE_URL not restored after an api failure"
+  grep -q 'did not restart' "$tmp/o" || fail "$p: api message: $(cat "$tmp/o")"
+  [ -z "$(leftovers "$r")" ] || fail "$p: files left after an api failure"
+  pass "$p: an api that does not restart rolls the site file and PUBLIC_BASE_URL back"
+
+  # internal TLS: self-signed certificate, no certbot
+  r="$(psd_root "psd-int-$p" "$p" internal)"; site="$(pxsite "$p" "$r")"; : > "$tmp/calls"
+  sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p: internal set-domain failed: $(cat "$tmp/o")"
+  grep -q '^openssl req .*CN=cms.example.com' "$tmp/calls" || fail "$p: openssl not called for the new host"
+  if grep -q '^certbot' "$tmp/calls"; then fail "$p: certbot with TLS internal"; fi
+  grep -qF "/etc/ssl/hatamoto/cms.example.com/" "$site" || fail "$p: self-signed path"
+  pass "$p: internal TLS uses a self-signed certificate"
+
+  # the old host has no certificate: no redirect, a warning
+  r="$(psd_root "psd-nocert-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; : > "$tmp/calls"
+  rm -rf "$r/etc/letsencrypt/live/$oldhost"
+  sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p: set-domain without an old certificate failed: $(cat "$tmp/o")"
+  grep -q "warning: no certificate for the old host $oldhost" "$tmp/o" || fail "$p: warning: $(cat "$tmp/o")"
+  if grep -q "$oldhost" "$site"; then fail "$p: the old host is still in the site file"; fi
+  pass "$p: an old host without a certificate is dropped with a warning"
+
+  # the DNS-switch timer reads the saved choice
+  r="$(psd_root "psd-sw-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"
+  setup "$r" cms.example.com >/dev/null 2>&1 || fail "$p: timer setup failed"
+  printf 'cms.example.com 203.0.113.7 auto -\n' > "$r/var/lib/hatamoto-install/dns-pending"
+  cp "$site" "$tmp/site.before"; : > "$tmp/calls"
+  sw FAKE_DNS_IP=198.51.100.9 >"$tmp/o" 2>&1 || fail "$p: mismatch run failed"
+  cmp -s "$site" "$tmp/site.before" || fail "$p: site changed on a DNS mismatch"
+  sw FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p: timer switch failed: $(cat "$tmp/o")"
+  grep -q 'cms.example.com' "$site" || fail "$p: timer did not switch the site"
+  grep -qF -- '-d cms.example.com' "$tmp/calls" || fail "$p: timer did not get a certificate"
+  nocaddy "$p timer" "$r"
+  [ ! -e "$r/var/lib/hatamoto-install/dns-pending" ] || fail "$p: pending kept"
+  grep -qx 'systemctl disable --now hatamoto-dns-switch.timer' "$tmp/calls" || fail "$p: timer not disabled"
+  pass "$p: the DNS-switch timer switches the saved proxy"
+
+  # an explicit HATAMOTO_PROXY that disagrees with the saved one dies before any work
+  other=nginx; [ "$p" = nginx ] && other=apache
+  r="$(psd_root "psd-mm-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; cp "$site" "$tmp/site.before"; : > "$tmp/calls"
+  if sdrun "$r" FAKE_DNS_IP=203.0.113.7 HATAMOTO_PROXY=$other >"$tmp/o" 2>&1; then fail "$p: a proxy mismatch was accepted"; fi
+  grep -q "set up for $p" "$tmp/o" || fail "$p: mismatch message: $(cat "$tmp/o")"
+  [ ! -s "$tmp/calls" ] || fail "$p: commands ran before the mismatch: $(cat "$tmp/calls")"
+  cmp -s "$site" "$tmp/site.before" || fail "$p: site changed on a mismatch"
+  pass "$p: a proxy mismatch dies first"
+done
+
+# a Caddy box asked for nginx: no site file, nothing touched
+r="$(sd_root sdcaddynginx "$auto_cf")"; cp "$r/etc/caddy/Caddyfile" "$tmp/cf.before"; cp "$r/opt/hatamoto/config/hatamoto.env" "$tmp/env.before"; : > "$tmp/calls"
+SD_ARGS=(cms.example.com)
+if sdrun "$r" FAKE_DNS_IP=203.0.113.7 HATAMOTO_PROXY=nginx >"$tmp/o" 2>&1; then fail "nginx on a Caddy box accepted"; fi
+grep -q 'etc/nginx/sites-available/hatamoto: this machine was not set up with HATAMOTO_PROXY=nginx' "$tmp/o" || fail "missing site message: $(cat "$tmp/o")"
+cmp -s "$r/etc/caddy/Caddyfile" "$tmp/cf.before" || fail "Caddyfile changed"
+cmp -s "$r/opt/hatamoto/config/hatamoto.env" "$tmp/env.before" || fail "env changed"
+pass "a Caddy box asked for nginx dies naming the missing site file"
+
 echo "ok: test-motd-dns"
