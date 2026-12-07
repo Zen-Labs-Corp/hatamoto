@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"hatamoto.dev/core/internal/statichost"
 )
 
 // tlsNote is the comment for HTTPS: the rules below must sit in the *:443 vhost,
@@ -37,6 +39,18 @@ func apacheDirPath(p string) string {
 		}
 	}
 	return b.String()
+}
+
+// apacheProxyPattern is the mod_rewrite pattern of the path a ProxyPass line maps.
+func apacheProxyPattern(p statichost.ProxyPath) string {
+	switch {
+	case p.Locale:
+		return "^/[^/]+" + regexp.QuoteMeta(p.Path) + "$"
+	case p.Prefix:
+		return "^" + regexp.QuoteMeta(p.Path)
+	default:
+		return "^" + regexp.QuoteMeta(p.Path) + "$"
+	}
 }
 
 // apache renders Apache 2.4 virtual hosts. mod_rewrite runs before ProxyPass in
@@ -114,7 +128,8 @@ func apache(in Input, rules []rule) string {
 	for _, f := range hiddenFiles {
 		w("\tRewriteRule ^/+%s$ - [R=404,L]", regexp.QuoteMeta(strings.TrimPrefix(f, "/")))
 	}
-	for _, l := range apacheRedirects(rules) {
+	exact, wild := apacheRedirects(rules)
+	for _, l := range exact {
 		w("\t%s", l)
 	}
 	if in.Live == "" {
@@ -128,6 +143,18 @@ func apache(in Input, rules []rule) string {
 				w("\tRewriteRule ^%s %s%%{REQUEST_URI} [P,L]", regexp.QuoteMeta(p.Path), upstream)
 			}
 		}
+		// Stop rewriting on the ProxyPass paths, so that a wildcard redirect below
+		// cannot take them (nginx and Caddy match them first too).
+		for _, p := range in.Proxy {
+			if !p.Fallback {
+				w("\tRewriteRule %s - [L]", apacheProxyPattern(p))
+			}
+		}
+	}
+	for _, l := range wild {
+		w("\t%s", l)
+	}
+	if in.Live == "" {
 		for _, p := range in.Proxy {
 			if p.Fallback {
 				continue

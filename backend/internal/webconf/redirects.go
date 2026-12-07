@@ -267,9 +267,10 @@ func nginxRedirects(rules []rule) []string {
 
 // apacheRedirects renders the rules as mod_rewrite rules, like the .htaccess
 // writer: exact rules first so that a wildcard cannot beat them, each pass in
-// file order. Patterns keep the leading slash of the virtual-host context.
-func apacheRedirects(rules []rule) []string {
-	var exact, wild []string
+// file order. Patterns keep the leading slash of the virtual-host context. It
+// returns the exact rules and the wildcard rules (with the skipped comments)
+// apart: the vhost puts the proxied paths between them.
+func apacheRedirects(rules []rule) (exact, wild []string) {
 	for _, r := range rules {
 		switch {
 		case r.skip != "":
@@ -287,7 +288,7 @@ func apacheRedirects(rules []rule) []string {
 			wild = append(wild, apacheRule(r.from, target(r.to, func(g int) string { return "$" + strconv.Itoa(g) }), r.status))
 		}
 	}
-	return append(exact, wild...)
+	return exact, wild
 }
 
 // apacheRule is one redirect. A target with % is written \% and gets NE, so

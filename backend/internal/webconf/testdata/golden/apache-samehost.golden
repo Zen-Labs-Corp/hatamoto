@@ -38,9 +38,6 @@
 	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/promo$ https://example.com/offers?src=old [R=302,L]
-	RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)/amp$ /articles/$1 [R=301,L]
-	RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/$1 [R=308,L]
-	# skipped: /gone /elsewhere 410
 	RewriteCond %{QUERY_STRING} (^|&)hm_theme_preview=[^&] [OR]
 	RewriteCond %{HTTP_COOKIE} (^|;\s*)hm_theme_preview=[^;]
 	RewriteRule ^ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
@@ -52,6 +49,26 @@
 	RewriteRule ^/media/ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
 	RewriteRule ^/theme/ http://127.0.0.1:8090%{REQUEST_URI} [P,L]
+	RewriteRule ^/-/ - [L]
+	RewriteRule ^/admin$ - [L]
+	RewriteRule ^/admin/ - [L]
+	RewriteRule ^/api-public$ - [L]
+	RewriteRule ^/api-public/ - [L]
+	RewriteRule ^/api/ - [L]
+	RewriteRule ^/auth/ - [L]
+	RewriteRule ^/f/ - [L]
+	RewriteRule ^/forms/ - [L]
+	RewriteRule ^/mcp$ - [L]
+	RewriteRule ^/mcp/ - [L]
+	RewriteRule ^/p/ - [L]
+	RewriteRule ^/plugin-ui/ - [L]
+	RewriteRule ^/preview/ - [L]
+	RewriteRule ^/search$ - [L]
+	RewriteRule ^/[^/]+/search$ - [L]
+	RewriteRule ^/theme/assets/hm-live\.js$ - [L]
+	RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)/amp$ /articles/$1 [R=301,L]
+	RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/$1 [R=308,L]
+	# skipped: /gone /elsewhere 410
 	ProxyPass /-/ http://127.0.0.1:8090/-/
 	ProxyPassMatch ^(/admin)$ http://127.0.0.1:8090$1
 	ProxyPass /admin/ http://127.0.0.1:8090/admin/

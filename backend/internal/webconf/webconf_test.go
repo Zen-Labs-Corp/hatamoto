@@ -505,3 +505,34 @@ func TestApacheForwardedHeaders(t *testing.T) {
 		}
 	}
 }
+
+func TestApacheProxiedPathsBeforeWildcardRedirects(t *testing.T) {
+	t.Parallel()
+	in := sameHostInput()
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := out.Apache
+	first, last := strings.Index(a, "^/old-page$"), strings.Index(a, "RewriteRule ^/blog/")
+	if first < 0 || last < 0 {
+		t.Fatalf("redirect rules missing:\n%s", a)
+	}
+	for _, m := range []string{
+		"RewriteRule ^/admin/ - [L]", "RewriteRule ^/api/ - [L]", "RewriteRule ^/[^/]+/search$ - [L]",
+		`RewriteRule ^/\.well-known/`, "hm_theme_preview",
+	} {
+		if i := strings.Index(a, m); i < first || i > last {
+			t.Errorf("%q at %d, want between the exact redirects (%d) and the wildcard ones (%d)", m, i, first, last)
+		}
+	}
+	proxied := 0
+	for _, p := range in.Proxy {
+		if !p.Fallback {
+			proxied++
+		}
+	}
+	if n := strings.Count(a, " - [L]"); n != proxied {
+		t.Errorf("%d pass-through rules, want one per ProxyPass path (%d)", n, proxied)
+	}
+}
