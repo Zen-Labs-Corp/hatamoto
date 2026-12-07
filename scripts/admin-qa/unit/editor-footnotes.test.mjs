@@ -15,7 +15,7 @@ register(
       return next(s, c);
     }`),
 );
-const { noteText, deriveFootnotes, onlyEmptyParagraphsAfter } = await import(new URL("footnotes.js", root));
+const { noteText, deriveFootnotes, onlyEmptyParagraphsAfter, footnoteListPlan, endListPosition } = await import(new URL("footnotes.js", root));
 
 const text = (t) => ({ nodeType: 3, textContent: t });
 const back = { nodeType: 1, className: "hm-fn-back", textContent: "Back to text" };
@@ -57,4 +57,71 @@ test("the list still counts as last when only empty paragraphs follow it", () =>
   assert.equal(onlyEmptyParagraphsAfter(doc(node("footnotes"), node("paragraph")), 0), true);
   assert.equal(onlyEmptyParagraphsAfter(doc(node("footnotes"), node("paragraph", 3)), 0), false);
   assert.equal(onlyEmptyParagraphsAfter(doc(node("footnotes"), node("gallery")), 0), false);
+});
+
+// A small document model that applies the sync plugin's decisions plus the editor's trailing-node
+// rule (an empty paragraph after a last block that is not a paragraph), so repeated edits show
+// whether empty paragraphs pile up.
+const para = (size = 0) => ({ type: { name: "paragraph" }, content: { size }, nodeSize: size + 2 });
+const list = (items) => ({ type: { name: "footnotes" }, attrs: { items }, content: { size: 0 }, nodeSize: 1 });
+const asDoc = (kids) => ({
+  childCount: kids.length,
+  child: (i) => kids[i],
+  content: { size: kids.reduce((n, k) => n + k.nodeSize, 0) },
+});
+function sync(kids, notes) {
+  const doc = asDoc(kids);
+  const lists = kids.map((n, i) => ({ n, i })).filter((x) => x.n.type.name === "footnotes");
+  const want = deriveFootnotes(notes, lists.map((l) => ({ items: l.n.attrs.items, atEnd: onlyEmptyParagraphsAfter(doc, l.i) })));
+  const plan = footnoteListPlan(want, lists.map((l) => ({ atEnd: onlyEmptyParagraphsAfter(doc, l.i) })));
+  let out = kids.slice();
+  if (plan === "update") out[lists[0].i] = list(want.items);
+  else if (plan === "rebuild") {
+    out = out.filter((n) => n.type.name !== "footnotes");
+    if (notes.length) {
+      const at = endListPosition(asDoc(out));
+      let pos = 0;
+      let idx = 0;
+      while (idx < out.length && pos < at) pos += out[idx++].nodeSize;
+      out.splice(idx, 0, list(want.items));
+    }
+  }
+  if (out.length && out[out.length - 1].type.name !== "paragraph") out.push(para());
+  return out;
+}
+const counts = (kids) => ({
+  lists: kids.filter((n) => n.type.name === "footnotes").length,
+  items: kids.filter((n) => n.type.name === "footnotes").flatMap((n) => n.attrs.items).length,
+  empty: kids.filter((n) => n.type.name === "paragraph" && !n.content.size).length,
+});
+
+test("adding, editing and deleting footnotes never piles up empty paragraphs", () => {
+  let kids = [para(10)];
+  const notes = [];
+  for (const n of ["one", "two", "three", "four"]) {
+    notes.push(n);
+    kids = sync(kids, notes);
+    assert.deepEqual(counts(kids), { lists: 1, items: notes.length, empty: 1 });
+  }
+  for (const v of ["a", "ab", "abc"]) {
+    notes[1] = v; // edit a note
+    kids = sync(kids, notes);
+    assert.deepEqual(counts(kids), { lists: 1, items: 4, empty: 1 });
+    assert.deepEqual(kids.find((n) => n.type.name === "footnotes").attrs.items, notes);
+  }
+  while (notes.length > 1) {
+    notes.shift(); // delete a marker
+    kids = sync(kids, notes);
+    assert.deepEqual(counts(kids), { lists: 1, items: notes.length, empty: 1 });
+  }
+  notes.pop();
+  kids = sync(kids, notes);
+  assert.equal(counts(kids).lists, 0);
+});
+
+test("a misplaced list is rebuilt before the trailing empty paragraphs, not after them", () => {
+  const kids = [para(4), list(["a"]), para(7), para(), para()];
+  const out = sync(kids, ["a"]);
+  assert.equal(out.map((n) => n.type.name).join(), "paragraph,paragraph,footnotes,paragraph,paragraph");
+  assert.equal(footnoteListPlan({ ok: false, refs: [1] }, [{ atEnd: false }]), "rebuild");
 });

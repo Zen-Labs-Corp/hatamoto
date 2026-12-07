@@ -52,6 +52,28 @@ export function deriveFootnotes(notes, lists) {
   return { refs, items, ok };
 }
 
+/**
+ * How to bring the lists in line: "keep" (nothing), "update" (one list already last: rewrite its
+ * items in place, so no node is removed and no trailing empty paragraph is added) or "rebuild"
+ * (several, misplaced or no list: remove them and insert one before the trailing empty paragraphs).
+ */
+export function footnoteListPlan(want, lists) {
+  if (want.ok) return "keep";
+  if (want.refs.length && lists.length === 1 && lists[0].atEnd) return "update";
+  return "rebuild";
+}
+
+/** Position to insert the end list at: before the run of empty paragraphs closing the document. */
+export function endListPosition(doc) {
+  let pos = doc.content.size;
+  for (let i = doc.childCount - 1; i >= 0; i--) {
+    const n = doc.child(i);
+    if (n.type.name !== "paragraph" || n.content.size) break;
+    pos -= n.nodeSize;
+  }
+  return pos;
+}
+
 export const FootnoteRef = Node.create({
   name: "footnoteRef",
   group: "inline",
@@ -172,10 +194,13 @@ export const FootnoteSync = Extension.create({
           if (!stale.length && want.ok) return null;
           const tr = state.tr;
           for (const r of stale) tr.setNodeMarkup(r.pos, undefined, { ...r.node.attrs, n: want.refs[refs.indexOf(r)].n });
-          if (!want.ok) {
+          const plan = footnoteListPlan(want, lists.map((l) => ({ atEnd: l.atEnd })));
+          if (plan === "update") {
+            tr.setNodeMarkup(lists[0].pos, undefined, { ...lists[0].node.attrs, items: want.items });
+          } else if (plan === "rebuild") {
             // Delete from the end so earlier positions stay valid, then add the one list.
             for (const l of lists.slice().reverse()) tr.delete(l.pos, l.pos + l.node.nodeSize);
-            if (refs.length) tr.insert(tr.doc.content.size, state.schema.nodes.footnotes.create({ items: want.items }));
+            if (refs.length) tr.insert(endListPosition(tr.doc), state.schema.nodes.footnotes.create({ items: want.items }));
           }
           return tr.setMeta("addToHistory", false);
         },

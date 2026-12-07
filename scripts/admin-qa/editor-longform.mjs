@@ -184,6 +184,9 @@ let saved = "";
 await check("the markup has every block", async () => {
   saved = await content();
   for (const s of expected) ok(saved.includes(s), `missing ${s} in:\n${saved}`);
+  // Footnote syncing must not leave empty paragraphs behind: none before the list, one trailing at most after the text typed here.
+  ok(!/<p>\s*<\/p>\s*<ol class="hm-footnotes"/.test(saved), `an empty paragraph sits right before the footnote list:\n${saved}`);
+  ok((saved.slice(saved.indexOf("Margins came")).match(/<p>\s*<\/p>/g) || []).length <= 1, `more than the one trailing empty paragraph:\n${saved}`);
   ok(/<span>\(PDF, \d+(\.\d)? (bytes|KB|MB)\)<\/span>/.test(saved), "the file span does not read (TYPE, SIZE)");
 });
 
