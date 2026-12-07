@@ -149,19 +149,46 @@ The script refuses to run unless the checked-out commit is the tag; the commit m
 
 ## Channels
 
-Rollout is controlled by four channel manifests, `canary`, `edge`, `stable` and `lts`. The `lts` manifest lists only releases of LTS lines (see [LTS branches](#lts-branches)). Each lists releases with a **ramp**: percentages of installs that are offered the release from given times, for example 5 percent now, 25 percent after two days and 100 percent after four. A channel can also halt a release or yank one with a reason and a replacement. The commands edit the unsigned channel sources (`channel.json` files in a directory you pass with `--dir`):
+Rollout is controlled by four channel manifests, `canary`, `edge`, `stable` and `lts`. The `lts` manifest lists only releases of LTS lines (see [LTS branches](#lts-branches)). Each lists releases with a **ramp**: percentages of installs that are offered the release from given times, for example 5 percent now, 25 percent after three days and 100 percent after seven. A channel can also halt a release or yank one with a reason and a replacement. The commands edit the unsigned channel sources (`channel.json` files in a directory you pass with `--dir`):
 
 ```bash
 cd backend
-go run ./tools/release channel add stable v1.2.3 --record release.json --sig release.json.sig --ramp now:5,+2d:25,+4d:100 --dir DIR
+go run ./tools/release channel add stable v1.2.3 --record release.json --sig release.json.sig --ramp now:5,+3d:25,+7d:100 --dir DIR
 go run ./tools/release channel ramp stable v1.2.3 --ramp now:25,+1d:100 --dir DIR
 go run ./tools/release channel halt stable v1.2.3 --reason "regression in the editor" --dir DIR
 go run ./tools/release channel yank stable v1.2.3 --reason "bad migration" --to v1.2.2 --dir DIR
 ```
 
-Ramp steps are `TIME:PERCENT`, where the time is `now`, `+Nd` or `+Nh`. Percentages never fall and times strictly rise.
+Ramp steps are `TIME:PERCENT`, where the time is `now`, `+Nd` or `+Nh`. Percentages never fall and times strictly rise. Ramp times count from when the command runs, and the first step may be in the future, which is how a release is scheduled ahead (see [Release cadence](#release-cadence)).
 
 The two keys are deliberately separate. The release key signs what a release is and lives offline. The manifest key signs which release is currently offered and lives on the maintainer's signing machine, never in CI. Compromising the manifest key can therefore halt or delay a rollout, but it cannot make a client accept a binary that the release key did not sign. Clients check both signatures. See [Trust and signing](../updates/trust-and-signing.md).
+
+## Release cadence
+
+A scheduled release is cut every 14 days, on a Tuesday. The first cut on this schedule is Tuesday 2026-12-08. Day 0 is the day the release is added to canary.
+
+| Channel | Day | Installs offered the release |
+|---|---|---|
+| canary | 0 | 100% |
+| edge | 3 | 100% |
+| stable | 7 | 5% |
+| stable | 10 | 25% |
+| stable | 14 | 100% |
+
+Stable reaches every install on the day the next release is cut.
+
+On day 0 the release is added to all three channels, each with a ramp that starts later:
+
+```bash
+cd backend
+go run ./tools/release channel add canary vX.Y.Z --record release.json --sig release.json.sig --ramp now:100 --dir DIR
+go run ./tools/release channel add edge vX.Y.Z --record release.json --sig release.json.sig --ramp +3d:100 --dir DIR
+go run ./tools/release channel add stable vX.Y.Z --record release.json --sig release.json.sig --ramp +7d:5,+10d:25,+14d:100 --dir DIR
+```
+
+Off-cycle releases are only for security fixes, which are fast-tracked, and for fixes to critical regressions. Everything else waits for the next cut.
+
+The 72 hour soak on edge applies when a release is promoted to stable early by hand instead of waiting for the schedule. Security fast-track releases follow the security process instead.
 
 ## Channel signing
 
@@ -213,6 +240,6 @@ An LTS line is one minor version that keeps getting security fixes for 18 months
 4. Review the record, set `rollback_floor` and `min_from`, and sign it offline.
 5. Publish the signed files with `scripts/publish-release.sh`.
 6. Verify the attestations, add the signature to the draft and publish the GitHub release (above), then publish the installer with `scripts/publish-install.sh`.
-7. Add a main-line release to `canary`, `edge` and `stable` with a ramp (an LTS release goes to `lts` only, see [LTS branches](#lts-branches)) (`releases/channels/` in this repository), merge the channel change, then re-sign and upload the channels on the signing machine.
+7. Add a main-line release to `canary`, `edge` and `stable` with a ramp (an LTS release goes to `lts` only, see [LTS branches](#lts-branches)) (`releases/channels/` in this repository), merge the channel change, then re-sign and upload the channels on the signing machine, on the schedule in [Release cadence](#release-cadence).
 8. Watch the update status of a test install. Halt the ramp if anything regresses.
 9. If the first-party plugin registry is near expiry, rebuild it. See [SDK and registry](sdk-and-registry.md).

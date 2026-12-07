@@ -20,7 +20,7 @@ or `HATAMOTO_RELEASES_URL`):
   list since the previous tag; a first release gets a placeholder summary);
 - the badge is the furthest channel whose ramp has **started** and that is not
   **halted** there (installs are not offered a halted entry), so a release
-  scheduled with `canary now, edge +2d, stable +7d` reads canary today and moves
+  scheduled with `canary now, edge +3d, stable +7d` reads canary today and moves
   on as the ramps start, and a halted one stays where it was stopped;
 - `yanked` follows the manifests (yanked on any channel = yanked). The manifests
   win: a hand `sync --yanked` / `--unyank` is undone by the next refresh;

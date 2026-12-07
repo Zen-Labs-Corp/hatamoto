@@ -1180,7 +1180,7 @@ func channelLabel(c string) string {
 	case "stable":
 		return "Stable (recommended for live sites)"
 	case "edge":
-		return "Edge (2 days early)"
+		return "Edge (3 days early)"
 	case "canary":
 		return "Canary (bleeding edge, may break)"
 	case "lts":
