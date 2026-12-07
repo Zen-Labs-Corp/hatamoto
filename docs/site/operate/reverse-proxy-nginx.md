@@ -10,7 +10,7 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
 ## Before you start
 
 - Hatamoto running and answering on `127.0.0.1:8090`. See [Deploy with systemd](deploy-systemd.md) or [Deploy with Docker](deploy-docker.md).
-- nginx and certbot with its nginx plugin. The file works on the nginx that Debian 12 and Ubuntu 22.04 and 24.04 ship. On nginx 1.25.1 or later, `nginx -t` warns that the `http2` parameter of `listen` is deprecated: the warning is harmless, and you can silence it by deleting `http2` from the two `listen 443` lines and adding `http2 on;` below each.
+- nginx and certbot with its nginx plugin. The file needs nginx 1.19.4 or later, which Debian 12 and Ubuntu 24.04 ship. Ubuntu 22.04 and Debian 11 ship 1.18: step 3 shows the one change it needs. On nginx 1.25.1 or later, `nginx -t` warns that the `http2` parameter of `listen` is deprecated: the warning is harmless, and you can silence it by deleting `http2` from the two `listen 443` lines and adding `http2 on;` below each.
 - A domain, here `example.com` and `www.example.com`, whose DNS points at the server, with ports 80 and 443 open.
 
 ## Steps
@@ -137,13 +137,29 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
    - `$proxy_add_x_forwarded_for` appends the address nginx saw to what the client sent. That is safe: Hatamoto reads the list from the right and stops at the first address it does not trust, so entries a client invents on the left are ignored.
    - The `/mcp` block passes the stream of the MCP endpoint (the way AI tools talk to your site) on as it comes: no buffering, no compression, and a read timeout longer than its 30 minute session.
    - The file has no `zstd`, because nginx has no built-in zstd, so it compresses with gzip only (`text/html` is always compressed once `gzip on;` is set). Hatamoto's own compression and the proxy's do not double-compress.
-   - `client_max_body_size 20m;` is above `MEDIA_MAX_SIZE_MB` (default 10). A WordPress import of up to 257 MiB, a backup restore or a CSV import needs more, and a longer timeout. Put your admin address (`hatamoto admin-url`) in place of `/k7qm-x2rf-9tdc/` in the commented block and remove the `#` signs, and only the admin gets the larger limit.
-   - The file listens on IPv4 only. For IPv6, add `listen [::]:80;` and `listen [::]:443 ssl;` beside the matching `listen` lines.
+   - `client_max_body_size 30m;` covers the largest form upload (25 MB) and, at the default `MEDIA_MAX_SIZE_MB` of 10, a media upload through MCP, which sends the file as base64 (4/3 of its size). The rule: at least max(`MEDIA_MAX_SIZE_MB` x 4/3, 25) + 5 MB. A WordPress import of up to 257 MiB, a backup restore or a CSV import needs more, and a longer timeout. Put your admin address (`hatamoto admin-url`) in place of `/k7qm-x2rf-9tdc/` in the commented block and remove the `#` signs, and only the admin gets the larger limit.
+   - To change the body limit or a timeout without editing this file, create `/etc/nginx/hatamoto.d/` and put the directive in a `.conf` file there, for example `client_max_body_size 100m;`:
+
+     ```bash
+     sudo mkdir -p /etc/nginx/hatamoto.d
+     echo 'client_max_body_size 100m;' | sudo tee /etc/nginx/hatamoto.d/limits.conf
+     ```
+
+     nginx includes those files inside `location /`, so they apply to every path and win over the server-level value (nginx refuses the same directive twice in one block, which is why the include sits one level down). `/mcp` keeps its own read timeout and the admin block its own limit. Do not put `proxy_set_header` there. The files survive when you replace this one.
+   - The file listens on IPv4 and IPv6. On a server with IPv6 turned off in the kernel nginx cannot start with the `[::]` lines, so delete them there.
+   - The first two `server` blocks take requests for any other name or a bare address: plain HTTP gets its connection closed (444) and HTTPS has its handshake refused (`ssl_reject_handshake`), so scanners never reach Hatamoto. On nginx 1.18, delete `ssl_reject_handshake on;`, create a throwaway certificate and remove the `#` signs between the `BEGIN` and `END nginx before 1.19.4` lines:
+
+     ```bash
+     sudo mkdir -p /etc/nginx/ssl
+     sudo openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=catch-all.invalid -keyout /etc/nginx/ssl/catch-all.key -out /etc/nginx/ssl/catch-all.crt
+     ```
+   - `ssl_protocols TLSv1.2 TLSv1.3` and the `ssl_ciphers` list (Mozilla's intermediate profile) refuse TLS 1.0 and 1.1, which older distribution defaults still allow. nginx takes the protocol list from the port's default server, so every `443` block carries it.
    - Do not add the security headers here with `add_header`. Hatamoto sends them, and a second copy would appear twice.
 
-4. Check the file and load it:
+4. On Debian and Ubuntu, remove the stock site first: its `default_server` would clash with the catch-all. If `nginx -t` reports a duplicate default server, another file still has `default_server`; remove it there. Then check the file and load it:
 
    ```bash
+   sudo rm -f /etc/nginx/sites-enabled/default
    sudo nginx -t && sudo systemctl reload nginx
    ```
 
@@ -216,17 +232,22 @@ This replaces the file above: skip the certbot step, and save this as `/etc/ngin
 ```nginx-ip
 server {
     listen 80;
+    listen [::]:80;
     server_name 192.168.1.20;
     return 301 https://192.168.1.20$request_uri;
 }
 
 server {
     listen 443 ssl http2;
+    listen [::]:443 ssl http2;
     server_name 192.168.1.20;
     ssl_certificate /etc/nginx/ssl/hatamoto.crt;
     ssl_certificate_key /etc/nginx/ssl/hatamoto.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
 
-    client_max_body_size 20m;
+    client_max_body_size 30m;
 
     proxy_http_version 1.1;
     proxy_set_header Connection "";
@@ -274,4 +295,4 @@ curl -sI https://example.com/
 
 You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line, which is what Hatamoto sends on public pages. Two lines, or `DENY`, mean something in your nginx configuration sets the header again.
 
-If an upload fails with `413`, it is above `client_max_body_size`: raise it, or use the admin block. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).
+If an upload fails with `413`, it is above `client_max_body_size`: raise it in `/etc/nginx/hatamoto.d/` (step 3), or use the admin block. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).
