@@ -114,7 +114,7 @@ func (r *Runner) diviAttrs(ctx context.Context, it *Item, withEntities bool) map
 		media:    r.mediaByID,
 		forms:    r.formSlugs,
 		palette:  diviPaletteOf(r.res.Design),
-		mediaURL: func(u string) string { return r.mediaURL(ctx, u) },
+		mediaURL: func(u string) string { return r.diviMediaURL(ctx, u) },
 		rewrite:  rewrite,
 		href: func(u string) string {
 			out, _ := rw.Rewrite(`<a href="` + html.EscapeString(u) + `">x</a>`)
@@ -174,6 +174,15 @@ func (r *Runner) diviStaleDoc(ctx context.Context, it *Item, content string) *bu
 		return nil
 	}
 	return doc
+}
+
+// diviMediaURL imports a layout image like the body Rewriter does: only files
+// in a wp-content or wp-includes tree are fetched, nothing else a page names.
+func (r *Runner) diviMediaURL(ctx context.Context, raw string) string {
+	if !wpContentURL(raw) {
+		return ""
+	}
+	return r.mediaURL(ctx, raw)
 }
 
 // diviRewriter is the link and media rewriter of bodyOf, for the text and

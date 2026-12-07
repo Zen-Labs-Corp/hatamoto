@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"html"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -318,7 +319,11 @@ func (b *diviBuilder) image(src, alt, link, newWindow string) *builder.Node {
 		return nil
 	}
 	if b.env.mediaURL != nil {
-		if u := b.env.mediaURL(src); u != "" {
+		u := b.env.mediaURL(src)
+		if u == "" && wpContentURL(src) {
+			return nil // as in a body, a file of the old site that did not import is dropped, not hot-linked
+		}
+		if u != "" {
 			src = u
 		}
 	}
@@ -715,4 +720,10 @@ func (b *diviBuilder) tabs(n *diviNode, depth int) []*builder.Node {
 		}
 	}
 	return append([]*builder.Node{tabs}, b.kids(rest, depth)...)
+}
+
+// wpContentURL reports whether raw points into a wp-content or wp-includes tree.
+func wpContentURL(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && IsWPContent(u.Path)
 }

@@ -165,3 +165,31 @@ func TestImportDiviReimport_Integration(t *testing.T) {
 		t.Errorf("run 3 report:\n%s", got)
 	}
 }
+
+// TestImportDiviOffSiteMedia_Integration: a layout image is imported only from
+// a wp-content tree, like a body image; any other URL is left alone, not fetched.
+func TestImportDiviOffSiteMedia_Integration(t *testing.T) {
+	e := newACFEnv(t, diviWXR(t))
+	dropDiviForms(e)
+	t.Cleanup(func() { dropDiviForms(e) })
+	base := e.srv.URL
+	e.dump.Items = append(e.dump.Items, Item{
+		ID: "40", Type: "page", Status: "publish", Slug: "offsite", Title: "Off site", Link: base + "/offsite/",
+		Content: `[et_pb_section background_image="` + base + `/tracker/bg.gif"][et_pb_row][et_pb_column type="4_4"]` +
+			`[et_pb_image src="` + base + `/tracker/pixel.gif" alt="t"][/et_pb_image]` +
+			`[et_pb_image src="` + base + `/wp-content/uploads/ok.jpg" alt="ok"][/et_pb_image]` +
+			`[/et_pb_column][/et_pb_row][/et_pb_section]`,
+	})
+	e.dump.Items[len(e.dump.Items)-1].Raw = e.dump.Items[len(e.dump.Items)-1].Content
+	e.run()
+	doc := e.text(`SELECT (attributes->'page_doc')::text FROM hatamoto_entities WHERE metadata->>'import_key' = $1`, KeyPrefix(base)+"40")
+	if !strings.Contains(doc, base+"/tracker/pixel.gif") {
+		t.Errorf("the off-site image was fetched or dropped: %s", doc)
+	}
+	if strings.Contains(doc, "bg.gif") {
+		t.Errorf("the off-site background was kept: %s", doc)
+	}
+	if n := strings.Count(doc, "/media/"); n != 1 {
+		t.Errorf("%d media URLs in the doc, want 1 (the wp-content image): %s", n, doc)
+	}
+}
