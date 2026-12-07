@@ -923,20 +923,22 @@ export class BlogEditor {
       askFootnote: () => askNote.open("", () => this.ed.focus()),
       pickAudio: () => bridges.audio?.(),
       pickFile: () => bridges.file?.(),
-      pickGallery: () => {
-        const ed = this.ed.editor;
-        ed.chain().focus().insertContent([{ type: "gallery", attrs: { columns: 3, images: [] } }, { type: "paragraph" }]).run();
-        let at = -1;
-        ed.state.doc.descendants((n, pos) => {
-          if (n.type.name === "gallery" && !n.attrs.images.length && pos < ed.state.selection.from) at = pos;
-        });
-        if (at < 0) return;
-        galleryTarget = (url) => {
-          const n = ed.state.doc.nodeAt(at);
-          if (n?.type.name === "gallery") ed.view.dispatch(ed.state.tr.setNodeMarkup(at, undefined, { ...n.attrs, images: [{ src: url, alt: "", caption: "" }] }));
-        };
-        bridges.image?.();
-      },
+      // The slash command still runs its own chain after this returns, so insert on the next microtask.
+      pickGallery: () =>
+        queueMicrotask(() => {
+          const ed = this.ed.editor;
+          ed.chain().focus().insertContent([{ type: "gallery", attrs: { columns: 3, images: [] } }, { type: "paragraph" }]).run();
+          let at = -1;
+          ed.state.doc.descendants((n, pos) => {
+            if (n.type.name === "gallery" && !n.attrs.images.length && pos < ed.state.selection.from) at = pos;
+          });
+          if (at < 0) return;
+          galleryTarget = (url) => {
+            const n = ed.state.doc.nodeAt(at);
+            if (n?.type.name === "gallery") ed.view.dispatch(ed.state.tr.setNodeMarkup(at, undefined, { ...n.attrs, images: [{ src: url, alt: "", caption: "" }] }));
+          };
+          bridges.image?.();
+        }),
     };
     // The library picker, one hidden bridge per kind of file; the gallery's own "Add an image" button reuses the image one.
     const bridges = {};

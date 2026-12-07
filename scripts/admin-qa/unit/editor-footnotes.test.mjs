@@ -15,7 +15,7 @@ register(
       return next(s, c);
     }`),
 );
-const { noteText, deriveFootnotes } = await import(new URL("footnotes.js", root));
+const { noteText, deriveFootnotes, onlyEmptyParagraphsAfter } = await import(new URL("footnotes.js", root));
 
 const text = (t) => ({ nodeType: 3, textContent: t });
 const back = { nodeType: 1, className: "hm-fn-back", textContent: "Back to text" };
@@ -48,4 +48,13 @@ test("a missing, duplicate or misplaced list is regenerated", () => {
   assert.equal(deriveFootnotes(["a"], []).ok, false);
   assert.equal(deriveFootnotes(["a"], [{ items: ["a"], atEnd: false }]).ok, false);
   assert.equal(deriveFootnotes(["a"], [{ items: ["a"], atEnd: true }, { items: ["a"], atEnd: true }]).ok, false);
+});
+
+test("the list still counts as last when only empty paragraphs follow it", () => {
+  const node = (type, size = 0) => ({ type: { name: type }, content: { size } });
+  const doc = (...kids) => ({ childCount: kids.length, child: (i) => kids[i] });
+  assert.equal(onlyEmptyParagraphsAfter(doc(node("paragraph", 5), node("footnotes")), 1), true);
+  assert.equal(onlyEmptyParagraphsAfter(doc(node("footnotes"), node("paragraph")), 0), true);
+  assert.equal(onlyEmptyParagraphsAfter(doc(node("footnotes"), node("paragraph", 3)), 0), false);
+  assert.equal(onlyEmptyParagraphsAfter(doc(node("footnotes"), node("gallery")), 0), false);
 });

@@ -19,6 +19,19 @@ export function noteText(li) {
   return out.trim();
 }
 
+/**
+ * True when nothing but empty paragraphs follows the top-level child at index. The editor keeps an
+ * empty paragraph after a last block it cannot type in (the trailing-node rule), and the list is
+ * still "at the end" with it there; treating it as moved would make the two rules undo each other forever.
+ */
+export function onlyEmptyParagraphsAfter(doc, index) {
+  for (let i = index + 1; i < doc.childCount; i++) {
+    const n = doc.child(i);
+    if (n.type.name !== "paragraph" || n.content.size) return false;
+  }
+  return true;
+}
+
 /** The top element of a parsed fragment (works on detached trees). */
 function rootOf(el) {
   let n = el;
@@ -149,9 +162,9 @@ export const FootnoteSync = Extension.create({
           if (!trs.some((t) => t.docChanged)) return null;
           const refs = [];
           const lists = [];
-          state.doc.descendants((node, pos, parent) => {
+          state.doc.descendants((node, pos, parent, index) => {
             if (node.type.name === "footnoteRef") refs.push({ node, pos });
-            else if (node.type.name === "footnotes") lists.push({ node, pos, atEnd: parent === state.doc && pos + node.nodeSize === state.doc.content.size });
+            else if (node.type.name === "footnotes") lists.push({ node, pos, atEnd: parent === state.doc && onlyEmptyParagraphsAfter(state.doc, index) });
             return node.type.name !== "footnotes";
           });
           const want = deriveFootnotes(refs.map((r) => r.node.attrs.note), lists.map((l) => ({ items: l.node.attrs.items, atEnd: l.atEnd })));
