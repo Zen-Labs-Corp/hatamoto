@@ -52,6 +52,9 @@ type Theme struct {
 	// to the public policy without 'unsafe-inline' in script-src. It promises the
 	// theme emits no inline executable script and no on*= handler on public pages.
 	StrictScripts bool
+	// HighlightCode is the theme's opt-in (theme.json "code": {"highlight": true})
+	// to server-side highlighting of code blocks in entry rich text.
+	HighlightCode bool
 	// NoPrefetch is the theme's opt-out (theme.json "prefetch": false) of the
 	// public link prefetch rules.
 	NoPrefetch bool
@@ -81,6 +84,9 @@ type themeManifest struct {
 	CSP struct {
 		StrictScripts bool `json:"strictScripts"`
 	} `json:"csp"`
+	Code struct {
+		Highlight bool `json:"highlight"`
+	} `json:"code"`
 	Prefetch *bool          `json:"prefetch"`
 	Menu     jsontext.Value `json:"menu"`
 	Menus    jsontext.Value `json:"menus"`
@@ -100,6 +106,7 @@ func LoadTheme(c Chain) (*Theme, error) {
 		t.Name, t.Version, t.Settings = m.Name, m.Version, m.SettingsSchema
 		t.BuilderTokens = m.Builder.Tokens
 		t.StrictScripts = m.CSP.StrictScripts
+		t.HighlightCode = m.Code.Highlight
 		t.NoPrefetch = m.Prefetch != nil && !*m.Prefetch
 		t.Menu = parseMenuDecl(m.Menu)
 		t.Strings = chainStrings(c)
