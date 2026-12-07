@@ -184,7 +184,7 @@ Install nginx on the host and use the file above unchanged, with Hatamoto's port
      hatamoto:
        ports: !reset []
      nginx:
-       image: nginx:stable
+       image: nginx:1.30.8
        restart: unless-stopped
        depends_on:
          hatamoto:
@@ -195,8 +195,20 @@ Install nginx on the host and use the file above unchanged, with Hatamoto's port
          - "443:443"
        volumes:
          - ./hatamoto.conf:/etc/nginx/conf.d/hatamoto.conf:ro
+         - ./hatamoto.d:/etc/nginx/hatamoto.d:ro
          - /etc/letsencrypt:/etc/letsencrypt:ro
+       networks:
+         default:
+           ipv4_address: 172.30.0.10
+
+   networks:
+     default:
+       ipam:
+         config:
+           - subnet: 172.30.0.0/24
    ```
+
+   The tag is the version this page is tested with; move to a newer one deliberately. The `hatamoto.d` directory beside the compose files holds the override files of step 3 (it may stay empty).
 
    The `depends_on` entry restarts nginx whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
 
@@ -206,10 +218,13 @@ Install nginx on the host and use the file above unchanged, with Hatamoto's port
    docker compose -f docker-compose.yml -f production.yml exec nginx nginx -s reload
    ```
 
-4. nginx connects from the Compose network, so trust that network. Read its range and set it as `HATAMOTO_TRUSTED_PROXIES` under the `hatamoto` service `environment:`:
+4. nginx connects from its fixed address on the Compose network, so trust only that address: set `HATAMOTO_TRUSTED_PROXIES: 172.30.0.10` under the `hatamoto` service `environment:`. Do not trust the whole network: any other container on it could then forge `X-Forwarded-For`. Pick a subnet that no other network on the host uses. Compose applies it only when it creates the network, so if the stack already runs, run `docker compose -f docker-compose.yml -f production.yml down` once first.
 
-   ```bash
-   docker network inspect <project>_default --format '{{(index .IPAM.Config 0).Subnet}}'
+   ```yaml
+   services:
+     hatamoto:
+       environment:
+         HATAMOTO_TRUSTED_PROXIES: 172.30.0.10
    ```
 
 5. Start it:
@@ -282,6 +297,8 @@ Optionally, make nginx's own access log show the visitor. Add a `log_format` in 
 log_format visitor '$http_cf_connecting_ip - $remote_addr [$time_local] "$request" $status $body_bytes_sent';
 access_log /var/log/nginx/hatamoto.log visitor;
 ```
+
+`CF-Connecting-IP` is a request header: unless only Cloudflare can reach this server, a client that connects directly can write any address into this log column. Admit only Cloudflare (firewall or Authenticated Origin Pulls), see [Behind Cloudflare](reverse-proxy-tls.md#behind-cloudflare).
 
 Do not use `real_ip_header` for this: it changes the address nginx puts in `X-Forwarded-For`.
 
