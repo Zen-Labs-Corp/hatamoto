@@ -183,13 +183,17 @@ func TestApacheRedirects(t *testing.T) {
 	rules, _ := planRedirects([]Redirect{
 		{"/blog/:p1", "/b/:p1", 302},
 		{"/pct", "/a%20b", 301},
+		{"/caf%C3%A9", "/coffee", 301},
+		{"/a%20b", "/spaced", 301},
 		{"/old", "/new", 301},
 		{"/gone", "/x", 410},
 	})
 	want := []string{
 		`RewriteRule ^/pct$ /a\%20b [R=301,NE,L]`,
+		`RewriteRule ^/café$ /coffee [R=301,L]`,
 		`RewriteRule ^/old$ /new [R=301,L]`,
 		`RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)$ /b/$1 [R=302,L]`,
+		`# skipped: /a%20b /spaced 301`,
 		`# skipped: /gone /x 410`,
 	}
 	if got := apacheRedirects(rules); !reflect.DeepEqual(got, want) {

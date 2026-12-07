@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // maxRedirectsBody bounds how much of a _redirects file is read.
@@ -273,7 +275,14 @@ func apacheRedirects(rules []rule) []string {
 		case r.skip != "":
 			wild = append(wild, "# skipped: "+r.skip)
 		case r.exact:
-			exact = append(exact, apacheRule("^"+regexp.QuoteMeta(r.from)+"$", target(r.to, nil), r.status))
+			// Apache matches the decoded path, so /caf%C3%A9 is written as ^/café$,
+			// like the .htaccess writer does.
+			from, err := url.PathUnescape(r.from)
+			if err != nil || strings.ContainsFunc(from, func(c rune) bool { return unicode.IsSpace(c) || unicode.IsControl(c) }) {
+				wild = append(wild, "# skipped: "+fmt.Sprintf("%s %s %d", r.from, target(r.to, nil), r.status))
+				continue
+			}
+			exact = append(exact, apacheRule("^"+regexp.QuoteMeta(from)+"$", target(r.to, nil), r.status))
 		default:
 			wild = append(wild, apacheRule(r.from, target(r.to, func(g int) string { return "$" + strconv.Itoa(g) }), r.status))
 		}
