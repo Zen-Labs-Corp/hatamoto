@@ -22,7 +22,8 @@ const maxSlugTries = 25
 
 // importAuthors creates a person for every author of the export. A person
 // that already has the slug (an earlier run, or one the owner made) is used as
-// is, never overwritten. New people are not public: the owner opts them in.
+// is. (A person whose slug the owner changed is not found by slug, so the key
+// match writes it again from the export.) New people are not public: the owner opts them in.
 func (r *Runner) importAuthors(ctx context.Context) error {
 	for _, a := range r.exp.Authors {
 		slug := strings.ToLower(a.Slug)

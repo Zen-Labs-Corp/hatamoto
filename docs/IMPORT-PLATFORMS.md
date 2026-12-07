@@ -24,7 +24,7 @@ The wizard detects the source from the file's content, not its name, and sends y
 | Page (content JSON `type: page`) | Entry of the `page` schema; its excerpt becomes the description. |
 | Subtitle (export zip), excerpt (content JSON), summary (feed) | The entry's `excerpt` |
 | Feature image | `featured_image` (copied to the media library) |
-| Author | A person, not public until you make it public. An existing person with the same slug is used as is, never changed. Posts get the person as byline. |
+| Author | A person, not public until you make it public. An existing person with the same slug is used as is, never changed; do not change the slug of an imported person before the last run (see Re-running). Posts get the person as byline. |
 | Tag or category | A tag term; the post gets it |
 | Published | Published, with its publish date |
 | Scheduled in the future (content JSON) | Scheduled |
@@ -83,7 +83,7 @@ The URL check requests every old address on the new site and expects 200, or one
 ### Edge cases
 
 - **Plugin names.** `/p/<name>/...` belongs to an installed plugin of that name. If an old slug equals an installed plugin's name, the bare `/p/<name>` (no trailing slash) answers the plugin's 307 to `/p/<name>/` instead of the stored redirect. Rename or remove the plugin, or accept that this one address does not redirect.
-- **Site lock.** `/p/` addresses that no installed plugin owns are pages, so they follow the site access mode (password or private): a visitor sees the lock screen there like on any other page. Only an installed plugin's own `/p/<name>/...` routes bypass the lock.
+- **Site lock.** `/p/` addresses that no installed plugin owns are pages, so they follow the site access mode (coming soon, maintenance or password): a visitor sees the lock screen there like on any other page. Only an installed plugin's own `/p/<name>/...` routes bypass the lock.
 - **Static hosting.** The stored redirects are served by the running Hatamoto server. A static export of the site does not contain them, so old addresses do not redirect on a static host; add them to that host's own redirect rules. The URL check requests the live handler, so it can pass while a static copy of the site still lacks the redirects.
 
 ## Limits
@@ -102,11 +102,13 @@ Comments, notes, subscriber or member lists (use your membership plugin), email 
 
 Items are keyed by source, kind and id (`<source>:<kind>:<id>`), and the run reference comes from the file (the site address in a JSON export, the feed link, or the zip's file name without `.zip`). Run the same export again to update what was imported: nothing is duplicated, finished images are not fetched again. A slug that another page already uses is imported as `slug-2`, `slug-3`, and so on; the page that is there is never changed.
 
-**Keep the file name** of an export zip. Renaming it makes a new reference: the images are copied again and the old addresses of the first import show up as conflicts. This is a known limitation.
+**Keep the file name** of an export zip. Renaming it makes a new reference: the images are copied again and the old addresses of the first import show up as conflicts. This is a known limitation. Your edits to posts and pages and their access are kept under a new name too: they are found by the post's own key, not by the file.
 
 What a re-run does to things you changed in Hatamoto:
 
-- An entry, person or term edited in Hatamoto after its last import is left alone and reported as kept (`kept_edits` in the JSON report, plus a warning). A stored access is never dropped or widened by an update.
+- A post or page edited in Hatamoto after its last import is left alone and reported as kept (`kept_edits` in the JSON report, plus a warning).
+- Tags are not protected the same way: a run updates the tags it imported (name, slug, description, parent). A person is looked up by slug: if you changed an imported person's slug, the next run writes that person again from the file, with the original slug and not public. Edit tags and people only after the last import.
+- A stored access is never loosened by an update: when the export and the stored access differ, the stricter one (public, then members, then paid) is used and the report carries a warning. A stored tier list is kept against an export that says paid.
 - The engine has an option that replaces edited items. It still keeps their access. Neither the CLI nor the wizard exposes it.
 - A site tag with the same slug as an exported tag is adopted once and never modified by later runs.
 
