@@ -49,6 +49,9 @@
 	#   </VirtualHost>
 	ServerName live.example.com
 	ProxyPreserveHost On
+	ProxyAddHeaders Off
+	RequestHeader unset X-Forwarded-Host
+	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
 	LimitRequestBody 15728640
 	<Location /admin/>

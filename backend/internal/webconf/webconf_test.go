@@ -481,3 +481,27 @@ func TestApacheDirectoryEscapesGlob(t *testing.T) {
 		t.Error("plain root changed")
 	}
 }
+
+func TestApacheForwardedHeaders(t *testing.T) {
+	t.Parallel()
+	for name, in := range map[string]Input{"same host": sameHostInput(), "live origin": liveOriginInput()} {
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			"ProxyAddHeaders Off",
+			"RequestHeader unset X-Forwarded-Host",
+			`RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"`,
+		} {
+			if n := strings.Count(out.Apache, want); n != 1 {
+				t.Errorf("%s: %q count = %d, want 1", name, want, n)
+			}
+		}
+		for _, bad := range []string{"RequestHeader set X-Forwarded-Host", "RequestHeader add X-Forwarded-Host", "RequestHeader append X-Forwarded-Host"} {
+			if strings.Contains(out.Apache, bad) {
+				t.Errorf("%s: contains %q", name, bad)
+			}
+		}
+	}
+}

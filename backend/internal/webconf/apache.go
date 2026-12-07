@@ -55,6 +55,12 @@ func apache(in Input, rules []rule) string {
 	}
 	proxyHeaders := func() {
 		w("\tProxyPreserveHost On")
+		// mod_proxy would add X-Forwarded-Host on plain HTTP too, and Hatamoto reads
+		// it as "behind TLS"; Host and X-Forwarded-Proto say all it needs. The
+		// forwarded headers are set here, never taken from the client.
+		w("\tProxyAddHeaders Off")
+		w("\tRequestHeader unset X-Forwarded-Host")
+		w("\tRequestHeader append X-Forwarded-For \"expr=%%{REMOTE_ADDR}\"")
 		w("\tRequestHeader set X-Forwarded-Proto \"expr=%%{REQUEST_SCHEME}\"")
 	}
 	upstream := "http://" + in.Upstream
