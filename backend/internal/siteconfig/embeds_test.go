@@ -9,9 +9,14 @@ import (
 
 func TestParseEmbedProviders(t *testing.T) {
 	def := entity.DefaultEmbedProviders()
-	for name, in := range map[string]string{"nil": "", "null": "null", "absent": `{"x":1}`, "garbage": `{"embedProviders":"no"}`} {
+	for name, in := range map[string]string{"nil": "", "null": "null", "absent": `{"x":1}`} {
 		if got := ParseEmbedProviders([]byte(in)); !slices.Equal(got, def) {
 			t.Errorf("%s: want defaults, got %v", name, got)
+		}
+	}
+	for name, in := range map[string]string{"bad list": `{"embedProviders":"no"}`, "bad settings": `{"embedProviders":`} {
+		if got := ParseEmbedProviders([]byte(in)); got == nil || len(got) != 0 {
+			t.Errorf("%s: unreadable must fail closed (empty), got %v", name, got)
 		}
 	}
 	if got := ParseEmbedProviders([]byte(`{"embedProviders":[]}`)); got == nil || len(got) != 0 {
