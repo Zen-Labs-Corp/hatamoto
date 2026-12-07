@@ -1,7 +1,7 @@
 package wpimport
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"strconv"
 	"strings"
@@ -406,9 +406,9 @@ func TestElementorFixtureSectionStyleSurvivesNormalize(t *testing.T) {
 		t.Fatalf("NormalizeAttributes: %v", err)
 	}
 	var stored struct {
-		PageDoc json.RawMessage `json:"page_doc"`
+		PageDoc jsontext.Value `json:"page_doc"`
 	}
-	if err := json.Unmarshal(out, &stored); err != nil {
+	if err := jsonx.Unmarshal(out, &stored); err != nil {
 		t.Fatal(err)
 	}
 	doc, err := builder.Parse(stored.PageDoc)
@@ -416,6 +416,6 @@ func TestElementorFixtureSectionStyleSurvivesNormalize(t *testing.T) {
 		t.Fatalf("builder.Parse(stored): %v", err)
 	}
 	check("normalized", doc.Nodes[0].S)
-	b, _ := json.Marshal(doc.Nodes[0].S)
+	b, _ := jsonx.Marshal(doc.Nodes[0].S)
 	t.Logf("section S = %s", b)
 }
