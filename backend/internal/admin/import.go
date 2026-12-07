@@ -21,6 +21,7 @@ import (
 	"hatamoto.dev/core/internal/entitycsv"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/importjob"
+	"hatamoto.dev/core/internal/platformimport"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -31,6 +32,10 @@ type ImportService interface {
 	Begin(ctx context.Context, actor importjob.Actor, src importjob.Source) (uuid.UUID, error)
 	Get(ctx context.Context, id uuid.UUID) (*importjob.Run, error)
 	Recent(ctx context.Context, limit int) ([]importjob.Run, error)
+	// GetSource and RecentSource are Get and Recent for a run of another
+	// platform's importer (the WordPress ones only ever see WordPress runs).
+	GetSource(ctx context.Context, id uuid.UUID, source string) (*importjob.Run, error)
+	RecentSource(ctx context.Context, source string, limit int) ([]importjob.Run, error)
 	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error
 	Resume(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, cred *importjob.Source) error
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
@@ -72,6 +77,18 @@ func limitImportBody(prefix string) func(http.Handler) http.Handler {
 				limit, msg := int64(csvFormLimit), "That form is too large."
 				if r.URL.Path == prefix+csvBase {
 					limit, msg = csvBodyLimit, fmt.Sprintf("The file is larger than %d MiB. Split it and import the parts one after another.", entitycsv.MaxFileBytes>>20)
+				}
+				if r.ContentLength > limit {
+					http.Error(w, msg, http.StatusRequestEntityTooLarge)
+					return
+				}
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
+			}
+			if _, rest, ok := platformImportPath(r.URL.Path, prefix); r.Method == http.MethodPost && ok {
+				// The upload and the resume carry the export file; the start and cancel forms do not.
+				limit, msg := int64(platformBodyLimit), fmt.Sprintf("The file is larger than %d MB.", platformimport.MaxFileBytes>>20)
+				if rest != "" && !strings.HasSuffix(rest, "/resume") {
+					limit, msg = platformFormLimit, "That form is too large."
 				}
 				if r.ContentLength > limit {
 					http.Error(w, msg, http.StatusRequestEntityTooLarge)

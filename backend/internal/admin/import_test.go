@@ -57,6 +57,25 @@ func (f *fakeImport) Get(_ context.Context, id uuid.UUID) (*importjob.Run, error
 	}
 	return nil, importjob.ErrNotFound
 }
+func (f *fakeImport) GetSource(_ context.Context, id uuid.UUID, source string) (*importjob.Run, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if r, ok := f.runs[id]; ok && r.Source == source {
+		c := *r
+		return &c, nil
+	}
+	return nil, importjob.ErrNotFound
+}
+func (f *fakeImport) RecentSource(_ context.Context, source string, _ int) ([]importjob.Run, error) {
+	var out []importjob.Run
+	for _, r := range f.runs {
+		if r.Source == source {
+			out = append(out, *r)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID.String() < out[j].ID.String() })
+	return out, nil
+}
 func (f *fakeImport) Recent(context.Context, int) ([]importjob.Run, error) {
 	var out []importjob.Run
 	for _, r := range f.runs {

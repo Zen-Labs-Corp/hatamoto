@@ -62,15 +62,18 @@ func TestOwnBodyLimitAllowlist(t *testing.T) {
 	a := newRig(t).a
 	id := fid(51).String()
 	for p, want := range map[string]bool{
-		"/admin/media/upload":               true,
-		"/admin/media/" + id + "/replace":   true,
-		"/admin/plugins/upload":             true,
-		"/admin" + csvBase:                  true,
-		"/admin" + importBase + "/x/start":  true,
-		"/admin/media/" + id + "/delete":    false,
-		"/admin/entities/" + id + "/status": false,
-		"/admin/login":                      false,
-		"/admin/plugins/upload-not":         false,
+		"/admin/media/upload":                 true,
+		"/admin/media/" + id + "/replace":     true,
+		"/admin/plugins/upload":               true,
+		"/admin" + csvBase:                    true,
+		"/admin" + importBase + "/x/start":    true,
+		"/admin/settings/import/platforms":    true,
+		"/admin/settings/import/feed/x/start": true,
+		"/admin/settings/import/nope/x":       false,
+		"/admin/media/" + id + "/delete":      false,
+		"/admin/entities/" + id + "/status":   false,
+		"/admin/login":                        false,
+		"/admin/plugins/upload-not":           false,
 	} {
 		if got := a.ownBodyLimit(p); got != want {
 			t.Errorf("ownBodyLimit(%q) = %v, want %v", p, got, want)
