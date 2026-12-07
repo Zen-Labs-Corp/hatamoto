@@ -71,6 +71,12 @@ var (
 	headerUnsafe = "{}\"\\$`"
 )
 
+// isApacheExpr reports a header value Apache would evaluate as an expression
+// (Header set "expr=..." can read files), which no other server does.
+func isApacheExpr(v string) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(v)), "expr=")
+}
+
 func hasControl(v string) bool {
 	return strings.IndexFunc(v, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0
 }
@@ -110,7 +116,7 @@ func (in Input) validate() error {
 		}
 	}
 	for _, h := range in.Headers {
-		if !headerName.MatchString(h.Name) || strings.ContainsAny(h.Value, headerUnsafe) || hasControl(h.Value) {
+		if !headerName.MatchString(h.Name) || strings.ContainsAny(h.Value, headerUnsafe) || hasControl(h.Value) || isApacheExpr(h.Value) {
 			return fmt.Errorf("%w: header %q", ErrUnsafe, h.Name)
 		}
 	}

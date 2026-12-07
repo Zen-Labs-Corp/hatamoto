@@ -199,6 +199,8 @@ func TestGenerateRejectsUnsafeValues(t *testing.T) {
 		"header quote":    func(in *Input) { in.Headers = []Header{{"X-A", `a"b`}} },
 		"header var":      func(in *Input) { in.Headers = []Header{{"X-A", "${x}"}} },
 		"header newline":  func(in *Input) { in.Headers = []Header{{"X-A", "a\nb"}} },
+		"header expr":     func(in *Input) { in.Headers = []Header{{"X-A", "expr=file('/etc/passwd')"}} },
+		"header expr pad": func(in *Input) { in.Headers = []Header{{"X-A", " EXPR=%{REQUEST_URI}"}} },
 		"header name":     func(in *Input) { in.Headers = []Header{{"X A", "a"}} },
 	} {
 		in := sameHostInput()
