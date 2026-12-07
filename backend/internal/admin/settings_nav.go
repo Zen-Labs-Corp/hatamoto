@@ -57,7 +57,7 @@ type settingsSectionDef struct {
 var settingsLive = map[string]bool{
 	"types": true, "taxonomies": true, "users": true,
 	"menus":     true,
-	"redirects": true, "linking": true, "comments": true, "kits": true, "comment-blocklists": true, "commenters": true, "templates": true,
+	"redirects": true, "linking": true, "embeds": true, "comments": true, "kits": true, "comment-blocklists": true, "commenters": true, "templates": true,
 	"themes": true, "blocks": true, "colours": true, "fonts": true, "additional-css": true, "design-system": true, "presets": true, "parts": true,
 	"import": true, "general": true, "branding": true, "export": true, "performance": true, "memory": true,
 	"ai-overview": true, "ai-traffic": true, "ai-conversions": true, "ai-crawlers": true, "ai-google": true, "ai-content": true, "ai-referrals": true, "ai-health": true,
@@ -130,6 +130,9 @@ var settingsRegistry = []settingsSectionDef{
 	}},
 	{ID: "linking", Label: "Internal linking", Icon: "link", Desc: "Links between your pages.", Group: "Publishing", Tabs: []settingsTabDef{
 		{ID: "linking", Label: "Internal linking", Final: "/settings/linking"},
+	}},
+	{ID: "embeds", Label: "Embeds", Icon: "video", Desc: "Providers whose players can be embedded in posts and pages.", Group: "Publishing", Tabs: []settingsTabDef{
+		{ID: "embeds", Label: "Embeds", Final: "/settings/embeds", Cap: authz.ActionSettingsManage},
 	}},
 	{ID: "comments", Label: "Comments", Icon: "quote", Desc: "Turn comments on, set trust levels and limits, and manage blocklists and commenters.", Group: "Publishing", Tabs: []settingsTabDef{
 		{ID: "comments", Label: "Comments", Final: "/settings/comments", Cap: authz.ActionCommentSettingsRead},

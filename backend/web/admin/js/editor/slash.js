@@ -27,6 +27,11 @@ const ICON_PATHS = {
   video: '<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  footnote: '<path d="m4 19 8-8"/><path d="m12 19-8-8"/><path d="M20 12h-4c0-1.5.44-2 1.5-2.5S20 8.33 20 7.14c0-1.06-.86-1.89-2-1.89-.9 0-1.52.4-1.9.97"/>',
+  "pull-quote": '<path d="M3 5h18"/><path d="M3 19h18"/><path d="M8 9h8"/><path d="M6 13h12"/>',
+  gallery: '<rect width="14" height="14" x="8" y="2" rx="2"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/>',
+  audio: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   minus: '<path d="M5 12h14"/>',
 };
 
@@ -49,7 +54,7 @@ const caretInto = (type) => ({ tr, dispatch }) => {
   return true;
 };
 
-/** ctx supplies what only the page knows: ctx.pickImage(), ctx.uploadImage(), ctx.askEmbed(). */
+/** ctx supplies what only the page knows: ctx.pickImage(), ctx.uploadImage(), ctx.askEmbed(), ctx.pickGallery(), ctx.pickAudio(), ctx.pickFile(), ctx.askFootnote(). */
 export const SLASH_COMMANDS = [
   { id: "text", label: "Text", group: "Basic", icon: "text", hint: "", description: "Plain paragraph", keywords: "paragraph p", run: (c) => c.setParagraph() },
   { id: "h2", label: "Heading 2", group: "Basic", icon: "heading", hint: "##", description: "Section heading", keywords: "title h2 heading", run: (c) => c.setHeading({ level: 2 }) },
@@ -62,7 +67,12 @@ export const SLASH_COMMANDS = [
   { id: "table", label: "Table", group: "Basic", icon: "table", hint: "", description: "Rows and columns", keywords: "grid", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
   { id: "image", label: "Image", group: "Media and blocks", icon: "image", hint: "", description: "From the media library", keywords: "picture photo library media", run: (c, ctx) => (ctx.pickImage?.(), c) },
   { id: "upload", label: "Upload image", group: "Media and blocks", icon: "upload", hint: "", description: "Choose a file from your computer", keywords: "picture photo file", run: (c, ctx) => (ctx.uploadImage?.(), c) },
-  { id: "embed", label: "Video embed", group: "Media and blocks", icon: "video", hint: "", description: "YouTube or Vimeo", keywords: "youtube vimeo video", run: (c, ctx) => (ctx.askEmbed?.(), c) },
+  { id: "embed", label: "Embed", group: "Media and blocks", icon: "video", hint: "", description: "From an embed provider", keywords: "youtube vimeo video spotify soundcloud bluesky tweet chart", run: (c, ctx) => (ctx.askEmbed?.(), c) },
+  { id: "gallery", label: "Gallery", group: "Media and blocks", icon: "gallery", hint: "", description: "2 to 4 images", keywords: "images photos pictures", run: (c, ctx) => (ctx.pickGallery?.(), c) },
+  { id: "audio", label: "Audio", group: "Media and blocks", icon: "audio", hint: "", description: "From the library", keywords: "podcast sound mp3", run: (c, ctx) => (ctx.pickAudio?.(), c) },
+  { id: "file", label: "File", group: "Media and blocks", icon: "file", hint: "", description: "From the library", keywords: "pdf download document", run: (c, ctx) => (ctx.pickFile?.(), c) },
+  { id: "footnote", label: "Footnote", group: "Media and blocks", icon: "footnote", hint: "", description: "A numbered note", keywords: "note reference", run: (c, ctx) => (ctx.askFootnote?.(), c) },
+  { id: "pullquote", label: "Pull quote", group: "Media and blocks", icon: "pull-quote", hint: "", description: "Lift a line", keywords: "quote", run: (c) => c.insertContent({ type: "pullQuote", content: [{ type: "paragraph" }] }) },
   { id: "divider", label: "Divider", group: "Basic", icon: "minus", hint: "---", description: "A horizontal line", keywords: "hr rule line separator", run: (c) => c.setHorizontalRule() },
   { id: "cut", label: "Cut: readers without access stop here", group: "Media and blocks", icon: "minus", hint: "", description: "The public part ends here", run: (c) => c.insertCut() },
   { id: "callout", label: "Callout", group: "Media and blocks", icon: "info", hint: "", description: "Make a note stand out", keywords: "note info tip warning aside", run: (c) => c.insertContent({ type: "callout", content: [{ type: "paragraph" }] }) },

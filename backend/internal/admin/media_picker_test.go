@@ -48,3 +48,23 @@ func TestMediaPickerUploadKeepsDocumentType(t *testing.T) {
 	body := c.do("GET", "/admin/media/picker?type=document", "owner-token", nil, pickerHeaders).Body.String()
 	has(t, body, `hx-post="/admin/media/upload?picker=1&amp;type=document"`)
 }
+
+func TestMediaPickerAudioListsOnlyAudio(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	c.media.add(400, "episode.mp3", "audio/mpeg", "")
+	c.media.add(401, "voice.m4a", "video/mp4", "")
+	c.media.add(402, "clip.mp4", "video/mp4", "")
+
+	body := c.do("GET", "/admin/media/picker?type=audio", "owner-token", nil, pickerHeaders).Body.String()
+	has(t, body, "episode.mp3", "voice.m4a", "Search audio", `name="type" value="audio"`,
+		`data-hm-pick-size="2048"`, `data-hm-pick-mime="audio/mpeg"`, `data-hm-pick-name="episode.mp3"`,
+		"audio/mpeg,audio/mp4,audio/ogg,audio/wav", "MP3, M4A, OGG or WAV, up to 10 MB each.", `/media/upload?picker=1&amp;type=audio`)
+	lacks(t, body, "team.png", "brochure.pdf", "clip.mp4", "Search images")
+	if issues := a11y.Check(body, a11y.Options{}); len(issues) > 0 {
+		t.Errorf("audio picker a11y: %v", issues)
+	}
+
+	body = c.do("GET", "/admin/media/picker?type=audio&q=nothing-like-it", "owner-token", nil, pickerHeaders).Body.String()
+	has(t, body, "No audio files match")
+}

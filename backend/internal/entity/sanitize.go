@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"encoding/json/jsontext"
 	"log/slog"
+	"maps"
+	"net/url"
 	"os"
 	"regexp"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/microcosm-cc/bluemonday"
 	"golang.org/x/net/html"
@@ -20,10 +23,9 @@ import (
 // may embed (comma-separated host names, no scheme or port).
 const EmbedHostsEnv = "HATAMOTO_EMBED_HOSTS"
 
-// defaultEmbedPaths are the embed hosts of a stock install, each with the one
-// path prefix its player lives under: YouTube (also the no-cookie domain) and
-// Vimeo. A host from HATAMOTO_EMBED_HOSTS that is not here may be embedded at
-// any path.
+// defaultEmbedPaths gives the stock hosts the one path prefix their player
+// lives under, for hosts named in HATAMOTO_EMBED_HOSTS. A host that is not
+// here may be embedded at any path.
 var defaultEmbedPaths = map[string]string{
 	"www.youtube.com":          "/embed/",
 	"youtube.com":              "/embed/",
@@ -38,14 +40,42 @@ var embedHostRE = sync.OnceValue(func() *regexp.Regexp {
 	return regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
 })
 
-// newIframeSrcRE builds the iframe src allowlist from the value of
-// HATAMOTO_EMBED_HOSTS. With no usable host in it the defaults apply, so a
-// typo never opens the policy. The result matches only https URLs whose host
-// is listed exactly (the host must be followed by "/", so userinfo, a port or
-// a look-alike suffix never matches) and, for the stock hosts, under their
-// player path. Names are sorted so the pattern is stable.
-func newIframeSrcRE(env string) *regexp.Regexp {
-	paths := map[string]string{}
+// compileEmbedRE builds the iframe src allowlist from the enabled providers
+// and the value of HATAMOTO_EMBED_HOSTS. Each provider contributes its player
+// template; the legacy aliases keep stored YouTube iframes valid. The env
+// hosts are added on top (a stock host under its player path, any other host
+// at any path). The result matches only https URLs whose host is listed
+// exactly (the host is followed by "/", so userinfo, a port or a look-alike
+// suffix never matches). Alternatives are sorted so the pattern is stable.
+// With nothing allowed the result never matches, so every iframe is stripped.
+func compileEmbedRE(providers []EmbedProvider, env string) *regexp.Regexp {
+	re, err := tryCompileEmbedRE(providers, env)
+	if err != nil {
+		slog.Warn("embed providers: allowlist did not compile, embeds are off", "err", err)
+		return regexp.MustCompile(`[^\s\S]`)
+	}
+	return re
+}
+
+// tryCompileEmbedRE is compileEmbedRE that reports a pattern that does not
+// compile instead of panicking (a stored template can come from any process).
+func tryCompileEmbedRE(providers []EmbedProvider, env string) (*regexp.Regexp, error) {
+	set := map[string]struct{}{}
+	for _, p := range providers {
+		if !p.Enabled {
+			continue
+		}
+		pat := playerPattern(p.Player)
+		if pat == "" {
+			continue
+		}
+		set[pat] = struct{}{}
+		if u, err := url.Parse(strings.TrimSpace(p.Player)); err == nil {
+			for _, alias := range embedHostAliases[strings.ToLower(u.Host)] {
+				set[regexp.QuoteMeta(alias+"/embed/")] = struct{}{}
+			}
+		}
+	}
 	for h := range strings.SplitSeq(env, ",") {
 		h = strings.ToLower(strings.TrimSpace(h))
 		switch {
@@ -53,43 +83,81 @@ func newIframeSrcRE(env string) *regexp.Regexp {
 		case !embedHostRE().MatchString(h):
 			slog.Warn("ignoring invalid host in "+EmbedHostsEnv, "host", h)
 		default:
-			paths[h] = defaultEmbedPaths[h]
-			if paths[h] == "" {
-				paths[h] = "/"
+			path := defaultEmbedPaths[h]
+			if path == "" {
+				path = "/"
 			}
+			set[regexp.QuoteMeta(h+path)] = struct{}{}
 		}
 	}
-	if len(paths) == 0 {
-		paths = defaultEmbedPaths
+	if len(set) == 0 {
+		return regexp.MustCompile(`[^\s\S]`), nil
 	}
-	hosts := make([]string, 0, len(paths))
-	for h := range paths {
-		hosts = append(hosts, h)
-	}
-	slices.Sort(hosts)
-	alts := make([]string, len(hosts))
-	for i, h := range hosts {
-		alts[i] = regexp.QuoteMeta(h + paths[h])
-	}
-	return regexp.MustCompile(`^https://(` + strings.Join(alts, "|") + `)`)
+	alts := slices.Sorted(maps.Keys(set))
+	return regexp.Compile(`^https://(` + strings.Join(alts, "|") + `)`)
 }
 
-// iframeSrcAllowlist is the allowlist both policies use, built once from the
-// environment: iframes may only embed the configured hosts (default YouTube
-// and Vimeo). Everything else is stripped.
-var iframeSrcAllowlist = sync.OnceValue(func() *regexp.Regexp {
-	return newIframeSrcRE(os.Getenv(EmbedHostsEnv))
-})
+// embedState is one consistent set of allowlist, policies and providers. It is
+// replaced as a whole, never edited: a live bluemonday policy is not safe to
+// change while requests use it.
+type embedState struct {
+	re        *regexp.Regexp
+	rich, sec *bluemonday.Policy
+	providers []EmbedProvider
+}
+
+var embedCur atomic.Pointer[embedState]
+
+func currentEmbed() *embedState {
+	if s := embedCur.Load(); s != nil {
+		return s
+	}
+	st, _ := buildEmbedState(DefaultEmbedProviders())
+	embedCur.CompareAndSwap(nil, st)
+	return embedCur.Load()
+}
+
+func buildEmbedState(ps []EmbedProvider) (*embedState, error) {
+	re, err := tryCompileEmbedRE(ps, os.Getenv(EmbedHostsEnv))
+	if err != nil {
+		re = regexp.MustCompile(`[^\s\S]`) // only reached for the defaults, which compile
+	}
+	return &embedState{re: re, rich: newRichTextPolicy(re), sec: newHTMLSectionPolicy(re), providers: slices.Clone(ps)}, err
+}
+
+// SetEmbedProviders swaps the embed allowlist and both policies without a
+// restart. When the compiled pattern is unchanged the policies are kept and
+// only the provider list is replaced. A list whose allowlist does not compile
+// is refused: the previous state stays and a warning is logged.
+func SetEmbedProviders(ps []EmbedProvider) {
+	cur := currentEmbed()
+	next, err := buildEmbedState(ps)
+	if err != nil {
+		slog.Warn("embed providers: list refused, keeping the previous one", "err", err)
+		return
+	}
+	if next.re.String() == cur.re.String() {
+		next.re, next.rich, next.sec = cur.re, cur.rich, cur.sec
+	}
+	embedCur.Store(next)
+}
+
+// EmbedProviders returns a copy of the current list, enabled and disabled.
+func EmbedProviders() []EmbedProvider {
+	return slices.Clone(currentEmbed().providers)
+}
 
 // IframeSrcAllowed reports whether src is an iframe source the sanitiser
 // policies keep.
 func IframeSrcAllowed(src string) bool {
-	return iframeSrcAllowlist().MatchString(strings.TrimSpace(src))
+	return currentEmbed().re.MatchString(strings.TrimSpace(src))
 }
 
+// Long-form block ids: footnote markers and notes only, never a global id.
 var (
-	richTextPolicy     *bluemonday.Policy
-	richTextPolicyOnce sync.Once
+	footnoteIDRE   = regexp.MustCompile(`^fn(ref)?-\d{1,4}$`)
+	audioControlRE = regexp.MustCompile(`^(controls)?$`)
+	audioPreloadRE = regexp.MustCompile(`^(none|metadata|auto)$`)
 )
 
 // newRichTextPolicy builds a bluemonday policy that matches the frontend
@@ -111,6 +179,13 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	p.AllowLists()
 	p.AllowTables()
 
+	// Long-form blocks: footnote markers, footnote ids, the audio player.
+	p.AllowElements("sup", "audio")
+	p.AllowAttrs("id").Matching(footnoteIDRE).OnElements("a", "li")
+	p.AllowAttrs("controls").Matching(audioControlRE).OnElements("audio")
+	p.AllowAttrs("preload").Matching(audioPreloadRE).OnElements("audio")
+	p.AllowAttrs("src").OnElements("audio")
+
 	// class is used throughout (prose, entity-link, embed wrappers).
 	p.AllowAttrs("class").Globally()
 
@@ -122,7 +197,7 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	// Images.
 	p.AllowAttrs("src", "alt", "title", "width", "height", "loading").OnElements("img")
 
-	// Iframes: only YouTube/Vimeo srcs survive.
+	// Iframes: only srcs of an enabled embed provider survive.
 	p.AllowAttrs("src").Matching(iframeSrc).OnElements("iframe")
 	p.AllowAttrs("width", "height", "frameborder", "allow", "allowfullscreen", "loading", "title").OnElements("iframe")
 
@@ -257,11 +332,6 @@ func dropUnsafeStyles(src string) string {
 	}
 }
 
-var (
-	htmlSectionPolicy     *bluemonday.Policy
-	htmlSectionPolicyOnce sync.Once
-)
-
 // newHTMLSectionPolicy is the rich policy for page_sections[type=html]
 // content.body: semantic containers, details/summary, buttons, inline SVG, id/role/style,
 // data-* and a fixed set of aria-* attributes. Never script, style blocks,
@@ -323,15 +393,9 @@ func sanitizeHTMLBody(body string) string {
 	return htmlSection().Sanitize(dropUnsafeStyles(body))
 }
 
-func htmlSection() *bluemonday.Policy {
-	htmlSectionPolicyOnce.Do(func() { htmlSectionPolicy = newHTMLSectionPolicy(iframeSrcAllowlist()) })
-	return htmlSectionPolicy
-}
+func htmlSection() *bluemonday.Policy { return currentEmbed().sec }
 
-func richText() *bluemonday.Policy {
-	richTextPolicyOnce.Do(func() { richTextPolicy = newRichTextPolicy(iframeSrcAllowlist()) })
-	return richTextPolicy
-}
+func richText() *bluemonday.Policy { return currentEmbed().rich }
 
 // maxSanitizeDepth bounds recursion into attribute JSON. Anything deeper is
 // left as-is (pathological nesting, not real editor content).

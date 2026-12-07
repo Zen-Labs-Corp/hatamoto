@@ -137,6 +137,7 @@ GET /admin/settings/content-model -> admin.(*Admin).mountSettingsFrame.func1
 GET /admin/settings/email -> admin.(*Admin).handleEmail-fm
 GET /admin/settings/email/log -> admin.(*Admin).handleEmailLog-fm
 GET /admin/settings/email/log/{id} -> admin.(*Admin).handleEmailLogEntry-fm
+GET /admin/settings/embeds -> admin.(*Admin).handleEmbeds-fm
 GET /admin/settings/entity-models -> admin.(*Admin).mountSettingsFrame.func1
 GET /admin/settings/export -> admin.(*Admin).handleExportInfo-fm
 GET /admin/settings/general -> admin.(*Admin).handleGeneral-fm
@@ -433,6 +434,7 @@ POST /admin/settings/email/log/{id}/resend -> admin.(*Admin).handleEmailLogResen
 POST /admin/settings/email/reset -> admin.(*Admin).handleEmailReset-fm
 POST /admin/settings/email/retention -> admin.(*Admin).handleEmailRetention-fm
 POST /admin/settings/email/test -> admin.(*Admin).handleEmailSettingsTest-fm
+POST /admin/settings/embeds -> admin.(*Admin).handleEmbedsSave-fm
 POST /admin/settings/general/email -> admin.(*Admin).handleNotifySave-fm
 POST /admin/settings/general/homepage -> admin.(*Admin).handleHomepageSave-fm
 POST /admin/settings/general/identity -> admin.(*Admin).handleSiteSave-fm

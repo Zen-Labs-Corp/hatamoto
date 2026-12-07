@@ -28,7 +28,7 @@ See [Builder contract](builder-contract.md) for what the editor does with them.
 
 ### Iframe embed hosts
 
-Both sanitiser policies (rich text and html sections) and `embedAllowed` keep an `<iframe src>` only for https URLs on an allowed host. `HATAMOTO_EMBED_HOSTS` is a comma-separated list of host names, with no scheme, port or wildcard. Unset, the default is YouTube and YouTube-nocookie (path `/embed/`, with and without `www.`) and `player.vimeo.com` (path `/video/`). A set list replaces the default. The editor's embed tool and the WordPress importer only produce YouTube-nocookie and Vimeo addresses, so list those hosts again if editors embed videos, or existing videos disappear at the next save and at render. Invalid entries are ignored, and changing the variable needs a restart.
+Both sanitiser policies (rich text and html sections) and `embedAllowed` keep an `<iframe src>` only for https URLs on an allowed host. `HATAMOTO_EMBED_HOSTS` is a comma-separated list of host names, with no scheme, port or wildcard. The list adds hosts on top of the providers switched on in Settings > Embeds (by default YouTube, Vimeo and six more, each with its own player path). The editor's embed tool produces the player addresses of the enabled providers. Invalid entries are ignored, and changing the variable needs a restart.
 
 ## Collections and arithmetic
 

@@ -138,6 +138,7 @@ GET /admin/settings/content-model anon=303 read-only=403 author=403 contributor=
 GET /admin/settings/email anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/email/log anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/email/log/{id} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/settings/embeds anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/entity-models anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/export anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/general anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -437,6 +438,7 @@ POST /admin/settings/email/log/{id}/resend anon=303 read-only=403 author=403 con
 POST /admin/settings/email/reset anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/email/retention anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/email/test anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/embeds anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/general/email anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/general/homepage anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/general/identity anon=303 read-only=403 author=403 contributor=403 reviewer=403

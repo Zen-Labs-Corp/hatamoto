@@ -19,8 +19,11 @@ var mimeToExts = map[string][]string{
 	"image/avif":      {".avif"},
 	svgMIME:           {".svg"},
 	"application/pdf": {".pdf"},
-	"video/mp4":       {".mp4"},
+	"video/mp4":       {".mp4", ".m4a"}, // an M4A sniffs as video/mp4 when a compatible brand starts with mp4
 	"video/webm":      {".webm"},
+	"audio/mpeg":      {".mp3"},
+	"audio/wave":      {".wav"},
+	"application/ogg": {".ogg", ".oga"},
 }
 
 // SniffLen is how many leading bytes the sniffers look at.

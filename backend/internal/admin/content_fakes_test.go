@@ -794,6 +794,9 @@ func (f *fakeMedia) List(_ context.Context, fl *media.ListMediaFilter, limit, of
 		if fl.MimeType != "" && !strings.HasPrefix(m.MimeType, fl.MimeType) {
 			continue
 		}
+		if fl.Audio && !fakeIsAudio(m) {
+			continue
+		}
 		if fl.Folder != "" && !strings.EqualFold(m.Folder, fl.Folder) {
 			continue
 		}
@@ -1151,4 +1154,15 @@ func (f *fakeTerms) MoveTerm(_ context.Context, id uuid.UUID, in taxonomy.MoveIn
 		}
 	}
 	return nil, taxonomy.ErrTermNotFound
+}
+
+// fakeIsAudio mirrors the repository's Audio filter.
+func fakeIsAudio(m *media.Media) bool {
+	switch m.MimeType {
+	case "audio/mpeg", "audio/wave", "application/ogg":
+		return true
+	case "video/mp4":
+		return strings.HasSuffix(strings.ToLower(m.OriginalFilename), ".m4a")
+	}
+	return false
 }

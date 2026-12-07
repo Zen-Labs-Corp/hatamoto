@@ -116,7 +116,8 @@ func TestSanitizeAttributes_NoContentKeyUnchanged(t *testing.T) {
 
 func TestIframeSrcAllowlistFromEnv(t *testing.T) {
 	ok := func(re *regexp.Regexp, src string) bool { return re.MatchString(src) }
-	def := newIframeSrcRE("")
+	defaults := DefaultEmbedProviders()
+	def := compileEmbedRE(defaults, "")
 	for src, want := range map[string]bool{
 		"https://www.youtube.com/embed/abc":                   true,
 		"https://youtube-nocookie.com/embed/abc":              true,
@@ -133,31 +134,46 @@ func TestIframeSrcAllowlistFromEnv(t *testing.T) {
 			t.Errorf("default %q = %v, want %v", src, got, want)
 		}
 	}
-	// A configured list replaces the defaults; unknown hosts embed at any path.
-	custom := newIframeSrcRE(" Maps.Example.test , player.vimeo.com,bad host,https://x.test,,*.evil.test")
+	// Env hosts are added on top of the providers; unknown hosts embed at any path.
+	custom := compileEmbedRE(defaults, " Maps.Example.test , player.vimeo.com,bad host,https://x.test,,*.evil.test")
 	for src, want := range map[string]bool{
-		"https://maps.example.test/anything?x=1": true,
-		"https://maps.example.test.evil.test/x":  false,
-		"https://player.vimeo.com/video/1":       true,
-		"https://player.vimeo.com/other":         false, // stock host keeps its path
-		"https://www.youtube.com/embed/abc":      false, // replaced
-		"https://x.test/a":                       false, // not a host: ignored
-		"https://a.evil.test/x":                  false,
+		"https://maps.example.test/anything?x=1":     true,
+		"https://maps.example.test.evil.test/x":      false,
+		"https://player.vimeo.com/video/1":           true,
+		"https://player.vimeo.com/other":             false, // stock host keeps its path
+		"https://www.youtube-nocookie.com/embed/abc": true,  // providers stay allowed
+		"https://x.test/a":                           false, // not a host: ignored
+		"https://a.evil.test/x":                      false,
 	} {
 		if got := ok(custom, src); got != want {
 			t.Errorf("custom %q = %v, want %v", src, got, want)
 		}
 	}
-	// Nothing usable in the variable: defaults, never an open policy.
-	if got := newIframeSrcRE("nonsense, ,*"); got.String() != def.String() {
-		t.Errorf("invalid list must fall back to the defaults: %s", got)
+	// Nothing usable in the variable: the providers alone, never an open policy.
+	if got := compileEmbedRE(defaults, "nonsense, ,*"); got.String() != def.String() {
+		t.Errorf("invalid list must add nothing: %s", got)
+	}
+	// No provider and no env host: nothing matches.
+	if compileEmbedRE(nil, "").MatchString("https://www.youtube.com/embed/abc") {
+		t.Error("empty allowlist matched")
+	}
+}
+
+func TestEmbedHostsEnvStillOverrides(t *testing.T) {
+	prev := EmbedProviders()
+	t.Cleanup(func() { SetEmbedProviders(prev) })
+	t.Setenv(EmbedHostsEnv, "maps.example.test")
+	SetEmbedProviders(DefaultEmbedProviders())
+	out := SanitizeRichText(`<iframe src="https://maps.example.test/e/1"></iframe><iframe src="https://player.vimeo.com/video/1"></iframe>`)
+	if !strings.Contains(out, "maps.example.test/e/1") || !strings.Contains(out, "player.vimeo.com/video/1") {
+		t.Errorf("env host must be added on top of the providers: %s", out)
 	}
 }
 
 func TestPoliciesHonourEmbedHosts(t *testing.T) {
-	// The process-wide allowlist is built once from the environment; build the
-	// policies against this test's list directly.
-	re := newIframeSrcRE("maps.example.test")
+	// The process-wide allowlist follows the providers and the environment;
+	// build the policies against this test's list directly.
+	re := compileEmbedRE(nil, "maps.example.test")
 	for name, p := range map[string]*bluemonday.Policy{"rich": newRichTextPolicy(re), "html": newHTMLSectionPolicy(re)} {
 		in := `<iframe src="https://maps.example.test/e/1"></iframe><iframe src="https://www.youtube.com/embed/a"></iframe>`
 		out := p.Sanitize(in)

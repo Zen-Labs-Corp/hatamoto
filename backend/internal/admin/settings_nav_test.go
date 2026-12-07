@@ -30,7 +30,7 @@ func TestSettingsForRoles(t *testing.T) {
 	owner := sectionTabs(SettingsFor("owner"))
 	for id, want := range map[string]string{
 		"general": "general", "privacy-tracking": "tracking privacy", "locales": "locales locale-addresses locale-business", "entity-models": "types taxonomies review",
-		"seo": "seo-general seo-titles seo-social seo-schema seo-kg seo-ai-files seo-robots seo-ads-txt seo-verification seo-sitemap seo-breadcrumbs seo-indexnow seo-404", "redirects": "redirects", "linking": "linking", "comments": "comments comment-blocklists commenters", "users": "users user-sign-in", "integrations": "api subscriptions deliveries public-api",
+		"seo": "seo-general seo-titles seo-social seo-schema seo-kg seo-ai-files seo-robots seo-ads-txt seo-verification seo-sitemap seo-breadcrumbs seo-indexnow seo-404", "redirects": "redirects", "linking": "linking", "embeds": "embeds", "comments": "comments comment-blocklists commenters", "users": "users user-sign-in", "integrations": "api subscriptions deliveries public-api",
 		"tools": "import export search-replace", "performance": "performance memory", "updates": "updates", "hosting": "hosting", "backups-recovery": "backups versions changes", "access-security": "site-access admin-address",
 	} {
 		if got := strings.Join(owner[id], " "); got != want {
@@ -48,7 +48,7 @@ func TestSettingsForRoles(t *testing.T) {
 			t.Errorf("Settings still has the section %s, which moved to Theme", id)
 		}
 	}
-	for _, id := range []string{"general", "locales", "seo", "entity-models", "users", "integrations", "tools", "performance", "updates", "hosting", "backups-recovery", "access-security", "privacy-tracking"} {
+	for _, id := range []string{"general", "locales", "seo", "entity-models", "embeds", "users", "integrations", "tools", "performance", "updates", "hosting", "backups-recovery", "access-security", "privacy-tracking"} {
 		if _, ok := editor[id]; ok {
 			t.Errorf("editor sees section %s", id)
 		}
@@ -285,7 +285,7 @@ func TestSettingsNavGroups(t *testing.T) {
 	}
 	for g, want := range map[string]string{
 		"Site":       "general branding locales users access-security email privacy-tracking",
-		"Publishing": "entity-models seo redirects linking comments kits",
+		"Publishing": "entity-models seo redirects linking embeds comments kits",
 		"System":     "integrations performance updates jobs hosting backups-recovery tools",
 	} {
 		if got := strings.Join(members[g], " "); got != want {
@@ -393,13 +393,13 @@ func TestBrandingSectionIsOwnerOnly(t *testing.T) {
 	}
 }
 
-// Media lives in the main menu, so Settings keeps 20 sections (the 15 of the
-// regrouping plus Branding, Jobs, Comments, Hosting and Kits).
+// Media lives in the main menu, so Settings keeps 21 sections (the 15 of the
+// regrouping plus Branding, Jobs, Comments, Hosting, Kits and Embeds).
 func TestSettingsSectionCount(t *testing.T) {
 	t.Parallel()
 
-	if got := len(settingsFor("/admin", roleViewer("owner"))); got != 20 {
-		t.Errorf("owner Settings sections = %d, want 20", got)
+	if got := len(settingsFor("/admin", roleViewer("owner"))); got != 21 {
+		t.Errorf("owner Settings sections = %d, want 21", got)
 	}
 }
 

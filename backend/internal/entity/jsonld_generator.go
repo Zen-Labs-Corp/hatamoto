@@ -5,7 +5,10 @@ package entity
 
 import (
 	"encoding/json/jsontext"
+	"math"
+	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -86,8 +89,17 @@ func GenerateSchemaDrivernJSONLD(ent *Entity, baseURL string) map[string]any {
 	}
 
 	// Walk schema properties and map attribute values
+	if schemaDef.SchemaOrgType == "PodcastEpisode" {
+		podcastEpisodeDefaults(schemaDef.Properties)
+	}
 	if schemaDef.Properties != nil {
 		mapPropertiesToJSONLD(jsonLD, attrs, schemaDef.Properties, schemaDef.SchemaOrgType, loc)
+	}
+
+	if m, ok := jsonLD["associatedMedia"].(map[string]any); ok {
+		if u, ok := m["contentUrl"].(string); ok {
+			m["contentUrl"] = absoluteURL(baseURL, u)
+		}
 	}
 
 	applyStructuredLinks(jsonLD, st, baseURL)
@@ -300,6 +312,21 @@ func mapScalarProperty(jsonLD map[string]any, ldKey string, attrValue any, prop 
 			}
 		}
 		return
+	}
+
+	if ldKey == "associatedMedia" {
+		if s, ok := attrValue.(string); ok && s != "" {
+			jsonLD[ldKey] = audioObject(s)
+		}
+		return
+	}
+	if ldKey == "duration" {
+		if _, isNum := numberValue(attrValue); isNum {
+			if s, ok := isoDurationSeconds(attrValue); ok {
+				jsonLD[ldKey] = s
+			}
+			return
+		}
 	}
 
 	switch v := attrValue.(type) {
@@ -805,4 +832,80 @@ func sanitiseFragment(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// podcastEpisodeDefaults gives the contract episode schema (schemas/episode.json
+// in the publisher contract) its schema.org mapping: property "audio" ->
+// associatedMedia, "duration" (integer seconds) -> duration. An explicit
+// x-schema-org-property wins.
+func podcastEpisodeDefaults(props map[string]*SchemaProperty) {
+	for key, ld := range map[string]string{"audio": "associatedMedia", "duration": "duration"} {
+		if p := props[key]; p != nil && p.SchemaOrgProperty == "" {
+			p.SchemaOrgProperty = ld
+		}
+	}
+}
+
+// audioObject wraps a media URL as a schema.org AudioObject. encodingFormat is
+// omitted when the file extension is not a known audio type.
+func audioObject(u string) map[string]any {
+	obj := map[string]any{"@type": "AudioObject", "contentUrl": u}
+	if f := audioFormat(u); f != "" {
+		obj["encodingFormat"] = f
+	}
+	return obj
+}
+
+// audioFormat maps the lower-cased extension of the URL path to a MIME type.
+func audioFormat(u string) string {
+	if i := strings.IndexAny(u, "?#"); i >= 0 {
+		u = u[:i]
+	}
+	switch strings.ToLower(path.Ext(u)) {
+	case ".mp3":
+		return "audio/mpeg"
+	case ".m4a":
+		return "audio/mp4"
+	case ".ogg", ".oga":
+		return "audio/ogg"
+	case ".wav":
+		return "audio/wav"
+	}
+	return ""
+}
+
+// numberValue reports v as a float64 when it is a JSON or Go number.
+func numberValue(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, true
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	}
+	return 0, false
+}
+
+// isoDurationSeconds formats whole seconds as an ISO 8601 duration, omitting
+// zero parts (2530 -> "PT42M10S"). It is false for values <= 0, fractions,
+// NaN and Inf.
+func isoDurationSeconds(v any) (string, bool) {
+	f, ok := numberValue(v)
+	if !ok || math.IsNaN(f) || math.IsInf(f, 0) || f <= 0 || f != math.Trunc(f) || f > 1e9 {
+		return "", false
+	}
+	n := int64(f)
+	h, m, s := n/3600, n%3600/60, n%60
+	out := "PT"
+	if h > 0 {
+		out += strconv.FormatInt(h, 10) + "H"
+	}
+	if m > 0 {
+		out += strconv.FormatInt(m, 10) + "M"
+	}
+	if s > 0 {
+		out += strconv.FormatInt(s, 10) + "S"
+	}
+	return out, true
 }

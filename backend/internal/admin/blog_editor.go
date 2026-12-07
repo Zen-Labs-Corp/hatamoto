@@ -206,6 +206,8 @@ type blogData struct {
 	AsideTabs    []asideTab
 	Translations *translationsPanelData
 	SiteHost     string
+	// EmbedProviders is the JSON list of embed providers (all, with their enabled flag) the editor turns pasted links with.
+	EmbedProviders string
 	// The editor top bar.
 	SchemaName, ListHref, VersionsHref, DetailsHref, ViewHref, DuplicateHref, ShareHref, UpdatedAt, EditedBy string
 	StatusBadge                                                                                              *ui.Badge
@@ -608,6 +610,9 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 		if u, err := url.Parse(a.deps.BaseURL(r)); err == nil {
 			d.SiteHost = u.Hostname()
 		}
+	}
+	if raw, err := jsonx.Marshal(entity.EmbedProviders()); err == nil {
+		d.EmbedProviders = string(raw)
 	}
 	if full {
 		d.Crawlers = a.crawlers(r.Context(), e)

@@ -899,12 +899,19 @@ export class BlogEditor {
   async mount() {
     let mods;
     try {
-      mods = await Promise.all([import("@hm/editor/kit"), import("@hm/editor/blocks"), import("@hm/editor/slash"), import("@hm/editor/bubble"), import("@hm/editor/upload"), import("@hm/editor/paste"), import("@hm/editor/embed")]);
+      mods = await Promise.all([import("@hm/editor/kit"), import("@hm/editor/blocks"), import("@hm/editor/slash"), import("@hm/editor/bubble"), import("@hm/editor/upload"), import("@hm/editor/paste"), import("@hm/editor/embed"), import("@hm/editor/longform"), import("@hm/editor/footnotes"), import("@hm/editor/mediablocks")]);
     } catch (err) {
       console.error("hatamoto: the editor could not be loaded; the plain fields still work", err);
       return;
     }
-    const [kit, blocks, slash, bubble, upload, paste, embed] = mods;
+    const [kit, blocks, slash, bubble, upload, paste, embed, longform, footnotes, mediablocks] = mods;
+    try {
+      // An absent attribute gives the stock providers; a present "[]" is a real empty list (no embeds).
+      const raw = this.body.dataset.hmEmbedProviders;
+      embed.setEmbedProviders(raw === undefined ? null : JSON.parse(raw));
+    } catch {
+      embed.setEmbedProviders(null); // unreadable: the stock providers
+    }
     const ctx = {
       askLink: () => this.ed?.element.querySelector('[aria-label="Link"]')?.click(),
       pickImage: () => this.ed?.element.querySelector('[aria-label="Insert image from the library"]')?.click(),
@@ -915,7 +922,29 @@ export class BlogEditor {
         this.notify(m);
         alertToast(m);
       },
+      askFootnote: () => askNote.open("", () => this.ed.focus()),
+      pickAudio: () => bridges.audio?.(),
+      pickFile: () => bridges.file?.(),
+      // The slash command still runs its own chain after this returns, so insert on the next microtask.
+      pickGallery: () =>
+        queueMicrotask(() => {
+          const ed = this.ed.editor;
+          ed.chain().focus().insertContent([{ type: "gallery", attrs: { columns: 3, images: [] } }, { type: "paragraph" }]).run();
+          let at = -1;
+          ed.state.doc.descendants((n, pos) => {
+            if (n.type.name === "gallery" && !n.attrs.images.length && pos < ed.state.selection.from) at = pos;
+          });
+          if (at < 0) return;
+          galleryTarget = (url) => {
+            const n = ed.state.doc.nodeAt(at);
+            if (n?.type.name === "gallery") ed.view.dispatch(ed.state.tr.setNodeMarkup(at, undefined, { ...n.attrs, images: [{ src: url, alt: "", caption: "" }] }));
+          };
+          bridges.image?.();
+        }),
     };
+    // The library picker, one hidden bridge per kind of file; the gallery's own "Add an image" button reuses the image one.
+    const bridges = {};
+    let galleryTarget = null;
     const files = Object.assign(document.createElement("input"), { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", multiple: true, hidden: true });
     files.setAttribute("aria-hidden", "true");
     files.tabIndex = -1;
@@ -923,7 +952,11 @@ export class BlogEditor {
       upload.uploadFilesAt(this.ed.editor, files.files);
       files.value = "";
     });
-    const ask = kit.askRow("Video address (YouTube or Vimeo)", {
+    const askNote = kit.askRow("Footnote text", {
+      validate: (v) => (v.trim() ? { ok: true, value: v.trim() } : { ok: false, error: "Write the note." }),
+      onApply: (note) => footnotes.insertFootnote(this.ed.editor, note),
+    });
+    const ask = kit.askRow("Embed address", {
       validate: embed.validateEmbedURL,
       onApply: (src) => this.ed.editor.chain().focus().insertContent([{ type: "embed", attrs: { src, title: embed.parseEmbedURL(src).title } }, { type: "paragraph" }]).run(),
     });
@@ -937,6 +970,8 @@ export class BlogEditor {
         image: blocks.CaptionedImage,
         extensions: [
           blocks.Callout, blocks.Cut.configure({ onRefuse: ctx.refuseCut }), blocks.Faq, blocks.FaqItem, blocks.FaqQuestion, blocks.FaqAnswer, blocks.Embed, blocks.HtmlBlock, blocks.CurrentBlock,
+          footnotes.FootnoteRef, footnotes.Footnotes, footnotes.FootnoteSync, mediablocks.PullQuote, mediablocks.Audio, mediablocks.FileBlock,
+          mediablocks.Gallery.configure({ pickImage: (cb) => { galleryTarget = cb; bridges.image?.(); } }),
           paste.PasteClean,
           slash.SlashMenu.configure({ ctx }),
           bubble.BubbleMenu.configure({ ctx }),
@@ -956,7 +991,7 @@ export class BlogEditor {
             ...[["Callout", "Callout", "callout"], ["FAQ block", "FAQ", "faq"], ["Cut: readers without access stop here", "Cut", "cut"]].map(([title, label2, id]) =>
               add(title, label2, () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === id), selectionRange(this.ed.editor), ctx)),
             ),
-            add("Video embed", "Video", () => ctx.askEmbed()),
+            add("Embed", "Embed", () => ctx.askEmbed()),
             add("Upload image", "Upload", () => ctx.uploadImage()),
           ];
           return [...specs.slice(0, at + 1), ...extra, ...specs.slice(at + 1), add("Suggest links from your link rules", "Suggest links", () => this.openLinks())];
@@ -968,7 +1003,15 @@ export class BlogEditor {
       this.body.hidden = false;
       return;
     }
-    this.ed.element.append(files, ask.form);
+    this.ed.element.append(files, ask.form, askNote.form);
+    const insertAfter = (nodes) => this.ed.editor.chain().focus().insertContent([...nodes, { type: "paragraph" }]).run();
+    bridges.image = kit.mediaBridge(this.ed.element, (src) => galleryTarget?.(src));
+    bridges.audio = kit.mediaBridge(this.ed.element, (src, m) => insertAfter([{ type: "audioBlock", attrs: { src, name: m.name } }]), { type: "audio" });
+    bridges.file = kit.mediaBridge(
+      this.ed.element,
+      (href, m) => insertAfter([{ type: "fileBlock", attrs: { href, name: m.name.replace(/\.[^.]+$/, ""), meta: longform.fileMeta(m.mime, m.name, m.size) } }]),
+      { type: "document" },
+    );
     this.ed.element.classList.add("hm-ed--blog");
     this.ed.element.querySelector('[aria-label="Suggest links from your link rules"]')?.setAttribute("data-hm-suggest", "");
     this.toolbarMode(this.toolbarWanted(), { quiet: true });

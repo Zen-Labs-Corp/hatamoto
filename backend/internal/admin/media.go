@@ -171,8 +171,14 @@ func mimePrefix(kind string) string {
 }
 
 type mediaTileView struct {
-	ID, URL, Thumb, Filename, Alt, Meta, Href, Ext string
-	Decorative, Selectable, Selected, New          bool
+	ID, URL, Thumb, Filename, Alt, Meta, Href, Ext, Mime string
+	Size                                                 int64
+	Decorative, Selectable, Selected, New                bool
+}
+
+// typeFilter is the library filter for a type tab or picker type.
+func typeFilter(kind, q, folder string) *media.ListMediaFilter {
+	return &media.ListMediaFilter{Search: q, MimeType: mimePrefix(kind), Audio: kind == "audio", Folder: folder}
 }
 
 type mediaListData struct {
@@ -209,7 +215,7 @@ func (a *Admin) mediaFilter(r *http.Request) (f *media.ListMediaFilter, q, typ, 
 	q = strings.TrimSpace(r.URL.Query().Get("q"))
 	typ = r.URL.Query().Get("type")
 	folder = folderParam(r)
-	return &media.ListMediaFilter{Search: q, MimeType: mimePrefix(typ), Folder: folder}, q, typ, folder
+	return typeFilter(typ, q, folder), q, typ, folder
 }
 
 // folderParam is the folder query value in its stored form ("" when absent).
@@ -298,7 +304,7 @@ func chosenFolder(r *http.Request) (name string, ok bool) {
 
 func mediaTypeOptions(selected string) []ui.Option {
 	var out []ui.Option
-	for _, o := range []struct{ v, l string }{{"", "All files"}, {"image", "Images"}, {"video", "Videos"}, {"document", "Documents"}} {
+	for _, o := range []struct{ v, l string }{{"", "All files"}, {"image", "Images"}, {"video", "Videos"}, {"audio", "Audio"}, {"document", "Documents"}} {
 		out = append(out, ui.Option{Value: o.v, Label: o.l, Selected: o.v == selected})
 	}
 	return out
@@ -1048,7 +1054,7 @@ func (a *Admin) handleMediaBulk(w http.ResponseWriter, r *http.Request) {
 }
 
 type pickerData struct {
-	Type       string // "image" (default) or "document"
+	Type       string // "image" (default), "document" or "audio"
 	Q          string
 	Folders    []ui.Option // All folders, Uncategorised and each folder; the active one is selected
 	HasFolders bool
@@ -1060,11 +1066,12 @@ type pickerData struct {
 	Pages      int
 }
 
-// pickerType is what the picker lists: images, or PDF documents when a field
-// asks for them with ?type=document.
+// pickerType is what the picker lists: images, or PDF documents or audio files
+// when a field asks for them with ?type=document or ?type=audio.
 func pickerType(r *http.Request) string {
-	if r.URL.Query().Get("type") == "document" {
-		return "document"
+	switch t := r.URL.Query().Get("type"); t {
+	case "document", "audio":
+		return t
 	}
 	return "image"
 }
@@ -1082,7 +1089,7 @@ func (a *Admin) handleMediaPicker(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder string, page int) {
 	ms := a.deps.Content.Media
 	typ := pickerType(r)
-	res, err := ms.List(r.Context(), &media.ListMediaFilter{Search: q, MimeType: mimePrefix(typ), Folder: folder}, pickerPerPage, (page-1)*pickerPerPage)
+	res, err := ms.List(r.Context(), typeFilter(typ, q, folder), pickerPerPage, (page-1)*pickerPerPage)
 	if err != nil {
 		a.serverError(w, r, "The media library could not be loaded", err)
 		return
@@ -1094,7 +1101,7 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 		if name == "" {
 			name = m.Filename
 		}
-		t := mediaTileView{ID: m.ID.String(), URL: mediaURL(m), Thumb: mediaThumb(m), Filename: name, Meta: mediaMeta(m)}
+		t := mediaTileView{ID: m.ID.String(), URL: mediaURL(m), Thumb: mediaThumb(m), Filename: name, Meta: mediaMeta(m), Size: m.FileSize, Mime: m.MimeType}
 		if m.AltText != nil {
 			t.Alt = *m.AltText
 		}
@@ -1108,7 +1115,7 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 		if q != "" {
 			nq.Set("q", q)
 		}
-		if typ == "document" {
+		if typ != "image" {
 			nq.Set("type", typ)
 		}
 		if folder != "" {
@@ -1123,8 +1130,11 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 		d.Next = link(page + 1)
 	}
 	title := "Choose an image"
-	if typ == "document" {
+	switch typ {
+	case "document":
 		title = "Choose a document"
+	case "audio":
+		title = "Choose an audio file"
 	}
 	v := a.NewView(w, r, title)
 	v.Data = d

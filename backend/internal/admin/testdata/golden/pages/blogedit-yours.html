@@ -88,6 +88,7 @@
 <link rel="modulepreload" href="/admin/_/js/editor/prose.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/htmlblocks.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/kit.HASH.js" integrity="sha256-SRI">
+<link rel="modulepreload" href="/admin/_/js/editor/longform.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/embed.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/paste.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/blocks.HASH.js" integrity="sha256-SRI">
@@ -100,13 +101,15 @@
 <link rel="modulepreload" href="/admin/_/vendor/tiptap-3.31.3/@tiptap/extension-bubble-menu@3.31.3/es2022/extension-bubble-menu.mjs" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/bubble.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/upload.HASH.js" integrity="sha256-SRI">
+<link rel="modulepreload" href="/admin/_/js/editor/footnotes.HASH.js" integrity="sha256-SRI">
+<link rel="modulepreload" href="/admin/_/js/editor/mediablocks.HASH.js" integrity="sha256-SRI">
 <script nonce="NONCE" defer src="/admin/_/vendor/htmx-2.0.11.min.js" integrity="sha256-1v3HXyBOa976mbab8ebUrGm4o2T3eSn0XBNHa0AA9xc="></script>
 <script nonce="NONCE" defer src="/admin/_/vendor/sortable-1.15.7.min.js" integrity="sha256-v0JBvHP&#43;9/EcWaKDpp/oBRzdMcbY/1orm6IZ54Mfz3Y="></script>
 <script type="module" nonce="NONCE" src="/admin/_/js/admin.HASH.js"></script>
-<script type="module" nonce="NONCE" src="/admin/_/js/blogeditor.HASH.js" integrity="sha256-eGDOH4QjoUm5oz3iJSHECHYnn74DAgSXShF98yHwUVM="></script>
+<script type="module" nonce="NONCE" src="/admin/_/js/blogeditor.HASH.js" integrity="sha256-NEsRrM9q/ZRw/QQezGe0xSUF/ihnKF4Qbl42dumP274="></script>
 <script type="module" nonce="NONCE" src="/admin/_/js/seopanel.HASH.js" integrity="sha256-kk2no2j8h7tdfQI2DTFBaRArChUDuUtAmnQYxMh1YbU="></script>
 <script type="module" nonce="NONCE" src="/admin/_/js/repeater.HASH.js" integrity="sha256-hkA7Zrqy1TodSSPNd/hYAY&#43;P6MBfnbmN5U8wQizNneA="></script>
-<script type="module" nonce="NONCE" src="/admin/_/js/content.HASH.js" integrity="sha256-jJ/UZxA0ElaJ/EXehOWHHTsluh4bgncwilrmBV1U2No="></script>
+<script type="module" nonce="NONCE" src="/admin/_/js/content.HASH.js" integrity="sha256-S3a65sNjIdvOLzPRdNHA48Mi4CmbwxYAqiosFZRT7tI="></script>
 </head>
 <body class="hm-editor-page">
 <a class="hm-skip" href="#hm-main">Skip to content</a>
@@ -167,8 +170,8 @@
 </div>
 <p class="hm-be__meta"><span data-hm-be-count>33 words · 1 min read</span></p>
 <div class="hm-field"><label class="hm-field__label" for="content">Body</label>
-<textarea class="hm-field__control hm-be__body" id="content" name="content" rows="24" data-hm-editor="blog" data-hm-site-hosts="example.test">&lt;p&gt;Go servers are easy to ship, test and reason about for a whole team.&lt;/p&gt;&lt;h2&gt;Why use Go?&lt;/h2&gt;&lt;p&gt;It compiles to one binary.&lt;/p&gt;&lt;h2&gt;Setup&lt;/h2&gt;&lt;p&gt;Install it. &lt;a href=&#34;/docs&#34;&gt;Docs&lt;/a&gt; and &lt;a href=&#34;https://go.dev/doc&#34;&gt;the manual&lt;/a&gt;.&lt;/p&gt;&lt;img src=&#34;/m/a.png&#34; alt=&#34;&#34;&gt;&lt;div class=&#34;faq&#34;&gt;&lt;div class=&#34;faq-item&#34;&gt;&lt;h3 class=&#34;faq-q&#34;&gt;Is it fast?&lt;/h3&gt;&lt;div class=&#34;faq-a&#34;&gt;&lt;p&gt;Yes.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;</textarea>
-<p class="hm-field__help" id="content-help">Rich text. Type / for blocks (headings, lists, images, embeds, FAQ). Without JavaScript this is plain HTML.</p></div>
+<textarea class="hm-field__control hm-be__body" id="content" name="content" rows="24" data-hm-editor="blog" data-hm-site-hosts="example.test" data-hm-embed-providers="[{&#34;name&#34;:&#34;YouTube&#34;,&#34;link&#34;:&#34;https://www.youtube.com/watch?v={id}&#34;,&#34;player&#34;:&#34;https://www.youtube-nocookie.com/embed/{id}&#34;,&#34;enabled&#34;:true},{&#34;name&#34;:&#34;Vimeo&#34;,&#34;link&#34;:&#34;https://vimeo.com/{id}&#34;,&#34;player&#34;:&#34;https://player.vimeo.com/video/{id}&#34;,&#34;enabled&#34;:true},{&#34;name&#34;:&#34;Spotify&#34;,&#34;link&#34;:&#34;https://open.spotify.com/{kind}/{id}&#34;,&#34;player&#34;:&#34;https://open.spotify.com/embed/{kind}/{id}&#34;,&#34;enabled&#34;:true},{&#34;name&#34;:&#34;Apple Podcasts&#34;,&#34;link&#34;:&#34;https://podcasts.apple.com/{country}/podcast/{show}/{id}&#34;,&#34;player&#34;:&#34;https://embed.podcasts.apple.com/{country}/podcast/{show}/{id}&#34;,&#34;enabled&#34;:true},{&#34;name&#34;:&#34;SoundCloud&#34;,&#34;link&#34;:&#34;https://soundcloud.com/{user}/{track}&#34;,&#34;player&#34;:&#34;https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2F{user}%2F{track}&#34;,&#34;enabled&#34;:true},{&#34;name&#34;:&#34;Bluesky&#34;,&#34;link&#34;:&#34;https://bsky.app/profile/{did}/post/{id}&#34;,&#34;player&#34;:&#34;https://embed.bsky.app/embed/{did}/app.bsky.feed.post/{id}&#34;,&#34;enabled&#34;:true},{&#34;name&#34;:&#34;X&#34;,&#34;link&#34;:&#34;https://x.com/{user}/status/{id}&#34;,&#34;player&#34;:&#34;https://platform.twitter.com/embed/Tweet.html?id={id}&#34;,&#34;enabled&#34;:true},{&#34;name&#34;:&#34;Datawrapper&#34;,&#34;link&#34;:&#34;https://datawrapper.dwcdn.net/{id}/&#34;,&#34;player&#34;:&#34;https://datawrapper.dwcdn.net/{id}/&#34;,&#34;enabled&#34;:true}]">&lt;p&gt;Go servers are easy to ship, test and reason about for a whole team.&lt;/p&gt;&lt;h2&gt;Why use Go?&lt;/h2&gt;&lt;p&gt;It compiles to one binary.&lt;/p&gt;&lt;h2&gt;Setup&lt;/h2&gt;&lt;p&gt;Install it. &lt;a href=&#34;/docs&#34;&gt;Docs&lt;/a&gt; and &lt;a href=&#34;https://go.dev/doc&#34;&gt;the manual&lt;/a&gt;.&lt;/p&gt;&lt;img src=&#34;/m/a.png&#34; alt=&#34;&#34;&gt;&lt;div class=&#34;faq&#34;&gt;&lt;div class=&#34;faq-item&#34;&gt;&lt;h3 class=&#34;faq-q&#34;&gt;Is it fast?&lt;/h3&gt;&lt;div class=&#34;faq-a&#34;&gt;&lt;p&gt;Yes.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;</textarea>
+<p class="hm-field__help" id="content-help">Rich text. Type / for blocks (headings, lists, images, galleries, audio, files, footnotes, pull quotes, embeds, FAQ). Without JavaScript this is plain HTML.</p></div>
 </div>
 <aside class="hm-be__side" aria-label="Post settings">
 <div class="hm-be__side-head" hidden data-hm-be-drawer-js><h2 class="hm-be__side-title">Post settings</h2><button type="button" class="hm-btn hm-btn--secondary hm-btn--sm" data-hm-be-settings-close=""><span>Close</span></button></div>
@@ -386,7 +389,7 @@
 <h4 class="hm-seo__panel-h" data-hm-seo-panel-h>Schema</h4>
 <div class="hm-field">
 <label class="hm-field__label" for="seo_schema_type">Schema type</label>
-<div class="hm-select" data-hm-select><select class="hm-field__control" id="seo_schema_type" name="seo_schema_type" aria-describedby="seo_schema_type-help"><option value="" selected>Use type default (Article)</option><option value="Article">Article</option><option value="BlogPosting">BlogPosting</option><option value="NewsArticle">NewsArticle</option><option value="DefinedTerm">DefinedTerm</option><option value="Person">Person</option><option value="Service">Service</option><option value="Course">Course</option><option value="HowTo">HowTo</option><option value="WebPage">WebPage</option><option value="CreativeWork">CreativeWork</option><option value="Organization">Organization</option><option value="LocalBusiness">LocalBusiness</option></select></div>
+<div class="hm-select" data-hm-select><select class="hm-field__control" id="seo_schema_type" name="seo_schema_type" aria-describedby="seo_schema_type-help"><option value="" selected>Use type default (Article)</option><option value="Article">Article</option><option value="BlogPosting">BlogPosting</option><option value="NewsArticle">NewsArticle</option><option value="DefinedTerm">DefinedTerm</option><option value="Person">Person</option><option value="Service">Service</option><option value="Course">Course</option><option value="HowTo">HowTo</option><option value="WebPage">WebPage</option><option value="CreativeWork">CreativeWork</option><option value="Organization">Organization</option><option value="LocalBusiness">LocalBusiness</option><option value="PodcastEpisode">PodcastEpisode</option></select></div>
 <p class="hm-field__help" id="seo_schema_type-help">Overrides the type of this post&#39;s structured data. It has no effect on types whose markup comes from a plugin.</p>
 </div>
 <div class="hm-field">

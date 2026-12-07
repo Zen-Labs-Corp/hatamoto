@@ -114,14 +114,14 @@ export const Embed = Node.create({
         tag: "div.embed",
         getAttrs: (el) => {
           const f = el.querySelector("iframe");
-          const e = f && parseEmbedURL(f.getAttribute("src") ?? "");
+          const e = f && parseEmbedURL(f.getAttribute("src") ?? "", { any: true });
           return e && e.src === f.getAttribute("src") ? { src: e.src, title: e.title } : false;
         },
       },
     ];
   },
   renderHTML({ node }) {
-    const e = parseEmbedURL(node.attrs.src);
+    const e = parseEmbedURL(node.attrs.src, { any: true });
     if (!e) return ["div", { class: "embed" }];
     return ["div", { class: "embed" }, ["iframe", { src: e.src, width: "560", height: "315", title: e.title, loading: "lazy", allowfullscreen: "true", frameborder: "0" }]];
   },
@@ -132,7 +132,7 @@ export const Embed = Node.create({
       const dom = document.createElement("div");
       dom.className = "embed hm-embed-card";
       dom.setAttribute("contenteditable", "false");
-      const e = parseEmbedURL(node.attrs.src);
+      const e = parseEmbedURL(node.attrs.src, { any: true });
       dom.textContent = e ? `${e.title} (${e.id}). It plays on the published page.` : "Video";
       return { dom };
     };

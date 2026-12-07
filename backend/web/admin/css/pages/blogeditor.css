@@ -125,6 +125,20 @@
 .hm-be .prose .embed { position: relative; margin: var(--space-4) 0; }
 .hm-be .prose .hm-embed-card { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--color-kasumi); color: var(--text-muted); }
 .hm-be .prose .html-block { border: 1px dashed var(--border-control); border-radius: var(--radius-sm); margin: var(--space-4) 0; padding: var(--space-2); }
+/* Long-form blocks: footnotes, pull quote, gallery, audio and file. */
+.hm-be .prose .hm-pullquote { margin: var(--space-5) 0; padding: 0 0 0 var(--space-4); border-left: 3px solid var(--color-accent); font-size: 1.35rem; line-height: 1.35; color: var(--text); }
+.hm-be .prose .hm-fn-ref { font-size: .75em; line-height: 0; vertical-align: super; color: var(--color-accent); }
+.hm-ed__footnotes { margin: var(--space-5) 0; padding: var(--space-3) var(--space-4) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--text-muted); }
+.hm-ed__footnotes ol { margin: 0; padding-left: var(--space-5); list-style: decimal; }
+.hm-ed__footnote { margin: var(--space-2) 0; }
+.hm-ed__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-3); border: 1px dashed var(--border-control); border-radius: var(--radius-md); }
+.hm-ed__gallery > select { grid-column: 1 / -1; width: auto; justify-self: start; }
+.hm-ed__gallery-item { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.hm-ed__gallery-item img { width: 100%; height: 8rem; object-fit: cover; border-radius: var(--radius-sm); }
+.hm-ed__mediacard { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--color-kasumi); color: var(--text-muted); }
+.hm-ed__blockbtn { align-self: flex-start; padding: var(--space-1) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.hm-ed__blockbtn:hover { background: var(--color-kasumi); }
+.hm-ed__blockbtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .hm-be__upload { display: block; margin: var(--space-2) 0; }
 .hm-be__upload progress { width: 100%; }
 
