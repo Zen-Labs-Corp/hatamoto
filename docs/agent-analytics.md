@@ -516,7 +516,11 @@ not exist (404) and no file is read.
 |---|---|
 | `AGENT_LOG_INGEST` | `true` turns log ingest on (default off). |
 | `AGENT_LOG_INGEST_SECRET` | Secret for `POST /api/v1/public/agent-logs` (header `X-Agent-Log-Secret`). Never derived from another secret. Flag on with an empty secret: the route stays unmounted and a startup warning is logged. |
-| `AGENT_LOG_CADDY_PATH` | Optional. With the flag on, the backend tails this Caddy JSON access log (read-only). The file does not have to exist at boot. |
+| `AGENT_LOG_PATH` | Optional. With the flag on, the backend tails this access log (read-only). The file does not have to exist at boot. |
+| `AGENT_LOG_FORMAT` | `auto` (default), `caddy`, `combined` or `json`. Any other value stops the start. |
+| `AGENT_LOG_CADDY_PATH` | Older name for `AGENT_LOG_PATH`; format `caddy` unless `AGENT_LOG_FORMAT` is set. `AGENT_LOG_PATH` wins when both are set. |
+
+The tailer also reads nginx and Apache `combined` lines and one documented JSON shape; see `docs/site/ai-seo/access-log-ingest.md`.
 
 **Dedup policy (what a log may contribute).** To avoid double counting against
 the other capture paths, only `/media/*` requests (any status) are stored from
@@ -557,7 +561,7 @@ hatamoto.dev {
 }
 ```
 
-and set `AGENT_LOG_INGEST=true` plus `AGENT_LOG_CADDY_PATH=/var/log/caddy/hatamoto.access.log`
+and set `AGENT_LOG_INGEST=true` plus `AGENT_LOG_PATH=/var/log/caddy/hatamoto.access.log`
 in the API environment (the API user needs read access to the file).
 The tailer starts at the end of the file, polls every second and follows
 rotation (rename or truncation). It keeps **no offset**: lines written while
@@ -583,7 +587,9 @@ Cloudflare that entry is a Cloudflare edge address and real crawlers would look
 ranges are refreshed daily from cloudflare.com, with a built-in fallback).
 Caddy log lines are handled the same way: when the logged address is an edge,
 the logged `Cf-Connecting-Ip` header is used, and when there is none the hit is
-stored with no IP and verifies as `unverifiable`, never as `spoofed`. Logpush's
+stored with no IP and verifies as `unverifiable`, never as `spoofed`. Combined
+lines from an edge get an empty IP the same way, and the JSON shape's
+`cf_connecting_ip` is treated like Caddy's header. Logpush's
 `ClientIP` is already the original visitor. A truncated IP is a network, so it
 is never checked against published ranges and ends as `unverifiable`. A
 migration re-verifies the last 7 days of hits that were judged against edge
