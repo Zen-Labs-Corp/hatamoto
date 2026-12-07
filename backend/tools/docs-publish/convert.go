@@ -142,7 +142,7 @@ func (c *converter) fence(b *strings.Builder, lines []string, start, base int) (
 	m := fenceOpenRe.FindStringSubmatch(open)
 	marker, lang, title := m[1], m[2], m[3]+m[4]
 	hasTitle := strings.Contains(m[0], `title="`)
-	if hasTitle && (title == "" || utf8.RuneCountInString(title) > maxFenceTitle) {
+	if hasTitle && (strings.TrimSpace(title) == "" || utf8.RuneCountInString(title) > maxFenceTitle) {
 		return 0, lineErr(base+start+1, fenceTitleMsg)
 	}
 	for j := start + 1; j < len(lines); j++ {

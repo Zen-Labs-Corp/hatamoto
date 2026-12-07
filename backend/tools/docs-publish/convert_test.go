@@ -135,6 +135,7 @@ func TestConvertErrors(t *testing.T) {
 		"odd fence":         {"```go {x}\ncode\n```", "unsupported code fence"},
 		"unquoted title":    {"```go title=x\ncode\n```", "code fence title must be"},
 		"empty title":       {"```go title=\"\"\ncode\n```", "code fence title must be"},
+		"blank title":       {"```go title=\"  \"\ncode\n```", "code fence title must be"},
 		"long title":        {"```go title=\"" + strings.Repeat("a", 121) + "\"\ncode\n```", "code fence title must be"},
 		"glued title":       {"```bashtitle=\"x\"\ncode\n```", "code fence title must be"},
 		"quote in title":    {"```go title=\"a\"b\"\ncode\n```", "code fence title must be"},
