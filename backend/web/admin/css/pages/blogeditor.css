@@ -129,7 +129,7 @@
 .hm-be .prose .hm-pullquote { margin: var(--space-5) 0; padding: 0 0 0 var(--space-4); border-left: 3px solid var(--color-accent); font-size: 1.35rem; line-height: 1.35; color: var(--text); }
 .hm-be .prose .hm-fn-ref { font-size: .75em; line-height: 0; vertical-align: super; color: var(--color-accent); }
 .hm-ed__footnotes { margin: var(--space-5) 0; padding: var(--space-3) var(--space-4) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--text-muted); }
-.hm-ed__footnotes ol { margin: 0; padding-left: 1.5em; list-style: decimal; }
+.hm-ed__footnotes ol { margin: 0; padding-left: var(--space-5); list-style: decimal; }
 .hm-ed__footnote { margin: var(--space-2) 0; }
 .hm-ed__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-3); border: 1px dashed var(--border-control); border-radius: var(--radius-md); }
 .hm-ed__gallery > select { grid-column: 1 / -1; width: auto; justify-self: start; }
