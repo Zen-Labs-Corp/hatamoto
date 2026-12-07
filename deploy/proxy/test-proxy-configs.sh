@@ -14,7 +14,7 @@
 #
 # Caddy and Apache set no proxy body cap, so only nginx gets the 413 check (35 MiB, above the
 # shipped 30m). A second nginx run adds a file in /etc/nginx/hatamoto.d/ that raises the limit
-# to 40m and expects the same body to reach the stub. The nginx file listens on IPv6 too (checked
+# to 40m and expects the same body to reach the stub. The nginx file listens on IPv6 too (a real request over [::1] reaches the stub; also checked
 # in /proc/net/tcp6 of the proxy container) and refuses unknown names: connection closed on port
 # 80 (curl 52), handshake refused on 443 with an unknown or no SNI (curl 35).
 #
@@ -30,7 +30,7 @@
 # are parse-checked too, with a self-signed certificate at the paths they name.
 #
 # Apache has no 444: unknown names on 80 and 443 must get 403 without reaching the stub. Dot
-# paths (/.env, //.git/config, sent with --path-as-is) get 403 while /.well-known reaches the
+# paths (/.env, //.git/config, an encoded /%2e%65nv, /.git;x/config, /.well-known/../.env; sent with --path-as-is) get 403 while /.well-known reaches the
 # stub. A second Apache run stages /etc/apache2/hatamoto.d/ with a RequestHeader that must
 # reach the stub, and the plain run must not show it.
 #
@@ -435,7 +435,7 @@ live() {
       if [ "$code" = 403 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "catch-all http 403" ok; else row "$leg" "catch-all http 403" FAIL; fi
       code=$(c -o "$w/body" -w '%{http_code}' https://unknown.test/ || true)
       if [ "$code" = 403 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "catch-all https 403" ok; else row "$leg" "catch-all https 403" FAIL; fi
-      for p in //.git/config /.env; do
+      for p in //.git/config /.env /%2e%65nv /.git\;x/config /.well-known/../.env; do
         code=$(c --path-as-is -o /dev/null -w '%{http_code}' "https://example.com$p" || true)
         [ "$code" = 403 ] && row "$leg" "hidden $p 403" ok || row "$leg" "hidden $p 403" FAIL
       done
