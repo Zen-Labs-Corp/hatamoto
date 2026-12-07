@@ -1,6 +1,9 @@
 package server
 
-import "net/http"
+import (
+	"net/http"
+	"testing"
+)
 
 // A bare /p/<installed plugin> keeps the mux's old answer, a 307 to
 // /p/<plugin>/ with the query; any other name renders as a page.
