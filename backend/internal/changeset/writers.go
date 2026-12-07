@@ -264,6 +264,9 @@ func (w EntityWriter) applyTranslation(ctx context.Context, tx Tx, origin string
 	if srcID == uuid.Nil {
 		return Outcome{Conflict: true, Detail: reasonTranslationMissing}, nil
 	}
+	if op, err = inheritAccess(ctx, sp, op, srcID); err != nil {
+		return Outcome{}, err
+	}
 	out, err = w.applyOp(ctx, sp, op, op.ID)
 	if err != nil || out.Conflict {
 		return out, err
@@ -279,6 +282,41 @@ func (w EntityWriter) applyTranslation(ctx context.Context, tx Tx, origin string
 		return Outcome{}, err
 	}
 	return out, nil
+}
+
+// inheritAccess gives a translation the access of its source when the payload
+// names none, so a translation never opens what the original gates. An update
+// without attributes keeps its stored ones and is left alone.
+func inheritAccess(ctx context.Context, tx Tx, op entity.TxOp, src uuid.UUID) (entity.TxOp, error) {
+	if op.Attributes == nil && op.ID != nil {
+		return op, nil
+	}
+	var m map[string]jsontext.Value
+	if len(op.Attributes) > 0 {
+		if jsonx.Unmarshal(op.Attributes, &m, jsonx.StoredLoose) != nil {
+			return op, nil // not an object: validation reports it
+		}
+	}
+	if _, ok := m["access"]; ok {
+		return op, nil
+	}
+	var access jsontext.Value
+	if err := tx.QueryRow(ctx, `SELECT attributes->'access' FROM hatamoto_entities WHERE id = $1`, src).Scan(&access); err != nil {
+		return op, fmt.Errorf("failed to read translation source access: %w", err)
+	}
+	if len(access) == 0 {
+		return op, nil
+	}
+	if m == nil {
+		m = map[string]jsontext.Value{}
+	}
+	m["access"] = access
+	merged, err := jsonx.Marshal(m)
+	if err != nil {
+		return op, err
+	}
+	op.Attributes = merged
+	return op, nil
 }
 
 // translationSource resolves translation_of: an entity id, else the source key

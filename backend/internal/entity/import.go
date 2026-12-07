@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/jsontext"
 	"errors"
@@ -343,6 +344,9 @@ func (r *importRun) item(ctx context.Context, it *ImportItem) (*Entity, bool, bo
 	if err := s.validator.ValidateAttributes(schema.Schema, attrs); err != nil {
 		return nil, false, false, err
 	}
+	if err := CheckAccessAttrs(attrs); err != nil {
+		return nil, false, false, err
+	}
 	if attrs, err = sanitizeAttributes(attrs); err != nil {
 		return nil, false, false, err
 	}
@@ -451,6 +455,29 @@ func (r *importRun) item(ctx context.Context, it *ImportItem) (*Entity, bool, bo
 	return e, created, rec.Unchanged, nil
 }
 
+// errMultipleCuts is the error of a body with more than one cut marker.
+var errMultipleCuts = errors.New("content has more than one cut marker")
+
+// CheckAccessAttrs is the write-path check of the access attribute and of the
+// cut: a present access must be the canonical object, and content holds at
+// most one cut marker.
+func CheckAccessAttrs(attrs jsontext.Value) error {
+	var m map[string]jsontext.Value
+	if len(bytes.TrimSpace(attrs)) == 0 || jsonx.Unmarshal(attrs, &m, jsonx.StoredLoose) != nil {
+		return nil // not an object: the schema validation reports it
+	}
+	if raw, ok := m[accessAttr]; ok {
+		if err := ValidateAccess(raw); err != nil {
+			return err
+		}
+	}
+	var content string
+	if jsonx.Unmarshal(m["content"], &content, jsonx.StoredLoose) == nil && CountCuts(content) > 1 {
+		return errMultipleCuts
+	}
+	return nil
+}
+
 // withStored returns the item with the stored values of an existing entity
 // filled in for what a partial item leaves empty (see ImportItem.Partial).
 func withStored(it *ImportItem, e *Entity, partial bool) *ImportItem {
@@ -482,7 +509,8 @@ func withStored(it *ImportItem, e *Entity, partial bool) *ImportItem {
 	if c.ParentKey == "" && c.ParentID == nil {
 		c.ParentID = e.ParentID
 	}
-	c.Attributes = mergeAttributes(e.Attributes, it.Attributes, it.ReplacePaths)
+	// An item that carries access sets it whole: stored tier slugs never merge into new ones.
+	c.Attributes = mergeAttributes(e.Attributes, it.Attributes, append(slices.Clone(it.ReplacePaths), accessAttr))
 	return &c
 }
 

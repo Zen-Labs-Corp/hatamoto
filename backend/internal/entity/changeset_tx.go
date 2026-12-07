@@ -213,6 +213,9 @@ func (s *Service) createTx(ctx context.Context, tx pgx.Tx, op TxOp) (TxResult, e
 	if err := s.validator.ValidateAttributes(schema.Schema, op.Attributes); err != nil {
 		return TxResult{}, err
 	}
+	if err := CheckAccessAttrs(op.Attributes); err != nil {
+		return TxResult{}, err
+	}
 	attrs, err := sanitizeAttributes(op.Attributes)
 	if err != nil {
 		return TxResult{}, err
@@ -290,6 +293,9 @@ func (s *Service) updateTx(ctx context.Context, tx pgx.Tx, op TxOp, cur *entityS
 	attrs, changed := cur.Attributes, false
 	if op.Attributes != nil {
 		if err := s.validator.ValidateAttributes(schema.Schema, op.Attributes); err != nil {
+			return TxResult{}, err
+		}
+		if err := CheckAccessAttrs(op.Attributes); err != nil {
 			return TxResult{}, err
 		}
 		cleaned, err := sanitizeAttributesAgainst(op.Attributes, cur.Attributes)
