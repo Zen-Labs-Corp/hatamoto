@@ -167,6 +167,15 @@ func TestElementorUnresolvedMediaIsLeftOut(t *testing.T) {
 	}
 }
 
+func TestElementorUnresolvedBackgroundIsCounted(t *testing.T) {
+	data := `[{"id":"a1","elType":"container","settings":{"background_background":"classic","background_image":{"url":"https://old.example.test/wp-content/uploads/2025/01/bg.jpg"}},"elements":[` +
+		`{"id":"h1","elType":"widget","widgetType":"heading","settings":{"title":"Still here"},"elements":[]}]}]`
+	res := elTestLayout(t, data, layoutEnv{media: func(string) string { return "" }})
+	if !strings.Contains(res.Note, "1 image(s) not imported") {
+		t.Errorf("note %q", res.Note)
+	}
+}
+
 func TestDetectElementorContainerMarker(t *testing.T) {
 	for in, want := range map[string]bool{
 		`<p>Book an e-consultation or sign the e-contract</p>`:  false,

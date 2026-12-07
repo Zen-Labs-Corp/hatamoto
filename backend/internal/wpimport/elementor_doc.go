@@ -321,7 +321,7 @@ func (m *elMapper) styles(set map[string]any) map[string]map[string]string {
 		}
 		put("base", "bg", bg)
 		if u := setStr(setObj(set, "background_image"), "url"); u != "" {
-			if p := m.media(u); elMediaRe().MatchString(p) {
+			if p := m.src(u); elMediaRe().MatchString(p) {
 				put("base", "bgimg", p)
 				put("base", "bgsize", "cover")
 				put("base", "bgpos", "center")
