@@ -374,6 +374,11 @@ func (m *Manager) spool(id uuid.UUID, r io.Reader) error {
 	return m.spoolFile(id, r, "wxr", fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", MaxWXRBytes>>20))
 }
 
+// spoolExport is spool for another platform's export file.
+func (m *Manager) spoolExport(id uuid.UUID, r io.Reader) error {
+	return m.spoolFile(id, r, "export", fmt.Sprintf("The file is larger than %d MB.", MaxWXRBytes>>20))
+}
+
 // spoolFile is spool with the form field and the text of a too-large file.
 func (m *Manager) spoolFile(id uuid.UUID, r io.Reader, field, tooLarge string) error {
 	if err := CheckSpoolDir(m.cfg.SpoolDir); err != nil {
@@ -661,7 +666,11 @@ func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host 
 			}
 		}
 		if cred.WXR != nil {
-			if err := m.spool(id, cred.WXR); err != nil {
+			spool := m.spool
+			if rec.source != wpimport.SourceName {
+				spool = m.spoolExport
+			}
+			if err := spool(id, cred.WXR); err != nil {
 				return err
 			}
 		}

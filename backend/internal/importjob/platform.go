@@ -31,7 +31,7 @@ func (m *Manager) beginPlatform(ctx context.Context, actor Actor, src Source) (u
 		src.Platform, src.Platform+":upload", StatusScanning, opts).Scan(&id); err != nil {
 		return uuid.Nil, err
 	}
-	if err := m.spoolFile(id, src.WXR, "export", fmt.Sprintf("The file is larger than %d MB.", MaxWXRBytes>>20)); err != nil {
+	if err := m.spoolExport(id, src.WXR); err != nil {
 		m.deleteRun(ctx, id)
 		return uuid.Nil, err
 	}

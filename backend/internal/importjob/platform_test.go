@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/internal/platformimport"
 )
 
@@ -34,5 +36,18 @@ func TestBeginPlatformValidates(t *testing.T) {
 		if !errors.As(err, &ve) || ve.Field != "export" {
 			t.Fatalf("%s: Begin = %v, want a ValidationError on export", name, err)
 		}
+	}
+}
+
+func TestSpoolExportErrorsNameTheExport(t *testing.T) {
+	m := &Manager{cfg: Config{SpoolDir: t.TempDir()}}
+	var ve *ValidationError
+	err := m.spoolExport(uuid.New(), strings.NewReader(""))
+	if !errors.As(err, &ve) || ve.Field != "export" {
+		t.Fatalf("empty export = %v, want a validation error on the export field", err)
+	}
+	err = m.spool(uuid.New(), strings.NewReader(""))
+	if !errors.As(err, &ve) || ve.Field != "wxr" {
+		t.Fatalf("empty WXR = %v, want a validation error on the wxr field", err)
 	}
 }
