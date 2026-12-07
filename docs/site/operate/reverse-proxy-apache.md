@@ -151,6 +151,8 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
    sudo a2ensite hatamoto && sudo apachectl configtest && sudo systemctl reload apache2
    ```
 
+   Disable `000-default` and `default-ssl` only if they serve nothing you need: if one does, move that site to its own file first, because the catch-all hosts answer `403` for every name that no site claims, on all sites of this server.
+
    `a2dissite` says "already disabled" for a site that is off, which is fine. This is the step that replaces the distribution's `*:80` site rather than adding a second one beside it.
 
    Then go on with the shared steps in [Reverse proxy and TLS](reverse-proxy-tls.md): security headers, the public address, trusted proxies and production mode.

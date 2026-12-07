@@ -156,7 +156,7 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
    - `ssl_protocols TLSv1.2 TLSv1.3` and the `ssl_ciphers` list (Mozilla's intermediate profile) refuse TLS 1.0 and 1.1, which older distribution defaults still allow. nginx takes the protocol list from the port's default server, so every `443` block carries it.
    - Do not add the security headers here with `add_header`. Hatamoto sends them, and a second copy would appear twice.
 
-4. On Debian and Ubuntu, remove the stock site first: its `default_server` would clash with the catch-all. If `nginx -t` reports a duplicate default server, another file still has `default_server`; remove it there. Then check the file and load it:
+4. On Debian and Ubuntu, remove the stock site first, unless it serves something you need (then delete only its `default_server` flags): its `default_server` would clash with the catch-all, and the catch-all applies to every site on this server, not only Hatamoto. If `nginx -t` reports a duplicate default server, another file still has `default_server`; remove it there. Then check the file and load it:
 
    ```bash
    sudo rm -f /etc/nginx/sites-enabled/default
