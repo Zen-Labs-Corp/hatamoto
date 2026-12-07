@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -13,17 +14,27 @@ import (
 
 const tailPollInterval = time.Second
 
+// unparsedWarnAfter is how many non-blank lines one open of the file may yield, none of
+// them in a supported format, before the tailer logs that the format looks wrong.
+const unparsedWarnAfter = 500
+
 // Tailer follows an access log (Caddy JSON, nginx/Apache combined or the proxy
 // JSON shape, per format) and records the lines it keeps. It is strictly
 // read-only on the file and never touches proxy config.
 // There is no offset persistence: a restart resumes at the end of the file, so
 // lines written while the backend was down are not ingested.
+// It warns once per open when a file yields only lines in no supported format.
 type Tailer struct {
 	path   string
 	format LogFormat // "" = auto
 	rec    Recorder
 	logger *slog.Logger
 	poll   time.Duration
+
+	warnAfter int // 0 = unparsedWarnAfter
+	// per-open line counts, touched only by the run goroutine
+	read, valid  int
+	formatWarned bool
 
 	wg sync.WaitGroup
 }
@@ -76,6 +87,7 @@ func (t *Tailer) run(ctx context.Context) {
 				}
 			} else {
 				warned = false
+				t.resetCounts()
 				f, rd, offset = nf, bufio.NewReaderSize(nf, 64<<10), 0
 				if first {
 					if end, err := f.Seek(0, io.SeekEnd); err == nil {
@@ -114,11 +126,38 @@ func (t *Tailer) drain(f *os.File, rd *bufio.Reader, offset int64, partial []byt
 			}
 			return offset, partial
 		}
-		if hit, ok := ParseLogLineFormat(partial, t.format); ok {
+		hit, st := parseLogLineFormatStage(partial, t.format)
+		switch st {
+		case lineKept:
 			t.rec.Record(hit)
+			t.valid++
+			t.read++
+		case lineFiltered:
+			t.valid++
+			t.read++
+		case lineUnparsed:
+			t.read++
 		}
+		t.checkFormat()
 		partial = partial[:0]
 	}
+}
+
+func (t *Tailer) resetCounts() { t.read, t.valid, t.formatWarned = 0, 0, false }
+
+// checkFormat warns once per open when warnAfter lines were read and none was in a
+// supported format. Lines that parse but are filtered count as valid.
+func (t *Tailer) checkFormat() {
+	n := t.warnAfter
+	if n <= 0 {
+		n = unparsedWarnAfter
+	}
+	if t.formatWarned || t.valid > 0 || t.read < n {
+		return
+	}
+	t.formatWarned = true
+	t.logger.Warn(fmt.Sprintf("agent log tail: %s: %d lines read, %d skipped (no supported format); see access-log ingest docs", t.path, t.read, t.read),
+		slog.String("path", t.path), slog.String("format", t.format.String()))
 }
 
 // rotated handles truncation (size below our offset: restart at the top) and
@@ -141,6 +180,7 @@ func (t *Tailer) rotated(f *os.File, rd *bufio.Reader, partial []byte, offset *i
 		if _, err := f.Seek(0, io.SeekStart); err == nil {
 			rd.Reset(f)
 			*offset = 0
+			t.resetCounts()
 			return f, rd, nil
 		}
 	}

@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -55,8 +56,37 @@ const combinedTimeLayout = "02/Jan/2006:15:04:05 -0700"
 // It returns the raw fields; the common tail in logparse.go applies the /media/,
 // status and window rules. Lines without the referer and user agent fields
 // (Apache `common`) are rejected.
+//
+// It also reads Apache vhost_combined (`%v:%p` first, Debian other_vhosts_access.log):
+// only when the line does not parse as combined, a leading host:port token is
+// dropped and the rest is parsed again. The vhost is ignored.
 func parseCombined(line []byte) (RawHit, bool) {
 	s := string(line) // copy: the tailer reuses its buffer
+	if h, ok := parseCombinedFields(s); ok {
+		return h, true
+	}
+	vhost, rest, ok := cutToken(s)
+	if !ok || !isVhostPort(vhost) {
+		return RawHit{}, false
+	}
+	return parseCombinedFields(rest)
+}
+
+// isVhostPort reports whether tok looks like %v:%p: a non-empty name, a colon and a
+// port 1..65535, and not a bare IP address (a plain IPv6 client is not a vhost).
+func isVhostPort(tok string) bool {
+	if _, err := netip.ParseAddr(tok); err == nil {
+		return false
+	}
+	i := strings.LastIndexByte(tok, ':')
+	if i <= 0 || i == len(tok)-1 {
+		return false
+	}
+	p, err := strconv.Atoi(tok[i+1:])
+	return err == nil && p >= 1 && p <= 65535
+}
+
+func parseCombinedFields(s string) (RawHit, bool) {
 	host, s, ok := cutToken(s)
 	if !ok {
 		return RawHit{}, false

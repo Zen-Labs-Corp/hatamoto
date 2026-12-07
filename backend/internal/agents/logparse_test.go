@@ -224,9 +224,12 @@ func TestParseCombinedFixturesEndToEnd(t *testing.T) {
 		t.Fatalf("nginx hit: %+v", h)
 	}
 	apache := parseLogFixtureFormat(t, "apache-combined.log", LogFormatCombined)
-	// common, "-" request and garbage lines are dropped
-	if len(apache) != 1 {
-		t.Fatalf("apache: want 1 hit, got %d: %+v", len(apache), apache)
+	// common, "-" request and garbage lines are dropped; the three vhost_combined lines are kept
+	if len(apache) != 4 {
+		t.Fatalf("apache: want 4 hits, got %d: %+v", len(apache), apache)
+	}
+	if apache[1].IP != "203.0.113.9" {
+		t.Fatalf("vhost hit must carry the client, not the vhost: %+v", apache[1])
 	}
 	if a := apache[0]; a.IP != "2001:db8::1" || a.Bytes != 0 || a.UA != `ClaudeBot/1.0 "quoted" back\slash` || a.Source != SourceLog {
 		t.Fatalf("apache hit: %+v", a)
