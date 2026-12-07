@@ -17,6 +17,7 @@ In this guide you sign in to the admin, the private part of your site where you 
 
 ### Sign in
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Run `hatamoto admin-url` on the server, or ask whoever runs it. It prints the full link when your site address is set. Otherwise it prints only the path, so put your site address in front, for example `https://example.com/k7qm-x2rf-9tdc`. If you are not signed in, the sign-in page opens at `<admin>/login`.

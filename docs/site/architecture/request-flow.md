@@ -10,6 +10,7 @@ This page describes every stage a request passes through inside the server, with
 
 Every request enters the same `http.Server` and the same `ServeMux`. The mux is built once at boot, so there is no router state to lock on the request path. Dynamic behaviour (which content lives at which URL, which plugin owns `/p/forms/...`) is decided inside a small number of fixed catch-all handlers.
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 ```text

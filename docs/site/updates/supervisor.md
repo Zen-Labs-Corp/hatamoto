@@ -40,6 +40,7 @@ So upgrading the image or the package always takes effect, and re-pointing `curr
 
 `hatamoto update apply` (or the agent) verifies the release, stages it in `releases/<version>`, records a pending switch in `state.json` and signals the supervisor with SIGHUP. The supervisor stops the old child, starts the new one and gates it.
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 The gate has three parts:

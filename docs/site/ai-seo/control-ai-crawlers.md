@@ -17,6 +17,7 @@ A **crawler** is a program that fetches web pages automatically, for a search en
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. In the admin, open **AI analytics** in the sidebar, then the **Crawlers** tab, then **Robots policy** (`<admin>/analytics/crawlers?tab=robots`).

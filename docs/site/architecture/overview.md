@@ -19,6 +19,7 @@ The commands below assume the systemd layout: the program at `/opt/hatamoto/bin/
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Open a shell as the service user, with the service's settings loaded. Commands that read the database need `DATABASE_URL` from the settings file, and the data directory must match the service's:

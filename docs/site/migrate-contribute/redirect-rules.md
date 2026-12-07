@@ -8,6 +8,7 @@ This page is the full reference for redirects: where rules live, the order the s
 
 ## Overview
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 Redirects are data, not code. They live in the `hatamoto_redirects` table and are managed in the admin at Settings, Redirects (`<admin>/settings/redirects`, owners and editors) or with `hatamoto redirect list|create|delete`. Hatamoto ships only generic URL handling (a trailing slash is ignored) plus, when you switch it on, the built-in WordPress families described below. Everything site-specific, such as retired pages, renamed slugs and archive consolidation, is a row you control.

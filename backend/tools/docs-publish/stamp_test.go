@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func stamped(t *testing.T, a string, root string) []Page {
 	t.Helper()
@@ -66,5 +69,53 @@ func TestStampHashSeesNextTargets(t *testing.T) {
 	}
 	if first, second := hashOf("b.md", "index.md"), hashOf("b.md", "index.md"); first != second {
 		t.Error("hash must be stable")
+	}
+}
+
+func TestStampHashSeesSourcePath(t *testing.T) {
+	t.Parallel()
+	p := Page{Section: "s", Slug: "a", Hash: "file"}
+	q := p
+	q.SourcePath = "docs/site/s/a.md"
+	if stampHash(converterVersion, p, "/docs/s", "<p>x</p>") == stampHash(converterVersion, q, "/docs/s", "<p>x</p>") {
+		t.Fatal("the source path must be part of the stamp hash")
+	}
+	if converterVersion != "1" {
+		t.Fatalf("converterVersion = %q, adding the source path must not bump it", converterVersion)
+	}
+}
+
+func TestLoadStampedHashCoversSourcePath(t *testing.T) {
+	t.Parallel()
+	root := site(t, baseFiles())
+	base := filepath.Dir(root)
+	pages, m, err := loadStamped(root, env(map[string]string{baseDirEnv: base}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel, err := filepath.Rel(base, filepath.Join(root, "a", "one.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p Page
+	for _, q := range pages {
+		if q.Section == "a" && q.Slug == "one" {
+			p = q
+		}
+	}
+	if want := filepath.ToSlash(rel); p.SourcePath != want {
+		t.Fatalf("SourcePath = %q, want %q", p.SourcePath, want)
+	}
+	// Recompute the hash from the unstamped file hash with an empty SourcePath:
+	// stamping before SetSourcePaths would have produced exactly that.
+	raw, _, err := LoadSite(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	StampHashes(raw, m)
+	for _, q := range raw {
+		if q.Section == "a" && q.Slug == "one" && q.Hash == p.Hash {
+			t.Fatal("hash ignores SourcePath: StampHashes ran before SetSourcePaths")
+		}
 	}
 }

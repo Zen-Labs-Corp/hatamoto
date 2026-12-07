@@ -8,6 +8,7 @@ This page lists everything the WordPress importer does: the `hatamoto import wor
 
 ## Overview
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 There are two front doors to the importer: the admin wizard at `<admin>/settings/import/wordpress` (owners only) and the `hatamoto import wordpress` command. Both run the same engine, so a scan, an import and a re-sync behave the same way. Only one import runs at a time per site; the wizard and the command share the lock, and a second start fails with a message that one is already running.

@@ -61,6 +61,7 @@ hatamoto plugin pack ./myplugin --key mykey.key
 
 ## Trust
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 The server trusts the Hatamoto first-party key (built in, so the first-party plugins install with one click) and the keys listed in `HATAMOTO_TRUSTED_KEYS`: base64 public keys separated by commas or spaces. Install checks, in order:

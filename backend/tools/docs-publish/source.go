@@ -27,6 +27,7 @@ type Page struct {
 	Description string
 	Body        string   // markdown without front matter
 	Path        string   // path of the file as read, for messages
+	SourcePath  string   // repo-relative slashed path, stored as the source_path attribute
 	Hash        string   // sha256 of the file bytes, hex
 	BodyLine    int      // line number of the first body line in the file
 	Next        []string // relative .md targets of the Next steps block (guides only)

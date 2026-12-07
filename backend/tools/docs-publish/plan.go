@@ -151,7 +151,7 @@ func Apply(ctx context.Context, c *Client, schemaID string, plan []Action, rende
 			if err != nil {
 				return ids, fmt.Errorf("%s: %w", p.Path, err)
 			}
-			attrs := DocAttributes{Content: html, Description: p.Description, NavTitle: p.NavTitle, SourceHash: p.Hash}
+			attrs := DocAttributes{Content: html, Description: p.Description, NavTitle: p.NavTitle, SourceHash: p.Hash, SourcePath: p.SourcePath}
 			if a.Kind == KindCreate {
 				parentID := ids[a.Parent]
 				if a.Parent != "" && parentID == "" {

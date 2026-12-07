@@ -74,6 +74,7 @@ Each install has a random 32-byte id in `$HATAMOTO_DATA/install_id` (mode 0600).
 | `notify` | Check the manifest and report the newest release in your rollout. Nothing else is fetched and nothing is installed. |
 | `off` | No network call at all. Owners see a banner in the admin once updates have been off for 90 days or more. |
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 These are stored in one row of `hatamoto_update_settings`. Replicas that share a database share that row, while each replica still updates its own binaries. Edit them in **Settings > Updates** (`<admin>/settings/updates`, owners only) or with `hatamoto update pin`.

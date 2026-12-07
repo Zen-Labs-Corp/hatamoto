@@ -17,6 +17,7 @@ In this guide you invite a colleague to the admin and create a key that lets a p
 
 ### Invite a person
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Open **Settings > Users** (`<admin>/settings/users`) and press **Invite user**.

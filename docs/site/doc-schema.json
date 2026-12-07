@@ -8,7 +8,8 @@
       "content": {"type": "string", "title": "Content", "x-hm-field": "richtext"},
       "description": {"type": "string", "title": "Description"},
       "nav_title": {"type": "string", "title": "Navigation title"},
-      "source_hash": {"type": "string", "title": "Source hash"}
+      "source_hash": {"type": "string", "title": "Source hash"},
+      "source_path": {"type": "string", "title": "Source path", "x-hm-field": "plaintext"}
     }
   },
   "settings": {

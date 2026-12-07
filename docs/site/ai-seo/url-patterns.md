@@ -10,6 +10,7 @@ This page lists how Hatamoto decides the public address of every entity: the pat
 
 Where an entity lives on the public site is data, not code. Every content type (entity schema) can carry a `settings` object that says at which URL its entities are served, which sitemap group lists them, and which other type slugs count as the same content. With empty settings, the built-in defaults apply.
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 The same pattern drives canonical URLs, breadcrumbs, [JSON-LD](json-ld.md), the [sitemaps](sitemaps.md), the renderer's path resolution and the "view on site" links in the admin. An owner edits it at **Settings > Entity types** (`<admin>/settings/types`), in the **Addresses and search** card of a type, or through the schema API.

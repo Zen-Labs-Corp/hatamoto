@@ -5,6 +5,7 @@ import (
 	"html"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Convert renders the documentation markdown subset to HTML that only holds
@@ -14,8 +15,8 @@ import (
 // leaves such links alone.
 //
 // Supported: ##, ### and #### headings, paragraphs, bullet and numbered lists
-// (nested by indentation), fenced code, inline code, bold, italic, links,
-// images, blockquotes, pipe tables and rules. Anything else (raw HTML, h1,
+// (nested by indentation), fenced code (optional language and title="file"), inline code, bold, italic, links,
+// images, blockquotes, callouts (> [!NOTE]), pipe tables and rules. Anything else (raw HTML, h1,
 // indented code, unknown link schemes) is an error
 // that names the line within the body; nothing is passed through.
 func Convert(md string, linkFor func(href string) (string, error)) (string, error) {
@@ -36,10 +37,25 @@ var (
 	headingRe   = regexp.MustCompile(`^(#{1,6})[ \t]+(.*\S)[ \t]*$`)
 	ruleRe      = regexp.MustCompile(`^(-{3,}|\*{3,}|_{3,})[ \t]*$`)
 	listRe      = regexp.MustCompile(`^( *)([-*+]|\d{1,9}\.)[ \t]+(.*)$`)
-	fenceOpenRe = regexp.MustCompile("^(```|~~~)[ \t]*([A-Za-z0-9_+.-]*)[ \t]*$")
+	fenceOpenRe = regexp.MustCompile("^(```|~~~)[ \t]*(?:([A-Za-z0-9_+.-]+)(?:[ \t]+title=\"([^\"]*)\")?|title=\"([^\"]*)\")?[ \t]*$")
+	calloutRe   = regexp.MustCompile(`^\[!([^\]]*)\][ \t]*(.*)$`)
 	tableSepRe  = regexp.MustCompile(`^\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$`)
 	rawHTMLRe   = regexp.MustCompile(`<[A-Za-z/!?]`)
 	schemeRe    = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
+)
+
+type calloutKind struct{ class, title string }
+
+var calloutKinds = map[string]calloutKind{
+	"NOTE":    {"note", "Note"},
+	"TIP":     {"tip", "Tip"},
+	"WARNING": {"warning", "Warning"},
+	"CAUTION": {"danger", "Caution"},
+}
+
+const (
+	maxFenceTitle = 120
+	fenceTitleMsg = `code fence title must be title="text" (1 to 120 characters, no quotes inside)`
 )
 
 func lineErr(n int, format string, a ...any) error {
@@ -62,6 +78,9 @@ func (c *converter) blocks(b *strings.Builder, lines []string, base int) error {
 			}
 			i = next
 		case strings.HasPrefix(trim, "```") || strings.HasPrefix(trim, "~~~"):
+			if strings.Contains(trim, "title=") {
+				return lineErr(n, fenceTitleMsg)
+			}
 			return lineErr(n, "unsupported code fence %q: use a plain fence with an optional language word", trim)
 		case strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "    ") && !listRe.MatchString(line):
 			return lineErr(n, "indented code blocks are not supported, use a fenced block")
@@ -121,9 +140,16 @@ func (c *converter) heading(b *strings.Builder, level int, text string, n int) e
 func (c *converter) fence(b *strings.Builder, lines []string, start, base int) (int, error) {
 	open := strings.TrimSpace(lines[start])
 	m := fenceOpenRe.FindStringSubmatch(open)
-	marker, lang := m[1], m[2]
+	marker, lang, title := m[1], m[2], m[3]+m[4]
+	hasTitle := strings.Contains(m[0], `title="`)
+	if hasTitle && (strings.TrimSpace(title) == "" || utf8.RuneCountInString(title) > maxFenceTitle) {
+		return 0, lineErr(base+start+1, fenceTitleMsg)
+	}
 	for j := start + 1; j < len(lines); j++ {
 		if strings.TrimSpace(lines[j]) == marker {
+			if hasTitle {
+				b.WriteString("<figure class=\"hm-code\">\n<figcaption class=\"hm-code__title\">" + html.EscapeString(title) + "</figcaption>\n")
+			}
 			if lang != "" {
 				fmt.Fprintf(b, "<pre><code class=\"language-%s\">", html.EscapeString(lang))
 			} else {
@@ -131,6 +157,9 @@ func (c *converter) fence(b *strings.Builder, lines []string, start, base int) (
 			}
 			b.WriteString(html.EscapeString(strings.Join(lines[start+1:j], "\n")))
 			b.WriteString("</code></pre>\n")
+			if hasTitle {
+				b.WriteString("</figure>\n")
+			}
 			return j + 1, nil
 		}
 	}
@@ -143,6 +172,24 @@ func (c *converter) quote(b *strings.Builder, lines []string, start, base int) (
 	for ; j < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[j]), ">"); j++ {
 		t := strings.TrimPrefix(strings.TrimSpace(lines[j]), ">")
 		inner = append(inner, strings.TrimPrefix(t, " "))
+	}
+	if m := calloutRe.FindStringSubmatch(strings.TrimSpace(inner[0])); m != nil {
+		n := base + start + 1
+		k, ok := calloutKinds[m[1]]
+		switch {
+		case !ok:
+			return 0, lineErr(n, "unknown callout type %q (use NOTE, TIP, WARNING or CAUTION)", m[1])
+		case m[2] != "":
+			return 0, lineErr(n, "callout marker [!%s] must be alone on its line: put the text on the next > line", m[1])
+		case strings.TrimSpace(strings.Join(inner[1:], "")) == "":
+			return 0, lineErr(n, "callout [!%s] is empty", m[1])
+		}
+		fmt.Fprintf(b, "<div class=\"hm-callout hm-callout--%s\">\n<p class=\"hm-callout__title\">%s</p>\n", k.class, k.title)
+		if err := c.blocks(b, inner[1:], base+start+1); err != nil {
+			return 0, err
+		}
+		b.WriteString("</div>\n")
+		return j, nil
 	}
 	b.WriteString("<blockquote>\n")
 	if err := c.blocks(b, inner, base+start); err != nil {

@@ -43,6 +43,7 @@ Hatamoto styles pages with **design tokens**, named values such as a colour or a
 
 ### Let the site owner choose
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. In the admin, open **Theme > Colours and fonts** (`<admin>/theme/colours`). The owner sets the brand, background and text colours, the body and heading fonts and the three corner sizes here, then chooses **Save colours and fonts**.

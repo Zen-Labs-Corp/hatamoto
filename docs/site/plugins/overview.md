@@ -14,6 +14,7 @@ A plugin adds a feature to your site without changing the server: a tracking tag
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Open **Plugins** in the admin (`<admin>/plugins`). This is where an owner installs, updates and removes plugins. Each installed plugin has a **Settings** tab and a **Permissions** tab. A **permission** is a right the owner grants a plugin. The **Available plugins** card lists the plugins in the **registry**, a place to publish and download plugins, and **Upload package** installs a file you made yourself.

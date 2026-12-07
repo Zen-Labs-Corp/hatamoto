@@ -23,6 +23,7 @@ The server's instructions to the agent read: "Hatamoto CMS. Create drafts with e
 
 ## Keys
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 An API key is a secret string a program uses to act on your site. You create one in three ways:

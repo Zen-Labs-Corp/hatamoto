@@ -36,6 +36,8 @@ func TestLintContentRejects(t *testing.T) {
 		{"same page anchor", "## One\n\n[x](#two)\n", "", "#two"},
 		{"reserved id is skipped", "[x](b.md#toc)\n", "## TOC\n", "s/b.md#toc"},
 		{"raw html", "<kbd>x</kbd>\n", "", "s/a.md"},
+		{"unknown callout", "> [!FOO]\n> x\n", "", `s/a.md: line 1: unknown callout type "FOO"`},
+		{"bad fence title", "```go title=x\nx\n```\n", "", "s/a.md: line 1: code fence title must be"},
 	}
 	for _, c := range cases {
 		pages, m := contentSite(c.a, c.b)
@@ -111,5 +113,19 @@ func TestLintContentAcceptsBlocksInListItems(t *testing.T) {
 	pages, m := contentSite("1. Run:\n\n   ```bash\n   make x\n   ```\n2. See:\n\n   | A |\n   |---|\n   | 1 |\n", "## B\n")
 	if errs := LintContent(pages, m); len(errs) != 0 {
 		t.Fatal(errs)
+	}
+}
+
+func TestRunLintReportsCalloutBodyLine(t *testing.T) {
+	t.Parallel()
+	files := baseFiles()
+	// Body lines of goodFM: "", "## Body", "", "text"; the appended blank is line 5, the marker line 6.
+	files["a/one.md"] = goodFM + "\n> [!FOO]\n> x\n"
+	var out, errb strings.Builder
+	if code := run([]string{"--lint", "--root", site(t, files)}, env(nil), &out, &errb); code != exitFail {
+		t.Fatalf("code %d, want %d: %s", code, exitFail, errb.String())
+	}
+	if !strings.Contains(errb.String(), `line 6: unknown callout type "FOO"`) || !strings.Contains(errb.String(), "1 lint error(s)") {
+		t.Fatal(errb.String())
 	}
 }

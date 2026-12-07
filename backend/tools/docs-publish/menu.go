@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"fmt"
 	"io"
 )
@@ -173,18 +174,28 @@ const docSchemaSlug = "doc"
 
 // WarnSectionPages prints a warning when the doc type does not have
 // section_pages on: /docs would then show the doc archive listing instead of
-// the landing page entity. It is best effort. A key that cannot read the
+// the landing page entity. It also warns when the schema lists its properties
+// and source_path is not one of them. Both come from one schemas_get call. It
+// is best effort. A key that cannot read the
 // schema, or an answer that cannot be parsed, prints nothing.
 func WarnSectionPages(ctx context.Context, m *MCP, out io.Writer) {
 	var sc struct {
 		Settings struct {
 			SectionPages bool `json:"section_pages"`
 		} `json:"settings"`
+		Schema *struct {
+			Properties map[string]jsontext.Value `json:"properties"`
+		} `json:"schema"`
 	}
 	if err := m.Call(ctx, "schemas_get", map[string]string{"slug": docSchemaSlug}, &sc); err != nil {
 		return
 	}
 	if !sc.Settings.SectionPages {
 		fmt.Fprintln(out, "warning: the doc type does not have section pages turned on, so /docs will show the doc archive listing instead of the landing page. Add \"section_pages\": true to the doc type settings (see docs/site/README.md)")
+	}
+	if sc.Schema != nil && sc.Schema.Properties != nil {
+		if _, ok := sc.Schema.Properties["source_path"]; !ok {
+			fmt.Fprintln(out, "warning: the doc type has no source_path property, so pages store it but the admin does not show it. Add \"source_path\": {\"type\": \"string\"} to the doc type schema (see docs/site/README.md, Owner bootstrap)")
+		}
 	}
 }

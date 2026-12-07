@@ -136,6 +136,7 @@ psql "$DATABASE_URL" -c "SELECT day, kind, key, count FROM hatamoto_analytics_da
 
 ## The admin screens
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 **Analytics** in the sidebar has six sections: **Overview**, **Content**, **Crawlers** (`<admin>/analytics/crawlers`), **Google** (`<admin>/analytics/google`), **Referrals** (`<admin>/analytics/referrals`) and **Health**. Every view except **Robots policy** has a date range, the last 30 days by default and at most 366 days.

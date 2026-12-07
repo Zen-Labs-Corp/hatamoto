@@ -14,6 +14,7 @@ A manifest may declare a page of its own:
 "ui": {"title": "Leads", "entry": "index.html", "roles": ["owner", "editor"]}
 ```
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 `ui/<entry>` (default `ui/index.html`) is the plugin's own first tab at `<admin>/plugins/<name>/app`, labelled `ui.title` (the plugin name when empty), for the listed roles (owner only by default), once the plugin is loaded. It is full width and grows with its content, and Settings keeps only the settings form. A plugin cannot add sidebar or menu entries. The old `<admin>/plugins/<name>/ui` address redirects to the screen.
@@ -54,6 +55,7 @@ The bridge is `postMessage` to the admin page, which relays to `POST <admin>/plu
 
 A route body that is not valid UTF-8 comes back base64-encoded, with `encoding: "base64"`. The bridge is rate limited per user and plugin (30 calls per second, burst 60, then HTTP 429). The page cannot read the user, the session, the CSRF token or other plugins. It serves only the first document loaded in the frame, and every request carries a per-load nonce. If the page navigates the frame elsewhere, or reloads itself, the host stops relaying and blanks the frame (the document URL carries a one-time ticket that the admin minted for your session, so it loads once). Scripts, styles and images need no ticket.
 
+> [!WARNING]
 > **Residual risk.** A sandboxed frame can still navigate itself once, so a plugin page can leak what it can read (what the bridge returned to it) through that navigation. The policy cannot stop it. Install only plugins you trust with what their page can see.
 
 The Search Console plugin ships a `ui/` page built this way: see its [`ui/app.js`](https://github.com/Zen-Labs-Corp/hatamoto-first-party/blob/main/plugins/searchconsole/ui/app.js) for working bridge code.

@@ -19,6 +19,7 @@ In this guide you put a reverse proxy in front of Hatamoto so visitors reach you
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Set up your server with its page: [Caddy](reverse-proxy-caddy.md), [nginx](reverse-proxy-nginx.md) or [Apache 2.4](reverse-proxy-apache.md). Pages, the admin (`<admin>`), `/api/*`, `/media/*`, `/health`, `robots.txt`, sitemaps, `llms.txt`, theme files and site icons all come from the same process, so no path rules are needed. Each file sets `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`, which is what Hatamoto reads.

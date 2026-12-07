@@ -8,6 +8,7 @@ This page states what the Hatamoto admin aims for, how that is tested and where 
 
 ## Overview
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 | | |

@@ -271,3 +271,94 @@ func TestOrphansListsPublishedUnplannedEntities(t *testing.T) {
 		t.Fatalf("output %q", b.String())
 	}
 }
+
+func TestBuildPlanUpdatesWhenSourcePathAdded(t *testing.T) {
+	t.Parallel()
+	stamp := func(withPath bool) []Page {
+		pages := testPages("v1")
+		for i := range pages {
+			if withPath {
+				pages[i].SourcePath = "docs/site/" + Key(pages[i]) + ".md"
+			}
+			pages[i].Hash = stampHash(converterVersion, pages[i], "/docs", "<p>x</p>")
+		}
+		return pages
+	}
+	existingFor := func(pages []Page) []Existing {
+		return []Existing{
+			{ID: "L", Slug: "docs", Status: "published", SourceHash: pages[0].Hash},
+			{ID: "A", Slug: "a", Status: "published", SourceHash: pages[1].Hash},
+			{ID: "1", ParentID: "A", Slug: "one", Status: "published", SourceHash: pages[2].Hash},
+			{ID: "2", ParentID: "A", Slug: "two", Status: "published", SourceHash: pages[3].Hash},
+			{ID: "B", Slug: "b", Status: "published", SourceHash: pages[4].Hash},
+			{ID: "3", ParentID: "B", Slug: "three", Status: "published", SourceHash: pages[5].Hash},
+		}
+	}
+	old, now := stamp(false), stamp(true)
+	for _, a := range BuildPlan(now, testSections, existingFor(old)) {
+		if a.Kind != KindUpdate {
+			t.Errorf("%s: kind %s, want %s for an entity stamped without source_path", Key(*a.Page), a.Kind, KindUpdate)
+		}
+	}
+	for _, a := range BuildPlan(now, testSections, existingFor(now)) {
+		if a.Kind != KindSkip {
+			t.Errorf("%s: kind %s, want %s for an unchanged tree", Key(*a.Page), a.Kind, KindSkip)
+		}
+	}
+}
+
+func TestApplyWritesSourcePath(t *testing.T) {
+	t.Parallel()
+	f := newFakeSite(t)
+	c := f.client()
+	ctx := context.Background()
+	withPaths := func(hash string) []Page {
+		pages := testPages(hash)
+		for i := range pages {
+			pages[i].SourcePath = "docs/site/" + Key(pages[i]) + ".md"
+		}
+		return pages
+	}
+	if _, err := Apply(ctx, c, fakeSchema, BuildPlan(withPaths("v1"), testSections, nil), render); err != nil {
+		t.Fatal(err)
+	}
+	es, err := c.ListEntities(ctx, fakeSchema, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(es) != 6 {
+		t.Fatalf("got %d entities, want 6", len(es))
+	}
+	for _, e := range es {
+		want := "docs/site/" + e.Slug + ".md"
+		switch e.Slug {
+		case "one", "two":
+			want = "docs/site/a/" + e.Slug + ".md"
+		case "three":
+			want = "docs/site/b/three.md"
+		}
+		if e.SourcePath() != want {
+			t.Errorf("%s: source_path = %q, want %q", e.Slug, e.SourcePath(), want)
+		}
+	}
+
+	pages := withPaths("v1")
+	pages[2].Hash = "changed"
+	pages[2].SourcePath = "docs/site/moved/one.md"
+	if _, err := Apply(ctx, c, fakeSchema, BuildPlan(pages, testSections, ToExisting(es)), render); err != nil {
+		t.Fatal(err)
+	}
+	es, _ = c.ListEntities(ctx, fakeSchema, "")
+	found := false
+	for _, e := range es {
+		if e.Slug == "one" {
+			found = true
+			if e.SourcePath() != "docs/site/moved/one.md" {
+				t.Errorf("updated source_path = %q", e.SourcePath())
+			}
+		}
+	}
+	if !found {
+		t.Fatal("entity one missing")
+	}
+}

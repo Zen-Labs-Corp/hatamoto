@@ -16,6 +16,7 @@ In this guide you create a piece of content, save it as a draft, publish it and 
 
 ### Create a draft
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Open **Content** in the sidebar (`<admin>/entities`). Hatamoto calls every piece of content an **entity**: a page, a post, a person or any other item. The list shows them all, newest change first.

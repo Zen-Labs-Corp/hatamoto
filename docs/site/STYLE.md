@@ -361,11 +361,13 @@ These terms are fine in guides once glossed.
 - No em or en dashes. Use a comma, a colon, parentheses or a new sentence. Write ranges as "1 to 5".
 - Sentence case for titles and headings. Headings are short and specific: "Find the setup code", not "Setup".
 - Name screens and buttons as they appear, in bold. Write a path through the admin with `>`: **Settings > Redirects**. Give the address too when it helps: `<admin>/settings/redirects`.
-- Write the admin address as `<admin>/...` inside a code span, never as `/admin`: every install has its own private address. Never put `<admin>` outside a code span, because Markdown reads it as an HTML tag and it disappears. Add one blockquote callout on the first page use, before the first address, with this text:
+- Write the admin address as `<admin>/...` inside a code span, never as `/admin`: every install has its own private address. Never put `<admin>` outside a code span, because Markdown reads it as an HTML tag and it disappears. Add one note callout on the first page use, before the first address, with this text:
 
+  > [!NOTE]
   > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
   The old `/admin` stays only where it is the subject: the "Old admin addresses" redirect tables, the `--admin-url` flag of `backup restore`, checks that pin `HATAMOTO_ADMIN_PATH=/admin` (the n-1 smoke set, QA), source paths such as `internal/admin`, and relative links to `admin/*.md` pages.
+- Use a callout for one idea the reader must not miss, and do not stack callouts. Note: context the reader may need. Tip: a faster or better way. Warning: a step that can break something or lose data. Caution: irreversible or security-relevant. The title of a code block is a file name, for example `title="theme.json"`.
 - Hosts and emails use `example.com`: `https://example.com`, `you@example.com`. Example paths have no language or region segment: `/blog/hello`, not `/en/blog/hello`. The exception is a page about locales, where a prefix such as `/fr/about` is the subject.
 - No internal slice, phase or ticket labels, and none of the words the repository's neutral check bans (`scripts/check-neutral.sh`). The lint catches both.
 - Do not promise what the code does not do, and do not describe plans or future features.
@@ -398,8 +400,8 @@ The tool rejects anything else with a line number (`README.md` has the full rule
 - The body starts at `##`. No `#` heading in the body; the title is the h1. Headings `##` to `####` only.
 - Paragraphs, bold, italic, inline code, links, images with an `https` or relative source.
 - Bullet and numbered lists, nested by two-space indentation.
-- Fenced code blocks. No indented code blocks.
-- Pipe tables, blockquotes, horizontal rules.
+- Fenced code blocks with an optional language and an optional `title="file"`. No indented code blocks.
+- Pipe tables, blockquotes, callouts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!CAUTION]`), horizontal rules.
 - No raw HTML of any kind, no footnotes, no definition lists.
 - Heading ids are added when the page is rendered, from the heading text. The ids `toc`, `top` and `main-content` are taken by the layout, so do not use a heading whose text would become one of them.
 

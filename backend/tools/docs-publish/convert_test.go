@@ -51,6 +51,49 @@ func TestConvertBlocks(t *testing.T) {
 	}
 }
 
+func TestConvertCallout(t *testing.T) {
+	t.Parallel()
+	for _, k := range [][3]string{{"NOTE", "note", "Note"}, {"TIP", "tip", "Tip"}, {"WARNING", "warning", "Warning"}, {"CAUTION", "danger", "Caution"}} {
+		want := "<div class=\"hm-callout hm-callout--" + k[1] + "\">\n<p class=\"hm-callout__title\">" + k[2] + "</p>\n<p>body</p>\n</div>\n"
+		if got := conv(t, "> [!"+k[0]+"]\n> body"); got != want {
+			t.Errorf("%s:\n got %q\nwant %q", k[0], got, want)
+		}
+	}
+	if got, want := conv(t, ">[!NOTE]\n>body"), "<div class=\"hm-callout hm-callout--note\">\n<p class=\"hm-callout__title\">Note</p>\n<p>body</p>\n</div>\n"; got != want {
+		t.Errorf("no space:\n got %q\nwant %q", got, want)
+	}
+	got := conv(t, "> [!TIP]\n> - a\n> - b\n>\n> use `x` and [l](#f)\n>\n> ```sh\n> ls\n> ```")
+	for _, frag := range []string{
+		"<div class=\"hm-callout hm-callout--tip\">\n",
+		"<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n",
+		"<code>x</code>",
+		`<a href="#f">l</a>`,
+		"<pre><code class=\"language-sh\">ls</code></pre>\n",
+	} {
+		if !strings.Contains(got, frag) {
+			t.Errorf("missing %q in %q", frag, got)
+		}
+	}
+	if !strings.HasSuffix(got, "</pre>\n</div>\n") {
+		t.Errorf("div not closed after content: %q", got)
+	}
+}
+
+func TestConvertCodeTitle(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct{ in, want string }{
+		"lang and title": {"```bash title=\"install.sh\"\necho hi\n```", "<figure class=\"hm-code\">\n<figcaption class=\"hm-code__title\">install.sh</figcaption>\n<pre><code class=\"language-bash\">echo hi</code></pre>\n</figure>\n"},
+		"title only":     {"```title=\"x\"\ny\n```", "<figure class=\"hm-code\">\n<figcaption class=\"hm-code__title\">x</figcaption>\n<pre><code>y</code></pre>\n</figure>\n"},
+		"tilde escaped":  {"~~~go title=\"a & <b>\"\nz\n~~~", "<figure class=\"hm-code\">\n<figcaption class=\"hm-code__title\">a &amp; &lt;b&gt;</figcaption>\n<pre><code class=\"language-go\">z</code></pre>\n</figure>\n"},
+		"title as lang":  {"```title\nz\n```", "<pre><code class=\"language-title\">z</code></pre>\n"},
+	}
+	for name, tc := range cases {
+		if got := conv(t, tc.in); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", name, got, tc.want)
+		}
+	}
+}
+
 func TestConvertLinks(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
@@ -82,21 +125,33 @@ func TestConvertLeavesMdLinksWithoutResolver(t *testing.T) {
 func TestConvertErrors(t *testing.T) {
 	t.Parallel()
 	cases := map[string]struct{ in, sub string }{
-		"h1":               {"para\n\n# Title", "line 3: h1"},
-		"h5":               {"##### x", "line 1: headings deeper"},
-		"raw block html":   {"ok\n\n<div>x</div>", "line 3: raw HTML"},
-		"raw inline html":  {"a <b>bold</b>", "line 1: raw HTML"},
-		"html comment":     {"a <!-- c -->", "raw HTML"},
-		"indented code":    {"para\n\n    code", "line 3: indented code"},
-		"unclosed fence":   {"x\n```go\ncode", "line 2: code fence is never closed"},
-		"odd fence":        {"```go title=x\ncode\n```", "unsupported code fence"},
-		"unclosed code":    {"a `b", "unclosed inline code"},
-		"js link":          {"[x](javascript:alert(1))", "scheme"},
-		"data image":       {"![x](data:image/png;base64,AAAA)", "image scheme"},
-		"http image":       {"![x](http://example.com/a.png)", "image scheme"},
-		"ragged table row": {"| A | B |\n|---|---|\n| 1 |", "line 3: table row"},
-		"error in quote":   {"x\n\n> a\n> <i>b</i>", "line 3"},
-		"error in list":    {"- a\n- <i>b</i>", "line 2"},
+		"h1":                {"para\n\n# Title", "line 3: h1"},
+		"h5":                {"##### x", "line 1: headings deeper"},
+		"raw block html":    {"ok\n\n<div>x</div>", "line 3: raw HTML"},
+		"raw inline html":   {"a <b>bold</b>", "line 1: raw HTML"},
+		"html comment":      {"a <!-- c -->", "raw HTML"},
+		"indented code":     {"para\n\n    code", "line 3: indented code"},
+		"unclosed fence":    {"x\n```go\ncode", "line 2: code fence is never closed"},
+		"odd fence":         {"```go {x}\ncode\n```", "unsupported code fence"},
+		"unquoted title":    {"```go title=x\ncode\n```", "code fence title must be"},
+		"empty title":       {"```go title=\"\"\ncode\n```", "code fence title must be"},
+		"blank title":       {"```go title=\"  \"\ncode\n```", "code fence title must be"},
+		"long title":        {"```go title=\"" + strings.Repeat("a", 121) + "\"\ncode\n```", "code fence title must be"},
+		"glued title":       {"```bashtitle=\"x\"\ncode\n```", "code fence title must be"},
+		"quote in title":    {"```go title=\"a\"b\"\ncode\n```", "code fence title must be"},
+		"unclosed code":     {"a `b", "unclosed inline code"},
+		"js link":           {"[x](javascript:alert(1))", "scheme"},
+		"data image":        {"![x](data:image/png;base64,AAAA)", "image scheme"},
+		"http image":        {"![x](http://example.com/a.png)", "image scheme"},
+		"ragged table row":  {"| A | B |\n|---|---|\n| 1 |", "line 3: table row"},
+		"error in quote":    {"x\n\n> a\n> <i>b</i>", "line 3"},
+		"unknown callout":   {"> [!FOO]\n> x", `line 1: unknown callout type "FOO"`},
+		"lowercase callout": {"> [!note]\n> x", `unknown callout type "note"`},
+		"important callout": {"> [!IMPORTANT]\n> x", `unknown callout type "IMPORTANT"`},
+		"text after marker": {"> [!NOTE] x", "must be alone"},
+		"empty callout":     {"> [!NOTE]\n>", "is empty"},
+		"error in callout":  {"para\n\n> [!NOTE]\n> <kbd>x</kbd>", "line 4"},
+		"error in list":     {"- a\n- <i>b</i>", "line 2"},
 	}
 	for name, tc := range cases {
 		_, err := Convert(tc.in, linkTo)
@@ -148,7 +203,7 @@ func TestConvertAllowlist(t *testing.T) {
 	t.Parallel()
 	sample := "## Heading\n\nText with **b**, *i*, `c<x>` and [link](../a/b.md#c) and [ext](https://example.com).\n\n" +
 		"![pic](https://example.com/p.png)\n\n> quote\n\n- a\n  - b\n1. n\n\n---\n\n" +
-		"```sh\necho \"<hi>\" && ls\n```\n\n| H | I |\n|---|---|\n| `a` | [l](#x) |\n\n### Sub\n#### Deep\n"
+		"```sh\necho \"<hi>\" && ls\n```\n\n```sh title=\"a<b>.sh\"\nls\n```\n\n> [!WARNING]\n> careful\n\n| H | I |\n|---|---|\n| `a` | [l](#x) |\n\n### Sub\n#### Deep\n"
 	out := conv(t, sample)
 	if got, want := len(anyAngleRe.FindAllString(out, -1)), len(tagScanRe.FindAllString(out, -1)); got != want {
 		t.Fatalf("output has %d angle brackets groups but %d well formed tags:\n%s", got, want, out)

@@ -19,6 +19,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
 
 ### Scan the old site
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. In the Hatamoto admin, open **Settings > Tools > WordPress import** (`<admin>/settings/import/wordpress`).

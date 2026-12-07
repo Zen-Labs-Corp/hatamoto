@@ -8,6 +8,7 @@ This page lists everything the two content editors do: the page builder and the 
 
 ## Overview
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 Pages, posts and any entity with page sections are edited at `<admin>/entities/{id}/edit`. Which screen opens depends on the type and on what the page stores:

@@ -107,6 +107,7 @@ Sitemap: https://example.com/sitemap.xml
 
 ### The admin screen
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 The policy lives at **AI analytics > Crawlers**, tab **Robots policy** (`<admin>/analytics/crawlers?tab=robots`). Each purpose has a switch labelled **Allow** and the purpose name. Under it, "robots.txt names:" lists the tokens and "May ignore robots.txt:" lists the agents flagged as ignoring it. **Save robots policy** stores the switches that are off as denied purposes and clears the page cache. The form posts to `<admin>/analytics/crawlers/robots`.
