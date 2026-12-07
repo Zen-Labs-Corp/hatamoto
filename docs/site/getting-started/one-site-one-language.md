@@ -1,20 +1,19 @@
 ---
-title: One site, one language
-nav_title: One site, one language
-description: Why each Hatamoto install is one site in one language, what the language setting changes, and how page addresses work without a language in them.
+title: Site language
+nav_title: Site language
+description: What the site language setting changes, how it relates to locales, and the business details you can set over the API.
 ---
 
-An install of Hatamoto is one site in one language. This page explains what that means for your settings, your page addresses and plugins, and what to do if you need a second language. You choose the language in the setup wizard; see [First run](first-run.md).
+Every Hatamoto site has one site language, and a site can also serve more locales. This page explains what the language setting changes, how it relates to locales, and how to set business details over the API. You choose the language in the setup wizard; see [First run](first-run.md).
 
 ## The design in short
 
-Many CMSs grow a layer of translations: a table of languages, per-language copies of every setting, language prefixes in URLs, alternate-language tags in the page head and a region picker. Hatamoto 1.0 has none of that. The architecture decision behind the single binary (ADR 0002) states the rule plainly: one install is one site is one language. No code branches on a language, prefixes a URL with one, or stores per-language data.
+One install is one site, with one database. The site language is the main language of that site. To serve more languages or regions, an owner adds locales under Settings > Locales; see [Localization](../admin/localization.md). The architecture decision behind that, ADR 0003, amends ADR 0002, which first set the rule of one language per install.
 
-What you get in return:
+What this means:
 
-- One set of settings, one set of menus, one set of content.
-- URLs that never carry a language or region segment.
-- A smaller, faster server with fewer ways for pages to disagree.
+- A site with one locale has one set of settings, one set of menus and one set of content.
+- A site with several locales keeps a copy of the pages for each locale, and the site language is the default locale.
 - Backup and restore cover the whole site: one database is one site.
 
 ## The language setting
@@ -27,11 +26,11 @@ The setting feeds three things:
 
 | Where | Effect |
 |---|---|
-| `<html lang>` | The language attribute on every public page. |
-| JSON-LD | The `inLanguage` property in structured data. |
-| Feeds | The language declared by the site's feeds. |
+| `<html lang>` | The language attribute on every public page of a one-locale site. With several locales, each page uses its own locale. |
+| JSON-LD | The `inLanguage` property in structured data, by the same rule. |
+| Feeds | The language declared by the site's feeds, which always use the site language. |
 
-Because it only sets metadata, changing it does not translate or move any content. It tells browsers, search engines and screen readers what language your pages are written in.
+Because it only sets metadata, changing it does not translate or move any content. It tells browsers, search engines and screen readers what language your pages are written in. On a site with several locales, the language is the default locale and must be one of them.
 
 ### Related settings
 
@@ -82,9 +81,9 @@ A card is replaced whole, so this example sends the locale's office address too.
 
 Only owners can use these fields. The JSON-LD page shows [what each field prints](../ai-seo/json-ld.md).
 
-## URLs have no language or region
+## Page addresses
 
-Public URLs are built from content, never from a language:
+Public URLs are built from content. On a one-locale site, and for the default locale without a prefix, they look like this:
 
 | Content | URL |
 |---|---|
@@ -92,24 +91,20 @@ Public URLs are built from content, never from a language:
 | A post with slug `hello` | `/blog/hello` |
 | The home page | `/` |
 
-How an entity type maps to a URL is data held in its schema, not code. The default for pages is `/{slug}` and for posts `/blog/{slug}`. You can change a schema's pattern, for example to nest pages by their parent. See [URL patterns](../ai-seo/url-patterns.md) for the token syntax.
+How an entity type maps to a URL is data held in its schema, not code. The default for pages is `/{slug}` and for posts `/blog/{slug}`. You can change a schema's pattern, for example to nest pages by their parent. See [URL patterns](../ai-seo/url-patterns.md) for the token syntax. Other locales add their address prefix in front, for example `/fr/about`; see [Localization](../admin/localization.md).
 
 ## Sites that once had region prefixes
 
 If your database came from an earlier Hatamoto that used language or region path segments, the upgrade did the clean-up for you. Every old address of the form `/<prefix>/page` now answers with a permanent 301 redirect to its new path, so bookmarks and search results keep working. Those redirects are ordinary rows, so you can review them in the redirects screen; see [Media, menus and redirects](../admin/media-menus-redirects.md).
 
+To keep region prefixes as real locales instead, see the region page conversion in [Localization](../admin/localization.md).
+
 For a site imported from WordPress, turn on `legacy_wp_redirects` to enable the built-in rules for old WordPress URL shapes. It is off by default so a fresh install carries no surprise redirects.
 
-## What if I need a second language?
+## A second language
 
-You have three honest options:
-
-1. **Run a second install.** Two sites, each with its own database and domain or subdomain, each in its own language. This is the clearest approach, and it keeps every URL free of prefixes.
-2. **Model it as content.** Create a separate section or content type for the other language and link between the two. You manage the relationship yourself.
-3. **Build it as a plugin.** Plugins attach to generic hooks such as `render.head` and `render.page`, so a plugin can add alternate-language tags or switching UI without changing the core. See [Plugins](../plugins/index.md).
-
-What Hatamoto will not do is translate your content or serve one page under several language URLs by itself.
+Add a locale under **Settings > Locales**. Each locale gets its own address prefix and its own pages, and you switch it on when it is ready. [Localization](../admin/localization.md) covers the steps. Hatamoto does not translate your content: you write each locale's pages yourself.
 
 ## Writing in other languages
 
-The single-language rule is about site structure, not about what characters you can use. Titles, slugs and body text can be in any script. Search uses a language-neutral Postgres configuration without stemming or stop words, so it needs no per-language tuning. Set `language` to match what you write and everything that reads it will be correct.
+Titles, slugs and body text can be in any script. Search uses a language-neutral Postgres configuration without stemming or stop words, so it needs no per-language tuning. Set `language` to match what you write and everything that reads it will be correct.
