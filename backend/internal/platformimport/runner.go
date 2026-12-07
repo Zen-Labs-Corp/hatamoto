@@ -67,6 +67,7 @@ type Result struct {
 	Terms   int `json:"terms"`
 
 	MediaImported int           `json:"media_imported"`
+	MediaReused   int           `json:"media_reused,omitzero"`
 	MediaFailed   []FailedImage `json:"media_failed,omitzero"`
 
 	Redirects        int                    `json:"redirects"`
