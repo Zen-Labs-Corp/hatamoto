@@ -14,6 +14,9 @@
 #
 # Caddy and Apache set no proxy body cap, so only nginx gets the 413 check.
 #
+# The "Without a domain" recipes on the nginx and Apache pages (nginx-ip and apache-ip blocks)
+# are parse-checked too, with a self-signed certificate at the paths they name.
+#
 # The docs drift check runs first and needs no docker.
 # Without docker: SKIP + exit 0, unless HATAMOTO_REQUIRE_DOCKER=1 (CI), which makes it an error.
 # row never fails, so the A && row ok || row FAIL pairs below are if-then-else.
@@ -165,6 +168,13 @@ sed "$uncomment" "$root/deploy/proxy/nginx/hatamoto.conf" >"$w/nginx/hatamoto-ad
 cp "$root/deploy/proxy/apache/hatamoto.conf" "$w/apache/hatamoto.conf"
 sed "$uncomment" "$root/deploy/proxy/apache/hatamoto.conf" >"$w/apache/hatamoto-admin.conf"
 : >"$w/nginx/default.conf"
+block "$root/docs/site/operate/reverse-proxy-nginx.md" nginx-ip >"$w/nginx/ip.conf" || fail "nginx page: want exactly one \`\`\`nginx-ip block"
+block "$root/docs/site/operate/reverse-proxy-apache.md" apache-ip >"$w/apache/ip.conf" || fail "Apache page: want exactly one \`\`\`apache-ip block"
+# Self-signed certificate for the no-domain recipes, at the paths those blocks use.
+mkdir -p "$w/nginx-etc/ssl" "$w/apache-etc/ssl"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=192.168.1.20 -addext subjectAltName=IP:192.168.1.20 \
+  -keyout "$w/nginx-etc/ssl/hatamoto.key" -out "$w/nginx-etc/ssl/hatamoto.crt" 2>/dev/null
+cp "$w/nginx-etc/ssl/"* "$w/apache-etc/ssl/"
 cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-admin.conf" && fail "admin block not found in the nginx file"
 cmp -s "$w/apache/hatamoto.conf" "$w/apache/hatamoto-admin.conf" && fail "admin block not found in the Apache file"
 # httpd: the official httpd.conf with the modules the page tells you to enable, the
@@ -210,6 +220,13 @@ for v in hatamoto hatamoto-admin; do
   parse apache "configtest ($v)" "$HTTPD_IMAGE" "$w/apache/$v.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
     "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/le=/etc/letsencrypt" -- apachectl configtest
 done
+# Without a domain: the recipe replaces the domain file, with no Let's Encrypt certificate.
+parse nginx "nginx -t (no domain)" "$NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
+parse nginx "nginx -t (1.22, no domain)" "$OLD_NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
+parse apache "configtest (no domain)" "$HTTPD_IMAGE" "$w/apache/ip.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
+  "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/apache-etc=/etc/apache2" -- apachectl configtest
 
 # live LEG IMAGE CHECK_413 FILES... -- CMD...
 live() {

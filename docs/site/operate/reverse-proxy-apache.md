@@ -175,13 +175,36 @@ sudo mkdir -p /etc/apache2/ssl
 sudo openssl req -x509 -newkey rsa:2048 -nodes -days 90 -subj /CN=192.168.1.20 -addext subjectAltName=IP:192.168.1.20 -keyout /etc/apache2/ssl/hatamoto.key -out /etc/apache2/ssl/hatamoto.crt
 ```
 
-In the main `*:443` virtual host, change these three lines and leave the rest:
+This replaces the file above: skip the certbot step, and enable this file instead of the domain one (`sudo a2dissite hatamoto` first if you already enabled it), so that Apache loads no `example.com` host and no Let's Encrypt certificate. Save it as `/etc/apache2/sites-available/hatamoto.conf`:
 
-```text
-ServerName 192.168.1.20
-SSLCertificateFile /etc/apache2/ssl/hatamoto.crt
-SSLCertificateKeyFile /etc/apache2/ssl/hatamoto.key
+```apache-ip
+<VirtualHost *:80>
+    ServerName 192.168.1.20
+    Redirect permanent / https://192.168.1.20/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName 192.168.1.20
+    SSLEngine on
+    SSLCertificateFile /etc/apache2/ssl/hatamoto.crt
+    SSLCertificateKeyFile /etc/apache2/ssl/hatamoto.key
+
+    ProxyRequests Off
+    ProxyPreserveHost On
+    RequestHeader unset X-Forwarded-Host
+    RequestHeader set X-Forwarded-Proto "https"
+
+    ProxyPass "/mcp" "http://127.0.0.1:8090/mcp" flushpackets=on timeout=3600
+    <Location "/mcp">
+        SetEnv no-gzip 1
+    </Location>
+
+    ProxyPass "/" "http://127.0.0.1:8090/"
+    ProxyPassReverse "/" "http://127.0.0.1:8090/"
+</VirtualHost>
 ```
+
+Then run `sudo a2ensite hatamoto && sudo apachectl configtest && sudo systemctl reload apache2`.
 
 Open `https://192.168.1.20/` and accept the browser's certificate warning on each device. The warning stays because the certificate does not come from a public authority, so use this for testing only.
 

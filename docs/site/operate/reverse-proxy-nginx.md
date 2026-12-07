@@ -173,13 +173,43 @@ sudo mkdir -p /etc/nginx/ssl
 sudo openssl req -x509 -newkey rsa:2048 -nodes -days 90 -subj /CN=192.168.1.20 -addext subjectAltName=IP:192.168.1.20 -keyout /etc/nginx/ssl/hatamoto.key -out /etc/nginx/ssl/hatamoto.crt
 ```
 
-In the main `server` block, change these three lines and leave the rest:
+This replaces the file above: skip the certbot step, and save this as `/etc/nginx/conf.d/hatamoto.conf` instead of the domain file, so that nginx loads no `example.com` block and no Let's Encrypt certificate:
 
-```text
-server_name 192.168.1.20;
-ssl_certificate /etc/nginx/ssl/hatamoto.crt;
-ssl_certificate_key /etc/nginx/ssl/hatamoto.key;
+```nginx-ip
+server {
+    listen 80;
+    server_name 192.168.1.20;
+    return 301 https://192.168.1.20$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name 192.168.1.20;
+    ssl_certificate /etc/nginx/ssl/hatamoto.crt;
+    ssl_certificate_key /etc/nginx/ssl/hatamoto.key;
+
+    client_max_body_size 20m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+
+    location / {
+        proxy_pass http://127.0.0.1:8090;
+    }
+
+    location = /mcp {
+        proxy_pass http://127.0.0.1:8090;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+}
 ```
+
+Then run `sudo nginx -t && sudo systemctl reload nginx`.
 
 Open `https://192.168.1.20/` and accept the browser's certificate warning on each device. The warning stays because the certificate does not come from a public authority, so use this for testing only.
 
