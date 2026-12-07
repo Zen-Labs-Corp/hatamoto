@@ -131,7 +131,7 @@ func (m *Manager) GetSource(ctx context.Context, id uuid.UUID, source string) (*
 	}
 	// The id map and the redirects are for the report page: a running or
 	// scanning run (polled every few seconds) does not need them.
-	if run.Result != nil && run.Status != StatusRunning && run.Status != StatusScanning {
+	if (run.Result != nil || run.PlatformResult != nil) && run.Status != StatusRunning && run.Status != StatusScanning {
 		if run.EntityIDs, err = m.entityIDs(ctx, rec.sourceRef); err != nil {
 			return nil, err
 		}

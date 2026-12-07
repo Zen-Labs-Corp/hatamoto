@@ -117,6 +117,9 @@ func TestPlatformBeginScanStart(t *testing.T) {
 	if run.PlatformResult == nil || run.PlatformResult.Created != 2 || run.Platform == nil {
 		t.Fatalf("completed run result = %+v", run.PlatformResult)
 	}
+	if len(run.Redirects) == 0 {
+		t.Fatalf("completed platform run has no redirects for the report: %+v", run.PlatformResult)
+	}
 	if _, err := os.Stat(r.m.spoolPath(id)); !os.IsNotExist(err) {
 		t.Fatalf("the spooled file is still there: %v", err)
 	}
