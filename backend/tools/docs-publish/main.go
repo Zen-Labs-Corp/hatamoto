@@ -64,13 +64,11 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		return exitUsage
 	}
 
-	pages, manifest, err := LoadSite(o.Root)
+	pages, manifest, err := loadStamped(o.Root, getenv)
 	if err != nil {
 		fmt.Fprintln(stderr, "error:", err)
 		return exitFail
 	}
-	SetSourcePaths(pages, o.Root, SourceRoot(o.Root, getenv))
-	StampHashes(pages, manifest)
 	errs := Lint(pages, manifest)
 	errs = append(errs, LintContent(pages, manifest)...)
 	if len(errs) > 0 {
@@ -105,6 +103,18 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		return exitFail
 	}
 	return 0
+}
+
+// loadStamped loads the site and fills source paths before stamping hashes,
+// because the stamped hash covers the source path.
+func loadStamped(root string, getenv func(string) string) ([]Page, Manifest, error) {
+	pages, manifest, err := LoadSite(root)
+	if err != nil {
+		return nil, Manifest{}, err
+	}
+	SetSourcePaths(pages, root, SourceRoot(root, getenv))
+	StampHashes(pages, manifest)
+	return pages, manifest, nil
 }
 
 // publish plans and, with apply, executes the whole publish: preflight, doc
