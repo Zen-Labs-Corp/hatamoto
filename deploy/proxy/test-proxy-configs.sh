@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # test-proxy-configs.sh - the shipped reverse-proxy files under deploy/proxy/ parse
 # (caddy validate, nginx -t, apachectl configtest) and, in front of a stub upstream,
-# forward what Hatamoto reads (Host, X-Forwarded-For/-Proto/-Host), accept a 15 MiB body,
+# forward what Hatamoto reads (Host, X-Forwarded-For/-Proto/-Host, the last two set even when forged), accept a 15 MiB body,
 # keep the upstream's X-Frame-Options and stream /mcp. Needs docker, curl, openssl.
 #
 # Each proxy runs in the official image, pinned by digest (override with CADDY_IMAGE,
@@ -232,12 +232,12 @@ live() {
     sleep 0.2
   done
 
-  out=$(c -D "$w/hdr" -H 'X-Forwarded-For: 198.51.100.9' -H 'X-Forwarded-Proto: http' https://example.com/ | tr -d '\r')
+  out=$(c -D "$w/hdr" -H 'X-Forwarded-For: 198.51.100.9' -H 'X-Forwarded-Proto: http' -H 'X-Forwarded-Host: evil.test' https://example.com/ | tr -d '\r')
   tr -d '\r' <"$w/hdr" >"$w/hdr.clean"
   [ "$(grep -c '^host: example.com$' <<<"$out")" = 1 ] && row "$leg" "host" ok || row "$leg" "host" FAIL
   [ "$(grep -c '^x-forwarded-proto:' <<<"$out")" = 1 ] && grep -q '^x-forwarded-proto: https$' <<<"$out" \
     && row "$leg" "x-forwarded-proto https once" ok || row "$leg" "x-forwarded-proto https once" FAIL
-  grep -q '^x-forwarded-host: example.com$' <<<"$out" && row "$leg" "x-forwarded-host" ok || row "$leg" "x-forwarded-host" FAIL
+  [ "$(grep -c '^x-forwarded-host:' <<<"$out")" = 1 ] && grep -q '^x-forwarded-host: example.com$' <<<"$out" && row "$leg" "x-forwarded-host" ok || row "$leg" "x-forwarded-host" FAIL
   xff=$(grep '^x-forwarded-for:' <<<"$out" | sed 's/.*: //; s/.*, *//')
   if grep -qE '^[0-9a-fA-F.:]+$' <<<"$xff" && [ "$xff" != 198.51.100.9 ]; then row "$leg" "x-forwarded-for appended" ok
   else row "$leg" "x-forwarded-for appended" FAIL; fi

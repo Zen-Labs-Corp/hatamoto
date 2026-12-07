@@ -62,7 +62,9 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 
        ProxyRequests Off
        ProxyPreserveHost On
-       # mod_proxy adds X-Forwarded-For and X-Forwarded-Host, not the scheme.
+       # mod_proxy adds X-Forwarded-For, and X-Forwarded-Host after this header is removed.
+       # Both headers below must come from here, never from the client.
+       RequestHeader unset X-Forwarded-Host
        RequestHeader set X-Forwarded-Proto "https"
 
        # Apache sets no body cap on proxied requests (LimitRequestBody is not enforced under
@@ -90,7 +92,7 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 
 4. Read what the file does, and change what is yours:
 
-   - `RequestHeader set X-Forwarded-Proto "https"` is required. `mod_proxy` adds `X-Forwarded-For` and `X-Forwarded-Host` but not the scheme, and Hatamoto trusts the scheme header, so it must be set, never passed on from the client.
+   - `RequestHeader set X-Forwarded-Proto "https"` is required. `mod_proxy` adds `X-Forwarded-For` and `X-Forwarded-Host` but not the scheme, and Hatamoto trusts the scheme header, so it must be set, never passed on from the client. `RequestHeader unset X-Forwarded-Host` drops a value a client sends, because `mod_proxy` would otherwise append its own after it.
    - The `/mcp` lines pass the stream of the MCP endpoint (the way AI tools talk to your site) on as it comes: `flushpackets=on`, a long timeout and no compression. They come before the catch-all `ProxyPass`, which Apache applies in order.
    - Compression comes from `mod_deflate`. Hatamoto's own compression and the proxy's do not double-compress.
    - Apache sets no proxy body cap, and Hatamoto enforces its own limits (`MEDIA_MAX_SIZE_MB` and the import caps). Do not add `LimitRequestBody`: Apache does not apply it to proxied requests.
