@@ -95,6 +95,12 @@ func TestPluginRoutesMounts(t *testing.T) {
 	if rec := doReq(h, "GET", "/p/capa/echo", ""); rec.Code != 404 {
 		t.Fatalf("an admin route on the public mount = %d", rec.Code)
 	}
+	// An unknown plugin on GET falls through to the page catch-all (stored
+	// redirect, else the HTML 404; covered with a database by
+	// TestImportRedirects_PSlugAnswersStoredRedirect). The route shell has no
+	// database behind that catch-all, so check the plugin answers without it
+	// (also for a loaded plugin that has no public route left).
+	s.renderHandlers = nil
 	if rec := doReq(h, "GET", "/p/nobody/x", ""); rec.Code != 404 {
 		t.Fatalf("unknown plugin = %d", rec.Code)
 	}

@@ -334,6 +334,7 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 		}
 		page.ServeHTTP(w, req)
 	})
+	pages.HandleFunc("GET "+pluginSlugPath, rt.pages.handleRenderCatchAll)
 	pages.HandleFunc("GET /{rest...}", rt.pages.handleRenderCatchAll)
 }
 
