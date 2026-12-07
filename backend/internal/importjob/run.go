@@ -17,6 +17,7 @@ import (
 // record is a row of hatamoto_import_runs.
 type record struct {
 	id        uuid.UUID
+	source    string
 	sourceRef string
 	status    string
 	phase     string
@@ -27,11 +28,12 @@ type record struct {
 	finished  *time.Time
 }
 
-func (m *Manager) record(ctx context.Context, id uuid.UUID) (*record, error) {
+// record loads a run. A source filters on that source family; "" matches any.
+func (m *Manager) record(ctx context.Context, id uuid.UUID, source string) (*record, error) {
 	r := &record{id: id}
 	var opts jsontext.Value
-	err := m.cfg.Pool.QueryRow(ctx, `SELECT source_ref, status, phase, options, report, error, started_at, finished_at FROM hatamoto_import_runs WHERE id = $1 AND source = 'wordpress'`, id).
-		Scan(&r.sourceRef, &r.status, &r.phase, &opts, &r.report, &r.errText, &r.started, &r.finished)
+	err := m.cfg.Pool.QueryRow(ctx, `SELECT source, source_ref, status, phase, options, report, error, started_at, finished_at FROM hatamoto_import_runs WHERE id = $1 AND ($2 = '' OR source = $2)`, id, source).
+		Scan(&r.source, &r.sourceRef, &r.status, &r.phase, &opts, &r.report, &r.errText, &r.started, &r.finished)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -39,7 +41,7 @@ func (m *Manager) record(ctx context.Context, id uuid.UUID) (*record, error) {
 		return nil, err
 	}
 	_ = jsonx.Unmarshal(opts, &r.st, jsonx.StoredLoose)
-	if r.st.Kind == "" { // a run of the CLI
+	if r.st.Kind == "" && r.source == wpimport.SourceName { // a run of the CLI
 		r.st.Kind = KindREST
 		if r.st.URL == "" {
 			r.st.Kind = KindWXR
@@ -62,6 +64,7 @@ func (r *record) effective(active bool) string {
 // Run is a run as the wizard shows it.
 type Run struct {
 	ID       uuid.UUID
+	Source   string // the source family, "wordpress" for the WordPress importer
 	Status   string
 	Phase    string
 	Kind     string
@@ -96,7 +99,13 @@ type RedirectRow struct {
 // Get loads a run for display; the report, the id map and the redirects are
 // included.
 func (m *Manager) Get(ctx context.Context, id uuid.UUID) (*Run, error) {
-	rec, err := m.record(ctx, id)
+	return m.GetSource(ctx, id, wpimport.SourceName)
+}
+
+// GetSource is Get for a run of the given source family; a run of another
+// source is ErrNotFound.
+func (m *Manager) GetSource(ctx context.Context, id uuid.UUID, source string) (*Run, error) {
+	rec, err := m.record(ctx, id, source)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +145,7 @@ func (m *Manager) Get(ctx context.Context, id uuid.UUID) (*Run, error) {
 
 func (m *Manager) view(rec *record, j *job) *Run {
 	run := &Run{
-		ID: rec.id, Status: rec.effective(j != nil), Phase: rec.phase, Kind: rec.st.Kind, URL: rec.st.URL, User: rec.st.User,
+		ID: rec.id, Source: rec.source, Status: rec.effective(j != nil), Phase: rec.phase, Kind: rec.st.Kind, URL: rec.st.URL, User: rec.st.User,
 		File: rec.st.File, Error: rec.errText, Started: rec.started, Finished: rec.finished, StartedBy: rec.st.StartedBy,
 		Options: DefaultOptions(),
 	}
@@ -146,7 +155,7 @@ func (m *Manager) view(rec *record, j *job) *Run {
 	if j != nil {
 		run.Progress = j.tail()
 	}
-	for i, p := range Phases {
+	for i, p := range PhasesFor(rec.source) {
 		if p == rec.phase {
 			run.PhaseIndex = i + 1
 		}
@@ -156,7 +165,12 @@ func (m *Manager) view(rec *record, j *job) *Run {
 
 // Recent lists the latest runs (without their reports).
 func (m *Manager) Recent(ctx context.Context, limit int) ([]Run, error) {
-	rows, err := m.cfg.Pool.Query(ctx, `SELECT id FROM hatamoto_import_runs WHERE source = 'wordpress' ORDER BY started_at DESC LIMIT $1`, limit)
+	return m.RecentSource(ctx, wpimport.SourceName, limit)
+}
+
+// RecentSource lists the latest runs of one source family.
+func (m *Manager) RecentSource(ctx context.Context, source string, limit int) ([]Run, error) {
+	rows, err := m.cfg.Pool.Query(ctx, `SELECT id FROM hatamoto_import_runs WHERE source = $1 ORDER BY started_at DESC LIMIT $2`, source, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +186,7 @@ func (m *Manager) Recent(ctx context.Context, limit int) ([]Run, error) {
 	rows.Close()
 	var out []Run
 	for _, id := range ids {
-		rec, err := m.record(ctx, id)
+		rec, err := m.record(ctx, id, source)
 		if err != nil {
 			return nil, err
 		}

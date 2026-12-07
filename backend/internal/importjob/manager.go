@@ -56,6 +56,18 @@ const (
 // Phases a run goes through, in order, for the progress display.
 var Phases = []string{"read", "settings", "schemas", "seo", "media", "design", "authors", "terms", "content", "links", "menus", "redirects", "finish", "audit"}
 
+// PlatformPhases are the phases of a run of a platform importer (content
+// exports, feeds).
+var PlatformPhases = []string{"inspect", "media", "authors", "terms", "content", "redirects", "finish", "audit"}
+
+// PhasesFor is the ordered phase list of a source family; "" is WordPress.
+func PhasesFor(source string) []string {
+	if source == "" || source == wpimport.SourceName {
+		return Phases
+	}
+	return PlatformPhases
+}
+
 // Actor is who started or stopped a job.
 type Actor struct {
 	ID    uuid.UUID
@@ -96,6 +108,9 @@ type Options struct {
 	// FormFiles is how many form export files were uploaded. The bytes live in
 	// the spool, never in the stored options.
 	FormFiles int `json:"form_files,omitzero"`
+	// Author is the id of the person picked in the wizard as the author of
+	// imported content (platform importers).
+	Author string `json:"author,omitzero"`
 }
 
 // DefaultOptions imports everything and copies the permalink structure.
@@ -547,7 +562,7 @@ func (m *Manager) load(ctx context.Context, id uuid.UUID, st stored, j *job) (*w
 }
 
 func (m *Manager) scanJob(ctx context.Context, id uuid.UUID, j *job) {
-	rec, err := m.record(ctx, id)
+	rec, err := m.record(ctx, id, "")
 	if err != nil {
 		m.settle(id, j, err)
 		return
@@ -606,7 +621,7 @@ func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host 
 			j.finish(id)
 		}
 	}()
-	rec, err := m.record(ctx, id)
+	rec, err := m.record(ctx, id, "")
 	if err != nil {
 		return err
 	}
@@ -758,7 +773,7 @@ func (m *Manager) Cancel(ctx context.Context, id uuid.UUID, actor Actor) error {
 		return err
 	}
 	defer j.finish(id)
-	rec, err := m.record(ctx, id)
+	rec, err := m.record(ctx, id, "")
 	if err != nil {
 		return err
 	}
