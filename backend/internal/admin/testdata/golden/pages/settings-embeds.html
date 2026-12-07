@@ -118,6 +118,7 @@
 <section class="hm-card" id="embeds" aria-labelledby="embeds-title">
 <div class="hm-card__head"><h2 class="hm-card__title" id="embeds-title">Embeds</h2><p class="hm-muted">Providers an author may embed in posts and pages. A link pasted in the editor is turned into the player address. Use placeholders such as {id}; the player address must be https on its own host.</p></div>
 <div class="hm-card__body">
+<div class="hm-callout hm-callout--warning" role="note"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div class="hm-callout__main"><div class="hm-callout__body">Switching a provider off or removing it also removes its existing embeds from a post when the post is next saved.</div></div></div>
 <fieldset class="hm-repeater" id="sf-providers" data-hm-repeater data-path="providers"><legend class="hm-field__label">Providers <span class="hm-muted">(8 items)</span></legend>
 <input type="hidden" name="_present.providers" value="1">
 <ol class="hm-repeater__list" role="list" data-hm-sortable>
@@ -230,7 +231,7 @@
 </fieldset>
 
 
-<p class="hm-muted">Switching a provider off or removing it also removes its existing embeds from a post when the post is next saved. The server setting HATAMOTO_EMBED_HOSTS, when set, adds its hosts on top of these providers.</p>
+<p class="hm-muted">The server setting HATAMOTO_EMBED_HOSTS, when set, adds its hosts on top of these providers.</p>
 </div><footer class="hm-card__foot"><button type="submit" class="hm-btn hm-btn--primary"><span>Save</span></button></footer></section>
 </div></section>
 </form>
