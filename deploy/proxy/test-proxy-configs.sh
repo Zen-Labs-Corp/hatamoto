@@ -5,7 +5,7 @@
 # keep the upstream's X-Frame-Options and stream /mcp. Needs docker, curl, openssl.
 #
 # Each proxy runs in the official image, pinned by digest (override with CADDY_IMAGE,
-# NGINX_IMAGE, OLD_NGINX_IMAGE, HTTPD_IMAGE, STUB_IMAGE). The stub upstream owns the network namespace and
+# NGINX_IMAGE, OLD_NGINX_IMAGE, NGINX118_IMAGE, HTTPD_IMAGE, STUB_IMAGE). The stub upstream owns the network namespace and
 # publishes ports 80 and 443 on 127.0.0.1; the proxy joins it (--network container:), so the
 # shipped 127.0.0.1:8090 upstream is used unmodified. Files go in with docker cp, never a
 # bind mount (the snap-packaged docker cannot read /tmp, so staging is under $HOME).
@@ -24,7 +24,8 @@
 # Every proxy must refuse TLS 1.0 and 1.1 (server alert) and accept 1.2 and 1.3. When the host
 # openssl cannot offer 1.0 or 1.1 the row prints SKIP, which does not fail the run; the 1.2 and
 # 1.3 rows are the positive controls and always count. The commented pre-1.19.4 nginx variant
-# is uncommented and parse-checked on nginx 1.22.
+# is uncommented and parse-checked on nginx 1.22 and on nginx 1.18 (Ubuntu 22.04 ships 1.18,
+# which has no ssl_reject_handshake). The shipped file itself needs nginx 1.19.4, so it has no 1.18 row.
 #
 # The "Without a domain" recipes on the nginx and Apache pages (nginx-ip and apache-ip blocks)
 # are parse-checked too, with a self-signed certificate at the paths they name.
@@ -51,6 +52,7 @@ CADDY_IMAGE=${CADDY_IMAGE:-$CADDY_DEFAULT}
 NGINX_IMAGE=${NGINX_IMAGE:-$NGINX_DEFAULT}
 HTTPD_IMAGE=${HTTPD_IMAGE:-$HTTPD_DEFAULT}
 OLD_NGINX_IMAGE=${OLD_NGINX_IMAGE:-nginx:1.22.1@sha256:fc5f5fb7574755c306aaf88456ebfbe0b006420a184d52b923d2f0197108f6b7}
+NGINX118_IMAGE=${NGINX118_IMAGE:-nginx:1.18@sha256:e90ac5331fe095cea01b121a3627174b2e33e06e83720e9a934c7b8ccc9c55a0}
 STUB_IMAGE=${STUB_IMAGE:-python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd}
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -318,6 +320,10 @@ parse nginx "nginx -t (no domain)" "$NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/c
 parse nginx "nginx -t (1.22, no domain)" "$OLD_NGINX_IMAGE" "$w/nginx/ip.conf=/etc/nginx/conf.d/hatamoto.conf" \
   "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
 parse nginx "nginx -t (1.22, pre-1.19.4)" "$OLD_NGINX_IMAGE" "$w/nginx/hatamoto-old.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
+parse nginx "nginx -t (1.18, no domain)" "$NGINX118_IMAGE" "$w/nginx/ip.conf=/etc/nginx/conf.d/hatamoto.conf" \
+  "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
+parse nginx "nginx -t (1.18, pre-1.19.4)" "$NGINX118_IMAGE" "$w/nginx/hatamoto-old.conf=/etc/nginx/conf.d/hatamoto.conf" \
   "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" "$w/nginx-etc/ssl=/etc/nginx/ssl" -- nginx -t
 parse apache "configtest (no domain)" "$HTTPD_IMAGE" "$w/apache/ip.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
   "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/apache-etc=/etc/apache2" -- apachectl configtest
