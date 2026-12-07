@@ -109,12 +109,22 @@ func (e Entity) SourceHash() string {
 	return a.SourceHash
 }
 
+// SourcePath reads attributes.source_path.
+func (e Entity) SourcePath() string {
+	var a struct {
+		SourcePath string `json:"source_path"`
+	}
+	_ = jsonv2.Unmarshal(e.Attributes, &a, ciNames)
+	return a.SourcePath
+}
+
 // DocAttributes are the attributes written for a doc entity.
 type DocAttributes struct {
 	Content     string `json:"content"`
 	Description string `json:"description"`
 	NavTitle    string `json:"nav_title"`
 	SourceHash  string `json:"source_hash"`
+	SourcePath  string `json:"source_path"`
 }
 
 type createReq struct {
