@@ -271,3 +271,38 @@ func TestOrphansListsPublishedUnplannedEntities(t *testing.T) {
 		t.Fatalf("output %q", b.String())
 	}
 }
+
+func TestBuildPlanUpdatesWhenSourcePathAdded(t *testing.T) {
+	t.Parallel()
+	stamp := func(withPath bool) []Page {
+		pages := testPages("v1")
+		for i := range pages {
+			if withPath {
+				pages[i].SourcePath = "docs/site/" + Key(pages[i]) + ".md"
+			}
+			pages[i].Hash = stampHash(converterVersion, pages[i], "/docs", "<p>x</p>")
+		}
+		return pages
+	}
+	existingFor := func(pages []Page) []Existing {
+		return []Existing{
+			{ID: "L", Slug: "docs", Status: "published", SourceHash: pages[0].Hash},
+			{ID: "A", Slug: "a", Status: "published", SourceHash: pages[1].Hash},
+			{ID: "1", ParentID: "A", Slug: "one", Status: "published", SourceHash: pages[2].Hash},
+			{ID: "2", ParentID: "A", Slug: "two", Status: "published", SourceHash: pages[3].Hash},
+			{ID: "B", Slug: "b", Status: "published", SourceHash: pages[4].Hash},
+			{ID: "3", ParentID: "B", Slug: "three", Status: "published", SourceHash: pages[5].Hash},
+		}
+	}
+	old, now := stamp(false), stamp(true)
+	for _, a := range BuildPlan(now, testSections, existingFor(old)) {
+		if a.Kind != KindUpdate {
+			t.Errorf("%s: kind %s, want %s for an entity stamped without source_path", Key(*a.Page), a.Kind, KindUpdate)
+		}
+	}
+	for _, a := range BuildPlan(now, testSections, existingFor(now)) {
+		if a.Kind != KindSkip {
+			t.Errorf("%s: kind %s, want %s for an unchanged tree", Key(*a.Page), a.Kind, KindSkip)
+		}
+	}
+}

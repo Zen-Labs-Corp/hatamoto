@@ -13,8 +13,8 @@ const converterVersion = "1"
 
 // StampHashes replaces each page's file hash with a hash of everything the
 // stored entity is built from: the converter version, the file bytes, the
-// page's parent path under the manifest root and the converted HTML (which
-// carries the resolved link targets). A moved or renamed target page, a
+// page's parent path under the manifest root, its source path and the
+// converted HTML (which carries the resolved link targets). A moved or renamed target page, a
 // changed manifest root or a converter fix therefore updates the pages it
 // affects, while an unchanged tree still hashes the same on every run. A page
 // that does not convert keeps its file hash; the lint reports it.
@@ -44,7 +44,7 @@ func parentPath(m Manifest, p Page) string {
 
 func stampHash(version string, p Page, parent, html string) string {
 	h := sha256.New()
-	for _, part := range []string{version, p.Hash, parent, html} {
+	for _, part := range []string{version, p.Hash, parent, html, p.SourcePath} {
 		h.Write([]byte(part))
 		h.Write([]byte{0})
 	}
