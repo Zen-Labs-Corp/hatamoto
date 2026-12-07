@@ -170,7 +170,7 @@ if (await until(p, "#counts", "the scan page appears")) {
   const p390 = await newSession(b, { width: 390 });
   await p390.goto(runURL, { waitUntil: "load" });
   check(!(await overflow(p390)), "390: the scan page does not scroll sideways");
-  check((await p390.locator('button:has-text("Import 5 posts")').count()) === 1, "390: the import button is there");
+  check((await p390.locator('button:has-text("Import posts")').count()) === 1, "390: the import button is there");
   await shot(p390, "import-platforms-scan-390.png");
   await p390.context().close();
   await shot(p, "import-platforms-scan-1440.png");
@@ -188,7 +188,7 @@ if (await until(p, "#counts", "the scan page appears")) {
 
   // Pick the author and import.
   await p.selectOption('select[name="author"]', { label: "Mara Okafor" });
-  await p.click('button:has-text("Import 5 posts")');
+  await p.click('button:has-text("Import posts")');
   if (await until(p, "#audit", "the report appears")) {
     check((await p.locator("h1").first().innerText()).includes("Import report"), "the import report opens");
     check((await p.locator('.hm-steps__item--current').innerText()).includes("URL check"), "step 4 (URL check) is current");
