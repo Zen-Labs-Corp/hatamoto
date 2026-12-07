@@ -149,7 +149,7 @@ func TestPerformancePageCompressionCallout(t *testing.T) {
 			t.Errorf("%s: callout shown = %v, want %v", c.name, got, c.want)
 		}
 		if c.want {
-			for _, s := range []string{"https://example.com/ answered without compression", "Nov 2026 ", "<code>encode zstd gzip</code>"} {
+			for _, s := range []string{"https://example.com/ answered without compression", "Nov 2026 ", "Caddy <code>encode</code>, nginx <code>gzip</code>, Apache <code>mod_deflate</code>"} {
 				if !strings.Contains(body, s) {
 					t.Errorf("%s: callout lacks %q", c.name, s)
 				}
