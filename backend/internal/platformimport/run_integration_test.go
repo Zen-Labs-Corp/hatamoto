@@ -12,6 +12,7 @@ import (
 
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/taxonomy"
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 func jsonUnmarshal(raw []byte, v any) error { return jsonx.Unmarshal(raw, v, jsonx.StoredLoose) }
@@ -308,5 +309,30 @@ func TestImportRun_AdoptedTagKeptOnRerun(t *testing.T) {
 		if got.Name != own.Name || got.Description != "my own words" || got.ParentID == nil || *got.ParentID != parent.ID {
 			t.Fatalf("run %d rewrote the adopted tag: %+v", run, got)
 		}
+	}
+}
+
+// A failed lookup of the stored entity fails that item; the guards are never
+// skipped and nothing is written.
+func TestImportContent_LookupErrorFailsItem(t *testing.T) {
+	e := newTestEnv(t, SourceSubstack)
+	exp := readFixtureZip(t)
+	picked := e.pickedPerson(t, SourceSubstack)
+	noErrors(t, e.run(t, exp, Options{AuthorID: &picked, Drafts: true, SkipMedia: true}))
+	before := e.entityCount(t, SourceSubstack)
+	r, err := NewRunner(e.d, wpimport.NewSourceStore(e.pool, exp.Source, exp.Ref), exp, Options{AuthorID: &picked, Drafts: true, SkipMedia: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := r.importContent(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if r.res.Failed != len(exp.Posts) || r.res.Created+r.res.Updated != 0 {
+		t.Fatalf("failed %d of %d, created %d, updated %d", r.res.Failed, len(exp.Posts), r.res.Created, r.res.Updated)
+	}
+	if got := e.entityCount(t, SourceSubstack); got != before {
+		t.Fatalf("entities %d, was %d", got, before)
 	}
 }
