@@ -271,7 +271,7 @@ func (c *converter) visit(n *xhtml.Node) {
 			c.drop = append(c.drop, n) // what a converted shortcode left behind
 			return
 		}
-		if id := attr(n, "data-divi-form"); n.DataAtom == atom.Div && id != "" && c.diviForm(n, id) {
+		if id := attr(n, "data-divi-form"); n.DataAtom == atom.Div && id != "" && c.diviNonce(n) && c.diviForm(n, id) {
 			return
 		}
 		if c.bareEmbed(n) {

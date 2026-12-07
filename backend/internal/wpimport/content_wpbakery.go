@@ -143,6 +143,9 @@ type convertOpts struct {
 	// forms maps an id-map key ("cf7:7", "gf:3") to the slug of the imported
 	// form; Contact Form 7 also by its bare id or hash.
 	forms map[string]string
+	// diviNonce marks the form placeholders the Divi pass of this conversion
+	// wrote; a data-divi-form element without it is source markup and stays inert.
+	diviNonce string
 }
 
 // vcBreak is the block boundary written where a container tag was removed.

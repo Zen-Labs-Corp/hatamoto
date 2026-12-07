@@ -1,6 +1,8 @@
 package wpimport
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"html"
 	"regexp"
 	"slices"
@@ -51,6 +53,16 @@ func divi(s string, o *convertOpts, res *Converted, _ map[string]bool) string {
 	out = diviStripRe().ReplaceAllString(out, o.vcBreak())
 	// An unterminated tag is not matched above; defuse it without making a new one.
 	return strings.ReplaceAll(out, "[et_pb_", "(et_pb_")
+}
+
+// nonce is the secret of this conversion's form placeholders.
+func (o *convertOpts) nonce() string {
+	if o.diviNonce == "" {
+		var b [8]byte
+		_, _ = rand.Read(b[:])
+		o.diviNonce = hex.EncodeToString(b[:])
+	}
+	return o.diviNonce
 }
 
 type diviFlattener struct {
@@ -238,7 +250,12 @@ func (f *diviFlattener) form(n *diviNode) {
 	}
 	// The shortcode is written by the converter after the shortcode scan, which
 	// would strip it as an unknown tag.
-	f.b.WriteString("\n\n<div data-divi-form=\"" + ref.ID + "\"></div>\n\n")
+	f.b.WriteString("\n\n<div data-divi-form=\"" + ref.ID + "\" data-divi-nonce=\"" + f.o.nonce() + "\"></div>\n\n")
+}
+
+// diviNonce reports whether the placeholder was written by this conversion's Divi pass.
+func (c *converter) diviNonce(n *xhtml.Node) bool {
+	return c.opts.diviNonce != "" && attr(n, "data-divi-nonce") == c.opts.diviNonce
 }
 
 // diviForm swaps the placeholder of an imported Divi form for its form shortcode.

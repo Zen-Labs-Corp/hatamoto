@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/form"
@@ -66,5 +67,21 @@ func TestDiviFormChoiceFields(t *testing.T) {
 	}
 	if len(m.Dropped) < 2 {
 		t.Errorf("dropped = %v (want the bad select and the unknown type)", m.Dropped)
+	}
+}
+
+// A data-divi-form element in a body is only honoured when the Divi pass wrote
+// it: a contributor cannot place an imported form by guessing its id.
+func TestConvertIgnoresForgedDiviPlaceholder(t *testing.T) {
+	ref := formRef{Plugin: PluginDivi, ID: "0123456789ab"}
+	forms := WithForms(map[string]string{ref.Key(): "contact"})
+	for name, in := range map[string]string{
+		"no Divi in the body": `<p>Hi</p><div data-divi-form="0123456789ab"></div>`,
+		"guessed nonce":       `<p>Hi</p><div data-divi-form="0123456789ab" data-divi-nonce="0000000000000000"></div>`,
+		"with Divi":           `[et_pb_text]<div data-divi-form="0123456789ab" data-divi-nonce=""></div>[/et_pb_text]`,
+	} {
+		if out := Convert(in, true, forms).HTML; strings.Contains(out, "[form") {
+			t.Errorf("%s: placeholder honoured: %s", name, out)
+		}
 	}
 }
