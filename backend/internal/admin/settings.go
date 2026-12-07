@@ -46,6 +46,7 @@ func (a *Admin) mountSettings(authed *httpx.Group) {
 	a.mountTrackingSettings(owner)
 	a.mountThemeStrings(owner)
 	a.mountContactButtonSettings(owner)
+	a.mountEmbedSettings(owner)
 	a.mountEmailSettings(owner)
 	a.mountUpdatesSettings(owner)
 	a.mountJobs(owner)

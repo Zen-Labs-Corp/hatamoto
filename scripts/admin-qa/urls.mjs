@@ -93,6 +93,7 @@ export const screens = [
   { name: "settings-locale-remove-confirm", path: "/admin/settings/locales/remove/fr", mock: null, roles: O, status: 404 }, // the default seed is single-locale, so the locale is unknown (404); with fr seeded through Add locale this is the confirm page (200)
   { name: "settings-locale-business", path: "/admin/settings/locales/business", mock: "s1", roles: O },
   { name: "settings-search-replace", path: "/admin/settings/search-replace", mock: null, roles: O },
+  { name: "settings-embeds", path: "/admin/settings/embeds", mock: null, roles: O },
   { name: "settings-tracking", path: "/admin/settings/tracking", mock: null, roles: O },
   { name: "settings-performance", path: "/admin/settings/performance", mock: null, roles: O },
   { name: "settings-performance-memory", path: "/admin/settings/performance/memory", mock: null, roles: O },

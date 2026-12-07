@@ -138,6 +138,7 @@ GET /admin/settings/content-model anon=303 editor=403 owner=302
 GET /admin/settings/email anon=303 editor=403 owner=503
 GET /admin/settings/email/log anon=303 editor=403 owner=503
 GET /admin/settings/email/log/{id} anon=303 editor=403 owner=503
+GET /admin/settings/embeds anon=303 editor=403 owner=200
 GET /admin/settings/entity-models anon=303 editor=403 owner=302
 GET /admin/settings/export anon=303 editor=403 owner=200
 GET /admin/settings/general anon=303 editor=403 owner=200
@@ -433,6 +434,7 @@ POST /admin/settings/email/log/{id}/resend anon=303 editor=403 owner=503
 POST /admin/settings/email/reset anon=303 editor=403 owner=503
 POST /admin/settings/email/retention anon=303 editor=403 owner=503
 POST /admin/settings/email/test anon=303 editor=403 owner=303
+POST /admin/settings/embeds anon=303 editor=403 owner=303
 POST /admin/settings/general/email anon=303 editor=403 owner=303
 POST /admin/settings/general/homepage anon=303 editor=403 owner=422
 POST /admin/settings/general/identity anon=303 editor=403 owner=422
