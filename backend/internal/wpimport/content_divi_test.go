@@ -1,6 +1,7 @@
 package wpimport
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -100,5 +101,21 @@ func TestConvertDiviGalleryAndVideo(t *testing.T) {
 	c := Convert(`[et_pb_gallery gallery_ids="12,99,x"][et_pb_video src="https://www.youtube.com/watch?v=abcdefghijk"]`, true, WithMedia(testVCMedia))
 	if !strings.Contains(c.HTML, "<img") || !reflect.DeepEqual(c.MissingImages, []string{"99", "invalid"}) || !strings.Contains(c.HTML, "<iframe") {
 		t.Errorf("gallery/video: %+v", c)
+	}
+}
+
+// TestDiviBoundKeepsAttributeText: a body over the tag cap still gives the
+// attribute text of the modules read before the cut, and no shortcode.
+func TestDiviBoundKeepsAttributeText(t *testing.T) {
+	var b strings.Builder
+	for i := 0; i < maxDiviTags+10; i++ {
+		fmt.Fprintf(&b, `[et_pb_blurb title="Title %d" /]`, i)
+	}
+	out := Convert(b.String(), true).HTML
+	if !strings.Contains(out, "Title 0") || !strings.Contains(out, "Title 100") {
+		t.Errorf("attribute text lost: %.200s", out)
+	}
+	if strings.Contains(out, "[et_pb_") {
+		t.Error("shortcode left")
 	}
 }

@@ -34,22 +34,19 @@ var diviKnown = map[string]bool{
 // text attributes and content and is named in res.DiviUnknown. Nothing named
 // et_pb_ survives.
 func divi(s string, o *convertOpts, res *Converted, _ map[string]bool) string {
-	root, ok, dropped := parseDivi(s)
+	root, _, dropped := parseDivi(s)
 	res.Dropped = append(res.Dropped, dropped...)
-	var out string
-	if ok {
-		f := &diviFlattener{o: o, res: res, unknown: map[string]bool{}}
-		f.flat(root)
-		out = f.b.String()
-		for name := range f.unknown {
-			res.DiviUnknown = append(res.DiviUnknown, name)
-		}
-		slices.Sort(res.DiviUnknown)
-		slices.Sort(res.MissingImages)
-		res.MissingImages = slices.Compact(res.MissingImages)
-	} else {
-		out = s
+	// A bound that was hit leaves the tree read so far: it is flattened all
+	// the same, so only what lies past the bound loses its attribute text.
+	f := &diviFlattener{o: o, res: res, unknown: map[string]bool{}}
+	f.flat(root)
+	out := f.b.String()
+	for name := range f.unknown {
+		res.DiviUnknown = append(res.DiviUnknown, name)
 	}
+	slices.Sort(res.DiviUnknown)
+	slices.Sort(res.MissingImages)
+	res.MissingImages = slices.Compact(res.MissingImages)
 	out = diviStripRe().ReplaceAllString(out, o.vcBreak())
 	// An unterminated tag is not matched above; defuse it without making a new one.
 	return strings.ReplaceAll(out, "[et_pb_", "(et_pb_")

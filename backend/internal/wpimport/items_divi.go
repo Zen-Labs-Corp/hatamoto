@@ -101,7 +101,7 @@ func (r *Runner) diviAttrs(ctx context.Context, it *Item, withEntities bool) map
 	}
 	root, parsed, _ := parseDivi(body)
 	if !parsed {
-		page.Note = "layout not kept (too complex), text kept"
+		page.Note = "layout not kept (too complex), text kept (attribute text past the limit may be lost)"
 		record()
 		return nil
 	}
