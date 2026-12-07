@@ -249,6 +249,22 @@ jobs:
         run: |
           go test -count=1 -v -tags=integration -run '^TestBudgetRenderQueries$' ./internal/server | tee /tmp/rq.log
           bash ../scripts/must-run-check.sh /tmp/rq.log TestBudgetRenderQueries
+      # TestApacheConfig runs apache2 -t on the distro's Apache and skips without it. The runner
+      # image may already ship apache2; install it when missing, keep the service off, and
+      # require mod_rewrite (the generated vhosts use it).
+      - name: Install apache2
+        if: matrix.pg == '18'
+        run: |
+          command -v apache2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y apache2; }
+          sudo systemctl disable --now apache2 || true
+          test -e /usr/lib/apache2/modules/mod_rewrite.so
+      # Both tests skip without their tools (TestApacheRequests needs docker and the pinned httpd
+      # image) and a skip passes silently, so the PASS lines are required. Runs on every PR.
+      - name: Apache vhost tests really run
+        if: matrix.pg == '18'
+        run: |
+          go test -count=1 -v -run '^(TestApacheConfig|TestApacheRequests)$' ./internal/webconf | tee /tmp/apache.log
+          bash ../scripts/must-run-check.sh /tmp/apache.log TestApacheConfig TestApacheRequests
       # The idle memory budget boots the real binary against a scratch database and measures
       # the Pss of the supervisor and its serve child (about 3 minutes). It skips without the
       # binary, a database or Linux, and a skip passes silently, so the PASS line is required.
@@ -538,29 +554,59 @@ jobs:
       - name: zizmor
         run: pipx run zizmor==1.31.1 --offline --format plain .github/workflows/*.yml
 
-  # ci-full only (not a required check, so a skipped job is fine): the installer end to end in a
-  # systemd container, once per supported distro: against
+  # The installer end to end in a systemd container, once per supported distro: against
   # a local mirror (ubuntu2404, debian12), the floor-* legs against the real released
   # floor binary with the production keys, and the nginx-* and apache-* legs for
   # HATAMOTO_PROXY (all-in-one install plus a live set-domain).
+  # Not a required GitHub check, but scripts/ship.sh's CI wait treats any failed check as a
+  # stop, so a red leg blocks a ship.sh deploy. The job always runs (a skipped job would not count as passed), but its
+  # steps only when installer, proxy or workflow paths changed (scripts/ci-relevance.sh). On a PR
+  # only the legs with full_only "0" run: nginx-debian12, apache-ubuntu2404 and nginx-ubuntu2204
+  # (the only one that takes the installer's nginx < 1.19.4 branch). ci-full runs every leg.
   installer-e2e:
-    if: inputs.tier == 'full'
+    name: installer-e2e (${{ matrix.distro }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        distro: [ubuntu2404, debian12, floor-ubuntu2404, floor-debian12, nginx-ubuntu2404, nginx-debian12, apache-ubuntu2404, apache-debian12]
+        include:
+          - { distro: ubuntu2404, full_only: "1" }
+          - { distro: debian12, full_only: "1" }
+          - { distro: ubuntu2204, full_only: "1" }
+          - { distro: floor-ubuntu2404, full_only: "1" }
+          - { distro: floor-debian12, full_only: "1" }
+          - { distro: nginx-ubuntu2404, full_only: "1" }
+          - { distro: nginx-debian12, full_only: "0" }
+          - { distro: nginx-ubuntu2204, full_only: "0" }
+          - { distro: apache-ubuntu2404, full_only: "0" }
+          - { distro: apache-ubuntu2204, full_only: "1" }
+          - { distro: apache-debian12, full_only: "1" }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - name: Decide whether this job applies
+        id: rel
+        env:
+          TIER: ${{ inputs.tier }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FULL_ONLY: ${{ matrix.full_only }}
+          LABEL: installer and proxy
+          PATTERN: '^(deploy/install/|deploy/proxy/|deploy/systemd/|deploy/install-unit\.sh$|\.github/workflows/)'
+        run: bash scripts/ci-relevance.sh
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        if: steps.rel.outputs.relevant == 'true'
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - name: Installer container test
+        if: steps.rel.outputs.relevant == 'true'
         env:
           HATAMOTO_REQUIRE_DOCKER: "1"
           DISTRO: ${{ matrix.distro }}

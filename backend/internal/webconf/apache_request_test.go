@@ -13,7 +13,7 @@ import (
 // "<path> <status>". No single quotes: it sits inside sh -c '...'.
 const requestProbe = `
 use IO::Socket::INET;
-my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/x", "/api/x", "//_redirects");
+my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/about", "/media/a.jpg", "/old-page", "/promo", "/docs/x", "/admin/x", "/x", "/api/x", "//_redirects");
 for my $p (@paths) {
 	my $s;
 	for (1..50) { $s = IO::Socket::INET->new(PeerAddr => q{127.0.0.1:8080}) and last; select(undef, undef, undef, 0.2); }
@@ -63,7 +63,7 @@ func TestApacheRequests(t *testing.T) {
 		"<IfModule !log_config_module>\nLoadModule log_config_module /usr/local/apache2/modules/mod_log_config.so\n</IfModule>\n" +
 		"Listen 127.0.0.1:8091\n<VirtualHost 127.0.0.1:8091>\n\tDocumentRoot /tmp\n" +
 		"\tCustomLog /tmp/up.log \"%r|XFH=%{X-Forwarded-Host}i|XFF=%{X-Forwarded-For}i\"\n</VirtualHost>\n"
-	script := "mkdir -p '" + root + "' && echo ok > '" + root + "/index.html' && cat > /tmp/hm.conf && " +
+	script := "mkdir -p '" + root + "' && echo ok > '" + root + "/index.html' && mkdir -p '" + root + "/about' '" + root + "/media' && echo about > '" + root + "/about/index.html' && echo jpg > '" + root + "/media/a.jpg' && cat > /tmp/hm.conf && " +
 		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && " + waitForLastUpstreamLine + " && echo '--- up.log' && cat /tmp/up.log"
 
 	// --rm does not survive a killed docker client, and a confined docker cannot
@@ -121,6 +121,18 @@ func TestApacheRequests(t *testing.T) {
 	// Item 5: a root containing * is served as is.
 	if s := probeStatus(status, "/"); s != "200" {
 		fail("/ status %q, want 200", s)
+	}
+	// Routing: a directory index, a file on disk (no upstream hit), redirects, a proxied path.
+	for path, want := range map[string]string{"/about": "200", "/media/a.jpg": "200", "/old-page": "301", "/promo": "302", "/docs/x": "308", "/x": "404"} {
+		if s := probeStatus(status, path); s != want {
+			fail("%s status %q, want %s", path, s, want)
+		}
+	}
+	if strings.Contains(upLog, "GET /media/a.jpg ") {
+		fail("up.log has GET /media/a.jpg: a file on disk must win over the proxy")
+	}
+	if !strings.Contains(upLog, "GET /admin/x ") {
+		fail("up.log lacks GET /admin/x")
 	}
 	// Item 6: a doubled slash does not expose the hidden file.
 	if s := probeStatus(status, "//_redirects"); s != "404" {

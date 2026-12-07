@@ -63,3 +63,4 @@ backend/internal/*.go                                      backend  ./authz
 backend/web/admin/*.html                                   backend  ./authz
 backend/internal/kit/testdata/**                           backend  ./app
 backend/internal/wpimport/testdata/forms/**                backend  ./internal/admin
+deploy/proxy/test-proxy-configs.sh                         backend  ./internal/webconf
