@@ -423,7 +423,7 @@ reload Apache.
 	# ... the same line for /-/, /f/, /p/, /api/, /auth/, /plugin-ui/,
 	# /preview/, the admin path, and ProxyPassMatch for /mcp, /search
 	# and /theme/assets/hm-live.js
-	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
 	RewriteRule ^(.*[^/])$ $1/index.html [L]
@@ -440,7 +440,9 @@ rewrite rules, and pages those rules answer would stay on plain HTTP.
 A site address with a port other than 80 or 443 gets a `Listen` line at the top
 of the file. The proxied paths come before your wildcard redirects, as in nginx,
 so a redirect such as `/api/*` never shadows a path Hatamoto answers. With
-`nocanon` the paths reach Hatamoto exactly as the visitor sent them. Apache does
+`nocanon` the prefix paths reach Hatamoto exactly as the visitor sent them (the
+exact paths, such as `/search`, go without it, so that a query string does not
+make Apache log a warning). Apache does
 not pass `X-Forwarded-Host` (the config removes any the client sent): Hatamoto
 reads the host from `Host`.
 

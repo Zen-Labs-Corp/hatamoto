@@ -552,8 +552,13 @@ func TestApacheProxyKeepsRawPath(t *testing.T) {
 		t.Errorf("[P,NE,L] rules = %d, THE_REQUEST conditions = %d, want 5 each", n, c)
 	}
 	for _, l := range strings.Split(a, "\n") {
-		if strings.HasPrefix(l, "\tProxyPass") && !strings.HasSuffix(l, " nocanon") {
+		// Exact paths go without nocanon: with a query string mod_proxy cannot match
+		// the raw URI against ^(/search)$ and logs AH01136 on every request.
+		if strings.HasPrefix(l, "\tProxyPass ") && !strings.HasSuffix(l, " nocanon") {
 			t.Errorf("ProxyPass line without nocanon: %q", l)
+		}
+		if strings.HasPrefix(l, "\tProxyPassMatch ") && strings.Contains(l, "nocanon") {
+			t.Errorf("exact-path ProxyPassMatch carries nocanon: %q", l)
 		}
 	}
 	live, err := Generate(liveOriginInput())

@@ -168,16 +168,18 @@ func apache(in Input, rules []rule) string {
 			if p.Fallback {
 				continue
 			}
-			// nocanon: pass the path as sent (mod_proxy uses the decoded one when the raw path does not match)
-			stream := " nocanon"
+			// nocanon passes a prefix path as sent. Exact paths go without it: mod_proxy
+			// then matches the pattern against the raw URI with its query string, misses
+			// ^(/search)$ on /search?q=x and logs AH01136 on every such request.
+			stream, raw := "", " nocanon"
 			if strings.HasPrefix(p.Path, "/mcp") { // MCP answers with a stream
-				stream = " flushpackets=on nocanon"
+				stream, raw = " flushpackets=on", " flushpackets=on nocanon"
 			}
 			switch {
 			case p.Locale:
 				w("\tProxyPassMatch ^(/[^/]+%s)$ %s$1%s", regexp.QuoteMeta(p.Path), upstream, stream)
 			case p.Prefix:
-				w("\tProxyPass %s %s%s%s", p.Path, upstream, p.Path, stream)
+				w("\tProxyPass %s %s%s%s", p.Path, upstream, p.Path, raw)
 			default:
 				w("\tProxyPassMatch ^(%s)$ %s$1%s", regexp.QuoteMeta(p.Path), upstream, stream)
 			}

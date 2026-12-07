@@ -75,22 +75,22 @@
 	RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/$1 [R=308,L]
 	# skipped: /gone /elsewhere 410
 	ProxyPass /-/ http://127.0.0.1:8090/-/ nocanon
-	ProxyPassMatch ^(/admin)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPassMatch ^(/admin)$ http://127.0.0.1:8090$1
 	ProxyPass /admin/ http://127.0.0.1:8090/admin/ nocanon
-	ProxyPassMatch ^(/api-public)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPassMatch ^(/api-public)$ http://127.0.0.1:8090$1
 	ProxyPass /api-public/ http://127.0.0.1:8090/api-public/ nocanon
 	ProxyPass /api/ http://127.0.0.1:8090/api/ nocanon
 	ProxyPass /auth/ http://127.0.0.1:8090/auth/ nocanon
 	ProxyPass /f/ http://127.0.0.1:8090/f/ nocanon
 	ProxyPass /forms/ http://127.0.0.1:8090/forms/ nocanon
-	ProxyPassMatch ^(/mcp)$ http://127.0.0.1:8090$1 flushpackets=on nocanon
+	ProxyPassMatch ^(/mcp)$ http://127.0.0.1:8090$1 flushpackets=on
 	ProxyPass /mcp/ http://127.0.0.1:8090/mcp/ flushpackets=on nocanon
 	ProxyPass /p/ http://127.0.0.1:8090/p/ nocanon
 	ProxyPass /plugin-ui/ http://127.0.0.1:8090/plugin-ui/ nocanon
 	ProxyPass /preview/ http://127.0.0.1:8090/preview/ nocanon
-	ProxyPassMatch ^(/search)$ http://127.0.0.1:8090$1 nocanon
-	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1 nocanon
-	ProxyPassMatch ^(/theme/assets/hm-live\.js)$ http://127.0.0.1:8090$1 nocanon
+	ProxyPassMatch ^(/search)$ http://127.0.0.1:8090$1
+	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1
+	ProxyPassMatch ^(/theme/assets/hm-live\.js)$ http://127.0.0.1:8090$1
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
 	RewriteRule ^(.*[^/])$ $1/index.html [L]
