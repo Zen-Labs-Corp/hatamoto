@@ -236,3 +236,35 @@ func TestCheckDirectoryRecordsLyingOffset(t *testing.T) {
 		}
 	}
 }
+
+// archive/zip (the toolchain in go.mod) looks for a zip64 record when the end
+// record's size or offset is 0xffffffff, not only when the count is 0xffff.
+// Each trigger must send the check to the zip64 record, which here holds more
+// records than the limit.
+func TestCheckDirectoryRecordsZip64Triggers(t *testing.T) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for i := 0; i < 65537; i++ {
+		if _, err := zw.CreateHeader(&zip.FileHeader{Name: fmt.Sprintf("f%d", i), Method: zip.Store}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	orig := buf.Bytes()
+	eocd := bytes.LastIndex(orig, []byte("PK\x05\x06"))
+	for name, field := range map[string]int{"directory size": 12, "directory offset": 16} {
+		b := bytes.Clone(orig)
+		binary.LittleEndian.PutUint16(b[eocd+10:], 1) // a count that does not trigger
+		binary.LittleEndian.PutUint32(b[eocd+field:], 0xffffffff)
+		zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+		if err != nil || len(zr.File) != 65537 {
+			t.Fatalf("%s: archive/zip no longer follows the zip64 record: %v", name, err)
+		}
+		err = checkDirectoryRecords(bytes.NewReader(b), int64(len(b)), 100)
+		if !errors.Is(err, ErrUnsafeArchive) || !strings.Contains(err.Error(), "central directory holds more than 100") {
+			t.Errorf("%s: got %v", name, err)
+		}
+	}
+}

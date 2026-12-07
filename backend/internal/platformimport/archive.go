@@ -178,6 +178,7 @@ func directoryStarts(r io.ReaderAt, size int64) (starts []int64, ok bool) {
 	records := uint64(binary.LittleEndian.Uint16(buf[10:]))
 	dirSize := uint64(binary.LittleEndian.Uint32(buf[12:]))
 	offset := uint64(binary.LittleEndian.Uint32(buf[16:]))
+	// The same condition as archive/zip's readDirectoryEnd (Go 1.27).
 	if records == 0xffff || dirSize == 0xffffffff || offset == 0xffffffff {
 		// zip64: the locator right before the end record points at the zip64 record.
 		if locAt := endAt - 20; locAt >= 0 {
