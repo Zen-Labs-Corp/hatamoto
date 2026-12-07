@@ -19,6 +19,7 @@ KIT_GRANTS="popups:site.scripts"
 VERIFY_PATHS=(/ /rooms /rooms/garden-tatami-room /rooms/mountain-view-room /rooms/onsen-suite /offers /offers/kaiseki-dinner /offers/long-stay /book /my-booking /about /dining /location /gallery /faq /policies /book-direct /contact /privacy)
 
 # The demo-seed-kit.sh wizard reads SITE after this hook is sourced.
+# DEMO_SITE_NAME is ignored for this kit: the hook sets the inn name.
 SITE="Kumo Ryokan"
 HOTEL_TAGLINE="A small inn above the hot springs"
 # Fictional contact details: .example is a reserved domain and 020 7946 is a number range kept for fiction.
@@ -318,7 +319,8 @@ seed_content() {
   mk offer long-stay "Stay four nights, pay three" "{\"image\":\"${HOTEL_IMG[onsen-bath.jpg]}\",\"summary\":\"Book four nights in any room and the cheapest night is taken off your bill at the inn.\",\"valid_from\":\"$(hotel_day 0)\",\"valid_to\":\"$(hotel_day 180)\",\"rate_code\":\"flex\"}"
 
   # The catalogue: rooms to sell, one flexible rate paid at the hotel, a price per night by number of adults.
-  # One adult pays the room's price, as in many ryokan, so a single guest can still book every room type.
+  # One adult pays the room's price, as in many ryokan: every room type has a 1-adult row below, so a single guest
+  # can book each of them (a price is only found at or below the number of adults).
   hotel_rates rate_plan '{"code":"flex","name":"Flexible rate","payment_mode":"pay_at_hotel","deposit_percent":0,"child_supplement_cents":0,"extra_adult_cents":0,"cancel_days_before":2,"active":true}'
   local gid mid oid p n
   gid=$(hotel_room_id garden-tatami-room); mid=$(hotel_room_id mountain-view-room); oid=$(hotel_room_id onsen-suite)
@@ -329,12 +331,12 @@ seed_content() {
   done
   n=$(hotel_bridge GET /admin/rates "" | grep -o 'label[^,]*' | grep -cE '"[GMO][1-6]')
   [ "$n" = 18 ] || die "the catalogue lists $n of 18 rooms"
-  for p in "$gid 1 13000" "$gid 2 13000" "$mid 1 16000" "$mid 2 16000" "$mid 3 19000" "$oid 2 21000" "$oid 3 24000" "$oid 4 27000"; do
+  for p in "$gid 1 13000" "$gid 2 13000" "$mid 1 16000" "$mid 2 16000" "$mid 3 19000" "$oid 1 21000" "$oid 2 21000" "$oid 3 24000" "$oid 4 27000"; do
     set -- $p
     hotel_rates price "{\"rate_plan_id\":1,\"room_type_id\":\"$1\",\"season_id\":null,\"adults\":$2,\"cents\":$3}"
   done
 
-  # Five guests book on the public pages, one room type twice so the second guest gets the second room.
+  # Five guests book on the public pages, one room type twice (the stays do not overlap, so both take room 1).
   HOTEL_BOOKED=0 HOTEL_CHECKED_IN=0
   hotel_book "$gid" "Ada Visitor" ada@guest.example 6 2 2 checkin
   hotel_book "$gid" "Margaret Visitor" margaret@guest.example 13 2 2
