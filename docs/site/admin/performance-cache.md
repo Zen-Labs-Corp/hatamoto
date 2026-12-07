@@ -4,6 +4,7 @@ nav_title: Performance and cache
 description: How your site keeps pages ready for fast visits, the options under Settings and Performance, and what makes a change show at once.
 ---
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 Owners control the page cache under **Settings > Performance** (`<admin>/settings/performance`). The **page cache** keeps a copy of each public page in the server's memory, so a repeat visit is answered in a few milliseconds instead of being built again, which typically takes tens to a hundred. This page lists what is cached, every option on that screen, what clears the cache and what to expect with plugins or more than one server. Edits you make in the admin clear the cache at once, as described in [Edit and publish content](content.md).

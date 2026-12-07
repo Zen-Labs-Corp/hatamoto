@@ -28,6 +28,7 @@ The examples call the server directly on `http://127.0.0.1:8090`, so your **reve
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Request the home page and look at the headers only:

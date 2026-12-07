@@ -15,6 +15,7 @@ In this guide you look at the parts of your server that handle updates, one at a
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Learn the two parts. The **update agent** is the part of the server that checks for and downloads new releases. The **supervisor** (`hatamoto supervise`) is the process that starts the server, watches it and switches to a new version after an update. The shipped unit and image both start the supervisor, which starts the server as its child.

@@ -8,6 +8,7 @@ This page describes the preview features behind the admin: the theme preview on 
 
 ## Overview
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 | Feature | Address | Who |

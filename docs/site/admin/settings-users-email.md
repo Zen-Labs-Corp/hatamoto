@@ -8,6 +8,7 @@ This page lists every screen under **Settings** and **Theme** in the admin, who 
 
 ## The Settings map
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 Settings holds everything about the site as a whole rather than one entity. Each section has its own address under `<admin>/settings/`, and each tab is a separate address. A section address redirects to the first tab your role may open.

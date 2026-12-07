@@ -133,6 +133,7 @@ The Dockerfile below downloads the release binary and builds the container on yo
 
 ### Start Hatamoto
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`.
 
 1. Build and start both containers:

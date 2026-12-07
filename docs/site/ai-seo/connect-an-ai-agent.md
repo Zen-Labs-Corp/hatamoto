@@ -15,6 +15,7 @@ In this guide you connect an AI agent, such as an AI assistant on your computer,
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. In the admin, open **Settings > Integrations > API keys** (`<admin>/settings/api-keys`) and select **New API key**.

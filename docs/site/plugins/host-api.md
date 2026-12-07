@@ -58,6 +58,7 @@ A plugin always loads. What it may do is decided by the owner, and nothing is gr
 
 The function `permissions` is always allowed and returns `{ "granted": [..], "requested": [..] }`, plus `"mail": { "recipients_per_hour": n }` when `mail.send` is granted (SDK 0.22.1). `mail` is absent on hosts older than 0.22.1, so treat a missing field as unknown and assume the default.
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 A plugin never learns the admin address: no host function returns it. In the admin, the owner grants and revokes on the plugin's **Permissions** tab (`<admin>/plugins/<name>/permissions`). `guest.Log` is not a host function: it writes through the PDK's own log call and needs no permission. Its lines reach the server log tagged with the plugin name, each cut at 4 KiB, with a burst of 20 lines and then 10 per second, and `debug` lines are dropped. The `log` host function below is the permission-checked alternative.

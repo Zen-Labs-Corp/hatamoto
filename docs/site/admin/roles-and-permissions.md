@@ -6,6 +6,7 @@ description: What each of the six built-in roles may do with content, reviews, s
 
 This page lists what each role may do on a stock install. To invite people and give them a role, follow [Users and API keys](users-and-api-keys.md).
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 ## Overview

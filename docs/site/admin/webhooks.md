@@ -10,6 +10,7 @@ Webhooks are built into the server, so there is no plugin to install and no perm
 
 ## Set one up
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 Webhooks are owner-only. There is no REST API for them.

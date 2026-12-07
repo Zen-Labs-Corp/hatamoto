@@ -14,6 +14,7 @@ A theme decides how your site looks: the HTML of every page, its CSS and its ima
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. **Look at the files of a theme.** A theme is a folder with a `theme.json` file and up to five folders:

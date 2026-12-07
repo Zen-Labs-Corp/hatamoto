@@ -91,6 +91,7 @@ The `signer` is the key id: the first 16 hex characters of the SHA-256 of the 32
 
 ## Trust and install checks
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 The server trusts the built-in first-party key and the keys listed in `HATAMOTO_TRUSTED_KEYS`. The CLI reads the same variables, so set them in the shell too when you install from a terminal. Install checks, in order:

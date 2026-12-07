@@ -8,6 +8,7 @@ This page lists how the admin behaves for keyboard and screen reader users, how 
 
 ## Overview
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 The admin is a set of server-rendered pages: the server builds each screen as HTML. Links and forms are ordinary browser navigation. Each change is a real form post that answers with a redirect and a short message. A few features (the editors, drag and drop, charts) are added on top with small scripts. There is no build step and no separate front-end application: the `hatamoto` program serves everything under `<admin>`.

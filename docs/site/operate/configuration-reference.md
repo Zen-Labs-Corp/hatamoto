@@ -277,6 +277,7 @@ The admin session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` when the re
 
 Admin sessions are stored in the database. Five failed sign-ins in a row lock an account for 15 minutes. `hatamoto user reset-password` unlocks it and signs the user out everywhere.
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 Until the first user exists, anyone who can reach `<admin>/setup` and knows the **setup code**, a one-time code the server prints to its log so only someone with access to the server can create the first owner, can create the owner account.

@@ -43,6 +43,7 @@ In this guide you write a blog post, check how it will look in search results, p
 
 ### Credit an author
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Open the **Author** picker in the sidebar and choose a person, or the site's own name for posts from the organisation. To credit someone new, type their name: Hatamoto creates a person who has no profile page and cannot sign in.

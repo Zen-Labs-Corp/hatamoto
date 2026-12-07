@@ -129,6 +129,7 @@ The page runs in the **sandbox**, a closed space where it can do only what its p
 
 ## Check it worked
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. As the owner, open **Plugins > counter > Settings** (`<admin>/plugins/counter/settings`). You see a **Goal** field and, below it, the page with "1 published. Goal: 10." (your count may differ). The goal is 10 because nothing is saved yet and the schema's default applies.

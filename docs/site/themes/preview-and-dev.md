@@ -9,6 +9,7 @@ In this guide you set up the loop you use while you build a theme: you save a fi
 
 ## Before you start
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 - A theme folder, such as `my-theme` from [Build your first theme](your-first-theme.md).

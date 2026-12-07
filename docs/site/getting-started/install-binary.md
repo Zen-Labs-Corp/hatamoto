@@ -97,6 +97,7 @@ In this guide you download Hatamoto, connect it to a Postgres database and start
 
 ### Start Hatamoto
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`.
 
 1. Start the server. Hatamoto reads the address from an **environment variable**, a named setting you give a program when it starts, called `DATABASE_URL`. In the folder where you saved the file, run:

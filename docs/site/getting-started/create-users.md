@@ -33,6 +33,7 @@ A new account is an `owner` unless you say otherwise.
 
 ### Add an account
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Open a terminal where Hatamoto's settings are loaded, so `DATABASE_URL` is set:

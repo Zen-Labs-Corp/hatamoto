@@ -17,6 +17,7 @@ In this guide you work through the checklist for an instance that faces the inte
 
 ### Settings and secrets
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Bind or publish the backend port to the proxy only, for example `127.0.0.1:8090`.

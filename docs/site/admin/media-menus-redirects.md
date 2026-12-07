@@ -16,6 +16,7 @@ In this guide you do four everyday jobs that affect the whole site: upload an im
 
 ### Upload an image
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Open **Media** (`<admin>/media`) and press **Upload**. Choose up to 20 files at once. Each file may be up to 10 MB unless the server's administrator changed that limit.

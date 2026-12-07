@@ -6,6 +6,7 @@ description: Serve your site in one or more locales: the site language, Settings
 
 This page describes how one Hatamoto site serves one or more **locales**, where a locale is a language with an optional region, such as `fr` or `fr-CA`. Owners set it up. To translate the words a theme prints, follow [Translate theme strings](../themes/translate-theme-strings.md).
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 ## Overview

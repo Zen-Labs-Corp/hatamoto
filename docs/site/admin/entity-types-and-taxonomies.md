@@ -10,6 +10,7 @@ This page lists everything about content in the admin: the list and its filters,
 
 Hatamoto stores every piece of content as an **entity**: a page, a blog post, a person or any other item. Each entity belongs to an **entity type** (shown to editors as a content type), whose schema decides its fields and its public address. A **taxonomy** groups entities, such as categories or tags, and each group in it is a **term**.
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 | Screen | Address | Owner | Editor |

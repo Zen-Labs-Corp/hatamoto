@@ -16,6 +16,7 @@ In this guide you connect Hatamoto to an SMTP server and send a test message. Ha
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Sign in as an owner and open **Settings > Email** (`<admin>/settings/email`). The first-run wizard shows the same form, so it may be filled in already.

@@ -148,6 +148,7 @@ Changing the secret invalidates the signed flash cookie and theme preview links,
 
 The setup code stops whoever reaches a brand-new install first from claiming the owner account: the person who creates it must prove they can read the server's log or its environment.
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 | Rule | Detail |

@@ -15,6 +15,7 @@ In this guide you put a reverse proxy in front of Hatamoto so visitors reach you
 
 ## Steps
 
+> [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 1. Write the Caddy site file, `/etc/caddy/Caddyfile`. Caddy obtains and renews the certificate itself. Pages, the admin (`<admin>`), `/api/*`, `/media/*`, `/health`, `robots.txt`, sitemaps, `llms.txt`, theme files and site icons all come from the same process, so no path rules are needed, and Caddy's `reverse_proxy` sets `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` by default, which is what Hatamoto reads. This is the whole site:
