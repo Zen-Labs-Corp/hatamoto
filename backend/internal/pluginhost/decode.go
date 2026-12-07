@@ -31,7 +31,9 @@ var (
 	jsonldShape      = shape{maxElems: 1_000, maxTokens: 100_000, maxDepth: 32}
 	// request.redirect: a few declared cookies, one redirect, no nesting.
 	redirectShape = shape{maxElems: 16, maxTokens: 2_000, maxDepth: 4}
-	defaultShape  = shape{maxElems: 10_000, maxTokens: 200_000, maxDepth: 32}
+	// access.check: a few declared cookies and a verdict.
+	accessShape  = shape{maxElems: 16, maxTokens: 2_000, maxDepth: 4}
+	defaultShape = shape{maxElems: 10_000, maxTokens: 200_000, maxDepth: 32}
 )
 
 func shapeOf(v any) shape {
@@ -46,6 +48,8 @@ func shapeOf(v any) shape {
 		return builderDataShape
 	case sdk.RedirectContext:
 		return redirectShape
+	case sdk.AccessCheckValue:
+		return accessShape
 	}
 	return defaultShape
 }
