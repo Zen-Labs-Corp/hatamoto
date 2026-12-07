@@ -6,7 +6,7 @@ import (
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "plugin.entity-write"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "plugin.entity-write"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
 	}
@@ -70,6 +70,15 @@ func TestFeaturesReportCommentIdentity(t *testing.T) {
 		t.Fatalf("Features = %v", Features())
 	}
 	if got := Missing([]string{"comment.identity"}); len(got) != 0 {
+		t.Fatalf("Missing = %v", got)
+	}
+}
+
+func TestFeatureContentAccess(t *testing.T) {
+	if !slices.Contains(Features(), "content.access") {
+		t.Fatalf("Features = %v", Features())
+	}
+	if got := Missing([]string{"content.access"}); len(got) != 0 {
 		t.Fatalf("Missing = %v", got)
 	}
 }

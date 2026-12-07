@@ -280,6 +280,8 @@ ordinary error (error message plus non-zero status, no trap) keeps its
 instance. A hook that traps or times out 3 calls in a row is switched off for
 30 seconds (logged once; calls fail open at once), per plugin and hook.
 
+**Exception:** `access.check` fails closed: any failure serves the teaser of a gated entry, never the body (see [Access provider](#access-provider-sdk-031)).
+
 When a request runs several filters under one deadline (page head, JSON-LD,
 sitemap), each filter gets at most its fair share of the time that is left, so
 a slow plugin cannot starve the ones after it.
@@ -523,6 +525,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 | `routes` | HTTP routes the plugin serves; see [Routes](#routes) (at most 64) |
 | `cron` | scheduled calls; see [Cron](#cron) (at most 16) |
 | `cookies` | cookie names `render.page` and the plugin's public routes may read and set (at most 8; `[A-Za-z0-9_-]`) |
+| `access_provider` | boolean (SDK 0.31), default false. Marks the plugin as the site's access provider, the one plugin that answers the `access.check` filter. One per site: a second install or enable is refused. See [Access provider](#access-provider-sdk-031) |
 | `redirect_paths` | exact public paths the `request.redirect` filter is called for, at most 16 (SDK 0.22; the plugin must declare `"sdk": "^0.22"`); see [request.redirect](#requestredirect). Paths are matched against the decoded request path, so declare them decoded: a `%` is refused. The host refuses paths it serves itself and a path another plugin already declares |
 | `page_paths` | exact public paths the `render.page` filter is called for and that stay uncached, at most 16 (SDK 0.24; no trailing slash except `/`; otherwise the shape rules of `redirect_paths`; the host refuses core paths and duplicates within the manifest; several plugins may declare the same path). Request paths, not pages: locale or alternate URLs are not covered. An older host ignores it and calls the filter on every page, so the filter must check `p.Path` itself unless you declare `^0.24` |
 | `page_query` | query keys the plugin's `render.page` filter reads (SDK 0.27, declare `^0.27`): at most 16 keys of `[A-Za-z0-9_-]`, 1 to 64 bytes each, no duplicates. The host hands `PageContext.query` the **first value** of each declared key only; a value over 256 bytes is dropped (the key is absent). Keys not declared are never passed |
@@ -698,6 +701,31 @@ Menu items: `link_type` is `entity`, `custom`, `external`, `archive` or `none`. 
 **packages.inspect** (SDK 0.21) downloads one package and returns a verdict; it needs the `packages.inspect` permission. It reaches only the hosts `http.fetch` may reach: the URL host must match the manifest's `allowed_hosts` (a `*` entry counts only with the `http.fetch.any` grant, and during the fetch phase of a run only the hosts the owner confirmed for that run count), and so must the host of every redirect hop; a host outside the list is `blocked`, as for `http.fetch`. A package on a GitHub release therefore needs `github.com` and the host GitHub redirects release downloads to, currently `release-assets.githubusercontent.com` (older links used `objects.githubusercontent.com`), in `allowed_hosts`. `url` must be `https` (`invalid_argument` if it is another scheme or empty, or longer than 2,048 bytes). Credentials in the URL, a port other than 443 or a missing host are `blocked`. The host resolves the name itself and refuses non-public addresses and every redirect hop that is not https on port 443 (`blocked`), exactly like `http.fetch`. The host runs at most two inspections at once (`rate_limited` "busy" while both are taken); a call that gets a slot then spends one token of the plugin's `http.fetch` rate limit (`rate_limited`). The whole call is subject to the 15 s host call ceiling (`timeout`). The archive is read up to 64 MiB; a longer body stops the read and is reported as a problem. `signer_key` is the base64 ed25519 public key the package is expected to be signed by; without it the signature is not accepted. The result is never an error for a bad package: an unreachable URL, a non-2xx answer ("download answered 404"), an oversized or corrupt archive, an unsigned package, a signature by another key (the problem names the package's own signer id, also returned as `signer_key_id`) or a changed file all give `signature_ok: false` and one or more strings in `problems` (never null). `kind`, `name`, `version`, `sdk`, `permissions`, `allowed_hosts` and `description` come from the package manifest and are filled only when the archive parsed; `kind` is `plugin`, `theme` or `kit` (a kit is applied with `hatamoto kit apply`, never installed); there is no `title`. `sha256` and `size` describe the archive. The package body, or any part of it, is never returned or logged, and nothing is installed.
 
 **Registry helper (SDK 0.21).** The package `hatamoto.dev/sdk/registry` has the types of a registry index (`Index`, `Entry`, `Revocation`) and `registry.SignIndex(index, privateKey)`, which signs an index JSON document into the same signed envelope the server verifies, byte for byte the same as the server's own signer, plus `registry.KeyID(publicKey)`. It uses the standard library only, so a plugin can import it. `Index.Revoked`, `Revocation` and `Entry.SignerKey` are enforced for the developer index only: a revocation there disables (does not delete) the installed developer package on the next read of that index, which happens about every 6 hours while a developer package is installed. The first-party registry ignores them.
+
+### Access provider (SDK 0.31)
+
+An entry can require an access level of its readers: `members` or `paid` (the level names core knows), or a list of tier slugs. A plugin that decides who may read such an entry is the site's **access provider**. It marks itself in `plugin.json` with `"access_provider": true`. There is one per site: installing or enabling a second one is refused. Without a provider, a gated entry is served as its teaser to everyone.
+
+The filter `access.check` (Go `sdk.AccessCheck`, guest export `filter_access_check`, value `sdk.AccessCheckValue`) asks the provider about one visitor and one entry.
+
+- In: `cookies` (the provider's own declared cookies the request carries, by manifest name, for example `s`; the browser name is `hmp_<plugin>_s`), `entity` (an `EntityRef`) and `required` (`{level, tiers}`; `tiers` only for the `tiers` level).
+- Out: `granted` (boolean; the only input the host uses) and `level` (optional, for display only).
+
+Rules the host enforces:
+
+- It fails closed. An error, a timeout, a trap, a malformed answer, a busy plugin, an open breaker, a missing grant, no provider or an entry whose access value is not understood all serve the teaser, never the body. This is the exception to [fail open](#failure-handling-fail-open) that every other filter follows.
+- The timeout is 1000 ms, set with `limits.hook_timeouts_ms["access.check"]`; the host caps the whole call at 1000 ms.
+- It is called once per gated entry rendered in full, for a request that carries the provider's session cookie. It is never called for listings, feeds, cards, search or other pages that only show the teaser.
+- The provider's cookie `s` (browser name `hmp_<plugin>_s`) is the session cookie. A request that carries it is rendered for that visitor alone: the response is private and not stored in the page cache. Every other request, including one that carries only another declared cookie such as a referral marker, shares the cached teaser page.
+- A cookie must be declared in the manifest to reach the provider.
+
+**Gate section.** A visitor who is not granted sees the entry's teaser and, at the cut, a section of type `<plugin>_gate` (template `section-<plugin>_gate`, file `sections/<plugin>_gate.html`). The active theme's definition of that section wins over the plugin's; with none, only the teaser shows. See [Gated entries and the cut](THEMES.md#gated-entries-and-the-cut).
+
+**Editor options.** The post editor lists the provider's levels through the `builder.data` source `access_options` (`ext.<plugin>.access_options`). Each item has a level (`members`, `paid` or `tiers`), a tier slug for a tier item, and a label. Items with an unknown level, a bad slug or no label are dropped, and an unanswered source leaves the editor with Public only. This is a core convention, not part of the filter contract.
+
+**Teasers for other plugins.** `entities.get` and `entities.list` return the teaser of a gated entry (the part before the cut, or the excerpt or first words, and the other body attributes removed) to every plugin except the access provider. A plugin that did not declare `access_provider` and used to read these bodies now reads the teaser.
+
+SDK 0.31.0 defines the field and the filter and Hatamoto implements them from v1.4.8; declare `"sdk": "^0.31"`, because an older host refuses the unknown field.
 
 ### Sealed values of a plugin (SDK 0.30)
 

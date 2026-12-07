@@ -2,6 +2,12 @@
 
 Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current contract is [PLUGIN_API.md](PLUGIN_API.md); the compatibility promises are in [STABILITY.md](../STABILITY.md). Minor versions are additive unless an entry says otherwise; before 1.0 a breaking change bumps the minor.
 
+## 0.31.0
+
+New: the manifest field `access_provider` and the filter `access.check` (see [Access provider](PLUGIN_API.md#access-provider-sdk-031)). One plugin per site is the access provider; for an entry that requires an access level, Hatamoto asks it whether the visitor may read the full body. The core feature `content.access` reports that the host has the per-entry access level and the cut. Hatamoto implements them from v1.4.8. A plugin that relies on them declares `^0.31`: an older host refuses the unknown field and never calls the filter. A provider that declares a lower range loads on an older host that never calls `access.check`. The host reports `0.31.0`, so declare `"sdk": "^0.31"`.
+
+Behaviour change that needs no new SDK version: a plugin that is not the access provider now reads the teaser, not the full body, of a gated entry through `entities.get` and `entities.list`. Existing plugins are unaffected on public entries.
+
 ## 0.30.0
 
 New: the permission `data.seal` and the host functions `data.seal` and `data.open`, which seal a plugin's own values (see [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030)). Hatamoto implements them from v1.4.7. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission, so the plugin never runs where they are missing. The host reports `0.30.0`, so declare `"sdk": "^0.30"`.

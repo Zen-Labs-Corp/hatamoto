@@ -1102,6 +1102,18 @@ but never cached, and a `render.page` filter that handles a request makes that
 page uncached (only the paths it declares in `page_paths` when it declares
 any, otherwise every page).
 
+### Gated entries and the cut
+
+An entry can require an access level (`members`, `paid` or a list of tiers). The editor marks where the public part ends with a cut, `<hr class="hm-cut">`. The cut is never part of `.Body`: core removes it and splits the body there, once per entry (the first cut counts). Which reader gets what:
+
+- **Public entry:** the body as written, with the cut removed.
+- **Granted reader** (the access provider said yes for this visitor): the part before the cut, then the part after it inside `<div class="hm-gated">`. Style or script `.hm-gated` if the theme needs to tell the two parts apart.
+- **Any other reader:** the part before the cut and no `hm-gated` element. At the cut core renders the gate section of the access provider: type `<plugin>_gate` (template `section-<plugin>_gate`, file `sections/<plugin>_gate.html`), for example `members_gate`. Its content has `entity_id`, `level` and, for tiers, `tiers`. The active theme's definition of that section type wins over the plugin's; with no definition only the teaser shows. An entry with no cut shows a teaser of its excerpt or first words.
+
+A gated entry's JSON-LD gets `isAccessibleForFree: false` and a `hasPart` with `cssSelector` `.hm-gated`. Feeds, `llms.txt` files, search, listing cards and the plugin entity API carry the teaser only.
+
+**Cache.** A request that carries the access provider's session cookie (`hmp_<plugin>_s`) is rendered for that visitor alone, with `Cache-Control: private`, and is never stored in the page cache. Every other request, including one that carries only another cookie of the provider, shares the cached teaser page. See [Access provider](PLUGIN_API.md#access-provider-sdk-031).
+
 ## Section schemas
 
 `schemas/<type>.json` describes a section's `content`. It drives the admin

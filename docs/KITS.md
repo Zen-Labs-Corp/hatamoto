@@ -132,7 +132,7 @@ owner edits or deletes like any other.
   only adds; it never changes what is already there.
 - `requires` lists core feature names. Core publishes the list of features it
   has; the names are `comment.identity`, `comment.policy`, `comment.rank`,
-  `comment.signin` and `plugin.entity-write`. If a required feature is missing, the apply is refused
+  `comment.signin`, `content.access` and `plugin.entity-write`. If a required feature is missing, the apply is refused
   and the message names the missing features. A `switches.comment_policy` entry
   for a feature not listed in `requires` is skipped, with a message.
 
@@ -261,9 +261,13 @@ turns on writes `comments.policy`.
 ## Features
 
 Core knows a fixed list of feature names a kit may put in `requires`:
-`comment.identity`, `comment.policy`, `comment.rank`, `comment.signin` and
-`plugin.entity-write`. `kit.Features()` (package `internal/kit`) returns the ones
-this build has. This build has all five. `comment.identity` means a plugin with
+`comment.identity`, `comment.policy`, `comment.rank`, `comment.signin`,
+`content.access` and `plugin.entity-write`. `kit.Features()` (package `internal/kit`)
+returns the ones this build has. This build has all six. `content.access` means entries
+carry an access level, a cut marks where the public part ends, and an access provider
+plugin decides who reads the rest (SDK 0.31; see
+[Access provider](PLUGIN_API.md#access-provider-sdk-031)). A kit that ships a site with
+gated entries lists it in `requires`. `comment.identity` means a plugin with
 `comments.identity` can sign visitors in as email-less commenters (SDK 0.29). A name is added
 only by the change that makes the feature work. `hatamoto kit check` prints a note for each
 required name this build does not have yet ("needs a newer Hatamoto") and for
