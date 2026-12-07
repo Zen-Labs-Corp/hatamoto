@@ -165,6 +165,9 @@ type renderHandlers struct {
 	// none). The render.page chain asks lazily, only for a plugin that holds
 	// comments.read.
 	commentDevice func(*http.Request) (uuid.UUID, bool)
+	// entryAccess decides gated entries (nil = every gated entry shows its
+	// teaser); a request with the provider's session cookie is never shared-cached.
+	entryAccess *entryAccess
 }
 
 // newRenderHandlers wires the handlers to the server's services. pageCache may
@@ -199,6 +202,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		slot:          s.commentSlot,
 		commentBypass: s.commentBypass,
 		commentDevice: s.commentDevice,
+		entryAccess:   newEntryAccess(pluginhost.NewAccessChecker(s.plugins, s.hooks, s.logger), s.plugins),
 
 		cspExtras:        s.cspExtras,
 		pluginCSP:        s.pluginCSPHosts,
@@ -468,7 +472,8 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	filtered := h.pageFilter.Applies(path)
 	// A plugin's cookie answer (request.redirect) makes this response specific
 	// to the request: no cache read or write, private headers.
-	uncached := h.uncached || uncachedRequest(r.Context()) || h.commentBypass.applies(r)
+	sessionCookie := h.entryAccess.sessionCookie(r)
+	uncached := h.uncached || uncachedRequest(r.Context()) || h.commentBypass.applies(r) || sessionCookie
 	pageN := pagedQuery(r.URL.RawQuery) // 0 unless the query is exactly the canonical ?page=N, N >= 2
 	cacheable := h.cache != nil && h.baseURLPinned && h.runtime.Enabled() && (r.URL.RawQuery == "" || pageN > 0) && !filtered && !uncached
 	key := ""
@@ -582,6 +587,9 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		h.logger.ErrorContext(r.Context(), "render: build view", "error", err, "path", path)
 		h.writeError(w, r, http.StatusInternalServerError, nil)
 		return
+	}
+	if rr.Page != nil && rr.Page.Entity != nil {
+		h.entryAccess.apply(r.Context(), r, v, rr.Page.Entity.Attributes, sessionCookie)
 	}
 	var cookies []sdk.SetCookie
 	if filtered {
