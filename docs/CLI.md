@@ -20,6 +20,7 @@ hatamoto analytics referrals [--from D] [--to D]                 # AI-assistant 
 hatamoto export <file.tar.gz> [--no-submissions]
 hatamoto import <file.tar.gz> [--force]                          # --force imports an archive made under a different server secret and drops the commenter emails
 hatamoto import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL]
+hatamoto import substack|ghost|feed <file> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
 hatamoto static export [--out DIR] [--target dir|s3]       # plain files of the public site (not the archive export)
 
 hatamoto builder convert [--dry-run] [--verify-render] [--entity ID]
@@ -189,4 +190,4 @@ A build that registers Go modules (see [Go module extension points](PLUGIN_API.m
   users, passwords and second factors are unchanged
   ```
 - `user create` and `user reset-password` are documented in the README; `user create --role` takes `owner`, `editor`, `author`, `contributor`, `reviewer` or `read-only` (default `owner`), and any other value fails with `invalid role`; they also work on an imported database. `user reset-password` works for every user whatever sign-in policy a compiled-in module registered, and for a user created without a password; it is how an owner who is locked out gets back in.
-- Export and import: see [EXPORT.md](EXPORT.md). Plain files of the public site: see [STATIC_EXPORT.md](STATIC_EXPORT.md). Importing a WordPress site: see [IMPORT-WORDPRESS.md](IMPORT-WORDPRESS.md).
+- Export and import: see [EXPORT.md](EXPORT.md). Plain files of the public site: see [STATIC_EXPORT.md](STATIC_EXPORT.md). Importing a WordPress site: see [IMPORT-WORDPRESS.md](IMPORT-WORDPRESS.md). Importing from other platforms: see [IMPORT-PLATFORMS.md](IMPORT-PLATFORMS.md).

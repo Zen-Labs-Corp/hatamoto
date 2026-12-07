@@ -29,6 +29,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
+	"hatamoto.dev/core/internal/platformimport"
 	"hatamoto.dev/core/internal/portability"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/reviewflow"
@@ -53,6 +54,8 @@ const opsUsage = `  entity list [--schema S] [--status S] [--search Q] [--limit 
   import <file.tar.gz> [--force]            into an empty database only; users need reset-password; --force: different server secret, drops commenter emails
   import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL]
                                             import a WordPress site (docs/IMPORT-WORDPRESS.md)
+  import substack|ghost|feed <file> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL]
+                                            import another platform's export or a feed (docs/IMPORT-PLATFORMS.md)
   backup create [--config P]                full backup into $HATAMOTO_DATA/backups (needs DATABASE_URL and pg_dump); holds secrets
   backup list [--json] [--remote]           backups on disk, or in the off-site bucket with --remote (no database needed)
   backup delete <id>                        remove one backup
@@ -64,6 +67,10 @@ const opsUsage = `  entity list [--schema S] [--status S] [--search Q] [--limit 
 func runOps(ctx context.Context, args []string, _ *slog.Logger, out io.Writer) error {
 	if args[0] == "backup" { // list and delete must work with the database down
 		return runBackup(ctx, args[1:], out)
+	}
+	if args[0] == "import" && len(args) > 1 && platformimport.Valid(args[1]) && hasHelp(args[2:]) {
+		_, err := fmt.Fprintln(out, importPlatformUsage) // before any database is opened
+		return err
 	}
 	db, err := openDB(ctx)
 	if err != nil {
@@ -80,6 +87,9 @@ func runOps(ctx context.Context, args []string, _ *slog.Logger, out io.Writer) e
 	case "export", "import":
 		if args[0] == "import" && len(args) > 1 && args[1] == "wordpress" {
 			return runImportWordPress(ctx, db, cfg, args[2:], logger, out)
+		}
+		if args[0] == "import" && len(args) > 1 && platformimport.Valid(args[1]) {
+			return runImportPlatform(ctx, db, cfg, args[1], args[2:], logger, out)
 		}
 		store, err := media.NewStoreFromEnv(os.Getenv, cfg.Server.MediaBaseURL)
 		if err != nil {
