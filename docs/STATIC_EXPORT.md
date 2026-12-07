@@ -411,6 +411,89 @@ reload Apache.
 	ProxyPreserveHost On
 	ProxyAddHeaders Off
 	RequestHeader unset X-Forwarded-Host
+	RequestHeader unset X-Real-IP
+	RequestHeader unset Forwarded
+	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
+	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
+	RewriteEngine On
+	RewriteRule ^/+_redirects$ - [R=404,L]
+	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
+	RewriteRule ^/old-page$ /new-page [R=301,L]
+	RewriteRule ^/forms/ - [L]
+	# ... the same for the other paths, then the wildcard redirects
+	ProxyPass /forms/ http://127.0.0.1:8090/forms/ nocanon
+	# ... the same line for /-/, /f/, /p/, /api/, /auth/, /plugin-ui/,
+	# /preview/, the admin path, and ProxyPassMatch for /mcp, /search
+	# and /theme/assets/hm-live.js
+	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1
+	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d
+	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
+	RewriteRule ^(.*[^/])$ $1/index.html [L]
+</VirtualHost>
+```
+
+The TLS lines stay commented out: the vhost listens on the site's port (80 by
+default), so uncommenting them without switching to `*:443` would serve plain
+HTTP on 443. Run `certbot --apache --no-redirect` if you want it to write them,
+and add the separate `*:80` vhost that only redirects (the commented lines).
+Do not let certbot add its own redirect to this vhost: it would sit after the
+rewrite rules, and pages those rules answer would stay on plain HTTP.
+
+A site address with a port other than 80 or 443 gets a `Listen` line at the top
+of the file. Apache refuses two `Listen` lines for the same port, so remove any
+existing `Listen` line for that port (for example `Listen 8443`) from
+`ports.conf` or another site file, or delete the generated one. The proxied
+paths come before your wildcard redirects, as in nginx, so a redirect such as
+`/api/*` never shadows a path Hatamoto answers. With `nocanon` the prefix paths
+reach Hatamoto exactly as the visitor sent them (the exact paths, such as
+`/search`, go without it, so that a query string does not make Apache log a
+warning). Apache does not pass `X-Forwarded-Host` (the config removes any
+`X-Forwarded-Host`, `X-Real-IP` or `Forwarded` the client sent): Hatamoto reads
+the host from `Host`. A trusted balancer in front of Apache that sends only
+`X-Real-IP` should send `X-Forwarded-For` instead.
+
+The generated config is longer: it lists every path, adds the full header set
+and translates your redirects (see [Redirects](#redirects-on-a-plain-web-server)
+and [Security headers](#security-headers)). Security headers are set only on
+the files your web server serves. Hatamoto sets its own on what it answers, and
+the admin has its own policy.
+
+#### Apache
+
+This needs Apache 2.4.39 or newer: older versions keep a doubled slash in the
+path (the hidden-file rules cover it too, but the other fixes depend on the
+newer behaviour). Save this as `/etc/apache2/sites-available/example.com.conf`, then run
+`a2enmod ssl rewrite proxy proxy_http headers` and `a2ensite example.com`, and
+reload Apache.
+
+```
+# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
+<VirtualHost *:80>
+	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
+	# SSLEngine on
+	# SSLCertificateFile /etc/letsencrypt/live/example.com/fullchain.pem
+	# SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
+	# Then add a separate <VirtualHost *:80> that only redirects, so that every page upgrades:
+	#   <VirtualHost *:80>
+	#   ServerName example.com
+	#   Redirect permanent / https://example.com/
+	#   </VirtualHost>
+	ServerName example.com
+	DocumentRoot /srv/site/public
+	<Directory /srv/site/public>
+		Require all granted
+		AllowOverride None
+		Options -Indexes
+		Header always set X-Content-Type-Options "nosniff"
+		# ... the rest of the security headers
+	</Directory>
+	DirectoryIndex index.html
+	ErrorDocument 404 /404.html
+	ProxyPreserveHost On
+	ProxyAddHeaders Off
+	RequestHeader unset X-Forwarded-Host
+	RequestHeader unset X-Real-IP
+	RequestHeader unset Forwarded
 	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
 	RewriteEngine On
