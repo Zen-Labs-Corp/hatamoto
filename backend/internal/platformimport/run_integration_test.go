@@ -8,7 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/taxonomy"
 )
 
 func jsonUnmarshal(raw []byte, v any) error { return jsonx.Unmarshal(raw, v, jsonx.StoredLoose) }
@@ -227,5 +230,34 @@ func TestImportRun_KeepsOwnerEdits(t *testing.T) {
 	wantAccess(t, again, map[string]any{"level": "paid"})
 	if _, ok := again.Attrs["seo_title"]; ok {
 		t.Errorf("overwrite kept the attribute: %v", again.Attrs)
+	}
+}
+
+// A tag of the site that the first run adopted is not rewritten by later runs.
+func TestImportRun_AdoptedTagKeptOnRerun(t *testing.T) {
+	e := newTestEnv(t, SourceGhost)
+	ctx := context.Background()
+	parent, err := e.d.Taxonomy.CreateTerm(ctx, taxonomy.CreateTermInput{Kind: "tag", Name: "Parent tag", Slug: "adopt-parent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := e.d.Taxonomy.CreateTerm(ctx, taxonomy.CreateTermInput{Kind: "tag", Name: "Field notes (mine)", Slug: "field-notes", Description: "my own words", ParentID: &parent.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = e.pool.Exec(ctx, `DELETE FROM hatamoto_terms WHERE id = ANY($1)`, []uuid.UUID{own.ID, parent.ID})
+	})
+	exp := readFixtureJSON(t)
+	o := Options{Drafts: true, SkipMedia: true}
+	for run := 1; run <= 2; run++ {
+		noErrors(t, e.run(t, exp, o))
+		got, err := e.d.Taxonomy.GetTerm(ctx, own.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Name != own.Name || got.Description != "my own words" || got.ParentID == nil || *got.ParentID != parent.ID {
+			t.Fatalf("run %d rewrote the adopted tag: %+v", run, got)
+		}
 	}
 }

@@ -43,6 +43,7 @@ func (r *Runner) importTerm(ctx context.Context, t Tag) error {
 		return err
 	}
 	var term *taxonomy.Term
+	adopted := false
 	if ok {
 		desc := t.Description
 		term, err = r.d.Taxonomy.UpdateTerm(ctx, taxonomy.UpdateTermInput{ID: id, Name: t.Name, Slug: slug, Description: &desc, ClearParent: true})
@@ -50,9 +51,10 @@ func (r *Runner) importTerm(ctx context.Context, t Tag) error {
 		term, err = r.d.Taxonomy.CreateTerm(ctx, taxonomy.CreateTermInput{Kind: tagKind, Name: t.Name, Slug: slug, Description: t.Description})
 		if errors.Is(err, taxonomy.ErrTermSlugConflict) {
 			// A tag of that name exists already (the site's own, or a re-run
-			// without the map): use it as is.
+			// without the map): use it as is, and never map it, so a later
+			// run does not rewrite it.
 			if existing, gerr := r.d.Taxonomy.GetTermBySlug(ctx, tagKind, slug); gerr == nil {
-				term, err = existing, nil
+				term, err, adopted = existing, nil, true
 			}
 		}
 	}
@@ -61,5 +63,8 @@ func (r *Runner) importTerm(ctx context.Context, t Tag) error {
 	}
 	r.termIDs[t.ID] = term.ID
 	r.res.Terms++
+	if adopted {
+		return nil
+	}
 	return r.st.Put(ctx, r.run.ID, wpimport.KindTerm, k, term.ID, "")
 }
