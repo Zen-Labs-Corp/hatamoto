@@ -271,15 +271,16 @@ row() { # row LEG CHECK ok|FAIL|SKIP   (SKIP does not fail the run)
   [ "$3" = ok ] || [ "$3" = SKIP ] || bad=1
 }
 
-# tls_probe PORT VERSION: prints ok (handshake done), refused (server alert) or skip (this
-# openssl cannot offer VERSION). OPENSSL_CONF=/dev/null and SECLEVEL=0 let it speak TLS 1.0/1.1.
+# tls_probe PORT VERSION: prints ok (handshake done), refused (server alert), skip (this
+# openssl cannot offer VERSION: client-side refusal only) or other (anything else, a failure). OPENSSL_CONF=/dev/null and SECLEVEL=0 let it speak TLS 1.0/1.1.
 tls_probe() {
-  local o rc=0
+  local o
   o=$(OPENSSL_CONF=/dev/null openssl s_client -connect "127.0.0.1:$1" -servername example.com "-$2" \
-        -cipher 'ALL:@SECLEVEL=0' </dev/null 2>&1) || rc=$?
-  if [ "$rc" = 0 ] && grep -q '^New, TLSv1' <<<"$o"; then echo ok
+        -cipher 'ALL:@SECLEVEL=0' </dev/null 2>&1) || true
+  if grep -q '^New, TLSv1' <<<"$o"; then echo ok
   elif grep -q 'alert protocol version' <<<"$o"; then echo refused
-  else echo skip; fi
+  elif grep -qiE 'no protocols available|unknown option|option unknown' <<<"$o"; then echo skip
+  else echo other; fi
 }
 
 # run_once IMAGE FILES... -- CMD...: create, copy, start attached; exit code is the result.
