@@ -417,7 +417,9 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 	}
 	if !ok {
 		m.drop(widgetName(e.WidgetType))
-		return m.rich(m.text(e), id)
+		out := m.rich(m.text(e), id)
+		// nested widgets (nested tabs, accordion, carousel, mega menu) hold their content in child containers
+		return append(out, m.elements(e.Elements, depth)...)
 	}
 	if len(nodes) > 0 {
 		m.mapped++

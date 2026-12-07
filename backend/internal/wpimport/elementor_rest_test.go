@@ -73,3 +73,16 @@ func TestElementorHTMLRouteTabsPairing(t *testing.T) {
 		t.Fatalf("dropped %v, panels %d", res.Dropped, len(elTestFind(res, "tabpanel")))
 	}
 }
+
+func TestElementorNestedWidgetKeepsChildContent(t *testing.T) {
+	data := `[{"id":"a1","elType":"container","settings":{},"elements":[{"id":"n1","elType":"widget","widgetType":"nested-tabs","settings":{"tabs":[{"_id":"t1","tab_title":"First tab"},{"_id":"t2","tab_title":"Second tab"}]},"elements":[` +
+		`{"id":"p1","elType":"container","settings":{},"elements":[{"id":"h1","elType":"widget","widgetType":"heading","settings":{"title":"Panel one heading","header_size":"h3"},"elements":[]},{"id":"b1","elType":"widget","widgetType":"button","settings":{"text":"Panel one button"},"elements":[]}]},` +
+		`{"id":"p2","elType":"container","settings":{},"elements":[{"id":"x1","elType":"widget","widgetType":"text-editor","settings":{"editor":"<p>Panel two prose</p>"},"elements":[]}]}]}]}]`
+	res := elTestLayout(t, data, layoutEnv{})
+	text := elTestText(res)
+	for _, w := range []string{"First tab", "Second tab", "Panel one heading", "Panel one button", "Panel two prose"} {
+		if !strings.Contains(text, w) {
+			t.Errorf("%q lost: %q", w, text)
+		}
+	}
+}
