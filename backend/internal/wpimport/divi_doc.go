@@ -686,7 +686,11 @@ func (b *diviBuilder) header(n *diviNode) *builder.Node {
 	a := n.Attrs
 	var c []*builder.Node
 	c = b.heading(c, a["title"], 1)
-	c = append(c, b.richtext(diviTextHTML(a["subhead"])+n.Inner, false)...)
+	inner := strings.TrimSpace(n.Inner)
+	if inner != "" && !strings.Contains(inner, "<p") {
+		inner = autop(inner) // the joined text has the subhead's <p>, which richtext takes as already split
+	}
+	c = append(c, b.richtext(diviTextHTML(a["subhead"])+inner, false)...)
 	var btns []*builder.Node
 	for _, p := range []string{"button_one", "button_two"} {
 		for _, x := range b.button(a[p+"_text"], a[p+"_url"], "") {

@@ -229,3 +229,13 @@ func TestDiviDocShortcodesInModules(t *testing.T) {
 		}
 	}
 }
+
+// TestDiviDocHeaderSubheadParagraphs: plain header text still gets paragraphs
+// on a rendered body when a subhead sits in front of it.
+func TestDiviDocHeaderSubheadParagraphs(t *testing.T) {
+	body := `[et_pb_section][et_pb_fullwidth_header title="Hi" subhead="Sub"]one` + "\n\n" + `two[/et_pb_fullwidth_header][/et_pb_section]`
+	doc, _ := diviTestDoc(t, body, diviFixtureEnv(nil, nil))
+	if all := strings.Join(diviDocHTML(doc.Nodes), "\n"); !strings.Contains(all, "<p>one</p>") || !strings.Contains(all, "<p>two</p>") {
+		t.Errorf("header text = %q", all)
+	}
+}
