@@ -422,6 +422,19 @@ for p in nginx apache; do
   [ "$(cat "$r/var/lib/hatamoto-install/link")" = "https://cms.example.com/k7qm-x2rf-9tdc" ] || fail "$p: link"
   pass "$p: set-domain gets the certificate first, switches the site, redirects the old host"
 
+  # an old host that is not a valid domain is dropped with a warning, never rendered or used as a path
+  for badold in 'a;b.example.com' '..' 'Bad_Host'; do
+    r="$(psd_root "psd-bad-$p" "$p" internal)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
+    sed -i "s#^PUBLIC_BASE_URL=.*#PUBLIC_BASE_URL=https://$badold#" "$envf"
+    : > "$tmp/calls"; SD_ARGS=(cms.example.com)
+    sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p: set-domain with old host '$badold' failed: $(cat "$tmp/o")"
+    grep -q 'cms.example.com' "$site" || fail "$p: new host missing with old host '$badold'"
+    if grep -qF "$badold" "$site"; then fail "$p: invalid old host '$badold' reached the site file"; fi
+    if [ -e "$r/etc/ssl/hatamoto/$badold" ] && [ "$badold" != '..' ]; then fail "$p: invalid old host '$badold' used as a path"; fi
+    grep -q 'old host' "$tmp/o" || fail "$p: no warning for old host '$badold': $(cat "$tmp/o")"
+  done
+  pass "$p: an invalid old host is dropped with a warning"
+
   # certbot failure: nothing changed
   r="$(psd_root "psd-cb-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; envf="$r/opt/hatamoto/config/hatamoto.env"
   cp "$site" "$tmp/site.before"; cp "$envf" "$tmp/env.before"; : > "$tmp/calls"

@@ -131,6 +131,10 @@ proxy_dns_apply() {
   if [ "$pda_tls" = off ]; then pda_base="http://$pda_domain"; else pda_base="https://$pda_domain"; fi
   pda_env="$(dest /opt/hatamoto/config/hatamoto.env)"
   pda_old="$(fb_env_get "$pda_env" PUBLIC_BASE_URL | sed 's#^[A-Za-z]*://##; s#[/:].*$##')"
+  if [ -n "$pda_old" ] && ! fb_valid_domain "$pda_old"; then
+    warn "ignoring the old host '$pda_old' from PUBLIC_BASE_URL: not a valid domain name, it will not redirect to $pda_domain"
+    pda_old=""
+  fi
   pda_old_base="$(fb_env_get "$pda_env" PUBLIC_BASE_URL)"
   pda_site="$(dest "$(fb_proxy_site "$pda_p")")"
   pda_svc="$(fb_proxy_service "$pda_p")"
