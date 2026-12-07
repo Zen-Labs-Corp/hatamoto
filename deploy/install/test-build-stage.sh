@@ -338,4 +338,59 @@ run_build "$(mkroot nofw ubuntu 24.04 noble)" HATAMOTO_FIREWALL=0 >/dev/null 2>&
 if grep -q '^ufw' "$tmp/calls"; then fail "ufw ran with HATAMOTO_FIREWALL=0"; fi
 pass "HATAMOTO_FIREWALL=0 skips ufw"
 
+# --- HATAMOTO_PROXY: nginx and Apache replace Caddy (and its repository)
+base_line="apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends -o Dpkg::Options::=--force-confold ca-certificates curl jq openssl sudo iproute2 ufw unattended-upgrades"
+apt_line() { grep '^apt-get .* install ' "$tmp/calls" | grep postgresql-; }
+if [ -e "$ub/etc/default/hatamoto-install" ]; then fail "the default build recorded a proxy"; fi
+pn="$(mkroot proxynginx ubuntu 24.04 noble)"
+: > "$tmp/calls"
+run_build "$pn" HATAMOTO_PROXY=nginx >/dev/null 2>"$tmp/err" || fail "nginx build failed: $(cat "$tmp/err")"
+[ "$(apt_line)" = "$base_line nginx certbot postgresql-18" ] || fail "nginx package list: $(apt_line)"
+if apt_line | grep -qw caddy; then fail "caddy in the nginx package list"; fi
+grep -qxF 'HATAMOTO_PROXY=nginx' "$pn/etc/default/hatamoto-install" || fail "nginx choice not recorded"
+[ "$(stat -c %a "$pn/etc/default/hatamoto-install")" = 600 ] || fail "recorded choice is not mode 600"
+before="$(snapshot "$pn")"
+run_build "$pn" HATAMOTO_PROXY=nginx >/dev/null 2>&1 || fail "nginx rerun failed"
+[ "$(snapshot "$pn")" = "$before" ] || fail "nginx rerun changed files"
+pa="$(mkroot proxyapache debian 12 bookworm)"
+: > "$tmp/calls"
+run_build "$pa" HATAMOTO_PROXY=apache >/dev/null 2>"$tmp/err" || fail "apache build failed: $(cat "$tmp/err")"
+[ "$(apt_line)" = "$base_line apache2 certbot postgresql-18" ] || fail "apache package list: $(apt_line)"
+grep -qxF 'HATAMOTO_PROXY=apache' "$pa/etc/default/hatamoto-install" || fail "apache choice not recorded"
+pj="$(mkroot proxyjammy ubuntu 22.04 jammy)"
+: > "$tmp/calls"
+run_build "$pj" HATAMOTO_PROXY=nginx >/dev/null 2>"$tmp/err" || fail "nginx on jammy failed: $(cat "$tmp/err")"
+[ ! -e "$pj/etc/apt/sources.list.d/caddy-stable.list" ] || fail "nginx on jammy got the Caddy repository"
+if grep -q cloudsmith "$tmp/calls"; then fail "nginx on jammy fetched the Caddy key"; fi
+pass "nginx and Apache packages, no Caddy repository, choice recorded"
+
+# --- a bad or conflicting HATAMOTO_PROXY dies before any change
+pf="$(mkroot proxybad ubuntu 24.04 noble)"
+before="$(snapshot "$pf")"
+: > "$tmp/calls"
+if run_build "$pf" HATAMOTO_PROXY=foo >/dev/null 2>"$tmp/err"; then fail "HATAMOTO_PROXY=foo accepted"; fi
+grep -q 'caddy, nginx or apache' "$tmp/err" || fail "bad proxy message: $(cat "$tmp/err")"
+[ ! -s "$tmp/calls" ] || fail "a bad proxy ran commands: $(cat "$tmp/calls")"
+[ "$(snapshot "$pf")" = "$before" ] || fail "a bad proxy changed files"
+before="$(snapshot "$pn")"
+: > "$tmp/calls"
+if run_build "$pn" HATAMOTO_PROXY=apache >/dev/null 2>"$tmp/err"; then fail "apache accepted on an nginx machine"; fi
+grep -q 'set up for nginx' "$tmp/err" || fail "conflict message: $(cat "$tmp/err")"
+[ ! -s "$tmp/calls" ] || fail "a conflicting proxy ran commands"
+[ "$(snapshot "$pn")" = "$before" ] || fail "a conflicting proxy changed files"
+: > "$tmp/calls"
+run_build "$pn" >/dev/null 2>"$tmp/err" || fail "saved nginx without env failed: $(cat "$tmp/err")"
+[ "$(apt_line)" = "$base_line nginx certbot postgresql-18" ] || fail "saved nginx not used: $(apt_line)"
+pass "bad proxy and proxy conflict die before any change, a saved choice is kept"
+
+# --- build --seal is a Caddy image only
+ps="$(mkroot proxyseal ubuntu 24.04 noble)"
+before="$(snapshot "$ps")"
+: > "$tmp/calls"
+if env PATH="$bin:$PATH" CALLS="$tmp/calls" HATAMOTO_INSTALL_ROOT="$ps" HATAMOTO_PROXY=nginx sh "$script" build --seal >/dev/null 2>"$tmp/err"; then fail "build --seal accepted nginx"; fi
+grep -q 'Caddy image' "$tmp/err" || fail "seal refusal message: $(cat "$tmp/err")"
+[ ! -s "$tmp/calls" ] || fail "the seal refusal ran commands"
+[ "$(snapshot "$ps")" = "$before" ] || fail "the seal refusal changed files"
+pass "build --seal refuses a non-Caddy proxy"
+
 echo "ok: test-build-stage"
