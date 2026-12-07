@@ -107,3 +107,20 @@ func TestElementorDataNeedsBuilderEditMode(t *testing.T) {
 		t.Errorf("forms %+v", forms)
 	}
 }
+
+func TestElementorUnknownHarvestSkipsSettingsEnums(t *testing.T) {
+	data := `[{"id":"a1","elType":"container","settings":{},"elements":[` +
+		`{"id":"p1","elType":"widget","widgetType":"posts","settings":{"classic_meta_data":["author","date"],"posts_orderby":"date","posts_order":"desc","classic_masonry":"yes","classic_thumbnail":"top","pagination_prev_label":"Previous page","pagination_next_label":"Next page","nav_menu":"main-menu","classic_read_more_text":"Read the story"},"elements":[]},` +
+		`{"id":"s1","elType":"widget","widgetType":"slides","settings":{"autoplay":"yes","infinite":"yes","navigation":"both","transition":"slide","slides":[{"_id":"x","heading":"Spring open studio","description":"Walk in any Saturday morning","button_text":"See dates","background_position":"center","content_animation":"fadeInUp"}]},"elements":[]}]}]`
+	text := elTestText(elTestLayout(t, data, layoutEnv{}))
+	for _, bad := range []string{">yes<", ">desc<", ">date<", ">top<", ">author<", ">both<", ">main-menu<", ">slide<"} {
+		if strings.Contains(text, bad) {
+			t.Errorf("setting value leaked %q: %q", bad, text)
+		}
+	}
+	for _, want := range []string{"Previous page", "Next page", "Read the story", "Spring open studio", "Walk in any Saturday morning", "See dates"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text %q lost: %q", want, text)
+		}
+	}
+}

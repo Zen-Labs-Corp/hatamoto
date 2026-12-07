@@ -453,9 +453,42 @@ func (m *elMapper) text(e elElement) string {
 	return strings.Join(parts, "\n")
 }
 
-// harvestText collects every string with a letter, in key order, skipping
-// "_" keys and styling keys; plain strings become escaped paragraphs.
-func harvestText(v any, out *[]string) {
+// elTextKeys are the setting names (or "_"-suffixes of them) that hold visitor-facing text.
+var elTextKeys = []string{
+	"title", "heading", "text", "content", "description", "editor", "html", "label", "caption", "name",
+	"quote", "price", "subtitle", "excerpt", "message", "placeholder", "button", "period", "badge",
+}
+
+// textKey reports whether a setting key names visitor-facing text rather than a switch or an enum.
+func textKey(k string) bool {
+	k = strings.ToLower(k)
+	for _, n := range elTextKeys {
+		if k == n || strings.HasSuffix(k, "_"+n) {
+			return true
+		}
+	}
+	return false
+}
+
+// slugLike reports a short single-token lowercase value ("yes", "desc", "main-menu"): an enum or slug, not text.
+func slugLike(s string) bool {
+	if len(s) > 12 {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+// harvestText collects the strings under content-like keys (textKey), in key
+// order, skipping "_" keys, styling keys and slug-like values; plain strings
+// become escaped paragraphs.
+func harvestText(v any, out *[]string) { harvestKey(v, out, false) }
+
+func harvestKey(v any, out *[]string, text bool) {
 	switch t := v.(type) {
 	case map[string]any:
 		keys := make([]string, 0, len(t))
@@ -466,15 +499,15 @@ func harvestText(v any, out *[]string) {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
-			harvestText(t[k], out)
+			harvestKey(t[k], out, textKey(k))
 		}
 	case []any:
 		for _, x := range t {
-			harvestText(x, out)
+			harvestKey(x, out, text)
 		}
 	case string:
 		s := strings.TrimSpace(t)
-		if s == "" || strings.IndexFunc(s, unicode.IsLetter) < 0 {
+		if !text || s == "" || strings.IndexFunc(s, unicode.IsLetter) < 0 || slugLike(s) {
 			return
 		}
 		if strings.Contains(s, "<") {
