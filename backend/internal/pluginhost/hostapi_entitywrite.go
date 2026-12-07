@@ -74,6 +74,9 @@ func fnEntitiesUpdate(ctx context.Context, a *API, e *callEnv, raw jsontext.Valu
 	if err != nil {
 		return nil, err
 	}
+	if err := a.refuseGatedBody(ctx, e, in.Attributes, func() bool { return a.storedGated(ctx, id) }); err != nil {
+		return nil, err
+	}
 	if err := a.allowWrite(e.plugin, sdk.FnEntitiesUpdate); err != nil {
 		return nil, err
 	}

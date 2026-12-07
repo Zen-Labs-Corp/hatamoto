@@ -425,3 +425,48 @@ func TestChangesetFnsEntityStatusUnderPolicy(t *testing.T) {
 		}
 	})
 }
+
+// A plugin that is not the access provider read only the teaser of a gated
+// entry: staging a body attribute for it, or for a translation of it, is
+// refused. The provider, and a write without body attributes, stand.
+func TestChangesetEntityUpsert_GatedBodyRefused(t *testing.T) {
+	r := newCSRig(t)
+	var gated string
+	if err := r.runs.DB.Pool().QueryRow(context.Background(), `
+		INSERT INTO hatamoto_entities (schema_id, name, slug, status, locale, attributes, published_at)
+		SELECT s.id, 'gated', $2::text, 'published', hatamoto_site_language(), '{"access":{"level":"paid"},"content":"<p>full</p>"}', now()
+		  FROM hatamoto_entity_schemas s WHERE s.slug = $1 RETURNING id::text`, r.schema, r.key("gated")).Scan(&gated); err != nil {
+		t.Fatal(err)
+	}
+	tr := func(key string, attrs string) sdk.EntityUpsert {
+		return sdk.EntityUpsert{SourceKey: r.key(key), Schema: r.schema, Slug: r.key(key), Name: key, Locale: "fr",
+			TranslationOf: gated, Attributes: jsontext.Value(attrs)}
+	}
+	if _, he := r.call(sdk.FnChangesetEntityUpsert, tr("t1", `{"content":"<p>teaser translated</p>"}`)); he == nil || he.Code != sdk.ErrInvalidArgument {
+		t.Fatalf("translation of a gated entry with content: %v", he)
+	}
+	if _, he := r.call(sdk.FnChangesetEntityUpsert, tr("t2", `{"page_doc":{}}`)); he == nil {
+		t.Fatal("translation with page_doc was staged")
+	}
+	if _, he := r.call(sdk.FnChangesetEntityUpsert, tr("t3", `{"meta_title":"x"}`)); he != nil {
+		t.Fatalf("translation without body attributes: %v", he)
+	}
+	// A key already mapped to a gated entry.
+	if _, err := r.runs.DB.Pool().Exec(context.Background(), `
+		INSERT INTO hatamoto_changeset_source_keys (origin, kind, source_key, target_id) VALUES ($1, 'entity', $2, $3)`,
+		changeset.Origin(r.rc.Plugin), r.key("gated"), gated); err != nil {
+		t.Fatal(err)
+	}
+	same := sdk.EntityUpsert{SourceKey: r.key("gated"), Schema: r.schema, Slug: r.key("gated"), Name: "gated", Attributes: jsontext.Value(`{"content":"<p>x</p>"}`)}
+	if _, he := r.call(sdk.FnChangesetEntityUpsert, same); he == nil || he.Code != sdk.ErrInvalidArgument {
+		t.Fatalf("upsert of a mapped gated entry with content: %v", he)
+	}
+
+	r.a.manifest = func(p string) (sdk.Manifest, bool) {
+		return sdk.Manifest{Name: p, SDK: "^0.31", AccessProvider: true}, true
+	}
+	r.a.provider = func() (AccessProviderInfo, bool) { return AccessProviderInfo{Plugin: r.rc.Plugin}, true }
+	if _, he := r.call(sdk.FnChangesetEntityUpsert, tr("t4", `{"content":"<p>full translation</p>"}`)); he != nil {
+		t.Fatalf("provider upsert: %v", he)
+	}
+}

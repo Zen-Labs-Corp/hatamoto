@@ -120,3 +120,19 @@ func TestAccessTeaser_PluginEntitiesNoProvider(t *testing.T) {
 		}
 	})
 }
+
+func TestAccessTeaser_BodyWithheldMarker(t *testing.T) {
+	r := newTermsITRig(t)
+	id := seedGated(t, r)
+	pub := r.entity(t, "open", "published", "")
+	if err := r.a.grants.(*GrantStore).Set(context.Background(), "plain", []sdk.Permission{sdk.PermEntitiesRead}); err != nil {
+		t.Fatal(err)
+	}
+	r.a.manifest = func(p string) (sdk.Manifest, bool) { return sdk.Manifest{Name: p, SDK: "^0.31"}, true }
+	if out := callPlain(t, r.a, "plain", sdk.FnEntitiesGet, map[string]string{"id": id}); !strings.Contains(out, `"body_withheld":true`) {
+		t.Errorf("a gated entry carries no marker: %s", out)
+	}
+	if out := callPlain(t, r.a, "plain", sdk.FnEntitiesGet, map[string]string{"id": pub}); strings.Contains(out, "body_withheld") {
+		t.Errorf("a public entry carries the marker: %s", out)
+	}
+}

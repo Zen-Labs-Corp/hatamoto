@@ -199,3 +199,50 @@ func TestEntitiesWriteOwnNeverInstalled_Integration(t *testing.T) {
 		t.Fatalf("%d rows written", n)
 	}
 }
+
+// A plugin that is not the access provider reads only the teaser of a gated
+// entry, so its write of a body attribute to one is refused.
+func TestEntitiesUpdate_GatedBodyRefused(t *testing.T) {
+	r := newWriteDBRig(t)
+	_, slug := r.schema("story", "capa")
+	r.plugin("capa", slug)
+	m := r.manif["capa"]
+	m.EntityFields = append(m.EntityFields, "content")
+	r.manif["capa"] = m
+	created := r.call("capa", sdk.FnEntitiesCreate, map[string]any{"name": "First", "slug": "1001", "attributes": map[string]any{"text": "hi"}})
+	if !created.OK {
+		t.Fatalf("create: %+v", created.Error)
+	}
+	var dto struct{ ID string }
+	if err := jsonx.UnmarshalPinned(created.Result, &dto); err != nil {
+		t.Fatal(err)
+	}
+	update := func(attrs map[string]any) sdk.CallResponse {
+		return r.call("capa", sdk.FnEntitiesUpdate, map[string]any{"id": dto.ID, "attributes": attrs})
+	}
+	if res := update(map[string]any{"content": "<p>open</p>"}); !res.OK {
+		t.Fatalf("content on a public entry: %+v", res.Error)
+	}
+	if _, err := r.db.Pool().Exec(context.Background(),
+		`UPDATE hatamoto_entities SET attributes = attributes || '{"access":{"level":"paid"}}' WHERE id = $1`, dto.ID); err != nil {
+		t.Fatal(err)
+	}
+	if res := update(map[string]any{"content": "<p>teaser only</p>"}); res.OK || res.Error == nil || res.Error.Code != sdk.ErrInvalidArgument {
+		t.Fatalf("content on a gated entry: %+v", res)
+	}
+	if res := update(map[string]any{"text": "other"}); !res.OK {
+		t.Fatalf("a non-body attribute on a gated entry: %+v", res.Error)
+	}
+	var content string
+	if err := r.db.Pool().QueryRow(context.Background(), `SELECT attributes->>'content' FROM hatamoto_entities WHERE id = $1`, dto.ID).Scan(&content); err != nil || content != "<p>open</p>" {
+		t.Fatalf("stored content = %q, %v", content, err)
+	}
+
+	// The access provider is unaffected.
+	m.AccessProvider = true
+	r.manif["capa"] = m
+	r.api.provider = func() (AccessProviderInfo, bool) { return AccessProviderInfo{Plugin: "capa"}, true }
+	if res := update(map[string]any{"content": "<p>full</p>"}); !res.OK {
+		t.Fatalf("provider: %+v", res.Error)
+	}
+}

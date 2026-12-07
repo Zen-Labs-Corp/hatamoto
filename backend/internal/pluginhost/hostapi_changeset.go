@@ -125,6 +125,28 @@ func payload(v any) (jsontext.Value, error) {
 	return b, nil
 }
 
+// upsertGated reports whether an upsert lands on a gated entry: the entry its
+// source key maps to, or the source of its translation_of, which it would
+// inherit the access of. A key that maps to nothing yet is not gated.
+func (a *API) upsertGated(ctx context.Context, plugin string, in sdk.EntityUpsert) bool {
+	for _, ref := range []string{in.SourceKey, in.TranslationOf} {
+		id, isID := parseUUID(ref)
+		if !isID {
+			target, ok, err := a.svc.Changesets.Resolve(ctx, plugin, changeset.KindEntity, ref)
+			if err != nil || !ok {
+				continue
+			}
+			if id, isID = parseUUID(target); !isID {
+				continue
+			}
+		}
+		if a.storedGated(ctx, id) {
+			return true
+		}
+	}
+	return false
+}
+
 func fnChangesetEntityUpsert(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
 	in, err := decodeArgs[sdk.EntityUpsert](raw)
 	if err != nil {
@@ -185,6 +207,9 @@ func fnChangesetEntityUpsert(ctx context.Context, a *API, e *callEnv, raw jsonte
 		if !ok {
 			return nil, invalid("parent_key %q is neither published by an earlier run nor staged earlier in this one; stage parents before their children", in.ParentKey)
 		}
+	}
+	if err := a.refuseGatedBody(ctx, e, in.Attributes, func() bool { return a.upsertGated(ctx, e.plugin, in) }); err != nil {
+		return nil, err
 	}
 	p := map[string]any{"schema": in.Schema, "name": in.Name}
 	for k, v := range map[string]string{"slug": in.Slug, "parent_key": in.ParentKey, "locale": in.Locale, "translation_of": in.TranslationOf} {

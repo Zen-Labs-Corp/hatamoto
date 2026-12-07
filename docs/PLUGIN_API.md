@@ -725,6 +725,8 @@ Rules the host enforces:
 
 **Teasers for other plugins.** `entities.get` and `entities.list` return the teaser of a gated entry (the part before the cut, or the excerpt or first words, and the other body attributes removed) to every plugin except the access provider. A plugin that did not declare `access_provider` and used to read these bodies now reads the teaser.
 
+The entity DTO of a gated entry then carries `"body_withheld": true`, so the plugin can tell that `attributes` hold the teaser. The key is absent on every other entry, and a public entry keeps its bytes. A plugin must not write that teaser back. The host refuses a write that sets `content`, `body`, `page_doc` or `page_sections` on a gated entry, from every plugin except the access provider, with `invalid_argument`. This covers `entities.update`, and `changeset.entity.upsert` for an entry whose source key already maps to a gated entry or that is a `translation_of` one, since a translation inherits the source's access. Other attributes of a gated entry stay writable. Staff and the provider are unaffected.
+
 SDK 0.31.0 defines the field and the filter and Hatamoto implements them from v1.4.8; declare `"sdk": "^0.31"`, because an older host refuses the unknown field.
 
 ### Sealed values of a plugin (SDK 0.30)

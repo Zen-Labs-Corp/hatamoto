@@ -211,6 +211,24 @@ func TeaserHTML(attrs map[string]any) string {
 // bodyKeys are the attributes that carry an entry's body besides content.
 var bodyKeys = []string{"body", keyDoc, keySections}
 
+// WritesBody reports whether the attributes object sets content or any other
+// body attribute.
+func WritesBody(raw jsontext.Value) bool {
+	var m map[string]jsontext.Value
+	if jsonx.Unmarshal(raw, &m, jsonx.StoredLoose) != nil {
+		return false
+	}
+	if _, ok := m["content"]; ok {
+		return true
+	}
+	for _, k := range bodyKeys {
+		if _, ok := m[k]; ok {
+			return true
+		}
+	}
+	return false
+}
+
 // TeaserAttributes returns the attributes that may be shown to a reader without
 // access. Public attributes come back as the same bytes. Gated ones keep every
 // attribute, but content becomes the teaser and the other body keys go.

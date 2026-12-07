@@ -8,6 +8,8 @@ New: the manifest field `access_provider` and the filter `access.check` (see [Ac
 
 Behaviour change that needs no new SDK version: a plugin that is not the access provider now reads the teaser, not the full body, of a gated entry through `entities.get` and `entities.list`. Existing plugins are unaffected on public entries.
 
+Also, the entity DTO of a gated entry carries `body_withheld: true` for a plugin that is not the access provider, and such a plugin's write of `content`, `body`, `page_doc` or `page_sections` to a gated entry (`entities.update`, or `changeset.entity.upsert` on a gated entry or a translation of one) is refused with `invalid_argument`. A translation plugin that read the teaser would otherwise stage it as the translation of the whole entry. Public entries are unaffected.
+
 ## 0.30.0
 
 New: the permission `data.seal` and the host functions `data.seal` and `data.open`, which seal a plugin's own values (see [Sealed values of a plugin](PLUGIN_API.md#sealed-values-of-a-plugin-sdk-030)). Hatamoto implements them from v1.4.7. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission, so the plugin never runs where they are missing. The host reports `0.30.0`, so declare `"sdk": "^0.30"`.
