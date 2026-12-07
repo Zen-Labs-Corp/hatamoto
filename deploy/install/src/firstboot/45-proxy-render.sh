@@ -34,7 +34,7 @@ fb_proxy_certdir() {
 # pxn_upstream prints the proxied part of an nginx server block.
 # shellcheck disable=SC2016 # nginx variables ($host, $scheme) are printed literally
 pxn_upstream() {
-  printf '\tclient_max_body_size 20m;\n\n'
+  printf '\tclient_max_body_size 30m;\n\n'
   printf '\tgzip on;\n\tgzip_vary on;\n\tgzip_types %s;\n\n' "$PXN_GZIP_TYPES"
   printf '\tproxy_http_version 1.1;\n\tproxy_set_header Connection "";\n'
   printf '\tproxy_set_header Host $host;\n'
