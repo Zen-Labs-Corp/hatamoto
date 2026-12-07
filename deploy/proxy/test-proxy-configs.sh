@@ -14,6 +14,7 @@
 #
 # Caddy and Apache set no proxy body cap, so only nginx gets the 413 check.
 #
+# The docs drift check runs first and needs no docker.
 # Without docker: SKIP + exit 0, unless HATAMOTO_REQUIRE_DOCKER=1 (CI), which makes it an error.
 # row never fails, so the A && row ok || row FAIL pairs below are if-then-else.
 # shellcheck disable=SC2015
@@ -28,6 +29,42 @@ HTTPD_IMAGE=${HTTPD_IMAGE:-httpd:2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79
 STUB_IMAGE=${STUB_IMAGE:-python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd}
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# Drift check: the full config on each docs page is the shipped file, byte for byte. It runs
+# before the docker probe, so it is enforced where docker is missing too. DOCS_OPERATE_DIR
+# points it at another copy of the pages (used to test the check itself).
+w0=$(mktemp -d)
+trap 'rm -rf "$w0"' EXIT
+
+# block <page> <tag>: the one fenced block with that language tag, de-indented by its
+# opening fence's indent. Exit 2 unless exactly one exists.
+block() {
+  awk -v tag="$2" '
+    function lead(s) { match(s, /^ */); return RLENGTH }
+    !inb && /^ *```[A-Za-z0-9_+.-]*[ \t]*$/ { t = $0; sub(/^ *```/, "", t); sub(/[ \t]*$/, "", t)
+      ind = lead($0); inb = 1; keep = (t == tag); if (keep) n++; next }
+    inb && /^ *```[ \t]*$/ { inb = 0; next }
+    inb && keep { l = $0; if (substr(l, 1, ind) ~ /^ *$/) l = substr(l, ind + 1); print l }
+    END { exit (n == 1 ? 0 : 2) }' "$1"
+}
+drift_check() {
+  local d=${DOCS_OPERATE_DIR:-$root/docs/site/operate} page tag file
+  while read -r page tag file; do
+    [ -f "$d/$page" ] || fail "$page: page not found in $d"
+    block "$d/$page" "$tag" >"$w0/blk" || fail "$page: want exactly one \`\`\`$tag block"
+    cmp -s "$w0/blk" "$root/$file" || { diff -u "$root/$file" "$w0/blk" >&2 || true; fail "$page \`\`\`$tag block differs from $file"; }
+  done <<'LIST'
+reverse-proxy-caddy.md caddyfile deploy/proxy/caddy/Caddyfile
+reverse-proxy-nginx.md nginx deploy/proxy/nginx/hatamoto.conf
+reverse-proxy-apache.md apache deploy/proxy/apache/hatamoto.conf
+LIST
+  ! grep -qE '^ *```(caddyfile|nginx|apache)[ \t]*$' "$d/reverse-proxy-tls.md" 2>/dev/null || fail "reverse-proxy-tls.md carries a full config block"
+  # self-test: a one-byte change must be caught
+  sed '0,/example.com/s//example.org/' "$d/reverse-proxy-nginx.md" >"$w0/neg.md"
+  block "$w0/neg.md" nginx | cmp -s - "$root/deploy/proxy/nginx/hatamoto.conf" && fail "drift check missed a changed byte"
+  echo "ok: doc blocks equal deploy/proxy files"
+}
+drift_check
 
 DOCKER_MODE=""
 if docker info >/dev/null 2>&1; then DOCKER_MODE=plain
@@ -47,7 +84,7 @@ w=$(mktemp -d "$HOME/hatamoto-proxy-test.XXXXXX")
 cleanup() {
   local c
   for c in $(d ps -aq --filter "label=$label"); do d rm -f "$c" >/dev/null 2>&1 || true; done
-  rm -rf "$w"
+  rm -rf "$w" "$w0"
 }
 trap cleanup EXIT
 
