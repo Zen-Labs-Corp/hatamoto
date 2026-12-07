@@ -150,7 +150,7 @@ A request that carries an `Origin` header, which means a browser, must come from
 HATAMOTO_MCP_ALLOWED_ORIGINS=https://tools.example.com,https://app.example.com
 ```
 
-Behind a reverse proxy on the same host, such as Caddy or nginx, nothing else is needed. The SDK's loopback `Host` check is switched off, because every request already needs a secret bearer key. See the [configuration reference](../operate/configuration-reference.md) for the variable.
+Behind a reverse proxy on the same host, such as Caddy, nginx or Apache, nothing else is needed for access. MCP answers with a stream, so nginx and Apache must pass it on unbuffered; the files in [Reverse proxy and TLS](../operate/reverse-proxy-tls.md) already do. The SDK's loopback `Host` check is switched off, because every request already needs a secret bearer key. See the [configuration reference](../operate/configuration-reference.md) for the variable.
 
 ## Audit log
 
