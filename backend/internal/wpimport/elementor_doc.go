@@ -295,13 +295,6 @@ func columnsGTC(cols []elElement) string {
 	return strings.Join(parts, " ")
 }
 
-func gcd(a, b int) int {
-	for b != 0 {
-		a, b = b, a%b
-	}
-	return a
-}
-
 // styles maps background colour/image and padding (base, tablet, mobile) to a style spec.
 func (m *elMapper) styles(set map[string]any) map[string]map[string]string {
 	out := map[string]map[string]string{}
