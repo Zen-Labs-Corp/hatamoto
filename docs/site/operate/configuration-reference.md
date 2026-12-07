@@ -267,7 +267,7 @@ Report-only mode (older installs until the owner switches) never blocks anything
 
 ### Embeds in rich text
 
-Rich text may contain `iframe` embeds only from an allowlist. By default it holds YouTube (`www.youtube.com`, `youtube.com` and the `youtube-nocookie.com` names, under `/embed/`) and Vimeo (`player.vimeo.com`, under `/video/`). Only `https` sources match.
+Rich text may contain `iframe` embeds only from an allowlist. By default it holds the eight providers of Settings > Embeds: YouTube, Vimeo, Spotify, Apple Podcasts, SoundCloud, Bluesky, X and Datawrapper, each under its own player path (YouTube also under its other `youtube.com` names). You can switch providers off, edit them or add your own there. Only `https` sources match.
 
 `HATAMOTO_EMBED_HOSTS` is a comma-separated list of bare host names with at least one dot, such as `player.example.com`. It adds hosts on top of the providers switched on in Settings > Embeds; to restrict the stock providers, switch them off there. A listed host that is not a default one may be embedded at any path. Invalid entries are skipped with a log warning, and a value with no valid host adds nothing.
 
