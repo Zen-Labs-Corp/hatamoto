@@ -1,6 +1,6 @@
 # Release notes
 
-## v1.4.7: long-form blocks and Settings > Embeds
+## v1.4.8: long-form blocks and Settings > Embeds
 
 - **What.** The blog editor gains Footnote, Pull quote, Gallery, Audio and File blocks, and the library accepts MP3, M4A, OGG and WAV audio. Owners manage the video and media providers editors may embed in **Settings > Embeds**. See [Blog editor](ADMIN.md#blog-editor-v1-13) and [Long-form block classes](THEMES.md#long-form-block-classes).
 - **Compatibility.** `HATAMOTO_EMBED_HOSTS` now adds hosts instead of replacing the defaults. The stock allowlist grows from YouTube and Vimeo to the eight default providers; to restrict it, switch providers off in Settings > Embeds.
