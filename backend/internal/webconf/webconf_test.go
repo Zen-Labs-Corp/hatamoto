@@ -425,3 +425,36 @@ func TestApacheHiddenFilesCoverDoubleSlash(t *testing.T) {
 		}
 	}
 }
+
+func TestApacheListenForCustomPort(t *testing.T) {
+	t.Parallel()
+	gen := func(site, live string) string {
+		in := sameHostInput()
+		in.Site, in.Live = site, live
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Apache
+	}
+	if out := gen("https://example.com", ""); strings.Contains(out, "Listen") {
+		t.Error("default port emitted a Listen line")
+	}
+	out := gen("https://example.com:8443", "")
+	if n := strings.Count(out, "\nListen 8443\n"); n != 1 {
+		t.Errorf("Listen 8443 count = %d, want 1", n)
+	}
+	if strings.Index(out, "Listen 8443") > strings.Index(out, "<VirtualHost") {
+		t.Error("Listen comes after the first <VirtualHost")
+	}
+	if n := strings.Count(gen("https://example.com:8443", "https://live.example.com:8443"), "Listen 8443"); n != 1 {
+		t.Errorf("shared port: Listen 8443 count = %d, want 1", n)
+	}
+	out = gen("https://example.com:8443", "https://live.example.com:8080")
+	if !strings.Contains(out, "\nListen 8443\n") || !strings.Contains(out, "\nListen 8080\n") {
+		t.Errorf("two ports: want both Listen lines\n%s", out)
+	}
+	if out := gen("https://example.com:443", ""); strings.Contains(out, "Listen") {
+		t.Error("port 443 emitted a Listen line")
+	}
+}

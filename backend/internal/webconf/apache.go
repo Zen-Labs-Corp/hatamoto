@@ -50,6 +50,20 @@ func apache(in Input, rules []rule) string {
 	}
 	w("# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
 	name, port := nginxListen(in.Site)
+	lname, lport := "", ""
+	if in.Live != "" {
+		lname, lport = nginxListen(in.Live)
+	}
+	// Distributions listen on 80 and 443 already, and a second Listen on the same
+	// port stops Apache; any other port needs its own line or the vhost is unreachable.
+	seen := map[string]bool{}
+	for _, p := range []string{port, lport} {
+		if p == "" || p == "80" || p == "443" || seen[p] {
+			continue
+		}
+		seen[p] = true
+		w("Listen %s", p)
+	}
 	w("<VirtualHost *:%s>", port)
 	tlsNote(w, name)
 	w("\tServerName %s", name)
@@ -115,7 +129,6 @@ func apache(in Input, rules []rule) string {
 	w("</VirtualHost>")
 
 	if in.Live != "" {
-		lname, lport := nginxListen(in.Live)
 		w("")
 		w("<VirtualHost *:%s>", lport)
 		tlsNote(w, lname)

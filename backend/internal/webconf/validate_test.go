@@ -118,12 +118,15 @@ func TestNginxConfig(t *testing.T) {
 }
 
 // apacheLoopback rewrites every <VirtualHost *:N> line to 127.0.0.1:port so
-// that httpd -t binds nothing it may not. Comments are left alone.
+// that httpd -t binds nothing it may not, and comments out every top-level
+// Listen line (the wrapper owns the listener). Comments are left alone.
 func apacheLoopback(conf string, port int) string {
 	lines := strings.Split(conf, "\n")
 	for i, l := range lines {
 		if t := strings.TrimSpace(l); strings.HasPrefix(t, "<VirtualHost ") {
 			lines[i] = "<VirtualHost 127.0.0.1:" + strconv.Itoa(port) + ">"
+		} else if strings.HasPrefix(l, "Listen ") {
+			lines[i] = "# " + l
 		}
 	}
 	return strings.Join(lines, "\n")
@@ -131,8 +134,8 @@ func apacheLoopback(conf string, port int) string {
 
 func TestApacheLoopback(t *testing.T) {
 	t.Parallel()
-	in := "<VirtualHost *:80>\n\t# use <VirtualHost *:443>\n</VirtualHost>\n<VirtualHost *:8080>\n"
-	want := "<VirtualHost 127.0.0.1:18080>\n\t# use <VirtualHost *:443>\n</VirtualHost>\n<VirtualHost 127.0.0.1:18080>\n"
+	in := "Listen 8443\n<VirtualHost *:80>\n\t# use <VirtualHost *:443>\n</VirtualHost>\n<VirtualHost *:8080>\n"
+	want := "# Listen 8443\n<VirtualHost 127.0.0.1:18080>\n\t# use <VirtualHost *:443>\n</VirtualHost>\n<VirtualHost 127.0.0.1:18080>\n"
 	if got := apacheLoopback(in, 18080); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -174,6 +177,10 @@ func TestApacheConfig(t *testing.T) {
 	t.Parallel()
 	port := freePort(t)
 	dir := t.TempDir()
+	layouts := validateInputs(dir)
+	custom := layouts["live origin"]
+	custom.Site, custom.Live = "https://example.com:8443", "https://live.example.com:8443"
+	layouts["custom port"] = custom
 	if err := os.MkdirAll(filepath.Join(dir, "public"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +200,7 @@ func TestApacheConfig(t *testing.T) {
 		if modDir == "" {
 			continue
 		}
-		for layout, in := range validateInputs(dir) {
+		for layout, in := range layouts {
 			out, err := Generate(in)
 			if err != nil {
 				t.Fatal(err)
@@ -221,7 +228,7 @@ func TestApacheConfig(t *testing.T) {
 		}
 	}
 	const root = "/srv/hm/public"
-	for layout, in := range validateInputs(dir) {
+	for layout, in := range layouts {
 		in.Root = root
 		out, err := Generate(in)
 		if err != nil {
