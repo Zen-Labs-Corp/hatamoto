@@ -30,7 +30,7 @@ func docLine(t *testing.T, doc, prefix string) string {
 func TestDocumentedLogFormatsParse(t *testing.T) {
 	raw, err := os.ReadFile("../../../docs/site/ai-seo/access-log-ingest.md")
 	if err != nil {
-		t.Skipf("docs not reachable from the package dir: %v", err)
+		t.Fatalf("access-log page not readable (moved or renamed? update this path and the docs links): %v", err)
 	}
 	doc := string(raw)
 	for _, c := range []struct{ name, prefix, want string }{
