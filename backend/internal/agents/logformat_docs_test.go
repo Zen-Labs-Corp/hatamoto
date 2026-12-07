@@ -11,7 +11,6 @@ import (
 const (
 	docNginxJSON   = `log_format hatamoto_json escape=json '{"ts":"$time_iso8601","remote_addr":"$remote_addr","cf_connecting_ip":"$http_cf_connecting_ip","method":"$request_method","uri":"$request_uri","status":$status,"bytes":$body_bytes_sent,"user_agent":"$http_user_agent"}';`
 	docApacheJSON  = `LogFormat "{\"ts\":\"%{%Y-%m-%dT%H:%M:%S%z}t\",\"remote_addr\":\"%a\",\"cf_connecting_ip\":\"%{CF-Connecting-IP}i\",\"method\":\"%m\",\"uri\":\"%U%q\",\"status\":%>s,\"bytes\":%B,\"user_agent\":\"%{User-agent}i\"}" hatamoto_json`
-	docApacheComb  = `LogFormat "%a %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" combined_remoteip`
 	docApacheVhost = `LogFormat "%v:%p %h %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" vhost_combined`
 )
 
@@ -41,7 +40,6 @@ func TestDocumentedLogFormatsParse(t *testing.T) {
 	for _, c := range []struct{ name, prefix, want string }{
 		{"nginx json", "log_format hatamoto_json", docNginxJSON},
 		{"apache json", `LogFormat "{`, docApacheJSON},
-		{"apache combined %a", `LogFormat "%a`, docApacheComb},
 		{"apache vhost_combined", `LogFormat "%v:%p`, docApacheVhost},
 	} {
 		if got := docLine(t, doc, c.prefix); got != c.want {
@@ -63,10 +61,6 @@ func TestDocumentedLogFormatsParse(t *testing.T) {
 	nginxLine := nginx.Replace(strings.TrimSuffix(strings.TrimPrefix(docNginxJSON, "log_format hatamoto_json escape=json '"), "';"))
 	body := strings.TrimSuffix(strings.TrimPrefix(docApacheJSON, `LogFormat "`), `" hatamoto_json`)
 	apacheLine := apache.Replace(strings.ReplaceAll(body, `\"`, `"`))
-	combBody := strings.TrimSuffix(strings.TrimPrefix(docApacheComb, `LogFormat "`), `" combined_remoteip`)
-	combLine := strings.NewReplacer("%a", "20.171.206.1", "%l", "-", "%u", "-", "%t", "[09/Oct/2025:22:01:02 +0200]",
-		"%r", "GET /media/a.png?w=1 HTTP/1.1", "%>s", "200", "%O", "4821", "%{Referer}i", "-",
-		"%{User-Agent}i", "GPTBot/1.2").Replace(strings.ReplaceAll(combBody, `\"`, `"`))
 	vhostBody := strings.TrimSuffix(strings.TrimPrefix(docApacheVhost, `LogFormat "`), `" vhost_combined`)
 	vhostLine := strings.NewReplacer("%v", "example.com", "%p", "443", "%h", "20.171.206.1", "%l", "-", "%u", "-",
 		"%t", "[09/Oct/2025:22:01:02 +0200]", "%r", "GET /media/a.png?w=1 HTTP/1.1", "%>s", "200", "%O", "4821",
@@ -78,7 +72,6 @@ func TestDocumentedLogFormatsParse(t *testing.T) {
 	}{
 		{"nginx json", nginxLine, kindProxyJSON},
 		{"apache json", apacheLine, kindProxyJSON},
-		{"apache combined %a", combLine, kindCombined},
 		{"apache vhost_combined", vhostLine, kindCombined},
 	} {
 		got, ok := parseLineAt([]byte(c.line), c.kinds, now)

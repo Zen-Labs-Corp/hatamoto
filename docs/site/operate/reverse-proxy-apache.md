@@ -219,7 +219,7 @@ LogFormat "%{CF-Connecting-IP}i %h %t \"%r\" %>s %b" visitor
 CustomLog ${APACHE_LOG_DIR}/hatamoto.log visitor
 ```
 
-Do not use `mod_remoteip` for this: it changes the address Apache puts in `X-Forwarded-For`.
+`mod_remoteip` also works for this, with one effect to know about: when the connecting address is in `RemoteIPTrustedProxy`, Apache logs the restored visitor in `%h` and `%a`, and the `X-Forwarded-For` header it sends to the backend carries that visitor address instead of the Cloudflare edge address (tested with Apache 2.4, `mod_proxy` and `RemoteIPHeader CF-Connecting-IP`). When the connecting address is not trusted, the header is ignored and `X-Forwarded-For` carries the connecting address. See [Access-log ingest](../ai-seo/access-log-ingest.md#tailing-an-apache-log).
 
 ## Check it worked
 
