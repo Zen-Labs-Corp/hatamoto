@@ -209,3 +209,30 @@ func TestCheckDirectoryRecordsPlainEnd(t *testing.T) {
 		t.Fatalf("5 records, limit 5: %v", err)
 	}
 }
+
+// archive/zip starts reading at endAt-directorySize whatever the declared
+// offset says, so a lying offset must not hide records from the check.
+func TestCheckDirectoryRecordsLyingOffset(t *testing.T) {
+	r, n := memZip(t, zipEntry{name: "a"}, zipEntry{name: "b"}, zipEntry{name: "c"}, zipEntry{name: "d"}, zipEntry{name: "e"})
+	orig := make([]byte, n)
+	if _, err := r.ReadAt(orig, 0); err != nil {
+		t.Fatal(err)
+	}
+	eocd := len(orig) - 22
+	realOffset := binary.LittleEndian.Uint32(orig[eocd+16:])
+	for name, offset := range map[string]uint32{"past the file": 0x7FFFFFF0, "shifted by one": realOffset + 1} {
+		b := bytes.Clone(orig)
+		binary.LittleEndian.PutUint32(b[eocd+16:], offset)
+		zr, err := zip.NewReader(bytes.NewReader(b), n)
+		if err != nil || len(zr.File) != 5 {
+			t.Fatalf("%s: archive/zip no longer reads it: %v", name, err)
+		}
+		err = checkDirectoryRecords(bytes.NewReader(b), n, 4)
+		if !errors.Is(err, ErrUnsafeArchive) || !strings.Contains(err.Error(), "central directory holds more than 4") {
+			t.Errorf("%s: got %v", name, err)
+		}
+		if err := checkDirectoryRecords(bytes.NewReader(b), n, 5); err != nil {
+			t.Errorf("%s at the limit: %v", name, err)
+		}
+	}
+}

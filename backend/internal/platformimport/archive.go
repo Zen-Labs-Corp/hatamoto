@@ -178,7 +178,7 @@ func directoryStarts(r io.ReaderAt, size int64) (starts []int64, ok bool) {
 	records := uint64(binary.LittleEndian.Uint16(buf[10:]))
 	dirSize := uint64(binary.LittleEndian.Uint32(buf[12:]))
 	offset := uint64(binary.LittleEndian.Uint32(buf[16:]))
-	if records == 0xffff || dirSize == 0xffff || offset == 0xffffffff {
+	if records == 0xffff || dirSize == 0xffffffff || offset == 0xffffffff {
 		// zip64: the locator right before the end record points at the zip64 record.
 		if locAt := endAt - 20; locAt >= 0 {
 			loc := make([]byte, 20)
@@ -198,12 +198,20 @@ func directoryStarts(r io.ReaderAt, size int64) (starts []int64, ok bool) {
 			}
 		}
 	}
-	if dirSize > math.MaxInt64 || offset > math.MaxInt64 || int64(offset) >= size {
+	if dirSize > math.MaxInt64 || offset > math.MaxInt64 {
 		return nil, false
 	}
-	starts = []int64{int64(offset)}
-	if base := endAt - int64(dirSize) - int64(offset); base > 0 && base+int64(offset) < size {
-		starts = append(starts, base+int64(offset))
+	// Exactly archive/zip's readDirectoryEnd: it reads from base+offset, which
+	// is endAt-dirSize, wherever the declared offset points, and falls back to
+	// the declared offset only when base is positive.
+	base := endAt - int64(dirSize) - int64(offset)
+	o := base + int64(offset)
+	if o < 0 || o >= size {
+		return nil, false // zip.NewReader refuses
+	}
+	starts = []int64{o}
+	if base > 0 && int64(offset) < size {
+		starts = append(starts, int64(offset))
 	}
 	return starts, true
 }
