@@ -70,7 +70,7 @@ curl -fsSL https://hatamoto.dev/install.sh | sudo env HATAMOTO_DOMAIN=cms.exampl
 Use `HATAMOTO_PROXY=apache` for Apache. What the installer does then:
 
 - It installs the server and certbot, and does not install Caddy.
-- It writes the site file for Hatamoto: `/etc/nginx/sites-available/hatamoto` for nginx, `/etc/apache2/sites-available/hatamoto.conf` for Apache. The installer owns this file and `set-domain` rewrites it, so keep your own changes in a separate file. It turns off the distribution's default site. For Apache it also enables the modules `ssl`, `proxy`, `proxy_http`, `headers` and `rewrite`.
+- It writes the site file for Hatamoto: `/etc/nginx/sites-available/hatamoto` for nginx, `/etc/apache2/sites-available/hatamoto.conf` for Apache. The installer owns this file and `set-domain` rewrites it, so keep your own changes in a separate file. It turns off the distribution's default site. For Apache it also enables the modules `ssl`, `proxy`, `proxy_http`, `headers`, `rewrite` and `deflate`.
 - It gets the certificate with `certbot certonly --webroot`. The webroot is the folder `/var/www/hatamoto-acme`, which port 80 serves for the certificate check, so the server never has to stop for it.
 - certbot renews the certificate by itself through its systemd timer, `certbot.timer`, and a hook reloads the server after each renewal. To test renewal, run `sudo certbot renew --dry-run`.
 
