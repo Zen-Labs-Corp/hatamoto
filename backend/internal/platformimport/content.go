@@ -55,6 +55,10 @@ func (r *Runner) importContent(ctx context.Context) error {
 		defer func() { batch, src = nil, nil }()
 		return r.runBatch(ctx, batch, src)
 	}
+	edited, err := r.st.EditedEntities(ctx)
+	if err != nil {
+		return err
+	}
 	total := 0
 	for i := range r.exp.Posts {
 		p := &r.exp.Posts[i]
@@ -63,7 +67,20 @@ func (r *Runner) importContent(ctx context.Context) error {
 			continue
 		}
 		total++
+		var stored *entity.Entity
+		if id, ok, err := r.st.Lookup(ctx, wpimport.KindEntity, postKey(p)); err != nil {
+			return err
+		} else if ok {
+			stored, _ = r.d.Entities.GetEntity(ctx, id) // gone: the import creates it again
+		}
+		if stored != nil && edited[postKey(p)] && !r.opts.OverwriteEdited {
+			r.keepEdited(ctx, p, stored)
+			continue
+		}
 		ii, err := r.buildItem(p)
+		if err == nil && stored != nil {
+			err = keepStoredAccess(&ii, stored)
+		}
 		if err != nil {
 			r.fail(p, err)
 			continue
@@ -76,7 +93,46 @@ func (r *Runner) importContent(ctx context.Context) error {
 			r.say("content", "%d/%d", r.res.Created+r.res.Updated+r.res.Failed, total)
 		}
 	}
-	return flush()
+	if err := flush(); err != nil {
+		return err
+	}
+	if n := len(r.res.KeptEdits); n > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were left as they are (see kept_edits)", n))
+	}
+	return nil
+}
+
+// keepEdited leaves an entity the owner edited after the last import as it is.
+func (r *Runner) keepEdited(ctx context.Context, p *Post, ent *entity.Entity) {
+	if sc, err := r.schema(ctx, schemaSlugOf(p)); err == nil {
+		ent.Schema = sc
+	}
+	r.ents[postKey(p)] = ent
+	r.res.KeptEdits = append(r.res.KeptEdits, fmt.Sprintf("%s %q (%s)", p.Kind, p.Title, p.ID))
+}
+
+// keepStoredAccess makes an update keep the access the entity has: a re-run
+// never drops or widens it, even for an entity the edit check cannot tell apart.
+func keepStoredAccess(ii *entity.ImportItem, stored *entity.Entity) error {
+	var have map[string]any
+	if err := jsonx.Unmarshal(stored.Attributes, &have, jsonx.StoredLoose); err != nil {
+		return nil
+	}
+	access, ok := have["access"]
+	if !ok {
+		return nil
+	}
+	var attrs map[string]any
+	if err := jsonx.Unmarshal(ii.Attributes, &attrs, jsonx.StoredLoose); err != nil {
+		return err
+	}
+	attrs["access"] = access
+	raw, err := jsonx.Marshal(attrs)
+	if err != nil {
+		return err
+	}
+	ii.Attributes = raw
+	return nil
 }
 
 // buildItem maps a post to an import item.
@@ -226,7 +282,8 @@ func (r *Runner) record(ctx context.Context, p *Post, ir entity.ImportItemResult
 		ent.Schema = sc
 	}
 	r.ents[postKey(p)] = ent
-	if err := r.st.Put(ctx, r.run.ID, wpimport.KindEntity, postKey(p), ent.ID, ""); err != nil {
+	// The stamp tells a later run whether the owner edited the entity since.
+	if err := r.st.Put(ctx, r.run.ID, wpimport.KindEntity, postKey(p), ent.ID, ent.UpdatedAt.UTC().Format(time.RFC3339Nano)); err != nil {
 		r.res.Warnings = append(r.res.Warnings, "id map: "+err.Error())
 	}
 	r.assignTerms(ctx, p, ent)

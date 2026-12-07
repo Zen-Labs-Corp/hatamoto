@@ -25,6 +25,9 @@ type Options struct {
 	AuthorName string
 	// Drafts also imports posts that are drafts in the source.
 	Drafts bool
+	// OverwriteEdited replaces entities the owner edited after their last
+	// import. By default they are left as they are.
+	OverwriteEdited bool
 	// SkipMedia rehosts no images: bodies keep the original addresses.
 	SkipMedia bool
 	// AllowPrivate lets images be fetched from a private network. Set it only
@@ -63,8 +66,11 @@ type Result struct {
 	Updated int `json:"updated"`
 	Failed  int `json:"failed"`
 	Skipped int `json:"skipped"`
-	Authors int `json:"authors"`
-	Terms   int `json:"terms"`
+	// KeptEdits lists entities edited in Hatamoto since their last import,
+	// left alone by this run.
+	KeptEdits []string `json:"kept_edits,omitzero"`
+	Authors   int      `json:"authors"`
+	Terms     int      `json:"terms"`
 
 	MediaImported int           `json:"media_imported"`
 	MediaReused   int           `json:"media_reused,omitzero"`

@@ -3,6 +3,7 @@
 package platformimport
 
 import (
+	"context"
 	"reflect"
 	"testing"
 	"time"
@@ -183,5 +184,48 @@ func TestImportRun_Feed(t *testing.T) {
 	}
 	if res := e.run(t, exp, Options{SkipMedia: true}); res.Skipped != 1 {
 		t.Errorf("without drafts: %+v", res)
+	}
+}
+
+// An entity the owner edited after the import keeps its edits, access included.
+func TestImportRun_KeepsOwnerEdits(t *testing.T) {
+	e := newTestEnv(t, SourceSubstack)
+	exp := readFixtureZip(t)
+	picked := e.pickedPerson(t, SourceSubstack)
+	o := Options{AuthorID: &picked, Drafts: true, SkipMedia: true}
+	noErrors(t, e.run(t, exp, o))
+
+	edit := func(key string, patch string) {
+		t.Helper()
+		tag, err := e.pool.Exec(context.Background(), `UPDATE hatamoto_entities SET attributes = attributes || $2::jsonb, updated_at = now() + interval '1 minute' WHERE metadata->>'import_key' = $1`, key, patch)
+		if err != nil || tag.RowsAffected() != 1 {
+			t.Fatalf("edit %s: %v %v", key, err, tag)
+		}
+	}
+	edit("substack:post:1001", `{"access":{"level":"paid"},"seo_title":"Mine"}`)
+
+	res := e.run(t, exp, o)
+	noErrors(t, res)
+	if len(res.KeptEdits) != 1 || res.Updated != 4 {
+		t.Fatalf("second run: kept %v, updated %d", res.KeptEdits, res.Updated)
+	}
+	kept := e.row(t, "substack:post:1001")
+	wantAccess(t, kept, map[string]any{"level": "paid"})
+	if kept.Attrs["seo_title"] != "Mine" {
+		t.Errorf("attribute lost: %v", kept.Attrs)
+	}
+
+	// With overwriting on, the attributes are replaced but a stored access is
+	// still never dropped.
+	o.OverwriteEdited = true
+	res = e.run(t, exp, o)
+	noErrors(t, res)
+	if len(res.KeptEdits) != 0 {
+		t.Fatalf("overwrite run kept %v", res.KeptEdits)
+	}
+	again := e.row(t, "substack:post:1001")
+	wantAccess(t, again, map[string]any{"level": "paid"})
+	if _, ok := again.Attrs["seo_title"]; ok {
+		t.Errorf("overwrite kept the attribute: %v", again.Attrs)
 	}
 }
