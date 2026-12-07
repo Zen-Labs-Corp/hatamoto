@@ -116,3 +116,122 @@ func TestNginxConfig(t *testing.T) {
 		run(t, nil, nginx, "-t", "-p", dir, "-c", file, "-e", dir+"/error.log")
 	}
 }
+
+// apacheLoopback rewrites every <VirtualHost *:N> line to 127.0.0.1:port so
+// that httpd -t binds nothing it may not. Comments are left alone.
+func apacheLoopback(conf string, port int) string {
+	lines := strings.Split(conf, "\n")
+	for i, l := range lines {
+		if t := strings.TrimSpace(l); strings.HasPrefix(t, "<VirtualHost ") {
+			lines[i] = "<VirtualHost 127.0.0.1:" + strconv.Itoa(port) + ">"
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func TestApacheLoopback(t *testing.T) {
+	t.Parallel()
+	in := "<VirtualHost *:80>\n\t# use <VirtualHost *:443>\n</VirtualHost>\n<VirtualHost *:8080>\n"
+	want := "<VirtualHost 127.0.0.1:18080>\n\t# use <VirtualHost *:443>\n</VirtualHost>\n<VirtualHost 127.0.0.1:18080>\n"
+	if got := apacheLoopback(in, 18080); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// apacheWrapper is a minimal httpd.conf around the vhosts: the modules they
+// use, and every writable path under state.
+func apacheWrapper(serverRoot, modDir, state, vhosts string, port int) string {
+	var b strings.Builder
+	b.WriteString("ServerRoot \"" + serverRoot + "\"\n")
+	b.WriteString("PidFile \"" + state + "/httpd.pid\"\nErrorLog \"" + state + "/error.log\"\n")
+	for _, m := range []string{"mpm_event", "unixd", "authz_core", "dir", "headers", "rewrite", "proxy", "proxy_http", "ssl"} {
+		b.WriteString("LoadModule " + m + "_module " + modDir + "/mod_" + m + ".so\n")
+	}
+	b.WriteString("ServerName localhost\nListen 127.0.0.1:" + strconv.Itoa(port) + "\n")
+	b.WriteString(apacheLoopback(vhosts, port))
+	return b.String()
+}
+
+// apacheDockerImage is the official image the vhost is checked in when no
+// Apache is installed.
+const apacheDockerImage = "httpd:2.4"
+
+// dockerRun runs docker with a time limit and the config on stdin.
+func dockerRun(timeout time.Duration, stdin string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "docker", args...)
+	cmd.Stdin = strings.NewReader(stdin)
+	return cmd.CombinedOutput()
+}
+
+// TestApacheConfig runs httpd -t on both layouts: with a local Apache, else in
+// a container (the config goes in on stdin, so a confined docker needs no
+// mount). It skips when neither is there or the image cannot be fetched.
+func TestApacheConfig(t *testing.T) {
+	t.Parallel()
+	port := freePort(t)
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "public"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"apachectl", "apache2", "httpd"} {
+		bin, err := exec.LookPath(name)
+		if err != nil {
+			continue
+		}
+		modDir := ""
+		for _, d := range []string{"/usr/lib/apache2/modules", "/usr/lib64/httpd/modules", "/usr/lib/httpd/modules", "/usr/local/apache2/modules"} {
+			if _, err := os.Stat(filepath.Join(d, "mod_rewrite.so")); err == nil {
+				modDir = d
+				break
+			}
+		}
+		if modDir == "" {
+			continue
+		}
+		for layout, in := range validateInputs(dir) {
+			out, err := Generate(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			file := filepath.Join(dir, "httpd.conf")
+			conf := apacheWrapper(filepath.Dir(modDir), modDir, dir, out.Apache, port)
+			if err := os.WriteFile(file, []byte(conf), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			t.Log(layout)
+			run(t, nil, bin, "-t", "-f", file)
+		}
+		return
+	}
+
+	if _, err := exec.LookPath("docker"); err != nil {
+		t.Skip("no apachectl, apache2, httpd or docker on PATH")
+	}
+	if testing.Short() {
+		t.Skip("docker run skipped in -short mode")
+	}
+	if _, err := dockerRun(30*time.Second, "", "image", "inspect", apacheDockerImage); err != nil {
+		if out, err := dockerRun(120*time.Second, "", "pull", apacheDockerImage); err != nil {
+			t.Skipf("docker cannot provide %s: %v\n%s", apacheDockerImage, err, out)
+		}
+	}
+	const root = "/srv/hm/public"
+	for layout, in := range validateInputs(dir) {
+		in.Root = root
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		conf := apacheWrapper("/usr/local/apache2", "/usr/local/apache2/modules", "/tmp", out.Apache, port)
+		t.Log(layout)
+		res, err := dockerRun(60*time.Second, conf, "run", "--rm", "-i", "--network", "none", apacheDockerImage,
+			"sh", "-c", "mkdir -p "+root+" && cat > /tmp/hm.conf && httpd -t -f /tmp/hm.conf")
+		t.Logf("%s", res)
+		if err != nil {
+			t.Errorf("httpd -t (%s): %v\n%s", layout, err, res)
+		}
+	}
+}
