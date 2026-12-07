@@ -126,32 +126,56 @@ func parseLogLineAt(line []byte, now time.Time) (RawHit, bool) {
 	return parseLineAt(line, endpointKinds, now)
 }
 
+// lineStage says how far a log line got through parsing.
+type lineStage uint8
+
+const (
+	lineBlank    lineStage = iota // empty after trimming: not counted
+	lineUnparsed                  // not a shape the format accepts (or a required timestamp is missing)
+	lineFiltered                  // a valid line the shared rules drop (not /media/, no UA, status, time window)
+	lineKept
+)
+
+// parseLogLineFormatStage is ParseLogLineFormat that also reports the stage.
+func parseLogLineFormatStage(line []byte, f LogFormat) (RawHit, lineStage) {
+	return parseLineStage(line, f.kinds(), time.Now())
+}
+
 func parseLineAt(line []byte, kinds lineKinds, now time.Time) (RawHit, bool) {
+	h, st := parseLineStage(line, kinds, now)
+	return h, st == lineKept
+}
+
+func parseLineStage(line []byte, kinds lineKinds, now time.Time) (RawHit, lineStage) {
 	line = bytes.TrimSpace(line)
 	if len(line) == 0 {
-		return RawHit{}, false
+		return RawHit{}, lineBlank
 	}
 	var hit RawHit
 	needTime := false // combined and proxy JSON: a missing ts must not bypass the window
 	if line[0] != '{' {
 		if kinds&kindCombined == 0 {
-			return RawHit{}, false
+			return RawHit{}, lineUnparsed
 		}
 		h, ok := parseCombined(line)
 		if !ok {
-			return RawHit{}, false
+			return RawHit{}, lineUnparsed
 		}
 		hit, needTime = h, true
 	} else {
 		var ok bool
 		if hit, needTime, ok = parseJSONKinds(line, kinds); !ok {
-			return RawHit{}, false
+			return RawHit{}, lineUnparsed
 		}
 	}
 	if needTime && hit.At.IsZero() {
-		return RawHit{}, false
+		return RawHit{}, lineUnparsed
 	}
-	return finishHit(hit, now)
+	h, ok := finishHit(hit, now)
+	if !ok {
+		return RawHit{}, lineFiltered
+	}
+	return h, lineKept
 }
 
 // parseJSONKinds probes a JSON line and parses it as the first allowed shape.
