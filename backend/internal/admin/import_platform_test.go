@@ -5,6 +5,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -13,11 +15,13 @@ import (
 
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/importjob"
+	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/platformimport"
 )
 
 func init() {
-	areaPages["importplatform"] = []string{"import/platform-source"}
+	areaPages["importplatform"] = []string{"import/platform-source", "import/platform-scan"}
 }
 
 // pfID is the id of a platform run fixture (fixedID stops at 9).
@@ -36,12 +40,31 @@ func platformRuns() map[uuid.UUID]*importjob.Run {
 	}
 	add(1, platformimport.SourceSubstack, "field-ledger.zip", importjob.StatusCompleted, 48*time.Hour)
 	add(2, platformimport.SourceFeed, "notes.xml", importjob.StatusFailed, 24*time.Hour)
+	// A content JSON export that names its authors: no picker.
+	g := add(3, platformimport.SourceGhost, "export.json", importjob.StatusScanned, time.Hour)
+	g.Platform = &platformimport.Report{Source: platformimport.SourceGhost, Ref: "ghost:https://blog.example.test", Title: "Field Notes", File: "export.json",
+		Posts:   platformimport.PostCounts{Total: 5, Public: 1, Members: 1, Paid: 1, Tiers: 1, Drafts: 1},
+		Pages:   platformimport.PostCounts{Total: 1, Public: 1},
+		Authors: 2, Tags: 2, Images: 7, OldAddresses: 11, AddressExample: "/{slug}",
+		KeptAsIs:    []string{"slugs", "publish dates", "excerpts", "access levels", "bylines"},
+		NotImported: []platformimport.Skipped{{What: "redirect rules with patterns", Count: 1, Note: "only literal addresses are imported"}, {What: "comments", Note: "not part of this import"}, {What: "stats", Note: "not part of this import"}},
+		Warnings:    []string{"Inner Circle post: tier name \"!!!\" is not a usable tier name and was left out"}}
+	// An export zip carries no author per post: the picker shows.
+	z := add(4, platformimport.SourceSubstack, "roast-ledger-export.zip", importjob.StatusScanned, 2*time.Hour)
+	z.Platform = &platformimport.Report{Source: platformimport.SourceSubstack, Ref: "substack:roast-ledger-export", File: "roast-ledger-export.zip",
+		Posts:       platformimport.PostCounts{Total: 214, Public: 161, Members: 6, Paid: 38, Drafts: 9},
+		NeedsAuthor: true, Tags: 27, Images: 1340, OldAddresses: 205, AddressExample: "/p/{slug}",
+		KeptAsIs:    []string{"slugs", "publish dates", "excerpts", "subtitles as excerpts", "access levels"},
+		NotImported: []platformimport.Skipped{{What: "comments", Note: "not part of this import"}, {What: "stats", Count: 12}, {What: "member list", Count: 1, Note: "see the membership plugin"}}}
 	return runs
 }
 
 func platformRig(t *testing.T) (*rig, *fakeImport) {
 	f := &fakeImport{runs: platformRuns()}
-	return newRig(t, func(d *Deps) { d.Import = f }), f
+	return newRig(t, func(d *Deps) {
+		d.Import = f
+		d.Content.Authors = &fakeAuthors{list: []*person.Person{{ID: fid(801), Name: "Mara Okafor", Slug: "mara-okafor"}, {ID: fid(802), Name: "Jon Reyes", Slug: "jon-reyes"}}}
+	}), f
 }
 
 // platformUpload posts the upload form as the page does: token first, then the file.
@@ -72,6 +95,8 @@ func TestPlatformImportWizardPagesGoldenAndA11y(t *testing.T) {
 	g, _ := platformRig(t)
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/platforms"},
+		{"scan", "/admin/settings/import/ghost/" + pfID(3).String()},
+		{"scan-author", "/admin/settings/import/substack/" + pfID(4).String()},
 	}
 	for _, p := range pages {
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
@@ -165,5 +190,81 @@ func TestPlatformImportUploadFormKeepsTheTokenOutOfTheURL(t *testing.T) {
 	}
 	if !strings.Contains(body, `enctype="multipart/form-data"`) {
 		t.Error("the upload form is not multipart")
+	}
+}
+
+func TestPlatformScanPageShowsTheBlueprintRows(t *testing.T) {
+	g, _ := platformRig(t)
+	body := g.do("GET", "/admin/settings/import/substack/"+pfID(4).String(), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{
+		"Your export: roast-ledger-export.zip", "Author for every post", "Mara Okafor",
+		"214 (38 paid, 6 members-only, 9 drafts)", "1,340 to copy to your media library", "205 redirects, /p/{slug} to your site&#39;s addresses",
+		"slugs, publish dates, excerpts, subtitles as excerpts, access levels", "comments, stats (12), member list (1)",
+		"Nothing has been written yet.", "Import 214 posts", "Download report", `href="/admin/settings/import/substack/` + pfID(4).String() + `/report.json"`,
+		"Import steps", "Scan report", "URL check",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("scan page lacks %q", want)
+		}
+	}
+	// A file that names its authors has no picker; a run of another source is not found.
+	body = g.do("GET", "/admin/settings/import/ghost/"+pfID(3).String(), "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "Author for every post") || !strings.Contains(body, "2 people, bylines kept") || !strings.Contains(body, "1 for tiers") {
+		t.Errorf("ghost scan page: picker or rows wrong")
+	}
+	if rec := g.do("GET", "/admin/settings/import/feed/"+pfID(3).String(), "owner-token", nil, nil); rec.Code != http.StatusNotFound {
+		t.Errorf("run of another source: %d", rec.Code)
+	}
+	if rec := g.do("GET", "/admin/settings/import/ghost/"+fixedID(1).String(), "owner-token", nil, nil); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown run: %d", rec.Code)
+	}
+}
+
+func TestPlatformStartValidatesTheAuthor(t *testing.T) {
+	g, f := platformRig(t)
+	start := "/admin/settings/import/substack/" + pfID(4).String() + "/start"
+	// An id the picker does not offer, and one that is no id at all, never reach Start.
+	for _, bad := range []string{fid(999).String(), "not-an-id"} {
+		rec := g.do("POST", start, "owner-token", url.Values{"author": {bad}, "drafts": {"1"}}, nil)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Choose an author from the list.") {
+			t.Errorf("author %q: %d", bad, rec.Code)
+		}
+	}
+	if len(f.started) != 0 {
+		t.Fatalf("Start was called %d times", len(f.started))
+	}
+	rec := g.do("POST", start, "owner-token", url.Values{"author": {fid(801).String()}, "drafts": {"1"}}, nil)
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/admin/settings/import/substack/"+pfID(4).String() {
+		t.Fatalf("start: %d %s", rec.Code, rec.Header().Get("Location"))
+	}
+	want := importjob.Options{Drafts: true, Media: true, Author: fid(801).String()}
+	if len(f.started) != 1 || !reflect.DeepEqual(f.started[0], want) {
+		t.Errorf("options %+v, want %+v", f.started, want)
+	}
+	// No author and no drafts: the options say so.
+	g.do("POST", start, "owner-token", url.Values{}, nil)
+	if got := f.started[len(f.started)-1]; got.Drafts || got.Author != "" || !got.Media {
+		t.Errorf("options %+v", got)
+	}
+	if rec := g.do("POST", start, "editor-token", url.Values{}, nil); rec.Code != http.StatusForbidden {
+		t.Errorf("editor start: %d", rec.Code)
+	}
+}
+
+func TestPlatformReportDownloads(t *testing.T) {
+	g, _ := platformRig(t)
+	rec := g.do("GET", "/admin/settings/import/ghost/"+pfID(3).String()+"/report.json", "owner-token", nil, nil)
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Disposition") != `attachment; filename="import-report.json"` || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("download: %d %v", rec.Code, rec.Header())
+	}
+	var rep platformimport.Report
+	if err := jsonx.Unmarshal(rec.Body.Bytes(), &rep); err != nil || rep.Source != platformimport.SourceGhost || rep.Posts.Total != 5 || rep.OldAddresses != 11 {
+		t.Errorf("report %+v: %v", rep, err)
+	}
+	if rec := g.do("GET", "/admin/settings/import/ghost/"+pfID(3).String()+"/report.json", "editor-token", nil, nil); rec.Code != http.StatusForbidden {
+		t.Errorf("editor download: %d", rec.Code)
+	}
+	if rec := g.do("GET", "/admin/settings/import/ghost/"+pfID(1).String()+"/report.json", "owner-token", nil, nil); rec.Code != http.StatusNotFound {
+		t.Errorf("run without a report or of another source: %d", rec.Code)
 	}
 }
