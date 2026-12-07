@@ -3,6 +3,7 @@ package platformimport
 import (
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -128,3 +129,24 @@ func TestJSONRedirectLiterals(t *testing.T) {
 		}
 	}
 }
+
+func TestRedirectsRejectUnsafeTargets(t *testing.T) {
+	for _, to := range []string{`/\x`, `https://blog.example.test//evil/x`, `/%5Cevil`, `//evil.example/x`} {
+		exp := &Export{SiteURL: "https://blog.example.test"}
+		if err := readRedirects(exp, []byte(`[{"from":"/old","to":`+strconvQuote(to)+`}]`)); err != nil {
+			t.Fatal(err)
+		}
+		if len(exp.Redirects) != 0 {
+			t.Errorf("target %q accepted: %+v", to, exp.Redirects)
+		}
+		if len(exp.NotImported) != 1 || exp.NotImported[0].What != "redirect to another site" {
+			t.Errorf("target %q not counted as another site: %+v", to, exp.NotImported)
+		}
+	}
+	exp := &Export{SiteURL: "https://blog.example.test"}
+	if err := readRedirects(exp, []byte(`[{"from":"/old","to":"/new"}]`)); err != nil || len(exp.Redirects) != 1 {
+		t.Errorf("safe target dropped: %v %+v", err, exp.Redirects)
+	}
+}
+
+func strconvQuote(s string) string { return strconv.Quote(s) }

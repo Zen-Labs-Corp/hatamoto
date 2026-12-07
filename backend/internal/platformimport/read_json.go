@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/taxonomy"
 )
 
@@ -291,7 +292,7 @@ func readRedirects(exp *Export, data []byte) error {
 			continue
 		}
 		to, ok := localTarget(r.To, exp.SiteURL)
-		if !ok {
+		if !ok || !redirect.SafeLocation(to, false) {
 			foreign++
 			continue
 		}
