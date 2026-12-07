@@ -27,7 +27,8 @@
  * touch. Nothing about them is sent with any beacon. Only when a same-host
  * /forms/<slug>/submit form is submitted, a hidden hm_attr input carrying
  * {"f":first,"l":last} (referrer host only) is added to that form for the server
- * to classify and store with the submission.
+ * to classify and store with the submission. Any other same-host form marked
+ * data-hm-attr gets the same field on submit, unless it already carries one.
  */
 (function () {
   'use strict';
@@ -141,13 +142,25 @@
       return (u.host === location.host || (BASE && u.origin === BASE)) && FORM_PATH.test(u.pathname) ? f : null;
     } catch (e) { return null; }
   }
+  // markedOf returns the form element when it opts in with data-hm-attr and posts to this host.
+  function markedOf(node) {
+    try {
+      var f = node && node.closest ? node.closest('form') : null;
+      if (!f || !f.hasAttribute('data-hm-attr')) return null;
+      var u = new URL(f.getAttribute('action') || '', location.href);
+      return u.host === location.host || (BASE && u.origin === BASE) ? f : null;
+    } catch (e) { return null; }
+  }
 
   if (stored && typeof document.addEventListener === 'function') {
     document.addEventListener('submit', function (e) {
       try {
         var f = formOf(e.target);
+        var keep = !f;
+        if (keep) f = markedOf(e.target);
         if (!f) return;
         var inp = f.querySelector('input[name="hm_attr"]');
+        if (inp && keep) return;
         if (!inp) {
           inp = document.createElement('input');
           inp.type = 'hidden';
