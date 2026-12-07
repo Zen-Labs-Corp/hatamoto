@@ -26,7 +26,13 @@
 # The "Without a domain" recipes on the nginx and Apache pages (nginx-ip and apache-ip blocks)
 # are parse-checked too, with a self-signed certificate at the paths they name.
 #
-# The docs drift check runs first and needs no docker.
+# Apache has no 444: unknown names on 80 and 443 must get 403 without reaching the stub. Dot
+# paths (/.env, //.git/config, sent with --path-as-is) get 403 while /.well-known reaches the
+# stub. A second Apache run stages /etc/apache2/hatamoto.d/ with a RequestHeader that must
+# reach the stub, and the plain run must not show it.
+#
+# The docs drift check runs first and needs no docker. It also checks that the Compose
+# snippets on the Caddy, nginx and Apache pages pin the image tags this script tests.
 # Without docker: SKIP + exit 0, unless HATAMOTO_REQUIRE_DOCKER=1 (CI), which makes it an error.
 # row never fails, so the A && row ok || row FAIL pairs below are if-then-else.
 # shellcheck disable=SC2015
@@ -35,9 +41,12 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../.." && pwd)
 
-CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b}
-NGINX_IMAGE=${NGINX_IMAGE:-nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9}
-HTTPD_IMAGE=${HTTPD_IMAGE:-httpd:2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959}
+CADDY_DEFAULT=caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+NGINX_DEFAULT=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
+HTTPD_DEFAULT=httpd:2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959
+CADDY_IMAGE=${CADDY_IMAGE:-$CADDY_DEFAULT}
+NGINX_IMAGE=${NGINX_IMAGE:-$NGINX_DEFAULT}
+HTTPD_IMAGE=${HTTPD_IMAGE:-$HTTPD_DEFAULT}
 OLD_NGINX_IMAGE=${OLD_NGINX_IMAGE:-nginx:1.22.1@sha256:fc5f5fb7574755c306aaf88456ebfbe0b006420a184d52b923d2f0197108f6b7}
 STUB_IMAGE=${STUB_IMAGE:-python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd}
 
@@ -72,6 +81,11 @@ reverse-proxy-nginx.md nginx deploy/proxy/nginx/hatamoto.conf
 reverse-proxy-apache.md apache deploy/proxy/apache/hatamoto.conf
 LIST
   ! grep -qE '^ *```(caddyfile|nginx|apache)[ \t]*$' "$d/reverse-proxy-tls.md" 2>/dev/null || fail "reverse-proxy-tls.md carries a full config block"
+  # the Compose snippets pin the tags this script tests (the part before the digest)
+  grep -q "image: ${CADDY_DEFAULT%%@*}\$" "$d/reverse-proxy-caddy.md" || fail "reverse-proxy-caddy.md: Compose image is not ${CADDY_DEFAULT%%@*}"
+  grep -q "image: ${NGINX_DEFAULT%%@*}\$" "$d/reverse-proxy-nginx.md" || fail "reverse-proxy-nginx.md: Compose image is not ${NGINX_DEFAULT%%@*}"
+  grep -q "FROM ${HTTPD_DEFAULT%%@*}\$" "$d/reverse-proxy-apache.md" || fail "reverse-proxy-apache.md: Dockerfile is not FROM ${HTTPD_DEFAULT%%@*}"
+  echo "ok: Compose snippets pin the tested image tags"
   # self-test: a one-byte change must be caught
   sed '/^ *```nginx[ \t]*$/,/^ *```[ \t]*$/s/example\.com/example.org/' "$d/reverse-proxy-nginx.md" >"$w0/neg.md"
   block "$w0/neg.md" nginx | cmp -s - "$root/deploy/proxy/nginx/hatamoto.conf" && fail "drift check missed a changed byte"
@@ -191,9 +205,10 @@ sed -e '/ssl_reject_handshake on;/d' \
 cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-old.conf" && fail "pre-1.19.4 block not found in the nginx file"
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=catch-all.invalid \
   -keyout "$w/nginx-etc/ssl/catch-all.key" -out "$w/nginx-etc/ssl/catch-all.crt" 2>/dev/null
-# hatamoto.d override: a file that raises the body limit.
-mkdir -p "$w/nginx-d"
+# hatamoto.d override: a file that raises the body limit (nginx) or sets a request header (Apache).
+mkdir -p "$w/nginx-d" "$w/apache-d/hatamoto.d"
 echo 'client_max_body_size 40m;' >"$w/nginx-d/50-test.conf"
+echo 'RequestHeader set X-Hatamoto-D override' >"$w/apache-d/hatamoto.d/50-test.conf"
 cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-admin.conf" && fail "admin block not found in the nginx file"
 cmp -s "$w/apache/hatamoto.conf" "$w/apache/hatamoto-admin.conf" && fail "admin block not found in the Apache file"
 # httpd: the official httpd.conf with the modules the page tells you to enable, the
@@ -287,6 +302,7 @@ live() {
 
   : >"$w/hdr"
   out=$(c -D "$w/hdr" -H 'X-Forwarded-For: 198.51.100.9' -H 'X-Forwarded-Proto: http' -H 'X-Forwarded-Host: evil.test' https://example.com/ | tr -d '\r' || true)
+  first=$out
   tr -d '\r' <"$w/hdr" >"$w/hdr.clean"
   [ "$(grep -c '^host: example.com$' <<<"$out")" = 1 ] && row "$leg" "host" ok || row "$leg" "host" FAIL
   [ "$(grep -c '^x-forwarded-proto:' <<<"$out")" = 1 ] && grep -q '^x-forwarded-proto: https$' <<<"$out" \
@@ -300,11 +316,15 @@ live() {
 
   out=$(head -c 15728640 /dev/zero | c --data-binary @- https://example.com/ || true)
   grep -q '^body-bytes: 15728640$' <<<"$out" && row "$leg" "15 MiB body" ok || row "$leg" "15 MiB body" FAIL
-  case $mode in
-    413)
+  case $leg in
+    apache.d) grep -q '^x-hatamoto-d: override$' <<<"$first" && row "$leg" "hatamoto.d applied" ok || row "$leg" "hatamoto.d applied" FAIL ;;
+    apache) ! grep -q '^x-hatamoto-d:' <<<"$first" && row "$leg" "hatamoto.d absent" ok || row "$leg" "hatamoto.d absent" FAIL ;;
+  esac
+  case $leg:$mode in
+    *:413)
       code=$(head -c 36700160 /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
       [ "$code" = 413 ] && row "$leg" "35 MiB body is 413" ok || row "$leg" "35 MiB body is 413" FAIL ;;
-    override)
+    nginx*:override)
       out=$(head -c 36700160 /dev/zero | c --data-binary @- https://example.com/ || true)
       grep -q '^body-bytes: 36700160$' <<<"$out" && row "$leg" "35 MiB body via hatamoto.d" ok || row "$leg" "35 MiB body via hatamoto.d" FAIL ;;
   esac
@@ -331,6 +351,18 @@ live() {
       [ "$rc" = 35 ] && row "$leg" "catch-all sni refused" ok || row "$leg" "catch-all sni refused" FAIL
       rc=0; curl -sk -o /dev/null "https://127.0.0.1:$p443/" 2>/dev/null || rc=$?
       [ "$rc" = 35 ] && row "$leg" "no-sni refused" ok || row "$leg" "no-sni refused" FAIL ;;
+    apache*)
+      code=$(c -o "$w/body" -w '%{http_code}' http://unknown.test/ || true)
+      if [ "$code" = 403 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "catch-all http 403" ok; else row "$leg" "catch-all http 403" FAIL; fi
+      code=$(c -o "$w/body" -w '%{http_code}' https://unknown.test/ || true)
+      if [ "$code" = 403 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "catch-all https 403" ok; else row "$leg" "catch-all https 403" FAIL; fi
+      for p in //.git/config /.env; do
+        code=$(c --path-as-is -o /dev/null -w '%{http_code}' "https://example.com$p" || true)
+        [ "$code" = 403 ] && row "$leg" "hidden $p 403" ok || row "$leg" "hidden $p 403" FAIL
+      done
+      out=$(c --path-as-is -w '\n%{http_code}' https://example.com/.well-known/security.txt || true)
+      if grep -q '^body-bytes:' <<<"$out" && [ "$(tail -1 <<<"$out")" = 200 ]; then row "$leg" "/.well-known reaches app" ok
+      else row "$leg" "/.well-known reaches app" FAIL; fi ;;
   esac
 
   out=$(c -N --max-time 2 -H 'Accept-Encoding: gzip' https://example.com/mcp || true)
@@ -353,6 +385,8 @@ live nginx.d "$NGINX_IMAGE" override "$w/nginx/hatamoto.conf=/etc/nginx/conf.d/h
   "$w/nginx/default.conf=/etc/nginx/conf.d/default.conf" "$w/le=/etc/letsencrypt" "$w/nginx-d=/etc/nginx/hatamoto.d" -- nginx -g 'daemon off;'
 live apache "$HTTPD_IMAGE" no "$w/apache/hatamoto.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
   "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/le=/etc/letsencrypt" -- httpd-foreground
+live apache.d "$HTTPD_IMAGE" override "$w/apache/hatamoto.conf=/usr/local/apache2/conf/extra/hatamoto.conf" \
+  "$w/apache/httpd.conf=/usr/local/apache2/conf/httpd.conf" "$w/le=/etc/letsencrypt" "$w/apache-d=/etc/apache2" -- httpd-foreground
 
 [ "$bad" = 0 ] || fail "proxy configs: see FAIL rows above"
 echo "ok: proxy configs (caddy nginx apache)"
