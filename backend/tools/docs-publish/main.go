@@ -69,6 +69,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		fmt.Fprintln(stderr, "error:", err)
 		return exitFail
 	}
+	SetSourcePaths(pages, o.Root, SourceRoot(o.Root, getenv))
 	StampHashes(pages, manifest)
 	errs := Lint(pages, manifest)
 	errs = append(errs, LintContent(pages, manifest)...)
