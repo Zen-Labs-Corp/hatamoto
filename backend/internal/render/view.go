@@ -34,6 +34,19 @@ type ArchiveView struct {
 	Groups []ArchiveGroupView
 }
 
+// EntryAccessView tells the engine how to render a gated entry's body.
+type EntryAccessView struct {
+	// Gated is set when the entry is not public.
+	Gated bool
+	// Granted allows the full body (set by the server after a provider check).
+	Granted bool
+	// GateType is the section type of the access provider's gate, "<provider>_gate"
+	// ("" when no provider is configured).
+	GateType string
+	// GateContent is the content the gate section renders (entry id, level, tiers).
+	GateContent map[string]any
+}
+
 // PageView is everything a layout needs to render one page. The server builds
 // it from stored entities; the render package never touches the database.
 type PageView struct {
@@ -59,6 +72,9 @@ type PageView struct {
 	// already chained by the server (locale, then default locale). The engine
 	// merges them over the theme's declared defaults; undeclared keys are ignored.
 	StringOverrides map[string]string `json:"-"`
+	// EntryAccess is set by the server for an entry with an access requirement;
+	// nil leaves the body untouched.
+	EntryAccess *EntryAccessView
 	// Access is set on a site access notice (RenderAccess).
 	Access *AccessView
 	// SearchType is the schema slug a search is limited to ("" for the whole site).
