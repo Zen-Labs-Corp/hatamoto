@@ -517,7 +517,7 @@ not exist (404) and no file is read.
 | `AGENT_LOG_INGEST` | `true` turns log ingest on (default off). |
 | `AGENT_LOG_INGEST_SECRET` | Secret for `POST /api/v1/public/agent-logs` (header `X-Agent-Log-Secret`). Never derived from another secret. Flag on with an empty secret: the route stays unmounted and a startup warning is logged. |
 | `AGENT_LOG_PATH` | Optional. With the flag on, the backend tails this access log (read-only). The file does not have to exist at boot. |
-| `AGENT_LOG_FORMAT` | `auto` (default), `caddy`, `combined` or `json`. Any other value stops the start. |
+| `AGENT_LOG_FORMAT` | `auto` (default; `caddy` when only `AGENT_LOG_CADDY_PATH` is set), `caddy`, `combined` or `json`. Any other value stops the start. |
 | `AGENT_LOG_CADDY_PATH` | Older name for `AGENT_LOG_PATH`; format `caddy` unless `AGENT_LOG_FORMAT` is set. `AGENT_LOG_PATH` wins when both are set. |
 
 The tailer also reads nginx and Apache `combined` lines and one documented JSON shape; see `docs/site/ai-seo/access-log-ingest.md`.

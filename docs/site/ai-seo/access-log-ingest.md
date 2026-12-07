@@ -22,7 +22,7 @@ Media files are not page requests, and the server does not record `/media/*` as 
 | `AGENT_LOG_INGEST` | `false` | Set to `true` to turn log ingest on. Any value Go reads as a boolean works (`true`, `1`, `t`). |
 | `AGENT_LOG_INGEST_SECRET` | empty | Secret for `POST /api/v1/public/agent-logs`, sent in the header `X-Agent-Log-Secret`. It is never derived from another secret. |
 | `AGENT_LOG_PATH` | empty | Optional. With the flag on, Hatamoto tails this access log, read-only. The file does not have to exist at start. |
-| `AGENT_LOG_FORMAT` | `auto` | Line format of the tailed log. `auto` detects each line. `caddy` is Caddy JSON (and Logpush lines, as before). `combined` is the nginx and Apache combined format. `json` is the JSON format in the nginx and Apache sections below. Any other value stops the start with `AGENT_LOG_FORMAT: "<v>" is not a known format (auto, caddy, combined, json)`. |
+| `AGENT_LOG_FORMAT` | `auto` (`caddy` when only `AGENT_LOG_CADDY_PATH` is set) | Line format of the tailed log. `auto` detects each line. `caddy` is Caddy JSON (and Logpush lines, as before). `combined` is the nginx and Apache combined format. `json` is the JSON format in the nginx and Apache sections below. Any other value stops the start with `AGENT_LOG_FORMAT: "<v>" is not a known format (auto, caddy, combined, json)`. |
 | `AGENT_LOG_CADDY_PATH` | empty | Older name for `AGENT_LOG_PATH`; its format defaults to `caddy`. When both are set, `AGENT_LOG_PATH` is used and a startup warning is logged. |
 
 How these combine:
@@ -42,7 +42,7 @@ Other rules applied to every line:
 - A line with a user agent that is not in the agent registry is skipped, like everywhere else in analytics.
 - A line whose timestamp is more than 7 days old, or more than 5 minutes in the future, is skipped. This keeps a wrong clock from polluting the data.
 - A line with no user agent, no path, or a status outside 100 to 599 is skipped.
-- A line whose timestamp is missing or cannot be read is skipped (combined and JSON lines).
+- A line whose timestamp is missing or cannot be read is skipped (combined lines and the nginx/Apache JSON format).
 
 The stored hit then goes through the same verification and retention as any other. See [Crawler analytics](crawler-analytics.md#verification).
 
@@ -112,7 +112,7 @@ AGENT_LOG_INGEST=true
 AGENT_LOG_PATH=/var/log/caddy/example.access.log
 ```
 
-`AGENT_LOG_CADDY_PATH` still works as the older name.
+`AGENT_LOG_CADDY_PATH` still works as the older name. Older Hatamoto versions read only `AGENT_LOG_CADDY_PATH`, so keep it set too if you may roll back.
 
 The tailer starts at the end of the file, polls every second, and follows rotation by rename or truncation. It keeps no offset, so lines written while Hatamoto is down are not read. Add the secret too if you also want the HTTP endpoint. See [Reverse proxy and TLS](../operate/reverse-proxy-tls.md) for a complete Caddy setup.
 
@@ -127,11 +127,12 @@ log_format hatamoto_json escape=json '{"ts":"$time_iso8601","remote_addr":"$remo
 access_log /var/log/nginx/hatamoto.access.json hatamoto_json;
 ```
 
-Then set the variables for the Hatamoto process, pointing at the file you chose:
+Then set the variables for the Hatamoto process, pointing at the JSON file written above:
 
 ```bash
 AGENT_LOG_INGEST=true
-AGENT_LOG_PATH=/var/log/nginx/access.log
+AGENT_LOG_PATH=/var/log/nginx/hatamoto.access.json
+AGENT_LOG_FORMAT=json
 ```
 
 The user that runs Hatamoto needs read access to the file. On Debian and Ubuntu, the `adm` group can read nginx logs. The tailer starts at the end of the file, polls every second, and follows rotation by rename or truncation, so a logrotate rename is handled. It keeps no offset, so lines written while Hatamoto is down are not read.
@@ -144,6 +145,13 @@ On Debian and Ubuntu the default virtual host writes the `combined` format, whic
 CustomLog ${APACHE_LOG_DIR}/access.log combined
 ```
 
+To log the real client address behind Cloudflare, enable `mod_remoteip` (`RemoteIPHeader CF-Connecting-IP` plus `RemoteIPTrustedProxy` for the edge ranges) and log `%a`, which holds the restored address. The stock `combined` format logs `%h`, so define a variant that uses `%a` and log to it. Hatamoto reads it the same way, because the fields are positional:
+
+```apache
+LogFormat "%a %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" combined_remoteip
+CustomLog ${APACHE_LOG_DIR}/access.log combined_remoteip
+```
+
 Two cautions. The `common` format has no user agent, so its lines are skipped. The `vhost_combined` format (the `other_vhosts_access.log` file) is not read; use `combined` instead.
 
 For JSON, define this format and log to it. It uses `%B` for the size (not `%b`, which writes `-`) and `%a` for the client address:
@@ -153,7 +161,7 @@ LogFormat "{\"ts\":\"%{%Y-%m-%dT%H:%M:%S%z}t\",\"remote_addr\":\"%a\",\"cf_conne
 CustomLog ${APACHE_LOG_DIR}/hatamoto.access.json hatamoto_json
 ```
 
-Apache writes a control byte in a header as `\xhh`, which is not valid JSON. That one line cannot be read and is skipped. Set `AGENT_LOG_INGEST=true` and `AGENT_LOG_PATH` to the file, as in the nginx section, and make sure the Hatamoto user can read it.
+Apache writes a control byte in a header, and any non-ASCII byte in the path (`%U` is the decoded path), as `\xhh`, which is not valid JSON. That one line cannot be read and is skipped, so a media path with non-ASCII characters is lost in this format. Use the `combined` format if you need those paths: `%r` keeps the raw encoded request line. Set `AGENT_LOG_INGEST=true` and `AGENT_LOG_PATH` to the file, as in the nginx section, and make sure the Hatamoto user can read it.
 
 ## Cloudflare Logpush
 
@@ -173,4 +181,4 @@ Verification trusts the IP stored with a hit. The server takes the rightmost unt
 
 - **For the hits the server records itself**, set `HATAMOTO_TRUSTED_CDN=cloudflare` (see [Trusted CDN](../operate/configuration-reference.md#trusted-cdn)).
 - **For log feeds**, the log carries its own client address. Logpush's `ClientIP` is the original visitor. A Caddy line's `client_ip` is the visitor only if you have set `trusted_proxies` in Caddy to the CDN's ranges; otherwise it is the edge address. With the preset on, Hatamoto checks each Caddy address: when it is a Cloudflare edge address, it uses the logged `Cf-Connecting-Ip` request header instead, provided the header holds a valid non-edge address. If the line has no usable header, the hit is stored with an **empty IP** rather than the edge address, and verifies as `unverifiable`, never `spoofed`. Without the preset, Caddy addresses are taken as logged.
-- **For nginx and Apache logs**, a combined line carries `$remote_addr` (nginx) or `%a` (Apache): the address the web server saw. Behind Cloudflare that is the edge, unless you set up nginx `real_ip` (`set_real_ip_from` plus `real_ip_header CF-Connecting-IP`) or Apache `mod_remoteip` (`RemoteIPHeader CF-Connecting-IP` plus `RemoteIPTrustedProxy`). With `HATAMOTO_TRUSTED_CDN=cloudflare`, an edge address in a combined line is stored as an empty IP: it cannot be verified, and it is never spoofed. The JSON format's `cf_connecting_ip` is used like Caddy's header, only when the logged address is an edge address.
+- **For nginx and Apache logs**, a combined line carries `$remote_addr` (nginx) or `%h` (Apache's stock format): the address the web server saw. For Apache, log `%a` instead of `%h` (see the Apache section) so `mod_remoteip` takes effect. Behind Cloudflare that is the edge, unless you set up nginx `real_ip` (`set_real_ip_from` plus `real_ip_header CF-Connecting-IP`) or Apache `mod_remoteip` (`RemoteIPHeader CF-Connecting-IP` plus `RemoteIPTrustedProxy`). With `HATAMOTO_TRUSTED_CDN=cloudflare`, an edge address in a combined line is stored as an empty IP: it cannot be verified, and it is never spoofed. The JSON format's `cf_connecting_ip` is used like Caddy's header, only when the logged address is an edge address.
