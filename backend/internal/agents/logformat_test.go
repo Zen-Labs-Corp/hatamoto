@@ -41,6 +41,12 @@ func TestParseCombinedFixtures(t *testing.T) {
 			IP: "198.51.100.6", Method: "GET", Path: "/media/e.png", Status: 304}},
 		{"apache ipv6, dash size, utc, escapes", apache[0], RawHit{At: time.Date(2025, 10, 9, 20, 1, 2, 0, time.UTC),
 			UA: `ClaudeBot/1.0 "quoted" back\slash`, IP: "2001:db8::1", Method: "GET", Path: "/media/b.pdf", Status: 200}},
+		{"vhost https", apache[4], RawHit{At: time.Date(2025, 10, 9, 20, 1, 2, 0, time.UTC), UA: "GPTBot/1.2",
+			IP: "203.0.113.9", Method: "GET", Path: "/media/a.png", Status: 200, Bytes: 4821}},
+		{"vhost http 304", apache[5], RawHit{At: time.Date(2025, 10, 9, 20, 4, 5, 0, time.UTC), UA: "ClaudeBot/1.0",
+			IP: "198.51.100.7", Method: "GET", Path: "/media/v.png", Status: 304}},
+		{"vhost ipv6 client", apache[6], RawHit{At: time.Date(2025, 10, 9, 20, 5, 6, 0, time.UTC), UA: "PerplexityBot/1.0",
+			IP: "2001:db8::2", Method: "GET", Path: "/media/w.pdf", Status: 200}},
 	}
 	for _, c := range cases {
 		got, ok := parseCombined([]byte(c.line))
@@ -75,6 +81,10 @@ func TestParseCombinedRejects(t *testing.T) {
 		"no time":            `198.51.100.1 - - "GET /media/a.png HTTP/1.1" 200 1 "-" "UA"`,
 		"bad status":         `198.51.100.1 - - [09/Oct/2025:13:55:36 -0700] "GET /media/a.png HTTP/1.1" ok 1 "-" "UA"`,
 		"bad size":           `198.51.100.1 - - [09/Oct/2025:13:55:36 -0700] "GET /media/a.png HTTP/1.1" 200 big "-" "UA"`,
+		"vhost common":       apache[7],
+		"vhost no time":      `example.com:443 198.51.100.1 - - "GET /media/a.png HTTP/1.1" 200 1 "-" "UA"`,
+		"ipv6 common":        `2001:db8::1 - - [09/Oct/2025:13:55:36 -0700] "GET /media/a.png HTTP/1.1" 200 1`,
+		"vhost bad port":     `example.com:http 198.51.100.1 - - [09/Oct/2025:13:55:36 -0700] "GET /media/a.png HTTP/1.1" 200 1 "-" "UA"`,
 		"one-word request":   `198.51.100.1 - - [09/Oct/2025:13:55:36 -0700] "GET" 200 1 "-" "UA"`,
 	} {
 		if _, ok := parseCombined([]byte(line)); ok {

@@ -2,3 +2,7 @@
 198.51.100.2 - - [09/Oct/2025:22:02:03 +0200] "GET /media/c.png HTTP/1.1" 200 10
 198.51.100.3 - - [09/Oct/2025:22:03:04 +0200] "-" 408 - "-" "-"
 this is not an access log line
+example.com:443 203.0.113.9 - - [09/Oct/2025:22:01:02 +0200] "GET /media/a.png HTTP/1.1" 200 4821 "-" "GPTBot/1.2"
+example.com:80 198.51.100.7 - - [09/Oct/2025:22:04:05 +0200] "GET /media/v.png HTTP/1.1" 304 0 "https://example.com/" "ClaudeBot/1.0"
+example.com:443 2001:db8::2 - - [09/Oct/2025:22:05:06 +0200] "GET /media/w.pdf HTTP/1.1" 200 - "-" "PerplexityBot/1.0"
+example.com:443 198.51.100.8 - - [09/Oct/2025:22:06:07 +0200] "GET /media/x.png HTTP/1.1" 200 10
