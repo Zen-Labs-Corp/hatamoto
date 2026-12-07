@@ -95,6 +95,64 @@ func TestNginxGolden(t *testing.T) {
 	}
 }
 
+func TestApacheGolden(t *testing.T) {
+	t.Parallel()
+	for name, in := range map[string]Input{"apache-samehost.golden": sameHostInput(), "apache-liveorigin.golden": liveOriginInput()} {
+		out, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		compareGolden(t, name, out.Apache)
+	}
+}
+
+func TestApacheLiveOriginSplitsVhosts(t *testing.T) {
+	t.Parallel()
+	same, _ := Generate(sameHostInput())
+	live, _ := Generate(liveOriginInput())
+	if strings.Count(same.Apache, "\n<VirtualHost ") != 1 || !strings.Contains(same.Apache, "ProxyPass /forms/ http://127.0.0.1:8090/forms/") {
+		t.Errorf("same host must be one vhost with proxy paths:\n%s", same.Apache)
+	}
+	if n := strings.Count(live.Apache, "\n<VirtualHost "); n != 2 {
+		t.Fatalf("live origin must have two vhosts, got %d:\n%s", n, live.Apache)
+	}
+	site, liveVhost, _ := strings.Cut(live.Apache, "\n\n<VirtualHost ")
+	if strings.Contains(site, "ProxyPass") || strings.Contains(site, "[P,L]") || strings.Contains(site, "LimitRequestBody") {
+		t.Errorf("the static vhost must not proxy or limit bodies:\n%s", site)
+	}
+	if !strings.Contains(liveVhost, "ServerName live.example.com") || !strings.Contains(liveVhost, "ProxyPass / http://127.0.0.1:8090/ flushpackets=on") {
+		t.Errorf("the live vhost must proxy to Hatamoto:\n%s", liveVhost)
+	}
+}
+
+func TestApacheRedirectOrder(t *testing.T) {
+	t.Parallel()
+	out, _ := Generate(sameHostInput())
+	exact, wild := strings.Index(out.Apache, "^/old-page$"), strings.Index(out.Apache, "^/blog/")
+	if exact < 0 || wild < 0 || exact > wild {
+		t.Errorf("exact redirects must come before wildcard ones:\n%s", out.Apache)
+	}
+	if !strings.Contains(out.Apache, "RewriteRule ^/old-page$ /new-page [R=301,L]") || !strings.Contains(out.Apache, "# skipped: /gone") {
+		t.Errorf("missing redirect or skip line:\n%s", out.Apache)
+	}
+	if strings.Contains(out.Apache, "RedirectMatch") || strings.Contains(out.Apache, "\n\tRedirect ") {
+		t.Errorf("redirects must be RewriteRules only:\n%s", out.Apache)
+	}
+}
+
+func TestApacheHeaderPercentIsDoubled(t *testing.T) {
+	t.Parallel()
+	in := sameHostInput()
+	in.Headers = []Header{{"X-Test", "100%"}}
+	out, err := Generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.Apache, `Header always set X-Test "100%%"`) {
+		t.Errorf("a percent sign in a header value must be doubled:\n%s", out.Apache)
+	}
+}
+
 func TestNginxLiveOriginSplitsServers(t *testing.T) {
 	t.Parallel()
 	same, _ := Generate(sameHostInput())

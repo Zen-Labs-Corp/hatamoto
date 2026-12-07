@@ -177,3 +177,22 @@ func TestRedirectSkipsTargetsThatCanLeaveTheSite(t *testing.T) {
 		t.Errorf("ordinary rules were skipped: %v", skipped)
 	}
 }
+
+func TestApacheRedirects(t *testing.T) {
+	t.Parallel()
+	rules, _ := planRedirects([]Redirect{
+		{"/blog/:p1", "/b/:p1", 302},
+		{"/pct", "/a%20b", 301},
+		{"/old", "/new", 301},
+		{"/gone", "/x", 410},
+	})
+	want := []string{
+		`RewriteRule ^/pct$ /a\%20b [R=301,NE,L]`,
+		`RewriteRule ^/old$ /new [R=301,L]`,
+		`RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)$ /b/$1 [R=302,L]`,
+		`# skipped: /gone /x 410`,
+	}
+	if got := apacheRedirects(rules); !reflect.DeepEqual(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

@@ -262,3 +262,31 @@ func nginxRedirects(rules []rule) []string {
 	}
 	return out
 }
+
+// apacheRedirects renders the rules as mod_rewrite rules, like the .htaccess
+// writer: exact rules first so that a wildcard cannot beat them, each pass in
+// file order. Patterns keep the leading slash of the virtual-host context.
+func apacheRedirects(rules []rule) []string {
+	var exact, wild []string
+	for _, r := range rules {
+		switch {
+		case r.skip != "":
+			wild = append(wild, "# skipped: "+r.skip)
+		case r.exact:
+			exact = append(exact, apacheRule("^"+regexp.QuoteMeta(r.from)+"$", target(r.to, nil), r.status))
+		default:
+			wild = append(wild, apacheRule(r.from, target(r.to, func(g int) string { return "$" + strconv.Itoa(g) }), r.status))
+		}
+	}
+	return append(exact, wild...)
+}
+
+// apacheRule is one redirect. A target with % is written \% and gets NE, so
+// that mod_rewrite does not escape it a second time.
+func apacheRule(pattern, to string, status int) string {
+	flags := fmt.Sprintf("R=%d,L", status)
+	if strings.Contains(to, "%") {
+		to, flags = strings.ReplaceAll(to, "%", `\%`), fmt.Sprintf("R=%d,NE,L", status)
+	}
+	return fmt.Sprintf("RewriteRule %s %s [%s]", pattern, to, flags)
+}
