@@ -1,0 +1,238 @@
+package platformimport
+
+import (
+	"archive/zip"
+	"bufio"
+	"compress/flate"
+	"errors"
+	"fmt"
+	"hash/crc32"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"sort"
+	"strings"
+	"unicode/utf8"
+)
+
+// Errors of reading an upload.
+var (
+	ErrMemberFile    = errors.New("member file")
+	ErrUnknownFormat = errors.New("unknown export format")
+	ErrUnsafeArchive = errors.New("unsafe archive")
+	ErrTooLarge      = errors.New("file is over the size limit")
+)
+
+// ratioFloor is the size under which the compression ratio is not checked.
+const ratioFloor = 64 << 10
+
+func unsafeArchive(format string, args ...any) error {
+	return fmt.Errorf("%w: %s", ErrUnsafeArchive, fmt.Sprintf(format, args...))
+}
+
+// Archive is a validated zip whose entries are read lazily and never reach
+// the file system. OpenArchive checks names, entry types and counts; Read
+// checks sizes and the compression ratio on the bytes actually read.
+type Archive struct {
+	names []string
+	files map[string]*zip.File
+	lim   Limits
+	read  int64
+}
+
+// OpenArchive validates the zip in r. It refuses unsafe names (absolute,
+// traversal, backslash, control characters), links and special files,
+// encrypted entries, case-insensitive duplicates and more than lim.Entries
+// entries. Directories, hidden files and macOS resource forks are skipped.
+// One wrapper directory shared by every file is stripped.
+func OpenArchive(r io.ReaderAt, size int64, lim Limits) (*Archive, error) {
+	if size > MaxFileBytes {
+		return nil, ErrTooLarge
+	}
+	zr, err := zip.NewReader(r, size)
+	if err != nil {
+		return nil, unsafeArchive("not a valid zip archive: %v", err)
+	}
+	if len(zr.File) > lim.Entries {
+		return nil, unsafeArchive("more than %d entries", lim.Entries)
+	}
+	var (
+		files    = map[string]*zip.File{}
+		seen     = map[string]bool{}
+		declared uint64
+	)
+	for _, f := range zr.File {
+		clean := strings.TrimSuffix(f.Name, "/")
+		if err := checkEntryName(clean, lim); err != nil {
+			return nil, err
+		}
+		if f.Flags&0x1 != 0 {
+			return nil, unsafeArchive("%s: encrypted entry", f.Name)
+		}
+		if f.Mode()&(os.ModeSymlink|os.ModeDevice|os.ModeNamedPipe|os.ModeSocket|os.ModeIrregular) != 0 {
+			return nil, unsafeArchive("%s: not a regular file (links and special files are refused)", f.Name)
+		}
+		key := strings.ToLower(clean)
+		if seen[key] {
+			return nil, unsafeArchive("%s: duplicate entry", f.Name)
+		}
+		seen[key] = true
+		if strings.HasSuffix(f.Name, "/") || hiddenEntry(clean) {
+			continue
+		}
+		if f.UncompressedSize64 > uint64(lim.File) {
+			return nil, unsafeArchive("%s: larger than %d bytes", f.Name, lim.File)
+		}
+		declared += f.UncompressedSize64
+		if declared > uint64(lim.Total) {
+			return nil, unsafeArchive("archive expands to more than %d bytes", lim.Total)
+		}
+		files[clean] = f
+	}
+	a := &Archive{lim: lim}
+	a.files = stripWrapper(files)
+	for n := range a.files {
+		a.names = append(a.names, n)
+	}
+	sort.Strings(a.names)
+	return a, nil
+}
+
+func checkEntryName(name string, lim Limits) error {
+	switch {
+	case name == "":
+		return unsafeArchive("empty entry name")
+	case len(name) > lim.Path:
+		return unsafeArchive("entry name longer than %d bytes", lim.Path)
+	case !utf8.ValidString(name):
+		return unsafeArchive("entry name is not valid UTF-8")
+	case strings.ContainsAny(name, "\\\x00:") || strings.ContainsFunc(name, func(r rune) bool { return r < 0x20 || r == 0x7f }):
+		return unsafeArchive("%q: entry name has a backslash, colon or control character", name)
+	case strings.HasPrefix(name, "/"):
+		return unsafeArchive("%q: absolute path", name)
+	case !fs.ValidPath(name) || path.Clean(name) != name:
+		return unsafeArchive("%q: path traversal or unclean path", name)
+	}
+	return nil
+}
+
+func hiddenEntry(name string) bool {
+	for _, seg := range strings.Split(name, "/") {
+		if strings.HasPrefix(seg, ".") || seg == "__MACOSX" {
+			return true
+		}
+	}
+	return false
+}
+
+// stripWrapper removes the one directory every file lives in.
+func stripWrapper(files map[string]*zip.File) map[string]*zip.File {
+	var top string
+	for name := range files {
+		first, _, nested := strings.Cut(name, "/")
+		if !nested || (top != "" && first != top) {
+			return files
+		}
+		top = first
+	}
+	out := make(map[string]*zip.File, len(files))
+	for name, f := range files {
+		out[strings.TrimPrefix(name, top+"/")] = f
+	}
+	return out
+}
+
+// Names lists the file names, sorted.
+func (a *Archive) Names() []string { return append([]string(nil), a.names...) }
+
+// Has reports whether the archive holds name.
+func (a *Archive) Has(name string) bool { _, ok := a.files[name]; return ok }
+
+// Read returns the unpacked bytes of name, bounded by the file and total caps
+// and the compression ratio, measured on the bytes actually read.
+func (a *Archive) Read(name string) ([]byte, error) {
+	f, ok := a.files[name]
+	if !ok {
+		return nil, fs.ErrNotExist
+	}
+	limit := min(a.lim.File, a.lim.Total-a.read)
+	raw, err := f.OpenRaw()
+	if err != nil {
+		return nil, unsafeArchive("%s: %v", name, err)
+	}
+	cr := &countingReader{r: bufio.NewReader(raw)}
+	var src io.Reader
+	switch f.Method {
+	case zip.Store:
+		src = cr
+	case zip.Deflate:
+		fr := flate.NewReader(cr)
+		defer fr.Close()
+		src = fr
+	default:
+		return nil, unsafeArchive("%s: unsupported compression method %d", name, f.Method)
+	}
+	b, err := io.ReadAll(io.LimitReader(src, limit+1))
+	if err != nil {
+		return nil, unsafeArchive("%s: %v", name, err)
+	}
+	if int64(len(b)) > limit {
+		if int64(len(b)) > a.lim.File {
+			return nil, unsafeArchive("%s: larger than %d bytes", name, a.lim.File)
+		}
+		return nil, unsafeArchive("archive expands to more than %d bytes", a.lim.Total)
+	}
+	if uint64(len(b)) != f.UncompressedSize64 || crc32.ChecksumIEEE(b) != f.CRC32 {
+		return nil, unsafeArchive("%s: the contents do not match the archive header", name)
+	}
+	if int64(len(b)) > ratioFloor && cr.n > 0 && int64(len(b))/cr.n > a.lim.Ratio {
+		return nil, unsafeArchive("%s: compression ratio above %d:1 (zip bomb)", name, a.lim.Ratio)
+	}
+	a.read += int64(len(b))
+	return b, nil
+}
+
+// maxFirstLine bounds FirstLine.
+const maxFirstLine = 4 << 10
+
+// FirstLine returns the first line of name (at most 4 KiB) without reading
+// the rest of the entry: member lists are never read past their header.
+func (a *Archive) FirstLine(name string) (string, error) {
+	f, ok := a.files[name]
+	if !ok {
+		return "", fs.ErrNotExist
+	}
+	rc, err := f.Open()
+	if err != nil {
+		return "", unsafeArchive("%s: %v", name, err)
+	}
+	defer rc.Close()
+	return firstLine(io.LimitReader(rc, maxFirstLine)), nil
+}
+
+func firstLine(r io.Reader) string {
+	line, _ := bufio.NewReaderSize(r, maxFirstLine).ReadString('\n')
+	return strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
+}
+
+// countingReader counts the packed bytes consumed, for the ratio check. It is
+// an io.ByteReader so flate reads exactly what it needs.
+type countingReader struct {
+	r *bufio.Reader
+	n int64
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
+}
+
+func (c *countingReader) ReadByte() (byte, error) {
+	b, err := c.r.ReadByte()
+	if err == nil {
+		c.n++
+	}
+	return b, err
+}
