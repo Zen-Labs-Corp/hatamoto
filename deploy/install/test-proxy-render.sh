@@ -173,6 +173,7 @@ pass "apache: catch-all, TLS floor, hidden-file block, IncludeOptional before Pr
 for pair in 10:261 191:261 192:262 300:406 :261 abc:261 0:261; do
   [ "$(pure fb_proxy_body_mb "${pair%%:*}")" = "${pair##*:}" ] || fail "fb_proxy_body_mb ${pair%%:*}: want ${pair##*:}"
 done
+# shellcheck disable=SC2016 # the single-quoted script expands in the child shell
 [ "$(pure eval 'printf %s "$PX_TLS_CIPHERS"')" = "$(grep -m1 -oE 'ssl_ciphers [^;]+' "$repo/deploy/proxy/nginx/hatamoto.conf" | cut -d' ' -f2)" ] || fail "PX_TLS_CIPHERS differs from deploy/proxy"
 for v in 1.19.4 1.22.1 1.24.0; do pure fb_ver_ge "$v" 1.19.4 || fail "fb_ver_ge $v 1.19.4 should hold"; done
 for v in 1.18.0 1.2 "" 1.x; do if pure fb_ver_ge "$v" 1.19.4; then fail "fb_ver_ge '$v' 1.19.4 should fail"; fi; done
