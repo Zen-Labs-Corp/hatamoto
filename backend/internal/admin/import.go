@@ -127,6 +127,7 @@ func (a *Admin) mountImport(authed *httpx.Group) {
 	owner.HandleFunc("GET /settings/import/wordpress/{id}/look", a.handleImportLook)
 	owner.HandleFunc("POST /settings/import/wordpress/{id}/look", a.handleImportLookApply)
 	a.mountImportCSV(owner)
+	a.mountImportPlatforms(owner)
 }
 
 func (a *Admin) importService(w http.ResponseWriter, r *http.Request) (ImportService, bool) {
