@@ -195,7 +195,7 @@ Do not use `mod_remoteip` for this: it changes the address Apache puts in `X-For
 From any machine:
 
 ```bash
-curl -sI https://example.com/health
+curl -sI https://example.com/
 ```
 
-You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line. Two lines, or `DENY`, mean something in your Apache configuration sets the header again. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).
+You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line, which is what Hatamoto sends on public pages. Two lines, or `DENY`, mean something in your Apache configuration sets the header again. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).

@@ -197,9 +197,9 @@ Do not use `real_ip_header` for this: it changes the address nginx puts in `X-Fo
 From any machine:
 
 ```bash
-curl -sI https://example.com/health
+curl -sI https://example.com/
 ```
 
-You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line. Two lines, or `DENY`, mean something in your nginx configuration sets the header again.
+You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line, which is what Hatamoto sends on public pages. Two lines, or `DENY`, mean something in your nginx configuration sets the header again.
 
 If an upload fails with `413`, it is above `client_max_body_size`: raise it, or use the admin block. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).
