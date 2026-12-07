@@ -48,13 +48,22 @@ type Run struct {
 // Store persists runs and the source-id to Hatamoto-id map.
 type Store struct {
 	pool *pgxpool.Pool
+	// source is the import source runs are recorded with.
+	source string
 	// ref scopes map rows to one source site ("wordpress:https://example.com").
 	ref string
 }
 
-// NewStore returns a store for one source site.
+// NewSourceStore is NewStore for any import source: runs are recorded with
+// source and the id map is scoped by "<source>:<ref>".
+func NewSourceStore(pool *pgxpool.Pool, source, sourceRef string) *Store {
+	return &Store{pool: pool, source: source,
+		ref: source + ":" + strings.ToLower(strings.TrimRight(strings.TrimSpace(sourceRef), "/"))}
+}
+
+// NewStore returns a store for one WordPress site.
 func NewStore(pool *pgxpool.Pool, sourceRef string) *Store {
-	return &Store{pool: pool, ref: SourceName + ":" + strings.ToLower(strings.TrimRight(strings.TrimSpace(sourceRef), "/"))}
+	return NewSourceStore(pool, SourceName, sourceRef)
 }
 
 // Ref is the source reference runs and map rows of this store carry.
@@ -66,9 +75,9 @@ func (s *Store) StartRun(ctx context.Context, status string, options any) (*Run,
 	if err != nil {
 		return nil, err
 	}
-	r := &Run{Source: SourceName, SourceRef: s.ref, Status: status, Options: opts}
+	r := &Run{Source: s.source, SourceRef: s.ref, Status: status, Options: opts}
 	err = s.pool.QueryRow(ctx, `INSERT INTO hatamoto_import_runs (source, source_ref, status, options) VALUES ($1, $2, $3, $4) RETURNING id`,
-		SourceName, s.ref, status, opts).Scan(&r.ID)
+		s.source, s.ref, status, opts).Scan(&r.ID)
 	return r, err
 }
 
