@@ -32,6 +32,7 @@ fb_proxy_certdir() {
 }
 
 # pxn_upstream prints the proxied part of an nginx server block.
+# shellcheck disable=SC2016 # nginx variables ($host, $scheme) are printed literally
 pxn_upstream() {
   printf '\tclient_max_body_size 20m;\n\n'
   printf '\tgzip on;\n\tgzip_vary on;\n\tgzip_types %s;\n\n' "$PXN_GZIP_TYPES"
@@ -53,6 +54,7 @@ pxn_acme() {
 # fb_render_nginx HOST TLS [OLD] prints the nginx site file: HOST in front of the app.
 # TLS is auto (certbot certificate), internal (self-signed) or off (plain http).
 # A different OLD host redirects permanently to HOST.
+# shellcheck disable=SC2016 # nginx variables ($request_uri) are printed literally
 fb_render_nginx() {
   pxn_old=""
   if [ -n "${3:-}" ] && [ "$3" != "$1" ]; then pxn_old="$3"; fi

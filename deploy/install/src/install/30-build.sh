@@ -67,7 +67,7 @@ build_pg_major() {
     [ -d "$bm_dir" ] || continue
     bm_have="$bm_have ${bm_dir##*/}"
   done
-  # shellcheck disable=SC2086 # the list is words on purpose
+  # shellcheck disable=SC2046,SC2086 # the list is words on purpose
   set -- $bm_have
   if [ $# -eq 0 ]; then
     printf '%s\n' "${bm_want:-18}"
@@ -336,7 +336,7 @@ stage_build() {
   build_pgdg "$sb_id" "$sb_codename"
   case "$IN_PROXY" in caddy) build_caddy "$sb_id" "$sb_codename" ;; esac
   build_apt update -qq
-  # shellcheck disable=SC2086 # the list is words on purpose
+  # shellcheck disable=SC2046,SC2086 # the list is words on purpose
   build_apt install -y --no-install-recommends -o Dpkg::Options::=--force-confold $(build_proxy_packages) "postgresql-$sb_pg"
   build_policy_restore
   build_check_pg_dump "$sb_pg"
