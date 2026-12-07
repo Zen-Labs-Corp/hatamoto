@@ -1,0 +1,187 @@
+//go:build integration
+
+package platformimport
+
+import (
+	"reflect"
+	"testing"
+	"time"
+
+	"hatamoto.dev/core/internal/jsonx"
+)
+
+func jsonUnmarshal(raw []byte, v any) error { return jsonx.Unmarshal(raw, v, jsonx.StoredLoose) }
+
+func wantAccess(t *testing.T, r entityRow, want map[string]any) {
+	t.Helper()
+	got, has := r.Attrs["access"]
+	if want == nil {
+		if has {
+			t.Errorf("%s: access = %v, want none", r.Slug, got)
+		}
+		return
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%s: access = %v, want %v", r.Slug, got, want)
+	}
+}
+
+func noErrors(t *testing.T, res *Result) {
+	t.Helper()
+	if len(res.Errors) != 0 {
+		t.Fatalf("errors: %+v", res.Errors)
+	}
+}
+
+func TestImportRun_Substack(t *testing.T) {
+	e := newTestEnv(t, SourceSubstack)
+	exp := readFixtureZip(t)
+	picked := e.pickedPerson(t, SourceSubstack)
+	o := Options{AuthorID: &picked, Drafts: true, SkipMedia: true}
+
+	res := e.run(t, exp, o)
+	noErrors(t, res)
+	if res.Created != 5 || res.Updated != 0 || res.Failed != 0 {
+		t.Fatalf("first run = %+v", res)
+	}
+	first := e.row(t, "substack:post:1001")
+	if first.Slug != "first-roast" || first.Status != "published" || first.Schema != "post" {
+		t.Errorf("first = %+v", first)
+	}
+	if first.Published == nil || !first.Published.Equal(time.Date(2025, 3, 4, 9, 30, 0, 0, time.UTC)) {
+		t.Errorf("published_at = %v", first.Published)
+	}
+	if first.Attrs["excerpt"] != "A small batch and a notebook" {
+		t.Errorf("excerpt = %v", first.Attrs["excerpt"])
+	}
+	if first.Byline == nil || *first.Byline != picked {
+		t.Errorf("byline = %v, want %s", first.Byline, picked)
+	}
+	wantAccess(t, first, nil)
+	wantAccess(t, e.row(t, "substack:post:1002"), map[string]any{"level": "members"})
+	wantAccess(t, e.row(t, "substack:post:1003"), map[string]any{"level": "paid"})
+	wantAccess(t, e.row(t, "substack:post:1004"), map[string]any{"level": "paid"})
+	if d := e.row(t, "substack:post:1005"); d.Status != "draft" || d.Published != nil {
+		t.Errorf("draft = %+v", d)
+	}
+
+	// Without the drafts option the draft is left out.
+	// A second run updates in place.
+	posts := e.entityCount(t, SourceSubstack)
+	res = e.run(t, exp, o)
+	noErrors(t, res)
+	if res.Created != 0 || res.Updated != 5 {
+		t.Fatalf("second run = %+v", res)
+	}
+	if n := e.entityCount(t, SourceSubstack); n != posts {
+		t.Errorf("entities %d -> %d", posts, n)
+	}
+}
+
+func TestImportRun_SubstackSkipsDrafts(t *testing.T) {
+	e := newTestEnv(t, SourceSubstack)
+	picked := e.pickedPerson(t, SourceSubstack)
+	res := e.run(t, readFixtureZip(t), Options{AuthorID: &picked, SkipMedia: true})
+	noErrors(t, res)
+	if res.Created != 4 || res.Skipped != 1 {
+		t.Errorf("result = %+v", res)
+	}
+}
+
+func TestImportRun_Ghost(t *testing.T) {
+	e := newTestEnv(t, SourceGhost)
+	exp := readFixtureJSON(t)
+	o := Options{Drafts: true, SkipMedia: true}
+
+	res := e.run(t, exp, o)
+	noErrors(t, res)
+	if res.Created != 6 || res.Authors != 2 || res.Terms != 2 {
+		t.Fatalf("first run = %+v", res)
+	}
+	p1 := e.row(t, "ghost:post:p1")
+	if p1.Slug != "why-we-measure-twice" || p1.Attrs["excerpt"] != "Measuring twice saves a cut." {
+		t.Errorf("p1 = %+v", p1)
+	}
+	var mara string
+	_ = e.pool.QueryRow(t.Context(), `SELECT name FROM hatamoto_entities WHERE id = $1`, p1.Byline).Scan(&mara)
+	if p1.Byline == nil || mara != "Mara Okafor" {
+		t.Errorf("byline of the two-author post = %q, want the first author", mara)
+	}
+	if tags, _ := p1.Attrs["tags"].([]any); len(tags) != 2 || tags[0] != "Field notes" || tags[1] != "Tools" {
+		t.Errorf("tags attribute = %v", p1.Attrs["tags"])
+	}
+	if n := e.count(t, `SELECT count(*) FROM hatamoto_entity_terms et JOIN hatamoto_entities e ON e.id = et.entity_id WHERE e.metadata->>'import_key' = 'ghost:post:p1'`); n != 2 {
+		t.Errorf("terms linked to p1 = %d, want 2", n)
+	}
+	var bio string
+	_ = e.pool.QueryRow(t.Context(), `SELECT attributes->>'bio' FROM hatamoto_entities WHERE metadata->>'import_key' = 'ghost:author:u1'`).Scan(&bio)
+	if bio != "<p>Writes about measuring things.</p>" {
+		t.Errorf("bio = %q", bio)
+	}
+	wantAccess(t, e.row(t, "ghost:post:p2"), map[string]any{"level": "members"})
+	wantAccess(t, e.row(t, "ghost:post:p3"), map[string]any{"level": "paid"})
+	wantAccess(t, e.row(t, "ghost:post:p4"), map[string]any{"level": "tiers", "tiers": []any{"inner-circle"}})
+	wantAccess(t, p1, nil)
+	if d := e.row(t, "ghost:post:p5"); d.Status != "draft" {
+		t.Errorf("draft = %+v", d)
+	}
+	page := e.row(t, "ghost:page:p6")
+	if page.Schema != "page" || page.Slug != "about" || page.Attrs["description"] != "Who writes here." {
+		t.Errorf("page = %+v", page)
+	}
+
+	before := map[string]int{
+		"entities": e.entityCount(t, SourceGhost),
+		"terms":    e.count(t, `SELECT count(*) FROM hatamoto_import_map WHERE source LIKE 'ghost:%' AND kind = 'term'`),
+		"people":   e.count(t, `SELECT count(*) FROM hatamoto_entities WHERE metadata->>'import_key' LIKE 'ghost:author:%'`),
+	}
+	res = e.run(t, exp, o)
+	noErrors(t, res)
+	if res.Created != 0 || res.Updated != 6 {
+		t.Fatalf("second run = %+v", res)
+	}
+	after := map[string]int{
+		"entities": e.entityCount(t, SourceGhost),
+		"terms":    e.count(t, `SELECT count(*) FROM hatamoto_import_map WHERE source LIKE 'ghost:%' AND kind = 'term'`),
+		"people":   e.count(t, `SELECT count(*) FROM hatamoto_entities WHERE metadata->>'import_key' LIKE 'ghost:author:%'`),
+	}
+	if !reflect.DeepEqual(before, after) {
+		t.Errorf("counts changed: %v -> %v", before, after)
+	}
+}
+
+func TestImportRun_Feed(t *testing.T) {
+	e := newTestEnv(t, SourceFeed)
+	for _, file := range []string{"rss.xml", "atom.xml"} {
+		exp := readFixtureFeed(t, file)
+		o := Options{Drafts: true, SkipMedia: true}
+		res := e.run(t, exp, o)
+		noErrors(t, res)
+		if res.Created+res.Updated != len(exp.Posts) || res.Failed != 0 {
+			t.Fatalf("%s first run = %+v", file, res)
+		}
+		n := e.entityCount(t, SourceFeed)
+		res = e.run(t, exp, o)
+		noErrors(t, res)
+		if res.Created != 0 || res.Updated != len(exp.Posts) {
+			t.Fatalf("%s second run = %+v", file, res)
+		}
+		if got := e.entityCount(t, SourceFeed); got != n {
+			t.Errorf("%s entities %d -> %d", file, n, got)
+		}
+	}
+
+	exp := readFixtureFeed(t, "rss.xml")
+	var draft Post
+	for _, p := range exp.Posts {
+		if p.SummaryOnly {
+			draft = p
+		}
+	}
+	if d := e.row(t, keyOf(SourceFeed, KindPost, draft.ID)); d.Status != "draft" {
+		t.Errorf("summary-only item = %+v", d)
+	}
+	if res := e.run(t, exp, Options{SkipMedia: true}); res.Skipped != 1 {
+		t.Errorf("without drafts: %+v", res)
+	}
+}
