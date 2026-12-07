@@ -80,6 +80,9 @@ func TestHostingSetupDir(t *testing.T) {
 	if !strings.Contains(got.Nginx, "proxy_pass http://127.0.0.1:8090") || !strings.Contains(got.Nginx, "/admin") {
 		t.Errorf("nginx lacks the proxy or the admin path:\n%s", got.Nginx)
 	}
+	if !strings.Contains(got.Apache, "http://127.0.0.1:8090") || !strings.Contains(got.Apache, "/admin") {
+		t.Errorf("apache lacks the proxy or the admin path:\n%s", got.Apache)
+	}
 	if got.Folder != admin.HostingCheckOK || got.Reach != admin.HostingCheckFailed || !got.ReachAt.Equal(time.Unix(100, 0)) {
 		t.Errorf("checks = %q %q %v", got.Folder, got.Reach, got.ReachAt)
 	}
@@ -96,7 +99,7 @@ func TestHostingSetupWithoutExport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Exact != 0 || got.Wildcard != 0 || got.Caddy == "" || got.Folder != admin.HostingCheckUnknown || got.Reach != admin.HostingCheckUnknown {
+	if got.Exact != 0 || got.Wildcard != 0 || got.Caddy == "" || got.Apache == "" || got.Folder != admin.HostingCheckUnknown || got.Reach != admin.HostingCheckUnknown {
 		t.Fatalf("setup = %+v", got)
 	}
 }
@@ -109,7 +112,7 @@ func TestHostingSetupSeparateLiveOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.SameHost || !strings.Contains(got.Caddy, "live.example.com") {
+	if got.SameHost || !strings.Contains(got.Caddy, "live.example.com") || !strings.Contains(got.Apache, "ServerName live.example.com") {
 		t.Fatalf("setup = %+v", got)
 	}
 }
@@ -121,7 +124,7 @@ func TestHostingSetupUnsafeDirIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.GenError != "The folder contains characters a web server config cannot hold." || got.Caddy != "" || got.Nginx != "" {
+	if got.GenError != "The folder contains characters a web server config cannot hold." || got.Caddy != "" || got.Nginx != "" || got.Apache != "" {
 		t.Fatalf("setup = %+v", got)
 	}
 }
@@ -137,7 +140,7 @@ func TestHostingSetupUnsafeHeaderNamesTheHeader(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `The header "Content-Security-Policy" contains characters a web server config cannot hold.`; got.GenError != want || got.Caddy != "" {
+	if want := `The header "Content-Security-Policy" contains characters a web server config cannot hold.`; got.GenError != want || got.Caddy != "" || got.Apache != "" {
 		t.Fatalf("GenError = %q, want %q", got.GenError, want)
 	}
 }
@@ -150,7 +153,7 @@ func TestHostingSetupNeedsSiteAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.GenError != "Set the site address in Site settings first." || got.Caddy != "" {
+	if got.GenError != "Set the site address in Site settings first." || got.Caddy != "" || got.Apache != "" {
 		t.Fatalf("setup = %+v", got)
 	}
 }
@@ -168,7 +171,7 @@ func TestHostingSetupS3HasNoConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Saved || got.Caddy != "" || got.Nginx != "" || got.RedirectsSplit || got.RedirectsTotal != 7 {
+	if !got.Saved || got.Caddy != "" || got.Nginx != "" || got.Apache != "" || got.RedirectsSplit || got.RedirectsTotal != 7 {
 		t.Fatalf("setup = %+v", got)
 	}
 }
@@ -180,7 +183,7 @@ func TestHostingSetupNothingSaved(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Saved || got.Caddy != "" {
+	if got.Saved || got.Caddy != "" || got.Apache != "" {
 		t.Fatalf("setup = %+v", got)
 	}
 }
@@ -248,7 +251,7 @@ func TestHostingSetupSFTPPreview(t *testing.T) {
 	if !strings.Contains(got.HTAccessBlock, "RedirectMatch 301 ^/old/?$ /new") || !strings.Contains(got.HTAccessBlock, "RewriteRule") {
 		t.Fatalf("block = %q", got.HTAccessBlock)
 	}
-	if got.Exact != 1 || got.Wildcard != 1 || !got.RedirectsSplit || got.RedirectsTotal != 2 || got.Caddy != "" || got.Nginx != "" {
+	if got.Exact != 1 || got.Wildcard != 1 || !got.RedirectsSplit || got.RedirectsTotal != 2 || got.Caddy != "" || got.Nginx != "" || got.Apache != "" {
 		t.Fatalf("setup = %+v", got)
 	}
 	// Newest run to THIS target decides; another target's runs are ignored; a running row is skipped.
@@ -298,7 +301,7 @@ func TestHostingSetupSFTPIgnoresStaleDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Caddy != "" || got.Nginx != "" || got.Folder != admin.HostingCheckUnknown || got.Exact != 1 {
+	if got.Caddy != "" || got.Nginx != "" || got.Apache != "" || got.Folder != admin.HostingCheckUnknown || got.Exact != 1 {
 		t.Fatalf("a stale directory leaked into the SFTP setup: %+v", got)
 	}
 }

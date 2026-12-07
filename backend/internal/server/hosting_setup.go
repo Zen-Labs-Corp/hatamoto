@@ -121,7 +121,7 @@ func (h *hostingAdmin) Setup(ctx context.Context) (admin.HostingSetup, error) {
 			what := strings.TrimPrefix(err.Error(), webconf.ErrUnsafe.Error()+": ") // generator text, safe to show
 			out.GenError = "The " + what + " contains characters a web server config cannot hold."
 		} else if err == nil {
-			out.Caddy, out.Nginx, out.Skipped = gen.Caddy, gen.Nginx, gen.Skipped
+			out.Caddy, out.Nginx, out.Apache, out.Skipped = gen.Caddy, gen.Nginx, gen.Apache, gen.Skipped
 		}
 		return out, nil
 	}
