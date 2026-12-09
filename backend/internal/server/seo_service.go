@@ -731,7 +731,7 @@ func (v *seoService) Analyze(ctx context.Context, id uuid.UUID) (seosvc.Panel, e
 	f := seopanel.FromAttrs(attrs)
 	excerpt, _ := attrs["excerpt"].(string)
 	in := seopanel.Input{
-		Title: e.Name, MetaTitle: f.Title, MetaDescription: f.Description, Slug: e.Slug, Excerpt: excerpt,
+		Title: e.Name, MetaTitle: f.Title, MetaTitleExact: f.TitleExact, MetaDescription: f.Description, Slug: e.Slug, Excerpt: excerpt,
 		Canonical: f.Canonical, Published: e.Status == entity.StatusPublished, Mode: seopanel.ModeMetaOnly,
 		NoKeyword: true, NoLLMs: true,
 		OGTitle: f.OGTitle, OGDescription: f.OGDescription, OGImage: f.OGImage, Social: true,

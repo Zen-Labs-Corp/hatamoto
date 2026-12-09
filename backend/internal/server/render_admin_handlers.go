@@ -204,6 +204,7 @@ func (h *renderAdminHandlers) attributesView(r *http.Request, req *previewReques
 	sections, doc := contentFromAttributes(req.Attributes, "")
 	var meta struct {
 		Title       string `json:"meta_title"`
+		TitleExact  any    `json:"meta_title_exact"`
 		Description string `json:"meta_description"`
 		Name        string `json:"name"`
 	}
@@ -220,6 +221,7 @@ func (h *renderAdminHandlers) attributesView(r *http.Request, req *previewReques
 		Page: render.PageMeta{
 			Name: firstNonEmpty(meta.Name, req.Name), Title: meta.Title, Description: meta.Description,
 			TitleSet:       strings.TrimSpace(meta.Title) != "",
+			TitleExact:     strings.TrimSpace(meta.Title) != "" && truthy(meta.TitleExact),
 			DescriptionSet: strings.TrimSpace(meta.Description) != "",
 		},
 	}
