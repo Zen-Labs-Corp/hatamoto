@@ -462,7 +462,8 @@ func (r *Runner) pathOfEntity(ctx context.Context, snap *entity.URLSnapshot, ent
 const maxProbeURLs = 500
 
 // noteUnresolved remembers unresolved link paths, deduplicated by normalised
-// path, in discovery order, up to maxProbeURLs.
+// path, in discovery order, up to maxProbeURLs. The first path as written is
+// kept: the old site is asked for that one (a trailing slash matters to it).
 func (r *Runner) noteUnresolved(paths []string) {
 	for _, p := range paths {
 		n := normPath(p)
@@ -470,9 +471,9 @@ func (r *Runner) noteUnresolved(paths []string) {
 			continue
 		}
 		if r.unresolvedLinks == nil {
-			r.unresolvedLinks = map[string]struct{}{}
+			r.unresolvedLinks = map[string]string{}
 		}
-		r.unresolvedLinks[n] = struct{}{}
+		r.unresolvedLinks[n] = p
 		r.unresolvedOrder = append(r.unresolvedOrder, n)
 	}
 }

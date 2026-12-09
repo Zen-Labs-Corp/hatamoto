@@ -83,7 +83,7 @@ func (r *Runner) probeRedirects(ctx context.Context) error {
 	for range min(lim.Workers, len(paths)) {
 		wg.Go(func() {
 			for p := range jobs {
-				out <- probeOne(pctx, client, base, p)
+				out <- probeOne(pctx, client, base, p, r.unresolvedLinks[p])
 			}
 		})
 	}
@@ -162,14 +162,15 @@ func (r *Runner) probePaths(max int) []string {
 	return out
 }
 
-// probeOne asks the old site about one path: HEAD, then GET when HEAD is not allowed.
-func probeOne(ctx context.Context, client *http.Client, base *url.URL, p string) probeOutcome {
+// probeOne asks the old site about one path, requesting it as the link wrote it
+// (ask, when known): HEAD, then GET when HEAD is not allowed.
+func probeOne(ctx context.Context, client *http.Client, base *url.URL, p, ask string) probeOutcome {
 	o := probeOutcome{path: p}
 	if ctx.Err() != nil {
 		return o
 	}
 	u := *base
-	u.Path, u.RawPath, u.RawQuery, u.Fragment = p, "", "", ""
+	u.Path, u.RawPath, u.RawQuery, u.Fragment = firstNonEmpty(ask, p), "", "", ""
 	if safefetch.CheckScheme(&u) != nil {
 		o.class = probeUnreachable
 		return o

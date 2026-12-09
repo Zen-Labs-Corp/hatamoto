@@ -211,3 +211,22 @@ func TestProbeRefusesUnsafeMappedTarget(t *testing.T) {
 		t.Errorf("unsafe target written: %v", *written)
 	}
 }
+
+func TestProbeAsksForTheLinkAsWritten(t *testing.T) {
+	var mu sync.Mutex
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		mu.Lock()
+		asked = append(asked, q.URL.Path)
+		mu.Unlock()
+		http.NotFound(w, q)
+	}))
+	defer srv.Close()
+	r, _ := probeRunner(srv, "/old-services/", "/old-services")
+	if err := r.probeRedirects(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(asked) != 1 || asked[0] != "/old-services/" {
+		t.Errorf("asked %v, want one request for /old-services/", asked)
+	}
+}

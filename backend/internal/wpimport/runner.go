@@ -223,7 +223,7 @@ type Runner struct {
 	keptStatus map[string]entity.EntityStatus
 	// unresolvedLinks/unresolvedOrder are the internal link paths that resolved
 	// to nothing (rewriteLinks); the probe step asks the old site about them.
-	unresolvedLinks map[string]struct{}
+	unresolvedLinks map[string]string
 	unresolvedOrder []string
 	// probe overrides defaultProbeLimits (zero value: defaults); tests set it.
 	probe probeLimits
