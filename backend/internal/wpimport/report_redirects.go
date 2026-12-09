@@ -29,14 +29,6 @@ func redirectsSection(rr *RedirectRulesResult) ReportSection {
 		}
 		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: "From: " + strings.Join(parts, ", ")})
 	}
-	for _, d := range rr.KeptDrafts {
-		sec.Lines = append(sec.Lines, ReportLine{
-			Status:   LineImported,
-			Label:    d.Path,
-			Detail:   "-> " + d.Target + ", kept as a draft (a redirect holds its URL)",
-			EntityID: d.EntityID.String(),
-		})
-	}
 	for i, s := range rr.Skipped {
 		if i == redirectSkipsMax {
 			sec.Lines = append(sec.Lines, ReportLine{Status: LineNote,
@@ -47,6 +39,24 @@ func redirectsSection(rr *RedirectRulesResult) ReportSection {
 	}
 	if p := rr.Probe; p != nil {
 		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: probeText(p)})
+	}
+	return sec
+}
+
+// keptDraftsSection lists the pages a redirect holds the URL of, apart from the
+// skipped rules; nil when there are none.
+func keptDraftsSection(rr *RedirectRulesResult) *ReportSection {
+	if len(rr.KeptDrafts) == 0 {
+		return nil
+	}
+	sec := &ReportSection{Title: "Pages kept as drafts (a redirect holds their URL)"}
+	for _, d := range rr.KeptDrafts {
+		sec.Lines = append(sec.Lines, ReportLine{
+			Status:   LineDraft,
+			Label:    d.Path,
+			Detail:   "-> " + d.Target,
+			EntityID: d.EntityID.String(),
+		})
 	}
 	return sec
 }

@@ -17,6 +17,8 @@ const (
 	LineImported LineStatus = "imported"
 	LineSkipped  LineStatus = "skipped"
 	LineNote     LineStatus = "note"
+	// LineDraft is a page kept as a draft because a redirect holds its URL.
+	LineDraft LineStatus = "draft"
 	// LineReplaced is a source thing swapped for its imported counterpart,
 	// such as form shortcodes in page bodies.
 	LineReplaced LineStatus = "replaced"
@@ -84,6 +86,9 @@ func ReportSections(r *Result) []ReportSection {
 	}
 	if r.RedirectRules != nil {
 		out = append(out, redirectsSection(r.RedirectRules))
+		if d := keptDraftsSection(r.RedirectRules); d != nil {
+			out = append(out, *d)
+		}
 	}
 	return out
 }
@@ -329,6 +334,8 @@ func reportLineText(l ReportLine) string {
 		glyph, word = "✗", "Skipped"
 	case LineReplaced:
 		glyph, word = "✔", "Replaced"
+	case LineDraft:
+		glyph, word = "~", "Draft"
 	default:
 		return "  " + text
 	}

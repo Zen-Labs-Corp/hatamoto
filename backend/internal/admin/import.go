@@ -1115,6 +1115,8 @@ func (a *Admin) newExtraSections(secs []wpimport.ReportSection) []extraSectionVi
 				line.Badge, line.Kind = "Replaced", "success"
 			case wpimport.LineSkipped:
 				line.Badge, line.Kind = "Skipped", "neutral"
+			case wpimport.LineDraft:
+				line.Badge, line.Kind = "Draft", "warning"
 			default:
 				v.Notes = append(v.Notes, l.Detail)
 				continue

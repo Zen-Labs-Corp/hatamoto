@@ -26,13 +26,18 @@ func mockupRedirects() *RedirectRulesResult {
 
 func TestReportRedirectsOnly(t *testing.T) {
 	secs := ReportSections(&Result{RedirectRules: mockupRedirects()})
-	if len(secs) != 1 || secs[0].Title != "Redirects" {
+	if len(secs) != 2 || secs[0].Title != "Redirects" || secs[1].Title != "Pages kept as drafts (a redirect holds their URL)" {
 		t.Fatalf("sections = %+v", secs)
+	}
+	for _, l := range secs[0].Lines {
+		if l.Status == LineDraft || l.EntityID != "" {
+			t.Errorf("draft line in the Redirects section: %+v", l)
+		}
 	}
 	if secs[0].Summary != "Added 42, updated 3, unchanged 120, skipped 5" {
 		t.Errorf("summary = %q", secs[0].Summary)
 	}
-	if secs[0].Lines[1].EntityID == "" {
+	if secs[1].Lines[0].EntityID == "" {
 		t.Error("kept draft line has no entity id")
 	}
 }
@@ -43,12 +48,15 @@ func TestReportRedirectsText(t *testing.T) {
 	out := b.String()
 	for _, want := range []string{
 		"WordPress import report", "Added 42", "From: Redirection file 38, old site 3",
-		"/old-services/", "regex rule", "410 action", "kept: you wrote a rule for it",
+		"Pages kept as drafts (a redirect holds their URL)", "Draft", "/old-services/", "regex rule", "410 action", "kept: you wrote a rule for it",
 		"Old site check: 61 links checked, 3 redirects added, 2 not reachable",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
+	}
+	if strings.Contains(out, "Imported") {
+		t.Errorf("kept draft carries the Imported badge:\n%s", out)
 	}
 	if strings.Contains(out, "\x1b") {
 		t.Error("control characters leaked into the text report")
