@@ -33,6 +33,23 @@ const (
 // .htaccess, and exact rules must keep winning. warnings name every rule that
 // was skipped.
 func RenderHTAccess(exact []Line, patterns []*redirect.Redirect) (block []byte, warnings []string) {
+	return RenderHTAccessWith(exact, patterns, HTAccessOptions{})
+}
+
+// HTAccessOptions tunes RenderHTAccessWith.
+type HTAccessOptions struct {
+	// TrailingSlash adds the rule that sends a directory URL without its
+	// trailing slash to the slash form. The export stores no stub for that
+	// redirect, so the host has to do it.
+	TrailingSlash bool
+}
+
+// slashRule is appended last in the mod_rewrite block, so every other rule wins.
+const slashRule = "RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\nRewriteRule ^(.*[^/])$ /$1/ [R=301,L]"
+
+// RenderHTAccessWith is RenderHTAccess with options; the zero options give the
+// same output.
+func RenderHTAccessWith(exact []Line, patterns []*redirect.Redirect, opts HTAccessOptions) (block []byte, warnings []string) {
 	lines := slices.Clone(exact)
 	slices.SortStableFunc(lines, func(a, b Line) int { return strings.Compare(a.From, b.From) })
 
@@ -90,6 +107,9 @@ func RenderHTAccess(exact []Line, patterns []*redirect.Redirect) (block []byte, 
 		}
 	}
 	rewrite = append(rewrite, rules...)
+	if opts.TrailingSlash {
+		rewrite = append(rewrite, slashRule)
+	}
 	if len(alias) == 0 && len(rewrite) == 0 {
 		return nil, warnings
 	}
