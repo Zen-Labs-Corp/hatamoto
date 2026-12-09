@@ -23,7 +23,7 @@ function rig() {
   const doc = { addEventListener: (t, f) => docOn.push([t, f]), querySelector: (sel) => (sel === "[popovertarget=bs-more]" ? more : (doc.open ?? null)), activeElement: null };
   const body = { innerHTML: "" };
   const close = { addEventListener: (t, f) => (close.fn = f), focus: () => log.push("focus close") };
-  const fields = { seo_title: { value: "T" }, seo_description: { value: "D" }, seo_canonical: { value: "" }, seo_og_image: { value: "" }, seo_noindex: { checked: true } };
+  const fields = { seo_title: { value: "T" }, seo_description: { value: "D" }, seo_canonical: { value: "" }, seo_og_image: { value: "" }, seo_noindex: { checked: true }, seo_title_exact: { checked: true } };
   const root = {
     id: "drawer",
     hidden: true,
@@ -110,7 +110,7 @@ test("a field edit reports the values; the analyze request carries the draft doc
   const r = rig();
   await r.d.open();
   r.on.input({ target: { closest: () => ({}) } });
-  assert.deepEqual(r.edits, [{ title: "T", description: "D", canonical: "", og_image: "", no_index: true }]);
+  assert.deepEqual(r.edits, [{ title: "T", title_exact: true, description: "D", canonical: "", og_image: "", og_title: "", og_description: "", no_index: true }]);
   const e = { detail: { parameters: {} } };
   r.on["htmx:configRequest"](e);
   assert.equal(e.detail.parameters.doc, '{"v":2}');

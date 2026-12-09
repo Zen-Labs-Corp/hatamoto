@@ -1,7 +1,7 @@
 // The page's SEO drawer: a slide-over on the right of the canvas holding the shared SEO panel (@hm/seopanel).
 // The panel is fetched on the first open, so first paint pays nothing for it. Editing a field reports the values
 // to the saver (they travel with the next save); the live checks post the draft doc along with the fields.
-// The SEO button also shows the page's score once the builder is idle (mountSEOBadge), so it lives in this lazy chunk too.
+// The SEO button also shows the page's score once the builder is idle (mountSEOBadge), in this lazy chunk too.
 
 /** The panel's values as the save request carries them. */
 export function readSEO(root) {
@@ -14,6 +14,7 @@ export function readSEO(root) {
     og_title: val("seo_og_title"),
     og_description: val("seo_og_description"),
     no_index: !!root.querySelector('[name="seo_noindex"]')?.checked,
+    title_exact: !!root.querySelector('[name="seo_title_exact"]')?.checked,
   };
 }
 
