@@ -250,6 +250,7 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 	if layout {
 		ii.ReplacePaths = append(ii.ReplacePaths, "page_doc")
 	}
+	r.holdForRule(it, &ii)
 	if ii.Status == entity.StatusPublished || ii.Status == entity.StatusScheduled {
 		ii.PublishedAt = it.Date
 	}

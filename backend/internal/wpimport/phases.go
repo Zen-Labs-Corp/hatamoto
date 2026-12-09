@@ -709,6 +709,9 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	}
 	want := map[string]bool{}
 	redirectTo := func(old, to, title string, self uuid.UUID) {
+		if r.heldPaths[old] != "" {
+			return // a redirect rule answers here and wins; its stale row is pruned below
+		}
 		if owner, ok := live[old]; ok && owner != self {
 			r.res.URLConflicts = append(r.res.URLConflicts, URLConflict{URL: old, Target: to, Reason: "an existing page answers at this URL, so no redirect was made; the imported content lives at " + to})
 			return
