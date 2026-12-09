@@ -105,7 +105,7 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 				// import switched off is switched on again by the upsert, so
 				// the rule is about to answer here.
 				rd, err := r.d.Redirects.GetRedirect(ctx, id)
-				if err != nil || (!rd.IsActive && ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive) != stored) {
+				if err != nil || rd.SourcePath != src || (!rd.IsActive && ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive) != stored) {
 					continue
 				}
 			} else {
@@ -128,7 +128,7 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 		if _, ok := r.heldPaths[src]; ok {
 			continue
 		}
-		if rd, err := r.d.Redirects.GetRedirect(ctx, id); err == nil && rd.IsActive {
+		if rd, err := r.d.Redirects.GetRedirect(ctx, id); err == nil && rd.IsActive && rd.SourcePath == src {
 			r.heldPaths[src] = rd.TargetURL
 		}
 	}
@@ -308,7 +308,7 @@ func (r *Runner) upsertRule(ctx context.Context, rule RedirectRule, source, targ
 		if err != nil {
 			return "", err
 		}
-		if ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive) != stored {
+		if rd.SourcePath != source || ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive) != stored {
 			return KeptEdited, nil
 		}
 		if desired == stored {

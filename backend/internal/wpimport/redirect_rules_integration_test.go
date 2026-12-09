@@ -264,4 +264,26 @@ func TestRedirectRules_Integration(t *testing.T) {
 	if got := status("6"); got != "draft" {
 		t.Errorf("page behind a re-enabled rule %q, want draft", got)
 	}
+
+	// Run 6: the owner moves the imported row to another source. It is theirs
+	// now: not overwritten, not recreated, and the page at the old path is not held.
+	moved := "/wpr-reen2"
+	if _, err := d.Redirects.UpdateRedirect(ctx, rowOf("/wpr-reen").ID, &redirect.UpdateRedirectInput{SourcePath: &moved}); err != nil {
+		t.Fatal(err)
+	}
+	other := reen(true)
+	other.Rules[0].Target = "/wpr-other"
+	rr = rules(run(Options{RedirectsFile: other}))
+	if skipReasons(rr)[KeptEdited] != 1 || rr.Added+rr.Updated != 0 {
+		t.Errorf("run 6: %+v", rr)
+	}
+	if rd := rowOf("/wpr-reen2"); rd == nil || rd.TargetURL != "/wpr-services" {
+		t.Errorf("moved row overwritten: %+v", rd)
+	}
+	if rowOf("/wpr-reen") != nil {
+		t.Error("a rule was recreated at the old source")
+	}
+	if got := status("6"); got != "published" {
+		t.Errorf("page at the path the owner moved the rule away from %q, want published", got)
+	}
 }
