@@ -111,7 +111,7 @@ counts the comments found and the pingbacks and trackbacks that will be skipped.
 | Body | `attributes.content`, sanitised by the rich-text policy |
 | SEO title, description, canonical, noindex, social image | `meta_title`, `meta_description`, `seo.canonical`, `no_index`, `og_image` |
 | Global SEO settings (title separator, home, archive and 404 titles, per-type title templates and noindex, social handle and card, verification tags, robots.txt extras, per-type sitemap exclusion, organization name, logo and profiles) | the site's SEO settings, the `post`/type schemas' sitemap setting and the site configuration. See "Global SEO settings" below. |
-| Menus | menus with nesting; pages become entity links; location from the menu name (header, footer, sidebar); the imported menu takes the location from its previous holder, which is left unassigned |
+| Menus | menus with nesting; pages become entity links; location from the menu name (header, footer, sidebar); the imported menu takes the location from its previous holder, which is left unassigned; an item without a title of its own takes its page's or term's title, as WordPress shows it |
 | Private, password-protected and draft content | drafts (listed in the report) |
 | Contact Form 7 forms (WXR file only) | Hatamoto forms with the WordPress slug (`-2`, `-3` on a clash), created before the content. Mail settings and notifications are not imported; quiz, captcha and conditional add-on tags are dropped and listed. See "ACF and Contact Form 7" below. |
 | ACF field groups and values (WXR file only) | Fields added to custom types, values written on every item. See "ACF and Contact Form 7" below. |
