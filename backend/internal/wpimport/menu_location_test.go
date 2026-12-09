@@ -30,6 +30,10 @@ func TestMenuLocations(t *testing.T) {
 		{"mobile location, other menu wins", []Menu{m("Menu 1", "menu-1", "mobile_menu"), m("Main Menu", "main-menu", "primary")}, []menuPlace{mobile, hdr}},
 		{"rest location", []Menu{m("Menu 1", "menu-1", "primary")}, []menuPlace{hdr}},
 		{"rest mobile location", []Menu{m("Menu 1", "menu-1", "mobile-menu")}, []menuPlace{mobile}},
+		{"avada top bar first", []Menu{m("Contact bar", "contact-bar", "top_navigation"), m("Site links", "site-links", "main_navigation")}, []menuPlace{none, hdr}},
+		{"flatsome top bar first", []Menu{m("Account links", "account-links", "top_bar_nav"), m("Shop menu", "shop-menu", "primary")}, []menuPlace{none, hdr}},
+		{"astra header bars first", []Menu{m("Above bar", "above-bar", "above_header_menu"), m("Below bar", "below-bar", "below_header_menu"), m("Site links", "site-links", "primary")}, []menuPlace{none, none, hdr}},
+		{"weak location beats a name", []Menu{m("Main Menu", "main-menu", ""), m("Contact bar", "contact-bar", "top_bar_nav")}, []menuPlace{none, hdr}},
 		{"empty", nil, []menuPlace{}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

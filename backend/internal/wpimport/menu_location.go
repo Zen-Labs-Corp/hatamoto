@@ -31,7 +31,7 @@ func menuLocations(menus []Menu) []menuPlace {
 			out[i].Location = loc
 		}
 	}
-	tier := make([]int, len(menus)) // 3 explicit location, 2 exact, 1 partial, 0 not a header candidate
+	tier := make([]int, len(menus)) // 4 primary location, 3 other header location, 2 exact, 1 partial, 0 not a header candidate
 	for i, m := range menus {
 		probe := strings.ToLower(m.Location + " " + m.Slug + " " + m.Name)
 		switch {
@@ -68,13 +68,20 @@ func normMenuName(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// headerTier is 3 when the explicit WordPress location of m (REST source) is a
-// header one, 2 when a name or slug is an exact header name, 1 when one of
+// headerTier is 4 when the explicit WordPress location of m (REST source) is a
+// primary header one (primary, main_navigation, header_menu, menu-1...), 3 when
+// it only holds a header word beside a secondary one (top_bar_nav,
+// above_header_menu), 2 when a name or slug is an exact header name, 1 when one of
 // their words is primary, main, header, top or desktop, else 0. A mobile
 // location is no header evidence.
 func headerTier(m Menu) int {
-	if !hasWord(m.Location, "mobile") && (exactHeader[normMenuName(m.Location)] || hasHeaderWord(m.Location)) {
-		return 3
+	if !hasWord(m.Location, "mobile") {
+		switch {
+		case exactHeader[normMenuName(m.Location)] || isPrimaryLocation(m.Location):
+			return 4
+		case hasHeaderWord(m.Location):
+			return 3
+		}
 	}
 	for _, s := range []string{m.Slug, m.Name} {
 		if exactHeader[normMenuName(s)] {
@@ -85,6 +92,22 @@ func headerTier(m Menu) int {
 		return 1
 	}
 	return 0
+}
+
+// isPrimaryLocation reports whether every word of loc is a plain navigation
+// word and one of them names the header: main_navigation, primary_menu, menu-1.
+func isPrimaryLocation(loc string) bool {
+	header := normMenuName(loc) == "menu 1"
+	for _, w := range words(loc) {
+		switch w {
+		case "primary", "main", "header", "desktop":
+			header = true
+		case "menu", "nav", "navigation", "1":
+		default:
+			return false
+		}
+	}
+	return header
 }
 
 func hasHeaderWord(s string) bool {
