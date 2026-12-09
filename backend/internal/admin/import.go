@@ -381,6 +381,7 @@ type importProgressData struct {
 var phaseLabels = map[string]string{
 	"read": "Reading the source", "settings": "Site settings", "schemas": "Content types", "media": "Media files", "authors": "Authors",
 	"terms": "Categories and tags", "content": "Pages and posts", "links": "Internal links", "menus": "Menus", "redirects": "Redirects",
+	"redirect-rules-prep": "Reading redirect rules", "redirect-rules": "Redirect rules", "redirect-probe": "Checking old links",
 	"seo": "SEO settings", "design": "Design", "finish": "Final checks", "audit": "Checking every old URL",
 }
 

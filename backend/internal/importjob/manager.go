@@ -57,7 +57,7 @@ const (
 )
 
 // Phases a run goes through, in order, for the progress display.
-var Phases = []string{"read", "settings", "schemas", "seo", "media", "design", "authors", "terms", "content", "links", "menus", "redirects", "finish", "audit"}
+var Phases = []string{"read", "settings", "schemas", "seo", "media", "design", "authors", "terms", "redirect-rules-prep", "content", "links", "menus", "redirects", "redirect-rules", "redirect-probe", "finish", "audit"}
 
 // PlatformPhases are the phases of a run of a platform importer (content
 // exports, feeds).
