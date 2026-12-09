@@ -2,7 +2,7 @@ package wpimport
 
 import (
 	"bytes"
-	"encoding/json"
+	"hatamoto.dev/core/internal/jsonx"
 	"strings"
 	"testing"
 )
@@ -37,12 +37,12 @@ func TestMenuSection(t *testing.T) {
 }
 
 func TestMenuReportJSONCompatible(t *testing.T) {
-	js, err := json.Marshal(&Result{})
+	js, err := jsonx.Marshal(&Result{})
 	if err != nil || strings.Contains(string(js), "menu_report") {
 		t.Fatalf("empty result JSON %s (%v)", js, err)
 	}
 	var r Result
-	if err := json.Unmarshal([]byte(`{"created":1}`), &r); err != nil || r.MenuReport != nil {
+	if err := jsonx.Unmarshal([]byte(`{"created":1}`), &r); err != nil || r.MenuReport != nil {
 		t.Fatalf("old result decodes to %+v (%v)", r, err)
 	}
 }

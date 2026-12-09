@@ -1,7 +1,7 @@
 package wpimport
 
 import (
-	"encoding/json"
+	"hatamoto.dev/core/internal/jsonx"
 	"strings"
 	"testing"
 )
@@ -26,7 +26,7 @@ func TestScanShortcodesConvertedVsRemoved(t *testing.T) {
 	if strings.Index(sum, "(converted)") > strings.Index(sum, "(removed)") {
 		t.Error("converted line must come before removed")
 	}
-	js, err := json.Marshal(r)
+	js, err := jsonx.Marshal(r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestScanShortcodesOnlyConverted(t *testing.T) {
 	if !strings.Contains(sum, "Shortcodes (converted)") || strings.Contains(sum, "removed") {
 		t.Errorf("summary:\n%s", sum)
 	}
-	if js, _ := json.Marshal(r); strings.Contains(string(js), `"shortcodes":`) {
+	if js, _ := jsonx.Marshal(r); strings.Contains(string(js), `"shortcodes":`) {
 		t.Errorf("removed map should be omitted: %s", js)
 	}
 }
