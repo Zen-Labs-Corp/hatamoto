@@ -238,7 +238,7 @@ func (s *Server) fillEntity(ctx context.Context, v *render.PageView, e *entity.E
 		ID: e.ID.String(), Title: firstNonEmpty(strAttr(v.Attrs, "title"), e.Name), Slug: e.Slug,
 		Schema: v.SchemaSlug, Attributes: v.Attrs, PublishedAt: v.PublishedAt, UpdatedAt: v.UpdatedAt,
 		Excerpt: firstAttr(v.Attrs, excerptKeys...), Image: firstAttr(v.Attrs, imageKeys...),
-		URL: locateEntity(ctx, links.snap, repo, e).Path,
+		URL: links.snap.Public(locateEntity(ctx, links.snap, repo, e).Path),
 	}
 	ev.Terms = s.entityTermViews(ctx, e.ID)
 	if b == nil {
@@ -259,7 +259,7 @@ func (s *Server) fillPersonPage(ctx context.Context, r *http.Request, e *entity.
 	v.Kind, v.Dynamic = render.KindAuthor, true
 	v.Sections, v.Doc = nil, nil // a person has no page builder content, whatever is stored
 	v.Author = &render.AuthorView{
-		Name: p.Name, Slug: p.Slug, URL: path, Avatar: p.Photo, JobTitle: p.JobTitle,
+		Name: p.Name, Slug: p.Slug, URL: s.urlSnapshot(ctx).Public(path), Avatar: p.Photo, JobTitle: p.JobTitle,
 		Bio:    firstNonEmpty(p.ShortBio, plainText(p.Bio, listingBioRunes)),
 		SameAs: p.SameAs(),
 	}
@@ -285,8 +285,11 @@ func (s *Server) entityTermViews(ctx context.Context, id uuid.UUID) []render.Ter
 	}
 	parents := termParents(ctx, s.db, terms)
 	var out []render.TermView
+	snap := s.urlSnapshot(ctx)
 	for _, t := range terms {
-		out = append(out, termView(t, parents))
+		tv := termView(t, parents)
+		tv.URL = snap.Public(tv.URL)
+		out = append(out, tv)
 	}
 	return out
 }
@@ -360,7 +363,7 @@ func (s *Server) fillCappedArchive(ctx context.Context, rr *routeResult, cfg *en
 		}
 		f.Order = "-attr:" + g.Attribute
 	}
-	av, ok := archiveView(cfg, func(p string) string { return snap.WithLocale(rr.Locale, p) }, rr.Archive.Group, buckets)
+	av, ok := archiveView(cfg, func(p string) string { return snap.Public(snap.WithLocale(rr.Locale, p)) }, rr.Archive.Group, buckets)
 	if !ok {
 		return &pageError{http.StatusNotFound, "empty group"}
 	}
@@ -418,6 +421,7 @@ func (s *Server) fillListing(ctx context.Context, r *http.Request, lr *listingRo
 	switch lr.Kind {
 	case render.KindTaxonomy:
 		t := termView(lr.Term, termParents(ctx, s.db, []*taxonomy.Term{lr.Term}))
+		t.URL = s.urlSnapshot(ctx).Public(t.URL)
 		v.Term = &t
 		v.Page = render.PageMeta{Name: lr.Term.Name, Title: lr.Term.Name}
 		termSEOMeta(&v.Page, lr.Term.SEO)
@@ -497,7 +501,7 @@ func (s *Server) fillItemsQ(ctx context.Context, r *http.Request, v *render.Page
 	if err != nil {
 		return fmt.Errorf("list %s: %w", path, err)
 	}
-	pg := render.NewPagination(path, query, page, listingPerPage, total)
+	pg := render.NewPagination(s.urlSnapshot(ctx).Public(path), query, page, listingPerPage, total)
 	if pg.Page != page { // past the last page: there is nothing to show (404), not a duplicate of the last page
 		return &pageError{http.StatusNotFound, "page out of range"}
 	}
@@ -536,7 +540,7 @@ func (s *Server) listingItems(ctx context.Context, repo *entity.PostgresPublicRe
 			out = append(out, scheduledItem(e, keepAttrs))
 			continue
 		}
-		it := listItem(e, locateWith(links.snap, e, ancestors[e.ID]).Path)
+		it := listItem(e, links.snap.Public(locateWith(links.snap, e, ancestors[e.ID]).Path))
 		if a := authors.view(ctx, e.ID, attrsForView(e.Attributes), e.Schema.Slug, schemas); a != nil {
 			it.Author, it.AuthorURL = a.Name, a.URL
 		}
@@ -640,10 +644,11 @@ func pluralLabel(name string) string {
 
 // groupCrumbs is the group page's trail: Home > archive > group.
 func (s *Server) groupCrumbs(ctx context.Context, cfg *entity.SchemaURLConfig, rr *routeResult, g *render.ArchiveGroupView) []BreadcrumbItem {
+	snap := s.urlSnapshot(ctx)
 	in := crumbInput{
-		Home:      BreadcrumbItem{Href: s.urlSnapshot(ctx).WithLocale(rr.Locale, "/")},
-		HomeLabel: localeRootLabel(s.urlSnapshot(ctx).Locales(), rr.Locale),
-		Archive:   &BreadcrumbItem{Label: firstNonEmpty(cfg.ArchiveCrumbLabel, firstNonEmpty(cfg.ArchiveTitle, cfg.Name)), Href: s.urlSnapshot(ctx).WithLocale(rr.Locale, cfg.ArchivePath)},
+		Home:      BreadcrumbItem{Href: snap.Public(snap.WithLocale(rr.Locale, "/"))},
+		HomeLabel: localeRootLabel(snap.Locales(), rr.Locale),
+		Archive:   &BreadcrumbItem{Label: firstNonEmpty(cfg.ArchiveCrumbLabel, firstNonEmpty(cfg.ArchiveTitle, cfg.Name)), Href: snap.Public(snap.WithLocale(rr.Locale, cfg.ArchivePath))},
 		Entry:     BreadcrumbItem{Label: g.Label, Href: g.URL},
 	}
 	if set := s.seoSettings(ctx); set != nil {

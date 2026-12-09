@@ -115,14 +115,16 @@ func (s *Server) loadPublicPage(r *http.Request, slug string) (*PublicPageRespon
 
 	// Canonical comes from the schema URL pattern.
 	pageRepo := entity.NewPostgresPublicRepository(s.db)
-	loc := locateEntity(ctx, s.urlSnapshot(ctx), pageRepo, ent)
+	snap := s.urlSnapshot(ctx)
+	loc := locateEntity(ctx, snap, pageRepo, ent)
+	pagePath := snap.Public(loc.Path)
 
 	outcome := pageOutcome{Status: http.StatusOK}
 
 	// Content negotiation: if Accept: application/ld+json, return pure JSON-LD
 	acceptHeader := r.Header.Get("Accept")
 	if strings.Contains(acceptHeader, "application/ld+json") {
-		jsonLD, _, err := buildPageJSONLD(ctx, ent, baseURL, loc.Path, faqItems, bl)
+		jsonLD, _, err := buildPageJSONLD(ctx, ent, baseURL, pagePath, faqItems, bl)
 		if err != nil {
 			return nil, pageOutcome{Status: http.StatusInternalServerError},
 				&pageError{http.StatusInternalServerError, "failed to generate JSON-LD"}
@@ -133,7 +135,7 @@ func (s *Server) loadPublicPage(r *http.Request, slug string) (*PublicPageRespon
 	}
 
 	// Generate JSON-LD with FAQ enrichment
-	jsonLD, noBreadcrumbLD, _ := buildPageJSONLD(ctx, ent, baseURL, loc.Path, faqItems, bl)
+	jsonLD, noBreadcrumbLD, _ := buildPageJSONLD(ctx, ent, baseURL, pagePath, faqItems, bl)
 	jsonLD = s.withCommentCount(ctx, ent, jsonLD)
 
 	// Parse attributes for meta
@@ -142,7 +144,7 @@ func (s *Server) loadPublicPage(r *http.Request, slug string) (*PublicPageRespon
 		attrs = make(map[string]interface{})
 	}
 
-	meta := entryPageMeta(ent, attrs, baseURL+loc.Path)
+	meta := entryPageMeta(ent, attrs, baseURL+pagePath)
 
 	// Build breadcrumb.
 	//
@@ -157,14 +159,14 @@ func (s *Server) loadPublicPage(r *http.Request, slug string) (*PublicPageRespon
 		crumbCfg = set.Breadcrumbs
 	}
 	crumbIn := crumbInput{
-		Home:      BreadcrumbItem{Href: s.urlSnapshot(ctx).WithLocale(ent.Locale, "/")},
-		HomeLabel: localeRootLabel(s.urlSnapshot(ctx).Locales(), ent.Locale),
-		Entry:     BreadcrumbItem{Label: ent.Name, Href: loc.Path},
+		Home:      BreadcrumbItem{Href: snap.Public(snap.WithLocale(ent.Locale, "/"))},
+		HomeLabel: localeRootLabel(snap.Locales(), ent.Locale),
+		Entry:     BreadcrumbItem{Label: ent.Name, Href: pagePath},
 		Cfg:       crumbCfg,
 	}
 	crumbIn.Title, _ = attrs["breadcrumb_title"].(string)
 	if loc.ArchivePath != "" {
-		crumbIn.Archive = &BreadcrumbItem{Label: loc.ArchiveName, Href: loc.ArchivePath}
+		crumbIn.Archive = &BreadcrumbItem{Label: loc.ArchiveName, Href: snap.Public(loc.ArchivePath)}
 	}
 	if crumbCfg.ShowTerm {
 		pick, _ := attrs["primary_term"].(string)
@@ -225,7 +227,8 @@ func (s *Server) loadHomepage(r *http.Request) (*PublicPageResponse, pageOutcome
 	s.applyAuthorNameFrom(ctx, ent, bl)
 
 	baseURL := s.publicBaseURL(r)
-	home := s.urlSnapshot(ctx).WithLocale(ent.Locale, "/")
+	snap := s.urlSnapshot(ctx)
+	home := snap.Public(snap.WithLocale(ent.Locale, "/"))
 	jsonLD, noBreadcrumbLD, _ := buildPageJSONLD(ctx, ent, baseURL, home, nil, bl)
 
 	// Parse attributes for meta
