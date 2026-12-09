@@ -99,7 +99,7 @@ func relatedLocator(ctx context.Context, snap *entity.URLSnapshot, repo resolveR
 		if err != nil || !found {
 			return ""
 		}
-		return loc.Path
+		return snap.Public(loc.Path)
 	}
 }
 
