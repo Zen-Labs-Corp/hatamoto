@@ -212,3 +212,21 @@ func TestSanitizeAttributes_RepeatedKeysStillSanitized(t *testing.T) {
 		}
 	}
 }
+
+// hm-hide-desktop / hm-hide-mobile wrap imported device-only rows; the wrapper
+// must survive every save and render pass.
+func TestSanitizeRichTextKeepsDeviceHideClasses(t *testing.T) {
+	for _, in := range []string{
+		`<div class="hm-hide-desktop"><p>x</p></div>`,
+		`<div class="hm-hide-mobile"><p>x</p></div>`,
+		`<div class="hm-hide-desktop hm-hide-mobile"><p>x</p></div>`,
+	} {
+		out := SanitizeRichText(in)
+		if out != in {
+			t.Errorf("%s -> %s", in, out)
+		}
+		if again := SanitizeRichText(out); again != out {
+			t.Errorf("not idempotent: %s -> %s", out, again)
+		}
+	}
+}
