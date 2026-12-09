@@ -1,0 +1,36 @@
+package wpimport
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestMenuLocations(t *testing.T) {
+	m := func(name, slug, loc string) Menu { return Menu{Name: name, Slug: slug, Location: loc} }
+	hdr, none := menuPlace{Location: "header"}, menuPlace{}
+	mobile := menuPlace{Why: "mobile menu"}
+	for _, c := range []struct {
+		name string
+		in   []Menu
+		want []menuPlace
+	}{
+		{"main then mobile", []Menu{m("Main Menu", "main-menu", ""), m("Mobile main menu", "mobile-main-menu", "")}, []menuPlace{hdr, mobile}},
+		{"mobile then main", []Menu{m("Mobile main menu", "mobile-main-menu", ""), m("Main Menu", "main-menu", "")}, []menuPlace{mobile, hdr}},
+		{"exact beats partial", []Menu{m("Main navigation", "main-navigation", ""), m("Primary", "primary", "")}, []menuPlace{none, hdr}},
+		{"tie goes to the first", []Menu{m("Main", "main", ""), m("Primary", "primary", "")}, []menuPlace{hdr, none}},
+		{"mobile alone", []Menu{m("Mobile menu", "mobile-menu", "")}, []menuPlace{mobile}},
+		{"footer first only", []Menu{m("Footer", "footer", ""), m("Footer links", "footer-links", "")},
+			[]menuPlace{{Location: "footer"}, none}},
+		{"sidebar", []Menu{m("Sidebar", "sidebar", "")}, []menuPlace{{Location: "sidebar"}}},
+		{"desktop is not top", []Menu{m("Desktop menu", "desktop-menu", "")}, []menuPlace{none}},
+		{"rest location", []Menu{m("Menu 1", "menu-1", "primary")}, []menuPlace{hdr}},
+		{"rest mobile location", []Menu{m("Menu 1", "menu-1", "mobile-menu")}, []menuPlace{mobile}},
+		{"empty", nil, []menuPlace{}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := menuLocations(c.in); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("got %+v, want %+v", got, c.want)
+			}
+		})
+	}
+}
