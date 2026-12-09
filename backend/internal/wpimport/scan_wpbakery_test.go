@@ -65,3 +65,31 @@ func TestScanWPBakeryMissingImagesAreBounded(t *testing.T) {
 		t.Errorf("reason = %q", reason)
 	}
 }
+
+func TestScanListsDeviceOnlyRows(t *testing.T) {
+	d := &Dump{
+		RawBodies: true,
+		Items: []Item{
+			{ID: "1", Type: "page", Status: "publish", Title: "Device rows", Content: `[vc_row desktop_visibility="yes"][vc_column][vc_custom_heading text="Phone"][/vc_column][/vc_row]`},
+			{ID: "2", Type: "page", Status: "publish", Title: "Rows and a form", Content: `[vc_row mobile_visibility="yes"][vc_column][vc_column_text]Text [contact-form-7 id="1"][/vc_column_text][/vc_column][/vc_row]`},
+			{ID: "3", Type: "page", Status: "publish", Title: "Uncode", Content: `<div class="row-container desktop-hidden"><p>x</p></div>`},
+		},
+	}
+	r := Scan(d, "test")
+	reason := map[string]string{}
+	for _, n := range r.LowFidelity {
+		reason[n.ID] = n.Reason
+	}
+	if got, want := reason["1"], "WPBakery: layout not kept, content converted; "+deviceRowsReason; got != want {
+		t.Errorf("device-only reason = %q, want %q", got, want)
+	}
+	if !strings.Contains(reason["2"], deviceRowsReason) || !strings.Contains(reason["2"], "form removed") {
+		t.Errorf("rows and form reason = %q", reason["2"])
+	}
+	if !strings.Contains(reason["3"], deviceRowsReason) {
+		t.Errorf("Uncode reason = %q", reason["3"])
+	}
+	if deviceRowsReason != "rows shown on one device only (kept, hidden by device)" {
+		t.Errorf("reason wording changed: %q", deviceRowsReason)
+	}
+}
