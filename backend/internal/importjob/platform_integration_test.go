@@ -105,7 +105,7 @@ func TestPlatformBeginScanStart(t *testing.T) {
 		t.Fatalf("WordPress Get of a platform run = %v, want ErrNotFound", err)
 	}
 
-	if err := r.m.Start(ctx, id, actor, "", Options{Drafts: true}, nil, nil); err != nil {
+	if err := r.m.Start(ctx, id, actor, "", Options{Drafts: true}, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	r.waitStatus(id, StatusCompleted)

@@ -446,7 +446,7 @@ func (a *Admin) handlePlatformStart(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	o := importjob.Options{Drafts: form.Drafts, Media: true, Author: form.Author}
-	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, nil, nil)
+	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, nil, nil, nil)
 	if a.platformActionFailed(w, r, run, err) {
 		return
 	}

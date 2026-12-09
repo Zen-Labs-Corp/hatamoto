@@ -186,6 +186,19 @@
 </div>
 <p class="hm-muted">Detected plugin: Yoast SEO</p>
 </div></section>
+<section class="hm-card" id="opt-redirects" aria-labelledby="opt-redirects-title">
+<div class="hm-card__head"><h2 class="hm-card__title" id="opt-redirects-title">Redirects</h2></div>
+<div class="hm-card__body">
+<div class="hm-field">
+<label class="hm-field__label" for="redirects_file">Redirects file (optional)</label>
+<input class="hm-field__control" type="file" id="redirects_file" name="redirects_file" aria-describedby="redirects_file-help" accept=".json,.csv">
+<p class="hm-field__help" id="redirects_file-help">Redirection plugin export (.json or .csv), up to 1 MiB.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="probe_redirects"><input class="hm-field__box" type="checkbox" role="switch" id="probe_redirects" name="probe_redirects" value="1" checked aria-describedby="probe_redirects-help"><span>Check broken internal links on the old site</span></label>
+<p class="hm-field__help" id="probe_redirects-help">Adds a redirect when the old site answers 301 or 308.</p>
+</div>
+</div></section>
 <section class="hm-card" id="opt-reimport" aria-labelledby="opt-reimport-title">
 <div class="hm-card__head"><h2 class="hm-card__title" id="opt-reimport-title">Re-import</h2></div>
 <div class="hm-card__body">

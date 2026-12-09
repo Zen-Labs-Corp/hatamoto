@@ -78,3 +78,24 @@ func TestStoredOptionsFormKeys(t *testing.T) {
 		t.Fatalf("default options store form keys: %s", b)
 	}
 }
+
+// Runs stored before the old-site check have no key: the check stays on, and
+// the key is absent from the stored column until the check is switched off.
+func TestStoredOptionsProbeKey(t *testing.T) {
+	var o Options
+	if err := jsonx.Unmarshal([]byte(`{"drafts":true,"media":true,"menus":true,"no_seo_live":false}`), &o, jsonx.StoredLoose); err != nil {
+		t.Fatal(err)
+	}
+	if o.NoProbeRedirects {
+		t.Fatal("old options must keep the old-site check on")
+	}
+	b, _ := jsonx.Marshal(DefaultOptions())
+	if strings.Contains(string(b), "no_probe_redirects") {
+		t.Fatalf("default options store the key: %s", b)
+	}
+	b, _ = jsonx.Marshal(Options{NoProbeRedirects: true})
+	var back Options
+	if err := jsonx.Unmarshal(b, &back, jsonx.StoredLoose); err != nil || !back.NoProbeRedirects {
+		t.Fatalf("key did not survive: %s -> %+v, %v", b, back, err)
+	}
+}
