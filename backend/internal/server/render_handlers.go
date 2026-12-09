@@ -463,7 +463,9 @@ func (h *renderHandlers) slashRedirect(w http.ResponseWriter, r *http.Request) b
 		statichost.IsExport(r.Context()) || h.snapshot == nil {
 		return false
 	}
-	snap, err := h.snapshot(r.Context())
+	// A scoped context: a snapshot that gave up on a busy pool leaves the
+	// request unflagged, so a cached page still answers 200.
+	snap, err := h.snapshot(database.WithPoolBusyScope(r.Context()))
 	if err != nil || !snap.TrailingSlash() {
 		return false
 	}
