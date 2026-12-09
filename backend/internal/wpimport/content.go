@@ -32,6 +32,7 @@ type Converted struct {
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
+	DeviceRows    int      // rows kept but shown on one device only (hm-hide-desktop / hm-hide-mobile)
 
 	Divi        int      // Divi shortcodes converted or unwrapped
 	DiviUnknown []string // Divi modules kept as text only (sorted, unique)
