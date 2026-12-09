@@ -85,9 +85,20 @@ type URLSnapshot struct {
 	loc *time.Location
 	// locales is the public locale set; nil on a single-locale install.
 	locales *LocaleSet
-	// degraded: the locale set could not be read, so locales is nil without
-	// the site being known to be single-locale. Such a snapshot is never cached.
+	// degraded: the locale set or the trailing-slash setting could not be read,
+	// so the snapshot may be wrong. Such a snapshot is never cached.
 	degraded bool
+	// slash: the site uses the slash form of public URLs (see Public).
+	slash bool
+}
+
+// TrailingSlash reports whether the site uses the slash form of public URLs.
+func (s *URLSnapshot) TrailingSlash() bool { return s != nil && s.slash }
+
+// Public formats an on-site path for output (links, canonicals, sitemaps).
+// It is never a match key: Locate and WithLocale keep the slashless form.
+func (s *URLSnapshot) Public(p string) string {
+	return urlpattern.PublicPath(p, s.TrailingSlash())
 }
 
 // Degraded reports a snapshot built while the locale settings were unreadable.
@@ -179,6 +190,8 @@ type URLRegistry struct {
 	// error fails the snapshot build, so a failed read is never cached as a
 	// one-locale site.
 	locales func(context.Context) (*LocaleSet, error)
+	// trailingSlash returns the site's trailing-slash setting; nil is off.
+	trailingSlash func(context.Context) (bool, error)
 
 	mu       sync.Mutex
 	snap     *URLSnapshot
@@ -207,6 +220,17 @@ func (r *URLRegistry) SetLocales(fn func(context.Context) (*LocaleSet, error)) {
 	r.flight.Forget()
 	r.mu.Lock()
 	r.locales = fn
+	r.snap = nil
+	r.mu.Unlock()
+}
+
+// SetTrailingSlash installs the source of the trailing-slash setting. Like
+// SetLocales it takes effect when the snapshot next reloads, or at once after
+// Invalidate.
+func (r *URLRegistry) SetTrailingSlash(fn func(context.Context) (bool, error)) {
+	r.flight.Forget()
+	r.mu.Lock()
+	r.trailingSlash = fn
 	r.snap = nil
 	r.mu.Unlock()
 }
@@ -254,7 +278,7 @@ func (r *URLRegistry) store(snap *URLSnapshot) {
 // build reads the schemas, time zone and locales and assembles a snapshot.
 func (r *URLRegistry) build(ctx context.Context) (*URLSnapshot, error) {
 	r.mu.Lock()
-	timezone, locales := r.timezone, r.locales
+	timezone, locales, trailingSlash := r.timezone, r.locales, r.trailingSlash
 	r.mu.Unlock()
 
 	schemas, err := r.lister.List(ctx)
@@ -284,6 +308,17 @@ func (r *URLRegistry) build(ctx context.Context) (*URLSnapshot, error) {
 			return snap, nil
 		}
 		snap.locales = set
+	}
+	if trailingSlash != nil {
+		on, err := trailingSlash(ctx)
+		if err != nil {
+			// Serve the slashless form, but do not cache it: the next call
+			// re-reads the setting.
+			r.logger.Error("url registry: trailing slash setting unavailable; snapshot not cached", "error", err)
+			snap.degraded = true
+			return snap, nil
+		}
+		snap.slash = on
 	}
 	return snap, nil
 }
