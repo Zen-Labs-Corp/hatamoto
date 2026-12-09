@@ -223,6 +223,10 @@ type Runner struct {
 	// to nothing (rewriteLinks); the probe step asks the old site about them.
 	unresolvedLinks map[string]struct{}
 	unresolvedOrder []string
+	// probe overrides defaultProbeLimits (zero value: defaults); tests set it.
+	probe probeLimits
+	// writeRule overrides upsertRule for the probe (tests); nil uses upsertRule.
+	writeRule func(ctx context.Context, rule RedirectRule, source, target string) (string, error)
 	// live caches livePaths for the rules step.
 	live map[string]uuid.UUID
 }
@@ -329,6 +333,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		{"menus", r.importMenus},
 		{"redirects", r.importRedirects},
 		{"redirect-rules", r.importRedirectRules},
+		{"redirect-probe", r.probeRedirects},
 		{"finish", r.finish},
 	}
 	for _, s := range steps {
