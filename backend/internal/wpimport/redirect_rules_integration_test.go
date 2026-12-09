@@ -26,6 +26,7 @@ const redirectRulesWXR = `<?xml version="1.0" encoding="UTF-8" ?>
  <item><title>self</title><link>https://wpr.example.test/wpr-self/</link><wp:post_id>3</wp:post_id><wp:post_name>wpr-self</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
  <item><title>inactive</title><link>https://wpr.example.test/wpr-inactive/</link><wp:post_id>4</wp:post_id><wp:post_name>wpr-inactive</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
  <item><title>fail</title><link>https://wpr.example.test/wpr-fail/</link><wp:post_id>5</wp:post_id><wp:post_name>wpr-fail</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+ <item><title>Reen</title><link>https://wpr.example.test/wpr-reen/</link><wp:post_id>6</wp:post_id><wp:post_name>wpr-reen</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
 </channel></rss>`
 
 // A redirect rule that shadows a page keeps the page a draft, a re-run changes
@@ -245,5 +246,22 @@ func TestRedirectRules_Integration(t *testing.T) {
 	run(Options{})
 	if got := status("1"); got != "draft" {
 		t.Errorf("page status on a run without the file %q, want draft", got)
+	}
+
+	// Run 5: a rule imported switched off and enabled later takes its path
+	// over, so the page there is held in the same run, not published behind it.
+	reen := func(enabled bool) *RedirectsFile {
+		return &RedirectsFile{Rules: []RedirectRule{{Source: "/wpr-reen", Target: "/wpr-services", Code: 301, Enabled: enabled, Origin: OriginRedirection}}}
+	}
+	run(Options{RedirectsFile: reen(false)})
+	if got := status("6"); got != "published" {
+		t.Errorf("page behind a switched-off rule %q, want published", got)
+	}
+	run(Options{RedirectsFile: reen(true)})
+	if rd := rowOf("/wpr-reen"); rd == nil || !rd.IsActive {
+		t.Fatalf("/wpr-reen = %+v, want active", rd)
+	}
+	if got := status("6"); got != "draft" {
+		t.Errorf("page behind a re-enabled rule %q, want draft", got)
 	}
 }

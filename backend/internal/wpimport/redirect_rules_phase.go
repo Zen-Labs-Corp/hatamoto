@@ -96,14 +96,19 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 			if !rule.Enabled || !ok || !r.ruleCanAnswer(site, rule, src) {
 				continue
 			}
-			id, _, found, err := r.st.LookupWithHash(ctx, KindRedirectRule, src)
+			id, stored, found, err := r.st.LookupWithHash(ctx, KindRedirectRule, src)
 			if err != nil {
 				return err
 			}
-			if found && !r.ruleActive(ctx, id) {
-				continue
-			}
-			if !found {
+			if found {
+				// The owner's deleted or edited row holds nothing; a row this
+				// import switched off is switched on again by the upsert, so
+				// the rule is about to answer here.
+				rd, err := r.d.Redirects.GetRedirect(ctx, id)
+				if err != nil || (!rd.IsActive && ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive) != stored) {
+					continue
+				}
+			} else {
 				// A row at the path that this import does not own (active or
 				// not) wins: the rule is kept out of the way, so it holds nothing.
 				if owned, err := r.rowAt(ctx, src); err != nil {
