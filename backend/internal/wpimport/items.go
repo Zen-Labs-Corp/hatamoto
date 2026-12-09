@@ -77,6 +77,7 @@ func (r *Runner) body(ctx context.Context, it *Item, withEntities bool) (string,
 	out, conv, st := r.bodyOf(ctx, it.Content, withEntities)
 	if !withEntities {
 		r.countFormRefs(conv)
+		r.recordDeviceRows(it, conv)
 	}
 	return out, conv, st
 }
@@ -163,9 +164,7 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		}
 	}
 	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.OGImage != "" {
-		if s.Title != "" {
-			attrs["meta_title"] = s.Title
-		}
+		putSEOTitle(attrs, s)
 		if s.Description != "" {
 			attrs["meta_description"] = s.Description
 		}
