@@ -27,6 +27,7 @@ const redirectRulesWXR = `<?xml version="1.0" encoding="UTF-8" ?>
  <item><title>inactive</title><link>https://wpr.example.test/wpr-inactive/</link><wp:post_id>4</wp:post_id><wp:post_name>wpr-inactive</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
  <item><title>fail</title><link>https://wpr.example.test/wpr-fail/</link><wp:post_id>5</wp:post_id><wp:post_name>wpr-fail</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
  <item><title>Reen</title><link>https://wpr.example.test/wpr-reen/</link><wp:post_id>6</wp:post_id><wp:post_name>wpr-reen</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+ <item><title>Mine</title><link>https://wpr.example.test/wpr-mine/</link><wp:post_id>7</wp:post_id><wp:post_name>wpr-mine</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
 </channel></rss>`
 
 // A redirect rule that shadows a page keeps the page a draft, a re-run changes
@@ -182,10 +183,15 @@ func TestRedirectRules_Integration(t *testing.T) {
 	if got := status("1"); got != "draft" {
 		t.Errorf("shadowed page status %q, want draft", got)
 	}
+	// An active owner rule answers at its path, so the page behind it stays a draft.
+	if got := status("7"); got != "draft" {
+		t.Errorf("page behind an active owner rule %q, want draft", got)
+	}
 	if got := status("2"); got != "published" {
 		t.Errorf("other page status %q, want published", got)
 	}
-	if len(rr.KeptDrafts) != 1 || rr.KeptDrafts[0].Path != "/wpr-old-services" || rr.KeptDrafts[0].Target != "/wpr-services" || rr.KeptDrafts[0].EntityID.String() == "" {
+	// Both the imported rule's page and the page behind the owner's rule are listed.
+	if len(rr.KeptDrafts) != 2 || rr.KeptDrafts[0].Path != "/wpr-mine" || rr.KeptDrafts[1].Path != "/wpr-old-services" || rr.KeptDrafts[1].Target != "/wpr-services" || rr.KeptDrafts[1].EntityID.String() == "" {
 		t.Errorf("kept drafts %+v", rr.KeptDrafts)
 	}
 	rd := rowOf("/wpr-old-services")

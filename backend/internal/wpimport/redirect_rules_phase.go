@@ -109,11 +109,12 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 					continue
 				}
 			} else {
-				// A row at the path that this import does not own (active or
-				// not) wins: the rule is kept out of the way, so it holds nothing.
-				if owned, err := r.rowAt(ctx, src); err != nil {
+				// An inactive row this import does not own keeps the rule out of
+				// the way, so nothing answers here and the page is not held. An
+				// active owner row answers, so the page stays held behind it.
+				if off, err := r.inactiveRowAt(ctx, src); err != nil {
 					return err
-				} else if owned {
+				} else if off {
 					continue
 				}
 			}
@@ -156,14 +157,14 @@ func (r *Runner) ruleCanAnswer(site string, rule RedirectRule, src string) bool 
 	return true
 }
 
-// rowAt reports whether any redirect, active or not, has this source path.
-func (r *Runner) rowAt(ctx context.Context, src string) (bool, error) {
+// inactiveRowAt reports whether an inactive redirect has this source path.
+func (r *Runner) inactiveRowAt(ctx context.Context, src string) (bool, error) {
 	list, _, err := r.d.Redirects.ListRedirects(ctx, redirect.RedirectListParams{Search: src, PerPage: 50})
 	if err != nil {
 		return false, err
 	}
 	for _, rd := range list {
-		if rd.SourcePath == src {
+		if rd.SourcePath == src && !rd.IsActive {
 			return true, nil
 		}
 	}
