@@ -1083,7 +1083,7 @@ func newCommentsReportView(c *wpimport.CommentsResult) *commentsReportView {
 }
 
 // extraLineView is one line of an ACF or forms card. Kind is the badge kind.
-type extraLineView struct{ Badge, Kind, Label, Detail string }
+type extraLineView struct{ Badge, Kind, Label, Detail, Edit string }
 
 // extraSectionView is one card of the custom fields and forms report: lines
 // with a status badge, then notes without one.
@@ -1094,25 +1094,31 @@ type extraSectionView struct {
 }
 
 // newExtraSections turns the report sections of a result into card views.
-func newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
+func (a *Admin) newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
 	var out []extraSectionView
 	for _, s := range secs {
 		v := extraSectionView{Title: s.Title, Summary: s.Summary}
 		for _, l := range s.Lines {
+			line := extraLineView{Label: l.Label, Detail: l.Detail}
+			if id, err := uuid.Parse(l.EntityID); err == nil {
+				line.Edit = a.adminPath + "/entities/" + id.String() + "/edit"
+			}
 			switch l.Status {
 			case wpimport.LineMapped:
-				v.Lines = append(v.Lines, extraLineView{"Mapped", "success", l.Label, l.Detail})
+				line.Badge, line.Kind = "Mapped", "success"
 			case wpimport.LineImported:
-				v.Lines = append(v.Lines, extraLineView{"Imported", "success", l.Label, l.Detail})
+				line.Badge, line.Kind = "Imported", "success"
 			case wpimport.LinePartly:
-				v.Lines = append(v.Lines, extraLineView{"Partly", "warning", l.Label, l.Detail})
+				line.Badge, line.Kind = "Partly", "warning"
 			case wpimport.LineReplaced:
-				v.Lines = append(v.Lines, extraLineView{"Replaced", "success", l.Label, l.Detail})
+				line.Badge, line.Kind = "Replaced", "success"
 			case wpimport.LineSkipped:
-				v.Lines = append(v.Lines, extraLineView{"Skipped", "neutral", l.Label, l.Detail})
+				line.Badge, line.Kind = "Skipped", "neutral"
 			default:
 				v.Notes = append(v.Notes, l.Detail)
+				continue
 			}
+			v.Lines = append(v.Lines, line)
 		}
 		out = append(out, v)
 	}
@@ -1191,10 +1197,10 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			d.Comments = newCommentsReportView(res.Comments)
 		}
 		if secs := wpimport.ReportSections(res); secs != nil {
-			d.Extra, d.ExtraHeadline = newExtraSections(secs), wpimport.Headline(res)
+			d.Extra, d.ExtraHeadline = a.newExtraSections(secs), wpimport.Headline(res)
 		}
 		if sec := wpimport.DesignSection(res); sec != nil {
-			d.Design = &newExtraSections([]wpimport.ReportSection{*sec})[0]
+			d.Design = &a.newExtraSections([]wpimport.ReportSection{*sec})[0]
 			if run.Status == importjob.StatusCompleted {
 				d.LookURL = a.runURL(run.ID) + "/look"
 			}

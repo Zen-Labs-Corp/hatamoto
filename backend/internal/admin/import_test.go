@@ -217,6 +217,18 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	}
 	formsScanned.Report = &formsRep
 	f.runs[formsScanned.ID] = &formsScanned
+	// A run that imported redirect rules and kept one page as a draft.
+	redirDone := *f.runs[ids["done"]]
+	redirDone.ID = uuid.MustParse("00000000-0000-4000-8000-00000000000c")
+	redirRes := *redirDone.Result
+	redirRes.RunNumber = 3
+	redirRes.RedirectRules = &wpimport.RedirectRulesResult{Added: 42, Updated: 3, Unchanged: 120,
+		ByOrigin: map[string]int{"Redirection file": 165, wpimport.OriginOldSite: 3},
+		Skipped: []wpimport.RedirectSkip{{Source: "^/blog/(.*)$", Reason: "regex rule"}, {Source: "/gone", Reason: "410 action"},
+			{Source: "/search", Reason: "query match"}, {Source: "/contact-us", Reason: wpimport.KeptOwner}, {Source: "/old", Reason: wpimport.KeptOwner}},
+		KeptDrafts: []wpimport.KeptDraft{{Path: "/old-services", Target: "/services", EntityID: uuid.MustParse("00000000-0000-4000-8000-0000000000d1")}},
+		Probe:      &wpimport.ProbeResult{Checked: 61, Added: 3, Unreachable: 2}}
+	redirDone.Result = &redirRes
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -232,6 +244,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"report-failed", "/admin/settings/import/wordpress/" + ids["failed"].String()},
 		{"report-interrupted", "/admin/settings/import/wordpress/" + ids["interrupted"].String()},
 		{"report-acf", "/admin/settings/import/wordpress/" + acfDone.ID.String()},
+		{"report-redirects", "/admin/settings/import/wordpress/" + redirDone.ID.String()},
 	}
 	for _, p := range pages {
 		if p.name == "report-existing" {
@@ -239,6 +252,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		}
 		if p.name == "report-acf" {
 			f.runs[acfDone.ID] = &acfDone
+		}
+		if p.name == "report-redirects" {
+			f.runs[redirDone.ID] = &redirDone
 		}
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
 		if rec.Code != 200 {
