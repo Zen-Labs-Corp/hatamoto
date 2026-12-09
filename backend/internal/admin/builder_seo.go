@@ -123,7 +123,7 @@ func (a *Admin) builderPanel(e *entity.Entity, sc *entity.EntitySchema, in seoIn
 // builder has no focus-keyword or llms.txt field, so those checks are left out.
 func (a *Admin) builderSEOInput(r *http.Request, e *entity.Entity, sc *entity.EntitySchema, f seoForm, content, name string) seoInput {
 	in := seoInput{
-		Title: cmp.Or(strings.TrimSpace(name), e.Name), MetaTitle: f.Title, MetaDescription: f.Description, Slug: e.Slug, Canonical: f.Canonical,
+		Title: cmp.Or(strings.TrimSpace(name), e.Name), MetaTitle: f.Title, MetaTitleExact: f.TitleExact, MetaDescription: f.Description, Slug: e.Slug, Canonical: f.Canonical,
 		Excerpt: str(attrsMap(e.Attributes), "excerpt"), Content: content, Published: e.Status == entity.StatusPublished,
 		Mode: ModeBody, NoKeyword: true, NoLLMs: true,
 		OGTitle: f.OGTitle, OGDescription: f.OGDescription, OGImage: f.OGImage, Social: true,

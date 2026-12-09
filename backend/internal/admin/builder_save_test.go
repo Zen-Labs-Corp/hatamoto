@@ -390,6 +390,28 @@ func TestBuilderSaveSEOEmptyDeletesAndNoIndexOff(t *testing.T) {
 	}
 }
 
+func TestBuilderSaveSEOTitleExact(t *testing.T) {
+	t.Parallel()
+
+	r := newSaveRig(t)
+	r.page.Attributes = jsontext.Value(seoStored)
+	if code, out := r.save(t, r.page, saveBody(1, saveDoc, "save", `,"seo":{"title":"About","title_exact":true}`)); code != 200 || !out.OK {
+		t.Fatalf("save: %d %+v", code, out)
+	}
+	if m := attrsOf(t, *r.rec.inputs[0].Attributes); string(m["meta_title_exact"]) != `true` {
+		t.Errorf("meta_title_exact = %s", m["meta_title_exact"])
+	}
+
+	r = newSaveRig(t)
+	r.page.Attributes = jsontext.Value(strings.Replace(seoStored, `"meta_title":"Old"`, `"meta_title":"Old","meta_title_exact":true`, 1))
+	if code, out := r.save(t, r.page, saveBody(1, saveDoc, "save", `,"seo":{"title":"Old","title_exact":false}`)); code != 200 || !out.OK {
+		t.Fatalf("save: %d %+v", code, out)
+	}
+	if m := attrsOf(t, *r.rec.inputs[0].Attributes); m["meta_title_exact"] != nil {
+		t.Errorf("flag kept when off: %s", m["meta_title_exact"])
+	}
+}
+
 func TestBuilderSaveSEOStaleVersionWritesNothing(t *testing.T) {
 	t.Parallel()
 

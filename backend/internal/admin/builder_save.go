@@ -47,6 +47,8 @@ type builderSEO struct {
 	OGTitle       string `json:"og_title"`
 	OGDescription string `json:"og_description"`
 	NoIndex       bool   `json:"no_index"`
+	// TitleExact keeps the title free of the site-name suffix.
+	TitleExact bool `json:"title_exact"`
 }
 
 // Caps of the SEO values, as the term SEO fields have them.
@@ -108,7 +110,7 @@ func patchSEOAttrs(in *entity.UpdateEntityInput, s builderSEO) error {
 		}
 	}
 	seoForm{Title: s.Title, Description: s.Description, Canonical: s.Canonical, OGImage: s.OGImage,
-		OGTitle: s.OGTitle, OGDescription: s.OGDescription, NoIndex: s.NoIndex}.merge(work)
+		OGTitle: s.OGTitle, OGDescription: s.OGDescription, NoIndex: s.NoIndex, TitleExact: s.TitleExact}.merge(work)
 	for _, k := range touched {
 		v, ok := work[k]
 		if !ok {

@@ -27,8 +27,9 @@ import (
 )
 
 // seoKeys are the entity attributes the SEO panel edits (the keys the public
-// site reads). They are removed from the attribute form so a field is shown once.
-var seoKeys = []string{"meta_title", "meta_description", "canonical_url", "og_image", "og_title", "og_description", "no_index"}
+// site reads; meta_title_exact is the "use this title exactly as written"
+// flag). They are removed from the attribute form so a field is shown once.
+var seoKeys = []string{"meta_title", "meta_description", "canonical_url", "og_image", "og_title", "og_description", "no_index", "meta_title_exact"}
 
 const (
 	attrPrefix     = "attr."
@@ -61,6 +62,8 @@ type seoForm struct {
 	Title, Description, Canonical, OGImage string
 	OGTitle, OGDescription                 string
 	NoIndex                                bool
+	// TitleExact: Title is the whole <title>, no site suffix. Stored only with a title.
+	TitleExact bool
 	// SchemaType and CustomJSONLD are written by mergeSchema, not merge.
 	SchemaType, CustomJSONLD string
 	// JSONLDWebPage and JSONLDBreadcrumb are the tri-state node switches
@@ -345,7 +348,7 @@ func dropNoIndexRobots(m map[string]any) {
 func seoFrom(m map[string]any) seoForm {
 	f := seopanel.FromAttrs(m)
 	return seoForm{Title: f.Title, Description: f.Description, Canonical: f.Canonical, OGImage: f.OGImage,
-		OGTitle: f.OGTitle, OGDescription: f.OGDescription, NoIndex: f.NoIndex,
+		OGTitle: f.OGTitle, OGDescription: f.OGDescription, NoIndex: f.NoIndex, TitleExact: f.TitleExact,
 		SchemaType: f.SchemaType, CustomJSONLD: f.CustomJSONLD, HideFromSitemap: f.HideFromSitemap,
 		JSONLDWebPage: str(m, "jsonld_webpage"), JSONLDBreadcrumb: str(m, "jsonld_breadcrumb"),
 		BreadcrumbTitle: f.BreadcrumbTitle, PrimaryTerm: f.PrimaryTerm,
@@ -532,6 +535,11 @@ func (s seoForm) merge(m map[string]any) {
 		}
 	}
 	set("meta_title", s.Title)
+	if s.TitleExact && strings.TrimSpace(s.Title) != "" {
+		m["meta_title_exact"] = true
+	} else {
+		delete(m, "meta_title_exact")
+	}
 	set("meta_description", s.Description)
 	set("canonical_url", s.Canonical)
 	set("og_image", s.OGImage)
@@ -548,7 +556,7 @@ func (s seoForm) merge(m map[string]any) {
 func seoFromForm(r *http.Request) seoForm {
 	return seoForm{Title: r.PostFormValue("seo_title"), Description: r.PostFormValue("seo_description"), Canonical: r.PostFormValue("seo_canonical"),
 		OGImage: r.PostFormValue("seo_og_image"),
-		OGTitle: r.PostFormValue("seo_og_title"), OGDescription: r.PostFormValue("seo_og_description"), NoIndex: r.PostFormValue("seo_noindex") == "true",
+		OGTitle: r.PostFormValue("seo_og_title"), OGDescription: r.PostFormValue("seo_og_description"), NoIndex: r.PostFormValue("seo_noindex") == "true", TitleExact: r.PostFormValue("seo_title_exact") == "true",
 		SchemaType: r.PostFormValue("seo_schema_type"), CustomJSONLD: r.PostFormValue("seo_custom_jsonld"),
 		JSONLDWebPage: r.PostFormValue("seo_jsonld_webpage"), JSONLDBreadcrumb: r.PostFormValue("seo_jsonld_breadcrumb"),
 		HideFromSitemap: r.PostFormValue("seo_hide_sitemap") == "true",
@@ -844,7 +852,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 // only. e is nil on a new entity.
 func (a *Admin) entityPanel(r *http.Request, e *entity.Entity, sc *entity.EntitySchema, f *entityForm, attrs map[string]any) seoPanel {
 	in := seoInput{
-		Title: f.Name, MetaTitle: f.SEO.Title, MetaDescription: f.SEO.Description, Slug: f.Slug, Excerpt: str(attrs, "excerpt"),
+		Title: f.Name, MetaTitle: f.SEO.Title, MetaTitleExact: f.SEO.TitleExact, MetaDescription: f.SEO.Description, Slug: f.Slug, Excerpt: str(attrs, "excerpt"),
 		Canonical: f.SEO.Canonical, Published: f.Status == string(entity.StatusPublished), Mode: ModeMetaOnly, NoKeyword: true, NoLLMs: true,
 		OGTitle: f.SEO.OGTitle, OGDescription: f.SEO.OGDescription, OGImage: f.SEO.OGImage, Social: true,
 		SchemaType: f.SEO.SchemaType, CustomJSONLD: f.SEO.CustomJSONLD,
@@ -1108,7 +1116,7 @@ func (a *Admin) validateEntityForm(r *http.Request, p *posted, sc *entity.Entity
 					f.Errors["seo_og_title"] = msgs[0]
 				case "og_description":
 					f.Errors["seo_og_description"] = msgs[0]
-				case "no_index", "schema_type", "custom_jsonld", "jsonld_webpage", "jsonld_breadcrumb", "breadcrumb_title", "primary_term":
+				case "no_index", "meta_title_exact", "schema_type", "custom_jsonld", "jsonld_webpage", "jsonld_breadcrumb", "breadcrumb_title", "primary_term":
 				default:
 					if _, dup := p.errs[path]; !dup {
 						p.errs[path] = msgs
