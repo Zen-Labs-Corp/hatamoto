@@ -31,11 +31,11 @@ func menuLocations(menus []Menu) []menuPlace {
 			out[i].Location = loc
 		}
 	}
-	tier := make([]int, len(menus)) // 2 exact, 1 partial, 0 not a header candidate
+	tier := make([]int, len(menus)) // 3 explicit location, 2 exact, 1 partial, 0 not a header candidate
 	for i, m := range menus {
 		probe := strings.ToLower(m.Location + " " + m.Slug + " " + m.Name)
 		switch {
-		case hasWord(probe, "mobile"):
+		case hasWord(m.Slug+" "+m.Name, "mobile"):
 			out[i].Why = "mobile menu"
 		case strings.Contains(probe, "footer"):
 			give(i, menu.LocationFooter)
@@ -54,6 +54,11 @@ func menuLocations(menus []Menu) []menuPlace {
 	if len(menus) > 0 && tier[best] > 0 {
 		give(best, menu.LocationHeader)
 	}
+	for i, m := range menus { // a mobile location keeps a menu off the header only
+		if out[i].Location == "" && hasWord(m.Location, "mobile") {
+			out[i].Why = "mobile menu"
+		}
+	}
 	return out
 }
 
@@ -63,21 +68,33 @@ func normMenuName(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// headerTier is 2 when a name, slug or location of m is an exact header name,
-// 1 when one of their words is primary, main, header, top or desktop, else 0.
+// headerTier is 3 when the explicit WordPress location of m (REST source) is a
+// header one, 2 when a name or slug is an exact header name, 1 when one of
+// their words is primary, main, header, top or desktop, else 0. A mobile
+// location is no header evidence.
 func headerTier(m Menu) int {
-	for _, s := range []string{m.Location, m.Slug, m.Name} {
+	if !hasWord(m.Location, "mobile") && (exactHeader[normMenuName(m.Location)] || hasHeaderWord(m.Location)) {
+		return 3
+	}
+	for _, s := range []string{m.Slug, m.Name} {
 		if exactHeader[normMenuName(s)] {
 			return 2
 		}
 	}
-	for _, w := range words(m.Location + " " + m.Slug + " " + m.Name) {
-		switch w {
-		case "primary", "main", "header", "top", "desktop":
-			return 1
-		}
+	if hasHeaderWord(m.Slug + " " + m.Name) {
+		return 1
 	}
 	return 0
+}
+
+func hasHeaderWord(s string) bool {
+	for _, w := range words(s) {
+		switch w {
+		case "primary", "main", "header", "top", "desktop":
+			return true
+		}
+	}
+	return false
 }
 
 // words splits s into lowercase letter and digit runs.
