@@ -1,0 +1,4 @@
+source,target,regex,code
+/min-a,/min-b,0,301
+/min-c,https://www.example.com/c,0,307
+/min-d,/min-e,1,301
