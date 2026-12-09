@@ -386,3 +386,13 @@ func TestConvertWPBakeryBracketEscapes(t *testing.T) {
 		t.Errorf("html = %q", c.HTML)
 	}
 }
+
+func TestWPBakeryConvertedClosersNotRemoved(t *testing.T) {
+	c := Convert(`[vc_row][vc_column][vc_custom_heading text="Hi"][/vc_custom_heading][vc_btn title="Go" link="url:%2Fx%2F"][/vc_btn][vc_foo][/vc_foo][/vc_column][/vc_row]`, true)
+	if want := []string{"vc_foo"}; !reflect.DeepEqual(c.Shortcodes, want) {
+		t.Errorf("removed = %v, want %v", c.Shortcodes, want)
+	}
+	if want := []string{"vc_btn", "vc_custom_heading"}; !reflect.DeepEqual(c.ShortcodesConverted, want) {
+		t.Errorf("converted = %v, want %v", c.ShortcodesConverted, want)
+	}
+}

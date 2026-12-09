@@ -19,7 +19,9 @@ import (
 type Converted struct {
 	HTML       string
 	Shortcodes []string // names of shortcodes found (and removed)
-	Forms      []string // form plugins whose markup or shortcode was removed
+	// ShortcodesConverted lists the WPBakery shortcodes converted to HTML (sorted, unique).
+	ShortcodesConverted []string
+	Forms               []string // form plugins whose markup or shortcode was removed
 	// FormsImported counts the form shortcodes and rendered form wrappers replaced by an imported form (WithForms).
 	FormsImported int
 	// FormRefs lists the id-map key (as "cf7:7") of every form replaced, one per replacement.
