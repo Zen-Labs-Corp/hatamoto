@@ -802,7 +802,7 @@ func (p *sitemapPlan) rowURLs(g *sitemapGroup, urls []URL) []URL {
 	if g.archive != "" && !sectionPaths[g.archive] && len(g.rows) > 0 &&
 		!p.in.SEO.NoIndexView(string(seo.KindArchive), g.archiveSchema, "") &&
 		!p.sitemapSettings().ExcludedPath(g.archive) {
-		loc := base + g.archive
+		loc := base + p.in.Snap.Public(g.archive)
 		prio, cf := p.stats(sitemapIndexPriority, sitemapIndexChangeFreq)
 		lastMod := g.archiveMod
 		if lastMod == "" {
@@ -815,7 +815,7 @@ func (p *sitemapPlan) rowURLs(g *sitemapGroup, urls []URL) []URL {
 			if r.section != pass {
 				continue
 			}
-			loc := base + r.path
+			loc := base + p.in.Snap.Public(r.path)
 			prio, cf := p.stats(r.priority, r.changeFreq)
 			urls = append(urls, URL{Loc: loc, LastMod: p.entryDate(r.e), ChangeFreq: cf, Priority: prio, Links: p.alternates(r.e), Images: imageRefs(r.images)})
 		}
@@ -841,7 +841,7 @@ func (p *sitemapPlan) alternates(e *entity.SitemapEntry) []HrefLang {
 			if c.locale != tag {
 				continue
 			}
-			href := p.in.BaseURL + c.path
+			href := p.in.BaseURL + p.in.Snap.Public(c.path)
 			out = append(out, HrefLang{Rel: "alternate", HrefLang: tag, Href: href})
 			alts = append(alts, render.Alternate{Locale: tag, Href: href, Default: tag == set.Default()})
 			break
