@@ -1,0 +1,226 @@
+//go:build integration
+
+package wpimport
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"hatamoto.dev/core/internal/config"
+	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/redirect"
+)
+
+const redirectRulesWXR = `<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wp="http://wordpress.org/export/1.2/">
+<channel>
+ <title>Rules</title><link>https://wpr.example.test</link><language>en</language>
+ <wp:base_site_url>https://wpr.example.test</wp:base_site_url>
+ <item><title>Old services</title><link>https://wpr.example.test/wpr-old-services/</link><wp:post_id>1</wp:post_id><wp:post_name>wpr-old-services</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+ <item><title>Services</title><link>https://wpr.example.test/wpr-services/</link><wp:post_id>2</wp:post_id><wp:post_name>wpr-services</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+</channel></rss>`
+
+// A redirect rule that shadows a page keeps the page a draft, a re-run changes
+// nothing, and rules the owner wrote, edited or deleted are never touched.
+func TestRedirectRules_Integration(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	db, err := database.New(ctx, config.DatabaseConfig{URL: dsn, MaxConnections: 4, MinConnections: 1, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	d := NewDeps(db, DepsConfig{MediaDir: t.TempDir()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	t.Cleanup(d.Close)
+	pool := db.Pool()
+
+	if tag, err := pool.Exec(ctx, `INSERT INTO hatamoto_site_config (company_name) VALUES ('wpr test') ON CONFLICT DO NOTHING`); err != nil {
+		t.Fatal(err)
+	} else if tag.RowsAffected() == 1 {
+		t.Cleanup(func() { _, _ = pool.Exec(ctx, `DELETE FROM hatamoto_site_config WHERE company_name = 'wpr test'`) })
+	}
+
+	const host = "wpr.example.test"
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM hatamoto_entities WHERE metadata->>'import_key' LIKE 'wp:`+host+`:%'`)
+		_, _ = pool.Exec(ctx, `DELETE FROM hatamoto_import_map WHERE source = $1`, NewStore(pool, "https://"+host).Ref())
+		_, _ = pool.Exec(ctx, `DELETE FROM hatamoto_redirects WHERE source_path LIKE '/wpr-%'`)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	dump, err := ParseWXR(strings.NewReader(redirectRulesWXR), WXROptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := &RedirectsFile{Rules: []RedirectRule{
+		{Source: "/wpr-old-services", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
+		{Source: "/wpr-off", Target: "/wpr-services", Code: 302, Enabled: false, Origin: OriginRedirection},
+		{Source: "/wpr-mine", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
+	}}
+
+	// An owner rule that exists before the first run.
+	if _, err := d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: "/wpr-mine", TargetURL: "/wpr-elsewhere", StatusCode: 301}); err != nil {
+		t.Fatal(err)
+	}
+
+	// run is one import over the phases that matter, without the settings step:
+	// the shared test database keeps its own title, tagline and language.
+	run := func(opts Options) *Result {
+		t.Helper()
+		r, err := NewRunner(d, NewStore(pool, "https://"+host), dump, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.run, err = r.st.StartRun(ctx, RunRunning, nil); err != nil {
+			t.Fatal(err)
+		}
+		r.state = &SiteState{Mode: ModeExisting}
+		for _, step := range []func(context.Context) error{r.prepareSchemas, r.importTerms, r.prepareRedirectRules, r.contentStep, r.linksStep, r.importRedirects, r.importRedirectRules} {
+			if err := step(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if r.res.Failed != 0 || len(r.res.Errors) > 0 {
+			t.Fatalf("failed=%d errors=%+v", r.res.Failed, r.res.Errors)
+		}
+		return r.res
+	}
+	count := func() int {
+		t.Helper()
+		var n int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_redirects WHERE source_path LIKE '/wpr-%'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	status := func(wpID string) string {
+		t.Helper()
+		var s string
+		if err := pool.QueryRow(ctx, `SELECT status FROM hatamoto_entities WHERE metadata->>'import_key' LIKE 'wp:`+host+`:%' AND metadata->'wordpress'->>'id' = $1`, wpID).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	rowOf := func(src string) *redirect.Redirect {
+		t.Helper()
+		var rd *redirect.Redirect
+		list, _, err := d.Redirects.ListRedirects(ctx, redirect.RedirectListParams{Search: src, PerPage: 50})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range list {
+			if x.SourcePath == src {
+				rd = x
+			}
+		}
+		return rd
+	}
+	rules := func(res *Result) *RedirectRulesResult {
+		t.Helper()
+		if res.RedirectRules == nil {
+			t.Fatal("no redirect rules result")
+		}
+		return res.RedirectRules
+	}
+	skipReasons := func(rr *RedirectRulesResult) map[string]int {
+		m := map[string]int{}
+		for _, s := range rr.Skipped {
+			m[s.Reason]++
+		}
+		return m
+	}
+
+	// Run 1: two rules written, the owner's kept, the shadowed page held back.
+	rr := rules(run(Options{RedirectsFile: file}))
+	if rr.Added != 2 || rr.Unchanged != 0 || skipReasons(rr)[KeptOwner] != 1 {
+		t.Fatalf("run 1: %+v", rr)
+	}
+	var tagged int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_redirects WHERE source_path IN ('/wpr-old-services','/wpr-off') AND source_tag = 'wp-import'`).Scan(&tagged)
+	if tagged != 2 {
+		t.Errorf("%d rows tagged wp-import, want 2", tagged)
+	}
+	if rd := rowOf("/wpr-off"); rd == nil || rd.IsActive || rd.StatusCode != 302 {
+		t.Errorf("/wpr-off = %+v, want inactive 302", rd)
+	}
+	if rd := rowOf("/wpr-mine"); rd == nil || rd.TargetURL != "/wpr-elsewhere" {
+		t.Errorf("owner rule changed: %+v", rd)
+	}
+	if got := status("1"); got != "draft" {
+		t.Errorf("shadowed page status %q, want draft", got)
+	}
+	if got := status("2"); got != "published" {
+		t.Errorf("other page status %q, want published", got)
+	}
+	if len(rr.KeptDrafts) != 1 || rr.KeptDrafts[0].Path != "/wpr-old-services" || rr.KeptDrafts[0].Target != "/wpr-services" || rr.KeptDrafts[0].EntityID.String() == "" {
+		t.Errorf("kept drafts %+v", rr.KeptDrafts)
+	}
+	rd := rowOf("/wpr-old-services")
+	if rd == nil || rd.TargetURL != "/wpr-services" || rd.StatusCode != 301 || !rd.IsActive {
+		t.Fatalf("/wpr-old-services = %+v", rd)
+	}
+	if hit := d.Redirects.Peek(ctx, "/wpr-old-services"); hit == nil || hit.TargetURL != "/wpr-services" || hit.StatusCode != 301 {
+		t.Errorf("lookup of the old path = %+v", hit)
+	}
+	rows := count()
+
+	// Run 2: nothing to do, and the page stays a draft.
+	rr = rules(run(Options{RedirectsFile: file}))
+	if rr.Added != 0 || rr.Updated != 0 || rr.Unchanged != 2 || count() != rows {
+		t.Fatalf("run 2: %+v rows %d, want %d", rr, count(), rows)
+	}
+	if got := status("1"); got != "draft" {
+		t.Errorf("page status after re-run %q, want draft", got)
+	}
+
+	// Run 3: the owner edits one rule and deletes another; neither comes back.
+	off, old := rowOf("/wpr-off"), rowOf("/wpr-old-services")
+	edited := "/wpr-edited"
+	if _, err := d.Redirects.UpdateRedirect(ctx, off.ID, &redirect.UpdateRedirectInput{TargetURL: &edited}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Redirects.DeleteRedirect(ctx, old.ID); err != nil {
+		t.Fatal(err)
+	}
+	rr = rules(run(Options{RedirectsFile: file}))
+	reasons := skipReasons(rr)
+	if rr.Added != 0 || rr.Updated != 0 || reasons[KeptEdited] != 1 || reasons[KeptDeleted] != 1 {
+		t.Fatalf("run 3: %+v", rr)
+	}
+	if rd := rowOf("/wpr-off"); rd == nil || rd.TargetURL != edited {
+		t.Errorf("edited rule overwritten: %+v", rd)
+	}
+	if rowOf("/wpr-old-services") != nil {
+		t.Error("deleted rule was recreated")
+	}
+	// The deleted rule no longer holds the page, so the page goes live again.
+	if got := status("1"); got != "published" {
+		t.Errorf("page status after the rule was deleted %q, want published", got)
+	}
+
+	// Run 4: a resume without the file keeps holding for an active import row.
+	if _, err := d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: "/wpr-held", TargetURL: "/wpr-services", StatusCode: 301, SourceTag: redirect.ImportTag}); err != nil {
+		t.Fatal(err)
+	}
+	var heldID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM hatamoto_redirects WHERE source_path = '/wpr-held'`).Scan(&heldID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO hatamoto_import_map (source, kind, source_id, target_id, hash) VALUES ($1, $2, '/wpr-old-services', $3::uuid, 'x')
+		ON CONFLICT (source, kind, source_id) DO UPDATE SET target_id = EXCLUDED.target_id`, NewStore(pool, "https://"+host).Ref(), KindRedirectRule, heldID); err != nil {
+		t.Fatal(err)
+	}
+	run(Options{})
+	if got := status("1"); got != "draft" {
+		t.Errorf("page status on a run without the file %q, want draft", got)
+	}
+}
