@@ -458,6 +458,25 @@ func (r *Runner) pathOfEntity(ctx context.Context, snap *entity.URLSnapshot, ent
 	return snap.EntityPath(ent, ancestors)
 }
 
+// maxProbeURLs caps how many unresolved links the old site is asked about.
+const maxProbeURLs = 500
+
+// noteUnresolved remembers unresolved link paths, deduplicated by normalised
+// path, in discovery order, up to maxProbeURLs.
+func (r *Runner) noteUnresolved(paths []string) {
+	for _, p := range paths {
+		n := normPath(p)
+		if _, seen := r.unresolvedLinks[n]; seen || len(r.unresolvedOrder) >= maxProbeURLs {
+			continue
+		}
+		if r.unresolvedLinks == nil {
+			r.unresolvedLinks = map[string]struct{}{}
+		}
+		r.unresolvedLinks[n] = struct{}{}
+		r.unresolvedOrder = append(r.unresolvedOrder, n)
+	}
+}
+
 // rewriteLinks computes each entity's new path, then redoes the bodies that
 // link to other pages so those links point at entities (data-entity-id).
 func (r *Runner) rewriteLinks(ctx context.Context) error {
@@ -487,6 +506,7 @@ func (r *Runner) rewriteLinks(ctx context.Context) error {
 			continue
 		}
 		r.res.LinksRewritten += st.LinksRewritten
+		r.noteUnresolved(st.UnresolvedLinks)
 		ii.Slug = info.ent.Slug // a slug retry must keep its suffix
 		batch, src = append(batch, ii), append(src, info.item)
 	}

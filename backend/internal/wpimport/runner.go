@@ -219,6 +219,10 @@ type Runner struct {
 	heldPaths map[string]string
 	// keptDrafts maps the id of a page forced to draft to its held path.
 	keptDrafts map[string]string
+	// unresolvedLinks/unresolvedOrder are the internal link paths that resolved
+	// to nothing (rewriteLinks); the probe step asks the old site about them.
+	unresolvedLinks map[string]struct{}
+	unresolvedOrder []string
 	// live caches livePaths for the rules step.
 	live map[string]uuid.UUID
 }
