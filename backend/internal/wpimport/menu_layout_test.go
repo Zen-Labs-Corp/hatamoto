@@ -14,6 +14,8 @@ func TestQuadMenuLayout(t *testing.T) {
 		{``, ""},
 		{`a:9:{s:8:"quadmenu";s:6:"column";`, "column"},
 		{`garbage`, ""},
+		// a valid array without the key is not rescued by a pair inside another value
+		{`a:1:{s:4:"note";s:23:"` + `"quadmenu";s:6:"column"` + `";}`, ""},
 	} {
 		if got := quadMenuLayout(c.in); got != c.want {
 			t.Errorf("quadMenuLayout(%q) = %q, want %q", c.in, got, c.want)

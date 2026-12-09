@@ -9,12 +9,13 @@ func quadMenuLayout(meta string) string {
 		return ""
 	}
 	kind := ""
+	parsed := false
 	if strings.HasPrefix(meta, "a:") {
 		if v, err := phpUnserialize(meta); err == nil {
-			kind = phpText(v, "quadmenu")
+			kind, parsed = phpText(v, "quadmenu"), true
 		}
 	}
-	if kind == "" { // malformed array: match the serialised pair itself
+	if !parsed { // malformed array: match the serialised pair itself
 		for _, k := range []string{"column", "widget"} {
 			if strings.Contains(meta, `"quadmenu";s:6:"`+k+`"`) {
 				kind = k
