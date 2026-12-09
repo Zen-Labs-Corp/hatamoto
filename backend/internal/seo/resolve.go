@@ -33,6 +33,8 @@ type Input struct {
 	// since a stored value can equal the entry name.
 	HandTitle, HandDescription string
 	TitleSet, DescriptionSet   bool
+	// TitleExact: the hand title is the whole <title>, no site suffix.
+	TitleExact bool
 }
 
 // Result is the resolved head text. An empty Description means no opinion: the
@@ -97,7 +99,9 @@ func Resolve(s *Settings, in Input) Result {
 	}
 
 	var r Result
-	if in.TitleSet {
+	if in.TitleSet && in.TitleExact {
+		r.Title = in.HandTitle
+	} else if in.TitleSet {
 		r.Title = TitleWithSite(in.HandTitle, v.SiteName, sep)
 	} else {
 		r.Title = expandTitle(titleTemplate(s, in), v, sep)

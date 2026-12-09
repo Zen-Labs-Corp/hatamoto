@@ -91,6 +91,8 @@ func TestResolveTemplates(t *testing.T) {
 		{"date archive", Input{Kind: KindDate, Vars: v}, Result{"Archive: May", ""}},
 		{"not found", Input{Kind: KindNotFound, Vars: v}, Result{"Lost - Site", ""}},
 		{"hand title keeps itself and gets the suffix", Input{Kind: KindSingle, SchemaSlug: "doc", Vars: v, HandTitle: "Mine", TitleSet: true}, Result{"Mine - Site", "Install on Site"}},
+		{"exact hand title gets no suffix", Input{Kind: KindSingle, SchemaSlug: "doc", Vars: v, HandTitle: "About Our Team", TitleSet: true, TitleExact: true}, Result{"About Our Team", "Install on Site"}},
+		{"exact without a hand title is ignored", Input{Kind: KindSingle, SchemaSlug: "doc", Vars: v, TitleExact: true}, Result{"Install - Docs", "Install on Site"}},
 		{"hand title already suffixed", Input{Kind: KindSingle, SchemaSlug: "doc", Vars: v, HandTitle: "Mine | Site", TitleSet: true}, Result{"Mine | Site", "Install on Site"}},
 		{"hand description wins", Input{Kind: KindSingle, SchemaSlug: "doc", Vars: v, HandDescription: "Mine", DescriptionSet: true}, Result{"Install - Docs", "Mine"}},
 	}
