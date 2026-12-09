@@ -44,7 +44,7 @@ const acfSchemaBudget = 60 * 1024
 // acfReservedProps are core properties of the built-in types; an ACF field
 // with such a name gets the prefix "acf_".
 var acfReservedProps = map[string]bool{"content": true, "excerpt": true, "featured_image": true, "meta_title": true,
-	"meta_description": true, "og_image": true, "no_index": true, "seo": true, "tags": true, "author": true, "title": true, "slug": true}
+	"meta_title_exact": true, "meta_description": true, "og_image": true, "no_index": true, "seo": true, "tags": true, "author": true, "title": true, "slug": true}
 
 // acfUnsafeProps are names the schema validator refuses.
 var acfUnsafeProps = map[string]bool{"__proto__": true, "constructor": true, "prototype": true}

@@ -657,7 +657,9 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	default:
 		return SEO{}
 	}
+	rawTitle := s.Title
 	s.Title = expandTemplate(s.Title, site, it)
+	s.TitleExact = s.Title != "" && !titleHasSiteToken(rawTitle)
 	s.Description = expandTemplate(s.Description, site, it)
 	return s
 }

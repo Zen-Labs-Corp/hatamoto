@@ -608,6 +608,7 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 		}()
 	}
 	wg.Wait()
+	markRenderedTitles(d)
 	if failed > 0 {
 		d.Warnings = append(d.Warnings, fmt.Sprintf("SEO data could not be read for %d items", failed))
 	}
