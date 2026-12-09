@@ -396,3 +396,28 @@ func TestWPBakeryConvertedClosersNotRemoved(t *testing.T) {
 		t.Errorf("converted = %v, want %v", c.ShortcodesConverted, want)
 	}
 }
+
+func TestWPBakeryConvertedBookkeeping(t *testing.T) {
+	raw64 := base64.StdEncoding.EncodeToString([]byte("<p>x</p>"))
+	for _, c := range []struct {
+		name, in  string
+		converted []string
+		removed   []string
+	}{
+		{"icon and space are layout", `[vc_icon type="fontawesome"][/vc_icon][vc_empty_space height="20px"]`, nil, nil},
+		{"gmaps bad link", `[vc_gmaps link="not a map"]`, nil, nil},
+		{"gmaps good link", `[vc_gmaps link="` + base64.StdEncoding.EncodeToString([]byte("https://www.google.com/maps/embed?pb=abc")) + `"]`, []string{"vc_gmaps"}, nil},
+		{"raw html unclosed", `[vc_raw_html]` + raw64, nil, nil},
+		{"raw html too large", `[vc_raw_html]` + base64.StdEncoding.EncodeToString([]byte(strings.Repeat("a", maxRawHTMLDecoded+1))) + `[/vc_raw_html]`, nil, nil},
+		{"raw html unreadable", `[vc_raw_html]!!![/vc_raw_html]`, nil, nil},
+		{"raw html converts", `[vc_raw_html]` + raw64 + `[/vc_raw_html]`, []string{"vc_raw_html"}, nil},
+		{"orphan closer is removed", `[/vc_foo]`, nil, []string{"vc_foo"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := Convert(c.in, true)
+			if !reflect.DeepEqual(got.ShortcodesConverted, c.converted) || !reflect.DeepEqual(got.Shortcodes, c.removed) {
+				t.Errorf("converted %v removed %v, want %v / %v (dropped %v)", got.ShortcodesConverted, got.Shortcodes, c.converted, c.removed, got.Dropped)
+			}
+		})
+	}
+}

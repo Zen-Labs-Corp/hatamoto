@@ -208,8 +208,9 @@ func vcAttrs(span string) map[string]string {
 	return out
 }
 
-// vcConvertedLeaf are the content tags wpbakery() turns into HTML; keep in step
-// with its switch. Their closing tags are dropped silently, never "removed".
+// vcConvertedLeaf are the leaf tags wpbakery() turns into HTML, or drops as
+// layout (vc_empty_space, vc_icon); keep in step with its switch. Their closing
+// tags are dropped silently, never "removed".
 var vcConvertedLeaf = map[string]bool{
 	"vc_custom_heading": true, "vc_btn": true, "vc_single_image": true, "vc_separator": true,
 	"vc_text_separator": true, "vc_empty_space": true, "vc_icon": true, "vc_gmaps": true, "vc_raw_html": true,
@@ -332,8 +333,7 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 				removed[name] = true
 			}
 		case name == "vc_empty_space" || name == "vc_icon":
-			res.WPBakery++
-			converted[name] = true
+			res.WPBakery++ // dropped layout: neither converted nor removed
 		case name == "vc_separator" || (name == "vc_text_separator" && vcText(vcAttrs(span), "title") == ""):
 			b.WriteString("\n\n<hr>\n\n")
 			res.WPBakery++
