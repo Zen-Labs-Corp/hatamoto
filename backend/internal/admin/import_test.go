@@ -401,7 +401,7 @@ func TestImportPrivateHostOverrideIsNotOnTheWeb(t *testing.T) {
 func TestImportStartOptions(t *testing.T) {
 	g, f, ids := importRig(t)
 	rec := g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token",
-		url.Values{"types": {"post", "page", "bogus"}, "menus": {"1"}, "media": {"1"}, "seo_live": {"1"}, "patterns": {"keep"}}, nil)
+		url.Values{"types": {"post", "page", "bogus"}, "menus": {"1"}, "media": {"1"}, "seo_live": {"1"}, "probe_redirects": {"1"}, "patterns": {"keep"}}, nil)
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("start: %d", rec.Code)
 	}
