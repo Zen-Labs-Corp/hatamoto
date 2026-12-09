@@ -241,6 +241,23 @@ func delAttr(n *xhtml.Node, keys ...string) {
 
 func hasClass(n *xhtml.Node, sub string) bool { return strings.Contains(attr(n, "class"), sub) }
 
+// deviceClasses maps the class tokens a theme puts on a row hidden on one device
+// (Uncode: desktop-hidden, mobile-hidden) to the core hm-hide-* classes the
+// element does not carry yet. Tokens match whole, not as substrings.
+func deviceClasses(class string) string {
+	var add []string
+	have := map[string]bool{}
+	for _, tok := range strings.Fields(class) {
+		have[tok] = true
+	}
+	for _, m := range [...]struct{ from, to string }{{"desktop-hidden", "hm-hide-desktop"}, {"mobile-hidden", "hm-hide-mobile"}} {
+		if have[m.from] && !have[m.to] {
+			add = append(add, m.to)
+		}
+	}
+	return strings.Join(add, " ")
+}
+
 func (c *converter) walk(n *xhtml.Node) {
 	for ch := n.FirstChild; ch != nil; {
 		next := ch.NextSibling
@@ -260,6 +277,10 @@ func (c *converter) visit(n *xhtml.Node) {
 	}
 	if c.form(n) {
 		return
+	}
+	if cls := deviceClasses(attr(n, "class")); cls != "" {
+		setAttr(n, "class", attr(n, "class")+" "+cls)
+		c.res.DeviceRows++
 	}
 	switch n.DataAtom {
 	case atom.Script, atom.Style, atom.Noscript:
