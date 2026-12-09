@@ -93,7 +93,11 @@ func seoHeadWith(ctx context.Context, v *PageView, replaceSiteGraph bool, sg Sit
 	h := headView{}
 
 	rawTitle := firstNonEmpty(v.Page.Title, v.Page.Name, v.Site.Name)
-	h.Title = titleWithSite(rawTitle, v.Site.Name) // "<title> | <site>", like the Next.js title template
+	if v.Page.TitleSet && v.Page.TitleExact {
+		h.Title = rawTitle
+	} else {
+		h.Title = titleWithSite(rawTitle, v.Site.Name) // "<title> | <site>", like the Next.js title template
+	}
 	h.Description = v.Page.Description
 	if v.SEO != nil {
 		applySEOTemplates(&h, v, rawTitle)
@@ -532,6 +536,7 @@ func seoInput(v *PageView, rawTitle string) seo.Input {
 		HandTitle:       v.Page.Title,
 		HandDescription: v.Page.Description,
 		TitleSet:        v.Page.TitleSet,
+		TitleExact:      v.Page.TitleExact,
 		DescriptionSet:  v.Page.DescriptionSet,
 		Vars: seo.Vars{
 			Title:    rawTitle,
@@ -578,7 +583,7 @@ func applySEOTemplates(h *headView, v *PageView, rawTitle string) {
 		return
 	}
 	r := seo.Resolve(v.SEO, in)
-	if !legacy {
+	if !legacy || in.TitleSet && in.TitleExact {
 		h.Title = r.Title
 	}
 	if r.Description != "" {

@@ -813,6 +813,9 @@ type PageMeta struct {
 	// without these flags a written value cannot be told from a fallback; the
 	// SEO templates only fill in values that were not written.
 	TitleSet, DescriptionSet bool
+	// TitleExact says the written meta title is the whole <title>: no
+	// " | Site name" suffix. It only applies together with TitleSet.
+	TitleExact bool
 	// OGTitle and OGDescription are the social title and description an editor
 	// wrote on the entry. They win over the social templates and the meta
 	// description; empty means unset.
