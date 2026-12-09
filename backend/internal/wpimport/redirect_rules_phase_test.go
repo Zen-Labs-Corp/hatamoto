@@ -110,3 +110,17 @@ func TestPrepareRedirectRulesWithoutStoreHoldsNothing(t *testing.T) {
 		t.Fatalf("err %v held %v", err, r.heldPaths)
 	}
 }
+
+func TestMapTargetRefusesEncodedProtocolRelative(t *testing.T) {
+	r, _ := ruleRunner()
+	for _, raw := range []string{
+		"/%2Fevil.example/x",
+		"/%5Cevil.example",
+		"/\u2215evil.example",
+		"https://old.example.test/%2Fevil.example",
+	} {
+		if got, ok := r.mapTarget("en", raw); ok {
+			t.Errorf("mapTarget(%q) = %q; want refused", raw, got)
+		}
+	}
+}

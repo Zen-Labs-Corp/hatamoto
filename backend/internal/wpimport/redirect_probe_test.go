@@ -196,3 +196,18 @@ func TestProbeExternalLocationIsNotImported(t *testing.T) {
 		t.Errorf("written %v, probe %+v", *written, pr)
 	}
 }
+
+func TestProbeRefusesUnsafeMappedTarget(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		http.Redirect(w, q, "/services", http.StatusMovedPermanently)
+	}))
+	defer srv.Close()
+	r, written := probeRunner(srv, "/a")
+	r.oldPaths["/services"].newPath = "/%2Fevil.example"
+	if err := r.probeRedirects(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(*written) != 0 {
+		t.Errorf("unsafe target written: %v", *written)
+	}
+}

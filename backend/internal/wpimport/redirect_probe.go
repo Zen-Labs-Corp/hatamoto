@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/safefetch"
 )
 
@@ -230,7 +231,7 @@ func (r *Runner) addProbedRule(ctx context.Context, site string, o probeOutcome)
 	} else if np, ok := r.termPaths[normPath(loc.Path)]; ok {
 		target = np
 	}
-	if target == "" || normPath(target) == o.path {
+	if target == "" || normPath(target) == o.path || !redirect.SafeLocation(target, true) {
 		return false
 	}
 	rule := RedirectRule{Source: o.path, Target: target, Code: o.code, Enabled: true, Origin: OriginOldSite}

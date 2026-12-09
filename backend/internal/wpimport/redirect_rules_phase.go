@@ -48,6 +48,14 @@ func (r *Runner) ruleSource(raw string) (string, bool) {
 // goes through the imported entities and term paths, an unknown old path is
 // kept as it is, and an address on another host stays absolute.
 func (r *Runner) mapTarget(site, raw string) (string, bool) {
+	t, ok := r.mapTargetRaw(site, raw)
+	if !ok || !redirect.SafeLocation(t, true) {
+		return "", false // e.g. /%2Fevil.example decodes to //evil.example
+	}
+	return t, true
+}
+
+func (r *Runner) mapTargetRaw(site, raw string) (string, bool) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (u.Host == "" && !strings.HasPrefix(u.Path, "/")) {
 		return "", false
