@@ -275,7 +275,7 @@ func (b *builder) process(ctx context.Context, p string) {
 		case b.seeds[urlPath]:
 			b.fail("%s: render %d", p, status)
 		default:
-			b.warn("%s answers %d (broken link on the live site)", p, status)
+			b.warn(brokenLinkWarning, p, status)
 		}
 	default:
 		b.fail("%s: render %d", p, status)
@@ -309,7 +309,7 @@ func (b *builder) listing(ctx context.Context, p, urlPath string, n int) {
 	case status >= 300 && status < 400:
 		b.warn("listing page %s redirects (%d) and is not exported", p, status)
 	case status == http.StatusNotFound || status == http.StatusGone:
-		b.warn("%s answers %d (broken link on the live site)", p, status)
+		b.warn(brokenLinkWarning, p, status)
 	default:
 		b.fail("%s: render %d", p, status)
 	}
@@ -645,3 +645,7 @@ func (b *builder) finish() (Manifest, Report, error) {
 	}
 	return b.manifest, r, err
 }
+
+// brokenLinkWarning is the warning for a link in a page that answers 404 or
+// 410 on the exported site.
+const brokenLinkWarning = "%s answers %d on this site (linked from content)"

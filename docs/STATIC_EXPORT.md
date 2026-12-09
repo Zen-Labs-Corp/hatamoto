@@ -754,8 +754,8 @@ write fails after objects were deleted, the line is `partially updated`. Run
 the export again to finish. A failure before the first upload or delete still
 prints `unchanged`.
 
-A 404 or 410 on a link inside a page is a warning, not an error: it is a broken
-link on the live site. Up to 50 errors are kept.
+A 404 or 410 on a link inside a page is a warning, not an error: the page is missing
+on this site (the CLI prints `<path> answers 404 on this site (linked from content)`). Up to 50 errors are kept.
 
 ## Settings > Hosting
 

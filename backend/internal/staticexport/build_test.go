@@ -537,3 +537,22 @@ func TestBuild_NoHTAccessByDefault(t *testing.T) {
 		t.Fatalf("%s written without the option: %v", HTAccessFile, err)
 	}
 }
+
+func TestBuild_BrokenLinkWarningNamesThisSite(t *testing.T) {
+	f := newFake("/admin", "/", "/blog")
+	f.html("/", `<a href="/old-services/">x</a>`)
+	f.html("/blog", `<a href="/blog?page=2">next</a>`)
+	_, rep, _, err := build(t, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := strings.Join(rep.Warnings, "\n")
+	for _, want := range []string{"/old-services/ answers 404 on this site (linked from content)", "/blog?page=2 answers 404 on this site (linked from content)"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("missing %q in %v", want, rep.Warnings)
+		}
+	}
+	if strings.Contains(all, "live site") {
+		t.Errorf("warnings still say live site: %v", rep.Warnings)
+	}
+}
