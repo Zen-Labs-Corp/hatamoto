@@ -14,7 +14,7 @@ import (
 // the "og_" prefix are SEO fields too.
 var structuralKeys = []string{
 	"content", "body", keyDoc, keySections,
-	"meta_title", "meta_description", "canonical_url", "no_index",
+	"meta_title", "meta_title_exact", "meta_description", "canonical_url", "no_index",
 	"schema_type", "custom_jsonld", attrJSONLDWebPage, attrJSONLDBreadcrumb, "hide_from_sitemap", "breadcrumb_title", "primary_term",
 	"seo",
 }

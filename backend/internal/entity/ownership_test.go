@@ -21,6 +21,8 @@ func TestStructuralAttrsChanged(t *testing.T) {
 		{"alias resolved", `{"body":"x"}`, `{"post_content":"x"}`, false},
 		{"body", `{"content":"y"}`, `{"content":"x"}`, true},
 		{"meta title", `{"meta_title":"t"}`, `{}`, true},
+		{"exact title flag", `{"meta_title_exact":true}`, `{}`, true},
+		{"exact title flag false is absent", `{"meta_title_exact":false}`, `{}`, false},
 		{"og key", `{"og_title":"t"}`, `{}`, true},
 		{"no_index", `{"no_index":true}`, `{}`, true},
 		{"seo focus", `{"seo":{"focus_keyword":"k"}}`, `{}`, true},
