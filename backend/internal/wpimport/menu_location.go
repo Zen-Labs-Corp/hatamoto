@@ -35,7 +35,7 @@ func menuLocations(menus []Menu) []menuPlace {
 	for i, m := range menus {
 		probe := strings.ToLower(m.Location + " " + m.Slug + " " + m.Name)
 		switch {
-		case strings.Contains(probe, "mobile"):
+		case hasWord(probe, "mobile"):
 			out[i].Why = "mobile menu"
 		case strings.Contains(probe, "footer"):
 			give(i, menu.LocationFooter)
@@ -71,13 +71,26 @@ func headerTier(m Menu) int {
 			return 2
 		}
 	}
-	probe := strings.ToLower(m.Location + " " + m.Slug + " " + m.Name)
-	words := strings.FieldsFunc(probe, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
-	for _, w := range words {
+	for _, w := range words(m.Location + " " + m.Slug + " " + m.Name) {
 		switch w {
 		case "primary", "main", "header", "top", "desktop":
 			return 1
 		}
 	}
 	return 0
+}
+
+// words splits s into lowercase letter and digit runs.
+func words(s string) []string {
+	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+}
+
+// hasWord reports whether word is one of the words of s.
+func hasWord(s, word string) bool {
+	for _, w := range words(s) {
+		if w == word {
+			return true
+		}
+	}
+	return false
 }

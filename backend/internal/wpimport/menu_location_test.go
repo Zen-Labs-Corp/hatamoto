@@ -24,6 +24,7 @@ func TestMenuLocations(t *testing.T) {
 		{"sidebar", []Menu{m("Sidebar", "sidebar", "")}, []menuPlace{{Location: "sidebar"}}},
 		{"desktop is a header", []Menu{m("Desktop menu", "desktop-menu", "")}, []menuPlace{hdr}},
 		{"desktop and mobile", []Menu{m("Desktop Menu", "desktop-menu", ""), m("Mobile Menu", "mobile-menu", "")}, []menuPlace{hdr, mobile}},
+		{"automobile is not mobile", []Menu{m("Automobile main menu", "automobile-main-menu", "")}, []menuPlace{hdr}},
 		{"rest location", []Menu{m("Menu 1", "menu-1", "primary")}, []menuPlace{hdr}},
 		{"rest mobile location", []Menu{m("Menu 1", "menu-1", "mobile-menu")}, []menuPlace{mobile}},
 		{"empty", nil, []menuPlace{}},
