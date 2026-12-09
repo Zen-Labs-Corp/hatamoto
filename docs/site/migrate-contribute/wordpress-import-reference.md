@@ -80,7 +80,7 @@ A scan lists counts (posts, pages, custom post types, drafts, private items, med
 - Multilingual plugins (WPML, Polylang). Every language is imported and tagged with a locale, but items in a language that is not a public locale of your site stay off the public site, and the import never adds locales itself. Over REST only Polylang is read once per language; WPML over REST is one unfiltered pass and items are tagged only when the response carries their language. A plain WPML export usually carries no language, so its items take the site language. A script-only code such as `zh-hans` is the site language when the site shares its primary language and script (`zh-CN`).
 - Other plugins, listed as unsupported, and every shortcode left in a body.
 
-The report ends with the expected fidelity: the share of items that import without loss, with each medium or low item and the reason. A page builder other than WPBakery makes an item low fidelity; removed shortcodes, forms or embeds, and private or password-protected status, make it medium. A WPBakery item is converted: if layout is its only loss it is a small loss, and if forms, other shortcodes, dropped embeds or images missing from the library come on top, it is low fidelity.
+The report ends with the expected fidelity: the share of items that import without loss, with each medium or low item and the reason. A page builder other than WPBakery makes an item low fidelity; removed shortcodes, forms or embeds, and private or password-protected status, make it medium. A WPBakery item is converted: if layout is its only loss it is a small loss, a row shown on one device only is kept and hidden on the other (the page is listed with its row count), and if forms, other shortcodes, dropped embeds or images missing from the library come on top, it is low fidelity.
 
 ## What is imported
 
@@ -94,7 +94,7 @@ The report ends with the expected fidelity: the share of items that import witho
 | Authors | People (`person` entities), **not public** until the owner switches Public profile on. |
 | Media library | Media, downloaded through the internal-address guard and deduplicated by content hash. Every size variant maps to the original. |
 | Body | The `content` attribute, sanitised by the rich-text policy. |
-| SEO title, description, canonical, noindex, social image | `meta_title`, `meta_description`, `seo.canonical`, `no_index`, `og_image`. |
+| SEO title, description, canonical, noindex, social image | `meta_title`, `meta_title_exact`, `meta_description`, `seo.canonical`, `no_index`, `og_image`. `meta_title_exact` is set when the imported title is the whole page title (its template has no site-name variable, or the rendered title does not contain the old site title); the page then prints it as written, without the site name added. |
 | Menus | Menus with nesting. Pages become entity links. |
 | Private, protected and draft content | Drafts, listed in the report. |
 | Comments (WXR file only) | Status kept (approved, pending, spam, trash), threading from `comment_parent` (deeper than the maximum depth attaches to the deepest allowed reply), original dates, and commenters from name and email with trust capped at *known*. Author website URLs are dropped, IP addresses are stored only as hashes and the user agent is not imported. Bodies become comment text; empty or over-16 KiB comments, comments without a usable email, and pingbacks and trackbacks are skipped and listed or counted. Re-runs skip comments already imported. **Importing never turns comments on.** |
@@ -213,7 +213,7 @@ The application password is sealed (encrypted) in the database so a run can resu
 What is not imported or reproduced:
 
 - One language per install: items in other languages are stored with their locale but are not public, and get no redirects.
-- Page-builder layouts are not reproduced. WPBakery content (headings, images, buttons, raw HTML, map links) is converted; for other builders the text is kept and the page is listed for review.
+- Page-builder layouts are not reproduced. WPBakery content (headings, images, buttons, raw HTML, map links) is converted, and rows shown on one device only stay hidden on the other; for other builders the text is kept and the page is listed for review.
 - Forms are not converted; recreate them with Hatamoto forms.
 - WooCommerce orders and coupons are not imported, and comments come from a WXR file only. Products and event posts are ordinary custom types: they come across as plain pages (text and images, no prices, cart, stock or event dates logic).
 - Sites with plain permalinks (`?p=12`) import, but their old URLs are audited from the sitemap only.
