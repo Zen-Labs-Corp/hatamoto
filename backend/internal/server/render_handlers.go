@@ -25,6 +25,7 @@ import (
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/statichost"
+	"hatamoto.dev/core/internal/urlpattern"
 	"hatamoto.dev/sdk"
 )
 
@@ -321,6 +322,11 @@ func (h *renderHandlers) redirectHomeToDefault(w http.ResponseWriter, r *http.Re
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	target := prefix
+	if h.snapshot != nil {
+		if snap, err := h.snapshot(r.Context()); err == nil {
+			target = snap.Public(prefix)
+		}
+	}
 	if r.URL.RawQuery != "" {
 		target += "?" + r.URL.RawQuery
 	}
@@ -445,6 +451,26 @@ func (h *renderHandlers) redirectIfMatched(w http.ResponseWriter, r *http.Reques
 	return true
 }
 
+// slashRedirect answers a 301 to path+"/" (query kept) when the site uses the
+// slash form and the request is the slashless form of a page that resolves. It
+// runs after the user redirects and is never stored in the page cache.
+func (h *renderHandlers) slashRedirect(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	p := r.URL.Path
+	if !urlpattern.SlashEligible(p) || isReservedPath(p) || strings.HasPrefix(p, "/p/") ||
+		statichost.IsExport(r.Context()) || h.snapshot == nil {
+		return false
+	}
+	snap, err := h.snapshot(r.Context())
+	if err != nil || !snap.TrailingSlash() {
+		return false
+	}
+	writeRenderRedirect(w, r, &redirectHit{Target: p + "/", Status: http.StatusMovedPermanently, KeepQuery: true})
+	return true
+}
+
 // writeRenderRedirect answers with a real HTTP redirect (301 unless the rule
 // says 302/307/308).
 func writeRenderRedirect(w http.ResponseWriter, r *http.Request, hit *redirectHit) {
@@ -558,6 +584,10 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	if rr.NotFound || outcome.NotFound {
 		notStorable()
 		h.writeNotFound(w, r, path)
+		return
+	}
+	if h.slashRedirect(w, r) {
+		notStorable()
 		return
 	}
 
@@ -718,6 +748,9 @@ func (h *renderHandlers) staticPage(r *http.Request, body []byte) ([]byte, bool)
 func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, path, key string, body []byte, hitGen uint64) {
 	// The redirect lookup is cheap (cached in the redirect service).
 	if h.redirectIfMatched(w, r, path) {
+		return
+	}
+	if h.slashRedirect(w, r) {
 		return
 	}
 	// Static mode: rewrite for the static site before the comment slot, so no
