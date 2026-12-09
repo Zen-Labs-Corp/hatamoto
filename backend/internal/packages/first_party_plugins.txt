@@ -18,6 +18,7 @@ feed-reader
 form-alerts
 hn
 link-checker
+members
 meta-capi
 pagespeed
 payment-links
