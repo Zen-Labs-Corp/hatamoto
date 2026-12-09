@@ -171,12 +171,6 @@ func (r *Runner) inactiveRowAt(ctx context.Context, src string) (bool, error) {
 	return false, nil
 }
 
-// ruleActive reports whether the row still exists and answers.
-func (r *Runner) ruleActive(ctx context.Context, id uuid.UUID) bool {
-	rd, err := r.d.Redirects.GetRedirect(ctx, id)
-	return err == nil && rd.IsActive
-}
-
 // holdForRule makes a page a draft when an active rule answers at its old
 // path: the rule wins, and a published page behind a redirect would be
 // unreachable. The entity import overwrites the status on every run, so this
