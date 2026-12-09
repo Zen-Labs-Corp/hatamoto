@@ -356,6 +356,28 @@ func TestBuild_RedirectStubsAndLines(t *testing.T) {
 	}
 }
 
+func TestBuild_ImportedRuleNotLinkedIsExported(t *testing.T) {
+	f := newFake("/admin", "/")
+	f.html("/", "<p>home</p>")
+	f.pages["/old-services"] = fakeResp{status: 301, loc: "/services"}
+	f.html("/services", "<p>services</p>")
+	f.rules = []*redirect.Redirect{
+		{SourcePath: "/old-services", TargetURL: "/services", StatusCode: 301},
+	}
+	m, rep, dir, err := build(t, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustHave(t, m, "old-services/index.html", RedirectsFile)
+	got, _ := os.ReadFile(filepath.Join(dir, RedirectsFile))
+	if want := "/old-services /services 301\n"; string(got) != want {
+		t.Errorf("_redirects:\n%s\nwant:\n%s", got, want)
+	}
+	if rep.Redirects != 1 {
+		t.Errorf("redirects=%d", rep.Redirects)
+	}
+}
+
 func TestBuild_RenderErrorFails(t *testing.T) {
 	f := newFake("/admin", "/")
 	f.html("/", `<a href="/blog/x">x</a>`)

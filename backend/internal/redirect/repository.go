@@ -305,13 +305,13 @@ func (r *Repository) CreateRedirect(ctx context.Context, input *CreateRedirectIn
 	defer conn.Release()
 
 	query := `
-		INSERT INTO hatamoto_redirects (source_path, target_url, status_code)
-		VALUES ($1, $2, $3)
+		INSERT INTO hatamoto_redirects (source_path, target_url, status_code, source_tag, is_active)
+		VALUES ($1, $2, $3, COALESCE(NULLIF($4, ''), 'admin-ui'), NOT $5)
 		RETURNING id, source_path, target_url, status_code, hit_count, is_active, created_at, updated_at
 	`
 
 	var rd Redirect
-	err = conn.QueryRow(ctx, query, input.SourcePath, input.TargetURL, input.StatusCode).Scan(
+	err = conn.QueryRow(ctx, query, input.SourcePath, input.TargetURL, input.StatusCode, input.SourceTag, input.Inactive).Scan(
 		&rd.ID, &rd.SourcePath, &rd.TargetURL,
 		&rd.StatusCode, &rd.HitCount, &rd.IsActive, &rd.CreatedAt, &rd.UpdatedAt,
 	)

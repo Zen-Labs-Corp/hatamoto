@@ -56,7 +56,18 @@ type CreateRedirectInput struct {
 	TargetURL     string     `json:"target_url"`
 	StatusCode    int        `json:"status_code"`
 	NotFoundLogID *uuid.UUID `json:"not_found_log_id,omitempty"`
+
+	// SourceTag records who wrote the row; empty keeps the column default
+	// (admin-ui). Not part of the JSON body, so a request cannot set it.
+	SourceTag string `json:"-"`
+	// Inactive creates the row switched off (an imported rule that was disabled).
+	Inactive bool `json:"-"`
 }
+
+// ImportTag marks redirects written by the WordPress import (rules from the
+// old site's redirect plugin or found by probing it), so owners and the
+// page-wins hook can tell them apart from rules an owner wrote.
+const ImportTag = "wp-import"
 
 // UpdateRedirectInput is the input for updating a redirect.
 type UpdateRedirectInput struct {
