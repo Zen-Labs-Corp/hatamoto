@@ -39,6 +39,8 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--allow-private-hosts` | Allow a **source** on a private or loopback address. Off by default: the importer uses the same SSRF guard as plugin `http.fetch`. It lifts the guard for every URL the source names (media, sitemaps), so use it only for a site you control. |
 | `--no-permalinks` | Keep the post and page URL patterns instead of copying WordPress's; old URLs then redirect. |
 | `--keep-edited` | On a re-run, leave alone items you edited in Hatamoto since the last import. Without it they are overwritten and listed. |
+| `--redirects-file FILE` | A Redirection plugin export (`.json` or `.csv`, up to 1 MiB) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
+| `--no-probe-redirects` | Do not ask the old site about broken internal links (see below). |
 | `--json` | Print the report as JSON. |
 | `--media-concurrency N`, `--max-items N` | Downloads in parallel (default 4); refuse sources bigger than N items. |
 
@@ -157,6 +159,44 @@ An old author URL (`/author/jane`) is redirected to the person's page only once 
 then it has no page to go to, so nothing is written. Run the import again after switching them on, or add the
 redirect by hand.
 
+### Redirects from the old site
+
+Two things add redirects beyond the ones the importer writes for moved URLs.
+
+**Redirection export file** (`--redirects-file`, or the file field in the wizard). Export the rules from the
+Redirection plugin as JSON or CSV (up to 1 MiB). Each rule becomes a redirect in Settings → Redirects, tagged
+with the source `wp-import`. A rule that is switched off in WordPress is imported inactive. Rules that cannot
+be represented are skipped and listed with the reason:
+
+- regular-expression rules (`regex rule`);
+- actions that are not a redirect, such as 404, 410, pass or random (`410 action`, and so on);
+- rules that match on more than the URL (login status, agent, referrer, and so on: `login match`, `agent match`);
+- sources with a query string (`query match`);
+- sources with a `*`, which Hatamoto would read as a wildcard (`wildcard character in source`);
+- a rule that points to its own source (`points to itself`).
+
+Matching is case-sensitive, as the redirect resolver is.
+
+A re-run is safe. A rule already imported and unchanged is counted as unchanged and one whose file entry
+changed is updated. A rule you edited or deleted in Hatamoto since is left as it is and listed as
+`kept: you changed it` or `kept: you deleted it`; a redirect you wrote yourself for the same source is never
+overwritten (`kept: you wrote a rule for it`). The import never deletes a redirect it wrote earlier.
+
+**A page and a redirect at the same URL.** The redirect wins. The WordPress page is imported as a **draft** and
+the report lists it under *Pages kept as drafts*, with a link to open it. Publishing it later is your choice.
+
+**Old-site check.** On by default when the old site's URL is known (a `--url` source, or the site URL in the
+WXR). After the content is imported, links in page bodies that point to the old site but resolve to nothing
+here are asked of the old site. When it answers 301 or 308 with a location that resolves to an imported page,
+term or archive, a redirect is added. Only the first hop is read. Limits: 500 distinct URLs, 4 at a time,
+10 seconds each, 3 minutes in total; every request goes through the same SSRF guard as the other source
+requests. Links in menus are not checked. Turn it off with `--no-probe-redirects` or the switch in the wizard.
+The report counts the links checked, the redirects added and those not reachable (and not found, not imported
+or not checked when there are any).
+
+Rank Math and Yoast settings exports carry no redirect rules that the importer reads; they are still listed
+as not imported under the SEO settings.
+
 ## Design profile
 
 The import also reads the look of the old site, so the new site does not start from a blank theme. This is a
@@ -242,7 +282,7 @@ mapped rather than guessed.
 
 The report's "SEO settings" card lists **Applied** rows on an empty site. On a site with content nothing is
 written: the same rows appear as **Would change**, so an existing site's SEO settings never change. **Not mapped**
-lists what has no Hatamoto equivalent (for example Local SEO, redirection and IndexNow options, noindex on date
+lists what has no Hatamoto equivalent (for example Local SEO, the redirection module of the SEO plugin and IndexNow options, noindex on date
 archives or 404 pages). A value that fails validation is listed there with the reason.
 
 ## Limits
