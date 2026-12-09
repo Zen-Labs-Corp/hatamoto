@@ -23,6 +23,9 @@ const redirectRulesWXR = `<?xml version="1.0" encoding="UTF-8" ?>
  <wp:base_site_url>https://wpr.example.test</wp:base_site_url>
  <item><title>Old services</title><link>https://wpr.example.test/wpr-old-services/</link><wp:post_id>1</wp:post_id><wp:post_name>wpr-old-services</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
  <item><title>Services</title><link>https://wpr.example.test/wpr-services/</link><wp:post_id>2</wp:post_id><wp:post_name>wpr-services</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+ <item><title>self</title><link>https://wpr.example.test/wpr-self/</link><wp:post_id>3</wp:post_id><wp:post_name>wpr-self</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+ <item><title>inactive</title><link>https://wpr.example.test/wpr-inactive/</link><wp:post_id>4</wp:post_id><wp:post_name>wpr-inactive</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+ <item><title>fail</title><link>https://wpr.example.test/wpr-fail/</link><wp:post_id>5</wp:post_id><wp:post_name>wpr-fail</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
 </channel></rss>`
 
 // A redirect rule that shadows a page keeps the page a draft, a re-run changes
@@ -65,10 +68,17 @@ func TestRedirectRules_Integration(t *testing.T) {
 		{Source: "/wpr-old-services", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
 		{Source: "/wpr-off", Target: "/wpr-services", Code: 302, Enabled: false, Origin: OriginRedirection},
 		{Source: "/wpr-mine", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
+		// Rules that never get an active row must not leave their page a draft.
+		{Source: "/wpr-self", Target: "https://www.wpr.example.test/wpr-self/", Code: 301, Enabled: true, Origin: OriginRedirection},
+		{Source: "/wpr-inactive", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
+		{Source: "/wpr-fail", Target: "/wpr-services", Code: 999, Enabled: true, Origin: OriginRedirection},
 	}}
 
 	// An owner rule that exists before the first run.
 	if _, err := d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: "/wpr-mine", TargetURL: "/wpr-elsewhere", StatusCode: 301}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: "/wpr-inactive", TargetURL: "/wpr-elsewhere", StatusCode: 301, Inactive: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -140,9 +150,22 @@ func TestRedirectRules_Integration(t *testing.T) {
 	}
 
 	// Run 1: two rules written, the owner's kept, the shadowed page held back.
-	rr := rules(run(Options{RedirectsFile: file}))
-	if rr.Added != 2 || rr.Unchanged != 0 || skipReasons(rr)[KeptOwner] != 1 {
+	res1 := run(Options{RedirectsFile: file})
+	rr := rules(res1)
+	if rr.Added != 2 || rr.Unchanged != 0 || skipReasons(rr)[KeptOwner] != 1 || skipReasons(rr)[SkipPagePublished] != 1 {
 		t.Fatalf("run 1: %+v", rr)
+	}
+	for _, id := range []string{"3", "4", "5"} {
+		if got := status(id); got != "published" {
+			t.Errorf("page %s has no active redirect at its path, status %q, want published", id, got)
+		}
+	}
+	var warned bool
+	for _, w := range res1.Warnings {
+		warned = warned || strings.Contains(w, "/wpr-fail")
+	}
+	if !warned {
+		t.Errorf("no warning for the page released at /wpr-fail: %v", res1.Warnings)
 	}
 	var tagged int
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_redirects WHERE source_path IN ('/wpr-old-services','/wpr-off') AND source_tag = 'wp-import'`).Scan(&tagged)
@@ -208,11 +231,11 @@ func TestRedirectRules_Integration(t *testing.T) {
 	}
 
 	// Run 4: a resume without the file keeps holding for an active import row.
-	if _, err := d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: "/wpr-held", TargetURL: "/wpr-services", StatusCode: 301, SourceTag: redirect.ImportTag}); err != nil {
+	if _, err := d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: "/wpr-old-services", TargetURL: "/wpr-services", StatusCode: 301, SourceTag: redirect.ImportTag}); err != nil {
 		t.Fatal(err)
 	}
 	var heldID string
-	if err := pool.QueryRow(ctx, `SELECT id::text FROM hatamoto_redirects WHERE source_path = '/wpr-held'`).Scan(&heldID); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM hatamoto_redirects WHERE source_path = '/wpr-old-services'`).Scan(&heldID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `INSERT INTO hatamoto_import_map (source, kind, source_id, target_id, hash) VALUES ($1, $2, '/wpr-old-services', $3::uuid, 'x')

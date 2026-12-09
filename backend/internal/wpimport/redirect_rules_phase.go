@@ -87,9 +87,13 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 		return nil
 	}
 	if f := r.opts.RedirectsFile; f != nil {
+		site, err := r.siteLanguage(ctx)
+		if err != nil {
+			return err
+		}
 		for _, rule := range f.Rules {
 			src, ok := r.ruleSource(rule.Source)
-			if !rule.Enabled || !ok {
+			if !rule.Enabled || !ok || !r.ruleCanAnswer(site, rule, src) {
 				continue
 			}
 			id, _, found, err := r.st.LookupWithHash(ctx, KindRedirectRule, src)
@@ -98,6 +102,15 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 			}
 			if found && !r.ruleActive(ctx, id) {
 				continue
+			}
+			if !found {
+				// A row at the path that this import does not own (active or
+				// not) wins: the rule is kept out of the way, so it holds nothing.
+				if owned, err := r.rowAt(ctx, src); err != nil {
+					return err
+				} else if owned {
+					continue
+				}
 			}
 			r.heldPaths[src] = rule.Target
 		}
@@ -115,6 +128,41 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// ruleCanAnswer runs the checks of applyRule that need no write: a rule whose
+// target is unsafe or points back at its own source never gets an active row,
+// so it must not hold the page.
+func (r *Runner) ruleCanAnswer(site string, rule RedirectRule, src string) bool {
+	target, ok := r.mapTarget(site, rule.Target)
+	if !ok {
+		return false
+	}
+	if normPath(target) == src {
+		return false
+	}
+	// Before the content step the pages are not mapped yet: a target that only
+	// names the source on the old host (or without it) is the same place.
+	if !strings.ContainsAny(rule.Target, "?#") {
+		if self, ok := r.ruleSource(rule.Target); ok && self == src {
+			return false
+		}
+	}
+	return true
+}
+
+// rowAt reports whether any redirect, active or not, has this source path.
+func (r *Runner) rowAt(ctx context.Context, src string) (bool, error) {
+	list, _, err := r.d.Redirects.ListRedirects(ctx, redirect.RedirectListParams{Search: src, PerPage: 50})
+	if err != nil {
+		return false, err
+	}
+	for _, rd := range list {
+		if rd.SourcePath == src {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // ruleActive reports whether the row still exists and answers.
@@ -135,11 +183,16 @@ func (r *Runner) holdForRule(it *Item, ii *entity.ImportItem) {
 	if ii.Status != entity.StatusPublished && ii.Status != entity.StatusScheduled {
 		return
 	}
+	orig := ii.Status
 	ii.Status = entity.StatusDraft
 	if r.keptDrafts == nil {
 		r.keptDrafts = map[string]string{}
 	}
 	r.keptDrafts[it.ID] = p
+	if r.keptStatus == nil {
+		r.keptStatus = map[string]entity.EntityStatus{}
+	}
+	r.keptStatus[it.ID] = orig
 }
 
 // importRedirectRules writes the rules of the file as redirects. One bad rule
@@ -161,6 +214,7 @@ func (r *Runner) importRedirectRules(ctx context.Context) error {
 			r.applyRule(ctx, site, rule)
 		}
 	}
+	r.releaseUnanswered(ctx)
 	for id, p := range r.keptDrafts {
 		if info, ok := r.infos[id]; ok && info.ent != nil {
 			target, _ := r.mapTarget(site, r.heldPaths[p])
@@ -170,6 +224,26 @@ func (r *Runner) importRedirectRules(ctx context.Context) error {
 	sort.Slice(res.KeptDrafts, func(i, j int) bool { return res.KeptDrafts[i].Path < res.KeptDrafts[j].Path })
 	r.say("redirect-rules", "%d added, %d updated, %d unchanged, %d skipped", res.Added, res.Updated, res.Unchanged, len(res.Skipped))
 	return nil
+}
+
+// releaseUnanswered gives a page back its status when no active redirect
+// answers at the path it was held for: a draft behind nothing is a 404.
+func (r *Runner) releaseUnanswered(ctx context.Context) {
+	for id, p := range r.keptDrafts {
+		if r.d.Redirects.Peek(ctx, p) != nil {
+			continue
+		}
+		info, ok := r.infos[id]
+		if !ok || info.ent == nil {
+			continue
+		}
+		if _, err := r.d.Entities.UpdateEntityStatus(ctx, info.ent.ID, nil, r.keptStatus[id]); err != nil {
+			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s is a draft but no redirect answers there: %v", p, err))
+			continue
+		}
+		delete(r.keptDrafts, id)
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s: no redirect was written for the rule that held this page, so it was published as in WordPress", p))
+	}
 }
 
 // applyRule maps one rule and writes it, counting the outcome.
