@@ -1,6 +1,7 @@
 package wpimport
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -46,5 +47,47 @@ func TestParseWXRQuadMenuLayout(t *testing.T) {
 		if it.Layout != want.layout || it.ParentID != want.parent {
 			t.Errorf("item %d (%s): layout %q parent %q, want %+v", i, it.Title, it.Layout, it.ParentID, want)
 		}
+	}
+}
+
+func TestFlattenLayout(t *testing.T) {
+	link := func(id, parent string) MenuItem { return MenuItem{ID: id, Title: "L" + id, ParentID: parent} }
+	lay := func(id, parent, title, kind string) MenuItem {
+		return MenuItem{ID: id, Title: title, ParentID: parent, Layout: kind}
+	}
+	pairs := func(items []MenuItem) []string {
+		var out []string
+		for _, it := range items {
+			out = append(out, it.ID+"<"+it.ParentID)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		name       string
+		in         []MenuItem
+		kept, gone []string
+	}{
+		{"top-level column", []MenuItem{lay("1", "", "Column", "column"), link("2", "1"), link("3", "1")},
+			[]string{"2<", "3<"}, []string{"Column"}},
+		{"link under column under link", []MenuItem{link("1", ""), lay("2", "1", "Column", "column"), link("3", "2")},
+			[]string{"1<", "3<1"}, []string{"Column"}},
+		{"climbs all layout levels", []MenuItem{link("1", ""), lay("2", "1", "Row", "column"), lay("3", "2", "Column", "column"), link("4", "3")},
+			[]string{"1<", "4<1"}, []string{"Row", "Column"}},
+		{"widget without title", []MenuItem{lay("1", "", "Column", "column"), lay("2", "1", "Image", "widget"), link("3", "1")},
+			[]string{"3<"}, []string{"Column", "Image"}},
+		{"missing parent untouched", []MenuItem{link("1", "99")}, []string{"1<99"}, nil},
+		{"cycle keeps the parent", []MenuItem{lay("1", "2", "A", "column"), lay("2", "1", "B", "column"), link("3", "1")},
+			[]string{"3<1"}, []string{"A", "B"}},
+		{"no layout items", []MenuItem{link("1", ""), link("2", "1")}, []string{"1<", "2<1"}, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			kept, gone := flattenLayout(c.in)
+			if got := pairs(kept); !reflect.DeepEqual(got, c.kept) {
+				t.Errorf("kept = %v, want %v", got, c.kept)
+			}
+			if !reflect.DeepEqual(gone, c.gone) {
+				t.Errorf("removed = %v, want %v", gone, c.gone)
+			}
+		})
 	}
 }

@@ -26,3 +26,41 @@ func quadMenuLayout(meta string) string {
 	}
 	return ""
 }
+
+// maxMenuDepth is the deepest parent chain menuItems follows.
+const maxMenuDepth = 8
+
+// flattenLayout leaves out mega-menu layout items and moves every other item
+// up to its nearest ancestor that is not one (top level when there is none).
+// Order is kept. removed holds the titles of the items left out. A chain
+// longer than maxMenuDepth, or a cycle, keeps the item's ParentID: menuItems
+// then reports it as a broken parent.
+func flattenLayout(items []MenuItem) (kept []MenuItem, removed []string) {
+	byID := make(map[string]MenuItem, len(items))
+	for _, it := range items {
+		byID[it.ID] = it
+	}
+	for _, it := range items {
+		if it.Layout != "" {
+			removed = append(removed, firstNonEmpty(it.Title, it.Layout))
+			continue
+		}
+		p, ok := it.ParentID, true
+		for depth := 0; p != ""; depth++ {
+			par, found := byID[p]
+			if !found || par.Layout == "" {
+				break
+			}
+			if depth >= maxMenuDepth {
+				ok = false
+				break
+			}
+			p = par.ParentID
+		}
+		if ok {
+			it.ParentID = p
+		}
+		kept = append(kept, it)
+	}
+	return kept, removed
+}
