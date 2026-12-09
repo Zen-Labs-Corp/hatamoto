@@ -64,7 +64,7 @@ func normMenuName(s string) string {
 }
 
 // headerTier is 2 when a name, slug or location of m is an exact header name,
-// 1 when one of their words is primary, main, header or top, else 0.
+// 1 when one of their words is primary, main, header, top or desktop, else 0.
 func headerTier(m Menu) int {
 	for _, s := range []string{m.Location, m.Slug, m.Name} {
 		if exactHeader[normMenuName(s)] {
@@ -75,7 +75,7 @@ func headerTier(m Menu) int {
 	words := strings.FieldsFunc(probe, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 	for _, w := range words {
 		switch w {
-		case "primary", "main", "header", "top":
+		case "primary", "main", "header", "top", "desktop":
 			return 1
 		}
 	}
