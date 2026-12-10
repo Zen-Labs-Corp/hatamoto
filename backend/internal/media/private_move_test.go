@@ -280,3 +280,44 @@ func TestMoveDropsAVariantWhoseBlobIsMissing(t *testing.T) {
 		t.Fatalf("public dir holds %v", left)
 	}
 }
+
+// failDeleteStore fails Delete of one key while fail is set.
+type failDeleteStore struct {
+	BlobStore
+	key  string
+	fail bool
+}
+
+func (f *failDeleteStore) Delete(ctx context.Context, key string) error {
+	if f.fail && key == f.key {
+		return errors.New("throttled")
+	}
+	return f.BlobStore.Delete(ctx, key)
+}
+
+func TestMoveCountsAndRetriesAnOldCopyThatCouldNotBeDeleted(t *testing.T) {
+	svc, repo, uploads, _ := newPrivateService(t)
+	m := uploadInto(t, svc, "Gallery")
+	fs := &failDeleteStore{BlobStore: svc.store, key: m.StoragePath, fail: true}
+	svc.store = fs
+
+	res, err := svc.SetFolderPrivate(context.Background(), "Gallery", true, nil, time.Minute)
+	if err != nil || res.Failed != 1 {
+		t.Fatalf("res = %+v, err = %v; want the undeleted old copy counted as failed", res, err)
+	}
+	if _, err := os.Stat(filepath.Join(uploads, m.StoragePath)); err != nil {
+		t.Fatalf("the old copy should still be there: %v", err)
+	}
+	if !repo.items[m.ID].Private {
+		t.Fatal("the row should be private")
+	}
+
+	fs.fail = false
+	res, err = svc.SetFolderPrivate(context.Background(), "Gallery", true, nil, time.Minute)
+	if err != nil || res != (MoveResult{}) {
+		t.Fatalf("second run = %+v, err = %v", res, err)
+	}
+	if left := filesUnder(t, uploads); len(left) != 0 {
+		t.Fatalf("public dir still holds %v", left)
+	}
+}

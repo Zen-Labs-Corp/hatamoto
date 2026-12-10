@@ -113,6 +113,8 @@ type Service struct {
 	// RemoveStale, because cached pages still link to them.
 	staleMu sync.Mutex
 	stale   []staleBlob
+	// leftover holds old copies a move could not delete (under staleMu).
+	leftover []staleBlob
 }
 
 // uploadRoot is the resolved upload directory.

@@ -138,11 +138,39 @@ func (s *Service) moveFile(ctx context.Context, m *Media, private bool) error {
 	// The row names the new copies; the old ones are now unreferenced.
 	for _, k := range allKeys([]*Media{&old}) {
 		if err := src.Delete(context.WithoutCancel(ctx), k); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			s.logger.Warn("failed to remove the old copy after a move; run the move again or sweep",
+			// The row no longer names this copy, so a second move would not
+			// find the file: keep the key to retry it.
+			s.logger.Warn("failed to remove the old copy after a move; it is retried by the next move or a sweep",
 				slog.String("path", k), slog.String("error", err.Error()))
+			s.staleMu.Lock()
+			s.leftover = append(s.leftover, staleBlob{key: k, private: old.Private})
+			s.staleMu.Unlock()
 		}
 	}
 	return nil
+}
+
+// retryLeftovers deletes the old copies earlier moves could not delete and
+// returns how many are still there.
+func (s *Service) retryLeftovers(ctx context.Context) int {
+	s.staleMu.Lock()
+	pending := s.leftover
+	s.leftover = nil
+	s.staleMu.Unlock()
+	var still []staleBlob
+	for _, b := range pending {
+		st, _, err := s.storeFor(b.private)
+		if err == nil {
+			err = st.Delete(ctx, b.key)
+		}
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			still = append(still, b)
+		}
+	}
+	s.staleMu.Lock()
+	s.leftover = append(s.leftover, still...)
+	s.staleMu.Unlock()
+	return len(still)
 }
 
 // moveTo moves one file between the public and the private store and notifies
@@ -162,7 +190,8 @@ func (s *Service) moveTo(ctx context.Context, m *Media, private bool) error {
 // The flag is set first, so new uploads already go to the right store. Files
 // are moved one by one until budget is spent; the rest are counted in
 // Remaining and a second call moves them. A file that fails to move keeps its
-// old location and is counted in Failed. The work runs on a context detached
+// old location and is counted in Failed, as is an old copy that could not be
+// deleted (the next call retries it). The work runs on a context detached
 // from ctx, so a client that goes away cannot leave the folder half moved
 // without a record of it.
 func (s *Service) SetFolderPrivate(ctx context.Context, folder string, private bool, by *uuid.UUID, budget time.Duration) (MoveResult, error) {
@@ -209,6 +238,8 @@ func (s *Service) SetFolderPrivate(ctx context.Context, folder string, private b
 		}
 		res.Moved++
 	}
+	// An old copy that could not be deleted stays readable where it was.
+	res.Failed += s.retryLeftovers(work)
 	if res.Moved > 0 {
 		s.notifyChanged(work)
 	}
