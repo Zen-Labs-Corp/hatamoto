@@ -78,7 +78,8 @@ func TestBuildItemMapsFields(t *testing.T) {
 	r.fieldMap = map[string]string{FieldGUID: "guid", FieldAudioType: "season"}
 	exp.Posts[0].Fields[FieldAudioType] = "audio/mpeg"
 	r.res = &Result{}
-	if _, err := r.buildItem(&exp.Posts[0]); err != nil || len(r.res.Warnings) != 1 {
+	// the body warning (the type has no content attribute) comes first
+	if _, err := r.buildItem(&exp.Posts[0]); err != nil || len(r.res.Warnings) != 2 || !strings.Contains(r.res.Warnings[1], "whole number") {
 		t.Errorf("err = %v, warnings = %v", err, r.res.Warnings)
 	}
 }

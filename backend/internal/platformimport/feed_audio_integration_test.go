@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -227,5 +228,38 @@ func TestImportRun_FeedRerunWithoutTypeKeepsStoredType(t *testing.T) {
 	row := e.row(t, keyOf(SourceFeed, KindPost, "item-0001"))
 	if row.Schema != itemSchemaSlug || row.Attrs["guid"] != "item-0001" {
 		t.Errorf("entry re-typed to %s with %v", row.Schema, row.Attrs)
+	}
+}
+
+func TestImportRun_FeedBodyWithoutAttributeIsReported(t *testing.T) {
+	e := newTestEnv(t, SourceFeed)
+	ctx := context.Background()
+	const slug = "feed-notes-less-test"
+	drop := func() {
+		_, _ = e.pool.Exec(ctx, `DELETE FROM hatamoto_entities WHERE schema_id IN (SELECT id FROM hatamoto_entity_schemas WHERE slug = $1)`, slug)
+		if s, err := e.d.Entities.GetSchemaBySlug(ctx, slug); err == nil {
+			_ = e.d.Entities.DeleteSchema(ctx, s.ID)
+		}
+	}
+	drop()
+	if _, err := e.d.Entities.CreateSchema(ctx, &entity.CreateSchemaInput{
+		Name: "Feed notes-less test", Slug: slug,
+		Schema: []byte(`{"type":"object","properties":{"audio_url":{"type":"string"}}}`),
+	}); err != nil {
+		t.Fatalf("create schema: %v", err)
+	}
+	t.Cleanup(drop)
+
+	res := e.run(t, readFixtureFeed(t, "audio.xml"), Options{AuthorName: "Test Author", SchemaSlug: slug, FieldMap: map[string]string{FieldAudioURL: "audio_url"}})
+	noErrors(t, res)
+	if !slices.Contains(res.Unmapped, "Body") {
+		t.Errorf("unmapped = %v, want Body", res.Unmapped)
+	}
+	var warned bool
+	for _, w := range res.Warnings {
+		warned = warned || strings.Contains(w, "Body") && strings.Contains(w, "not imported")
+	}
+	if !warned {
+		t.Errorf("no warning for the dropped body: %v", res.Warnings)
 	}
 }

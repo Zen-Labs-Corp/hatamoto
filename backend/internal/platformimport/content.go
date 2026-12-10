@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -83,6 +84,18 @@ func (r *Runner) prepareMapping(ctx context.Context) error {
 		r.res.Warnings = append(r.res.Warnings, "Not imported (no attribute chosen): "+strings.Join(labels, ", "))
 	}
 	return nil
+}
+
+// builtinLabels names the item fields every type is offered without a mapping.
+var builtinLabels = map[string]string{"content": "Body", "excerpt": "Summary", "featured_image": "Feature image", "tags": "Tags"}
+
+// reportUnmapped lists a field the chosen type has no attribute for, once per run.
+func (r *Runner) reportUnmapped(label, attr string) {
+	if slices.Contains(r.res.Unmapped, label) {
+		return
+	}
+	r.res.Unmapped = append(r.res.Unmapped, label)
+	r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s: the content type has no %q attribute, not imported", label, attr))
 }
 
 func entityStatus(p *Post) entity.EntityStatus {
@@ -246,6 +259,9 @@ func (r *Runner) buildItem(p *Post) (entity.ImportItem, error) {
 	if r.props != nil && p.Kind != KindPage {
 		for _, k := range []string{"content", "excerpt", "description", "featured_image", "tags"} {
 			if _, ok := r.props[k]; !ok {
+				if label, named := builtinLabels[k]; named && attrs[k] != nil && attrs[k] != "" {
+					r.reportUnmapped(label, k)
+				}
 				delete(attrs, k)
 			}
 		}
