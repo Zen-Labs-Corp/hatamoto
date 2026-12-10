@@ -2,7 +2,6 @@ package wpimport
 
 import (
 	"sort"
-	"strconv"
 	"strings"
 )
 
@@ -86,13 +85,6 @@ func maxMegaMenu(v string) (mega, known bool) {
 	}
 	arr, ok := phpArrayValue(v)
 	if !ok {
-		if strings.HasPrefix(v, "a:") { // malformed array: match the serialised pair itself
-			for _, t := range []string{"megamenu", "grid", "tabbed"} {
-				if strings.Contains(v, `s:4:"type";s:`+strconv.Itoa(len(t))+`:"`+t+`"`) {
-					return true, true
-				}
-			}
-		}
 		return false, false
 	}
 	if _, has := arr.Vals["type"]; has {
@@ -135,11 +127,6 @@ func uberMenu(settings, customType string) (layout string, mega, known bool) {
 	}
 	arr, ok := phpArrayValue(settings)
 	if !ok {
-		if strings.HasPrefix(settings, "a:") { // malformed array: match the serialised pair itself
-			if strings.Contains(settings, `s:12:"submenu_type";s:4:"mega"`) || strings.Contains(settings, `s:12:"submenu_type";s:4:"tabs"`) {
-				return layout, true, known
-			}
-		}
 		return layout, mega, false
 	}
 	if _, has := arr.Vals["submenu_type"]; !has {
