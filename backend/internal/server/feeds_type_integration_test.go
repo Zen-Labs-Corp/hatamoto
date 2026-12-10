@@ -92,7 +92,13 @@ func TestTypeFeedIntegration(t *testing.T) {
 	// 13 entries: the archive paginates by 12, so ?page=2 exists.
 	get, base, srv, schemaID := typeFeedITServer(t, settings, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
 	const site = "https://archive-it.example.test"
-	title := "Archive IT: " + pluralLabel("Archive Items")
+	// The site name is shared state (site_config wins over the env), so read
+	// the one the server uses instead of assuming it.
+	var siteName string
+	if err := srv.db.Pool().QueryRow(context.Background(), `SELECT company_name FROM hatamoto_site_config LIMIT 1`).Scan(&siteName); err != nil {
+		t.Fatal(err)
+	}
+	title := siteName + ": " + pluralLabel("Archive Items")
 
 	// A1: RSS.
 	code, body, h := get(base + "/feed.xml")
