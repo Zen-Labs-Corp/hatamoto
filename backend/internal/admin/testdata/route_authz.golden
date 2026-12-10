@@ -80,6 +80,7 @@ GET /admin/media/new anon=303 editor=503 owner=503
 GET /admin/media/picker anon=303 editor=503 owner=503
 GET /admin/media/{id} anon=303 editor=404 owner=404
 GET /admin/media/{id}/delete anon=303 editor=404 owner=404
+GET /admin/media/{id}/file anon=303 editor=404 owner=404
 GET /admin/people anon=303 editor=503 owner=503
 GET /admin/people/duplicates anon=303 editor=503 owner=503
 GET /admin/people/new anon=303 editor=503 owner=503

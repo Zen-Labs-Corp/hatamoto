@@ -110,6 +110,8 @@ type TermStore interface {
 // MediaStore is media.Service as the library and the picker use it.
 type MediaStore interface {
 	Upload(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, mimeType string, size int64) (*media.Media, error)
+	// UploadInFolder stores the file in folder; a private folder keeps it in private storage.
+	UploadInFolder(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, folder string, fileSize int64) (*media.Media, error)
 	Get(ctx context.Context, id uuid.UUID) (*media.Media, error)
 	List(ctx context.Context, f *media.ListMediaFilter, limit, offset int) (*media.PagedResult, error)
 	Update(ctx context.Context, id uuid.UUID, in *media.UpdateMediaInput) (*media.Media, error)
@@ -121,6 +123,12 @@ type MediaStore interface {
 	Replace(ctx context.Context, id uuid.UUID, file io.Reader, filename string, size int64) (*media.Media, error)
 	Usage(ctx context.Context, m *media.Media) ([]media.Usage, error)
 	Config() media.Config
+	// PrivateAvailable is nil when private folders can be used, else why not.
+	PrivateAvailable() error
+	// SetFolderPrivate turns a folder private (or public) and moves its files within budget.
+	SetFolderPrivate(ctx context.Context, folder string, private bool, by *uuid.UUID, budget time.Duration) (media.MoveResult, error)
+	// FolderUsage lists the pages that use the files of a folder (at most limit) and the total found.
+	FolderUsage(ctx context.Context, folder string, limit int) ([]media.Usage, int, error)
 }
 
 // AuthorStore feeds the author picker: the people a byline can credit, and the
@@ -186,7 +194,10 @@ type ContentDeps struct {
 	TermGroups TermGrouper
 	Terms      TermStore
 	Media      MediaStore
-	Authors    AuthorStore
+	// PrivateMediaLink is a 5-minute /-/pm/ address of a private file, for
+	// previews and downloads in the admin. Nil hides those previews.
+	PrivateMediaLink func(id uuid.UUID, size string, download bool) (string, error)
+	Authors          AuthorStore
 	// AccessOptions asks the access provider what an entry may require of its
 	// readers. It reports false without a provider or when the provider does not
 	// answer. Nil hides the choices: the editor then keeps the stored access.

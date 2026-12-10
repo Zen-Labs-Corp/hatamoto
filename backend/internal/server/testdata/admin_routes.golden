@@ -79,6 +79,7 @@ GET /admin/media/new -> admin.(*Admin).handleMediaNew-fm
 GET /admin/media/picker -> admin.(*Admin).handleMediaPicker-fm
 GET /admin/media/{id} -> admin.(*Admin).handleMediaDetail-fm
 GET /admin/media/{id}/delete -> admin.(*Admin).handleMediaDeleteConfirm-fm
+GET /admin/media/{id}/file -> admin.(*Admin).handleMediaFile-fm
 GET /admin/people -> admin.(*Admin).handlePeople-fm
 GET /admin/people/duplicates -> admin.(*Admin).handlePeopleDuplicates-fm
 GET /admin/people/new -> admin.(*Admin).handlePersonNew-fm

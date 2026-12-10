@@ -731,6 +731,20 @@ type fakeMedia struct {
 	replaced []uuid.UUID
 	// updates counts Update calls: each one runs the real change observer.
 	updates int
+	// privErr is what PrivateAvailable answers; privFolders are the private
+	// folders; flips records the SetFolderPrivate calls; uploadedIn records
+	// the folder of each UploadInFolder call.
+	privErr     error
+	privFolders map[string]bool
+	flips       []flipCall
+	uploadedIn  []string
+	folderUsage []media.Usage
+}
+
+type flipCall struct {
+	Folder  string
+	Private bool
+	Budget  time.Duration
 }
 
 func newFakeMedia() *fakeMedia { return &fakeMedia{usage: map[uuid.UUID][]media.Usage{}, nextID: 700} }
@@ -771,6 +785,60 @@ func (f *fakeMedia) Upload(_ context.Context, _ *uuid.UUID, file io.Reader, name
 	f.files = append([]*media.Media{m}, f.files...)
 	return m, nil
 }
+func (f *fakeMedia) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io.Reader, name, folder string, size int64) (*media.Media, error) {
+	m, err := f.Upload(ctx, userID, file, name, "", size)
+	if err != nil {
+		return nil, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.uploadedIn = append(f.uploadedIn, folder)
+	m.Folder = folder
+	if f.privFolders[folder] {
+		m.Private, m.PublicURL = true, nil
+	}
+	for _, o := range f.files {
+		if o.ID == m.ID {
+			*o = *m
+		}
+	}
+	return m, nil
+}
+func (f *fakeMedia) PrivateAvailable() error { return f.privErr }
+func (f *fakeMedia) SetFolderPrivate(_ context.Context, folder string, private bool, _ *uuid.UUID, budget time.Duration) (media.MoveResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.flips = append(f.flips, flipCall{Folder: folder, Private: private, Budget: budget})
+	if f.privFolders == nil {
+		f.privFolders = map[string]bool{}
+	}
+	f.privFolders[folder] = private
+	var res media.MoveResult
+	for _, m := range f.files {
+		if m.Folder == folder && m.Private != private {
+			m.Private = private
+			if private {
+				m.PublicURL = nil
+			} else {
+				u := "/media/x/" + m.Filename
+				m.PublicURL = &u
+			}
+			res.Moved++
+		}
+	}
+	return res, nil
+}
+func (f *fakeMedia) FolderUsage(_ context.Context, folder string, _ int) ([]media.Usage, int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	n := 0
+	for _, m := range f.files {
+		if m.Folder == folder {
+			n++
+		}
+	}
+	return f.folderUsage, n, nil
+}
 func fileExt(n string) string {
 	if i := strings.LastIndex(n, "."); i >= 0 {
 		return n[i:]
@@ -793,6 +861,9 @@ func (f *fakeMedia) List(_ context.Context, fl *media.ListMediaFilter, limit, of
 	defer f.mu.Unlock()
 	var out []*media.Media
 	for _, m := range f.files {
+		if m.Private && !fl.IncludePrivate {
+			continue
+		}
 		if fl.MimeType != "" && !strings.HasPrefix(m.MimeType, fl.MimeType) {
 			continue
 		}
@@ -866,7 +937,7 @@ func (f *fakeMedia) Folders(context.Context) ([]media.FolderCount, error) {
 	}
 	var out []media.FolderCount
 	for n, c := range counts {
-		out = append(out, media.FolderCount{Name: n, Count: c})
+		out = append(out, media.FolderCount{Name: n, Count: c, Private: f.privFolders[n]})
 	}
 	slices.SortFunc(out, func(a, b media.FolderCount) int { return strings.Compare(a.Name, b.Name) })
 	return out, nil

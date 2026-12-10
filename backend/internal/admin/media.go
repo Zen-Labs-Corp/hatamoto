@@ -38,6 +38,7 @@ func (a *Admin) mountMedia(authed *httpx.Group) {
 	authed.HandleFunc("POST /media/upload", a.handleMediaUpload)
 	authed.HandleFunc("GET /media/picker", a.handleMediaPicker)
 	authed.HandleFunc("POST /media/bulk", a.handleMediaBulk)
+	authed.HandleFunc("GET /media/{id}/file", a.handleMediaFile)
 	authed.HandleFunc("GET /media/{id}", a.handleMediaDetail)
 	authed.HandleFunc("POST /media/{id}", a.handleMediaUpdate)
 	authed.HandleFunc("POST /media/{id}/replace", a.handleMediaReplace)
@@ -53,8 +54,15 @@ func mediaURL(m *media.Media) string {
 	return ""
 }
 
-// mediaThumb is the small variant's URL, else the file itself for images.
-func mediaThumb(m *media.Media) string {
+// mediaThumb is the small variant's URL, else the file itself for images. A
+// private file has no public address: its thumbnail comes through the file route.
+func (a *Admin) mediaThumb(m *media.Media) string {
+	if m.Private {
+		if !m.IsImage() {
+			return ""
+		}
+		return a.privateFileURL(m, "thumbnail", false)
+	}
 	for _, v := range m.Variants {
 		if v.Size == "thumbnail" || v.Size == "medium" {
 			return v.URL
@@ -132,7 +140,7 @@ func (a *Admin) mediaStorage(ctx context.Context, ms MediaStore) (*ui.CategoryBa
 	var all []*media.Media
 	total := 0
 	for len(all) < storageScanCap {
-		res, err := ms.List(ctx, &media.ListMediaFilter{}, storageScanPage, len(all))
+		res, err := ms.List(ctx, &media.ListMediaFilter{IncludePrivate: true}, storageScanPage, len(all))
 		if err != nil || len(res.Items) == 0 {
 			if err != nil {
 				return nil, "", ""
@@ -221,7 +229,9 @@ func (a *Admin) mediaFilter(r *http.Request) (f *media.ListMediaFilter, q, typ, 
 	q = strings.TrimSpace(r.URL.Query().Get("q"))
 	typ = r.URL.Query().Get("type")
 	folder = folderParam(r)
-	return typeFilter(typ, q, folder), q, typ, folder
+	f = typeFilter(typ, q, folder)
+	f.IncludePrivate = true // the library lists private files; the picker keeps the default
+	return f, q, typ, folder
 }
 
 // folderParam is the folder query value in its stored form ("" when absent).
@@ -426,7 +436,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		if name == "" {
 			name = m.Filename
 		}
-		tile := mediaTileView{ID: id, URL: mediaURL(m), Thumb: mediaThumb(m), Filename: name, Meta: mediaMeta(m), Href: a.adminPath + "/media/" + id, Ext: mediaExt(m), New: page == 1 && id == created}
+		tile := mediaTileView{ID: id, URL: mediaURL(m), Thumb: a.mediaThumb(m), Filename: name, Meta: mediaMeta(m), Href: a.adminPath + "/media/" + id, Ext: mediaExt(m), New: page == 1 && id == created}
 		if m.AltText != nil {
 			tile.Alt = *m.AltText
 		}
@@ -1175,7 +1185,7 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 		if name == "" {
 			name = m.Filename
 		}
-		t := mediaTileView{ID: m.ID.String(), URL: mediaURL(m), Thumb: mediaThumb(m), Filename: name, Meta: mediaMeta(m), Size: m.FileSize, Mime: m.MimeType}
+		t := mediaTileView{ID: m.ID.String(), URL: mediaURL(m), Thumb: a.mediaThumb(m), Filename: name, Meta: mediaMeta(m), Size: m.FileSize, Mime: m.MimeType}
 		if m.AltText != nil {
 			t.Alt = *m.AltText
 		}

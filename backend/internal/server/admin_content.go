@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -16,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/pluginhost"
+	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/recovery"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/taxonomy"
@@ -49,6 +51,9 @@ func (s *Server) contentDeps() admin.ContentDeps {
 	}
 	if s.mediaService != nil {
 		d.Media = s.mediaService
+		if s.pmSigner != nil {
+			d.PrivateMediaLink = s.adminPrivateMediaLink
+		}
 	}
 	if s.db != nil {
 		groups := entity.NewGroupStore(s.db.Pool())
@@ -177,4 +182,14 @@ func (s *Server) activeThemeTitle() string {
 		words[i] = strings.ToUpper(w[:1]) + w[1:]
 	}
 	return strings.Join(words, " ")
+}
+
+// adminPrivateMediaLink is a 5-minute /-/pm/ address of a private file, for
+// the admin's previews and downloads.
+func (s *Server) adminPrivateMediaLink(id uuid.UUID, size string, download bool) (string, error) {
+	tok, err := s.pmSigner.Sign(pmlink.Claims{Kind: pmlink.KindFile, ID: id, Size: size, Download: download, Exp: time.Now().Add(5 * time.Minute).Truncate(time.Second)})
+	if err != nil {
+		return "", err
+	}
+	return pmlink.Prefix + tok, nil
 }

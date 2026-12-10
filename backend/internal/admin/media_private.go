@@ -1,0 +1,65 @@
+package admin
+
+import (
+	"net/http"
+	"net/url"
+
+	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/media"
+)
+
+// privateFileURL is where the admin reads a private file: the file route, which
+// answers with a short-lived link. There is no second serving path.
+func (a *Admin) privateFileURL(m *media.Media, size string, download bool) string {
+	q := url.Values{"size": {size}}
+	if download {
+		q.Set("download", "1")
+	}
+	return a.adminPath + "/media/" + m.ID.String() + "/file?" + q.Encode()
+}
+
+// handleMediaFile sends the signed-in reader to the bytes of a file: a private
+// file goes to a 5-minute /-/pm/ link, a public one to its public address.
+func (a *Admin) handleMediaFile(w http.ResponseWriter, r *http.Request) {
+	m, ok := a.loadMedia(w, r)
+	if !ok {
+		return
+	}
+	if !a.canMedia(r.Context(), authz.ActionMediaRead, m) {
+		a.forbidden(w, r)
+		return
+	}
+	size := r.URL.Query().Get("size")
+	switch {
+	case !m.IsImage(), size != "thumbnail" && size != "medium" && size != "large":
+		size = "original"
+	}
+	download := r.URL.Query().Get("download") == "1"
+	to := ""
+	if m.Private {
+		link := a.deps.Content.PrivateMediaLink
+		if link == nil {
+			a.notFound(w, r, "File", a.adminPath+"/media", "Back to the library")
+			return
+		}
+		var err error
+		if to, err = link(m.ID, size, download); err != nil {
+			a.serverError(w, r, "The file could not be opened", err)
+			return
+		}
+	} else if to = publicFileURL(m, size); to == "" {
+		a.notFound(w, r, "File", a.adminPath+"/media", "Back to the library")
+		return
+	}
+	http.Redirect(w, r, to, http.StatusFound)
+}
+
+// publicFileURL is the public address of the requested size, falling back to the file.
+func publicFileURL(m *media.Media, size string) string {
+	for _, v := range m.Variants {
+		if v.Size == size && v.Format == "" {
+			return v.URL
+		}
+	}
+	return mediaURL(m)
+}

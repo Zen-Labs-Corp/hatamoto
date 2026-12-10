@@ -80,6 +80,7 @@ GET /admin/media/new anon=303 read-only=503 author=503 contributor=503 reviewer=
 GET /admin/media/picker anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/media/{id} anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/media/{id}/delete anon=303 read-only=404 author=404 contributor=404 reviewer=404
+GET /admin/media/{id}/file anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/people anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/people/duplicates anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/people/new anon=303 read-only=403 author=403 contributor=403 reviewer=403
