@@ -59,7 +59,7 @@ func TestMediaPickerAudioListsOnlyAudio(t *testing.T) {
 	body := c.do("GET", "/admin/media/picker?type=audio", "owner-token", nil, pickerHeaders).Body.String()
 	has(t, body, "episode.mp3", "voice.m4a", "Search audio", `name="type" value="audio"`,
 		`data-hm-pick-size="2048"`, `data-hm-pick-mime="audio/mpeg"`, `data-hm-pick-name="episode.mp3"`,
-		"audio/mpeg,audio/mp4,audio/ogg,audio/wav", "MP3, M4A, OGG or WAV, up to 10 MB each.", `/media/upload?picker=1&amp;type=audio`)
+		"audio/mpeg,audio/mp4,audio/ogg,audio/wav", "MP3, M4A, OGG or WAV, up to 300 MB each.", `/media/upload?picker=1&amp;type=audio`)
 	lacks(t, body, "team.png", "brochure.pdf", "clip.mp4", "Search images")
 	if issues := a11y.Check(body, a11y.Options{}); len(issues) > 0 {
 		t.Errorf("audio picker a11y: %v", issues)

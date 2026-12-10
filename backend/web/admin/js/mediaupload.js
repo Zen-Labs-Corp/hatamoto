@@ -2,7 +2,7 @@
 // send them in batches (js/uploadqueue.js) and list what failed. content.js still lists
 // and filters the chosen files; without JavaScript the form posts as before.
 import { adminBase } from "@hm/adminpath";
-import { createQueue } from "@hm/uploadqueue";
+import { createQueue, formatSize, percent } from "@hm/uploadqueue";
 
 function initQueue(form) {
   if (form.dataset.hmQueueReady) return;
@@ -14,6 +14,7 @@ function initQueue(form) {
   const dirButton = form.querySelector("[data-hm-upload-folder-button]");
   const bar = form.querySelector("[data-hm-progress]");
   const text = form.querySelector("[data-hm-progress-text]");
+  const rows = form.querySelector("[data-hm-upload-rows]");
   const failuresText = form.querySelector("[data-hm-upload-failures-text]");
   const failuresList = form.querySelector("[data-hm-upload-failures-list]");
   const retry = form.querySelector("[data-hm-upload-retry]");
@@ -39,21 +40,36 @@ function initQueue(form) {
     });
   }
 
-  const send = async (batch) => {
-    const fd = new FormData();
-    fd.append("folder", target);
-    for (const f of batch) fd.append("file", f, f.name);
-    const url = new URL(form.action, location.href);
-    url.searchParams.set("json", "1");
-    const res = await fetch(url, { method: "POST", body: fd, headers: { Accept: "application/json" } });
-    let json = null;
-    try {
-      json = await res.json();
-    } catch {
-      json = null;
-    }
-    return { status: res.status, json };
-  };
+  const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content ?? "";
+
+  // XMLHttpRequest, not fetch: fetch has no upload progress. The global fetch wrapper
+  // adds the CSRF token to fetch only, so it is set here.
+  const send = (batch, progress) =>
+    new Promise((resolve, reject) => {
+      const fd = new FormData();
+      fd.append("folder", target);
+      for (const f of batch) fd.append("file", f, f.name);
+      const url = new URL(form.action, location.href);
+      url.searchParams.set("json", "1");
+      const x = new XMLHttpRequest();
+      x.open("POST", url);
+      x.setRequestHeader("Accept", "application/json");
+      x.setRequestHeader("X-CSRF-Token", csrf());
+      x.upload.onprogress = (e) => {
+        if (e.lengthComputable) progress?.(e.loaded, e.total);
+      };
+      x.onload = () => {
+        let json = null;
+        try {
+          json = JSON.parse(x.responseText);
+        } catch {
+          json = null;
+        }
+        resolve({ status: x.status, json });
+      };
+      x.onerror = x.onabort = x.ontimeout = () => reject(new Error("network"));
+      x.send(fd);
+    });
 
   const setBusy = (busy) => {
     running = busy;
@@ -64,7 +80,44 @@ function initQueue(form) {
     else submit.removeAttribute("aria-disabled");
   };
 
+  const label = (r) => (r.files.length === 1 ? r.files[0].name : `${r.files.length} files`);
+  const shown = new Map(); // a request's files (the same array for its whole life) -> its row
+  // One row per request in flight; the bars move on every event, the live region does not.
+  const paintRows = (s) => {
+    if (!rows) return;
+    const live = new Set(s.sending.map((r) => r.files));
+    for (const [key, row] of shown) {
+      if (live.has(key)) continue;
+      row.li.remove();
+      shown.delete(key);
+    }
+    for (const r of s.sending) {
+      let row = shown.get(r.files);
+      if (!row) {
+        const bar = document.createElement("progress");
+        bar.className = "hm-progress";
+        bar.max = 100;
+        bar.setAttribute("aria-label", `Uploading ${label(r)}`);
+        const pct = span("hm-muted", "0%");
+        row = { li: item("hm-dropzone__file", span("", label(r)), span("hm-muted", formatSize(r.size)), bar, pct), bar, pct };
+        shown.set(r.files, row);
+        rows.append(row.li);
+      }
+      const p = percent(r.loaded, r.total);
+      row.bar.value = p;
+      row.pct.textContent = `${p}%`;
+    }
+    rows.hidden = shown.size === 0;
+  };
+
+  const clearRows = () => {
+    rows?.replaceChildren();
+    shown.clear();
+    if (rows) rows.hidden = true;
+  };
+
   const paint = (s) => {
+    paintRows(s);
     const handled = s.done + s.failed.length;
     if (bar) {
       bar.hidden = false;
@@ -74,7 +127,9 @@ function initQueue(form) {
     const now = Date.now();
     if (text && now - lastPaint >= 1000) {
       lastPaint = now;
-      text.textContent = `Sending ${handled} of ${s.total}`;
+      let msg = `Sending ${handled} of ${s.total}`;
+      if (s.sending.length === 1) msg += `. ${label(s.sending[0])} ${percent(s.sending[0].loaded, s.sending[0].total)}%`;
+      text.textContent = msg;
     }
   };
 
@@ -102,6 +157,7 @@ function initQueue(form) {
 
   const finish = (s) => {
     setBusy(false);
+    clearRows();
     if (!s.failed.length && !s.notes.length) {
       location.assign(mediaURL(s));
       return;
@@ -136,6 +192,7 @@ function initQueue(form) {
   // Clears the last outcome; the summary element stays (it is the live region).
   const resetResult = () => {
     lastPaint = 0;
+    clearRows();
     if (failuresText) failuresText.textContent = "";
     if (failuresList) failuresList.hidden = true;
     if (retry) retry.hidden = true;

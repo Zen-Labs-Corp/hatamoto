@@ -1134,7 +1134,7 @@ func TestMediaLibraryGridListAndFilters(t *testing.T) {
 
 	c := newContentRig(t)
 	body := c.get(t, "owner-token", "/admin/media", "media-grid")
-	has(t, body, `class="hm-media-grid"`, "team.png", "brochure.pdf", `data-hm-dropzone`, `enctype="multipart/form-data"`, `multiple`, "up to 10 MB", `href="/admin/media/`+fid(51).String()+`"`)
+	has(t, body, `class="hm-media-grid"`, "team.png", "brochure.pdf", `data-hm-dropzone`, `enctype="multipart/form-data"`, `multiple`, "up to 10 MB each", "up to 300 MB each", "data-hm-upload-rows", `href="/admin/media/`+fid(51).String()+`"`)
 	body = c.get(t, "owner-token", "/admin/media?view=list", "media-list")
 	has(t, body, "<table", "Missing", "The team", "brochure.pdf")
 	body = c.get(t, "owner-token", "/admin/media?type=document", "")

@@ -29,7 +29,14 @@ func TestMediaUploadJSSource(t *testing.T) {
 		t.Error("mediaupload.js must read the folder once, at submit")
 	}
 	// The folder input is server-rendered and buttons come from hm/button.
-	for _, bad := range []string{"webkitdirectory", "hm-btn"} {
+	// Byte progress needs XMLHttpRequest (fetch has none), which the global CSRF
+	// fetch wrapper does not cover, so the token is set by hand.
+	for _, want := range []string{"XMLHttpRequest", "upload.onprogress", "X-CSRF-Token", "responseText", "data-hm-upload-rows", "percent(", "formatSize("} {
+		if !strings.Contains(src, want) {
+			t.Errorf("mediaupload.js lacks %q", want)
+		}
+	}
+	for _, bad := range []string{"webkitdirectory", "hm-btn", "fetch("} {
 		if strings.Contains(src, bad) {
 			t.Errorf("mediaupload.js must not contain %q", bad)
 		}
