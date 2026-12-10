@@ -171,6 +171,7 @@ export const screens = [
   { name: "media", path: "/admin/media", legacy: "/admin/settings/media", mock: "media", roles: OE, primary: true, list: true, states: [newDialog] },
   { name: "media-new", path: "/admin/media/new", legacy: "/admin/settings/media/new", mock: null, roles: OE },
   { name: "media-detail", path: "/admin/media/{media}", mock: null, roles: OE, optional: true },
+  { name: "media-folder", path: "/admin/media/folder?name=QA+Missing", mock: null, roles: O, status: 404 }, // the seeded site has no folder, so it is unknown (404); media-private.mjs drives the real page
   { name: "settings-email", path: "/admin/settings/email", mock: null, roles: O },
   { name: "spam", path: "/admin/forms/spam", legacy: "/admin/settings/spam", mock: null, roles: O },
   { name: "settings-seo-general", path: "/admin/settings/seo/general", mock: null, roles: O },
