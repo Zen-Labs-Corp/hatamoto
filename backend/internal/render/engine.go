@@ -173,6 +173,9 @@ type compiled struct {
 	version    string
 	pluginSize int
 	layers     int // chain length
+	// themeTypes are the section types the theme defines itself, set only by a
+	// serving compile; commit publishes it with the templates.
+	themeTypes map[string]bool
 	// root is the shared base set (base, partials, sections, dispatch). It is
 	// never executed, only cloned, once per layout that is first requested.
 	root *template.Template
@@ -260,7 +263,7 @@ func newEngine(o Options, p *pluginRegistry) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	e.cur = c
+	e.commit(c)
 	return e, nil
 }
 
@@ -283,7 +286,8 @@ func (e *Engine) SetTheme(layers ...fs.FS) error {
 	if err != nil {
 		return err
 	}
-	e.chain, e.cur, e.failed = chain, c, false
+	e.chain, e.failed = chain, false
+	e.commit(c)
 	return nil
 }
 
@@ -367,8 +371,17 @@ func (e *Engine) current() *compiled {
 		return c
 	}
 	e.failed = false
-	e.cur = next
+	e.commit(next)
 	return next
+}
+
+// commit makes c the serving set and records its theme section types with it,
+// so a refused compile leaves the previous record. Callers hold e.mu or own e.
+func (e *Engine) commit(c *compiled) {
+	e.cur = c
+	if c.themeTypes != nil {
+		e.plugins.setThemeTypes(c.themeTypes)
+	}
 }
 
 // compile builds the template set for the engine's chain. A site or disk theme
@@ -403,8 +416,9 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 	if err != nil {
 		return nil, err
 	}
+	var themeTypes map[string]bool
 	if record {
-		e.plugins.setThemeTypes(th.Sections) // before plugin sections join th.Sections
+		themeTypes = sectionSet(th.Sections) // before plugin sections join th.Sections
 	}
 	funcs := baseFuncs()
 	maps.Copy(funcs, dataFuncs(ds))
@@ -544,6 +558,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 		theme:      th,
 		version:    chainHash(chain),
 		pluginSize: size,
+		themeTypes: themeTypes,
 		layers:     len(chain),
 		root:       root,
 		layerSrc:   map[layoutKey]string{},

@@ -199,11 +199,15 @@ func ThemeDefinesSection(typ string) bool {
 	return defaultPlugins.themeTypes[typ]
 }
 
-func (r *pluginRegistry) setThemeTypes(types map[string]*SectionDef) {
+func sectionSet(types map[string]*SectionDef) map[string]bool {
 	set := make(map[string]bool, len(types))
 	for t := range types {
 		set[t] = true
 	}
+	return set
+}
+
+func (r *pluginRegistry) setThemeTypes(set map[string]bool) {
 	r.mu.Lock()
 	r.themeTypes = set
 	r.mu.Unlock()

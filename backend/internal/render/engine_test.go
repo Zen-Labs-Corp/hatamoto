@@ -505,3 +505,30 @@ func TestEngineRenderAccess(t *testing.T) {
 		}
 	}
 }
+
+// The theme's section types are recorded with the templates that serve: a
+// refused compile leaves the previous record.
+func TestThemeSectionTypesRecordedOnlyOnCommit(t *testing.T) {
+	t.Parallel()
+	good, bad := t.TempDir(), t.TempDir()
+	writeFile(t, good, "sections/goodtype.html", `{{define "section-goodtype"}}<p>g</p>{{end}}`)
+	writeFile(t, bad, "sections/badtype.html", `{{define "section-badtype"}}<p>b</p>{{end}}`)
+	writeFile(t, bad, "partials/scripts.html", `{{define "scripts"}}{{broken`)
+	p := newPluginRegistry()
+	e, err := newEngine(Options{Layers: []fs.FS{os.DirFS(good)}}, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.themeTypes["goodtype"] {
+		t.Fatalf("serving theme types not recorded: %v", p.themeTypes)
+	}
+	if err := e.SetTheme(os.DirFS(bad)); err == nil {
+		t.Fatal("a theme that does not parse must be refused")
+	}
+	if p.themeTypes["badtype"] || !p.themeTypes["goodtype"] {
+		t.Fatalf("a refused theme changed the record: %v", p.themeTypes)
+	}
+	if err := e.SetTheme(os.DirFS(good), os.DirFS(good)); err != nil || !p.themeTypes["goodtype"] {
+		t.Fatalf("err=%v types=%v", err, p.themeTypes)
+	}
+}
