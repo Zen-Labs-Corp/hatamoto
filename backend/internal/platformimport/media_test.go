@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"hatamoto.dev/core/internal/safefetch"
 )
@@ -66,5 +67,15 @@ func TestAudioSources(t *testing.T) {
 	r.opts.CopyAudio, r.fieldMap = true, map[string]string{}
 	if srcs, _ := r.audioSources(); len(srcs) != 0 {
 		t.Errorf("audio listed while unmapped: %v", srcs)
+	}
+}
+
+func TestNewAudioClientOutlastsTheImageTimeout(t *testing.T) {
+	if got := newAudioClient(false, 50<<20).Timeout; got <= 30*time.Second {
+		t.Errorf("audio timeout = %v, want more than the 30s default", got)
+	}
+	small, large := newAudioClient(false, 1<<20).Timeout, newAudioClient(false, 2<<30).Timeout
+	if large <= small {
+		t.Errorf("timeout does not scale with the limit: %v vs %v", small, large)
 	}
 }

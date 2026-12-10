@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/safefetch"
@@ -129,9 +130,10 @@ func (r *Runner) importMedia(ctx context.Context) {
 	if len(jobList) == 0 {
 		return
 	}
-	client := r.opts.Client
+	client, audioClient := r.opts.Client, r.opts.Client
 	if client == nil {
 		client = safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: r.opts.AllowPrivate})
+		audioClient = newAudioClient(r.opts.AllowPrivate, limit)
 	}
 	jobs := make(chan mediaJob)
 	results := make(chan mediaResult)
@@ -141,11 +143,11 @@ func (r *Runner) importMedia(ctx context.Context) {
 		go func() {
 			defer wg.Done()
 			for job := range jobs {
-				maxBytes, fallback := int64(r.d.Media.Config().MaxSizeMB)<<20, "image"
+				maxBytes, fallback, c := int64(r.d.Media.Config().MaxSizeMB)<<20, "image", client
 				if job.audio {
-					maxBytes, fallback = limit, "audio"
+					maxBytes, fallback, c = limit, "audio", audioClient
 				}
-				m, reused, err := r.fetchMedia(ctx, client, job.src, maxBytes, fallback)
+				m, reused, err := r.fetchMedia(ctx, c, job.src, maxBytes, fallback)
 				res := mediaResult{mediaJob: job, reused: reused, err: err}
 				if err == nil && m.PublicURL != nil {
 					res.url = *m.PublicURL
@@ -315,4 +317,16 @@ func download(ctx context.Context, client *http.Client, rawURL, dir string, maxB
 		return "", 0, "", err
 	}
 	return f.Name(), n, hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// audioMinRate is the slowest transfer rate, in bytes per second, an audio
+// download is given time for.
+const audioMinRate = 128 << 10
+
+// newAudioClient returns a safefetch client for audio. The default 30 s limit
+// covers the whole body, which is too short for a file near the size limit, so
+// the timeout scales with it. The size limit still applies while streaming.
+func newAudioClient(allowPrivate bool, limit int64) *http.Client {
+	timeout := time.Duration(limit/audioMinRate) * time.Second
+	return safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: allowPrivate, Timeout: max(timeout, 5*time.Minute)})
 }
