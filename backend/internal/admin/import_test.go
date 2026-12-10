@@ -237,7 +237,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	menusRes.MenuReport = &wpimport.MenuResult{Menus: []wpimport.MenuPlacement{
 		{Name: "Main", Location: "header", From: "top-menu", Items: 12},
 		{Name: "Footer", Location: "footer", From: "footer", Items: 6},
-		{Name: "Mega", Items: 30, Mega: []string{"Max Mega Menu"}},
+		{Name: "Mega", Items: 30, Mega: []string{"Max Mega Menu"}, LayoutRemoved: []string{"Columns", "Row"}},
 	}}
 	menusDone.Result = &menusRes
 	pages := []struct{ name, path string }{
@@ -289,6 +289,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 			first := strings.Index(card, "<p")
 			if first < 0 || !strings.HasPrefix(card[first:], "<p>3 menus imported, 2 placed in a theme location.</p>") {
 				t.Errorf("the Menus card does not open with its summary: %.200s", card)
+			}
+			if !strings.Contains(card[strings.Index(card, "</table>"):], `<p class="hm-muted">Mega: 2 mega-menu layout items removed (Columns, Row); their links moved up</p>`) {
+				t.Errorf("the layout-removed note is not shown after the table: %.600s", card)
 			}
 			if !strings.Contains(card, `<p class="hm-muted">This run: `) {
 				t.Errorf("a run whose only card has a table lost the run headline: %.400s", card)
