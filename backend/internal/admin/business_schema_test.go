@@ -673,3 +673,25 @@ func TestDefaultSchemaHasEverythingButNoOffice(t *testing.T) {
 		t.Error("locale card has the wrong office switches")
 	}
 }
+
+func TestBusinessTypeOptionsHaveLabels(t *testing.T) {
+	out, err := schemaform.Render(defaultSchema(), nil, schemaform.Options{Prefix: "biz.", EnumLabels: businessEnumLabels})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	for _, want := range []string{
+		`<option value="IceCreamShop">Ice cream shop</option>`,
+		`<option value="CatholicChurch">Catholic church</option>`,
+		`<option value="HVACBusiness">HVAC business</option>`,
+		`<option value="Museum">Museum</option>`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	form := url.Values{"loc.business_type": {"Winery"}}
+	if _, errs := schemaform.Decode(businessSchema(), form, nil, schemaform.Options{Prefix: "loc."}); len(errs) > 0 {
+		t.Fatalf("Winery rejected: %v", errs)
+	}
+}

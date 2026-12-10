@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -177,7 +178,7 @@ func TestSEOGeneralPage(t *testing.T) {
 	s := newSEORig(t, newFakeSEO())
 	s.svc.set.Variables["brand"] = "Acme"
 	body := s.get(t, "/admin/settings/seo/general")
-	for _, want := range []string{"Acme Site", "%title%", "%searchphrase%", `name="variable_name"`, `value="brand"`, `value="Acme"`} {
+	for _, want := range []string{"Acme Site", "%title%", "%searchphrase%", `name="variable_name"`, `value="brand"`, `value="Acme"`, "Kind of organisation", `<option value="Organization" selected>Organisation</option>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
@@ -371,6 +372,39 @@ func TestSEOGeneralSave(t *testing.T) {
 	}
 	if s.flushed != 1 || len(s.events) != 1 {
 		t.Errorf("flushed %d, events %d", s.flushed, len(s.events))
+	}
+}
+
+func TestSEOGeneralSavesOrgType(t *testing.T) {
+	s := newSEORig(t, newFakeSEO())
+	post := func(v string) *httptest.ResponseRecorder {
+		return s.do("POST", "/admin/settings/seo/general", "owner-token", url.Values{"org_type": {v}}, nil)
+	}
+	if rec := post("MusicGroup"); rec.Code != 303 || s.svc.set.OrgType != "MusicGroup" {
+		t.Fatalf("save = %d, org type %q", rec.Code, s.svc.set.OrgType)
+	}
+	if rec := post("Organization"); rec.Code != 303 || s.svc.set.OrgType != "" {
+		t.Fatalf("default = %d, org type %q", rec.Code, s.svc.set.OrgType)
+	}
+	merges := s.svc.merges
+	rec := post("Band")
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "hm-field--invalid") {
+		t.Errorf("unknown kind = %d", rec.Code)
+	}
+	if s.svc.merges != merges {
+		t.Error("unknown kind was saved")
+	}
+}
+
+func TestSEOGeneralKeepsOrgTypeWithoutField(t *testing.T) {
+	s := newSEORig(t, newFakeSEO())
+	s.svc.set.OrgType = "NGO"
+	form := url.Values{"variable_name": {"brand"}, "variable_value": {"Acme"}}
+	if rec := s.do("POST", "/admin/settings/seo/general", "owner-token", form, nil); rec.Code != 303 {
+		t.Fatalf("save = %d: %s", rec.Code, rec.Body)
+	}
+	if s.svc.set.OrgType != "NGO" {
+		t.Errorf("org type = %q, want NGO", s.svc.set.OrgType)
 	}
 }
 

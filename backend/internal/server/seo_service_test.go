@@ -456,6 +456,41 @@ func TestSEOServiceAuditsSavedSettingsWhenPolicyWriteFails(t *testing.T) {
 	}
 }
 
+func TestSEOServiceOrgTypeSection(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	r := newSEORig(t)
+	doc, err := r.svc.Get(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := doc["org_type"]; !ok || v != "" {
+		t.Errorf("org_type in a fresh document = %#v, want empty string", v)
+	}
+	doc, err = r.svc.Update(ctx, keyActor, patchOf(t, `{"org_type":"MusicGroup"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.back.set.OrgType != "MusicGroup" || doc["org_type"] != "MusicGroup" {
+		t.Errorf("stored = %q, document = %v", r.back.set.OrgType, doc["org_type"])
+	}
+	if _, err = r.svc.Update(ctx, keyActor, patchOf(t, `{"org_type":"Organization"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if r.back.set.OrgType != "" {
+		t.Errorf("Organization stored as %q, want empty", r.back.set.OrgType)
+	}
+	r.back.set.OrgType = "NGO"
+	_, err = r.svc.Update(ctx, keyActor, patchOf(t, `{"org_type":"Band"}`))
+	if fieldsOf(t, err)["org_type"] == "" {
+		t.Error("unknown org_type accepted")
+	}
+	if r.back.set.OrgType != "NGO" {
+		t.Errorf("refused patch changed the store: %q", r.back.set.OrgType)
+	}
+}
+
 func TestSEOServiceAIFilesSection(t *testing.T) {
 	t.Parallel()
 

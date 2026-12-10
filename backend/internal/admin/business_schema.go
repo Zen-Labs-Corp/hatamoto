@@ -18,6 +18,9 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
+// businessEnumLabels labels the business type options (bizprofile.TypeLabel).
+var businessEnumLabels = map[string]func(string) string{"business_type": bizprofile.TypeLabel}
+
 // businessSchemaTpl describes one business profile as a form. Property names
 // are the JSON keys of bizprofile.Profile, so a decoded form parses straight
 // into it. %[1]s and %[2]s are the business type and weekday enums, %[3]s the

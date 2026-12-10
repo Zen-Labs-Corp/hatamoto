@@ -16,6 +16,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/agents"
+	"hatamoto.dev/core/internal/bizprofile"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/render"
@@ -34,7 +35,7 @@ const (
 // names. A patch may name any of them plus the two keys above.
 var seoSections = []string{
 	"separator", "home", "types", "taxonomy", "archives", "variables", "social",
-	"index", "robots", "verification", "sitemap", "breadcrumbs", "indexnow", "monitor404", "ai_files", "ads_txt", "app_ads_txt",
+	"index", "robots", "verification", "sitemap", "breadcrumbs", "indexnow", "monitor404", "ai_files", "ads_txt", "app_ads_txt", "org_type",
 }
 
 // seoBackend is the settings store and the one transaction that writes schema
@@ -156,6 +157,7 @@ func seoDoc(set seo.Settings, types []*entity.EntitySchema, denied []agents.Purp
 	}
 	// The two ads files are plain text, always present so the document keeps one shape.
 	doc["ads_txt"], doc["app_ads_txt"] = set.AdsTxt, set.AppAdsTxt
+	doc["org_type"] = set.OrgType // always present, "" is Organization
 	doc["indexnow"] = map[string]any{"enabled": set.IndexNow.Enabled, "endpoint": set.IndexNow.Endpoint}
 
 	// The document has the shape of a patch, so Get then Update with an edited
@@ -327,6 +329,13 @@ func seoApplySection(set *seo.Settings, name string, raw jsontext.Value) error {
 			}
 		}
 		seo.NormalizeIndex(&set.Index)
+	case "org_type":
+		if err := decodeStrict(raw, &set.OrgType); err != nil {
+			return err
+		}
+		if set.OrgType == bizprofile.DefaultOrgType {
+			set.OrgType = "" // the default is stored empty
+		}
 	case "ads_txt":
 		return seoApplyAdsText(raw, &set.AdsTxt)
 	case "app_ads_txt":

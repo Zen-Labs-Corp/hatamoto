@@ -34,12 +34,20 @@ func orgContact(v *PageView) (addr Address, poBox, phone string, hasAddr bool) {
 	return
 }
 
-// orgNode is the Organization node of the site graph. base is the site's base
-// URL without a trailing slash.
+// orgType is the chosen kind of organisation when it is in the fixed list, else Organization.
+func orgType(v *PageView) string {
+	if v.SEO != nil && bizprofile.IsOrgType(v.SEO.OrgType) {
+		return v.SEO.OrgType
+	}
+	return bizprofile.DefaultOrgType
+}
+
+// orgNode is the organisation node of the site graph (Organization unless the
+// owner chose another kind). base is the site's base URL without a trailing slash.
 func orgNode(v *PageView, base string) map[string]any {
 	addr, poBox, phone, hasAddr := orgContact(v)
 	org := map[string]any{
-		"@type": "Organization",
+		"@type": orgType(v),
 		"@id":   base + "#organization",
 		"name":  v.Site.Name,
 		"url":   base,

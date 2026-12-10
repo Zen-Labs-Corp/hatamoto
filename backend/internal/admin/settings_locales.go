@@ -209,7 +209,7 @@ func (a *Admin) localeCards(cfg *siteconfig.Config, edit *localeEdit) ([]localeC
 				}
 			}
 		}
-		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open})
+		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open, EnumLabels: businessEnumLabels})
 		if err != nil {
 			return nil, err
 		}

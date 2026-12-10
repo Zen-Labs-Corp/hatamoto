@@ -291,3 +291,23 @@ func TestValidate_NoInherit(t *testing.T) {
 		t.Errorf("default: %v", errs)
 	}
 }
+
+func TestValidate_BusinessTypeList(t *testing.T) {
+	added := []string{"Aquarium", "Brewery", "BuddhistTemple", "CatholicChurch", "Church", "Distillery",
+		"EventVenue", "FastFoodRestaurant", "HinduTemple", "IceCreamShop", "MedicalClinic", "Mosque",
+		"Museum", "Park", "PerformingArtsTheater", "Physiotherapy", "PlaceOfWorship", "Synagogue",
+		"TouristAttraction", "Winery", "Zoo"}
+	for _, v := range append(added, "Restaurant") {
+		if msg := Validate(Profile{BusinessType: v})["business_type"]; msg != "" {
+			t.Errorf("business type %q refused: %s", v, msg)
+		}
+	}
+	if got := Validate(Profile{BusinessType: "Band"})["business_type"]; got != "Choose a business type from the list." {
+		t.Errorf("Band: got %q", got)
+	}
+	for _, v := range []string{"Winery", "Brewery", "Distillery", "IceCreamShop", "FastFoodRestaurant"} {
+		if !IsFoodType(v) {
+			t.Errorf("IsFoodType(%q) = false", v)
+		}
+	}
+}

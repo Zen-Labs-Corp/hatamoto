@@ -39,6 +39,25 @@ func TestSEOKnowledgeGraphPreviewIsTheSiteGraph(t *testing.T) {
 	}
 }
 
+func TestSEOKnowledgeGraphShowsOrgKind(t *testing.T) {
+	s := newSEORig(t, newFakeSEO())
+	body := s.get(t, "/admin/settings/seo/knowledge-graph")
+	i := strings.Index(body, "row-kind")
+	if i < 0 || !strings.Contains(body[i:i+strings.Index(body[i:], "</tr>")], "Organisation") {
+		t.Errorf("default kind row missing: %s", body)
+	}
+	s.svc.set.OrgType = "MusicGroup"
+	body = s.get(t, "/admin/settings/seo/knowledge-graph")
+	i = strings.Index(body, "row-kind")
+	if i < 0 {
+		t.Fatal("no kind row")
+	}
+	row := body[i : i+strings.Index(body[i:], "</tr>")]
+	if !strings.Contains(row, "Music group") || !strings.Contains(row, `href="/admin/settings/seo/general"`) {
+		t.Errorf("kind row = %s", row)
+	}
+}
+
 func TestSEOKnowledgeGraphWithoutPreview(t *testing.T) {
 	s := newSEORig(t, newFakeSEO())
 	body := s.get(t, "/admin/settings/seo/knowledge-graph")
