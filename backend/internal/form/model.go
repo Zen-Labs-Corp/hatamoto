@@ -101,6 +101,14 @@ type FormField struct {
 	Text           string      `json:"text,omitempty"`            // heading/paragraph content
 	Link           string      `json:"link,omitempty"`            // consent link: /path or http(s) URL
 	Hidden         *HiddenSpec `json:"hidden,omitempty"`
+	// Prefill starts a visible field with a value from the page link.
+	Prefill *PrefillSpec `json:"prefill,omitempty"`
+}
+
+// PrefillSpec fills a visible field from a query parameter of the page that
+// shows the form. The visitor can still change the value.
+type PrefillSpec struct {
+	Param string `json:"param"`
 }
 
 // FieldLogic is a show-when condition on another field, referenced by id.
