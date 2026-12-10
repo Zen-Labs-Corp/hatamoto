@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -59,13 +60,14 @@ func TestEmbedSettings_DefaultsPresent(t *testing.T) {
 
 func TestEmbedSettings_AddProvider(t *testing.T) {
 	s, site := newEmbedsRig(t)
+	stock := len(entity.DefaultEmbedProviders())
 	list := append(entity.DefaultEmbedProviders(), entity.EmbedProvider{Name: "Charts", Link: "https://charts.example.org/c/{id}", Player: "https://charts.example.org/embed/{id}", Enabled: true})
 	rec := s.do("POST", "/admin/settings/embeds", "owner-token", embedForm(list), nil)
 	if rec.Code != 303 {
 		t.Fatalf("save = %d: %s", rec.Code, rec.Body.String())
 	}
 	got := siteconfig.ParseEmbedProviders(site.cfg.ThemeExtra)
-	if len(got) != 9 || got[8].Name != "Charts" || !got[8].Enabled {
+	if len(got) != stock+1 || got[stock].Name != "Charts" || !got[stock].Enabled {
 		t.Errorf("stored = %+v", got)
 	}
 	if !entity.IframeSrcAllowed("https://charts.example.org/embed/1") {
@@ -96,12 +98,13 @@ func TestEmbedSettings_OwnerOnly(t *testing.T) {
 func TestEmbedSettings_InvalidRule(t *testing.T) {
 	s, site := newEmbedsRig(t)
 	before := string(site.cfg.ThemeExtra)
+	stock := len(entity.DefaultEmbedProviders())
 	list := append(entity.DefaultEmbedProviders(), entity.EmbedProvider{Name: "Plain", Link: "http://x.example/a/{id}", Player: "http://x.example/a/{id}", Enabled: true})
 	rec := s.do("POST", "/admin/settings/embeds", "owner-token", embedForm(list), nil)
 	if rec.Code != 422 {
 		t.Fatalf("status %d, want 422", rec.Code)
 	}
-	has(t, rec.Body.String(), `id="sf-providers-8-player-error"`, "https")
+	has(t, rec.Body.String(), fmt.Sprintf(`id="sf-providers-%d-player-error"`, stock), "https")
 	if string(site.cfg.ThemeExtra) != before || s.flushed != 0 || len(s.events) != 0 {
 		t.Error("an invalid post saved, audited or cleared the cache")
 	}
