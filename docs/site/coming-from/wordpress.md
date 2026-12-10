@@ -21,9 +21,11 @@ Developers see more change. PHP becomes HTML templates in Go's template language
 | `/wp-admin` | A private admin address, unique to your install, such as `/k7qm-x2rf-9tdc`. Print yours with `hatamoto admin-url`. |
 | Block editor, Elementor, Divi | The page builder: navigator, live preview, inspector, per-device styles |
 | Reusable block, synced pattern | A block (stays linked to its source) or a template (a one-time copy) |
-| Post type | Content type. Pages, posts and people come built in |
+| Post type, Custom Post Type UI | Content type, made in the admin under **Settings > Entity models > Entity types**. Pages, posts and people come built in |
 | Categories, tags, custom taxonomies | Terms of a kind: category, tag or any kind you name |
-| Custom fields, ACF | Fields on the content type. ACF values come across in a WXR import |
+| Custom fields, ACF | Fields on the content type, built in, with no plugin. ACF values come across in a WXR import |
+| WPML, Polylang | Locales, built in: **Settings > Locales**, linked translations and hreflang |
+| WP REST API, WPGraphQL | The REST API, the read-only public content API and MCP, for every content type. There is no GraphQL |
 | Customizer | **Theme > Colours and fonts**, and Site styles in the builder |
 | Widgets and sidebars | Layout parts (header, footer, single, archive) built in the builder |
 | Yoast, Rank Math | Built in: the SEO panel, sitemaps, JSON-LD, `robots.txt` and `llms.txt` |
