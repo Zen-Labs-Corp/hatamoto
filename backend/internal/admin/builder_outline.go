@@ -217,7 +217,7 @@ func sameValue(a, b any) bool {
 
 // applyOutlineValues applies the typed values of every node in doc. Only nodes
 // of doc are read: a posted name for any other id is ignored.
-func (a *Admin) applyOutlineValues(doc *builder.Doc, form url.Values) *outlineState {
+func (a *Admin) applyOutlineValues(ctx context.Context, doc *builder.Doc, form url.Values) *outlineState {
 	st := newOutlineState()
 	byType, _ := a.themeTypes()
 	info := map[string]builder.KindInfo{}
@@ -267,7 +267,7 @@ func (a *Admin) applyOutlineValues(doc *builder.Doc, form url.Values) *outlineSt
 			continue
 		}
 		prev, _ := n.P["content"].(map[string]any)
-		content, errs, _ := a.decodeComponent(def, form, prefix, prev)
+		content, errs, _ := a.decodeComponent(ctx, def, form, prefix, prev)
 		if len(errs) > 0 {
 			st.formErrs[n.ID] = errs
 			for path, msgs := range errs {
@@ -352,7 +352,7 @@ func nodeLabel(n *builder.Node, byType map[string]ThemeSection, info map[string]
 }
 
 // buildOutline turns doc into the form's node tree.
-func (a *Admin) buildOutline(doc *builder.Doc, st *outlineState) []*outlineNode {
+func (a *Admin) buildOutline(ctx context.Context, doc *builder.Doc, st *outlineState) []*outlineNode {
 	byType, _ := a.themeTypes()
 	info := map[string]builder.KindInfo{}
 	for _, k := range builder.Kinds() {
@@ -378,7 +378,7 @@ func (a *Admin) buildOutline(doc *builder.Doc, st *outlineState) []*outlineNode 
 				typ, _ := n.P["type"].(string)
 				if def, ok := byType[typ]; ok {
 					content, _ := n.P["content"].(map[string]any)
-					if html, err := a.renderComponentForm(def, content, componentPrefix(n.ID), st.formErrs[n.ID]); err == nil {
+					if html, err := a.renderComponentForm(ctx, def, content, componentPrefix(n.ID), st.formErrs[n.ID]); err == nil {
 						on.Form = html
 					}
 				} else {
@@ -517,7 +517,7 @@ func (a *Admin) outlineData(ctx context.Context, e *entity.Entity, doc *builder.
 	}
 	d := &outlineData{
 		ID: e.ID.String(), Name: name, Status: string(e.Status), Version: strconv.Itoa(e.Version), Doc: string(raw),
-		Nodes: a.buildOutline(doc, st), Kinds: a.outlineKinds(), Plain: plain,
+		Nodes: a.buildOutline(ctx, doc, st), Kinds: a.outlineKinds(), Plain: plain,
 		Published: e.Status == entity.StatusPublished, CanPublish: e.Status == entity.StatusDraft && !(e.Schema != nil && entity.IsReuseSchema(e.Schema)),
 		DetailsHref: a.adminPath + "/entities/" + e.ID.String(),
 		Summary:     st.summary,
@@ -573,7 +573,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 	if _, ok := r.PostForm["name"]; ok {
 		title = r.PostFormValue("name")
 	}
-	st := a.applyOutlineValues(doc, r.PostForm)
+	st := a.applyOutlineValues(r.Context(), doc, r.PostForm)
 	byType, _ := a.themeTypes()
 
 	notice := ""

@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"html/template"
 	"mime"
@@ -21,7 +22,7 @@ func componentPrefix(id string) string { return "n." + id + ".c." }
 // current content, so keys the theme schema does not list survive. Content is
 // validated unless the post was a structural button (add/move/remove a row),
 // which only reshapes the form. Sanitising stays with the save and render paths.
-func (a *Admin) decodeComponent(def ThemeSection, form url.Values, prefix string, prev map[string]any) (content map[string]any, errs schemaform.Errors, structural bool) {
+func (a *Admin) decodeComponent(ctx context.Context, def ThemeSection, form url.Values, prefix string, prev map[string]any) (content map[string]any, errs schemaform.Errors, structural bool) {
 	structural = schemaform.Structural(form)
 	content, errs = schemaform.Decode(def.Schema, form, cloneJSON(prev), schemaform.Options{Prefix: prefix})
 	if content == nil {
@@ -49,8 +50,8 @@ func (a *Admin) decodeComponent(def ThemeSection, form url.Values, prefix string
 }
 
 // renderComponentForm renders the fields of a component's content under prefix.
-func (a *Admin) renderComponentForm(def ThemeSection, content map[string]any, prefix string, errs schemaform.Errors) (template.HTML, error) {
-	return schemaform.Render(def.Schema, content, schemaform.Options{Prefix: prefix, Errors: errs})
+func (a *Admin) renderComponentForm(ctx context.Context, def ThemeSection, content map[string]any, prefix string, errs schemaform.Errors) (template.HTML, error) {
+	return schemaform.Render(def.Schema, content, schemaform.Options{Prefix: prefix, Errors: errs, Choices: a.componentChoices(ctx, def, content)})
 }
 
 // componentReply is what the component endpoint answers.
@@ -106,17 +107,17 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 	var reply componentReply
 	switch r.PostFormValue("mode") {
 	case "form":
-		html, err := a.renderComponentForm(def, prev, prefix, nil)
+		html, err := a.renderComponentForm(r.Context(), def, prev, prefix, nil)
 		if err != nil {
 			a.serverError(w, r, "The section form could not be built", err)
 			return
 		}
 		reply.HTML = string(html)
 	case "decode":
-		content, errs, structural := a.decodeComponent(def, r.PostForm, prefix, prev)
+		content, errs, structural := a.decodeComponent(r.Context(), def, r.PostForm, prefix, prev)
 		reply.Content, reply.Errors, reply.Structural = &content, errs, structural
 		if len(errs) > 0 || structural {
-			html, err := a.renderComponentForm(def, content, prefix, errs)
+			html, err := a.renderComponentForm(r.Context(), def, content, prefix, errs)
 			if err != nil {
 				a.serverError(w, r, "The section form could not be built", err)
 				return
