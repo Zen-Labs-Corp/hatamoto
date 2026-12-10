@@ -23,7 +23,7 @@ fb_proxy_refresh() {
     fi
   fi
   if fb_proxy_has_selfsigned; then
-    install_selfsigned_renew
+    install_selfsigned_renew || die "cannot install the certificate renewal timer: $ISR_WHY"
     log "$SELFSIGNED_UNIT.timer: installed"
   fi
   log "nothing else changed"

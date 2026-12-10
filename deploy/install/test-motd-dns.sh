@@ -382,6 +382,7 @@ mk systemctl <<'F'
 #!/bin/sh
 echo "systemctl $*" >> "$CALLS"
 case "$*" in *caddy*) [ -z "${FAKE_CADDY_FAIL:-}" ] || exit 1 ;; esac
+[ "$*" != daemon-reload ] || [ -z "${FAKE_DAEMON_RELOAD_FAIL:-}" ] || exit 1
 [ "$*" != "restart hatamoto-api" ] || [ -z "${FAKE_API_FAIL:-}" ] || exit 1
 F
 
@@ -596,6 +597,21 @@ for p in nginx apache; do
   renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: prefix renewal failed: $(cat "$tmp/o")"
   [ -d "$cb/.cms.example.com.evil@x" ] || fail "$p: a folder of another name was removed"
   pass "$p: internal TLS uses a self-signed certificate, renewed when it expires"
+
+  # a renewal timer that cannot be installed does not undo the switch
+  r="$(psd_root "psd-timer-$p" "$p" internal)"; envf="$r/opt/hatamoto/config/hatamoto.env"; : > "$tmp/calls"
+  sdrun "$r" FAKE_DNS_IP=203.0.113.7 FAKE_DAEMON_RELOAD_FAIL=1 >"$tmp/o" 2>&1 || fail "$p: set-domain died on a timer failure: $(cat "$tmp/o")"
+  grep -qx 'PUBLIC_BASE_URL=https://cms.example.com' "$envf" || fail "$p: timer failure left PUBLIC_BASE_URL unswitched"
+  grep -q 'cms.example.com' "$r/var/lib/hatamoto-install/link" || fail "$p: timer failure left the admin link"
+  [ ! -e "$r/var/lib/hatamoto-install/dns-pending" ] || fail "$p: pending kept after a timer failure"
+  grep -q 'the site now answers on' "$tmp/o" || fail "$p: no final message after a timer failure: $(cat "$tmp/o")"
+  grep -qF 'warning: could not install the certificate renewal timer (systemctl daemon-reload failed); the domain is switched, renew by hand with: /bin/sh /usr/local/lib/hatamoto/selfsigned-renew.sh' "$tmp/o" || fail "$p: timer warning: $(cat "$tmp/o")"
+  r="$(psd_root "psd-timer2-$p" "$p" internal)"; site="$(pxsite "$p" "$r")"
+  setup "$r" cms.example.com >/dev/null 2>&1 || fail "$p: timer setup failed"
+  printf 'cms.example.com 203.0.113.7 internal -\n' > "$r/var/lib/hatamoto-install/dns-pending"
+  sw FAKE_DNS_IP=203.0.113.7 FAKE_DAEMON_RELOAD_FAIL=1 >"$tmp/o" 2>&1 || fail "$p: the DNS-switch timer died on a renewal timer failure: $(cat "$tmp/o")"
+  [ ! -e "$r/var/lib/hatamoto-install/dns-pending" ] || fail "$p: the DNS-switch timer left dns-pending after a renewal timer failure"
+  pass "$p: a failing renewal timer install is a warning on set-domain and the DNS-switch timer"
 
   # the old host has no certificate: no redirect, a warning
   r="$(psd_root "psd-nocert-$p" "$p" auto)"; site="$(pxsite "$p" "$r")"; : > "$tmp/calls"

@@ -141,9 +141,10 @@ fb_mountns_ok() { unshare --mount true >/dev/null 2>&1; }
 # install_selfsigned_renew writes the renewal script, service and daily timer (nginx and Apache
 # only: Caddy renews its own certificates).
 install_selfsigned_renew() {
+  ISR_WHY=""
   isr_unit="$(dest /etc/systemd/system)"
-  mkdir -p "$isr_unit" "$(dest "$LIB_DIR")"
-  cat > "$(dest "$LIB_DIR/selfsigned-renew.sh")" <<'HM_RENEW'
+  mkdir -p "$isr_unit" "$(dest "$LIB_DIR")" || { ISR_WHY="cannot create $isr_unit"; return 1; }
+  cat > "$(dest "$LIB_DIR/selfsigned-renew.sh")" <<'HM_RENEW' || { ISR_WHY="cannot write $LIB_DIR/selfsigned-renew.sh"; return 1; }
 #!/bin/sh
 # Renews the self-signed certificates that expire within 30 days. Run daily by
 # hatamoto-selfsigned-renew.timer.
@@ -156,7 +157,7 @@ proxy_resolve
 [ "$IN_PROXY" != caddy ] || exit 0
 fb_proxy_selfsigned_renew "$IN_PROXY"
 HM_RENEW
-  chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")"
+  chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")" || { ISR_WHY="cannot make $LIB_DIR/selfsigned-renew.sh executable"; return 1; }
   # The reload reaches PID 1 over an AF_UNIX socket, so the unit sets no PrivateDevices,
   # RestrictAddressFamilies or PrivateNetwork; only /etc/ssl/hatamoto is writable. Without mount
   # namespaces the four sandbox lines would fail the unit (status 226/NAMESPACE), so they are left out.
@@ -169,7 +170,7 @@ PrivateTmp=yes"
     isr_box="# No mount namespaces on this host: no ProtectSystem, ReadWritePaths, ProtectHome or PrivateTmp."
     log "cert-renew: no mount namespaces on this host; running without ProtectSystem/PrivateTmp"
   fi
-  cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE
+  cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE || { ISR_WHY="cannot write $SELFSIGNED_UNIT.service"; return 1; }
 [Unit]
 Description=Renew the self-signed certificates of the Hatamoto site
 
@@ -180,7 +181,7 @@ UMask=0077
 $isr_box
 NoNewPrivileges=yes
 HM_SERVICE
-  cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER'
+  cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER' || { ISR_WHY="cannot write $SELFSIGNED_UNIT.timer"; return 1; }
 [Unit]
 Description=Renew the self-signed certificates of the Hatamoto site daily
 
@@ -192,7 +193,7 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 HM_TIMER
-  systemctl daemon-reload
+  systemctl daemon-reload || { ISR_WHY="systemctl daemon-reload failed"; return 1; }
   systemctl enable --now "$SELFSIGNED_UNIT.timer" >/dev/null 2>&1 || warn "cannot enable $SELFSIGNED_UNIT.timer: renew the certificates by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
 }
 
@@ -341,7 +342,7 @@ fb_proxy_firstboot() {
   systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
   systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
   if fb_proxy_has_selfsigned; then
-    install_selfsigned_renew
+    install_selfsigned_renew || die "cannot install the certificate renewal timer: $ISR_WHY"
   fi
   log "site file $pxf_site ok"
 }
@@ -427,12 +428,12 @@ proxy_dns_apply() {
     die "hatamoto-api did not restart on $pda_base; the previous site file and PUBLIC_BASE_URL are back: see journalctl -u hatamoto-api, then run it again"
   fi
   rm -f "$pda_site.prev"
-  if fb_proxy_has_selfsigned; then
-    install_selfsigned_renew
-  fi
   fb_wait_ready
   pda_link="$(dest "$STATE_DIR/link")"
   fb_admin_url > "$pda_link.new"
   chmod 0600 "$pda_link.new"
   mv -f "$pda_link.new" "$pda_link"
+  if fb_proxy_has_selfsigned && ! install_selfsigned_renew; then
+    warn "could not install the certificate renewal timer ($ISR_WHY); the domain is switched, renew by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
+  fi
 }
