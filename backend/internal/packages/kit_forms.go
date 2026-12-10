@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/form"
 )
@@ -15,6 +16,11 @@ const KitFormsFeature = "kit.forms"
 // KitPrefillFeature is the core feature a kit must require when one of its
 // form fields carries prefill.
 const KitPrefillFeature = "forms.prefill"
+
+// maxKitFormNameRunes mirrors the form designer's name limit (internal/admin
+// forms_definition.go, which does not export it); a longer name also overflows
+// the name column when the kit is applied.
+const maxKitFormNameRunes = 120
 
 // KitForm is one kit.json forms[] entry: the form designer's own JSON.
 type KitForm struct {
@@ -50,6 +56,9 @@ func (k *Kit) validateForms() error {
 		f += " (" + kf.Slug + ")"
 		if strings.TrimSpace(kf.Name) == "" {
 			return refuse("%s.name is required", f)
+		}
+		if utf8.RuneCountInString(kf.Name) > maxKitFormNameRunes {
+			return refuse("%s.name: use at most %d characters", f, maxKitFormNameRunes)
 		}
 		if len(kf.Fields) == 0 {
 			return refuse("%s.fields: a form needs at least one field", f)

@@ -46,6 +46,8 @@ func TestKitFormsValidate(t *testing.T) {
 		{"duplicate slug", formsKit(kf, formJSON("enquiry", "", ""), formJSON("enquiry", "", "")), "listed twice"},
 		{"bad slug", formsKit(kf, formJSON("Bad_Slug", "", "")), "forms[0].slug"},
 		{"blank name", formsKit(kf, `{"slug":"enquiry","name":" ","fields":[`+okField+`]}`), "forms[0] (enquiry).name"},
+		{"name at the limit", formsKit(kf, `{"slug":"enquiry","name":"`+strings.Repeat("é", 120)+`","fields":[`+okField+`]}`), ""},
+		{"name too long", formsKit(kf, `{"slug":"enquiry","name":"`+strings.Repeat("é", 121)+`","fields":[`+okField+`]}`), "forms[0] (enquiry).name: use at most 120"},
 		{"logic to missing field", formsKit(kf, formJSON("enquiry", `{"id":"f1","type":"text","name":"a","label":"A","logic":{"field_id":"zz","op":"filled"}}`, "")), "forms[0] (enquiry)"},
 		{"bad hidden source", formsKit(kf, formJSON("enquiry", okField+`,{"id":"f2","type":"hidden","name":"src","label":"Src","hidden":{"source":"bogus"}}`, "")), "forms[0] (enquiry)"},
 		{"notify_email empty", formsKit(kf, formJSON("enquiry", "", `{"notify_email":""}`)), "settings.notify_email"},
