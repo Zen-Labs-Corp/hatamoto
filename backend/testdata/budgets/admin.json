@@ -17,10 +17,10 @@
       "cap": 111647
     },
     "editor_js_total_gzip": {
-      "value": 307564,
+      "value": 307588,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 307572
+      "cap": 307596
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "Order page drag handle and visible row-button styles: admin_css_gzip 66978 -> 68025 (+1047 B), measured",
-      "date": "2026-11-05"
-    },
     {
       "reason": "admin branding: accent button, logo and managed-by line styles: admin_css_gzip 68025 -> 68139 (+114 B), measured",
       "date": "2026-11-05"
@@ -127,6 +123,10 @@
     {
       "reason": "long-form blocks, audio/file pickers and provider-driven embeds in the blog editor, rebased on the cut block: editor_js_total_gzip 306880 -> 307564 (+684 B), admin_css_gzip 72389 -> 72699, measured; total cap moves by the same amount",
       "date": "2026-12-07"
+    },
+    {
+      "reason": "Heading Enter ends the edit; shortcuts dialog text: editor_js_total_gzip 307564 -> 307588 (+24 B), cap 307572 -> 307596 (8 B headroom kept), measured",
+      "date": "2026-12-10"
     }
   ]
 }
