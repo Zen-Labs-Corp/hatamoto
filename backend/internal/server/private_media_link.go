@@ -34,7 +34,7 @@ func (s *Server) handlePrivateMediaLink(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if c.Kind == pmlink.KindBundle {
-		http.NotFound(w, r)
+		s.handlePrivateMediaBundle(w, r, c)
 		return
 	}
 	m, err := s.mediaService.Get(r.Context(), c.ID)
