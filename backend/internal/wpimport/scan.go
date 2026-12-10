@@ -56,6 +56,8 @@ type Report struct {
 	// PermalinkKept is true when the new URL pattern reproduces the old URLs;
 	// otherwise every changed URL gets a redirect.
 	PermalinkKept bool `json:"permalink_kept"`
+	// TrailingSlash is true when the WordPress permalinks end in "/".
+	TrailingSlash bool `json:"trailing_slash,omitempty"`
 
 	SEOPlugin    string         `json:"seo_plugin,omitempty"`
 	PageBuilders []string       `json:"page_builders,omitempty"`
@@ -107,6 +109,7 @@ func Scan(d *Dump, source string) *Report {
 	if p, ok := PatternFromPermalink(d.Site.Permalink); ok {
 		r.PermalinkPattern, r.PermalinkKept = p, true
 	}
+	r.TrailingSlash = PermalinkTrailingSlash(d.Site.Permalink)
 	var forms []string
 	slugs := map[string]string{}
 	var sources []SourceForm
@@ -317,6 +320,9 @@ func (r *Report) Summary() string {
 			kept = "not expressible: URLs change and redirect"
 		}
 		fmt.Fprintf(&b, "Permalinks: %s (%s)\n", r.Permalink, kept)
+	}
+	if r.TrailingSlash {
+		b.WriteString("Trailing slash: on (WordPress permalinks end in /)\n")
 	}
 	list := func(label string, v []string) {
 		if len(v) > 0 {
