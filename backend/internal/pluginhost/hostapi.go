@@ -1413,7 +1413,14 @@ func toMediaDTO(m *media.Media) mediaDTO {
 		PublicURL: m.PublicURL, Width: m.Width, Height: m.Height, AltText: m.AltText, Caption: m.Caption, Credit: m.Credit}
 }
 
-func fnMediaGet(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (any, error) {
+// seesPrivateMedia reports whether plugin may see items of private folders in
+// media.get and media.list: it holds media.private (media.read is the
+// function's own permission), and the call is not in a run's fetch phase.
+func (a *API) seesPrivateMedia(ctx context.Context, plugin string) bool {
+	return !inFetchPhase(ctx) && a.grants != nil && a.grants.Has(plugin, sdk.PermMediaPrivate)
+}
+
+func fnMediaGet(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
 	args, err := decodeArgs[struct{ ID string }](raw)
 	if err != nil {
 		return nil, err
@@ -1428,6 +1435,9 @@ func fnMediaGet(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (an
 	m, err := a.svc.Media.Get(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	if m.Private && !a.seesPrivateMedia(ctx, e.plugin) {
+		return nil, herr(sdk.ErrNotFound, "media not found")
 	}
 	if inFetchPhase(ctx) {
 		vis, err := a.publicMedia(ctx, []*media.Media{m})
@@ -1459,7 +1469,7 @@ func (a *API) publicMedia(ctx context.Context, items []*media.Media) ([]*media.M
 	return slices.DeleteFunc(items, func(m *media.Media) bool { return !vis[strings.TrimSuffix(m.Filename, path.Ext(m.Filename))] }), nil
 }
 
-func fnMediaList(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (any, error) {
+func fnMediaList(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
 	args, err := decodeArgs[struct {
 		Search, Folder string
 		MimeType       string `json:"mime_type"`
@@ -1471,7 +1481,8 @@ func fnMediaList(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (a
 	if a.svc.Media == nil {
 		return nil, unavailable("media")
 	}
-	res, err := a.svc.Media.List(ctx, &media.ListMediaFilter{Search: args.Search, Folder: args.Folder, MimeType: args.MimeType},
+	res, err := a.svc.Media.List(ctx, &media.ListMediaFilter{Search: args.Search, Folder: args.Folder, MimeType: args.MimeType,
+		IncludePrivate: a.seesPrivateMedia(ctx, e.plugin)},
 		clamp(args.Limit, 50, 200), max(args.Offset, 0))
 	if err != nil {
 		return nil, err
