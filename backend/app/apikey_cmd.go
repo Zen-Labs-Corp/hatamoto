@@ -56,7 +56,12 @@ func runAPIKeyList(ctx context.Context, args []string, logger *slog.Logger, out 
 		} else if !k.IsActive {
 			state = "inactive"
 		}
-		items = append(items, item{ID: k.ID.String(), Name: k.Name, KeyPrefix: k.KeyPrefix, Scopes: scopes, State: state, LastUsedAt: k.LastUsedAt, CreatedAt: k.CreatedAt})
+		var lastUsed *time.Time
+		if k.LastUsedAt != nil {
+			t := k.LastUsedAt.UTC()
+			lastUsed = &t
+		}
+		items = append(items, item{ID: k.ID.String(), Name: k.Name, KeyPrefix: k.KeyPrefix, Scopes: scopes, State: state, LastUsedAt: lastUsed, CreatedAt: k.CreatedAt.UTC()})
 	}
 	if asJSON {
 		return printJSON(out, map[string]any{"api_keys": items})
