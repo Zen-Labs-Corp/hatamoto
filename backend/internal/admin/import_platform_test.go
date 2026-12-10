@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	xhtml "golang.org/x/net/html"
 
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/importjob"
@@ -500,5 +501,68 @@ func TestPlatformFeedScanWithoutContentTypesShowsANotice(t *testing.T) {
 	}
 	if strings.Contains(body, "Import posts") || strings.Contains(body, `value="fields"`) {
 		t.Errorf("an Import button is offered with nothing to import into")
+	}
+}
+
+// The feed scan cards must all sit in the form's column: a stray closing tag
+// after the "Import into" card once ended the column early.
+func TestPlatformFeedScanCardsShareTheFormColumn(t *testing.T) {
+	g, _ := platformFeedRig(t)
+	rec := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil)
+	root, err := xhtml.Parse(strings.NewReader(rec.Body.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	attr := func(n *xhtml.Node, key string) string {
+		for _, a := range n.Attr {
+			if a.Key == key {
+				return a.Val
+			}
+		}
+		return ""
+	}
+	var form *xhtml.Node
+	var find func(n *xhtml.Node)
+	find = func(n *xhtml.Node) {
+		if n.Type == xhtml.ElementNode && n.Data == "form" && strings.Contains(attr(n, "class"), "hm-stack") && form == nil {
+			form = n
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			find(c)
+		}
+	}
+	find(root)
+	if form == nil {
+		t.Fatal("no stack form on the feed scan page")
+	}
+	column := map[string]bool{}
+	for c := form.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type != xhtml.ElementNode {
+			continue
+		}
+		column[attr(c, "id")] = true
+	}
+	for _, id := range []string{"feed-target", "counts"} {
+		if !column[id] {
+			t.Errorf("card %q is not a direct child of the form column", id)
+		}
+	}
+	hasAudio := false
+	var walk func(n *xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		if n.Type == xhtml.ElementNode && n.Data == "input" && attr(n, "name") == "audio" {
+			for p := n.Parent; p != nil; p = p.Parent {
+				if p == form {
+					hasAudio = true
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(root)
+	if !hasAudio {
+		t.Error("the audio choice is outside the form")
 	}
 }

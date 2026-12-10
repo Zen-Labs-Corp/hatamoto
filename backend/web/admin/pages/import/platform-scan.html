@@ -12,8 +12,7 @@
 <thead><tr><th scope="col">Feed field</th><th scope="col">Goes into</th></tr></thead>
 <tbody>{{range .MapRows}}<tr><th scope="row" class="hm-table__rowhead">{{.Label}}</th><td data-label="Goes into">{{template "hm/select" (dict "ID" .ID "Name" .ID "AriaLabel" (printf "Map %s to" .Label) "Options" .Options)}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
-{{if not .NoTypes}}{{template "hm/card-foot"}}{{template "hm/button" (dict "Label" "Show the fields of this type" "Type" "submit" "Variant" "secondary" "Attrs" (attrmap "name" "action" "value" "fields"))}}{{template "hm/card-foot-end"}}{{end}}
-{{template "hm/card-end"}}
+{{if .NoTypes}}{{template "hm/card-end"}}{{else}}{{template "hm/card-foot"}}{{template "hm/button" (dict "Label" "Show the fields of this type" "Type" "submit" "Variant" "secondary" "Attrs" (attrmap "name" "action" "value" "fields"))}}{{template "hm/card-foot-end"}}{{end}}
 {{if .AudioOptions}}{{template "hm/radiocard" (dict "Legend" "Audio files" "Name" "audio" "Cols" 2 "Items" .AudioOptions)}}{{end}}
 {{end}}{{template "hm/card-start" dict "Title" "What is in the file" "ID" "counts" "Heading" "h2"}}
 <dl class="hm-dl">{{range .Rows}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>
