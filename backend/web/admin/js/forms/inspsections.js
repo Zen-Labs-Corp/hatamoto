@@ -8,10 +8,12 @@ import { icon } from "@hm/forms/palette";
 const INPUTS = ["text", "email", "phone", "textarea", "number", "url"];
 const CHOICES = ["select", "radio", "checkbox"];
 const PLACEHOLDER = [...INPUTS, "select"];
+const PREFILL = [...INPUTS, "date", "select", "radio"];
+const canPrefill = (f) => PREFILL.includes(f.type) || (f.type === "checkbox" && !f.options?.length);
 const OPS = [["filled", "is filled"], ["empty", "is empty"], ["is", "is"], ["is_not", "is not"], ["contains", "contains"]];
 const SOURCES = [["static", "A fixed value"], ["param", "A web address parameter"], ["page", "The page address"], ["referrer", "The referrer"]];
 
-/** The sections a field of this type shows, in order: content, choices, layout, rules, advanced. */
+/** The sections a field of this type shows, in order: content, choices, layout, rules, advanced, prefill. */
 export function sectionsFor(field) {
   const t = field.type;
   if (isLayout(t)) return ["content"];
@@ -20,6 +22,7 @@ export function sectionsFor(field) {
   if (CHOICES.includes(t)) out.push("choices");
   out.push("layout", "rules");
   if (INPUTS.includes(t) || t === "file") out.push("advanced");
+  if (canPrefill(field)) out.push("prefill");
   return out;
 }
 
@@ -251,6 +254,13 @@ export function createSections({ field, fields, commit, errors = {}, announce = 
     return section("Advanced", row("Value comes from", src, { id: src.id }), val);
   }
 
-  const build = { content, choices, layout, rules, advanced: field.type === "hidden" ? hidden : advanced };
+  function prefill() {
+    const el = h("input", { class: "hm-field__control", type: "text", id: `${dom}-prefill`, "data-fd-key": "prefill" });
+    el.value = field.prefill?.param ?? "";
+    el.addEventListener("input", () => set("prefill", el.value.trim() === "" ? null : { param: el.value }, typing("prefill")));
+    return section("Start with a value from the link", row("Parameter", el, { id: el.id, help: "For example, /enquire?date=2027-05-01 uses the parameter date." }));
+  }
+
+  const build = { content, choices, layout, rules, prefill, advanced: field.type === "hidden" ? hidden : advanced };
   return sectionsFor(field).map((s) => build[s]());
 }

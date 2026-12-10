@@ -25,9 +25,17 @@ test("layout types have only Content", () => {
 });
 
 test("inputs get rules and advanced; hidden has no rules or layout", () => {
-  assert.deepEqual(sectionsFor({ type: "email" }), ["content", "layout", "rules", "advanced"]);
+  assert.deepEqual(sectionsFor({ type: "email" }), ["content", "layout", "rules", "advanced", "prefill"]);
   assert.deepEqual(sectionsFor({ type: "hidden" }), ["content", "advanced"]);
   assert.deepEqual(sectionsFor({ type: "consent" }), ["content", "layout", "rules"]);
+});
+
+test("prefill goes to input, date, select, radio and single checkbox fields only", () => {
+  for (const t of ["text", "phone", "url", "textarea", "number", "date", "select", "radio"]) assert.equal(sectionsFor({ type: t }).at(-1), "prefill", t);
+  assert.deepEqual(sectionsFor({ type: "date" }), ["content", "layout", "rules", "prefill"]);
+  assert.equal(sectionsFor({ type: "checkbox" }).at(-1), "prefill");
+  assert.ok(sectionsFor({ type: "checkbox", options: [] }).includes("prefill"));
+  for (const f of [{ type: "checkbox", options: [{ label: "A", value: "a" }] }, { type: "hidden" }, { type: "consent" }, { type: "file" }, { type: "heading" }]) assert.ok(!sectionsFor(f).includes("prefill"), f.type);
 });
 
 test("the type switcher offers only the same family", () => {
