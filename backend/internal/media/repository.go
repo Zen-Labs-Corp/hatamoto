@@ -28,7 +28,7 @@ type Repository interface {
 	// CountImages is the number of records ListImagesAfter walks.
 	CountImages(ctx context.Context) (int, error)
 	// Folders lists each folder in use with its number of files, ordered by
-	// name. Folders have no table: a folder exists while a file is in it.
+	// name. A folder exists while a file is in it, or while it is flagged private.
 	Folders(ctx context.Context) ([]FolderCount, error)
 }
 
@@ -59,15 +59,15 @@ func (r *PostgresRepository) Create(ctx context.Context, m *Media) error {
 		INSERT INTO hatamoto_media (
 			id, filename, original_filename, mime_type, file_size,
 			storage_provider, storage_path, public_url, width, height, variants,
-			alt_text, caption, folder, uploaded_by, created_at, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+			alt_text, caption, folder, uploaded_by, created_at, updated_at, private
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 		RETURNING id, created_at, updated_at
 	`
 
 	err = conn.QueryRow(ctx, query,
 		m.ID, m.Filename, m.OriginalFilename, m.MimeType, m.FileSize,
 		m.StorageProvider, m.StoragePath, m.PublicURL, m.Width, m.Height, variants,
-		m.AltText, m.Caption, m.Folder, m.UploadedBy, m.CreatedAt, m.UpdatedAt,
+		m.AltText, m.Caption, m.Folder, m.UploadedBy, m.CreatedAt, m.UpdatedAt, m.Private,
 	).Scan(&m.ID, &m.CreatedAt, &m.UpdatedAt)
 
 	if err != nil {
@@ -90,11 +90,11 @@ func insertMediaTx(ctx context.Context, tx pgx.Tx, m *Media, origin string) erro
 		INSERT INTO hatamoto_media (
 			id, filename, original_filename, mime_type, file_size,
 			storage_provider, storage_path, public_url, width, height, variants,
-			alt_text, caption, credit, folder, uploaded_by, created_at, updated_at, origin
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $19, $14, $15, $16, $17, $18)`,
+			alt_text, caption, credit, folder, uploaded_by, created_at, updated_at, origin, private
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $19, $14, $15, $16, $17, $18, $20)`,
 		m.ID, m.Filename, m.OriginalFilename, m.MimeType, m.FileSize,
 		m.StorageProvider, m.StoragePath, m.PublicURL, m.Width, m.Height, variants,
-		m.AltText, m.Caption, m.Folder, m.UploadedBy, m.CreatedAt, m.UpdatedAt, origin, m.Credit)
+		m.AltText, m.Caption, m.Folder, m.UploadedBy, m.CreatedAt, m.UpdatedAt, origin, m.Credit, m.Private)
 	if err != nil {
 		return fmt.Errorf("failed to create media: %w", err)
 	}
@@ -112,7 +112,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id uuid.UUID) (*Media,
 	query := `
 		SELECT id, filename, original_filename, mime_type, file_size,
 		       storage_provider, storage_path, public_url, width, height, variants,
-		       alt_text, caption, credit, folder, uploaded_by, created_at, updated_at
+		       alt_text, caption, credit, folder, uploaded_by, created_at, updated_at, private
 		FROM hatamoto_media
 		WHERE id = $1
 	`
@@ -123,7 +123,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id uuid.UUID) (*Media,
 	err = conn.QueryRow(ctx, query, id).Scan(
 		&m.ID, &m.Filename, &m.OriginalFilename, &m.MimeType, &m.FileSize,
 		&m.StorageProvider, &m.StoragePath, &m.PublicURL, &m.Width, &m.Height, &variants,
-		&m.AltText, &m.Caption, &m.Credit, &m.Folder, &m.UploadedBy, &m.CreatedAt, &m.UpdatedAt,
+		&m.AltText, &m.Caption, &m.Credit, &m.Folder, &m.UploadedBy, &m.CreatedAt, &m.UpdatedAt, &m.Private,
 	)
 
 	if err != nil {
@@ -155,8 +155,9 @@ func (r *PostgresRepository) ListAllAfter(ctx context.Context, after uuid.UUID, 
 	return r.listAfter(ctx, "run_id IS NULL", after, limit)
 }
 
-// ReferencedKeys returns the storage path and variant paths of every record,
-// whatever its type or run. `media sweep` deletes what is not in it, so it
+// ReferencedKeys returns the storage path and variant paths of every public
+// record, whatever its type or run. Private rows are left out: their bytes are
+// in the private store, so a copy left in the public one is swept. `media sweep` deletes what is not in it, so it
 // must not leave a record out.
 func (r *PostgresRepository) ReferencedKeys(ctx context.Context) (map[string]struct{}, error) {
 	conn, err := r.db.GetConn(ctx)
@@ -164,7 +165,7 @@ func (r *PostgresRepository) ReferencedKeys(ctx context.Context) (map[string]str
 		return nil, err
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `SELECT storage_path, variants FROM hatamoto_media`)
+	rows, err := conn.Query(ctx, `SELECT storage_path, variants FROM hatamoto_media WHERE NOT private`)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list media keys: %w", err)
 	}
@@ -196,7 +197,7 @@ func (r *PostgresRepository) listAfter(ctx context.Context, where string, after 
 	rows, err := conn.Query(ctx, `
 		SELECT id, filename, original_filename, mime_type, file_size,
 		       storage_provider, storage_path, public_url, width, height, variants,
-		       alt_text, caption, folder, uploaded_by, created_at, updated_at
+		       alt_text, caption, folder, uploaded_by, created_at, updated_at, private
 		FROM hatamoto_media
 		WHERE `+where+` AND id > $1
 		ORDER BY id
@@ -213,7 +214,7 @@ func (r *PostgresRepository) listAfter(ctx context.Context, where string, after 
 		if err := rows.Scan(
 			&m.ID, &m.Filename, &m.OriginalFilename, &m.MimeType, &m.FileSize,
 			&m.StorageProvider, &m.StoragePath, &m.PublicURL, &m.Width, &m.Height, &variants,
-			&m.AltText, &m.Caption, &m.Folder, &m.UploadedBy, &m.CreatedAt, &m.UpdatedAt,
+			&m.AltText, &m.Caption, &m.Folder, &m.UploadedBy, &m.CreatedAt, &m.UpdatedAt, &m.Private,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan media: %w", err)
 		}
@@ -251,7 +252,7 @@ func (r *PostgresRepository) List(ctx context.Context, filter *ListMediaFilter, 
 	baseQuery := `
 		SELECT id, filename, original_filename, mime_type, file_size,
 		       storage_provider, storage_path, public_url, width, height, variants,
-		       alt_text, caption, credit, folder, uploaded_by, created_at, updated_at
+		       alt_text, caption, credit, folder, uploaded_by, created_at, updated_at, private
 		FROM hatamoto_media
 		WHERE run_id IS NULL
 	`
@@ -259,6 +260,12 @@ func (r *PostgresRepository) List(ctx context.Context, filter *ListMediaFilter, 
 
 	args := []any{}
 	argIdx := 1
+
+	// Private rows are left out unless the caller opts in (fail closed).
+	if filter == nil || !filter.IncludePrivate {
+		baseQuery += " AND NOT private"
+		countQuery += " AND NOT private"
+	}
 
 	if filter != nil {
 		if filter.Folder != "" {
@@ -315,7 +322,7 @@ func (r *PostgresRepository) List(ctx context.Context, filter *ListMediaFilter, 
 		if err := rows.Scan(
 			&m.ID, &m.Filename, &m.OriginalFilename, &m.MimeType, &m.FileSize,
 			&m.StorageProvider, &m.StoragePath, &m.PublicURL, &m.Width, &m.Height, &variants,
-			&m.AltText, &m.Caption, &m.Credit, &m.Folder, &m.UploadedBy, &m.CreatedAt, &m.UpdatedAt,
+			&m.AltText, &m.Caption, &m.Credit, &m.Folder, &m.UploadedBy, &m.CreatedAt, &m.UpdatedAt, &m.Private,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan media: %w", err)
 		}
@@ -453,7 +460,14 @@ func (r *PostgresRepository) Folders(ctx context.Context) ([]FolderCount, error)
 		return nil, err
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `SELECT folder, COUNT(*) FROM hatamoto_media WHERE run_id IS NULL GROUP BY folder ORDER BY folder`)
+	// A folder flagged private stays listed with no files; a folder is private
+	// when its flag says so (case-insensitive, as the folder filter is).
+	rows, err := conn.Query(ctx, `
+		SELECT COALESCE(f.name, c.folder), COALESCE(c.n, 0), COALESCE(f.private, false)
+		FROM (SELECT folder, COUNT(*) AS n FROM hatamoto_media WHERE run_id IS NULL GROUP BY folder) c
+		FULL JOIN (SELECT name, private FROM hatamoto_media_folders WHERE private) f
+		  ON lower(ltrim(f.name, '/')) = lower(ltrim(c.folder, '/'))
+		ORDER BY 1`)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list folders: %w", err)
 	}
@@ -461,7 +475,7 @@ func (r *PostgresRepository) Folders(ctx context.Context) ([]FolderCount, error)
 	var out []FolderCount
 	for rows.Next() {
 		var f FolderCount
-		if err := rows.Scan(&f.Name, &f.Count); err != nil {
+		if err := rows.Scan(&f.Name, &f.Count, &f.Private); err != nil {
 			return nil, fmt.Errorf("failed to scan folder: %w", err)
 		}
 		out = append(out, f)

@@ -51,7 +51,7 @@ func TestS3ServiceAgainstPostgres(t *testing.T) {
 	if _, err := svc.Update(bg, m.ID, &UpdateMediaInput{Folder: &folder}); err != nil {
 		t.Fatal(err)
 	}
-	if fs, err := svc.Folders(bg); err != nil || len(fs) != 1 || fs[0] != (FolderCount{"/Photos", 1}) {
+	if fs, err := svc.Folders(bg); err != nil || len(fs) != 1 || fs[0] != (FolderCount{Name: "/Photos", Count: 1}) {
 		t.Fatalf("Folders = %+v %v", fs, err)
 	}
 	if u, err := svc.Usage(bg, m); err != nil || len(u) != 0 {
