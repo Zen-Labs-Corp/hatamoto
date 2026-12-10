@@ -416,6 +416,21 @@ func TestConvertDocsBlocksFixture(t *testing.T) {
 	}
 }
 
+// Details inside a tabs panel and inside a steps item. Like docs-blocks.html, the
+// fixture is shared with the core sanitiser test.
+func TestConvertDetailsInTabsAndSteps(t *testing.T) {
+	t.Parallel()
+	md := "::: tabs\n@tab A\n::: details More\nInside A.\n:::\n@tab B\nb\n:::\n\n" +
+		"::: steps\n1. One\n\n   ::: details More\n   Inside.\n   :::\n:::\n"
+	want, err := os.ReadFile("../../internal/entity/testdata/docs-blocks-nested.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := conv(t, md); got != string(want) {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestConvertTabsKeepsAtText(t *testing.T) {
 	t.Parallel()
 	got := conv(t, "::: tabs\n@tab A\n@handle and a@tab.example\n\n@table\n\n@tabby\n@tab B\n::: details D\n@tabs x\n:::\n\n```\n@Tab y\n```\n:::\n")
