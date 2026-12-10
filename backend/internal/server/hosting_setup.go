@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/importjob"
+	"hatamoto.dev/core/internal/mcpserver"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/staticexport"
 	"hatamoto.dev/core/internal/statichost"
@@ -39,11 +40,14 @@ type hostingSetupDeps struct {
 }
 
 // uploadLimitMB is the request body limit a web server in front of Hatamoto
-// needs on every path: the largest public upload (a media or form file), plus
-// room for the multipart framing and the other fields. Hatamoto enforces each
+// needs on every path: the largest upload (an MCP media upload, which is base64
+// and so about 4/3 of the file, or a form file), plus 5 MB of room for framing
+// and the other fields. It is the rule of the shipped proxy configs and the
+// installer: max(MEDIA_MAX_SIZE_MB*4/3, 25) + 5. Hatamoto enforces each
 // endpoint's own limit; the web server must only not refuse first.
 func uploadLimitMB(mediaMaxMB int) int {
-	return max(mediaMaxMB, form.MaxFileUploadMB) + 5
+	mcpMB := int((mcpserver.MaxRequestBodyBytes(mediaMaxMB) + 1<<20 - 1) >> 20)
+	return max(mcpMB, form.MaxFileUploadMB) + 5
 }
 
 // adminUploadLimitMB is the limit for the admin path only. The WordPress export
