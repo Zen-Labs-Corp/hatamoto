@@ -1,5 +1,5 @@
 {
-  "home": {"title": "A Hacker News style community, built from a kit", "body": "This site is the hn kit applied to a fresh install: the hn plugin, the hn-classic theme, a Stories content type and the community pages. Other demos: demo.hatamoto.dev (blog) and hotel.demo.hatamoto.dev (hotel)."},
+  "home": {"title": "A Hacker News style community, built from a kit", "body": "This site is the hn kit applied to a fresh install: the hn plugin, the hn-classic theme, a Stories content type and the community pages. Other demos: demo.hatamoto.dev (blog), hotel.demo.hatamoto.dev (hotel) and publisher.demo.hatamoto.dev (publisher)."},
   "entities": {"title": "Stories are content", "body": "Stories are ordinary content entries of the Stories type; the plugin ranks them by votes and age."},
   "plugins": {"title": "Votes, karma and moderation", "body": "The hn plugin brings votes, karma, flags and moderation. Installs here are limited to signed first-party packages."},
   "comments": {"title": "Threaded comments", "body": "Threads use core comments with the community policy; flagged comments go dead."}
