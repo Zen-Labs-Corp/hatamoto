@@ -180,9 +180,14 @@ type converter struct {
 	drop       []*xhtml.Node
 	replace    map[*xhtml.Node]*xhtml.Node
 	opts       *convertOpts
+	// deviceOther counts device-hidden columns and modules, which are not rows.
+	deviceOther int
 }
 
 func (c *converter) finish() {
+	if c.res.DeviceRows == 0 && c.deviceOther > 0 {
+		c.res.DeviceRows = c.deviceOther // no row was marked: still list the page for a check
+	}
 	for n, with := range c.replace {
 		if n.Parent != nil {
 			n.Parent.InsertBefore(with, n)
@@ -292,7 +297,9 @@ func (c *converter) visit(n *xhtml.Node) {
 	if cls := deviceClasses(attr(n, "class")); cls != "" {
 		setAttr(n, "class", attr(n, "class")+" "+cls)
 		if isRow(attr(n, "class")) {
-			c.res.DeviceRows++ // columns and modules get the class but are not rows
+			c.res.DeviceRows++
+		} else {
+			c.deviceOther++
 		}
 	}
 	switch n.DataAtom {

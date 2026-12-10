@@ -39,3 +39,10 @@ func TestConvertUncodeDeviceClassesMatchWholeTokens(t *testing.T) {
 		t.Errorf("DeviceRows = %d", c.DeviceRows)
 	}
 }
+
+func TestConvertUncodeDeviceOnlyColumnStillListsPage(t *testing.T) {
+	c := Convert(`<div class="vc_row"><div class="uncol desktop-hidden"><p>a</p></div></div>`, false)
+	if c.DeviceRows != 1 {
+		t.Errorf("DeviceRows = %d, want 1 so the page is scanned and reported", c.DeviceRows)
+	}
+}
