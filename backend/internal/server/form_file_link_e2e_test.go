@@ -20,7 +20,7 @@ import (
 func mintLink(t *testing.T, g *linkRig, secret string) (string, sdk.CallResponse) {
 	t.Helper()
 	grants := pluginhost.NewGrantStore(nil)
-	testutil.NoError(t, grants.Set(context.Background(), "board", []string{sdk.PermFormsFilesLink}))
+	testutil.NoError(t, grants.Set(context.Background(), "board", []string{sdk.PermFormsRead, sdk.PermFormsFilesLink}))
 	api := pluginhost.NewAPI(pluginhost.Services{
 		Forms:         g.s.formService,
 		FileLinks:     formlink.New(secret),
