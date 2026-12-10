@@ -15,7 +15,7 @@ In this guide you put a reverse proxy in front of Hatamoto so visitors reach you
 
 - Hatamoto running and answering on `127.0.0.1:8090`. See [Deploy with systemd](deploy-systemd.md) or [Deploy with Docker](deploy-docker.md).
 - A domain, here `example.com`, whose DNS points at the server, with ports 80 and 443 open.
-- One of Caddy, nginx 1.19.4 or later, or Apache 2.4.39 or later installed.
+- One of Caddy, nginx 1.19.4 or later, or Apache 2.4.52 or later installed.
 
 ## Steps
 
