@@ -994,3 +994,23 @@ func TestNewExtraSectionsNoteKeepsLabel(t *testing.T) {
 		t.Fatalf("notes = %q, want %q", got[0].Notes, want)
 	}
 }
+
+// The old-site check names the host it asks, or says it is off when the scan
+// found no address the probe would accept.
+func TestImportOptionsNameTheProbeHost(t *testing.T) {
+	g, f, ids := importRig(t)
+	get := func() string {
+		return g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/options", "owner-token", nil, nil).Body.String()
+	}
+	if body := get(); !strings.Contains(body, "Asks https://old.example.com (the scanned site)") {
+		t.Error("options page does not name the scanned site")
+	}
+	for _, u := range []string{"", "ftp://x.example"} {
+		rep := *f.runs[ids["scanned"]].Report
+		rep.Site.URL = u
+		f.runs[ids["scanned"]].Report = &rep
+		if body := get(); !strings.Contains(body, "this check is off") {
+			t.Errorf("site URL %q: no check-is-off help", u)
+		}
+	}
+}
