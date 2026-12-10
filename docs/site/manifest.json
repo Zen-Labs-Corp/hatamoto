@@ -2,8 +2,28 @@
   "root": "docs",
   "sections": [
     {
+      "slug": "start-here",
+      "title": "Start here",
+      "description": "Run Hatamoto on your computer, publish a change and build a small site, in under an hour.",
+      "tutorials": [
+        "quickstart",
+        "build-your-first-site"
+      ],
+      "concepts": [
+        "why-hatamoto"
+      ]
+    },
+    {
+      "slug": "coming-from",
+      "title": "Coming from",
+      "description": "Find what you know from another system in Hatamoto, and bring your site across.",
+      "concepts": [
+        "wordpress"
+      ]
+    },
+    {
       "slug": "getting-started",
-      "title": "Getting started",
+      "title": "Install",
       "description": "Install Hatamoto on your own server, finish the setup wizard and add the people who will run your site.",
       "guides": [
         "before-you-install",
@@ -95,6 +115,37 @@
       ]
     },
     {
+      "slug": "ai-seo",
+      "title": "AI and SEO",
+      "description": "Decide what AI crawlers may use, see their visits, connect an AI agent and check your page addresses and sitemaps.",
+      "guides": [
+        "overview",
+        "control-ai-crawlers",
+        "see-ai-crawler-visits",
+        "connect-an-ai-agent",
+        "edit-your-site-with-ai-safely",
+        "set-page-addresses",
+        "check-sitemap-and-structured-data"
+      ],
+      "reference": [
+        "mcp",
+        "crawler-analytics",
+        "robots-llms",
+        "access-log-ingest",
+        "json-ld",
+        "sitemaps",
+        "url-patterns"
+      ]
+    },
+    {
+      "slug": "concepts",
+      "title": "Concepts",
+      "description": "How Hatamoto fits together: what runs, how a page is served, where data lives and what extends it.",
+      "concepts": [
+        "how-hatamoto-works"
+      ]
+    },
+    {
       "slug": "architecture",
       "title": "Architecture",
       "description": "How the server answers a request, where your data is stored and how the parts of the program fit together.",
@@ -160,29 +211,6 @@
         "outbound-connections",
         "install-stats",
         {"slug": "security", "title": "Security policy"}
-      ]
-    },
-    {
-      "slug": "ai-seo",
-      "title": "AI and SEO",
-      "description": "Decide what AI crawlers may use, see their visits, connect an AI agent and check your page addresses and sitemaps.",
-      "guides": [
-        "overview",
-        "control-ai-crawlers",
-        "see-ai-crawler-visits",
-        "connect-an-ai-agent",
-        "edit-your-site-with-ai-safely",
-        "set-page-addresses",
-        "check-sitemap-and-structured-data"
-      ],
-      "reference": [
-        "mcp",
-        "crawler-analytics",
-        "robots-llms",
-        "access-log-ingest",
-        "json-ld",
-        "sitemaps",
-        "url-patterns"
       ]
     },
     {
