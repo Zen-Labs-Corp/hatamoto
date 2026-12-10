@@ -368,6 +368,7 @@ These terms are fine in guides once glossed.
 
   The old `/admin` stays only where it is the subject: the "Old admin addresses" redirect tables, the `--admin-url` flag of `backup restore`, checks that pin `HATAMOTO_ADMIN_PATH=/admin` (the n-1 smoke set, QA), source paths such as `internal/admin`, and relative links to `admin/*.md` pages.
 - Use a callout for one idea the reader must not miss, and do not stack callouts. Note: context the reader may need. Tip: a faster or better way. Warning: a step that can break something or lose data. Caution: irreversible or security-relevant. The title of a code block is a file name, for example `title="theme.json"`.
+- Use `::: steps` around one numbered list when the reader does the items in order, `::: tabs` with `@tab Label` sections when the same task has parallel paths (for example Docker or a Linux server), and `::: details Summary` for a fix or aside most readers skip. Keep the tab labels short, and do not hide steps the reader needs inside a collapsed box.
 - Hosts and emails use `example.com`: `https://example.com`, `you@example.com`. Example paths have no language or region segment: `/blog/hello`, not `/en/blog/hello`. The exception is a page about locales, where a prefix such as `/fr/about` is the subject.
 - No internal slice, phase or ticket labels, and none of the words the repository's neutral check bans (`scripts/check-neutral.sh`). The lint catches both.
 - Do not promise what the code does not do, and do not describe plans or future features.
@@ -401,7 +402,7 @@ The tool rejects anything else with a line number (`README.md` has the full rule
 - Paragraphs, bold, italic, inline code, links, images with an `https` or relative source.
 - Bullet and numbered lists, nested by two-space indentation.
 - Fenced code blocks with an optional language and an optional `title="file"`. No indented code blocks.
-- Pipe tables, blockquotes, callouts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!CAUTION]`), horizontal rules.
+- Pipe tables, blockquotes, callouts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!CAUTION]`), `::: steps`, `::: tabs` and `::: details` blocks, horizontal rules.
 - No raw HTML of any kind, no footnotes, no definition lists.
 - Heading ids are added when the page is rendered, from the heading text. The ids `toc`, `top` and `main-content` are taken by the layout, so do not use a heading whose text would become one of them.
 
