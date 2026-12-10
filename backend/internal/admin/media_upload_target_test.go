@@ -2,7 +2,7 @@ package admin
 
 import (
 	"bytes"
-	"encoding/json"
+	"hatamoto.dev/core/internal/jsonx"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -46,7 +46,7 @@ func (c *contentRig) uploadJSON(t *testing.T, folder *string, parts ...uploadPar
 	rec := httptest.NewRecorder()
 	c.h.ServeHTTP(rec, req)
 	var ans uploadAnswer
-	if err := json.Unmarshal(rec.Body.Bytes(), &ans); err != nil {
+	if err := jsonx.Unmarshal(rec.Body.Bytes(), &ans, jsonx.StoredLoose); err != nil {
 		t.Fatalf("answer is not JSON (%d): %v\n%s", rec.Code, err, rec.Body.String())
 	}
 	return rec.Code, ans
