@@ -325,6 +325,7 @@ type Server struct {
 	pageRuntime    *pageCacheRuntime
 	renderHandlers *renderHandlers
 	mediaGate      *mediaGate // nil: no media is gated
+	mediaAccess    *media.AccessIndex
 	pageCache      *pageCacheService
 
 	// staticTrigger turns content changes into debounced static exports. Nil
@@ -556,6 +557,7 @@ func (s *Server) setupDependencies() {
 	}
 	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
 	s.mediaService.SetChangeObserver(s.onMediaChange)
+	s.mediaAccess = media.NewAccessIndex(s.db, media.ServedOffSite(mediaConfig.BaseURL, s.cfg.PublicSite.BaseURL))
 	s.mediaFormats = mediaFormatStore{site: s.siteConfig}
 	s.formatPolicy = s.mediaFormats.policy
 	s.mediaService.SetFormatPolicy(s.formatPolicy)
@@ -825,6 +827,8 @@ func (s *Server) setupDependencies() {
 	// Plugins load last; their hooks register on the engine.
 	pluginhost.BindHostHooks(s.hooks)
 	s.setupPlugins()
+	s.mediaGate = &mediaGate{index: s.mediaAccess, check: pluginhost.NewAccessChecker(s.plugins, s.hooks, s.logger),
+		provider: newEntryAccess(nil, s.plugins).provider, staff: s.mediaStaff}
 	s.setupStanding()
 	s.scheduleStandingDigest()
 	s.scheduleUserAccess()
