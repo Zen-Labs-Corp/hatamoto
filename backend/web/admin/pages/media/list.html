@@ -1,7 +1,6 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/content @hm/mediaupload{{end}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Media" "Description" "Upload, browse and describe the files on your site." "Actions" .Actions "Badge" .Badge}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Media" "Description" "Upload, browse and describe the files on your site." "Actions" .Actions "Badge" .Badge}}
 <div class="hm-card hm-media">
 <div class="hm-media-toolbar">
 <form class="hm-row hm-media-toolbar__filters" role="search" method="get" action="{{adminPath}}/media" hx-get="{{adminPath}}/media" hx-trigger="input changed delay:300ms from:#media-q, change" hx-target="#media-results" hx-select="#media-results" hx-select-oob="#media-tabs" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#media-busy">

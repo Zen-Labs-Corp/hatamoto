@@ -48,6 +48,14 @@ func (a *Admin) mountMedia(authed *httpx.Group) {
 	authed.HandleFunc("POST /media/{id}/delete", a.handleMediaDelete)
 }
 
+// folderQuery is the query that carries the active folder to the upload page.
+func folderQuery(folder string) string {
+	if folder == "" || folder == media.RootFolder {
+		return ""
+	}
+	return "?folder=" + url.QueryEscape(folderParamValue(folder))
+}
+
 // mediaURL is the public URL of the file ("" when unknown).
 func mediaURL(m *media.Media) string {
 	if m.PublicURL != nil {
@@ -396,7 +404,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	created := createdID(r)
-	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new", Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: ms.Config().MaxSizeMB,
+	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new" + folderQuery(folder), Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: ms.Config().MaxSizeMB,
 		Upload: a.adminPath + "/media/upload"}
 	for _, f := range named {
 		if folder == "" || !strings.EqualFold(f.Name, folder) {
@@ -518,6 +526,8 @@ func uploadErrorText(name string, err error, maxMB int) string {
 		return name + ": replace with the same kind of file."
 	case errors.Is(err, media.ErrInvalidFolder):
 		return media.ErrInvalidFolder.Error()
+	case errors.Is(err, media.ErrPrivateUnavailable):
+		return name + ": private folders are not available on this site."
 	}
 	var svgErr *media.SVGError
 	if errors.As(err, &svgErr) {
@@ -624,7 +634,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
 		}
-		m, err := ms.Upload(r.Context(), actorID(r), f, h.Filename, "", h.Size)
+		m, err := ms.UploadInFolder(r.Context(), actorID(r), f, h.Filename, r.FormValue("folder"), h.Size)
 		f.Close()
 		if err != nil {
 			if !expectedUploadError(err) {
@@ -733,6 +743,10 @@ type mediaDetailData struct {
 	FolderError   string
 	Replace       string // action of the Replace form
 	ReplaceAccept string
+	// Private files have no public address: Private replaces the Address field,
+	// and the preview, open and download links go through the file route.
+	Private                          bool
+	PreviewURL, OpenURL, DownloadURL string
 }
 
 type usageView struct{ Kind, Name, Href, Type string }
@@ -792,6 +806,18 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 	if ms := a.deps.Content.Media; ms != nil {
 		named, _, _ := a.mediaFolders(r.Context(), ms)
 		d.FolderOptions = folderOptions(named, m.Folder, "")
+	}
+	d.PreviewURL, d.OpenURL, d.DownloadURL = d.URL, d.URL, d.URL
+	if m.Private {
+		d.Private, d.URL = true, ""
+		d.PreviewURL, d.OpenURL, d.DownloadURL = a.privateFileURL(m, "medium", false), a.privateFileURL(m, "original", false), a.privateFileURL(m, "original", true)
+		d.Variants = nil
+		for _, v := range m.Variants {
+			if v.Format == "" {
+				v.URL = a.privateFileURL(m, v.Size, false)
+				d.Variants = append(d.Variants, v)
+			}
+		}
 	}
 	if m.Width != nil && m.Height != nil {
 		d.Dims = fmt.Sprintf("%d × %d px", *m.Width, *m.Height)
@@ -1198,6 +1224,7 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 		return
 	}
 	named, _, _ := a.mediaFolders(r.Context(), ms)
+	named = slices.DeleteFunc(named, func(f media.FolderCount) bool { return f.Private }) // private folders are not offered
 	d := pickerData{Type: typ, Q: q, Folders: folderOptions(named, folder, "All folders"), HasFolders: len(named) > 0, Total: res.Total, MaxMB: ms.Config().MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
 	for _, m := range res.Items {
 		name := m.OriginalFilename

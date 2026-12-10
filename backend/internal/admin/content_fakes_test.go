@@ -794,6 +794,9 @@ func (f *fakeMedia) UploadInFolder(ctx context.Context, userID *uuid.UUID, file 
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.uploadedIn = append(f.uploadedIn, folder)
+	if folder == "" {
+		folder = media.RootFolder
+	}
 	m.Folder = folder
 	if f.privFolders[folder] {
 		m.Private, m.PublicURL = true, nil
