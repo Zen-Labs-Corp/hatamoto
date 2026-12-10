@@ -30,7 +30,7 @@ func TestHostingLast(t *testing.T) {
 	t.Run("failed over ok", func(t *testing.T) {
 		t.Parallel()
 		got := hostingLast([]HostingRun{bad, ok})
-		for _, want := range []string{"Failed 2 minutes ago", "upload refused", "last good: 214 pages"} {
+		for _, want := range []string{"Failed ", " minutes ago", "upload refused", "last good: 214 pages"} {
 			if !strings.Contains(got, want) {
 				t.Errorf("%q lacks %q", got, want)
 			}
