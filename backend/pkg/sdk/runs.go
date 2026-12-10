@@ -363,7 +363,7 @@ type SEO struct {
 	Canonical       string `json:"canonical,omitempty"`
 	Robots          string `json:"robots,omitempty"`
 	// MetaTitleExact prints MetaTitle as written, without the site name. It is
-	// ignored without a meta title. SDK 0.32; an older host ignores it.
+	// ignored without a meta title. SDK 0.32; an older host refuses the unknown member, so declare ^0.32 to rely on it.
 	MetaTitleExact bool `json:"meta_title_exact,omitempty,omitzero"`
 }
 
