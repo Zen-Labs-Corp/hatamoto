@@ -171,3 +171,26 @@ func TestEntryListMenuOrderOutlineErrors(t *testing.T) {
 		t.Errorf("outline errors: %+v", st.formErrs)
 	}
 }
+
+func TestEntryListDecodeSchemaChangeRerendersForm(t *testing.T) {
+	t.Parallel()
+	r := newEntryListRig(t)
+	r.ents.addSchema(203, "News", "news", `{"type":"object","properties":{"headline":{"type":"string"}}}`, "{}", false)
+	post := func(prev map[string]any, schema string) componentOut {
+		form := url.Values{"type": {entryListType}, "node": {"e1"}, "mode": {"decode"}, "prev": {rawJSON(t, prev)},
+			"n.e1.c.schema": {schema}, "n.e1.c.filterAttr": {"featured"}}
+		code, out := r.component(t, form)
+		if code != 200 {
+			t.Fatalf("decode: %d", code)
+		}
+		return out
+	}
+	out := post(map[string]any{"schema": "post", "filterAttr": "featured"}, "news")
+	attrs := selectOf(t, out.HTML, "n.e1.c.filterAttr")
+	if !strings.Contains(attrs, `value="headline"`) || !strings.Contains(attrs, `value="featured" selected`) {
+		t.Errorf("filterAttr after type change (kept value expected): %q", attrs)
+	}
+	if out := post(map[string]any{"schema": "post", "filterAttr": "featured"}, "post"); out.HTML != "" {
+		t.Errorf("unchanged type should not re-render: %s", out.HTML)
+	}
+}

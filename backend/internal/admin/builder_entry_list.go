@@ -94,3 +94,14 @@ func (a *Admin) entryListOrderErr(ctx context.Context, content map[string]any) s
 	}
 	return "Menu order needs a content type that can be reordered. Choose a content type or another order."
 }
+
+// entryListTypeChanged reports whether an entry_list's content type differs
+// between prev and content.
+func entryListTypeChanged(def ThemeSection, prev, content map[string]any) bool {
+	if def.Type != entryListType {
+		return false
+	}
+	was, _ := prev["schema"].(string)
+	now, _ := content["schema"].(string)
+	return was != now
+}

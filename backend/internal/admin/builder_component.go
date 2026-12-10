@@ -126,7 +126,12 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 	case "decode":
 		content, errs, structural := a.decodeComponent(r.Context(), def, r.PostForm, prefix, prev)
 		reply.Content, reply.Errors, reply.Structural = &content, errs, structural
-		if len(errs) > 0 || structural {
+		// a new content type changes the attributes the filter offers: the
+		// inspector adopts the re-rendered form like after a structural post
+		if entryListTypeChanged(def, prev, content) {
+			reply.Structural = true
+		}
+		if len(errs) > 0 || reply.Structural {
 			html, err := a.renderComponentForm(r.Context(), def, content, prefix, errs)
 			if err != nil {
 				a.serverError(w, r, "The section form could not be built", err)
