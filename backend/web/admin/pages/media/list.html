@@ -1,5 +1,5 @@
 {{template "layouts/shell" .}}
-{{define "modules"}}@hm/content{{end}}
+{{define "modules"}}@hm/content @hm/mediaupload{{end}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Media" "Description" "Upload, browse and describe the files on your site." "Actions" .Actions}}
 <div class="hm-card hm-media">
 <div class="hm-media-toolbar">
@@ -45,6 +45,6 @@
 <form method="post" action="{{adminPath}}/media/rebuild" id="rebuild-form">{{template "hm/csrf" $}}</form>
 {{end}}
 {{template "hm/dialog-start" dict "ID" "upload" "Title" "Upload files" "Static" true}}
-{{template "hm/form-upload-media" dict "Upload" .Upload "CSRF" $.CSRF "MaxMB" .MaxMB "View" .UpView}}
+{{template "hm/form-upload-media" dict "Upload" .Upload "CSRF" $.CSRF "MaxMB" .MaxMB "Folders" .UpFolders "Cap" .UpCap "MaxFiles" .UpMaxFiles "View" .UpView}}
 {{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Upload" "PrimaryAttrs" (attrmap "form" "upload-form")}}
 {{end}}{{end}}

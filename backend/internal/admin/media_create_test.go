@@ -2,6 +2,8 @@ package admin
 
 import (
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -19,7 +21,18 @@ func TestMediaUploadPageAndCreatedRedirect(t *testing.T) {
 	if strings.Contains(page, "/admin/settings/media") || !strings.Contains(page, `href="/admin/media"`) {
 		t.Errorf("Cancel does not point at the library")
 	}
+	has(t, page, `name="folder"`, "Upload into", "data-hm-upload-queue", `data-hm-upload-max-files="20"`, `data-hm-upload-max-bytes="`+strconv.FormatInt(uploadRequestCap(10), 10)+`"`, "webkitdirectory", `/js/mediaupload.`)
+	if strings.Contains(page, `hx-post="/admin/media/upload"`) {
+		t.Errorf("the upload form still posts through htmx")
+	}
+	if !regexp.MustCompile(`<input type="file" webkitdirectory[^>]*>`).MatchString(page) || regexp.MustCompile(`<input type="file" webkitdirectory[^>]*name=`).MatchString(page) {
+		t.Errorf("the folder input is missing or carries a name")
+	}
+	if !regexp.MustCompile(`<option value="/" selected>Uncategorised`).MatchString(page) {
+		t.Errorf("Uncategorised is not the default target")
+	}
 	list := c.get(t, "owner-token", "/admin/media", "")
+	has(t, list, "data-hm-upload-queue", "webkitdirectory", `/js/mediaupload.`)
 	if !strings.Contains(list, `data-hm-open="upload"`) || !strings.Contains(list, `href="/admin/media/new"`) {
 		t.Errorf("header Upload link missing")
 	}
@@ -227,5 +240,23 @@ func TestMediaListWrapsBarAndResults(t *testing.T) {
 	}
 	if o, c := strings.Count(body, "<div"), strings.Count(body, "</div>"); o != c {
 		t.Errorf("unbalanced divs: %d open, %d closed", o, c)
+	}
+}
+
+// The upload target follows the folder the library is filtered by.
+func TestMediaUploadFolderSelectFollowsFilter(t *testing.T) {
+	t.Parallel()
+	c, _ := newMediaRig(t)
+	if rec := c.post("/admin/media/bulk", url.Values{"action": {"move"}, "new_folder": {"Team"}, "id": {fid(51).String()}, "back": {"/admin/media"}}); rec.Code != 303 {
+		t.Fatalf("move: %d", rec.Code)
+	}
+	for _, path := range []string{"/admin/media?folder=Team", "/admin/media/new?folder=Team"} {
+		page := c.get(t, "owner-token", path, "")
+		if !regexp.MustCompile(`<option value="[^"]*Team" selected>Team`).MatchString(page) {
+			t.Errorf("%s: Team is not the selected upload folder", path)
+		}
+		if strings.Contains(page, `<option value="/" selected>`) {
+			t.Errorf("%s: Uncategorised is also selected", path)
+		}
 	}
 }
