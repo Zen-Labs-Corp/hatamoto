@@ -335,6 +335,7 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 	lintNext(p, meta, fail)
 
 	inFence := false
+	leadLinks, leadDone := 0, !(p.Section != "" && p.Slug == IndexSlug)
 	for i, line := range bytes.Split(raw, []byte("\n")) {
 		n := i + 1
 		s := string(line)
@@ -354,6 +355,14 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 			inFence = !inFence
 			continue
 		}
+		if !inFence && !leadDone {
+			if strings.HasPrefix(s, "## ") {
+				leadDone = true
+			} else if leadLinks += strings.Count(s, "]("); leadLinks > maxIndexLeadLinks {
+				fail(p.Path, n, "a section index may have at most %d links before its first ## heading; the layout lists the pages", maxIndexLeadLinks)
+				leadDone = true
+			}
+		}
 		if !inFence && h1Re.MatchString(s) {
 			fail(p.Path, n, "h1 in body; the title comes from front matter, start at ##")
 		}
@@ -362,6 +371,10 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 		}
 	}
 }
+
+// maxIndexLeadLinks caps the inline links a section index may carry before
+// its first ## heading; the layout lists the pages itself.
+const maxIndexLeadLinks = 3
 
 // Next steps bounds on a guide or tutorial.
 const (

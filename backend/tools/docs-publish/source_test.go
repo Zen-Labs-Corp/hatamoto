@@ -270,3 +270,37 @@ func TestLintGroupsNextAndMoved(t *testing.T) {
 		})
 	}
 }
+
+func TestLintIndexLeadLinks(t *testing.T) {
+	t.Parallel()
+	const four = "[a](a.md) [b](b.md) [c](c.md) [d](d.md)"
+	idx := func(body string) string { return "---\ntitle: T\ndescription: D.\n---\n\n" + body }
+	tests := []struct {
+		name  string
+		file  string
+		body  string
+		fails bool
+	}{
+		{"four links", "a/index.md", four + "\n", true},
+		{"three links", "a/index.md", "[a](a.md) [b](b.md) [c](c.md)\n", false},
+		{"four links in a fence", "a/index.md", "```\n" + four + "\n```\n", false},
+		{"four links after heading", "a/index.md", "Intro.\n\n## More\n\n" + four + "\n", false},
+		{"landing exempt", "index.md", four + "\n", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			files := baseFiles()
+			files[tt.file] = idx(tt.body)
+			errs := lintAll(t, files)
+			if !tt.fails {
+				if len(errs) != 0 {
+					t.Fatalf("want clean, got %q", errs)
+				}
+				return
+			}
+			wantOne(t, errs, "a/index.md:")
+			wantOne(t, errs, "at most 3 links before its first ## heading")
+		})
+	}
+}
