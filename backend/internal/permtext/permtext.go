@@ -39,6 +39,10 @@ var texts = map[string]Text{
 		Help:  "Signs visitors in as commenters with accounts this plugin manages (no email). Those commenters can then post comments. Logged in the audit log.",
 		Short: "Sign visitors in as commenters.", Warn: true,
 	},
+	sdk.PermFormsFilesLink: {
+		Help:  "Sends time-limited links to files people uploaded with your forms, to anyone it chooses. Needs the form submissions permission. Logged in the audit log.",
+		Short: "Send links to files people uploaded with your forms.", Warn: true,
+	},
 	sdk.PermSettings:  {Help: "Store its own settings"},
 	sdk.PermLog:       {Help: "Write to the server log"},
 	sdk.PermMailSend:  {Help: "Send email"},
