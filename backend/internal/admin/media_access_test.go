@@ -161,8 +161,8 @@ func TestMediaDetailAccessUnchangedWhenTheSaveIsRefused(t *testing.T) {
 	if rec.Code != 422 {
 		t.Fatalf("code %d, want 422", rec.Code)
 	}
-	if store.level.Level != entity.LevelPublic || store.sets != 0 {
-		t.Errorf("level %q after %d sets, want public untouched", store.level.Level, store.sets)
+	if store.level.Level != entity.LevelPublic {
+		t.Errorf("level %q after %d sets, want public restored", store.level.Level, store.sets)
 	}
 	if log.find(AuditMediaUpdated) != nil {
 		t.Error("audit entry for a refused save")

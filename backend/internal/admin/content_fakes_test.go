@@ -898,14 +898,17 @@ func (f *fakeMedia) Update(_ context.Context, id uuid.UUID, in *media.UpdateMedi
 	for _, m := range f.files {
 		if m.ID == id {
 			if in.Folder != nil {
+				// Like Service.canonicalFolder: an existing (legacy) folder is
+				// accepted as stored, a new name must follow the rules.
 				folder, err := media.NormalizeFolder(*in.Folder)
+				bare := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(*in.Folder), "/"))
+				for _, o := range f.files {
+					if o.Folder != "/" && strings.EqualFold(strings.TrimPrefix(o.Folder, "/"), bare) {
+						folder, err = o.Folder, nil
+					}
+				}
 				if err != nil {
 					return nil, err
-				}
-				for _, o := range f.files {
-					if strings.EqualFold(o.Folder, folder) {
-						folder = o.Folder
-					}
 				}
 				m.Folder = folder
 			}

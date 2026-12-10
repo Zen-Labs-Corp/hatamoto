@@ -215,3 +215,19 @@ func TestMediaDetailSaveKeepsALegacyFolder(t *testing.T) {
 		t.Error("a save without a folder change wrote a media.move row")
 	}
 }
+
+// The Folder select lists a legacy folder that breaks today's naming rules;
+// moving a file into it must work.
+func TestMediaDetailMoveIntoALegacyFolder(t *testing.T) {
+	t.Parallel()
+	c, _ := newMediaRig(t)
+	c.media.files[1].Folder = "/2024/summer"
+	rec := c.post("/admin/media/"+fid(51).String(), url.Values{"alt_text": {"x"}, "folder": {"2024/summer"}})
+	if rec.Code != 303 || c.media.files[0].Folder != "/2024/summer" {
+		t.Fatalf("move: %d folder %q", rec.Code, c.media.files[0].Folder)
+	}
+	rec = c.post("/admin/media/"+fid(51).String(), url.Values{"alt_text": {"x"}, "new_folder": {"bad/name"}})
+	if rec.Code != 422 || c.media.files[0].Folder != "/2024/summer" {
+		t.Fatalf("bad folder: %d folder %q", rec.Code, c.media.files[0].Folder)
+	}
+}

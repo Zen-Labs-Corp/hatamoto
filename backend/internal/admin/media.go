@@ -886,12 +886,10 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		// Posting the file's own folder back is no move, even when the stored
 		// value is a legacy one that would not pass today's naming rules.
 		if !sameFolder(want, m.Folder) {
+			// Not checked here: the media service accepts an existing legacy
+			// folder that today's naming rules refuse, and a bad new name
+			// fails in Update, which rolls the access level back.
 			in.Folder = &want
-			// Refuse a bad folder before anything is stored.
-			if _, err := media.NormalizeFolder(want); err != nil {
-				a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", err.Error())
-				return
-			}
 		}
 	}
 	var newAccess, oldAccess entity.Access
