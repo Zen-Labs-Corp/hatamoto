@@ -1090,7 +1090,9 @@ type extraLineView struct{ Badge, Kind, Label, Detail, Edit string }
 // with a status badge, then notes without one.
 type extraSectionView struct {
 	Title, Summary string
+	Headline       string // the one-line outcome of the run, on the first card without a table
 	Lines          []extraLineView
+	Table          *wpimport.ReportTable
 	Notes          []string
 }
 
@@ -1098,7 +1100,7 @@ type extraSectionView struct {
 func (a *Admin) newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
 	var out []extraSectionView
 	for _, s := range secs {
-		v := extraSectionView{Title: s.Title, Summary: s.Summary}
+		v := extraSectionView{Title: s.Title, Summary: s.Summary, Table: s.Table}
 		for _, l := range s.Lines {
 			line := extraLineView{Label: l.Label, Detail: l.Detail}
 			if id, err := uuid.Parse(l.EntityID); err == nil {
@@ -1200,7 +1202,14 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			d.Comments = newCommentsReportView(res.Comments)
 		}
 		if secs := wpimport.ReportSections(res); secs != nil {
-			d.Extra, d.ExtraHeadline = a.newExtraSections(secs), wpimport.Headline(res)
+			d.Extra = a.newExtraSections(secs)
+			// A card with a table opens with its own summary, so the run headline goes on the first card without one.
+			for i := range d.Extra {
+				if d.Extra[i].Table == nil {
+					d.Extra[i].Headline = wpimport.Headline(res)
+					break
+				}
+			}
 		}
 		if sec := wpimport.DesignSection(res); sec != nil {
 			d.Design = &a.newExtraSections([]wpimport.ReportSection{*sec})[0]
