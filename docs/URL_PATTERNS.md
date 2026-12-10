@@ -290,7 +290,7 @@ builder for the same schema.
 
 ## Resolution
 
-The Go renderer resolves every public path (there is no JSON resolve API):
+The Go renderer resolves every public path (there is no JSON resolve API). A trailing slash is ignored when matching:
 
 1. Checks the redirect table for the full path (exact rules, then wildcard
    rules; see `REDIRECTS.md`).
@@ -360,6 +360,26 @@ as an admin address. The page is not in the sitemap or `llms.txt`.
 
 * The Go admin asks the registry (`backend/internal/entity/url_registry.go`) for
   "view on site" links, so `{path}` and date patterns resolve like the public site.
+
+## Trailing slash
+
+The setting lives in Settings > General > URLs and applies to the whole site.
+
+* **No slash** (the default) changes nothing: `/about` and `/about/` both answer
+  `200`, and every generated address (canonical, menus, sitemap, feeds, `llms.txt`,
+  JSON-LD) has no trailing slash.
+* **Slash** makes the slash form the one address of a page. Generated addresses end
+  in `/`, and a request for the slashless form of a page that resolves gets a `301`
+  to the slash form, with the query string kept. A path that does not resolve stays
+  a `404`.
+* Not affected: the home page `/`, paths with a file extension (including a slug
+  that contains a dot, such as `/v1.2`), the admin, the API, `/media` and `/p/`,
+  and routes owned by a plugin.
+* A plugin declares its page paths without a slash. With the setting on they are
+  served at `/path/`.
+* User redirects match both forms, so a rule for `/old` also catches `/old/`.
+* Browsers cache a `301`, so after switching back to No slash a visitor may keep
+  being sent to the slash form for a while.
 
 ## Paged builder loops
 
