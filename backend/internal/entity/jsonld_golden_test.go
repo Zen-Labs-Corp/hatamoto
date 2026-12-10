@@ -51,6 +51,14 @@ func TestGoldenJSONLD(t *testing.T) {
 		{"jsonld-faqpage",
 			overrideEntity("page", `{}`, `{"type":"object"}`,
 				`{"faq":[{"question":"What is it?","answer":"A thing."}],"page_doc":{"v":2,"nodes":[{"id":"a","t":"component","p":{"content":{"faq":[{"question":"Où ?","answer":"Ici."}]}}}]}}`), true},
+		{"jsonld-site-org",
+			overrideEntity("job", `{}`,
+				`{"type":"object","x-schema-org-type":"JobPosting","x-schema-org-site-org":["hiringOrganization"],"properties":{"title":{"type":"string","x-schema-org-property":"title"}}}`,
+				`{"title":"Example role"}`), false},
+		{"jsonld-site-org-entry-wins",
+			overrideEntity("job", `{}`,
+				`{"type":"object","x-schema-org-type":"JobPosting","x-schema-org-site-org":["hiringOrganization"],"properties":{"title":{"type":"string","x-schema-org-property":"title"},"employer":{"type":"object","x-schema-org-property":"hiringOrganization","x-schema-org-type":"Organization","properties":{"name":{"type":"string","x-schema-org-property":"name"}}}}}`,
+				`{"title":"Example role","employer":{"name":"Example Co"}}`), false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
