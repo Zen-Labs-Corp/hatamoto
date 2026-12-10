@@ -1,0 +1,88 @@
+package entity
+
+import (
+	"encoding/json/jsontext"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+)
+
+const feedTestPattern = `"url_pattern":"/changelog/{slug}"`
+
+// seedFeedEntry puts an entry of a typed schema at the given slug into the mock.
+func seedFeedEntry(t *testing.T, sr *mockSchemaRepository, er *mockEntityRepository, slug string) {
+	t.Helper()
+	typ := seedSchema(t, sr, func(s *EntitySchema) {
+		s.Name, s.Slug = "Entry", "entry"
+		s.Settings = jsontext.Value(`{` + feedTestPattern + `}`)
+	})
+	er.addEntity(&Entity{ID: uuid.New(), SchemaID: typ.ID, Schema: typ, Slug: slug, Name: slug})
+}
+
+func feedInput(settings string) *CreateSchemaInput {
+	return &CreateSchemaInput{Name: "Log", Slug: "log", Schema: validSchemaJSON, Settings: jsontext.Value(settings)}
+}
+
+func TestCreateSchemaFeedRefusedWhenEntryAtFeedPath(t *testing.T) {
+	t.Parallel()
+	for _, file := range TypeFeedFiles {
+		svc, sr, er := newTestService()
+		seedFeedEntry(t, sr, er, file)
+		_, err := svc.CreateSchema(t.Context(), feedInput(`{`+feedTestPattern+`,"archive_path":"/changelog","feed":true}`))
+		var se *SettingsError
+		if !errors.As(err, &se) || se.Field != "feed" {
+			t.Errorf("%s: err = %v, want a feed SettingsError", file, err)
+		}
+	}
+}
+
+func TestCreateSchemaFeedAllowedWithoutCollision(t *testing.T) {
+	t.Parallel()
+	svc, sr, er := newTestService()
+	seedFeedEntry(t, sr, er, "hello")
+	if _, err := svc.CreateSchema(t.Context(), feedInput(`{"url_pattern":"/log/{slug}","archive_path":"/log","feed":true}`)); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestUpdateSchemaFeedNotRecheckedWhenUnchanged(t *testing.T) {
+	t.Parallel()
+	svc, sr, er := newTestService()
+	seedFeedEntry(t, sr, er, "feed.xml")
+	on := jsontext.Value(`{` + feedTestPattern + `,"archive_path":"/changelog","feed":true}`)
+	typ := seedSchema(t, sr, func(s *EntitySchema) {
+		s.Name, s.Slug, s.Settings = "Log", "log", on
+	})
+	name := "Renamed"
+	if _, err := svc.UpdateSchema(t.Context(), typ.ID, &UpdateSchemaInput{Name: &name, Settings: &on}); err != nil {
+		t.Fatalf("unchanged feed settings were rechecked: %v", err)
+	}
+
+	// Turning it on is checked.
+	off := jsontext.Value(`{` + feedTestPattern + `,"archive_path":"/changelog"}`)
+	other := seedSchema(t, sr, func(s *EntitySchema) {
+		s.Name, s.Slug, s.Settings = "Other", "other", off
+	})
+	_, err := svc.UpdateSchema(t.Context(), other.ID, &UpdateSchemaInput{Settings: &on})
+	var se *SettingsError
+	if !errors.As(err, &se) || se.Field != "feed" {
+		t.Errorf("turning feed on: err = %v, want a feed SettingsError", err)
+	}
+}
+
+func TestNormalizeSlugCannotProduceFeedFiles(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{"feed.xml": "feed-xml", "atom.xml": "atom-xml"} {
+		if got := normalizeSlug(in); got != want {
+			t.Errorf("normalizeSlug(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestTypeFeedPath(t *testing.T) {
+	t.Parallel()
+	if got := TypeFeedPath("/changelog/", "feed.xml"); got != "/changelog/feed.xml" {
+		t.Errorf("TypeFeedPath = %q", got)
+	}
+}
