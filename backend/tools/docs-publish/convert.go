@@ -16,7 +16,8 @@ import (
 //
 // Supported: ##, ### and #### headings, paragraphs, bullet and numbered lists
 // (nested by indentation), fenced code (optional language and title="file"), inline code, bold, italic, links,
-// images, blockquotes, callouts (> [!NOTE]), pipe tables and rules. Anything else (raw HTML, h1,
+// images, blockquotes, callouts (> [!NOTE]), the ::: steps, ::: tabs (@tab sections) and
+// ::: details blocks, pipe tables and rules. Anything else (raw HTML, h1,
 // indented code, unknown link schemes) is an error
 // that names the line within the body; nothing is passed through.
 func Convert(md string, linkFor func(href string) (string, error)) (string, error) {

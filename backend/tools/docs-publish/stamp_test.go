@@ -80,8 +80,8 @@ func TestStampHashSeesSourcePath(t *testing.T) {
 	if stampHash(converterVersion, p, "/docs/s", "<p>x</p>") == stampHash(converterVersion, q, "/docs/s", "<p>x</p>") {
 		t.Fatal("the source path must be part of the stamp hash")
 	}
-	if converterVersion != "1" {
-		t.Fatalf("converterVersion = %q, adding the source path must not bump it", converterVersion)
+	if converterVersion != "2" {
+		t.Fatalf("converterVersion = %q, want 2 (steps, tabs and details blocks); bump it only with a converter change", converterVersion)
 	}
 }
 

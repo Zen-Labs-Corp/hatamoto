@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -387,5 +388,21 @@ func TestConvertTabsErrors(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
 		}
+	}
+}
+
+// The same fixture backs the core sanitiser test: what the converter writes is
+// what the rich-text policy keeps, byte for byte.
+func TestConvertDocsBlocksFixture(t *testing.T) {
+	t.Parallel()
+	md := "::: steps\n1. **Save this file as `compose.yml`**\n\n   Put it in an empty folder.\n\n2. **Start it**\n\n   ```bash\n   docker compose up -d\n   ```\n:::\n\n" +
+		"::: tabs\n@tab On my computer (Docker)\nThis page.\n@tab On a Linux server\nStart with [Install the binary](install-binary.md).\n:::\n\n" +
+		"::: details If something went wrong: port 8090 is in use\nChange `\"8090:8090\"` to `\"8091:8090\"`.\n:::\n"
+	want, err := os.ReadFile("../../internal/entity/testdata/docs-blocks.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := conv(t, md); got != string(want) {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }
