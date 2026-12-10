@@ -345,4 +345,30 @@ func TestPrivateMediaBundleStalledReaderReleasesSlot(t *testing.T) {
 	}
 }
 
+// A bundle link minted before a file was made public or deleted must not
+// stream: the same refusal as a file link, and the slot is released.
+func TestPrivateMediaBundleRechecksRows(t *testing.T) {
+	for name, change := range map[string]func(*pmWorld, uuid.UUID){
+		"turned public": func(w *pmWorld, id uuid.UUID) { w.repo.items[id].Private = false },
+		"deleted":       func(w *pmWorld, id uuid.UUID) { delete(w.repo.items, id) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w, bs, _ := newBundleWorld(t, 4)
+			url := w.bundleURL(t, bs.b.ID, 0)
+			if rr := w.get("GET", url, nil); rr.Code != 200 {
+				t.Fatalf("before = %d", rr.Code)
+			}
+			change(w, bs.b.Parts[0].Entries[1].ID)
+			rr := w.get("GET", url, nil)
+			if rr.Code != http.StatusNotFound || rr.Header().Get("Content-Disposition") != "" ||
+				rr.Header().Get("Cache-Control") != "private, no-store" {
+				t.Errorf("after = %d %v", rr.Code, rr.Header())
+			}
+			if len(w.s.bundleSlots) != 0 {
+				t.Errorf("%d slots still held", len(w.s.bundleSlots))
+			}
+		})
+	}
+}
+
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }

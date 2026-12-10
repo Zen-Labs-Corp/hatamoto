@@ -126,11 +126,23 @@ func (s *Server) handlePrivateMediaBundle(w http.ResponseWriter, r *http.Request
 	case s.bundleSlots <- struct{}{}:
 		defer func() { <-s.bundleSlots }()
 	default:
-		for _, k := range []string{"Content-Type", "Content-Disposition", "Content-Length", "Content-Range", "ETag", "Accept-Ranges"} {
-			h.Del(k)
-		}
+		dropBundleHeaders(h)
 		h.Set("Retry-After", bundleBusyRetry)
 		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+		return
+	}
+	// The layout was fixed when the link was minted: a file that has since
+	// been deleted or made public must not be streamed from a leftover object.
+	// Checked only here, where bytes are about to go out (HEAD, 304 and 416
+	// send none), at one row read per entry.
+	if err := s.checkBundleEntries(r.Context(), bp.Entries); err != nil {
+		dropBundleHeaders(h)
+		if errors.Is(err, media.ErrMediaNotFound) || errors.Is(err, errBundleEntryPublic) {
+			http.NotFound(w, r)
+			return
+		}
+		s.logger.Error("private media bundle: recheck entries", "err", err, "bundle", b.ID)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 	// A part can take hours to send, so there is no overall deadline; each
@@ -187,6 +199,29 @@ func (s *Server) handlePrivateMediaBundle(w http.ResponseWriter, r *http.Request
 		return // the client went away
 	}
 	panic(http.ErrAbortHandler)
+}
+
+var errBundleEntryPublic = errors.New("bundle entry is no longer private")
+
+// checkBundleEntries fails unless every entry is still an existing private row.
+func (s *Server) checkBundleEntries(ctx context.Context, entries []media.BundleEntry) error {
+	for _, e := range entries {
+		m, err := s.mediaService.Get(ctx, e.ID)
+		if err != nil {
+			return err
+		}
+		if !m.Private {
+			return errBundleEntryPublic
+		}
+	}
+	return nil
+}
+
+// dropBundleHeaders removes the headers of a bundle answer from a refusal.
+func dropBundleHeaders(h http.Header) {
+	for _, k := range []string{"Content-Type", "Content-Disposition", "Content-Length", "Content-Range", "ETag", "Accept-Ranges"} {
+		h.Del(k)
+	}
 }
 
 // openFrom opens key from off to its end: a ranged read where the store has
