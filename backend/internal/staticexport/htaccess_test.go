@@ -65,8 +65,8 @@ func TestRenderHTAccess_PatternsUseRewriteRule(t *testing.T) {
 	got, _ := render(t, nil, []*redirect.Redirect{patRule("/a/*", "/b/$1", 301), patRule("/docs/**", "/guide/$1", 308)})
 	for _, want := range []string{
 		"<IfModule mod_rewrite.c>\nRewriteEngine On\n",
-		"RewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,L]\n",
-		"RewriteRule ^docs(?:/(.*))?/?$ /guide/$1 [R=308,L]\n",
+		"RewriteCond %{REQUEST_URI} \\?\nRewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,B=?#%\"<>\\^`{|},NE,L]\nRewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,L]\n",
+		"RewriteCond %{REQUEST_URI} \\?\nRewriteRule ^docs(?:/(.*))?/?$ /guide/$1 [R=308,B=?#%\"<>\\^`{|},NE,L]\nRewriteRule ^docs(?:/(.*))?/?$ /guide/$1 [R=308,L]\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("block misses %q:\n%s", want, got)
@@ -86,6 +86,27 @@ func TestRenderHTAccess_PatternsUseRewriteRule(t *testing.T) {
 	}
 }
 
+func TestRenderHTAccess_DecodedQuestionMarkTwin(t *testing.T) {
+	got, _ := render(t, nil, []*redirect.Redirect{patRule("/a/*", "/b/$1", 301), patRule("/p/*", "/q", 301)})
+	const cond = "RewriteCond %{REQUEST_URI} \\?\n"
+	escaped := "RewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,B=?#%\"<>\\^`{|},NE,L]\n"
+	plain := "RewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,L]\n"
+	if !strings.Contains(got, cond+escaped+plain) {
+		t.Errorf("cond, escaped rule and plain rule must follow each other:\n%s", got)
+	}
+	if n := strings.Count(got, cond); n != 1 {
+		t.Errorf("%d decoded-? conditions, want 1 (no capture in /p/* -> /q):\n%s", n, got)
+	}
+	if !strings.Contains(got, "RewriteRule ^p/([^/]+)/?$ /q [R=301,L]\n") {
+		t.Errorf("the rule without a capture must stay plain:\n%s", got)
+	}
+	for _, bad := range []string{"RewriteMap", "UnsafeAllow3F", "IfVersion", "BCTLS", "BNE"} {
+		if strings.Contains(got, bad) {
+			t.Errorf("block contains %s, which is not legal in .htaccess on 2.4.52:\n%s", bad, got)
+		}
+	}
+}
+
 func TestRenderHTAccess_NoRewriteEngineWithoutPatterns(t *testing.T) {
 	got, _ := render(t, []Line{{From: "/a", To: "/b", Status: 301}}, nil)
 	if strings.Contains(got, "RewriteEngine") || strings.Contains(got, "mod_rewrite") {
@@ -97,7 +118,7 @@ func TestRenderHTAccess_ShadowedExactRepeated(t *testing.T) {
 	got, _ := render(t, []Line{{From: "/a/one", To: "/exact", Status: 301}},
 		[]*redirect.Redirect{patRule("/a/*", "/b/$1", 301)})
 	i := strings.Index(got, "RewriteRule ^a/one/?$ /exact [R=301,L]")
-	j := strings.Index(got, "RewriteRule ^a/([^/]+)/?$")
+	j := strings.Index(got, "RewriteCond %{REQUEST_URI} \\?")
 	if i < 0 || j < 0 || i > j {
 		t.Errorf("the shadowed exact rule must come first:\n%s", got)
 	}

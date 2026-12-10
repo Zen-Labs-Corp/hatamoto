@@ -44,6 +44,18 @@ type HTAccessOptions struct {
 	TrailingSlash bool
 }
 
+// backrefEscape percent-encodes, in the captures only, the characters NE would
+// otherwise send raw: ? (Apache 2.4.60+ answers 403, AH10508, for a decoded ? put
+// back into the target), #, % and the ASCII a Location must not carry. B keeps /,
+// so a ** capture keeps its segments. No space: the flag list cannot hold one
+// (proven on 2.4.52 and 2.4.71). RewriteMap is not allowed in .htaccess, and
+// UnsafeAllow3F is unknown before 2.4.60.
+const backrefEscape = ",B=?#%\"<>\\^`{|},NE"
+
+// decodedQ holds a rule back to the paths that carry a decoded ?, so every
+// other path keeps the plain rule that follows.
+const decodedQ = `RewriteCond %{REQUEST_URI} \?`
+
 // slashRule is appended last in the mod_rewrite block, so every other rule wins.
 const slashRule = "RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\nRewriteRule ^(.*[^/])$ /$1/ [R=301,L]"
 
@@ -66,6 +78,9 @@ func RenderHTAccessWith(exact []Line, patterns []*redirect.Redirect, opts HTAcce
 		if !ok {
 			warnings = append(warnings, fmt.Sprintf("redirect rule %s -> %s cannot be written to .htaccess, skipped", r.SourcePath, r.TargetURL))
 			continue
+		}
+		if hasBackref(to) {
+			rules = append(rules, decodedQ, rewriteRule(re, to, r.StatusCode, backrefEscape))
 		}
 		rules = append(rules, rewriteRule(re, to, r.StatusCode, ""))
 		sources = append(sources, r.SourcePath)
@@ -131,6 +146,16 @@ func RenderHTAccessWith(exact []Line, patterns []*redirect.Redirect, opts HTAcce
 // flags is extra RewriteRule flags, each with a leading comma.
 func rewriteRule(re, to string, status int, flags string) string {
 	return "RewriteRule ^" + re + " " + to + " [R=" + strconv.Itoa(status) + flags + ",L]"
+}
+
+// hasBackref reports whether a substitution uses a capture ($1..$9).
+func hasBackref(dst string) bool {
+	for i := 0; i+1 < len(dst); i++ {
+		if dst[i] == '$' && dst[i+1] >= '1' && dst[i+1] <= '9' {
+			return true
+		}
+	}
+	return false
 }
 
 // rewriteTarget is htaccessTarget for a RewriteRule substitution, where % would
