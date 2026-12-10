@@ -73,10 +73,6 @@ func caddy(in Input, rules []rule) string {
 	return b.String()
 }
 
-// caddyProxyHandles writes the matchers and handles that pass Hatamoto's paths on.
-//
-// The security headers go on a file served from the folder only: Hatamoto sets
-// its own on what it answers.
 // caddyDotDeny answers 404 for any path part starting with a dot except a
 // leading /.well-known (RE2 has no lookahead, so the exception is a second matcher).
 func caddyDotDeny(w func(string, ...any), indent string) {
@@ -87,6 +83,10 @@ func caddyDotDeny(w func(string, ...any), indent string) {
 	w(indent + "respond @dotfile 404")
 }
 
+// caddyProxyHandles writes the matchers and handles that pass Hatamoto's paths on.
+//
+// The security headers go on a file served from the folder only: Hatamoto sets
+// its own on what it answers.
 func caddyProxyHandles(w func(string, ...any), in Input, presentHeaders func()) {
 	var paths, regexps, fallback []string
 	for _, p := range in.Proxy {
