@@ -23,13 +23,17 @@ import (
 // store; with no database (list, delete) no store is built and no S3
 // variable is read, so those commands never need the bucket.
 func newBackupEngine(pool *pgxpool.Pool, mediaDir, version string, logger *slog.Logger) *backup.Engine {
-	var store media.BlobStore
+	var store, privateStore media.BlobStore
+	var privateDir string
 	if pool != nil {
 		store = mediaStoreOrUnavailable(os.Getenv)
+		// Only the private storage settings are used, which the server config does not change.
+		mc, _ := media.ConfigFromServer(config.ServerConfig{}, os.Getenv, nil)
+		privateDir, privateStore = mc.PrivateDir, mc.PrivateStore
 	}
 	return backup.New(backup.Options{
-		MediaStore: store,
-		Data:       config.ResolveDataDir(), MediaDir: mediaDirOr(mediaDir), DatabaseURL: directDatabaseURL(),
+		MediaStore: store, PrivateMediaDir: privateDir, PrivateMediaStore: privateStore,
+		Data: config.ResolveDataDir(), MediaDir: mediaDirOr(mediaDir), DatabaseURL: directDatabaseURL(),
 		Pool: pool, Run: backup.OSExec, Free: updater.FreeDisk, Log: logger, Version: version,
 		SecretsDir: secretsDirFromEnv(), ConfigPath: os.Getenv("HATAMOTO_CONFIG_FILE"),
 		Trust:  trustIDs(logger),

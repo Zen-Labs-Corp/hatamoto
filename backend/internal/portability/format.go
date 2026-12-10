@@ -23,7 +23,10 @@ const (
 	manifestEntry = "manifest.json"
 	dataPrefix    = "data/"
 	mediaPrefix   = "media/"
-	dataSuffix    = ".jsonl"
+	// privateMediaPrefix holds the files of private folders: they are read
+	// from, and imported into, the private store, never the public one.
+	privateMediaPrefix = "private-media/"
+	dataSuffix         = ".jsonl"
 )
 
 // resetRequiredHash is stored for every imported user: it is not a valid
@@ -85,6 +88,7 @@ var tables = []table{
 	// Media and authors come before entities: authors point at an avatar and
 	// entities at an author.
 	{name: "hatamoto_media"},
+	{name: "hatamoto_media_folders", optional: true},
 	{name: "hatamoto_authors"},
 	{name: "hatamoto_entities", selfRef: "parent_id"},
 	// People link users to person entities, so after both.
