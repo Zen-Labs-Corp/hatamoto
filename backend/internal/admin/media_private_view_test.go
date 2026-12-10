@@ -40,8 +40,8 @@ func TestMediaUploadCarriesTheActiveFolder(t *testing.T) {
 	c, _ := privateRig(t)
 	c.media.privFolders = map[string]bool{"/Vault": true}
 
-	has(t, c.get(t, "owner-token", "/admin/media/new?folder=Vault", ""), `name="folder" value="Vault" form="upload-form"`)
-	has(t, c.get(t, "owner-token", "/admin/media?folder=Vault", ""), "/admin/media/new?folder=Vault", `name="folder" value="Vault" form="upload-form"`)
+	has(t, c.get(t, "owner-token", "/admin/media/new?folder=Vault", ""), `<option value="Vault" selected>`)
+	has(t, c.get(t, "owner-token", "/admin/media?folder=Vault", ""), "/admin/media/new?folder=Vault", `<option value="Vault" selected>`)
 
 	rec := c.upload(t, "/admin/media/upload?folder="+url.QueryEscape("Vault"), map[string][]byte{"a.png": png1x1}, true)
 	if rec.Code != 303 {
