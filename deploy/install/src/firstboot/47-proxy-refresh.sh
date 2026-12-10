@@ -36,7 +36,7 @@ fb_proxy_rerender() {
   fi
   # The old host is the other name the file answers to; it keeps redirecting when it is valid and,
   # with TLS, has a certificate.
-  fpe_old="$(sed -nE 's/^[[:space:]]*(server_name|ServerName|ServerAlias)[[:space:]]+//p' "$fpe_site" | tr -s ' ;\t' '\n\n\n' | grep -vxF "$2" | head -n 1 || :)"
+  fpe_old="$(sed -nE 's/^[[:space:]]*(server_name|ServerName|ServerAlias)[[:space:]]+//p' "$fpe_site" | tr -s ' ;\t' '\n' | grep -vxF "$2" | head -n 1 || :)"
   if [ -n "$fpe_old" ]; then
     if ! fb_valid_domain "$fpe_old"; then
       fpe_old=""
