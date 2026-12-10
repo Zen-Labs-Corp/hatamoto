@@ -27,7 +27,8 @@
 # HATAMOTO_TLS=internal against the local mirror, all-in-one only (prebuilt images stay Caddy,
 # so no seal leg): the config test, the same first-boot assertions through the chosen proxy,
 # the port 80 redirect, the :80 catch-all answering ACME for any host, then a live `set-domain`
-# with a permanent redirect from the old host.
+# with a permanent redirect from the old host, a forced renewal under the sandboxed renewal unit,
+# and the refresh of the renewal timer by `set-domain` and by a rerun of the installer.
 # They are opt-in: `all` does not run them. nginx-ubuntu2204 exercises the installer's
 # pre-1.19.4 nginx catch-all branch. There is no 22.04 floor leg.
 #
@@ -306,7 +307,7 @@ run_floor() {
 # run_proxy NAME BASE PROXY: all-in-one install with nginx or Apache, then a live set-domain.
 # One container only: sealed images stay Caddy, so there is no seal leg.
 run_proxy() {
-  local name="$1" base="$2" proxy="$3" img="hatamoto-install-test:$3-$1-$$" ip host new=proxy.example.com out svc test_cmd label
+  local name="$1" base="$2" proxy="$3" img="hatamoto-install-test:$3-$1-$$" ip host new=proxy.example.com out svc test_cmd label u before drop_timer
   label="$proxy-$name"
   case "$proxy" in
     nginx) svc=nginx test_cmd="nginx -t" ;;
@@ -356,6 +357,38 @@ run_proxy() {
     test "$(ex curl -sk -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$host:443:127.0.0.1" "https://$host/health")" = "301 https://$new/health"
   check "$label: the admin link names the new host" \
     test "$(ex cat /var/lib/hatamoto-install/link | head -n 1 | grep -c "^https://$new/")" = 1
+
+  # The renewal unit is sandboxed and still renews: a short-lived certificate is replaced and served.
+  u=hatamoto-selfsigned-renew.service
+  check "$label: the renewal unit is sandboxed" test "$(ex systemctl show -p ProtectSystem --value "$u")" = strict
+  check "$label: the renewal unit has no new privileges" test "$(ex systemctl show -p NoNewPrivileges --value "$u")" = yes
+  check "$label: the renewal unit has a private /tmp" test "$(ex systemctl show -p PrivateTmp --value "$u")" = yes
+  ex systemd-analyze security "$u" >"$E/sec-$label.log" 2>&1 || true # informational: scores differ across systemd versions
+  ex sh -c "openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=$new -addext subjectAltName=DNS:$new -keyout /etc/ssl/hatamoto/$new/privkey.pem -out /etc/ssl/hatamoto/$new/fullchain.pem 2>/dev/null"
+  ex systemctl reload "$svc"
+  before="$(ex readlink "/etc/ssl/hatamoto/$new" || true)"
+  check "$label: the renewal unit runs under its sandbox" ex systemctl start "$u"
+  check "$label: the certificate was renewed" ex openssl x509 -checkend 2592000 -noout -in "/etc/ssl/hatamoto/$new/fullchain.pem"
+  check "$label: the certificate folder was swapped" test "$(ex readlink "/etc/ssl/hatamoto/$new" || true)" != "$before"
+  check "$label: the proxy serves the renewed certificate" test \
+    "$(ex sh -c "echo | openssl s_client -connect 127.0.0.1:443 -servername $new 2>/dev/null | openssl x509 -noout -serial")" = \
+    "$(ex openssl x509 -noout -serial -in "/etc/ssl/hatamoto/$new/fullchain.pem")"
+
+  # Refresh of an older install: drop the timer like a box from before it existed, then set-domain
+  # with the current domain, then the same through a plain rerun of the installer.
+  drop_timer='systemctl disable --now hatamoto-selfsigned-renew.timer; rm -f /etc/systemd/system/hatamoto-selfsigned-renew.* /usr/local/lib/hatamoto/selfsigned-renew.sh; systemctl daemon-reload'
+  ex sh -c "$drop_timer" >/dev/null 2>&1
+  check "$label: set-domain with the current domain succeeds" ex env "HATAMOTO_PUBLIC_IP=$ip" sh /root/install.sh set-domain "$new"
+  check "$label: set-domain brings the renewal timer back" test "$(ex systemctl is-enabled hatamoto-selfsigned-renew.timer)" = enabled
+  ex sh -c "$drop_timer" >/dev/null 2>&1
+  # shellcheck disable=SC2046
+  if ex env $(HATAMOTO_PROXY="$proxy" fb_env "$ip") sh -c 'sh < /root/install.sh' >"$E/rerun-$label.log" 2>&1; then
+    pass "$label: a rerun of install.sh succeeds"
+  else
+    fail "$label: a rerun of install.sh failed (tail of the log below)"; tail -n 30 "$E/rerun-$label.log"; return 0
+  fi
+  check "$label: the rerun brings the renewal timer back" test "$(ex systemctl is-enabled hatamoto-selfsigned-renew.timer)" = enabled
+  check "$label: the rerun keeps the domain" ex grep -qx "PUBLIC_BASE_URL=https://$new" /opt/hatamoto/config/hatamoto.env
   dk rm -f -v "$C" >/dev/null 2>&1 || true
 }
 
