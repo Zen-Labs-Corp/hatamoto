@@ -196,6 +196,16 @@ func TestSetupWizardPagesAccessibleAndGolden(t *testing.T) {
 			t.Errorf("setup-kit-review-policy lacks %q", want)
 		}
 	}
+	// the review with forms: the Forms card, a switch for the new one and the kept note
+	g.a.deps.Kits = &fakeKits{available: kitsFixture().available, plan: kitFormsPlanFixture()}
+	rec = g.do("GET", "/admin/setup/kit/community", "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("setup-kit-review-forms: %d\n%s", rec.Code, rec.Body.String())
+	}
+	pages["setup-kit-review-forms"] = rec.Body.String()
+	if !strings.Contains(rec.Body.String(), `id="kit-forms"`) {
+		t.Error("setup-kit-review-forms lacks the Forms card")
+	}
 	g.a.deps.Kits = kitsFixture()
 	// the content step with the registry offering kits: the 4th card and Continue
 	rec = g.do("GET", "/admin/setup/content", "owner-token", nil, nil)

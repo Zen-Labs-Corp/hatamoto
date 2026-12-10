@@ -4,6 +4,8 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -206,6 +208,7 @@ func TestKitSummary(t *testing.T) {
 	}{
 		{&kit.Result{Created: map[string]int{}}, "The kit was already applied. Nothing was added."},
 		{&kit.Result{Created: map[string]int{"plugins": 1, "pages": 4, "menus": 1}}, "Kit applied: added 1 plugin, 4 pages, 1 menu."},
+		{&kit.Result{Created: map[string]int{"forms": 2}}, "Kit applied: added 2 forms."},
 		{&kit.Result{Created: map[string]int{"schemas": 2}, Messages: []string{"Comments left off."}}, "Kit applied: added 2 content types. Comments left off."},
 	}
 	for _, c := range cases {
@@ -343,5 +346,68 @@ func TestKitApplyNothingChangedNoAudit(t *testing.T) {
 	rec := p.do("POST", kitsReviewPath, "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
 	if rec.Code != 303 || len(p.events) != 0 {
 		t.Errorf("POST = %d, audit = %+v", rec.Code, p.events)
+	}
+}
+
+func TestKitReviewFormsDefaultOn(t *testing.T) {
+	t.Parallel()
+
+	p := newKitsRig(t, &fakeKits{available: kitsFixture().available, plan: kitFormsPlanFixture()})
+	rec := p.do("GET", kitsReviewPath, "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
+	for _, want := range []string{
+		`id="kit-form-enquiry"`, "Project enquiry", "4 fields, 1 file upload, keeps answers 365 days. Will be created.",
+		"kept: you already have a form at this address", "Notifications go to the site's admin email.",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("review lacks %q", want)
+		}
+	}
+	if !regexp.MustCompile(`<input[^>]*id="kit-form-enquiry"[^>]*checked`).MatchString(body) {
+		t.Error("the form to be created is not ticked by default")
+	}
+	if strings.Contains(body, `id="kit-form-contact"`) {
+		t.Error("a kept form has a switch")
+	}
+}
+
+func TestKitApplyFormsTicks(t *testing.T) {
+	t.Parallel()
+
+	for name, c := range map[string]struct {
+		post url.Values
+		want []string
+	}{"ticked": {url.Values{"form": {"enquiry"}}, []string{"enquiry"}}, "unticked": {url.Values{}, nil}} {
+		f := &fakeKits{available: kitsFixture().available, plan: kitFormsPlanFixture(), result: &kit.Result{Created: map[string]int{}}}
+		p := newKitsRig(t, f)
+		c.post.Set("plan", f.plan.Fingerprint())
+		if rec := p.do("POST", kitsReviewPath, "owner-token", c.post, nil); rec.Code != 303 {
+			t.Fatalf("%s: POST = %d", name, rec.Code)
+		}
+		if len(f.applies) != 1 || !slices.Equal(f.applies[0].A.Forms, c.want) {
+			t.Errorf("%s: applies = %+v, want forms %v", name, f.applies, c.want)
+		}
+	}
+}
+
+func TestKitApplyRefusalReRendersFormTicks(t *testing.T) {
+	t.Parallel()
+
+	f := &fakeKits{available: kitsFixture().available, plan: kitFormsPlanFixture()}
+	f.plan.Refusals = []string{"this kit needs SDK ^9"}
+	p := newKitsRig(t, f)
+	rec := p.do("POST", kitsReviewPath, "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
+	if rec.Code != 422 {
+		t.Fatalf("POST = %d, want 422", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `id="kit-form-enquiry"`) || regexp.MustCompile(`<input[^>]*id="kit-form-enquiry"[^>]*checked`).MatchString(body) {
+		t.Error("the unticked form came back ticked")
 	}
 }
