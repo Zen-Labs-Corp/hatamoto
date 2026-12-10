@@ -41,12 +41,14 @@ func (r *Runtime) hookFilter(m sdk.Manifest, hook, export string) func(context.C
 		return noteRenderFailure(hook, generic)
 	}
 	// A plugin that declared page_paths or page_path_prefixes is called only
-	// there; every other page is the chain's value unchanged (no call, so no
-	// failure to note).
+	// there, or on a page holding one of its own render_page.sections types;
+	// every other page is the chain's value unchanged (no call, so no failure
+	// to note).
 	scope := newPageScope(m.PagePaths, m.PagePathPrefixes)
+	own := slices.Clone(m.PageSections())
 	return noteRenderFailure(hook, func(ctx context.Context, v any) (any, error) {
 		pc, ok := v.(sdk.PageContext)
-		if !ok || (!scope.everywhere() && !scope.matches(pc.Path)) {
+		if !ok || (!scope.everywhere() && !scope.matches(pc.Path) && !holdsType(pc.Blocks, own)) {
 			return v, nil
 		}
 		// The plugin sees only its own namespaced cookies it declared (under
@@ -214,9 +216,10 @@ func NewPageFilter(rt *Runtime, engine *hooks.Engine) *PageFilter {
 // request-dependent and must not be shared-cached.
 func (p *PageFilter) Active() bool { return p != nil && p.engine.HasFilter(sdk.RenderPage.Name) }
 
-// Applies reports whether the render.page chain must run for path: a plugin
-// that declared no page_paths or page_path_prefixes handles every page, one
-// that did only its own.
+// Applies reports whether the render.page chain must run for path alone: a
+// plugin that declared no page_paths or page_path_prefixes handles every page,
+// one that did only its own. Pages that hold a plugin's render_page.sections
+// type are decided later, once the view is built (WantsSection).
 // Such a page is request-dependent and must not be shared-cached.
 func (p *PageFilter) Applies(path string) bool {
 	if p == nil {
@@ -241,10 +244,48 @@ func (p *PageFilter) QueryKeys() []string {
 	return nil
 }
 
+// HasSectionTriggers reports whether any loaded plugin declared
+// render_page.sections. One atomic load; false without a runtime.
+func (p *PageFilter) HasSectionTriggers() bool {
+	return p != nil && p.rt != nil && p.rt.sectionTriggers()
+}
+
+// WantsSection reports whether a loaded plugin declared typ in
+// render_page.sections: a page holding it needs the render.page chain.
+func (p *PageFilter) WantsSection(typ string) bool {
+	return p != nil && p.rt != nil && p.rt.sectionWanted(typ)
+}
+
+// blocksWanted reports whether any block's type is declared by a loaded plugin.
+func (p *PageFilter) blocksWanted(blocks []sdk.Block) bool {
+	if !p.HasSectionTriggers() {
+		return false
+	}
+	for i := range blocks {
+		if p.rt.sectionWanted(blocks[i].Type) {
+			return true
+		}
+	}
+	return false
+}
+
+// holdsType reports whether any block (hidden ones included) has one of types.
+func holdsType(blocks []sdk.Block, types []string) bool {
+	if len(types) == 0 {
+		return false
+	}
+	for i := range blocks {
+		if slices.Contains(types, blocks[i].Type) {
+			return true
+		}
+	}
+	return false
+}
+
 // Apply runs the chain over in and returns the result (in itself when nothing
 // handled it or everything failed).
 func (p *PageFilter) Apply(ctx context.Context, in sdk.PageContext) sdk.PageContext {
-	if !p.Applies(in.Path) {
+	if !p.Applies(in.Path) && !p.blocksWanted(in.Blocks) {
 		return in
 	}
 	if out, ok := p.engine.Apply(ctx, sdk.RenderPage.Name, in).(sdk.PageContext); ok {

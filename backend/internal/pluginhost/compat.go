@@ -98,6 +98,17 @@ func PagePathPrefixesRefusal(m sdk.Manifest) error {
 	return nil
 }
 
+// PageSectionsRefusal is nil when every render_page.sections type is a section
+// the plugin ships itself (sections/<type>.html). Load and install both report it.
+func PageSectionsRefusal(m sdk.Manifest, shipped func(typ string) bool) error {
+	for _, t := range m.PageSections() {
+		if !shipped(t) {
+			return fmt.Errorf("plugin %q cannot declare render_page section %q: it does not ship sections/%s.html", m.Name, t, t)
+		}
+	}
+	return nil
+}
+
 // builtinSchemas are core's own entity types; no plugin may own one.
 var builtinSchemas = []string{"page", "post", entity.PersonSchemaSlug, entity.BlockSchemaSlug}
 
