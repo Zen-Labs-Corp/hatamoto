@@ -17,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/kit"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -50,7 +51,8 @@ func kitDeps(ctx context.Context, m *packages.Manager, db *database.DB, logger *
 	}
 	return kit.Wire(kit.Services{
 		Manager: m, Entities: ents, Menus: menu.NewService(menu.NewPostgresRepository(db), logger),
-		Site: sites, Comments: comments, SchemaComments: server.KitSchemaComments(comments, db, ents), Pool: db.Pool(), Address: address, Log: logger,
+		Forms: form.NewService(form.NewPostgresRepository(db), logger),
+		Site:  sites, Comments: comments, SchemaComments: server.KitSchemaComments(comments, db, ents), Pool: db.Pool(), Address: address, Log: logger,
 	}), comments, nil
 }
 
@@ -165,6 +167,8 @@ func runKitApply(ctx context.Context, args []string, logger *slog.Logger, out io
 		Comments: accept, Policy: accept,
 		ActivateTheme: activate || pl.Fresh, Homepage: homepage || pl.Fresh,
 		Extra: pickExtra(pl, splitList(grant), out),
+		// Every form the kit would create is ticked, as the review screen does by default.
+		Forms: kitFormSlugs(pl),
 	}
 	printKitPlan(out, pl, acc)
 	if dry {
@@ -302,6 +306,9 @@ func printKitPlan(out io.Writer, pl *kit.Plan, acc kit.Accepts) {
 	for _, st := range pl.Schemas {
 		printKitItem(out, "content type", st)
 	}
+	for _, st := range pl.Forms {
+		printKitItem(out, "form", st)
+	}
 	for _, st := range pl.Pages {
 		printKitItem(out, "page", st)
 	}
@@ -320,6 +327,17 @@ func printKitPlan(out io.Writer, pl *kit.Plan, acc kit.Accepts) {
 	if pl.Policy.Available && acc.Policy {
 		fmt.Fprintf(out, "switch   community policy on %s\n", strings.Join(pl.Policy.Requested, ", "))
 	}
+}
+
+// kitFormSlugs are the forms the plan would create.
+func kitFormSlugs(pl *kit.Plan) []string {
+	var slugs []string
+	for _, st := range pl.Forms {
+		if st.Action == kit.ActionCreate {
+			slugs = append(slugs, st.Key)
+		}
+	}
+	return slugs
 }
 
 func printKitItem(out io.Writer, what string, st kit.ItemStep) {
