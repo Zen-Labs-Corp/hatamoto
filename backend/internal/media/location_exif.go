@@ -33,6 +33,8 @@ func exifTypeSize(t uint16) (int, bool) {
 // changing its length: it zeroes the GPS IFD and its out-of-line values, then
 // drops the 0x8825 entry from IFD0. No other offset moves. Returns
 // changed=false when there is no GPS IFD. tiff starts at the byte-order mark.
+// Only an unwalkable IFD0 is an error; a damaged GPS IFD still loses its IFD0
+// entry, so the rest of the block (Orientation) survives.
 func scrubGPS(tiff []byte) (changed bool, err error) {
 	if len(tiff) < 8 {
 		return false, errBadEXIF
@@ -74,44 +76,34 @@ func scrubGPS(tiff []byte) (changed bool, err error) {
 		return false, nil
 	}
 
+	// From here the block is kept whatever the GPS IFD looks like (it may
+	// carry Orientation): the IFD0 entry is always removed, and the GPS IFD
+	// and its values are zeroed as far as they can be located safely.
+	// Regions that leave the block or overlap IFD0 are left alone.
+	wipe := func(off, n uint64) {
+		if off+n > size || n == 0 || (off < end0 && off+n > ifd0) {
+			return
+		}
+		clear(tiff[off : off+n])
+	}
 	gps := uint64(bo.Uint32(tiff[entry+8:]))
-	if gps+2 > size {
-		return false, errBadEXIF
-	}
-	m := uint64(bo.Uint16(tiff[gps:]))
-	if m > maxIFDCount {
-		return false, errBadEXIF
-	}
-	gpsEnd := gps + 2 + 12*m + 4
-	if gpsEnd > size {
-		return false, errBadEXIF
-	}
-	// Validate everything before the first write so a malformed block is left
-	// untouched for the caller to drop.
-	type span struct{ off, n uint64 }
-	var spans []span
-	for i := range m {
-		e := gps + 2 + 12*i
-		ts, ok := exifTypeSize(bo.Uint16(tiff[e+2:]))
-		if !ok {
-			return false, errBadEXIF
-		}
-		count := uint64(bo.Uint32(tiff[e+4:]))
-		if count > size {
-			return false, errBadEXIF
-		}
-		if total := uint64(ts) * count; total > 4 {
-			off := uint64(bo.Uint32(tiff[e+8:]))
-			if off+total > size {
-				return false, errBadEXIF
+	if gps+2 <= size {
+		m := min(uint64(bo.Uint16(tiff[gps:])), maxIFDCount)
+		for i := range m {
+			e := gps + 2 + 12*i
+			if e+12 > size {
+				break
 			}
-			spans = append(spans, span{off, total})
+			ts, ok := exifTypeSize(bo.Uint16(tiff[e+2:]))
+			if !ok {
+				continue
+			}
+			if total := uint64(ts) * uint64(bo.Uint32(tiff[e+4:])); total > 4 {
+				wipe(uint64(bo.Uint32(tiff[e+8:])), total)
+			}
 		}
+		wipe(gps, min(2+12*m+4, size-gps))
 	}
-	for _, s := range spans {
-		clear(tiff[s.off : s.off+s.n])
-	}
-	clear(tiff[gps:gpsEnd])
 
 	// Drop the IFD0 entry: later entries and the next-IFD pointer move up.
 	copy(tiff[entry:], tiff[entry+12:end0])

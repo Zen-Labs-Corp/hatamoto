@@ -144,7 +144,6 @@ func TestScrubGPSMalformed(t *testing.T) {
 		"bad magic": append(append([]byte("II"), 0, 0), good[4:]...),
 		"ifd0 oob":  append(append([]byte(nil), good[:4]...), 0xff, 0xff, 0, 0),
 		"truncated": good[:30],
-		"gps oob":   good[:8+2+12*4+4+22+10],
 		"huge count": func() []byte {
 			b := append([]byte(nil), good...)
 			binary.LittleEndian.PutUint16(b[8:], 0xffff)
@@ -156,6 +155,47 @@ func TestScrubGPSMalformed(t *testing.T) {
 		if _, err := scrubGPS(in); !errors.Is(err, errBadEXIF) {
 			t.Errorf("%s: err = %v", name, err)
 		}
+	}
+}
+
+// A GPS IFD that fails validation must not cost the block its Orientation:
+// the GPS pointer is removed and the rest is kept.
+func TestScrubGPSDamagedKeepsOrientation(t *testing.T) {
+	good, _ := testEXIF(t, false, true)
+	gps := 8 + 2 + 12*4 + 4 + len("TestCamera\x00") + len("Some Author\x00")
+	cases := map[string]func([]byte) []byte{
+		"no next-IFD word": func(b []byte) []byte { return b[:gps+2+24] },
+		"gps ifd cut":      func(b []byte) []byte { return b[:gps+10] },
+		"unknown type": func(b []byte) []byte {
+			binary.LittleEndian.PutUint16(b[gps+2+2:], 99)
+			return b
+		},
+		"value offset out of range": func(b []byte) []byte {
+			binary.LittleEndian.PutUint32(b[gps+2+12+8:], 0xfffffff0)
+			return b
+		},
+		"gps offset out of range": func(b []byte) []byte {
+			binary.LittleEndian.PutUint32(b[10+3*12+8:], 0xfffffff0)
+			return b
+		},
+	}
+	for name, mod := range cases {
+		t.Run(name, func(t *testing.T) {
+			tiff := mod(append([]byte(nil), good...))
+			changed, err := scrubGPS(tiff)
+			if err != nil || !changed {
+				t.Fatalf("changed=%v err=%v", changed, err)
+			}
+			if _, ok := exifTag(t, tiff, tagGPSIFD); ok {
+				t.Error("GPS pointer kept")
+			}
+			if v, ok := exifTag(t, tiff, 0x0112); !ok || v[0] != 6 {
+				t.Errorf("Orientation lost: %v %v", v, ok)
+			}
+			if _, ok := exifTag(t, tiff, 0x010f); !ok {
+				t.Error("Make lost")
+			}
+		})
 	}
 }
 
