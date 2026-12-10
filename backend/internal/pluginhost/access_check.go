@@ -27,6 +27,7 @@ type AccessProviderInfo struct {
 	Cookies  []string // declared manifest cookie names, e.g. ["s","ref"]
 	Session  string   // browser name of the session cookie, hmp_<plugin>_s; "" when the provider declares no "s"
 	GateType string   // section type of the gate, "<plugin>_gate"
+	SDK      string   // manifest sdk range, e.g. "^0.32"
 }
 
 // AccessProvider returns the site's access provider: the one loaded plugin that
@@ -60,7 +61,7 @@ func (r *Runtime) AccessProvider() (AccessProviderInfo, bool) {
 	if !slices.Contains(st.Hooks, sdk.AccessCheck.Name) {
 		return AccessProviderInfo{}, false
 	}
-	info := AccessProviderInfo{Plugin: st.Name, Cookies: slices.Clone(st.Manifest.Cookies), GateType: st.Name + "_gate"}
+	info := AccessProviderInfo{Plugin: st.Name, Cookies: slices.Clone(st.Manifest.Cookies), GateType: st.Name + "_gate", SDK: st.Manifest.SDK}
 	if slices.Contains(info.Cookies, sessionCookie) {
 		info.Session = PluginCookieName(st.Name, sessionCookie)
 	}
@@ -127,7 +128,16 @@ func NewAccessChecker(rt *Runtime, h *hooks.Engine, log *slog.Logger) *AccessChe
 // name. It is false without exactly one provider with exactly one access.check
 // filter, for a requirement that cannot be checked, and on any error, trap,
 // timeout, busy plugin, open breaker, malformed answer or finished context.
-func (c *AccessChecker) Granted(ctx context.Context, cookies map[string]string, ent sdk.EntityRef, req sdk.AccessRequirement) (granted bool) {
+func (c *AccessChecker) Granted(ctx context.Context, cookies map[string]string, ent sdk.EntityRef, req sdk.AccessRequirement) bool {
+	return c.ask(ctx, cookies, req, func(prov AccessProviderInfo) bool { return true },
+		func(send map[string]string) sdk.AccessCheckValue {
+			return sdk.AccessCheckValue{Cookies: send, Entity: ent, Required: req}
+		})
+}
+
+// ask is the check shared by Granted and GrantedMedia. admit sees the provider
+// and may refuse before any call; build makes the value to send.
+func (c *AccessChecker) ask(ctx context.Context, cookies map[string]string, req sdk.AccessRequirement, admit func(AccessProviderInfo) bool, build func(send map[string]string) sdk.AccessCheckValue) (granted bool) {
 	if c == nil || c.rt == nil || c.h == nil || ctx.Err() != nil {
 		return false
 	}
@@ -141,7 +151,7 @@ func (c *AccessChecker) Granted(ctx context.Context, cookies map[string]string, 
 		return false
 	}
 	prov, ok := c.rt.AccessProvider()
-	if !ok || prov.Session == "" || c.h.FilterCount(sdk.AccessCheck.Name) != 1 {
+	if !ok || prov.Session == "" || c.h.FilterCount(sdk.AccessCheck.Name) != 1 || !admit(prov) {
 		return false
 	}
 	send := map[string]string{}
@@ -158,7 +168,7 @@ func (c *AccessChecker) Granted(ctx context.Context, cookies map[string]string, 
 	}()
 	ctx, cancel := context.WithTimeout(ctx, accessCheckTimeout)
 	defer cancel()
-	out, err := c.h.ApplyClosed(ctx, sdk.AccessCheck.Name, sdk.AccessCheckValue{Cookies: send, Entity: ent, Required: req})
+	out, err := c.h.ApplyClosed(ctx, sdk.AccessCheck.Name, build(send))
 	if err != nil || ctx.Err() != nil {
 		return false
 	}
