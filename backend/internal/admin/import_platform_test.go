@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -292,6 +293,33 @@ func TestPlatformStartValidatesTheAuthor(t *testing.T) {
 	}
 }
 
+func TestPlatformFeedScanGoldenAndA11y(t *testing.T) {
+	g, _ := platformFeedRig(t)
+	rec := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("scan-feed: %d %s", rec.Code, rec.Body.String())
+	}
+	body := normalizePage(rec.Body.String())
+	compareGolden(t, "pages/import-platform-scan-feed.html", body)
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("scan-feed a11y: %s", strings.Join(issues, "; "))
+	}
+	for _, want := range []string{"Import into", `name="map_guid"`, "2 items with audio"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("feed scan page lacks %q", want)
+		}
+	}
+	if !regexp.MustCompile(`value="keep"[^>]*checked`).MatchString(body) {
+		t.Errorf("feed scan page: keep is not the default audio choice")
+	}
+	ghost := g.do("GET", "/admin/settings/import/ghost/"+pfID(3).String(), "owner-token", nil, nil).Body.String()
+	for _, not := range []string{"Import into", `name="map_guid"`, `name="audio"`} {
+		if strings.Contains(ghost, not) {
+			t.Errorf("ghost scan page has %q", not)
+		}
+	}
+}
+
 func TestPlatformStartFeedMapping(t *testing.T) {
 	g, f := platformFeedRig(t)
 	start := "/admin/settings/import/feed/" + pfID(9).String() + "/start"
@@ -306,7 +334,7 @@ func TestPlatformStartFeedMapping(t *testing.T) {
 		}
 	}
 	rec := post(url.Values{"schema": {"items"}, "action": {"fields"}})
-	if rec.Code != http.StatusOK {
+	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(body, `<option value="audio_url"`) || !strings.Contains(body, `<option value="season"`) {
 		t.Errorf("fields: %d", rec.Code)
 	}
 	if len(f.started) != 0 {
