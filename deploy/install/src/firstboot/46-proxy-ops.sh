@@ -157,13 +157,12 @@ HM_TIMER
   systemctl enable --now "$SELFSIGNED_UNIT.timer" >/dev/null 2>&1 || warn "cannot enable $SELFSIGNED_UNIT.timer: renew the certificates by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
 }
 
-# fb_proxy_renew_timer_if installs the renewal timer when a self-signed pair exists (TLS
-# internal, or the _default catch-all pair on TLS auto); returns 1 when there is none.
-fb_proxy_renew_timer_if() {
-  for prt_c in "$(dest /etc/ssl/hatamoto)"/*/fullchain.pem; do
-    [ -s "$prt_c" ] || continue
-    install_selfsigned_renew
-    return 0
+# fb_proxy_has_selfsigned succeeds when a self-signed pair exists (TLS internal, or the _default
+# catch-all pair on TLS auto). It has no side effects, so callers can test it without
+# running install_selfsigned_renew inside a condition (which would disable set -e there).
+fb_proxy_has_selfsigned() {
+  for phs_c in "$(dest /etc/ssl/hatamoto)"/*/fullchain.pem; do
+    [ -s "$phs_c" ] && return 0
   done
   return 1
 }
@@ -302,7 +301,9 @@ fb_proxy_firstboot() {
   fb_proxy_test "$1" || die "$pxf_svc rejected the site file $pxf_site: see the output above"
   systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
   systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
-  fb_proxy_renew_timer_if || :
+  if fb_proxy_has_selfsigned; then
+    install_selfsigned_renew
+  fi
   log "site file $pxf_site ok"
 }
 
@@ -387,7 +388,9 @@ proxy_dns_apply() {
     die "hatamoto-api did not restart on $pda_base; the previous site file and PUBLIC_BASE_URL are back: see journalctl -u hatamoto-api, then run it again"
   fi
   rm -f "$pda_site.prev"
-  fb_proxy_renew_timer_if || :
+  if fb_proxy_has_selfsigned; then
+    install_selfsigned_renew
+  fi
   fb_wait_ready
   pda_link="$(dest "$STATE_DIR/link")"
   fb_admin_url > "$pda_link.new"

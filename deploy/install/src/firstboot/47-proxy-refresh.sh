@@ -22,6 +22,9 @@ fb_proxy_refresh() {
       warn "ignoring $fpr_pending: it does not hold a host name and an IPv4 address"
     fi
   fi
-  if fb_proxy_renew_timer_if; then log "$SELFSIGNED_UNIT.timer: installed"; fi
+  if fb_proxy_has_selfsigned; then
+    install_selfsigned_renew
+    log "$SELFSIGNED_UNIT.timer: installed"
+  fi
   log "nothing else changed"
 }
