@@ -9,7 +9,7 @@ This guide helps you plan the move of an existing website into Hatamoto. You pic
 
 ## Before you start
 
-- A Hatamoto site that is installed and that you can sign in to as an **owner**, the role that can do everything, including imports. If you do not have one yet, follow the Start here path in [Getting started](../getting-started/index.md).
+- A Hatamoto site that is installed and that you can sign in to as an **owner**, the role that can do everything, including imports. If you do not have one yet, follow the [Quickstart](../start-here/quickstart.md) or an install guide in [Install](../getting-started/index.md).
 - Access to your old site: its admin, or a shell on its server.
 - Control of your domain's DNS settings, the records that send visitors to a server. You change them at the very end.
 - An afternoon. The import itself is quick, but checking the result takes time.

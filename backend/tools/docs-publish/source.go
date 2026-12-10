@@ -31,12 +31,14 @@ type Page struct {
 	Hash        string   // sha256 of the file bytes, hex
 	BodyLine    int      // line number of the first body line in the file
 	Next        []string // relative .md targets of the Next steps block (guides only)
-	Group       string   // GroupGuides or GroupReference; "" for indexes, the landing page and legacy pages
+	Group       string   // one of the four groups; "" for indexes, the landing page and legacy pages
 }
 
 // Manifest page groups.
 const (
+	GroupTutorials = "tutorials"
 	GroupGuides    = "guides"
+	GroupConcepts  = "concepts"
 	GroupReference = "reference"
 )
 
@@ -49,25 +51,27 @@ type Manifest struct {
 	Moved map[string]string `json:"moved"`
 }
 
-// SectionSpec is one section: its index page plus ordered page slugs in two
+// SectionSpec is one section: its index page plus ordered page slugs in four
 // groups. Pages is the legacy ungrouped list, kept so old manifests load.
 type SectionSpec struct {
 	Slug        string    `json:"slug"`
 	Title       string    `json:"title"`
 	Description string    `json:"description"`
 	Pages       []PageRef `json:"pages"`
+	Tutorials   []PageRef `json:"tutorials"`
 	Guides      []PageRef `json:"guides"`
+	Concepts    []PageRef `json:"concepts"`
 	Reference   []PageRef `json:"reference"`
 }
 
-// All returns every page entry in menu order: guides, reference, then the
-// legacy pages. Group is filled in.
+// All returns every page entry in menu order: tutorials, guides, concepts,
+// reference, then the legacy pages. Group is filled in.
 func (s SectionSpec) All() []PageRef {
 	var out []PageRef
 	for _, g := range []struct {
 		name string
 		refs []PageRef
-	}{{GroupGuides, s.Guides}, {GroupReference, s.Reference}, {"", s.Pages}} {
+	}{{GroupTutorials, s.Tutorials}, {GroupGuides, s.Guides}, {GroupConcepts, s.Concepts}, {GroupReference, s.Reference}, {"", s.Pages}} {
 		for _, r := range g.refs {
 			r.Group = g.name
 			out = append(out, r)
@@ -331,6 +335,7 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 	lintNext(p, meta, fail)
 
 	inFence := false
+	leadLinks, leadDone := 0, !(p.Section != "" && p.Slug == IndexSlug)
 	for i, line := range bytes.Split(raw, []byte("\n")) {
 		n := i + 1
 		s := string(line)
@@ -350,6 +355,14 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 			inFence = !inFence
 			continue
 		}
+		if !inFence && !leadDone {
+			if strings.HasPrefix(s, "## ") {
+				leadDone = true
+			} else if leadLinks += countLinks(s); leadLinks > maxIndexLeadLinks {
+				fail(p.Path, n, "a section index may have at most %d links before its first ## heading; the layout lists the pages", maxIndexLeadLinks)
+				leadDone = true
+			}
+		}
 		if !inFence && h1Re.MatchString(s) {
 			fail(p.Path, n, "h1 in body; the title comes from front matter, start at ##")
 		}
@@ -359,24 +372,45 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 	}
 }
 
-// Next steps bounds on a guide.
+var (
+	codeSpanRe = regexp.MustCompile("`[^`]*`")
+	linkRe     = regexp.MustCompile(`!?\[[^\]]*\]\(`)
+)
+
+// countLinks counts the inline links on a line: images and anything inside
+// inline code spans are not links.
+func countLinks(line string) int {
+	n := 0
+	for _, m := range linkRe.FindAllString(codeSpanRe.ReplaceAllString(line, ""), -1) {
+		if m[0] != '!' {
+			n++
+		}
+	}
+	return n
+}
+
+// maxIndexLeadLinks caps the inline links a section index may carry before
+// its first ## heading; the layout lists the pages itself.
+const maxIndexLeadLinks = 3
+
+// Next steps bounds on a guide or tutorial.
 const (
 	minNext = 2
 	maxNext = 3
 )
 
 // lintNext checks the next front matter key: required with 2 to 3 relative
-// .md targets on guides, not allowed anywhere else.
+// .md targets on guides and tutorials, not allowed anywhere else.
 func lintNext(p Page, meta map[string]string, fail func(path string, line int, format string, a ...any)) {
 	_, has := meta["next"]
-	if p.Group != GroupGuides {
+	if p.Group != GroupGuides && p.Group != GroupTutorials {
 		if has {
-			fail(p.Path, 0, "front matter key next is only allowed on guides")
+			fail(p.Path, 0, "front matter key next is only allowed on guides and tutorials")
 		}
 		return
 	}
 	if len(p.Next) < minNext || len(p.Next) > maxNext {
-		fail(p.Path, 0, "a guide needs %d to %d comma separated .md targets in front matter next, got %d", minNext, maxNext, len(p.Next))
+		fail(p.Path, 0, "a %s needs %d to %d comma separated .md targets in front matter next, got %d", strings.TrimSuffix(p.Group, "s"), minNext, maxNext, len(p.Next))
 	}
 	seen := map[string]bool{}
 	for _, t := range p.Next {

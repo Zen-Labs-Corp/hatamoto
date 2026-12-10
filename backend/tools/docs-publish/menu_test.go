@@ -91,6 +91,25 @@ func TestBuildMenuGroups(t *testing.T) {
 	}
 }
 
+func TestBuildMenuFourGroups(t *testing.T) {
+	t.Parallel()
+	sections := []SectionSpec{{
+		Slug: "a", Title: "A",
+		Tutorials: []PageRef{{Slug: "tut"}}, Guides: []PageRef{{Slug: "one"}},
+		Concepts: []PageRef{{Slug: "con"}}, Reference: []PageRef{{Slug: "ref"}},
+	}}
+	ids := map[string]string{"a": "ida", "a/tut": "1", "a/one": "2", "a/con": "3", "a/ref": "4"}
+	var labels []string
+	for _, it := range BuildMenu(sections, nil, ids) {
+		if it.LinkType == "custom" {
+			labels = append(labels, it.Label)
+		}
+	}
+	if want := []string{"Tutorials", "Guides", "Concepts", "Reference"}; !reflect.DeepEqual(labels, want) {
+		t.Fatalf("group labels %v, want %v", labels, want)
+	}
+}
+
 func TestMenuMatchesGroups(t *testing.T) {
 	t.Parallel()
 	ids := map[string]string{"a": "ida", "a/one": "id1", "a/ref": "idr", "b": "idb"}

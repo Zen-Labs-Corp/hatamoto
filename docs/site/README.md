@@ -23,7 +23,7 @@ docs/site/
 Read `STYLE.md` before writing or changing a page: it sets who each section
 is for, how long a guide is, and how guides differ from reference pages.
 
-`manifest.json` lists every section and, in each section, its page slugs in two
+`manifest.json` lists every section and, in each section, its page slugs in up to four
 ordered groups. A section index (`index.md`) is implicit and is not listed. The
 tool refuses to run when a file is missing from disk or present but not listed
 (`STYLE.md` and `README.md` are not reported).
@@ -36,7 +36,9 @@ tool refuses to run when a file is missing from disk or present but not listed
       "slug": "themes",
       "title": "Themes",
       "description": "One sentence for the section card.",
+      "tutorials": ["quickstart"],
       "guides": ["your-first-theme", "add-a-section"],
+      "concepts": ["why-hatamoto"],
       "reference": ["layouts", {"slug": "settings-users-email", "title": "Settings reference"}]
     }
   ],
@@ -44,13 +46,18 @@ tool refuses to run when a file is missing from disk or present but not listed
 }
 ```
 
-- `guides` are task pages. Each one needs a `next` key (below). `reference`
-  pages are lookup pages and have none. A slug appears once per section, in one
-  group.
+- The groups are `tutorials`, `guides`, `concepts` and `reference`, and the
+  menu lists them in that order. A slug appears once per section, in one group.
+  `STYLE.md` describes the four page types.
+- `tutorials` are learn-by-building pages. Like guides, each one needs a `next`
+  key (below).
+- `guides` are task pages. Each one needs a `next` key.
+- `concepts` explain how something works. They have no `next` key.
+- `reference` pages are lookup pages and have no `next` key.
 - An entry is a slug or `{"slug", "title"}`; the title is the sidebar label when
   the page has no `nav_title`.
 - The older flat `pages` list is still read (no groups, no `next` rule), so old
-  manifests keep working. Use `guides` and `reference` for new work.
+  manifests keep working. Use the four groups for new work.
 - `moved` maps the `section/slug` of a page that no longer exists to the
   `section/slug` that replaces it. Keys must not be manifest pages, values must
   be. It is `{}` while no slug has changed. See Redirects below.
@@ -73,7 +80,7 @@ description: One sentence, plain text, under 160 characters.
 | `title` | yes | Entity name and the page heading (h1). |
 | `nav_title` | no | Label in the sidebar; defaults to `title`. |
 | `description` | yes | Meta description and the `description` attribute. |
-| `next` | guides only | 2 to 3 relative `.md` paths, comma separated, for the Next steps block. Not allowed on reference pages, section indexes or the landing page. |
+| `next` | guides and tutorials only | 2 to 3 relative `.md` paths, comma separated, for the Next steps block. Not allowed on concept pages, reference pages, section indexes or the landing page. |
 
 The body starts at `##`. An h1 in the body is an error. The converter accepts
 headings `##` to `####`, paragraphs, bullet and numbered lists (nested by
@@ -129,7 +136,7 @@ errors with a line number.
 Converter errors give line numbers counted from the first line after the front
 matter (the body line). Front-matter and style lint messages give file lines.
 
-A guide ends with a Next steps block that the tool renders from `next`: an `h2`
+A guide or tutorial ends with a Next steps block that the tool renders from `next`: an `h2`
 "Next steps" followed by a list (`<ul class="hm-next-steps">`) with one link per
 target, in the order given. The link text is the target's `nav_title`, else its
 `title`. Never write a `## Next steps` heading in the body: it is a lint error.
@@ -150,9 +157,10 @@ stored, so nothing in the markdown needs an id.
 
 1. Create `docs/site/<section>/<slug>.md` with front matter. Slugs use lowercase
    letters, digits and hyphens.
-2. Add the slug to the `guides` or `reference` list of its section in
-   `manifest.json`. The order in the lists is the order in the sidebar and for
-   previous and next links; guides come first.
+2. Add the slug to the `tutorials`, `guides`, `concepts` or `reference` list of
+   its section in `manifest.json`. The order in the lists is the order in the
+   sidebar and for previous and next links; the groups come in the order
+   tutorials, guides, concepts, reference.
 3. Run the lint, then a dry run (see below).
 
 ## Commands
@@ -170,7 +178,10 @@ make docs-publish-test            # go vet and go test of the tool
 
 The lint checks the manifest against the files (duplicate pages, `moved`
 entries), front matter including `next`, em and en dashes, banned words,
-internal slice labels, h1 in bodies and a hand written Next steps heading. It also runs the
+internal slice labels, h1 in bodies and a hand written Next steps heading. A
+section `index.md` may have at most 3 links before its first `##` heading
+(fenced code is ignored); the layout lists the section's pages as cards, so the
+index only introduces them. It also runs the
 converter over every page, so raw HTML and other unsupported constructs fail,
 and it resolves every relative `.md` link and every `#anchor` against the
 heading ids the site layout generates. It also runs in `make check`.
@@ -187,8 +198,8 @@ moved). The tool never deletes or unpublishes them; do that in the admin. `--app
    then pages as their children) and updates changed ones, then publishes every
    entity that is not published,
 3. replaces the whole `sidebar` menu so it only links pages that exist. Each
-   section holds its pages under two label-only items, Guides and Reference (no
-   link; an empty group is left out). The menu is read first and left alone when
+   section holds its pages under label-only items Tutorials, Guides, Concepts
+   and Reference, in that order (no link; an empty group is left out). The menu is read first and left alone when
    it already holds exactly the items that would be written,
 4. creates the redirects of the `moved` map (below), last.
 
