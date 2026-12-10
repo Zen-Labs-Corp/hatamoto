@@ -40,7 +40,7 @@ func fnFormsFileLink(ctx context.Context, a *API, e *callEnv, raw jsontext.Value
 		return nil, unavailable(sdk.FnFormsFileLink)
 	}
 	sub, err := a.svc.Forms.GetSubmission(ctx, sid)
-	if errors.Is(err, form.ErrSubmissionNotFound) {
+	if errors.Is(err, form.ErrSubmissionNotFound) || errors.Is(err, form.ErrFormNotFound) {
 		return nil, invalid("forms.file_link: no such submission")
 	}
 	if err != nil {

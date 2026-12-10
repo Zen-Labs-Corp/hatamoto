@@ -223,3 +223,18 @@ func TestFormsFileLinkNeedsFormsRead(t *testing.T) {
 		t.Fatalf("without forms.read: %+v, want capability_denied for forms.read", resp)
 	}
 }
+
+func TestFormsFileLinkFormNotFound(t *testing.T) {
+	a, sub := fileLinkRig(t, "", nil)
+	a.svc.Forms = form.NewService(&formGoneRepo{fileLinkRepo{sub: sub}}, nil)
+	resp := fileLinkCall(t, a, map[string]any{"submission_id": sub.ID.String(), "field": "attachment", "ttl_s": 60})
+	if resp.OK || resp.Error.Code != sdk.ErrInvalidArgument {
+		t.Fatalf("form not found: %+v, want invalid_argument", resp)
+	}
+}
+
+type formGoneRepo struct{ fileLinkRepo }
+
+func (r *formGoneRepo) GetSubmissionByID(context.Context, uuid.UUID) (*form.FormSubmission, error) {
+	return nil, form.ErrFormNotFound
+}
