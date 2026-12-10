@@ -35,14 +35,14 @@ func redirectsSection(rr *RedirectRulesResult) ReportSection {
 			verb = "points"
 		}
 		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote,
-			Detail: fmt.Sprintf("%s %s to other sites (external targets), listed below as \"external\".", plural(n, "redirect", "redirects"), verb)})
+			Detail: fmt.Sprintf("%s %s to other sites (external targets), listed below.", plural(n, "redirect", "redirects"), verb)})
 		for i, e := range rr.External {
 			if i == redirectSkipsMax {
 				sec.Lines = append(sec.Lines, ReportLine{Status: LineNote,
 					Detail: fmt.Sprintf("and %d more external", n-redirectSkipsMax)})
 				break
 			}
-			sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Label: e.Source, Detail: "external -> " + e.Target})
+			sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: e.Source + " -> " + e.Target + " (external)"})
 		}
 	}
 	if n := rr.OverLimit; n > 0 {

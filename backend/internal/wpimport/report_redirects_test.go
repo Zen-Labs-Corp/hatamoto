@@ -76,10 +76,10 @@ func TestReportRedirectsExternalCapUnknown(t *testing.T) {
 	for _, l := range lines {
 		got = append(got, l.Label+"|"+l.Detail)
 	}
-	if want := `|53 redirects point to other sites (external targets), listed below as "external".`; got[0] != want {
+	if want := `|53 redirects point to other sites (external targets), listed below.`; got[0] != want {
 		t.Errorf("first = %q", got[0])
 	}
-	if got[1] != "/e0|external -> https://other.example.org/x" {
+	if got[1] != "|/e0 -> https://other.example.org/x (external)" {
 		t.Errorf("second = %q", got[1])
 	}
 	rest := got[1+redirectSkipsMax:]

@@ -279,6 +279,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 			t.Fatalf("%s: %d %s", p.name, rec.Code, rec.Body.String())
 		}
 		body := normalizePage(rec.Body.String())
+		if p.name == "report-redirects" && !strings.Contains(body, "/shop -&gt; https://shop.example.org/ (external)") {
+			t.Error("report-redirects: an external line must name its source and target")
+		}
 		compareGolden(t, "pages/import-"+p.name+".html", body)
 		if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 			t.Errorf("%s a11y: %s", p.name, strings.Join(issues, "; "))
