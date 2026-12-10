@@ -77,6 +77,10 @@ type Options struct {
 	// choices (or with an empty list) stays a text input. Decode is unchanged:
 	// the posted value is read as text.
 	Choices map[string][]Choice
+	// EnumLabels names the options of an enum select, by dotted path without the
+	// Prefix. A label func returning "" falls back to the derived label. Decode is
+	// unchanged: the enum still refuses other values.
+	EnumLabels map[string]func(string) string
 }
 
 // Choice is one option a caller offers for a plain text field (see Options.Choices).
@@ -388,7 +392,13 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 		f.Value = asString(v)
 		f.Placeholder = firstNonEmpty(hint.Placeholder, "Select "+f.Label)
 		for _, e := range n.Enum {
-			f.Options = append(f.Options, opt{Value: e, Label: optionLabel(e), Selected: e == f.Value})
+			label := optionLabel(e)
+			if fn := b.opt.EnumLabels[path]; fn != nil {
+				if l := fn(e); l != "" {
+					label = l
+				}
+			}
+			f.Options = append(f.Options, opt{Value: e, Label: label, Selected: e == f.Value})
 		}
 	case "text":
 		f.Value = asString(v)
