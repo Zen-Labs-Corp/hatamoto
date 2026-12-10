@@ -48,7 +48,7 @@ func (r *Runtime) hookFilter(m sdk.Manifest, hook, export string) func(context.C
 	own := slices.Clone(m.PageSections())
 	return noteRenderFailure(hook, func(ctx context.Context, v any) (any, error) {
 		pc, ok := v.(sdk.PageContext)
-		if !ok || (!scope.everywhere() && !scope.matches(pc.Path) && !holdsType(pc.Blocks, own)) {
+		if !ok || (!scope.everywhere() && !scope.matches(pc.Path) && !holdsType(pc.Blocks, own, m.Name)) {
 			return v, nil
 		}
 		// The plugin sees only its own namespaced cookies it declared (under
@@ -270,12 +270,16 @@ func (p *PageFilter) blocksWanted(blocks []sdk.Block) bool {
 }
 
 // holdsType reports whether any block (hidden ones included) has one of types.
-func holdsType(blocks []sdk.Block, types []string) bool {
+// Only a type the plugin still owns counts.
+func holdsType(blocks []sdk.Block, types []string, plugin string) bool {
 	if len(types) == 0 {
 		return false
 	}
 	for i := range blocks {
-		if slices.Contains(types, blocks[i].Type) {
+		if !slices.Contains(types, blocks[i].Type) {
+			continue
+		}
+		if owner, ok := render.PluginSectionOwner(blocks[i].Type); ok && owner == plugin {
 			return true
 		}
 	}

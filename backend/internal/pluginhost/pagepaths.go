@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/sdk"
 )
 
@@ -57,22 +58,22 @@ type pageIndex struct {
 
 	queryKeys []string // sorted, deduped union of every entry.query
 
-	sections map[string]int // section type -> plugins declaring it; nil when none
+	sections map[string][]string // section type -> plugins declaring it; nil when none
 }
 
 func newPageIndex(by map[string]pageEntry) *pageIndex {
 	idx := &pageIndex{byPlugin: by}
 	var paths, prefixes []string
 	seen := map[string]bool{}
-	for _, e := range by {
+	for name, e := range by {
 		if len(e.paths) == 0 && len(e.prefixes) == 0 {
 			idx.siteWide++
 		}
 		for _, t := range e.sections {
 			if idx.sections == nil {
-				idx.sections = map[string]int{}
+				idx.sections = map[string][]string{}
 			}
-			idx.sections[t]++
+			idx.sections[t] = append(idx.sections[t], name)
 		}
 		paths = append(paths, e.paths...)
 		prefixes = append(prefixes, e.prefixes...)
@@ -144,10 +145,20 @@ func (r *Runtime) pageFiltered(path string, n int) bool {
 }
 
 // sectionWanted reports whether a loaded render.page plugin declared typ in
-// render_page.sections. Lock-free: one atomic load and a map lookup.
+// render_page.sections and still owns that section type (a theme that now
+// defines it, or another plugin, voids the claim). One atomic load and a map
+// lookup; the owner lookup only runs for a declared type.
 func (r *Runtime) sectionWanted(typ string) bool {
 	idx := r.pageIdx.Load()
-	return idx != nil && idx.sections[typ] > 0
+	if idx == nil {
+		return false
+	}
+	for _, name := range idx.sections[typ] {
+		if owner, ok := render.PluginSectionOwner(typ); ok && owner == name {
+			return true
+		}
+	}
+	return false
 }
 
 // sectionTriggers reports whether any loaded plugin declared a section type.

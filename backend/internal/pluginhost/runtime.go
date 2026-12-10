@@ -304,6 +304,9 @@ func (r *Runtime) LoadWith(ctx context.Context, m sdk.Manifest, wasm []byte, ass
 	if err := PageSectionsRefusal(m, func(t string) bool { _, ok := assets.Sections[t]; return ok }); err != nil {
 		return fail(err)
 	}
+	if err := PageSectionsOwnRefusal(m); err != nil {
+		return fail(err)
+	}
 	if err := EntitySchemaRefusal(m); err != nil {
 		return fail(err)
 	}

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"io"
 	"log/slog"
 	"net/http"
@@ -33,7 +34,7 @@ func sectionsRuntime(t *testing.T, s *Server, types ...string) *pluginhost.Runti
 	m.RenderPage = &sdk.PageOptions{Sections: types}
 	assets := pluginhost.Assets{Sections: map[string]string{}}
 	for _, typ := range types {
-		assets.Sections[typ] = "<div>{{.}}</div>"
+		assets.Sections[typ] = `{{define "section-` + typ + `"}}<div>{{.Title}}</div>{{end}}`
 	}
 	if st := rt.LoadWith(context.Background(), m, plugintest.Build(t, "capa"), assets); !st.Loaded {
 		t.Fatalf("load: %s", st.Error)
@@ -46,16 +47,26 @@ func sectionFixture(t *testing.T) (*renderFixture, *pluginhost.Runtime) {
 	t.Helper()
 	f := newRenderFixture(t)
 	_, s := bootRoutes(t)
-	rt := sectionsRuntime(t, s, "content")
+	rt := sectionsRuntime(t, s, "member_note")
 	f.h.pageFilter = pluginhost.NewPageFilter(rt, s.hooks)
 	return f, rt
+}
+
+// membersNotePage is a page with a visible intro block and a secret one, both
+// of the section type the plugin ships.
+func membersNotePage() (*routeResult, pageOutcome, error) {
+	p := pageResponse("Members")
+	p.Entity.Attributes = jsontext.Value(`{"page_sections":[
+		{"id":"intro","type":"member_note","title":"INTRO-VISIBLE","content":{}},
+		{"id":"secret","type":"member_note","title":"SECRET-BLOCK","content":{}}]}`)
+	return &routeResult{Page: p, Kind: resolveKindEntity}, pageOutcome{Status: 200}, nil
 }
 
 func exportCtx(r *http.Request) { *r = *r.WithContext(statichost.WithExport(context.Background())) }
 
 func TestPageSectionTriggersRenderPage(t *testing.T) {
 	f, _ := sectionFixture(t)
-	f.next = membersPage
+	f.next = membersNotePage
 	for i := 1; i <= 2; i++ {
 		w := f.get("/members")
 		body := w.Body.String()
@@ -103,7 +114,7 @@ func TestPageSectionPathScopeUnchanged(t *testing.T) {
 
 func TestPageSectionUnloadRestoresCache(t *testing.T) {
 	f, rt := sectionFixture(t)
-	f.next = membersPage
+	f.next = membersNotePage
 	rt.Unload(context.Background(), "capa")
 	w := f.get("/members")
 	if cc := w.Header().Get("Cache-Control"); !strings.HasPrefix(cc, "public") {
@@ -116,7 +127,7 @@ func TestPageSectionUnloadRestoresCache(t *testing.T) {
 
 func TestPageSectionExportMarker(t *testing.T) {
 	f, _ := sectionFixture(t)
-	f.next = membersPage
+	f.next = membersNotePage
 	if got := f.get("/members", exportCtx).Header().Get(staticexport.RenderPageHeader); got != "1" {
 		t.Fatalf("export marker = %q, want 1", got)
 	}
@@ -130,7 +141,7 @@ func TestPageSectionExportMarker(t *testing.T) {
 }
 
 func TestPageSectionNoPluginNoCost(t *testing.T) {
-	v := &render.PageView{Sections: []render.Section{{Type: "content"}}}
+	v := &render.PageView{Sections: []render.Section{{Type: "member_note"}}}
 	h := &renderHandlers{}
 	if h.sectionFiltered(v) {
 		t.Fatal("a nil filter must not match")

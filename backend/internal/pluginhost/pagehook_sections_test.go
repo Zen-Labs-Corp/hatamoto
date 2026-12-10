@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"hatamoto.dev/core/internal/pluginhost/plugintest"
+	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/sdk"
 )
 
@@ -35,15 +36,20 @@ func mustLoadSections(t *testing.T, r *capaRig, name string, mutate func(*sdk.Ma
 	}
 }
 
+// sectionBlocks is pathsBlocks with the secret block of the plugin's own type.
+func sectionBlocks() []sdk.Block {
+	return []sdk.Block{{ID: "intro", Type: "hero", Title: "Hi"}, {ID: "secret", Type: "note", Title: "Members only"}}
+}
+
 func applyBlocks(pf *PageFilter, path string, blocks []sdk.Block) sdk.PageContext {
 	return pf.Apply(context.Background(), sdk.PageContext{Path: path, Blocks: blocks})
 }
 
 func TestRenderPageSectionOutsideScope(t *testing.T) {
 	r := newCapaRig(t)
-	mustLoadSections(t, r, "capa", nil, "text")
+	mustLoadSections(t, r, "capa", nil, "note")
 	pf := NewPageFilter(r.rt, r.engine)
-	out := applyBlocks(pf, "/about", pathsBlocks())
+	out := applyBlocks(pf, "/about", sectionBlocks())
 	if len(out.Blocks) != 1 || len(out.SetCookies) != 1 {
 		t.Fatalf("section page outside the scope: blocks=%+v cookies=%+v", out.Blocks, out.SetCookies)
 	}
@@ -54,7 +60,7 @@ func TestRenderPageSectionOutsideScope(t *testing.T) {
 
 func TestRenderPageSectionAbsent(t *testing.T) {
 	r := newCapaRig(t)
-	mustLoadSections(t, r, "capa", nil, "text")
+	mustLoadSections(t, r, "capa", nil, "note")
 	out := applyBlocks(NewPageFilter(r.rt, r.engine), "/about", []sdk.Block{{ID: "intro", Type: "hero"}, {ID: "secret", Type: "hero"}})
 	if len(out.Blocks) != 2 || len(out.SetCookies) != 0 {
 		t.Fatalf("page without the type: the plugin was called: blocks=%+v cookies=%+v", out.Blocks, out.SetCookies)
@@ -63,7 +69,7 @@ func TestRenderPageSectionAbsent(t *testing.T) {
 
 func TestRenderPageSectionPathStillRuns(t *testing.T) {
 	r := newCapaRig(t)
-	mustLoadSections(t, r, "capa", nil, "text")
+	mustLoadSections(t, r, "capa", nil, "note")
 	out := applyBlocks(NewPageFilter(r.rt, r.engine), "/members", []sdk.Block{{ID: "intro", Type: "hero"}, {ID: "secret", Type: "hero"}})
 	if len(out.Blocks) != 1 || len(out.SetCookies) != 1 {
 		t.Fatalf("path scope without the type: blocks=%+v cookies=%+v", out.Blocks, out.SetCookies)
@@ -72,8 +78,8 @@ func TestRenderPageSectionPathStillRuns(t *testing.T) {
 
 func TestRenderPageSectionHiddenCounts(t *testing.T) {
 	r := newCapaRig(t)
-	mustLoadSections(t, r, "capa", nil, "text")
-	blocks := []sdk.Block{{ID: "intro", Type: "hero"}, {ID: "secret", Type: "text", Hidden: true}}
+	mustLoadSections(t, r, "capa", nil, "note")
+	blocks := []sdk.Block{{ID: "intro", Type: "hero"}, {ID: "secret", Type: "note", Hidden: true}}
 	out := applyBlocks(NewPageFilter(r.rt, r.engine), "/about", blocks)
 	if len(out.SetCookies) != 1 {
 		t.Fatalf("a hidden section did not trigger: %+v", out)
@@ -82,17 +88,17 @@ func TestRenderPageSectionHiddenCounts(t *testing.T) {
 
 func TestPageSectionsIndex(t *testing.T) {
 	r := newCapaRig(t)
-	mustLoadSections(t, r, "capa", nil, "text")
+	mustLoadSections(t, r, "capa", nil, "note")
 	pf := NewPageFilter(r.rt, r.engine)
-	if !pf.WantsSection("text") || pf.WantsSection("hero") || !pf.HasSectionTriggers() {
-		t.Fatalf("WantsSection(text)=%v (hero)=%v HasSectionTriggers=%v", pf.WantsSection("text"), pf.WantsSection("hero"), pf.HasSectionTriggers())
+	if !pf.WantsSection("note") || pf.WantsSection("hero") || !pf.HasSectionTriggers() {
+		t.Fatalf("WantsSection(note)=%v (hero)=%v HasSectionTriggers=%v", pf.WantsSection("note"), pf.WantsSection("hero"), pf.HasSectionTriggers())
 	}
 	r.rt.Unload(context.Background(), "capa")
-	if pf.WantsSection("text") || pf.HasSectionTriggers() {
+	if pf.WantsSection("note") || pf.HasSectionTriggers() {
 		t.Error("an unloaded plugin still triggers")
 	}
 	var none *PageFilter
-	if none.WantsSection("text") || none.HasSectionTriggers() {
+	if none.WantsSection("note") || none.HasSectionTriggers() {
 		t.Error("nil filter triggers")
 	}
 }
@@ -103,7 +109,7 @@ func TestPageSectionsNotShippedRefusedAtLoad(t *testing.T) {
 		m.SDK, m.PagePaths = "^0.32", []string{"/members"}
 		m.RenderPage = &sdk.PageOptions{Sections: []string{"other"}}
 	})
-	st := r.rt.LoadWith(context.Background(), m, plugintest.Build(t, "capa"), Assets{Sections: map[string]string{"text": "<p>x</p>"}})
+	st := r.rt.LoadWith(context.Background(), m, plugintest.Build(t, "capa"), Assets{Sections: map[string]string{"note": "<p>x</p>"}})
 	if st.Loaded || !strings.Contains(st.Error, `"other"`) {
 		t.Fatalf("Loaded=%v Error=%q", st.Loaded, st.Error)
 	}
@@ -130,15 +136,73 @@ func TestPageSectionsRefusal(t *testing.T) {
 
 func TestRenderPageSectionOwnQueryOnly(t *testing.T) {
 	r := newCapaRig(t)
-	mustLoadSections(t, r, "capa", func(m *sdk.Manifest) { m.PageQuery = []string{"day"} }, "text")
+	mustLoadSections(t, r, "capa", func(m *sdk.Manifest) { m.PageQuery = []string{"day"} }, "note")
 	mustLoadSections(t, r, "capa2", func(m *sdk.Manifest) { m.PagePaths, m.PageQuery = []string{"/other"}, []string{"p"} }, "promo")
 	pf := NewPageFilter(r.rt, r.engine)
 	out := pf.Apply(context.Background(), sdk.PageContext{
 		Path:   "/echo-query",
-		Blocks: []sdk.Block{{ID: "t", Type: "text"}},
+		Blocks: []sdk.Block{{ID: "t", Type: "note"}},
 		Query:  map[string]string{"p": "2", "day": "mon"},
 	})
 	if ids := blockIDs(out); len(ids) != 1 || ids[0] != "q:day" {
 		t.Fatalf("blocks = %v, want only the triggered plugin's own key q:day", ids)
+	}
+}
+
+// A declared type the serving theme defines is the theme's: the plugin's
+// section is dead, so the declaration is refused at load.
+func TestPageSectionsThemeTypeRefusedAtLoad(t *testing.T) {
+	if _, err := render.New(render.Options{}); err != nil { // records the default theme's types
+		t.Fatal(err)
+	}
+	if !render.ThemeDefinesSection("hero") {
+		t.Fatal("fixture: the default theme must define hero")
+	}
+	r := newCapaRig(t)
+	st := r.loadSections(t, "capa", nil, "hero")
+	if st.Loaded || !strings.Contains(st.Error, `"hero"`) || !strings.Contains(st.Error, "theme") {
+		t.Fatalf("Loaded=%v Error=%q", st.Loaded, st.Error)
+	}
+	if NewPageFilter(r.rt, r.engine).HasSectionTriggers() {
+		t.Fatal("a refused plugin left a section trigger")
+	}
+}
+
+// A type another plugin registered is refused for a second plugin, and the
+// first keeps it.
+func TestPageSectionsOtherPluginTypeRefusedAtLoad(t *testing.T) {
+	r := newCapaRig(t)
+	mustLoadSections(t, r, "capa", nil, "claimed")
+	st := r.loadSections(t, "capa2", func(m *sdk.Manifest) { m.PagePaths = []string{"/other"} }, "claimed")
+	if st.Loaded || !strings.Contains(st.Error, `"claimed"`) || !strings.Contains(st.Error, `"capa"`) {
+		t.Fatalf("Loaded=%v Error=%q", st.Loaded, st.Error)
+	}
+	pf := NewPageFilter(r.rt, r.engine)
+	if !pf.WantsSection("claimed") {
+		t.Fatal("the owner lost its section trigger")
+	}
+	out := applyBlocks(pf, "/about", []sdk.Block{{ID: "x", Type: "claimed"}})
+	if len(out.SetCookies) != 1 {
+		t.Fatalf("only the owner may run: cookies=%+v", out.SetCookies)
+	}
+}
+
+// Ownership is checked per request: when a type the plugin declared stops
+// being its own (here its registration is dropped under it, as a theme that
+// defines the type would do), the plugin neither triggers nor runs.
+func TestPageSectionsOwnerCheckedAtRequest(t *testing.T) {
+	r := newCapaRig(t)
+	mustLoadSections(t, r, "capa", nil, "fleeting")
+	pf := NewPageFilter(r.rt, r.engine)
+	blocks := []sdk.Block{{ID: "x", Type: "fleeting"}}
+	if !pf.WantsSection("fleeting") || len(applyBlocks(pf, "/about", blocks).SetCookies) != 1 {
+		t.Fatal("the owner must trigger")
+	}
+	render.RemovePlugin("capa") // the registration is gone; the index still lists the type
+	if pf.WantsSection("fleeting") {
+		t.Fatal("a type the plugin no longer owns must not trigger")
+	}
+	if out := applyBlocks(pf, "/about", blocks); len(out.SetCookies) != 0 {
+		t.Fatalf("the plugin ran on a type it does not own: %+v", out.SetCookies)
 	}
 }

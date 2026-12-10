@@ -403,6 +403,9 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 	if err != nil {
 		return nil, err
 	}
+	if record {
+		e.plugins.setThemeTypes(th.Sections) // before plugin sections join th.Sections
+	}
 	funcs := baseFuncs()
 	maps.Copy(funcs, dataFuncs(ds))
 	size := e.plugins.size() // before the snapshot: a later grant change rebuilds
