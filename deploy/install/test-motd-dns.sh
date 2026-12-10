@@ -564,6 +564,11 @@ for p in nginx apache; do
   [ -z "$(find "$cb" \( -name '*@link' -o -name '*@legacy' -o -name '*.new' \) )" ] || fail "$p: temporary files left: $(ls -A "$cb")"
   [ -s "$cb/cms.example.com/fullchain.pem" ] && [ -s "$cb/cms.example.com/privkey.pem" ] || fail "$p: no pair behind the link"
   [ "$(stat -c %a "$cb/cms.example.com/privkey.pem")" = 600 ] || fail "$p: key mode after a renewal"
+  # a crash after the exchange leaves the old folder at .NAME@link: the next renewal clears it
+  mkdir "$cb/.cms.example.com@link"; echo c > "$cb/.cms.example.com@link/fullchain.pem"
+  renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: renewal with a directory at .NAME@link failed: $(cat "$tmp/o")"
+  [ -L "$cb/cms.example.com" ] && [ -s "$cb/cms.example.com/fullchain.pem" ] || fail "$p: no pair behind the link after a leftover .NAME@link"
+  [ -z "$(find "$cb" -name '*@link')" ] || fail "$p: leftover .NAME@link kept: $(ls -A "$cb")"
   # a flat folder from an older installer is moved by one exchange rename: the name is never absent
   flat() { rm -rf "$cb/cms.example.com" "$cb"/.cms.example.com@*; mkdir "$cb/cms.example.com"; echo c > "$cb/cms.example.com/fullchain.pem"; echo k > "$cb/cms.example.com/privkey.pem"; }
   mvp="PATH=$mvbin:$bin:$PATH"

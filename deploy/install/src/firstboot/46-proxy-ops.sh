@@ -78,6 +78,8 @@ fb_proxy_selfsigned() {
     { rm -rf "${pxs_base:?}/${pxs_ver:?}"; die "cannot create a self-signed certificate for $pxs_cn"; }
   chmod 0600 "$pxs_base/$pxs_ver/privkey.pem"
   chmod 0644 "$pxs_base/$pxs_ver/fullchain.pem"
+  # Whatever sits at this name is garbage: a link of an earlier run, or the flat folder a crash left after the exchange.
+  rm -rf "${pxs_base:?}/.$1@link"
   ln -sfn "$pxs_ver" "$pxs_base/.$1@link"
   if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
     if ! fb_rename_exchange "$pxs_base/.$1@link" "$pxs_link"; then
