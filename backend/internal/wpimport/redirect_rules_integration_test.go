@@ -4,6 +4,7 @@ package wpimport
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -70,6 +71,7 @@ func TestRedirectRules_Integration(t *testing.T) {
 		{Source: "/wpr-old-services", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
 		{Source: "/wpr-off", Target: "/wpr-services", Code: 302, Enabled: false, Origin: OriginRedirection},
 		{Source: "/wpr-mine", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
+		{Source: "/wpr-ext", Target: "https://other.example.org/x", Code: 301, Enabled: true, Origin: OriginRedirection},
 		// Rules that never get an active row must not leave their page a draft.
 		{Source: "/wpr-self", Target: "https://www.wpr.example.test/wpr-self/", Code: 301, Enabled: true, Origin: OriginRedirection},
 		{Source: "/wpr-inactive", Target: "/wpr-services", Code: 301, Enabled: true, Origin: OriginRedirection},
@@ -154,7 +156,7 @@ func TestRedirectRules_Integration(t *testing.T) {
 	// Run 1: two rules written, the owner's kept, the shadowed page held back.
 	res1 := run(Options{RedirectsFile: file})
 	rr := rules(res1)
-	if rr.Added != 2 || rr.Unchanged != 0 || skipReasons(rr)[KeptOwner] != 1 || skipReasons(rr)[SkipPagePublished] != 1 {
+	if rr.Added != 3 || rr.Unchanged != 0 || len(rr.External) != 1 || rr.External[0].Source != "/wpr-ext" || skipReasons(rr)[KeptOwner] != 1 || skipReasons(rr)[SkipPagePublished] != 1 {
 		t.Fatalf("run 1: %+v", rr)
 	}
 	for _, id := range []string{"3", "4", "5"} {
@@ -205,7 +207,7 @@ func TestRedirectRules_Integration(t *testing.T) {
 
 	// Run 2: nothing to do, and the page stays a draft.
 	rr = rules(run(Options{RedirectsFile: file}))
-	if rr.Added != 0 || rr.Updated != 0 || rr.Unchanged != 2 || count() != rows {
+	if rr.Added != 0 || rr.Updated != 0 || rr.Unchanged != 3 || count() != rows {
 		t.Fatalf("run 2: %+v rows %d, want %d", rr, count(), rows)
 	}
 	if got := status("1"); got != "draft" {
@@ -291,5 +293,62 @@ func TestRedirectRules_Integration(t *testing.T) {
 	}
 	if got := status("6"); got != "published" {
 		t.Errorf("page at the path the owner moved the rule away from %q, want published", got)
+	}
+}
+
+// A file past the cap writes the first MaxRedirectRules rules and reports the
+// rest as over the limit.
+func TestRedirectRulesCap_Integration(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	db, err := database.New(ctx, config.DatabaseConfig{URL: dsn, MaxConnections: 4, MinConnections: 1, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	d := NewDeps(db, DepsConfig{MediaDir: t.TempDir()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	t.Cleanup(d.Close)
+	pool := db.Pool()
+
+	const host = "wpr.example.test"
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM hatamoto_import_map WHERE source = $1`, NewStore(pool, "https://"+host).Ref())
+		_, _ = pool.Exec(ctx, `DELETE FROM hatamoto_redirects WHERE source_path LIKE '/wpr-%'`)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	var csv strings.Builder
+	csv.WriteString("source,target\n")
+	for i := 0; i < MaxRedirectRules+1; i++ {
+		fmt.Fprintf(&csv, "/wpr-cap-%d,/wpr-services\n", i)
+	}
+	file, err := ParseRedirectsFile(strings.NewReader(csv.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dump, err := ParseWXR(strings.NewReader(redirectRulesWXR), WXROptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := NewRunner(d, NewStore(pool, "https://"+host), dump, Options{RedirectsFile: file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.run, err = r.st.StartRun(ctx, RunRunning, nil); err != nil {
+		t.Fatal(err)
+	}
+	r.state = &SiteState{Mode: ModeExisting}
+	for _, step := range []func(context.Context) error{r.prepareRedirectRules, r.importRedirectRules} {
+		if err := step(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rr := r.res.RedirectRules
+	if rr == nil || rr.Added != MaxRedirectRules || rr.OverLimit != 1 {
+		t.Fatalf("result %+v, want Added %d and OverLimit 1", rr, MaxRedirectRules)
 	}
 }

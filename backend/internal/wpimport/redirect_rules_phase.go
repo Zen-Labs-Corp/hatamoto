@@ -210,6 +210,10 @@ func (r *Runner) importRedirectRules(ctx context.Context) error {
 	}
 	if f != nil {
 		res.Skipped = append(res.Skipped, f.Skipped...)
+		res.OverLimit = f.OverLimit
+		if f.UnknownShape > 0 {
+			res.UnknownShape = map[string]int{f.Origin: f.UnknownShape}
+		}
 		for _, rule := range f.Rules {
 			r.applyRule(ctx, site, rule)
 		}
@@ -283,6 +287,16 @@ func (r *Runner) applyRule(ctx context.Context, site string, rule RedirectRule) 
 		return
 	}
 	res.ByOrigin[rule.Origin]++
+	if r.externalTarget(target) {
+		res.External = append(res.External, RedirectTarget{Source: rule.Source, Target: target})
+	}
+}
+
+// externalTarget reports whether a mapped target is an absolute URL on a host
+// that is not the imported site.
+func (r *Runner) externalTarget(t string) bool {
+	u, err := url.Parse(t)
+	return err == nil && u.Host != "" && !r.hosts[strings.ToLower(u.Hostname())]
 }
 
 // upsertRule makes the redirect at source match the rule, once. It writes only

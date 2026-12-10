@@ -30,6 +30,18 @@ type RedirectRulesResult struct {
 	KeptDrafts []KeptDraft `json:"kept_drafts,omitempty"`
 	// Probe is what asking the old site found; nil when it did not run.
 	Probe *ProbeResult `json:"probe,omitempty"`
+	// External lists written rules whose target is on another site.
+	External []RedirectTarget `json:"external,omitempty"`
+	// OverLimit counts file rules past MaxRedirectRules; they were not imported.
+	OverLimit int `json:"over_limit,omitzero"`
+	// UnknownShape counts file rows of an unknown shape per origin.
+	UnknownShape map[string]int `json:"unknown_shape,omitempty"`
+}
+
+// RedirectTarget is a written rule and where it sends visitors.
+type RedirectTarget struct {
+	Source string `json:"source"`
+	Target string `json:"target"`
 }
 
 // KeptDraft is a page imported as a draft because a redirect rule owns its path.
