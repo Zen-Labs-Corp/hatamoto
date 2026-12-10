@@ -124,7 +124,8 @@ export function mountInline({ run, doc, renderer, kinds = [], select = () => {},
       const n = loc?.node;
       seq++;
       typed.delete(id); // the split's patch shows the server markup; the next typing is a new undo step
-      if (!n || (n.t !== "heading" && n.t !== "text") || n.b?.text || !canEditText(kinds, n, prop) || loopAbove(doc(), id)) return refused(id), repatch(id), null;
+      if (n?.t === "heading") return repatch(id), null; // a heading is one line: Enter ends its edit (an older frame may still post this); quiet, no refused()
+      if (!n || n.t !== "text" || n.b?.text || !canEditText(kinds, n, prop) || loopAbove(doc(), id)) return refused(id), repatch(id), null;
       const ops = splitOps(loc, before, after);
       if (!run(ops, { label: "Split text" })) return repatch(id), null;
       const nid = ops[ops.length - 1].node.id;
