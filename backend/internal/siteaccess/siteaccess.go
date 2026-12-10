@@ -76,6 +76,8 @@ var bypassPrefixes = []string{
 	"/p/", "/.well-known/", "/media/", "/theme/assets/",
 	// Address-independent admin routes that the main mux forwards.
 	"/auth/", "/plugin-ui/",
+	// Form file links: a bearer token, for recipients without the site password.
+	"/-/ff/",
 }
 
 // fontFileRe is exactly the owner font route, one segment: a page under
