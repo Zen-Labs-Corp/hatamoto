@@ -33,6 +33,7 @@ README.md                                                  backend  ./internal/r
 docs/site/**                                               backend  ./internal/release
 docs/site/**                                               backend/tools/docs-publish  .
 backend/internal/entity/testdata/docs-blocks.html          backend/tools/docs-publish  .
+backend/internal/entity/testdata/docs-blocks-nested.html   backend/tools/docs-publish  .
 docs/MCP.md                                                backend  ./internal/server
 scripts/check-channel-freshness.sh                         backend  ./internal/release
 releases/channels/**                                       backend  ./tools/release

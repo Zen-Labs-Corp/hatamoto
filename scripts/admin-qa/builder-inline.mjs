@@ -157,7 +157,7 @@ async function waitBar() {
   await p.locator(BAR).first().waitFor({ state: "visible", timeout: 4000 }).catch(() => { throw new Error("the formatting bar never appeared"); });
 }
 async function endEdit(id) {
-  await (await frame()).evaluate(() => document.activeElement?.blur?.()); // a blur ends the edit and keeps the text, like a click outside (Enter splits the block)
+  await (await frame()).evaluate(() => document.activeElement?.blur?.()); // a blur ends the edit and keeps the text, like a click outside (Enter splits a Text)
   for (let j = 0; j < 20; j++) { if (!(await elState(id))?.editing) break; await settle(100); }
   await settle(500); // the canvas re-renders the node from the server
 }

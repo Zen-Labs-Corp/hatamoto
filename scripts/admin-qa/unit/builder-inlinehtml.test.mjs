@@ -154,3 +154,22 @@ test("mountInline.split runs the ops, selects and edits the new text; refuses a 
   assert.equal(i.split("a", "text", "a", "b"), null);
   assert.equal(log.filter((e) => e[0] === "refused").length, 2);
 });
+
+test("mountInline.split refuses a heading quietly: no ops, no warning, the server markup again", () => {
+  const kinds = [{ kind: "heading", props: [{ key: "text" }, { key: "html" }] }];
+  const doc = { v: 2, nodes: [{ id: "h", t: "heading", p: { text: "Build faster" } }] };
+  const log = [];
+  const i = mountInline({
+    run: (ops, o) => (log.push(["run", ops.length, o.label]), true),
+    doc: () => doc,
+    renderer: { idle: () => Promise.resolve(), stage: () => log.push("stage"), commit: () => log.push("commit") },
+    kinds,
+    select: (id) => log.push(["select", id]),
+    edit: (id) => log.push(["edit", id]),
+    refused: (id) => log.push(["refused", id]),
+    announce: (m) => log.push(["announce", m]),
+  });
+  assert.equal(i.split("h", "text", "Build", "faster"), null);
+  assert.deepEqual(log, ["commit"]); // repatch only
+  assert.deepEqual(doc.nodes, [{ id: "h", t: "heading", p: { text: "Build faster" } }]);
+});

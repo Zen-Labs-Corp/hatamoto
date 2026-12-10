@@ -45,6 +45,7 @@ var (
 	rawHTMLRe   = regexp.MustCompile(`<[A-Za-z/!?]`)
 	schemeRe    = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 	tabRe       = regexp.MustCompile(`^@tab(?:[ \t]+(.*))?$`)
+	tabNearRe   = regexp.MustCompile(`(?i)^@\s*tabs?(?::|\s|$)`) // a mistyped @tab: @tabs, @Tab, @tab:, "@ tab"; not @table, @tabby, @tab.example or @tab-foo
 	openerRe    = regexp.MustCompile(`^:::[ \t]*([^ \t]*)[ \t]*(.*)$`)
 )
 
@@ -243,7 +244,7 @@ func startsBlock(lines []string, j int) bool {
 type scanner struct {
 	fence     string
 	fenceLine int
-	depth     int
+	open      []int // indexes of the nested ::: openers still open, innermost last
 }
 
 // feed consumes the trimmed line t (index j). closes reports a bare ::: that
@@ -261,20 +262,22 @@ func (s *scanner) feed(t string, j int) (closes, top bool) {
 		return false, false
 	}
 	if strings.HasPrefix(t, ":::") {
-		if t != ":::" {
-			s.depth++
-		} else if s.depth == 0 {
+		switch {
+		case t != ":::":
+			s.open = append(s.open, j)
+		case len(s.open) == 0:
 			return true, false
-		} else {
-			s.depth--
+		default:
+			s.open = s.open[:len(s.open)-1]
 		}
 		return false, false
 	}
-	return false, s.depth == 0
+	return false, len(s.open) == 0
 }
 
 // containerEnd returns the index of the ::: line that closes the block opened
-// at lines[start].
+// at lines[start]. When nothing closes it, the error names the innermost block
+// still open (the block at start when no nested one is).
 func containerEnd(lines []string, start, base int) (int, error) {
 	var s scanner
 	for j := start + 1; j < len(lines); j++ {
@@ -285,8 +288,12 @@ func containerEnd(lines []string, start, base int) (int, error) {
 	if s.fence != "" {
 		return 0, lineErr(base+s.fenceLine+1, "code fence is never closed")
 	}
-	name := openerRe.FindStringSubmatch(strings.TrimSpace(lines[start]))[1]
-	return 0, lineErr(base+start+1, "::: %s is never closed", name)
+	at := start
+	if k := len(s.open); k > 0 {
+		at = s.open[k-1]
+	}
+	name := openerRe.FindStringSubmatch(strings.TrimSpace(lines[at]))[1]
+	return 0, lineErr(base+at+1, "::: %s is never closed", name)
 }
 
 // container renders the ::: block opened at lines[start] and returns the index
@@ -367,6 +374,8 @@ func (c *converter) tabs(b *strings.Builder, body []string, bodyBase, n int) err
 		switch {
 		case top && tabRe.MatchString(t):
 			starts = append(starts, j)
+		case top && tabNearRe.MatchString(t):
+			return lineErr(bodyBase+j+1, "%q looks like a mistyped @tab (use \"@tab Label\")", t)
 		case len(starts) == 0 && t != "":
 			return lineErr(bodyBase+j+1, "::: tabs content must sit under an @tab line")
 		}

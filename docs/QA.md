@@ -652,14 +652,14 @@ By hand, in light, dark and at phone width, on a page you can throw away:
 
 ## Builder inline rich text (builder-e5-inline-rich-text)
 
-Source: `docs/BUILDER.md` "Inline rich text" and `docs/CANVAS.md`. Automated: the Go sanitiser, schema, render, diff, outline and protocol tests, the pure client suites (`bridge-inline`, `builder-inlinehtml`, `builder-inlinefield`, `fmtbar`, `canvas-host-v1`, `builder-bridge`), `scripts/admin-qa/builder-text-edit.mjs` (Enter splits, click to edit), `scripts/admin-qa/builder-journey.mjs` (the whole add-a-title-and-paragraph journey through Preview; also run by CI's admin-ui job) and `scripts/admin-qa/builder-inline.mjs` (bold and link by mouse and keyboard, saved and rendered markup, rich paste, Esc, Shift+Enter, the component field click, keystroke p95 <= 2 ms on a 60-node page, no `patch` while typing, axe with the bar open, the inspector editor at phone width).
+Source: `docs/BUILDER.md` "Inline rich text" and `docs/CANVAS.md`. Automated: the Go sanitiser, schema, render, diff, outline and protocol tests, the pure client suites (`bridge-inline`, `builder-inlinehtml`, `builder-inlinefield`, `fmtbar`, `canvas-host-v1`, `builder-bridge`), `scripts/admin-qa/builder-text-edit.mjs` (Enter splits a Text and ends a Heading edit, click to edit), `scripts/admin-qa/builder-journey.mjs` (the whole add-a-title-and-paragraph journey through Preview; also run by CI's admin-ui job) and `scripts/admin-qa/builder-inline.mjs` (bold and link by mouse and keyboard, saved and rendered markup, rich paste, Esc, Shift+Enter, the component field click, keystroke p95 <= 2 ms on a 60-node page, no `patch` while typing, axe with the bar open, the inspector editor at phone width).
 
 By hand, in light, dark and at phone width, on a page you can throw away:
 
 * Double-click a heading: it becomes editable and a bar appears above it. Select a word, press **B**: it turns bold and the **B** shows pressed. Ctrl+B, Ctrl+I and Ctrl+U do the same without the bar.
 * **Link** (or Ctrl+K): type an address, tick **Open in new tab**, Enter. The word is a link. `javascript:alert(1)` is refused with a message. **Remove link** takes it off.
 * Paste from a web page or a Word file into a text: only bold, italic, underline, strike, code, links and line breaks stay.
-* Shift+Enter in a text adds a line break; in a heading it does nothing. Enter starts a new Text block after it. Click outside ends the edit and keeps it. Esc puts the text back as it was.
+* Shift+Enter in a text adds a line break; in a heading it does nothing. Enter in a text starts a new Text block after it; in a heading it ends the edit and keeps the whole heading. Click outside ends the edit and keeps it. Esc puts the text back as it was.
 * Click outside the page to end an edit: the bar goes. The public page shows the same marks; a new-tab link opens with no opener.
 * Select a component on the canvas and click its body: its editor in the inspector takes focus. Type in its headline: the field takes focus and the canvas shows the stored text.
 * In the inspector, the **Text** of a heading has its own small editor (B, I, U, S, code, Link): use it with the keyboard alone, then check the canvas follows.

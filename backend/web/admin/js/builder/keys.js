@@ -33,7 +33,7 @@ export const GROUPS = [
   [
     "Edit",
     [
-      ["Enter while typing", "Start a new paragraph after the text (Shift + Enter: a line break)"],
+      ["Enter while typing", "New paragraph; in a Heading, ends the edit (Shift + Enter in a Text: a line break)"],
       ["Ctrl/Cmd + B / I / U / K while typing", "Bold, italic, underline, link"],
       ["F2", "Rename the element in the Navigator"],
       ["Delete", "Delete the element"],

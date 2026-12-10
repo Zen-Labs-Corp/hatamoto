@@ -292,15 +292,19 @@ func TestConvertDetails(t *testing.T) {
 func TestConvertContainerErrors(t *testing.T) {
 	t.Parallel()
 	cases := map[string]struct{ in, want string }{
-		"unclosed":         {"a\n\n::: details S\nbody", "line 3: ::: details is never closed"},
-		"unclosed fence":   {"::: details S\n```\n:::\n", "line 2: code fence is never closed"},
-		"unknown":          {"x\n::: warn\nb\n:::", "line 2: unknown block"},
-		"stray closer":     {"a\n\n:::", "line 3: stray :::"},
-		"no summary":       {"::: details\nb\n:::", "line 1: ::: details needs a summary"},
-		"empty body":       {"::: details S\n\n:::", "line 1: ::: details has no body"},
-		"nested same":      {"::: details A\nx\n\n::: details B\ny\n:::\n:::", "line 4: a ::: details block cannot sit inside"},
-		"error in body":    {"::: details A\nfine\n\n# h1\n:::", "line 4: h1 is not allowed"},
-		"error in summary": {"::: details a <b>\nx\n:::", "line 1:"},
+		"unclosed":             {"a\n\n::: details S\nbody", "line 3: ::: details is never closed"},
+		"unclosed fence":       {"::: details S\n```\n:::\n", "line 2: code fence is never closed"},
+		"unclosed inner":       {"::: tabs\n@tab A\n::: details D\nx\n@tab B\ny", "line 3: ::: details is never closed"},
+		"unclosed inner tabs":  {"::: details A\n::: tabs\n@tab A\nx\n@tab B\ny", "line 2: ::: tabs is never closed"},
+		"unclosed outer only":  {"::: tabs\n@tab A\n::: details D\nx\n:::\n@tab B\ny", "line 1: ::: tabs is never closed"},
+		"unclosed inner fence": {"::: details A\n::: tabs\n```\nx", "line 3: code fence is never closed"},
+		"unknown":              {"x\n::: warn\nb\n:::", "line 2: unknown block"},
+		"stray closer":         {"a\n\n:::", "line 3: stray :::"},
+		"no summary":           {"::: details\nb\n:::", "line 1: ::: details needs a summary"},
+		"empty body":           {"::: details S\n\n:::", "line 1: ::: details has no body"},
+		"nested same":          {"::: details A\nx\n\n::: details B\ny\n:::\n:::", "line 4: a ::: details block cannot sit inside"},
+		"error in body":        {"::: details A\nfine\n\n# h1\n:::", "line 4: h1 is not allowed"},
+		"error in summary":     {"::: details a <b>\nx\n:::", "line 1:"},
 	}
 	for name, tc := range cases {
 		_, err := Convert(tc.in, linkTo)
@@ -371,17 +375,22 @@ func TestConvertTabsErrors(t *testing.T) {
 		seven += "@tab " + string(l) + "\nx\n"
 	}
 	cases := map[string]struct{ in, want string }{
-		"one tab":       {"x\n::: tabs\n@tab A\nx\n:::", "line 2: ::: tabs needs 2 to 6 @tab sections, found 1"},
-		"no tab":        {"::: tabs\nhello\n:::", "line 2: ::: tabs content must sit under an @tab"},
-		"seven tabs":    {seven + ":::", "line 1: ::: tabs needs 2 to 6"},
-		"outside":       {"a\n\n@tab A\nb", "line 3: @tab is only allowed"},
-		"empty label":   {"::: tabs\n@tab A\nx\n@tab\ny\n:::", "line 4: @tab needs a label"},
-		"empty panel":   {"::: tabs\n@tab A\nx\n@tab B\n\n:::", "line 4: @tab \"B\" has no content"},
-		"text":          {"::: tabs now\n@tab A\nx\n@tab B\ny\n:::", "line 1: ::: tabs takes no text"},
-		"nested same":   {"::: tabs\n@tab A\n::: tabs\n@tab B\nx\n@tab C\ny\n:::\n@tab D\nz\n:::", "line 3: a ::: tabs block cannot"},
-		"unclosed":      {"::: tabs\n@tab A\nx\n@tab B\ny", "line 1: ::: tabs is never closed"},
-		"body error":    {"::: tabs\n@tab A\nx\n@tab B\ny\n\n# h\n:::", "line 7: h1 is not allowed"},
-		"nested at tab": {"::: tabs\n@tab A\nx\n::: details D\n@tab B\n:::\n@tab C\ny\n:::", "line 5: @tab is only allowed"},
+		"one tab":        {"x\n::: tabs\n@tab A\nx\n:::", "line 2: ::: tabs needs 2 to 6 @tab sections, found 1"},
+		"no tab":         {"::: tabs\nhello\n:::", "line 2: ::: tabs content must sit under an @tab"},
+		"seven tabs":     {seven + ":::", "line 1: ::: tabs needs 2 to 6"},
+		"outside":        {"a\n\n@tab A\nb", "line 3: @tab is only allowed"},
+		"empty label":    {"::: tabs\n@tab A\nx\n@tab\ny\n:::", "line 4: @tab needs a label"},
+		"empty panel":    {"::: tabs\n@tab A\nx\n@tab B\n\n:::", "line 4: @tab \"B\" has no content"},
+		"text":           {"::: tabs now\n@tab A\nx\n@tab B\ny\n:::", "line 1: ::: tabs takes no text"},
+		"nested same":    {"::: tabs\n@tab A\n::: tabs\n@tab B\nx\n@tab C\ny\n:::\n@tab D\nz\n:::", "line 3: a ::: tabs block cannot"},
+		"unclosed":       {"::: tabs\n@tab A\nx\n@tab B\ny", "line 1: ::: tabs is never closed"},
+		"mistyped tabs":  {"::: tabs\n@tab A\nx\n@tabs B\ny\n:::", "line 4: \"@tabs B\" looks like a mistyped @tab"},
+		"mistyped case":  {"::: tabs\n@tab A\nx\n@Tab B\ny\n:::", "line 4: \"@Tab B\" looks like a mistyped @tab"},
+		"mistyped colon": {"::: tabs\n@tab A\nx\n@tab: B\ny\n:::", "line 4: \"@tab: B\" looks like"},
+		"mistyped space": {"::: tabs\n@tab A\nx\n@ tab B\ny\n:::", "line 4: \"@ tab B\" looks like"},
+		"mistyped first": {"::: tabs\n@Tab A\nx\n@tab B\ny\n:::", "line 2: \"@Tab A\" looks like"},
+		"body error":     {"::: tabs\n@tab A\nx\n@tab B\ny\n\n# h\n:::", "line 7: h1 is not allowed"},
+		"nested at tab":  {"::: tabs\n@tab A\nx\n::: details D\n@tab B\n:::\n@tab C\ny\n:::", "line 5: @tab is only allowed"},
 	}
 	for name, tc := range cases {
 		_, err := Convert(tc.in, linkTo)
@@ -404,5 +413,30 @@ func TestConvertDocsBlocksFixture(t *testing.T) {
 	}
 	if got := conv(t, md); got != string(want) {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+// Details inside a tabs panel and inside a steps item. Like docs-blocks.html, the
+// fixture is shared with the core sanitiser test.
+func TestConvertDetailsInTabsAndSteps(t *testing.T) {
+	t.Parallel()
+	md := "::: tabs\n@tab A\n::: details More\nInside A.\n:::\n@tab B\nb\n:::\n\n" +
+		"::: steps\n1. One\n\n   ::: details More\n   Inside.\n   :::\n:::\n"
+	want, err := os.ReadFile("../../internal/entity/testdata/docs-blocks-nested.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := conv(t, md); got != string(want) {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestConvertTabsKeepsAtText(t *testing.T) {
+	t.Parallel()
+	got := conv(t, "::: tabs\n@tab A\n@handle and a@tab.example\n\n@table\n\n@tabby\n\n@tab.example\n\n@tab-foo\n\n@tab B\n::: details D\n@tabs x\n:::\n\n```\n@Tab y\n```\n:::\n")
+	for _, want := range []string{"<p>@handle and a@tab.example</p>", "<p>@table</p>", "<p>@tab.example</p>", "<p>@tab-foo</p>", "@tabs x", "@Tab y"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("output lacks %q:\n%s", want, got)
+		}
 	}
 }

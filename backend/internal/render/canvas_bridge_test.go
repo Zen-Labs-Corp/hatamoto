@@ -223,19 +223,34 @@ func TestBridgeEnterEditsAndPaletteKeyIsForwarded(t *testing.T) {
 	}
 }
 
-// Enter in a heading or text edit splits the block: the bridge posts the two halves, buffers the keys typed
+// Enter in a text edit splits the block: the bridge posts the two halves, buffers the keys typed
 // until the host's `edit` (caret: start) hands the new block over.
 func TestBridgeEnterSplitsRichText(t *testing.T) {
 	t.Parallel()
 	for _, want := range []string{
 		"post2({ type: 'split'",
-		"if (rk && !e.shiftKey) { splitAt(el, rk); return; }",
+		"if (rk === 'text') { splitAt(el, rk); return; }",
 		"m.caret === 'start'",
 		"pend = null",
 	} {
 		if !strings.Contains(canvasBridgeJS, want) {
 			t.Errorf("bridge missing %q", want)
 		}
+	}
+}
+
+// Enter in a heading edit ends the edit (a heading is one line): no split, the heading keeps its whole text.
+func TestBridgeEnterHeadingEndsEdit(t *testing.T) {
+	t.Parallel()
+	for _, gone := range []string{"if (rk && !e.shiftKey) { splitAt(el, rk); return; }", "a heading never empties on Enter"} {
+		if strings.Contains(canvasBridgeJS, gone) {
+			t.Errorf("bridge still has %q", gone)
+		}
+	}
+	split := strings.Index(canvasBridgeJS, "if (rk === 'text') { splitAt(el, rk); return; }")
+	blur := strings.Index(canvasBridgeJS, "el.blur();\n    } else if (e.key === 'Escape')")
+	if split < 0 || blur < split {
+		t.Errorf("a heading Enter must fall through to el.blur(): split %d, blur %d", split, blur)
 	}
 }
 
