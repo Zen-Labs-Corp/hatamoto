@@ -11,7 +11,20 @@ register(
       return next(s, c);
     }`),
 );
-const { sectionsFor } = await import(new URL("forms/inspsections.js", root));
+// A just-enough DOM for building the sections: elements keep attributes, children and listeners.
+class El {
+  constructor(tag) {
+    Object.assign(this, { tag, attrs: {}, kids: [], on: {}, dataset: {}, value: "", textContent: "", hidden: false, checked: false });
+  }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k.startsWith("data-")) this.dataset[k.slice(5).replace(/-(.)/g, (_, c) => c.toUpperCase())] = String(v); if (k === "hidden") this.hidden = true; }
+  getAttribute(k) { return this.attrs[k] ?? null; }
+  append(...k) { this.kids.push(...k); }
+  addEventListener(t, f) { (this.on[t] ??= []).push(f); }
+  walk(f) { f(this); this.kids.forEach((k) => k.walk?.(f)); }
+}
+globalThis.document = { createElement: (t) => new El(t), querySelector: () => null };
+
+const { createSections, sectionsFor } = await import(new URL("forms/inspsections.js", root));
 const { compatible, TYPES } = await import(new URL("forms/types.js", root));
 const { labelOps, applyOp } = await import(new URL("forms/ops.js", root));
 
@@ -52,4 +65,23 @@ test("a label sets the name until the name is pinned", () => {
   assert.equal(run(labelOps(doc, "b", "Name")).fields[1].name, "name_2");
   assert.equal(labelOps({ fields: [{ ...doc.fields[1], name_locked: true }] }, "b", "Other").length, 1);
   assert.equal(labelOps(doc, "h", "Hello").length, 1);
+});
+
+function build(field) {
+  const sent = [];
+  const nodes = createSections({ field, fields: [field], commit: (ops) => sent.push(ops) });
+  const all = [];
+  nodes.forEach((n) => n.walk((e) => all.push(e)));
+  return { all, sent };
+}
+
+test("the inspector's text sync never targets an object-valued setting", () => {
+  // inspector.js draw() copies f[data-fd-key] into every such box while another box is typed in.
+  const field = { id: "a", type: "date", label: "When", name: "when", prefill: { param: "date" } };
+  const { all } = build(field);
+  const marked = all.filter((e) => e.dataset.fdKey !== undefined);
+  assert.ok(marked.length > 0);
+  for (const e of marked) assert.equal(typeof (field[e.dataset.fdKey] ?? ""), "string", e.dataset.fdKey);
+  const box = all.find((e) => e.attrs.id?.endsWith("-prefill"));
+  assert.equal(box.value, "date");
 });

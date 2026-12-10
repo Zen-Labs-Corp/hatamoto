@@ -255,7 +255,7 @@ export function createSections({ field, fields, commit, errors = {}, announce = 
   }
 
   function prefill() {
-    const el = h("input", { class: "hm-field__control", type: "text", id: `${dom}-prefill`, "data-fd-key": "prefill" });
+    const el = h("input", { class: "hm-field__control", type: "text", id: `${dom}-prefill` });
     el.value = field.prefill?.param ?? "";
     el.addEventListener("input", () => set("prefill", el.value.trim() === "" ? null : { param: el.value }, typing("prefill")));
     return section("Start with a value from the link", row("Parameter", el, { id: el.id, help: "For example, /enquire?date=2027-05-01 uses the parameter date." }));
