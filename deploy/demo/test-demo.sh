@@ -10,13 +10,13 @@
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
-for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh $here/publisher/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
+for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh $here/publisher/seed.sh $here/retail/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
 python3 - "$here" <<'PY' || { echo "FAIL demo data files"; exit 1; }
 import json, os, sys
 here = sys.argv[1]
-for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/content.json"):
+for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/content.json", "retail/pitch.json", "retail/content.json"):
     json.load(open(os.path.join(here, f), encoding="utf-8"))
-for f in ("hn/pitch.json", "hotel/pitch.json", "publisher/pitch.json"):
+for f in ("hn/pitch.json", "hotel/pitch.json", "publisher/pitch.json", "retail/pitch.json"):
     for k, v in json.load(open(os.path.join(here, f), encoding="utf-8")).items():
         assert len(v["body"]) <= 400 and len(v.get("title", "")) <= 80, (f, k)
 m = os.path.join(here, "hotel/media")
@@ -26,12 +26,20 @@ assert jpgs and all("| %s |" % x in notice for x in jpgs), "a photo has no NOTIC
 assert all(os.path.getsize(os.path.join(m, x)) <= 200_000 for x in jpgs), "a photo is over 200 KB"
 assert sum(os.path.getsize(os.path.join(m, x)) for x in jpgs) < 2_000_000, "the photos exceed 2 MB"
 import py_compile, tempfile
-py_compile.compile(os.path.join(here, "publisher/seed.py"), cfile=os.path.join(tempfile.mkdtemp(), "seed.pyc"), doraise=True)
+for f in ("publisher/seed.py", "retail/seed.py"):
+    py_compile.compile(os.path.join(here, f), cfile=os.path.join(tempfile.mkdtemp(), "seed.pyc"), doraise=True)
 pc = json.load(open(os.path.join(here, "publisher/content.json"), encoding="utf-8"))
 gated = [p for p in pc["posts"] if (p.get("attributes") or {}).get("access")]
 assert len(pc["posts"]) == 12 and len(gated) == 5 and all(p["content"].count("hm-cut") == 1 for p in gated), "publisher posts or their cuts"
 assert not [x for x in os.listdir(os.path.join(here, "publisher")) if x.endswith((".png", ".jpg"))], "the publisher images are drawn at seed time, not committed"
-print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget, publisher content and seed.py")
+rc = json.load(open(os.path.join(here, "retail/content.json"), encoding="utf-8"))
+assert len(rc["products"]) == 16 and len(rc["categories"]) == 4, "retail products or categories"
+for p in rc["products"]:
+    keys = [v["key"] for v in p["attributes"].get("variants") or []] or [""]
+    assert sorted(keys) == sorted(p["stock"]), "retail stock does not match the variants of " + p["slug"]
+assert any(p["attributes"].get("pickup_only") for p in rc["products"]) and len(rc["zones"]) == 2 and len(rc["pickups"]) == 1, "retail delivery setup"
+assert not [x for x in os.listdir(os.path.join(here, "retail")) if x.endswith((".png", ".jpg"))], "the retail images are drawn at seed time, not committed"
+print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget, publisher and retail content and seed.py")
 PY
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
@@ -67,9 +75,9 @@ can_connect() { SU -c "select has_database_privilege('$1','$2','CONNECT')"; } # 
 SU() { "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -At -v ON_ERROR_STOP=1 "$@"; }
 AS() { # AS ROLE PASSWORD DB sql...
   local r=$1 p=$2 db=$3; shift 3; PGPASSWORD=$p "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U "$r" -d "$db" -X -At "$@"; }
-[ "$(SU -c "show cluster_name")" = hatamoto-demo ] && [ "$(SU -c "show max_connections")" = 64 ] && [ "$(SU -c "show temp_file_limit")" = 32MB ] \
+[ "$(SU -c "show cluster_name")" = hatamoto-demo ] && [ "$(SU -c "show max_connections")" = 72 ] && [ "$(SU -c "show temp_file_limit")" = 32MB ] \
   && [ "$(SU -c "show max_parallel_workers_per_gather")" = 0 ] && [ "$(SU -c "show listen_addresses")" = 127.0.0.1 ] || fail "the demo cluster does not carry postgresql.demo.conf"
-ok "own cluster: cluster_name hatamoto-demo, max_connections 64, temp_file_limit 32MB (per process; no parallel workers), loopback only"
+ok "own cluster: cluster_name hatamoto-demo, max_connections 72, temp_file_limit 32MB (per process; no parallel workers), loopback only"
 "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U postgres -d postgres -X -At -c "select 1" >/dev/null 2>&1 && fail "the superuser connects over TCP"
 ok "the cluster's superuser has no TCP login (socket only)"
 
@@ -707,6 +715,7 @@ grep -q '^OnCalendar=hourly' $here/hatamoto-demo-reset@.timer && grep -q '^Unit=
 [ "$(grep -c '^OnCalendar=' $here/hn/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hn/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:20:00$' $here/hn/reset-timer.conf || fail "hn timer drop-in"
 [ "$(grep -c '^OnCalendar=' $here/hotel/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hotel/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:40:00$' $here/hotel/reset-timer.conf || fail "hotel timer drop-in"
 [ "$(grep -c '^OnCalendar=' $here/publisher/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/publisher/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:10:00$' $here/publisher/reset-timer.conf || fail "publisher timer drop-in"
+[ "$(grep -c '^OnCalendar=' $here/retail/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/retail/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:30:00$' $here/retail/reset-timer.conf || fail "retail timer drop-in"
 # the weekly rebuild units and drop-ins
 rs=$here/hatamoto-demo-rebuild@.service; rt=$here/hatamoto-demo-rebuild@.timer
 grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/%i/reset.env --kit %i$' $rs || fail "rebuild@ ExecStart"
@@ -719,13 +728,14 @@ dropin() { # dropin FILE TIME: two OnCalendar lines, the first empty, then the S
   [ "$(grep -c '^OnCalendar=' "$1")" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' "$1" | head -1)" = "" ] && grep -q "^OnCalendar=Sun \*-\*-\* $2 UTC\$" "$1"; }
 dropin $here/hotel/rebuild-timer.conf 04:30:00 || fail "hotel rebuild timer drop-in"
 dropin $here/publisher/rebuild-timer.conf 05:30:00 || fail "publisher rebuild timer drop-in"
+dropin $here/retail/rebuild-timer.conf 06:00:00 || fail "retail rebuild timer drop-in"
 dropin $here/rebuild-timer-blog.conf 05:00:00 || fail "blog rebuild timer drop-in"
 [ "$(grep -c '^ExecStart=' $here/rebuild-blog.conf)" = 2 ] && [ "$(sed -n 's/^ExecStart=//p' $here/rebuild-blog.conf | head -1)" = "" ] \
   && grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/reset.env --blog$' $here/rebuild-blog.conf || fail "blog rebuild service drop-in"
-for f in reset.env.example hn/reset.env.example hotel/reset.env.example publisher/reset.env.example; do
+for f in reset.env.example hn/reset.env.example hotel/reset.env.example publisher/reset.env.example retail/reset.env.example; do
   grep -q '^DEMO_SEED_PORT=' $here/$f && ! grep -q '5432' $here/$f || fail "$f lacks DEMO_SEED_PORT"
 done
-for n in hn:8092 hotel:8093 publisher:8094; do
+for n in hn:8092 hotel:8093 publisher:8094 retail:8095; do
   name=${n%:*}; port=${n#*:}
   for f in demo.env.example reset.env.example; do
     grep -q '5442' $here/$name/$f && ! grep -q '5432' $here/$name/$f || fail "$name/$f is not on the demo cluster's port"
@@ -748,7 +758,7 @@ if command -v systemd-analyze >/dev/null; then
   out=$(cd "$D" && systemd-analyze verify ./hatamoto-demo@t.service ./hatamoto-demo-reset@t.service ./hatamoto-demo-reset@t.timer ./hatamoto-demo-pg.service ./hatamoto-demo-rebuild@t.service ./hatamoto-demo-rebuild@t.timer 2>&1 | grep -v "is not executable: No such file" || true)
   [ -z "$out" ] || fail "systemd-analyze verify (template units): $out"
 fi
-ok "template units, timer drop-ins (:10, :20, :40), rebuild units and drop-ins (Sun 04:00/04:30/05:00/05:30), hn/hotel/publisher examples and pitch files; systemd-analyze verify clean"
+ok "template units, timer drop-ins (:10, :20, :30, :40), rebuild units and drop-ins (Sun 04:00/04:30/05:00/05:30/06:00), hn/hotel/publisher/retail examples and pitch files; systemd-analyze verify clean"
 
 # ---- hn stories.json: the fixture the hn seed hook reads (offline checks; the full seed needs the registry) ----
 st=$(python3 - "$here/hn/stories.json" <<'PY' || fail "hn/stories.json"
@@ -795,7 +805,7 @@ class H(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(("127.0.0.1", $UP), H).serve_forever()
 PY
   python3 "$D/up.py" >/dev/null 2>&1 & echo $! > "$D/up.pid"
-  for cf in demo.hatamoto.dev.caddy hn.demo.hatamoto.dev.caddy hotel.demo.hatamoto.dev.caddy publisher.demo.hatamoto.dev.caddy; do
+  for cf in demo.hatamoto.dev.caddy hn.demo.hatamoto.dev.caddy hotel.demo.hatamoto.dev.caddy publisher.demo.hatamoto.dev.caddy retail.demo.hatamoto.dev.caddy; do
     "$CADDY" validate --config $here/$cf --adapter caddyfile >/dev/null 2>&1 || fail "caddy validate $cf"
     ok "caddy validate: $here/$cf"
     # the same block, served on a local port instead of the public name and the demo port replaced by the stand-in
