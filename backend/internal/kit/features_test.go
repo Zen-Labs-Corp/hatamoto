@@ -1,6 +1,8 @@
 package kit
 
 import (
+	"os"
+	"regexp"
 	"slices"
 	"testing"
 )
@@ -98,5 +100,17 @@ func TestFeatureContentAccess(t *testing.T) {
 	}
 	if got := Missing([]string{"content.access"}); len(got) != 0 {
 		t.Fatalf("Missing = %v", got)
+	}
+}
+
+// The docs name the features, not how many there are: a count goes stale the
+// moment a feature is added.
+func TestKitsDocStatesNoFeatureCount(t *testing.T) {
+	doc, err := os.ReadFile("../../../docs/KITS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := regexp.MustCompile(`(?i)has all (\w+)\.`).FindSubmatch(doc); m != nil && string(m[1]) != "of" {
+		t.Errorf("docs/KITS.md states a feature count (%q)", m[0])
 	}
 }

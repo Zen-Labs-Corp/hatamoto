@@ -263,7 +263,7 @@ turns on writes `comments.policy`.
 Core knows a fixed list of feature names a kit may put in `requires`:
 `comment.identity`, `comment.policy`, `comment.rank`, `comment.signin`,
 `content.access`, `plugin.entity-write` and `schema.feed`. `kit.Features()` (package `internal/kit`)
-returns the ones this build has. This build has all seven. `content.access` means entries
+returns the ones this build has. This build has all of them. `content.access` means entries
 carry an access level, a cut marks where the public part ends, and an access provider
 plugin decides who reads the rest (SDK 0.31; see
 [Access provider](PLUGIN_API.md#access-provider-sdk-031)). A kit that ships a site with
