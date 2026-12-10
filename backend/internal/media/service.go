@@ -156,6 +156,25 @@ func NewService(repo Repository, config Config, logger *slog.Logger) *Service {
 // write failures.
 var createUpload = func(path string) (io.WriteCloser, error) { return os.Create(path) }
 
+// stripBody returns r without location tags. A non-image-structure failure is a
+// storage failure; a body longer than hardMax is refused here because the
+// spool is cut at max+1 and must not be stored as if it were complete.
+func (s *Service) stripBody(r io.Reader, mime string, max, hardMax int64) (*os.File, func(), error) {
+	body, done, err := stripLocationBody(r, mime, max)
+	if err != nil {
+		if errors.Is(err, ErrInvalidFile) {
+			return nil, nil, err
+		}
+		s.logger.Error("failed to remove location tags", slog.String("error", err.Error()))
+		return nil, nil, ErrStorageFailed
+	}
+	if st, err := body.Stat(); err == nil && st.Size() > hardMax {
+		done()
+		return nil, nil, ErrFileTooLarge
+	}
+	return body, done, nil
+}
+
 // Upload stores a new media file.
 func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, _ string, fileSize int64) (*Media, error) {
 	// Validate file size
@@ -194,6 +213,19 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 			return nil, err
 		}
 		file, cleaned = bytes.NewReader(clean), removed
+	} else if folder := "/"; isPublic(&Media{Folder: folder}) && canStripLocation(sniffed) {
+		// A public original keeps no GPS or XMP location tags: the metadata
+		// is edited in place, pixels and orientation are untouched.
+		max := maxBytes
+		if remaining >= 0 {
+			max = min(max, remaining)
+		}
+		body, done, err := s.stripBody(br, sniffed, max, maxBytes)
+		if err != nil {
+			return nil, err
+		}
+		defer done()
+		file = body
 	}
 
 	// Generate unique filename
@@ -272,11 +304,9 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 			return nil, err
 		}
 
-		// NOTE: EXIF/metadata stripping of the ORIGINAL is intentionally NOT done
-		// here yet. A blind decode+re-encode drops the EXIF orientation tag
-		// without baking the rotation into pixels (portrait photos render
-		// sideways) and re-compresses JPEGs. Resize variants already strip EXIF
-		// as a side effect. Proper orientation-preserving strip is a follow-up.
+		// NOTE: originals are not re-encoded (that would drop the orientation
+		// tag or recompress). Location tags were removed above by
+		// stripLocation, which only edits metadata; variants drop EXIF.
 
 		width, height, err := s.getImageDimensions(fullPath)
 		if err == nil {
