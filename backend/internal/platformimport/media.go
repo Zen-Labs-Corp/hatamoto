@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -53,37 +54,99 @@ func (r *Runner) imageSources() []string {
 	return out
 }
 
-type mediaResult struct {
-	src, url string
-	reused   bool
-	err      error
+// audioExt is the file extension of each audio type the media library takes.
+var audioExt = map[string]string{
+	"audio/mpeg": ".mp3", "audio/wave": ".wav", "application/ogg": ".ogg", "video/mp4": ".m4a",
 }
 
-// importMedia rehosts every image into the media library. An image that cannot
-// be fetched is listed in the result and keeps its original address.
+// audioLimit is the largest audio file copied. Today it is the media upload
+// limit; switch to the per-kind audio limit when the media library has one.
+func (r *Runner) audioLimit() int64 { return int64(r.d.Media.Config().MaxSizeMB) << 20 }
+
+// audioSources lists the audio addresses to copy, once, with their declared
+// size (0 when the feed gives none). Nothing is listed unless the run copies
+// audio and the audio address is mapped.
+func (r *Runner) audioSources() (srcs []string, declared map[string]int64) {
+	if !r.opts.CopyAudio || r.fieldMap[FieldAudioURL] == "" {
+		return nil, nil
+	}
+	declared = map[string]int64{}
+	for i := range r.exp.Posts {
+		p := &r.exp.Posts[i]
+		if p.Status == StatusDraft && !r.opts.Drafts {
+			continue
+		}
+		u := strings.TrimSpace(p.Fields[FieldAudioURL])
+		if _, seen := declared[u]; !isHTTPURL(u) || seen {
+			continue
+		}
+		n, _ := strconv.ParseInt(p.Fields[FieldAudioLength], 10, 64)
+		declared[u] = n
+		srcs = append(srcs, u)
+	}
+	return srcs, declared
+}
+
+type mediaJob struct {
+	src   string
+	audio bool
+}
+
+type mediaResult struct {
+	mediaJob
+	url    string
+	reused bool
+	err    error
+}
+
+// importMedia rehosts every image, and the audio when the run copies it, into
+// the media library. A file that cannot be fetched is listed in the result and
+// keeps its original address.
 func (r *Runner) importMedia(ctx context.Context) {
 	if r.opts.SkipMedia {
 		return
 	}
 	srcs := r.imageSources()
-	r.say("media", "%d images", len(srcs))
-	if len(srcs) == 0 {
+	audio, declared := r.audioSources()
+	var jobList []mediaJob
+	for _, s := range srcs {
+		jobList = append(jobList, mediaJob{src: s})
+	}
+	limit := r.audioLimit()
+	for _, s := range audio {
+		if declared[s] > limit {
+			r.res.AudioLinked = append(r.res.AudioLinked, FailedImage{URL: s,
+				Err: fmt.Sprintf("over the %d MB limit", limit>>20)})
+			continue
+		}
+		jobList = append(jobList, mediaJob{src: s, audio: true})
+	}
+	if len(audio) > 0 {
+		r.say("media", "%d images, %d audio files", len(srcs), len(audio))
+	} else {
+		r.say("media", "%d images", len(srcs))
+	}
+	if len(jobList) == 0 {
 		return
 	}
 	client := r.opts.Client
 	if client == nil {
 		client = safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: r.opts.AllowPrivate})
 	}
-	jobs := make(chan string)
+	jobs := make(chan mediaJob)
 	results := make(chan mediaResult)
 	var wg sync.WaitGroup
 	for i := 0; i < r.opts.MediaConcurrency; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for src := range jobs {
-				m, reused, err := r.fetchMedia(ctx, client, src)
-				res := mediaResult{src: src, reused: reused, err: err}
+			for job := range jobs {
+				maxBytes, fallback := int64(r.d.Media.Config().MaxSizeMB)<<20, "image"
+				if job.audio {
+					maxBytes, fallback = limit, "audio"
+				}
+				m, reused, err := r.fetchMedia(ctx, client, job.src, maxBytes, fallback)
+				res := mediaResult{mediaJob: job, reused: reused, err: err}
 				if err == nil && m.PublicURL != nil {
 					res.url = *m.PublicURL
 				} else if err == nil {
@@ -95,9 +158,9 @@ func (r *Runner) importMedia(ctx context.Context) {
 	}
 	go func() {
 		defer close(jobs)
-		for _, s := range srcs {
+		for _, j := range jobList {
 			select {
-			case jobs <- s:
+			case jobs <- j:
 			case <-ctx.Done():
 				return
 			}
@@ -105,24 +168,34 @@ func (r *Runner) importMedia(ctx context.Context) {
 	}()
 	go func() { wg.Wait(); close(results) }()
 	for res := range results {
+		failed := FailedImage{URL: res.src}
+		if res.err != nil {
+			failed.Err = res.err.Error()
+		}
 		switch {
+		case res.err != nil && res.audio:
+			r.res.AudioLinked = append(r.res.AudioLinked, failed)
 		case res.err != nil:
-			r.res.MediaFailed = append(r.res.MediaFailed, FailedImage{URL: res.src, Err: res.err.Error()})
+			r.res.MediaFailed = append(r.res.MediaFailed, failed)
 		default:
 			r.mediaURLs[res.src] = res.url
-			if res.reused {
+			switch {
+			case res.audio:
+				r.res.AudioCopied++
+			case res.reused:
 				r.res.MediaReused++
-			} else {
+			default:
 				r.res.MediaImported++
 			}
 		}
 	}
 	sort.Slice(r.res.MediaFailed, func(i, j int) bool { return r.res.MediaFailed[i].URL < r.res.MediaFailed[j].URL })
+	sort.Slice(r.res.AudioLinked, func(i, j int) bool { return r.res.AudioLinked[i].URL < r.res.AudioLinked[j].URL })
 }
 
-// fetchMedia imports one image: reuse the earlier import of the same address,
+// fetchMedia imports one file (fallback names an address without a file name): reuse the earlier import of the same address,
 // or of byte-identical content; else download and upload it.
-func (r *Runner) fetchMedia(ctx context.Context, client *http.Client, src string) (*media.Media, bool, error) {
+func (r *Runner) fetchMedia(ctx context.Context, client *http.Client, src string, maxBytes int64, fallback string) (*media.Media, bool, error) {
 	if id, ok, err := r.st.Lookup(ctx, wpimport.KindMedia, src); err != nil {
 		return nil, false, err
 	} else if ok {
@@ -130,13 +203,12 @@ func (r *Runner) fetchMedia(ctx context.Context, client *http.Client, src string
 			return m, true, nil
 		}
 	}
-	maxBytes := int64(r.d.Media.Config().MaxSizeMB) << 20
 	tmp, size, sum, err := download(ctx, client, src, r.opts.WorkDir, maxBytes)
 	if err != nil {
 		return nil, false, err
 	}
 	defer os.Remove(tmp)
-	m, reused, err := r.upload(ctx, src, tmp, size, sum)
+	m, reused, err := r.upload(ctx, src, tmp, size, sum, fallback)
 	if err != nil {
 		return nil, false, err
 	}
@@ -149,7 +221,7 @@ func (r *Runner) fetchMedia(ctx context.Context, client *http.Client, src string
 // upload stores the downloaded file unless the same bytes were imported before.
 // Downloads run in parallel; the check for identical bytes and the upload do
 // not, or two copies of one file would both miss.
-func (r *Runner) upload(ctx context.Context, src, tmp string, size int64, sum string) (*media.Media, bool, error) {
+func (r *Runner) upload(ctx context.Context, src, tmp string, size int64, sum, fallback string) (*media.Media, bool, error) {
 	r.mediaMu.Lock()
 	defer r.mediaMu.Unlock()
 	if m, ok := r.hashes[sum]; ok {
@@ -173,7 +245,7 @@ func (r *Runner) upload(ctx context.Context, src, tmp string, size int64, sum st
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return nil, false, err
 	}
-	name := fileName(src, media.SniffUpload(head[:n]))
+	name := fileNameFor(src, media.SniffUpload(head[:n]), fallback)
 	m, err := r.d.Media.Upload(ctx, r.opts.Actor, f, name, "", size)
 	if err != nil {
 		return nil, false, fmt.Errorf("%s: %w", name, err)
@@ -184,8 +256,11 @@ func (r *Runner) upload(ctx context.Context, src, tmp string, size int64, sum st
 
 // fileName is the last segment of the address, with an extension that fits
 // the sniffed type (the library refuses a name that does not).
-func fileName(raw, sniffed string) string {
-	name := "image"
+func fileName(raw, sniffed string) string { return fileNameFor(raw, sniffed, "image") }
+
+// fileNameFor is fileName with the name to use when the address has none.
+func fileNameFor(raw, sniffed, fallback string) string {
+	name := fallback
 	if u, err := url.Parse(raw); err == nil {
 		if b := path.Base(u.Path); b != "" && b != "." && b != "/" {
 			name = b
@@ -196,6 +271,9 @@ func fileName(raw, sniffed string) string {
 		return name
 	}
 	if e, ok := imageExt[sniffed]; ok {
+		return strings.TrimSuffix(name, ext) + e
+	}
+	if e, ok := audioExt[sniffed]; ok {
 		return strings.TrimSuffix(name, ext) + e
 	}
 	return name

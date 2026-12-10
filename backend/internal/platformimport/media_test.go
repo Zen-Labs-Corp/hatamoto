@@ -37,3 +37,34 @@ func TestFileNameFitsTheSniffedType(t *testing.T) {
 		}
 	}
 }
+
+func TestFileNameForAudio(t *testing.T) {
+	for _, c := range []struct{ url, mime, want string }{
+		{"https://x.example.test/a/ep", "audio/mpeg", "ep.mp3"},
+		{"https://x.example.test/", "audio/mpeg", "audio.mp3"},
+		{"https://x.example.test/a/ep.bin", "video/mp4", "ep.m4a"},
+		{"https://x.example.test/a/ep.mp3", "audio/mpeg", "ep.mp3"},
+	} {
+		if got := fileNameFor(c.url, c.mime, "audio"); got != c.want {
+			t.Errorf("fileNameFor(%q, %q) = %q, want %q", c.url, c.mime, got, c.want)
+		}
+	}
+}
+
+func TestAudioSources(t *testing.T) {
+	exp := readFixtureFeed(t, "audio.xml")
+	exp.Posts = append(exp.Posts, exp.Posts[0]) // the same address twice
+	r := &Runner{exp: exp, opts: Options{CopyAudio: true}, fieldMap: map[string]string{FieldAudioURL: "audio_url"}}
+	srcs, declared := r.audioSources()
+	if len(srcs) != 2 || srcs[0] != "https://cdn.example.test/a/one.mp3" || declared[srcs[0]] != 1234567 || declared[srcs[1]] != 0 {
+		t.Errorf("sources = %v, declared = %v", srcs, declared)
+	}
+	r.opts.CopyAudio = false
+	if srcs, _ := r.audioSources(); len(srcs) != 0 {
+		t.Errorf("audio listed while keeping: %v", srcs)
+	}
+	r.opts.CopyAudio, r.fieldMap = true, map[string]string{}
+	if srcs, _ := r.audioSources(); len(srcs) != 0 {
+		t.Errorf("audio listed while unmapped: %v", srcs)
+	}
+}
