@@ -324,6 +324,7 @@ type Server struct {
 	// render routes are mounted.
 	pageRuntime    *pageCacheRuntime
 	renderHandlers *renderHandlers
+	mediaGate      *mediaGate // nil: no media is gated
 	pageCache      *pageCacheService
 
 	// staticTrigger turns content changes into debounced static exports. Nil

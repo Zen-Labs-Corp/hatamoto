@@ -253,6 +253,11 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w, ok := s.gateMedia(w, r, cleanPath)
+	if !ok {
+		return
+	}
+
 	if s.mediaService.ObjectStorage() {
 		s.serveStoredObject(w, r, cleanPath)
 		return
