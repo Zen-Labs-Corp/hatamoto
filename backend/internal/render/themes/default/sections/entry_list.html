@@ -1,7 +1,7 @@
 {{define "section-entry_list"}}{{$c := .Content}}{{$img := ne (printf "%v" $c.showImage) "false"}}{{$exc := ne (printf "%v" $c.showExcerpt) "false"}}{{$date := eq (printf "%v" $c.showDate) "true"}}
 {{$n := atoi $c.limit}}{{if lt $n 1}}{{$n = 6}}{{end}}{{if gt $n 24}}{{$n = 24}}{{end}}
 {{$o := printf "%v" (default "newest" $c.order)}}{{$ord := "-published_at"}}{{if eq $o "oldest"}}{{$ord = "published_at"}}{{else if eq $o "title"}}{{$ord = "name"}}{{else if eq $o "menu_order"}}{{$ord = "manual"}}{{end}}
-{{$schema := trim (printf "%v" (default "" $c.schema))}}{{$term := trim (printf "%v" (default "" $c.term))}}{{$fa := trim (printf "%v" (default "" $c.filterAttr))}}{{$fv := trim (printf "%v" (default "" $c.filterValue))}}
+{{$schema := trim (printf "%v" (default "" $c.schema))}}{{$term := trim (printf "%v" (default "" $c.term))}}{{$fa := trim (printf "%v" (default "" $c.filterAttr))}}{{$fv := printf "%v" $c.filterValue}}{{if eq $fv "<nil>"}}{{$fv = ""}}{{end}}{{$fv = trim $fv}}
 {{$r := 0}}{{if and $fa $fv}}{{$r = query (dict "schema" $schema "term" $term "order" $ord "limit" $n "attr" $fa "eq" $fv)}}{{else}}{{$r = query (dict "schema" $schema "term" $term "order" $ord "limit" $n)}}{{end}}
 <div class="hm-container hm-entry-list hm-entry-list--{{if eq (printf "%v" $c.display) "rows"}}rows{{else}}cards{{end}}">
   {{if or $c.heading $c.subheading}}<header class="hm-entry-list__header">

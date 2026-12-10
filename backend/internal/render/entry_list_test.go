@@ -84,6 +84,7 @@ func TestEntryListQueryMapping(t *testing.T) {
 		{"value without attr", post("filterValue", "x"), newest, 6, "", "", "", false},
 		{"blank value", post("filterAttr", "featured", "filterValue", "  "), newest, 6, "", "", "", false},
 		{"bool value", post("filterAttr", "featured", "filterValue", "false"), newest, 6, "featured", "false", "", true},
+		{"bool false value", post("filterAttr", "featured", "filterValue", false), newest, 6, "featured", "false", "", true},
 		{"term", post("term", "category:news"), newest, 6, "", "", "category:news", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
