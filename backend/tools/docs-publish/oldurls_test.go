@@ -112,17 +112,21 @@ func TestRealSiteEndToEnd(t *testing.T) {
 	wantPages, wantTutorials, wantGuides, wantConcepts, wantReference := 1+len(m.Sections), 0, 0, 0, 0
 	for _, sec := range m.Sections {
 		wantPages += len(sec.All())
-		if len(sec.Tutorials) > 0 {
-			wantTutorials++
+		// A section with one group holds its pages directly, with no label.
+		lists := [][]PageRef{sec.Tutorials, sec.Guides, sec.Concepts, sec.Reference}
+		groups := 0
+		for _, l := range lists {
+			if len(l) > 0 {
+				groups++
+			}
 		}
-		if len(sec.Concepts) > 0 {
-			wantConcepts++
+		if groups < 2 {
+			continue
 		}
-		if len(sec.Guides) > 0 {
-			wantGuides++
-		}
-		if len(sec.Reference) > 0 {
-			wantReference++
+		for i, n := range []*int{&wantTutorials, &wantGuides, &wantConcepts, &wantReference} {
+			if len(lists[i]) > 0 {
+				*n++
+			}
 		}
 	}
 	if len(pages) != wantPages {
