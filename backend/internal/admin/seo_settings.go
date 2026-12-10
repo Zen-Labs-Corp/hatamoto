@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/bizprofile"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/render"
@@ -167,6 +168,7 @@ type seoGeneralData struct {
 	Errs     map[string]string
 	Rows     []seoVarRow
 	Builtins []struct{ Name, Desc string }
+	OrgTypes []ui.Option
 	SiteName string
 	Tagline  string
 }
@@ -176,7 +178,19 @@ func (a *Admin) handleSEOGeneral(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderSEOGeneral(w, r, http.StatusOK, seoVarRows(set.Variables), nil)
+	a.renderSEOGeneral(w, r, http.StatusOK, seoVarRows(set.Variables), set.OrgType, nil)
+}
+
+// seoOrgTypeOptions lists the organisation kinds; empty selects the default.
+func seoOrgTypeOptions(selected string) []ui.Option {
+	if selected == "" {
+		selected = bizprofile.DefaultOrgType
+	}
+	opts := make([]ui.Option, 0, len(bizprofile.OrgTypes))
+	for _, o := range bizprofile.OrgTypes {
+		opts = append(opts, ui.Option{Value: o.Value, Label: o.Label, Selected: o.Value == selected})
+	}
+	return opts
 }
 
 func seoVarRows(vars map[string]string) []seoVarRow {
@@ -196,14 +210,14 @@ func seoSortedKeys(m map[string]string) []string {
 	return keys
 }
 
-func (a *Admin) renderSEOGeneral(w http.ResponseWriter, r *http.Request, status int, rows []seoVarRow, errs []ui.FieldError) {
+func (a *Admin) renderSEOGeneral(w http.ResponseWriter, r *http.Request, status int, rows []seoVarRow, orgType string, errs []ui.FieldError) {
 	for i := 0; i < seoBlankVariableRows && len(rows) < seo.MaxVariables; i++ {
 		rows = append(rows, seoVarRow{})
 	}
 	for i := range rows {
 		rows[i].Index = i
 	}
-	d := seoGeneralData{Summary: errs, Errs: map[string]string{}, Rows: rows, Builtins: seoVarHelp}
+	d := seoGeneralData{Summary: errs, Errs: map[string]string{}, Rows: rows, Builtins: seoVarHelp, OrgTypes: seoOrgTypeOptions(orgType)}
 	for _, e := range errs {
 		d.Errs[e.ID] = e.Message
 	}
@@ -248,7 +262,22 @@ func (a *Admin) handleSEOGeneralSave(w http.ResponseWriter, r *http.Request) {
 		rowOf[name] = len(rows) - 1
 	}
 	set.Variables = vars
+	orgType := set.OrgType
+	if v, ok := r.PostForm["org_type"]; ok {
+		orgType = ""
+		if len(v) > 0 {
+			orgType = strings.TrimSpace(v[0])
+		}
+		if orgType == bizprofile.DefaultOrgType {
+			orgType = ""
+		}
+	}
+	set.OrgType = orgType
 	for _, fe := range set.Validate() {
+		if fe.Field == "org_type" {
+			errs = append(errs, ui.FieldError{ID: "org-type", Label: "Kind of organisation", Message: fe.Message})
+			continue
+		}
 		if name, ok := strings.CutPrefix(strings.TrimSuffix(fe.Field, "]"), "variable["); ok {
 			errs = append(errs, ui.FieldError{ID: seoRowID(rowOf[name], "name"), Label: "Variable " + name, Message: fe.Message})
 			continue
@@ -256,10 +285,10 @@ func (a *Admin) handleSEOGeneralSave(w http.ResponseWriter, r *http.Request) {
 		errs = append(errs, ui.FieldError{ID: "custom", Label: "Custom variables", Message: fe.Message})
 	}
 	if len(errs) > 0 {
-		a.renderSEOGeneral(w, r, http.StatusUnprocessableEntity, rows, errs)
+		a.renderSEOGeneral(w, r, http.StatusUnprocessableEntity, rows, orgType, errs)
 		return
 	}
-	if !a.seoSave(w, r, func(s *seo.Settings) { s.Variables = vars }, map[string]any{"tab": "general", "variables": len(vars)}) {
+	if !a.seoSave(w, r, func(s *seo.Settings) { s.Variables = vars; s.OrgType = orgType }, map[string]any{"tab": "general", "variables": len(vars), "org_type": orgType}) {
 		return
 	}
 	a.SetFlash(w, r, "success", "SEO settings saved.")

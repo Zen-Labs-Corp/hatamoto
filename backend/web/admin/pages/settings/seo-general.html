@@ -10,6 +10,9 @@
 {{end}}</dl>{{template "hm/card-end"}}
 <form method="post" action="{{adminPath}}/settings/seo/general" class="hm-cardform">
 {{template "hm/csrf" $}}
+{{template "hm/card-start" dict "ID" "organisation" "Title" "Organisation" "Heading" "h2" "Description" "The kind of organisation the knowledge graph names. Organisation fits most sites."}}
+{{template "hm/field" dict "ID" "org-type" "Name" "org_type" "Label" "Kind of organisation" "Control" "select" "Options" .OrgTypes "Error" (index .Errs "org-type")}}
+{{template "hm/card-end"}}
 {{template "hm/card-start" dict "ID" "custom" "Title" "Custom variables" "Heading" "h2" "Description" "Your own variables, written %cv_name%. Use them for text you repeat in many templates, such as a brand line. Names use lowercase letters, digits and underscores."}}
 {{range .Rows}}{{template "hm/pair-start"}}{{template "hm/field" dict "ID" (printf "variable-%d-name" .Index) "Name" "variable_name" "Label" (printf "Variable %d name" (add .Index 1)) "Value" .Name "Error" (index $.Data.Errs (printf "variable-%d-name" .Index)) "Attrs" (attrmap "maxlength" "24" "autocomplete" "off")}}
 {{template "hm/field" dict "ID" (printf "variable-%d-value" .Index) "Name" "variable_value" "Label" (printf "Variable %d value" (add .Index 1)) "Value" .Value "Error" (index $.Data.Errs (printf "variable-%d-value" .Index)) "Attrs" (attrmap "maxlength" "200" "autocomplete" "off")}}{{template "hm/pair-end"}}
