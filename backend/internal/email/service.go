@@ -11,12 +11,14 @@ import (
 	"fmt"
 	"html/template"
 	"log/slog"
+	"net/mail"
 	"net/netip"
 	"net/url"
 	"os"
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/runenv"
@@ -385,6 +387,114 @@ type SendOptions struct {
 	// List-Unsubscribe: <URL> and List-Unsubscribe-Post: List-Unsubscribe=One-Click
 	// (RFC 8058). An unsafe value fails the send with ErrBadHeader.
 	ListUnsubscribe string
+	// List holds the list headers a plugin asked for. It is validated by
+	// ListHeaders.Validate and is mutually exclusive with ListUnsubscribe.
+	List ListHeaders
+}
+
+// ListUnsubscribeOneClick is the only List-Unsubscribe-Post value (RFC 8058).
+const ListUnsubscribeOneClick = "List-Unsubscribe=One-Click"
+
+// ListHeaders are the list headers a plugin may set on its mail (RFC 2369,
+// RFC 8058), as raw header values.
+type ListHeaders struct {
+	Unsubscribe     string // 1 to 4 comma-separated <https://...> or <mailto:...>
+	UnsubscribePost string // empty or exactly ListUnsubscribeOneClick
+}
+
+// IsZero reports whether no list header is set.
+func (h ListHeaders) IsZero() bool { return h == ListHeaders{} }
+
+const (
+	maxListUnsubscribeLen   = 900
+	maxListUnsubscribeItems = 4
+)
+
+// Validate returns ErrBadHeader (wrapped with the reason) for an unsafe or
+// malformed value. The zero value is valid.
+func (h ListHeaders) Validate() error {
+	if h.IsZero() {
+		return nil
+	}
+	_, hasHTTPS, err := parseListUnsubscribe(h.Unsubscribe)
+	if err != nil {
+		return fmt.Errorf("%w: List-Unsubscribe: %s", ErrBadHeader, err)
+	}
+	switch {
+	case h.UnsubscribePost == "":
+	case h.UnsubscribePost != ListUnsubscribeOneClick:
+		return fmt.Errorf("%w: List-Unsubscribe-Post must be %s", ErrBadHeader, ListUnsubscribeOneClick)
+	case !hasHTTPS:
+		return fmt.Errorf("%w: List-Unsubscribe-Post needs an https List-Unsubscribe URI", ErrBadHeader)
+	}
+	return nil
+}
+
+// header returns the normalised List-Unsubscribe value: the items joined by ", ".
+// It assumes Validate passed.
+func (h ListHeaders) header() string {
+	items, _, _ := parseListUnsubscribe(h.Unsubscribe)
+	return strings.Join(items, ", ")
+}
+
+// checkListURI checks one "<uri>" item and reports whether it is an https URI.
+func checkListURI(item string) (https bool, err error) {
+	uri, ok := strings.CutPrefix(item, "<")
+	if !ok {
+		return false, errors.New("each item must be <uri>")
+	}
+	uri, ok = strings.CutSuffix(uri, ">")
+	if !ok || uri == "" {
+		return false, errors.New("each item must be <uri>")
+	}
+	if strings.ContainsAny(uri, "<>, ") || strings.ContainsFunc(uri, unicode.IsControl) {
+		return false, errors.New("bad character in item")
+	}
+	u, err := url.Parse(uri)
+	if err != nil {
+		return false, errors.New("unparsable item")
+	}
+	switch u.Scheme {
+	case "https":
+		if u.Host == "" || u.User != nil {
+			return false, errors.New("bad https item")
+		}
+		return true, nil
+	case "mailto":
+		a, err := mail.ParseAddress(u.Opaque)
+		if u.Opaque == "" || err != nil || a.Address != u.Opaque {
+			return false, errors.New("bad mailto item")
+		}
+		return false, nil
+	}
+	return false, errors.New("only https and mailto are allowed")
+}
+
+// parseListUnsubscribe splits and checks a List-Unsubscribe value. It returns
+// the trimmed "<uri>" items and whether one of them is https.
+func parseListUnsubscribe(v string) (items []string, hasHTTPS bool, err error) {
+	if v == "" {
+		return nil, false, errors.New("empty")
+	}
+	if len(v) > maxListUnsubscribeLen {
+		return nil, false, errors.New("too long")
+	}
+	if _, ok := SanitizeHeader(v); !ok || strings.ContainsAny(v, "\x00\t") {
+		return nil, false, errors.New("control character")
+	}
+	for item := range strings.SplitSeq(v, ",") {
+		if len(items) == maxListUnsubscribeItems {
+			return nil, false, errors.New("too many items")
+		}
+		item = strings.Trim(item, " ")
+		https, err := checkListURI(item)
+		if err != nil {
+			return nil, false, err
+		}
+		hasHTTPS = hasHTTPS || https
+		items = append(items, item)
+	}
+	return items, hasHTTPS, nil
 }
 
 // ErrBadHeader is returned when a header value (subject, sender, reply-to,
@@ -432,6 +542,10 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 		opts.FromName = s.siteFromName(ctx, c)
 	}
 	if opts.ListUnsubscribe != "" && !validListUnsubscribe(opts.ListUnsubscribe) {
+		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusFailed, ErrBadHeader)
+		return "", ErrBadHeader
+	}
+	if !opts.List.IsZero() && (opts.ListUnsubscribe != "" || opts.List.Validate() != nil) {
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusFailed, ErrBadHeader)
 		return "", ErrBadHeader
 	}
@@ -582,6 +696,12 @@ func (s *Service) buildMIMEMessage(c Config, to []string, subject, htmlBody, tex
 	if opts.ListUnsubscribe != "" {
 		msg.WriteString("List-Unsubscribe: <" + opts.ListUnsubscribe + ">\r\n")
 		msg.WriteString("List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n")
+	}
+	if opts.List.Unsubscribe != "" {
+		msg.WriteString("List-Unsubscribe: " + opts.List.header() + "\r\n")
+	}
+	if opts.List.UnsubscribePost != "" {
+		msg.WriteString("List-Unsubscribe-Post: " + ListUnsubscribeOneClick + "\r\n")
 	}
 	msg.WriteString("MIME-Version: 1.0\r\n")
 	// Message-ID, wrapped in angle-brackets per RFC 5322.
