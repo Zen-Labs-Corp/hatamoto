@@ -128,6 +128,29 @@ func TestInstallOpsAPIKey_Integration(t *testing.T) {
 			t.Fatalf("list output holds a key or hash (%q)", secret)
 		}
 	}
+
+	// A paused key (is_active=false, no revoked_at) is inactive, not revoked, and can still be revoked.
+	create("list-c")
+	idC := idOf("list-c")
+	if _, err := db.Pool().Exec(ctx, `UPDATE hatamoto_api_keys SET is_active=false WHERE id=$1`, idC); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := runAPIKeyList(ctx, nil, logger, &out); err != nil || !lineHas(out.String(), "list-c", "inactive") {
+		t.Fatalf("paused key list: %v\n%s", err, out.String())
+	}
+	out.Reset()
+	if err := runAPIKeyRevoke(ctx, []string{idC}, logger, &out); err != nil || !strings.Contains(out.String(), "revoked API key "+idC+" (list-c)") {
+		t.Fatalf("revoke paused: %v %q", err, out.String())
+	}
+	var revoked bool
+	if err := db.Pool().QueryRow(ctx, `SELECT revoked_at IS NOT NULL FROM hatamoto_api_keys WHERE id=$1`, idC).Scan(&revoked); err != nil || !revoked {
+		t.Fatalf("paused key revoked_at set=%v err=%v", revoked, err)
+	}
+	_ = db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_admin_audit WHERE action='api_key.revoked' AND actor='cli' AND target='api_key:'||$1::text`, idC).Scan(&n)
+	if n != 1 {
+		t.Fatalf("api_key.revoked audit rows for paused key = %d, want 1", n)
+	}
 }
 
 func lineHas(text, a, b string) bool {

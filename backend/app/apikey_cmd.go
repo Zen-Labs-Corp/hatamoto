@@ -51,8 +51,10 @@ func runAPIKeyList(ctx context.Context, args []string, logger *slog.Logger, out 
 			scopes = append(scopes, string(s))
 		}
 		state := "active"
-		if !k.IsActive {
+		if k.RevokedAt != nil {
 			state = "revoked"
+		} else if !k.IsActive {
+			state = "inactive"
 		}
 		items = append(items, item{ID: k.ID.String(), Name: k.Name, KeyPrefix: k.KeyPrefix, Scopes: scopes, State: state, LastUsedAt: k.LastUsedAt, CreatedAt: k.CreatedAt})
 	}
@@ -105,7 +107,7 @@ func runAPIKeyRevoke(ctx context.Context, args []string, logger *slog.Logger, ou
 	if err != nil {
 		return err
 	}
-	if !k.IsActive {
+	if k.RevokedAt != nil {
 		fmt.Fprintf(out, "API key %s (%s) is already revoked\n", id, k.Name)
 		return nil
 	}
