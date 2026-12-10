@@ -12,12 +12,12 @@ When two sources disagree, use this order:
 
 ## The short version
 
-1. Decide whether the page is a **guide** (one task) or a **reference** page (everything about one area). Never mix the two.
+1. Decide the page type first: a **tutorial** (learn by building, a path with parts), a **guide** (one task), a **concept** page (explains how something works, no steps) or a **reference** page (everything about one area). Never mix the types.
 2. Write for the reader of that section (see the next table), not for yourself.
 3. Open with what the reader will do and what they get. Never open with how it is built.
-4. A guide uses exactly these H2 headings, in this order: `## Before you start`, `## Steps`, `## Check it worked`.
-5. A guide is 500 to 900 words and ends with 2 to 3 Next steps, set in front matter with `next:`. Never write a `## Next steps` heading yourself.
-6. The first time a term from the jargon list appears on a page, explain it in the same sentence.
+4. A guide uses exactly these H2 headings, in this order: `## Before you start`, `## Steps`, `## Check it worked`. A tutorial starts with `## Before you start` and then has one H2 per part.
+5. A guide is 500 to 900 words and ends with 2 to 3 Next steps, set in front matter with `next:`. A tutorial has no word cap and also needs `next:`. Concept and reference pages have no `next:`. Never write a `## Next steps` heading yourself.
+6. The first time a term from the jargon list appears on a page, explain it in the same sentence, but only in Start here and the admin guides (see [The gloss rule](#the-gloss-rule)). Elsewhere, link the term to the Concepts page.
 7. Every page has a `description`: one plain sentence under 160 characters. It is the text on the page's card.
 8. Every command, flag, environment variable, path and default is checked against the code.
 9. Nothing is dropped. Detail that leaves a guide moves to a reference page.
@@ -29,10 +29,13 @@ Each section has one main reader. Picture that person while you write. The "Know
 
 | Section | Sidebar title | Reader | Knows | Does not know | Wants |
 |---|---|---|---|---|---|
-| `getting-started` | Getting started | Capable non-developer: runs a small business site, can follow a command, has used a hosting panel | how to use a browser, copy a command into a terminal, what a domain is | Postgres, environment variables, Docker internals, Go | a running site and an owner account, today |
+| `start-here` | Start here | Newcomer to Hatamoto and to servers: wants to see it work before reading about it | how to use a browser and copy a command into a terminal | Docker internals, Postgres, environment variables, Go | to run Hatamoto on their own computer, change something and build a small site |
+| `coming-from` | Coming from | Owner or developer who knows another system, starting with WordPress | the other system and its words | which Hatamoto idea matches which of theirs | to find what they know and bring their site across |
+| `getting-started` | Install | Capable non-developer: runs a small business site, can follow a command, has used a hosting panel | how to use a browser, copy a command into a terminal, what a domain is | Postgres, environment variables, Docker internals, Go | a running site and an owner account, today |
 | `admin` | Using the admin | Capable non-developer: editor or site owner | how to write and publish on the web, menus, images | what an entity or schema is, how caching or webhooks work | to get a page, post or menu change done |
 | `themes` | Themes | Web developer new to Hatamoto | HTML, CSS, a template language, HTTP, JSON, the command line | Hatamoto's lookup chain, sections, the editor markers, Go templates in detail | to change or build the look of a site |
 | `plugins` | Plugins | Web developer new to Hatamoto | one programming language, HTTP, JSON, the command line | WebAssembly, the host API, hooks, signing | to add a feature without forking the server |
+| `concepts` | Concepts | Anyone who wants the mental model, before or after doing | what a web server and a database are | how the parts of Hatamoto fit together | to understand what runs, how a page is served and what extends it |
 | `architecture` | Architecture | Sysadmin | Linux, services, Postgres, HTTP, TLS, reverse proxies, logs | how Hatamoto is put together inside | to know what runs, where data lives and what can fail |
 | `updates` | How updates work | Sysadmin | services, files, signatures in general, backups | the update agent, the supervisor, channels | to update safely and roll back when needed |
 | `operate` | Operating it | Sysadmin | systemd, Docker, reverse proxies, TLS, backups, SMTP | Hatamoto's settings and commands | a deployed, hardened, backed up instance |
@@ -41,26 +44,32 @@ Each section has one main reader. Picture that person while you write. The "Know
 
 What this means for vocabulary:
 
-- Guides in `getting-started`, `admin`, and the guides in `ai-seo` and `migrate-contribute`, follow the jargon list in full.
+- Pages in `start-here` and `coming-from`, guides in `getting-started` and `admin`, and the guides in `ai-seo` and `migrate-contribute`, follow the jargon list in full.
+- Concept pages in `concepts` may use a term once it is explained in the opening or in a table row; they are where the other sections send readers for the meaning of a Hatamoto term.
 - Guides in `themes` and `plugins` may use general web terms (HTML, CSS, HTTP, JSON, template, request, response) without a gloss. Hatamoto terms (section, schema, lookup chain, hook, host API, package) still need one.
 - Guides in `architecture`, `updates` and `operate` may use standard operations terms (systemd, TLS, reverse proxy, environment variable, Postgres, Docker volume, health check) without a gloss. Hatamoto terms (supervisor, update agent, channel, setup code) still need one.
 - Reference pages may use any term, but a Hatamoto term is defined on the page the first time it appears (a gloss or a table row), and the opening links to the guide that uses the page.
 
-## Guide or reference: decide first
+## Page types: decide first
 
-| | Guide | Reference |
-|---|---|---|
-| Answers | "How do I do X?" | "What exactly does X do, and what are all its options?" |
-| Shape | one task, start to finish | every item of one area, findable by scanning |
-| Reader state | learning, following along | already knows the task, looking something up |
-| Title | verb phrase: "Install the binary", "Add a section" | noun phrase: "Template functions", "The update CLI" |
-| Length | 500 to 900 words | no limit |
-| Ends with | Next steps (front matter `next:`) | nothing extra; no `next:` |
-| Listed in `manifest.json` under | `guides` | `reference` |
+| | Tutorial | Guide | Concept | Reference |
+|---|---|---|---|---|
+| Answers | "Show me how this works by building something." | "How do I do X?" | "How does X work, and why?" | "What exactly does X do, and what are all its options?" |
+| Shape | a path in parts, each part leaves the reader with something working | one task, start to finish | an explanation with examples, no steps | every item of one area, findable by scanning |
+| Reader state | new, following along | learning, following along | wants the mental model | already knows the task, looking something up |
+| Title | verb phrase: "Build your first site" | verb phrase: "Install the binary" | noun phrase or question: "How Hatamoto works" | noun phrase: "Template functions" |
+| Length | no cap | 500 to 900 words | as long as the idea needs | no limit |
+| H2 headings | `## Before you start` first, then one H2 per part | `## Before you start`, `## Steps`, `## Check it worked` | none fixed | none fixed (`## Overview` first is usual) |
+| Ends with | Next steps (front matter `next:`) | Next steps (front matter `next:`) | a short list of 2 to 3 links, under `## Next` or `## Try it`; no `next:` | nothing extra; no `next:` |
+| Listed in `manifest.json` under | `tutorials` | `guides` | `concepts` | `reference` |
 
-A page is a guide if its reader wants to finish something. A page is reference if its reader wants to look something up. When a guide grows a table of every flag, every edge case or the history of a design, that part belongs on a reference page: move it there and link to it.
+A page is a tutorial if its reader learns by building one thing across several parts. A page is a guide if its reader wants to finish one task. A page is a concept page if its reader wants to understand. A page is reference if its reader wants to look something up. When a guide grows a table of every flag, every edge case or the history of a design, that part belongs on a reference page: move it there and link to it. When a guide starts explaining why, that part belongs on a concept page.
 
-The page type is fixed by the manifest list the slug is in. You may not move a slug between `guides` and `reference` yourself; report it to the plan owner.
+Tutorials follow the guide rules except the 500 to 900 word cap and the fixed H2s: they start with `## Before you start`, use `## Part 1: ...` style headings for the parts, and put each part's actions in a `::: steps` block. They need `next:` like a guide. The cap is lifted because a path through several parts cannot fit in 900 words (the owner approved this for the first-site tutorial).
+
+A concept page opens with what the reader will understand, not with how it is built. It has no step lists: if the reader must do something, link to the guide. It ends with a short list of 2 to 3 links under `## Next` or `## Try it`, written by hand, because a concept page has no `next:` key.
+
+The page type is fixed by the manifest list the slug is in. You may not move a slug between the four lists yourself; report it to the plan owner.
 
 ## The guide template
 
@@ -172,20 +181,17 @@ Rules for reference pages:
 
 ## Section index pages and the landing page
 
-A section's `index.md` is one or two short intro paragraphs: who the section is for and what it helps them do. Do not list the pages: the layout shows the Guides and Reference cards under the intro, built from the manifest and each page's `description`. No `next:` key.
+A section's `index.md` is a lead of one or two sentences: who the section is for and what it helps them do. It may add one line that starts the reader on the first page ("Start with [Build your first theme](your-first-theme.md)."). Do not list the pages: the layout shows a card for every page under the intro, grouped as Tutorials, Guides, Concepts and Reference, built from the manifest and each page's `description`. A section index has at most 3 links before its first `##` heading (fenced code is ignored), and the lint fails above that. No `next:` key.
 
-`getting-started/index.md` also has a `## Start here` heading with a numbered list, the one reading path for a new site owner, in this order:
+The landing page, `docs/site/index.md`, has these parts, in this order:
 
-1. Before you install (`before-you-install.md`)
-2. Install the binary (`install-binary.md`) or Install with Docker (`install-docker.md`)
-3. First run (`first-run.md`)
-4. Create users (`create-users.md`)
-5. A tour of the admin (`../admin/tour.md`)
-6. Edit and publish content (`../admin/content.md`)
+1. An intro for the whole site.
+2. The Quickstart command in a `bash` block, with a link to `start-here/quickstart.md`.
+3. `## Pick your path`: three links, one per reader (a site owner goes to `start-here/build-your-first-site.md`, a theme or plugin developer to `themes/your-first-theme.md`, a server admin to `operate/deploy-systemd.md`).
+4. `## Coming from somewhere else`: the WordPress page only, `coming-from/wordpress.md`.
+5. A privacy paragraph: what the install sends and where to turn it off.
 
-Each item is a link with a few words on what it gets the reader.
-
-The landing page, `docs/site/index.md`, is an intro for the whole site plus three "I want to..." paths as plain links: a site owner goes to the Start here path in `getting-started/index.md`, a theme developer to `themes/your-first-theme.md`, a server admin to `operate/deploy-systemd.md`. The section cards come from the layout. No `next:` key.
+The section cards come from the layout. No `next:` key.
 
 ## Front matter
 
@@ -193,10 +199,10 @@ Every page starts with front matter: `key: value` lines between two `---` lines.
 
 | Key | Required | Rules |
 |---|---|---|
-| `title` | yes | The page heading (the h1). Guides: verb phrase. Reference: noun phrase. Sentence case. |
+| `title` | yes | The page heading (the h1). Tutorials and guides: verb phrase. Concepts and reference: noun phrase. Sentence case. |
 | `nav_title` | no | The label in the sidebar, breadcrumbs, cards, the previous and next links and other pages' Next steps. Defaults to `title`. Under 24 characters, because the sidebar is narrow. |
 | `description` | yes | Card text and meta description. One plain sentence, under 160 characters. See below. |
-| `next` | guides only | 2 to 3 targets for the Next steps block. Required on every guide. Not allowed on reference pages, section `index.md` files or the landing page. |
+| `next` | guides and tutorials only | 2 to 3 targets for the Next steps block. Required on every guide and tutorial. Not allowed on concept pages, reference pages, section `index.md` files or the landing page. |
 
 The manifest can name a page with a title (`{"slug": "settings-users-email", "title": "Settings reference"}`), but that title is only a fallback: the sidebar uses the page's `nav_title`, then its `title`. So set the sidebar label with `nav_title`, and keep it the same as any title the manifest gives. Only the plan owner edits `manifest.json`.
 
@@ -219,7 +225,7 @@ A target in another section:
 next: reverse-proxy-tls.md, ../updates/backups-and-rollback.md
 ```
 
-The tool renders the targets, in the order given, as a `Next steps` heading and a list of links at the end of the guide. A `## Next steps` heading in the body is a lint error, because the tool owns that block.
+The tool renders the targets, in the order given, as a `Next steps` heading and a list of links at the end of the guide or tutorial. A `## Next steps` heading in the body is a lint error, because the tool owns that block.
 
 ## Descriptions (card text)
 
@@ -264,6 +270,12 @@ Good:
 ## Explaining terms
 
 ### The gloss rule
+
+Where a term is explained depends on the section:
+
+- In `start-here` pages and in `admin` guides, gloss inline at first use, as below.
+- Everywhere else (`themes`, `plugins`, `operate`, `architecture`, `updates`, `concepts`, `coming-from` and the rest), do not repeat the gloss. Link the term at its first use to [How Hatamoto works](../concepts/how-hatamoto-works.md), or to the reference page that defines it, and use the term alone after that.
+- The lists below stay the source of the plain alternatives and suggested glosses for both cases.
 
 The first time a term from the lists below appears on a page, explain it in plain words in the same sentence, and bold that first use:
 
@@ -373,6 +385,22 @@ These terms are fine in guides once glossed.
 - No internal slice, phase or ticket labels, and none of the words the repository's neutral check bans (`scripts/check-neutral.sh`). The lint catches both.
 - Do not promise what the code does not do, and do not describe plans or future features.
 - British spelling, as in the rest of the docs: colour, behaviour, licence (noun).
+
+## Blocks
+
+Use blocks to shape a page, not to decorate it. `README.md` has the syntax and what each block renders as.
+
+| Block | Use it for | Not for |
+|---|---|---|
+| `::: steps` | a numbered path whose steps carry code, output or several paragraphs: the Steps of a guide, each part of a tutorial | a list of options, or a list of three short items |
+| `::: tabs` | 2 to 6 alternatives of which the reader picks one, such as where to run it (on my computer, on a Linux server, no server). Keep the labels short | steps the reader needs in order, or content every reader must see |
+| `::: details Summary` | optional detail: "If something went wrong", "How it works". The summary says what is inside | steps the reader needs, or the only place a fact appears |
+| `> [!NOTE]` | context the reader may need, including "It worked" after a run | more than one idea |
+| `> [!TIP]` | a faster or better way | something required |
+| `> [!WARNING]` | a step that can break something or lose data | style advice |
+| `> [!CAUTION]` | an irreversible or security-relevant step | anything else |
+
+Do not stack callouts, and do not nest a block in its own type. Never write "see the screenshot": describe what the reader sees in words.
 
 ## Commands, code and examples
 
@@ -492,12 +520,15 @@ What makes it work: the title is the task, the opening says what the reader gets
 
 ## Before you hand in
 
-- [ ] The page type matches its manifest list (`guides` or `reference`).
+- [ ] The page type matches its manifest list (`tutorials`, `guides`, `concepts` or `reference`).
 - [ ] The opening says what the reader does and gets, with no internals.
 - [ ] Guide: `## Before you start`, `## Steps`, `## Check it worked`, in that order, and no other H2.
 - [ ] Guide: 500 to 900 words, and `next:` with 2 to 3 targets that exist. No `## Next steps` heading.
+- [ ] Tutorial: `## Before you start` first, one H2 per part, and `next:` with 2 to 3 targets.
+- [ ] Concept: no `next:`, no step lists, ends with 2 to 3 links.
 - [ ] Reference: no `next:`; the opening links to the guide that uses it.
-- [ ] Every term from the jargon lists is glossed at first use or replaced.
+- [ ] Section index: a one or two sentence lead and at most 3 links before the first `##`.
+- [ ] Every term from the jargon lists is replaced, glossed at first use (Start here and admin guides) or linked to the Concepts page (everywhere else).
 - [ ] `description` is one plain sentence under 160 characters; `nav_title` is under 24 characters.
 - [ ] Links to other sections point at pages, not anchors.
 - [ ] Every fact is checked against the code, and your note has the `fact | file:symbol` table.
