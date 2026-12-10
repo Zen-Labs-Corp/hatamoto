@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -597,5 +598,39 @@ func TestApacheProxyKeepsRawPath(t *testing.T) {
 	}
 	if want := "ProxyPass / http://127.0.0.1:8090/ flushpackets=on nocanon"; !strings.Contains(live.Apache, want) {
 		t.Errorf("missing %q", want)
+	}
+}
+
+func TestApacheCanonicalRegexStopsAtHash(t *testing.T) {
+	got, err := Generate(sameHostInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	apache := got.Apache
+	const want = `	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?#\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?#\s])"`
+	var line string
+	for _, l := range strings.Split(apache, "\n") {
+		if strings.Contains(l, `%{THE_REQUEST} "^\S+ `) {
+			line = l
+			break
+		}
+	}
+	if line != want {
+		t.Fatalf("THE_REQUEST line =\n%s\nwant\n%s", line, want)
+	}
+	pat := line[strings.Index(line, `"`)+1 : strings.LastIndex(line, `"`)]
+	re := regexp.MustCompile(pat)
+	for _, r := range []string{"GET /a/.#x HTTP/1.1", "GET /a/..#x HTTP/1.1", "GET /a/./b HTTP/1.1", "GET //x HTTP/1.1"} {
+		if !re.MatchString(r) {
+			t.Errorf("%q should match", r)
+		}
+	}
+	for _, r := range []string{"GET /a/.b#x HTTP/1.1", "GET /a/b#/./c HTTP/1.1"} {
+		if re.MatchString(r) {
+			t.Errorf("%q should not match", r)
+		}
+	}
+	if m, r := strings.Index(apache, "MergeSlashes On"), strings.Index(apache, "RewriteEngine On"); m < 0 || m > r {
+		t.Errorf("MergeSlashes On at %d, RewriteEngine On at %d: want it first", m, r)
 	}
 }

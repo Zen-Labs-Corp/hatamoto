@@ -24,12 +24,13 @@
 	</Directory>
 	DirectoryIndex index.html
 	ErrorDocument 404 /404.html
+	MergeSlashes On
 	RewriteEngine On
 	RewriteMap hm_escape int:escape
 	RewriteRule ^/+_redirects$ - [R=404,L]
 	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
 	RewriteCond %{ENV:REDIRECT_STATUS} ^$
-	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?\s])"
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?#\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?#\s])"
 	RewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/promo$ https://example.com/offers?src=old [R=302,L]
