@@ -157,3 +157,24 @@ func TestMediaUploadIntoFolderKeepsSVGNoteAndSkipsUpdate(t *testing.T) {
 		t.Errorf("Update ran %d times for an upload; each run purges the page cache", c.media.updates)
 	}
 }
+
+// UploadInFolder files the upload itself: the handler adds no second write
+// (which, without the per-id lock, could undo a concurrent private move), and
+// each result still names the target folder.
+func TestMediaUploadFilesInOneStep(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	c.media.privFolders = map[string]bool{"/Vault": true}
+	code, ans := c.uploadJSON(t, ptr("Vault"), uploadPart{"a.png", png1x1}, uploadPart{"b.png", png1x1})
+	if code != 200 || len(ans.Results) != 2 {
+		t.Fatalf("answer: %d %+v", code, ans)
+	}
+	if got := len(c.media.uploadedIn); got != 2 || c.media.updates != 0 {
+		t.Errorf("writes: %d UploadInFolder calls, %d Update calls; want 2 and 0", got, c.media.updates)
+	}
+	for _, r := range ans.Results {
+		if !r.OK || r.Note != "" || c.folderOf(r.ID) != "/Vault" {
+			t.Errorf("result %+v folder %q", r, c.folderOf(r.ID))
+		}
+	}
+}

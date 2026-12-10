@@ -483,19 +483,6 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaIn
 	return m, nil
 }
 
-// FileInto files a just-uploaded item in folder, which the caller has already
-// resolved. Unlike Update it runs no change observer and writes no audit row:
-// a new file is on no page yet, so a batch upload does not purge rendered pages
-// once per file.
-func (s *Service) FileInto(ctx context.Context, id uuid.UUID, folder string) error {
-	m, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return err
-	}
-	m.Folder = folder
-	return s.repo.Update(ctx, m)
-}
-
 // Delete removes a media file and its database record.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	defer s.idLocks.lock(id)()

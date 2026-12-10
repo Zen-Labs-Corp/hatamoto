@@ -47,7 +47,7 @@ func TestMediaUploadCarriesTheActiveFolder(t *testing.T) {
 	if rec.Code != 303 {
 		t.Fatalf("upload = %d %s", rec.Code, rec.Body.String())
 	}
-	if got := strings.Join(c.media.uploadedIn, ","); got != "Vault" {
+	if got := strings.Join(c.media.uploadedIn, ","); got != "/Vault" {
 		t.Errorf("UploadInFolder folders = %q", got)
 	}
 }

@@ -611,7 +611,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, http.StatusUnprocessableEntity, fmt.Sprintf("Upload at most %d files at a time.", maxUploadFiles))
 		return
 	}
-	folder, err := a.uploadFolder(r.Context(), ms, r.PostFormValue("folder"))
+	folder, err := a.uploadFolder(r.Context(), ms, r.FormValue("folder"))
 	if errors.Is(err, media.ErrInvalidFolder) {
 		a.fail(w, r, http.StatusUnprocessableEntity, media.ErrInvalidFolder.Error())
 		return
@@ -634,7 +634,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
 		}
-		m, err := ms.UploadInFolder(r.Context(), actorID(r), f, h.Filename, r.FormValue("folder"), h.Size)
+		m, err := ms.UploadInFolder(r.Context(), actorID(r), f, h.Filename, folder, h.Size)
 		f.Close()
 		if err != nil {
 			if !expectedUploadError(err) {
@@ -647,15 +647,6 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		done++
 		res := uploadResult{Name: h.Filename, OK: true, ID: m.ID.String()}
-		if folder != media.RootFolder {
-			// Not Update: it would purge rendered pages and reload m without Cleaned.
-			if err := ms.FileInto(r.Context(), m.ID, folder); err == nil {
-				m.Folder = folder
-			} else {
-				a.logger().Error("media upload move failed", "err", err)
-				res.Note = h.Filename + ": uploaded to Uncategorised; it could not be moved."
-			}
-		}
 		a.audit(r, AuditMediaUploaded, m.ID.String(), map[string]any{"name": h.Filename, "mime": m.MimeType, "size": m.FileSize, "folder": m.Folder})
 		uploaded = append(uploaded, uploadedFile{ID: m.ID.String(), URL: mediaURL(m), Name: h.Filename})
 		if len(m.Cleaned) > 0 {

@@ -891,17 +891,6 @@ func (f *fakeMedia) List(_ context.Context, fl *media.ListMediaFilter, limit, of
 	start := min(offset, total)
 	return &media.PagedResult{Items: out[start:min(start+limit, total)], Total: total}, nil
 }
-func (f *fakeMedia) FileInto(_ context.Context, id uuid.UUID, folder string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	for _, m := range f.files {
-		if m.ID == id {
-			m.Folder = folder
-			return nil
-		}
-	}
-	return media.ErrMediaNotFound
-}
 func (f *fakeMedia) Update(_ context.Context, id uuid.UUID, in *media.UpdateMediaInput) (*media.Media, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
