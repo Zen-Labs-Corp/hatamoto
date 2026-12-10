@@ -57,7 +57,11 @@ const backrefEscape = ",B=?#%\"<>\\^`{|},NE"
 const decodedQ = `RewriteCond %{REQUEST_URI} \?`
 
 // slashRule is appended last in the mod_rewrite block, so every other rule wins.
-const slashRule = "RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\nRewriteRule ^(.*[^/])$ /$1/ [R=301,L]"
+// The first rule re-encodes a decoded ? (see backrefEscape); conditions apply
+// to one rule only, so both carry them.
+const slashRule = "RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\n" + decodedQ + "\n" +
+	"RewriteRule ^(.*[^/])$ /$1/ [R=301" + backrefEscape + ",L]\n" +
+	"RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\nRewriteRule ^(.*[^/])$ /$1/ [R=301,L]"
 
 // RenderHTAccessWith is RenderHTAccess with options; the zero options give the
 // same output.
