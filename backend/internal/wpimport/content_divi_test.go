@@ -61,6 +61,20 @@ func TestConvertDiviNamesConverted(t *testing.T) {
 	}
 }
 
+func TestConvertDiviNamesConvertedNeedOutput(t *testing.T) {
+	for name, body := range map[string]string{
+		"unmapped contact form": `[et_pb_contact_form contact_form_id="9"][et_pb_contact_field field_id="a" field_type="input"/][/et_pb_contact_form]`,
+		"image unsafe src":      `[et_pb_image src="javascript:alert(1)" /]`,
+		"blurb unsafe image":    `[et_pb_blurb image="javascript:alert(1)" /]`,
+		"gallery missing ids":   `[et_pb_gallery gallery_ids="77,78" /]`,
+	} {
+		c := Convert(body, true)
+		if len(c.ShortcodesConverted) != 0 {
+			t.Errorf("%s: converted = %v", name, c.ShortcodesConverted)
+		}
+	}
+}
+
 func TestConvertDiviLimits(t *testing.T) {
 	c := Convert(strings.Repeat("[et_pb_divider]", maxDiviTags+1)+"kept tail", true)
 	if strings.Contains(c.HTML, "[et_pb_") || !strings.Contains(c.HTML, "kept tail") || !slices.Contains(c.Dropped, "Divi (too many shortcodes)") {

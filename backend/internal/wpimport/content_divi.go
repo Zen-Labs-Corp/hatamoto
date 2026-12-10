@@ -123,45 +123,51 @@ func (f *diviFlattener) kids(n *diviNode) {
 }
 
 func (f *diviFlattener) flat(n *diviNode) {
-	if diviKnown[n.Name] {
-		f.converted[n.Name] = true
-	}
+	start := f.b.Len()
 	switch n.Name {
 	case "", "et_pb_section", "et_pb_fullwidth_section", "et_pb_row", "et_pb_row_inner", "et_pb_column", "et_pb_column_inner":
 		if n.Name != "" {
 			f.res.Divi++
+			f.converted[n.Name] = true
 		}
 		f.block(n.Inner)
 		f.kids(n)
 		return
 	case "et_pb_text", "et_pb_code", "et_pb_fullwidth_code":
 		f.res.Divi++
+		f.converted[n.Name] = true
 		f.block(n.Inner)
 		f.kids(n)
 		return
 	case "et_pb_divider":
 		f.res.Divi++
 		f.b.WriteString("\n\n<hr>\n\n")
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_image":
 		f.res.Divi++
 		f.image(n.Attrs["src"], n.Attrs["alt"], n.Attrs["url"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_button":
 		f.res.Divi++
 		f.link(n.Attrs["button_text"], n.Attrs["button_url"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_video":
 		f.res.Divi++
 		f.video(n.Attrs["src"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_gallery":
 		f.res.Divi++
 		f.gallery(n.Attrs["gallery_ids"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_contact_form":
 		f.res.Divi++
 		f.form(n)
+		f.markWritten(n.Name, start)
 		// What follows a tag cut inside the form hangs on the form.
 		f.block(n.Inner)
 		for _, k := range n.Kids {
@@ -193,7 +199,16 @@ func (f *diviFlattener) flat(n *diviNode) {
 		}
 	}
 	f.block(n.Inner)
+	f.markWritten(n.Name, start)
 	f.kids(n)
+}
+
+// markWritten counts a known module as converted once it has written output
+// since start; a module whose content was unusable or removed is not.
+func (f *diviFlattener) markWritten(name string, start int) {
+	if diviKnown[name] && f.b.Len() > start {
+		f.converted[name] = true
+	}
 }
 
 func (f *diviFlattener) image(src, alt, href string) {
