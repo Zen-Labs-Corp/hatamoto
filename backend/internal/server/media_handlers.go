@@ -142,6 +142,13 @@ func (s *Server) handleMediaGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if m.Private {
+		// A private file has no public surface: the same answer as for an
+		// id that does not exist.
+		writeError(w, http.StatusNotFound, "media not found")
+		return
+	}
+
 	writeJSON(w, http.StatusOK, m)
 }
 

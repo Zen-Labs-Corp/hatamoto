@@ -874,7 +874,7 @@ func (p *sitemapPlan) stats(priority float64, changeFreq string) (*float64, stri
 // images lists the absolute image URLs of e when the image entries are on:
 // og_image, featured_image and, for a person, photo, without duplicates, at
 // most maxSitemapImages. A value that is neither absolute nor site-relative
-// is skipped.
+// is skipped, and so is a reserved /-/ address of this site (a signed link, say).
 func (p *sitemapPlan) images(e *entity.SitemapEntry) []string {
 	if sm := p.sitemapSettings(); sm == nil || !sm.Images {
 		return nil
@@ -891,6 +891,9 @@ func (p *sitemapPlan) images(e *entity.SitemapEntry) []string {
 		case strings.HasPrefix(v, "/") && !strings.HasPrefix(v, "//"):
 			v = p.in.BaseURL + v
 		default:
+			continue
+		}
+		if strings.HasPrefix(v, p.in.BaseURL+"/-/") {
 			continue
 		}
 		if !slices.Contains(out, v) && len(out) < maxSitemapImages {

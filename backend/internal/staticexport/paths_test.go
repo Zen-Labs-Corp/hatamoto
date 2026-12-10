@@ -126,3 +126,12 @@ func TestListingHref(t *testing.T) {
 		}
 	}
 }
+
+// Private media links are never exported: the "/-" prefix is excluded.
+func TestExcludedPrivateMediaLinks(t *testing.T) {
+	for _, p := range []string{"/-/pm/abc.def", "/-/pm/", "/-/ff/abc.def"} {
+		if !Excluded(p, "") {
+			t.Errorf("Excluded(%q) = false, want true", p)
+		}
+	}
+}

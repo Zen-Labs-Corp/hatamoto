@@ -452,16 +452,15 @@ func (s *Server) registerMedia() {
 			if _, err := media.NormalizeFolder(in.Folder); err != nil {
 				return nil, err // before the upload, so a bad name leaves no file behind
 			}
-			m, err := s.d.Media.Upload(ctx, key.CreatedBy, bytes.NewReader(data), name, "", int64(len(data)))
+			// Straight into the folder, so a private folder's file is never
+			// written to public storage first.
+			folder := in.Folder
+			if folder == "" {
+				folder = media.RootFolder
+			}
+			m, err := s.d.Media.UploadInFolder(ctx, key.CreatedBy, bytes.NewReader(data), name, folder, int64(len(data)))
 			if err != nil {
 				return nil, err
-			}
-			if in.Folder != "" {
-				m2, err := s.d.Media.Update(ctx, m.ID, &mediaUpdate{Folder: &in.Folder})
-				if err != nil {
-					return nil, err
-				}
-				m = m2
 			}
 			if in.AltText != "" || in.Caption != "" {
 				up := &mediaUpdate{}

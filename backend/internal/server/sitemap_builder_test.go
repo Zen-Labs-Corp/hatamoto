@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/seo"
 )
 
 const testToday = "2030-01-01"
@@ -454,5 +455,21 @@ func TestSitemapBuilder_RedirectEntriesNotListed(t *testing.T) {
 	}
 	if got, want := urlsOf(urls), []string{"/things", "/things/v1", "/things/text"}; !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(want))) {
 		t.Fatalf("urls = %v, want %v", got, want)
+	}
+}
+
+// A signed private media link is never listed as a sitemap image, whether
+// written site-relative or as an absolute address of the site.
+func TestSitemapImagesSkipReservedLinks(t *testing.T) {
+	t.Parallel()
+	for _, link := range []string{"/-/pm/t.k", "http://example.test/-/pm/t.k"} {
+		e := entry("post", "a", "2025-01-01", func(e *entity.SitemapEntry) {
+			e.Attrs = map[string]string{"og_image": link, "featured_image": "/media/ok.png"}
+		})
+		on := planSitemap(smInput(t, smSettings(seo.Sitemap{Images: true}), e))
+		u, _ := on.GroupURLs("post")
+		if want := []ImageRef{{Loc: "http://example.test/media/ok.png"}}; !reflect.DeepEqual(u[1].Images, want) {
+			t.Errorf("og_image %q: images = %v, want %v", link, u[1].Images, want)
+		}
 	}
 }
