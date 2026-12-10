@@ -84,5 +84,7 @@ if [[ -n $render ]]; then rewrite "$render" "s|$render_re|$render_want|"; fi
 if [[ -n $dospec ]]; then rewrite "$dospec" "s|$do_re|$do_want|"; fi
 for i in ${!docs[@]}; do
   old_re=${olds[$i]//./\\.}
-  rewrite "${docs[$i]}" "s/(^|[^0-9A-Za-z.])${old_re}([^0-9]|$)/\\1${tag}\\2/g"
+  # the match eats its trailing char, so a second pass catches tags that sat right after one
+  sub="s/(^|[^0-9A-Za-z.])${old_re}([^0-9]|$)/\\1${tag}\\2/g"
+  rewrite "${docs[$i]}" "$sub;$sub"
 done

@@ -137,6 +137,11 @@ out=$(bash "$S" v1.4.6 "$F" "$R")
 cp "$T/q.orig" "$Q"
 out=$(bash "$S" v1.4.6 "$F" "$R")
 [[ $out != "all files already on v1.4.6" ]] && cmp -s "$T/q.once" "$Q" || fail "stale quickstart not rewritten"
+# adjacent old tags (one space, one comma apart) are all rewritten
+mkdocs; echo 'a v1.0.0 v1.0.0 v1.0.0, v1.0.0,v1.0.0 x v1.0.10' >>"$Q"
+bash "$S" v1.4.6 "$F" "$R" >/dev/null || fail "bump with adjacent tags failed"
+! grep -q 'v1\.0\.0' "$Q" || fail "adjacent old tag left"
+grep -qxF 'a v1.4.6 v1.4.6 v1.4.6, v1.4.6,v1.4.6 x v1.0.10' "$Q" || fail "adjacent tags wrong"
 # a docs page without a pin
 mkdocs; grep -v 'hatamoto:v1' "$T/q.orig" >"$Q"; cp "$Q" "$T/q.orig"
 rc=0; bash "$S" v1.4.6 "$F" "$R" >/dev/null 2>&1 || rc=$?
