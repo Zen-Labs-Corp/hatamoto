@@ -344,7 +344,7 @@ handler tests run on in-memory fakes; the real services are exercised by
   A term's edit page carries a **Search appearance** card, the shared SEO panel
   without body checks (`seo_panel.go`, meta-only mode); the values live in the term's
   `seo` column and shape the public archive head (see the user guide's taxonomies section).
-* **Media**: the library is `<admin>/media` (a main-menu item); the detail page, upload and picker are under `<admin>/media/` too. Uploads are `multipart/form-data` to `POST <admin>/media/upload`.
+* **Media**: the library is `<admin>/media` (a main-menu item); the detail page, upload and picker are under `<admin>/media/` too. Uploads are `multipart/form-data` to `POST <admin>/media/upload`. The form field `folder` names the target: an existing folder or a new valid name; an invalid one is refused with 422 before any file is stored. With `?json=1` the answer holds `files`, `errors` and `results` (one entry per file part, in order: `name`, `ok`, `id`, `error`, `note`). A lost answer after the server stored a file can make a retry upload it twice (there is no idempotency key).
   The CSRF check never parses a whole multipart body (it runs before the
   session check), so an upload carries the token in the `X-CSRF-Token` header
   (htmx, fetch) or as the form's FIRST field, a hidden `_csrf` input placed
