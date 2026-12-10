@@ -109,6 +109,9 @@ func (s *Server) onEntityMoved(ctx context.Context, before, after *entity.Entity
 	old := make([]string, 0, len(all))
 	for _, m := range all {
 		old = append(old, m.oldPath)
+		if pub := snap.Public(m.oldPath); pub != m.oldPath {
+			old = append(old, pub)
+		}
 	}
 	s.notifyPurgePaths(old...)
 	// The rewrites change other entities' content after the entity.updated

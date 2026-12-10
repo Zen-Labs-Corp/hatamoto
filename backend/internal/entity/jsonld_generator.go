@@ -394,7 +394,8 @@ func buildFAQMainEntity(arr []any, itemSchema *SchemaProperty) []map[string]any 
 // Exported so callers in other packages can resolve internal-source
 // citation URLs when building JSON-LD payloads.
 func BuildEntityURLForJSONLD(ent *Entity, baseURL string) string {
-	return baseURL + currentURLSnapshot().EntityPath(ent, nil)
+	snap := currentURLSnapshot()
+	return baseURL + snap.Public(snap.EntityPath(ent, nil))
 }
 
 // ApplyCanonicalToJSONLD makes the entity's own node agree with the page's

@@ -442,6 +442,7 @@ POST /admin/settings/general/locales/convert/apply -> admin.(*Admin).handleConve
 POST /admin/settings/general/locales/convert/history/{id}/revert -> admin.(*Admin).handleConvertRevert-fm
 POST /admin/settings/general/locales/convert/report -> admin.(*Admin).handleConvertReport-fm
 POST /admin/settings/general/locales/convert/suggest -> admin.(*Admin).handleConvertSuggest-fm
+POST /admin/settings/general/urls -> admin.(*Admin).handleURLsSave-fm
 POST /admin/settings/hosting -> admin.(*Admin).handleHostingSave-fm
 POST /admin/settings/hosting/export -> admin.(*Admin).handleHostingExport-fm
 POST /admin/settings/hosting/host-key -> admin.(*Admin).handleHostingTrustHostKey-fm

@@ -146,6 +146,15 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 		return nil
 	}
 	r.schemaOf["post"], r.schemaOf["page"] = "post", "page"
+	turnOn, line := trailingSlashDecision(r.state.Mode, r.opts.NoPermalinks, r.dump.Site.Permalink)
+	if turnOn && r.d.Site != nil {
+		if err := r.d.Site.SetTrailingSlash(ctx, true); err != nil {
+			line = "trailing slash not set: " + err.Error()
+		}
+	}
+	if line != "" && (!turnOn || r.d.Site != nil) {
+		r.res.Warnings = append(r.res.Warnings, line)
+	}
 	switch {
 	case r.opts.NoPermalinks:
 	case r.state.Mode == ModeExisting:

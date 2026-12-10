@@ -97,6 +97,7 @@ type purgeResolver struct {
 	get          func(ctx context.Context, id uuid.UUID) (*entity.Entity, error)
 	locate       func(ctx context.Context, e *entity.Entity) entity.EntityLocation
 	localeHidden func(ctx context.Context, locale string) bool // nil means none hidden
+	public       func(ctx context.Context, p string) string    // public form of a path; nil means the path as is
 	warnBase     func()                                        // called when no base URL is known
 }
 
@@ -124,6 +125,9 @@ func (s *Server) newPurgeResolver() *purgeResolver {
 		localeHidden: func(ctx context.Context, locale string) bool {
 			return s.urlSnapshot(ctx).Locales().IsHidden(locale)
 		},
+		public: func(ctx context.Context, p string) string {
+			return s.urlSnapshot(ctx).Public(p)
+		},
 		warnBase: func() {
 			s.purgeBaseWarn.Do(func() {
 				s.logger.Warn("cdnpurge: no public base URL is set; purges are off until one is")
@@ -142,8 +146,18 @@ func (r *purgeResolver) URLs(ctx context.Context, it cdnpurge.Item) []string {
 		return nil
 	}
 	var out []string
-	for _, p := range it.Paths {
+	// With the trailing slash on, the edge holds the 200 under the slash form
+	// and only a cached 301 under the match path, so purge both.
+	add := func(p string) {
 		out = append(out, base+p)
+		if r.public != nil {
+			if pub := r.public(ctx, p); pub != p {
+				out = append(out, base+pub)
+			}
+		}
+	}
+	for _, p := range it.Paths {
+		add(p)
 	}
 	var ents []*entity.Entity
 	switch it.Kind {
@@ -174,10 +188,10 @@ func (r *purgeResolver) URLs(ctx context.Context, it cdnpurge.Item) []string {
 		}
 		loc := r.locate(ctx, e)
 		if loc.Path != "" {
-			out = append(out, base+loc.Path)
+			add(loc.Path)
 		}
 		if loc.ArchivePath != "" {
-			out = append(out, base+loc.ArchivePath)
+			add(loc.ArchivePath)
 		}
 	}
 	return out

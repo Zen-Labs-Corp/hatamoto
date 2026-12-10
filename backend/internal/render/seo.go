@@ -11,6 +11,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/runenv"
 	"hatamoto.dev/core/internal/seo"
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // metaPair is one <meta> tag, keyed by name= or property=.
@@ -103,7 +104,7 @@ func seoHeadWith(ctx context.Context, v *PageView, replaceSiteGraph bool, sg Sit
 	// tagline is single-language (ADR 0003), so only default-language pages
 	// use it, whether or not the default locale has a URL prefix.
 	h.Description = TaglineFallback(h.Description, v.Site.Tagline, v.Locale == "" || v.DefaultLocale)
-	h.Canonical = firstNonEmpty(v.Page.CanonicalURL, strings.TrimRight(v.BaseURL, "/")+v.Path)
+	h.Canonical = firstNonEmpty(v.Page.CanonicalURL, strings.TrimRight(v.BaseURL, "/")+urlpattern.PublicPath(v.Path, v.TrailingSlash))
 	h.Alt = hreflangLinks(v)
 	h.Icon = v.Site.FaviconURL
 	if v.Preview {

@@ -54,6 +54,28 @@ func splitPath(p string) []string {
 	return out
 }
 
+// PermalinkTrailingSlash reports whether a WordPress permalink structure ends in "/".
+func PermalinkTrailingSlash(structure string) bool {
+	return len(structure) > 1 && strings.HasSuffix(structure, "/")
+}
+
+const (
+	trailingSlashOnLine       = "Trailing slash turned on: your WordPress permalinks end in /, so URLs keep it."
+	trailingSlashExistingLine = "Your WordPress permalinks end in /, but this site's trailing slash setting was not changed: turn it on in Settings > General > URLs to keep them."
+)
+
+// trailingSlashDecision says whether the import turns the trailing slash
+// setting on, and which line reports the outcome ("" for none).
+func trailingSlashDecision(mode SiteMode, noPermalinks bool, structure string) (turnOn bool, line string) {
+	if noPermalinks || !PermalinkTrailingSlash(structure) {
+		return false, ""
+	}
+	if mode == ModeExisting {
+		return false, trailingSlashExistingLine
+	}
+	return true, trailingSlashOnLine
+}
+
 // PatternFromPermalink converts a WordPress structure to a Hatamoto URL
 // pattern ("/{year}/{month}/{slug}"). ok is false when the structure uses
 // something a pattern cannot express (post ids, categories, authors); the

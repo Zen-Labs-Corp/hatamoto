@@ -150,7 +150,7 @@ func (s *Server) resolveRouteWith(ctx context.Context, deps routeDeps, path stri
 	if res.Entity != nil {
 		canonLocale = res.Entity.Locale
 	}
-	out := &routeResult{Kind: res.Kind, CanonicalURL: snap.WithLocale(canonLocale, res.URL), Locale: locale, Rest: path}
+	out := &routeResult{Kind: res.Kind, CanonicalURL: snap.Public(snap.WithLocale(canonLocale, res.URL)), Locale: locale, Rest: path}
 	if res.Kind == resolveKindArchive {
 		if r != nil && r.URL.Query().Has("page") && cappedArchive(snap, res.Archive) {
 			// A capped archive has one page: ?page=N is the page itself.
@@ -211,6 +211,7 @@ func entryRedirectTarget(ctx context.Context, snap *entity.URLSnapshot, locale s
 	if path == snap.WithLocale(locale, res.URL) {
 		return "" // the entry's own URL is its group URL: render it, a redirect would loop
 	}
+	path = snap.Public(path)
 	if hasFragment {
 		path += "#" + fragment
 	}

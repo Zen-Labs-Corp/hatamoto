@@ -18,6 +18,8 @@ type Site struct {
 	AdminPrefix string
 	// LegacyWPRedirects is on when computed WordPress redirects are active.
 	LegacyWPRedirects bool
+	// TrailingSlash is on when the site uses the slash form of its URLs.
+	TrailingSlash bool
 	// Warnings are notes the source wants in the run report; they never fail it.
 	Warnings []string
 }

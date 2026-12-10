@@ -197,6 +197,23 @@
 </form>
 </section>
 
+<section id="urls" class="hm-stack">
+<form method="post" action="/admin/settings/general/urls" class="hm-cardform">
+<input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
+<section class="hm-card" id="urls-card" aria-labelledby="urls-card-title">
+<div class="hm-card__head"><h2 class="hm-card__title" id="urls-card-title">URLs</h2><p class="hm-muted">Choose the one address form every page uses. Canonical, sitemap, og:url, hreflang, menus, llms.txt and static export follow it.</p></div>
+<div class="hm-card__body">
+<fieldset class="hm-radiocards hm-radiocards--2" id="trailing-slash"><legend class="hm-field__label">Trailing slash</legend>
+<label class="hm-radiocard" for="trailing_slash-0"><input class="hm-radiocard__input" type="radio" id="trailing_slash-0" name="trailing_slash" value="off" checked><span class="hm-radiocard__body"><span class="hm-radiocard__title">No slash <span class="hm-badge hm-badge--neutral"><span class="hm-badge__dot" aria-hidden="true"></span>Default</span></span><span class="hm-muted">/about. Both /about and /about/ keep working, as before.</span></span></label>
+<label class="hm-radiocard" for="trailing_slash-1"><input class="hm-radiocard__input" type="radio" id="trailing_slash-1" name="trailing_slash" value="on"><span class="hm-radiocard__body"><span class="hm-radiocard__title">Slash</span><span class="hm-muted">/about/. The address without the slash answers with a 301 to it, query string kept.</span></span></label>
+</fieldset>
+
+</div><footer class="hm-card__foot">
+<button type="submit" class="hm-btn hm-btn--primary"><span>Save URLs</span></button>
+</footer></section>
+</form>
+</section>
+
 <section id="email" class="hm-stack">
 <form method="post" action="/admin/settings/general/email" class="hm-cardform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">

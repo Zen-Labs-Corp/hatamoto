@@ -65,8 +65,8 @@ The command exits non-zero when anything failed, when a `wp-content` URL is left
 
 The importer inspects the target before writing, and the scan report states which mode applies.
 
-- **Empty site.** There is no published content except the first-boot home page and the setup wizard's starter content. The WordPress permalink structure becomes the `post` and `page` URL patterns, and the site title, tagline, time zone, language and home page are set. Each pattern is validated like a schema save, and an invalid one is skipped with a warning.
-- **Site with content.** The importer never changes a URL pattern, a site setting or the home page. It reports where WordPress differs, such as "site title is X here, Y in WordPress". Imported items take the patterns that exist, and each old URL that moved gets a 301. The wizard does not offer the URL structure choice in this mode.
+- **Empty site.** There is no published content except the first-boot home page and the setup wizard's starter content. The WordPress permalink structure becomes the `post` and `page` URL patterns, and the site title, tagline, time zone, language and home page are set. Each pattern is validated like a schema save, and an invalid one is skipped with a warning. When the permalink structure ends in `/`, the import also turns on the trailing slash setting (Settings > General > URLs) and says so in the report. The `--no-permalinks` option leaves it alone.
+- **Site with content.** The importer never changes a URL pattern, a site setting or the home page. It reports where WordPress differs, such as "site title is X here, Y in WordPress". Imported items take the patterns that exist, and each old URL that moved gets a 301. If the permalinks end in `/` and the trailing slash setting is off, the report warns you and changes nothing. The wizard does not offer the URL structure choice in this mode.
 
 In both modes a **live page always wins**. If an imported item's slug is taken (a WordPress `about` and a Hatamoto `about` in the same language), the imported item becomes `about-2`. A redirect from the old URL to the renamed item is written only when no live page answers at the old URL. Otherwise the URL is listed as unresolved in the run report and the audit, and the command exits non-zero. A redirect you created yourself is never overwritten. Redirects from an earlier run that are no longer wanted are removed on the next run. The rules every redirect follows are in [Redirect rules](redirect-rules.md).
 
@@ -87,7 +87,7 @@ The report ends with the expected fidelity: the share of items that import witho
 | WordPress | Hatamoto |
 |---|---|
 | Title, tagline, time zone, language | Site settings. The time zone matters because `{year}` and `{month}` are read in it. |
-| Permalink structure such as `/%year%/%monthnum%/%postname%/` | The `post` schema's URL pattern. Structures with a post id, category or author cannot be patterns, so posts keep the schema pattern and every old URL gets a 301. |
+| Permalink structure such as `/%year%/%monthnum%/%postname%/` | The `post` schema's URL pattern. Structures with a post id, category or author cannot be patterns, so posts keep the schema pattern and every old URL gets a 301. A structure that ends in `/` also turns on the trailing slash setting on an empty site. |
 | Pages (nested) | `page` entities with parents, so `/services/seo/local` stays. |
 | Posts | `post` entities. Categories become hierarchical terms and tags become terms. |
 | Custom post types | A schema per type, created when missing, with its URL structure and archive. |

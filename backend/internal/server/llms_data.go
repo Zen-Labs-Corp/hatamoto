@@ -230,7 +230,7 @@ func llmsSections(plan *sitemapPlan, in sitemapInput, refs []llmsRef, ents map[u
 		if name == "" {
 			name = r.entry.Slug
 		}
-		return llmstxt.Item{Key: r.key(), EntityID: r.entry.ID.String(), Name: name, Path: r.path, Desc: e.desc, Job: e.job}
+		return llmstxt.Item{Key: r.key(), EntityID: r.entry.ID.String(), Name: name, Path: in.Snap.Public(r.path), Desc: e.desc, Job: e.job}
 	}
 	byName := func(rs []llmsRef) {
 		sort.SliceStable(rs, func(i, j int) bool {

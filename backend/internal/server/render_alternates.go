@@ -129,7 +129,7 @@ func homeAlternates(snap *entity.URLSnapshot, set *entity.LocaleSet, baseURL, cu
 	var alts []render.Alternate
 	for _, tag := range set.PublicTags() {
 		alts = append(alts, render.Alternate{
-			Locale: tag, Lang: tag, Name: set.DisplayName(tag), Href: baseURL + snap.WithLocale(tag, "/"),
+			Locale: tag, Lang: tag, Name: set.DisplayName(tag), Href: baseURL + snap.Public(snap.WithLocale(tag, "/")),
 			Current: tag == current, Default: tag == set.Default(),
 		})
 	}
@@ -147,7 +147,7 @@ func (s *Server) alternatesFor(ctx context.Context, snap *entity.URLSnapshot, ba
 		return nil, ""
 	}
 	repo := entity.NewPostgresPublicRepository(s.db)
-	hrefs := map[string]string{ent.Locale: baseURL + locateEntity(ctx, snap, repo, ent).Path}
+	hrefs := map[string]string{ent.Locale: baseURL + snap.Public(locateEntity(ctx, snap, repo, ent).Path)}
 	for _, sb := range sibs {
 		if sb.ID == ent.ID || hrefs[sb.Locale] != "" {
 			continue
@@ -156,7 +156,7 @@ func (s *Server) alternatesFor(ctx context.Context, snap *entity.URLSnapshot, ba
 		if err != nil {
 			continue
 		}
-		hrefs[sb.Locale] = baseURL + locateEntity(entity.WithVisibleLocales(ctx, sb.Locale), snap, repo, other).Path
+		hrefs[sb.Locale] = baseURL + snap.Public(locateEntity(entity.WithVisibleLocales(ctx, sb.Locale), snap, repo, other).Path)
 	}
 	var alts []render.Alternate
 	for _, tag := range set.PublicTags() {
@@ -164,7 +164,7 @@ func (s *Server) alternatesFor(ctx context.Context, snap *entity.URLSnapshot, ba
 		if href, ok := hrefs[tag]; ok {
 			a.Href = href
 		} else {
-			a.Href, a.Missing = baseURL+snap.WithLocale(tag, "/"), true
+			a.Href, a.Missing = baseURL+snap.Public(snap.WithLocale(tag, "/")), true
 		}
 		alts = append(alts, a)
 	}
@@ -212,7 +212,7 @@ func (s *Server) localesView(ctx context.Context, snap *entity.URLSnapshot, set 
 		return nil
 	}
 	for i := range out {
-		out[i].Home = baseURL + snap.WithLocale(out[i].Tag, "/")
+		out[i].Home = baseURL + snap.Public(snap.WithLocale(out[i].Tag, "/"))
 	}
 	return out
 }

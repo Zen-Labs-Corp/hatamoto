@@ -553,6 +553,10 @@ func (b *builder) redirected(urlPath string, resp Response) {
 			to += "?" + target.RawQuery
 		}
 		b.enqueue(to)
+		if b.site.TrailingSlash && slashToggle(urlPath, to) {
+			// The slash form is stored as the page; the host redirects to it.
+			return
+		}
 	}
 
 	out, err := FilePath(urlPath, true)
@@ -585,6 +589,14 @@ func (b *builder) redirected(urlPath string, resp Response) {
 	}
 }
 
+// slashToggle reports whether to is from with only its trailing slash added or
+// removed (same query).
+func slashToggle(from, to string) bool {
+	fp, fq, _ := strings.Cut(from, "?")
+	tp, tq, _ := strings.Cut(to, "?")
+	return fq == tq && fp != tp && strings.TrimSuffix(fp, "/") == strings.TrimSuffix(tp, "/")
+}
+
 func sameOrigin(a, c *url.URL) bool {
 	return a.Scheme == c.Scheme && strings.EqualFold(a.Host, c.Host)
 }
@@ -596,7 +608,7 @@ func (b *builder) writeRedirects(patterns []*redirect.Redirect) {
 		b.warn("%s", w)
 	}
 	if b.o.HTAccess {
-		block, warns := RenderHTAccess(b.lines, patterns)
+		block, warns := RenderHTAccessWith(b.lines, patterns, HTAccessOptions{TrailingSlash: b.site.TrailingSlash})
 		for _, w := range warns {
 			b.warn("%s", w)
 		}

@@ -528,6 +528,7 @@ func (s *Server) setupDependencies() {
 
 	// The public locale prefix is read from the site settings.
 	s.entityService.URLRegistry().SetLocales(s.siteConfig.LocaleSource())
+	s.entityService.URLRegistry().SetTrailingSlash(s.siteConfig.TrailingSlashSource())
 
 	// Media service
 	mediaRepo := media.NewPostgresRepository(s.db)

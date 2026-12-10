@@ -55,8 +55,10 @@ The importer looks at the target before it writes and the scan report says which
   content (recognised by their markers). The WordPress permalink structure becomes the `post`/`page` URL
   patterns (each value is validated like a schema save; one that is not valid is skipped with a warning),
   and the site title, tagline, time zone, language and home page are set.
+  When the permalink structure ends in `/`, the import also turns the trailing slash setting on
+  (Settings > General > URLs) and says so in the report. `--no-permalinks` leaves the setting alone.
 - **Site with content**: the importer never changes a URL pattern, a site setting or the home page. It
-  reports where WordPress differs ("site title is X here, Y in WordPress"). Imported posts and pages take
+  reports where WordPress differs ("site title is X here, Y in WordPress"), and warns when the permalinks end in `/` but the trailing slash setting is off. Imported posts and pages take
   the patterns that exist, and each old WordPress URL that moved gets a 301.
 
 In both modes a **live page always wins**. When an imported item's slug is taken (a WordPress `about` and a

@@ -114,6 +114,23 @@ func TestMenuWidget(t *testing.T) {
 	}
 }
 
+type slashMenuData struct{ fakeData }
+
+func (slashMenuData) Menu(location string) []NavItem {
+	return []NavItem{{Label: location, Href: "/" + location + "/"}, {Label: "other", Href: "/other/"}}
+}
+
+func TestMenuWidgetMarksCurrentTrailingSlash(t *testing.T) {
+	v := minimalView()
+	v.Path = "/primary"
+	v.TrailingSlash = true
+	v.Doc = dataDoc(t, "menu")
+	pub := renderWithData(t, slashMenuData{}, v, false)
+	if !strings.Contains(pub, `<a href="/primary/" aria-current="page">`) || strings.Contains(pub, `<a href="/other/" aria-current`) {
+		t.Errorf("menu: %s", pub)
+	}
+}
+
 func TestBreadcrumbsWidget(t *testing.T) {
 	v := minimalView()
 	v.Doc = dataDoc(t, "breadcrumbs")

@@ -71,6 +71,7 @@ func (src *staticSource) Site(ctx context.Context) (staticexport.Site, error) {
 		Base:              u,
 		AdminPrefix:       s.adminPathValue(),
 		LegacyWPRedirects: conf != nil && conf.LegacyWPRedirects,
+		TrailingSlash:     conf.TrailingSlash(),
 	}
 	if why := statichost.HostingFrom(ctx, s.hosting.Load()).InactiveReason(); why != "" {
 		site.Warnings = []string{"static mode is on but islands stay on this site's own paths: " + why}

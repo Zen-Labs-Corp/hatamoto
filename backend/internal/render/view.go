@@ -147,7 +147,10 @@ type PageView struct {
 	formIsland bool
 	BaseURL    string
 	Path       string
-	Breadcrumb []Crumb
+	// TrailingSlash is the site's URL form; the server sets it. False keeps
+	// every path as given.
+	TrailingSlash bool
+	Breadcrumb    []Crumb
 	// HomeCrumbDefault says the first crumb of Breadcrumb has no label of the
 	// owner's (no saved home label, no locale name). The renderer then names
 	// it with the theme string breadcrumb_home of the page's locale, in the

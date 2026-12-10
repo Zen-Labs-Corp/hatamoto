@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json/jsontext"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,6 +12,7 @@ import (
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/purgestate"
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 func TestPurgeItemRules(t *testing.T) {
@@ -100,6 +102,30 @@ func TestPurgeResolverURLs(t *testing.T) {
 	check("no base", res.URLs(ctx, cdnpurge.Item{Paths: []string{"/old"}}))
 	if warned != 1 {
 		t.Errorf("warnBase called %d times, want 1", warned)
+	}
+}
+
+func TestPurgeResolverURLsBothFormsWithTrailingSlash(t *testing.T) {
+	e := &entity.Entity{ID: uuid.New(), Slug: "p", Locale: "en", Status: entity.StatusPublished,
+		Schema: &entity.EntitySchema{Slug: "post"}, Attributes: jsontext.Value(`{}`)}
+	res := &purgeResolver{
+		baseURL: func(context.Context) string { return "https://example.com" },
+		get:     func(context.Context, uuid.UUID) (*entity.Entity, error) { return e, nil },
+		locate: func(context.Context, *entity.Entity) entity.EntityLocation {
+			return entity.EntityLocation{Path: "/blog/p", ArchivePath: "/blog"}
+		},
+		public: func(_ context.Context, p string) string { return urlpattern.PublicPath(p, true) },
+	}
+	ctx := context.Background()
+	got := res.URLs(ctx, cdnpurge.Item{Kind: pgKindPublished, ID: e.ID})
+	want := []string{"https://example.com/blog/p", "https://example.com/blog/p/", "https://example.com/blog", "https://example.com/blog/"}
+	if !slices.Equal(got, want) {
+		t.Errorf("entity: got %v want %v", got, want)
+	}
+	got = res.URLs(ctx, cdnpurge.Item{Paths: []string{"/old"}})
+	want = []string{"https://example.com/old", "https://example.com/old/"}
+	if !slices.Equal(got, want) {
+		t.Errorf("paths: got %v want %v", got, want)
 	}
 }
 

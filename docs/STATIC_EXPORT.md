@@ -615,9 +615,19 @@ RedirectMatch 301 ^/old/?$ /new
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,L]
+RewriteCond %{REQUEST_URI} !/$
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteRule ^(.*[^/])$ /$1/ [R=301,L]
 </IfModule>
 # END Hatamoto
 ```
+
+The last three lines appear only when the site's trailing slash setting is on.
+They send a directory URL without its slash to the slash form, which is how the
+export stores the page. The export writes no stub for that redirect. The rule
+comes last, so every other rule wins. With the default setting, nothing is added.
+Netlify and Cloudflare Pages already serve `/dir` as `/dir/` for a directory, so
+`_redirects` needs no change.
 
 - An exact rule is `RedirectMatch <status> ^/from/?$ /to`. Plain `Redirect` is
   not used: it matches by prefix, so a rule for `/blog` would also redirect

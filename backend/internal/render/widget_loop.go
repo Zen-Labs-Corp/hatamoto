@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"html/template"
 	"strings"
+
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // The loop widget lists entities and renders its child nodes once per item.
@@ -200,7 +202,7 @@ func (w *widgetCtx) queryLoop(limit int) ([]RelatedItem, *Pagination) {
 	}
 	page := max(res.Page, 1)
 	// no pager link past MaxQueryPage: those URLs would serve the last page again
-	pg := NewPagination(v.Path, nil, page, limit, min(max(res.Total-spec.Offset, 0), MaxQueryPage*limit))
+	pg := NewPagination(urlpattern.PublicPath(v.Path, v.TrailingSlash), nil, page, limit, min(max(res.Total-spec.Offset, 0), MaxQueryPage*limit))
 	v.loopPaged = &loopPaged{Pagination: pg, Page: page, Out: v.PageNum > max(res.Pages, 1)}
 	return res.Items, pg
 }

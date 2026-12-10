@@ -15,6 +15,7 @@ type generalData struct {
 	Ident  *settingsData
 	Notify *notifyData
 	Home   *homepageData
+	URLs   *urlsData
 
 	MailOn bool
 
@@ -47,6 +48,12 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 	if g.Home == nil {
 		h := a.homepageCurrent(r, cfg)
 		g.Home = &h
+	}
+	if g.URLs == nil {
+		g.URLs = &urlsData{}
+	}
+	if g.URLs.Cards == nil {
+		g.URLs.Cards = urlsCards(cfg.TrailingSlash())
 	}
 	g.MailOn = a.mailConfigured()
 

@@ -39,6 +39,7 @@ import (
 // still carries the site chrome for the themed 404.
 func (s *Server) buildPageView(ctx context.Context, r *http.Request, rr *routeResult) (*render.PageView, error) {
 	v := pageViewFromRoute(rr, s.publicBaseURL(r), requestPath(r))
+	v.TrailingSlash = s.urlSnapshot(ctx).TrailingSlash()
 	v.PageNum = min(listingPage(r), render.MaxQueryPage)
 	v.Params = r.URL.Query()
 	v.Submitted = r.URL.Query().Get("submitted") == "1"
@@ -815,7 +816,7 @@ func (l *navLinks) menuHref(it *menu.MenuItem) string {
 	// (kept for older binaries) is used only when the schema no longer resolves.
 	if it.LinkType == menu.LinkTypeArchive && it.SchemaSlug != nil && *it.SchemaSlug != "" {
 		if cfg, ok := l.snap.Config(*it.SchemaSlug); ok && cfg.ArchivePath != "" {
-			return cfg.ArchivePath
+			return l.snap.Public(cfg.ArchivePath)
 		}
 		if it.URL == nil || *it.URL == "" {
 			return "#"
@@ -840,7 +841,7 @@ func (l *navLinks) menuHref(it *menu.MenuItem) string {
 		}
 	}
 	if path, found, err := l.snap.BuildURL(schema, nil, urlpattern.Vars{Slug: *it.EntitySlug}); err == nil && found {
-		return path
+		return l.snap.Public(path)
 	}
 	return getMenuItemHref(it)
 }
@@ -854,7 +855,7 @@ func pageNavHref(ctx context.Context, snap *entity.URLSnapshot, repo resolveRepo
 	if err != nil || !found {
 		return "", false
 	}
-	return path, true
+	return snap.Public(path), true
 }
 
 // siteLanguage is the BCP 47 site language, "en" when unset.
