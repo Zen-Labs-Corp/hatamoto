@@ -24,6 +24,10 @@ type Site struct {
 	Warnings []string
 }
 
+// RenderPageHeader marks an export response whose page runs a plugin's
+// render.page; the export keeps the anonymous render and reports the page.
+const RenderPageHeader = "X-Hatamoto-Render-Page"
+
 // Response is the status and headers of one fetched page.
 type Response struct {
 	Status int

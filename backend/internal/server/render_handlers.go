@@ -24,6 +24,7 @@ import (
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/core/internal/staticexport"
 	"hatamoto.dev/core/internal/statichost"
 	"hatamoto.dev/core/internal/urlpattern"
 	"hatamoto.dev/sdk"
@@ -635,6 +636,9 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// A visitor without access gets the teaser; after joining they must see the
 	// body, so the teaser is never shared or stored (Vary: Cookie, revalidate).
 	gatedTeaser := v.EntryAccess != nil && v.EntryAccess.Gated && !v.EntryAccess.Granted
+	if !filtered && h.sectionFiltered(v) {
+		filtered = true // private, never stored, no 304 (private and storable below use it)
+	}
 	var cookies []sdk.SetCookie
 	if filtered {
 		cookies = h.applyPageFilter(r, path, v)
@@ -687,6 +691,9 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		return
 	}
 	private := degraded || filtered || uncached
+	if filtered && statichost.IsExport(r.Context()) {
+		w.Header().Set(staticexport.RenderPageHeader, "1")
+	}
 	// storable is the page-cache write condition. The validators use the same
 	// one: a response the cache would not keep (preview, dynamic, a page past
 	// a paged loop) must not answer 304 either.
