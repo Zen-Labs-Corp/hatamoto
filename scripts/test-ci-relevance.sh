@@ -34,7 +34,10 @@ run true  "PR touching a match"         TIER=fast EVENT_NAME=pull_request BASE_S
 run false "PR touching no match"        TIER=fast EVENT_NAME=pull_request BASE_SHA="$base" HEAD_SHA="$docs"
 run false "PR branched before an unrelated main change" TIER=fast EVENT_NAME=pull_request BASE_SHA="$app" HEAD_SHA="$old"
 run true  "PR branched earlier, touching a match" TIER=fast EVENT_NAME=pull_request BASE_SHA="$app" HEAD_SHA="$oldapp"
-run true  "PR, no merge base"           TIER=fast EVENT_NAME=pull_request BASE_SHA="$app" HEAD_SHA="$lone"
+run true  "PR, no merge base"           TIER=fast EVENT_NAME=pull_request BASE_SHA="$app" HEAD_SHA="$lone" PATTERN='^nomatch/'
+run true  "PR, empty base"              TIER=fast EVENT_NAME=pull_request BASE_SHA= HEAD_SHA="$docs" PATTERN='^nomatch/'
+run true  "PR, empty head"              TIER=fast EVENT_NAME=pull_request BASE_SHA="$base" HEAD_SHA= PATTERN='^nomatch/'
+run true  "push, empty head"            TIER=fast EVENT_NAME=push BEFORE_SHA="$base" HEAD_SHA= PATTERN='^nomatch/'
 run true  "push touching a match"       TIER=fast EVENT_NAME=push BEFORE_SHA="$docs" HEAD_SHA="$app"
 run false "push touching no match"      TIER=fast EVENT_NAME=push BEFORE_SHA="$base" HEAD_SHA="$docs"
 run true  "push, all-zero before"       TIER=fast EVENT_NAME=push BEFORE_SHA=0000000000000000000000000000000000000000 HEAD_SHA="$docs"

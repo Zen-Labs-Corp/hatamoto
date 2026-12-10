@@ -8,7 +8,7 @@
 #          full tier runs this job), LABEL (for the log line).
 # Out:     relevant=true|false appended to $GITHUB_OUTPUT (stdout when unset).
 # PR: merge-base diff BASE...HEAD (only the branch's own changes); push: BEFORE..HEAD.
-# Unknown event, unreachable base, no merge base or a failed diff all fail safe to true.
+# Unknown event, empty sha, unreachable base, no merge base or a failed diff all fail safe to true.
 set -Eeuo pipefail
 
 out=${GITHUB_OUTPUT:-/dev/stdout}
@@ -48,6 +48,12 @@ case "${EVENT_NAME:-}" in
     exit 0
     ;;
 esac
+
+if [[ -z $a || -z $b ]]; then
+  echo "empty sha (base='$a' head='$b'), failing safe: $label runs"
+  emit true
+  exit 0
+fi
 
 echo "ci-relevance: range=$range"
 if files=$(git diff --name-only "$range" 2>/dev/null); then
