@@ -61,7 +61,7 @@ func (a *Admin) decodeComponent(ctx context.Context, def ThemeSection, form url.
 
 // renderComponentForm renders the fields of a component's content under prefix.
 func (a *Admin) renderComponentForm(ctx context.Context, def ThemeSection, content map[string]any, prefix string, errs schemaform.Errors) (template.HTML, error) {
-	return schemaform.Render(def.Schema, content, schemaform.Options{Prefix: prefix, Errors: errs, Choices: a.componentChoices(ctx, def, content)})
+	return schemaform.Render(def.Schema, content, schemaform.Options{Prefix: prefix, Errors: errs, Choices: a.componentChoices(ctx, def, content), UI: componentUI(def)})
 }
 
 // componentReply is what the component endpoint answers.

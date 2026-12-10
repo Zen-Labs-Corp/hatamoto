@@ -58,6 +58,19 @@ func (a *Admin) componentChoices(ctx context.Context, def ThemeSection, content 
 	return choices
 }
 
+// componentUI are the placeholders of the entry_list selects: the empty option
+// of "filterAttr" is how the filter is cleared, so it says so. nil for every
+// other type.
+func componentUI(def ThemeSection) map[string]schemaform.UIHint {
+	if def.Type != entryListType {
+		return nil
+	}
+	return map[string]schemaform.UIHint{
+		"schema":     {Placeholder: "Select a content type"},
+		"filterAttr": {Placeholder: "Any attribute"},
+	}
+}
+
 // entryListOrderErr is the refusal of order "menu_order" for a content type
 // that cannot be reordered (unknown, unset, or a built-in block or theme
 // part). "" when the order is fine or the types cannot be listed (render then

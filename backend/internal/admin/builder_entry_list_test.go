@@ -67,6 +67,9 @@ func TestEntryListFormOffersTypesAndAttrs(t *testing.T) {
 	if !strings.Contains(attrs, `value="featured"`) || !strings.Contains(attrs, `value="features"`) {
 		t.Errorf("filterAttr select: %s", attrs)
 	}
+	if !strings.Contains(sel, "Select a content type") || !strings.Contains(attrs, "Any attribute") || strings.Contains(attrs, "Select Only") {
+		t.Errorf("placeholders: %s %s", sel, attrs)
+	}
 }
 
 func TestEntryListFormUnknownTypeKeepsValues(t *testing.T) {
