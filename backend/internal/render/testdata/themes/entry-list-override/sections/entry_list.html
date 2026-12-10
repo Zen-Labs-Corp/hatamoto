@@ -1,0 +1,1 @@
+{{define "section-entry_list"}}<div class="custom-entries">{{$r := query (dict "schema" .Content.schema "limit" 2)}}{{range $r.Items}}<span class="custom-entry">{{.Title}}</span>{{end}}</div>{{end}}
