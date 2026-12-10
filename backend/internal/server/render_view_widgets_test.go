@@ -46,7 +46,7 @@ func TestFormsForNativeFormWidgets(t *testing.T) {
 	}}
 	s := &Server{logger: slog.New(slog.NewTextHandler(io.Discard, nil)), formService: form.NewService(repo, slog.New(slog.NewTextHandler(io.Discard, nil)))}
 	doc := nativeFormDoc(t)
-	got := s.formsForSections(context.Background(), formSections(nil, doc))
+	got := s.formsForSections(context.Background(), formSections(nil, doc), nil)
 	if len(got) != 2 || got["contact"].Slug != "contact" || got["other"].Slug != "other" {
 		t.Errorf("forms = %+v", got)
 	}

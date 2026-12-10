@@ -2,7 +2,7 @@
 // is pure: which sections a field type gets. createSections builds them. DOM via h() only.
 import { h, actButton, switchRow, warnNote } from "@hm/builder/dom";
 import { TYPES, isLayout, DEFAULT_FILE_MB } from "@hm/forms/types";
-import { nameFrom, uniqueName, labelOps } from "@hm/forms/ops";
+import { nameFrom, uniqueName, labelOps, canPrefill } from "@hm/forms/ops";
 import { icon } from "@hm/forms/palette";
 
 const INPUTS = ["text", "email", "phone", "textarea", "number", "url"];
@@ -11,7 +11,7 @@ const PLACEHOLDER = [...INPUTS, "select"];
 const OPS = [["filled", "is filled"], ["empty", "is empty"], ["is", "is"], ["is_not", "is not"], ["contains", "contains"]];
 const SOURCES = [["static", "A fixed value"], ["param", "A web address parameter"], ["page", "The page address"], ["referrer", "The referrer"]];
 
-/** The sections a field of this type shows, in order: content, choices, layout, rules, advanced. */
+/** The sections a field of this type shows, in order: content, choices, layout, rules, advanced, prefill. */
 export function sectionsFor(field) {
   const t = field.type;
   if (isLayout(t)) return ["content"];
@@ -20,6 +20,7 @@ export function sectionsFor(field) {
   if (CHOICES.includes(t)) out.push("choices");
   out.push("layout", "rules");
   if (INPUTS.includes(t) || t === "file") out.push("advanced");
+  if (canPrefill(field)) out.push("prefill");
   return out;
 }
 
@@ -90,7 +91,7 @@ export function createSections({ field, fields, commit, errors = {}, announce = 
 
   function choices() {
     const opts = field.options ?? [];
-    const put = (next, o) => send([{ op: "setField", id, key: "options", value: next }], o);
+    const put = (next, o) => send([{ op: "setField", id, key: "options", value: next }, ...(field.prefill && !canPrefill({ ...field, options: next }) ? [{ op: "setField", id, key: "prefill", value: null }] : [])], o);
     const rows = opts.map((o, i) => {
       const lab = h("input", { class: "hm-field__control", type: "text", "aria-label": `Option ${i + 1} label`, value: o.label });
       const val = h("input", { class: "hm-field__control hm-fd-choice__value", type: "text", "aria-label": `Option ${i + 1} value`, value: o.value });
@@ -251,6 +252,13 @@ export function createSections({ field, fields, commit, errors = {}, announce = 
     return section("Advanced", row("Value comes from", src, { id: src.id }), val);
   }
 
-  const build = { content, choices, layout, rules, advanced: field.type === "hidden" ? hidden : advanced };
+  function prefill() {
+    const el = h("input", { class: "hm-field__control", type: "text", id: `${dom}-prefill` });
+    el.value = field.prefill?.param ?? "";
+    el.addEventListener("input", () => set("prefill", el.value.trim() === "" ? null : { param: el.value }, typing("prefill")));
+    return section("Start with a value from the link", row("Parameter", el, { id: el.id, help: "For example, /enquire?date=2027-05-01 uses the parameter date." }));
+  }
+
+  const build = { content, choices, layout, rules, prefill, advanced: field.type === "hidden" ? hidden : advanced };
   return sectionsFor(field).map((s) => build[s]());
 }

@@ -5,6 +5,7 @@
 import { h } from "@hm/builder/dom";
 import { lazy } from "@hm/builder/lazy";
 import { TYPES, compatible } from "@hm/forms/types";
+import { withType } from "@hm/forms/ops";
 import { formCheck } from "@hm/forms/check";
 import { KEYS, keyCap } from "@hm/forms/shortcuts";
 import { icon } from "@hm/forms/palette";
@@ -36,7 +37,7 @@ export function mountInspector(root, { getDoc, getSelected, commit, getErrors = 
     const types = compatible(f.type);
     const sw = h("select", { class: "hm-field__control", "aria-label": "Field type", disabled: types.length < 2 }, ...types.map((t) => h("option", { value: t, text: TYPES[t].label })));
     sw.value = f.type;
-    sw.addEventListener("change", () => commit([{ op: "replaceField", id: f.id, field: { ...f, type: sw.value } }], { label: "Change type" }));
+    sw.addEventListener("change", () => commit([{ op: "replaceField", id: f.id, field: withType(f, sw.value) }], { label: "Change type" }));
     return h("div", { class: "hm-fd-type" }, h("span", { class: "hm-fd-tile__ico", "aria-hidden": "true" }, icon(TYPES[f.type]?.icon ?? "pen")), sw);
   }
 

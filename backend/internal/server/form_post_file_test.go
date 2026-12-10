@@ -89,7 +89,7 @@ func TestFormViewFileField(t *testing.T) {
 	v := formView(&form.Form{Slug: "apply", Fields: []form.FormField{
 		{Name: "cv", Label: "CV", Type: form.FieldTypeFile, Validation: &form.FieldValidation{Accept: []string{"pdf", "docx"}, MaxMB: &mb}},
 		{Name: "name", Label: "Name", Type: form.FieldTypeText},
-	}})
+	}}, nil)
 	if got := v.Fields[0]; got.Accept != ".pdf,.docx" || got.Hint != ".pdf, .docx · 5 MB" {
 		t.Errorf("file field = %+v", got)
 	}

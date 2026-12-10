@@ -14,6 +14,17 @@ import { TYPES, isLayout } from "@hm/forms/types";
 export const MAX_FIELDS = 60;
 const META_KEYS = ["name", "description", "status"];
 
+const PREFILL_TYPES = ["text", "email", "phone", "textarea", "number", "url", "date", "select", "radio"];
+/** Whether the field can start with a value from the link (mirrors form.CanPrefill). */
+export const canPrefill = (f) => PREFILL_TYPES.includes(f.type) || (f.type === "checkbox" && !f.options?.length);
+
+/** The field as another type: it loses a link value the new type cannot use (the save would be refused). */
+export function withType(f, type) {
+  const next = { ...f, type };
+  if (!canPrefill(next)) delete next.prefill;
+  return next;
+}
+
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const indexOf = (doc, id) => {
   const i = doc.fields.findIndex((f) => f.id === id);

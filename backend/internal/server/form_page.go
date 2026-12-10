@@ -61,7 +61,7 @@ func (s *Server) handleFormPage(w http.ResponseWriter, r *http.Request) {
 	content := map[string]any{"form_slug": f.Slug, "heading": f.Name, "heading_level": 1}
 	v.Doc = nil
 	v.Sections = []render.Section{{ID: "form-page", Type: "contact_form", Content: content}}
-	v.Forms = s.formsForSections(ctx, formSections(v.Sections, nil))
+	v.Forms = s.formsForSections(ctx, formSections(v.Sections, nil), r.URL.Query())
 	v.Ctx = ctx
 	var buf bytes.Buffer
 	if err := h.engine.RenderPage(&buf, v); err != nil {
