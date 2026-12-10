@@ -34,6 +34,7 @@ func (a *Admin) mountPlugins(authed *httpx.Group) {
 	owner := authed.Group("", a.RequireCan(authz.ActionPluginManage))
 	both := authed.Group("", a.RequireCan(authz.ActionPluginView))
 	a.mountMoreSettings(owner)
+	a.mountURLSettings(owner)
 	owner.HandleFunc("GET /plugins", a.handlePlugins)
 	a.mountPluginInstall(owner)
 	a.mountPluginBrowse(owner)
