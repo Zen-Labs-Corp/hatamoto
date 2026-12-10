@@ -27,7 +27,8 @@ var groupLabels = map[string]string{GroupTutorials: "Tutorials", GroupGuides: "G
 // index page) followed by that section's pages, parents before children, in
 // manifest order. Tutorial, guide, concept and reference pages sit under a label-only group
 // item (key "<section>#<group>", no link target); a
-// group without pages is left out. Legacy ungrouped pages sit directly under
+// group without pages is left out. A section whose pages all sit in one group
+// holds them directly, with no group item. Legacy ungrouped pages sit directly under
 // the section. ids maps Key(page) to the entity id; pages without an id are
 // left out.
 func BuildMenu(sections []SectionSpec, pages []Page, ids map[string]string) []MenuItem {
@@ -53,6 +54,14 @@ func BuildMenu(sections []SectionSpec, pages []Page, ids map[string]string) []Me
 			continue
 		}
 		items = append(items, MenuItem{Key: s.Slug, Label: label(byKey[s.Slug], s.Title), LinkType: "entity", EntityID: root})
+		// groups counts the non-empty groups that hold a page with an id.
+		groups := map[string]bool{}
+		for _, ref := range s.All() {
+			if _, ok := ids[s.Slug+"/"+ref.Slug]; ok && ref.Group != "" {
+				groups[ref.Group] = true
+			}
+		}
+		flat := len(groups) == 1
 		group := ""
 		for _, ref := range s.All() {
 			k := s.Slug + "/" + ref.Slug
@@ -61,7 +70,7 @@ func BuildMenu(sections []SectionSpec, pages []Page, ids map[string]string) []Me
 				continue
 			}
 			parent := s.Slug
-			if ref.Group != "" {
+			if ref.Group != "" && !flat {
 				parent = s.Slug + "#" + ref.Group
 				if group != ref.Group {
 					items = append(items, MenuItem{Key: parent, ParentKey: s.Slug, Label: groupLabels[ref.Group], LinkType: "custom"})
