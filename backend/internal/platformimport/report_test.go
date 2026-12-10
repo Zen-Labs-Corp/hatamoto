@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 func notImported(r *Report) map[string]int {
@@ -128,5 +130,20 @@ func TestReadDispatch(t *testing.T) {
 	cancel()
 	if _, err := Read(cctx, "", zr, zn, "x.zip"); !errors.Is(err, context.Canceled) {
 		t.Errorf("canceled: %v", err)
+	}
+}
+
+func TestScanFeedAudio(t *testing.T) {
+	r := Scan(readFixtureFeed(t, "audio.xml"))
+	if r.Audio != 2 || r.AudioBytes != 1234567 {
+		t.Errorf("audio = %d, bytes = %d", r.Audio, r.AudioBytes)
+	}
+	r = Scan(readFixtureFeed(t, "rss.xml"))
+	b, err := jsonx.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Audio != 0 || strings.Contains(string(b), "audio") {
+		t.Errorf("a feed without audio reports it: %s", b)
 	}
 }
