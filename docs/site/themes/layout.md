@@ -96,7 +96,7 @@ An entity's byline, `.Entity.Author`, is the person it credits, the site organis
 
 `{{range call .Related 3}}...{{end}}` lists other published entities of the same schema, newest first, excluding the current page. The limit is clamped to 1 to 12. The query runs lazily, at most once per render, so pages that never call it run no query. `.Related` is never nil, and returns nothing on archive, 404, error and unsaved-preview views, so `call` is always safe, even in a partial shared with those layouts. If the query fails the page is served without the block but not cached.
 
-Each item is a `RelatedItem`, the card shape shared by `recent`, `related`, `query`, `refs` and the listings: `ID` (the entity id), `Title`, `Name`, `URL`, `Excerpt`, `Image`, `Category`, `PublishedAt`, `Author`, `AuthorURL`, `WordCount`, `ReadingTime` and `Attrs` (a read-only copy of the attributes without `content` and `page_sections`, so cards stay light).
+Each item is a `RelatedItem`, the card shape shared by `recent`, `related`, `query`, `refs` and the listings: `ID` (the entity id; empty on scheduled items and on items from a plugin data source), `Title`, `Name`, `URL`, `Excerpt`, `Image`, `Category`, `PublishedAt`, `Author`, `AuthorURL`, `WordCount`, `ReadingTime` and `Attrs` (a read-only copy of the attributes without `content` and `page_sections`, so cards stay light).
 
 ## A single-schema layout
 

@@ -180,7 +180,7 @@ entities of the same schema, newest first, excluding the current page. The limit
 is clamped to 1..12. It runs lazily: pages that do not call it run no query, and
 the result is cached with the page. Each item is a `RelatedItem`, the card view
 shared by `recent`, `related`, `query`, `refs` and the archive, taxonomy, author and
-search listings: `ID` (the entity id; empty on scheduled items), `Title` (`attributes.title`, else the entity name), `Name` (the
+search listings: `ID` (the entity id; empty on scheduled items and on items from a plugin data source), `Title` (`attributes.title`, else the entity name), `Name` (the
 entity's own name), `URL`, `Excerpt`, `Image`, `Category` (strings),
 `PublishedAt` (`time.Time`), `Author` and `AuthorURL` (set by listings and
 `query`; empty on `related`), `WordCount` and `ReadingTime` (of
@@ -441,7 +441,7 @@ Only `schema` is required:
 | --- | --- |
 | `schema` | schema slug (its aliases are included) |
 | `attr` + `eq` | `attributes[attr]` equals `eq`: a string, or a number or boolean spelled the same (`"eq" "3"` matches `3`). `attr` without an `eq` key requires the attribute to exist. With an `eq` key the test is always equality: `"eq" ""` matches the empty string only, `"eq" true` the JSON boolean, and a nil `eq` (for example `.Attrs.missing`) matches nothing, so guard optional values with `{{with}}`. An attribute holding a list (for example checkbox choices) matches when the list contains the value: `{{query (dict "schema" "post" "attr" "topics" "eq" "news")}}`. Keys are `[A-Za-z0-9_-]`, at most 64 |
-| `ref` + `ref_to` | entries whose reference attribute `ref` (a list or a single value) holds the entry id `ref_to`: `{{query (dict "schema" "episode" "ref" "guests" "ref_to" .ID)}}` inside a `range`. Combines with `attr`/`eq`. A nil or empty `ref_to`, a missing `ref`, or `ref` without `ref_to` gives an empty result (never an unfiltered one). The id is compared in its canonical lowercase form, so ids stored in another spelling (for example uppercase) do not match |
+| `ref` + `ref_to` | entries whose reference attribute `ref` (a list or a single value) holds the entry id `ref_to`: `{{query (dict "schema" "episode" "ref" "guests" "ref_to" .EntityID)}}` on a page (`PageView` has no `ID`), or `.ID` inside a `range` over cards. Combines with `attr`/`eq`. A nil or empty `ref_to`, a missing `ref`, or `ref` without `ref_to` gives an empty result (never an unfiltered one). The id is compared in its canonical lowercase form, so ids stored in another spelling (for example uppercase) do not match |
 | `author` | person slug (a `person` entity; see Authors). A person who is not public matches nothing |
 | `term` | `"<kind>:<slug>"`, e.g. `"category:news"` |
 | `order` | `-published_at` (default), `published_at`, `name`, `-name`, `attr:<key>`, `-attr:<key>`, `popular_7`, `popular_30`, `popular_90` (most pageviews over that many UTC days, today included, the newest filling the gap; see `popular` below; only the first 100 rows of the list are served; a failed lookup gives the newest and the page is not cached), `manual` (the position set on the Reorder page, ties by creation date then id; opt-in, the default is unchanged). Positions count among siblings of one type, parent and language, so `manual` is only meaningful within one of those sets: combine it with a `parent` or term filter, since a mixed list interleaves the sets. Attribute order sorts numeric values as numbers (so part 2 precedes part 10), then other text; entities without the attribute come last |
@@ -822,7 +822,7 @@ gives no items and the page still renders.
 - `refs value` / `ref value`: turn a stored reference (for example
   `.Attrs.guests`, a list of values, or one string) into published entries.
   Each value is an entry id or a slug: a value shaped like an id is looked up
-  by id only, every other value is a slug. A slug shared by several entries
+  by id only (32 hex digits and `urn:uuid:` or braced forms count as ids, so a slug of that shape never matches), every other value is a slug. A slug shared by several entries
   resolves to the most recently published one. `refs` returns cards (see
   Related) in the stored order, each entry once, for at most the first 50
   values; drafts, scheduled, archived, deleted and hidden entries are skipped.

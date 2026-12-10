@@ -232,16 +232,18 @@ An unknown author, a missing or malformed term, an invalid `attr` key or an unkn
 
 ### refs and ref
 
-**`refs value`** turns a stored reference, such as `.Attrs.guests` (a list, or one string), into published entries. Each value is an entry id or a slug: a value shaped like an id is looked up by id only, and every other value is a slug (a slug shared by several entries gives the most recently published one). It returns `RelatedItem` cards in the stored order, each entry once, for at most the first 50 values. Drafts, scheduled, archived, deleted and hidden entries are skipped.
+**`refs value`** turns a stored reference, such as `.Attrs.guests` (a list, or one string), into published entries. Each value is an entry id or a slug: a value shaped like an id is looked up by id only, and every other value is a slug (32 hex digits and `urn:uuid:` or braced forms count as ids, so a slug of that shape never matches; a slug shared by several entries gives the most recently published one). It returns `RelatedItem` cards in the stored order, each entry once, for at most the first 50 values. Drafts, scheduled, archived, deleted and hidden entries are skipped.
 
 **`ref value`** returns the first of those cards, or nothing when none resolves, so wrap it in `{{with}}`.
+
+Inside a `range` over cards use `.ID` instead of `.EntityID`; a card `ID` is empty on scheduled items and on items from a plugin data source.
 
 A call runs one lookup for ids, one more only when slugs are present, and one batched URL and author lookup. It is not memoised, so keep the result in a variable. A failed lookup gives nothing and the page is not cached; cached pages refresh when any entry changes.
 
 ```gotemplate
 {{range refs .Attrs.guests}}<a href="{{.URL}}">{{.Title}}</a>{{end}}
 {{with ref .Attrs.venue}}<a href="{{.URL}}">{{.Title}}</a>{{end}}
-{{range (query (dict "schema" "episode" "ref" "guests" "ref_to" .ID)).Items}}{{.Title}}{{end}}
+{{range (query (dict "schema" "episode" "ref" "guests" "ref_to" .EntityID)).Items}}{{.Title}}{{end}}
 ```
 
 ## Plugin functions
