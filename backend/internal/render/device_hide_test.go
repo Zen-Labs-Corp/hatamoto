@@ -52,7 +52,7 @@ func TestDeviceHideStyleInHead(t *testing.T) {
 			if !strings.Contains(headOf(t, page), want) {
 				t.Errorf("head lacks %q", want)
 			}
-			if n := strings.Count(page, "<style>@media (min-width:641px)"); n != 1 {
+			if n := strings.Count(page, "<style>@media not all and (max-width:640px)"); n != 1 {
 				t.Errorf("style appears %d times", n)
 			}
 			if is := inlineScriptIssues(page); len(is) != 0 {
@@ -73,6 +73,13 @@ func TestDeviceHideStyleInHead(t *testing.T) {
 	}
 }
 
+func TestDeviceHideRulesLeaveNoGap(t *testing.T) {
+	// Fractional widths between 640 and 641px must hide exactly one twin.
+	if !strings.Contains(hideDesktopRule, "@media not all and "+strings.TrimPrefix(hideMobileRule[:strings.Index(hideMobileRule, "{")], "@media ")) {
+		t.Errorf("desktop rule %q is not the complement of %q", hideDesktopRule, hideMobileRule)
+	}
+}
+
 func TestDeviceHideAbsentWithoutClassOrInEditor(t *testing.T) {
 	plain := renderDeviceBody(t, nil, `<p>hello</p>`, nil)
 	if strings.Contains(plain, "hm-hide") {
@@ -83,7 +90,7 @@ func TestDeviceHideAbsentWithoutClassOrInEditor(t *testing.T) {
 		"preview": func(v *PageView) { v.Preview = true },
 	} {
 		page := renderDeviceBody(t, nil, bothBody, mut)
-		if strings.Contains(headOf(t, page), "@media (min-width:641px)") {
+		if strings.Contains(headOf(t, page), "@media not all and (max-width:640px)") {
 			t.Errorf("%s render got the hide style", name)
 		}
 	}

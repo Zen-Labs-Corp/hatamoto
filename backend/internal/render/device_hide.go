@@ -8,11 +8,13 @@ import (
 // hm-hide-desktop and hm-hide-mobile are a public contract (docs/THEMES.md):
 // imported rows shown on one device only carry them, and core ships their rules
 // on every theme, so a theme needs no CSS of its own. The phone breakpoint is
-// the builder's (640px); the two media queries leave no gap between them.
+// the builder's (640px); the desktop query is the exact
+// complement of the phone one, so no width (fractional ones included) falls in a
+// gap or in both.
 const (
 	hideDesktopClass = "hm-hide-desktop"
 	hideMobileClass  = "hm-hide-mobile"
-	hideDesktopRule  = "@media (min-width:641px){.hm-hide-desktop{display:none!important}}"
+	hideDesktopRule  = "@media not all and (max-width:640px){.hm-hide-desktop{display:none!important}}"
 	hideMobileRule   = "@media (max-width:640px){.hm-hide-mobile{display:none!important}}"
 )
 
