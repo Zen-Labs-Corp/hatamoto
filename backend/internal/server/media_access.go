@@ -125,7 +125,9 @@ func (s *Server) mediaStaff(r *http.Request, id uuid.UUID) bool {
 
 // gatedWriter makes every response of a gated file private: it sets the
 // headers and drops the ETag when the header is written, so each early return
-// of the serving code is covered.
+// of the serving code is covered. Every serving path calls WriteHeader before
+// its first byte; Write is deliberately not wrapped, so the file bytes reach
+// the response the same way as for an ungated file.
 type gatedWriter struct {
 	http.ResponseWriter
 	wrote bool
@@ -145,11 +147,6 @@ func (g *gatedWriter) prepare() {
 func (g *gatedWriter) WriteHeader(code int) {
 	g.prepare()
 	g.ResponseWriter.WriteHeader(code)
-}
-
-func (g *gatedWriter) Write(b []byte) (int, error) {
-	g.prepare()
-	return g.ResponseWriter.Write(b)
 }
 
 func (g *gatedWriter) Unwrap() http.ResponseWriter { return g.ResponseWriter }
@@ -177,9 +174,7 @@ func (s *Server) denyMedia(w http.ResponseWriter, r *http.Request, gated media.G
 	}
 	if s.renderHandlers != nil {
 		if body, ok := s.renderHandlers.mediaGatePage(r, gateType, content); ok {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusForbidden)
-			_, _ = w.Write(body)
+			s.renderHandlers.writePage(w, r, http.StatusForbidden, body, pagePrivate)
 			return
 		}
 	}
