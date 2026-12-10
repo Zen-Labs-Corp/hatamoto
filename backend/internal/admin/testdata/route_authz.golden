@@ -76,6 +76,7 @@ GET /admin/login/2fa anon=303 editor=303 owner=303
 GET /admin/login/provider/{id}/callback anon=404 editor=404 owner=404
 GET /admin/login/provider/{id}/start anon=404 editor=404 owner=404
 GET /admin/media anon=303 editor=503 owner=503
+GET /admin/media/folder anon=303 editor=403 owner=503
 GET /admin/media/new anon=303 editor=503 owner=503
 GET /admin/media/picker anon=303 editor=503 owner=503
 GET /admin/media/{id} anon=303 editor=404 owner=404
@@ -359,6 +360,7 @@ POST /admin/login/passkey/begin anon=404 editor=404 owner=404
 POST /admin/login/passkey/finish anon=404 editor=404 owner=404
 POST /admin/logout anon=303 editor=303 owner=303
 POST /admin/media/bulk anon=303 editor=503 owner=503
+POST /admin/media/folder anon=303 editor=403 owner=503
 POST /admin/media/formats anon=303 editor=403 owner=503
 POST /admin/media/rebuild anon=303 editor=403 owner=503
 POST /admin/media/upload anon=303 editor=503 owner=503

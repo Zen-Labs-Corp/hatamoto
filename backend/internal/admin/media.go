@@ -33,6 +33,8 @@ func (a *Admin) mountMedia(authed *httpx.Group) {
 	owner := authed.Group("", a.RequireCan(authz.ActionMediaSettingsManage))
 	owner.HandleFunc("POST /media/formats", a.handleMediaFormatsSave)
 	owner.HandleFunc("POST /media/rebuild", a.handleMediaRebuild)
+	owner.HandleFunc("GET /media/folder", a.handleMediaFolder)
+	owner.HandleFunc("POST /media/folder", a.handleMediaFolderSave)
 	authed.HandleFunc("GET /media", a.handleMedia)
 	authed.HandleFunc("GET /media/new", a.handleMediaNew)
 	authed.HandleFunc("POST /media/upload", a.handleMediaUpload)
@@ -192,7 +194,9 @@ func typeFilter(kind, q, folder string) *media.ListMediaFilter {
 
 type mediaListData struct {
 	Actions []ui.Button
-	Tabs    []ui.Tab
+	// Badge marks a private folder in the page header.
+	Badge *ui.Badge
+	Tabs  []ui.Tab
 	// FolderTabs is the folder pill row (empty when there are no folders and no
 	// folder filter); Folder is the active filter as the URL carries it, and
 	// Folders feeds the bulk move select.
@@ -394,6 +398,17 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 	created := createdID(r)
 	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new", Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: ms.Config().MaxSizeMB,
 		Upload: a.adminPath + "/media/upload"}
+	for _, f := range named {
+		if folder == "" || !strings.EqualFold(f.Name, folder) {
+			continue
+		}
+		if f.Private {
+			d.Badge = &ui.Badge{Label: "Private", Kind: "info", Icon: "lock"}
+		}
+		if a.can(ctx, authz.ActionMediaSettingsManage) {
+			d.Actions = append([]ui.Button{{Label: "Folder settings", Icon: "settings", Href: a.adminPath + "/media/folder?name=" + url.QueryEscape(folderParamValue(f.Name))}}, d.Actions...)
+		}
+	}
 	d.FolderTabs, d.Folder, d.Folders = folderTabs, folderParamValue(folder), folderOptions(named, "", "Move to")
 	d.UpFolders, d.UpCap, d.UpMaxFiles = folderOptions(named, cmp.Or(folder, media.RootFolder), ""), uploadRequestCap(d.MaxMB), maxUploadFiles
 	if view == "list" {
@@ -722,6 +737,16 @@ type mediaDetailData struct {
 
 type usageView struct{ Kind, Name, Href, Type string }
 
+func (a *Admin) usageView(u media.Usage) usageView {
+	v := usageView{Kind: u.Kind, Name: u.Name, Type: u.SchemaSlug}
+	if u.Kind == "entity" {
+		v.Href = a.adminPath + "/entities/" + u.ID.String()
+	} else {
+		v.Type = map[string]string{"site": "Site settings", "menu": "Menu", "plugin": "Plugin settings"}[u.Kind]
+	}
+	return v
+}
+
 func (a *Admin) usageViews(r *http.Request, m *media.Media) ([]usageView, bool) {
 	us, err := a.deps.Content.Media.Usage(r.Context(), m)
 	if err != nil {
@@ -730,13 +755,7 @@ func (a *Admin) usageViews(r *http.Request, m *media.Media) ([]usageView, bool) 
 	}
 	var out []usageView
 	for _, u := range us {
-		v := usageView{Kind: u.Kind, Name: u.Name, Type: u.SchemaSlug}
-		if u.Kind == "entity" {
-			v.Href = a.adminPath + "/entities/" + u.ID.String()
-		} else {
-			v.Type = map[string]string{"site": "Site settings", "menu": "Menu", "plugin": "Plugin settings"}[u.Kind]
-		}
-		out = append(out, v)
+		out = append(out, a.usageView(u))
 	}
 	return out, false
 }

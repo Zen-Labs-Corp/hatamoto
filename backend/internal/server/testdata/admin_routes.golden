@@ -75,6 +75,7 @@ GET /admin/login/2fa -> admin.(*Admin).handleTwoStepForm-fm
 GET /admin/login/provider/{id}/callback -> admin.(*Admin).handleProviderCallback-fm
 GET /admin/login/provider/{id}/start -> admin.(*Admin).handleProviderStart-fm
 GET /admin/media -> admin.(*Admin).handleMedia-fm
+GET /admin/media/folder -> admin.(*Admin).handleMediaFolder-fm
 GET /admin/media/new -> admin.(*Admin).handleMediaNew-fm
 GET /admin/media/picker -> admin.(*Admin).handleMediaPicker-fm
 GET /admin/media/{id} -> admin.(*Admin).handleMediaDetail-fm
@@ -355,6 +356,7 @@ POST /admin/login/passkey/begin -> admin.(*Admin).handlePasskeyBegin-fm
 POST /admin/login/passkey/finish -> admin.(*Admin).handlePasskeyFinish-fm
 POST /admin/logout -> admin.(*Admin).handleLogout-fm
 POST /admin/media/bulk -> admin.(*Admin).handleMediaBulk-fm
+POST /admin/media/folder -> admin.(*Admin).handleMediaFolderSave-fm
 POST /admin/media/formats -> admin.(*Admin).handleMediaFormatsSave-fm
 POST /admin/media/rebuild -> admin.(*Admin).handleMediaRebuild-fm
 POST /admin/media/upload -> admin.(*Admin).handleMediaUpload-fm

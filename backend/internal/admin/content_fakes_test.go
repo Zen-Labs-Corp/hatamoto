@@ -739,6 +739,7 @@ type fakeMedia struct {
 	flips       []flipCall
 	uploadedIn  []string
 	folderUsage []media.Usage
+	failMoves   int // files SetFolderPrivate leaves behind
 }
 
 type flipCall struct {
@@ -809,6 +810,9 @@ func (f *fakeMedia) SetFolderPrivate(_ context.Context, folder string, private b
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.flips = append(f.flips, flipCall{Folder: folder, Private: private, Budget: budget})
+	if n, err := media.NormalizeFolder(folder); err == nil {
+		folder = n
+	}
 	if f.privFolders == nil {
 		f.privFolders = map[string]bool{}
 	}
@@ -826,6 +830,7 @@ func (f *fakeMedia) SetFolderPrivate(_ context.Context, folder string, private b
 			res.Moved++
 		}
 	}
+	res.Failed = f.failMoves
 	return res, nil
 }
 func (f *fakeMedia) FolderUsage(_ context.Context, folder string, _ int) ([]media.Usage, int, error) {
