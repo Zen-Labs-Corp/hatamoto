@@ -2,6 +2,7 @@ package tags
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -123,5 +124,38 @@ func TestExpandKeepsSlashEscapesRest(t *testing.T) {
 	}
 	if got := Expand("https://e/?id={id}", "a b&c"); strings.ContainsAny(got[len("https://e/?id="):], " &") {
 		t.Errorf("not escaped: %s", got)
+	}
+}
+
+// TestGoogleHostsFollowGoogleGuide pins the hosts Google's CSP guide lists for
+// its tags (https://developers.google.com/tag-platform/security/guides/csp):
+// a Google Analytics hit can go to analytics.google.com itself, which
+// *.analytics.google.com does not cover, and the Ads tag loads scripts from
+// www.google.com.
+func TestGoogleHostsFollowGoogleGuide(t *testing.T) {
+	t.Parallel()
+	want := map[string]map[string][]string{
+		"ga4": {"connect": {"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.google.com"}},
+		"gads": {
+			"script":  {"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://www.google.com"},
+			"connect": {"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://www.google.com", "https://*.doubleclick.net", "https://pagead2.googlesyndication.com"},
+		},
+	}
+	for id, dirs := range want {
+		v, ok := ByID(id)
+		if !ok {
+			t.Fatalf("no vendor %s", id)
+		}
+		for dir, hosts := range dirs {
+			have := v.Script
+			if dir == "connect" {
+				have = v.Connect
+			}
+			for _, h := range hosts {
+				if !slices.Contains(have, h) {
+					t.Errorf("%s %s lacks %s", id, dir, h)
+				}
+			}
+		}
 	}
 }

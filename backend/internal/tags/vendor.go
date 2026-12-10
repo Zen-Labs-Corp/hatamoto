@@ -84,14 +84,15 @@ type Hosts struct {
 // were taken from.
 var Vendors = []Vendor{
 	{
-		// https://developers.google.com/tag-platform/tag-manager/csp
+		// https://developers.google.com/tag-platform/security/guides/csp
+		// (Google Analytics, without Ads features)
 		ID: "ga4", Summary: "Visits, events and conversions in Google Analytics.",
 		Label: "Google Analytics 4", IDLabel: "Measurement ID",
 		Pattern: lazyPattern(`^(G|GT)-[A-Z0-9]{4,16}$`), Fold: true,
 		Category: "analytics", Boot: "ga4",
 		Src:     "https://www.googletagmanager.com/gtag/js?id={id}",
 		Script:  []string{"https://www.googletagmanager.com"},
-		Connect: []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com"},
+		Connect: []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.google.com"},
 		Help:    "Looks like G-ABC123XYZ9.",
 	},
 	{
@@ -106,15 +107,16 @@ var Vendors = []Vendor{
 		Help:     "Looks like GTM-ABC123. Tags the container loads from other hosts are blocked by the page policy; add them as their own row here.",
 	},
 	{
-		// https://support.google.com/google-ads/answer/7548399
+		// https://support.google.com/google-ads/answer/7548399, hosts from
+		// https://developers.google.com/tag-platform/security/guides/csp (Google Ads)
 		ID: "gads", Summary: "Conversion tracking and remarketing for Google Ads.",
 		Label: "Google Ads", IDLabel: "Conversion ID",
 		Pattern: lazyPattern(`^AW-[0-9]{6,12}$`), Fold: true,
 		Aux:      &Field{Label: "Conversion label", Pattern: lazyPattern(`^[A-Za-z0-9_-]{4,40}$`), Help: "Optional. Sends a form conversion to this label."},
 		Category: "marketing", Boot: "gads",
 		Src:     "https://www.googletagmanager.com/gtag/js?id={id}",
-		Script:  []string{"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net"},
-		Connect: []string{"https://www.google.com", "https://www.googleadservices.com", "https://*.doubleclick.net"},
+		Script:  []string{"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://www.google.com"},
+		Connect: []string{"https://www.google.com", "https://www.googleadservices.com", "https://*.doubleclick.net", "https://www.googletagmanager.com", "https://pagead2.googlesyndication.com"},
 		Help:    "Looks like AW-123456789.",
 	},
 	{
