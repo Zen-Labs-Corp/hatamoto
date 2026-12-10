@@ -45,7 +45,7 @@ var (
 	rawHTMLRe   = regexp.MustCompile(`<[A-Za-z/!?]`)
 	schemeRe    = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 	tabRe       = regexp.MustCompile(`^@tab(?:[ \t]+(.*))?$`)
-	tabNearRe   = regexp.MustCompile(`(?i)^@\s*tabs?\b`) // a mistyped @tab: @tabs, @Tab, @tab:, "@ tab"; not @table or @tabby
+	tabNearRe   = regexp.MustCompile(`(?i)^@\s*tabs?(?::|\s|$)`) // a mistyped @tab: @tabs, @Tab, @tab:, "@ tab"; not @table, @tabby, @tab.example or @tab-foo
 	openerRe    = regexp.MustCompile(`^:::[ \t]*([^ \t]*)[ \t]*(.*)$`)
 )
 

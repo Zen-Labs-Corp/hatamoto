@@ -433,8 +433,8 @@ func TestConvertDetailsInTabsAndSteps(t *testing.T) {
 
 func TestConvertTabsKeepsAtText(t *testing.T) {
 	t.Parallel()
-	got := conv(t, "::: tabs\n@tab A\n@handle and a@tab.example\n\n@table\n\n@tabby\n@tab B\n::: details D\n@tabs x\n:::\n\n```\n@Tab y\n```\n:::\n")
-	for _, want := range []string{"<p>@handle and a@tab.example</p>", "<p>@table</p>", "@tabs x", "@Tab y"} {
+	got := conv(t, "::: tabs\n@tab A\n@handle and a@tab.example\n\n@table\n\n@tabby\n\n@tab.example\n\n@tab-foo\n\n@tab B\n::: details D\n@tabs x\n:::\n\n```\n@Tab y\n```\n:::\n")
+	for _, want := range []string{"<p>@handle and a@tab.example</p>", "<p>@table</p>", "<p>@tab.example</p>", "<p>@tab-foo</p>", "@tabs x", "@Tab y"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("output lacks %q:\n%s", want, got)
 		}
