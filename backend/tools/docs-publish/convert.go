@@ -16,11 +16,12 @@ import (
 //
 // Supported: ##, ### and #### headings, paragraphs, bullet and numbered lists
 // (nested by indentation), fenced code (optional language and title="file"), inline code, bold, italic, links,
-// images, blockquotes, callouts (> [!NOTE]), pipe tables and rules. Anything else (raw HTML, h1,
+// images, blockquotes, callouts (> [!NOTE]), the ::: steps, ::: tabs (@tab sections) and
+// ::: details blocks, pipe tables and rules. Anything else (raw HTML, h1,
 // indented code, unknown link schemes) is an error
 // that names the line within the body; nothing is passed through.
 func Convert(md string, linkFor func(href string) (string, error)) (string, error) {
-	c := &converter{linkFor: linkFor}
+	c := &converter{linkFor: linkFor, open: map[string]bool{}}
 	lines := strings.Split(strings.ReplaceAll(md, "\r\n", "\n"), "\n")
 	var b strings.Builder
 	if err := c.blocks(&b, lines, 0); err != nil {
@@ -31,6 +32,7 @@ func Convert(md string, linkFor func(href string) (string, error)) (string, erro
 
 type converter struct {
 	linkFor func(string) (string, error)
+	open    map[string]bool // container blocks being rendered, to refuse same-type nesting
 }
 
 var (
@@ -42,6 +44,8 @@ var (
 	tableSepRe  = regexp.MustCompile(`^\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$`)
 	rawHTMLRe   = regexp.MustCompile(`<[A-Za-z/!?]`)
 	schemeRe    = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
+	tabRe       = regexp.MustCompile(`^@tab(?:[ \t]+(.*))?$`)
+	openerRe    = regexp.MustCompile(`^:::[ \t]*([^ \t]*)[ \t]*(.*)$`)
 )
 
 type calloutKind struct{ class, title string }
@@ -84,6 +88,14 @@ func (c *converter) blocks(b *strings.Builder, lines []string, base int) error {
 			return lineErr(n, "unsupported code fence %q: use a plain fence with an optional language word", trim)
 		case strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "    ") && !listRe.MatchString(line):
 			return lineErr(n, "indented code blocks are not supported, use a fenced block")
+		case tabRe.MatchString(trim):
+			return lineErr(n, "@tab is only allowed directly inside ::: tabs")
+		case strings.HasPrefix(trim, ":::"):
+			next, err := c.container(b, lines, i, base)
+			if err != nil {
+				return err
+			}
+			i = next
 		case headingRe.MatchString(line):
 			m := headingRe.FindStringSubmatch(line)
 			if err := c.heading(b, len(m[1]), m[2], n); err != nil {
@@ -106,7 +118,7 @@ func (c *converter) blocks(b *strings.Builder, lines []string, base int) error {
 			}
 			i = next
 		case listRe.MatchString(line):
-			next, err := c.list(b, lines, i, base, len(listRe.FindStringSubmatch(line)[1]))
+			next, err := c.list(b, lines, i, base, len(listRe.FindStringSubmatch(line)[1]), "")
 			if err != nil {
 				return err
 			}
@@ -223,7 +235,194 @@ func startsBlock(lines []string, j int) bool {
 	l := lines[j]
 	t := strings.TrimSpace(l)
 	return fenceOpenRe.MatchString(t) || headingRe.MatchString(l) || ruleRe.MatchString(t) ||
-		strings.HasPrefix(t, ">") || listRe.MatchString(l)
+		strings.HasPrefix(t, ">") || listRe.MatchString(l) || strings.HasPrefix(t, ":::") || tabRe.MatchString(t)
+}
+
+// scanner walks trimmed lines and tracks code fences and nested ::: blocks,
+// so a ::: inside a fence is text and a nested block's closer is not ours.
+type scanner struct {
+	fence     string
+	fenceLine int
+	depth     int
+}
+
+// feed consumes the trimmed line t (index j). closes reports a bare ::: that
+// closes the block being scanned; top reports a plain line outside any fence
+// or nested block.
+func (s *scanner) feed(t string, j int) (closes, top bool) {
+	if s.fence != "" {
+		if t == s.fence {
+			s.fence = ""
+		}
+		return false, false
+	}
+	if m := fenceOpenRe.FindStringSubmatch(t); m != nil {
+		s.fence, s.fenceLine = m[1], j
+		return false, false
+	}
+	if strings.HasPrefix(t, ":::") {
+		if t != ":::" {
+			s.depth++
+		} else if s.depth == 0 {
+			return true, false
+		} else {
+			s.depth--
+		}
+		return false, false
+	}
+	return false, s.depth == 0
+}
+
+// containerEnd returns the index of the ::: line that closes the block opened
+// at lines[start].
+func containerEnd(lines []string, start, base int) (int, error) {
+	var s scanner
+	for j := start + 1; j < len(lines); j++ {
+		if closes, _ := s.feed(strings.TrimSpace(lines[j]), j); closes {
+			return j, nil
+		}
+	}
+	if s.fence != "" {
+		return 0, lineErr(base+s.fenceLine+1, "code fence is never closed")
+	}
+	name := openerRe.FindStringSubmatch(strings.TrimSpace(lines[start]))[1]
+	return 0, lineErr(base+start+1, "::: %s is never closed", name)
+}
+
+// container renders the ::: block opened at lines[start] and returns the index
+// after its closing line.
+func (c *converter) container(b *strings.Builder, lines []string, start, base int) (int, error) {
+	n := base + start + 1
+	m := openerRe.FindStringSubmatch(strings.TrimSpace(lines[start]))
+	name, rest := m[1], m[2]
+	if name == "" && rest == "" {
+		return 0, lineErr(n, "stray ::: with no open block")
+	}
+	if name != "details" && name != "steps" && name != "tabs" {
+		return 0, lineErr(n, "unknown block %q (use steps, tabs or details)", name)
+	}
+	if c.open[name] {
+		return 0, lineErr(n, "a ::: %s block cannot sit inside another ::: %s block", name, name)
+	}
+	end, err := containerEnd(lines, start, base)
+	if err != nil {
+		return 0, err
+	}
+	body, bodyBase := lines[start+1:end], base+start+1
+	c.open[name] = true
+	defer delete(c.open, name)
+	if name != "details" && rest != "" {
+		return 0, lineErr(n, "::: %s takes no text after the name", name)
+	}
+	switch name {
+	case "tabs":
+		err = c.tabs(b, body, bodyBase, n)
+	case "steps":
+		err = c.steps(b, body, bodyBase, n)
+	case "details":
+		err = c.details(b, rest, body, bodyBase, n)
+	}
+	if err != nil {
+		return 0, err
+	}
+	return end + 1, nil
+}
+
+func (c *converter) steps(b *strings.Builder, body []string, bodyBase, n int) error {
+	const msg = "::: steps must hold exactly one numbered list"
+	k := 0
+	for k < len(body) && strings.TrimSpace(body[k]) == "" {
+		k++
+	}
+	if k == len(body) {
+		return lineErr(n, "::: steps has no body")
+	}
+	m := listRe.FindStringSubmatch(body[k])
+	if m == nil || len(m[1]) != 0 || m[2][0] < '0' || m[2][0] > '9' {
+		return lineErr(bodyBase+k+1, msg)
+	}
+	next, err := c.list(b, body, k, bodyBase, 0, "hm-steps")
+	if err != nil {
+		return err
+	}
+	for ; next < len(body); next++ {
+		if strings.TrimSpace(body[next]) != "" {
+			return lineErr(bodyBase+next+1, msg)
+		}
+	}
+	return nil
+}
+
+const (
+	minTabs = 2
+	maxTabs = 6
+)
+
+func (c *converter) tabs(b *strings.Builder, body []string, bodyBase, n int) error {
+	var starts []int
+	var s scanner
+	for j, l := range body {
+		t := strings.TrimSpace(l)
+		_, top := s.feed(t, j)
+		switch {
+		case top && tabRe.MatchString(t):
+			starts = append(starts, j)
+		case len(starts) == 0 && t != "":
+			return lineErr(bodyBase+j+1, "::: tabs content must sit under an @tab line")
+		}
+	}
+	if len(starts) < minTabs || len(starts) > maxTabs {
+		return lineErr(n, "::: tabs needs %d to %d @tab sections, found %d", minTabs, maxTabs, len(starts))
+	}
+	b.WriteString("<div class=\"hm-tabs\">\n")
+	for i, st := range starts {
+		end := len(body)
+		if i+1 < len(starts) {
+			end = starts[i+1]
+		}
+		ln := bodyBase + st + 1
+		label := strings.TrimSpace(tabRe.FindStringSubmatch(strings.TrimSpace(body[st]))[1])
+		if label == "" {
+			return lineErr(ln, "@tab needs a label")
+		}
+		if blank(body[st+1 : end]) {
+			return lineErr(ln, "@tab %q has no content", label)
+		}
+		html, err := c.inline(label, ln)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(b, "<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">%s</p>\n", html)
+		if err := c.blocks(b, body[st+1:end], bodyBase+st+1); err != nil {
+			return err
+		}
+		b.WriteString("</div>\n")
+	}
+	b.WriteString("</div>\n")
+	return nil
+}
+
+func (c *converter) details(b *strings.Builder, summary string, body []string, bodyBase, n int) error {
+	if summary == "" {
+		return lineErr(n, "::: details needs a summary after the name")
+	}
+	if blank(body) {
+		return lineErr(n, "::: details has no body")
+	}
+	s, err := c.inline(summary, n)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(b, "<details class=\"hm-details\">\n<summary>%s</summary>\n", s)
+	if err := c.blocks(b, body, bodyBase); err != nil {
+		return err
+	}
+	b.WriteString("</details>\n")
+	return nil
+}
+
+func blank(lines []string) bool {
+	return strings.TrimSpace(strings.Join(lines, "")) == ""
 }
 
 // dedent removes up to col leading spaces from every line.
@@ -243,15 +442,20 @@ func dedent(lines []string, col int) []string {
 // indent and returns the index of the first line after it. Each item's body is
 // every following line indented deeper than the marker (plus the blank lines
 // between them), dedented to the item's content column and rendered with the
-// normal block renderer, so any block can appear inside an item.
-func (c *converter) list(b *strings.Builder, lines []string, start, base, indent int) (int, error) {
+// normal block renderer, so any block can appear inside an item. class, when
+// set, goes on the list tag.
+func (c *converter) list(b *strings.Builder, lines []string, start, base, indent int, class string) (int, error) {
 	first := listRe.FindStringSubmatch(lines[start])
 	ordered := first[2][0] >= '0' && first[2][0] <= '9'
 	tag := "ul"
 	if ordered {
 		tag = "ol"
 	}
-	fmt.Fprintf(b, "<%s>\n", tag)
+	if class != "" {
+		fmt.Fprintf(b, "<%s class=%q>\n", tag, class)
+	} else {
+		fmt.Fprintf(b, "<%s>\n", tag)
+	}
 	j := start
 	for j < len(lines) {
 		l := lines[j]

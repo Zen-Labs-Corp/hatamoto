@@ -175,7 +175,9 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 		"strong", "em", "b", "i", "u", "s",
 		"blockquote", "code", "pre",
 		"figure", "figcaption",
+		"details", "summary",
 	)
+	p.AllowAttrs("open").OnElements("details")
 	p.AllowLists()
 	p.AllowTables()
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -276,5 +277,132 @@ func TestConvertListItemBlocks(t *testing.T) {
 		if _, err := Convert(in, link); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+func TestConvertDetails(t *testing.T) {
+	t.Parallel()
+	got := conv(t, "::: details If it fails: `x` & b < c?\nChange `a`.\n\n```\n:::\n```\n:::\n\nafter")
+	want := "<details class=\"hm-details\">\n<summary>If it fails: <code>x</code> &amp; b &lt; c?</summary>\n<p>Change <code>a</code>.</p>\n<pre><code>:::</code></pre>\n</details>\n<p>after</p>\n"
+	if got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestConvertContainerErrors(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct{ in, want string }{
+		"unclosed":         {"a\n\n::: details S\nbody", "line 3: ::: details is never closed"},
+		"unclosed fence":   {"::: details S\n```\n:::\n", "line 2: code fence is never closed"},
+		"unknown":          {"x\n::: warn\nb\n:::", "line 2: unknown block"},
+		"stray closer":     {"a\n\n:::", "line 3: stray :::"},
+		"no summary":       {"::: details\nb\n:::", "line 1: ::: details needs a summary"},
+		"empty body":       {"::: details S\n\n:::", "line 1: ::: details has no body"},
+		"nested same":      {"::: details A\nx\n\n::: details B\ny\n:::\n:::", "line 4: a ::: details block cannot sit inside"},
+		"error in body":    {"::: details A\nfine\n\n# h1\n:::", "line 4: h1 is not allowed"},
+		"error in summary": {"::: details a <b>\nx\n:::", "line 1:"},
+	}
+	for name, tc := range cases {
+		_, err := Convert(tc.in, linkTo)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+func TestConvertSteps(t *testing.T) {
+	t.Parallel()
+	in := "::: steps\n1. **One**\n\n   Text.\n\n2. Two\n\n   ```bash\n   a\n   :::\n   ```\n\n   ::: details More\n   Inside.\n   :::\n:::\n"
+	want := "<ol class=\"hm-steps\">\n<li><strong>One</strong>\n<p>Text.</p></li>\n<li>Two\n<pre><code class=\"language-bash\">a\n:::</code></pre>\n<details class=\"hm-details\">\n<summary>More</summary>\n<p>Inside.</p>\n</details></li>\n</ol>\n"
+	if got := conv(t, in); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestConvertStepsErrors(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct{ in, want string }{
+		"bullets":      {"::: steps\n- a\n:::", "line 2: ::: steps must hold exactly one numbered list"},
+		"paragraph":    {"::: steps\nhello\n:::", "line 2: ::: steps must hold"},
+		"trailing":     {"x\n::: steps\n1. a\n\ntail\n:::", "line 5: ::: steps must hold"},
+		"two lists":    {"::: steps\n1. a\n\n- b\n:::", "line 4: ::: steps must hold"},
+		"empty":        {"::: steps\n\n:::", "line 1: ::: steps has no body"},
+		"text":         {"::: steps now\n1. a\n:::", "line 1: ::: steps takes no text"},
+		"nested same":  {"::: steps\n1. a\n\n   ::: steps\n   1. b\n   :::\n:::", "line 4: a ::: steps block cannot sit inside"},
+		"error inside": {"::: steps\n1. a\n\n   # h\n:::", "line 4: h1 is not allowed"},
+	}
+	for name, tc := range cases {
+		_, err := Convert(tc.in, linkTo)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+func TestConvertTabs(t *testing.T) {
+	t.Parallel()
+	in := "::: tabs\n@tab One `a`\nFirst.\n\n```\n@tab\n:::\n```\n\n@tab Two\n::: details Inner\nx\n:::\n\n@tab Three\n1. a\n:::\n"
+	want := "<div class=\"hm-tabs\">\n" +
+		"<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">One <code>a</code></p>\n<p>First.</p>\n<pre><code>@tab\n:::</code></pre>\n</div>\n" +
+		"<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">Two</p>\n<details class=\"hm-details\">\n<summary>Inner</summary>\n<p>x</p>\n</details>\n</div>\n" +
+		"<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">Three</p>\n<ol>\n<li>a</li>\n</ol>\n</div>\n</div>\n"
+	if got := conv(t, in); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+	for _, bad := range []string{"id=", "role=", "aria-", "data-", "<button"} {
+		if strings.Contains(conv(t, in), bad) {
+			t.Errorf("output holds %q", bad)
+		}
+	}
+}
+
+func TestConvertTabsInsideSteps(t *testing.T) {
+	t.Parallel()
+	out := conv(t, "::: steps\n1. Pick\n\n   ::: tabs\n   @tab A\n   a\n   @tab B\n   b\n   :::\n:::\n")
+	if !strings.Contains(out, "<li>Pick\n<div class=\"hm-tabs\">") {
+		t.Fatalf("tabs not inside the step: %s", out)
+	}
+}
+
+func TestConvertTabsErrors(t *testing.T) {
+	t.Parallel()
+	seven := "::: tabs\n"
+	for _, l := range "abcdefg" {
+		seven += "@tab " + string(l) + "\nx\n"
+	}
+	cases := map[string]struct{ in, want string }{
+		"one tab":       {"x\n::: tabs\n@tab A\nx\n:::", "line 2: ::: tabs needs 2 to 6 @tab sections, found 1"},
+		"no tab":        {"::: tabs\nhello\n:::", "line 2: ::: tabs content must sit under an @tab"},
+		"seven tabs":    {seven + ":::", "line 1: ::: tabs needs 2 to 6"},
+		"outside":       {"a\n\n@tab A\nb", "line 3: @tab is only allowed"},
+		"empty label":   {"::: tabs\n@tab A\nx\n@tab\ny\n:::", "line 4: @tab needs a label"},
+		"empty panel":   {"::: tabs\n@tab A\nx\n@tab B\n\n:::", "line 4: @tab \"B\" has no content"},
+		"text":          {"::: tabs now\n@tab A\nx\n@tab B\ny\n:::", "line 1: ::: tabs takes no text"},
+		"nested same":   {"::: tabs\n@tab A\n::: tabs\n@tab B\nx\n@tab C\ny\n:::\n@tab D\nz\n:::", "line 3: a ::: tabs block cannot"},
+		"unclosed":      {"::: tabs\n@tab A\nx\n@tab B\ny", "line 1: ::: tabs is never closed"},
+		"body error":    {"::: tabs\n@tab A\nx\n@tab B\ny\n\n# h\n:::", "line 7: h1 is not allowed"},
+		"nested at tab": {"::: tabs\n@tab A\nx\n::: details D\n@tab B\n:::\n@tab C\ny\n:::", "line 5: @tab is only allowed"},
+	}
+	for name, tc := range cases {
+		_, err := Convert(tc.in, linkTo)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+// The same fixture backs the core sanitiser test: what the converter writes is
+// what the rich-text policy keeps, byte for byte.
+func TestConvertDocsBlocksFixture(t *testing.T) {
+	t.Parallel()
+	md := "::: steps\n1. **Save this file as `compose.yml`**\n\n   Put it in an empty folder.\n\n2. **Start it**\n\n   ```bash\n   docker compose up -d\n   ```\n:::\n\n" +
+		"::: tabs\n@tab On my computer (Docker)\nThis page.\n@tab On a Linux server\nStart with [Install the binary](install-binary.md).\n:::\n\n" +
+		"::: details If something went wrong: port 8090 is in use\nChange `\"8090:8090\"` to `\"8091:8090\"`.\n:::\n"
+	want, err := os.ReadFile("../../internal/entity/testdata/docs-blocks.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := conv(t, md); got != string(want) {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }

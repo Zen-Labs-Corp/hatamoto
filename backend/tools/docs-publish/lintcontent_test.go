@@ -129,3 +129,17 @@ func TestRunLintReportsCalloutBodyLine(t *testing.T) {
 		t.Fatal(errb.String())
 	}
 }
+
+func TestRunLintReportsTabPanelLine(t *testing.T) {
+	t.Parallel()
+	files := baseFiles()
+	// The appended blank is body line 5: opener 6, "@tab A" 7, "x" 8, "@tab B" 9, "# h" 10.
+	files["a/one.md"] = goodFM + "\n::: tabs\n@tab A\nx\n@tab B\n# h\n:::\n"
+	var out, errb strings.Builder
+	if code := run([]string{"--lint", "--root", site(t, files)}, env(nil), &out, &errb); code != exitFail {
+		t.Fatalf("code %d, want %d: %s", code, exitFail, errb.String())
+	}
+	if !strings.Contains(errb.String(), "one.md: line 10: h1 is not allowed") {
+		t.Fatal(errb.String())
+	}
+}

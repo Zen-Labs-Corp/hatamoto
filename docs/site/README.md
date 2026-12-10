@@ -79,8 +79,8 @@ The body starts at `##`. An h1 in the body is an error. The converter accepts
 headings `##` to `####`, paragraphs, bullet and numbered lists (nested by
 indentation; a fenced code block or table indented under an item stays inside
 it and the list stays one list), fenced code with an optional language, inline code, bold, italic,
-links, images with an https or relative source, blockquotes, callouts, pipe
-tables and rules. Raw HTML, indented code blocks and unknown link schemes are
+links, images with an https or relative source, blockquotes, callouts, the
+`steps`, `tabs` and `details` blocks, pipe tables and rules. Raw HTML, indented code blocks and unknown link schemes are
 errors with a line number. Links to other pages are relative `.md` paths, for example
 `[Layouts](../themes/layout.md#template-hierarchy)`; the tool rewrites them to site paths.
 
@@ -94,6 +94,37 @@ and the content; the modifier is `note`, `tip`, `warning` or `danger`, and
 carry a title: the info string `lang title="file.ext"` or just `title="..."`
 (1 to 120 characters, no quotes inside) renders a
 `<figure class="hm-code">` with a `hm-code__title` caption above the code.
+
+Three container blocks open with `:::` and a name and close with a line that is
+only `:::`. A `:::` inside a fenced code block is code, not a closer. Blocks of
+different types nest (a details box in a tab, tabs in a step); a block never
+nests in its own type.
+
+- `::: steps` holds exactly one numbered list and renders it as
+  `<ol class="hm-steps">`. Item bodies may hold paragraphs, code and other blocks.
+- `::: tabs` holds 2 to 6 sections, each starting with an `@tab Label` line. It
+  renders one `<div class="hm-tabs__panel">` per section, with the label in a
+  `hm-tabs__label` paragraph above the content. The theme turns the panels into
+  a tab bar; without script every panel shows in turn.
+- `::: details Summary text` renders a collapsible `<details class="hm-details">`
+  with the text after the name as its summary. It needs a summary and a body.
+
+````text
+::: tabs
+@tab On my computer (Docker)
+Open the page in your browser.
+@tab On a Linux server
+Follow [Install the binary](install-binary.md).
+:::
+
+::: details If something went wrong: port 8090 is in use
+Change `"8090:8090"` to `"8091:8090"`.
+:::
+````
+
+Text after `::: steps` or `::: tabs`, an unclosed block, an unknown block name,
+an `@tab` outside tabs, an empty label, panel or body, and a stray `:::` are
+errors with a line number.
 
 Converter errors give line numbers counted from the first line after the front
 matter (the body line). Front-matter and style lint messages give file lines.
