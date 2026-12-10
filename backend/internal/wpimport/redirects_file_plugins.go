@@ -227,7 +227,8 @@ func phpSerializedSources(s string) ([]map[string]string, bool) {
 	if !ok {
 		return nil, false
 	}
-	out := make([]map[string]string, 0, n)
+	// No capacity from n: it is untrusted and the loop fails on missing input.
+	var out []map[string]string
 	for i := 0; i < n; i++ {
 		if !d.lit("i:" + strconv.Itoa(i) + ";") {
 			return nil, false
@@ -306,7 +307,7 @@ func (d *phpDecoder) stringMap() (map[string]string, bool) {
 	if !ok {
 		return nil, false
 	}
-	m := make(map[string]string, n)
+	m := map[string]string{}
 	for i := 0; i < n; i++ {
 		k, ok := d.str()
 		if !ok {

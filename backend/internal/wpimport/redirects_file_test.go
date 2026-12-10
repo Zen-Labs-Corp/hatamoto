@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -280,5 +281,32 @@ func TestRedirectsFileTooLarge(t *testing.T) {
 	big := "source,target\n" + strings.Repeat("a", MaxRedirectsFileBytes)
 	if _, err := ParseRedirectsFile(strings.NewReader(big)); !errors.Is(err, ErrRedirectsFileFormat) || !strings.Contains(err.Error(), "1 MiB") {
 		t.Errorf("oversize: %v", err)
+	}
+}
+
+// A declared PHP array count is untrusted: it must not size an allocation.
+func TestPHPSerializedHugeCountsDoNotAllocate(t *testing.T) {
+	for _, s := range []string{
+		`a:1:{i:0;a:999999999:{}`,
+		`a:999999999:{`,
+		`a:999999999:{i:0;a:0:{}}`,
+	} {
+		var ms []map[string]string
+		var ok bool
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		ms, ok = phpSerializedSources(s)
+		runtime.ReadMemStats(&after)
+		if ok || ms != nil {
+			t.Errorf("%q decoded: %v %v", s, ms, ok)
+		}
+		if n := after.TotalAlloc - before.TotalAlloc; n > 1<<20 {
+			t.Errorf("%q allocated %d bytes", s, n)
+		}
+	}
+	data := []byte(`{"redirections":[{"sources":"a:1:{i:0;a:999999999:{"}]}`)
+	got, err := ParseRedirectsFile(strings.NewReader(string(data)))
+	if err != nil || len(got.Rules) != 0 || got.UnknownShape != 1 {
+		t.Errorf("huge count: rules=%v unknown=%d err=%v", got, got.UnknownShape, err)
 	}
 }
