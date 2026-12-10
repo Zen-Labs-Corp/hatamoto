@@ -47,6 +47,19 @@ func TestMarkRenderedTitles(t *testing.T) {
 	}
 }
 
+func TestMarkRenderedTitlesCommonSiteName(t *testing.T) {
+	t.Parallel()
+	d := &Dump{Site: Site{Title: "News"}, Items: []Item{
+		{SEO: SEO{Title: "Latest News"}}, {SEO: SEO{Title: "Latest | News"}}, {SEO: SEO{Title: "News - Latest"}}, {SEO: SEO{Title: "News"}},
+	}}
+	markRenderedTitles(d)
+	for i, want := range []bool{true, false, false, false} {
+		if got := d.Items[i].SEO.TitleExact; got != want {
+			t.Errorf("item %d (%q): exact = %v, want %v", i, d.Items[i].SEO.Title, got, want)
+		}
+	}
+}
+
 func TestPutSEOTitle(t *testing.T) {
 	t.Parallel()
 	a := map[string]any{}
