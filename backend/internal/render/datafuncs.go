@@ -153,7 +153,9 @@ func query(ds DataSource, args map[string]any) QueryResult {
 	if n := toInt(args["limit"]); n > 0 {
 		q.Limit = min(n, MaxQueryLimit)
 	}
-	if _, has := args["ref_to"]; has || args["ref"] != nil {
+	_, hasTo := args["ref_to"]
+	_, hasRef := args["ref"]
+	if hasTo || hasRef {
 		key, to := strings.TrimSpace(toStr(args["ref"])), strings.TrimSpace(toStr(args["ref_to"]))
 		if key == "" || to == "" {
 			return QueryResult{Page: 1, Pages: 1, Limit: q.Limit}

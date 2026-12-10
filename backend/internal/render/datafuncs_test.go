@@ -331,6 +331,8 @@ func TestQueryFuncRefFilter(t *testing.T) {
 		"empty ref_to": `{{query (dict "schema" "ep" "ref" "guests" "ref_to" "")}}`,
 		"no ref":       `{{query (dict "schema" "ep" "ref_to" "x")}}`,
 		"ref alone":    `{{query (dict "schema" "ep" "ref" "guests")}}`,
+		"nil ref":      `{{query (dict "schema" "ep" "ref" .Nil)}}`,
+		"nil ref only": `{{query (dict "schema" "ep" "ref" .Nil "ref_to" "x")}}`,
 	} {
 		*spy = spyData{}
 		execFuncs(t, spy, src, map[string]any{"Nil": nil})
