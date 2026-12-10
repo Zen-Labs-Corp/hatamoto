@@ -325,8 +325,10 @@ const audioMinRate = 128 << 10
 
 // newAudioClient returns a safefetch client for audio. The default 30 s limit
 // covers the whole body, which is too short for a file near the size limit, so
-// the timeout scales with it. The size limit still applies while streaming.
+// the timeout scales with it (5 minutes to 1 hour); waiting for response
+// headers stays at 30 s. The size limit still applies while streaming.
 func newAudioClient(allowPrivate bool, limit int64) *http.Client {
 	timeout := time.Duration(limit/audioMinRate) * time.Second
-	return safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: allowPrivate, Timeout: max(timeout, 5*time.Minute)})
+	timeout = min(max(timeout, 5*time.Minute), time.Hour)
+	return safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: allowPrivate, Timeout: timeout, HeaderTimeout: 30 * time.Second})
 }

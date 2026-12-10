@@ -78,4 +78,11 @@ func TestNewAudioClientOutlastsTheImageTimeout(t *testing.T) {
 	if large <= small {
 		t.Errorf("timeout does not scale with the limit: %v vs %v", small, large)
 	}
+	if huge := newAudioClient(false, 1<<40).Timeout; huge != time.Hour {
+		t.Errorf("timeout = %v, want it capped at 1h", huge)
+	}
+	c := newAudioClient(false, 50<<20)
+	if got := c.Transport.(*http.Transport).ResponseHeaderTimeout; got != 30*time.Second {
+		t.Errorf("response header timeout = %v, want 30s", got)
+	}
 }
