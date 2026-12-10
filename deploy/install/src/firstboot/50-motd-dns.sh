@@ -238,11 +238,17 @@ install_dns_switch() {
   fb_valid_domain "$FB_PENDING_DOMAIN" || die "not a valid host name: $FB_PENDING_DOMAIN"
   fb_valid_ip "$FB_IP" || die "not an IPv4 address: $FB_IP"
   ids_state="$(dest "$STATE_DIR")"
-  ids_unit="$(dest /etc/systemd/system)"
   install -d -m 0700 "$ids_state"
-  mkdir -p "$ids_unit" "$(dest "$LIB_DIR")"
   printf '%s %s %s %s\n' "$FB_PENDING_DOMAIN" "$FB_IP" "$IN_TLS" "${IN_EMAIL:--}" > "$ids_state/dns-pending"
   rm -f "$ids_state/$DNS_BACKOFF"
+  dns_switch_write
+}
+
+# dns_switch_write writes the DNS-switch script, service and timer and starts the timer;
+# dns-pending and the certbot backoff file are left as they are.
+dns_switch_write() {
+  dsw_unit="$(dest /etc/systemd/system)"
+  mkdir -p "$dsw_unit" "$(dest "$LIB_DIR")"
 
   cat > "$(dest "$LIB_DIR/dns-switch.sh")" <<'HM_SWITCH'
 #!/bin/sh
@@ -285,7 +291,7 @@ log "the site now answers on $domain"
 HM_SWITCH
   chmod 0755 "$(dest "$LIB_DIR/dns-switch.sh")"
 
-  cat > "$ids_unit/$DNS_UNIT.service" <<HM_SERVICE
+  cat > "$dsw_unit/$DNS_UNIT.service" <<HM_SERVICE
 [Unit]
 Description=Move the Hatamoto site to its domain once DNS points here
 After=network-online.target
@@ -294,7 +300,7 @@ After=network-online.target
 Type=oneshot
 ExecStart=/bin/sh $LIB_DIR/dns-switch.sh
 HM_SERVICE
-  cat > "$ids_unit/$DNS_UNIT.timer" <<'HM_TIMER'
+  cat > "$dsw_unit/$DNS_UNIT.timer" <<'HM_TIMER'
 [Unit]
 Description=Check whether the Hatamoto domain points here
 
