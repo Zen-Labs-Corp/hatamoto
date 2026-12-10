@@ -63,7 +63,9 @@ type Report struct {
 	Multilingual []string       `json:"multilingual,omitempty"`
 	DefaultLang  string         `json:"default_language,omitempty"`
 	Languages    map[string]int `json:"languages,omitempty"`
-	Shortcodes   map[string]int `json:"shortcodes,omitempty"`
+	Shortcodes   map[string]int `json:"shortcodes,omitempty"` // removed from bodies
+	// ShortcodesConverted counts the items per shortcode the import turns into HTML.
+	ShortcodesConverted map[string]int `json:"shortcodes_converted,omitempty"`
 	// FormsImported counts the Contact Form 7 shortcodes whose form is in the
 	// export: the run imports the form and replaces the shortcode.
 	FormsImported      int      `json:"forms_imported,omitzero"`
@@ -95,7 +97,8 @@ func Scan(d *Dump, source string) *Report {
 		Multilingual: append([]string(nil), d.Detect.Multilingual...), DefaultLang: d.Detect.DefaultLang,
 		Languages:    languageCounts(d.Items, d.Site.Language),
 		PageBuilders: append([]string(nil), d.Detect.PageBuilders...), Shortcodes: map[string]int{},
-		Warnings: append([]string(nil), d.Warnings...), CustomTypes: map[string]int{}}
+		ShortcodesConverted: map[string]int{},
+		Warnings:            append([]string(nil), d.Warnings...), CustomTypes: map[string]int{}}
 	if strings.TrimSpace(d.CustomCSS) != "" {
 		r.CustomCSS = "found (" + cssSize(d.CustomCSS) + ")"
 	} else {
@@ -169,6 +172,9 @@ func Scan(d *Dump, source string) *Report {
 		r.FormsImported += c.FormsImported
 		for _, sc := range c.Shortcodes {
 			r.Shortcodes[sc]++
+		}
+		for _, sc := range c.ShortcodesConverted {
+			r.ShortcodesConverted[sc]++
 		}
 		for _, f := range c.Forms {
 			forms = appendUnique(forms, f)
@@ -325,13 +331,15 @@ func (r *Report) Summary() string {
 	}
 	list("Multilingual", r.Multilingual)
 	list("Unsupported plugins", r.UnsupportedPlugins)
-	if len(r.Shortcodes) > 0 {
+	counts := func(label string, m map[string]int) {
 		var parts []string
-		for _, k := range sortedKeys(r.Shortcodes) {
-			parts = append(parts, fmt.Sprintf("[%s] x%d", k, r.Shortcodes[k]))
+		for _, k := range sortedKeys(m) {
+			parts = append(parts, fmt.Sprintf("[%s] x%d", k, m[k]))
 		}
-		list("Shortcodes (removed)", parts)
+		list(label, parts)
 	}
+	counts("Shortcodes (converted)", r.ShortcodesConverted)
+	counts("Shortcodes (removed)", r.Shortcodes)
 	fmt.Fprintf(&b, "Embeds kept: %d\n", r.Embeds)
 	if r.CustomCSS != "" {
 		fmt.Fprintf(&b, "Custom CSS: %s\n", r.CustomCSS)

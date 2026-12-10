@@ -136,6 +136,9 @@ type Result struct {
 	Divi *DiviResult `json:"divi,omitempty"`
 	// Builders is what the page-builder layouts became; nil when no page had one.
 	Builders *BuilderResult `json:"builders,omitempty"`
+	// MenuReport is where each imported menu went and what was left out of it;
+	// nil when the source had no menus (and for runs stored before it existed).
+	MenuReport *MenuResult `json:"menu_report,omitempty"`
 	// RunNumber counts the runs of this source that are not plain scans, up to
 	// and including this one.
 	RunNumber int `json:"run_number,omitzero"`

@@ -181,6 +181,9 @@ type MenuItem struct {
 	ObjectID string // item id, or "taxonomy:slug" for terms
 	NewTab   bool
 	Order    int
+	// Layout is the mega-menu layout kind of an item that is structure, not a
+	// link (a QuadMenu "column" or "widget"); "" for a normal item.
+	Layout string
 }
 
 // Detection is what the scan found about the old site's plugins.

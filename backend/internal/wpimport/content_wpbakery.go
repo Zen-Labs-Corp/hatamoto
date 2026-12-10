@@ -208,11 +208,20 @@ func vcAttrs(span string) map[string]string {
 	return out
 }
 
+// vcConvertedLeaf are the leaf tags wpbakery() turns into HTML, or drops as
+// layout (vc_empty_space, vc_icon); keep in step with its switch. Their closing
+// tags are dropped silently, never "removed".
+var vcConvertedLeaf = map[string]bool{
+	"vc_custom_heading": true, "vc_btn": true, "vc_single_image": true, "vc_separator": true,
+	"vc_text_separator": true, "vc_empty_space": true, "vc_icon": true, "vc_gmaps": true, "vc_raw_html": true,
+}
+
 // wpbakery rewrites the vc_* shortcodes of s into plain HTML in reading order.
 // Layout (rows, columns, spacing, icons) is dropped, content (headings, images,
 // buttons, separators) is converted. Tags it cannot convert are removed and
 // their names added to removed, so the scan can tell them from converted ones.
 func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool) string {
+	converted := map[string]bool{}
 	locs := vcTagRe().FindAllStringSubmatchIndex(s, maxVCTags+1)
 	tooMany := len(locs) > maxVCTags
 	if tooMany {
@@ -280,6 +289,7 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 				rawTotal += len(dec)
 				b.WriteString("\n\n" + dec + "\n\n")
 				res.WPBakery++
+				converted[name] = true
 			}
 		case name == "vc_raw_js" && !closing:
 			removed[name] = true
@@ -289,6 +299,7 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 			if link, ok := vcMapsLink(vcAttrs(span)["link"]); ok {
 				b.WriteString("\n\n<p><a href=\"" + html.EscapeString(link) + "\">View on Google Maps</a></p>\n\n")
 				res.WPBakery++
+				converted[name] = true
 			} else {
 				res.Dropped = append(res.Dropped, "Google Maps (unrecognised link)")
 			}
@@ -318,21 +329,27 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 			stack = append(stack, name)
 			res.WPBakery++
 		case closing:
-			removed[name] = true
+			if !vcConvertedLeaf[name] {
+				removed[name] = true
+			}
 		case name == "vc_empty_space" || name == "vc_icon":
-			res.WPBakery++
+			res.WPBakery++ // dropped layout: neither converted nor removed
 		case name == "vc_separator" || (name == "vc_text_separator" && vcText(vcAttrs(span), "title") == ""):
 			b.WriteString("\n\n<hr>\n\n")
 			res.WPBakery++
+			converted[name] = true
 		case name == "vc_text_separator":
 			b.WriteString("\n\n<h3>" + html.EscapeString(vcText(vcAttrs(span), "title")) + "</h3>\n\n")
 			res.WPBakery++
+			converted[name] = true
 		case name == "vc_custom_heading":
 			b.WriteString(vcHeading(vcAttrs(span)))
 			res.WPBakery++
+			converted[name] = true
 		case name == "vc_btn":
 			b.WriteString(vcButton(vcAttrs(span)))
 			res.WPBakery++
+			converted[name] = true
 		case name == "vc_single_image":
 			img, miss := vcImage(vcAttrs(span), o)
 			b.WriteString(img)
@@ -340,6 +357,7 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 				missing = append(missing, miss)
 			}
 			res.WPBakery++
+			converted[name] = true
 		default:
 			removed[name] = true
 		}
@@ -350,6 +368,10 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 		rest = vcTagRe().ReplaceAllString(rest, "")
 	}
 	b.WriteString(rest)
+	for k := range converted {
+		res.ShortcodesConverted = append(res.ShortcodesConverted, k)
+	}
+	sort.Strings(res.ShortcodesConverted)
 	sort.Strings(missing)
 	for i, id := range missing {
 		if i == 0 || id != missing[i-1] {

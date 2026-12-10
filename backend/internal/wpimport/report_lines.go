@@ -61,7 +61,7 @@ func plural(n int, one, many string) string {
 // ReportSections returns the ACF, forms and page builder sections of a
 // result; nil when it has none, as for runs stored before they were imported.
 func ReportSections(r *Result) []ReportSection {
-	if r == nil || (r.ACF == nil && r.Forms == nil && r.Divi == nil && r.Builders == nil) {
+	if r == nil || (r.ACF == nil && r.Forms == nil && r.Divi == nil && r.Builders == nil && r.MenuReport == nil) {
 		return nil
 	}
 	var out []ReportSection
@@ -76,6 +76,9 @@ func ReportSections(r *Result) []ReportSection {
 	}
 	if r.Builders != nil {
 		out = append(out, builderSection(r.Builders))
+	}
+	if r.MenuReport != nil {
+		out = append(out, menuSection(r.MenuReport))
 	}
 	return out
 }
@@ -275,7 +278,7 @@ func WriteReportText(w io.Writer, r *Result) {
 	if secs == nil {
 		return
 	}
-	if r.ACF != nil || r.Forms != nil || r.Divi != nil || r.Builders != nil {
+	if r.ACF != nil || r.Forms != nil || r.Divi != nil || r.Builders != nil || r.MenuReport != nil {
 		fmt.Fprintf(w, "  %-*s%s\n", reportTitleWidth-2, "WordPress import report", Headline(r))
 	}
 	for _, s := range secs {

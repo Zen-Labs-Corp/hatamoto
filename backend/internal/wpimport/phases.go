@@ -481,35 +481,31 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 	return nil
 }
 
-// importMenus replaces each menu's items with the WordPress menu.
+// importMenus replaces each menu's items with the WordPress menu. Locations
+// are chosen once for all menus so a mobile menu never takes the header.
 func (r *Runner) importMenus(ctx context.Context) error {
-	for _, m := range r.dump.Menus {
-		if err := r.importMenu(ctx, m); err != nil {
+	places := menuLocations(r.dump.Menus)
+	var rep MenuResult
+	for i, m := range r.dump.Menus {
+		removed, err := r.importMenu(ctx, m, places[i].Location)
+		if err != nil {
 			r.res.Errors = append(r.res.Errors, ItemError{Kind: "menu", ID: m.ID, Title: m.Name, Err: err.Error()})
 			continue
 		}
 		r.res.Menus++
+		rep.Menus = append(rep.Menus, MenuPlacement{Name: m.Name, Location: places[i].Location, Why: places[i].Why, LayoutRemoved: removed})
+	}
+	r.res.MenuReport = nil
+	if len(rep.Menus) > 0 {
+		r.res.MenuReport = &rep
 	}
 	return nil
 }
 
-func menuLocation(m Menu) string {
-	probe := strings.ToLower(m.Location + " " + m.Slug + " " + m.Name)
-	switch {
-	case strings.Contains(probe, "footer"):
-		return menu.LocationFooter
-	case strings.Contains(probe, "sidebar"):
-		return menu.LocationSidebar
-	case strings.Contains(probe, "primary"), strings.Contains(probe, "main"), strings.Contains(probe, "header"), strings.Contains(probe, "top"):
-		return menu.LocationHeader
-	}
-	return ""
-}
-
-func (r *Runner) importMenu(ctx context.Context, m Menu) error {
+func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) ([]string, error) {
 	id, ok, err := r.st.Lookup(ctx, KindMenu, m.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !ok {
 		slug := strings.Trim(cptSlugRe.ReplaceAllString(strings.ToLower(m.Slug), "-"), "-")
@@ -523,32 +519,33 @@ func (r *Runner) importMenu(ctx context.Context, m Menu) error {
 			}
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
 		id = mm.ID
 		if err := r.st.Put(ctx, r.run.ID, KindMenu, m.ID, id, ""); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	items, err := r.menuItems(ctx, m)
+	items, removed, err := r.menuItems(ctx, m)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	name := m.Name
 	fields := &menu.UpdateMenuInput{Name: &name, TakeLocation: true}
-	if loc := menuLocation(m); loc != "" {
+	if loc != "" {
 		fields.Location = &loc
 	}
 	// A location is taken from its previous holder (which keeps its items,
 	// unassigned), so there is nothing to retry without it.
 	_, err = r.d.Menus.ReplaceMenu(ctx, id, fields, items)
-	return err
+	return removed, err
 }
 
 // menuItems converts the WordPress items, each parent before its children.
-func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, error) {
+func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, []string, error) {
+	items, removed := flattenLayout(m.Items) // before menuItem's empty-URL -> "/" rule
 	byID := map[string]MenuItem{}
-	for _, it := range m.Items {
+	for _, it := range items {
 		byID[it.ID] = it
 	}
 	index := map[string]int{}
@@ -562,7 +559,7 @@ func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, err
 		parent := -1
 		if it.ParentID != "" {
 			p, ok := byID[it.ParentID]
-			if !ok || depth > 8 {
+			if !ok || depth > maxMenuDepth {
 				return false
 			}
 			if !add(p, depth+1) {
@@ -580,12 +577,12 @@ func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, err
 		out = append(out, ri)
 		return true
 	}
-	for _, it := range m.Items {
+	for _, it := range items {
 		if !add(it, 0) && !dropped[it.ID] {
 			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu %q: item %q has a broken parent and was left out", m.Name, it.Title))
 		}
 	}
-	return out, nil
+	return out, removed, nil
 }
 
 func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, bool) {

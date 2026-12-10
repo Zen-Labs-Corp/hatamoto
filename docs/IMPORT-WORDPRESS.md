@@ -84,7 +84,9 @@ sitemap), the permalink structure and whether it becomes a Hatamoto URL pattern,
 (Yoast, Rank Math, SEOPress, All in One SEO), page builders (Elementor, Divi, WPBakery, Avada, Beaver
 Builder, Bricks), forms (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable), ACF field groups, multilingual
 plugins (WPML, Polylang: every language is imported and tagged where the source says which, and the report counts the items per language), the
-other plugins found (listed as unsupported), every shortcode left in a body, and **expected fidelity**:
+other plugins found (listed as unsupported), the shortcodes converted to HTML (WPBakery headings, buttons, images, ...)
+apart from the shortcodes removed from a body (in the JSON report `shortcodes` is the removed ones and
+`shortcodes_converted` the converted ones), and **expected fidelity**:
 the share of items that import without loss, with each medium or low item and why. A WPBakery item whose only
 loss is layout is a small loss ("WPBakery: layout not kept, content converted"); with forms, other
 shortcodes, unreadable or oversized raw HTML or images missing from the library it needs a look. Elementor
@@ -111,7 +113,7 @@ counts the comments found and the pingbacks and trackbacks that will be skipped.
 | Body | `attributes.content`, sanitised by the rich-text policy |
 | SEO title, description, canonical, noindex, social image | `meta_title`, `meta_description`, `seo.canonical`, `no_index`, `og_image` |
 | Global SEO settings (title separator, home, archive and 404 titles, per-type title templates and noindex, social handle and card, verification tags, robots.txt extras, per-type sitemap exclusion, organization name, logo and profiles) | the site's SEO settings, the `post`/type schemas' sitemap setting and the site configuration. See "Global SEO settings" below. |
-| Menus | menus with nesting; pages become entity links; location from the menu name (header, footer, sidebar); the imported menu takes the location from its previous holder, which is left unassigned |
+| Menus | menus with nesting; pages become entity links; location from the menu name (header, footer, sidebar): the header goes to one menu, an exact name (Main Menu, Primary, Header, ...) before a partial one, the first in the export on a tie; a menu whose name says mobile gets no location; each location goes to one menu; the report lists every menu with its location. The imported menu takes the location from its previous holder, which is left unassigned; a menu left without a location keeps one an earlier import gave it. QuadMenu column and widget items (mega-menu layout) are left out and their links move up to the item above (WXR file only: the REST source carries no item meta, so it keeps them); other mega-menu plugins are imported as plain items |
 | Private, password-protected and draft content | drafts (listed in the report) |
 | Contact Form 7 forms (WXR file only) | Hatamoto forms with the WordPress slug (`-2`, `-3` on a clash), created before the content. Mail settings and notifications are not imported; quiz, captcha and conditional add-on tags are dropped and listed. See "ACF and Contact Form 7" below. |
 | ACF field groups and values (WXR file only) | Fields added to custom types, values written on every item. See "ACF and Contact Form 7" below. |
