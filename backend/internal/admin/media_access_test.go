@@ -151,3 +151,20 @@ func TestMediaDetailAccessKeepsLevelTheProviderDoesNotOffer(t *testing.T) {
 		}
 	}
 }
+
+func TestMediaDetailAccessUnchangedWhenTheSaveIsRefused(t *testing.T) {
+	t.Parallel()
+	store := &fakeMediaAccess{level: entity.Access{Level: entity.LevelPublic}}
+	c, log := mediaAccessRig(t, store, true)
+	path := "/admin/media/" + fid(51).String()
+	rec := c.post(path, url.Values{"alt_text": {"x"}, "_access": {"1"}, "access_level": {"members"}, "new_folder": {"bad/name"}})
+	if rec.Code != 422 {
+		t.Fatalf("code %d, want 422", rec.Code)
+	}
+	if store.level.Level != entity.LevelPublic || store.sets != 0 {
+		t.Errorf("level %q after %d sets, want public untouched", store.level.Level, store.sets)
+	}
+	if log.find(AuditMediaUpdated) != nil {
+		t.Error("audit entry for a refused save")
+	}
+}

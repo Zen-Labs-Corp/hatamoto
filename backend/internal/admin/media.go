@@ -881,7 +881,20 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "Alt text can be up to 500 characters, the caption up to 2000 and the credit up to 500.", "")
 		return
 	}
-	var newAccess entity.Access
+	in := &media.UpdateMediaInput{AltText: &alt, Caption: &caption, Credit: &credit}
+	if want, ok := chosenFolder(r); ok {
+		// Posting the file's own folder back is no move, even when the stored
+		// value is a legacy one that would not pass today's naming rules.
+		if !sameFolder(want, m.Folder) {
+			in.Folder = &want
+			// Refuse a bad folder before anything is stored.
+			if _, err := media.NormalizeFolder(want); err != nil {
+				a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", err.Error())
+				return
+			}
+		}
+	}
+	var newAccess, oldAccess entity.Access
 	accessChanged := false
 	if store := a.deps.Content.MediaAccess; store != nil {
 		cur, err := store.Get(r.Context(), m.ID)
@@ -889,6 +902,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 			a.serverError(w, r, "The file could not be saved", err)
 			return
 		}
+		oldAccess = cur
 		var msg string
 		if newAccess, accessChanged, msg = a.postedMediaAccess(r, cur); msg != "" {
 			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", "")
@@ -906,16 +920,14 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	in := &media.UpdateMediaInput{AltText: &alt, Caption: &caption, Credit: &credit}
-	if want, ok := chosenFolder(r); ok {
-		// Posting the file's own folder back is no move, even when the stored
-		// value is a legacy one that would not pass today's naming rules.
-		if !sameFolder(want, m.Folder) {
-			in.Folder = &want
-		}
-	}
 	updated, err := a.deps.Content.Media.Update(r.Context(), m.ID, in)
 	if err != nil {
+		if accessChanged {
+			// No audit entry follows, so the level must not stay changed.
+			if rbErr := a.deps.Content.MediaAccess.Set(r.Context(), m.ID, oldAccess); rbErr != nil {
+				a.logger().Error("media access rollback failed", "err", rbErr, "media", m.ID)
+			}
+		}
 		if errors.Is(err, media.ErrInvalidFolder) {
 			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", err.Error())
 			return
