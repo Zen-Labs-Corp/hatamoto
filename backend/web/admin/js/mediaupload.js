@@ -128,7 +128,7 @@ function initQueue(form) {
     if (text && now - lastPaint >= 1000) {
       lastPaint = now;
       let msg = `Sending ${handled} of ${s.total}`;
-      if (s.sending.length === 1) msg += `. ${label(s.sending[0])} ${percent(s.sending[0].loaded, s.sending[0].total)}%`;
+      if (s.sending.length === 1) msg += `. ${label(s.sending[0])}`;
       text.textContent = msg;
     }
   };

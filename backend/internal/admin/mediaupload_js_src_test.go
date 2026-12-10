@@ -36,6 +36,10 @@ func TestMediaUploadJSSource(t *testing.T) {
 			t.Errorf("mediaupload.js lacks %q", want)
 		}
 	}
+	// The live region never carries the percentage; each row's <progress> does.
+	if i := strings.Index(src, "let msg ="); i < 0 || strings.Contains(src[i:i+250], "percent(") {
+		t.Error("mediaupload.js must keep the percentage out of the live-region text")
+	}
 	for _, bad := range []string{"webkitdirectory", "hm-btn", "fetch("} {
 		if strings.Contains(src, bad) {
 			t.Errorf("mediaupload.js must not contain %q", bad)
