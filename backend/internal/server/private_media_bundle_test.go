@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"sync"
 	"testing"
@@ -281,6 +282,66 @@ func TestPrivateMediaBundleStreamLimit(t *testing.T) {
 	}
 	if len(w.s.bundleSlots) != 0 {
 		t.Errorf("%d slots still held", len(w.s.bundleSlots))
+	}
+}
+
+// deadlineWriter blocks every write until the write deadline set before it
+// passes, like a socket whose peer stopped reading. With no deadline it blocks
+// until stop is closed.
+type deadlineWriter struct {
+	*httptest.ResponseRecorder
+	mu       sync.Mutex
+	deadline time.Time
+	stop     chan struct{}
+}
+
+func (d *deadlineWriter) SetWriteDeadline(t time.Time) error {
+	d.mu.Lock()
+	d.deadline = t
+	d.mu.Unlock()
+	return nil
+}
+
+func (d *deadlineWriter) Write(p []byte) (int, error) {
+	d.mu.Lock()
+	dl := d.deadline
+	d.mu.Unlock()
+	if dl.IsZero() {
+		<-d.stop
+		return 0, io.ErrClosedPipe
+	}
+	select {
+	case <-time.After(time.Until(dl)):
+		return 0, os.ErrDeadlineExceeded
+	case <-d.stop:
+		return 0, io.ErrClosedPipe
+	}
+}
+
+// A client that stops reading must not hold a bundle slot: the stalled write
+// times out and the slot is released.
+func TestPrivateMediaBundleStalledReaderReleasesSlot(t *testing.T) {
+	w, bs, _ := newBundleWorld(t, 4)
+	old := bundleWriteIdle
+	bundleWriteIdle = 50 * time.Millisecond
+	t.Cleanup(func() { bundleWriteIdle = old })
+
+	url := w.bundleURL(t, bs.b.ID, 0)
+	dw := &deadlineWriter{ResponseRecorder: httptest.NewRecorder(), stop: make(chan struct{})}
+	t.Cleanup(func() { close(dw.stop) })
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer func() { _ = recover() }() // the handler aborts the connection
+		w.h.ServeHTTP(dw, httptest.NewRequest("GET", url, nil))
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("a stalled reader still holds the handler")
+	}
+	if n := len(w.s.bundleSlots); n != 0 {
+		t.Errorf("%d slots still held", n)
 	}
 }
 

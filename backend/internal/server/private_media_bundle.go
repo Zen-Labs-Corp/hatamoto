@@ -28,6 +28,25 @@ type bundleSource interface {
 // stream is taken.
 const bundleBusyRetry = "30"
 
+// bundleWriteIdle is how long one write to the client may block. A var so
+// tests can shorten it.
+var bundleWriteIdle = 60 * time.Second
+
+// idleDeadlineWriter pushes the write deadline forward before every write: a
+// download of any length goes on while bytes flow, a stalled one times out.
+type idleDeadlineWriter struct {
+	http.ResponseWriter
+	rc *http.ResponseController
+}
+
+func (w *idleDeadlineWriter) Write(p []byte) (int, error) {
+	// ErrNotSupported (e.g. a recorder) just means there is no deadline to move.
+	_ = w.rc.SetWriteDeadline(time.Now().Add(bundleWriteIdle))
+	return w.ResponseWriter.Write(p)
+}
+
+func (w *idleDeadlineWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
 // crcSaveTimeout bounds the write-back of CRCs computed during a stream.
 const crcSaveTimeout = 10 * time.Second
 
@@ -114,17 +133,17 @@ func (s *Server) handlePrivateMediaBundle(w http.ResponseWriter, r *http.Request
 		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 		return
 	}
-	// A part can take hours to send.
-	if err := http.NewResponseController(w).SetWriteDeadline(time.Time{}); err != nil && !errors.Is(err, http.ErrNotSupported) {
-		s.logger.Warn("private media bundle: clear write deadline", "err", err)
-	}
+	// A part can take hours to send, so there is no overall deadline; each
+	// write instead gets bundleWriteIdle, and a reader that stalls is dropped
+	// and frees its slot.
+	out := &idleDeadlineWriter{ResponseWriter: w, rc: http.NewResponseController(w)}
 
 	known := make([]bool, len(entries))
 	for i := range entries {
 		known[i] = entries[i].HasCRC
 	}
 	w.WriteHeader(status)
-	err = zipstream.WriteRange(r.Context(), w, entries, start, end,
+	err = zipstream.WriteRange(r.Context(), out, entries, start, end,
 		func(ctx context.Context, i int, off int64) (io.ReadCloser, error) {
 			return openFrom(ctx, store, bp.Entries[i].Key, off)
 		},
