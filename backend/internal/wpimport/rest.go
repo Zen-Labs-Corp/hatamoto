@@ -723,21 +723,23 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 		menu.Locations = m.Locs
 		err := s.c.Paged(ctx, "/wp/v2/menu-items", url.Values{"menus": {strconv.Itoa(m.ID)}, "orderby": {"menu_order"}, "order": {"asc"}}, s.opts.MaxCollection, func(raw jsontext.Value) error {
 			var it struct {
-				ID       int      `json:"id"`
-				Title    rendered `json:"title"`
-				URL      string   `json:"url"`
-				Parent   int      `json:"parent"`
-				Order    int      `json:"menu_order"`
-				Type     string   `json:"type"`
-				Object   string   `json:"object"`
-				ObjectID int      `json:"object_id"`
-				Target   string   `json:"target"`
+				ID       int            `json:"id"`
+				Title    rendered       `json:"title"`
+				URL      string         `json:"url"`
+				Parent   int            `json:"parent"`
+				Order    int            `json:"menu_order"`
+				Type     string         `json:"type"`
+				Object   string         `json:"object"`
+				ObjectID int            `json:"object_id"`
+				Target   string         `json:"target"`
+				Meta     jsontext.Value `json:"meta"`
 			}
 			if err := jsonx.Unmarshal(raw, &it, remoteOpts); err != nil {
 				return err
 			}
 			mi := MenuItem{ID: strconv.Itoa(it.ID), Title: html.UnescapeString(it.Title.Rendered), URL: it.URL, Type: it.Type, Object: it.Object,
 				ObjectID: strconv.Itoa(it.ObjectID), NewTab: it.Target == "_blank", Order: it.Order}
+			mi.Layout, mi.Mega, mi.MegaUnread = megaMenuItem(menuItemMeta(it.Meta))
 			if it.Parent != 0 {
 				mi.ParentID = strconv.Itoa(it.Parent)
 			}
@@ -750,6 +752,24 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 		}
 		d.Menus = append(d.Menus, menu)
 	}
+}
+
+// menuItemMeta returns the mega-menu plugin meta a REST menu item exposes. WordPress
+// shows only registered meta, so this is usually empty (and an unregistered
+// item sends [] instead of an object); a value that is not a string is ignored.
+func menuItemMeta(raw jsontext.Value) map[string]string {
+	var all map[string]jsontext.Value
+	if len(raw) == 0 || raw[0] != '{' || jsonx.Unmarshal(raw, &all, remoteOpts) != nil {
+		return nil
+	}
+	out := map[string]string{}
+	for _, k := range []string{metaMMM, metaUberA, metaUberB, metaUberT, metaQuad} {
+		var v string
+		if r, ok := all[k]; ok && jsonx.Unmarshal(r, &v, remoteOpts) == nil {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // sitemapURLs lists the URLs of the old site's sitemap (an SEO plugin's, the
