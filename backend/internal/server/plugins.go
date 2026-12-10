@@ -89,18 +89,19 @@ func (s *Server) setupPlugins() {
 
 		CommenterSession: s.pluginCommenterSession,
 		Services: pluginhost.Services{
-			Entities:  s.entityService,
-			Paths:     pluginEntityPaths{s},
-			Terms:     s.taxonomyService,
-			Menus:     s.menuService,
-			Media:     s.mediaService,
-			Redirects: s.redirectService,
-			Forms:     s.formService,
-			Comments:  pluginCommentReader{s: s, keys: keys, authors: authors},
-			Settings:  s.pluginSettings,
-			DB:        pdb,
-			Fetcher:   s.pluginFetcher(),
-			Packages:  packages.Inspector{}, // verdict for packages.inspect; zero Limits = packages.DefaultLimits
+			Entities:    s.entityService,
+			Paths:       pluginEntityPaths{s},
+			Terms:       s.taxonomyService,
+			Menus:       s.menuService,
+			Media:       s.mediaService,
+			MediaAccess: s.pluginMediaAccess(),
+			Redirects:   s.redirectService,
+			Forms:       s.formService,
+			Comments:    pluginCommentReader{s: s, keys: keys, authors: authors},
+			Settings:    s.pluginSettings,
+			DB:          pdb,
+			Fetcher:     s.pluginFetcher(),
+			Packages:    packages.Inspector{}, // verdict for packages.inspect; zero Limits = packages.DefaultLimits
 
 			FetchPerMinute: s.cfg.Plugins.FetchPerMinute,
 
@@ -244,4 +245,15 @@ func (s *Server) pluginFetcher() *pluginhost.Fetcher {
 		return nil
 	}
 	return pluginhost.NewFetcher()
+}
+
+// pluginMediaAccess is the media access index for the plugin host, or nil
+// (not a typed nil) when there is none.
+func (s *Server) pluginMediaAccess() interface {
+	Get(ctx context.Context, id uuid.UUID) (entity.Access, error)
+} {
+	if s.mediaAccess == nil {
+		return nil
+	}
+	return s.mediaAccess
 }

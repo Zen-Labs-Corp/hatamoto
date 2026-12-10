@@ -77,10 +77,14 @@ type Services struct {
 	Paths        EntityPaths // optional: without it entities carry no path/url and cannot be read by path
 	// Groups links translations. Without it translation_of is unavailable and
 	// entities carry no translation_group.
-	Groups    TranslationGroups
-	Terms     *taxonomy.Service
-	Menus     *menu.Service
-	Media     *media.Service
+	Groups TranslationGroups
+	Terms  *taxonomy.Service
+	Menus  *menu.Service
+	Media  *media.Service
+	// MediaAccess reads a media item's access level; nil = every item is public.
+	MediaAccess interface {
+		Get(ctx context.Context, id uuid.UUID) (entity.Access, error)
+	}
 	Redirects *redirect.Service
 	Forms     *form.Service
 	// Comments serves comments.thread/counts/by_author/subtree (approved comments; dead ones per the thread rule); nil = unavailable.
@@ -1406,6 +1410,32 @@ type mediaDTO struct {
 	AltText   *string `json:"alt_text,omitempty"`
 	Caption   *string `json:"caption,omitempty"`
 	Credit    *string `json:"credit,omitempty"`
+	// Access is set for a gated item (SDK 0.32); such an item carries no public_url.
+	Access *mediaAccessDTO `json:"access,omitempty"`
+}
+
+type mediaAccessDTO struct {
+	Level string   `json:"level"`
+	Tiers []string `json:"tiers,omitempty"`
+}
+
+// mediaDTOFor is toMediaDTO with the item's access level: a gated item (or one
+// whose level cannot be read) shows its level and no public_url.
+func (a *API) mediaDTOFor(ctx context.Context, m *media.Media) mediaDTO {
+	d := toMediaDTO(m)
+	if a.svc.MediaAccess == nil {
+		return d
+	}
+	acc, err := a.svc.MediaAccess.Get(ctx, m.ID)
+	if err == nil && !acc.Gated() {
+		return d
+	}
+	d.PublicURL = nil
+	d.Access = &mediaAccessDTO{Level: string(entity.LevelUnknown)}
+	if err == nil {
+		d.Access = &mediaAccessDTO{Level: string(acc.Level), Tiers: acc.Tiers}
+	}
+	return d
 }
 
 func toMediaDTO(m *media.Media) mediaDTO {
@@ -1448,7 +1478,7 @@ func fnMediaGet(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (an
 			return nil, herr(sdk.ErrNotFound, "media not found")
 		}
 	}
-	return toMediaDTO(m), nil
+	return a.mediaDTOFor(ctx, m), nil
 }
 
 // publicMedia keeps the media files a public page references.
@@ -1494,7 +1524,7 @@ func fnMediaList(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (a
 	}
 	items := make([]mediaDTO, 0, len(res.Items))
 	for _, m := range res.Items {
-		items = append(items, toMediaDTO(m))
+		items = append(items, a.mediaDTOFor(ctx, m))
 	}
 	return map[string]any{"items": items, "total": res.Total}, nil
 }
