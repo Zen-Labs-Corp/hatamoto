@@ -545,7 +545,7 @@ func (s schemaSettingsForm) FeedHelp() string {
 	if a := strings.TrimRight(strings.TrimSpace(s.ArchivePath), "/"); a != "" {
 		return "Served at " + a + "/feed.xml and " + a + "/atom.xml."
 	}
-	return "Needs an archive address. Served at <archive address>/feed.xml and /atom.xml."
+	return "Set an archive address first. The feed is served at that address plus /feed.xml and /atom.xml."
 }
 
 func settingsFormFrom(raw jsontext.Value) schemaSettingsForm {
@@ -647,11 +647,29 @@ func (s schemaSettingsForm) settingsJSON(base jsontext.Value) (jsontext.Value, m
 	out, _ := jsonx.Marshal(m)
 	if len(errs) == 0 {
 		if err := entity.ValidateSchemaSettingsForWrite(out); err != nil {
-			msg := sentence(strings.TrimPrefix(err.Error(), entity.ErrInvalidSchema.Error()+": "))
-			errs[settingsFormKey(err)] = msg
+			errs[settingsFormKey(err)] = settingsMessage(err)
 		}
 	}
 	return out, errs
+}
+
+// settingsMessage is a schema settings error for people. The feed errors are
+// worded in plain sentences instead of naming the stored setting.
+func settingsMessage(err error) string {
+	msg := strings.TrimPrefix(err.Error(), entity.ErrInvalidSchema.Error()+": ")
+	var se *entity.SettingsError
+	if !errors.As(err, &se) || se.Field != "feed" {
+		return sentence(msg)
+	}
+	switch {
+	case strings.Contains(se.Msg, "requires settings.archive_path"):
+		return "Set an archive address before turning on the feed."
+	case strings.Contains(se.Msg, "other than /"):
+		return "Use an archive address other than / for the feed."
+	case strings.Contains(se.Msg, "must be true or false"):
+		return "Turn the feed on or off."
+	}
+	return sentence(strings.TrimPrefix(se.Msg, "settings.feed: "))
 }
 
 // settingsFormKey is the form field a schema settings error belongs to. The
@@ -936,7 +954,7 @@ func schemaFormErr(f *schemaForm, err error) bool {
 	case errors.Is(err, entity.ErrSlugAlreadyExists):
 		f.Errors["slug"] = "Another entity type already uses that slug"
 	case errors.Is(err, entity.ErrInvalidSchema):
-		msg := sentence(strings.TrimPrefix(err.Error(), entity.ErrInvalidSchema.Error()+": "))
+		msg := settingsMessage(err)
 		var se *entity.SettingsError
 		switch {
 		case errors.As(err, &se):

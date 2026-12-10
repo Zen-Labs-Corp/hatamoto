@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -157,5 +158,37 @@ func TestSettingsFormKeyFeed(t *testing.T) {
 
 	if got := settingsFormKey(&entity.SettingsError{Field: "feed"}); got != "feed" {
 		t.Fatalf("key = %q", got)
+	}
+}
+
+func TestSchemaEditFeedErrorShownOnTheField(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	sc := c.ents.addSchema(64, "Log", "log", `{"type":"object","properties":{}}`, `{}`, false)
+	rec := c.post("/admin/settings/types/"+sc.ID.String(), url.Values{"name": {"Log"}, "feed": {"true"}})
+	if rec.Code != 422 {
+		t.Fatalf("status = %d, want 422", rec.Code)
+	}
+	body := rec.Body.String()
+	has(t, body, `id="feed-error"`, `aria-describedby="feed-help feed-error"`, "Set an archive address before turning on the feed.")
+	lacks(t, body, "settings.archive_path", "Settings.feed")
+	i := strings.Index(body, `name="feed"`)
+	if tag := body[strings.LastIndex(body[:i], "<input"):]; !strings.Contains(tag[:strings.Index(tag, ">")], "aria-invalid") {
+		t.Errorf("the switch is not marked invalid")
+	}
+}
+
+func TestSettingsMessageFeed(t *testing.T) {
+	t.Parallel()
+
+	for msg, want := range map[string]string{
+		"settings.feed requires settings.archive_path":                      "Set an archive address before turning on the feed.",
+		"settings.feed needs an archive_path other than /: the feed ...":    "Use an archive address other than / for the feed.",
+		"settings.feed: the Blog archive already answers at /blog/feed.xml": "The Blog archive already answers at /blog/feed.xml.",
+	} {
+		if got := settingsMessage(&entity.SettingsError{Field: "feed", Msg: msg}); got != want {
+			t.Errorf("settingsMessage(%q) = %q, want %q", msg, got, want)
+		}
 	}
 }
