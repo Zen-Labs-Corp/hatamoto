@@ -276,7 +276,7 @@ While the mode is not open, owners and editors see a banner on every admin page.
 
 | Field | Meaning |
 |---|---|
-| Provider | Custom, Amazon SES (with a region, default `us-east-1`) or Gmail. SES and Gmail fill in the host. |
+| Provider | Custom, Amazon SES (with a region, default `us-east-1`), or a service preset (Gmail, Brevo, Elastic Email, Mailgun US or EU, MailerSend, Mailjet, Postmark, SendGrid, SendLayer, SMTP.com, SMTP2GO, SparkPost US or EU). Every provider except Custom fills in the host. |
 | Host, Port | Host is used with Custom. Usually 587 with STARTTLS or 465 with TLS (SSL). |
 | Security | STARTTLS, TLS (SSL) or None. None is only accepted for `localhost`, `127.0.0.1` or `::1`. |
 | Username, Password | Blank for no sign-in. The password is never shown. Leaving it blank keeps the saved one only if host and username are unchanged. |

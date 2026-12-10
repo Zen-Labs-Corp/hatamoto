@@ -21,7 +21,23 @@ In this guide you connect Hatamoto to an SMTP server and send a test message. Ha
 
 1. Sign in as an owner and open **Settings > Email** (`<admin>/settings/email`). The first-run wizard shows the same form, so it may be filled in already.
 
-2. Choose a **Provider**. **Amazon SES** and **Gmail / Google Workspace** fill in the host for you; for SES, pick the **Amazon SES region** (it starts as `us-east-1`). For any other provider choose **Custom** and enter its **Host**. Use the provider's host name, not an IP address, because the certificate is checked against that name.
+2. Choose a **Provider**. Every provider except **Custom** fills in the host for you; for **Amazon SES**, pick the **Amazon SES region** (it starts as `us-east-1`). For a service that is not listed, choose **Custom** and enter its **Host**. The service presets and what each one expects as the user name and password:
+
+   | Provider | Host | Username | Password |
+   |---|---|---|---|
+   | Brevo | `smtp-relay.brevo.com` | the SMTP login under SMTP & API | an SMTP key (not an API key) |
+   | Elastic Email | `smtp.elasticemail.com` | the SMTP credential's user name | the SMTP credential's password |
+   | Mailgun (US) / Mailgun (EU) | `smtp.mailgun.org` / `smtp.eu.mailgun.org` | the SMTP user name from your account | its password |
+   | MailerSend | `smtp.mailersend.net` | the SMTP user generated for the domain | its password |
+   | Mailjet | `in-v3.mailjet.com` | the API key | the secret key |
+   | Postmark | `smtp.postmarkapp.com` | the Server API token | the same Server API token |
+   | SendGrid | `smtp.sendgrid.net` | the word `apikey` | an API key with Mail permission |
+   | SendLayer | `smtp.sendlayer.net` | the user name under SMTP Credentials | its password |
+   | SMTP.com | `send.smtp.com` | the SMTP user name from your account | its password |
+   | SMTP2GO | `mail.smtp2go.com` | an SMTP user from Sending > SMTP Users | its password |
+   | SparkPost (US) / SparkPost (EU) | `smtp.sparkpostmail.com` / `smtp.eu.sparkpostmail.com` | `SMTP_Injection` | an API key with Send via SMTP |
+
+   Postmark sends through your default transactional stream. Microsoft 365 is not a preset: Microsoft turns off password sign-in for SMTP by default at the end of 2026, so use a service from the list instead. For any other provider choose **Custom** and enter its **Host**. Use the provider's host name, not an IP address, because the certificate is checked against that name.
 
 3. Set **Port** and **Security** to what the provider asks for. **STARTTLS** usually goes with port 587, and **TLS (SSL)** with port 465. **None** sends without encryption. It is allowed for `localhost`, `127.0.0.1` or `::1`, or for a host on a private network (Docker, LAN, Tailscale) when **Username** and **Password** are left blank. See [Test with a mail catcher](#test-with-a-mail-catcher).
 

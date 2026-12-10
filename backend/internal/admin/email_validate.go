@@ -76,11 +76,13 @@ func validateEmail(form url.Values, stored EmailSettingsView, passwordReadable b
 		} else {
 			in.Host = mailsettings.SESHost(in.SESRegion)
 		}
-	case mailsettings.ProviderGmail:
-		preset = true
-		in.Host = mailsettings.GmailHost
 	default:
-		bad("provider", "Provider", "Choose one of the listed providers.")
+		if p, ok := mailsettings.FixedPreset(in.Provider); ok {
+			preset = true
+			in.Host = p.Host
+		} else {
+			bad("provider", "Provider", "Choose one of the listed providers.")
+		}
 	}
 
 	portText := echo.Port
