@@ -388,6 +388,30 @@ if [ -n "\${FAKE_NOW:-}" ] && [ "\$*" = "-u +%s" ]; then echo "\$FAKE_NOW"; exit
 exec $realdate "\$@"
 F
 
+# mvbin: mv wrapper that logs when MV_WATCH is absent after a move (and refuses --exchange on
+# MV_NO_EXCHANGE), an exch stand-in for the rename syscall, and a python3 that FAKE_NO_PY disables.
+mvbin="$tmp/mvbin"; mkdir -p "$mvbin"
+realmv="$(command -v mv)"; realpy="$(command -v python3 || true)"
+cat > "$mvbin/mv" <<F
+#!/bin/sh
+if [ -n "\${MV_NO_EXCHANGE:-}" ]; then for a in "\$@"; do [ "\$a" != --exchange ] || exit 1; done; fi
+$realmv "\$@" || exit \$?
+if [ -n "\${MV_WATCH:-}" ] && [ ! -e "\$MV_WATCH" ] && [ ! -L "\$MV_WATCH" ]; then echo "MISSING after mv \$*" >> "\$CALLS"; fi
+F
+cat > "$mvbin/exch" <<F
+#!/bin/sh
+echo "exch \$*" >> "\$CALLS"
+[ -z "\${FAKE_NO_EXCH:-}" ] || exit 1
+[ "\$1" != -- ] || shift
+$realmv "\$1" "\$1.swap" && $realmv "\$2" "\$1" && $realmv "\$1.swap" "\$2"
+F
+cat > "$mvbin/python3" <<F
+#!/bin/sh
+[ -z "\${FAKE_NO_PY:-}" ] || exit 1
+exec "$realpy" "\$@"
+F
+chmod +x "$mvbin"/*
+
 oldhost=203-0-113-7.sslip.io
 pxsite() { case "$1" in nginx) echo "$2/etc/nginx/sites-available/hatamoto" ;; apache) echo "$2/etc/apache2/sites-available/hatamoto.conf" ;; esac; }
 pxsvc() { case "$1" in nginx) echo nginx ;; apache) echo apache2 ;; esac; }
@@ -534,12 +558,28 @@ for p in nginx apache; do
   [ -z "$(find "$cb" \( -name '*@link' -o -name '*@legacy' -o -name '*.new' \) )" ] || fail "$p: temporary files left: $(ls -A "$cb")"
   [ -s "$cb/cms.example.com/fullchain.pem" ] && [ -s "$cb/cms.example.com/privkey.pem" ] || fail "$p: no pair behind the link"
   [ "$(stat -c %a "$cb/cms.example.com/privkey.pem")" = 600 ] || fail "$p: key mode after a renewal"
-  # a flat folder from an older installer is migrated
-  rm -rf "$cb/cms.example.com" "$cb"/.cms.example.com@*
-  mkdir "$cb/cms.example.com"; echo c > "$cb/cms.example.com/fullchain.pem"; echo k > "$cb/cms.example.com/privkey.pem"
-  renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: legacy renewal failed: $(cat "$tmp/o")"
+  # a flat folder from an older installer is moved by one exchange rename: the name is never absent
+  flat() { rm -rf "$cb/cms.example.com" "$cb"/.cms.example.com@*; mkdir "$cb/cms.example.com"; echo c > "$cb/cms.example.com/fullchain.pem"; echo k > "$cb/cms.example.com/privkey.pem"; }
+  mvp="PATH=$mvbin:$bin:$PATH"
+  flat; : > "$tmp/calls"
+  renew "$mvp" MV_WATCH="$cb/cms.example.com" FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: legacy renewal failed: $(cat "$tmp/o")"
+  grep -q '^exch ' "$tmp/calls" || fail "$p: no exchange rename: $(cat "$tmp/calls")"
+  if grep -q '^MISSING' "$tmp/calls"; then fail "$p: the certificate folder was absent: $(grep '^MISSING' "$tmp/calls")"; fi
   [ -L "$cb/cms.example.com" ] || fail "$p: the flat folder was not migrated"
-  [ ! -e "$cb/.cms.example.com@legacy" ] || fail "$p: legacy folder left"
+  [ -z "$(find "$cb" \( -name '*@link' -o -name '*@legacy' \) )" ] || fail "$p: legacy or link files left: $(ls -A "$cb")"
+  [ "$(find "$cb" -maxdepth 1 -name '.cms.example.com@*' | wc -l)" = 1 ] || fail "$p: versioned folders left: $(ls -A "$cb")"
+  [ -s "$cb/cms.example.com/fullchain.pem" ] && [ -s "$cb/cms.example.com/privkey.pem" ] || fail "$p: no pair behind the link"
+  # no exchange tool: renewed in place, never absent, warned; a later run with a tool migrates it
+  flat; : > "$tmp/calls"
+  renew "$mvp" MV_WATCH="$cb/cms.example.com" FAKE_NO_EXCH=1 MV_NO_EXCHANGE=1 FAKE_NO_PY=1 FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: no-tool renewal failed: $(cat "$tmp/o")"
+  if grep -q '^MISSING' "$tmp/calls"; then fail "$p: the folder was absent without a tool: $(grep '^MISSING' "$tmp/calls")"; fi
+  { [ -d "$cb/cms.example.com" ] && [ ! -L "$cb/cms.example.com" ]; } || fail "$p: the flat folder was not kept"
+  [ "$(cat "$cb/cms.example.com/fullchain.pem")" = pem ] || fail "$p: the flat folder was not renewed in place"
+  [ "$(stat -c %a "$cb/cms.example.com/privkey.pem")" = 600 ] || fail "$p: key mode after the in-place renewal"
+  grep -q 'renewed it in place' "$tmp/o" || fail "$p: no in-place warning: $(cat "$tmp/o")"
+  [ -z "$(find "$cb" -name '.cms.example.com@*')" ] || fail "$p: versioned folders left: $(ls -A "$cb")"
+  renew "$mvp" MV_WATCH="$cb/cms.example.com" FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: migrating run failed: $(cat "$tmp/o")"
+  [ -L "$cb/cms.example.com" ] || fail "$p: the flat folder was not migrated later"
   # a crash between the two renames: the folder is put back
   rm -rf "$cb"/cms.example.com "$cb"/.cms.example.com@*
   mkdir "$cb/.cms.example.com@legacy"; echo c > "$cb/.cms.example.com@legacy/fullchain.pem"; echo k > "$cb/.cms.example.com@legacy/privkey.pem"

@@ -36,14 +36,30 @@ fb_proxy_reload() {
 
 SELFSIGNED_UNIT=hatamoto-selfsigned-renew
 
+# fb_rename_exchange A B swaps the names A and B in one rename (RENAME_EXCHANGE), so B never
+# disappears; A and B may be a folder and a symlink. Tries util-linux exch, coreutils
+# mv --exchange, then python3 (renameat2 through libc). Fails when none works here.
+fb_rename_exchange() {
+  exch -- "$1" "$2" >/dev/null 2>&1 && return 0
+  mv --exchange -T -- "$1" "$2" >/dev/null 2>&1 && return 0
+  python3 - "$1" "$2" >/dev/null 2>&1 <<'HM_EXCH' && return 0
+import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+f = getattr(libc, "renameat2", None)
+sys.exit(0 if f is not None and f(-100, os.fsencode(sys.argv[1]), -100, os.fsencode(sys.argv[2]), 2) == 0 else 1)
+HM_EXCH
+  return 1
+}
+
 # fb_proxy_selfsigned NAME [force] creates the self-signed pair behind /etc/ssl/hatamoto/NAME (NAME
 # is a host, or _default for the catch-all, CN default.invalid). An existing pair is kept unless
 # force. The pair is written into a hidden versioned folder .NAME@STAMP and NAME is a symlink to
 # it, replaced by one rename, so each lookup of NAME resolves to the old folder or the new one;
 # a reader that opens the key and the chain in separate lookups can still pair them across a swap. The
 # leading dot keeps the folders out of the renewal glob; "@" never occurs in a host name, so
-# .NAME@* cannot match another name. A flat NAME folder from an older installer is kept as
-# .NAME@legacy until the swap is done.
+# .NAME@* cannot match another name. A flat NAME folder from an older installer is moved to the
+# link by one exchange rename (NAME never disappears); where no exchange tool works it is renewed
+# in place and stays flat until a later run can move it.
 fb_proxy_selfsigned() {
   pxs_base="$(dest /etc/ssl/hatamoto)"
   pxs_link="$pxs_base/$1"
@@ -62,12 +78,23 @@ fb_proxy_selfsigned() {
     { rm -rf "${pxs_base:?}/${pxs_ver:?}"; die "cannot create a self-signed certificate for $pxs_cn"; }
   chmod 0600 "$pxs_base/$pxs_ver/privkey.pem"
   chmod 0644 "$pxs_base/$pxs_ver/fullchain.pem"
-  if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
-    rm -rf "$pxs_base/.$1@legacy"
-    mv -f "$pxs_link" "$pxs_base/.$1@legacy"
-  fi
   ln -sfn "$pxs_ver" "$pxs_base/.$1@link"
-  mv -fT "$pxs_base/.$1@link" "$pxs_link"
+  if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
+    if ! fb_rename_exchange "$pxs_base/.$1@link" "$pxs_link"; then
+      rm -f "$pxs_base/.$1@link"
+      for pxs_f in privkey.pem fullchain.pem; do
+        cp "$pxs_base/$pxs_ver/$pxs_f" "$pxs_link/.$pxs_f.new"
+        mv -f "$pxs_link/.$pxs_f.new" "$pxs_link/$pxs_f"
+      done
+      chmod 0600 "$pxs_link/privkey.pem"
+      chmod 0644 "$pxs_link/fullchain.pem"
+      rm -rf "${pxs_base:?}/${pxs_ver:?}"
+      warn "cannot swap $pxs_link for a link in one rename here (no exch, mv --exchange or python3): renewed it in place, the folder stays flat until a later renewal"
+      return 0
+    fi
+  else
+    mv -fT "$pxs_base/.$1@link" "$pxs_link"
+  fi
   for pxs_old in "$pxs_base/.$1@"*; do
     if [ "$pxs_old" != "$pxs_base/$pxs_ver" ] && { [ -e "$pxs_old" ] || [ -L "$pxs_old" ]; }; then
       rm -rf "$pxs_old"
