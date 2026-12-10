@@ -7,8 +7,8 @@ import (
 	"hatamoto.dev/core/internal/seo"
 )
 
-// aioseoTagRe matches an AIOSEO #tag (#post_title, #separator_sa, #tagline).
-var aioseoTagRe = regexp.MustCompile(`#[a-z]+(?:_[a-z]+)+|#tagline`)
+// aioseoTagRe matches an AIOSEO #tag (#post_title, #separator_sa, #tagline, #categories).
+var aioseoTagRe = regexp.MustCompile(`#[a-z_]+`)
 
 // titleHasSiteToken reports whether a raw SEO title template inserts the site
 // name (Yoast %%sitename%%, Rank Math and SEOPress %sitename%, AIOSEO
