@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -93,6 +94,35 @@ func TestBlankXMPLocationLinear(t *testing.T) {
 			case changed := <-done:
 				if !changed {
 					t.Error("nothing blanked")
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("blankXMPLocation is not linear")
+			}
+		})
+	}
+}
+
+// Unique location names defeat any per-name cache: every element must still
+// cost O(1) amortised, with unclosed or far-closed elements alike.
+func TestBlankXMPLocationLinearUniqueNames(t *testing.T) {
+	const n = 400000 // ~16 MiB of unique tags
+	var unclosed, far strings.Builder
+	for i := 0; i < n; i++ {
+		fmt.Fprintf(&unclosed, "<a:GPS%06d>", i)
+		fmt.Fprintf(&far, "<a:GPS%06d>", i)
+	}
+	for i := n - 1; i >= 0; i-- { // closes arrive in reverse, at the very end
+		fmt.Fprintf(&far, "</a:GPS%06d>", i)
+	}
+	for name, in := range map[string]string{"unclosed": unclosed.String(), "far closed": far.String()} {
+		t.Run(name, func(t *testing.T) {
+			xmp := []byte(in)
+			done := make(chan bool)
+			go func() { done <- blankXMPLocation(xmp) }()
+			select {
+			case changed := <-done:
+				if !changed || len(bytes.TrimSpace(xmp)) != 0 || len(xmp) != len(in) {
+					t.Error("unexpected output")
 				}
 			case <-time.After(5 * time.Second):
 				t.Fatal("blankXMPLocation is not linear")
