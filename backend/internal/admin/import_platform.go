@@ -318,6 +318,7 @@ type platformRow struct{ Label, Value string }
 // platformScanForm is what the scan page shows back after a refused post.
 type platformScanForm struct {
 	Author, Error string
+	Notice        string // shown as information, not as a refusal
 	Drafts        bool
 	Schema        string            // feed: the chosen content type ("" picks "post" when it exists)
 	Fields        map[string]string // feed: field key -> attribute ("" = do not import)
@@ -342,6 +343,7 @@ type platformScanData struct {
 	StartURL    string
 	ReportURL   string
 	Error       string
+	Notice      string
 	Drafts      bool
 	// ShowAuthor is set when the file names no authors and the site can list people.
 	ShowAuthor    bool
@@ -484,7 +486,7 @@ func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, statu
 	rep := run.Platform
 	d := platformScanData{Steps: platformStepList(1), Run: run, File: rep.File, Rows: platformScanRows(rep), Warnings: rep.Warnings,
 		Count: rep.Posts.Total + rep.Pages.Total, StartURL: a.platformRunURL(run.Source, run.ID) + "/start",
-		ReportURL: a.platformRunURL(run.Source, run.ID) + "/report.json", Error: form.Error, Drafts: form.Drafts}
+		ReportURL: a.platformRunURL(run.Source, run.ID) + "/report.json", Error: form.Error, Notice: form.Notice, Drafts: form.Drafts}
 	if d.File == "" {
 		d.File = run.File
 	}
@@ -583,7 +585,11 @@ func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *im
 		case t == "":
 			continue
 		case !known[t]:
-			return refuse("Choose an attribute of " + sc.Name + ".")
+			// the mapping was made for another type: offer this type's fields instead
+			form.Mapped = false
+			form.Notice = "The mapping belonged to another content type. Check the fields of " + sc.Name + ", then import."
+			a.renderPlatformScan(w, r, http.StatusOK, run, *form)
+			return true
 		case used[t]:
 			return refuse("Choose each attribute once.")
 		}

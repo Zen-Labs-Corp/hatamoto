@@ -4,7 +4,7 @@
 <form method="post" action="{{.StartURL}}" class="hm-stack">
 {{template "hm/csrf" $}}
 {{if .Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Error "Inline" true)}}{{end}}
-{{if .ShowAuthor}}{{template "hm/field" dict "ID" "author" "Name" "author" "Label" "Author for every post" "Control" "select" "Options" .AuthorOptions "Help" "The file names no author for its posts. The person you pick is credited on all of them."}}{{end}}
+{{if .Notice}}{{template "hm/flash" (dict "Kind" "info" "Message" .Notice "Inline" true)}}{{end}}{{if .ShowAuthor}}{{template "hm/field" dict "ID" "author" "Name" "author" "Label" "Author for every post" "Control" "select" "Options" .AuthorOptions "Help" "The file names no author for its posts. The person you pick is credited on all of them."}}{{end}}
 {{if .Feed}}{{if and .Count (not .NoTypes)}}<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">{{.ImportLabel}}</button>{{end}}
 {{template "hm/card-start" dict "Title" "Import into" "ID" "feed-target" "Heading" "h2" "Description" "Pick the content type and the attribute each feed field goes into. Fields set to Do not import are listed in the report."}}
 {{if .NoTypes}}{{template "hm/callout" (dict "Kind" "warning" "ID" "feed-no-types" "Body" "There is no content type to import into, or the list could not be loaded. Create a content type, then reload this page.")}}{{else}}{{template "hm/field" dict "ID" "schema" "Name" "schema" "Label" "Content type" "Control" "select" "Options" .Types}}{{end}}

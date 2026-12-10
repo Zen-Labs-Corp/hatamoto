@@ -325,15 +325,19 @@ func TestPlatformStartFeedMapping(t *testing.T) {
 	start := "/admin/settings/import/feed/" + pfID(9).String() + "/start"
 	post := func(v url.Values) *httptest.ResponseRecorder { return g.do("POST", start, "owner-token", v, nil) }
 	for name, v := range map[string]url.Values{
-		"unknown type":      {"schema": {"nope"}},
-		"unknown attribute": {"schema": {"items"}, "map_guid": {"missing"}},
-		"duplicate target":  {"schema": {"items"}, "map_guid": {"guid"}, "map_season": {"guid"}},
+		"unknown type":     {"schema": {"nope"}},
+		"duplicate target": {"schema": {"items"}, "map_guid": {"guid"}, "map_season": {"guid"}},
 	} {
 		if rec := post(v); rec.Code != http.StatusUnprocessableEntity {
 			t.Errorf("%s: %d", name, rec.Code)
 		}
 	}
-	rec := post(url.Values{"schema": {"items"}, "action": {"fields"}})
+	// a mapping left over from another type is replaced by this type's fields, not refused
+	rec := post(url.Values{"schema": {"items"}, "map_guid": {"missing"}})
+	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(body, "belonged to another content type") || !strings.Contains(body, `<option value="season"`) {
+		t.Errorf("stale mapping: %d", rec.Code)
+	}
+	rec = post(url.Values{"schema": {"items"}, "action": {"fields"}})
 	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(body, `<option value="audio_url"`) || !strings.Contains(body, `<option value="season"`) {
 		t.Errorf("fields: %d", rec.Code)
 	}
