@@ -1,0 +1,20 @@
+{{define "section-entry_list"}}{{$c := .Content}}{{$img := ne (printf "%v" $c.showImage) "false"}}{{$exc := ne (printf "%v" $c.showExcerpt) "false"}}{{$date := eq (printf "%v" $c.showDate) "true"}}
+{{$n := atoi $c.limit}}{{if lt $n 1}}{{$n = 6}}{{end}}{{if gt $n 24}}{{$n = 24}}{{end}}
+{{$o := printf "%v" (default "newest" $c.order)}}{{$ord := "-published_at"}}{{if eq $o "oldest"}}{{$ord = "published_at"}}{{else if eq $o "title"}}{{$ord = "name"}}{{else if eq $o "menu_order"}}{{$ord = "manual"}}{{end}}
+{{$schema := trim (printf "%v" (default "" $c.schema))}}{{$term := trim (printf "%v" (default "" $c.term))}}{{$fa := trim (printf "%v" (default "" $c.filterAttr))}}{{$fv := printf "%v" $c.filterValue}}{{if eq $fv "<nil>"}}{{$fv = ""}}{{end}}{{$fv = trim $fv}}
+{{$r := 0}}{{if and $fa $fv}}{{$r = query (dict "schema" $schema "term" $term "order" $ord "limit" $n "attr" $fa "eq" $fv)}}{{else}}{{$r = query (dict "schema" $schema "term" $term "order" $ord "limit" $n)}}{{end}}{{$sizes := "(min-width: 60rem) 24rem, (min-width: 40rem) 50vw, 100vw"}}{{if eq (printf "%v" $c.display) "rows"}}{{$sizes = "12rem"}}{{end}}
+<div class="hm-container hm-entry-list hm-entry-list--{{if eq (printf "%v" $c.display) "rows"}}rows{{else}}cards{{end}}">
+  {{if or $c.heading $c.subheading}}<header class="hm-entry-list__header">
+    {{if $c.heading}}<h2 class="hm-entry-list__heading" {{hmf "heading"}}>{{$c.heading}}</h2>{{end}}
+    {{if $c.subheading}}<p class="hm-entry-list__subheading" {{hmf "subheading"}}>{{$c.subheading}}</p>{{end}}
+  </header>{{end}}
+  {{if $r.Items}}<ul class="hm-entry-list__list">
+    {{range $r.Items}}<li class="hm-entry-list__item">
+      {{if and $img .Image}}{{with .Image}}{{$ps := picturesources . $sizes}}{{if $ps}}<picture>{{$ps}}{{end}}<img class="hm-entry-list__image" src="{{imgsrc .}}"{{with srcset .}} srcset="{{.}}" sizes="{{$sizes}}"{{end}} alt="" loading="lazy">{{if $ps}}</picture>{{end}}{{end}}{{end}}
+      <h3 class="hm-entry-list__title">{{if .URL}}<a href="{{.URL}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</h3>
+      {{if and $date (not .PublishedAt.IsZero)}}<time class="hm-entry-list__date" datetime="{{formatDate .PublishedAt "2006-01-02"}}">{{formatDate .PublishedAt "2 January 2006"}}</time>{{end}}
+      {{if and $exc .Excerpt}}<p class="hm-entry-list__excerpt">{{.Excerpt}}</p>{{end}}
+    </li>{{end}}
+  </ul>{{else}}<p class="hm-entry-list__empty" {{hmf "emptyText"}}>{{if $c.emptyText}}{{$c.emptyText}}{{else}}{{t $ "entry_list_empty"}}{{end}}</p>{{end}}
+  {{if $c.moreUrl}}<p class="hm-entry-list__more"><a href="{{cta $c.moreUrl}}" {{hmf "moreLabel"}}>{{if $c.moreLabel}}{{$c.moreLabel}}{{else}}{{t $ "entry_list_more"}}{{end}}</a></p>{{end}}
+</div>{{end}}

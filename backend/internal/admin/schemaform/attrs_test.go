@@ -37,3 +37,27 @@ func TestAttrs(t *testing.T) {
 		t.Fatalf("bad schema = %+v, want nil", got)
 	}
 }
+
+func TestFilterAttrs(t *testing.T) {
+	t.Parallel()
+	raw := jsontext.Value(`{"type":"object","properties":{
+		"title":{"type":"string"},
+		"featured":{"type":"boolean","title":"Featured"},
+		"features":{"type":"array","items":{"type":"string","enum":["wifi","pool"]}},
+		"tags":{"type":"array","items":{"type":"string"}},
+		"rooms":{"type":"array","items":{"type":"object","properties":{"n":{"type":"string"}}}},
+		"hidden":{"type":"boolean","writeOnly":true}}}`)
+	want := []Attr{
+		{Key: "title", Label: "Title", Type: "text"},
+		{Key: "featured", Label: "Featured", Type: "boolean"},
+		{Key: "features", Label: "Features", Type: "list", Enum: []string{"wifi", "pool"}},
+		{Key: "tags", Label: "Tags", Type: "list"},
+	}
+	if got := FilterAttrs(raw); !reflect.DeepEqual(got, want) {
+		t.Fatalf("FilterAttrs = %+v, want %+v", got, want)
+	}
+	wantPlain := []Attr{{Key: "title", Label: "Title", Type: "text"}}
+	if got := Attrs(raw); !reflect.DeepEqual(got, wantPlain) {
+		t.Fatalf("Attrs = %+v, want %+v", got, wantPlain)
+	}
+}

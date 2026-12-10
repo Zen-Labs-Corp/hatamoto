@@ -1,0 +1,12 @@
+{
+  "type": "entry_list", "id": "sec-entry-list", "title": "Entry list",
+  "content": {
+    "heading": "Latest news",
+    "subheading": "From the blog.",
+    "schema": "post",
+    "limit": 3,
+    "emptyText": "No posts yet.",
+    "moreLabel": "All posts",
+    "moreUrl": "/blog"
+  }
+}

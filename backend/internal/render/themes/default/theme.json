@@ -114,6 +114,8 @@
     "contact_form_required": "required",
     "contact_form_select": "Select…",
     "contact_form_send": "Send",
+    "entry_list_more": "See all",
+    "entry_list_empty": "Nothing to show yet.",
     "testimonials_rating": "Rated {n} out of 5",
     "comments_title": "Leave a comment",
     "comments_count_one": "{n} comment",
