@@ -16,6 +16,8 @@ type locationRepo struct {
 	rows     []*Media
 	sizeCall []int64
 	refuse   map[uuid.UUID]bool
+	// beforeSize runs at the start of SetFileSize, to play a concurrent edit.
+	beforeSize func()
 }
 
 func (r *locationRepo) ListAllAfter(_ context.Context, after uuid.UUID, limit int) ([]*Media, error) {
@@ -31,6 +33,9 @@ func (r *locationRepo) ListAllAfter(_ context.Context, after uuid.UUID, limit in
 
 func (r *locationRepo) SetFileSize(_ context.Context, id uuid.UUID, old, size int64) (bool, error) {
 	r.sizeCall = append(r.sizeCall, size)
+	if r.beforeSize != nil {
+		r.beforeSize()
+	}
 	if r.refuse[id] {
 		return false, nil
 	}
@@ -196,4 +201,43 @@ func TestStripLocationLibraryCancelled(t *testing.T) {
 
 func filepathGlob(dir string) ([]string, error) {
 	return filepath.Glob(filepath.Join(dir, "*", "*.strip"))
+}
+
+// A Replace that already moved its file in, but has not updated the row, must
+// win: the library pass does not write the old picture back.
+func TestStripLocationLibraryKeepsConcurrentReplaceBlob(t *testing.T) {
+	f := newLibraryFixture(t, localStoreT(t))
+	replacement := jpegPhoto(t, 20, 20)
+	f.repo.beforeSize = func() {
+		if _, err := f.store.Put(context.Background(), f.gps.StoragePath, bytes.NewReader(replacement)); err != nil {
+			t.Error(err)
+		}
+	}
+	res, err := StripLocationLibrary(context.Background(), f.repo, f.store, StripLocationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Rewritten != 0 || len(res.Failed) != 1 {
+		t.Errorf("result %+v", res)
+	}
+	if !bytes.Equal(f.read(t, f.gps.StoragePath), replacement) {
+		t.Error("the replacement was overwritten")
+	}
+}
+
+// A Replace that updated the row first refuses the guarded update, and the
+// blob is never touched, even when the size is unchanged.
+func TestStripLocationLibraryKeepsBlobWhenRowChanged(t *testing.T) {
+	f := newLibraryFixture(t, localStoreT(t))
+	f.repo.beforeSize = func() { f.gps.FileSize++ }
+	res, err := StripLocationLibrary(context.Background(), f.repo, f.store, StripLocationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Rewritten != 0 || len(res.Failed) != 1 {
+		t.Errorf("result %+v", res)
+	}
+	if !bytes.Equal(f.read(t, f.gps.StoragePath), f.gpsBytes) {
+		t.Error("the blob was written although the row changed")
+	}
 }

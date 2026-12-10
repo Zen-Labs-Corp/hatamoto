@@ -1,7 +1,10 @@
 package media
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -109,7 +112,12 @@ func stripLocationOne(ctx context.Context, repo LocationRepo, store BlobStore, m
 	}
 	defer os.Remove(dst.Name())
 	defer dst.Close()
-	changed, err := stripLocation(dst, rc, m.MimeType)
+	sum := sha256.New()
+	tee := io.TeeReader(rc, sum)
+	changed, err := stripLocation(dst, tee, m.MimeType)
+	if err == nil {
+		_, err = io.Copy(io.Discard, tee) // the hash covers the whole blob
+	}
 	if err != nil {
 		fail(err)
 		return
@@ -121,21 +129,55 @@ func stripLocationOne(ctx context.Context, repo LocationRepo, store BlobStore, m
 	if opts.DryRun {
 		return
 	}
-	size, err := writeBack(ctx, store, m.StoragePath, dst)
+	st, err := dst.Stat()
 	if err != nil {
 		fail(err)
 		return
 	}
+	size := st.Size()
+	// The row is claimed before the blob is touched: if a Replace updated it
+	// since it was read, nothing is written and its picture stays.
 	ok, err := repo.SetFileSize(ctx, m.ID, m.FileSize, size)
 	if err != nil {
 		fail(err)
 		return
 	}
 	if !ok {
-		fail(fmt.Errorf("changed during the run"))
+		fail(errChangedDuringRun)
+		return
+	}
+	// A Replace that moved its file in but has not updated the row yet is
+	// caught here: the blob is no longer the one that was stripped.
+	if same, err := blobUnchanged(ctx, store, m.StoragePath, sum.Sum(nil)); err != nil || !same {
+		_, _ = repo.SetFileSize(ctx, m.ID, size, m.FileSize) // a no-op if the row moved on
+		if err == nil {
+			err = errChangedDuringRun
+		}
+		fail(err)
+		return
+	}
+	if _, err := writeBack(ctx, store, m.StoragePath, dst); err != nil {
+		_, _ = repo.SetFileSize(ctx, m.ID, size, m.FileSize)
+		fail(err)
 		return
 	}
 	res.Rewritten++
+}
+
+var errChangedDuringRun = errors.New("changed during the run; the file was left as it is")
+
+// blobUnchanged reports whether the blob at key still has the given sha256.
+func blobUnchanged(ctx context.Context, store BlobStore, key string, want []byte) (bool, error) {
+	rc, err := store.Get(ctx, key)
+	if err != nil {
+		return false, err
+	}
+	defer rc.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, rc); err != nil {
+		return false, err
+	}
+	return bytes.Equal(h.Sum(nil), want), nil
 }
 
 // writeBack replaces key with the contents of f. The local store is written
