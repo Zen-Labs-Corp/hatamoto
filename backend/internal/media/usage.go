@@ -2,6 +2,7 @@ package media
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -85,4 +86,62 @@ func (r *PostgresRepository) Usage(ctx context.Context, stem string) ([]Usage, e
 		out = append(out, u)
 	}
 	return out, rows.Err()
+}
+
+// FolderUsage lists what references the files of a folder, public or private,
+// deduplicated by kind and id, and the number of files in the folder. It stops
+// once limit references are found, so a big folder stays cheap; the second
+// result is still the full file count.
+func (s *Service) FolderUsage(ctx context.Context, folder string, limit int) ([]Usage, int, error) {
+	pr, ok := s.repo.(PrivateRepository)
+	if !ok {
+		return nil, 0, nil
+	}
+	var ids []uuid.UUID
+	for _, private := range []bool{false, true} {
+		part, err := pr.FolderIDs(ctx, folder, private)
+		if err != nil {
+			return nil, 0, err
+		}
+		ids = append(ids, part...)
+	}
+	type key struct {
+		kind string
+		id   uuid.UUID
+		name string
+	}
+	seen := map[key]bool{}
+	var out []Usage
+	for _, id := range ids {
+		if limit > 0 && len(out) >= limit {
+			break
+		}
+		m, err := s.repo.GetByID(ctx, id)
+		if err != nil {
+			if errors.Is(err, ErrMediaNotFound) {
+				continue
+			}
+			return nil, 0, err
+		}
+		uses, err := s.Usage(ctx, m)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, u := range uses {
+			// Site, menu-less and plugin rows share a nil id: the name tells them apart.
+			k := key{u.Kind, u.ID, ""}
+			if u.ID == uuid.Nil {
+				k.name = u.Name
+			}
+			if seen[k] {
+				continue
+			}
+			seen[k] = true
+			out = append(out, u)
+			if limit > 0 && len(out) >= limit {
+				break
+			}
+		}
+	}
+	return out, len(ids), nil
 }
