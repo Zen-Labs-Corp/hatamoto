@@ -308,3 +308,32 @@ func TestConvertContainerErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestConvertSteps(t *testing.T) {
+	t.Parallel()
+	in := "::: steps\n1. **One**\n\n   Text.\n\n2. Two\n\n   ```bash\n   a\n   :::\n   ```\n\n   ::: details More\n   Inside.\n   :::\n:::\n"
+	want := "<ol class=\"hm-steps\">\n<li><strong>One</strong>\n<p>Text.</p></li>\n<li>Two\n<pre><code class=\"language-bash\">a\n:::</code></pre>\n<details class=\"hm-details\">\n<summary>More</summary>\n<p>Inside.</p>\n</details></li>\n</ol>\n"
+	if got := conv(t, in); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestConvertStepsErrors(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct{ in, want string }{
+		"bullets":      {"::: steps\n- a\n:::", "line 2: ::: steps must hold exactly one numbered list"},
+		"paragraph":    {"::: steps\nhello\n:::", "line 2: ::: steps must hold"},
+		"trailing":     {"x\n::: steps\n1. a\n\ntail\n:::", "line 5: ::: steps must hold"},
+		"two lists":    {"::: steps\n1. a\n\n- b\n:::", "line 4: ::: steps must hold"},
+		"empty":        {"::: steps\n\n:::", "line 1: ::: steps has no body"},
+		"text":         {"::: steps now\n1. a\n:::", "line 1: ::: steps takes no text"},
+		"nested same":  {"::: steps\n1. a\n\n   ::: steps\n   1. b\n   :::\n:::", "line 4: a ::: steps block cannot sit inside"},
+		"error inside": {"::: steps\n1. a\n\n   # h\n:::", "line 4: h1 is not allowed"},
+	}
+	for name, tc := range cases {
+		_, err := Convert(tc.in, linkTo)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+	}
+}

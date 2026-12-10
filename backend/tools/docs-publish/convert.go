@@ -114,7 +114,7 @@ func (c *converter) blocks(b *strings.Builder, lines []string, base int) error {
 			}
 			i = next
 		case listRe.MatchString(line):
-			next, err := c.list(b, lines, i, base, len(listRe.FindStringSubmatch(line)[1]))
+			next, err := c.list(b, lines, i, base, len(listRe.FindStringSubmatch(line)[1]), "")
 			if err != nil {
 				return err
 			}
@@ -294,7 +294,7 @@ func (c *converter) container(b *strings.Builder, lines []string, start, base in
 	if name == "" && rest == "" {
 		return 0, lineErr(n, "stray ::: with no open block")
 	}
-	if name != "details" {
+	if name != "details" && name != "steps" {
 		return 0, lineErr(n, "unknown block %q (use steps, tabs or details)", name)
 	}
 	if c.open[name] {
@@ -307,7 +307,12 @@ func (c *converter) container(b *strings.Builder, lines []string, start, base in
 	body, bodyBase := lines[start+1:end], base+start+1
 	c.open[name] = true
 	defer delete(c.open, name)
+	if name == "steps" && rest != "" {
+		return 0, lineErr(n, "::: steps takes no text after the name")
+	}
 	switch name {
+	case "steps":
+		err = c.steps(b, body, bodyBase, n)
 	case "details":
 		err = c.details(b, rest, body, bodyBase, n)
 	}
@@ -315,6 +320,31 @@ func (c *converter) container(b *strings.Builder, lines []string, start, base in
 		return 0, err
 	}
 	return end + 1, nil
+}
+
+func (c *converter) steps(b *strings.Builder, body []string, bodyBase, n int) error {
+	const msg = "::: steps must hold exactly one numbered list"
+	k := 0
+	for k < len(body) && strings.TrimSpace(body[k]) == "" {
+		k++
+	}
+	if k == len(body) {
+		return lineErr(n, "::: steps has no body")
+	}
+	m := listRe.FindStringSubmatch(body[k])
+	if m == nil || len(m[1]) != 0 || m[2][0] < '0' || m[2][0] > '9' {
+		return lineErr(bodyBase+k+1, msg)
+	}
+	next, err := c.list(b, body, k, bodyBase, 0, "hm-steps")
+	if err != nil {
+		return err
+	}
+	for ; next < len(body); next++ {
+		if strings.TrimSpace(body[next]) != "" {
+			return lineErr(bodyBase+next+1, msg)
+		}
+	}
+	return nil
 }
 
 func (c *converter) details(b *strings.Builder, summary string, body []string, bodyBase, n int) error {
@@ -357,15 +387,20 @@ func dedent(lines []string, col int) []string {
 // indent and returns the index of the first line after it. Each item's body is
 // every following line indented deeper than the marker (plus the blank lines
 // between them), dedented to the item's content column and rendered with the
-// normal block renderer, so any block can appear inside an item.
-func (c *converter) list(b *strings.Builder, lines []string, start, base, indent int) (int, error) {
+// normal block renderer, so any block can appear inside an item. class, when
+// set, goes on the list tag.
+func (c *converter) list(b *strings.Builder, lines []string, start, base, indent int, class string) (int, error) {
 	first := listRe.FindStringSubmatch(lines[start])
 	ordered := first[2][0] >= '0' && first[2][0] <= '9'
 	tag := "ul"
 	if ordered {
 		tag = "ol"
 	}
-	fmt.Fprintf(b, "<%s>\n", tag)
+	if class != "" {
+		fmt.Fprintf(b, "<%s class=%q>\n", tag, class)
+	} else {
+		fmt.Fprintf(b, "<%s>\n", tag)
+	}
 	j := start
 	for j < len(lines) {
 		l := lines[j]
