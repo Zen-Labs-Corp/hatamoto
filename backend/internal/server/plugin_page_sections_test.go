@@ -22,6 +22,13 @@ import (
 // declares the given section types (each shipped as a section of its own).
 func sectionsRuntime(t *testing.T, s *Server, types ...string) *pluginhost.Runtime {
 	t.Helper()
+	return sectionsRuntimePaths(t, s, []string{"/elsewhere"}, types...)
+}
+
+// sectionsRuntimePaths is sectionsRuntime with the plugin's page_paths given
+// (nil: the plugin declares render_page.sections alone).
+func sectionsRuntimePaths(t *testing.T, s *Server, paths []string, types ...string) *pluginhost.Runtime {
+	t.Helper()
 	rt, err := pluginhost.NewRuntime(slog.New(slog.NewTextHandler(io.Discard, nil)), s.hooks, "")
 	if err != nil {
 		t.Fatal(err)
@@ -30,7 +37,7 @@ func sectionsRuntime(t *testing.T, s *Server, types ...string) *pluginhost.Runti
 	rt.Configure(pluginhost.Config{ClientKeys: clientkey.New("test-secret")})
 	m := capaManifest()
 	m.SDK = "^0.32"
-	m.PagePaths = []string{"/elsewhere"}
+	m.PagePaths = paths
 	m.RenderPage = &sdk.PageOptions{Sections: types}
 	assets := pluginhost.Assets{Sections: map[string]string{}}
 	for _, typ := range types {
@@ -50,6 +57,15 @@ func sectionFixture(t *testing.T) (*renderFixture, *pluginhost.Runtime) {
 	rt := sectionsRuntime(t, s, "member_note")
 	f.h.pageFilter = pluginhost.NewPageFilter(rt, s.hooks)
 	return f, rt
+}
+
+func sectionsAloneFixture(t *testing.T) *renderFixture {
+	t.Helper()
+	f := newRenderFixture(t)
+	_, s := bootRoutes(t)
+	rt := sectionsRuntimePaths(t, s, nil, "member_note")
+	f.h.pageFilter = pluginhost.NewPageFilter(rt, s.hooks)
+	return f
 }
 
 // membersNotePage is a page with a visible intro block and a secret one, both
@@ -90,6 +106,33 @@ func TestPageSectionTriggersRenderPage(t *testing.T) {
 
 func TestPageSectionAbsentStaysCached(t *testing.T) {
 	f, _ := sectionFixture(t)
+	f.next = okPage("About")
+	w := f.get("/about")
+	if cc := w.Header().Get("Cache-Control"); cc != "public, max-age=60, s-maxage=300" {
+		t.Fatalf("Cache-Control = %q", cc)
+	}
+	if len(f.cache.sets) != 1 {
+		t.Fatalf("cache sets = %d, want 1", len(f.cache.sets))
+	}
+}
+
+func TestPageSectionsAloneTriggersRenderPage(t *testing.T) {
+	f := sectionsAloneFixture(t)
+	f.next = membersNotePage
+	w := f.get("/members")
+	if body := w.Body.String(); w.Code != 200 || !strings.Contains(body, "INTRO-VISIBLE") || strings.Contains(body, "SECRET-BLOCK") {
+		t.Fatalf("hook did not run: %d\n%s", w.Code, body)
+	}
+	if cc := w.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") || w.Header().Get("Vary") != "Cookie" {
+		t.Fatalf("Cache-Control=%q Vary=%q", cc, w.Header().Get("Vary"))
+	}
+	if len(f.cache.sets) != 0 {
+		t.Fatal("the page was cached")
+	}
+}
+
+func TestPageSectionsAloneAbsentStaysCached(t *testing.T) {
+	f := sectionsAloneFixture(t)
 	f.next = okPage("About")
 	w := f.get("/about")
 	if cc := w.Header().Get("Cache-Control"); cc != "public, max-age=60, s-maxage=300" {

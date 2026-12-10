@@ -49,11 +49,11 @@ func (s pageScope) matches(path string) bool {
 type pageEntry struct{ paths, prefixes, query, sections []string }
 
 // pageIndex is the render.page snapshot: every loaded plugin that registered
-// the filter, by name. A plugin with neither page_paths nor page_path_prefixes
-// is site-wide. Several plugins may declare the same path.
+// the filter, by name. A plugin with none of page_paths, page_path_prefixes
+// or render_page.sections is site-wide. Several plugins may declare the same path.
 type pageIndex struct {
 	byPlugin map[string]pageEntry
-	siteWide int       // plugins with neither page_paths nor page_path_prefixes
+	siteWide int       // plugins with no page_paths, page_path_prefixes or render_page.sections
 	union    pageScope // every declared path (counted) and prefix
 
 	queryKeys []string // sorted, deduped union of every entry.query
@@ -66,7 +66,7 @@ func newPageIndex(by map[string]pageEntry) *pageIndex {
 	var paths, prefixes []string
 	seen := map[string]bool{}
 	for name, e := range by {
-		if len(e.paths) == 0 && len(e.prefixes) == 0 {
+		if len(e.paths) == 0 && len(e.prefixes) == 0 && len(e.sections) == 0 {
 			idx.siteWide++
 		}
 		for _, t := range e.sections {
