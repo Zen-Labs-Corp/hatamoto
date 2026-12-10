@@ -147,7 +147,7 @@ const liveFormFallback = "?cform=1#hm-comment-form"
 // (validators and stored variants stay consistent). It holds no token, no field
 // and no form: a token-less form would post and be silently dropped. It returns
 // false (body unchanged) when there is no marker or when any form's entity id
-// cannot be read; the caller then fills the form per request instead. The input
+// cannot be read, or when a form carries a captcha box; the caller then fills the form per request instead. The input
 // is never modified: it is the cached entry.
 func (c *commentSlot) shell(body []byte) ([]byte, bool) {
 	if c == nil || !bytes.Contains(body, []byte(render.CommentFormMarker)) {
@@ -161,6 +161,11 @@ func (c *commentSlot) shell(body []byte) ([]byte, bool) {
 		start, end := commentFormSpan(out)
 		if start < 0 {
 			break
+		}
+		// A captcha box is mounted by hm.js at load; a form swapped in later never
+		// gets it, so such a page keeps the inline per-request form.
+		if bytes.Contains(out[start:end], []byte("data-hm-captcha")) {
+			return body, false
 		}
 		id, ok := commentSpanEntityID(out[start:end])
 		if !ok {

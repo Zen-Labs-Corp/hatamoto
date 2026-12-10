@@ -24,7 +24,10 @@
            wrapper: replacing only the placeholder would nest a second element with that id. */
         var box = el.closest('#hm-comment-form') || el;
         var parent = box.parentNode;
+        var nodes = Array.prototype.slice.call(t.content.children);
         box.replaceWith(t.content);
+        /* Themes hook late initialisation (captcha, validation) on this bubbling event. */
+        nodes.forEach(function (n) { n.dispatchEvent(new CustomEvent('hm:formloaded', { bubbles: true })); });
         /* A theme's htmx must pick up the swapped form (same origin only: a cross-origin form posts natively). */
         if (!meta && window.htmx && parent) window.htmx.process(parent);
       })

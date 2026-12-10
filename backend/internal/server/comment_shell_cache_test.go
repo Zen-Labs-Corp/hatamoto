@@ -141,3 +141,33 @@ func TestCommentPageGatedShell(t *testing.T) {
 		t.Fatalf("gated teaser was stored: %v", f.cache.sets)
 	}
 }
+
+// captchaFormEngine renders a form that carries the captcha box.
+type captchaFormEngine struct {
+	pageRenderer
+	entity uuid.UUID
+}
+
+func (e captchaFormEngine) RenderPage(w io.Writer, _ *render.PageView) error {
+	_, err := io.WriteString(w, `<html><body><form method="post" action="/-/comments/`+e.entity.String()+`" data-hm-cform>`+
+		`<input type="hidden" name="hm_ct" value="__hmcf_tok__"><textarea name="__hmcf_body__"></textarea>`+
+		`<div data-hm-captcha="turnstile" data-sitekey="k"></div></form></body></html>`)
+	return err
+}
+
+// hm.js mounts the captcha at load only, so a captcha page keeps the inline form
+// (private) instead of the lazily loaded one.
+func TestCommentPageCaptchaStaysInlineAndPrivate(t *testing.T) {
+	f := newBypassFixture(t)
+	f.h.engine = captchaFormEngine{pageRenderer: f.h.engine, entity: uuid.New()}
+	for i := 0; i < 2; i++ { // a miss, then a would-be hit
+		w := f.get("/go")
+		if got := w.Header().Get("Cache-Control"); got != "private, no-cache, no-store" {
+			t.Fatalf("Cache-Control = %q", got)
+		}
+		body := w.Body.String()
+		if !strings.Contains(body, "data-hm-captcha") || !slotTokRe.MatchString(body) || strings.Contains(body, "data-hm-live-form") {
+			t.Fatalf("want the filled inline form with the captcha box, got %s", body)
+		}
+	}
+}
