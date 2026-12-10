@@ -37,7 +37,7 @@
 <div class="hm-stack">
 {{template "hm/card-start" dict "ID" "info" "Title" "File"}}
 {{if .Private}}{{template "hm/callout" dict "Kind" "info" "IconName" "lock" "Compact" true "Body" "Private. No public address."}}
-{{else}}{{template "hm/field" dict "ID" "file-address" "Name" "address" "Label" "Address" "Value" .URL "Attrs" (attrmap "readonly" "")}}
+{{else}}{{$gated := false}}{{with .Access}}{{$gated = .Gated}}{{end}}{{template "hm/field" dict "ID" "file-address" "Name" "address" "Label" "Address" "Value" .URL "Help" (cond $gated "(asks for sign-in when opened)" "") "Attrs" (attrmap "readonly" "")}}
 {{template "hm/button" (dict "Size" "sm" "Label" "Copy address" "Attrs" (attrmap "data-hm-copy-url" .URL "hidden" ""))}}{{end}}
 <dl class="hm-dl"><dt>Type</dt><dd><code>{{.Mime}}</code></dd><dt>Size</dt><dd>{{.Size}}</dd>{{if .Dims}}<dt>Dimensions</dt><dd>{{.Dims}}</dd>{{end}}<dt>Folder</dt><dd>{{.Folder}}</dd><dt>Uploaded</dt><dd>{{.Uploaded}}</dd></dl>
 <details class="hm-disclosure"><summary>Technical details</summary><div class="hm-disclosure__body"><dl class="hm-dl"><dt>Original name</dt><dd>{{.Name}}</dd><dt>Stored as</dt><dd>{{.Filename}}</dd>{{range .Variants}}<dt>{{.Size}} version</dt><dd>{{.Width}} × {{.Height}} px · <a href="{{.URL}}">open</a></dd>{{end}}</dl></div></details>

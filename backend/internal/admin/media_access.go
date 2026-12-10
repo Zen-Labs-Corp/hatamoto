@@ -17,6 +17,8 @@ type mediaAccessPanel struct {
 	accessPanel
 	Disabled bool
 	Error    string
+	// Gated is the stored level: the Address row then says visitors are asked to sign in.
+	Gated bool
 }
 
 const mediaOffSiteNote = "Files on this site are served from another address, so they cannot be restricted here."
@@ -47,7 +49,7 @@ func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPa
 	if inner.Unavailable && !cur.Gated() {
 		return nil
 	}
-	p := &mediaAccessPanel{accessPanel: *inner, Error: errMsg}
+	p := &mediaAccessPanel{accessPanel: *inner, Error: errMsg, Gated: cur.Gated()}
 	keepStoredLevel(p, shown)
 	if inner.Unavailable && inner.Note != "" {
 		p.Note = "The access provider did not answer; this file stays " + levelName(cur) + "."
