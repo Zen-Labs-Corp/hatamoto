@@ -10,6 +10,7 @@ import (
 // menuPlace is where one imported menu goes.
 type menuPlace struct {
 	Location string // menu.LocationHeader/Footer/Sidebar, "" for none
+	From     string // the WordPress location that earned Location ("top-menu"), "" when chosen by name
 	Why      string // "mobile menu" when a mobile menu is kept off every location
 }
 
@@ -19,31 +20,38 @@ var exactHeader = map[string]bool{
 }
 
 // menuLocations decides the location of every menu at once, in export order:
-// a mobile menu gets none; footer and sidebar by name; the header goes to the
-// first menu with an exact header name, slug or location, else to the first
-// partial match. Each location goes to one menu at most, the first.
+// a mobile menu gets none; a menu with an explicit header location (REST
+// source) is a header candidate whatever its other words say; footer and
+// sidebar by location, slug or name; the header goes to the best candidate, the
+// first on a tie, else to the first partial name match. Each location goes to
+// one menu at most, the first. A candidate that lost the header can still take
+// the footer or sidebar its own words name, when free.
 func menuLocations(menus []Menu) []menuPlace {
 	out := make([]menuPlace, len(menus))
 	taken := map[string]bool{}
-	give := func(i int, loc string) {
-		if !taken[loc] {
-			taken[loc] = true
-			out[i].Location = loc
+	give := func(i int, loc, from string) bool {
+		if taken[loc] {
+			return false
 		}
+		taken[loc] = true
+		out[i].Location, out[i].From = loc, from
+		return true
 	}
 	tier := make([]int, len(menus)) // 4 primary location, 3 other header location, 2 exact, 1 partial, 0 not a header candidate
+	from := make([]string, len(menus))
 	for i, m := range menus {
-		probe := strings.ToLower(m.Location + " " + m.Slug + " " + m.Name)
-		switch {
-		case hasWord(m.Slug+" "+m.Name, "mobile"):
+		if hasWord(m.Slug+" "+m.Name, "mobile") {
 			out[i].Why = "mobile menu"
-		case strings.Contains(probe, "footer"):
-			give(i, menu.LocationFooter)
-		case strings.Contains(probe, "sidebar"):
-			give(i, menu.LocationSidebar)
-		default:
-			tier[i] = headerTier(m)
+			continue
 		}
+		if tier[i], from[i] = locationTier(m); tier[i] > 0 {
+			continue
+		}
+		if loc, f := sideLocation(m); loc != "" {
+			give(i, loc, f)
+			continue
+		}
+		tier[i] = nameTier(m)
 	}
 	best := 0
 	for i, t := range tier {
@@ -52,14 +60,37 @@ func menuLocations(menus []Menu) []menuPlace {
 		}
 	}
 	if len(menus) > 0 && tier[best] > 0 {
-		give(best, menu.LocationHeader)
+		give(best, menu.LocationHeader, from[best])
+	}
+	for i, m := range menus { // a lost explicit header location: footer or sidebar, when free
+		if tier[i] >= 3 && out[i].Location == "" {
+			if loc, f := sideLocation(m); loc != "" {
+				give(i, loc, f)
+			}
+		}
 	}
 	for i, m := range menus { // a mobile location keeps a menu off the header only
-		if out[i].Location == "" && hasWord(m.Location, "mobile") {
+		if out[i].Location == "" && out[i].Why == "" && hasWord(strings.Join(m.Locations, " "), "mobile") {
 			out[i].Why = "mobile menu"
 		}
 	}
 	return out
+}
+
+// sideLocation is the footer or sidebar a menu's locations, slug or name
+// name, and the WordPress location that says so ("" when the slug or name does).
+func sideLocation(m Menu) (loc, from string) {
+	for _, w := range []struct{ word, loc string }{{"footer", menu.LocationFooter}, {"sidebar", menu.LocationSidebar}} {
+		for _, l := range m.Locations {
+			if strings.Contains(strings.ToLower(l), w.word) {
+				return w.loc, l
+			}
+		}
+		if strings.Contains(strings.ToLower(m.Slug+" "+m.Name), w.word) {
+			return w.loc, ""
+		}
+	}
+	return "", ""
 }
 
 // normMenuName lowercases s, turns '-' and '_' into spaces and squeezes blanks.
@@ -68,21 +99,36 @@ func normMenuName(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// headerTier is 4 when the explicit WordPress location of m (REST source) is a
-// primary header one (primary, main_navigation, header_menu, menu-1...), 3 when
-// it only holds a header word beside a secondary one (top_bar_nav,
-// above_header_menu), 2 when a name or slug is an exact header name, 1 when one of
-// their words is primary, main, header, top or desktop, else 0. A mobile
-// location is no header evidence.
-func headerTier(m Menu) int {
-	if !hasWord(m.Location, "mobile") {
+// locationTier is 4 when an explicit WordPress location of m (REST source) is a
+// primary header one (primary, main_navigation, header_menu, top-menu,
+// menu-1...), 3 when one only holds a header word beside a secondary one
+// (top_bar_nav, above_header_menu), else 0, with that location (the first on a
+// tie). A mobile location, and one that says footer or sidebar, is no header
+// evidence.
+func locationTier(m Menu) (int, string) {
+	best, from := 0, ""
+	for _, l := range m.Locations {
+		low := strings.ToLower(l)
+		if hasWord(l, "mobile") || strings.Contains(low, "footer") || strings.Contains(low, "sidebar") {
+			continue
+		}
+		t := 0
 		switch {
-		case exactHeader[normMenuName(m.Location)] || isPrimaryLocation(m.Location):
-			return 4
-		case hasHeaderWord(m.Location):
-			return 3
+		case exactHeader[normMenuName(l)] || isPrimaryLocation(l):
+			t = 4
+		case hasHeaderWord(l):
+			t = 3
+		}
+		if t > best {
+			best, from = t, l
 		}
 	}
+	return best, from
+}
+
+// nameTier is 2 when the name or slug of m is an exact header name, 1 when one
+// of their words is primary, main, header, top or desktop, else 0.
+func nameTier(m Menu) int {
 	for _, s := range []string{m.Slug, m.Name} {
 		if exactHeader[normMenuName(s)] {
 			return 2

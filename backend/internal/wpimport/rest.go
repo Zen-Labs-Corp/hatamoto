@@ -720,9 +720,7 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 	}
 	for _, m := range menus {
 		menu := Menu{ID: strconv.Itoa(m.ID), Name: html.UnescapeString(m.Name), Slug: m.Slug}
-		if len(m.Locs) > 0 {
-			menu.Location = m.Locs[0]
-		}
+		menu.Locations = m.Locs
 		err := s.c.Paged(ctx, "/wp/v2/menu-items", url.Values{"menus": {strconv.Itoa(m.ID)}, "orderby": {"menu_order"}, "order": {"asc"}}, s.opts.MaxCollection, func(raw jsontext.Value) error {
 			var it struct {
 				ID       int      `json:"id"`

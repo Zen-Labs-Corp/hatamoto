@@ -164,11 +164,13 @@ type SEO struct {
 
 // Menu is a navigation menu.
 type Menu struct {
-	ID       string
-	Name     string
-	Slug     string
-	Location string
-	Items    []MenuItem
+	ID   string
+	Name string
+	Slug string
+	// Locations are the WordPress theme locations the menu holds (REST source),
+	// in API order.
+	Locations []string
+	Items     []MenuItem
 }
 
 // MenuItem is one entry of a menu.

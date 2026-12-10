@@ -70,7 +70,7 @@ func TestImportMenu_TakesLocationFromPreviousHolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	dump := &Dump{Site: Site{URL: "https://" + host}, Menus: []Menu{{ID: "7", Name: "Primary", Slug: "wpm-primary", Location: "primary",
+	dump := &Dump{Site: Site{URL: "https://" + host}, Menus: []Menu{{ID: "7", Name: "Primary", Slug: "wpm-primary", Locations: []string{"primary"},
 		Items: []MenuItem{{ID: "1", Title: "Home", URL: "/", Type: "custom"}}}}}
 	r, err := NewRunner(d, NewStore(pool, "https://"+host), dump, Options{})
 	if err != nil {
