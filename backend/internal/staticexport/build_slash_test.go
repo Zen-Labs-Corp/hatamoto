@@ -49,3 +49,16 @@ func TestBuild_SlashOffNoHTAccessRule(t *testing.T) {
 		t.Fatalf("slash rule written with the flag off:\n%s", ht)
 	}
 }
+
+// With the setting off the slash-only redirect is not skipped: it gets its
+// stub as before the setting existed, and that stub and the page it points at
+// share one output file, which the build reports.
+func TestBuild_SlashOffSlashOnlyRedirectGetsStub(t *testing.T) {
+	f := newFake("/k3x9-admin", "/contact")
+	f.pages["/contact"] = fakeResp{status: 301, loc: "/contact/"}
+	f.html("/contact/", "<p>contact</p>")
+	_, _, err := Build(context.Background(), f, f.site, t.TempDir(), BuildOptions{HTAccess: true})
+	if err == nil || !strings.Contains(err.Error(), "contact/index.html") {
+		t.Fatalf("err = %v, want the stub/page collision on contact/index.html", err)
+	}
+}

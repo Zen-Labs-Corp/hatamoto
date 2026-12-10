@@ -553,7 +553,7 @@ func (b *builder) redirected(urlPath string, resp Response) {
 			to += "?" + target.RawQuery
 		}
 		b.enqueue(to)
-		if slashToggle(urlPath, to) {
+		if b.site.TrailingSlash && slashToggle(urlPath, to) {
 			// The slash form is stored as the page; the host redirects to it.
 			return
 		}
