@@ -20,6 +20,8 @@ New: the plugin page bridge method `hatamoto.openAdmin({screen, id})` opens a fi
 
 New: the manifest field `redirect_hosts` (`sdk.Manifest.RedirectHosts`, at most `sdk.MaxRedirectHosts` = 4 exact lowercase https hosts, each also listed in `allowed_hosts`). A public plugin route may then answer `302`, `303` or `307` with `Location: https://<host>/...` for a declared host; without the declaration an absolute `Location` is still refused. An older host refuses the unknown field, so a plugin that declares it also declares `^0.32`; a manifest that declares it and admits SDK 0.31 is refused at load. Installing shows the hosts, and an update that adds one asks for confirmation again.
 
+New: the optional `sdk.SEO.MetaTitleExact` (`seo.meta_title_exact` of `changeset.entity.upsert`). When true, the meta title is printed as written, without the site name; it is ignored without a meta title. An older host ignores the member, so a plugin that relies on it declares `^0.32`.
+
 ## 0.31.0
 
 New: the manifest field `access_provider` and the filter `access.check` (see [Access provider](PLUGIN_API.md#access-provider-sdk-031)). One plugin per site is the access provider; for an entry that requires an access level, Hatamoto asks it whether the visitor may read the full body. The core feature `content.access` reports that the host has the per-entry access level and the cut. Hatamoto implements them from v1.4.8. A plugin that relies on them declares `^0.31`: an older host refuses the unknown field and never calls the filter. A provider that declares a lower range loads on an older host that never calls `access.check`. The host reports `0.31.0`, so declare `"sdk": "^0.31"`.

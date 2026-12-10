@@ -22,6 +22,17 @@ func withCreate(r *Run, schemas []string, perHour int) {
 	r.StandingApproval.Create = &StandingCreate{Schemas: schemas, MaxPerHour: perHour}
 }
 
+func TestSEOMetaTitleExactMarshal(t *testing.T) {
+	b, err := jsonv2.Marshal(SEO{})
+	if err != nil || string(b) != "{}" {
+		t.Fatalf("SEO{} = %s, %v", b, err)
+	}
+	b, err = jsonv2.Marshal(SEO{MetaTitle: "T", MetaTitleExact: true})
+	if err != nil || !strings.Contains(string(b), `"meta_title_exact":true`) {
+		t.Fatalf("exact SEO = %s, %v", b, err)
+	}
+}
+
 func TestStandingWithoutCreateMarshalsUnchanged(t *testing.T) {
 	b, err := jsonv2.Marshal(validStanding())
 	if err != nil {

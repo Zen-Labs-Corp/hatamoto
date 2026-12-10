@@ -122,12 +122,15 @@ type entityPayload struct {
 
 // EntitySEO is the search metadata of an entity. It is merged into the
 // attributes keys the public site reads (meta_title, meta_description,
-// canonical_url and seo.robots).
+// canonical_url, seo.robots and meta_title_exact).
 type EntitySEO struct {
 	MetaTitle       string `json:"meta_title"`
 	MetaDescription string `json:"meta_description"`
 	Canonical       string `json:"canonical"`
 	Robots          string `json:"robots"`
+	// MetaTitleExact prints the meta title as written, without the site name.
+	// It only ever sets the flag, and only beside a meta title.
+	MetaTitleExact bool `json:"meta_title_exact"`
 }
 
 // MergeSEO returns attrs with s merged in; empty fields leave the attribute alone.
@@ -144,6 +147,11 @@ func MergeSEO(attrs jsontext.Value, s *EntitySEO) (jsontext.Value, error) {
 	for k, v := range map[string]string{"meta_title": s.MetaTitle, "meta_description": s.MetaDescription, "canonical_url": s.Canonical} {
 		if v != "" {
 			m[k] = v
+		}
+	}
+	if s.MetaTitleExact {
+		if t, _ := m["meta_title"].(string); strings.TrimSpace(t) != "" {
+			m["meta_title_exact"] = true
 		}
 	}
 	if s.Robots != "" {
