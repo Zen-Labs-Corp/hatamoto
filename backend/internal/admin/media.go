@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -922,7 +923,10 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if accessChanged {
 			// No audit entry follows, so the level must not stay changed.
-			if rbErr := a.deps.Content.MediaAccess.Set(r.Context(), m.ID, oldAccess); rbErr != nil {
+			// Not on the request context: Update may have failed because it ended.
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+			defer cancel()
+			if rbErr := a.deps.Content.MediaAccess.Set(ctx, m.ID, oldAccess); rbErr != nil {
 				a.logger().Error("media access rollback failed", "err", rbErr, "media", m.ID)
 			}
 		}
