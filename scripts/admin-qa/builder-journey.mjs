@@ -1,4 +1,4 @@
-// The #520 journey on a fresh draft, by mouse and keyboard only: new page -> heading -> type -> Enter -> paragraph -> bold -> link -> preview.
+// The #520 journey on a fresh draft, by mouse and keyboard only: new page -> heading -> type -> Enter (ends the edit) -> Text from the Insert tab -> paragraph -> bold -> link -> preview.
 // run-local.sh builder-journey.mjs   It saves one draft page and deletes it at the end. Exit 1 on any problem. Chromium.
 // The page doc is only read (window.__hmBuilder.doc()); every change goes through the UI.
 import { launch, newSession, base, admin, outDir } from "./lib.mjs";
@@ -120,17 +120,20 @@ try {
     return got;
   });
 
-  await check("Enter at the end of the heading makes a new Text right after it", async () => {
+  await check("Enter in the heading ends the edit and keeps it; a Text is then added from the Insert tab and typed", async () => {
+    const before = (await byId(cont.id))?.c?.length;
     await p.keyboard.press("End");
     await p.keyboard.press("Enter");
-    // the paragraph is typed at once: the frame buffers the keys until the new block is editing
+    await until(async () => (await st(head.id))?.editing === false);
+    if ((await st(head.id))?.editing) throw new Error("Enter did not end the heading edit");
+    const k0 = ((await byId(cont.id))?.c ?? []).map((x) => ({ t: x.t, text: x.p?.text }));
+    if (k0.length !== before || k0[0]?.text !== TITLE) throw new Error(`after Enter the container holds ${JSON.stringify(k0)}`);
+    text = await add("Text");
+    await waitEditing(text.id);
     await p.keyboard.type(PARA);
-    await until(async () => (await byId(cont.id))?.c?.length === 2 && (await byId(cont.id)).c[1].p?.text === PARA);
+    await until(async () => (await byId(text.id))?.p?.text === PARA);
     const k = ((await byId(cont.id))?.c ?? []).map((x) => ({ t: x.t, text: x.p?.text }));
     if (k.length !== 2 || k[0].text !== TITLE || k[1].t !== "text" || k[1].text !== PARA) throw new Error(`the container holds ${JSON.stringify(k)}`);
-    text = (await byId(cont.id)).c[1];
-    await until(async () => (await st(text.id))?.editing === true);
-    if (!(await st(text.id))?.editing) throw new Error("the new Text is not being edited");
     return JSON.stringify(k);
   });
 
