@@ -19,7 +19,7 @@ import (
 type Converted struct {
 	HTML       string
 	Shortcodes []string // names of shortcodes found (and removed)
-	// ShortcodesConverted lists the WPBakery shortcodes converted to HTML (sorted, unique).
+	// ShortcodesConverted lists the WPBakery, Divi, caption and embed shortcodes converted to HTML (sorted, unique).
 	ShortcodesConverted []string
 	Forms               []string // form plugins whose markup or shortcode was removed
 	// FormsImported counts the form shortcodes and rendered form wrappers replaced by an imported form (WithForms).
@@ -135,8 +135,13 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	if strings.Contains(s, "[et_pb_") {
 		s = divi(s, &o, &res, shortcodes)
 	}
+	if embedSCRe().MatchString(s) {
+		res.ShortcodesConverted = append(res.ShortcodesConverted, "embed")
+	}
 	s = embedSCRe().ReplaceAllString(s, "<p>$1</p>")
+	caption := false
 	s = captionRe().ReplaceAllStringFunc(s, func(m string) string {
+		caption = true
 		inner := captionRe().FindStringSubmatch(m)[1]
 		if p := captionImg().FindStringSubmatch(inner); p != nil {
 			cap := ""
@@ -147,6 +152,11 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		}
 		return "<figure>" + inner + "</figure>"
 	})
+	if caption {
+		res.ShortcodesConverted = append(res.ShortcodesConverted, "caption")
+	}
+	slices.Sort(res.ShortcodesConverted)
+	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
 	if raw {
 		s = autop(s)
 	}
