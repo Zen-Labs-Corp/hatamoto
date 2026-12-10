@@ -600,6 +600,7 @@ func listItem(e *entity.Entity, path string) render.RelatedItem {
 		excerpt = plainText(strAttr(attrs, "content"), listingExcerptRunes)
 	}
 	it := render.RelatedItem{
+		ID:       e.ID.String(),
 		Title:    firstNonEmpty(strAttr(attrs, "title"), e.Name),
 		URL:      path,
 		Excerpt:  truncateRunes(excerpt, listingExcerptRunes),

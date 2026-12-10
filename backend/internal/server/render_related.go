@@ -124,6 +124,7 @@ func relatedItems(items []*entity.Entity, selfID string, limit int, locate func(
 		}
 		attrs := attrsForView(e.Attributes)
 		it := render.RelatedItem{
+			ID:       e.ID.String(),
 			Title:    firstNonEmpty(strAttr(attrs, "title"), e.Name),
 			URL:      url,
 			Excerpt:  truncateRunes(strAttr(attrs, "excerpt"), relatedExcerptRunes),
