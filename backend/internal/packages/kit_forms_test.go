@@ -54,6 +54,13 @@ func TestKitFormsValidate(t *testing.T) {
 		{"notify_email set", formsKit(kf, formJSON("enquiry", "", `{"notify_email":"a@example.org"}`)), "settings.notify_email"},
 		{"redirect https", formsKit(kf, formJSON("enquiry", "", `{"success_redirect_url":"https://elsewhere.example"}`)), "settings.success_redirect_url"},
 		{"redirect protocol-relative", formsKit(kf, formJSON("enquiry", "", `{"success_redirect_url":"//evil.example"}`)), "settings.success_redirect_url"},
+		{"redirect slash backslash", formsKit(kf, formJSON("enquiry", "", `{"success_redirect_url":"/\\evil.example"}`)), "settings.success_redirect_url"},
+		{"redirect double backslash", formsKit(kf, formJSON("enquiry", "", `{"success_redirect_url":"\\\\evil.example"}`)), "settings.success_redirect_url"},
+		{"redirect tab after slash", formsKit(kf, formJSON("enquiry", "", `{"success_redirect_url":"/\t/evil.example"}`)), "settings.success_redirect_url"},
+		{"redirect javascript scheme", formsKit(kf, formJSON("enquiry", "", `{"success_redirect_url":"javascript:alert(1)"}`)), "settings.success_redirect_url"},
+		{"redirect relative path", formsKit(kf, formJSON("enquiry", "", `{"success_redirect_url":"thanks"}`)), "settings.success_redirect_url"},
+		// null decodes to a nil pointer: not set, so it parses (a kit that sets notify_email is refused)
+		{"notify_email null", formsKit(kf, formJSON("enquiry", "", `{"notify_email":null}`)), ""},
 		{"retention", formsKit(kf, formJSON("enquiry", "", `{"retention_days":730}`)), "settings.retention_days"},
 		{"unknown form key", formsKit(kf, `{"slug":"enquiry","name":"E","fields":[`+okField+`],"extra":1}`), "extra"},
 		{"unknown field key", formsKit(kf, formJSON("enquiry", `{"id":"f1","type":"text","name":"a","label":"A","extra":1}`, "")), "extra"},
