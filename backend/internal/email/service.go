@@ -520,8 +520,8 @@ func (s *Service) SetRecorder(r Recorder) {
 }
 
 // SendPlugin sends a mail a plugin asked for and logs it as that plugin's.
-func (s *Service) SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string) error {
-	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindPlugin, Plugin: plugin}, to, subject, htmlBody, textBody)
+func (s *Service) SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, list ListHeaders) error {
+	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindPlugin, Plugin: plugin, List: list}, to, subject, htmlBody, textBody)
 	return err
 }
 

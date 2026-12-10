@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	"hatamoto.dev/core/internal/email"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/sdk"
 )
@@ -16,7 +17,7 @@ type countingMailer struct {
 
 func (m *countingMailer) IsConfigured() bool { return true }
 
-func (m *countingMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string) error {
+func (m *countingMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string, _ email.ListHeaders) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.sent += len(to)

@@ -65,7 +65,7 @@ func TestEmailLogWiring_Integration(t *testing.T) {
 		_, _ = db.Pool().Exec(context.Background(), `DELETE FROM hatamoto_email_log WHERE id > $1`, before)
 	})
 
-	if err := mailer.SendPlugin(ctx, "acme-plugin", []string{"to@example.test"}, "Hello", "<p>hi</p>", "hi"); err != nil {
+	if err := mailer.SendPlugin(ctx, "acme-plugin", []string{"to@example.test"}, "Hello", "<p>hi</p>", "hi", email.ListHeaders{}); err != nil {
 		t.Fatal(err)
 	}
 	rows, total, err := srv.emailLog.List(ctx, "", 50, 0)
