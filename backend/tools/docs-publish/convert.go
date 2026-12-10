@@ -45,6 +45,7 @@ var (
 	rawHTMLRe   = regexp.MustCompile(`<[A-Za-z/!?]`)
 	schemeRe    = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 	tabRe       = regexp.MustCompile(`^@tab(?:[ \t]+(.*))?$`)
+	tabNearRe   = regexp.MustCompile(`(?i)^@\s*tabs?\b`) // a mistyped @tab: @tabs, @Tab, @tab:, "@ tab"; not @table or @tabby
 	openerRe    = regexp.MustCompile(`^:::[ \t]*([^ \t]*)[ \t]*(.*)$`)
 )
 
@@ -373,6 +374,8 @@ func (c *converter) tabs(b *strings.Builder, body []string, bodyBase, n int) err
 		switch {
 		case top && tabRe.MatchString(t):
 			starts = append(starts, j)
+		case top && tabNearRe.MatchString(t):
+			return lineErr(bodyBase+j+1, "%q looks like a mistyped @tab (use \"@tab Label\")", t)
 		case len(starts) == 0 && t != "":
 			return lineErr(bodyBase+j+1, "::: tabs content must sit under an @tab line")
 		}
