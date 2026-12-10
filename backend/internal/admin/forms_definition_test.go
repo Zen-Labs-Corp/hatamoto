@@ -128,6 +128,45 @@ func TestFormDefinitionRejectsBadLogic(t *testing.T) {
 	}
 }
 
+func TestFormDefinitionPrefill(t *testing.T) {
+	t.Parallel()
+
+	field := func(param string) string {
+		return `[{"id":"d","type":"date","label":"Date","name":"date","prefill":{"param":"` + param + `"}}]`
+	}
+	g, ff, _ := newFormRig(t)
+	fm := ff.addForm("Contact", contactFields...)
+	id := fm.ID.String()
+
+	for name, tc := range map[string]struct{ param, msg string }{
+		"blank":    {" ", "Enter the name of the URL parameter"},
+		"too long": {strings.Repeat("p", 101), "Use at most 100 characters"},
+		"reserved": {"page", "The site uses this parameter name; choose another"},
+	} {
+		rec := g.putDefinition(id, "owner-token", definitionBody(fm.Version(), field(tc.param)), nil)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: status = %d, want 422: %s", name, rec.Code, rec.Body.String())
+			continue
+		}
+		out := decodeDefinitionReply(t, rec)
+		if len(out.Errors) != 1 || out.Errors[0].FieldID != "d" || out.Errors[0].Message != tc.msg {
+			t.Errorf("%s: errors = %+v, want %q on d", name, out.Errors, tc.msg)
+		}
+	}
+	if ff.saves != 0 {
+		t.Fatalf("an invalid definition was saved")
+	}
+
+	rec := g.putDefinition(id, "owner-token", definitionBody(fm.Version(), field("date")), nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	got := ff.forms[fm.ID]
+	if len(got.Fields) != 1 || got.Fields[0].Prefill == nil || got.Fields[0].Prefill.Param != "date" {
+		t.Errorf("stored = %+v", got.Fields)
+	}
+}
+
 func TestFormDefinitionSecondSaveWithSameVersionConflicts(t *testing.T) {
 	t.Parallel()
 
