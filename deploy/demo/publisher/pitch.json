@@ -1,0 +1,6 @@
+{
+  "home": {"title": "Members and a newsletter, built from a kit", "body": "The Roast Ledger is a made-up coffee newsletter. This site is the publisher kit applied to a fresh install: free, members-only and paid posts, a podcast, authors and a members area. Payments are not set up here, so checkout is off. No email leaves the demo. Other demos: demo.hatamoto.dev (blog), hn.demo.hatamoto.dev (hn), hotel.demo.hatamoto.dev (hotel)."},
+  "entities/posts": {"title": "Free, members and paid posts", "body": "Open a post and set who can read it: everyone, members or paid members. Anything after the cut line is withheld from visitors who cannot read the whole post. The articles and images are invented."},
+  "plugins": {"title": "Members, newsletter and more", "body": "The kit installs eight plugins, among them members, popups and payment-links, and the kazahana theme. Installs here are limited to signed first-party packages."},
+  "plugins/members": {"title": "Members and subscriptions", "body": "Members, tiers and the pricing page live here. Payments are not set up on the demo, so the pricing page shows a notice and there is no checkout. Sign-in and newsletter emails are off too."}
+}

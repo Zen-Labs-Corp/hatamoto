@@ -5,7 +5,7 @@
 #   then the old template and its plugin roles are dropped. A failed seed leaves the old template serving.
 #
 # Usage: rebuild.sh --config FILE (--kit KIT | --blog)
-#   --kit KIT  seed with scripts/demo-seed-kit.sh KIT (the hn and hotel demos)
+#   --kit KIT  seed with scripts/demo-seed-kit.sh KIT (the hn, hotel and publisher demos)
 #   --blog     seed with scripts/demo-seed.sh (the blog demo)
 # Exit codes: 2 refused (nothing was created), 1 failed (the old template is intact when it failed before the
 #   swap), 0 done.
