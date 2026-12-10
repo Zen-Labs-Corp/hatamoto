@@ -83,3 +83,33 @@ func TestPricingPeriodsMarkup(t *testing.T) {
 		t.Errorf("custom text or empty matrix cell missing:\n%s", out)
 	}
 }
+
+func TestPricingMatrixGroupsAreRowGroups(t *testing.T) {
+	t.Parallel()
+	e := newTestEngine(t, Options{})
+	row := func(f, g string) any {
+		r := map[string]any{"feature": f, "values": []any{"yes"}}
+		if g != "" {
+			r["group"] = g
+		}
+		return r
+	}
+	v := minimalView()
+	v.Sections = []Section{{ID: "sec-g", Type: "pricing", Content: map[string]any{
+		"tiers":  []any{map[string]any{"name": "A", "price": 1.0}},
+		"matrix": map[string]any{"rows": []any{row("f1", "G"), row("f2", "G"), row("f3", ""), row("f4", "G")}},
+	}}}
+	var buf bytes.Buffer
+	if err := e.RenderPage(&buf, v); err != nil {
+		t.Fatal(err)
+	}
+	out := mainInner(t, buf.String())
+	if strings.Contains(out, "colgroup") {
+		t.Errorf("group header still uses colgroup:\n%s", out)
+	}
+	// G, then an ungrouped body, then G again: three bodies, the group header
+	// repeated after the ungrouped row.
+	if strings.Count(out, "<tbody>") != 3 || strings.Count(out, "</tbody>") != 3 || strings.Count(out, `<th scope="rowgroup" colspan="2">G</th>`) != 2 {
+		t.Errorf("group bodies wrong:\n%s", out)
+	}
+}
