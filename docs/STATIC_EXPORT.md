@@ -664,7 +664,12 @@ Netlify and Cloudflare Pages already serve `/dir` as `/dir/` for a directory, so
   uses a capture gets a second rule in front of it for paths with an encoded
   `?` (`%3F`). That rule re-encodes the capture with the `B` flag, because
   Apache 2.4.60 and later refuse such a redirect with 403 and `RewriteMap` is
-  not allowed in `.htaccess`. It works from Apache 2.4.52. Known limit: in such
+  not allowed in `.htaccess`. Distro builds with the 2.4.60 security backport
+  (some 2.4.52 packages, for example) answer 403 without the twin too, and the
+  twin handles it. The `B=<chars>` flag needs Apache 2.4.26 or later (the
+  documented minimum for the vhost setups is 2.4.52); on an older Apache the
+  `.htaccess` fails to parse and the site answers 500 until you turn **Write
+  .htaccess** off and export again. Known limit: in such
   a path a space or non-ASCII character goes out unencoded (browsers encode
   it), and an encoded line break gets a 500 from Apache. The trailing-slash
   rule has the same twin.
@@ -706,8 +711,9 @@ export's `_redirects` (for a directory target) and translates them:
   A wildcard rule whose target uses a capture gets a second rule in front of
   it for paths with an encoded `?` (`%3F`): it escapes the capture through the
   `hm_escape` map (`int:escape`), because Apache 2.4.60 and later refuse such a
-  redirect with `403`. The SFTP `.htaccess` block does the same with the `B`
-  flag instead of a map (see [Apache / cPanel](#apache--cpanel)).
+  redirect with `403`, as do distro builds with that security backport. The
+  SFTP `.htaccess` block does the same with the `B=<chars>` flag (Apache 2.4.26
+  or later) instead of a map (see [Apache / cPanel](#apache--cpanel)).
 
 Rules the generator cannot express safely (a status other than 301, 302, 307 or
 308, unusual characters, a placeholder inside text) are left out as a
