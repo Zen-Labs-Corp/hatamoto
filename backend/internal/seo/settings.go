@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"hatamoto.dev/core/internal/bizprofile"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -119,6 +120,10 @@ type Settings struct {
 	// AdsTxt and AppAdsTxt are the served /ads.txt and /app-ads.txt bodies.
 	AdsTxt    string `json:"ads_txt,omitzero"`
 	AppAdsTxt string `json:"app_ads_txt,omitzero"`
+
+	// OrgType is the kind of organisation the site graph prints
+	// (bizprofile.OrgTypes); empty prints Organization.
+	OrgType string `json:"org_type,omitempty"`
 }
 
 // FieldError names a setting and what is wrong with it.
@@ -225,6 +230,9 @@ func (s Settings) Validate() []FieldError {
 	var errs []FieldError
 	if !containsString(Separators, s.Separator) {
 		errs = append(errs, FieldError{"separator", "Choose one of the listed separators."})
+	}
+	if s.OrgType != "" && !bizprofile.IsOrgType(s.OrgType) {
+		errs = append(errs, FieldError{"org_type", "Choose a kind of organisation from the list."})
 	}
 	if len(s.Variables) > MaxVariables {
 		errs = append(errs, FieldError{"variables", fmt.Sprintf("At most %d custom variables.", MaxVariables)})
