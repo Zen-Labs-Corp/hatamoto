@@ -559,6 +559,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `redirects.read` | `redirects.list` |
 | removed in 0.17 | `entities.write`, `terms.write`, `menus.write`, `media.write`, `redirects.write`: no longer exist. Use a run and the `changeset.*` functions (no permission needed). A manifest that lists one is refused at load. `entities.write` stays removed; `entities.create\|update\|delete` return under `entities.write.own` (SDK 0.27) |
 | `forms.read` | `forms.list`, `forms.submissions`, and delivery of the `form.submitted` action |
+| `media.private` | `media.sign`, `media.bundle` (SDK 0.32, declare `^0.32`). A warning permission. With `media.read` it also lets `media.list` and `media.get` return private items. See [Private media links](#private-media-links-sdk-032) |
 | `forms.files.link` | `forms.file_link` (SDK 0.32, declare `^0.32`). A warning permission; the manifest must also ask for `forms.read`, else it is refused at load. See [Links to uploaded form files](#links-to-uploaded-form-files-sdk-032) |
 | `comments.read` | `comments.thread`, `comments.counts`, `comments.by_author`, `comments.subtree`, delivery of the `comment.created`, `comment.approved`, `comment.spam`, `comment.updated` and `comment.deleted` actions, and the `comment.check` and `comment.draft` filters (without the grant none of these is registered). With the grant, comment payloads and items also carry a pseudonymous `commenter_key` for each commenter (never the email; see [Visitor and commenter keys](#visitor-and-commenter-keys-sdk-027)). Plugins never create comments; moderation is `comments.moderate`, and `comments.identity` creates commenters, never comments. Not a warning permission. A plugin that asks for it declares `^0.25`; `comments.by_author`, `comments.subtree`, `comment.updated`, `comment.draft` and `commenter_key` need `^0.27` |
 | `settings` | `settings.get` (the plugin's own settings) |
@@ -602,7 +603,7 @@ Error codes: `capability_denied` (the error also has `capability`: the missing p
 | `terms.list` | `{ "kind"?, "search"?, "limit"? }` | `{ "items", "total" }` |
 | `terms.get` | `{ "kind", "slug" }` | Term |
 | `menus.list` / `menus.get` | `{}` / `{ "slug" }` | menus / menu with items |
-| `media.get` / `media.list` | `{ "id" }` / `{ "search"?, "folder"?, "mime_type"?, "limit"?, "offset"? }` | media (id, filename, mime_type, file_size, public_url, width, height, alt_text). Folders are one level (`/Name`, 1 to 60 letters, digits, spaces, hyphens or underscores); `folder` matches ignoring case and a leading slash, and a legacy name that no longer follows the rule can still be filtered on. |
+| `media.get` / `media.list` | `{ "id" }` / `{ "search"?, "folder"?, "mime_type"?, "limit"?, "offset"? }` | media (id, filename, mime_type, file_size, public_url, width, height, alt_text). Private items (see [Private media links](#private-media-links-sdk-032)) are returned only to a plugin that holds `media.read` and `media.private`, and have no `public_url`; without `media.private` the result is unchanged. Folders are one level (`/Name`, 1 to 60 letters, digits, spaces, hyphens or underscores); `folder` matches ignoring case and a leading slash, and a legacy name that no longer follows the rule can still be filtered on. |
 | `redirects.list` | `{ "search"?, "page"?, "per_page"? }` | `{ "items", "total" }` |
 | `forms.list` | `{}` | `{ "items": [ { id, name, slug, status, fields } ] }` |
 | `forms.submissions` | `{ "form_slug", "limit"?, "offset"? }` | `{ "items": [ { id, status, data, created_at } ], "total" }`. IP address and user agent are never included |
@@ -757,6 +758,36 @@ SDK 0.32.0 defines this function; declare `"sdk": "^0.32"`, because an older hos
 - `capability_denied` without the `forms.files.link` grant, and `phase_denied` inside a run.
 - `unavailable` when the host has no server secret or no forms.
 - `rate_limited` after 60 mints in a minute, per plugin.
+
+### Private media links (SDK 0.32)
+
+A media folder can be private. Its files have no public address and are served only through a link that a plugin mints. A plugin that holds `media.private` can mint two kinds of link, for example to put in a mail.
+
+`media.sign` takes `ids` (media ids), `size`, `ttl_s`, and optionally `download` and `filename`, and returns a list of `{ "id", "url", "expires_at" }` in the order of `ids`. `expires_at` is RFC 3339 in UTC. `media.bundle` takes `ids`, `size`, `name` and `ttl_s`, and returns `{ "parts": [ { "url", "bytes" } ] }`: one ZIP archive per part, with the exact size of each in bytes.
+
+Rules for both:
+
+- `size` is `thumbnail` (150 px crop), `medium` (300 px longest edge), `large` (1024 px longest edge) or `original` (the stored file). A file that is not an image accepts only `original`.
+- `ttl_s` is required, an integer from 60 to 86400 (one day).
+- `ids` are UUID strings and must be distinct: at most 500 for `media.sign` and at most 10000 for `media.bundle`.
+- Every id must be a private media item. An id that is unknown or not private fails the whole call with `invalid_argument` and names the id; nothing is minted.
+- `filename` (`media.sign`) and `name` (`media.bundle`) are plain file names of at most 200 characters, with no `/`, `\`, control characters or `"`. `name` is required and `.zip` is added, with a part number when there is more than one part.
+- `download: true` makes the file an attachment. A file type that the host always serves as an attachment stays one; `download: false` and `filename` never turn it into an inline file.
+
+The `url` is `/-/pm/<token>`, made absolute when the site has a base URL. The token is signed with a key derived from the server secret and holds the item, the size, the expiry, `download` and `filename`, so none of them can be changed. Anyone who holds a link can fetch the file without signing in, until it expires, so treat it as a secret. A link is not revoked when the grant is; rotating the server secret revokes every link. An expired or tampered link, a file that is gone and a file that is no longer private all answer the same plain 404. Expiry is checked at the start of each request, so a download that is resumed after the expiry needs a new link.
+
+A file link answers with the headers of a public media file (`Content-Type`, `Content-Disposition`, `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `ETag`, `Content-Length`) and supports `Range`. The headers also include `Cache-Control: private, no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`.
+
+A bundle part is a store-only ZIP64 archive. Its exact `Content-Length` is known before the first byte, so a download manager can resume it with a `Range` request. Files are packed in the order of `ids`. A part holds at most 4 GiB; a single file larger than that fails the call with `invalid_argument`. The site serves two bundle streams at the same time. A request that finds both streams busy gets `503` with `Retry-After: 30`.
+
+Each `media.sign` call and each `media.bundle` call is written to the audit log (actor `plugin:<name>`) with the number of files, the size and the lifetime. It does not record the token or the file names.
+
+SDK 0.32.0 defines these functions; declare `"sdk": "^0.32"`. A manifest that asks for `media.private` and also allows SDK 0.31 is refused at load. The host answers:
+
+- `invalid_argument` for a broken limit, size, id or name rule above.
+- `capability_denied` without the `media.private` grant, and `phase_denied` inside a run.
+- `unavailable` when the host has no server secret, or private media storage is not available (see the operator guide on object storage).
+- `rate_limited` for `media.bundle` after 60 bundles in a minute, per plugin.
 
 ## Visitor and commenter keys (SDK 0.27)
 
@@ -916,7 +947,7 @@ The fetch phase collects data from the outside and sees no site data; the transf
 | `http.fetch`, `packages.inspect`, `upload.read`, `buffer.put`, `media.import_url` | yes | `phase_denied` |
 | `buffer.get`, `buffer.list`, `site.info`, `entities.slug_taken`, `changeset.*` | `phase_denied` | yes |
 | `entities.get`, `entities.list`, `entities.translations`, `terms.list`, `terms.get`, `menus.get`, `menus.list`, `media.get`, `media.list`, `redirects.list` (published reads) | `phase_denied` | yes |
-| `kv.*`, `db.*`, `mail.send`, `forms.list`, `forms.submissions`, `forms.file_link` | `phase_denied` | `phase_denied` |
+| `kv.*`, `db.*`, `mail.send`, `forms.list`, `forms.submissions`, `forms.file_link`, `media.sign`, `media.bundle` | `phase_denied` | `phase_denied` |
 
 Outside a run, the run-only functions (`run.*`, `upload.read`, `buffer.*`, `media.import_url`, `site.info`, `entities.slug_taken`, `changeset.*`) return `phase_denied` ("only available inside a run"); every other function behaves as before.
 

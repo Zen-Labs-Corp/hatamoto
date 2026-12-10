@@ -39,6 +39,11 @@ type ImportOptions struct {
 	// storage). It must also implement media.Stater. The archive is still
 	// staged in the operating system's temporary directory first.
 	Store media.BlobStore
+	// PrivateDir, or PrivateStore (object storage, it must also implement
+	// media.Stater), receives the private-media/ entries. Neither set: an
+	// archive with private files is refused. They never go to MediaDir or Store.
+	PrivateDir   string
+	PrivateStore media.BlobStore
 	// MaxBytes caps the decompressed archive (a gzip-bomb guard). Zero means
 	// DefaultMaxImportBytes.
 	MaxBytes int64
@@ -155,11 +160,14 @@ func importArchive(ctx context.Context, pool *pgxpool.Pool, r io.Reader, opts Im
 		return nil, err
 	}
 	stage := &mediaStage{root: opts.MediaDir, store: opts.Store, ctx: ctx}
+	privStage := &mediaStage{root: opts.PrivateDir, store: opts.PrivateStore, ctx: ctx, dirMode: 0o700}
 	defer func() {
 		stage.cleanup()
+		privStage.cleanup()
 		if err != nil {
 			_ = tx.Rollback(ctx)
 			stage.undo()
+			privStage.undo()
 		}
 	}()
 
@@ -233,6 +241,22 @@ func importArchive(ctx context.Context, pool *pgxpool.Pool, r io.Reader, opts Im
 				return nil, fmt.Errorf("import %s: %w", name, err)
 			}
 			res.Rows[name] = n
+		case strings.HasPrefix(h.Name, privateMediaPrefix):
+			if h.Typeflag != tar.TypeReg {
+				return nil, fmt.Errorf("media entry %q is not a regular file", h.Name)
+			}
+			if opts.PrivateDir == "" && opts.PrivateStore == nil {
+				return nil, fmt.Errorf("archive holds private media (%q) and private storage is not available", h.Name)
+			}
+			n, warn, err := privStage.add(strings.TrimPrefix(h.Name, privateMediaPrefix), tr)
+			if err != nil {
+				return nil, err
+			}
+			if warn != "" {
+				res.Warnings = append(res.Warnings, warn)
+			}
+			res.MediaFiles++
+			res.MediaBytes += n
 		case strings.HasPrefix(h.Name, mediaPrefix):
 			if h.Typeflag != tar.TypeReg {
 				return nil, fmt.Errorf("media entry %q is not a regular file", h.Name)
@@ -319,6 +343,9 @@ func importArchive(ctx context.Context, pool *pgxpool.Pool, r io.Reader, opts Im
 		}
 	}
 	if err := stage.place(); err != nil {
+		return nil, err
+	}
+	if err := privStage.place(); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -703,6 +730,15 @@ type mediaStage struct {
 	dir    string   // staging dir, created on the first file
 	staged []string // clean relative paths
 	placed []string // absolute paths this import created
+	// dirMode is the mode of directories this stage creates; zero means 0755.
+	dirMode os.FileMode
+}
+
+func (m *mediaStage) mode() os.FileMode {
+	if m.dirMode == 0 {
+		return 0o755
+	}
+	return m.dirMode
 }
 
 // add stages one file and returns its size. Entry names are cleaned: absolute
@@ -765,7 +801,7 @@ func (m *mediaStage) add(rel string, r io.Reader) (n int64, warn string, err err
 		stageRoot := m.root
 		if m.store != nil {
 			stageRoot = "" // the OS temp dir: the bytes are temporary
-		} else if err := os.MkdirAll(m.root, 0o755); err != nil {
+		} else if err := os.MkdirAll(m.root, m.mode()); err != nil {
 			return 0, "", err
 		}
 		if m.dir, err = os.MkdirTemp(stageRoot, ".import-"); err != nil {
@@ -809,7 +845,7 @@ func (m *mediaStage) place() error {
 	}
 	for _, clean := range m.staged {
 		dest := filepath.Join(m.root, filepath.FromSlash(clean))
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dest), m.mode()); err != nil {
 			return err
 		}
 		real, err := filepath.EvalSymlinks(filepath.Dir(dest))

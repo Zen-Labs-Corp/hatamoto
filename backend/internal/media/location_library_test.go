@@ -241,3 +241,18 @@ func TestStripLocationLibraryKeepsBlobWhenRowChanged(t *testing.T) {
 		t.Error("the blob was written although the row changed")
 	}
 }
+
+func TestStripLocationLibrarySkipsPrivateRows(t *testing.T) {
+	f := newLibraryFixture(t, localStoreT(t))
+	f.gps.Private = true
+	res, err := StripLocationLibrary(context.Background(), f.repo, f.store, StripLocationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Private != 1 || res.Rewritten != 0 || res.Checked != 1 {
+		t.Errorf("result %+v", res)
+	}
+	if !bytes.Equal(f.read(t, f.gps.StoragePath), f.gpsBytes) {
+		t.Error("a private original was rewritten")
+	}
+}

@@ -72,7 +72,7 @@ func TestUpdateFolderReusesExistingSpellingAndRefusesNesting(t *testing.T) {
 		t.Fatalf("back to uncategorised: %+v %v", m, err)
 	}
 	fs, err := svc.Folders(ctx)
-	if err != nil || len(fs) != 2 || fs[0] != (FolderCount{"/", 1}) || fs[1] != (FolderCount{"/Photos", 1}) {
+	if err != nil || len(fs) != 2 || fs[0] != (FolderCount{Name: "/", Count: 1}) || fs[1] != (FolderCount{Name: "/Photos", Count: 1}) {
 		t.Fatalf("Folders = %+v %v", fs, err)
 	}
 }

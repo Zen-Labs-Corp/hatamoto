@@ -30,6 +30,7 @@ import (
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/plugrun"
+	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/taxonomy"
 	"hatamoto.dev/sdk"
@@ -95,6 +96,13 @@ type Services struct {
 	// FileLinkAudit records a form.file_link mint: actor the plugin, target the
 	// submission id; nil = not recorded.
 	FileLinkAudit func(ctx context.Context, plugin string, submission uuid.UUID, detail map[string]any)
+	// MediaLinks signs media.sign and media.bundle tokens; nil = unavailable (no server secret).
+	MediaLinks *pmlink.Signer
+	// MediaBundles stores media.bundle layouts; nil = unavailable.
+	MediaBundles MediaBundleStore
+	// MediaLinkAudit records a media.sign or media.bundle mint (action, target
+	// the first media id or the bundle id); nil = not recorded.
+	MediaLinkAudit func(ctx context.Context, plugin, action, target string, detail map[string]any)
 	// Audit records a plugin's successful write on the owner-visible audit log; nil = not recorded.
 	Audit    func(ctx context.Context, action, target string, detail map[string]any)
 	Mail     Mailer
@@ -164,6 +172,7 @@ type pluginLimits struct {
 	writes           *rate.Limiter // entities.* and comments.* writes, one budget
 	reads            *rate.Limiter // comments.by_author and comments.subtree, one budget
 	links            *mintWindow   // forms.file_link mints
+	bundles          *mintWindow   // media.bundle mints
 
 	// Guarded by API.mu.
 	quota int   // mail.send recipients per hour the mail limiter was built for
@@ -212,7 +221,8 @@ func (a *API) limitsLocked(plugin string) *pluginLimits {
 			// 30 comment reads per second (1,800 per minute), burst 60; fixed, not owner-tunable.
 			reads: rate.NewLimiter(30, 60),
 			// 60 mints per minute; fixed.
-			links: &mintWindow{},
+			links:   &mintWindow{},
+			bundles: &mintWindow{},
 		}
 		a.limiters[plugin] = l
 	}
@@ -470,6 +480,8 @@ var hostFns = map[string]hostFn{
 	sdk.FnCommentsCounts:       {perm: sdk.PermCommentsRead, run: fnCommentsCounts},
 	sdk.FnFormsSubmissions:     {perm: sdk.PermFormsRead, run: fnFormsSubmissions},
 	sdk.FnFormsFileLink:        {perm: sdk.PermFormsFilesLink, run: fnFormsFileLink},
+	sdk.FnMediaSign:            {perm: sdk.PermMediaPrivate, run: fnMediaSign},
+	sdk.FnMediaBundle:          {perm: sdk.PermMediaPrivate, run: fnMediaBundle},
 
 	// SDK 0.27 functions (entities.* writes live in hostapi_entitywrite.go, comments.* in hostapi_comments.go).
 	sdk.FnEntitiesCreate:    {perm: sdk.PermEntitiesWriteOwn, run: fnEntitiesCreate},
@@ -1401,7 +1413,14 @@ func toMediaDTO(m *media.Media) mediaDTO {
 		PublicURL: m.PublicURL, Width: m.Width, Height: m.Height, AltText: m.AltText, Caption: m.Caption, Credit: m.Credit}
 }
 
-func fnMediaGet(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (any, error) {
+// seesPrivateMedia reports whether plugin may see items of private folders in
+// media.get and media.list: it holds media.private (media.read is the
+// function's own permission), and the call is not in a run's fetch phase.
+func (a *API) seesPrivateMedia(ctx context.Context, plugin string) bool {
+	return !inFetchPhase(ctx) && a.grants != nil && a.grants.Has(plugin, sdk.PermMediaPrivate)
+}
+
+func fnMediaGet(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
 	args, err := decodeArgs[struct{ ID string }](raw)
 	if err != nil {
 		return nil, err
@@ -1416,6 +1435,9 @@ func fnMediaGet(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (an
 	m, err := a.svc.Media.Get(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	if m.Private && !a.seesPrivateMedia(ctx, e.plugin) {
+		return nil, herr(sdk.ErrNotFound, "media not found")
 	}
 	if inFetchPhase(ctx) {
 		vis, err := a.publicMedia(ctx, []*media.Media{m})
@@ -1447,7 +1469,7 @@ func (a *API) publicMedia(ctx context.Context, items []*media.Media) ([]*media.M
 	return slices.DeleteFunc(items, func(m *media.Media) bool { return !vis[strings.TrimSuffix(m.Filename, path.Ext(m.Filename))] }), nil
 }
 
-func fnMediaList(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (any, error) {
+func fnMediaList(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
 	args, err := decodeArgs[struct {
 		Search, Folder string
 		MimeType       string `json:"mime_type"`
@@ -1459,7 +1481,8 @@ func fnMediaList(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (a
 	if a.svc.Media == nil {
 		return nil, unavailable("media")
 	}
-	res, err := a.svc.Media.List(ctx, &media.ListMediaFilter{Search: args.Search, Folder: args.Folder, MimeType: args.MimeType},
+	res, err := a.svc.Media.List(ctx, &media.ListMediaFilter{Search: args.Search, Folder: args.Folder, MimeType: args.MimeType,
+		IncludePrivate: a.seesPrivateMedia(ctx, e.plugin)},
 		clamp(args.Limit, 50, 200), max(args.Offset, 0))
 	if err != nil {
 		return nil, err

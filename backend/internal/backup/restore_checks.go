@@ -25,10 +25,11 @@ import (
 )
 
 const (
-	mediaPrefix = "media/" // entries of content.tar.gz that are uploaded files
-	contentName = "content.tar.gz"
-	coreName    = "core.dump"
-	maxSmall    = 1 << 20 // manifest and secrets.env are read into memory
+	mediaPrefix        = "media/"         // entries of content.tar.gz that are uploaded files
+	privateMediaPrefix = "private-media/" // entries that belong in private storage
+	contentName        = "content.tar.gz"
+	coreName           = "core.dump"
+	maxSmall           = 1 << 20 // manifest and secrets.env are read into memory
 )
 
 // scanned is what one pass over the archive learned.
@@ -39,6 +40,9 @@ type scanned struct {
 	hasSecrets bool
 	mediaFiles int
 	mediaBytes int64
+	// privateFiles and privateBytes count the private-media/ entries.
+	privateFiles int
+	privateBytes int64
 	// mediaObjects is media-manifest.json: the objects of a site whose media
 	// is in object storage. nil when the archive has none.
 	mediaObjects *mediaManifest
@@ -155,7 +159,7 @@ func (s *scanned) scanContent(r io.Reader) {
 			s.contentErr = err
 			return
 		}
-		key, ok := strings.CutPrefix(h.Name, mediaPrefix)
+		key, private, ok := mediaEntryKey(h.Name)
 		if !ok || h.Typeflag != tar.TypeReg {
 			continue
 		}
@@ -163,9 +167,24 @@ func (s *scanned) scanContent(r io.Reader) {
 			s.badMedia = append(s.badMedia, h.Name)
 			continue
 		}
+		if private {
+			s.privateFiles++
+			s.privateBytes += h.Size
+			continue
+		}
 		s.mediaFiles++
 		s.mediaBytes += h.Size
 	}
+}
+
+// mediaEntryKey splits an entry name of content.tar.gz into the media key and
+// the tree it belongs to. ok is false for any other entry.
+func mediaEntryKey(name string) (key string, private, ok bool) {
+	if key, ok = strings.CutPrefix(name, privateMediaPrefix); ok {
+		return key, true, true
+	}
+	key, ok = strings.CutPrefix(name, mediaPrefix)
+	return key, false, ok
 }
 
 // safeKey reports whether a media key stays inside the media dir: relative,
@@ -303,6 +322,10 @@ func (x *restorer) check(ctx context.Context) (*RestorePlan, error) {
 		default:
 			plan.Checks = append(plan.Checks, "media dir empty")
 		}
+	}
+
+	if err := x.checkPrivateMedia(ctx, plan, &refuse); err != nil {
+		return nil, err
 	}
 
 	// secrets.env: an existing one must be the same file.
@@ -618,6 +641,9 @@ func (x *restorer) buildPlan(plan *RestorePlan) {
 		plan.Would = append(plan.Would, fmt.Sprintf("restore %d media file%s (%s) to object storage", x.scan.mediaFiles, plural(x.scan.mediaFiles), mib(x.scan.mediaBytes)))
 	default:
 		plan.Would = append(plan.Would, fmt.Sprintf("restore %d media file%s (%s)", x.scan.mediaFiles, plural(x.scan.mediaFiles), mib(x.scan.mediaBytes)))
+	}
+	if x.scan.privateFiles > 0 {
+		plan.Would = append(plan.Would, fmt.Sprintf("restore %d private media file%s (%s) to private storage", x.scan.privateFiles, plural(x.scan.privateFiles), mib(x.scan.privateBytes)))
 	}
 	if x.dropEmails {
 		plan.Would = append(plan.Would, fmt.Sprintf("drop %d commenter emails (different server secret)", x.mf.ContentRows["hatamoto_commenters"]))

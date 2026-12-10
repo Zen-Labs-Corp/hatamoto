@@ -476,6 +476,21 @@ A form file link lets anyone who holds it download one uploaded file without sig
 | A plugin mints at most 60 links a minute; each mint and each download is audit-logged without the token, the file name or the visitor | `internal/pluginhost`, `internal/server` | `TestFormsFileLinkRateLimit`, `TestFormFileLinkEndToEnd` |
 | A link stays valid until it expires (at most 7 days), even after the grant is revoked; rotating the server secret revokes every link | `internal/formlink` | `TestVerifyRefuses` |
 
+### Private media links
+
+A private media folder keeps its files out of what `/media` serves. A private media link lets anyone who holds it fetch one file or one ZIP part without signing in, so the link is a bearer secret. Only a plugin that holds `media.private` can mint one.
+
+| Guarantee | Where | Check |
+|---|---|---|
+| Files of a private folder are stored outside `/media`: on local disk under the data directory in `private/media`, in object storage under the media prefix with `-private` added. No private file is ever written to the public store; if there is no safe private place (an empty object storage prefix), an upload into a private folder fails | `internal/media` | `private_store_test.go`, `upload_private_test.go` |
+| The token is a stateless HMAC over the kind, the item, the size, the expiry, `download` and `filename`, under a key derived from the server secret with its own domain (`hatamoto/private-media-link`), so a form file link token is not valid here. It is never written to audit or logs | `internal/pmlink`, `internal/server` | `pmlink_test.go` |
+| Expired, tampered and other-secret tokens, a missing file and an item that is no longer private all answer the same plain 404 | `internal/server` | `private_media_link_test.go` |
+| Every answer sends `Cache-Control: private, no-store` (replacing the public value of `/media`), `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`, and the per-type headers of `/media` (`nosniff`, a restrictive CSP, attachment for types outside the allowlist) | `internal/server` | `private_media_link_test.go` |
+| `/-/pm/` bypasses the site access gate for this prefix only, and never enters the page cache, the sitemap or a static export | `internal/siteaccess`, `internal/server`, `internal/statichost` | `private_media_routes_test.go` |
+| Private items are absent from the public REST media reads, the admin picker, sitemap images and plugin `media.list` and `media.get` unless the plugin holds `media.read` and `media.private` | `internal/media`, `internal/server`, `internal/pluginhost` | per surface tests |
+| A bundle part is at most 4 GiB and the site serves 2 bundle streams at once; a plugin mints at most 60 bundles a minute. Each mint is audit-logged without the token or the file names | `internal/server`, `internal/pluginhost` | `private_media_bundle_test.go` |
+| A link stays valid until it expires (at most 1 day), even after the grant is revoked or the folder is made public again; rotating the server secret revokes every link | `internal/pmlink` | `pmlink_test.go` |
+
 ### Review policy for human edits
 
 A wrapper module can register the review stages of a human edit. The core never publishes an edit on a doubtful answer.

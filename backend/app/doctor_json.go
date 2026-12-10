@@ -61,6 +61,7 @@ var doctorRegistry = map[string]colCheck{
 	"hatamoto_forms.settings":                      {decode: decodeAs[form.FormSettings](), shape: keynorm.ShapeOf(reflect.TypeFor[form.FormSettings]())},
 	"hatamoto_site_config.locales":                 {decode: decodeAs[[]siteconfig.LocaleEntry](), shape: keynorm.ShapeOf(reflect.TypeFor[[]siteconfig.LocaleEntry]())},
 	"hatamoto_media.variants":                      {decode: decodeAs[[]media.ImageVariant](), shape: keynorm.ShapeOf(reflect.TypeFor[[]media.ImageVariant]())},
+	"hatamoto_media_bundles.parts":                 {decode: decodeAs[[]media.BundlePart]()},
 	"hatamoto_comment_settings.settings":           {decode: decodeAs[comment.Settings](), shape: keynorm.ShapeOf(reflect.TypeFor[comment.Settings]())},
 	"hatamoto_comments.spam_reasons":               {decode: decodeAs[[]string]()},
 	"hatamoto_api_keys.scopes":                     {decode: decodeAs[[]string]()},

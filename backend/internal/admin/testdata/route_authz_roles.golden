@@ -76,10 +76,12 @@ GET /admin/login/2fa anon=303 read-only=303 author=303 contributor=303 reviewer=
 GET /admin/login/provider/{id}/callback anon=404 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/login/provider/{id}/start anon=404 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/media anon=303 read-only=503 author=503 contributor=503 reviewer=503
+GET /admin/media/folder anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/media/new anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/media/picker anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/media/{id} anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/media/{id}/delete anon=303 read-only=404 author=404 contributor=404 reviewer=404
+GET /admin/media/{id}/file anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/people anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/people/duplicates anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/people/new anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -358,6 +360,7 @@ POST /admin/login/passkey/begin anon=404 read-only=404 author=404 contributor=40
 POST /admin/login/passkey/finish anon=404 read-only=404 author=404 contributor=404 reviewer=404
 POST /admin/logout anon=303 read-only=303 author=303 contributor=303 reviewer=303
 POST /admin/media/bulk anon=303 read-only=403 author=503 contributor=503 reviewer=503
+POST /admin/media/folder anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/media/formats anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/media/rebuild anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/media/upload anon=303 read-only=403 author=503 contributor=503 reviewer=503

@@ -491,6 +491,14 @@ func mediaDirOr(dir string) string {
 	return dir
 }
 
+// privateMediaFromEnv is where private files live: the same place the backup
+// engine and restore use. Only the private storage settings are read, which the
+// server config does not change.
+func privateMediaFromEnv() (string, media.BlobStore) {
+	mc, _ := media.ConfigFromServer(config.ServerConfig{}, os.Getenv, nil)
+	return mc.PrivateDir, mc.PrivateStore
+}
+
 func runExport(ctx context.Context, db *database.DB, mediaDir string, store media.BlobStore, secret string, args []string, out io.Writer) error {
 	var noSub bool
 	pos, err := flagSet("export", args, func(fs *flag.FlagSet) {
@@ -499,7 +507,8 @@ func runExport(ctx context.Context, db *database.DB, mediaDir string, store medi
 	if err != nil || len(pos) != 1 {
 		return errors.New("usage: hatamoto export <file.tar.gz> [--no-submissions]")
 	}
-	opts := portability.ExportOptions{MediaDir: mediaDirOr(mediaDir), Store: store, NoSubmissions: noSub, Secret: secret}
+	privDir, privStore := privateMediaFromEnv()
+	opts := portability.ExportOptions{MediaDir: mediaDirOr(mediaDir), Store: store, PrivateDir: privDir, PrivateStore: privStore, NoSubmissions: noSub, Secret: secret}
 	if pos[0] == "-" {
 		_, err := portability.Export(ctx, db.Pool(), os.Stdout, opts)
 		return err
@@ -526,6 +535,9 @@ func runExport(ctx context.Context, db *database.DB, mediaDir string, store medi
 		rows += n
 	}
 	fmt.Fprintf(out, "exported %d rows in %d tables and %d media files (%d bytes) to %s\n", rows, len(man.Rows), man.MediaFiles, man.MediaBytes, pos[0])
+	if man.MediaMissing > 0 {
+		fmt.Fprintf(out, "warning: %d media files the site references were not found and are not in the archive\n", man.MediaMissing)
+	}
 	return nil
 }
 
@@ -548,7 +560,8 @@ func runImport(ctx context.Context, db *database.DB, mediaDir string, store medi
 	if err := migrateUpDirect(ctx, db, logger); err != nil {
 		return err
 	}
-	res, err := portability.Import(ctx, db.Pool(), f, portability.ImportOptions{MediaDir: mediaDirOr(mediaDir), Store: store, Secret: secret, Force: force})
+	privDir, privStore := privateMediaFromEnv()
+	res, err := portability.Import(ctx, db.Pool(), f, portability.ImportOptions{MediaDir: mediaDirOr(mediaDir), Store: store, PrivateDir: privDir, PrivateStore: privStore, Secret: secret, Force: force})
 	if err != nil {
 		return err
 	}

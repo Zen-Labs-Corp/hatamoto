@@ -27,7 +27,12 @@ type ExportOptions struct {
 	// Store, when set, holds the media bytes instead of MediaDir (object
 	// storage). It must also implement media.Stater.
 	Store media.BlobStore
-	// SkipMedia leaves the media files out of the archive; the rows still
+	// PrivateDir is the local root of private files (rows with private set);
+	// PrivateStore, when set, holds them instead (object storage). Both nil
+	// means private storage is unavailable and private files count as missing.
+	PrivateDir   string
+	PrivateStore media.BlobStore
+	// SkipMedia leaves the media files (private ones too) out of the archive; the rows still
 	// carry their paths. MediaFiles, MediaBytes and MediaMissing stay zero.
 	SkipMedia bool
 	// NoSubmissions leaves out form submissions (visitor data).
@@ -39,6 +44,9 @@ type ExportOptions struct {
 	// file the rows reference (the stored file and its variants), whether or
 	// not the bytes are exported.
 	OnMedia func(rel string)
+	// OnPrivateMedia is OnMedia for the files of private rows, whose keys are
+	// relative to the private store.
+	OnPrivateMedia func(rel string)
 	// OnMissing, when set, is called with the relative path of each referenced
 	// media file that is not on disk.
 	OnMissing func(rel string)
@@ -94,50 +102,68 @@ func Export(ctx context.Context, pool *pgxpool.Pool, w io.Writer, opts ExportOpt
 	}
 
 	man := &Manifest{Rows: map[string]int64{}}
-	var mediaPaths []string
+	var mediaPaths, privatePaths []string
 	for _, t := range picked {
-		n, paths, err := exportTable(ctx, tx, tw, t, now)
+		n, paths, private, err := exportTable(ctx, tx, tw, t, now)
 		if err != nil {
 			return nil, fmt.Errorf("export %s: %w", t.name, err)
 		}
 		man.Rows[t.name] = n
 		mediaPaths = append(mediaPaths, paths...)
+		privatePaths = append(privatePaths, private...)
 	}
 
-	if opts.Store != nil {
-		if _, ok := opts.Store.(media.Stater); !ok && !opts.SkipMedia {
-			return nil, errors.New("export: the media store cannot report object sizes")
+	for _, st := range []media.BlobStore{opts.Store, opts.PrivateStore} {
+		if st != nil {
+			if _, ok := st.(media.Stater); !ok && !opts.SkipMedia {
+				return nil, errors.New("export: the media store cannot report object sizes")
+			}
 		}
 	}
-	seen := map[string]bool{}
-	for _, p := range mediaPaths {
-		if seen[p] {
-			continue
-		}
-		seen[p] = true
-		if opts.OnMedia != nil {
-			opts.OnMedia(p)
-		}
-		if opts.SkipMedia {
-			continue
-		}
-		var size int64
-		var err error
-		if opts.Store != nil {
-			size, err = addStoreMediaFile(ctx, tw, opts.Store, p, now)
-		} else {
-			size, err = addMediaFile(tw, opts.MediaDir, p, now)
-		}
-		if err != nil {
-			return nil, err
-		}
-		if size >= 0 {
-			man.MediaFiles++
-			man.MediaBytes += size
-		} else {
-			man.MediaMissing++
-			if opts.OnMissing != nil {
-				opts.OnMissing(p)
+	lanes := []struct {
+		paths  []string
+		prefix string
+		dir    string
+		store  media.BlobStore
+		on     func(string)
+	}{
+		{mediaPaths, mediaPrefix, opts.MediaDir, opts.Store, opts.OnMedia},
+		{privatePaths, privateMediaPrefix, opts.PrivateDir, opts.PrivateStore, opts.OnPrivateMedia},
+	}
+	for _, lane := range lanes {
+		seen := map[string]bool{}
+		for _, p := range lane.paths {
+			if seen[p] {
+				continue
+			}
+			seen[p] = true
+			if lane.on != nil {
+				lane.on(p)
+			}
+			if opts.SkipMedia {
+				continue
+			}
+			var size int64
+			var err error
+			switch {
+			case lane.store != nil:
+				size, err = addStoreMediaFile(ctx, tw, lane.store, lane.prefix, p, now)
+			case lane.dir != "":
+				size, err = addMediaFile(tw, lane.dir, lane.prefix, p, now)
+			default:
+				size = -1 // private storage is unavailable here
+			}
+			if err != nil {
+				return nil, err
+			}
+			if size >= 0 {
+				man.MediaFiles++
+				man.MediaBytes += size
+			} else {
+				man.MediaMissing++
+				if opts.OnMissing != nil {
+					opts.OnMissing(lane.prefix + p)
+				}
 			}
 		}
 	}
@@ -168,10 +194,10 @@ func writeJSONEntry(tw *tar.Writer, name string, v any, mod time.Time) error {
 
 // exportTable writes data/<table>.jsonl (one JSON object per row) and returns
 // the row count and, for the media table, the files its rows reference.
-func exportTable(ctx context.Context, tx pgx.Tx, tw *tar.Writer, t table, mod time.Time) (int64, []string, error) {
+func exportTable(ctx context.Context, tx pgx.Tx, tw *tar.Writer, t table, mod time.Time) (int64, []string, []string, error) {
 	gen, err := generatedColumns(ctx, tx, t.name)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	expr := "to_jsonb(t)"
 	for _, c := range append(append([]string{}, t.drop...), gen...) {
@@ -185,56 +211,61 @@ func exportTable(ctx context.Context, tx pgx.Tx, tw *tar.Writer, t table, mod ti
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s::text FROM public.%s t%s ORDER BY 1`, expr, t.name, where))
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	defer rows.Close()
 
 	spool, err := os.CreateTemp("", "hatamoto-export-*.jsonl")
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	defer os.Remove(spool.Name())
 	defer spool.Close()
 	bw := bufio.NewWriter(spool)
 
 	var (
-		n     int64
-		paths []string
+		n       int64
+		paths   []string
+		private []string
 	)
 	for rows.Next() {
 		var line string
 		if err := rows.Scan(&line); err != nil {
-			return 0, nil, err
+			return 0, nil, nil, err
 		}
 		if t.name == "hatamoto_media" {
-			ps, err := mediaPathsOf(line)
+			ps, isPrivate, err := mediaRefsOf(line)
 			if err != nil {
-				return 0, nil, err
+				return 0, nil, nil, err
 			}
-			paths = append(paths, ps...)
+			if isPrivate {
+				private = append(private, ps...)
+			} else {
+				paths = append(paths, ps...)
+			}
 		}
 		bw.WriteString(line)
 		bw.WriteByte('\n')
 		n++
 	}
 	if err := rows.Err(); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if err := bw.Flush(); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	size, err := spool.Seek(0, io.SeekCurrent)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if _, err := spool.Seek(0, io.SeekStart); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if err := tw.WriteHeader(&tar.Header{Name: dataPrefix + t.name + dataSuffix, Mode: 0o644, Size: size, ModTime: mod}); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	_, err = io.Copy(tw, spool)
-	return n, paths, err
+	return n, paths, private, err
 }
 
 // generatedColumns lists the always-generated columns of a table (computed by
@@ -261,14 +292,22 @@ func generatedColumns(ctx context.Context, q interface {
 
 // mediaPathsOf returns the stored file and the variant files of one media row.
 func mediaPathsOf(line string) ([]string, error) {
+	paths, _, err := mediaRefsOf(line)
+	return paths, err
+}
+
+// mediaRefsOf is mediaPathsOf that also says whether the row is private, so
+// its files live in the private store.
+func mediaRefsOf(line string) ([]string, bool, error) {
 	var m struct {
 		StoragePath string `json:"storage_path"`
+		Private     bool   `json:"private"`
 		Variants    []struct {
 			Path string `json:"path"`
 		} `json:"variants"`
 	}
 	if err := jsonx.Unmarshal([]byte(line), &m, jsonx.StoredLoose); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	out := []string{m.StoragePath}
 	for _, v := range m.Variants {
@@ -276,13 +315,13 @@ func mediaPathsOf(line string) ([]string, error) {
 			out = append(out, v.Path)
 		}
 	}
-	return out, nil
+	return out, m.Private, nil
 }
 
 // addMediaFile copies one upload into the archive and returns its size, or -1
 // when the file is missing on disk (the row is still exported; the import
 // reports the gap through the manifest's file count).
-func addMediaFile(tw *tar.Writer, dir, rel string, mod time.Time) (int64, error) {
+func addMediaFile(tw *tar.Writer, dir, prefix, rel string, mod time.Time) (int64, error) {
 	clean, err := cleanMediaPath(rel)
 	if err != nil {
 		return -1, err
@@ -302,7 +341,7 @@ func addMediaFile(tw *tar.Writer, dir, rel string, mod time.Time) (int64, error)
 	if !st.Mode().IsRegular() {
 		return -1, nil
 	}
-	if err := tw.WriteHeader(&tar.Header{Name: mediaPrefix + clean, Mode: 0o644, Size: st.Size(), ModTime: mod}); err != nil {
+	if err := tw.WriteHeader(&tar.Header{Name: prefix + clean, Mode: 0o644, Size: st.Size(), ModTime: mod}); err != nil {
 		return -1, err
 	}
 	n, err := io.Copy(tw, io.LimitReader(f, st.Size()))
@@ -314,7 +353,7 @@ func addMediaFile(tw *tar.Writer, dir, rel string, mod time.Time) (int64, error)
 
 // addStoreMediaFile is addMediaFile over a blob store: it returns the size, or
 // -1 when the object is missing.
-func addStoreMediaFile(ctx context.Context, tw *tar.Writer, store media.BlobStore, rel string, mod time.Time) (int64, error) {
+func addStoreMediaFile(ctx context.Context, tw *tar.Writer, store media.BlobStore, prefix, rel string, mod time.Time) (int64, error) {
 	clean, err := cleanMediaPath(rel)
 	if err != nil {
 		return -1, err
@@ -334,7 +373,7 @@ func addStoreMediaFile(ctx context.Context, tw *tar.Writer, store media.BlobStor
 		return -1, err
 	}
 	defer rc.Close()
-	if err := tw.WriteHeader(&tar.Header{Name: mediaPrefix + clean, Mode: 0o644, Size: info.Size, ModTime: mod}); err != nil {
+	if err := tw.WriteHeader(&tar.Header{Name: prefix + clean, Mode: 0o644, Size: info.Size, ModTime: mod}); err != nil {
 		return -1, err
 	}
 	n, err := io.Copy(tw, io.LimitReader(rc, info.Size))

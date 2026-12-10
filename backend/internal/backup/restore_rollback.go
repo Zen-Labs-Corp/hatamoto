@@ -27,6 +27,10 @@ type rollbackLedger struct {
 	mediaKeys       []string        // keys written, including one that failed
 	mediaDirCreated bool            // MediaDir did not exist before the run
 
+	privateStore      media.BlobStore // where privateKeys were written
+	privateKeys       []string        // private keys written, including one that failed
+	privateDirCreated bool            // PrivateDir did not exist before the run
+
 	secretsCreated    string // path of the secrets.env this run created
 	secretsDirCreated bool
 	configCreated     string // path of the config this run created
@@ -145,6 +149,28 @@ func (x *restorer) rollbackMedia(ctx context.Context, f *RestoreFailure) int {
 	if x.o.MediaStore == nil && x.led.mediaDirCreated {
 		if err := os.Remove(x.o.MediaDir); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			f.Leftovers = append(f.Leftovers, leftover{"media dir " + x.o.MediaDir, "rmdir " + shellQuote(x.o.MediaDir)})
+		}
+	}
+	return removed + x.rollbackPrivateMedia(ctx, f)
+}
+
+// rollbackPrivateMedia is rollbackMedia for the private store.
+func (x *restorer) rollbackPrivateMedia(ctx context.Context, f *RestoreFailure) int {
+	removed := 0
+	for _, key := range x.led.privateKeys {
+		err := x.led.privateStore.Delete(ctx, key)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			f.Leftovers = append(f.Leftovers, leftover{"private media " + key, "delete " + shellQuote(key) + " from the private media store"})
+			continue
+		}
+		removed++
+		if x.o.PrivateStore == nil {
+			removeEmptyParents(filepath.Join(x.o.PrivateDir, filepath.FromSlash(key)), x.o.PrivateDir)
+		}
+	}
+	if x.o.PrivateStore == nil && x.led.privateDirCreated {
+		if err := os.Remove(x.o.PrivateDir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			f.Leftovers = append(f.Leftovers, leftover{"private media dir " + x.o.PrivateDir, "rmdir " + shellQuote(x.o.PrivateDir)})
 		}
 	}
 	return removed

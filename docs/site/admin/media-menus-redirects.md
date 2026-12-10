@@ -47,6 +47,14 @@ Open a file and use **Replace file** to put new bytes at the same address. The i
 
 Files can be grouped in folders, one level deep. A folder name is 1 to 60 letters, digits, spaces, hyphens or underscores, and names are not case sensitive. Tick files in the library, then choose a folder or type a new name next to **Move**. You can also set the folder on a file's own page. Files with no folder are **Uncategorised**. A folder exists while it holds files, so it disappears when its last file moves out. To rename a folder, move all its files to a new name. The library, the picker, the REST API (`folder` on the media list), plugins and the `media_upload` MCP tool all use the same folders.
 
+### Private folders
+
+Owners can make a folder private. Open the folder in the library and choose **Settings**, then tick **Private**. Files in a private folder have no public address, and they do not appear in the picker, the sitemap, exports or the public API. Only a plugin that you have allowed to share private files can send links to them. The permission is called Share private media files by link (`media.private`) and is shown with a "Handle with care" mark when you install the plugin.
+
+If the folder already holds files, a confirm step comes first. It shows how many files will move and lists the pages that use them. After you confirm, each file moves to private storage and its old `/media/` address answers "not found", so images on those pages stop showing. Take them off the pages first, or expect the break. Clearing **Private** later moves the files back, and they get new public addresses; the old ones do not return.
+
+A file in a private folder shows "Private. No public address." in place of its address. You still see it in the library and can preview it there. On object storage, private folders need a media prefix (see [the object storage guide](../operate/media-object-storage.md)). A folder exists once a file is in it, so move a file in first, then open its settings.
+
 The picker inside a PDF widget lists PDF files only. A PDF can be shown in a frame by your own pages but not by other sites, and not by a page served in a CSP sandbox (the editor preview, sites with a community script); those show a link.
 
 ### Build a menu

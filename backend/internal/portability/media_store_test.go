@@ -38,11 +38,11 @@ func TestMediaStoreExportImportRoundTrip(t *testing.T) {
 
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
-	size, err := addStoreMediaFile(ctx, tw, src, "2026/pic.png", time.Unix(0, 0))
+	size, err := addStoreMediaFile(ctx, tw, src, mediaPrefix, "2026/pic.png", time.Unix(0, 0))
 	if err != nil || size != int64(len(pngMagic+"body")) {
 		t.Fatalf("export = %d, %v", size, err)
 	}
-	if size, err := addStoreMediaFile(ctx, tw, src, "2026/gone.png", time.Unix(0, 0)); err != nil || size != -1 {
+	if size, err := addStoreMediaFile(ctx, tw, src, mediaPrefix, "2026/gone.png", time.Unix(0, 0)); err != nil || size != -1 {
 		t.Fatalf("missing object = %d, %v; want -1, nil", size, err)
 	}
 	tw.Close()

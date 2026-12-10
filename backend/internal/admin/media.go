@@ -33,16 +33,27 @@ func (a *Admin) mountMedia(authed *httpx.Group) {
 	owner := authed.Group("", a.RequireCan(authz.ActionMediaSettingsManage))
 	owner.HandleFunc("POST /media/formats", a.handleMediaFormatsSave)
 	owner.HandleFunc("POST /media/rebuild", a.handleMediaRebuild)
+	owner.HandleFunc("GET /media/folder", a.handleMediaFolder)
+	owner.HandleFunc("POST /media/folder", a.handleMediaFolderSave)
 	authed.HandleFunc("GET /media", a.handleMedia)
 	authed.HandleFunc("GET /media/new", a.handleMediaNew)
 	authed.HandleFunc("POST /media/upload", a.handleMediaUpload)
 	authed.HandleFunc("GET /media/picker", a.handleMediaPicker)
 	authed.HandleFunc("POST /media/bulk", a.handleMediaBulk)
+	authed.HandleFunc("GET /media/{id}/file", a.handleMediaFile)
 	authed.HandleFunc("GET /media/{id}", a.handleMediaDetail)
 	authed.HandleFunc("POST /media/{id}", a.handleMediaUpdate)
 	authed.HandleFunc("POST /media/{id}/replace", a.handleMediaReplace)
 	authed.HandleFunc("GET /media/{id}/delete", a.handleMediaDeleteConfirm)
 	authed.HandleFunc("POST /media/{id}/delete", a.handleMediaDelete)
+}
+
+// folderQuery is the query that carries the active folder to the upload page.
+func folderQuery(folder string) string {
+	if folder == "" || folder == media.RootFolder {
+		return ""
+	}
+	return "?folder=" + url.QueryEscape(folderParamValue(folder))
 }
 
 // mediaURL is the public URL of the file ("" when unknown).
@@ -53,8 +64,15 @@ func mediaURL(m *media.Media) string {
 	return ""
 }
 
-// mediaThumb is the small variant's URL, else the file itself for images.
-func mediaThumb(m *media.Media) string {
+// mediaThumb is the small variant's URL, else the file itself for images. A
+// private file has no public address: its thumbnail comes through the file route.
+func (a *Admin) mediaThumb(m *media.Media) string {
+	if m.Private {
+		if !m.IsImage() {
+			return ""
+		}
+		return a.privateEmbedURL(m, "thumbnail")
+	}
 	for _, v := range m.Variants {
 		if v.Size == "thumbnail" || v.Size == "medium" {
 			return v.URL
@@ -132,7 +150,7 @@ func (a *Admin) mediaStorage(ctx context.Context, ms MediaStore) (*ui.CategoryBa
 	var all []*media.Media
 	total := 0
 	for len(all) < storageScanCap {
-		res, err := ms.List(ctx, &media.ListMediaFilter{}, storageScanPage, len(all))
+		res, err := ms.List(ctx, &media.ListMediaFilter{IncludePrivate: true}, storageScanPage, len(all))
 		if err != nil || len(res.Items) == 0 {
 			if err != nil {
 				return nil, "", ""
@@ -184,7 +202,9 @@ func typeFilter(kind, q, folder string) *media.ListMediaFilter {
 
 type mediaListData struct {
 	Actions []ui.Button
-	Tabs    []ui.Tab
+	// Badge marks a private folder in the page header.
+	Badge *ui.Badge
+	Tabs  []ui.Tab
 	// FolderTabs is the folder pill row (empty when there are no folders and no
 	// folder filter); Folder is the active filter as the URL carries it, and
 	// Folders feeds the bulk move select.
@@ -221,7 +241,9 @@ func (a *Admin) mediaFilter(r *http.Request) (f *media.ListMediaFilter, q, typ, 
 	q = strings.TrimSpace(r.URL.Query().Get("q"))
 	typ = r.URL.Query().Get("type")
 	folder = folderParam(r)
-	return typeFilter(typ, q, folder), q, typ, folder
+	f = typeFilter(typ, q, folder)
+	f.IncludePrivate = true // the library lists private files; the picker keeps the default
+	return f, q, typ, folder
 }
 
 // folderParam is the folder query value in its stored form ("" when absent).
@@ -382,8 +404,19 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	created := createdID(r)
-	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new", Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: ms.Config().MaxSizeMB,
+	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new" + folderQuery(folder), Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: ms.Config().MaxSizeMB,
 		Upload: a.adminPath + "/media/upload"}
+	for _, f := range named {
+		if folder == "" || !strings.EqualFold(f.Name, folder) {
+			continue
+		}
+		if f.Private {
+			d.Badge = &ui.Badge{Label: "Private", Kind: "info", Icon: "lock"}
+		}
+		if a.can(ctx, authz.ActionMediaSettingsManage) {
+			d.Actions = append([]ui.Button{{Label: "Folder settings", Icon: "settings", Href: a.adminPath + "/media/folder?name=" + url.QueryEscape(folderParamValue(f.Name))}}, d.Actions...)
+		}
+	}
 	d.FolderTabs, d.Folder, d.Folders = folderTabs, folderParamValue(folder), folderOptions(named, "", "Move to")
 	d.UpFolders, d.UpCap, d.UpMaxFiles = folderOptions(named, cmp.Or(folder, media.RootFolder), ""), uploadRequestCap(d.MaxMB), maxUploadFiles
 	if view == "list" {
@@ -426,7 +459,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		if name == "" {
 			name = m.Filename
 		}
-		tile := mediaTileView{ID: id, URL: mediaURL(m), Thumb: mediaThumb(m), Filename: name, Meta: mediaMeta(m), Href: a.adminPath + "/media/" + id, Ext: mediaExt(m), New: page == 1 && id == created}
+		tile := mediaTileView{ID: id, URL: mediaURL(m), Thumb: a.mediaThumb(m), Filename: name, Meta: mediaMeta(m), Href: a.adminPath + "/media/" + id, Ext: mediaExt(m), New: page == 1 && id == created}
 		if m.AltText != nil {
 			tile.Alt = *m.AltText
 		}
@@ -493,6 +526,8 @@ func uploadErrorText(name string, err error, maxMB int) string {
 		return name + ": replace with the same kind of file."
 	case errors.Is(err, media.ErrInvalidFolder):
 		return media.ErrInvalidFolder.Error()
+	case errors.Is(err, media.ErrPrivateUnavailable):
+		return name + ": private folders are not available on this site."
 	}
 	var svgErr *media.SVGError
 	if errors.As(err, &svgErr) {
@@ -576,7 +611,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, http.StatusUnprocessableEntity, fmt.Sprintf("Upload at most %d files at a time.", maxUploadFiles))
 		return
 	}
-	folder, err := a.uploadFolder(r.Context(), ms, r.PostFormValue("folder"))
+	folder, err := a.uploadFolder(r.Context(), ms, r.FormValue("folder"))
 	if errors.Is(err, media.ErrInvalidFolder) {
 		a.fail(w, r, http.StatusUnprocessableEntity, media.ErrInvalidFolder.Error())
 		return
@@ -599,7 +634,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
 		}
-		m, err := ms.Upload(r.Context(), actorID(r), f, h.Filename, "", h.Size)
+		m, err := ms.UploadInFolder(r.Context(), actorID(r), f, h.Filename, folder, h.Size)
 		f.Close()
 		if err != nil {
 			if !expectedUploadError(err) {
@@ -612,15 +647,6 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		done++
 		res := uploadResult{Name: h.Filename, OK: true, ID: m.ID.String()}
-		if folder != media.RootFolder {
-			// Not Update: it would purge rendered pages and reload m without Cleaned.
-			if err := ms.FileInto(r.Context(), m.ID, folder); err == nil {
-				m.Folder = folder
-			} else {
-				a.logger().Error("media upload move failed", "err", err)
-				res.Note = h.Filename + ": uploaded to Uncategorised; it could not be moved."
-			}
-		}
 		a.audit(r, AuditMediaUploaded, m.ID.String(), map[string]any{"name": h.Filename, "mime": m.MimeType, "size": m.FileSize, "folder": m.Folder})
 		uploaded = append(uploaded, uploadedFile{ID: m.ID.String(), URL: mediaURL(m), Name: h.Filename})
 		if len(m.Cleaned) > 0 {
@@ -708,9 +734,23 @@ type mediaDetailData struct {
 	FolderError   string
 	Replace       string // action of the Replace form
 	ReplaceAccept string
+	// Private files have no public address: Private replaces the Address field,
+	// and the preview, open and download links go through the file route.
+	Private                          bool
+	PreviewURL, OpenURL, DownloadURL string
 }
 
 type usageView struct{ Kind, Name, Href, Type string }
+
+func (a *Admin) usageView(u media.Usage) usageView {
+	v := usageView{Kind: u.Kind, Name: u.Name, Type: u.SchemaSlug}
+	if u.Kind == "entity" {
+		v.Href = a.adminPath + "/entities/" + u.ID.String()
+	} else {
+		v.Type = map[string]string{"site": "Site settings", "menu": "Menu", "plugin": "Plugin settings"}[u.Kind]
+	}
+	return v
+}
 
 func (a *Admin) usageViews(r *http.Request, m *media.Media) ([]usageView, bool) {
 	us, err := a.deps.Content.Media.Usage(r.Context(), m)
@@ -720,13 +760,7 @@ func (a *Admin) usageViews(r *http.Request, m *media.Media) ([]usageView, bool) 
 	}
 	var out []usageView
 	for _, u := range us {
-		v := usageView{Kind: u.Kind, Name: u.Name, Type: u.SchemaSlug}
-		if u.Kind == "entity" {
-			v.Href = a.adminPath + "/entities/" + u.ID.String()
-		} else {
-			v.Type = map[string]string{"site": "Site settings", "menu": "Menu", "plugin": "Plugin settings"}[u.Kind]
-		}
-		out = append(out, v)
+		out = append(out, a.usageView(u))
 	}
 	return out, false
 }
@@ -763,6 +797,18 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 	if ms := a.deps.Content.Media; ms != nil {
 		named, _, _ := a.mediaFolders(r.Context(), ms)
 		d.FolderOptions = folderOptions(named, m.Folder, "")
+	}
+	d.PreviewURL, d.OpenURL, d.DownloadURL = d.URL, d.URL, d.URL
+	if m.Private {
+		d.Private, d.URL = true, ""
+		d.PreviewURL, d.OpenURL, d.DownloadURL = a.privateEmbedURL(m, "medium"), a.privateFileURL(m, "original", false), a.privateFileURL(m, "original", true)
+		d.Variants = nil
+		for _, v := range m.Variants {
+			if v.Format == "" {
+				v.URL = a.privateFileURL(m, v.Size, false)
+				d.Variants = append(d.Variants, v)
+			}
+		}
 	}
 	if m.Width != nil && m.Height != nil {
 		d.Dims = fmt.Sprintf("%d × %d px", *m.Width, *m.Height)
@@ -1169,13 +1215,14 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 		return
 	}
 	named, _, _ := a.mediaFolders(r.Context(), ms)
+	named = slices.DeleteFunc(named, func(f media.FolderCount) bool { return f.Private }) // private folders are not offered
 	d := pickerData{Type: typ, Q: q, Folders: folderOptions(named, folder, "All folders"), HasFolders: len(named) > 0, Total: res.Total, MaxMB: ms.Config().MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
 	for _, m := range res.Items {
 		name := m.OriginalFilename
 		if name == "" {
 			name = m.Filename
 		}
-		t := mediaTileView{ID: m.ID.String(), URL: mediaURL(m), Thumb: mediaThumb(m), Filename: name, Meta: mediaMeta(m), Size: m.FileSize, Mime: m.MimeType}
+		t := mediaTileView{ID: m.ID.String(), URL: mediaURL(m), Thumb: a.mediaThumb(m), Filename: name, Meta: mediaMeta(m), Size: m.FileSize, Mime: m.MimeType}
 		if m.AltText != nil {
 			t.Alt = *m.AltText
 		}

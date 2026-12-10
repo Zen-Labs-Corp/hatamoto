@@ -33,7 +33,7 @@ func TestFoldersAndCaseInsensitiveFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	fs, err := svc.Folders(bg)
-	if err != nil || len(fs) != 2 || fs[0] != (FolderCount{"/", 1}) || fs[1] != (FolderCount{"/Photos", 3}) {
+	if err != nil || len(fs) != 2 || fs[0] != (FolderCount{Name: "/", Count: 1}) || fs[1] != (FolderCount{Name: "/Photos", Count: 3}) {
 		t.Fatalf("Folders = %+v %v", fs, err)
 	}
 	for _, q := range []string{"Photos", "/photos", "PHOTOS"} {

@@ -26,11 +26,16 @@ type RestoreOptions struct {
 	// means MediaDir. An archive with media bytes is restored into it (the
 	// prefix must be empty); one with only a media manifest is checked
 	// against it.
-	MediaStore  media.BlobStore
-	SecretsDir  string // secrets.env is written here
-	DatabaseURL string // the app role on the empty target database
-	Version     string // the running hatamoto version; must equal the backup's
-	Run         ExecFunc
+	MediaStore media.BlobStore
+	// PrivateDir (empty or missing) or PrivateStore (an empty prefix) receives
+	// the private-media/ entries of the archive. Neither set: private storage
+	// is unavailable and an archive with private files is refused.
+	PrivateDir   string
+	PrivateStore media.BlobStore
+	SecretsDir   string // secrets.env is written here
+	DatabaseURL  string // the app role on the empty target database
+	Version      string // the running hatamoto version; must equal the backup's
+	Run          ExecFunc
 	// Q reads the target database (emptiness, server major). Nil opens a pool
 	// from DatabaseURL for the checks.
 	Q           Querier

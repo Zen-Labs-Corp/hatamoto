@@ -43,6 +43,10 @@ var texts = map[string]Text{
 		Help:  "Sends time-limited links to files people uploaded with your forms, to anyone it chooses. Needs the form submissions permission. Logged in the audit log.",
 		Short: "Send links to files people uploaded with your forms.", Warn: true,
 	},
+	sdk.PermMediaPrivate: {
+		Help:  "Sends expiring links to files in your private media folders, to anyone it chooses, and sees those files in the media library. Logged in the audit log.",
+		Short: "Share private media files by link.", Warn: true,
+	},
 	sdk.PermSettings:  {Help: "Store its own settings"},
 	sdk.PermLog:       {Help: "Write to the server log"},
 	sdk.PermMailSend:  {Help: "Send email"},

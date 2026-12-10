@@ -51,6 +51,13 @@ type Config struct {
 	// other store UploadDir is not touched and MaxTotalBytes is ignored (the
 	// quota measures a local directory).
 	Store BlobStore
+	// Private storage for files of private folders. PrivateDir is the local
+	// root (outside UploadDir, never served); PrivateStore is the object
+	// storage store under the sibling prefix; PrivateErr says why private
+	// storage is unavailable. With none of them set private folders are off.
+	PrivateDir   string
+	PrivateStore BlobStore
+	PrivateErr   error
 }
 
 // DefaultConfig returns the default media configuration.
@@ -90,6 +97,14 @@ type Service struct {
 	// local is nil when the bytes live in another store.
 	store BlobStore
 	local *localStore
+	// priv holds the bytes of private files (see Config.PrivateDir/Store).
+	// For a local root it is built on first use: privDir, privOnce.
+	priv        BlobStore
+	privLocal   *localStore
+	privDir     string
+	privOnce    sync.Once
+	privInitErr error
+	privErr     error // why private storage is unavailable; nil = available
 	// formats decides which modern formats are written; nil = WebP only.
 	formats func(context.Context) Formats
 	audit   AuditFunc
@@ -97,7 +112,11 @@ type Service struct {
 	// stale holds copies a rebuild replaced. They stay on disk until
 	// RemoveStale, because cached pages still link to them.
 	staleMu sync.Mutex
-	stale   []string
+	stale   []staleBlob
+	// leftover holds old copies a move could not delete (under staleMu).
+	leftover []staleBlob
+	// idLocks serialises the writers of one media row (see lockID).
+	idLocks idLocks
 }
 
 // uploadRoot is the resolved upload directory.
@@ -124,6 +143,12 @@ func (s *Service) notifyChanged(ctx context.Context) {
 
 // NewService creates a new media service.
 func NewService(repo Repository, config Config, logger *slog.Logger) *Service {
+	s := newPublicService(repo, config, logger)
+	s.initPrivate(logger)
+	return s
+}
+
+func newPublicService(repo Repository, config Config, logger *slog.Logger) *Service {
 	if config.Store != nil {
 		if ls, ok := config.Store.(*localStore); ok {
 			return &Service{repo: repo, config: config, logger: logger, root: ls.root, store: ls, local: ls}
@@ -175,17 +200,33 @@ func (s *Service) stripBody(r io.Reader, mime string, max, hardMax int64) (*os.F
 	return body, done, nil
 }
 
-// Upload stores a new media file.
+// Upload stores a new media file in the root folder.
 func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, _ string, fileSize int64) (*Media, error) {
+	return s.UploadInFolder(ctx, userID, file, filename, RootFolder, fileSize)
+}
+
+// UploadInFolder stores a new media file in folder. A file of a private folder
+// is written straight to private storage (never to the public store), has no
+// public address and no variant URLs; when private storage is unavailable the
+// upload fails with ErrPrivateUnavailable and nothing is written.
+func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, folder string, fileSize int64) (*Media, error) {
 	// Validate file size
 	maxBytes := int64(s.config.MaxSizeMB) * 1024 * 1024
 	if fileSize > maxBytes {
 		return nil, ErrFileTooLarge
 	}
+	folder, private, err := s.uploadFolder(ctx, folder)
+	if err != nil {
+		return nil, err
+	}
+	store, local, err := s.storeFor(private)
+	if err != nil {
+		return nil, err
+	}
 	// Total quota: checked before anything is written, and again before the
 	// variants (which add to the disk use) are made.
 	var remaining int64 = -1
-	if s.config.MaxTotalBytes > 0 {
+	if s.config.MaxTotalBytes > 0 && !private { // the quota measures the upload dir only
 		s.quotaMu.Lock()
 		defer s.quotaMu.Unlock()
 		remaining = s.config.MaxTotalBytes - dirSize(s.uploadRoot())
@@ -213,7 +254,7 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 			return nil, err
 		}
 		file, cleaned = bytes.NewReader(clean), removed
-	} else if folder := "/"; isPublic(&Media{Folder: folder}) && canStripLocation(sniffed) {
+	} else if !private && canStripLocation(sniffed) {
 		// A public original keeps no GPS or XMP location tags: the metadata
 		// is edited in place, pixels and orientation are untouched.
 		max := maxBytes
@@ -236,8 +277,8 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 	// upload root (a symlink to another disk) and removes a partial file.
 	storagePath := filepath.Join(legacyMediaTenantDir, uniqueName)
 	fullPath := ""
-	if s.local != nil {
-		fullPath = s.local.localPath(storagePath)
+	if local != nil {
+		fullPath = local.localPath(storagePath)
 	}
 
 	src := file
@@ -245,36 +286,39 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 		src = io.LimitReader(file, remaining+1)
 	}
 	var written int64
-	var err error
-	if s.local != nil {
-		written, err = s.store.Put(ctx, storagePath, src)
+	if local != nil {
+		written, err = store.Put(ctx, storagePath, src)
 	} else {
 		// Another store has no file to decode from: the upload is spooled to a
 		// temporary file, stored from it and decoded from it.
 		var spooled string
-		spooled, written, err = s.putSpooled(ctx, storagePath, src)
+		spooled, written, err = s.putSpooledTo(ctx, store, storagePath, src)
 		if spooled != "" {
 			defer os.Remove(spooled)
 			fullPath = spooled
 		}
 	}
 	if err != nil {
-		if s.local == nil {
+		if local == nil {
 			// The store may have kept the object although the call failed.
-			s.removeBlobDetached(ctx, storagePath)
+			s.removeBlobDetachedFrom(ctx, store, storagePath)
 		}
 		s.logger.Error("failed to store file (a symlink inside MEDIA_UPLOAD_DIR that leaves it is refused; point MEDIA_UPLOAD_DIR itself at the other disk)",
 			slog.String("path", storagePath), slog.String("error", err.Error()))
 		return nil, ErrStorageFailed
 	}
 	if remaining >= 0 && written > remaining {
-		s.removeBlobDetached(ctx, storagePath)
+		s.removeBlobDetachedFrom(ctx, store, storagePath)
 		return nil, ErrQuotaExceeded
 	}
 
 	// Create media record
 	now := time.Now()
-	publicURL := s.store.URL(storagePath)
+	var publicURL *string
+	if !private {
+		u := store.URL(storagePath)
+		publicURL = &u
+	}
 
 	m := &Media{
 		ID:               uuid.New(),
@@ -282,10 +326,11 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 		OriginalFilename: filename,
 		MimeType:         mimeType,
 		FileSize:         written,
-		StorageProvider:  s.storageProvider(),
+		StorageProvider:  storageProviderOf(local),
 		StoragePath:      storagePath,
-		PublicURL:        &publicURL,
-		Folder:           "/",
+		PublicURL:        publicURL,
+		Folder:           folder,
+		Private:          private,
 		UploadedBy:       userID,
 		CreatedAt:        now,
 		UpdatedAt:        now,
@@ -300,7 +345,7 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 		// extended WebP the header dimensions can understate the real frame size,
 		// so createVariants performs a second post-DECODE bounds check.
 		if err := s.enforcePixelCap(fullPath); err != nil {
-			s.removeBlobDetached(ctx, storagePath)
+			s.removeBlobDetachedFrom(ctx, store, storagePath)
 			return nil, err
 		}
 
@@ -320,7 +365,7 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 			if errors.Is(err, ErrImageTooLarge) {
 				// The post-decode bounds check caught a bomb the header check
 				// missed (extended WebP). Delete the original and fail the upload.
-				s.removeBlobDetached(ctx, storagePath)
+				s.removeBlobDetachedFrom(ctx, store, storagePath)
 				return nil, err
 			} else if err != nil {
 				s.logger.Warn("failed to create variants", slog.String("error", err.Error()))
@@ -333,12 +378,27 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 	// Save to database
 	if err := s.repo.Create(ctx, m); err != nil {
 		// Cleanup file on database error
-		if s.local == nil {
-			s.RemoveFilesDetached(ctx, m)
+		if local == nil {
+			s.removeFilesDetachedFrom(ctx, store, m)
 		} else {
-			s.removeBlob(ctx, storagePath)
+			s.removeBlobFrom(ctx, store, storagePath)
 		}
 		return nil, err
+	}
+
+	// The folder may have turned private (or public) while the file was being
+	// stored. A flip lists the folder after setting the flag, so a row created
+	// after that listing is only seen here: move it to where the folder says.
+	if now, ferr := s.folderPrivate(ctx, folder); ferr == nil && now != private {
+		moved, merr := s.moveLocked(ctx, m.ID)
+		if merr != nil {
+			// Never leave the file where its folder does not want it.
+			if derr := s.Delete(context.WithoutCancel(ctx), m.ID); derr != nil {
+				s.logger.Warn("failed to remove an upload that could not be moved", slog.String("error", derr.Error()))
+			}
+			return nil, merr
+		}
+		m = moved
 	}
 
 	s.record(ctx, "media.uploaded", m.ID.String(), map[string]any{
@@ -372,7 +432,8 @@ func (s *Service) List(ctx context.Context, filter *ListMediaFilter, limit, offs
 }
 
 // Update modifies media metadata.
-func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaInput) (*Media, error) {
+func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaInput) (_ *Media, retErr error) {
+	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -392,6 +453,24 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaIn
 		if err != nil {
 			return nil, err
 		}
+		// A file moved into or out of a private folder changes store first.
+		target, err := s.folderPrivate(ctx, folder)
+		if err != nil {
+			return nil, err
+		}
+		wasPrivate := m.Private
+		if err := s.moveFile(ctx, m, target); err != nil {
+			return nil, err
+		}
+		if m.Private != wasPrivate {
+			defer func() {
+				if retErr != nil {
+					if rerr := s.moveFile(context.WithoutCancel(ctx), m, wasPrivate); rerr != nil {
+						s.logger.Warn("failed to move a file back after a failed update", slog.String("error", rerr.Error()))
+					}
+				}
+			}()
+		}
 		m.Folder = folder
 	}
 
@@ -404,21 +483,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaIn
 	return m, nil
 }
 
-// FileInto files a just-uploaded item in folder, which the caller has already
-// resolved. Unlike Update it runs no change observer and writes no audit row:
-// a new file is on no page yet, so a batch upload does not purge rendered pages
-// once per file.
-func (s *Service) FileInto(ctx context.Context, id uuid.UUID, folder string) error {
-	m, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return err
-	}
-	m.Folder = folder
-	return s.repo.Update(ctx, m)
-}
-
 // Delete removes a media file and its database record.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
+	defer s.idLocks.lock(id)()
 	// Get media to find file path
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
@@ -434,11 +501,16 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	s.record(ctx, "media.deleted", id.String(), map[string]any{"name": m.OriginalFilename})
 
 	// Delete main file and variants; a missing file is not a problem.
-	if err := s.store.Delete(ctx, m.StoragePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	store, _, err := s.storeFor(m.Private)
+	if err != nil {
+		s.logger.Warn("failed to delete private files", slog.String("id", id.String()), slog.String("error", err.Error()))
+		return nil
+	}
+	if err := store.Delete(ctx, m.StoragePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		s.logger.Warn("failed to delete file", slog.String("path", m.StoragePath), slog.String("error", err.Error()))
 	}
 	for _, variant := range m.Variants {
-		if err := s.store.Delete(ctx, variant.Path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := store.Delete(ctx, variant.Path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			s.logger.Warn("failed to delete variant", slog.String("path", variant.Path), slog.String("error", err.Error()))
 		}
 	}
@@ -446,9 +518,53 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// staleBlob is a copy a rebuild replaced and the store it is in.
+type staleBlob struct {
+	key     string
+	private bool
+}
+
+// uploadFolder normalises the target folder of an upload and reports whether
+// it is private. The root folder is never private.
+func (s *Service) uploadFolder(ctx context.Context, name string) (folder string, private bool, err error) {
+	folder, err = s.canonicalFolder(ctx, name)
+	if err != nil {
+		return "", false, err
+	}
+	if folder == RootFolder {
+		return folder, false, nil
+	}
+	private, err = s.folderPrivate(ctx, folder)
+	return folder, private, err
+}
+
+// folderPrivate reports whether a folder is flagged private. A repository
+// without the PrivateRepository capability has only public folders.
+func (s *Service) folderPrivate(ctx context.Context, folder string) (bool, error) {
+	pr, ok := s.repo.(PrivateRepository)
+	if !ok || folder == RootFolder {
+		return false, nil
+	}
+	return pr.FolderPrivate(ctx, folder)
+}
+
+// storageProviderOf names where the bytes of a store live: its disk driver is
+// nil for object storage.
+func storageProviderOf(local *localStore) string {
+	if local == nil {
+		return "s3"
+	}
+	return "local"
+}
+
 // removeBlob drops a stored file after a failed upload; a missing file is fine.
 func (s *Service) removeBlob(ctx context.Context, key string) {
-	if err := s.store.Delete(ctx, key); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	s.removeBlobFrom(ctx, s.store, key)
+}
+
+// removeBlobFrom is removeBlob for any store.
+func (s *Service) removeBlobFrom(ctx context.Context, st BlobStore, key string) {
+	if err := st.Delete(ctx, key); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		s.logger.Warn("failed to remove file", slog.String("path", key), slog.String("error", err.Error()))
 	}
 }
@@ -462,9 +578,14 @@ const cleanupTimeout = 10 * time.Second
 // PUT of an existing key can still land, and deleting that key would destroy
 // data.
 func (s *Service) removeBlobDetached(ctx context.Context, key string) {
+	s.removeBlobDetachedFrom(ctx, s.store, key)
+}
+
+// removeBlobDetachedFrom is removeBlobDetached for any store.
+func (s *Service) removeBlobDetachedFrom(ctx context.Context, st BlobStore, key string) {
 	c, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 	defer cancel()
-	s.removeBlob(c, key)
+	s.removeBlobFrom(c, st, key)
 }
 
 // OpenFile opens a stored file by its path relative to the upload directory.
@@ -640,6 +761,20 @@ func (s *Service) createVariants(ctx context.Context, m *Media, sourcePath strin
 func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string, avifBudget time.Duration) ([]ImageVariant, error) {
 	var variants []ImageVariant
 
+	// A private file's copies go to the private store, with no URLs, and are
+	// outside the upload-dir quota; they never touch the public store.
+	store, local, err := s.storeFor(m.Private)
+	if err != nil {
+		return nil, err
+	}
+	urlOf := func(key string) string {
+		if m.Private {
+			return ""
+		}
+		return store.URL(key)
+	}
+	quota := s.config.MaxTotalBytes > 0 && !m.Private
+
 	// Check the header size first so an oversized file is never decoded.
 	if err := s.enforcePixelCap(sourcePath); err != nil {
 		return nil, err
@@ -680,19 +815,19 @@ func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string
 	// put stores data under path. It reports false, and stores nothing, when
 	// the total quota has no room; the caller then stops making copies.
 	put := func(path string, data *bytes.Buffer) (stored bool, err error) {
-		if s.config.MaxTotalBytes > 0 && dirSize(s.uploadRoot()) >= s.config.MaxTotalBytes {
+		if quota && dirSize(s.uploadRoot()) >= s.config.MaxTotalBytes {
 			return false, nil
 		}
-		if _, err = s.store.Put(ctx, path, data); err != nil {
-			if s.local == nil && !slices.ContainsFunc(m.Variants, func(v ImageVariant) bool { return v.Path == path }) {
+		if _, err = store.Put(ctx, path, data); err != nil {
+			if local == nil && !slices.ContainsFunc(m.Variants, func(v ImageVariant) bool { return v.Path == path }) {
 				// The store may have kept the copy of a call that failed; no
 				// row will ever name it. A copy the row already names is live.
-				s.removeBlobDetached(ctx, path)
+				s.removeBlobDetachedFrom(ctx, store, path)
 			}
 			return false, err
 		}
-		if s.config.MaxTotalBytes > 0 && dirSize(s.uploadRoot()) > s.config.MaxTotalBytes {
-			s.removeBlob(ctx, path)
+		if quota && dirSize(s.uploadRoot()) > s.config.MaxTotalBytes {
+			s.removeBlobFrom(ctx, store, path)
 			return false, nil
 		}
 		return true, nil
@@ -735,7 +870,7 @@ func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string
 				return false
 			}
 			variants = append(variants, ImageVariant{
-				Size: sizeName, Format: string(f), Path: path, URL: s.store.URL(path), Width: width, Height: height,
+				Size: sizeName, Format: string(f), Path: path, URL: urlOf(path), Width: width, Height: height,
 			})
 		}
 		return true
@@ -793,7 +928,7 @@ func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string
 		variants = append(variants, ImageVariant{
 			Size:   sizeName,
 			Path:   variantPath,
-			URL:    s.store.URL(variantPath),
+			URL:    urlOf(variantPath),
 			Width:  newWidth,
 			Height: newHeight,
 		})
@@ -812,7 +947,7 @@ func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string
 	// <picture> a 1x source. It must beat the original file.
 	medium := VariantSizes["medium"]
 	if !hasLarge && (srcWidth > medium.MaxWidth || srcHeight > medium.MaxHeight) && len(formats) > 0 {
-		if s.local == nil {
+		if local == nil {
 			addModern("full", srcImg, srcWidth, srcHeight, int(m.FileSize))
 		} else if fi, err := os.Stat(sourcePath); err == nil {
 			addModern("full", srcImg, srcWidth, srcHeight, int(fi.Size()))
@@ -830,6 +965,7 @@ func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string
 // RemoveStale. It does not notify the change observer either: a caller that
 // rebuilds many images does that once.
 func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media, error) {
+	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -837,8 +973,12 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 	if !m.SupportsVariants() {
 		return m, nil
 	}
+	store, local, err := s.storeFor(m.Private)
+	if err != nil {
+		return nil, err
+	}
 	var variants []ImageVariant
-	err = s.withLocalSource(ctx, m.StoragePath, func(path string) (berr error) {
+	err = s.withLocalSourceFrom(ctx, store, local, m.StoragePath, func(path string) (berr error) {
 		variants, berr = s.buildVariants(ctx, m, path, 0)
 		return berr
 	})
@@ -851,7 +991,7 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 		m.Variants = []ImageVariant{}
 	}
 	if err := s.repo.Update(ctx, m); err != nil {
-		if s.local == nil {
+		if local == nil {
 			// Copies the old list did not name are unreferenced now.
 			had := make(map[string]bool, len(old))
 			for _, v := range old {
@@ -859,7 +999,7 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 			}
 			for _, v := range variants {
 				if !had[v.Path] {
-					s.removeBlobDetached(ctx, v.Path)
+					s.removeBlobDetachedFrom(ctx, store, v.Path)
 				}
 			}
 		}
@@ -872,7 +1012,7 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 	s.staleMu.Lock()
 	for _, v := range old {
 		if !keep[v.Path] {
-			s.stale = append(s.stale, v.Path)
+			s.stale = append(s.stale, staleBlob{key: v.Path, private: m.Private})
 		}
 	}
 	s.staleMu.Unlock()
@@ -886,7 +1026,11 @@ func (s *Service) RemoveStale(ctx context.Context) {
 	s.stale = nil
 	s.staleMu.Unlock()
 	for _, p := range paths {
-		s.removeBlob(ctx, p)
+		st, _, err := s.storeFor(p.private)
+		if err != nil {
+			continue
+		}
+		s.removeBlobFrom(ctx, st, p.key)
 	}
 }
 

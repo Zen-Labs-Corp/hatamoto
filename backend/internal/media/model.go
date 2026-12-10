@@ -29,6 +29,9 @@ type Media struct {
 	UploadedBy       *uuid.UUID     `json:"uploaded_by,omitempty"`
 	CreatedAt        time.Time      `json:"created_at"`
 	UpdatedAt        time.Time      `json:"updated_at"`
+	// Private marks a file whose bytes live in private storage: it has no
+	// public address and no /media/ URL.
+	Private bool `json:"private"`
 	// Cleaned lists what SanitizeSVG removed from an uploaded svg; it is set by
 	// Upload and never stored.
 	Cleaned []string `json:"-"`
@@ -72,6 +75,9 @@ type ListMediaFilter struct {
 	// Audio limits the list to the library's audio files: the types the
 	// upload sniffer gives an MP3, WAV, OGG or M4A.
 	Audio bool
+	// IncludePrivate also lists files of private folders. The zero value
+	// leaves them out, so a caller that does not opt in never sees them.
+	IncludePrivate bool
 }
 
 // CreateMediaInput contains the input for creating media.

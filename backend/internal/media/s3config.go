@@ -112,6 +112,9 @@ func (t S3Target) SharesWith(endpoint, bucket, prefix string) bool {
 	if t.Bucket != bucket || norm(t.Endpoint) != norm(endpoint) {
 		return false
 	}
+	if priv, ok := PrivatePrefix(t.Prefix); ok && strings.HasPrefix(prefix, priv) {
+		return true // the private sibling is not served, but it is not a target either
+	}
 	return strings.HasPrefix(prefix, t.Prefix)
 }
 
@@ -133,5 +136,11 @@ func (t S3Target) Overlaps(endpoint, bucket, prefix string) bool {
 		return p
 	}
 	mine, other := slash(t.Prefix), slash(prefix)
-	return strings.HasPrefix(other, mine) || strings.HasPrefix(mine, other)
+	if strings.HasPrefix(other, mine) || strings.HasPrefix(mine, other) {
+		return true
+	}
+	if priv, ok := PrivatePrefix(t.Prefix); ok {
+		return strings.HasPrefix(other, priv) || strings.HasPrefix(priv, other)
+	}
+	return false
 }

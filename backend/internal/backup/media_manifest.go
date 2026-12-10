@@ -24,6 +24,8 @@ const mediaManifestVersion = 1
 type mediaManifest struct {
 	Version int                 `json:"version"`
 	Files   []mediaManifestFile `json:"files"`
+	// Private lists the objects of the private store (the sibling prefix).
+	Private []mediaManifestFile `json:"private,omitempty"`
 }
 
 type mediaManifestFile struct {
@@ -35,12 +37,33 @@ type mediaManifestFile struct {
 // writeMediaManifest stats every key in the store and writes the manifest to
 // path. Keys the store does not have are left out and returned. The checksum
 // comes from the object's metadata, or is computed by reading the object.
-func writeMediaManifest(ctx context.Context, store media.BlobStore, keys []string, path string) (missing []string, err error) {
+// Private keys are listed apart, read from the private store (nil: none is
+// available, so every private key counts as missing).
+func writeMediaManifest(ctx context.Context, store media.BlobStore, keys []string, private media.BlobStore, privateKeys []string, path string) (missing, privateMissing []string, err error) {
+	mm := mediaManifest{Version: mediaManifestVersion, Files: []mediaManifestFile{}}
+	if mm.Files, missing, err = manifestFiles(ctx, store, keys); err != nil {
+		return nil, nil, err
+	}
+	if len(privateKeys) > 0 {
+		if private == nil {
+			privateMissing = privateKeys
+		} else if mm.Private, privateMissing, err = manifestFiles(ctx, private, privateKeys); err != nil {
+			return nil, nil, fmt.Errorf("private media: %w", err)
+		}
+	}
+	body, err := jsonx.Indent(mm)
+	if err != nil {
+		return nil, nil, err
+	}
+	return missing, privateMissing, os.WriteFile(path, body, 0o600)
+}
+
+func manifestFiles(ctx context.Context, store media.BlobStore, keys []string) (files []mediaManifestFile, missing []string, err error) {
 	st, ok := store.(media.Stater)
 	if !ok {
-		return nil, errors.New("the media store cannot report object sizes")
+		return nil, nil, errors.New("the media store cannot report object sizes")
 	}
-	mm := mediaManifest{Version: mediaManifestVersion, Files: []mediaManifestFile{}}
+	files = []mediaManifestFile{}
 	for _, key := range keys {
 		info, err := st.Stat(ctx, key)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -48,7 +71,7 @@ func writeMediaManifest(ctx context.Context, store media.BlobStore, keys []strin
 			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", key, err)
+			return nil, nil, fmt.Errorf("%s: %w", key, err)
 		}
 		sum := info.SHA256
 		if sum == "" {
@@ -57,16 +80,12 @@ func writeMediaManifest(ctx context.Context, store media.BlobStore, keys []strin
 					missing = append(missing, key)
 					continue
 				}
-				return nil, fmt.Errorf("%s: %w", key, err)
+				return nil, nil, fmt.Errorf("%s: %w", key, err)
 			}
 		}
-		mm.Files = append(mm.Files, mediaManifestFile{Key: key, Size: info.Size, SHA256: sum})
+		files = append(files, mediaManifestFile{Key: key, Size: info.Size, SHA256: sum})
 	}
-	body, err := jsonx.Indent(mm)
-	if err != nil {
-		return nil, err
-	}
-	return missing, os.WriteFile(path, body, 0o600)
+	return files, missing, nil
 }
 
 func hashObject(ctx context.Context, store media.BlobStore, key string) (string, error) {

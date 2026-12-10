@@ -31,6 +31,10 @@ backup, and of the keys in `HATAMOTO_TRUSTED_KEYS`) and `config_path` (the absol
 Backups made before `trust`, `secrets.env`, `config.env` and `secret_check` existed lack them; they still restore,
 with warnings.
 
+### Private media files
+
+Files of private media folders are not under `media/`. `content.tar.gz` holds them under `private-media/`, read from the private store (the data directory on local disk, the `-private` prefix of the media prefix in object storage), and a restore puts them back in the private store, not in the public one. With object storage the media manifest also lists the private objects, and a restore checks them against the bucket like the others. Keep the `-private` prefix out of any other site's media prefix and out of the off-site backup target.
+
 ### Media in object storage
 
 With `MEDIA_STORAGE=s3` the archive holds the manifest instead of the media bytes: `content.tar.gz` has no `media/` members, and `media_files` and `media_bytes` stay 0. Bucket versioning is the media history. `hatamoto backup create --with-media` also copies the bytes into `content.tar.gz` under `media/`, as for local disk. `backup create` and the backup taken before an update read the bucket with the same `HATAMOTO_MEDIA_S3_*` variables as the server; invalid settings fail the backup with the reason. The free-space check counts the media directory only for local media.

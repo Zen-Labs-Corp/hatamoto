@@ -21,6 +21,8 @@ const MaxFolderNameLen = 60
 type FolderCount struct {
 	Name  string
 	Count int
+	// Private is set for a folder whose files are kept in private storage.
+	Private bool
 }
 
 // NormalizeFolder returns the stored form of a folder: "/" for none, else "/"

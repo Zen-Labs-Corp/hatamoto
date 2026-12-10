@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"path/filepath"
 
 	"hatamoto.dev/core/internal/config"
 )
@@ -48,7 +49,14 @@ func ConfigFromServer(s config.ServerConfig, getenv func(string) string, log *sl
 		c.MaxSizeMB = s.MediaMaxSizeMB
 	}
 	store, err := NewStoreFromEnv(getenv, c.BaseURL)
+	if err == nil && store == nil {
+		c.PrivateDir = filepath.Join(config.ResolveDataDir(), "private", "media")
+	}
+	if err == nil && store != nil {
+		c.PrivateStore, c.PrivateErr = privateS3Store(getenv)
+	}
 	if err != nil {
+		c.PrivateErr = err
 		if log != nil {
 			log.Error("media: object storage is not configured", "err", err)
 		}
@@ -57,6 +65,26 @@ func ConfigFromServer(s config.ServerConfig, getenv func(string) string, log *sl
 	}
 	c.Store = store
 	return c, nil
+}
+
+// privateS3Store builds the private store: the same bucket under the sibling of
+// the media prefix. An empty media prefix leaves no sibling, so private storage
+// is unavailable (ErrPrivateUnavailable).
+func privateS3Store(getenv func(string) string) (BlobStore, error) {
+	t, err := S3TargetFromEnv(getenv)
+	if err != nil {
+		return nil, err
+	}
+	prefix, ok := PrivatePrefix(t.Prefix)
+	if !ok {
+		return nil, ErrPrivateUnavailable
+	}
+	t.Prefix = prefix
+	st, err := NewS3Store(t, "", nil)
+	if err != nil {
+		return nil, err
+	}
+	return st, nil
 }
 
 // UnavailableStore is the store of an installation whose object storage

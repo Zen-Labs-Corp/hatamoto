@@ -16,6 +16,7 @@ import (
 	"hatamoto.dev/core/internal/fonts"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/pluginhost"
+	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/statichost"
 	"hatamoto.dev/sdk"
@@ -107,6 +108,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		capture:            capture,
 		preview:            s.handlePreviewShare,
 		fileLink:           s.handleFormFileLink,
+		privateMedia:       s.handlePrivateMediaLink,
 		commentConfirm:     s.handleCommentConfirm,
 		commentSignIn:      s.handleCommentSignIn,
 		commentUnsubscribe: s.handleCommentUnsubscribe,
@@ -169,6 +171,9 @@ type renderRoutes struct {
 	// fileLink (optional) serves a form file link, /-/ff/{token}. Mounted
 	// outside capture and the page cache.
 	fileLink http.HandlerFunc
+	// privateMedia (optional) serves a private media link, /-/pm/{token}.
+	// Mounted outside capture and the page cache.
+	privateMedia http.HandlerFunc
 	// commentConfirm (optional) serves the comment confirmation link,
 	// /-/comments/confirm/{token}. Mounted outside capture and the page cache:
 	// GET only shows a button, POST confirms.
@@ -264,6 +269,13 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 		// per client. Not in capture, never page-cached.
 		fileLinkLimiter := middleware.NewRateLimiter(1, 20)
 		r.HandleFunc("GET "+formFileLinkPrefix+"{token}", fileLinkLimiter.Middleware(http.HandlerFunc(rt.fileLink)).ServeHTTP)
+	}
+
+	if rt.privateMedia != nil {
+		// Per client, like the other bearer links, but wide enough for a
+		// gallery of a few hundred thumbnails. Not in capture, never page-cached.
+		privateMediaLimiter := middleware.NewRateLimiter(50, 500)
+		r.HandleFunc("GET "+pmlink.Prefix+"{token}", withPrivateMediaHeaders(privateMediaLimiter.Middleware(http.HandlerFunc(rt.privateMedia))).ServeHTTP)
 	}
 
 	if rt.commentConfirm != nil {

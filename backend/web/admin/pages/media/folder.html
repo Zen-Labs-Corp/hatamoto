@@ -1,0 +1,26 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or .Title (print "Folder: " .Label)) "CSRF" $.CSRF}}
+{{if .Confirm}}{{template "hm/confirmcard-start" dict "Post" .Post "Hidden" .Hidden "CSRF" $.CSRF}}<p>{{.ConfirmMsg}}</p>
+{{if .TurnOn}}{{if .UsageErr}}<p class="hm-field__error">The pages that use these files could not be checked right now.</p>
+{{else if .Usage}}<p>Pages that use these files:</p>
+<ul class="hm-usage" role="list">{{range .Usage}}<li>{{if .Href}}<a href="{{.Href}}">{{.Name}}</a>{{else}}<span>{{.Name}}</span>{{end}} <code class="hm-usage__type">{{.Type}}</code></li>
+{{end}}</ul>{{if .UsageMore}}<p class="hm-muted">And {{.UsageMore}} more.</p>{{end}}
+{{else}}<p class="hm-muted">No page, author, site setting, menu or plugin setting uses these files.</p>{{end}}{{end}}
+{{template "hm/confirmcard-end" dict "Back" (print .Post "?name=" .Name) "Label" (or (and .TurnOn "Make private") "Make public") "Danger" .TurnOn}}
+{{else}}{{if .Remaining}}<form method="post" action="{{.Post}}" class="hm-cardform">{{template "hm/csrf" $}}{{range .Hidden}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+{{template "hm/card-start" dict "ID" "folder-remaining" "Title" "Some files were not moved" "Heading" "h2"}}<p>{{.Remaining}} {{if eq .Remaining 1}}file could{{else}}files could{{end}} not be moved. Move the remaining files.</p>
+{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Move the remaining files" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
+</form>
+{{end}}<form method="post" action="{{.Post}}" class="hm-cardform" id="folder-settings-form">
+{{template "hm/csrf" $}}<input type="hidden" name="name" value="{{.Name}}">
+{{template "hm/card-start" dict "ID" "folder-settings" "Title" "Settings" "Heading" "h2"}}{{with .Error}}<p class="hm-field__error" role="alert">{{.}}</p>
+{{end}}<div class="hm-setlist">
+<div class="hm-setrow">
+<div class="hm-setrow__text"><label class="hm-setrow__name" for="folder-private">Private</label>
+<p class="hm-field__help" id="folder-private-help">{{or .Unavail .Help}}</p></div>
+<div class="hm-setrow__control">{{template "hm/field" (dict "Control" "switch" "ID" "folder-private" "Name" "private" "Value" "on" "Label" "Private" "Bare" true "OffValue" "off" "Checked" .Private "Disabled" (and .Unavail (not .Private)) "Attrs" (attrmap "aria-describedby" "folder-private-help"))}}</div>
+</div>
+</div>
+{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Back to the folder" "Href" .Back}}{{template "hm/button" dict "Label" "Save" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
+</form>{{end}}
+{{end}}{{end}}

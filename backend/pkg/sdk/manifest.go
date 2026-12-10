@@ -681,6 +681,9 @@ func (m Manifest) Validate() error {
 	if err := m.validateFormFilesLink(); err != nil {
 		return err
 	}
+	if err := m.validateMediaPrivate(); err != nil {
+		return err
+	}
 	return nil
 }
 

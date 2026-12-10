@@ -102,6 +102,7 @@ var Permissions = []Permission{
 	PermPackagesInspect, PermEntitiesFilter, PermCommentsRead,
 	PermClientKey, PermEntitiesWriteOwn, PermCommentsModerate,
 	PermCommentsIdentity, PermDataSeal, PermFormsFilesLink,
+	PermMediaPrivate,
 }
 
 // ValidPermission reports whether p is a known capability.

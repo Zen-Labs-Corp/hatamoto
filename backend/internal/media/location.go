@@ -13,9 +13,9 @@ import (
 	"os"
 )
 
-// isPublic reports whether m's stored original is served publicly. Every file
-// is public today; private files (a later change) keep their metadata.
-func isPublic(m *Media) bool { return true }
+// isPublic reports whether m's stored original is served publicly. A file of a
+// private folder keeps its metadata.
+func isPublic(m *Media) bool { return !m.Private }
 
 // canStripLocation reports the formats whose location tags are removed from
 // stored originals.

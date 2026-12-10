@@ -28,7 +28,12 @@ type Options struct {
 	// (object storage); nil means MediaDir. The backup then carries a media
 	// manifest instead of the bytes, unless Request.WithMedia is set.
 	MediaStore media.BlobStore
-	Run        ExecFunc // nil means OSExec
+	// PrivateMediaDir is the local root of private media files, PrivateMediaStore
+	// their object storage store (the sibling prefix). They go into the content
+	// archive under private-media/. Both nil: private storage is unavailable.
+	PrivateMediaDir   string
+	PrivateMediaStore media.BlobStore
+	Run               ExecFunc // nil means OSExec
 	// Free reports the bytes writable under dir; nil skips the space check.
 	Free    func(dir string) (uint64, error)
 	Now     func() time.Time
@@ -375,7 +380,7 @@ func (e *Engine) build(ctx context.Context, s *Store, info *Info, work string, r
 	}
 
 	pr.step("content")
-	man, mediaObjects, err := e.exportContent(ctx, filepath.Join(work, "content.tar.gz"), req.WithMedia, secret)
+	man, mediaObjects, privateObjects, err := e.exportContent(ctx, filepath.Join(work, "content.tar.gz"), req.WithMedia, secret)
 	if err != nil {
 		return *info, err
 	}
@@ -386,14 +391,14 @@ func (e *Engine) build(ctx context.Context, s *Store, info *Info, work string, r
 	if e.opts.MediaStore != nil {
 		mediaStorage = "s3"
 		pr.step("media manifest")
-		missing, err := writeMediaManifest(ctx, e.opts.MediaStore, mediaObjects, filepath.Join(work, mediaManifestName))
+		missing, privateMissing, err := writeMediaManifest(ctx, e.opts.MediaStore, mediaObjects, e.opts.PrivateMediaStore, privateObjects, filepath.Join(work, mediaManifestName))
 		if err != nil {
 			return *info, fmt.Errorf("media manifest: %w", err)
 		}
 		if err := add(mediaManifestName); err != nil {
 			return *info, err
 		}
-		man.MediaMissing = len(missing)
+		man.MediaMissing = len(missing) + len(privateMissing)
 		// The local rule: a backup that finds none of the files the rows
 		// reference points at the wrong bucket or prefix, not at a few strays.
 		if len(missing) > 0 && len(missing) == len(mediaObjects) {
@@ -402,6 +407,10 @@ func (e *Engine) build(ctx context.Context, s *Store, info *Info, work string, r
 		if len(missing) > 0 {
 			e.opts.Log.Warn("backup: media objects referenced by the database are missing from object storage and left out of the manifest",
 				"missing", len(missing), "sample", missing[:min(len(missing), maxMissingLogged)])
+		}
+		if len(privateMissing) > 0 {
+			e.opts.Log.Warn("backup: private media objects referenced by the database are missing and left out of the manifest",
+				"missing", len(privateMissing), "sample", privateMissing[:min(len(privateMissing), maxMissingLogged)])
 		}
 	}
 	rowless := e.checkRowless(ctx, mediaObjects)
@@ -482,15 +491,15 @@ func copyPart(src, dst string) error {
 const maxMissingLogged = 10
 
 // exportContent writes the content archive. With a media store it returns the
-// paths of every media object the rows reference, for the media manifest; the
-// bytes go into the archive only when withMedia is set.
-func (e *Engine) exportContent(ctx context.Context, path string, withMedia bool, secret string) (*portability.Manifest, []string, error) {
+// paths of every media object the rows reference (public, then private), for
+// the media manifest; the bytes go into the archive only when withMedia is set.
+func (e *Engine) exportContent(ctx context.Context, path string, withMedia bool, secret string) (*portability.Manifest, []string, []string, error) {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	var missing, referenced []string
-	opts := portability.ExportOptions{MediaDir: e.mediaDir(), Secret: secret, OnMissing: func(rel string) {
+	var missing, referenced, privateRefs []string
+	opts := portability.ExportOptions{MediaDir: e.mediaDir(), PrivateDir: e.opts.PrivateMediaDir, PrivateStore: e.opts.PrivateMediaStore, Secret: secret, OnMissing: func(rel string) {
 		if len(missing) < maxMissingLogged {
 			missing = append(missing, rel)
 		}
@@ -500,32 +509,33 @@ func (e *Engine) exportContent(ctx context.Context, path string, withMedia bool,
 		opts.SkipMedia = !withMedia
 	}
 	opts.OnMedia = func(rel string) { referenced = append(referenced, rel) }
+	opts.OnPrivateMedia = func(rel string) { privateRefs = append(privateRefs, rel) }
 	man, err := e.exportFn(ctx, f, opts)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("content export: %w", err)
+		return nil, nil, nil, fmt.Errorf("content export: %w", err)
 	}
 	if e.opts.MediaStore != nil {
 		if man.MediaMissing > 0 {
 			e.opts.Log.Warn("backup: media objects referenced by the database are missing and left out",
 				"missing", man.MediaMissing, "sample", missing)
 		}
-		return man, referenced, nil
+		return man, referenced, privateRefs, nil
 	}
 	if man.MediaMissing > 0 {
 		dir := e.MediaDirAbs()
 		if st, serr := os.Stat(dir); serr != nil || !st.IsDir() {
-			return nil, nil, fmt.Errorf("media directory %s not found; set MEDIA_UPLOAD_DIR or run from the service directory", dir)
+			return nil, nil, nil, fmt.Errorf("media directory %s not found; set MEDIA_UPLOAD_DIR or run from the service directory", dir)
 		}
 		if man.MediaFiles == 0 {
-			return nil, nil, fmt.Errorf("none of the %d media files referenced by the database were found in %s; set MEDIA_UPLOAD_DIR or run from the service directory", man.MediaMissing, dir)
+			return nil, nil, nil, fmt.Errorf("none of the %d media files referenced by the database were found in %s; set MEDIA_UPLOAD_DIR or run from the service directory", man.MediaMissing, dir)
 		}
 		e.opts.Log.Warn("backup: media files referenced by the database are missing and left out",
 			"dir", dir, "missing", man.MediaMissing, "sample", missing)
 	}
-	return man, referenced, nil
+	return man, referenced, privateRefs, nil
 }
 
 // checkRowless lists the files of the media store that no row in the export

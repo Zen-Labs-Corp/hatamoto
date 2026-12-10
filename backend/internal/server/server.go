@@ -60,6 +60,7 @@ import (
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/pluginhost"
+	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/previewlink"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/render"
@@ -82,6 +83,7 @@ import (
 	"hatamoto.dev/core/internal/user"
 	"hatamoto.dev/core/internal/webhook"
 	"hatamoto.dev/core/internal/worker"
+	"hatamoto.dev/sdk"
 )
 
 // Server represents the HTTP server.
@@ -151,6 +153,9 @@ type Server struct {
 	formUsage         *entity.FormUsageIndex // where each form is placed; cleared by entity changes
 	previewLinks      *previewlink.Store     // shared draft preview links; nil without a database
 	mediaService      *media.Service
+	pmSigner          *pmlink.Signer  // /-/pm/ link tokens; nil without a secret
+	bundles           bundleSource    // /-/pm/ bundle layouts; nil without a database
+	bundleSlots       chan struct{}   // one token per running bundle stream
 	mediaStorage      media.BlobStore // the media store; nil for local disk
 	logoSizes         logoSizeCache   // logo pixel sizes by URL; see render_logo.go
 	menuService       *menu.Service
@@ -542,6 +547,13 @@ func (s *Server) setupDependencies() {
 	s.mediaStorage = mediaConfig.Store
 	s.mediaService = media.NewService(mediaRepo, mediaConfig, s.logger)
 	s.mediaService.SetAudit(s.auditFromCtx)
+	if s.cfg.Secret != "" {
+		s.pmSigner = pmlink.New(s.cfg.Secret)
+	}
+	if s.db != nil {
+		s.bundles = media.NewBundleStore(s.db)
+	}
+	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
 	s.mediaService.SetChangeObserver(s.onMediaChange)
 	s.mediaFormats = mediaFormatStore{site: s.siteConfig}
 	s.formatPolicy = s.mediaFormats.policy

@@ -15,10 +15,16 @@ import (
 // the object is copied to a temporary file that is removed afterwards. fn must
 // not keep or modify the path.
 func (s *Service) withLocalSource(ctx context.Context, key string, fn func(path string) error) error {
-	if s.local != nil {
-		return fn(s.local.localPath(key))
+	return s.withLocalSourceFrom(ctx, s.store, s.local, key, fn)
+}
+
+// withLocalSourceFrom is withLocalSource for any store; local is its disk
+// driver, nil for object storage.
+func (s *Service) withLocalSourceFrom(ctx context.Context, st BlobStore, local *localStore, key string, fn func(path string) error) error {
+	if local != nil {
+		return fn(local.localPath(key))
 	}
-	body, err := s.store.Get(ctx, key)
+	body, err := st.Get(ctx, key)
 	if err != nil {
 		return err
 	}
@@ -38,11 +44,11 @@ func (s *Service) withLocalSource(ctx context.Context, key string, fn func(path 
 	return fn(tmp.Name())
 }
 
-// putSpooled copies r to a temporary file, stores that file under key and
-// returns its path, which the caller removes (also when err is not nil and the
-// path is not empty). It is how an upload reaches a store that has no local
+// putSpooledTo copies r to a temporary file, stores that file under key in st
+// and returns its path, which the caller removes (also when err is not nil and
+// the path is not empty). It is how an upload reaches a store that has no local
 // file to decode from.
-func (s *Service) putSpooled(ctx context.Context, key string, r io.Reader) (path string, written int64, err error) {
+func (s *Service) putSpooledTo(ctx context.Context, st BlobStore, key string, r io.Reader) (path string, written int64, err error) {
 	path, _, err = spoolTemp(r)
 	if err != nil {
 		return path, 0, err
@@ -52,7 +58,7 @@ func (s *Service) putSpooled(ctx context.Context, key string, r io.Reader) (path
 		return path, 0, err
 	}
 	defer f.Close()
-	written, err = s.store.Put(ctx, key, f)
+	written, err = st.Put(ctx, key, f)
 	return path, written, err
 }
 
@@ -89,13 +95,13 @@ func (s *snapshot) has(key string) bool { _, ok := s.files[key]; return ok }
 
 // snapshot copies each key that exists to a temporary file; a missing key is
 // skipped. Call discard when done, also after an error.
-func (s *Service) snapshot(ctx context.Context, keys []string) (*snapshot, error) {
+func (s *Service) snapshot(ctx context.Context, st BlobStore, keys []string) (*snapshot, error) {
 	snap := &snapshot{files: map[string]string{}}
 	for _, k := range keys {
 		if snap.has(k) {
 			continue
 		}
-		body, err := s.store.Get(ctx, k)
+		body, err := st.Get(ctx, k)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
