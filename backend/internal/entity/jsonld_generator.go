@@ -35,10 +35,12 @@ type SchemaProperty struct {
 
 // SchemaDefinition represents the top-level JSON Schema with semantic annotations.
 type SchemaDefinition struct {
-	Type          string                     `json:"type"`
-	SchemaOrgType string                     `json:"x-schema-org-type,omitempty"`
-	Properties    map[string]*SchemaProperty `json:"properties,omitempty"`
-	Required      []string                   `json:"required,omitempty"`
+	Type          string `json:"type"`
+	SchemaOrgType string `json:"x-schema-org-type,omitempty"`
+	// Typed any: a malformed value must never make the schema fail to parse.
+	SchemaOrgSiteOrg any                        `json:"x-schema-org-site-org,omitempty"`
+	Properties       map[string]*SchemaProperty `json:"properties,omitempty"`
+	Required         []string                   `json:"required,omitempty"`
 }
 
 // GenerateSchemaDrivernJSONLD produces JSON-LD by walking the schema annotations.
@@ -101,6 +103,10 @@ func GenerateSchemaDrivernJSONLD(ent *Entity, baseURL string) map[string]any {
 			m["contentUrl"] = absoluteURL(baseURL, u)
 		}
 	}
+
+	// Properties the schema points at the site's organisation node; an
+	// entry value set by the property walk above wins.
+	applySiteOrgRefs(jsonLD, siteOrgProps(schemaDef.SchemaOrgSiteOrg), baseURL)
 
 	applyStructuredLinks(jsonLD, st, baseURL)
 

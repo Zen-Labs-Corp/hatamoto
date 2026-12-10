@@ -1,0 +1,14 @@
+{
+  "@context": "https://schema.org",
+  "@id": "https://example.test/term#jobposting",
+  "@type": "JobPosting",
+  "dateModified": "2025-06-07T08:09:10Z",
+  "datePublished": "2024-02-01T00:00:00Z",
+  "hiringOrganization": {
+    "@type": "Organization",
+    "name": "Example Co"
+  },
+  "name": "Glossary term",
+  "title": "Example role",
+  "url": "https://example.test/term"
+}

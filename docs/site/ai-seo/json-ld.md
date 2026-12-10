@@ -111,6 +111,7 @@ The generated node has `@type`, `name`, `description` (the first of `description
 Annotations in a content type's JSON Schema describe its JSON-LD. They work on any annotated property of any type, at the root and in nested objects.
 
 - `x-schema-org-type` on the root sets the `@type`.
+- `x-schema-org-site-org` on the root lists schema.org properties that point at the site's organisation: each prints as `{"@id": "<site URL>#organization"}`, the organisation node every page already carries.
 - `x-schema-org-property` on an attribute names the schema.org property it prints as.
 - `x-schema-org-enum` on an attribute with an `enum` maps each stored value to a schema.org URL. The target is a full `https://schema.org/` URL, which prints as is, or a bare term such as `EventCancelled`, which becomes `https://schema.org/EventCancelled`. A value with no entry prints nothing.
 - `x-schema-org-datetime` on a date attribute (a string with `format: date`) is `{"time": "<time attribute>"}`. The date and the time attribute print as one ISO 8601 value in the site time zone. The time attribute never prints on its own.
@@ -172,6 +173,29 @@ An entry with `date_start` `2026-12-05`, `time_start` `18:30`, `date_end` `2026-
 ```
 
 With `status` set to `other`, the node has no `eventStatus` key. With an empty `time_start`, `startDate` is `2026-12-05`.
+
+#### Pointing at the site's organisation
+
+`x-schema-org-site-org` is an array of property names at the root of the schema. Each name prints as a reference to the site's organisation. The allowed names are `hiringOrganization`, `organizer`, `provider`, `publisher`, `author`, `sponsor`, `funder`, `seller`, `brand`, `producer` and `copyrightHolder`. The list holds at most 8 names.
+
+```json
+{"type": "object", "x-schema-org-type": "JobPosting",
+ "x-schema-org-site-org": ["hiringOrganization"],
+ "properties": {"title": {"type": "string", "x-schema-org-property": "title"}}}
+```
+
+- A value the entry supplies for the same schema.org property (through `x-schema-org-property`) wins over the reference.
+- The key only acts when the root also has `x-schema-org-type`. Settings-typed and built-in documents ignore it.
+- Byline credits on an entry still replace `author`.
+- The key lists names only. It cannot point at any other node.
+
+Saving the content type is refused when:
+
+- `x-schema-org-site-org must be an array of property names`
+- `x-schema-org-site-org lists <n> properties (at most 8)`
+- `x-schema-org-site-org entries must be strings`
+- `x-schema-org-site-org: "<name>" is not one of <allowed names>`
+- `x-schema-org-site-org: "<name>" is listed twice`
 
 ### Structured data settings
 
