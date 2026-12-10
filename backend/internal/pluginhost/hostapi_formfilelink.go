@@ -17,6 +17,11 @@ import (
 // submission. Order: strict arguments, the submission and its file, then the
 // per-plugin limiter, so an invalid call spends no token.
 func fnFormsFileLink(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
+	if a.grants == nil || !a.grants.Has(e.plugin, sdk.PermFormsRead) {
+		he := herr(sdk.ErrCapabilityDenied, "forms.file_link needs %s", sdk.PermFormsRead)
+		he.Capability = sdk.PermFormsRead
+		return nil, he
+	}
 	args, err := decodeArgs[sdk.FormsFileLinkArgs](raw)
 	if err != nil {
 		return nil, err

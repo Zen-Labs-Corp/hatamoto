@@ -67,7 +67,7 @@ func fileLinkRig(t *testing.T, base string, audits *[]fileLinkAudit) (*API, *for
 func fileLinkAPI(t *testing.T, svc Services) *API {
 	t.Helper()
 	g := NewGrantStore(nil)
-	if err := g.Set(context.Background(), "a", []string{sdk.PermFormsFilesLink}); err != nil {
+	if err := g.Set(context.Background(), "a", []string{sdk.PermFormsRead, sdk.PermFormsFilesLink}); err != nil {
 		t.Fatal(err)
 	}
 	return NewAPI(svc, g, func(p string) (sdk.Manifest, bool) { return sdk.Manifest{Name: p}, p == "a" }, nil)
@@ -208,5 +208,18 @@ func TestFormsFileLinkLoadRefused(t *testing.T) {
 		if st.Loaded {
 			t.Errorf("%s: plugin loaded", name)
 		}
+	}
+}
+
+func TestFormsFileLinkNeedsFormsRead(t *testing.T) {
+	a, sub := fileLinkRig(t, "", nil)
+	g := NewGrantStore(nil)
+	if err := g.Set(context.Background(), "a", []string{sdk.PermFormsFilesLink}); err != nil {
+		t.Fatal(err)
+	}
+	a.grants = g
+	resp := fileLinkCall(t, a, map[string]any{"submission_id": sub.ID.String(), "field": "attachment", "ttl_s": 60})
+	if resp.OK || resp.Error.Code != sdk.ErrCapabilityDenied || resp.Error.Capability != sdk.PermFormsRead {
+		t.Fatalf("without forms.read: %+v, want capability_denied for forms.read", resp)
 	}
 }
