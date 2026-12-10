@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/pmlink"
 )
 
 // shareTokenLen is the length of a preview token: 32 bytes, base64url, no
@@ -86,9 +87,9 @@ func (s *Server) handlePreviewShare(w http.ResponseWriter, r *http.Request) {
 const previewShareCSP = "sandbox allow-same-origin; script-src 'none'"
 
 // redactPreviewToken hides the token of a preview, comment confirmation, sign-in, unsubscribe or form file
-// path in a logged path: they are bearer secrets.
+// or private media path in a logged path: they are bearer secrets.
 func redactPreviewToken(p string) string {
-	for _, prefix := range []string{previewPathPrefix, commentConfirmPrefix, commentSignInPrefix, commentUnsubscribePrefix, formFileLinkPrefix} {
+	for _, prefix := range []string{previewPathPrefix, commentConfirmPrefix, commentSignInPrefix, commentUnsubscribePrefix, formFileLinkPrefix, pmlink.Prefix} {
 		if strings.HasPrefix(p, prefix) || strings.HasPrefix(muxCleanPath(p), prefix) {
 			return prefix + "<token>"
 		}

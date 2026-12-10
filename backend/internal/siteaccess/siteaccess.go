@@ -78,6 +78,8 @@ var bypassPrefixes = []string{
 	"/auth/", "/plugin-ui/",
 	// Form file links: a bearer token, for recipients without the site password.
 	"/-/ff/",
+	// Private media links: a bearer token too.
+	"/-/pm/",
 }
 
 // fontFileRe is exactly the owner font route, one segment: a page under

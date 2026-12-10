@@ -43,7 +43,7 @@ func TestBypass(t *testing.T) {
 		"/favicon.ico": true, "/auth/login": true, "/mcp": true, "/api/v1/public/agent-logs": true, "/api/v1/public/agent-logs/x": false, "/mcpx": false,
 		"/": false, "/about": false, "/sitemap.xml": false,
 		"/robots.txt": false, "/apiary": false, "/-/site-access": false,
-		"/-/ff/abc.def": true, "/-/ff": false, "/-/ffx/a": false, "/-/comments/x": false,
+		"/-/pm/a.b": true, "/-/pm": false, "/-/pmx/a": false, "/-/ff/abc.def": true, "/-/ff": false, "/-/ffx/a": false, "/-/comments/x": false,
 	} {
 		if got := Bypass(path); got != want {
 			t.Errorf("Bypass(%q)=%v want %v", path, got, want)
