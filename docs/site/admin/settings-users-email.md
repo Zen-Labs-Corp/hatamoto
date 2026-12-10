@@ -361,9 +361,9 @@ How it works:
 
 - One script, `/theme/assets/hm-tags.<hash>.js`, is added to public pages. It loads the tags that are on, and each one waits for the visitor's choice in Settings > Privacy & tracking > Cookie consent when the banner is on. Nothing is loaded in the editor or in previews.
 - The page policy allows only the hosts of the tags that are on.
-- Google Tag Manager also adds a `noscript` frame (a tag that is on Through Tag Manager adds none), only when the consent banner is off (with the banner on, a category it does not ask is never allowed).
+- Google Tag Manager also adds a `noscript` frame, only when the consent banner is off (with the banner on, a category it does not ask is never allowed). A tag that is on Through Tag Manager adds none.
 - Google Tag Manager allows only `https://www.googletagmanager.com`. For each tag your container runs, turn that tag's row on Through Tag Manager, so its hosts are allowed without a second copy of the tag loading and counting every visit twice (do not turn the row on directly for that). Tags the container loads from other hosts stay blocked until their row is on.
-- After a form is sent, the page dispatches one `hm:conversion` event on `document` with the submission id in `detail.id`. Google Analytics 4 receives `generate_lead` and Meta Pixel `Lead`, with the submission id as the event ID.
+- After a form is sent, the page dispatches one `hm:conversion` event on `document` with the submission id in `detail.id`. Google Analytics 4 receives `generate_lead` and Meta Pixel `Lead`, with the submission id as the event ID, when the tag is loaded directly; a tag Through Tag Manager gets nothing from Hatamoto, so use the `hm_conversion` dataLayer event in your container.
 - A package from Plugins can add more tags to this page. Each shows "Tag pack" and its version, is off until you turn it on, and adds its hosts to the page policy only while it is on. See [Tag packs](../plugins/tag-packs.md).
 - Every change is recorded in the audit log with the tags turned on, turned off or edited. IDs are not written there. Saving clears the page cache.
 

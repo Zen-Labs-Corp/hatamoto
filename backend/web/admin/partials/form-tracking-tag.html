@@ -5,7 +5,7 @@
 {{if .HasAux}}{{template "hm/field" dict "ID" (printf "tracking-%s-aux" .Key) "Name" (printf "%s_aux" .Key) "Label" .AuxLabel "Value" .Aux "Help" .AuxHelp "Error" .AuxErr "Attrs" (attrmap "autocomplete" "off" "spellcheck" "false")}}
 {{end}}{{if .ViaGTMAllowed}}{{template "hm/field" dict "ID" (printf "tracking-%s-via-gtm" .Key) "Name" (printf "%s_via_gtm" .Key) "Label" "Through Tag Manager" "Control" "switch" "Value" "true" "OffValue" "false" "Checked" .ViaGTM "Help" "Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy."}}
 {{end}}<dl class="hm-tagform__facts">
-<div><dt>Loads</dt><dd>After a visitor accepts {{.Consent}} cookies. Never in previews.</dd></div>
+<div><dt>Loads</dt><dd>{{if .ViaGTM}}Your Tag Manager container, as it decides.{{else}}After a visitor accepts {{.Consent}} cookies. Never in previews.{{end}}</dd></div>
 <div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list">{{range .Hosts}}<li><code>{{.}}</code></li>{{end}}</ul></dd></div>
 {{with .Source}}<div><dt>From</dt><dd>{{.}}</dd></div>{{end}}
 </dl>
