@@ -2,6 +2,7 @@ package packages
 
 import (
 	"fmt"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -131,5 +132,34 @@ func TestKitFormsOldStructRefuses(t *testing.T) {
 	}
 	if _, err := parseKit(doc); err != nil {
 		t.Fatalf("current parse: %v", err)
+	}
+}
+
+// TestKitDocsFormsExampleParses extracts the forms example from docs/KITS.md
+// and holds it to the same parse as a real kit, so the doc cannot drift.
+func TestKitDocsFormsExampleParses(t *testing.T) {
+	t.Parallel()
+	doc, err := os.ReadFile("../../../docs/KITS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, after, ok := strings.Cut(string(doc), "A form with one text field")
+	if !ok {
+		t.Fatal("the forms example heading is gone from docs/KITS.md")
+	}
+	_, after, ok = strings.Cut(after, "```json\n")
+	if !ok {
+		t.Fatal("no json block after the forms example heading")
+	}
+	example, _, ok := strings.Cut(after, "```")
+	if !ok {
+		t.Fatal("the forms example block is not closed")
+	}
+	k, err := parseKit([]byte(kitWith(`,"requires":["kit.forms"],` + strings.TrimSpace(example))))
+	if err != nil {
+		t.Fatalf("the documented forms example is refused: %v", err)
+	}
+	if len(k.Forms) != 1 || k.Forms[0].Slug != "enquiry" {
+		t.Fatalf("forms = %+v", k.Forms)
 	}
 }

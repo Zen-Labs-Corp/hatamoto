@@ -118,7 +118,7 @@ A form with one text field and a year of retention:
   {
     "slug": "enquiry",
     "name": "Enquiry",
-    "fields": [{"id": "message", "type": "text", "label": "Your message", "required": true}],
+    "fields": [{"id": "message", "type": "text", "name": "message", "label": "Your message", "required": true}],
     "settings": {"retention_days": 365}
   }
 ]
