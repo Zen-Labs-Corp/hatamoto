@@ -39,7 +39,24 @@ type ReportSection struct {
 	Title   string
 	Summary string
 	Lines   []ReportLine
+	Table   *ReportTable // set when the section reads best as a table (Menus)
 }
+
+// ReportTable is a small table of a report section: a caption, column names and rows.
+type ReportTable struct {
+	Caption string
+	Columns []string
+	Rows    []ReportRow
+}
+
+// ReportRow is one table row: the row heading and the other cells.
+type ReportRow struct {
+	Head  string
+	Cells []ReportCell
+}
+
+// ReportCell is one table cell with the name of its column.
+type ReportCell struct{ Label, Text string }
 
 // reportTitleWidth is the width of the title column of the text report.
 const reportTitleWidth = 44
