@@ -571,7 +571,7 @@ for p in nginx apache; do
   [ -s "$hd/README" ] || fail "$p: hatamoto.d README missing"
   if [ -n "$(find "$hd" -name '*.conf')" ]; then fail "$p: the installer wrote a .conf into hatamoto.d"; fi
   if [ "$p" = nginx ]; then
-    grep -qxF $'\tclient_max_body_size 261m;' "$site" || fail "nginx: body limit"
+    grep -qxF $'\tclient_max_body_size 406m;' "$site" || fail "nginx: body limit"
     grep -qxF $'\tssl_reject_handshake on;' "$site" || fail "nginx: catch-all reject"
     grep -qxF $'\t\tinclude /etc/nginx/hatamoto.d/*.conf;' "$site" || fail "nginx: include inside location /"
     [ ! -e "$r/etc/ssl/hatamoto/_default" ] || fail "nginx: _default certificate with ssl_reject_handshake"
