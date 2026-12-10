@@ -1,5 +1,23 @@
 # Release notes
 
+## Next release: comment pages stay shared-cacheable
+
+- **What.** An entry with an open comment form is sent `Cache-Control: public, max-age=60, s-maxage=300` again, with a validator, instead of `private, no-cache, no-store`. The page holds no form and no token: the form and its single-use token load from the same origin (`GET /-/comments/form/{entityID}`) when the reader scrolls near it. Without JavaScript, a "Leave a comment" link reloads the page with the form in it. Gated entries keep `private, no-cache`.
+- **Compatibility.** A theme's htmx form is initialised again after it loads. A CDN in front of the site now caches these pages. Spam protection is unchanged: tokens are still bound to the visitor's network, work once and expire after 4 hours. Views that are personal (a signed-in commenter's own comments, a notice or error after posting, a preview, a query string) still show the form inline and stay private.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: plugin mail can carry List-Unsubscribe
+
+- **What.** `mail.send` takes an optional `headers` object with `List-Unsubscribe` and `List-Unsubscribe-Post` (SDK 0.32), so a plugin that sends bulk mail can offer one-click unsubscribe. Every other header name is refused, and so is a value that is not a bracketed `https` or `mailto` URI.
+- **Compatibility.** Additive. A plugin that does not set `headers` sends the same messages as before. A plugin that sends it declares `^0.32`.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: webhook secrets stay out of the logs
+
+- **What.** The access log, the panic log and the plugin route-failure warning show `/p/<plugin>/hooks/<provider>/[redacted]` instead of the path segments after the provider, which can hold a webhook secret.
+- **Compatibility.** A log reader that matched the full path of a plugin webhook sees the redacted form.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: content types can point at the site's organisation
 
 - **What.** A content type's JSON Schema can list schema.org properties in `x-schema-org-site-org` (for example `hiringOrganization`). Each one prints in the entry's JSON-LD as a reference to the site's organisation node, unless the entry supplies a value for that property. Saving refuses a name outside the allowed list, more than 8 names, a duplicate or a value that is not an array. The key needs the root `x-schema-org-type`.
