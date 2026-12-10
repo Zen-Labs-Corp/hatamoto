@@ -143,3 +143,24 @@ func TestRunLintReportsTabPanelLine(t *testing.T) {
 		t.Fatal(errb.String())
 	}
 }
+
+func TestRunLintReportsInnerUnclosed(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct{ body, want string }{
+		// The appended blank is body line 5: "::: tabs" 6, "@tab A" 7, "::: details D" 8.
+		"inner unclosed": {"\n::: tabs\n@tab A\n::: details D\nx\n@tab B\ny\n", "one.md: line 8: ::: details is never closed"},
+		// "::: tabs" 6, "@tab A" 7, "x" 8, "@tabs B" 9.
+		"mistyped tab": {"\n::: tabs\n@tab A\nx\n@tabs B\ny\n:::\n", `one.md: line 9: "@tabs B" looks like a mistyped @tab`},
+	}
+	for name, tc := range cases {
+		files := baseFiles()
+		files["a/one.md"] = goodFM + tc.body
+		var out, errb strings.Builder
+		if code := run([]string{"--lint", "--root", site(t, files)}, env(nil), &out, &errb); code != exitFail {
+			t.Fatalf("%s: code %d, want %d: %s", name, code, exitFail, errb.String())
+		}
+		if !strings.Contains(errb.String(), tc.want) || !strings.Contains(errb.String(), "1 lint error(s)") {
+			t.Errorf("%s: %s", name, errb.String())
+		}
+	}
+}
