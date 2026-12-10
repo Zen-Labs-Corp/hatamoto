@@ -1,0 +1,65 @@
+package pluginhost
+
+import (
+	"context"
+	"encoding/json/jsontext"
+	"errors"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/formlink"
+	"hatamoto.dev/sdk"
+)
+
+// fnFormsFileLink mints a time-limited link to a file uploaded with a form
+// submission. Order: strict arguments, the submission and its file, then the
+// per-plugin limiter, so an invalid call spends no token.
+func fnFormsFileLink(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
+	args, err := decodeArgs[sdk.FormsFileLinkArgs](raw)
+	if err != nil {
+		return nil, err
+	}
+	if args.TTLSeconds < sdk.MinFormFileLinkTTL || args.TTLSeconds > sdk.MaxFormFileLinkTTL {
+		return nil, invalid("forms.file_link: ttl_s must be %d to %d", sdk.MinFormFileLinkTTL, sdk.MaxFormFileLinkTTL)
+	}
+	if args.Field == "" || len(args.Field) > formlink.MaxFieldBytes || !utf8.ValidString(args.Field) {
+		return nil, invalid("forms.file_link: field must be a field name of at most %d bytes", formlink.MaxFieldBytes)
+	}
+	sid, err := parseID(args.SubmissionID)
+	if err != nil {
+		return nil, err
+	}
+	if a.svc.Forms == nil || a.svc.FileLinks == nil {
+		return nil, unavailable(sdk.FnFormsFileLink)
+	}
+	sub, err := a.svc.Forms.GetSubmission(ctx, sid)
+	if errors.Is(err, form.ErrSubmissionNotFound) {
+		return nil, invalid("forms.file_link: no such submission")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := form.StoredFileRef(sub.Data[args.Field]); !ok {
+		return nil, invalid("forms.file_link: field %q holds no file", args.Field)
+	}
+	if !a.limits(e.plugin).links.Allow() {
+		return nil, herr(sdk.ErrRateLimited, "forms.file_link: at most 60 links per minute")
+	}
+	exp := time.Now().Add(time.Duration(args.TTLSeconds) * time.Second).UTC().Truncate(time.Second)
+	tok, err := a.svc.FileLinks.Sign(sid, args.Field, exp)
+	if err != nil {
+		return nil, invalid("forms.file_link: %v", err)
+	}
+	u := formlink.Prefix + tok
+	if a.svc.Paths != nil {
+		if base := a.svc.Paths.BaseURL(ctx); base != "" {
+			u = strings.TrimRight(base, "/") + u
+		}
+	}
+	if a.svc.FileLinkAudit != nil {
+		a.svc.FileLinkAudit(ctx, e.plugin, sid, map[string]any{"field": args.Field, "form": sub.FormID.String(), "ttl_s": args.TTLSeconds})
+	}
+	return sdk.FormsFileLink{URL: u, ExpiresAt: exp.Format(time.RFC3339)}, nil
+}
