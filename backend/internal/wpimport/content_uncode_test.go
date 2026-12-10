@@ -18,6 +18,17 @@ func TestConvertUncodeDeviceClasses(t *testing.T) {
 	}
 }
 
+func TestConvertUncodeDeviceCountIsRowsOnly(t *testing.T) {
+	in := `<div class="vc_row mobile-hidden"><div class="uncol desktop-hidden"><p>a</p></div></div>`
+	c := Convert(in, false)
+	if strings.Count(c.HTML, "hm-hide-") != 2 {
+		t.Errorf("both elements keep their class: %s", c.HTML)
+	}
+	if c.DeviceRows != 1 {
+		t.Errorf("DeviceRows = %d, want 1 (the column is not a row)", c.DeviceRows)
+	}
+}
+
 func TestConvertUncodeDeviceClassesMatchWholeTokens(t *testing.T) {
 	in := `<div class="my-desktop-hiddenx tablet-hidden"><p>a</p></div><div class="hm-hide-desktop desktop-hidden"><p>b</p></div>`
 	c := Convert(in, false)

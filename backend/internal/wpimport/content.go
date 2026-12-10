@@ -258,6 +258,17 @@ func deviceClasses(class string) string {
 	return strings.Join(add, " ")
 }
 
+// isRow reports whether a class list is that of an Uncode row (vc_row, or the
+// row-container section around it).
+func isRow(class string) bool {
+	for _, tok := range strings.Fields(class) {
+		if tok == "vc_row" || tok == "row-container" {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *converter) walk(n *xhtml.Node) {
 	for ch := n.FirstChild; ch != nil; {
 		next := ch.NextSibling
@@ -280,7 +291,9 @@ func (c *converter) visit(n *xhtml.Node) {
 	}
 	if cls := deviceClasses(attr(n, "class")); cls != "" {
 		setAttr(n, "class", attr(n, "class")+" "+cls)
-		c.res.DeviceRows++
+		if isRow(attr(n, "class")) {
+			c.res.DeviceRows++ // columns and modules get the class but are not rows
+		}
 	}
 	switch n.DataAtom {
 	case atom.Script, atom.Style, atom.Noscript:
