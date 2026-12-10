@@ -122,7 +122,10 @@ type renderHandlers struct {
 	loadHome      func(r *http.Request) (*PublicPageResponse, pageOutcome, error)
 	// snapshot is the URL registry snapshot; it carries the public locale set.
 	// Nil: a single-locale install.
-	snapshot  func(ctx context.Context) (*entity.URLSnapshot, error)
+	snapshot func(ctx context.Context) (*entity.URLSnapshot, error)
+	// typeFeed serves a content type feed (<archive_path>/feed.xml or atom.xml)
+	// and reports whether it did; false lets the page pipeline answer. Nil: none.
+	typeFeed  func(w http.ResponseWriter, r *http.Request) bool
 	resolve   func(ctx context.Context, path string, r *http.Request) (*routeResult, pageOutcome, error)
 	buildView func(ctx context.Context, r *http.Request, rr *routeResult) (*render.PageView, error)
 	// pageFilter (optional) is the render.page plugin chain. While a plugin
@@ -193,6 +196,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		baseURLPinned: s.cfg != nil && strings.TrimSpace(s.cfg.PublicSite.BaseURL) != "",
 		loadHome:      func(r *http.Request) (*PublicPageResponse, pageOutcome, error) { return s.loadHomepage(r) },
 		snapshot:      s.urlSnapshotOrErr,
+		typeFeed:      s.serveTypeFeed,
 		resolve:       s.resolveForRender,
 		buildView:     s.buildPageViewPrefetched,
 		searchLimit:   middleware.NewRateLimiter(2, 30).Middleware,
@@ -404,6 +408,9 @@ func (h *renderHandlers) handleRenderCatchAll(w http.ResponseWriter, r *http.Req
 	path := requestPath(r)
 	if isReservedPath(path) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	if h.typeFeed != nil && h.typeFeed(w, r) {
 		return
 	}
 	scoped := database.WithPoolBusyScope(r.Context())
