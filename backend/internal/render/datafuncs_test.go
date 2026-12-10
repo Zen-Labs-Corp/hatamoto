@@ -249,3 +249,96 @@ func TestPopularFuncBuildsPopularQuery(t *testing.T) {
 		t.Errorf("nil data source = %q, want no items", got)
 	}
 }
+
+// refSpy is a DataSource that also resolves references.
+type refSpy struct {
+	spyData
+	values []string
+	calls  int
+	items  []RelatedItem
+}
+
+func (r *refSpy) Refs(values []string) []RelatedItem {
+	r.calls++
+	r.values = values
+	return r.items
+}
+
+func TestRefsFuncNormalisesValues(t *testing.T) {
+	spy := &refSpy{items: []RelatedItem{{Title: "One"}, {Title: "Two"}}}
+	got := execFuncs(t, spy, `{{range refs .V}}{{.Title}},{{end}}`, map[string]any{"V": []any{"a", " a ", "", "b", nil, 3.0}})
+	if want := []string{"a", "b", "3"}; !reflect.DeepEqual(spy.values, want) {
+		t.Errorf("values = %q, want %q", spy.values, want)
+	}
+	if got != "One,Two," {
+		t.Errorf("out = %q", got)
+	}
+
+	execFuncs(t, spy, `{{refs .V}}`, map[string]any{"V": " solo "})
+	if want := []string{"solo"}; !reflect.DeepEqual(spy.values, want) {
+		t.Errorf("scalar values = %q, want %q", spy.values, want)
+	}
+
+	many := make([]any, 60)
+	for i := range many {
+		many[i] = "v" + strings.Repeat("x", i)
+	}
+	execFuncs(t, spy, `{{refs .V}}`, map[string]any{"V": many})
+	if len(spy.values) != maxListFunc || spy.values[0] != "v" {
+		t.Errorf("cap: got %d values", len(spy.values))
+	}
+}
+
+func TestRefsFuncNoData(t *testing.T) {
+	spy := &refSpy{items: []RelatedItem{{Title: "One"}}}
+	cases := map[string]DataSource{"nil ds": nil, "no resolver": &spyData{}, "nil value": spy}
+	for name, ds := range cases {
+		v := any([]any{"a"})
+		if name == "nil value" {
+			v = nil
+		}
+		if got := execFuncs(t, ds, `{{len (refs .V)}}`, map[string]any{"V": v}); got != "0" {
+			t.Errorf("%s: len = %q", name, got)
+		}
+	}
+	if spy.calls != 0 {
+		t.Errorf("resolver called %d times for no values", spy.calls)
+	}
+}
+
+func TestRefFuncIsNilWhenNothingResolves(t *testing.T) {
+	const src = `{{with ref .V}}yes {{.Title}}{{else}}no{{end}}`
+	data := map[string]any{"V": []any{"a"}}
+	if got := execFuncs(t, &refSpy{}, src, data); got != "no" {
+		t.Errorf("empty = %q", got)
+	}
+	if got := execFuncs(t, &refSpy{items: []RelatedItem{{Title: "First"}, {Title: "Second"}}}, src, data); got != "yes First" {
+		t.Errorf("resolved = %q", got)
+	}
+}
+
+func TestQueryFuncRefFilter(t *testing.T) {
+	spy := &spyData{}
+	const id = "0A1B2C3D-0000-4000-8000-00000000ABCD"
+	execFuncs(t, spy, `{{query (dict "schema" "ep" "ref" "guests" "ref_to" .To)}}`, map[string]any{"To": id})
+	want := []AttrFilter{{Attr: "guests", Op: "eq", Text: strings.ToLower(id)}}
+	if !reflect.DeepEqual(spy.q.Filters, want) {
+		t.Errorf("filters = %+v, want %+v", spy.q.Filters, want)
+	}
+
+	for name, src := range map[string]string{
+		"nil ref_to":   `{{query (dict "schema" "ep" "ref" "guests" "ref_to" .Nil)}}`,
+		"empty ref_to": `{{query (dict "schema" "ep" "ref" "guests" "ref_to" "")}}`,
+		"no ref":       `{{query (dict "schema" "ep" "ref_to" "x")}}`,
+		"ref alone":    `{{query (dict "schema" "ep" "ref" "guests")}}`,
+	} {
+		*spy = spyData{}
+		execFuncs(t, spy, src, map[string]any{"Nil": nil})
+		if spy.q.Schema != "" || spy.q.Filters != nil {
+			t.Errorf("%s: query ran with %+v", name, spy.q)
+		}
+		if r := query(spy, map[string]any{"schema": "ep", "ref": "guests"}); len(r.Items) != 0 || r.Page != 1 || r.Pages != 1 {
+			t.Errorf("%s: result = %+v", name, r)
+		}
+	}
+}

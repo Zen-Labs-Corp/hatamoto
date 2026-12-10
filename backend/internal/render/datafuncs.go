@@ -10,6 +10,8 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -68,11 +70,15 @@ func dataFuncs(ds DataSource) template.FuncMap {
 		"navPos": navPos,
 		// query (dict "schema" "blog" "attr" "series_slug" "eq" "x" "author" "jo"
 		// "term" "category:news" "order" "-published_at" "limit" 12 "page" 2):
+		// a page of published entities of any schema with Items, Total, Page,
+		// Pages and Limit. Only "schema" is required.
 		// "range_attr" with "range_min" (inclusive) and/or "range_max" (exclusive)
 		// keeps entities whose numeric attribute lies in that range. An array
 		// attribute matches "eq" when it contains the value.
-		// A page of published entities of any schema with Items, Total, Page,
-		// Pages and Limit. Only "schema" is required.
+		// "ref" (an attribute holding references) with "ref_to" (an entry id)
+		// keeps entities whose reference attribute holds that id; it combines
+		// with "attr"/"eq". A nil or empty "ref_to", or "ref_to" without "ref",
+		// gives an empty result.
 		"query": func(args map[string]any) QueryResult { return query(ds, args) },
 		// attrValues "blog" "category" 50: the distinct non-empty string values
 		// of an attribute across a schema's published entities, with counts,
@@ -82,6 +88,16 @@ func dataFuncs(ds DataSource) template.FuncMap {
 				return nil
 			}
 			return ds.AttrValues(strings.TrimSpace(toStr(schema)), strings.TrimSpace(toStr(attr)), min(max(toInt(limit), 1), maxAttrValues))
+		},
+		// refs .Attrs.guests: the published entries a reference value names (ids,
+		// else slugs), stored order, at most 50; drafts and missing ones skipped.
+		"refs": func(v any) []RelatedItem { return refsFunc(ds, v) },
+		// ref .Attrs.venue: the first entry refs would give, nil when none.
+		"ref": func(v any) *RelatedItem {
+			if r := refsFunc(ds, v); len(r) > 0 {
+				return &r[0]
+			}
+			return nil
 		},
 		// related . 3: other published entities of the page's schema.
 		"pageNum": pageNum,
@@ -137,6 +153,16 @@ func query(ds DataSource, args map[string]any) QueryResult {
 	if n := toInt(args["limit"]); n > 0 {
 		q.Limit = min(n, MaxQueryLimit)
 	}
+	if _, has := args["ref_to"]; has || args["ref"] != nil {
+		key, to := strings.TrimSpace(toStr(args["ref"])), strings.TrimSpace(toStr(args["ref_to"]))
+		if key == "" || to == "" {
+			return QueryResult{Page: 1, Pages: 1, Limit: q.Limit}
+		}
+		if id, err := uuid.Parse(to); err == nil {
+			to = id.String()
+		}
+		q.Filters = append(q.Filters, AttrFilter{Attr: key, Op: "eq", Text: to})
+	}
 	if ds == nil || q.Schema == "" {
 		return QueryResult{Page: 1, Pages: 1, Limit: q.Limit}
 	}
@@ -144,6 +170,49 @@ func query(ds DataSource, args map[string]any) QueryResult {
 	r.Limit = q.Limit
 	r.Page, r.Pages = max(r.Page, 1), max(r.Pages, 1)
 	return r
+}
+
+// refsFunc resolves the reference value v through the DataSource's
+// RefResolver; nil when there is none or v holds no value.
+func refsFunc(ds DataSource, v any) []RelatedItem {
+	rr, ok := ds.(RefResolver) // a nil ds is not a RefResolver
+	vals := refValues(v)
+	if !ok || len(vals) == 0 {
+		return nil
+	}
+	return rr.Refs(vals)
+}
+
+// refValues normalises a reference value (a string, or a list of them) into
+// trimmed, non-empty, distinct strings (first wins), at most maxListFunc.
+func refValues(v any) []string {
+	var raw []string
+	switch t := v.(type) {
+	case nil:
+		return nil
+	case []string:
+		raw = t
+	case []any:
+		raw = make([]string, 0, len(t))
+		for _, e := range t {
+			raw = append(raw, toStr(e))
+		}
+	default:
+		raw = []string{toStr(v)}
+	}
+	var out []string
+	seen := make(map[string]bool, len(raw))
+	for _, s := range raw {
+		s = strings.TrimSpace(s)
+		if s == "" || seen[s] {
+			continue
+		}
+		seen[s] = true
+		if out = append(out, s); len(out) == maxListFunc {
+			break
+		}
+	}
+	return out
 }
 
 // toFloat is v as a finite number, nil when v is absent or not a number.
