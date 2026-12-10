@@ -146,6 +146,9 @@ type Result struct {
 	// RedirectRules is what the redirect rules step did; nil when there was no
 	// rule (and for runs stored before it existed).
 	RedirectRules *RedirectRulesResult `json:"redirect_rules,omitempty"`
+	// DeviceRows lists the pages with rows shown on one device only; nil when
+	// no page had any.
+	DeviceRows *DeviceRowsResult `json:"device_rows,omitempty"`
 	// RunNumber counts the runs of this source that are not plain scans, up to
 	// and including this one.
 	RunNumber int `json:"run_number,omitzero"`

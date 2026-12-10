@@ -427,7 +427,7 @@ func slugifyName(s string) string {
 // panelFor builds the SEO and AEO panel for the draft in p.
 func (a *Admin) panelFor(r *http.Request, e *entity.Entity, sc *entity.EntitySchema, p *posted, b blogBody) seoPanel {
 	in := seoInput{
-		Title: p.f.Name, MetaTitle: p.f.SEO.Title, MetaDescription: p.f.SEO.Description, Slug: p.f.Slug, Excerpt: b.Excerpt, Content: b.Content,
+		Title: p.f.Name, MetaTitle: p.f.SEO.Title, MetaTitleExact: p.f.SEO.TitleExact, MetaDescription: p.f.SEO.Description, Slug: p.f.Slug, Excerpt: b.Excerpt, Content: b.Content,
 		Keyword: b.Keyword, Canonical: p.f.SEO.Canonical, InLLMs: b.InLLMs,
 		OGTitle: p.f.SEO.OGTitle, OGDescription: p.f.SEO.OGDescription, OGImage: p.f.SEO.OGImage, Social: true, Published: e.Status == entity.StatusPublished,
 		SchemaType: p.f.SEO.SchemaType, CustomJSONLD: p.f.SEO.CustomJSONLD,

@@ -87,6 +87,33 @@ func TestSEOPanelPreviewUsesTheResolver(t *testing.T) {
 	}
 }
 
+func TestSEOPanelPreviewTitleExact(t *testing.T) {
+	t.Parallel()
+
+	set := seo.Defaults()
+	in := Input{Title: "Team", MetaTitle: "About Our Team", Slug: "team", SEO: &set, SiteName: "Site"}
+	if got := Build(in).SERP.Title; got != "About Our Team | Site" {
+		t.Errorf("suffixed title = %q", got)
+	}
+	in.MetaTitleExact = true
+	if got := Build(in).SERP.Title; got != "About Our Team" {
+		t.Errorf("exact title = %q", got)
+	}
+}
+
+func TestFromAttrsTitleExact(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		v    any
+		want bool
+	}{{true, true}, {"true", true}, {false, false}, {"yes", false}, {nil, false}} {
+		if got := FromAttrs(map[string]any{"meta_title_exact": tt.v}).TitleExact; got != tt.want {
+			t.Errorf("%v -> %v, want %v", tt.v, got, tt.want)
+		}
+	}
+}
+
 func TestSEOPanelChecksMeasureTheTypedTitle(t *testing.T) {
 	t.Parallel()
 

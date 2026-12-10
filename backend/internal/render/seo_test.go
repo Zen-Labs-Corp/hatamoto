@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/seo"
 )
 
 // update rewrites testdata/golden files (shared by every golden test here).
@@ -84,6 +85,36 @@ func TestSEOTitleSiteSuffix(t *testing.T) {
 			h := seoHead(&PageView{Site: SiteView{Name: "Site"}, Page: tt.page, BaseURL: "https://x.io", Path: "/p"}, false)
 			if h.Title != tt.want {
 				t.Fatalf("title %q", h.Title)
+			}
+		})
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+func TestSEOTitleExact(t *testing.T) {
+	t.Parallel()
+	custom := seo.Defaults()
+	custom.Separator = "-"
+	custom.Types["page"] = seo.TypeTemplates{Title: "%title% %sep% Docs"}
+	tests := []struct {
+		name string
+		page PageMeta
+		seo  *seo.Settings
+		want string
+	}{
+		{"legacy exact", PageMeta{Title: "About Our Team", TitleSet: true, TitleExact: true}, nil, "About Our Team"},
+		{"default templates exact", PageMeta{Title: "About Our Team", TitleSet: true, TitleExact: true}, ptr(seo.Defaults()), "About Our Team"},
+		{"custom templates exact", PageMeta{Title: "About Our Team", TitleSet: true, TitleExact: true}, &custom, "About Our Team"},
+		{"exact needs a written title", PageMeta{Title: "About Our Team", TitleExact: true}, nil, "About Our Team | Site"},
+		{"not exact still suffixed", PageMeta{Title: "About Our Team", TitleSet: true}, nil, "About Our Team | Site"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			v := &PageView{Site: SiteView{Name: "Site"}, Page: tt.page, SEO: tt.seo, SchemaSlug: "page", BaseURL: "https://x.io", Path: "/p"}
+			if h := seoHead(v, false); h.Title != tt.want {
+				t.Fatalf("title %q, want %q", h.Title, tt.want)
 			}
 		})
 	}

@@ -218,6 +218,10 @@ func Scan(d *Dump, source string) *Report {
 			}
 			reasons = append(reasons, "page builder ("+strings.Join(c.Builders, ", ")+"): layout is not kept, review the text")
 		}
+		if c.DeviceRows > 0 {
+			level = max(level, 1) // kept, so never the review-the-text level
+			reasons = append(reasons, deviceRowsReason)
+		}
 		if len(c.Shortcodes) > 0 {
 			level = max(level, 1)
 			reasons = append(reasons, "shortcodes removed: "+strings.Join(c.Shortcodes, ", "))
@@ -282,6 +286,10 @@ func listCapped(list []string, max int) string {
 
 // wpbakeryReason is the note of an item whose only loss is WPBakery layout.
 const wpbakeryReason = "WPBakery: layout not kept, content converted"
+
+// deviceRowsReason is the note of an item with rows hidden on a device: they stay
+// in the page and the hm-hide-* classes hide them on that device.
+const deviceRowsReason = "rows shown on one device only (kept, hidden by device)"
 
 // diviReason is the note of an item whose Divi layout is converted on builder pages.
 const diviReason = "Divi: layout converted on builder pages, text kept"

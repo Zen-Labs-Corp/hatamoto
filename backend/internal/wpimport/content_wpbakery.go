@@ -217,8 +217,9 @@ var vcConvertedLeaf = map[string]bool{
 }
 
 // wpbakery rewrites the vc_* shortcodes of s into plain HTML in reading order.
-// Layout (rows, columns, spacing, icons) is dropped, content (headings, images,
-// buttons, separators) is converted. Tags it cannot convert are removed and
+// Layout (columns, spacing, icons) is dropped, content (headings, images,
+// buttons, separators) is converted. A row or section shown on one device only
+// is kept as a <div> carrying hm-hide-desktop / hm-hide-mobile. Tags it cannot convert are removed and
 // their names added to removed, so the scan can tell them from converted ones.
 func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool) string {
 	converted := map[string]bool{}
@@ -229,7 +230,7 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 		res.Dropped = append(res.Dropped, "WPBakery (too many shortcodes)")
 	}
 	var b strings.Builder
-	var stack []string
+	var stack []vcFrame
 	var missing []string
 	deepReported := false
 	spanReported := false
@@ -306,8 +307,14 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 		case container && closing:
 			b.WriteString(o.vcBreak())
 			// Like HTML: pop up to the matching open, ignore a close with none.
+			// Frames above the match are closed too, so no wrapper leaks.
 			for i := len(stack) - 1; i >= 0; i-- {
-				if stack[i] == name {
+				if stack[i].name == name {
+					for j := len(stack) - 1; j >= i; j-- {
+						if stack[j].wrap {
+							b.WriteString(o.vcWrapClose())
+						}
+					}
 					stack = stack[:i]
 					break
 				}
@@ -320,13 +327,20 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 				}
 				continue
 			}
-			b.WriteString(o.vcBreak())
+			frame := vcFrame{name: name}
+			if cls := vcDeviceClass(name, vcAttrs(span)); cls != "" {
+				frame.wrap = true
+				res.DeviceRows++
+				b.WriteString(o.vcWrapOpen(cls))
+			} else {
+				b.WriteString(o.vcBreak())
+			}
 			if name == "vc_tta_section" || name == "vc_tta_tab" || name == "vc_tta_panel" {
 				if title := vcText(vcAttrs(span), "title"); title != "" {
 					b.WriteString("\n\n<h3>" + html.EscapeString(title) + "</h3>\n\n")
 				}
 			}
-			stack = append(stack, name)
+			stack = append(stack, frame)
 			res.WPBakery++
 		case closing:
 			if !vcConvertedLeaf[name] {
@@ -368,6 +382,11 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 		rest = vcTagRe().ReplaceAllString(rest, "")
 	}
 	b.WriteString(rest)
+	for i := len(stack) - 1; i >= 0; i-- {
+		if stack[i].wrap {
+			b.WriteString(o.vcWrapClose()) // the row was never closed
+		}
+	}
 	for k := range converted {
 		res.ShortcodesConverted = append(res.ShortcodesConverted, k)
 	}
@@ -569,4 +588,52 @@ func vcMapsLink(link string) (string, bool) {
 		return "", false
 	}
 	return u.String(), true
+}
+
+// vcFrame is an open container; wrap marks a row whose opener wrote a device
+// <div> that its closer has to end.
+type vcFrame struct {
+	name string
+	wrap bool
+}
+
+// vcDeviceClass returns the hm-hide-* classes for a row or section that
+// WPBakery hides on a device ("yes" in the row's visibility params), "" when
+// it is shown everywhere. The values are constants, never attribute text.
+func vcDeviceClass(name string, attrs map[string]string) string {
+	if name != "vc_row" && name != "vc_row_inner" && name != "vc_section" {
+		return ""
+	}
+	on := func(key string) bool {
+		switch strings.ToLower(vcText(attrs, key)) {
+		case "yes", "true", "1":
+			return true
+		}
+		return false
+	}
+	var classes []string
+	if on("desktop_visibility") {
+		classes = append(classes, "hm-hide-desktop")
+	}
+	if on("mobile_visibility") {
+		classes = append(classes, "hm-hide-mobile")
+	}
+	return strings.Join(classes, " ")
+}
+
+// vcWrapOpen starts a device <div>; like vcBreak it leaves a raw body for autop
+// and closes and reopens the <p> a rendered body sits in.
+func (o *convertOpts) vcWrapOpen(cls string) string {
+	if o.raw {
+		return "\n\n<div class=\"" + cls + "\">\n\n"
+	}
+	return "</p><div class=\"" + cls + "\"><p>"
+}
+
+// vcWrapClose ends the <div> vcWrapOpen started.
+func (o *convertOpts) vcWrapClose() string {
+	if o.raw {
+		return "\n\n</div>\n\n"
+	}
+	return "</p></div><p>"
 }

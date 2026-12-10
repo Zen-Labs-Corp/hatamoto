@@ -799,6 +799,11 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	if fh := fontHead(v.Site.Fonts, v.Site.FontPreload); fh != "" {
 		out = spliceHead(out, fh) // owner fonts: core adds them, no theme template needed
 	}
+	if !editor { // the builder canvas and preview keep both rows visible for the owner
+		if dh := deviceHideHead(out); dh != "" {
+			out = spliceHead(out, dh)
+		}
+	}
 	if v.Site.CustomCSSName != "" {
 		out = spliceHead(out, customLink(v.Site.CustomCSSName)) // last in <head>, so after the theme's stylesheet
 	}

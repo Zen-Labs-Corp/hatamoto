@@ -65,7 +65,7 @@ func plural(n int, one, many string) string {
 // ReportSections returns the ACF, forms and page builder sections of a
 // result; nil when it has none, as for runs stored before they were imported.
 func ReportSections(r *Result) []ReportSection {
-	if r == nil || (r.ACF == nil && r.Forms == nil && r.Divi == nil && r.Builders == nil && r.MenuReport == nil && r.RedirectRules == nil) {
+	if r == nil || (r.ACF == nil && r.Forms == nil && r.Divi == nil && r.Builders == nil && r.MenuReport == nil && r.RedirectRules == nil && r.DeviceRows == nil) {
 		return nil
 	}
 	var out []ReportSection
@@ -89,6 +89,9 @@ func ReportSections(r *Result) []ReportSection {
 		if d := keptDraftsSection(r.RedirectRules); d != nil {
 			out = append(out, *d)
 		}
+	}
+	if r.DeviceRows != nil {
+		out = append(out, deviceRowsSection(r.DeviceRows))
 	}
 	return out
 }

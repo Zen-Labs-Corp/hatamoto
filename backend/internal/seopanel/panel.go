@@ -44,7 +44,9 @@ const (
 type Input struct {
 	Title, MetaTitle, MetaDescription, Slug, Excerpt, Content string
 	Keyword                                                   string
-	Canonical, BaseURL, Path                                  string
+	// MetaTitleExact: MetaTitle is the whole <title>, without the site suffix.
+	MetaTitleExact           bool
+	Canonical, BaseURL, Path string
 	// OGTitle, OGDescription and OGImage are the hand-written social values;
 	// Social asks for the share card (entries do, terms do not).
 	OGTitle, OGDescription, OGImage string
@@ -600,6 +602,7 @@ func (in Input) ResolverInput() seo.Input {
 		HandTitle:       strings.TrimSpace(in.MetaTitle),
 		HandDescription: strings.TrimSpace(in.MetaDescription),
 		TitleSet:        strings.TrimSpace(in.MetaTitle) != "",
+		TitleExact:      in.MetaTitleExact,
 		DescriptionSet:  strings.TrimSpace(in.MetaDescription) != "",
 		Vars:            vars,
 	}

@@ -387,6 +387,88 @@ func TestConvertWPBakeryBracketEscapes(t *testing.T) {
 	}
 }
 
+const (
+	vcDeviceRaw = `[vc_row desktop_visibility="yes"][vc_column][vc_column_text]
+
+Phone copy.
+
+[/vc_column_text][/vc_column][/vc_row][vc_row mobile_visibility="yes"][vc_column][vc_column_text]
+
+Desktop copy.
+
+[/vc_column_text][/vc_column][/vc_row]`
+	vcDeviceRendered = `<p>[vc_row desktop_visibility=&#8221;yes&#8221;][vc_column][vc_column_text]</p>
+<p>Phone copy.</p>
+<p>[/vc_column_text][/vc_column][/vc_row][vc_row mobile_visibility=&#8221;yes&#8221;][vc_column][vc_column_text]</p>
+<p>Desktop copy.</p>
+<p>[/vc_column_text][/vc_column][/vc_row]</p>`
+)
+
+func TestConvertWPBakeryDeviceRows(t *testing.T) {
+	want := `<div class="hm-hide-desktop"><p>Phone copy.</p></div><div class="hm-hide-mobile"><p>Desktop copy.</p></div>`
+	for name, tc := range map[string]struct {
+		in  string
+		raw bool
+	}{"raw": {vcDeviceRaw, true}, "rendered": {vcDeviceRendered, false}} {
+		c := Convert(tc.in, tc.raw)
+		if got := normHTML(c.HTML); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, want)
+		}
+		if c.DeviceRows != 2 {
+			t.Errorf("%s: DeviceRows = %d", name, c.DeviceRows)
+		}
+		if clean := entity.SanitizeRichText(c.HTML); normHTML(clean) != want {
+			t.Errorf("%s: sanitiser changed the wrappers: %s", name, clean)
+		}
+	}
+}
+
+func TestConvertWPBakeryDeviceRowsEdgeCases(t *testing.T) {
+	for _, raw := range []bool{true, false} {
+		wrap := func(s string) string {
+			if raw {
+				return s
+			}
+			return "<p>" + s + "</p>"
+		}
+		sep := "\n\n"
+		if !raw {
+			sep = "</p><p>"
+		}
+		// Both flags: one div with both classes. Nested inner row: two divs.
+		c := Convert(wrap(`[vc_row desktop_visibility="yes" mobile_visibility="yes"]`+sep+`all hidden`+sep+`[/vc_row]`), raw)
+		if got := normHTML(c.HTML); got != `<div class="hm-hide-desktop hm-hide-mobile"><p>all hidden</p></div>` {
+			t.Errorf("raw=%v both flags: %s", raw, got)
+		}
+		c = Convert(wrap(`[vc_row desktop_visibility="yes"][vc_column][vc_row_inner mobile_visibility="yes"][vc_column_inner]`+sep+`inner`+sep+`[/vc_column_inner][/vc_row_inner][/vc_column][/vc_row]`), raw)
+		if got := normHTML(c.HTML); got != `<div class="hm-hide-desktop"><div class="hm-hide-mobile"><p>inner</p></div></div>` || c.DeviceRows != 2 {
+			t.Errorf("raw=%v nested: %s (%d)", raw, got, c.DeviceRows)
+		}
+		// A row never closed still gets its wrapper closed; text after the
+		// unbalanced closer of an outer row stays outside.
+		c = Convert(wrap(`[vc_row desktop_visibility="yes"][vc_column]`+sep+`open end`), raw)
+		if got := normHTML(c.HTML); got != `<div class="hm-hide-desktop"><p>open end</p></div>` {
+			t.Errorf("raw=%v unclosed: %s", raw, got)
+		}
+		// Closing the outer row closes a wrapped row left open inside it.
+		c = Convert(wrap(`[vc_row][vc_row_inner desktop_visibility="yes"]`+sep+`in`+sep+`[/vc_row]`+sep+`after`), raw)
+		if got := normHTML(c.HTML); got != `<div class="hm-hide-desktop"><p>in</p></div><p>after</p>` {
+			t.Errorf("raw=%v leak: %s", raw, got)
+		}
+		// Visible rows and other spellings of "off" are untouched.
+		c = Convert(wrap(`[vc_row desktop_visibility="no" mobile_visibility=""]`+sep+`shown`+sep+`[/vc_row]`), raw)
+		if strings.Contains(c.HTML, "<div") || c.DeviceRows != 0 {
+			t.Errorf("raw=%v visible row wrapped: %s", raw, c.HTML)
+		}
+	}
+	// A row past the depth cap pushes no frame, so no stray </div>.
+	deep := strings.Repeat("[vc_row]", maxVCDepth) + `[vc_row desktop_visibility="yes"]deep[/vc_row]` + strings.Repeat("[/vc_row]", maxVCDepth)
+	c := Convert(deep, true)
+	if strings.Count(c.HTML, "<div") != strings.Count(c.HTML, "</div>") || c.DeviceRows != 0 {
+		t.Errorf("depth cap: %s (%d)", c.HTML, c.DeviceRows)
+	}
+}
+
 func TestWPBakeryConvertedClosersNotRemoved(t *testing.T) {
 	c := Convert(`[vc_row][vc_column][vc_custom_heading text="Hi"][/vc_custom_heading][vc_btn title="Go" link="url:%2Fx%2F"][/vc_btn][vc_foo][/vc_foo][/vc_column][/vc_row]`, true)
 	if want := []string{"vc_foo"}; !reflect.DeepEqual(c.Shortcodes, want) {

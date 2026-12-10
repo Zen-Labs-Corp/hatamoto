@@ -328,18 +328,23 @@ func timeVal(t *time.Time) time.Time {
 	return *t
 }
 
+// truthy reads a stored boolean flag, tolerating the string "true".
+func truthy(v any) bool { return v == true || v == "true" }
+
 // applyAttributeMeta lets the entity's own SEO attributes win over what the
 // loader put in the meta: loadHomepage, unlike loadPublicPage, falls back to
 // the entity name and drops no_index. The JSON API is untouched; this only
 // shapes the rendered head.
 func applyAttributeMeta(m *render.PageMeta, attrs jsontext.Value, baseURL string) {
 	var a struct {
-		MetaTitle    string `json:"meta_title"`
-		MetaDesc     string `json:"meta_description"`
-		CanonicalURL string `json:"canonical_url"`
-		OGTitle      string `json:"og_title"`
-		OGDesc       string `json:"og_description"`
-		SEO          struct {
+		MetaTitle string `json:"meta_title"`
+		// Decoded as any: a stored "true" string must not fail the whole decode.
+		MetaTitleExact any    `json:"meta_title_exact"`
+		MetaDesc       string `json:"meta_description"`
+		CanonicalURL   string `json:"canonical_url"`
+		OGTitle        string `json:"og_title"`
+		OGDesc         string `json:"og_description"`
+		SEO            struct {
 			Robots string `json:"robots"`
 		} `json:"seo"`
 	}
@@ -348,6 +353,7 @@ func applyAttributeMeta(m *render.PageMeta, attrs jsontext.Value, baseURL string
 	}
 	if t := strings.TrimSpace(a.MetaTitle); t != "" {
 		m.Title, m.TitleSet = t, true
+		m.TitleExact = truthy(a.MetaTitleExact)
 	}
 	m.DescriptionSet = strings.TrimSpace(a.MetaDesc) != ""
 	if c := canonicalFromAttribute(a.CanonicalURL, baseURL); c != "" {

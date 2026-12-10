@@ -47,3 +47,25 @@ func TestApplyAttributeMetaCanonical(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyAttributeMetaTitleExact(t *testing.T) {
+	for _, tc := range []struct {
+		name, attrs        string
+		wantSet, wantExact bool
+		wantDesc           bool
+	}{
+		{"bool", `{"meta_title":"About Our Team","meta_title_exact":true}`, true, true, false},
+		{"string", `{"meta_title":"About Our Team","meta_title_exact":"true"}`, true, true, false},
+		{"off", `{"meta_title":"About Our Team"}`, true, false, false},
+		{"garbage keeps the other meta", `{"meta_title":"About Our Team","meta_title_exact":{"x":1},"meta_description":"d"}`, true, false, true},
+		{"no title", `{"meta_title_exact":true}`, false, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var m render.PageMeta
+			applyAttributeMeta(&m, jsontext.Value(tc.attrs), "https://site.test/")
+			if m.TitleSet != tc.wantSet || m.TitleExact != tc.wantExact || m.DescriptionSet != tc.wantDesc {
+				t.Fatalf("set=%v exact=%v desc=%v", m.TitleSet, m.TitleExact, m.DescriptionSet)
+			}
+		})
+	}
+}

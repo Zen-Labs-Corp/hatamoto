@@ -426,3 +426,54 @@ func TestSEOFormHideFromSitemap(t *testing.T) {
 		t.Errorf("builder merge touched the key: %v", b)
 	}
 }
+
+func TestEntityEditSavesTitleExact(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	id := fid(11).String()
+	post := func(extra url.Values) {
+		t.Helper()
+		form := url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"}, "attr.summary": {"S"}}
+		for k, v := range extra {
+			form[k] = v
+		}
+		if rec := c.do("POST", "/admin/entities/"+id, "editor-token", form, nil); rec.Code != 303 {
+			t.Fatalf("save = %d: %s", rec.Code, rec.Body)
+		}
+	}
+	stored := func() map[string]any { return attrsMap(c.ents.ents[fid(11)].Attributes) }
+
+	post(url.Values{"seo_title": {"About Our Team"}, "seo_title_exact": {"true"}})
+	if got := stored(); got["meta_title"] != "About Our Team" || got["meta_title_exact"] != true {
+		t.Fatalf("ticked: %v", got)
+	}
+	post(url.Values{"seo_title": {"About Our Team"}})
+	if got := stored(); got["meta_title"] != "About Our Team" || got["meta_title_exact"] != nil {
+		t.Fatalf("unticked: %v", got)
+	}
+	post(url.Values{"seo_title": {" "}, "seo_title_exact": {"true"}})
+	if got := stored(); got["meta_title_exact"] != nil {
+		t.Fatalf("empty title kept the flag: %v", got)
+	}
+}
+
+func TestSEOFormTitleExactIsABuilderKey(t *testing.T) {
+	t.Parallel()
+
+	if !slices.Contains(seoKeys, "meta_title_exact") {
+		t.Error("meta_title_exact must be in seoKeys: the builder drawer round-trips it and the attribute form hides it")
+	}
+	m := map[string]any{}
+	seoForm{Title: "T", TitleExact: true}.merge(m)
+	if m["meta_title_exact"] != true || !seoFrom(m).TitleExact {
+		t.Errorf("merge/seoFrom: %v", m)
+	}
+	// An inline title edit goes through seoFrom, so a stored flag survives.
+	f := seoFrom(m)
+	f.Title = "Renamed"
+	f.merge(m)
+	if m["meta_title"] != "Renamed" || m["meta_title_exact"] != true {
+		t.Errorf("flag lost on a title edit: %v", m)
+	}
+}

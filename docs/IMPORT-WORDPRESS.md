@@ -92,7 +92,7 @@ other plugins found (listed as unsupported), the shortcodes converted to HTML (W
 apart from the shortcodes removed from a body (in the JSON report `shortcodes` is the removed ones and
 `shortcodes_converted` the converted ones), and **expected fidelity**:
 the share of items that import without loss, with each medium or low item and why. A WPBakery item whose only
-loss is layout is a small loss ("WPBakery: layout not kept, content converted"); with forms, other
+loss is layout is a small loss ("WPBakery: layout not kept, content converted"); a page with rows shown on one device only is listed with its row count (the rows are kept, see "Body conversion"); with forms, other
 shortcodes, unreadable or oversized raw HTML or images missing from the library it needs a look. Elementor
 pages get a builder layout: exact from a WXR export, approximated when only the REST API is available.
 Widgets without a match keep their text and are listed in the report. Elementor Pro forms in a WXR export
@@ -115,7 +115,7 @@ counts the comments found and the pingbacks and trackbacks that will be skipped.
 | Authors | **people** (`person` entities): name, bio and, for an avatar on the site itself, the photo, with the WordPress slug. They are **not public** (no page, sitemap entry or linked byline) until the owner switches Public profile on; posts credit them through the byline. An existing person with that slug is used as it is, never overwritten |
 | Media library | media, downloaded through the SSRF guard (size cap = the media limit), deduplicated by content hash; every size (`-300x200`, `-scaled`) maps to the one original |
 | Body | `attributes.content`, sanitised by the rich-text policy |
-| SEO title, description, canonical, noindex, social image | `meta_title`, `meta_description`, `seo.canonical`, `no_index`, `og_image` |
+| SEO title, description, canonical, noindex, social image | `meta_title`, `meta_title_exact`, `meta_description`, `seo.canonical`, `no_index`, `og_image`. `meta_title_exact` is set when the imported title is the whole page title: a WXR title template without a site-name variable, or a REST rendered title that does not contain the old site title. The page then prints that title as written, without the site name added. |
 | Global SEO settings (title separator, home, archive and 404 titles, per-type title templates and noindex, social handle and card, verification tags, robots.txt extras, per-type sitemap exclusion, organization name, logo and profiles) | the site's SEO settings, the `post`/type schemas' sitemap setting and the site configuration. See "Global SEO settings" below. |
 | Menus | menus with nesting; pages become entity links; location from the menu name (header, footer, sidebar): the header goes to one menu, an exact name (Main Menu, Primary, Header, ...) before a partial one, the first in the export on a tie; a menu whose name says mobile gets no location; each location goes to one menu; the report lists every menu with its location. The imported menu takes the location from its previous holder, which is left unassigned; a menu left without a location keeps one an earlier import gave it. QuadMenu column and widget items (mega-menu layout) are left out and their links move up to the item above (WXR file only: the REST source carries no item meta, so it keeps them); other mega-menu plugins are imported as plain items |
 | Private, password-protected and draft content | drafts (listed in the report) |
@@ -132,7 +132,7 @@ media library, so they are imported and rewritten like any other image; an id th
 dropped and reported), buttons become links, separators with a title become an `h3` and the others a rule, raw
 HTML is decoded and sanitised like the rest of the body (shortcodes inside it are removed and reported), raw
 JavaScript and post sliders are removed and reported, and a Google Maps block becomes a "View on Google Maps"
-link. Rows, columns, sections and tabs are unwrapped and their content kept in reading order (each column is its own paragraph, and a tab or accordion title becomes an `h3` before its content); spacing, icons
+link. Columns, sections and tabs are unwrapped and their content kept in reading order (each column is its own paragraph, and a tab or accordion title becomes an `h3` before its content); a row set to show on one device only (desktop or mobile visibility) is kept inside a wrapper with the `hm-hide-desktop` or `hm-hide-mobile` class, so it stays hidden on the other device (tablet visibility is not mapped). Uncode rows marked `desktop-hidden` or `mobile-hidden` get the same classes. Spacing, icons
 and row backgrounds are dropped. **No `wp-content` URL remains in imported content:** images and files are
 rewritten to their new media URL, a file that cannot be fetched is removed (an image) or unlinked, and the
 run's `wp_content_left` list, which must stay empty, is checked in the database at the end. Internal links
@@ -289,7 +289,7 @@ archives or 404 pages). A value that fails validation is listed there with the r
 
 ## Limits
 
-One language per install; WPBakery content is converted but its layout is not, and other page builders keep the text and the page is listed for review;
+One language per install; WPBakery content is converted but its layout is not (rows shown on one device only are kept and hidden on the other), and other page builders keep the text and the page is listed for review;
 forms other than Contact Form 7 are not converted; ACF and Contact Form 7 come from a WXR file only; WooCommerce, events and other plugin data are not imported; comments come from a WXR
 file only; Rank Math, SEOPress and All in One SEO data over REST are read from each page's `<head>`
 (published items only), Yoast's from its REST field. Sites with plain permalinks (`?p=12`) import, but their

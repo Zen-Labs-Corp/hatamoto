@@ -15,6 +15,7 @@ type Attrs struct {
 	Title, Description, Canonical, OGImage string
 	OGTitle, OGDescription                 string
 	NoIndex                                bool
+	TitleExact                             bool // meta_title is the whole <title>, no site suffix
 	SchemaType, CustomJSONLD               string
 	NoFollow, NoArchive, NoSnippet         bool
 	MaxSnippet, MaxImagePreview            string
@@ -33,6 +34,7 @@ func FromAttrs(m map[string]any) Attrs {
 	f := Attrs{Title: str(m, "meta_title"), Description: str(m, "meta_description"), Canonical: str(m, "canonical_url"), OGImage: str(m, "og_image"),
 		OGTitle: str(m, "og_title"), OGDescription: str(m, "og_description"), NoIndex: b,
 		SchemaType: str(m, "schema_type"), CustomJSONLD: str(m, "custom_jsonld"),
+		TitleExact:      m["meta_title_exact"] == true || str(m, "meta_title_exact") == "true",
 		HideFromSitemap: m["hide_from_sitemap"] == true || str(m, "hide_from_sitemap") == "true",
 		BreadcrumbTitle: str(m, "breadcrumb_title"), PrimaryTerm: str(m, "primary_term"),
 		NoFollow: d.NoFollow, NoArchive: d.NoArchive, NoSnippet: d.NoSnippet, MaxImagePreview: d.MaxImagePreview}

@@ -116,3 +116,23 @@ func TestPageFilterFillsEntityLocale(t *testing.T) {
 		t.Fatalf("render.page entity locale = %q, want fr", got)
 	}
 }
+
+func TestPreviewAttributesViewTitleExact(t *testing.T) {
+	h := &renderAdminHandlers{chrome: func(context.Context, []render.Section) (render.SiteView, map[string]render.FormView, error) {
+		return render.SiteView{}, nil, nil
+	}, baseURL: func(*http.Request) string { return "" }}
+	for _, tc := range []struct {
+		attrs string
+		want  bool
+	}{
+		{`{"meta_title":"About","meta_title_exact":true}`, true},
+		{`{"meta_title":"About","meta_title_exact":"true"}`, true},
+		{`{"meta_title":"About"}`, false},
+		{`{"meta_title":" ","meta_title_exact":true}`, false},
+	} {
+		v, err := h.attributesView(httptest.NewRequest("POST", "/", nil), &previewRequest{Attributes: jsontext.Value(tc.attrs), Path: "/p"})
+		if err != nil || v.Page.TitleExact != tc.want {
+			t.Errorf("%s: exact=%v err=%v", tc.attrs, v.Page.TitleExact, err)
+		}
+	}
+}

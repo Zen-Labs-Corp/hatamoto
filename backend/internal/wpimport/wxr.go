@@ -657,7 +657,10 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	default:
 		return SEO{}
 	}
+	rawTitle := s.Title
 	s.Title = expandTemplate(s.Title, site, it)
+	// An AIOSEO #tag is not expanded here, so such a title is not the final text.
+	s.TitleExact = s.Title != "" && !titleHasSiteToken(rawTitle) && !(s.Source == "aioseo" && aioseoTagRe.MatchString(rawTitle))
 	s.Description = expandTemplate(s.Description, site, it)
 	return s
 }

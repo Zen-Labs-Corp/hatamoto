@@ -32,6 +32,7 @@ type Converted struct {
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
+	DeviceRows    int      // rows kept but shown on one device only (hm-hide-desktop / hm-hide-mobile)
 
 	Divi        int      // Divi shortcodes converted or unwrapped
 	DiviUnknown []string // Divi modules kept as text only (sorted, unique)
@@ -179,9 +180,14 @@ type converter struct {
 	drop       []*xhtml.Node
 	replace    map[*xhtml.Node]*xhtml.Node
 	opts       *convertOpts
+	// deviceOther counts device-hidden columns and modules, which are not rows.
+	deviceOther int
 }
 
 func (c *converter) finish() {
+	if c.res.DeviceRows == 0 && c.deviceOther > 0 {
+		c.res.DeviceRows = c.deviceOther // no row was marked: still list the page for a check
+	}
 	for n, with := range c.replace {
 		if n.Parent != nil {
 			n.Parent.InsertBefore(with, n)
@@ -240,6 +246,34 @@ func delAttr(n *xhtml.Node, keys ...string) {
 
 func hasClass(n *xhtml.Node, sub string) bool { return strings.Contains(attr(n, "class"), sub) }
 
+// deviceClasses maps the class tokens a theme puts on a row hidden on one device
+// (Uncode: desktop-hidden, mobile-hidden) to the core hm-hide-* classes the
+// element does not carry yet. Tokens match whole, not as substrings.
+func deviceClasses(class string) string {
+	var add []string
+	have := map[string]bool{}
+	for _, tok := range strings.Fields(class) {
+		have[tok] = true
+	}
+	for _, m := range [...]struct{ from, to string }{{"desktop-hidden", "hm-hide-desktop"}, {"mobile-hidden", "hm-hide-mobile"}} {
+		if have[m.from] && !have[m.to] {
+			add = append(add, m.to)
+		}
+	}
+	return strings.Join(add, " ")
+}
+
+// isRow reports whether a class list is that of an Uncode row (vc_row, or the
+// row-container section around it).
+func isRow(class string) bool {
+	for _, tok := range strings.Fields(class) {
+		if tok == "vc_row" || tok == "row-container" {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *converter) walk(n *xhtml.Node) {
 	for ch := n.FirstChild; ch != nil; {
 		next := ch.NextSibling
@@ -259,6 +293,14 @@ func (c *converter) visit(n *xhtml.Node) {
 	}
 	if c.form(n) {
 		return
+	}
+	if cls := deviceClasses(attr(n, "class")); cls != "" {
+		setAttr(n, "class", attr(n, "class")+" "+cls)
+		if isRow(attr(n, "class")) {
+			c.res.DeviceRows++
+		} else {
+			c.deviceOther++
+		}
 	}
 	switch n.DataAtom {
 	case atom.Script, atom.Style, atom.Noscript:
