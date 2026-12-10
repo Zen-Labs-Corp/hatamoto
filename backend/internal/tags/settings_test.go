@@ -1,6 +1,11 @@
 package tags
 
-import "testing"
+import (
+	"strings"
+	"testing"
+
+	"hatamoto.dev/core/internal/jsonx"
+)
 
 func TestDefaultsAreOffAndValid(t *testing.T) {
 	t.Parallel()
@@ -46,9 +51,41 @@ func TestValidate(t *testing.T) {
 		"ga4":      {Enabled: true, ID: " g-abc123xyz9 "},
 		"gtm":      {ID: ""},
 		"linkedin": {Enabled: true, ID: "12345", Aux: "1234"},
+		"meta":     {Enabled: true, ViaGTM: true}, // Through Tag Manager: no ID needed
+		"gads":     {Enabled: true, ViaGTM: true, ID: "AW-123456789"},
 	}}
 	if errs := ok.Validate(); len(errs) != 0 {
 		t.Errorf("valid settings rejected: %v", errs)
+	}
+}
+
+func TestViaGTMIgnoredOnTagManagerRow(t *testing.T) {
+	t.Parallel()
+	s := Settings{Vendors: map[string]VendorState{"gtm": {Enabled: true, ViaGTM: true}}}
+	if got := s.Normalize().Vendors["gtm"].ViaGTM; got {
+		t.Errorf("Normalize kept via_gtm on the Tag Manager row")
+	}
+	if errs := s.Validate(); len(errs) != 1 || errs[0].Field != "gtm" {
+		t.Errorf("errs = %v, want the missing container id", errs)
+	}
+	if ViaGTMAllowed("gtm") || !ViaGTMAllowed("ga4") {
+		t.Errorf("ViaGTMAllowed wrong")
+	}
+}
+
+func TestViaGTMOmittedWhenOff(t *testing.T) {
+	t.Parallel()
+	raw, err := jsonx.Marshal(VendorState{Enabled: true, ID: "G-ABC123XYZ9"})
+	if err != nil || strings.Contains(string(raw), "via_gtm") {
+		t.Fatalf("marshal = %s, %v", raw, err)
+	}
+	s, err := Decode([]byte(`{"vendors":{"ga4":{"enabled":true,"id":"","via_gtm":true}}}`))
+	if err != nil || s.Vendors["ga4"] != (VendorState{Enabled: true, ViaGTM: true}) {
+		t.Fatalf("decode = %+v, %v", s, err)
+	}
+	out, err := jsonx.Marshal(s.Vendors["ga4"])
+	if err != nil || string(out) != `{"enabled":true,"id":"","via_gtm":true}` {
+		t.Errorf("round trip = %s, %v", out, err)
 	}
 }
 

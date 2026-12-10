@@ -8,11 +8,23 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
+// TagManagerID is the Google Tag Manager row: the one row that cannot run
+// through Tag Manager.
+const TagManagerID = "gtm"
+
+// ViaGTMAllowed reports whether row id can run Through Tag Manager (every
+// built-in and pack row except Tag Manager itself).
+func ViaGTMAllowed(id string) bool { return id != TagManagerID }
+
 // VendorState is the owner's choice for one vendor.
 type VendorState struct {
 	Enabled bool   `json:"enabled"`
 	ID      string `json:"id"`
 	Aux     string `json:"aux,omitempty"`
+	// ViaGTM: the site's Tag Manager container loads this tag. Hatamoto only
+	// adds the row's hosts to the page policy and loads nothing for it; the ID
+	// is optional.
+	ViaGTM bool `json:"via_gtm,omitzero"`
 }
 
 // Settings is the owner's tracking configuration.
@@ -70,6 +82,9 @@ func (s Settings) Normalize() Settings {
 		if v, ok := ByID(k); ok {
 			st.ID = v.NormalizeID(st.ID)
 			st.Aux = strings.TrimSpace(st.Aux)
+			if !ViaGTMAllowed(k) {
+				st.ViaGTM = false
+			}
 		}
 		out.Vendors[k] = st
 	}
@@ -77,7 +92,8 @@ func (s Settings) Normalize() Settings {
 }
 
 // Validate checks every vendor entry and returns one error per problem, in
-// table order. An enabled vendor needs an id; any id present must match.
+// table order. An enabled vendor needs an id unless it runs Through Tag
+// Manager; any id present must match.
 func (s Settings) Validate() []FieldError {
 	n := s.Normalize()
 	var errs []FieldError
@@ -87,7 +103,7 @@ func (s Settings) Validate() []FieldError {
 			continue
 		}
 		switch {
-		case st.ID == "" && st.Enabled:
+		case st.ID == "" && st.Enabled && !st.ViaGTM:
 			errs = append(errs, FieldError{v.ID, "Enter the " + strings.ToLower(v.IDLabel) + " to turn this tag on."})
 		case st.ID != "" && !v.ValidID(st.ID):
 			errs = append(errs, FieldError{v.ID, "This is not a valid " + strings.ToLower(v.IDLabel) + ". " + v.Help})
