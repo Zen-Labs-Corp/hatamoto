@@ -246,6 +246,10 @@ type PluginAdmin interface {
 	SetMailQuota(ctx context.Context, name string, perHour int) error
 }
 
+// FileLinkCounts is how often a plugin linked to one uploaded file and how
+// often the file was downloaded through such a link.
+type FileLinkCounts struct{ Links, Downloads int }
+
 // GrowthDeps groups the services of the site and growth screens.
 type GrowthDeps struct {
 	Menus MenuStore
@@ -259,6 +263,10 @@ type GrowthDeps struct {
 	Sections  SectionStore
 	Agents    AgentStats
 	Referrals Referrals
+	// FormFileLinkCounts counts, per field name, the plugin links minted to a
+	// submission's files and the downloads through them (from the audit log;
+	// nil = no note).
+	FormFileLinkCounts func(ctx context.Context, submission uuid.UUID) (map[string]FileLinkCounts, error)
 	// Traffic is the traffic rollup reader (nil = the Traffic tab is unavailable).
 	Traffic Traffic
 	// Conversions is the leads reader (nil = the Conversions tab is unavailable).

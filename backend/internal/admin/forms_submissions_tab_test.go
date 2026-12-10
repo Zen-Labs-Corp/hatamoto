@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -229,5 +230,85 @@ func TestSubmissionsRowOpensDrawerThroughHTMX(t *testing.T) {
 		if !strings.Contains(string(tpl), w) {
 			t.Errorf("submissionstab.html must contain %s", w)
 		}
+	}
+}
+
+func TestFileLinkNote(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		in   FileLinkCounts
+		want string
+	}{
+		{FileLinkCounts{}, ""},
+		{FileLinkCounts{Links: 1}, "Linked by a plugin 1 time, downloaded 0 times by link"},
+		{FileLinkCounts{Links: 2, Downloads: 1}, "Linked by a plugin 2 times, downloaded 1 time by link"},
+		{FileLinkCounts{Links: 1, Downloads: 1}, "Linked by a plugin 1 time, downloaded 1 time by link"},
+	} {
+		if got := fileLinkNote(c.in); got != c.want {
+			t.Errorf("fileLinkNote(%+v) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+func linkNoteSubmission() (*form.Form, *form.FormSubmission) {
+	file := func(id string) map[string]any {
+		return map[string]any{"id": strings.Repeat(id, 16), "name": "a.pdf", "size": 3, "type": "application/pdf"}
+	}
+	f := &form.Form{Fields: []form.FormField{{Name: "attachment", Label: "Attachment", Type: form.FieldTypeFile}}}
+	s := &form.FormSubmission{ID: uuid.New(), Data: map[string]any{"attachment": file("ab"), "old_upload": file("cd")}}
+	return f, s
+}
+
+func TestSubmissionDrawerFileLinkNote(t *testing.T) {
+	t.Parallel()
+	f, s := linkNoteSubmission()
+	now := time.Now()
+	a := &Admin{}
+	a.deps.Growth.FormFileLinkCounts = func(_ context.Context, id uuid.UUID) (map[string]FileLinkCounts, error) {
+		if id != s.ID {
+			t.Errorf("counts asked for %v, want %v", id, s.ID)
+		}
+		return map[string]FileLinkCounts{"attachment": {2, 1}, "old_upload": {1, 0}}, nil
+	}
+	d := a.buildSubmissionDrawer(context.Background(), f, s, now, "tok")
+	if len(d.Answers) != 2 ||
+		d.Answers[0].LinkNote != "Linked by a plugin 2 times, downloaded 1 time by link" ||
+		d.Answers[1].Label != "old_upload" || d.Answers[1].LinkNote != "Linked by a plugin 1 time, downloaded 0 times by link" {
+		t.Errorf("answers: %+v", d.Answers)
+	}
+
+	// Without a reader, or on a read error, there is no note.
+	for name, b := range map[string]*Admin{"nil reader": {}, "error": {}} {
+		if name == "error" {
+			b.deps.Growth.FormFileLinkCounts = func(context.Context, uuid.UUID) (map[string]FileLinkCounts, error) {
+				return nil, errors.New("down")
+			}
+		}
+		for _, ans := range b.buildSubmissionDrawer(context.Background(), f, s, now, "tok").Answers {
+			if ans.LinkNote != "" {
+				t.Errorf("%s: note %q", name, ans.LinkNote)
+			}
+		}
+	}
+}
+
+func TestSubmissionDrawerRendersFileLinkNote(t *testing.T) {
+	t.Parallel()
+	g := newRig(t)
+	f, s := linkNoteSubmission()
+	g.a.deps.Growth.FormFileLinkCounts = func(context.Context, uuid.UUID) (map[string]FileLinkCounts, error) {
+		return map[string]FileLinkCounts{"attachment": {2, 1}}, nil
+	}
+	d := g.a.buildSubmissionDrawer(context.Background(), f, s, time.Now(), "tok")
+	h, err := g.a.RenderPartial("hm/formssubdrawer", d)
+	out := string(h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `<p class="hm-muted">Linked by a plugin 2 times, downloaded 1 time by link</p>`; !strings.Contains(out, want) {
+		t.Errorf("drawer lacks %q", want)
+	}
+	if strings.Count(out, "by link") != 1 {
+		t.Errorf("only the counted file shows a note:\n%s", out)
 	}
 }
