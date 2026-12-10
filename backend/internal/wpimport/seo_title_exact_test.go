@@ -19,6 +19,7 @@ func TestSEOFromMetaTitleExact(t *testing.T) {
 		{"rankmath plain", map[string]string{"rank_math_title": "Hello %title%"}, true},
 		{"seopress sitetitle", map[string]string{"_seopress_titles_title": "X %%sitetitle%%"}, false},
 		{"aioseo site_title", map[string]string{"_aioseo_title": "#post_title #separator_sa #site_title"}, false},
+		{"aioseo unexpanded tag", map[string]string{"_aioseo_title": "#post_title"}, false},
 		{"aioseo plain", map[string]string{"_aioseo_title": "Just this"}, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

@@ -1,6 +1,12 @@
 package wpimport
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
+
+// aioseoTagRe matches an AIOSEO #tag (#post_title, #separator_sa, #tagline).
+var aioseoTagRe = regexp.MustCompile(`#[a-z]+(?:_[a-z]+)+|#tagline`)
 
 // titleHasSiteToken reports whether a raw SEO title template inserts the site
 // name (Yoast %%sitename%%, Rank Math and SEOPress %sitename%, AIOSEO
