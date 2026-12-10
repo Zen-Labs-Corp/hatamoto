@@ -56,7 +56,7 @@ A manifest that uses most fields:
 | `request_headers` | no | Extra request header names passed to this plugin's routes (for example `Stripe-Signature`), at most 8. `Authorization`, `Cookie`, `Proxy-Authorization` and every header that carries the visitor's address are refused. The plugin page lists them. |
 | `csp` | no | Hosts to add to your public pages' Content-Security-Policy: `script_src`, `connect_src`, `frame_src`, `img_src`, each at most 8 entries of the form `https://host` or `https://*.host`. No keywords, no `*`, no path or port. The owner sees them in the permission prompt and on the plugin page. Community plugins may only list `img_src`; anything else is refused at install with "Community plugins may only add image hosts." An update that adds a host asks the owner to confirm again. Hosts apply to the public pages only while the plugin is enabled; `script_src` and `connect_src` take effect, `img_src` and `frame_src` are no-ops while the site policy already allows every https image and frame. |
 | `cookies` | no | Cookie names `render.page` and the plugin's public routes may read and set, at most 8. |
-| `render_page` | no | `{ "full_blocks": true }` sends `render.page` whole blocks (SDK 0.9 and later). |
+| `render_page` | no | `{ "full_blocks": true }` sends `render.page` whole blocks (SDK 0.9 and later). `{ "sections": ["<type>"] }` (SDK 0.32, up to 8 section types the plugin ships) also calls `render.page` on any page holding one of them; `page_paths` are optional for it. |
 | `funcs` | no | Template functions, at most 64. |
 | `ui` | no | An admin page shipped in `ui/`; `allow: ["camera"]` asks for the camera (SDK 0.22.2). |
 | `runs` | no | Runs the owner can start, at most 8 (SDK 0.17 and later); see [Runs](#runs). |
