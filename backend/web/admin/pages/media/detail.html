@@ -14,8 +14,8 @@
 {{with .Access}}{{if .Note}}<p class="hm-muted" id="access-note">{{.Note}}</p>{{end}}
 {{if .Levels}}{{if not .Disabled}}{{if not .Unavailable}}<input type="hidden" name="_access" value="1">{{end}}{{end}}
 {{template "hm/field" dict "ID" "access" "Name" "access_level" "Label" "Who can open this file" "Control" "select" "Options" .Levels "Error" .Error "Help" "Visitors without access get the sign-in page of the access provider." "Attrs" (cond .Disabled (attrmap "disabled" "") (attrmap))}}
-{{if .Tiers}}<fieldset class="hm-field__group"><legend class="hm-field__label">Tiers</legend>
-<div class="hm-field__chips">{{range $i, $t := .Tiers}}{{template "hm/field" dict "ID" (printf "access-tier-%d" $i) "Name" "access_tiers" "Control" "chip" "Label" $t.Label "Value" $t.Slug "Checked" $t.Checked "Attrs" (cond $.Access.Disabled (attrmap "disabled" "") (attrmap))}}
+{{if .Tiers}}{{$off := .Disabled}}<fieldset class="hm-field__group"><legend class="hm-field__label">Tiers</legend>
+<div class="hm-field__chips">{{range $i, $t := .Tiers}}{{template "hm/field" dict "ID" (printf "access-tier-%d" $i) "Name" "access_tiers" "Control" "chip" "Label" $t.Label "Value" $t.Slug "Checked" $t.Checked "Attrs" (cond $off (attrmap "disabled" "") (attrmap))}}
 {{end}}</div></fieldset>{{end}}{{end}}{{end -}}
 {{template "hm/field" dict "ID" "folder" "Name" "folder" "Label" "Folder" "Control" "select" "Options" .FolderOptions "Error" .FolderError}}
 {{template "hm/field" dict "ID" "new_folder" "Name" "new_folder" "Label" "Or a new folder" "Help" "Folders have one level. A name is up to 60 letters, digits, spaces, hyphens or underscores. Leave empty to use the folder above." "Attrs" (attrmap "maxlength" "60" "autocomplete" "off")}}

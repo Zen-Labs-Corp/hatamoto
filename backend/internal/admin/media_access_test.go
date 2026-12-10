@@ -82,6 +82,27 @@ func TestMediaDetailAccessOffSiteRefusesAGatedLevel(t *testing.T) {
 	}
 }
 
+func TestMediaDetailAccessGolden(t *testing.T) {
+	t.Parallel()
+	store := &fakeMediaAccess{level: entity.Access{Level: entity.LevelTiers, Tiers: []string{"pro"}}}
+	c := newContentRigWith(t, func(d *Deps) {
+		d.Content.MediaAccess = store
+		d.Content.AccessOptions = func(context.Context) (AccessOptions, bool) { return fakeAccessOptions, true }
+	})
+	page := c.get(t, "owner-token", "/admin/media/"+fid(51).String(), "media-detail-access")
+	has(t, page, "Who can open this file", "Members", "Paid", "Pro", "Founding")
+}
+
+func TestMediaDetailAccessUnavailableProviderKeepsGatedLevel(t *testing.T) {
+	t.Parallel()
+	store := &fakeMediaAccess{level: entity.Access{Level: entity.LevelPaid}}
+	c := newContentRigWith(t, func(d *Deps) {
+		d.Content.MediaAccess = store
+		d.Content.AccessOptions = func(context.Context) (AccessOptions, bool) { return AccessOptions{}, false }
+	})
+	has(t, c.get(t, "owner-token", "/admin/media/"+fid(51).String(), ""), "The access provider did not answer; this file stays paid.")
+}
+
 func toStrings(v any) []string {
 	switch s := v.(type) {
 	case []string:
