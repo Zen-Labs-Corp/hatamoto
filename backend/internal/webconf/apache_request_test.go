@@ -13,7 +13,7 @@ import (
 // "<path> <status> <Location or ->". No single quotes: it sits inside sh -c '...'.
 const requestProbe = `
 use IO::Socket::INET;
-my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/about", "/media/a.jpg", "/old-page", "/promo", "/docs/x", "/admin/x", "/x", "/docs/a%3Fb", "/docs/a/b%3Fc", "/search?q=x", "/a/../api/x", "/./api/x", "/%2e/api/x", "//api/x", "/api//x", "/api/a/./b", "/api/a%2Fb", "/x/%2f/y", "/api/x", "//_redirects");
+my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/about", "/media/a.jpg", "/old-page", "/promo", "/docs/x", "/admin/x", "/x", "/docs/a%3Fb", "/docs/a/b%3Fc", "/search?q=x", "/a/../api/x", "/./api/x", "/%2e/api/x", "//api/x", "/api//x", "/api/a/./b", "/api/a%2Fb", "/x/%2f/y", "/api/x", "//_redirects", "/./\\evil.com", "/.%2e/%5Cevil.com", "/a/./%0d%0aSet-Cookie:x", "/docs/%0d%0aSet-Cookie:x%3Fy", "/docs/\\evil.com%3Fy");
 for my $p (@paths) {
 	my $s;
 	for (1..50) { $s = IO::Socket::INET->new(PeerAddr => q{127.0.0.1:8080}) and last; select(undef, undef, undef, 0.2); }
@@ -22,7 +22,7 @@ for my $p (@paths) {
 	my $status = <$s> // q{};
 	$status =~ s/^\S+\s+(\d+).*$/$1/s;
 	my $loc = q{-};
-	while (my $l = <$s>) { last if $l =~ /^\r?\n$/; $loc = $1 if $l =~ /^Location:\s*(\S+)/i; }
+	while (my $l = <$s>) { last if $l =~ /^\r?\n$/; $loc = $1 if $l =~ /^Location:\s*(\S+)/i; print qq{HDRINJ $p\n} if $l =~ /^Set-Cookie/i; }
 	print qq{$p $status $loc\n};
 	close $s;
 }
@@ -149,8 +149,19 @@ func TestApacheRequests(t *testing.T) {
 	}
 	// Item 8: dot segments and doubled slashes redirect to the clean path.
 	for path, want := range map[string]string{"/a/../api/x": "/api/x", "/./api/x": "/api/x", "/%2e/api/x": "/api/x", "//api/x": "/api/x", "/api//x": "/api/x", "/api/a/./b": "/api/a/b"} {
-		if s, loc := probeStatus(status, path), probeLocation(status, path); s != "308" || !strings.HasSuffix(loc, want) {
-			fail("%s: status %q Location %q, want 308 ending %s", path, s, loc, want)
+		if s, loc := probeStatus(status, path), probeLocation(status, path); s != "308" || locationPath(loc) != want {
+			fail("%s: status %q Location %q, want 308 to path %s", path, s, loc, want)
+		}
+	}
+	// Item 8b: a backslash or an encoded CR/LF in a path never makes the Location
+	// leave the site or split the header (int:escape must re-encode them).
+	for _, path := range []string{"/./\\evil.com", "/.%2e/%5Cevil.com", "/a/./%0d%0aSet-Cookie:x", "/docs/%0d%0aSet-Cookie:x%3Fy", "/docs/\\evil.com%3Fy"} {
+		loc := probeLocation(status, path)
+		if loc != "" && !strings.HasPrefix(loc, "http://example.com/") || strings.ContainsAny(loc, "\r\n\\") {
+			fail("%s: Location %q leaves the site or holds a raw control character or backslash", path, loc)
+		}
+		if strings.Contains(status, "HDRINJ "+path+"\n") {
+			fail("%s: the response carries an injected Set-Cookie header", path)
 		}
 	}
 	// Item 9: Apache refuses encoded slashes (AllowEncodedSlashes Off) before any rule.
@@ -171,6 +182,16 @@ func TestApacheRequests(t *testing.T) {
 			fail("error.log has %s:\n%s", bad, errLog)
 		}
 	}
+}
+
+// locationPath is loc without its scheme and host: the path, query included.
+func locationPath(loc string) string {
+	_, rest, ok := strings.Cut(loc, "://")
+	if !ok {
+		return loc
+	}
+	_, p, _ := strings.Cut(rest, "/")
+	return "/" + p
 }
 
 // probeStatus is the status the probe printed for path, "" when absent.
