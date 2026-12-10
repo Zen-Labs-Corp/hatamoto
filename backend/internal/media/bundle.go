@@ -2,9 +2,9 @@ package media
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"hatamoto.dev/core/internal/jsonx"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -246,7 +246,7 @@ const bundleKeep = time.Hour
 
 // Create stores x and removes layouts that expired more than an hour ago.
 func (b *BundleStore) Create(ctx context.Context, x *Bundle) error {
-	parts, err := json.Marshal(x.Parts)
+	parts, err := jsonx.Marshal(x.Parts)
 	if err != nil {
 		return fmt.Errorf("failed to marshal bundle parts: %w", err)
 	}
@@ -286,7 +286,7 @@ func (b *BundleStore) Get(ctx context.Context, id uuid.UUID) (*Bundle, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to get bundle: %w", err)
 	}
-	if err := json.Unmarshal(parts, &x.Parts); err != nil {
+	if err := jsonx.Unmarshal(parts, &x.Parts, jsonx.StoredLoose); err != nil {
 		return nil, fmt.Errorf("failed to read bundle parts: %w", err)
 	}
 	return &x, nil
@@ -317,7 +317,7 @@ func (b *BundleStore) SaveCRCs(ctx context.Context, id uuid.UUID, part int, crcs
 		return fmt.Errorf("failed to read bundle: %w", err)
 	}
 	var parts []BundlePart
-	if err := json.Unmarshal(raw, &parts); err != nil {
+	if err := jsonx.Unmarshal(raw, &parts, jsonx.StoredLoose); err != nil {
 		return fmt.Errorf("failed to read bundle parts: %w", err)
 	}
 	if part < 0 || part >= len(parts) {
@@ -332,7 +332,7 @@ func (b *BundleStore) SaveCRCs(ctx context.Context, id uuid.UUID, part int, crcs
 			parts[part].Entries[i].CRC = &c
 		}
 	}
-	out, err := json.Marshal(parts)
+	out, err := jsonx.Marshal(parts)
 	if err != nil {
 		return err
 	}
