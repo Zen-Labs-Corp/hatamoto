@@ -237,3 +237,31 @@ func TestPageSectionsClaimantFirstOwnerSecond(t *testing.T) {
 		t.Fatalf("render.page ran on a page holding the type: %+v", out.SetCookies)
 	}
 }
+
+func noPaths(m *sdk.Manifest) { m.PagePaths, m.PagePathPrefixes = nil, nil }
+
+func TestRenderPageSectionsAlone(t *testing.T) {
+	r := newCapaRig(t)
+	mustLoadSections(t, r, "capa", noPaths, "note")
+	pf := NewPageFilter(r.rt, r.engine)
+	if idx := r.rt.pageIdx.Load(); idx == nil || idx.siteWide != 0 {
+		t.Fatalf("sections-only plugin counted site-wide: %+v", idx)
+	}
+	for _, p := range []string{"/", "/anything", "/members"} {
+		if pf.Applies(p) {
+			t.Errorf("Applies(%q) = true", p)
+		}
+	}
+	out := applyBlocks(pf, "/anything/deep", sectionBlocks())
+	if len(out.Blocks) != 1 || len(out.SetCookies) != 1 {
+		t.Fatalf("page holding the type: blocks=%+v cookies=%+v", out.Blocks, out.SetCookies)
+	}
+	out = applyBlocks(pf, "/anything", []sdk.Block{{ID: "intro", Type: "hero"}, {ID: "secret", Type: "hero"}})
+	if len(out.Blocks) != 2 || len(out.SetCookies) != 0 {
+		t.Fatalf("page without the type: blocks=%+v cookies=%+v", out.Blocks, out.SetCookies)
+	}
+	hidden := []sdk.Block{{ID: "intro", Type: "hero"}, {ID: "secret", Type: "note", Hidden: true}}
+	if out := applyBlocks(pf, "/x", hidden); len(out.SetCookies) != 1 {
+		t.Fatalf("a hidden section did not trigger: %+v", out)
+	}
+}

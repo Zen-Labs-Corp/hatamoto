@@ -49,11 +49,11 @@ func (s pageScope) matches(path string) bool {
 type pageEntry struct{ paths, prefixes, query, sections []string }
 
 // pageIndex is the render.page snapshot: every loaded plugin that registered
-// the filter, by name. A plugin with neither page_paths nor page_path_prefixes
-// is site-wide. Several plugins may declare the same path.
+// the filter, by name. A plugin with none of page_paths, page_path_prefixes
+// or render_page.sections is site-wide. Several plugins may declare the same path.
 type pageIndex struct {
 	byPlugin map[string]pageEntry
-	siteWide int       // plugins with neither page_paths nor page_path_prefixes
+	siteWide int       // plugins with no page_paths, page_path_prefixes or render_page.sections
 	union    pageScope // every declared path (counted) and prefix
 
 	queryKeys []string // sorted, deduped union of every entry.query
@@ -66,7 +66,7 @@ func newPageIndex(by map[string]pageEntry) *pageIndex {
 	var paths, prefixes []string
 	seen := map[string]bool{}
 	for name, e := range by {
-		if len(e.paths) == 0 && len(e.prefixes) == 0 {
+		if len(e.paths) == 0 && len(e.prefixes) == 0 && len(e.sections) == 0 {
 			idx.siteWide++
 		}
 		for _, t := range e.sections {
@@ -126,7 +126,7 @@ func (r *Runtime) releasePagePaths(name string) {
 
 // pageFiltered reports whether render.page must run for path, given n filters
 // registered on the engine. A filter the runtime has no manifest for (n larger
-// than what it registered) makes every page filtered, as before page_paths.
+// than what it registered) makes every page filtered, as before.
 // The comparison counts filters, not names: it assumes every engine render.page
 // filter except an unknown one has an index entry. That holds because the only
 // removers (Load, Unload, Reregister, grant changes) release or re-add the

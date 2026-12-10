@@ -442,8 +442,9 @@ type PageOptions struct {
 	FullBlocks bool `json:"full_blocks,omitzero"`
 	// Sections are section types the plugin ships (sections/<type>.html): the
 	// host also calls render.page on any page holding one of them, and serves
-	// that page private, never page-cached. At most MaxPageSections; needs
-	// PagePaths or PagePathPrefixes. SDK 0.32.
+	// that page private, never page-cached. At most MaxPageSections;
+	// PagePaths/PagePathPrefixes are optional (without them render.page runs
+	// only on such pages). SDK 0.32.
 	Sections []string `json:"sections,omitempty"`
 }
 
@@ -930,9 +931,10 @@ func (m Manifest) validatePagePathPrefixes() error {
 }
 
 // validatePageSections checks render_page.sections: a bounded, non-empty,
-// distinct list that comes with a path scope and does not admit SDK 0.31.0,
-// which has no such field. Whether the plugin ships the sections is the host's
-// business (it sees the assets).
+// distinct list that does not admit SDK 0.31.0, which has no such field. A path
+// scope is optional: without one, render.page runs only on pages holding a
+// declared type. Whether the plugin ships the sections is the host's business
+// (it sees the assets).
 func (m Manifest) validatePageSections() error {
 	s := m.PageSections()
 	if len(s) == 0 {
@@ -950,9 +952,6 @@ func (m Manifest) validatePageSections() error {
 			return fmt.Errorf("sdk: plugin %q: render_page.sections: duplicate %q", m.Name, t)
 		}
 		seen[t] = true
-	}
-	if len(m.PagePaths) == 0 && len(m.PagePathPrefixes) == 0 {
-		return fmt.Errorf("sdk: plugin %q: render_page.sections needs page_paths or page_path_prefixes", m.Name)
 	}
 	if ok, _ := Satisfies("0.31.0", m.SDK); ok {
 		return fmt.Errorf("sdk: plugin %q: render_page.sections needs SDK 0.32: declare \"sdk\": \"^0.32\"", m.Name)

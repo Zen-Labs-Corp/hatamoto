@@ -42,13 +42,15 @@ func (r *Runtime) hookFilter(m sdk.Manifest, hook, export string) func(context.C
 	}
 	// A plugin that declared page_paths or page_path_prefixes is called only
 	// there, or on a page holding one of its own render_page.sections types;
-	// every other page is the chain's value unchanged (no call, so no failure
-	// to note).
+	// one that declared only sections is called only on such pages; one that
+	// declared none of them is site-wide. Every other page is the chain's
+	// value unchanged (no call, so no failure to note).
 	scope := newPageScope(m.PagePaths, m.PagePathPrefixes)
 	own := slices.Clone(m.PageSections())
+	siteWide := scope.everywhere() && len(own) == 0
 	return noteRenderFailure(hook, func(ctx context.Context, v any) (any, error) {
 		pc, ok := v.(sdk.PageContext)
-		if !ok || (!scope.everywhere() && !scope.matches(pc.Path) && !holdsType(pc.Blocks, own, m.Name)) {
+		if !ok || (!siteWide && !scope.matches(pc.Path) && !holdsType(pc.Blocks, own, m.Name)) {
 			return v, nil
 		}
 		// The plugin sees only its own namespaced cookies it declared (under
@@ -217,9 +219,11 @@ func NewPageFilter(rt *Runtime, engine *hooks.Engine) *PageFilter {
 func (p *PageFilter) Active() bool { return p != nil && p.engine.HasFilter(sdk.RenderPage.Name) }
 
 // Applies reports whether the render.page chain must run for path alone: a
-// plugin that declared no page_paths or page_path_prefixes handles every page,
-// one that did only its own. Pages that hold a plugin's render_page.sections
-// type are decided later, once the view is built (WantsSection).
+// plugin that declared none of page_paths, page_path_prefixes or
+// render_page.sections handles every page; one that declared paths or
+// prefixes handles only those. Pages that hold a plugin's
+// render_page.sections type are decided later, once the view is built
+// (WantsSection).
 // Such a page is request-dependent and must not be shared-cached.
 func (p *PageFilter) Applies(path string) bool {
 	if p == nil {
