@@ -100,7 +100,7 @@ func (c *fakeChecker) count() int {
 	return c.calls
 }
 
-func TestAccessCache_AnonymousCachedCookiePrivate(t *testing.T) {
+func TestAccessCache_GatedTeaserUncached(t *testing.T) {
 	chk := &fakeChecker{}
 	f := accessFixture(t, chk, accessProviderInfo)
 
@@ -111,18 +111,25 @@ func TestAccessCache_AnonymousCachedCookiePrivate(t *testing.T) {
 	if strings.Contains(first.Body.String(), accessGatedText) {
 		t.Fatalf("anonymous body has the gated text: %s", first.Body.String())
 	}
+	// The teaser is never stored: the next cookieless GET renders again.
 	second := f.get(accessGatedPage)
-	if f.resolves != 1 || second.Body.String() != first.Body.String() {
-		t.Fatalf("second cookieless GET must be a cache hit (resolves=%d)", f.resolves)
+	if f.resolves != 2 || second.Body.String() != first.Body.String() {
+		t.Fatalf("second cookieless GET must render again (resolves=%d)", f.resolves)
 	}
 
-	// The referral cookie every visitor gets does not split the cache.
+	// A referral cookie is not a session: same teaser, same policy, no checker call.
 	ref := f.get(accessGatedPage, withCookies("hmp_club_ref=abc"))
-	if f.resolves != 1 || ref.Body.String() != first.Body.String() || chk.count() != 0 {
+	if f.resolves != 3 || ref.Body.String() != first.Body.String() || chk.count() != 0 {
 		t.Fatalf("ref cookie: resolves=%d checker calls=%d", f.resolves, chk.count())
 	}
-	if cc := ref.Header().Get("Cache-Control"); strings.Contains(cc, "private") {
-		t.Errorf("ref cookie made the page private: %q", cc)
+	if cc := ref.Header().Get("Cache-Control"); cc != "private, no-cache" {
+		t.Errorf("ref cookie Cache-Control = %q", cc)
+	}
+	if !hasVaryCookie(ref.Header()) {
+		t.Errorf("ref cookie Vary = %q", ref.Header().Values("Vary"))
+	}
+	if len(f.cache.sets) != 0 {
+		t.Fatalf("gated teaser was stored: %d sets", len(f.cache.sets))
 	}
 
 	sets := len(f.cache.sets)

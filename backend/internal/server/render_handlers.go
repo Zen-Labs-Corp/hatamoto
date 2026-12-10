@@ -35,6 +35,8 @@ const (
 	// or detail templates) sits in a shared cache for at most 60 seconds.
 	cachePublicDirectory = "public, max-age=60, s-maxage=60"
 	cachePrivate         = "private, no-cache, no-store"
+	// cacheGated is the anonymous view of a gated entry: revalidated, never shared.
+	cacheGated = "private, no-cache"
 
 	// renderCSP replaces the global API policy on HTML responses: pages embed
 	// images and iframes from https origins (and the site's own PDFs) and are framed by the admin
@@ -623,6 +625,9 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	if rr.Page != nil && rr.Page.Entity != nil {
 		h.entryAccess.apply(r.Context(), r, v, rr.Page.Entity.Attributes, sessionCookie)
 	}
+	// A visitor without access gets the teaser; after joining they must see the
+	// body, so the teaser is never shared or stored (Vary: Cookie, revalidate).
+	gatedTeaser := v.EntryAccess != nil && v.EntryAccess.Gated && !v.EntryAccess.Granted
 	var cookies []sdk.SetCookie
 	if filtered {
 		cookies = h.applyPageFilter(r, path, v)
@@ -678,9 +683,13 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// storable is the page-cache write condition. The validators use the same
 	// one: a response the cache would not keep (preview, dynamic, a page past
 	// a paged loop) must not answer 304 either.
-	storable := cacheable && !private && !v.Preview && !v.Dynamic && (pageN == 0 || (v.PagedLoop != nil && *v.PagedLoop))
+	storable := cacheable && !private && !gatedTeaser && !v.Preview && !v.Dynamic && (pageN == 0 || (v.PagedLoop != nil && *v.PagedLoop))
 	// Stored before the response is written (in memory, microseconds) so the
 	// followers are released without waiting for this client's network write.
+	policy := policyOf(private)
+	if !private && gatedTeaser {
+		policy = pageGated
+	}
 	stored := false
 	if storable {
 		ok, err := h.cache.SetIfGenerationTagged(r.Context(), key, buf.Bytes(), h.pageTTLFor(v), gen, pageCacheTags(v)...)
@@ -703,7 +712,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// Static mode: the page is rewritten for the static site and carries no
 	// comment token, so it is written here, without validators or variants.
 	if out, ok := h.staticPage(r, buf.Bytes()); ok {
-		h.writeHTML(w, r, http.StatusOK, out, private)
+		h.writePage(w, r, http.StatusOK, out, policy)
 		return
 	}
 	// The stored and shared bytes stay the template; only this response is
@@ -724,7 +733,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 			h.writeHTML(w, r, http.StatusOK, buf.Bytes(), false)
 		}
 	} else {
-		h.writeHTML(w, r, http.StatusOK, buf.Bytes(), private)
+		h.writePage(w, r, http.StatusOK, buf.Bytes(), policy)
 	}
 }
 
@@ -781,7 +790,7 @@ func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, pat
 		fp = binary.BigEndian.AppendUint64(fpBuf[:0], sum)
 	}
 	enc, packed := h.encodedVariantFP(r, key, body, fp, hitGen)
-	h.writeHTMLEncoded(w, r, http.StatusOK, body, false, enc, packed)
+	h.writeHTMLEncoded(w, r, http.StatusOK, body, pagePublic, enc, packed)
 }
 
 // pageTTLFor is the cache lifetime of v's page: the configured TTL, capped by
@@ -986,20 +995,42 @@ func (h *renderHandlers) errorViewBuilt(r *http.Request, rr *routeResult) (*rend
 // output.
 var directoryMarker = []byte(`data-hm-directory`)
 
+// pagePolicy is the cache policy of a written page. Precedence when several
+// apply: private, then gated, then public.
+type pagePolicy uint8
+
+const (
+	pagePublic pagePolicy = iota
+	pageGated
+	pagePrivate
+)
+
+func policyOf(private bool) pagePolicy {
+	if private {
+		return pagePrivate
+	}
+	return pagePublic
+}
+
 // writeHTML writes a rendered document with the renderer's headers. private
 // marks responses that must not be shared-cached (degraded pages,
 // errors).
 func (h *renderHandlers) writeHTML(w http.ResponseWriter, r *http.Request, status int, body []byte, private bool) {
-	h.writeHTMLEncoded(w, r, status, body, private, httpx.EncodingNone, nil)
+	h.writePage(w, r, status, body, policyOf(private))
+}
+
+// writePage is writeHTML with an explicit cache policy.
+func (h *renderHandlers) writePage(w http.ResponseWriter, r *http.Request, status int, body []byte, p pagePolicy) {
+	h.writeHTMLEncoded(w, r, status, body, p, httpx.EncodingNone, nil)
 }
 
 // writeHTMLEncoded is writeHTML for a body that is also available compressed
 // (packed, in coding enc): the headers follow the plain body, the wire bytes
 // are the compressed ones. The compression middleware leaves a response that
 // already carries a Content-Encoding alone.
-func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request, status int, body []byte, private bool, enc httpx.Encoding, packed []byte) {
+func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request, status int, body []byte, p pagePolicy, enc httpx.Encoding, packed []byte) {
 	hd := w.Header()
-	h.setPageHeaders(hd, r, body, private)
+	h.setPageHeaders(hd, r, body, p)
 	if packed != nil {
 		body = packed
 		hd.Set("Content-Encoding", string(enc))
@@ -1021,7 +1052,7 @@ func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request
 // is harmless.
 func (h *renderHandlers) writeNotModified(w http.ResponseWriter, r *http.Request, body []byte) {
 	hd := w.Header()
-	h.setPageHeaders(hd, r, body, false)
+	h.setPageHeaders(hd, r, body, pagePublic)
 	hd.Del("Content-Type")
 	if h.encodeCached != nil && h.encodeCached() {
 		hd.Add("Vary", "Accept-Encoding")
@@ -1031,10 +1062,13 @@ func (h *renderHandlers) writeNotModified(w http.ResponseWriter, r *http.Request
 
 // setPageHeaders sets the headers that follow the plain body: content type,
 // cache policy, CSP and the plugin sandbox.
-func (h *renderHandlers) setPageHeaders(hd http.Header, r *http.Request, body []byte, private bool) {
+func (h *renderHandlers) setPageHeaders(hd http.Header, r *http.Request, body []byte, p pagePolicy) {
 	hd.Set("Content-Type", "text/html; charset=utf-8")
-	if private {
+	if p == pagePrivate {
 		hd.Set("Cache-Control", cachePrivate)
+		hd.Set("Vary", "Cookie")
+	} else if p == pageGated {
+		hd.Set("Cache-Control", cacheGated)
 		hd.Set("Vary", "Cookie")
 	} else if bytes.Contains(body, directoryMarker) {
 		hd.Set("Cache-Control", cachePublicDirectory)
