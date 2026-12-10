@@ -620,6 +620,9 @@ for p in nginx apache; do
   grep -qx 'OnCalendar=daily' "$u.timer" || fail "$p: renewal timer schedule"
   grep -qx 'Persistent=true' "$u.timer" || fail "$p: renewal timer not persistent"
   grep -qx 'Type=oneshot' "$u.service" || fail "$p: renewal service type"
+  for hd_line in UMask=0077 ProtectSystem=strict ReadWritePaths=-/etc/ssl/hatamoto ProtectHome=read-only PrivateTmp=yes NoNewPrivileges=yes; do
+    grep -qx "$hd_line" "$u.service" || fail "$p: renewal service lacks $hd_line"
+  done
   [ "$(stat -c %a "$r/usr/local/lib/hatamoto/selfsigned-renew.sh")" = 755 ] || fail "$p: renewal script mode"
   grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "$p: renewal timer not enabled"
   pass "$p: internal TLS"

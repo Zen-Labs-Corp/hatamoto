@@ -125,6 +125,8 @@ proxy_resolve
 fb_proxy_selfsigned_renew "$IN_PROXY"
 HM_RENEW
   chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")"
+  # The reload reaches PID 1 over an AF_UNIX socket, so the unit sets no PrivateDevices,
+  # RestrictAddressFamilies or PrivateNetwork; only /etc/ssl/hatamoto is writable.
   cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE
 [Unit]
 Description=Renew the self-signed certificates of the Hatamoto site
@@ -132,6 +134,12 @@ Description=Renew the self-signed certificates of the Hatamoto site
 [Service]
 Type=oneshot
 ExecStart=/bin/sh $LIB_DIR/selfsigned-renew.sh
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=-/etc/ssl/hatamoto
+ProtectHome=read-only
+PrivateTmp=yes
+NoNewPrivileges=yes
 HM_SERVICE
   cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER'
 [Unit]
