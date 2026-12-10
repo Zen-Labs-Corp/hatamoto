@@ -1,21 +1,21 @@
 package form
 
 import (
-	"encoding/json"
+	"hatamoto.dev/core/internal/jsonx"
 	"strings"
 	"testing"
 )
 
 func TestPrefillJSONRoundTrip(t *testing.T) {
 	t.Parallel()
-	b, err := json.Marshal(FormField{ID: "a", Type: FieldTypeDate})
+	b, err := jsonx.Marshal(FormField{ID: "a", Type: FieldTypeDate})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(string(b), "prefill") {
 		t.Errorf("unset prefill serialised: %s", b)
 	}
-	b, err = json.Marshal(FormField{ID: "a", Type: FieldTypeDate, Prefill: &PrefillSpec{Param: "date"}})
+	b, err = jsonx.Marshal(FormField{ID: "a", Type: FieldTypeDate, Prefill: &PrefillSpec{Param: "date"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestPrefillJSONRoundTrip(t *testing.T) {
 		t.Errorf("prefill missing: %s", b)
 	}
 	var back FormField
-	if err := json.Unmarshal(b, &back); err != nil {
+	if err := jsonx.Unmarshal(b, &back, jsonx.StoredLoose); err != nil {
 		t.Fatal(err)
 	}
 	if back.Prefill == nil || back.Prefill.Param != "date" {
