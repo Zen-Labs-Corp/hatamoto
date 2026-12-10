@@ -156,6 +156,22 @@ func TestRedirectsFileCap(t *testing.T) {
 	}
 }
 
+func TestRedirectsFileCapCountsDuplicateOnce(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("source,target\n")
+	for i := 0; i < MaxRedirectRules; i++ {
+		fmt.Fprintf(&b, "/r-%d,/t\n", i)
+	}
+	b.WriteString("/over,/t\n/over,/t2\n")
+	got, err := ParseRedirectsFile(strings.NewReader(b.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.OverLimit != 1 || len(got.Skipped) != 1 || got.Skipped[0].Reason != SkipDuplicate {
+		t.Errorf("overLimit=%d skipped=%+v", got.OverLimit, got.Skipped)
+	}
+}
+
 func TestRedirectsFileDetectionOrder(t *testing.T) {
 	got, err := ParseRedirectsFile(strings.NewReader("source,target,origin\n/a,/b,/c\n"))
 	if err != nil {

@@ -167,11 +167,11 @@ func (f *RedirectsFile) add(raw rawRedirect, seen map[string]bool) {
 		skip(SkipDuplicate)
 		return
 	}
+	seen[key] = true
 	if len(f.Rules) >= MaxRedirectRules {
 		f.OverLimit++
 		return
 	}
-	seen[key] = true
 	f.Rules = append(f.Rules, RedirectRule{
 		Source: raw.source, Target: raw.target, Code: raw.code,
 		Enabled: raw.enabled, Origin: f.Origin,
