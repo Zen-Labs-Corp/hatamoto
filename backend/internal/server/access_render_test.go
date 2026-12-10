@@ -6,6 +6,7 @@ import (
 	"encoding/json/jsontext"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync"
@@ -100,7 +101,7 @@ func (c *fakeChecker) count() int {
 	return c.calls
 }
 
-func TestAccessCache_AnonymousCachedCookiePrivate(t *testing.T) {
+func TestAccessCache_GatedTeaserUncached(t *testing.T) {
 	chk := &fakeChecker{}
 	f := accessFixture(t, chk, accessProviderInfo)
 
@@ -111,18 +112,25 @@ func TestAccessCache_AnonymousCachedCookiePrivate(t *testing.T) {
 	if strings.Contains(first.Body.String(), accessGatedText) {
 		t.Fatalf("anonymous body has the gated text: %s", first.Body.String())
 	}
+	// The teaser is never stored: the next cookieless GET renders again.
 	second := f.get(accessGatedPage)
-	if f.resolves != 1 || second.Body.String() != first.Body.String() {
-		t.Fatalf("second cookieless GET must be a cache hit (resolves=%d)", f.resolves)
+	if f.resolves != 2 || second.Body.String() != first.Body.String() {
+		t.Fatalf("second cookieless GET must render again (resolves=%d)", f.resolves)
 	}
 
-	// The referral cookie every visitor gets does not split the cache.
+	// A referral cookie is not a session: same teaser, same policy, no checker call.
 	ref := f.get(accessGatedPage, withCookies("hmp_club_ref=abc"))
-	if f.resolves != 1 || ref.Body.String() != first.Body.String() || chk.count() != 0 {
+	if f.resolves != 3 || ref.Body.String() != first.Body.String() || chk.count() != 0 {
 		t.Fatalf("ref cookie: resolves=%d checker calls=%d", f.resolves, chk.count())
 	}
-	if cc := ref.Header().Get("Cache-Control"); strings.Contains(cc, "private") {
-		t.Errorf("ref cookie made the page private: %q", cc)
+	if cc := ref.Header().Get("Cache-Control"); cc != "private, no-cache" {
+		t.Errorf("ref cookie Cache-Control = %q", cc)
+	}
+	if !hasVaryCookie(ref.Header()) {
+		t.Errorf("ref cookie Vary = %q", ref.Header().Values("Vary"))
+	}
+	if len(f.cache.sets) != 0 {
+		t.Fatalf("gated teaser was stored: %d sets", len(f.cache.sets))
 	}
 
 	sets := len(f.cache.sets)
@@ -214,5 +222,78 @@ func TestAccessTeaser_StaticExport(t *testing.T) {
 	}
 	if !strings.Contains(body.String(), accessTeaserText) || strings.Contains(body.String(), accessGatedText) {
 		t.Fatalf("export body: %s", body.String())
+	}
+}
+
+func assertGatedHeaders(t *testing.T, name string, h http.Header) {
+	t.Helper()
+	cc := h.Get("Cache-Control")
+	if cc != "private, no-cache" || strings.Contains(cc, "max-age") || !hasVaryCookie(h) || h.Get("ETag") != "" {
+		t.Errorf("%s: Cache-Control=%q Vary=%q ETag=%q", name, cc, h.Values("Vary"), h.Get("ETag"))
+	}
+}
+
+func TestAccessHeaders_GatedAnonymousRevalidates(t *testing.T) {
+	chk := &fakeChecker{}
+	f := accessFixture(t, chk, accessProviderInfo)
+	for _, p := range []string{accessGatedPage, accessGatedPage + "?format=md", accessGatedPage + "?format=json"} {
+		w := f.get(p)
+		assertGatedHeaders(t, p, w.Header())
+		if !strings.Contains(w.Body.String(), accessTeaserText) || strings.Contains(w.Body.String(), accessGatedText) {
+			t.Errorf("%s: body is not the teaser: %s", p, w.Body.String())
+		}
+	}
+	ref := f.get(accessGatedPage, withCookies("hmp_club_ref=abc"))
+	assertGatedHeaders(t, "ref cookie", ref.Header())
+
+	r := httptest.NewRequest(http.MethodHead, accessGatedPage, nil)
+	w := httptest.NewRecorder()
+	f.h.handleRenderCatchAll(w, r)
+	assertGatedHeaders(t, "HEAD", w.Header())
+
+	if len(f.cache.sets) != 0 || chk.count() != 0 {
+		t.Errorf("cache sets=%d checker calls=%d", len(f.cache.sets), chk.count())
+	}
+	for k, b := range f.cache.data {
+		if bytes.Contains(b, []byte(accessTeaserText)) {
+			t.Errorf("teaser stored under %q", k)
+		}
+	}
+}
+
+func TestAccessHeaders_PublicEntryUnchanged(t *testing.T) {
+	f := accessFixture(t, &fakeChecker{}, accessProviderInfo)
+	f.next = func() (*routeResult, pageOutcome, error) {
+		e := &entity.Entity{ID: uuid.New(), Name: "Open", Attributes: jsontext.Value(`{"content":"<p>open</p>"}`)}
+		return &routeResult{Page: &PublicPageResponse{Entity: e}, Kind: resolveKindEntity}, pageOutcome{Status: 200}, nil
+	}
+	for i := 0; i < 2; i++ {
+		w := f.get("/open")
+		if cc := w.Header().Get("Cache-Control"); cc != "public, max-age=60, s-maxage=300" {
+			t.Errorf("GET %d Cache-Control = %q", i+1, cc)
+		}
+		if hasVaryCookie(w.Header()) {
+			t.Errorf("GET %d Vary = %q", i+1, w.Header().Values("Vary"))
+		}
+	}
+	if f.resolves != 1 || len(f.cache.sets) == 0 {
+		t.Errorf("public page not cached: resolves=%d sets=%d", f.resolves, len(f.cache.sets))
+	}
+}
+
+func TestAccessHeaders_MemberPrivate(t *testing.T) {
+	f := accessFixture(t, &fakeChecker{}, accessProviderInfo)
+	w := f.get(accessGatedPage, withCookies("hmp_club_s=ok"))
+	if cc := w.Header().Get("Cache-Control"); cc != "private, no-cache, no-store" {
+		t.Errorf("Cache-Control = %q", cc)
+	}
+	if !hasVaryCookie(w.Header()) {
+		t.Errorf("Vary = %q", w.Header().Values("Vary"))
+	}
+	if !strings.Contains(w.Body.String(), accessGatedText) {
+		t.Errorf("member body lacks the gated text: %s", w.Body.String())
+	}
+	if len(f.cache.sets) != 0 {
+		t.Errorf("member page stored: %d sets", len(f.cache.sets))
 	}
 }

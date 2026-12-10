@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: gated entries are never shared-cached
+
+- **What.** The anonymous teaser of a gated entry is sent `Cache-Control: private, no-cache` with `Vary: Cookie` and is not stored in the page cache. A reader who just joined no longer sees the teaser for up to 60 seconds in the browser or 300 seconds in a CDN. Public pages are unchanged.
+- **Compatibility.** A CDN in front of the site no longer caches gated pages: every view of one reaches the server and is rendered there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: tags can run Through Tag Manager
 
 - **What.** In Settings > Privacy & tracking > Tracking, every tag except Google Tag Manager has a **Through Tag Manager** switch, also for tags from a tag pack. A tag with it on adds its hosts to the page policy and loads nothing of its own: no script, no boot entry and no `noscript`. Its ID is optional.

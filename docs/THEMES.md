@@ -1148,7 +1148,7 @@ An entry can require an access level (`members`, `paid` or a list of tiers). The
 
 A gated entry's JSON-LD gets `isAccessibleForFree: false` and a `hasPart` with `cssSelector` `.hm-gated`. Feeds, `llms.txt` files, search, listing cards and the plugin entity API carry the teaser only.
 
-**Cache.** A request that carries the access provider's session cookie (`hmp_<plugin>_s`) is rendered for that visitor alone, with `Cache-Control: private`, and is never stored in the page cache. Every other request, including one that carries only another cookie of the provider, shares the cached teaser page. See [Access provider](PLUGIN_API.md#access-provider-sdk-031).
+**Cache.** A request that carries the access provider's session cookie (`hmp_<plugin>_s`) is rendered for that visitor alone, with `Cache-Control: private`, and is never stored in the page cache. Every other request, including one that carries only another cookie of the provider, gets the teaser, sent `private, no-cache` with `Vary: Cookie` and never stored in the page cache. See [Access provider](PLUGIN_API.md#access-provider-sdk-031).
 
 ## Section schemas
 
