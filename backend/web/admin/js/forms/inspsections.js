@@ -2,14 +2,12 @@
 // is pure: which sections a field type gets. createSections builds them. DOM via h() only.
 import { h, actButton, switchRow, warnNote } from "@hm/builder/dom";
 import { TYPES, isLayout, DEFAULT_FILE_MB } from "@hm/forms/types";
-import { nameFrom, uniqueName, labelOps } from "@hm/forms/ops";
+import { nameFrom, uniqueName, labelOps, canPrefill } from "@hm/forms/ops";
 import { icon } from "@hm/forms/palette";
 
 const INPUTS = ["text", "email", "phone", "textarea", "number", "url"];
 const CHOICES = ["select", "radio", "checkbox"];
 const PLACEHOLDER = [...INPUTS, "select"];
-const PREFILL = [...INPUTS, "date", "select", "radio"];
-const canPrefill = (f) => PREFILL.includes(f.type) || (f.type === "checkbox" && !f.options?.length);
 const OPS = [["filled", "is filled"], ["empty", "is empty"], ["is", "is"], ["is_not", "is not"], ["contains", "contains"]];
 const SOURCES = [["static", "A fixed value"], ["param", "A web address parameter"], ["page", "The page address"], ["referrer", "The referrer"]];
 
@@ -93,7 +91,7 @@ export function createSections({ field, fields, commit, errors = {}, announce = 
 
   function choices() {
     const opts = field.options ?? [];
-    const put = (next, o) => send([{ op: "setField", id, key: "options", value: next }], o);
+    const put = (next, o) => send([{ op: "setField", id, key: "options", value: next }, ...(field.prefill && !canPrefill({ ...field, options: next }) ? [{ op: "setField", id, key: "prefill", value: null }] : [])], o);
     const rows = opts.map((o, i) => {
       const lab = h("input", { class: "hm-field__control", type: "text", "aria-label": `Option ${i + 1} label`, value: o.label });
       const val = h("input", { class: "hm-field__control hm-fd-choice__value", type: "text", "aria-label": `Option ${i + 1} value`, value: o.value });
