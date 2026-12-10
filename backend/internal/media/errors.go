@@ -20,6 +20,16 @@ var (
 	ErrImageTooLarge = errors.New("image dimensions exceed the maximum allowed")
 )
 
+// FileTooLargeError says which limit a file went over. It matches
+// ErrFileTooLarge with errors.Is.
+type FileTooLargeError struct{ LimitMB int }
+
+func (e *FileTooLargeError) Error() string {
+	return fmt.Sprintf("file too large (limit %d MB)", e.LimitMB)
+}
+
+func (e *FileTooLargeError) Is(t error) bool { return t == ErrFileTooLarge }
+
 // ErrReplaceKind is returned when a Replace would change the kind of file.
 var ErrReplaceKind = errors.New("replace with the same kind of file")
 

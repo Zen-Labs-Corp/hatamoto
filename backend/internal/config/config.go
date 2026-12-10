@@ -179,6 +179,8 @@ type ServerConfig struct {
 	MediaUploadDir string
 	MediaBaseURL   string
 	MediaMaxSizeMB int
+	// MediaMaxAVMB is the per-file cap for audio and video (MEDIA_MAX_AV_MB).
+	MediaMaxAVMB int
 	// FormUploadMaxTotalMB caps the total size of files kept for public form
 	// submissions. Zero or negative means the default (see FormUploadMaxTotalBytes).
 	FormUploadMaxTotalMB int
@@ -441,6 +443,7 @@ func Load() (*Config, error) {
 		MediaUploadDir:       getEnv("MEDIA_UPLOAD_DIR", "./uploads"),
 		MediaBaseURL:         getEnv("MEDIA_BASE_URL", "/media"),
 		MediaMaxSizeMB:       getEnvInt("MEDIA_MAX_SIZE_MB", 10),
+		MediaMaxAVMB:         getEnvInt("MEDIA_MAX_AV_MB", 300),
 		FormUploadMaxTotalMB: getEnvInt("FORM_UPLOAD_MAX_TOTAL_MB", defaultFormUploadMaxTotalMB),
 		MediaStorage:         strings.ToLower(strings.TrimSpace(getEnv("MEDIA_STORAGE", "local"))),
 	}

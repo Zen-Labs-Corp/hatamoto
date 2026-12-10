@@ -48,6 +48,9 @@ func ConfigFromServer(s config.ServerConfig, getenv func(string) string, log *sl
 	if s.MediaMaxSizeMB > 0 {
 		c.MaxSizeMB = s.MediaMaxSizeMB
 	}
+	if s.MediaMaxAVMB > 0 {
+		c.MaxAVSizeMB = s.MediaMaxAVMB
+	}
 	store, err := NewStoreFromEnv(getenv, c.BaseURL)
 	if err == nil && store == nil {
 		c.PrivateDir = filepath.Join(config.ResolveDataDir(), "private", "media")

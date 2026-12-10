@@ -14,12 +14,12 @@ func envOf(m map[string]string) func(string) string { return func(k string) stri
 
 func TestConfigFromServerLocalHasNoStore(t *testing.T) {
 	for _, storage := range []string{"", "local"} {
-		c, err := ConfigFromServer(config.ServerConfig{MediaUploadDir: "/data/m", MediaBaseURL: "/m", MediaMaxSizeMB: 3},
+		c, err := ConfigFromServer(config.ServerConfig{MediaUploadDir: "/data/m", MediaBaseURL: "/m", MediaMaxSizeMB: 3, MediaMaxAVMB: 7},
 			envOf(map[string]string{EnvStorage: storage}), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c.Store != nil || c.UploadDir != "/data/m" || c.BaseURL != "/m" || c.MaxSizeMB != 3 {
+		if c.Store != nil || c.UploadDir != "/data/m" || c.BaseURL != "/m" || c.MaxSizeMB != 3 || c.MaxAVSizeMB != 7 {
 			t.Errorf("storage %q: config = %+v", storage, c)
 		}
 	}

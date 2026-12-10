@@ -39,8 +39,11 @@ const legacyMediaTenantDir = "2e0b8f2a-0903-4817-a21f-ed8a69a1e6f3"
 type Config struct {
 	UploadDir string // Directory for storing uploaded files
 	BaseURL   string // Base URL for serving files (e.g., "/media")
-	MaxSizeMB int    // Maximum file size in MB
-	MaxPixels int    // Maximum decoded pixel count (width*height); 0 = default
+	MaxSizeMB int    // Maximum file size in MB (every type but audio and video)
+	// MaxAVSizeMB is the maximum size of an audio or video file in MB;
+	// 0 = same as MaxSizeMB.
+	MaxAVSizeMB int
+	MaxPixels   int // Maximum decoded pixel count (width*height); 0 = default
 	// MaxTotalBytes caps everything under UploadDir (originals and variants);
 	// 0 = no cap. Set by the public demo so visitors cannot fill the disk.
 	MaxTotalBytes int64
@@ -68,10 +71,11 @@ const defaultMaxPixels = 40_000_000
 
 func DefaultConfig() Config {
 	return Config{
-		UploadDir: "./uploads",
-		BaseURL:   "/media",
-		MaxSizeMB: 10,
-		MaxPixels: defaultMaxPixels,
+		UploadDir:   "./uploads",
+		BaseURL:     "/media",
+		MaxSizeMB:   10,
+		MaxAVSizeMB: 300,
+		MaxPixels:   defaultMaxPixels,
 	}
 }
 
