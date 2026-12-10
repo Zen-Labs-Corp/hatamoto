@@ -156,6 +156,7 @@ case "$field" in
     ui='{"__typename":"CheckRun","name":"admin-ui","status":"COMPLETED","conclusion":"SUCCESS"}'
     skip='{"__typename":"CheckRun","name":"deploy-docs","status":"COMPLETED","conclusion":"SKIPPED"}'
     ctx='{"__typename":"StatusContext","context":"ci/legacy","state":"SUCCESS"}'
+    e2e='{"__typename":"CheckRun","name":"installer-e2e (debian12)","status":"COMPLETED","conclusion":"SUCCESS"}'
     # *then* modes: the first read is pending, later ones settle (counted in CHECKS_STATE).
     n=0; if [[ $CHECKS_MODE == *then* ]]; then [[ -f "$CHECKS_STATE" ]] && n=$(<"$CHECKS_STATE"); echo $((n + 1)) > "$CHECKS_STATE"; fi
     case "$CHECKS_MODE" in
@@ -168,6 +169,9 @@ case "$field" in
       missing)    r="$ok" ;;
       uiskipped)  r="$ok,${ui/SUCCESS/SKIPPED}" ;;
       ctxfail)    r="$ok,$ui,${ctx/SUCCESS/FAILURE}" ;;
+      e2efail)        r="$ok,$ui,$skip,${e2e/SUCCESS/FAILURE}" ;;
+      e2epending)     r="$ok,$ui,${e2e/COMPLETED/IN_PROGRESS}" ;;
+      e2ebackendfail) r="${ok/SUCCESS/FAILURE},$ui,${e2e/SUCCESS/FAILURE}" ;;
       ghError)    echo "HTTP 502: bad gateway" >&2; exit 1 ;;
     esac
     json="{\"statusCheckRollup\":[$r]}" ;;
@@ -190,6 +194,14 @@ for mode in fail ctxfail ghError; do
   O=$(queue_pr $mode) && { echo "$O"; echo "FAIL: queued ship accepted mode=$mode"; exit 1; }
   grep -q "SHIP-H ABORT" <<< "$O" && ! grep -qF "gh pr merge" <<< "$O" || { echo "$O"; echo "FAIL: mode=$mode did not abort before auto-merge"; exit 1; }
 done
+for mode in e2efail e2epending; do
+  O=$(queue_pr $mode) || { echo "$O"; echo "FAIL: queued ship refused an advisory installer-e2e leg mode=$mode"; exit 1; }
+  grep -qF "DRY: gh pr merge 1 --auto --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567" <<< "$O" \
+    && grep -qF "SHIP-H QUEUED pr=1" <<< "$O" || { echo "$O"; echo "FAIL: mode=$mode was not queued"; exit 1; }
+done
+grep -qF "SHIP-H: check installer-e2e (debian12) is FAILURE (advisory, not blocking)" <<< "$(queue_pr e2efail)" || { echo "FAIL: queued ship did not report the advisory leg"; exit 1; }
+O=$(queue_pr e2ebackendfail) && { echo "$O"; echo "FAIL: queued ship accepted a failed backend next to an advisory leg"; exit 1; }
+grep -qF "has failed checks (backend)" <<< "$O" && ! grep -qF "gh pr merge" <<< "$O" || { echo "$O"; echo "FAIL: e2ebackendfail did not abort on backend alone"; exit 1; }
 O=$(CI_STATE=disabled_manually queue_pr pass) && ! grep -qF -- "--auto" <<< "$O" || { echo "$O"; echo "FAIL: ci disabled still queued an auto-merge"; exit 1; }
 # a real queued run (--no-deploy: no waiter is started) turns on the pinned auto-merge
 QM=$(mktemp)
@@ -202,11 +214,17 @@ echo "ship queued mode ok"
 if O=$(open_pr pass); then
   grep -qF "DRY: gh pr merge 1 --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567" <<< "$O" || { echo "$O"; echo "FAIL: passing checks did not reach the pinned merge"; exit 1; }
 else echo "$O"; echo "FAIL: passing checks were refused"; exit 1; fi
-for mode in fail pending missing uiskipped ctxfail ghError; do
+for mode in fail pending missing uiskipped ctxfail e2ebackendfail ghError; do
   if O=$(open_pr $mode); then echo "$O"; echo "FAIL: ship accepted checks mode=$mode"; exit 1; fi
   grep -q "SHIP-H ABORT" <<< "$O" || { echo "$O"; echo "FAIL: mode=$mode did not abort with SHIP-H ABORT"; exit 1; }
   if grep -qF "gh pr merge" <<< "$O"; then echo "$O"; echo "FAIL: mode=$mode reached the merge"; exit 1; fi
 done
+for mode in e2efail e2epending; do
+  O=$(open_pr $mode) || { echo "$O"; echo "FAIL: --wait refused an advisory installer-e2e leg mode=$mode"; exit 1; }
+  grep -qF "DRY: gh pr merge 1 --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567" <<< "$O" || { echo "$O"; echo "FAIL: mode=$mode did not reach the pinned merge"; exit 1; }
+done
+O=$(open_pr e2epending)
+grep -qF "check installer-e2e (debian12) is IN_PROGRESS (advisory, not blocking)" <<< "$O" && ! grep -qF "waiting for CI" <<< "$O" || { echo "$O"; echo "FAIL: a pending advisory leg was waited for or not reported"; exit 1; }
 # CI mode: green checks are the fast tier; nothing is re-run locally, and the dry run says so
 # ahead of the merge line
 O=$(open_pr pass)
@@ -238,6 +256,11 @@ O=$(ci_wait env CHECKS_MODE=pass MSTATUS_SEQ="BLOCKED UNKNOWN BLOCKED CLEAN") ||
 # green checks but not CLEAN (a review, a thread, a conflict) aborts after the re-reads
 O=$(ci_wait env CHECKS_MODE=pass MSTATUS_SEQ="BLOCKED BLOCKED") || true
 grep -qF "checks are green but it is not clean (BLOCKED" <<< "$O" && [[ ! -e $CW/merged ]] || { echo "$O"; echo "FAIL: green-but-blocked did not abort"; exit 1; }
+# a red advisory leg leaves GitHub's merge state UNSTABLE: accepted only then
+O=$(ci_wait env CHECKS_MODE=e2efail MSTATUS_SEQ=UNSTABLE) || true
+[[ -e $CW/merged ]] || { echo "$O"; echo "FAIL: UNSTABLE from an advisory leg did not merge"; exit 1; }
+O=$(ci_wait env CHECKS_MODE=pass MSTATUS_SEQ=UNSTABLE) || true
+grep -qF "not clean (UNSTABLE" <<< "$O" && [[ ! -e $CW/merged ]] || { echo "$O"; echo "FAIL: UNSTABLE with all checks green merged"; exit 1; }
 # the deploy waiter (--after-auto, a real run): waits for GitHub's merge, then checks the head's
 # checks and goes on to the deploy path; stops with nothing deployed on a failure, a push, a
 # closed PR or auto-merge switched off.
@@ -258,6 +281,11 @@ O=$(waiter env CHECKS_MODE=nobackend STATE_SEQ=MERGED) || true
 grep -qF "check backend is 'missing'" <<< "$O" && ! grep -qF "continuing with deploy" <<< "$O" || { echo "$O"; echo "FAIL: the waiter deployed without a green backend check"; exit 1; }
 O=$(waiter env CHECKS_MODE=pass STATE_SEQ=MERGED SHIP_AUTO_HEAD=) || true
 grep -qF "needs SHIP_AUTO_HEAD" <<< "$O" || { echo "$O"; echo "FAIL: the waiter ran without a pinned head"; exit 1; }
+O=$(waiter env CHECKS_MODE=e2efail STATE_SEQ="OPEN MERGED") || true
+grep -qF "already merged; continuing with deploy" <<< "$O" && grep -qF "check installer-e2e (debian12) is FAILURE (advisory, not blocking)" <<< "$O" \
+  && ! grep -qF "check(s) failed" <<< "$O" || { echo "$O"; echo "FAIL: a red advisory leg stopped the waiter"; exit 1; }
+O=$(waiter env CHECKS_MODE=e2ebackendfail STATE_SEQ=OPEN) || true
+grep -qF "check(s) failed: backend;" <<< "$O" && ! grep -qF "continuing with deploy" <<< "$O" || { echo "$O"; echo "FAIL: a failed backend next to an advisory leg did not stop the waiter"; exit 1; }
 echo "ship deploy waiter ok"
 rm -rf "$CW"
 grep -qF "gate mode: CI" <<< "$(open_pr pass)" || { echo "FAIL: ci active did not use the CI gate"; exit 1; }

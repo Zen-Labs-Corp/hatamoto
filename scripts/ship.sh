@@ -58,8 +58,9 @@
 # - CI mode (the 'ci' workflow is active), default: queued (see above); GitHub's ruleset is the
 #   merge gate and the waiter re-checks backend + admin-ui before it deploys.
 # - CI mode with --wait: ship waits for the PR head's checks (SHIP_CI_WAIT),
-#   stops at the first failed one, and merges only when every check is green, `backend` and
-#   `admin-ui` included. `backend` is the fast tier (build, vet, PG18 smoke, unit) and `admin-ui`
+#   stops at the first failed non-advisory one, and merges only when every non-advisory check is
+#   green, `backend` and `admin-ui` included (installer-e2e legs are advisory: reported, never
+#   blocking). `backend` is the fast tier (build, vet, PG18 smoke, unit) and `admin-ui`
 #   the UI gate (it runs only when admin UI changed, and ends SUCCESS either way), run on GitHub's
 #   runners, so nothing is re-run here. The full suite runs in `ci-full` (nightly, on demand, and
 #   the release gate).
@@ -454,8 +455,33 @@ if [[ "$BASE_REF" != "main" && "$BASE_REF" != "$DEFAULT_BRANCH" ]]; then
   exit 1
 fi
 
+# Advisory checks: reported, never blocking. The installer-e2e legs (ci.yml job installer-e2e,
+# named "installer-e2e (<distro>)") are not required checks; a red or pending leg must not stop a
+# ship. Every other check still blocks.
+ADVISORY_CHECK_PREFIX='installer-e2e ('
+is_advisory_check() { [[ "$1" == "$ADVISORY_CHECK_PREFIX"* ]]; }
+# Completed checks that did not pass: one "name<TAB>conclusion" row each (names may hold spaces).
+NONGREEN_CHECKS_JQ='.statusCheckRollup[] | select((.status // "COMPLETED") == "COMPLETED") | select(((.conclusion // .state // "") | test("^(SUCCESS|SKIPPED|NEUTRAL)$")) | not) | [(.name // .context), (.conclusion // .state // "")] | @tsv'
+ADVISORY_NONGREEN=0; BLOCKING=""; declare -A ADVISORY_REPORTED=()
+# report_advisory NAME STATE: says once per name and state that an advisory check is not green.
+report_advisory() {
+  [[ -z "${ADVISORY_REPORTED["$1|$2"]:-}" ]] || return 0
+  ADVISORY_REPORTED["$1|$2"]=1
+  echo "SHIP-H: check $1 is ${2:-unknown} (advisory, not blocking)"
+}
+# blocking_checks ROWS: BLOCKING = the non-advisory names of NONGREEN_CHECKS_JQ rows (space-joined);
+# advisory rows are reported. Call directly, never in $(...): it sets globals.
+blocking_checks() {
+  local name conc; BLOCKING=""
+  while IFS=$'\t' read -r name conc; do
+    [[ -n "$name" ]] || continue
+    if is_advisory_check "$name"; then report_advisory "$name" "$conc"; else BLOCKING+="${BLOCKING:+ }$name"; fi
+  done <<< "$1"
+}
+
 # ci_checks_gate: CI mode's merge gate. Polls the PR head's checks until none is pending
-# (SHIP_CI_WAIT seconds, every SHIP_CI_POLL), stops at the first failed one, and requires
+# (SHIP_CI_WAIT seconds, every SHIP_CI_POLL), stops at the first failed non-advisory one (advisory
+# checks are reported, not waited for), and requires
 # `backend` (the fast tier) and `admin-ui` to have run and passed: mergeStateStatus CLEAN
 # only reflects the checks that the ruleset lists. A push during the wait aborts (the checks
 # would be for another commit). statusCheckRollup is read with `gh pr view` (gh 2.46 has no
@@ -471,9 +497,14 @@ ci_checks_gate() {
       echo "SHIP-H ABORT: cannot read the checks of PR #$PR (gh pr view statusCheckRollup)" >&2
       exit 1
     fi
-    pending=(); seen=()
+    pending=(); seen=(); ADVISORY_NONGREEN=0
     while IFS=$'\t' read -r cname cstatus cconc; do
       [[ -n "$cname" ]] || continue
+      if is_advisory_check "$cname"; then
+        if [[ "$cstatus" != COMPLETED ]]; then ADVISORY_NONGREEN=1; report_advisory "$cname" "$cstatus"
+        elif [[ ! "$cconc" =~ ^(SUCCESS|SKIPPED|NEUTRAL)$ ]]; then ADVISORY_NONGREEN=1; report_advisory "$cname" "$cconc"; fi
+        continue
+      fi
       if [[ "$cstatus" != COMPLETED ]]; then pending+=("$cname"); continue; fi
       case "$cconc" in
         SUCCESS|SKIPPED|NEUTRAL) seen[$cname]=$cconc ;;
@@ -488,7 +519,11 @@ ci_checks_gate() {
           exit 1
         fi
       done
-      echo "CI checks on ${HEAD_SHA:0:12}: all green"
+      if (( ADVISORY_NONGREEN )); then
+        echo "CI checks on ${HEAD_SHA:0:12}: all blocking checks green (advisory checks not green: see above)"
+      else
+        echo "CI checks on ${HEAD_SHA:0:12}: all green"
+      fi
       return 0
     fi
     if (( DRY || SECONDS >= deadline )); then
@@ -505,14 +540,14 @@ ci_checks_gate() {
   done
 }
 
-# queue_auto_merge: the default CI-mode ship. Refuses a head with a check that already failed,
+# queue_auto_merge: the default CI-mode ship. Refuses a head with a non-advisory check that already failed,
 # turns on auto-merge pinned to HEAD_SHA, starts the deploy waiter (unless --no-deploy) and exits.
 queue_auto_merge() {
-  local failed logdir log self out
-  failed=$(gh pr view "$PR" --json statusCheckRollup --jq \
-    '[.statusCheckRollup[] | select((.status // "COMPLETED") == "COMPLETED") | select(((.conclusion // .state // "") | test("^(SUCCESS|SKIPPED|NEUTRAL)$")) | not) | (.name // .context)] | join(" ")') \
+  local rows logdir log self out
+  rows=$(gh pr view "$PR" --json statusCheckRollup --jq "$NONGREEN_CHECKS_JQ") \
     || { echo "SHIP-H ABORT: cannot read the checks of PR #$PR (gh pr view statusCheckRollup)" >&2; exit 1; }
-  [[ -z "$failed" ]] || { echo "SHIP-H ABORT: PR #$PR has failed checks ($failed): fix and push, then ship again" >&2; exit 1; }
+  blocking_checks "$rows"
+  [[ -z "$BLOCKING" ]] || { echo "SHIP-H ABORT: PR #$PR has failed checks ($BLOCKING): fix and push, then ship again" >&2; exit 1; }
   if (( DRY )); then
     echo "DRY: gh pr merge $PR --auto --merge --match-head-commit $HEAD_SHA"
   elif ! out=$(gh pr merge "$PR" --auto --merge --match-head-commit "$HEAD_SHA" 2>&1); then
@@ -555,14 +590,14 @@ if (( AFTER_AUTO )); then
     [[ "$STATE" == OPEN ]] || { echo "SHIP-H ABORT: PR #$PR is $STATE; nothing deployed" >&2; exit 1; }
     # A gh error (network, rate limit) is not a verdict: try again at the next poll.
     if ! now_head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid) \
-       || ! failed=$(gh pr view "$PR" --json statusCheckRollup --jq \
-            '[.statusCheckRollup[] | select((.status // "COMPLETED") == "COMPLETED") | select(((.conclusion // .state // "") | test("^(SUCCESS|SKIPPED|NEUTRAL)$")) | not) | (.name // .context)] | join(" ")') \
+       || ! rows=$(gh pr view "$PR" --json statusCheckRollup --jq "$NONGREEN_CHECKS_JQ") \
        || ! am=$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest != null'); then
       echo "waiter: gh read failed; retrying"; sleep "${SHIP_CI_POLL:-30}"
       STATE=$(gh pr view "$PR" --json state --jq .state 2>/dev/null || echo OPEN); continue
     fi
     [[ "$now_head" == "$HEAD_SHA" ]] || { echo "SHIP-H ABORT: PR #$PR head moved (${HEAD_SHA:0:12} -> ${now_head:0:12}); nothing deployed, ship again" >&2; exit 1; }
-    [[ -z "$failed" ]] || { echo "SHIP-H ABORT: PR #$PR check(s) failed: $failed; nothing merged or deployed (fix, push, ship again)" >&2; exit 1; }
+    blocking_checks "$rows"
+    [[ -z "$BLOCKING" ]] || { echo "SHIP-H ABORT: PR #$PR check(s) failed: $BLOCKING; nothing merged or deployed (fix, push, ship again)" >&2; exit 1; }
     [[ "$am" == true ]] || { echo "SHIP-H ABORT: auto-merge of PR #$PR was switched off; nothing deployed" >&2; exit 1; }
     (( SECONDS < auto_deadline )) || { echo "SHIP-H ABORT: PR #$PR not merged after ${SHIP_AUTO_WAIT:-21600}s; nothing deployed" >&2; exit 1; }
     sleep "${SHIP_CI_POLL:-30}"
@@ -622,15 +657,18 @@ case "$STATE" in
       # to SHIP_CLEAN_WAIT tries, SHIP_CLEAN_POLL seconds apart, before calling it not clean.
       MSTATUS=$(gh pr view "$PR" --json mergeStateStatus --jq .mergeStateStatus)
       for _ in $(seq 1 "${SHIP_CLEAN_WAIT:-12}"); do
+        # GitHub reports UNSTABLE when a non-required check is red/pending; it is accepted only
+        # when that check is advisory (every other check passed in ci_checks_gate).
+        if [[ "$MSTATUS" == UNSTABLE ]] && (( ADVISORY_NONGREEN )); then break; fi
         [[ "$MSTATUS" =~ ^(UNKNOWN|BLOCKED|UNSTABLE)$ ]] || break
         sleep "${SHIP_CLEAN_POLL:-5}"
         MSTATUS=$(gh pr view "$PR" --json mergeStateStatus --jq .mergeStateStatus)
       done
-      if [[ "$MSTATUS" != CLEAN ]]; then
+      if [[ "$MSTATUS" != CLEAN ]] && ! { [[ "$MSTATUS" == UNSTABLE ]] && (( ADVISORY_NONGREEN )); }; then
         echo "SHIP-H ABORT: PR #$PR checks are green but it is not clean ($MSTATUS: a required review, an unresolved thread or a conflict)" >&2
         exit 1
       fi
-      echo "fast CI tier on ${HEAD_SHA:0:12}: backend, admin-ui and every other check green (the full suite runs in ci-full); not re-run here"
+      echo "fast CI tier on ${HEAD_SHA:0:12}: backend, admin-ui and every other non-advisory check green (advisory checks are reported only; the full suite runs in ci-full); not re-run here"
     else
       if [[ "$MSTATUS" != CLEAN ]]; then
         echo "SHIP-H ABORT: PR #$PR is not mergeable/clean ($MERGEABLE/$MSTATUS)" >&2
