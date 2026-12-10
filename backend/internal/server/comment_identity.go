@@ -142,7 +142,7 @@ func (s *Server) commentConfirmHandler(ci commentIdentity, lookup commentEntityL
 			if !ok || path == "" {
 				path = "/"
 			}
-			http.Redirect(w, r, path+"#comment-"+c.Comment.ID.String(), http.StatusSeeOther)
+			http.Redirect(w, r, path+"?cposted="+c.Comment.ID.String()+"#comment-"+c.Comment.ID.String(), http.StatusSeeOther)
 		default:
 			h.Set("Allow", "GET, HEAD, POST")
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)

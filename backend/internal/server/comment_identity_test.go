@@ -120,7 +120,7 @@ func TestCommentConfirm_PostSetsCookieAndRedirects(t *testing.T) {
 		if w.Code != http.StatusSeeOther {
 			t.Fatalf("origin %q: status %d", origin, w.Code)
 		}
-		if got, want := w.Header().Get("Location"), "/post#comment-"+cid.String(); got != want {
+		if got, want := w.Header().Get("Location"), "/post?cposted="+cid.String()+"#comment-"+cid.String(); got != want {
 			t.Errorf("Location = %q, want %q", got, want)
 		}
 		cs := w.Result().Cookies()
@@ -177,7 +177,7 @@ func TestCommentConfirm_ReplayedTokenNeutral(t *testing.T) {
 func TestCommentConfirm_EmptyPathRedirectsHome(t *testing.T) {
 	f, lookup, cid := newCommentFixture("")
 	w := serveConfirm(f, lookup, confirmPost(map[string]string{"Sec-Fetch-Site": "same-origin"}))
-	if got, want := w.Header().Get("Location"), "/#comment-"+cid.String(); got != want {
+	if got, want := w.Header().Get("Location"), "/?cposted="+cid.String()+"#comment-"+cid.String(); got != want {
 		t.Errorf("Location = %q, want %q", got, want)
 	}
 }
