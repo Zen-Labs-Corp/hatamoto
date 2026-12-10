@@ -305,7 +305,7 @@ func TestPlatformFeedScanGoldenAndA11y(t *testing.T) {
 	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("scan-feed a11y: %s", strings.Join(issues, "; "))
 	}
-	for _, want := range []string{"Import into", `name="map_guid"`, "2 items with audio"} {
+	for _, want := range []string{"Import into", `name="map_guid"`, "2 items with audio", "Feed: Notes, 3 items, 2 with audio"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("feed scan page lacks %q", want)
 		}

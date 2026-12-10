@@ -353,6 +353,7 @@ type platformScanData struct {
 	Types        []ui.Option
 	NoTypes      bool // no content type to import into, or the list failed to load
 	MapRows      []platformMapRow
+	FeedSummary  string // "Feed: Title, 3 items, 2 with audio"
 	AudioOptions []ui.RadioCardItem
 }
 
@@ -439,6 +440,10 @@ func feedTargetFor(schemas []*entity.EntitySchema, chosen string) *entity.Entity
 // feedScanData fills the content type, mapping and audio choice of a feed scan page.
 func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platformimport.Report, form platformScanForm) {
 	d.Feed = true
+	d.FeedSummary = "Feed: " + rep.Title + ", " + platformCount(rep.Posts.Total+rep.Pages.Total, "item", "items")
+	if rep.Audio > 0 {
+		d.FeedSummary += ", " + strconv.Itoa(rep.Audio) + " with audio"
+	}
 	schemas, err := a.deps.Content.Entities.ListSchemas(r.Context())
 	if err != nil {
 		a.logger().Error("import: listing content types failed", "err", err)
