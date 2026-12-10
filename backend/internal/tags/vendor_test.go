@@ -160,3 +160,24 @@ func TestGoogleHostsFollowGoogleGuide(t *testing.T) {
 		}
 	}
 }
+
+// TestTagManagerCoversGoogleTags keeps the Tag Manager row's hosts a superset of
+// the GA4 and Google Ads rows, so Google tags inside a container work without
+// turning those rows on (which would load a second copy).
+func TestTagManagerCoversGoogleTags(t *testing.T) {
+	t.Parallel()
+	gtm, _ := ByID("gtm")
+	for _, id := range []string{"ga4", "gads"} {
+		v, _ := ByID(id)
+		for _, h := range v.Script {
+			if !slices.Contains(gtm.Script, h) {
+				t.Errorf("gtm script lacks %s (from %s)", h, id)
+			}
+		}
+		for _, h := range v.Connect {
+			if !slices.Contains(gtm.Connect, h) {
+				t.Errorf("gtm connect lacks %s (from %s)", h, id)
+			}
+		}
+	}
+}

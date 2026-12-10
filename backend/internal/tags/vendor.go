@@ -96,15 +96,19 @@ var Vendors = []Vendor{
 		Help:    "Looks like G-ABC123XYZ9.",
 	},
 	{
-		// https://developers.google.com/tag-platform/tag-manager/web
-		ID: "gtm", Summary: "Loads your Tag Manager container. Its tags from other hosts are blocked.",
+		// https://developers.google.com/tag-platform/tag-manager/web. A container
+		// mostly runs Google's own tags, so the row allows the hosts of the GA4
+		// and Google Ads rows (kept equal by TestTagManagerCoversGoogleTags):
+		// turning those rows on as well would load a second copy of the tags.
+		ID: "gtm", Summary: "Loads your Tag Manager container. Its Google Analytics and Google Ads tags work; tags from other hosts are blocked.",
 		Label: "Google Tag Manager", IDLabel: "Container ID",
 		Pattern: lazyPattern(`^GTM-[A-Z0-9]{4,12}$`), Fold: true,
 		Category: "marketing", Boot: "gtm",
 		Src:      "https://www.googletagmanager.com/gtm.js?id={id}",
-		Script:   []string{"https://www.googletagmanager.com"},
+		Script:   []string{"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://www.google.com", "https://www.gstatic.com"},
+		Connect:  []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.google.com", "https://www.google.com", "https://www.googleadservices.com", "https://*.doubleclick.net", "https://pagead2.googlesyndication.com"},
 		Noscript: `<iframe src="https://www.googletagmanager.com/ns.html?id={id}" height="0" width="0" hidden></iframe>`,
-		Help:     "Looks like GTM-ABC123. Tags the container loads from other hosts are blocked by the page policy; add them as their own row here.",
+		Help:     "Looks like GTM-ABC123. Google Analytics and Google Ads tags in the container are allowed; tags it loads from other hosts are blocked by the page policy, so add those as their own row here.",
 	},
 	{
 		// https://support.google.com/google-ads/answer/7548399, hosts from
