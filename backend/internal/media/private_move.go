@@ -96,14 +96,24 @@ func (s *Service) moveFile(ctx context.Context, m *Media, private bool) error {
 		cleanup()
 		return fmt.Errorf("copy of %q is %d bytes, want %d", m.StoragePath, n, m.FileSize)
 	}
+	kept := newVariants[:0:0]
 	for i, v := range m.Variants {
 		if _, err := copyBlob(ctx, src, v.Path, dst, newVariants[i].Path); err != nil {
 			s.removeBlobDetachedFrom(ctx, dst, newVariants[i].Path)
+			if errors.Is(err, fs.ErrNotExist) {
+				// A copy that is already gone can be rebuilt; it must not
+				// keep the file from moving.
+				s.logger.Warn("a variant is missing and is dropped by the move",
+					slog.String("path", v.Path), slog.String("size", v.Size))
+				continue
+			}
 			cleanup()
 			return err
 		}
 		copied = append(copied, newVariants[i].Path)
+		kept = append(kept, newVariants[i])
 	}
+	newVariants = kept
 
 	old := *m
 	m.Private, m.StoragePath, m.Filename, m.Variants = private, newPath, newName, newVariants

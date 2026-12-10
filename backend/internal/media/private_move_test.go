@@ -257,3 +257,26 @@ func TestMoveFailureLeavesRowPublicAndNoOrphans(t *testing.T) {
 		t.Fatalf("objects = %d (before %d), private %d", len(fake.Objects()), before, countPrefix(fake, "media-private/"))
 	}
 }
+
+func TestMoveDropsAVariantWhoseBlobIsMissing(t *testing.T) {
+	svc, repo, uploads, _ := newPrivateService(t)
+	m := uploadInto(t, svc, "Gallery")
+	if len(m.Variants) < 2 {
+		t.Fatalf("need two variants, have %d", len(m.Variants))
+	}
+	lost := m.Variants[0]
+	if err := os.Remove(filepath.Join(uploads, lost.Path)); err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.SetFolderPrivate(context.Background(), "Gallery", true, nil, time.Minute)
+	if err != nil || res != (MoveResult{Moved: 1}) {
+		t.Fatalf("res = %+v, err = %v", res, err)
+	}
+	got := repo.items[m.ID]
+	if !got.Private || len(got.Variants) != len(m.Variants)-1 {
+		t.Fatalf("private %v, variants %d, want %d", got.Private, len(got.Variants), len(m.Variants)-1)
+	}
+	if left := filesUnder(t, uploads); len(left) != 0 {
+		t.Fatalf("public dir holds %v", left)
+	}
+}
