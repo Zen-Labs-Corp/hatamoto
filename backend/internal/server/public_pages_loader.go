@@ -263,6 +263,7 @@ func entryPageMeta(ent *entity.Entity, attrs map[string]any, canonical string) P
 	meta := PageMeta{Title: ent.Name, CanonicalURL: canonical}
 	if title, ok := attrs["meta_title"].(string); ok && title != "" {
 		meta.Title = title
+		meta.MetaTitleExact = strings.TrimSpace(title) != "" && truthy(attrs["meta_title_exact"])
 	}
 	meta.Description, meta.OGImage = metaDescriptionAndImage(attrs, ent.Schema)
 	meta.NoIndex = seo.EntryNoIndex(ent.Metadata, ent.Attributes)

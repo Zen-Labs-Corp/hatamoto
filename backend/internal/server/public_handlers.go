@@ -57,6 +57,8 @@ type PageMeta struct {
 	OGImage      string `json:"og_image,omitempty"`
 	CanonicalURL string `json:"canonical_url,omitempty"`
 	NoIndex      bool   `json:"no_index,omitzero"`
+	// MetaTitleExact: the title is printed as written, without the site name.
+	MetaTitleExact bool `json:"meta_title_exact,omitzero"`
 }
 
 // BreadcrumbItem represents a breadcrumb navigation item.
