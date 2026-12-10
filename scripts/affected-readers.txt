@@ -35,6 +35,7 @@ docs/site/**                                               backend/tools/docs-pu
 backend/internal/entity/testdata/docs-blocks.html          backend/tools/docs-publish  .
 backend/internal/entity/testdata/docs-blocks-nested.html   backend/tools/docs-publish  .
 docs/MCP.md                                                backend  ./internal/server
+docs/KITS.md                                               backend  ./internal/kit
 scripts/check-channel-freshness.sh                         backend  ./internal/release
 releases/channels/**                                       backend  ./tools/release
 docker-compose.yml                                         backend  ./app
