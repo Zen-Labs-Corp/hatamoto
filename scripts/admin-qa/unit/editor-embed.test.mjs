@@ -36,6 +36,8 @@ test("provider links become player addresses", () => {
   assert.equal(src("https://datawrapper.dwcdn.net/AbCdE/"), "https://datawrapper.dwcdn.net/AbCdE/");
   assert.equal(src("https://soundcloud.com/artist/track-one"), "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fartist%2Ftrack-one");
   assert.equal(src("https://bsky.app/profile/someone.bsky.social/post/3kabc"), "https://embed.bsky.app/embed/someone.bsky.social/app.bsky.feed.post/3kabc");
+  assert.equal(src("https://music.apple.com/us/album/some-album/1708308989?i=1708309000"), "https://embed.music.apple.com/us/album/some-album/1708308989");
+  assert.equal(src("https://bandcamp.com/EmbeddedPlayer/track=456"), "https://bandcamp.com/EmbeddedPlayer/track=456/");
 });
 
 test("player addresses round trip", () => {
@@ -45,6 +47,8 @@ test("player addresses round trip", () => {
     "https://open.spotify.com/embed/track/abc123",
     "https://embed.podcasts.apple.com/us/podcast/show/id1",
     "https://platform.twitter.com/embed/Tweet.html?id=12345",
+    "https://embed.music.apple.com/us/album/some-album/1708308989",
+    "https://bandcamp.com/EmbeddedPlayer/album=123/size=large/bgcol=ffffff/linkcol=0687f5/tracklist=false/artwork=small/transparent=true/",
   ]) assert.equal(src(s), s);
 });
 
