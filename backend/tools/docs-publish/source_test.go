@@ -211,6 +211,37 @@ func TestGroupedManifestClean(t *testing.T) {
 	}
 }
 
+const fourGroupManifest = `{"root":"docs","sections":[{"slug":"a","title":"A","description":"d","tutorials":["tut"],"guides":["one"],"concepts":["con"],"reference":["ref"]}],"moved":{}}`
+
+func fourGroupFiles() map[string]string {
+	return map[string]string{
+		"manifest.json": fourGroupManifest,
+		"index.md":      goodFM,
+		"a/index.md":    goodFM,
+		"a/tut.md":      guideFM("one.md, ref.md"),
+		"a/one.md":      guideFM("tut.md, ref.md"),
+		"a/con.md":      goodFM,
+		"a/ref.md":      goodFM,
+	}
+}
+
+func TestFourGroupManifestClean(t *testing.T) {
+	t.Parallel()
+	pages, m, err := LoadSite(site(t, fourGroupFiles()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if errs := Lint(pages, m); len(errs) != 0 {
+		t.Fatalf("unexpected lint errors: %v", errs)
+	}
+	want := map[string]string{"tut": GroupTutorials, "one": GroupGuides, "con": GroupConcepts, "ref": GroupReference}
+	for _, p := range pages {
+		if g, ok := want[p.Slug]; ok && p.Group != g {
+			t.Errorf("%s group %q, want %q", p.Slug, p.Group, g)
+		}
+	}
+}
+
 func TestLintGroupsNextAndMoved(t *testing.T) {
 	t.Parallel()
 	with := func(f map[string]string, k, v string) map[string]string { f[k] = v; return f }
@@ -222,8 +253,10 @@ func TestLintGroupsNextAndMoved(t *testing.T) {
 		{"guide without next", with(groupedFiles(), "a/one.md", goodFM), "a guide needs 2 to 3"},
 		{"too many next", with(groupedFiles(), "a/one.md", guideFM("a.md, b.md, c.md, d.md")), "a guide needs 2 to 3"},
 		{"bad next format", with(groupedFiles(), "a/one.md", guideFM("two.md, ref")), "relative .md path"},
-		{"next on reference", with(groupedFiles(), "a/ref.md", guideFM("one.md, two.md")), "only allowed on guides"},
-		{"next on index", with(groupedFiles(), "a/index.md", guideFM("one.md, two.md")), "only allowed on guides"},
+		{"next on reference", with(groupedFiles(), "a/ref.md", guideFM("one.md, two.md")), "only allowed on guides and tutorials"},
+		{"tutorial without next", with(fourGroupFiles(), "a/tut.md", goodFM), "a tutorial needs 2 to 3"},
+		{"next on concept", with(fourGroupFiles(), "a/con.md", guideFM("one.md, tut.md")), "only allowed on guides and tutorials"},
+		{"next on index", with(groupedFiles(), "a/index.md", guideFM("one.md, two.md")), "only allowed on guides and tutorials"},
 		{"next steps heading", with(groupedFiles(), "a/two.md", guideFM("one.md, ref.md")+"\n## Next steps\n"), "Next steps heading"},
 		{"duplicate across groups", with(groupedFiles(), "manifest.json", strings.Replace(groupedManifest, `"reference":["ref"]`, `"reference":["one"]`, 1)), "duplicate page a/one"},
 		{"moved target missing", with(groupedFiles(), "manifest.json", strings.Replace(groupedManifest, `"a/old":"a/one"`, `"a/old":"a/nope"`, 1)), `moved target "a/nope"`},

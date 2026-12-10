@@ -109,9 +109,15 @@ func TestRealSiteEndToEnd(t *testing.T) {
 	// Counts come from docs/site/manifest.json (as loaded into m), not from
 	// numbers pinned here: the landing page, one index page per section and
 	// every page the sections list.
-	wantPages, wantGuides, wantReference := 1+len(m.Sections), 0, 0
+	wantPages, wantTutorials, wantGuides, wantConcepts, wantReference := 1+len(m.Sections), 0, 0, 0, 0
 	for _, sec := range m.Sections {
 		wantPages += len(sec.All())
+		if len(sec.Tutorials) > 0 {
+			wantTutorials++
+		}
+		if len(sec.Concepts) > 0 {
+			wantConcepts++
+		}
 		if len(sec.Guides) > 0 {
 			wantGuides++
 		}
@@ -146,7 +152,7 @@ func TestRealSiteEndToEnd(t *testing.T) {
 			labels[it.Label]++
 		}
 	}
-	if labels["Guides"] != wantGuides || labels["Reference"] != wantReference {
+	if labels["Tutorials"] != wantTutorials || labels["Concepts"] != wantConcepts || labels["Guides"] != wantGuides || labels["Reference"] != wantReference {
 		t.Errorf("group labels in the menu: %v", labels)
 	}
 	if len(s.redirects) != 1 || s.redirects[0].SourcePath != "/docs/themes/retired-page" || s.redirects[0].TargetURL != "/docs/themes/layout" || s.redirects[0].StatusCode != 301 {

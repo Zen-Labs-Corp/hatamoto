@@ -21,12 +21,12 @@ type MenuItem struct {
 }
 
 // groupLabels are the label-only menu items that group a section's pages.
-var groupLabels = map[string]string{GroupGuides: "Guides", GroupReference: "Reference"}
+var groupLabels = map[string]string{GroupTutorials: "Tutorials", GroupGuides: "Guides", GroupConcepts: "Concepts", GroupReference: "Reference"}
 
 // BuildMenu returns the whole sidebar: one top level item per section (its
 // index page) followed by that section's pages, parents before children, in
-// manifest order. Guides and reference pages sit under a label-only group
-// item (key "<section>#guides" or "<section>#reference", no link target); a
+// manifest order. Tutorial, guide, concept and reference pages sit under a label-only group
+// item (key "<section>#<group>", no link target); a
 // group without pages is left out. Legacy ungrouped pages sit directly under
 // the section. ids maps Key(page) to the entity id; pages without an id are
 // left out.
