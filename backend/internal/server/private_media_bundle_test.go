@@ -141,7 +141,7 @@ func TestPrivateMediaBundleParts(t *testing.T) {
 			t.Errorf("part %d: body %d, Content-Length %s, planned %d", part, len(full), h.Get("Content-Length"), p.Bytes)
 		}
 		for k, v := range map[string]string{"Cache-Control": "private, no-store", "Content-Type": "application/zip", "Accept-Ranges": "bytes",
-			"Content-Disposition": "attachment; filename*=UTF-8''photos-" + itoa(int64(part+1)) + ".zip", "X-Robots-Tag": "noindex"} {
+			"Content-Disposition": "attachment; filename*=UTF-8''photos-" + itoa(int64(part+1)) + ".zip", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"} {
 			if h.Get(k) != v {
 				t.Errorf("part %d %s = %q, want %q", part, k, h.Get(k), v)
 			}

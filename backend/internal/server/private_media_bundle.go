@@ -34,18 +34,21 @@ var bundleWriteIdle = 60 * time.Second
 
 // idleDeadlineWriter pushes the write deadline forward before every write: a
 // download of any length goes on while bytes flow, a stalled one times out.
+// It holds the response as a plain io.Writer, like the io.Copy that serves a
+// /media/ object, rather than embedding the ResponseWriter: the headers (a
+// fixed application/zip with nosniff) are set before the first byte, and a
+// forwarding Write(p) on the ResponseWriter itself is what CodeQL reports as
+// reflected XSS for bytes it cannot tie to that content type.
 type idleDeadlineWriter struct {
-	http.ResponseWriter
-	rc *http.ResponseController
+	out io.Writer
+	rc  *http.ResponseController
 }
 
 func (w *idleDeadlineWriter) Write(p []byte) (int, error) {
 	// ErrNotSupported (e.g. a recorder) just means there is no deadline to move.
 	_ = w.rc.SetWriteDeadline(time.Now().Add(bundleWriteIdle))
-	return w.ResponseWriter.Write(p)
+	return w.out.Write(p)
 }
-
-func (w *idleDeadlineWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 // crcSaveTimeout bounds the write-back of CRCs computed during a stream.
 const crcSaveTimeout = 10 * time.Second
@@ -148,7 +151,7 @@ func (s *Server) handlePrivateMediaBundle(w http.ResponseWriter, r *http.Request
 	// A part can take hours to send, so there is no overall deadline; each
 	// write instead gets bundleWriteIdle, and a reader that stalls is dropped
 	// and frees its slot.
-	out := &idleDeadlineWriter{ResponseWriter: w, rc: http.NewResponseController(w)}
+	out := &idleDeadlineWriter{out: w, rc: http.NewResponseController(w)}
 
 	known := make([]bool, len(entries))
 	for i := range entries {
