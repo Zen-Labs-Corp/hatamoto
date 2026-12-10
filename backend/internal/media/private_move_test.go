@@ -371,3 +371,67 @@ func TestRebuildDuringFolderFlipDoesNotUndoTheMove(t *testing.T) {
 		t.Fatalf("public dir holds %v", left)
 	}
 }
+
+// hookRepo runs hooks around repository calls of the in-memory repo.
+type hookRepo struct {
+	*privRepo
+	beforeCreate func()
+	afterMove    func()
+}
+
+func (r *hookRepo) Create(ctx context.Context, m *Media) error {
+	if r.beforeCreate != nil {
+		r.beforeCreate()
+	}
+	return r.privRepo.Create(ctx, m)
+}
+
+func (r *hookRepo) SetLocation(ctx context.Context, m *Media) error {
+	err := r.privRepo.SetLocation(ctx, m)
+	if err == nil && r.afterMove != nil {
+		r.afterMove()
+	}
+	return err
+}
+
+// An upload that read the folder as public and finishes after the folder was
+// flipped (and its files listed) must still end up private.
+func TestUploadInFlightWhileFolderTurnsPrivateEndsUpPrivate(t *testing.T) {
+	svc, repo, uploads, priv := newPrivateService(t)
+	bg := context.Background()
+	uploadInto(t, svc, "Gallery") // the folder exists and is public
+	svc.repo = &hookRepo{privRepo: repo, beforeCreate: func() {
+		// Runs after the upload decided "public", before its row exists.
+		if _, err := svc.SetFolderPrivate(bg, "Gallery", true, nil, time.Minute); err != nil {
+			t.Error(err)
+		}
+	}}
+
+	m := uploadInto(t, svc, "Gallery")
+	got := repo.items[m.ID]
+	if !m.Private || !got.Private || got.PublicURL != nil {
+		t.Fatalf("upload = private %v, row private %v url %v", m.Private, got.Private, got.PublicURL)
+	}
+	for _, f := range filesUnder(t, uploads) {
+		t.Errorf("public dir holds %s", f)
+	}
+	if n := len(filesUnder(t, priv)); n < 1+len(m.Variants) {
+		t.Errorf("private dir holds %d files", n)
+	}
+}
+
+// A flip that was superseded by the opposite flip must stop moving files.
+func TestSupersededFlipStopsMoving(t *testing.T) {
+	svc, repo, _, _ := newPrivateService(t)
+	bg := context.Background()
+	uploadInto(t, svc, "Gallery")
+	uploadInto(t, svc, "Gallery")
+	svc.repo = &hookRepo{privRepo: repo, afterMove: func() {
+		_ = repo.SetFolderPrivate(bg, "/Gallery", false, nil) // the owner flips back
+	}}
+
+	res, err := svc.SetFolderPrivate(bg, "Gallery", true, nil, time.Minute)
+	if err != nil || res.Moved != 1 {
+		t.Fatalf("res = %+v, err = %v; want the loop to stop after the flag changed", res, err)
+	}
+}

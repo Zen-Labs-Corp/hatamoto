@@ -386,6 +386,21 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 		return nil, err
 	}
 
+	// The folder may have turned private (or public) while the file was being
+	// stored. A flip lists the folder after setting the flag, so a row created
+	// after that listing is only seen here: move it to where the folder says.
+	if now, ferr := s.folderPrivate(ctx, folder); ferr == nil && now != private {
+		moved, merr := s.moveLocked(ctx, m.ID)
+		if merr != nil {
+			// Never leave the file where its folder does not want it.
+			if derr := s.Delete(context.WithoutCancel(ctx), m.ID); derr != nil {
+				s.logger.Warn("failed to remove an upload that could not be moved", slog.String("error", derr.Error()))
+			}
+			return nil, merr
+		}
+		m = moved
+	}
+
 	s.record(ctx, "media.uploaded", m.ID.String(), map[string]any{
 		"name": m.OriginalFilename, "mime": m.MimeType, "size": m.FileSize, "folder": m.Folder,
 	})
