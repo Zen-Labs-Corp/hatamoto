@@ -98,7 +98,9 @@ func TestRESTUploadStreamsLargeAV(t *testing.T) {
 	}
 	const small, large = 40 << 20, 96 << 20
 	a, b := alloc(small), alloc(large)
-	if b > a+8<<20 || b > 160<<20 {
+	// ParseMultipartForm keeps up to its 8 MiB argument (+10 MiB for fields) in memory and
+	// grows the buffer by doubling: about 34 MiB allocated, whatever the file size.
+	if b > a+8<<20 || b > 40<<20 {
 		t.Errorf("allocated %d bytes for %d and %d bytes for %d: the memory grows with the file", a, small, b, large)
 	}
 }

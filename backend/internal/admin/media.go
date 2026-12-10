@@ -636,7 +636,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, uploadBodyCap(ms.Config()))
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
 		a.fail(w, r, http.StatusRequestEntityTooLarge, "That upload is too large or was cut off. Try fewer or smaller files.")
 		return
 	}
@@ -1007,7 +1007,7 @@ func (a *Admin) handleMediaReplace(w http.ResponseWriter, r *http.Request) {
 	back := a.adminPath + "/media/" + m.ID.String()
 	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+(1<<20))
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
 		a.SetFlash(w, r, "error", "That upload is too large or was cut off. Try a smaller file.")
 		Redirect(w, r, back)
 		return

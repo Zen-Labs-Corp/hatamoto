@@ -39,7 +39,7 @@ func (s *Server) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 	_ = rc.SetReadDeadline(time.Now().Add(mediaUploadWindow))
 	_ = rc.SetWriteDeadline(time.Now().Add(mediaUploadWindow))
 	r.Body = http.MaxBytesReader(w, r.Body, int64(s.mediaService.Config().LargestMB())<<20+1<<20)
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
 		writeError(w, http.StatusBadRequest, "file too large or invalid form data")
 		return
 	}
