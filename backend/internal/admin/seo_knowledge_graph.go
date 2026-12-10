@@ -49,6 +49,20 @@ func orgSameAs(cfg *siteconfig.Config) []string {
 	return out
 }
 
+// orgTypeLabel names an organisation kind; empty or unknown names the default.
+func orgTypeLabel(v string) string {
+	label := ""
+	for _, o := range bizprofile.OrgTypes {
+		if o.Value == v {
+			return o.Label
+		}
+		if o.Value == bizprofile.DefaultOrgType {
+			label = o.Label
+		}
+	}
+	return label
+}
+
 // seoKGTable lists the organization details the graph is built from, each with
 // the page where it is edited. Nothing here is edited on this tab.
 func (a *Admin) seoKGTable(r *http.Request) ui.Table {
@@ -58,7 +72,14 @@ func (a *Admin) seoKGTable(r *http.Request) ui.Table {
 	}
 	general := a.url("settings", "general")
 	locales := a.url("settings", "locales", "business")
+	seoGeneral := a.url("settings", "seo", "general")
 
+	kind := orgTypeLabel("")
+	if a.deps.SEO != nil {
+		if set, err := a.deps.SEO.Get(r.Context()); err == nil {
+			kind = orgTypeLabel(set.OrgType)
+		}
+	}
 	var name, logo string
 	var profileLinks, localeCards int
 	if a.deps.Site != nil {
@@ -96,6 +117,7 @@ func (a *Admin) seoKGTable(r *http.Request) ui.Table {
 		edit      ui.Cell
 	}{
 		{"name", "Organization name", nameCell, link("General", general)},
+		{"kind", "Kind of organisation", ui.Cell{Text: kind}, link("SEO > General", seoGeneral)},
 		{"logo", "Logo", state(logo != ""), link("General", general)},
 		{"profiles", "Profile links (sameAs)", ui.Cell{Text: strconv.Itoa(profileLinks)}, link("Business details", locales)},
 		{"locales", "Locales with their own business details", ui.Cell{Text: strconv.Itoa(localeCards)}, link("Locales > Business details", locales)},
