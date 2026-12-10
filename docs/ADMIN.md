@@ -63,6 +63,16 @@ the no-JavaScript fallback), and, for owners, a **Spam protection** button to `<
 which keeps its own tabs. A form made from a template starts Paused. Media is one plain
 page with no secondary sidebar.
 
+**Private folders.** A media folder has a settings page (`<admin>/media/folder?name=`, owners only)
+with a **Private** switch. Files of a private folder are stored outside what `/media` serves, have
+no public address and are hidden from the picker, the REST media reads, sitemaps and exports.
+Turning the switch on for a folder that holds files first shows a confirm step with the number
+of files and the pages that use them; after it, the old `/media/` addresses answer 404. Turning
+it off moves the files back under new public addresses. A media item in a private folder shows
+"Private. No public address." in place of its address, and its preview goes through a short-lived
+signed link. A plugin needs `media.private` to share these files by link. Private folders are
+unavailable on object storage with an empty media prefix; the settings page says so.
+
 **Share tab.** `<admin>/forms/design/{id}/share` lists where the form is used (pages with the form
 element or a `[form slug="..."]` shortcode, with views, submissions and conversion per page over
 30 days; a theme part or block is named by its area, with no path), and gives the shortcode, the
