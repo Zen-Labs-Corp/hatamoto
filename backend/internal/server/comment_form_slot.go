@@ -137,6 +137,53 @@ func (c *commentSlot) fill(r *http.Request, body []byte) ([]byte, bool) {
 	return out, true
 }
 
+// liveFormFallback is the no-JS link of the served-mode placeholder: any query
+// string makes the page personal (never cached), so it renders the form inline.
+const liveFormFallback = "?cform=1#hm-comment-form"
+
+// shell returns body with every comment form replaced by a placeholder that the
+// hm-live.js loader fills from /-/comments/form/{id}, and the loader script once.
+// It depends only on body, so the same template always gives the same shell
+// (validators and stored variants stay consistent). It holds no token, no field
+// and no form: a token-less form would post and be silently dropped. It returns
+// false (body unchanged) when there is no marker or when any form's entity id
+// cannot be read; the caller then fills the form per request instead. The input
+// is never modified: it is the cached entry.
+func (c *commentSlot) shell(body []byte) ([]byte, bool) {
+	if c == nil || !bytes.Contains(body, []byte(render.CommentFormMarker)) {
+		return body, false
+	}
+	var (
+		out    = body
+		script bool
+	)
+	for {
+		start, end := commentFormSpan(out)
+		if start < 0 {
+			break
+		}
+		id, ok := commentSpanEntityID(out[start:end])
+		if !ok {
+			return body, false
+		}
+		// No id on the placeholder: the theme's wrapper already carries
+		// id="hm-comment-form" and the loader swaps that wrapper.
+		repl := `<div data-hm-live-form="` + commentFormLivePrefix + id + `"><p><a href="` + liveFormFallback + `" rel="nofollow">Leave a comment</a></p></div>`
+		if !script {
+			repl += `<script src="` + render.AssetPrefix + render.LiveScriptName + `" defer></script>`
+			script = true
+		}
+		next := make([]byte, 0, len(out)-(end-start)+len(repl))
+		next = append(next, out[:start]...)
+		next = append(next, repl...)
+		out = append(next, out[end:]...)
+	}
+	if bytes.Contains(out, []byte(render.CommentFormMarker)) {
+		return body, false // never ship a marked leftover
+	}
+	return out, true
+}
+
 // lockedState decides the three state lines and the body switch of a locked
 // form (render.CommentLockedPlaceholders): a signed-in visitor sees "Posting
 // as <name>" or, with no name on record, "Signed in on this browser"; anyone
