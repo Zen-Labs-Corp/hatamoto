@@ -198,3 +198,181 @@ func TestMediaSignPhaseDenied(t *testing.T) {
 		}
 	}
 }
+
+type bundleSink struct{ got []*media.Bundle }
+
+func (s *bundleSink) Create(_ context.Context, b *media.Bundle) error {
+	s.got = append(s.got, b)
+	return nil
+}
+
+func bundleArgs(ids []string, size string, ttl int) map[string]any {
+	return map[string]any{"ids": ids, "size": size, "ttl_s": ttl, "name": "photos.zip"}
+}
+
+func newBundleRig(t *testing.T, grants ...string) (*mediaRig, *bundleSink) {
+	t.Helper()
+	r := newMediaRig(t, grants...)
+	sink := &bundleSink{}
+	r.api.svc.MediaBundles = sink
+	return r, sink
+}
+
+func TestMediaBundleMints(t *testing.T) {
+	r, sink := newBundleRig(t, sdk.PermMediaPrivate)
+	ids := []string{r.privDoc.ID.String(), r.priv.ID.String()}
+	resp := r.call(t, sdk.FnMediaBundle, bundleArgs(ids, "original", 3600))
+	if !resp.OK {
+		t.Fatalf("bundle: %+v", resp.Error)
+	}
+	var out sdk.MediaBundle
+	if err := jsonx.UnmarshalPinned(resp.Result, &out); err != nil || len(out.Parts) != 1 {
+		t.Fatalf("result = %+v (%v)", out, err)
+	}
+	if len(sink.got) != 1 {
+		t.Fatalf("stored %d bundles", len(sink.got))
+	}
+	b := sink.got[0]
+	if b.Plugin != "a" || b.Size != "original" || b.Name != "photos.zip" || len(b.Parts) != 1 || len(b.Parts[0].Entries) != 2 {
+		t.Fatalf("stored bundle = %+v", b)
+	}
+	if out.Parts[0].Bytes != b.Parts[0].Bytes || out.Parts[0].Bytes < r.priv.FileSize+r.privDoc.FileSize {
+		t.Errorf("part bytes = %d, stored %d", out.Parts[0].Bytes, b.Parts[0].Bytes)
+	}
+	const prefix = "https://example.test" + pmlink.Prefix
+	if !strings.HasPrefix(out.Parts[0].URL, prefix) || strings.Contains(out.Parts[0].URL, ids[0]) {
+		t.Fatalf("url = %q", out.Parts[0].URL)
+	}
+	c, ok := pmlink.New(mediaLinkSecret).Verify(strings.TrimPrefix(out.Parts[0].URL, prefix), time.Now())
+	if !ok || c.Kind != pmlink.KindBundle || c.ID != b.ID || c.Part != 0 || !c.Exp.Equal(b.ExpiresAt) {
+		t.Errorf("token verifies to %+v %v", c, ok)
+	}
+	if len(r.audits) != 1 || r.audits[0] != "a media.bundle "+b.ID.String() {
+		t.Errorf("audits = %q", r.audits)
+	}
+}
+
+func TestMediaBundleSplitsIntoParts(t *testing.T) {
+	r, sink := newBundleRig(t, sdk.PermMediaPrivate)
+	old := media.MaxPartBytes
+	t.Cleanup(func() { media.MaxPartBytes = old })
+	one, err := media.PlanParts([]media.BundleEntry{{Name: "p.png", Size: 100}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	media.MaxPartBytes = one[0].Bytes + 10 // the larger file fills a part
+	resp := r.call(t, sdk.FnMediaBundle, bundleArgs([]string{r.privDoc.ID.String(), r.priv.ID.String()}, "original", 60))
+	if !resp.OK {
+		t.Fatalf("bundle: %+v", resp.Error)
+	}
+	var out sdk.MediaBundle
+	if err := jsonx.UnmarshalPinned(resp.Result, &out); err != nil || len(out.Parts) != 2 || len(sink.got[0].Parts) != 2 {
+		t.Fatalf("result = %+v (%v)", out, err)
+	}
+	if out.Parts[0].URL == out.Parts[1].URL {
+		t.Error("parts share one URL")
+	}
+}
+
+func TestMediaBundleRefusals(t *testing.T) {
+	r, sink := newBundleRig(t, sdk.PermMediaPrivate)
+	priv, doc, pub := r.priv.ID.String(), r.privDoc.ID.String(), r.pub.ID.String()
+	unknown := uuid.NewString()
+	many := make([]string, sdk.MaxMediaBundleIDs+1)
+	for i := range many {
+		many[i] = uuid.NewString()
+	}
+	named := func(name string) map[string]any {
+		a := bundleArgs([]string{priv}, "original", 60)
+		a["name"] = name
+		return a
+	}
+	for _, c := range []struct {
+		name string
+		args map[string]any
+		want string
+	}{
+		{"no ids", bundleArgs(nil, "original", 60), "ids"},
+		{"too many", bundleArgs(many, "original", 60), "ids"},
+		{"duplicate", bundleArgs([]string{priv, priv}, "original", 60), priv},
+		{"ttl low", bundleArgs([]string{priv}, "original", 59), "ttl_s"},
+		{"ttl high", bundleArgs([]string{priv}, "original", 86401), "ttl_s"},
+		{"bad size", bundleArgs([]string{priv}, "huge", 60), "size"},
+		{"unknown id", bundleArgs([]string{priv, unknown}, "original", 60), unknown},
+		{"public id", bundleArgs([]string{pub}, "original", 60), pub},
+		{"non-image copy", bundleArgs([]string{doc}, "medium", 60), doc},
+		{"no name", named(""), "name"},
+		{"slash in name", named("a/b.zip"), "name"},
+		{"quote in name", named(`a".zip`), "name"},
+	} {
+		resp := r.call(t, sdk.FnMediaBundle, c.args)
+		if resp.OK || resp.Error.Code != sdk.ErrInvalidArgument || !strings.Contains(resp.Error.Message, c.want) {
+			t.Errorf("%s: %+v, want invalid_argument naming %q", c.name, resp, c.want)
+		}
+	}
+	if len(sink.got) != 0 || len(r.audits) != 0 {
+		t.Errorf("a refused call stored %d bundles, %d audits", len(sink.got), len(r.audits))
+	}
+}
+
+func TestMediaBundleEntryTooLarge(t *testing.T) {
+	r, sink := newBundleRig(t, sdk.PermMediaPrivate)
+	old := media.MaxPartBytes
+	t.Cleanup(func() { media.MaxPartBytes = old })
+	media.MaxPartBytes = 150 // an archive of one entry weighs more
+	resp := r.call(t, sdk.FnMediaBundle, bundleArgs([]string{r.priv.ID.String()}, "original", 60))
+	if resp.OK || resp.Error.Code != sdk.ErrInvalidArgument || !strings.Contains(resp.Error.Message, r.priv.ID.String()) {
+		t.Fatalf("too large: %+v", resp)
+	}
+	if len(sink.got) != 0 {
+		t.Error("a bundle was stored")
+	}
+}
+
+func TestMediaBundleRateLimit(t *testing.T) {
+	r, _ := newBundleRig(t, sdk.PermMediaPrivate)
+	args := bundleArgs([]string{r.priv.ID.String()}, "original", 60)
+	for i := 1; i <= 60; i++ {
+		if resp := r.call(t, sdk.FnMediaBundle, args); !resp.OK {
+			t.Fatalf("mint %d: %+v", i, resp.Error)
+		}
+	}
+	if resp := r.call(t, sdk.FnMediaBundle, args); resp.OK || resp.Error.Code != sdk.ErrRateLimited {
+		t.Fatalf("mint 61: %+v, want rate_limited", resp)
+	}
+	// media.sign has no mint limit.
+	if resp := r.call(t, sdk.FnMediaSign, signArgs([]string{r.priv.ID.String()}, "original", 60)); !resp.OK {
+		t.Errorf("sign after bundle limit: %+v", resp.Error)
+	}
+}
+
+func TestMediaBundleGrantAndAvailability(t *testing.T) {
+	r, _ := newBundleRig(t, sdk.PermMediaRead)
+	args := bundleArgs([]string{r.priv.ID.String()}, "original", 60)
+	if resp := r.call(t, sdk.FnMediaBundle, args); resp.OK || resp.Error.Code != sdk.ErrCapabilityDenied || resp.Error.Capability != sdk.PermMediaPrivate {
+		t.Fatalf("no grant: %+v", resp)
+	}
+	r, _ = newBundleRig(t, sdk.PermMediaPrivate)
+	r.api.svc.MediaBundles = nil
+	if resp := r.call(t, sdk.FnMediaBundle, args); resp.OK || resp.Error.Code != sdk.ErrUnavailable {
+		t.Fatalf("no store: %+v", resp)
+	}
+}
+
+func TestMediaBundlePhaseDenied(t *testing.T) {
+	r, _ := newBundleRig(t, sdk.PermMediaPrivate)
+	in, err := jsonx.MarshalPinned(map[string]any{"fn": sdk.FnMediaBundle, "args": bundleArgs([]string{r.priv.ID.String()}, "original", 60)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range []string{sdk.RunPhaseFetch, sdk.RunPhaseTransform} {
+		ctx := WithRun(context.Background(), RunCtx{RunID: uuid.New(), Plugin: "a", Name: "x", Phase: phase})
+		var resp sdk.CallResponse
+		if err := jsonx.UnmarshalPinned(r.api.Call(ctx, "a", in), &resp); err != nil {
+			t.Fatal(err)
+		}
+		if resp.OK || resp.Error.Code != sdk.ErrPhaseDenied {
+			t.Errorf("%s phase: %+v, want phase_denied", phase, resp)
+		}
+	}
+}

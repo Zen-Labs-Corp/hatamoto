@@ -98,6 +98,8 @@ type Services struct {
 	FileLinkAudit func(ctx context.Context, plugin string, submission uuid.UUID, detail map[string]any)
 	// MediaLinks signs media.sign and media.bundle tokens; nil = unavailable (no server secret).
 	MediaLinks *pmlink.Signer
+	// MediaBundles stores media.bundle layouts; nil = unavailable.
+	MediaBundles MediaBundleStore
 	// MediaLinkAudit records a media.sign or media.bundle mint (action, target
 	// the first media id or the bundle id); nil = not recorded.
 	MediaLinkAudit func(ctx context.Context, plugin, action, target string, detail map[string]any)
@@ -170,6 +172,7 @@ type pluginLimits struct {
 	writes           *rate.Limiter // entities.* and comments.* writes, one budget
 	reads            *rate.Limiter // comments.by_author and comments.subtree, one budget
 	links            *mintWindow   // forms.file_link mints
+	bundles          *mintWindow   // media.bundle mints
 
 	// Guarded by API.mu.
 	quota int   // mail.send recipients per hour the mail limiter was built for
@@ -218,7 +221,8 @@ func (a *API) limitsLocked(plugin string) *pluginLimits {
 			// 30 comment reads per second (1,800 per minute), burst 60; fixed, not owner-tunable.
 			reads: rate.NewLimiter(30, 60),
 			// 60 mints per minute; fixed.
-			links: &mintWindow{},
+			links:   &mintWindow{},
+			bundles: &mintWindow{},
 		}
 		a.limiters[plugin] = l
 	}
@@ -477,6 +481,7 @@ var hostFns = map[string]hostFn{
 	sdk.FnFormsSubmissions:     {perm: sdk.PermFormsRead, run: fnFormsSubmissions},
 	sdk.FnFormsFileLink:        {perm: sdk.PermFormsFilesLink, run: fnFormsFileLink},
 	sdk.FnMediaSign:            {perm: sdk.PermMediaPrivate, run: fnMediaSign},
+	sdk.FnMediaBundle:          {perm: sdk.PermMediaPrivate, run: fnMediaBundle},
 
 	// SDK 0.27 functions (entities.* writes live in hostapi_entitywrite.go, comments.* in hostapi_comments.go).
 	sdk.FnEntitiesCreate:    {perm: sdk.PermEntitiesWriteOwn, run: fnEntitiesCreate},

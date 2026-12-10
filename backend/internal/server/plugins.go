@@ -17,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/formlink"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/pluginkey"
@@ -124,6 +125,7 @@ func (s *Server) setupPlugins() {
 	cfg.Services.MediaLinkAudit = s.pluginMediaLinkAudit
 	if s.db != nil {
 		cfg.Services.Groups = entity.NewGroupStore(s.db.Pool())
+		cfg.Services.MediaBundles = media.NewBundleStore(s.db) // media.bundle
 	}
 	if s.emailService != nil {
 		cfg.Services.Mail = s.emailService

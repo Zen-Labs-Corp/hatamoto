@@ -100,6 +100,7 @@ var fnPhases = map[string]phaseSet{
 	sdk.FnFormsSubmissions: phNone,
 	sdk.FnFormsFileLink:    phNone,
 	sdk.FnMediaSign:        phNone,
+	sdk.FnMediaBundle:      phNone,
 
 	// SDK 0.29: account identity is a live-request matter, never a run's.
 	sdk.FnCommentsIdentityEnsure: phNone, sdk.FnCommentsIdentityRevoke: phNone,

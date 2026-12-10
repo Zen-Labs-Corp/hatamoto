@@ -119,3 +119,68 @@ func fnMediaSign(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (a
 	}
 	return links, nil
 }
+
+// MediaBundleStore persists the layout behind a media.bundle link;
+// *media.BundleStore implements it.
+type MediaBundleStore interface {
+	Create(ctx context.Context, b *media.Bundle) error
+}
+
+// fnMediaBundle plans the files of private folders into store-only ZIP parts
+// of at most 4 GiB and returns one expiring link per part. Order: strict
+// arguments, the items and the plan, then the per-plugin limiter, so an
+// invalid call spends no token.
+func fnMediaBundle(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
+	args, err := decodeArgs[sdk.MediaBundleArgs](raw)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := checkMediaLinkArgs(sdk.FnMediaBundle, args.IDs, sdk.MaxMediaBundleIDs, args.Size, args.TTLSeconds)
+	if err != nil {
+		return nil, err
+	}
+	if !pmlink.ValidFilename(args.Name) {
+		return nil, invalid("media.bundle: name must be a plain file name of 1 to %d characters", sdk.MaxMediaLinkFilename)
+	}
+	if a.svc.Media == nil || a.svc.MediaLinks == nil || a.svc.MediaBundles == nil {
+		return nil, unavailable(sdk.FnMediaBundle)
+	}
+	items, err := a.privateMediaItems(ctx, sdk.FnMediaBundle, ids, args.Size)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := a.svc.Media.BundleEntries(ctx, items, args.Size)
+	if err != nil {
+		return nil, unavailable("private media storage")
+	}
+	parts, err := media.PlanParts(entries)
+	var tooLarge *media.TooLargeError
+	if errors.As(err, &tooLarge) {
+		return nil, invalid("media.bundle: %s is too large for one part of at most %d bytes", tooLarge.ID, media.MaxPartBytes)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !a.limits(e.plugin).bundles.Allow() {
+		return nil, herr(sdk.ErrRateLimited, "media.bundle: at most 60 bundles per minute")
+	}
+	exp := time.Now().Add(time.Duration(args.TTLSeconds) * time.Second).UTC().Truncate(time.Second)
+	b := &media.Bundle{ID: uuid.New(), Plugin: e.plugin, Size: args.Size, Name: args.Name, Parts: parts, ExpiresAt: exp}
+	if err := a.svc.MediaBundles.Create(ctx, b); err != nil {
+		return nil, err
+	}
+	out := sdk.MediaBundle{Parts: make([]sdk.MediaBundlePart, len(parts))}
+	for i, p := range parts {
+		tok, err := a.svc.MediaLinks.Sign(pmlink.Claims{Kind: pmlink.KindBundle, ID: b.ID, Exp: exp,
+			Size: args.Size, Part: uint16(i), Filename: args.Name})
+		if err != nil {
+			return nil, invalid("media.bundle: %v", err)
+		}
+		out.Parts[i] = sdk.MediaBundlePart{URL: a.mediaLinkURL(ctx, tok), Bytes: p.Bytes}
+	}
+	if a.svc.MediaLinkAudit != nil {
+		a.svc.MediaLinkAudit(ctx, e.plugin, pmlink.ActionBundle, b.ID.String(),
+			map[string]any{"count": len(ids), "parts": len(parts), "size": args.Size, "ttl_s": args.TTLSeconds})
+	}
+	return out, nil
+}

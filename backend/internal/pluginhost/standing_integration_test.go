@@ -258,6 +258,7 @@ func TestNoRunStartHostFunction(t *testing.T) {
 		"kv.set",
 		"log",
 		"mail.send",
+		"media.bundle",
 		"media.get",
 		"media.import_url",
 		"media.list",
