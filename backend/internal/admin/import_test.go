@@ -223,7 +223,10 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	redirRes := *redirDone.Result
 	redirRes.RunNumber = 3
 	redirRes.RedirectRules = &wpimport.RedirectRulesResult{Added: 42, Updated: 3, Unchanged: 120,
-		ByOrigin: map[string]int{"Redirection file": 165, wpimport.OriginOldSite: 3},
+		ByOrigin:     map[string]int{"Redirection file": 165, wpimport.OriginOldSite: 3},
+		External:     []wpimport.RedirectTarget{{Source: "/shop", Target: "https://shop.example.org/"}, {Source: "/docs", Target: "https://docs.example.net/start"}},
+		OverLimit:    1240,
+		UnknownShape: map[string]int{wpimport.OriginRankMath: 3},
 		Skipped: []wpimport.RedirectSkip{{Source: "^/blog/(.*)$", Reason: "regex rule"}, {Source: "/gone", Reason: "410 action"},
 			{Source: "/search", Reason: "query match"}, {Source: "/contact-us", Reason: wpimport.KeptOwner}, {Source: "/old", Reason: wpimport.KeptOwner}},
 		KeptDrafts: []wpimport.KeptDraft{{Path: "/old-services", Target: "/services", EntityID: uuid.MustParse("00000000-0000-4000-8000-0000000000d1")}},
