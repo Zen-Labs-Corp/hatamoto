@@ -149,6 +149,30 @@ func TestSetupKitApplyFinishesSetup(t *testing.T) {
 	}
 }
 
+// The Look step's untouched picker default must not reach the stored site config on the kit path:
+// a stored colour would override the kit theme's own accent with an inline token.
+func TestSetupKitPathKeepsThemeColour(t *testing.T) {
+	t.Parallel()
+
+	f := kitsFixture()
+	f.result = &kit.Result{Created: map[string]int{"themes": 1}}
+	g := newSetupKitRig(t, f)
+	g.a.deps.Growth.Packages = &fakePackages{themes: []ThemeInfo{{Name: "default", Builtin: true, Active: true}}}
+	if rec := g.do("POST", "/admin/setup/theme", "owner-token", url.Values{"colour": {"#0060df"}}, nil); rec.Code != 303 {
+		t.Fatalf("look step = %d", rec.Code)
+	}
+	if rec := g.do("POST", "/admin/setup/content", "owner-token", url.Values{"content": {"kit"}}, nil); rec.Code != 303 {
+		t.Fatalf("content step = %d", rec.Code)
+	}
+	rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/done" {
+		t.Fatalf("kit apply = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if got := g.site.cfg.PrimaryColor; got != "" {
+		t.Fatalf("primary_color = %q, want empty so the kit theme's own accent applies", got)
+	}
+}
+
 func TestSetupKitFailedApplyLeavesSetupOpen(t *testing.T) {
 	t.Parallel()
 

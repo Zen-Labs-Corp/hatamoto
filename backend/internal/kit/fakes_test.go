@@ -98,6 +98,9 @@ type fake struct {
 	homeID      uuid.UUID // the page the site serves at "/"
 	activated   []string
 	installErr  error
+	// fetchErr fails Fetch; fetches and registryCalls count the reads.
+	fetchErr               error
+	fetches, registryCalls int
 
 	schemas map[string]*schemaRec
 	pages   map[string]*entity.Entity // schema/slug
@@ -159,9 +162,14 @@ func (f *fake) deps() Deps {
 // Packages
 
 func (f *fake) Registry(context.Context) (*packages.Index, error) {
+	f.registryCalls++
 	return &packages.Index{Packages: f.registry}, nil
 }
 func (f *fake) Fetch(_ context.Context, kind packages.Kind, name string) ([]byte, error) {
+	f.fetches++
+	if f.fetchErr != nil {
+		return nil, f.fetchErr
+	}
 	raw, ok := f.blobs[string(kind)+"/"+name]
 	if !ok {
 		return nil, packages.ErrNotListed

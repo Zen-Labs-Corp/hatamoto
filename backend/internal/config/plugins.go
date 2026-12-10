@@ -25,6 +25,10 @@ type PluginConfig struct {
 	// http.fetch requests one plugin may make per minute (0: the built-in
 	// default of 600).
 	FetchPerMinute int
+	// RotateCredentials is set by the serve command only (no environment
+	// variable): plugin loads and grant changes then rotate the plugin
+	// database passwords. Any other process that builds a server reuses them.
+	RotateCredentials bool
 }
 
 // DefaultDataDir is HATAMOTO_DATA when unset: the server's writable state

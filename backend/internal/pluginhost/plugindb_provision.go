@@ -108,6 +108,12 @@ func (d *PluginDB) Reprovision(ctx context.Context, plugin string) error {
 	return d.provision(ctx, plugin, true)
 }
 
+// prepare provisions plugin for a load or a grant change: it rotates the
+// password unless KeepCredentials is set.
+func (d *PluginDB) prepare(ctx context.Context, plugin string) error {
+	return d.provision(ctx, plugin, !d.KeepCredentials)
+}
+
 func (d *PluginDB) provision(ctx context.Context, plugin string, rotate bool) error {
 	old, err := d.swapState(ctx, plugin, rotate)
 	if old != nil && old.pool != nil {

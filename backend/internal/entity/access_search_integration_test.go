@@ -54,6 +54,7 @@ func TestAccessTeaser_SearchParity(t *testing.T) {
 		{"twocuts", tiers, `<p>%[1]s</p><hr class="hm-cut"><p>%[2]s</p><hr class="hm-cut"><p>x</p>`, true},
 		{"nocut", members, `<p>%[1]s %[2]s</p>`, false},
 		{"malformed", `"vip"`, `<p>%[1]s</p><hr class="hm-cut"><p>%[2]s</p>`, true},
+		{"short-nocut", members, `<p>%[1]s %[2]s ` + strings.Repeat("w ", 28) + `</p>`, false},
 		{"malformed-nocut", `{"level":42}`, `<p>%[1]s %[2]s</p>`, false},
 		{"paid", `{"level":"paid"}`, `<p>%[1]s</p><hr class="hm-cut"><p>%[2]s</p>`, true},
 		{"public", `{"level":"public"}`, `<p>%[1]s</p><hr class="hm-cut"><p>%[2]s</p>`, false},

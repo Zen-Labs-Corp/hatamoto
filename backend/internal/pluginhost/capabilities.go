@@ -210,7 +210,7 @@ func (r *Runtime) prepareData(ctx context.Context, m sdk.Manifest, a Assets) str
 	if r.caps.db == nil || !(g.Has(m.Name, sdk.PermKV) || g.Has(m.Name, sdk.PermDB)) {
 		return ""
 	}
-	if err := r.caps.db.Reprovision(ctx, m.Name); err != nil {
+	if err := r.caps.db.prepare(ctx, m.Name); err != nil {
 		r.log.Error("plugin data not provisioned", slog.String("plugin", m.Name), slog.Any("error", err))
 		return err.Error()
 	}

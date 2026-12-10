@@ -142,8 +142,21 @@ func TestTeaserHTML(t *testing.T) {
 	if want := "<p>" + strings.Join(words[:TeaserWords], " ") + "</p>"; got != want {
 		t.Errorf("fallback: %q", got)
 	}
-	if got := TeaserHTML(map[string]any{}); got != "<p></p>" {
+	if got := TeaserHTML(map[string]any{}); got != "" {
 		t.Errorf("empty: %q", got)
+	}
+	// Without an excerpt, a teaser covering >= 80% of the body is omitted.
+	for _, n := range []int{1, 30, 68} {
+		if got := TeaserHTML(map[string]any{"content": "<p>" + strings.Join(words[:n], " ") + "</p>"}); got != "" {
+			t.Errorf("%d words: %q, want no teaser", n, got)
+		}
+	}
+	if got := TeaserHTML(map[string]any{"content": "<p>" + strings.Repeat("w ", 69) + "</p>"}); got != "<p>"+strings.Join(words[:TeaserWords], " ")+"</p>" {
+		t.Errorf("69 words: %q, want the %d-word teaser", got, TeaserWords)
+	}
+	// An excerpt is the author's choice, even when it is as long as the body.
+	if got := TeaserHTML(map[string]any{"content": "<p>short body</p>", "excerpt": "short body"}); got != "<p>short body</p>" {
+		t.Errorf("short body with excerpt: %q", got)
 	}
 }
 
@@ -171,6 +184,20 @@ func TestTeaserAttributes(t *testing.T) {
 	// Unknown access fails closed.
 	if out := string(TeaserAttributes(jsontext.Value(`{"access":7,"body":"secret"}`))); strings.Contains(out, "secret") {
 		t.Errorf("unknown access leaked: %s", out)
+	}
+}
+
+func TestTeaserAttributesShortBodyHasNoTeaser(t *testing.T) {
+	body := strings.TrimSpace(strings.Repeat("secretword ", 30))
+	gated := jsontext.Value(`{"access":"members","title":"T","content":"<p>` + body + `</p>"}`)
+	out := string(TeaserAttributes(gated))
+	if strings.Contains(out, "secretword") {
+		t.Errorf("body leaked: %s", out)
+	}
+	for _, want := range []string{`"content":""`, `"title":"T"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s: %s", want, out)
+		}
 	}
 }
 
