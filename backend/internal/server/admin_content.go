@@ -184,10 +184,14 @@ func (s *Server) activeThemeTitle() string {
 	return strings.Join(words, " ")
 }
 
-// adminPrivateMediaLink is a 5-minute /-/pm/ address of a private file, for
-// the admin's previews and downloads.
+// adminPrivateMediaLinkTTL is how long an admin page's private file links last:
+// long enough for a library page left open while images load as it is scrolled.
+const adminPrivateMediaLinkTTL = time.Hour
+
+// adminPrivateMediaLink is a /-/pm/ address of a private file for the admin's
+// previews and downloads.
 func (s *Server) adminPrivateMediaLink(id uuid.UUID, size string, download bool) (string, error) {
-	tok, err := s.pmSigner.Sign(pmlink.Claims{Kind: pmlink.KindFile, ID: id, Size: size, Download: download, Exp: time.Now().Add(5 * time.Minute).Truncate(time.Second)})
+	tok, err := s.pmSigner.Sign(pmlink.Claims{Kind: pmlink.KindFile, ID: id, Size: size, Download: download, Exp: time.Now().Add(adminPrivateMediaLinkTTL).Truncate(time.Second)})
 	if err != nil {
 		return "", err
 	}

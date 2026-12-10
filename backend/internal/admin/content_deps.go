@@ -194,7 +194,7 @@ type ContentDeps struct {
 	TermGroups TermGrouper
 	Terms      TermStore
 	Media      MediaStore
-	// PrivateMediaLink is a 5-minute /-/pm/ address of a private file, for
+	// PrivateMediaLink is a short-lived /-/pm/ address of a private file, for
 	// previews and downloads in the admin. Nil hides those previews.
 	PrivateMediaLink func(id uuid.UUID, size string, download bool) (string, error)
 	Authors          AuthorStore

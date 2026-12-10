@@ -8,8 +8,9 @@ import (
 	"hatamoto.dev/core/internal/media"
 )
 
-// privateFileURL is where the admin reads a private file: the file route, which
-// answers with a short-lived link. There is no second serving path.
+// privateFileURL is where the admin opens or downloads a private file: the file
+// route, which answers a navigation with a short-lived link. There is no second
+// serving path.
 func (a *Admin) privateFileURL(m *media.Media, size string, download bool) string {
 	q := url.Values{"size": {size}}
 	if download {
@@ -18,8 +19,25 @@ func (a *Admin) privateFileURL(m *media.Media, size string, download bool) strin
 	return a.adminPath + "/media/" + m.ID.String() + "/file?" + q.Encode()
 }
 
+// privateEmbedURL is a short-lived signed address of a private file for an
+// <img src>. A browser asks for an image without the admin's navigation or
+// token headers, so the file route cannot serve it: the page embeds the signed
+// link itself. "" when links cannot be signed.
+func (a *Admin) privateEmbedURL(m *media.Media, size string) string {
+	link := a.deps.Content.PrivateMediaLink
+	if link == nil {
+		return ""
+	}
+	u, err := link(m.ID, size, false)
+	if err != nil {
+		a.logger().Error("private media link failed", "err", err)
+		return ""
+	}
+	return u
+}
+
 // handleMediaFile sends the signed-in reader to the bytes of a file: a private
-// file goes to a 5-minute /-/pm/ link, a public one to its public address.
+// file goes to a short-lived /-/pm/ link, a public one to its public address.
 func (a *Admin) handleMediaFile(w http.ResponseWriter, r *http.Request) {
 	m, ok := a.loadMedia(w, r)
 	if !ok {

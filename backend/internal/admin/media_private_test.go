@@ -87,5 +87,5 @@ func TestMediaLibraryShowsPrivateFilesThroughTheFileRoute(t *testing.T) {
 	c, _ := privateRig(t)
 
 	body := c.get(t, "owner-token", "/admin/media", "")
-	has(t, body, "secret.png", "/admin/media/"+fid(60).String()+"/file?size=thumbnail")
+	has(t, body, "secret.png", `src="/-/pm/signed-token"`)
 }

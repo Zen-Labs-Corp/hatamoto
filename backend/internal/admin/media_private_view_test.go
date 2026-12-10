@@ -12,7 +12,7 @@ func TestMediaDetailOfAPrivateFileHasNoPublicAddress(t *testing.T) {
 
 	body := c.get(t, "owner-token", "/admin/media/"+fid(60).String(), "")
 	file := "/admin/media/" + fid(60).String() + "/file"
-	has(t, body, "Private. No public address.", file+"?size=medium", file+"?download=1&amp;size=original", "The file stays private.")
+	has(t, body, "Private. No public address.", `src="/-/pm/signed-token"`, file+"?download=1&amp;size=original", "The file stays private.")
 	lacks(t, body, `"/media/`, "Copy address", `id="file-address"`, "The address stays the same")
 }
 

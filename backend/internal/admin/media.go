@@ -71,7 +71,7 @@ func (a *Admin) mediaThumb(m *media.Media) string {
 		if !m.IsImage() {
 			return ""
 		}
-		return a.privateFileURL(m, "thumbnail", false)
+		return a.privateEmbedURL(m, "thumbnail")
 	}
 	for _, v := range m.Variants {
 		if v.Size == "thumbnail" || v.Size == "medium" {
@@ -810,7 +810,7 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 	d.PreviewURL, d.OpenURL, d.DownloadURL = d.URL, d.URL, d.URL
 	if m.Private {
 		d.Private, d.URL = true, ""
-		d.PreviewURL, d.OpenURL, d.DownloadURL = a.privateFileURL(m, "medium", false), a.privateFileURL(m, "original", false), a.privateFileURL(m, "original", true)
+		d.PreviewURL, d.OpenURL, d.DownloadURL = a.privateEmbedURL(m, "medium"), a.privateFileURL(m, "original", false), a.privateFileURL(m, "original", true)
 		d.Variants = nil
 		for _, v := range m.Variants {
 			if v.Format == "" {
