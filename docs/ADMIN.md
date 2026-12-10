@@ -287,7 +287,7 @@ handler tests run on in-memory fakes; the real services are exercised by
   SEO panel and the type's own fields through schemaform with the prefix
   `attr.`. SEO values live in the attributes (`meta_title`, `meta_description`,
   `canonical_url`, `og_image`, `og_title`, `og_description`, `no_index`, `meta_title_exact`), the keys the public site reads, and
-  are removed from the schemaform output so a field is not shown twice. On the SEO tab the switch "Use this title exactly as written" stores `meta_title_exact`: the page title is printed as typed, without the site name added (it needs an SEO title, and is removed when the title is empty).
+  are removed from the schemaform output so a field is not shown twice. On the SEO tab the switch "Use this title exactly as written" stores `meta_title_exact`: the page title is printed as typed, without the site name added (it needs an SEO title: saving with the switch on and no SEO title shows a field error and saves nothing).
   Structural buttons (`_add.`, `_move.`, `_remove.`) re-render without saving.
   Scheduling is `entity.Service.ScheduleEntity` (status `scheduled`,
   `published_at` set; `worker.PublishWorker` publishes it when due).

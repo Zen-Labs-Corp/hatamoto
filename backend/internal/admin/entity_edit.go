@@ -525,6 +525,14 @@ func (s seoForm) schemaErrors(errs map[string]string) {
 	}
 }
 
+// titleExactErrors refuses the exact-title switch without an SEO title, which
+// merge would otherwise drop without a word.
+func (s seoForm) titleExactErrors(errs map[string]string) {
+	if s.TitleExact && strings.TrimSpace(s.Title) == "" {
+		errs["seo_title_exact"] = `"Use this title exactly" needs an SEO title; it was not saved.`
+	}
+}
+
 // merge writes the SEO panel into attrs, dropping empty values.
 func (s seoForm) merge(m map[string]any) {
 	set := func(k, v string) {
@@ -820,7 +828,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 		f.Ownership = a.ownershipPanel(r, e)
 		f.Comments = a.commentsPanel(r, f.ID)
 	}
-	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"status", "Status"}, {"locale", "Locale"}, {"schedule", "Publish date"}, {"parent", "Parent"}, {"new_term_name", "New term"}, {"seo_title", "SEO title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}, {"seo_og_title", "Social title"}, {"seo_og_description", "Social description"}, {"seo_schema_type", "Schema type"}, {"seo_custom_jsonld", "Custom JSON-LD"}, {"seo_jsonld_webpage", "WebPage"}, {"seo_jsonld_breadcrumb", "BreadcrumbList"}, {"seo_max_snippet", "Max snippet"}, {"seo_max_image_preview", "Max image preview"}} {
+	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"status", "Status"}, {"locale", "Locale"}, {"schedule", "Publish date"}, {"parent", "Parent"}, {"new_term_name", "New term"}, {"seo_title", "SEO title"}, {"seo_title_exact", "Exact title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}, {"seo_og_title", "Social title"}, {"seo_og_description", "Social description"}, {"seo_schema_type", "Schema type"}, {"seo_custom_jsonld", "Custom JSON-LD"}, {"seo_jsonld_webpage", "WebPage"}, {"seo_jsonld_breadcrumb", "BreadcrumbList"}, {"seo_max_snippet", "Max snippet"}, {"seo_max_image_preview", "Max image preview"}} {
 		if m := f.Errors[k.id]; m != "" {
 			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
 		}
@@ -1095,6 +1103,7 @@ func (a *Admin) validateEntityForm(r *http.Request, p *posted, sc *entity.Entity
 		f.Errors["seo_canonical"] = "Use a full address starting with https:// or a path starting with /"
 	}
 	f.SEO.schemaErrors(f.Errors)
+	f.SEO.titleExactErrors(f.Errors)
 	f.SEO.robotsErrors(f.Errors)
 	f.SEO.crumbErrors(f.Errors, p.picked, p.termsSet)
 	if raw, err := jsonx.Marshal(p.attrs); err == nil {
