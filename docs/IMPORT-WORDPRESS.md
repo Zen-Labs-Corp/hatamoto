@@ -88,7 +88,7 @@ sitemap), the permalink structure and whether it becomes a Hatamoto URL pattern,
 (Yoast, Rank Math, SEOPress, All in One SEO), page builders (Elementor, Divi, WPBakery, Avada, Beaver
 Builder, Bricks), forms (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable), ACF field groups, multilingual
 plugins (WPML, Polylang: every language is imported and tagged where the source says which, and the report counts the items per language), the
-other plugins found (listed as unsupported), the shortcodes converted to HTML (WPBakery headings, buttons, images, ...)
+other plugins found (listed as unsupported), the shortcodes converted to HTML (WPBakery headings, buttons and images, Divi modules, `[caption]` and `[embed]`)
 apart from the shortcodes removed from a body (in the JSON report `shortcodes` is the removed ones and
 `shortcodes_converted` the converted ones), and **expected fidelity**:
 the share of items that import without loss, with each medium or low item and why. A WPBakery item whose only
