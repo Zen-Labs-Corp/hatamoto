@@ -395,15 +395,11 @@ func (a *Admin) readLaunchState(ctx context.Context) launchState {
 	return s
 }
 
-// launchGroup is the items of one group, in display order.
-type launchGroup struct {
-	Name  string
-	Items []launchItem
-}
-
-// launchCard is the model of the Overview's launch checklist card.
+// launchCard is the model of the Overview's launch checklist card: a short
+// card that lists only the open items, those that need attention first. Done
+// items only count towards the progress bar.
 type launchCard struct {
-	Groups   []launchGroup
+	Open     []launchItem
 	Progress ui.Progress
 	HideHref string // the POST that hides the card; empty when the site store is not wired
 }
@@ -431,18 +427,18 @@ func (a *Admin) dashLaunch(ctx context.Context) (dashResult, error) {
 	if total == 0 || done == total {
 		return dashResult{}, nil
 	}
-	card := &launchCard{Progress: ui.Progress{Label: "Launch checklist progress", Value: fmt.Sprintf("%d of %d", done, total),
+	card := &launchCard{Progress: ui.Progress{Label: "Launch checklist progress", Value: fmt.Sprintf("%d of %d done", done, total),
 		Pct: float64(done) / float64(total) * 100, Kind: "info", Thin: true}}
 	if a.deps.Site != nil {
 		card.HideHref = a.adminPath + launchHidePath
 	}
-	for _, it := range items {
-		if n := len(card.Groups); n == 0 || card.Groups[n-1].Name != it.Group {
-			card.Groups = append(card.Groups, launchGroup{Name: it.Group})
+	for _, state := range []string{launchWarn, launchTodo} {
+		for _, it := range items {
+			if it.State == state {
+				card.Open = append(card.Open, it)
+			}
 		}
-		g := &card.Groups[len(card.Groups)-1]
-		g.Items = append(g.Items, it)
 	}
-	return dashResult{Sec: &dashSection{ID: "dash-launch", Title: "Launch checklist", Description: "Finish these before you share the site.",
+	return dashResult{Sec: &dashSection{ID: "dash-launch", Title: "Launch checklist", Description: "Left to do before you share the site. Items tick off by themselves.",
 		State: dashOK, Launch: card}}, nil
 }

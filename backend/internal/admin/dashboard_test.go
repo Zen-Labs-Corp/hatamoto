@@ -892,13 +892,22 @@ func TestDashboardLaunchChecklist(t *testing.T) {
 
 	g, home := launchRig(t, newFakeSite("Acme Site"), false)
 	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{`id="dash-launch"`, `role="progressbar"`, "Make it yours", "Run it properly", "Hide checklist", `action="/admin/launch-checklist/hide"`} {
+	for _, want := range []string{`id="dash-launch"`, `role="progressbar"`, "Hide checklist", `action="/admin/launch-checklist/hide"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner page lacks %q", want)
 		}
 	}
-	if strings.Index(body, `id="dash-launch"`) > strings.Index(body, "hm-dash__kpis") {
-		t.Error("the launch card is above the KPI row")
+	for _, gone := range []string{"Make it yours", "Run it properly"} {
+		if strings.Contains(body, gone) {
+			t.Errorf("the compact checklist still shows %q (group headings and done items are left out)", gone)
+		}
+	}
+	launch, kpis := strings.Index(body, `id="dash-launch"`), strings.Index(body, "hm-dash__kpis")
+	if launch < kpis {
+		t.Error("the launch card is above the KPI row, want it at the top of the left column")
+	}
+	if csp := strings.Index(body, `id="dash-csp"`); csp >= 0 && csp < launch {
+		t.Error("the launch card is below the page protection card")
 	}
 
 	editor := g.do("GET", "/admin", "editor-token", nil, nil).Body.String()

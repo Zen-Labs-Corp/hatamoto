@@ -101,14 +101,13 @@ type dashView struct {
 	Sections []*dashSection
 }
 
-// Top is the full-width card above the KPI row: the launch checklist.
-func (v *dashView) Top() []*dashSection { return v.pick("dash-launch") }
-
 // Left and Right are the two independent columns of the card grid, each in
-// display order: the page protection prompt, Site health and Activity on the left, the analytics and
-// content cards on the right. A column with no card is not rendered, so an
+// display order: the launch checklist, the page protection prompt, Site health and Activity on the
+// left, the analytics and content cards on the right. A column with no card is not rendered, so an
 // editor (no health, no activity) gets one full-width column.
-func (v *dashView) Left() []*dashSection { return v.pick("dash-csp", "dash-health", "dash-activity") }
+func (v *dashView) Left() []*dashSection {
+	return v.pick("dash-launch", "dash-csp", "dash-health", "dash-activity")
+}
 
 func (v *dashView) Right() []*dashSection {
 	return v.pick("dash-pages", "dash-submissions", "dash-comments", "dash-missing")
