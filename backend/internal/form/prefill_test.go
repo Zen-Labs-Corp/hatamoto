@@ -69,7 +69,8 @@ func TestPrefillValue(t *testing.T) {
 		{"hidden", FormField{Type: FieldTypeHidden}, "x", "", false},
 		{"heading", FormField{Type: FieldTypeHeading}, "x", "", false},
 		{"blank", FormField{Type: FieldTypeText}, "   ", "", false},
-		{"capped before validation", FormField{Type: FieldTypeText, Validation: &FieldValidation{MaxLength: &[]int{500}[0]}}, strings.Repeat("a", 600), strings.Repeat("a", 500), true},
+		{"over the cap is dropped, not cut", FormField{Type: FieldTypeText}, strings.Repeat("a", 600), "", false},
+		{"at the cap is kept", FormField{Type: FieldTypeText}, strings.Repeat("a", 500), strings.Repeat("a", 500), true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -30,7 +30,8 @@ func CanPrefill(f FormField) bool {
 }
 
 // PrefillValue returns the value to show in the field for the raw query value,
-// or false when the field would refuse it. A single checkbox is ticked by
+// or false when the field would refuse it or the value is over
+// maxHiddenValueRunes (dropped, never cut). A single checkbox is ticked by
 // 1, true, yes or on and then shows "true".
 func PrefillValue(f FormField, raw string) (string, bool) {
 	if !CanPrefill(f) {
@@ -38,7 +39,7 @@ func PrefillValue(f FormField, raw string) (string, bool) {
 	}
 	raw = strings.TrimSpace(raw)
 	if utf8.RuneCountInString(raw) > maxHiddenValueRunes {
-		raw = string([]rune(raw)[:maxHiddenValueRunes])
+		return "", false
 	}
 	if raw == "" {
 		return "", false
