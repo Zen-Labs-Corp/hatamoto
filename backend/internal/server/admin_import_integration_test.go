@@ -338,9 +338,13 @@ func TestWordPressWizardImport_Integration(t *testing.T) {
 	if n := count(`SELECT count(*) FROM hatamoto_redirects`); n > 0 && !strings.Contains(report, "301 to ") {
 		t.Errorf("%d redirects exist but the report lists none", n)
 	}
-	// The site serves what was imported (patterns and caches were refreshed).
-	if rec := send(t, srv, "", "GET", "/services/seo/local", nil, "", "", &seenMu, &bodies); rec.Code != 200 {
-		t.Errorf("/services/seo/local on the new site: %d", rec.Code)
+	// The site serves what was imported (patterns and caches were refreshed). The WordPress
+	// permalinks end in /, so the import turned the trailing slash on.
+	if rec := send(t, srv, "", "GET", "/services/seo/local/", nil, "", "", &seenMu, &bodies); rec.Code != 200 {
+		t.Errorf("/services/seo/local/ on the new site: %d", rec.Code)
+	}
+	if rec := send(t, srv, "", "GET", "/services/seo/local", nil, "", "", &seenMu, &bodies); rec.Code != 301 || rec.Header().Get("Location") != "/services/seo/local/" {
+		t.Errorf("/services/seo/local on the new site: %d %s, want 301 to the slash form", rec.Code, rec.Header().Get("Location"))
 	}
 
 	// ---- audit log of the run
