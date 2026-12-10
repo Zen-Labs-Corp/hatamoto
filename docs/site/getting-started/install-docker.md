@@ -45,8 +45,6 @@ In this guide you write one compose file and start Hatamoto and its database wit
          interval: 5s
          timeout: 5s
          retries: 10
-       ports:
-         - "127.0.0.1:5432:5432"
 
      hatamoto:
        image: ghcr.io/zen-labs-corp/hatamoto:v1.5.1
@@ -76,9 +74,9 @@ In this guide you write one compose file and start Hatamoto and its database wit
      data:
    ```
 
-   Pin a version such as `v1.5.1` rather than `latest`: the site then changes only when you edit this line. The image carries `pg_dump` 16 for the backup before an update, so keep `postgres:16`.
+   Use a version such as `v1.5.1` rather than `latest`. The tag sets the release the container starts from. With the default `HATAMOTO_UPDATES`, the server still installs new patch and minor releases itself into the `data` volume. To hold one version, also set `HATAMOTO_UPDATES` to `notify` or `off`: see [Pin or turn off updates](../updates/pin-or-turn-off-updates.md). The image carries `pg_dump` 16 for the backup before an update, so keep `postgres:16`.
 
-   The database port is open to your own computer only. `restart` brings Hatamoto back if it stops, and the 45 second grace period lets it shut down cleanly. Keep the `secrets` volume: it holds the server secret, which must stay the same across restarts.
+   The database publishes no port on your computer, so a Postgres you already run there does not get in the way. Only Hatamoto reaches it, inside Docker; to open it yourself, run `docker compose exec db psql -U hatamoto`. `restart` brings Hatamoto back if it stops, and the 45 second grace period lets it shut down cleanly. Keep the `secrets` volume: it holds the server secret, which must stay the same across restarts.
 
    The empty `CSP_ENFORCE` leaves the default alone: a new install blocks scripts from other sites. [Hardening](../operate/hardening.md) explains what changes.
 
@@ -124,7 +122,7 @@ In this guide you write one compose file and start Hatamoto and its database wit
    docker compose down -v
    ```
 
-   To move to a newer release, change the tag on the `image:` line of the `hatamoto` service, then run `docker compose up -d` again: Docker downloads the new image and replaces the container, and your volumes stay.
+   To move to a newer release, first run `docker compose exec hatamoto hatamoto version` and never set a tag older than the version that prints, because an older image is started in place of a newer installed release. Then change the tag on the `image:` line of the `hatamoto` service, then run `docker compose up -d` again: Docker downloads the new image and replaces the container, and your volumes stay.
 
    To run any other Hatamoto command, put it after `docker compose exec hatamoto`, for example `docker compose exec hatamoto hatamoto version`.
 
