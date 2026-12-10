@@ -195,7 +195,7 @@ parity() { # parity PROXY FILE KEYS...: every upstream line of FILE is in the re
   rendered="$(render "$p" example.com auto | norm)"
   while IFS= read -r line; do
     n=$((n + 1))
-    printf '%s\n' "$rendered" | grep -qxF -- "$line" || fail "$p: line of deploy/proxy missing from the render: $line"
+    grep -qxF -- "$line" <<<"$rendered" || fail "$p: line of deploy/proxy missing from the render: $line"
   done < <(norm < "$file" | sed 's/^\(listen .*\) http2;$/\1;/' | awk -v keys=" $* " 'substr($0, 1, 1) != "#" { k = $1; if (index(keys, " " k " ")) print }' | sort -u)
   [ "$n" -gt 0 ] || fail "$p: no directive compared"
 }
