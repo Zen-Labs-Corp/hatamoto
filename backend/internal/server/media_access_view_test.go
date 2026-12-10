@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -10,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
 )
 
@@ -36,7 +36,7 @@ func TestMediaViewGatedHidesLocation(t *testing.T) {
 		"tiers":   {acc: entity.Access{Level: entity.LevelTiers, Tiers: []string{"gold"}}},
 		"error":   {err: errors.New("db down")},
 	} {
-		raw, err := json.Marshal(mediaView(context.Background(), g, m))
+		raw, err := jsonx.Marshal(mediaView(context.Background(), g, m))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,7 +50,7 @@ func TestMediaViewGatedHidesLocation(t *testing.T) {
 			t.Errorf("%s: no access in %s", name, out)
 		}
 	}
-	raw, _ := json.Marshal(mediaView(context.Background(), fakeAccessGetter{acc: entity.Access{Level: entity.LevelTiers, Tiers: []string{"gold"}}}, m))
+	raw, _ := jsonx.Marshal(mediaView(context.Background(), fakeAccessGetter{acc: entity.Access{Level: entity.LevelTiers, Tiers: []string{"gold"}}}, m))
 	if !strings.Contains(string(raw), `"access":{"level":"tiers","tiers":["gold"]}`) {
 		t.Errorf("tiers missing: %s", raw)
 	}
@@ -58,8 +58,8 @@ func TestMediaViewGatedHidesLocation(t *testing.T) {
 
 func TestMediaViewPublicUnchanged(t *testing.T) {
 	m := viewMedia()
-	want, _ := json.Marshal(m)
-	got, _ := json.Marshal(mediaView(context.Background(), fakeAccessGetter{acc: entity.Access{Level: entity.LevelPublic}}, m))
+	want, _ := jsonx.Marshal(m)
+	got, _ := jsonx.Marshal(mediaView(context.Background(), fakeAccessGetter{acc: entity.Access{Level: entity.LevelPublic}}, m))
 	if string(got) != string(want) {
 		t.Errorf("public item changed:\n got %s\nwant %s", got, want)
 	}

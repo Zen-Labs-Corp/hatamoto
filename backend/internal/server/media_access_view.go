@@ -2,11 +2,11 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
 )
 
@@ -37,10 +37,10 @@ func mediaView(ctx context.Context, g mediaAccessGetter, m *media.Media) any {
 	if err == nil {
 		out = mediaAccessOut{Level: string(acc.Level), Tiers: acc.Tiers}
 	}
-	raw, merr := json.Marshal(m)
+	raw, merr := jsonx.Marshal(m)
 	view := map[string]any{}
 	if merr == nil {
-		_ = json.Unmarshal(raw, &view)
+		_ = jsonx.Unmarshal(raw, &view)
 	}
 	delete(view, "public_url")
 	delete(view, "storage_path")

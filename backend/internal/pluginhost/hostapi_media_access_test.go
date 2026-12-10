@@ -2,13 +2,13 @@ package pluginhost
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
 )
 
@@ -20,7 +20,7 @@ func TestMediaAccessDTO(t *testing.T) {
 	u := "/media/a.png"
 	m := &media.Media{ID: uuid.New(), Filename: "a.png", PublicURL: &u}
 	enc := func(svc Services) string {
-		b, _ := json.Marshal((&API{svc: svc}).mediaDTOFor(context.Background(), m))
+		b, _ := jsonx.Marshal((&API{svc: svc}).mediaDTOFor(context.Background(), m))
 		return string(b)
 	}
 	if got := enc(Services{}); !strings.Contains(got, "public_url") || strings.Contains(got, "access") {
