@@ -276,6 +276,8 @@ func (b *builder) process(ctx context.Context, p string) {
 		b.store(urlPath, urlPath, file, size, sum, ct, mt, true, 0)
 	case status >= 300 && status < 400:
 		b.redirected(urlPath, resp)
+	case status == http.StatusForbidden && resp.Header.Get(GatedHeader) != "":
+		b.skip(p, "gated media")
 	case status == http.StatusNotFound || status == http.StatusGone:
 		switch {
 		case optionalSeeds[urlPath]:
@@ -661,7 +663,7 @@ func (b *builder) finish() (Manifest, Report, error) {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("... and %d more pages need render.page", b.renderPages-maxSkipWarnings))
 	}
 	if r.Skipped > 0 {
-		r.Warnings = append(r.Warnings, fmt.Sprintf("skipped %d query URLs (%s), see docs", r.Skipped, strings.Join(why, ", ")))
+		r.Warnings = append(r.Warnings, fmt.Sprintf("skipped %d URLs (%s), see docs", r.Skipped, strings.Join(why, ", ")))
 	}
 	sort.Strings(r.Warnings)
 
