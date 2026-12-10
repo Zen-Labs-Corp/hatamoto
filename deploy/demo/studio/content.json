@@ -1,0 +1,604 @@
+{
+ "site": {
+  "name": "Fernhill Studio",
+  "tagline": "Reformer pilates and yoga in two calm rooms",
+  "colour": "#4f6b5a"
+ },
+ "media": [
+  {
+   "name": "hero.png",
+   "w": 1200,
+   "h": 750,
+   "colours": [
+    "#4f6b5a",
+    "#f3ece2",
+    "#c98b6b"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "studio-1.png",
+   "w": 1200,
+   "h": 750,
+   "colours": [
+    "#f3ece2",
+    "#4f6b5a",
+    "#2f3b34"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "studio-2.png",
+   "w": 1200,
+   "h": 750,
+   "colours": [
+    "#c98b6b",
+    "#f3ece2",
+    "#4f6b5a"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "class-reformer-foundations.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#4f6b5a",
+    "#f3ece2",
+    "#c98b6b"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "class-reformer-strength.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#f3ece2",
+    "#4f6b5a",
+    "#2f3b34"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "class-mat-pilates.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#c98b6b",
+    "#f3ece2",
+    "#4f6b5a"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "class-slow-flow-yoga.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#4f6b5a",
+    "#f3ece2",
+    "#c98b6b"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "class-vinyasa.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#c98b6b",
+    "#f3ece2",
+    "#4f6b5a"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "class-barre.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#f3ece2",
+    "#4f6b5a",
+    "#2f3b34"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "class-yin.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#4f6b5a",
+    "#f3ece2",
+    "#c98b6b"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "maya-brandt.png",
+   "w": 600,
+   "h": 600,
+   "colours": [
+    "#4f6b5a",
+    "#f3ece2",
+    "#c98b6b"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "tom-ruiz.png",
+   "w": 600,
+   "h": 600,
+   "colours": [
+    "#f3ece2",
+    "#4f6b5a",
+    "#2f3b34"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "ines-okafor.png",
+   "w": 600,
+   "h": 600,
+   "colours": [
+    "#c98b6b",
+    "#f3ece2",
+    "#4f6b5a"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "kai-lindqvist.png",
+   "w": 600,
+   "h": 600,
+   "colours": [
+    "#4f6b5a",
+    "#f3ece2",
+    "#c98b6b"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "location.png",
+   "w": 1200,
+   "h": 900,
+   "colours": [
+    "#f3ece2",
+    "#4f6b5a",
+    "#2f3b34"
+   ],
+   "style": "grid"
+  }
+ ],
+ "entries": {
+  "class": [
+   {
+    "name": "Reformer Foundations",
+    "slug": "reformer-foundations",
+    "excerpt": "50 min · Studio 1 · Beginner · from €18",
+    "featured_image": "{{media:class-reformer-foundations.png}}",
+    "content": "<p>Your first weeks on the reformer: set-up, breath and the basic order of a class.</p><p>The class runs 50 minutes in Studio 1 (reformers). Arrive ten minutes early the first time so we can show you the room.</p><h2>What to bring</h2><ul><li>Grip socks</li><li>Water bottle</li></ul><figure><img src=\"{{media:studio-1.png}}\" alt=\"An abstract pattern standing in for the studio\"></figure>",
+    "attributes": {
+     "summary": "Your first weeks on the reformer: set-up, breath and the basic order of a class.",
+     "duration_minutes": 50,
+     "level": "Beginner",
+     "intensity": 1,
+     "category": "Reformer",
+     "what_to_bring": [
+      "Grip socks",
+      "Water bottle"
+     ]
+    }
+   },
+   {
+    "name": "Reformer Strength",
+    "slug": "reformer-strength",
+    "excerpt": "50 min · Studio 1 · Intermediate · from €18",
+    "featured_image": "{{media:class-reformer-strength.png}}",
+    "content": "<p>A faster, heavier reformer class with longer holds and less rest between sets.</p><p>The class runs 50 minutes in Studio 1 (reformers). Arrive ten minutes early the first time so we can show you the room.</p><h2>What to bring</h2><ul><li>Grip socks</li><li>Water bottle</li></ul><figure><img src=\"{{media:studio-1.png}}\" alt=\"An abstract pattern standing in for the studio\"></figure>",
+    "attributes": {
+     "summary": "A faster, heavier reformer class with longer holds and less rest between sets.",
+     "duration_minutes": 50,
+     "level": "Intermediate",
+     "intensity": 3,
+     "category": "Reformer",
+     "what_to_bring": [
+      "Grip socks",
+      "Water bottle"
+     ]
+    }
+   },
+   {
+    "name": "Mat Pilates",
+    "slug": "mat-pilates",
+    "excerpt": "50 min · Studio 2 · All levels · from €18",
+    "featured_image": "{{media:class-mat-pilates.png}}",
+    "content": "<p>Classic mat work: a steady, precise class for the deep core, hips and back.</p><p>The class runs 50 minutes in Studio 2 (mats). Arrive ten minutes early the first time so we can show you the room.</p><h2>What to bring</h2><ul><li>Water bottle</li><li>A small towel</li></ul><figure><img src=\"{{media:studio-2.png}}\" alt=\"An abstract pattern standing in for the studio\"></figure>",
+    "attributes": {
+     "summary": "Classic mat work: a steady, precise class for the deep core, hips and back.",
+     "duration_minutes": 50,
+     "level": "All levels",
+     "intensity": 2,
+     "category": "Mat",
+     "what_to_bring": [
+      "Water bottle",
+      "A small towel"
+     ]
+    }
+   },
+   {
+    "name": "Slow Flow Yoga",
+    "slug": "slow-flow-yoga",
+    "excerpt": "60 min · Studio 2 · All levels · from €18",
+    "featured_image": "{{media:class-slow-flow-yoga.png}}",
+    "content": "<p>Long, gentle flows linked to the breath, with time to settle at the end.</p><p>The class runs 60 minutes in Studio 2 (mats). Arrive ten minutes early the first time so we can show you the room.</p><h2>What to bring</h2><ul><li>Water bottle</li><li>Comfortable clothes</li></ul><figure><img src=\"{{media:studio-2.png}}\" alt=\"An abstract pattern standing in for the studio\"></figure>",
+    "attributes": {
+     "summary": "Long, gentle flows linked to the breath, with time to settle at the end.",
+     "duration_minutes": 60,
+     "level": "All levels",
+     "intensity": 1,
+     "category": "Yoga",
+     "what_to_bring": [
+      "Water bottle",
+      "Comfortable clothes"
+     ]
+    }
+   },
+   {
+    "name": "Vinyasa",
+    "slug": "vinyasa",
+    "excerpt": "60 min · Studio 2 · Intermediate · from €18",
+    "featured_image": "{{media:class-vinyasa.png}}",
+    "content": "<p>A strong, continuous flow that builds heat, balance and stamina.</p><p>The class runs 60 minutes in Studio 2 (mats). Arrive ten minutes early the first time so we can show you the room.</p><h2>What to bring</h2><ul><li>Water bottle</li><li>Comfortable clothes</li></ul><figure><img src=\"{{media:studio-2.png}}\" alt=\"An abstract pattern standing in for the studio\"></figure>",
+    "attributes": {
+     "summary": "A strong, continuous flow that builds heat, balance and stamina.",
+     "duration_minutes": 60,
+     "level": "Intermediate",
+     "intensity": 3,
+     "category": "Yoga",
+     "what_to_bring": [
+      "Water bottle",
+      "Comfortable clothes"
+     ]
+    }
+   },
+   {
+    "name": "Barre",
+    "slug": "barre",
+    "excerpt": "45 min · Studio 2 · All levels · from €18",
+    "featured_image": "{{media:class-barre.png}}",
+    "content": "<p>Small, controlled movements at the barre for legs, seat and posture.</p><p>The class runs 45 minutes in Studio 2 (mats). Arrive ten minutes early the first time so we can show you the room.</p><h2>What to bring</h2><ul><li>Water bottle</li><li>A small towel</li></ul><figure><img src=\"{{media:studio-2.png}}\" alt=\"An abstract pattern standing in for the studio\"></figure>",
+    "attributes": {
+     "summary": "Small, controlled movements at the barre for legs, seat and posture.",
+     "duration_minutes": 45,
+     "level": "All levels",
+     "intensity": 2,
+     "category": "Mat",
+     "what_to_bring": [
+      "Water bottle",
+      "A small towel"
+     ]
+    }
+   },
+   {
+    "name": "Yin",
+    "slug": "yin",
+    "excerpt": "75 min · Studio 2 · All levels · from €18",
+    "featured_image": "{{media:class-yin.png}}",
+    "content": "<p>Quiet floor poses held for minutes, with bolsters and blankets. An evening wind-down.</p><p>The class runs 75 minutes in Studio 2 (mats). Arrive ten minutes early the first time so we can show you the room.</p><h2>What to bring</h2><ul><li>Water bottle</li><li>Comfortable clothes</li></ul><figure><img src=\"{{media:studio-2.png}}\" alt=\"An abstract pattern standing in for the studio\"></figure>",
+    "attributes": {
+     "summary": "Quiet floor poses held for minutes, with bolsters and blankets. An evening wind-down.",
+     "duration_minutes": 75,
+     "level": "All levels",
+     "intensity": 1,
+     "category": "Yoga",
+     "what_to_bring": [
+      "Water bottle",
+      "Comfortable clothes"
+     ]
+    }
+   }
+  ],
+  "instructor": [
+   {
+    "name": "Maya Brandt",
+    "slug": "maya-brandt",
+    "excerpt": "Founder and lead teacher · Reformer, Mat pilates",
+    "featured_image": "{{media:maya-brandt.png}}",
+    "content": "<p>Maya opened Fernhill after ten years of teaching and still leads the foundations classes. She likes clear cues and a room that is quiet enough to hear yourself breathe.</p>",
+    "attributes": {
+     "photo": "{{media:maya-brandt.png}}",
+     "role": "Founder and lead teacher",
+     "short_bio": "Maya opened Fernhill after ten years of teaching and still leads the foundations classes. She likes clear cues and a room that is quiet enough to hear yourself breathe.",
+     "specialties": [
+      "Reformer",
+      "Mat pilates"
+     ]
+    }
+   },
+   {
+    "name": "Tom Ruiz",
+    "slug": "tom-ruiz",
+    "excerpt": "Reformer teacher · Reformer strength, Barre",
+    "featured_image": "{{media:tom-ruiz.png}}",
+    "content": "<p>Tom teaches the strength classes. He came to pilates from rowing and is patient with anyone returning after an injury.</p>",
+    "attributes": {
+     "photo": "{{media:tom-ruiz.png}}",
+     "role": "Reformer teacher",
+     "short_bio": "Tom teaches the strength classes. He came to pilates from rowing and is patient with anyone returning after an injury.",
+     "specialties": [
+      "Reformer strength",
+      "Barre"
+     ]
+    }
+   },
+   {
+    "name": "Ines Okafor",
+    "slug": "ines-okafor",
+    "excerpt": "Yoga teacher · Slow flow, Yin",
+    "featured_image": "{{media:ines-okafor.png}}",
+    "content": "<p>Ines leads the slower yoga classes, with a lot of attention to breath and a good playlist for the last five minutes.</p>",
+    "attributes": {
+     "photo": "{{media:ines-okafor.png}}",
+     "role": "Yoga teacher",
+     "short_bio": "Ines leads the slower yoga classes, with a lot of attention to breath and a good playlist for the last five minutes.",
+     "specialties": [
+      "Slow flow",
+      "Yin"
+     ]
+    }
+   },
+   {
+    "name": "Kai Lindqvist",
+    "slug": "kai-lindqvist",
+    "excerpt": "Yoga and barre teacher · Vinyasa, Barre",
+    "featured_image": "{{media:kai-lindqvist.png}}",
+    "content": "<p>Kai teaches the energetic classes and keeps them playful. Expect plenty of balance work.</p>",
+    "attributes": {
+     "photo": "{{media:kai-lindqvist.png}}",
+     "role": "Yoga and barre teacher",
+     "short_bio": "Kai teaches the energetic classes and keeps them playful. Expect plenty of balance work.",
+     "specialties": [
+      "Vinyasa",
+      "Barre"
+     ]
+    }
+   }
+  ]
+ },
+ "home": {
+  "hero": {
+   "id": "hero",
+   "type": "hero",
+   "content": {
+    "headline": "Reformer pilates and yoga in two calm rooms.",
+    "eyebrow": "Fernhill Studio",
+    "subheadline": "<p>Small classes, clear teaching and a studio that is quiet enough to hear yourself breathe. Beginners welcome.</p>",
+    "layout": "split",
+    "heroImage": "{{media:hero.png}}",
+    "imageAlt": "An abstract pattern in sage and clay",
+    "primaryCta": "See the schedule",
+    "ctaUrl": "/schedule",
+    "secondaryCta": "New here?",
+    "secondaryCtaUrl": "/new-here"
+   }
+  },
+  "intro_offer_text": "Three classes for EUR 39, valid for 30 days: a gentle way to find out what suits you. One intro offer per person."
+ },
+ "pages": {
+  "schedule": {
+   "headline": "The week at Fernhill",
+   "body": "<p>Pick a class and book your place. The spaces left are shown for every class.</p>"
+  },
+  "classes": {
+   "headline": "Seven classes, two rooms",
+   "body": "<p>Reformers in Studio 1, mats in Studio 2. Reformer classes are capped at twelve people, mat classes at twenty.</p>"
+  },
+  "pricing": {
+   "headline": "Simple prices",
+   "body": "<p>No joining fee. Packs last six months, memberships can be paused.</p>"
+  },
+  "new-here": {
+   "headline": "New here? 3 classes for €39",
+   "body": "<p>A gentle way to find out what suits you.</p><ol><li><strong>Pick a class</strong>: Reformer Foundations and Slow Flow Yoga are made for first classes.</li><li><strong>Book your place</strong>: Choose a time on the schedule. We keep classes small, so book a few days ahead.</li><li><strong>Arrive ten minutes early</strong>: We show you the room and set up the equipment for your height.</li><li><strong>Move</strong>: Tell the teacher about injuries or worries. They will give you options.</li></ol><h3>Do I need experience?</h3><p>Not at all. Foundations and Slow Flow are made for first classes, and we show you the equipment before you start.</p><h3>What should I wear?</h3><p>Something you can move in, and grip socks for the reformer. You can buy socks at the desk.</p><h3>Can I cancel a booking?</h3><p>Yes, up to 12 hours before the class. After that the class is used from your pack.</p><h3>Do you have showers?</h3><p>We have two changing rooms and a shower, but no towels. Bring your own.</p><p><strong>Ready when you are</strong> Three classes for €39, valid for 30 days.</p>"
+  },
+  "team": {
+   "headline": "Meet the teachers",
+   "body": "<p>Four teachers, each with a different way of looking after a room.</p>"
+  },
+  "private-sessions": {
+   "headline": "Private sessions",
+   "body": "<p>A teacher, a room and an hour for you or a small group.</p><h2>Ways to book privately</h2><ul><li><strong>One to one</strong>: €70 for 55 minutes, on the reformer or the mat.</li><li><strong>Two or three people</strong>: €95 for 55 minutes. Good for friends or a post-natal group.</li><li><strong>Studio hire</strong>: A whole room for your own teacher, by the hour outside class times.</li></ul><p><strong>Tell us what you need</strong> Write to us and we will suggest a teacher and a time.</p>"
+  },
+  "about": {
+   "headline": "A small studio on purpose",
+   "body": "<p>Two rooms, twelve reformers, twenty mats and teachers you get to know.</p><h2>Twelve reformers</h2><p>The reformer room is warm, bright and a little bit hushed. Every machine is serviced each month and set up for you before class.</p><h2>Twenty mats</h2><p>The second room has a sprung floor, a barre along one wall and enough bolsters and blocks for yin.</p><h2>Fernhill in numbers</h2><ul><li>2 rooms</li><li>7 classes</li><li>12 people at most per reformer class</li></ul>"
+  },
+  "location": {
+   "headline": "Finding Fernhill",
+   "body": "<p>4 Orchard Lane, Fernhill. We are a five-minute walk from the market square. There is bike parking in the courtyard and a bus stop at the corner.</p><p>The door is the green one on the left. Ring the bell if you arrive before the teacher opens.</p><h2>The green door on Orchard Lane</h2><p>Look for the green door between the bakery and the bike shop.</p><h2>Visit us</h2><p>4 Orchard Lane, Fernhill</p><p>Email: hello@example.com</p><ul><li>Monday to Friday: 06:30 to 20:30</li><li>Saturday and Sunday: 08:00 to 13:00</li></ul>"
+  },
+  "faq": {
+   "headline": "Questions and answers",
+   "body": "<h3>Do I need experience?</h3><p>Not at all. Foundations and Slow Flow are made for first classes, and we show you the equipment before you start.</p><h3>What should I wear?</h3><p>Something you can move in, and grip socks for the reformer. You can buy socks at the desk.</p><h3>Can I cancel a booking?</h3><p>Yes, up to 12 hours before the class. After that the class is used from your pack.</p><h3>Do you have showers?</h3><p>We have two changing rooms and a shower, but no towels. Bring your own.</p>"
+  },
+  "contact": {
+   "headline": "Say hello",
+   "body": "<p>Questions about classes, private sessions or your first visit? Write or call.</p><h2>Visit us</h2><p>4 Orchard Lane, Fernhill</p><p>Email: hello@example.com</p><ul><li>Monday to Friday: 06:30 to 20:30</li><li>Saturday and Sunday: 08:00 to 13:00</li></ul>"
+  }
+ },
+ "settings": {
+  "studio_name": "Fernhill Studio",
+  "currency": "EUR",
+  "timezone": "Europe/Berlin",
+  "booking_opens_days": 28
+ },
+ "rooms": [
+  {
+   "name": "Studio 1",
+   "capacity": 12
+  },
+  {
+   "name": "Studio 2",
+   "capacity": 20
+  }
+ ],
+ "rules": [
+  {
+   "class": "reformer-foundations",
+   "instructor": "maya-brandt",
+   "room": "Studio 1",
+   "weekday": 1,
+   "start": "09:00",
+   "minutes": 50
+  },
+  {
+   "class": "reformer-foundations",
+   "instructor": "maya-brandt",
+   "room": "Studio 1",
+   "weekday": 3,
+   "start": "09:00",
+   "minutes": 50
+  },
+  {
+   "class": "reformer-foundations",
+   "instructor": "maya-brandt",
+   "room": "Studio 1",
+   "weekday": 6,
+   "start": "09:00",
+   "minutes": 50
+  },
+  {
+   "class": "reformer-strength",
+   "instructor": "tom-ruiz",
+   "room": "Studio 1",
+   "weekday": 2,
+   "start": "18:30",
+   "minutes": 50
+  },
+  {
+   "class": "reformer-strength",
+   "instructor": "tom-ruiz",
+   "room": "Studio 1",
+   "weekday": 4,
+   "start": "18:30",
+   "minutes": 50
+  },
+  {
+   "class": "reformer-strength",
+   "instructor": "tom-ruiz",
+   "room": "Studio 1",
+   "weekday": 5,
+   "start": "07:30",
+   "minutes": 50
+  },
+  {
+   "class": "mat-pilates",
+   "instructor": "maya-brandt",
+   "room": "Studio 2",
+   "weekday": 1,
+   "start": "12:15",
+   "minutes": 50
+  },
+  {
+   "class": "mat-pilates",
+   "instructor": "maya-brandt",
+   "room": "Studio 2",
+   "weekday": 4,
+   "start": "12:15",
+   "minutes": 50
+  },
+  {
+   "class": "slow-flow-yoga",
+   "instructor": "ines-okafor",
+   "room": "Studio 2",
+   "weekday": 2,
+   "start": "09:30",
+   "minutes": 60
+  },
+  {
+   "class": "slow-flow-yoga",
+   "instructor": "ines-okafor",
+   "room": "Studio 2",
+   "weekday": 7,
+   "start": "09:30",
+   "minutes": 60
+  },
+  {
+   "class": "vinyasa",
+   "instructor": "kai-lindqvist",
+   "room": "Studio 2",
+   "weekday": 3,
+   "start": "18:30",
+   "minutes": 60
+  },
+  {
+   "class": "vinyasa",
+   "instructor": "kai-lindqvist",
+   "room": "Studio 2",
+   "weekday": 5,
+   "start": "18:30",
+   "minutes": 60
+  },
+  {
+   "class": "barre",
+   "instructor": "tom-ruiz",
+   "room": "Studio 2",
+   "weekday": 6,
+   "start": "11:00",
+   "minutes": 45
+  },
+  {
+   "class": "yin",
+   "instructor": "ines-okafor",
+   "room": "Studio 2",
+   "weekday": 3,
+   "start": "19:30",
+   "minutes": 75
+  },
+  {
+   "class": "yin",
+   "instructor": "ines-okafor",
+   "room": "Studio 2",
+   "weekday": 7,
+   "start": "19:30",
+   "minutes": 75
+  }
+ ],
+ "products": [
+  {
+   "name": "Drop-in",
+   "kind": "drop-in",
+   "price_cents": 1800,
+   "applies_to": "all"
+  },
+  {
+   "name": "10-class pack",
+   "kind": "pack",
+   "credits": 10,
+   "validity_days": 183,
+   "price_cents": 15000,
+   "applies_to": "all"
+  },
+  {
+   "name": "Intro offer",
+   "kind": "intro",
+   "credits": 3,
+   "validity_days": 30,
+   "price_cents": 3900,
+   "applies_to": "all"
+  },
+  {
+   "name": "Unlimited",
+   "kind": "membership",
+   "price_cents": 12900,
+   "applies_to": "all"
+  }
+ ],
+ "customer": {
+  "name": "Sam Rivera",
+  "email": "sam@guest.example",
+  "phone": ""
+ }
+}
