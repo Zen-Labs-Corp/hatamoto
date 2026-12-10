@@ -372,3 +372,23 @@ func TestStripLocationBody(t *testing.T) {
 		t.Errorf("oversized input: got %d bytes, want first 11 raw", len(got))
 	}
 }
+
+// Many empty chunks before the metadata must not end the walk early: the
+// location after them is still removed and nothing is truncated.
+func TestStripLocationWebPManyChunks(t *testing.T) {
+	in, imageChunks, lat := webpWithMeta(t)
+	i := bytes.Index(in, []byte("EXIF"))
+	junk := bytes.Repeat(webpChunk("JUNK", nil), maxWebpChunks+1)
+	in = append(append(append([]byte(nil), in[:i]...), junk...), in[i:]...)
+	binary.LittleEndian.PutUint32(in[4:], uint32(len(in)-8))
+	out := mustStrip(t, in, "image/webp")
+	if bytes.Contains(out, lat) || bytes.Contains(out, []byte("Amsterdam")) {
+		t.Error("location survived")
+	}
+	if !bytes.Contains(out, imageChunks) || !bytes.Contains(out, junk) {
+		t.Error("chunks lost")
+	}
+	if int(binary.LittleEndian.Uint32(out[4:])) != len(out)-8 {
+		t.Error("RIFF size wrong")
+	}
+}

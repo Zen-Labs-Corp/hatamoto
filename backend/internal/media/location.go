@@ -283,7 +283,10 @@ func stripWebP(out *outWriter, in *bufio.Reader, dst io.WriteSeeker) (bool, erro
 	var vp8xFlags byte
 	exifDropped := false
 	ch := make([]byte, 8)
-	for range maxWebpChunks {
+	// Every iteration consumes at least 8 input bytes, so the loop is bounded
+	// by the (already size-capped) input; a chunk-count cap would end the walk
+	// early and either skip stripping or truncate the file.
+	for {
 		n, err := io.ReadFull(in, ch)
 		if err == io.EOF && n == 0 {
 			break
