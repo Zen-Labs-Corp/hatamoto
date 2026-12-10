@@ -7,8 +7,10 @@ import (
 	"hatamoto.dev/core/internal/seo"
 )
 
-// aioseoTagRe matches an AIOSEO #tag (#post_title, #separator_sa, #tagline, #categories).
-var aioseoTagRe = regexp.MustCompile(`#[a-z_]+`)
+// aioseoTagRe matches an AIOSEO #tag (#post_title, #separator_sa, #tagline,
+// #categories). The leading group keeps an HTML character reference (&#x2013;)
+// from matching.
+var aioseoTagRe = regexp.MustCompile(`(^|[^&])#[a-z_]+`)
 
 // titleHasSiteToken reports whether a raw SEO title template inserts the site
 // name (Yoast %%sitename%%, Rank Math and SEOPress %sitename%, AIOSEO
