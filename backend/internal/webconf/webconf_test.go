@@ -634,3 +634,33 @@ func TestApacheCanonicalRegexStopsAtHash(t *testing.T) {
 		t.Errorf("MergeSlashes On at %d, RewriteEngine On at %d: want it first", m, r)
 	}
 }
+
+func TestNginxDenyDotfiles(t *testing.T) {
+	t.Parallel()
+	const deny = "location ~ /\\.(?!well-known(/|$)) {\n%sreturn 404;\n%s}"
+	server := "\t" + strings.Replace(strings.Replace(deny, "%s", "\t\t", 1), "%s", "\t", 1)
+	nested := "\t\t" + strings.Replace(strings.Replace(deny, "%s", "\t\t\t", 1), "%s", "\t\t", 1)
+	for name, in := range map[string]Input{"samehost": sameHostInput(), "liveorigin": liveOriginInput()} {
+		got, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := strings.Index(got.Nginx, server)
+		if i < 0 || i > strings.Index(got.Nginx, "\tlocation / {") {
+			t.Errorf("%s: nginx lacks the server-level dotfile block before location /", name)
+		}
+		if name != "samehost" {
+			continue
+		}
+		for _, p := range []string{"/.well-known/", "/media/", "/theme/", "/fonts/"} {
+			start := strings.Index(got.Nginx, "location ^~ "+p+" {")
+			if start < 0 {
+				t.Fatalf("nginx has no %s block", p)
+			}
+			block := got.Nginx[start : start+strings.Index(got.Nginx[start:], "\n\t}")]
+			if !strings.Contains(block, nested) {
+				t.Errorf("nginx %s block lacks the nested dotfile block", p)
+			}
+		}
+	}
+}

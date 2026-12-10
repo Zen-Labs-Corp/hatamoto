@@ -70,6 +70,16 @@ func nginx(in Input, rules []rule) string {
 	if in.MaxBodyMB > 0 && in.Live == "" {
 		w("\tclient_max_body_size %dm;", in.MaxBodyMB)
 	}
+	// dotDeny answers 404 for /.env, /.git/... and any part starting with a dot,
+	// except /.well-known (certificates, security.txt). Same rule as
+	// deploy/proxy/nginx/hatamoto.conf. A ^~ prefix makes nginx skip regex
+	// locations, so the file-first prefixes carry their own copy; the proxied
+	// ^~ prefixes need none (Hatamoto answers them).
+	dotDeny := func(indent string) {
+		w(indent + `location ~ /\.(?!well-known(/|$)) {`)
+		w(indent + "\treturn 404;")
+		w(indent + "}")
+	}
 	if in.Live == "" {
 		for _, p := range in.Proxy {
 			switch {
@@ -77,6 +87,7 @@ func nginx(in Input, rules []rule) string {
 				// The file when the folder has it, else Hatamoto.
 				w("\tlocation ^~ %s {", p.Path)
 				preview("\t\t")
+				dotDeny("\t\t")
 				headers() // on the file only: add_header does not reach @hatamoto
 				w("\t\ttry_files $uri @hatamoto;")
 				w("\t}")
@@ -103,6 +114,7 @@ func nginx(in Input, rules []rule) string {
 		w("\t\treturn 404;")
 		w("\t}")
 	}
+	dotDeny("\t")
 	for _, l := range nginxRedirects(rules) {
 		w("\t%s", l)
 	}
