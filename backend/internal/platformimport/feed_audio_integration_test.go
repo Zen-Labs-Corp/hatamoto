@@ -211,3 +211,21 @@ func TestImportRun_FeedTypeChangeIsRefused(t *testing.T) {
 		t.Errorf("schema changed to %s", row.Schema)
 	}
 }
+
+func TestImportRun_FeedRerunWithoutTypeKeepsStoredType(t *testing.T) {
+	e := newTestEnv(t, SourceFeed)
+	itemSchema(t, e)
+	exp := readFixtureFeed(t, "audio.xml")
+
+	res := e.run(t, exp, feedOptions(nil, false))
+	noErrors(t, res)
+	// the shell import carries no type of its own
+	res = e.run(t, exp, Options{AuthorName: "Test Author"})
+	if res.Failed != 3 || !strings.Contains(res.Errors[0].Err, "already imported as another content type") {
+		t.Fatalf("failed %d errors %+v", res.Failed, res.Errors)
+	}
+	row := e.row(t, keyOf(SourceFeed, KindPost, "item-0001"))
+	if row.Schema != itemSchemaSlug || row.Attrs["guid"] != "item-0001" {
+		t.Errorf("entry re-typed to %s with %v", row.Schema, row.Attrs)
+	}
+}

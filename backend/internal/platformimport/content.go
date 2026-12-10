@@ -128,7 +128,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 			r.fail(p, err)
 			continue
 		}
-		if stored != nil && r.opts.SchemaSlug != "" && r.exp.Source == SourceFeed {
+		if stored != nil {
 			if sc, err := r.schema(ctx, r.schemaSlug(p)); err == nil && sc.ID != stored.SchemaID {
 				r.fail(p, errors.New("already imported as another content type; delete it or import into that type"))
 				continue
