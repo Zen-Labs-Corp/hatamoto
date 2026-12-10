@@ -12,6 +12,7 @@ import (
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/importjob"
+	"hatamoto.dev/core/internal/mcpserver"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/staticexport"
 )
@@ -193,11 +194,23 @@ func TestHostingSetupNothingSaved(t *testing.T) {
 // export) inside the admin location only.
 func TestHostingSetupPassesUploadLimit(t *testing.T) {
 	t.Parallel()
-	if got := uploadLimitMB(10); got != max(10, form.MaxFileUploadMB)+5 {
-		t.Errorf("public limit for the default media size = %d", got)
-	}
-	if got := uploadLimitMB(1000); got != 1005 {
-		t.Errorf("public limit for 1000 MB media = %d", got)
+	// The rule of deploy/proxy and the installer: max(MEDIA_MAX_SIZE_MB*4/3, 25) + 5,
+	// where the MCP upload is the base64 file plus 1 MiB of framing (see
+	// test-motd-dns.sh: 300 MB media -> 406m).
+	for _, c := range []struct{ media, want int }{
+		{1, form.MaxFileUploadMB + 5},
+		{10, form.MaxFileUploadMB + 5},
+		{18, form.MaxFileUploadMB + 5}, // 24 + 1 MiB, still under the form floor
+		{19, 32},                       // ceil(19*4/3) + 1 = 27, + 5
+		{300, 406},
+		{1000, 1340},
+	} {
+		if got := uploadLimitMB(c.media); got != c.want {
+			t.Errorf("uploadLimitMB(%d) = %d, want %d", c.media, got, c.want)
+		}
+		if got := int64(uploadLimitMB(c.media)) << 20; got <= mcpserver.MaxRequestBodyBytes(c.media) {
+			t.Errorf("uploadLimitMB(%d) = %d MiB does not pass the MCP limit %d bytes", c.media, got>>20, mcpserver.MaxRequestBodyBytes(c.media))
+		}
 	}
 	if got, floor := adminUploadLimitMB(10), int(importjob.MaxWXRBytes>>20); got <= floor || got <= uploadLimitMB(10) {
 		t.Errorf("admin limit = %d, must exceed the export limit %d MB and the public one", got, floor)

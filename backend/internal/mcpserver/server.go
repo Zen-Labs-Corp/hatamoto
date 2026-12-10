@@ -123,6 +123,13 @@ type Server struct {
 	specs []toolSpec // every registered tool, for the authz parity test
 }
 
+// MaxRequestBodyBytes is the largest MCP request accepted when media files may
+// be mediaMaxMB: the file sent as base64 (4/3 of its size) plus 1 MiB of JSON
+// framing. A web server in front of Hatamoto must let such a request through.
+func MaxRequestBodyBytes(mediaMaxMB int) int64 {
+	return int64(mediaMaxMB)*1024*1024/3*4 + 1<<20
+}
+
 // New builds the MCP server and returns its HTTP handler (streamable HTTP;
 // every request must carry an API key as "Authorization: Bearer <key>").
 func New(d Deps, version string) http.Handler {
@@ -146,7 +153,7 @@ func New(d Deps, version string) http.Handler {
 		SessionTimeout:             30 * time.Minute,
 	}
 	if d.Media != nil {
-		opts.MaxRequestBodyBytes = int64(d.Media.Config().MaxSizeMB)*1024*1024/3*4 + 1<<20
+		opts.MaxRequestBodyBytes = MaxRequestBodyBytes(d.Media.Config().MaxSizeMB)
 	}
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s.mcp }, opts)
 	limited := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
