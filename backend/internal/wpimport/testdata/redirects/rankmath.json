@@ -1,0 +1,11 @@
+{
+  "redirections": [
+    {"id": 1, "sources": [{"pattern": "/rm-exact/", "comparison": "exact", "ignore": ""}], "url_to": "/rm-new/", "header_code": 301, "status": "active"},
+    {"id": 2, "sources": [{"pattern": "rm-noslash", "comparison": "exact"}], "url_to": "https://www.example.com/rm-out", "header_code": 308, "status": "active"},
+    {"id": 3, "sources": [{"pattern": "/rm-paused", "comparison": "exact"}], "url_to": "/rm-paused-target", "header_code": 302, "status": "inactive"},
+    {"id": 4, "sources": [{"pattern": "^/rm-blog/(.*)$", "comparison": "regex"}], "url_to": "/news/$1", "header_code": 301, "status": "active"},
+    {"id": 5, "sources": [{"pattern": "/rm-contains", "comparison": "contains"}], "url_to": "/rm-c", "header_code": 301, "status": "active"},
+    {"id": 6, "sources": [{"pattern": "/rm-gone", "comparison": "exact"}], "url_to": "", "header_code": 410, "status": "active"},
+    {"id": 7, "sources": [{"pattern": "/rm-multi-a", "comparison": "exact"}, {"pattern": "/rm-multi-b", "comparison": "exact"}], "url_to": "/rm-multi", "header_code": 301, "status": "active"}
+  ]
+}

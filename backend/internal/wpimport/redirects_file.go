@@ -21,7 +21,10 @@ const MaxRedirectsFileBytes = 1 << 20
 // ErrRedirectsFileFormat means the file is not a supported redirects export.
 var ErrRedirectsFileFormat = errors.New("not a supported redirects file")
 
-var errRedirectsFormat = fmt.Errorf("%w: expected a Redirection plugin export (.json or .csv)", ErrRedirectsFileFormat)
+// MaxRedirectRules caps the usable rules one file may add.
+const MaxRedirectRules = 5000
+
+var errRedirectsFormat = fmt.Errorf("%w: expected a Redirection, Rank Math or Yoast Premium export (.json or .csv)", ErrRedirectsFileFormat)
 
 // Stable skip reasons shared by the parser, the report and the tests. Action
 // and match skips are built from the plugin's own words: "410 action",
@@ -34,10 +37,17 @@ const (
 	SkipDuplicate    = "duplicate source"
 	SkipNoSource     = "no source"
 	SkipUnsafeTarget = "unsafe target"
+	// SkipUnknownShape marks a row of a recognised export whose fields fit
+	// no documented shape. It is skipped, never guessed into a rule.
+	SkipUnknownShape = "unknown shape"
 )
 
-// OriginRedirection labels rules that came from a Redirection export.
-const OriginRedirection = "Redirection file"
+// Origin labels say which export format a rule came from.
+const (
+	OriginRedirection = "Redirection file"
+	OriginRankMath    = "Rank Math file"
+	OriginYoast       = "Yoast Premium file"
+)
 
 // RedirectRule is one redirect the file asks for. Source is kept as written
 // (it may be host-absolute; the import phase strips the old host).
@@ -57,9 +67,17 @@ type RedirectSkip struct {
 type RedirectsFile struct {
 	Rules   []RedirectRule
 	Skipped []RedirectSkip
+	// Origin is the export format; one per file.
+	Origin string
+	// UnknownShape counts rows of the recognised format that fit no
+	// documented shape (they are also in Skipped).
+	UnknownShape int
+	// OverLimit counts usable rules dropped after the first MaxRedirectRules.
+	OverLimit int
 }
 
-// ParseRedirectsFile parses a Redirection plugin export (JSON or CSV). Data
+// ParseRedirectsFile parses a Redirection, Rank Math or Yoast Premium export
+// (JSON or CSV). Data
 // only, never executed. Rules the importer cannot represent become Skipped
 // entries; they never fail the file.
 func ParseRedirectsFile(r io.Reader) (*RedirectsFile, error) {
@@ -73,15 +91,16 @@ func ParseRedirectsFile(r io.Reader) (*RedirectsFile, error) {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	trimmed := bytes.TrimSpace(data)
 	var raws []rawRedirect
+	var origin string
 	if len(trimmed) > 0 && trimmed[0] == '{' {
-		raws, err = redirectsFromJSON(trimmed)
+		raws, origin, err = redirectsFromJSON(trimmed)
 	} else {
-		raws, err = redirectsFromCSV(trimmed)
+		raws, origin, err = redirectsFromCSV(trimmed)
 	}
 	if err != nil {
 		return nil, err
 	}
-	out := &RedirectsFile{}
+	out := &RedirectsFile{Origin: origin}
 	seen := map[string]bool{}
 	for _, raw := range raws {
 		out.add(raw, seen)
@@ -96,11 +115,17 @@ type rawRedirect struct {
 	actionType     string
 	code           int
 	matchType      string
+	unknown        bool // the row fits no documented shape
 }
 
 func (f *RedirectsFile) add(raw rawRedirect, seen map[string]bool) {
 	skip := func(reason string) {
 		f.Skipped = append(f.Skipped, RedirectSkip{Source: raw.source, Target: raw.target, Reason: reason})
+	}
+	if raw.unknown {
+		skip(SkipUnknownShape)
+		f.UnknownShape++
+		return
 	}
 	switch {
 	case raw.regex:
@@ -142,10 +167,14 @@ func (f *RedirectsFile) add(raw rawRedirect, seen map[string]bool) {
 		skip(SkipDuplicate)
 		return
 	}
+	if len(f.Rules) >= MaxRedirectRules {
+		f.OverLimit++
+		return
+	}
 	seen[key] = true
 	f.Rules = append(f.Rules, RedirectRule{
 		Source: raw.source, Target: raw.target, Code: raw.code,
-		Enabled: raw.enabled, Origin: OriginRedirection,
+		Enabled: raw.enabled, Origin: f.Origin,
 	})
 }
 
@@ -194,14 +223,17 @@ func safeRedirectTarget(t string) bool {
 	return err == nil && u.Hostname() != ""
 }
 
-func redirectsFromJSON(data []byte) ([]rawRedirect, error) {
+func redirectsFromJSON(data []byte) ([]rawRedirect, string, error) {
 	var root map[string]any
 	if err := jsonx.Unmarshal(data, &root, jsonx.ExactNumbers); err != nil {
-		return nil, errRedirectsFormat
+		return nil, "", errRedirectsFormat
 	}
 	list, ok := root["redirects"].([]any)
 	if !ok {
-		return nil, errRedirectsFormat
+		if rm, ok := root["redirections"].([]any); ok {
+			return rankMathFromJSON(rm), OriginRankMath, nil
+		}
+		return nil, "", errRedirectsFormat
 	}
 	disabledGroups := map[int]bool{}
 	groups, _ := root["groups"].([]any)
@@ -248,16 +280,16 @@ func redirectsFromJSON(data []byte) ([]rawRedirect, error) {
 		}
 		out = append(out, raw)
 	}
-	return out, nil
+	return out, OriginRedirection, nil
 }
 
-func redirectsFromCSV(data []byte) ([]rawRedirect, error) {
+func redirectsFromCSV(data []byte) ([]rawRedirect, string, error) {
 	rd := csv.NewReader(bytes.NewReader(data))
 	rd.LazyQuotes = true
 	rd.FieldsPerRecord = -1
 	header, err := rd.Read()
 	if err != nil {
-		return nil, errRedirectsFormat
+		return nil, "", errRedirectsFormat
 	}
 	col := map[string]int{}
 	for i, h := range header {
@@ -268,8 +300,17 @@ func redirectsFromCSV(data []byte) ([]rawRedirect, error) {
 	}
 	_, hasSource := col["source"]
 	_, hasTarget := col["target"]
-	if !hasSource || !hasTarget {
-		return nil, errRedirectsFormat
+	_, hasDestination := col["destination"]
+	_, hasMatching := col["matching"]
+	_, hasOrigin := col["origin"]
+	switch {
+	case hasSource && hasTarget:
+	case hasSource && hasDestination && hasMatching:
+		return rankMathFromCSV(rd, col), OriginRankMath, nil
+	case hasOrigin && hasTarget && !hasSource:
+		return yoastFromCSV(rd, col), OriginYoast, nil
+	default:
+		return nil, "", errRedirectsFormat
 	}
 	var out []rawRedirect
 	for {
@@ -308,7 +349,7 @@ func redirectsFromCSV(data []byte) ([]rawRedirect, error) {
 		}
 		out = append(out, raw)
 	}
-	return out, nil
+	return out, OriginRedirection, nil
 }
 
 func strOf(v any) string {

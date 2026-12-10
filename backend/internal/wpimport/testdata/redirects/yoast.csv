@@ -1,0 +1,8 @@
+Origin,Target,Type,Format
+/yo-old/,/yo-new/,301,plain
+yo-noslash,https://www.example.com/yo-out,302,plain
+^/yo-blog/(.*)$,/news/$1,301,regex
+/yo-gone,,410,plain
+/yo-moved,/yo-m,307,plain
+/yo-odd,/yo-o,301,glob
+/yo-badtype,/yo-b,abc,plain
