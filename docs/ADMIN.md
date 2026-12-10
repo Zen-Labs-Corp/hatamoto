@@ -1052,7 +1052,7 @@ The table has a **Countries** column. **Edit** has a Countries field: two-letter
 
 Below the table, on a site with two or more locales, the **Visitor entry** panel (`POST /settings/locales/entry`) holds the switch **Send visitors of / to their locale**, the switch **Keep visitors in their locale**, the **entry paths**, and an optional **Old cookie name**. The entry redirect is off by default and nothing changes on the site until it is on. **Keep visitors in their locale** is a separate switch, also off by default: when on, link fields of type URL in a page's sections (such as a hero button) get the page's locale prefix when the page renders, so `/contact` becomes `/fr/contact`; stored values do not change (see [Themes](THEMES.md#section-schemas)). Each entry path is a bare path such as `/contact-form`; **Add path** and **Remove** change the list of inputs without saving, and **Save** validates and stores. A path may not be `/`, start with a locale segment, be a reserved route or `/locale`, be under the API prefix or be listed twice, and at most 50 are kept. Saving the locale list (the table, or the API) is refused when a locale segment equals or starts a stored entry path. The panel also shows the switcher link `/locale?l=<segment>&to=<path>`. The settings are kept, and ignored, if the site goes back to one locale. An owner also reads and writes them over the API: `GET` and `PATCH /api/v1/settings/site` carry `visitor_entry` (`enabled`, `keep_locale`, `paths`, `legacy_cookie`; a `PATCH` replaces the whole object, so send every key you want kept) and a `countries` list on each locale entry, both additive and validated like the form. How visitors are sent is described in [Locales](URL_PATTERNS.md#locale).
 Addresses and search engines (`/addresses`) holds the default-locale prefix switch, the
-search engine default and Sitemap file names (Group: `sitemap-xx-blog.xml`; Legacy: `sitemap-xx.xml`, the names a site used before locales; the names of the other layout redirect to the sitemap index). Saving clears the cached sitemaps. A locale segment of `index` or `misc` is refused. Business details (`/business`) holds one card per locale, and every locale is its own business, the default locale included.
+search engine default and Sitemap file names (Group: `sitemap-xx-blog.xml`; Legacy: `sitemap-xx.xml`, the names a site used before locales; the names of the other layout redirect to the sitemap index). Saving clears the cached sitemaps. A locale segment of `index` or `misc` is refused. Business details (`/business`) holds one card per locale, and every locale is its own business, the default locale included. The business type list shows readable labels and includes the food, medical, worship and place types.
 
 The default locale's card comes first. It is your organisation and the fallback for the others, and it edits the full schema: legal name, phone, hours note, the address and the logo option, plus the VAT ID, description, image and country name, and contact points with a name, area served and language. Its address group has the switch **This locale has an office**. With it on and a street or a city filled in, the default locale's pages print a local business next to the organisation. The default card has no "no office" choice and no inherit-again controls. A site with one language shows only this card.
 
@@ -1081,8 +1081,8 @@ is linked with `POST .../link` (only while the term has no copies) and removed f
 ### SEO
 
 Settings > SEO (owner-only) has twelve tabs: General, Titles & meta, Social, Schema, Knowledge graph, AI files, Robots, Verification, Sitemap, Breadcrumbs, IndexNow and 404 monitor. General (`<admin>/settings/seo/general`) lists the
-built-in variables (`%title%`, `%sitename%`, `%sep%` and so on) and holds up to 20 custom
-variables, used as `%cv_name%`. Titles & meta (`<admin>/settings/seo/titles`) sets the separator,
+built-in variables (`%title%`, `%sitename%`, `%sep%` and so on), holds up to 20 custom
+variables, used as `%cv_name%`, and sets the kind of organisation the knowledge graph prints (Organisation by default). Titles & meta (`<admin>/settings/seo/titles`) sets the separator,
 the homepage, archive, author, search and not-found titles, the date archive title (the public site has no date archive pages yet, so only the preview uses it), a title and description
 template per content type and a title template per term kind. A title or description written on
 an entry always wins over a template; with the defaults, pages render exactly as before. The
@@ -1127,8 +1127,8 @@ the override. Saving patches only the rows that changed.
 
 Knowledge graph (`<admin>/settings/seo/knowledge-graph`) is read-only. It shows the site's
 Organization and WebSite data the public head emits (name, logo, profile links, and the locales
-with their own business details), links to where each value is edited (Locales >
-Business details; General holds only identity, homepage and the notification email) and previews the resulting JSON-LD, built by the same code as the public site.
+with their own business details) and the kind of organisation, and links to where each value is edited (Locales >
+Business details; SEO > General for the kind of organisation; General holds only identity, homepage and the notification email) and previews the resulting JSON-LD, built by the same code as the public site.
 
 AI files (`<admin>/settings/seo/ai-files`) is the card "Files for AI tools". It has a switch for
 `llms.txt` and one for `llms-full.txt` (both on by default; off answers 404), a summary override

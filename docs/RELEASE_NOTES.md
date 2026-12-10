@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: kinds of organisation and more business types
+
+- **What.** Settings > SEO > General has a **Kind of organisation** select (Organisation, Corporation, NGO, Music group, ...); the site graph's `#organization` node prints it as its `@type`. The business type list adds food types (Winery, Brewery, Distillery, Ice cream shop, Fast food restaurant, which print reservations and the menu), MedicalClinic, Physiotherapy, and place and worship types (Museum, Place of worship, Church, ...), which print without `priceRange`, `currenciesAccepted` and `paymentAccepted`. The select shows readable labels. The SEO API and MCP tools take the new `org_type` section; an unknown value is refused.
+- **Compatibility.** Additive. A site that changes nothing prints `Organization` as before. A `render.site_graph` filter should find the organisation node by its `@id` (`#organization`), not its `@type`.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: comment pages stay shared-cacheable
 
 - **What.** An entry with an open comment form is sent `Cache-Control: public, max-age=60, s-maxage=300` again, with a validator, instead of `private, no-cache, no-store`. The page holds no form and no token: the form and its single-use token load from the same origin (`GET /-/comments/form/{entityID}`) when the reader scrolls near it. Without JavaScript, a "Leave a comment" link reloads the page with the form in it. Gated entries keep `private, no-cache`.
