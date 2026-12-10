@@ -194,6 +194,7 @@ type ConfirmInfo struct {
 	NewClientKey        bool
 	NewCommentsModerate bool // the update newly asks for comments.moderate
 	NewCommentsIdentity bool // the update newly asks for comments.identity
+	NewFormsFilesLink   bool // the update newly asks for forms.files.link
 	// NewEntityWrite: the update newly asks for entities.write.own;
 	// EntitySchemaChanged: it writes another content type (OldEntitySchema ->
 	// NewEntitySchema); NewEntityFields: keys it may now write.
