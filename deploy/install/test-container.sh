@@ -26,7 +26,8 @@
 # The proxy modes (nginx-*, apache-*, proxies = all six) run HATAMOTO_PROXY=nginx|apache with
 # HATAMOTO_TLS=internal against the local mirror, all-in-one only (prebuilt images stay Caddy,
 # so no seal leg): the config test, the same first-boot assertions through the chosen proxy,
-# the port 80 redirect, then a live `set-domain` with a permanent redirect from the old host.
+# the port 80 redirect, the :80 catch-all answering ACME for any host, then a live `set-domain`
+# with a permanent redirect from the old host.
 # They are opt-in: `all` does not run them. nginx-ubuntu2204 exercises the installer's
 # pre-1.19.4 nginx catch-all branch. There is no 22.04 floor leg.
 #
@@ -331,6 +332,14 @@ run_proxy() {
   check "$label: the install choice is saved" ex grep -qx "HATAMOTO_PROXY=$proxy" /etc/default/hatamoto-install
   check "$label: http on port 80 redirects to https" \
     test "$(ex curl -s -o /dev/null -w '%{http_code}' --resolve "$host:80:127.0.0.1" "http://$host/health")" = 301
+  # The catch-all on port 80 answers ACME for any host. TLS internal does not create the webroot, so make it.
+  ex sh -c 'install -d -m 0755 /var/www/hatamoto-acme/.well-known/acme-challenge && echo hm-tok > /var/www/hatamoto-acme/.well-known/acme-challenge/hm-tok && chmod 0644 /var/www/hatamoto-acme/.well-known/acme-challenge/hm-tok'
+  check "$label: port 80 answers ACME for an unknown host" \
+    test "$(ex curl -s --resolve unknown.example:80:127.0.0.1 http://unknown.example/.well-known/acme-challenge/hm-tok)" = hm-tok
+  check "$label: port 80 answers ACME for the bare address" \
+    test "$(ex curl -s http://127.0.0.1/.well-known/acme-challenge/hm-tok)" = hm-tok
+  check "$label: other paths on an unknown host get no page" \
+    test "$(ex curl -s -o /dev/null -w '%{http_code}' --resolve unknown.example:80:127.0.0.1 http://unknown.example/health || true)" != 200
 
   # set-domain end to end: the new name resolves here through /etc/hosts.
   ex sh -c "echo '$ip $new' >> /etc/hosts"
