@@ -15,6 +15,9 @@ const DEFAULTS = [
   P("Bluesky", "https://bsky.app/profile/{did}/post/{id}", "https://embed.bsky.app/embed/{did}/app.bsky.feed.post/{id}"),
   P("X", "https://x.com/{user}/status/{id}", "https://platform.twitter.com/embed/Tweet.html?id={id}"),
   P("Datawrapper", "https://datawrapper.dwcdn.net/{id}/", "https://datawrapper.dwcdn.net/{id}/"),
+  P("Apple Music", "https://music.apple.com/{country}/album/{name}/{id}", "https://embed.music.apple.com/{country}/album/{name}/{id}"),
+  P("Bandcamp album", "https://bandcamp.com/EmbeddedPlayer/album={id}", "https://bandcamp.com/EmbeddedPlayer/album={id}/"),
+  P("Bandcamp track", "https://bandcamp.com/EmbeddedPlayer/track={id}", "https://bandcamp.com/EmbeddedPlayer/track={id}/"),
 ];
 
 let providers = DEFAULTS;

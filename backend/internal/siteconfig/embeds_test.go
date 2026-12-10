@@ -31,3 +31,21 @@ func TestParseEmbedProviders(t *testing.T) {
 		t.Errorf("round trip = %v, want %v", got, want)
 	}
 }
+
+func TestParseEmbedProvidersSavedListGainsNoDefaults(t *testing.T) {
+	saved := entity.DefaultEmbedProviders()[:2]
+	saved[1].Enabled = false
+	raw, err := MarshalEmbedProviders(saved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ParseEmbedProviders([]byte(`{"embedProviders":` + string(raw) + `}`))
+	if !slices.Equal(got, saved) {
+		t.Fatalf("saved list changed: %v", got)
+	}
+	for _, p := range got {
+		if p.Name == "Apple Music" || p.Name == "Bandcamp album" || p.Name == "Bandcamp track" {
+			t.Errorf("saved list gained %s", p.Name)
+		}
+	}
+}
