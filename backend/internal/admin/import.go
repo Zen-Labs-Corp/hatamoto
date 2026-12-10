@@ -1118,7 +1118,11 @@ func (a *Admin) newExtraSections(secs []wpimport.ReportSection) []extraSectionVi
 			case wpimport.LineDraft:
 				line.Badge, line.Kind = "Draft", "warning"
 			default:
-				v.Notes = append(v.Notes, l.Detail)
+				note := l.Detail
+				if l.Label != "" {
+					note = l.Label + " · " + l.Detail
+				}
+				v.Notes = append(v.Notes, note)
 				continue
 			}
 			v.Lines = append(v.Lines, line)
