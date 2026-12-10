@@ -663,7 +663,11 @@ for p in nginx apache; do
 
   r="$(mkroot_proxy "px-cbfail-orig-$p")"; site="$(pxsite "$p" "$r")"
   mkdir -p "$(dirname "$site")"; echo '# operator site' > "$site"
+  : > "$tmp/calls"
   if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1; then fail "$p: a certbot failure was accepted (orig)"; fi
+  if [ -e "$r/etc/nginx/sites-enabled/hatamoto" ] || [ -L "$r/etc/nginx/sites-enabled/hatamoto" ]; then fail "$p: the restored operator site is enabled"; fi
+  [ "$p" != apache ] || grep -qx 'a2dissite -q hatamoto' "$tmp/calls" || fail "apache: the restored operator site is not disabled"
+  grep -q 'but disabled' "$tmp/err" || fail "$p: no warning about the disabled site: $(cat "$tmp/err")"
   [ "$(cat "$site")" = '# operator site' ] || fail "$p: operator site not restored: $(cat "$site")"
   [ ! -e "$site.orig" ] || fail "$p: .orig left"
   pass "$p: certbot failure restores the operator's site file"

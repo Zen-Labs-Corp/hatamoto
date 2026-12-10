@@ -189,17 +189,23 @@ fb_proxy_hook() {
   chmod 0755 "$pxh_dir/hatamoto-reload-proxy"
 }
 
-# fb_proxy_unsite P SITE takes the installer site out after a failed first boot: an operator's
-# file saved as SITE.orig comes back, else the site is disabled and removed; the proxy reloads.
-# A proxy that cannot reload would keep serving the plain-HTTP app, so it is stopped.
+# fb_proxy_unsite P SITE takes the installer site out after a failed first boot: the site is
+# disabled; an operator's file saved as SITE.orig comes back (still disabled), else SITE is
+# removed; the proxy reloads. A proxy that cannot reload would keep serving the plain-HTTP app,
+# so it is stopped.
 fb_proxy_unsite() {
+  case "$1" in
+    nginx) rm -f "$(dest /etc/nginx/sites-enabled/hatamoto)" ;;
+    apache) a2dissite -q hatamoto >/dev/null 2>&1 || true ;;
+  esac
   if [ -f "$2.orig" ]; then
     mv -f "$2.orig" "$2"
-  else
     case "$1" in
-      nginx) rm -f "$(dest /etc/nginx/sites-enabled/hatamoto)" ;;
-      apache) a2dissite -q hatamoto >/dev/null 2>&1 || true ;;
+      nginx) pxu_how="ln -s ../sites-available/hatamoto /etc/nginx/sites-enabled/hatamoto" ;;
+      apache) pxu_how="a2ensite hatamoto" ;;
     esac
+    warn "your previous site file is back at $2 but disabled; enable it again with: $pxu_how"
+  else
     rm -f "$2"
   fi
   if ! fb_proxy_reload "$1" >/dev/null 2>&1; then
