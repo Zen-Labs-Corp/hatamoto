@@ -60,14 +60,25 @@ func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPa
 }
 
 // keepStoredLevel adds the stored level as the selected option when the
-// provider does not offer it (changed provider, unreadable value). Otherwise
-// the browser would submit the first option, Public, and a save of the
-// caption would un-gate the file.
+// provider does not offer it (changed provider, unreadable value), and the
+// stored tiers the provider does not offer as checked chips. Otherwise the
+// browser would submit the first option, Public, or drop the tiers, and a
+// save of the caption would un-gate or narrow the file.
 func keepStoredLevel(p *mediaAccessPanel, shown entity.Access) {
-	if !shown.Gated() || len(p.Levels) == 0 || slices.ContainsFunc(p.Levels, func(o ui.Option) bool { return o.Selected }) {
+	if !shown.Gated() || len(p.Levels) == 0 {
 		return
 	}
-	p.Levels = append(p.Levels, ui.Option{Value: string(shown.Level), Label: levelName(shown) + " (current)", Selected: true})
+	if !slices.ContainsFunc(p.Levels, func(o ui.Option) bool { return o.Selected }) {
+		p.Levels = append(p.Levels, ui.Option{Value: string(shown.Level), Label: levelName(shown) + " (current)", Selected: true})
+	}
+	if shown.Level != entity.LevelTiers {
+		return
+	}
+	for _, slug := range shown.Tiers {
+		if !slices.ContainsFunc(p.Tiers, func(t accessTier) bool { return t.Slug == slug }) {
+			p.Tiers = append(p.Tiers, accessTier{Slug: slug, Label: slug + " (current)", Checked: true})
+		}
+	}
 }
 
 func levelName(a entity.Access) string {
@@ -103,5 +114,13 @@ func (a *Admin) postedMediaAccess(r *http.Request, cur entity.Access) (acc entit
 }
 
 func sameAccess(x, y entity.Access) bool {
-	return x.Level == y.Level && slices.Equal(x.Tiers, y.Tiers)
+	if x.Level != y.Level || len(x.Tiers) != len(y.Tiers) {
+		return false
+	}
+	for _, t := range x.Tiers {
+		if !slices.Contains(y.Tiers, t) {
+			return false
+		}
+	}
+	return true
 }

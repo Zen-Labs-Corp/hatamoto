@@ -168,3 +168,31 @@ func TestMediaDetailAccessUnchangedWhenTheSaveIsRefused(t *testing.T) {
 		t.Error("audit entry for a refused save")
 	}
 }
+
+// Stored tiers the provider no longer offers stay on a caption-only save.
+func TestMediaDetailAccessKeepsTiersTheProviderDoesNotOffer(t *testing.T) {
+	t.Parallel()
+	store := &fakeMediaAccess{level: entity.Access{Level: entity.LevelTiers, Tiers: []string{"gold", "silver"}}}
+	log := &auditLog{}
+	c := newContentRigWith(t, func(d *Deps) {
+		d.Audit = log.add
+		d.Content.MediaAccess = store
+		d.Content.AccessOptions = func(context.Context) (AccessOptions, bool) {
+			return AccessOptions{Options: []AccessOption{{Level: "tiers", Tier: "silver", Label: "Silver"}}}, true
+		}
+	})
+	path := "/admin/media/" + fid(51).String()
+	page := c.get(t, "owner-token", path, "")
+	has(t, page, "gold (current)")
+	// What the browser submits: the selected level and every checked chip.
+	form := url.Values{"caption": {"fixed"}, "_access": {"1"}, "access_level": {selectedAccessOption(t, page)}}
+	for _, m := range regexp.MustCompile(`<input[^>]*name="access_tiers"[^>]*>`).FindAllString(page, -1) {
+		if strings.Contains(m, "checked") {
+			form.Add("access_tiers", regexp.MustCompile(`value="([^"]*)"`).FindStringSubmatch(m)[1])
+		}
+	}
+	rec := c.post(path, form)
+	if rec.Code != 303 || store.level.Level != entity.LevelTiers || store.sets != 0 || len(store.level.Tiers) != 2 {
+		t.Errorf("%d level %+v sets %d, want [gold silver] kept", rec.Code, store.level, store.sets)
+	}
+}
