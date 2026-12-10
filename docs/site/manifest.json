@@ -32,6 +32,7 @@
         "install-vps",
         "deploy-railway",
         "deploy-render-digitalocean",
+        "deploy-floo",
         "first-run",
         "create-users"
       ],

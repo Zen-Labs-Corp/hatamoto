@@ -15,7 +15,7 @@ This page. You need Docker, a program that runs software in containers. Nothing 
 To keep the site, start with [Install the binary](../getting-started/install-binary.md): the program file, a service and HTTPS.
 
 @tab No server at all
-Use a host that runs Hatamoto for you: [Deploy on Railway](../getting-started/deploy-railway.md), or [Deploy on Render or DigitalOcean](../getting-started/deploy-render-digitalocean.md). You get a public address at the end.
+Use a host that runs Hatamoto for you: [Deploy on Railway](../getting-started/deploy-railway.md), [Deploy on Render or DigitalOcean](../getting-started/deploy-render-digitalocean.md), or [Deploy on Floo](../getting-started/deploy-floo.md). You get a public address at the end.
 :::
 
 ## Before you start
