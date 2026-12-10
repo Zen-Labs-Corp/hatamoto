@@ -636,8 +636,8 @@ only. A theme may restyle them in its own stylesheet.
 ## Device visibility classes
 
 A row or block that should show on one device only carries one of these classes.
-They are a public contract: the importer and the editors write them, and core
-supplies their rules on every theme.
+They are a public contract: the importer writes them (authors may also add them
+to hand-written HTML), and core supplies their rules on every theme.
 
 | Class | Purpose |
 |---|---|
@@ -645,8 +645,10 @@ supplies their rules on every theme.
 | `.hm-hide-mobile` | Hidden at 640px wide and below (shown on larger screens) |
 
 Core adds the rules to the page `<head>` only when the page uses one of the
-classes, so a page without them is unchanged. A theme needs nothing and may
-restyle them. The rules are not applied inside the page builder canvas, so the
+classes, so a page without them is unchanged. A theme needs nothing. The rules
+use `display:none!important`, because imported rows can carry their own display
+styles, so a theme that wants to change them must use `!important` too (and the
+same media query). The rules are not applied inside the page builder canvas, so the
 owner can still see and edit a hidden row.
 
 ## Template hierarchy
