@@ -7,7 +7,8 @@
 #          PATTERN (ERE matched against changed paths), FULL_ONLY (1 = only the
 #          full tier runs this job), LABEL (for the log line).
 # Out:     relevant=true|false appended to $GITHUB_OUTPUT (stdout when unset).
-# Unknown event, unreachable base or a failed diff all fail safe to true.
+# PR: merge-base diff BASE...HEAD (only the branch's own changes); push: BEFORE..HEAD.
+# Unknown event, empty sha, unreachable base, no merge base or a failed diff all fail safe to true.
 set -Eeuo pipefail
 
 out=${GITHUB_OUTPUT:-/dev/stdout}
@@ -29,6 +30,7 @@ case "${EVENT_NAME:-}" in
   pull_request)
     a=${BASE_SHA:-}
     b=${HEAD_SHA:-}
+    range="$a...$b"
     ;;
   push)
     a=${BEFORE_SHA:-}
@@ -38,6 +40,7 @@ case "${EVENT_NAME:-}" in
       emit true
       exit 0
     fi
+    range="$a..$b"
     ;;
   *)
     echo "event ${EVENT_NAME:-unknown}: $label runs"
@@ -46,7 +49,14 @@ case "${EVENT_NAME:-}" in
     ;;
 esac
 
-if files=$(git diff --name-only "$a" "$b" 2>/dev/null); then
+if [[ -z $a || -z $b ]]; then
+  echo "empty sha (base='$a' head='$b'), failing safe: $label runs"
+  emit true
+  exit 0
+fi
+
+echo "ci-relevance: range=$range"
+if files=$(git diff --name-only "$range" 2>/dev/null); then
   if grep -Eq "${PATTERN:?PATTERN is required}" <<<"$files"; then
     echo "relevant: $label changed, runs"
     emit true
@@ -55,6 +65,6 @@ if files=$(git diff --name-only "$a" "$b" 2>/dev/null); then
     emit false
   fi
 else
-  echo "diff $a..$b failed, failing safe: $label runs"
+  echo "diff $range failed (no merge base?), failing safe: $label runs"
   emit true
 fi
