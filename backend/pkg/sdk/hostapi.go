@@ -81,7 +81,7 @@ const (
 
 	FnSettingsGet     = "settings.get"     // {} -> the plugin's own settings object
 	FnLog             = "log"              // {level, message}
-	FnMailSend        = "mail.send"        // {to[], subject, text?, html?}
+	FnMailSend        = "mail.send"        // MailSendArgs -> {sent}
 	FnHTTPFetch       = "http.fetch"       // {method?, url, headers?, body?, body_b64?, timeout_ms?} -> {status, headers, body, body_b64?}
 	FnPackagesInspect = "packages.inspect" // {url, signer_key?} -> InspectResult
 	FnKVGet           = "kv.get"           // {key} -> {found, value}
@@ -255,6 +255,27 @@ type EntityWrite struct {
 // EntityDeleteArgs is the argument of entities.delete (SDK 0.27).
 type EntityDeleteArgs struct {
 	ID string `json:"id"`
+}
+
+// Header names mail.send accepts in MailSendArgs.Headers (SDK 0.32), and the
+// only List-Unsubscribe-Post value.
+const (
+	HeaderListUnsubscribe     = "List-Unsubscribe"
+	HeaderListUnsubscribePost = "List-Unsubscribe-Post"
+	ListUnsubscribeOneClick   = "List-Unsubscribe=One-Click"
+)
+
+// MailSendArgs is the argument of mail.send. Headers (SDK 0.32) may hold only
+// List-Unsubscribe (1 to 4 comma-separated <https://...> or <mailto:...> URIs)
+// and List-Unsubscribe-Post (exactly List-Unsubscribe=One-Click, only with an
+// https List-Unsubscribe URI); any other name is refused with invalid_argument.
+// An older host refuses the unknown member, so a plugin that sends it declares ^0.32.
+type MailSendArgs struct {
+	To      []string          `json:"to"`
+	Subject string            `json:"subject"`
+	Text    string            `json:"text,omitempty"`
+	HTML    string            `json:"html,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 // CommentsThreadArgs is the argument of comments.thread.

@@ -124,7 +124,7 @@ func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
 	case commentsubmit.CheckEmail:
 		notice, target = "check_email", path+"?cnotice=check_email#hm-comments"
 	case commentsubmit.Posted:
-		target = path + "#comment-" + out.Comment.ID.String()
+		target = path + "?cposted=" + out.Comment.ID.String() + "#comment-" + out.Comment.ID.String()
 	default: // FakeSuccess: the shape of a post the sender cannot see
 		notice, target = "posted", path+"?cnotice=posted#hm-comments"
 	}

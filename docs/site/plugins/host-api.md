@@ -124,7 +124,7 @@ Every call has a deadline of at most 15 seconds and never longer than the hook c
 | `data.open` | `{ "sealed", "context" }` | `{ "plaintext" }`; `unavailable` without a server secret or when the value does not open (another plugin or context, damaged, secret changed). SDK 0.30 |
 | `settings.get` | `{}` | the plugin's settings, schema defaults merged in |
 | `log` | `{ "level", "message" }` (level is `debug`, `info`, `warn` or `error`) | `{}` |
-| `mail.send` | `{ "to": [1 to 10 addresses], "subject", "text"?, "html"? }` | `{ "sent": n }` |
+| `mail.send` | `{ "to": [1 to 10 addresses], "subject", "text"?, "html"?, "headers"? }` | `{ "sent": n }` |
 | `http.fetch` | `{ "method"?, "url", "headers"?, "body"? or "body_b64"?, "timeout_ms"? }` | `{ "status", "headers", "body" or "body_b64", "truncated"? }` |
 | `packages.inspect` | `{ "url", "signer_key"? }` | `{ "kind", "name", "version", "sha256", "size", "signer_key_id", "signature_ok", "problems", .. }`; see [packages.inspect](#packages-inspect) |
 | `kv.get` / `kv.set` | `{ "key" }` / `{ "key", "value", "ttl_seconds"? }` | `{ "found", "value"? }` / `{}` |
@@ -136,7 +136,7 @@ Notes on specific functions:
 
 - **Term `seo`** is read-only. A Term result carries it; the search appearance of a term is edited on its admin page only.
 - **`log`** allows 10 lines per second (burst 20), then `rate_limited`. Messages are cut at 4 KiB.
-- **`mail.send`** goes through the site's mail service and From identity, allows the owner-set recipients per hour (default 360, 1 to 3600, set on the plugin Permissions tab; the plugin cannot change it; burst clamp(N/36, 10, 100), so a very low quota still allows a short burst of up to 10), answers `rate_limited` "mail quota (N recipients per hour) reached" past it, and answers `unavailable` when mail is not configured.
+- **`mail.send`** goes through the site's mail service and From identity, allows the owner-set recipients per hour (default 360, 1 to 3600, set on the plugin Permissions tab; the plugin cannot change it; burst clamp(N/36, 10, 100), so a very low quota still allows a short burst of up to 10), answers `rate_limited` "mail quota (N recipients per hour) reached" past it, and answers `unavailable` when mail is not configured. The optional `headers` (SDK 0.32) may hold only `List-Unsubscribe` (1 to 4 comma-separated `<https://...>` or `<mailto:...>` URIs, at most 900 bytes) and `List-Unsubscribe-Post` (exactly `List-Unsubscribe=One-Click`, only with an https URI); any other name, a duplicate or a bad value is `invalid_argument` and takes no quota. A plugin that sends `headers` declares `^0.32`.
 - **`kv.set`** values are any JSON up to 256 KiB. A plugin may hold 10,000 keys and 64 MiB of values.
 - **`db.query`** returns at most 1,000 rows and 1 MiB. See [Data, routes and cron](data-routes-cron.md).
 

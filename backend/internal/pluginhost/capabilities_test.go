@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/email"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/jsonx"
@@ -891,12 +892,14 @@ func TestTemplateFuncFailureMarksRenderDegraded(t *testing.T) {
 }
 
 type fakeMailer struct {
-	sent [][]string
+	sent  [][]string
+	lists []email.ListHeaders
 }
 
 func (f *fakeMailer) IsConfigured() bool { return true }
-func (f *fakeMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string) error {
+func (f *fakeMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string, list email.ListHeaders) error {
 	f.sent = append(f.sent, to)
+	f.lists = append(f.lists, list)
 	return nil
 }
 

@@ -66,7 +66,11 @@ Posting needs no JavaScript: the form is a plain `POST` answered with a redirect
 
 A visitor who has posted sees their own comments that are not public yet, marked as theirs, and their approved comments can be edited or deleted for 15 minutes. Nobody else sees them.
 
-Pages with an open form are not cached by browsers or CDNs (see [Page cache](THEMES.md#page-cache)): the form carries a token that works once.
+## Form loading
+
+A page with an open form is shared-cacheable (see [Page cache](THEMES.md#page-cache)), except gated entries, which stay `private, no-cache`. The cached page holds no form and no token, only a placeholder. When the placeholder nears the viewport, the core loader `hm-live.js` fetches the form from `GET /-/comments/form/{entityID}` on the same origin. That answer is `private, no-store`, varies on the cookie, and carries a fresh token that is bound to the visitor's network and works once for 4 hours.
+
+Without JavaScript, or if the load fails, the "Leave a comment" link in the placeholder reloads the page with the form in it (`?cform=1`); a page with a query string is never cached. Views that are personal anyway (a signed-in commenter's own comments, a notice or error after posting, a preview) render the form inline and stay `private, no-cache, no-store`.
 
 ## Static mode
 
@@ -200,7 +204,7 @@ Then trust decides: a trusted commenter is approved, others wait, and slow mode 
 
 **Edit and delete.** The commenter can edit or delete their own comment for `comment.EditWindow` (15 minutes) through the signed `hm_c` cookie; ownership never comes from the form. An edit that adds a link moves the comment back to pending. Delete moves it to the trash. A request from another site, without the cookie, for another commenter's comment, past the window, or for a trashed comment is answered `403`; an unknown id is `404`. A bad edit goes back to the page with `?cerror=body_empty` or `body_long`.
 
-**Cache.** A page with an open form is cached as a template and filled per request, so it is sent `private, no-cache, no-store`. A visitor with own comments that are not public yet, or still editable, gets an uncached page. A cookie that is not validly signed is ignored and gets the cached page. Details: [THEMES.md](THEMES.md#page-cache).
+**Cache.** A page with an open form is cached as a shell: a placeholder and the `hm-live.js` loader, which fetches the form (token and field names included) from `/-/comments/form/{id}` on the same origin. The page keeps its public or gated policy, so a CDN may serve the shared copy for up to `s-maxage`. Personal views are filled in the page and sent `private, no-cache, no-store`: any query but `?page=N` (the redirects after a post, confirm, edit or delete carry one), and a visitor with own comments that are not public yet, or still editable. A page whose form carries a captcha box stays a private personal view, because `hm.js` mounts the captcha at load. The loader dispatches a bubbling `hm:formloaded` event on the swapped-in element for themes that set up forms themselves. A cookie that is not validly signed is ignored and gets the shared page. Details: [THEMES.md](THEMES.md#page-cache).
 
 ### Identity
 

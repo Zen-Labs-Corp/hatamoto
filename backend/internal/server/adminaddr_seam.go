@@ -10,6 +10,7 @@ import (
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/adminpath"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/logutil"
 )
 
 // defaultAdminPrefix is the legacy admin address, used when no address was
@@ -40,9 +41,32 @@ func (s *Server) adminPathValue() string {
 	return defaultAdminPrefix
 }
 
-// redactLogPath is the path as logged: the admin prefix and any preview token are hidden.
+// redactLogPath is the path as logged: the admin prefix, any preview token and
+// plugin hook secrets are hidden.
 func (s *Server) redactLogPath(p string) string {
-	return redactPreviewToken(s.redactAdminPath(p))
+	return redactHookSecret(redactPreviewToken(s.redactAdminPath(p)))
+}
+
+// redactHookSecret hides the segments after /hooks/<provider>/ of a plugin route
+// (/p/<plugin>/hooks/<provider>/<secret>, or the same under the admin mount
+// /api/v1/p/) in a logged path, raw or as the mux cleans it.
+func redactHookSecret(p string) string {
+	for _, cand := range []string{muxCleanPath(p), p} {
+		for _, mount := range []string{"/p/", "/api/v1/p/"} {
+			if !strings.HasPrefix(cand, mount) {
+				continue
+			}
+			rest := cand[len(mount):]
+			i := strings.IndexByte(rest, '/')
+			if i <= 0 {
+				continue
+			}
+			if r := logutil.RedactHookSecret(rest[i:]); r != rest[i:] {
+				return mount + rest[:i] + r
+			}
+		}
+	}
+	return p
 }
 
 // redactAdminPath hides the live admin address in a logged request path:

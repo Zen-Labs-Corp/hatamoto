@@ -293,7 +293,7 @@ func TestCommentForgedCookieGetsCachedPage(t *testing.T) {
 	}
 }
 
-func TestCommentFlightFollowerGetsOwnToken(t *testing.T) {
+func TestCommentFlightFollowersShareShellAndPersonalGetsOwnToken(t *testing.T) {
 	r := newCacheRig(t)
 	key := r.pageKey("/a")
 	var first atomic.Bool
@@ -319,7 +319,13 @@ func TestCommentFlightFollowerGetsOwnToken(t *testing.T) {
 	if r.resolvesOf("/a") != 1 {
 		t.Fatalf("resolves = %d, want 1", r.resolvesOf("/a"))
 	}
-	ta, tb := slotTokRe.FindStringSubmatch(bodies[0]), slotTokRe.FindStringSubmatch(bodies[1])
+	for i, b := range bodies {
+		if slotTokRe.MatchString(b) || strings.Contains(b, "__hmcf_") || !strings.Contains(b, "data-hm-live-form") {
+			t.Fatalf("body %d must be the token-less shell: %s", i, b)
+		}
+	}
+	// The personal view (a query string) still gets its own token each time.
+	ta, tb := slotTokRe.FindStringSubmatch(r.get("/a?cform=1").Body.String()), slotTokRe.FindStringSubmatch(r.get("/a?cform=1").Body.String())
 	if ta == nil || tb == nil || ta[1] == tb[1] || strings.HasPrefix(ta[1], "__hmcf") {
 		t.Fatalf("tokens %v %v: want two different filled tokens", ta, tb)
 	}
@@ -350,7 +356,7 @@ func TestCommentCloseEntityStopsCachedForm(t *testing.T) {
 	r := newCacheRig(t)
 	var closed atomic.Bool
 	r.h.engine = modeEngine{threadEngine: r.h.engine.(threadEngine), closed: &closed}
-	if w := r.get("/a"); !strings.Contains(w.Body.String(), "data-hm-cform") {
+	if w := r.get("/a"); !strings.Contains(w.Body.String(), "data-hm-live-form") {
 		t.Fatalf("open page has no form: %s", w.Body.String())
 	}
 	r.get("/b")
@@ -359,7 +365,7 @@ func TestCommentCloseEntityStopsCachedForm(t *testing.T) {
 	}
 
 	closed.Store(true)
-	if w := r.get("/a"); !strings.Contains(w.Body.String(), "data-hm-cform") {
+	if w := r.get("/a"); !strings.Contains(w.Body.String(), "data-hm-live-form") {
 		t.Fatal("rig: the cached page should still carry the form before the drop")
 	}
 	o := commentCacheObserver{drop: r.dropEntity, all: func(context.Context) { t.Fatal("entity change dropped everything") }}
@@ -368,7 +374,7 @@ func TestCommentCloseEntityStopsCachedForm(t *testing.T) {
 		t.Fatal("closing entity A must drop its pages only")
 	}
 	w := r.get("/a")
-	if body := w.Body.String(); strings.Contains(body, "data-hm-cform") || strings.Contains(body, "__hmcf_") {
+	if body := w.Body.String(); strings.Contains(body, "data-hm-live-form") || strings.Contains(body, "__hmcf_") {
 		t.Fatalf("closed entity still serves the comment form: %s", body)
 	}
 	if r.resolvesOf("/a") != 2 {

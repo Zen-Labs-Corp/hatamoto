@@ -319,7 +319,7 @@ func TestCommentPostTrustedWithLinkIsPendingAdminIsApproved(t *testing.T) {
 	v := r.form(time.Minute)
 	v.Set(r.names(v).Body, "see https://example.test/x")
 	rec := r.do(v, dev)
-	if loc := rec.Header().Get("Location"); loc != postPath+"#comment-"+r.c.lastID.String() {
+	if loc := rec.Header().Get("Location"); loc != postPath+"?cposted="+r.c.lastID.String()+"#comment-"+r.c.lastID.String() {
 		t.Fatalf("Location = %q", loc)
 	}
 	if d := r.c.stored[0]; d.Status != comment.StatusPending || d.AuthorUserID != nil {

@@ -115,7 +115,7 @@ func (s *Server) serveOwnComment(w http.ResponseWriter, r *http.Request, ed comm
 			return
 		}
 		s.commentBypass.forget(commenter)
-		http.Redirect(w, r, path+"#hm-comments", http.StatusSeeOther)
+		http.Redirect(w, r, path+"?cdeleted=1#hm-comments", http.StatusSeeOther)
 		return
 	}
 
@@ -149,7 +149,7 @@ func (s *Server) serveOwnComment(w http.ResponseWriter, r *http.Request, ed comm
 		return
 	}
 	s.commentBypass.forget(commenter) // an edit with links or a hold may have made it pending
-	http.Redirect(w, r, path+"#hm-comments", http.StatusSeeOther)
+	http.Redirect(w, r, path+"?cedited=1#hm-comments", http.StatusSeeOther)
 }
 
 // renderEditBody applies the submit limits (1..MaxBodyRunes runes) and formats

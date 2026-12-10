@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/mail"
+	"net/textproto"
 	"path"
 	"slices"
 	"strings"
@@ -20,10 +21,12 @@ import (
 	"golang.org/x/time/rate"
 
 	"hatamoto.dev/core/internal/changeset"
+	"hatamoto.dev/core/internal/email"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/formlink"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/logutil"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/plugrun"
@@ -35,7 +38,7 @@ import (
 // Mailer is the slice of the email service mail.send uses.
 type Mailer interface {
 	IsConfigured() bool
-	SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string) error
+	SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, list email.ListHeaders) error
 }
 
 // EntityPaths gives the entities.* host functions the public site's view of
@@ -547,6 +550,8 @@ func fnMailSend(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (an
 		Subject string   `json:"subject"`
 		Text    string   `json:"text"`
 		HTML    string   `json:"html"`
+		// Headers may hold only the list headers; see sdk.MailSendArgs.
+		Headers map[string]string `json:"headers"`
 	}](raw)
 	if err != nil {
 		return nil, err
@@ -567,6 +572,10 @@ func fnMailSend(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (an
 			return nil, herr(sdk.ErrInvalidArgument, "recipient %q is not a plain address", to)
 		}
 	}
+	list, err := mailListHeaders(args.Headers)
+	if err != nil {
+		return nil, err
+	}
 	if a.svc.Mail == nil || !a.svc.Mail.IsConfigured() {
 		return nil, unavailable("mail")
 	}
@@ -575,11 +584,40 @@ func fnMailSend(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (an
 	if ok, quota := a.takeMail(e.plugin, len(args.To)); !ok {
 		return nil, herr(sdk.ErrRateLimited, "mail quota (%d recipients per hour) reached", quota)
 	}
-	if err := a.svc.Mail.SendPlugin(ctx, e.plugin, args.To, args.Subject, args.HTML, args.Text); err != nil {
+	if err := a.svc.Mail.SendPlugin(ctx, e.plugin, args.To, args.Subject, args.HTML, args.Text, list); err != nil {
+		if errors.Is(err, email.ErrBadHeader) {
+			return nil, herr(sdk.ErrInvalidArgument, "unsafe header value")
+		}
 		return nil, err
 	}
 	a.countMail(e.plugin, len(args.To))
 	return map[string]any{"sent": len(args.To)}, nil
+}
+
+// mailListHeaders turns the headers member of mail.send into validated list
+// headers. Only List-Unsubscribe and List-Unsubscribe-Post are allowed
+// (names are case-insensitive); values are not echoed in errors.
+func mailListHeaders(headers map[string]string) (email.ListHeaders, error) {
+	var list email.ListHeaders
+	for k, v := range headers {
+		var dst *string
+		switch textproto.CanonicalMIMEHeaderKey(k) {
+		case sdk.HeaderListUnsubscribe:
+			dst = &list.Unsubscribe
+		case sdk.HeaderListUnsubscribePost:
+			dst = &list.UnsubscribePost
+		default:
+			return list, herr(sdk.ErrInvalidArgument, "headers: %q is not allowed (only List-Unsubscribe and List-Unsubscribe-Post)", logutil.CapField(k))
+		}
+		if *dst != "" || v == "" {
+			return list, herr(sdk.ErrInvalidArgument, "headers: %s given twice or empty", textproto.CanonicalMIMEHeaderKey(k))
+		}
+		*dst = v
+	}
+	if err := list.Validate(); err != nil {
+		return list, herr(sdk.ErrInvalidArgument, "headers: %v", err)
+	}
+	return list, nil
 }
 
 // takeMail takes n recipients from the plugin's mail limiter and returns the

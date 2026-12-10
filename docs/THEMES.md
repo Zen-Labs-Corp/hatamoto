@@ -1084,19 +1084,34 @@ a spam mark or a delete) drops only the cached copies of that one entity, not th
 whole cache, so a busy site does not lose its warm pages to a comment. Listings do
 not show comment counts, so they are not dropped. Turning comments on or off, or
 changing the comment settings, drops every page. These requests are never cached:
-any page with `?cpage`, `?creply`, `?cnotice` or `?cerror` in the query, and any
-page that shows the visitor's own comments that are not public yet (the visitor
-is recognised by a signed `hm_c` cookie; a forged cookie gets the normal cached
-page).
+any page with a query other than the canonical `?page=N` (`?cpage`, `?creply`,
+`?cnotice`, `?cerror`, `?cposted`, `?cedited`, `?cdeleted`, `?cform`, a tracking
+tag), and any page that shows the visitor's own comments that are not public yet
+(the visitor is recognised by a signed `hm_c` cookie; a forged cookie gets the
+normal cached page). The redirect after a posted, confirmed, edited or deleted
+comment carries such a query, so the commenter sees the change at once.
 
 A page with an open comment form carries a fresh single-use token and fresh field
-names for every visitor. The server therefore keeps the page in its cache without
-the token and fills the form per request: the render cost stays cached and
-filling the form is cheap. Because the filled page is specific to one view, the
-response is sent `Cache-Control: private, no-cache, no-store`, without `ETag` or
-`Last-Modified`, and is never answered with a 304. Browsers and CDNs do not store
-a page with an open form; the server cache still does. A page with comments off,
-or closed to new comments, has no form and is sent as any other page.
+names for every visitor, so the cached page holds a shell instead: a placeholder
+(`data-hm-live-form`) and the `hm-live.js` loader. The loader fetches the form
+from `/-/comments/form/{id}` on the same origin, with cookies, when the placeholder
+nears the viewport, and swaps it in. The shell has no token and no form, so the
+page keeps its normal policy: public pages are sent `public` with `ETag` and 304
+support, gated pages keep their gated policy, and a CDN may serve the shared copy
+for up to `s-maxage`. Without JavaScript the placeholder's link opens `?cform=1`,
+a personal view. A personal view (any query but `?page=N`, a preview, a signed-in
+admin) gets the form filled in the page itself and is sent
+`Cache-Control: private, no-cache, no-store`, without `ETag` or `Last-Modified`.
+
+A form that carries a captcha box (`data-hm-captcha`) is never replaced by the
+shell: `hm.js` mounts the captcha when the page loads, and a form swapped in later
+would not get it. A page with a captcha form is therefore always the personal,
+private view, and a CDN does not store it.
+
+After the swap the loader dispatches a bubbling `hm:formloaded` event on each
+swapped-in element. A theme that sets up a form at load time can listen for it and
+set up the new form too. A page with comments off, or closed to new comments, has
+no form and is sent as any other page.
 
 A page that is being rendered at the moment of a purge is served to its visitor
 but not stored, so a purge is never undone by a render that read the data

@@ -24,3 +24,22 @@ func TestCapField(t *testing.T) {
 		t.Fatal("cut inside a rune")
 	}
 }
+
+func TestRedactHookSecret(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"/hooks/postmark/s3cret", "/hooks/postmark/[redacted]"},
+		{"/hooks/postmark/a/b%2Fc", "/hooks/postmark/[redacted]"},
+		{"/hooks/postmark", "/hooks/postmark"},
+		{"/hooks/postmark/", "/hooks/postmark/"},
+		{"/hooks", "/hooks"},
+		{"/hooks/", "/hooks/"},
+		{"/other/x/y", "/other/x/y"},
+		{"/", "/"},
+		{"/hooks//x", "/hooks//x"},
+	}
+	for _, c := range cases {
+		if got := RedactHookSecret(c.in); got != c.want {
+			t.Errorf("RedactHookSecret(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}

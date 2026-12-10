@@ -1,7 +1,10 @@
 // Package logutil holds helpers for writing request-supplied values to logs.
 package logutil
 
-import "unicode/utf8"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // MaxField bounds a request-supplied string written to a log record, so one
 // record stays far below the line-length limit of the log pipeline.
@@ -17,4 +20,23 @@ func CapField(s string) string {
 		cut--
 	}
 	return s[:cut] + "..."
+}
+
+// HookRedacted replaces the secret part of a webhook path in a log record.
+const HookRedacted = "[redacted]"
+
+// RedactHookSecret hides everything after /hooks/<provider>/ in a plugin-relative
+// path (as a plugin route sees it, e.g. "/hooks/<provider>/<secret>"): webhook
+// URLs often carry a shared secret as their last segments. Paths without a
+// non-empty rest after the provider are returned unchanged.
+func RedactHookSecret(rel string) string {
+	if !strings.HasPrefix(rel, "/hooks/") {
+		return rel
+	}
+	rest := rel[len("/hooks/"):]
+	i := strings.IndexByte(rest, '/')
+	if i <= 0 || i == len(rest)-1 {
+		return rel // no provider, or nothing after it
+	}
+	return "/hooks/" + rest[:i+1] + HookRedacted
 }

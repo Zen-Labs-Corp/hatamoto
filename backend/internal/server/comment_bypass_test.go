@@ -178,24 +178,24 @@ func TestCommentSlotServedFromCacheHit(t *testing.T) {
 	if f.resolves != 1 {
 		t.Fatalf("resolves = %d, want a cache hit", f.resolves)
 	}
-	if strings.Contains(w.Body.String(), "__hmcf_") {
-		t.Fatal("placeholders left in a hit")
+	if body := w.Body.String(); strings.Contains(body, "__hmcf_") || strings.Contains(body, "hm_ct") || !strings.Contains(body, "data-hm-live-form") {
+		t.Fatalf("a hit must be the token-less shell: %s", body)
 	}
 	h := w.Header()
-	if !strings.Contains(h.Get("Cache-Control"), "private") {
-		t.Fatalf("Cache-Control = %q", h.Get("Cache-Control"))
+	if h.Get("Cache-Control") != cachePublic || h.Get("ETag") == "" {
+		t.Fatalf("hit: Cache-Control %q, ETag %q, want the public policy with a validator", h.Get("Cache-Control"), h.Get("ETag"))
 	}
-	if h.Get("ETag") != "" || h.Get("Last-Modified") != "" || h.Get("Content-Encoding") != "" {
-		t.Fatalf("validators or encoding on a personalised page: %v", h)
+	etag := h.Get("ETag")
+	if first := f.get("/go").Header().Get("ETag"); first != etag {
+		t.Fatalf("ETag differs between hits: %q vs %q", first, etag)
 	}
-	etag := f.get("/go").Header().Get("ETag")
 	w = f.get("/go", func(r *http.Request) { r.Header.Set("If-None-Match", etag) })
-	if w.Code != http.StatusOK || w.Body.Len() == 0 {
-		t.Fatalf("conditional request on a marker page = %d, want 200 with a body", w.Code)
+	if w.Code != http.StatusNotModified {
+		t.Fatalf("conditional request on a shell page = %d, want 304", w.Code)
 	}
 }
 
-func TestCommentSlotFlightFollowerFillsOwnBody(t *testing.T) {
+func TestCommentSlotFlightFollowersShareShell(t *testing.T) {
 	const n = 4
 	f := newBypassFixture(t)
 	key := cache.RenderedPageKey(f.h.engine.Version(), "/go")
@@ -213,15 +213,13 @@ func TestCommentSlotFlightFollowerFillsOwnBody(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	seen := map[string]bool{}
 	for i, b := range bodies {
-		if strings.Contains(b, "__hmcf_") {
-			t.Fatalf("body %d has placeholders", i)
+		if strings.Contains(b, "__hmcf_") || strings.Contains(b, "hm_ct") || !strings.Contains(b, "data-hm-live-form") {
+			t.Fatalf("body %d is not the token-less shell: %s", i, b)
 		}
-		if seen[b] {
-			t.Fatalf("body %d equals another response: followers must fill their own token", i)
+		if b != bodies[0] {
+			t.Fatalf("body %d differs from body 0: followers share one shell", i)
 		}
-		seen[b] = true
 	}
 	if f.resolves != 1 {
 		t.Fatalf("resolves = %d, want 1", f.resolves)
