@@ -234,7 +234,10 @@ func ValidateSchemaShape(raw jsontext.Value) error {
 	if err := jsonx.Unmarshal(raw, &root, jsonx.StoredLoose); err != nil {
 		return fmt.Errorf("%w: %v", ErrInvalidSchema, err)
 	}
-	return validateShapeNode(root, "")
+	if err := validateShapeNode(root, ""); err != nil {
+		return err
+	}
+	return validateSiteOrg(root)
 }
 
 // propertyNameRe is intentionally strict: snake_case or camelCase,

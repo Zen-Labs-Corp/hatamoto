@@ -2,6 +2,8 @@ package entity
 
 import (
 	"encoding/json/jsontext"
+	"errors"
+	"strings"
 	"testing"
 )
 
@@ -121,6 +123,56 @@ func TestValidator_ValidateSchema(t *testing.T) {
 			name:    "patternProperties rejected",
 			schema:  `{"type": "object", "properties": {"name": {"type": "string"}}, "patternProperties": {".*": {"type": "string"}}}`,
 			wantErr: true,
+		},
+		{
+			name:    "site-org single name accepted",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": ["hiringOrganization"]}`,
+			wantErr: false,
+		},
+		{
+			name:    "site-org eight names accepted",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": ["hiringOrganization","organizer","provider","publisher","author","sponsor","funder","seller"]}`,
+			wantErr: false,
+		},
+		{
+			name:    "site-org empty list accepted",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": []}`,
+			wantErr: false,
+		},
+		{
+			name:    "site-org string rejected",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": "hiringOrganization"}`,
+			wantErr: true,
+		},
+		{
+			name:    "site-org object rejected",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": {"a":1}}`,
+			wantErr: true,
+		},
+		{
+			name:    "site-org nine entries rejected",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": ["hiringOrganization","organizer","provider","publisher","author","sponsor","funder","seller","brand"]}`,
+			wantErr: true,
+		},
+		{
+			name:    "site-org non-string entry rejected",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": [1]}`,
+			wantErr: true,
+		},
+		{
+			name:    "site-org unknown name rejected",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": ["employer"]}`,
+			wantErr: true,
+		},
+		{
+			name:    "site-org duplicate rejected",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string"}}, "x-schema-org-site-org": ["organizer","organizer"]}`,
+			wantErr: true,
+		},
+		{
+			name:    "site-org key nested under a property ignored",
+			schema:  `{"type": "object", "properties": {"title": {"type": "string", "x-schema-org-site-org": "bogus"}}}`,
+			wantErr: false,
 		},
 	}
 
@@ -308,5 +360,15 @@ func TestParseStatus(t *testing.T) {
 				t.Errorf("ParseStatus(%q) = %v, want %v", tt.input, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestValidateSchema_SiteOrgUnknownName(t *testing.T) {
+	err := NewValidator().ValidateSchema(jsontext.Value(`{"type":"object","properties":{"title":{"type":"string"}},"x-schema-org-site-org":["employer"]}`))
+	if !errors.Is(err, ErrInvalidSchema) {
+		t.Fatalf("want ErrInvalidSchema, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "x-schema-org-site-org") {
+		t.Fatalf("message lacks the key: %v", err)
 	}
 }
