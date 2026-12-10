@@ -1863,11 +1863,10 @@ func (m *Manager) shippedSectionRefusal(ctx context.Context, rows []Row, p *Pack
 		if r.Kind != KindPlugin || r.Name == p.Name || !r.Enabled || r.State != StateInstalled {
 			continue
 		}
-		d, _, err := m.store.Load(ctx, KindPlugin, r.Name)
-		if err != nil {
+		var man sdk.Manifest
+		if decodeManifest(r.Manifest, &man) != nil {
 			continue
 		}
-		man, _ := d.PluginManifest()
 		for _, t := range man.PageSections() {
 			if slices.Contains(files, "sections/"+t+".html") {
 				return fmt.Errorf("plugin %q cannot ship section type %q: plugin %q declares it in render_page.sections", p.Name, t, r.Name)
