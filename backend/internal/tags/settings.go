@@ -104,7 +104,11 @@ func (s Settings) Validate() []FieldError {
 		}
 		switch {
 		case st.ID == "" && st.Enabled && !st.ViaGTM:
-			errs = append(errs, FieldError{v.ID, "Enter the " + strings.ToLower(v.IDLabel) + " to turn this tag on."})
+			msg := "Enter the " + strings.ToLower(v.IDLabel) + " to turn this tag on."
+			if ViaGTMAllowed(v.ID) {
+				msg += " Or turn on Through Tag Manager."
+			}
+			errs = append(errs, FieldError{v.ID, msg})
 		case st.ID != "" && !v.ValidID(st.ID):
 			errs = append(errs, FieldError{v.ID, "This is not a valid " + strings.ToLower(v.IDLabel) + ". " + v.Help})
 		}
