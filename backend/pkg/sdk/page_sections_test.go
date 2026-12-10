@@ -47,9 +47,12 @@ func TestPageSectionsDuplicate(t *testing.T) {
 	}
 }
 
-func TestPageSectionsNeedsPathScope(t *testing.T) {
-	if err := sectionsManifest("^0.32", nil, nil, "text").Validate(); err == nil {
-		t.Error("sections without a path scope accepted")
+func TestPageSectionsPathScopeOptional(t *testing.T) {
+	if err := sectionsManifest("^0.32", nil, nil, "text").Validate(); err != nil {
+		t.Errorf("sections alone refused: %v", err)
+	}
+	if err := sectionsManifest("^0.31", nil, nil, "text").Validate(); err == nil {
+		t.Error("sections alone admitted SDK 0.31")
 	}
 	if err := sectionsManifest("^0.32", nil, []string{"/docs/"}, "text").Validate(); err != nil {
 		t.Errorf("prefixes alone refused: %v", err)
