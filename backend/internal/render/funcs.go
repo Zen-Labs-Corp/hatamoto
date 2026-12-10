@@ -14,6 +14,7 @@ import (
 	_ "time/tzdata" // zone database for formatDate's tz argument on minimal images
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // siteTZ is the source of the site time zone (Settings > Site) that
@@ -92,6 +93,7 @@ func baseFuncs() template.FuncMap {
 		"readingTime":          readingTime,
 		"navctx":               navCtx,
 		"navlink":              navLink,
+		"publicPath":           urlpattern.PublicPath,
 		"t":                    tFunc,
 		"ago":                  ago,
 	}

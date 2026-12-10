@@ -2,6 +2,8 @@ package render
 
 import (
 	"strings"
+
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // Data widgets show what the page view carries: a form definition, a menu, the
@@ -63,13 +65,14 @@ func init() {
 			Icon           string
 			Children       []item
 		}
+		cur := urlpattern.PublicPath(w.View.Path, w.View.TrailingSlash) // menu hrefs are in the public form
 		var conv func(ns []NavItem) []item
 		conv = func(ns []NavItem) []item {
 			var out []item
 			for _, n := range ns {
 				out = append(out, item{
 					Label: n.Label, Href: safeURL(n.Href), Blank: n.Target == "_blank",
-					Current: n.Href != "" && n.Href == w.View.Path, NoLink: n.NoLink,
+					Current: n.Href != "" && n.Href == cur, NoLink: n.NoLink,
 					Class: n.Class, ID: n.ID, Title: n.Title, AriaLabel: n.AriaLabel, Rel: n.Rel,
 					Badge: n.Badge, BadgeClass: n.BadgeClass, Icon: n.Icon, Children: conv(n.Children),
 				})

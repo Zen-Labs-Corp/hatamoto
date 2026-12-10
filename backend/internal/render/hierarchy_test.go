@@ -521,6 +521,21 @@ func TestDefaultNavMarksCurrentPage(t *testing.T) {
 	}
 }
 
+// With the trailing slash on, menu hrefs are in the slash form while the view
+// path stays slashless: the current item must still be marked.
+func TestDefaultNavMarksCurrentPageTrailingSlash(t *testing.T) {
+	t.Parallel()
+	v := minimalView()
+	v.Path = "/b"
+	v.TrailingSlash = true
+	v.Site.Nav = []NavItem{{Label: "A", Href: "/a/"}, {Label: "B", Href: "/b/"}}
+	v.Site.FooterNav = []NavItem{{Label: "F", Href: "/b/"}}
+	out := renderToString(t, newTestEngine(t, Options{}), v)
+	if strings.Count(out, `<a href="/b/" aria-current="page">`) < 2 || strings.Contains(out, `<a href="/a/" aria-current`) {
+		t.Errorf("aria-current:\n%s", out)
+	}
+}
+
 // A theme whose templates parse but fail to execute is replaced by the default
 // templates instead of failing every page.
 func TestBrokenThemeFallsBackToDefault(t *testing.T) {
