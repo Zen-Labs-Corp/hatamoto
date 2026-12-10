@@ -6,7 +6,7 @@ import (
 )
 
 func TestEmbedProviders_Defaults(t *testing.T) {
-	names := []string{"YouTube", "Vimeo", "Spotify", "Apple Podcasts", "SoundCloud", "Bluesky", "X", "Datawrapper"}
+	names := []string{"YouTube", "Vimeo", "Spotify", "Apple Podcasts", "SoundCloud", "Bluesky", "X", "Datawrapper", "Apple Music", "Bandcamp album", "Bandcamp track"}
 	got := DefaultEmbedProviders()
 	if len(got) != len(names) {
 		t.Fatalf("got %d providers, want %d", len(got), len(names))
@@ -148,5 +148,17 @@ func TestEmbedProviders_TemplateLengthCap(t *testing.T) {
 	}
 	if !IframeSrcAllowed("https://player.vimeo.com/video/123") {
 		t.Error("the valid provider next to it was lost")
+	}
+}
+
+func TestDefaultSanitiserKeepsMusicPlayers(t *testing.T) {
+	for _, src := range []string{
+		"https://bandcamp.com/EmbeddedPlayer/album=123/size=large/transparent=true/",
+		"https://embed.music.apple.com/us/album/some-album/1708308989",
+	} {
+		out := SanitizeRichText(`<iframe src="` + src + `"></iframe>`)
+		if !strings.Contains(out, src) {
+			t.Errorf("%s dropped: %s", src, out)
+		}
 	}
 }

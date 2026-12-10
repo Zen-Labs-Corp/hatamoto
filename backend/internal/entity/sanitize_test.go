@@ -119,16 +119,22 @@ func TestIframeSrcAllowlistFromEnv(t *testing.T) {
 	defaults := DefaultEmbedProviders()
 	def := compileEmbedRE(defaults, "")
 	for src, want := range map[string]bool{
-		"https://www.youtube.com/embed/abc":                   true,
-		"https://youtube-nocookie.com/embed/abc":              true,
-		"https://player.vimeo.com/video/1":                    true,
-		"https://www.youtube.com/watch?v=1":                   false, // not the embed path
-		"http://www.youtube.com/embed/abc":                    false,
-		"https://www.youtube.com.evil.test/embed/abc":         false,
-		"https://www.youtube.com@evil.test/embed/abc":         false,
-		"https://www.youtube.com:8443/embed/abc":              false,
-		"https://evil.test/?u=https://www.youtube.com/embed/": false,
-		"https://maps.example.test/x":                         false,
+		"https://www.youtube.com/embed/abc":                            true,
+		"https://youtube-nocookie.com/embed/abc":                       true,
+		"https://player.vimeo.com/video/1":                             true,
+		"https://www.youtube.com/watch?v=1":                            false, // not the embed path
+		"http://www.youtube.com/embed/abc":                             false,
+		"https://www.youtube.com.evil.test/embed/abc":                  false,
+		"https://www.youtube.com@evil.test/embed/abc":                  false,
+		"https://www.youtube.com:8443/embed/abc":                       false,
+		"https://evil.test/?u=https://www.youtube.com/embed/":          false,
+		"https://maps.example.test/x":                                  false,
+		"https://embed.music.apple.com/us/album/some-album/1708308989": true,
+		"https://bandcamp.com/EmbeddedPlayer/album=123/size=large/bgcol=ffffff/linkcol=0687f5/tracklist=false/artwork=small/transparent=true/": true,
+		"https://bandcamp.com/EmbeddedPlayer/track=456/size=large/":                                                                            true,
+		"https://embed.music.apple.com.evil.test/us/album/a/1":                                                                                 false,
+		"https://bandcamp.com@evil.test/EmbeddedPlayer/album=1/":                                                                               false,
+		"https://bandcamp.com/other/album=1/":                                                                                                  false,
 	} {
 		if got := ok(def, src); got != want {
 			t.Errorf("default %q = %v, want %v", src, got, want)

@@ -51,6 +51,12 @@ func DefaultEmbedProviders() []EmbedProvider {
 		{"Bluesky", "https://bsky.app/profile/{did}/post/{id}", "https://embed.bsky.app/embed/{did}/app.bsky.feed.post/{id}", true},
 		{"X", "https://x.com/{user}/status/{id}", "https://platform.twitter.com/embed/Tweet.html?id={id}", true},
 		{"Datawrapper", "https://datawrapper.dwcdn.net/{id}/", "https://datawrapper.dwcdn.net/{id}/", true},
+		{"Apple Music", "https://music.apple.com/{country}/album/{name}/{id}", "https://embed.music.apple.com/{country}/album/{name}/{id}", true},
+		// Bandcamp page links carry no numeric id, so the link is the player address itself.
+		// The player ends at the id: pasted iframes keep their own options (size, colours),
+		// which the sanitiser's prefix match allows.
+		{"Bandcamp album", "https://bandcamp.com/EmbeddedPlayer/album={id}", "https://bandcamp.com/EmbeddedPlayer/album={id}/", true},
+		{"Bandcamp track", "https://bandcamp.com/EmbeddedPlayer/track={id}", "https://bandcamp.com/EmbeddedPlayer/track={id}/", true},
 	}
 }
 
