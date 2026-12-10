@@ -5,7 +5,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"strings"
 	"testing"
+	"time"
 )
 
 const testXMPPacket = `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
@@ -72,5 +74,29 @@ func TestBlankXMPLocationNone(t *testing.T) {
 	out := append([]byte(nil), in...)
 	if blankXMPLocation(out) || !bytes.Equal(in, out) {
 		t.Fatal("clean packet was modified")
+	}
+}
+
+// A packet of unterminated or unclosed location elements must not make the
+// blanker rescan the tail for every element (quadratic CPU).
+func TestBlankXMPLocationLinear(t *testing.T) {
+	for name, unit := range map[string]string{
+		"no closing tag":     "<a:GPS>",
+		"unterminated tag":   `<a:GPS "`,
+		"unterminated plain": "<a:GPS ",
+	} {
+		t.Run(name, func(t *testing.T) {
+			xmp := []byte(strings.Repeat(unit, (4<<20)/len(unit)))
+			done := make(chan bool)
+			go func() { done <- blankXMPLocation(xmp) }()
+			select {
+			case changed := <-done:
+				if !changed {
+					t.Error("nothing blanked")
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("blankXMPLocation is not linear")
+			}
+		})
 	}
 }

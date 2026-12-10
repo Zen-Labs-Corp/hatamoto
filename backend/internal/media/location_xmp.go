@@ -50,7 +50,10 @@ func blankXMPLocation(xmp []byte) (changed bool) {
 	}
 
 	// Elements first (they may contain attributes and children), then
-	// attributes of what is left.
+	// attributes of what is left. Every scan below moves forward for good, so
+	// the work stays linear: an unterminated start tag blanks the rest of the
+	// packet, and a closing tag found missing once is not searched for again.
+	noClose := map[string]bool{}
 	for pos := 0; pos < len(xmp); {
 		m := xmpElement.FindSubmatchIndex(xmp[pos:])
 		if m == nil {
@@ -64,14 +67,19 @@ func blankXMPLocation(xmp []byte) (changed bool) {
 			continue
 		}
 		tagEnd := xmpTagEnd(xmp, nameEnd) // index just past '>'
-		if tagEnd < 0 {
-			continue
+		if tagEnd < 0 {                   // malformed: nothing after it can be trusted
+			blank(start, len(xmp))
+			break
 		}
 		end := tagEnd
 		if xmp[tagEnd-2] != '/' {
 			closing := "</" + string(prefix) + ":" + string(local) + ">"
-			if i := bytes.Index(xmp[tagEnd:], []byte(closing)); i >= 0 {
-				end = tagEnd + i + len(closing)
+			if !noClose[closing] {
+				if i := bytes.Index(xmp[tagEnd:], []byte(closing)); i >= 0 {
+					end = tagEnd + i + len(closing)
+				} else {
+					noClose[closing] = true
+				}
 			}
 		}
 		blank(start, end)
