@@ -725,7 +725,7 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr, Probe: !o.NoProbeRedirects, RedirectsFileError: redirErr, ProbeHost: probeHost(rep.Site.URL),
+	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: redirErr, ProbeHost: probeHost(rep.Site.URL),
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
 	want := map[string]bool{}

@@ -1008,15 +1008,27 @@ func TestImportOptionsNameTheProbeHost(t *testing.T) {
 	get := func() string {
 		return g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/options", "owner-token", nil, nil).Body.String()
 	}
-	if body := get(); !strings.Contains(body, "Asks https://old.example.com (the scanned site)") {
-		t.Error("options page does not name the scanned site")
+	probeChecked := func(body string) bool {
+		i := strings.Index(body, `name="probe_redirects"`)
+		if i < 0 {
+			t.Fatal("no probe switch on the options page")
+		}
+		tag := body[strings.LastIndex(body[:i], "<input"):]
+		return strings.Contains(tag[:strings.Index(tag, ">")], "checked")
+	}
+	if body := get(); !strings.Contains(body, "Asks https://old.example.com (the scanned site)") || !probeChecked(body) {
+		t.Error("options page does not name the scanned site or the switch is off")
 	}
 	for _, u := range []string{"", "ftp://x.example"} {
 		rep := *f.runs[ids["scanned"]].Report
 		rep.Site.URL = u
 		f.runs[ids["scanned"]].Report = &rep
-		if body := get(); !strings.Contains(body, "this check is off") {
+		body := get()
+		if !strings.Contains(body, "has no http(s) address, so this check is off") {
 			t.Errorf("site URL %q: no check-is-off help", u)
+		}
+		if probeChecked(body) {
+			t.Errorf("site URL %q: the probe switch is on while its help says it is off", u)
 		}
 	}
 }
