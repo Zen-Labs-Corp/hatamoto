@@ -64,6 +64,31 @@ func TestTrafficReader(t *testing.T) {
 	if _, err := rd.TrafficTop(ctx, Dim("bogus"), from, to, 1); err == nil {
 		t.Error("unknown dim accepted")
 	}
+
+	// Pages keep TrafficTop's order; the total counts every key and the max leaves (other) out.
+	p1, err := rd.TrafficTopPage(ctx, DimSource, from, to, 2, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p1.Total != 3 || p1.MaxVisits != 4 || len(p1.Rows) != 2 || p1.Rows[0].K1 != "news" || p1.Rows[1].K1 != "(none)" {
+		t.Errorf("page 1 = %+v", p1)
+	}
+	p2, err := rd.TrafficTopPage(ctx, DimSource, from, to, 2, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p2.Total != 3 || len(p2.Rows) != 1 || p2.Rows[0].K1 != KeyOther || p2.Rows[0].Visits != 99 {
+		t.Errorf("page 2 = %+v", p2)
+	}
+	if past, err := rd.TrafficTopPage(ctx, DimSource, from, to, 2, 10); err != nil || past.Total != 3 || len(past.Rows) != 0 {
+		t.Errorf("past the end = %+v, %v", past, err)
+	}
+	if none, err := rd.TrafficTopPage(ctx, DimSource, day(20), day(21), 2, 0); err != nil || none.Total != 0 || none.Rows == nil {
+		t.Errorf("empty range = %+v, %v", none, err)
+	}
+	if _, err := rd.TrafficTopPage(ctx, Dim("bogus"), from, to, 1, 0); err == nil {
+		t.Error("unknown dim accepted by the page reader")
+	}
 }
 
 func TestTopLanding(t *testing.T) {

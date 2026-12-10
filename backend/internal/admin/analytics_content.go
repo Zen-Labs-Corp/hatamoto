@@ -35,11 +35,29 @@ func pageTypeLabel(slug *string) string {
 	return schemaLabel(*slug)
 }
 
+// contentTopRows is how many rows a page of the Most fetched pages list shows.
+const contentTopRows = 10
+
 func (a *Admin) buildContent(ctx context.Context, q url.Values, rg agents.Range, cmp bool) (any, error) {
-	npage := atoiMin(q.Get("npage"), 1)
-	pv, err := a.pagesData(ctx, rg, 1, npage)
+	npage, tpage := atoiMin(q.Get("npage"), 1), atoiMin(q.Get("tpage"), 1)
+	pv, err := a.pagesData(ctx, rg, tpage, contentTopRows, npage)
 	if err != nil {
 		return nil, err
+	}
+	if last := (pv.Total + contentTopRows - 1) / contentTopRows; tpage > last && last > 0 { // the range got shorter
+		tpage = last
+		if pv, err = a.pagesData(ctx, rg, tpage, contentTopRows, npage); err != nil {
+			return nil, err
+		}
+	}
+	// A later page draws its bars on the scale of the busiest page.
+	var topMax float64
+	if tpage > 1 {
+		if stats, ok := a.agentStats(); ok {
+			if first, _, err := stats.TopPages(ctx, rg, agents.Page{Limit: 1}); err == nil && len(first) > 0 {
+				topMax = float64(first[0].Hits)
+			}
+		}
 	}
 	fc, err := a.firstCrawlsData(ctx, rg, 1)
 	if err != nil {
@@ -93,16 +111,15 @@ func (a *Admin) buildContent(ctx context.Context, q url.Values, rg agents.Range,
 		p.FirstBy.Items = append(p.FirstBy.Items, ui.BarItem{Label: ag.Name, Value: fmtNum(int64(ag.Count)), N: float64(ag.Count)})
 	}
 
-	p.TopPages = ui.BarList{Label: "The ten pages AI agents fetched most", Quiet: true, Mono: true}
-	for i, pg := range pv.Top {
-		if i == 10 {
-			break
-		}
+	p.TopPages = ui.BarList{Label: "Pages AI agents fetched most", Quiet: true, Mono: true, Max: topMax,
+		Page: ui.Pagination{Page: tpage, PerPage: contentTopRows, Total: pv.Total, BaseURL: a.adminPath + "/analytics/content", Param: "tpage",
+			Query: carryPage(analyticsViewCarry(q), "npage", q), Fragment: "w-ct-top", Label: "Most fetched pages pagination"}}
+	for _, pg := range pv.Top {
 		p.TopPages.Items = append(p.TopPages.Items, ui.BarItem{Label: pg.Path, Note: pageTypeLabel(pg.SchemaSlug), Value: fmtNum(pg.Hits), N: float64(pg.Hits)})
 	}
 
 	p.Never = ui.AiaRows{Caption: "Published pages no AI agent has fetched", Columns: []string{"Page", "Page type", "Published"}, Empty: "No data for this period.",
-		Page: ui.Pagination{Page: npage, PerPage: analyticsPerPage, Total: never, BaseURL: a.adminPath + "/analytics/content", Param: "npage", Query: analyticsViewCarry(q)}}
+		Page: ui.Pagination{Page: npage, PerPage: analyticsPerPage, Total: never, BaseURL: a.adminPath + "/analytics/content", Param: "npage", Query: carryPage(analyticsViewCarry(q), "tpage", q), Fragment: "w-ct-never", Label: "Never fetched pages pagination"}}
 	for _, n := range pv.Never {
 		pub := ui.AiaCell{Text: "Not recorded", Muted: true}
 		if n.PublishedAt != nil {

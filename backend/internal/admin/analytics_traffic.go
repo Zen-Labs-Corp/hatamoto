@@ -23,9 +23,45 @@ const (
 	placeholder = "--"
 	// noRate fills a table cell whose rate has no visits to divide by.
 	noRate = "-"
-	// trafficTopRows is how many rows the source, campaign and landing page lists show.
+	// trafficTopRows is how many rows a page of the source, campaign, landing page and country
+	// lists shows; each list has its own pager below it.
 	trafficTopRows = 10
 )
+
+// trafficLists are the paged lists of the Traffic page: the dimension, the query parameter of its
+// page number and the id of its card, which the pager links jump back to.
+var trafficLists = []struct {
+	Dim                analytics.Dim
+	Param, Card, Title string
+}{
+	{analytics.DimSource, "spage", "w-t-sources", "Sources"}, {analytics.DimCampaign, "cpage", "w-t-campaigns", "Campaigns"},
+	{analytics.DimLanding, "lpage", "w-t-landing", "Landing pages"}, {analytics.DimCountry, "gpage", "w-t-countries", "Countries"},
+}
+
+// trafficListPage reads one page of a Traffic list. A page past the end (the range got shorter)
+// falls back to the last page.
+func trafficListPage(ctx context.Context, tr Traffic, dim analytics.Dim, rg agents.Range, page int) (analytics.TrafficPage, int, error) {
+	res, err := tr.TrafficTopPage(ctx, dim, rg.From, rg.To, trafficTopRows, (page-1)*trafficTopRows)
+	if err != nil || len(res.Rows) > 0 || res.Total == 0 || page == 1 {
+		return res, page, err
+	}
+	page = (res.Total + trafficTopRows - 1) / trafficTopRows
+	res, err = tr.TrafficTopPage(ctx, dim, rg.From, rg.To, trafficTopRows, (page-1)*trafficTopRows)
+	return res, page, err
+}
+
+// trafficPager is the pager of one Traffic list. Its links keep the range, compare, the touch
+// and the page numbers of the other lists.
+func (a *Admin) trafficPager(q url.Values, param, card, title string, page, total int) ui.Pagination {
+	carry := analyticsViewCarry(q)
+	for _, l := range trafficLists {
+		if l.Param != param {
+			carry = carryPage(carry, l.Param, q)
+		}
+	}
+	return ui.Pagination{Page: page, PerPage: trafficTopRows, Total: total, BaseURL: a.adminPath + "/analytics/traffic",
+		Param: param, Query: carry, Fragment: card, Label: title + " pagination"}
+}
 
 // trafficChannels are the channels in chart and table order, with their display names. The chart
 // always has all seven series so the previous period lines up by index.
@@ -225,26 +261,17 @@ func (a *Admin) buildTraffic(ctx context.Context, q url.Values, rg agents.Range,
 			}
 		}
 	}
-	top := func(dim analytics.Dim, limit int) ([]analytics.TrafficTop, error) {
-		return tr.TrafficTop(ctx, dim, rg.From, rg.To, limit)
+	lists := map[analytics.Dim]analytics.TrafficPage{}
+	pagers := map[analytics.Dim]ui.Pagination{}
+	for _, l := range trafficLists {
+		res, page, err := trafficListPage(ctx, tr, l.Dim, rg, atoiMin(q.Get(l.Param), 1))
+		if err != nil {
+			return nil, err
+		}
+		lists[l.Dim], pagers[l.Dim] = res, a.trafficPager(q, l.Param, l.Card, l.Title, page, res.Total)
 	}
-	sources, err := top(analytics.DimSource, trafficTopRows)
-	if err != nil {
-		return nil, err
-	}
-	campaigns, err := top(analytics.DimCampaign, trafficTopRows)
-	if err != nil {
-		return nil, err
-	}
-	landing, err := top(analytics.DimLanding, trafficTopRows)
-	if err != nil {
-		return nil, err
-	}
-	devices, err := top(analytics.DimDevice, 0)
-	if err != nil {
-		return nil, err
-	}
-	countries, err := top(analytics.DimCountry, trafficTopRows)
+	sources, campaigns, landing, countries := lists[analytics.DimSource].Rows, lists[analytics.DimCampaign].Rows, lists[analytics.DimLanding].Rows, lists[analytics.DimCountry].Rows
+	devices, err := tr.TrafficTop(ctx, analytics.DimDevice, rg.From, rg.To, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -323,16 +350,17 @@ func (a *Admin) buildTraffic(ctx context.Context, q url.Values, rg agents.Range,
 		p.Channels.Rows = nil
 	}
 
-	p.Sources = ui.AiaRows{Caption: "Top sources", Columns: []string{"Source", "Channel", "Visits", "Leads"}, Right: []bool{false, false, true, true}, Empty: "No sources in this period."}
+	p.Sources = ui.AiaRows{Caption: "Top sources", Columns: []string{"Source", "Channel", "Visits", "Leads"}, Right: []bool{false, false, true, true}, Empty: "No sources in this period.", Page: pagers[analytics.DimSource]}
 	for _, s := range sources {
 		p.Sources.Rows = append(p.Sources.Rows, []ui.AiaCell{{Text: sourceName(s.K1)}, {Text: sourceChannel(s.K2), Muted: true}, {Text: fmtNum(s.Visits)}, {Text: fmtNum(sourceLeads[[2]string{s.K1, s.K2}])}})
 	}
-	p.Campaigns = ui.AiaRows{Caption: "Top campaigns", Columns: []string{"Campaign", "Medium", "Visits", "Leads", "Rate"}, Right: []bool{false, false, true, true, true}, Empty: "No campaigns in this period. Tag links with utm_campaign."}
+	p.Campaigns = ui.AiaRows{Caption: "Top campaigns", Columns: []string{"Campaign", "Medium", "Visits", "Leads", "Rate"}, Right: []bool{false, false, true, true, true}, Empty: "No campaigns in this period. Tag links with utm_campaign.", Page: pagers[analytics.DimCampaign]}
 	for _, c := range campaigns {
 		p.Campaigns.Rows = append(p.Campaigns.Rows, []ui.AiaCell{{Text: c.K1}, {Text: c.K2, Muted: true}, {Text: fmtNum(c.Visits)}, {Text: fmtNum(campaignLeads[[2]string{c.K1, c.K2}])}, {Text: rateText(campaignLeads[[2]string{c.K1, c.K2}], c.Visits)}})
 	}
 
-	p.Landing = ui.BarList{Label: "Landing pages", NameHeading: "Page", ValueHeading: "Visits", Mono: true, Empty: "No landing pages in this period."}
+	p.Landing = ui.BarList{Label: "Landing pages", NameHeading: "Page", ValueHeading: "Visits", Mono: true, Empty: "No landing pages in this period.",
+		Max: float64(lists[analytics.DimLanding].MaxVisits), Page: pagers[analytics.DimLanding]}
 	for _, l := range landing {
 		p.Landing.Items = append(p.Landing.Items, ui.BarItem{Label: l.K1, Value: fmtNum(l.Visits), N: float64(l.Visits)})
 	}
@@ -366,7 +394,8 @@ func (a *Admin) buildTraffic(ctx context.Context, q url.Values, rg agents.Range,
 		p.CountriesEnv = "HATAMOTO_GEOIP_DB"
 		p.CountriesSetup = p.CountriesBefore + p.CountriesEnv + p.CountriesAfter
 	}
-	p.Countries = ui.BarList{Label: "Countries", NameHeading: "Country", ValueHeading: "Visits", Empty: "No visits with a known country in this period."}
+	p.Countries = ui.BarList{Label: "Countries", NameHeading: "Country", ValueHeading: "Visits", Empty: "No visits with a known country in this period.",
+		Max: float64(lists[analytics.DimCountry].MaxVisits), Page: pagers[analytics.DimCountry]}
 	for _, c := range countries {
 		p.Countries.Items = append(p.Countries.Items, ui.BarItem{Label: countryName(c.K1), Value: fmtNum(c.Visits), N: float64(c.Visits)})
 	}

@@ -172,7 +172,7 @@ func (a *Admin) buildHealth(ctx context.Context, q url.Values, rg agents.Range, 
 	// Failing paths: a redirect only helps where the page is gone.
 	p.Failing = ui.AiaRows{Caption: "Pages that answered AI crawlers with an error", Columns: []string{"Page", "Status", "Fetches", "Agents", "Last seen", "Action"},
 		Right: []bool{false, false, true, true, false, false}, HiddenHead: []bool{false, false, false, false, false, true}, Empty: "No data for this period.",
-		Page: ui.Pagination{Page: fpage, PerPage: analyticsPerPage, Total: failTotal, BaseURL: a.adminPath + "/analytics/health", Param: "fpage", Query: analyticsViewCarry(q)}}
+		Page: ui.Pagination{Page: fpage, PerPage: analyticsPerPage, Total: failTotal, BaseURL: a.adminPath + "/analytics/health", Param: "fpage", Query: analyticsViewCarry(q), Label: "Failing paths pagination"}}
 	for _, e := range failing {
 		kind := "warning"
 		if e.Status >= 500 {
@@ -209,7 +209,7 @@ func (a *Admin) buildHealth(ctx context.Context, q url.Values, rg agents.Range, 
 	p.Compliance.PolicyHref = sectionHref(a.adminPath+"/analytics/crawlers#w-cr-list", q)
 	p.Compliance.Rows = ui.AiaRows{Caption: "Robots.txt compliance of AI agents", Columns: []string{"Agent", "Purpose", "Honours robots.txt", "Policy", "Fetches"},
 		Right: []bool{false, false, false, false, true}, Empty: "No data for this period.",
-		Page: ui.Pagination{Page: cpage, PerPage: analyticsPerPage, Total: len(rows), BaseURL: a.adminPath + "/analytics/health", Param: "cpage", Query: carryPage(analyticsViewCarry(q), "fpage", q)}}
+		Page: ui.Pagination{Page: cpage, PerPage: analyticsPerPage, Total: len(rows), BaseURL: a.adminPath + "/analytics/health", Param: "cpage", Query: carryPage(analyticsViewCarry(q), "fpage", q), Label: "Robots.txt compliance pagination"}}
 	p.Failing.Page.Query = carryPage(p.Failing.Page.Query, "cpage", q)
 	for _, ag := range rows[min((cpage-1)*analyticsPerPage, len(rows)):min(cpage*analyticsPerPage, len(rows))] {
 		honours := ui.Badge{Label: "Yes", Kind: "success"}

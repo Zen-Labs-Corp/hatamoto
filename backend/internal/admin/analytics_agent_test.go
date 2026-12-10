@@ -339,3 +339,24 @@ func TestAgentPageWithoutPurposeHasNoBadgeOrPolicy(t *testing.T) {
 		t.Error("the page renders an empty badge")
 	}
 }
+
+// The agent's most fetched pages page through every path it fetched, keeping the range.
+func TestAgentPagesArePaged(t *testing.T) {
+	t.Parallel()
+
+	g, fs := newAnalyticsRig(t)
+	fs.agentPathN = 14
+	q := "from=" + day(-29) + "&amp;to=" + day(0)
+	body := g.do("GET", "/admin/analytics/agents/gptbot?ppage=2&from="+day(-29)+"&to="+day(0), "owner-token", nil, nil).Body.String()
+	pages := cardOf(t, body, "w-ag-pages")
+	for _, want := range []string{"Showing 7–12 of 14", `title="/a7"`, `title="/a12"`,
+		`rel="prev" href="/admin/analytics/agents/gptbot?` + q + `#w-ag-pages"`,
+		`rel="next" href="/admin/analytics/agents/gptbot?from=` + day(-29) + `&amp;ppage=3&amp;to=` + day(0) + `#w-ag-pages"`} {
+		if !strings.Contains(pages, want) {
+			t.Errorf("agent pages page 2 missing %q", want)
+		}
+	}
+	if strings.Contains(pages, `title="/a6"`) || strings.Contains(pages, `width="100%"`) {
+		t.Error("page 2 must show paths 7 to 12 on the first page's scale")
+	}
+}

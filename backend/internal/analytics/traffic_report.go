@@ -88,6 +88,59 @@ func (r *Reader) TrafficTop(ctx context.Context, dim Dim, from, to time.Time, li
 	return out, rows.Err()
 }
 
+// TrafficPage is one page of TrafficTop: the rows, how many keys the range has in all, and the
+// largest visit count of any key but "(other)", so a later page can draw its bars on the first
+// page's scale.
+type TrafficPage struct {
+	Rows      []TrafficTop
+	Total     int
+	MaxVisits int64
+}
+
+// TrafficTopPage is TrafficTop one page at a time: limit rows (clamped to 1..500) after offset, in
+// the same order, with the total number of keys and the largest visit count over all of them.
+func (r *Reader) TrafficTopPage(ctx context.Context, dim Dim, from, to time.Time, limit, offset int) (TrafficPage, error) {
+	if !validDim(dim) {
+		return TrafficPage{}, fmt.Errorf("traffic top page: unknown dimension %q", dim)
+	}
+	limit, offset = min(max(limit, 1), 500), max(offset, 0)
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return TrafficPage{}, fmt.Errorf("get connection: %w", err)
+	}
+	defer conn.Release()
+	page := TrafficPage{Rows: []TrafficTop{}}
+	if err := conn.QueryRow(ctx, `SELECT COUNT(*), COALESCE(MAX(v) FILTER (WHERE k1 <> $4), 0)::bigint FROM (
+			SELECT k1, SUM(visits) AS v FROM hatamoto_traffic_daily
+			WHERE dim = $1 AND day BETWEEN $2 AND $3 GROUP BY k1, k2) g`,
+		string(dim), from, to, KeyOther).Scan(&page.Total, &page.MaxVisits); err != nil {
+		return TrafficPage{}, fmt.Errorf("traffic top page count: %w", err)
+	}
+	if page.Total == 0 || offset >= page.Total {
+		return page, nil
+	}
+	rows, err := conn.Query(ctx, `SELECT k1, k2,
+			SUM(visits)::bigint, SUM(pageviews)::bigint, SUM(engaged)::bigint, SUM(multi)::bigint, SUM(scrolled)::bigint,
+			SUM(form_seen)::bigint, SUM(form_started)::bigint
+		FROM hatamoto_traffic_daily
+		WHERE dim = $1 AND day BETWEEN $2 AND $3
+		GROUP BY k1, k2
+		ORDER BY (k1 = $4), SUM(visits) + SUM(pageviews) DESC, k1, k2
+		LIMIT $5 OFFSET $6`, string(dim), from, to, KeyOther, limit, offset)
+	if err != nil {
+		return TrafficPage{}, fmt.Errorf("traffic top page: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var tt TrafficTop
+		if err := rows.Scan(&tt.K1, &tt.K2, &tt.Visits, &tt.Pageviews, &tt.Engaged, &tt.Multi, &tt.Scrolled, &tt.FormSeen, &tt.FormStarted); err != nil {
+			return TrafficPage{}, err
+		}
+		page.Rows = append(page.Rows, tt)
+	}
+	return page, rows.Err()
+}
+
 // TopLanding returns the landing paths (k1 of the landing dimension) summed over
 // from..to (inclusive, UTC dates), most pageviews first, ties by key. The
 // "(other)" bucket is dropped. limit is clamped to 1..500; only Pageviews of the

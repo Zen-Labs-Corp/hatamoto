@@ -6,6 +6,7 @@ import (
 	"html"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -20,9 +21,12 @@ import (
 )
 
 type fakeAgentStats struct {
-	mu     sync.Mutex
-	denied []agents.Purpose
-	series []agents.SeriesPoint
+	mu sync.Mutex
+	// topN, when set, makes TopPages answer that many pages, paged; agentPathN does the same
+	// for gptbot's paths.
+	topN, agentPathN int
+	denied           []agents.Purpose
+	series           []agents.SeriesPoint
 	// searchSeries is what SeriesWithSearch adds to series (search engine hits).
 	searchSeries []agents.SeriesPoint
 	// extraAgents are added to what Agents answers (search engines, social, SEO tools).
@@ -145,7 +149,14 @@ func (f *fakeAgentStats) GooglePages(_ context.Context, _ agents.Range, filter s
 func (f *fakeAgentStats) TopAgents(context.Context, agents.Range, int) ([]agents.AgentTotals, error) {
 	return []agents.AgentTotals{{AgentID: "gptbot", Operator: "OpenAI", Purpose: "training", Hits: 900, Verified: 30, LastSeenDay: day(0)}}, nil
 }
-func (f *fakeAgentStats) TopPages(context.Context, agents.Range, agents.Page) ([]agents.PageRow, int, error) {
+func (f *fakeAgentStats) TopPages(_ context.Context, _ agents.Range, p agents.Page) ([]agents.PageRow, int, error) {
+	if f.topN > 0 { // /p1../pN, busiest first
+		out := []agents.PageRow{}
+		for i := p.Offset; i < min(p.Offset+p.Limit, f.topN); i++ {
+			out = append(out, agents.PageRow{Path: "/p" + strconv.Itoa(i+1), Hits: int64(100 - i), LastDay: day(-1)})
+		}
+		return out, f.topN, nil
+	}
 	name, slug := "About <us>", "page"
 	return []agents.PageRow{{Path: "/about", EntityName: &name, Hits: 40, Agents: 3, LastDay: day(-1), SchemaSlug: &slug}}, 1, nil
 }
@@ -191,8 +202,22 @@ func (f *fakeAgentStats) AgentDetail(_ context.Context, _ agents.Range, id strin
 	if id != "gptbot" {
 		return agents.AgentDetailData{}, nil
 	}
+	paths := []agents.PathCount{{Path: "/", Hits: 5}}
+	if f.agentPathN > 0 { // /a1../aN, busiest first
+		paths = paths[:0]
+		for i := 1; i <= f.agentPathN; i++ {
+			paths = append(paths, agents.PathCount{Path: "/a" + strconv.Itoa(i), Hits: int64(100 - i)})
+		}
+	}
 	return agents.AgentDetailData{Found: true, Totals: agents.AgentTotals{AgentID: id, Hits: 900, Verified: 30}, Series: []agents.DayCount{{Day: day(0), Hits: 10}},
-		PagesRead: 17, TopPaths: []agents.PathCount{{Path: "/", Hits: 5}}, ByStatus: []agents.StatusCount{{Status: 200, Hits: 8}, {Status: 404, Hits: 2}}}, nil
+		PagesRead: 17, TopPaths: paths, ByStatus: []agents.StatusCount{{Status: 200, Hits: 8}, {Status: 404, Hits: 2}}}, nil
+}
+func (f *fakeAgentStats) AgentPaths(ctx context.Context, rg agents.Range, id string, p agents.Page) ([]agents.PathCount, int, error) {
+	d, err := f.AgentDetail(ctx, rg, id)
+	if err != nil || p.Offset >= len(d.TopPaths) {
+		return []agents.PathCount{}, len(d.TopPaths), err
+	}
+	return d.TopPaths[p.Offset:min(p.Offset+p.Limit, len(d.TopPaths))], len(d.TopPaths), nil
 }
 func (f *fakeAgentStats) Errors(context.Context, agents.Range, agents.Page) ([]agents.ErrorRow, int, error) {
 	return []agents.ErrorRow{{Path: "/gone", Status: 404, Hits: 3, AgentIDs: []string{"gptbot"}, LastDay: day(0)}, {Path: "/boom", Status: 500, Hits: 1}}, 2, nil

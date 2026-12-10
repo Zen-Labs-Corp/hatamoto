@@ -108,6 +108,15 @@ func TestStatsRepository_Integration(t *testing.T) {
 		if agent.LastSeenAt == nil {
 			t.Error("last seen nil")
 		}
+		// Paths of any status, most fetched first, paged: path (10 + the InsertHits row), /seo (4), the 404 (3).
+		first, total, err := repo.AgentPaths(ctx, rg, marker, Page{Limit: 2})
+		if err != nil || total != 3 || len(first) != 2 || first[0].Path != path || first[0].Hits != 11 || first[1].Path != "/seo" {
+			t.Errorf("agent paths page 1 = %+v total=%d err=%v", first, total, err)
+		}
+		second, total, err := repo.AgentPaths(ctx, rg, marker, Page{Limit: 2, Offset: 2})
+		if err != nil || total != 3 || len(second) != 1 || second[0].Path != path+"-gone" {
+			t.Errorf("agent paths page 2 = %+v total=%d err=%v", second, total, err)
+		}
 		series, err := repo.Series(ctx, rg, "operator")
 		if err != nil || len(series) == 0 {
 			t.Fatalf("series: %v len=%d", err, len(series))

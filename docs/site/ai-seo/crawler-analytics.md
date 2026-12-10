@@ -18,7 +18,7 @@ Hatamoto records every request from a known AI crawler or assistant, with the op
 
 For people, Hatamoto keeps almost nothing: a daily pageview total and, for visits that arrive from an AI assistant, a daily count per assistant. It stores no cookie, no visitor identifier and no landing path for those visits. Crawlers are counted per request, because a crawler is a machine and there is no visitor to protect.
 
-Analytics > Traffic adds daily visit counts by channel, source, campaign, landing page, device and country, still with no cookie, visitor id, IP address, user agent or referrer URL stored. The exact list of what is and is not stored, the retention and the visit definition are in the [Traffic privacy block](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/agent-analytics.md#traffic-visits-channels-and-engagement-phase-3-of-the-analytics-programme).
+Analytics > Traffic adds daily visit counts by channel, source, campaign, landing page, device and country, still with no cookie, visitor id, IP address, user agent or referrer URL stored. The source, campaign, landing page and country lists show ten rows at a time, with a pager under each list to reach the rest. The exact list of what is and is not stored, the retention and the visit definition are in the [Traffic privacy block](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/agent-analytics.md#traffic-visits-channels-and-engagement-phase-3-of-the-analytics-programme).
 
 ## Data flow
 
@@ -145,7 +145,7 @@ psql "$DATABASE_URL" -c "SELECT day, kind, key, count FROM hatamoto_analytics_da
 |---|---|
 | **Overview** | AI fetches, the verified share, spoofed fetches, visits from AI assistants and pageviews; fetches over time grouped by operator or purpose; the verification split; the top agents. |
 | **Agents** | Every agent seen, with operator, purpose, fetches and verification. One agent's page adds its activity, daily fetches, most fetched pages, response status classes, its `robots.txt` name and a note when it may ignore `robots.txt`. |
-| **Pages** | The ten most fetched pages, every page fetched, and published pages no AI agent has fetched. |
+| **Pages** | The most fetched pages (ten at a time, with a pager), every page fetched, and published pages no AI agent has fetched. |
 | **First crawls** | Pages first fetched in the range, which agent fetched them and how long after publishing. |
 | **Errors** | Fetches with status 400 or above, grouped by page and status. A 404 row has a **Create redirect** action. |
 | **Spoofed** | Recent hits that failed verification, with the claimed agent and the masked network. |

@@ -14,7 +14,7 @@
 {{template "hm/card-start" (dict "ID" "w-ct-ttf" "Title" "Time to first fetch" "Description" "Days from publish to the first AI fetch." "Heading" "h3")}}
 {{if .FirstFetch}}{{template "hm/categorybar" .FirstFetch}}{{if .FirstBy.Items}}<h4 class="hm-card__subtitle">First fetched by</h4>{{template "hm/barlist" .FirstBy}}{{end}}{{else}}{{template "hm/empty" (dict "Title" "No data for this period." "Compact" true)}}{{end}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" (dict "ID" "w-ct-top" "Title" "Most fetched pages" "Description" "Top 10 pages over the selected period." "Heading" "h3")}}
+{{template "hm/card-start" (dict "ID" "w-ct-top" "Title" "Most fetched pages" "Description" "Pages AI agents fetched most over the selected period." "Heading" "h3")}}
 {{template "hm/barlist" .TopPages}}
 {{template "hm/card-end"}}
 {{template "hm/aia-chart" .FirstCrawl}}

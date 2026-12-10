@@ -16,6 +16,25 @@ func TestBarListBars(t *testing.T) {
 	if len(BarList{Items: []BarItem{{N: 0}}}.Bars()) != 1 {
 		t.Error("an all-zero list must still return its rows")
 	}
+	// A later page of a paged list keeps the first page's scale; a Max below the items is ignored.
+	if got := (BarList{Max: 8, Items: []BarItem{{N: 4}, {N: 2}}}).Bars(); got[0].Width != "50" || got[1].Width != "25" {
+		t.Errorf("Max 8: widths %q, %q, want 50, 25", got[0].Width, got[1].Width)
+	}
+	if got := (BarList{Max: 1, Items: []BarItem{{N: 4}}}).Bars(); got[0].Width != "100" {
+		t.Errorf("Max below the items: width %q, want 100", got[0].Width)
+	}
+}
+
+// Fragment ends every page link, after the query.
+func TestPaginationFragment(t *testing.T) {
+	p := Pagination{Page: 2, PerPage: 10, Total: 30, BaseURL: "/a", Param: "spage", Fragment: "w-x"}
+	if got := p.Href(1); got != "/a#w-x" {
+		t.Errorf("Href(1) = %s", got)
+	}
+	p.Query = map[string][]string{"from": {"2026-01-01"}}
+	if got := p.Href(3); got != "/a?from=2026-01-01&spage=3#w-x" {
+		t.Errorf("Href(3) = %s", got)
+	}
 }
 
 func TestCategoryBarSegs(t *testing.T) {
