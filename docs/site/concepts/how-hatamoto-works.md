@@ -23,7 +23,7 @@ There is no Node runtime, no Redis, no search server and no separate worker. To 
 
 Every request goes through the same stages, in this order:
 
-1. **Security headers and a request id.** Every response gets security headers and an `X-Request-ID` header that you can find in the log.
+1. **Security headers and a request id.** Every response gets security headers and an `X-Request-ID` header. A reverse proxy can set it, so one id follows a request through both servers.
 2. **A route is picked** from a table that is fixed at start-up: API, admin, MCP, plugin, or the catch-all for public pages.
 3. **The page cache.** A cached public page is sent straight away.
 4. **Redirects.** Redirect rules are checked before any content, so an old address always forwards.

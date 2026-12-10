@@ -24,23 +24,23 @@ You make a new page, fill it from a ready-made pattern, change the text, check i
 ::: steps
 1. Create the page. Open **Content** (`<admin>/entities`), press **Create** and choose **Page**. One click makes a draft called "Untitled page" and opens it in the page builder.
 
-2. Find the three panes. **Navigator** on the left is the page as a tree of elements. The preview in the middle is the page itself. The **Inspector** on the right holds the settings of whatever you select.
+2. Find the three panes. **Layers** on the left (the Navigator) is the page as a tree of elements. The preview in the middle is the page itself. The Inspector panel on the right holds the settings of whatever you select.
 
-3. Start from a pattern, a ready-made group of elements. On the empty page, the **Start this page** panel shows tiles. Pick **Features**, or any tile you like. Press **Start blank** instead if you prefer to add elements one at a time.
+3. Start from a pattern, a ready-made group of elements. On the empty page, the **Start this page** panel shows tiles. Pick **Call to action**, the tile Part 2 turns into a block. Press **Start blank** instead if you prefer to add elements one at a time.
 
-4. Write your own text. Double-click a heading on the page and type. Press Enter again to finish. To add something new, point between two elements and press the round **+**, or press `/`.
+4. Write your own text. Double-click a heading on the page and type. Click outside the text, or press `Esc`, to finish. To add something new, point between two elements and press the round **+**, or press `/`.
 
 5. Find anything. Press `Ctrl+K` (`Cmd+K` on a Mac) to search elements, patterns, blocks and commands in one box.
 
-6. Check it on a phone. Switch the device control above the preview to **Phone ≤640**. Style changes you make now apply to phones only, so you can try smaller padding on the hero.
+6. Check it on a phone. Switch the device control above the preview to **Phone ≤640**. Style changes you make now apply to phones only, so you can try smaller padding on the section.
 
-7. Publish and set the address. Press **Publish**. Then open **More** (the three dots), choose **Page settings**, set **Slug** to `services` and save. The slug is the short name in the page's address.
+7. Publish and set the address. Press **Publish**. Then open **More actions** (the three dots), choose **Page settings**, set **Slug** to `services` and save. The slug is the short name in the page's address.
 :::
 
 Check it worked: `http://localhost:8090/services` shows your page.
 
 ::: details How it works: what the builder saves
-The builder stores the page as a tree of elements in Postgres, the database Hatamoto keeps everything in. Every save is kept as a version, which you can open from **More > Versions**. When a visitor asks for `/services`, the theme turns that tree into HTML on the server. Visitors get plain HTML and CSS, with no editor code. See the [builder reference](../admin/builder-reference.md) for every control.
+The builder stores the page as a tree of elements in Postgres, the database Hatamoto keeps everything in. Every save is kept as a version, which you can open from **More actions > Versions**. When a visitor asks for `/services`, the theme turns that tree into HTML on the server. Visitors get plain HTML and CSS, with no editor code. See the [builder reference](../admin/builder-reference.md) for every control.
 :::
 
 ## Part 2: Turn the call to action into a reusable block
@@ -91,7 +91,7 @@ Check it worked: send a test message from `http://localhost:8090/services`. It a
 ## Part 5: Make it yours
 
 ::: steps
-1. Change the site colours. In the builder, open **More > Site styles**. Change **Brand**, **Background** and **Text**, pick the corner sizes and press **Save site styles**. Every page picks it up. Only owners see **Site styles**.
+1. Change the site colours. In the builder, open **More actions > Site styles**. Change **Brand**, **Background** and **Text**, pick the corner sizes and press **Save site styles**. Every page picks it up. Only owners see **Site styles**.
 
 2. Change the fonts. Open **Theme > Colours and fonts** (`<admin>/theme/colours`) to choose the **Heading font** and **Body font**, then press **Save colours and fonts**.
 :::

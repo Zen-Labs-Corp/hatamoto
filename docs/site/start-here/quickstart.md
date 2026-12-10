@@ -104,7 +104,7 @@ It prints a line that starts with `Docker Compose version`. Port `8090` on your 
 > [!NOTE]
 > **It worked.** The title of `http://localhost:8090/` is your site name, and the post shows its new title.
 
-## What just happened
+## What happened
 
 You can skip this and come back later.
 
@@ -117,7 +117,7 @@ You can skip this and come back later.
 | Supervisor | The container runs `hatamoto supervise`. This **supervisor** watches the server, can update Hatamoto in place, takes a backup first and rolls back if the new version fails. See [How updates work](../updates/overview.md). |
 
 > [!WARNING]
-> This setup is for trying Hatamoto. It runs in development mode with a well-known database password and plain HTTP. Before you put a site on the internet, follow the [Harden an instance](../operate/hardening.md).
+> This setup is for trying Hatamoto. It runs in development mode with a well-known database password and plain HTTP. Before you put a site on the internet, follow [Harden an instance](../operate/hardening.md).
 
 ## If something went wrong
 
