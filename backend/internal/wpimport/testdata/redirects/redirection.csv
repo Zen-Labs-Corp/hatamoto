@@ -1,0 +1,9 @@
+﻿source,target,regex,code,type,match,hits,title,status
+/old-page/,/new-page/,0,301,url,url,12,,enabled
+"/quoted, path",/target/,0,302,url,url,0,"Quoted, title",enabled
+/paused,/paused-target,0,308,url,url,0,,disabled
+^/blog/(.*),/news/$1,1,301,url,url,0,,enabled
+/gone,,0,410,error,url,0,,enabled
+/members,/login-first,0,302,url,login,0,,enabled
+/old-page,/other,0,301,url,url,0,,enabled
+/loop,/loop/,0,301,url,url,0,,enabled

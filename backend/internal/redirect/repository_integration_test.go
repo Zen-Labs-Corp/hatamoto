@@ -4,6 +4,7 @@ package redirect
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"testing"
 	"time"
@@ -160,5 +161,74 @@ func TestUpsert404EntryRowCap_Integration(t *testing.T) {
 	}
 	if hits != 2 {
 		t.Fatalf("hit_count = %d, want 2", hits)
+	}
+}
+
+func TestCreateRedirect_TagAndInactive_Integration(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set, skipping integration test")
+	}
+	ctx := context.Background()
+	db, err := database.New(ctx, config.DatabaseConfig{URL: dsn, MaxConnections: 4, MinConnections: 1,
+		MaxConnLifetime: time.Minute, MaxConnIdleTime: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	clean := func() {
+		_, _ = db.Pool().Exec(ctx, `DELETE FROM hatamoto_redirects WHERE source_path LIKE '/wpimp-%'`)
+	}
+	clean()
+	t.Cleanup(clean)
+	svc := NewService(db, slog.Default())
+
+	mk := func(path, tag string, inactive bool) {
+		t.Helper()
+		if _, err := svc.CreateRedirect(ctx, &CreateRedirectInput{SourcePath: path, TargetURL: "/t", StatusCode: 301, SourceTag: tag, Inactive: inactive}); err != nil {
+			t.Fatalf("create %s: %v", path, err)
+		}
+	}
+	mk("/wpimp-active", ImportTag, false)
+	mk("/wpimp-off", ImportTag, true)
+	mk("/wpimp-owner", "", false)
+
+	row := func(path string) (tag string, active bool) {
+		t.Helper()
+		if err := db.Pool().QueryRow(ctx, `SELECT source_tag, is_active FROM hatamoto_redirects WHERE source_path = $1`, path).Scan(&tag, &active); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if tag, active := row("/wpimp-active"); tag != ImportTag || !active {
+		t.Errorf("active import row = %q, %v", tag, active)
+	}
+	if tag, active := row("/wpimp-off"); tag != ImportTag || active {
+		t.Errorf("inactive import row = %q, %v", tag, active)
+	}
+	if tag, active := row("/wpimp-owner"); tag != "admin-ui" || !active {
+		t.Errorf("default row = %q, %v", tag, active)
+	}
+
+	active, err := svc.repo.GetActiveRedirects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, r := range active {
+		seen[r.SourcePath] = true
+	}
+	if !seen["/wpimp-active"] || seen["/wpimp-off"] {
+		t.Errorf("GetActiveRedirects: active=%v off=%v", seen["/wpimp-active"], seen["/wpimp-off"])
+	}
+
+	if err := svc.RetireEntityMoves(ctx, []string{"/wpimp-active", "/wpimp-owner"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, a := row("/wpimp-active"); a {
+		t.Error("import row still active after retire")
+	}
+	if _, a := row("/wpimp-owner"); !a {
+		t.Error("owner row was retired")
 	}
 }

@@ -37,6 +37,9 @@ type RewriteStats struct {
 	// Unresolved are wp-content URLs that could not be mapped; the element
 	// carrying them was removed (an img) or unlinked (an anchor).
 	Unresolved []string
+	// UnresolvedLinks are paths of internal links (not wp-content) that resolve
+	// to no imported entry or term; the import probes them on the old site.
+	UnresolvedLinks []string
 }
 
 var wpContentRe = regexp.MustCompile(`/wp-(content|includes)/`)
@@ -151,10 +154,14 @@ func (r *Rewriter) anchor(n *xhtml.Node, st *RewriteStats, unwrap *[]*xhtml.Node
 		}
 	}
 	path := u.Path
+	mapped := false
 	if r.Path != nil {
 		if np, ok := r.Path(u.Path); ok {
-			path = np
+			path, mapped = np, true
 		}
+	}
+	if r.Entity != nil && !mapped && u.Path != "" && u.Path != "/" && !strings.HasPrefix(u.Path, "/wp-") && u.RawQuery == "" {
+		st.UnresolvedLinks = append(st.UnresolvedLinks, u.Path)
 	}
 	if path == "" {
 		path = "/"

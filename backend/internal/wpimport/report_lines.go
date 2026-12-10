@@ -17,6 +17,8 @@ const (
 	LineImported LineStatus = "imported"
 	LineSkipped  LineStatus = "skipped"
 	LineNote     LineStatus = "note"
+	// LineDraft is a page kept as a draft because a redirect holds its URL.
+	LineDraft LineStatus = "draft"
 	// LineReplaced is a source thing swapped for its imported counterpart,
 	// such as form shortcodes in page bodies.
 	LineReplaced LineStatus = "replaced"
@@ -28,6 +30,8 @@ type ReportLine struct {
 	Status LineStatus
 	Label  string
 	Detail string
+	// EntityID is the entity the admin links the line to (kept drafts); empty otherwise.
+	EntityID string
 }
 
 // ReportSection is a titled group of report lines.
@@ -61,7 +65,7 @@ func plural(n int, one, many string) string {
 // ReportSections returns the ACF, forms and page builder sections of a
 // result; nil when it has none, as for runs stored before they were imported.
 func ReportSections(r *Result) []ReportSection {
-	if r == nil || (r.ACF == nil && r.Forms == nil && r.Divi == nil && r.Builders == nil && r.MenuReport == nil) {
+	if r == nil || (r.ACF == nil && r.Forms == nil && r.Divi == nil && r.Builders == nil && r.MenuReport == nil && r.RedirectRules == nil) {
 		return nil
 	}
 	var out []ReportSection
@@ -79,6 +83,12 @@ func ReportSections(r *Result) []ReportSection {
 	}
 	if r.MenuReport != nil {
 		out = append(out, menuSection(r.MenuReport))
+	}
+	if r.RedirectRules != nil {
+		out = append(out, redirectsSection(r.RedirectRules))
+		if d := keptDraftsSection(r.RedirectRules); d != nil {
+			out = append(out, *d)
+		}
 	}
 	return out
 }
@@ -258,6 +268,10 @@ func Headline(r *Result) string {
 	if r.Forms != nil {
 		n += r.Forms.Created
 	}
+	if rr := r.RedirectRules; rr != nil {
+		n += rr.Added
+		changed += rr.Updated
+	}
 	prefix := "This run"
 	if r.RunNumber > 0 {
 		prefix = fmt.Sprintf("Run %d", r.RunNumber)
@@ -278,7 +292,7 @@ func WriteReportText(w io.Writer, r *Result) {
 	if secs == nil {
 		return
 	}
-	if r.ACF != nil || r.Forms != nil || r.Divi != nil || r.Builders != nil || r.MenuReport != nil {
+	if r.ACF != nil || r.Forms != nil || r.Divi != nil || r.Builders != nil || r.MenuReport != nil || r.RedirectRules != nil {
 		fmt.Fprintf(w, "  %-*s%s\n", reportTitleWidth-2, "WordPress import report", Headline(r))
 	}
 	for _, s := range secs {
@@ -320,6 +334,8 @@ func reportLineText(l ReportLine) string {
 		glyph, word = "✗", "Skipped"
 	case LineReplaced:
 		glyph, word = "✔", "Replaced"
+	case LineDraft:
+		glyph, word = "~", "Draft"
 	default:
 		return "  " + text
 	}

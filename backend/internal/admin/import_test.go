@@ -28,15 +28,16 @@ func init() {
 
 // fakeImport is an ImportService over fixed runs.
 type fakeImport struct {
-	mu          sync.Mutex
-	runs        map[uuid.UUID]*importjob.Run
-	began       []importjob.Source
-	started     []importjob.Options
-	seoFiles    []*wpimport.SEOFile
-	formUploads [][]importjob.FormUpload
-	resumed     []*importjob.Source
-	cancels     int
-	err         error
+	mu            sync.Mutex
+	runs          map[uuid.UUID]*importjob.Run
+	began         []importjob.Source
+	started       []importjob.Options
+	seoFiles      []*wpimport.SEOFile
+	redirectFiles []*wpimport.RedirectsFile
+	formUploads   [][]importjob.FormUpload
+	resumed       []*importjob.Source
+	cancels       int
+	err           error
 }
 
 func (f *fakeImport) Begin(_ context.Context, _ importjob.Actor, src importjob.Source) (uuid.UUID, error) {
@@ -85,11 +86,12 @@ func (f *fakeImport) Recent(context.Context, int) ([]importjob.Run, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].ID.String() < out[j].ID.String() })
 	return out, nil
 }
-func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error {
+func (f *fakeImport) Start(_ context.Context, _ uuid.UUID, _ importjob.Actor, _ string, o importjob.Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, forms []importjob.FormUpload) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.started = append(f.started, o)
 	f.seoFiles = append(f.seoFiles, seo)
+	f.redirectFiles = append(f.redirectFiles, rules)
 	f.formUploads = append(f.formUploads, forms)
 	return nil
 }
@@ -215,6 +217,18 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	}
 	formsScanned.Report = &formsRep
 	f.runs[formsScanned.ID] = &formsScanned
+	// A run that imported redirect rules and kept one page as a draft.
+	redirDone := *f.runs[ids["done"]]
+	redirDone.ID = uuid.MustParse("00000000-0000-4000-8000-00000000000c")
+	redirRes := *redirDone.Result
+	redirRes.RunNumber = 3
+	redirRes.RedirectRules = &wpimport.RedirectRulesResult{Added: 42, Updated: 3, Unchanged: 120,
+		ByOrigin: map[string]int{"Redirection file": 165, wpimport.OriginOldSite: 3},
+		Skipped: []wpimport.RedirectSkip{{Source: "^/blog/(.*)$", Reason: "regex rule"}, {Source: "/gone", Reason: "410 action"},
+			{Source: "/search", Reason: "query match"}, {Source: "/contact-us", Reason: wpimport.KeptOwner}, {Source: "/old", Reason: wpimport.KeptOwner}},
+		KeptDrafts: []wpimport.KeptDraft{{Path: "/old-services", Target: "/services", EntityID: uuid.MustParse("00000000-0000-4000-8000-0000000000d1")}},
+		Probe:      &wpimport.ProbeResult{Checked: 61, Added: 3, Unreachable: 2}}
+	redirDone.Result = &redirRes
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -230,6 +244,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"report-failed", "/admin/settings/import/wordpress/" + ids["failed"].String()},
 		{"report-interrupted", "/admin/settings/import/wordpress/" + ids["interrupted"].String()},
 		{"report-acf", "/admin/settings/import/wordpress/" + acfDone.ID.String()},
+		{"report-redirects", "/admin/settings/import/wordpress/" + redirDone.ID.String()},
 	}
 	for _, p := range pages {
 		if p.name == "report-existing" {
@@ -237,6 +252,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		}
 		if p.name == "report-acf" {
 			f.runs[acfDone.ID] = &acfDone
+		}
+		if p.name == "report-redirects" {
+			f.runs[redirDone.ID] = &redirDone
 		}
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
 		if rec.Code != 200 {
@@ -399,7 +417,7 @@ func TestImportPrivateHostOverrideIsNotOnTheWeb(t *testing.T) {
 func TestImportStartOptions(t *testing.T) {
 	g, f, ids := importRig(t)
 	rec := g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token",
-		url.Values{"types": {"post", "page", "bogus"}, "menus": {"1"}, "media": {"1"}, "seo_live": {"1"}, "patterns": {"keep"}}, nil)
+		url.Values{"types": {"post", "page", "bogus"}, "menus": {"1"}, "media": {"1"}, "seo_live": {"1"}, "probe_redirects": {"1"}, "patterns": {"keep"}}, nil)
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("start: %d", rec.Code)
 	}
@@ -639,7 +657,7 @@ func TestImportOptionsAreGroupedIntoCards(t *testing.T) {
 	g, _, ids := importRig(t)
 	for _, id := range []string{"scanned", "existing"} {
 		body := g.do("GET", "/admin/settings/import/wordpress/"+ids[id].String()+"/options", "owner-token", nil, nil).Body.String()
-		for _, title := range []string{"Content", "Files", "URLs", "Re-import"} {
+		for _, title := range []string{"Content", "Files", "URLs", "Redirects", "Re-import"} {
 			if !strings.Contains(body, `<h2 class="hm-card__title" id="opt-`) || !strings.Contains(body, ">"+title+"</h2>") {
 				t.Errorf("%s: no %q card", id, title)
 			}
@@ -691,6 +709,58 @@ func importStartMultipart(g *rig, id uuid.UUID, file string) *httptest.ResponseR
 	rec := httptest.NewRecorder()
 	g.h.ServeHTTP(rec, req)
 	return rec
+}
+
+// importStartRedirects posts the options form with a redirects file; probe
+// adds the old-site check switch.
+func importStartRedirects(g *rig, id uuid.UUID, file string, probe bool) *httptest.ResponseRecorder {
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("_csrf", csrfValue)
+	_ = mw.WriteField("types", "post")
+	if probe {
+		_ = mw.WriteField("probe_redirects", "1")
+	}
+	if file != "" {
+		part, _ := mw.CreateFormFile("redirects_file", "redirects.json")
+		_, _ = part.Write([]byte(file))
+	}
+	_ = mw.Close()
+	req := httptest.NewRequest("POST", "/admin/settings/import/wordpress/"+id.String()+"/start", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+	rec := httptest.NewRecorder()
+	g.h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestImportStartRedirectsFile(t *testing.T) {
+	g, f, ids := importRig(t)
+	good, err := os.ReadFile("../wpimport/testdata/redirects/redirection.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := importStartRedirects(g, ids["scanned"], string(good), true); rec.Code != http.StatusSeeOther {
+		t.Fatalf("valid file: %d", rec.Code)
+	}
+	if len(f.started) != 1 || f.started[0].NoProbeRedirects || f.redirectFiles[0] == nil || len(f.redirectFiles[0].Rules) == 0 {
+		t.Fatalf("started %+v file %+v", f.started, f.redirectFiles)
+	}
+	// No file and the switch off: no rules, no probe.
+	if rec := importStartRedirects(g, ids["scanned"], "", false); rec.Code != http.StatusSeeOther || f.redirectFiles[1] != nil || !f.started[1].NoProbeRedirects {
+		t.Fatalf("no file: %d %+v %+v", rec.Code, f.started, f.redirectFiles)
+	}
+	// Garbage and oversized files are refused before anything starts.
+	for name, file := range map[string]string{"garbage": "not a redirects file", "oversized": `{"redirects":"` + strings.Repeat("a", wpimport.MaxRedirectsFileBytes) + `"}`} {
+		rec := importStartRedirects(g, ids["scanned"], file, true)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "not a supported redirects file") {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+	}
+	if len(f.started) != 2 {
+		t.Errorf("refused files started a run: %d", len(f.started))
+	}
 }
 
 func TestImportStartSEOFile(t *testing.T) {

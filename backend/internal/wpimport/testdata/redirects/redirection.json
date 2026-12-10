@@ -1,0 +1,26 @@
+{
+  "plugin": {"version": "5.4", "date": "Wed, 01 Jan 2025 00:00:00 +0000"},
+  "groups": [
+    {"id": 1, "name": "Redirections", "tracking": true, "status": "enabled", "position": 0, "module_id": 1, "moduleName": "WordPress"},
+    {"id": 2, "name": "Paused", "tracking": true, "status": "disabled", "position": 1, "module_id": 1, "moduleName": "WordPress"}
+  ],
+  "redirects": [
+    {"id": 1, "url": "/old-page/", "match_url": "/old-page", "match_data": {"source": {"flag_query": "exact", "flag_case": true, "flag_trailing": true, "flag_regex": false}}, "action_code": 301, "action_type": "url", "action_data": {"url": "/new-page/"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 2, "url": "/paused", "action_code": 302, "action_type": "url", "action_data": {"url": "/paused-target"}, "match_type": "url", "regex": 0, "group_id": 1, "status": "disabled"},
+    {"id": 3, "url": "/temp", "action_code": 307, "action_type": "url", "action_data": {"url": "https://www.example.com/elsewhere"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 4, "url": "/perm", "action_code": 308, "action_type": "url", "action_data": "/perm-new", "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 5, "url": "^/blog/(.*)$", "action_code": 301, "action_type": "url", "action_data": {"url": "/news/$1"}, "match_type": "url", "regex": 1, "group_id": 1, "status": "enabled"},
+    {"id": 6, "url": "/gone", "action_code": 410, "action_type": "error", "action_data": "", "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 7, "url": "/passthrough", "action_code": 0, "action_type": "pass", "action_data": {"url": "/somewhere"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 8, "url": "/members", "action_code": 302, "action_type": "url", "action_data": {"url": "/login-first"}, "match_type": "login", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 9, "url": "/promo/?utm=x", "action_code": 301, "action_type": "url", "action_data": {"url": "/sale"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 10, "url": "/in-paused-group", "action_code": 301, "action_type": "url", "action_data": {"url": "/active-target"}, "match_type": "url", "regex": false, "group_id": 2, "status": "enabled"},
+    {"id": 11, "url": "https://old.example.com/a/", "action_code": 301, "action_type": "url", "action_data": {"url": "/b/"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 12, "url": "/slash-less", "action_code": 301, "action_type": "url", "action_data": {"url": "/with-slash/"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 13, "url": "/old-page", "action_code": 301, "action_type": "url", "action_data": {"url": "/other"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 14, "url": "/same/", "action_code": 301, "action_type": "url", "action_data": {"url": "/same"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 15, "url": "/files/*", "action_code": 301, "action_type": "url", "action_data": {"url": "/downloads/"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 16, "url": "/bad-target", "action_code": 301, "action_type": "url", "action_data": {"url": "javascript:alert(1)"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"},
+    {"id": 17, "url": "", "match_url": "", "action_code": 301, "action_type": "url", "action_data": {"url": "/nowhere"}, "match_type": "url", "regex": false, "group_id": 1, "status": "enabled"}
+  ]
+}

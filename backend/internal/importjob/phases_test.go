@@ -35,3 +35,15 @@ func TestOptionsAuthorOmittedWhenEmpty(t *testing.T) {
 		t.Fatalf("author missing: %s", b)
 	}
 }
+
+// The runner reports these phases; one missing here shows as "Starting" with
+// no step lit for as long as it runs.
+func TestPhasesIncludeRedirectSteps(t *testing.T) {
+	idx := func(p string) int { return slices.Index(Phases, p) }
+	order := []string{"terms", "redirect-rules-prep", "content", "redirects", "redirect-rules", "redirect-probe", "finish"}
+	for i, p := range order {
+		if idx(p) < 0 || (i > 0 && idx(p) <= idx(order[i-1])) {
+			t.Fatalf("phase %q missing or out of order in %v", p, Phases)
+		}
+	}
+}

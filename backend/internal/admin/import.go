@@ -36,7 +36,7 @@ type ImportService interface {
 	// platform's importer (the WordPress ones only ever see WordPress runs).
 	GetSource(ctx context.Context, id uuid.UUID, source string) (*importjob.Run, error)
 	RecentSource(ctx context.Context, source string, limit int) ([]importjob.Run, error)
-	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, forms []importjob.FormUpload) error
+	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, forms []importjob.FormUpload) error
 	Resume(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, cred *importjob.Source) error
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
 }
@@ -47,7 +47,7 @@ const (
 	importBodyLimit = importjob.MaxWXRBytes + 1<<20
 	// importFormLimit bounds the options and cancel forms: the optional
 	// settings file, the optional form exports and a little more.
-	importFormLimit = wpimport.MaxSEOFileBytes + wpimport.MaxFormFiles*wpimport.MaxFormFileBytes + 1<<20
+	importFormLimit = wpimport.MaxSEOFileBytes + wpimport.MaxRedirectsFileBytes + wpimport.MaxFormFiles*wpimport.MaxFormFileBytes + 1<<20
 	// pollEvery is how often the progress panel asks again (htmx), and how
 	// often a browser without JS reloads the page.
 	pollSeconds = 3
@@ -99,7 +99,7 @@ func limitImportBody(prefix string) func(http.Handler) http.Handler {
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, prefix+importBase) {
 				limit, msg := int64(importBodyLimit), fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", importjob.MaxWXRBytes>>20)
 				if strings.HasSuffix(r.URL.Path, "/start") || strings.HasSuffix(r.URL.Path, "/cancel") || strings.HasSuffix(r.URL.Path, "/look") {
-					limit, msg = importFormLimit, fmt.Sprintf("That upload is too large. Settings files up to %d MiB, form exports up to %d MiB each.", wpimport.MaxSEOFileBytes>>20, wpimport.MaxFormFileBytes>>20)
+					limit, msg = importFormLimit, fmt.Sprintf("That upload is too large. Settings files up to %d MiB, redirects files up to %d MiB, form exports up to %d MiB each.", wpimport.MaxSEOFileBytes>>20, wpimport.MaxRedirectsFileBytes>>20, wpimport.MaxFormFileBytes>>20)
 				}
 				if r.ContentLength > limit {
 					http.Error(w, msg, http.StatusRequestEntityTooLarge)
@@ -355,6 +355,8 @@ func fieldLabel(f string) string {
 		return "Export file"
 	case "seo_file":
 		return "Plugin settings file"
+	case "redirects_file":
+		return "Redirects file"
 	}
 	return "Source"
 }
@@ -379,6 +381,7 @@ type importProgressData struct {
 var phaseLabels = map[string]string{
 	"read": "Reading the source", "settings": "Site settings", "schemas": "Content types", "media": "Media files", "authors": "Authors",
 	"terms": "Categories and tags", "content": "Pages and posts", "links": "Internal links", "menus": "Menus", "redirects": "Redirects",
+	"redirect-rules-prep": "Reading redirect rules", "redirect-rules": "Redirect rules", "redirect-probe": "Checking old links",
 	"seo": "SEO settings", "design": "Design", "finish": "Final checks", "audit": "Checking every old URL",
 }
 
@@ -680,21 +683,25 @@ type importOptionsData struct {
 	FormEntries bool
 	// FormFileError the refusal of an uploaded form export.
 	FormFileError string
-	Patterns      []ui.RadioCardItem
-	Pattern       string // the WordPress structure as a URL pattern ("" when none)
-	Error         string
-	Action        string
-	Back          string
+	// Probe is the old-site link check switch; RedirectsFileError the refusal
+	// of an uploaded redirects file.
+	Probe              bool
+	RedirectsFileError string
+	Patterns           []ui.RadioCardItem
+	Pattern            string // the WordPress structure as a URL pattern ("" when none)
+	Error              string
+	Action             string
+	Back               string
 }
 
-func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg, fileErr, formErr string) {
+func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg, fileErr, formErr, redirErr string) {
 	rep := run.Report
 	if rep == nil {
 		a.ErrorBack(w, r, http.StatusConflict, "Scan first", "This import has no scan report yet.", a.runURL(run.ID), "Back to the import")
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr,
+	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr, Probe: !o.NoProbeRedirects, RedirectsFileError: redirErr,
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
 	want := map[string]bool{}
@@ -747,7 +754,7 @@ func (a *Admin) handleImportOptions(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
-	a.renderImportOptions(w, r, http.StatusOK, run, run.Options, "", "", "")
+	a.renderImportOptions(w, r, http.StatusOK, run, run.Options, "", "", "", "")
 }
 
 func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
@@ -760,7 +767,7 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(err), "", "")
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(err), "", "", "")
 		return
 	}
 	valid := map[string]bool{"post": run.Report.Posts > 0, "page": run.Report.Pages > 0}
@@ -777,24 +784,30 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 	o := importjob.Options{
 		Types: types, Drafts: r.PostFormValue("drafts") != "", Menus: r.PostFormValue("menus") != "", Media: r.PostFormValue("media") != "",
 		KeepPatterns: r.PostFormValue("patterns") == "keep" || existing, KeepEdited: r.PostFormValue("keep_edited") != "", NoSEOLive: r.PostFormValue("seo_live") == "",
-		NoForms: r.PostFormValue("forms") == "", FormEntries: r.PostFormValue("form_entries") == "1",
+		NoProbeRedirects: r.PostFormValue("probe_redirects") == "",
+		NoForms:          r.PostFormValue("forms") == "", FormEntries: r.PostFormValue("form_entries") == "1",
 	}
 	if len(types) == 0 {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "Choose at least one kind of content to import.", "", "")
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "Choose at least one kind of content to import.", "", "", "")
 		return
 	}
 	seo, fileErr := readSEOFile(r)
 	if fileErr != "" {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", fileErr, "")
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", fileErr, "", "")
+		return
+	}
+	rules, redirErr := readRedirectsFile(r)
+	if redirErr != "" {
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", "", "", redirErr)
 		return
 	}
 	forms, formErr := readFormFiles(r)
 	o.FormFiles = len(forms)
 	if formErr != "" {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", "", formErr)
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", "", formErr, "")
 		return
 	}
-	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, seo, forms)
+	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, seo, rules, forms)
 	if a.importActionFailed(w, r, run.ID, err) {
 		return
 	}
@@ -819,6 +832,26 @@ func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
 		return nil, seoFileRefused
 	}
 	return seo, ""
+}
+
+const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection plugin export (.json or .csv), up to 1 MiB."
+
+// readRedirectsFile parses the optional redirects file of the options form,
+// in memory only, like readSEOFile.
+func readRedirectsFile(r *http.Request) (*wpimport.RedirectsFile, string) {
+	f, hdr, err := r.FormFile("redirects_file")
+	if err != nil {
+		return nil, ""
+	}
+	defer f.Close()
+	if hdr.Size > wpimport.MaxRedirectsFileBytes {
+		return nil, redirectsFileRefused
+	}
+	rules, err := wpimport.ParseRedirectsFile(f)
+	if err != nil {
+		return nil, redirectsFileRefused
+	}
+	return rules, ""
 }
 
 var (
@@ -1051,7 +1084,7 @@ func newCommentsReportView(c *wpimport.CommentsResult) *commentsReportView {
 }
 
 // extraLineView is one line of an ACF or forms card. Kind is the badge kind.
-type extraLineView struct{ Badge, Kind, Label, Detail string }
+type extraLineView struct{ Badge, Kind, Label, Detail, Edit string }
 
 // extraSectionView is one card of the custom fields and forms report: lines
 // with a status badge, then notes without one.
@@ -1062,25 +1095,33 @@ type extraSectionView struct {
 }
 
 // newExtraSections turns the report sections of a result into card views.
-func newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
+func (a *Admin) newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
 	var out []extraSectionView
 	for _, s := range secs {
 		v := extraSectionView{Title: s.Title, Summary: s.Summary}
 		for _, l := range s.Lines {
+			line := extraLineView{Label: l.Label, Detail: l.Detail}
+			if id, err := uuid.Parse(l.EntityID); err == nil {
+				line.Edit = a.adminPath + "/entities/" + id.String() + "/edit"
+			}
 			switch l.Status {
 			case wpimport.LineMapped:
-				v.Lines = append(v.Lines, extraLineView{"Mapped", "success", l.Label, l.Detail})
+				line.Badge, line.Kind = "Mapped", "success"
 			case wpimport.LineImported:
-				v.Lines = append(v.Lines, extraLineView{"Imported", "success", l.Label, l.Detail})
+				line.Badge, line.Kind = "Imported", "success"
 			case wpimport.LinePartly:
-				v.Lines = append(v.Lines, extraLineView{"Partly", "warning", l.Label, l.Detail})
+				line.Badge, line.Kind = "Partly", "warning"
 			case wpimport.LineReplaced:
-				v.Lines = append(v.Lines, extraLineView{"Replaced", "success", l.Label, l.Detail})
+				line.Badge, line.Kind = "Replaced", "success"
 			case wpimport.LineSkipped:
-				v.Lines = append(v.Lines, extraLineView{"Skipped", "neutral", l.Label, l.Detail})
+				line.Badge, line.Kind = "Skipped", "neutral"
+			case wpimport.LineDraft:
+				line.Badge, line.Kind = "Draft", "warning"
 			default:
 				v.Notes = append(v.Notes, l.Detail)
+				continue
 			}
+			v.Lines = append(v.Lines, line)
 		}
 		out = append(out, v)
 	}
@@ -1159,10 +1200,10 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			d.Comments = newCommentsReportView(res.Comments)
 		}
 		if secs := wpimport.ReportSections(res); secs != nil {
-			d.Extra, d.ExtraHeadline = newExtraSections(secs), wpimport.Headline(res)
+			d.Extra, d.ExtraHeadline = a.newExtraSections(secs), wpimport.Headline(res)
 		}
 		if sec := wpimport.DesignSection(res); sec != nil {
-			d.Design = &newExtraSections([]wpimport.ReportSection{*sec})[0]
+			d.Design = &a.newExtraSections([]wpimport.ReportSection{*sec})[0]
 			if run.Status == importjob.StatusCompleted {
 				d.LookURL = a.runURL(run.ID) + "/look"
 			}

@@ -23,6 +23,10 @@ const (
 	KindMedia    = "media"
 	KindMenu     = "menu"
 	KindRedirect = "redirect"
+	// KindRedirectRule is a rule from the old site's redirect plugin or found by
+	// probing. It is its own kind because the redirects step deletes every
+	// KindRedirect row it no longer wants; rules are never pruned.
+	KindRedirectRule = "redirect_rule"
 )
 
 // Run statuses.
@@ -135,6 +139,18 @@ func (s *Store) Lookup(ctx context.Context, kind, sourceID string) (uuid.UUID, b
 		return uuid.Nil, false, nil
 	}
 	return id, err == nil, err
+}
+
+// LookupWithHash is Lookup that also returns the stored hash, for callers that
+// compare it with the current state of the target.
+func (s *Store) LookupWithHash(ctx context.Context, kind, sourceID string) (uuid.UUID, string, bool, error) {
+	var id uuid.UUID
+	var hash string
+	err := s.pool.QueryRow(ctx, `SELECT target_id, hash FROM hatamoto_import_map WHERE source = $1 AND kind = $2 AND source_id = $3`, s.ref, kind, sourceID).Scan(&id, &hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, "", false, nil
+	}
+	return id, hash, err == nil, err
 }
 
 // HasLayout reports whether the entity a source id was imported as holds a page

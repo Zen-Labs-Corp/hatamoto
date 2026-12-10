@@ -33,6 +33,12 @@ are ordinary rows: edit or delete them in the redirects screen. One row is kept
 per old path and none is pruned automatically. Dated URLs
 (`{year}/{month}/{day}`) do not get one when `published_at` changes.
 
+Rows tagged `source_tag = wp-import` are written by a WordPress import (rules
+from the old site's redirect plugin export, or found by probing the old site).
+A page later published at such a path retires the row like an automatic one;
+rules an owner wrote are never touched. Disabled imported rules are stored
+inactive. Matching is case-sensitive, unlike the Redirection plugin default.
+
 ## `legacy_wp_redirects`
 
 A site setting (`GET/PATCH /api/v1/settings/site`, default **off**). Turn it on

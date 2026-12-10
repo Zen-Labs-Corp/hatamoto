@@ -57,7 +57,7 @@ const (
 )
 
 // Phases a run goes through, in order, for the progress display.
-var Phases = []string{"read", "settings", "schemas", "seo", "media", "design", "authors", "terms", "content", "links", "menus", "redirects", "finish", "audit"}
+var Phases = []string{"read", "settings", "schemas", "seo", "media", "design", "authors", "terms", "redirect-rules-prep", "content", "links", "menus", "redirects", "redirect-rules", "redirect-probe", "finish", "audit"}
 
 // PlatformPhases are the phases of a run of a platform importer (content
 // exports, feeds).
@@ -109,6 +109,9 @@ type Options struct {
 	NoSEOLive bool `json:"no_seo_live"`
 	// NoForms skips the forms (inverted so older stored options keep them on).
 	NoForms bool `json:"no_forms,omitzero"`
+	// NoProbeRedirects skips checking broken internal links on the old site
+	// (inverted so older stored options keep the check on).
+	NoProbeRedirects bool `json:"no_probe_redirects,omitzero"`
 	// FormEntries also copies the entries of forms that offer them (off by default).
 	FormEntries bool `json:"form_entries,omitzero"`
 	// FormFiles is how many form export files were uploaded. The bytes live in
@@ -186,7 +189,7 @@ type Manager struct {
 	cache *cached
 
 	// runFn is the import itself; tests replace it with a fake engine.
-	runFn func(ctx context.Context, id uuid.UUID, rec *record, o Options, seo *wpimport.SEOFile, actor Actor, host string, j *job)
+	runFn func(ctx context.Context, id uuid.UUID, rec *record, o Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, actor Actor, host string, j *job)
 	// gap, when set, runs after a start has changed the run's status and
 	// before its job launches (tests use it to cancel in that window).
 	gap func()
@@ -623,17 +626,17 @@ func (m *Manager) scanJob(ctx context.Context, id uuid.UUID, j *job) {
 // optional parsed settings file: it lives in memory for this run only and is
 // never stored or audited. forms are the validated form export files: they
 // are spooled for this run and replace any earlier ones.
-func (m *Manager) Start(ctx context.Context, id uuid.UUID, actor Actor, host string, o Options, seo *wpimport.SEOFile, forms []FormUpload) error {
-	return m.startRun(ctx, id, actor, host, &o, nil, seo, forms)
+func (m *Manager) Start(ctx context.Context, id uuid.UUID, actor Actor, host string, o Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, forms []FormUpload) error {
+	return m.startRun(ctx, id, actor, host, &o, nil, seo, rules, forms)
 }
 
 // Resume continues a failed, canceled or interrupted run with the options it
 // had. cred replaces the stored credential (nil keeps it).
 func (m *Manager) Resume(ctx context.Context, id uuid.UUID, actor Actor, host string, cred *Source) error {
-	return m.startRun(ctx, id, actor, host, nil, cred, nil, nil)
+	return m.startRun(ctx, id, actor, host, nil, cred, nil, nil, nil)
 }
 
-func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host string, o *Options, cred *Source, seo *wpimport.SEOFile, forms []FormUpload) (err error) {
+func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host string, o *Options, cred *Source, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, forms []FormUpload) (err error) {
 	// The slot comes first: nothing below changes anything until this request
 	// is the only one starting the run.
 	j, err := m.reserve(id, false)
@@ -722,11 +725,11 @@ func (m *Manager) startRun(ctx context.Context, id uuid.UUID, actor Actor, host 
 		m.launch(id, j, func(ctx context.Context, j *job) { m.platformRunJob(ctx, id, rec, *o, actor, host, j) })
 		return nil
 	}
-	m.launch(id, j, func(ctx context.Context, j *job) { m.runFn(ctx, id, rec, *o, seo, actor, host, j) })
+	m.launch(id, j, func(ctx context.Context, j *job) { m.runFn(ctx, id, rec, *o, seo, rules, actor, host, j) })
 	return nil
 }
 
-func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Options, seo *wpimport.SEOFile, actor Actor, host string, j *job) {
+func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, actor Actor, host string, j *job) {
 	fail := func(err error) {
 		how := m.settle(id, j, err)
 		m.audit(context.Background(), actor, "import.stopped", id, map[string]any{"error": m.scrub(id, err), "canceled": how == "canceled", "shutdown": how == "shutdown"})
@@ -748,7 +751,7 @@ func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Optio
 	}
 	opts := wpimport.Options{
 		Actor: &actor.ID, AllowPrivate: m.AllowPrivate, Client: client, NoPermalinks: o.KeepPatterns, KeepEdited: o.KeepEdited,
-		SkipMedia: !o.Media, NoSEOLive: o.NoSEOLive, SEOFile: seo, FormFiles: m.formFilePaths(id), FormEntries: o.FormEntries, NoForms: o.NoForms, Progress: j.say, Purge: m.cfg.Purge, Stored: map[string]any{"kind": rec.st.Kind, "url": rec.st.URL, "user": rec.st.User, "wizard": o},
+		SkipMedia: !o.Media, NoSEOLive: o.NoSEOLive, SEOFile: seo, RedirectsFile: rules, NoProbeRedirects: o.NoProbeRedirects, FormFiles: m.formFilePaths(id), FormEntries: o.FormEntries, NoForms: o.NoForms, Progress: j.say, Purge: m.cfg.Purge, Stored: map[string]any{"kind": rec.st.Kind, "url": rec.st.URL, "user": rec.st.User, "wizard": o},
 	}
 	if m.cfg.AdminPath != nil {
 		opts.AdminPath = m.cfg.AdminPath()

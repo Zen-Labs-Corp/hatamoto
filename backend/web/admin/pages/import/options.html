@@ -35,6 +35,10 @@
 {{template "hm/field" dict "ID" "seo_file" "Name" "seo_file" "Label" "Plugin settings file (optional)" "Type" "file" "Help" "Rank Math .json, Yoast export or TSF .json. Up to 1 MiB. Only the values it maps are kept." "Error" .SEOFileError "Attrs" (attrmap "accept" ".json,.txt,.ini")}}
 {{with .SEOPlugin}}<p class="hm-muted">Detected plugin: {{.}}</p>{{end}}
 {{template "hm/card-end"}}
+{{template "hm/card-start" dict "Title" "Redirects" "ID" "opt-redirects" "Heading" "h2"}}
+{{template "hm/field" dict "ID" "redirects_file" "Name" "redirects_file" "Label" "Redirects file (optional)" "Type" "file" "Help" "Redirection plugin export (.json or .csv), up to 1 MiB." "Error" .RedirectsFileError "Attrs" (attrmap "accept" ".json,.csv")}}
+{{template "hm/field" dict "ID" "probe_redirects" "Name" "probe_redirects" "Label" "Check broken internal links on the old site" "Control" "switch" "Value" "1" "Checked" .Probe "Help" "Adds a redirect when the old site answers 301 or 308."}}
+{{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Re-import" "ID" "opt-reimport" "Heading" "h2"}}
 {{template "hm/field" dict "ID" "keep_edited" "Name" "keep_edited" "Label" "Keep my edits on re-import" "Control" "switch" "Value" "1" "Checked" .Edited "Help" "Pages you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them."}}
 {{template "hm/card-end"}}

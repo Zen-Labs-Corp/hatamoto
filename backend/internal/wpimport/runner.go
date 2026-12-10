@@ -68,6 +68,10 @@ type Options struct {
 	AdminPath string
 	// SEOFile is an uploaded settings export. Memory only: never put it in Stored.
 	SEOFile *SEOFile
+	// RedirectsFile is an uploaded redirect export. Memory only: never put it in Stored.
+	RedirectsFile *RedirectsFile
+	// NoProbeRedirects skips asking the old site about unresolved internal links.
+	NoProbeRedirects bool
 	// Options are written to the run (no secrets) so --resume can reuse them.
 	Stored map[string]any
 }
@@ -139,6 +143,9 @@ type Result struct {
 	// MenuReport is where each imported menu went and what was left out of it;
 	// nil when the source had no menus (and for runs stored before it existed).
 	MenuReport *MenuResult `json:"menu_report,omitempty"`
+	// RedirectRules is what the redirect rules step did; nil when there was no
+	// rule (and for runs stored before it existed).
+	RedirectRules *RedirectRulesResult `json:"redirect_rules,omitempty"`
 	// RunNumber counts the runs of this source that are not plain scans, up to
 	// and including this one.
 	RunNumber int `json:"run_number,omitzero"`
@@ -207,6 +214,23 @@ type Runner struct {
 	edited map[string]bool
 	// acfWarns counts the ACF value warnings, which are capped.
 	acfWarns int
+	// heldPaths maps the path of every active redirect rule to its raw target;
+	// a page at such a path is imported as a draft (prepareRedirectRules).
+	heldPaths map[string]string
+	// keptDrafts maps the id of a page forced to draft to its held path.
+	keptDrafts map[string]string
+	// keptStatus is the status each kept draft had before it was held.
+	keptStatus map[string]entity.EntityStatus
+	// unresolvedLinks/unresolvedOrder are the internal link paths that resolved
+	// to nothing (rewriteLinks); the probe step asks the old site about them.
+	unresolvedLinks map[string]string
+	unresolvedOrder []string
+	// probe overrides defaultProbeLimits (zero value: defaults); tests set it.
+	probe probeLimits
+	// writeRule overrides upsertRule for the probe (tests); nil uses upsertRule.
+	writeRule func(ctx context.Context, rule RedirectRule, source, target string) (string, error)
+	// live caches livePaths for the rules step.
+	live map[string]uuid.UUID
 }
 
 // NewRunner prepares a run over dump.
@@ -305,10 +329,13 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		{"design", r.importDesign},
 		{"authors", r.importAuthors},
 		{"terms", r.importTerms},
+		{"redirect-rules-prep", r.prepareRedirectRules},
 		{"content", r.contentStep},
 		{"links", r.linksStep},
 		{"menus", r.importMenus},
 		{"redirects", r.importRedirects},
+		{"redirect-rules", r.importRedirectRules},
+		{"redirect-probe", r.probeRedirects},
 		{"finish", r.finish},
 	}
 	for _, s := range steps {

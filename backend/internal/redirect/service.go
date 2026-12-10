@@ -646,7 +646,7 @@ func redirectsBackTo(ctx context.Context, tx pgx.Tx, start, target string) (bool
 }
 
 // RetireEntityMoves deactivates the automatic redirects (written by
-// MoveEntityPaths) whose source is one of paths. A page that now answers at a
+// MoveEntityPaths, or tagged ImportTag by a WordPress import) whose source is one of paths. A page that now answers at a
 // path must win over the redirect an earlier rename left there: rename
 // /about to /about-us, publish a new /about, and /about serves the new page.
 // Redirects an owner created keep their precedence; they are never touched
@@ -661,7 +661,7 @@ func (s *Service) RetireEntityMoves(ctx context.Context, paths []string) error {
 	}
 	defer conn.Release()
 	tag, err := conn.Exec(ctx, `UPDATE hatamoto_redirects SET is_active = false, updated_at = now()
-		WHERE source_path = ANY($1) AND source_tag = $2 AND is_active`, paths, entityMoveTag)
+		WHERE source_path = ANY($1) AND source_tag = ANY($2) AND is_active`, paths, []string{entityMoveTag, ImportTag})
 	if err != nil {
 		return fmt.Errorf("failed to retire redirects: %w", err)
 	}

@@ -24,12 +24,14 @@ import (
 )
 
 const importWordPressUsage = `usage: hatamoto import wordpress (--url URL [--user U --app-password P] | --wxr FILE) [--scan-only] [--resume RUN]
-                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--json]`
+                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--redirects-file FILE] [--no-probe-redirects] [--json]`
 
 type wpFlags struct {
 	url, user, pass, wxr, resume, auditURL  string
 	scanOnly, allowPrivate, noPerma, asJSON bool
-	keepEdited, noSEOLive                   bool
+	keepEdited, noSEOLive, noProbe          bool
+	redirectsFile                           string
+	redirects                               *wpimport.RedirectsFile // parsed redirectsFile
 	mediaConc, maxItems                     int
 }
 
@@ -47,6 +49,8 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.noPerma, "no-permalinks", false, "keep the current URL patterns instead of the WordPress permalink structure")
 		fs.BoolVar(&f.keepEdited, "keep-edited", false, "on a re-run, leave items alone that were edited in Hatamoto since the last import (default: overwrite and list them)")
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
+		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection plugin export (.json or .csv) whose redirects are imported")
+		fs.BoolVar(&f.noProbe, "no-probe-redirects", false, "do not check broken internal links on the old site for redirects")
 		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON")
 		fs.IntVar(&f.mediaConc, "media-concurrency", 4, "parallel media downloads")
 		fs.IntVar(&f.maxItems, "max-items", 0, "refuse sources with more items than this (default 50000)")
@@ -70,6 +74,12 @@ func runImportWordPress(ctx context.Context, db *database.DB, cfg *config.Config
 	f, err := parseWPFlags(args)
 	if err != nil {
 		return err
+	}
+	// Read before any import work starts; a scan imports nothing, so it ignores the file.
+	if f.redirectsFile != "" && !f.scanOnly {
+		if f.redirects, err = readRedirectsFile(f.redirectsFile); err != nil {
+			return err
+		}
 	}
 	if err := migrateUpDirect(ctx, db, logger); err != nil {
 		return err
@@ -177,7 +187,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 
 	opts := wpimport.Options{
 		AllowPrivate: f.allowPrivate, Client: client, MediaConcurrency: f.mediaConc, NoPermalinks: f.noPerma,
-		KeepEdited: f.keepEdited, NoSEOLive: f.noSEOLive, Progress: say, Stored: storedOptions(f),
+		KeepEdited: f.keepEdited, NoSEOLive: f.noSEOLive, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
 	}
 	if f.auditURL != "" {
 		// The audit target is the operator's own new site: trusted, unlike the
@@ -209,6 +219,20 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 	return nil
 }
 
+// readRedirectsFile parses the Redirection export at path.
+func readRedirectsFile(path string) (*wpimport.RedirectsFile, error) {
+	fh, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("redirects file: %w", err)
+	}
+	defer fh.Close()
+	rf, err := wpimport.ParseRedirectsFile(fh)
+	if err != nil {
+		return nil, fmt.Errorf("redirects file %s: %w", filepath.Base(path), err)
+	}
+	return rf, nil
+}
+
 // storedImport is the part of a run's stored options that --resume reuses.
 type storedImport struct {
 	URL  string `json:"url"`
@@ -227,6 +251,9 @@ func storedOptions(f *wpFlags) map[string]any {
 	o := map[string]any{"url": f.url, "user": f.user, "allow_private": f.allowPrivate, "no_permalinks": f.noPerma}
 	if f.noSEOLive {
 		o["no_seo_live"] = true
+	}
+	if f.noProbe {
+		o["no_probe_redirects"] = true
 	}
 	if f.wxr != "" {
 		o["wxr"] = filepath.Base(f.wxr)
