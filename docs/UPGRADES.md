@@ -569,6 +569,14 @@ not match its signed record is rejected before it is staged.
 
 ## Upgrading a self-hosted install
 
+### nginx and Apache installs from an older installer
+
+Run the installer again the same way, or run `sudo ./install.sh set-domain` with the domain the site
+already answers on. On nginx and Apache this updates the DNS-switch script when a switch still waits
+for DNS, and installs the renewal timer when the server has a self-signed certificate. The domain,
+the site file and the certificates do not change. Caddy servers need nothing. See the
+[install guide](site/getting-started/install-vps.md).
+
 ### Docker: pg_dump and the PostgreSQL major
 
 The image includes `pg_dump` 16, which the backup before each update needs. If your database is

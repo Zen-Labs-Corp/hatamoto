@@ -148,10 +148,12 @@ mirror_sign_index() {
     "$M_SRC/stable.json" > "$M_DIR/env.json"
   jq -c .index "$M_DIR/env.json" | tr -d '\n' > "$M_DIR/msg"
   seed="$M_DIR/seed.der"
+  # Decode to a file first: head -c 32 closing the pipe early makes base64 die of SIGPIPE under pipefail.
+  jq -r .private "$keyfile" | base64 -d > "$M_DIR/seed.raw"
   { printf '\060\056\002\001\000\060\005\006\003\053\145\160\004\042\004\040'
-    jq -r .private "$keyfile" | base64 -d | head -c 32; } > "$seed"
+    head -c 32 "$M_DIR/seed.raw"; } > "$seed"
   openssl pkey -inform DER -in "$seed" -out "$M_DIR/signer.pem"
   openssl pkeyutl -sign -rawin -inkey "$M_DIR/signer.pem" -in "$M_DIR/msg" -out "$M_DIR/msg.sig"
   jq --arg s "$(base64 -w0 < "$M_DIR/msg.sig")" '.signature = $s' "$M_DIR/env.json" > "$out"
-  rm -f "$seed" "$M_DIR/signer.pem"
+  rm -f "$seed" "$M_DIR/seed.raw" "$M_DIR/signer.pem"
 }

@@ -558,7 +558,12 @@ for p in nginx apache; do
   grep -qx "HATAMOTO_PROXY=$p" "$r/etc/default/hatamoto-install" || fail "$p: choice not saved"
   grep -qx "hatamoto: proxy: $p (change the domain later: install.sh set-domain HOST)" "$tmp/out" || fail "$p: proxy line"
   [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker"
-  [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS auto"
+  if [ "$p" = nginx ]; then
+    [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "nginx: renewal timer without a self-signed pair"
+  else
+    [ -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "apache: no renewal timer for the _default pair"
+    grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "apache: renewal timer not enabled"
+  fi
   pass "$p: auto TLS end to end"
 
   case "$p" in nginx) hd="$r/etc/nginx/hatamoto.d" ;; apache) hd="$r/etc/apache2/hatamoto.d" ;; esac
@@ -583,6 +588,7 @@ for p in nginx apache; do
     [ -s "$r6/etc/ssl/hatamoto/_default/fullchain.pem" ] || fail "old nginx: no _default certificate"
     grep -qF '/etc/ssl/hatamoto/_default/fullchain.pem' "$(pxsite nginx "$r6")" || fail "old nginx: site lacks _default"
     if grep -q 'ssl_reject_handshake' "$(pxsite nginx "$r6")"; then fail "old nginx: ssl_reject_handshake"; fi
+    [ -e "$r6/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "old nginx: no renewal timer for the _default pair"
   else
     [ -s "$r/etc/ssl/hatamoto/_default/fullchain.pem" ] && [ -s "$r/etc/ssl/hatamoto/_default/privkey.pem" ] || fail "apache: _default pair missing"
     grep -qxF $'\tIncludeOptional /etc/apache2/hatamoto.d/*.conf' "$site" || fail "apache: include"
@@ -614,6 +620,9 @@ for p in nginx apache; do
   grep -qx 'OnCalendar=daily' "$u.timer" || fail "$p: renewal timer schedule"
   grep -qx 'Persistent=true' "$u.timer" || fail "$p: renewal timer not persistent"
   grep -qx 'Type=oneshot' "$u.service" || fail "$p: renewal service type"
+  for hd_line in UMask=0077 ProtectSystem=strict ReadWritePaths=-/etc/ssl/hatamoto ProtectHome=read-only PrivateTmp=yes NoNewPrivileges=yes; do
+    grep -qx "$hd_line" "$u.service" || fail "$p: renewal service lacks $hd_line"
+  done
   [ "$(stat -c %a "$r/usr/local/lib/hatamoto/selfsigned-renew.sh")" = 755 ] || fail "$p: renewal script mode"
   grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "$p: renewal timer not enabled"
   pass "$p: internal TLS"
@@ -654,7 +663,11 @@ for p in nginx apache; do
 
   r="$(mkroot_proxy "px-cbfail-orig-$p")"; site="$(pxsite "$p" "$r")"
   mkdir -p "$(dirname "$site")"; echo '# operator site' > "$site"
+  : > "$tmp/calls"
   if run_fb "$r" HATAMOTO_PROXY=$p FAKE_CERTBOT_FAIL=1; then fail "$p: a certbot failure was accepted (orig)"; fi
+  if [ -e "$r/etc/nginx/sites-enabled/hatamoto" ] || [ -L "$r/etc/nginx/sites-enabled/hatamoto" ]; then fail "$p: the restored operator site is enabled"; fi
+  [ "$p" != apache ] || grep -qx 'a2dissite -q hatamoto' "$tmp/calls" || fail "apache: the restored operator site is not disabled"
+  grep -q 'but disabled' "$tmp/err" || fail "$p: no warning about the disabled site: $(cat "$tmp/err")"
   [ "$(cat "$site")" = '# operator site' ] || fail "$p: operator site not restored: $(cat "$site")"
   [ ! -e "$site.orig" ] || fail "$p: .orig left"
   pass "$p: certbot failure restores the operator's site file"

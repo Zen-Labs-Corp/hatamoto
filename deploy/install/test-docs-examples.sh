@@ -90,3 +90,10 @@ if grep -q 'Run `set-domain` again after you raise `MEDIA_MAX_SIZE_MB`' "$guide"
 fi
 grep -q 'hatamoto.d/limits.conf' "$guide" || fail "the install guide does not show the working client_max_body_size override"
 pass "install guide gives a body limit instruction that works"
+
+upg="$here/../../docs/UPGRADES.md"
+if ! { grep -q 'acme-challenge/' "$guide" && grep -q 'for any host name' "$guide"; }; then fail "the install guide does not say port 80 answers certificate checks for any host"; fi
+if ! { grep -q 'already answers on' "$guide" && grep -q 'installs the renewal timer' "$guide"; }; then fail "the install guide does not document the refresh of older installs"; fi
+grep -q '^### nginx and Apache installs from an older installer' "$upg" || fail "UPGRADES.md has no section for installs from an older installer"
+if grep -q $'\u2014\|\u2013' "$guide" "$upg"; then fail "em or en dash in the install guide or UPGRADES.md"; fi
+pass "docs describe the catch-all ACME answer and the refresh of older installs"

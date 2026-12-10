@@ -528,7 +528,28 @@ for p in nginx apache; do
   renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: expiring renewal failed: $(cat "$tmp/o")"
   grep -q '^openssl req .*CN=cms.example.com' "$tmp/calls" || fail "$p: expiring certificate not renewed: $(cat "$tmp/calls")"
   [ "$(grep -cx "systemctl reload $svc" "$tmp/calls")" = 1 ] || fail "$p: proxy must reload exactly once: $(cat "$tmp/calls")"
-  [ -z "$(find "$r/etc/ssl" -name '*.new')" ] || fail "$p: .new files left"
+  cb="$r/etc/ssl/hatamoto"
+  [ -L "$cb/cms.example.com" ] || fail "$p: the renewed certificate is not a symlink"
+  [ "$(find "$cb" -maxdepth 1 -name '.cms.example.com@*' | wc -l)" = 1 ] || fail "$p: versioned folders left: $(ls -A "$cb")"
+  [ -z "$(find "$cb" \( -name '*@link' -o -name '*@legacy' -o -name '*.new' \) )" ] || fail "$p: temporary files left: $(ls -A "$cb")"
+  [ -s "$cb/cms.example.com/fullchain.pem" ] && [ -s "$cb/cms.example.com/privkey.pem" ] || fail "$p: no pair behind the link"
+  [ "$(stat -c %a "$cb/cms.example.com/privkey.pem")" = 600 ] || fail "$p: key mode after a renewal"
+  # a flat folder from an older installer is migrated
+  rm -rf "$cb/cms.example.com" "$cb"/.cms.example.com@*
+  mkdir "$cb/cms.example.com"; echo c > "$cb/cms.example.com/fullchain.pem"; echo k > "$cb/cms.example.com/privkey.pem"
+  renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: legacy renewal failed: $(cat "$tmp/o")"
+  [ -L "$cb/cms.example.com" ] || fail "$p: the flat folder was not migrated"
+  [ ! -e "$cb/.cms.example.com@legacy" ] || fail "$p: legacy folder left"
+  # a crash between the two renames: the folder is put back
+  rm -rf "$cb"/cms.example.com "$cb"/.cms.example.com@*
+  mkdir "$cb/.cms.example.com@legacy"; echo c > "$cb/.cms.example.com@legacy/fullchain.pem"; echo k > "$cb/.cms.example.com@legacy/privkey.pem"
+  renew >"$tmp/o" 2>&1 || fail "$p: recovery run failed: $(cat "$tmp/o")"
+  [ -d "$cb/cms.example.com" ] && [ ! -L "$cb/cms.example.com" ] && [ -s "$cb/cms.example.com/fullchain.pem" ] || fail "$p: the folder was not restored"
+  [ ! -e "$cb/.cms.example.com@legacy" ] || fail "$p: legacy folder kept after the restore"
+  # another name that starts the same is never touched
+  mkdir "$cb/.cms.example.com.evil@x"
+  renew FAKE_CERT_EXPIRING=1 >"$tmp/o" 2>&1 || fail "$p: prefix renewal failed: $(cat "$tmp/o")"
+  [ -d "$cb/.cms.example.com.evil@x" ] || fail "$p: a folder of another name was removed"
   pass "$p: internal TLS uses a self-signed certificate, renewed when it expires"
 
   # the old host has no certificate: no redirect, a warning

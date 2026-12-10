@@ -384,6 +384,7 @@ stage_firstboot() {
   fs_done="$(dest "$STATE_DIR")/firstboot.done"
   if [ -f "$fs_done" ]; then
     log "first boot already done"
+    fb_proxy_refresh
     return 0
   fi
   [ -x "$(dest "$APP_DIR/bin/hatamoto")" ] || die "hatamoto is not installed: run the build stage first (install.sh build)"
