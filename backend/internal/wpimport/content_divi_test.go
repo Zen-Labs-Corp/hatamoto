@@ -42,6 +42,25 @@ func TestConvertDiviFlat(t *testing.T) {
 	}
 }
 
+func TestConvertDiviNamesConverted(t *testing.T) {
+	for name, c := range map[string]Converted{"raw": Convert(diviRawBody, true), "rendered": Convert(diviRenderedBody, false)} {
+		for _, want := range []string{"et_pb_section", "et_pb_row", "et_pb_column", "et_pb_text", "et_pb_image", "et_pb_button"} {
+			if !slices.Contains(c.ShortcodesConverted, want) {
+				t.Errorf("%s: %q not converted: %v", name, want, c.ShortcodesConverted)
+			}
+		}
+		if slices.Contains(c.ShortcodesConverted, "et_pb_team_member") {
+			t.Errorf("%s: unknown module listed as converted: %v", name, c.ShortcodesConverted)
+		}
+		if !slices.IsSorted(c.ShortcodesConverted) || len(slices.Compact(slices.Clone(c.ShortcodesConverted))) != len(c.ShortcodesConverted) {
+			t.Errorf("%s: not sorted and unique: %v", name, c.ShortcodesConverted)
+		}
+		if len(c.Shortcodes) != 0 {
+			t.Errorf("%s: shortcodes = %v", name, c.Shortcodes)
+		}
+	}
+}
+
 func TestConvertDiviLimits(t *testing.T) {
 	c := Convert(strings.Repeat("[et_pb_divider]", maxDiviTags+1)+"kept tail", true)
 	if strings.Contains(c.HTML, "[et_pb_") || !strings.Contains(c.HTML, "kept tail") || !slices.Contains(c.Dropped, "Divi (too many shortcodes)") {

@@ -41,13 +41,18 @@ func divi(s string, o *convertOpts, res *Converted, _ map[string]bool) string {
 	res.Dropped = append(res.Dropped, dropped...)
 	// A bound that was hit leaves the tree read so far: it is flattened all
 	// the same, so only what lies past the bound loses its attribute text.
-	f := &diviFlattener{o: o, res: res, unknown: map[string]bool{}}
+	f := &diviFlattener{o: o, res: res, unknown: map[string]bool{}, converted: map[string]bool{}}
 	f.flat(root)
 	out := f.b.String()
 	for name := range f.unknown {
 		res.DiviUnknown = append(res.DiviUnknown, name)
 	}
 	slices.Sort(res.DiviUnknown)
+	for name := range f.converted {
+		res.ShortcodesConverted = append(res.ShortcodesConverted, name)
+	}
+	slices.Sort(res.ShortcodesConverted)
+	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted) // a body may also hold WPBakery
 	slices.Sort(res.MissingImages)
 	res.MissingImages = slices.Compact(res.MissingImages)
 	out = diviStripRe().ReplaceAllString(out, o.vcBreak())
@@ -66,10 +71,11 @@ func (o *convertOpts) nonce() string {
 }
 
 type diviFlattener struct {
-	b       strings.Builder
-	o       *convertOpts
-	res     *Converted
-	unknown map[string]bool
+	b         strings.Builder
+	o         *convertOpts
+	res       *Converted
+	unknown   map[string]bool
+	converted map[string]bool // known modules turned into HTML, by name
 }
 
 // diviText is an attribute value as escaped text.
@@ -117,6 +123,9 @@ func (f *diviFlattener) kids(n *diviNode) {
 }
 
 func (f *diviFlattener) flat(n *diviNode) {
+	if diviKnown[n.Name] {
+		f.converted[n.Name] = true
+	}
 	switch n.Name {
 	case "", "et_pb_section", "et_pb_fullwidth_section", "et_pb_row", "et_pb_row_inner", "et_pb_column", "et_pb_column_inner":
 		if n.Name != "" {
