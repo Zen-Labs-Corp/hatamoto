@@ -106,22 +106,22 @@ Run them only on a machine and database that exist for the demo.
 
 ## Several demos on one machine
 
-One machine can run several demos side by side, for example a blog, a kit-built community (`hn`) and a
-hotel (`hotel`), each at its own address and all reset every hour. They share the demo's Postgres
+One machine can run several demos side by side, for example a blog, a kit-built community (`hn`), a
+hotel (`hotel`) and a publication (`publisher`), each at its own address and all reset every hour. They share the demo's Postgres
 cluster and the binary; everything else is per demo. The first demo keeps `hatamoto-demo.service`; a
 further one is an instance of the template units.
 
 | Per demo | Where |
 |---|---|
-| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`); the blog stays on 8091 |
+| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`), 8094 (`publisher`); the blog stays on 8091 |
 | OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data; the parents `/etc/hatamoto-demo` and `/var/lib/hatamoto-demo` must be traversable (`o+x`) by every demo user |
 | config | `/etc/hatamoto-demo/<name>/{demo.env,reset.env,pgpass,pitch.json}`; examples in `deploy/demo/<name>/`, with the pitch file in the format above |
 | data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`; the directory and `template-data` are `root:hatamoto-demo-<name>` 0750, only `data` belongs to `hatamoto-demo-<name>`, ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
 | database | `hatamoto_demo_<name>`, copied from `hatamoto_demo_<name>_template` |
 | roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
 | connect rights | `CONNECT` is revoked from `PUBLIC` on the demo's database and template (see below) |
-| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `hn` at :20 and `hotel` at :40, the blog at :00 |
-| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`), 04:30 (`hotel`, drop-in `deploy/demo/hotel/rebuild-timer.conf`) and 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`, 8193 `hotel`) |
+| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `publisher` at :10, `hn` at :20 and `hotel` at :40, the blog at :00 |
+| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`), 04:30 (`hotel`, drop-in `deploy/demo/hotel/rebuild-timer.conf`), 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`) and 05:30 (`publisher`, drop-in `deploy/demo/publisher/rebuild-timer.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`, 8193 `hotel`, 8194 `publisher`) |
 | address | one Caddy file per host, `deploy/demo/<name>.demo.hatamoto.dev.caddy` |
 
 Database access: `pg_hba.conf` lets every demo's plugin roles (`hm_p_<id>_*`) in by a per-name pattern, so
@@ -175,20 +175,20 @@ refused):
    refuses anything else, so keep `@ / ? #` out of the password. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
    `note:` on stderr for what it skipped. The hotel seed also reads `deploy/demo/hotel/pages.json` and uploads
    `deploy/demo/hotel/media/*.jpg`, so the source copy on the machine must include that folder and the seed
-   needs python3. `MEDIA_MAX_SIZE_MB` must be at least the largest photo (each is under 200 KB; the example env sets 2). Stop the server.
+   needs python3. The publisher seed reads `deploy/demo/publisher/content.json` and draws its images with `deploy/demo/publisher/seed.py` (python3 only, about half a minute, nothing to download). `MEDIA_MAX_SIZE_MB` must be at least the largest image (each is under 200 KB; the example env sets 2). Stop the server.
 6. Remove the temporary `pg_hba.conf` line and reload.
 7. Run the first reset by hand, then enable the timer and its drop-in, and the weekly rebuild timer
    (below).
 
-Sizing: the cluster allows 48 connections (the blog pool is 10, each further demo's 6, the reset roles 2
-each) and each may spill 32 MB, so spill is bounded by 48 x 32 MB = 1.5 GB. With three demos the capped
-filesystem for `/var/lib/hatamoto-demo` is 4 GiB, not the 2 GiB one demo needs.
+Sizing: the cluster allows 64 connections (the blog pool is 10, each further demo's 6, the reset roles 2
+each, plugin roles the rest) and each may spill 32 MB, so spill is bounded by 64 x 32 MB = 2 GB. With four demos
+the capped filesystem for `/var/lib/hatamoto-demo` is 6 GiB, not the 2 GiB one demo needs.
 
 ## Weekly rebuild
 
 `deploy/demo/rebuild.sh --config <reset.env> (--kit <kit> | --blog)` builds a demo's template again from
 scratch, so the template follows the release, and replaces the old one only when the new one is good. Run
-it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`), `--blog` with
+it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`, `publisher`), `--blog` with
 `scripts/demo-seed.sh`. In order:
 
 1. It runs `reset.sh --dry-run --config <reset.env>`, so every refusal of the reset (the config, the names,
@@ -244,7 +244,8 @@ takes about ten minutes (it posts every story at a gentle pace) and the unit all
 
 Install: copy `hatamoto-demo-rebuild@.service` and `hatamoto-demo-rebuild@.timer` to
 `/etc/systemd/system`; copy `deploy/demo/hotel/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@hotel.timer.d/stagger.conf` and, for the blog,
+`/etc/systemd/system/hatamoto-demo-rebuild@hotel.timer.d/stagger.conf`, `deploy/demo/publisher/rebuild-timer.conf` to
+`/etc/systemd/system/hatamoto-demo-rebuild@publisher.timer.d/stagger.conf` and, for the blog,
 `deploy/demo/rebuild-timer-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.timer.d/stagger.conf`
 and `deploy/demo/rebuild-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.service.d/blog.conf`
 (the first line of each file names its path). On an existing box, also run once
@@ -291,5 +292,22 @@ licence, listed with its author and source in `media/NOTICE.md`, and none is cov
 The seed uploads them through the admin, writes the pages through the REST API with a short-lived key and revokes
 that key before it ends. It stops with an error when a photo does not show, so a rebuild then keeps the old template.
 
-What the `hn` and `hotel` demos cannot show: paid checkout (the hotel's rate plan is pay at the hotel,
-and a demo makes no outbound request, so no payment keys are set).
+## What the publisher demo shows
+
+The publisher template is The Roast Ledger, an invented coffee newsletter on the publisher kit. Everything in it
+is made up: the articles and the names are in `deploy/demo/publisher/content.json`, and the images are drawn by
+`deploy/demo/publisher/seed.py` at seed time, so no third-party licence applies and no image file is committed.
+It has 12 posts in three categories (free, members-only and paid; each gated post has its cut), 3 podcast episodes
+at `/podcast` and three authors, with the kit's pages (home, about, start here, recommendations), its menus and
+one paid tier next to the free one.
+
+The seed makes the people, posts and episodes with the command line, writes the bylines and pages through the REST
+API with a short-lived key and revokes that key before it ends, and uses the admin forms for the categories. It
+stops with an error when the paid post shows what follows its cut to a visitor, or when `/subscribe` does not answer
+with the "not set up" notice, so a rebuild then keeps the old template. Posts are dated the day of the build.
+
+The kit needs core v1.5.1 or newer, so the shared binary must be at least that before this demo is built.
+
+What the `hn`, `hotel` and `publisher` demos cannot show: paid checkout (the hotel's rate plan is pay at the
+hotel, and a demo makes no outbound request, so no payment keys are set). On the publisher demo payments are not set
+up: checkout is off and the pricing page shows the notice. No sign-in email and no newsletter leaves the demo.
