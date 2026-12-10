@@ -39,7 +39,8 @@ SELFSIGNED_UNIT=hatamoto-selfsigned-renew
 # fb_proxy_selfsigned NAME [force] creates the self-signed pair behind /etc/ssl/hatamoto/NAME (NAME
 # is a host, or _default for the catch-all, CN default.invalid). An existing pair is kept unless
 # force. The pair is written into a hidden versioned folder .NAME@STAMP and NAME is a symlink to
-# it, replaced by one rename, so a reader sees the old pair or the new one, never a mix. The
+# it, replaced by one rename, so each lookup of NAME resolves to the old folder or the new one;
+# a reader that opens the key and the chain in separate lookups can still pair them across a swap. The
 # leading dot keeps the folders out of the renewal glob; "@" never occurs in a host name, so
 # .NAME@* cannot match another name. A flat NAME folder from an older installer is kept as
 # .NAME@legacy until the swap is done.
