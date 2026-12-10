@@ -119,6 +119,15 @@ addresses of common free providers ("must be a work email address"). A field wit
 `in_email: false` is left out of the notification email (absent means included). A field has a
 width of `full`, `half` or `third`.
 
+A visible field (text, email, phone, number, date, url, textarea, select, radio, or a checkbox
+without options) can start with a value from a link parameter: it is stored as
+`prefill: {param}` and shown in the designer as "Start with a value from the link". The value is
+checked against the field's own rules and dropped when it would be refused. The names `page`,
+`submitted` and `form_error` are reserved. It works with the default theme's form section and the
+form widget (a theme that overrides the section must output the field's `.Value`). A page whose
+address has a query is never page cached, so each visitor sees their own value; static exports
+show no prefill.
+
 **File upload.** A `file` field takes one file from the visitor. In the designer's inspector
 (Advanced) **Allowed files** lists the extensions it accepts and **Largest file (MB)** its size
 limit (default 10, at most 25; saved as `validation.accept` and `validation.max_mb`). The accept
