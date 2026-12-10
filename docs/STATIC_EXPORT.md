@@ -295,6 +295,8 @@ write its challenge files into the folder. A theme preview (the
 
 Everything else is a file from the export folder. A missing file answers with
 `/404.html`. `/_redirects` and `/.hatamoto-static.json` are answered with 404.
+On Caddy and nginx any path part starting with a dot (`/.env`, `/.git/`) is
+answered with 404, except `/.well-known/`.
 
 The upstream address is the one Hatamoto listens on (`127.0.0.1:8090` here). A
 listen address of `0.0.0.0`, `::` or none is shown as `127.0.0.1`; change it in
@@ -320,6 +322,11 @@ example.com {
 		root * /srv/site/public
 		@hidden path /_redirects /.hatamoto-static.json
 		respond @hidden 404
+		@dotfile {
+			path_regexp /\.
+			not path_regexp ^/\.well-known(/[^./][^/]*)*/?$
+		}
+		respond @dotfile 404
 		header {
 			X-Content-Type-Options "nosniff"
 			X-Frame-Options "SAMEORIGIN"
@@ -364,6 +371,7 @@ server {
 
 	location = /_redirects { return 404; }
 	location = /.hatamoto-static.json { return 404; }
+	location ~ /\.(?!well-known(/|$)) { return 404; }
 	location = /old-page { return 301 /new-page; }
 
 	location / {
@@ -380,7 +388,10 @@ The generated config is longer: it lists every path, adds the full header set
 and translates your redirects (see [Redirects](#redirects-on-a-plain-web-server)
 and [Security headers](#security-headers)). Security headers are set only on
 the files your web server serves. Hatamoto sets its own on what it answers, and
-the admin has its own policy.
+the admin has its own policy. The file-first prefixes (`/.well-known/`,
+`/fonts/`, `/media/`, `/theme/`) are `^~` locations, and nginx skips regex
+locations after a `^~` match, so each of them carries a nested copy of the
+dotfile rule.
 
 #### Apache
 
@@ -418,12 +429,13 @@ reload Apache.
 	RequestHeader unset Forwarded
 	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
+	MergeSlashes On
 	RewriteEngine On
 	RewriteMap hm_escape int:escape
 	RewriteRule ^/+_redirects$ - [R=404,L]
 	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
 	RewriteCond %{ENV:REDIRECT_STATUS} ^$
-	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?\s])"
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?#\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?#\s])"
 	RewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/forms/ - [L]
@@ -455,7 +467,7 @@ paths come before your wildcard redirects, as in nginx, so a redirect such as
 reach Hatamoto exactly as the visitor sent them (the exact paths, such as
 `/search`, go without it, so that a query string does not make Apache log a
 warning). A path sent with `.` or `..` segments or a doubled slash is first
-redirected (308) to its clean form, so mod_proxy never sees it. Apache does not pass `X-Forwarded-Host` (the config removes any
+redirected (308) to its clean form, so mod_proxy never sees it. The config sets `MergeSlashes On` (Apache's default): with it off, the doubled-slash redirect would point at itself. Apache does not pass `X-Forwarded-Host` (the config removes any
 `X-Forwarded-Host`, `X-Real-IP` or `Forwarded` the client sent): Hatamoto reads
 the host from `Host`. A trusted balancer in front of Apache that sends only
 `X-Real-IP` should send `X-Forwarded-For` instead.
@@ -502,12 +514,13 @@ reload Apache.
 	RequestHeader unset Forwarded
 	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
+	MergeSlashes On
 	RewriteEngine On
 	RewriteMap hm_escape int:escape
 	RewriteRule ^/+_redirects$ - [R=404,L]
 	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
 	RewriteCond %{ENV:REDIRECT_STATUS} ^$
-	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?\s])"
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?#\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?#\s])"
 	RewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/forms/ - [L]
@@ -537,7 +550,7 @@ delete the generated one. The proxied paths come before your wildcard redirects,
 so a redirect such as `/api/*` never shadows a path Hatamoto answers. With
 `nocanon` the prefix paths reach Hatamoto exactly as the visitor sent them (the
 exact paths, such as `/search`, go without it, so that a query string does not
-make Apache log a warning). Apache does
+make Apache log a warning). The config sets `MergeSlashes On` (Apache's default): with it off, the doubled-slash redirect would point at itself. Apache does
 not pass `X-Forwarded-Host` (the config removes any the client sent): Hatamoto
 reads the host from `Host`.
 
@@ -619,7 +632,13 @@ RedirectMatch 301 ^/old/?$ /new
 </IfModule>
 <IfModule mod_rewrite.c>
 RewriteEngine On
+RewriteCond %{REQUEST_URI} \?
+RewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,B=?#%"<>\^`{|},NE,L]
 RewriteRule ^a/([^/]+)/?$ /b/$1 [R=301,L]
+RewriteCond %{REQUEST_URI} !/$
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteCond %{REQUEST_URI} \?
+RewriteRule ^(.*[^/])$ /$1/ [R=301,B=?#%"<>\^`{|},NE,L]
 RewriteCond %{REQUEST_URI} !/$
 RewriteCond %{REQUEST_FILENAME}/index.html -f
 RewriteRule ^(.*[^/])$ /$1/ [R=301,L]
@@ -627,7 +646,7 @@ RewriteRule ^(.*[^/])$ /$1/ [R=301,L]
 # END Hatamoto
 ```
 
-The last three lines appear only when the site's trailing slash setting is on.
+The last seven lines appear only when the site's trailing slash setting is on.
 They send a directory URL without its slash to the slash form, which is how the
 export stores the page. The export writes no stub for that redirect. The rule
 comes last, so every other rule wins. With the default setting, nothing is added.
@@ -641,7 +660,14 @@ Netlify and Cloudflare Pages already serve `/dir` as `/dir/` for a directory, so
   is written as `^/café/?$`. A target with a `%` is written as a `RewriteRule`
   with the `NE` flag, because mod_alias would encode it a second time.
 - A wildcard rule is `RewriteRule ... [R=<status>,L]`. `RewriteEngine On` and
-  mod_rewrite are needed only when wildcard rules exist.
+  mod_rewrite are needed only when wildcard rules exist. A rule whose target
+  uses a capture gets a second rule in front of it for paths with an encoded
+  `?` (`%3F`). That rule re-encodes the capture with the `B` flag, because
+  Apache 2.4.60 and later refuse such a redirect with 403 and `RewriteMap` is
+  not allowed in `.htaccess`. It works from Apache 2.4.52. Known limit: in such
+  a path a space or non-ASCII character goes out unencoded (browsers encode
+  it), and an encoded line break gets a 500 from Apache. The trailing-slash
+  rule has the same twin.
 - The rules sit inside `<IfModule>`, so a missing module skips them instead of
   failing the site. The block has no access-control directives.
 - Turning off **Write .htaccess** removes nothing at once. The next export
@@ -680,7 +706,8 @@ export's `_redirects` (for a directory target) and translates them:
   A wildcard rule whose target uses a capture gets a second rule in front of
   it for paths with an encoded `?` (`%3F`): it escapes the capture through the
   `hm_escape` map (`int:escape`), because Apache 2.4.60 and later refuse such a
-  redirect with `403`.
+  redirect with `403`. The SFTP `.htaccess` block does the same with the `B`
+  flag instead of a map (see [Apache / cPanel](#apache--cpanel)).
 
 Rules the generator cannot express safely (a status other than 301, 302, 307 or
 308, unusual characters, a placeholder inside text) are left out as a
@@ -693,7 +720,9 @@ only the total from the last run. On Apache, the SFTP target writes them to
 - The parent of the export folder is writable by the service user (the card
   checks it).
 - The security headers are set where the files are served.
-- `/_redirects` and `/.hatamoto-static.json` are not served.
+- `/_redirects` and `/.hatamoto-static.json` are not served. On Caddy and nginx
+  any path part starting with a dot (`/.env`, `/.git/`) is answered with 404,
+  except `/.well-known/`.
 - The site address answers; the card tests it after an export and shows "Not
   checked yet" until then.
 
