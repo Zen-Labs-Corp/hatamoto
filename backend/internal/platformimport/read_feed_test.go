@@ -88,3 +88,55 @@ func TestFeedReaderItemCap(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestFeedReaderAudioFields(t *testing.T) {
+	exp := readFixtureFeed(t, "audio.xml")
+	if len(exp.Posts) != 3 || exp.Title != "Recorded Notes" || len(exp.Authors) != 0 || !exp.NeedsAuthor {
+		t.Fatalf("export = %+v", exp)
+	}
+	p := exp.Posts[0]
+	want := map[string]string{
+		FieldAudioURL: "https://cdn.example.test/a/one.mp3", FieldAudioLength: "1234567", FieldAudioType: "audio/mpeg",
+		FieldGUID: "item-0001", FieldDuration: "01:02:03", FieldSeason: "2", FieldEpisode: "7",
+		FieldEpisodeType: "full", FieldExplicit: "no",
+	}
+	if len(p.Fields) != len(want) {
+		t.Errorf("fields = %v", p.Fields)
+	}
+	for k, v := range want {
+		if p.Fields[k] != v {
+			t.Errorf("field %s = %q, want %q", k, p.Fields[k], v)
+		}
+	}
+	if p.Title != "First item" || p.Status != StatusPublished || p.SummaryOnly || p.HTML != "Notes for the first item." {
+		t.Errorf("item 1 = %+v", p)
+	}
+	for _, w := range exp.Warnings {
+		if strings.Contains(w, "only a summary") {
+			t.Errorf("warning %q for an item with audio", w)
+		}
+	}
+	if f := exp.Posts[1].Fields; f[FieldAudioLength] != "0" || f[FieldDuration] != "754" || f[FieldSeason] != "" {
+		t.Errorf("item 2 fields = %v", f)
+	}
+	if q := exp.Posts[2]; q.ID != "https://audio.example.test/third-item" || q.Fields != nil {
+		t.Errorf("item 3 = %+v", q)
+	}
+}
+
+func TestFeedReaderAtomEnclosure(t *testing.T) {
+	data := `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><author><name>A</name></author>
+<entry><title>E</title><id>urn:entry:1</id><published>2025-04-15T10:00:00Z</published>
+<link rel="alternate" href="https://x.example.test/e"/>
+<link rel="enclosure" href="https://cdn.example.test/e.mp3" length="99" type="audio/mpeg"/>
+<summary>Notes.</summary></entry></feed>`
+	exp, err := readFeed([]byte(data), "atom.xml", DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := exp.Posts[0]
+	if p.Fields[FieldGUID] != "urn:entry:1" || p.Fields[FieldAudioURL] != "https://cdn.example.test/e.mp3" ||
+		p.Fields[FieldAudioLength] != "99" || p.Fields[FieldAudioType] != "audio/mpeg" || p.Status != StatusPublished {
+		t.Errorf("entry = %+v", p)
+	}
+}

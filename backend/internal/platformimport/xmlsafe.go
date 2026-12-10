@@ -62,6 +62,7 @@ func (d *safeDecoder) Token() (xml.Token, error) {
 // node is one element with its text and children.
 type node struct {
 	name     string
+	space    string
 	attrs    map[string]string
 	text     strings.Builder
 	children []*node
@@ -70,7 +71,7 @@ type node struct {
 // readNode reads the element that start opened, through Token so nesting
 // stays bounded.
 func (d *safeDecoder) readNode(start xml.StartElement) (*node, error) {
-	n := &node{name: start.Name.Local, attrs: map[string]string{}}
+	n := &node{name: start.Name.Local, space: start.Name.Space, attrs: map[string]string{}}
 	for _, a := range start.Attr {
 		n.attrs[a.Name.Local] = a.Value
 	}
@@ -96,7 +97,7 @@ func (d *safeDecoder) readNode(start xml.StartElement) (*node, error) {
 
 func (n *node) child(name string) *node {
 	for _, c := range n.children {
-		if c.name == name {
+		if c.name == name && !itunesNS(c.space) {
 			return c
 		}
 	}
@@ -106,7 +107,7 @@ func (n *node) child(name string) *node {
 func (n *node) all(name string) []*node {
 	var out []*node
 	for _, c := range n.children {
-		if c.name == name {
+		if c.name == name && !itunesNS(c.space) {
 			out = append(out, c)
 		}
 	}
@@ -117,6 +118,16 @@ func (n *node) all(name string) []*node {
 func (n *node) str(name string) string {
 	if c := n.child(name); c != nil {
 		return strings.TrimSpace(c.text.String())
+	}
+	return ""
+}
+
+// itunes is the trimmed text of the first itunes-namespaced child called name.
+func (n *node) itunes(name string) string {
+	for _, c := range n.children {
+		if c.name == name && itunesNS(c.space) {
+			return strings.TrimSpace(c.text.String())
+		}
 	}
 	return ""
 }

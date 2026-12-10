@@ -54,6 +54,8 @@ type Post struct {
 	// OldPaths are the addresses the post had: normalised, leading "/", no trailing "/".
 	OldPaths    []string
 	SummaryOnly bool
+	// Fields are a feed item's extra values by FeedField key (raw text); other sources leave it nil.
+	Fields map[string]string
 }
 
 // Author is a byline of the source. It never carries an email address.

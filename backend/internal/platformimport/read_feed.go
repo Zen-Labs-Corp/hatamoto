@@ -115,9 +115,26 @@ func buildFeed(root string, head *node, items []*node, name string) *Export {
 func feedPost(exp *Export, root string, it *node, feedAuthor string, authors, tags map[string]bool) Post {
 	p := Post{Kind: KindPost, Status: StatusDraft, Title: capRunes(it.str("title"), maxTitleRunes)}
 	var link, summary, body, dateText string
+	fields := map[string]string{}
+	set := func(key, v string) {
+		if v = strings.TrimSpace(v); v != "" {
+			fields[key] = v
+		}
+	}
+	enclosure := func(e *node, hrefAttr string) {
+		if u := strings.TrimSpace(e.attrs[hrefAttr]); isHTTPURL(u) {
+			set(FieldAudioURL, u)
+			set(FieldAudioLength, e.attrs["length"])
+			set(FieldAudioType, e.attrs["type"])
+		}
+	}
 	if root == "rss" {
 		link = it.str("link")
 		p.ID = it.str("guid")
+		set(FieldGUID, p.ID)
+		if e := it.child("enclosure"); e != nil {
+			enclosure(e, "url")
+		}
 		dateText = it.str("pubDate")
 		body = it.str("encoded")
 		summary = it.str("description")
@@ -129,6 +146,13 @@ func feedPost(exp *Export, root string, it *node, feedAuthor string, authors, ta
 			}
 		}
 		p.ID = it.str("id")
+		set(FieldGUID, p.ID)
+		for _, l := range it.all("link") {
+			if l.attrs["rel"] == "enclosure" {
+				enclosure(l, "href")
+				break
+			}
+		}
 		dateText = it.str("published")
 		if dateText == "" {
 			dateText = it.str("updated")
@@ -145,6 +169,14 @@ func feedPost(exp *Export, root string, it *node, feedAuthor string, authors, ta
 	if p.ID == "" {
 		p.ID = link
 	}
+	set(FieldDuration, it.itunes("duration"))
+	set(FieldSeason, it.itunes("season"))
+	set(FieldEpisode, it.itunes("episode"))
+	set(FieldEpisodeType, it.itunes("episodeType"))
+	set(FieldExplicit, it.itunes("explicit"))
+	if len(fields) > 0 {
+		p.Fields = fields
+	}
 	u, _ := url.Parse(link)
 	absolute := u != nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 	if absolute {
@@ -160,6 +192,9 @@ func feedPost(exp *Export, root string, it *node, feedAuthor string, authors, ta
 	switch {
 	case body != "":
 		p.HTML = body
+	case fields[FieldAudioURL] != "":
+		// An item that carries audio is a full item: its summary is the notes.
+		p.HTML = summary
 	default:
 		p.HTML, p.SummaryOnly = summary, true
 		exp.Warnings = append(exp.Warnings, p.Title+": the feed has only a summary, imported as a draft")

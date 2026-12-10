@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Recorded Notes</title>
+    <link>https://audio.example.test/</link>
+    <description>Short recordings.</description>
+    <itunes:author>Channel Voice</itunes:author>
+    <itunes:image href="https://audio.example.test/cover.png"/>
+    <item>
+      <itunes:title>Not the title</itunes:title>
+      <title>First item</title>
+      <link>https://audio.example.test/first-item</link>
+      <guid isPermaLink="false">item-0001</guid>
+      <pubDate>Tue, 15 Apr 2025 10:00:00 +0000</pubDate>
+      <description>Notes for the first item.</description>
+      <enclosure url="https://cdn.example.test/a/one.mp3" length="1234567" type="audio/mpeg"/>
+      <itunes:duration>01:02:03</itunes:duration>
+      <itunes:season>2</itunes:season>
+      <itunes:episode>7</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>no</itunes:explicit>
+    </item>
+    <item>
+      <title>Second item</title>
+      <link>https://audio.example.test/second-item</link>
+      <guid isPermaLink="false">item-0002</guid>
+      <pubDate>Tue, 22 Apr 2025 10:00:00 +0000</pubDate>
+      <description>Notes for the second item.</description>
+      <enclosure url="https://cdn.example.test/a/two.mp3" length="0" type="audio/mpeg"/>
+      <itunes:duration>754</itunes:duration>
+    </item>
+    <item>
+      <title>Third item</title>
+      <link>https://audio.example.test/third-item</link>
+      <pubDate>Tue, 29 Apr 2025 10:00:00 +0000</pubDate>
+      <content:encoded><![CDATA[<p>Only text here.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>
