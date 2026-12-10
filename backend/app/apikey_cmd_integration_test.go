@@ -147,9 +147,12 @@ func TestInstallOpsAPIKey_Integration(t *testing.T) {
 	if err := db.Pool().QueryRow(ctx, `SELECT revoked_at IS NOT NULL FROM hatamoto_api_keys WHERE id=$1`, idC).Scan(&revoked); err != nil || !revoked {
 		t.Fatalf("paused key revoked_at set=%v err=%v", revoked, err)
 	}
-	_ = db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_admin_audit WHERE action='api_key.revoked' AND actor='cli' AND target='api_key:'||$1::text`, idC).Scan(&n)
-	if n != 1 {
-		t.Fatalf("api_key.revoked audit rows for paused key = %d, want 1", n)
+	var pausedAudit int
+	if err := db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_admin_audit WHERE action='api_key.revoked' AND actor='cli' AND target='api_key:'||$1::text`, idC).Scan(&pausedAudit); err != nil {
+		t.Fatal(err)
+	}
+	if pausedAudit != 1 {
+		t.Fatalf("api_key.revoked audit rows for paused key = %d, want 1", pausedAudit)
 	}
 
 	// Key names are source text: control characters never reach the terminal.
