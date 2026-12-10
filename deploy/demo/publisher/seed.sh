@@ -187,6 +187,11 @@ TERMS
     n=$((n + 1))
   done <"$plan"
   [ "$n" -eq 12 ] || die "put $n posts into a category, expected 12"
+  # A form that answers 200 may have saved nothing: each post must be listed on its category page.
+  while IFS=$'\t' read -r kind sch slug name extra; do
+    [ "$kind" = T ] || continue
+    curl -s "$BASE/category/$extra" | grep -qF "/blog/$slug" || die "post $slug is not listed in category $extra"
+  done <"$plan"
 
   pub_write "$plan" "$map" "$ents"
 
@@ -196,11 +201,9 @@ TERMS
     sleep 1
   done
   # The free tier is the plugin's own. One paid tier: saving it needs no Stripe key (it is simply not synced).
-  if pub_bridge members POST /admin/tiers '{"slug":"supporter","name":"Supporter","currency":"USD","monthly":"6","annual":"60","benefits":"Every paid post, the full archive and the members letter."}' | grep -q 'not_configured'; then
-    echo "paid tier made (not synced: payments are not set up)"
-  else
-    echo "note: the paid tier was not made; the pricing page shows the free tier only" >&2
-  fi
+  pub_bridge members POST /admin/tiers '{"slug":"supporter","name":"Supporter","currency":"USD","monthly":"6","annual":"60","benefits":"Every paid post, the full archive and the members letter."}' >/dev/null
+  pub_bridge members GET /admin/tiers "" | grep -qi 'supporter' || die "the paid tier was not made"
+  echo "paid tier made (not synced: payments are not set up)"
   echo "note: publication dates are the day of the build; the kit's menus are kept as they are; no payment keys, no mail" >&2
 
   pub_check
