@@ -9,7 +9,7 @@
     ],
     "tiers": [
       {"name": "Starter", "price": 10, "currency": "$", "billingPeriod": "month",
-       "prices": [{"period": "month", "price": 10, "note": "billed monthly"}, {"period": "year", "price": 96, "note": "billed yearly"}],
+       "prices": [{"period": "month", "price": 10, "note": "billed monthly"}, {"period": "year", "price": 8, "note": "billed yearly"}],
        "features": [{"text": "1 site"}], "ctaText": "Choose Starter", "ctaLink": "/signup"},
       {"name": "Team", "price": 30, "currency": "$", "billingPeriod": "month", "isPopular": true,
        "prices": [{"period": "month", "price": 30}],
