@@ -145,7 +145,7 @@
 <div class="hm-tracking__head"><h2 class="hm-tracking__title" id="tracking-group-marketing">Ads and marketing</h2></div>
 <ul class="hm-plugincards" role="list"><li class="hm-plugincards__item"><article class="hm-plugincard" id="tracking-gtm" aria-labelledby="tracking-gtm-name">
 <div class="hm-tagcard__head"><h3 class="hm-plugincard__name hm-tagcard__name" id="tracking-gtm-name">Google Tag Manager</h3></div>
-<p class="hm-plugincard__desc hm-tagcard__desc">Loads your Tag Manager container. Its Google Analytics and Google Ads tags work; tags from other hosts are blocked.</p>
+<p class="hm-plugincard__desc hm-tagcard__desc">Loads your Tag Manager container. Tags it loads from other hosts are blocked unless their row is on, Through Tag Manager.</p>
 <div class="hm-plugincard__foot">
 <span class="hm-tagcard__actions"><a class="hm-btn hm-btn--secondary hm-btn--sm" href="/admin/settings/tracking/tags/gtm" aria-label="Set up Google Tag Manager" data-hm-open="tracking-gtm-dialog"><span>Set up</span></a></span>
 </div></article></li><li class="hm-plugincards__item"><article class="hm-plugincard" id="tracking-gads" aria-labelledby="tracking-gads-name">
@@ -223,9 +223,13 @@
 <form id="tracking-ga4-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="ga4_present" value="1"><input type="hidden" name="ga4_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-ga4-id">Measurement ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-ga4-id" name="ga4_id" value="G-ABC123XYZ9" required aria-describedby="tracking-ga4-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-ga4-id-help">Looks like G-ABC123XYZ9.</p>
+<label class="hm-field__label" for="tracking-ga4-id">Measurement ID</label>
+<input class="hm-field__control" type="text" id="tracking-ga4-id" name="ga4_id" value="G-ABC123XYZ9" aria-describedby="tracking-ga4-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-ga4-id-help">Looks like G-ABC123XYZ9. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-ga4-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-ga4-via-gtm" name="ga4_via_gtm" value="true" aria-describedby="tracking-ga4-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="ga4_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-ga4-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts analytics cookies. Never in previews.</dd></div>
@@ -239,17 +243,17 @@
 </div></dialog>
 <dialog class="hm-dialog" id="tracking-gtm-dialog" aria-labelledby="tracking-gtm-dialog-title" aria-describedby="tracking-gtm-dialog-desc" data-hm-static data-side="end">
 <div class="hm-dialog__panel"><h2 class="hm-dialog__title" id="tracking-gtm-dialog-title">Google Tag Manager</h2>
-<p class="hm-muted" id="tracking-gtm-dialog-desc">Loads your Tag Manager container. Its Google Analytics and Google Ads tags work; tags from other hosts are blocked.</p><div class="hm-dialog__body">
+<p class="hm-muted" id="tracking-gtm-dialog-desc">Loads your Tag Manager container. Tags it loads from other hosts are blocked unless their row is on, Through Tag Manager.</p><div class="hm-dialog__body">
 <form id="tracking-gtm-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="gtm_present" value="1"><input type="hidden" name="gtm_enabled" value="true">
 <div class="hm-field">
 <label class="hm-field__label" for="tracking-gtm-id">Container ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
 <input class="hm-field__control" type="text" id="tracking-gtm-id" name="gtm_id" required aria-describedby="tracking-gtm-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-gtm-id-help">Looks like GTM-ABC123. Google Analytics and Google Ads tags in the container are allowed; tags it loads from other hosts are blocked by the page policy, so add those as their own row here.</p>
+<p class="hm-field__help" id="tracking-gtm-id-help">Looks like GTM-ABC123.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
-<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li><li><code>www.googleadservices.com</code></li><li><code>googleads.g.doubleclick.net</code></li><li><code>www.google.com</code></li><li><code>www.gstatic.com</code></li><li><code>*.google-analytics.com</code></li><li><code>*.google.com</code></li><li><code>*.doubleclick.net</code></li><li><code>pagead2.googlesyndication.com</code></li></ul></dd></div>
+<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li></ul></dd></div>
 
 </dl>
 
@@ -263,14 +267,18 @@
 <form id="tracking-gads-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="gads_present" value="1"><input type="hidden" name="gads_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-gads-id">Conversion ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-gads-id" name="gads_id" required aria-describedby="tracking-gads-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-gads-id-help">Looks like AW-123456789.</p>
+<label class="hm-field__label" for="tracking-gads-id">Conversion ID</label>
+<input class="hm-field__control" type="text" id="tracking-gads-id" name="gads_id" aria-describedby="tracking-gads-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-gads-id-help">Looks like AW-123456789. Optional when Through Tag Manager is on.</p>
 </div>
 <div class="hm-field">
 <label class="hm-field__label" for="tracking-gads-aux">Conversion label</label>
 <input class="hm-field__control" type="text" id="tracking-gads-aux" name="gads_aux" aria-describedby="tracking-gads-aux-help" autocomplete="off" spellcheck="false">
 <p class="hm-field__help" id="tracking-gads-aux-help">Optional. Sends a form conversion to this label.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-gads-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-gads-via-gtm" name="gads_via_gtm" value="true" aria-describedby="tracking-gads-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="gads_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-gads-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
@@ -288,9 +296,13 @@
 <form id="tracking-meta-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="meta_present" value="1"><input type="hidden" name="meta_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-meta-id">Pixel ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-meta-id" name="meta_id" required aria-describedby="tracking-meta-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-meta-id-help">A 15 or 16 digit number.</p>
+<label class="hm-field__label" for="tracking-meta-id">Pixel ID</label>
+<input class="hm-field__control" type="text" id="tracking-meta-id" name="meta_id" aria-describedby="tracking-meta-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-meta-id-help">A 15 or 16 digit number. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-meta-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-meta-via-gtm" name="meta_via_gtm" value="true" aria-describedby="tracking-meta-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="meta_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-meta-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
@@ -308,9 +320,13 @@
 <form id="tracking-clarity-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="clarity_present" value="1"><input type="hidden" name="clarity_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-clarity-id">Project ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-clarity-id" name="clarity_id" required aria-describedby="tracking-clarity-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-clarity-id-help">Looks like k1a2b3c4d5.</p>
+<label class="hm-field__label" for="tracking-clarity-id">Project ID</label>
+<input class="hm-field__control" type="text" id="tracking-clarity-id" name="clarity_id" aria-describedby="tracking-clarity-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-clarity-id-help">Looks like k1a2b3c4d5. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-clarity-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-clarity-via-gtm" name="clarity_via_gtm" value="true" aria-describedby="tracking-clarity-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="clarity_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-clarity-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts analytics cookies. Never in previews.</dd></div>
@@ -328,9 +344,13 @@
 <form id="tracking-uet-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="uet_present" value="1"><input type="hidden" name="uet_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-uet-id">Tag ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-uet-id" name="uet_id" required aria-describedby="tracking-uet-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-uet-id-help">The numeric UET tag id.</p>
+<label class="hm-field__label" for="tracking-uet-id">Tag ID</label>
+<input class="hm-field__control" type="text" id="tracking-uet-id" name="uet_id" aria-describedby="tracking-uet-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-uet-id-help">The numeric UET tag id. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-uet-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-uet-via-gtm" name="uet_via_gtm" value="true" aria-describedby="tracking-uet-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="uet_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-uet-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts analytics cookies. Never in previews.</dd></div>
@@ -348,14 +368,18 @@
 <form id="tracking-linkedin-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="linkedin_present" value="1"><input type="hidden" name="linkedin_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-linkedin-id">Partner ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-linkedin-id" name="linkedin_id" required aria-describedby="tracking-linkedin-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-linkedin-id-help">The numeric partner id.</p>
+<label class="hm-field__label" for="tracking-linkedin-id">Partner ID</label>
+<input class="hm-field__control" type="text" id="tracking-linkedin-id" name="linkedin_id" aria-describedby="tracking-linkedin-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-linkedin-id-help">The numeric partner id. Optional when Through Tag Manager is on.</p>
 </div>
 <div class="hm-field">
 <label class="hm-field__label" for="tracking-linkedin-aux">Conversion ID</label>
 <input class="hm-field__control" type="text" id="tracking-linkedin-aux" name="linkedin_aux" aria-describedby="tracking-linkedin-aux-help" autocomplete="off" spellcheck="false">
 <p class="hm-field__help" id="tracking-linkedin-aux-help">Optional. Counts a form submit as this conversion.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-linkedin-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-linkedin-via-gtm" name="linkedin_via_gtm" value="true" aria-describedby="tracking-linkedin-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="linkedin_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-linkedin-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts analytics cookies. Never in previews.</dd></div>
@@ -373,9 +397,13 @@
 <form id="tracking-tiktok-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="tiktok_present" value="1"><input type="hidden" name="tiktok_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-tiktok-id">Pixel ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-tiktok-id" name="tiktok_id" required aria-describedby="tracking-tiktok-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-tiktok-id-help">Looks like C1A2B3D4E5F6G7H8I9J0.</p>
+<label class="hm-field__label" for="tracking-tiktok-id">Pixel ID</label>
+<input class="hm-field__control" type="text" id="tracking-tiktok-id" name="tiktok_id" aria-describedby="tracking-tiktok-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-tiktok-id-help">Looks like C1A2B3D4E5F6G7H8I9J0. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-tiktok-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-tiktok-via-gtm" name="tiktok_via_gtm" value="true" aria-describedby="tracking-tiktok-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="tiktok_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-tiktok-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
@@ -393,9 +421,13 @@
 <form id="tracking-pinterest-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="pinterest_present" value="1"><input type="hidden" name="pinterest_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-pinterest-id">Tag ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-pinterest-id" name="pinterest_id" required aria-describedby="tracking-pinterest-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-pinterest-id-help">A 13 digit number.</p>
+<label class="hm-field__label" for="tracking-pinterest-id">Tag ID</label>
+<input class="hm-field__control" type="text" id="tracking-pinterest-id" name="pinterest_id" aria-describedby="tracking-pinterest-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-pinterest-id-help">A 13 digit number. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-pinterest-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-pinterest-via-gtm" name="pinterest_via_gtm" value="true" aria-describedby="tracking-pinterest-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="pinterest_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-pinterest-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
@@ -413,9 +445,13 @@
 <form id="tracking-tawk-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="tawk_present" value="1"><input type="hidden" name="tawk_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-tawk-id">Property and widget ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-tawk-id" name="tawk_id" required aria-describedby="tracking-tawk-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-tawk-id-help">Looks like 5f0a1b2c3d4e5f6a7b8c9d0e/1abcdefgh.</p>
+<label class="hm-field__label" for="tracking-tawk-id">Property and widget ID</label>
+<input class="hm-field__control" type="text" id="tracking-tawk-id" name="tawk_id" aria-describedby="tracking-tawk-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-tawk-id-help">Looks like 5f0a1b2c3d4e5f6a7b8c9d0e/1abcdefgh. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-tawk-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-tawk-via-gtm" name="tawk_via_gtm" value="true" aria-describedby="tracking-tawk-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="tawk_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-tawk-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts functional cookies. Never in previews.</dd></div>
@@ -433,9 +469,13 @@
 <form id="tracking-crisp-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="crisp_present" value="1"><input type="hidden" name="crisp_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-crisp-id">Website ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-crisp-id" name="crisp_id" required aria-describedby="tracking-crisp-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-crisp-id-help">A UUID.</p>
+<label class="hm-field__label" for="tracking-crisp-id">Website ID</label>
+<input class="hm-field__control" type="text" id="tracking-crisp-id" name="crisp_id" aria-describedby="tracking-crisp-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-crisp-id-help">A UUID. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-crisp-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-crisp-via-gtm" name="crisp_via_gtm" value="true" aria-describedby="tracking-crisp-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="crisp_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-crisp-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts functional cookies. Never in previews.</dd></div>
@@ -453,9 +493,13 @@
 <form id="tracking-hubspot-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="hubspot_present" value="1"><input type="hidden" name="hubspot_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-hubspot-id">Hub ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-hubspot-id" name="hubspot_id" required aria-describedby="tracking-hubspot-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-hubspot-id-help">The numeric portal id.</p>
+<label class="hm-field__label" for="tracking-hubspot-id">Hub ID</label>
+<input class="hm-field__control" type="text" id="tracking-hubspot-id" name="hubspot_id" aria-describedby="tracking-hubspot-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-hubspot-id-help">The numeric portal id. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-hubspot-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-hubspot-via-gtm" name="hubspot_via_gtm" value="true" aria-describedby="tracking-hubspot-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="hubspot_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-hubspot-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
@@ -473,9 +517,13 @@
 <form id="tracking-adsense-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="adsense_present" value="1"><input type="hidden" name="adsense_enabled" value="true">
 <div class="hm-field">
-<label class="hm-field__label" for="tracking-adsense-id">Publisher ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="text" id="tracking-adsense-id" name="adsense_id" required aria-describedby="tracking-adsense-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-adsense-id-help">Looks like ca-pub-1234567890123456.</p>
+<label class="hm-field__label" for="tracking-adsense-id">Publisher ID</label>
+<input class="hm-field__control" type="text" id="tracking-adsense-id" name="adsense_id" aria-describedby="tracking-adsense-id-help" autocomplete="off" spellcheck="false">
+<p class="hm-field__help" id="tracking-adsense-id-help">Looks like ca-pub-1234567890123456. Optional when Through Tag Manager is on.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-adsense-via-gtm"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-adsense-via-gtm" name="adsense_via_gtm" value="true" aria-describedby="tracking-adsense-via-gtm-help"><span>Through Tag Manager</span></label><input type="hidden" name="adsense_via_gtm" value="false">
+<p class="hm-field__help" id="tracking-adsense-via-gtm-help">Your Tag Manager container loads this tag. Hatamoto only allows its hosts in the page policy and does not load its own copy.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
