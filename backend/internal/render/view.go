@@ -998,6 +998,9 @@ type FormField struct {
 	// HiddenValue is set for static hidden fields only; other sources are
 	// resolved on submit.
 	HiddenValue string
+	// Value is the starting value of a visible field, already checked by the
+	// server against the field's rules ("true" ticks a single checkbox).
+	Value string
 	// LogicField is the NAME of the field this one depends on; empty when the
 	// field has no (resolvable) condition.
 	LogicField string
