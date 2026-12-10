@@ -41,6 +41,10 @@ func TestTitleWithSite(t *testing.T) {
 		{"X · Site", "Site", "X · Site"},
 		{"X : Site", "Site", "X : Site"},
 		{"Site", "Site", "Site"},
+		{"Site | X", "Site", "Site | X"},
+		{"x | site", "Site", "x | site"},
+		{"SITE - X", "Site", "SITE - X"},
+		{"Sitemap", "Site", "Sitemap | Site"},
 		{"Exact", "", "Exact"},
 		{"Exact", "  ", "Exact"},
 		{"Site CMS: docs", "Site", "Site CMS: docs"},
@@ -50,6 +54,27 @@ func TestTitleWithSite(t *testing.T) {
 	for _, tt := range tests {
 		if got := TitleWithSite(tt.title, tt.site, "|"); got != tt.want {
 			t.Errorf("TitleWithSite(%q, %q) = %q, want %q", tt.title, tt.site, got, tt.want)
+		}
+	}
+}
+
+func TestHasSiteName(t *testing.T) {
+	for _, tt := range []struct {
+		title, site string
+		want        bool
+	}{
+		{"Site", "Site", true},
+		{"SITE", "site", true},
+		{"X | Site", "Site", true},
+		{"x | site", "Site", true},
+		{"Site – X", "Site", true},
+		{"Sitemap", "Site", false},
+		{"My Site Guide", "Site", false},
+		{"X", "", false},
+		{"X", "  ", false},
+	} {
+		if got := HasSiteName(tt.title, tt.site); got != tt.want {
+			t.Errorf("HasSiteName(%q, %q) = %v, want %v", tt.title, tt.site, got, tt.want)
 		}
 	}
 }
@@ -111,6 +136,10 @@ func TestResolveSiteSuffixDedupe(t *testing.T) {
 	s.Separator = "»"
 	in := Input{Kind: KindHome, Vars: Vars{Title: "Welcome | Site", SiteName: "Site"}}
 	if got := Resolve(&s, in).Title; got != "Welcome | Site" {
+		t.Fatalf("got %q", got)
+	}
+	in.Vars.Title = "site | Welcome"
+	if got := Resolve(&s, in).Title; got != "site | Welcome" {
 		t.Fatalf("got %q", got)
 	}
 	in.Vars.Title = "Welcome"

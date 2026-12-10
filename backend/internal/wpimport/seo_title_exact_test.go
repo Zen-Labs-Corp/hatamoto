@@ -48,6 +48,11 @@ func TestMarkRenderedTitles(t *testing.T) {
 	if !d.Items[0].SEO.TitleExact || d.Items[1].SEO.TitleExact || d.Items[2].SEO.TitleExact {
 		t.Fatalf("flags: %v %v %v", d.Items[0].SEO.TitleExact, d.Items[1].SEO.TitleExact, d.Items[2].SEO.TitleExact)
 	}
+	d = &Dump{Site: Site{Title: "Old Site"}, Items: []Item{{SEO: SEO{Title: "Old Site | Team"}}, {SEO: SEO{Title: "team | OLD SITE"}}}}
+	markRenderedTitles(d)
+	if d.Items[0].SEO.TitleExact || d.Items[1].SEO.TitleExact {
+		t.Fatal("prefixed or differently cased site name is not exact")
+	}
 	d = &Dump{Items: items()}
 	markRenderedTitles(d)
 	if d.Items[0].SEO.TitleExact {

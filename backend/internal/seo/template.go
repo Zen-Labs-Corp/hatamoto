@@ -130,12 +130,21 @@ func StartsWithSite(title, site string) bool {
 	return ok && rest != "" && strings.ContainsRune(" :,|-–—·", []rune(rest)[0])
 }
 
-// TitleWithSite appends " <sep> <site>" to a title. The site name alone, a
-// title that already ends with it after a separator, and a title that starts
-// with it are left as they are.
+// HasSiteName reports whether title already carries the site name: it is the
+// site name, or starts or ends with it next to a separator. Case is ignored.
+func HasSiteName(title, site string) bool {
+	title, site = strings.ToLower(strings.TrimSpace(title)), strings.ToLower(strings.TrimSpace(site))
+	if site == "" {
+		return false
+	}
+	return title == site || HasSiteSuffix(title, site) || StartsWithSite(title, site)
+}
+
+// TitleWithSite appends " <sep> <site>" to a title. A title that already
+// carries the site name (see HasSiteName) is left as it is.
 func TitleWithSite(title, site, sep string) string {
 	site = strings.TrimSpace(site)
-	if site == "" || title == site || HasSiteSuffix(title, site) || StartsWithSite(title, site) {
+	if site == "" || HasSiteName(title, site) {
 		return title
 	}
 	return title + " " + sep + " " + site
