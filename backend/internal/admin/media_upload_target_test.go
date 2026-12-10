@@ -178,3 +178,18 @@ func TestMediaUploadFilesInOneStep(t *testing.T) {
 		}
 	}
 }
+
+// One file of the largest per-kind limit must fit the server cap, while the
+// batch cap the browser budgets with stays the one of the general limit.
+func TestUploadBodyCap(t *testing.T) {
+	t.Parallel()
+	if got := uploadBodyCap(media.Config{MaxSizeMB: 10, MaxAVSizeMB: 300}); got < 300<<20+1<<20 {
+		t.Errorf("cap with a 300 MB limit = %d, too small for one file", got)
+	}
+	if got, want := uploadBodyCap(media.Config{MaxSizeMB: 10, MaxAVSizeMB: 10}), uploadRequestCap(10); got != want {
+		t.Errorf("cap without a larger limit = %d, want %d", got, want)
+	}
+	if got, want := uploadBodyCap(media.Config{MaxSizeMB: 10}), uploadRequestCap(10); got != want {
+		t.Errorf("cap with the AV limit unset = %d, want %d", got, want)
+	}
+}

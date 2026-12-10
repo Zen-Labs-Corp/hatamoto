@@ -220,8 +220,12 @@ type mediaListData struct {
 	Table      ui.Table
 	Page       ui.Pagination
 	Total      int
-	MaxMB      int
-	Upload     string // action of the upload form
+	MaxMB      int // limit for every type but audio and video
+	MaxAVMB    int // limit for audio and video
+	// UpDropMB is what the dropzone lets through client side: the larger of the
+	// two, the server refuses each file by its own type.
+	UpDropMB int
+	Upload   string // action of the upload form
 	// UpFolders is the "Upload into" select, UpCap the most bytes one upload
 	// request may carry and UpMaxFiles the most files.
 	UpFolders  []ui.Option
@@ -419,6 +423,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 			d.Actions = append([]ui.Button{{Label: "Folder settings", Icon: "settings", Href: a.adminPath + "/media/folder?name=" + url.QueryEscape(folderParamValue(f.Name))}}, d.Actions...)
 		}
 	}
+	d.MaxAVMB, d.UpDropMB = avLimits(ms.Config())
 	d.FolderTabs, d.Folder, d.Folders = folderTabs, folderParamValue(folder), folderOptions(named, "", "Move to")
 	d.UpFolders, d.UpCap, d.UpMaxFiles = folderOptions(named, cmp.Or(folder, media.RootFolder), ""), uploadRequestCap(d.MaxMB), maxUploadFiles
 	if view == "list" {
@@ -505,14 +510,38 @@ func (a *Admin) handleMediaNew(w http.ResponseWriter, r *http.Request) {
 	}
 	v := a.NewView(w, r, "Upload files")
 	d := mediaListData{MaxMB: ms.Config().MaxSizeMB, Upload: a.adminPath + "/media/upload", UpMaxFiles: maxUploadFiles}
+	d.MaxAVMB, d.UpDropMB = avLimits(ms.Config())
 	named, _, _ := a.mediaFolders(r.Context(), ms)
 	d.UpFolders, d.UpCap = folderOptions(named, cmp.Or(folderParam(r), media.RootFolder), ""), uploadRequestCap(d.MaxMB)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "media/new", v)
 }
 
-// uploadErrorText is the sentence for a rejected upload.
+// avLimits is the audio/video limit and the larger of the two limits (the
+// client-side dropzone cap) of a media configuration.
+func avLimits(c media.Config) (avMB, dropMB int) {
+	return c.LimitMBFor("audio/mpeg"), c.LargestMB()
+}
+
+// mediaUploadWindow is how long a media upload may take: the server's read
+// timeout is meant for ordinary requests, not for a 300 MB file on a slow line.
+const mediaUploadWindow = 15 * time.Minute
+
+// extendUploadDeadlines lets a large body arrive. Not every ResponseWriter can
+// extend the deadlines (tests); the default stays then.
+func extendUploadDeadlines(w http.ResponseWriter) {
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(mediaUploadWindow))
+	_ = rc.SetWriteDeadline(time.Now().Add(mediaUploadWindow))
+}
+
+// uploadErrorText is the sentence for a rejected upload. maxMB is the limit to
+// name when the error does not carry its own.
 func uploadErrorText(name string, err error, maxMB int) string {
+	var tooLarge *media.FileTooLargeError
+	if errors.As(err, &tooLarge) {
+		maxMB = tooLarge.LimitMB
+	}
 	switch {
 	case errors.Is(err, media.ErrFileTooLarge):
 		return fmt.Sprintf("%s: the file is too large (the limit is %d MB).", name, maxMB)
@@ -565,6 +594,13 @@ type uploadResult struct {
 	Note  string `json:"note,omitempty"` // e.g. "x.svg was cleaned: removed script."
 }
 
+// uploadBodyCap is the most one upload request may carry on the server: the
+// batch cap, or one file of the largest per-kind limit plus 1 MiB of framing.
+// The browser sends such a file in a request of its own.
+func uploadBodyCap(c media.Config) int64 {
+	return max(uploadRequestCap(c.MaxSizeMB), int64(c.LargestMB())<<20+1<<20)
+}
+
 // uploadRequestCap is the most one upload request may carry: the service
 // enforces the per-file limit; this bounds what one request can spool to disk.
 func uploadRequestCap(maxMB int) int64 {
@@ -598,7 +634,8 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		a.unavailable(w, r, "Media")
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, uploadRequestCap(ms.Config().MaxSizeMB))
+	extendUploadDeadlines(w)
+	r.Body = http.MaxBytesReader(w, r.Body, uploadBodyCap(ms.Config()))
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		a.fail(w, r, http.StatusRequestEntityTooLarge, "That upload is too large or was cut off. Try fewer or smaller files.")
 		return
@@ -966,8 +1003,9 @@ func (a *Admin) handleMediaReplace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ms := a.deps.Content.Media
-	maxBytes := int64(ms.Config().MaxSizeMB) << 20
+	maxBytes := int64(ms.Config().LargestMB()) << 20
 	back := a.adminPath + "/media/" + m.ID.String()
+	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+(1<<20))
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		a.SetFlash(w, r, "error", "That upload is too large or was cut off. Try a smaller file.")
@@ -1227,6 +1265,7 @@ type pickerData struct {
 	Prev, Next string
 	Total      int
 	MaxMB      int
+	MaxAVMB    int
 	Page       int
 	Pages      int
 }
@@ -1261,7 +1300,8 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 	}
 	named, _, _ := a.mediaFolders(r.Context(), ms)
 	named = slices.DeleteFunc(named, func(f media.FolderCount) bool { return f.Private }) // private folders are not offered
-	d := pickerData{Type: typ, Q: q, Folders: folderOptions(named, folder, "All folders"), HasFolders: len(named) > 0, Total: res.Total, MaxMB: ms.Config().MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
+	avMB, _ := avLimits(ms.Config())
+	d := pickerData{MaxAVMB: avMB, Type: typ, Q: q, Folders: folderOptions(named, folder, "All folders"), HasFolders: len(named) > 0, Total: res.Total, MaxMB: ms.Config().MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
 	for _, m := range res.Items {
 		name := m.OriginalFilename
 		if name == "" {

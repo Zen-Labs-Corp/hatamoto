@@ -763,14 +763,25 @@ func (f *fakeMedia) add(n int, original, mime string, alt string) *media.Media {
 func (f *fakeMedia) Upload(_ context.Context, _ *uuid.UUID, file io.Reader, name, _ string, size int64) (*media.Media, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	body, _ := io.ReadAll(file)
-	head := body[:min(len(body), media.SniffLen)]
+	// Like the service: sniff the head, keep the rest only when it is an svg
+	// to clean; a large audio or video body is just drained.
+	head := make([]byte, media.SniffLen)
+	n, _ := io.ReadFull(file, head)
+	head = head[:n]
 	mime := media.SniffUpload(head)
 	if !media.ExtensionMatchesMIME(fileExt(name), mime) {
 		return nil, media.ErrInvalidMimeType
 	}
-	if size > 10<<20 {
-		return nil, media.ErrFileTooLarge
+	body := head
+	if mime == "image/svg+xml" {
+		rest, _ := io.ReadAll(file)
+		body = append(body, rest...)
+	} else {
+		_, _ = io.Copy(io.Discard, file)
+	}
+	cfg := f.Config()
+	if size > cfg.LimitBytesFor(mime) {
+		return nil, &media.FileTooLargeError{LimitMB: cfg.LimitMBFor(mime)}
 	}
 	var cleaned []string
 	if mime == "image/svg+xml" {
@@ -975,7 +986,9 @@ func (f *fakeMedia) Delete(_ context.Context, id uuid.UUID) error {
 func (f *fakeMedia) Usage(_ context.Context, m *media.Media) ([]media.Usage, error) {
 	return f.usage[m.ID], nil
 }
-func (f *fakeMedia) Config() media.Config { return media.Config{MaxSizeMB: 10, BaseURL: "/media"} }
+func (f *fakeMedia) Config() media.Config {
+	return media.Config{MaxSizeMB: 10, MaxAVSizeMB: 300, BaseURL: "/media"}
+}
 
 // fakeAuthors is the author picker's store: people, and a site organisation
 // name that resolves to the organisation byline.
