@@ -337,3 +337,55 @@ func TestConvertStepsErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestConvertTabs(t *testing.T) {
+	t.Parallel()
+	in := "::: tabs\n@tab One `a`\nFirst.\n\n```\n@tab\n:::\n```\n\n@tab Two\n::: details Inner\nx\n:::\n\n@tab Three\n1. a\n:::\n"
+	want := "<div class=\"hm-tabs\">\n" +
+		"<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">One <code>a</code></p>\n<p>First.</p>\n<pre><code>@tab\n:::</code></pre>\n</div>\n" +
+		"<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">Two</p>\n<details class=\"hm-details\">\n<summary>Inner</summary>\n<p>x</p>\n</details>\n</div>\n" +
+		"<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">Three</p>\n<ol>\n<li>a</li>\n</ol>\n</div>\n</div>\n"
+	if got := conv(t, in); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+	for _, bad := range []string{"id=", "role=", "aria-", "data-", "<button"} {
+		if strings.Contains(conv(t, in), bad) {
+			t.Errorf("output holds %q", bad)
+		}
+	}
+}
+
+func TestConvertTabsInsideSteps(t *testing.T) {
+	t.Parallel()
+	out := conv(t, "::: steps\n1. Pick\n\n   ::: tabs\n   @tab A\n   a\n   @tab B\n   b\n   :::\n:::\n")
+	if !strings.Contains(out, "<li>Pick\n<div class=\"hm-tabs\">") {
+		t.Fatalf("tabs not inside the step: %s", out)
+	}
+}
+
+func TestConvertTabsErrors(t *testing.T) {
+	t.Parallel()
+	seven := "::: tabs\n"
+	for _, l := range "abcdefg" {
+		seven += "@tab " + string(l) + "\nx\n"
+	}
+	cases := map[string]struct{ in, want string }{
+		"one tab":       {"x\n::: tabs\n@tab A\nx\n:::", "line 2: ::: tabs needs 2 to 6 @tab sections, found 1"},
+		"no tab":        {"::: tabs\nhello\n:::", "line 2: ::: tabs content must sit under an @tab"},
+		"seven tabs":    {seven + ":::", "line 1: ::: tabs needs 2 to 6"},
+		"outside":       {"a\n\n@tab A\nb", "line 3: @tab is only allowed"},
+		"empty label":   {"::: tabs\n@tab A\nx\n@tab\ny\n:::", "line 4: @tab needs a label"},
+		"empty panel":   {"::: tabs\n@tab A\nx\n@tab B\n\n:::", "line 4: @tab \"B\" has no content"},
+		"text":          {"::: tabs now\n@tab A\nx\n@tab B\ny\n:::", "line 1: ::: tabs takes no text"},
+		"nested same":   {"::: tabs\n@tab A\n::: tabs\n@tab B\nx\n@tab C\ny\n:::\n@tab D\nz\n:::", "line 3: a ::: tabs block cannot"},
+		"unclosed":      {"::: tabs\n@tab A\nx\n@tab B\ny", "line 1: ::: tabs is never closed"},
+		"body error":    {"::: tabs\n@tab A\nx\n@tab B\ny\n\n# h\n:::", "line 7: h1 is not allowed"},
+		"nested at tab": {"::: tabs\n@tab A\nx\n::: details D\n@tab B\n:::\n@tab C\ny\n:::", "line 5: @tab is only allowed"},
+	}
+	for name, tc := range cases {
+		_, err := Convert(tc.in, linkTo)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+	}
+}

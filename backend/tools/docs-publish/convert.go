@@ -43,6 +43,7 @@ var (
 	tableSepRe  = regexp.MustCompile(`^\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$`)
 	rawHTMLRe   = regexp.MustCompile(`<[A-Za-z/!?]`)
 	schemeRe    = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
+	tabRe       = regexp.MustCompile(`^@tab(?:[ \t]+(.*))?$`)
 	openerRe    = regexp.MustCompile(`^:::[ \t]*([^ \t]*)[ \t]*(.*)$`)
 )
 
@@ -86,6 +87,8 @@ func (c *converter) blocks(b *strings.Builder, lines []string, base int) error {
 			return lineErr(n, "unsupported code fence %q: use a plain fence with an optional language word", trim)
 		case strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "    ") && !listRe.MatchString(line):
 			return lineErr(n, "indented code blocks are not supported, use a fenced block")
+		case tabRe.MatchString(trim):
+			return lineErr(n, "@tab is only allowed directly inside ::: tabs")
 		case strings.HasPrefix(trim, ":::"):
 			next, err := c.container(b, lines, i, base)
 			if err != nil {
@@ -231,7 +234,7 @@ func startsBlock(lines []string, j int) bool {
 	l := lines[j]
 	t := strings.TrimSpace(l)
 	return fenceOpenRe.MatchString(t) || headingRe.MatchString(l) || ruleRe.MatchString(t) ||
-		strings.HasPrefix(t, ">") || listRe.MatchString(l) || strings.HasPrefix(t, ":::")
+		strings.HasPrefix(t, ">") || listRe.MatchString(l) || strings.HasPrefix(t, ":::") || tabRe.MatchString(t)
 }
 
 // scanner walks trimmed lines and tracks code fences and nested ::: blocks,
@@ -294,7 +297,7 @@ func (c *converter) container(b *strings.Builder, lines []string, start, base in
 	if name == "" && rest == "" {
 		return 0, lineErr(n, "stray ::: with no open block")
 	}
-	if name != "details" && name != "steps" {
+	if name != "details" && name != "steps" && name != "tabs" {
 		return 0, lineErr(n, "unknown block %q (use steps, tabs or details)", name)
 	}
 	if c.open[name] {
@@ -307,10 +310,12 @@ func (c *converter) container(b *strings.Builder, lines []string, start, base in
 	body, bodyBase := lines[start+1:end], base+start+1
 	c.open[name] = true
 	defer delete(c.open, name)
-	if name == "steps" && rest != "" {
-		return 0, lineErr(n, "::: steps takes no text after the name")
+	if name != "details" && rest != "" {
+		return 0, lineErr(n, "::: %s takes no text after the name", name)
 	}
 	switch name {
+	case "tabs":
+		err = c.tabs(b, body, bodyBase, n)
 	case "steps":
 		err = c.steps(b, body, bodyBase, n)
 	case "details":
@@ -344,6 +349,55 @@ func (c *converter) steps(b *strings.Builder, body []string, bodyBase, n int) er
 			return lineErr(bodyBase+next+1, msg)
 		}
 	}
+	return nil
+}
+
+const (
+	minTabs = 2
+	maxTabs = 6
+)
+
+func (c *converter) tabs(b *strings.Builder, body []string, bodyBase, n int) error {
+	var starts []int
+	var s scanner
+	for j, l := range body {
+		t := strings.TrimSpace(l)
+		_, top := s.feed(t, j)
+		switch {
+		case top && tabRe.MatchString(t):
+			starts = append(starts, j)
+		case len(starts) == 0 && t != "":
+			return lineErr(bodyBase+j+1, "::: tabs content must sit under an @tab line")
+		}
+	}
+	if len(starts) < minTabs || len(starts) > maxTabs {
+		return lineErr(n, "::: tabs needs %d to %d @tab sections, found %d", minTabs, maxTabs, len(starts))
+	}
+	b.WriteString("<div class=\"hm-tabs\">\n")
+	for i, st := range starts {
+		end := len(body)
+		if i+1 < len(starts) {
+			end = starts[i+1]
+		}
+		ln := bodyBase + st + 1
+		label := strings.TrimSpace(tabRe.FindStringSubmatch(strings.TrimSpace(body[st]))[1])
+		if label == "" {
+			return lineErr(ln, "@tab needs a label")
+		}
+		if blank(body[st+1 : end]) {
+			return lineErr(ln, "@tab %q has no content", label)
+		}
+		html, err := c.inline(label, ln)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(b, "<div class=\"hm-tabs__panel\">\n<p class=\"hm-tabs__label\">%s</p>\n", html)
+		if err := c.blocks(b, body[st+1:end], bodyBase+st+1); err != nil {
+			return err
+		}
+		b.WriteString("</div>\n")
+	}
+	b.WriteString("</div>\n")
 	return nil
 }
 
