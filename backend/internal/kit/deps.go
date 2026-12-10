@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
 )
@@ -89,6 +90,12 @@ type SchemaCommentState struct {
 	HasPolicy bool           // settings.comments.policy is stored
 }
 
+// Forms creates the kit's forms through the form service (the designer's write path).
+type Forms interface {
+	GetFormBySlug(ctx context.Context, slug string) (*form.Form, error)
+	CreateForm(ctx context.Context, in *form.CreateFormInput) (*form.Form, error)
+}
+
 // AppliedLog reads and records applied kits (AppliedStore implements it).
 type AppliedLog interface {
 	Get(ctx context.Context, name string) (*Applied, error)
@@ -97,10 +104,12 @@ type AppliedLog interface {
 
 // Deps are the services Plan and Apply work on.
 type Deps struct {
-	Packages       Packages
-	Schemas        Schemas
-	Pages          Pages
-	Menus          Menus
+	Packages Packages
+	Schemas  Schemas
+	Pages    Pages
+	Menus    Menus
+	// Forms is nil when the site cannot create forms (a kit with forms is refused).
+	Forms          Forms
 	Site           Site
 	Comments       Comments
 	SchemaComments SchemaComments

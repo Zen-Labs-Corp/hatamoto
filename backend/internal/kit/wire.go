@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/siteconfig"
@@ -20,6 +21,7 @@ type Services struct {
 	Manager  *packages.Manager
 	Entities *entity.Service
 	Menus    *menu.Service
+	Forms    *form.Service
 	Site     *siteconfig.Store
 	Comments *comment.Service
 	// SchemaComments is nil when the site cannot write comment settings.
@@ -37,12 +39,21 @@ func Wire(s Services) Deps {
 		Schemas:        schemasAdapter{Service: s.Entities, pool: s.Pool},
 		Pages:          pagesAdapter{e: s.Entities},
 		Menus:          s.Menus,
+		Forms:          formsOrNil(s.Forms),
 		Site:           siteAdapter{site: s.Site, entities: s.Entities, address: s.Address},
 		Comments:       commentsAdapter{c: s.Comments},
 		SchemaComments: s.SchemaComments,
 		Applied:        AppliedStore{Pool: s.Pool},
 		Log:            s.Log,
 	}
+}
+
+// formsOrNil keeps a nil *form.Service from becoming a non-nil interface.
+func formsOrNil(f *form.Service) Forms {
+	if f == nil {
+		return nil
+	}
+	return f
 }
 
 // Available lists the kits the registry offers.
