@@ -44,10 +44,10 @@ Each section has one main reader. Picture that person while you write. The "Know
 
 What this means for vocabulary:
 
-- Pages in `start-here` and `coming-from`, guides in `getting-started` and `admin`, and the guides in `ai-seo` and `migrate-contribute`, follow the jargon list in full.
+- Pages in `start-here` and guides in `admin` gloss every listed term at first use, following the jargon list in full. Everywhere else, link the term instead of glossing it (see [The gloss rule](#the-gloss-rule)), and still use the plain alternatives from the "Avoid in guides" table.
 - Concept pages in `concepts` may use a term once it is explained in the opening or in a table row; they are where the other sections send readers for the meaning of a Hatamoto term.
-- Guides in `themes` and `plugins` may use general web terms (HTML, CSS, HTTP, JSON, template, request, response) without a gloss. Hatamoto terms (section, schema, lookup chain, hook, host API, package) still need one.
-- Guides in `architecture`, `updates` and `operate` may use standard operations terms (systemd, TLS, reverse proxy, environment variable, Postgres, Docker volume, health check) without a gloss. Hatamoto terms (supervisor, update agent, channel, setup code) still need one.
+- Guides in `themes` and `plugins` may use general web terms (HTML, CSS, HTTP, JSON, template, request, response) without a gloss. Hatamoto terms (section, schema, lookup chain, hook, host API, package) are linked at first use.
+- Guides in `architecture`, `updates` and `operate` may use standard operations terms (systemd, TLS, reverse proxy, environment variable, Postgres, Docker volume, health check) without a gloss. Hatamoto terms (supervisor, update agent, channel, setup code) are linked at first use.
 - Reference pages may use any term, but a Hatamoto term is defined on the page the first time it appears (a gloss or a table row), and the opening links to the guide that uses the page.
 
 ## Page types: decide first
@@ -124,7 +124,7 @@ Do not write this heading. Put 2 to 3 targets in the front matter key `next:` (s
 
 Pick targets in this order:
 
-1. The guide a reader most likely does next. In a path (such as Getting started), the first target is the next guide in the path.
+1. The guide a reader most likely does next. In a path (such as Install), the first target is the next guide in the path.
 2. Another guide that builds on this one.
 3. The reference page that holds the detail this guide left out.
 
@@ -187,7 +187,7 @@ The landing page, `docs/site/index.md`, has these parts, in this order:
 
 1. An intro for the whole site.
 2. The Quickstart command in a `bash` block, with a link to `start-here/quickstart.md`.
-3. `## Pick your path`: three links, one per reader (a site owner goes to `start-here/build-your-first-site.md`, a theme or plugin developer to `themes/your-first-theme.md`, a server admin to `operate/deploy-systemd.md`).
+3. `## Pick your path`: three lines, one per reader (a site owner goes to `start-here/build-your-first-site.md`, a developer to `themes/your-first-theme.md` and `plugins/hello-plugin.md`, a server admin to `operate/deploy-systemd.md`).
 4. `## Coming from somewhere else`: the WordPress page only, `coming-from/wordpress.md`.
 5. A privacy paragraph: what the install sends and where to turn it off.
 
@@ -274,7 +274,7 @@ Good:
 Where a term is explained depends on the section:
 
 - In `start-here` pages and in `admin` guides, gloss inline at first use, as below.
-- Everywhere else (`themes`, `plugins`, `operate`, `architecture`, `updates`, `concepts`, `coming-from` and the rest), do not repeat the gloss. Link the term at its first use to [How Hatamoto works](../concepts/how-hatamoto-works.md), or to the reference page that defines it, and use the term alone after that.
+- Everywhere else (`themes`, `plugins`, `operate`, `architecture`, `updates`, `concepts`, `coming-from` and the rest), do not repeat the gloss. Link the term at its first use to [How Hatamoto works](concepts/how-hatamoto-works.md) (written `../concepts/how-hatamoto-works.md` from another section), or to the reference page that defines it, and use the term alone after that.
 - The lists below stay the source of the plain alternatives and suggested glosses for both cases.
 
 The first time a term from the lists below appears on a page, explain it in plain words in the same sentence, and bold that first use:

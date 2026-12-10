@@ -21,7 +21,7 @@ docs/site/
   <section>/<page>.md           one file per page
 ```
 
-`manifest.json` owns the structure. Each section has a `slug`, a `title`, a `description` and two ordered lists of page slugs: `guides` and `reference`. A page appears in exactly one of them, and the list decides the page type. An entry is a slug, or an object such as `{"slug": "settings-users-email", "title": "Settings reference"}` whose title is a fallback label. An older manifest with one flat `pages` list per section still loads. The section's own `index.md` is implicit and not listed. Sidebar order, section order and previous and next links all come from this file and nothing else. A page that exists on disk but not in the manifest, or the reverse, is a lint error; `README.md` and `STYLE.md` are the only exceptions. Contributors who add or move pages edit the manifest in the same change.
+`manifest.json` owns the structure. Each section has a `slug`, a `title`, a `description` and up to four ordered lists of page slugs: `tutorials`, `guides`, `concepts` and `reference`. A page appears in exactly one of them, and the list decides the page type. An entry is a slug, or an object such as `{"slug": "settings-users-email", "title": "Settings reference"}` whose title is a fallback label. An older manifest with one flat `pages` list per section still loads. The section's own `index.md` is implicit and not listed. Sidebar order, section order and previous and next links all come from this file and nothing else. A page that exists on disk but not in the manifest, or the reverse, is a lint error; `README.md` and `STYLE.md` are the only exceptions. Contributors who add or move pages edit the manifest in the same change.
 
 The manifest also has a `moved` map, empty today, which `--apply` turns into permanent redirects, as described under "How `--apply` behaves" below. Each key is the `section/slug` of a page that no longer exists, and its value is the `section/slug` of the page that replaces it. The lint checks that every key is no longer a manifest page and every value is one.
 
@@ -35,24 +35,24 @@ The manifest also has a `moved` map, empty today, which `--apply` turns into per
 }
 ```
 
-## Guides and reference pages
+## Page types
 
-Every page is one of two types, and `docs/site/STYLE.md` holds the full rules for each. Read it before you write a page.
+Every page is one of four types, and `docs/site/STYLE.md` holds the full rules for each. Read it before you write a page.
 
-| | Guide | Reference |
-|---|---|---|
-| Answers | "How do I do X?" | "What exactly does X do, and what are all its options?" |
-| Shape | one task, start to finish | every item of one area, findable by scanning |
-| Title | verb phrase, such as "Install the binary" | noun phrase, such as "Template functions" |
-| Headings | exactly `## Before you start`, `## Steps`, `## Check it worked` | whatever makes it scannable, usually `## Overview` first and `## Limits and errors` last |
-| Length | 500 to 900 words | no limit |
-| Ends with | Next steps, from the `next` front matter key | nothing extra |
+| | Tutorial | Guide | Concept | Reference |
+|---|---|---|---|---|
+| Answers | "Show me by building something." | "How do I do X?" | "How does X work, and why?" | "What exactly does X do, and what are all its options?" |
+| Shape | a path in parts, each leaving something working | one task, start to finish | an explanation, no steps | every item of one area, findable by scanning |
+| Title | verb phrase, such as "Build your first site" | verb phrase, such as "Install the binary" | noun phrase or question | noun phrase, such as "Template functions" |
+| Headings | `## Before you start`, then one `## Part N: ...` per part | exactly `## Before you start`, `## Steps`, `## Check it worked` | none fixed | whatever makes it scannable, usually `## Overview` first and `## Limits and errors` last |
+| Length | no cap | 500 to 900 words | as long as the idea needs | no limit |
+| Ends with | Next steps, from the `next` front matter key | Next steps, from the `next` front matter key | 2 to 3 links under `## Next` or `## Try it`, written by hand | nothing extra |
 
-Each section is written for one reader, named in the style guide: a site owner for Getting started and Using the admin, a web developer for Themes and Plugins, a system administrator for Architecture, How updates work and Operating it, and a site owner for the guides of AI and SEO and of this section. Guides explain every term from the style guide's jargon list the first time it appears; reference pages may use any term but define Hatamoto's own terms on first use.
+Each section is written for one reader, named in the style guide: a newcomer for Start here, a person who knows another system for Coming from, a site owner for Install and Using the admin, a web developer for Themes and Plugins, a system administrator for Architecture, How updates work and Operating it, and a site owner for the guides of AI and SEO and of this section. Pages in Start here and the admin guides explain every term from the style guide's jargon list the first time it appears. Elsewhere, link the term to the Concepts page instead. Reference pages may use any term but define Hatamoto's own terms on first use.
 
 ## Front matter
 
-Every file starts with front matter between `---` lines: `title` and `description` are required, `nav_title` is optional, and `next` is required on guides and forbidden everywhere else. The format is plain `key: value`, one key per line, not full YAML. No other key is allowed.
+Every file starts with front matter between `---` lines: `title` and `description` are required, `nav_title` is optional, and `next` is required on tutorials and guides and forbidden everywhere else. The format is plain `key: value`, one key per line, not full YAML. No other key is allowed.
 
 ```markdown
 ---
@@ -68,7 +68,7 @@ next: first-run.md, create-users.md
 | `title` | The page heading. The layout renders it as the h1. |
 | `nav_title` | The label in the sidebar, breadcrumbs, cards, previous and next links and other pages' Next steps. Defaults to `title`. |
 | `description` | One plain sentence under 160 characters: the card text on the section index and the landing page, the meta description and search snippets. |
-| `next` | Guides only: 2 to 3 relative `.md` paths, separated by commas, for the Next steps block. |
+| `next` | Tutorials and guides only: 2 to 3 relative `.md` paths, separated by commas, for the Next steps block. |
 
 The body therefore starts at `##`. A top-level `#` heading in the body is an error.
 
@@ -111,7 +111,7 @@ The lint also enforces the project's prose rules, so a contributor gets the fail
 - Example hosts use `example.com`, and URL examples avoid language or region path segments (use `/blog/hello`).
 - Every environment variable, command, flag and path is verified against the code. Where an older developer document and the code disagree, the code wins and the page states the code's behaviour.
 
-The lint also enforces the page types: a guide whose `next` has fewer than two or more than three targets, a `next` key on a reference page, an index or the landing page, a `## Next steps` heading in a body, a page listed twice, a page with the slug `docs` (it would compete with the landing page at `/docs`) and a bad `moved` entry are all errors. The rest of the style guide, such as the guide headings, the word counts and the glossing of terms, is checked in review.
+The lint also enforces the page types: a tutorial or guide whose `next` has fewer than two or more than three targets, a `next` key on a concept page, a reference page, an index or the landing page, a section index with more than three links before its first `##` heading, a `## Next steps` heading in a body, a page listed twice, a page with the slug `docs` (it would compete with the landing page at `/docs`) and a bad `moved` entry are all errors. The rest of the style guide, such as the guide headings, the word counts and the glossing of terms, is checked in review.
 
 ## Lint and publish
 
@@ -192,7 +192,7 @@ If a prerequisite is missing, the tool stops before writing anything and names t
 1. **Lint.** Any error stops the run.
 2. **Preflight.** It takes the `doc` type's id from `--schema-id` or `HATAMOTO_DOC_SCHEMA_ID` (without one it stops with exit code 3), checks that the `sidebar` menu exists, and warns when the `doc` type does not have `section_pages` turned on.
 3. **Entities.** The landing page is created first as the root `doc` entity `docs`, then sections as root `doc` entities, then their pages as children, so URLs are `/docs/<section>/<page>`. Each is found by its parent and slug, so a re-run updates instead of duplicating. Each write sends `content`, `description`, `nav_title` and `source_hash`. New and draft entities are published.
-4. **Menu.** After the last publish, one call replaces the entire `sidebar` menu with the tree built from the manifest: each section, then under it a **Guides** and a **Reference** label item (a custom item without a link) holding that group's pages. Pages use entity links, so the hrefs follow the URL pattern. A group with no pages gets no label. The tool reads the stored menu first and skips the call when it already matches, so an unchanged run does not purge the page cache.
+4. **Menu.** After the last publish, one call replaces the entire `sidebar` menu with the tree built from the manifest: each section, then under it a label item (a custom item without a link) for each group that has pages, in the order **Tutorials**, **Guides**, **Concepts**, **Reference**, holding that group's pages. Pages use entity links, so the hrefs follow the URL pattern. A group with no pages gets no label. The tool reads the stored menu first and skips the call when it already matches, so an unchanged run does not purge the page cache.
 5. **Redirects.** Only when `moved` has entries, it creates one permanent (301) redirect from each old page path to its replacement, after the menu so the target exists. It only creates: a redirect that already exists is left alone (`redirect exists`), and one that points somewhere else is reported (`redirect conflict`) and not changed. With an empty `moved` map no redirect call is made. The rules are explained in [Redirect rules](redirect-rules.md).
 
 ### Idempotency
@@ -201,8 +201,8 @@ Each page stores a `source_hash`, the SHA-256 of its source file together with t
 
 ## How the site renders it
 
-Documents use the generic `single-doc` layout of the default theme, chosen for any content type whose slug is `doc`. The layout reads the `sidebar` menu and finds the current page in it, which supplies the highlighted item, the breadcrumb trail and the previous and next links in depth-first order. The landing page and each section index show the pages below them as cards, grouped under the Guides and Reference labels, with each page's `description` as the card text. If a page is absent from the menu, it still renders, without those extras. A custom theme can ship its own `layouts/single-doc.html`. The layout's markup and its behaviour on narrow screens are described in [Layouts](../themes/layout.md).
+Documents use the generic `single-doc` layout of the default theme, chosen for any content type whose slug is `doc`. The layout reads the `sidebar` menu and finds the current page in it, which supplies the highlighted item, the breadcrumb trail and the previous and next links in depth-first order. The landing page and each section index show the pages below them as cards, grouped under those same labels, with each page's `description` as the card text. If a page is absent from the menu, it still renders, without those extras. A custom theme can ship its own `layouts/single-doc.html`. The layout's markup and its behaviour on narrow screens are described in [Layouts](../themes/layout.md).
 
 ## Contributing a doc change
 
-Edit or add the file following `docs/site/STYLE.md`, add new pages to the `guides` or `reference` list of their section in `manifest.json`, run the lint and `make check`, and open a pull request. Maintainers publish after merge with their own credentials. Never run `--apply` from a review branch.
+Edit or add the file following `docs/site/STYLE.md`, add new pages to the `tutorials`, `guides`, `concepts` or `reference` list of their section in `manifest.json`, run the lint and `make check`, and open a pull request. Maintainers publish after merge with their own credentials. Never run `--apply` from a review branch.
