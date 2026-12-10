@@ -212,6 +212,7 @@ A key the theme did not declare returns the key itself, so a typo shows up on th
 | --- | --- |
 | `schema` | schema slug (its aliases are included) |
 | `attr` and `eq` | `attributes[attr]` equals `eq`: a string, or a number or boolean spelled the same. `attr` without `eq` requires the attribute to exist. A nil `eq` matches nothing, so guard optional values with `{{with}}`. Keys are `[A-Za-z0-9_-]`, at most 64 |
+| `ref` and `ref_to` | entries whose reference attribute `ref` (a list or a single value) holds the entry id `ref_to`. Combines with `attr`. A nil or empty `ref_to`, or a missing `ref`, gives an empty result. The id is compared in lowercase, so ids stored in another spelling do not match |
 | `author` | person slug; a person who is not public matches nothing |
 | `term` | `"<kind>:<slug>"`, such as `"category:news"` |
 | `order` | `-published_at` (default), `published_at`, `name`, `-name`, `attr:<key>`, `-attr:<key>` |
@@ -228,6 +229,20 @@ An unknown author, a missing or malformed term, an invalid `attr` key or an unkn
 ```
 
 **`attrValues schema attr limit`** returns the distinct non-empty string values of an attribute across a schema's published entities as `[]{Value, Count}`, sorted by value, with `limit` 1 to 500. It is one aggregate query: `{{range attrValues "post" "category" 50}}{{.Value}} ({{.Count}}){{end}}`.
+
+### refs and ref
+
+**`refs value`** turns a stored reference, such as `.Attrs.guests` (a list, or one string), into published entries. Each value is an entry id or a slug: a value shaped like an id is looked up by id only, and every other value is a slug (a slug shared by several entries gives the most recently published one). It returns `RelatedItem` cards in the stored order, each entry once, for at most the first 50 values. Drafts, scheduled, archived, deleted and hidden entries are skipped.
+
+**`ref value`** returns the first of those cards, or nothing when none resolves, so wrap it in `{{with}}`.
+
+A call runs one lookup for ids, one more only when slugs are present, and one batched URL and author lookup. It is not memoised, so keep the result in a variable. A failed lookup gives nothing and the page is not cached; cached pages refresh when any entry changes.
+
+```gotemplate
+{{range refs .Attrs.guests}}<a href="{{.URL}}">{{.Title}}</a>{{end}}
+{{with ref .Attrs.venue}}<a href="{{.URL}}">{{.Title}}</a>{{end}}
+{{range (query (dict "schema" "episode" "ref" "guests" "ref_to" .ID)).Items}}{{.Title}}{{end}}
+```
 
 ## Plugin functions
 
