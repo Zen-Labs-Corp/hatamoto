@@ -44,15 +44,10 @@ func (s *Service) withLocalSourceFrom(ctx context.Context, st BlobStore, local *
 	return fn(tmp.Name())
 }
 
-// putSpooled copies r to a temporary file, stores that file under key and
-// returns its path, which the caller removes (also when err is not nil and the
-// path is not empty). It is how an upload reaches a store that has no local
+// putSpooledTo copies r to a temporary file, stores that file under key in st
+// and returns its path, which the caller removes (also when err is not nil and
+// the path is not empty). It is how an upload reaches a store that has no local
 // file to decode from.
-func (s *Service) putSpooled(ctx context.Context, key string, r io.Reader) (path string, written int64, err error) {
-	return s.putSpooledTo(ctx, s.store, key, r)
-}
-
-// putSpooledTo is putSpooled for any store.
 func (s *Service) putSpooledTo(ctx context.Context, st BlobStore, key string, r io.Reader) (path string, written int64, err error) {
 	path, _, err = spoolTemp(r)
 	if err != nil {

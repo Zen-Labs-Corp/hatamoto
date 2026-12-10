@@ -190,19 +190,6 @@ func (s *Service) moveLocked(ctx context.Context, id uuid.UUID) (*Media, error) 
 	return m, s.moveFile(ctx, m, target)
 }
 
-// moveTo moves one file between the public and the private store and notifies
-// the change observer.
-func (s *Service) moveTo(ctx context.Context, m *Media, private bool) error {
-	if m.Private == private {
-		return nil
-	}
-	if err := s.moveFile(ctx, m, private); err != nil {
-		return err
-	}
-	s.notifyChanged(ctx)
-	return nil
-}
-
 // SetFolderPrivate flags (or unflags) a folder and moves its files to match.
 // The flag is set first, so new uploads already go to the right store. Files
 // are moved one by one until budget is spent; the rest are counted in
