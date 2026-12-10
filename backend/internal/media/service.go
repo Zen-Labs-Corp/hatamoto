@@ -413,7 +413,7 @@ func (s *Service) List(ctx context.Context, filter *ListMediaFilter, limit, offs
 }
 
 // Update modifies media metadata.
-func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaInput) (*Media, error) {
+func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaInput) (_ *Media, retErr error) {
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -432,6 +432,24 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaIn
 		folder, err := s.canonicalFolder(ctx, *input.Folder)
 		if err != nil {
 			return nil, err
+		}
+		// A file moved into or out of a private folder changes store first.
+		target, err := s.folderPrivate(ctx, folder)
+		if err != nil {
+			return nil, err
+		}
+		wasPrivate := m.Private
+		if err := s.moveFile(ctx, m, target); err != nil {
+			return nil, err
+		}
+		if m.Private != wasPrivate {
+			defer func() {
+				if retErr != nil {
+					if rerr := s.moveFile(context.WithoutCancel(ctx), m, wasPrivate); rerr != nil {
+						s.logger.Warn("failed to move a file back after a failed update", slog.String("error", rerr.Error()))
+					}
+				}
+			}()
 		}
 		m.Folder = folder
 	}
