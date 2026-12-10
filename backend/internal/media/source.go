@@ -43,6 +43,11 @@ func (s *Service) withLocalSource(ctx context.Context, key string, fn func(path 
 // path is not empty). It is how an upload reaches a store that has no local
 // file to decode from.
 func (s *Service) putSpooled(ctx context.Context, key string, r io.Reader) (path string, written int64, err error) {
+	return s.putSpooledTo(ctx, s.store, key, r)
+}
+
+// putSpooledTo is putSpooled for any store.
+func (s *Service) putSpooledTo(ctx context.Context, st BlobStore, key string, r io.Reader) (path string, written int64, err error) {
 	path, _, err = spoolTemp(r)
 	if err != nil {
 		return path, 0, err
@@ -52,7 +57,7 @@ func (s *Service) putSpooled(ctx context.Context, key string, r io.Reader) (path
 		return path, 0, err
 	}
 	defer f.Close()
-	written, err = s.store.Put(ctx, key, f)
+	written, err = st.Put(ctx, key, f)
 	return path, written, err
 }
 

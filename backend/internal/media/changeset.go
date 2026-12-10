@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path"
 	"path/filepath"
@@ -267,9 +268,19 @@ func (s *Service) RemoveFiles(ctx context.Context, m *Media) {
 // RemoveFilesDetached is RemoveFiles for a failure path whose context may be
 // cancelled.
 func (s *Service) RemoveFilesDetached(ctx context.Context, m *Media) {
-	s.removeBlobDetached(ctx, m.StoragePath)
+	st, _, err := s.storeFor(m.Private)
+	if err != nil {
+		s.logger.Warn("failed to remove private files", slog.String("error", err.Error()))
+		return
+	}
+	s.removeFilesDetachedFrom(ctx, st, m)
+}
+
+// removeFilesDetachedFrom removes the original and the copies of m from st.
+func (s *Service) removeFilesDetachedFrom(ctx context.Context, st BlobStore, m *Media) {
+	s.removeBlobDetachedFrom(ctx, st, m.StoragePath)
 	for _, v := range m.Variants {
-		s.removeBlobDetached(ctx, v.Path)
+		s.removeBlobDetachedFrom(ctx, st, v.Path)
 	}
 }
 
