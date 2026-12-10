@@ -95,7 +95,7 @@ func apache(in Input, rules []rule) string {
 	} else {
 		w("# Islands and the admin live on %s, which is passed to Hatamoto on %s.", hostOf(in.Live), in.Upstream)
 	}
-	w("# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
+	w("# Needs Apache 2.4.52 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.")
 	name, port := nginxListen(in.Site)
 	lname, lport := "", ""
 	if in.Live != "" {
@@ -134,11 +134,22 @@ func apache(in Input, rules []rule) string {
 		proxyHeaders()
 	}
 	w("\tRewriteEngine On")
-	// ^/+: before Apache 2.4.39 a request for //_redirects kept both slashes in
-	// the vhost and slipped past a ^/_redirects$ rule (the file was still served).
+	// int:escape percent-encodes a decoded path (? included, / kept) for the redirect rules.
+	w("\tRewriteMap hm_escape int:escape")
+	// ^/+: with MergeSlashes Off a request for //_redirects keeps both slashes in
+	// the vhost and would slip past a ^/_redirects$ rule (the file was still served).
 	for _, f := range hiddenFiles {
 		w("\tRewriteRule ^/+%s$ - [R=404,L]", regexp.QuoteMeta(strings.TrimPrefix(f, "/")))
 	}
+	// A path sent with . or .. segments or a doubled slash: redirect to the clean path
+	// first. mod_proxy would ignore nocanon on it (AH01136) and the [P] rules would pass
+	// the raw segments on. The leading / is required so an absolute-form request cannot
+	// skip the scheme and host. With MergeSlashes Off a doubled slash would loop: keep the default.
+	// REDIRECT_STATUS is set on an ErrorDocument pass (the request line is still the
+	// raw one): the 404 of //_redirects must stay a 404, not become a redirect to /404.html.
+	w("\tRewriteCond %%{ENV:REDIRECT_STATUS} ^$")
+	w("\tRewriteCond %%{THE_REQUEST} \"^\\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\\s]*)*/(?:/|(?:\\.|%%2[eE]){1,2}[/?\\s])\"")
+	w("\tRewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]")
 	exact, wild := apacheRedirects(rules)
 	for _, l := range exact {
 		w("\t%s", l)
@@ -174,7 +185,8 @@ func apache(in Input, rules []rule) string {
 			}
 			// nocanon passes a prefix path as sent. Exact paths go without it: mod_proxy
 			// then matches the pattern against the raw URI with its query string, misses
-			// ^(/search)$ on /search?q=x and logs AH01136 on every such request.
+			// ^(/search)$ on /search?q=x and logs AH01136 on every such request. Dot segments
+			// and doubled slashes never get here: the canonical redirect above answers them.
 			stream, raw := "", " nocanon"
 			if strings.HasPrefix(p.Path, "/mcp") { // MCP answers with a stream
 				stream, raw = " flushpackets=on", " flushpackets=on nocanon"

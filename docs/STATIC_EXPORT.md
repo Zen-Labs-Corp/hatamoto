@@ -379,14 +379,12 @@ the admin has its own policy.
 
 #### Apache
 
-This needs Apache 2.4.39 or newer: older versions keep a doubled slash in the
-path (the hidden-file rules cover it too, but the other fixes depend on the
-newer behaviour). Save this as `/etc/apache2/sites-available/example.com.conf`, then run
+This needs Apache 2.4.52 or newer (Ubuntu 22.04 and Debian 12 and later ship it). Save this as `/etc/apache2/sites-available/example.com.conf`, then run
 `a2enmod ssl rewrite proxy proxy_http headers` and `a2ensite example.com`, and
 reload Apache.
 
 ```
-# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
+# Needs Apache 2.4.52 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
 <VirtualHost *:80>
 	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
 	# SSLEngine on
@@ -416,8 +414,12 @@ reload Apache.
 	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
 	RewriteEngine On
+	RewriteMap hm_escape int:escape
 	RewriteRule ^/+_redirects$ - [R=404,L]
 	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
+	RewriteCond %{ENV:REDIRECT_STATUS} ^$
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?\s])"
+	RewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/forms/ - [L]
 	# ... the same for the other paths, then the wildcard redirects
@@ -447,7 +449,8 @@ paths come before your wildcard redirects, as in nginx, so a redirect such as
 `/api/*` never shadows a path Hatamoto answers. With `nocanon` the prefix paths
 reach Hatamoto exactly as the visitor sent them (the exact paths, such as
 `/search`, go without it, so that a query string does not make Apache log a
-warning). Apache does not pass `X-Forwarded-Host` (the config removes any
+warning). A path sent with `.` or `..` segments or a doubled slash is first
+redirected (308) to its clean form, so mod_proxy never sees it. Apache does not pass `X-Forwarded-Host` (the config removes any
 `X-Forwarded-Host`, `X-Real-IP` or `Forwarded` the client sent): Hatamoto reads
 the host from `Host`. A trusted balancer in front of Apache that sends only
 `X-Real-IP` should send `X-Forwarded-For` instead.
@@ -460,14 +463,12 @@ the admin has its own policy.
 
 #### Apache
 
-This needs Apache 2.4.39 or newer: older versions keep a doubled slash in the
-path (the hidden-file rules cover it too, but the other fixes depend on the
-newer behaviour). Save this as `/etc/apache2/sites-available/example.com.conf`, then run
+This needs Apache 2.4.52 or newer (Ubuntu 22.04 and Debian 12 and later ship it). Save this as `/etc/apache2/sites-available/example.com.conf`, then run
 `a2enmod ssl rewrite proxy proxy_http headers` and `a2ensite example.com`, and
 reload Apache.
 
 ```
-# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
+# Needs Apache 2.4.52 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
 <VirtualHost *:80>
 	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
 	# SSLEngine on
@@ -497,8 +498,12 @@ reload Apache.
 	RequestHeader append X-Forwarded-For "expr=%{REMOTE_ADDR}"
 	RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"
 	RewriteEngine On
+	RewriteMap hm_escape int:escape
 	RewriteRule ^/+_redirects$ - [R=404,L]
 	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
+	RewriteCond %{ENV:REDIRECT_STATUS} ^$
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?\s])"
+	RewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/forms/ - [L]
 	# ... the same for the other paths, then the wildcard redirects
@@ -657,6 +662,10 @@ export's `_redirects` (for a directory target) and translates them:
   A target containing `%` is escaped and gets the `NE` flag. A target without
   a `?` keeps the visitor's query string, unlike Caddy and nginx, which drop
   it.
+  A wildcard rule whose target uses a capture gets a second rule in front of
+  it for paths with an encoded `?` (`%3F`): it escapes the capture through the
+  `hm_escape` map (`int:escape`), because Apache 2.4.60 and later refuse such a
+  redirect with `403`.
 
 Rules the generator cannot express safely (a status other than 301, 302, 307 or
 308, unusual characters, a placeholder inside text) are left out as a

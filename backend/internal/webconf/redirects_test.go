@@ -187,6 +187,7 @@ func TestApacheRedirects(t *testing.T) {
 		{"/a%20b", "/spaced", 301},
 		{"/old", "/new", 301},
 		{"/gone", "/x", 410},
+		{"/p/:p1", "/q%20/:p1", 301},
 	})
 	wantExact := []string{
 		`RewriteRule ^/pct$ /a\%20b [R=301,NE,L]`,
@@ -194,9 +195,14 @@ func TestApacheRedirects(t *testing.T) {
 		`RewriteRule ^/old$ /new [R=301,L]`,
 	}
 	wantWild := []string{
+		`RewriteCond %{REQUEST_URI} \?`,
+		`RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)$ /b/${hm_escape:$1} [R=302,NE,L]`,
 		`RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)$ /b/$1 [R=302,L]`,
 		`# skipped: /a%20b /spaced 301`,
 		`# skipped: /gone /x 410`,
+		`RewriteCond %{REQUEST_URI} \?`,
+		`RewriteRule ^/p/([^/\x5c[:cntrl:]]+)$ /q\%20/${hm_escape:$1} [R=301,NE,L]`,
+		`RewriteRule ^/p/([^/\x5c[:cntrl:]]+)$ /q\%20/$1 [R=301,NE,L]`,
 	}
 	exact, wild := apacheRedirects(rules)
 	if !reflect.DeepEqual(exact, wantExact) {

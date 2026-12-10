@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -285,10 +286,24 @@ func apacheRedirects(rules []rule) (exact, wild []string) {
 			}
 			exact = append(exact, apacheRule("^"+regexp.QuoteMeta(from)+"$", target(r.to, nil), r.status))
 		default:
-			wild = append(wild, apacheRule(r.from, target(r.to, func(g int) string { return "$" + strconv.Itoa(g) }), r.status))
+			to := target(r.to, func(g int) string { return "$" + strconv.Itoa(g) })
+			if slices.ContainsFunc(r.to, func(p part) bool { return p.group > 0 }) {
+				// Apache 2.4.60+ answers 403 (AH10508) when a capture holding a decoded ?
+				// (%3F) is put into the target. For those requests only, escape the capture
+				// with the hm_escape map (int:escape keeps /) and stop R escaping it again.
+				esc := target(r.to, func(g int) string { return "${hm_escape:$" + strconv.Itoa(g) + "}" })
+				wild = append(wild, `RewriteCond %{REQUEST_URI} \?`, apacheEscapedRule(r.from, esc, r.status))
+			}
+			wild = append(wild, apacheRule(r.from, to, r.status))
 		}
 	}
 	return exact, wild
+}
+
+// apacheEscapedRule is a redirect whose captures went through hm_escape: always
+// NE, and a literal % is written \% (the map reference itself has none).
+func apacheEscapedRule(pattern, to string, status int) string {
+	return fmt.Sprintf("RewriteRule %s %s [R=%d,NE,L]", pattern, strings.ReplaceAll(to, "%", `\%`), status)
 }
 
 // apacheRule is one redirect. A target with % is written \% and gets NE, so

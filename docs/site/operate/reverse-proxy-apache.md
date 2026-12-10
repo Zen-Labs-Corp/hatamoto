@@ -10,7 +10,7 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 ## Before you start
 
 - Hatamoto running and answering on `127.0.0.1:8090`. See [Deploy with systemd](deploy-systemd.md) or [Deploy with Docker](deploy-docker.md).
-- Apache 2.4.39 or later (older versions let a `//` prefix slip past path rules such as the hidden-file block; Debian 11 and Ubuntu 20.04 and later ship newer) with the Debian or Ubuntu layout (`a2enmod`, `a2ensite`), and certbot with its Apache plugin.
+- Apache 2.4.52 or later (Ubuntu 22.04 and Debian 12 and later ship it) with the Debian or Ubuntu layout (`a2enmod`, `a2ensite`), and certbot with its Apache plugin.
 - A domain, here `example.com` and `www.example.com`, whose DNS points at the server, with ports 80 and 443 open.
 
 ## Steps
@@ -37,7 +37,7 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 
    ```apache
    # Hatamoto behind Apache 2.4: /etc/apache2/sites-available/hatamoto.conf
-   # Needs Apache 2.4.39 or later, and: sudo a2enmod ssl proxy proxy_http headers deflate
+   # Needs Apache 2.4.52 or later, and: sudo a2enmod ssl proxy proxy_http headers deflate
    # Replace example.com with your domain. Get the certificate first:
    #   sudo certbot certonly --apache -d example.com -d www.example.com
    # Hatamoto sends its own security headers: do not set them here.
@@ -146,12 +146,12 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
 
 6. Enable the site, check the configuration and reload:
 
+   Disable `000-default` and `default-ssl` only if they serve nothing you need: if one does, move that site to its own file first, because the catch-all hosts answer `403` for every name that no site claims, on all sites of this server.
+
    ```bash
    sudo a2dissite 000-default default-ssl
    sudo a2ensite hatamoto && sudo apachectl configtest && sudo systemctl reload apache2
    ```
-
-   Disable `000-default` and `default-ssl` only if they serve nothing you need: if one does, move that site to its own file first, because the catch-all hosts answer `403` for every name that no site claims, on all sites of this server.
 
    `a2dissite` says "already disabled" for a site that is off, which is fine. This is the step that replaces the distribution's `*:80` site rather than adding a second one beside it.
 

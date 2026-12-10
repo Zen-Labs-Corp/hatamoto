@@ -115,6 +115,8 @@ pxn_upstream() {
   printf '\t\tinclude /etc/nginx/hatamoto.d/*.conf;\n\n'
   printf '\t\tlocation = /mcp {\n\t\t\tproxy_pass http://127.0.0.1:%s;\n' "$APP_PORT"
   printf '\t\t\tproxy_buffering off;\n\t\t\tproxy_read_timeout 3600s;\n\t\t\tgzip off;\n\t\t}\n\t}\n'
+  printf '\n\t# Hidden files (/.env, /.git) never reach Hatamoto; /.well-known does (ACME, security.txt).\n'
+  printf '\tlocation ~ /\\.(?!well-known(/|$)) {\n\t\treturn 404;\n\t}\n'
 }
 
 # pxn_acme prints the location every port 80 server keeps for certificate issue and renewal.

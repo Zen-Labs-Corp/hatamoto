@@ -1,6 +1,6 @@
 # Static site published by Hatamoto: /srv/site/public is served from disk.
 # Islands and the admin live on live.example.com, which is passed to Hatamoto on 127.0.0.1:8090.
-# Needs Apache 2.4.39 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
+# Needs Apache 2.4.52 or newer with mod_ssl, mod_rewrite, mod_proxy, mod_proxy_http, mod_headers.
 <VirtualHost *:80>
 	# For HTTPS use <VirtualHost *:443> and uncomment (certbot --apache --no-redirect writes these):
 	# SSLEngine on
@@ -25,11 +25,19 @@
 	DirectoryIndex index.html
 	ErrorDocument 404 /404.html
 	RewriteEngine On
+	RewriteMap hm_escape int:escape
 	RewriteRule ^/+_redirects$ - [R=404,L]
 	RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]
+	RewriteCond %{ENV:REDIRECT_STATUS} ^$
+	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?\s])"
+	RewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/promo$ https://example.com/offers?src=old [R=302,L]
+	RewriteCond %{REQUEST_URI} \?
+	RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)/amp$ /articles/${hm_escape:$1} [R=301,NE,L]
 	RewriteRule ^/blog/([^/\x5c[:cntrl:]]+)/amp$ /articles/$1 [R=301,L]
+	RewriteCond %{REQUEST_URI} \?
+	RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/${hm_escape:$1} [R=308,NE,L]
 	RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/$1 [R=308,L]
 	# skipped: /gone /elsewhere 410
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d

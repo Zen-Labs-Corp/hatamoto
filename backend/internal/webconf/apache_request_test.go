@@ -10,10 +10,10 @@ import (
 
 // requestProbe waits for httpd, sends each path as a raw HTTP/1.0 request
 // (a client library would normalise the path first) and prints
-// "<path> <status>". No single quotes: it sits inside sh -c '...'.
+// "<path> <status> <Location or ->". No single quotes: it sits inside sh -c '...'.
 const requestProbe = `
 use IO::Socket::INET;
-my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/about", "/media/a.jpg", "/old-page", "/promo", "/docs/x", "/admin/x", "/x", "/api/x", "//_redirects");
+my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/about", "/media/a.jpg", "/old-page", "/promo", "/docs/x", "/admin/x", "/x", "/docs/a%3Fb", "/docs/a/b%3Fc", "/search?q=x", "/a/../api/x", "/./api/x", "/%2e/api/x", "//api/x", "/api//x", "/api/a/./b", "/api/a%2Fb", "/x/%2f/y", "/api/x", "//_redirects", "/./\\evil.com", "/.%2e/%5Cevil.com", "/a/./%0d%0aSet-Cookie:x", "/docs/%0d%0aSet-Cookie:x%3Fy", "/docs/\\evil.com%3Fy");
 for my $p (@paths) {
 	my $s;
 	for (1..50) { $s = IO::Socket::INET->new(PeerAddr => q{127.0.0.1:8080}) and last; select(undef, undef, undef, 0.2); }
@@ -21,7 +21,9 @@ for my $p (@paths) {
 	print $s qq{GET $p HTTP/1.0\r\nHost: example.com\r\nX-Forwarded-Host: evil.example.com\r\nX-Forwarded-For: 192.0.2.1\r\n\r\n};
 	my $status = <$s> // q{};
 	$status =~ s/^\S+\s+(\d+).*$/$1/s;
-	print qq{$p $status\n};
+	my $loc = q{-};
+	while (my $l = <$s>) { last if $l =~ /^\r?\n$/; $loc = $1 if $l =~ /^Location:\s*(\S+)/i; print qq{HDRINJ $p\n} if $l =~ /^Set-Cookie/i; }
+	print qq{$p $status $loc\n};
 	close $s;
 }
 `
@@ -64,7 +66,7 @@ func TestApacheRequests(t *testing.T) {
 		"Listen 127.0.0.1:8091\n<VirtualHost 127.0.0.1:8091>\n\tDocumentRoot /tmp\n" +
 		"\tCustomLog /tmp/up.log \"%r|XFH=%{X-Forwarded-Host}i|XFF=%{X-Forwarded-For}i\"\n</VirtualHost>\n"
 	script := "mkdir -p '" + root + "' && echo ok > '" + root + "/index.html' && mkdir -p '" + root + "/about' '" + root + "/media' && echo about > '" + root + "/about/index.html' && echo jpg > '" + root + "/media/a.jpg' && cat > /tmp/hm.conf && " +
-		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && " + waitForLastUpstreamLine + " && echo '--- up.log' && cat /tmp/up.log"
+		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && " + waitForLastUpstreamLine + " && echo '--- up.log' && cat /tmp/up.log; echo '--- error.log'; cat /tmp/error.log"
 
 	// --rm does not survive a killed docker client, and a confined docker cannot
 	// write a --cidfile: tag the container with a label unique to this run and
@@ -85,10 +87,11 @@ func TestApacheRequests(t *testing.T) {
 		t.Fatalf("docker run: %v\n%s", err, res)
 	}
 	got := string(res)
-	status, upLog, ok := strings.Cut(got, "--- up.log\n")
+	status, rest, ok := strings.Cut(got, "--- up.log\n")
 	if !ok {
 		t.Fatalf("no up.log in output:\n%s", got)
 	}
+	upLog, errLog, _ := strings.Cut(rest, "--- error.log\n")
 	fail := func(format string, args ...any) {
 		t.Helper()
 		t.Errorf(format+"\n--- docker output:\n%s", append(args, got)...)
@@ -138,13 +141,79 @@ func TestApacheRequests(t *testing.T) {
 	if s := probeStatus(status, "//_redirects"); s != "404" {
 		fail("//_redirects status %q, want 404", s)
 	}
+	// Item 7 (#598): a capture with a decoded ? redirects (2.4.60+ answered 403, AH10508).
+	for path, want := range map[string]string{"/docs/a%3Fb": "/help/a%3fb", "/docs/a/b%3Fc": "/help/a/b%3fc"} {
+		if s, loc := probeStatus(status, path), strings.ToLower(probeLocation(status, path)); s != "308" || !strings.HasSuffix(loc, want) {
+			fail("%s: status %q Location %q, want 308 ending %s", path, s, loc, want)
+		}
+	}
+	// Item 8: dot segments and doubled slashes redirect to the clean path.
+	for path, want := range map[string]string{"/a/../api/x": "/api/x", "/./api/x": "/api/x", "/%2e/api/x": "/api/x", "//api/x": "/api/x", "/api//x": "/api/x", "/api/a/./b": "/api/a/b"} {
+		if s, loc := probeStatus(status, path), probeLocation(status, path); s != "308" || locationPath(loc) != want {
+			fail("%s: status %q Location %q, want 308 to path %s", path, s, loc, want)
+		}
+	}
+	// Item 8b: a backslash or an encoded CR/LF in a path never makes the Location
+	// leave the site or split the header (int:escape must re-encode them).
+	for _, path := range []string{"/./\\evil.com", "/.%2e/%5Cevil.com", "/a/./%0d%0aSet-Cookie:x", "/docs/%0d%0aSet-Cookie:x%3Fy", "/docs/\\evil.com%3Fy"} {
+		loc := probeLocation(status, path)
+		if loc != "" && !strings.HasPrefix(loc, "http://example.com/") || strings.ContainsAny(loc, "\r\n\\") {
+			fail("%s: Location %q leaves the site or holds a raw control character or backslash", path, loc)
+		}
+		if strings.Contains(status, "HDRINJ "+path+"\n") {
+			fail("%s: the response carries an injected Set-Cookie header", path)
+		}
+	}
+	// Item 9: Apache refuses encoded slashes (AllowEncodedSlashes Off) before any rule.
+	for _, path := range []string{"/api/a%2Fb", "/x/%2f/y"} {
+		if s := probeStatus(status, path); s != "404" {
+			fail("%s status %q, want 404", path, s)
+		}
+	}
+	if strings.Contains(upLog, "a%2Fb") || strings.Contains(upLog, "%2f/y") {
+		fail("an encoded-slash request reached the upstream")
+	}
+	if !strings.Contains(upLog, "GET /search?q=x ") {
+		fail("up.log lacks GET /search?q=x")
+	}
+	// Item 10: no unsafe nocanon warning, no 403 for a decoded ?.
+	for _, bad := range []string{"AH01136", "AH10508"} {
+		if strings.Contains(errLog, bad) {
+			fail("error.log has %s:\n%s", bad, errLog)
+		}
+	}
+}
+
+// locationPath is loc without its scheme and host: the path, query included.
+func locationPath(loc string) string {
+	_, rest, ok := strings.Cut(loc, "://")
+	if !ok {
+		return loc
+	}
+	_, p, _ := strings.Cut(rest, "/")
+	return "/" + p
 }
 
 // probeStatus is the status the probe printed for path, "" when absent.
 func probeStatus(output, path string) string {
+	s, _, _ := strings.Cut(probeFields(output, path), " ")
+	return s
+}
+
+// probeLocation is the Location the probe printed for path, "" when absent or none.
+func probeLocation(output, path string) string {
+	_, loc, _ := strings.Cut(probeFields(output, path), " ")
+	if loc == "-" {
+		return ""
+	}
+	return loc
+}
+
+// probeFields is "<status> <location>" of the first probe line for path.
+func probeFields(output, path string) string {
 	for _, l := range strings.Split(output, "\n") {
-		if p, s, ok := strings.Cut(strings.TrimSpace(l), " "); ok && p == path {
-			return s
+		if p, rest, ok := strings.Cut(strings.TrimSpace(l), " "); ok && p == path {
+			return rest
 		}
 	}
 	return ""
