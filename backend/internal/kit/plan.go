@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -105,9 +106,11 @@ type Plan struct {
 
 	Plugins, Themes       []PackageStep
 	Schemas, Pages, Menus []ItemStep
-	Comments              CommentsStep
-	Policy                PolicyStep
-	Homepage              HomepageStep
+	// Forms is 1:1 with Kit.Forms, in kit order.
+	Forms    []ItemStep
+	Comments CommentsStep
+	Policy   PolicyStep
+	Homepage HomepageStep
 
 	// Kept lists what is already on the site and stays as it is.
 	Kept []string
@@ -166,6 +169,9 @@ func BuildPlan(ctx context.Context, d Deps, p *packages.Package, o Options) (*Pl
 	if err := pl.planSchemas(ctx, d); err != nil {
 		return nil, err
 	}
+	if err := pl.planForms(ctx, d); err != nil {
+		return nil, err
+	}
 	if err := pl.planPages(ctx, d); err != nil {
 		return nil, err
 	}
@@ -176,6 +182,29 @@ func BuildPlan(ctx context.Context, d Deps, p *packages.Package, o Options) (*Pl
 		return nil, err
 	}
 	return pl, nil
+}
+
+// planForms marks each kit form create, or keep when the slug is taken.
+func (pl *Plan) planForms(ctx context.Context, d Deps) error {
+	if len(pl.Kit.Forms) == 0 {
+		return nil
+	}
+	if d.Forms == nil {
+		pl.refuse("this site cannot create forms")
+		return nil
+	}
+	for _, kf := range pl.Kit.Forms {
+		st := ItemStep{Key: kf.Slug, Name: kf.Name, Action: ActionCreate}
+		_, err := d.Forms.GetFormBySlug(ctx, kf.Slug)
+		switch {
+		case err == nil:
+			st.Action, st.Note = ActionKeep, "you already have a form at this address"
+		case !errors.Is(err, form.ErrFormNotFound):
+			return fmt.Errorf("form %s: %w", kf.Slug, err)
+		}
+		pl.Forms = append(pl.Forms, st)
+	}
+	return nil
 }
 
 func (pl *Plan) refuse(format string, a ...any) {

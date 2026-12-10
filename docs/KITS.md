@@ -101,10 +101,28 @@ owner edits or deletes like any other.
 | `menus` | array of `{location, name, items}` | at most 24 items each | none |
 | `menus[].location` | string | a menu location of the active theme | required |
 | `menus[].items` | array of `{label, url}` | at most 24 | none |
+| `forms` | array of `{slug, name, fields, settings}` | at most 12 | none |
+| `forms[].slug` | string | the kit slug rule; the form's address | required |
+| `forms[].name` | string | display name | required |
+| `forms[].fields` | array | the form designer's field JSON; ids are kept as written, so logic references resolve; a field may carry `prefill` | required |
+| `forms[].settings` | object | the designer's settings JSON. `notify_email` is refused: the form notifies the site's admin email. `success_redirect_url` is a path on this site. `retention_days` is one of the values Forms allows | none |
 | `switches` | object | `comments`, `comment_policy`, `homepage` | all off |
 | `switches.comments` | boolean | needs the two comment warnings | `false` |
 | `switches.comment_policy` | array of string | schema slugs from `schemas` | none |
 | `switches.homepage` | string | a page slug from `pages` | none |
+
+A form with one text field and a year of retention:
+
+```json
+"forms": [
+  {
+    "slug": "enquiry",
+    "name": "Enquiry",
+    "fields": [{"id": "message", "type": "text", "name": "message", "label": "Your message", "required": true}],
+    "settings": {"retention_days": 365}
+  }
+]
+```
 
 ## Rules
 
@@ -112,13 +130,18 @@ owner edits or deletes like any other.
   [URL_PATTERNS.md](URL_PATTERNS.md)). A pattern ending in `{id}` is refused.
 - Unknown top-level keys refuse the kit.
 - Limits: at most 16 schemas, 32 pages (each page document at most 64 KiB),
-  24 items per menu, and 8 plugins and 8 themes. Child pages count toward the
-  32 pages.
+  24 items per menu, 12 forms, and 8 plugins and 8 themes. Child pages count
+  toward the 32 pages.
+- A kit with forms must list `kit.forms` in `requires`, and also `forms.prefill`
+  when one of its form fields uses `prefill`; otherwise the kit is refused.
 - Page slugs are unique in the whole kit, also between a parent and its
   children.
 - A kit that uses `pages[].parent` is refused by an older Hatamoto with an
   unknown key `parent`, before its `sdk` range is read. Declare an `sdk` range
   the new core serves (for example `^0.30`) to record the requirement.
+- A kit that uses `forms` is refused by an older Hatamoto with an unknown key
+  `forms`, before its `sdk` range is read. Declare an `sdk` range the new core
+  serves (for example `^0.32`).
 - A `range` is checked against the single version the registry lists for that
   name. A mismatch refuses the kit.
 - `grant: "all"` grants every permission in the plugin's manifest **except**
@@ -160,14 +183,15 @@ its location. A kit never overwrites something the owner edited. The order is fi
 1. Resolve and inspect all packages first.
 2. Plugins.
 3. Schemas.
-4. Menus. They come before the theme: activating a theme seeds its default
+4. Forms. Before pages, so a page that names a kit form shows it on first view.
+5. Menus. They come before the theme: activating a theme seeds its default
    menus only at locations no menu holds, so the kit's menus stay.
-5. Theme.
-6. Pages.
-7. Switches.
-8. Record the kit in `hatamoto_applied_kits`.
-9. Write the audit entry `kit.apply` (an owner-only action).
-10. Invalidate the cache once.
+6. Theme.
+7. Pages.
+8. Switches.
+9. Record the kit in `hatamoto_applied_kits`.
+10. Write the audit entry `kit.apply` (an owner-only action).
+11. Invalidate the cache once.
 
 ### Apply in detail
 
@@ -180,6 +204,8 @@ its location. A kit never overwrites something the owner edited. The order is fi
   under the kit parent, as a deleted page is. Content types that exist but lack some
   of the kit's `settings` are kept as they are; the exception is a content type
   created by a kit plugin (`entity_schema`), see below.
+- **Forms.** Ensure by key: a form by its slug. An existing form is kept as
+  is, never updated. Removing a kit deletes no form.
 - **Plugins and themes** that are already installed are kept, at the installed
   version. Only a name the registry lists, at a version that satisfies `range`,
   is installed. A plugin a kit asks for is installed with the permissions the
@@ -314,7 +340,10 @@ hatamoto kit list
 Settings > Kits lists the applied kits and the kits the registry offers, each
 with a review screen that shows the same steps and the same ticks (comment
 warnings, homepage, theme, extra permissions). The setup wizard offers the same
-choice once on a fresh site. Applying is an owner action, `kit.apply`.
+choice once on a fresh site. A Forms block lists each form the kit would
+create with its own switch, on by default; a form left unticked is not
+created. A form the site already has is listed as kept, with the reason.
+Notifications go to the site's admin email and are changed in Forms. Applying is an owner action, `kit.apply`.
 
 ## In the registry
 

@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/firstboot"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -105,6 +106,7 @@ type fake struct {
 	schemas map[string]*schemaRec
 	pages   map[string]*entity.Entity // schema/slug
 	menus   map[string]*menu.Menu
+	forms   map[string]*form.Form
 	home    *entity.Entity
 	address string
 	comOn   bool
@@ -128,7 +130,7 @@ func newFake(t testing.TB) *fake {
 	f := &fake{
 		t: t, blobs: map[string][]byte{}, installed: map[string]string{}, grants: map[string][]string{},
 		schemas: map[string]*schemaRec{"page": {s: &entity.EntitySchema{ID: uuid.New(), Slug: "page"}}},
-		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, applied: map[string]Applied{},
+		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, forms: map[string]*form.Form{}, applied: map[string]Applied{},
 		address: "https://example.com", pluginCreates: true,
 	}
 	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Name: "Site", Attributes: seedAttrs(t, "Site")}
@@ -152,11 +154,33 @@ func (f *fake) publish(kind packages.Kind, name, version string, raw []byte) {
 func (f *fake) write(format string, a ...any) { f.writes = append(f.writes, fmt.Sprintf(format, a...)) }
 
 func (f *fake) deps() Deps {
-	d := Deps{Packages: f, Schemas: f, Pages: f, Menus: f, Site: f, Comments: f, Applied: f}
+	d := Deps{Packages: f, Schemas: f, Pages: f, Menus: f, Forms: f, Site: f, Comments: f, Applied: f}
 	if !f.noSeam {
 		d.SchemaComments = f
 	}
 	return d
+}
+
+// Forms
+
+func (f *fake) GetFormBySlug(_ context.Context, slug string) (*form.Form, error) {
+	if x := f.forms[slug]; x != nil {
+		return x, nil
+	}
+	return nil, form.ErrFormNotFound
+}
+
+func (f *fake) CreateForm(_ context.Context, in *form.CreateFormInput) (*form.Form, error) {
+	if f.forms[in.Slug] != nil {
+		return nil, form.ErrSlugAlreadyExists
+	}
+	f.write("create form %s", in.Slug)
+	for i := range in.Fields {
+		in.Fields[i].Position = i + 1 // what the real service does: touch the fields it is given
+	}
+	x := &form.Form{ID: uuid.New(), Slug: in.Slug, Name: in.Name, Fields: in.Fields, Settings: in.Settings, Status: form.StatusActive}
+	f.forms[in.Slug] = x
+	return x, nil
 }
 
 // Packages

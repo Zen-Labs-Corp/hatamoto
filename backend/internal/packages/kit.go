@@ -22,6 +22,7 @@ type Kit struct {
 	Schemas     []KitSchema  `json:"schemas,omitzero"`
 	Pages       []KitPage    `json:"pages,omitzero"`
 	Menus       []KitMenu    `json:"menus,omitzero"`
+	Forms       []KitForm    `json:"forms,omitzero"`
 	Switches    KitSwitches  `json:"switches,omitzero"`
 }
 

@@ -12,6 +12,7 @@ import (
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -32,6 +33,9 @@ type Accepts struct {
 	// Extra are the permissions ticked beyond what the kit grants itself,
 	// each scoped to one plugin as ExtraKey(plugin, perm).
 	Extra []string
+	// Forms are the slugs of the kit forms the owner ticked; a form that is
+	// not listed is not created.
+	Forms []string
 }
 
 // ExtraKey is the scoped form of one permission tick: "<plugin>:<permission>".
@@ -57,7 +61,7 @@ type PolicyChange struct{ Slug, SchemaID string }
 
 // Result is what one Apply did.
 type Result struct {
-	// Created counts what was added: plugins, themes, schemas, pages, menus.
+	// Created counts what was added: plugins, themes, schemas, forms, pages, menus.
 	Created map[string]int
 	// Filled counts content types that only had missing settings added.
 	Filled int
@@ -110,12 +114,16 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 	}
 	k := pl.Kit
 	res := &Result{Created: map[string]int{}}
-	res.Checked = len(pl.Plugins) + len(pl.Themes) + len(pl.Schemas) + len(pl.Pages) + len(pl.Menus)
+	res.Checked = len(pl.Plugins) + len(pl.Themes) + len(pl.Schemas) + len(pl.Pages) + len(pl.Menus) + len(pl.Forms)
 
 	if err := applyPackages(ctx, d, pl.Plugins, a, res); err != nil {
 		return res, err
 	}
 	if err := applySchemas(ctx, d, pl, a, res); err != nil {
+		return res, err
+	}
+	// Forms before pages: a page that names a kit form shows it on first view.
+	if err := applyForms(ctx, d, pl, a, res); err != nil {
 		return res, err
 	}
 	// Menus before the theme: activating a theme seeds its default menus only
@@ -189,6 +197,40 @@ func applyThemes(ctx context.Context, d Deps, pl *Plan, a Accepts, res *Result) 
 			res.changed = true
 		}
 		return nil
+	}
+	return nil
+}
+
+// applyForms creates the ticked forms through the form service. A form whose
+// slug is taken is kept as it is, never updated.
+func applyForms(ctx context.Context, d Deps, pl *Plan, a Accepts, res *Result) error {
+	for i, step := range pl.Forms {
+		kf := pl.Kit.Forms[i]
+		label := fmt.Sprintf("form '%s'", step.Key)
+		if step.Action != ActionCreate {
+			res.Kept = append(res.Kept, label)
+			continue
+		}
+		if !slices.Contains(a.Forms, kf.Slug) {
+			res.Skipped = append(res.Skipped, label+" (not ticked)")
+			continue
+		}
+		if _, err := d.Forms.GetFormBySlug(ctx, kf.Slug); err == nil {
+			res.Kept = append(res.Kept, label)
+			continue
+		} else if !errors.Is(err, form.ErrFormNotFound) {
+			return err
+		}
+		// CreateForm fills in ids and positions, so it gets a copy of the fields.
+		_, err := d.Forms.CreateForm(ctx, &form.CreateFormInput{Name: kf.Name, Slug: kf.Slug, Fields: slices.Clone(kf.Fields), Settings: kf.Settings})
+		if errors.Is(err, form.ErrSlugAlreadyExists) {
+			res.Kept = append(res.Kept, label)
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("creating form %s: %w", kf.Slug, err)
+		}
+		res.created("forms")
 	}
 	return nil
 }

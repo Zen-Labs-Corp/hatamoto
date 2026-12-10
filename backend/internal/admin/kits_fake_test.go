@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/comment"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/kit"
 	"hatamoto.dev/core/internal/packages"
 )
@@ -104,5 +105,28 @@ func kitPolicyPlanFixture() *kit.Plan {
 	pl := kitPlanFixture()
 	pl.Kit.Requires = []string{"comment.policy"}
 	pl.Policy = kit.PolicyStep{Requested: []string{"story"}, Available: true, Warning: comment.PolicyConfirmWarning, Tick: comment.PolicyTick}
+	return pl
+}
+
+// kitFormsPlanFixture is kitPlanFixture with two forms: one to create, one the site already has.
+func kitFormsPlanFixture() *kit.Plan {
+	pl := kitPlanFixture()
+	pl.Kit.Requires = []string{"kit.forms"}
+	pl.Kit.Forms = []packages.KitForm{
+		{Slug: "enquiry", Name: "Project enquiry", Settings: form.FormSettings{RetentionDays: 365}, Fields: []form.FormField{
+			{ID: "name", Type: form.FieldTypeText, Label: "Name"},
+			{ID: "email", Type: form.FieldTypeEmail, Label: "Email"},
+			{ID: "details", Type: form.FieldTypeTextarea, Label: "Details"},
+			{ID: "brief", Type: form.FieldTypeFile, Label: "Brief"},
+		}},
+		{Slug: "contact", Name: "Contact", Fields: []form.FormField{
+			{ID: "name", Type: form.FieldTypeText, Label: "Name"},
+			{ID: "message", Type: form.FieldTypeTextarea, Label: "Message"},
+		}},
+	}
+	pl.Forms = []kit.ItemStep{
+		{Key: "enquiry", Name: "Project enquiry", Action: kit.ActionCreate},
+		{Key: "contact", Name: "Contact", Action: kit.ActionKeep, Note: "you already have a form at this address"},
+	}
 	return pl
 }

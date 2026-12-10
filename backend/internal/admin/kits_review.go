@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/kit"
 	"hatamoto.dev/core/internal/packages"
@@ -27,6 +28,7 @@ type kitReviewView struct {
 	ContentTypes []kitReviewItem
 	Pages        []string // the pages the kit creates
 	Menus        []kitReviewMenu
+	Forms        []kitReviewForm
 	Skipped      []string // steps that do not apply here, with the reason
 	Messages     []string
 
@@ -69,6 +71,12 @@ type kitReviewMenu struct {
 	Items []string
 }
 
+// kitReviewForm is one form the kit carries: a switch when it will be created, a note when it is kept.
+type kitReviewForm struct {
+	ID, Slug, Name, Summary, Note string
+	Create, On                    bool
+}
+
 type kitReviewHomepage struct {
 	Page string // name of the page, "" when the kit does not ask
 	On   bool
@@ -93,12 +101,19 @@ type kitReviewPolicy struct {
 type kitTicks struct {
 	ActivateTheme, Homepage, Comments, Policy bool
 	Extra                                     []string
+	Forms                                     []string // slugs of the kit forms to create
 }
 
 // defaultKitTicks: the theme and homepage switches start ticked on a fresh site only;
-// comments and the policy are never pre-ticked (ADR 0005 rule 1).
+// comments and the policy are never pre-ticked (ADR 0005 rule 1). Every form to be created starts ticked.
 func defaultKitTicks(pl *kit.Plan) kitTicks {
-	return kitTicks{ActivateTheme: pl.Fresh, Homepage: pl.Fresh}
+	t := kitTicks{ActivateTheme: pl.Fresh, Homepage: pl.Fresh}
+	for _, st := range pl.Forms {
+		if st.Action == kit.ActionCreate {
+			t.Forms = append(t.Forms, st.Key)
+		}
+	}
+	return t
 }
 
 func postedKitTicks(r *http.Request) kitTicks {
@@ -109,6 +124,7 @@ func postedKitTicks(r *http.Request) kitTicks {
 		Comments:      f.Get("comments") == "1",
 		Policy:        f.Get("policy") == "1",
 		Extra:         f["permission"],
+		Forms:         f["form"],
 	}
 }
 
@@ -163,6 +179,15 @@ func newKitReviewView(pl *kit.Plan, t kitTicks) kitReviewView {
 			v.Skipped = append(v.Skipped, st.Name+": "+st.Note)
 		}
 	}
+	for i, st := range pl.Forms {
+		row := kitReviewForm{ID: "kit-form-" + st.Key, Slug: st.Key, Name: st.Name, Summary: kitFormSummary(k.Forms[i])}
+		if st.Action == kit.ActionCreate {
+			row.Create, row.On = true, slices.Contains(t.Forms, st.Key)
+		} else {
+			row.Note = "kept: " + st.Note
+		}
+		v.Forms = append(v.Forms, row)
+	}
 	if pl.Homepage.Page != "" {
 		v.Homepage = kitReviewHomepage{Page: pl.Homepage.Page, On: t.Homepage}
 		if i := slices.IndexFunc(k.Pages, func(p packages.KitPage) bool { return p.Slug == pl.Homepage.Page }); i >= 0 {
@@ -179,6 +204,31 @@ func newKitReviewView(pl *kit.Plan, t kitTicks) kitReviewView {
 		}
 	}
 	return v
+}
+
+// kitFormSummary says what a form holds: its questions, file uploads and how long answers stay.
+func kitFormSummary(kf packages.KitForm) string {
+	var inputs, files int
+	for _, f := range kf.Fields {
+		if f.IsInput() {
+			inputs++
+		}
+		if f.Type == form.FieldTypeFile {
+			files++
+		}
+	}
+	var parts []string
+	parts = append(parts, fmt.Sprintf("%d %s", inputs, plural(inputs, "field", "fields")))
+	if files > 0 {
+		parts = append(parts, fmt.Sprintf("%d %s", files, plural(files, "file upload", "file uploads")))
+	}
+	switch {
+	case kf.Settings.StoreOff:
+		parts = append(parts, "answers are not stored")
+	case kf.Settings.RetentionDays > 0:
+		parts = append(parts, fmt.Sprintf("keeps answers %d days", kf.Settings.RetentionDays))
+	}
+	return strings.Join(parts, ", ")
 }
 
 // kitTypeNames lists content types by the name the kit gives them (the slug when it has none).
@@ -333,7 +383,7 @@ func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, sc
 		a.renderKitReview(w, r, http.StatusUnprocessableEntity, scr, pl, t, csetNoAddressMsg)
 		return nil, false
 	}
-	acc := kit.Accepts{Comments: t.Comments, Policy: t.Policy, ActivateTheme: t.ActivateTheme, Homepage: t.Homepage, Extra: t.Extra}
+	acc := kit.Accepts{Comments: t.Comments, Policy: t.Policy, ActivateTheme: t.ActivateTheme, Homepage: t.Homepage, Extra: t.Extra, Forms: t.Forms}
 	opts := kit.ApplyOptions{
 		EnableComments: func(context.Context) error { _, err := a.enableComments(r); return err },
 		PolicyOn: func(_ context.Context, ch kit.PolicyChange) {
@@ -372,7 +422,7 @@ func kitSummary(res *kit.Result) string {
 	var parts []string
 	for _, c := range []struct{ key, one, many string }{
 		{"plugins", "plugin", "plugins"}, {"themes", "theme", "themes"}, {"schemas", "content type", "content types"},
-		{"pages", "page", "pages"}, {"menus", "menu", "menus"},
+		{"pages", "page", "pages"}, {"menus", "menu", "menus"}, {"forms", "form", "forms"},
 	} {
 		switch n := res.Created[c.key]; n {
 		case 0:

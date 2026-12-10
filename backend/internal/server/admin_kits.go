@@ -28,7 +28,7 @@ type kitsAdmin struct {
 // newKitsAdmin wires the kit service from the server's services.
 func (s *Server) newKitsAdmin() *kitsAdmin {
 	deps := kit.Wire(kit.Services{
-		Manager: s.packages, Entities: s.entityService, Menus: s.menuService, Site: s.siteConfig,
+		Manager: s.packages, Entities: s.entityService, Menus: s.menuService, Forms: s.formService, Site: s.siteConfig,
 		Comments: s.comments, SchemaComments: s.kitSchemaComments(), Pool: s.db.Pool(), Address: s.kitAddress, Log: s.logger,
 	})
 	return &kitsAdmin{deps: deps, applied: kit.AppliedStore{Pool: s.db.Pool()}, verify: s.packages.VerifyKit}

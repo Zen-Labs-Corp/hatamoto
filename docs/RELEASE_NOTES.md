@@ -12,6 +12,12 @@
 - **Compatibility.** Additive. A site that changes nothing prints `Organization` as before. A `render.site_graph` filter should find the organisation node by its `@id` (`#organization`), not its `@type`. After a rollback the older binary keeps working, but its next SEO save drops the kind of organisation, which must be set again after upgrading back. A business card saved with a new type still renders, but must pick another type before it can be saved.
 - **Migration.** None. **Rollback floor:** unchanged.
 
+## Next release: kits can carry forms
+
+- **What.** A kit can carry forms (`forms` in `kit.json`). The review screen lists each form to be created with its own switch, on by default; a form the site already has is kept as is. Forms are created before pages, so a page that names one shows it on first view. Notifications go to the site's admin email.
+- **Compatibility.** Additive. An older Hatamoto refuses a kit with forms at the unknown key `forms`; such a kit declares `^0.32` and lists `kit.forms` in `requires`.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: comment pages stay shared-cacheable
 
 - **What.** An entry with an open comment form is sent `Cache-Control: public, max-age=60, s-maxage=300` again, with a validator, instead of `private, no-cache, no-store`. The page holds no form and no token: the form and its single-use token load from the same origin (`GET /-/comments/form/{entityID}`) when the reader scrolls near it. Without JavaScript, a "Leave a comment" link reloads the page with the form in it. Gated entries keep `private, no-cache`.

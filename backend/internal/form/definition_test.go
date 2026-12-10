@@ -162,3 +162,22 @@ func TestSettingsProblems(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateSettings(t *testing.T) {
+	t.Parallel()
+	if errs := ValidateSettings(&FormSettings{}); errs != nil {
+		t.Fatalf("zero settings: %v", errs)
+	}
+	for name, tc := range map[string]struct {
+		s   FormSettings
+		key string
+	}{
+		"retention": {FormSettings{RetentionDays: 730}, "settings.retention_days"},
+		"redirect":  {FormSettings{SuccessRedirectURL: "javascript:x"}, "settings.success_redirect_url"},
+	} {
+		errs := ValidateSettings(&tc.s)
+		if len(errs) != 1 || errs[0].FieldID != tc.key {
+			t.Errorf("%s: got %v, want one error for %s", name, errs, tc.key)
+		}
+	}
+}

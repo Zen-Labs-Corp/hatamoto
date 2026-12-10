@@ -295,6 +295,11 @@ const (
 	maxSubjectRunes     = 200
 )
 
+// ValidateSettings lists what is wrong with a form's settings, the same
+// checks a save runs (redirect target, subjects, rate limit, retention,
+// blocked words). Kits use it before creating a form.
+func ValidateSettings(s *FormSettings) DefinitionErrors { return settingsProblems(s) }
+
 // settingsProblems lists what is wrong with a form's settings. A Reply-To that
 // names no email field is not one: the Build tab can rename or retype that
 // field at any time, so sending ignores it and the Form check flags it.

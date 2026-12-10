@@ -17,6 +17,7 @@ const (
 	MaxKitPages     = 32
 	MaxKitPageBytes = 64 << 10
 	MaxKitMenuItems = 24
+	MaxKitForms     = 12
 	MaxKitPlugins   = 8
 	MaxKitThemes    = 8
 	MaxKitJSON      = 1 << 20
@@ -56,6 +57,9 @@ func (k *Kit) validate() error {
 	}
 	schemas, nested, err := k.validateSchemas()
 	if err != nil {
+		return err
+	}
+	if err := k.validateForms(); err != nil {
 		return err
 	}
 	pages, err := k.validatePages(nested)

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -20,6 +21,7 @@ import (
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -29,15 +31,16 @@ import (
 // kitRig is a migrated scratch database with the real services and a package
 // manager that reads a signed registry served over httptest.
 type kitRig struct {
-	t    *testing.T
-	db   *database.DB
-	d    Deps
-	mgr  *packages.Manager
-	ents *entity.Service
-	mnus *menu.Service
-	key  packages.Key
-	idx  packages.Index
-	blob map[string][]byte
+	t     *testing.T
+	db    *database.DB
+	d     Deps
+	mgr   *packages.Manager
+	ents  *entity.Service
+	mnus  *menu.Service
+	forms *form.Service
+	key   packages.Key
+	idx   packages.Index
+	blob  map[string][]byte
 }
 
 func newKitRig(t *testing.T) *kitRig {
@@ -69,6 +72,7 @@ func newKitRig(t *testing.T) *kitRig {
 	r.ents = entity.NewService(entity.NewPostgresSchemaRepository(db), entity.NewPostgresEntityRepository(db), log)
 	r.ents.URLRegistry().SetLocales(sites.LocaleSource())
 	r.mnus = menu.NewService(menu.NewPostgresRepository(db), log)
+	r.forms = form.NewService(form.NewPostgresRepository(db), log)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/registry.json" {
@@ -95,7 +99,7 @@ func newKitRig(t *testing.T) *kitRig {
 		Registry: &packages.Registry{URL: srv.URL + "/registry.json", Client: srv.Client(), Trust: trust, AllowInsecure: true},
 	})
 	r.d = Wire(Services{
-		Manager: r.mgr, Entities: r.ents, Menus: r.mnus, Site: sites, Comments: comment.New(db, "test-secret", log),
+		Manager: r.mgr, Entities: r.ents, Menus: r.mnus, Forms: r.forms, Site: sites, Comments: comment.New(db, "test-secret", log),
 		Pool: pool, Address: func(context.Context) string { return "https://example.test" }, Log: log,
 	})
 	return r
@@ -503,5 +507,75 @@ func TestApplyCreatesNestedChildPage(t *testing.T) {
 	pl, res = r.apply(Accepts{})
 	if res.Total() != 0 || !slices.Contains(pl.Kept, "page 'details'") {
 		t.Errorf("second apply: created=%v kept=%v", res.Created, pl.Kept)
+	}
+}
+
+// A ticked kit form is created through the form service with its ids, logic
+// and settings as written; applying again keeps it, and a taken slug is kept.
+func TestKitApplyCreatesForms(t *testing.T) {
+	ctx := context.Background()
+	r := newKitRig(t)
+	mine, err := r.forms.CreateForm(ctx, &form.CreateFormInput{Name: "Mine", Slug: "contact", Fields: []form.FormField{{ID: "x1", Type: form.FieldTypeText, Name: "x", Label: "X"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []form.FormField{
+		{ID: "f1", Type: form.FieldTypeText, Name: "full_name", Label: "Name"},
+		{ID: "f2", Type: form.FieldTypeEmail, Name: "email", Label: "Email"},
+		{ID: "f3", Type: form.FieldTypeText, Name: "details", Label: "Details", Logic: &form.FieldLogic{FieldID: "f1", Op: "filled"}},
+		{ID: "f4", Type: form.FieldTypeConsent, Name: "consent", Label: "I agree", Link: "/privacy"},
+	}
+	r.publishFixture("", func(k *packages.Kit) {
+		k.Requires = append(k.Requires, "kit.forms")
+		k.Forms = []packages.KitForm{
+			{Slug: "enquiry", Name: "Enquiry", Fields: slices.Clone(want), Settings: form.FormSettings{RetentionDays: 365, SuccessRedirectURL: "/thanks", NoIP: true}},
+			{Slug: "contact", Name: "Contact", Fields: slices.Clone(want)},
+		}
+	})
+
+	pl, res := r.apply(Accepts{Forms: []string{"enquiry", "contact"}})
+	if got := formActions(pl); !slices.Equal(got, []Action{ActionCreate, ActionKeep}) {
+		t.Fatalf("plan actions = %v", got)
+	}
+	if res.Created["forms"] != 1 || !hasText(res.Kept, "form 'contact'") {
+		t.Fatalf("created=%v kept=%v", res.Created, res.Kept)
+	}
+	got, err := r.forms.GetFormBySlug(ctx, "enquiry")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != form.StatusActive || got.Name != "Enquiry" {
+		t.Errorf("status=%q name=%q", got.Status, got.Name)
+	}
+	if len(got.Fields) != len(want) {
+		t.Fatalf("fields = %+v", got.Fields)
+	}
+	for i, w := range want {
+		g := got.Fields[i]
+		if g.ID != w.ID || g.Type != w.Type || g.Name != w.Name || g.Label != w.Label || g.Link != w.Link || !reflect.DeepEqual(g.Logic, w.Logic) {
+			t.Errorf("field %d = %+v, want %+v", i, g, w)
+		}
+	}
+	if s := got.Settings; s.RetentionDays != 365 || !s.NoIP || s.SuccessRedirectURL != "/thanks" || s.NotifyEmail != nil {
+		t.Errorf("settings = %+v", s)
+	}
+
+	again, err := r.forms.GetFormBySlug(ctx, "contact")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Name != "Mine" || again.ID != mine.ID || len(again.Fields) != 1 {
+		t.Errorf("a taken slug was changed: %+v", again)
+	}
+
+	pl, res = r.apply(Accepts{Forms: []string{"enquiry", "contact"}})
+	if got := formActions(pl); !slices.Equal(got, []Action{ActionKeep, ActionKeep}) {
+		t.Fatalf("second plan actions = %v", got)
+	}
+	if res.Created["forms"] != 0 || !hasText(res.Kept, "form 'enquiry'") {
+		t.Errorf("second apply: created=%v kept=%v", res.Created, res.Kept)
+	}
+	if after, _ := r.forms.GetFormBySlug(ctx, "enquiry"); after == nil || !after.UpdatedAt.Equal(got.UpdatedAt) {
+		t.Errorf("the kept form was updated")
 	}
 }
