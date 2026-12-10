@@ -559,8 +559,8 @@ jobs:
   # a local mirror (ubuntu2404, debian12), the floor-* legs against the real released
   # floor binary with the production keys, and the nginx-* and apache-* legs for
   # HATAMOTO_PROXY (all-in-one install plus a live set-domain).
-  # Not a required GitHub check, but scripts/ship.sh's CI wait treats any failed check as a
-  # stop, so a red leg blocks a ship.sh deploy. The job always runs (a skipped job would not count as passed), but its
+  # Not a required GitHub check, and scripts/ship.sh treats every installer-e2e leg as advisory
+  # (a red or pending leg is reported, never blocks a ship). The job always runs (a skipped job would not count as passed), but its
   # steps only when installer, proxy or workflow paths changed (scripts/ci-relevance.sh). On a PR
   # only the legs with full_only "0" run: nginx-debian12, apache-ubuntu2404 and nginx-ubuntu2204
   # (the only one that takes the installer's nginx < 1.19.4 branch). ci-full runs every leg.
