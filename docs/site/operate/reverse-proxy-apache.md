@@ -213,7 +213,7 @@ Install Apache on the host and use the file above unchanged, with Hatamoto's por
              ip_range: 172.30.0.128/25
    ```
 
-   The `depends_on` entry restarts Apache whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
+   The `depends_on` entry restarts Apache whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. Compose does this only when Apache is part of the same command, so always run `up -d` for the whole project (step 5), never `up -d hatamoto` on its own. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
 
 4. Apache connects from its fixed address on the Compose network, so trust only that address: set `HATAMOTO_TRUSTED_PROXIES: 172.30.0.10` under the `hatamoto` service `environment:`. Do not trust the whole network: any other container on it could then forge `X-Forwarded-For`. Pick a subnet that no other network on the host uses. The `ip_range` line makes Docker hand out dynamic addresses only from `172.30.0.128/25`, so no other container is given `172.30.0.10`. Compose applies it only when it creates the network, so if the stack already runs, run `docker compose -f docker-compose.yml -f production.yml down` once first.
 
@@ -230,6 +230,8 @@ Install Apache on the host and use the file above unchanged, with Hatamoto's por
    docker compose -f docker-compose.yml -f production.yml up -d --build
    docker compose -f docker-compose.yml -f production.yml exec apache httpd -k graceful
    ```
+
+   Run the same `up -d` after every change or update, without a service name. `up -d hatamoto` recreates Hatamoto with a new address but leaves Apache running with the old one, and every request answers `502` (see [Check it worked](#check-it-worked)).
 
 ### Without a domain
 
@@ -303,4 +305,8 @@ From any machine:
 curl -sI https://example.com/
 ```
 
-You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line, which is what Hatamoto sends on public pages. Two lines, or `DENY`, mean something in your Apache configuration sets the header again. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).
+You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line, which is what Hatamoto sends on public pages. Two lines, or `DENY`, mean something in your Apache configuration sets the header again.
+
+If Apache as a Compose service answers `502` after Hatamoto was recreated on its own (`docker compose up -d hatamoto`), Apache still sends requests to the old container's address. Run `docker compose -f docker-compose.yml -f production.yml up -d` for the whole project, or restart Apache with `docker compose -f docker-compose.yml -f production.yml restart apache`.
+
+For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).

@@ -211,7 +211,7 @@ Install nginx on the host and use the file above unchanged, with Hatamoto's port
 
    The tag is the version this page is tested with; move to a newer one deliberately. The `hatamoto.d` directory beside the compose files holds the override files of step 3 (it may stay empty).
 
-   The `depends_on` entry restarts nginx whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
+   The `depends_on` entry restarts nginx whenever Compose recreates `hatamoto` (after an update, for example), so it looks the address up again instead of keeping the old one and answering `502`. Compose does this only when nginx is part of the same command, so always run `up -d` for the whole project (step 5), never `up -d hatamoto` on its own. `restart: true` needs Docker Compose 2.17 or later: check with `docker compose version`.
 
 3. Make nginx pick up renewed certificates. Put a deploy hook in `/etc/letsencrypt/renewal-hooks/deploy/` that runs this in the directory of your compose files:
 
@@ -228,11 +228,13 @@ Install nginx on the host and use the file above unchanged, with Hatamoto's port
          HATAMOTO_TRUSTED_PROXIES: 172.30.0.10
    ```
 
-5. Start it:
+5. Start it, and run the same command after every change or update:
 
    ```bash
    docker compose -f docker-compose.yml -f production.yml up -d
    ```
+
+   Leave the service name off. `up -d hatamoto` recreates Hatamoto with a new address but leaves nginx running with the old one, and every request answers `502` (see [Check it worked](#check-it-worked)).
 
 ### Without a domain
 
@@ -312,5 +314,12 @@ curl -sI https://example.com/
 ```
 
 You see a `200` status line and exactly one `X-Frame-Options: SAMEORIGIN` line, which is what Hatamoto sends on public pages. Two lines, or `DENY`, mean something in your nginx configuration sets the header again.
+
+If nginx as a Compose service answers `502` after Hatamoto was recreated on its own (`docker compose up -d hatamoto`), nginx still sends requests to the old container's address. Run `docker compose -f docker-compose.yml -f production.yml up -d` for the whole project, or restart nginx. To make nginx look the address up again by itself, use Docker's DNS server and a variable upstream: add these two lines to each `server` block of `hatamoto.conf`, and change each `proxy_pass http://hatamoto:8090;` to `proxy_pass http://$hatamoto_upstream;`.
+
+```text
+resolver 127.0.0.11 valid=10s;
+set $hatamoto_upstream hatamoto:8090;
+```
 
 If an upload fails with `413`, it is above `client_max_body_size`: raise it in `/etc/nginx/hatamoto.d/` (step 3), or use the admin block. For the other checks and for `502` and trusted-proxy problems, see [Reverse proxy and TLS](reverse-proxy-tls.md).
