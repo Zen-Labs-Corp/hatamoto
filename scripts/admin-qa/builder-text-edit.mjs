@@ -1,5 +1,5 @@
-// Text editing on the builder canvas: Enter splits a Text or Heading at the caret (the keys typed right after
-// Enter land in the new block), one undo step, Shift+Enter, quiet single keys after an edit, click on selected
+// Text editing on the builder canvas: Enter splits a Text at the caret (the keys typed right after
+// Enter land in the new block) and ends a Heading edit, one undo step, Shift+Enter, quiet single keys after an edit, click on selected
 // text edits at the click point, a drag-select starts the edit, and the format bar tooltips.
 // Builds a fresh draft page each run and deletes it at the end.
 // node scripts/admin-qa/builder-text-edit.mjs   Exit 1 on any problem. Chromium.
@@ -157,23 +157,21 @@ await check("A2 Enter mid-text: head stays, tail moves, next key at index 0", as
   return "abc | Xdef";
 });
 
-await check("A2 Enter at the end of a Heading adds an empty Text after it", async () => {
-  const c = await fresh("Title", "Heading");
-  const at = await bp(c.id);
-  await p.mouse.dblclick(at.x, at.y);
-  await waitEditing(c.id);
-  await p.keyboard.press("End");
-  await p.keyboard.press("Enter");
-  await waitKids(c.cont, 2);
-  let k = await kids(c.cont);
-  if (k[0].t !== "heading" || k[0].text !== "Title") throw new Error("heading changed: " + JSON.stringify(k[0]));
-  if (k[1].t !== "text" || k[1].text !== "") throw new Error("the new block: " + JSON.stringify(k[1]));
-  await waitEditing(k[1].id);
-  await p.keyboard.type("t");
-  await until(async () => (await kids(c.cont))[1]?.text === "t");
-  k = await kids(c.cont);
-  if (k[1].text !== "t") throw new Error("the key did not land in the new Text: " + JSON.stringify(k));
-  return "heading kept, t typed in the new Text";
+await check("A2 Enter in a Heading ends the edit and keeps the whole heading", async () => {
+  for (const caret of ["End", "mid"]) {
+    const c = await fresh("Build faster", "Heading");
+    const at = await bp(c.id);
+    await p.mouse.dblclick(at.x, at.y);
+    await waitEditing(c.id);
+    await p.keyboard.press(caret === "End" ? "End" : "Home");
+    if (caret === "mid") for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
+    await p.keyboard.press("Enter");
+    await waitEditing(c.id, false);
+    await settle(600);
+    const k = await kids(c.cont);
+    if (k.length !== 1 || k[0].t !== "heading" || k[0].text !== "Build faster") throw new Error(caret + ": " + JSON.stringify(k));
+  }
+  return "edit ended, one heading, whole text, at the end and mid-text";
 });
 
 await check("undo: one Ctrl+Z undoes the split", async () => {
