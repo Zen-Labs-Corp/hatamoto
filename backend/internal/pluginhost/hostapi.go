@@ -602,9 +602,9 @@ func mailListHeaders(headers map[string]string) (email.ListHeaders, error) {
 	for k, v := range headers {
 		var dst *string
 		switch textproto.CanonicalMIMEHeaderKey(k) {
-		case "List-Unsubscribe":
+		case sdk.HeaderListUnsubscribe:
 			dst = &list.Unsubscribe
-		case "List-Unsubscribe-Post":
+		case sdk.HeaderListUnsubscribePost:
 			dst = &list.UnsubscribePost
 		default:
 			return list, herr(sdk.ErrInvalidArgument, "headers: %q is not allowed (only List-Unsubscribe and List-Unsubscribe-Post)", logutil.CapField(k))
