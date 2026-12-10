@@ -46,6 +46,7 @@ func TestRedirectsFilePluginFixtures(t *testing.T) {
 				rro(OriginRankMath, "/rm-paused", "/rm-paused-target", 302, false),
 				rro(OriginRankMath, "/rm-multi-a", "/rm-multi", 301, true),
 				rro(OriginRankMath, "/rm-multi-b", "/rm-multi", 301, true),
+				rro(OriginRankMath, "/rm-rel", "/rm-rel-target/", 301, true),
 			},
 			skipped: []RedirectSkip{
 				{"^/rm-blog/(.*)$", "/news/$1", SkipRegex},
@@ -67,6 +68,7 @@ func TestRedirectsFilePluginFixtures(t *testing.T) {
 				rro(OriginRankMath, "/rmc-old/", "/rmc-new/", 301, true),
 				rro(OriginRankMath, "/rmc-noslash", "https://www.example.com/rmc-out", 308, true),
 				rro(OriginRankMath, "/rmc-paused", "/rmc-paused-target", 302, false),
+				rro(OriginRankMath, "/rmc-rel", "/rmc-rel-target/", 301, true),
 			},
 			skipped: []RedirectSkip{
 				{"^/rmc-blog/(.*)$", "/news/$1", SkipRegex},
@@ -83,6 +85,7 @@ func TestRedirectsFilePluginFixtures(t *testing.T) {
 				rro(OriginYoast, "/yo-old/", "/yo-new/", 301, true),
 				rro(OriginYoast, "/yo-noslash", "https://www.example.com/yo-out", 302, true),
 				rro(OriginYoast, "/yo-moved", "/yo-m", 307, true),
+				rro(OriginYoast, "/yo-rel", "/yo-rel-target/", 301, true),
 			},
 			skipped: []RedirectSkip{
 				{"^/yo-blog/(.*)$", "/news/$1", SkipRegex},

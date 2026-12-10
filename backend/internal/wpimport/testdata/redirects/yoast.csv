@@ -6,3 +6,4 @@ yo-noslash,https://www.example.com/yo-out,302,plain
 /yo-moved,/yo-m,307,plain
 /yo-odd,/yo-o,301,glob
 /yo-badtype,/yo-b,abc,plain
+yo-rel,yo-rel-target/,301,plain

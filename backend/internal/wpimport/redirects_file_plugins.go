@@ -39,7 +39,8 @@ func applyComparison(raw *rawRedirect, comparison string) bool {
 	return true
 }
 
-// leadingSlash gives a bare path its leading slash. Empty, "/..." and
+// leadingSlash gives a bare path its leading slash (the plugins store relative
+// sources and targets without one). Empty, "/..." and
 // http(s)-absolute values are unchanged.
 func leadingSlash(p string) string {
 	if p == "" || strings.HasPrefix(p, "/") || hasHTTPScheme(p) {
@@ -106,7 +107,7 @@ func rankMathFromJSON(list []any) []rawRedirect {
 			out = append(out, unknownRaw(first))
 			continue
 		}
-		target := strings.TrimSpace(strOf(m["url_to"]))
+		target := leadingSlash(strings.TrimSpace(strOf(m["url_to"])))
 		enabled := strings.EqualFold(strOf(m["status"]), "active")
 		for _, s := range sources {
 			raw := rawRedirect{
@@ -151,7 +152,7 @@ func csvRows(rd *csv.Reader, col map[string]int, fn func(get func(name string) s
 func rankMathFromCSV(rd *csv.Reader, col map[string]int) []rawRedirect {
 	var out []rawRedirect
 	csvRows(rd, col, func(get func(string) string) {
-		source, target := get("source"), get("destination")
+		source, target := get("source"), leadingSlash(get("destination"))
 		if source == "" && target == "" {
 			return // blank line
 		}
@@ -190,7 +191,7 @@ func rankMathFromCSV(rd *csv.Reader, col map[string]int) []rawRedirect {
 func yoastFromCSV(rd *csv.Reader, col map[string]int) []rawRedirect {
 	var out []rawRedirect
 	csvRows(rd, col, func(get func(string) string) {
-		origin, target := get("origin"), get("target")
+		origin, target := get("origin"), leadingSlash(get("target"))
 		if origin == "" && target == "" {
 			return // blank line
 		}

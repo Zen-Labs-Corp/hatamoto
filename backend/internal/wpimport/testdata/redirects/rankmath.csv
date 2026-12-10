@@ -7,3 +7,4 @@ id,source,matching,destination,type,category,status,ignore
 6,/rmc-gone,exact,,410,,active,
 7,/rmc-odd,wildcard,/rmc-o,301,,active,
 8,/rmc-badtype,exact,/rmc-b,abc,,active,
+9,rmc-rel,exact,rmc-rel-target/,301,,active,
