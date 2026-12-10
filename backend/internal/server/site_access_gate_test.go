@@ -138,6 +138,23 @@ func TestSiteAccessGateMachineFilesAndRobots(t *testing.T) {
 	}
 }
 
+func TestSiteAccessGateTypeFeedIsMachinePath(t *testing.T) {
+	x := newGateFixture(t)
+	x.gate.typeFeed = func(_ context.Context, p string) bool { return p == "/changelog/feed.xml" }
+	for mode, want := range map[siteaccess.Mode]int{siteaccess.ModeComingSoon: 404, siteaccess.ModePassword: 404, siteaccess.ModeMaintenance: 503} {
+		x.set.Mode = mode
+		w := x.do("GET", "/changelog/feed.xml", "")
+		if w.Code != want || (want == 503) != (w.Header().Get("Retry-After") == "900") || strings.Contains(w.Body.String(), "<html") {
+			t.Errorf("%s type feed: %d %v %q", mode, w.Code, w.Header(), w.Body.String())
+		}
+		// Any other path stays a page: the themed notice.
+		w = x.do("GET", "/changelog/other.xml", "")
+		if !strings.Contains(w.Body.String(), `name="robots" content="noindex`) {
+			t.Errorf("%s other path: %d %q", mode, w.Code, w.Body.String())
+		}
+	}
+}
+
 func TestSiteAccessGateBypassAndSignedIn(t *testing.T) {
 	x := newGateFixture(t)
 	for _, mode := range []siteaccess.Mode{siteaccess.ModeComingSoon, siteaccess.ModeMaintenance, siteaccess.ModePassword} {

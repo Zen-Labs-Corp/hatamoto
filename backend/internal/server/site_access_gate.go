@@ -43,6 +43,9 @@ type siteAccessGate struct {
 	key         []byte
 	limiter     *middleware.RateLimiter
 	now         func() time.Time
+	// typeFeed reports a content type feed path (<archive_path>/feed.xml or
+	// atom.xml); nil: none.
+	typeFeed func(ctx context.Context, p string) bool
 }
 
 // siteAccessKey derives the cookie key from the server secret, so it never
@@ -63,6 +66,9 @@ func (s *Server) siteAccessGate(next http.Handler) http.Handler {
 		pluginKnown: s.publicPluginKnown,
 		limiter:     middleware.NewRateLimiter(0.2, 5),
 		now:         time.Now,
+		typeFeed: func(ctx context.Context, p string) bool {
+			return feedSuffix(p) && isTypeFeedPath(s.urlSnapshot(ctx), p)
+		},
 	}
 	if s.cfg != nil {
 		g.apiPrefix = s.cfg.PublicSite.APIPrefix
@@ -184,9 +190,9 @@ func (g *siteAccessGate) agentLogs(p string) bool {
 }
 
 // machinePath reports the paths that get no themed notice: sitemaps, feeds,
-// llms.txt, llms-full.txt and the whole public API.
-func (g *siteAccessGate) machinePath(p string) bool {
-	return feedPath(p) || g.publicAPI(p) || p == "/api" || strings.HasPrefix(p, "/api/")
+// llms.txt, llms-full.txt, content type feeds and the whole public API.
+func (g *siteAccessGate) machinePath(ctx context.Context, p string) bool {
+	return feedPath(p) || (g.typeFeed != nil && g.typeFeed(ctx, p)) || g.publicAPI(p) || p == "/api" || strings.HasPrefix(p, "/api/")
 }
 
 // feedPath reports the sitemaps, feeds, llms.txt, llms-full.txt and the ads.txt files at the site root.
@@ -207,7 +213,7 @@ func retryAfter(set siteaccess.Settings) int {
 
 // refuse answers a held-back visitor for the current mode.
 func (g *siteAccessGate) refuse(w http.ResponseWriter, r *http.Request, set siteaccess.Settings) {
-	if g.machinePath(r.URL.Path) {
+	if g.machinePath(r.Context(), r.URL.Path) {
 		if set.Mode == siteaccess.ModeMaintenance {
 			writeGateText(w, r, http.StatusServiceUnavailable, "Service unavailable\n", retryAfter(set))
 		} else {

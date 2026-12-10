@@ -1,12 +1,14 @@
 package kit
 
 import (
+	"os"
+	"regexp"
 	"slices"
 	"testing"
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "plugin.entity-write"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "plugin.entity-write", "schema.feed"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
 	}
@@ -56,6 +58,15 @@ func TestFeaturesReportPluginEntityWrite(t *testing.T) {
 	}
 }
 
+func TestFeaturesReportSchemaFeed(t *testing.T) {
+	if !slices.Contains(Features(), "schema.feed") {
+		t.Fatalf("Features = %v", Features())
+	}
+	if got := Missing([]string{"schema.feed"}); len(got) != 0 {
+		t.Fatalf("Missing = %v", got)
+	}
+}
+
 func TestFeaturesReportCommentRank(t *testing.T) {
 	if !slices.Contains(Features(), "comment.rank") {
 		t.Fatalf("Features = %v", Features())
@@ -89,5 +100,17 @@ func TestFeatureContentAccess(t *testing.T) {
 	}
 	if got := Missing([]string{"content.access"}); len(got) != 0 {
 		t.Fatalf("Missing = %v", got)
+	}
+}
+
+// The docs name the features, not how many there are: a count goes stale the
+// moment a feature is added.
+func TestKitsDocStatesNoFeatureCount(t *testing.T) {
+	doc, err := os.ReadFile("../../../docs/KITS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := regexp.MustCompile(`(?i)has all (\w+)\.`).FindSubmatch(doc); m != nil && string(m[1]) != "of" {
+		t.Errorf("docs/KITS.md states a feature count (%q)", m[0])
 	}
 }

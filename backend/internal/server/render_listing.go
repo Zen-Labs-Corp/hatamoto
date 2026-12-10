@@ -332,6 +332,10 @@ func termParents(ctx context.Context, db *database.DB, terms []*taxonomy.Term) m
 func (s *Server) fillArchive(ctx context.Context, r *http.Request, rr *routeResult, v *render.PageView) error {
 	v.Kind = render.KindArchive
 	cfg, ok := s.urlSnapshot(ctx).Config(rr.Archive.SchemaSlug)
+	if ok && cfg.Feed && rr.Archive.Group == nil {
+		// The type's own feed, on its main archive page (every ?page=N) only.
+		v.Site.Feeds = typeFeedLinks(v.Site.Feeds, v.Site.Name, cfg)
+	}
 	if ok && cfg.ArchiveTitle == "" {
 		// No explicit archive_title: the schema's singular name ("Post") is a
 		// poor heading. Prefer what the site calls the section in its menu,

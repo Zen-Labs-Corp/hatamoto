@@ -44,6 +44,8 @@ type EntityRepository interface {
 	Create(ctx context.Context, userID *uuid.UUID, input *CreateEntityInput) (*Entity, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*Entity, error)
 	GetBySlug(ctx context.Context, slug string) (*Entity, error)
+	// ListBySlug returns every entity with the slug, whatever its type, status or locale.
+	ListBySlug(ctx context.Context, slug string) ([]*Entity, error)
 	Update(ctx context.Context, id uuid.UUID, userID *uuid.UUID, input *UpdateEntityInput) (*Entity, error)
 	UpdateStatus(ctx context.Context, id uuid.UUID, userID *uuid.UUID, status EntityStatus) (*Entity, error)
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -459,6 +461,48 @@ func (r *PostgresEntityRepository) GetByID(ctx context.Context, id uuid.UUID) (*
 
 	e.Schema = &s
 	return &e, nil
+}
+
+// ListBySlug returns every entity with the slug (all types, statuses, locales).
+func (r *PostgresEntityRepository) ListBySlug(ctx context.Context, slug string) ([]*Entity, error) {
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Release()
+
+	rows, err := conn.Query(ctx, `
+		SELECT
+			e.id, e.schema_id, e.name, e.slug, e.locale, e.status, e.attributes, e.metadata,
+			e.version, e.created_by, e.updated_by, e.created_at, e.updated_at, e.published_at, e.parent_id, e.author_id, e.byline_person_id, e.byline_org,
+			s.id, s.name, s.slug, s.description, s.schema, s.is_builtin, s.created_at, s.updated_at, s.settings
+		FROM hatamoto_entities e
+		JOIN hatamoto_entity_schemas s ON e.schema_id = s.id
+		WHERE e.slug = $1
+	`, slug)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list entities by slug: %w", err)
+	}
+	defer rows.Close()
+
+	var out []*Entity
+	for rows.Next() {
+		var e Entity
+		var s EntitySchema
+		if err := rows.Scan(
+			&e.ID, &e.SchemaID, &e.Name, &e.Slug, &e.Locale, &e.Status, &e.Attributes, &e.Metadata,
+			&e.Version, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt, &e.ParentID, &e.AuthorID, &e.BylinePersonID, &e.BylineOrg,
+			&s.ID, &s.Name, &s.Slug, &s.Description, &s.Schema, &s.IsBuiltin, &s.CreatedAt, &s.UpdatedAt, &s.Settings,
+		); err != nil {
+			return nil, fmt.Errorf("failed to scan entity: %w", err)
+		}
+		e.Schema = &s
+		out = append(out, &e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to list entities by slug: %w", err)
+	}
+	return out, nil
 }
 
 // GetBySlug retrieves an entity by slug.

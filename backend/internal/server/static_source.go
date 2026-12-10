@@ -101,6 +101,7 @@ func (src *staticSource) Seeds(ctx context.Context) ([]string, error) {
 	paths := preloadPathsFromLocs(base, locs)
 	paths = append(paths, "/", "/robots.txt", "/sitemap.xml", "/sitemap.xsl", "/llms.txt", "/llms-full.txt",
 		"/feed.xml", "/atom.xml", "/ads.txt", "/app-ads.txt")
+	paths = append(paths, typeFeedPaths(s.urlSnapshot(ctx))...)
 	for _, icon := range render.RootIcons {
 		paths = append(paths, "/"+icon)
 	}

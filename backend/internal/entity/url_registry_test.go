@@ -483,3 +483,41 @@ func TestURLRegistry_InvalidateDuringLoadIsNotOverwritten(t *testing.T) {
 		t.Fatalf("got %q %v; the older load must not be cached over the invalidation", u, err)
 	}
 }
+
+func TestBuildURLSnapshot_Feed(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, settings string
+		feed           bool
+		archive        string
+	}{
+		{"on", `{"url_pattern":"/changelog/{slug}","archive_path":"/changelog","feed":true}`, true, "/changelog"},
+		{"no archive", `{"url_pattern":"/changelog/{slug}","feed":true}`, false, ""},
+		{"bad value keeps routing", `{"url_pattern":"/changelog/{slug}","archive_path":"/changelog","feed":"yes"}`, false, "/changelog"},
+	} {
+		schemas := []*EntitySchema{schemaWith("entry", tc.settings)}
+		snap, err := BuildURLSnapshot(schemas, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		cfg, ok := snap.Config("entry")
+		if !ok {
+			t.Fatalf("%s: no config", tc.name)
+		}
+		if cfg.Feed != tc.feed || cfg.ArchivePath != tc.archive {
+			t.Errorf("%s: Feed=%v ArchivePath=%q, want %v %q", tc.name, cfg.Feed, cfg.ArchivePath, tc.feed, tc.archive)
+		}
+		if got := snap.EntityPath(&Entity{Slug: "x", Schema: schemas[0]}, nil); got != "/changelog/x" {
+			t.Errorf("%s: path = %q, want /changelog/x", tc.name, got)
+		}
+	}
+}
+
+func TestURLRoutingIgnoresFeed(t *testing.T) {
+	t.Parallel()
+	a := jsontext.Value(`{"url_pattern":"/x/{slug}","archive_path":"/x"}`)
+	b := jsontext.Value(`{"url_pattern":"/x/{slug}","archive_path":"/x","feed":true}`)
+	if urlRouting(a) != urlRouting(b) {
+		t.Error("feed must not count as a URL routing change")
+	}
+}

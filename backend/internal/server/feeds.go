@@ -40,16 +40,40 @@ type feedItem struct {
 	Published, Updated                           time.Time
 }
 
+// feedSource is what one feed lists and how it describes itself.
+type feedSource struct {
+	schema string // schema slug whose published entries (and family aliases) are listed
+	meta   func(site render.SiteView, base string, snap *entity.URLSnapshot) feedMeta
+	// yield (optional) reports, on a cache miss, that something else answers
+	// the path (an entry wins over a type feed); nothing is written then.
+	yield func(ctx context.Context, snap *entity.URLSnapshot) bool
+}
+
 // handleFeed serves /feed.xml (RSS 2.0) and /atom.xml (Atom 1.0): the newest
 // published posts with their sanitised bodies. 404 when the site has no post
 // schema.
 func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
+	src := feedSource{schema: feedPostSchema, meta: func(site render.SiteView, base string, _ *entity.URLSnapshot) feedMeta {
+		return feedMeta{
+			Title: site.Name, Description: site.Tagline, Language: site.Language,
+			Home: base + "/", RSSURL: base + "/feed.xml", AtomURL: base + "/atom.xml", Updated: time.Now(),
+		}
+	}}
+	if !s.serveFeed(w, r, src) {
+		http.NotFound(w, r)
+	}
+}
+
+// serveFeed writes the RSS or Atom feed of src (chosen by the path suffix) and
+// reports true; false means nothing was written (no such schema, or src yields).
+func (s *Server) serveFeed(w http.ResponseWriter, r *http.Request, src feedSource) bool {
 	ctx := r.Context()
 	base := s.publicBaseURL(r)
 	// Under the render: prefix, so every content or settings change drops it.
 	key := cache.RenderedPageKey("feed:"+base, r.URL.Path)
+	atom := strings.HasSuffix(r.URL.Path, "/atom.xml")
 	ctype := "application/rss+xml; charset=utf-8"
-	if r.URL.Path == "/atom.xml" {
+	if atom {
 		ctype = "application/atom+xml; charset=utf-8"
 	}
 	if s.infra != nil && s.infra.Cache != nil {
@@ -58,26 +82,28 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 			if s.compressOn.Load() {
 				if enc, packed := cachedVariant(r, s.infra.Cache, key, body, time.Hour, gen, s.logger.Warn); packed != nil {
 					writeFeedEncoded(w, r, ctype, enc, packed)
-					return
+					return true
 				}
 			}
 			writeFeed(w, ctype, body)
-			return
+			return true
 		}
 	}
 	snap := s.urlSnapshot(ctx)
-	if _, ok := snap.Config(feedPostSchema); !ok {
-		http.NotFound(w, r)
-		return
+	if _, ok := snap.Config(src.schema); !ok {
+		return false
+	}
+	if src.yield != nil && src.yield(ctx, snap) {
+		return false
 	}
 	site, err := s.buildSiteView(ctx)
 	if err != nil {
 		s.logger.Error("feed: site config", "error", err)
 		http.Error(w, "feed unavailable", http.StatusInternalServerError)
-		return
+		return true
 	}
-	slugs := []string{feedPostSchema}
-	if sl := snap.Router().SchemaSlugs(feedPostSchema); len(sl) > 0 {
+	slugs := []string{src.schema}
+	if sl := snap.Router().SchemaSlugs(src.schema); len(sl) > 0 {
 		slugs = sl
 	}
 	pubRepo := entity.NewPostgresPublicRepository(s.db)
@@ -85,25 +111,23 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.logger.Error("feed: list posts", "error", err)
 		http.Error(w, "feed unavailable", http.StatusInternalServerError)
-		return
+		return true
 	}
-	locate := relatedLocator(ctx, snap, pubRepo, feedPostSchema)
+	locate := relatedLocator(ctx, snap, pubRepo, src.schema)
 	links := s.resolveEntityLinks(ctx, linkIDs(feedContents(posts)...))
-	meta := feedMeta{
-		Title: site.Name, Description: site.Tagline, Language: site.Language,
-		Home: base + "/", RSSURL: base + "/feed.xml", AtomURL: base + "/atom.xml", Updated: time.Now(),
-	}
+	meta := src.meta(site, base, snap)
 	ids := make([]uuid.UUID, len(posts))
 	for i, e := range posts {
 		ids[i] = e.ID
 	}
 	items := feedItems(posts, base, locate, links, s.bylinesOf(ctx, ids...).creditedNames(ids), s.seoSettings(ctx))
 	body := buildRSS(meta, items)
-	if r.URL.Path == "/atom.xml" {
+	if atom {
 		body = buildAtom(meta, items)
 	}
 	s.cacheFeed(ctx, key, body)
 	writeFeed(w, ctype, body)
+	return true
 }
 
 // cacheFeed stores a built feed, unless a bounded acquire gave up while

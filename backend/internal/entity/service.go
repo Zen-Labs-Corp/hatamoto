@@ -149,6 +149,9 @@ func (s *Service) CreateSchema(ctx context.Context, input *CreateSchemaInput) (*
 	if err := ValidateEditorSetting(input.Slug, input.Schema, input.Settings); err != nil {
 		return nil, err
 	}
+	if err := s.checkFeedCollision(ctx, input.Slug, nil, input.Settings); err != nil {
+		return nil, err
+	}
 
 	schema, err := s.schemaRepo.Create(ctx, input)
 	if err != nil {
@@ -241,6 +244,12 @@ func (s *Service) writeSchemaTx(ctx context.Context, tx pgx.Tx, existing *Entity
 			settings = *input.Settings
 		}
 		if err := ValidateEditorSetting(existing.Slug, schemaJSON, settings); err != nil {
+			return nil, err
+		}
+	}
+
+	if input.Settings != nil {
+		if err := s.checkFeedCollision(ctx, existing.Slug, existing.Settings, *input.Settings); err != nil {
 			return nil, err
 		}
 	}

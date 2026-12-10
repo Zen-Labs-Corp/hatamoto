@@ -68,6 +68,10 @@ type SchemaURLConfig struct {
 	// LocaleNeutral is true when entries of the schema live in the shared
 	// locale (their URLs never carry a locale prefix).
 	LocaleNeutral bool
+	// Feed is true when the type publishes <ArchivePath>/feed.xml and
+	// atom.xml (settings.feed with a stored archive_path; the implicit post
+	// archive does not count).
+	Feed bool
 }
 
 // URLSnapshot is an immutable view of every schema's routing configuration.
@@ -409,6 +413,7 @@ func BuildURLSnapshot(schemas []*EntitySchema, logger *slog.Logger) (*URLSnapsho
 			ArchiveLimit:       int(min(p.st.ArchiveLimit, MaxArchiveLimit)),
 			Explicit:           p.st.URLPattern != "",
 			LocaleNeutral:      p.st.IsLocaleNeutral(),
+			Feed:               p.st.FeedOn(),
 		}
 		patternText := p.st.URLPattern
 		group := p.st.SitemapGroup

@@ -215,6 +215,51 @@ func TestValidateSchemaSettingsForWrite_LocaleNeutral(t *testing.T) {
 	}
 }
 
+func TestURLSettings_Feed(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]bool{
+		`{"feed":true,"archive_path":"/x"}`:  true,
+		`{"feed":"yes","archive_path":"/x"}`: false,
+		`{"feed":true}`:                      false,
+	} {
+		st, err := (&EntitySchema{Settings: jsontext.Value(in)}).URLSettings()
+		if err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		if st.FeedOn() != want {
+			t.Errorf("%s: FeedOn = %v, want %v", in, st.FeedOn(), want)
+		}
+	}
+}
+
+func TestValidateSchemaSettingsForWrite_Feed(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		in string
+		ok bool
+	}{
+		{`{"feed":true,"archive_path":"/x"}`, true},
+		{`{"feed":false}`, true},
+		{`{"feed":true}`, false},
+		{`{"feed":"yes","archive_path":"/x"}`, false},
+	} {
+		err := ValidateSchemaSettingsForWrite(jsontext.Value(tc.in))
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: err = %v, want ok=%v", tc.in, err, tc.ok)
+			continue
+		}
+		if err != nil {
+			var se *SettingsError
+			if !errors.As(err, &se) || se.Field != "feed" || !errors.Is(err, ErrInvalidSchema) {
+				t.Errorf("%s: err = %v, want feed SettingsError wrapping ErrInvalidSchema", tc.in, err)
+			}
+		}
+	}
+	if err := ValidateSchemaSettings(jsontext.Value(`{"feed":"yes"}`)); err != nil {
+		t.Errorf("read-path validation must accept a bad feed value: %v", err)
+	}
+}
+
 func TestBuildURLSnapshot_BadLocaleNeutralKeepsURLConfig(t *testing.T) {
 	for _, v := range []string{`"yes"`, `1`, `null`, `[true]`} {
 		schemas := []*EntitySchema{{
