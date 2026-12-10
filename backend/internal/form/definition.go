@@ -124,6 +124,16 @@ func ValidateDefinition(fields []FormField) DefinitionErrors {
 		if f.Hidden != nil && f.Type != FieldTypeHidden {
 			bad("Only a hidden field can have a hidden source")
 		}
+		if f.Prefill != nil {
+			switch {
+			case !CanPrefill(*f):
+				bad("This field type cannot start with a value from the link")
+			case ReservedParam(f.Prefill.Param):
+				bad("The site uses this parameter name; choose another")
+			default:
+				checkParamName(f.Prefill.Param, bad)
+			}
+		}
 		switch f.Type {
 		case FieldTypeHidden:
 			checkHiddenSpec(f, bad)
@@ -180,14 +190,26 @@ func checkHiddenSpec(f *FormField, bad func(string)) {
 	}
 	switch h.Source {
 	case "param":
-		if strings.TrimSpace(h.Param) == "" {
-			bad("Enter the name of the URL parameter")
-		}
+		checkParamName(h.Param, bad)
 	case "page", "referrer", "static":
 	default:
 		bad("Unknown hidden value source")
 	}
-	if utf8.RuneCountInString(h.Param) > maxHiddenSpecRunes || utf8.RuneCountInString(h.Value) > maxHiddenSpecRunes {
+	tooLong := utf8.RuneCountInString(h.Value) > maxHiddenSpecRunes
+	if h.Source != "param" && utf8.RuneCountInString(h.Param) > maxHiddenSpecRunes {
+		tooLong = true
+	}
+	if tooLong {
+		bad("Use at most 100 characters")
+	}
+}
+
+// checkParamName is the rule for a URL parameter name a field reads.
+func checkParamName(p string, bad func(string)) {
+	if strings.TrimSpace(p) == "" {
+		bad("Enter the name of the URL parameter")
+	}
+	if utf8.RuneCountInString(p) > maxHiddenSpecRunes {
 		bad("Use at most 100 characters")
 	}
 }
