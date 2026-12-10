@@ -577,7 +577,7 @@ archive is built entirely from nodes. Taxonomy and author layouts are not wrappe
 cannot be built this way yet; a page entity with a `query` loop covers region-style pages.
 
 **Limits.** No expression language, no nested loops, no bound rich text or component content, and no "menu order" (entities have no such column), no scheduled items, no search-result loops. Attribute filters cover top-level
-attributes only (no OR, at most 3, dates as `YYYY-MM-DD`). The
+attributes only (no OR, at most 3, dates as `YYYY-MM-DD`). An `eq` filter also matches an attribute that holds a list containing the value, and `ne` excludes such entries. The
 canvas shows at most 3 items; only the first carries selection markers. A doc with `b` or `loop` is
 builder-only, so it has no derived `page_sections`. **Rollback:** an older binary cannot parse `b`, `loop` or
 `loopempty`; use them only after the new binary is live. Rollback floor: a binary from before the attribute sort
