@@ -52,6 +52,28 @@ func TestEntryListGolden(t *testing.T) {
 	compareGolden(t, "entry_list-rows", rows)
 }
 
+// variantLoop serves image variants on top of the scripted loopData.
+type variantLoop struct {
+	*loopData
+	vs []ImageVariant
+}
+
+func (d variantLoop) ImageVariants(string) []ImageVariant { return d.vs }
+
+func TestEntryListImageIsResponsive(t *testing.T) {
+	ds := variantLoop{loopData: &loopData{n: 1}, vs: concatVariants(jpgs, webps)}
+	out := renderEntryList(t, ds, map[string]any{"schema": "post"})
+	for _, want := range []string{"<picture>", `type="image/webp"`, ` srcset="/media/a_medium.jpg 300w`, ` sizes="(min-width: 60rem) 24rem`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in\n%s", want, out)
+		}
+	}
+	rows := renderEntryList(t, ds, map[string]any{"schema": "post", "display": "rows"})
+	if !strings.Contains(rows, ` sizes="12rem"`) {
+		t.Fatalf("rows lack their sizes:\n%s", rows)
+	}
+}
+
 func TestEntryListQueryMapping(t *testing.T) {
 	post := func(kv ...any) map[string]any {
 		m := map[string]any{"schema": "post"}
