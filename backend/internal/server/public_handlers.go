@@ -214,6 +214,10 @@ func (s *Server) loadSitemapInputFor(ctx context.Context, baseURL string) (sitem
 	if s.redirectService != nil {
 		redirected = func(path string) bool { return s.redirectService.Peek(ctx, path) != nil }
 	}
+	var gatedMedia func(string) bool
+	if s.mediaAccess != nil {
+		gatedMedia = func(u string) bool { return s.mediaAccess.GatedURL(ctx, u) }
+	}
 	naming := "group"
 	if s.siteConfig != nil {
 		cfg, err := s.siteConfig.Get(ctx)
@@ -245,6 +249,7 @@ func (s *Server) loadSitemapInputFor(ctx context.Context, baseURL string) (sitem
 		NamingUnread: namingUnread,
 		HomepageID:   homepageID,
 		Redirected:   redirected,
+		GatedMedia:   gatedMedia,
 		Snap:         snap,
 		Entries:      entries,
 		BaseURL:      baseURL,
