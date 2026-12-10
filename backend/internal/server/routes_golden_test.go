@@ -94,6 +94,8 @@ func allowedExtraPattern(pattern string, expected map[string]bool) bool {
 		return method == "GET"
 	case "/preview/{token}": // shared draft preview links
 		return method == "GET"
+	case "/-/ff/{token}": // form file links minted by a plugin
+		return method == "GET"
 	case "/-/comments/confirm/{token}", "/-/comments/unsubscribe/{token}": // comment confirmation and unsubscribe links: GET shows a button, POST acts
 		return method == "GET" || method == "POST"
 	case "/-/comments/signin", "/-/comments/signin/{token}": // commenter sign-in: GET shows a form or button, POST acts

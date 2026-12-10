@@ -50,6 +50,7 @@ var inventory = []Island{
 	{Key: "comment-own", Name: "Edit or delete one's own comment", Where: Stays, Routes: []string{
 		"POST /-/comments/edit/{commentID}", "POST /-/comments/delete/{commentID}"}},
 	{Key: "previews", Name: "Draft previews", Where: Stays, Routes: []string{"GET /preview/{token}"}},
+	{Key: "form-file-links", Name: "Form file links", Where: Stays, Routes: []string{"GET /-/ff/{token}"}},
 	{Key: "form-page", Name: "Standalone form page", Where: Stays, Routes: []string{"GET /f/{slug}"}},
 	{Key: "sign-in", Name: "Sign-in", Where: Stays, Routes: []string{
 		"POST /api/v1/auth/login", "POST /api/v1/auth/logout"}},
