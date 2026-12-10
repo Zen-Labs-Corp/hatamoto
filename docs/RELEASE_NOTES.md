@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: content types can point at the site's organisation
+
+- **What.** A content type's JSON Schema can list schema.org properties in `x-schema-org-site-org` (for example `hiringOrganization`). Each one prints in the entry's JSON-LD as a reference to the site's organisation node, unless the entry supplies a value for that property. Saving refuses a name outside the allowed list, more than 8 names, a duplicate or a value that is not an array. The key needs the root `x-schema-org-type`.
+- **Compatibility.** Additive. An older binary ignores the key and prints no reference.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: every row of the analytics lists
 
 - **What.** Analytics > Traffic no longer stops at ten sources, campaigns, landing pages and countries: each list shows ten rows at a time with a pager under it, and its own page number in the address (`spage`, `cpage`, `lpage`, `gpage`), so paging one list keeps the others, the date range and the touch. The **Most fetched pages** lists on Content (`tpage`) and on an agent's page (`ppage`) page the same way. A later page keeps the bar scale of the first, and pager links return to their card.
