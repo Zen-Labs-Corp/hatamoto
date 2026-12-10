@@ -246,8 +246,16 @@ func TestStripLocationPNGTrailingAndTruncated(t *testing.T) {
 	if !bytes.HasSuffix(out, []byte("after IEND")) {
 		t.Error("bytes after IEND lost")
 	}
-	if _, _, err := runStrip(t, in[:len(in)-20], "image/png"); !errors.Is(err, ErrInvalidFile) {
+	// cut inside the image data: copied as is, nothing to strip there
+	cut := in[:len(in)-20]
+	if out, _, err := runStrip(t, cut, "image/png"); err != nil || len(out) != len(cut) {
 		t.Errorf("truncated PNG: err = %v", err)
+	}
+	// cut inside a metadata chunk: the chunk is dropped
+	i := bytes.Index(in, []byte("eXIf"))
+	out, changed, err := runStrip(t, in[:i+4+10], "image/png")
+	if err != nil || !changed || bytes.Contains(out, []byte("eXIf")) {
+		t.Errorf("truncated eXIf: changed=%v err=%v", changed, err)
 	}
 }
 
@@ -394,7 +402,7 @@ func TestStripLocationWebPManyChunks(t *testing.T) {
 	}
 }
 
-// A tiny file that declares a huge metadata chunk is refused without
+// A tiny file that declares a huge metadata chunk is handled without
 // allocating the declared size.
 func TestStripLocationDeclaredLengthNotAllocated(t *testing.T) {
 	png := append([]byte("\x89PNG\r\n\x1a\n"), 0x04, 0x00, 0x00, 0x00, 'i', 'T', 'X', 't')
@@ -404,11 +412,82 @@ func TestStripLocationDeclaredLengthNotAllocated(t *testing.T) {
 		runtime.ReadMemStats(&before)
 		_, _, err := runStrip(t, in, mime)
 		runtime.ReadMemStats(&after)
-		if !errors.Is(err, ErrInvalidFile) {
+		if err != nil {
 			t.Errorf("%s: err = %v", mime, err)
 		}
 		if got := after.TotalAlloc - before.TotalAlloc; got > 8<<20 {
 			t.Errorf("%s: allocated %d bytes for a tiny file", mime, got)
 		}
 	}
+}
+
+// Files image/jpeg and the WebP readers accept must not be refused by the
+// strip: junk between JPEG segments, a file ending before its scan, WebP bytes
+// after the RIFF payload, bytes after EOI/IEND.
+func TestStripLocationLenient(t *testing.T) {
+	photo := jpegPhoto(t, 16, 16)
+	app, lat := withJPEGMeta(t, photo)
+	t.Run("jpeg junk before marker", func(t *testing.T) {
+		in := append(append(append([]byte(nil), app[:2]...), 0x00, 0x00, 0x13), app[2:]...)
+		out := mustStrip(t, in, "image/jpeg")
+		if bytes.Contains(out, lat) || !bytes.Contains(out, []byte{0x00, 0x00, 0x13}) {
+			t.Error("location kept or junk lost")
+		}
+		if _, err := jpeg.Decode(bytes.NewReader(out)); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("jpeg ends before scan", func(t *testing.T) {
+		in := app[:bytes.Index(app, []byte{0xFF, 0xDA})]
+		out := mustStrip(t, in, "image/jpeg")
+		if bytes.Contains(out, lat) {
+			t.Error("location kept")
+		}
+		if _, _, err := runStrip(t, photo[:2], "image/jpeg"); err != nil {
+			t.Errorf("SOI only: %v", err)
+		}
+	})
+	t.Run("jpeg cut inside APP1", func(t *testing.T) {
+		in := app[:bytes.Index(app, []byte(jpegExifPrefix))+12]
+		out, changed, err := runStrip(t, in, "image/jpeg")
+		if err != nil || !changed || bytes.Contains(out, []byte("Exif")) {
+			t.Errorf("changed=%v err=%v", changed, err)
+		}
+	})
+	t.Run("jpeg after EOI kept", func(t *testing.T) {
+		in := append(append([]byte(nil), app...), "tail"...)
+		if out := mustStrip(t, in, "image/jpeg"); !bytes.HasSuffix(out, append(photo[len(photo)-2:], "tail"...)) {
+			t.Error("tail lost")
+		}
+	})
+	t.Run("png short trailing bytes", func(t *testing.T) {
+		in, lat := pngWithMeta(t, false)
+		in = append(in[:len(in)-12], "x"...) // no IEND, then 1 stray byte
+		if out, _, err := runStrip(t, in, "image/png"); err != nil || !bytes.HasSuffix(out, []byte("x")) || bytes.Contains(out, lat) {
+			t.Errorf("err=%v", err)
+		}
+	})
+	t.Run("webp bytes after RIFF", func(t *testing.T) {
+		in, image, lat := webpWithMeta(t)
+		tail := []byte("trailing bytes after the riff payload")
+		in = append(in, tail...)
+		out := mustStrip(t, in, "image/webp")
+		if !bytes.HasSuffix(out, tail) || bytes.Contains(out, lat) || !bytes.Contains(out, image) {
+			t.Fatal("tail lost, location kept or image changed")
+		}
+		if got := int(binary.LittleEndian.Uint32(out[4:])); got != len(out)-8-len(tail) {
+			t.Errorf("RIFF size %d, want %d", got, len(out)-8-len(tail))
+		}
+		if _, err := webp.DecodeConfig(bytes.NewReader(out)); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("webp short trailing bytes", func(t *testing.T) {
+		in, _, _ := webpWithMeta(t)
+		binary.LittleEndian.PutUint32(in[4:], 0) // unusable size: walk to the end
+		in = append(in, "abc"...)
+		if out, _, err := runStrip(t, in, "image/webp"); err != nil || !bytes.HasSuffix(out, []byte("abc")) {
+			t.Errorf("err=%v", err)
+		}
+	})
 }

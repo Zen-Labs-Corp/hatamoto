@@ -62,6 +62,10 @@ func (s *Server) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "unsupported file type, or the file extension does not match its content")
 			return
 		}
+		if errors.Is(err, media.ErrInvalidFile) {
+			writeError(w, http.StatusBadRequest, "the file is not a valid image")
+			return
+		}
 		if errors.Is(err, media.ErrFileTooLarge) {
 			writeError(w, http.StatusRequestEntityTooLarge, "file too large")
 			return

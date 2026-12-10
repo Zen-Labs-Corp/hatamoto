@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"hash/crc32"
 	"io"
+	"math"
 	"os"
 )
 
@@ -104,18 +105,29 @@ func stripJPEG(out *outWriter, in *bufio.Reader) (bool, error) {
 	}
 	out.Write(soi[:])
 	changed := false
+	// The walk is as tolerant as image/jpeg: bytes between segments that are
+	// not a marker are skipped (copied unchanged) and a file that ends at a
+	// segment boundary before its scan is accepted. A segment cut short is
+	// the only place metadata could hide, so a cut-short APP1 is dropped.
 	for {
 		b, err := in.ReadByte()
-		if err != nil {
-			return false, short(err)
+		if err == io.EOF {
+			return changed, nil
 		}
-		if b != 0xFF {
-			return false, badFile("bad JPEG marker")
+		if err != nil {
+			return false, err
+		}
+		if b != 0xFF { // junk between segments
+			out.Write([]byte{b})
+			continue
 		}
 		m := byte(0xFF)
 		for m == 0xFF { // fill bytes
-			if m, err = in.ReadByte(); err != nil {
-				return false, short(err)
+			if m, err = in.ReadByte(); err == io.EOF {
+				out.Write([]byte{0xFF})
+				return changed, nil
+			} else if err != nil {
+				return false, err
 			}
 		}
 		if m == 0x01 || (m >= 0xD0 && m <= 0xD8) {
@@ -128,16 +140,29 @@ func stripJPEG(out *outWriter, in *bufio.Reader) (bool, error) {
 			return changed, err
 		}
 		var lenBuf [2]byte
-		if _, err := io.ReadFull(in, lenBuf[:]); err != nil {
-			return false, short(err)
+		if n, err := io.ReadFull(in, lenBuf[:]); err != nil {
+			if !errors.Is(err, io.ErrUnexpectedEOF) && err != io.EOF {
+				return false, err
+			}
+			out.Write(append([]byte{0xFF, m}, lenBuf[:n]...))
+			return changed, nil
 		}
 		segLen := int(binary.BigEndian.Uint16(lenBuf[:]))
 		if segLen < 2 {
 			return false, badFile("bad JPEG segment length")
 		}
 		payload := make([]byte, segLen-2)
-		if _, err := io.ReadFull(in, payload); err != nil {
-			return false, short(err)
+		if n, err := io.ReadFull(in, payload); err != nil {
+			if !errors.Is(err, io.ErrUnexpectedEOF) && err != io.EOF {
+				return false, err
+			}
+			if m == 0xE1 { // cut-short APP1: do not store what we cannot check
+				return true, nil
+			}
+			out.Write([]byte{0xFF, m})
+			out.Write(lenBuf[:])
+			out.Write(payload[:n])
+			return changed, nil
 		}
 		drop := false
 		if m == 0xE1 {
@@ -191,8 +216,12 @@ func stripPNG(out *outWriter, in *bufio.Reader) (bool, error) {
 		if err == io.EOF && n == 0 {
 			return changed, nil
 		}
+		if errors.Is(err, io.ErrUnexpectedEOF) { // trailing bytes, too short for a chunk
+			out.Write(hdr[:n])
+			return changed, nil
+		}
 		if err != nil {
-			return false, short(err)
+			return false, err
 		}
 		length := binary.BigEndian.Uint32(hdr[:4])
 		typ := string(hdr[4:8])
@@ -202,7 +231,10 @@ func stripPNG(out *outWriter, in *bufio.Reader) (bool, error) {
 			}
 			out.Write(hdr)
 			if _, err := io.CopyN(out, in, int64(length)+4); err != nil {
-				return false, short(err)
+				if err == io.EOF { // cut-short chunk that holds no metadata
+					return changed, nil
+				}
+				return false, err
 			}
 			if typ == "IEND" {
 				_, err := io.Copy(out, in)
@@ -214,6 +246,9 @@ func stripPNG(out *outWriter, in *bufio.Reader) (bool, error) {
 			return false, badFile("PNG metadata chunk too large")
 		}
 		body, err := readN(in, int64(length)+4) // data + crc
+		if errors.Is(err, ErrInvalidFile) {     // cut-short metadata chunk: drop it
+			return true, nil
+		}
 		if err != nil {
 			return false, err
 		}
@@ -291,6 +326,14 @@ func stripWebP(out *outWriter, in *bufio.Reader, dst io.WriteSeeker) (bool, erro
 		return false, badFile("not a WebP")
 	}
 	out.Write(hdr)
+	// Chunks are walked up to the declared RIFF size; whatever follows is
+	// copied unchanged and left out of the rewritten size. An unusable
+	// declared size walks to the end of the input.
+	riffEnd := int64(8) + int64(binary.LittleEndian.Uint32(hdr[4:8]))
+	if riffEnd < 12 {
+		riffEnd = math.MaxInt64
+	}
+	pos, riffOut := int64(12), int64(-1)
 	changed := false
 	vp8xFlagsAt := int64(-1)
 	var vp8xFlags byte
@@ -299,30 +342,50 @@ func stripWebP(out *outWriter, in *bufio.Reader, dst io.WriteSeeker) (bool, erro
 	// Every iteration consumes at least 8 input bytes, so the loop is bounded
 	// by the (already size-capped) input; a chunk-count cap would end the walk
 	// early and either skip stripping or truncate the file.
+walk:
 	for {
+		if pos >= riffEnd {
+			riffOut = out.n
+			if _, err := io.Copy(out, in); err != nil {
+				return false, err
+			}
+			break
+		}
 		n, err := io.ReadFull(in, ch)
 		if err == io.EOF && n == 0 {
 			break
 		}
+		if errors.Is(err, io.ErrUnexpectedEOF) { // trailing bytes, too short for a chunk
+			out.Write(ch[:n])
+			break
+		}
 		if err != nil {
-			return false, short(err)
+			return false, err
 		}
 		fourcc := string(ch[:4])
 		size := int64(binary.LittleEndian.Uint32(ch[4:8]))
 		pad := size & 1
+		pos += 8 + size + pad
 		switch fourcc {
 		case "VP8X", "EXIF", "XMP ":
 			if size > maxMetaChunk {
 				return false, badFile("WebP metadata chunk too large")
 			}
 			data, err := readN(in, size)
+			if errors.Is(err, ErrInvalidFile) { // cut-short metadata chunk: drop it
+				changed = true
+				exifDropped = exifDropped || fourcc == "EXIF"
+				break walk
+			}
 			if err != nil {
 				return false, err
 			}
 			var padByte byte
 			if pad == 1 {
-				if padByte, err = in.ReadByte(); err != nil {
-					return false, short(err)
+				if padByte, err = in.ReadByte(); err == io.EOF { // missing final pad
+					pad = 0
+				} else if err != nil {
+					return false, err
 				}
 			}
 			switch fourcc {
@@ -349,7 +412,10 @@ func stripWebP(out *outWriter, in *bufio.Reader, dst io.WriteSeeker) (bool, erro
 		default:
 			out.Write(ch)
 			if _, err := io.CopyN(out, in, size); err != nil {
-				return false, short(err)
+				if err == io.EOF { // cut-short chunk that holds no metadata
+					break walk
+				}
+				return false, err
 			}
 			if pad == 1 { // tolerate a missing final pad byte
 				if b, err := in.ReadByte(); err == nil {
@@ -357,6 +423,9 @@ func stripWebP(out *outWriter, in *bufio.Reader, dst io.WriteSeeker) (bool, erro
 				}
 			}
 		}
+	}
+	if riffOut < 0 {
+		riffOut = out.n
 	}
 	if err := out.bw.Flush(); err != nil {
 		return false, err
@@ -373,7 +442,7 @@ func stripWebP(out *outWriter, in *bufio.Reader, dst io.WriteSeeker) (bool, erro
 		return false, err
 	}
 	var size [4]byte
-	binary.LittleEndian.PutUint32(size[:], uint32(out.n-8))
+	binary.LittleEndian.PutUint32(size[:], uint32(riffOut-8))
 	if _, err := dst.Write(size[:]); err != nil {
 		return false, err
 	}
