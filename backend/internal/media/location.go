@@ -55,6 +55,20 @@ func short(err error) error {
 	return err
 }
 
+// readN reads exactly n bytes, growing the buffer with the bytes that really
+// arrive: a declared length must not decide the allocation.
+func readN(in io.Reader, n int64) ([]byte, error) {
+	var buf bytes.Buffer
+	got, err := buf.ReadFrom(io.LimitReader(in, n))
+	if err != nil {
+		return nil, err
+	}
+	if got < n {
+		return nil, badFile("truncated")
+	}
+	return buf.Bytes(), nil
+}
+
 // stripLocation copies src to dst with GPS (EXIF) and XMP location removed,
 // every other byte unchanged. dst must be seekable (WebP RIFF size fix-up).
 // A structure it cannot walk returns ErrInvalidFile (wrapped).
@@ -199,19 +213,18 @@ func stripPNG(out *outWriter, in *bufio.Reader) (bool, error) {
 		if length > maxMetaChunk {
 			return false, badFile("PNG metadata chunk too large")
 		}
-		body := make([]byte, 4+int(length)+4) // type + data + crc
-		copy(body, hdr[4:8])
-		if _, err := io.ReadFull(in, body[4:]); err != nil {
-			return false, short(err)
+		body, err := readN(in, int64(length)+4) // data + crc
+		if err != nil {
+			return false, err
 		}
-		data := body[4 : 4+length]
+		data := body[:length]
 		newData, c, drop := pngMetaChunk(typ, data)
 		changed = changed || c || drop
 		if drop {
 			continue
 		}
 		if !c {
-			out.Write(hdr[:4])
+			out.Write(hdr)
 			out.Write(body)
 			continue
 		}
@@ -302,9 +315,9 @@ func stripWebP(out *outWriter, in *bufio.Reader, dst io.WriteSeeker) (bool, erro
 			if size > maxMetaChunk {
 				return false, badFile("WebP metadata chunk too large")
 			}
-			data := make([]byte, size)
-			if _, err := io.ReadFull(in, data); err != nil {
-				return false, short(err)
+			data, err := readN(in, size)
+			if err != nil {
+				return false, err
 			}
 			var padByte byte
 			if pad == 1 {

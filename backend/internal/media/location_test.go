@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -390,5 +391,24 @@ func TestStripLocationWebPManyChunks(t *testing.T) {
 	}
 	if int(binary.LittleEndian.Uint32(out[4:])) != len(out)-8 {
 		t.Error("RIFF size wrong")
+	}
+}
+
+// A tiny file that declares a huge metadata chunk is refused without
+// allocating the declared size.
+func TestStripLocationDeclaredLengthNotAllocated(t *testing.T) {
+	png := append([]byte("\x89PNG\r\n\x1a\n"), 0x04, 0x00, 0x00, 0x00, 'i', 'T', 'X', 't')
+	webp := append([]byte("RIFF\x00\x00\x00\x00WEBP"), 'E', 'X', 'I', 'F', 0x00, 0x00, 0x00, 0x04)
+	for mime, in := range map[string][]byte{"image/png": png, "image/webp": webp} {
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		_, _, err := runStrip(t, in, mime)
+		runtime.ReadMemStats(&after)
+		if !errors.Is(err, ErrInvalidFile) {
+			t.Errorf("%s: err = %v", mime, err)
+		}
+		if got := after.TotalAlloc - before.TotalAlloc; got > 8<<20 {
+			t.Errorf("%s: allocated %d bytes for a tiny file", mime, got)
+		}
 	}
 }
