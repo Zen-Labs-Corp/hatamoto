@@ -1027,9 +1027,8 @@ type importReportData struct {
 	SiteMode    string
 	SEO         *seoReportView
 	Comments    *commentsReportView
-	// Extra are the custom field and form cards, ExtraHeadline the one-line outcome of the run.
-	Extra         []extraSectionView
-	ExtraHeadline string
+	// Extra are the custom field and form cards.
+	Extra []extraSectionView
 	// Design is the card of the old site's look; LookURL opens the Pick your look step
 	// and is set only for a finished run that found a design.
 	Design    *extraSectionView
@@ -1203,13 +1202,16 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		if secs := wpimport.ReportSections(res); secs != nil {
 			d.Extra = a.newExtraSections(secs)
-			// A card with a table opens with its own summary, so the run headline goes on the first card without one.
+			// A card with a table opens with its own summary, so the run headline goes on the first card
+			// without one, or after the summary of the first card when every card has a table.
+			at := 0
 			for i := range d.Extra {
 				if d.Extra[i].Table == nil {
-					d.Extra[i].Headline = wpimport.Headline(res)
+					at = i
 					break
 				}
 			}
+			d.Extra[at].Headline = wpimport.Headline(res)
 		}
 		if sec := wpimport.DesignSection(res); sec != nil {
 			d.Design = &a.newExtraSections([]wpimport.ReportSection{*sec})[0]

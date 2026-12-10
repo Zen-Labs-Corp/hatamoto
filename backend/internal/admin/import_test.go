@@ -281,9 +281,17 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 			t.Errorf("%s a11y: %s", p.name, strings.Join(issues, "; "))
 		}
 		if p.name == "report-menus" {
-			card := body[strings.Index(body, `id="import-extra-0"`):]
-			if first := card[strings.Index(card, "<p"):]; !strings.HasPrefix(first, "<p>3 menus imported, 2 placed in a theme location.</p>") {
-				t.Errorf("the Menus card does not open with its headline: %.200s", first)
+			start := strings.Index(body, `id="import-extra-0"`)
+			if start < 0 {
+				t.Fatalf("no Menus card in the report: %.300s", body)
+			}
+			card := body[start:]
+			first := strings.Index(card, "<p")
+			if first < 0 || !strings.HasPrefix(card[first:], "<p>3 menus imported, 2 placed in a theme location.</p>") {
+				t.Errorf("the Menus card does not open with its summary: %.200s", card)
+			}
+			if !strings.Contains(card, `<p class="hm-muted">This run: `) {
+				t.Errorf("a run whose only card has a table lost the run headline: %.400s", card)
 			}
 		}
 	}
