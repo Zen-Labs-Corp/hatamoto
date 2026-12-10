@@ -43,6 +43,16 @@ func (a *Admin) decodeComponent(ctx context.Context, def ThemeSection, form url.
 			}
 		}
 	}
+	if def.Type == entryListType {
+		if msg := a.entryListOrderErr(ctx, content); msg != "" {
+			if errs == nil {
+				errs = schemaform.Errors{}
+			}
+			if _, dup := errs["order"]; !dup {
+				errs["order"] = []string{msg}
+			}
+		}
+	}
 	if len(errs) == 0 {
 		errs = nil
 	}

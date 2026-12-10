@@ -57,3 +57,27 @@ func (a *Admin) componentChoices(ctx context.Context, def ThemeSection, content 
 	}
 	return choices
 }
+
+// entryListOrderErr is the refusal of order "menu_order" for a content type
+// that cannot be reordered (unknown, unset, or a built-in block or theme
+// part). "" when the order is fine or the types cannot be listed (render then
+// falls back to newest).
+func (a *Admin) entryListOrderErr(ctx context.Context, content map[string]any) string {
+	if o, _ := content["order"].(string); o != "menu_order" {
+		return ""
+	}
+	if a.deps.Content.Entities == nil {
+		return ""
+	}
+	list, err := a.deps.Content.Entities.ListSchemas(ctx)
+	if err != nil {
+		return ""
+	}
+	slug, _ := content["schema"].(string)
+	for _, sc := range list {
+		if sc.Slug == slug && !entity.IsReuseSchema(sc) {
+			return ""
+		}
+	}
+	return "Menu order needs a content type that can be reordered. Choose a content type or another order."
+}

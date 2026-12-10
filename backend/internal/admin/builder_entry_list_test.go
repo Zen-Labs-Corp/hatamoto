@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"hatamoto.dev/core/internal/builder"
 )
 
 const entryListTestSchema = `{"type":"object","properties":{
@@ -105,5 +107,64 @@ func TestEntryListChoicesOnlyForEntryList(t *testing.T) {
 	}
 	if got := r.a.componentChoices(t.Context(), ThemeSection{Type: "hero"}, nil); got != nil {
 		t.Errorf("hero choices = %v", got)
+	}
+}
+
+func (r *builderRenderRig) entryListDecode(t *testing.T, fields map[string]string) componentOut {
+	t.Helper()
+	form := url.Values{"type": {entryListType}, "node": {"e1"}, "mode": {"decode"}, "prev": {"{}"}}
+	for k, v := range fields {
+		form.Set("n.e1.c."+k, v)
+	}
+	code, out := r.component(t, form)
+	if code != 200 {
+		t.Fatalf("decode: %d", code)
+	}
+	return out
+}
+
+func TestEntryListMenuOrderRefused(t *testing.T) {
+	t.Parallel()
+	r := newEntryListRig(t)
+
+	if out := r.entryListDecode(t, map[string]string{"schema": "post", "order": "menu_order"}); len(out.Errors) > 0 {
+		t.Errorf("normal type refused: %+v", out.Errors)
+	}
+	for _, schema := range []string{"block", "gone", ""} {
+		out := r.entryListDecode(t, map[string]string{"schema": schema, "order": "menu_order"})
+		if len(out.Errors["order"]) != 1 || !strings.Contains(out.Errors["order"][0], "Menu order needs") {
+			t.Errorf("schema %q: errors %+v", schema, out.Errors)
+		}
+		if !strings.Contains(out.HTML, "hm-field__error") {
+			t.Errorf("schema %q: error not rendered: %s", schema, out.HTML)
+		}
+	}
+	if out := r.entryListDecode(t, map[string]string{"schema": "gone", "order": "newest"}); len(out.Errors) > 0 {
+		t.Errorf("newest refused: %+v", out.Errors)
+	}
+}
+
+func TestEntryListMenuOrderStructuralPostSkipsCheck(t *testing.T) {
+	t.Parallel()
+	r := newEntryListRig(t)
+	form := url.Values{"type": {entryListType}, "node": {"e1"}, "mode": {"decode"}, "prev": {"{}"},
+		"n.e1.c.schema": {"block"}, "n.e1.c.order": {"menu_order"}, "_add.n.e1.c.items": {"1"}}
+	_, out := r.component(t, form)
+	if !out.Structural || len(out.Errors["order"]) > 0 {
+		t.Errorf("structural post: %+v", out)
+	}
+}
+
+func TestEntryListMenuOrderOutlineErrors(t *testing.T) {
+	t.Parallel()
+	r := newEntryListRig(t)
+	doc, err := builder.Parse([]byte(`{"v":2,"nodes":[{"id":"e1","t":"component","p":{"type":"entry_list","content":{}}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := url.Values{"n.e1.c.schema": {"block"}, "n.e1.c.order": {"menu_order"}}
+	st := r.a.applyOutlineValues(t.Context(), doc, form)
+	if len(st.formErrs["e1"]["order"]) != 1 {
+		t.Errorf("outline errors: %+v", st.formErrs)
 	}
 }
