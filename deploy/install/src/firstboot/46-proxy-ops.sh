@@ -84,6 +84,8 @@ fb_proxy_selfsigned() {
   if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
     if ! fb_rename_exchange "$pxs_base/.$1@link" "$pxs_link"; then
       rm -f "$pxs_base/.$1@link"
+      # Not atomic as a pair: between the two renames a reader sees the new key with the old chain
+      # (or the reverse); proxies read both at reload, which comes after this loop.
       for pxs_f in privkey.pem fullchain.pem; do
         cp "$pxs_base/$pxs_ver/$pxs_f" "$pxs_link/.$pxs_f.new"
         mv -f "$pxs_link/.$pxs_f.new" "$pxs_link/$pxs_f"

@@ -423,6 +423,21 @@ exec "$realpy" "\$@"
 F
 chmod +x "$mvbin"/*
 
+# The exchange primitives for real, with no stand-in: the plain PATH uses whichever of exch,
+# mv --exchange or python3 this host has; the second run leaves python3 only. A host or filesystem
+# without RENAME_EXCHANGE gives no swap, which is a skip, not a failure.
+xdir="$tmp/xchg"
+for xmode in "plain:" "python3 only:PATH=$mvbin:$bin:$PATH FAKE_NO_EXCH=1 MV_NO_EXCHANGE=1"; do
+  rm -rf "$xdir"; mkdir -p "$xdir/folder" "$xdir/target"; echo f > "$xdir/folder/id"; echo t > "$xdir/target/id"; ln -s target "$xdir/link"
+  # shellcheck disable=SC2086,SC2016 # the mode holds env assignments; the script expands in the child shell
+  if envrun "$tmp" HATAMOTO_INSTALL_SOURCE_ONLY=1 ${xmode#*:} sh -c '. "$1"; fb_rename_exchange "$2" "$3"' _ "$fb" "$xdir/folder" "$xdir/link" >/dev/null 2>&1; then
+    { [ -L "$xdir/folder" ] && [ -d "$xdir/link" ] && [ ! -L "$xdir/link" ] && [ "$(cat "$xdir/folder/id")" = t ] && [ "$(cat "$xdir/link/id")" = f ]; } || fail "fb_rename_exchange (${xmode%%:*}) returned 0 but the names were not swapped"
+    pass "fb_rename_exchange (${xmode%%:*}) swaps a folder and a link"
+  else
+    echo "skip: fb_rename_exchange (${xmode%%:*}): no tool here can swap two names in one rename"
+  fi
+done
+
 oldhost=203-0-113-7.sslip.io
 pxsite() { case "$1" in nginx) echo "$2/etc/nginx/sites-available/hatamoto" ;; apache) echo "$2/etc/apache2/sites-available/hatamoto.conf" ;; esac; }
 pxsvc() { case "$1" in nginx) echo nginx ;; apache) echo apache2 ;; esac; }
