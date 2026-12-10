@@ -2,6 +2,7 @@ package admin
 
 import (
 	"encoding/json/jsontext"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 	"strings"
 	"testing"
@@ -113,5 +114,48 @@ func TestSchemaSettingsFormLocaleNeutralBuiltinReadOnly(t *testing.T) {
 	}
 	if tag := body[strings.LastIndex(body[:i], "<input"):]; !strings.Contains(tag[:strings.Index(tag, ">")], "checked") {
 		t.Errorf("the switch does not reflect the stored setting")
+	}
+}
+
+func TestSchemaSettingsFormFeedRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	base := jsontext.Value(`{"x_custom":1}`)
+	raw, errs := schemaSettingsForm{ArchivePath: "/changelog", Feed: true}.settingsJSON(base)
+	if len(errs) != 0 {
+		t.Fatalf("errors: %v", errs)
+	}
+	var m map[string]any
+	if err := jsonx.Unmarshal(raw, &m); err != nil || m["feed"] != true || m["x_custom"] != float64(1) {
+		t.Fatalf("settings = %s (%v)", raw, err)
+	}
+	if !settingsFormFrom(raw).Feed {
+		t.Errorf("form does not read the checkbox back")
+	}
+	raw, errs = schemaSettingsForm{ArchivePath: "/changelog"}.settingsJSON(raw)
+	if len(errs) != 0 {
+		t.Fatalf("errors: %v", errs)
+	}
+	m = nil
+	_ = jsonx.Unmarshal(raw, &m)
+	if _, has := m["feed"]; has || m["x_custom"] != float64(1) {
+		t.Errorf("settings after uncheck = %s", raw)
+	}
+}
+
+func TestSchemaSettingsFormFeedNeedsArchive(t *testing.T) {
+	t.Parallel()
+
+	_, errs := schemaSettingsForm{Feed: true}.settingsJSON(jsontext.Value(`{}`))
+	if errs["feed"] == "" || errs["url_pattern"] != "" {
+		t.Fatalf("errors = %v", errs)
+	}
+}
+
+func TestSettingsFormKeyFeed(t *testing.T) {
+	t.Parallel()
+
+	if got := settingsFormKey(&entity.SettingsError{Field: "feed"}); got != "feed" {
+		t.Fatalf("key = %q", got)
 	}
 }

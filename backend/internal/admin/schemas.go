@@ -537,7 +537,15 @@ type schemaSettingsForm struct {
 	URLPattern, ArchivePath, SitemapGroup, Aliases, ArchiveTitle, ArchiveCrumbLabel, ArchiveDescription, SchemaOrgType, Editor string
 	// Structured data: attribute names, the term set address and the two node switches ("", "on", "off").
 	ModifiedFrom, AuthorFrom, TermSetURL, EmitWebPage, EmitBreadcrumb string
-	SectionPages, LocaleNeutral                                       bool
+	SectionPages, LocaleNeutral, Feed                                 bool
+}
+
+// FeedHelp is the feed checkbox hint: the two addresses of the stored archive.
+func (s schemaSettingsForm) FeedHelp() string {
+	if a := strings.TrimRight(strings.TrimSpace(s.ArchivePath), "/"); a != "" {
+		return "Served at " + a + "/feed.xml and " + a + "/atom.xml."
+	}
+	return "Needs an archive address. Served at <archive address>/feed.xml and /atom.xml."
 }
 
 func settingsFormFrom(raw jsontext.Value) schemaSettingsForm {
@@ -548,7 +556,7 @@ func settingsFormFrom(raw jsontext.Value) schemaSettingsForm {
 		ArchiveTitle: st.ArchiveTitle, ArchiveCrumbLabel: st.ArchiveCrumbLabel, ArchiveDescription: st.ArchiveDescription, SchemaOrgType: st.SchemaOrgType, Editor: string(st.Editor),
 		ModifiedFrom: string(st.ModifiedFrom), AuthorFrom: string(st.AuthorFrom), TermSetURL: string(st.TermSetURL),
 		EmitWebPage: string(st.EmitWebPage), EmitBreadcrumb: string(st.EmitBreadcrumb),
-		SectionPages: st.SectionPages, LocaleNeutral: st.IsLocaleNeutral(),
+		SectionPages: st.SectionPages, LocaleNeutral: st.IsLocaleNeutral(), Feed: bool(st.Feed),
 	}
 	return f
 }
@@ -561,6 +569,7 @@ func settingsFormFromPost(r *http.Request) schemaSettingsForm {
 		ModifiedFrom: g("modified_from"), AuthorFrom: g("author_from"), TermSetURL: g("term_set_url"),
 		EmitWebPage: g("emit_webpage"), EmitBreadcrumb: g("emit_breadcrumb"),
 		SectionPages: r.PostFormValue("section_pages") == "true", LocaleNeutral: r.PostFormValue("locale_neutral") == "true",
+		Feed: r.PostFormValue("feed") == "true",
 	}
 }
 
@@ -616,6 +625,11 @@ func (s schemaSettingsForm) settingsJSON(base jsontext.Value) (jsontext.Value, m
 	} else {
 		delete(m, "locale_neutral")
 	}
+	if s.Feed {
+		m["feed"] = jsontext.Value("true")
+	} else {
+		delete(m, "feed")
+	}
 	if s.URLPattern != "" {
 		if _, err := urlpattern.Parse(s.URLPattern); err != nil {
 			errs["url_pattern"] = patternMessage(err)
@@ -646,7 +660,7 @@ func settingsFormKey(err error) string {
 	var se *entity.SettingsError
 	if errors.As(err, &se) {
 		switch se.Field {
-		case "archive_title", "archive_crumb_label", "archive_description", "archive_path", "aliases", "schema_org_type", "editor",
+		case "archive_title", "archive_crumb_label", "archive_description", "archive_path", "aliases", "schema_org_type", "editor", "feed",
 			"modified_from", "author_from", "term_set_url", "emit_webpage", "emit_breadcrumb":
 			return se.Field
 		}
@@ -836,7 +850,7 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 			f.RefNames[s.Slug] = s.Name
 		}
 	}
-	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"url_pattern", "Address pattern"}, {"archive_path", "Archive address"}, {"aliases", "Other slugs"}, {"schema_org_type", "Structured data type"}, {"modified_from", "Modified from"}, {"author_from", "Author from"}, {"term_set_url", "Term set URL"}, {"emit_webpage", "WebPage node"}, {"emit_breadcrumb", "BreadcrumbList node"}, {"editor", "Editor"}, {"archive_title", "Archive title"}, {"archive_crumb_label", "Breadcrumb label"}, {"archive_description", "Archive description"}, {"schema_json", "JSON schema"}} {
+	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"url_pattern", "Address pattern"}, {"archive_path", "Archive address"}, {"feed", "Feed"}, {"aliases", "Other slugs"}, {"schema_org_type", "Structured data type"}, {"modified_from", "Modified from"}, {"author_from", "Author from"}, {"term_set_url", "Term set URL"}, {"emit_webpage", "WebPage node"}, {"emit_breadcrumb", "BreadcrumbList node"}, {"editor", "Editor"}, {"archive_title", "Archive title"}, {"archive_crumb_label", "Breadcrumb label"}, {"archive_description", "Archive description"}, {"schema_json", "JSON schema"}} {
 		if m := f.Errors[k.id]; m != "" {
 			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
 		}
