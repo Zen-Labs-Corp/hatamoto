@@ -66,6 +66,9 @@ type SchemaURLSettings struct {
 	// (und) when the create call names none. Anything but JSON true reads as
 	// false (checked on write only).
 	LocaleNeutral LocaleNeutralSetting `json:"locale_neutral,omitzero"`
+	// Feed publishes <archive_path>/feed.xml and atom.xml for the type. Anything
+	// but JSON true reads as false (checked on write only); it needs archive_path.
+	Feed FeedSetting `json:"feed,omitzero"`
 	// ArchiveLimit > 0 makes the archive page list that many entries with no
 	// pagination (0..MaxArchiveLimit, checked on write; anything invalid reads as 0).
 	ArchiveLimit ArchiveLimitSetting `json:"archive_limit,omitempty"`
@@ -139,6 +142,19 @@ func (l *LocaleNeutralSetting) UnmarshalJSON(b []byte) error {
 	*l = string(bytes.TrimSpace(b)) == "true"
 	return nil
 }
+
+// FeedSetting is settings.feed as stored. It decodes leniently like
+// LocaleNeutralSetting, so a bad stored value never resets URL routing.
+type FeedSetting bool
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (f *FeedSetting) UnmarshalJSON(b []byte) error {
+	*f = string(bytes.TrimSpace(b)) == "true"
+	return nil
+}
+
+// FeedOn reports a type feed: feed true and a stored archive_path.
+func (st SchemaURLSettings) FeedOn() bool { return bool(st.Feed) && st.ArchivePath != "" }
 
 // IsLocaleNeutral reports whether new entries default to the shared locale.
 func (st SchemaURLSettings) IsLocaleNeutral() bool { return bool(st.LocaleNeutral) }
@@ -308,6 +324,15 @@ func ValidateSchemaSettingsForWrite(raw jsontext.Value) error {
 	if v, ok := obj["locale_neutral"]; ok {
 		if b := string(bytes.TrimSpace(v)); b != "true" && b != "false" {
 			return settingsErr("locale_neutral", "settings.locale_neutral must be true or false")
+		}
+	}
+	if v, ok := obj["feed"]; ok {
+		b := string(bytes.TrimSpace(v))
+		if b != "true" && b != "false" {
+			return settingsErr("feed", "settings.feed must be true or false")
+		}
+		if b == "true" && st.ArchivePath == "" {
+			return settingsErr("feed", "settings.feed requires settings.archive_path")
 		}
 	}
 	if v, ok := obj["archive_limit"]; ok {
