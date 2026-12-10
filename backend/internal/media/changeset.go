@@ -175,6 +175,16 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 			return nil, err
 		}
 		body = bytes.NewReader(clean)
+	} else if isPublic(&Media{Folder: op.Folder}) && canStripLocation(mimeType) {
+		// Staged bytes are not public yet; the published original must not
+		// carry location tags, as after Upload and Replace.
+		maxBytes := int64(s.config.MaxSizeMB) * 1024 * 1024
+		f, done, err := s.stripBody(br, mimeType, maxBytes, maxBytes)
+		if err != nil {
+			return nil, err
+		}
+		defer done()
+		body = f
 	}
 
 	name := s.generateFilename(ext)

@@ -6,7 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"io"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func assertNoLocation(t *testing.T, stored, lat []byte) {
@@ -119,4 +122,48 @@ func TestS3UploadStripsLocation(t *testing.T) {
 
 func TestUploadPrivateKeepsLocation(t *testing.T) {
 	t.Skip("needs private-media: isPublic is true for every file until private folders exist; follow-up: assert a private file keeps its GPS IFD")
+}
+
+// stageAttachStripped stages a GPS jpeg, attaches it and returns the stored
+// original with the bytes that were staged.
+func stageAttachStripped(t *testing.T, svc *Service) (m *Media, stored, in, lat []byte) {
+	t.Helper()
+	ctx := context.Background()
+	in, lat = withJPEGMeta(t, jpegPhoto(t, 64, 48))
+	key, err := svc.StageBlob(ctx, uuid.New(), bytes.NewReader(in), "photo.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err = svc.prepareAttach(ctx, MediaOp{StagedKey: key, Filename: "photo.jpg", Origin: "plug"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rc, err := svc.store.Get(ctx, m.StoragePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rc.Close()
+	stored, _ = io.ReadAll(rc)
+	return m, stored, in, lat
+}
+
+func TestAttachStagedStripsLocation(t *testing.T) {
+	svc := newTestService(t, Config{MaxPixels: defaultMaxPixels})
+	m, stored, in, lat := stageAttachStripped(t, svc)
+	assertNoLocation(t, stored, lat)
+	if !bytes.Equal(fromSOS(stored), fromSOS(in)) {
+		t.Error("scan data changed")
+	}
+	if m.FileSize != int64(len(stored)) {
+		t.Errorf("FileSize %d, stored %d", m.FileSize, len(stored))
+	}
+}
+
+func TestS3AttachStagedStripsLocation(t *testing.T) {
+	e := newS3Env(t)
+	m, stored, _, lat := stageAttachStripped(t, e.svc)
+	assertNoLocation(t, stored, lat)
+	if m.FileSize != int64(len(stored)) {
+		t.Errorf("FileSize %d, stored %d", m.FileSize, len(stored))
+	}
 }
