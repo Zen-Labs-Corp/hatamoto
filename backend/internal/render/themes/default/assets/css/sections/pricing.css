@@ -21,3 +21,18 @@
   .hm-pricing--table .hm-pricing__price, .hm-pricing--table .hm-pricing__features { margin: 0; }
   .hm-pricing--table .hm-pricing__badge { grid-column: 1 / -1; }
 }
+.hm-pricing__periods { display: inline-flex; gap: 0.25rem; margin: 0 0 2rem; padding: 0.25rem; border: 1px solid var(--ht-line); border-radius: 999px; }
+.hm-pricing__period-label { padding: 0.4rem 1rem; border-radius: 999px; cursor: pointer; }
+.hm-pricing__period-input:checked + .hm-pricing__period-label { background: var(--hm-text); color: var(--hm-bg); }
+.hm-pricing__period-input:focus-visible + .hm-pricing__period-label { outline: 2px solid var(--hm-focus); outline-offset: 2px; }
+.hm-pricing__saving { font-size: 0.75rem; font-weight: 600; }
+.hm-pricing__price--p2, .hm-pricing__price--p3 { display: none; }
+.hm-pricing:has(.hm-pricing__period-input--2:checked) .hm-pricing__price--p1, .hm-pricing:has(.hm-pricing__period-input--3:checked) .hm-pricing__price--p1 { display: none; }
+.hm-pricing:has(.hm-pricing__period-input--2:checked) .hm-pricing__price--p2, .hm-pricing:has(.hm-pricing__period-input--3:checked) .hm-pricing__price--p3 { display: block; }
+.hm-pricing__note { display: block; color: var(--ht-fg-muted); font-size: 0.875rem; }
+.hm-pricing__matrix { margin-top: 3rem; overflow-x: auto; }
+.hm-pricing__table { width: 100%; border-collapse: collapse; }
+.hm-pricing__table th, .hm-pricing__table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--ht-line); text-align: center; }
+.hm-pricing__table th[scope="row"], .hm-pricing__group th { text-align: left; }
+.hm-pricing__mark--yes::before { content: "\2713"; font-weight: 700; }
+.hm-pricing__mark--no::before { content: "\2715"; color: var(--ht-fg-muted); }
