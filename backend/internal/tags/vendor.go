@@ -108,14 +108,16 @@ var Vendors = []Vendor{
 	},
 	{
 		// https://support.google.com/google-ads/answer/7548399, hosts from
-		// https://developers.google.com/tag-platform/security/guides/csp (Google Ads)
+		// https://developers.google.com/tag-platform/security/guides/csp (Google Ads).
+		// www.gstatic.com is not in that guide: website call conversions load
+		// /wcm/loader.js and /call-tracking/ scripts from it.
 		ID: "gads", Summary: "Conversion tracking and remarketing for Google Ads.",
 		Label: "Google Ads", IDLabel: "Conversion ID",
 		Pattern: lazyPattern(`^AW-[0-9]{6,12}$`), Fold: true,
 		Aux:      &Field{Label: "Conversion label", Pattern: lazyPattern(`^[A-Za-z0-9_-]{4,40}$`), Help: "Optional. Sends a form conversion to this label."},
 		Category: "marketing", Boot: "gads",
 		Src:     "https://www.googletagmanager.com/gtag/js?id={id}",
-		Script:  []string{"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://www.google.com"},
+		Script:  []string{"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://www.google.com", "https://www.gstatic.com"},
 		Connect: []string{"https://www.google.com", "https://www.googleadservices.com", "https://*.doubleclick.net", "https://www.googletagmanager.com", "https://pagead2.googlesyndication.com"},
 		Help:    "Looks like AW-123456789.",
 	},

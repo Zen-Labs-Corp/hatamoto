@@ -3,6 +3,7 @@
 ## Next release: Google tags follow Google's CSP guide
 
 - **What.** In Settings > Privacy & tracking > Tracking, the Google Analytics 4 row also allows `https://*.google.com` for connections, so hits Google sends to `analytics.google.com` itself are no longer refused by the page policy. The Google Ads row also allows scripts from `https://www.google.com` and connections to `https://www.googletagmanager.com` and `https://pagead2.googlesyndication.com`. These are the hosts Google lists for these tags in its [CSP guide](https://developers.google.com/tag-platform/security/guides/csp).
+- **Call conversions.** The Google Ads row also allows scripts from `https://www.gstatic.com`. Google Ads website call conversions (the tag that swaps your phone number for a Google forwarding number) load `/wcm/loader.js` and a `/call-tracking/` script from it; the CSP guide does not list this host.
 - **Compatibility.** The page policy only widens while those rows are on. Nothing changes for a site with them off.
 - **Migration.** None. **Rollback floor:** unchanged.
 

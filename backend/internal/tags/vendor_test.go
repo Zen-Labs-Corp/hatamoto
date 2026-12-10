@@ -131,13 +131,14 @@ func TestExpandKeepsSlashEscapesRest(t *testing.T) {
 // its tags (https://developers.google.com/tag-platform/security/guides/csp):
 // a Google Analytics hit can go to analytics.google.com itself, which
 // *.analytics.google.com does not cover, and the Ads tag loads scripts from
-// www.google.com.
+// www.google.com. www.gstatic.com is not in the guide: Ads website call
+// conversions (phone number swap) load their scripts from it.
 func TestGoogleHostsFollowGoogleGuide(t *testing.T) {
 	t.Parallel()
 	want := map[string]map[string][]string{
 		"ga4": {"connect": {"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.google.com"}},
 		"gads": {
-			"script":  {"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://www.google.com"},
+			"script":  {"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://www.google.com", "https://www.gstatic.com"},
 			"connect": {"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://www.google.com", "https://*.doubleclick.net", "https://pagead2.googlesyndication.com"},
 		},
 	}
