@@ -30,6 +30,7 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	if size > maxBytes {
 		return nil, ErrFileTooLarge
 	}
+	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err

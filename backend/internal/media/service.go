@@ -115,6 +115,8 @@ type Service struct {
 	stale   []staleBlob
 	// leftover holds old copies a move could not delete (under staleMu).
 	leftover []staleBlob
+	// idLocks serialises the writers of one media row (see lockID).
+	idLocks idLocks
 }
 
 // uploadRoot is the resolved upload directory.
@@ -416,6 +418,7 @@ func (s *Service) List(ctx context.Context, filter *ListMediaFilter, limit, offs
 
 // Update modifies media metadata.
 func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaInput) (_ *Media, retErr error) {
+	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -480,6 +483,7 @@ func (s *Service) FileInto(ctx context.Context, id uuid.UUID, folder string) err
 
 // Delete removes a media file and its database record.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
+	defer s.idLocks.lock(id)()
 	// Get media to find file path
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
@@ -959,6 +963,7 @@ func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string
 // RemoveStale. It does not notify the change observer either: a caller that
 // rebuilds many images does that once.
 func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media, error) {
+	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err

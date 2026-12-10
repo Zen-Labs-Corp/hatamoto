@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -319,5 +320,54 @@ func TestMoveCountsAndRetriesAnOldCopyThatCouldNotBeDeleted(t *testing.T) {
 	}
 	if left := filesUnder(t, uploads); len(left) != 0 {
 		t.Fatalf("public dir still holds %v", left)
+	}
+}
+
+// updateHookRepo runs onUpdate inside repo.Update, before the row is written.
+type updateHookRepo struct {
+	*privRepo
+	onUpdate func()
+}
+
+func (r *updateHookRepo) Update(ctx context.Context, m *Media) error {
+	r.onUpdate()
+	return r.privRepo.Update(ctx, m)
+}
+
+// A rebuild that started before a folder turned private must not write its
+// stale copy of the row (public, public variants) over the move.
+func TestRebuildDuringFolderFlipDoesNotUndoTheMove(t *testing.T) {
+	svc, repo, uploads, _ := newPrivateService(t)
+	m := uploadInto(t, svc, "Gallery")
+
+	moved, updating := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	svc.repo = &updateHookRepo{privRepo: repo, onUpdate: func() {
+		once.Do(func() { close(updating) })
+		select { // the flip gets this long to run while the rebuild is mid-way
+		case <-moved:
+		case <-time.After(300 * time.Millisecond):
+		}
+	}}
+
+	done := make(chan error, 1)
+	go func() { _, err := svc.RegenerateVariants(context.Background(), m.ID); done <- err }()
+	<-updating
+	res, err := svc.SetFolderPrivate(context.Background(), "Gallery", true, nil, time.Minute)
+	close(moved)
+	if err != nil || res.Failed != 0 {
+		t.Fatalf("flip = %+v, %v", res, err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	svc.RemoveStale(context.Background())
+
+	got := repo.items[m.ID]
+	if !got.Private || got.PublicURL != nil {
+		t.Fatalf("row = private %v, public url %v", got.Private, got.PublicURL)
+	}
+	if left := filesUnder(t, uploads); len(left) != 0 {
+		t.Fatalf("public dir holds %v", left)
 	}
 }

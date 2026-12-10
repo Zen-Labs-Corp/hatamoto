@@ -173,6 +173,17 @@ func (s *Service) retryLeftovers(ctx context.Context) int {
 	return len(still)
 }
 
+// moveLocked moves one file by id with its row read under the id lock, so no
+// rebuild, replace or metadata save works from a stale copy of the row.
+func (s *Service) moveLocked(ctx context.Context, id uuid.UUID, private bool) error {
+	defer s.idLocks.lock(id)()
+	m, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	return s.moveFile(ctx, m, private)
+}
+
 // moveTo moves one file between the public and the private store and notifies
 // the change observer.
 func (s *Service) moveTo(ctx context.Context, m *Media, private bool) error {
@@ -226,12 +237,7 @@ func (s *Service) SetFolderPrivate(ctx context.Context, folder string, private b
 			res.Remaining = len(ids) - i
 			break
 		}
-		m, err := s.repo.GetByID(work, id)
-		if err != nil {
-			res.Failed++
-			continue
-		}
-		if err := s.moveFile(work, m, private); err != nil {
+		if err := s.moveLocked(work, id, private); err != nil {
 			s.logger.Warn("failed to move a media file", slog.String("id", id.String()), slog.String("error", err.Error()))
 			res.Failed++
 			continue
