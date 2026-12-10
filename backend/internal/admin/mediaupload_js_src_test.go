@@ -40,6 +40,9 @@ func TestMediaUploadJSSource(t *testing.T) {
 	if i := strings.Index(src, "let msg ="); i < 0 || strings.Contains(src[i:i+250], "percent(") {
 		t.Error("mediaupload.js must keep the percentage out of the live-region text")
 	}
+	if !strings.Contains(src, "bar.hidden = s.sending.length === 1") {
+		t.Error("mediaupload.js must hide the aggregate bar while a lone request shows its own row")
+	}
 	for _, bad := range []string{"webkitdirectory", "hm-btn", "fetch("} {
 		if strings.Contains(src, bad) {
 			t.Errorf("mediaupload.js must not contain %q", bad)

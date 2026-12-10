@@ -120,7 +120,8 @@ function initQueue(form) {
     paintRows(s);
     const handled = s.done + s.failed.length;
     if (bar) {
-      bar.hidden = false;
+      // A lone request has its own row bar; a second bar at another value reads as broken.
+      bar.hidden = s.sending.length === 1;
       bar.value = s.total ? Math.round((handled / s.total) * 100) : 0;
     }
     // The text is a live region: it is rewritten at most once a second, the bar is not.
