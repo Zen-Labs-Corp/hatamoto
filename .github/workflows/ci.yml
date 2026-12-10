@@ -481,6 +481,7 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache-dependency-path: backend/pkg/sdk/go.sum
+          check-latest: true
       - if: steps.gate.outputs.run == 'true'
         run: go vet ./...
       - if: steps.gate.outputs.run == 'true'
