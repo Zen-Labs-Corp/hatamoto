@@ -320,7 +320,9 @@ handler tests run on in-memory fakes; the real services are exercised by
   address pattern preview is `GET <admin>/settings/types/preview-pattern`.
   Besides the address and archive settings (`url_pattern`, `archive_path`,
   `archive_title`, `archive_description`, `archive_crumb_label`, the sitemap group and the JSON-LD
-  type, and an Editor select: Form, or Post editor to edit the type like a blog post), `archive_crumb_label` is the section label in an entry's breadcrumb
+  type, an Editor select: Form, or Post editor to edit the type like a blog post, and a
+  checkbox "Publish an RSS and Atom feed of this type" under the archive address, whose hint shows the two
+  addresses `<archive>/feed.xml` and `<archive>/atom.xml`), `archive_crumb_label` is the section label in an entry's breadcrumb
   (falls back to `archive_title`, then the type name; the BreadcrumbList JSON-LD uses it).
   The editor no longer has fields for sitemap priority, change frequency or leaving the type out
   of the sitemap: it links to Settings > SEO > Sitemap instead. Storage is unchanged (`settings.sitemap`

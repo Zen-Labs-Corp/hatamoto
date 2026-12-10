@@ -215,6 +215,7 @@ admin schema API). All keys optional; unknown keys are ignored.
 |-----------------|----------|---------|
 | `url_pattern`   | string   | Pattern for this schema's entities. |
 | `archive_path`  | string   | Section index URL (for example `/blog`): listed first in the sitemap child, used as the breadcrumb section crumb. Must start with `/`. |
+| `feed`          | bool     | Publishes `<archive_path>/feed.xml` (RSS 2.0) and `<archive_path>/atom.xml` (Atom), the newest 20 published entries of the type, built and cached like `/feed.xml`. Needs `archive_path`; refused on save when an entry, a page or another archive already answers at either path. Root paths only (no locale-prefixed copy). |
 | `archive_limit` | int      | 0..100, default 0 (off). The archive lists that many newest entries on one page, with no pagination: `?page=N` answers a 301 to the archive and no `rel=next` is emitted. |
 | `archive_groups` | object  | Splits the archive into one page per numeric bucket of an attribute. Needs `archive_path`. Keys: `attribute` (numeric attribute), `divisor` (>= 1; bucket = `floor(value / divisor)`), `path` (contains `{n}`, one segment: the group page is `archive_path` + `/` + path, for example `/changelog/v1`), `label` (short name, default `{n}`), `title` and `description` (page heading; placeholders `{n}`, `{label}`, `{archive_title}`; the title defaults to `{archive_title}: {label}`), `anchor_attribute` (attribute whose value is the `id` anchor of an entry on the group page), `redirect_entries` (bool). |
 | `sitemap_group` | string   | Child sitemap name. Default: first literal segment of the pattern, else `misc`. |
@@ -229,7 +230,8 @@ admin schema API). All keys optional; unknown keys are ignored.
 | `emit_webpage`, `emit_breadcrumb` | string | `""` (default), `"on"` or `"off"`: print or leave out the default `WebPage` node and the `BreadcrumbList` block. An entry overrides them with the attributes `jsonld_webpage` and `jsonld_breadcrumb`. |
 | `editor` | string | `""` (default: the generic form) or `"post"`: edit entities of this schema in the post (TipTap) editor, as blog posts are, with autosaved drafts, preview and the SEO and AEO panel. The built-in `post`, `article`, `blog_post` and `blog` schemas always use it. Other attributes are kept on save and stay editable on the entity Details page. Validated on write: any other value is rejected, `"post"` needs the schema to declare a string `content` property, and the `person` schema cannot use it. A stored value that is not valid is ignored on read and never affects URL routing. |
 
-Settings are validated on write (pattern syntax, `archive_path`, override
+Settings are validated on write (pattern syntax, `archive_path`, `feed` (needs an `archive_path` and a free
+path), override
 fields, `archive_limit` 0..100, and for `archive_groups` a required
 `archive_path`, a `path` with `{n}` and only `[A-Za-z0-9{}_.-]`, a `divisor` of
 at least 1 and valid attribute keys). A malformed stored `archive_limit` or
@@ -303,6 +305,10 @@ The Go renderer resolves every public path (there is no JSON resolve API). A tra
 
 A schema's archive (`archive_path`) lists its rows and those of its aliases
 (the archive of `post` includes `blog` rows and vice versa).
+
+With `feed`, `<archive_path>/feed.xml` and `<archive_path>/atom.xml` serve the
+type's feed. A site access gate treats both paths as machine paths, like
+`/feed.xml`.
 
 With `archive_limit` or `archive_groups` the archive is one page of the newest
 entries, with no pagination and a self canonical (`?page=N` is a 301 to the

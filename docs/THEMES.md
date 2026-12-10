@@ -1635,7 +1635,11 @@ fail-open: a panic, error or timeout leaves the head without the plugin's tags.
 `/atom.xml` (Atom 1.0) list the 20 newest published posts with their sanitised
 bodies, absolute links and the author attribute. The default `head` partial
 advertises both with `<link rel="alternate">` (`.Feeds` in the head view); a
-theme with its own `head.html` should range over `.Feeds` to keep that.
+theme with its own `head.html` should range over `.Feeds` to keep that. A type
+with `settings.feed` and an `archive_path` also publishes `<archive_path>/feed.xml`
+and `atom.xml` (see [URL patterns](URL_PATTERNS.md)); its archive page (every
+`?page=N`, not group pages) adds two `.Feeds` entries titled `<site name>: <plural>`,
+so a theme that ranges over `.Feeds` needs no change.
 
 **Internal links.** The editor stores links to other entities as
 `<a data-entity-id="UUID" href="...">`. At render time every such link in

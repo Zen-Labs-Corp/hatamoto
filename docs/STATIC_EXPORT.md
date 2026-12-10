@@ -59,6 +59,8 @@ site only).
 - `sitemap.xml`, its child sitemaps and `sitemap.xsl`.
 - `feed.xml`, `atom.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`. A file that is
   switched off (SEO > AI files) answers 404 on the live site, so the export skips it.
+- The feed of each content type with `settings.feed`, seeded and written as
+  `<archive>/feed.xml` and `<archive>/atom.xml` (for example `changelog/feed.xml`).
 - The knowledge graph at `api/v1/public/knowledge-graph` (an extensionless
   file; its Content-Type comes from the live answer).
 - `ads.txt` and `app-ads.txt` when they are not empty, the root icons, and the
