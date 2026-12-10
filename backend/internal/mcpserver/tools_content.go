@@ -431,19 +431,19 @@ func (s *Server) registerMedia() {
 		Caption    string `json:"caption,omitempty"`
 		Folder     string `json:"folder,omitempty" jsonschema:"one-level folder name (letters, digits, spaces, - and _; up to 60 characters); omit for none"`
 	}
-	register(s, toolSpec{name: "media_upload", description: "Upload a file to the media library. The type is sniffed from the bytes (not the name) and must be allowed; size is capped like the API's upload.", scope: hmauth.ScopeWriteMedia, action: authz.ActionMediaUpload, write: true},
+	register(s, toolSpec{name: "media_upload", description: "Upload a file to the media library. The type is sniffed from the bytes (not the name) and must be allowed; over MCP the size is capped at the general media limit for every type (larger audio or video: use the admin or the REST API).", scope: hmauth.ScopeWriteMedia, action: authz.ActionMediaUpload, write: true},
 		func(ctx context.Context, key *hmauth.APIKey, in uploadIn) (any, error) {
 			maxBytes := int64(s.d.Media.Config().MaxSizeMB) * 1024 * 1024
 			// Check the encoded length first so an oversized payload is never decoded.
 			if int64(len(in.DataBase64)) > maxBytes/3*4+8 {
-				return nil, userErr("file too large (limit %d MB)", s.d.Media.Config().MaxSizeMB)
+				return nil, userErr("file too large (limit %d MB over MCP; upload larger audio or video in the admin or through the REST API)", s.d.Media.Config().MaxSizeMB)
 			}
 			data, err := base64.StdEncoding.DecodeString(in.DataBase64)
 			if err != nil {
 				return nil, userErr("data_base64 is not valid standard base64")
 			}
 			if int64(len(data)) > maxBytes {
-				return nil, userErr("file too large (limit %d MB)", s.d.Media.Config().MaxSizeMB)
+				return nil, userErr("file too large (limit %d MB over MCP; upload larger audio or video in the admin or through the REST API)", s.d.Media.Config().MaxSizeMB)
 			}
 			name := filepath.Base(strings.ReplaceAll(in.Filename, `\`, "/"))
 			if name == "." || name == "/" || name == "" {

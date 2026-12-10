@@ -153,6 +153,9 @@ func New(d Deps, version string) http.Handler {
 		SessionTimeout:             30 * time.Minute,
 	}
 	if d.Media != nil {
+		// Sized from the general limit on purpose: a media upload holds the
+		// base64 text and the decoded bytes in memory, so audio and video above
+		// it go through the admin uploader or the REST API instead.
 		opts.MaxRequestBodyBytes = MaxRequestBodyBytes(d.Media.Config().MaxSizeMB)
 	}
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s.mcp }, opts)
