@@ -539,6 +539,9 @@ func serve(ctx context.Context, logger *slog.Logger) error {
 	useNeutralCookieNames(cfg.AdminCookieSecure)
 	logger.Info("session cookie names set", "secure", cfg.AdminCookieSecure)
 
+	// Plugins load inside New, so set this before it: only the server owns
+	// the plugin database credentials.
+	cfg.Plugins.RotateCredentials = true
 	srv := server.New(cfg, db, logger)
 	// Boot garbage (parsed templates, migrations) is dead now: hand it back once.
 	debug.FreeOSMemory()

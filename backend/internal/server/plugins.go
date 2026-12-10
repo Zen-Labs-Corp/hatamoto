@@ -59,6 +59,7 @@ func (s *Server) setupPlugins() {
 	// over TCP (never the core role's unix socket).
 	pdb.SetBaseConfig(s.db.Direct().PluginConnConfig)
 	pdb.AllowPublicObjects = s.cfg.Plugins.AllowPublicDBObjects
+	pdb.KeepCredentials = !s.cfg.Plugins.RotateCredentials
 	s.pluginDB = pdb
 	pdb.WarnPublicObjects(ctx)
 	var keys *pluginkey.Deriver
