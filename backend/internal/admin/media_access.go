@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 
+	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
@@ -47,6 +48,7 @@ func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPa
 		return nil
 	}
 	p := &mediaAccessPanel{accessPanel: *inner, Error: errMsg}
+	keepStoredLevel(p, shown)
 	if inner.Unavailable && inner.Note != "" {
 		p.Note = "The access provider did not answer; this file stays " + levelName(cur) + "."
 	}
@@ -55,6 +57,17 @@ func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPa
 		p.Note = mediaOffSiteNote
 	}
 	return p
+}
+
+// keepStoredLevel adds the stored level as the selected option when the
+// provider does not offer it (changed provider, unreadable value). Otherwise
+// the browser would submit the first option, Public, and a save of the
+// caption would un-gate the file.
+func keepStoredLevel(p *mediaAccessPanel, shown entity.Access) {
+	if !shown.Gated() || len(p.Levels) == 0 || slices.ContainsFunc(p.Levels, func(o ui.Option) bool { return o.Selected }) {
+		return
+	}
+	p.Levels = append(p.Levels, ui.Option{Value: string(shown.Level), Label: levelName(shown) + " (current)", Selected: true})
 }
 
 func levelName(a entity.Access) string {
@@ -69,6 +82,9 @@ func levelName(a entity.Access) string {
 func (a *Admin) postedMediaAccess(r *http.Request, cur entity.Access) (acc entity.Access, changed bool, errMsg string) {
 	if r.PostFormValue("_access") != "1" {
 		return cur, false, ""
+	}
+	if lvl := r.PostFormValue("access_level"); lvl == string(cur.Level) && cur.Gated() && lvl != string(entity.LevelTiers) {
+		return cur, false, "" // the "(current)" option: nothing to change
 	}
 	attrs := map[string]any{}
 	mergeAccess(attrs, r.PostFormValue("access_level"), r.PostForm["access_tiers"])

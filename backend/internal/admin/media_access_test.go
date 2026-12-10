@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -115,4 +116,38 @@ func toStrings(v any) []string {
 		return out
 	}
 	return nil
+}
+
+// selectedAccessOption returns the value the browser would submit for the
+// access select: its selected option, else the first one.
+func selectedAccessOption(t *testing.T, page string) string {
+	t.Helper()
+	sel := page[strings.Index(page, `name="access_level"`):]
+	sel = sel[:strings.Index(sel, "</select>")]
+	opts := regexp.MustCompile(`<option value="([^"]*)"([^>]*)>`).FindAllStringSubmatch(sel, -1)
+	if len(opts) == 0 {
+		t.Fatal("no options in access select")
+	}
+	for _, o := range opts {
+		if strings.Contains(o[2], "selected") {
+			return o[1]
+		}
+	}
+	return opts[0][1]
+}
+
+func TestMediaDetailAccessKeepsLevelTheProviderDoesNotOffer(t *testing.T) {
+	t.Parallel()
+	for _, level := range []entity.AccessLevel{entity.LevelPaid, entity.LevelUnknown} {
+		store := &fakeMediaAccess{level: entity.Access{Level: level}}
+		c, _ := mediaAccessRig(t, store, true) // offers members only
+		path := "/admin/media/" + fid(51).String()
+		page := c.get(t, "owner-token", path, "")
+		has(t, page, "(current)")
+		// Caption-only save: the form's own defaults.
+		rec := c.post(path, url.Values{"caption": {"fixed"}, "_access": {"1"}, "access_level": {selectedAccessOption(t, page)}})
+		if rec.Code != 303 || store.level.Level != level || store.sets != 0 {
+			t.Errorf("%s: %d level %q sets %d", level, rec.Code, store.level.Level, store.sets)
+		}
+	}
 }
