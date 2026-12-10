@@ -51,6 +51,13 @@ type Config struct {
 	// other store UploadDir is not touched and MaxTotalBytes is ignored (the
 	// quota measures a local directory).
 	Store BlobStore
+	// Private storage for files of private folders. PrivateDir is the local
+	// root (outside UploadDir, never served); PrivateStore is the object
+	// storage store under the sibling prefix; PrivateErr says why private
+	// storage is unavailable. With none of them set private folders are off.
+	PrivateDir   string
+	PrivateStore BlobStore
+	PrivateErr   error
 }
 
 // DefaultConfig returns the default media configuration.
@@ -90,6 +97,14 @@ type Service struct {
 	// local is nil when the bytes live in another store.
 	store BlobStore
 	local *localStore
+	// priv holds the bytes of private files (see Config.PrivateDir/Store).
+	// For a local root it is built on first use: privDir, privOnce.
+	priv        BlobStore
+	privLocal   *localStore
+	privDir     string
+	privOnce    sync.Once
+	privInitErr error
+	privErr     error // why private storage is unavailable; nil = available
 	// formats decides which modern formats are written; nil = WebP only.
 	formats func(context.Context) Formats
 	audit   AuditFunc
@@ -124,6 +139,12 @@ func (s *Service) notifyChanged(ctx context.Context) {
 
 // NewService creates a new media service.
 func NewService(repo Repository, config Config, logger *slog.Logger) *Service {
+	s := newPublicService(repo, config, logger)
+	s.initPrivate(logger)
+	return s
+}
+
+func newPublicService(repo Repository, config Config, logger *slog.Logger) *Service {
 	if config.Store != nil {
 		if ls, ok := config.Store.(*localStore); ok {
 			return &Service{repo: repo, config: config, logger: logger, root: ls.root, store: ls, local: ls}
