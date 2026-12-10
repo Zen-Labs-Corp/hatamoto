@@ -44,6 +44,11 @@ case "$*" in
     case "$sql" in *"CREATE DATABASE"*) : > "$TMPD/db" ;; esac ;;
 esac
 FAKE
+mk unshare <<'FAKE'
+#!/bin/sh
+echo "unshare $*" >> "$CALLS"
+[ -z "${FAKE_NO_MOUNTNS:-}" ] || exit 1
+FAKE
 mk systemctl <<'FAKE'
 #!/bin/sh
 printf 'systemctl %s\n' "$*" >> "$CALLS"
@@ -626,6 +631,20 @@ for p in nginx apache; do
   [ "$(stat -c %a "$r/usr/local/lib/hatamoto/selfsigned-renew.sh")" = 755 ] || fail "$p: renewal script mode"
   grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "$p: renewal timer not enabled"
   pass "$p: internal TLS"
+
+  r="$(mkroot_proxy "px-nons-$p")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_TLS=internal FAKE_NO_MOUNTNS=1 || fail "$p no-mountns run failed: $(cat "$tmp/err")"
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  grep -q '^unshare --mount true' "$tmp/calls" || fail "$p: no mount namespace probe"
+  for hd_line in ProtectSystem ReadWritePaths ProtectHome PrivateTmp; do
+    if grep -q "^$hd_line=" "$u.service"; then fail "$p: bare unit still has $hd_line"; fi
+  done
+  for hd_line in UMask=0077 NoNewPrivileges=yes; do
+    grep -qx "$hd_line" "$u.service" || fail "$p: bare unit lacks $hd_line"
+  done
+  grep -q 'hatamoto: cert-renew: no mount namespaces on this host; running without ProtectSystem/PrivateTmp' "$tmp/out" || fail "$p: no log line: $(cat "$tmp/out")"
+  pass "$p: no mount namespaces, no sandbox lines in the renewal unit"
 
   r="$(mkroot_proxy "px-off-$p")"; site="$(pxsite "$p" "$r")"
   : > "$tmp/calls"

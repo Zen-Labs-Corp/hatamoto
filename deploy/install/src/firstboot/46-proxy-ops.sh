@@ -134,6 +134,10 @@ fb_proxy_selfsigned_renew() {
   [ "$pxw_n" = 0 ] || fb_proxy_reload "$1"
 }
 
+# fb_mountns_ok succeeds when this host can make a mount namespace. ProtectSystem, ProtectHome,
+# ReadWritePaths and PrivateTmp need one; unprivileged LXC and OpenVZ often cannot.
+fb_mountns_ok() { unshare --mount true >/dev/null 2>&1; }
+
 # install_selfsigned_renew writes the renewal script, service and daily timer (nginx and Apache
 # only: Caddy renews its own certificates).
 install_selfsigned_renew() {
@@ -154,7 +158,17 @@ fb_proxy_selfsigned_renew "$IN_PROXY"
 HM_RENEW
   chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")"
   # The reload reaches PID 1 over an AF_UNIX socket, so the unit sets no PrivateDevices,
-  # RestrictAddressFamilies or PrivateNetwork; only /etc/ssl/hatamoto is writable.
+  # RestrictAddressFamilies or PrivateNetwork; only /etc/ssl/hatamoto is writable. Without mount
+  # namespaces the four sandbox lines would fail the unit (status 226/NAMESPACE), so they are left out.
+  if fb_mountns_ok; then
+    isr_box="ProtectSystem=strict
+ReadWritePaths=-/etc/ssl/hatamoto
+ProtectHome=read-only
+PrivateTmp=yes"
+  else
+    isr_box="# No mount namespaces on this host: no ProtectSystem, ReadWritePaths, ProtectHome or PrivateTmp."
+    log "cert-renew: no mount namespaces on this host; running without ProtectSystem/PrivateTmp"
+  fi
   cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE
 [Unit]
 Description=Renew the self-signed certificates of the Hatamoto site
@@ -163,10 +177,7 @@ Description=Renew the self-signed certificates of the Hatamoto site
 Type=oneshot
 ExecStart=/bin/sh $LIB_DIR/selfsigned-renew.sh
 UMask=0077
-ProtectSystem=strict
-ReadWritePaths=-/etc/ssl/hatamoto
-ProtectHome=read-only
-PrivateTmp=yes
+$isr_box
 NoNewPrivileges=yes
 HM_SERVICE
   cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER'

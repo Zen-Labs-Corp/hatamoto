@@ -22,6 +22,11 @@ for c in systemctl certbot nginx apachectl a2ensite a2dissite a2enmod curl; do
 echo "$(basename "$0") $*" >> "$CALLS"
 F
 done
+mk unshare <<'F'
+#!/bin/sh
+echo "unshare $*" >> "$CALLS"
+[ -z "${FAKE_NO_MOUNTNS:-}" ] || exit 1
+F
 mk openssl <<'F'
 #!/bin/sh
 echo "openssl $*" >> "$CALLS"
@@ -92,6 +97,16 @@ for p in nginx apache; do
   unchanged "$r" "$p"
   [ ! -e "$r/usr/local/lib/hatamoto/dns-switch.sh" ] || fail "$p: dns-switch script without a pending switch"
   pass "$p: the renewal timer is installed, nothing else changes"
+  for hd_line in ProtectSystem=strict ReadWritePaths=-/etc/ssl/hatamoto ProtectHome=read-only PrivateTmp=yes; do
+    grep -qx "$hd_line" "$r/$u.service" || fail "$p: unit lacks $hd_line"
+  done
+  refresh "$r" FAKE_NO_MOUNTNS=1 || fail "$p: refresh without mount namespaces failed: $(cat "$tmp/o")"
+  if grep -qE '^(ProtectSystem|ReadWritePaths|ProtectHome|PrivateTmp)=' "$r/$u.service"; then fail "$p: bare unit keeps sandbox lines"; fi
+  grep -qx 'NoNewPrivileges=yes' "$r/$u.service" || fail "$p: bare unit lacks NoNewPrivileges"
+  grep -q 'cert-renew: no mount namespaces on this host' "$tmp/o" || fail "$p: log: $(cat "$tmp/o")"
+  refresh "$r" || fail "$p: refresh with mount namespaces failed: $(cat "$tmp/o")"
+  grep -qx 'ProtectSystem=strict' "$r/$u.service" || fail "$p: sandbox not back after a plain refresh"
+  pass "$p: the renewal unit follows the mount namespace probe"
 done
 
 # --- TLS auto: the catch-all pair alone is enough; no pair, no timer

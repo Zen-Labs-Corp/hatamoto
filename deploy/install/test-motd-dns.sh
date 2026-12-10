@@ -23,6 +23,11 @@ mk psql <<'F'
 #!/bin/sh
 echo "${FAKE_OWNERS:-0}"
 F
+mk unshare <<'F'
+#!/bin/sh
+echo "unshare $*" >> "$CALLS"
+[ -z "${FAKE_NO_MOUNTNS:-}" ] || exit 1
+F
 mk systemctl <<'F'
 #!/bin/sh
 echo "systemctl $*" >> "$CALLS"
