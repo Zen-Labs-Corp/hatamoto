@@ -402,6 +402,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		if err := pluginhost.PagePathPrefixesRefusal(man); err != nil {
 			return nil, &ParseError{Msg: err.Error()}
 		}
+		if err := pluginhost.PageSectionsRefusal(man, func(t string) bool { return p.Has("sections/" + t + ".html") }); err != nil {
+			return nil, &ParseError{Msg: err.Error()}
+		}
 		if err := pluginhost.EntitySchemaRefusal(man); err != nil {
 			return nil, &ParseError{Msg: err.Error()}
 		}
@@ -470,6 +473,17 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		}
 		if err := accessProviderConflict(rows, p); err != nil {
 			return nil, err
+		}
+		if man, _ := p.PluginManifest(); len(man.PageSections()) > 0 {
+			others := m.otherSections(ctx, rows, p.Name)
+			if err := pluginhost.PageSectionsOwnRefusal(man, others); err != nil {
+				return nil, &ParseError{Msg: err.Error()}
+			}
+		}
+		if !updating || prev.Enabled {
+			if err := m.shippedSectionRefusal(ctx, rows, p); err != nil {
+				return nil, &ParseError{Msg: err.Error()}
+			}
 		}
 	}
 	// An update of a developer package must come from the same developer key.
@@ -1115,6 +1129,9 @@ func (m *Manager) SetEnabled(ctx context.Context, name string, on bool) error {
 		}
 		if err := accessProviderConflict(rows, p); err != nil {
 			return err
+		}
+		if err := m.shippedSectionRefusal(ctx, rows, p); err != nil {
+			return &ParseError{Msg: err.Error()}
 		}
 		// A plugin installed before content types existed may ship a schema the
 		// rules refuse, or one whose name the owner has since taken. That must
@@ -1812,6 +1829,53 @@ func (m *Manager) reconcilePlugins(ctx context.Context, rows []Row) bool {
 	return changed
 }
 
+// otherSections maps each section type shipped (sections/<type>.html) by an
+// enabled, installed plugin other than self to that plugin, whether or not it
+// is loaded yet.
+func (m *Manager) otherSections(ctx context.Context, rows []Row, self string) map[string]string {
+	out := map[string]string{}
+	for _, r := range rows {
+		if r.Kind != KindPlugin || r.Name == self || !r.Enabled || r.State != StateInstalled {
+			continue
+		}
+		p, _, err := m.store.Load(ctx, KindPlugin, r.Name)
+		if err != nil {
+			continue
+		}
+		files, _ := fs.Glob(p.FS(), "sections/*.html")
+		for _, f := range files {
+			out[strings.TrimSuffix(f[len("sections/"):], ".html")] = r.Name
+		}
+	}
+	return out
+}
+
+// shippedSectionRefusal is the reverse of PageSectionsOwnRefusal: it refuses p
+// when it ships sections/<t>.html for a type another enabled, installed plugin
+// declares in render_page.sections. Otherwise p's markup would take the type
+// over on the next load, when the declarer is refused.
+func (m *Manager) shippedSectionRefusal(ctx context.Context, rows []Row, p *Package) error {
+	files, _ := fs.Glob(p.FS(), "sections/*.html")
+	if len(files) == 0 {
+		return nil
+	}
+	for _, r := range rows {
+		if r.Kind != KindPlugin || r.Name == p.Name || !r.Enabled || r.State != StateInstalled {
+			continue
+		}
+		var man sdk.Manifest
+		if decodeManifest(r.Manifest, &man) != nil {
+			continue
+		}
+		for _, t := range man.PageSections() {
+			if slices.Contains(files, "sections/"+t+".html") {
+				return fmt.Errorf("plugin %q cannot ship section type %q: plugin %q declares it in render_page.sections", p.Name, t, r.Name)
+			}
+		}
+	}
+	return nil
+}
+
 // loadPlugin loads a package's plugin into the runtime and publishes its
 // public assets.
 func (m *Manager) loadPlugin(ctx context.Context, p *Package) pluginhost.Status {
@@ -1824,6 +1888,11 @@ func (m *Manager) loadPlugin(ctx context.Context, p *Package) pluginhost.Status 
 	if err != nil {
 		m.Logger.Error("packages: plugin files", "plugin", p.Name, "error", err)
 		return pluginhost.Status{Name: p.Name, Manifest: man, Error: err.Error()}
+	}
+	if err == nil && len(man.PageSections()) > 0 {
+		if rows, lerr := m.store.List(ctx); lerr == nil {
+			assets.OtherSections = m.otherSections(ctx, rows, p.Name)
+		}
 	}
 	st := m.Plugins.LoadWith(ctx, man, wasm, assets)
 	if st.Loaded {

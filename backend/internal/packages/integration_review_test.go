@@ -432,3 +432,126 @@ func TestPluginNamedWebhooksCanStillBeUninstalled(t *testing.T) {
 		t.Fatalf("package rows left: %d (%v)", n, err)
 	}
 }
+
+// A plugin may declare a render_page section type only when no other installed
+// plugin ships it, loaded or not: the claim cannot depend on load order.
+func TestInstallRefusesPageSectionAnotherPluginShips(t *testing.T) {
+	r := newRig(t)
+	t.Cleanup(func() { render.RemovePlugin("owner"); render.RemovePlugin("claim") })
+	pack := func(name string, declare bool) map[string][]byte {
+		files := r.plugin("1.0.0")
+		man := sdk.Manifest{Name: name, Version: "1.0.0", SDK: "^0.32", Permissions: []string{sdk.PermLog}}
+		if declare {
+			man.PagePaths = []string{"/x"}
+			man.RenderPage = &sdk.PageOptions{Sections: []string{"gallery"}}
+		}
+		files[PluginManifest] = mustJSON(man)
+		files["sections/gallery.html"] = []byte(`{{define "section-gallery"}}<div>g</div>{{end}}`)
+		delete(files, "migrations/001_init.sql")
+		delete(files, "ui/index.html")
+		return files
+	}
+	if err := r.installPlugin(pack("owner", false), []string{sdk.PermLog}, InstallRequest{}); err != nil {
+		t.Fatalf("owner: %v", err)
+	}
+	err := r.installPlugin(pack("claim", true), []string{sdk.PermLog}, InstallRequest{})
+	if err == nil || !strings.Contains(err.Error(), `"gallery"`) || !strings.Contains(err.Error(), `"owner"`) {
+		t.Fatalf("err = %v, want a refusal naming gallery and owner", err)
+	}
+	if _, gerr := r.mgr.Store().Get(context.Background(), KindPlugin, "claim"); !errors.Is(gerr, ErrNotFound) {
+		t.Fatalf("a refused plugin was stored: %v", gerr)
+	}
+}
+
+// sectionPack is a plugin shipping sections/gallery.html, declaring it in
+// render_page.sections when declare is set.
+func (r *rig) sectionPack(name string, declare bool) map[string][]byte {
+	files := r.plugin("1.0.0")
+	man := sdk.Manifest{Name: name, Version: "1.0.0", SDK: "^0.32", Permissions: []string{sdk.PermLog}}
+	if declare {
+		man.PagePaths = []string{"/x"}
+		man.RenderPage = &sdk.PageOptions{Sections: []string{"gallery"}}
+	}
+	files[PluginManifest] = mustJSON(man)
+	files["sections/gallery.html"] = []byte(`{{define "section-gallery"}}<div>g</div>{{end}}`)
+	delete(files, "migrations/001_init.sql")
+	delete(files, "ui/index.html")
+	return files
+}
+
+// The ownership check runs both ways: a plugin that ships a type another
+// enabled plugin declares is refused, at install and at enable, so it cannot
+// take the type over when the declarer is refused on the next load.
+func TestInstallRefusesShippingSectionAnotherPluginDeclares(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	t.Cleanup(func() { render.RemovePlugin("decl"); render.RemovePlugin("ship") })
+	if err := r.installPlugin(r.sectionPack("decl", true), []string{sdk.PermLog}, InstallRequest{}); err != nil {
+		t.Fatalf("declarer: %v", err)
+	}
+	err := r.installPlugin(r.sectionPack("ship", false), []string{sdk.PermLog}, InstallRequest{})
+	if err == nil || !strings.Contains(err.Error(), `"gallery"`) || !strings.Contains(err.Error(), `"decl"`) {
+		t.Fatalf("err = %v, want a refusal naming gallery and decl", err)
+	}
+	if _, gerr := r.mgr.Store().Get(ctx, KindPlugin, "ship"); !errors.Is(gerr, ErrNotFound) {
+		t.Fatalf("a refused plugin was stored: %v", gerr)
+	}
+	if owner, ok := render.PluginSectionOwner("gallery"); !ok || owner != "decl" {
+		t.Fatalf("owner = %q, %v; the declarer must keep the type", owner, ok)
+	}
+}
+
+func TestSetEnabledRefusesShippingSectionAnotherPluginDeclares(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	t.Cleanup(func() { render.RemovePlugin("decl"); render.RemovePlugin("ship") })
+	if err := r.installPlugin(r.sectionPack("ship", false), []string{sdk.PermLog}, InstallRequest{}); err != nil {
+		t.Fatalf("shipper: %v", err)
+	}
+	if err := r.mgr.SetEnabled(ctx, "ship", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.installPlugin(r.sectionPack("decl", true), []string{sdk.PermLog}, InstallRequest{}); err != nil {
+		t.Fatalf("declarer with the shipper disabled: %v", err)
+	}
+	err := r.mgr.SetEnabled(ctx, "ship", true)
+	if err == nil || !strings.Contains(err.Error(), `"gallery"`) || !strings.Contains(err.Error(), `"decl"`) {
+		t.Fatalf("err = %v, want a refusal naming gallery and decl", err)
+	}
+	if row, _ := r.mgr.Store().Get(ctx, KindPlugin, "ship"); row.Enabled {
+		t.Fatal("a refused enable switched the plugin on")
+	}
+	if owner, ok := render.PluginSectionOwner("gallery"); !ok || owner != "decl" {
+		t.Fatalf("owner = %q, %v; the declarer must keep the type", owner, ok)
+	}
+}
+
+// Enabling the declarer while a plugin that ships the type is enabled is
+// refused by the load check: the declarer reports the error and registers
+// nothing, so the shipper keeps the type.
+func TestEnablingDeclarerWhileAnotherPluginShipsItsSectionIsRefusedAtLoad(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	t.Cleanup(func() { render.RemovePlugin("decl"); render.RemovePlugin("ship") })
+	if err := r.installPlugin(r.sectionPack("decl", true), []string{sdk.PermLog}, InstallRequest{}); err != nil {
+		t.Fatalf("declarer: %v", err)
+	}
+	if err := r.mgr.SetEnabled(ctx, "decl", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.installPlugin(r.sectionPack("ship", false), []string{sdk.PermLog}, InstallRequest{}); err != nil {
+		t.Fatalf("shipper with the declarer disabled: %v", err)
+	}
+	if err := r.mgr.SetEnabled(ctx, "decl", true); err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range r.mgr.Plugins.Statuses() {
+		if st.Name == "decl" {
+			if st.Loaded || !strings.Contains(st.Error, `"gallery"`) || !strings.Contains(st.Error, `"ship"`) {
+				t.Fatalf("declarer status = loaded %v, error %q; want a refusal naming gallery and ship", st.Loaded, st.Error)
+			}
+			return
+		}
+	}
+	t.Fatal("declarer has no status")
+}

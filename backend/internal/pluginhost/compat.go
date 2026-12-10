@@ -7,6 +7,7 @@ import (
 
 	"hatamoto.dev/core/internal/adminpath"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/sdk"
 )
 
@@ -93,6 +94,35 @@ func PagePathPrefixesRefusal(m sdk.Manifest) error {
 		}
 		if why := adminpath.RedirectPathRefusal(p); why != "" {
 			return fmt.Errorf("plugin %q cannot declare page path prefix %q: %s", m.Name, p, why)
+		}
+	}
+	return nil
+}
+
+// PageSectionsRefusal is nil when every render_page.sections type is a section
+// the plugin ships itself (sections/<type>.html). Load and install both report it.
+func PageSectionsRefusal(m sdk.Manifest, shipped func(typ string) bool) error {
+	for _, t := range m.PageSections() {
+		if !shipped(t) {
+			return fmt.Errorf("plugin %q cannot declare render_page section %q: it does not ship sections/%s.html", m.Name, t, t)
+		}
+	}
+	return nil
+}
+
+// PageSectionsOwnRefusal is nil when every render_page.sections type is, or can
+// become, the plugin's own registered section: it is refused when the serving
+// theme defines the type (the theme's section wins) or another plugin owns it.
+func PageSectionsOwnRefusal(m sdk.Manifest, others map[string]string) error {
+	for _, t := range m.PageSections() {
+		if owner, ok := others[t]; ok {
+			return fmt.Errorf("plugin %q cannot declare render_page section %q: plugin %q ships that section type", m.Name, t, owner)
+		}
+		if render.ThemeDefinesSection(t) {
+			return fmt.Errorf("plugin %q cannot declare render_page section %q: the active theme defines that section type", m.Name, t)
+		}
+		if owner, ok := render.PluginSectionOwner(t); ok && owner != m.Name {
+			return fmt.Errorf("plugin %q cannot declare render_page section %q: plugin %q owns that section type", m.Name, t, owner)
 		}
 	}
 	return nil

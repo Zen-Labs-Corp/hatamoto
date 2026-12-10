@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/sdk"
 )
 
@@ -45,7 +46,7 @@ func (s pageScope) matches(path string) bool {
 }
 
 // pageEntry is one render.page plugin's declarations.
-type pageEntry struct{ paths, prefixes, query []string }
+type pageEntry struct{ paths, prefixes, query, sections []string }
 
 // pageIndex is the render.page snapshot: every loaded plugin that registered
 // the filter, by name. A plugin with neither page_paths nor page_path_prefixes
@@ -56,15 +57,23 @@ type pageIndex struct {
 	union    pageScope // every declared path (counted) and prefix
 
 	queryKeys []string // sorted, deduped union of every entry.query
+
+	sections map[string][]string // section type -> plugins declaring it; nil when none
 }
 
 func newPageIndex(by map[string]pageEntry) *pageIndex {
 	idx := &pageIndex{byPlugin: by}
 	var paths, prefixes []string
 	seen := map[string]bool{}
-	for _, e := range by {
+	for name, e := range by {
 		if len(e.paths) == 0 && len(e.prefixes) == 0 {
 			idx.siteWide++
+		}
+		for _, t := range e.sections {
+			if idx.sections == nil {
+				idx.sections = map[string][]string{}
+			}
+			idx.sections[t] = append(idx.sections[t], name)
 		}
 		paths = append(paths, e.paths...)
 		prefixes = append(prefixes, e.prefixes...)
@@ -100,6 +109,7 @@ func (r *Runtime) claimPagePaths(m sdk.Manifest, hooksGot []string) {
 			paths:    slices.Clone(m.PagePaths),
 			prefixes: slices.Clone(m.PagePathPrefixes),
 			query:    slices.Clone(m.PageQuery),
+			sections: slices.Clone(m.PageSections()),
 		}
 	}
 	r.pageIdx.Store(newPageIndex(by))
@@ -132,4 +142,27 @@ func (r *Runtime) pageFiltered(path string, n int) bool {
 		return true
 	}
 	return n > len(idx.byPlugin) || idx.siteWide > 0 || idx.union.matches(path)
+}
+
+// sectionWanted reports whether a loaded render.page plugin declared typ in
+// render_page.sections and still owns that section type (a theme that now
+// defines it, or another plugin, voids the claim). One atomic load and a map
+// lookup; the owner lookup only runs for a declared type.
+func (r *Runtime) sectionWanted(typ string) bool {
+	idx := r.pageIdx.Load()
+	if idx == nil {
+		return false
+	}
+	for _, name := range idx.sections[typ] {
+		if owner, ok := render.PluginSectionOwner(typ); ok && owner == name {
+			return true
+		}
+	}
+	return false
+}
+
+// sectionTriggers reports whether any loaded plugin declared a section type.
+func (r *Runtime) sectionTriggers() bool {
+	idx := r.pageIdx.Load()
+	return idx != nil && len(idx.sections) > 0
 }

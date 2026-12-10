@@ -8,7 +8,7 @@ import (
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "plugin.entity-write", "schema.feed"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "plugin.entity-write", "plugin.page-sections", "schema.feed"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
 	}
@@ -121,5 +121,14 @@ func TestKitsDocStatesNoFeatureCount(t *testing.T) {
 	}
 	if m := regexp.MustCompile(`(?i)has all (\w+)\.`).FindSubmatch(doc); m != nil && string(m[1]) != "of" {
 		t.Errorf("docs/KITS.md states a feature count (%q)", m[0])
+	}
+}
+
+func TestFeaturesReportPluginPageSections(t *testing.T) {
+	if !slices.Contains(Features(), "plugin.page-sections") {
+		t.Fatalf("Features = %v", Features())
+	}
+	if got := Missing([]string{"plugin.page-sections"}); len(got) != 0 {
+		t.Fatalf("Missing = %v", got)
 	}
 }

@@ -49,7 +49,10 @@ type pluginRegistry struct {
 	// owner maps "f:<func>", "p:<partial>" and "s:<type>" to the plugin that
 	// registered it, so a plugin's registrations can be removed on reload.
 	owner map[string]string
-	gen   int // bumped on every change
+	// themeTypes are the section types the serving theme defines itself (set
+	// by each serving compile). Such a type is the theme's, not a plugin's.
+	themeTypes map[string]bool
+	gen        int // bumped on every change
 	// refused holds, per plugin, what registration refused; compiled holds
 	// what the last template compile left out (vet rejections, fail-open
 	// skips). Both only feed the admin list: recording never bumps gen, so a
@@ -175,13 +178,39 @@ func (r *pluginRegistry) templatesRefused(plugin string, gate ...string) []strin
 	return out[:min(len(out), maxRefusedPerPlugin)]
 }
 
-// PluginSectionOwner returns the plugin that registered the section type, if
-// a plugin did.
+// PluginSectionOwner returns the plugin whose section of that type is the one
+// rendered: false when no plugin registered it, or when the serving theme
+// defines the type itself (the theme's section wins, so the plugin's is dead).
 func PluginSectionOwner(typ string) (string, bool) {
 	defaultPlugins.mu.RLock()
 	defer defaultPlugins.mu.RUnlock()
+	if defaultPlugins.themeTypes[typ] {
+		return "", false
+	}
 	plugin, ok := defaultPlugins.owner["s:"+typ]
 	return plugin, ok
+}
+
+// ThemeDefinesSection reports whether the serving theme (its layers and the
+// built-in default) defines the section type itself.
+func ThemeDefinesSection(typ string) bool {
+	defaultPlugins.mu.RLock()
+	defer defaultPlugins.mu.RUnlock()
+	return defaultPlugins.themeTypes[typ]
+}
+
+func sectionSet(types map[string]*SectionDef) map[string]bool {
+	set := make(map[string]bool, len(types))
+	for t := range types {
+		set[t] = true
+	}
+	return set
+}
+
+func (r *pluginRegistry) setThemeTypes(set map[string]bool) {
+	r.mu.Lock()
+	r.themeTypes = set
+	r.mu.Unlock()
 }
 
 // RemovePlugin drops every func, partial, section and public asset link the

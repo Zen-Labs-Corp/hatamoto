@@ -440,6 +440,19 @@ type PageOptions struct {
 	// FullBlocks sends every block with its whole content (the pre-0.9
 	// payload). It is slower: the cost of a call grows with the page's size.
 	FullBlocks bool `json:"full_blocks,omitzero"`
+	// Sections are section types the plugin ships (sections/<type>.html): the
+	// host also calls render.page on any page holding one of them, and serves
+	// that page private, never page-cached. At most MaxPageSections; needs
+	// PagePaths or PagePathPrefixes. SDK 0.32.
+	Sections []string `json:"sections,omitempty"`
+}
+
+// PageSections returns the declared render_page.sections (nil-safe).
+func (m Manifest) PageSections() []string {
+	if m.RenderPage == nil {
+		return nil
+	}
+	return m.RenderPage.Sections
 }
 
 // slimPageSDK is the first SDK version whose render.page payload is slim.
@@ -560,6 +573,8 @@ const (
 	MaxPageQueryValueBytes = 256
 	// MaxPagePathPrefixes caps Manifest.PagePathPrefixes.
 	MaxPagePathPrefixes = 8
+	// MaxPageSections caps PageOptions.Sections.
+	MaxPageSections = 8
 	// MaxEntityFields caps Manifest.EntityFields.
 	MaxEntityFields = 16
 	// MaxEntitySchemaLen caps the length of Manifest.EntitySchema.
@@ -813,6 +828,9 @@ func (m Manifest) validateCapabilities() error {
 	if err := m.validatePagePathPrefixes(); err != nil {
 		return err
 	}
+	if err := m.validatePageSections(); err != nil {
+		return err
+	}
 	if err := m.validateEntityWrite(); err != nil {
 		return err
 	}
@@ -907,6 +925,37 @@ func (m Manifest) validatePagePathPrefixes() error {
 			return fmt.Errorf("sdk: plugin %q: duplicate page_path_prefixes %q", m.Name, p)
 		}
 		seen[p] = true
+	}
+	return nil
+}
+
+// validatePageSections checks render_page.sections: a bounded, non-empty,
+// distinct list that comes with a path scope and does not admit SDK 0.31.0,
+// which has no such field. Whether the plugin ships the sections is the host's
+// business (it sees the assets).
+func (m Manifest) validatePageSections() error {
+	s := m.PageSections()
+	if len(s) == 0 {
+		return nil
+	}
+	if len(s) > MaxPageSections {
+		return fmt.Errorf("sdk: plugin %q: more than %d render_page.sections", m.Name, MaxPageSections)
+	}
+	seen := map[string]bool{}
+	for _, t := range s {
+		if t == "" {
+			return fmt.Errorf("sdk: plugin %q: render_page.sections: empty type", m.Name)
+		}
+		if seen[t] {
+			return fmt.Errorf("sdk: plugin %q: render_page.sections: duplicate %q", m.Name, t)
+		}
+		seen[t] = true
+	}
+	if len(m.PagePaths) == 0 && len(m.PagePathPrefixes) == 0 {
+		return fmt.Errorf("sdk: plugin %q: render_page.sections needs page_paths or page_path_prefixes", m.Name)
+	}
+	if ok, _ := Satisfies("0.31.0", m.SDK); ok {
+		return fmt.Errorf("sdk: plugin %q: render_page.sections needs SDK 0.32: declare \"sdk\": \"^0.32\"", m.Name)
 	}
 	return nil
 }

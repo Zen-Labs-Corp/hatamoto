@@ -11,6 +11,21 @@ import (
 	"hatamoto.dev/sdk"
 )
 
+// sectionFiltered reports whether a loaded plugin declared one of the page's
+// section types (render_page.sections). A site without such a plugin pays one
+// atomic load. Builder-only pages are never filtered (render.page is sections).
+func (h *renderHandlers) sectionFiltered(v *render.PageView) bool {
+	if v.Doc != nil || !h.pageFilter.HasSectionTriggers() {
+		return false
+	}
+	for i := range v.Sections {
+		if h.pageFilter.WantsSection(v.Sections[i].Type) {
+			return true
+		}
+	}
+	return false
+}
+
 // applyPageFilter runs the render.page plugin chain over the view's sections
 // and returns the cookies the plugins asked to set. The chain is fail open:
 // whatever it cannot apply leaves the page as it was. Builder-only pages (a

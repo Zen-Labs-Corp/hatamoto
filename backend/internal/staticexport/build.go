@@ -141,8 +141,12 @@ type builder struct {
 	// listingOut holds the output files written for ?page=N listing pages.
 	listingOut map[string]bool
 	skipLog    int
-	tmpN       int
-	fetched    int
+	// renderPages counts pages that run a plugin's render.page; renderLog the
+	// ones already named in the report.
+	renderPages int
+	renderLog   int
+	tmpN        int
+	fetched     int
 	// placeFn replaces place in tests.
 	placeFn func(from, to string) error
 }
@@ -266,6 +270,9 @@ func (b *builder) process(ctx context.Context, p string) {
 		if b.ruleSrc[urlPath] {
 			b.warn("redirect rule %s is shadowed by a page and is not exported", urlPath)
 		}
+		if resp.Header.Get(RenderPageHeader) != "" {
+			b.renderPage(p)
+		}
 		b.store(urlPath, urlPath, file, size, sum, ct, mt, true, 0)
 	case status >= 300 && status < 400:
 		b.redirected(urlPath, resp)
@@ -323,6 +330,18 @@ func (b *builder) skip(p, why string) {
 	if b.skipLog < maxSkipWarnings {
 		b.skipLog++
 		b.report.Warnings = append(b.report.Warnings, fmt.Sprintf("skipped %s (%s is not exported, see docs)", p, why))
+	}
+}
+
+// renderPage notes a page that runs a plugin's render.page: it is still
+// exported, as an anonymous visitor sees it.
+func (b *builder) renderPage(p string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.renderPages++
+	if b.renderLog < maxSkipWarnings {
+		b.renderLog++
+		b.report.Warnings = append(b.report.Warnings, fmt.Sprintf("page %s needs a plugin's render.page and is exported as an anonymous visitor sees it", p))
 	}
 }
 
@@ -637,6 +656,9 @@ func (b *builder) finish() (Manifest, Report, error) {
 	sort.Strings(why)
 	if r.Skipped > maxSkipWarnings {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("... and %d more skipped URLs", r.Skipped-maxSkipWarnings))
+	}
+	if b.renderPages > maxSkipWarnings {
+		r.Warnings = append(r.Warnings, fmt.Sprintf("... and %d more pages need render.page", b.renderPages-maxSkipWarnings))
 	}
 	if r.Skipped > 0 {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("skipped %d query URLs (%s), see docs", r.Skipped, strings.Join(why, ", ")))
