@@ -128,7 +128,7 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 		reply.Content, reply.Errors, reply.Structural = &content, errs, structural
 		// a new content type changes the attributes the filter offers: the
 		// inspector adopts the re-rendered form like after a structural post
-		if entryListTypeChanged(def, prev, content) {
+		if len(errs) == 0 && entryListTypeChanged(def, prev, content) {
 			reply.Structural = true
 		}
 		if len(errs) > 0 || reply.Structural {

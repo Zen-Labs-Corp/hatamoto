@@ -14,6 +14,7 @@ const entryListTestSchema = `{"type":"object","properties":{
 	"schema":{"type":"string","title":"Content type"},
 	"filterAttr":{"type":"string"},
 	"filterValue":{"type":"string"},
+	"limit":{"type":"integer","minimum":1,"maximum":24},
 	"order":{"type":"string","enum":["newest","oldest","title","menu_order"]}}}`
 
 const entryListPostSchema = `{"type":"object","properties":{
@@ -189,6 +190,16 @@ func TestEntryListDecodeSchemaChangeRerendersForm(t *testing.T) {
 	attrs := selectOf(t, out.HTML, "n.e1.c.filterAttr")
 	if !strings.Contains(attrs, `value="headline"`) || !strings.Contains(attrs, `value="featured" selected`) {
 		t.Errorf("filterAttr after type change (kept value expected): %q", attrs)
+	}
+	if !out.Structural {
+		t.Error("clean type change should be structural")
+	}
+	form := url.Values{"type": {entryListType}, "node": {"e1"}, "mode": {"decode"},
+		"prev": {rawJSON(t, map[string]any{"schema": "post"})}, "n.e1.c.schema": {"news"}, "n.e1.c.limit": {"50"}}
+	code, bad := r.component(t, form)
+	if code != 200 || len(bad.Errors) == 0 || bad.Structural ||
+		!strings.Contains(selectOf(t, bad.HTML, "n.e1.c.filterAttr"), `value="headline"`) {
+		t.Errorf("type change with errors: code=%d structural=%v errors=%v", code, bad.Structural, bad.Errors)
 	}
 	if out := post(map[string]any{"schema": "post", "filterAttr": "featured"}, "post"); out.HTML != "" {
 		t.Errorf("unchanged type should not re-render: %s", out.HTML)
