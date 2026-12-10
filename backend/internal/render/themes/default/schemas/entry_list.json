@@ -1,0 +1,25 @@
+{
+  "x-hm-section": {
+    "title": "Entry list",
+    "description": "Published entries of one content type, as cards or rows.",
+    "example": {"heading": "Latest news", "schema": "post", "limit": 3, "display": "cards"}
+  },
+  "type": "object",
+  "properties": {
+    "heading": {"type": "string", "title": "Heading", "x-hm-field": "plaintext"},
+    "subheading": {"type": "string", "title": "Subheading", "x-hm-field": "plaintext"},
+    "schema": {"type": "string", "title": "Content type", "description": "The content type to list, by its slug (for example post)."},
+    "filterAttr": {"type": "string", "title": "Only entries where", "description": "Optional: an attribute of the content type. Needs a value below."},
+    "filterValue": {"type": "string", "title": "Is", "description": "The value it must equal. A list attribute matches when it contains the value; use true or false for a switch."},
+    "term": {"type": "string", "title": "Term", "description": "Optional: kind:slug, for example category:news."},
+    "order": {"type": "string", "title": "Order", "enum": ["newest", "oldest", "title", "menu_order"], "default": "newest"},
+    "limit": {"type": "integer", "title": "Show", "minimum": 1, "maximum": 24, "default": 6},
+    "display": {"type": "string", "title": "Display", "enum": ["cards", "rows"], "default": "cards"},
+    "showImage": {"type": "boolean", "title": "Image", "default": true},
+    "showExcerpt": {"type": "boolean", "title": "Excerpt", "default": true},
+    "showDate": {"type": "boolean", "title": "Date", "default": false},
+    "moreLabel": {"type": "string", "title": "Link below", "x-hm-field": "plaintext"},
+    "moreUrl": {"type": "string", "title": "Link address", "x-hm-field": "url"},
+    "emptyText": {"type": "string", "title": "When empty", "x-hm-field": "plaintext"}
+  }
+}
