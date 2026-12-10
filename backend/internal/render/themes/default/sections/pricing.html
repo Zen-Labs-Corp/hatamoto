@@ -4,8 +4,8 @@
     {{if $c.heading}}<h2 class="hm-pricing__heading" {{hmf "heading"}}>{{$c.heading}}</h2>{{end}}
     {{if $c.subheading}}<p class="hm-pricing__subheading" {{hmf "subheading"}}>{{$c.subheading}}</p>{{end}}
   </header>{{end}}{{if $pp}}<fieldset class="hm-pricing__periods"><legend class="hm-visually-hidden">{{t $ "pricing_periods_legend"}}</legend>{{range $k, $p := $c.periods}}<input class="hm-visually-hidden hm-pricing__period-input hm-pricing__period-input--{{add $k 1}}" type="radio" name="{{$.ID}}-period" id="{{$.ID}}-period-{{$k}}"{{if eq $k 0}} checked{{end}}><label class="hm-pricing__period-label" for="{{$.ID}}-period-{{$k}}"><span {{hmf "periods" $k "label"}}>{{$p.label}}</span>{{if $p.saving}} <span class="hm-pricing__saving" {{hmf "periods" $k "saving"}}>{{$p.saving}}</span>{{end}}</label>{{end}}</fieldset>{{end}}
-  {{if $c.tiers}}<ul class="hm-pricing__tiers">
-    {{range $i, $t := $c.tiers}}<li class="hm-pricing__tier{{if $t.isPopular}} hm-pricing__tier--popular{{end}}">
+  {{if $tiers}}<ul class="hm-pricing__tiers">
+    {{range $i, $t := $tiers}}<li class="hm-pricing__tier{{if $t.isPopular}} hm-pricing__tier--popular{{end}}">
       {{if $t.isPopular}}<span class="hm-pricing__badge" {{hmf "tiers" $i "badgeText"}}>{{default (t $ "pricing_most_popular") $t.badgeText}}</span>{{end}}
       <h3 class="hm-pricing__name" {{hmf "tiers" $i "name"}}>{{$t.name}}</h3>
       {{if $t.description}}<p class="hm-pricing__description" {{hmf "tiers" $i "description"}}>{{$t.description}}</p>{{end}}

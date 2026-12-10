@@ -23,6 +23,7 @@ func TestPricingPeriodsEdgeContent(t *testing.T) {
 		"no tiers":      {"matrix": map[string]any{"rows": []any{map[string]any{"feature": "f", "group": "g", "values": []any{"yes"}}}}},
 		"tiers string":  {"tiers": "none", "matrix": map[string]any{"rows": []any{map[string]any{"feature": "f"}}}},
 		"rows string":   {"tiers": tiers, "matrix": map[string]any{"rows": "x"}},
+		"three periods": {"tiers": tiers, "periods": []any{period("a"), period("b"), period("c")}},
 		"orphan period": {"tiers": tiers, "periods": []any{period("a"), period("b")}},
 	}
 	e := newTestEngine(t, Options{})
@@ -37,6 +38,12 @@ func TestPricingPeriodsEdgeContent(t *testing.T) {
 			out := mainInner(t, buf.String())
 			if p, ok := content["periods"].([]any); (!ok || len(p) < 2 || len(p) > 3) && strings.Contains(out, "hm-pricing__periods") {
 				t.Errorf("period switch rendered for invalid periods:\n%s", out)
+			}
+			if strings.Contains(buf.String(), SectionFailedMarker) {
+				t.Errorf("section failed to render:\n%s", out)
+			}
+			if p, ok := content["periods"].([]any); ok && len(p) == 3 && strings.Count(out, "hm-pricing__period-label") != 3 {
+				t.Errorf("three periods should render three switch labels:\n%s", out)
 			}
 			if strings.Contains(out, "<script") || strings.Contains(out, "style=") {
 				t.Errorf("script or inline style rendered:\n%s", out)
