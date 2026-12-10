@@ -7,6 +7,8 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"io"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/uuid"
@@ -121,7 +123,34 @@ func TestS3UploadStripsLocation(t *testing.T) {
 }
 
 func TestUploadPrivateKeepsLocation(t *testing.T) {
-	t.Skip("needs private-media: isPublic is true for every file until private folders exist; follow-up: assert a private file keeps its GPS IFD")
+	svc, repo, uploads, priv := newPrivateService(t)
+	if err := repo.SetFolderPrivate(context.Background(), "/vault", true, nil); err != nil {
+		t.Fatal(err)
+	}
+	in, _ := withJPEGMeta(t, jpegPhoto(t, 64, 48))
+	m, err := svc.UploadInFolder(context.Background(), nil, bytes.NewReader(in), "photo.jpg", "/vault", int64(len(in)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !m.Private {
+		t.Fatal("upload to a private folder is not private")
+	}
+	stored, err := os.ReadFile(filepath.Join(priv, m.StoragePath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(stored, in) {
+		t.Error("a private original was rewritten")
+	}
+	if got := filesUnder(t, uploads); len(got) != 0 {
+		t.Errorf("public store holds %v", got)
+	}
+}
+
+func TestIsPublicFollowsPrivate(t *testing.T) {
+	if !isPublic(&Media{}) || isPublic(&Media{Private: true}) {
+		t.Error("isPublic must be the negation of Private")
+	}
 }
 
 // stageAttachStripped stages a GPS jpeg, attaches it and returns the stored

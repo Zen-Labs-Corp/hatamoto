@@ -417,7 +417,8 @@ func (r *PostgresRepository) UpdateFile(ctx context.Context, m *Media) error {
 	return nil
 }
 
-// SetFileSize implements LocationRepo.
+// SetFileSize implements LocationRepo. A row that became private meanwhile is
+// not claimed: its original is no longer in the store the pass writes to.
 func (r *PostgresRepository) SetFileSize(ctx context.Context, id uuid.UUID, old, size int64) (bool, error) {
 	conn, err := r.db.GetConn(ctx)
 	if err != nil {
@@ -426,7 +427,7 @@ func (r *PostgresRepository) SetFileSize(ctx context.Context, id uuid.UUID, old,
 	defer conn.Release()
 	result, err := conn.Exec(ctx, `
 		UPDATE hatamoto_media SET file_size = $3, updated_at = now()
-		WHERE id = $1 AND file_size = $2`, id, old, size)
+		WHERE id = $1 AND file_size = $2 AND NOT private`, id, old, size)
 	if err != nil {
 		return false, fmt.Errorf("failed to update media size: %w", err)
 	}
