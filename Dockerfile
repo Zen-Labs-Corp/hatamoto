@@ -5,7 +5,7 @@
 #   docker build -t hatamoto .
 
 # ---- Go builder ------------------------------------------------------------
-FROM golang:1.27-alpine@sha256:f2c872bcee949b7be9c490efd02b48a8a2fbf947cdf533f1c58525ec9d8170fd AS builder
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS builder
 WORKDIR /src/backend
 RUN apk add --no-cache git bash
 COPY backend/go.mod backend/go.sum ./
