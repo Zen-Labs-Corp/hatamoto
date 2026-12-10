@@ -65,6 +65,14 @@ type PluginDB struct {
 	// role does not own are open to PUBLIC (HATAMOTO_PLUGIN_DB_ALLOW_PUBLIC_OBJECTS=1).
 	AllowPublicObjects bool
 
+	// KeepCredentials makes plugin loads and grant changes reuse the stored
+	// password instead of rotating it. Every process but the server sets it: a
+	// CLI run beside a live server must not change the password the server's
+	// pools log in with. A role that is missing is still created. A process
+	// that keeps credentials does not retry a missing role on a later grant
+	// change (Provision returns early once the process holds state for it).
+	KeepCredentials bool
+
 	// base, when set, supplies the connection config plugin pools start from
 	// (host, port, database, TLS). The server sets it to the direct database
 	// config so plugin roles bypass a transaction-mode pooler. Nil: the core
