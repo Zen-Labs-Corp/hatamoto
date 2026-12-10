@@ -15,7 +15,7 @@ When two sources disagree, use this order:
 1. Decide the page type first: a **tutorial** (learn by building, a path with parts), a **guide** (one task), a **concept** page (explains how something works, no steps) or a **reference** page (everything about one area). Never mix the types.
 2. Write for the reader of that section (see the next table), not for yourself.
 3. Open with what the reader will do and what they get. Never open with how it is built.
-4. A guide uses exactly these H2 headings, in this order: `## Before you start`, `## Steps`, `## Check it worked`. A tutorial starts with `## Before you start` and then has one H2 per part.
+4. A guide uses exactly these H2 headings, in this order: `## Before you start`, `## Steps`, `## Check it worked`. A tutorial starts with `## Before you start`, then has one H2 per part (`## Part 1: ...` for a path of several parts; a one-part tutorial names its single part, as the Quickstart's `## Run it`). It may close with `## What you built` or `## What happened`, and `## If something went wrong`. It has no other H2s.
 5. A guide is 500 to 900 words and ends with 2 to 3 Next steps, set in front matter with `next:`. A tutorial has no word cap and also needs `next:`. Concept and reference pages have no `next:`. Never write a `## Next steps` heading yourself.
 6. The first time a term from the jargon list appears on a page, explain it in the same sentence, but only in Start here and the admin guides (see [The gloss rule](#the-gloss-rule)). Elsewhere, link the term to the Concepts page.
 7. Every page has a `description`: one plain sentence under 160 characters. It is the text on the page's card.
@@ -59,13 +59,13 @@ What this means for vocabulary:
 | Reader state | new, following along | learning, following along | wants the mental model | already knows the task, looking something up |
 | Title | verb phrase: "Build your first site" | verb phrase: "Install the binary" | noun phrase or question: "How Hatamoto works" | noun phrase: "Template functions" |
 | Length | no cap | 500 to 900 words | as long as the idea needs | no limit |
-| H2 headings | `## Before you start` first, then one H2 per part | `## Before you start`, `## Steps`, `## Check it worked` | none fixed | none fixed (`## Overview` first is usual) |
+| H2 headings | `## Before you start` first, then one H2 per part, then optional `## What you built` or `## What happened` and `## If something went wrong` | `## Before you start`, `## Steps`, `## Check it worked` | none fixed | none fixed (`## Overview` first is usual) |
 | Ends with | Next steps (front matter `next:`) | Next steps (front matter `next:`) | a short list of 2 to 3 links, under `## Next` or `## Try it`; no `next:` | nothing extra; no `next:` |
 | Listed in `manifest.json` under | `tutorials` | `guides` | `concepts` | `reference` |
 
 A page is a tutorial if its reader learns by building one thing across several parts. A page is a guide if its reader wants to finish one task. A page is a concept page if its reader wants to understand. A page is reference if its reader wants to look something up. When a guide grows a table of every flag, every edge case or the history of a design, that part belongs on a reference page: move it there and link to it. When a guide starts explaining why, that part belongs on a concept page.
 
-Tutorials follow the guide rules except the 500 to 900 word cap and the fixed H2s: they start with `## Before you start`, use `## Part 1: ...` style headings for the parts, and put each part's actions in a `::: steps` block. They need `next:` like a guide. The cap is lifted because a path through several parts cannot fit in 900 words (the owner approved this for the first-site tutorial).
+Tutorials follow the guide rules except the 500 to 900 word cap and the fixed H2s: they start with `## Before you start`, use `## Part 1: ...` style headings for the parts (a one-part tutorial names its part, as `## Run it`), may close with the H2s of rule 4, and put each part's actions in a `::: steps` block. They need `next:` like a guide. The cap is lifted because a path through several parts cannot fit in 900 words (the owner approved this for the first-site tutorial).
 
 A concept page opens with what the reader will understand, not with how it is built. It has no step lists: if the reader must do something, link to the guide. It ends with a short list of 2 to 3 links under `## Next` or `## Try it`, written by hand, because a concept page has no `next:` key.
 
