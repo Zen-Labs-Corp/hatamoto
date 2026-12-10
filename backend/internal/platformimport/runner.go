@@ -34,6 +34,12 @@ type Options struct {
 	// from an operator's own command line (or a test); never bind it from
 	// request data.
 	AllowPrivate bool
+	// SchemaSlug is the content type feed items are imported into; empty is "post".
+	SchemaSlug string
+	// FieldMap maps a FeedField key to a top-level attribute of SchemaSlug's type.
+	FieldMap map[string]string
+	// CopyAudio copies mapped audio into the media library; false keeps the addresses.
+	CopyAudio bool
 	// Client downloads images; tests only. nil builds a safefetch client.
 	Client *http.Client
 	// MediaConcurrency bounds parallel downloads; 0 means 4.
@@ -76,6 +82,15 @@ type Result struct {
 	MediaReused   int           `json:"media_reused,omitzero"`
 	MediaFailed   []FailedImage `json:"media_failed,omitzero"`
 
+	// Schema is the content type a feed was imported into (omitted for posts).
+	Schema string `json:"schema,omitzero"`
+	// AudioCopied counts audio files now in the media library.
+	AudioCopied int `json:"audio_copied,omitzero"`
+	// AudioLinked lists audio kept at its original address, with the reason.
+	AudioLinked []FailedImage `json:"audio_linked,omitzero"`
+	// Unmapped lists the labels of feed fields present but not imported.
+	Unmapped []string `json:"unmapped,omitzero"`
+
 	Redirects        int                    `json:"redirects"`
 	RedirectsRemoved int                    `json:"redirects_removed,omitzero"`
 	URLConflicts     []wpimport.URLConflict `json:"url_conflicts,omitzero"`
@@ -100,6 +115,11 @@ type Runner struct {
 	auditPaths []string
 	ents       map[string]*entity.Entity
 	schemas    map[string]*entity.EntitySchema
+	// props (attribute name -> JSON type of the chosen content type) and
+	// fieldMap (the valid feed field -> attribute pairs) are set by
+	// prepareMapping; props is nil when no type was chosen.
+	props    map[string]string
+	fieldMap map[string]string
 
 	// mediaURLs maps a source image address to its media URL; mediaMu
 	// serialises the identical-bytes check and upload (media.go).
