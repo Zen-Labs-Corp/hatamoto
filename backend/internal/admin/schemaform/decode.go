@@ -403,7 +403,9 @@ func (d *decoder) repeater(n *Node, readPath, errPath string, pv any) (any, outc
 			blank = sets == 0
 			val = m
 		}
-		if blank && !d.keepEmpty {
+		if blank && scalar && n.KeepBlank {
+			val = ""
+		} else if blank && !d.keepEmpty {
 			continue
 		}
 		items = append(items, val)

@@ -2,6 +2,8 @@ package schemaform
 
 import (
 	"encoding/json/jsontext"
+	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -111,5 +113,33 @@ func TestAddIconOnlyWhenGiven(t *testing.T) {
 	}
 	if !strings.Contains(string(withIcon), `formnovalidate><svg id="plus"></svg>Add point</button>`) {
 		t.Errorf("icon missing:\n%s", withIcon)
+	}
+}
+
+func TestKeepBlankKeepsPositionalItems(t *testing.T) {
+	schema := jsontext.Value(`{"type":"object","properties":{
+		"rows":{"type":"array","items":{"type":"object","properties":{
+			"feature":{"type":"string"},
+			"values":{"type":"array","x-hm-keep-blank":true,"items":{"type":"string","format":"textarea"}}}}},
+		"tags":{"type":"array","items":{"type":"string","format":"textarea"}}}}`)
+	form := url.Values{
+		"_present.rows": {"1"}, "_present.rows.0.values": {"1"}, "_present.tags": {"1"},
+		"rows.0.feature":  {"Sites"},
+		"rows.0.values.0": {"1"}, "rows.0.values.1": {""}, "rows.0.values.2": {"Unlimited"},
+		"tags.0": {"a"}, "tags.1": {""}, "tags.2": {"c"},
+	}
+	got, errs := Decode(schema, form, nil, Options{})
+	if len(errs) != 0 {
+		t.Fatalf("errors: %v", errs)
+	}
+	rows, _ := got["rows"].([]any)
+	if len(rows) != 1 {
+		t.Fatalf("rows = %v", got["rows"])
+	}
+	if v := rows[0].(map[string]any)["values"]; !reflect.DeepEqual(v, []any{"1", "", "Unlimited"}) {
+		t.Errorf("values = %#v, want the blank cell kept in place", v)
+	}
+	if tags := got["tags"]; !reflect.DeepEqual(tags, []any{"a", "c"}) {
+		t.Errorf("tags = %#v, other string arrays must still drop blanks", tags)
 	}
 }

@@ -49,7 +49,7 @@
       "rows": {"type": "array", "title": "Rows", "items": {"type": "object", "properties": {
         "feature": {"type": "string", "title": "Feature", "x-hm-field": "plaintext"},
         "group": {"type": "string", "title": "Group", "x-hm-field": "plaintext"},
-        "values": {"type": "array", "title": "Values per tier (text, yes or no)",
+        "values": {"type": "array", "title": "Values per tier (text, yes or no)", "x-hm-keep-blank": true,
           "items": {"type": "string", "title": "Value", "format": "textarea"}}
       }}}
     }}
