@@ -36,28 +36,64 @@ fb_proxy_reload() {
 
 SELFSIGNED_UNIT=hatamoto-selfsigned-renew
 
-# fb_proxy_selfsigned NAME [force] creates the self-signed pair in /etc/ssl/hatamoto/NAME (NAME
+# fb_proxy_selfsigned NAME [force] creates the self-signed pair behind /etc/ssl/hatamoto/NAME (NAME
 # is a host, or _default for the catch-all, CN default.invalid). An existing pair is kept unless
-# force; a new pair is written next to the old one and moved into place.
+# force. The pair is written into a hidden versioned folder .NAME@STAMP and NAME is a symlink to
+# it, replaced by one rename, so a reader sees the old pair or the new one, never a mix. The
+# leading dot keeps the folders out of the renewal glob; "@" never occurs in a host name, so
+# .NAME@* cannot match another name. A flat NAME folder from an older installer is kept as
+# .NAME@legacy until the swap is done.
 fb_proxy_selfsigned() {
-  pxs_dir="$(dest "$(fb_proxy_certdir "$1" internal)")"
-  [ "${2:-}" = force ] || [ ! -s "$pxs_dir/fullchain.pem" ] || return 0
+  pxs_base="$(dest /etc/ssl/hatamoto)"
+  pxs_link="$pxs_base/$1"
+  fb_proxy_cert_recover "$1"
+  [ "${2:-}" = force ] || [ ! -s "$pxs_link/fullchain.pem" ] || return 0
   pxs_cn="$1"
   [ "$1" != _default ] || pxs_cn=default.invalid
-  install -d -m 0700 "$pxs_dir"
+  install -d -m 0700 "$pxs_base"
+  pxs_ver=".$1@$(date +%Y%m%d%H%M%S)"
+  pxs_n=0
+  while [ -e "$pxs_base/$pxs_ver.$pxs_n" ]; do pxs_n=$((pxs_n + 1)); done
+  pxs_ver="$pxs_ver.$pxs_n"
+  install -d -m 0700 "$pxs_base/$pxs_ver"
   openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 -subj "/CN=$pxs_cn" \
-    -addext "subjectAltName=DNS:$pxs_cn" -keyout "$pxs_dir/privkey.pem.new" -out "$pxs_dir/fullchain.pem.new" >/dev/null 2>&1 ||
-    { rm -f "$pxs_dir/privkey.pem.new" "$pxs_dir/fullchain.pem.new"; die "cannot create a self-signed certificate for $pxs_cn"; }
-  chmod 0600 "$pxs_dir/privkey.pem.new"
-  chmod 0644 "$pxs_dir/fullchain.pem.new"
-  mv -f "$pxs_dir/privkey.pem.new" "$pxs_dir/privkey.pem"
-  mv -f "$pxs_dir/fullchain.pem.new" "$pxs_dir/fullchain.pem"
+    -addext "subjectAltName=DNS:$pxs_cn" -keyout "$pxs_base/$pxs_ver/privkey.pem" -out "$pxs_base/$pxs_ver/fullchain.pem" >/dev/null 2>&1 ||
+    { rm -rf "$pxs_base/$pxs_ver"; die "cannot create a self-signed certificate for $pxs_cn"; }
+  chmod 0600 "$pxs_base/$pxs_ver/privkey.pem"
+  chmod 0644 "$pxs_base/$pxs_ver/fullchain.pem"
+  if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
+    rm -rf "$pxs_base/.$1@legacy"
+    mv -f "$pxs_link" "$pxs_base/.$1@legacy"
+  fi
+  ln -sfn "$pxs_ver" "$pxs_base/.$1@link"
+  mv -fT "$pxs_base/.$1@link" "$pxs_link"
+  for pxs_old in "$pxs_base/.$1@"*; do
+    if [ "$pxs_old" != "$pxs_base/$pxs_ver" ] && { [ -e "$pxs_old" ] || [ -L "$pxs_old" ]; }; then
+      rm -rf "$pxs_old"
+    fi
+  done
+}
+
+# fb_proxy_cert_recover NAME puts back a flat NAME folder that a crash left as .NAME@legacy.
+fb_proxy_cert_recover() {
+  pxv_base="$(dest /etc/ssl/hatamoto)"
+  [ ! -e "$pxv_base/$1" ] && [ ! -L "$pxv_base/$1" ] && [ -d "$pxv_base/.$1@legacy" ] || return 0
+  mv -f "$pxv_base/.$1@legacy" "$pxv_base/$1"
+  warn "restored the certificate folder $pxv_base/$1 after an interrupted renewal"
 }
 
 # fb_proxy_selfsigned_renew P renews every self-signed pair that expires within 30 days, then
-# reloads P once.
+# reloads P once. A folder a crash left as .NAME@legacy is put back first.
 fb_proxy_selfsigned_renew() {
   pxw_n=0
+  for pxw_l in "$(dest /etc/ssl/hatamoto)"/.*@legacy; do
+    [ -d "$pxw_l" ] || continue
+    pxw_name="$(basename "$pxw_l")"
+    pxw_name="${pxw_name#.}"
+    pxw_name="${pxw_name%@legacy}"
+    [ "$pxw_name" = _default ] || fb_valid_domain "$pxw_name" || continue
+    fb_proxy_cert_recover "$pxw_name"
+  done
   for pxw_c in "$(dest /etc/ssl/hatamoto)"/*/fullchain.pem; do
     [ -s "$pxw_c" ] || continue
     pxw_name="$(basename "$(dirname "$pxw_c")")"
