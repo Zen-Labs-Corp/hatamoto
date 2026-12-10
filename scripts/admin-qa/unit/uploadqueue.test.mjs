@@ -2,7 +2,7 @@
 // Run: node --test scripts/admin-qa/unit/uploadqueue.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createQueue, outcome, planBatches } from "../../../backend/web/admin/js/uploadqueue.js";
+import { createQueue, formatSize, outcome, percent, planBatches } from "../../../backend/web/admin/js/uploadqueue.js";
 
 const files = (n, size = 1024, prefix = "f") => Array.from({ length: n }, (_, i) => ({ name: `${prefix}${i}.jpg`, size }));
 const ok = (batch) => ({ status: 200, json: { results: batch.map((f, i) => ({ name: f.name, ok: true, id: f.name + "-id", note: "" })) } });
@@ -186,4 +186,80 @@ test("a batch that fails transiently after a refusal is listed, not lost", async
   assert.equal(s.failed.length + s.done, 4);
   assert.equal(s.pending, 0);
   assert.ok(s.failed.every((f) => f.reason === "Session expired."));
+});
+
+test("progress: send gets a callback and summary().sending reports bytes", async () => {
+  const seen = [];
+  const send = async (batch, progress) => {
+    progress(50, 100);
+    await tick();
+    return ok(batch);
+  };
+  const q = createQueue({ send, onChange: (s) => seen.push(s) });
+  q.add(files(1, 5e6));
+  await q.run();
+  const mid = seen.map((s) => s.sending[0]).find((r) => r && r.loaded === 50);
+  assert.deepEqual({ loaded: mid.loaded, total: mid.total, files: mid.files.length }, { loaded: 50, total: 100, files: 1 });
+});
+
+test("progress: a multi-file batch is one sending record", async () => {
+  let rec;
+  const send = async (batch, progress) => {
+    progress(10, 3000);
+    await tick();
+    return ok(batch);
+  };
+  const q = createQueue({ send, onChange: (s) => (rec ||= s.sending[0]) });
+  q.add(files(3, 1000));
+  await q.run();
+  assert.equal(rec.files.length, 3);
+  assert.equal(rec.size, 3000);
+});
+
+test("progress: sending is empty after the run and late progress is ignored", async () => {
+  let cb;
+  let calls = 0;
+  const send = async (batch, progress) => {
+    cb = progress;
+    return ok(batch);
+  };
+  const q = createQueue({ send, onChange: () => calls++ });
+  q.add(files(1));
+  const s = await q.run();
+  assert.deepEqual(s.sending, []);
+  const before = calls;
+  cb(5, 10);
+  assert.equal(calls, before);
+  assert.deepEqual(q.summary().sending, []);
+});
+
+test("progress: a retried request starts again at 0", async () => {
+  const starts = [];
+  let n = 0;
+  const send = async (batch, progress) => {
+    n++;
+    if (n === 1) {
+      progress(80, 100);
+      return { status: 500, json: null };
+    }
+    await tick();
+    return ok(batch);
+  };
+  const q = createQueue({
+    send,
+    onChange: (s) => {
+      if (n === 2 && s.sending[0] && !starts.length) starts.push(s.sending[0].loaded);
+    },
+  });
+  q.add(files(1));
+  await q.run();
+  assert.deepEqual(starts, [0]);
+});
+
+test("formatSize and percent", () => {
+  assert.equal(formatSize(50_541_363), "48.2 MB");
+  assert.equal(formatSize(1000), "1 KB");
+  assert.equal(percent(62, 100), 62);
+  assert.equal(percent(5, 0), 0);
+  assert.equal(percent(150, 100), 100);
 });

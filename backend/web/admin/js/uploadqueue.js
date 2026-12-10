@@ -7,18 +7,37 @@
 //   planBatches(items, {maxFiles, maxBytes})
 //                                      groups items ({size}) in order into batches (arrays of items).
 //   outcome(status, json)              "network" | "transient" | "split" | "results" | "refused".
+//   formatSize(bytes)                  "48.2 MB" (MiB, like the server limits) or "512 KB".
+//   percent(loaded, total)             integer 0..100; 0 while the total is unknown.
 //   createQueue({send, maxFiles, maxBytes, maxInFlight, retries, onChange})
-//     send(files) -> Promise<{status, json}>; it rejects on a network error.
+//     send(files, progress) -> Promise<{status, json}>; it rejects on a network error.
+//       progress(loaded, total) may be called any number of times while the request is in flight;
+//       a send that takes one argument keeps working.
 //     queue.add(files)       appends Files (anything with a size) as pending items.
 //     queue.run()            Promise<summary>; resolves when nothing is pending or sending.
 //     queue.retryFailed()    re-queues transient failures (attempts reset) and returns run().
 //     queue.summary()        {total, done, failed:[{file, reason, transient}], notes:[string],
-//                             ids:[id], inFlight, pending}; ids and notes are in pick order.
+//                             ids:[id], inFlight, pending, sending}; ids and notes are in pick order.
+//                             sending is one {files:[File], size, loaded, total} per request in flight,
+//                             in start order (a retry starts again at loaded 0).
 //   A batch that fails transiently or answers 413 is retried as single-file requests.
 //   onChange(summary) is called after every state change.
 
 export const PART_OVERHEAD = 1024;
 export const REQUEST_OVERHEAD = 8192;
+
+const MIB = 1 << 20;
+
+// formatSize is a byte count for people: MB from 1 MiB up, KB below.
+export function formatSize(bytes) {
+  const b = Math.max(0, bytes || 0);
+  return b >= MIB ? `${(b / MIB).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+}
+
+// percent is the share of total already loaded, clamped to 0..100.
+export function percent(loaded, total) {
+  return total > 0 ? Math.min(100, Math.max(0, Math.floor((loaded / total) * 100))) : 0;
+}
 
 const cost = (item) => (item.size || 0) + PART_OVERHEAD;
 
@@ -57,6 +76,7 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
   let stopped = false;
   let stopReason = "";
   let waiters = [];
+  const sending = []; // one record per request in flight
 
   const summary = () => {
     const done = items.filter((i) => i.state === "done");
@@ -67,6 +87,7 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
       notes: done.map((i) => i.note).filter(Boolean),
       ids: done.map((i) => i.id).filter((id) => id != null),
       inFlight,
+      sending: sending.map((r) => ({ files: r.files, size: r.size, loaded: r.loaded, total: r.total || r.size })),
       pending: items.filter((i) => i.state === "pending").length,
     };
   };
@@ -142,15 +163,25 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
       if (!batch) break;
       for (const item of batch) item.state = "sending";
       inFlight++;
+      const files = batch.map((i) => i.file);
+      const req = { files, size: files.reduce((n, f) => n + (f.size || 0), 0), loaded: 0, total: 0 };
+      sending.push(req);
+      const progress = (loaded, total) => {
+        if (!sending.includes(req)) return; // a late event after the request settled
+        req.loaded = loaded;
+        req.total = total;
+        onChange(summary());
+      };
+      const done = () => sending.splice(sending.indexOf(req), 1);
       let p;
       try {
-        p = Promise.resolve(send(batch.map((i) => i.file)));
+        p = Promise.resolve(send(files, progress));
       } catch (e) {
         p = Promise.reject(e);
       }
       p.then(
-        (res) => settle(batch, res, false),
-        () => settle(batch, null, true),
+        (res) => (done(), settle(batch, res, false)),
+        () => (done(), settle(batch, null, true)),
       ).then(() => {
         inFlight--;
         pump();
