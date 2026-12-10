@@ -41,8 +41,24 @@ type submissionDrawer struct {
 	CanForward                    bool // the server can send mail: the menu offers Forward by email
 }
 
-// drawerAnswer is one answer of the drawer; DownloadURL is set for an uploaded file.
-type drawerAnswer struct{ Label, Value, DownloadURL string }
+// drawerAnswer is one answer of the drawer; DownloadURL is set for an uploaded
+// file, LinkNote when a plugin linked to it or it was downloaded through a link.
+type drawerAnswer struct{ Label, Value, DownloadURL, LinkNote string }
+
+// fileLinkNote words a file's plugin link counts: "" when both are 0, else
+// "Linked by a plugin 2 times, downloaded 1 time by link".
+func fileLinkNote(c FileLinkCounts) string {
+	if c.Links <= 0 && c.Downloads <= 0 {
+		return ""
+	}
+	times := func(n int) string {
+		if n == 1 {
+			return "1 time"
+		}
+		return strconv.Itoa(n) + " times"
+	}
+	return "Linked by a plugin " + times(c.Links) + ", downloaded " + times(c.Downloads) + " by link"
+}
 
 // drawerDetail is one row of the drawer's Details card. Exact is the full
 // timestamp behind a relative Value ("" when Value is already exact); Stamp is
@@ -285,6 +301,13 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 	if e := submissionEmail(f, s); e != "" {
 		d.ReplyURL = "mailto:" + e
 	}
+	var linkCounts map[string]FileLinkCounts
+	if read := a.deps.Growth.FormFileLinkCounts; read != nil {
+		var err error
+		if linkCounts, err = read(ctx, s.ID); err != nil {
+			a.logger().Error("form file link counts failed", "err", err)
+		}
+	}
 	used := map[string]bool{}
 	for _, ff := range f.Fields {
 		used[ff.Name] = true
@@ -297,6 +320,7 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 			ans := drawerAnswer{Label: ff.Label, Value: formatAnswer(v)}
 			if _, isFile := form.StoredFileRef(v); isFile {
 				ans.DownloadURL = a.submissionFileURL(d.ID, url.PathEscape(ff.Name))
+				ans.LinkNote = fileLinkNote(linkCounts[ff.Name])
 			}
 			d.Answers = append(d.Answers, ans)
 		}
@@ -312,6 +336,7 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 		ans := drawerAnswer{Label: k, Value: formatAnswer(s.Data[k])}
 		if _, isFile := form.StoredFileRef(s.Data[k]); isFile {
 			ans.DownloadURL = a.submissionFileURL(d.ID, url.PathEscape(k))
+			ans.LinkNote = fileLinkNote(linkCounts[k])
 		}
 		d.Answers = append(d.Answers, ans)
 	}

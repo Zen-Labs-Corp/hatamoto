@@ -1,4 +1,4 @@
-# Plugin API (SDK 0.30)
+# Plugin API (SDK 0.32)
 
 Compatibility promises for everything on this page: [STABILITY.md](../STABILITY.md).
 
@@ -169,13 +169,13 @@ still navigate itself once, so a plugin UI can leak what it can read (what the
 bridge returned to it) through that navigation; the CSP cannot stop it. Install
 only plugins you trust with what their page can see.
 
-The contract is the Go module `hatamoto.dev/sdk` (version `0.30.0`; plugins built for `^0.5` to `^0.29` still load, unless they request a removed write permission):
+The contract is the Go module `hatamoto.dev/sdk` (version `0.32.0`; plugins built for `^0.5` to `^0.31` still load, unless they request a removed write permission):
 hook names, payload types and the manifest. Its subpackage `sdk/guest` is the
 Go guest layer. Any language with an [Extism PDK](https://extism.org/docs/concepts/pdk)
 can write a plugin from this document alone.
 
 ```sh
-go get hatamoto.dev/sdk@v0.30.0
+go get hatamoto.dev/sdk@v0.32.0
 ```
 
 SDK 0.19.0 ships with Hatamoto `v1.1.0`, which serves every range back to `^0.5`. Declare the oldest range your plugin needs, so it also loads on older servers. The `site.scripts` permission belongs to SDK 0.12.0, but the range you declare does not gate it: hosts from v0.30.0 accept it under any range and enforce it, older hosts reject it as unknown.
@@ -516,7 +516,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 |---|---|
 | `name` | `^[a-z][a-z0-9-]{1,39}$`; equals the directory name. `browse`, `security`, `webhooks`, `gtm` and `google-analytics` are reserved: a new install under them is refused (the admin serves `/plugins/browse` and `/plugins/security`), while a plugin already installed as `browse` or `security` can still be updated and uninstalled, and one already installed as `webhooks`, `gtm` or `google-analytics` can only be uninstalled |
 | `version` | the plugin's own semver |
-| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.30.0 and also serves `^0.5` to `^0.29` plugins |
+| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.32.0 and also serves `^0.5` to `^0.31` plugins |
 | `license` | `""` (default) or `"commercial"` (SDK 0.26). A commercial plugin installs and runs only on a host whose edition registered a plugin key (`edition.RegisterPluginKey`), is signed by that key and is entitled (`edition.PluginEntitled`). Declare `"sdk": "^0.26"` or later: an older host ignores the field, so install refuses a range that admits one. A new install refuses any other value (`"Commercial"`, `"MIT"`, an object); a plugin already installed with one keeps loading as a normal plugin, because only the exact string `"commercial"` has meaning when a manifest is loaded |
 | `description` | optional |
 | `config` | string map readable in the guest (`pdk.GetConfig`) |
@@ -557,6 +557,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `redirects.read` | `redirects.list` |
 | removed in 0.17 | `entities.write`, `terms.write`, `menus.write`, `media.write`, `redirects.write`: no longer exist. Use a run and the `changeset.*` functions (no permission needed). A manifest that lists one is refused at load. `entities.write` stays removed; `entities.create\|update\|delete` return under `entities.write.own` (SDK 0.27) |
 | `forms.read` | `forms.list`, `forms.submissions`, and delivery of the `form.submitted` action |
+| `forms.files.link` | `forms.file_link` (SDK 0.32, declare `^0.32`). A warning permission; the manifest must also ask for `forms.read`, else it is refused at load. See [Links to uploaded form files](#links-to-uploaded-form-files-sdk-032) |
 | `comments.read` | `comments.thread`, `comments.counts`, `comments.by_author`, `comments.subtree`, delivery of the `comment.created`, `comment.approved`, `comment.spam`, `comment.updated` and `comment.deleted` actions, and the `comment.check` and `comment.draft` filters (without the grant none of these is registered). With the grant, comment payloads and items also carry a pseudonymous `commenter_key` for each commenter (never the email; see [Visitor and commenter keys](#visitor-and-commenter-keys-sdk-027)). Plugins never create comments; moderation is `comments.moderate`, and `comments.identity` creates commenters, never comments. Not a warning permission. A plugin that asks for it declares `^0.25`; `comments.by_author`, `comments.subtree`, `comment.updated`, `comment.draft` and `commenter_key` need `^0.27` |
 | `settings` | `settings.get` (the plugin's own settings) |
 | `log` | `log` |
@@ -603,6 +604,7 @@ Error codes: `capability_denied` (the error also has `capability`: the missing p
 | `redirects.list` | `{ "search"?, "page"?, "per_page"? }` | `{ "items", "total" }` |
 | `forms.list` | `{}` | `{ "items": [ { id, name, slug, status, fields } ] }` |
 | `forms.submissions` | `{ "form_slug", "limit"?, "offset"? }` | `{ "items": [ { id, status, data, created_at } ], "total" }`. IP address and user agent are never included |
+| `forms.file_link` (`sdk.FnFormsFileLink`, SDK 0.32) | `{ "submission_id", "field", "ttl_s" }`: `ttl_s` is a required integer from 60 to 604800 | `{ "url", "expires_at" }`. Needs `forms.files.link`. 60 per minute per plugin |
 | `comments.thread` | `{ "entity_id", "page"?, "include_dead"? }` | `{ "items": [ CommentItem ], "page", "has_more"? }`, with `CommentItem` = `{ id, parent_id?, depth?, author_name, staff?, body_html, commenter_key?, rank?, status?, created_at }` (`commenter_key`, `rank` and `status` since SDK 0.27; `status` is `approved` or `dead`; `rank` and `status` are omitted when zero-valued: an absent `status` means `approved` and an absent `rank` means 0). `include_dead` is honoured only with `comments.moderate`, and then only on the plugin's own content type: its dead comments come with their body and author. Otherwise a dead comment appears as a placeholder (empty `author_name` and `body_html`, `status` `dead`), so replies keep their parent. Approved and dead comments, of a published entity whose comments are shown; an entity that is not public, or whose comments are hidden or off, gives an empty thread, never an error. `page` is clamped. The email, hashes, IP address, user agent and author web address are never included |
 | `comments.counts` | `{ "entity_ids": [1 to 100 ids] }` | `{ "counts": { "<id>": n } }`: approved comments per entity, `0` for an entity that is not public or has comments hidden or off. An empty list or more than 100 ids is `invalid_argument` |
 | `comments.by_author` (`sdk.FnCommentsByAuthor`, SDK 0.27) | `{ "commenter_key", "page"?, "include_dead"? }` | `CommentThread` of the commenter behind the calling plugin's key: approved comments of public entities, newest first, 50 per page, `has_more`. An unknown key (or another plugin's key) is an empty page, never an error; `commenter_key` is 1 to 128 bytes, else `invalid_argument`. Items carry this plugin's `commenter_key`, `status` and `rank`. Dead comments come only with `include_dead` and `comments.moderate`, only on the plugin's own content type, and then in full; otherwise they are left out (no placeholders in this list). A comment is listed by its own status only: an approved reply under a pending, spam or trash parent is still listed here, although `comments.thread` and `comments.subtree` leave it out (and `comments.subtree` answers `not_found` for it). Needs `comments.read`; read limiter |
@@ -738,6 +740,21 @@ SDK 0.30.0 defines these functions and Hatamoto implements them from v1.4.7; dec
 - `unavailable` when it has no sealing key (no server secret), and when a value does not open: it belongs to another plugin or another context, it was tampered with, or the server secret changed. One code covers both "no sealing key" and "does not open" on purpose: a plugin cannot tell these cases apart, so it learns nothing about why.
 - `invalid_argument` for a malformed `sealed` value, an empty or over-long `plaintext`, or a bad `context`. Text that is not valid UTF-8 (raw bad bytes or a lone surrogate escape such as `\ud800`) in any argument is refused as `invalid_argument` rather than replaced.
 - `capability_denied` without the `data.seal` grant.
+
+### Links to uploaded form files (SDK 0.32)
+
+A plugin that holds `forms.files.link` and `forms.read` can mint a time-limited link to one file uploaded with a form submission, for example to put in a mail. `forms.file_link` takes the submission `id`, the `field` (the field `name`, the key of the submission `data`) and `ttl_s`, and returns `{ "url", "expires_at" }`. `expires_at` is RFC 3339 in UTC.
+
+The `url` is `/-/ff/<token>`, made absolute when the site has a base URL. The token is signed with a key derived from the server secret and holds the submission, the field and the expiry; nothing else is stored. Anyone who holds the link can download the file without signing in, until it expires (at most 7 days). The response is an attachment with `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`. An expired, tampered or malformed link, a deleted or purged submission, a file that is gone and a field that no longer holds a file all answer the same plain 404. A link is not revoked when the grant is: rotating the server secret revokes every link.
+
+Each mint is written to the audit log as `form.file_link` (actor `plugin:<name>`, target the submission id) and each download as `form.file_download`; neither records the token, the file name or the visitor. The submission drawer shows how often a plugin linked to a file and how often it was downloaded by link.
+
+SDK 0.32.0 defines this function; declare `"sdk": "^0.32"`, because an older host refuses the permission. The host answers:
+
+- `invalid_argument` when `ttl_s` is missing, not an integer or outside 60 to 604800, when `submission_id` is not a UUID, and when the submission or the field does not exist or the field holds no file.
+- `capability_denied` without the `forms.files.link` grant, and `phase_denied` inside a run.
+- `unavailable` when the host has no server secret or no forms.
+- `rate_limited` after 60 mints in a minute, per plugin.
 
 ## Visitor and commenter keys (SDK 0.27)
 
@@ -897,7 +914,7 @@ The fetch phase collects data from the outside and sees no site data; the transf
 | `http.fetch`, `packages.inspect`, `upload.read`, `buffer.put`, `media.import_url` | yes | `phase_denied` |
 | `buffer.get`, `buffer.list`, `site.info`, `entities.slug_taken`, `changeset.*` | `phase_denied` | yes |
 | `entities.get`, `entities.list`, `entities.translations`, `terms.list`, `terms.get`, `menus.get`, `menus.list`, `media.get`, `media.list`, `redirects.list` (published reads) | `phase_denied` | yes |
-| `kv.*`, `db.*`, `mail.send`, `forms.list`, `forms.submissions` | `phase_denied` | `phase_denied` |
+| `kv.*`, `db.*`, `mail.send`, `forms.list`, `forms.submissions`, `forms.file_link` | `phase_denied` | `phase_denied` |
 
 Outside a run, the run-only functions (`run.*`, `upload.read`, `buffer.*`, `media.import_url`, `site.info`, `entities.slug_taken`, `changeset.*`) return `phase_denied` ("only available inside a run"); every other function behaves as before.
 

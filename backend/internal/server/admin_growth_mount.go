@@ -47,6 +47,7 @@ func (s *Server) adminGrowth() admin.GrowthDeps {
 		g.Conversions = analytics.NewReader(s.db)
 		g.EngagementSetting = engagementSetting{store: analytics.NewSettingsStore(s.db), svc: s.analyticsService}
 		g.GeoStatus = s.geoStatus
+		g.FormFileLinkCounts = adminAuditLog{pool: s.db.Pool()}.fileLinkCounts
 	}
 	if s.db != nil && s.entityService != nil {
 		g.Linking = linkingAdmin{s}

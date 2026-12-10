@@ -106,6 +106,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		keyFile:            s.indexNowKeyFile,
 		capture:            capture,
 		preview:            s.handlePreviewShare,
+		fileLink:           s.handleFormFileLink,
 		commentConfirm:     s.handleCommentConfirm,
 		commentSignIn:      s.handleCommentSignIn,
 		commentUnsubscribe: s.handleCommentUnsubscribe,
@@ -165,6 +166,9 @@ type renderRoutes struct {
 	// preview (optional) serves a shared draft preview link. It is mounted
 	// outside capture and the page cache.
 	preview http.HandlerFunc
+	// fileLink (optional) serves a form file link, /-/ff/{token}. Mounted
+	// outside capture and the page cache.
+	fileLink http.HandlerFunc
 	// commentConfirm (optional) serves the comment confirmation link,
 	// /-/comments/confirm/{token}. Mounted outside capture and the page cache:
 	// GET only shows a button, POST confirms.
@@ -253,6 +257,13 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 		// as page traffic.
 		previewLimiter := middleware.NewRateLimiter(1, 20)
 		r.HandleFunc("GET "+previewPathPrefix+"{token}", previewLimiter.Middleware(http.HandlerFunc(rt.preview)).ServeHTTP)
+	}
+
+	if rt.fileLink != nil {
+		// Own limiter: the token is a bearer secret, so guessing is throttled
+		// per client. Not in capture, never page-cached.
+		fileLinkLimiter := middleware.NewRateLimiter(1, 20)
+		r.HandleFunc("GET "+formFileLinkPrefix+"{token}", fileLinkLimiter.Middleware(http.HandlerFunc(rt.fileLink)).ServeHTTP)
 	}
 
 	if rt.commentConfirm != nil {

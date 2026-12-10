@@ -7,10 +7,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/audit"
+	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/clientkey"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/formlink"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
@@ -111,7 +116,9 @@ func (s *Server) setupPlugins() {
 	}
 	if s.cfg.Secret != "" { // data.seal/data.open answer unavailable without a secret
 		cfg.Services.Sealer = pluginhost.NewSealer(s.cfg.Secret)
+		cfg.Services.FileLinks = formlink.New(s.cfg.Secret) // forms.file_link
 	}
+	cfg.Services.FileLinkAudit = s.pluginFileLinkAudit
 	if s.db != nil {
 		cfg.Services.Groups = entity.NewGroupStore(s.db.Pool())
 	}
@@ -124,6 +131,13 @@ func (s *Server) setupPlugins() {
 	s.setupPluginRuns(&cfg.Services)
 	rt.Configure(cfg)
 	s.recoverPluginRuns(ctx, rt)
+}
+
+// pluginFileLinkAudit records a plugin's form.file_link mint. Actor = the
+// plugin, target = the submission id (so the drawer counts by the target index).
+func (s *Server) pluginFileLinkAudit(ctx context.Context, plugin string, sub uuid.UUID, detail map[string]any) {
+	s.adminAudit(ctx, admin.AuditEvent{Actor: "plugin:" + plugin, ActorKind: audit.KindPlugin,
+		Action: formlink.ActionLink, Target: sub.String(), Detail: detail})
 }
 
 // pluginEntityPaths answers the entities.* host functions with the public

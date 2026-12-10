@@ -662,6 +662,9 @@ func (m Manifest) Validate() error {
 	if slices.Contains(m.Permissions, PermHTTPFetchAny) && !slices.Contains(m.Permissions, PermHTTPFetch) {
 		return fmt.Errorf("sdk: plugin %q: %q needs %q as well", m.Name, PermHTTPFetchAny, PermHTTPFetch)
 	}
+	if err := m.validateFormFilesLink(); err != nil {
+		return err
+	}
 	return nil
 }
 

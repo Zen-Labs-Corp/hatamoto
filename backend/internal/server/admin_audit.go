@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/auditlog"
+	"hatamoto.dev/core/internal/formlink"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -52,6 +53,29 @@ func auditEventFor(e admin.AuditEvent) audit.Event {
 // adminAuditLog reads hatamoto_admin_audit back for the Audit log page and the
 // Overview Activity card.
 type adminAuditLog struct{ pool *pgxpool.Pool }
+
+// fileLinkCounts counts the form.file_link and form.file_download rows of one
+// submission, per field (served by idx_hatamoto_admin_audit_target).
+func (l adminAuditLog) fileLinkCounts(ctx context.Context, sub uuid.UUID) (map[string]admin.FileLinkCounts, error) {
+	rows, err := l.pool.Query(ctx, `SELECT coalesce(detail->>'field', ''),
+		count(*) FILTER (WHERE action = $2), count(*) FILTER (WHERE action = $3)
+		FROM hatamoto_admin_audit WHERE target = $1 AND action IN ($2, $3) GROUP BY 1`,
+		sub.String(), formlink.ActionLink, formlink.ActionDownload)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]admin.FileLinkCounts{}
+	for rows.Next() {
+		var field string
+		var c admin.FileLinkCounts
+		if err := rows.Scan(&field, &c.Links, &c.Downloads); err != nil {
+			return nil, err
+		}
+		out[field] = c
+	}
+	return out, rows.Err()
+}
 
 // Recent lists events newest first and the total number of stored events.
 func (l adminAuditLog) Recent(ctx context.Context, limit, offset int) ([]admin.AuditRow, int, error) {

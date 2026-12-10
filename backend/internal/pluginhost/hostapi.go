@@ -22,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/formlink"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/menu"
@@ -86,6 +87,11 @@ type Services struct {
 	CommentIdentity CommentIdentity
 	// Sealer serves data.seal/data.open; nil = unavailable (no server secret).
 	Sealer *Sealer
+	// FileLinks signs forms.file_link tokens; nil = unavailable (no server secret).
+	FileLinks *formlink.Signer
+	// FileLinkAudit records a form.file_link mint: actor the plugin, target the
+	// submission id; nil = not recorded.
+	FileLinkAudit func(ctx context.Context, plugin string, submission uuid.UUID, detail map[string]any)
 	// Audit records a plugin's successful write on the owner-visible audit log; nil = not recorded.
 	Audit    func(ctx context.Context, action, target string, detail map[string]any)
 	Mail     Mailer
@@ -154,6 +160,7 @@ type pluginLimits struct {
 	log, mail, fetch *rate.Limiter
 	writes           *rate.Limiter // entities.* and comments.* writes, one budget
 	reads            *rate.Limiter // comments.by_author and comments.subtree, one budget
+	links            *mintWindow   // forms.file_link mints
 
 	// Guarded by API.mu.
 	quota int   // mail.send recipients per hour the mail limiter was built for
@@ -201,6 +208,8 @@ func (a *API) limitsLocked(plugin string) *pluginLimits {
 			writes: rate.NewLimiter(rate.Every(time.Second), 20),
 			// 30 comment reads per second (1,800 per minute), burst 60; fixed, not owner-tunable.
 			reads: rate.NewLimiter(30, 60),
+			// 60 mints per minute; fixed.
+			links: &mintWindow{},
 		}
 		a.limiters[plugin] = l
 	}
@@ -457,6 +466,7 @@ var hostFns = map[string]hostFn{
 	sdk.FnCommentsThread:       {perm: sdk.PermCommentsRead, run: fnCommentsThread},
 	sdk.FnCommentsCounts:       {perm: sdk.PermCommentsRead, run: fnCommentsCounts},
 	sdk.FnFormsSubmissions:     {perm: sdk.PermFormsRead, run: fnFormsSubmissions},
+	sdk.FnFormsFileLink:        {perm: sdk.PermFormsFilesLink, run: fnFormsFileLink},
 
 	// SDK 0.27 functions (entities.* writes live in hostapi_entitywrite.go, comments.* in hostapi_comments.go).
 	sdk.FnEntitiesCreate:    {perm: sdk.PermEntitiesWriteOwn, run: fnEntitiesCreate},
