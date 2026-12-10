@@ -50,23 +50,19 @@ func TestUploadAVLimitByKind(t *testing.T) {
 }
 
 func TestUploadBodyLongerThanDeclaredRefused(t *testing.T) {
-	cfg := kindLimitConfig()
-	svc := newTestService(t, cfg)
 	ctx := context.Background()
 	for name, c := range map[string]struct {
+		cfg   Config
 		head  []byte
 		file  string
 		limit int
 	}{
-		"png": {pngBytes(t, 4, 4), "p.png", 10},
-		"mp3": {id3Head, "s.mp3", 300},
+		"png": {Config{MaxSizeMB: 10, MaxAVSizeMB: 300}, pngBytes(t, 4, 4), "p.png", 10},
+		// The AV limit is above the general one, so the 12 MiB body is cut by the AV limit itself.
+		"mp3": {Config{MaxSizeMB: 1, MaxAVSizeMB: 2}, id3Head, "s.mp3", 2},
 	} {
 		t.Run(name, func(t *testing.T) {
-			svc := svc
-			if name == "mp3" {
-				svc = newTestService(t, Config{MaxSizeMB: 10, MaxAVSizeMB: 2})
-				c.limit = 2
-			}
+			svc := newTestService(t, c.cfg)
 			body := genBody(c.head, 12<<20+int64(len(c.head)))
 			_, err := svc.Upload(ctx, nil, body, c.file, "", 1<<20)
 			tooLarge(t, err, c.limit)
