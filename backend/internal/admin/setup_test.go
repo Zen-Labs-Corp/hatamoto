@@ -545,6 +545,57 @@ func TestSetupThemeStepActivatesTheChosenTheme(t *testing.T) {
 	}
 }
 
+// The Look step's untouched picker default is not stored, so a theme's own accent shows; a changed
+// colour, or the default over an already stored colour, is an owner choice and is kept.
+func TestSetupThemeUntouchedDefaultColourIsNotStored(t *testing.T) {
+	t.Parallel()
+
+	post := func(g *setupRig, form url.Values) {
+		t.Helper()
+		rec := g.do("POST", "/admin/setup/theme", "owner-token", form, nil)
+		if rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/content" {
+			t.Fatalf("post %v: %d -> %q", form, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+	for _, c := range []string{"#0060df", "#0060DF"} {
+		g := newSetupRig(t)
+		g.count.n = 1
+		flushes := 0
+		g.a.deps.Invalidate = func(context.Context) { flushes++ }
+		post(g, url.Values{"colour": {c}})
+		if got := g.site.cfg.PrimaryColor; got != "" {
+			t.Errorf("%s untouched: stored %q", c, got)
+		}
+		if flushes != 1 {
+			t.Errorf("%s untouched: flushes=%d, want 1", c, flushes)
+		}
+	}
+
+	g := newSetupRig(t)
+	g.count.n = 1
+	pk := &fakePackages{themes: []ThemeInfo{{Name: "default", Builtin: true, Active: true}, {Name: "sunrise"}}}
+	g.a.deps.Growth.Packages = pk
+	post(g, url.Values{"colour": {"#0060df"}, "theme": {"sunrise"}})
+	if pk.activated != "sunrise" || g.site.cfg.PrimaryColor != "" {
+		t.Errorf("theme pick: activated %q, stored %q", pk.activated, g.site.cfg.PrimaryColor)
+	}
+
+	g = newSetupRig(t)
+	g.count.n = 1
+	post(g, url.Values{"colour": {"#aa3300"}})
+	if got := g.site.cfg.PrimaryColor; got != "#aa3300" {
+		t.Errorf("changed colour: stored %q", got)
+	}
+
+	g = newSetupRig(t)
+	g.count.n = 1
+	g.site.cfg.PrimaryColor = "#112233"
+	post(g, url.Values{"colour": {"#0060df"}})
+	if got := g.site.cfg.PrimaryColor; got != "#0060df" {
+		t.Errorf("default over stored: stored %q", got)
+	}
+}
+
 // A theme that cannot be switched on re-shows the step (422) with the choice still checked and
 // an inline error; the owner's colour is already saved, so nothing is lost by trying again.
 func TestSetupThemeActivateFailureReshowsTheStep(t *testing.T) {

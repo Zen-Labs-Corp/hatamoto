@@ -373,8 +373,13 @@ func (a *Admin) setupBackToEmail() string {
 	return a.adminPath + "/setup/email"
 }
 
+// defaultBrandColour is what the Look step's colour picker shows when no colour is stored.
+// Posting it back untouched is not an owner choice, so it is not stored: an unset colour
+// lets the active theme's own accent apply.
+const defaultBrandColour = "#0060df"
+
 func (a *Admin) handleSetupThemeForm(w http.ResponseWriter, r *http.Request) {
-	colour := "#0060df"
+	colour := defaultBrandColour
 	if cfg, err := a.deps.Site.Get(r.Context()); err == nil && hexColour.MatchString(cfg.PrimaryColor) {
 		colour = cfg.PrimaryColor
 	}
@@ -403,10 +408,13 @@ func (a *Admin) handleSetupTheme(w http.ResponseWriter, r *http.Request) {
 	}
 	// The colour is saved first: if it fails nothing has changed yet, and a theme that then
 	// cannot be switched on leaves the owner's colour kept and the step open to try again.
-	if _, err := a.deps.Site.Update(r.Context(), siteUpdateColour(colour)); err != nil {
-		a.logger().Error("setup: save colour failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not save the colour.")
-		return
+	// An untouched default is not saved while nothing is stored, so a theme's own accent shows.
+	if a.colourChosen(r.Context(), colour) {
+		if _, err := a.deps.Site.Update(r.Context(), siteUpdateColour(colour)); err != nil {
+			a.logger().Error("setup: save colour failed", "err", err)
+			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not save the colour.")
+			return
+		}
 	}
 	if pick != nil && !pick.Active && a.deps.Growth.Packages != nil {
 		if err := a.deps.Growth.Packages.Activate(r.Context(), pick.Name); err != nil {
@@ -418,6 +426,17 @@ func (a *Admin) handleSetupTheme(w http.ResponseWriter, r *http.Request) {
 	}
 	a.invalidate(r.Context())
 	http.Redirect(w, r, a.adminPath+"/setup/content", http.StatusSeeOther)
+}
+
+// colourChosen reports whether the posted Look-step colour is an owner choice worth storing:
+// anything but the picker default, or the default over an already stored colour.
+// A failed read keeps the plain behaviour (store it).
+func (a *Admin) colourChosen(ctx context.Context, colour string) bool {
+	if !strings.EqualFold(colour, defaultBrandColour) {
+		return true
+	}
+	cfg, err := a.deps.Site.Get(ctx)
+	return err != nil || hexColour.MatchString(cfg.PrimaryColor)
 }
 
 // contentItems are the starting points of the Content step; "Start from a kit" is the fourth, offered
