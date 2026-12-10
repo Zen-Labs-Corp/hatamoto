@@ -22,7 +22,8 @@ const ok = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
 
-const NAMES = ["YouTube", "Vimeo", "Spotify", "Apple Podcasts", "SoundCloud", "Bluesky", "X", "Datawrapper"];
+const NAMES = ["YouTube", "Vimeo", "Spotify", "Apple Podcasts", "SoundCloud", "Bluesky", "X", "Datawrapper", "Apple Music", "Bandcamp album", "Bandcamp track"];
+const NEW = NAMES.length; // index of the row the script adds
 const page = `${base}${admin}/settings/embeds`;
 const p = await newSession(b, { theme: "light", width: 1440, bypassCSP: true }); // axe is injected as an inline script
 p.on("dialog", (d) => d.accept().catch(() => {}));
@@ -54,32 +55,32 @@ await check("the page lists the stock providers and axe finds nothing", async ()
 await check("add a provider with the add button and save it", async () => {
   await p.goto(page);
   await Promise.all([p.waitForLoadState("load"), p.locator('button[name="_add.providers"]').click()]);
-  ok((await names()).length === 9, "the add button did not add a row");
-  await rowName(8).fill("Charts");
-  await p.fill('[name="providers.8.link"]', "https://charts.example.org/c/{id}");
-  await p.fill('[name="providers.8.player"]', "https://charts.example.org/c/{id}");
-  await setSwitch(8, true);
+  ok((await names()).length === NEW + 1, "the add button did not add a row");
+  await rowName(NEW).fill("Charts");
+  await p.fill(`[name="providers.${NEW}.link"]`, "https://charts.example.org/c/{id}");
+  await p.fill(`[name="providers.${NEW}.player"]`, "https://charts.example.org/c/{id}");
+  await setSwitch(NEW, true);
   const answer = saveAnswered();
   await save();
   ok((await answer).status() === 303, "the save did not redirect");
   await p.getByText("Embed providers saved.").first().waitFor({ timeout: 5000 });
   await p.goto(page);
   const got = await names();
-  ok(got.length === 9 && got[8] === "Charts", `after reload: ${got.join(", ")}`);
+  ok(got.length === NEW + 1 && got[NEW] === "Charts", `after reload: ${got.join(", ")}`);
 });
 
 await check("an unsafe player address is refused inline and nothing is saved", async () => {
   await p.goto(page);
-  await openRow(8);
-  await p.fill('[name="providers.8.player"]', "http://x.example/a/{id}");
+  await openRow(NEW);
+  await p.fill(`[name="providers.${NEW}.player"]`, "http://x.example/a/{id}");
   const answer = saveAnswered();
   await save();
   ok((await answer).status() === 422, "expected 422");
-  const field = p.locator("#sf-providers-8-player");
+  const field = p.locator(`#sf-providers-${NEW}-player`);
   ok((await field.getAttribute("aria-invalid")) === "true", "the player field is not marked invalid");
-  ok(await p.locator("#sf-providers-8-player-error").isVisible(), "no inline error under the field");
+  ok(await p.locator(`#sf-providers-${NEW}-player-error`).isVisible(), "no inline error under the field");
   await p.goto(page);
-  ok((await p.inputValue('[name="providers.8.player"]')) === "https://charts.example.org/c/{id}", "the unsafe address was stored");
+  ok((await p.inputValue(`[name="providers.${NEW}.player"]`)) === "https://charts.example.org/c/{id}", "the unsafe address was stored");
 });
 
 await check("with Vimeo off the editor refuses a Vimeo link and embeds a Charts link", async () => {
@@ -128,8 +129,8 @@ await check("an editor cannot open or save the page", async () => {
 
 await check("restore the stock list", async () => {
   await p.goto(page);
-  await openRow(8);
-  await Promise.all([p.waitForLoadState("load"), p.locator('button[name="_remove.providers"][value="8"]').click()]);
+  await openRow(NEW);
+  await Promise.all([p.waitForLoadState("load"), p.locator(`button[name="_remove.providers"][value="${NEW}"]`).click()]);
   await setSwitch(1, true);
   const answer = saveAnswered();
   await save();
