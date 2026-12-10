@@ -410,6 +410,22 @@ func (r *PostgresRepository) UpdateFile(ctx context.Context, m *Media) error {
 	return nil
 }
 
+// SetFileSize implements LocationRepo.
+func (r *PostgresRepository) SetFileSize(ctx context.Context, id uuid.UUID, old, size int64) (bool, error) {
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer conn.Release()
+	result, err := conn.Exec(ctx, `
+		UPDATE hatamoto_media SET file_size = $3, updated_at = now()
+		WHERE id = $1 AND file_size = $2`, id, old, size)
+	if err != nil {
+		return false, fmt.Errorf("failed to update media size: %w", err)
+	}
+	return result.RowsAffected() == 1, nil
+}
+
 // Delete removes a media record.
 func (r *PostgresRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	conn, err := r.db.GetConn(ctx)
