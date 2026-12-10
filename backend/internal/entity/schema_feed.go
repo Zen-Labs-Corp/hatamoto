@@ -3,7 +3,6 @@ package entity
 import (
 	"context"
 	"encoding/json/jsontext"
-	"errors"
 	"slices"
 	"strings"
 
@@ -66,16 +65,16 @@ func (s *Service) checkFeedCollision(ctx context.Context, slug string, prev, nex
 		if len(cands) == 0 {
 			continue
 		}
-		ent, err := s.entityRepo.GetBySlug(ctx, file)
-		if errors.Is(err, ErrEntityNotFound) {
-			continue
-		}
+		rows, err := s.entityRepo.ListBySlug(ctx, file)
 		if err != nil {
 			return err
 		}
 		for _, c := range cands {
-			if ent.Schema != nil && slices.Contains(c.SchemaSlugs, ent.Schema.Slug) {
-				return settingsErr("feed", "settings.feed: an entry or page already answers at %s", p)
+			for _, ent := range rows {
+				if ent.Status == StatusPublished && ent.Schema != nil && slices.Contains(c.SchemaSlugs, ent.Schema.Slug) &&
+					(ent.ParentID != nil) == (c.Vars.Parent != "") {
+					return settingsErr("feed", "settings.feed: an entry or page already answers at %s", p)
+				}
 			}
 		}
 	}

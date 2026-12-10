@@ -245,6 +245,19 @@ func (m *mockEntityRepository) GetBySlug(_ context.Context, slug string) (*Entit
 	return m.entities[id], nil
 }
 
+func (m *mockEntityRepository) ListBySlug(_ context.Context, slug string) ([]*Entity, error) {
+	if m.getBySlugErr != nil {
+		return nil, m.getBySlugErr
+	}
+	var out []*Entity
+	for _, e := range m.entities {
+		if e.Slug == slug {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
 func (m *mockEntityRepository) Update(_ context.Context, id uuid.UUID, userID *uuid.UUID, input *UpdateEntityInput) (*Entity, error) {
 	if m.updateErr != nil {
 		return nil, m.updateErr

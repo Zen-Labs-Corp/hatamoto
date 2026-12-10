@@ -17,7 +17,7 @@ func seedFeedEntry(t *testing.T, sr *mockSchemaRepository, er *mockEntityReposit
 		s.Name, s.Slug = "Entry", "entry"
 		s.Settings = jsontext.Value(`{` + feedTestPattern + `}`)
 	})
-	er.addEntity(&Entity{ID: uuid.New(), SchemaID: typ.ID, Schema: typ, Slug: slug, Name: slug})
+	er.addEntity(&Entity{ID: uuid.New(), SchemaID: typ.ID, Schema: typ, Slug: slug, Name: slug, Status: StatusPublished})
 }
 
 func feedInput(settings string) *CreateSchemaInput {
@@ -125,5 +125,31 @@ func TestSchemaFeedRefusedWhenAnotherTypeFeedsSameArchive(t *testing.T) {
 	_, err = svc.UpdateSchema(t.Context(), mine.ID, &UpdateSchemaInput{Settings: &clash})
 	if !errors.As(err, &se) || se.Field != "feed" {
 		t.Errorf("update: err = %v, want a feed SettingsError", err)
+	}
+}
+
+func TestCreateSchemaFeedCollisionSeesEveryRowWithTheSlug(t *testing.T) {
+	t.Parallel()
+	svc, sr, er := newTestService()
+	seedFeedEntry(t, sr, er, "feed.xml") // the page that matters
+	// A legacy row of another type sharing the slug must not hide it.
+	other := seedSchema(t, sr, func(s *EntitySchema) { s.Name, s.Slug = "Other", "other" })
+	er.addEntity(&Entity{ID: uuid.New(), SchemaID: other.ID, Schema: other, Slug: "feed.xml", Name: "x", Status: StatusPublished})
+	_, err := svc.CreateSchema(t.Context(), feedInput(`{`+feedTestPattern+`,"archive_path":"/changelog","feed":true}`))
+	var se *SettingsError
+	if !errors.As(err, &se) || se.Field != "feed" {
+		t.Errorf("err = %v, want a feed SettingsError", err)
+	}
+}
+
+func TestCreateSchemaFeedIgnoresDraftAtFeedPath(t *testing.T) {
+	t.Parallel()
+	svc, sr, er := newTestService()
+	seedFeedEntry(t, sr, er, "feed.xml")
+	for _, e := range er.entities {
+		e.Status = StatusDraft
+	}
+	if _, err := svc.CreateSchema(t.Context(), feedInput(`{`+feedTestPattern+`,"archive_path":"/changelog","feed":true}`)); err != nil {
+		t.Fatalf("a draft refused the feed: %v", err)
 	}
 }
