@@ -131,3 +131,21 @@ func TestMediaFolderFlipThatLeavesFilesOffersTheRest(t *testing.T) {
 	}
 	has(t, body, "1 file could not be moved. Move the remaining files.", "Move the remaining files", `name="confirmed" value="1"`)
 }
+
+func TestFolderConfirmMsgAgreesWithCount(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		files int
+		on    bool
+		want  string
+	}{
+		{1, true, "1 file moves to private storage. Its current address stops working (404)."},
+		{2, true, "2 files move to private storage. Their current addresses stop working (404)."},
+		{1, false, "1 file gets a public address."},
+		{2, false, "2 files get public addresses."},
+	} {
+		if got := folderConfirmMsg(c.files, c.on); got != c.want {
+			t.Errorf("folderConfirmMsg(%d, %v) = %q, want %q", c.files, c.on, got, c.want)
+		}
+	}
+}

@@ -146,10 +146,9 @@ func (a *Admin) handleMediaFolderSave(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) renderFolderConfirm(w http.ResponseWriter, r *http.Request, d folderSettingsData, turnOn bool) {
 	d.Confirm, d.TurnOn = true, turnOn
 	d.Hidden = flipFields(d.Name, turnOn)
-	files := fmt.Sprintf("%d %s", d.Files, plural(d.Files, "file", "files"))
 	if turnOn {
 		d.Title = "Make this folder private?"
-		d.ConfirmMsg = files + " move to private storage. Their current addresses stop working (404)."
+		d.ConfirmMsg = folderConfirmMsg(d.Files, true)
 		us, _, err := a.deps.Content.Media.FolderUsage(r.Context(), d.Name, folderUsageScan)
 		if err != nil {
 			a.logger().Error("folder usage failed", "err", err)
@@ -164,9 +163,23 @@ func (a *Admin) renderFolderConfirm(w http.ResponseWriter, r *http.Request, d fo
 		}
 	} else {
 		d.Title = "Make this folder public?"
-		d.ConfirmMsg = files + " get public addresses."
+		d.ConfirmMsg = folderConfirmMsg(d.Files, false)
 	}
 	a.renderFolderSettings(w, r, http.StatusOK, d)
+}
+
+// folderConfirmMsg is the confirm-step sentence, agreeing with the file count.
+func folderConfirmMsg(files int, turnOn bool) string {
+	n := fmt.Sprintf("%d %s", files, plural(files, "file", "files"))
+	switch {
+	case turnOn && files == 1:
+		return n + " moves to private storage. Its current address stops working (404)."
+	case turnOn:
+		return n + " move to private storage. Their current addresses stop working (404)."
+	case files == 1:
+		return n + " gets a public address."
+	}
+	return n + " get public addresses."
 }
 
 // flipFields are the fields of a confirmed flip.
