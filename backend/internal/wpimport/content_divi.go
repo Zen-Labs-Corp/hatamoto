@@ -199,8 +199,8 @@ func (f *diviFlattener) flat(n *diviNode) {
 		}
 	}
 	f.block(n.Inner)
-	f.markWritten(n.Name, start)
 	f.kids(n)
+	f.markWritten(n.Name, start) // after the children: a wrapper counts when they wrote
 }
 
 // markWritten counts a known module as converted once it has written output

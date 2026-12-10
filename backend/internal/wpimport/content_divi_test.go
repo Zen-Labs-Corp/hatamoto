@@ -75,6 +75,20 @@ func TestConvertDiviNamesConvertedNeedOutput(t *testing.T) {
 	}
 }
 
+func TestConvertDiviNamesWrappersWithChildOutput(t *testing.T) {
+	for body, want := range map[string][]string{
+		`[et_pb_accordion][et_pb_accordion_item title="Q1"]A1[/et_pb_accordion_item][/et_pb_accordion]`: {"et_pb_accordion", "et_pb_accordion_item"},
+		`[et_pb_tabs][et_pb_tab title="T1"]B1[/et_pb_tab][/et_pb_tabs]`:                                 {"et_pb_tabs", "et_pb_tab"},
+	} {
+		c := Convert(body, true)
+		for _, name := range want {
+			if !slices.Contains(c.ShortcodesConverted, name) {
+				t.Errorf("%s: converted = %v, want %s", body, c.ShortcodesConverted, name)
+			}
+		}
+	}
+}
+
 func TestConvertDiviLimits(t *testing.T) {
 	c := Convert(strings.Repeat("[et_pb_divider]", maxDiviTags+1)+"kept tail", true)
 	if strings.Contains(c.HTML, "[et_pb_") || !strings.Contains(c.HTML, "kept tail") || !slices.Contains(c.Dropped, "Divi (too many shortcodes)") {
