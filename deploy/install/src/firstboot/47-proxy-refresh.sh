@@ -24,11 +24,23 @@ fb_proxy_tls_guess() {
   if [ -s "$(dest "/etc/ssl/hatamoto/$1/fullchain.pem")" ]; then echo internal; else echo auto; fi
 }
 
+# fb_proxy_ownd P prints the folder for the operator's own settings.
+fb_proxy_ownd() {
+  case "$1" in
+    nginx) echo /etc/nginx/hatamoto.d ;;
+    apache) echo /etc/apache2/hatamoto.d ;;
+  esac
+}
+
 # fb_proxy_rerender P HOST renders a site file of an older installer again (config test, reload;
 # the previous file is put back with a warning when the proxy refuses it). Other files are left alone.
 fb_proxy_rerender() {
   fpe_site="$(dest "$(fb_proxy_site "$1")")"
-  fb_proxy_site_old "$fpe_site" || return 0
+  if ! fb_proxy_site_old "$fpe_site"; then
+    # A run that died after the swap leaves the previous file as .prev: keep it under the kept name.
+    [ ! -f "$fpe_site.prev" ] || mv -f "$fpe_site.prev" "$fpe_site.pre-refresh"
+    return 0
+  fi
   fpe_tls="$(fb_proxy_tls_guess "$2")"
   if [ "$fpe_tls" = auto ] && [ ! -s "$(dest "$(fb_proxy_certdir "$2" auto)/fullchain.pem")" ]; then
     warn "$fpe_site comes from an older installer but there is no certificate for $2: left as it is"
@@ -53,8 +65,9 @@ fb_proxy_rerender() {
   cp -p "$fpe_site" "$fpe_site.prev"
   mv -f "$fpe_site.new" "$fpe_site"
   if fb_proxy_test "$1" && fb_proxy_reload "$1"; then
-    rm -f "$fpe_site.prev"
-    log "site file $fpe_site: rendered again in the current shape"
+    # Never included by the proxy (nginx enables names in sites-enabled; Apache reads *.conf only).
+    mv -f "$fpe_site.prev" "$fpe_site.pre-refresh"
+    log "site file $fpe_site: rendered again in the current shape; the previous one is at $fpe_site.pre-refresh: move your own settings to $(fb_proxy_ownd "$1")/"
   else
     mv -f "$fpe_site.prev" "$fpe_site"
     fb_proxy_reload "$1" || :

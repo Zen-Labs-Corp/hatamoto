@@ -573,7 +573,7 @@ not match its signed record is rejected before it is staged.
 
 Run the installer again the same way, or run `sudo ./install.sh set-domain` with the domain the site
 already answers on. On nginx and Apache this updates the DNS-switch script when a switch still waits
-for DNS, and installs the renewal timer when the server has a self-signed certificate. A site file that an older installer wrote before the catch-all servers is rendered again in the current shape, tested and reloaded; if the server refuses it, the previous file is put back. The domain and the certificates do not change. Caddy servers need nothing. See the
+for DNS, and installs the renewal timer when the server has a self-signed certificate. A site file that an older installer wrote before the catch-all servers is rendered again in the current shape, tested and reloaded; if the server refuses it, the previous file is put back. The old file stays next to the new one as `hatamoto.pre-refresh` (Apache: `hatamoto.conf.pre-refresh`), which the web server never reads; move your own settings from it to `/etc/nginx/hatamoto.d/` (Apache: `/etc/apache2/hatamoto.d/`). The domain and the certificates do not change. Caddy servers need nothing. See the
 [install guide](site/getting-started/install-vps.md).
 
 ### Docker: pg_dump and the PostgreSQL major

@@ -157,6 +157,8 @@ for p in nginx apache; do
   grep -qx "$test_cmd" "$tmp/calls" || fail "$p: the proxy config was not tested: $(cat "$tmp/calls")"
   grep -qx "systemctl reload $svc" "$tmp/calls" || fail "$p: the proxy was not reloaded: $(cat "$tmp/calls")"
   grep -q 'rendered again' "$tmp/o" || fail "$p: log: $(cat "$tmp/o")"
+  cmp -s "$r/$site.pre-refresh" "$tmp/site.before" || fail "$p: the previous site file was not kept byte for byte at $site.pre-refresh"
+  grep -q "$site.pre-refresh: move your own settings to /etc/.*/hatamoto.d/" "$tmp/o" || fail "$p: the log does not name the kept file: $(cat "$tmp/o")"
   [ -z "$(find "$r/etc/$(dirname "$site" | cut -d/ -f2)" \( -name '*.prev' -o -name '*.new' \))" ] || fail "$p: temporary site files left"
   cmp -s "$r/opt/hatamoto/config/hatamoto.env" "$tmp/env.before" || fail "$p: PUBLIC_BASE_URL file changed"
   # now current: a second refresh changes nothing and calls no proxy command
@@ -168,13 +170,20 @@ for p in nginx apache; do
   refresh "$r" FAKE_PROXY_FAIL=1 || fail "$p: a rejected re-render failed the refresh: $(cat "$tmp/o")"
   cmp -s "$r/$site" "$tmp/site.before" || fail "$p: the previous site file is not back"
   grep -q 'did not accept the site file' "$tmp/o" || fail "$p: no warning: $(cat "$tmp/o")"
-  [ ! -e "$r/$site.prev" ] && [ ! -e "$r/$site.new" ] || fail "$p: temporary site files left after a rollback"
+  [ ! -e "$r/$site.prev" ] && [ ! -e "$r/$site.new" ] && [ ! -e "$r/$site.pre-refresh" ] || fail "$p: temporary site files left after a rollback"
   pass "$p: a rejected re-render puts the previous site file back"
 
   r="$(mkroot oldforeign-$p "$p")"; printf 'HATAMOTO_TLS=internal\n' >> "$r/etc/default/hatamoto-install"; pair "$r" "$host"
   snap "$r"; refresh "$r" || fail "$p: refresh of a foreign file failed: $(cat "$tmp/o")"
   unchanged "$r" "$p foreign"
   pass "$p: a foreign site file is left alone"
+
+  # a .prev left by a run that died after the swap is kept under the kept name, not left lying around
+  r="$(mkroot oldstale-$p "$p")"; pair "$r" "$host"; printf 'HATAMOTO_TLS=internal\n' >> "$r/etc/default/hatamoto-install"
+  printf '%s\n' '# Written by the Hatamoto installer.' '# Other names and bare addresses' > "$r/$site"; printf 'old\n' > "$r/$site.prev"
+  refresh "$r" || fail "$p: refresh with a stale .prev failed: $(cat "$tmp/o")"
+  [ ! -e "$r/$site.prev" ] && [ "$(cat "$r/$site.pre-refresh")" = old ] || fail "$p: a stale .prev was not moved to .pre-refresh"
+  pass "$p: a stale .prev is moved to the kept name"
 done
 
 # --- TLS auto: the catch-all pair alone is enough; no pair, no timer
