@@ -2,7 +2,7 @@ package server
 
 import (
 	"context"
-	"encoding/json"
+	"hatamoto.dev/core/internal/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,7 +25,7 @@ func TestPrivateMediaHiddenOnREST(t *testing.T) {
 		Media []struct{ ID uuid.UUID } `json:"media"`
 		Total int                      `json:"total"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+	if err := jsonx.Unmarshal(rec.Body.Bytes(), &list, jsonx.StoredLoose); err != nil {
 		t.Fatal(err)
 	}
 	if rec.Code != 200 || list.Total != 1 || len(list.Media) != 1 || list.Media[0].ID != pub.ID {
