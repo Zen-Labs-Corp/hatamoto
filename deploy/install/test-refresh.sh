@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # test-refresh.sh - fb_proxy_refresh: an nginx or Apache install made by an older installer gets
-# the current DNS-switch script and renewal timer without a change to the domain, the site file
-# or the certificates. Fake commands and a fixture root, as in test-motd-dns.sh.
+# the current DNS-switch script and renewal timer without a change to the domain or the certificates;
+# a site file an older installer wrote before the catch-all servers is rendered again. Fake commands
+# and a fixture root, as in test-motd-dns.sh.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,7 +17,7 @@ fb="$tmp/asm/firstboot.sh"
 bin="$tmp/bin"; mkdir -p "$bin"
 mk() { cat > "$bin/$1"; chmod +x "$bin/$1"; }
 # Every command that could change something records itself; a refresh must not call most of them.
-for c in systemctl certbot nginx apachectl a2ensite a2dissite a2enmod curl; do
+for c in systemctl certbot a2ensite a2dissite a2enmod curl; do
   mk "$c" <<'F'
 #!/bin/sh
 echo "$(basename "$0") $*" >> "$CALLS"
@@ -27,9 +28,22 @@ mk unshare <<'F'
 echo "unshare $*" >> "$CALLS"
 [ -z "${FAKE_NO_MOUNTNS:-}" ] || exit 1
 F
+# nginx answers -v; the proxy config test of nginx and Apache fails when FAKE_PROXY_FAIL is set.
+mk nginx <<'F'
+#!/bin/sh
+echo "nginx $*" >> "$CALLS"
+if [ "$1" = -v ]; then echo "nginx version: nginx/1.24.0" >&2; exit 0; fi
+[ -z "${FAKE_PROXY_FAIL:-}" ] || exit 1
+F
+mk apachectl <<'F'
+#!/bin/sh
+echo "apachectl $*" >> "$CALLS"
+[ -z "${FAKE_PROXY_FAIL:-}" ] || exit 1
+F
 mk openssl <<'F'
 #!/bin/sh
 echo "openssl $*" >> "$CALLS"
+while [ $# -gt 0 ]; do case "$1" in -keyout | -out) echo pem > "$2"; shift ;; esac; shift; done
 F
 mk install <<'F'
 #!/bin/sh
@@ -107,6 +121,60 @@ for p in nginx apache; do
   refresh "$r" || fail "$p: refresh with mount namespaces failed: $(cat "$tmp/o")"
   grep -qx 'ProtectSystem=strict' "$r/$u.service" || fail "$p: sandbox not back after a plain refresh"
   pass "$p: the renewal unit follows the mount namespace probe"
+done
+
+# --- a site file written before the catch-all servers is rendered again; others are left alone
+oldsite() { # oldsite ROOT PROXY: the site file of an installer before #576 (header, no catch-all, old.example.com redirect)
+  local f
+  printf 'HATAMOTO_TLS=internal\n' >> "$1/etc/default/hatamoto-install"
+  pair "$1" "$host"; pair "$1" old.example.com
+  if [ "$2" = nginx ]; then
+    f="$1/etc/nginx/sites-available/hatamoto"
+    printf '%s\n' '# Written by the Hatamoto installer.' '' 'server {' '	listen 80 default_server;' "	server_name $host old.example.com;" \
+      '	location / {' "		return 301 https://$host\$request_uri;" '	}' '}' '' 'server {' '	listen 443 ssl;' "	server_name $host;" \
+      "	ssl_certificate /etc/ssl/hatamoto/$host/fullchain.pem;" "	ssl_certificate_key /etc/ssl/hatamoto/$host/privkey.pem;" \
+      '	location / {' '		proxy_pass http://127.0.0.1:8090;' '	}' '}' '' 'server {' '	listen 443 ssl;' '	server_name old.example.com;' \
+      '	ssl_certificate /etc/ssl/hatamoto/old.example.com/fullchain.pem;' '	ssl_certificate_key /etc/ssl/hatamoto/old.example.com/privkey.pem;' \
+      "	return 301 https://$host\$request_uri;" '}' > "$f"
+  else
+    f="$1/etc/apache2/sites-available/hatamoto.conf"
+    printf '%s\n' '# Written by the Hatamoto installer.' '' '<VirtualHost *:80>' "	ServerName $host" '	ServerAlias old.example.com' \
+      '	RewriteEngine On' "	RewriteRule ^ https://$host%{REQUEST_URI} [R=301,L]" '</VirtualHost>' '' '<VirtualHost *:443>' "	ServerName $host" \
+      '	SSLEngine on' "	SSLCertificateFile /etc/ssl/hatamoto/$host/fullchain.pem" "	SSLCertificateKeyFile /etc/ssl/hatamoto/$host/privkey.pem" \
+      '	ProxyPass "/" "http://127.0.0.1:8090/"' '</VirtualHost>' '' '<VirtualHost *:443>' '	ServerName old.example.com' \
+      '	SSLEngine on' '	SSLCertificateFile /etc/ssl/hatamoto/old.example.com/fullchain.pem' '	SSLCertificateKeyFile /etc/ssl/hatamoto/old.example.com/privkey.pem' \
+      "	Redirect permanent / https://$host/" '</VirtualHost>' > "$f"
+  fi
+}
+for p in nginx apache; do
+  case "$p" in nginx) site=etc/nginx/sites-available/hatamoto; svc=nginx; test_cmd='nginx -t -q'; inc='include /etc/nginx/hatamoto.d' ;; apache) site=etc/apache2/sites-available/hatamoto.conf; svc=apache2; test_cmd='apachectl configtest'; inc='IncludeOptional /etc/apache2/hatamoto.d' ;; esac
+  r="$(mkroot old-$p "$p")"; oldsite "$r" "$p"
+  cp "$r/$site" "$tmp/site.before"; cp "$r/opt/hatamoto/config/hatamoto.env" "$tmp/env.before"
+  refresh "$r" || fail "$p: refresh of an old site file failed: $(cat "$tmp/o")"
+  grep -q '^# Other names and bare addresses' "$r/$site" || fail "$p: the site file was not rendered again: $(cat "$tmp/o")"
+  grep -q "$inc" "$r/$site" || fail "$p: no hatamoto.d include after the re-render"
+  grep -q 'old.example.com' "$r/$site" || fail "$p: the old host redirect was lost"
+  grep -qx "$test_cmd" "$tmp/calls" || fail "$p: the proxy config was not tested: $(cat "$tmp/calls")"
+  grep -qx "systemctl reload $svc" "$tmp/calls" || fail "$p: the proxy was not reloaded: $(cat "$tmp/calls")"
+  grep -q 'rendered again' "$tmp/o" || fail "$p: log: $(cat "$tmp/o")"
+  [ -z "$(find "$r/etc/$(dirname "$site" | cut -d/ -f2)" \( -name '*.prev' -o -name '*.new' \))" ] || fail "$p: temporary site files left"
+  cmp -s "$r/opt/hatamoto/config/hatamoto.env" "$tmp/env.before" || fail "$p: PUBLIC_BASE_URL file changed"
+  # now current: a second refresh changes nothing and calls no proxy command
+  snap "$r"; refresh "$r" || fail "$p: second refresh failed: $(cat "$tmp/o")"
+  unchanged "$r" "$p current shape"
+  pass "$p: an old-shape site file is rendered again, tested and reloaded"
+
+  r="$(mkroot oldrej-$p "$p")"; oldsite "$r" "$p"; cp "$r/$site" "$tmp/site.before"
+  refresh "$r" FAKE_PROXY_FAIL=1 || fail "$p: a rejected re-render failed the refresh: $(cat "$tmp/o")"
+  cmp -s "$r/$site" "$tmp/site.before" || fail "$p: the previous site file is not back"
+  grep -q 'did not accept the site file' "$tmp/o" || fail "$p: no warning: $(cat "$tmp/o")"
+  [ ! -e "$r/$site.prev" ] && [ ! -e "$r/$site.new" ] || fail "$p: temporary site files left after a rollback"
+  pass "$p: a rejected re-render puts the previous site file back"
+
+  r="$(mkroot oldforeign-$p "$p")"; printf 'HATAMOTO_TLS=internal\n' >> "$r/etc/default/hatamoto-install"; pair "$r" "$host"
+  snap "$r"; refresh "$r" || fail "$p: refresh of a foreign file failed: $(cat "$tmp/o")"
+  unchanged "$r" "$p foreign"
+  pass "$p: a foreign site file is left alone"
 done
 
 # --- TLS auto: the catch-all pair alone is enough; no pair, no timer
