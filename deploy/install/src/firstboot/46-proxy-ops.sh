@@ -136,9 +136,19 @@ fb_proxy_selfsigned_renew() {
   [ "$pxw_n" = 0 ] || fb_proxy_reload "$1"
 }
 
-# fb_mountns_ok succeeds when this host can make a mount namespace. ProtectSystem, ProtectHome,
-# ReadWritePaths and PrivateTmp need one; unprivileged LXC and OpenVZ often cannot.
-fb_mountns_ok() { unshare --mount true >/dev/null 2>&1; }
+# fb_mountns_ok succeeds when this host can run the renewal unit's sandbox. ProtectSystem,
+# ProtectHome, ReadWritePaths and PrivateTmp need a mount namespace; unprivileged LXC and OpenVZ
+# often cannot make one. Some LXC setups can make one but deny the remounts systemd does next, so
+# where systemd runs (HATAMOTO_SYSTEMD_DIR is a test hook) a throwaway unit with the same settings is tried too.
+fb_mountns_ok() {
+  unshare --mount true >/dev/null 2>&1 || return 1
+  [ -d "${HATAMOTO_SYSTEMD_DIR:-/run/systemd/system}" ] && command -v systemd-run >/dev/null 2>&1 || return 0
+  fmo_to=""
+  ! command -v timeout >/dev/null 2>&1 || fmo_to="timeout 20"
+  # shellcheck disable=SC2086 # fmo_to is a command and its argument, or empty
+  $fmo_to systemd-run --wait --quiet --collect -p ProtectSystem=strict -p ProtectHome=read-only \
+    -p PrivateTmp=yes -p ReadWritePaths=-/etc/ssl/hatamoto /bin/true >/dev/null 2>&1
+}
 
 # install_selfsigned_renew writes the renewal script, service and daily timer (nginx and Apache
 # only: Caddy renews its own certificates).

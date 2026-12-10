@@ -28,6 +28,11 @@ mk unshare <<'F'
 echo "unshare $*" >> "$CALLS"
 [ -z "${FAKE_NO_MOUNTNS:-}" ] || exit 1
 F
+mk systemd-run <<'F'
+#!/bin/sh
+echo "systemd-run $*" >> "$CALLS"
+[ -z "${FAKE_NO_SANDBOX:-}" ] || exit 1
+F
 # nginx answers -v; the proxy config test of nginx and Apache fails when FAKE_PROXY_FAIL is set.
 mk nginx <<'F'
 #!/bin/sh
@@ -78,7 +83,7 @@ pair() { # pair ROOT NAME: a self-signed pair as an older installer left it (fla
   echo "cert $2" > "$1/etc/ssl/hatamoto/$2/fullchain.pem"
   echo "key $2" > "$1/etc/ssl/hatamoto/$2/privkey.pem"
 }
-envrun() { local r="$1"; shift; env PATH="$bin:$PATH" CALLS="$tmp/calls" HATAMOTO_INSTALL_ROOT="$r" HATAMOTO_FIRSTBOOT_POLL=0 "$@"; }
+envrun() { local r="$1"; shift; env PATH="$bin:$PATH" CALLS="$tmp/calls" HATAMOTO_INSTALL_ROOT="$r" HATAMOTO_FIRSTBOOT_POLL=0 HATAMOTO_SYSTEMD_DIR="$tmp" "$@"; }
 refresh() { # refresh ROOT [ENV...]: fb_proxy_refresh, output in $tmp/o
   local r="$1"; shift
   : > "$tmp/calls"
@@ -120,6 +125,13 @@ for p in nginx apache; do
   grep -q 'cert-renew: no mount namespaces on this host' "$tmp/o" || fail "$p: log: $(cat "$tmp/o")"
   refresh "$r" || fail "$p: refresh with mount namespaces failed: $(cat "$tmp/o")"
   grep -qx 'ProtectSystem=strict' "$r/$u.service" || fail "$p: sandbox not back after a plain refresh"
+  refresh "$r" FAKE_NO_SANDBOX=1 || fail "$p: refresh with a refused sandbox failed: $(cat "$tmp/o")"
+  if grep -qE '^(ProtectSystem|ReadWritePaths|ProtectHome|PrivateTmp)=' "$r/$u.service"; then fail "$p: unshare passed, systemd-run failed: unit keeps sandbox lines"; fi
+  grep -q '^systemd-run ' "$tmp/calls" || fail "$p: systemd-run not called"
+  grep -q 'cert-renew: no mount namespaces on this host' "$tmp/o" || fail "$p: log: $(cat "$tmp/o")"
+  refresh "$r" FAKE_NO_SANDBOX=1 HATAMOTO_SYSTEMD_DIR="$tmp/none" || fail "$p: refresh without systemd running failed: $(cat "$tmp/o")"
+  grep -qx 'ProtectSystem=strict' "$r/$u.service" || fail "$p: no probe was due without a running systemd"
+  if grep -q '^systemd-run ' "$tmp/calls"; then fail "$p: systemd-run called without a running systemd"; fi
   pass "$p: the renewal unit follows the mount namespace probe"
 done
 

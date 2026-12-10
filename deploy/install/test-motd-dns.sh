@@ -28,6 +28,11 @@ mk unshare <<'F'
 echo "unshare $*" >> "$CALLS"
 [ -z "${FAKE_NO_MOUNTNS:-}" ] || exit 1
 F
+mk systemd-run <<'F'
+#!/bin/sh
+echo "systemd-run $*" >> "$CALLS"
+[ -z "${FAKE_NO_SANDBOX:-}" ] || exit 1
+F
 mk systemctl <<'F'
 #!/bin/sh
 echo "systemctl $*" >> "$CALLS"
@@ -66,7 +71,7 @@ mkroot() {
   echo "https://203-0-113-7.sslip.io/k7qm-x2rf-9tdc" > "$r/var/lib/hatamoto-install/link"
   echo "$r"
 }
-envrun() { local r="$1"; shift; env PATH="$bin:$PATH" CALLS="$tmp/calls" HATAMOTO_INSTALL_ROOT="$r" HATAMOTO_FIRSTBOOT_POLL=0 "$@"; }
+envrun() { local r="$1"; shift; env PATH="$bin:$PATH" CALLS="$tmp/calls" HATAMOTO_INSTALL_ROOT="$r" HATAMOTO_FIRSTBOOT_POLL=0 HATAMOTO_SYSTEMD_DIR="$tmp" "$@"; }
 setup() { # setup ROOT PENDING_DOMAIN
   # shellcheck disable=SC2016 # the single-quoted script expands in the child shell
   envrun "$1" HATAMOTO_INSTALL_SOURCE_ONLY=1 sh -c '. "$1"; FB_PENDING_DOMAIN="$2"; FB_IP=203.0.113.7; install_motd; install_dns_switch' _ "$fb" "$2"
