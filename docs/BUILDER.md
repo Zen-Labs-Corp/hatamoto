@@ -943,7 +943,7 @@ Double-click a heading or text on the canvas to edit it in place; a formatting b
 
 * **Marks.** Bold, italic, underline, strike, code, link and line break. Shortcuts: Ctrl/Cmd+B, I, U; Ctrl/Cmd+K opens
   the link dialog (address and **Open in new tab**; only `http`, `https`, `mailto`, `tel`, `sms` and relative
-  addresses). Enter starts a new Text block after it (split at the caret; in a heading the rest goes to the new Text),
+  addresses). Enter in a text starts a new Text block after it (split at the caret), Enter in a heading ends the edit and keeps it,
   Shift+Enter inserts a line break in a text (a heading is one line), a click outside ends the edit and keeps it,
   Esc puts the text back as it was. Paste keeps only these marks; drops are blocked.
 * **Storage.** Text without marks is stored in `text`, as before. Text with marks is stored in `html` and `text`
