@@ -157,6 +157,15 @@ type TemplateStore interface {
 // the label to show.
 type AccessOption struct{ Level, Tier, Label string }
 
+// MediaAccessStore reads and sets the access level of a media item. OffSite
+// reports that files are served from another address, where a gated level
+// cannot be enforced.
+type MediaAccessStore interface {
+	Get(ctx context.Context, id uuid.UUID) (entity.Access, error)
+	Set(ctx context.Context, id uuid.UUID, a entity.Access) error
+	OffSite() bool
+}
+
 // AccessOptions are the options of the access provider. The editor adds Public.
 type AccessOptions struct{ Options []AccessOption }
 
@@ -195,6 +204,9 @@ type ContentDeps struct {
 	// previews and downloads in the admin. Nil hides those previews.
 	PrivateMediaLink func(id uuid.UUID, size string, download bool) (string, error)
 	Authors          AuthorStore
+	// MediaAccess reads and sets a media item's access level. Nil hides the
+	// "Who can open this file" select.
+	MediaAccess MediaAccessStore
 	// AccessOptions asks the access provider what an entry may require of its
 	// readers. It reports false without a provider or when the provider does not
 	// answer. Nil hides the choices: the editor then keeps the stored access.

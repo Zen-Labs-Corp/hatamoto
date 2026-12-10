@@ -16,6 +16,7 @@ import (
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/media"
 )
@@ -738,6 +739,7 @@ type mediaDetailData struct {
 	// and the preview, open and download links go through the file route.
 	Private                          bool
 	PreviewURL, OpenURL, DownloadURL string
+	Access                           *mediaAccessPanel // "Who can open this file"; nil hides it
 }
 
 type usageView struct{ Kind, Name, Href, Type string }
@@ -813,6 +815,7 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 	if m.Width != nil && m.Height != nil {
 		d.Dims = fmt.Sprintf("%d × %d px", *m.Width, *m.Height)
 	}
+	d.Access = a.mediaAccessPanel(r, m)
 	d.Usage, d.UsageErr = a.usageViews(r, m)
 	v := a.NewView(w, r, name)
 	v.Data = d
@@ -840,7 +843,7 @@ func (a *Admin) handleMediaDetail(w http.ResponseWriter, r *http.Request) {
 
 // mediaChangedFields names the fields an edit sets to another value than the
 // stored one.
-func mediaChangedFields(m *media.Media, in *media.UpdateMediaInput) []string {
+func mediaChangedFields(m *media.Media, in *media.UpdateMediaInput, accessChanged bool) []string {
 	var names []string
 	for _, f := range []struct {
 		name string
@@ -858,6 +861,9 @@ func mediaChangedFields(m *media.Media, in *media.UpdateMediaInput) []string {
 	if in.Folder != nil {
 		names = append(names, "folder")
 	}
+	if accessChanged {
+		names = append(names, "access")
+	}
 	return names
 }
 
@@ -874,6 +880,31 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	if len([]rune(alt)) > 500 || len([]rune(caption)) > 2000 || len([]rune(credit)) > 500 {
 		a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "Alt text can be up to 500 characters, the caption up to 2000 and the credit up to 500.", "")
 		return
+	}
+	var newAccess entity.Access
+	accessChanged := false
+	if store := a.deps.Content.MediaAccess; store != nil {
+		cur, err := store.Get(r.Context(), m.ID)
+		if err != nil {
+			a.serverError(w, r, "The file could not be saved", err)
+			return
+		}
+		var msg string
+		if newAccess, accessChanged, msg = a.postedMediaAccess(r, cur); msg != "" {
+			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", "")
+			return
+		}
+		if accessChanged {
+			// Before Update, so its change notification sees the new level.
+			if err := store.Set(r.Context(), m.ID, newAccess); err != nil {
+				if newAccess.Gated() && store.OffSite() {
+					a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", "")
+					return
+				}
+				a.serverError(w, r, "The file could not be saved", err)
+				return
+			}
+		}
 	}
 	in := &media.UpdateMediaInput{AltText: &alt, Caption: &caption, Credit: &credit}
 	if want, ok := chosenFolder(r); ok {
@@ -895,7 +926,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	if in.Folder != nil && updated != nil && !sameFolder(updated.Folder, m.Folder) {
 		a.audit(r, "media.move", "media", map[string]any{"count": 1, "folder": updated.Folder})
 	}
-	if changed := mediaChangedFields(m, in); len(changed) > 0 {
+	if changed := mediaChangedFields(m, in, accessChanged); len(changed) > 0 {
 		a.audit(r, AuditMediaUpdated, m.ID.String(), map[string]any{"changed": changed})
 	}
 	a.SetFlash(w, r, "success", "Saved.")

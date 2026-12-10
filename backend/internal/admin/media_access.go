@@ -1,0 +1,91 @@
+package admin
+
+import (
+	"net/http"
+	"slices"
+
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/media"
+)
+
+// mediaAccessPanel is the "Who can open this file" block of the media detail
+// page. Disabled shows the choices without letting them change (off-site
+// files); Error is shown under the select.
+type mediaAccessPanel struct {
+	accessPanel
+	Disabled bool
+	Error    string
+}
+
+const mediaOffSiteNote = "Files on this site are served from another address, so they cannot be restricted here."
+
+// mediaAccessPanel builds the block for m: nil when the feature is absent, or
+// when the provider gave no options and the item is public. On a POST it shows
+// what was posted.
+func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPanel {
+	store := a.deps.Content.MediaAccess
+	if store == nil {
+		return nil
+	}
+	cur, err := store.Get(r.Context(), m.ID)
+	if err != nil {
+		a.logger().Error("media access read failed", "err", err, "media", m.ID)
+		cur = entity.Access{Level: entity.LevelUnknown}
+	}
+	shown, errMsg := cur, ""
+	if r.Method == http.MethodPost {
+		acc, changed, msg := a.postedMediaAccess(r, cur)
+		if changed || msg != "" {
+			shown, errMsg = acc, msg
+		}
+	}
+	attrs := map[string]any{}
+	mergeAccess(attrs, string(shown.Level), shown.Tiers)
+	inner := a.accessPanelFor(r.Context(), attrs)
+	if inner.Unavailable && !cur.Gated() {
+		return nil
+	}
+	p := &mediaAccessPanel{accessPanel: *inner, Error: errMsg}
+	if inner.Unavailable && inner.Note != "" {
+		p.Note = "The access provider did not answer; this file stays " + levelName(cur) + "."
+	}
+	if store.OffSite() {
+		p.Disabled = true
+		p.Note = mediaOffSiteNote
+	}
+	return p
+}
+
+func levelName(a entity.Access) string {
+	if a.Level == entity.LevelUnknown {
+		return "restricted"
+	}
+	return string(a.Level)
+}
+
+// postedMediaAccess reads the posted level. Without the block's marker the
+// stored level stays. A gated level on off-site media is refused.
+func (a *Admin) postedMediaAccess(r *http.Request, cur entity.Access) (acc entity.Access, changed bool, errMsg string) {
+	if r.PostFormValue("_access") != "1" {
+		return cur, false, ""
+	}
+	attrs := map[string]any{}
+	mergeAccess(attrs, r.PostFormValue("access_level"), r.PostForm["access_tiers"])
+	raw, _ := jsonx.Marshal(attrs)
+	acc = entity.AccessOf(raw)
+	if v, ok := attrs["access"]; ok {
+		b, _ := jsonx.Marshal(v)
+		if err := entity.ValidateAccess(b); err != nil {
+			return cur, false, err.Error()
+		}
+	}
+	if acc.Gated() && a.deps.Content.MediaAccess.OffSite() {
+		return cur, false, mediaOffSiteNote
+	}
+	return acc, !sameAccess(acc, cur), ""
+}
+
+func sameAccess(x, y entity.Access) bool {
+	return x.Level == y.Level && slices.Equal(x.Tiers, y.Tiers)
+}
