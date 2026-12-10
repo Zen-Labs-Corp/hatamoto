@@ -8,21 +8,27 @@
 #   PX_IPV6         1|0, default 1: nginx also listens on [::]
 #   PXN_SSL_REJECT  1|0, default 1: the nginx 443 catch-all refuses the handshake
 #                   (needs nginx >= 1.19.4); 0 serves the _default certificate instead
-#   PX_BODY_MB      nginx request body limit in MiB, default fb_proxy_body_mb 10
+#   PX_BODY_MB      nginx request body limit in MiB, default fb_proxy_body_mb 10 (which assumes the default MEDIA_MAX_AV_MB)
 PROXY_ACME_ROOT=/var/www/hatamoto-acme
 PXN_GZIP_TYPES="text/css text/javascript application/javascript application/json application/ld+json application/xml application/rss+xml application/atom+xml text/xsl text/plain image/svg+xml"
 # TLS 1.2 ciphers of deploy/proxy/{nginx,apache}/hatamoto.conf (TLS 1.3 suites are the library defaults).
 PX_TLS_CIPHERS="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305"
 PROXY_DEFAULT_CERT=_default # /etc/ssl/hatamoto/_default: throwaway pair of the catch-all
 
-# fb_proxy_body_mb MEDIA_MB prints the request body limit in MiB: the MCP upload of a
-# MEDIA_MB file (base64, plus 1 MiB) or the WordPress import (256 MiB), whichever is larger,
-# plus 5 MiB of room. Anything but a positive integer counts as the default 10.
+# fb_proxy_body_mb MEDIA_MB [AV_MB] prints the request body limit in MiB: the MCP upload of the
+# larger of the two caps (base64, plus 1 MiB) or the WordPress import (256 MiB), whichever is
+# larger, plus 5 MiB of room. Anything but a positive integer counts as the default (10 for
+# MEDIA_MB, 300 for AV_MB).
 fb_proxy_body_mb() {
   pbm_m="$1"
   case "$pbm_m" in "" | *[!0-9]* | 0) pbm_m=10 ;; esac
   pbm_m=${pbm_m#"${pbm_m%%[!0]*}"} # leading zeros are decimal, not octal, and 08 is no arithmetic
   [ -n "$pbm_m" ] || pbm_m=10
+  pbm_a="${2:-}"
+  case "$pbm_a" in "" | *[!0-9]* | 0) pbm_a=300 ;; esac
+  pbm_a=${pbm_a#"${pbm_a%%[!0]*}"}
+  [ -n "$pbm_a" ] || pbm_a=300
+  [ "$pbm_a" -le "$pbm_m" ] || pbm_m=$pbm_a
   pbm_mcp=$(((pbm_m * 4 + 2) / 3 + 1))
   [ "$pbm_mcp" -ge 256 ] || pbm_mcp=256
   echo $((pbm_mcp + 5))
@@ -101,7 +107,7 @@ pxn_catchall() {
 # level and the hatamoto.d include one level down, so a file there can set its own limit.
 # shellcheck disable=SC2016 # nginx variables ($host, $scheme) are printed literally
 pxn_upstream() {
-  printf '\t# Request body limit from MEDIA_MAX_SIZE_MB, with room for MCP uploads and imports.\n'
+  printf '\t# Request body limit from MEDIA_MAX_SIZE_MB and MEDIA_MAX_AV_MB, with room for MCP uploads and imports.\n'
   printf '\t# Raise it in /etc/nginx/hatamoto.d/, not here: nginx refuses the same directive twice.\n'
   printf '\tclient_max_body_size %sm;\n\n' "${PX_BODY_MB:-$(fb_proxy_body_mb 10)}"
   printf '\tgzip on;\n\tgzip_vary on;\n\tgzip_types %s;\n\n' "$PXN_GZIP_TYPES"

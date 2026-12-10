@@ -72,7 +72,7 @@ The library is at `<admin>/media`, with Grid and List views, a search box and a 
 | Item | Detail |
 |---|---|
 | Upload | The **Upload** button opens a dialog, or `<admin>/media/new` without JavaScript. Up to 20 files at once. |
-| File size | Each file is limited by `MEDIA_MAX_SIZE_MB` (default `10`). |
+| File size | Each file is limited by `MEDIA_MAX_SIZE_MB` (default `10`); audio and video by `MEDIA_MAX_AV_MB` (default `300`). |
 | Storage | Files are stored under `MEDIA_UPLOAD_DIR` (default `./uploads`) and served from `MEDIA_BASE_URL` (default `/media`). |
 | Variants | For JPEG, PNG and WebP images Hatamoto creates thumbnail and medium variants; GIF and SVG are stored as they are. |
 | Upload request | A `multipart/form-data` post to `<admin>/media/upload`. Because the body is not read in full before the CSRF check, the token travels in the `X-CSRF-Token` header or as the form's first field (`_csrf`, before any file input). It is never accepted from the query string, so it does not appear in proxy logs. |

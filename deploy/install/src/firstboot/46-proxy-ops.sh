@@ -241,7 +241,7 @@ HM_README
 }
 
 # fb_proxy_prepare P TLS sets the renderer globals from this machine (IPv6, nginx version,
-# MEDIA_MAX_SIZE_MB), creates the hatamoto.d folder the site includes and, when a 443
+# MEDIA_MAX_SIZE_MB, MEDIA_MAX_AV_MB), creates the hatamoto.d folder the site includes and, when a 443
 # catch-all needs one, the throwaway _default certificate.
 # shellcheck disable=SC2034 # the PX_* globals are read by the renderers in 45-proxy-render.sh
 fb_proxy_prepare() {
@@ -251,8 +251,9 @@ fb_proxy_prepare() {
     pxp_v="$(nginx -v 2>&1 | sed -n 's#.*nginx/\([0-9][0-9.]*\).*#\1#p' | head -n 1)"
     fb_ver_ge "$pxp_v" 1.19.4 || PXN_SSL_REJECT=0 # ssl_reject_handshake needs 1.19.4
   fi
-  # Quotes and spaces are dropped; anything else falls back to 10.
-  PX_BODY_MB="$(fb_proxy_body_mb "$(fb_env_get "$(dest /opt/hatamoto/config/hatamoto.env)" MEDIA_MAX_SIZE_MB 2>/dev/null | tr -d "\"' ")")"
+  # Quotes and spaces are dropped; anything else falls back to 10 (MEDIA_MAX_SIZE_MB) and 300 (MEDIA_MAX_AV_MB).
+  pxp_envf="$(dest /opt/hatamoto/config/hatamoto.env)"
+  PX_BODY_MB="$(fb_proxy_body_mb "$(fb_env_get "$pxp_envf" MEDIA_MAX_SIZE_MB 2>/dev/null | tr -d "\"' ")" "$(fb_env_get "$pxp_envf" MEDIA_MAX_AV_MB 2>/dev/null | tr -d "\"' ")")"
   case "$1" in nginx) pxp_d=/etc/nginx/hatamoto.d ;; apache) pxp_d=/etc/apache2/hatamoto.d ;; esac
   install -d -m 0755 "$(dest "$pxp_d")"
   chmod 0755 "$(dest "$pxp_d")"

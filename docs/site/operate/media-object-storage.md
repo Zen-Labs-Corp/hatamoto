@@ -78,7 +78,7 @@ The settings below are examples. Never put the secret key in a file that is comm
 - **Serving.** The server answers each request from the bucket, with an `ETag` from the object, so a browser that already has the file gets a `304` without the file being fetched. `Cache-Control` is the same as for local files. Range requests work. A file that is not in the bucket gives `404`. When the bucket cannot be reached, the file gives `502` with a message and a line in the log.
 - **Everything in the library works:** upload, replace, delete, resized and WebP/modern variants, rebuilding variants, folders, usage and the media functions that plugins use. Plugin runs that import files from the web or from an owner's upload are staged in the bucket too.
 - **Local disk.** With `MEDIA_STORAGE=s3` nothing is written under `MEDIA_UPLOAD_DIR`.
-- **Size limits.** `MEDIA_MAX_SIZE_MB` still limits each upload. The total-size quota counts local disk only and does not apply to object storage: use the provider's own limits and alerts.
+- **Size limits.** `MEDIA_MAX_SIZE_MB` (every file except audio and video) and `MEDIA_MAX_AV_MB` (audio and video) still limit each upload. The total-size quota counts local disk only and does not apply to object storage: use the provider's own limits and alerts.
 - **Large files.** Hatamoto copies a file to a temporary file on disk before it uploads it or serves it, so very large files need that much free space for the moment they are in use.
 
 ## When the bucket is wrong or down
