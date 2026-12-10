@@ -70,8 +70,8 @@ fb_proxy_selfsigned_renew() {
   [ "$pxw_n" = 0 ] || fb_proxy_reload "$1"
 }
 
-# install_selfsigned_renew writes the renewal script, service and daily timer (TLS internal,
-# nginx and Apache only: Caddy renews its own certificates).
+# install_selfsigned_renew writes the renewal script, service and daily timer (nginx and Apache
+# only: Caddy renews its own certificates).
 install_selfsigned_renew() {
   isr_unit="$(dest /etc/systemd/system)"
   mkdir -p "$isr_unit" "$(dest "$LIB_DIR")"
@@ -111,6 +111,17 @@ WantedBy=timers.target
 HM_TIMER
   systemctl daemon-reload
   systemctl enable --now "$SELFSIGNED_UNIT.timer" >/dev/null 2>&1 || warn "cannot enable $SELFSIGNED_UNIT.timer: renew the certificates by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
+}
+
+# fb_proxy_renew_timer_if installs the renewal timer when a self-signed pair exists (TLS
+# internal, or the _default catch-all pair on TLS auto); returns 1 when there is none.
+fb_proxy_renew_timer_if() {
+  for prt_c in "$(dest /etc/ssl/hatamoto)"/*/fullchain.pem; do
+    [ -s "$prt_c" ] || continue
+    install_selfsigned_renew
+    return 0
+  done
+  return 1
 }
 
 # fb_proxy_certbot HOST EMAIL gets a certificate for HOST through the port 80 server's ACME
@@ -241,7 +252,7 @@ fb_proxy_firstboot() {
   fb_proxy_test "$1" || die "$pxf_svc rejected the site file $pxf_site: see the output above"
   systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
   systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
-  if [ "$3" = internal ]; then install_selfsigned_renew; fi
+  fb_proxy_renew_timer_if || :
   log "site file $pxf_site ok"
 }
 
@@ -326,7 +337,7 @@ proxy_dns_apply() {
     die "hatamoto-api did not restart on $pda_base; the previous site file and PUBLIC_BASE_URL are back: see journalctl -u hatamoto-api, then run it again"
   fi
   rm -f "$pda_site.prev"
-  if [ "$pda_tls" = internal ]; then install_selfsigned_renew; fi
+  fb_proxy_renew_timer_if || :
   fb_wait_ready
   pda_link="$(dest "$STATE_DIR/link")"
   fb_admin_url > "$pda_link.new"

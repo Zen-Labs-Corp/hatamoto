@@ -558,7 +558,12 @@ for p in nginx apache; do
   grep -qx "HATAMOTO_PROXY=$p" "$r/etc/default/hatamoto-install" || fail "$p: choice not saved"
   grep -qx "hatamoto: proxy: $p (change the domain later: install.sh set-domain HOST)" "$tmp/out" || fail "$p: proxy line"
   [ -f "$r/var/lib/hatamoto-install/firstboot.done" ] || fail "$p: done marker"
-  [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "$p: renewal timer with TLS auto"
+  if [ "$p" = nginx ]; then
+    [ ! -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "nginx: renewal timer without a self-signed pair"
+  else
+    [ -e "$r/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "apache: no renewal timer for the _default pair"
+    grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "apache: renewal timer not enabled"
+  fi
   pass "$p: auto TLS end to end"
 
   case "$p" in nginx) hd="$r/etc/nginx/hatamoto.d" ;; apache) hd="$r/etc/apache2/hatamoto.d" ;; esac
@@ -583,6 +588,7 @@ for p in nginx apache; do
     [ -s "$r6/etc/ssl/hatamoto/_default/fullchain.pem" ] || fail "old nginx: no _default certificate"
     grep -qF '/etc/ssl/hatamoto/_default/fullchain.pem' "$(pxsite nginx "$r6")" || fail "old nginx: site lacks _default"
     if grep -q 'ssl_reject_handshake' "$(pxsite nginx "$r6")"; then fail "old nginx: ssl_reject_handshake"; fi
+    [ -e "$r6/etc/systemd/system/hatamoto-selfsigned-renew.timer" ] || fail "old nginx: no renewal timer for the _default pair"
   else
     [ -s "$r/etc/ssl/hatamoto/_default/fullchain.pem" ] && [ -s "$r/etc/ssl/hatamoto/_default/privkey.pem" ] || fail "apache: _default pair missing"
     grep -qxF $'\tIncludeOptional /etc/apache2/hatamoto.d/*.conf' "$site" || fail "apache: include"
