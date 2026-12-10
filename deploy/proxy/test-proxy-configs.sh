@@ -260,6 +260,10 @@ mkdir -p "$w/nginx-d" "$w/apache-d/hatamoto.d"
 echo 'client_max_body_size 40m;' >"$w/nginx-d/50-test.conf"
 echo 'RequestHeader set X-Hatamoto-D override' >"$w/apache-d/hatamoto.d/50-test.conf"
 cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-admin.conf" && fail "admin block not found in the nginx file"
+# The admin block overrides the server-level limit, so it must not be smaller.
+srv_mb="$(sed -n 's/^    client_max_body_size \([0-9]*\)m;.*/\1/p' "$root/deploy/proxy/nginx/hatamoto.conf" | head -n1)"
+adm_mb="$(sed -n 's/^ *client_max_body_size \([0-9]*\)m;.*/\1/p' "$w/nginx/hatamoto-admin.conf" | tail -n1)"
+[ -n "$srv_mb" ] && [ "${adm_mb:-0}" -ge "$srv_mb" ] || fail "nginx admin block limit (${adm_mb:-none}m) is below the server limit (${srv_mb:-none}m)"
 cmp -s "$w/apache/hatamoto.conf" "$w/apache/hatamoto-admin.conf" && fail "admin block not found in the Apache file"
 # httpd: the official httpd.conf with the modules the page tells you to enable, the
 # listener, and the shipped file included.
