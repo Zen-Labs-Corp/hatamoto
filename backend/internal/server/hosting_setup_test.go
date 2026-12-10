@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/admin"
+	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/mcpserver"
@@ -321,5 +322,21 @@ func TestHostingSetupSFTPIgnoresStaleDir(t *testing.T) {
 	}
 	if got.Caddy != "" || got.Nginx != "" || got.Apache != "" || got.Folder != admin.HostingCheckUnknown || got.Exact != 1 {
 		t.Fatalf("a stale directory leaked into the SFTP setup: %+v", got)
+	}
+}
+
+func TestProxyLimitsResolveMediaDefaults(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ general, av, want int }{
+		{10, 0, 406},   // MEDIA_MAX_AV_MB=0 is the default (300), not "no AV limit"
+		{10, -5, 406},  // so is a negative value
+		{0, 0, 406},    // and an unset general limit
+		{10, 300, 406}, // explicit values agree
+		{1000, 0, 1340},
+	} {
+		got, _ := proxyLimitsMB(config.ServerConfig{MediaMaxSizeMB: c.general, MediaMaxAVMB: c.av})
+		if got != c.want {
+			t.Errorf("proxyLimitsMB(general %d, av %d) = %d, want %d", c.general, c.av, got, c.want)
+		}
 	}
 }

@@ -12,9 +12,11 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/admin"
+	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/mcpserver"
+	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/staticexport"
 	"hatamoto.dev/core/internal/statichost"
@@ -55,6 +57,14 @@ func uploadLimitMB(generalMB, avMB int) int {
 // is larger than the plugin, theme and CSV uploads, so it sets the floor.
 func adminUploadLimitMB(generalMB, avMB int) int {
 	return max(uploadLimitMB(generalMB, avMB), importjob.MaxWXRBytes>>20+5)
+}
+
+// proxyLimitsMB are the public and admin body limits for the configured media
+// sizes, resolved the way the media service resolves them (zero or less is the
+// default), so the printed limit matches what the server accepts.
+func proxyLimitsMB(s config.ServerConfig) (publicMB, adminMB int) {
+	mc := media.ServerLimits(s)
+	return uploadLimitMB(mc.MaxSizeMB, mc.MaxAVSizeMB), adminUploadLimitMB(mc.MaxSizeMB, mc.MaxAVSizeMB)
 }
 
 // upstreamAddr is the address a web server on the same box dials to reach

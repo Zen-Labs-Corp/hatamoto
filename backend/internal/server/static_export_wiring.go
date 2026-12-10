@@ -147,6 +147,7 @@ func (s *Server) setupStaticExport() {
 	if s.cfg.Server.EnableWorker {
 		s.staticTrigger = statictrigger.New(func() context.Context { return s.lifecycleCtx }, runner.run, runner.modeOn, s.logger)
 	}
+	bodyMB, adminMB := proxyLimitsMB(s.cfg.Server)
 	s.hostingSvc = &hostingAdmin{
 		settings: settings, runs: runs, key: key, trigger: s.staticTrigger,
 		refresh: s.refreshStaticHosting, siteURL: siteURL, snapshot: s.staticHosting,
@@ -154,7 +155,7 @@ func (s *Server) setupStaticExport() {
 		testExport: s.StaticTestExport, background: func() context.Context { return s.lifecycleCtx }, log: s.logger, finished: afterRun,
 		setup: hostingSetupDeps{
 			adminPath: s.adminPathValue, apiPrefix: s.cfg.PublicSite.APIPrefix,
-			upstream: upstreamAddr(s.cfg.Server.Host, s.cfg.Server.Port), maxBodyMB: uploadLimitMB(s.cfg.Server.MediaMaxSizeMB, s.cfg.Server.MediaMaxAVMB), adminMB: adminUploadLimitMB(s.cfg.Server.MediaMaxSizeMB, s.cfg.Server.MediaMaxAVMB), headers: s.staticPageHeaders,
+			upstream: upstreamAddr(s.cfg.Server.Host, s.cfg.Server.Port), maxBodyMB: bodyMB, adminMB: adminMB, headers: s.staticPageHeaders,
 			folder: folderState, reach: probe.result, rules: (&staticSource{s: s}).Redirects,
 		},
 	}

@@ -458,7 +458,7 @@ for p in nginx apache; do
   esac
   printf 'operator note\n' > "$hd/README"; cp "$hd/10-local.conf" "$tmp/local.before"; cp "$hd/README" "$tmp/readme.before"
   echo 'MEDIA_MAX_SIZE_MB=300' >> "$envf"
-  for avcase in "|406m" "MEDIA_MAX_AV_MB=600|806m"; do
+  for avcase in "|406m" "MEDIA_MAX_AV_MB=0|406m" "MEDIA_MAX_AV_MB=-5|406m" "MEDIA_MAX_AV_MB=600|806m"; do
     if [ "$p" = nginx ]; then
       av_env="${avcase%%|*}"; av_want="${avcase##*|}"
       cp "$envf" "$tmp/env.before"
