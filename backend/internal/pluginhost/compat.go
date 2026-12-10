@@ -113,8 +113,11 @@ func PageSectionsRefusal(m sdk.Manifest, shipped func(typ string) bool) error {
 // PageSectionsOwnRefusal is nil when every render_page.sections type is, or can
 // become, the plugin's own registered section: it is refused when the serving
 // theme defines the type (the theme's section wins) or another plugin owns it.
-func PageSectionsOwnRefusal(m sdk.Manifest) error {
+func PageSectionsOwnRefusal(m sdk.Manifest, others map[string]string) error {
 	for _, t := range m.PageSections() {
+		if owner, ok := others[t]; ok {
+			return fmt.Errorf("plugin %q cannot declare render_page section %q: plugin %q ships that section type", m.Name, t, owner)
+		}
 		if render.ThemeDefinesSection(t) {
 			return fmt.Errorf("plugin %q cannot declare render_page section %q: the active theme defines that section type", m.Name, t)
 		}

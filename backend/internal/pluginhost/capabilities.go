@@ -115,6 +115,10 @@ type Assets struct {
 	Migrations []Migration       // migrations/*.sql
 	Partials   map[string]string // partials/<name>.html
 	Sections   map[string]string // sections/<type>.html
+	// OtherSections maps a section type to another installed plugin that ships
+	// it, loaded or not. The caller fills it for a plugin that declares
+	// render_page.sections, so ownership does not depend on load order.
+	OtherSections map[string]string
 }
 
 const (

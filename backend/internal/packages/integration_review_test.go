@@ -432,3 +432,33 @@ func TestPluginNamedWebhooksCanStillBeUninstalled(t *testing.T) {
 		t.Fatalf("package rows left: %d (%v)", n, err)
 	}
 }
+
+// A plugin may declare a render_page section type only when no other installed
+// plugin ships it, loaded or not: the claim cannot depend on load order.
+func TestInstallRefusesPageSectionAnotherPluginShips(t *testing.T) {
+	r := newRig(t)
+	t.Cleanup(func() { render.RemovePlugin("owner"); render.RemovePlugin("claim") })
+	pack := func(name string, declare bool) map[string][]byte {
+		files := r.plugin("1.0.0")
+		man := sdk.Manifest{Name: name, Version: "1.0.0", SDK: "^0.32", Permissions: []string{sdk.PermLog}}
+		if declare {
+			man.PagePaths = []string{"/x"}
+			man.RenderPage = &sdk.PageOptions{Sections: []string{"gallery"}}
+		}
+		files[PluginManifest] = mustJSON(man)
+		files["sections/gallery.html"] = []byte(`{{define "section-gallery"}}<div>g</div>{{end}}`)
+		delete(files, "migrations/001_init.sql")
+		delete(files, "ui/index.html")
+		return files
+	}
+	if err := r.installPlugin(pack("owner", false), []string{sdk.PermLog}, InstallRequest{}); err != nil {
+		t.Fatalf("owner: %v", err)
+	}
+	err := r.installPlugin(pack("claim", true), []string{sdk.PermLog}, InstallRequest{})
+	if err == nil || !strings.Contains(err.Error(), `"gallery"`) || !strings.Contains(err.Error(), `"owner"`) {
+		t.Fatalf("err = %v, want a refusal naming gallery and owner", err)
+	}
+	if _, gerr := r.mgr.Store().Get(context.Background(), KindPlugin, "claim"); !errors.Is(gerr, ErrNotFound) {
+		t.Fatalf("a refused plugin was stored: %v", gerr)
+	}
+}

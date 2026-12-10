@@ -206,3 +206,34 @@ func TestPageSectionsOwnerCheckedAtRequest(t *testing.T) {
 		t.Fatalf("the plugin ran on a type it does not own: %+v", out.SetCookies)
 	}
 }
+
+// The claimant loads first and the rightful owner second. The manager tells
+// the runtime another installed plugin ships the type, so the claimant is
+// refused whatever the order, and the owner then registers and keeps the type.
+func TestPageSectionsClaimantFirstOwnerSecond(t *testing.T) {
+	r := newCapaRig(t)
+	claimant := capaManifest(func(m *sdk.Manifest) {
+		m.Name, m.SDK = "capa", "^0.32"
+		m.PagePaths = []string{"/other"}
+		m.RenderPage = &sdk.PageOptions{Sections: []string{"claimed"}}
+	})
+	shipped := map[string]string{"claimed": "<p>x</p>"}
+	got := r.rt.LoadWith(context.Background(), claimant, plugintest.Build(t, "capa"),
+		Assets{Sections: shipped, OtherSections: map[string]string{"claimed": "capa2"}})
+	if got.Loaded || !strings.Contains(got.Error, `"claimed"`) || !strings.Contains(got.Error, `"capa2"`) {
+		t.Fatalf("claimant Loaded=%v Error=%q", got.Loaded, got.Error)
+	}
+	// The owner ships the section and declares nothing; scoped away from /about.
+	owner := capaManifest(func(m *sdk.Manifest) { m.Name, m.PagePaths = "capa2", []string{"/elsewhere"} })
+	if st := r.rt.LoadWith(context.Background(), owner, plugintest.Build(t, "capa"), Assets{Sections: shipped}); !st.Loaded {
+		t.Fatalf("owner not loaded: %s", st.Error)
+	}
+	pf := NewPageFilter(r.rt, r.engine)
+	if pf.WantsSection("claimed") {
+		t.Fatal("a plugin triggers on a type it does not own and did not declare")
+	}
+	out := applyBlocks(pf, "/about", []sdk.Block{{ID: "x", Type: "claimed"}})
+	if len(out.SetCookies) != 0 {
+		t.Fatalf("render.page ran on a page holding the type: %+v", out.SetCookies)
+	}
+}

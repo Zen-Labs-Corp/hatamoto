@@ -474,6 +474,12 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		if err := accessProviderConflict(rows, p); err != nil {
 			return nil, err
 		}
+		if man, _ := p.PluginManifest(); len(man.PageSections()) > 0 {
+			others := m.otherSections(ctx, rows, p.Name)
+			if err := pluginhost.PageSectionsOwnRefusal(man, others); err != nil {
+				return nil, &ParseError{Msg: err.Error()}
+			}
+		}
 	}
 	// An update of a developer package must come from the same developer key.
 	// This is not a confirmation: Confirm cannot bypass it.
@@ -1815,6 +1821,27 @@ func (m *Manager) reconcilePlugins(ctx context.Context, rows []Row) bool {
 	return changed
 }
 
+// otherSections maps each section type shipped (sections/<type>.html) by an
+// enabled, installed plugin other than self to that plugin, whether or not it
+// is loaded yet.
+func (m *Manager) otherSections(ctx context.Context, rows []Row, self string) map[string]string {
+	out := map[string]string{}
+	for _, r := range rows {
+		if r.Kind != KindPlugin || r.Name == self || !r.Enabled || r.State != StateInstalled {
+			continue
+		}
+		p, _, err := m.store.Load(ctx, KindPlugin, r.Name)
+		if err != nil {
+			continue
+		}
+		files, _ := fs.Glob(p.FS(), "sections/*.html")
+		for _, f := range files {
+			out[strings.TrimSuffix(f[len("sections/"):], ".html")] = r.Name
+		}
+	}
+	return out
+}
+
 // loadPlugin loads a package's plugin into the runtime and publishes its
 // public assets.
 func (m *Manager) loadPlugin(ctx context.Context, p *Package) pluginhost.Status {
@@ -1827,6 +1854,11 @@ func (m *Manager) loadPlugin(ctx context.Context, p *Package) pluginhost.Status 
 	if err != nil {
 		m.Logger.Error("packages: plugin files", "plugin", p.Name, "error", err)
 		return pluginhost.Status{Name: p.Name, Manifest: man, Error: err.Error()}
+	}
+	if err == nil && len(man.PageSections()) > 0 {
+		if rows, lerr := m.store.List(ctx); lerr == nil {
+			assets.OtherSections = m.otherSections(ctx, rows, p.Name)
+		}
 	}
 	st := m.Plugins.LoadWith(ctx, man, wasm, assets)
 	if st.Loaded {
