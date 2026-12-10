@@ -130,6 +130,33 @@ func TestPlanRefusals(t *testing.T) {
 	}
 }
 
+// Not parallel: it swaps the package var present.
+func TestPlanRefusesBeforeResolving(t *testing.T) {
+	saved := present
+	present = slices.DeleteFunc(slices.Clone(present), func(s string) bool { return s == "content.access" })
+	t.Cleanup(func() { present = saved })
+	tests := map[string]struct {
+		edit func(*packages.Kit)
+		want string
+	}{
+		"requires": {func(k *packages.Kit) { k.Requires = []string{"content.access"} }, "content.access"},
+		"sdk":      {func(k *packages.Kit) { k.SDK = "^0.1" }, "needs SDK ^0.1"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			f := newFake(t).withRegistry(t)
+			f.fetchErr = errors.New("plugin manifest: unknown hook") // what an old core says about a newer plugin
+			pl := mustPlan(t, f, kitPackage(t, tt.edit))
+			if !hasText(pl.Refusals, tt.want) {
+				t.Fatalf("refusals %v lack %q", pl.Refusals, tt.want)
+			}
+			if f.fetches != 0 || f.registryCalls != 0 || len(f.writes) != 0 {
+				t.Errorf("resolved before refusing: fetches=%d registry=%d writes=%v", f.fetches, f.registryCalls, f.writes)
+			}
+		})
+	}
+}
+
 func TestPlanRequiresPluginEntityWrite(t *testing.T) {
 	f := newFake(t).withRegistry(t)
 	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) {

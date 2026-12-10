@@ -141,6 +141,11 @@ func BuildPlan(ctx context.Context, d Deps, p *packages.Package, o Options) (*Pl
 	if missing := Missing(k.Requires); len(missing) > 0 {
 		pl.refuse("this site does not have the features the kit requires: %s", strings.Join(missing, ", "))
 	}
+	// A kit this core cannot run is refused before anything is resolved: a
+	// package fetched for it could fail for the same reason and hide the cause.
+	if len(pl.Refusals) > 0 {
+		return pl, nil
+	}
 	if err := pl.planFresh(ctx, d); err != nil {
 		return nil, err
 	}
