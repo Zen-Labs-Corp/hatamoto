@@ -121,7 +121,7 @@ further one is an instance of the template units.
 | roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
 | connect rights | `CONNECT` is revoked from `PUBLIC` on the demo's database and template (see below) |
 | reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `publisher` at :10, `hn` at :20, `retail` at :30, `hotel` at :40 and `studio` at :50, the blog at :00 |
-| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`), 04:30 (`hotel`, drop-in `deploy/demo/hotel/rebuild-timer.conf`), 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`), 05:30 (`publisher`, drop-in `deploy/demo/publisher/rebuild-timer.conf`) 06:00 (`retail`, drop-in `deploy/demo/retail/rebuild-timer.conf`) and 06:30 (`studio`, drop-in `deploy/demo/studio/rebuild-timer.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`, 8193 `hotel`, 8194 `publisher`, 8195 `retail`, 8196 `studio`) |
+| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`), 04:30 (`hotel`, drop-in `deploy/demo/hotel/rebuild-timer.conf`), 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`), 05:30 (`publisher`, drop-in `deploy/demo/publisher/rebuild-timer.conf`), 06:00 (`retail`, drop-in `deploy/demo/retail/rebuild-timer.conf`) and 06:30 (`studio`, drop-in `deploy/demo/studio/rebuild-timer.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`, 8193 `hotel`, 8194 `publisher`, 8195 `retail`, 8196 `studio`) |
 | address | one Caddy file per host, `deploy/demo/<name>.demo.hatamoto.dev.caddy` |
 
 Database access: `pg_hba.conf` lets every demo's plugin roles (`hm_p_<id>_*`) in by a per-name pattern, so
@@ -180,7 +180,7 @@ refused):
 7. Run the first reset by hand, then enable the timer and its drop-in, and the weekly rebuild timer
    (below).
 
-Sizing: the cluster allows 72 connections (the blog pool is 10, each further demo's 6, the reset roles 2
+Sizing: the cluster allows 80 connections (the blog pool is 10, each further demo's 6, the reset roles 2
 each, plugin roles the rest) and each may spill 32 MB, so spill is bounded by 80 x 32 MB = 2560 MB (about 2.6 GB). With six demos
 the capped filesystem for `/var/lib/hatamoto-demo` is 7 GiB, not the 2 GiB one demo needs.
 
@@ -313,7 +313,6 @@ The kit needs core v1.5.1 or newer, so the shared binary must be at least that b
 What the `hn`, `hotel`, `publisher`, `retail` and `studio` demos cannot show: paid checkout (the hotel's rate plan is pay at the
 hotel, and a demo makes no outbound request, so no payment keys are set). On the publisher demo payments are not set
 up: checkout is off and the pricing page shows the notice. No sign-in email and no newsletter leaves the demo. On the studio demo card payment is not set up (no Stripe keys, and the demo makes no outbound request), so the pricing page says "Buy at the studio desk." and desk sales are the payment path; sign-in links and booking emails do not leave the demo, so a visitor cannot book online or open an account, and a membership can only be bought online. The front desk in the admin is what shows the booking.
-
 
 ## What the retail demo shows
 
