@@ -193,6 +193,9 @@ INSERT INTO tk VALUES
   ('landing', '/', '', 0.30), ('landing', '/blog', '', 0.18), ('landing', '/pricing', '', 0.12), ('landing', '/about', '', 0.08),
   ('device', 'desktop', '', 0.56), ('device', 'mobile', '', 0.38), ('device', 'tablet', '', 0.06),
   ('country', 'US', '', 0.34), ('country', 'GB', '', 0.14), ('country', 'DE', '', 0.11), ('country', 'AU', '', 0.08), ('country', 'JP', '', 0.06), ('country', '(unknown)', '', 0.04);
+-- A long tail of referring sites and landing pages, so the Sources and Landing pages lists have a second page.
+INSERT INTO tk SELECT 'source', 'blog' || n || '.example.org', 'referral', 0.004 - n * 0.0002 FROM generate_series(1, 6) n;
+INSERT INTO tk SELECT 'landing', '/post/qa-' || n, '', 0.03 - n * 0.002 FROM generate_series(1, 9) n;
 INSERT INTO hatamoto_traffic_daily (day, dim, k1, k2, visits, pageviews, engaged, multi, scrolled, form_seen, form_started)
 SELECT x.day, x.dim, x.k1, x.k2, x.v, round(x.v * 1.7), round(x.v * 0.58), round(x.v * 0.31), round(x.v * 0.22), round(x.v * 0.09), round(x.v * 0.05)
   FROM (SELECT sd.day, tk.dim, tk.k1, tk.k2,

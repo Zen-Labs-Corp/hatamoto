@@ -118,6 +118,11 @@ func (f *fakeAIVisits) TrafficTop(ctx context.Context, dim analytics.Dim, from, 
 	return f.fakeTraffic.TrafficTop(ctx, dim, from, to, limit)
 }
 
+func (f *fakeAIVisits) TrafficTopPage(ctx context.Context, dim analytics.Dim, from, to time.Time, limit, offset int) (analytics.TrafficPage, error) {
+	rows, err := f.TrafficTop(ctx, dim, from, to, 0)
+	return pageTop(rows, err, limit, offset)
+}
+
 func TestConversionsPageSections(t *testing.T) {
 	t.Parallel()
 

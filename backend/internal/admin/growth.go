@@ -125,6 +125,7 @@ type AgentStats interface {
 	FetchesBySchema(ctx context.Context, rg agents.Range) ([]agents.SeriesPoint, error)
 	HealthSeries(ctx context.Context, rg agents.Range) ([]agents.HealthDay, error)
 	NeverFetchedBySchema(ctx context.Context) ([]agents.SchemaCount, error)
+	AgentPaths(ctx context.Context, rg agents.Range, agentID string, p agents.Page) ([]agents.PathCount, int, error)
 	agents.RobotsStore
 }
 
@@ -138,6 +139,8 @@ type Referrals interface {
 type Traffic interface {
 	TrafficDaily(ctx context.Context, dim analytics.Dim, from, to time.Time) ([]analytics.TrafficDay, error)
 	TrafficTop(ctx context.Context, dim analytics.Dim, from, to time.Time, limit int) ([]analytics.TrafficTop, error)
+	// TrafficTopPage is TrafficTop one page at a time, with the total and the largest visit count.
+	TrafficTopPage(ctx context.Context, dim analytics.Dim, from, to time.Time, limit, offset int) (analytics.TrafficPage, error)
 	TrafficTotals(ctx context.Context, from, to time.Time) (analytics.Counts, error)
 }
 

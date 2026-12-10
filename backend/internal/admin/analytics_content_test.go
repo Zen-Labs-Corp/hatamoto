@@ -35,7 +35,7 @@ func TestContentSection(t *testing.T) {
 		"119 of 120 published pages have been fetched at least once since tracking began.",
 		"Fetches by page type", "What AI agents read, grouped by the type of page.",
 		"Coverage", "Published pages fetched at least once. As of today, not filtered by the date range.",
-		"Time to first fetch", "Days from publish to the first AI fetch.", "Most fetched pages", "Top 10 pages over the selected period.",
+		"Time to first fetch", "Days from publish to the first AI fetch.", "Most fetched pages", "Pages AI agents fetched most over the selected period.",
 		"First crawls", "Pages fetched for the first time, per day.",
 		"Published pages no AI agent has fetched", "Newest first. Pages have no importance score yet, so this list is sorted by publish date.",
 		"These pages have not been fetched since tracking began. The list is not filtered by the date range.",
@@ -77,7 +77,7 @@ func TestContentSection(t *testing.T) {
 	}
 	// most fetched pages: a ranked bar list with the page type beside the path, no day table
 	top := cardOf(t, body, "w-ct-top")
-	for _, want := range []string{`class="hm-barlist hm-barlist--quiet hm-barlist--mono"`, `aria-label="The ten pages AI agents fetched most"`, `title="/about"`, `<span class="hm-barlist__note">Page</span>`, `<span class="hm-barlist__value">40</span>`, `width="100%"`} {
+	for _, want := range []string{`class="hm-barlist hm-barlist--quiet hm-barlist--mono"`, `aria-label="Pages AI agents fetched most"`, `title="/about"`, `<span class="hm-barlist__note">Page</span>`, `<span class="hm-barlist__value">40</span>`, `width="100%"`} {
 		if !strings.Contains(top, want) {
 			t.Errorf("most fetched pages missing %q", want)
 		}
@@ -127,10 +127,40 @@ func TestContentNeverFetchedPagerKeepsTheRange(t *testing.T) {
 	fs.neverTotal = 60
 	body := g.do("GET", "/admin/analytics/content?npage=2&from="+day(-29)+"&to="+day(0)+"&compare=1", "owner-token", nil, nil).Body.String()
 	pager := body[strings.Index(body, `<nav class="hm-pagination"`):]
-	for _, want := range []string{"Showing 26–50 of 60", `rel="prev" href="/admin/analytics/content?compare=1&amp;from=` + day(-29) + `&amp;to=` + day(0) + `"`,
-		`rel="next" href="/admin/analytics/content?compare=1&amp;from=` + day(-29) + `&amp;npage=3&amp;to=` + day(0) + `"`} {
+	for _, want := range []string{"Showing 26–50 of 60", `rel="prev" href="/admin/analytics/content?compare=1&amp;from=` + day(-29) + `&amp;to=` + day(0) + `#w-ct-never"`,
+		`rel="next" href="/admin/analytics/content?compare=1&amp;from=` + day(-29) + `&amp;npage=3&amp;to=` + day(0) + `#w-ct-never"`} {
 		if !strings.Contains(pager, want) {
 			t.Errorf("pager missing %q", want)
 		}
+	}
+}
+
+// Most fetched pages pages through every fetched page, ten at a time, on its own parameter that the
+// never-fetched pager keeps; a later page keeps the first page's bar scale.
+func TestContentMostFetchedPager(t *testing.T) {
+	t.Parallel()
+
+	g, fs := newAnalyticsRig(t)
+	fs.topN, fs.neverTotal = 23, 60
+	rg := "from=" + day(-29) + "&amp;to=" + day(0)
+	body := g.do("GET", "/admin/analytics/content?tpage=3&npage=2&from="+day(-29)+"&to="+day(0), "owner-token", nil, nil).Body.String()
+	top := cardOf(t, body, "w-ct-top")
+	for _, want := range []string{"Showing 21–23 of 23", `title="/p21"`, `title="/p23"`,
+		`rel="prev" href="/admin/analytics/content?from=` + day(-29) + `&amp;npage=2&amp;to=` + day(0) + `&amp;tpage=2#w-ct-top"`} {
+		if !strings.Contains(top, want) {
+			t.Errorf("most fetched page 3 missing %q", want)
+		}
+	}
+	if strings.Contains(top, `title="/p20"`) || strings.Contains(top, `width="100%"`) {
+		t.Error("page 3 must show rows 21 to 23 on the scale of the busiest page")
+	}
+	never := cardOf(t, body, "w-ct-never")
+	if !strings.Contains(never, `href="/admin/analytics/content?`+rg+`&amp;tpage=3#w-ct-never"`) {
+		t.Error("the never-fetched pager must keep the most fetched page")
+	}
+	// A page past the end shows the last page.
+	past := cardOf(t, g.do("GET", "/admin/analytics/content?tpage=9", "owner-token", nil, nil).Body.String(), "w-ct-top")
+	if !strings.Contains(past, "Showing 21–23 of 23") {
+		t.Error("a page past the end must fall back to the last page")
 	}
 }

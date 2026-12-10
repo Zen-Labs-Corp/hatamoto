@@ -25,6 +25,11 @@ type BarList struct {
 	Empty                     string // shown when Items is empty
 	Quiet                     bool   // paler bars (--chart-bar-quiet), for dense lists
 	Mono                      bool   // names in the monospace face (paths)
+	// Max, when larger than every N of Items, is the value a full bar stands for:
+	// a later page of a paged list keeps the scale of its first page.
+	Max float64
+	// Page pages a long list; the pager shows when Total exceeds PerPage.
+	Page Pagination
 }
 
 // BarItem is one row of a BarList. N sizes the bar; Value is the text shown
@@ -45,7 +50,7 @@ type BarRow struct {
 // Bars returns the rows with their widths. A non-zero value never draws a
 // bar shorter than 1%, so it stays visible beside a much larger one.
 func (b BarList) Bars() []BarRow {
-	var maxN float64
+	maxN := b.Max
 	for _, it := range b.Items {
 		maxN = max(maxN, it.N)
 	}

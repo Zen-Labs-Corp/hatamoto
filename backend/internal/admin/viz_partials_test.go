@@ -26,6 +26,19 @@ func TestPartialBarList(t *testing.T) {
 		}
 	}
 	checkPartial(t, a, "hm/barlist", "empty", ui.BarList{Label: "Referrals", Empty: "No referrals yet."})
+	// A paged list draws its pager under the bars; one page has none.
+	paged := checkPartial(t, a, "hm/barlist", "paged", ui.BarList{Label: "Landing pages", Mono: true, Max: 40,
+		Items: []ui.BarItem{{Label: "/b", Value: "20", N: 20}, {Label: "/c", Value: "10", N: 10}},
+		Page:  ui.Pagination{Page: 2, PerPage: 2, Total: 5, BaseURL: "/admin/analytics/traffic", Param: "lpage", Fragment: "w-t-landing"}})
+	for _, want := range []string{`width="50%"`, `width="25%"`, `<nav class="hm-pagination"`, "Showing 3–4 of 5", `href="/admin/analytics/traffic?lpage=3#w-t-landing"`} {
+		if !strings.Contains(paged, want) {
+			t.Errorf("paged hm/barlist missing %s", want)
+		}
+	}
+	if s := checkPartial(t, a, "hm/barlist", "one-page", ui.BarList{Label: "Landing pages", Items: []ui.BarItem{{Label: "/", Value: "1", N: 1}},
+		Page: ui.Pagination{Page: 1, PerPage: 10, Total: 1}}); strings.Contains(s, "hm-pagination") {
+		t.Error("a list that fits one page has no pager")
+	}
 	if _, err := a.RenderPartial("hm/barlist", ui.BarList{Items: []ui.BarItem{{Label: "x"}}}); err == nil {
 		t.Error("hm/barlist without a Label: expected a render error")
 	}

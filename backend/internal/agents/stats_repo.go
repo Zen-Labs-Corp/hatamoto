@@ -597,6 +597,40 @@ type SchemaCount struct {
 
 // NeverFetchedBySchema counts every never-fetched page per page type, not just
 // the page of NeverFetched. Largest first.
+// AgentPaths is one page of the paths an agent fetched in the range, most fetched first, and how
+// many distinct paths it fetched in all (any status, like AgentDetail's TopPaths).
+func (r *StatsRepository) AgentPaths(ctx context.Context, rg Range, agentID string, p Page) ([]PathCount, int, error) {
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("get connection: %w", err)
+	}
+	defer conn.Release()
+	var total int
+	if err := conn.QueryRow(ctx, `SELECT COUNT(DISTINCT path) FROM hatamoto_agent_daily
+		WHERE agent_id = $1 AND day BETWEEN $2 AND $3`, agentID, rg.From, rg.To).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("agent paths count: %w", err)
+	}
+	out := []PathCount{}
+	if total == 0 || p.Offset >= total {
+		return out, total, nil
+	}
+	rows, err := conn.Query(ctx, `SELECT path, SUM(hits) FROM hatamoto_agent_daily
+		WHERE agent_id = $1 AND day BETWEEN $2 AND $3 GROUP BY path ORDER BY SUM(hits) DESC, path LIMIT $4 OFFSET $5`,
+		agentID, rg.From, rg.To, p.Limit, p.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("agent paths: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c PathCount
+		if err := rows.Scan(&c.Path, &c.Hits); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, c)
+	}
+	return out, total, rows.Err()
+}
+
 func (r *StatsRepository) NeverFetchedBySchema(ctx context.Context) ([]SchemaCount, error) {
 	conn, err := r.db.GetConn(ctx)
 	if err != nil {

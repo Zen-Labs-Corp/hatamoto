@@ -418,6 +418,12 @@ type Pagination struct {
 	// Param is the query parameter that carries the page number (default "page"),
 	// for a page with more than one list.
 	Param string
+	// Label is the accessible name of the pager ("Sources pagination"), for a page with more
+	// than one; the default is "Pagination".
+	Label string
+	// Fragment, when set, is the id every page link jumps to ("w-t-sources"), so a
+	// list in the middle of a page stays in view when its page changes.
+	Fragment string
 }
 
 // PageLink is one entry of the page list; N == 0 is a gap ("…").
@@ -472,10 +478,14 @@ func (p Pagination) Href(n int) string {
 	} else {
 		q.Del(param)
 	}
-	if len(q) == 0 {
-		return p.BaseURL
+	u := p.BaseURL
+	if len(q) > 0 {
+		u += "?" + q.Encode()
 	}
-	return p.BaseURL + "?" + q.Encode()
+	if p.Fragment != "" {
+		u += "#" + p.Fragment
+	}
+	return u
 }
 
 // Links is the windowed page list: first, last, the window around the current

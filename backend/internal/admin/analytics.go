@@ -1092,12 +1092,14 @@ func schemaLabel(slug string) string {
 	return s
 }
 
-func (a *Admin) pagesData(ctx context.Context, rg agents.Range, page, npage int) (*pagesView, error) {
+// pagesData reads the pages view: page of the most fetched pages at perPage rows, and page npage
+// of the never-fetched list.
+func (a *Admin) pagesData(ctx context.Context, rg agents.Range, page, perPage, npage int) (*pagesView, error) {
 	stats, ok := a.agentStats()
 	if !ok {
 		return nil, errNoService
 	}
-	top, total, err := stats.TopPages(ctx, rg, agents.Page{Limit: analyticsPerPage, Offset: (page - 1) * analyticsPerPage})
+	top, total, err := stats.TopPages(ctx, rg, agents.Page{Limit: perPage, Offset: (page - 1) * perPage})
 	if err != nil {
 		return nil, err
 	}
@@ -1169,7 +1171,7 @@ func (a *Admin) pagesCompare(ctx context.Context, rg agents.Range, v *pagesView)
 }
 
 func (a *Admin) pagesJSON(ctx context.Context, q url.Values, rg agents.Range) (any, int, string) {
-	v, err := a.pagesData(ctx, rg, atoiMin(q.Get("page"), 1), atoiMin(q.Get("npage"), 1))
+	v, err := a.pagesData(ctx, rg, atoiMin(q.Get("page"), 1), analyticsPerPage, atoiMin(q.Get("npage"), 1))
 	if err == nil && parseCompare(q) {
 		err = a.pagesCompare(ctx, rg, v)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,9 @@ type fakeTraffic struct {
 	from     time.Time // the current period starts here; earlier reads are the previous period
 	prevFail bool
 	empty    bool
+	// many, when set, makes the source and landing page lists that many keys long (s1.., /l1..),
+	// busiest first, with an (other) bucket after them.
+	many int
 }
 
 func (f *fakeTraffic) previous(from time.Time) bool { return from.Before(f.from) }
@@ -49,6 +53,14 @@ func (f *fakeTraffic) TrafficTop(_ context.Context, dim analytics.Dim, from, _ t
 		}
 		return []analytics.TrafficTop{{K1: analytics.ChannelOrganic, Counts: analytics.Counts{Visits: 4}}}, nil
 	}
+	if f.many > 0 && (dim == analytics.DimSource || dim == analytics.DimLanding) {
+		prefix := map[analytics.Dim]string{analytics.DimSource: "s", analytics.DimLanding: "/l"}[dim]
+		out := []analytics.TrafficTop{}
+		for i := 1; i <= f.many; i++ {
+			out = append(out, analytics.TrafficTop{K1: prefix + strconv.Itoa(i), K2: analytics.ChannelReferral, Counts: analytics.Counts{Visits: int64(200 - i)}})
+		}
+		return append(out, analytics.TrafficTop{K1: analytics.KeyOther, Counts: analytics.Counts{Visits: 500}}), nil
+	}
 	switch dim {
 	case analytics.DimChannel:
 		return []analytics.TrafficTop{{K1: analytics.ChannelOrganic, Counts: analytics.Counts{Visits: 60, Pageviews: 100, Engaged: 30}},
@@ -66,6 +78,28 @@ func (f *fakeTraffic) TrafficTop(_ context.Context, dim analytics.Dim, from, _ t
 		return []analytics.TrafficTop{{K1: "AU", Counts: analytics.Counts{Visits: 5}}, {K1: analytics.CountryUnknown, Counts: analytics.Counts{Visits: 1}}}, nil
 	}
 	return nil, nil
+}
+
+func (f *fakeTraffic) TrafficTopPage(ctx context.Context, dim analytics.Dim, from, to time.Time, limit, offset int) (analytics.TrafficPage, error) {
+	rows, err := f.TrafficTop(ctx, dim, from, to, 0)
+	return pageTop(rows, err, limit, offset)
+}
+
+// pageTop is TrafficTopPage over a fake's full TrafficTop list.
+func pageTop(rows []analytics.TrafficTop, err error, limit, offset int) (analytics.TrafficPage, error) {
+	if err != nil {
+		return analytics.TrafficPage{}, err
+	}
+	p := analytics.TrafficPage{Rows: []analytics.TrafficTop{}, Total: len(rows)}
+	for _, r := range rows {
+		if r.K1 != analytics.KeyOther {
+			p.MaxVisits = max(p.MaxVisits, r.Visits)
+		}
+	}
+	if offset < len(rows) {
+		p.Rows = rows[offset:min(offset+limit, len(rows))]
+	}
+	return p, nil
 }
 
 func (f *fakeTraffic) TrafficTotals(_ context.Context, from, _ time.Time) (analytics.Counts, error) {
@@ -307,5 +341,56 @@ func TestBuildTrafficEmpty(t *testing.T) {
 	p := body.(*trafficPage)
 	if len(p.Channels.Rows) != 0 || len(p.Sources.Rows) != 0 || len(p.Engagement.Items) != 0 || p.KPIs[0].Value != "0" || p.KPIs[4].Badge != nil || p.KPIs[4].Value != "--" {
 		t.Errorf("empty view = %+v", p.KPIs)
+	}
+}
+
+// Sources, campaigns, landing pages and countries page through every key, ten at a time, each on
+// its own parameter; a pager link keeps the range, the touch and the other lists' pages, and jumps
+// back to its card.
+func TestTrafficListsArePaged(t *testing.T) {
+	t.Parallel()
+
+	rg := trafficRange()
+	g := newRig(t, func(d *Deps) {
+		d.Growth.Traffic, d.Growth.Conversions = &fakeTraffic{from: rg.From, many: 24}, &fakeConversions{}
+	})
+	from, to := rg.From.Format(dayLayout), rg.To.Format(dayLayout)
+	q, qa := "from="+from+"&to="+to, "from="+from+"&amp;to="+to
+	body := g.do("GET", "/admin/analytics/traffic?"+q+"&touch=last&lpage=2", "owner-token", nil, nil).Body.String()
+
+	src := cardOf(t, body, "w-t-sources")
+	for _, want := range []string{"Showing 1–10 of 25", ">s1<", ">s10<",
+		`rel="next" href="/admin/analytics/traffic?from=` + from + `&amp;lpage=2&amp;spage=2&amp;to=` + to + `&amp;touch=last#w-t-sources"`} {
+		if !strings.Contains(src, want) {
+			t.Errorf("sources page 1 missing %q", want)
+		}
+	}
+	if strings.Contains(src, ">s11<") {
+		t.Error("sources page 1 shows an eleventh row")
+	}
+	// Landing pages is on page 2 and keeps the scale of the busiest page: no full bar.
+	land := cardOf(t, body, "w-t-landing")
+	for _, want := range []string{"Showing 11–20 of 25", `title="/l11"`, `title="/l20"`,
+		`rel="prev" href="/admin/analytics/traffic?` + qa + `&amp;touch=last#w-t-landing"`} {
+		if !strings.Contains(land, want) {
+			t.Errorf("landing page 2 missing %q", want)
+		}
+	}
+	if strings.Contains(land, `width="100%"`) || strings.Contains(land, `title="/l10"`) {
+		t.Error("landing page 2 must show rows 11 to 20 on the first page's scale")
+	}
+	// Few keys: no pager.
+	for _, id := range []string{"w-t-campaigns", "w-t-countries"} {
+		if strings.Contains(cardOf(t, body, id), "hm-pagination") {
+			t.Errorf("%s has a pager with fewer than ten rows", id)
+		}
+	}
+
+	// The last page ends with the (other) bucket; a page past the end falls back to it.
+	last := cardOf(t, g.do("GET", "/admin/analytics/traffic?"+q+"&spage=99", "owner-token", nil, nil).Body.String(), "w-t-sources")
+	for _, want := range []string{"Showing 21–25 of 25", ">s24<", ">(other)<", `aria-current="page"><span class="hm-visually-hidden">Page </span>3<`} {
+		if !strings.Contains(last, want) {
+			t.Errorf("sources last page missing %q", want)
+		}
 	}
 }

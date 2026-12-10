@@ -71,8 +71,24 @@ type agentPolicy struct {
 	Callout        *ui.Callout
 }
 
-// topAgentPages is how many pages the agent's most fetched list shows.
+// topAgentPages is how many pages a page of the agent's most fetched list shows.
 const topAgentPages = 6
+
+// agentPathsPage reads one page of the agent's most fetched paths. A page past the end (the range
+// got shorter) falls back to the last page.
+func (a *Admin) agentPathsPage(ctx context.Context, rg agents.Range, id string, page int) ([]agents.PathCount, int, int, error) {
+	stats, ok := a.agentStats()
+	if !ok {
+		return nil, 0, 0, errNoService
+	}
+	rows, total, err := stats.AgentPaths(ctx, rg, id, agents.Page{Limit: topAgentPages, Offset: (page - 1) * topAgentPages})
+	if err != nil || len(rows) > 0 || total == 0 || page == 1 {
+		return rows, page, total, err
+	}
+	page = (total + topAgentPages - 1) / topAgentPages
+	rows, total, err = stats.AgentPaths(ctx, rg, id, agents.Page{Limit: topAgentPages, Offset: (page - 1) * topAgentPages})
+	return rows, page, total, err
+}
 
 // handleAgentPage serves /admin/analytics/agents/{id}; the sidebar keeps
 // Crawlers current. An id with no activity that is not in the registry is a 404.
@@ -196,11 +212,17 @@ func (a *Admin) buildAgent(ctx context.Context, q url.Values, rg agents.Range, c
 	p.Hero = ui.AiaChart{ID: "w-ag-fetch", Title: "Fetches per " + unit, Description: "How often " + d.Name + " read your site over the selected range.",
 		Src: a.dataURL("agent.json", rg, cmp) + "&id=" + url.QueryEscape(id), Chart: "daily", Hero: true, Compare: cmp, Table: d.daily}
 
-	p.Pages = ui.BarList{Label: "Pages " + d.Name + " fetched most", Quiet: true, Mono: true, Empty: "No data for this period."}
-	for i, pc := range d.TopPaths {
-		if i == topAgentPages {
-			break
-		}
+	paths, ppage, total, err := a.agentPathsPage(ctx, rg, id, atoiMin(q.Get("ppage"), 1))
+	if err != nil {
+		return nil, err
+	}
+	p.Pages = ui.BarList{Label: "Pages " + d.Name + " fetched most", Quiet: true, Mono: true, Empty: "No data for this period.",
+		Page: ui.Pagination{Page: ppage, PerPage: topAgentPages, Total: total, BaseURL: a.adminPath + "/analytics/agents/" + url.PathEscape(id),
+			Param: "ppage", Query: analyticsViewCarry(q), Fragment: "w-ag-pages", Label: "Most fetched pages pagination"}}
+	if len(d.TopPaths) > 0 { // a later page keeps the scale of the most fetched path
+		p.Pages.Max = float64(d.TopPaths[0].Hits)
+	}
+	for _, pc := range paths {
 		p.Pages.Items = append(p.Pages.Items, ui.BarItem{Label: pc.Path, Value: fmtNum(pc.Hits), N: float64(pc.Hits)})
 	}
 	var s2, s3, s4, s5 int64

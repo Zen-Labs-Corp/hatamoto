@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: every row of the analytics lists
+
+- **What.** Analytics > Traffic no longer stops at ten sources, campaigns, landing pages and countries: each list shows ten rows at a time with a pager under it, and its own page number in the address (`spage`, `cpage`, `lpage`, `gpage`), so paging one list keeps the others, the date range and the touch. The **Most fetched pages** lists on Content (`tpage`) and on an agent's page (`ppage`) page the same way. A later page keeps the bar scale of the first, and pager links return to their card.
+- **Compatibility.** Additive. A page number past the end shows the last page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: gated entries are never shared-cached
 
 - **What.** The anonymous teaser of a gated entry is sent `Cache-Control: private, no-cache` with `Vary: Cookie` and is not stored in the page cache. A reader who just joined no longer sees the teaser for up to 60 seconds in the browser or 300 seconds in a CDN. Public pages are unchanged.
