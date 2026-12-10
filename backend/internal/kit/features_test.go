@@ -6,7 +6,7 @@ import (
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "plugin.entity-write"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "plugin.entity-write"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
 	}
@@ -34,6 +34,15 @@ func TestFeaturesReportCommentPolicy(t *testing.T) {
 		t.Fatalf("Features = %v", Features())
 	}
 	if got := Missing([]string{"comment.policy"}); len(got) != 0 {
+		t.Fatalf("Missing = %v", got)
+	}
+}
+
+func TestFeaturesReportFormsPrefill(t *testing.T) {
+	if !slices.Contains(Features(), "forms.prefill") {
+		t.Fatalf("Features = %v", Features())
+	}
+	if got := Missing([]string{"forms.prefill"}); len(got) != 0 {
 		t.Fatalf("Missing = %v", got)
 	}
 }

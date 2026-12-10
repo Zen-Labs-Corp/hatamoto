@@ -3,7 +3,7 @@ package kit
 import "slices"
 
 // KnownFeatures are the core feature names a kit may require (docs/KITS.md).
-var KnownFeatures = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "plugin.entity-write"}
+var KnownFeatures = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "plugin.entity-write"}
 
 // present lists the features this build has. A name is added only by the change
 // that makes it work: comment.identity is a plugin holding comments.identity
@@ -13,9 +13,10 @@ var KnownFeatures = []string{"comment.identity", "comment.policy", "comment.rank
 // every sibling level by the rank a plugin writes; comment.signin is the
 // standalone comment sign-in and sign-out pages (/-/comments/signin);
 // content.access is the per-entry access level, the cut and the access
-// provider (SDK 0.31); plugin.entity-write is a plugin writing entries of the one content type it
+// provider (SDK 0.31); forms.prefill is a visible form field starting with a
+// value from a query parameter of the page (prefill.param); plugin.entity-write is a plugin writing entries of the one content type it
 // owns (entities.write.own).
-var present = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "plugin.entity-write"}
+var present = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "plugin.entity-write"}
 
 // Features returns the feature names this core has.
 func Features() []string { return slices.Clone(present) }
