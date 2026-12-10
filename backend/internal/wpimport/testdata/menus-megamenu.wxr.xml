@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Hand-built from the Max Mega Menu and UberMenu documented data formats; not a real export. -->
+<rss version="2.0" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" xmlns:content="http://purl.org/rss/1.0/modules/content/"
+ xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wp="http://wordpress.org/export/1.2/">
+<channel>
+ <title>Old Site</title><link>https://old.example</link><description>Just a tagline</description><language>en-US</language>
+ <wp:base_site_url>https://old.example</wp:base_site_url>
+ <wp:term><wp:term_id>1</wp:term_id><wp:term_taxonomy><![CDATA[nav_menu]]></wp:term_taxonomy><wp:term_slug><![CDATA[mega]]></wp:term_slug><wp:term_name><![CDATA[Mega]]></wp:term_name></wp:term>
+ <wp:term><wp:term_id>2</wp:term_id><wp:term_taxonomy><![CDATA[nav_menu]]></wp:term_taxonomy><wp:term_slug><![CDATA[uber]]></wp:term_slug><wp:term_name><![CDATA[Uber]]></wp:term_name></wp:term>
+ <wp:term><wp:term_id>3</wp:term_id><wp:term_taxonomy><![CDATA[nav_menu]]></wp:term_taxonomy><wp:term_slug><![CDATA[odd]]></wp:term_slug><wp:term_name><![CDATA[Odd]]></wp:term_name></wp:term>
+ <item>
+  <title>Products</title><wp:post_id>101</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>101</wp:menu_order>
+  <category domain="nav_menu" nicename="mega"><![CDATA[Mega]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/products/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[0]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_megamenu]]></wp:meta_key><wp:meta_value><![CDATA[a:2:{s:4:"type";s:8:"megamenu";s:13:"panel_columns";s:1:"3";}]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Shoes</title><wp:post_id>102</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>102</wp:menu_order>
+  <category domain="nav_menu" nicename="mega"><![CDATA[Mega]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/shoes/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[101]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_megamenu]]></wp:meta_key><wp:meta_value><![CDATA[a:1:{s:4:"type";s:6:"flyout";}]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Hats</title><wp:post_id>103</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>103</wp:menu_order>
+  <category domain="nav_menu" nicename="mega"><![CDATA[Mega]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/hats/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[101]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_megamenu]]></wp:meta_key><wp:meta_value><![CDATA[a:1:{s:4:"type";s:6:"flyout";}]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Bags</title><wp:post_id>104</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>104</wp:menu_order>
+  <category domain="nav_menu" nicename="mega"><![CDATA[Mega]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/bags/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[101]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_megamenu]]></wp:meta_key><wp:meta_value><![CDATA[a:1:{s:4:"type";s:6:"flyout";}]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Services</title><wp:post_id>201</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>201</wp:menu_order>
+  <category domain="nav_menu" nicename="uber"><![CDATA[Uber]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/services/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[0]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_ubermenu_settings]]></wp:meta_key><wp:meta_value><![CDATA[a:1:{s:12:"submenu_type";s:4:"mega";}]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Column</title><wp:post_id>202</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>202</wp:menu_order>
+  <category domain="nav_menu" nicename="uber"><![CDATA[Uber]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[#]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[201]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_ubermenu_custom_item_type]]></wp:meta_key><wp:meta_value><![CDATA[column]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Design</title><wp:post_id>203</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>203</wp:menu_order>
+  <category domain="nav_menu" nicename="uber"><![CDATA[Uber]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/design/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[202]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_ubermenu_settings]]></wp:meta_key><wp:meta_value><![CDATA[a:1:{s:12:"submenu_type";s:6:"flyout";}]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Build</title><wp:post_id>204</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>204</wp:menu_order>
+  <category domain="nav_menu" nicename="uber"><![CDATA[Uber]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/build/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[202]]></wp:meta_value></wp:postmeta>
+ </item>
+ <item>
+  <title>Carousel</title><wp:post_id>301</wp:post_id><wp:status><![CDATA[publish]]></wp:status><wp:post_type><![CDATA[nav_menu_item]]></wp:post_type><wp:menu_order>301</wp:menu_order>
+  <category domain="nav_menu" nicename="odd"><![CDATA[Odd]]></category>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_type]]></wp:meta_key><wp:meta_value><![CDATA[custom]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_url]]></wp:meta_key><wp:meta_value><![CDATA[https://old.example/carousel/]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_menu_item_menu_item_parent]]></wp:meta_key><wp:meta_value><![CDATA[0]]></wp:meta_value></wp:postmeta>
+  <wp:postmeta><wp:meta_key><![CDATA[_megamenu]]></wp:meta_key><wp:meta_value><![CDATA[a:1:{s:4:"type";s:8:"carousel";}]]></wp:meta_value></wp:postmeta>
+ </item>
+</channel></rss>
