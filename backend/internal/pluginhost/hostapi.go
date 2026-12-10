@@ -160,7 +160,7 @@ type pluginLimits struct {
 	log, mail, fetch *rate.Limiter
 	writes           *rate.Limiter // entities.* and comments.* writes, one budget
 	reads            *rate.Limiter // comments.by_author and comments.subtree, one budget
-	links            *rate.Limiter // forms.file_link mints
+	links            *mintWindow   // forms.file_link mints
 
 	// Guarded by API.mu.
 	quota int   // mail.send recipients per hour the mail limiter was built for
@@ -208,8 +208,8 @@ func (a *API) limitsLocked(plugin string) *pluginLimits {
 			writes: rate.NewLimiter(rate.Every(time.Second), 20),
 			// 30 comment reads per second (1,800 per minute), burst 60; fixed, not owner-tunable.
 			reads: rate.NewLimiter(30, 60),
-			// 60 mints per minute, burst 60; fixed.
-			links: rate.NewLimiter(rate.Every(time.Second), 60),
+			// 60 mints per minute; fixed.
+			links: &mintWindow{},
 		}
 		a.limiters[plugin] = l
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -67,4 +68,33 @@ func fnFormsFileLink(ctx context.Context, a *API, e *callEnv, raw jsontext.Value
 		a.svc.FileLinkAudit(ctx, e.plugin, sid, map[string]any{"field": args.Field, "form": sub.FormID.String(), "ttl_s": args.TTLSeconds})
 	}
 	return sdk.FormsFileLink{URL: u, ExpiresAt: exp.Format(time.RFC3339)}, nil
+}
+
+// mintWindow is a fixed-window counter: at most mintsPerMinute mints in each
+// minute, so 61 calls inside one minute always end in rate_limited.
+type mintWindow struct {
+	mu    sync.Mutex
+	now   func() time.Time
+	start time.Time
+	n     int
+}
+
+const mintsPerMinute = 60
+
+func (w *mintWindow) Allow() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	now := time.Now
+	if w.now != nil {
+		now = w.now
+	}
+	t := now()
+	if w.start.IsZero() || t.Sub(w.start) >= time.Minute {
+		w.start, w.n = t, 0
+	}
+	if w.n >= mintsPerMinute {
+		return false
+	}
+	w.n++
+	return true
 }

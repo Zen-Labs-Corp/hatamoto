@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"golang.org/x/time/rate"
 
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/formlink"
@@ -172,11 +171,8 @@ func TestFormsFileLinkUnavailable(t *testing.T) {
 
 func TestFormsFileLinkRateLimit(t *testing.T) {
 	a, sub := fileLinkRig(t, "", nil)
-	l := a.limits("a")
-	if l.links.Limit() != rate.Every(time.Second) || l.links.Burst() != 60 {
-		t.Fatalf("limiter = %v burst %d, want 1/s burst 60", l.links.Limit(), l.links.Burst())
-	}
-	l.links = rate.NewLimiter(0, 60)
+	clock := time.Now()
+	a.limits("a").links = &mintWindow{now: func() time.Time { return clock }}
 	args := map[string]any{"submission_id": sub.ID.String(), "field": "attachment", "ttl_s": 60}
 	for i := 0; i < 60; i++ {
 		if resp := fileLinkCall(t, a, args); !resp.OK {
@@ -190,24 +186,14 @@ func TestFormsFileLinkRateLimit(t *testing.T) {
 	if resp := fileLinkCall(t, a, args); resp.OK || resp.Error.Code != sdk.ErrInvalidArgument {
 		t.Errorf("invalid call after the limit: %+v, want invalid_argument", resp)
 	}
-}
-
-func TestFormsFileLinkLoadRefused(t *testing.T) {
-	r := newCapaRig(t)
-	for name, mutate := range map[string]func(*sdk.Manifest){
-		"no forms.read": func(m *sdk.Manifest) {
-			m.SDK = "^0.32"
-			m.Permissions = []string{sdk.PermKV, sdk.PermFormsFilesLink}
-		},
-		"sdk ^0.31": func(m *sdk.Manifest) {
-			m.SDK = "^0.31"
-			m.Permissions = []string{sdk.PermKV, sdk.PermFormsRead, sdk.PermFormsFilesLink}
-		},
-	} {
-		st := r.rt.Load(context.Background(), capaManifest(mutate), plugintest.Build(t, "capa"))
-		if st.Loaded {
-			t.Errorf("%s: plugin loaded", name)
-		}
+	args["ttl_s"] = 60
+	clock = clock.Add(59 * time.Second)
+	if resp := fileLinkCall(t, a, args); resp.OK || resp.Error.Code != sdk.ErrRateLimited {
+		t.Fatalf("mint at 59s: %+v, want rate_limited", resp)
+	}
+	clock = clock.Add(time.Second)
+	if resp := fileLinkCall(t, a, args); !resp.OK {
+		t.Fatalf("mint after the window: %+v", resp.Error)
 	}
 }
 
@@ -237,4 +223,23 @@ type formGoneRepo struct{ fileLinkRepo }
 
 func (r *formGoneRepo) GetSubmissionByID(context.Context, uuid.UUID) (*form.FormSubmission, error) {
 	return nil, form.ErrFormNotFound
+}
+
+func TestFormsFileLinkLoadRefused(t *testing.T) {
+	r := newCapaRig(t)
+	for name, mutate := range map[string]func(*sdk.Manifest){
+		"no forms.read": func(m *sdk.Manifest) {
+			m.SDK = "^0.32"
+			m.Permissions = []string{sdk.PermKV, sdk.PermFormsFilesLink}
+		},
+		"sdk ^0.31": func(m *sdk.Manifest) {
+			m.SDK = "^0.31"
+			m.Permissions = []string{sdk.PermKV, sdk.PermFormsRead, sdk.PermFormsFilesLink}
+		},
+	} {
+		st := r.rt.Load(context.Background(), capaManifest(mutate), plugintest.Build(t, "capa"))
+		if st.Loaded {
+			t.Errorf("%s: plugin loaded", name)
+		}
+	}
 }
