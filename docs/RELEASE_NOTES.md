@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: email presets for common sending services
+
+- **What.** **Settings > Email** (and the first-run email step) lists twelve more providers next to Custom, Amazon SES and Gmail: Brevo, Elastic Email, Mailgun (US and EU), MailerSend, Mailjet, Postmark, SendGrid, SendLayer, SMTP.com, SMTP2GO and SparkPost (US and EU). Each fills in its SMTP host and starts at port 587 with STARTTLS, like the Gmail preset. These services already worked through **Custom**; the presets save looking up the host. The Email guide lists what each one expects as the user name and password.
+- **Compatibility.** Additive. Saved settings are unchanged. Fixed-host presets now come from one table (`mailsettings.FixedPresets`); Gmail keeps its value `gmail` and host.
+- **Migration.** None (the provider is a text column validated in Go). **Rollback floor:** unchanged. An older binary keeps sending through the saved host; its form shows the provider as **Custom** with that host filled in.
+
 ## v1.4.8: long-form blocks and Settings > Embeds
 
 - **What.** The blog editor gains Footnote, Pull quote, Gallery, Audio and File blocks, and the library accepts MP3, M4A, OGG and WAV audio. Owners manage the video and media providers editors may embed in **Settings > Embeds**. See [Blog editor](ADMIN.md#blog-editor-v1-13) and [Long-form block classes](THEMES.md#long-form-block-classes).

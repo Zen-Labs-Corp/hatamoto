@@ -17,15 +17,73 @@ import (
 	"hatamoto.dev/core/internal/secretbox"
 )
 
-// Providers (presets). The preset decides the host for SES and Gmail.
+// Providers (presets). Custom takes any host, Amazon SES derives it from a
+// region, and every other preset has one fixed host (see FixedPresets).
 const (
-	ProviderCustom = "custom"
-	ProviderSES    = "ses"
-	ProviderGmail  = "gmail"
+	ProviderCustom       = "custom"
+	ProviderSES          = "ses"
+	ProviderGmail        = "gmail"
+	ProviderBrevo        = "brevo"
+	ProviderElasticEmail = "elasticemail"
+	ProviderMailgun      = "mailgun"
+	ProviderMailgunEU    = "mailgun-eu"
+	ProviderMailerSend   = "mailersend"
+	ProviderMailjet      = "mailjet"
+	ProviderPostmark     = "postmark"
+	ProviderSendGrid     = "sendgrid"
+	ProviderSendLayer    = "sendlayer"
+	ProviderSMTPCom      = "smtpcom"
+	ProviderSMTP2GO      = "smtp2go"
+	ProviderSparkPost    = "sparkpost"
+	ProviderSparkPostEU  = "sparkpost-eu"
 )
 
+// Preset is a provider whose SMTP host is fixed: choosing it fills in the
+// host, and a saved row must keep that host.
+type Preset struct {
+	Provider string
+	Label    string // shown in the Provider list
+	Host     string
+}
+
+// FixedPresets lists the fixed-host presets in the order the admin offers
+// them, after Custom and Amazon SES.
+var FixedPresets = []Preset{
+	{ProviderGmail, "Gmail / Google Workspace", GmailHost},
+	{ProviderBrevo, "Brevo", "smtp-relay.brevo.com"},
+	{ProviderElasticEmail, "Elastic Email", "smtp.elasticemail.com"},
+	{ProviderMailgun, "Mailgun (US)", "smtp.mailgun.org"},
+	{ProviderMailgunEU, "Mailgun (EU)", "smtp.eu.mailgun.org"},
+	{ProviderMailerSend, "MailerSend", "smtp.mailersend.net"},
+	{ProviderMailjet, "Mailjet", MailjetHost},
+	{ProviderPostmark, "Postmark", "smtp.postmarkapp.com"},
+	{ProviderSendGrid, "SendGrid", "smtp.sendgrid.net"},
+	{ProviderSendLayer, "SendLayer", "smtp.sendlayer.net"},
+	{ProviderSMTPCom, "SMTP.com", "send.smtp.com"},
+	{ProviderSMTP2GO, "SMTP2GO", "mail.smtp2go.com"},
+	{ProviderSparkPost, "SparkPost (US)", "smtp.sparkpostmail.com"},
+	{ProviderSparkPostEU, "SparkPost (EU)", "smtp.eu.sparkpostmail.com"},
+}
+
+// FixedPreset returns the fixed-host preset of provider; false for Custom,
+// Amazon SES and unknown values.
+func FixedPreset(provider string) (Preset, bool) {
+	for _, p := range FixedPresets {
+		if p.Provider == provider {
+			return p, true
+		}
+	}
+	return Preset{}, false
+}
+
 // Providers lists the valid provider values.
-var Providers = []string{ProviderCustom, ProviderSES, ProviderGmail}
+var Providers = func() []string {
+	out := []string{ProviderCustom, ProviderSES}
+	for _, p := range FixedPresets {
+		out = append(out, p.Provider)
+	}
+	return out
+}()
 
 // DefaultSESRegion is preselected for the Amazon SES preset.
 const DefaultSESRegion = "us-east-1"
@@ -41,6 +99,11 @@ var SESRegions = []string{
 
 // GmailHost is the SMTP host of the Gmail / Google Workspace preset.
 const GmailHost = "smtp.gmail.com"
+
+// MailjetHost is the SMTP relay host of the Mailjet preset. Mailjet signs in
+// with the account's API key as the username and its secret key as the
+// password.
+const MailjetHost = "in-v3.mailjet.com"
 
 // SESHost returns the SMTP endpoint for an Amazon SES region.
 func SESHost(region string) string { return "email-smtp." + region + ".amazonaws.com" }
@@ -88,9 +151,9 @@ func (s Settings) Validate() error {
 		if s.Host != SESHost(s.SESRegion) {
 			return errors.New("host does not match the Amazon SES region")
 		}
-	case ProviderGmail:
-		if s.Host != GmailHost {
-			return errors.New("host does not match the Gmail preset")
+	default:
+		if p, ok := FixedPreset(s.Provider); ok && s.Host != p.Host {
+			return fmt.Errorf("host does not match the %s preset", p.Label)
 		}
 	}
 	if s.Host == "" {

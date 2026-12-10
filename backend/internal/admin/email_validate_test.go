@@ -71,7 +71,19 @@ func TestValidateEmail(t *testing.T) {
 					t.Fatalf("in=%+v", in)
 				}
 			}},
-		{name: "unknown provider", form: emailForm("provider", "postmark"), wantIDs: "provider"},
+		{name: "mailjet derives host, defaults to 587 STARTTLS", form: emailForm("provider", "mailjet", "host", "evil.example.com", "port", "", "security", ""),
+			check: func(t *testing.T, in EmailInput, _ emailFormEcho) {
+				if in.Provider != "mailjet" || in.Host != "in-v3.mailjet.com" || in.Port != 587 || in.Security != email.SecurityStarttls {
+					t.Fatalf("in=%+v", in)
+				}
+			}},
+		{name: "sendgrid derives host, keeps 465 TLS", form: emailForm("provider", "sendgrid", "host", "", "port", "465", "security", "tls"),
+			check: func(t *testing.T, in EmailInput, _ emailFormEcho) {
+				if in.Host != "smtp.sendgrid.net" || in.Port != 465 || in.Security != email.SecurityTLS {
+					t.Fatalf("in=%+v", in)
+				}
+			}},
+		{name: "unknown provider", form: emailForm("provider", "postmark-eu"), wantIDs: "provider"},
 		{name: "custom needs host", form: emailForm("host", " "), wantIDs: "host"},
 		{name: "host with slash", form: emailForm("host", "smtp.example.com/x"), wantIDs: "host"},
 		{name: "port zero", form: emailForm("port", "0"), wantIDs: "port"},
