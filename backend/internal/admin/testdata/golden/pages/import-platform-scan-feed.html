@@ -118,6 +118,7 @@
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
 
 
+<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Import posts</button>
 <section class="hm-card" id="feed-target" aria-labelledby="feed-target-title">
 <div class="hm-card__head"><h2 class="hm-card__title" id="feed-target-title">Import into</h2><p class="hm-muted">Pick the content type and the attribute each feed field goes into. Fields set to Do not import are listed in the report.</p></div>
 <div class="hm-card__body">
@@ -125,7 +126,6 @@
 <label class="hm-field__label" for="schema">Content type</label>
 <div class="hm-select" data-hm-select><select class="hm-field__control" id="schema" name="schema"><option value="post" selected>Post</option><option value="items">Items</option></select></div>
 </div>
-<button type="submit" class="hm-btn hm-btn--secondary" name="action" value="fields"><span>Show the fields of this type</span></button>
 <div class="hm-table__scroll" role="region" aria-label="Feed fields" tabindex="0"><table class="hm-table hm-table--cards"><caption class="hm-visually-hidden">Feed fields and the attribute each goes into</caption>
 <thead><tr><th scope="col">Feed field</th><th scope="col">Goes into</th></tr></thead>
 <tbody><tr><th scope="row" class="hm-table__rowhead">Audio address</th><td data-label="Goes into"><div class="hm-select" data-hm-select><select class="hm-field__control" id="map_audio_url" name="map_audio_url" aria-label="Map Audio address to"><option value="" selected>Do not import</option><option value="title">title</option></select></div></td></tr>
@@ -138,6 +138,7 @@
 <tr><th scope="row" class="hm-table__rowhead">Episode type</th><td data-label="Goes into"><div class="hm-select" data-hm-select><select class="hm-field__control" id="map_episode_type" name="map_episode_type" aria-label="Map Episode type to"><option value="" selected>Do not import</option><option value="title">title</option></select></div></td></tr>
 <tr><th scope="row" class="hm-table__rowhead">Explicit</th><td data-label="Goes into"><div class="hm-select" data-hm-select><select class="hm-field__control" id="map_explicit" name="map_explicit" aria-label="Map Explicit to"><option value="" selected>Do not import</option><option value="title">title</option></select></div></td></tr>
 </tbody></table></div>
+</div><footer class="hm-card__foot"><button type="submit" class="hm-btn hm-btn--secondary" name="action" value="fields"><span>Show the fields of this type</span></button></footer></section>
 </div></section>
 <fieldset class="hm-radiocards hm-radiocards--2"><legend class="hm-field__label">Audio files</legend>
 <label class="hm-radiocard" for="audio-0"><input class="hm-radiocard__input" type="radio" id="audio-0" name="audio" value="keep" checked><span class="hm-radiocard__body"><span class="hm-radiocard__title">Keep the original addresses</span><span class="hm-muted">The audio stays where it is; entries point to it.</span></span></label>
