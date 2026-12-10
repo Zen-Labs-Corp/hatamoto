@@ -48,10 +48,52 @@ func liveFormPost(t *testing.T, body string) url.Values {
 	return url.Values{commentsubmit.TokenField: {m[1]}, n.Body: {"A thoughtful remark."}, n.Name: {"Ada"}, n.Email: {"ada@example.test"}}
 }
 
-func TestCommentFormLiveServedModeIs404(t *testing.T) {
+func TestCommentFormLiveServedMode(t *testing.T) {
 	r := newPostRig(t)
-	if rec := r.liveForm(""); rec.Code != http.StatusNotFound {
-		t.Errorf("status = %d", rec.Code)
+	rec := r.liveForm("")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d %s", rec.Code, rec.Body)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Errorf("Cache-Control = %q", got)
+	}
+	if got := rec.Header().Values("Vary"); !strings.Contains(strings.Join(got, ","), "Cookie") {
+		t.Errorf("Vary = %v, want Cookie", got)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `action="/-/comments/`+r.entity.String()+`"`) {
+		t.Errorf("action not relative:\n%s", body)
+	}
+	if strings.Contains(body, " data-hm-hxpost=") {
+		t.Errorf("hx-post renamed in served mode:\n%s", body)
+	}
+	if !liveTokenRE.MatchString(body) {
+		t.Errorf("no token in fragment")
+	}
+}
+
+func TestCommentFormLiveServedModeToken(t *testing.T) {
+	r := newPostRig(t)
+	// Issue tokens a minute ago so the dwell time is not scored as a bot.
+	past := time.Now().Add(-time.Minute)
+	r.srv.commentSlot.now = func() time.Time { return past }
+
+	post := liveFormPost(t, r.liveForm("").Body.String())
+	if rec := r.do(post); rec.Code != http.StatusSeeOther || len(r.c.stored) != 1 {
+		t.Fatalf("post with the fetched token: %d stored %d", rec.Code, len(r.c.stored))
+	}
+	r.do(post)
+	if len(r.c.stored) != 1 {
+		t.Errorf("replayed token stored a second comment (%d)", len(r.c.stored))
+	}
+
+	r = newPostRig(t)
+	r.srv.commentSlot.now = func() time.Time { return past }
+	post = liveFormPost(t, r.liveForm("").Body.String())
+	post.Del(commentsubmit.TokenField)
+	r.do(post)
+	if len(r.c.stored) != 0 {
+		t.Errorf("post without a token stored a comment")
 	}
 }
 

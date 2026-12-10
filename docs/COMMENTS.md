@@ -66,7 +66,11 @@ Posting needs no JavaScript: the form is a plain `POST` answered with a redirect
 
 A visitor who has posted sees their own comments that are not public yet, marked as theirs, and their approved comments can be edited or deleted for 15 minutes. Nobody else sees them.
 
-Pages with an open form are not cached by browsers or CDNs (see [Page cache](THEMES.md#page-cache)): the form carries a token that works once.
+## Form loading
+
+A page with an open form is shared-cacheable (see [Page cache](THEMES.md#page-cache)), except gated entries, which stay `private, no-cache`. The cached page holds no form and no token, only a placeholder. When the placeholder nears the viewport, the core loader `hm-live.js` fetches the form from `GET /-/comments/form/{entityID}` on the same origin. That answer is `private, no-store`, varies on the cookie, and carries a fresh token that is bound to the visitor's network and works once for 4 hours.
+
+Without JavaScript, or if the load fails, the "Leave a comment" link in the placeholder reloads the page with the form in it (`?cform=1`); a page with a query string is never cached. Views that are personal anyway (a signed-in commenter's own comments, a notice or error after posting, a preview) render the form inline and stay `private, no-cache, no-store`.
 
 ## Static mode
 

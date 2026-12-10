@@ -11,18 +11,21 @@ import (
 	"hatamoto.dev/core/internal/comment"
 )
 
-// handleCommentFormLive answers GET /-/comments/form/{entityID} in static mode:
-// the comment form fragment with a fresh per-visitor token (IP-bound,
-// single-use, 4h) for the static page's loader. Served mode: 404, because the
-// page carries the form itself. The answer is private and no-store, as the
-// token is per visitor. CORS headers come from the handleCORS mount.
+// handleCommentFormLive answers GET /-/comments/form/{entityID}: the comment
+// form fragment with a fresh per-visitor token (IP-bound, single-use, 4h) for
+// the page loader. A static page loads it from the live origin; a served page
+// (shared-cacheable, with a placeholder instead of the form) loads it from its
+// own origin. The answer is private and no-store, as the token is per visitor,
+// and varies on the cookie because a locked form shows the signed-in state.
+// CORS headers come from the handleCORS mount.
 func (s *Server) handleCommentFormLive(w http.ResponseWriter, r *http.Request) {
-	if !s.hosting.Load().IslandsOn() || s.commentSubmit == nil || s.renderEngine == nil || s.commentSlot == nil {
+	if s.commentSubmit == nil || s.renderEngine == nil || s.commentSlot == nil {
 		http.NotFound(w, r)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Robots-Tag", "noindex")
+	w.Header().Add("Vary", "Cookie")
 	id, err := uuid.Parse(r.PathValue("entityID"))
 	if err != nil {
 		http.NotFound(w, r)
@@ -91,7 +94,10 @@ func (s *Server) handleCommentFormLive(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(liveFormActions(body, s.hosting.Load().IslandBase()))
+	if hs := s.hosting.Load(); hs.IslandsOn() {
+		body = liveFormActions(body, hs.IslandBase())
+	} // served mode: same origin, the relative action and hx-post stay
+	_, _ = w.Write(body)
 }
 
 // liveFormActions points the filled form at the live origin: the relative
