@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -199,6 +200,11 @@ type mediaListData struct {
 	Total      int
 	MaxMB      int
 	Upload     string // action of the upload form
+	// UpFolders is the "Upload into" select, UpCap the most bytes one upload
+	// request may carry and UpMaxFiles the most files.
+	UpFolders  []ui.Option
+	UpCap      int64
+	UpMaxFiles int
 	UpView     string // the view the upload form hands back so the redirect keeps it
 	CSRFPath   string
 	Back       string // where the bulk delete returns to
@@ -379,6 +385,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new", Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: ms.Config().MaxSizeMB,
 		Upload: a.adminPath + "/media/upload"}
 	d.FolderTabs, d.Folder, d.Folders = folderTabs, folderParamValue(folder), folderOptions(named, "", "Move to")
+	d.UpFolders, d.UpCap, d.UpMaxFiles = folderOptions(named, cmp.Or(folder, media.RootFolder), ""), uploadRequestCap(d.MaxMB), maxUploadFiles
 	if view == "list" {
 		d.UpView = view
 	}
@@ -462,7 +469,10 @@ func (a *Admin) handleMediaNew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := a.NewView(w, r, "Upload files")
-	v.Data = mediaListData{MaxMB: ms.Config().MaxSizeMB, Upload: a.adminPath + "/media/upload"}
+	d := mediaListData{MaxMB: ms.Config().MaxSizeMB, Upload: a.adminPath + "/media/upload", UpMaxFiles: maxUploadFiles}
+	named, _, _ := a.mediaFolders(r.Context(), ms)
+	d.UpFolders, d.UpCap = folderOptions(named, cmp.Or(folderParam(r), media.RootFolder), ""), uploadRequestCap(d.MaxMB)
+	v.Data = d
 	a.Render(w, r, http.StatusOK, "media/new", v)
 }
 
@@ -507,16 +517,49 @@ type uploadedFile struct {
 	Name string `json:"name"`
 }
 
+// uploadResult is one file part of a JSON upload answer, in request order.
+type uploadResult struct {
+	Name  string `json:"name"`
+	OK    bool   `json:"ok"`
+	ID    string `json:"id,omitempty"`
+	Error string `json:"error,omitempty"`
+	Note  string `json:"note,omitempty"` // e.g. "x.svg was cleaned: removed script."
+}
+
+// uploadRequestCap is the most one upload request may carry: the service
+// enforces the per-file limit; this bounds what one request can spool to disk.
+func uploadRequestCap(maxMB int) int64 {
+	b := int64(maxMB) << 20
+	return min(b*maxUploadFiles, max(b*2, 64<<20))
+}
+
+// uploadFolder resolves the folder an upload goes into, once per request: an
+// existing folder (case-insensitive, legacy names included) keeps its stored
+// spelling; a new name must follow the folder rules. "" and "/" are Uncategorised.
+func (a *Admin) uploadFolder(ctx context.Context, ms MediaStore, raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == media.RootFolder {
+		return media.RootFolder, nil
+	}
+	all, err := ms.Folders(ctx)
+	if err != nil {
+		return "", err
+	}
+	for _, f := range all {
+		if f.Name != media.RootFolder && sameFolder(f.Name, raw) {
+			return f.Name, nil
+		}
+	}
+	return media.NormalizeFolder(raw)
+}
+
 func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 	ms := a.deps.Content.Media
 	if ms == nil {
 		a.unavailable(w, r, "Media")
 		return
 	}
-	maxBytes := int64(ms.Config().MaxSizeMB) << 20
-	// The service enforces the per-file limit; this bounds what one request
-	// can spool to disk (not 20 files at the full limit).
-	r.Body = http.MaxBytesReader(w, r.Body, min(maxBytes*maxUploadFiles, max(maxBytes*2, 64<<20)))
+	r.Body = http.MaxBytesReader(w, r.Body, uploadRequestCap(ms.Config().MaxSizeMB))
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		a.fail(w, r, http.StatusRequestEntityTooLarge, "That upload is too large or was cut off. Try fewer or smaller files.")
 		return
@@ -531,14 +574,27 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, http.StatusUnprocessableEntity, fmt.Sprintf("Upload at most %d files at a time.", maxUploadFiles))
 		return
 	}
+	folder, err := a.uploadFolder(r.Context(), ms, r.PostFormValue("folder"))
+	if errors.Is(err, media.ErrInvalidFolder) {
+		a.fail(w, r, http.StatusUnprocessableEntity, media.ErrInvalidFolder.Error())
+		return
+	}
+	if err != nil {
+		a.logger().Error("media upload folder failed", "err", err)
+		a.fail(w, r, http.StatusInternalServerError, "The upload failed. Try again.")
+		return
+	}
 	done := 0
+	results := []uploadResult{}
 	var problems []string
 	var uploaded []uploadedFile
 	var cleanedNotes []string
 	for _, h := range files {
 		f, err := h.Open()
 		if err != nil {
-			problems = append(problems, h.Filename+": the file could not be read.")
+			msg := h.Filename + ": the file could not be read."
+			problems = append(problems, msg)
+			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
 		}
 		m, err := ms.Upload(r.Context(), actorID(r), f, h.Filename, "", h.Size)
@@ -547,16 +603,30 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			if !expectedUploadError(err) {
 				a.logger().Error("media upload failed", "err", err)
 			}
-			problems = append(problems, uploadErrorText(h.Filename, err, ms.Config().MaxSizeMB))
+			msg := uploadErrorText(h.Filename, err, ms.Config().MaxSizeMB)
+			problems = append(problems, msg)
+			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
 		}
 		done++
+		res := uploadResult{Name: h.Filename, OK: true, ID: m.ID.String()}
+		if folder != media.RootFolder {
+			if m2, err := ms.Update(r.Context(), m.ID, &media.UpdateMediaInput{Folder: &folder}); err == nil && m2 != nil {
+				m = m2
+			} else {
+				a.logger().Error("media upload move failed", "err", err)
+				res.Note = h.Filename + ": uploaded to Uncategorised; it could not be moved."
+			}
+		}
 		a.audit(r, AuditMediaUploaded, m.ID.String(), map[string]any{"name": h.Filename, "mime": m.MimeType, "size": m.FileSize, "folder": m.Folder})
 		uploaded = append(uploaded, uploadedFile{ID: m.ID.String(), URL: mediaURL(m), Name: h.Filename})
 		if len(m.Cleaned) > 0 {
-			cleanedNotes = append(cleanedNotes, fmt.Sprintf("%s was cleaned: removed %s.", h.Filename, strings.Join(m.Cleaned, ", ")))
+			note := fmt.Sprintf("%s was cleaned: removed %s.", h.Filename, strings.Join(m.Cleaned, ", "))
+			cleanedNotes = append(cleanedNotes, note)
+			res.Note = strings.TrimSpace(res.Note + " " + note)
 			a.audit(r, "media.svg.upload", m.ID.String(), map[string]any{"name": h.Filename, "removed": m.Cleaned})
 		}
+		results = append(results, res)
 	}
 	if r.URL.Query().Get("json") == "1" {
 		// The writing view's paste and drop upload: it shows its own progress
@@ -566,9 +636,10 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusUnprocessableEntity
 		}
 		a.writeJSON(w, status, struct {
-			Files  []uploadedFile `json:"files"`
-			Errors []string       `json:"errors"`
-		}{append([]uploadedFile{}, uploaded...), append([]string{}, problems...)})
+			Files   []uploadedFile `json:"files"`
+			Errors  []string       `json:"errors"`
+			Results []uploadResult `json:"results"`
+		}{append([]uploadedFile{}, uploaded...), append([]string{}, problems...), results})
 		return
 	}
 	if r.URL.Query().Get("picker") == "1" {
