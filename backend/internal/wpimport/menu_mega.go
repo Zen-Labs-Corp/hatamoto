@@ -75,6 +75,7 @@ var mmmKeys = map[string]bool{
 	"panel_columns": true, "mega_menu_columns": true, "submenu_columns": true,
 	"hide_sublevels": true, "collapse_children": true, "close_after_click": true,
 	"styles": true, "grid": true, "icon_position": true,
+	"mega_menu_order": true, "hide_sub_menu_on_mobile": true,
 }
 
 // maxMegaMenu reads the _megamenu item meta of Max Mega Menu. mega is true for

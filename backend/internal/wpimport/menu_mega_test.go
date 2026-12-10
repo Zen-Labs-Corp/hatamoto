@@ -27,6 +27,8 @@ func TestMegaMenuItem(t *testing.T) {
 		{"mmm tabbed", mmm(`a:1:{s:4:"type";s:6:"tabbed";}`), res{mega: megaMMM}},
 		{"mmm flyout is no claim", mmm(`a:1:{s:4:"type";s:6:"flyout";}`), res{}},
 		{"mmm known keys without type", mmm(`a:2:{s:4:"icon";s:4:"dash";s:9:"hide_text";s:2:"on";}`), res{}},
+		{"mmm child of a mega panel", mmm(`a:2:{` + phpStr("mega_menu_columns") + phpStr("2") + phpStr("mega_menu_order") + `i:3;` + `}`), res{}},
+		{"mmm hide sub menu on mobile", mmm(`a:1:{` + phpStr("hide_sub_menu_on_mobile") + phpStr("true") + `}`), res{}},
 		{"mmm empty array", mmm(`a:0:{}`), res{}},
 		{"mmm empty value", mmm(``), res{}},
 		{"mmm unknown type", mmm(`a:1:{s:4:"type";s:8:"carousel";}`), res{unread: megaMMM}},
