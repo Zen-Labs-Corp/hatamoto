@@ -146,8 +146,8 @@ func TestCommentSlotFillUnchanged(t *testing.T) {
 }
 
 // The marker decides, not the site switch: with the flag reading off a page that
-// carries the form is still filled, and sent private with no validators, on the
-// miss and on the hit.
+// carries the form is still never sent with placeholders. The public view is the
+// token-less shell (miss and hit alike); a personal view is filled and private.
 func TestCommentSlotFillsWhateverTheFlagSays(t *testing.T) {
 	off, _ := slotFixture(false)
 	page := slotPage(uuid.New())
@@ -161,10 +161,15 @@ func TestCommentSlotFillsWhateverTheFlagSays(t *testing.T) {
 	f.h.slot = slot
 	for i, name := range []string{"miss", "hit"} {
 		w := f.get("/go")
-		if w.Header().Get("ETag") != "" || !strings.Contains(w.Header().Get("Cache-Control"), "private") ||
-			strings.Contains(w.Body.String(), "__hmcf_") {
+		if w.Header().Get("ETag") == "" || w.Header().Get("Cache-Control") != cachePublic ||
+			strings.Contains(w.Body.String(), "__hmcf_") || strings.Contains(w.Body.String(), "hm_ct") {
 			t.Fatalf("%s %d: ETag %q, Cache-Control %q, body %s", name, i, w.Header().Get("ETag"), w.Header().Get("Cache-Control"), w.Body)
 		}
+	}
+	w := f.get("/go?cform=1")
+	if w.Header().Get("ETag") != "" || !strings.Contains(w.Header().Get("Cache-Control"), "private") ||
+		strings.Contains(w.Body.String(), "__hmcf_") || !slotTokRe.MatchString(w.Body.String()) {
+		t.Fatalf("personal view: ETag %q, Cache-Control %q, body %s", w.Header().Get("ETag"), w.Header().Get("Cache-Control"), w.Body)
 	}
 }
 

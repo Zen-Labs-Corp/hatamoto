@@ -715,25 +715,41 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		h.writePage(w, r, http.StatusOK, out, policy)
 		return
 	}
-	// The stored and shared bytes stay the template; only this response is
-	// personalised (private, no validators, never a 304).
-	if out, personal := h.slot.fill(r, buf.Bytes()); personal {
-		h.writeHTML(w, r, http.StatusOK, out, true)
-		return
+	// The stored and shared bytes stay the template. A personal view (private,
+	// preview, any query but ?page=N) gets the form filled with its own token,
+	// private and never a 304. Every other view gets the shell: a placeholder
+	// the loader fills from /-/comments/form/{id}, so the page keeps its public
+	// (or gated) policy, validators and variants. A form the shell cannot read
+	// falls back to the personal fill.
+	body := buf.Bytes()
+	personal := private || v.Preview || (r.URL.RawQuery != "" && pageN == 0)
+	if !personal {
+		if out, ok := h.slot.shell(body); ok {
+			body = out
+		} else {
+			personal = true
+		}
+	}
+	if personal {
+		if out, ok := h.slot.fill(r, buf.Bytes()); ok {
+			h.writeHTML(w, r, http.StatusOK, out, true)
+			return
+		}
 	}
 	if pv := h.validators; storable && pv != nil {
-		// Hash exactly the bytes that get cached, so a later hit agrees.
-		sum := fingerprintSum(buf.Bytes())
+		// Hash exactly the bytes that get written (the shell on a form page), so
+		// a later hit agrees.
+		sum := fingerprintSum(body)
 		now := pv.clock()
 		since := pv.stamp(key, sum, now)
 		setValidators(w.Header(), sum, since, now)
 		if notModified(r, sum, since, now) {
-			h.writeNotModified(w, r, buf.Bytes())
+			h.writeNotModified(w, r, body)
 		} else {
-			h.writeHTML(w, r, http.StatusOK, buf.Bytes(), false)
+			h.writeHTML(w, r, http.StatusOK, body, false)
 		}
 	} else {
-		h.writePage(w, r, http.StatusOK, buf.Bytes(), policy)
+		h.writePage(w, r, http.StatusOK, body, policy)
 	}
 }
 
@@ -770,9 +786,13 @@ func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, pat
 		h.writeHTML(w, r, http.StatusOK, out, false)
 		return
 	}
-	// A page with the comment form is filled per request: private, no validators,
-	// no stored variant, never 304. Followers of a flight come through here too.
-	if out, ok := h.slot.fill(r, body); ok {
+	// A hit is always the canonical page (no query, no bypass), so a page with a
+	// comment form is sent as its shell: public, with validators and variants,
+	// computed over the shell bytes. Followers of a flight come through here too.
+	// A form the shell cannot read is filled per request: private, no validators.
+	if out, ok := h.slot.shell(body); ok {
+		body = out
+	} else if out, ok := h.slot.fill(r, body); ok {
 		h.writeHTML(w, r, http.StatusOK, out, true)
 		return
 	}
