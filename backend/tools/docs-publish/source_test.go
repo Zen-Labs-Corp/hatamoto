@@ -285,6 +285,7 @@ func TestLintIndexLeadLinks(t *testing.T) {
 		{"three links", "a/index.md", "[a](a.md) [b](b.md) [c](c.md)\n", false},
 		{"four links in a fence", "a/index.md", "```\n" + four + "\n```\n", false},
 		{"four links after heading", "a/index.md", "Intro.\n\n## More\n\n" + four + "\n", false},
+		{"images and code spans are not links", "a/index.md", "![x](x.png) ![y](y.png) `[a](a.md) [b](b.md)` [c](c.md)\n", false},
 		{"landing exempt", "index.md", four + "\n", false},
 	}
 	for _, tt := range tests {

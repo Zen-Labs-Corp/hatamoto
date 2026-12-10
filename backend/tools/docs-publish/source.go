@@ -358,7 +358,7 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 		if !inFence && !leadDone {
 			if strings.HasPrefix(s, "## ") {
 				leadDone = true
-			} else if leadLinks += strings.Count(s, "]("); leadLinks > maxIndexLeadLinks {
+			} else if leadLinks += countLinks(s); leadLinks > maxIndexLeadLinks {
 				fail(p.Path, n, "a section index may have at most %d links before its first ## heading; the layout lists the pages", maxIndexLeadLinks)
 				leadDone = true
 			}
@@ -370,6 +370,23 @@ func lintPage(p Page, fail func(path string, line int, format string, a ...any))
 			fail(p.Path, n, "## Next steps heading in the body; set next: in the front matter and the tool renders the block")
 		}
 	}
+}
+
+var (
+	codeSpanRe = regexp.MustCompile("`[^`]*`")
+	linkRe     = regexp.MustCompile(`!?\[[^\]]*\]\(`)
+)
+
+// countLinks counts the inline links on a line: images and anything inside
+// inline code spans are not links.
+func countLinks(line string) int {
+	n := 0
+	for _, m := range linkRe.FindAllString(codeSpanRe.ReplaceAllString(line, ""), -1) {
+		if m[0] != '!' {
+			n++
+		}
+	}
+	return n
 }
 
 // maxIndexLeadLinks caps the inline links a section index may carry before
