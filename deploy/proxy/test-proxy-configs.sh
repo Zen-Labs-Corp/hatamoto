@@ -31,8 +31,10 @@
 # are parse-checked too, with a self-signed certificate at the paths they name.
 #
 # Apache has no 444: unknown names on 80 and 443 must get 403 without reaching the stub. Dot
-# paths (/.env, //.git/config, an encoded /%2e%65nv, /.git;x/config, /.well-known/../.env; sent with --path-as-is) get 403 while /.well-known reaches the
-# stub. A second Apache run stages /etc/apache2/hatamoto.d/ with a RequestHeader that must
+# paths (/.env, //.git/config, an encoded /%2e%65nv, /.git;x/config, /.well-known/../.env, and
+# non-first segments /a/.env, /a/.git/config, /.well-known/.env; sent with --path-as-is) get 404
+# on nginx and 403 on Apache, while /.well-known/security.txt and /.well-known/acme-challenge/x
+# reach the stub on both. A second Apache run stages /etc/apache2/hatamoto.d/ with a RequestHeader that must
 # reach the stub, and the plain run must not show it.
 #
 # The docs drift check runs first and needs no docker. It also checks that the Compose
@@ -440,15 +442,22 @@ live() {
       code=$(c -o "$w/body" -w '%{http_code}' http://unknown.test/ || true)
       if [ "$code" = 403 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "catch-all http 403" ok; else row "$leg" "catch-all http 403" FAIL; fi
       code=$(c -o "$w/body" -w '%{http_code}' https://unknown.test/ || true)
-      if [ "$code" = 403 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "catch-all https 403" ok; else row "$leg" "catch-all https 403" FAIL; fi
-      for p in //.git/config /.env /%2e%65nv /.git\;x/config /.well-known/../.env; do
-        code=$(c --path-as-is -o /dev/null -w '%{http_code}' "https://example.com$p" || true)
-        [ "$code" = 403 ] && row "$leg" "hidden $p 403" ok || row "$leg" "hidden $p 403" FAIL
-      done
-      out=$(c --path-as-is -w '\n%{http_code}' https://example.com/.well-known/security.txt || true)
-      if grep -q '^body-bytes:' <<<"$out" && [ "$(tail -1 <<<"$out")" = 200 ]; then row "$leg" "/.well-known reaches app" ok
-      else row "$leg" "/.well-known reaches app" FAIL; fi ;;
+      if [ "$code" = 403 ] && ! grep -q '^body-bytes:' "$w/body"; then row "$leg" "catch-all https 403" ok; else row "$leg" "catch-all https 403" FAIL; fi ;;
   esac
+
+  # Hidden paths: nginx answers 404, Apache 403; /.well-known (except hidden parts below it) reaches the app.
+  case $leg in nginx*) hid=404 ;; apache*) hid=403 ;; *) hid= ;; esac
+  if [ -n "$hid" ]; then
+    for p in //.git/config /.env /%2e%65nv /.git\;x/config /.well-known/../.env /a/.env /a/.git/config /.well-known/.env; do
+      code=$(c --path-as-is -o "$w/hid" -w '%{http_code}' "https://example.com$p" || true)
+      if [ "$code" = "$hid" ] && ! grep -q '^body-bytes:' "$w/hid"; then row "$leg" "hidden $p $hid" ok; else row "$leg" "hidden $p $hid" FAIL; fi
+    done
+    for p in /.well-known/security.txt /.well-known/acme-challenge/x; do
+      out=$(c --path-as-is -w '\n%{http_code}' "https://example.com$p" || true)
+      if grep -q '^body-bytes:' <<<"$out" && [ "$(tail -1 <<<"$out")" = 200 ]; then row "$leg" "$p reaches app" ok
+      else row "$leg" "$p reaches app" FAIL; fi
+    done
+  fi
 
   out=$(c -N --max-time 2 -H 'Accept-Encoding: gzip' https://example.com/mcp || true)
   grep -q '^data: one' <<<"$out" && ! grep -q '^data: two' <<<"$out" \
