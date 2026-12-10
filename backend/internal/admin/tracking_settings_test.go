@@ -232,6 +232,43 @@ func TestTrackingToggleKeepsViaGTM(t *testing.T) {
 	}
 }
 
+// A migrated row is on Through Tag Manager with no ID: its card must still
+// show the state and offer Turn off, not Set up.
+func TestTrackingCardOnThroughTagManagerWithoutID(t *testing.T) {
+	card := func(body string) string {
+		start := strings.Index(body, `id="tracking-ga4"`)
+		if start < 0 {
+			t.Fatal("no ga4 card")
+		}
+		end := strings.Index(body[start:], "</article>")
+		if end < 0 {
+			t.Fatal("ga4 card not closed")
+		}
+		return body[start : start+end]
+	}
+	for _, c := range []struct {
+		enabled     bool
+		has, hasNot []string
+	}{
+		{true, []string{">On<", "Through Tag Manager</span></p>", "Turn off Google Analytics 4"}, []string{"Set up Google Analytics 4"}},
+		{false, []string{">Off<", "Through Tag Manager</span></p>", "Turn on Google Analytics 4"}, []string{"Set up Google Analytics 4"}},
+	} {
+		s, f := newTrackingRig(t)
+		f.set.Vendors["ga4"] = tags.VendorState{Enabled: c.enabled, ViaGTM: true}
+		got := card(s.get(t, "/admin/settings/tracking"))
+		for _, w := range c.has {
+			if !strings.Contains(got, w) {
+				t.Errorf("enabled=%v: ga4 card lacks %q:\n%s", c.enabled, w, got)
+			}
+		}
+		for _, w := range c.hasNot {
+			if strings.Contains(got, w) {
+				t.Errorf("enabled=%v: ga4 card has %q", c.enabled, w)
+			}
+		}
+	}
+}
+
 func TestTrackingViaGTMIgnoredForTagManager(t *testing.T) {
 	s, f := newTrackingRig(t)
 	s.do("POST", "/admin/settings/tracking", "owner-token", url.Values{
