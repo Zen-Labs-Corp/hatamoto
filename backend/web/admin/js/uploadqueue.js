@@ -55,6 +55,7 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
   const items = [];
   let inFlight = 0;
   let stopped = false;
+  let stopReason = "";
   let waiters = [];
 
   const summary = () => {
@@ -92,6 +93,7 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
     for (const item of batch) fail(item, reason, false);
     for (const item of items) if (item.state === "pending") fail(item, reason, false);
     stopped = true;
+    stopReason = reason;
   };
 
   const settle = (batch, res, thrown) => {
@@ -156,6 +158,8 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
     }
     onChange(summary());
     if (inFlight === 0 && (stopped || !items.some((i) => i.state === "pending"))) {
+      // A batch still in flight when the queue stopped may have put its files back to pending.
+      if (stopped) for (const item of items) if (item.state === "pending") fail(item, stopReason, false);
       const ws = waiters;
       waiters = [];
       for (const w of ws) w(summary());

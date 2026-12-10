@@ -174,3 +174,16 @@ test("retryFailed re-sends only transient failures", async () => {
   assert.equal(s.done, 1);
   assert.deepEqual(s.failed.map((f) => f.file.name), ["v.jpg"]);
 });
+
+test("a batch that fails transiently after a refusal is listed, not lost", async () => {
+  const { send } = fakeSend((batch) => {
+    if (batch[0].name === "f0.jpg") return { status: 403, json: { files: [], errors: ["Session expired."] } };
+    throw new Error("offline");
+  });
+  const q = createQueue({ send, maxFiles: 2 });
+  q.add(files(4));
+  const s = await q.run();
+  assert.equal(s.failed.length + s.done, 4);
+  assert.equal(s.pending, 0);
+  assert.ok(s.failed.every((f) => f.reason === "Session expired."));
+});
