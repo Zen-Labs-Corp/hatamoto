@@ -6,10 +6,14 @@ import (
 )
 
 // SlashEligible reports whether an on-site path takes a trailing slash in the
-// slash form: absolute (a single leading "/"), not "/", not already ending in
-// "/", and its last segment has no file extension.
+// slash form: absolute (a single leading "/", never "//" or "/\"), not "/",
+// not already ending in "/", and its last segment has no file extension.
 func SlashEligible(p string) bool {
-	if len(p) < 2 || p[0] != '/' || p[1] == '/' || strings.HasSuffix(p, "/") {
+	if len(p) < 2 || p[0] != '/' || strings.HasSuffix(p, "/") {
+		return false
+	}
+	// "//" and "/\" both read as protocol-relative to browsers.
+	if p[1] == '/' || p[1] == '\\' {
 		return false
 	}
 	return path.Ext(p[strings.LastIndexByte(p, '/')+1:]) == ""

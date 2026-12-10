@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/entity"
@@ -67,6 +68,19 @@ func TestSlashRedirectIneligible(t *testing.T) {
 	}
 	if w := f.get("/"); w.Code != 200 {
 		t.Errorf("/ status %d", w.Code)
+	}
+}
+
+func TestSlashRedirectProtocolRelativeNeverRedirects(t *testing.T) {
+	f := slashFixture(t, true, nil)
+	for _, p := range []string{"//evil.com", "/\\evil.com", "/\\evil.com/x"} {
+		w := f.get(p)
+		if w.Code == http.StatusMovedPermanently {
+			t.Errorf("%q got a 301", p)
+		}
+		if loc := w.Header().Get("Location"); strings.HasPrefix(loc, "//") || strings.HasPrefix(loc, "/\\") {
+			t.Errorf("%q Location %q is protocol-relative", p, loc)
+		}
 	}
 }
 

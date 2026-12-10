@@ -15,6 +15,9 @@ func TestPublicPath(t *testing.T) {
 		{"/a#x", "/a/#x"},
 		{"https://x/a", "https://x/a"},
 		{"//h/a", "//h/a"},
+		{"//evil.com", "//evil.com"},
+		{"/\\evil.com", "/\\evil.com"},
+		{"/\\evil.com/x", "/\\evil.com/x"},
 		{"mailto:a", "mailto:a"},
 		{"#", "#"},
 		{"rel/a", "rel/a"},
@@ -25,6 +28,15 @@ func TestPublicPath(t *testing.T) {
 		}
 		if got := PublicPath(tt.in, false); got != tt.in {
 			t.Errorf("PublicPath(%q, false) = %q, want unchanged", tt.in, got)
+		}
+	}
+}
+
+func TestSlashEligibleRejectsProtocolRelative(t *testing.T) {
+	t.Parallel()
+	for _, p := range []string{"//evil.com", "/\\evil.com", "/\\evil.com/x"} {
+		if SlashEligible(p) {
+			t.Errorf("SlashEligible(%q) = true, want false", p)
 		}
 	}
 }
