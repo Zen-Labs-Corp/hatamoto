@@ -120,16 +120,20 @@ func runBackupRestore(ctx context.Context, args []string, out io.Writer, logger 
 	if err != nil {
 		return err
 	}
+	// Only the private storage settings are used, which the server config does not change.
+	mc, _ := media.ConfigFromServer(config.ServerConfig{}, os.Getenv, nil)
 	plan, err := backup.Restore(ctx, backup.RestoreOptions{
-		Data:        config.ResolveDataDir(),
-		MediaDir:    mediaDirOr(os.Getenv("MEDIA_UPLOAD_DIR")),
-		MediaStore:  mediaStore,
-		SecretsDir:  secretsDirFromEnv(),
-		DatabaseURL: directDatabaseURL(),
-		Version:     ver,
-		Run:         backup.OSExec,
-		Trust:       trustIDs(logger),
-		Log:         logger,
+		Data:         config.ResolveDataDir(),
+		MediaDir:     mediaDirOr(os.Getenv("MEDIA_UPLOAD_DIR")),
+		MediaStore:   mediaStore,
+		PrivateDir:   mc.PrivateDir,
+		PrivateStore: mc.PrivateStore,
+		SecretsDir:   secretsDirFromEnv(),
+		DatabaseURL:  directDatabaseURL(),
+		Version:      ver,
+		Run:          backup.OSExec,
+		Trust:        trustIDs(logger),
+		Log:          logger,
 	}, backup.RestoreRequest{Source: a.source, AdminURL: a.adminURL, ConfigOut: a.configOut, DryRun: a.dryRun, Force: a.force, Identity: identity})
 	if errors.Is(err, backupcrypt.ErrWrongKey) {
 		return errors.New("the private key or passphrase does not open this backup; nothing was restored")
