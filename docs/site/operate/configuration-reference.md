@@ -269,6 +269,8 @@ Report-only mode (older installs until the owner switches) never blocks anything
 
 Rich text may contain `iframe` embeds only from an allowlist. By default it holds the eleven providers of Settings > Embeds: YouTube, Vimeo, Spotify, Apple Podcasts, SoundCloud, Bluesky, X, Datawrapper, Apple Music, Bandcamp album and Bandcamp track, each under its own player path (YouTube also under its other `youtube.com` names). You can switch providers off, edit them or add your own there. A site that has saved its list keeps it as saved; providers added to the stock list later do not appear in it, so add them there by hand. Only `https` sources match.
 
+For Bandcamp, paste the player address from Bandcamp's embed code (it starts with `https://bandcamp.com/EmbeddedPlayer/` and has `album=` or `track=` in it), not the link to the album page.
+
 `HATAMOTO_EMBED_HOSTS` is a comma-separated list of bare host names with at least one dot, such as `player.example.com`. It adds hosts on top of the providers switched on in Settings > Embeds; to restrict the stock providers, switch them off there. A listed host that is not a default one may be embedded at any path. Invalid entries are skipped with a log warning, and a value with no valid host adds nothing.
 
 ## Cookies and sessions

@@ -125,7 +125,7 @@
       "date": "2026-12-10"
     },
     {
-      "reason": "stock embed providers Apple Music and Bandcamp in the editor's fallback list and slash keywords (editor_js_total_gzip 307588 -> 307602, cap 307596 -> 307610, 8 B headroom kept, measured)",
+      "reason": "slash-menu keywords for the stock embed providers Apple Music and Bandcamp (embed.js is not in this figure; editor_js_total_gzip 307588 -> 307602, cap 307596 -> 307610, 8 B headroom kept, measured)",
       "date": "2026-12-10"
     }
   ]
