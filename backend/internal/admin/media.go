@@ -487,6 +487,8 @@ func uploadErrorText(name string, err error, maxMB int) string {
 		return name + ": the image has too many pixels."
 	case errors.Is(err, media.ErrInvalidMimeType):
 		return name + ": this file type is not allowed, or the extension does not match the content."
+	case errors.Is(err, media.ErrInvalidFile):
+		return name + ": this file is damaged or not a valid image."
 	case errors.Is(err, media.ErrReplaceKind):
 		return name + ": replace with the same kind of file."
 	case errors.Is(err, media.ErrInvalidFolder):
@@ -507,7 +509,7 @@ func uploadErrorText(name string, err error, maxMB int) string {
 func expectedUploadError(err error) bool {
 	var svgErr *media.SVGError
 	return errors.Is(err, media.ErrFileTooLarge) || errors.Is(err, media.ErrQuotaExceeded) || errors.Is(err, media.ErrImageTooLarge) ||
-		errors.Is(err, media.ErrInvalidMimeType) || errors.Is(err, media.ErrReplaceKind) || errors.Is(err, media.ErrInvalidFolder) || errors.As(err, &svgErr)
+		errors.Is(err, media.ErrInvalidMimeType) || errors.Is(err, media.ErrInvalidFile) || errors.Is(err, media.ErrReplaceKind) || errors.Is(err, media.ErrInvalidFolder) || errors.As(err, &svgErr)
 }
 
 // uploadedFile is one file of a JSON upload answer.

@@ -65,6 +65,13 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 			return nil, err
 		}
 		body, cleaned = bytes.NewReader(clean), removed
+	} else if isPublic(m) && canStripLocation(sniffed) {
+		f, done, err := s.stripBody(br, sniffed, limit, maxBytes)
+		if err != nil {
+			return nil, err
+		}
+		defer done()
+		body = f
 	}
 
 	if s.local == nil {

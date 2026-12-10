@@ -204,3 +204,24 @@ func TestReferencedKeysIncludesRunRows(t *testing.T) {
 		}
 	}
 }
+
+// SetFileSize only writes while the stored size is still the one that was read.
+func TestSetFileSizeOnlyWhenUnchanged(t *testing.T) {
+	repo := scratchMediaRepo(t)
+	ctx := context.Background()
+	m := &Media{ID: uuid.New(), Filename: "f", OriginalFilename: "o", MimeType: "image/jpeg",
+		StorageProvider: "local", StoragePath: "p/size", FileSize: 100, Variants: []ImageVariant{}}
+	if err := repo.Create(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := repo.SetFileSize(ctx, m.ID, 100, 90); err != nil || !ok {
+		t.Fatalf("first: %v %v", ok, err)
+	}
+	if ok, err := repo.SetFileSize(ctx, m.ID, 100, 80); err != nil || ok {
+		t.Fatalf("stale: %v %v", ok, err)
+	}
+	got, err := repo.GetByID(ctx, m.ID)
+	if err != nil || got.FileSize != 90 {
+		t.Fatalf("size %v %v", got, err)
+	}
+}

@@ -19,14 +19,16 @@ import (
 	"hatamoto.dev/core/internal/media"
 )
 
-const mediaUsageErr = "usage: hatamoto media migrate --to s3|local [--dry-run]\n       hatamoto media sweep [--older-than 24h] [--apply]\n       hatamoto media adopt [<dir>] [--older-than 24h] [--apply]"
+const mediaUsageErr = "usage: hatamoto media migrate --to s3|local [--dry-run]\n       hatamoto media sweep [--older-than 24h] [--apply]\n       hatamoto media adopt [<dir>] [--older-than 24h] [--apply]\n       hatamoto media strip-location [--dry-run]"
 
 const mediaUsage = `  media migrate --to s3|local [--dry-run]
                                    copy the media library between local disk and object storage (verified by sha256, resumable, the source is kept)
   media sweep [--older-than 24h] [--apply]
                                    list (and with --apply delete) files in object storage that no media record refers to (dry run by default, at least 24h old; do not run --apply during an import or a publish)
   media adopt [<dir>] [--older-than 24h] [--apply]
-                                   list (and with --apply create) media records for files in the media store that have none; <dir> is a path inside the store (default: all; dry run by default; younger files are left alone; do not run --apply during an import or a publish)`
+                                   list (and with --apply create) media records for files in the media store that have none; <dir> is a path inside the store (default: all; dry run by default; younger files are left alone; do not run --apply during an import or a publish)
+  media strip-location [--dry-run]
+                                   remove GPS and other location tags from the stored originals of public JPEG, PNG and WebP images (metadata only; --dry-run counts; run again any time, already clean files are left alone)`
 
 // maxSweepListed is how many orphan keys a dry run prints.
 const maxSweepListed = 50
@@ -89,6 +91,9 @@ type mediaMigratePlan struct {
 func runMedia(ctx context.Context, databaseURL string, args []string, out io.Writer) error {
 	if len(args) >= 2 && args[0] == "media" && args[1] == "adopt" {
 		return runMediaAdopt(ctx, databaseURL, args[2:], out)
+	}
+	if len(args) >= 2 && args[0] == "media" && args[1] == "strip-location" {
+		return runMediaStripLocation(ctx, databaseURL, args[2:], out)
 	}
 	if len(args) >= 2 && args[0] == "media" && args[1] == "sweep" {
 		return runMediaSweep(ctx, databaseURL, args[2:], out)
@@ -431,6 +436,89 @@ func mediaAdopt(ctx context.Context, p mediaAdoptPlan, out io.Writer) error {
 			fmt.Fprintln(out, "note: files of other types are adopted as application/octet-stream; a content archive import does not restore them")
 			break
 		}
+	}
+	return nil
+}
+
+type mediaStripFlags struct{ dryRun bool }
+
+func parseMediaStripArgs(args []string) (mediaStripFlags, error) {
+	var f mediaStripFlags
+	pos, err := flagSet("media strip-location", args, func(fs *flag.FlagSet) {
+		fs.BoolVar(&f.dryRun, "dry-run", false, "only count the files that carry location tags")
+	})
+	if err != nil || len(pos) > 0 {
+		return f, errors.New(mediaUsageErr)
+	}
+	return f, nil
+}
+
+// mediaStripPlan is everything one `media strip-location` run needs;
+// runMediaStripLocation builds it from the environment and tests build it from fakes.
+type mediaStripPlan struct {
+	mediaStripFlags
+	repo  media.LocationRepo
+	store media.BlobStore
+	audit func(ctx context.Context, action, target string, detail map[string]any) // nil: none
+}
+
+// runMediaStripLocation runs `hatamoto media strip-location`.
+func runMediaStripLocation(ctx context.Context, databaseURL string, args []string, out io.Writer) error {
+	f, err := parseMediaStripArgs(args)
+	if err != nil {
+		return err
+	}
+	if databaseURL == "" {
+		return errors.New("DATABASE_URL is required")
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	cfg.Database.URL = databaseURL
+	store, _, err := openAdoptStore(os.Getenv, mediaDirOr(cfg.Server.MediaUploadDir), cfg.Server.MediaBaseURL)
+	if err != nil {
+		return err
+	}
+	db, err := database.New(ctx, cfg.Database)
+	if err != nil {
+		return fmt.Errorf("connect to database: %w", err)
+	}
+	defer db.Close()
+	return mediaStripLocation(ctx, mediaStripPlan{mediaStripFlags: f, repo: media.NewPostgresRepository(db), store: store, audit: mediaAuditCLI(db.Pool())}, out)
+}
+
+func mediaStripLocation(ctx context.Context, p mediaStripPlan, out io.Writer) error {
+	res, err := media.StripLocationLibrary(ctx, p.repo, p.store, media.StripLocationOptions{DryRun: p.dryRun})
+	if err != nil {
+		return err
+	}
+	private := ""
+	if res.Private > 0 {
+		private = " Private folders skipped."
+	}
+	if p.dryRun {
+		fmt.Fprintf(out, "%s public images checked, %s carry location tags (would be rewritten)\n", thousands(res.Checked), thousands(res.Carrying))
+	} else {
+		if p.audit != nil && res.Rewritten > 0 {
+			p.audit(ctx, "media.location_stripped", "media", map[string]any{"count": res.Rewritten})
+		}
+		fmt.Fprintf(out, "%s rewritten, %s failed.%s\n", thousands(res.Rewritten), thousands(len(res.Failed)), private)
+	}
+	if n := len(res.Skipped); n > 0 {
+		fmt.Fprintf(out, "skipped (not rewritten: format has no location rewrite): %s\n", thousands(n))
+		for _, s := range res.Skipped[:min(n, maxSweepListed)] {
+			fmt.Fprintf(out, "  %s  %s\n", media.DisplayKey(s.Key), s.Mime)
+		}
+		if n > maxSweepListed {
+			fmt.Fprintf(out, "  and %s more\n", thousands(n-maxSweepListed))
+		}
+	}
+	for _, e := range res.Failed {
+		fmt.Fprintf(out, "failed: %v\n", e)
+	}
+	if len(res.Failed) > 0 {
+		return exitError{1}
 	}
 	return nil
 }

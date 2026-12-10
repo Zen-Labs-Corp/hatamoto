@@ -3,7 +3,10 @@ package app
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
+	"image"
+	"image/jpeg"
 	"strings"
 	"testing"
 	"time"
@@ -339,4 +342,145 @@ func TestOpenAdoptStoreUsesConfiguredBaseURL(t *testing.T) {
 	if got := store.URL("a/b.png"); got != "https://cdn.example/m/a/b.png" || provider != "local" {
 		t.Errorf("URL = %q, provider = %q; want the configured base", got, provider)
 	}
+}
+
+func TestParseMediaStripLocation(t *testing.T) {
+	for args, ok := range map[string]bool{
+		"media strip-location":             true,
+		"media strip-location --dry-run":   true,
+		"media strip-location extra":       false,
+		"media strip-location --apply":     false,
+		"media strip-location --dry-run x": false,
+	} {
+		cmd, _ := parseArgs(strings.Fields(args))
+		if (cmd == cmdMedia) != ok {
+			t.Errorf("%q: command %v, want media=%v", args, cmd, ok)
+		}
+	}
+}
+
+// jpegWithGPS is a small JPEG with an XMP packet that holds a GPS position.
+func jpegWithGPS(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 8, 8)), nil); err != nil {
+		t.Fatal(err)
+	}
+	xmp := "http://ns.adobe.com/xap/1.0/\x00" + `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+		`<rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="52,31.2N"/></rdf:RDF></x:xmpmeta>`
+	seg := []byte{0xFF, 0xE1, 0, 0}
+	binary.BigEndian.PutUint16(seg[2:], uint16(len(xmp)+2))
+	b := buf.Bytes()
+	return append(append(append([]byte{}, b[:2]...), append(seg, xmp...)...), b[2:]...)
+}
+
+type stripRepoStub struct {
+	rows  []*media.Media
+	sizes int
+}
+
+func (r *stripRepoStub) ListAllAfter(_ context.Context, after uuid.UUID, _ int) ([]*media.Media, error) {
+	if after != uuid.Nil {
+		return nil, nil
+	}
+	return r.rows, nil
+}
+
+func (r *stripRepoStub) SetFileSize(_ context.Context, id uuid.UUID, old, size int64) (bool, error) {
+	r.sizes++
+	for _, m := range r.rows {
+		if m.ID == id {
+			m.FileSize = size
+		}
+	}
+	return true, nil
+}
+
+func stripFixture(t *testing.T) (*stripRepoStub, media.BlobStore, []byte) {
+	t.Helper()
+	store, err := media.NewLocalStore(t.TempDir(), "/media")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := jpegWithGPS(t)
+	repo := &stripRepoStub{}
+	for key, mime := range map[string]string{"a.jpg": "image/jpeg", "b.gif": "image/gif"} {
+		data := in
+		if mime == "image/gif" {
+			data = []byte("GIF89a")
+		}
+		if _, err := store.Put(context.Background(), key, bytes.NewReader(data)); err != nil {
+			t.Fatal(err)
+		}
+		repo.rows = append(repo.rows, &media.Media{ID: uuid.New(), StoragePath: key, MimeType: mime, FileSize: int64(len(data))})
+	}
+	return repo, store, in
+}
+
+func TestMediaStripLocationDryRunAndApply(t *testing.T) {
+	ctx := context.Background()
+	repo, store, in := stripFixture(t)
+	audits := 0
+	plan := mediaStripPlan{mediaStripFlags: mediaStripFlags{dryRun: true}, repo: repo, store: store,
+		audit: func(context.Context, string, string, map[string]any) { audits++ }}
+
+	var out bytes.Buffer
+	if err := mediaStripLocation(ctx, plan, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"1 public images checked, 1 carry location tags (would be rewritten)\n", "skipped (not rewritten: format has no location rewrite): 1\n", "  b.gif  image/gif\n"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("dry run output lacks %q:\n%s", want, out.String())
+		}
+	}
+	if got := readBlob(t, store, "a.jpg"); !bytes.Equal(got, in) || repo.sizes != 0 || audits != 0 {
+		t.Fatal("a dry run wrote something")
+	}
+
+	plan.dryRun = false
+	out.Reset()
+	if err := mediaStripLocation(ctx, plan, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(out.String(), "1 rewritten, 0 failed.\n") || audits != 1 || repo.sizes != 1 {
+		t.Errorf("apply output (audits %d):\n%s", audits, out.String())
+	}
+	if got := readBlob(t, store, "a.jpg"); bytes.Contains(got, []byte("GPSLatitude")) || len(got) != len(in) {
+		t.Error("location tags survived")
+	}
+
+	out.Reset()
+	if err := mediaStripLocation(ctx, plan, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(out.String(), "0 rewritten, 0 failed.\n") || audits != 1 {
+		t.Errorf("second run output:\n%s", out.String())
+	}
+}
+
+func TestMediaStripLocationFailureExitsNonZero(t *testing.T) {
+	repo, store, _ := stripFixture(t)
+	if err := store.Delete(context.Background(), "a.jpg"); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	err := mediaStripLocation(context.Background(), mediaStripPlan{repo: repo, store: store}, &out)
+	if err != (exitError{1}) {
+		t.Errorf("err = %v", err)
+	}
+	if !strings.Contains(out.String(), "0 rewritten, 1 failed.") || !strings.Contains(out.String(), "failed: a.jpg") {
+		t.Errorf("output:\n%s", out.String())
+	}
+}
+
+func readBlob(t *testing.T, store media.BlobStore, key string) []byte {
+	t.Helper()
+	rc, err := store.Get(context.Background(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rc.Close()
+	var b bytes.Buffer
+	b.ReadFrom(rc)
+	return b.Bytes()
 }
