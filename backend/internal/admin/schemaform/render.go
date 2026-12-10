@@ -71,7 +71,16 @@ type Options struct {
 	// AddIcon is drawn before the label of a repeater's Add button. It is
 	// trusted markup from the caller (an icon); empty draws none.
 	AddIcon template.HTML
+	// Choices turns a plain text field into a select of these options, by dotted
+	// path without the Prefix ("schema"). The stored value is always kept as an
+	// option, so a value outside the list survives a save. A field without
+	// choices (or with an empty list) stays a text input. Decode is unchanged:
+	// the posted value is read as text.
+	Choices map[string][]Choice
 }
+
+// Choice is one option a caller offers for a plain text field (see Options.Choices).
+type Choice struct{ Value, Label string }
 
 type opt struct {
 	Value, Label string
@@ -337,6 +346,10 @@ func (b *builder) richText(name string, n *Node, hint UIHint) bool {
 func (b *builder) field(name string, n *Node, v any, required bool, path, errPath string) *fld {
 	hint := b.opt.UI[hintKey(path)]
 	k := b.kind(name, n, v, hint)
+	choices := b.opt.Choices[path]
+	if k == "text" && len(choices) > 0 && !n.WriteOnly && n.Format == "" {
+		k = "choice" // local only: the field is built as a "select"
+	}
 	full := b.opt.Prefix + path
 	f := &fld{
 		Kind: k, ID: "sf-" + dashed(full), Name: full, Path: path, Label: n.label(name),
@@ -359,6 +372,18 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 	f.Described = strings.Join(ids, " ")
 
 	switch k {
+	case "choice":
+		f.Kind = "select"
+		f.Value = asString(v)
+		f.Placeholder = firstNonEmpty(hint.Placeholder, "Select "+f.Label)
+		seen := false
+		for _, c := range choices {
+			f.Options = append(f.Options, opt{Value: c.Value, Label: firstNonEmpty(c.Label, c.Value), Selected: c.Value == f.Value})
+			seen = seen || c.Value == f.Value
+		}
+		if f.Value != "" && !seen {
+			f.Options = append(f.Options, opt{Value: f.Value, Label: f.Value, Selected: true})
+		}
 	case "select":
 		f.Value = asString(v)
 		f.Placeholder = firstNonEmpty(hint.Placeholder, "Select "+f.Label)
