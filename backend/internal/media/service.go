@@ -199,7 +199,7 @@ func (s *Service) stripBody(r io.Reader, mime string, max, hardMax int64) (*os.F
 	}
 	if st, err := body.Stat(); err == nil && st.Size() > hardMax {
 		done()
-		return nil, nil, ErrFileTooLarge
+		return nil, nil, &FileTooLargeError{LimitMB: int(hardMax >> 20)}
 	}
 	return body, done, nil
 }
@@ -214,10 +214,10 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 // public address and no variant URLs; when private storage is unavailable the
 // upload fails with ErrPrivateUnavailable and nothing is written.
 func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, folder string, fileSize int64) (*Media, error) {
-	// Validate file size
-	maxBytes := int64(s.config.MaxSizeMB) * 1024 * 1024
-	if fileSize > maxBytes {
-		return nil, ErrFileTooLarge
+	// Cheap reject before anything is read: no type may be larger than the
+	// largest limit. The per-kind limit applies once the type is sniffed.
+	if fileSize > int64(s.config.LargestMB())<<20 {
+		return nil, &FileTooLargeError{LimitMB: s.config.LargestMB()}
 	}
 	folder, private, err := s.uploadFolder(ctx, folder)
 	if err != nil {
@@ -248,6 +248,10 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 	sniffed := SniffUpload(head)
 	if !ExtensionMatchesMIME(filepath.Ext(filename), sniffed) {
 		return nil, ErrInvalidMimeType
+	}
+	maxBytes := s.config.LimitBytesFor(sniffed)
+	if fileSize > maxBytes {
+		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
 	}
 	file, mimeType := io.Reader(br), sniffed
 	var cleaned []string
@@ -285,10 +289,12 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 		fullPath = local.localPath(storagePath)
 	}
 
-	src := file
-	if remaining >= 0 { // a body longer than it declared still cannot pass the quota
-		src = io.LimitReader(file, remaining+1)
+	// A body longer than it declared still cannot pass the kind limit or the quota.
+	room := maxBytes
+	if remaining >= 0 {
+		room = min(room, remaining)
 	}
+	src := io.LimitReader(file, room+1)
 	var written int64
 	if local != nil {
 		written, err = store.Put(ctx, storagePath, src)
@@ -310,6 +316,10 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 		s.logger.Error("failed to store file (a symlink inside MEDIA_UPLOAD_DIR that leaves it is refused; point MEDIA_UPLOAD_DIR itself at the other disk)",
 			slog.String("path", storagePath), slog.String("error", err.Error()))
 		return nil, ErrStorageFailed
+	}
+	if written > maxBytes {
+		s.removeBlobDetachedFrom(ctx, store, storagePath)
+		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
 	}
 	if remaining >= 0 && written > remaining {
 		s.removeBlobDetachedFrom(ctx, store, storagePath)
