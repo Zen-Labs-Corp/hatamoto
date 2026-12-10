@@ -446,6 +446,7 @@ POST /admin/settings/general/locales/convert/apply anon=303 read-only=403 author
 POST /admin/settings/general/locales/convert/history/{id}/revert anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/general/locales/convert/report anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/general/locales/convert/suggest anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/general/urls anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/hosting anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/hosting/export anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/hosting/host-key anon=303 read-only=403 author=403 contributor=403 reviewer=403
