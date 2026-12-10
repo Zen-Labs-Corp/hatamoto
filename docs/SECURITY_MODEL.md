@@ -463,6 +463,19 @@ A preview link lets anyone who holds it read one draft without signing in, so th
 | Guessing is throttled per client by a rate limit; lifetime is 1 hour to 30 days and at most 10 links are active per entity | `internal/server`, `internal/previewlink` | route and store tests |
 | Creating and revoking links is owner and editor only and audit-logged; `/preview` is a reserved first path segment | `internal/admin`, `internal/adminpath` | `TestSharePreviewFlow` |
 
+### Form file links
+
+A form file link lets anyone who holds it download one uploaded file without signing in, so the link is a bearer secret. Only a plugin that holds `forms.files.link` (and `forms.read`) can mint one.
+
+| Guarantee | Where | Check |
+|---|---|---|
+| The token is a stateless HMAC over the submission, the field and the expiry, under a key derived from the server secret; it is never written to audit or logs (the request log redacts the path) | `internal/formlink`, `internal/server` | `TestVerifyRefuses`, `TestRedactFormFileLinkToken` |
+| Expired, tampered, malformed and other-secret tokens, a deleted or purged submission, a missing file and a field without a file all answer the same plain 404, so the link dies with the submission | `internal/server` | `TestFormFileLinkRefusals` |
+| The response is an attachment with `nosniff`, `no-store`, `noindex` and `no-referrer` | `internal/server` | `TestFormFileLinkServesFile` |
+| `/-/ff/` bypasses the site access gate for this prefix only, and never enters the page cache | `internal/siteaccess`, `internal/server` | `TestBypass`, `TestFormFileLinkRouteMounted` |
+| A plugin mints at most 60 links a minute; each mint and each download is audit-logged without the token, the file name or the visitor | `internal/pluginhost`, `internal/server` | `TestFormsFileLinkRateLimit`, `TestFormFileLinkEndToEnd` |
+| A link stays valid until it expires (at most 7 days), even after the grant is revoked; rotating the server secret revokes every link | `internal/formlink` | `TestVerifyRefuses` |
+
 ### Review policy for human edits
 
 A wrapper module can register the review stages of a human edit. The core never publishes an edit on a doubtful answer.
