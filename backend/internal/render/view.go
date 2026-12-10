@@ -267,6 +267,8 @@ func (v *PageView) SetLoops(n int) { v.loops = n }
 // RelatedItem is the whitelisted view of a listed entity (recent, related,
 // query and archive/taxonomy/author/search items).
 type RelatedItem struct {
+	// ID is the entity id (uuid text); empty on scheduled items.
+	ID                                   string
 	Title, URL, Excerpt, Image, Category string
 	// Name is the entity's own name (Title is attributes.title, else Name).
 	Name string
@@ -442,6 +444,13 @@ type ImageSizer interface {
 // then has no size.
 type FileSizer interface {
 	FileSize(url string) (n int64, ok bool)
+}
+
+// RefResolver is an optional DataSource extension: Refs returns the published
+// entries the values name (an entry id, else a slug), in the order given, each
+// at most once; values that name nothing visible are skipped. Fail-open.
+type RefResolver interface {
+	Refs(values []string) []RelatedItem
 }
 
 // Limits of the query func.

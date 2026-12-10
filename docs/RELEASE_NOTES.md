@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: entries can reference other entries in themes
+
+- **What.** Theme templates get `refs value` and `ref value`, which turn a stored reference (an entry id or a slug, one value or a list) into published entry cards, and `query` takes `ref` and `ref_to` to list the entries whose reference attribute holds a given entry id. Cards carry the entry `ID`, which is empty on scheduled items and on items from a plugin data source.
+- **Compatibility.** Additive. A `query` dict that already passed a `ref` or `ref_to` key, which was ignored before, now gives an empty result unless both are set. A theme that uses `refs` or `ref` fails to parse on an older binary (`function "refs" not defined`).
+- **Migration.** None. **Rollback floor:** unchanged, but a theme that uses the new functions must be switched back first.
+
 ## Next release: kinds of organisation and more business types
 
 - **What.** Settings > SEO > General has a **Kind of organisation** select (Organisation, Corporation, NGO, Music group, ...); the site graph's `#organization` node prints it as its `@type`. The business type list adds food types (Winery, Brewery, Distillery, Ice cream shop, Fast food restaurant, which print reservations and the menu), MedicalClinic, Physiotherapy, and place and worship types (Museum, Place of worship, Church, ...), which print without `priceRange`, `currenciesAccepted` and `paymentAccepted`. The select shows readable labels. The SEO API and MCP tools take the new `org_type` section; an unknown value is refused.
