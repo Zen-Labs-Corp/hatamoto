@@ -34,10 +34,13 @@ func feedSettings(raw jsontext.Value) SchemaURLSettings {
 //
 // The reverse case (an entry created later at either path) cannot happen:
 // entity slugs are normalised to [a-z0-9-], so they never contain a dot.
-func (s *Service) checkFeedCollision(ctx context.Context, prev, next jsontext.Value) error {
+func (s *Service) checkFeedCollision(ctx context.Context, slug string, prev, next jsontext.Value) error {
 	st := feedSettings(next)
 	if !st.FeedOn() {
 		return nil
+	}
+	if strings.TrimRight(st.ArchivePath, "/") == "" {
+		return settingsErr("feed", "settings.feed needs an archive_path other than /: the feed would be the site feed")
 	}
 	if prev != nil {
 		ps := feedSettings(prev)
@@ -52,6 +55,9 @@ func (s *Service) checkFeedCollision(ctx context.Context, prev, next jsontext.Va
 	for _, file := range TypeFeedFiles {
 		p := TypeFeedPath(st.ArchivePath, file)
 		for _, c := range snap.Configs() {
+			if c.SchemaSlug != slug && c.Feed && strings.TrimRight(c.ArchivePath, "/") == strings.TrimRight(st.ArchivePath, "/") {
+				return settingsErr("feed", "settings.feed: the %s feed already answers at %s", c.Name, p)
+			}
 			if strings.TrimRight(c.ArchivePath, "/") == p {
 				return settingsErr("feed", "settings.feed: the %s archive already answers at %s", c.Name, p)
 			}

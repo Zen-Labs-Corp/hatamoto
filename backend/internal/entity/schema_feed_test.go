@@ -86,3 +86,44 @@ func TestTypeFeedPath(t *testing.T) {
 		t.Errorf("TypeFeedPath = %q", got)
 	}
 }
+
+func TestCreateSchemaFeedRefusedForRootArchive(t *testing.T) {
+	t.Parallel()
+	for _, archive := range []string{"/", "//"} {
+		svc, _, _ := newTestService()
+		_, err := svc.CreateSchema(t.Context(), feedInput(`{"url_pattern":"/{slug}","archive_path":"`+archive+`","feed":true}`))
+		var se *SettingsError
+		if !errors.As(err, &se) || se.Field != "feed" {
+			t.Errorf("archive %q: err = %v, want a feed SettingsError", archive, err)
+		}
+	}
+}
+
+func TestSchemaFeedRefusedWhenAnotherTypeFeedsSameArchive(t *testing.T) {
+	t.Parallel()
+	svc, sr, _ := newTestService()
+	seedSchema(t, sr, func(s *EntitySchema) {
+		s.Name, s.Slug = "First", "first"
+		s.Settings = jsontext.Value(`{"url_pattern":"/changelog/{slug}","archive_path":"/changelog","feed":true}`)
+	})
+	_, err := svc.CreateSchema(t.Context(), feedInput(`{"url_pattern":"/other/{slug}","archive_path":"/changelog/","feed":true}`))
+	var se *SettingsError
+	if !errors.As(err, &se) || se.Field != "feed" {
+		t.Fatalf("create: err = %v, want a feed SettingsError", err)
+	}
+
+	// The same type re-saving its own feed is not a collision.
+	mine := seedSchema(t, sr, func(s *EntitySchema) {
+		s.Name, s.Slug = "Mine", "mine"
+		s.Settings = jsontext.Value(`{"url_pattern":"/mine/{slug}","archive_path":"/mine"}`)
+	})
+	on := jsontext.Value(`{"url_pattern":"/mine/{slug}","archive_path":"/mine","feed":true}`)
+	if _, err := svc.UpdateSchema(t.Context(), mine.ID, &UpdateSchemaInput{Settings: &on}); err != nil {
+		t.Fatalf("own feed refused: %v", err)
+	}
+	clash := jsontext.Value(`{"url_pattern":"/mine/{slug}","archive_path":"/changelog","feed":true}`)
+	_, err = svc.UpdateSchema(t.Context(), mine.ID, &UpdateSchemaInput{Settings: &clash})
+	if !errors.As(err, &se) || se.Field != "feed" {
+		t.Errorf("update: err = %v, want a feed SettingsError", err)
+	}
+}

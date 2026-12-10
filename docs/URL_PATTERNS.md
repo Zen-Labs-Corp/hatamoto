@@ -308,7 +308,11 @@ A schema's archive (`archive_path`) lists its rows and those of its aliases
 
 With `feed`, `<archive_path>/feed.xml` and `<archive_path>/atom.xml` serve the
 type's feed. A site access gate treats both paths as machine paths, like
-`/feed.xml`.
+`/feed.xml`. The feed answers before the page pipeline, so a redirect stored at
+either address, or a `render.page` plugin scoped to it, is never reached (an
+entry or page that resolves there still wins). A feed needs an archive address
+other than `/`, and two types cannot both feed the same archive address; both
+are refused on save.
 
 With `archive_limit` or `archive_groups` the archive is one page of the newest
 entries, with no pagination and a self canonical (`?page=N` is a 301 to the
