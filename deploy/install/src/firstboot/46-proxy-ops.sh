@@ -93,7 +93,7 @@ fb_proxy_selfsigned() {
       chmod 0600 "$pxs_link/privkey.pem"
       chmod 0644 "$pxs_link/fullchain.pem"
       rm -rf "${pxs_base:?}/${pxs_ver:?}"
-      warn "cannot swap $pxs_link for a link in one rename here (no exch, mv --exchange or python3): renewed it in place, the folder stays flat until a later renewal"
+      warn "cannot swap $pxs_link for a link in one rename here (no exch, mv --exchange or python3 could swap them in one rename on this host or filesystem): renewed it in place, the folder stays flat until a later renewal"
       return 0
     fi
   else
