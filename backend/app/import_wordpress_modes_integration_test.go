@@ -103,15 +103,19 @@ func TestWordPressImportEmptySite_Integration(t *testing.T) {
 	if got := r.setting(`SELECT company_name FROM hatamoto_site_config`); got != "Old WP Site" {
 		t.Errorf("site title = %q, want the WordPress one", got)
 	}
-	if code, loc := r.status("/2024/05/hello"); code != 200 {
-		t.Errorf("/2024/05/hello = %d %s", code, loc)
+	// The WordPress permalinks end in /, so the import turned the trailing slash on.
+	if code, loc := r.status("/2024/05/hello/"); code != 200 {
+		t.Errorf("/2024/05/hello/ = %d %s", code, loc)
+	}
+	if code, loc := r.status("/2024/05/hello"); code != 301 || loc != "/2024/05/hello/" {
+		t.Errorf("/2024/05/hello = %d %s, want 301 to the slash form", code, loc)
 	}
 	// The imported About gives way to the starter About, which stays live.
 	if got := r.setting(`SELECT slug FROM hatamoto_entities WHERE metadata->>'import_key' = 'wp:old.example.test:20'`); got != "about-2" {
 		t.Errorf("imported about slug = %q, want about-2", got)
 	}
-	if code, loc := r.status("/about"); code != 200 {
-		t.Errorf("/about = %d %s: the live page must stay", code, loc)
+	if code, loc := r.status("/about/"); code != 200 {
+		t.Errorf("/about/ = %d %s: the live page must stay", code, loc)
 	}
 	if len(res.URLConflicts) != 1 || res.URLConflicts[0].URL != "/about" || res.URLConflicts[0].Target != "/about-2" {
 		t.Errorf("conflicts = %+v", res.URLConflicts)
