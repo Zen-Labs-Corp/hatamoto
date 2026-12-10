@@ -7,7 +7,7 @@ on nothing but the standard library, never imports Hatamoto core packages, and t
 module has its own `go.mod`.
 
 ```sh
-go get hatamoto.dev/sdk@v0.31.0
+go get hatamoto.dev/sdk@v0.32.0
 ```
 
 Releases are plain `vX.Y.Z` tags of this repository, where `X.Y.Z` is the `Version`
@@ -41,6 +41,7 @@ needs in `plugin.json` (the examples in the core repository declare `^0.8` or `^
 
 | SDK | Change |
 |---|---|
+| 0.32.0 | Additive over 0.31: the permission `forms.files.link` and the host function `forms.file_link`. A plugin that relies on them declares `^0.32`, which an older host refuses. Existing plugins are unaffected. |
 | 0.31.0 | Additive over 0.30: the optional manifest field `access_provider`, which marks a plugin as the site's access provider, and the `access.check` filter, which asks that plugin whether a visitor may read an entry that requires an access level. A plugin that relies on them declares `^0.31`, which an older host refuses. A provider that declares a lower range loads on an older host that never calls `access.check`. Existing plugins are unaffected. |
 | 0.30.0 | Additive over 0.29: the permission `data.seal` (not a warning permission) and the host functions `data.seal` and `data.open`, which seal a plugin's own values with a key derived from the server secret. Hatamoto implements them from v1.4.7. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission, so the plugin never runs where they are missing. Existing plugins are unaffected. |
 | 0.29.0 | Additive over 0.28: the permission `comments.identity` (a warning permission; the manifest must also hold `comments.read` and declare `entity_schema`), the host functions `comments.identity.ensure` and `comments.identity.revoke`, and the `commenter_session` field of a public route response, which let a plugin sign visitors in as commenters it vouches for (an account of its own, no email). A plugin that relies on them declares `^0.29`: an older host refuses the unknown permission. Existing plugins are unaffected. |

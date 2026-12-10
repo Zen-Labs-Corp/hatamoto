@@ -1,4 +1,4 @@
-# Plugin API (SDK 0.30)
+# Plugin API (SDK 0.32)
 
 Compatibility promises for everything on this page: [STABILITY.md](../STABILITY.md).
 
@@ -169,13 +169,13 @@ still navigate itself once, so a plugin UI can leak what it can read (what the
 bridge returned to it) through that navigation; the CSP cannot stop it. Install
 only plugins you trust with what their page can see.
 
-The contract is the Go module `hatamoto.dev/sdk` (version `0.30.0`; plugins built for `^0.5` to `^0.29` still load, unless they request a removed write permission):
+The contract is the Go module `hatamoto.dev/sdk` (version `0.32.0`; plugins built for `^0.5` to `^0.31` still load, unless they request a removed write permission):
 hook names, payload types and the manifest. Its subpackage `sdk/guest` is the
 Go guest layer. Any language with an [Extism PDK](https://extism.org/docs/concepts/pdk)
 can write a plugin from this document alone.
 
 ```sh
-go get hatamoto.dev/sdk@v0.30.0
+go get hatamoto.dev/sdk@v0.32.0
 ```
 
 SDK 0.19.0 ships with Hatamoto `v1.1.0`, which serves every range back to `^0.5`. Declare the oldest range your plugin needs, so it also loads on older servers. The `site.scripts` permission belongs to SDK 0.12.0, but the range you declare does not gate it: hosts from v0.30.0 accept it under any range and enforce it, older hosts reject it as unknown.
@@ -516,7 +516,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 |---|---|
 | `name` | `^[a-z][a-z0-9-]{1,39}$`; equals the directory name. `browse`, `security`, `webhooks`, `gtm` and `google-analytics` are reserved: a new install under them is refused (the admin serves `/plugins/browse` and `/plugins/security`), while a plugin already installed as `browse` or `security` can still be updated and uninstalled, and one already installed as `webhooks`, `gtm` or `google-analytics` can only be uninstalled |
 | `version` | the plugin's own semver |
-| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.30.0 and also serves `^0.5` to `^0.29` plugins |
+| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.32.0 and also serves `^0.5` to `^0.31` plugins |
 | `license` | `""` (default) or `"commercial"` (SDK 0.26). A commercial plugin installs and runs only on a host whose edition registered a plugin key (`edition.RegisterPluginKey`), is signed by that key and is entitled (`edition.PluginEntitled`). Declare `"sdk": "^0.26"` or later: an older host ignores the field, so install refuses a range that admits one. A new install refuses any other value (`"Commercial"`, `"MIT"`, an object); a plugin already installed with one keeps loading as a normal plugin, because only the exact string `"commercial"` has meaning when a manifest is loaded |
 | `description` | optional |
 | `config` | string map readable in the guest (`pdk.GetConfig`) |
@@ -729,7 +729,7 @@ The entity DTO of a gated entry then carries `"body_withheld": true`, so the plu
 
 SDK 0.31.0 defines the field and the filter and Hatamoto implements them from v1.4.8; declare `"sdk": "^0.31"`, because an older host refuses the unknown field.
 
-### Sealed values of a plugin (SDK 0.30)
+### Sealed values of a plugin (SDK 0.32)
 
 A plugin that holds `data.seal` can keep a value of its own, such as an API token or a note, encrypted at rest. `data.seal` returns an opaque text; it starts with a version marker chosen by the host, so the host can read a value sealed under an older algorithm after a later change; the plugin must treat the text as opaque and never parse it. The plugin stores it wherever it likes (a `kv` entry, a column of its own table) and gives it back to `data.open` later. The value is sealed with AES-256-GCM under a key derived from the server secret and bound to the plugin and to the `context` string, so another plugin, or the same plugin with another context, cannot open it. Use one context per kind of value (for example `api-token`). The key has the same lifecycle as write-only settings (see "Secrets are write-only settings"): when the server secret changes, values sealed before can no longer be opened.
 

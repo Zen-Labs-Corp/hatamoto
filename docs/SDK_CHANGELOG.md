@@ -2,6 +2,10 @@
 
 Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current contract is [PLUGIN_API.md](PLUGIN_API.md); the compatibility promises are in [STABILITY.md](../STABILITY.md). Minor versions are additive unless an entry says otherwise; before 1.0 a breaking change bumps the minor.
 
+## 0.32.0
+
+New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name. The host reports `0.32.0`.
+
 ## 0.31.0
 
 New: the manifest field `access_provider` and the filter `access.check` (see [Access provider](PLUGIN_API.md#access-provider-sdk-031)). One plugin per site is the access provider; for an entry that requires an access level, Hatamoto asks it whether the visitor may read the full body. The core feature `content.access` reports that the host has the per-entry access level and the cut. Hatamoto implements them from v1.4.8. A plugin that relies on them declares `^0.31`: an older host refuses the unknown field and never calls the filter. A provider that declares a lower range loads on an older host that never calls `access.check`. The host reports `0.31.0`, so declare `"sdk": "^0.31"`.
