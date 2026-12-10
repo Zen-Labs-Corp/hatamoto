@@ -161,6 +161,49 @@ func TestSettingsFormKeyFeed(t *testing.T) {
 	}
 }
 
+func TestSchemaSettingsFormFeedHelp(t *testing.T) {
+	t.Parallel()
+
+	for archive, want := range map[string]string{
+		"/changelog":   "Served at /changelog/feed.xml and /changelog/atom.xml.",
+		"/changelog/":  "Served at /changelog/feed.xml and /changelog/atom.xml.",
+		" /changelog ": "Served at /changelog/feed.xml and /changelog/atom.xml.",
+	} {
+		if got := (schemaSettingsForm{ArchivePath: archive}).FeedHelp(); got != want {
+			t.Errorf("FeedHelp(%q) = %q, want %q", archive, got, want)
+		}
+	}
+	for _, archive := range []string{"", "/", "  "} {
+		got := schemaSettingsForm{ArchivePath: archive}.FeedHelp()
+		if !strings.HasPrefix(got, "Set an archive address first.") || strings.ContainsAny(got, "<>") {
+			t.Errorf("FeedHelp(%q) = %q, want a plain sentence without a placeholder", archive, got)
+		}
+	}
+}
+
+func TestSchemaEditFeedSwitchStates(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	on := c.ents.addSchema(62, "Log", "log", `{"type":"object","properties":{}}`, `{"url_pattern":"/log/{slug}","archive_path":"/log/","feed":true}`, false)
+	body := c.get(t, "owner-token", "/admin/settings/types/"+on.ID.String(), "")
+	i := strings.Index(body, `name="feed"`)
+	if i < 0 {
+		t.Fatal("no feed switch in the page")
+	}
+	if tag := body[strings.LastIndex(body[:i], "<input"):]; !strings.Contains(tag[:strings.Index(tag, ">")], "checked") {
+		t.Errorf("the switch does not reflect the stored setting")
+	}
+	has(t, body, "Served at /log/feed.xml and /log/atom.xml.")
+
+	off := c.ents.addSchema(63, "Note", "note", `{"type":"object","properties":{}}`, `{"url_pattern":"/note/{slug}","archive_path":"/note"}`, false)
+	body = c.get(t, "owner-token", "/admin/settings/types/"+off.ID.String(), "")
+	i = strings.Index(body, `name="feed"`)
+	if tag := body[strings.LastIndex(body[:i], "<input"):]; strings.Contains(tag[:strings.Index(tag, ">")], "checked") {
+		t.Errorf("the switch is checked without the stored setting")
+	}
+}
+
 func TestSchemaEditFeedErrorShownOnTheField(t *testing.T) {
 	t.Parallel()
 
