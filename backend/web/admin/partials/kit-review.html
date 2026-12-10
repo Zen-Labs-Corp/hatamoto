@@ -25,8 +25,7 @@
 {{else}}<p class="hm-row"><b>{{.Name}}</b> <span class="hm-muted">{{.Note}}</span></p>
 {{end}}{{end}}<p class="hm-muted">Notifications go to the site's admin email. You can change it in Forms after applying.</p>
 </div>{{template "hm/card-end"}}
-{{end}}
-{{if or .Comments.Requested .Policy.Message .Policy.Available .Policy.AlreadyOn}}{{template "hm/card-start" dict "ID" "kit-comments" "Title" "Comments" "Heading" "h2"}}<div class="hm-stack">
+{{end}}{{if or .Comments.Requested .Policy.Message .Policy.Available .Policy.AlreadyOn}}{{template "hm/card-start" dict "ID" "kit-comments" "Title" "Comments" "Heading" "h2"}}<div class="hm-stack">
 {{if .Comments.Requested}}{{if .Comments.AlreadyOn}}<p class="hm-muted">Comments are already on.</p>
 {{else}}{{template "hm/callout" (dict "Kind" "warning" "Body" .Comments.Warning)}}
 {{template "hm/callout" (dict "Kind" "warning" "Body" .Comments.Confirm)}}
