@@ -1,11 +1,15 @@
 package webconf
 
 import (
+	"encoding/base64"
 	"os/exec"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"hatamoto.dev/core/internal/redirect"
+	"hatamoto.dev/core/internal/staticexport"
 )
 
 // requestProbe waits for httpd, sends each path as a raw HTTP/1.0 request
@@ -24,6 +28,25 @@ for my $p (@paths) {
 	my $loc = q{-};
 	while (my $l = <$s>) { last if $l =~ /^\r?\n$/; $loc = $1 if $l =~ /^Location:\s*(\S+)/i; print qq{HDRINJ $p\n} if $l =~ /^Set-Cookie/i; }
 	print qq{$p $status $loc\n};
+	close $s;
+}
+`
+
+// htaccessProbe is requestProbe for the .htaccess vhost on 8082: it prints
+// "ht:<path> <status> <Location or ->". No single quotes either.
+const htaccessProbe = `
+use IO::Socket::INET;
+my @paths = ("/old/a%3Fb", "/old/a/b%3Fc", "/old/a%3Fb?q=1", "/one/a%3Fb", "/old/x", "/old/a\\b%3Fc", "/old/%0d%0aSet-Cookie:x%3Fy", "/q%3Fd", "/sub", "/exact");
+for my $p (@paths) {
+	my $s;
+	for (1..50) { $s = IO::Socket::INET->new(PeerAddr => q{127.0.0.1:8082}) and last; select(undef, undef, undef, 0.2); }
+	die qq{httpd not up\n} unless $s;
+	print $s qq{GET $p HTTP/1.0\r\nHost: example.com\r\n\r\n};
+	my $status = <$s> // q{};
+	$status =~ s/^\S+\s+(\d+).*$/$1/s;
+	my $loc = q{-};
+	while (my $l = <$s>) { last if $l =~ /^\r?\n$/; $loc = $1 if $l =~ /^Location:\s*(\S+)/i; print qq{HDRINJ ht:$p\n} if $l =~ /^Set-Cookie/i; }
+	print qq{ht:$p $status $loc\n};
 	close $s;
 }
 `
@@ -69,14 +92,29 @@ func apacheRequests(t *testing.T, image string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The .htaccess the SFTP export writes, rendered by the generator.
+	block, warns := staticexport.RenderHTAccessWith(
+		[]staticexport.Line{{From: "/exact", To: "/x", Status: 301}},
+		[]*redirect.Redirect{
+			{SourcePath: "/old/**", TargetURL: "/new/$1", StatusCode: 308},
+			{SourcePath: "/one/*", TargetURL: "/n1/$1", StatusCode: 308},
+		},
+		staticexport.HTAccessOptions{TrailingSlash: true})
+	if len(warns) > 0 {
+		t.Fatal(warns)
+	}
 	// The stub goes after the wrapper: its loopback rewrite only covers out.Apache.
 	conf := apacheWrapper("/usr/local/apache2", "/usr/local/apache2/modules", "/tmp", out.Apache, 8080) +
 		"User daemon\nGroup daemon\n<Directory />\n\tRequire all denied\n</Directory>\n" +
 		"<IfModule !log_config_module>\nLoadModule log_config_module /usr/local/apache2/modules/mod_log_config.so\n</IfModule>\n" +
 		"Listen 127.0.0.1:8091\n<VirtualHost 127.0.0.1:8091>\n\tDocumentRoot /tmp\n" +
-		"\tCustomLog /tmp/up.log \"%r|XFH=%{X-Forwarded-Host}i|XFF=%{X-Forwarded-For}i\"\n</VirtualHost>\n"
-	script := "mkdir -p '" + root + "' && echo ok > '" + root + "/index.html' && mkdir -p '" + root + "/about' '" + root + "/media' && echo about > '" + root + "/about/index.html' && echo jpg > '" + root + "/media/a.jpg' && cat > /tmp/hm.conf && " +
-		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && " + waitForLastUpstreamLine + " && echo '--- up.log' && cat /tmp/up.log; echo '--- error.log'; cat /tmp/error.log"
+		"\tCustomLog /tmp/up.log \"%r|XFH=%{X-Forwarded-Host}i|XFF=%{X-Forwarded-For}i\"\n</VirtualHost>\n" +
+		"<IfModule !alias_module>\nLoadModule alias_module /usr/local/apache2/modules/mod_alias.so\n</IfModule>\n" +
+		"Listen 127.0.0.1:8082\n<VirtualHost 127.0.0.1:8082>\n\tDocumentRoot /srv/ht\n\t<Directory /srv/ht>\n\t\tAllowOverride FileInfo\n\t\tOptions FollowSymLinks\n\t\tRequire all granted\n\t</Directory>\n</VirtualHost>\n"
+	script := "mkdir -p /srv/ht/sub '/srv/ht/q?d' && echo x > /srv/ht/sub/index.html && echo x > '/srv/ht/q?d/index.html' && echo " +
+		base64.StdEncoding.EncodeToString(block) + " | base64 -d > /srv/ht/.htaccess && " +
+		"mkdir -p '" + root + "' && echo ok > '" + root + "/index.html' && mkdir -p '" + root + "/about' '" + root + "/media' && echo about > '" + root + "/about/index.html' && echo jpg > '" + root + "/media/a.jpg' && cat > /tmp/hm.conf && " +
+		"httpd -f /tmp/hm.conf -k start && perl -e '" + requestProbe + "' && perl -e '" + htaccessProbe + "' && " + waitForLastUpstreamLine + " && echo '--- up.log' && cat /tmp/up.log; echo '--- error.log'; cat /tmp/error.log"
 
 	// --rm does not survive a killed docker client, and a confined docker cannot
 	// write a --cidfile: tag the container with a label unique to this run and
@@ -206,6 +244,34 @@ func apacheRequests(t *testing.T, image string) {
 	}
 	if !strings.Contains(upLog, "GET /search?q=x ") {
 		fail("up.log lacks GET /search?q=x")
+	}
+	// Item 11 (#617): the generated .htaccess answers a decoded ? with the ?
+	// re-encoded (2.4.60+ answered 403 for the plain rule, 2.4.52 split at the ?).
+	for path, want := range map[string]struct{ status, path string }{
+		"/old/a%3Fb":                  {"308", "/new/a%3fb"},
+		"/old/a/b%3Fc":                {"308", "/new/a/b%3fc"},
+		"/old/a%3Fb?q=1":              {"308", "/new/a%3fb?q=1"},
+		"/one/a%3Fb":                  {"308", "/n1/a%3fb"},
+		"/old/x":                      {"308", "/new/x"},
+		"/old/a\\b%3Fc":               {"308", "/new/a%5cb%3fc"},
+		"/old/%0d%0aSet-Cookie:x%3Fy": {"500", ""}, // AH02430: Apache refuses a CR/LF Location
+		"/q%3Fd":                      {"301", "/q%3fd/"},
+		"/sub":                        {"301", "/sub/"},
+		"/exact":                      {"301", "/x"},
+	} {
+		key, loc := "ht:"+path, probeLocation(status, "ht:"+path)
+		if s := probeStatus(status, key); s != want.status {
+			fail("%s status %q, want %s", key, s, want.status)
+		}
+		switch {
+		case want.path == "" && loc != "":
+			fail("%s: Location %q, want none", key, loc)
+		case want.path != "" && (!strings.HasPrefix(loc, "http://example.com:8082/") || locationPath(loc) != want.path):
+			fail("%s: Location %q, want path %s on the site", key, loc, want.path)
+		}
+		if strings.Contains(status, "HDRINJ "+key+"\n") {
+			fail("%s: the response carries an injected Set-Cookie header", key)
+		}
 	}
 	// Item 10: no unsafe nocanon warning, no 403 for a decoded ?.
 	for _, bad := range []string{"AH01136", "AH10508"} {
