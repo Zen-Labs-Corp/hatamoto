@@ -349,6 +349,7 @@ type platformScanData struct {
 	// Feed is set for a feed: the content type, the field mapping and the audio choice.
 	Feed         bool
 	Types        []ui.Option
+	NoTypes      bool // no content type to import into, or the list failed to load
 	MapRows      []platformMapRow
 	AudioOptions []ui.RadioCardItem
 }
@@ -436,7 +437,11 @@ func feedTargetFor(schemas []*entity.EntitySchema, chosen string) *entity.Entity
 // feedScanData fills the content type, mapping and audio choice of a feed scan page.
 func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platformimport.Report, form platformScanForm) {
 	d.Feed = true
-	if schemas, err := a.deps.Content.Entities.ListSchemas(r.Context()); err == nil {
+	schemas, err := a.deps.Content.Entities.ListSchemas(r.Context())
+	if err != nil {
+		a.logger().Error("import: listing content types failed", "err", err)
+	}
+	if err == nil {
 		target := feedTargetFor(schemas, form.Schema)
 		for _, sc := range schemas {
 			if !entity.IsReuseSchema(sc) {
@@ -462,7 +467,8 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 			}
 		}
 	}
-	if rep.Audio > 0 {
+	d.NoTypes = len(d.Types) == 0
+	if rep.Audio > 0 && !d.NoTypes {
 		copyText := "Copies about " + humanSize(rep.AudioBytes) + " as declared by the feed."
 		if m := a.deps.Content.Media; m != nil {
 			copyText += fmt.Sprintf(" Files over %d MB stay linked.", m.Config().MaxSizeMB)

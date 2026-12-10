@@ -477,3 +477,24 @@ func TestPlatformPagesCrumbsDoNotSayWordPressImport(t *testing.T) {
 		}
 	}
 }
+
+func TestPlatformFeedScanWithoutContentTypesShowsANotice(t *testing.T) {
+	f := &fakeImport{runs: platformRuns()}
+	g := newRig(t, func(d *Deps) {
+		d.Import = f
+		d.Content.Entities = newFakeEntities()
+	})
+	f.runs[pfID(9)] = &importjob.Run{ID: pfID(9), Source: platformimport.SourceFeed, Status: importjob.StatusScanned, Kind: importjob.KindFile, File: "episodes.xml", Options: importjob.DefaultOptions(),
+		Platform: &platformimport.Report{Source: platformimport.SourceFeed, Title: "Notes", File: "episodes.xml", Posts: platformimport.PostCounts{Total: 3, Public: 3}}}
+	rec := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil)
+	body := rec.Body.String()
+	if rec.Code != 200 || !strings.Contains(body, `id="feed-no-types"`) {
+		t.Fatalf("no notice: %d", rec.Code)
+	}
+	if strings.Contains(body, `name="schema"`) {
+		t.Errorf("an empty type select is offered")
+	}
+	if strings.Contains(body, "Import posts") || strings.Contains(body, `value="fields"`) {
+		t.Errorf("an Import button is offered with nothing to import into")
+	}
+}

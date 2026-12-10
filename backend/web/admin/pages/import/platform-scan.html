@@ -5,14 +5,14 @@
 {{template "hm/csrf" $}}
 {{if .Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Error "Inline" true)}}{{end}}
 {{if .ShowAuthor}}{{template "hm/field" dict "ID" "author" "Name" "author" "Label" "Author for every post" "Control" "select" "Options" .AuthorOptions "Help" "The file names no author for its posts. The person you pick is credited on all of them."}}{{end}}
-{{if .Feed}}{{if .Count}}<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">{{.ImportLabel}}</button>{{end}}
+{{if .Feed}}{{if and .Count (not .NoTypes)}}<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">{{.ImportLabel}}</button>{{end}}
 {{template "hm/card-start" dict "Title" "Import into" "ID" "feed-target" "Heading" "h2" "Description" "Pick the content type and the attribute each feed field goes into. Fields set to Do not import are listed in the report."}}
-{{template "hm/field" dict "ID" "schema" "Name" "schema" "Label" "Content type" "Control" "select" "Options" .Types}}
+{{if .NoTypes}}{{template "hm/callout" (dict "Kind" "warning" "ID" "feed-no-types" "Body" "There is no content type to import into, or the list could not be loaded. Create a content type, then reload this page.")}}{{else}}{{template "hm/field" dict "ID" "schema" "Name" "schema" "Label" "Content type" "Control" "select" "Options" .Types}}{{end}}
 {{if .MapRows}}<div class="hm-table__scroll" role="region" aria-label="Feed fields" tabindex="0"><table class="hm-table hm-table--cards"><caption class="hm-visually-hidden">Feed fields and the attribute each goes into</caption>
 <thead><tr><th scope="col">Feed field</th><th scope="col">Goes into</th></tr></thead>
 <tbody>{{range .MapRows}}<tr><th scope="row" class="hm-table__rowhead">{{.Label}}</th><td data-label="Goes into">{{template "hm/select" (dict "ID" .ID "Name" .ID "AriaLabel" (printf "Map %s to" .Label) "Options" .Options)}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
-{{template "hm/card-foot"}}{{template "hm/button" (dict "Label" "Show the fields of this type" "Type" "submit" "Variant" "secondary" "Attrs" (attrmap "name" "action" "value" "fields"))}}{{template "hm/card-foot-end"}}
+{{if not .NoTypes}}{{template "hm/card-foot"}}{{template "hm/button" (dict "Label" "Show the fields of this type" "Type" "submit" "Variant" "secondary" "Attrs" (attrmap "name" "action" "value" "fields"))}}{{template "hm/card-foot-end"}}{{end}}
 {{template "hm/card-end"}}
 {{if .AudioOptions}}{{template "hm/radiocard" (dict "Legend" "Audio files" "Name" "audio" "Cols" 2 "Items" .AudioOptions)}}{{end}}
 {{end}}{{template "hm/card-start" dict "Title" "What is in the file" "ID" "counts" "Heading" "h2"}}
@@ -22,6 +22,6 @@
 {{if .Warnings}}{{template "hm/card-start" dict "Title" "Warnings" "ID" "warnings" "Heading" "h2"}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/field" dict "ID" "drafts" "Name" "drafts" "Label" "Import drafts" "Control" "switch" "Value" "1" "Checked" .Drafts "Help" "Drafts stay drafts. Switch this off to leave them behind."}}
 <p class="hm-muted">Nothing has been written yet.</p>
-{{template "hm/foot"}}{{template "hm/button" dict "Label" "Use another file" "Variant" "ghost" "Href" (adminPath "settings" "import" "platforms")}}{{template "hm/button" dict "Label" "Download report" "Variant" "secondary" "Href" .ReportURL}}{{if .Count}}{{template "hm/button" dict "Label" .ImportLabel "Variant" "primary" "Type" "submit"}}{{end}}{{template "hm/foot-end"}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" "Use another file" "Variant" "ghost" "Href" (adminPath "settings" "import" "platforms")}}{{template "hm/button" dict "Label" "Download report" "Variant" "secondary" "Href" .ReportURL}}{{if and .Count (not .NoTypes)}}{{template "hm/button" dict "Label" .ImportLabel "Variant" "primary" "Type" "submit"}}{{end}}{{template "hm/foot-end"}}
 </form>
 {{end}}{{end}}
