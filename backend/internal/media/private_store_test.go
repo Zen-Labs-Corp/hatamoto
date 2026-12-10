@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"hatamoto.dev/core/internal/config"
@@ -192,4 +193,20 @@ func TestConfigFromServerLocalPrivateDir(t *testing.T) {
 	if err := NewService(nil, cfg, quiet()).PrivateAvailable(); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// Two first private uses at once must not race on the lazily built store.
+func TestStoreForPrivateLazyInitIsRaceFree(t *testing.T) {
+	svc, _, _, _ := newPrivateService(t)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, _, err := svc.storeFor(true); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
 }

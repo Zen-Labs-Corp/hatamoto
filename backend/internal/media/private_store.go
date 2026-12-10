@@ -35,7 +35,7 @@ func (s *Service) PrivateAvailable() error {
 	if s.privErr != nil {
 		return s.privErr
 	}
-	if s.priv == nil && s.privDir == "" {
+	if s.privDir == "" && s.priv == nil {
 		return ErrPrivateUnavailable
 	}
 	return nil
@@ -51,7 +51,7 @@ func (s *Service) storeFor(private bool) (BlobStore, *localStore, error) {
 	if err := s.PrivateAvailable(); err != nil {
 		return nil, nil, err
 	}
-	if s.priv != nil {
+	if s.privDir == "" { // configured up front: never written again
 		return s.priv, s.privLocal, nil
 	}
 	s.privOnce.Do(func() {
