@@ -628,6 +628,21 @@ func TestImportScanShowsStatsAndFidelityBar(t *testing.T) {
 	}
 }
 
+func TestImportScanShortcodesConvertedNone(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.ShortcodesConverted = nil
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	i := strings.Index(body, "Shortcodes converted")
+	if i < 0 {
+		t.Fatal("scan page lacks the Shortcodes converted row")
+	}
+	if row := body[i:]; !strings.Contains(row[:min(len(row), 200)], "None") || strings.Contains(body, "These become blocks on import.") {
+		t.Errorf("an empty converted row shows None and no note: %.200s", row)
+	}
+}
+
 func TestImportReportLeadsWithStatsAndFailures(t *testing.T) {
 	g, _, ids := importRig(t)
 	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
