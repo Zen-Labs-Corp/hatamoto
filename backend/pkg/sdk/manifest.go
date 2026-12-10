@@ -931,10 +931,10 @@ func (m Manifest) validatePagePathPrefixes() error {
 }
 
 // validatePageSections checks render_page.sections: a bounded, non-empty,
-// distinct list that does not admit SDK 0.31.0, which has
-// no such field; a path scope is optional (without one, render.page runs only
-// on pages holding a declared type). Whether the plugin ships the sections is the host's
-// business (it sees the assets).
+// distinct list that does not admit SDK 0.31.0, which has no such field. A path
+// scope is optional: without one, render.page runs only on pages holding a
+// declared type. Whether the plugin ships the sections is the host's business
+// (it sees the assets).
 func (m Manifest) validatePageSections() error {
 	s := m.PageSections()
 	if len(s) == 0 {

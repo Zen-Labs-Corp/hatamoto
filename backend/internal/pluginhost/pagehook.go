@@ -220,8 +220,10 @@ func (p *PageFilter) Active() bool { return p != nil && p.engine.HasFilter(sdk.R
 
 // Applies reports whether the render.page chain must run for path alone: a
 // plugin that declared none of page_paths, page_path_prefixes or
-// render_page.sections handles every page, one that declared paths only its own. Pages that hold a plugin's render_page.sections
-// type are decided later, once the view is built (WantsSection).
+// render_page.sections handles every page; one that declared paths or
+// prefixes handles only those. Pages that hold a plugin's
+// render_page.sections type are decided later, once the view is built
+// (WantsSection).
 // Such a page is request-dependent and must not be shared-cached.
 func (p *PageFilter) Applies(path string) bool {
 	if p == nil {
