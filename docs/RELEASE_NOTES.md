@@ -3,7 +3,7 @@
 ## Next release: kinds of organisation and more business types
 
 - **What.** Settings > SEO > General has a **Kind of organisation** select (Organisation, Corporation, NGO, Music group, ...); the site graph's `#organization` node prints it as its `@type`. The business type list adds food types (Winery, Brewery, Distillery, Ice cream shop, Fast food restaurant, which print reservations and the menu), MedicalClinic, Physiotherapy, and place and worship types (Museum, Place of worship, Church, ...), which print without `priceRange`, `currenciesAccepted` and `paymentAccepted`. The select shows readable labels. The SEO API and MCP tools take the new `org_type` section; an unknown value is refused.
-- **Compatibility.** Additive. A site that changes nothing prints `Organization` as before. A `render.site_graph` filter should find the organisation node by its `@id` (`#organization`), not its `@type`.
+- **Compatibility.** Additive. A site that changes nothing prints `Organization` as before. A `render.site_graph` filter should find the organisation node by its `@id` (`#organization`), not its `@type`. After a rollback the older binary keeps working, but its next SEO save drops the kind of organisation, which must be set again after upgrading back. A business card saved with a new type still renders, but must pick another type before it can be saved.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: comment pages stay shared-cacheable
