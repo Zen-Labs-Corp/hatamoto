@@ -15,6 +15,8 @@ func localBusinessLD(v *PageView, base string) map[string]any {
 	if typ == "" {
 		typ = "LocalBusiness"
 	}
+	// schema.org Place types (museums, places of worship, ...) have no price range, currencies or payment methods.
+	place := bizprofile.IsPlaceType(typ)
 	lb := map[string]any{
 		"@type":              typ,
 		"@id":                base + "#localbusiness-" + b.ID,
@@ -25,8 +27,10 @@ func localBusinessLD(v *PageView, base string) map[string]any {
 	setIf(lb, "faxNumber", b.Fax)
 	setIf(lb, "email", b.Email)
 	setIf(lb, "taxID", b.TaxID)
-	setIf(lb, "priceRange", b.PriceRange)
-	setIf(lb, "currenciesAccepted", b.Currency)
+	if !place {
+		setIf(lb, "priceRange", b.PriceRange)
+		setIf(lb, "currenciesAccepted", b.Currency)
+	}
 	setIf(lb, "hasMap", b.MapURL)
 	setIf(lb, "vatID", b.VATID)
 	setIf(lb, "legalName", b.Name)
@@ -104,7 +108,7 @@ func localBusinessLD(v *PageView, base string) map[string]any {
 	parent := lb["parentOrganization"]
 	setDetailsLD(lb, v, base, b.BusinessDetails, b.ServicesCurrency)
 	lb["parentOrganization"] = parent // the external parent prints on the Organization only
-	if len(b.PaymentMethods) > 0 {
+	if len(b.PaymentMethods) > 0 && !place {
 		lb["paymentAccepted"] = strings.Join(b.PaymentMethods, ", ")
 	}
 	if bizprofile.IsFoodType(typ) {

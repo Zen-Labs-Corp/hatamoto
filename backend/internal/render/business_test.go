@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/seo"
 )
 
 // graphNodes marshals the site graph the way the head does and returns the
@@ -633,13 +634,63 @@ func TestLocalBusinessOffersUseServicesCurrency(t *testing.T) {
 // prints neither.
 func TestLocalBusinessFoodOnlyProperties(t *testing.T) {
 	yes := true
-	for typ, want := range map[string]bool{"Restaurant": true, "BarOrPub": true, "Bakery": true, "CafeOrCoffeeShop": true, "Dentist": false, "": false} {
+	for typ, want := range map[string]bool{"Restaurant": true, "BarOrPub": true, "Bakery": true, "CafeOrCoffeeShop": true,
+		"Winery": true, "Brewery": true, "Distillery": true, "IceCreamShop": true, "FastFoodRestaurant": true, "Dentist": false, "": false} {
 		b := &BusinessView{ID: "xx", Type: typ, AcceptsReservations: &yes, MenuURL: "https://example.test/menu"}
 		lb := graphNodes(t, businessPage(b))[1]
 		_, res := lb["acceptsReservations"]
 		_, menu := lb["hasMenu"]
 		if res != want || menu != want {
 			t.Errorf("type %q: acceptsReservations=%v hasMenu=%v, want %v", typ, res, menu, want)
+		}
+	}
+}
+
+// Place types keep their address, hours and map but drop the keys schema.org
+// defines for businesses only; medical types are businesses and keep them.
+func TestLocalBusinessPlaceTypesSkipBusinessOnlyKeys(t *testing.T) {
+	for typ, place := range map[string]bool{
+		"Museum": true, "PlaceOfWorship": true, "Church": true, "CatholicChurch": true, "Mosque": true, "Park": true,
+		"MedicalClinic": false, "Physiotherapy": false,
+	} {
+		b := &BusinessView{
+			ID: "xx", Type: typ, PriceRange: "$$", Currency: "EUR", PaymentMethods: []string{"Cash"},
+			Address:      Address{Street: "Example Street 1", City: "Sample City"},
+			OpeningHours: []HoursView{{Days: []string{"Monday"}, Opens: "09:00", Closes: "17:00"}},
+			Lat:          "-12.5", Lng: "33.25",
+		}
+		lb := graphNodes(t, businessPage(b))[1]
+		if lb["@type"] != typ {
+			t.Errorf("%s: @type = %v", typ, lb["@type"])
+		}
+		for _, k := range []string{"address", "openingHoursSpecification", "geo"} {
+			if _, ok := lb[k]; !ok {
+				t.Errorf("%s: %s missing", typ, k)
+			}
+		}
+		for _, k := range []string{"priceRange", "currenciesAccepted", "paymentAccepted"} {
+			if _, ok := lb[k]; ok == place {
+				t.Errorf("%s: %s present = %v, want %v", typ, k, ok, !place)
+			}
+		}
+	}
+}
+
+func TestOrgNodeType(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  *seo.Settings
+		want string
+	}{
+		{"chosen", &seo.Settings{OrgType: "MusicGroup"}, "MusicGroup"},
+		{"empty", &seo.Settings{}, "Organization"},
+		{"unknown", &seo.Settings{OrgType: "Band"}, "Organization"},
+		{"nil settings", nil, "Organization"},
+	} {
+		v := businessPage(nil)
+		v.SEO = tc.set
+		if got := graphNodes(t, v)[0]["@type"]; got != tc.want {
+			t.Errorf("%s: @type = %v, want %s", tc.name, got, tc.want)
 		}
 	}
 }
