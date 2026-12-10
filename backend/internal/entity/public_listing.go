@@ -70,6 +70,10 @@ type ListFilter struct {
 	// IDs restricts to these ids when non-nil; an empty non-nil slice matches
 	// nothing.
 	IDs []uuid.UUID
+	// Slugs restricts to entities with one of these slugs when non-nil (any
+	// schema and visible locale, so one slug can match several rows); an empty
+	// non-nil slice matches nothing.
+	Slugs []string
 	// Offset skips this many more rows on top of (page-1)*perPage; clamped to
 	// 0..MaxListOffset. The returned total stays the raw match count.
 	Offset int
@@ -304,6 +308,9 @@ func (r *PostgresPublicRepository) ListPublishedFiltered(ctx context.Context, f 
 	}
 	if f.IDs != nil {
 		where = append(where, "e.id = ANY("+arg(f.IDs)+")")
+	}
+	if f.Slugs != nil {
+		where = append(where, "e.slug = ANY("+arg(f.Slugs)+")")
 	}
 	if q := strings.TrimSpace(f.Search); q != "" {
 		// A query with Japanese, Chinese or Korean text matches the bigram
