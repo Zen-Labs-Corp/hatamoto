@@ -1,6 +1,12 @@
 package tags
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"hatamoto.dev/core/internal/jsonx"
+)
 
 func TestDefaultsAreOffAndValid(t *testing.T) {
 	t.Parallel()
@@ -46,9 +52,41 @@ func TestValidate(t *testing.T) {
 		"ga4":      {Enabled: true, ID: " g-abc123xyz9 "},
 		"gtm":      {ID: ""},
 		"linkedin": {Enabled: true, ID: "12345", Aux: "1234"},
+		"meta":     {Enabled: true, ViaGTM: true}, // Through Tag Manager: no ID needed
+		"gads":     {Enabled: true, ViaGTM: true, ID: "AW-123456789"},
 	}}
 	if errs := ok.Validate(); len(errs) != 0 {
 		t.Errorf("valid settings rejected: %v", errs)
+	}
+}
+
+func TestViaGTMIgnoredOnTagManagerRow(t *testing.T) {
+	t.Parallel()
+	s := Settings{Vendors: map[string]VendorState{"gtm": {Enabled: true, ViaGTM: true}}}
+	if got := s.Normalize().Vendors["gtm"].ViaGTM; got {
+		t.Errorf("Normalize kept via_gtm on the Tag Manager row")
+	}
+	if errs := s.Validate(); len(errs) != 1 || errs[0].Field != "gtm" {
+		t.Errorf("errs = %v, want the missing container id", errs)
+	}
+	if ViaGTMAllowed("gtm") || !ViaGTMAllowed("ga4") {
+		t.Errorf("ViaGTMAllowed wrong")
+	}
+}
+
+func TestViaGTMOmittedWhenOff(t *testing.T) {
+	t.Parallel()
+	raw, err := jsonx.Marshal(VendorState{Enabled: true, ID: "G-ABC123XYZ9"})
+	if err != nil || strings.Contains(string(raw), "via_gtm") {
+		t.Fatalf("marshal = %s, %v", raw, err)
+	}
+	s, err := Decode([]byte(`{"vendors":{"ga4":{"enabled":true,"id":"","via_gtm":true}}}`))
+	if err != nil || s.Vendors["ga4"] != (VendorState{Enabled: true, ViaGTM: true}) {
+		t.Fatalf("decode = %+v, %v", s, err)
+	}
+	out, err := jsonx.Marshal(s.Vendors["ga4"])
+	if err != nil || string(out) != `{"enabled":true,"id":"","via_gtm":true}` {
+		t.Errorf("round trip = %s, %v", out, err)
 	}
 }
 
@@ -155,5 +193,39 @@ func TestPackVendorValidatedEnabledAndHosts(t *testing.T) {
 	SetPacks(nil)
 	if len(on.Enabled()) != 0 || len(on.Hosts().Script) != 0 {
 		t.Fatal("pack vendor still enabled after SetPacks(nil)")
+	}
+}
+
+func TestViaGTMRowHostsButNotLoaded(t *testing.T) {
+	t.Parallel()
+	on := Settings{Vendors: map[string]VendorState{"ga4": {Enabled: true, ViaGTM: true}}}
+	if e := on.Enabled(); len(e) != 0 {
+		t.Fatalf("enabled = %+v, want none", e)
+	}
+	if !slices.Contains(on.Hosts().Connect, "https://*.google-analytics.com") {
+		t.Errorf("hosts = %+v, want the GA4 hosts", on.Hosts())
+	}
+	off := Settings{Vendors: map[string]VendorState{"ga4": {ViaGTM: true}}}
+	if h := off.Hosts(); len(h.Script)+len(h.Connect) != 0 {
+		t.Errorf("off row has hosts: %+v", h)
+	}
+}
+
+func TestPackViaGTMRowHostsButNotLoaded(t *testing.T) {
+	t.Cleanup(func() { SetPacks(nil) })
+	v, err := ParseDecl("acme", "stats", []byte(goodDecl))
+	if err != nil {
+		t.Fatal(err)
+	}
+	SetPacks([]PackVendor{{Vendor: v, PluginVersion: "1.0.0"}})
+	s := Settings{Vendors: map[string]VendorState{"acme.stats": {Enabled: true, ViaGTM: true}}}
+	if errs := s.Validate(); len(errs) != 0 {
+		t.Fatalf("errs = %v", errs)
+	}
+	if len(s.Enabled()) != 0 {
+		t.Errorf("enabled = %+v, want none", s.Enabled())
+	}
+	if h := s.Hosts(); len(h.Script) != 2 || len(h.Connect) != 4 {
+		t.Errorf("hosts = %+v", h)
 	}
 }

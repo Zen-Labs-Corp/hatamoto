@@ -12,7 +12,8 @@ import (
 	"hatamoto.dev/core/internal/tags"
 )
 
-// installTagsRender gives the page engine the enabled vendor tags. It fails
+// installTagsRender gives the page engine the tags Hatamoto loads (rows
+// Through Tag Manager load nothing here). It fails
 // closed: when the store cannot be read and nothing is cached, no tag loads.
 func (s *Server) installTagsRender() {
 	render.SetTags(func(ctx context.Context) (render.TagsConfig, bool) {
@@ -71,8 +72,8 @@ func (s *Server) tagsNeverLoad(ctx context.Context) func(category string) bool {
 	return func(category string) bool { return on && !slices.Contains(cats, category) }
 }
 
-// tagsHosts are the CSP origins of the enabled vendors; none when nothing is
-// on or the settings cannot be read.
+// tagsHosts are the CSP origins of the tags that are on, including those
+// Through Tag Manager; none when nothing is on or the settings cannot be read.
 func (s *Server) tagsHosts(ctx context.Context) cspExtras {
 	if s.tagsStore == nil {
 		return cspExtras{}

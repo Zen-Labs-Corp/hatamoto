@@ -8,11 +8,23 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
+// TagManagerID is the Google Tag Manager row: the one row that cannot run
+// through Tag Manager.
+const TagManagerID = "gtm"
+
+// ViaGTMAllowed reports whether row id can run Through Tag Manager (every
+// built-in and pack row except Tag Manager itself).
+func ViaGTMAllowed(id string) bool { return id != TagManagerID }
+
 // VendorState is the owner's choice for one vendor.
 type VendorState struct {
 	Enabled bool   `json:"enabled"`
 	ID      string `json:"id"`
 	Aux     string `json:"aux,omitempty"`
+	// ViaGTM: the site's Tag Manager container loads this tag. Hatamoto only
+	// adds the row's hosts to the page policy and loads nothing for it; the ID
+	// is optional.
+	ViaGTM bool `json:"via_gtm,omitzero"`
 }
 
 // Settings is the owner's tracking configuration.
@@ -70,6 +82,9 @@ func (s Settings) Normalize() Settings {
 		if v, ok := ByID(k); ok {
 			st.ID = v.NormalizeID(st.ID)
 			st.Aux = strings.TrimSpace(st.Aux)
+			if !ViaGTMAllowed(k) {
+				st.ViaGTM = false
+			}
 		}
 		out.Vendors[k] = st
 	}
@@ -77,7 +92,8 @@ func (s Settings) Normalize() Settings {
 }
 
 // Validate checks every vendor entry and returns one error per problem, in
-// table order. An enabled vendor needs an id; any id present must match.
+// table order. An enabled vendor needs an id unless it runs Through Tag
+// Manager; any id present must match.
 func (s Settings) Validate() []FieldError {
 	n := s.Normalize()
 	var errs []FieldError
@@ -87,8 +103,12 @@ func (s Settings) Validate() []FieldError {
 			continue
 		}
 		switch {
-		case st.ID == "" && st.Enabled:
-			errs = append(errs, FieldError{v.ID, "Enter the " + strings.ToLower(v.IDLabel) + " to turn this tag on."})
+		case st.ID == "" && st.Enabled && !st.ViaGTM:
+			msg := "Enter the " + strings.ToLower(v.IDLabel) + " to turn this tag on."
+			if ViaGTMAllowed(v.ID) {
+				msg += " Or turn on Through Tag Manager."
+			}
+			errs = append(errs, FieldError{v.ID, msg})
 		case st.ID != "" && !v.ValidID(st.ID):
 			errs = append(errs, FieldError{v.ID, "This is not a valid " + strings.ToLower(v.IDLabel) + ". " + v.Help})
 		}
@@ -113,29 +133,45 @@ func (s Settings) Validate() []FieldError {
 	return errs
 }
 
-// Enabled lists the enabled vendors in table order with normalized ids.
-// Entries without an id, or with one the vendor's pattern refuses (a stored id
-// is never trusted over the live declaration), are skipped.
+// Enabled lists the vendors Hatamoto loads (script, boot entry, noscript) in
+// table order with normalized ids. Rows Through Tag Manager, and rows without
+// an id or with one the vendor's pattern refuses (a stored id is never trusted
+// over the live declaration), are skipped.
 func (s Settings) Enabled() []EnabledVendor {
 	n := s.Normalize()
 	var out []EnabledVendor
 	for _, v := range All() {
 		st := n.Vendors[v.ID]
-		if st.Enabled && st.ID != "" && v.ValidID(st.ID) {
+		if st.Enabled && !st.ViaGTM && st.ID != "" && v.ValidID(st.ID) {
 			out = append(out, EnabledVendor{Vendor: v, ValueID: st.ID, AuxID: st.Aux})
 		}
 	}
 	return out
 }
 
-// Hosts merges the CSP hosts of every enabled vendor, de-duplicated and sorted.
+// active lists the vendors that are on: the ones Hatamoto loads plus those
+// Through Tag Manager (their id is not used and may be blank).
+func (s Settings) active() []Vendor {
+	n := s.Normalize()
+	var out []Vendor
+	for _, v := range All() {
+		st := n.Vendors[v.ID]
+		if st.Enabled && (st.ViaGTM || (st.ID != "" && v.ValidID(st.ID))) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// Hosts merges the CSP hosts of every vendor that is on, including rows
+// Through Tag Manager, de-duplicated and sorted.
 func (s Settings) Hosts() Hosts {
 	var script, connect, style, font []string
-	for _, e := range s.Enabled() {
-		script = append(script, e.Script...)
-		connect = append(connect, e.Connect...)
-		style = append(style, e.Style...)
-		font = append(font, e.Font...)
+	for _, v := range s.active() {
+		script = append(script, v.Script...)
+		connect = append(connect, v.Connect...)
+		style = append(style, v.Style...)
+		font = append(font, v.Font...)
 	}
 	return Hosts{Script: uniq(script), Connect: uniq(connect), Style: uniq(style), Font: uniq(font)}
 }

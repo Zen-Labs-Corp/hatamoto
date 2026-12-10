@@ -65,7 +65,79 @@ const (
 	ga4Only  = `{"vendors":{"ga4":{"enabled":true,"id":"G-ABC123XYZ9"}}}`
 	gtmOnly  = `{"vendors":{"gtm":{"enabled":true,"id":"GTM-ABC123"}}}`
 	consentO = `{"enabled":true,"region":"all","categories":["analytics","marketing","functional"]}`
+
+	ga4ViaGTM        = `{"vendors":{"ga4":{"enabled":true,"via_gtm":true}}}`
+	gtmPlusGA4ViaGTM = `{"vendors":{"gtm":{"enabled":true,"id":"GTM-ABC123"},"ga4":{"enabled":true,"via_gtm":true}}}`
 )
+
+// tagsScriptBody is the tags script the page engine serves for tracking.
+func tagsScriptBody(t *testing.T, tracking string) string {
+	t.Helper()
+	s := tagsServer(docQuerier{tracking: tracking, privacy: `{}`})
+	s.installTagsRender()
+	t.Cleanup(func() { render.SetTags(nil) })
+	e, err := render.New(render.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	e.AssetHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, render.AssetPrefix+render.TagsScriptName, nil))
+	return rec.Body.String()
+}
+
+func TestTagsTagManagerAloneAllowsOnlyItsHost(t *testing.T) {
+	page, csp := tagsPage(t, docQuerier{tracking: gtmOnly, privacy: `{}`})
+	if !strings.Contains(page, "hm-tags.js") {
+		t.Fatal("no tag script for the Tag Manager row")
+	}
+	if !strings.Contains(csp, "https://www.googletagmanager.com") {
+		t.Errorf("CSP lacks the Tag Manager host: %s", csp)
+	}
+	for _, not := range []string{"google-analytics.com", "googleadservices.com", "doubleclick.net", "www.gstatic.com", "https://www.google.com", "https://*.google.com", "googlesyndication.com"} {
+		if strings.Contains(csp, not) {
+			t.Errorf("CSP names %s with only Tag Manager on: %s", not, csp)
+		}
+	}
+}
+
+func TestTagsViaGTMRowAddsHostsLoadsNothing(t *testing.T) {
+	page, csp := tagsPage(t, docQuerier{tracking: ga4ViaGTM, privacy: `{}`})
+	if !strings.Contains(csp, "https://*.google-analytics.com") {
+		t.Errorf("CSP lacks the GA4 hosts: %s", csp)
+	}
+	for _, not := range []string{"hm-tags", "gtag/js"} {
+		if strings.Contains(page, not) {
+			t.Errorf("page has %q for a row Through Tag Manager", not)
+		}
+	}
+}
+
+func TestTagsViaGTMRowNotInScriptPayload(t *testing.T) {
+	body := tagsScriptBody(t, gtmPlusGA4ViaGTM)
+	if !strings.Contains(body, `"id":"gtm"`) || strings.Contains(body, `"id":"ga4"`) || strings.Contains(body, "gtag/js") {
+		t.Errorf("payload must list only gtm: %.400s", body)
+	}
+	_, csp := tagsPage(t, docQuerier{tracking: gtmPlusGA4ViaGTM, privacy: `{}`})
+	if !strings.Contains(csp, "https://*.google-analytics.com") {
+		t.Errorf("CSP lacks the GA4 hosts: %s", csp)
+	}
+}
+
+func TestTagsPackViaGTMHostsNoScript(t *testing.T) {
+	publishPack(t)
+	state := `{"vendors":{"acme-pack.acme":{"enabled":true,"via_gtm":true}}}`
+	page, csp := tagsPage(t, docQuerier{tracking: state, privacy: `{}`})
+	for _, want := range []string{"https://*.acme.example", "wss://*.acme.example"} {
+		if !strings.Contains(csp, want) {
+			t.Errorf("CSP lacks %s: %s", want, csp)
+		}
+	}
+	for _, not := range []string{"hm-tags", "<noscript>"} {
+		if strings.Contains(page, not) {
+			t.Errorf("page has %q for a pack row Through Tag Manager", not)
+		}
+	}
+}
 
 func TestTagsGA4PageAndCSPNameOnlyGA4Hosts(t *testing.T) {
 	page, csp := tagsPage(t, docQuerier{tracking: ga4Only, privacy: `{}`})

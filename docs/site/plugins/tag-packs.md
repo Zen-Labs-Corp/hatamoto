@@ -45,7 +45,7 @@ Unknown fields are refused. A broken file refuses the whole package with a messa
 
 ## What the owner sees
 
-The install prompt shows each tag's hosts, its consent category and the ID it needs, instead of a permission list, because a tag pack asks for no permissions. After install, each tag appears in Settings > Privacy & tracking > Tracking labelled "Tag pack v1.0.0", off until the owner turns it on and enters an ID. The page policy allows a pack's hosts only while the package is installed, on and not blocked, and the tag's switch is on.
+The install prompt shows each tag's hosts, its consent category and the ID it needs, instead of a permission list, because a tag pack asks for no permissions. After install, each tag appears in Settings > Privacy & tracking > Tracking labelled "Tag pack v1.0.0", off until the owner turns it on and enters an ID. The page policy allows a pack's hosts only while the package is installed, on and not blocked, and the tag's switch is on. A pack's tag also has the Through Tag Manager switch: when your Tag Manager container loads the tag, the switch allows its hosts without loading the script, and the ID is optional.
 
 An update that adds a host or changes a tag's category needs the owner to confirm again, like any update that widens access. Uninstalling or turning off the plugin removes the tag from the page at once; its saved ID is kept until the next save of Settings > Privacy & tracking > Tracking, which drops it.
 

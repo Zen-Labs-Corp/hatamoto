@@ -45,6 +45,8 @@ type trackingRow struct {
 	Href            string
 	Enabled, HasAux bool
 	IDErr, AuxErr   string
+	// ViaGTM: the row is set Through Tag Manager. ViaGTMAllowed: it can be (every row but Tag Manager).
+	ViaGTM, ViaGTMAllowed bool
 	// AdsTxtURL is set on the AdSense row when the ads.txt settings tab exists.
 	AdsTxtURL string
 }
@@ -102,6 +104,10 @@ func trackingFromForm(r *http.Request, stored tags.Settings) tags.Settings {
 		}
 		if v.Aux != nil && f.Has(v.ID+"_aux") {
 			st.Aux = strings.TrimSpace(f.Get(v.ID + "_aux"))
+		}
+		// The one-click Turn on and Turn off forms post no switch: the stored one stays.
+		if tags.ViaGTMAllowed(v.ID) && f.Has(v.ID+"_via_gtm") {
+			st.ViaGTM = f.Get(v.ID+"_via_gtm") == "true"
 		}
 		s.Vendors[v.ID] = st
 	}
@@ -166,12 +172,12 @@ func (a *Admin) handleTrackingSave(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
-	a.SetFlash(w, r, "success", trackingSavedFlash(enabled, disabled, changed))
+	a.SetFlash(w, r, "success", trackingSavedFlash(enabled, disabled, changed, next))
 	http.Redirect(w, r, a.adminPath+trackingPath, http.StatusSeeOther)
 }
 
 // trackingSavedFlash names the tag a one-tag save changed, else stays general.
-func trackingSavedFlash(enabled, disabled, changed []string) string {
+func trackingSavedFlash(enabled, disabled, changed []string, next tags.Settings) string {
 	label := func(id string) string {
 		if v, ok := tags.ByID(id); ok {
 			return v.Label
@@ -179,6 +185,8 @@ func trackingSavedFlash(enabled, disabled, changed []string) string {
 		return id
 	}
 	switch {
+	case len(enabled) == 1 && len(disabled)+len(changed) == 0 && next.Vendors[enabled[0]].ViaGTM:
+		return label(enabled[0]) + " is on through Tag Manager. Its hosts are allowed; your container loads it."
 	case len(enabled) == 1 && len(disabled)+len(changed) == 0:
 		return label(enabled[0]) + " is on. It loads after a visitor accepts cookies."
 	case len(disabled) == 1 && len(enabled)+len(changed) == 0:
@@ -240,7 +248,7 @@ func (a *Admin) handleTrackingNotice(w http.ResponseWriter, r *http.Request) {
 }
 
 // trackingDiff names, by vendor id only, what a save turned on, turned off and
-// changed (an id or second id edited on a vendor that is on before and after).
+// changed (an id, second id or the Through Tag Manager switch edited on a vendor that is on before and after).
 func trackingDiff(before, after tags.Settings) (enabled, disabled, changed []string) {
 	enabled, disabled, changed = []string{}, []string{}, []string{}
 	for _, v := range tags.All() {
@@ -250,7 +258,7 @@ func trackingDiff(before, after tags.Settings) (enabled, disabled, changed []str
 			enabled = append(enabled, v.ID)
 		case !a.Enabled && b.Enabled:
 			disabled = append(disabled, v.ID)
-		case a.Enabled && (a.ID != b.ID || a.Aux != b.Aux):
+		case a.Enabled && (a.ID != b.ID || a.Aux != b.Aux || a.ViaGTM != b.ViaGTM):
 			changed = append(changed, v.ID)
 		}
 	}
@@ -345,6 +353,7 @@ func trackingGroupTitle(g string) string {
 func (a *Admin) trackingRowFor(v tags.Vendor, st tags.VendorState, errBy map[string]string, packVersions map[string]string) trackingRow {
 	row := trackingRow{
 		Key: v.ID, Label: v.Label, Enabled: st.Enabled, Value: st.ID, Aux: st.Aux,
+		ViaGTM: st.ViaGTM && tags.ViaGTMAllowed(v.ID), ViaGTMAllowed: tags.ViaGTMAllowed(v.ID),
 		Summary: v.Summary, Consent: v.Category,
 		Hosts:   trackingHosts(v),
 		Source:  trackingSource(v.ID, packVersions),
@@ -355,6 +364,9 @@ func (a *Admin) trackingRowFor(v tags.Vendor, st tags.VendorState, errBy map[str
 	}
 	if row.Summary == "" {
 		row.Summary = "Loads " + v.Label + " after a visitor accepts cookies."
+	}
+	if row.ViaGTMAllowed {
+		row.IDHelp = strings.TrimSpace(v.Help + " Optional when Through Tag Manager is on.")
 	}
 	if v.Aux != nil {
 		row.HasAux, row.AuxLabel, row.AuxHelp = true, v.Aux.Label, v.Aux.Help
@@ -402,7 +414,7 @@ func (a *Admin) renderTracking(w http.ResponseWriter, r *http.Request, status in
 	for _, v := range tags.All() {
 		st := set.Vendors[v.ID]
 		row := a.trackingRowFor(v, st, errBy, packVersions)
-		if never != nil && st.Enabled && never(v.Category) {
+		if never != nil && st.Enabled && !row.ViaGTM && never(v.Category) {
 			d.NeverLoad = append(d.NeverLoad, v.Label)
 		}
 		d.Rows = append(d.Rows, row)

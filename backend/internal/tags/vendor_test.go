@@ -161,24 +161,24 @@ func TestGoogleHostsFollowGoogleGuide(t *testing.T) {
 	}
 }
 
-// TestTagManagerCoversGoogleTags keeps the Tag Manager row's hosts a superset of
-// the GA4 and Google Ads rows, so Google tags inside a container work without
-// turning those rows on (which would load a second copy).
-func TestTagManagerCoversGoogleTags(t *testing.T) {
+// TestTagManagerAllowsOnlyItsOwnHost keeps the Tag Manager row to its own host:
+// tags inside a container get their hosts from their own row, Through Tag Manager.
+func TestTagManagerAllowsOnlyItsOwnHost(t *testing.T) {
 	t.Parallel()
 	gtm, _ := ByID("gtm")
-	for _, id := range []string{"ga4", "gads"} {
-		v, _ := ByID(id)
-		for _, h := range v.Script {
-			if !covered(h, gtm.Script) {
-				t.Errorf("gtm script lacks %s (from %s)", h, id)
-			}
-		}
-		for _, h := range v.Connect {
-			if !covered(h, gtm.Connect) {
-				t.Errorf("gtm connect lacks %s (from %s)", h, id)
-			}
-		}
+	want := []string{"https://www.googletagmanager.com"}
+	if !slices.Equal(gtm.Script, want) || !slices.Equal(gtm.Connect, want) || len(gtm.Style)+len(gtm.Font) != 0 {
+		t.Errorf("gtm hosts = script %v connect %v style %v font %v, want only %v", gtm.Script, gtm.Connect, gtm.Style, gtm.Font, want)
+	}
+}
+
+func TestTagManagerAloneHostsOneHost(t *testing.T) {
+	t.Parallel()
+	s := Settings{Vendors: map[string]VendorState{"gtm": {Enabled: true, ID: "GTM-ABC123"}}}
+	h := s.Hosts()
+	want := []string{"https://www.googletagmanager.com"}
+	if !slices.Equal(h.Script, want) || !slices.Equal(h.Connect, want) || len(h.Style)+len(h.Font) != 0 {
+		t.Errorf("hosts = %+v, want only %v", h, want)
 	}
 }
 
