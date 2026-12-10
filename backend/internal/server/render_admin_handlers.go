@@ -68,7 +68,7 @@ func (s *Server) newRenderAdminHandlers(engine themeRenderer) *renderAdminHandle
 			if err != nil {
 				return render.SiteView{}, nil, err
 			}
-			return site, s.formsForSections(ctx, sections), nil
+			return site, s.formsForSections(ctx, sections, nil), nil
 		},
 		baseURL:     s.publicBaseURL,
 		seoSettings: s.seoSettings,

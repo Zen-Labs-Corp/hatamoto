@@ -3,6 +3,8 @@ package server
 import (
 	"bytes"
 	"context"
+	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,7 +26,7 @@ func TestFormViewNewFieldProps(t *testing.T) {
 		{ID: "t", Type: "heading", Position: 6, Text: "Hi"},
 		{ID: "k", Type: "consent", Name: "k", Position: 7, Link: "/privacy"},
 	}}
-	v := formView(f)
+	v := formView(f, nil)
 	if len(v.Fields) != 7 || v.Fields[0].Name != "a" || v.Fields[1].Name != "b" {
 		t.Fatalf("order/len: %+v", v.Fields)
 	}
@@ -54,7 +56,7 @@ func TestFormViewConsentIsAlwaysRequired(t *testing.T) {
 		{ID: "k", Type: form.FieldTypeConsent, Name: "k", Label: "Terms", Required: false},
 		{ID: "n", Type: form.FieldTypeText, Name: "n", Label: "Name", Position: 1},
 	}}
-	v := formView(f)
+	v := formView(f, nil)
 	if !v.Fields[0].Required {
 		t.Error("a consent field stored with required=false renders as optional, but the server requires it")
 	}
@@ -96,7 +98,7 @@ func TestShortcodeFormRendersThroughBuiltForms(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := &render.PageView{BaseURL: "https://x.io", Path: "/", Doc: doc}
-	v.Forms = srv.formsForSections(context.Background(), formSections(nil, doc))
+	v.Forms = srv.formsForSections(context.Background(), formSections(nil, doc), nil)
 	var buf bytes.Buffer
 	if err := engine.RenderPage(&buf, v); err != nil {
 		t.Fatal(err)
@@ -109,12 +111,48 @@ func TestShortcodeFormRendersThroughBuiltForms(t *testing.T) {
 	// A paused form is not loaded, so the shortcode renders nothing.
 	srv2, repo := newTypesServer(t, &form.Form{Name: "Contact"})
 	repo.forms["t"].Status = form.StatusInactive
-	v.Forms = srv2.formsForSections(context.Background(), formSections(nil, doc))
+	v.Forms = srv2.formsForSections(context.Background(), formSections(nil, doc), nil)
 	buf.Reset()
 	if err := engine.RenderPage(&buf, v); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(buf.String(), "<form") || strings.Contains(buf.String(), "[form") {
 		t.Errorf("paused form leaked: %s", buf.String())
+	}
+}
+
+func TestFormViewPrefill(t *testing.T) {
+	t.Parallel()
+	f := &form.Form{Slug: "e", Name: "E", Fields: []form.FormField{
+		{ID: "d", Type: form.FieldTypeDate, Name: "d", Position: 1, Prefill: &form.PrefillSpec{Param: "date"}},
+		{ID: "s", Type: form.FieldTypeSelect, Name: "s", Position: 2, Prefill: &form.PrefillSpec{Param: "space"},
+			Options: []form.FieldOption{{Value: "garden", Label: "Garden"}}},
+		{ID: "p", Type: form.FieldTypeText, Name: "p", Position: 3, Prefill: &form.PrefillSpec{Param: "page"}},
+		{ID: "n", Type: form.FieldTypeText, Name: "n", Position: 4},
+	}}
+	vals := func(v render.FormView) []string {
+		var out []string
+		for _, fl := range v.Fields {
+			out = append(out, fl.Value)
+		}
+		return out
+	}
+	tests := []struct {
+		name string
+		q    url.Values
+		want []string
+	}{
+		{"good", url.Values{"date": {"2027-05-01"}, "space": {"garden"}}, []string{"2027-05-01", "garden", "", ""}},
+		{"refused values", url.Values{"date": {"2027-13-40"}, "space": {"moat"}}, []string{"", "", "", ""}},
+		{"reserved param", url.Values{"page": {"2"}}, []string{"", "", "", ""}},
+		{"nil", nil, []string{"", "", "", ""}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := vals(formView(f, tc.q)); !slices.Equal(got, tc.want) {
+				t.Errorf("values = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

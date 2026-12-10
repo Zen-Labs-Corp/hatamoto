@@ -315,7 +315,7 @@ func TestFormsForSectionsCaptchaWidget(t *testing.T) {
 		}}
 		srv := &Server{logger: logger, formService: form.NewService(repo, logger),
 			spam: &spam.Pipeline{Settings: fixedSettings{set}, SecretKey: key}}
-		return srv.formsForSections(context.Background(), sections)["contact"]
+		return srv.formsForSections(context.Background(), sections, nil)["contact"]
 	}
 	key := spam.SecretKey("test-secret")
 	sealed, err := spam.SealSecret(key, "provider-secret")

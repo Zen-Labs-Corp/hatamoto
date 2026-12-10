@@ -70,7 +70,7 @@ func (s *Server) buildPageView(ctx context.Context, r *http.Request, rr *routeRe
 	for _, slug := range shortcodeFormSlugs(v.Attrs) {
 		formSecs = append(formSecs, render.Section{Type: "contact_form", Content: map[string]any{"form_slug": slug}})
 	}
-	v.Forms = s.formsForSections(ctx, formSecs)
+	v.Forms = s.formsForSections(ctx, formSecs, v.Params)
 	v.EntityLinks = s.entityLinkTargets(ctx, v)
 	v.Uncacheable = new(bool)
 	s.fillComments(ctx, r, rr, v)
@@ -588,7 +588,7 @@ func (s *Server) navOf(ctx context.Context, m *menu.Menu, links *navLinks) ([]re
 // formsForSections loads the active form definition behind every
 // contact_form section (content.form_slug, legacy formSlug), keyed by slug. Unknown or inactive
 // forms are left out; the section renders its "unavailable" note.
-func (s *Server) formsForSections(ctx context.Context, sections []render.Section) map[string]render.FormView {
+func (s *Server) formsForSections(ctx context.Context, sections []render.Section, q url.Values) map[string]render.FormView {
 	var forms map[string]render.FormView
 	if s.formService == nil {
 		return nil
@@ -612,7 +612,7 @@ func (s *Server) formsForSections(ctx context.Context, sections []render.Section
 		if forms == nil {
 			forms = map[string]render.FormView{}
 		}
-		v := formView(f)
+		v := formView(f, q)
 		if f.Settings.EnableCaptcha {
 			if captcha == nil {
 				captcha = s.captchaWidgetFor(ctx)
@@ -655,7 +655,9 @@ func contactFormSlug(content map[string]any) string {
 	return slug
 }
 
-func formView(f *form.Form) render.FormView {
+// formView maps a form definition to its render view; q is the page's query
+// string (nil-safe) that fills fields carrying a prefill parameter.
+func formView(f *form.Form, q url.Values) render.FormView {
 	fields := append([]form.FormField(nil), f.Fields...)
 	sort.SliceStable(fields, func(i, j int) bool { return fields[i].Position < fields[j].Position })
 	v := render.FormView{
@@ -687,6 +689,12 @@ func formView(f *form.Form) render.FormView {
 			rf.Hidden = true
 			if fld.Hidden.Source == "static" {
 				rf.HiddenValue = fld.Hidden.Value
+			}
+		}
+		// Reserved names are skipped even for forms written outside the designer.
+		if p := fld.Prefill; p != nil && !form.ReservedParam(p.Param) {
+			if val, ok := form.PrefillValue(fld, q.Get(strings.TrimSpace(p.Param))); ok {
+				rf.Value = val
 			}
 		}
 		if l := fld.Logic; l != nil {
