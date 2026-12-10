@@ -274,7 +274,103 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Detect content type
+	info := media.ObjectInfo{Key: stat.Name(), Size: stat.Size(), ModTime: stat.ModTime(),
+		ETag: fmt.Sprintf(`"%x-%x"`, stat.Size(), stat.ModTime().UnixNano())}
+	s.serveOpened(w, r, file, info, servePolicy{})
+}
+
+// servePolicy changes how serveObject answers. The zero value is the public
+// /media behaviour.
+type servePolicy struct {
+	CacheControl string // "" keeps the public default
+	Download     bool   // a download, not an inline view
+	Filename     string // appended to Content-Disposition as filename*
+	NoIndex      bool   // X-Robots-Tag: noindex and Referrer-Policy: no-referrer
+}
+
+// apply sets the policy's headers. It runs after setMediaHeaders, and alone on
+// the 304 and HEAD answers, so the final value is the policy's on every path.
+// whole is false for a 304, which carries no disposition.
+func (p servePolicy) apply(w http.ResponseWriter, whole bool) {
+	h := w.Header()
+	if p.CacheControl != "" {
+		h.Set("Cache-Control", p.CacheControl)
+	}
+	if p.NoIndex {
+		h.Set("X-Robots-Tag", "noindex")
+		h.Set("Referrer-Policy", "no-referrer")
+	}
+	if !whole || (p.CacheControl == "" && !p.Download && p.Filename == "") {
+		return
+	}
+	// A type outside the allowlist was forced to attachment by
+	// setMediaHeaders: neither Download=false nor a filename undoes that.
+	disp := "inline"
+	if p.Download || strings.HasPrefix(h.Get("Content-Disposition"), "attachment") {
+		disp = "attachment"
+	}
+	if p.Filename != "" {
+		disp += "; filename*=UTF-8''" + encodeRFC5987(p.Filename)
+	}
+	h.Set("Content-Disposition", disp)
+}
+
+// encodeRFC5987 percent-encodes everything but the attr-char set.
+func encodeRFC5987(s string) string {
+	const attr = "!#$&+-.^_`|~"
+	var b strings.Builder
+	for _, c := range []byte(s) {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte(attr, c) >= 0 {
+			b.WriteByte(c)
+		} else {
+			fmt.Fprintf(&b, "%%%02X", c)
+		}
+	}
+	return b.String()
+}
+
+// rangedStore is a store that answers lookups and ranged reads (object storage).
+type rangedStore interface {
+	media.Stater
+	media.RangeGetter
+}
+
+// serviceObjects is the public media store as a rangedStore.
+type serviceObjects struct{ svc *media.Service }
+
+func (o serviceObjects) Stat(ctx context.Context, key string) (media.ObjectInfo, error) {
+	return o.svc.StatObject(ctx, key)
+}
+
+func (o serviceObjects) GetRange(ctx context.Context, key, byteRange string) (media.ObjectInfo, media.ByteRange, io.ReadCloser, error) {
+	return o.svc.GetObjectRange(ctx, key, byteRange)
+}
+
+// serveObject serves key from store under policy p. A store with ranged reads
+// (object storage) streams from the bucket; any other is opened for random
+// access and served by http.ServeContent.
+func (s *Server) serveObject(w http.ResponseWriter, r *http.Request, store media.BlobStore, key string, p servePolicy) {
+	if rs, ok := store.(rangedStore); ok {
+		s.serveRanged(w, r, rs, key, p)
+		return
+	}
+	op, ok := store.(media.Opener)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, "failed to access file")
+		return
+	}
+	info, f, err := op.Open(r.Context(), key)
+	if err != nil {
+		mediaStoreFailure(w, err)
+		return
+	}
+	defer f.Close()
+	s.serveOpened(w, r, f, info, p)
+}
+
+// serveOpened sends a file opened for random access: the type is sniffed from
+// its first bytes.
+func (s *Server) serveOpened(w http.ResponseWriter, r *http.Request, file io.ReadSeeker, info media.ObjectInfo, p servePolicy) {
 	buffer := make([]byte, media.SniffLen)
 	n, _ := file.Read(buffer)
 	contentType := media.SniffContentType(buffer[:n])
@@ -283,10 +379,11 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setMediaHeaders(w, contentType, fmt.Sprintf(`"%x-%x"`, stat.Size(), stat.ModTime().UnixNano()), stat.Size())
+	setMediaHeaders(w, contentType, info.ETag, info.Size)
+	p.apply(w, true)
 
 	// Serve file
-	http.ServeContent(w, r, stat.Name(), stat.ModTime(), file)
+	http.ServeContent(w, r, filepath.Base(info.Key), info.ModTime, file)
 }
 
 // setMediaHeaders sets the response headers every served media file gets.
@@ -355,6 +452,12 @@ func (i *idleReader) Read(p []byte) (int, error) {
 //     a failed If-Range is answered 200 with the whole object, which RFC 9110
 //     allows.
 func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel string) {
+	s.serveRanged(w, r, serviceObjects{s.mediaService}, rel, servePolicy{})
+}
+
+// serveRanged is serveStoredObject for any store with ranged reads, under
+// policy p.
+func (s *Server) serveRanged(w http.ResponseWriter, r *http.Request, src rangedStore, rel string, p servePolicy) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	timer := time.AfterFunc(mediaStoreTimeout, cancel)
@@ -362,7 +465,7 @@ func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel s
 
 	// The validator comes from a cheap lookup, so a browser that already has
 	// the bytes never makes the server fetch them.
-	info, err := s.mediaService.StatObject(ctx, rel)
+	info, err := src.Stat(ctx, rel)
 	if err != nil {
 		mediaStoreFailure(w, err)
 		return
@@ -370,6 +473,7 @@ func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel s
 	if info.ETag != "" && ifNoneMatchHits(r, info.ETag) {
 		w.Header().Set("Cache-Control", "public, max-age=86400, must-revalidate")
 		w.Header().Set("ETag", info.ETag)
+		p.apply(w, false)
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
@@ -381,6 +485,7 @@ func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel s
 	if r.Method == http.MethodHead {
 		setMediaHeaders(w, media.MIMEForExtension(filepath.Ext(name)), info.ETag, info.Size)
 		w.Header().Set("Accept-Ranges", "bytes")
+		p.apply(w, true)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
@@ -388,7 +493,7 @@ func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel s
 	byteRange := singleByteRange(r, info)
 	// Size, validator and range come from the response that carries the bytes,
 	// not from the lookup: the object may have been replaced in between.
-	got, rg, body, err := s.mediaService.GetObjectRange(ctx, rel, byteRange)
+	got, rg, body, err := src.GetRange(ctx, rel, byteRange)
 	if errors.Is(err, media.ErrRangeNotSatisfiable) {
 		w.Header().Set("Content-Range", fmt.Sprintf("bytes */%d", info.Size))
 		writeError(w, http.StatusRequestedRangeNotSatisfiable, "range not satisfiable")
@@ -404,7 +509,7 @@ func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel s
 	// older version of the object must never be sent under a newer validator.
 	refetchWhole := func() error {
 		body.Close()
-		got, rg, body, err = s.mediaService.GetObjectRange(ctx, rel, "")
+		got, rg, body, err = src.GetRange(ctx, rel, "")
 		if err != nil {
 			body = io.NopCloser(strings.NewReader(""))
 		}
@@ -439,7 +544,7 @@ func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel s
 		}
 		headCtx, headCancel := context.WithTimeout(ctx, mediaStoreTimeout)
 		defer headCancel()
-		hinfo, _, hb, err := s.mediaService.GetObjectRange(headCtx, rel, fmt.Sprintf("bytes=0-%d", media.SniffLen-1))
+		hinfo, _, hb, err := src.GetRange(headCtx, rel, fmt.Sprintf("bytes=0-%d", media.SniffLen-1))
 		if err != nil {
 			mediaStoreFailure(w, err)
 			return
@@ -469,6 +574,7 @@ func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel s
 		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", rg.Start, rg.End, got.Size))
 	}
 	setMediaHeaders(w, media.SniffContentType(head), got.ETag, length)
+	p.apply(w, true)
 	w.Header().Set("Accept-Ranges", "bytes")
 	if rg.Partial {
 		w.WriteHeader(http.StatusPartialContent)
