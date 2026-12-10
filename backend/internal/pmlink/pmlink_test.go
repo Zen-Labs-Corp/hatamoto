@@ -115,7 +115,11 @@ func TestValidFilename(t *testing.T) {
 		"a\x7fb":                 false,
 		`a"b`:                    false,
 		"a\xffb":                 false,
+		"a\u202egpj.exe":         false, // bidi override
+		"a\u2067b":               false, // bidi isolate
+		"a\u200eb":               false, // left-to-right mark
 		"my photo (2).jpg":       true,
+		"a\u200db\u200cc":        true, // joiners stay valid
 	} {
 		if got := ValidFilename(name); got != want {
 			t.Errorf("ValidFilename(%q) = %v, want %v", name, got, want)

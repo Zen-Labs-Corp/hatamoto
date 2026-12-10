@@ -13,16 +13,30 @@ import (
 // it replaces the public value setMediaHeaders sets.
 const privateMediaCacheControl = "private, no-store"
 
+// setPrivateMediaHeaders is what every /-/pm/ answer carries, refusals too.
+func setPrivateMediaHeaders(h http.Header) {
+	h.Set("Cache-Control", privateMediaCacheControl)
+	h.Set("X-Robots-Tag", "noindex")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Content-Type-Options", "nosniff")
+}
+
+// withPrivateMediaHeaders sets them before next runs, so an answer that comes
+// from a wrapper around the handler (the rate limiter's 429) has them too.
+func withPrivateMediaHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		setPrivateMediaHeaders(w.Header())
+		next.ServeHTTP(w, r)
+	})
+}
+
 // handlePrivateMediaLink serves one file of a private folder to the holder of
 // a link a plugin minted. The token is the credential, so every answer is
 // uncacheable and carries no referrer, and every refusal is the same plain
 // 404: an expired, tampered or unknown token, a public row and a missing
 // file look alike. Nothing here logs the token or the file name.
 func (s *Server) handlePrivateMediaLink(w http.ResponseWriter, r *http.Request) {
-	h := w.Header()
-	h.Set("Cache-Control", privateMediaCacheControl)
-	h.Set("X-Robots-Tag", "noindex")
-	h.Set("Referrer-Policy", "no-referrer")
+	setPrivateMediaHeaders(w.Header())
 
 	if s.pmSigner == nil || s.mediaService == nil {
 		http.NotFound(w, r)

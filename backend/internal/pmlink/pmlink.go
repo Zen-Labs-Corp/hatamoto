@@ -76,8 +76,15 @@ func ValidFilename(name string) bool {
 		return false
 	}
 	return !strings.ContainsFunc(name, func(r rune) bool {
-		return r == '/' || r == '\\' || r == '"' || unicode.IsControl(r)
+		return r == '/' || r == '\\' || r == '"' || unicode.IsControl(r) || isBidiControl(r)
 	})
+}
+
+// isBidiControl reports the invisible direction marks, embeddings, overrides
+// and isolates that can make a file name read as another extension. Other
+// format characters (the joiners of emoji and of some scripts) stay valid.
+func isBidiControl(r rune) bool {
+	return r == '\u200e' || r == '\u200f' || (r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069')
 }
 
 // Signer signs and verifies link tokens. A nil Signer signs nothing and

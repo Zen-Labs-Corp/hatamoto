@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/media"
+	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/s3/s3test"
 )
@@ -189,7 +190,7 @@ func TestPrivateMediaLink(t *testing.T) {
 	h := rec.Header()
 	for k, v := range map[string]string{
 		"Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
-		"Content-Type": "image/png", "Content-Disposition": "inline; filename*=UTF-8''my%20photo.png",
+		"X-Content-Type-Options": "nosniff", "Content-Type": "image/png", "Content-Disposition": "inline; filename*=UTF-8''my%20photo.png",
 	} {
 		if h.Get(k) != v {
 			t.Errorf("%s = %q, want %q", k, h.Get(k), v)
@@ -282,5 +283,26 @@ func TestPrivateMediaLinkWithoutSecret(t *testing.T) {
 	s.handlePrivateMediaLink(rec, req)
 	if rec.Code != 404 {
 		t.Errorf("code = %d", rec.Code)
+	}
+}
+
+// The rate limiter's 429 comes from outside the handler and still carries the
+// private headers.
+func TestPrivateMediaRateLimitedAnswerIsPrivate(t *testing.T) {
+	h := withPrivateMediaHeaders(middleware.NewRateLimiter(0.001, 1).Middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})))
+	var rec *httptest.ResponseRecorder
+	for i := 0; i < 2; i++ {
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/-/pm/x", nil))
+	}
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("second request = %d, want 429", rec.Code)
+	}
+	for k, v := range map[string]string{
+		"Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+	} {
+		if rec.Header().Get(k) != v {
+			t.Errorf("%s = %q, want %q", k, rec.Header().Get(k), v)
+		}
 	}
 }

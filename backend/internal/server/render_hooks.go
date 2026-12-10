@@ -275,7 +275,7 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 		// Per client, like the other bearer links, but wide enough for a
 		// gallery of a few hundred thumbnails. Not in capture, never page-cached.
 		privateMediaLimiter := middleware.NewRateLimiter(50, 500)
-		r.HandleFunc("GET "+pmlink.Prefix+"{token}", privateMediaLimiter.Middleware(http.HandlerFunc(rt.privateMedia)).ServeHTTP)
+		r.HandleFunc("GET "+pmlink.Prefix+"{token}", withPrivateMediaHeaders(privateMediaLimiter.Middleware(http.HandlerFunc(rt.privateMedia))).ServeHTTP)
 	}
 
 	if rt.commentConfirm != nil {
