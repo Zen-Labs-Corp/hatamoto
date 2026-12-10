@@ -145,6 +145,9 @@ func apache(in Input, rules []rule) string {
 	// first. mod_proxy would ignore nocanon on it (AH01136) and the [P] rules would pass
 	// the raw segments on. The leading / is required so an absolute-form request cannot
 	// skip the scheme and host. With MergeSlashes Off a doubled slash would loop: keep the default.
+	// REDIRECT_STATUS is set on an ErrorDocument pass (the request line is still the
+	// raw one): the 404 of //_redirects must stay a 404, not become a redirect to /404.html.
+	w("\tRewriteCond %%{ENV:REDIRECT_STATUS} ^$")
 	w("\tRewriteCond %%{THE_REQUEST} \"^\\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\\s]*)*/(?:/|(?:\\.|%%2[eE]){1,2}[/?\\s])\"")
 	w("\tRewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]")
 	exact, wild := apacheRedirects(rules)
