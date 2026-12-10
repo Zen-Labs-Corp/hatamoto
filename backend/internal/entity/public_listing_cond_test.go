@@ -15,8 +15,8 @@ func TestCondSQL(t *testing.T) {
 	}{
 		{"invalid key", AttrCond{Key: "a'; DROP TABLE x; --", Op: CondEq, Text: "x"}, "", nil},
 		{"unknown op", AttrCond{Key: "k", Op: 0}, "", nil},
-		{"eq", AttrCond{Key: "status", Op: CondEq, Text: "open"}, "(e.attributes @> $1::jsonb)", []any{`{"status":"open"}`}},
-		{"ne", AttrCond{Key: "status", Op: CondNe, Text: "open"}, "(e.attributes ? $1::text AND NOT (e.attributes @> $2::jsonb))", []any{"status", `{"status":"open"}`}},
+		{"eq", AttrCond{Key: "status", Op: CondEq, Text: "open"}, "(e.attributes @> $1::jsonb OR e.attributes @> $2::jsonb)", []any{`{"status":"open"}`, `{"status":["open"]}`}},
+		{"ne", AttrCond{Key: "status", Op: CondNe, Text: "open"}, "(e.attributes ? $1::text AND NOT (e.attributes @> $2::jsonb OR e.attributes @> $3::jsonb))", []any{"status", `{"status":"open"}`, `{"status":["open"]}`}},
 		{"lt", AttrCond{Key: "n", Op: CondLt, Num: 5}, "END < $2::numeric", []any{"n", 5.0}},
 		{"lte", AttrCond{Key: "n", Op: CondLe, Num: 5}, "END <= $2::numeric", []any{"n", 5.0}},
 		{"gt", AttrCond{Key: "n", Op: CondGt, Num: 5}, "END > $2::numeric", []any{"n", 5.0}},

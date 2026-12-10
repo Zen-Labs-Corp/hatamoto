@@ -69,7 +69,8 @@ func dataFuncs(ds DataSource) template.FuncMap {
 		// query (dict "schema" "blog" "attr" "series_slug" "eq" "x" "author" "jo"
 		// "term" "category:news" "order" "-published_at" "limit" 12 "page" 2):
 		// "range_attr" with "range_min" (inclusive) and/or "range_max" (exclusive)
-		// keeps entities whose numeric attribute lies in that range.
+		// keeps entities whose numeric attribute lies in that range. An array
+		// attribute matches "eq" when it contains the value.
 		// A page of published entities of any schema with Items, Total, Page,
 		// Pages and Limit. Only "schema" is required.
 		"query": func(args map[string]any) QueryResult { return query(ds, args) },

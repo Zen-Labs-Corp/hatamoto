@@ -460,8 +460,9 @@ type QuerySpec struct {
 	// Schema is the schema slug (aliases are included by the implementation).
 	Schema string
 	// Attr and Eq filter on attributes[Attr] == Eq; Attr alone requires the
-	// attribute to exist. EqSet says Eq was given (an empty Eq then matches
-	// the empty string, not "exists").
+	// attribute to exist (an array attribute matches when it contains Eq).
+	// EqSet says Eq was given (an empty Eq then matches the empty string, not
+	// "exists").
 	Attr, Eq string
 	EqSet    bool
 	// RangeAttr with RangeMin (inclusive) and/or RangeMax (exclusive) keeps

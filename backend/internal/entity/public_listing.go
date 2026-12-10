@@ -40,7 +40,7 @@ type ListFilter struct {
 	// is how noindex types stay out of site search results and their paging.
 	ExcludeSchemaSlugs []string
 	// Attr restricts to entities whose attribute Attr equals AttrEq (a string,
-	// or the number/boolean AttrEq spells), or that have the attribute at all
+	// or the number/boolean AttrEq spells, or an array containing that value), or that have the attribute at all
 	// when AttrEq is empty and AttrEqSet is false. With AttrEqSet an empty
 	// AttrEq matches the empty string only. The match is a JSONB containment test (@>), served
 	// by the GIN index on attributes. An invalid key matches nothing.
@@ -54,7 +54,7 @@ type ListFilter struct {
 	RangeMin, RangeMax *float64
 	// Conds are ANDed with every other field; an invalid key or a value of the
 	// wrong kind matches nothing, and an entity lacking the attribute never
-	// matches (CondNe included).
+	// matches (CondNe included); CondNe also excludes an array holding the value.
 	Conds []AttrCond
 	// IncludeScheduled adds scheduled entities (published_at is their date) to
 	// the published ones. Drafts and archived entities never appear.
@@ -213,7 +213,10 @@ func (c AttrCond) sql(arg func(any) string) string {
 	return "FALSE"
 }
 
-// attrContains are the JSONB documents an attribute equal to v matches.
+// attrContains are the JSONB documents an attribute equal to v matches: the
+// scalar spellings of v, then each one wrapped in a one-element array, so an
+// array attribute (a checkbox list) matches when it contains v (@> is element
+// containment).
 func attrContains(key, v string) []string {
 	forms := []any{v}
 	// NaN and Inf parse but are not JSON numbers: they stay plain strings.
@@ -223,9 +226,14 @@ func attrContains(key, v string) []string {
 	if v == "true" || v == "false" {
 		forms = append(forms, v == "true")
 	}
-	out := make([]string, 0, len(forms))
+	out := make([]string, 0, 2*len(forms))
 	for _, f := range forms {
 		if b, err := jsonx.Marshal(map[string]any{key: f}); err == nil {
+			out = append(out, string(b))
+		}
+	}
+	for _, f := range forms {
+		if b, err := jsonx.Marshal(map[string]any{key: []any{f}}); err == nil {
 			out = append(out, string(b))
 		}
 	}
