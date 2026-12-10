@@ -58,7 +58,7 @@ fb_proxy_selfsigned() {
   install -d -m 0700 "$pxs_base/$pxs_ver"
   openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 -subj "/CN=$pxs_cn" \
     -addext "subjectAltName=DNS:$pxs_cn" -keyout "$pxs_base/$pxs_ver/privkey.pem" -out "$pxs_base/$pxs_ver/fullchain.pem" >/dev/null 2>&1 ||
-    { rm -rf "$pxs_base/$pxs_ver"; die "cannot create a self-signed certificate for $pxs_cn"; }
+    { rm -rf "${pxs_base:?}/${pxs_ver:?}"; die "cannot create a self-signed certificate for $pxs_cn"; }
   chmod 0600 "$pxs_base/$pxs_ver/privkey.pem"
   chmod 0644 "$pxs_base/$pxs_ver/fullchain.pem"
   if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
