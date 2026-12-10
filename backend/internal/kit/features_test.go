@@ -6,7 +6,7 @@ import (
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "plugin.entity-write"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "plugin.entity-write", "schema.feed"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
 	}
@@ -52,6 +52,15 @@ func TestFeaturesReportPluginEntityWrite(t *testing.T) {
 		t.Fatalf("Features = %v", Features())
 	}
 	if got := Missing([]string{"plugin.entity-write"}); len(got) != 0 {
+		t.Fatalf("Missing = %v", got)
+	}
+}
+
+func TestFeaturesReportSchemaFeed(t *testing.T) {
+	if !slices.Contains(Features(), "schema.feed") {
+		t.Fatalf("Features = %v", Features())
+	}
+	if got := Missing([]string{"schema.feed"}); len(got) != 0 {
 		t.Fatalf("Missing = %v", got)
 	}
 }
