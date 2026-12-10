@@ -54,10 +54,10 @@ git clone https://github.com/Zen-Labs-Corp/hatamoto.git && cd hatamoto
 docker compose up
 ```
 
-`docker-compose.yml` runs the signed release image `ghcr.io/zen-labs-corp/hatamoto:v1.4.6`:
+`docker-compose.yml` runs the signed release image `ghcr.io/zen-labs-corp/hatamoto:v1.5.2`:
 
 ```yaml
-    image: ghcr.io/zen-labs-corp/hatamoto:v1.4.6
+    image: ghcr.io/zen-labs-corp/hatamoto:v1.5.2
 ```
 
 Replace the tag with the [latest release](https://github.com/Zen-Labs-Corp/hatamoto/releases/latest). Check its

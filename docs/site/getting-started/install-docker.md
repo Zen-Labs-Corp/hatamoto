@@ -17,7 +17,7 @@ In this guide you write one compose file and start Hatamoto and its database wit
 
 ### Create the compose file
 
-1. Find the newest release. Open [github.com/Zen-Labs-Corp/hatamoto/releases/latest](https://github.com/Zen-Labs-Corp/hatamoto/releases/latest) and note its tag, such as `v1.5.1`. Use the tag as it is written there, with the leading `v`.
+1. Find the newest release. Open [github.com/Zen-Labs-Corp/hatamoto/releases/latest](https://github.com/Zen-Labs-Corp/hatamoto/releases/latest) and note its tag, such as `v1.5.2`. Use the tag as it is written there, with the leading `v`.
 
    The image is published after the release, so if Docker later says the tag was not found, use the release before it.
 
@@ -28,7 +28,7 @@ In this guide you write one compose file and start Hatamoto and its database wit
    cd hatamoto-demo
    ```
 
-3. Create a file named `docker-compose.yml`. A **compose file** tells Docker which containers to start together: here, the Postgres database (`db`) and Hatamoto (`hatamoto`). **Postgres** is the database Hatamoto stores everything in. The `volumes` lines create **Docker volumes**, storage that survives when a container is replaced, so your data is kept. Replace `v1.5.1` with the tag you found:
+3. Create a file named `docker-compose.yml`. A **compose file** tells Docker which containers to start together: here, the Postgres database (`db`) and Hatamoto (`hatamoto`). **Postgres** is the database Hatamoto stores everything in. The `volumes` lines create **Docker volumes**, storage that survives when a container is replaced, so your data is kept. Replace `v1.5.2` with the tag you found:
 
    ```yaml
    services:
@@ -47,7 +47,7 @@ In this guide you write one compose file and start Hatamoto and its database wit
          retries: 10
 
      hatamoto:
-       image: ghcr.io/zen-labs-corp/hatamoto:v1.5.1
+       image: ghcr.io/zen-labs-corp/hatamoto:v1.5.2
        depends_on:
          db:
            condition: service_healthy
@@ -74,7 +74,7 @@ In this guide you write one compose file and start Hatamoto and its database wit
      data:
    ```
 
-   Use a version such as `v1.5.1` rather than `latest`. The tag sets the release the container starts from. With the default `HATAMOTO_UPDATES`, the server still installs new patch and minor releases itself into the `data` volume. To hold one version, also set `HATAMOTO_UPDATES` to `notify` or `off`: see [Pin or turn off updates](../updates/pin-or-turn-off-updates.md). The image carries `pg_dump` 16 for the backup before an update, so keep `postgres:16`.
+   Use a version such as `v1.5.2` rather than `latest`. The tag sets the release the container starts from. With the default `HATAMOTO_UPDATES`, the server still installs new patch and minor releases itself into the `data` volume. To hold one version, also set `HATAMOTO_UPDATES` to `notify` or `off`: see [Pin or turn off updates](../updates/pin-or-turn-off-updates.md). The image carries `pg_dump` 16 for the backup before an update, so keep `postgres:16`.
 
    The database publishes no port on your computer, so a Postgres you already run there does not get in the way. Only Hatamoto reaches it, inside Docker; to open it yourself, run `docker compose exec db psql -U hatamoto`. `restart` brings Hatamoto back if it stops, and the 45 second grace period lets it shut down cleanly. Keep the `secrets` volume: it holds the server secret, which must stay the same across restarts.
 
@@ -128,11 +128,13 @@ In this guide you write one compose file and start Hatamoto and its database wit
 
 ## Check it worked
 
-Open `http://localhost:8090/` in a browser to see the starter home page, and open the setup address from the log line to reach the setup wizard. Continue with [First run](first-run.md).
+1. `docker compose ps` shows the `hatamoto` container as `healthy` within about a minute of starting.
+
+2. `docker compose logs hatamoto | grep -i setup` shows a line with `msg="Setup: open ..."` and your setup address, as in step 2 of Start Hatamoto.
+
+3. Open `http://localhost:8090/` in a browser to see the starter home page, and open the setup address from that line to reach the setup wizard. Continue with [First run](first-run.md).
 
 Open the admin on the computer that runs Docker, through `localhost`. From another device on your network, for example at `http://192.168.1.20:8090`, the public pages load but every admin page, the setup wizard included, answers with the site's not-found page. Browsers send the headers the admin checks only over HTTPS or to `localhost`. To use the admin from another device, serve it over HTTPS, as in [Without a domain](../operate/reverse-proxy-tls.md#without-a-domain).
-
-`docker compose ps` shows the `hatamoto` container as `healthy` within about a minute of starting.
 
 If `docker compose up` says `manifest unknown` or `not found` for the image, the tag does not exist: check that it matches a release exactly and starts with `v`.
 

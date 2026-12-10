@@ -12,7 +12,7 @@ services:
     name: hatamoto
     runtime: image
     image:
-      url: ghcr.io/zen-labs-corp/hatamoto:v1.4.6
+      url: ghcr.io/zen-labs-corp/hatamoto:v1.5.2
     plan: starter
     numInstances: 1
     healthCheckPath: /health

@@ -75,8 +75,7 @@ func TestBuildMenuGroups(t *testing.T) {
 		{"a#reference", "a", "Reference", "custom", ""},
 		{"a/ref", "a#reference", "", "entity", "idr"},
 		{"b", "", "B", "entity", "idb"},
-		{"b#reference", "b", "Reference", "custom", ""},
-		{"b/r2", "b#reference", "", "entity", "idr2"},
+		{"b/r2", "b", "", "entity", "idr2"},
 		{"c", "", "C", "entity", "idc"},
 	}
 	if !reflect.DeepEqual(rows, want) {
@@ -107,6 +106,77 @@ func TestBuildMenuFourGroups(t *testing.T) {
 	}
 	if want := []string{"Tutorials", "Guides", "Concepts", "Reference"}; !reflect.DeepEqual(labels, want) {
 		t.Fatalf("group labels %v, want %v", labels, want)
+	}
+}
+
+func TestBuildMenuSingleGroupFlattened(t *testing.T) {
+	t.Parallel()
+	sections := []SectionSpec{
+		{Slug: "concepts", Title: "Concepts", Concepts: []PageRef{{Slug: "how-hatamoto-works"}}},
+		{Slug: "coming-from", Title: "Coming from", Concepts: []PageRef{{Slug: "wordpress"}}},
+	}
+	ids := map[string]string{"concepts": "i1", "concepts/how-hatamoto-works": "i2", "coming-from": "i3", "coming-from/wordpress": "i4"}
+	got := BuildMenu(sections, nil, ids)
+	type row struct{ Key, Parent string }
+	var rows []row
+	for _, it := range got {
+		rows = append(rows, row{it.Key, it.ParentKey})
+		if it.LinkType == "custom" || strings.Contains(it.Key, "#") {
+			t.Errorf("group item %q left in a one-group section", it.Key)
+		}
+	}
+	want := []row{
+		{"concepts", ""}, {"concepts/how-hatamoto-works", "concepts"},
+		{"coming-from", ""}, {"coming-from/wordpress", "coming-from"},
+	}
+	if !reflect.DeepEqual(rows, want) {
+		t.Fatalf("got %+v\nwant %+v", rows, want)
+	}
+}
+
+func TestBuildMenuTwoGroupsKeepLabels(t *testing.T) {
+	t.Parallel()
+	sections := []SectionSpec{{
+		Slug: "start-here", Title: "Start here",
+		Tutorials: []PageRef{{Slug: "quickstart"}, {Slug: "build-your-first-site"}},
+		Concepts:  []PageRef{{Slug: "x"}},
+	}}
+	ids := map[string]string{"start-here": "i", "start-here/quickstart": "1", "start-here/build-your-first-site": "2", "start-here/x": "3"}
+	var labels []string
+	for _, it := range BuildMenu(sections, nil, ids) {
+		if it.LinkType == "custom" {
+			labels = append(labels, it.Label)
+		}
+	}
+	if want := []string{"Tutorials", "Concepts"}; !reflect.DeepEqual(labels, want) {
+		t.Fatalf("group labels %v, want %v", labels, want)
+	}
+}
+
+func TestBuildMenuCountsGroupsByID(t *testing.T) {
+	t.Parallel()
+	sections := []SectionSpec{{
+		Slug: "s", Title: "S", Guides: []PageRef{{Slug: "g"}}, Reference: []PageRef{{Slug: "r"}},
+	}}
+	got := BuildMenu(sections, nil, map[string]string{"s": "i", "s/g": "1"})
+	if len(got) != 2 || got[1].Key != "s/g" || got[1].ParentKey != "s" {
+		t.Fatalf("got %+v, want the section and g directly under it", got)
+	}
+}
+
+func TestMenuMatchesFlattened(t *testing.T) {
+	t.Parallel()
+	secs := []SectionSpec{{Slug: "c", Title: "C", Concepts: []PageRef{{Slug: "p", Title: "P"}}}}
+	want := BuildMenu(secs, nil, map[string]string{"c": "idc", "c/p": "idp"})
+	flat := []*MenuNode{{Label: "C", LinkType: "entity", EntityID: "idc", Children: []*MenuNode{{Label: "P", LinkType: "entity", EntityID: "idp"}}}}
+	if !MenuMatches(flat, want) {
+		t.Fatal("flattened menu must match")
+	}
+	old := []*MenuNode{{Label: "C", LinkType: "entity", EntityID: "idc", Children: []*MenuNode{
+		{Label: "Concepts", LinkType: "custom", Children: []*MenuNode{{Label: "P", LinkType: "entity", EntityID: "idp"}}},
+	}}}
+	if MenuMatches(old, want) {
+		t.Fatal("a menu with the old group node must not match")
 	}
 }
 

@@ -199,8 +199,10 @@ moved). The tool never deletes or unpublishes them; do that in the admin. `--app
    entity that is not published,
 3. replaces the whole `sidebar` menu so it only links pages that exist. Each
    section holds its pages under label-only items Tutorials, Guides, Concepts
-   and Reference, in that order (no link; an empty group is left out). The menu is read first and left alone when
-   it already holds exactly the items that would be written,
+   and Reference, in that order (no link; an empty group is left out). A
+   section with only one group, such as Concepts, holds its pages directly,
+   with no group label. The menu is read first and left alone when it
+   already holds exactly the items that would be written,
 4. creates the redirects of the `moved` map (below), last.
 
 Each entity stores a hash (`source_hash`) of its source file, its source path

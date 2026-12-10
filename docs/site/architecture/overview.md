@@ -63,7 +63,7 @@ The commands below assume the systemd layout: the program at `/opt/hatamoto/bin/
    GET /media/{rest...}	hatamoto.dev/core/internal/server.(*Server).handleServeMedia-fm
    ```
 
-   The full list has about 500 lines: `/api/v1/...` for the JSON API, `<admin>/...` for the admin, `/mcp` for AI tools, `/p/{plugin}/...` for plugins, and `GET /{rest...}` at the end, which serves every public page.
+   The full list has more than 800 lines: `/api/v1/...` for the JSON API, `<admin>/...` for the admin, `/mcp` for AI tools, `/p/{plugin}/...` for plugins, and `GET /{rest...}` at the end, which serves every public page.
 
 5. Ask the server whether it is up, and whether it can reach the database. It listens on `API_PORT`, 8090 unless you changed it:
 

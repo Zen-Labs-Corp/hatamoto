@@ -102,4 +102,60 @@ rc=0; bash "$S" v1.4.6 "$F" "$R" "$T/missing.yaml" >/dev/null 2>&1 || rc=$?
 mkspecs; sed -i 's/repository: hatamoto/repository: other/' "$T/.do/deploy.template.yaml"; cp "$T/.do/deploy.template.yaml" "$T/do.orig"
 rc=0; bash "$S" v1.4.6 "$F" "$R" >/dev/null 2>&1 || rc=$?
 [[ $rc == 1 ]] || fail "foreign DO image: exit $rc, want 1"; unchanged "foreign DO image"
+# docs pages next to the compose file (docs/site/...) are bumped with it, prose included.
+mkdocs() {
+  mkspecs; mkdir -p "$T/docs/site/start-here" "$T/docs/site/getting-started"
+  for d in start-here/quickstart.md getting-started/install-docker.md; do
+    cat >"$T/docs/site/$d" <<'Y'
+Pull the image, such as `v1.0.0`.
+
+       image: ghcr.io/zen-labs-corp/hatamoto:v1.0.0
+       db: postgres:16
+
+Compose v2 runs it. A later tag like v1.0.10 stays.
+Y
+  done
+  Q=$T/docs/site/start-here/quickstart.md; D=$T/docs/site/getting-started/install-docker.md
+  cp "$Q" "$T/q.orig"; cp "$D" "$T/d.orig"
+  cp "$F" "$T/orig"; cp "$R" "$T/rorig"
+}
+docs_unchanged() { # label: nothing was written anywhere
+  unchanged "$1"
+  cmp -s "$T/q.orig" "$Q" && cmp -s "$T/d.orig" "$D" || fail "$1: a docs file changed"
+}
+mkdocs
+bash "$S" v1.4.6 "$F" "$R" >/dev/null || fail "bump with docs failed"
+for p in "$Q" "$D"; do
+  ! grep -q 'v1\.0\.0' "$p" || fail "$p: old tag left"
+  grep -q 'v1\.0\.10' "$p" && grep -q 'postgres:16' "$p" && grep -q 'Compose v2' "$p" || fail "$p: decoy changed"
+  [[ $(grep -o 'v1\.4\.6' "$p" | wc -l) == 2 ]] || fail "$p: want 2 new tags"
+done
+cp "$Q" "$T/q.once"; cp "$D" "$T/d.once"
+out=$(bash "$S" v1.4.6 "$F" "$R")
+[[ $out == "all files already on v1.4.6" ]] || fail "second run with docs: $out"
+# a stale docs page alone makes the run a bump again
+cp "$T/q.orig" "$Q"
+out=$(bash "$S" v1.4.6 "$F" "$R")
+[[ $out != "all files already on v1.4.6" ]] && cmp -s "$T/q.once" "$Q" || fail "stale quickstart not rewritten"
+# adjacent old tags (one space, one comma apart) are all rewritten
+mkdocs; echo 'a v1.0.0 v1.0.0 v1.0.0, v1.0.0,v1.0.0 x v1.0.10' >>"$Q"
+bash "$S" v1.4.6 "$F" "$R" >/dev/null || fail "bump with adjacent tags failed"
+! grep -q 'v1\.0\.0' "$Q" || fail "adjacent old tag left"
+grep -qxF 'a v1.4.6 v1.4.6 v1.4.6, v1.4.6,v1.4.6 x v1.0.10' "$Q" || fail "adjacent tags wrong"
+# a docs page without a pin
+mkdocs; grep -v 'hatamoto:v1' "$T/q.orig" >"$Q"; cp "$Q" "$T/q.orig"
+rc=0; bash "$S" v1.4.6 "$F" "$R" >/dev/null 2>&1 || rc=$?
+[[ $rc == 1 ]] || fail "docs without a pin: exit $rc, want 1"; docs_unchanged "docs without a pin"
+# two different tags in one docs page
+mkdocs; echo '       image: ghcr.io/zen-labs-corp/hatamoto:v1.1.0' >>"$D"; cp "$D" "$T/d.orig"
+rc=0; bash "$S" v1.4.6 "$F" "$R" >/dev/null 2>&1 || rc=$?
+[[ $rc == 1 ]] || fail "two docs tags: exit $rc, want 1"; docs_unchanged "two docs tags"
+# explicit paths in another directory, and a missing explicit path
+mkdocs; mkdir "$T/other2"; mv "$Q" "$T/other2/q.md"; mv "$D" "$T/other2/d.md"
+bash "$S" v1.4.6 "$F" "$R" "" "" "$T/other2/q.md" "$T/other2/d.md" >/dev/null || fail "explicit 7-arg bump failed"
+grep -q 'hatamoto:v1.4.6' "$T/other2/q.md" && grep -q 'hatamoto:v1.4.6' "$T/other2/d.md" || fail "explicit docs not rewritten"
+mkdocs
+rc=0; bash "$S" v1.4.6 "$F" "$R" "" "" "$T/missing.md" >/dev/null 2>&1 || rc=$?
+[[ $rc == 1 ]] || fail "missing explicit quickstart: exit $rc, want 1"; docs_unchanged "missing explicit quickstart"
+rm -rf "$T/docs" "$T/other2"
 echo "bump-compose-image tests ok"
