@@ -480,6 +480,11 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 				return nil, &ParseError{Msg: err.Error()}
 			}
 		}
+		if !updating || prev.Enabled {
+			if err := m.shippedSectionRefusal(ctx, rows, p); err != nil {
+				return nil, &ParseError{Msg: err.Error()}
+			}
+		}
 	}
 	// An update of a developer package must come from the same developer key.
 	// This is not a confirmation: Confirm cannot bypass it.
@@ -1124,6 +1129,9 @@ func (m *Manager) SetEnabled(ctx context.Context, name string, on bool) error {
 		}
 		if err := accessProviderConflict(rows, p); err != nil {
 			return err
+		}
+		if err := m.shippedSectionRefusal(ctx, rows, p); err != nil {
+			return &ParseError{Msg: err.Error()}
 		}
 		// A plugin installed before content types existed may ship a schema the
 		// rules refuse, or one whose name the owner has since taken. That must
@@ -1840,6 +1848,33 @@ func (m *Manager) otherSections(ctx context.Context, rows []Row, self string) ma
 		}
 	}
 	return out
+}
+
+// shippedSectionRefusal is the reverse of PageSectionsOwnRefusal: it refuses p
+// when it ships sections/<t>.html for a type another enabled, installed plugin
+// declares in render_page.sections. Otherwise p's markup would take the type
+// over on the next load, when the declarer is refused.
+func (m *Manager) shippedSectionRefusal(ctx context.Context, rows []Row, p *Package) error {
+	files, _ := fs.Glob(p.FS(), "sections/*.html")
+	if len(files) == 0 {
+		return nil
+	}
+	for _, r := range rows {
+		if r.Kind != KindPlugin || r.Name == p.Name || !r.Enabled || r.State != StateInstalled {
+			continue
+		}
+		d, _, err := m.store.Load(ctx, KindPlugin, r.Name)
+		if err != nil {
+			continue
+		}
+		man, _ := d.PluginManifest()
+		for _, t := range man.PageSections() {
+			if slices.Contains(files, "sections/"+t+".html") {
+				return fmt.Errorf("plugin %q cannot ship section type %q: plugin %q declares it in render_page.sections", p.Name, t, r.Name)
+			}
+		}
+	}
+	return nil
 }
 
 // loadPlugin loads a package's plugin into the runtime and publishes its
