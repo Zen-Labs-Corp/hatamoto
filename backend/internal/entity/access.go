@@ -190,9 +190,14 @@ func SplitAtCut(html string) (before, after string, cut bool) {
 // teaserScanRunes bounds the text PlainText reads for the word-cut fallback.
 const teaserScanRunes = 2000
 
+// teaserMaxShare is the share of the body, in fifths, that the word-cut
+// fallback may cover: a teaser of 4/5 or more gives the entry away.
+const teaserMaxShare = 4
+
 // TeaserHTML is the public part of a gated entry's body: everything before the
 // cut; without a cut, a paragraph with the excerpt or the first TeaserWords
-// words of the content.
+// words of the content. Without an excerpt, a body whose first words would be
+// most of it (teaserMaxShare) has no teaser at all: "".
 func TeaserHTML(attrs map[string]any) string {
 	content, _ := attrs["content"].(string)
 	if before, _, ok := SplitAtCut(content); ok {
@@ -203,7 +208,13 @@ func TeaserHTML(attrs map[string]any) string {
 		text = strings.TrimSpace(ex)
 	} else {
 		words := strings.Fields(PlainText(content, teaserScanRunes))
-		text = strings.Join(words[:min(len(words), TeaserWords)], " ")
+		n := min(len(words), TeaserWords)
+		// The scan is bounded, so a long body can only look shorter: this errs
+		// towards omitting the teaser.
+		if n*5 >= len(words)*teaserMaxShare {
+			return ""
+		}
+		text = strings.Join(words[:n], " ")
 	}
 	return "<p>" + html.EscapeString(text) + "</p>"
 }

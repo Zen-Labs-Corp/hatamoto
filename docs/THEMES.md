@@ -1124,7 +1124,7 @@ An entry can require an access level (`members`, `paid` or a list of tiers). The
 
 - **Public entry:** the body as written, with the cut removed.
 - **Granted reader** (the access provider said yes for this visitor): the part before the cut, then the part after it inside `<div class="hm-gated">`. Style or script `.hm-gated` if the theme needs to tell the two parts apart.
-- **Any other reader:** the part before the cut and no `hm-gated` element. At the cut core renders the gate section of the access provider: type `<plugin>_gate` (template `section-<plugin>_gate`, file `sections/<plugin>_gate.html`), for example `members_gate`. Its content has `entity_id`, `level` and, for tiers, `tiers`. The active theme's definition of that section type wins over the plugin's; with no definition only the teaser shows. An entry with no cut shows a teaser of its excerpt or first words.
+- **Any other reader:** the part before the cut and no `hm-gated` element. At the cut core renders the gate section of the access provider: type `<plugin>_gate` (template `section-<plugin>_gate`, file `sections/<plugin>_gate.html`), for example `members_gate`. Its content has `entity_id`, `level` and, for tiers, `tiers`. The active theme's definition of that section type wins over the plugin's; with no definition only the teaser shows. An entry with no cut shows a teaser of its excerpt or first words; without an excerpt, a body so short that those words would be most of it shows no teaser, only the title and the gate.
 
 A gated entry's JSON-LD gets `isAccessibleForFree: false` and a `hasPart` with `cssSelector` `.hm-gated`. Feeds, `llms.txt` files, search, listing cards and the plugin entity API carry the teaser only.
 
