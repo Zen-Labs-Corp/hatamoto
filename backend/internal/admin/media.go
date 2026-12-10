@@ -611,8 +611,9 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		done++
 		res := uploadResult{Name: h.Filename, OK: true, ID: m.ID.String()}
 		if folder != media.RootFolder {
-			if m2, err := ms.Update(r.Context(), m.ID, &media.UpdateMediaInput{Folder: &folder}); err == nil && m2 != nil {
-				m = m2
+			// Not Update: it would purge rendered pages and reload m without Cleaned.
+			if err := ms.FileInto(r.Context(), m.ID, folder); err == nil {
+				m.Folder = folder
 			} else {
 				a.logger().Error("media upload move failed", "err", err)
 				res.Note = h.Filename + ": uploaded to Uncategorised; it could not be moved."

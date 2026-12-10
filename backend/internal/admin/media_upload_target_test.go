@@ -131,3 +131,29 @@ func TestUploadRequestCap(t *testing.T) {
 		}
 	}
 }
+
+// An SVG uploaded into a named folder keeps its "was cleaned" note and audit row,
+// and filing it does not run Update (which purges rendered pages once per file).
+func TestMediaUploadIntoFolderKeepsSVGNoteAndSkipsUpdate(t *testing.T) {
+	t.Parallel()
+	c, log := newMediaRig(t)
+	dirty := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="1"/></svg>`)
+	code, ans := c.uploadJSON(t, ptr("Logos"), uploadPart{"logo.svg", dirty}, uploadPart{"a.png", png1x1}, uploadPart{"b.png", png1x1})
+	if code != 200 || len(ans.Results) != 3 {
+		t.Fatalf("answer: %d %+v", code, ans)
+	}
+	if n := ans.Results[0].Note; !strings.Contains(n, "logo.svg was cleaned: removed") {
+		t.Errorf("svg note lost: %q", n)
+	}
+	for _, r := range ans.Results {
+		if c.folderOf(r.ID) != "/Logos" {
+			t.Errorf("%s not filed: %q", r.Name, c.folderOf(r.ID))
+		}
+	}
+	if log.find("media.svg.upload") == nil {
+		t.Error("no svg audit row for an upload into a folder")
+	}
+	if c.media.updates != 0 {
+		t.Errorf("Update ran %d times for an upload; each run purges the page cache", c.media.updates)
+	}
+}
