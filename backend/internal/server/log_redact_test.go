@@ -70,3 +70,45 @@ func TestBuildHandlerLogsRedactedAdminPath(t *testing.T) {
 		t.Fatalf("secret prefix reached the log:\n%s", out)
 	}
 }
+
+func TestRedactHookSecret(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"/p/members/hooks/postmark/SECRETVALUE", "/p/members/hooks/postmark/[redacted]"},
+		{"//p/members/hooks/postmark/S", "/p/members/hooks/postmark/[redacted]"},
+		{"/a/../p/members/hooks/postmark/S", "/p/members/hooks/postmark/[redacted]"},
+		{"/p/members/hooks/postmark", "/p/members/hooks/postmark"},
+		{"/p/members/hooks", "/p/members/hooks"},
+		{"/p/x", "/p/x"},
+		{"/blog/hooks/a/b", "/blog/hooks/a/b"},
+	}
+	for _, c := range cases {
+		if got := redactHookSecret(c.in); got != c.want {
+			t.Errorf("redactHookSecret(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+// The full chain never logs the secret tail of a plugin webhook URL.
+func TestBuildHandlerLogsRedactedHookSecret(t *testing.T) {
+	s, err := routeShell()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	s.logger = slog.New(slog.NewTextHandler(&buf, nil))
+	s.setupRoutes()
+	h := s.buildHandler()
+	if s.stopProbes != nil {
+		t.Cleanup(s.stopProbes)
+	}
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", "/p/members/hooks/postmark/SECRETVALUE", nil))
+	out := buf.String()
+	// The route shell has nil collaborators, so the request may log as a
+	// recovered panic; either logger must show the redacted path.
+	if !strings.Contains(out, "path=/p/members/hooks/postmark/[redacted]") {
+		t.Fatalf("no redacted path in the log:\n%s", out)
+	}
+	if strings.Contains(out, "SECRETVALUE") {
+		t.Fatalf("hook secret reached the log:\n%s", out)
+	}
+}
