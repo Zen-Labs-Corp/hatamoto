@@ -278,3 +278,33 @@ func TestConvertListItemBlocks(t *testing.T) {
 		}
 	}
 }
+
+func TestConvertDetails(t *testing.T) {
+	t.Parallel()
+	got := conv(t, "::: details If it fails: `x` & b < c?\nChange `a`.\n\n```\n:::\n```\n:::\n\nafter")
+	want := "<details class=\"hm-details\">\n<summary>If it fails: <code>x</code> &amp; b &lt; c?</summary>\n<p>Change <code>a</code>.</p>\n<pre><code>:::</code></pre>\n</details>\n<p>after</p>\n"
+	if got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestConvertContainerErrors(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct{ in, want string }{
+		"unclosed":         {"a\n\n::: details S\nbody", "line 3: ::: details is never closed"},
+		"unclosed fence":   {"::: details S\n```\n:::\n", "line 2: code fence is never closed"},
+		"unknown":          {"x\n::: warn\nb\n:::", "line 2: unknown block"},
+		"stray closer":     {"a\n\n:::", "line 3: stray :::"},
+		"no summary":       {"::: details\nb\n:::", "line 1: ::: details needs a summary"},
+		"empty body":       {"::: details S\n\n:::", "line 1: ::: details has no body"},
+		"nested same":      {"::: details A\nx\n\n::: details B\ny\n:::\n:::", "line 4: a ::: details block cannot sit inside"},
+		"error in body":    {"::: details A\nfine\n\n# h1\n:::", "line 4: h1 is not allowed"},
+		"error in summary": {"::: details a <b>\nx\n:::", "line 1:"},
+	}
+	for name, tc := range cases {
+		_, err := Convert(tc.in, linkTo)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+	}
+}
