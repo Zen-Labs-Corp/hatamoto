@@ -37,6 +37,8 @@ import (
 const installOpsUsage = `  theme activate <name|default> [--force]  make an installed theme live (same checks as Admin > Themes; --force skips the missing-sections check)
   apikey create --name N --scopes a,b [--out FILE] [--as EMAIL] [--description D] [--rate-limit N]
                                            create an API key; the key goes to FILE (mode 0600, never overwritten) or, without --out, to stdout once
+  apikey list [--json]                     API keys with prefix, scopes and state (never the key)
+  apikey revoke <id>                       revoke an API key (a running server refuses it at once; audited)
   plugin settings set <plugin> key=value...   (key=@FILE or key=- reads the value from a file or stdin, so a secret stays off the command line)
                                            validate against the plugin's settings schema and save (other settings and write-only values are kept)
   package list                             installed plugins and themes`
@@ -49,6 +51,10 @@ func runInstallOps(ctx context.Context, args []string, logger *slog.Logger, out 
 		return true, runThemeActivate(ctx, args[2:], logger, out)
 	case args[0] == "apikey" && len(args) > 1 && args[1] == "create":
 		return true, runAPIKeyCreate(ctx, args[2:], logger, out, os.Stderr)
+	case args[0] == "apikey" && len(args) > 1 && args[1] == "list":
+		return true, runAPIKeyList(ctx, args[2:], logger, out)
+	case args[0] == "apikey" && len(args) > 1 && args[1] == "revoke":
+		return true, runAPIKeyRevoke(ctx, args[2:], logger, out)
 	case args[0] == "plugin" && len(args) > 2 && args[1] == "settings" && args[2] == "set":
 		return true, runPluginSettingsSet(ctx, args[3:], os.Stdin, out)
 	case args[0] == "package" && len(args) > 1 && args[1] == "list":

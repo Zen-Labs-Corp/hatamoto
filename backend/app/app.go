@@ -263,18 +263,26 @@ func printRoutes(w io.Writer) error {
 	return nil
 }
 
-func newLogger() *slog.Logger {
+func newLogger() *slog.Logger { return newLoggerTo(os.Stdout) }
+
+func newLoggerTo(w io.Writer) *slog.Logger {
 	logLevel := slog.LevelInfo
 	if os.Getenv("LOG_LEVEL") == "debug" {
 		logLevel = slog.LevelDebug
 	}
-	var handler slog.Handler
+	opts := &slog.HandlerOptions{Level: logLevel}
 	if os.Getenv("ENVIRONMENT") == "production" {
-		handler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel})
-	} else {
-		handler = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel})
+		return slog.New(slog.NewJSONHandler(w, opts))
 	}
-	return slog.New(handler)
+	return slog.New(slog.NewTextHandler(w, opts))
+}
+
+// loggerFor keeps stdout for data: package and install commands log to stderr.
+func loggerFor(cmd command, stdout, stderr io.Writer) *slog.Logger {
+	if cmd == cmdPackages {
+		return newLoggerTo(stderr)
+	}
+	return newLoggerTo(stdout)
 }
 
 // Main runs hatamoto's server or one of its subcommands and exits on failure.
@@ -290,8 +298,6 @@ func Main() {
 	authzstate.Freeze()
 	purgestate.Freeze()
 	agentpolicystate.Freeze()
-	logger := newLogger()
-	slog.SetDefault(logger)
 
 	args := os.Args[1:]
 	cmd, err := parseArgs(args)
@@ -299,6 +305,8 @@ func Main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+	logger := loggerFor(cmd, os.Stdout, os.Stderr)
+	slog.SetDefault(logger)
 	if err := run(context.Background(), cmd, args, logger); err != nil {
 		var ee exitError
 		if errors.As(err, &ee) {

@@ -11,7 +11,7 @@ import (
 )
 
 func TestParseArgsRoutesInstallOps(t *testing.T) {
-	for _, args := range [][]string{{"theme", "activate", "t"}, {"apikey", "create", "--name", "n"}, {"plugin", "settings", "set", "p", "a=b"}, {"package", "list"}} {
+	for _, args := range [][]string{{"theme", "activate", "t"}, {"apikey", "create", "--name", "n"}, {"apikey", "list"}, {"apikey", "revoke", "x"}, {"plugin", "settings", "set", "p", "a=b"}, {"package", "list"}} {
 		if cmd, err := parseArgs(args); err != nil || cmd != cmdPackages {
 			t.Errorf("%v: %v %v", args, cmd, err)
 		}
