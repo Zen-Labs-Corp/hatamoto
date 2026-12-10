@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -58,5 +59,35 @@ func TestListItemID(t *testing.T) {
 	if got := relatedItems([]*entity.Entity{{ID: e.ID, Name: "N", Status: entity.StatusPublished, Attributes: []byte(`{}`)}}, "", 5,
 		func(*entity.Entity) string { return "/x" }); len(got) != 1 || got[0].ID != e.ID.String() {
 		t.Errorf("relatedItems ID = %+v", got)
+	}
+}
+
+type pagedLister struct {
+	rows  []*entity.Entity
+	calls int
+}
+
+func (p *pagedLister) ListPublishedFiltered(_ context.Context, _ entity.ListFilter, page, perPage int) ([]*entity.Entity, int, error) {
+	p.calls++
+	lo := min((page-1)*perPage, len(p.rows))
+	hi := min(lo+perPage, len(p.rows))
+	return p.rows[lo:hi], len(p.rows), nil
+}
+
+func TestListAllPages(t *testing.T) {
+	mk := func(n int) []*entity.Entity {
+		rows := make([]*entity.Entity, n)
+		for i := range rows {
+			rows[i] = &entity.Entity{ID: uuid.New()}
+		}
+		return rows
+	}
+	l := &pagedLister{rows: mk(250)}
+	got, err := listAllPages(context.Background(), l, entity.ListFilter{})
+	if err != nil || len(got) != 250 || l.calls != 3 {
+		t.Fatalf("got %d rows, %d calls, err %v; want 250 rows, 3 calls", len(got), l.calls, err)
+	}
+	if _, err := listAllPages(context.Background(), &pagedLister{rows: mk(refMaxPages*refPageSize + 1)}, entity.ListFilter{}); err == nil {
+		t.Error("rows past the page bound must fail")
 	}
 }

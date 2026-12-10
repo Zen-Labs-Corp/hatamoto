@@ -1,6 +1,9 @@
 package server
 
 import (
+	"context"
+	"errors"
+
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
@@ -23,10 +26,10 @@ func (d *renderData) Refs(values []string) []render.RelatedItem {
 		err          error
 	)
 	if len(ids) > 0 {
-		byID, _, err = repo.ListPublishedFiltered(ctx, entity.ListFilter{IDs: ids}, 1, 100)
+		byID, err = listAllPages(ctx, repo, entity.ListFilter{IDs: ids})
 	}
 	if err == nil && len(slugs) > 0 {
-		bySlug, _, err = repo.ListPublishedFiltered(ctx, entity.ListFilter{Slugs: slugs}, 1, 100)
+		bySlug, err = listAllPages(ctx, repo, entity.ListFilter{Slugs: slugs})
 	}
 	if err != nil {
 		d.fail()
@@ -44,6 +47,36 @@ func (d *renderData) Refs(values []string) []render.RelatedItem {
 		return nil
 	}
 	return items
+}
+
+const (
+	refPageSize = 100
+	refMaxPages = 5
+)
+
+var errRefPages = errors.New("too many rows match the reference values")
+
+// lister is the page read of the public repository.
+type lister interface {
+	ListPublishedFiltered(ctx context.Context, f entity.ListFilter, page, perPage int) ([]*entity.Entity, int, error)
+}
+
+// listAllPages reads every row matching f, newest first, so a slug shared by
+// many entries cannot push another slug's rows out of the first page. It fails
+// when the matches need more than refMaxPages pages.
+func listAllPages(ctx context.Context, repo lister, f entity.ListFilter) ([]*entity.Entity, error) {
+	var rows []*entity.Entity
+	for page := 1; page <= refMaxPages; page++ {
+		got, total, err := repo.ListPublishedFiltered(ctx, f, page, refPageSize)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, got...)
+		if len(rows) >= total || len(got) == 0 {
+			return rows, nil
+		}
+	}
+	return nil, errRefPages
 }
 
 // splitRefValues separates the values that parse as a UUID (looked up by id)
