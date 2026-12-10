@@ -151,6 +151,19 @@ func TestInstallOpsAPIKey_Integration(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("api_key.revoked audit rows for paused key = %d, want 1", n)
 	}
+
+	// Key names are source text: control characters never reach the terminal.
+	if _, err := db.Pool().Exec(ctx, `UPDATE hatamoto_api_keys SET name=E'esc\x1b[31mred' WHERE id=$1`, idC); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := runAPIKeyList(ctx, nil, logger, &out); err != nil || strings.Contains(out.String(), "\x1b") || !strings.Contains(out.String(), "esc[31mred") {
+		t.Fatalf("list with control name: %v %q", err, out.String())
+	}
+	out.Reset()
+	if err := runAPIKeyRevoke(ctx, []string{idC}, logger, &out); err != nil || strings.Contains(out.String(), "\x1b") || !strings.Contains(out.String(), "(esc[31mred)") {
+		t.Fatalf("already-revoked with control name: %v %q", err, out.String())
+	}
 }
 
 func lineHas(text, a, b string) bool {

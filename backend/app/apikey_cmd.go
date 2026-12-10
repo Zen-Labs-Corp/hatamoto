@@ -76,7 +76,7 @@ func runAPIKeyList(ctx context.Context, args []string, logger *slog.Logger, out 
 		if it.LastUsedAt != nil {
 			last = it.LastUsedAt.UTC().Format(time.RFC3339)
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", it.ID, it.Name, it.KeyPrefix, scopes, it.State, last, it.CreatedAt.UTC().Format(time.RFC3339))
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", it.ID, cliText(it.Name), it.KeyPrefix, scopes, it.State, last, it.CreatedAt.UTC().Format(time.RFC3339))
 	}
 	return tw.Flush()
 }
@@ -108,7 +108,7 @@ func runAPIKeyRevoke(ctx context.Context, args []string, logger *slog.Logger, ou
 		return err
 	}
 	if k.RevokedAt != nil {
-		fmt.Fprintf(out, "API key %s (%s) is already revoked\n", id, k.Name)
+		fmt.Fprintf(out, "API key %s (%s) is already revoked\n", id, cliText(k.Name))
 		return nil
 	}
 	if err := svc.Revoke(ctx, id, nil); err != nil {
@@ -118,6 +118,6 @@ func runAPIKeyRevoke(ctx context.Context, args []string, logger *slog.Logger, ou
 		return err
 	}
 	auditCLI(ctx, db.Pool(), logger, "api_key.revoked", "api_key:"+id.String(), map[string]any{"name": k.Name, "via": "cli"})
-	fmt.Fprintf(out, "revoked API key %s (%s)\n", id, k.Name)
+	fmt.Fprintf(out, "revoked API key %s (%s)\n", id, cliText(k.Name))
 	return nil
 }
