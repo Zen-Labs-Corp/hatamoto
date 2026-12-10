@@ -417,7 +417,9 @@ func TestApacheHiddenFilesCoverDoubleSlash(t *testing.T) {
 		for _, want := range []string{
 			`RewriteRule ^/+_redirects$ - [R=404,L]`,
 			`RewriteRule ^/+\.hatamoto-static\.json$ - [R=404,L]`,
-			"Apache 2.4.39 or newer",
+			"Apache 2.4.52 or newer",
+			"\tRewriteMap hm_escape int:escape\n",
+			"\tRewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]\n",
 		} {
 			if !strings.Contains(out.Apache, want) {
 				t.Errorf("%s: missing %q", name, want)
@@ -545,6 +547,25 @@ func TestApacheProxiedPathsBeforeWildcardRedirects(t *testing.T) {
 	}
 }
 
+func TestApacheWildcardDecodedQuestionMark(t *testing.T) {
+	t.Parallel()
+	out, err := Generate(sameHostInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		`RewriteCond %{REQUEST_URI} \?`,
+		`RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/${hm_escape:$1} [R=308,NE,L]`,
+		`RewriteRule ^/docs/([^\x5c[:cntrl:]]*)$ /help/$1 [R=308,L]`,
+	}, "\n\t")
+	if !strings.Contains(out.Apache, want) {
+		t.Errorf("guarded wildcard rule missing:\n%s", out.Apache)
+	}
+	if strings.Contains(out.Apache, "UnsafeAllow3F") {
+		t.Error("UnsafeAllow3F is unknown on Apache 2.4.52")
+	}
+}
+
 func TestApacheProxyKeepsRawPath(t *testing.T) {
 	t.Parallel()
 	out, err := Generate(sameHostInput())
@@ -556,8 +577,9 @@ func TestApacheProxyKeepsRawPath(t *testing.T) {
 		t.Errorf("a [P] rule takes the decoded path:\n%s", a)
 	}
 	// the theme preview plus the fallback prefixes (.well-known, fonts, media, theme)
-	if n, c := strings.Count(a, "[P,NE,L]"), strings.Count(a, "RewriteCond %{THE_REQUEST}"); n != 5 || c != n {
-		t.Errorf("[P,NE,L] rules = %d, THE_REQUEST conditions = %d, want 5 each", n, c)
+	if n, c := strings.Count(a, "[P,NE,L]"), strings.Count(a, "RewriteCond %{THE_REQUEST}"); n != 5 || c != n+1 {
+		// one more condition: the canonical redirect for dot segments, which reads the raw request line too
+		t.Errorf("[P,NE,L] rules = %d, THE_REQUEST conditions = %d, want 5 and 6", n, c)
 	}
 	for _, l := range strings.Split(a, "\n") {
 		// Exact paths go without nocanon: with a query string mod_proxy cannot match
