@@ -122,7 +122,7 @@ In this guide you write one compose file and start Hatamoto and its database wit
    docker compose down -v
    ```
 
-   To move to a newer release, first run `docker compose exec hatamoto hatamoto version` and never set a tag older than the version that prints, because an older image is started in place of a newer installed release. Then change the tag on the `image:` line of the `hatamoto` service, then run `docker compose up -d` again: Docker downloads the new image and replaces the container, and your volumes stay.
+   To move to a newer release, first run `docker compose exec hatamoto hatamoto update status` and never set a tag older than the release on its `version` line, because an older image is started in place of a newer installed release. Then change the tag on the `image:` line of the `hatamoto` service, then run `docker compose up -d` again: Docker downloads the new image and replaces the container, and your volumes stay.
 
    To run any other Hatamoto command, put it after `docker compose exec hatamoto`, for example `docker compose exec hatamoto hatamoto version`.
 

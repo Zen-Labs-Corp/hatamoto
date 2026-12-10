@@ -28,7 +28,7 @@ You make a new page, fill it from a ready-made pattern, change the text, check i
 
 3. Start from a pattern, a ready-made group of elements. On the empty page, the **Start this page** panel shows tiles. Pick **Call to action**, the tile Part 2 turns into a block. Press **Start blank** instead if you prefer to add elements one at a time.
 
-4. Write your own text. Double-click a heading on the page and type. Click outside the text, or press `Esc`, to finish. To add something new, point between two elements and press the round **+**, or press `/`.
+4. Write your own text. Double-click a heading on the page and type. Click outside the text, or press `Enter`, to finish. `Esc` cancels what you typed. To add something new, point between two elements and press the round **+**, or press `/`.
 
 5. Find anything. Press `Ctrl+K` (`Cmd+K` on a Mac) to search elements, patterns, blocks and commands in one box.
 
