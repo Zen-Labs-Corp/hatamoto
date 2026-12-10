@@ -123,7 +123,8 @@ try {
   ok(f.failed === 3, `the failing file was tried 3 times (${f.failed})`);
   ok((await box.textContent()).includes("qa-q-fail.png") && (await box.textContent()).includes("Forced failure."), "the failure list names the file and the server's reason");
   ok(await p.getByRole("button", { name: "Retry failed" }).isVisible(), "Retry failed is offered");
-  ok((await p.locator("[data-hm-progress-text]").textContent()).includes("Uploaded 2 of 3"), "the status says 2 of 3 arrived");
+  ok((await p.locator("[data-hm-upload-failures-text]").textContent()).includes("Uploaded 2 of 3"), "the summary says 2 of 3 arrived");
+  ok(await p.evaluate(() => document.activeElement?.matches("[data-hm-upload-retry]")), "focus is on Retry failed after a partial failure");
   fs.mkdirSync(outDir, { recursive: true });
   await p.screenshot({ path: path.join(outDir, "upload-queue-failures.png"), fullPage: true });
   await p.goto(`${base}${admin}/media?q=qa-q-&view=list`);

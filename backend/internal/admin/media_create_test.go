@@ -22,6 +22,8 @@ func TestMediaUploadPageAndCreatedRedirect(t *testing.T) {
 		t.Errorf("Cancel does not point at the library")
 	}
 	has(t, page, `name="folder"`, "Upload into", "data-hm-upload-queue", `data-hm-upload-max-files="20"`, `data-hm-upload-max-bytes="`+strconv.FormatInt(uploadRequestCap(10), 10)+`"`, "webkitdirectory", `/js/mediaupload.`)
+	// The outcome is a live region the script can focus; a notes-only run links onward.
+	has(t, page, `tabindex="-1" role="status" aria-live="polite" data-hm-upload-failures-text`, `data-hm-upload-next`, `href="/admin/media"`, `data-hm-progress-text role="status" tabindex="-1"`)
 	if strings.Contains(page, `hx-post="/admin/media/upload"`) {
 		t.Errorf("the upload form still posts through htmx")
 	}

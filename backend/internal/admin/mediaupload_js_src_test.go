@@ -18,6 +18,16 @@ func TestMediaUploadJSSource(t *testing.T) {
 			t.Errorf("mediaupload.js lacks %q", want)
 		}
 	}
+	// Focus never falls to <body>, the outcome is one live region, progress text is throttled,
+	// the folder is read once at submit and a notes-only outcome gets a link onward.
+	for _, want := range []string{"text?.focus()", "failuresText", "now - lastPaint >= 1000", "target = folder", "data-hm-upload-next"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("mediaupload.js lacks %q", want)
+		}
+	}
+	if strings.Contains(src, "folder?.value") && strings.Count(src, "folder?.value") != 1 {
+		t.Error("mediaupload.js must read the folder once, at submit")
+	}
 	// The folder input is server-rendered and buttons come from hm/button.
 	for _, bad := range []string{"webkitdirectory", "hm-btn"} {
 		if strings.Contains(src, bad) {

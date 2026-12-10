@@ -14,16 +14,18 @@ function initQueue(form) {
   const dirButton = form.querySelector("[data-hm-upload-folder-button]");
   const bar = form.querySelector("[data-hm-progress]");
   const text = form.querySelector("[data-hm-progress-text]");
-  const failures = form.querySelector("[data-hm-upload-failures]");
   const failuresText = form.querySelector("[data-hm-upload-failures-text]");
   const failuresList = form.querySelector("[data-hm-upload-failures-list]");
   const retry = form.querySelector("[data-hm-upload-retry]");
+  const next = form.querySelector("[data-hm-upload-next]");
   // The dialog's Upload button sits in its footer, outside the form, tied to it by form="id".
   const submit = form.querySelector('button[type="submit"]') ?? (form.id ? document.querySelector(`button[form="${form.id}"]`) : null);
   const maxFiles = Number(form.dataset.hmUploadMaxFiles) || 20;
   const maxBytes = Number(form.dataset.hmUploadMaxBytes) || Infinity;
   let queue = null;
   let running = false;
+  let target = "/"; // the folder chosen at submit; later batches and retries keep it
+  let lastPaint = 0;
 
   if (dir && dirButton) {
     dirButton.hidden = false;
@@ -39,7 +41,7 @@ function initQueue(form) {
 
   const send = async (batch) => {
     const fd = new FormData();
-    fd.append("folder", folder?.value ?? "/");
+    fd.append("folder", target);
     for (const f of batch) fd.append("file", f, f.name);
     const url = new URL(form.action, location.href);
     url.searchParams.set("json", "1");
@@ -55,6 +57,7 @@ function initQueue(form) {
 
   const setBusy = (busy) => {
     running = busy;
+    if (folder) folder.disabled = busy;
     if (!submit) return;
     submit.disabled = busy;
     if (busy) submit.setAttribute("aria-disabled", "true");
@@ -67,7 +70,21 @@ function initQueue(form) {
       bar.hidden = false;
       bar.value = s.total ? Math.round((handled / s.total) * 100) : 0;
     }
-    if (text) text.textContent = `Sending ${handled} of ${s.total}`;
+    // The text is a live region: it is rewritten at most once a second, the bar is not.
+    const now = Date.now();
+    if (text && now - lastPaint >= 1000) {
+      lastPaint = now;
+      text.textContent = `Sending ${handled} of ${s.total}`;
+    }
+  };
+
+  const mediaURL = (s) => {
+    const params = new URLSearchParams();
+    params.set("folder", target);
+    const view = form.querySelector('input[name="view"]')?.value;
+    if (view === "list") params.set("view", "list");
+    if (s.ids.length) params.set("created", s.ids[0]);
+    return `${adminBase()}/media?${params}`;
   };
 
   const item = (cls, ...kids) => {
@@ -86,44 +103,66 @@ function initQueue(form) {
   const finish = (s) => {
     setBusy(false);
     if (!s.failed.length && !s.notes.length) {
-      const params = new URLSearchParams();
-      params.set("folder", folder?.value ?? "/");
-      const view = form.querySelector('input[name="view"]')?.value;
-      if (view === "list") params.set("view", "list");
-      if (s.ids.length) params.set("created", s.ids[0]);
-      location.assign(`${adminBase()}/media?${params}`);
+      location.assign(mediaURL(s));
       return;
     }
     if (bar) bar.hidden = true;
-    if (text) text.textContent = `Uploaded ${s.done} of ${s.total}.`;
+    // One announcement: the summary below is the live region, so the progress text is cleared.
+    if (text) text.textContent = "";
     failuresList?.replaceChildren(
       ...s.notes.map((n) => item("", span("hm-muted", n))),
       ...s.failed.map((f) => item("hm-dropzone__file", span("", f.file.name), span("hm-field__error", f.reason))),
     );
-    if (failuresText) failuresText.textContent = s.failed.length ? `${s.failed.length} failed.` : "";
-    if (failures) failures.hidden = false;
-    if (retry) retry.hidden = !s.failed.some((f) => f.transient);
+    const canRetry = s.failed.some((f) => f.transient);
+    if (failuresText) {
+      failuresText.classList.toggle("hm-field__error", s.failed.length > 0);
+      failuresText.textContent = s.failed.length
+        ? `Uploaded ${s.done} of ${s.total}. ${s.failed.length} failed.${canRetry ? " Retry failed sends them again." : ""}`
+        : `Uploaded ${s.done} of ${s.total}, with notes.`;
+    }
+    if (failuresList) failuresList.hidden = false;
+    if (retry) retry.hidden = !canRetry;
+    if (next) {
+      next.hidden = s.failed.length > 0;
+      next.href = mediaURL(s);
+    }
     // What went through is not sent again by the next pick or submit.
     input.value = "";
     input.dispatchEvent(new Event("change", { bubbles: true }));
+    // Focus goes to what the user can act on, never to <body>.
+    (canRetry ? retry : s.failed.length ? failuresText : next)?.focus();
+  };
+
+  // Clears the last outcome; the summary element stays (it is the live region).
+  const resetResult = () => {
+    lastPaint = 0;
+    if (failuresText) failuresText.textContent = "";
+    if (failuresList) failuresList.hidden = true;
+    if (retry) retry.hidden = true;
+    if (next) next.hidden = true;
   };
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const files = [...input.files];
     if (running || !files.length) return;
-    if (failures) failures.hidden = true;
+    target = folder?.value ?? "/";
+    resetResult();
     setBusy(true);
     queue = createQueue({ send, maxFiles, maxBytes, onChange: paint });
     queue.add(files);
-    finish(await queue.run());
+    const result = queue.run();
+    text?.focus(); // the button the user pressed is now disabled
+    finish(await result);
   });
 
   retry?.addEventListener("click", async () => {
     if (running || !queue) return;
-    if (failures) failures.hidden = true;
+    resetResult();
     setBusy(true);
-    finish(await queue.retryFailed());
+    const result = queue.retryFailed();
+    text?.focus(); // Retry failed is hidden now
+    finish(await result);
   });
 
   window.addEventListener("beforeunload", (e) => {
