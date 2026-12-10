@@ -422,6 +422,44 @@ func TestStaticExport_A4_ListingPages(t *testing.T) {
 	}
 }
 
+func TestStaticExport_TypeFeeds(t *testing.T) {
+	x := newXPSite(t, "open")
+	ctx := context.Background()
+	// A schema change made in SQL fires no event: drop the snapshot and any
+	// rendered page by hand.
+	if _, err := x.db.Pool().Exec(ctx, `UPDATE hatamoto_entity_schemas SET settings = settings || '{"feed":true}'::jsonb WHERE slug=$1`, "xp-"+x.sfx); err != nil {
+		t.Fatal(err)
+	}
+	x.srv.entityService.URLRegistry().Invalidate()
+	x.srv.invalidateRendered(ctx)
+
+	out, _, err := x.export(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := xpFiles(t, out)
+	dir := strings.TrimPrefix(x.base, "/")
+	for _, want := range []string{dir + "/feed.xml", dir + "/atom.xml"} {
+		if !has(files, want) {
+			t.Errorf("output misses %s", want)
+		}
+	}
+	rss, err := os.ReadFile(filepath.Join(out, dir, "feed.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(rss, []byte("<rss")) || !bytes.Contains(rss, []byte(": "+pluralLabel("Static IT posts"))) {
+		t.Errorf("feed.xml is not the type RSS feed:\n%s", rss)
+	}
+	atom, err := os.ReadFile(filepath.Join(out, dir, "atom.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(atom, []byte("<feed")) {
+		t.Errorf("atom.xml is not an Atom feed:\n%s", atom)
+	}
+}
+
 func TestStaticExport_A1_ExcludedAbsent(t *testing.T) {
 	x := newXPSite(t, "open")
 	out, _, err := x.export(t)
