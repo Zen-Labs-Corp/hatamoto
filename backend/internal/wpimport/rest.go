@@ -754,9 +754,13 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 	}
 }
 
-// menuItemMeta returns the mega-menu plugin meta a REST menu item exposes. WordPress
-// shows only registered meta, so this is usually empty (and an unregistered
-// item sends [] instead of an object); a value that is not a string is ignored.
+// menuItemMeta returns the mega-menu plugin meta a REST menu item exposes, in the
+// serialised form the item readers take. WordPress shows only meta a plugin
+// registered with show_in_rest, and serves it as a JSON value: an object for a
+// stored array. So an unregistered item sends [] or no key (no claim), and a
+// registered setting arrives as an object of scalars, which is re-serialised
+// here. A string is passed through as it is; anything else (a list, nested
+// values) is ignored, so no claim is made for a shape this does not know.
 func menuItemMeta(raw jsontext.Value) map[string]string {
 	var all map[string]jsontext.Value
 	if len(raw) == 0 || raw[0] != '{' || jsonx.Unmarshal(raw, &all, remoteOpts) != nil {
@@ -764,12 +768,47 @@ func menuItemMeta(raw jsontext.Value) map[string]string {
 	}
 	out := map[string]string{}
 	for _, k := range []string{metaMMM, metaUberA, metaUberB, metaUberT, metaQuad} {
+		r, ok := all[k]
+		if !ok {
+			continue
+		}
 		var v string
-		if r, ok := all[k]; ok && jsonx.Unmarshal(r, &v, remoteOpts) == nil {
+		if jsonx.Unmarshal(r, &v, remoteOpts) == nil {
+			out[k] = v
+		} else if v, ok := serialiseScalarObject(r); ok {
 			out[k] = v
 		}
 	}
 	return out
+}
+
+// serialiseScalarObject turns a JSON object of strings, numbers and booleans into
+// a serialised PHP array of strings; ok is false for any other value.
+func serialiseScalarObject(raw jsontext.Value) (string, bool) {
+	var obj map[string]jsontext.Value
+	if len(raw) == 0 || raw[0] != '{' || jsonx.Unmarshal(raw, &obj, remoteOpts) != nil {
+		return "", false
+	}
+	keys := make([]string, 0, len(obj))
+	for k := range obj {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var sb strings.Builder
+	sb.WriteString("a:" + strconv.Itoa(len(keys)) + ":{")
+	for _, k := range keys {
+		var val any
+		if jsonx.Unmarshal(obj[k], &val, remoteOpts) != nil {
+			return "", false
+		}
+		text, ok := phpScalar(val)
+		if !ok {
+			return "", false
+		}
+		sb.WriteString("s:" + strconv.Itoa(len(k)) + ":\"" + k + "\";s:" + strconv.Itoa(len(text)) + ":\"" + text + "\";")
+	}
+	sb.WriteString("}")
+	return sb.String(), true
 }
 
 // sitemapURLs lists the URLs of the old site's sitemap (an SEO plugin's, the

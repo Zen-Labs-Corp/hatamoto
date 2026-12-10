@@ -14,19 +14,26 @@ func restRoutes(routes map[string]string) map[string]string {
 	return routes
 }
 
-// The REST answers below are hand-built from the WordPress REST API and the
-// Max Mega Menu documented item meta format, not taken from a real site.
+// The REST answers below are hand-built from the documented WordPress REST
+// shape (item meta is an object holding only registered meta, [] when there is
+// none) and the Max Mega Menu item meta keys. They are not taken from a real
+// site. A stock install registers none of this meta, so they show what is read
+// when a plugin or the site owner exposes it, not that real sites do.
 
 func TestRESTMenusLocationsAndMegaMeta(t *testing.T) {
 	fs := newFormsSite(t, `"wp/v2"`, restRoutes(map[string]string{
 		"/wp/v2/menus": `[{"id":5,"name":"Main","slug":"main","locations":["footer-menu","top-menu"]}]`,
 		"/wp/v2/menu-items": `[
  {"id":1,"title":{"rendered":"Products"},"url":"https://old.example/products/","parent":0,"menu_order":1,"type":"custom","object":"custom","object_id":1,"target":"",
-  "meta":{"_megamenu":"a:1:{s:4:\"type\";s:8:\"megamenu\";}"}},
+  "meta":{"_megamenu":{"type":"megamenu","mega_menu_columns":"2"}}},
  {"id":2,"title":{"rendered":"About"},"url":"https://old.example/about/","parent":1,"menu_order":2,"type":"custom","object":"custom","object_id":2,"target":"",
   "classes":["mega-menu"],"meta":[]},
  {"id":3,"title":{"rendered":"Odd"},"url":"https://old.example/odd/","parent":0,"menu_order":3,"type":"custom","object":"custom","object_id":3,"target":"",
-  "meta":{"_megamenu":"a:1:{s:4:\"type\";s:8:\"carousel\";}","_ubermenu_settings":["not","a","string"]}}
+  "meta":{"_megamenu":{"type":"carousel"},"_ubermenu_settings":["not","a","string"]}},
+ {"id":4,"title":{"rendered":"Nested"},"url":"https://old.example/nested/","parent":0,"menu_order":4,"type":"custom","object":"custom","object_id":4,"target":"",
+  "meta":{"_megamenu":{"type":{"deep":"megamenu"}}}},
+ {"id":5,"title":{"rendered":"Serialised"},"url":"https://old.example/serialised/","parent":0,"menu_order":5,"type":"custom","object":"custom","object_id":5,"target":"",
+  "meta":{"_megamenu":"a:1:{s:4:\"type\";s:8:\"megamenu\";}"}}
 ]`,
 	}))
 	d := fs.load(t, true)
@@ -37,7 +44,7 @@ func TestRESTMenusLocationsAndMegaMeta(t *testing.T) {
 	if want := []string{"footer-menu", "top-menu"}; !reflect.DeepEqual(m.Locations, want) {
 		t.Errorf("Locations = %v, want %v", m.Locations, want)
 	}
-	if len(m.Items) != 3 {
+	if len(m.Items) != 5 {
 		t.Fatalf("items = %+v", m.Items)
 	}
 	if it := m.Items[0]; it.Mega != megaMMM || it.MegaUnread != "" || it.Layout != "" {
@@ -48,6 +55,12 @@ func TestRESTMenusLocationsAndMegaMeta(t *testing.T) {
 	}
 	if it := m.Items[2]; it.Mega != "" || it.MegaUnread != megaMMM {
 		t.Errorf("item 3 = %+v, want an unread Max Mega Menu shape", it)
+	}
+	if it := m.Items[3]; it.Mega != "" || it.MegaUnread != "" {
+		t.Errorf("item 4 = %+v, want no claim for nested values", it)
+	}
+	if it := m.Items[4]; it.Mega != megaMMM {
+		t.Errorf("item 5 = %+v, want a string value read as it is", it)
 	}
 }
 
