@@ -1,6 +1,6 @@
 # Caddy site block for the studio demo. The OWNER applies it next to the blog demo's block in /etc/caddy/sites/;
 # nothing in this repository touches the box. It is a plain reverse proxy to the demo service
-# (hatamoto-demo@studio.service, 127.0.0.1:8095) and is a separate site: deploy/apply-caddy.sh never
+# (hatamoto-demo@studio.service, 127.0.0.1:8096) and is a separate site: deploy/apply-caddy.sh never
 # changes it, and it never changes hatamoto.dev.
 #
 # Headers follow the main site's split: the app sets X-Content-Type-Options, X-Frame-Options and
@@ -26,7 +26,7 @@ studio.demo.hatamoto.dev {
 	}
 
 	handle {
-		reverse_proxy 127.0.0.1:8095 {
+		reverse_proxy 127.0.0.1:8096 {
 			header_down -Strict-Transport-Security
 		}
 	}
