@@ -79,11 +79,28 @@ func platformRuns() map[uuid.UUID]*importjob.Run {
 	return runs
 }
 
+// platformFeedRig is platformRig plus a scanned feed with audio (pfID(9)). The
+// run is not in platformRuns: it would be listed on the source page.
+func platformFeedRig(t *testing.T) (*rig, *fakeImport) {
+	g, f := platformRig(t)
+	// A scanned feed with audio: the content type and the field mapping show.
+	fd := &importjob.Run{ID: pfID(9), Source: platformimport.SourceFeed, Status: importjob.StatusScanned, Kind: importjob.KindFile, File: "episodes.xml", Started: time.Date(2026, 4, 5, 3, 7, 0, 0, time.UTC), Options: importjob.DefaultOptions()}
+	f.runs[fd.ID] = fd
+	fd.Platform = &platformimport.Report{Source: platformimport.SourceFeed, Ref: "feed:https://notes.example.test", Title: "Notes", File: "episodes.xml",
+		Posts: platformimport.PostCounts{Total: 3, Public: 3}, Audio: 2, AudioBytes: 1234567, OldAddresses: 3,
+		KeptAsIs: []string{"slugs", "publish dates"}}
+	return g, f
+}
+
 func platformRig(t *testing.T) (*rig, *fakeImport) {
 	f := &fakeImport{runs: platformRuns()}
 	return newRig(t, func(d *Deps) {
 		d.Import = f
 		d.Content.Authors = &fakeAuthors{list: []*person.Person{{ID: fid(801), Name: "Mara Okafor", Slug: "mara-okafor"}, {ID: fid(802), Name: "Jon Reyes", Slug: "jon-reyes"}}}
+		ents := newFakeEntities()
+		ents.addSchema(901, "Post", "post", `{"type":"object","properties":{"title":{"type":"string"}}}`, `{}`, true)
+		ents.addSchema(902, "Items", "items", `{"type":"object","properties":{"guid":{"type":"string"},"season":{"type":"integer"},"audio_url":{"type":"string"}}}`, `{}`, false)
+		d.Content.Entities = ents
 	}), f
 }
 
@@ -272,6 +289,36 @@ func TestPlatformStartValidatesTheAuthor(t *testing.T) {
 	}
 	if rec := g.do("POST", start, "editor-token", url.Values{}, nil); rec.Code != http.StatusForbidden {
 		t.Errorf("editor start: %d", rec.Code)
+	}
+}
+
+func TestPlatformStartFeedMapping(t *testing.T) {
+	g, f := platformFeedRig(t)
+	start := "/admin/settings/import/feed/" + pfID(9).String() + "/start"
+	post := func(v url.Values) *httptest.ResponseRecorder { return g.do("POST", start, "owner-token", v, nil) }
+	for name, v := range map[string]url.Values{
+		"unknown type":      {"schema": {"nope"}},
+		"unknown attribute": {"schema": {"items"}, "map_guid": {"missing"}},
+		"duplicate target":  {"schema": {"items"}, "map_guid": {"guid"}, "map_season": {"guid"}},
+	} {
+		if rec := post(v); rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+	}
+	rec := post(url.Values{"schema": {"items"}, "action": {"fields"}})
+	if rec.Code != http.StatusOK {
+		t.Errorf("fields: %d", rec.Code)
+	}
+	if len(f.started) != 0 {
+		t.Fatalf("Start was called %d times", len(f.started))
+	}
+	rec = post(url.Values{"schema": {"items"}, "map_guid": {"guid"}, "map_season": {"season"}, "audio": {"copy"}, "drafts": {"1"}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+	want := importjob.Options{Drafts: true, Media: true, Schema: "items", Fields: map[string]string{"guid": "guid", "season": "season"}, CopyAudio: true}
+	if len(f.started) != 1 || !reflect.DeepEqual(f.started[0], want) {
+		t.Errorf("options %+v, want %+v", f.started, want)
 	}
 }
 
