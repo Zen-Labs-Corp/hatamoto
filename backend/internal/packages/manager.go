@@ -402,6 +402,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		if err := pluginhost.PagePathPrefixesRefusal(man); err != nil {
 			return nil, &ParseError{Msg: err.Error()}
 		}
+		if err := pluginhost.PageSectionsRefusal(man, func(t string) bool { return p.Has("sections/" + t + ".html") }); err != nil {
+			return nil, &ParseError{Msg: err.Error()}
+		}
 		if err := pluginhost.EntitySchemaRefusal(man); err != nil {
 			return nil, &ParseError{Msg: err.Error()}
 		}
