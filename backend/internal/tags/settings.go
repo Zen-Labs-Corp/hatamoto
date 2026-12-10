@@ -129,29 +129,45 @@ func (s Settings) Validate() []FieldError {
 	return errs
 }
 
-// Enabled lists the enabled vendors in table order with normalized ids.
-// Entries without an id, or with one the vendor's pattern refuses (a stored id
-// is never trusted over the live declaration), are skipped.
+// Enabled lists the vendors Hatamoto loads (script, boot entry, noscript) in
+// table order with normalized ids. Rows Through Tag Manager, and rows without
+// an id or with one the vendor's pattern refuses (a stored id is never trusted
+// over the live declaration), are skipped.
 func (s Settings) Enabled() []EnabledVendor {
 	n := s.Normalize()
 	var out []EnabledVendor
 	for _, v := range All() {
 		st := n.Vendors[v.ID]
-		if st.Enabled && st.ID != "" && v.ValidID(st.ID) {
+		if st.Enabled && !st.ViaGTM && st.ID != "" && v.ValidID(st.ID) {
 			out = append(out, EnabledVendor{Vendor: v, ValueID: st.ID, AuxID: st.Aux})
 		}
 	}
 	return out
 }
 
-// Hosts merges the CSP hosts of every enabled vendor, de-duplicated and sorted.
+// active lists the vendors that are on: the ones Hatamoto loads plus those
+// Through Tag Manager (their id is not used and may be blank).
+func (s Settings) active() []Vendor {
+	n := s.Normalize()
+	var out []Vendor
+	for _, v := range All() {
+		st := n.Vendors[v.ID]
+		if st.Enabled && (st.ViaGTM || (st.ID != "" && v.ValidID(st.ID))) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// Hosts merges the CSP hosts of every vendor that is on, including rows
+// Through Tag Manager, de-duplicated and sorted.
 func (s Settings) Hosts() Hosts {
 	var script, connect, style, font []string
-	for _, e := range s.Enabled() {
-		script = append(script, e.Script...)
-		connect = append(connect, e.Connect...)
-		style = append(style, e.Style...)
-		font = append(font, e.Font...)
+	for _, v := range s.active() {
+		script = append(script, v.Script...)
+		connect = append(connect, v.Connect...)
+		style = append(style, v.Style...)
+		font = append(font, v.Font...)
 	}
 	return Hosts{Script: uniq(script), Connect: uniq(connect), Style: uniq(style), Font: uniq(font)}
 }

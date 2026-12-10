@@ -1,6 +1,7 @@
 package tags
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -192,5 +193,39 @@ func TestPackVendorValidatedEnabledAndHosts(t *testing.T) {
 	SetPacks(nil)
 	if len(on.Enabled()) != 0 || len(on.Hosts().Script) != 0 {
 		t.Fatal("pack vendor still enabled after SetPacks(nil)")
+	}
+}
+
+func TestViaGTMRowHostsButNotLoaded(t *testing.T) {
+	t.Parallel()
+	on := Settings{Vendors: map[string]VendorState{"ga4": {Enabled: true, ViaGTM: true}}}
+	if e := on.Enabled(); len(e) != 0 {
+		t.Fatalf("enabled = %+v, want none", e)
+	}
+	if !slices.Contains(on.Hosts().Connect, "https://*.google-analytics.com") {
+		t.Errorf("hosts = %+v, want the GA4 hosts", on.Hosts())
+	}
+	off := Settings{Vendors: map[string]VendorState{"ga4": {ViaGTM: true}}}
+	if h := off.Hosts(); len(h.Script)+len(h.Connect) != 0 {
+		t.Errorf("off row has hosts: %+v", h)
+	}
+}
+
+func TestPackViaGTMRowHostsButNotLoaded(t *testing.T) {
+	t.Cleanup(func() { SetPacks(nil) })
+	v, err := ParseDecl("acme", "stats", []byte(goodDecl))
+	if err != nil {
+		t.Fatal(err)
+	}
+	SetPacks([]PackVendor{{Vendor: v, PluginVersion: "1.0.0"}})
+	s := Settings{Vendors: map[string]VendorState{"acme.stats": {Enabled: true, ViaGTM: true}}}
+	if errs := s.Validate(); len(errs) != 0 {
+		t.Fatalf("errs = %v", errs)
+	}
+	if len(s.Enabled()) != 0 {
+		t.Errorf("enabled = %+v, want none", s.Enabled())
+	}
+	if h := s.Hosts(); len(h.Script) != 2 || len(h.Connect) != 4 {
+		t.Errorf("hosts = %+v", h)
 	}
 }
