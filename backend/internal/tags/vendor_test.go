@@ -153,7 +153,7 @@ func TestGoogleHostsFollowGoogleGuide(t *testing.T) {
 				have = v.Connect
 			}
 			for _, h := range hosts {
-				if !slices.Contains(have, h) {
+				if !covered(h, have) {
 					t.Errorf("%s %s lacks %s", id, dir, h)
 				}
 			}
@@ -170,13 +170,52 @@ func TestTagManagerCoversGoogleTags(t *testing.T) {
 	for _, id := range []string{"ga4", "gads"} {
 		v, _ := ByID(id)
 		for _, h := range v.Script {
-			if !slices.Contains(gtm.Script, h) {
+			if !covered(h, gtm.Script) {
 				t.Errorf("gtm script lacks %s (from %s)", h, id)
 			}
 		}
 		for _, h := range v.Connect {
-			if !slices.Contains(gtm.Connect, h) {
+			if !covered(h, gtm.Connect) {
 				t.Errorf("gtm connect lacks %s (from %s)", h, id)
+			}
+		}
+	}
+}
+
+// covered reports whether origin ("https://host" or "https://*.name") is
+// allowed by one of origins, under the same scheme: an exact match, or a
+// wildcard origin that covers it (CSP: "*.a.b" covers any subdomain of a.b).
+func covered(origin string, origins []string) bool {
+	scheme, host, _ := strings.Cut(origin, "://")
+	for _, o := range origins {
+		s, h, _ := strings.Cut(o, "://")
+		if s != scheme {
+			continue
+		}
+		if h == host {
+			return true
+		}
+		if suffix, ok := strings.CutPrefix(h, "*"); ok && strings.HasSuffix(host, suffix) && len(host) > len(suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+// TestVendorHostsNotRedundant keeps each directive's host list free of
+// entries another entry in the same list already covers (www.google.com next
+// to *.google.com), so the policy and the admin host list stay short. It
+// covers the Google rows; other rows still carry a few such entries.
+func TestVendorHostsNotRedundant(t *testing.T) {
+	t.Parallel()
+	for _, id := range []string{"ga4", "gtm", "gads"} {
+		v, _ := ByID(id)
+		for dir, list := range map[string][]string{"script": v.Script, "connect": v.Connect} {
+			for i, h := range list {
+				rest := slices.Delete(slices.Clone(list), i, i+1)
+				if covered(h, rest) {
+					t.Errorf("%s %s: %s is covered by another entry", v.ID, dir, h)
+				}
 			}
 		}
 	}

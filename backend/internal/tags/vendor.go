@@ -92,7 +92,7 @@ var Vendors = []Vendor{
 		Category: "analytics", Boot: "ga4",
 		Src:     "https://www.googletagmanager.com/gtag/js?id={id}",
 		Script:  []string{"https://www.googletagmanager.com"},
-		Connect: []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.google.com"},
+		Connect: []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.google.com"},
 		Help:    "Looks like G-ABC123XYZ9.",
 	},
 	{
@@ -106,7 +106,7 @@ var Vendors = []Vendor{
 		Category: "marketing", Boot: "gtm",
 		Src:      "https://www.googletagmanager.com/gtm.js?id={id}",
 		Script:   []string{"https://www.googletagmanager.com", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://www.google.com", "https://www.gstatic.com"},
-		Connect:  []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.google.com", "https://www.google.com", "https://www.googleadservices.com", "https://*.doubleclick.net", "https://pagead2.googlesyndication.com"},
+		Connect:  []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.google.com", "https://www.googleadservices.com", "https://*.doubleclick.net", "https://pagead2.googlesyndication.com"},
 		Noscript: `<iframe src="https://www.googletagmanager.com/ns.html?id={id}" height="0" width="0" hidden></iframe>`,
 		Help:     "Looks like GTM-ABC123. Google Analytics and Google Ads tags in the container are allowed; tags it loads from other hosts are blocked by the page policy, so add those as their own row here.",
 	},
