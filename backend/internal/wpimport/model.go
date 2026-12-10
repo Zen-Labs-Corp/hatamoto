@@ -185,6 +185,12 @@ type MenuItem struct {
 	// Layout is the mega-menu layout kind of an item that is structure, not a
 	// link (a QuadMenu "column" or "widget"); "" for a normal item.
 	Layout string
+	// Mega is the mega-menu plugin whose layout the item belongs to ("Max Mega
+	// Menu", "UberMenu", "QuadMenu"); "" for none.
+	Mega string
+	// MegaUnread is the plugin whose item settings the import did not
+	// recognise; the item imports as a plain link and the report says so.
+	MegaUnread string
 }
 
 // Detection is what the scan found about the old site's plugins.
