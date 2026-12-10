@@ -11,6 +11,8 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/internal/auth"
 )
 
@@ -75,4 +77,45 @@ func runAPIKeyList(ctx context.Context, args []string, logger *slog.Logger, out 
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", it.ID, it.Name, it.KeyPrefix, scopes, it.State, last, it.CreatedAt.UTC().Format(time.RFC3339))
 	}
 	return tw.Flush()
+}
+
+// runAPIKeyRevoke revokes one key by id. Revoking a revoked key changes nothing.
+func runAPIKeyRevoke(ctx context.Context, args []string, logger *slog.Logger, out io.Writer) error {
+	pos, err := flagSet("apikey revoke", args, func(*flag.FlagSet) {})
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 {
+		return errors.New("usage: hatamoto apikey revoke <id>")
+	}
+	id, err := uuid.Parse(pos[0])
+	if err != nil {
+		return fmt.Errorf("apikey revoke: %s is not a valid id", pos[0])
+	}
+	db, err := openDB(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	svc := auth.NewAPIKeyService(db, logger)
+	k, err := svc.GetByID(ctx, id)
+	if errors.Is(err, auth.ErrAPIKeyNotFound) {
+		return fmt.Errorf("no API key with id %s", id)
+	}
+	if err != nil {
+		return err
+	}
+	if !k.IsActive {
+		fmt.Fprintf(out, "API key %s (%s) is already revoked\n", id, k.Name)
+		return nil
+	}
+	if err := svc.Revoke(ctx, id, nil); err != nil {
+		if errors.Is(err, auth.ErrAPIKeyNotFound) {
+			return fmt.Errorf("no API key with id %s", id)
+		}
+		return err
+	}
+	auditCLI(ctx, db.Pool(), logger, "api_key.revoked", "api_key:"+id.String(), map[string]any{"name": k.Name, "via": "cli"})
+	fmt.Fprintf(out, "revoked API key %s (%s)\n", id, k.Name)
+	return nil
 }
