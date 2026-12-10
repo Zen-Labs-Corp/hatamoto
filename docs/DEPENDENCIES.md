@@ -41,12 +41,12 @@ tests are the acceptance test for the runtime.
 | `github.com/santhosh-tekuri/jsonschema/v5` | v5.3.1 | Apache-2.0 | JSON Schema validation (entity schemas, plugin settings) | `go get github.com/santhosh-tekuri/jsonschema/v5@latest` |
 | `github.com/coreos/go-oidc/v3` | v3.21.0 | Apache-2.0 | OIDC sign-in: discovery, key set and ID token checks | `go get github.com/coreos/go-oidc/v3@latest` |
 | `filippo.io/age` | v1.3.2 | BSD-3-Clause | Encrypts backup downloads and off-site copies, decrypts them for restore (`internal/backupcrypt`) | `go get filippo.io/age@latest` |
-| `golang.org/x/crypto` | v0.58.0 | BSD-3-Clause | argon2 password hashing | `go get golang.org/x/crypto@latest` |
+| `golang.org/x/crypto` | v0.60.0 | BSD-3-Clause | argon2 password hashing | `go get golang.org/x/crypto@latest` |
 | `golang.org/x/image` | v0.47.0 | BSD-3-Clause | WebP decoding and resizing for media variants | `go get golang.org/x/image@latest` |
-| `golang.org/x/net` | v0.61.0 | BSD-3-Clause | HTML parsing and tokenising (`x/net/html`) | `go get golang.org/x/net@latest` |
+| `golang.org/x/net` | v0.64.0 | BSD-3-Clause | HTML parsing and tokenising (`x/net/html`) | `go get golang.org/x/net@latest` |
 | `golang.org/x/oauth2` | v0.38.0 | BSD-3-Clause | OIDC sign-in token exchange; also used by the MCP go-sdk | `go get golang.org/x/oauth2@latest` |
-| `golang.org/x/text` | v0.43.0 | BSD-3-Clause | Unicode normalisation, language tags and names, slugs | `go get golang.org/x/text@latest` |
-| `golang.org/x/term` | v0.47.0 | BSD-3-Clause | Passphrase prompt of `hatamoto backup restore` | `go get golang.org/x/term@latest` |
+| `golang.org/x/text` | v0.44.0 | BSD-3-Clause | Unicode normalisation, language tags and names, slugs | `go get golang.org/x/text@latest` |
+| `golang.org/x/term` | v0.48.0 | BSD-3-Clause | Passphrase prompt of `hatamoto backup restore` | `go get golang.org/x/term@latest` |
 | `golang.org/x/time` | v0.16.0 | BSD-3-Clause | Rate limiters | `go get golang.org/x/time@latest` |
 | `github.com/oschwald/maxminddb-golang` | v1.13.1 | ISC | GeoIP country lookup from an owner-supplied .mmdb (read into memory by default; opt-in read-only mmap with `HATAMOTO_GEOIP_MMAP`; no cgo) | `go get github.com/oschwald/maxminddb-golang@latest` |
 | `github.com/klauspost/compress` | v1.20.3 | BSD-3-Clause | zstd and gzip response compression (pure Go, no cgo; `zstd` and `gzip` packages only) | `go get github.com/klauspost/compress@latest` |
@@ -73,10 +73,10 @@ tests are the acceptance test for the runtime.
 | `github.com/segmentio/encoding` | v0.5.4 | MIT | MCP go-sdk |
 | `github.com/yosida95/uritemplate/v3` | v3.0.2 | BSD-3-Clause | MCP go-sdk |
 | `github.com/go-jose/go-jose/v4` | v4.1.4 | Apache-2.0 | go-oidc (JSON Web Key and signature handling) |
-| `golang.org/x/sync` | v0.24.0 | BSD-3-Clause | goose, MCP go-sdk |
+| `golang.org/x/sync` | v0.25.0 | BSD-3-Clause | goose, MCP go-sdk |
 | `github.com/ebitengine/purego` | v0.8.3 | Apache-2.0 | gen2brain/webp and avif (system library loader; disabled by the `nodynamic` build tag) |
 | `filippo.io/hpke` | v0.4.0 | BSD-3-Clause | age |
-| `golang.org/x/sys` | v0.49.0 | BSD-3-Clause | wazero, pgx, x/crypto |
+| `golang.org/x/sys` | v0.50.0 | BSD-3-Clause | wazero, pgx, x/crypto |
 | `github.com/dylibso/observe-sdk/go` | v0.0.0-20240828172851-9145d8ad07e1 | Apache-2.0 | Extism go-sdk (tracing adapter, unused) |
 | `github.com/gobwas/glob` | v1.0.0 | MIT | Extism go-sdk (allowed-host patterns) |
 | `github.com/ianlancetaylor/demangle` | v0.0.0-20261012173340-cbb8aaea4290 | BSD-3-Clause | Extism go-sdk / observe-sdk |
