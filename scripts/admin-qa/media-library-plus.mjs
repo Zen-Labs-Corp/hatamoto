@@ -19,11 +19,12 @@ fs.writeFileSync(second, svg("blue"));
 
 await p.goto(`${base}${admin}/media/new`);
 await p.setInputFiles('input[type=file][name=file]', first);
-await Promise.all([p.waitForNavigation(), p.locator('form[action$="/media/upload"] button[type=submit]').first().click()]);
-ok((await p.textContent("body")).includes("was cleaned"), "the upload says what was removed");
+await p.locator('form[action$="/media/upload"] button[type=submit]').first().click();
+await p.getByText("was cleaned").first().waitFor();
+ok(true, "the upload says what was removed");
 
 await p.goto(`${base}${admin}/media?q=qa-mark`);
-await p.locator('a[href*="/media/"]').filter({ hasText: /qa-mark/ }).first().click();
+await p.locator('figure[id^="media-"] a.hm-mediatile__thumb').first().click(); // the tile's link is its thumbnail
 const detail = p.url();
 await p.fill("#new_folder", "QA Folder");
 await Promise.all([p.waitForNavigation(), p.locator('button[type=submit]', { hasText: /^Save/ }).first().click()]);
@@ -38,7 +39,8 @@ fs.mkdirSync(outDir, { recursive: true });
 await p.screenshot({ path: path.join(outDir, "media-detail-replace.png"), fullPage: true });
 
 await p.goto(detail.replace(/\/?$/, "/delete"));
-await Promise.all([p.waitForNavigation(), p.locator('form button[type=submit]').last().click()]);
+await p.locator('main form button[type=submit]').last().click();
+await p.waitForURL((u) => !u.pathname.endsWith("/delete"));
 fs.rmSync(dir, { recursive: true, force: true });
 await b.close();
 if (bad) { console.log(`${bad} check(s) failed`); process.exit(1); }

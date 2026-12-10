@@ -43,3 +43,14 @@ func TestUpdateSetsCredit(t *testing.T) {
 		t.Fatalf("credit = %v, %v", m.Credit, err)
 	}
 }
+
+// Filing a just-uploaded file runs no change observer: a new file is on no page,
+// so a batch upload must not purge the page cache once per file.
+func TestFileIntoDoesNotNotifyChangeObserver(t *testing.T) {
+	svc := NewService(&changeRepo{m: &Media{ID: uuid.New(), StoragePath: "x.png"}}, Config{UploadDir: t.TempDir()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	calls := 0
+	svc.SetChangeObserver(func(context.Context) { calls++ })
+	if err := svc.FileInto(context.Background(), uuid.New(), "/Logos"); err != nil || calls != 0 {
+		t.Fatalf("FileInto: err=%v calls=%d", err, calls)
+	}
+}

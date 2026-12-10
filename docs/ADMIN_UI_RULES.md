@@ -587,6 +587,8 @@ Partial: `hm/dropzone`. Contract: `components.json` key `dropzone`.
 
 Rules: every file upload uses `hm/dropzone` (media dialog, `/media/new`, picker with `Compact`). It wraps a real file input, so it works without JS. The border is neutral at rest; accent is only for `--over` and focus. Choosing or dropping files only lists them in `data-hm-dropzone-files`; it never submits. A rejected file shows an inline error and is left out. Never hand-write a drop area.
 
+The media upload form (`hm/form-upload-media`) also has an Upload into folder select and, with JavaScript, a Choose a folder button (a nameless `webkitdirectory` input, so it is never posted without JavaScript). With JavaScript, `js/mediaupload.js` sends the chosen files to `?json=1` in batches of at most 20 files and under the request cap (`data-hm-upload-max-bytes`), two at a time. A file that fails on the network, with a 5xx or with a 413 is retried twice. A file the server refuses is listed with the reason at once. The failure list and the Retry failed button are server-rendered and hidden until needed. Without JavaScript the form posts as before, 20 files per request. Sub-folders of a picked folder are not recreated.
+
 Params `Optional` and `KeepSubmit` (both off by default, so existing pages do not change): `Optional` drops `required` from the input, for a drop area inside a larger form where the files are not needed; `KeepSubmit` stops `js/content.js` from relabelling the form's submit button to "Upload N files", for a form whose submit does more than upload.
 
 ### Save state
@@ -726,7 +728,7 @@ No create form sits above or below the list.
 | Menus | small | dialog, `/theme/menus/new` |
 | Taxonomy terms | small | dialog, `/settings/taxonomies/new?kind=`; a new kind and the description sit behind "More options" |
 | Redirects | small | dialog, `/settings/redirects/new` (the 404 log links there with a prefill) |
-| Media upload | small | dialog with the dropzone, `/media/new` |
+| Media upload | small | dialog with the dropzone and the Upload into folder, `/media/new` |
 | Plugin and theme upload | small | dialog, `/plugins/upload`; the permission review that follows stays its own page |
 | Content | big | page, then the editor |
 | Entity types | big | page with the field builder, then the editor |

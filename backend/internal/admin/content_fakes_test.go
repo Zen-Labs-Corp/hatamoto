@@ -729,6 +729,8 @@ type fakeMedia struct {
 	nextID int
 	// replaced lists the ids Replace was called for.
 	replaced []uuid.UUID
+	// updates counts Update calls: each one runs the real change observer.
+	updates int
 }
 
 func newFakeMedia() *fakeMedia { return &fakeMedia{usage: map[uuid.UUID][]media.Usage{}, nextID: 700} }
@@ -810,9 +812,21 @@ func (f *fakeMedia) List(_ context.Context, fl *media.ListMediaFilter, limit, of
 	start := min(offset, total)
 	return &media.PagedResult{Items: out[start:min(start+limit, total)], Total: total}, nil
 }
+func (f *fakeMedia) FileInto(_ context.Context, id uuid.UUID, folder string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, m := range f.files {
+		if m.ID == id {
+			m.Folder = folder
+			return nil
+		}
+	}
+	return media.ErrMediaNotFound
+}
 func (f *fakeMedia) Update(_ context.Context, id uuid.UUID, in *media.UpdateMediaInput) (*media.Media, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.updates++
 	for _, m := range f.files {
 		if m.ID == id {
 			if in.Folder != nil {
@@ -837,6 +851,7 @@ func (f *fakeMedia) Update(_ context.Context, id uuid.UUID, in *media.UpdateMedi
 				m.Credit = in.Credit
 			}
 			c := *m
+			c.Cleaned = nil // the real Update reloads the row, which keeps no Cleaned
 			return &c, nil
 		}
 	}
