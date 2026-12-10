@@ -103,9 +103,6 @@ func entityStatus(p *Post) entity.EntityStatus {
 // importContent imports posts and pages in batches. A post that fails fails
 // alone; the run goes on.
 func (r *Runner) importContent(ctx context.Context) error {
-	if err := r.prepareMapping(ctx); err != nil {
-		return err
-	}
 	var batch []entity.ImportItem
 	var src []*Post
 	flush := func() error {

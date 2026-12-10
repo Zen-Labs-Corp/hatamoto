@@ -214,11 +214,12 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 	return r.res, nil
 }
 
-// inspect reports what the run is about to do.
-func (r *Runner) inspect(context.Context) error {
+// inspect reports what the run is about to do. It also resolves a feed's
+// chosen content type and field mapping, which the media step needs.
+func (r *Runner) inspect(ctx context.Context) error {
 	r.res.Warnings = append(r.res.Warnings, r.exp.Warnings...)
 	r.say("inspect", "%d posts and pages, %d authors, %d tags", len(r.exp.Posts), len(r.exp.Authors), len(r.exp.Tags))
-	return nil
+	return r.prepareMapping(ctx)
 }
 
 // finish drops the caches of rendered pages.
