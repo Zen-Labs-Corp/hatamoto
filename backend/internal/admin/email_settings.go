@@ -164,9 +164,11 @@ func newEmailFields(v EmailSettingsView, echo emailFormEcho, errs []ui.FieldErro
 	for _, p := range []struct{ v, label string }{
 		{mailsettings.ProviderCustom, "Custom"},
 		{mailsettings.ProviderSES, "Amazon SES"},
-		{mailsettings.ProviderGmail, "Gmail / Google Workspace"},
 	} {
 		f.ProviderOptions = append(f.ProviderOptions, ui.Option{Value: p.v, Label: p.label, Selected: provider == p.v})
+	}
+	for _, p := range mailsettings.FixedPresets {
+		f.ProviderOptions = append(f.ProviderOptions, ui.Option{Value: p.Provider, Label: p.Label, Selected: provider == p.Provider})
 	}
 	for _, r := range mailsettings.SESRegions {
 		f.RegionOptions = append(f.RegionOptions, ui.Option{Value: r, Label: r, Selected: region == r})
