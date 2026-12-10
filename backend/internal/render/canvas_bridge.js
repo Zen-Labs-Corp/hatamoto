@@ -314,7 +314,7 @@
       if (e.isComposing) return;
       e.preventDefault();
       if (rk && e.shiftKey) { if (rk === 'text') insertBreak(el); return; } // a line break in a text; a heading is one line
-      if (rk && !e.shiftKey) { splitAt(el, rk); return; }
+      if (rk === 'text') { splitAt(el, rk); return; } // a heading is one line: Enter ends its edit
       el.blur();
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -973,7 +973,6 @@
     var nd = propRef(el), o = curOffsets(el);
     if (!nd || !o) { el.blur(); return; }
     var cut = inlineCut(clean(el, rk), o.s, o.e);
-    if (rk === 'heading' && !textOfTree(cut[0])) cut = [clean(el, rk), []]; // a heading never empties on Enter
     var before = ser(cut[0]), after = ser(cut[1]);
     if (before.length > 20000 || after.length > 20000) return;
     fill(el, cut[0]);
