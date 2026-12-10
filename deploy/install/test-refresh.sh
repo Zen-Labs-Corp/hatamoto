@@ -142,4 +142,38 @@ refresh "$r" || fail "unfinished: refresh failed: $(cat "$tmp/o")"
 [ ! -e "$r/$u.timer" ] && [ ! -s "$tmp/calls" ] || fail "unfinished: something was installed"
 pass "Caddy boxes and unfinished installs are left alone"
 
+# --- a plain rerun of first boot (install.sh reaches it through the on-box script)
+r="$(mkroot rerun nginx)"; pair "$r" "$host"; snap "$r"
+: > "$tmp/calls"
+envrun "$r" sh "$fb" first-boot > "$tmp/o" 2>&1 || fail "first-boot rerun failed: $(cat "$tmp/o")"
+grep -q 'first boot already done' "$tmp/o" && grep -q 'refreshing scripts' "$tmp/o" || fail "rerun log: $(cat "$tmp/o")"
+[ -s "$r/$u.timer" ] || fail "rerun: renewal timer not installed"
+unchanged "$r" "rerun"
+pass "a rerun of first boot refreshes an older install"
+
+# --- install.sh set-domain with the domain the site already answers on
+floor="$(cat "$here/MIN_CORE_VERSION")"
+fakecore() { # fakecore ROOT: a core binary that answers the version floor check
+  # shellcheck disable=SC2016 # the single-quoted script expands in the stub, not here
+  printf '#!/bin/sh\ncase "$1" in version) echo "hatamoto %s (abc)" ;; *) echo "https://%s/k7qm-x2rf-9tdc" ;; esac\n' "$floor" "$host" > "$1/opt/hatamoto/bin/hatamoto"
+  chmod +x "$1/opt/hatamoto/bin/hatamoto"
+}
+sdomain() { envrun "$1" HATAMOTO_PUBLIC_IP=203.0.113.7 sh "$tmp/asm/install.sh" set-domain "$host"; }
+r="$(mkroot sd-nginx nginx)"; pair "$r" "$host"; mkdir -p "$r/opt/hatamoto/bin"; fakecore "$r"
+echo stale > "$r/usr/local/lib/hatamoto/firstboot.sh"; snap "$r"; : > "$tmp/calls"
+sdomain "$r" > "$tmp/o" 2>&1 || fail "set-domain with the current domain failed: $(cat "$tmp/o")"
+grep -q 'already answers on' "$tmp/o" && grep -q 'refreshing scripts' "$tmp/o" || fail "set-domain log: $(cat "$tmp/o")"
+cmp -s "$r/usr/local/lib/hatamoto/firstboot.sh" "$fb" || fail "on-box firstboot.sh not refreshed"
+[ -s "$r/$u.timer" ] || fail "set-domain: renewal timer not installed"
+unchanged "$r" "set-domain"
+pass "set-domain with the current domain refreshes an older install"
+
+r="$(mkroot sd-caddy caddy)"; mkdir -p "$r/opt/hatamoto/bin"; fakecore "$r"
+: > "$tmp/calls"
+sdomain "$r" > "$tmp/o" 2>&1 || fail "caddy set-domain failed: $(cat "$tmp/o")"
+grep -q 'already answers on' "$tmp/o" || fail "caddy set-domain log: $(cat "$tmp/o")"
+if grep -q 'refreshing scripts' "$tmp/o"; then fail "caddy: refresh output"; fi
+[ ! -s "$tmp/calls" ] || fail "caddy set-domain called: $(cat "$tmp/calls")"
+pass "set-domain on a Caddy box changes nothing"
+
 echo "ok: test-refresh"

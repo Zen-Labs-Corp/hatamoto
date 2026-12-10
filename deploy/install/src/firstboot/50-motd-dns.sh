@@ -208,6 +208,7 @@ fb_set_domain() {
   fsd_cur="$(fb_env_get "$(dest "$APP_DIR/config/hatamoto.env")" PUBLIC_BASE_URL | sed 's#^[A-Za-z]*://##; s#[/:].*$##')"
   if [ "$fsd_cur" = "$fsd_domain" ]; then
     log "the site already answers on $fsd_domain"
+    fb_proxy_refresh
     return 0
   fi
   fsd_ip="$(fb_public_ip)"
