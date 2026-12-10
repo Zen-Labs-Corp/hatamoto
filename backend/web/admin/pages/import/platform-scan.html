@@ -2,8 +2,7 @@
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Scan report" "Description" (printf "Your export: %s" .File) "CSRF" $.CSRF}}
 {{template "hm/steps" (dict "Items" .Steps "Label" "Import steps")}}
 <form method="post" action="{{.StartURL}}" class="hm-stack">
-{{template "hm/csrf" $}}
-{{if .FeedSummary}}<p class="hm-muted" id="feed-summary">{{.FeedSummary}}</p>{{end}}
+{{template "hm/csrf" $}}{{if .FeedSummary}}<p class="hm-muted" id="feed-summary">{{.FeedSummary}}</p>{{end}}
 {{if .Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Error "Inline" true)}}{{end}}
 {{if .Notice}}{{template "hm/flash" (dict "Kind" "info" "Message" .Notice "Inline" true)}}{{end}}{{if .ShowAuthor}}{{template "hm/field" dict "ID" "author" "Name" "author" "Label" "Author for every post" "Control" "select" "Options" .AuthorOptions "Help" "The file names no author for its posts. The person you pick is credited on all of them."}}{{end}}
 {{if .Feed}}{{if and .Count (not .NoTypes)}}<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">{{.ImportLabel}}</button>{{end}}

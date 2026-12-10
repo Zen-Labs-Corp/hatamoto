@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -458,6 +459,9 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 		if target != nil {
 			props := platformimport.SchemaProps(target.Schema)
 			for _, f := range platformimport.FeedFields {
+				if !slices.Contains(rep.FeedFields, f.Key) {
+					continue
+				}
 				want := f.Key
 				if form.Mapped {
 					want = form.Fields[f.Key]
@@ -587,6 +591,8 @@ func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *im
 	for _, f := range platformimport.FeedFields {
 		t := form.Fields[f.Key]
 		switch {
+		case !slices.Contains(run.Platform.FeedFields, f.Key):
+			continue // no item has this field, so there is nothing to map
 		case t == "":
 			continue
 		case !known[t]:

@@ -34,8 +34,10 @@ type Report struct {
 	Images      int        `json:"images,omitzero"`
 	// Audio counts items with an audio enclosure; AudioBytes adds up their
 	// declared sizes (the feed's own numbers: the scan fetches nothing).
-	Audio          int       `json:"audio,omitzero"`
-	AudioBytes     int64     `json:"audio_bytes,omitzero"`
+	Audio      int   `json:"audio,omitzero"`
+	AudioBytes int64 `json:"audio_bytes,omitzero"`
+	// FeedFields are the FeedField keys that at least one item carries.
+	FeedFields     []string  `json:"feed_fields,omitzero"`
 	OldAddresses   int       `json:"old_addresses,omitzero"`
 	AddressExample string    `json:"address_example,omitzero"`
 	KeptAsIs       []string  `json:"kept_as_is,omitzero"`
@@ -55,7 +57,13 @@ func Scan(exp *Export) *Report {
 			images[u] = true
 		}
 	}
+	present := map[string]bool{}
 	for _, p := range exp.Posts {
+		for k, v := range p.Fields {
+			if v != "" {
+				present[k] = true
+			}
+		}
 		c := &r.Posts
 		if p.Kind == KindPage {
 			c = &r.Pages
@@ -132,6 +140,11 @@ func Scan(exp *Export) *Report {
 		}
 		if !found {
 			r.NotImported = append(r.NotImported, Skipped{What: what, Note: "not part of this import"})
+		}
+	}
+	for _, f := range FeedFields {
+		if present[f.Key] {
+			r.FeedFields = append(r.FeedFields, f.Key)
 		}
 	}
 	return r

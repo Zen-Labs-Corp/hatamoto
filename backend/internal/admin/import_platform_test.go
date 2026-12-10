@@ -90,7 +90,8 @@ func platformFeedRig(t *testing.T) (*rig, *fakeImport) {
 	f.runs[fd.ID] = fd
 	fd.Platform = &platformimport.Report{Source: platformimport.SourceFeed, Ref: "feed:https://notes.example.test", Title: "Notes", File: "episodes.xml",
 		Posts: platformimport.PostCounts{Total: 3, Public: 3}, Audio: 2, AudioBytes: 1234567, OldAddresses: 3,
-		KeptAsIs: []string{"slugs", "publish dates"}}
+		FeedFields: []string{"audio_url", "guid", "season"},
+		KeptAsIs:   []string{"slugs", "publish dates"}}
 	return g, f
 }
 
@@ -564,5 +565,25 @@ func TestPlatformFeedScanCardsShareTheFormColumn(t *testing.T) {
 	walk(root)
 	if !hasAudio {
 		t.Error("the audio choice is outside the form")
+	}
+}
+
+func TestPlatformFeedScanMapsOnlyTheFieldsTheFeedHas(t *testing.T) {
+	g, f := platformFeedRig(t)
+	rep := f.runs[pfID(9)].Platform
+	rep.Audio, rep.AudioBytes, rep.FeedFields = 0, 0, []string{"guid"}
+	body := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `name="map_guid"`) || !strings.Contains(body, "Feed: Notes, 3 items</p>") {
+		t.Errorf("plain feed lacks the GUID row or the summary")
+	}
+	for _, not := range []string{`name="map_audio_url"`, `name="map_season"`, "with audio"} {
+		if strings.Contains(body, not) {
+			t.Errorf("plain feed shows %q", not)
+		}
+	}
+	// a field the feed does not have is not mapped, whatever is posted
+	post := g.do("POST", "/admin/settings/import/feed/"+pfID(9).String()+"/start", "owner-token", url.Values{"schema": {"items"}, "map_season": {"season"}}, nil)
+	if post.Code != http.StatusSeeOther || len(f.started) != 1 || f.started[0].Fields != nil {
+		t.Errorf("start: %d %+v", post.Code, f.started)
 	}
 }

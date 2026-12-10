@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -138,7 +139,13 @@ func TestScanFeedAudio(t *testing.T) {
 	if r.Audio != 2 || r.AudioBytes != 1234567 {
 		t.Errorf("audio = %d, bytes = %d", r.Audio, r.AudioBytes)
 	}
+	if want := []string{FieldAudioURL, FieldAudioLength, FieldAudioType, FieldGUID, FieldDuration, FieldSeason, FieldEpisode, FieldEpisodeType, FieldExplicit}; !slices.Equal(r.FeedFields, want) {
+		t.Errorf("feed fields = %v", r.FeedFields)
+	}
 	r = Scan(readFixtureFeed(t, "rss.xml"))
+	if !slices.Equal(r.FeedFields, []string{FieldGUID}) {
+		t.Errorf("plain feed fields = %v", r.FeedFields)
+	}
 	b, err := jsonx.Marshal(r)
 	if err != nil {
 		t.Fatal(err)
