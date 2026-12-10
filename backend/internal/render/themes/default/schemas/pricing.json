@@ -3,7 +3,9 @@
     "example": {
       "heading": "Simple pricing",
       "subheading": "Pick the plan that fits your needs.",
-      "tiers": [{"name": "Starter", "description": "For getting started.", "price": 0, "currency": "$", "billingPeriod": "month", "features": [{"text": "Feature one"}, {"text": "Feature two"}], "ctaText": "Choose plan", "ctaLink": "#"}, {"name": "Standard", "description": "For growing needs.", "price": 29, "currency": "$", "billingPeriod": "month", "features": [{"text": "Everything in Starter"}, {"text": "Feature three"}], "ctaText": "Choose plan", "ctaLink": "#"}]
+      "tiers": [{"name": "Starter", "description": "For getting started.", "price": 0, "currency": "$", "billingPeriod": "month", "prices": [{"period": "month", "price": 0}, {"period": "year", "price": 0}], "features": [{"text": "Feature one"}, {"text": "Feature two"}], "ctaText": "Choose plan", "ctaLink": "#"}, {"name": "Standard", "description": "For growing needs.", "price": 29, "currency": "$", "billingPeriod": "month", "prices": [{"period": "month", "price": 29, "note": "billed monthly"}, {"period": "year", "price": 24, "note": "billed yearly"}], "features": [{"text": "Everything in Starter"}, {"text": "Feature three"}], "ctaText": "Choose plan", "ctaLink": "#"}],
+      "periods": [{"key": "month", "label": "Monthly"}, {"key": "year", "label": "Yearly", "saving": "save 15%"}],
+      "matrix": {"heading": "Compare plans", "rows": [{"feature": "Feature one", "group": "Basics", "values": ["yes", "yes"]}, {"feature": "Feature three", "group": "Basics", "values": ["no", "yes"]}]}
     }
   },
   "type": "object",
@@ -11,6 +13,13 @@
     "heading": {"type": "string", "title": "Heading", "x-hm-alias": ["headline"], "x-hm-field": "plaintext"},
     "subheading": {"type": "string", "title": "Subheading", "x-hm-field": "plaintext"},
     "variant": {"type": "string", "title": "Variant", "enum": ["cards", "table"], "default": "cards"},
+    "periods": {"type": "array", "title": "Billing periods", "minItems": 2, "maxItems": 3,
+      "items": {"type": "object", "properties": {
+        "key": {"type": "string", "title": "Key", "x-hm-field": "plaintext"},
+        "label": {"type": "string", "title": "Label", "x-hm-field": "plaintext"},
+        "saving": {"type": "string", "title": "Saving note", "x-hm-field": "plaintext"}
+      }}
+    },
     "tiers": {
       "type": "array", "title": "Tiers", "x-hm-alias": ["items"],
       "items": {"type": "object", "properties": {
@@ -19,6 +28,11 @@
         "price": {"type": "number", "title": "Price (empty = custom)", "x-hm-field": "plaintext"},
         "currency": {"type": "string", "title": "Currency symbol", "x-hm-field": "plaintext"},
         "billingPeriod": {"type": "string", "title": "Billing period", "x-hm-field": "plaintext"},
+        "prices": {"type": "array", "title": "Prices per period", "items": {"type": "object", "properties": {
+          "period": {"type": "string", "title": "Period key", "x-hm-field": "plaintext"},
+          "price": {"type": "number", "title": "Price (empty = tier price)", "x-hm-field": "plaintext"},
+          "note": {"type": "string", "title": "Price note", "x-hm-field": "plaintext"}
+        }}},
         "features": {"type": "array", "title": "Features", "items": {"type": "object", "properties": {
           "text": {"type": "string", "title": "Text", "x-hm-field": "plaintext"},
           "included": {"type": "boolean", "title": "Included", "default": true},
@@ -29,6 +43,15 @@
         "isPopular": {"type": "boolean", "title": "Highlight as popular"},
         "badgeText": {"type": "string", "title": "Badge text", "x-hm-field": "plaintext"}
       }}
-    }
+    },
+    "matrix": {"type": "object", "title": "Comparison matrix", "properties": {
+      "heading": {"type": "string", "title": "Matrix heading", "x-hm-field": "plaintext"},
+      "rows": {"type": "array", "title": "Rows", "items": {"type": "object", "properties": {
+        "feature": {"type": "string", "title": "Feature", "x-hm-field": "plaintext"},
+        "group": {"type": "string", "title": "Group", "x-hm-field": "plaintext"},
+        "values": {"type": "array", "title": "Values per tier (text, yes or no)", "x-hm-keep-blank": true,
+          "items": {"type": "string", "title": "Value", "format": "textarea"}}
+      }}}
+    }}
   }
 }

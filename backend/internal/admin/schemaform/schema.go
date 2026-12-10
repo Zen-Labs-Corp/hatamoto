@@ -38,6 +38,7 @@ type Node struct {
 	Alias         []string // x-hm-alias
 	Group         string   // x-hm-group: section heading of a top-level property
 	ItemLabel     string   // x-hm-item-label: the Add button of a repeater reads "Add <label>"
+	KeepBlank     bool     // x-hm-keep-blank: a string array keeps blank items in place (positional values)
 }
 
 // Prop is one named property.
@@ -110,6 +111,9 @@ func parseNode(raw jsontext.Value) (*Node, error) {
 	str("x-hm-item-label", &n.ItemLabel)
 	if v, ok := m["writeOnly"]; ok {
 		_ = jsonx.Unmarshal(v, &n.WriteOnly, jsonx.Stored)
+	}
+	if v, ok := m["x-hm-keep-blank"]; ok {
+		_ = jsonx.Unmarshal(v, &n.KeepBlank, jsonx.Stored)
 	}
 	if v, ok := m["x-media"]; ok {
 		_ = jsonx.Unmarshal(v, &n.XMedia, jsonx.Stored)

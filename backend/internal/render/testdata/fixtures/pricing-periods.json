@@ -1,0 +1,29 @@
+{
+  "type": "pricing", "id": "sec-pricing-periods", "title": "Pricing",
+  "content": {
+    "heading": "Plans",
+    "subheading": "Pick a plan and a billing period.",
+    "periods": [
+      {"key": "month", "label": "Monthly"},
+      {"key": "year", "label": "Yearly", "saving": "save 20%"}
+    ],
+    "tiers": [
+      {"name": "Starter", "price": 10, "currency": "$", "billingPeriod": "month",
+       "prices": [{"period": "month", "price": 10, "note": "billed monthly"}, {"period": "year", "price": 8, "note": "billed yearly"}],
+       "features": [{"text": "1 site"}], "ctaText": "Choose Starter", "ctaLink": "/signup"},
+      {"name": "Team", "price": 30, "currency": "$", "billingPeriod": "month", "isPopular": true,
+       "prices": [{"period": "month", "price": 30}],
+       "features": [{"text": "10 sites"}], "ctaText": "Choose Team", "ctaLink": "/signup?plan=team"},
+      {"name": "Business", "price": null, "description": "Talk to us",
+       "features": [{"text": "Unlimited sites"}], "ctaText": "Contact us", "ctaLink": "/contact"}
+    ],
+    "matrix": {
+      "heading": "Compare plans",
+      "rows": [
+        {"feature": "Sites", "group": "Basics", "values": ["1", "10", "Unlimited"]},
+        {"feature": "Custom domain", "group": "Basics", "values": ["no", "yes", "yes"]},
+        {"feature": "Support", "group": "Service", "values": ["Email"]}
+      ]
+    }
+  }
+}
