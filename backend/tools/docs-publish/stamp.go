@@ -9,7 +9,7 @@ import (
 // converterVersion is part of every stored source hash. Bump it whenever a
 // change to the converter or to the stored attribute shape should reach pages
 // whose source file did not change.
-const converterVersion = "2"
+const converterVersion = "3"
 
 // StampHashes replaces each page's file hash with a hash of everything the
 // stored entity is built from: the converter version, the file bytes, the
