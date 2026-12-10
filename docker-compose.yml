@@ -32,7 +32,7 @@ services:
       - "127.0.0.1:5432:5432"
 
   hatamoto:
-    image: ghcr.io/zen-labs-corp/hatamoto:v1.4.6
+    image: ghcr.io/zen-labs-corp/hatamoto:v1.5.2
     depends_on:
       db:
         condition: service_healthy

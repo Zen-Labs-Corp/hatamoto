@@ -50,7 +50,7 @@ It prints a line that starts with `Docker Compose version`. Port `8090` on your 
          retries: 10
 
      hatamoto:
-       image: ghcr.io/zen-labs-corp/hatamoto:v1.5.1
+       image: ghcr.io/zen-labs-corp/hatamoto:v1.5.2
        depends_on:
          db:
            condition: service_healthy
@@ -77,7 +77,7 @@ It prints a line that starts with `Docker Compose version`. Port `8090` on your 
    docker compose up -d
    ```
 
-   The first start downloads both images, which takes about a minute. `v1.5.1` is the Hatamoto release this page was checked with. To run a newer release, change the number.
+   The first start downloads both images, which takes about a minute. `v1.5.2` is the Hatamoto release this page was checked with. To run a newer release, change the number.
 
 3. Get your setup code. The **setup code** is a one-time code that Hatamoto prints in its log, so only someone who can read the log can create the first owner account.
 

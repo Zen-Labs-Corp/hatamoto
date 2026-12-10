@@ -11,7 +11,7 @@ spec:
         registry_type: GHCR
         registry: zen-labs-corp
         repository: hatamoto
-        tag: v1.4.6
+        tag: v1.5.2
       http_port: 8090
       instance_count: 1
       instance_size_slug: apps-s-1vcpu-1gb
