@@ -1,7 +1,7 @@
 package server
 
 import (
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"strings"
 	"testing"
 
@@ -43,7 +43,7 @@ func TestEntryPageMetaTitleExact(t *testing.T) {
 			t.Errorf("%s: MetaTitleExact = %v, want %v", tc.name, got, tc.want)
 		}
 	}
-	b, err := json.Marshal(entryPageMeta(ent, map[string]any{"meta_title": "T"}, "c"))
+	b, err := jsonv2.Marshal(entryPageMeta(ent, map[string]any{"meta_title": "T"}, "c"))
 	if err != nil || strings.Contains(string(b), "meta_title_exact") {
 		t.Errorf("flag-less meta JSON = %s, %v", b, err)
 	}
