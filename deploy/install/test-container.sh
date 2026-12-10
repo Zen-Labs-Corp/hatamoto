@@ -131,6 +131,19 @@ cp "$here/img-check.sh" "$E/img-check.sh"
 C=""
 ex() { dk exec "$C" "$@"; }
 
+# serves_cert HOST succeeds once the proxy on 127.0.0.1:443 serves the certificate on disk for HOST;
+# it retries for about 10 s because the reload finishes after systemctl returns.
+serves_cert() {
+  local host="$1" want got i
+  want="$(ex openssl x509 -noout -serial -in "/etc/ssl/hatamoto/$host/fullchain.pem")"
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    got="$(ex sh -c "echo | openssl s_client -connect 127.0.0.1:443 -servername $host 2>/dev/null | openssl x509 -noout -serial" || true)"
+    [ -n "$want" ] && [ "$got" = "$want" ] && return 0
+    sleep 1
+  done
+  return 1
+}
+
 start_container() { # start_container IMAGE NAME; the local mirror only in the mirror modes
   C="$2"
   CONTAINERS+=("$C")
@@ -370,9 +383,7 @@ run_proxy() {
   check "$label: the renewal unit runs under its sandbox" ex systemctl start "$u"
   check "$label: the certificate was renewed" ex openssl x509 -checkend 2592000 -noout -in "/etc/ssl/hatamoto/$new/fullchain.pem"
   check "$label: the certificate folder was swapped" test "$(ex readlink "/etc/ssl/hatamoto/$new" || true)" != "$before"
-  check "$label: the proxy serves the renewed certificate" test \
-    "$(ex sh -c "echo | openssl s_client -connect 127.0.0.1:443 -servername $new 2>/dev/null | openssl x509 -noout -serial")" = \
-    "$(ex openssl x509 -noout -serial -in "/etc/ssl/hatamoto/$new/fullchain.pem")"
+  check "$label: the proxy serves the renewed certificate" serves_cert "$new"
 
   # Refresh of an older install: drop the timer like a box from before it existed, then set-domain
   # with the current domain, then the same through a plain rerun of the installer.
