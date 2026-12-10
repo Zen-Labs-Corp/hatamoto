@@ -20,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/pluginkey"
+	"hatamoto.dev/core/internal/pmlink"
 )
 
 // pluginClientKeys derives the client.key keys from the server secret; no
@@ -117,8 +118,10 @@ func (s *Server) setupPlugins() {
 	if s.cfg.Secret != "" { // data.seal/data.open answer unavailable without a secret
 		cfg.Services.Sealer = pluginhost.NewSealer(s.cfg.Secret)
 		cfg.Services.FileLinks = formlink.New(s.cfg.Secret) // forms.file_link
+		cfg.Services.MediaLinks = pmlink.New(s.cfg.Secret)  // media.sign
 	}
 	cfg.Services.FileLinkAudit = s.pluginFileLinkAudit
+	cfg.Services.MediaLinkAudit = s.pluginMediaLinkAudit
 	if s.db != nil {
 		cfg.Services.Groups = entity.NewGroupStore(s.db.Pool())
 	}
@@ -138,6 +141,12 @@ func (s *Server) setupPlugins() {
 func (s *Server) pluginFileLinkAudit(ctx context.Context, plugin string, sub uuid.UUID, detail map[string]any) {
 	s.adminAudit(ctx, admin.AuditEvent{Actor: "plugin:" + plugin, ActorKind: audit.KindPlugin,
 		Action: formlink.ActionLink, Target: sub.String(), Detail: detail})
+}
+
+// pluginMediaLinkAudit records a plugin's media.sign or media.bundle mint.
+func (s *Server) pluginMediaLinkAudit(ctx context.Context, plugin, action, target string, detail map[string]any) {
+	s.adminAudit(ctx, admin.AuditEvent{Actor: "plugin:" + plugin, ActorKind: audit.KindPlugin,
+		Action: action, Target: target, Detail: detail})
 }
 
 // pluginEntityPaths answers the entities.* host functions with the public

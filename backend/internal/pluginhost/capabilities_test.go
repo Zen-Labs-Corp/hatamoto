@@ -289,6 +289,7 @@ func TestDeniedUntilGranted(t *testing.T) {
 		{sdk.FnSettingsGet, map[string]any{}, sdk.PermSettings},
 		{sdk.FnLog, map[string]any{"level": "info", "message": "x"}, sdk.PermLog},
 		{sdk.FnMediaGet, map[string]any{}, sdk.PermMediaRead},
+		{sdk.FnMediaSign, map[string]any{}, sdk.PermMediaPrivate},
 	} {
 		o := r.do(t, c.fn, c.args)
 		if o.Code != sdk.ErrCapabilityDenied || o.Cap != c.perm || !strings.Contains(o.Msg, c.perm) {

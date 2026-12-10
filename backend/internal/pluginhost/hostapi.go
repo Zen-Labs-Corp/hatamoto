@@ -30,6 +30,7 @@ import (
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/plugrun"
+	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/taxonomy"
 	"hatamoto.dev/sdk"
@@ -95,6 +96,11 @@ type Services struct {
 	// FileLinkAudit records a form.file_link mint: actor the plugin, target the
 	// submission id; nil = not recorded.
 	FileLinkAudit func(ctx context.Context, plugin string, submission uuid.UUID, detail map[string]any)
+	// MediaLinks signs media.sign and media.bundle tokens; nil = unavailable (no server secret).
+	MediaLinks *pmlink.Signer
+	// MediaLinkAudit records a media.sign or media.bundle mint (action, target
+	// the first media id or the bundle id); nil = not recorded.
+	MediaLinkAudit func(ctx context.Context, plugin, action, target string, detail map[string]any)
 	// Audit records a plugin's successful write on the owner-visible audit log; nil = not recorded.
 	Audit    func(ctx context.Context, action, target string, detail map[string]any)
 	Mail     Mailer
@@ -470,6 +476,7 @@ var hostFns = map[string]hostFn{
 	sdk.FnCommentsCounts:       {perm: sdk.PermCommentsRead, run: fnCommentsCounts},
 	sdk.FnFormsSubmissions:     {perm: sdk.PermFormsRead, run: fnFormsSubmissions},
 	sdk.FnFormsFileLink:        {perm: sdk.PermFormsFilesLink, run: fnFormsFileLink},
+	sdk.FnMediaSign:            {perm: sdk.PermMediaPrivate, run: fnMediaSign},
 
 	// SDK 0.27 functions (entities.* writes live in hostapi_entitywrite.go, comments.* in hostapi_comments.go).
 	sdk.FnEntitiesCreate:    {perm: sdk.PermEntitiesWriteOwn, run: fnEntitiesCreate},

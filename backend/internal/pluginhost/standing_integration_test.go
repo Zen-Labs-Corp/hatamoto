@@ -261,6 +261,7 @@ func TestNoRunStartHostFunction(t *testing.T) {
 		"media.get",
 		"media.import_url",
 		"media.list",
+		"media.sign",
 		"menus.get",
 		"menus.list",
 		"packages.inspect",
