@@ -50,3 +50,10 @@ func TestFileTooLargeErrorIs(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestAVLimitNeverBelowGeneral(t *testing.T) {
+	c := Config{MaxSizeMB: 1000, MaxAVSizeMB: 300}
+	if c.LimitMBFor("video/mp4") != 1000 || c.LargestMB() != 1000 || c.LimitBytesFor("audio/mpeg") != 1000<<20 {
+		t.Errorf("limits = %d/%d", c.LimitMBFor("video/mp4"), c.LargestMB())
+	}
+}

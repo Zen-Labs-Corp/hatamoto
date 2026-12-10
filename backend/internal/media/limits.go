@@ -8,13 +8,9 @@ func IsAudioVideoMIME(m string) bool {
 	return strings.HasPrefix(m, "audio/") || strings.HasPrefix(m, "video/") || m == "application/ogg"
 }
 
-// avMB is the audio/video limit; an unset value falls back to the general one.
-func (c Config) avMB() int {
-	if c.MaxAVSizeMB > 0 {
-		return c.MaxAVSizeMB
-	}
-	return c.MaxSizeMB
-}
+// avMB is the audio/video limit. It is never below the general limit, so an
+// install that raised MaxSizeMB before the separate limit existed keeps its cap.
+func (c Config) avMB() int { return max(c.MaxAVSizeMB, c.MaxSizeMB) }
 
 // LimitMBFor is the per-file limit in MB for a sniffed MIME type.
 func (c Config) LimitMBFor(sniffed string) int {
