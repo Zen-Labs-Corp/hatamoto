@@ -361,6 +361,7 @@ How it works:
 - One script, `/theme/assets/hm-tags.<hash>.js`, is added to public pages. It loads the tags that are on, and each one waits for the visitor's choice in Settings > Privacy & tracking > Cookie consent when the banner is on. Nothing is loaded in the editor or in previews.
 - The page policy allows only the hosts of the tags that are on.
 - Google Tag Manager also adds a `noscript` frame, only when the consent banner is off (with the banner on, a category it does not ask is never allowed).
+- Google Tag Manager allows the same Google hosts as the Google Analytics 4 and Google Ads rows, so the Google tags inside your container work with only the Tag Manager row on. Do not also turn on those rows for tags the container already runs: that loads a second copy and counts every visit twice. Tags the container loads from other hosts stay blocked until you turn on their own row.
 - After a form is sent, the page dispatches one `hm:conversion` event on `document` with the submission id in `detail.id`. Google Analytics 4 receives `generate_lead` and Meta Pixel `Lead`, with the submission id as the event ID.
 - A package from Plugins can add more tags to this page. Each shows "Tag pack" and its version, is off until you turn it on, and adds its hosts to the page policy only while it is on. See [Tag packs](../plugins/tag-packs.md).
 - Every change is recorded in the audit log with the tags turned on, turned off or edited. IDs are not written there. Saving clears the page cache.

@@ -145,7 +145,7 @@
 <div class="hm-tracking__head"><h2 class="hm-tracking__title" id="tracking-group-marketing">Ads and marketing</h2></div>
 <ul class="hm-plugincards" role="list"><li class="hm-plugincards__item"><article class="hm-plugincard" id="tracking-gtm" aria-labelledby="tracking-gtm-name">
 <div class="hm-tagcard__head"><h3 class="hm-plugincard__name hm-tagcard__name" id="tracking-gtm-name">Google Tag Manager</h3></div>
-<p class="hm-plugincard__desc hm-tagcard__desc">Loads your Tag Manager container. Its tags from other hosts are blocked.</p>
+<p class="hm-plugincard__desc hm-tagcard__desc">Loads your Tag Manager container. Its Google Analytics and Google Ads tags work; tags from other hosts are blocked.</p>
 <div class="hm-plugincard__foot">
 <span class="hm-tagcard__actions"><a class="hm-btn hm-btn--secondary hm-btn--sm" href="/admin/settings/tracking/tags/gtm" aria-label="Set up Google Tag Manager" data-hm-open="tracking-gtm-dialog"><span>Set up</span></a></span>
 </div></article></li><li class="hm-plugincards__item"><article class="hm-plugincard" id="tracking-gads" aria-labelledby="tracking-gads-name">
@@ -229,7 +229,7 @@
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts analytics cookies. Never in previews.</dd></div>
-<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li><li><code>*.google-analytics.com</code></li><li><code>*.analytics.google.com</code></li></ul></dd></div>
+<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li><li><code>*.google-analytics.com</code></li><li><code>*.google.com</code></li></ul></dd></div>
 
 </dl>
 
@@ -239,17 +239,17 @@
 </div></dialog>
 <dialog class="hm-dialog" id="tracking-gtm-dialog" aria-labelledby="tracking-gtm-dialog-title" aria-describedby="tracking-gtm-dialog-desc" data-hm-static data-side="end">
 <div class="hm-dialog__panel"><h2 class="hm-dialog__title" id="tracking-gtm-dialog-title">Google Tag Manager</h2>
-<p class="hm-muted" id="tracking-gtm-dialog-desc">Loads your Tag Manager container. Its tags from other hosts are blocked.</p><div class="hm-dialog__body">
+<p class="hm-muted" id="tracking-gtm-dialog-desc">Loads your Tag Manager container. Its Google Analytics and Google Ads tags work; tags from other hosts are blocked.</p><div class="hm-dialog__body">
 <form id="tracking-gtm-form" method="post" action="/admin/settings/tracking" class="hm-tagform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="gtm_present" value="1"><input type="hidden" name="gtm_enabled" value="true">
 <div class="hm-field">
 <label class="hm-field__label" for="tracking-gtm-id">Container ID <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
 <input class="hm-field__control" type="text" id="tracking-gtm-id" name="gtm_id" required aria-describedby="tracking-gtm-id-help" autocomplete="off" spellcheck="false">
-<p class="hm-field__help" id="tracking-gtm-id-help">Looks like GTM-ABC123. Tags the container loads from other hosts are blocked by the page policy; add them as their own row here.</p>
+<p class="hm-field__help" id="tracking-gtm-id-help">Looks like GTM-ABC123. Google Analytics and Google Ads tags in the container are allowed; tags it loads from other hosts are blocked by the page policy, so add those as their own row here.</p>
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
-<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li></ul></dd></div>
+<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li><li><code>www.googleadservices.com</code></li><li><code>googleads.g.doubleclick.net</code></li><li><code>www.google.com</code></li><li><code>www.gstatic.com</code></li><li><code>*.google-analytics.com</code></li><li><code>*.google.com</code></li><li><code>*.doubleclick.net</code></li><li><code>pagead2.googlesyndication.com</code></li></ul></dd></div>
 
 </dl>
 
@@ -274,7 +274,7 @@
 </div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
-<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li><li><code>www.googleadservices.com</code></li><li><code>googleads.g.doubleclick.net</code></li><li><code>www.google.com</code></li><li><code>*.doubleclick.net</code></li></ul></dd></div>
+<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li><li><code>www.googleadservices.com</code></li><li><code>googleads.g.doubleclick.net</code></li><li><code>www.google.com</code></li><li><code>www.gstatic.com</code></li><li><code>*.doubleclick.net</code></li><li><code>pagead2.googlesyndication.com</code></li></ul></dd></div>
 
 </dl>
 

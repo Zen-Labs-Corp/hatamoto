@@ -1,5 +1,13 @@
 # Release notes
 
+## Next release: Google tags follow Google's CSP guide
+
+- **What.** In Settings > Privacy & tracking > Tracking, the Google Analytics 4 row also allows `https://*.google.com` for connections, so hits Google sends to `analytics.google.com` itself are no longer refused by the page policy. The Google Ads row also allows scripts from `https://www.google.com` and connections to `https://www.googletagmanager.com` and `https://pagead2.googlesyndication.com`. These are the hosts Google lists for these tags in its [CSP guide](https://developers.google.com/tag-platform/security/guides/csp).
+- **Call conversions.** The Google Ads row also allows scripts from `https://www.gstatic.com`. Google Ads website call conversions (the tag that swaps your phone number for a Google forwarding number) load `/wcm/loader.js` and a `/call-tracking/` script from it; the CSP guide does not list this host.
+- **Tag Manager.** The Google Tag Manager row now allows the same Google hosts as the Google Analytics 4 and Google Ads rows. Before, a container's GA4 and Ads tags were refused unless those rows were also on, and turning them on loaded a second copy of the tags. Tags a container loads from other hosts are still blocked.
+- **Compatibility.** The page policy only widens while those rows are on. Nothing changes for a site with them off.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## v1.4.8: long-form blocks and Settings > Embeds
 
 - **What.** The blog editor gains Footnote, Pull quote, Gallery, Audio and File blocks, and the library accepts MP3, M4A, OGG and WAV audio. Owners manage the video and media providers editors may embed in **Settings > Embeds**. See [Blog editor](ADMIN.md#blog-editor-v1-13) and [Long-form block classes](THEMES.md#long-form-block-classes).

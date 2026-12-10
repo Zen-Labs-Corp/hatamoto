@@ -72,7 +72,7 @@ func TestTagsGA4PageAndCSPNameOnlyGA4Hosts(t *testing.T) {
 	if !strings.Contains(page, "/theme/assets/hm-tags.js?v=") {
 		t.Fatalf("no tag script in page")
 	}
-	for _, want := range []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com"} {
+	for _, want := range []string{"https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.google.com"} {
 		if !strings.Contains(csp, want) {
 			t.Errorf("CSP lacks %s: %s", want, csp)
 		}
