@@ -14,27 +14,19 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/zipstream"
 )
 
 // MaxPartBytes is the largest archive one bundle part may be (4 GiB). It is a
 // variable so tests can use a small limit.
 var MaxPartBytes int64 = 4 << 30
 
-// Store-only ZIP64 archive overhead, per entry and per archive. These mirror
-// the layout of the zipstream package, which writes the archive: a local
-// header (30 + name + 20 ZIP64 extra), the data, a 24-byte ZIP64 data
-// descriptor, and a central directory record (46 + name + 28 ZIP64 extra);
-// then the ZIP64 end record (56), its locator (20) and the end record (22).
-const (
-	zipEntryFixed   = (30 + 20) + 24 + (46 + 28)
-	zipArchiveFixed = 56 + 20 + 22
-	// zipNameCopies is how often an entry's name appears: local and central header.
-	zipNameCopies = 2
-)
+// zipArchiveFixed is what an archive with no entry weighs.
+var zipArchiveFixed = zipstream.Size(nil)
 
 // zipEntrySize is what one entry adds to an archive.
-func zipEntrySize(nameLen int, size int64) int64 {
-	return zipEntryFixed + zipNameCopies*int64(nameLen) + size
+func zipEntrySize(name string, size int64) int64 {
+	return zipstream.Size([]zipstream.Entry{{Name: name, Size: size}}) - zipArchiveFixed
 }
 
 // MaxBundleNameLen is the longest entry name, in characters.
@@ -84,7 +76,7 @@ func PlanParts(entries []BundleEntry) ([]BundlePart, error) {
 	var cur BundlePart
 	size := int64(zipArchiveFixed)
 	for _, e := range entries {
-		add := zipEntrySize(len(e.Name), e.Size)
+		add := zipEntrySize(e.Name, e.Size)
 		if zipArchiveFixed+add > MaxPartBytes {
 			return nil, &TooLargeError{ID: e.ID}
 		}

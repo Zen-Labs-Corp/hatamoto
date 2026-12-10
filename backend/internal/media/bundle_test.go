@@ -33,7 +33,7 @@ func TestPlanPartsArchiveSize(t *testing.T) {
 }
 
 func TestPlanPartsPacksGreedilyInOrder(t *testing.T) {
-	one := zipEntrySize(1, 100)
+	one := zipEntrySize("x", 100)
 	withMaxPart(t, zipArchiveFixed+2*one) // room for two entries
 	var in []BundleEntry
 	for _, n := range []string{"a", "b", "c", "d", "e"} {
@@ -65,7 +65,7 @@ func TestPlanPartsPacksGreedilyInOrder(t *testing.T) {
 }
 
 func TestPlanPartsSmallEntriesAfterBigOneStillPack(t *testing.T) {
-	withMaxPart(t, zipArchiveFixed+zipEntrySize(1, 1000)+zipEntrySize(1, 10))
+	withMaxPart(t, zipArchiveFixed+zipEntrySize("x", 1000)+zipEntrySize("x", 10))
 	parts, err := PlanParts([]BundleEntry{ent("a", 1000), ent("b", 10), ent("c", 10)})
 	if err != nil || len(parts) != 2 || len(parts[0].Entries) != 2 || len(parts[1].Entries) != 1 {
 		t.Fatalf("parts = %+v %v", parts, err)
@@ -81,7 +81,7 @@ func TestPlanPartsTooLargeEntry(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	// An entry that fills the part exactly is fine.
-	withMaxPart(t, zipArchiveFixed+zipEntrySize(1, 500))
+	withMaxPart(t, zipArchiveFixed+zipEntrySize("x", 500))
 	if parts, err := PlanParts([]BundleEntry{ent("a", 500)}); err != nil || len(parts) != 1 {
 		t.Fatalf("exact fit: %+v %v", parts, err)
 	}
