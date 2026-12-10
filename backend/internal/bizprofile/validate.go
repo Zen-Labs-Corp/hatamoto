@@ -31,18 +31,26 @@ const (
 var Types = []string{
 	"LocalBusiness",
 	"AccountingService",
+	"Aquarium",
 	"AutoRepair",
 	"BarOrPub",
 	"Bakery",
 	"BeautySalon",
 	"BookStore",
+	"Brewery",
+	"BuddhistTemple",
 	"CafeOrCoffeeShop",
+	"CatholicChurch",
 	"ChildCare",
+	"Church",
 	"ClothingStore",
 	"DaySpa",
 	"Dentist",
+	"Distillery",
 	"Electrician",
 	"EmploymentAgency",
+	"EventVenue",
+	"FastFoodRestaurant",
 	"FinancialService",
 	"FitnessCenter",
 	"Florist",
@@ -50,17 +58,26 @@ var Types = []string{
 	"HairSalon",
 	"HardwareStore",
 	"HealthClub",
+	"HinduTemple",
 	"HomeAndConstructionBusiness",
 	"HVACBusiness",
+	"IceCreamShop",
 	"InsuranceAgency",
 	"LegalService",
 	"Library",
 	"LodgingBusiness",
 	"MedicalBusiness",
+	"MedicalClinic",
+	"Mosque",
 	"MovingCompany",
+	"Museum",
 	"Notary",
 	"Optician",
+	"Park",
+	"PerformingArtsTheater",
 	"Physician",
+	"Physiotherapy",
+	"PlaceOfWorship",
 	"Plumber",
 	"ProfessionalService",
 	"RealEstateAgent",
@@ -70,15 +87,20 @@ var Types = []string{
 	"ShoppingCenter",
 	"SportsActivityLocation",
 	"Store",
+	"Synagogue",
+	"TouristAttraction",
 	"TravelAgency",
 	"VeterinaryCare",
+	"Winery",
+	"Zoo",
 }
 
 // IsFoodType reports whether a business type is a schema.org FoodEstablishment
-// (the only type that defines acceptsReservations and hasMenu).
+// subtype, the only types that define acceptsReservations and hasMenu.
 func IsFoodType(t string) bool {
 	switch t {
-	case "Restaurant", "BarOrPub", "Bakery", "CafeOrCoffeeShop":
+	case "Restaurant", "BarOrPub", "Bakery", "CafeOrCoffeeShop",
+		"Winery", "Brewery", "Distillery", "IceCreamShop", "FastFoodRestaurant":
 		return true
 	}
 	return false
