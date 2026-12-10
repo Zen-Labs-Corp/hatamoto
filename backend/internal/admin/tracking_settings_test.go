@@ -197,18 +197,73 @@ func TestTrackingToggleKeepsTheID(t *testing.T) {
 	}
 }
 
+// The switch posts a checkbox then a hidden "false": the first value wins.
+func TestTrackingViaGTMSaveWithoutID(t *testing.T) {
+	s, f := newTrackingRig(t)
+	rec := s.do("POST", "/admin/settings/tracking", "owner-token", url.Values{
+		"ga4_present": {"1"}, "ga4_enabled": {"true"}, "ga4_id": {""}, "ga4_via_gtm": {"true", "false"},
+	}, nil)
+	if rec.Code != 303 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if st := f.set.Vendors["ga4"]; st != (tags.VendorState{Enabled: true, ViaGTM: true}) {
+		t.Errorf("ga4 = %+v, want on Through Tag Manager with no id", st)
+	}
+}
+
+// A card's one-click toggle posts no switch, so the stored one stays; the
+// drawer post with the switch unchecked clears it.
+func TestTrackingToggleKeepsViaGTM(t *testing.T) {
+	s, f := newTrackingRig(t)
+	f.set.Vendors["ga4"] = tags.VendorState{Enabled: true, ViaGTM: true}
+	s.do("POST", "/admin/settings/tracking", "owner-token", url.Values{"ga4_present": {"1"}, "ga4_enabled": {"false"}}, nil)
+	if st := f.set.Vendors["ga4"]; st.Enabled || !st.ViaGTM {
+		t.Errorf("ga4 = %+v, want off with the switch kept", st)
+	}
+	s.do("POST", "/admin/settings/tracking", "owner-token", url.Values{"ga4_present": {"1"}, "ga4_enabled": {"true"}}, nil)
+	if st := f.set.Vendors["ga4"]; !st.Enabled || !st.ViaGTM {
+		t.Errorf("ga4 = %+v, want on with the switch kept", st)
+	}
+	s.do("POST", "/admin/settings/tracking", "owner-token", url.Values{
+		"ga4_present": {"1"}, "ga4_enabled": {"true"}, "ga4_id": {"G-ABC123XYZ9"}, "ga4_via_gtm": {"false"},
+	}, nil)
+	if st := f.set.Vendors["ga4"]; st != (tags.VendorState{Enabled: true, ID: "G-ABC123XYZ9"}) {
+		t.Errorf("ga4 = %+v, want the switch cleared", st)
+	}
+}
+
+func TestTrackingViaGTMIgnoredForTagManager(t *testing.T) {
+	s, f := newTrackingRig(t)
+	s.do("POST", "/admin/settings/tracking", "owner-token", url.Values{
+		"gtm_present": {"1"}, "gtm_enabled": {"true"}, "gtm_id": {"GTM-ABC123"}, "gtm_via_gtm": {"true", "false"},
+	}, nil)
+	if st := f.set.Vendors["gtm"]; st != (tags.VendorState{Enabled: true, ID: "GTM-ABC123"}) {
+		t.Errorf("gtm = %+v, want no via_gtm", st)
+	}
+}
+
+func TestTrackingDiffCountsTheSwitch(t *testing.T) {
+	before := tags.Settings{Vendors: map[string]tags.VendorState{"ga4": {Enabled: true, ID: "G-ABC123XYZ9"}}}
+	after := tags.Settings{Vendors: map[string]tags.VendorState{"ga4": {Enabled: true, ID: "G-ABC123XYZ9", ViaGTM: true}}}
+	if en, dis, ch := trackingDiff(before, after); len(en)+len(dis) != 0 || len(ch) != 1 || ch[0] != "ga4" {
+		t.Errorf("diff = %v %v %v, want ga4 changed", en, dis, ch)
+	}
+}
+
 func TestTrackingSavedFlash(t *testing.T) {
 	for _, c := range []struct {
 		en, dis, ch []string
+		next        tags.Settings
 		want        string
 	}{
-		{[]string{"ga4"}, nil, nil, "Google Analytics 4 is on. It loads after a visitor accepts cookies."},
-		{nil, []string{"meta"}, nil, "Meta Pixel is off."},
-		{nil, nil, []string{"gtm"}, "Google Tag Manager saved."},
-		{[]string{"ga4"}, []string{"meta"}, nil, "Tracking settings saved."},
-		{nil, nil, nil, "Tracking settings saved."},
+		{[]string{"ga4"}, nil, nil, tags.Settings{}, "Google Analytics 4 is on. It loads after a visitor accepts cookies."},
+		{[]string{"ga4"}, nil, nil, tags.Settings{Vendors: map[string]tags.VendorState{"ga4": {Enabled: true, ViaGTM: true}}}, "Google Analytics 4 is on through Tag Manager. Its hosts are allowed; your container loads it."},
+		{nil, []string{"meta"}, nil, tags.Settings{}, "Meta Pixel is off."},
+		{nil, nil, []string{"gtm"}, tags.Settings{}, "Google Tag Manager saved."},
+		{[]string{"ga4"}, []string{"meta"}, nil, tags.Settings{}, "Tracking settings saved."},
+		{nil, nil, nil, tags.Settings{}, "Tracking settings saved."},
 	} {
-		if got := trackingSavedFlash(c.en, c.dis, c.ch); got != c.want {
+		if got := trackingSavedFlash(c.en, c.dis, c.ch, c.next); got != c.want {
 			t.Errorf("flash(%v,%v,%v) = %q, want %q", c.en, c.dis, c.ch, got, c.want)
 		}
 	}
