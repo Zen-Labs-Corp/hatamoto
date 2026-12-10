@@ -5,7 +5,7 @@
 <p align="center"><strong>Stand close. Serve well.</strong></p>
 
 <p align="center">
-The batteries-included CMS for the agentic era: builder, SEO, caching, forms, redirects,
+The batteries-included CMS for the agentic era: builder, SEO, caching, forms, comments, redirects,
 AI analytics, auto linking, entities, schema, Media optimizer and MCP in one Go binary plus Postgres.<br>
 Open source, no plugin stack, no PHP, no Node, install stats on by default, one switch to turn them off.
 </p>
@@ -197,6 +197,7 @@ without touching code. [Browse themes](https://hatamoto.dev/themes), [Write a th
 - A proper **blog editor** and a visual **page editor**. [Admin guide](docs/site/admin/index.md)
 - **WordPress import** that keeps every old URL working, with a URL audit. [Move your site](docs/site/migrate-contribute/wordpress-import.md)
 - **AI-crawler analytics** (which AI read which page, and did it send visitors), `llms.txt`, JSON-LD and a knowledge graph. [AI and SEO](docs/site/ai-seo/index.md)
+- **Comments**, built into core and off until an owner turns them on in **Settings > Comments**. Comments with links and first comments wait in a moderation queue; trust levels, blocklists, reply emails and per-type or per-entry controls are built in, and posting works without JavaScript. [Comments](docs/COMMENTS.md)
 - Sandboxed one-click **plugins** and **themes** (WebAssembly), nothing to compile. [Plugins](docs/site/plugins/index.md), [Themes](docs/site/themes/index.md)
 - An **MCP server**, so AI agents can write and publish through the CMS. [MCP](docs/site/ai-seo/mcp.md)
 - Signed releases with automatic updates you control. [Updates](docs/site/updates/index.md), [docs/UPGRADES.md](docs/UPGRADES.md)

@@ -1,7 +1,6 @@
 # Comments
 
-> **Being built.** No release has comments yet. This page grows as each piece lands.
-> The design and its reasons: [ADR 0005](adr/0005-comments-in-core.md).
+> Comments are part of core. The design and its reasons: [ADR 0005](adr/0005-comments-in-core.md).
 
 Comments are off on every site until an owner turns them on.
 
