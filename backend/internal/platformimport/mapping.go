@@ -45,16 +45,6 @@ func SchemaProps(schema jsontext.Value) []SchemaProp {
 	return out
 }
 
-// feedLabel is the display label of a feed field key.
-func feedLabel(key string) string {
-	for _, f := range FeedFields {
-		if f.Key == key {
-			return f.Label
-		}
-	}
-	return key
-}
-
 // coerce turns a raw feed value into the JSON type of the target property.
 func coerce(key, raw, typ string) (any, error) {
 	raw = strings.TrimSpace(raw)
