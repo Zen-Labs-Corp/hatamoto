@@ -13,7 +13,7 @@ import (
 // "<path> <status> <Location or ->". No single quotes: it sits inside sh -c '...'.
 const requestProbe = `
 use IO::Socket::INET;
-my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/about", "/media/a.jpg", "/old-page", "/promo", "/docs/x", "/admin/x", "/x", "/docs/a%3Fb", "/docs/a/b%3Fc", "/search?q=x", "/a/../api/x", "/./api/x", "/%2e/api/x", "//api/x", "/api//x", "/api/a/./b", "/api/a%2Fb", "/x/%2f/y", "/api/x", "//_redirects", "/./\\evil.com", "/.%2e/%5Cevil.com", "/a/./%0d%0aSet-Cookie:x", "/docs/%0d%0aSet-Cookie:x%3Fy", "/docs/\\evil.com%3Fy");
+my @paths = ("/", "/media/a%3Fb%25c", "/api/a%3Fb%25c?q=1", "/x%3Fy?hm_theme_preview=1", "/about", "/media/a.jpg", "/old-page", "/promo", "/docs/x", "/admin/x", "/x", "/docs/a%3Fb", "/docs/a/b%3Fc", "/search?q=x", "/a/../api/x", "/./api/x", "/%2e/api/x", "//api/x", "/api//x", "/api/a/./b", "/api/a%2Fb", "/x/%2f/y", "/api/x", "//_redirects", "/./\\evil.com", "/.%2e/%5Cevil.com", "/a/./%0d%0aSet-Cookie:x", "/docs/%0d%0aSet-Cookie:x%3Fy", "/docs/\\evil.com%3Fy", "/a/.#x");
 for my $p (@paths) {
 	my $s;
 	for (1..50) { $s = IO::Socket::INET->new(PeerAddr => q{127.0.0.1:8080}) and last; select(undef, undef, undef, 0.2); }
@@ -44,12 +44,22 @@ func TestApacheRequests(t *testing.T) {
 	if testing.Short() {
 		t.Skip("docker run skipped in -short mode")
 	}
-	if _, err := dockerRun(30*time.Second, "", "image", "inspect", apacheDockerImage); err != nil {
-		if out, err := dockerRun(120*time.Second, "", "pull", apacheDockerImage); err != nil {
-			t.Skipf("docker cannot provide %s: %v\n%s", apacheDockerImage, err, out)
-		}
+	for _, v := range []struct{ name, image string }{{"2.4.71", apacheDockerImage}, {"2.4.52", apacheMinDockerImage}} {
+		t.Run(v.name, func(t *testing.T) {
+			t.Parallel()
+			if _, err := dockerRun(30*time.Second, "", "image", "inspect", v.image); err != nil {
+				if out, err := dockerRun(120*time.Second, "", "pull", v.image); err != nil {
+					t.Skipf("docker cannot provide %s: %v\n%s", v.image, err, out)
+				}
+			}
+			apacheRequests(t, v.image)
+		})
 	}
+}
 
+// apacheRequests runs the request checks against the generated vhost on image.
+func apacheRequests(t *testing.T, image string) {
+	t.Helper()
 	const root = "/srv/hm/si*te" // a glob character in the root
 	in := sameHostInput()
 	in.Root, in.Upstream = root, "127.0.0.1:8091"
@@ -71,7 +81,7 @@ func TestApacheRequests(t *testing.T) {
 	// --rm does not survive a killed docker client, and a confined docker cannot
 	// write a --cidfile: tag the container with a label unique to this run and
 	// remove the ids that label resolves to.
-	label := "hm-apache-request-test=" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	label := "hm-apache-request-test=" + strconv.FormatInt(time.Now().UnixNano(), 36) + "-" + strings.NewReplacer(":", "-", "/", "-", "@", "-").Replace(image)[:20]
 	t.Cleanup(func() {
 		ids, err := exec.Command("docker", "ps", "-aq", "--filter", "label="+label).Output()
 		if err != nil {
@@ -82,7 +92,7 @@ func TestApacheRequests(t *testing.T) {
 		}
 	})
 	res, err := dockerRun(90*time.Second, conf, "run", "--rm", "-i", "--label", label, "--network", "none",
-		apacheDockerImage, "sh", "-c", script)
+		image, "sh", "-c", script)
 	if err != nil {
 		t.Fatalf("docker run: %v\n%s", err, res)
 	}
@@ -154,15 +164,36 @@ func TestApacheRequests(t *testing.T) {
 		}
 	}
 	// Item 8b: a backslash or an encoded CR/LF in a path never makes the Location
-	// leave the site or split the header (int:escape must re-encode them).
-	for _, path := range []string{"/./\\evil.com", "/.%2e/%5Cevil.com", "/a/./%0d%0aSet-Cookie:x", "/docs/%0d%0aSet-Cookie:x%3Fy", "/docs/\\evil.com%3Fy"} {
+	// leave the site or split the header (int:escape must re-encode them). The
+	// same on both versions: what redirects has an exact Location, the rest is refused.
+	for path, want := range map[string]struct{ status, path string }{
+		"/./\\evil.com":                {"308", "/%5cevil.com"},
+		"/.%2e/%5Cevil.com":            {"400", ""}, // AH10244: Apache refuses .. above the root
+		"/a/./%0d%0aSet-Cookie:x":      {"308", "/a/%0d%0aSet-Cookie:x"},
+		"/docs/%0d%0aSet-Cookie:x%3Fy": {"404", ""}, // the capture class refuses controls
+		"/docs/\\evil.com%3Fy":         {"404", ""}, // ... and a backslash
+	} {
 		loc := probeLocation(status, path)
-		if loc != "" && !strings.HasPrefix(loc, "http://example.com/") || strings.ContainsAny(loc, "\r\n\\") {
-			fail("%s: Location %q leaves the site or holds a raw control character or backslash", path, loc)
+		if s := probeStatus(status, path); s != want.status {
+			fail("%s status %q, want %s", path, s, want.status)
+		}
+		switch {
+		case want.path == "" && loc != "":
+			fail("%s: Location %q, want none", path, loc)
+		case want.path != "" && (!strings.HasPrefix(loc, "http://example.com/") || locationPath(loc) != want.path):
+			fail("%s: Location %q, want path %s on the site", path, loc, want.path)
+		}
+		if strings.ContainsAny(loc, "\r\n\\") {
+			fail("%s: Location %q holds a raw control character or backslash", path, loc)
 		}
 		if strings.Contains(status, "HDRINJ "+path+"\n") {
 			fail("%s: the response carries an injected Set-Cookie header", path)
 		}
+	}
+	// A raw # in the request target is refused by Apache itself; the # in the
+	// dot-segment regex is defence in depth.
+	if s := probeStatus(status, "/a/.#x"); s != "400" {
+		fail("/a/.#x status %q, want 400", s)
 	}
 	// Item 9: Apache refuses encoded slashes (AllowEncodedSlashes Off) before any rule.
 	for _, path := range []string{"/api/a%2Fb", "/x/%2f/y"} {
