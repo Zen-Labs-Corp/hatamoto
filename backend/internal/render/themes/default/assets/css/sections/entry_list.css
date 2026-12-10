@@ -5,7 +5,7 @@
 .hm-entry-list__title { margin-bottom: 0.25em; }
 .hm-entry-list__date { display: block; font-size: 0.9rem; }
 .hm-entry-list__excerpt { font-size: 0.95rem; margin: 0.5em 0 0; }
-.hm-entry-list--cards .hm-entry-list__list { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.hm-entry-list--cards .hm-entry-list__list { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .hm-entry-list--cards .hm-entry-list__item { border: 1px solid var(--ht-line); border-radius: var(--hm-radius-lg); padding: 1.25rem; background: var(--ht-surface); }
 .hm-entry-list--rows .hm-entry-list__item { padding: 1rem 0; border-top: 1px solid var(--ht-line); }
 .hm-entry-list--rows .hm-entry-list__image { width: 12rem; max-width: 100%; }
