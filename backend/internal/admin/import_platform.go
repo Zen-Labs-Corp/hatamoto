@@ -587,7 +587,7 @@ func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *im
 		case !known[t]:
 			// the mapping was made for another type: offer this type's fields instead
 			form.Mapped = false
-			form.Notice = "The mapping belonged to another content type. Check the fields of " + sc.Name + ", then import."
+			form.Notice = "Some chosen attributes are not fields of " + sc.Name + ". Check the mapping against its fields, then import."
 			a.renderPlatformScan(w, r, http.StatusOK, run, *form)
 			return true
 		case used[t]:

@@ -334,7 +334,7 @@ func TestPlatformStartFeedMapping(t *testing.T) {
 	}
 	// a mapping left over from another type is replaced by this type's fields, not refused
 	rec := post(url.Values{"schema": {"items"}, "map_guid": {"missing"}})
-	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(body, "belonged to another content type") || !strings.Contains(body, `<option value="season"`) {
+	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(body, "Some chosen attributes are not fields of") || !strings.Contains(body, `<option value="season"`) {
 		t.Errorf("stale mapping: %d", rec.Code)
 	}
 	rec = post(url.Values{"schema": {"items"}, "action": {"fields"}})

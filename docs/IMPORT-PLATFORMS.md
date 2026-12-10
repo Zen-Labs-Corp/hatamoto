@@ -105,7 +105,7 @@ Comments, notes, subscriber or member lists (use your membership plugin), email 
 
 ## Re-running
 
-Items are keyed by source, kind and id (`<source>:<kind>:<id>`), and the run reference comes from the file (the site address in a JSON export, the feed link, or the zip's file name without `.zip`). Mapping the GUID also stores it on the entry. Importing a feed again into a different content type fails those items (delete the earlier entries first). Run the same export again to update what was imported: nothing is duplicated, finished images are not fetched again. A slug that another page already uses is imported as `slug-2`, `slug-3`, and so on; the page that is there is never changed.
+Items are keyed by source, kind and id (`<source>:<kind>:<id>`), and the run reference comes from the file (the site address in a JSON export, the feed link, or the zip's file name without `.zip`). Mapping the GUID also stores it on the entry. Importing a feed again into a different content type fails those items (delete the earlier entries first). A feed imported into a chosen type is re-run from the admin, which remembers the type; the CLI imports into posts and refuses items stored as another type. Run the same export again to update what was imported: nothing is duplicated, finished images are not fetched again. A slug that another page already uses is imported as `slug-2`, `slug-3`, and so on; the page that is there is never changed.
 
 **Keep the file name** of an export zip. Renaming it makes a new reference: the images are copied again and the old addresses of the first import show up as conflicts. This is a known limitation. Your edits to posts and pages and their access are kept under a new name too: they are found by the post's own key, not by the file.
 
