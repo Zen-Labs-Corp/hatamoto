@@ -140,7 +140,7 @@ func (r *PostgresRepository) ReferencedPrivateKeys(ctx context.Context) (map[str
 		if err := m.UnmarshalVariants(variants); err != nil {
 			return nil, fmt.Errorf("failed to unmarshal variants: %w", err)
 		}
-		for _, k := range MediaKeys([]*Media{&m}) {
+		for _, k := range allKeys([]*Media{&m}) {
 			keys[k] = struct{}{}
 		}
 	}

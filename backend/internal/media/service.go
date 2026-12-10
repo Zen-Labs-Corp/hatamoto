@@ -112,7 +112,7 @@ type Service struct {
 	// stale holds copies a rebuild replaced. They stay on disk until
 	// RemoveStale, because cached pages still link to them.
 	staleMu sync.Mutex
-	stale   []string
+	stale   []staleBlob
 }
 
 // uploadRoot is the resolved upload directory.
@@ -493,16 +493,27 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	s.record(ctx, "media.deleted", id.String(), map[string]any{"name": m.OriginalFilename})
 
 	// Delete main file and variants; a missing file is not a problem.
-	if err := s.store.Delete(ctx, m.StoragePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	store, _, err := s.storeFor(m.Private)
+	if err != nil {
+		s.logger.Warn("failed to delete private files", slog.String("id", id.String()), slog.String("error", err.Error()))
+		return nil
+	}
+	if err := store.Delete(ctx, m.StoragePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		s.logger.Warn("failed to delete file", slog.String("path", m.StoragePath), slog.String("error", err.Error()))
 	}
 	for _, variant := range m.Variants {
-		if err := s.store.Delete(ctx, variant.Path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := store.Delete(ctx, variant.Path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			s.logger.Warn("failed to delete variant", slog.String("path", variant.Path), slog.String("error", err.Error()))
 		}
 	}
 
 	return nil
+}
+
+// staleBlob is a copy a rebuild replaced and the store it is in.
+type staleBlob struct {
+	key     string
+	private bool
 }
 
 // uploadFolder normalises the target folder of an upload and reports whether
@@ -953,8 +964,12 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 	if !m.SupportsVariants() {
 		return m, nil
 	}
+	store, local, err := s.storeFor(m.Private)
+	if err != nil {
+		return nil, err
+	}
 	var variants []ImageVariant
-	err = s.withLocalSource(ctx, m.StoragePath, func(path string) (berr error) {
+	err = s.withLocalSourceFrom(ctx, store, local, m.StoragePath, func(path string) (berr error) {
 		variants, berr = s.buildVariants(ctx, m, path, 0)
 		return berr
 	})
@@ -967,7 +982,7 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 		m.Variants = []ImageVariant{}
 	}
 	if err := s.repo.Update(ctx, m); err != nil {
-		if s.local == nil {
+		if local == nil {
 			// Copies the old list did not name are unreferenced now.
 			had := make(map[string]bool, len(old))
 			for _, v := range old {
@@ -975,7 +990,7 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 			}
 			for _, v := range variants {
 				if !had[v.Path] {
-					s.removeBlobDetached(ctx, v.Path)
+					s.removeBlobDetachedFrom(ctx, store, v.Path)
 				}
 			}
 		}
@@ -988,7 +1003,7 @@ func (s *Service) RegenerateVariants(ctx context.Context, id uuid.UUID) (*Media,
 	s.staleMu.Lock()
 	for _, v := range old {
 		if !keep[v.Path] {
-			s.stale = append(s.stale, v.Path)
+			s.stale = append(s.stale, staleBlob{key: v.Path, private: m.Private})
 		}
 	}
 	s.staleMu.Unlock()
@@ -1002,7 +1017,11 @@ func (s *Service) RemoveStale(ctx context.Context) {
 	s.stale = nil
 	s.staleMu.Unlock()
 	for _, p := range paths {
-		s.removeBlob(ctx, p)
+		st, _, err := s.storeFor(p.private)
+		if err != nil {
+			continue
+		}
+		s.removeBlobFrom(ctx, st, p.key)
 	}
 }
 

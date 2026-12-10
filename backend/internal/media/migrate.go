@@ -30,9 +30,21 @@ type MigrateReport struct {
 	Errors                  []error
 }
 
-// MediaKeys returns the sorted, de-duplicated stored keys of rows: each stored
-// file and each variant file.
+// MediaKeys returns the sorted, de-duplicated stored keys of the public rows:
+// each stored file and each variant file. Private rows live in the private
+// store, which this copy between public stores never touches, so they are left out.
 func MediaKeys(rows []*Media) []string {
+	var public []*Media
+	for _, m := range rows {
+		if !m.Private {
+			public = append(public, m)
+		}
+	}
+	return allKeys(public)
+}
+
+// allKeys is MediaKeys for rows of either store.
+func allKeys(rows []*Media) []string {
 	seen := map[string]bool{}
 	var keys []string
 	add := func(k string) {

@@ -31,7 +31,7 @@ func TestSetFolderPrivateMovesFilesAndBack(t *testing.T) {
 	if m.Private {
 		t.Fatal("a folder that is not flagged is private")
 	}
-	oldKeys := MediaKeys([]*Media{m})
+	oldKeys := allKeys([]*Media{m})
 	if len(m.Variants) == 0 {
 		t.Fatal("no variants")
 	}
@@ -57,7 +57,7 @@ func TestSetFolderPrivateMovesFilesAndBack(t *testing.T) {
 			t.Errorf("the new key reuses the old one %s", k)
 		}
 	}
-	newKeys := MediaKeys([]*Media{got})
+	newKeys := allKeys([]*Media{got})
 	if len(newKeys) != len(oldKeys) {
 		t.Fatalf("keys %v vs %v", newKeys, oldKeys)
 	}

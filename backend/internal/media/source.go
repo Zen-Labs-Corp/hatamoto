@@ -15,10 +15,16 @@ import (
 // the object is copied to a temporary file that is removed afterwards. fn must
 // not keep or modify the path.
 func (s *Service) withLocalSource(ctx context.Context, key string, fn func(path string) error) error {
-	if s.local != nil {
-		return fn(s.local.localPath(key))
+	return s.withLocalSourceFrom(ctx, s.store, s.local, key, fn)
+}
+
+// withLocalSourceFrom is withLocalSource for any store; local is its disk
+// driver, nil for object storage.
+func (s *Service) withLocalSourceFrom(ctx context.Context, st BlobStore, local *localStore, key string, fn func(path string) error) error {
+	if local != nil {
+		return fn(local.localPath(key))
 	}
-	body, err := s.store.Get(ctx, key)
+	body, err := st.Get(ctx, key)
 	if err != nil {
 		return err
 	}
@@ -94,13 +100,13 @@ func (s *snapshot) has(key string) bool { _, ok := s.files[key]; return ok }
 
 // snapshot copies each key that exists to a temporary file; a missing key is
 // skipped. Call discard when done, also after an error.
-func (s *Service) snapshot(ctx context.Context, keys []string) (*snapshot, error) {
+func (s *Service) snapshot(ctx context.Context, st BlobStore, keys []string) (*snapshot, error) {
 	snap := &snapshot{files: map[string]string{}}
 	for _, k := range keys {
 		if snap.has(k) {
 			continue
 		}
-		body, err := s.store.Get(ctx, k)
+		body, err := st.Get(ctx, k)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}

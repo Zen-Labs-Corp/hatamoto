@@ -126,7 +126,7 @@ func (s *Service) moveFile(ctx context.Context, m *Media, private bool) error {
 	}
 
 	// The row names the new copies; the old ones are now unreferenced.
-	for _, k := range MediaKeys([]*Media{&old}) {
+	for _, k := range allKeys([]*Media{&old}) {
 		if err := src.Delete(context.WithoutCancel(ctx), k); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			s.logger.Warn("failed to remove the old copy after a move; run the move again or sweep",
 				slog.String("path", k), slog.String("error", err.Error()))

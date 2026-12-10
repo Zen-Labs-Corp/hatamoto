@@ -57,7 +57,7 @@ func (r *privRepo) ReferencedPrivateKeys(context.Context) (map[string]struct{}, 
 	keys := map[string]struct{}{}
 	for _, m := range r.items {
 		if m.Private {
-			for _, k := range MediaKeys([]*Media{m}) {
+			for _, k := range allKeys([]*Media{m}) {
 				keys[k] = struct{}{}
 			}
 		}

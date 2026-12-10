@@ -34,11 +34,16 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	if err != nil {
 		return nil, err
 	}
+	// A private file is replaced in the private store and stays private.
+	store, local, err := s.storeFor(m.Private)
+	if err != nil {
+		return nil, err
+	}
 
 	// The room is the quota minus what is stored, plus the file being replaced.
 	// Writing is also capped by it, so a body longer than declared cannot pass.
 	limit := maxBytes
-	if s.config.MaxTotalBytes > 0 {
+	if s.config.MaxTotalBytes > 0 && !m.Private { // the quota measures the upload dir only
 		s.quotaMu.Lock()
 		defer s.quotaMu.Unlock()
 		room := s.config.MaxTotalBytes - dirSize(s.uploadRoot()) + m.FileSize
@@ -74,12 +79,12 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 		body = f
 	}
 
-	if s.local == nil {
-		return s.replaceInStore(ctx, m, body, sniffed, cleaned, limit, maxBytes)
+	if local == nil {
+		return s.replaceInStore(ctx, store, m, body, sniffed, cleaned, limit, maxBytes)
 	}
 
 	tmpKey := path.Join(legacyMediaTenantDir, "replace-"+uuid.NewString()+".tmp")
-	written, err := s.store.Put(ctx, tmpKey, io.LimitReader(body, limit+1))
+	written, err := store.Put(ctx, tmpKey, io.LimitReader(body, limit+1))
 	if err != nil {
 		s.logger.Error("failed to store the replacement", slog.String("path", tmpKey), slog.String("error", err.Error()))
 		return nil, ErrStorageFailed
@@ -87,7 +92,7 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	committed := false
 	defer func() {
 		if !committed {
-			s.removeBlob(ctx, tmpKey)
+			s.removeBlobFrom(ctx, store, tmpKey)
 		}
 	}()
 	if written > limit {
@@ -107,8 +112,8 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 			return
 		}
 		for _, p := range aside {
-			s.removeBlob(ctx, p)
-			_ = s.local.rename(p+asideTag, p)
+			s.removeBlobFrom(ctx, store, p)
+			_ = local.rename(p+asideTag, p)
 		}
 	}()
 
@@ -116,7 +121,7 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	nm.MimeType, nm.FileSize = sniffed, written
 	nm.Width, nm.Height, nm.Variants, nm.Cleaned = nil, nil, []ImageVariant{}, cleaned
 	if nm.IsImage() && sniffed != svgMIME {
-		tmpPath := s.local.localPath(tmpKey)
+		tmpPath := local.localPath(tmpKey)
 		if err := s.enforcePixelCap(tmpPath); err != nil {
 			return nil, err
 		}
@@ -125,7 +130,7 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 		}
 		if nm.SupportsVariants() {
 			for _, v := range m.Variants {
-				if err := s.local.rename(v.Path, v.Path+asideTag); err == nil {
+				if err := local.rename(v.Path, v.Path+asideTag); err == nil {
 					aside = append(aside, v.Path)
 				}
 			}
@@ -144,33 +149,33 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	// puts it back.
 	backupKey := tmpKey + ".old"
 	hadOld := true
-	if err := s.local.rename(m.StoragePath, backupKey); err != nil {
+	if err := local.rename(m.StoragePath, backupKey); err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
 			return nil, ErrStorageFailed
 		}
 		hadOld = false
 	}
-	if err := s.local.rename(tmpKey, m.StoragePath); err != nil {
+	if err := local.rename(tmpKey, m.StoragePath); err != nil {
 		if hadOld {
-			_ = s.local.rename(backupKey, m.StoragePath)
+			_ = local.rename(backupKey, m.StoragePath)
 		}
 		return nil, ErrStorageFailed
 	}
 	committed = true
 	if err := s.repo.UpdateFile(ctx, &nm); err != nil {
 		if hadOld {
-			_ = s.local.rename(backupKey, m.StoragePath)
+			_ = local.rename(backupKey, m.StoragePath)
 		} else {
-			s.removeBlob(ctx, m.StoragePath)
+			s.removeBlobFrom(ctx, store, m.StoragePath)
 		}
 		return nil, err
 	}
 	swapped = true
 	if hadOld {
-		s.removeBlob(ctx, backupKey)
+		s.removeBlobFrom(ctx, store, backupKey)
 	}
 	for _, p := range aside {
-		s.removeBlob(ctx, p+asideTag)
+		s.removeBlobFrom(ctx, store, p+asideTag)
 	}
 
 	// Copies the new list no longer names are dropped after cached pages have
@@ -182,7 +187,7 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	s.notifyChanged(ctx)
 	for _, v := range m.Variants {
 		if !keep[v.Path] {
-			s.removeBlob(ctx, v.Path)
+			s.removeBlobFrom(ctx, store, v.Path)
 		}
 	}
 	return &nm, nil
@@ -197,7 +202,7 @@ const rollbackTimeout = time.Minute
 // (no window with a partial file, and no temporary objects left to collect).
 // The old original and variants are kept in temporary files and put back if
 // the rebuild or the row update fails.
-func (s *Service) replaceInStore(ctx context.Context, m *Media, body io.Reader, sniffed string, cleaned []string, limit, maxBytes int64) (*Media, error) {
+func (s *Service) replaceInStore(ctx context.Context, store BlobStore, m *Media, body io.Reader, sniffed string, cleaned []string, limit, maxBytes int64) (*Media, error) {
 	newTmp, written, err := spoolTemp(io.LimitReader(body, limit+1))
 	if newTmp != "" {
 		defer os.Remove(newTmp)
@@ -230,7 +235,7 @@ func (s *Service) replaceInStore(ctx context.Context, m *Media, body io.Reader, 
 	for _, v := range m.Variants {
 		oldKeys = append(oldKeys, v.Path)
 	}
-	snap, err := s.snapshot(ctx, oldKeys)
+	snap, err := s.snapshot(ctx, store, oldKeys)
 	defer snap.discard()
 	if err != nil {
 		s.logger.Error("failed to read the current file", slog.String("path", m.StoragePath), slog.String("error", err.Error()))
@@ -245,17 +250,17 @@ func (s *Service) replaceInStore(ctx context.Context, m *Media, body io.Reader, 
 		defer cancel()
 		for _, v := range newVariants {
 			if _, had := snap.files[v.Path]; !had {
-				s.removeBlob(rb, v.Path)
+				s.removeBlobFrom(rb, store, v.Path)
 			}
 		}
 		if !snap.has(m.StoragePath) {
-			s.removeBlob(rb, m.StoragePath)
+			s.removeBlobFrom(rb, store, m.StoragePath)
 		}
-		snap.restore(rb, s.store, s.logger)
+		snap.restore(rb, store, s.logger)
 		return nil, err
 	}
 
-	if err := putFile(ctx, s.store, m.StoragePath, newTmp); err != nil {
+	if err := putFile(ctx, store, m.StoragePath, newTmp); err != nil {
 		s.logger.Error("failed to store the replacement", slog.String("path", m.StoragePath), slog.String("error", err.Error()))
 		return fail(nil, ErrStorageFailed)
 	}
@@ -284,7 +289,7 @@ func (s *Service) replaceInStore(ctx context.Context, m *Media, body io.Reader, 
 	s.notifyChanged(ctx)
 	for _, v := range m.Variants {
 		if !keep[v.Path] {
-			s.removeBlob(ctx, v.Path)
+			s.removeBlobFrom(ctx, store, v.Path)
 		}
 	}
 	return &nm, nil
