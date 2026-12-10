@@ -12,9 +12,9 @@
 # The shipped files are never edited: the copies get Caddy's test-only global options, the
 # admin block uncommented and, for httpd, the modules the page tells you to enable.
 #
-# Caddy and Apache set no proxy body cap, so only nginx gets the 413 check (35 MiB, above the
-# shipped 30m). A second nginx run adds a file in /etc/nginx/hatamoto.d/ that raises the limit
-# to 40m and expects the same body to reach the stub. The nginx file listens on IPv6 too (a real request over [::1] reaches the stub; also checked
+# Caddy and Apache set no proxy body cap, so only nginx gets the 413 check (just above the
+# shipped limit, read from the nginx file). A second nginx run adds a file in /etc/nginx/hatamoto.d/ that raises the limit
+# past that size and expects the same body to reach the stub. The nginx file listens on IPv6 too (a real request over [::1] reaches the stub; also checked
 # in /proc/net/tcp6 of the proxy container) and refuses unknown names: connection closed on port
 # 80 (curl 52), handshake refused on 443 with an unknown or no SNI (curl 35).
 #
@@ -257,13 +257,15 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=catch-all.invalid \
   -keyout "$w/nginx-etc/ssl/catch-all.key" -out "$w/nginx-etc/ssl/catch-all.crt" 2>/dev/null
 # hatamoto.d override: a file that raises the body limit (nginx) or sets a request header (Apache).
 mkdir -p "$w/nginx-d" "$w/apache-d/hatamoto.d"
-echo 'client_max_body_size 40m;' >"$w/nginx-d/50-test.conf"
 echo 'RequestHeader set X-Hatamoto-D override' >"$w/apache-d/hatamoto.d/50-test.conf"
 cmp -s "$w/nginx/hatamoto.conf" "$w/nginx/hatamoto-admin.conf" && fail "admin block not found in the nginx file"
 # The admin block overrides the server-level limit, so it must not be smaller.
 srv_mb="$(sed -n 's/^    client_max_body_size \([0-9]*\)m;.*/\1/p' "$root/deploy/proxy/nginx/hatamoto.conf" | head -n1)"
 adm_mb="$(sed -n 's/^ *client_max_body_size \([0-9]*\)m;.*/\1/p' "$w/nginx/hatamoto-admin.conf" | tail -n1)"
 [ -n "$srv_mb" ] && [ "${adm_mb:-0}" -ge "$srv_mb" ] || fail "nginx admin block limit (${adm_mb:-none}m) is below the server limit (${srv_mb:-none}m)"
+# Test bodies derive from the shipped limit: over_mb is just above it, the hatamoto.d file raises it past over_mb.
+over_mb=$((srv_mb + 1)); over_bytes=$((over_mb * 1048576))
+echo "client_max_body_size $((over_mb + 5))m;" >"$w/nginx-d/50-test.conf"
 cmp -s "$w/apache/hatamoto.conf" "$w/apache/hatamoto-admin.conf" && fail "admin block not found in the Apache file"
 # httpd: the official httpd.conf with the modules the page tells you to enable, the
 # listener, and the shipped file included.
@@ -354,7 +356,7 @@ while True:
 sys.stdout.write(buf.decode("latin1").replace("\r", ""))
 '
 
-# live LEG IMAGE MODE FILES... -- CMD...   MODE: no | 413 (35 MiB is refused) | override (35 MiB passes)
+# live LEG IMAGE MODE FILES... -- CMD...   MODE: no | 413 (over_mb is refused) | override (over_mb passes)
 live() {
   local leg=$1 image=$2 mode=$3 rc stub proxy p80 p443 i out code spec; shift 3
   local -a files=()
@@ -401,11 +403,11 @@ live() {
   esac
   case $leg:$mode in
     *:413)
-      code=$(head -c 36700160 /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
-      [ "$code" = 413 ] && row "$leg" "35 MiB body is 413" ok || row "$leg" "35 MiB body is 413" FAIL ;;
+      code=$(head -c "$over_bytes" /dev/zero | c --data-binary @- -o /dev/null -w '%{http_code}' https://example.com/ || true)
+      [ "$code" = 413 ] && row "$leg" "$over_mb MiB body is 413" ok || row "$leg" "$over_mb MiB body is 413" FAIL ;;
     nginx*:override)
-      out=$(head -c 36700160 /dev/zero | c --data-binary @- https://example.com/ || true)
-      grep -q '^body-bytes: 36700160$' <<<"$out" && row "$leg" "35 MiB body via hatamoto.d" ok || row "$leg" "35 MiB body via hatamoto.d" FAIL ;;
+      out=$(head -c "$over_bytes" /dev/zero | c --data-binary @- https://example.com/ || true)
+      grep -q "^body-bytes: $over_bytes\$" <<<"$out" && row "$leg" "$over_mb MiB body via hatamoto.d" ok || row "$leg" "$over_mb MiB body via hatamoto.d" FAIL ;;
   esac
 
   for v in tls1 tls1_1; do
