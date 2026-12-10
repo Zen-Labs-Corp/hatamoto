@@ -108,6 +108,8 @@ on, and a trailing `**` becomes `*` with `:splat`. Status codes 301, 302, 307
 and 308 are kept. A rule that is invalid, has an unsafe target or cannot be
 translated is skipped and reported as a warning.
 
+A page that runs a plugin's `render.page` (a path scope or a declared section type) is exported as an anonymous visitor sees it and listed in the report as a warning.
+
 Each exact rule's source is fetched, and the live answer decides: a 3xx gives a
 stub and a line; a 200 means the page wins, and the rule is reported as shadowed.
 Any same-site link found while crawling that answers 3xx also gets a stub and a
