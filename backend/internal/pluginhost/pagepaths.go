@@ -90,7 +90,9 @@ func newPageIndex(by map[string]pageEntry) *pageIndex {
 		}
 	}
 	slices.Sort(idx.queryKeys)
-	// Sorted so the lowest name owns a prefix two plugins ever declare.
+	// Load refuses both owners of a prefix two plugins declare, so this index
+	// normally holds one owner per prefix. Sorted so the result is
+	// deterministic (lowest name) if two ever reach it.
 	for _, name := range slices.Sorted(maps.Keys(by)) {
 		e := by[name]
 		if !e.fallback {
