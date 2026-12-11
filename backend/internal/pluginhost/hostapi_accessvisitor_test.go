@@ -279,3 +279,33 @@ func TestAccessVisitorMemoPerScope(t *testing.T) {
 		t.Fatalf("a new scope must ask again: calls=%d res=%+v", calls, res)
 	}
 }
+
+// TestAccessVisitorReentrantCallDoesNotBlock: the provider runs inside the
+// scope's memo, so the ctx it gets must carry no scope; a nested access.visitor
+// is phase_denied instead of waiting on the memo forever.
+func TestAccessVisitorReentrantCallDoesNotBlock(t *testing.T) {
+	r := visitorRig(t, visitorOpts{mode: "gold", shares: true})
+	api := r.rt.caps.api
+	inner := api.visitor
+	var nested outcome
+	api.visitor = func(ctx context.Context, caller string, cookie func(string) (string, bool)) (sdk.AccessVisitorValue, string, bool) {
+		if visitorScopeFrom(ctx) != nil {
+			t.Error("the provider ctx still carries the visitor scope")
+		}
+		nested = r.visitorAs(t, ctx, "capa", "", okCookies)
+		return inner(ctx, caller, cookie)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		r.visitor(t, okCookies)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("re-entrant access.visitor deadlocked")
+	}
+	if nested.Code != string(sdk.ErrPhaseDenied) {
+		t.Fatalf("nested call = %+v, want phase_denied", nested)
+	}
+}

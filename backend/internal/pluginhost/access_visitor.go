@@ -56,6 +56,12 @@ func visitorScopeFrom(ctx context.Context) *visitorScope {
 	return s
 }
 
+// withoutVisitorScope returns ctx with no scope: access.visitor is phase_denied
+// under it.
+func withoutVisitorScope(ctx context.Context) context.Context {
+	return context.WithValue(ctx, visitorScopeKey{}, (*visitorScope)(nil))
+}
+
 // Used reports whether access.visitor was called in the scope. Nil-safe.
 func (s *visitorScope) Used() bool { return s != nil && s.used.Load() }
 

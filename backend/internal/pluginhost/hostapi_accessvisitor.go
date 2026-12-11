@@ -29,7 +29,9 @@ func fnAccessVisitor(ctx context.Context, a *API, e *callEnv, raw jsontext.Value
 		return res, nil
 	}
 	v, provider, shares := sc.ask(func() (sdk.AccessVisitorValue, string, bool) {
-		return a.visitor(ctx, e.plugin, sc.cookie)
+		// The provider runs inside the memo's once.Do: a nested access.visitor
+		// that still saw the scope would wait on that once forever.
+		return a.visitor(withoutVisitorScope(ctx), e.plugin, sc.cookie)
 	})
 	res.Level, res.Tiers = v.Level, append([]string{}, v.Tiers...)
 	if shares && a.visitorSubject != nil && a.grants != nil && a.grants.Has(e.plugin, sdk.PermAccessIdentity) {
