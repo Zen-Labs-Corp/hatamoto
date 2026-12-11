@@ -46,6 +46,9 @@ type siteAccessGate struct {
 	// typeFeed reports a content type feed path (<archive_path>/feed.xml or
 	// atom.xml); nil: none.
 	typeFeed func(ctx context.Context, p string) bool
+	// age reads the age confirmation settings; nil leaves the layer off.
+	age    func(ctx context.Context) siteaccess.AgeSettings
+	ageKey []byte
 }
 
 // siteAccessKey derives the cookie key from the server secret, so it never
@@ -66,6 +69,7 @@ func (s *Server) siteAccessGate(next http.Handler) http.Handler {
 		pluginKnown: s.publicPluginKnown,
 		limiter:     middleware.NewRateLimiter(0.2, 5),
 		now:         time.Now,
+		age:         s.ageSettings,
 		typeFeed: func(ctx context.Context, p string) bool {
 			return feedSuffix(p) && isTypeFeedPath(s.urlSnapshot(ctx), p)
 		},
@@ -73,6 +77,7 @@ func (s *Server) siteAccessGate(next http.Handler) http.Handler {
 	if s.cfg != nil {
 		g.apiPrefix = s.cfg.PublicSite.APIPrefix
 		g.key = siteAccessKey(s.cfg.Secret)
+		g.ageKey = ageConfirmKey(s.cfg.Secret)
 	}
 	return g.wrap(next)
 }
@@ -133,7 +138,7 @@ func (g *siteAccessGate) wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		set := g.settings(r.Context())
 		if !set.On() {
-			next.ServeHTTP(w, r)
+			g.ageServe(w, r, next)
 			return
 		}
 		path := r.URL.Path
@@ -150,11 +155,11 @@ func (g *siteAccessGate) wrap(next http.Handler) http.Handler {
 			return
 		}
 		if g.signedIn != nil && g.signedIn(r) {
-			next.ServeHTTP(&noStoreWriter{ResponseWriter: w}, r)
+			g.ageServe(&noStoreWriter{ResponseWriter: w}, r, next)
 			return
 		}
 		if set.Mode == siteaccess.ModePassword && g.hasCookie(r, set) {
-			next.ServeHTTP(&noStoreWriter{ResponseWriter: w}, r)
+			g.ageServe(&noStoreWriter{ResponseWriter: w}, r, next)
 			return
 		}
 		g.refuse(w, r, set)
@@ -201,7 +206,14 @@ func feedPath(p string) bool {
 	case "/sitemap.xml", "/sitemap.xsl", "/feed.xml", "/atom.xml", "/llms.txt", "/llms-full.txt", "/ads.txt", "/app-ads.txt":
 		return true
 	}
-	return strings.HasPrefix(p, "/sitemap-")
+	// The shape the router serves: one segment, "sitemap-<sub>.xml". Any other
+	// "/sitemap-..." path is an ordinary page.
+	file, ok := strings.CutPrefix(p, "/")
+	if !ok || strings.Contains(file, "/") {
+		return false
+	}
+	_, ok = sitemapChild(file)
+	return ok
 }
 
 func retryAfter(set siteaccess.Settings) int {

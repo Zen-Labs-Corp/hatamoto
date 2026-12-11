@@ -76,6 +76,9 @@ site only).
 - Media files with an access level (skipped, counted under "gated media").
 - The admin address and anything under it. An export fails if a page body
   contains a private admin address.
+- The age confirmation form. Pages are exported as the visitor sees them
+  without it, so a static copy does not ask for age (Settings > Privacy &
+  tracking > Age confirmation).
 - `/auth/`, `/plugin-ui/`, `/-/`, `/api/` (except the knowledge-graph file),
   `/preview/`, `/health`, `/ready`, `/forms/`, `/search`, `/locale`,
   `/.well-known/`, and plugin routes under `/p/` (plugin asset files are

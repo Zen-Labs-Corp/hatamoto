@@ -145,7 +145,12 @@ type KitSwitches struct {
 	Comments      bool     `json:"comments,omitzero"`
 	CommentPolicy []string `json:"comment_policy,omitzero"`
 	Homepage      string   `json:"homepage,omitempty"`
+	AgeConfirm    bool     `json:"age_confirm,omitzero"`
 }
+
+// KitAgeConfirmFeature is the core feature a kit with switches.age_confirm
+// must require.
+const KitAgeConfirmFeature = "site.age-confirm"
 
 // parseKit decodes kit.json strictly: an unknown key refuses the kit.
 func parseKit(b []byte) (*Kit, error) {

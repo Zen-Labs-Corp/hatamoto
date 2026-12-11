@@ -3,7 +3,7 @@ package kit
 import "slices"
 
 // KnownFeatures are the core feature names a kit may require (docs/KITS.md).
-var KnownFeatures = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed"}
+var KnownFeatures = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed", "site.age-confirm"}
 
 // present lists the features this build has. A name is added only by the change
 // that makes it work: comment.identity is a plugin holding comments.identity
@@ -16,8 +16,8 @@ var KnownFeatures = []string{"comment.identity", "comment.policy", "comment.rank
 // provider (SDK 0.31); forms.prefill is a visible form field starting with a
 // value from a query parameter of the page (prefill.param); kit.forms is kit.json forms[]: forms created through the form service on apply; media.access is a media item's access level, honoured by /media/ through the access provider (access.check with media, SDK 0.32); plugin.entity-write is a plugin writing entries of the one content type it
 // owns (entities.write.own); plugin.page-sections is render_page.sections: a plugin's render.page also runs on any page holding one of its own section types, served private and uncached (SDK 0.32); plugin.suggest-edits is runs[].suggests: a run stages suggested edits to entries it does not own, which the owner accepts or declines on the review screen (SDK 0.32); schema.feed is settings.feed on a content type with an
-// archive_path, which serves <archive_path>/feed.xml and atom.xml.
-var present = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed"}
+// archive_path, which serves <archive_path>/feed.xml and atom.xml; site.age-confirm is the age gate (Settings > Privacy & tracking > Age confirmation) and switches.age_confirm.
+var present = []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed", "site.age-confirm"}
 
 // Features returns the feature names this core has.
 func Features() []string { return slices.Clone(present) }

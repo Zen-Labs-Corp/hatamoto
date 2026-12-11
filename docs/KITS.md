@@ -106,10 +106,11 @@ owner edits or deletes like any other.
 | `forms[].name` | string | display name | required |
 | `forms[].fields` | array | the form designer's field JSON; ids are kept as written, so logic references resolve; a field may carry `prefill` | required |
 | `forms[].settings` | object | the designer's settings JSON. `notify_email` is refused: the form notifies the site's admin email. `success_redirect_url` is a path on this site. `retention_days` is one of the values Forms allows | none |
-| `switches` | object | `comments`, `comment_policy`, `homepage` | all off |
+| `switches` | object | `comments`, `comment_policy`, `homepage`, `age_confirm` | all off |
 | `switches.comments` | boolean | needs the two comment warnings | `false` |
 | `switches.comment_policy` | array of string | schema slugs from `schemas` | none |
 | `switches.homepage` | string | a page slug from `pages` | none |
+| `switches.age_confirm` | boolean | needs `"site.age-confirm"` in `requires`; the owner's tick | `false` |
 
 A form with one text field and a year of retention:
 
@@ -151,7 +152,8 @@ A form with one text field and a year of retention:
   screen, and a `grant` list cannot grant them either.
 - `switches` are requests, applied only with the owner's ticks:
   `comments: true` needs the two comment warnings; `homepage` and a theme's
-  `activate` are separate ticks and default to off. On an existing site a kit
+  `activate` are separate ticks and default to off; `age_confirm: true` is
+  an unticked switch too, and needs `site.age-confirm` in `requires`. On an existing site a kit
   only adds; it never changes what is already there.
 - `requires` lists core feature names. Core publishes the list of features it
   has; the names are `comment.identity`, `comment.policy`, `comment.rank`,
@@ -236,6 +238,10 @@ its location. A kit never overwrites something the owner edited. The order is fi
   General, or `PUBLIC_BASE_URL`). Without an address the apply is refused
   before anything is changed. The owner can leave the switch off and turn
   comments on later in Settings > Comments.
+- **Age confirmation.** `switches.age_confirm` turns the age form on only with
+  the owner's tick, which is never pre-ticked, not even on a fresh site. A site
+  that already has it on is left as it is, with its saved wording and minimums;
+  the kit sets only the on switch. The change is recorded as `age_confirm.settings`.
 - **Comment order and community policy.** `settings.comments.order` and
   `settings.comments.policy` are written through the same code as Settings >
   Comments > Content types, with its limits: reply depth 1 to 32, edit window
@@ -341,7 +347,7 @@ hatamoto kit list
 
 Settings > Kits lists the applied kits and the kits the registry offers, each
 with a review screen that shows the same steps and the same ticks (comment
-warnings, homepage, theme, extra permissions). The setup wizard offers the same
+warnings, homepage, theme, age confirmation, extra permissions). The setup wizard offers the same
 choice once on a fresh site. A Forms block lists each form the kit would
 create with its own switch, on by default; a form left unticked is not
 created. A form the site already has is listed as kept, with the reason.

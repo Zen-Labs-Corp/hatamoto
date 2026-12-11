@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/kit"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/permtext"
+	"hatamoto.dev/core/internal/siteaccess"
 )
 
 // kitReviewView is the model of hm/kit-review: one screen for the wizard and Settings > Kits,
@@ -35,6 +36,9 @@ type kitReviewView struct {
 	Homepage kitReviewHomepage
 	Comments kitReviewComments
 	Policy   kitReviewPolicy
+
+	// AgeConfirm is the age confirmation tick; it is never pre-ticked.
+	AgeConfirm kitReviewAge
 
 	Kept, Refusals []string
 
@@ -97,11 +101,21 @@ type kitReviewPolicy struct {
 	AlreadyOn     string // "The community policy is already on for Stories."
 }
 
+// kitReviewAge is the age confirmation card: shown when the kit asks for it.
+type kitReviewAge struct {
+	Requested, AlreadyOn, On bool
+}
+
+// kitAgeStep reads the kit's age confirmation request from the plan.
+func kitAgeStep(pl *kit.Plan) (requested, alreadyOn bool) {
+	return pl.AgeConfirm.Requested, pl.AgeConfirm.AlreadyOn
+}
+
 // kitTicks are the owner's switches: from the form after a refused post, or the defaults of a fresh GET.
 type kitTicks struct {
-	ActivateTheme, Homepage, Comments, Policy bool
-	Extra                                     []string
-	Forms                                     []string // slugs of the kit forms to create
+	ActivateTheme, Homepage, Comments, Policy, AgeConfirm bool
+	Extra                                                 []string
+	Forms                                                 []string // slugs of the kit forms to create
 }
 
 // defaultKitTicks: the theme and homepage switches start ticked on a fresh site only;
@@ -123,6 +137,7 @@ func postedKitTicks(r *http.Request) kitTicks {
 		Homepage:      f.Get("homepage") == "1",
 		Comments:      f.Get("comments") == "1",
 		Policy:        f.Get("policy") == "1",
+		AgeConfirm:    f.Get("age_confirm") == "1",
 		Extra:         f["permission"],
 		Forms:         f["form"],
 	}
@@ -196,6 +211,8 @@ func newKitReviewView(pl *kit.Plan, t kitTicks) kitReviewView {
 	}
 	c := pl.Comments
 	v.Comments = kitReviewComments{Requested: c.Requested, AlreadyOn: c.AlreadyOn, On: t.Comments, Warning: c.Warnings[0], Confirm: c.Warnings[1], NoAddress: c.NoAddress, NoAddressMsg: csetNoAddressMsg}
+	v.AgeConfirm.Requested, v.AgeConfirm.AlreadyOn = kitAgeStep(pl)
+	v.AgeConfirm.On = t.AgeConfirm
 	if len(pl.Policy.Requested) > 0 || len(pl.Policy.AlreadyOn) > 0 {
 		v.Policy = kitReviewPolicy{Available: pl.Policy.Available && pl.Policy.Warning != "", On: t.Policy, Warning: pl.Policy.Warning, Tick: pl.Policy.Tick, Message: pl.Policy.Message}
 		v.Policy.Label = "Use the community policy on " + kitTypeNames(pl, pl.Policy.Requested) + "."
@@ -383,9 +400,10 @@ func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, sc
 		a.renderKitReview(w, r, http.StatusUnprocessableEntity, scr, pl, t, csetNoAddressMsg)
 		return nil, false
 	}
-	acc := kit.Accepts{Comments: t.Comments, Policy: t.Policy, ActivateTheme: t.ActivateTheme, Homepage: t.Homepage, Extra: t.Extra, Forms: t.Forms}
+	acc := kit.Accepts{Comments: t.Comments, Policy: t.Policy, ActivateTheme: t.ActivateTheme, Homepage: t.Homepage, Extra: t.Extra, Forms: t.Forms, AgeConfirm: t.AgeConfirm}
 	opts := kit.ApplyOptions{
-		EnableComments: func(context.Context) error { _, err := a.enableComments(r); return err },
+		EnableComments:   func(context.Context) error { _, err := a.enableComments(r); return err },
+		EnableAgeConfirm: func(context.Context) error { return a.enableAgeConfirm(r, name) },
 		PolicyOn: func(_ context.Context, ch kit.PolicyChange) {
 			a.audit(r, "comments.policy", ch.SchemaID, map[string]any{"type": ch.Slug, "old": false, "new": true, "changed": []string{"policy"}, "via": "kit:" + name})
 		},
@@ -411,10 +429,33 @@ func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, sc
 		return nil, false
 	}
 	if res.Recorded || res.Total() > 0 || res.Filled > 0 { // a second apply that changed nothing leaves no record
-		a.audit(r, "kit.apply", "kit:"+name, map[string]any{"version": pl.Kit.Version, "created": res.Total(), "filled": res.Filled, "kept": len(res.Kept), "skipped": len(res.Skipped), "comments": acc.Comments && pl.Comments.Requested && !pl.Comments.AlreadyOn})
+		a.audit(r, "kit.apply", "kit:"+name, map[string]any{"version": pl.Kit.Version, "created": res.Total(), "filled": res.Filled, "kept": len(res.Kept), "skipped": len(res.Skipped), "comments": acc.Comments && pl.Comments.Requested && !pl.Comments.AlreadyOn, "age_confirm": acc.AgeConfirm && pl.AgeConfirm.Requested && !pl.AgeConfirm.AlreadyOn})
 	}
 	a.invalidate(r.Context())
 	return res, true
+}
+
+// enableAgeConfirm turns the age confirmation on for a kit apply: it sets only
+// the on flag (the stored settings are kept), audits it and clears the page cache.
+func (a *Admin) enableAgeConfirm(r *http.Request, kitName string) error {
+	if a.deps.Site == nil {
+		return errors.New("age confirmation: no site settings store")
+	}
+	ctx := r.Context()
+	cfg, err := a.loadSite(ctx)
+	if err != nil {
+		return fmt.Errorf("age confirmation: %w", err)
+	}
+	raw, err := siteaccess.EnableAge(cfg.ThemeExtra)
+	if err != nil {
+		return fmt.Errorf("age confirmation: %w", err)
+	}
+	if err := a.deps.Site.PatchThemeExtra(ctx, siteaccess.AgeKey, raw); err != nil {
+		return fmt.Errorf("age confirmation: %w", err)
+	}
+	a.audit(r, "age_confirm.settings", "age_confirm", map[string]any{"enabled": true, "via": "kit:" + kitName})
+	a.invalidate(ctx)
+	return nil
 }
 
 // kitSummary is the flash after an apply, built from what was created (like starterSummary).

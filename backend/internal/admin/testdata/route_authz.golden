@@ -119,6 +119,7 @@ GET /admin/review/{id}/preview anon=303 editor=503 owner=503
 GET /admin/settings anon=303 editor=303 owner=303
 GET /admin/settings/access-security anon=303 editor=403 owner=302
 GET /admin/settings/admin-branding anon=303 editor=403 owner=200
+GET /admin/settings/age-confirmation anon=303 editor=403 owner=200
 GET /admin/settings/api-keys anon=303 editor=403 owner=404
 GET /admin/settings/api-keys/new anon=303 editor=403 owner=404
 GET /admin/settings/api-keys/secret anon=303 editor=403 owner=303
@@ -415,6 +416,7 @@ POST /admin/security/page-protection/enforce anon=303 editor=403 owner=503
 POST /admin/security/page-protection/hide anon=303 editor=403 owner=303
 POST /admin/settings/admin-branding anon=303 editor=403 owner=400
 POST /admin/settings/admin-branding/reset anon=303 editor=403 owner=303
+POST /admin/settings/age-confirmation anon=303 editor=403 owner=422
 POST /admin/settings/api-keys anon=303 editor=403 owner=404
 POST /admin/settings/api-keys/{id}/delete anon=303 editor=403 owner=404
 POST /admin/settings/api-keys/{id}/regenerate anon=303 editor=403 owner=404

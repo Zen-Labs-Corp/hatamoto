@@ -22,7 +22,7 @@ Settings holds everything about the site as a whole rather than one entity. Each
 | Users | `users`, `users/sign-in` | owner |
 | Access & security | `site-access`, `security/admin-address` | owner |
 | Email | `email`, `email/log` | owner |
-| Privacy & tracking | `privacy` (Cookie consent), `tracking` | owner |
+| Privacy & tracking | `privacy` (Cookie consent), `age-confirm` (Age confirmation), `tracking` | owner |
 | **Publishing** | | |
 | Entity models | `types`, `taxonomies` | owner |
 | SEO | `seo/...` | owner |
@@ -311,6 +311,45 @@ Under the form, a table shows how many visitors chose Accept all, Reject all or 
 **Upgrade:** nothing changes until you turn the switch on. The migration adds two tables and nothing else.
 
 The same page has a separate **Protect email addresses** switch, on by default. It hides email addresses and `mailto:` links on your public pages from simple scrapers: visitors still see and click them, with scripts off too. Turn it off if a script in your theme needs the literal address. Saving it writes an "email_protection.settings" entry to the audit log and clears the page cache. Your feeds, plugin routes, `llms.txt` and the API keep the plain address, and so does the organisation email in your structured data (Organization or LocalBusiness JSON-LD); leave that field empty if you do not want it published. The editor preview shows it as typed. See [Email protection](../themes/engine-details.md#email-protection).
+
+## Privacy: age confirmation
+
+`<admin>/settings/age-confirmation` (Settings > Privacy & tracking > Age confirmation, owners only) asks visitors to confirm their age before they see a page. It is off by default: until you turn it on, your public pages are what they were before.
+
+When it is on, the first page a visitor opens is covered by a short form and the page behind it cannot be used. After a correct answer the visitor returns to the page they asked for and is not asked again until the remember period ends. The form is a plain form post, so it works without JavaScript.
+
+| Field | Meaning |
+|---|---|
+| Ask visitors to confirm their age | The switch. Off by default. |
+| Ask for | **Date of birth** asks for day, month, year and a country. **Yes or no** shows the minimum ages and asks "Yes, I am" or "No, I am not", and takes the visitor's word. |
+| Minimum age | The age everywhere, 18 by default. |
+| Minimum age by country | A country and an age for each row. The United States is set to 21 by default. Edit or remove it as the rules for your site require. |
+| Remember for (days) | 1 to 90, 30 by default. The answer is kept in a cookie for that long. |
+| Heading, Message | Your own wording, up to 120 and 500 characters. A blank heading uses the standard wording; a blank message shows none. |
+| Leave link | A link shown to visitors who are not old enough. Blank shows no link. It must start with `http://` or `https://`. |
+| Pages that do not ask | One address per line, for example `/privacy`. Up to 50 paths. An address matches exactly, and a trailing slash is ignored. If you later rename or move a page, change its address here too. On a site with locale prefixes, list each language's address, for example `/privacy` and `/fr/privacy`. |
+
+The country in the date of birth form is preselected from the visitor's browser language, for example `en-AU` selects Australia. A language without a region, such as German on its own, preselects nothing. Hatamoto does not look up the visitor's address. In yes or no mode there is no country; the form prints the minimum ages and asks once.
+
+A visitor who is under the minimum, answers no or types an invalid date stays on the same page with a message. Nothing is remembered about that answer.
+
+Who is asked, and who is not:
+
+- Everyone who opens a public page is asked, including signed-in admins, who confirm once like anyone else. Search engine crawlers get the same page and the same form.
+- The admin, the API, media files, plugin routes, `robots.txt`, the sitemaps and feeds, and the pages you list under "Pages that do not ask" are not covered by the form.
+- With a site access mode on (coming soon, maintenance or password), that mode comes first and the age form follows for visitors it lets through.
+
+Nothing about visitors is stored on the server: there is no log line, no counter and no record of dates of birth or countries. The only trace is the cookie in the visitor's browser, which holds the confirmation and nothing else. The cookie is dropped for everyone when you change the method or raise a minimum, so visitors are asked again. Changing the wording, the remember period or the exempt pages does not ask anyone again.
+
+Pages are served from the page cache as before, but the version with the form is kept apart from the plain one, and a page shown to a confirmed visitor is never cached. Browsers and shared caches are told to check again before reusing these pages. Saving the settings clears the page cache.
+
+The form is a courtesy check for visitors, not access control. Only pages are covered: the public content API (`/api/v1/public/`), the feeds, the sitemaps and `llms-full.txt` return content without asking. If you need to keep that content back, do not rely on this setting.
+
+If a CDN or other shared cache sits in front of your site, it can keep serving a copy from before the change, without the form, until that copy reaches its maximum age (up to 5 minutes for pages from Hatamoto). This applies after you turn the setting on and after you remove a page from "Pages that do not ask" or edit one. Purge the CDN to make the change effective at once.
+
+Static copies of the site do not ask for age. A static export is written without the form, so a copy hosted on another server shows every page to everyone.
+
+A kit can ask to turn this on. The kit review screen then shows an unticked "Ask visitors to confirm their age." switch, and nothing changes unless you tick it. The change is recorded in the audit log.
 
 ## Strings: the words of your theme
 

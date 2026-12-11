@@ -311,7 +311,7 @@ admin address, which `hatamoto admin-url` prints. The tests and the browser job 
 
 The browser job `test/admin-attack/run.sh` runs in CI on every push to main and on pull requests that
 touch `backend/internal/{admin,adminpath,session,recovery,packages,config,httpx,pluginhost,render,middleware,auth,server}/`,
-`backend/go.mod` or `backend/go.sum`, the admin web assets, the harness itself or the CI workflow. It starts a real binary, grants a self-built plugin
+`backend/go.mod` or `backend/go.sum`, the admin web assets, the test scripts themselves or the CI workflow. It starts a real binary, grants a self-built plugin
 `site.scripts`, and tries every attack from a public page. Each attack has a positive control, so a
 probe that cannot see success is reported as inconclusive and fails the run. Layer B is checked with the `hatamoto_qa` build, which
 forces the sandbox on every public page, because no community package can hold `site.scripts` today.
@@ -502,6 +502,18 @@ A plugin that holds `access.read` learns the visitor's membership level and tier
 | The subject is an HMAC over the provider, the calling plugin and the provider's subject, under a key derived from the server secret in its own domain (`plugin-client/access-subject`): two plugins see different subjects, and without a server secret no plugin gets a subject or an email | `internal/pluginkey`, `internal/pluginhost` | `TestAccessSubject`, `TestAccessVisitorIdentity` |
 | A response that depended on the visitor is `private, no-cache, no-store` with `Vary: Cookie` and never enters the page cache | `internal/pluginhost`, `internal/server` | `TestAccessVisitorRouteIsPrivate`, `TestAccessVisitorPagePrivate` |
 | An update that newly asks for `access.identity` needs the owner's confirmation. The grant is audit-logged when it is given; single calls are not | `internal/packages` | `TestContractConfirmAccessIdentity` |
+
+### Age confirmation
+
+The age form (Settings > Privacy & tracking > Age confirmation) is a visitor-facing check, not access control: it does not protect the content API, feeds or `llms-full.txt`, and a CDN may serve ungated copies for a few minutes after a change. It keeps nothing about a visitor on the server and sets one cookie.
+
+| Guarantee | Where | Check |
+|---|---|---|
+| The `/-/age-confirm` cookie is a stateless HMAC over the confirmation and the settings epoch, under a key derived from the server secret with its own purpose (`hatamoto/age-confirm`). A tampered, expired, other-secret or old-epoch cookie is treated as no cookie. Raising a minimum or changing the method bumps the epoch | `internal/siteaccess`, `internal/server` | `age_cookie_test.go`, `age_gate_submit_test.go` |
+| The submit route sets only the requester's own cookie, takes a body of at most 8 KiB and writes no log line, audit entry or counter; no date of birth or country is stored | `internal/server` | `age_gate_submit_test.go` |
+| The visitor-facing page without the cookie is stored in its own page-cache scope and sent `private, no-cache` with `Vary: Cookie`; the page a confirmed visitor receives is `private, no-cache, no-store` and is never written to the page cache | `internal/server` | `age_gate_cache_test.go` |
+| The form never reaches a static export, and admin, API, media, plugin, feed and `robots.txt` paths are not covered by it | `internal/server`, `internal/statichost` | `age_gate_test.go` |
+| Turning it on from a kit needs the owner's tick on the review screen, which is never pre-ticked, and is written to the audit log as `age_confirm.settings` | `internal/admin`, `internal/kit` | `TestKitApplyAgeConfirmTickGatesTheSwitch` |
 
 ### Review policy for human edits
 

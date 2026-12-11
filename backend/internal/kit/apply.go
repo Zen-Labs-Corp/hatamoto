@@ -30,6 +30,9 @@ func (e *RefusedError) Error() string { return "kit refused: " + strings.Join(e.
 // Accepts are the owner's ticks: what the kit may switch on beyond adding content.
 type Accepts struct {
 	Comments, Policy, ActivateTheme, Homepage bool
+	// AgeConfirm is the owner's tick to turn the age gate on; a fresh site
+	// does not imply it.
+	AgeConfirm bool
 	// Extra are the permissions ticked beyond what the kit grants itself,
 	// each scoped to one plugin as ExtraKey(plugin, perm).
 	Extra []string
@@ -50,6 +53,9 @@ type ApplyOptions struct {
 	// EnableComments turns comments on (the caller's audited path). It is
 	// called only with Accepts.Comments.
 	EnableComments func(context.Context) error
+	// EnableAgeConfirm turns the age gate on (the caller's audited path). It
+	// is called only with Accepts.AgeConfirm.
+	EnableAgeConfirm func(context.Context) error
 	// PolicyOn is called right after the community policy is turned on for
 	// one content type, so the caller audits it even when a later step fails.
 	// It may be nil.
@@ -525,6 +531,17 @@ func applySwitches(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOpti
 			res.changed = true
 		} else {
 			res.Messages = append(res.Messages, "Comments left off: you did not accept the comment warnings.")
+		}
+	}
+	if pl.AgeConfirm.Requested && !pl.AgeConfirm.AlreadyOn {
+		if a.AgeConfirm && o.EnableAgeConfirm != nil {
+			if err := o.EnableAgeConfirm(ctx); err != nil {
+				return fmt.Errorf("turning age confirmation on: %w", err)
+			}
+			res.Messages = append(res.Messages, "Age confirmation is on.")
+			res.changed = true
+		} else {
+			res.Messages = append(res.Messages, "Age confirmation left off: you did not tick it.")
 		}
 	}
 	if pl.Policy.Available {

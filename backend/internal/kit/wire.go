@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -190,6 +191,17 @@ func (a siteAdapter) Homepage(ctx context.Context) (*entity.Entity, error) {
 func (a siteAdapter) SetHomepage(ctx context.Context, id uuid.UUID) error {
 	_, err := a.site.Update(ctx, siteconfig.UpdateInput{HomepageEntityID: &id})
 	return err
+}
+
+func (a siteAdapter) AgeConfirmOn(ctx context.Context) (bool, error) {
+	if a.site == nil {
+		return false, nil
+	}
+	cfg, err := a.site.Get(ctx)
+	if err != nil {
+		return false, err
+	}
+	return siteaccess.ParseAge(cfg.ThemeExtra).On, nil
 }
 
 func (a siteAdapter) Address(ctx context.Context) string {

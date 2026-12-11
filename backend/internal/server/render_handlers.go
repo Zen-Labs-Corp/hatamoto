@@ -511,7 +511,11 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// A plugin's cookie answer (request.redirect) makes this response specific
 	// to the request: no cache read or write, private headers.
 	sessionCookie := h.entryAccess.sessionCookie(r)
-	uncached := h.uncached || uncachedRequest(r.Context()) || h.commentBypass.applies(r) || sessionCookie
+	// The age layer: a confirmed visitor's page and a refused answer are
+	// private and never stored; the anonymous variant has its own cache scope.
+	ag := ageGateFrom(r.Context())
+	uncached := h.uncached || uncachedRequest(r.Context()) || h.commentBypass.applies(r) || sessionCookie ||
+		ageConfirmed(r.Context()) || (ag != nil && ag.Err != "")
 	pageN := pagedQuery(r.URL.RawQuery) // 0 unless the query is exactly the canonical ?page=N, N >= 2
 	cacheable := h.cache != nil && h.baseURLPinned && h.runtime.Enabled() && (r.URL.RawQuery == "" || pageN > 0) && !filtered && !uncached
 	key := ""
@@ -521,9 +525,13 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		// Read before the page itself: a purge after this point rejects the
 		// variant store below, so no stale compressed copy outlives it.
 		hitGen = h.cache.Generation()
-		key = cache.RenderedPageKey(h.engine.Version(), path)
+		scope := h.engine.Version()
+		if ag != nil {
+			scope += "|age"
+		}
+		key = cache.RenderedPageKey(scope, path)
 		if pageN > 0 { // read-only until a render proves the page has a paged loop
-			key = cache.RenderedPageKey(h.engine.Version(), path+"?page="+strconv.Itoa(pageN))
+			key = cache.RenderedPageKey(scope, path+"?page="+strconv.Itoa(pageN))
 		}
 		// A preload refresh skips the read so the page is re-rendered and overwritten.
 		if body := h.cachedBody(r, key); len(body) > 0 {
@@ -658,6 +666,11 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		h.writeError(w, r, http.StatusInternalServerError, v)
 		return
 	}
+	if ag != nil {
+		out := h.injectAgeGate(r, v, buf.Bytes())
+		buf.Reset()
+		buf.Write(out)
+	}
 
 	// a failed query reports no items, not a missing page: that degrades below instead
 	if v.LoopOutOfRange != nil && *v.LoopOutOfRange && (h.dataFailures == nil || h.dataFailures() == failuresBefore) {
@@ -701,7 +714,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// Stored before the response is written (in memory, microseconds) so the
 	// followers are released without waiting for this client's network write.
 	policy := policyOf(private)
-	if !private && gatedTeaser {
+	if !private && (gatedTeaser || ag != nil) {
 		policy = pageGated
 	}
 	stored := false
@@ -758,9 +771,9 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		since := pv.stamp(key, sum, now)
 		setValidators(w.Header(), sum, since, now)
 		if notModified(r, sum, since, now) {
-			h.writeNotModified(w, r, body)
+			h.writeNotModified(w, r, body, policy)
 		} else {
-			h.writeHTML(w, r, http.StatusOK, body, false)
+			h.writePage(w, r, http.StatusOK, body, policy)
 		}
 	} else {
 		h.writePage(w, r, http.StatusOK, body, policy)
@@ -796,8 +809,12 @@ func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, pat
 	}
 	// Static mode: rewrite for the static site before the comment slot, so no
 	// token is ever issued; no validators, never a 304, no stored variant.
+	p := pagePublic
+	if ageGateFrom(r.Context()) != nil {
+		p = pageGated
+	}
 	if out, ok := h.staticPage(r, body); ok {
-		h.writeHTML(w, r, http.StatusOK, out, false)
+		h.writePage(w, r, http.StatusOK, out, p)
 		return
 	}
 	// A hit is always the canonical page (no query, no bypass), so a page with a
@@ -817,14 +834,14 @@ func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, pat
 		since := pv.stamp(key, sum, now)
 		setValidators(w.Header(), sum, since, now)
 		if notModified(r, sum, since, now) {
-			h.writeNotModified(w, r, body)
+			h.writeNotModified(w, r, body, p)
 			return
 		}
 		var fpBuf [fingerprintLen]byte
 		fp = binary.BigEndian.AppendUint64(fpBuf[:0], sum)
 	}
 	enc, packed := h.encodedVariantFP(r, key, body, fp, hitGen)
-	h.writeHTMLEncoded(w, r, http.StatusOK, body, pagePublic, enc, packed)
+	h.writeHTMLEncoded(w, r, http.StatusOK, body, p, enc, packed)
 }
 
 // pageTTLFor is the cache lifetime of v's page: the configured TTL, capped by
@@ -1063,6 +1080,13 @@ func (h *renderHandlers) writePage(w http.ResponseWriter, r *http.Request, statu
 // are the compressed ones. The compression middleware leaves a response that
 // already carries a Content-Encoding alone.
 func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request, status int, body []byte, p pagePolicy, enc httpx.Encoding, packed []byte) {
+	// The country preselect is per response, after the cache: the stored and
+	// hashed bytes stay the template, so a changed body drops its packed copy.
+	if ag := ageGateFrom(r.Context()); ag != nil && ag.Country != "" {
+		if out, ok := fillAgeCountry(body, ag.Country); ok {
+			body, packed = out, nil
+		}
+	}
 	hd := w.Header()
 	h.setPageHeaders(hd, r, body, p)
 	if packed != nil {
@@ -1084,9 +1108,9 @@ func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request
 // from the middleware or from a stored variant). A Range request skips the
 // middleware, so its 200 lacks the Vary its 304 carries; a spare Vary on a 304
 // is harmless.
-func (h *renderHandlers) writeNotModified(w http.ResponseWriter, r *http.Request, body []byte) {
+func (h *renderHandlers) writeNotModified(w http.ResponseWriter, r *http.Request, body []byte, p pagePolicy) {
 	hd := w.Header()
-	h.setPageHeaders(hd, r, body, pagePublic)
+	h.setPageHeaders(hd, r, body, p)
 	hd.Del("Content-Type")
 	if h.encodeCached != nil && h.encodeCached() {
 		hd.Add("Vary", "Accept-Encoding")

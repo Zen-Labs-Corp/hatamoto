@@ -160,13 +160,13 @@ func Verify(key []byte, val string, epoch int, now time.Time) bool {
 
 // SafeNext returns next when it is a local path, otherwise "/". Anything that
 // could leave the site (scheme, host, "//", backslash, control bytes) is
-// refused, and the reserved submit path is never a target.
+// refused, and the reserved submit paths are never a target.
 func SafeNext(next string) string {
 	if next == "" || next[0] != '/' || strings.HasPrefix(next, "//") || strings.ContainsAny(next, "\\\r\n\t") {
 		return "/"
 	}
 	u, err := url.Parse(next)
-	if err != nil || u.Scheme != "" || u.Host != "" || strings.HasPrefix(u.Path, SubmitPath) {
+	if err != nil || u.Scheme != "" || u.Host != "" || strings.HasPrefix(u.Path, SubmitPath) || strings.HasPrefix(u.Path, AgeSubmitPath) {
 		return "/"
 	}
 	return next

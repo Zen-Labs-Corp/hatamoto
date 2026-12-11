@@ -22,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/server"
+	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -93,12 +94,13 @@ func splitList(s string) []string {
 
 func runKitApply(ctx context.Context, args []string, logger *slog.Logger, out io.Writer) error {
 	var grant string
-	var accept, activate, homepage, dry, dev bool
+	var accept, activate, homepage, dry, dev, ageConfirm bool
 	pos, err := flagSet("kit apply", args, func(fs *flag.FlagSet) {
 		fs.BoolVar(&accept, "accept-comment-warnings", false, "turn comments (and the community policy) on after reading the warnings printed")
 		fs.StringVar(&grant, "grant", "", "permissions to grant beyond what the kit grants itself, comma separated, as <plugin>:<permission> (or a bare name when one plugin asks for it); \"Handle with care\" permissions and ui.allow:* are granted only when named here")
 		fs.BoolVar(&activate, "activate-theme", false, "make the kit's theme the active one (implied on a fresh site)")
 		fs.BoolVar(&homepage, "homepage", false, "make the kit's home page the home page (implied on a fresh site)")
+		fs.BoolVar(&ageConfirm, "age-confirm", false, "turn age confirmation on when the kit asks for it (never implied)")
 		fs.BoolVar(&dry, "dry-run", false, "print what would happen and change nothing")
 		fs.BoolVar(&dev, "dev", false, "allow an unsigned dev kit (never in production)")
 	})
@@ -106,7 +108,7 @@ func runKitApply(ctx context.Context, args []string, logger *slog.Logger, out io
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: hatamoto kit apply <name|file|url> [--accept-comment-warnings] [--grant P,P] [--activate-theme] [--homepage] [--dry-run] [--dev]")
+		return errors.New("usage: hatamoto kit apply <name|file|url> [--accept-comment-warnings] [--grant P,P] [--activate-theme] [--homepage] [--age-confirm] [--dry-run] [--dev]")
 	}
 	m, db, _, why, err := packageManager(ctx, logger, dev)
 	if err != nil {
@@ -164,7 +166,7 @@ func runKitApply(ctx context.Context, args []string, logger *slog.Logger, out io
 	}
 
 	acc := kit.Accepts{
-		Comments: accept, Policy: accept,
+		Comments: accept, Policy: accept, AgeConfirm: ageConfirm,
 		ActivateTheme: activate || pl.Fresh, Homepage: homepage || pl.Fresh,
 		Extra: pickExtra(pl, splitList(grant), out),
 		// Every form the kit would create is ticked, as the review screen does by default.
@@ -187,6 +189,21 @@ func runKitApply(ctx context.Context, args []string, logger *slog.Logger, out io
 			return err
 		}
 		auditCLI(ctx, db.Pool(), logger, "comments.enable", "comments", map[string]any{"old": was, "new": true, "via": "kit:" + k.Name})
+		return nil
+	}, EnableAgeConfirm: func(ctx context.Context) error {
+		site := siteconfig.NewStore(db, logger)
+		cfg, err := site.Get(ctx)
+		if err != nil {
+			return err
+		}
+		raw, err := siteaccess.EnableAge(cfg.ThemeExtra)
+		if err != nil {
+			return err
+		}
+		if err := site.PatchThemeExtra(ctx, siteaccess.AgeKey, raw); err != nil {
+			return err
+		}
+		auditCLI(ctx, db.Pool(), logger, "age_confirm.settings", "age_confirm", map[string]any{"enabled": true, "via": "kit:" + k.Name})
 		return nil
 	}, PolicyOn: func(ctx context.Context, ch kit.PolicyChange) {
 		auditCLI(ctx, db.Pool(), logger, "comments.policy", ch.SchemaID, map[string]any{"type": ch.Slug, "old": false, "new": true, "changed": []string{"policy"}, "via": "kit:" + k.Name})
@@ -320,6 +337,13 @@ func printKitPlan(out io.Writer, pl *kit.Plan, acc kit.Accepts) {
 	}
 	if pl.Comments.Requested && !pl.Comments.AlreadyOn && acc.Comments {
 		fmt.Fprintln(out, "switch   comments on")
+	}
+	if pl.AgeConfirm.Requested && !pl.AgeConfirm.AlreadyOn {
+		if acc.AgeConfirm {
+			fmt.Fprintln(out, "switch   age confirmation on")
+		} else {
+			fmt.Fprintln(out, "age confirmation: requested (on with --age-confirm)")
+		}
 	}
 	if len(pl.Policy.AlreadyOn) > 0 {
 		fmt.Fprintf(out, "kept     community policy on %s (already on)\n", strings.Join(pl.Policy.AlreadyOn, ", "))

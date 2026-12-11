@@ -1,8 +1,10 @@
 package admin
 
 import (
+	"context"
 	"html"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"slices"
@@ -12,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/kit"
+	"hatamoto.dev/core/internal/siteaccess"
 )
 
 // The a11y tests below cover this page (TestEveryPageTemplateIsExercised).
@@ -409,5 +412,113 @@ func TestKitApplyRefusalReRendersFormTicks(t *testing.T) {
 	body := rec.Body.String()
 	if !strings.Contains(body, `id="kit-form-enquiry"`) || regexp.MustCompile(`<input[^>]*id="kit-form-enquiry"[^>]*checked`).MatchString(body) {
 		t.Error("the unticked form came back ticked")
+	}
+}
+
+func TestKitReviewAgeConfirmTickIsNeverPreTicked(t *testing.T) {
+	f := kitsFixture()
+	f.plan.AgeConfirm = kit.AgeConfirmStep{Requested: true}
+	f.plan.Fresh = true // even a fresh site starts it unticked
+	p := newKitsRig(t, f)
+	body := p.do("GET", kitsReviewPath, "owner-token", nil, nil).Body.String()
+	i := strings.Index(body, `id="kit-age-confirm"`)
+	if i < 0 {
+		t.Fatal("review lacks the age confirmation switch")
+	}
+	tag := body[strings.LastIndex(body[:i], "<input"):]
+	tag = tag[:strings.Index(tag, ">")]
+	if strings.Contains(tag, "checked") || !strings.Contains(tag, `name="age_confirm"`) {
+		t.Errorf("age switch = %q", tag)
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
+}
+
+func TestKitReviewAgeConfirmAlreadyOnAndNotRequested(t *testing.T) {
+	on := kitsFixture()
+	on.plan.AgeConfirm = kit.AgeConfirmStep{Requested: true, AlreadyOn: true}
+	body := newKitsRig(t, on).do("GET", kitsReviewPath, "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, "Age confirmation is already on.") || strings.Contains(body, `id="kit-age-confirm"`) {
+		t.Error("an already-on site must show the note and no switch")
+	}
+	body = newKitsRig(t, kitsFixture()).do("GET", kitsReviewPath, "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "kit-age") {
+		t.Error("a kit that does not ask shows an age card")
+	}
+}
+
+func TestKitAgeConfirmTicksFromForm(t *testing.T) {
+	for _, c := range []struct {
+		form url.Values
+		want bool
+	}{{url.Values{"age_confirm": {"1"}}, true}, {url.Values{}, false}} {
+		r := httptest.NewRequest("POST", "/", nil)
+		r.PostForm = c.form
+		if got := postedKitTicks(r).AgeConfirm; got != c.want {
+			t.Errorf("%v: AgeConfirm = %v, want %v", c.form, got, c.want)
+		}
+	}
+	if defaultKitTicks(&kit.Plan{Fresh: true}).AgeConfirm {
+		t.Error("age confirmation is pre-ticked on a fresh site")
+	}
+}
+
+func TestEnableAgeConfirmKeepsSettingsAuditsAndClearsCache(t *testing.T) {
+	s, site := newAgeRig(t)
+	set := siteaccess.AgeDefaults()
+	set.MinAge, set.Days = 16, 7
+	raw, _ := siteaccess.AgeRaw(set)
+	if err := site.PatchThemeExtra(context.Background(), siteaccess.AgeKey, raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.a.enableAgeConfirm(httptest.NewRequest("POST", "/", nil), "starter"); err != nil {
+		t.Fatal(err)
+	}
+	got := storedAge(site)
+	if !got.On || got.MinAge != 16 || got.Days != 7 {
+		t.Errorf("stored = %+v", got)
+	}
+	if s.flushed != 1 {
+		t.Errorf("page cache cleared %d times, want 1", s.flushed)
+	}
+	if len(s.events) != 1 || s.events[0].Action != "age_confirm.settings" || s.events[0].Detail["via"] != "kit:starter" {
+		t.Errorf("audit = %+v", s.events)
+	}
+}
+
+func TestKitApplyAgeConfirmTickGatesTheSwitch(t *testing.T) {
+	for name, c := range map[string]struct {
+		post url.Values
+		want bool
+	}{"ticked": {url.Values{"age_confirm": {"1"}}, true}, "unticked": {url.Values{}, false}} {
+		f := kitsFixture()
+		f.plan.AgeConfirm = kit.AgeConfirmStep{Requested: true}
+		f.result = &kit.Result{Created: map[string]int{}, Recorded: true}
+		p := newKitsRig(t, f)
+		site := newFakeSite("Example")
+		p.a.deps.Site = site
+		c.post.Set("plan", f.plan.Fingerprint())
+		if rec := p.do("POST", kitsReviewPath, "owner-token", c.post, nil); rec.Code != 303 {
+			t.Fatalf("%s: POST = %d", name, rec.Code)
+		}
+		if len(f.applies) != 1 || f.applies[0].A.AgeConfirm != c.want {
+			t.Fatalf("%s: applies = %+v", name, f.applies)
+		}
+		if got := storedAge(site).On; got != c.want {
+			t.Errorf("%s: gate on = %v, want %v", name, got, c.want)
+		}
+		var actions []string
+		var applyDetail map[string]any
+		for _, e := range p.events {
+			actions = append(actions, e.Action)
+			if e.Action == "kit.apply" {
+				applyDetail = e.Detail
+			}
+		}
+		audited := slices.Contains(actions, "age_confirm.settings")
+		if audited != c.want || applyDetail["age_confirm"] != c.want {
+			t.Errorf("%s: audit actions %v, kit.apply age_confirm = %v", name, actions, applyDetail["age_confirm"])
+		}
 	}
 }

@@ -114,3 +114,31 @@ func TestPickExtraScopesGrantToAPlugin(t *testing.T) {
 		}
 	}
 }
+
+func TestKitApplyAgeConfirmFlag(t *testing.T) {
+	// The flag parses: the usage error (no kit named) comes after flag parsing.
+	_, err := runKitCmd("apply", "--age-confirm")
+	if err == nil || !strings.Contains(err.Error(), "usage: hatamoto kit apply") || !strings.Contains(err.Error(), "--age-confirm") {
+		t.Fatalf("err = %v, want the usage naming --age-confirm", err)
+	}
+}
+
+func TestPrintKitPlanAgeConfirm(t *testing.T) {
+	pl := &kit.Plan{AgeConfirm: kit.AgeConfirmStep{Requested: true}}
+	var out bytes.Buffer
+	printKitPlan(&out, pl, kit.Accepts{ActivateTheme: true, Homepage: true})
+	if !strings.Contains(out.String(), "requested (on with --age-confirm)") {
+		t.Errorf("output lacks the hint: %q", out.String())
+	}
+	out.Reset()
+	printKitPlan(&out, pl, kit.Accepts{AgeConfirm: true})
+	if !strings.Contains(out.String(), "switch   age confirmation on") {
+		t.Errorf("output lacks the switch line: %q", out.String())
+	}
+	out.Reset()
+	pl.AgeConfirm.AlreadyOn = true
+	printKitPlan(&out, pl, kit.Accepts{})
+	if strings.Contains(out.String(), "age confirmation") {
+		t.Errorf("already on should print nothing: %q", out.String())
+	}
+}

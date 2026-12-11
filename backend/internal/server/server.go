@@ -863,6 +863,7 @@ func (s *Server) buildHandler() http.Handler {
 	// Logging and recovery
 	chain = append(chain, s.recoveryChain()...)
 	chain = append(chain,
+		quietAgeConfirm,
 		middleware.RequestLogger(s.logger, s.redactLogPath),
 		requestIDMiddleware,
 		expireLegacyCookies(legacy, s.logger),
