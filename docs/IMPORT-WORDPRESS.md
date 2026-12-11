@@ -68,6 +68,11 @@ run report and in the audit (`url_conflicts`, `audit.unresolved`) and the comman
 you created yourself for an old URL is never overwritten (also reported). Redirects of an earlier run that
 are no longer wanted (the old URL is now live, or the item is gone) are removed on the next run.
 
+Among the imported items, a **published page keeps its WordPress slug**. WordPress gives a draft no slug
+until it is published, so a draft gets one from its title; when that slug, or a draft's own slug, is one a
+published or scheduled item of the same type holds, the draft takes `slug-2`, `slug-3`, ... instead. A draft
+listed before the live page in the source can no longer push the live page, and its URL, to `slug-2`.
+
 ## Limits on what a source can make the importer read
 
 Each REST collection (terms, users, media, menu items) is capped at 100 000 items and 2 000 pages;

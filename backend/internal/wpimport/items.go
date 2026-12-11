@@ -134,6 +134,63 @@ func (r *Runner) entityFor(site, p string, q url.Values) (EntityRef, bool) {
 	return EntityRef{}, false
 }
 
+// itemSlug is the slug an item asks for: its WordPress slug, or one made from
+// its title when it has none. WordPress gives a draft no slug until it is
+// published, and then a free one, so an item that is not published gives way
+// to a slug a published item of the same schema holds in WordPress: it takes
+// slug-2, slug-3, ... instead. Otherwise a draft that comes first in the source
+// would take the live page's slug and push the live page, and its old URL, to
+// slug-2 (runBatch renames whichever item asks second). An item an earlier run
+// imported keeps the old rule, so a re-sync renames nothing.
+func (r *Runner) itemSlug(it *Item, name string) string {
+	slug := decodeSlug(it.Slug)
+	if slug == "" {
+		slug = author.Slugify(name)
+	}
+	if st := itemStatus(it); st == entity.StatusPublished || st == entity.StatusScheduled || slug == "" {
+		return slug
+	}
+	if _, again := r.prior[it.ID]; again {
+		return slug // imported by an earlier run: a re-sync does not rename it
+	}
+	held := r.publishedSlugs()[r.schemaOf[it.Type]]
+	if owner, ok := held[slug]; !ok || owner == it.ID {
+		return slug
+	}
+	for n := 2; n <= maxSlugTries; n++ {
+		if _, ok := held[fmt.Sprintf("%s-%d", slug, n)]; !ok {
+			return fmt.Sprintf("%s-%d", slug, n)
+		}
+	}
+	return slug // runBatch renames it if it is still taken
+}
+
+// publishedSlugs maps each schema to the slugs its published (or scheduled)
+// items hold in WordPress, and the id of the item holding each.
+func (r *Runner) publishedSlugs() map[string]map[string]string {
+	if r.pubSlugs != nil {
+		return r.pubSlugs
+	}
+	r.pubSlugs = map[string]map[string]string{}
+	for i := range r.dump.Items {
+		it := &r.dump.Items[i]
+		schema, ok := r.schemaOf[it.Type]
+		if !ok || it.Slug == "" {
+			continue
+		}
+		if st := itemStatus(it); st != entity.StatusPublished && st != entity.StatusScheduled {
+			continue
+		}
+		if r.pubSlugs[schema] == nil {
+			r.pubSlugs[schema] = map[string]string{}
+		}
+		if _, taken := r.pubSlugs[schema][decodeSlug(it.Slug)]; !taken {
+			r.pubSlugs[schema][decodeSlug(it.Slug)] = it.ID
+		}
+	}
+	return r.pubSlugs
+}
+
 func decodeSlug(s string) string {
 	if un, err := url.PathUnescape(s); err == nil {
 		return un
@@ -233,14 +290,11 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s %s: %s", it.Type, it.ID, warn))
 	}
 
-	slug := decodeSlug(it.Slug)
 	name := strings.TrimSpace(it.Title)
 	if name == "" {
-		name = firstNonEmpty(slug, "Untitled "+it.ID)
+		name = firstNonEmpty(decodeSlug(it.Slug), "Untitled "+it.ID)
 	}
-	if slug == "" {
-		slug = author.Slugify(name)
-	}
+	slug := r.itemSlug(it, name)
 	ii := entity.ImportItem{
 		Key: r.key(it.ID), SchemaSlug: r.schemaOf[it.Type], Name: name, Slug: slug, Locale: locale, Status: itemStatus(it),
 		Attributes: rawAttrs, Metadata: meta,
@@ -284,6 +338,9 @@ func (r *Runner) importContent(ctx context.Context) error {
 		return err
 	}
 	r.edited = edited
+	if r.prior, err = r.st.All(ctx, KindEntity); err != nil {
+		return err
+	}
 	var batch []entity.ImportItem
 	var batchSrc []*Item
 	flush := func() error {

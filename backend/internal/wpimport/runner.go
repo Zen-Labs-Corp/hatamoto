@@ -189,11 +189,17 @@ type Runner struct {
 	mediaMu sync.Mutex
 	hashes  map[string]*media.Media
 
-	hosts         map[string]bool
-	siteHost      string
-	authorIDs     map[string]uuid.UUID
-	termIDs       map[string]uuid.UUID
-	schemaOf      map[string]string // post type -> schema slug
+	hosts     map[string]bool
+	siteHost  string
+	authorIDs map[string]uuid.UUID
+	termIDs   map[string]uuid.UUID
+	schemaOf  map[string]string // post type -> schema slug
+	// pubSlugs is, per schema, the slugs published items hold in WordPress and
+	// the source id that holds each; built on first use by itemSlug.
+	pubSlugs map[string]map[string]string
+	// prior is the source ids an earlier run imported (a re-sync); itemSlug
+	// leaves their slugs to the old rule so a re-sync renames nothing.
+	prior         map[string]uuid.UUID
 	infos         map[string]*entInfo
 	byID          map[uuid.UUID]*entity.Entity
 	oldPaths      map[string]*entInfo // normalised old path -> info
