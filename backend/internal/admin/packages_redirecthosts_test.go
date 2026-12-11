@@ -17,6 +17,18 @@ func TestPluginPromptListsRedirectHosts(t *testing.T) {
 	}
 }
 
+func TestPluginPromptNoRedirectHostsCard(t *testing.T) {
+	t.Parallel()
+
+	g, _, _ := newPackageRig(t)
+	body := postMultipart(g, "/admin/plugins/upload", "owner-token", "p.hmp", "plugin:plain").Body.String()
+	for _, bad := range []string{"Sends visitors to other sites", `id="redirect-hosts-card"`} {
+		if strings.Contains(body, bad) {
+			t.Errorf("prompt for a plugin without redirect_hosts contains %q", bad)
+		}
+	}
+}
+
 func TestPluginConfirmNamesNewRedirectHosts(t *testing.T) {
 	t.Parallel()
 
