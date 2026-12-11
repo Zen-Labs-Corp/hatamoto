@@ -47,6 +47,8 @@ type trackingRow struct {
 	IDErr, AuxErr   string
 	// ViaGTM: the row is set Through Tag Manager. ViaGTMAllowed: it can be (every row but Tag Manager).
 	ViaGTM, ViaGTMAllowed bool
+	// IsGTM marks the Tag Manager row, which has the CustomHTML and CustomJS switches.
+	IsGTM, CustomHTML, CustomJS bool
 	// AdsTxtURL is set on the AdSense row when the ads.txt settings tab exists.
 	AdsTxtURL string
 }
@@ -70,6 +72,8 @@ type trackingData struct {
 	Legacy  []string
 	// NeverLoad names the enabled tags whose category the consent banner does not ask.
 	NeverLoad []string
+	// ExtraHosts is the extra hosts list, one per line; ExtraHostsErr its error.
+	ExtraHosts, ExtraHostsErr string
 }
 
 // trackingTagData is the page of one tag.
@@ -92,6 +96,11 @@ func trackingFromForm(r *http.Request, stored tags.Settings) tags.Settings {
 	if f.Has("exclude_signed_in") {
 		s.ExcludeSignedIn = f.Get("exclude_signed_in") == "true"
 	}
+	if f.Has(tags.ExtraHostsField) {
+		s.ExtraHosts = strings.FieldsFunc(f.Get(tags.ExtraHostsField), func(r rune) bool {
+			return r == ',' || r == ' ' || r == '\n' || r == '\r' || r == '\t'
+		})
+	}
 	for _, v := range tags.All() {
 		if !f.Has(v.ID + "_present") {
 			continue
@@ -108,6 +117,14 @@ func trackingFromForm(r *http.Request, stored tags.Settings) tags.Settings {
 		// The one-click Turn on and Turn off forms post no switch: the stored one stays.
 		if tags.ViaGTMAllowed(v.ID) && f.Has(v.ID+"_via_gtm") {
 			st.ViaGTM = f.Get(v.ID+"_via_gtm") == "true"
+		}
+		if v.ID == tags.TagManagerID {
+			if f.Has(v.ID + "_custom_html") {
+				st.CustomHTML = f.Get(v.ID+"_custom_html") == "true"
+			}
+			if f.Has(v.ID + "_custom_js") {
+				st.CustomJS = f.Get(v.ID+"_custom_js") == "true"
+			}
 		}
 		s.Vendors[v.ID] = st
 	}
@@ -165,10 +182,14 @@ func (a *Admin) handleTrackingSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	enabled, disabled, changed := trackingDiff(stored, next)
-	a.audit(r, "tracking.settings", "tracking", map[string]any{
+	detail := map[string]any{
 		"enabled": enabled, "disabled": disabled, "changed": changed,
 		"exclude_signed_in": next.ExcludeSignedIn,
-	})
+	}
+	if !slices.Equal(stored.Normalize().ExtraHosts, next.ExtraHosts) {
+		detail["extra_hosts"] = next.ExtraHosts
+	}
+	a.audit(r, "tracking.settings", "tracking", detail)
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
@@ -248,7 +269,7 @@ func (a *Admin) handleTrackingNotice(w http.ResponseWriter, r *http.Request) {
 }
 
 // trackingDiff names, by vendor id only, what a save turned on, turned off and
-// changed (an id, second id or the Through Tag Manager switch edited on a vendor that is on before and after).
+// changed (an id, second id or a switch edited on a vendor that is on before and after).
 func trackingDiff(before, after tags.Settings) (enabled, disabled, changed []string) {
 	enabled, disabled, changed = []string{}, []string{}, []string{}
 	for _, v := range tags.All() {
@@ -258,7 +279,7 @@ func trackingDiff(before, after tags.Settings) (enabled, disabled, changed []str
 			enabled = append(enabled, v.ID)
 		case !a.Enabled && b.Enabled:
 			disabled = append(disabled, v.ID)
-		case a.Enabled && (a.ID != b.ID || a.Aux != b.Aux || a.ViaGTM != b.ViaGTM):
+		case a.Enabled && (a.ID != b.ID || a.Aux != b.Aux || a.ViaGTM != b.ViaGTM || a.CustomHTML != b.CustomHTML || a.CustomJS != b.CustomJS):
 			changed = append(changed, v.ID)
 		}
 	}
@@ -268,6 +289,9 @@ func trackingDiff(before, after tags.Settings) (enabled, disabled, changed []str
 // trackingFieldID is the id of the control that carries a validation field:
 // "<vendor>" is its id input and "<vendor>.aux" its second input.
 func trackingFieldID(field string) string {
+	if field == tags.ExtraHostsField {
+		return "tracking-extra-hosts"
+	}
 	if id, ok := strings.CutSuffix(field, ".aux"); ok {
 		return "tracking-" + id + "-aux"
 	}
@@ -278,6 +302,8 @@ func trackingFieldLabel(field string) string {
 	id, aux := strings.CutSuffix(field, ".aux")
 	v, ok := tags.ByID(id)
 	switch {
+	case field == tags.ExtraHostsField:
+		return "Extra hosts"
 	case !ok:
 		return "Tags"
 	case aux && v.Aux != nil:
@@ -354,6 +380,7 @@ func (a *Admin) trackingRowFor(v tags.Vendor, st tags.VendorState, errBy map[str
 	row := trackingRow{
 		Key: v.ID, Label: v.Label, Enabled: st.Enabled, Value: st.ID, Aux: st.Aux,
 		ViaGTM: st.ViaGTM && tags.ViaGTMAllowed(v.ID), ViaGTMAllowed: tags.ViaGTMAllowed(v.ID),
+		IsGTM: v.ID == tags.TagManagerID, CustomHTML: v.ID == tags.TagManagerID && st.CustomHTML, CustomJS: v.ID == tags.TagManagerID && st.CustomJS,
 		Summary: v.Summary, Consent: v.Category,
 		Hosts:   trackingHosts(v),
 		Source:  trackingSource(v.ID, packVersions),
@@ -364,6 +391,9 @@ func (a *Admin) trackingRowFor(v tags.Vendor, st tags.VendorState, errBy map[str
 	}
 	if row.Summary == "" {
 		row.Summary = "Loads " + v.Label + " after a visitor accepts cookies."
+	}
+	if row.IsGTM {
+		row.Hosts = append(row.Hosts, st.Keywords()...)
 	}
 	if row.ViaGTMAllowed {
 		row.IDHelp = strings.TrimSpace(v.Help + " Optional when Through Tag Manager is on.")
@@ -400,10 +430,11 @@ func trackingErrIndex(errs []ui.FieldError) map[string]string {
 }
 
 func (a *Admin) renderTracking(w http.ResponseWriter, r *http.Request, status int, set tags.Settings, errs []ui.FieldError) {
-	d := trackingData{Summary: errs, ExcludeSignedIn: set.ExcludeSignedIn,
+	d := trackingData{Summary: errs, ExcludeSignedIn: set.ExcludeSignedIn, ExtraHosts: strings.Join(set.ExtraHosts, "\n"),
 		AllNote: template.HTML("Tags never load in previews. Each one waits until a visitor accepts its category in <a href=\"" +
 			template.HTMLEscapeString(a.adminPath+"/settings/privacy") + "\">Cookie consent</a>.")}
 	errBy := trackingErrIndex(errs)
+	d.ExtraHostsErr = errBy[trackingFieldID(tags.ExtraHostsField)]
 	var never func(string) bool
 	if a.deps.TrackingNeverLoads != nil {
 		never = a.deps.TrackingNeverLoads(r.Context())

@@ -1,6 +1,7 @@
 package tags
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -161,24 +162,85 @@ func TestGoogleHostsFollowGoogleGuide(t *testing.T) {
 	}
 }
 
-// TestTagManagerAllowsOnlyItsOwnHost keeps the Tag Manager row to its own host:
-// tags inside a container get their hosts from their own row, Through Tag Manager.
-func TestTagManagerAllowsOnlyItsOwnHost(t *testing.T) {
-	t.Parallel()
-	gtm, _ := ByID("gtm")
-	want := []string{"https://www.googletagmanager.com"}
-	if !slices.Equal(gtm.Script, want) || !slices.Equal(gtm.Connect, want) || len(gtm.Style)+len(gtm.Font) != 0 {
-		t.Errorf("gtm hosts = script %v connect %v style %v font %v, want only %v", gtm.Script, gtm.Connect, gtm.Style, gtm.Font, want)
-	}
-}
-
-func TestTagManagerAloneHostsOneHost(t *testing.T) {
+// TestTagManagerAllowsContainerAndPreviewHosts keeps the Tag Manager row to the
+// container and Preview mode hosts of Google's CSP guide: tags inside a
+// container get their hosts from their own row, Through Tag Manager.
+func TestTagManagerAllowsContainerAndPreviewHosts(t *testing.T) {
 	t.Parallel()
 	s := Settings{Vendors: map[string]VendorState{"gtm": {Enabled: true, ID: "GTM-ABC123"}}}
 	h := s.Hosts()
-	want := []string{"https://www.googletagmanager.com"}
-	if !slices.Equal(h.Script, want) || !slices.Equal(h.Connect, want) || len(h.Style)+len(h.Font) != 0 {
-		t.Errorf("hosts = %+v, want only %v", h, want)
+	want := Hosts{
+		Script:  []string{"https://tagmanager.google.com", "https://www.googletagmanager.com"},
+		Connect: []string{"https://www.google.com", "https://www.googletagmanager.com"},
+		Style:   []string{"https://fonts.googleapis.com", "https://tagmanager.google.com", "https://www.googletagmanager.com"},
+		Font:    []string{"https://fonts.gstatic.com"},
+	}
+	if !slices.Equal(h.Script, want.Script) || !slices.Equal(h.Connect, want.Connect) || !slices.Equal(h.Style, want.Style) ||
+		!slices.Equal(h.Font, want.Font) || len(h.ScriptKeywords) != 0 {
+		t.Errorf("hosts = %+v, want %+v", h, want)
+	}
+	for _, not := range []string{"google-analytics.com", "doubleclick.net", "googleadservices.com"} {
+		if slices.ContainsFunc(h.Connect, func(o string) bool { return strings.Contains(o, not) }) {
+			t.Errorf("Tag Manager alone allows %s", not)
+		}
+	}
+}
+
+// The Custom HTML and Custom JavaScript switches add their keyword only while
+// the Tag Manager row is on, and only on that row.
+func TestTagManagerSwitchesAddKeywords(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		set  Settings
+		want []string
+	}{
+		{"both on", Settings{Vendors: map[string]VendorState{"gtm": {Enabled: true, ID: "GTM-ABC123", CustomHTML: true, CustomJS: true}}},
+			[]string{KeywordUnsafeEval, KeywordUnsafeInline}},
+		{"html only", Settings{Vendors: map[string]VendorState{"gtm": {Enabled: true, ID: "GTM-ABC123", CustomHTML: true}}},
+			[]string{KeywordUnsafeInline}},
+		{"row off", Settings{Vendors: map[string]VendorState{"gtm": {ID: "GTM-ABC123", CustomHTML: true, CustomJS: true}}}, nil},
+		{"row without id", Settings{Vendors: map[string]VendorState{"gtm": {Enabled: true, CustomJS: true}}}, nil},
+		{"other row", Settings{Vendors: map[string]VendorState{"ga4": {Enabled: true, ID: "G-ABC123XYZ9", CustomHTML: true, CustomJS: true}}}, nil},
+	} {
+		got := tc.set.Hosts().ScriptKeywords
+		slices.Sort(got)
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: keywords = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestExtraHostsNormalizeValidateAndAllow(t *testing.T) {
+	t.Parallel()
+	s := Settings{ExtraHosts: []string{" HTTPS://Widget.Example.com/ ", "*.cdn.example.net", "widget.example.com", ""}}
+	if got, want := s.Normalize().ExtraHosts, []string{"widget.example.com", "*.cdn.example.net"}; !slices.Equal(got, want) {
+		t.Fatalf("normalized = %v, want %v", got, want)
+	}
+	if errs := s.Validate(); len(errs) != 0 {
+		t.Fatalf("valid hosts refused: %v", errs)
+	}
+	h := s.Hosts()
+	for _, o := range []string{"https://widget.example.com", "https://*.cdn.example.net"} {
+		if !slices.Contains(h.Script, o) || !slices.Contains(h.Connect, o) {
+			t.Errorf("extra host %s not in script and connect: %+v", o, h)
+		}
+	}
+	for _, bad := range [][]string{{"*"}, {"*.com"}, {"example.com/path"}, {"'unsafe-inline'"}, {"http://example.com"}} {
+		errs := Settings{ExtraHosts: bad}.Validate()
+		if len(errs) != 1 || errs[0].Field != ExtraHostsField {
+			t.Errorf("%v: errs = %v, want one extra_hosts error", bad, errs)
+		}
+		if h := (Settings{ExtraHosts: bad}).Hosts(); len(h.Script)+len(h.Connect) != 0 {
+			t.Errorf("%v: invalid host reached the policy: %+v", bad, h)
+		}
+	}
+	many := make([]string, MaxExtraHosts+1)
+	for i := range many {
+		many[i] = fmt.Sprintf("h%d.example.com", i)
+	}
+	if errs := (Settings{ExtraHosts: many}).Validate(); len(errs) != 1 {
+		t.Errorf("too many hosts: errs = %v", errs)
 	}
 }
 

@@ -61,6 +61,18 @@ func TestCSPWithExtrasAllDirectives(t *testing.T) {
 	}
 }
 
+// A source the directive already lists is not repeated: 'unsafe-inline' is
+// in the default script-src and only added to the strict one.
+func TestCSPWithExtrasSkipsListedSources(t *testing.T) {
+	e := cspExtras{Script: []string{"'unsafe-inline'", "https://a.example", "https://a.example"}}
+	if got := cspWithExtras(renderCSP, e); strings.Count(got, "'unsafe-inline'") != 2 || strings.Count(got, "https://a.example") != 1 {
+		t.Errorf("default policy = %s, want 'unsafe-inline' once in script-src (and once in style-src) and the host once", got)
+	}
+	if got := cspWithExtras(renderCSPStrict, e); !strings.Contains(got, "script-src 'self' 'inline-speculation-rules' 'unsafe-inline' https://a.example;") {
+		t.Errorf("strict policy = %s", got)
+	}
+}
+
 func TestCSPWithExtrasMissingDirectiveLeftOut(t *testing.T) {
 	t.Parallel()
 	got := cspWithExtras("default-src 'self'; script-src 'self'", cspExtras{Script: []string{"https://a.example"}, Font: []string{"https://f.example"}})
