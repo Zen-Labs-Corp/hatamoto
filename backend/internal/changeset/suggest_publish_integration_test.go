@@ -82,13 +82,32 @@ func TestSuggestPublishAccept(t *testing.T) {
 	}
 }
 
-// The plain Publish path (no review) must not hand the entry to the plugin either.
+// The plain Publish path carries no decision, so it refuses a suggested edit.
+func TestSuggestPublishAllRefusesUndecided(t *testing.T) {
+	f := newFixture(t)
+	target := f.madeBy("", "sp-all-"+f.tag)
+	cs := f.begin("alpha")
+	f.stage(cs, f.suggestion(target, map[string]any{"content": "y"}))
+	if _, err := f.eng.Publish(f.ctx, cs); !errors.Is(err, ErrUndecided) {
+		t.Fatalf("Publish err = %v, want ErrUndecided", err)
+	}
+	if a := f.attrs(target); a["content"] != "x" {
+		t.Errorf("attributes = %v, want unchanged", a)
+	}
+}
+
+// An accepted suggestion on another plugin's entry must not hand the entry to the suggester.
 func TestSuggestPublishKeepsOrigin(t *testing.T) {
 	f := newFixture(t)
 	owned := f.madeBy("beta", "sp-org-"+f.tag)
 	cs := f.begin("alpha")
 	f.stage(cs, f.suggestion(owned, map[string]any{"content": "y"}))
-	f.publish(cs)
+	if err := f.eng.SetDecisions(f.ctx, cs, []int{1}, DecisionApproved); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.eng.PublishReviewed(f.ctx, cs); err != nil {
+		t.Fatal(err)
+	}
 	if o := f.originOf(owned); o != "plugin:beta" {
 		t.Errorf("origin = %q, want plugin:beta", o)
 	}

@@ -101,6 +101,10 @@ func (e *Engine) publish(ctx context.Context, csID int64, mode publishMode, gate
 		}
 		var applied []appliedRef
 		for _, it := range items {
+			// publishAll carries no decision, and a suggested edit is never applied without one.
+			if it.Suggested && mode == publishAll {
+				return ErrUndecided
+			}
 			keys = append(keys, it.BlobKeys...)
 			if detail, drop := review[it.Seq].dropped(review); drop {
 				dropped++
