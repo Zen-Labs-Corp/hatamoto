@@ -154,6 +154,11 @@ type Manifest struct {
 	// 2 to 256 bytes, otherwise the PagePaths rules. At most MaxPagePathPrefixes. The
 	// host refuses "/" and prefixes under paths core serves. Matching pages are uncached.
 	PagePathPrefixes []string `json:"page_path_prefixes,omitempty"`
+	// PagePathFallback (SDK 0.32): for a path under one of PagePathPrefixes that
+	// resolves to no page, the host renders the base page (the prefix without its
+	// trailing slash) and serves it only when render.page claims the path
+	// (PageContext.PathFound). Needs at least one prefix; declare ^0.32.
+	PagePathFallback bool `json:"page_path_fallback,omitzero"`
 	// EntitySchema (SDK 0.27) is the one entity schema the plugin writes
 	// (entities.write.own) and moderates comments on (comments.moderate). The package
 	// ships it as schemas/<slug>.json. Requires entities.write.own.
@@ -850,6 +855,9 @@ func (m Manifest) validateCapabilities() error {
 		return err
 	}
 	if err := m.validatePagePathPrefixes(); err != nil {
+		return err
+	}
+	if err := m.validatePagePathFallback(); err != nil {
 		return err
 	}
 	if err := m.validatePageSections(); err != nil {
