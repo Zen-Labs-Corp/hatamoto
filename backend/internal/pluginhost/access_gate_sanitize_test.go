@@ -108,6 +108,18 @@ func TestSanitizeGate(t *testing.T) {
 	}
 }
 
+func TestGateText_RefusesFormatAndSeparators(t *testing.T) {
+	t.Parallel()
+	for _, r := range []rune{'\u202e', '\u2066', '\u200b', '\u200d', '\ufeff', '\u2028', '\u2029'} {
+		if gateText("Pro"+string(r)+"x", 80, false) {
+			t.Errorf("U+%04X accepted", r)
+		}
+	}
+	if !gateText("Pro é 日本", 80, false) {
+		t.Error("plain text refused")
+	}
+}
+
 func TestSanitizeGate_Result(t *testing.T) {
 	t.Parallel()
 	in := gateWith(func(g *sdk.AccessGateValue) {

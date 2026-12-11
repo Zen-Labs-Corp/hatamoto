@@ -50,8 +50,8 @@ func (r *Runtime) accessGateFilter(m sdk.Manifest, generic func(context.Context,
 	}
 }
 
-// gateText reports whether s is a valid display text: UTF-8, no control
-// character, at most max bytes, and non-empty after trimming unless
+// gateText reports whether s is a valid display text: UTF-8, no control,
+// format (bidi overrides, zero-width) or line/paragraph separator character, at most max bytes, and non-empty after trimming unless
 // allowEmpty.
 func gateText(s string, max int, allowEmpty bool) bool {
 	if len(s) > max || !utf8.ValidString(s) {
@@ -60,7 +60,9 @@ func gateText(s string, max int, allowEmpty bool) bool {
 	if strings.TrimSpace(s) == "" && !allowEmpty {
 		return false
 	}
-	return !strings.ContainsFunc(s, unicode.IsControl)
+	return !strings.ContainsFunc(s, func(r rune) bool {
+		return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp)
+	})
 }
 
 // gateAction reports whether a is empty or a site-relative path inside the
