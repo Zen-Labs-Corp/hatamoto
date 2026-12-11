@@ -46,7 +46,10 @@ func (s pageScope) matches(path string) bool {
 }
 
 // pageEntry is one render.page plugin's declarations.
-type pageEntry struct{ paths, prefixes, query, sections []string }
+type pageEntry struct {
+	paths, prefixes, query, sections []string
+	fallback                         bool // page_path_fallback over prefixes
+}
 
 // pageIndex is the render.page snapshot: every loaded plugin that registered
 // the filter, by name. A plugin with none of page_paths, page_path_prefixes
@@ -59,6 +62,8 @@ type pageIndex struct {
 	queryKeys []string // sorted, deduped union of every entry.query
 
 	sections map[string][]string // section type -> plugins declaring it; nil when none
+
+	fallback map[string]string // declared page_path_fallback prefix -> owner plugin; nil when none
 }
 
 func newPageIndex(by map[string]pageEntry) *pageIndex {
@@ -85,6 +90,21 @@ func newPageIndex(by map[string]pageEntry) *pageIndex {
 		}
 	}
 	slices.Sort(idx.queryKeys)
+	// Sorted so the lowest name owns a prefix two plugins ever declare.
+	for _, name := range slices.Sorted(maps.Keys(by)) {
+		e := by[name]
+		if !e.fallback {
+			continue
+		}
+		for _, p := range e.prefixes {
+			if idx.fallback == nil {
+				idx.fallback = map[string]string{}
+			}
+			if _, taken := idx.fallback[p]; !taken {
+				idx.fallback[p] = name
+			}
+		}
+	}
 	idx.union = newPageScope(paths, prefixes)
 	return idx
 }
@@ -110,6 +130,7 @@ func (r *Runtime) claimPagePaths(m sdk.Manifest, hooksGot []string) {
 			prefixes: slices.Clone(m.PagePathPrefixes),
 			query:    slices.Clone(m.PageQuery),
 			sections: slices.Clone(m.PageSections()),
+			fallback: m.PagePathFallback && len(m.PagePathPrefixes) > 0,
 		}
 	}
 	r.pageIdx.Store(newPageIndex(by))
@@ -122,6 +143,28 @@ func (r *Runtime) releasePagePaths(name string) {
 	by := r.pagePlugins()
 	delete(by, name)
 	r.pageIdx.Store(newPageIndex(by))
+}
+
+// fallbackFor returns the longest declared fallback prefix covering path (path
+// strictly longer than the prefix) and its owner.
+func (idx *pageIndex) fallbackFor(path string) (prefix, owner string, ok bool) {
+	if idx == nil {
+		return "", "", false
+	}
+	for p, name := range idx.fallback {
+		if len(path) > len(p) && strings.HasPrefix(path, p) && len(p) > len(prefix) {
+			prefix, owner, ok = p, name, true
+		}
+	}
+	return prefix, owner, ok
+}
+
+// fallbackOwner returns the owner of a declared fallback prefix ("" if none).
+func (r *Runtime) fallbackOwner(prefix string) string {
+	if idx := r.pageIdx.Load(); idx != nil {
+		return idx.fallback[prefix]
+	}
+	return ""
 }
 
 // pageFiltered reports whether render.page must run for path, given n filters
