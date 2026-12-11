@@ -516,6 +516,9 @@ func (s *Server) communityScriptsLive() bool {
 // communityPlugin reports whether name is a community-origin plugin, by the
 // origins map communityScriptsLive reads.
 func (s *Server) communityPlugin(name string) bool {
+	if s.communityPluginFn != nil {
+		return s.communityPluginFn(name)
+	}
 	return s.packages != nil && s.packages.CommunityPlugin(name)
 }
 

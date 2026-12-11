@@ -113,6 +113,7 @@ func (s *Server) cspExtras(ctx context.Context) cspExtras {
 
 // redirectFormHosts are the https origins a public page's forms may post to:
 // the redirect_hosts of the loaded plugins, sorted and without duplicates. A
+// community plugin adds none (it stays image-only, as in pluginCSPHosts). A
 // form that posts to a plugin route which answers with a redirect to such a
 // host needs it in form-action, which browsers also apply to the redirect.
 func (s *Server) redirectFormHosts() cspExtras {
@@ -121,7 +122,7 @@ func (s *Server) redirectFormHosts() cspExtras {
 	}
 	var form []string
 	for _, st := range s.plugins.Statuses() {
-		if !st.Loaded {
+		if !st.Loaded || s.communityPlugin(st.Manifest.Name) {
 			continue
 		}
 		for _, h := range st.Manifest.RedirectHosts {
