@@ -1,10 +1,10 @@
 package pluginhost
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/sdk"
 )
 
@@ -145,7 +145,7 @@ func TestGateShape(t *testing.T) {
 		}
 		max.Plans = append(max.Plans, p)
 	}
-	raw, err := json.Marshal(max)
+	raw, err := jsonx.MarshalPinned(max)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,11 +154,11 @@ func TestGateShape(t *testing.T) {
 	}
 	over := max
 	over.Plans = []sdk.GatePlan{{ID: "p", Name: "P", Features: make([]string, 17)}}
-	if raw, _ = json.Marshal(over); gateShape.check(raw) == nil {
+	if raw, _ = jsonx.MarshalPinned(over); gateShape.check(raw) == nil {
 		t.Fatal("17 features accepted")
 	}
 	over.Plans = make([]sdk.GatePlan, 17)
-	if raw, _ = json.Marshal(over); gateShape.check(raw) == nil {
+	if raw, _ = jsonx.MarshalPinned(over); gateShape.check(raw) == nil {
 		t.Fatal("17 plans accepted")
 	}
 }
