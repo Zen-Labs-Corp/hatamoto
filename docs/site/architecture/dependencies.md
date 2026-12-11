@@ -33,10 +33,10 @@ These are the direct requirements of `backend/go.mod`:
 | `github.com/microcosm-cc/bluemonday` | v1.0.27 | BSD-3-Clause | HTML sanitiser for editor content and plugin output |
 | `github.com/modelcontextprotocol/go-sdk` | v1.8.0 | Apache-2.0 | the MCP server for AI agents |
 | `github.com/santhosh-tekuri/jsonschema/v5` | v5.3.1 | Apache-2.0 | JSON Schema validation for content types and plugin settings |
-| `golang.org/x/crypto` | v0.58.0 | BSD-3-Clause | argon2id password hashing |
+| `golang.org/x/crypto` | v0.60.0 | BSD-3-Clause | argon2id password hashing |
 | `golang.org/x/image` | v0.47.0 | BSD-3-Clause | WebP decoding and resizing for media variants |
-| `golang.org/x/net` | v0.61.0 | BSD-3-Clause | HTML parsing and tokenising |
-| `golang.org/x/text` | v0.43.0 | BSD-3-Clause | Unicode normalisation, language tags, slugs |
+| `golang.org/x/net` | v0.64.0 | BSD-3-Clause | HTML parsing and tokenising |
+| `golang.org/x/text` | v0.44.0 | BSD-3-Clause | Unicode normalisation, language tags, slugs |
 | `golang.org/x/time` | v0.16.0 | BSD-3-Clause | rate limiters |
 | `hatamoto.dev/sdk` | in-tree | project | the plugin contract, replaced to `backend/pkg/sdk` |
 
