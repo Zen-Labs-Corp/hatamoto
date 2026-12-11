@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -309,5 +310,64 @@ func TestAutoPublishOnlyCronRuns(t *testing.T) {
 	r.rt.autoPublish(context.Background(), run)
 	if got := r.gate.published; !reflect.DeepEqual(got, []int64{42}) {
 		t.Fatalf("gate was asked about %v, want [42]", got)
+	}
+}
+
+// A cron run under an approval that carries read_store gets kv.get in its
+// transform step; the same definition started by the owner keeps phase_denied.
+func TestCronRunReadStoreOnlyForCron(t *testing.T) {
+	const name = "cronread"
+	r := newCronRig(t)
+	svc := r.rt.caps.api.svc
+	svc.DB = NewPluginDB(r.db.Pool(), quiet())
+	r.rt.Configure(Config{Services: svc, Scheduler: r.sched})
+	ctx := context.Background()
+	if err := r.rt.Grants().Set(ctx, name, []sdk.Permission{sdk.PermKV}); err != nil {
+		t.Fatal(err)
+	}
+	r.gate.readStore = true
+	m := sdk.Manifest{Name: name, Version: "0.1.0", SDK: "^0.32", Permissions: []sdk.Permission{sdk.PermKV},
+		Cron: []sdk.CronJob{{Name: "tick", Every: "1h"}},
+		Runs: []sdk.Run{{Name: "sync", Title: "Sync", Stages: []string{sdk.RunPhaseFetch, sdk.RunPhaseTransform}, Cron: "tick",
+			StandingApproval: &sdk.StandingApproval{Fields: []string{"price"}, Schemas: []string{"calendar-event"}, ReadStore: true}}}}
+	if err := m.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if st := r.rt.Load(ctx, m, plugintest.Build(t, "cronread")); !st.Loaded {
+		t.Fatalf("plugin not loaded: %s", st.Error)
+	}
+	t.Cleanup(func() {
+		_, _ = r.db.Pool().Exec(context.Background(), `DELETE FROM hatamoto_runs WHERE plugin = $1`, name)
+	})
+	latest := func() plugrun.Run {
+		t.Helper()
+		all, err := r.runs.Recent(ctx, name, 1)
+		if err != nil || len(all) != 1 {
+			t.Fatalf("runs = %+v, %v", all, err)
+		}
+		return all[0]
+	}
+
+	r.sched.mu.Lock()
+	fn := r.sched.fns[cronID(name, "tick")]
+	r.sched.mu.Unlock()
+	if fn == nil {
+		t.Fatal("the bound cron job is not scheduled")
+	}
+	if err := fn(ctx); err != nil {
+		t.Fatal(err)
+	}
+	r.rt.WaitRuns()
+	if run := latest(); run.Trigger != plugrun.TriggerCron || run.State != plugrun.StateFinished {
+		t.Fatalf("cron run: trigger %s state %s (%q), want kv.get to succeed", run.Trigger, run.State, run.Reason)
+	}
+
+	if _, err := r.rt.StartRun(ctx, name, "sync", StartRunInput{}); err != nil {
+		t.Fatal(err)
+	}
+	r.rt.WaitRuns()
+	run := latest()
+	if run.State != plugrun.StateFailed || !strings.Contains(run.Reason, sdk.ErrPhaseDenied) {
+		t.Fatalf("owner run: state %s (%q), want phase_denied", run.State, run.Reason)
 	}
 }
