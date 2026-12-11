@@ -1174,7 +1174,33 @@ An entry can require an access level (`members`, `paid` or a list of tiers). The
 
 - **Public entry:** the body as written, with the cut removed.
 - **Granted reader** (the access provider said yes for this visitor): the part before the cut, then the part after it inside `<div class="hm-gated">`. Style or script `.hm-gated` if the theme needs to tell the two parts apart.
-- **Any other reader:** the part before the cut and no `hm-gated` element. At the cut core renders the gate section of the access provider: type `<plugin>_gate` (template `section-<plugin>_gate`, file `sections/<plugin>_gate.html`), for example `members_gate`. Its content has `entity_id`, `level` and, for tiers, `tiers`. The active theme's definition of that section type wins over the plugin's; with no definition only the teaser shows. An entry with no cut shows a teaser of its excerpt or first words; without an excerpt, a body so short that those words would be most of it shows no teaser, only the title and the gate.
+- **Any other reader:** the part before the cut and no `hm-gated` element. At the cut core renders the gate section of the access provider: type `<plugin>_gate` (template `section-<plugin>_gate`, file `sections/<plugin>_gate.html`), for example `members_gate`. Its content has `entity_id`, `level` and, for tiers, `tiers`, plus the keys listed below. The active theme's definition of that section type wins over the plugin's; with no definition only the teaser shows. An entry with no cut shows a teaser of its excerpt or first words; without an excerpt, a body so short that those words would be most of it shows no teaser, only the title and the gate.
+
+Gate section content. Every refused view with a provider has `remainder_minutes`, an integer: the reading time in minutes of the part after the cut (of the whole body when there is no cut), 0 when unknown. When the provider answers the `access.gate` filter (see [Access provider](PLUGIN_API.md#access-provider-sdk-031)) the content also has:
+
+- `plans`, a list. Each plan has `id`, `name`, `free` (bool), `trial_days` (int), `features` (a list of strings, possibly empty) and `recommended` (bool), and, when the provider gave them, `summary`. A plan that is not free has `currency` (upper case) and, for each interval it offers, `monthly` or `yearly` as integer minor units. For the same plan core adds display strings in the currency's own decimals: `monthly_major`, `yearly_major` and `yearly_per_month_major` (the yearly price divided by 12, rounded down), for example `"7.50"` or `"90"`. `yearly_months_free` is a whole number of months, present only when the plan has both prices and the yearly one is lower than twelve monthly ones.
+- `signed_in`, true when the provider knows the visitor; the key is absent otherwise.
+- `viewer_plan`, the `id` of the visitor's own plan, when the provider named a listed one.
+- `checkout_action` and `signup_action`, paths under `/p/<plugin>/` that a form can post to, when the provider gave them.
+
+Without an answer (no provider, an older provider, an error, a timeout) these keys are absent and the section shows what it showed before, so wrap the picker in `{{with .Content.plans}}` and fall back to the plain gate:
+
+```
+{{define "section-members_gate"}}
+{{with .Content.plans}}
+<ul class="plans">
+  {{range .}}<li{{if .recommended}} class="best"{{end}}>
+    <h3>{{.name}}</h3>
+    {{if .free}}<p>Free</p>{{else}}<p>{{.currency}} {{.monthly_major}}</p>{{end}}
+  </li>{{end}}
+</ul>
+{{else}}
+<p>Keep reading, {{.Content.remainder_minutes}} minutes left. Sign in to continue.</p>
+{{end}}
+{{end}}
+```
+
+The 403 page of a gated media file has its own gate content (`media_id`, `level`, `tiers`) and none of the keys above.
 
 A gated entry's JSON-LD gets `isAccessibleForFree: false` and a `hasPart` with `cssSelector` `.hm-gated`. Feeds, `llms.txt` files, search, listing cards and the plugin entity API carry the teaser only.
 
