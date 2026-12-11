@@ -318,6 +318,7 @@ func (r *Runtime) drive(runID uuid.UUID) {
 		rc := RunCtx{RunID: runID, Plugin: run.Plugin, Name: run.Name, Phase: run.Phase, Hosts: run.Hosts, Signal: sig, Reads: new(atomic.Int32)}
 		if i := slices.IndexFunc(m.Runs, func(d sdk.Run) bool { return d.Name == run.Name }); i >= 0 {
 			rc.Proposes = m.Runs[i].Proposes
+			rc.Suggests = m.Runs[i].Suggests
 		}
 		in, _ := jsonx.MarshalPinned(sdk.RunStep{RunID: runID.String(), Phase: run.Phase, Cursor: run.Cursor})
 		if _, err := r.host.Call(wasmhost.WithFreshInstance(WithRun(stepCtx, rc)), run.Plugin, sdk.RunStepExport, in); err != nil {

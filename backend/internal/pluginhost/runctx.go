@@ -27,6 +27,8 @@ type RunCtx struct {
 	Hosts []string
 	// Proposes are the proposal kinds the run declares.
 	Proposes []string
+	// Suggests are the schemas and fields the run may suggest edits to.
+	Suggests []sdk.Suggest
 	// Signal is where run.finish and run.fail leave their outcome for the
 	// driver to read after the step returns.
 	Signal *RunSignal
