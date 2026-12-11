@@ -14,6 +14,8 @@ the way that repository's seed script does, on top of the kit's site.
   seed.py apply SEED MEDIAMAP ENTITIES BASE
                                  through the REST API (the key file is named by PUBLISHER_KEY_FILE): set the
                                  bylines, merge the seed's pages into the kit's, list the photo credits on About
+  seed.py sql SEED               one psql transaction (connection from the PG* environment, or $PSQL): publication
+                                 dates, the header button, theme settings and menus, as the themes seed script does
   ENTITIES is `entity list` output (id, status, schema, slug, name per line).
   MEDIAMAP is a file of "name<TAB>URL" lines (the uploaded images).
 """
@@ -21,8 +23,11 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
+import uuid
+from datetime import datetime, timedelta, timezone
 
 POST_PREFIX, EPISODE_PREFIX = "/blog/", "/podcast/"  # core's post pattern; the kit's episode url_pattern
 MIMES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -343,9 +348,89 @@ def cmd_apply(seed, mediafile, entfile, base):
     print("%d entities written" % written)
 
 
+def cmd_sql(seed):
+    S = load(seed)
+    args, q, expect = [], [], []
+
+    def v(x):
+        """A psql variable for x: values never become part of the SQL text."""
+        args.extend(["-v", "v%d=%s" % (len(args) // 2 + 1, x)])
+        return ":'v%d'" % (len(args) // 2)
+
+    now = datetime.now(timezone.utc).replace(hour=9, minute=0, second=0, microsecond=0)
+    dated = 0
+    for schema, e in entries(S):
+        if "days_ago" not in e:
+            continue
+        at = v((now - timedelta(days=e["days_ago"])).isoformat())
+        q.append("with u as (update hatamoto_entities set published_at = %s, created_at = %s where slug = %s "
+                 "and schema_id = (select id from hatamoto_entity_schemas where slug = %s) returning 1) "
+                 "select 'date ' || count(*) from u;" % (at, at, v(e["slug"]), v(schema)))
+        expect.append("date 1")
+        dated += 1
+
+    hb = S["site"].get("header_button")
+    if hb:
+        if not (hb.get("text") and hb.get("url")):
+            die("site.header_button needs text and url")
+        q.append("with u as (update hatamoto_site_config set theme_extra = coalesce(theme_extra, '{}'::jsonb) "
+                 "|| jsonb_build_object('headerCta', %s::jsonb) returning 1) select 'site ' || count(*) from u;"
+                 % v(json.dumps({"text": hb["text"], "url": hb["url"]})))
+        expect.append("site 1")
+
+    for theme, values in S.get("theme_settings", {}).items():
+        q.append("insert into hatamoto_theme_settings (theme, settings) values (%s, %s::jsonb) "
+                 "on conflict (theme) do update set settings = excluded.settings, updated_at = now();"
+                 % (v(theme), v(json.dumps(values))))
+
+    def item(loc, it, pos, parent=None):
+        iid = str(uuid.uuid4())
+        ent, url, sch = "null", "null", "null"
+        if "page" in it:
+            kind = "entity"
+            ent = ("(select e.id from hatamoto_entities e join hatamoto_entity_schemas s on s.id = e.schema_id "
+                   "where s.slug = 'page' and e.slug = %s)" % v(it["page"]))
+        elif "archive" in it:
+            kind, sch = "archive", v(it["archive"])
+        elif it.get("url", "").startswith(("http://", "https://")):
+            kind, url = "external", v(it["url"])
+        else:
+            kind, url = "custom", v(it.get("url", ""))
+        q.append("insert into hatamoto_menu_items (id, menu_id, parent_id, label, link_type, entity_id, url, schema_slug, "
+                 "position) values (%s::uuid, (select id from hatamoto_menus where location = %s), %s::uuid, %s, %s, "
+                 "%s, %s, %s, %s::int);" % (v(iid), v(loc), v(parent) if parent else "null", v(it["label"]), v(kind),
+                                             ent, url, sch, v(str(pos))))
+        n = 1
+        for j, ch in enumerate(it.get("children", [])):
+            n += item(loc, ch, j, iid)
+        return n
+
+    menus = {}
+    for loc, items in S.get("menus", {}).items():
+        ref = v(loc)
+        q.append("insert into hatamoto_menus (name, slug, location) select %s, %s, %s where not exists "
+                 "(select 1 from hatamoto_menus where location = %s);" % (v(loc.capitalize()), ref, ref, ref))
+        q.append("delete from hatamoto_menu_items where menu_id = (select id from hatamoto_menus where location = %s);" % ref)
+        menus[loc] = sum(item(loc, it, i) for i, it in enumerate(items))
+        q.append("select 'menu ' || %s || ' ' || count(*) from hatamoto_menu_items where menu_id = "
+                 "(select id from hatamoto_menus where location = %s);" % (ref, ref))
+        expect.append("menu %s %d" % (loc, menus[loc]))
+    q.append("select 'unlinked ' || count(*) from hatamoto_menu_items where link_type = 'entity' and entity_id is null;")
+    expect.append("unlinked 0")
+
+    # One psql process and one transaction (-1): the role has few connections, and a failure leaves nothing half done.
+    r = subprocess.run([os.environ.get("PSQL", "psql"), "-X", "-1", "-v", "ON_ERROR_STOP=1", "-qtA", *args, "-f", "-"],
+                       input="\n".join(q) + "\n", capture_output=True, text=True)
+    lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
+    if r.returncode or lines != expect:
+        die("sql failed: " + (r.stderr.strip() or "got %s, expected %s" % (lines, expect)))
+    print("sql: %d dates, header button, theme settings %s, menus %s"
+          % (dated, ",".join(S.get("theme_settings", {})) or "none", ", ".join("%s %d" % m for m in menus.items())))
+
+
 if __name__ == "__main__":
     cmds = {"get": cmd_get, "paths": cmd_paths, "media": cmd_media, "plan": cmd_plan, "check": cmd_check,
-            "apply": cmd_apply}
+            "apply": cmd_apply, "sql": cmd_sql}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
-        sys.exit("usage: seed.py get|paths|media|plan|check|apply ... (see the header)")
+        sys.exit("usage: seed.py get|paths|media|plan|check|apply|sql ... (see the header)")
     cmds[sys.argv[1]](*sys.argv[2:])
