@@ -118,6 +118,7 @@ GET /admin/review/{id}/preview -> admin.(*Admin).handleReviewPreview-fm
 GET /admin/settings -> admin.(*Admin).areaEntry.func1
 GET /admin/settings/access-security -> admin.(*Admin).mountSettingsFrame.func1
 GET /admin/settings/admin-branding -> admin.(*Admin).handleBranding-fm
+GET /admin/settings/age-confirmation -> admin.(*Admin).handleAgeSettings-fm
 GET /admin/settings/api-keys -> admin.(*Admin).handleAPIKeys-fm
 GET /admin/settings/api-keys/new -> admin.(*Admin).handleAPIKeyNew-fm
 GET /admin/settings/api-keys/secret -> admin.(*Admin).handleAPIKeySecret-fm
@@ -411,6 +412,7 @@ POST /admin/security/page-protection/enforce -> admin.(*Admin).handleCSPEnforce-
 POST /admin/security/page-protection/hide -> admin.(*Admin).handleCSPHide-fm
 POST /admin/settings/admin-branding -> admin.(*Admin).handleBrandingSave-fm
 POST /admin/settings/admin-branding/reset -> admin.(*Admin).handleBrandingReset-fm
+POST /admin/settings/age-confirmation -> admin.(*Admin).handleAgeSettingsSave-fm
 POST /admin/settings/api-keys -> admin.(*Admin).handleAPIKeyCreate-fm
 POST /admin/settings/api-keys/{id}/delete -> admin.(*Admin).handleAPIKeyDelete-fm
 POST /admin/settings/api-keys/{id}/regenerate -> admin.(*Admin).handleAPIKeyRegenerate-fm

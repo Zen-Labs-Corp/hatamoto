@@ -119,6 +119,7 @@ GET /admin/review/{id}/preview anon=303 read-only=503 author=503 contributor=503
 GET /admin/settings anon=303 read-only=303 author=303 contributor=303 reviewer=303
 GET /admin/settings/access-security anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/admin-branding anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/settings/age-confirmation anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/api-keys anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/api-keys/new anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/api-keys/secret anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -415,6 +416,7 @@ POST /admin/security/page-protection/enforce anon=303 read-only=403 author=403 c
 POST /admin/security/page-protection/hide anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/admin-branding anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/admin-branding/reset anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/age-confirmation anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/api-keys anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/api-keys/{id}/delete anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/api-keys/{id}/regenerate anon=303 read-only=403 author=403 contributor=403 reviewer=403

@@ -63,7 +63,7 @@ var settingsLive = map[string]bool{
 	"ai-overview": true, "ai-traffic": true, "ai-conversions": true, "ai-crawlers": true, "ai-google": true, "ai-content": true, "ai-referrals": true, "ai-health": true,
 	"admin-address": true, "site-access": true, "versions": true, "api": true, "updates": true, "jobs": true, "hosting": true, "backups": true, "changes": true, "subscriptions": true, "deliveries": true, "email": true, "email-log": true,
 	"seo-general": true, "seo-titles": true, "seo-social": true, "seo-schema": true, "seo-kg": true, "seo-ai-files": true, "seo-robots": true, "seo-ads-txt": true, "seo-verification": true, "seo-sitemap": true, "seo-breadcrumbs": true, "seo-indexnow": true, "seo-404": true,
-	"privacy": true, "tracking": true, "contact-button": true, "theme-strings": true,
+	"privacy": true, "age-confirm": true, "tracking": true, "contact-button": true, "theme-strings": true,
 	"review": true, "public-api": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "search-replace": true,
 }
 
@@ -104,6 +104,7 @@ var settingsRegistry = []settingsSectionDef{
 	{ID: "privacy-tracking", Label: "Privacy & tracking", Icon: "shield", Desc: "Analytics, ad and chat tags, and cookie consent for your visitors.", Group: "Site", Tabs: []settingsTabDef{
 		{ID: "tracking", Label: "Tracking", Final: "/settings/tracking", Cap: authz.ActionSettingsManage},
 		{ID: "privacy", Label: "Cookie consent", Final: "/settings/privacy", Cap: authz.ActionSettingsManage},
+		{ID: "age-confirm", Label: "Age confirmation", Final: "/settings/age-confirmation", Cap: authz.ActionSettingsManage},
 	}},
 	{ID: "entity-models", Label: "Entity models", Icon: "content-model", Desc: "The kinds of content your site holds and how it is grouped.", Group: "Publishing", Tabs: []settingsTabDef{
 		{ID: "types", Label: "Entity types", Final: "/settings/types", Cap: authz.ActionSchemaManage},

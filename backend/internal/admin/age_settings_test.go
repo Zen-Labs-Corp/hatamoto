@@ -37,6 +37,7 @@ func TestAgeSettingsPageRendersDefaults(t *testing.T) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
+	compareGolden(t, "pages/settings-age-confirm.html", normalizePage(body))
 }
 
 func TestAgeSettingsSavePatchesAuditsAndClearsCache(t *testing.T) {

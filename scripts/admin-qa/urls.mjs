@@ -95,6 +95,7 @@ export const screens = [
   { name: "settings-search-replace", path: "/admin/settings/search-replace", mock: null, roles: O },
   { name: "settings-embeds", path: "/admin/settings/embeds", mock: null, roles: O },
   { name: "settings-tracking", path: "/admin/settings/tracking", mock: null, roles: O },
+  { name: "settings-age-confirm", path: "/admin/settings/age-confirmation", mock: null, roles: O },
   { name: "settings-performance", path: "/admin/settings/performance", mock: null, roles: O },
   { name: "settings-performance-memory", path: "/admin/settings/performance/memory", mock: null, roles: O },
   { name: "settings-updates", path: "/admin/settings/updates", mock: null, roles: O },
