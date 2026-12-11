@@ -4,7 +4,7 @@ Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current 
 
 ## 0.32.0
 
-New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name. The host reports `0.32.0`.
+New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name, except `standing_approval.read_store` (see below). The host reports `0.32.0`.
 
 New: the permission `forms.files.link` and the host function `forms.file_link`, which mints a time-limited link to a file uploaded with a form submission (see [Links to uploaded form files](PLUGIN_API.md#links-to-uploaded-form-files-sdk-032)). The permission needs `forms.read`.
 
@@ -26,7 +26,7 @@ New: the permissions `access.read` and `access.identity` (a warning permission),
 
 New: suggested edits. A run can declare `suggests` (`sdk.Run.Suggests`, a list of `sdk.Suggest` with a content type slug and up to `sdk.MaxSuggestFields` = 32 top-level attribute keys) and stage new values for entries it does not own with `changeset.entity.suggest` (`sdk.EntitySuggest`, result `sdk.UpsertResult`). `changeset.entity.suggestions` (`sdk.SuggestionQuery`, `sdk.SuggestionStates`, `sdk.SuggestionState`, at most `sdk.MaxSuggestionQuery` = 100 ids) reports `open`, `accepted`, `declined` or `none` for each entry. The owner accepts or declines each suggestion on the review screen of the run's changeset; nothing is published without that decision and automatic updates never cover it. Both functions and `suggests` need the `entities.read` permission. An older host refuses the unknown field, so a plugin that suggests edits declares `^0.32`; a manifest that declares `suggests` and admits SDK 0.31 is refused at load (see [Suggested edits](PLUGIN_API.md#suggested-edits-sdk-032)). The core feature `plugin.suggest-edits` reports the support.
 
-New: the optional manifest member `standing_approval.read_store` (`sdk.StandingApproval.ReadStore`). When the owner approves a rule that carries it, the cron started run of that rule may call `kv.get`, `kv.list` and `db.query` on the plugin's own storage in the transform phase; `db.query` runs in a read-only transaction and a write fails with `blocked`. Owner-started runs and the fetch phase are unchanged. An older host ignores the member and the reads stay denied. A manifest that sets it is refused when its `sdk` range admits 0.31.0: declare `^0.32`. See [PLUGIN_API.md](PLUGIN_API.md#standing-approvals).
+New: the optional manifest member `standing_approval.read_store` (`sdk.StandingApproval.ReadStore`). When the owner approves a rule that carries it, the cron started run of that rule may call `kv.get`, `kv.list` and `db.query` on the plugin's own storage in the transform phase; `db.query` runs in a read-only transaction and a write fails with `blocked`. Owner-started runs and the fetch phase are unchanged. A manifest that sets it is refused when its `sdk` range admits 0.31.0: declare `^0.32`. On a host that reports 0.32.0 but has no run reads, the member is ignored and the run keeps `phase_denied`; an approval given there carries no `read_store`, so after upgrading the owner turns automatic updates off and allows them again to grant the reads. See [PLUGIN_API.md](PLUGIN_API.md#standing-approvals).
 
 ## 0.31.0
 
