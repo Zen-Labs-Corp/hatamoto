@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the theme form script ignores a double submit
+
+- **What.** The default theme's `hm.js` sends a form once. A double click or double tap on Send used to post twice, so the site owner got the enquiry twice and tag scripts saw two `hm:conversion` events. A second submit while the first is in flight is now ignored; a refused message (422) or a failed spam check lets the visitor send again.
+- **Compatibility.** Additive. A theme that ships its own copy of `hm.js` keeps its behaviour.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: entries can reference other entries in themes
 
 - **What.** Theme templates get `refs value` and `ref value`, which turn a stored reference (an entry id or a slug, one value or a list) into published entry cards, and `query` takes `ref` and `ref_to` to list the entries whose reference attribute holds a given entry id. Cards carry the entry `ID`, which is empty on scheduled items and on items from a plugin data source.

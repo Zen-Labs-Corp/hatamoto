@@ -141,3 +141,36 @@ func TestHmJSDispatchesConversionOnSuccess(t *testing.T) {
 		t.Error("the conversion event must sit after the honeypot early return")
 	}
 }
+
+// hmJS returns the served theme script.
+func hmJS(t *testing.T) string {
+	t.Helper()
+	e, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	e.AssetHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, AssetPrefix+"hm.js", nil))
+	return rec.Body.String()
+}
+
+// A second submit while the first post is in flight is ignored, so a double
+// click sends one enquiry and one hm:conversion event.
+func TestHmJSIgnoresSubmitWhileSending(t *testing.T) {
+	t.Parallel()
+	js := hmJS(t)
+	for _, want := range []string{"var sending = false;", "if (sending) return;", "sending = true;", "sending = false;"} {
+		if !strings.Contains(js, want) {
+			t.Errorf("hm.js lacks %q", want)
+		}
+	}
+	// The guard sits after preventDefault: a repeat must not fall through to a native post.
+	pd, g := strings.Index(js, "event.preventDefault();\n      if (sending) return;"), strings.Index(js, "sending = true;")
+	if pd < 0 || g < pd {
+		t.Error("the in-flight guard must follow event.preventDefault()")
+	}
+	// A refused message or a failed spam check lets the visitor send again.
+	if n := strings.Count(js, "sending = false;"); n < 3 {
+		t.Errorf("sending is released %d times, want at least 3 (initial, captcha failure, 422)", n)
+	}
+}

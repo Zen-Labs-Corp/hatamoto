@@ -219,14 +219,20 @@
   function enhanceForm(form, captcha) {
     restoreDraft(form, form.getAttribute('data-hm-form'));
     var hasFile = !!form.querySelector('input[type="file"]');
+    // True from the first submit until the server has answered with something
+    // the visitor can fix, so a double click or tap sends one enquiry.
+    var sending = false;
     form.addEventListener('submit', function (event) {
       if (!window.fetch) return;
       var honeypot = form.elements.hm_website;
       if (honeypot && honeypot.value) return; // let the server swallow bots
       event.preventDefault();
+      if (sending) return;
+      sending = true;
       var slug = form.getAttribute('data-hm-form');
       (captcha ? captcha.token() : Promise.resolve(true)).then(function (got) {
         if (got === false) {
+          sending = false;
           showError(form, CAPTCHA_RETRY);
           return null;
         }
@@ -258,6 +264,7 @@
           }
           if (res.status === 422) {
             return res.json().catch(function () { return {}; }).then(function (body) {
+              sending = false;
               if (staleCachedPage(form, slug, body)) return;
               showError(form, body.error || 'Your message could not be accepted.');
               if (captcha) captcha.reset();
