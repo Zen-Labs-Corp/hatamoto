@@ -1,5 +1,23 @@
 # Release notes
 
+## Next release: the theme stylesheet bundle is minified
+
+- **What.** `/theme/assets/theme.<hash>.css` is served without comments and without the whitespace that carries no meaning, which takes about a fifth off the default theme's bundle (the "Minify CSS" audit). Rules, strings and `url()` targets are unchanged. Additional CSS (`custom.<hash>.css`) is served as the owner wrote it.
+- **Compatibility.** The bundle file name changes once (its bytes changed). A theme that depends on a comment surviving in the bundle, for example to read it from the served file, no longer finds it.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: themes can preload their fonts
+
+- **What.** `theme.json` takes `"preload": ["fonts/body.woff2"]`, a list of up to 4 font or image files under `assets/`. Public pages carry a `<link rel="preload">` for each in `<head>`, with the same versioned address the stylesheet bundle uses, so the font is requested next to the stylesheet instead of after it (the "network dependency tree" and LCP audits). Nothing changes for a theme that does not set it; the default theme sets nothing.
+- **Compatibility.** Additive. An older Hatamoto ignores the key. The versioned addresses need the release that versions theme assets ("theme fonts, scripts and images are cached for a year").
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: theme fonts, scripts and images are cached for a year
+
+- **What.** The fonts and images a theme's stylesheet bundle refers to with `url()`, and the theme's `hm.js`, are now linked with `?v=<content hash>`. A request that carries a file's current version gets `Cache-Control: public, max-age=31536000, immutable`; any other request keeps the five-minute cache. Theme templates get `asset "path"` to version their own links. This clears the "Use efficient cache lifetimes" audit for theme assets and makes repeat visits skip those requests.
+- **Compatibility.** Additive. The bundle file name changes once per theme (its text changed), and `/theme/assets/hm.js` is now linked with a query; the old plain URLs still work with the five-minute cache. A theme that uses `asset` fails to parse on an older binary (`function "asset" not defined`). `/media/` is unchanged: a replaced file keeps its address, so it stays `max-age=86400, must-revalidate`.
+- **Migration.** None. **Rollback floor:** unchanged, but a theme that uses `asset` must be switched back first.
+
 ## Next release: forms can delete submissions after 6 months
 
 - **What.** A form's Settings tab offers "6 months" (180 days) under "Delete submissions after", between 90 days and 1 year. The daily retention purge deletes those forms' submissions, spam included, and their files after 180 days. The REST API and kits accept `retention_days: 180`; any other value except 30, 90, 365 and 0 is still refused.

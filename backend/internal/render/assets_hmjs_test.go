@@ -3,6 +3,7 @@ package render
 import (
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -48,8 +49,15 @@ func TestAssetsJSServedAndReferenced(t *testing.T) {
 	if err := e.RenderPage(&page, &PageView{Path: "/", BaseURL: "https://x.io"}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(page.String(), `<script src="`+AssetPrefix+`hm.js" defer>`) {
-		t.Fatalf("page does not reference hm.js:\n%s", page.String())
+	m := regexp.MustCompile(`<script src="(` + AssetPrefix + `hm\.js\?v=[0-9a-f]{12})" defer>`).FindStringSubmatch(page.String())
+	if m == nil {
+		t.Fatalf("page does not reference a versioned hm.js:\n%s", page.String())
+	}
+	// The address the page links is the one served with the year-long cache.
+	linked := httptest.NewRecorder()
+	e.AssetHandler().ServeHTTP(linked, httptest.NewRequest(http.MethodGet, m[1], nil))
+	if cc := linked.Header().Get("Cache-Control"); linked.Code != 200 || cc != "public, max-age=31536000, immutable" {
+		t.Fatalf("linked hm.js: %d %q", linked.Code, cc)
 	}
 
 	// Editor frames run no theme script: the preview and canvas renders omit it.
