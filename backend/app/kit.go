@@ -19,7 +19,7 @@ const kitUsage = `  kit check <dir|file> [--package F] [--expect-name N]
                                            validate a kit without a key, a database or the network (docs/KITS.md)
   kit pack <dir> --key F [--out F] [--expect-name N]
                                            build a .hmp kit package, signed with key F
-  kit apply <name|file|url> [--accept-comment-warnings] [--grant P,P] [--activate-theme] [--homepage] [--dry-run] [--dev]
+  kit apply <name|file|url> [--accept-comment-warnings] [--grant P,P] [--activate-theme] [--homepage] [--age-confirm] [--dry-run] [--dev]
                                            set a site up from a kit: plugins, theme, content types, pages, menus (docs/KITS.md)
   kit list                                 the kits applied to this site and the kits the registry offers`
 
