@@ -54,7 +54,7 @@ func TestBypass(t *testing.T) {
 func TestSafeNext(t *testing.T) {
 	for in, want := range map[string]string{
 		"/about?x=1": "/about?x=1", "": "/", "about": "/", "//evil.test": "/",
-		"https://evil.test": "/", "/\\evil.test": "/", "/-/site-access": "/", "/a\r\nb": "/",
+		"https://evil.test": "/", "/\\evil.test": "/", "/-/site-access": "/", "/-/age-confirm": "/", "/-/age-confirm?x": "/", "/a\r\nb": "/",
 	} {
 		if got := SafeNext(in); got != want {
 			t.Errorf("SafeNext(%q)=%q want %q", in, got, want)
