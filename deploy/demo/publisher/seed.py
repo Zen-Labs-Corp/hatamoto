@@ -1,79 +1,46 @@
 #!/usr/bin/env python3
-"""Helpers for the publisher demo seed (seed.sh), python3 standard library only.
+"""Helpers for the publisher demo seed (seed.sh), python3 standard library only. SEED is site/seed.json, the
+publisher site-type seed of the themes repository vendored here (site.pin, check-site-sync.sh); the hook applies it
+the way that repository's seed script does, on top of the kit's site.
 
-  seed.py images OUTDIR CONTENT      write one PNG per CONTENT "media" entry into OUTDIR
-  seed.py plan CONTENT MEDIAMAP      print what to create, one tab-separated line each, oldest first:
-                                       E schema slug name attributes-json   an entity to create
-                                       T schema slug name category-slug     a category to attach to it
-                                       B schema slug person-slug            a byline to set on it
-  seed.py apply CONTENT MEDIAMAP ENTITIES BASE
-                                     through the REST API (the key file is named by PUBLISHER_KEY_FILE):
-                                     set the bylines and rewrite the kit's pages (home, about, ...)
-  MEDIAMAP is a file of "name<TAB>URL" lines (the uploaded images); ENTITIES is `entity list` output.
-
-The image generator is copied from the publisher site type's seed generator: flat, deterministic
-illustrations (a diagonal gradient plus a pattern), invented here, so no third-party licence applies.
+  seed.py get SEED KEY           print a value (dotted path, e.g. site.name); "#posts" prints a list length
+  seed.py paths SEED             the paths that must answer 200 after the seed, "/" first
+  seed.py media SEED             name<TAB>file<TAB>mime per media entry (committed files only, inside site/)
+  seed.py plan SEED MEDIAMAP     what to create, one tab-separated line each:
+                                   C slug name                           a category
+                                   E schema slug name attributes-json    an entity to create
+                                   T post slug name category-slug        a category to attach to it
+  seed.py check SEED             path<TAB>before<TAB>after per gated post (text before / after its cut)
+  MEDIAMAP is a file of "name<TAB>URL" lines (the uploaded images).
 """
+import html
 import json
 import os
 import re
-import struct
 import sys
-import urllib.request
-import zlib
+
+POST_PREFIX, EPISODE_PREFIX = "/blog/", "/podcast/"  # core's post pattern; the kit's episode url_pattern
+MIMES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+CUT = '<hr class="hm-cut">'
 
 
-def hexrgb(h):
-    h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+def die(msg):
+    sys.exit("seed.py: " + msg)
 
 
-def png(path, w, h, colours, style):
-    """A flat, deterministic illustration: a diagonal gradient plus a pattern."""
-    a, b = hexrgb(colours[0]), hexrgb(colours[1 % len(colours)])
-    c = hexrgb(colours[2 % len(colours)])
-    rows = []
-    for y in range(h):
-        row = bytearray(b"\x00")
-        for x in range(w):
-            t = (x / w + y / h) / 2
-            px = [int(a[i] + (b[i] - a[i]) * t) for i in range(3)]
-            on = False
-            if style == "stripes":
-                on = ((x + y) // max(8, w // 40)) % 2 == 0
-            elif style == "dots":
-                g = max(16, w // 24)
-                on = (x % g - g / 2) ** 2 + (y % g - g / 2) ** 2 < (g / 6) ** 2
-            elif style == "arcs":
-                r = ((x - w * 0.7) ** 2 + (y - h * 1.1) ** 2) ** 0.5
-                on = int(r / max(10, w // 30)) % 2 == 0
-            elif style == "grid":
-                g = max(20, w // 16)
-                on = x % g < 2 or y % g < 2
-            if on:
-                px = [int(px[i] * 0.78 + c[i] * 0.22) for i in range(3)]
-            row += bytes(px)
-        rows.append(bytes(row))
-    raw = zlib.compress(b"".join(rows), 9)
-
-    def chunk(t, d):
-        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
-
-    with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-                + chunk(b"IDAT", raw) + chunk(b"IEND", b""))
+def slugify(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def cmd_images(outdir, content):
-    with open(content, encoding="utf-8") as f:
-        media = json.load(f)["media"]
-    for m in media:
-        png("%s/%s" % (outdir, m["name"]), m["w"], m["h"], m["colours"], m["style"])
-    print("%d images written" % len(media))
+def as_bool(v):
+    # JSON booleans pass through; the strings "false", "0", "no" and "off" (any case) are false.
+    if isinstance(v, str):
+        return v.strip().lower() not in ("", "false", "0", "no", "off")
+    return bool(v)
 
 
-def load(content):
-    with open(content, encoding="utf-8") as f:
+def load(seed):
+    with open(seed, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -88,9 +55,13 @@ def media_map(path):
 
 
 def fill(value, media):
-    """Replace every {{media:NAME}} token in a JSON value by the uploaded URL."""
+    """Replace every {{media:NAME}} token in a JSON value by the uploaded URL; an unknown name is fatal."""
     if isinstance(value, str):
-        return re.sub(r"\{\{media:([A-Za-z0-9_.-]+)\}\}", lambda x: media[x.group(1)], value)
+        def one(x):
+            if x.group(1) not in media:
+                die("no uploaded image named " + x.group(1))
+            return media[x.group(1)]
+        return re.sub(r"\{\{media:([A-Za-z0-9_.-]+)\}\}", one, value)
     if isinstance(value, list):
         return [fill(v, media) for v in value]
     if isinstance(value, dict):
@@ -98,93 +69,151 @@ def fill(value, media):
     return value
 
 
-def cmd_plan(content, mediafile):
-    c = load(content)
+def people(S):
+    """The seed's people plus the owner as an ordinary person (the demo owner login stays as it is)."""
+    out = []
+    for p in S.get("people", []) + [dict(S["owner"], slug=slugify(S["owner"]["name"]))]:
+        a = {k: p[k] for k in ("job_title", "short_bio", "bio", "photo") if p.get(k)}
+        a["public"] = as_bool(p.get("public", True))
+        if "on_team" in p:
+            a["on_team"] = as_bool(p["on_team"])
+        out.append((p["slug"], p["name"], a))
+    return out
+
+
+def entry_attrs(e, media):
+    """The attributes of a post, episode or page, as the themes seed script builds them."""
+    a = dict(e.get("attributes") or {})
+    if e.get("content"):
+        a["content"] = e["content"]
+    for k in ("excerpt", "description", "featured_image", "category"):
+        if e.get(k):
+            a[k] = e[k]
+    return fill(a, media)
+
+
+def entries(S):
+    """(schema, entry) for every post and every extra entry, in seed order."""
+    out = [("post", e) for e in S.get("posts", [])]
+    for schema, items in S.get("entries", {}).items():
+        out += [(schema, e) for e in items]
+    return out
+
+
+def cmd_get(seed, key):
+    v = load(seed)
+    if key.startswith("#"):
+        key = key[1:]
+        count = True
+    else:
+        count = False
+    for part in key.split("."):
+        if not isinstance(v, dict) or part not in v:
+            die("no key " + key)
+        v = v[part]
+    print(len(v) if count else v)
+
+
+def cmd_media(seed):
+    S = load(seed)
+    base = os.path.dirname(os.path.abspath(seed))
+    for m in S.get("media", []):
+        if not m.get("file"):
+            die("the demo seed takes committed files only (media %s has none)" % m.get("name"))
+        path = os.path.normpath(os.path.join(base, m["file"]))
+        if not path.startswith(base + os.sep) or not os.path.isfile(path):
+            die("media file %s not found inside %s" % (m["file"], base))
+        mime = MIMES.get(os.path.splitext(path)[1].lower())
+        if not mime:
+            die("media file %s is not an image type the seed knows" % m["file"])
+        print("%s\t%s\t%s" % (m["name"], path, mime))
+
+
+def cmd_paths(seed):
+    S = load(seed)
+    posts = S["posts"]
+    paid = [p for p in posts if (p.get("attributes") or {}).get("access", {}).get("level") == "paid"]
+    newest = min(posts, key=lambda p: p.get("days_ago", 0))
+    out = ["/", "/blog", POST_PREFIX + newest["slug"]]
+    if paid:
+        out.append(POST_PREFIX + paid[0]["slug"])
+    out += ["/subscribe", "/podcast"]
+    episodes = S.get("entries", {}).get("episode", [])
+    if episodes:
+        out.append(EPISODE_PREFIX + episodes[0]["slug"])
+    out += ["/authors", "/about", "/start-here", "/recommendations"]
+    out += ["/author/" + slug for slug, _, _ in people(S)]
+    print("\n".join(dict.fromkeys(out)))
+
+
+def cmd_plan(seed, mediafile):
+    S = load(seed)
     media = media_map(mediafile)
+    persons = {slug for slug, _, _ in people(S)}
+    cats = {c["slug"] for c in S.get("categories", [])}
+    for schema, e in entries(S):
+        if e.get("byline") and e["byline"] not in persons:
+            die("%s %s: byline %s is not a person of the seed" % (schema, e["slug"], e["byline"]))
+        if e.get("category_slug") and e["category_slug"] not in cats:
+            die("%s %s: category %s is not in the seed" % (schema, e["slug"], e["category_slug"]))
+        if (e.get("attributes") or {}).get("access") and e.get("content", "").count(CUT) != 1:
+            die("%s %s is gated and needs exactly one %s" % (schema, e["slug"], CUT))
     out = []
 
     def line(*cols):
         out.append("\t".join(cols))
 
-    for p in c["people"]:
-        attrs = {"job_title": p["job_title"], "short_bio": p["short_bio"], "public": True,
-                 "photo": fill(p["photo"], media)}
-        line("E", "person", p["slug"], p["name"], json.dumps(attrs))
-    # Oldest first, so the archive lists them the way the content file dates them.
-    posts = sorted(c["posts"], key=lambda p: -p.get("days_ago", 0))
-    for p in posts:
-        attrs = dict(p.get("attributes") or {})
-        attrs.update(content=p["content"], excerpt=p["excerpt"], featured_image=fill(p["featured_image"], media))
-        line("E", "post", p["slug"], p["name"], json.dumps(attrs))
-        line("T", "post", p["slug"], p["name"], p["category_slug"])
-        if p.get("byline"):
-            line("B", "post", p["slug"], p["byline"])
-    for e in sorted(c["entries"]["episode"], key=lambda e: -e.get("days_ago", 0)):
-        attrs = dict(e.get("attributes") or {})
-        attrs.update(content=e["content"], excerpt=e["excerpt"], featured_image=fill(e["featured_image"], media))
-        line("E", "episode", e["slug"], e["name"], json.dumps(attrs))
-        if e.get("byline"):
-            line("B", "episode", e["slug"], e["byline"])
+    for c in S.get("categories", []):
+        line("C", c["slug"], c["name"])
+    for slug, name, attrs in people(S):
+        line("E", "person", slug, name, json.dumps(fill(attrs, media)))
+    for pg in S.get("pages", []):
+        attrs = entry_attrs(pg, media)
+        line("E", "page", "home" if pg.get("home") else pg["slug"], pg["name"], json.dumps(attrs))
+    for schema, e in entries(S):
+        line("E", schema, e["slug"], e["name"], json.dumps(entry_attrs(e, media)))
+    for e in S.get("posts", []):
+        if e.get("category_slug"):
+            line("T", "post", e["slug"], e["name"], e["category_slug"])
     print("\n".join(out))
 
 
-def section_node(sid, typ, content):
-    return {"id": "c-" + sid, "t": "container", "p": {"tag": "section", "v1": True},
-            "c": [{"id": sid, "t": "component", "p": {"type": typ, "content": content}}]}
+def text_of(fragment):
+    return html.unescape(re.sub(r"<[^>]*>", "", fragment)).strip()
 
 
-def cmd_apply(content, mediafile, entfile, base):
-    c = load(content)
-    media = media_map(mediafile)
-    ids = {}
-    with open(entfile, encoding="utf-8") as f:
-        for line in f:
-            col = line.rstrip("\n").split("\t")
-            if len(col) >= 4:
-                ids[(col[2], col[3])] = col[0]
-    with open(os.environ["PUBLISHER_KEY_FILE"], encoding="utf-8") as f:
-        key = f.read().strip()
-    bad = []
-    written = 0
+def lead_words(text, n=6):
+    """The leading run of up to n words made of letters, digits and . , : ; % - (plain ASCII, so it matches the page as is)."""
+    words = []
+    for w in text.split():
+        if not re.fullmatch(r"[A-Za-z0-9.,:;%-]+", w) or len(words) == n:
+            break
+        words.append(w)
+    return " ".join(words)
 
-    def patch(eid, body):
-        nonlocal written
-        req = urllib.request.Request("%s/api/v1/entities/%s" % (base, eid), method="PATCH",
-                                     data=json.dumps(body).encode(),
-                                     headers={"X-API-Key": key, "Content-Type": "application/merge-patch+json"})
-        try:
-            urllib.request.urlopen(req, timeout=30).read()
-            written += 1
-        except Exception as e:  # noqa: BLE001 - reported, then the seed stops
-            bad.append("%s: %s" % (eid, e))
 
-    for p in c["posts"]:
-        if p.get("byline") and ("post", p["slug"]) in ids and ("person", p["byline"]) in ids:
-            patch(ids[("post", p["slug"])], {"byline_person_id": ids[("person", p["byline"])]})
-    for e in c["entries"]["episode"]:
-        if e.get("byline") and ("episode", e["slug"]) in ids and ("person", e["byline"]) in ids:
-            patch(ids[("episode", e["slug"])], {"byline_person_id": ids[("person", e["byline"])]})
-
-    # The kit made these pages: fill them, do not create others beside them.
-    for pg in c["pages"]:
-        slug = "home" if pg.get("home") else pg["slug"]
-        eid = ids.get(("page", slug))
-        if not eid:
-            bad.append("no page " + slug)
+def cmd_check(seed):
+    S = load(seed)
+    for schema, e in entries(S):
+        if not (e.get("attributes") or {}).get("access"):
             continue
-        if pg.get("home"):
-            nodes = [section_node(s["id"], s["type"], fill(s["content"], media)) for s in pg["sections"]]
-            nodes.append(section_node("members_signup-9", "members_signup", {}))
-        else:
-            nodes = [section_node("content-1", "content", {"headline": pg["name"], "body": pg["content"]})]
-        patch(eid, {"attributes": {"page_doc": {"v": 2, "nodes": nodes}}})
-    if bad:
-        print("errors: " + "; ".join(bad))
-        sys.exit(1)
-    print("%d entities written" % written)
+        before, after = e["content"].split(CUT)
+        pb = re.findall(r"<p[^>]*>(.*?)</p>", before, re.S)
+        pa = re.findall(r"<p[^>]*>(.*?)</p>", after, re.S)
+        if not pb or not pa:
+            die("%s has no paragraph on one side of its cut" % e["slug"])
+        fb, fa = lead_words(text_of(pb[-1])), lead_words(text_of(pa[0]))
+        for f in (fb, fa):
+            if len(f.split()) < 3:
+                die("%s: cannot take a 3 word fragment next to its cut" % e["slug"])
+        if any(fa in t for t in (e["name"], e.get("excerpt", ""), text_of(before))):
+            die("%s: the text after the cut also appears before it" % e["slug"])
+        prefix = EPISODE_PREFIX if schema == "episode" else POST_PREFIX
+        print("%s\t%s\t%s" % (prefix + e["slug"], fb, fa))
+
 
 if __name__ == "__main__":
-    cmds = {"images": cmd_images, "plan": cmd_plan, "apply": cmd_apply}
+    cmds = {"get": cmd_get, "paths": cmd_paths, "media": cmd_media, "plan": cmd_plan, "check": cmd_check}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
-        sys.exit("usage: seed.py images|plan|apply ... (see the header)")
+        sys.exit("usage: seed.py get|paths|media|plan|check ... (see the header)")
     cmds[sys.argv[1]](*sys.argv[2:])
