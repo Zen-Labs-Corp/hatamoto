@@ -748,12 +748,12 @@ func TestMergePageResultSlim(t *testing.T) {
 		{ID: "b", Type: "text", Fields: map[string]any{"variant": "z"}}, // reordered, untouched
 		{ID: "a", Content: map[string]any{"new": "content"}},            // replaced, type kept
 		{ID: "c", Type: "cta", Content: map[string]any{"z": 3}},         // added
-	}}, m)
+	}}, m, false)
 	if err != nil || len(got.Blocks) != 3 || got.Blocks[0].Content["y"] != 2 || got.Blocks[0].Fields != nil ||
 		got.Blocks[1].Type != "hero" || got.Blocks[1].Content["new"] != "content" || got.Blocks[2].ID != "c" {
 		t.Fatalf("merge = %+v %v", got.Blocks, err)
 	}
-	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "new", Content: map[string]any{"a": 1}}}}, m); err == nil {
+	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "new", Content: map[string]any{"a": 1}}}}, m, false); err == nil {
 		t.Fatal("a new block without a type was accepted")
 	}
 }
@@ -770,14 +770,14 @@ func TestMergePageResultValidation(t *testing.T) {
 		"too many":    {SetCookies: make([]sdk.SetCookie, maxSetCookies+1)},
 		"too blocks":  {Blocks: make([]sdk.Block, maxPageBlocks+1)},
 	} {
-		if _, err := mergePageResult(cur, res, m); err == nil {
+		if _, err := mergePageResult(cur, res, m, false); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
 	got, err := mergePageResult(cur, sdk.PageContext{
 		Blocks: []sdk.Block{{ID: "a"}, {ID: "b"}, {ID: "c", Hidden: true}}, Hide: []string{"b"},
 		SetCookies: []sdk.SetCookie{{Name: "c", Value: "ok", MaxAge: 60}},
-	}, m)
+	}, m, false)
 	if err != nil || len(got.Blocks) != 1 || got.Blocks[0].ID != "a" || len(got.SetCookies) != 1 || got.SetCookies[0].Name != "hmp_p_c" {
 		t.Fatalf("merge = %+v %v", got, err)
 	}
@@ -958,16 +958,16 @@ func TestMergePageResultRefusesAnotherPluginsSectionType(t *testing.T) {
 	t.Cleanup(func() { render.RemovePlugin("granted-one"); render.RemovePlugin("mine") })
 	m := sdk.Manifest{Name: "mine", SDK: "^0.9"}
 	cur := sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "promo_x", Content: map[string]any{"a": 1}}}}
-	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "new", Type: "promo_x", Content: map[string]any{"a": 1}}}}, m); err == nil {
+	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "new", Type: "promo_x", Content: map[string]any{"a": 1}}}}, m, false); err == nil {
 		t.Error("a new block of another plugin's section type was accepted")
 	}
-	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "mine_x", Content: map[string]any{"a": 1}}, {ID: "h", Type: "hero", Content: map[string]any{"a": 1}}}}, m); err != nil {
+	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "mine_x", Content: map[string]any{"a": 1}}, {ID: "h", Type: "hero", Content: map[string]any{"a": 1}}}}, m, false); err != nil {
 		t.Errorf("its own and core types: %v", err)
 	}
-	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "promo_x", Content: map[string]any{"a": 1}}}}, m); err != nil {
+	if _, err := mergePageResult(cur, sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "promo_x", Content: map[string]any{"a": 1}}}}, m, false); err != nil {
 		t.Errorf("a block the page already had: %v", err)
 	}
-	if _, err := mergePageResult(sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "hero"}}}, sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "promo_x", Content: map[string]any{"a": 1}}}}, m); err == nil {
+	if _, err := mergePageResult(sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "hero"}}}, sdk.PageContext{Blocks: []sdk.Block{{ID: "kept", Type: "promo_x", Content: map[string]any{"a": 1}}}}, m, false); err == nil {
 		t.Error("retyping a block to another plugin's type was accepted")
 	}
 }
