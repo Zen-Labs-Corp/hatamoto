@@ -491,6 +491,18 @@ A private media folder keeps its files out of what `/media` serves. A private me
 | A bundle part is at most 4 GiB and the site serves 2 bundle streams at once; a plugin mints at most 60 bundles a minute. Each mint is audit-logged without the token or the file names | `internal/server`, `internal/pluginhost` | `private_media_bundle_test.go` |
 | A link stays valid until it expires (at most 1 day), even after the grant is revoked or the folder is made public again; rotating the server secret revokes every link | `internal/pmlink` | `pmlink_test.go` |
 
+### Visitor identity for plugins
+
+A plugin that holds `access.read` learns the visitor's membership level and tier slugs. Identity goes further: with `access.identity` (a warning permission) and an access provider whose manifest sets `shares_identity`, `access.visitor` also returns a subject and the verified email of the signed-in visitor. Both sides opt in: the provider by its manifest, the owner by the grant.
+
+| Guarantee | Where | Check |
+|---|---|---|
+| The function answers only on the calling plugin's own public route and in its own `render.page` call; any other context, including another plugin's request or hook, is `phase_denied` (the plugin's own hooks that run synchronously from that route or call inherit the scope) | `internal/pluginhost` | `TestAccessVisitorPhaseDenied` |
+| The provider sees only its own declared cookies, is called with a 1 s cap, and any failure or doubtful answer reads as public | `internal/pluginhost` | `TestAccessVisitorFailsToPublic`, `TestSanitizeVisitor` |
+| The subject is an HMAC over the provider, the calling plugin and the provider's subject, under a key derived from the server secret in its own domain (`plugin-client/access-subject`): two plugins see different subjects, and without a server secret no plugin gets a subject or an email | `internal/pluginkey`, `internal/pluginhost` | `TestAccessSubject`, `TestAccessVisitorIdentity` |
+| A response that depended on the visitor is `private, no-cache, no-store` with `Vary: Cookie` and never enters the page cache | `internal/pluginhost`, `internal/server` | `TestAccessVisitorRouteIsPrivate`, `TestAccessVisitorPagePrivate` |
+| An update that newly asks for `access.identity` needs the owner's confirmation. The grant is audit-logged when it is given; single calls are not | `internal/packages` | `TestContractConfirmAccessIdentity` |
+
 ### Review policy for human edits
 
 A wrapper module can register the review stages of a human edit. The core never publishes an edit on a doubtful answer.

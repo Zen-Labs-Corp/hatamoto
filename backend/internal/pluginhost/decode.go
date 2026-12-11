@@ -32,7 +32,9 @@ var (
 	// request.redirect: a few declared cookies, one redirect, no nesting.
 	redirectShape = shape{maxElems: 16, maxTokens: 2_000, maxDepth: 4}
 	// access.check: a few declared cookies and a verdict.
-	accessShape  = shape{maxElems: 16, maxTokens: 2_000, maxDepth: 4}
+	accessShape = shape{maxElems: 16, maxTokens: 2_000, maxDepth: 4}
+	// access.visitor: a few declared cookies, a level, tiers and an identity.
+	visitorShape = shape{maxElems: 64, maxTokens: 2_000, maxDepth: 4}
 	defaultShape = shape{maxElems: 10_000, maxTokens: 200_000, maxDepth: 32}
 )
 
@@ -50,6 +52,8 @@ func shapeOf(v any) shape {
 		return redirectShape
 	case sdk.AccessCheckValue:
 		return accessShape
+	case sdk.AccessVisitorValue:
+		return visitorShape
 	}
 	return defaultShape
 }

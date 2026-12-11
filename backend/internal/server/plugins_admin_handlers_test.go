@@ -37,6 +37,28 @@ func TestListPlugins_ListsRedirectPaths(t *testing.T) {
 	}
 }
 
+func TestListPlugins_ListsSharesIdentity(t *testing.T) {
+	s := &Server{pluginStatusFn: func() []pluginhost.Status {
+		return []pluginhost.Status{
+			{Name: "pager", Loaded: true, Manifest: sdk.Manifest{Name: "pager", AccessProvider: true, SharesIdentity: true}},
+			{Name: "plain", Loaded: true, Manifest: sdk.Manifest{Name: "plain"}},
+		}
+	}}
+	rec := httptest.NewRecorder()
+	s.handleListPlugins(rec, httptest.NewRequest(http.MethodGet, "/plugins", nil))
+
+	testutil.RequireEqual(t, http.StatusOK, rec.Code)
+	var body struct {
+		Plugins []map[string]jsontext.Value `json:"plugins"`
+	}
+	testutil.RequireNoError(t, jsonx.Unmarshal(rec.Body.Bytes(), &body))
+	testutil.RequireLen(t, body.Plugins, 2)
+	testutil.JSONEqual(t, `true`, string(body.Plugins[0]["shares_identity"]))
+	if _, ok := body.Plugins[1]["shares_identity"]; ok {
+		t.Error("a plugin that shares no identity lists the field")
+	}
+}
+
 func TestListPlugins_ListsTemplatesRefused(t *testing.T) {
 	// The render plugin registry is process-wide: the name is unique to this test.
 	testutil.Error(t, render.RegisterPluginSection("acme-json", "Bad", "x"))

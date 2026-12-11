@@ -49,6 +49,7 @@ A manifest that uses most fields:
 | `routes` | no | HTTP routes, at most 64. |
 | `cron` | no | Scheduled calls, at most 16. |
 | `redirect_paths` | no | Exact public paths the `request.redirect` filter is called for, at most 16 (SDK 0.22; declare `^0.22`, see [The sdk range](#the-sdk-range)). Paths are matched decoded: declare `/café`, not `/caf%C3%A9` (a `%` is refused). |
+| `shares_identity` | no | Boolean, only with `access_provider` (SDK 0.32; declare `^0.32`). Lets plugins that hold `access.identity` get a per-plugin subject and the visitor's verified email through `access.visitor`. |
 | `page_paths` | no | Exact public paths the `render.page` filter is called for and that stay uncached, at most 16 (SDK 0.24; optional range bump, see [The sdk range](#the-sdk-range)). No trailing slash (except `/`); the request path is matched after the trailing slash is dropped. Otherwise the rules of `redirect_paths`; core paths are refused. Request paths, not pages: a locale-prefixed or alternate URL of the same content is not covered and is page-cached. |
 | `page_query` | no | Query keys `render.page` reads, at most 16 (SDK 0.27; declare `^0.27`). Keys are `[A-Za-z0-9_-]`, 1 to 64 bytes. The host passes the first value of each declared key; a value over 256 bytes is dropped. |
 | `page_path_prefixes` | no | Path prefixes `render.page` is called for and that stay uncached, at most 8 (SDK 0.27; declare `^0.27`). Each starts and ends with `/`; `/` and core paths are refused. `/item/` matches `/item/<x>`, not `/item`. A plugin declaring only prefixes is not called on other pages; a 404 under a prefix renders afresh and does not call the plugin. |
@@ -78,6 +79,8 @@ A plugin that sends `status` on `changeset.entity.upsert` declares `^0.28.1`: a 
 
 A plugin that asks for `comments.identity` declares `^0.29`: an older host refuses the unknown permission. A plugin that asks for `data.seal` declares `^0.30` for the same reason.
 
+A plugin that asks for `access.read` or `access.identity`, or sets `shares_identity`, declares `^0.32`: an older host refuses the unknown permission or field.
+
 A plugin that uses `page_query`, `page_path_prefixes`, `entity_schema` or `entity_fields`, or asks for `client.key`, `entities.write.own` or `comments.moderate`, declares `^0.27`: an older host ignores the fields and refuses the permissions.
 
 A plugin that uses `redirect_paths`, the `request.redirect` filter or its `limits.hook_timeouts_ms` key must declare `^0.22`, so that an older host refuses it instead of silently dropping the redirects.
@@ -96,14 +99,16 @@ builder.data  builder.island  site.scripts
 entities.filter
 client.key  entities.write.own  comments.moderate  comments.identity
 data.seal
+access.read  access.identity
 ```
 
-Four of them are warning permissions (SDK 0.27, and `comments.identity` from SDK 0.29; declare `^0.27` or `^0.29`):
+Five of them are warning permissions (SDK 0.27, `comments.identity` from SDK 0.29 and `access.identity` from SDK 0.32; declare `^0.27`, `^0.29` or `^0.32`):
 
 - `client.key`: pseudonymous keys for each visitor's address and network.
 - `entities.write.own`: creates, edits and deletes entries of the one content type in `entity_schema`, published at once.
 - `comments.moderate`: marks comments on that content type dead or restores them and sets their order.
 - `comments.identity` (SDK 0.29, declare `^0.29`): signs visitors in as commenters with accounts the plugin manages, with no email. Needs `comments.read` and `entity_schema`.
+- `access.identity` (SDK 0.32, declare `^0.32`): gives the plugin a per-plugin id and the verified email of the signed-in visitor, when the site's access provider sets `shares_identity`. Calling `access.visitor` also needs `access.read`.
 
 The manifest only lists what the plugin asks for. The owner decides what it gets, and a plugin always loads even with nothing granted.
 

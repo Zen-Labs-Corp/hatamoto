@@ -47,6 +47,11 @@ var texts = map[string]Text{
 		Help:  "Sends expiring links to files in your private media folders, to anyone it chooses, and sees those files in the media library. Logged in the audit log.",
 		Short: "Share private media files by link.", Warn: true,
 	},
+	sdk.PermAccessRead: {Help: "See the visitor's membership level"},
+	sdk.PermAccessIdentity: {
+		Help:  "Know who the signed-in visitor is: an id and their verified email. Works only if your access provider shares it.",
+		Short: "Know who the signed-in visitor is.", Warn: true,
+	},
 	sdk.PermSettings:  {Help: "Store its own settings"},
 	sdk.PermLog:       {Help: "Write to the server log"},
 	sdk.PermMailSend:  {Help: "Send email"},

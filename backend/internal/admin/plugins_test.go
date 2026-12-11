@@ -328,6 +328,23 @@ func TestPluginPermissionsNoRedirectCardWithoutPaths(t *testing.T) {
 	}
 }
 
+func TestPluginPermissionsIdentityCard(t *testing.T) {
+	t.Parallel()
+
+	g, fp := newPluginRig(t)
+	body := g.do("GET", "/admin/plugins/hello/permissions", "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "identity-card") || strings.Contains(body, "Shares visitor identity") {
+		t.Errorf("the card shows for a plugin that shares no identity:\n%s", body)
+	}
+	fp.list[0].SharesIdentity = true
+	body = g.do("GET", "/admin/plugins/hello/permissions", "owner-token", nil, nil).Body.String()
+	for _, want := range []string{`id="identity-card"`, "Shares visitor identity with other plugins: yes"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
 func TestPluginGrant(t *testing.T) {
 	t.Parallel()
 

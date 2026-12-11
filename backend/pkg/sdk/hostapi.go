@@ -38,7 +38,7 @@ const (
 	ErrUnavailable      = "unavailable" // the backing service is not configured or reachable
 	ErrInternal         = "internal"
 	ErrUnknownFunction  = "unknown_function"
-	ErrPhaseDenied      = "phase_denied" // the function is not available in this run phase, or outside a run
+	ErrPhaseDenied      = "phase_denied" // the function is not available in this run phase, outside a run, or outside the context it allows (access.visitor: the plugin's own public route or render.page)
 	ErrNotOwned         = "not_owned"    // the object belongs to the owner or another source; a run may not change it
 )
 

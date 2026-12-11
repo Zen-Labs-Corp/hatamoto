@@ -95,7 +95,7 @@ func TestCommenterSessionRefusedOnAdminMount(t *testing.T) {
 	s := newSessionRig(t, false, true, sdk.HTTPResponse{})
 	res := sdk.HTTPResponse{Status: 303, CommenterSession: &sdk.CommenterSession{Account: "u1"}}
 	rec := httptest.NewRecorder()
-	s.reg.writeRouteResponse(rec, httptest.NewRequest("POST", "/api/v1/p/capa/in", nil), res, sdk.Manifest{Name: "capa"}, false)
+	s.reg.writeRouteResponse(rec, httptest.NewRequest("POST", "/api/v1/p/capa/in", nil), res, sdk.Manifest{Name: "capa"}, false, false)
 	if rec.Code != http.StatusBadGateway || len(s.calls) != 0 {
 		t.Errorf("code %d, calls %d", rec.Code, len(s.calls))
 	}

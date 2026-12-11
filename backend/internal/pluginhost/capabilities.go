@@ -45,6 +45,9 @@ type Config struct {
 	// CommenterKey derives the plugin's pseudonymous key for a commenter
 	// (pluginkey.Deriver.Commenter); nil means no commenter keys are handed out.
 	CommenterKey func(plugin string, commenter uuid.UUID) string
+	// VisitorSubject derives the per-plugin access.visitor subject; nil (no
+	// server secret) means no plugin gets a subject or email.
+	VisitorSubject func(provider, plugin, subject string) string
 	// CommenterSession applies a plugin's commenter_session on a public route
 	// response; the server sets it and it is read at call time. Nil makes such
 	// responses fail with 503.
@@ -72,6 +75,8 @@ func (r *Runtime) Configure(c Config) {
 	r.caps = capabilities{grants: c.Grants, cron: c.Scheduler, db: c.Services.DB, keys: c.ClientKeys, commenterKey: c.CommenterKey}
 	r.caps.api = NewAPI(c.Services, c.Grants, r.manifest, r.log)
 	r.caps.api.provider = r.AccessProvider
+	r.caps.api.visitor = r.askVisitor
+	r.caps.api.visitorSubject = c.VisitorSubject
 	r.host.SetHostCall(r.caps.api.Call)
 	r.caps.admin = NewRouteRegistry(r.host.Call, false, r.log)
 	r.caps.public = NewRouteRegistry(r.host.Call, true, r.log)

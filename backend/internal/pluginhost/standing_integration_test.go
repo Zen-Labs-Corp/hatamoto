@@ -215,6 +215,7 @@ func TestCronTickWithoutGate(t *testing.T) {
 // list is the committed contract; a new entry needs a deliberate edit here.
 func TestNoRunStartHostFunction(t *testing.T) {
 	want := []string{
+		"access.visitor",
 		"buffer.get",
 		"buffer.list",
 		"buffer.put",

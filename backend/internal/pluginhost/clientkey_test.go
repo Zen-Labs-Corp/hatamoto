@@ -131,7 +131,7 @@ func TestClientKeyRouteNotSharedCacheable(t *testing.T) {
 	for name, keyed := range map[string]bool{"keyed": true, "plain": false} {
 		rec := httptest.NewRecorder()
 		res := sdk.HTTPResponse{Body: "x", Headers: map[string]string{"Cache-Control": "public, s-maxage=600"}}
-		g.writeRouteResponse(rec, httptest.NewRequest("GET", "/x", nil), res, sdk.Manifest{Name: "capa"}, keyed)
+		g.writeRouteResponse(rec, httptest.NewRequest("GET", "/x", nil), res, sdk.Manifest{Name: "capa"}, keyed, false)
 		got := rec.Header().Get("Cache-Control")
 		if keyed && got != "no-store" || !keyed && got != "public, s-maxage=600" {
 			t.Errorf("%s: Cache-Control = %q", name, got)

@@ -227,7 +227,19 @@ func (g *RouteRegistry) Serve(w http.ResponseWriter, r *http.Request, plugin, re
 		req.BodyB64 = base64.StdEncoding.EncodeToString(body)
 	}
 	in, _ := jsonx.MarshalPinned(req)
-	out, err := g.call(r.Context(), plugin, routeExport, in)
+	ctx := r.Context()
+	var scope *visitorScope
+	if g.public {
+		// access.visitor answers only here: the plugin's own public route.
+		ctx, scope = withVisitorScope(ctx, plugin, func(name string) (string, bool) {
+			c, err := r.Cookie(name)
+			if err != nil {
+				return "", false
+			}
+			return c.Value, true
+		})
+	}
+	out, err := g.call(ctx, plugin, routeExport, in)
 	if err != nil {
 		status := http.StatusBadGateway
 		if errors.Is(err, wasmhost.ErrCircuitOpen) || errors.Is(err, wasmhost.ErrSaturated) || errors.Is(err, wasmhost.ErrNotLoaded) {
@@ -246,10 +258,10 @@ func (g *RouteRegistry) Serve(w http.ResponseWriter, r *http.Request, plugin, re
 	// A response built from a visitor key (client.key or commenter_key) is per
 	// visitor even when the key came from this request alone.
 	keyed := g.public && (req.CommenterKey != "" || g.keyed != nil && g.keyed(plugin))
-	g.writeRouteResponse(w, r, res, pr.m, keyed)
+	g.writeRouteResponse(w, r, res, pr.m, keyed, scope.Used())
 }
 
-func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Request, res sdk.HTTPResponse, m sdk.Manifest, keyed bool) {
+func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Request, res sdk.HTTPResponse, m sdk.Manifest, keyed, visitor bool) {
 	status := res.Status
 	if status == 0 {
 		status = http.StatusOK
@@ -314,6 +326,14 @@ func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Reques
 			h.Set("Cache-Control", "private, "+h.Get("Cache-Control"))
 		}
 		if g.public && len(m.Cookies) > 0 {
+			h.Add("Vary", "Cookie")
+		}
+	}
+	if visitor {
+		// The answer depended on the visitor's cookies: whatever the plugin
+		// sent, no shared cache may keep it.
+		h.Set("Cache-Control", "private, no-cache, no-store")
+		if !slices.Contains(h.Values("Vary"), "Cookie") {
 			h.Add("Vary", "Cookie")
 		}
 	}

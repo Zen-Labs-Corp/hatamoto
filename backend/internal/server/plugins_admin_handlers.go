@@ -52,6 +52,9 @@ type pluginView struct {
 	// RedirectPaths are the exact public paths it may answer with a redirect
 	// (request.redirect).
 	RedirectPaths []string `json:"redirect_paths,omitempty"`
+	// SharesIdentity: an access provider that shares the visitor's identity with
+	// other plugins (manifest shares_identity).
+	SharesIdentity bool `json:"shares_identity,omitzero"`
 	// RequestHeaders are the extra request headers its routes receive.
 	RequestHeaders []string `json:"request_headers,omitempty"`
 	// omitzero: a declared empty "csp":{} is still listed, as before.
@@ -96,7 +99,7 @@ func (s *Server) pluginViews() []pluginView {
 			Name: st.Name, Loaded: st.Loaded, Error: st.Error, Hooks: st.Hooks,
 			Version: m.Version, SDK: m.SDK, Description: m.Description, AllowedHosts: m.AllowedHosts,
 			Permissions: m.Asked(), Cron: m.Cron,
-			Cookies: m.Cookies, RedirectPaths: m.RedirectPaths, RequestHeaders: m.RequestHeaders, CSP: m.CSP, Funcs: m.Funcs, DataError: st.DataError, TempFileLimitOff: st.TempFileLimitOff,
+			Cookies: m.Cookies, SharesIdentity: m.SharesIdentity && m.AccessProvider, RedirectPaths: m.RedirectPaths, RequestHeaders: m.RequestHeaders, CSP: m.CSP, Funcs: m.Funcs, DataError: st.DataError, TempFileLimitOff: st.TempFileLimitOff,
 			TemplatesRefused: render.PluginTemplatesRefused(st.Name),
 			TemplatesPaused:  pausedViews(render.PluginTemplatesPaused(st.Name)),
 		}

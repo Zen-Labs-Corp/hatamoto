@@ -23,7 +23,7 @@ func answerRedirect(public bool, m sdk.Manifest, status int, loc string) (*httpt
 	g := NewRouteRegistry(nil, public, slog.New(slog.NewTextHandler(&buf, nil)))
 	rec := httptest.NewRecorder()
 	res := sdk.HTTPResponse{Status: status, Headers: map[string]string{"Location": loc}}
-	g.writeRouteResponse(rec, httptest.NewRequest("GET", "/x", nil), res, m, false)
+	g.writeRouteResponse(rec, httptest.NewRequest("GET", "/x", nil), res, m, false, false)
 	return rec, buf.String()
 }
 
@@ -41,7 +41,7 @@ func TestRedirectHostsForcesNoStore(t *testing.T) {
 	sent := map[string]string{"Location": "https://checkout.example.com/pay", "Cache-Control": "public, s-maxage=600"}
 	g := NewRouteRegistry(nil, true, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
 	rec := httptest.NewRecorder()
-	g.writeRouteResponse(rec, httptest.NewRequest("GET", "/x", nil), sdk.HTTPResponse{Status: 302, Headers: sent}, payerManifest, false)
+	g.writeRouteResponse(rec, httptest.NewRequest("GET", "/x", nil), sdk.HTTPResponse{Status: 302, Headers: sent}, payerManifest, false, false)
 	if rec.Code != 302 || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("got %d Cache-Control=%q", rec.Code, rec.Header().Get("Cache-Control"))
 	}

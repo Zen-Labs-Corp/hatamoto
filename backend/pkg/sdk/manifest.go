@@ -185,6 +185,11 @@ type Manifest struct {
 	// on an older host that never calls access.check.
 	AccessProvider bool `json:"access_provider,omitempty"`
 
+	// SharesIdentity (SDK 0.32) is valid only with AccessProvider: the provider
+	// gives other plugins holding access.identity a per-plugin subject and the
+	// visitor's verified email through access.visitor. Declare ^0.32.
+	SharesIdentity bool `json:"shares_identity,omitempty"`
+
 	// Funcs are template functions: the theme calls plugin_<name>_<func>
 	// and the host calls the plugin's `func_<func>` export with JSON args.
 	Funcs []string `json:"funcs,omitempty"`
@@ -691,6 +696,9 @@ func (m Manifest) Validate() error {
 		return err
 	}
 	if err := m.validateRedirectHosts(); err != nil {
+		return err
+	}
+	if err := m.validateAccessVisitor(); err != nil {
 		return err
 	}
 	return nil

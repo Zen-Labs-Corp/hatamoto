@@ -78,6 +78,12 @@ func (r *Runtime) hookFilter(m sdk.Manifest, hook, export string) func(context.C
 		if !m.FullPageBlocks() {
 			in.Blocks = slimBlocks(pc.Blocks)
 		}
+		// access.visitor answers here, for this plugin only. The chain value
+		// holds the request's hmp_* cookies; the plugin's copy does not.
+		ctx, _ = withVisitorScope(ctx, m.Name, func(name string) (string, bool) {
+			v, ok := pc.Cookies[name]
+			return v, ok
+		})
 		out, err := generic(ctx, in)
 		if err != nil {
 			return v, err
