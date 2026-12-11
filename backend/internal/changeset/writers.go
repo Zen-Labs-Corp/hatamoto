@@ -229,6 +229,53 @@ func (w EntityWriter) Apply(ctx context.Context, tx Tx, origin string, it Item, 
 	return w.applyOp(ctx, tx, op, id)
 }
 
+// reasonInvalid is the Conflict reason of a suggested edit whose values break
+// the entry's schema once merged.
+const reasonInvalid = "invalid"
+
+// ApplySuggestion applies a suggested edit to target: the payload's attribute
+// keys over the entry's current attributes. Nothing else changes: the name,
+// slug, status and parent stay, the origin stays (an empty TxOp.Origin keeps
+// the stored one), and there is no base token, so the current entry wins. A
+// merged document the schema refuses is a conflict; the savepoint of
+// ApplyChangesetTx keeps the publish transaction usable.
+func (w EntityWriter) ApplySuggestion(ctx context.Context, tx Tx, it Item, target string) (Outcome, error) {
+	var p suggestPayload
+	if err := decodePayload(it.Payload, &p); err != nil {
+		return Outcome{}, err
+	}
+	id, err := parseTarget(target)
+	if err != nil || id == nil {
+		return Outcome{}, fmt.Errorf("%w: a suggested edit names its entry", ErrInvalidItem)
+	}
+	var cur []byte
+	err = tx.QueryRow(ctx, `SELECT attributes FROM hatamoto_entities WHERE id = $1 FOR UPDATE`, *id).Scan(&cur)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Outcome{Conflict: true, Detail: reasonGone}, nil
+	}
+	if err != nil {
+		return Outcome{}, fmt.Errorf("failed to read the entry: %w", err)
+	}
+	merged := map[string]jsontext.Value{}
+	if len(cur) > 0 {
+		if err := jsonx.Unmarshal(cur, &merged, jsonx.StoredLoose); err != nil {
+			return Outcome{}, fmt.Errorf("failed to read the entry attributes: %w", err)
+		}
+	}
+	for k, v := range p.Attributes {
+		merged[k] = v
+	}
+	attrs, err := jsonx.Marshal(merged)
+	if err != nil {
+		return Outcome{}, err
+	}
+	out, err := w.applyOp(ctx, tx, entity.TxOp{ID: id, Attributes: attrs}, id)
+	if errors.Is(err, entity.ErrValidationFailed) {
+		return Outcome{Conflict: true, Detail: reasonInvalid}, nil
+	}
+	return out, err
+}
+
 // applyOp applies op and maps the entity errors to conflicts.
 func (w EntityWriter) applyOp(ctx context.Context, tx Tx, op entity.TxOp, id *uuid.UUID) (Outcome, error) {
 	res, err := w.Svc.ApplyChangesetTx(ctx, tx, op)

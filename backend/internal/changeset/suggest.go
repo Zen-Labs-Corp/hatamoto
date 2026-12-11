@@ -172,3 +172,56 @@ func (e *Engine) SuggestionStates(ctx context.Context, plugin string, ids []stri
 	}
 	return out, rows.Err()
 }
+
+// publishSuggestion applies an accepted suggested edit: the suggested keys
+// over the entry as it is now, and nothing else, with the origin left as it
+// was. The entry may have changed hands or gone since the item was staged;
+// the item is then skipped. It never goes through the ordinary writer path,
+// which would stamp the plugin's origin on the entry.
+func (e *Engine) publishSuggestion(ctx context.Context, tx pgx.Tx, cs changesetRow, it StoredItem, res *Result) error {
+	w, ok := e.Writers[KindEntity].(EntityWriter)
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrNoWriter, KindEntity)
+	}
+	target := it.TargetID
+	skip := func(result, reason string) error {
+		res.Skipped++
+		res.Conflicts = append(res.Conflicts, ConflictItem{Seq: it.Seq, Kind: it.Kind, TargetID: target, Reason: reason})
+		return recordResult(ctx, tx, it.ID, result, reason, target, nil, "")
+	}
+	switch err := checkSuggestion(ctx, tx, cs.Plugin, it.Item); {
+	case errors.Is(err, entity.ErrEntityNotFound):
+		return skip(ResultSkippedOther, reasonGone)
+	case errors.Is(err, ErrNotOwned), errors.Is(err, ErrInvalidItem):
+		return skip(ResultSkippedOther, ReasonNotOwned)
+	case err != nil:
+		return err
+	}
+	beforeTok, err := liveToken(ctx, tx, KindEntity, target)
+	if err != nil {
+		return err
+	}
+	out, err := w.ApplySuggestion(ctx, tx, it.Item, target)
+	if err != nil {
+		return err
+	}
+	if out.Conflict {
+		return skip(ResultSkippedConflict, out.Detail)
+	}
+	if err := recordResult(ctx, tx, it.ID, ResultApplied, "", out.TargetID, out.Before, beforeTok); err != nil {
+		return err
+	}
+	if e.AuditTx != nil {
+		var p suggestPayload
+		if err := jsonx.Unmarshal(it.Payload, &p); err != nil {
+			return err
+		}
+		if err := e.AuditTx(ctx, tx, "entity.suggestion_accept", out.TargetID,
+			map[string]any{"changeset": cs.ID, "plugin": cs.Plugin, "fields": p.Fields}); err != nil {
+			return fmt.Errorf("audit: %w", err)
+		}
+	}
+	res.Applied++
+	res.Items = append(res.Items, AppliedItem{Kind: it.Kind, TargetID: out.TargetID, Before: out.Before, PathMoved: out.PathMoved})
+	return nil
+}

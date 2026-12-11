@@ -36,6 +36,8 @@ const (
 	ReasonMenuLink    RiskReason = "menu_link"
 	ReasonUnparseable RiskReason = "unparseable"
 	ReasonAltText     RiskReason = "alt_text"
+	// ReasonSuggestedEdit marks a plugin's suggested edit to an entry it does not own: the owner always decides.
+	ReasonSuggestedEdit RiskReason = "suggested_edit"
 )
 
 // Live is what the engine knows of the object an item updates. A nil *Live
@@ -71,6 +73,9 @@ func ClassifyProposal(kind string) Risk { return RiskCritical }
 // is high risk.
 func Classify(it Item, live *Live, env Env) Verdict {
 	high := func(r RiskReason) Verdict { return Verdict{Risk: RiskHigh, Reason: r} }
+	if it.Suggested {
+		return high(ReasonSuggestedEdit)
+	}
 	if it.Op == OpDelete {
 		return high(ReasonDelete)
 	}

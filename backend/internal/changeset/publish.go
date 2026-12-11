@@ -184,6 +184,9 @@ func publishAuditDetail(res Result, mode publishMode, dropped int) map[string]an
 }
 
 func (e *Engine) publishItem(ctx context.Context, tx pgx.Tx, cs changesetRow, it StoredItem, res *Result, undos *[]func(context.Context)) error {
+	if it.Suggested {
+		return e.publishSuggestion(ctx, tx, cs, it, res)
+	}
 	w, ok := e.Writers[it.Kind]
 	if !ok {
 		return fmt.Errorf("%w: %q", ErrNoWriter, it.Kind)
