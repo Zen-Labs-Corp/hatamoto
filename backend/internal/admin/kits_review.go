@@ -107,9 +107,9 @@ type kitReviewAge struct {
 }
 
 // kitAgeStep reads the kit's age confirmation request from the plan.
-// age-confirm: wire Accepts.AgeConfirm + ApplyOptions.EnableAgeConfirm
-// (after merge this returns pl.AgeConfirm.Requested and pl.AgeConfirm.AlreadyOn).
-var kitAgeStep = func(*kit.Plan) (requested, alreadyOn bool) { return false, false }
+func kitAgeStep(pl *kit.Plan) (requested, alreadyOn bool) {
+	return pl.AgeConfirm.Requested, pl.AgeConfirm.AlreadyOn
+}
 
 // kitTicks are the owner's switches: from the form after a refused post, or the defaults of a fresh GET.
 type kitTicks struct {
@@ -400,13 +400,10 @@ func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, sc
 		a.renderKitReview(w, r, http.StatusUnprocessableEntity, scr, pl, t, csetNoAddressMsg)
 		return nil, false
 	}
-	// age-confirm: wire Accepts.AgeConfirm + ApplyOptions.EnableAgeConfirm
-	// Accepts gets AgeConfirm: t.AgeConfirm and opts gets
-	// EnableAgeConfirm: func(context.Context) error { return a.enableAgeConfirm(r, name) };
-	// the kit.apply audit map gains "age_confirm": acc.AgeConfirm && pl.AgeConfirm.Requested && !pl.AgeConfirm.AlreadyOn.
-	acc := kit.Accepts{Comments: t.Comments, Policy: t.Policy, ActivateTheme: t.ActivateTheme, Homepage: t.Homepage, Extra: t.Extra, Forms: t.Forms}
+	acc := kit.Accepts{Comments: t.Comments, Policy: t.Policy, ActivateTheme: t.ActivateTheme, Homepage: t.Homepage, Extra: t.Extra, Forms: t.Forms, AgeConfirm: t.AgeConfirm}
 	opts := kit.ApplyOptions{
-		EnableComments: func(context.Context) error { _, err := a.enableComments(r); return err },
+		EnableComments:   func(context.Context) error { _, err := a.enableComments(r); return err },
+		EnableAgeConfirm: func(context.Context) error { return a.enableAgeConfirm(r, name) },
 		PolicyOn: func(_ context.Context, ch kit.PolicyChange) {
 			a.audit(r, "comments.policy", ch.SchemaID, map[string]any{"type": ch.Slug, "old": false, "new": true, "changed": []string{"policy"}, "via": "kit:" + name})
 		},
@@ -432,7 +429,7 @@ func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, sc
 		return nil, false
 	}
 	if res.Recorded || res.Total() > 0 || res.Filled > 0 { // a second apply that changed nothing leaves no record
-		a.audit(r, "kit.apply", "kit:"+name, map[string]any{"version": pl.Kit.Version, "created": res.Total(), "filled": res.Filled, "kept": len(res.Kept), "skipped": len(res.Skipped), "comments": acc.Comments && pl.Comments.Requested && !pl.Comments.AlreadyOn})
+		a.audit(r, "kit.apply", "kit:"+name, map[string]any{"version": pl.Kit.Version, "created": res.Total(), "filled": res.Filled, "kept": len(res.Kept), "skipped": len(res.Skipped), "comments": acc.Comments && pl.Comments.Requested && !pl.Comments.AlreadyOn, "age_confirm": acc.AgeConfirm && pl.AgeConfirm.Requested && !pl.AgeConfirm.AlreadyOn})
 	}
 	a.invalidate(r.Context())
 	return res, true

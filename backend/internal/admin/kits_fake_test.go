@@ -55,6 +55,11 @@ func (f *fakeKits) Apply(ctx context.Context, pl *kit.Plan, a kit.Accepts, o kit
 			return nil, err
 		}
 	}
+	if a.AgeConfirm && pl.AgeConfirm.Requested && !pl.AgeConfirm.AlreadyOn && o.EnableAgeConfirm != nil {
+		if err := o.EnableAgeConfirm(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if f.applyErr != nil {
 		return nil, f.applyErr
 	}

@@ -416,11 +416,8 @@ func TestKitApplyRefusalReRendersFormTicks(t *testing.T) {
 }
 
 func TestKitReviewAgeConfirmTickIsNeverPreTicked(t *testing.T) {
-	old := kitAgeStep
-	kitAgeStep = func(*kit.Plan) (bool, bool) { return true, false }
-	defer func() { kitAgeStep = old }()
-
 	f := kitsFixture()
+	f.plan.AgeConfirm = kit.AgeConfirmStep{Requested: true}
 	f.plan.Fresh = true // even a fresh site starts it unticked
 	p := newKitsRig(t, f)
 	body := p.do("GET", kitsReviewPath, "owner-token", nil, nil).Body.String()
@@ -439,15 +436,12 @@ func TestKitReviewAgeConfirmTickIsNeverPreTicked(t *testing.T) {
 }
 
 func TestKitReviewAgeConfirmAlreadyOnAndNotRequested(t *testing.T) {
-	old := kitAgeStep
-	defer func() { kitAgeStep = old }()
-
-	kitAgeStep = func(*kit.Plan) (bool, bool) { return true, true }
-	body := newKitsRig(t, kitsFixture()).do("GET", kitsReviewPath, "owner-token", nil, nil).Body.String()
+	on := kitsFixture()
+	on.plan.AgeConfirm = kit.AgeConfirmStep{Requested: true, AlreadyOn: true}
+	body := newKitsRig(t, on).do("GET", kitsReviewPath, "owner-token", nil, nil).Body.String()
 	if !strings.Contains(body, "Age confirmation is already on.") || strings.Contains(body, `id="kit-age-confirm"`) {
 		t.Error("an already-on site must show the note and no switch")
 	}
-	kitAgeStep = func(*kit.Plan) (bool, bool) { return false, false }
 	body = newKitsRig(t, kitsFixture()).do("GET", kitsReviewPath, "owner-token", nil, nil).Body.String()
 	if strings.Contains(body, "kit-age") {
 		t.Error("a kit that does not ask shows an age card")
@@ -490,5 +484,41 @@ func TestEnableAgeConfirmKeepsSettingsAuditsAndClearsCache(t *testing.T) {
 	}
 	if len(s.events) != 1 || s.events[0].Action != "age_confirm.settings" || s.events[0].Detail["via"] != "kit:starter" {
 		t.Errorf("audit = %+v", s.events)
+	}
+}
+
+func TestKitApplyAgeConfirmTickGatesTheSwitch(t *testing.T) {
+	for name, c := range map[string]struct {
+		post url.Values
+		want bool
+	}{"ticked": {url.Values{"age_confirm": {"1"}}, true}, "unticked": {url.Values{}, false}} {
+		f := kitsFixture()
+		f.plan.AgeConfirm = kit.AgeConfirmStep{Requested: true}
+		f.result = &kit.Result{Created: map[string]int{}, Recorded: true}
+		p := newKitsRig(t, f)
+		site := newFakeSite("Example")
+		p.a.deps.Site = site
+		c.post.Set("plan", f.plan.Fingerprint())
+		if rec := p.do("POST", kitsReviewPath, "owner-token", c.post, nil); rec.Code != 303 {
+			t.Fatalf("%s: POST = %d", name, rec.Code)
+		}
+		if len(f.applies) != 1 || f.applies[0].A.AgeConfirm != c.want {
+			t.Fatalf("%s: applies = %+v", name, f.applies)
+		}
+		if got := storedAge(site).On; got != c.want {
+			t.Errorf("%s: gate on = %v, want %v", name, got, c.want)
+		}
+		var actions []string
+		var applyDetail map[string]any
+		for _, e := range p.events {
+			actions = append(actions, e.Action)
+			if e.Action == "kit.apply" {
+				applyDetail = e.Detail
+			}
+		}
+		audited := slices.Contains(actions, "age_confirm.settings")
+		if audited != c.want || applyDetail["age_confirm"] != c.want {
+			t.Errorf("%s: audit actions %v, kit.apply age_confirm = %v", name, actions, applyDetail["age_confirm"])
+		}
 	}
 }
