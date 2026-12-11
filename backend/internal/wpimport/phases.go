@@ -494,15 +494,29 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 // are chosen once for all menus so a mobile menu never takes the header.
 func (r *Runner) importMenus(ctx context.Context) error {
 	places := menuLocations(r.dump.Menus)
+	chosen := map[string]bool{}
+	for _, p := range places {
+		if p.Location != "" {
+			chosen[p.Location] = true
+		}
+	}
 	var rep MenuResult
 	for i, m := range r.dump.Menus {
-		removed, err := r.importMenu(ctx, m, places[i].Location)
+		removed, n, held, err := r.importMenu(ctx, m, places[i].Location)
 		if err != nil {
 			r.res.Errors = append(r.res.Errors, ItemError{Kind: "menu", ID: m.ID, Title: m.Name, Err: err.Error()})
 			continue
 		}
 		r.res.Menus++
-		rep.Menus = append(rep.Menus, MenuPlacement{Name: m.Name, Location: places[i].Location, Why: places[i].Why, LayoutRemoved: removed})
+		p := MenuPlacement{Name: m.Name, Location: places[i].Location, From: places[i].From, Why: places[i].Why, LayoutRemoved: removed, Items: n}
+		// A menu left unplaced this run can still hold a location from an
+		// earlier import (the location is first-wins); say so, unless another
+		// menu of this run took it.
+		if p.Location == "" && held != "" && !chosen[held] {
+			p.Location, p.Held, p.Why = held, true, ""
+		}
+		p.Mega, p.MegaUnread = menuMega(m.Items)
+		rep.Menus = append(rep.Menus, p)
 	}
 	r.res.MenuReport = nil
 	if len(rep.Menus) > 0 {
@@ -511,10 +525,10 @@ func (r *Runner) importMenus(ctx context.Context) error {
 	return nil
 }
 
-func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) ([]string, error) {
+func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []string, n int, held string, err error) {
 	id, ok, err := r.st.Lookup(ctx, KindMenu, m.ID)
 	if err != nil {
-		return nil, err
+		return nil, 0, "", err
 	}
 	if !ok {
 		slug := strings.Trim(cptSlugRe.ReplaceAllString(strings.ToLower(m.Slug), "-"), "-")
@@ -528,16 +542,16 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) ([]string, 
 			}
 		}
 		if err != nil {
-			return nil, err
+			return nil, 0, "", err
 		}
 		id = mm.ID
 		if err := r.st.Put(ctx, r.run.ID, KindMenu, m.ID, id, ""); err != nil {
-			return nil, err
+			return nil, 0, "", err
 		}
 	}
 	items, removed, err := r.menuItems(ctx, m)
 	if err != nil {
-		return nil, err
+		return nil, 0, "", err
 	}
 	name := m.Name
 	fields := &menu.UpdateMenuInput{Name: &name, TakeLocation: true}
@@ -546,8 +560,14 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) ([]string, 
 	}
 	// A location is taken from its previous holder (which keeps its items,
 	// unassigned), so there is nothing to retry without it.
-	_, err = r.d.Menus.ReplaceMenu(ctx, id, fields, items)
-	return removed, err
+	mm, err := r.d.Menus.ReplaceMenu(ctx, id, fields, items)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	if loc == "" && mm != nil && mm.Location != nil {
+		held = *mm.Location
+	}
+	return removed, len(items), held, nil
 }
 
 // menuItems converts the WordPress items, each parent before its children.

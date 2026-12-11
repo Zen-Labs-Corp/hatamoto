@@ -408,7 +408,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 			mi := MenuItem{ID: id, Title: html.UnescapeString(f["title"]), URL: w.meta["_menu_item_url"], Type: w.meta["_menu_item_type"],
 				Object: w.meta["_menu_item_object"], ObjectID: w.meta["_menu_item_object_id"], NewTab: w.meta["_menu_item_target"] == "_blank"}
-			mi.Layout = quadMenuLayout(w.meta["_menu_item_quadmenu"])
+			mi.Layout, mi.Mega, mi.MegaUnread = megaMenuItem(w.meta)
 			if p := w.meta["_menu_item_menu_item_parent"]; p != "" && p != "0" {
 				mi.ParentID = p
 			}

@@ -229,6 +229,17 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		KeptDrafts: []wpimport.KeptDraft{{Path: "/old-services", Target: "/services", EntityID: uuid.MustParse("00000000-0000-4000-8000-0000000000d1")}},
 		Probe:      &wpimport.ProbeResult{Checked: 61, Added: 3, Unreachable: 2}}
 	redirDone.Result = &redirRes
+	// A run whose Menus card shows the headline, the table and a mega-menu note.
+	menusDone := *f.runs[ids["done"]]
+	menusDone.ID = uuid.MustParse("00000000-0000-4000-8000-00000000000d")
+	menusRes := *menusDone.Result
+	menusRes.Menus = 3
+	menusRes.MenuReport = &wpimport.MenuResult{Menus: []wpimport.MenuPlacement{
+		{Name: "Main", Location: "header", From: "top-menu", Items: 12},
+		{Name: "Footer", Location: "footer", From: "footer", Items: 6},
+		{Name: "Mega", Items: 30, Mega: []string{"Max Mega Menu"}, LayoutRemoved: []string{"Columns", "Row"}},
+	}}
+	menusDone.Result = &menusRes
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -245,6 +256,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"report-interrupted", "/admin/settings/import/wordpress/" + ids["interrupted"].String()},
 		{"report-acf", "/admin/settings/import/wordpress/" + acfDone.ID.String()},
 		{"report-redirects", "/admin/settings/import/wordpress/" + redirDone.ID.String()},
+		{"report-menus", "/admin/settings/import/wordpress/" + menusDone.ID.String()},
 	}
 	for _, p := range pages {
 		if p.name == "report-existing" {
@@ -256,6 +268,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		if p.name == "report-redirects" {
 			f.runs[redirDone.ID] = &redirDone
 		}
+		if p.name == "report-menus" {
+			f.runs[menusDone.ID] = &menusDone
+		}
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
 		if rec.Code != 200 {
 			t.Fatalf("%s: %d %s", p.name, rec.Code, rec.Body.String())
@@ -264,6 +279,23 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		compareGolden(t, "pages/import-"+p.name+".html", body)
 		if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 			t.Errorf("%s a11y: %s", p.name, strings.Join(issues, "; "))
+		}
+		if p.name == "report-menus" {
+			start := strings.Index(body, `id="import-extra-0"`)
+			if start < 0 {
+				t.Fatalf("no Menus card in the report: %.300s", body)
+			}
+			card := body[start:]
+			first := strings.Index(card, "<p")
+			if first < 0 || !strings.HasPrefix(card[first:], "<p>3 menus imported, 2 placed in a theme location.</p>") {
+				t.Errorf("the Menus card does not open with its summary: %.200s", card)
+			}
+			if !strings.Contains(card[strings.Index(card, "</table>"):], `<p class="hm-muted">Mega: 2 mega-menu layout items removed (Columns, Row); their links moved up</p>`) {
+				t.Errorf("the layout-removed note is not shown after the table: %.600s", card)
+			}
+			if !strings.Contains(card, `<p class="hm-muted">This run: `) {
+				t.Errorf("a run whose only card has a table lost the run headline: %.400s", card)
+			}
 		}
 	}
 }

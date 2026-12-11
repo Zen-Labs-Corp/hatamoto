@@ -720,26 +720,26 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 	}
 	for _, m := range menus {
 		menu := Menu{ID: strconv.Itoa(m.ID), Name: html.UnescapeString(m.Name), Slug: m.Slug}
-		if len(m.Locs) > 0 {
-			menu.Location = m.Locs[0]
-		}
+		menu.Locations = m.Locs
 		err := s.c.Paged(ctx, "/wp/v2/menu-items", url.Values{"menus": {strconv.Itoa(m.ID)}, "orderby": {"menu_order"}, "order": {"asc"}}, s.opts.MaxCollection, func(raw jsontext.Value) error {
 			var it struct {
-				ID       int      `json:"id"`
-				Title    rendered `json:"title"`
-				URL      string   `json:"url"`
-				Parent   int      `json:"parent"`
-				Order    int      `json:"menu_order"`
-				Type     string   `json:"type"`
-				Object   string   `json:"object"`
-				ObjectID int      `json:"object_id"`
-				Target   string   `json:"target"`
+				ID       int            `json:"id"`
+				Title    rendered       `json:"title"`
+				URL      string         `json:"url"`
+				Parent   int            `json:"parent"`
+				Order    int            `json:"menu_order"`
+				Type     string         `json:"type"`
+				Object   string         `json:"object"`
+				ObjectID int            `json:"object_id"`
+				Target   string         `json:"target"`
+				Meta     jsontext.Value `json:"meta"`
 			}
 			if err := jsonx.Unmarshal(raw, &it, remoteOpts); err != nil {
 				return err
 			}
 			mi := MenuItem{ID: strconv.Itoa(it.ID), Title: html.UnescapeString(it.Title.Rendered), URL: it.URL, Type: it.Type, Object: it.Object,
 				ObjectID: strconv.Itoa(it.ObjectID), NewTab: it.Target == "_blank", Order: it.Order}
+			mi.Layout, mi.Mega, mi.MegaUnread = megaMenuItem(menuItemMeta(it.Meta))
 			if it.Parent != 0 {
 				mi.ParentID = strconv.Itoa(it.Parent)
 			}
@@ -752,6 +752,63 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 		}
 		d.Menus = append(d.Menus, menu)
 	}
+}
+
+// menuItemMeta returns the mega-menu plugin meta a REST menu item exposes, in the
+// serialised form the item readers take. WordPress shows only meta a plugin
+// registered with show_in_rest, and serves it as a JSON value: an object for a
+// stored array. So an unregistered item sends [] or no key (no claim), and a
+// registered setting arrives as an object of scalars, which is re-serialised
+// here. A string is passed through as it is; anything else (a list, nested
+// values) is ignored, so no claim is made for a shape this does not know.
+func menuItemMeta(raw jsontext.Value) map[string]string {
+	var all map[string]jsontext.Value
+	if len(raw) == 0 || raw[0] != '{' || jsonx.Unmarshal(raw, &all, remoteOpts) != nil {
+		return nil
+	}
+	out := map[string]string{}
+	for _, k := range []string{metaMMM, metaUberA, metaUberB, metaUberT, metaQuad} {
+		r, ok := all[k]
+		if !ok {
+			continue
+		}
+		var v string
+		if jsonx.Unmarshal(r, &v, remoteOpts) == nil {
+			out[k] = v
+		} else if v, ok := serialiseScalarObject(r); ok {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// serialiseScalarObject turns a JSON object of strings, numbers and booleans into
+// a serialised PHP array of strings; ok is false for any other value.
+func serialiseScalarObject(raw jsontext.Value) (string, bool) {
+	var obj map[string]jsontext.Value
+	if len(raw) == 0 || raw[0] != '{' || jsonx.Unmarshal(raw, &obj, remoteOpts) != nil {
+		return "", false
+	}
+	keys := make([]string, 0, len(obj))
+	for k := range obj {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var sb strings.Builder
+	sb.WriteString("a:" + strconv.Itoa(len(keys)) + ":{")
+	for _, k := range keys {
+		var val any
+		if jsonx.Unmarshal(obj[k], &val, remoteOpts) != nil {
+			return "", false
+		}
+		text, ok := phpScalar(val)
+		if !ok {
+			return "", false
+		}
+		sb.WriteString("s:" + strconv.Itoa(len(k)) + ":\"" + k + "\";s:" + strconv.Itoa(len(text)) + ":\"" + text + "\";")
+	}
+	sb.WriteString("}")
+	return sb.String(), true
 }
 
 // sitemapURLs lists the URLs of the old site's sitemap (an SEO plugin's, the

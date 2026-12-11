@@ -70,7 +70,7 @@ func TestImportMenu_TakesLocationFromPreviousHolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	dump := &Dump{Site: Site{URL: "https://" + host}, Menus: []Menu{{ID: "7", Name: "Primary", Slug: "wpm-primary", Location: "primary",
+	dump := &Dump{Site: Site{URL: "https://" + host}, Menus: []Menu{{ID: "7", Name: "Primary", Slug: "wpm-primary", Locations: []string{"primary"},
 		Items: []MenuItem{{ID: "1", Title: "Home", URL: "/", Type: "custom"}}}}}
 	r, err := NewRunner(d, NewStore(pool, "https://"+host), dump, Options{})
 	if err != nil {
@@ -213,15 +213,104 @@ func TestImportMenus_MainBeatsMobileAndLayoutItemsGo(t *testing.T) {
 			for _, p := range rep.Menus {
 				switch p.Name {
 				case "Main Menu":
-					if p.Location != "header" || !reflect.DeepEqual(p.LayoutRemoved, []string{"Column", "Image"}) {
+					if p.Location != "header" || p.Items != 1 || !reflect.DeepEqual(p.LayoutRemoved, []string{"Column", "Image"}) {
 						t.Errorf("main placement = %+v", p)
 					}
 				case "Mobile main menu":
-					if p.Location != "" || p.Why != "mobile menu" {
+					if p.Location != "" || p.Why != "mobile menu" || p.Items != 1 {
 						t.Errorf("mobile placement = %+v", p)
 					}
 				}
 			}
 		})
+	}
+}
+
+// A menu this run leaves unplaced that still holds a location from an earlier
+// import is reported as holding it; when another menu of the run takes that
+// location it is reported as having none.
+func TestImportMenus_ReportsLocationHeldFromEarlierImport(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	db, err := database.New(ctx, config.DatabaseConfig{URL: dsn, MaxConnections: 4, MinConnections: 1, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	d := NewDeps(db, DepsConfig{MediaDir: t.TempDir()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	t.Cleanup(d.Close)
+	pool := db.Pool()
+
+	// A shared test database may hold a real Footer menu: park it and put it back.
+	var parked []string
+	rows, err := pool.Query(ctx, `SELECT id::text FROM hatamoto_menus WHERE location = 'footer'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		parked = append(parked, id)
+	}
+	rows.Close()
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_menus SET location = NULL WHERE location = 'footer'`); err != nil {
+		t.Fatal(err)
+	}
+	const host = "wpm3.example.test"
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM hatamoto_menus WHERE slug IN ('wpm-held-a', 'wpm-held-b')`)
+		_, _ = pool.Exec(ctx, `DELETE FROM hatamoto_import_map WHERE source = $1`, SourceName+":https://"+host)
+	}
+	t.Cleanup(func() {
+		cleanup()
+		for _, id := range parked {
+			_, _ = pool.Exec(ctx, `UPDATE hatamoto_menus SET location = 'footer' WHERE id = $1::uuid AND NOT EXISTS (SELECT 1 FROM hatamoto_menus WHERE location = 'footer')`, id)
+		}
+	})
+	cleanup()
+
+	items := []MenuItem{{ID: "1", Title: "Home", URL: "/", Type: "custom"}}
+	run := func(menus ...Menu) map[string]MenuPlacement {
+		t.Helper()
+		dump := &Dump{Site: Site{URL: "https://" + host}, Menus: menus}
+		r, err := NewRunner(d, NewStore(pool, "https://"+host), dump, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.run, err = r.st.StartRun(ctx, RunRunning, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.importMenus(ctx); err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]MenuPlacement{}
+		for _, p := range r.res.MenuReport.Menus {
+			out[p.Name] = p
+		}
+		return out
+	}
+
+	// First import: the menu named Footer takes the footer.
+	if got := run(Menu{ID: "81", Name: "Footer", Slug: "wpm-held-a", Items: items})["Footer"]; got.Location != "footer" || got.Held {
+		t.Fatalf("first import: %+v", got)
+	}
+	// Re-import: the same menu is now named so it gets no location, nothing
+	// else wants the footer: it still holds it.
+	got := run(Menu{ID: "81", Name: "Spare", Slug: "wpm-held-a", Items: items})["Spare"]
+	if got.Location != "footer" || !got.Held || got.Why != "" {
+		t.Fatalf("held: %+v", got)
+	}
+	// Re-import with a second menu that takes the footer: the first reports none.
+	got2 := run(Menu{ID: "81", Name: "Spare", Slug: "wpm-held-a", Items: items}, Menu{ID: "82", Name: "Footer", Slug: "wpm-held-b", Items: items})
+	if p := got2["Spare"]; p.Location != "" || p.Held {
+		t.Fatalf("stolen: %+v", p)
+	}
+	if p := got2["Footer"]; p.Location != "footer" || p.Held {
+		t.Fatalf("taker: %+v", p)
 	}
 }
