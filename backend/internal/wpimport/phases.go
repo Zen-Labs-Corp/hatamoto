@@ -615,11 +615,16 @@ func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, []s
 }
 
 func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, bool) {
-	ri := menu.ReplaceItem{Label: it.Title, OpenInNewTab: it.NewTab}
+	// A menu item WordPress shows with its target's title has an empty title of
+	// its own (the usual case for pages and terms): the label is that title.
+	ri := menu.ReplaceItem{Label: strings.TrimSpace(it.Title), OpenInNewTab: it.NewTab}
 	if it.Type == "post_type" {
 		if info, ok := r.infos[it.ObjectID]; ok && info.ent != nil {
 			id := info.ent.ID
 			ri.LinkType, ri.EntityID = menu.LinkTypeEntity, &id
+			if ri.Label == "" {
+				ri.Label = info.ent.Name
+			}
 			return ri, true
 		}
 	}
@@ -628,6 +633,9 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 		if parts := strings.SplitN(it.ObjectID, ":", 2); len(parts) == 2 {
 			if id, ok := r.termIDs[it.ObjectID]; ok {
 				if t, err := r.d.Taxonomy.GetTerm(ctx, id); err == nil {
+					if ri.Label == "" {
+						ri.Label = t.Name
+					}
 					if taxonomy.FillPaths(ctx, r.d.TermRepo, t) == nil {
 						target = taxonomy.ArchivePrefix(t.Kind) + t.Path
 					}
