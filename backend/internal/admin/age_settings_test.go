@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -36,6 +37,9 @@ func TestAgeSettingsPageRendersDefaults(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
 	}
 	compareGolden(t, "pages/settings-age-confirm.html", normalizePage(body))
 }
