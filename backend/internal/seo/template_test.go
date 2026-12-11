@@ -43,6 +43,9 @@ func TestTitleWithSite(t *testing.T) {
 		{"Site", "Site", "Site"},
 		{"Exact", "", "Exact"},
 		{"Exact", "  ", "Exact"},
+		{"Site CMS: docs", "Site", "Site CMS: docs"},
+		{"Site: docs", "Site", "Site: docs"},
+		{"Sitemap guide", "Site", "Sitemap guide | Site"},
 	}
 	for _, tt := range tests {
 		if got := TitleWithSite(tt.title, tt.site, "|"); got != tt.want {

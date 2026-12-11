@@ -694,3 +694,14 @@ func TestOrgNodeType(t *testing.T) {
 		}
 	}
 }
+
+func TestSiteGraph_WebSiteAlternateName(t *testing.T) {
+	v := businessPage(nil)
+	if site := graphNodes(t, v)[1]; site["@type"] != "WebSite" || site["alternateName"] != nil {
+		t.Fatalf("without an alternate name the WebSite node has none: %v", site)
+	}
+	v.Site.Org.AlternateName = "Acme CMS"
+	if site := graphNodes(t, v)[1]; site["alternateName"] != "Acme CMS" {
+		t.Errorf("WebSite alternateName = %v, want Acme CMS", site["alternateName"])
+	}
+}

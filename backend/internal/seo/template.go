@@ -122,11 +122,20 @@ func HasSiteSuffix(title, site string) bool {
 	return false
 }
 
-// TitleWithSite appends " <sep> <site>" to a title. The site name alone, and a
-// title that already ends with it after a separator, are left as they are.
+// StartsWithSite reports whether title opens with the site name as a whole
+// word ("Acme CMS: docs", "Acme: docs"), so appending it again would repeat it.
+// "Acmeville" does not count.
+func StartsWithSite(title, site string) bool {
+	rest, ok := strings.CutPrefix(title, site)
+	return ok && rest != "" && strings.ContainsRune(" :,|-–—·", []rune(rest)[0])
+}
+
+// TitleWithSite appends " <sep> <site>" to a title. The site name alone, a
+// title that already ends with it after a separator, and a title that starts
+// with it are left as they are.
 func TitleWithSite(title, site, sep string) string {
 	site = strings.TrimSpace(site)
-	if site == "" || title == site || HasSiteSuffix(title, site) {
+	if site == "" || title == site || HasSiteSuffix(title, site) || StartsWithSite(title, site) {
 		return title
 	}
 	return title + " " + sep + " " + site

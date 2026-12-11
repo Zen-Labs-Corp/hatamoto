@@ -87,6 +87,7 @@
     {
       "@id": "https://example.test#website",
       "@type": "WebSite",
+      "alternateName": "Example",
       "inLanguage": "en-XX",
       "name": "Example Co",
       "potentialAction": {

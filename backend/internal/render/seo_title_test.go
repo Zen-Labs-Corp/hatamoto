@@ -11,6 +11,9 @@ func TestTitleWithSite(t *testing.T) {
 		{"Acme", "Acme", "Acme"},
 		{"About", "", "About"},
 		{"Welcome to Acme", "Acme", "Welcome to Acme | Acme"},
+		{"Acme CMS: open source", "Acme", "Acme CMS: open source"},
+		{"Acme: open source", "Acme", "Acme: open source"},
+		{"Acmeville guide", "Acme", "Acmeville guide | Acme"},
 	} {
 		if got := titleWithSite(c.title, c.site); got != c.want {
 			t.Errorf("titleWithSite(%q, %q) = %q, want %q", c.title, c.site, got, c.want)
