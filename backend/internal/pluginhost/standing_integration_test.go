@@ -338,6 +338,7 @@ func TestCronRunReadStoreOnlyForCron(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		_, _ = r.db.Pool().Exec(context.Background(), `DELETE FROM hatamoto_runs WHERE plugin = $1`, name)
+		_ = svc.DB.Drop(context.Background(), name)
 	})
 	latest := func() plugrun.Run {
 		t.Helper()
