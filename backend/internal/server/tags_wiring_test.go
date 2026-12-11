@@ -122,10 +122,12 @@ func TestTagsTagManagerSwitchesAndExtraHostsReachStrictPolicy(t *testing.T) {
 	}
 }
 
-func TestTagsViaGTMRowAddsHostsLoadsNothing(t *testing.T) {
+// Without Tag Manager on, a row Through Tag Manager adds nothing: there is
+// no container to load it.
+func TestTagsViaGTMRowWithoutTagManagerAddsNothing(t *testing.T) {
 	page, csp := tagsPage(t, docQuerier{tracking: ga4ViaGTM, privacy: `{}`})
-	if !strings.Contains(csp, "https://*.google-analytics.com") {
-		t.Errorf("CSP lacks the GA4 hosts: %s", csp)
+	if csp != renderCSPStrict {
+		t.Errorf("CSP changed without Tag Manager on: %s", csp)
 	}
 	for _, not := range []string{"hm-tags", "gtag/js"} {
 		if strings.Contains(page, not) {
@@ -147,17 +149,20 @@ func TestTagsViaGTMRowNotInScriptPayload(t *testing.T) {
 
 func TestTagsPackViaGTMHostsNoScript(t *testing.T) {
 	publishPack(t)
-	state := `{"vendors":{"acme-pack.acme":{"enabled":true,"via_gtm":true}}}`
+	state := `{"vendors":{"gtm":{"enabled":true,"id":"GTM-ABC123"},"acme-pack.acme":{"enabled":true,"via_gtm":true}}}`
 	page, csp := tagsPage(t, docQuerier{tracking: state, privacy: `{}`})
 	for _, want := range []string{"https://*.acme.example", "wss://*.acme.example"} {
 		if !strings.Contains(csp, want) {
 			t.Errorf("CSP lacks %s: %s", want, csp)
 		}
 	}
-	for _, not := range []string{"hm-tags", "<noscript>"} {
+	for _, not := range []string{"acme-pack", "acme.example/"} {
 		if strings.Contains(page, not) {
 			t.Errorf("page has %q for a pack row Through Tag Manager", not)
 		}
+	}
+	if body := tagsScriptBody(t, state); strings.Contains(body, "acme") {
+		t.Errorf("tags script loads a pack row Through Tag Manager: %.400s", body)
 	}
 }
 

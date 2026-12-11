@@ -213,7 +213,8 @@ func TestTagManagerSwitchesAddKeywords(t *testing.T) {
 
 func TestExtraHostsNormalizeValidateAndAllow(t *testing.T) {
 	t.Parallel()
-	s := Settings{ExtraHosts: []string{" HTTPS://Widget.Example.com/ ", "*.cdn.example.net", "widget.example.com", ""}}
+	s := Settings{ExtraHosts: []string{" HTTPS://Widget.Example.com/ ", "*.cdn.example.net", "widget.example.com", ""},
+		Vendors: map[string]VendorState{"gtm": {Enabled: true, ID: "GTM-ABC123"}}}
 	if got, want := s.Normalize().ExtraHosts, []string{"widget.example.com", "*.cdn.example.net"}; !slices.Equal(got, want) {
 		t.Fatalf("normalized = %v, want %v", got, want)
 	}
@@ -225,6 +226,10 @@ func TestExtraHostsNormalizeValidateAndAllow(t *testing.T) {
 		if !slices.Contains(h.Script, o) || !slices.Contains(h.Connect, o) {
 			t.Errorf("extra host %s not in script and connect: %+v", o, h)
 		}
+	}
+	off := Settings{ExtraHosts: s.ExtraHosts, Vendors: map[string]VendorState{"gtm": {ID: "GTM-ABC123"}}}
+	if h := off.Hosts(); slices.Contains(h.Script, "https://widget.example.com") {
+		t.Error("extra hosts reach the policy while Tag Manager is off")
 	}
 	for _, bad := range [][]string{{"*"}, {"*.com"}, {"example.com/path"}, {"'unsafe-inline'"}, {"http://example.com"}} {
 		errs := Settings{ExtraHosts: bad}.Validate()

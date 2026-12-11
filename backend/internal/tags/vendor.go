@@ -103,7 +103,7 @@ var Vendors = []Vendor{
 		// container, plus Preview mode: tagmanager.google.com and Google Fonts).
 		// A tag the container loads gets its hosts by turning its own row on
 		// Through Tag Manager, or from the extra hosts.
-		ID: "gtm", Summary: "Loads your Tag Manager container. Tags it loads from other hosts are blocked unless their row is on, Through Tag Manager.",
+		ID: "gtm", Summary: "Loads your Tag Manager container and allows the tags you tick that it runs.",
 		Label: "Google Tag Manager", IDLabel: "Container ID",
 		Pattern: lazyPattern(`^GTM-[A-Z0-9]{4,12}$`), Fold: true,
 		Category: "marketing", Boot: "gtm",

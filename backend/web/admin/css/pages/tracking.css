@@ -21,3 +21,5 @@
 .hm-tagform__hosts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .hm-tagform__hosts code { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .hm-tagform > p { margin: 0; }
+.hm-tagform__runs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); row-gap: var(--space-2); }
+.hm-tagform__runs > legend { grid-column: 1 / -1; }
