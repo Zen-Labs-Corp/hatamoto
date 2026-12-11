@@ -130,6 +130,10 @@ type ConfirmationRequired struct {
 	// (request.redirect) that the installed version did not; they count as
 	// widened access too.
 	NewRedirectPaths []string
+	// NewRedirectHosts are https hosts the update lets its public routes send
+	// visitors to (redirect_hosts) that the installed version did not; they
+	// count as widened access too.
+	NewRedirectHosts []string
 	// NewTagHosts are page-policy origins a tag pack update adds;
 	// TagCategoryChanged is set when one of its tags moved to another consent
 	// category. Both count as widened access too.
@@ -690,6 +694,7 @@ func (m *Manager) needsConfirmation(ctx context.Context, p *Package, prev Row, s
 		c.NewCSPHosts = newCSPHosts(prev.Manifest, p)
 		c.NewRequestHeaders = newRequestHeaders(prev.Manifest, p)
 		c.NewRedirectPaths = newRedirectPaths(prev.Manifest, p)
+		c.NewRedirectHosts = newRedirectHosts(prev.Manifest, p)
 		// Fail closed: if the installed package cannot be read, its tags cannot
 		// be compared, so the owner is asked.
 		prevPkg, _, loadErr := m.store.Load(ctx, KindPlugin, p.Name)
@@ -700,6 +705,7 @@ func (m *Manager) needsConfirmation(ctx context.Context, p *Package, prev Row, s
 		c.WidenedAccess = len(c.NewHosts) > 0 || c.NewFetchAny || c.NewIsland || c.NewScripts || c.NewEntitiesFilter || c.NewClientKey || c.NewEntityWrite || c.NewCommentsModerate || c.NewCommentsIdentity || c.EntitySchemaChanged || len(c.NewEntityFields) > 0 || len(c.NewCSPHosts) > 0 || len(c.NewRequestHeaders) > 0 || len(c.NewRedirectPaths) > 0 || len(c.NewTagHosts) > 0 || c.TagCategoryChanged || c.TagCompareFailed
 		c.WidenedAccess = c.WidenedAccess || c.NewFormsFilesLink
 		c.WidenedAccess = c.WidenedAccess || c.NewMediaPrivate
+		c.WidenedAccess = c.WidenedAccess || len(c.NewRedirectHosts) > 0
 	}
 	if !c.Downgrade && !c.SignerChange && !c.WidenedAccess && len(c.Missing) == 0 {
 		return nil, nil
@@ -796,6 +802,25 @@ func newRedirectPaths(installed jsontext.Value, p *Package) []string {
 	for _, path := range next.RedirectPaths {
 		if !slices.Contains(old.RedirectPaths, path) {
 			out = append(out, path)
+		}
+	}
+	return out
+}
+
+// newRedirectHosts lists the redirect_hosts the update declares that the
+// installed manifest did not. An undecodable installed manifest counts as
+// declaring none, so every host is new (fail closed).
+func newRedirectHosts(installed jsontext.Value, p *Package) []string {
+	var old sdk.Manifest
+	_ = decodeManifest(installed, &old)
+	next, err := p.PluginManifest()
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, h := range next.RedirectHosts {
+		if !slices.Contains(old.RedirectHosts, h) {
+			out = append(out, h)
 		}
 	}
 	return out
