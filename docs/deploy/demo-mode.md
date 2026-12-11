@@ -175,7 +175,7 @@ refused):
    refuses anything else, so keep `@ / ? #` out of the password. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
    `note:` on stderr for what it skipped. The hotel seed also reads `deploy/demo/hotel/pages.json` and uploads
    `deploy/demo/hotel/media/*.jpg`, so the source copy on the machine must include that folder and the seed
-   needs python3. The publisher seed reads `deploy/demo/publisher/site/` (`seed.json` and `site/media/`, 15 photos, each under 512 KB) and needs python3 and `psql` (the PostgreSQL client). The retail seed reads `deploy/demo/retail/content.json` and draws its images with `deploy/demo/retail/seed.py` the same way (21 images, each under 200 KB). The studio seed reads `deploy/demo/studio/content.json` and draws its images with `deploy/demo/studio/seed.py` the same way. `MEDIA_MAX_SIZE_MB` must be at least the largest image (each is under 200 KB; the example env sets 2). Stop the server.
+   needs python3. The publisher seed reads `deploy/demo/publisher/site/` (`seed.json` and `site/media/`, 15 photos, each under 512 KB) and needs python3 and `psql` (the PostgreSQL client). The retail seed reads `deploy/demo/retail/content.json` and draws its images with `deploy/demo/retail/seed.py` the same way (21 images, each under 200 KB). The studio seed reads `deploy/demo/studio/content.json` and draws its images with `deploy/demo/studio/seed.py` the same way. `MEDIA_MAX_SIZE_MB` must be at least the largest image (the publisher photos are each under 512 KB, the other images under 200 KB; the example env sets 2). Stop the server.
 6. Remove the temporary `pg_hba.conf` line and reload.
 7. Run the first reset by hand, then enable the timer and its drop-in, and the weekly rebuild timer
    (below).
@@ -238,8 +238,9 @@ calls `systemctl`. Bounding the capabilities (`CAP_CHOWN`, `CAP_DAC_OVERRIDE`, `
 the binary and `scripts/` and `deploy/` of the source tree.
 
 The publisher seed needs `psql` on the box, as `reset.sh` and `rebuild.sh` already do. It runs one transaction for the
-publication dates, menus, theme settings and the header button. A content change such as this one needs only `deploy/`
-and `scripts/` of `/opt/hatamoto-demo/src` refreshed from a commit that has it, and no new binary.
+publication dates, menus, theme settings and the header button. A change to a demo's seed content needs only `deploy/`
+and `scripts/` of `/opt/hatamoto-demo/src` refreshed from a commit that has it, and no new binary. That is the one
+exception to the rule below: for a binary upgrade, copy the `deploy/` and `scripts/` of the release that matches the binary.
 
 It needs the source tree at `/opt/hatamoto-demo/src` (the units run `deploy/demo/rebuild.sh` from there; copy
 `deploy/` and `scripts/` of the release that matches `/opt/hatamoto-demo/bin/hatamoto` at each upgrade), the
