@@ -1,5 +1,23 @@
 # Release notes
 
+## Next release: the theme form script keeps typed input when the fallback post fails
+
+- **What.** When the default theme's `hm.js` cannot post a form as JSON (a server error or no network) it falls back to the native form post. It now saves what the visitor typed in `sessionStorage` first, marked as a fallback draft, and refills the form only when they land back on the page with `?form_error=1`. On any other page (`?submitted=1`, or a later page that carries the same form) the saved values are dropped, not restored. The draft kept for the stale-cache reload is unchanged. File inputs are not kept.
+- **Compatibility.** Additive. The values stay in the visitor's browser tab only, and are removed as soon as the form reads them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the theme form script follows the success redirect
+
+- **What.** When a form has a success redirect URL (`settings.success_redirect_url`), the default theme's `hm.js` now goes there after a successful submit, as the form widget already did. It still dispatches `hm:conversion` first, once per submit. Only `http` and `https` targets are followed; any other value, or one that does not parse, keeps the inline thank-you message. Before, `hm.js` always showed the inline message, so sites that count leads by thank-you page views lost them.
+- **Compatibility.** A form with a success redirect URL now navigates away where it used to show a message; a site that set one and relied on the inline message should clear the setting. A form without one is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the theme form script ignores a double submit
+
+- **What.** The default theme's `hm.js` sends a form once. A double click or double tap on Send used to post twice, so the site owner got the enquiry twice and tag scripts saw two `hm:conversion` events. A second submit while the first is in flight is now ignored; a refused message (422) or a failed spam check lets the visitor send again.
+- **Compatibility.** Additive. A theme that ships its own copy of `hm.js` keeps its behaviour.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: entries can reference other entries in themes
 
 - **What.** Theme templates get `refs value` and `ref value`, which turn a stored reference (an entry id or a slug, one value or a list) into published entry cards, and `query` takes `ref` and `ref_to` to list the entries whose reference attribute holds a given entry id. Cards carry the entry `ID`, which is empty on scheduled items and on items from a plugin data source.

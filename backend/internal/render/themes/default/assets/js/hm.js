@@ -134,10 +134,11 @@
     };
   }
 
-  // Forms: submit as JSON to the public API and swap in a success message;
-  // on a server or network failure fall back to the native urlencoded POST
-  // (303 flow). A 422 (failed spam check, refused message) shows the server's
-  // message inline instead: a native re-post would only fail again.
+  // Forms: submit as JSON to the public API and swap in a success message (or
+  // follow the form's success redirect); on a server or network failure fall
+  // back to the native urlencoded POST (303 flow). A 422 (failed spam check,
+  // refused message) shows the server's message inline instead: a native
+  // re-post would only fail again.
   function collect(form) {
     var data = {};
     new FormData(form).forEach(function (value, key) {
@@ -180,6 +181,8 @@
   // kept or guarded, so the message is shown instead.
   var RELOAD_KEY = 'hm-form-reload-';
   var DRAFT_KEY = 'hm-form-draft-';
+  // Marks a draft saved before the native-post fallback.
+  var FALLBACK_KEY = 'hm-form-fallback-';
   function staleCachedPage(form, slug, body) {
     if (body.code !== 'captcha_required' || form.querySelector('[data-hm-captcha]')) return false;
     try {
@@ -191,12 +194,17 @@
     return true;
   }
 
-  // Puts back the values saved before a reload, then forgets them.
+  // Puts back the values saved before a reload or a native-post fallback, then
+  // forgets them. A fallback draft is restored only on ?form_error=1.
   function restoreDraft(form, slug) {
     var draft;
+    var sent = /[?&]submitted=1(&|$)/.test(location.search);
+    var failed = /[?&]form_error=1(&|$)/.test(location.search);
     try {
-      draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY + slug) || 'null');
+      var fallback = sessionStorage.getItem(FALLBACK_KEY + slug);
+      draft = sent || (fallback && !failed) ? null : JSON.parse(sessionStorage.getItem(DRAFT_KEY + slug) || 'null');
       sessionStorage.removeItem(DRAFT_KEY + slug);
+      sessionStorage.removeItem(FALLBACK_KEY + slug);
     } catch (e) { return; }
     if (!draft) return;
     // The saved hm_ts is still a valid signed token and keeps the time the visitor
@@ -219,14 +227,19 @@
   function enhanceForm(form, captcha) {
     restoreDraft(form, form.getAttribute('data-hm-form'));
     var hasFile = !!form.querySelector('input[type="file"]');
+    // Set while a post is in flight: a double click sends one enquiry.
+    var sending = false;
     form.addEventListener('submit', function (event) {
       if (!window.fetch) return;
       var honeypot = form.elements.hm_website;
       if (honeypot && honeypot.value) return; // let the server swallow bots
       event.preventDefault();
+      if (sending) return;
+      sending = true;
       var slug = form.getAttribute('data-hm-form');
       (captcha ? captcha.token() : Promise.resolve(true)).then(function (got) {
         if (got === false) {
+          sending = false;
           showError(form, CAPTCHA_RETRY);
           return null;
         }
@@ -249,6 +262,16 @@
               if (body && body.submission_id) {
                 document.dispatchEvent(new CustomEvent('hm:conversion', { detail: { id: body.submission_id, form: slug, value: null } }));
               }
+              // Follow a success redirect (http and https only, as the form widget does).
+              var target = body && body.redirect_url;
+              if (target) {
+                try {
+                  if (/^https?:$/.test(new URL(target, location.href).protocol)) {
+                    location.assign(target);
+                    return;
+                  }
+                } catch (e) { /* not a URL: keep the inline message */ }
+              }
               var ok = document.createElement('p');
               ok.className = 'hm-form__success';
               ok.setAttribute('role', 'status');
@@ -258,6 +281,7 @@
           }
           if (res.status === 422) {
             return res.json().catch(function () { return {}; }).then(function (body) {
+              sending = false;
               if (staleCachedPage(form, slug, body)) return;
               showError(form, body.error || 'Your message could not be accepted.');
               if (captcha) captcha.reset();
@@ -266,6 +290,11 @@
           throw new Error('submit failed: ' + res.status);
         })
         .catch(function () {
+          // Keep what was typed in case the native post fails too.
+          try {
+            sessionStorage.setItem(DRAFT_KEY + slug, JSON.stringify(collect(form)));
+            sessionStorage.setItem(FALLBACK_KEY + slug, '1');
+          } catch (e) { /* no storage */ }
           HTMLFormElement.prototype.submit.call(form);
         });
     });

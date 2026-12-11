@@ -141,3 +141,109 @@ func TestHmJSDispatchesConversionOnSuccess(t *testing.T) {
 		t.Error("the conversion event must sit after the honeypot early return")
 	}
 }
+
+// hmJS returns the served theme script.
+func hmJS(t *testing.T) string {
+	t.Helper()
+	e, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	e.AssetHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, AssetPrefix+"hm.js", nil))
+	return rec.Body.String()
+}
+
+// A second submit while the first post is in flight is ignored, so a double
+// click sends one enquiry and one hm:conversion event.
+func TestHmJSIgnoresSubmitWhileSending(t *testing.T) {
+	t.Parallel()
+	js := hmJS(t)
+	for _, want := range []string{"var sending = false;", "if (sending) return;", "sending = true;", "sending = false;"} {
+		if !strings.Contains(js, want) {
+			t.Errorf("hm.js lacks %q", want)
+		}
+	}
+	// The guard sits after preventDefault: a repeat must not fall through to a native post.
+	pd, g := strings.Index(js, "event.preventDefault();\n      if (sending) return;"), strings.Index(js, "sending = true;")
+	if pd < 0 || g < pd {
+		t.Error("the in-flight guard must follow event.preventDefault()")
+	}
+	// A refused message or a failed spam check lets the visitor send again.
+	if n := strings.Count(js, "sending = false;"); n < 3 {
+		t.Errorf("sending is released %d times, want at least 3 (initial, captcha failure, 422)", n)
+	}
+}
+
+// A form with settings.success_redirect_url answers {"redirect_url": ...}; the
+// script follows it (http and https only, like the form widget) after the
+// conversion event, and shows the inline message otherwise.
+func TestHmJSFollowsSuccessRedirect(t *testing.T) {
+	t.Parallel()
+	js := hmJS(t)
+	for _, want := range []string{"body.redirect_url", "new URL(target, location.href).protocol", "/^https?:$/", "location.assign(target)"} {
+		if !strings.Contains(js, want) {
+			t.Errorf("hm.js lacks %q", want)
+		}
+	}
+	ev, nav, msg := strings.Index(js, "'hm:conversion'"), strings.Index(js, "location.assign(target)"), strings.Index(js, "hm-form__success")
+	if ev < 0 || nav < ev {
+		t.Error("the redirect must follow the hm:conversion dispatch")
+	}
+	if msg < nav {
+		t.Error("the inline message must come after the redirect branch, as the fallback")
+	}
+	// A malformed redirect_url must not throw into the native-post fallback: that
+	// would send the enquiry a second time.
+	if !strings.Contains(js, "} catch (e) { /* not a URL: keep the inline message */ }") {
+		t.Error("an unparsable redirect_url must fall back to the inline message")
+	}
+}
+
+// Before the native-post fallback the typed values go to sessionStorage, so a
+// failed native post (server down) does not lose them: restoreDraft refills the
+// form on the page the no-JS handler sends the visitor back to (?form_error=1).
+// After a successful native post (?submitted=1) the draft is forgotten.
+func TestHmJSKeepsDraftBeforeNativeFallback(t *testing.T) {
+	t.Parallel()
+	js := hmJS(t)
+	for _, want := range []string{
+		"sessionStorage.setItem(DRAFT_KEY + slug, JSON.stringify(collect(form)))",
+		"HTMLFormElement.prototype.submit.call(form);",
+		"/[?&]submitted=1(&|$)/.test(location.search)",
+		"var FALLBACK_KEY = 'hm-form-fallback-';",
+		"sessionStorage.setItem(FALLBACK_KEY + slug, '1');",
+		"/[?&]form_error=1(&|$)/.test(location.search)",
+		"(fallback && !failed)",
+		"sessionStorage.removeItem(FALLBACK_KEY + slug);",
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("hm.js lacks %q", want)
+		}
+	}
+	// The draft is saved in the catch, right before the native post.
+	save := strings.LastIndex(js, "sessionStorage.setItem(DRAFT_KEY + slug, JSON.stringify(collect(form)))")
+	sub := strings.Index(js, "HTMLFormElement.prototype.submit.call(form);")
+	catch := -1
+	if save >= 0 {
+		catch = strings.LastIndex(js[:save], ".catch(function () {")
+	}
+	if catch < 0 || sub < save {
+		t.Error("the draft must be saved in the fallback catch, before the native submit")
+	}
+	// A successful no-JS submit forgets the draft instead of restoring it.
+	rd := strings.Index(js, "function restoreDraft(")
+	sm := strings.Index(js, "/[?&]submitted=1(&|$)/")
+	pr := strings.Index(js, "JSON.parse(sessionStorage.getItem(DRAFT_KEY + slug)")
+	if rd < 0 || sm < rd || pr < sm {
+		t.Error("restoreDraft must check ?submitted=1 before it reads the draft")
+	}
+	// A fallback draft is restored only on ?form_error=1; the reload draft
+	// (no marker, no query) must stay restorable as before.
+	if fb := strings.Index(js, "(fallback && !failed)"); fb < rd || fb > pr {
+		t.Error("restoreDraft must decide on the fallback marker before it reads the draft")
+	}
+	if strings.Contains(js[strings.Index(js, "function staleCachedPage("):rd], "FALLBACK_KEY") {
+		t.Error("staleCachedPage must not set the fallback marker")
+	}
+}

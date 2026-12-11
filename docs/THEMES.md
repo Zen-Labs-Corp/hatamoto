@@ -1702,7 +1702,8 @@ The default theme works with JavaScript off:
 
 `/theme/assets/hm.js` (~70 lines, no dependencies) upgrades this: it submits
 forms as JSON to `/api/v1/public/forms/{slug}/submit` and shows the success
-message in place, falling back to the native post on any failure; Escape closes
+message in place (or, when the form has a success redirect URL, goes there
+after the `hm:conversion` event), falling back to the native post on any failure; Escape closes
 the menu. A theme may replace or drop `hm.js`.
 
 Comments work the same way. The comment form posts with a plain `POST` and the
