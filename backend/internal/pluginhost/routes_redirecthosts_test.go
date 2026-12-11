@@ -37,6 +37,29 @@ func TestRedirectHostsAllowsDeclaredHost(t *testing.T) {
 	}
 }
 
+func TestRedirectHostsForcesNoStore(t *testing.T) {
+	sent := map[string]string{"Location": "https://checkout.example.com/pay", "Cache-Control": "public, s-maxage=600"}
+	g := NewRouteRegistry(nil, true, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
+	rec := httptest.NewRecorder()
+	g.writeRouteResponse(rec, httptest.NewRequest("GET", "/x", nil), sdk.HTTPResponse{Status: 302, Headers: sent}, payerManifest, false)
+	if rec.Code != 302 || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("got %d Cache-Control=%q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+}
+
+func TestRedirectHostsAllowsBareAndDelimiters(t *testing.T) {
+	for _, loc := range []string{
+		"https://checkout.example.com",
+		"https://checkout.example.com?s=1",
+		"https://checkout.example.com#top",
+	} {
+		rec, _ := answerRedirect(true, payerManifest, 303, loc)
+		if rec.Code != 303 || rec.Header().Get("Location") != loc {
+			t.Errorf("%q: got %d Location=%q", loc, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+}
+
 func TestRedirectHostsRefusesLookalikes(t *testing.T) {
 	for _, loc := range []string{
 		"https://other.example.com/",

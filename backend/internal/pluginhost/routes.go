@@ -296,6 +296,11 @@ func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Reques
 		writeJSONError(w, http.StatusBadGateway, "plugin error")
 		return
 	}
+	if loc := h.Get("Location"); loc != "" && !safeLocation(loc) {
+		// A declared external redirect is often per visitor (a checkout
+		// URL): whatever the plugin sent, no cache may keep it.
+		h.Set("Cache-Control", "no-store")
+	}
 	if len(res.SetCookies) > 0 {
 		h.Set("Cache-Control", "no-store") // a response that sets a cookie is never cached
 	}
