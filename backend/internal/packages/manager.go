@@ -117,6 +117,10 @@ type ConfirmationRequired struct {
 	// signed-in visitor's id and verified email through access.visitor); it
 	// counts as widened access too.
 	NewAccessIdentity bool
+	// NewSharesIdentity: an access provider's update newly sets shares_identity,
+	// so plugins already granted access.identity start receiving visitor ids
+	// and emails; it counts as widened access too.
+	NewSharesIdentity bool
 	// EntitySchemaChanged: the update writes (and moderates) another content
 	// type than the installed version (OldEntitySchema -> NewEntitySchema, both
 	// set); NewEntityFields are entity_fields keys the update adds on the same
@@ -695,6 +699,7 @@ func (m *Manager) needsConfirmation(ctx context.Context, p *Package, prev Row, s
 		c.NewFormsFilesLink = newlyAsks(prev.Manifest, p, sdk.PermFormsFilesLink)
 		c.NewMediaPrivate = newlyAsks(prev.Manifest, p, sdk.PermMediaPrivate)
 		c.NewAccessIdentity = newlyAsks(prev.Manifest, p, sdk.PermAccessIdentity)
+		c.NewSharesIdentity = newlySharesIdentity(prev.Manifest, p)
 		c.OldEntitySchema, c.NewEntitySchema, c.EntitySchemaChanged, c.NewEntityFields = entityWriteChange(prev.Manifest, p)
 		c.NewCSPHosts = newCSPHosts(prev.Manifest, p)
 		c.NewRequestHeaders = newRequestHeaders(prev.Manifest, p)
@@ -712,6 +717,7 @@ func (m *Manager) needsConfirmation(ctx context.Context, p *Package, prev Row, s
 		c.WidenedAccess = c.WidenedAccess || c.NewMediaPrivate
 		c.WidenedAccess = c.WidenedAccess || len(c.NewRedirectHosts) > 0
 		c.WidenedAccess = c.WidenedAccess || c.NewAccessIdentity
+		c.WidenedAccess = c.WidenedAccess || c.NewSharesIdentity
 	}
 	if !c.Downgrade && !c.SignerChange && !c.WidenedAccess && len(c.Missing) == 0 {
 		return nil, nil
@@ -762,6 +768,15 @@ func newlyAsks(installed jsontext.Value, p *Package, perm sdk.Permission) bool {
 	_ = decodeManifest(installed, &old)
 	next, err := p.PluginManifest()
 	return err == nil && slices.Contains(next.Permissions, perm) && !slices.Contains(old.Permissions, perm)
+}
+
+// newlySharesIdentity reports whether the update is an access provider that
+// sets shares_identity where the installed manifest did not.
+func newlySharesIdentity(installed jsontext.Value, p *Package) bool {
+	var old sdk.Manifest
+	_ = decodeManifest(installed, &old)
+	next, err := p.PluginManifest()
+	return err == nil && next.AccessProvider && next.SharesIdentity && !old.SharesIdentity
 }
 
 // entityWriteChange compares entity_schema and entity_fields of the installed
