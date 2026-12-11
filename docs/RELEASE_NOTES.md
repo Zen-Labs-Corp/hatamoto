@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: email presets for common sending services
+
+- **What.** **Settings > Email** (and the first-run email step) lists twelve more providers next to Custom, Amazon SES and Gmail: Brevo, Elastic Email, Mailgun (US and EU), MailerSend, Mailjet, Postmark, SendGrid, SendLayer, SMTP.com, SMTP2GO and SparkPost (US and EU). Each fills in its SMTP host and starts at port 587 with STARTTLS, like the Gmail preset. These services already worked through **Custom**; the presets save looking up the host. The Email guide lists what each one expects as the user name and password.
+- **Compatibility.** Additive. Saved settings are unchanged. Fixed-host presets now come from one table (`mailsettings.FixedPresets`); Gmail keeps its value `gmail` and host.
+- **Migration.** None (the provider is a text column validated in Go). **Rollback floor:** unchanged. An older binary keeps sending through the saved host; its form shows the provider as **Custom** with that host filled in.
+
 ## Next release: the theme stylesheet bundle is minified
 
 - **What.** `/theme/assets/theme.<hash>.css` is served without comments and without the whitespace that carries no meaning, which takes about a fifth off the default theme's bundle (the "Minify CSS" audit). Rules, strings and `url()` targets are unchanged. Additional CSS (`custom.<hash>.css`) is served as the owner wrote it.

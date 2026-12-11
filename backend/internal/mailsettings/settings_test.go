@@ -63,6 +63,8 @@ func TestValidate(t *testing.T) {
 	ses.Provider, ses.SESRegion, ses.Host = ProviderSES, "eu-west-1", SESHost("eu-west-1")
 	gmail := valid()
 	gmail.Provider, gmail.Host = ProviderGmail, GmailHost
+	mailjet := valid()
+	mailjet.Provider, mailjet.Host = ProviderMailjet, MailjetHost
 	local := valid()
 	local.Host, local.Security, local.Port = "localhost", email.SecurityNone, 1025
 
@@ -76,6 +78,7 @@ func TestValidate(t *testing.T) {
 		{"custom", valid(), ""},
 		{"ses", ses, ""},
 		{"gmail", gmail, ""},
+		{"mailjet", mailjet, ""},
 		{"none on localhost", local, ""},
 		{"none on 127.0.0.2 with credentials", mut(func(s *Settings) { s.Host, s.Security = "127.0.0.2", email.SecurityNone }), "security none"},
 		{"none on LOCALHOST with credentials", mut(func(s *Settings) { s.Host, s.Security = "LOCALHOST", email.SecurityNone }), "security none"},
@@ -89,10 +92,12 @@ func TestValidate(t *testing.T) {
 		{"none on public IP without credentials", mut(func(s *Settings) { s.Host, s.Security, s.Username = "203.0.113.5", email.SecurityNone, "" }), "private network"},
 		{"none on ::1", mut(func(s *Settings) { s.Host, s.Security = "::1", email.SecurityNone }), ""},
 		{"no credentials", mut(func(s *Settings) { s.Username = "" }), ""},
-		{"unknown provider", mut(func(s *Settings) { s.Provider = "postmark" }), "provider"},
+		{"unknown provider", mut(func(s *Settings) { s.Provider = "postmark-eu" }), "provider"},
 		{"unknown region", mut(func(s *Settings) { s.Provider, s.SESRegion = ProviderSES, "mars-1" }), "region"},
 		{"ses host mismatch", mut(func(s *Settings) { s.Provider, s.SESRegion = ProviderSES, "eu-west-1" }), "region"},
 		{"gmail host mismatch", mut(func(s *Settings) { s.Provider = ProviderGmail }), "Gmail"},
+		{"mailjet host mismatch", mut(func(s *Settings) { s.Provider = ProviderMailjet }), "Mailjet"},
+		{"sparkpost eu host mismatch", mut(func(s *Settings) { s.Provider, s.Host = ProviderSparkPostEU, "smtp.sparkpostmail.com" }), "SparkPost (EU)"},
 		{"empty host", mut(func(s *Settings) { s.Host = "" }), "host"},
 		{"bad host", mut(func(s *Settings) { s.Host = "a b" }), "host"},
 		{"port zero", mut(func(s *Settings) { s.Port = 0 }), "port"},
@@ -260,6 +265,39 @@ func TestIsLoopbackHost(t *testing.T) {
 	} {
 		if got := IsLoopbackHost(host); got != want {
 			t.Errorf("IsLoopbackHost(%q) = %v, want %v", host, got, want)
+		}
+	}
+}
+
+func TestFixedPresets(t *testing.T) {
+	seen := map[string]bool{}
+	for _, p := range FixedPresets {
+		if seen[p.Provider] {
+			t.Fatalf("provider %q listed twice", p.Provider)
+		}
+		seen[p.Provider] = true
+		if p.Provider == ProviderCustom || p.Provider == ProviderSES || p.Label == "" || p.Host == "" {
+			t.Fatalf("bad preset %+v", p)
+		}
+		if !contains(Providers, p.Provider) {
+			t.Fatalf("%q missing from Providers", p.Provider)
+		}
+		s := valid()
+		s.Provider, s.Host = p.Provider, p.Host
+		if err := s.Validate(); err != nil {
+			t.Fatalf("%s with its own host: %v", p.Provider, err)
+		}
+		s.Host = "smtp.example.com"
+		if err := s.Validate(); err == nil {
+			t.Fatalf("%s accepted another host", p.Provider)
+		}
+	}
+	if got, ok := FixedPreset(ProviderGmail); !ok || got.Host != GmailHost {
+		t.Fatalf("gmail preset = %+v, %v", got, ok)
+	}
+	for _, p := range []string{ProviderCustom, ProviderSES, "postmark-eu", ""} {
+		if _, ok := FixedPreset(p); ok {
+			t.Fatalf("FixedPreset(%q) = true", p)
 		}
 	}
 }
