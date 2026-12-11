@@ -45,7 +45,7 @@ A manifest that uses most fields:
 | `config` | no | A string map the guest reads with `guest.Config(key)` (`pdk.GetConfig`). Use it for fixed values; use `settings_schema` for values the owner edits. |
 | `permissions` | no | Capabilities the plugin asks for. Unknown or duplicated names are refused. |
 | `allowed_hosts` | no | Allowlist for `http.fetch` and `packages.inspect`. |
-| `redirect_hosts` | no | Hosts a public route may redirect to (SDK 0.32: declare `^0.32`). At most 4 exact `https` hosts, each also in `allowed_hosts`; public routes only, status `302`, `303` or `307`. An update that adds one needs owner confirmation. |
+| `redirect_hosts` | no | Hosts a public route may redirect to (SDK 0.32: declare `^0.32`). At most 4 exact `https` hosts (no IP address), each also in `allowed_hosts`; public routes only, status `302`, `303` or `307`. An update that adds one needs owner confirmation. |
 | `routes` | no | HTTP routes, at most 64. |
 | `cron` | no | Scheduled calls, at most 16. |
 | `redirect_paths` | no | Exact public paths the `request.redirect` filter is called for, at most 16 (SDK 0.22; declare `^0.22`, see [The sdk range](#the-sdk-range)). Paths are matched decoded: declare `/café`, not `/caf%C3%A9` (a `%` is refused). |

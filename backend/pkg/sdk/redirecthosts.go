@@ -35,7 +35,9 @@ func (m Manifest) validateRedirectHosts() error {
 // exactHost reports whether h is a lowercase LDH host name of at least two
 // labels (each 1..63 bytes, no leading or trailing '-'), at most 253 bytes.
 // That refuses wildcards, ports, schemes, paths, uppercase, non-ASCII and
-// trailing dots in one rule, and an IPv4 literal (all-digit last label).
+// trailing dots in one rule, and anything that ends in a number (WHATWG): an
+// all-digit last label or a 0x-prefixed hex one, which URL parsers read as an
+// IPv4 address.
 func exactHost(h string) bool {
 	if len(h) == 0 || len(h) > 253 {
 		return false
@@ -56,7 +58,12 @@ func exactHost(h string) bool {
 		labels++
 		start = i + 1
 	}
-	// An all-digit last label is an IPv4 literal (or a bad one), never a DNS name.
 	last := h[strings.LastIndexByte(h, '.')+1:]
-	return labels >= 2 && strings.Trim(last, "0123456789") != ""
+	if strings.Trim(last, "0123456789") == "" {
+		return false
+	}
+	if rest, ok := strings.CutPrefix(last, "0x"); ok && strings.Trim(rest, "0123456789abcdef") == "" {
+		return false // "0x" + hex digits (or bare "0x"): parsed as a number
+	}
+	return labels >= 2
 }

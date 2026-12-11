@@ -34,6 +34,8 @@ func TestRedirectHostsRefused(t *testing.T) {
 		{"uppercase", []string{"Checkout.example.com"}, []string{"Checkout.example.com"}},
 		{"trailing dot", []string{"checkout.example.com."}, []string{"checkout.example.com."}},
 		{"ipv4", []string{"192.0.2.1"}, []string{"192.0.2.1"}},
+		{"ipv4 hex", []string{"127.0x1"}, []string{"127.0x1"}},
+		{"ipv4 bare hex", []string{"example.0x"}, []string{"example.0x"}},
 		{"one label", []string{"localhost"}, []string{"localhost"}},
 		{"empty", []string{""}, []string{""}},
 		{"leading hyphen", []string{"-a.example.com"}, []string{"-a.example.com"}},
