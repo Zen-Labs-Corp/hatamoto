@@ -1058,7 +1058,7 @@ The buffer is per run: at most 64 MiB, 10,000 keys, keys of 256 bytes, values of
 
 ### Callable from any hook (SDK 0.32)
 
-`site.info` answers from every hook: routes (`http_handle`), `render.page`, filters, actions, cron jobs and template funcs, and inside a run in the transform phase as before. It needs no permission. Arguments `{}`; result `{ "title", "tagline"?, "time_zone", "language", "locales"?, "url_patterns"? }`, never secrets, contact details or install data. Outside a run the host caches the result per process for up to 60 seconds; saving the site settings clears it. A host older than 0.32 refuses the call outside a run with `phase_denied`, so a plugin that relies on it declares `^0.32`.
+`site.info` answers from every hook: routes (`http_handle`), `render.page`, filters, actions, cron jobs and template funcs, and inside a run in the transform phase as before. It needs no permission. Arguments `{}`; result `{ "title", "tagline"?, "time_zone", "language", "locales"?, "url_patterns"? }`, never secrets, contact details or install data. Outside a run the host caches the result per process for up to 60 seconds; saving the site settings clears it. A host that reports 0.32.0 may predate this and refuse the call outside a run with `phase_denied`: a plugin treats `phase_denied` from `site.info` outside a run as "not available" and falls back (for example to UTC or a setting).
 
 ### Changeset functions
 

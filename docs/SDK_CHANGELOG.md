@@ -4,7 +4,7 @@ Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current 
 
 ## 0.32.0
 
-New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name. A host that reports 0.32.0 without run reads ignores `standing_approval.read_store` (see below). The host reports `0.32.0`.
+New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name. A host that reports 0.32.0 without run reads ignores `standing_approval.read_store`, and one that predates `site.info` outside a run refuses it with `phase_denied` (see below). The host reports `0.32.0`.
 
 New: the permission `forms.files.link` and the host function `forms.file_link`, which mints a time-limited link to a file uploaded with a form submission (see [Links to uploaded form files](PLUGIN_API.md#links-to-uploaded-form-files-sdk-032)). The permission needs `forms.read`.
 
@@ -29,7 +29,8 @@ New: suggested edits. A run can declare `suggests` (`sdk.Run.Suggests`, a list o
 New: the optional manifest member `standing_approval.read_store` (`sdk.StandingApproval.ReadStore`). When the owner approves a rule that carries it, the cron started run of that rule may call `kv.get`, `kv.list` and `db.query` on the plugin's own storage in the transform phase; `db.query` runs in a read-only transaction and a write fails with `blocked`. Owner-started runs and the fetch phase are unchanged. A manifest that sets it is refused when its `sdk` range admits 0.31.0: declare `^0.32`. On a host that reports 0.32.0 but has no run reads, the member is ignored and the run keeps `phase_denied`; an approval given there carries no `read_store`, so after upgrading the owner turns automatic updates off and allows them again to grant the reads. See [PLUGIN_API.md](PLUGIN_API.md#standing-approvals).
 
 New: the plugin page bridge method `hatamoto.download({path, query})` saves the answer of one of the plugin's own GET admin routes as a file in the admin window, after a click; core accepts only status 200, `text/csv`, `application/pdf` or `application/json`, a `Content-Disposition: attachment` header and a body within the output cap (`limits.max_output_bytes`, at most 4 MiB). Feature-detect it with `typeof hatamoto.download === "function"`. A plugin that relies on it declares `^0.32`.
-New: `site.info` is callable from any hook (routes, `render.page`, filters, actions, cron, funcs), not only in the transform phase of a run. It needs no permission and returns the same `sdk.SiteInfo`. Outside a run the result is cached per process for up to 60 seconds and a site settings save clears it; inside a run nothing changes. An older host refuses the call outside a run with `phase_denied`, so a plugin that relies on it declares `^0.32`.
+
+New: `site.info` is callable from any hook (routes, `render.page`, filters, actions, cron, funcs), not only in the transform phase of a run. It needs no permission and returns the same `sdk.SiteInfo`. Outside a run the result is cached per process for up to 60 seconds and a site settings save clears it; inside a run nothing changes. A host that reports 0.32.0 may predate this and refuse the call outside a run with `phase_denied`: a plugin treats `phase_denied` from `site.info` outside a run as "not available" and falls back (for example to UTC or a setting).
 
 ## 0.31.0
 
