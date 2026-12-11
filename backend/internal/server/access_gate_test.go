@@ -355,3 +355,42 @@ func TestAccessGate_UndeclaredCookieStaysAnonymous(t *testing.T) {
 		t.Errorf("an empty session cookie must stay anonymous: %d calls", g.count())
 	}
 }
+
+// slowGate blocks every call until release is closed.
+type slowGate struct {
+	fakeGateAsker
+	release chan struct{}
+}
+
+func (s *slowGate) Gate(ctx context.Context, c map[string]string, e sdk.EntityRef, r sdk.AccessRequirement) (sdk.AccessGateValue, bool) {
+	s.fakeGateAsker.Gate(ctx, c, e, r)
+	<-s.release
+	return s.answer, s.ok
+}
+
+// TestAccessGate_ConcurrentMissesShareOneCall: anonymous views that miss at the
+// same time make one provider call.
+func TestAccessGate_ConcurrentMissesShareOneCall(t *testing.T) {
+	g := &slowGate{fakeGateAsker: fakeGateAsker{answer: gateAnswer(), ok: true}, release: make(chan struct{})}
+	a := &entryAccess{check: &fakeChecker{}, gate: g, provider: accessProviderInfo}
+	id := uuid.New().String()
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			v := &render.PageView{EntityID: id, Locale: "en"}
+			a.apply(context.Background(), httptest.NewRequest("GET", "/x", nil), v, []byte(gateAttrs()), false)
+		}()
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for g.count() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	time.Sleep(100 * time.Millisecond) // let the others reach the shared call
+	close(g.release)
+	wg.Wait()
+	if g.count() != 1 {
+		t.Errorf("8 concurrent misses made %d provider calls, want 1", g.count())
+	}
+}

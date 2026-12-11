@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/singleflight"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/pluginhost"
@@ -35,7 +36,14 @@ type entryAccess struct {
 	check    accessChecker
 	gate     gateAsker // nil: no gate data, the plain gate
 	provider func() (pluginhost.AccessProviderInfo, bool)
-	anon     gateCache // gate answers for visitors without provider cookies
+	anon     gateCache          // gate answers for visitors without provider cookies
+	flight   singleflight.Group // one provider call per anonymous key at a time
+}
+
+// gateReply is one provider answer.
+type gateReply struct {
+	value sdk.AccessGateValue
+	ok    bool
 }
 
 // newEntryAccess wires the decision to the plugin runtime's access provider.
@@ -113,12 +121,23 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 				g, got, cached = a.anon.get(key)
 			}
 			if !cached {
-				gctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
-				g, got = a.gate.Gate(gctx, cookies, ref, req)
-				got = got && gctx.Err() == nil
-				cancel()
-				if anon && ctx.Err() == nil {
-					a.anon.put(key, g, got)
+				ask := func() gateReply {
+					gctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
+					defer cancel()
+					g, got := a.gate.Gate(gctx, cookies, ref, req)
+					got = got && gctx.Err() == nil
+					if anon && ctx.Err() == nil {
+						a.anon.put(key, g, got)
+					}
+					return gateReply{g, got}
+				}
+				if anon { // concurrent misses share one provider call
+					res, _, _ := a.flight.Do(key, func() (any, error) { return ask(), nil })
+					rep := res.(gateReply)
+					g, got = rep.value, rep.ok
+				} else {
+					rep := ask()
+					g, got = rep.value, rep.ok
 				}
 			}
 			if got {
