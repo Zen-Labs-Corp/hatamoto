@@ -24,6 +24,9 @@ const (
 	// manifest may not list more.
 	MaxRunHosts = 32
 
+	// MaxSuggestFields caps the fields of one Suggest.
+	MaxSuggestFields = 32
+
 	// MaxStandingFields caps the fields and the schemas of a standing approval.
 	MaxStandingFields = 16
 	// MaxStandingLinkFields caps standing_approval.create.link_fields.
@@ -63,6 +66,10 @@ type Run struct {
 	// Proposes lists the proposal kinds the run may submit with
 	// changeset.propose.
 	Proposes []string `json:"proposes,omitempty"`
+	// Suggests lists the schemas whose entries the run may suggest field
+	// edits to with changeset.entity.suggest (SDK 0.32). It needs the
+	// entities.read permission.
+	Suggests []Suggest `json:"suggests,omitempty"`
 	// Cron names a cron job that starts this run on its schedule instead of
 	// calling the job's hook. It needs StandingApproval and an approval the
 	// owner has given; without one the tick does nothing.
