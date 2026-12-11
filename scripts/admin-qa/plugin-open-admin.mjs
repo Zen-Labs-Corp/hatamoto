@@ -93,8 +93,10 @@ check((await p.locator("dialog[open] [data-hm-ss-drawer-body]").count()) === 1, 
 // ---- (A2) an entry opens its edit screen ----
 await open();
 await ask("entity.edit", eid);
-await p.waitForURL(`**/entities/${eid}/edit`, { timeout: 15000 }).catch(() => {});
-check(p.url().endsWith(`/entities/${eid}/edit`), "entry: the window goes to the edit screen", p.url());
+// Core sends an entry that has neither the page nor the blog editor on to /entities/<id>, so both end in its edit screen.
+const editUrl = new RegExp(`/entities/${eid}(/edit)?$`);
+await p.waitForURL(editUrl, { timeout: 15000 }).catch(() => {});
+check(editUrl.test(new URL(p.url()).pathname), "entry: the window goes to the edit screen", p.url());
 
 // ---- (A3) refusals ----
 await open();
