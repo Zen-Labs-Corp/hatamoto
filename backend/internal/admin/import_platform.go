@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/jsonx"
@@ -317,7 +319,18 @@ type platformRow struct{ Label, Value string }
 // platformScanForm is what the scan page shows back after a refused post.
 type platformScanForm struct {
 	Author, Error string
+	Notice        string // shown as information, not as a refusal
 	Drafts        bool
+	Schema        string            // feed: the chosen content type ("" picks "post" when it exists)
+	Fields        map[string]string // feed: field key -> attribute ("" = do not import)
+	CopyAudio     bool
+	Mapped        bool // Fields came from the form (else each field goes to the attribute of its name)
+}
+
+// platformMapRow is one feed field and the attributes it can go into.
+type platformMapRow struct {
+	ID, Label string
+	Options   []ui.Option
 }
 
 type platformScanData struct {
@@ -331,10 +344,18 @@ type platformScanData struct {
 	StartURL    string
 	ReportURL   string
 	Error       string
+	Notice      string
 	Drafts      bool
 	// ShowAuthor is set when the file names no authors and the site can list people.
 	ShowAuthor    bool
 	AuthorOptions []ui.Option
+	// Feed is set for a feed: the content type, the field mapping and the audio choice.
+	Feed         bool
+	Types        []ui.Option
+	NoTypes      bool // no content type to import into, or the list failed to load
+	MapRows      []platformMapRow
+	FeedSummary  string // "Feed: Title, 3 items, 2 with audio"
+	AudioOptions []ui.RadioCardItem
 }
 
 func platformCount(n int, one, many string) string {
@@ -382,7 +403,7 @@ func platformScanRows(rep *platformimport.Report) []platformRow {
 			notImported = append(notImported, n.What)
 		}
 	}
-	return []platformRow{
+	rows := []platformRow{
 		{"Posts", postsText},
 		{"Authors", authors},
 		{"Tags", fmtNum(int64(rep.Tags))},
@@ -391,15 +412,95 @@ func platformScanRows(rep *platformimport.Report) []platformRow {
 		{"Kept as is", strings.Join(rep.KeptAsIs, ", ")},
 		{"Not imported", strings.Join(notImported, ", ")},
 	}
+	if rep.Audio > 0 {
+		rows = append(rows, platformRow{"Audio", platformCount(rep.Audio, "item", "items") + " with audio, " + humanSize(rep.AudioBytes) + " declared"})
+	}
+	return rows
+}
+
+// feedTargetFor is the content type a feed scan offers: the chosen one, else "post".
+func feedTargetFor(schemas []*entity.EntitySchema, chosen string) *entity.EntitySchema {
+	var first *entity.EntitySchema
+	for _, sc := range schemas {
+		if entity.IsReuseSchema(sc) {
+			continue
+		}
+		if first == nil {
+			first = sc
+		}
+		if sc.Slug == chosen || (chosen == "" && sc.Slug == "post") {
+			return sc
+		}
+	}
+	if chosen == "" {
+		return first
+	}
+	return nil
+}
+
+// feedScanData fills the content type, mapping and audio choice of a feed scan page.
+func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platformimport.Report, form platformScanForm) {
+	d.Feed = true
+	d.FeedSummary = "Feed: " + rep.Title + ", " + platformCount(rep.Posts.Total+rep.Pages.Total, "item", "items")
+	if rep.Audio > 0 {
+		d.FeedSummary += ", " + strconv.Itoa(rep.Audio) + " with audio"
+	}
+	schemas, err := a.deps.Content.Entities.ListSchemas(r.Context())
+	if err != nil {
+		a.logger().Error("import: listing content types failed", "err", err)
+	}
+	if err == nil {
+		target := feedTargetFor(schemas, form.Schema)
+		for _, sc := range schemas {
+			if !entity.IsReuseSchema(sc) {
+				d.Types = append(d.Types, ui.Option{Value: sc.Slug, Label: sc.Name, Selected: target != nil && sc.ID == target.ID})
+			}
+		}
+		if target != nil {
+			props := platformimport.SchemaProps(target.Schema)
+			for _, f := range platformimport.FeedFields {
+				if !slices.Contains(rep.FeedFields, f.Key) {
+					continue
+				}
+				want := f.Key
+				if form.Mapped {
+					want = form.Fields[f.Key]
+				}
+				row := platformMapRow{ID: "map_" + f.Key, Label: f.Label, Options: []ui.Option{{Value: "", Label: "Do not import", Selected: true}}}
+				for _, p := range props {
+					sel := p.Name == want
+					row.Options = append(row.Options, ui.Option{Value: p.Name, Label: p.Name, Selected: sel})
+					if sel {
+						row.Options[0].Selected = false
+					}
+				}
+				d.MapRows = append(d.MapRows, row)
+			}
+		}
+	}
+	d.NoTypes = len(d.Types) == 0
+	if rep.Audio > 0 && !d.NoTypes {
+		copyText := "Copies about " + humanSize(rep.AudioBytes) + " as declared by the feed."
+		if m := a.deps.Content.Media; m != nil {
+			copyText += fmt.Sprintf(" Files over %d MB stay linked.", m.Config().MaxSizeMB)
+		}
+		d.AudioOptions = []ui.RadioCardItem{
+			{Value: "keep", Title: "Keep the original addresses", Description: "The audio stays where it is; entries point to it.", Checked: !form.CopyAudio},
+			{Value: "copy", Title: "Copy into the media library", Description: copyText, Checked: form.CopyAudio},
+		}
+	}
 }
 
 func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, form platformScanForm) {
 	rep := run.Platform
 	d := platformScanData{Steps: platformStepList(1), Run: run, File: rep.File, Rows: platformScanRows(rep), Warnings: rep.Warnings,
 		Count: rep.Posts.Total + rep.Pages.Total, StartURL: a.platformRunURL(run.Source, run.ID) + "/start",
-		ReportURL: a.platformRunURL(run.Source, run.ID) + "/report.json", Error: form.Error, Drafts: form.Drafts}
+		ReportURL: a.platformRunURL(run.Source, run.ID) + "/report.json", Error: form.Error, Notice: form.Notice, Drafts: form.Drafts}
 	if d.File == "" {
 		d.File = run.File
+	}
+	if run.Source == platformimport.SourceFeed && a.deps.Content.Entities != nil {
+		a.feedScanData(r, &d, rep, form)
 	}
 	// No count: the drafts switch changes it in the browser, so a number here could be wrong.
 	d.ImportLabel = "Import posts"
@@ -446,11 +547,70 @@ func (a *Admin) handlePlatformStart(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	o := importjob.Options{Drafts: form.Drafts, Media: true, Author: form.Author}
+	if run.Source == platformimport.SourceFeed && a.deps.Content.Entities != nil {
+		if done := a.feedStartOptions(w, r, run, &form, &o); done {
+			return
+		}
+	}
 	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, nil, nil, nil)
 	if a.platformActionFailed(w, r, run, err) {
 		return
 	}
 	http.Redirect(w, r, a.platformRunURL(run.Source, run.ID), http.StatusSeeOther)
+}
+
+// feedStartOptions reads the content type, field mapping and audio choice of a
+// feed run into o. It reports true when it has already answered: the page is
+// shown again for the type's fields, or the post was refused.
+func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *importjob.Run, form *platformScanForm, o *importjob.Options) bool {
+	form.Schema = strings.TrimSpace(r.PostFormValue("schema"))
+	form.CopyAudio = r.PostFormValue("audio") == "copy"
+	form.Fields, form.Mapped = map[string]string{}, true
+	for _, f := range platformimport.FeedFields {
+		form.Fields[f.Key] = strings.TrimSpace(r.PostFormValue("map_" + f.Key))
+	}
+	if r.PostFormValue("action") == "fields" {
+		form.Mapped = false
+		a.renderPlatformScan(w, r, http.StatusOK, run, *form)
+		return true
+	}
+	refuse := func(msg string) bool {
+		form.Error = msg
+		a.renderPlatformScan(w, r, http.StatusUnprocessableEntity, run, *form)
+		return true
+	}
+	sc := a.orderSchema(r, form.Schema)
+	if sc == nil {
+		return refuse("Choose a content type from the list.")
+	}
+	known := map[string]bool{}
+	for _, p := range platformimport.SchemaProps(sc.Schema) {
+		known[p.Name] = true
+	}
+	fields, used := map[string]string{}, map[string]bool{}
+	for _, f := range platformimport.FeedFields {
+		t := form.Fields[f.Key]
+		switch {
+		case !slices.Contains(run.Platform.FeedFields, f.Key):
+			continue // no item has this field, so there is nothing to map
+		case t == "":
+			continue
+		case !known[t]:
+			// the mapping was made for another type: offer this type's fields instead
+			form.Mapped = false
+			form.Notice = "Some chosen attributes are not fields of " + sc.Name + ". Check the mapping against its fields, then import."
+			a.renderPlatformScan(w, r, http.StatusOK, run, *form)
+			return true
+		case used[t]:
+			return refuse("Choose each attribute once.")
+		}
+		used[t], fields[f.Key] = true, t
+	}
+	o.Schema, o.CopyAudio = sc.Slug, form.CopyAudio
+	if len(fields) > 0 {
+		o.Fields = fields
+	}
+	return false
 }
 
 // handlePlatformReportJSON downloads the scan report, or the result of a run that has one.
@@ -572,6 +732,8 @@ type platformReportData struct {
 	MoreErrs  int
 	Images    []linkRow
 	MoreImgs  int
+	Audio     []linkRow
+	MoreAudio int
 	Warnings  []string
 	Conflicts []linkRow
 	Redirects []linkRow
@@ -616,6 +778,16 @@ func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, sta
 				break
 			}
 			d.Images = append(d.Images, linkRow{Path: f.URL, Note: f.Err})
+		}
+		for i, f := range res.AudioLinked {
+			if i >= listCap {
+				d.MoreAudio = len(res.AudioLinked) - listCap
+				break
+			}
+			d.Audio = append(d.Audio, linkRow{Path: f.URL, Note: f.Err})
+		}
+		if res.AudioCopied > 0 || len(res.AudioLinked) > 0 {
+			d.Summary = append(d.Summary, countRow{"Audio files copied", res.AudioCopied}, countRow{"Audio files kept at their address", len(res.AudioLinked)})
 		}
 		d.Warnings = res.Warnings
 		for _, c := range res.URLConflicts {

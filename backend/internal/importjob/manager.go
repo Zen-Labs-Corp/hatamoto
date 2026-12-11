@@ -120,6 +120,12 @@ type Options struct {
 	// Author is the id of the person picked in the wizard as the author of
 	// imported content (platform importers).
 	Author string `json:"author,omitzero"`
+	// Schema is the content type a feed is imported into ("" is posts).
+	Schema string `json:"schema,omitzero"`
+	// Fields maps a feed item field to an attribute of Schema.
+	Fields map[string]string `json:"fields,omitzero"`
+	// CopyAudio copies a feed's audio into the media library (off: keep the addresses).
+	CopyAudio bool `json:"copy_audio,omitzero"`
 }
 
 // DefaultOptions imports everything and copies the permalink structure.

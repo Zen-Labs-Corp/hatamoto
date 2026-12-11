@@ -7,11 +7,13 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	xhtml "golang.org/x/net/html"
 
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/importjob"
@@ -79,11 +81,29 @@ func platformRuns() map[uuid.UUID]*importjob.Run {
 	return runs
 }
 
+// platformFeedRig is platformRig plus a scanned feed with audio (pfID(9)). The
+// run is not in platformRuns: it would be listed on the source page.
+func platformFeedRig(t *testing.T) (*rig, *fakeImport) {
+	g, f := platformRig(t)
+	// A scanned feed with audio: the content type and the field mapping show.
+	fd := &importjob.Run{ID: pfID(9), Source: platformimport.SourceFeed, Status: importjob.StatusScanned, Kind: importjob.KindFile, File: "episodes.xml", Started: time.Date(2026, 4, 5, 3, 7, 0, 0, time.UTC), Options: importjob.DefaultOptions()}
+	f.runs[fd.ID] = fd
+	fd.Platform = &platformimport.Report{Source: platformimport.SourceFeed, Ref: "feed:https://notes.example.test", Title: "Notes", File: "episodes.xml",
+		Posts: platformimport.PostCounts{Total: 3, Public: 3}, Audio: 2, AudioBytes: 1234567, OldAddresses: 3,
+		FeedFields: []string{"audio_url", "guid", "season"},
+		KeptAsIs:   []string{"slugs", "publish dates"}}
+	return g, f
+}
+
 func platformRig(t *testing.T) (*rig, *fakeImport) {
 	f := &fakeImport{runs: platformRuns()}
 	return newRig(t, func(d *Deps) {
 		d.Import = f
 		d.Content.Authors = &fakeAuthors{list: []*person.Person{{ID: fid(801), Name: "Mara Okafor", Slug: "mara-okafor"}, {ID: fid(802), Name: "Jon Reyes", Slug: "jon-reyes"}}}
+		ents := newFakeEntities()
+		ents.addSchema(901, "Post", "post", `{"type":"object","properties":{"title":{"type":"string"}}}`, `{}`, true)
+		ents.addSchema(902, "Items", "items", `{"type":"object","properties":{"guid":{"type":"string"},"season":{"type":"integer"},"audio_url":{"type":"string"}}}`, `{}`, false)
+		d.Content.Entities = ents
 	}), f
 }
 
@@ -275,6 +295,67 @@ func TestPlatformStartValidatesTheAuthor(t *testing.T) {
 	}
 }
 
+func TestPlatformFeedScanGoldenAndA11y(t *testing.T) {
+	g, _ := platformFeedRig(t)
+	rec := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("scan-feed: %d %s", rec.Code, rec.Body.String())
+	}
+	body := normalizePage(rec.Body.String())
+	compareGolden(t, "pages/import-platform-scan-feed.html", body)
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("scan-feed a11y: %s", strings.Join(issues, "; "))
+	}
+	for _, want := range []string{"Import into", `name="map_guid"`, "2 items with audio", "Feed: Notes, 3 items, 2 with audio"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("feed scan page lacks %q", want)
+		}
+	}
+	if !regexp.MustCompile(`value="keep"[^>]*checked`).MatchString(body) {
+		t.Errorf("feed scan page: keep is not the default audio choice")
+	}
+	ghost := g.do("GET", "/admin/settings/import/ghost/"+pfID(3).String(), "owner-token", nil, nil).Body.String()
+	for _, not := range []string{"Import into", `name="map_guid"`, `name="audio"`} {
+		if strings.Contains(ghost, not) {
+			t.Errorf("ghost scan page has %q", not)
+		}
+	}
+}
+
+func TestPlatformStartFeedMapping(t *testing.T) {
+	g, f := platformFeedRig(t)
+	start := "/admin/settings/import/feed/" + pfID(9).String() + "/start"
+	post := func(v url.Values) *httptest.ResponseRecorder { return g.do("POST", start, "owner-token", v, nil) }
+	for name, v := range map[string]url.Values{
+		"unknown type":     {"schema": {"nope"}},
+		"duplicate target": {"schema": {"items"}, "map_guid": {"guid"}, "map_season": {"guid"}},
+	} {
+		if rec := post(v); rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+	}
+	// a mapping left over from another type is replaced by this type's fields, not refused
+	rec := post(url.Values{"schema": {"items"}, "map_guid": {"missing"}})
+	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(body, "Some chosen attributes are not fields of") || !strings.Contains(body, `<option value="season"`) {
+		t.Errorf("stale mapping: %d", rec.Code)
+	}
+	rec = post(url.Values{"schema": {"items"}, "action": {"fields"}})
+	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(body, `<option value="audio_url"`) || !strings.Contains(body, `<option value="season"`) {
+		t.Errorf("fields: %d", rec.Code)
+	}
+	if len(f.started) != 0 {
+		t.Fatalf("Start was called %d times", len(f.started))
+	}
+	rec = post(url.Values{"schema": {"items"}, "map_guid": {"guid"}, "map_season": {"season"}, "audio": {"copy"}, "drafts": {"1"}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
+	}
+	want := importjob.Options{Drafts: true, Media: true, Schema: "items", Fields: map[string]string{"guid": "guid", "season": "season"}, CopyAudio: true}
+	if len(f.started) != 1 || !reflect.DeepEqual(f.started[0], want) {
+		t.Errorf("options %+v, want %+v", f.started, want)
+	}
+}
+
 func TestPlatformReportDownloads(t *testing.T) {
 	g, _ := platformRig(t)
 	rec := g.do("GET", "/admin/settings/import/ghost/"+pfID(3).String()+"/report.json", "owner-token", nil, nil)
@@ -400,5 +481,109 @@ func TestPlatformPagesCrumbsDoNotSayWordPressImport(t *testing.T) {
 		if strings.Contains(crumbs, "WordPress import") || !strings.Contains(crumbs, "Other platforms") {
 			t.Errorf("%s: crumbs %s", p, crumbs)
 		}
+	}
+}
+
+func TestPlatformFeedScanWithoutContentTypesShowsANotice(t *testing.T) {
+	f := &fakeImport{runs: platformRuns()}
+	g := newRig(t, func(d *Deps) {
+		d.Import = f
+		d.Content.Entities = newFakeEntities()
+	})
+	f.runs[pfID(9)] = &importjob.Run{ID: pfID(9), Source: platformimport.SourceFeed, Status: importjob.StatusScanned, Kind: importjob.KindFile, File: "episodes.xml", Options: importjob.DefaultOptions(),
+		Platform: &platformimport.Report{Source: platformimport.SourceFeed, Title: "Notes", File: "episodes.xml", Posts: platformimport.PostCounts{Total: 3, Public: 3}}}
+	rec := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil)
+	body := rec.Body.String()
+	if rec.Code != 200 || !strings.Contains(body, `id="feed-no-types"`) {
+		t.Fatalf("no notice: %d", rec.Code)
+	}
+	if strings.Contains(body, `name="schema"`) {
+		t.Errorf("an empty type select is offered")
+	}
+	if strings.Contains(body, "Import posts") || strings.Contains(body, `value="fields"`) {
+		t.Errorf("an Import button is offered with nothing to import into")
+	}
+}
+
+// The feed scan cards must all sit in the form's column: a stray closing tag
+// after the "Import into" card once ended the column early.
+func TestPlatformFeedScanCardsShareTheFormColumn(t *testing.T) {
+	g, _ := platformFeedRig(t)
+	rec := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil)
+	root, err := xhtml.Parse(strings.NewReader(rec.Body.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	attr := func(n *xhtml.Node, key string) string {
+		for _, a := range n.Attr {
+			if a.Key == key {
+				return a.Val
+			}
+		}
+		return ""
+	}
+	var form *xhtml.Node
+	var find func(n *xhtml.Node)
+	find = func(n *xhtml.Node) {
+		if n.Type == xhtml.ElementNode && n.Data == "form" && strings.Contains(attr(n, "class"), "hm-stack") && form == nil {
+			form = n
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			find(c)
+		}
+	}
+	find(root)
+	if form == nil {
+		t.Fatal("no stack form on the feed scan page")
+	}
+	column := map[string]bool{}
+	for c := form.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type != xhtml.ElementNode {
+			continue
+		}
+		column[attr(c, "id")] = true
+	}
+	for _, id := range []string{"feed-target", "counts"} {
+		if !column[id] {
+			t.Errorf("card %q is not a direct child of the form column", id)
+		}
+	}
+	hasAudio := false
+	var walk func(n *xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		if n.Type == xhtml.ElementNode && n.Data == "input" && attr(n, "name") == "audio" {
+			for p := n.Parent; p != nil; p = p.Parent {
+				if p == form {
+					hasAudio = true
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(root)
+	if !hasAudio {
+		t.Error("the audio choice is outside the form")
+	}
+}
+
+func TestPlatformFeedScanMapsOnlyTheFieldsTheFeedHas(t *testing.T) {
+	g, f := platformFeedRig(t)
+	rep := f.runs[pfID(9)].Platform
+	rep.Audio, rep.AudioBytes, rep.FeedFields = 0, 0, []string{"guid"}
+	body := g.do("GET", "/admin/settings/import/feed/"+pfID(9).String(), "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `name="map_guid"`) || !strings.Contains(body, "Feed: Notes, 3 items</p>") {
+		t.Errorf("plain feed lacks the GUID row or the summary")
+	}
+	for _, not := range []string{`name="map_audio_url"`, `name="map_season"`, "with audio"} {
+		if strings.Contains(body, not) {
+			t.Errorf("plain feed shows %q", not)
+		}
+	}
+	// a field the feed does not have is not mapped, whatever is posted
+	post := g.do("POST", "/admin/settings/import/feed/"+pfID(9).String()+"/start", "owner-token", url.Values{"schema": {"items"}, "map_season": {"season"}}, nil)
+	if post.Code != http.StatusSeeOther || len(f.started) != 1 || f.started[0].Fields != nil {
+		t.Errorf("start: %d %+v", post.Code, f.started)
 	}
 }

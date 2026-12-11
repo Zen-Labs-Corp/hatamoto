@@ -159,7 +159,9 @@ type ClientOptions struct {
 	AllowPrivate bool
 	Lookup       Lookup
 	Timeout      time.Duration // per request; 0 means 30s
-	MaxRedirects int           // 0 means 5
+	// HeaderTimeout bounds the wait for response headers; 0 means Timeout.
+	HeaderTimeout time.Duration
+	MaxRedirects  int // 0 means 5
 }
 
 // NewClient returns an http.Client whose every connection (and every redirect
@@ -167,6 +169,9 @@ type ClientOptions struct {
 func NewClient(o ClientOptions) *http.Client {
 	if o.Timeout == 0 {
 		o.Timeout = 30 * time.Second
+	}
+	if o.HeaderTimeout == 0 {
+		o.HeaderTimeout = o.Timeout
 	}
 	if o.MaxRedirects == 0 {
 		o.MaxRedirects = 5
@@ -179,7 +184,7 @@ func NewClient(o ClientOptions) *http.Client {
 			DialContext:            d.DialContext,
 			ForceAttemptHTTP2:      true,
 			TLSHandshakeTimeout:    10 * time.Second,
-			ResponseHeaderTimeout:  o.Timeout,
+			ResponseHeaderTimeout:  o.HeaderTimeout,
 			MaxResponseHeaderBytes: 64 << 10,
 			MaxIdleConnsPerHost:    8,
 			IdleConnTimeout:        30 * time.Second,

@@ -22,6 +22,7 @@ The wizard detects the source from the file's content, not its name, and sends y
 |---|---|
 | Post | Entry of the `post` schema; the body goes through the rich-text sanitizer. Slug, publish date, created and updated dates are kept. |
 | Page (content JSON `type: page`) | Entry of the `page` schema; its excerpt becomes the description. |
+| Feed item | Entry of any content type you choose (the wizard defaults to `post`). The item's GUID, enclosure (address, size, type) and the iTunes fields (duration, season, episode, episode type, explicit) can each be mapped to an attribute of that type, for example an "Episodes" type with `audio_url`, `guid` and `season`. A field you map to "Do not import" is skipped and listed in the report. Values are converted to the attribute's type: a duration written HH:MM:SS becomes seconds for a number attribute, and explicit yes/no becomes true/false. |
 | Subtitle (export zip), excerpt (content JSON), summary (feed) | The entry's `excerpt` |
 | Feature image | `featured_image` (copied to the media library) |
 | Author | A person, not public until you make it public. An existing person with the same slug is used as is, never changed; do not change the slug of an imported person before the last run (see Re-running). Posts get the person as byline. |
@@ -57,6 +58,10 @@ The importer stores access whether or not a membership plugin is installed and d
 ### Images
 
 Every absolute `http(s)` image in a post body, every feature image and every author photo is copied to the media library once (identical files are stored once, and a re-run reuses them). Placeholder addresses in a content JSON are resolved against the site address in the file. An image that cannot be fetched (gone, too large, a private address, not an image) keeps its original address in the text and is listed on the report under "Images that could not be copied". The size limit is the media settings' upload size. Private and loopback hosts are refused; the CLI flag `--allow-private-hosts` lifts that for your own network.
+
+### Audio
+
+By default the entries keep the original addresses of their audio files. Choose **Copy into the media library** and each file is fetched once through the same safe fetcher as images, and identical files are stored once. The size limit is the media upload size (`MEDIA_MAX_SIZE_MB`). A file over the limit, a failed download, and a file the library does not recognise (for example an MP3 without an ID3 tag) keep their address and are listed on the report under "Audio kept at its address". The scan page shows how many items have audio and the total size the feed declares; those are the feed's numbers and are not checked.
 
 ## Redirects
 
@@ -96,11 +101,11 @@ The URL check requests every old address on the new site and expects 200, or one
 
 ## Not imported
 
-Comments, notes, subscriber or member lists (use your membership plugin), email statistics, patterns of the source's redirects file, YAML redirects, theme and settings. A feed item that has only a summary is imported as a draft and listed under Warnings. The report lists what a file holds of these, with counts.
+Comments, notes, subscriber or member lists (use your membership plugin), email statistics, patterns of the source's redirects file, YAML redirects, theme and settings. A feed item that has only a summary is imported as a draft and listed under Warnings; an item with audio and only a description is imported as a full item, not a draft. The report lists what a file holds of these, with counts.
 
 ## Re-running
 
-Items are keyed by source, kind and id (`<source>:<kind>:<id>`), and the run reference comes from the file (the site address in a JSON export, the feed link, or the zip's file name without `.zip`). Run the same export again to update what was imported: nothing is duplicated, finished images are not fetched again. A slug that another page already uses is imported as `slug-2`, `slug-3`, and so on; the page that is there is never changed.
+Items are keyed by source, kind and id (`<source>:<kind>:<id>`), and the run reference comes from the file (the site address in a JSON export, the feed link, or the zip's file name without `.zip`). Mapping the GUID also stores it on the entry. Importing a feed again into a different content type fails those items (delete the earlier entries first). A feed imported into a chosen type is re-run from the admin, which remembers the type; the CLI imports into posts and refuses items stored as another type. Run the same export again to update what was imported: nothing is duplicated, finished images are not fetched again. A slug that another page already uses is imported as `slug-2`, `slug-3`, and so on; the page that is there is never changed.
 
 **Keep the file name** of an export zip. Renaming it makes a new reference: the images are copied again and the old addresses of the first import show up as conflicts. This is a known limitation. Your edits to posts and pages and their access are kept under a new name too: they are found by the post's own key, not by the file.
 
@@ -115,7 +120,7 @@ What a re-run does to things you changed in Hatamoto:
 ## Admin wizard
 
 1. **Source**: upload the file (up to 256 MB). Nothing is written.
-2. **Scan report**: rows for Posts (with paid, members-only, drafts), Authors, Tags, Images, Old addresses, Kept as is and Not imported, plus Warnings. Pick the author when the file names none, choose whether to import drafts (on by default), then **Import posts**. "Download report" gives the JSON.
+2. **Scan report**: rows for Posts (with paid, members-only, drafts), Authors, Tags, Images, Old addresses, Kept as is and Not imported, plus Warnings. For a feed, choose the content type (press **Show the fields of this type** after changing it), map each feed field to an attribute, and choose to keep or copy the audio. Pick the author when the file names none, choose whether to import drafts (on by default), then **Import posts**. "Download report" gives the JSON.
 3. **Import**: runs in the background with progress; you can leave and come back. **Stop the import** keeps what was imported.
 4. **URL check**: the result, failed items and images, the redirects created, and old addresses that do not resolve.
 
@@ -129,7 +134,7 @@ hatamoto import ghost <export.json|export.zip> [--no-drafts] [--scan-only] [--re
 hatamoto import feed <feed.xml|https://...> [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
 ```
 
-`--help` prints the usage without opening the database. `--no-drafts` leaves drafts behind (they are imported as drafts by default, like the wizard). `--scan-only` prints the scan report and writes only a run record. `--json` prints the report as JSON. `--media-concurrency N` sets parallel image downloads (default 4). Member files are refused.
+`--help` prints the usage without opening the database. `--no-drafts` leaves drafts behind (they are imported as drafts by default, like the wizard). `--scan-only` prints the scan report and writes only a run record. `--json` prints the report as JSON. `--media-concurrency N` sets parallel image downloads (default 4). Member files are refused. The field mapping and the audio copy are wizard-only for now.
 
 ```sh
 # Look first

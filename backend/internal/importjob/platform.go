@@ -104,7 +104,8 @@ func (m *Manager) platformRunJob(ctx context.Context, id uuid.UUID, rec *record,
 		return
 	}
 	opts := platformimport.Options{
-		Actor: &actor.ID, Drafts: o.Drafts, SkipMedia: !o.Media, AllowPrivate: m.AllowPrivate,
+		Actor: &actor.ID, Drafts: o.Drafts, SkipMedia: !o.Media,
+		SchemaSlug: o.Schema, FieldMap: o.Fields, CopyAudio: o.CopyAudio, AllowPrivate: m.AllowPrivate,
 		Progress: j.say, Purge: m.cfg.Purge, Stored: map[string]any{"kind": rec.st.Kind, "file": rec.st.File, "wizard": o},
 	}
 	if o.Author != "" {

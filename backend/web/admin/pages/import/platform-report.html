@@ -24,7 +24,14 @@
 <tbody>{{range .Images}}<tr><th scope="row" class="hm-table__rowhead">{{.Path}}</th><td data-label="What went wrong">{{.Note}}</td></tr>
 {{end}}</tbody></table></div>{{if .MoreImgs}}<p class="hm-muted">And {{.MoreImgs}} more.</p>{{end}}
 {{template "hm/card-end"}}{{end}}
-{{if .Warnings}}{{template "hm/card-start" dict "Title" "Warnings" "ID" "warnings" "Heading" "h2"}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{if .Audio}}{{template "hm/card-start" dict "Title" "Audio kept at its address" "ID" "audio" "Heading" "h2"}}
+<p class="hm-muted">The original address stays on the entries that use these files.</p>
+<div class="hm-table__scroll" role="region" aria-label="Audio kept at its address" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Audio files kept at their address, with the reason</caption>
+<thead><tr><th scope="col">Original address</th><th scope="col">Why</th></tr></thead>
+<tbody>{{range .Audio}}<tr><th scope="row" class="hm-table__rowhead">{{.Path}}</th><td data-label="Why">{{.Note}}</td></tr>
+{{end}}</tbody></table></div>{{if .MoreAudio}}<p class="hm-muted">And {{.MoreAudio}} more.</p>{{end}}
+{{template "hm/card-end"}}
+{{end}}{{if .Warnings}}{{template "hm/card-start" dict "Title" "Warnings" "ID" "warnings" "Heading" "h2"}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" dict "Title" "URL check" "ID" "audit" "Heading" "h2"}}
 {{if .Audit}}<p class="hm-muted">{{.Audit.Checked}} old addresses checked.</p>{{template "hm/categorybar" $.Data.AuditBar}}
 {{if .AuditBad}}<div class="hm-table__scroll" role="region" aria-label="Addresses that do not resolve" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Old addresses that do not resolve on this site</caption>
