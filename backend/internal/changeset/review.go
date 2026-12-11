@@ -36,8 +36,11 @@ type KindCount struct {
 type ReviewCounts struct {
 	Low, High, Critical int
 	// HighDecided counts the high and critical items that have a decision.
-	HighDecided  int
-	Dropped      int
+	HighDecided int
+	Dropped     int
+	// Suggested counts the suggested edits still waiting for a decision. They
+	// are not in the risk, decision or kind counts above: the review lists them apart.
+	Suggested    int
 	ByKind       []KindCount
 	PayloadBytes int64
 }
@@ -56,17 +59,18 @@ func (e *Engine) ReviewCounts(ctx context.Context, csID int64) (ReviewCounts, er
 	err := e.DB.Pool().QueryRow(ctx, `
 		SELECT c.payload_bytes,
 		       count(*) FILTER (WHERE i.risk IS NULL),
-		       count(*) FILTER (WHERE i.risk = 'low'),
-		       count(*) FILTER (WHERE i.risk = 'high'),
-		       count(*) FILTER (WHERE i.risk = 'critical'),
-		       count(*) FILTER (WHERE i.risk IN ('high', 'critical') AND i.decision IS NOT NULL),
-		       count(*) FILTER (WHERE i.decision = 'dropped' OR i.result = 'dropped'
+		       count(*) FILTER (WHERE i.suggested_by IS NULL AND i.risk = 'low'),
+		       count(*) FILTER (WHERE i.suggested_by IS NULL AND i.risk = 'high'),
+		       count(*) FILTER (WHERE i.suggested_by IS NULL AND i.risk = 'critical'),
+		       count(*) FILTER (WHERE i.suggested_by IS NULL AND i.risk IN ('high', 'critical') AND i.decision IS NOT NULL),
+		       count(*) FILTER (WHERE i.suggested_by IS NULL AND (i.decision = 'dropped' OR i.result = 'dropped'
 		            OR (i.risk_reason = 'redirect' AND COALESCE(i.risk_ref, 0) > 0 AND EXISTS (
 		                SELECT 1 FROM hatamoto_changeset_items p
-		                WHERE p.changeset_id = i.changeset_id AND p.seq = i.risk_ref AND p.decision = 'dropped')))
+		                WHERE p.changeset_id = i.changeset_id AND p.seq = i.risk_ref AND p.decision = 'dropped'))))
+		       , count(*) FILTER (WHERE i.suggested_by IS NOT NULL AND i.decision IS NULL AND i.result IS NULL)
 		FROM hatamoto_changesets c LEFT JOIN hatamoto_changeset_items i ON i.changeset_id = c.id
 		WHERE c.id = $1 GROUP BY c.id`, csID).
-		Scan(&c.PayloadBytes, &unclassified, &c.Low, &c.High, &c.Critical, &c.HighDecided, &c.Dropped)
+		Scan(&c.PayloadBytes, &unclassified, &c.Low, &c.High, &c.Critical, &c.HighDecided, &c.Dropped, &c.Suggested)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
 	}
@@ -92,7 +96,7 @@ func (e *Engine) ReviewCounts(ctx context.Context, csID int64) (ReviewCounts, er
 		LEFT JOIN hatamoto_changeset_source_keys sk
 		       ON sk.origin = CASE WHEN c.plugin = '' THEN 'owner' ELSE 'plugin:' || c.plugin END
 		      AND sk.kind = i.kind AND i.source_key <> '' AND sk.source_key = i.source_key
-		WHERE c.id = $1 GROUP BY i.kind`, csID)
+		WHERE c.id = $1 AND i.suggested_by IS NULL GROUP BY i.kind`, csID)
 	if err != nil {
 		return c, fmt.Errorf("failed to count kinds: %w", err)
 	}
@@ -156,7 +160,7 @@ func (e *Engine) reviewItems(ctx context.Context, csID int64, risks []string, it
 		       COALESCE(NULLIF(payload->>'name', ''), NULLIF(payload->>'title', ''), NULLIF(payload->>'source_path', ''), NULLIF(payload->>'slug', ''), ''),
 		       risk, COALESCE(risk_reason, ''), COALESCE(risk_ref, 0), COALESCE(decision, ''), payload
 		FROM hatamoto_changeset_items
-		WHERE changeset_id = $1 AND (cardinality($2::text[]) = 0 OR risk = ANY($2))
+		WHERE changeset_id = $1 AND suggested_by IS NULL AND (cardinality($2::text[]) = 0 OR risk = ANY($2))
 		  AND (NOT $5 OR NOT (risk_reason = 'redirect' AND COALESCE(risk_ref, 0) > 0))
 		ORDER BY seq LIMIT $3 OFFSET $4`, csID, risks, limit, offset, itemised)
 	if err != nil {
@@ -297,7 +301,7 @@ func (e *Engine) StaleSeqs(ctx context.Context, csID int64) ([]ItemSummary, erro
 	defer tx.Rollback(ctx) //nolint:errcheck // read-only
 	var out []ItemSummary
 	for last := 0; ; {
-		batch, err := readBatchOf(ctx, tx, csID, last, `AND base_token IS NOT NULL`)
+		batch, err := readBatchOf(ctx, tx, csID, last, `AND base_token IS NOT NULL AND suggested_by IS NULL`)
 		if err != nil {
 			return nil, err
 		}
@@ -438,4 +442,85 @@ func (e *Engine) RevertPreview(ctx context.Context, csID int64) (movedSince int,
 			return movedSince, total, nil
 		}
 	}
+}
+
+// FieldChange is one field of a suggested edit: the entry's current value and
+// the suggested one, as short strings.
+type FieldChange struct{ Name, Old, New string }
+
+// SuggestedEdit is one plugin suggestion for an entry it does not own, as the
+// review shows it. Decision is "", "approved" or "dropped".
+type SuggestedEdit struct {
+	Seq                                   int
+	TargetID, EntryName, Schema, Decision string
+	Fields                                []FieldChange
+}
+
+// emptyValue is what a missing or empty value shows as.
+const emptyValue = "(empty)"
+
+// ReviewSuggestedEdits reads the suggested edits of a changeset, ordered by
+// seq. The old value of each field is read from the entry as it is now, not as
+// it was when the suggestion was made. It never writes.
+func (e *Engine) ReviewSuggestedEdits(ctx context.Context, csID int64) ([]SuggestedEdit, error) {
+	tx, err := e.readTx(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin read: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // read-only
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hatamoto_changesets WHERE id = $1)`, csID).Scan(&exists); err != nil {
+		return nil, fmt.Errorf("failed to read changeset: %w", err)
+	}
+	if !exists {
+		return nil, ErrNotFound
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT i.seq, COALESCE(i.target_id, ''), COALESCE(e.name, ''), COALESCE(i.decision, ''), i.payload, e.attributes
+		FROM hatamoto_changeset_items i
+		LEFT JOIN hatamoto_entities e ON e.id = i.target_id::uuid
+		WHERE i.changeset_id = $1 AND i.suggested_by IS NOT NULL
+		ORDER BY i.seq`, csID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read suggested edits: %w", err)
+	}
+	defer rows.Close()
+	var out []SuggestedEdit
+	for rows.Next() {
+		var se SuggestedEdit
+		var payload, live []byte
+		if err := rows.Scan(&se.Seq, &se.TargetID, &se.EntryName, &se.Decision, &payload, &live); err != nil {
+			return nil, err
+		}
+		var p suggestPayload
+		if err := jsonx.Unmarshal(payload, &p, jsonx.StoredLoose); err != nil {
+			return nil, fmt.Errorf("suggested edit %d: %w", se.Seq, err)
+		}
+		var cur map[string]jsontext.Value
+		if len(live) > 0 {
+			_ = jsonx.Unmarshal(live, &cur, jsonx.StoredLoose)
+		}
+		se.Schema = p.Schema
+		for _, name := range p.Fields {
+			se.Fields = append(se.Fields, FieldChange{Name: name, Old: displayValue(cur[name]), New: displayValue(p.Attributes[name])})
+		}
+		out = append(out, se)
+	}
+	return out, rows.Err()
+}
+
+// displayValue renders an attribute value as a short string: text as it is,
+// anything else as compact JSON, and a missing, null or empty one as "(empty)".
+func displayValue(v jsontext.Value) string {
+	if len(v) == 0 || string(v) == "null" {
+		return emptyValue
+	}
+	var s string
+	if jsonx.Unmarshal(v, &s, jsonx.StoredLoose) == nil {
+		if s == "" {
+			return emptyValue
+		}
+		return s
+	}
+	return string(v)
 }

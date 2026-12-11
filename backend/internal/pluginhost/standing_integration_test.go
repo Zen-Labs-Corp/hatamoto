@@ -220,6 +220,8 @@ func TestNoRunStartHostFunction(t *testing.T) {
 		"buffer.list",
 		"buffer.put",
 		"changeset.delete",
+		"changeset.entity.suggest",
+		"changeset.entity.suggestions",
 		"changeset.entity.upsert",
 		"changeset.media.alt",
 		"changeset.media.attach",

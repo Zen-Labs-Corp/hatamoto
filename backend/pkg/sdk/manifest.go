@@ -701,6 +701,9 @@ func (m Manifest) Validate() error {
 	if err := m.validateAccessVisitor(); err != nil {
 		return err
 	}
+	if err := m.validateSuggests(); err != nil {
+		return err
+	}
 	return nil
 }
 

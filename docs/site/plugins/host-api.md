@@ -170,6 +170,8 @@ A function not allowed in the current phase fails with `phase_denied`, and so do
 | `changeset.entity.upsert` | transform | `{ "source_key", "schema", "slug"?, "parent_key"?, "translation_of"?, "locale"?, "name", "attributes"?, "status"?, "seo"? }` | `{ "source_key", "created" }` |
 | `changeset.term.upsert` / `changeset.person.upsert` | transform | `{ "source_key", "kind", "slug", "name", "description"? }` / `{ "source_key", "slug", "name", "bio"? }` | `{ "source_key", "created" }` |
 | `changeset.media.alt` | transform | `{ "media_id", "alt" }`; the run declares `proposes: ["media_alt"]` | `{ "source_key", "created" }` |
+| `changeset.entity.suggest` | transform | `{ "entity_id", "fields" }`; the run declares the entry's type and keys in `suggests` (SDK 0.32, needs `entities.read`) | `{ "source_key", "created" }` (`created` is always false) |
+| `changeset.entity.suggestions` | both | `{ "entity_ids" }` (1 to 100) | `{ "states": [ { "entity_id", "state" } ] }`, state `open`, `accepted`, `declined` or `none` |
 | `changeset.media.attach` | transform | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? }` | `{ "source_key", "created" }` |
 | `changeset.menu.upsert` | transform | `{ "source_key", "slug", "name", "items"? }` | `{ "source_key", "created" }` |
 | `changeset.redirect.upsert` | transform | `{ "source_key", "from", "to", "status_code"? }` | `{ "source_key", "created" }` |
@@ -180,6 +182,7 @@ A function not allowed in the current phase fails with `phase_denied`, and so do
 - **Hosts.** The owner confirms the hosts at start. In the fetch phase they replace `allowed_hosts` for `http.fetch` (which still needs the `http.fetch` grant) and bound `media.import_url`.
 - **Ownership.** A run changes only objects it created, found by `source_key`. An object made by the owner or another source gives `not_owned`.
 - **`changeset.person.upsert`** stages a byline, never a user account; it is a term of the byline kind, and is `unavailable` on a site without one.
+- **`changeset.entity.suggest`** stages new values for top-level attributes of an entry the plugin does not own. The owner decides on the review screen and nothing publishes before that. A new suggestion for the same entry replaces the plugin's open one. An unlisted type is `not_owned`, an unlisted field or an entry the plugin owns is `invalid_argument`.
 - **`changeset.propose`** kinds are `site_settings` (title, tagline, time zone, language only), `url_patterns`, `home_page` and `menu_location`, and must be listed in the run's `proposes`.
 - **Buffer quota.** 64 MiB, 10,000 keys per run; a value is at most 1 MiB.
 

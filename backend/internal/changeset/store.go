@@ -62,7 +62,8 @@ func loadItems(ctx context.Context, tx rowsQuerier, csID int64, reverse bool) ([
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT id, seq, kind, op, COALESCE(source_key, ''), COALESCE(target_id, ''), COALESCE(base_token, ''),
-		       payload, before, blob_keys, COALESCE(result, ''), COALESCE(result_detail, ''), COALESCE(after_token, ''), COALESCE(before_token, '')
+		       payload, before, blob_keys, COALESCE(result, ''), COALESCE(result_detail, ''), COALESCE(after_token, ''), COALESCE(before_token, ''),
+		       suggested_by IS NOT NULL
 		FROM hatamoto_changeset_items WHERE changeset_id = $1 ORDER BY seq `+order, csID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read items: %w", err)
@@ -74,7 +75,7 @@ func loadItems(ctx context.Context, tx rowsQuerier, csID int64, reverse bool) ([
 		var kind string
 		var payload, before []byte
 		if err := rows.Scan(&it.ID, &it.Seq, &kind, &it.Op, &it.SourceKey, &it.TargetID, &it.BaseToken,
-			&payload, &before, &it.BlobKeys, &it.Result, &it.ResultDetail, &it.AfterToken, &it.BeforeToken); err != nil {
+			&payload, &before, &it.BlobKeys, &it.Result, &it.ResultDetail, &it.AfterToken, &it.BeforeToken, &it.Suggested); err != nil {
 			return nil, err
 		}
 		it.Kind = Kind(kind)

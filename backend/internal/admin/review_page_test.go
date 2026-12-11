@@ -292,3 +292,104 @@ func TestReviewPageFallsBackWithoutReviewer(t *testing.T) {
 		t.Error("fallback is the plain list")
 	}
 }
+
+// A suggested edit has its own card with Accept and Decline, kept out of the
+// risky table, and it counts in the note of what still needs a decision.
+func TestReviewPageSuggestedEditsGolden(t *testing.T) {
+	t.Parallel()
+
+	g, fr, _ := newReviewRig(t)
+	fr.data.ExpiresAt = time.Date(2099, 1, 2, 3, 4, 0, 0, time.UTC)
+	fr.data.SuggestedEdits = []SuggestedEdit{{
+		Seq: 9, Plugin: "hello", Entry: "Sample entry",
+		Fields: []SuggestionField{{Name: "phone", Old: "", New: "555 0100"}, {Name: "website", Old: "example.org", New: "example.com"}},
+	}}
+	fr.data.SuggestedUndecided = 1
+	rec := g.do("GET", "/admin/plugins/hello/changesets/42", "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("review: %d", rec.Code)
+	}
+	raw := rec.Body.String()
+	for _, want := range []string{
+		"Suggested edits", "Sample entry", "Suggested by hello", "2 fields", "1 suggested edit",
+		`<code class="hm-valuediff"><del>(empty)</del> <ins>555 0100</ins></code>`,
+		`name="item_9" value="approved"`, `name="item_9" value="dropped"`, "Accept", "Decline",
+		"4 risky items, 2 suggestions and 1 suggested edit still need a decision.",
+	} {
+		if !strings.Contains(raw, want) {
+			t.Errorf("review page lacks %q", want)
+		}
+	}
+	if i, r := strings.Index(raw, "Sample entry"), strings.Index(raw, `id="risky"`); i < 0 || r < 0 || i > r {
+		t.Error("the suggested edit must be in its own card, before the risky table")
+	}
+	if strings.Count(raw, `id="review-form"`) != 1 || strings.Index(raw, `id="review-form"`) > strings.Index(raw, "Sample entry") {
+		t.Error("the Accept and Decline choices belong in the decisions form")
+	}
+	// The hours left count down with the clock: pin the text, not the number.
+	body := regexp.MustCompile(`Deleted in \d+ h`).ReplaceAllString(normalizePage(raw), "Deleted in N h")
+	compareGolden(t, "pages/plugins-changeset-review.html", body)
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %s", strings.Join(issues, "; "))
+	}
+}
+
+// A changeset that holds only suggested edits has no risky card, so the
+// Suggested edits card carries its own visible Save decisions button.
+func TestReviewPageSuggestedEditsOnlyCanBeSaved(t *testing.T) {
+	t.Parallel()
+
+	g, fr, _ := newReviewRig(t)
+	fr.data = ReviewData{
+		ID: 42, Plugin: "hello", State: changeset.StateStaged, ExpiresAt: time.Now().Add(71 * time.Hour),
+		SuggestedEdits:     []SuggestedEdit{{Seq: 9, Plugin: "hello", Entry: "Sample entry", Fields: []SuggestionField{{Name: "phone", New: "555 0100"}}}},
+		SuggestedUndecided: 1, Previewable: true,
+	}
+	raw := g.do("GET", "/admin/plugins/hello/changesets/42", "owner-token", nil, nil).Body.String()
+	from := strings.Index(raw, `id="suggested-edits"`)
+	to := strings.Index(raw, `class="hm-savebar"`)
+	if from < 0 || to < from {
+		t.Fatal("suggested edits card or savebar missing")
+	}
+	foot := raw[from:to]
+	if i := strings.Index(foot, "Sample entry"); i < 0 || !strings.Contains(foot[i:], "hm-card__foot") || !strings.Contains(foot[i:], "Save decisions") {
+		t.Error("the suggested edits card needs its own visible Save decisions button")
+	}
+}
+
+// "Suggested by" names the plugin by its own title, not by the title of the
+// run that made the changeset.
+func TestReviewPageSuggestedByPluginTitle(t *testing.T) {
+	t.Parallel()
+
+	g, fr, _ := newReviewRig(t)
+	g.a.deps.Growth.Plugins = &fakePlugins{list: []PluginInfo{{
+		Name: "hello", UI: &PluginUIInfo{Title: "Frames"}, Runs: []RunDecl{{Name: "import", Title: "Import"}},
+	}}}
+	fr.data.SuggestedEdits = []SuggestedEdit{{Seq: 9, Plugin: "hello", Entry: "Sample entry", Fields: []SuggestionField{{Name: "phone", New: "555 0100"}}}}
+	fr.data.SuggestedUndecided = 1
+	raw := g.do("GET", "/admin/plugins/hello/changesets/42", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(raw, "Suggested by Frames") || strings.Contains(raw, "Suggested by Import") {
+		t.Error("the badge must name the plugin by its title")
+	}
+}
+
+func TestUndecidedNote(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		risky, suggestions, edits int
+		want                      string
+	}{
+		{0, 0, 0, "0 risky items and 0 suggestions still need a decision."},
+		{4, 2, 0, "4 risky items and 2 suggestions still need a decision."},
+		{0, 0, 1, "1 suggested edit still needs a decision."},
+		{0, 0, 3, "3 suggested edits still need a decision."},
+		{2, 0, 1, "2 risky items and 1 suggested edit still need a decision."},
+		{4, 2, 1, "4 risky items, 2 suggestions and 1 suggested edit still need a decision."},
+	} {
+		if got := undecidedNote(c.risky, c.suggestions, c.edits); got != c.want {
+			t.Errorf("undecidedNote(%d, %d, %d) = %q, want %q", c.risky, c.suggestions, c.edits, got, c.want)
+		}
+	}
+}

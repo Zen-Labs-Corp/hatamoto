@@ -354,6 +354,9 @@ const (
 	FnChangesetDelete         = "changeset.delete"          // transform: {kind, source_key} -> UpsertResult
 	FnChangesetPropose        = "changeset.propose"         // transform: Proposal -> {}
 	FnChangesetMediaAlt       = "changeset.media.alt"       // transform: MediaAlt -> UpsertResult
+
+	FnChangesetEntitySuggest     = "changeset.entity.suggest"     // transform: EntitySuggest -> UpsertResult
+	FnChangesetEntitySuggestions = "changeset.entity.suggestions" // fetch, transform: SuggestionQuery -> SuggestionStates
 )
 
 // HTTPRequest is the input of an `http_handle` export: a request to one of the

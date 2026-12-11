@@ -83,7 +83,7 @@ func (e *Engine) ensureClassified(ctx context.Context, tx pgx.Tx, csID int64, pl
 
 func loadUnclassified(ctx context.Context, tx pgx.Tx, csID int64, afterSeq int) ([]StoredItem, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT id, seq, kind, op, COALESCE(source_key, ''), COALESCE(target_id, ''), payload
+		SELECT id, seq, kind, op, COALESCE(source_key, ''), COALESCE(target_id, ''), payload, suggested_by IS NOT NULL
 		FROM hatamoto_changeset_items WHERE changeset_id = $1 AND risk IS NULL AND seq > $2 ORDER BY seq LIMIT $3`,
 		csID, afterSeq, classifyBatch)
 	if err != nil {
@@ -95,7 +95,7 @@ func loadUnclassified(ctx context.Context, tx pgx.Tx, csID int64, afterSeq int) 
 		var it StoredItem
 		var kind string
 		var payload []byte
-		if err := rows.Scan(&it.ID, &it.Seq, &kind, &it.Op, &it.SourceKey, &it.TargetID, &payload); err != nil {
+		if err := rows.Scan(&it.ID, &it.Seq, &kind, &it.Op, &it.SourceKey, &it.TargetID, &payload, &it.Suggested); err != nil {
 			return nil, err
 		}
 		it.Kind, it.Payload = Kind(kind), jsontext.Value(payload)

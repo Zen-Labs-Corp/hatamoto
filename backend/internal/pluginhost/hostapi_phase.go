@@ -81,6 +81,9 @@ var fnPhases = map[string]phaseSet{
 	sdk.FnChangesetPropose:        phTransform,
 	sdk.FnChangesetMediaAlt:       phTransform,
 
+	sdk.FnChangesetEntitySuggest:     phTransform,
+	sdk.FnChangesetEntitySuggestions: phBoth,
+
 	sdk.FnKVGet:          phNone,
 	sdk.FnKVSet:          phNone,
 	sdk.FnKVDelete:       phNone,
@@ -119,6 +122,7 @@ var runOnly = map[string]bool{
 	sdk.FnChangesetEntityUpsert: true, sdk.FnChangesetTermUpsert: true, sdk.FnChangesetPersonUpsert: true,
 	sdk.FnChangesetMediaAttach: true, sdk.FnChangesetMenuUpsert: true, sdk.FnChangesetRedirectUpsert: true,
 	sdk.FnChangesetDelete: true, sdk.FnChangesetPropose: true, sdk.FnChangesetMediaAlt: true,
+	sdk.FnChangesetEntitySuggest: true, sdk.FnChangesetEntitySuggestions: true,
 }
 
 // removedFns are the direct write functions SDK 0.17 removed, with the

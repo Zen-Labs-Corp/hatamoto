@@ -636,3 +636,68 @@ func TestChangesetReviewPublishRefusedBySink(t *testing.T) {
 type refusingSink struct{}
 
 func (refusingSink) Record(context.Context, pgx.Tx, audit.Event) error { return errors.New("refused") }
+
+// A suggested edit is listed apart from the risky rows with the entry's current
+// value, holds the publish until it is decided, and an Accept applies it.
+func TestChangesetReviewSuggestedEdits(t *testing.T) {
+	f := newReviewPublishFixture(t)
+	ctx := f.ctx
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	entSvc := entity.NewService(entity.NewPostgresSchemaRepository(f.db), entity.NewPostgresEntityRepository(f.db), logger)
+	ent, err := entSvc.CreateEntity(ctx, nil, &entity.CreateEntityInput{SchemaID: f.schema.ID, Name: "Sample entry",
+		Attributes: jsontext.Value(`{"content":"before"}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, _ := jsonx.Marshal(map[string]any{"schema": f.schema.Slug, "fields": []string{"content"},
+		"attributes": map[string]any{"content": "after"}})
+	if err := f.rev.eng.Stage(ctx, f.cs, changeset.Item{Kind: changeset.KindEntity, Op: changeset.OpUpsert,
+		TargetID: ent.ID.String(), Suggested: true, Payload: payload}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.runs.Finish(ctx, f.runID, jsontext.Value(`{}`)); err != nil {
+		t.Fatal(err)
+	}
+	// The entry changes after the suggestion: the review shows the current value.
+	if _, err := f.db.Pool().Exec(ctx, `UPDATE hatamoto_entities SET attributes = '{"content":"edited"}' WHERE id = $1`, ent.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	d, err := f.rev.Review(ctx, f.cs, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.SuggestedEdits) != 1 || d.SuggestedUndecided != 1 {
+		t.Fatalf("suggested edits = %+v, undecided %d", d.SuggestedEdits, d.SuggestedUndecided)
+	}
+	se := d.SuggestedEdits[0]
+	if se.Entry != "Sample entry" || se.Plugin == "" || len(se.Fields) != 1 || se.Fields[0] != (admin.SuggestionField{Name: "content", Old: "edited", New: "after"}) {
+		t.Fatalf("suggested edit = %+v", se)
+	}
+	if len(d.Risky) != 0 || d.High != 0 || d.Pending != 0 {
+		t.Errorf("suggestion leaked into the risky rows: risky %d high %d pending %d", len(d.Risky), d.High, d.Pending)
+	}
+	if d.CanPublish {
+		t.Fatal("CanPublish before the suggestion is decided")
+	}
+
+	if err := f.rev.Decide(ctx, f.cs, []int{se.Seq}, "approved"); err != nil {
+		t.Fatal(err)
+	}
+	if d, err = f.rev.Review(ctx, f.cs, 1); err != nil || !d.CanPublish || d.SuggestedUndecided != 0 || d.SuggestedEdits[0].Decision != "approved" {
+		t.Fatalf("after deciding: %+v, %v", d, err)
+	}
+	t.Cleanup(func() {
+		_, _ = f.db.Pool().Exec(context.Background(), `DELETE FROM hatamoto_admin_audit WHERE target = $1`, changesetTarget(f.cs))
+	})
+	if _, _, err := f.rev.Publish(database.WithUser(ctx, f.uid), f.cs); err != nil {
+		t.Fatal(err)
+	}
+	var content, origin string
+	if err := f.db.Pool().QueryRow(ctx, `SELECT attributes->>'content', origin FROM hatamoto_entities WHERE id = $1`, ent.ID).Scan(&content, &origin); err != nil {
+		t.Fatal(err)
+	}
+	if content != "after" || origin != "owner" {
+		t.Errorf("entry content %q origin %q, want after and owner", content, origin)
+	}
+}

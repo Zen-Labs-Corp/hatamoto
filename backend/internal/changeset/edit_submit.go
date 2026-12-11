@@ -94,7 +94,7 @@ func (e *Engine) SubmitEdit(ctx context.Context, o EditOptions, it Item) (int64,
 			runID, NoExpiry, o.Requester, rawStages).Scan(&id); err != nil {
 			return fmt.Errorf("failed to create the edit changeset: %w", err)
 		}
-		if err := insertItem(ctx, tx, id, it, payload, keys); err != nil {
+		if err := insertItem(ctx, tx, id, it, "", payload, keys); err != nil {
 			return err
 		}
 		if e.AuditTx != nil {

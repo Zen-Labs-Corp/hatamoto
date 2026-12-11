@@ -179,6 +179,10 @@ func (e *Engine) PublishUnderPolicy(ctx context.Context, csID int64, p StandingP
 	return v, PublishResult{Result: res, Dropped: dropped}, nil
 }
 
+// suggestionWaits is why a changeset holding a suggested edit never publishes
+// by itself: the owner decides each one.
+const suggestionWaits = "A suggested edit waits for the owner."
+
 // errPolicyRefused rolls a PublishUnderPolicy transaction back.
 var errPolicyRefused = errors.New("changeset: outside the standing policy")
 
@@ -196,6 +200,14 @@ func (e *Engine) checkPolicyIn(ctx context.Context, tx pgx.Tx, cs changesetRow, 
 	}
 	if proposals > 0 {
 		v.refuse("The run suggests changes that need your review.")
+		return nil
+	}
+	var suggested bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hatamoto_changeset_items WHERE changeset_id = $1 AND suggested_by IS NOT NULL AND result IS NULL)`, csID).Scan(&suggested); err != nil {
+		return fmt.Errorf("failed to read suggested edits: %w", err)
+	}
+	if suggested {
+		v.refuse(suggestionWaits)
 		return nil
 	}
 	if cs.Items == 0 {
@@ -310,6 +322,9 @@ func (r itemRisk) needsLook(p StandingPolicy, createLinks bool) bool {
 
 // checkStandingItem returns why an item is outside the policy, or "".
 func checkStandingItem(ctx context.Context, tx pgx.Tx, p StandingPolicy, it StoredItem, st *standingRun) string {
+	if it.Suggested {
+		return suggestionWaits
+	}
 	if it.Kind != KindEntity {
 		return "only page and record updates qualify."
 	}

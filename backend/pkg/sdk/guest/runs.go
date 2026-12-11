@@ -2,6 +2,8 @@ package guest
 
 import (
 	"encoding/base64"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 
@@ -175,6 +177,28 @@ func MediaAttach(call Caller, in sdk.MediaAttach) (sdk.UpsertResult, error) {
 // MediaAlt stages an alt text change for an owner media item (the run declares "media_alt").
 func MediaAlt(call Caller, in sdk.MediaAlt) (sdk.UpsertResult, error) {
 	return stage(call, sdk.FnChangesetMediaAlt, in)
+}
+
+// SuggestEdit stages new values for top-level attribute keys of an entry the
+// plugin does not own (the run lists its schema and these fields in "suggests").
+func SuggestEdit(call Caller, entityID string, fields map[string]any) (sdk.UpsertResult, error) {
+	in := sdk.EntitySuggest{EntityID: entityID, Fields: make(map[string]jsontext.Value, len(fields))}
+	for k, v := range fields {
+		b, err := jsonv2.Marshal(v, marshalOptions)
+		if err != nil {
+			return sdk.UpsertResult{}, fmt.Errorf("guest: suggest field %q: %w", k, err)
+		}
+		in.Fields[k] = b
+	}
+	return stage(call, sdk.FnChangesetEntitySuggest, in)
+}
+
+// Suggestions reads the state (open, accepted, declined or none) of the
+// plugin's latest suggestion for each entry, in the order of ids.
+func Suggestions(call Caller, ids []string) ([]sdk.SuggestionState, error) {
+	var out sdk.SuggestionStates
+	err := call(sdk.FnChangesetEntitySuggestions, sdk.SuggestionQuery{EntityIDs: ids}, &out)
+	return out.States, err
 }
 
 // MenuUpsert stages a menu.

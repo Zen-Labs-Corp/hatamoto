@@ -642,6 +642,10 @@ With review on, a change to published content waits for a reviewer instead of go
 * **Stale changes.** If the live entry changed after the request, approving refuses with a message and nothing is written; the requester sends the change again from the current version.
 * **Mail and audit.** The requester gets a "Review decision" mail on approve and send back (visible in the email log). The audit log labels the steps: change sent for review, decision, published, discarded, and the review setting.
 
+### Suggested edits
+
+A plugin run can suggest edits to entries the plugin does not own. They show on the review screen of the run's changeset, in a "Suggested edits" card: the entry, the plugin, and for each field the current and the suggested value, with an Accept or Decline choice. The usual save button records the choices, and publishing needs every suggestion decided. Accepting changes only the fields shown, over the entry as it is now, and the entry stays owned by whoever owned it. Declining leaves it untouched. Automatic updates never publish a suggested edit, so a run that suggests always waits here.
+
 ## Security model
 
 * **JSON API origin**: the session-authenticated JSON API is same-origin only

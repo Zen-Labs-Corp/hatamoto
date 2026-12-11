@@ -70,6 +70,14 @@ type ReviewItem struct {
 // SuggestionField is one setting a suggestion would change.
 type SuggestionField struct{ Name, Old, New string }
 
+// SuggestedEdit is a plugin's suggested edit to an entry it does not own.
+// Decision is "", "approved" or "dropped". Old values are the entry as it is now.
+type SuggestedEdit struct {
+	Seq                     int
+	Plugin, Entry, Decision string
+	Fields                  []SuggestionField
+}
+
 // Suggestion is a plugin's proposal that is applied only on approval.
 type Suggestion struct {
 	ID                    int64
@@ -102,6 +110,8 @@ type ReviewData struct {
 	Items, Low, High, Critical int
 	HighDecided                int
 	Suggestions                []Suggestion
+	SuggestedEdits             []SuggestedEdit
+	SuggestedUndecided         int          // suggested edits that still need a decision
 	Risky                      []ReviewItem // one page of the itemised risky rows
 	RiskyPage, RiskyPerPage    int          // the page shown, and the rows a page holds
 	RiskyTotal                 int          // itemised risky rows over all pages
