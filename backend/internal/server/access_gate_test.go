@@ -394,3 +394,66 @@ func TestAccessGate_ConcurrentMissesShareOneCall(t *testing.T) {
 		t.Errorf("8 concurrent misses made %d provider calls, want 1", g.count())
 	}
 }
+
+// applyGate runs one anonymous gated view and returns its gate content.
+func applyGate(ctx context.Context, a *entryAccess, id string) map[string]any {
+	v := &render.PageView{EntityID: id, Locale: "en"}
+	a.apply(ctx, httptest.NewRequest("GET", "/x", nil), v, []byte(gateAttrs()), false)
+	return v.EntryAccess.GateContent
+}
+
+// A leader whose request ends must not fail the callers that joined its flight.
+func TestAccessGate_LeaderCancelledWaiterStillGetsPlans(t *testing.T) {
+	g := &slowGate{fakeGateAsker: fakeGateAsker{answer: gateAnswer(), ok: true}, release: make(chan struct{})}
+	a := &entryAccess{check: &fakeChecker{}, gate: g, provider: accessProviderInfo}
+	id := uuid.New().String()
+	lctx, cancelLeader := context.WithCancel(context.Background())
+	leaderDone := make(chan struct{})
+	go func() { defer close(leaderDone); applyGate(lctx, a, id) }()
+	for g.count() == 0 {
+		time.Sleep(5 * time.Millisecond)
+	}
+	waiter := make(chan map[string]any, 1)
+	go func() { waiter <- applyGate(context.Background(), a, id) }()
+	time.Sleep(100 * time.Millisecond) // let the waiter join the flight
+	cancelLeader()
+	var once sync.Once
+	release := func() { once.Do(func() { close(g.release) }) }
+	defer release()
+	select {
+	case <-leaderDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("cancelled leader kept waiting")
+	}
+	release()
+	select {
+	case c := <-waiter:
+		if _, ok := c["plans"]; !ok {
+			t.Errorf("waiter lost the plans after the leader left: %v", c)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("waiter never returned")
+	}
+}
+
+// A waiter whose own request ends stops waiting and gets the plain gate.
+func TestAccessGate_CancelledWaiterReturnsPromptly(t *testing.T) {
+	g := &slowGate{fakeGateAsker: fakeGateAsker{answer: gateAnswer(), ok: true}, release: make(chan struct{})}
+	defer close(g.release)
+	a := &entryAccess{check: &fakeChecker{}, gate: g, provider: accessProviderInfo}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan map[string]any, 1)
+	go func() { done <- applyGate(ctx, a, uuid.New().String()) }()
+	for g.count() == 0 {
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	select {
+	case c := <-done:
+		if _, ok := c["plans"]; ok {
+			t.Errorf("a cancelled waiter got plans: %v", c)
+		}
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("cancelled waiter kept waiting for the provider")
+	}
+}

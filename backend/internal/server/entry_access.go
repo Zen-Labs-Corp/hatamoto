@@ -121,7 +121,7 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 				g, got, cached = a.anon.get(key)
 			}
 			if !cached {
-				ask := func() gateReply {
+				ask := func(ctx context.Context) gateReply {
 					gctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
 					defer cancel()
 					g, got := a.gate.Gate(gctx, cookies, ref, req)
@@ -131,14 +131,23 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 					}
 					return gateReply{g, got}
 				}
-				if anon { // concurrent misses share one provider call
-					res, _, _ := a.flight.Do(key, func() (any, error) { return ask(), nil })
-					rep := res.(gateReply)
-					g, got = rep.value, rep.ok
+				var rep gateReply
+				if anon {
+					// Concurrent misses share one provider call. It is detached from the
+					// caller that started it, so that caller leaving does not fail the
+					// others; each caller stops waiting when its own request ends.
+					ch := a.flight.DoChan(key, func() (any, error) {
+						return ask(context.WithoutCancel(ctx)), nil
+					})
+					select {
+					case res := <-ch:
+						rep = res.Val.(gateReply)
+					case <-ctx.Done():
+					}
 				} else {
-					rep := ask()
-					g, got = rep.value, rep.ok
+					rep = ask(ctx)
 				}
+				g, got = rep.value, rep.ok
 			}
 			if got {
 				maps.Copy(view.GateContent, gateContent(g))
