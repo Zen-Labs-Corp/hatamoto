@@ -4,6 +4,7 @@ package packages
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -32,6 +33,9 @@ func TestSharesIdentityUpdateNeedsConfirmation(t *testing.T) {
 	c, err := r.mgr.needsConfirmation(ctx, sharesIdentityPkg(t, "2.0.0", `,"shares_identity":true`), prev, SourceUpload)
 	if err != nil || c == nil || !c.NewSharesIdentity || !c.WidenedAccess {
 		t.Fatalf("newly shares: %+v, %v", c, err)
+	}
+	if !strings.Contains(c.Error(), "shares_identity") {
+		t.Fatalf("refusal does not name shares_identity: %s", c.Error())
 	}
 	c, err = r.mgr.needsConfirmation(ctx, sharesIdentityPkg(t, "2.0.0", ``), prev, SourceUpload)
 	if err != nil || c != nil {

@@ -162,7 +162,7 @@ func (e *ConfirmationRequired) Error() string {
 		why = append(why, fmt.Sprintf("it is signed by %s, not %s", orUnsigned(e.NewSigner), orUnsigned(e.OldSigner)))
 	}
 	if e.WidenedAccess {
-		why = append(why, "it can reach further than the installed version (new web addresses, http.fetch.any or JavaScript on your pages, site.scripts, reviewing every save with entities.filter, pseudonymous visitor keys (client.key), writing its own content type (entities.write.own), moderating comments (comments.moderate), signing visitors in as commenters (comments.identity), sending links to files uploaded with forms (forms.files.link), sending links to private media files (media.private), learning who the signed-in visitor is (access.identity), redirecting visitors from new pages, sending visitors to other sites, or a tag loading from new hosts)")
+		why = append(why, "it can reach further than the installed version (new web addresses, http.fetch.any or JavaScript on your pages, site.scripts, reviewing every save with entities.filter, pseudonymous visitor keys (client.key), writing its own content type (entities.write.own), moderating comments (comments.moderate), signing visitors in as commenters (comments.identity), sending links to files uploaded with forms (forms.files.link), sending links to private media files (media.private), learning who the signed-in visitor is (access.identity), an access provider sharing who the visitor is (shares_identity), redirecting visitors from new pages, sending visitors to other sites, or a tag loading from new hosts)")
 	}
 	if len(e.Missing) > 0 {
 		why = append(why, fmt.Sprintf("the active theme would lose %d section type(s) the content uses", len(e.Missing)))
