@@ -356,6 +356,20 @@ func TestAccessGate_UndeclaredCookieStaysAnonymous(t *testing.T) {
 	}
 }
 
+// panicGate panics on every call.
+type panicGate struct{ fakeGateAsker }
+
+func (*panicGate) Gate(context.Context, map[string]string, sdk.EntityRef, sdk.AccessRequirement) (sdk.AccessGateValue, bool) {
+	panic("gate asker bug")
+}
+
+// TestAccessGate_PanicInSharedCallFallsBack: a panic in the shared anonymous
+// call must not crash the process; the page renders the plain gate.
+func TestAccessGate_PanicInSharedCallFallsBack(t *testing.T) {
+	f := entryGateFixture(t, &fakeChecker{}, &panicGate{})
+	assertPlainGate(t, f.get(accessGatedPage).Body.String())
+}
+
 // slowGate blocks every call until release is closed.
 type slowGate struct {
 	fakeGateAsker

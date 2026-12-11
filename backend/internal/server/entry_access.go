@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"maps"
 	"net/http"
 	"strings"
@@ -136,7 +137,16 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 					// Concurrent misses share one provider call. It is detached from the
 					// caller that started it, so that caller leaving does not fail the
 					// others; each caller stops waiting when its own request ends.
-					ch := a.flight.DoChan(key, func() (any, error) {
+					ch := a.flight.DoChan(key, func() (res any, _ error) {
+						// DoChan re-panics a panic in fn on a goroutine nothing can recover,
+						// which would exit the process: fail open to the plain gate instead.
+						// Nothing is cached, so the next view asks the provider again.
+						defer func() {
+							if p := recover(); p != nil {
+								slog.Error("access: gate call panicked", "plugin", info.Plugin, "panic", p)
+								res = gateReply{}
+							}
+						}()
 						return ask(context.WithoutCancel(ctx)), nil
 					})
 					select {
