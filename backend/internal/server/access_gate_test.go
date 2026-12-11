@@ -330,3 +330,28 @@ func TestAccessGate_MemoisedPerLocale(t *testing.T) {
 		t.Errorf("repeat views made %d gate calls, want 2", g.count())
 	}
 }
+
+// TestAccessGate_UndeclaredCookieStaysAnonymous: a junk hmp_<provider>_* cookie
+// the provider did not declare neither bypasses the cache nor reaches the
+// provider, while declared cookies (session, referral) are never cached.
+func TestAccessGate_UndeclaredCookieStaysAnonymous(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	for range 3 {
+		f.get(accessGatedPage, withCookies("hmp_club_zz=1"))
+	}
+	f.get(accessGatedPage)
+	if g.count() != 1 || len(g.got) != 0 {
+		t.Fatalf("junk cookie made %d gate calls with cookies %v, want 1 call, none", g.count(), g.got)
+	}
+	f.get(accessGatedPage, withCookies("hmp_club_s=free", "hmp_club_zz=1"))
+	f.get(accessGatedPage, withCookies("hmp_club_s=free"))
+	f.get(accessGatedPage, withCookies("hmp_club_ref=x"))
+	if g.count() != 4 {
+		t.Errorf("declared-cookie views made %d gate calls in total, want 4", g.count())
+	}
+	f.get(accessGatedPage, withCookies("hmp_club_s="))
+	if g.count() != 4 {
+		t.Errorf("an empty session cookie must stay anonymous: %d calls", g.count())
+	}
+}

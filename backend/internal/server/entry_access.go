@@ -102,10 +102,14 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 		if acc.Checkable() && a.gate != nil {
 			req := sdk.AccessRequirement{Level: string(acc.Level), Tiers: acc.Tiers}
 			cookies := providerCookies(r, info)
+			anon := !declaredCookie(cookies, info)
+			if anon {
+				cookies = map[string]string{} // what the provider sees cannot vary per visitor
+			}
 			ref := entityRef(v)
 			key := gateCacheKey(info.Plugin, ref, req)
 			g, got, cached := sdk.AccessGateValue{}, false, false
-			if len(cookies) == 0 {
+			if anon {
 				g, got, cached = a.anon.get(key)
 			}
 			if !cached {
@@ -113,7 +117,7 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 				g, got = a.gate.Gate(gctx, cookies, ref, req)
 				got = got && gctx.Err() == nil
 				cancel()
-				if len(cookies) == 0 && ctx.Err() == nil {
+				if anon && ctx.Err() == nil {
 					a.anon.put(key, g, got)
 				}
 			}
@@ -146,6 +150,19 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 		v.Entity = &e
 	}
 	v.Sections, v.Doc = nil, nil
+}
+
+// declaredCookie reports whether the provider's declared cookies (its manifest
+// names, which include the session) hold a non-empty value. Only such a cookie
+// reaches the provider, so without one the visitor is anonymous to it and its
+// answer is shared; a junk hmp_<plugin>_* cookie it did not declare changes nothing.
+func declaredCookie(cookies map[string]string, info pluginhost.AccessProviderInfo) bool {
+	for _, n := range info.Cookies {
+		if cookies[pluginhost.PluginCookieName(info.Plugin, n)] != "" {
+			return true
+		}
+	}
+	return cookies[info.Session] != "" && info.Session != ""
 }
 
 // providerCookies are the request's cookies that belong to the provider, by
