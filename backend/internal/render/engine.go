@@ -840,6 +840,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	if !editor && !c.theme.NoPrefetch && !bytes.Contains(out, []byte(`type="speculationrules"`)) {
 		out = spliceHead(out, speculationRules())
 	}
+	out = plainHeadRefs(out) // "I'm", not "I&#39;m", for scrapers that show the raw <title> and og:title
 	out = markPreviewChanges(out, v)
 	out = markDraftBanner(out, v)
 	if !framed && !v.Site.EmailPlain { // access notices are public, so they are protected too
