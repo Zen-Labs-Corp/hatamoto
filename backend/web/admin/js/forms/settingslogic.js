@@ -6,11 +6,12 @@ const TOKEN = /\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/g;
 const MAX_LINE = 200;
 const DEFAULT_CONFIRMATION = "Thank you. We have received your submission.";
 
-export const RETENTION_DAYS = [30, 90, 365];
+export const RETENTION_DAYS = [30, 90, 180, 365];
 /** The "Delete after" choices; 0 is Never (the key is absent). */
 export const retentionOptions = [
   { days: 30, label: "30 days" },
   { days: 90, label: "90 days" },
+  { days: 180, label: "6 months" },
   { days: 365, label: "1 year" },
   { days: 0, label: "Never" },
 ];

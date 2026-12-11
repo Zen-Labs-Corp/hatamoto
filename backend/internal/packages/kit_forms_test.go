@@ -62,6 +62,7 @@ func TestKitFormsValidate(t *testing.T) {
 		// null decodes to a nil pointer: not set, so it parses (a kit that sets notify_email is refused)
 		{"notify_email null", formsKit(kf, formJSON("enquiry", "", `{"notify_email":null}`)), ""},
 		{"retention", formsKit(kf, formJSON("enquiry", "", `{"retention_days":730}`)), "settings.retention_days"},
+		{"retention 180", formsKit(kf, formJSON("enquiry", "", `{"retention_days":180}`)), ""},
 		{"unknown form key", formsKit(kf, `{"slug":"enquiry","name":"E","fields":[`+okField+`],"extra":1}`), "extra"},
 		{"unknown field key", formsKit(kf, formJSON("enquiry", `{"id":"f1","type":"text","name":"a","label":"A","extra":1}`, "")), "extra"},
 		{"no fields", formsKit(kf, `{"slug":"enquiry","name":"E","fields":[]}`), "at least one field"},

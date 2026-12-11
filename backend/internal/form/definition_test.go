@@ -137,6 +137,9 @@ func TestSettingsProblems(t *testing.T) {
 		{"empty", FormSettings{}, ""},
 		{"all valid", FormSettings{NotifySubject: "Hi {{email}}", NotifyReplyTo: "email", RateLimitPerHour: 5, RetentionDays: 90, BlockedWords: []string{"casino"}}, ""},
 		{"retention", FormSettings{RetentionDays: 31}, "settings.retention_days"},
+		{"retention 180", FormSettings{RetentionDays: 180}, ""},
+		{"retention 181", FormSettings{RetentionDays: 181}, "settings.retention_days"},
+		{"retention negative", FormSettings{RetentionDays: -1}, "settings.retention_days"},
 		{"rate high", FormSettings{RateLimitPerHour: 1001}, "settings.rate_limit_per_hour"},
 		{"rate negative", FormSettings{RateLimitPerHour: -1}, "settings.rate_limit_per_hour"},
 		{"too many words", FormSettings{BlockedWords: make([]string, spam.MaxBlockedWords+1)}, "settings.blocked_words"},
@@ -178,6 +181,9 @@ func TestValidateSettings(t *testing.T) {
 		errs := ValidateSettings(&tc.s)
 		if len(errs) != 1 || errs[0].FieldID != tc.key {
 			t.Errorf("%s: got %v, want one error for %s", name, errs, tc.key)
+		}
+		if name == "retention" && len(errs) == 1 && errs[0].Message != "Choose 30 days, 90 days, 6 months, 1 year or never" {
+			t.Errorf("retention message = %q", errs[0].Message)
 		}
 	}
 }

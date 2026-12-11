@@ -49,19 +49,25 @@ func TestPurgeExpiredSubmissions(t *testing.T) {
 		seedSubmission(t, db, f.ID, 40*day, "spam", "")
 		seedSubmission(t, db, f.ID, 10*day, "new", "")
 	}
+	half := mk("half-year", 180)
+	seedSubmission(t, db, half.ID, 190*day, "new", "")
+	seedSubmission(t, db, half.ID, 170*day, "new", "")
 
 	n, files, err := repo.PurgeExpiredSubmissions(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n != 2 {
-		t.Errorf("purged %d rows, want 2 (old new + old spam)", n)
+	if n != 3 {
+		t.Errorf("purged %d rows, want 3 (old new + old spam + old half-year)", n)
 	}
 	if len(files) != 0 {
 		t.Errorf("rows without file answers returned files: %v", files)
 	}
 	if c, _ := repo.GetSubmissionCount(ctx, purged.ID); c != 1 {
 		t.Errorf("30-day form has %d submissions, want 1", c)
+	}
+	if c, _ := repo.GetSubmissionCount(ctx, half.ID); c != 1 {
+		t.Errorf("180-day form has %d submissions, want 1", c)
 	}
 	if c, _ := repo.GetSubmissionCount(ctx, kept.ID); c != 3 {
 		t.Errorf("form without retention has %d submissions, want 3", c)
@@ -81,7 +87,7 @@ func TestPurgeExpiredSubmissionsReturnsFiles(t *testing.T) {
 			{ID: "a", Name: "cv", Label: "CV", Type: form.FieldTypeFile},
 			{ID: "b", Name: "note", Label: "Note", Type: form.FieldTypeText},
 		},
-		Settings: form.FormSettings{RetentionDays: 30}})
+		Settings: form.FormSettings{RetentionDays: 180}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,13 +107,13 @@ func TestPurgeExpiredSubmissionsReturnsFiles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	seed(40*day, "new", id("a"), "x")
-	seed(40*day, "spam", id("b"), "y")
-	seed(10*day, "new", id("c"), "z")
+	seed(190*day, "new", id("a"), "x")
+	seed(190*day, "spam", id("b"), "y")
+	seed(170*day, "new", id("c"), "z")
 	// A file stored under a key that is no longer a file field is still returned.
-	seedAs("old_cv", 40*day, "new", id("e"), "w")
+	seedAs("old_cv", 190*day, "new", id("e"), "w")
 	// A non-file field holding a ref-shaped string is never treated as a file.
-	seed(40*day, "new", "not-an-id", id("d"))
+	seed(190*day, "new", "not-an-id", id("d"))
 
 	n, files, err := repo.PurgeExpiredSubmissions(ctx)
 	if err != nil {

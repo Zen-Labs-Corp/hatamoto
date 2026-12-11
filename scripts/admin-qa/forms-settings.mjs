@@ -174,14 +174,15 @@ await page.locator("#fs-rate").fill("5");
 ok(!(await page.locator('[data-hm-fs-err="settings.rate_limit_per_hour"]').isVisible()), "rate: the message goes when the value is fixed");
 await page.locator("#fs-words").fill("casino\nexample.net");
 ok(same((await settings()).blocked_words, ["casino", "example.net"]), "words: one per line");
-await page.locator('[data-hm-fs-seg="retention_days"] [data-value="90"]').click();
-ok((await settings()).retention_days === 90 && (await page.locator('[data-hm-fs-seg="retention_days"] [data-value="90"]').getAttribute("aria-pressed")) === "true", "retention: 90 days");
+ok(same(await page.locator('[data-hm-fs-seg="retention_days"] [data-value]').evaluateAll((els) => els.map((e) => e.dataset.value)), ["30", "90", "180", "365", "0"]), "retention: choices in order");
+await page.locator('[data-hm-fs-seg="retention_days"] [data-value="180"]').click();
+ok((await settings()).retention_days === 180 && (await page.locator('[data-hm-fs-seg="retention_days"] [data-value="180"]').getAttribute("aria-pressed")) === "true", "retention: 6 months");
 
 // the store switch hides retention; no-IP stays
 await page.locator('label[for="fs-store"]').click();
 ok((await settings()).store_off === true && !(await page.locator('[data-hm-fs-seg="retention_days"]').isVisible()) && (await page.locator('label[for="fs-noip"]').isVisible()), "store off: written as store_off, retention hides, no-IP stays");
 await page.locator('label[for="fs-store"]').click();
-ok((await page.locator('[data-hm-fs-seg="retention_days"]').isVisible()) && (await settings()).retention_days === 90, "store on again: retention shows with its value");
+ok((await page.locator('[data-hm-fs-seg="retention_days"]').isVisible()) && (await settings()).retention_days === 180, "store on again: retention shows with its value");
 await page.locator('label[for="fs-noip"]').click();
 ok((await settings()).no_ip === true, "no IP: on");
 
@@ -200,12 +201,12 @@ await page.locator("[data-hm-fd-save]").click();
 await waitSaved();
 const stored = await saved(formId);
 ok(stored.settings.notify_email === "a@example.com, b@example.com" && stored.settings.notify_subject === "New enquiry from {{first_name}}" && stored.settings.honeypot_off === true, "saved: recipients, subject and trap field");
-ok(stored.settings.rate_limit_per_hour === 5 && same(stored.settings.blocked_words, ["casino", "example.net"]) && stored.settings.retention_days === 90 && stored.settings.no_ip === true && stored.settings.notify_reply_to === "email", "saved: rate, words, retention, no IP, reply-to");
+ok(stored.settings.rate_limit_per_hour === 5 && same(stored.settings.blocked_words, ["casino", "example.net"]) && stored.settings.retention_days === 180 && stored.settings.no_ip === true && stored.settings.notify_reply_to === "email", "saved: rate, words, retention, no IP, reply-to");
 ok(same(stored.fields.map((f) => f.label), ["First name", "Email", "Message"]), "saved: the Build tab's fields are intact");
 await open(formId);
 ok(same(await chips(), ["a@example.com", "b@example.com"]) && (await page.locator("#fs-notify-subject").inputValue()) === "New enquiry from {{first_name}}", "reload: chips and subject");
 ok(!(await page.locator("#fs-honeypot").isChecked()) && (await page.locator("#fs-rate").inputValue()) === "5" && (await page.locator("#fs-words").inputValue()) === "casino\nexample.net", "reload: trap field, rate and words");
-ok((await page.locator('[data-hm-fs-seg="retention_days"] [data-value="90"]').getAttribute("aria-pressed")) === "true" && (await page.locator("#fs-reply-to").inputValue()) === "email", "reload: retention and reply-to");
+ok((await page.locator('[data-hm-fs-seg="retention_days"] [data-value="180"]').getAttribute("aria-pressed")) === "true" && (await page.locator("#fs-reply-to").inputValue()) === "email", "reload: retention and reply-to");
 ok((await state()) === "saved" && (await page.locator("[data-hm-fd-undo]").isDisabled()), "reload: clean, nothing to undo");
 
 // ============ an untouched legacy value is written back as it was ============
@@ -261,7 +262,7 @@ await page.waitForSelector("[data-hm-fs-root]:not([hidden])");
 {
   const copy = await saved(copyId);
   ok(copy.name === `Copy of ${(await saved(formId)).name}`.slice(0, 120) && copy.status === "inactive", `duplicate: "${copy.name}" starts paused`);
-  ok(copy.fields.length === 3 && copy.settings.notify_email === "a@example.com,b@example.com" && copy.settings.retention_days === 90, "duplicate: fields and settings are copied");
+  ok(copy.fields.length === 3 && copy.settings.notify_email === "a@example.com,b@example.com" && copy.settings.retention_days === 180, "duplicate: fields and settings are copied");
   ok(copyId !== formId && copy.endpoint !== (await saved(formId)).endpoint, "duplicate: a new identifier");
 }
 
