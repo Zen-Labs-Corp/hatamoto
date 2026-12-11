@@ -196,6 +196,7 @@ type ConfirmInfo struct {
 	NewCommentsIdentity bool // the update newly asks for comments.identity
 	NewFormsFilesLink   bool // the update newly asks for forms.files.link
 	NewMediaPrivate     bool // the update newly asks for media.private
+	NewAccessIdentity   bool // the update newly asks for access.identity
 	// NewEntityWrite: the update newly asks for entities.write.own;
 	// EntitySchemaChanged: it writes another content type (OldEntitySchema ->
 	// NewEntitySchema); NewEntityFields: keys it may now write.
