@@ -8,7 +8,9 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -117,15 +119,98 @@ func buildBundle(t *Theme) (css []byte, js []byte, cssName string) {
 			}
 		}
 	}
+	css = versionCSSURLs(css, t.chain)
 	js, _ = t.chain.ReadFile("assets/js/hm.js")
 	js = rewriteAPIPrefix(js)
 	sum := sha256.Sum256(css)
 	return css, js, "theme." + hex.EncodeToString(sum[:])[:12] + ".css"
 }
 
+// versionParam is the query parameter that carries a file's content version.
+const versionParam = "v"
+
+// assetVersion is the version of a file's bytes: the first 12 hex characters of
+// their SHA-256, the same length the bundle names use.
+func assetVersion(body []byte) string {
+	sum := sha256.Sum256(body)
+	return hex.EncodeToString(sum[:])[:12]
+}
+
+// versionedAssetURL returns the address of a file under AssetPrefix with its
+// content version attached ("/theme/assets/fonts/a.woff2?v=0123456789ab"), or
+// the plain address when the chain has no such file. name is relative to
+// AssetPrefix.
+func versionedAssetURL(c Chain, name string) string {
+	name = strings.TrimPrefix(name, "/")
+	if !fs.ValidPath(name) {
+		return AssetPrefix + name
+	}
+	b, err := c.ReadFile("assets/" + name)
+	if err != nil {
+		return AssetPrefix + name
+	}
+	return AssetPrefix + name + "?" + versionParam + "=" + assetVersion(b)
+}
+
+// newAssetFunc is the asset template function for one compiled chain. The
+// chain does not change during a compile, so each name is read and hashed once
+// and the answer, including the plain address for a missing file, is kept for
+// every later page render.
+func newAssetFunc(c Chain) func(string) string {
+	var memo sync.Map // cleaned name -> URL
+	return func(name string) string {
+		name = strings.TrimPrefix(name, "/")
+		if u, ok := memo.Load(name); ok {
+			return u.(string)
+		}
+		u, _ := memo.LoadOrStore(name, versionedAssetURL(c, name))
+		return u.(string)
+	}
+}
+
+// cssURLRE matches one url(...) token: group 1 is the opening quote (or
+// empty), group 2 the target.
+var cssURLRE = regexp.MustCompile(`url\(\s*(["']?)([^"')\s]+)(["']?)\s*\)`)
+
+// versionCSSURLs gives every url() in the bundle that points at a file of the
+// theme's assets a ?v=<content hash> query, so the browser may cache the file
+// for a year: the bundle's own name changes with these hashes. Targets
+// outside /theme/assets/, data: URIs, absolute URLs, and targets that already
+// carry a query, or name no file in the chain, are left as written. A relative
+// target is resolved against /theme/assets/, where the bundle is served.
+func versionCSSURLs(css []byte, c Chain) []byte {
+	return cssURLRE.ReplaceAllFunc(css, func(m []byte) []byte {
+		sub := cssURLRE.FindSubmatch(m)
+		target := string(sub[2])
+		if strings.ContainsAny(target, "?\\") || strings.HasPrefix(target, "//") || strings.Contains(target, ":") {
+			return m
+		}
+		frag := ""
+		if i := strings.IndexByte(target, '#'); i >= 0 {
+			target, frag = target[:i], target[i:]
+		}
+		var abs string
+		if strings.HasPrefix(target, "/") {
+			abs = path.Clean(target)
+		} else {
+			abs = path.Join(AssetPrefix, target)
+		}
+		name, ok := strings.CutPrefix(abs, AssetPrefix)
+		if !ok || name == "" {
+			return m
+		}
+		v := versionedAssetURL(c, name)
+		if !strings.Contains(v, "?") {
+			return m
+		}
+		return []byte("url(" + string(sub[1]) + v + frag + string(sub[3]) + ")")
+	})
+}
+
 // AssetHandler serves the theme's assets under AssetPrefix: the fingerprinted
 // CSS bundle (immutable cache), hm.js and any other file below assets/ from
-// the lookup chain (5 minute cache). Unknown paths and directories are 404.
+// the lookup chain (5 minute cache, or immutable when the request carries the
+// file's current ?v= content version). Unknown paths and directories are 404.
 func (t *Theme) AssetHandler() http.Handler {
 	css, js, cssName := buildBundle(t)
 	return &assetHandler{theme: t, css: css, js: js, cssName: cssName}
@@ -178,7 +263,7 @@ func (h *assetHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		h.serve(w, r, name, body, cacheImmutable)
 	case name == "hm.js" && len(h.js) > 0:
-		h.serve(w, r, name, h.js, cacheShort)
+		h.serve(w, r, name, h.js, versionedCache(r, h.js, cacheShort))
 	case strings.HasPrefix(name, IslandPrefix):
 		js, ok := widgets().islandByName(strings.TrimPrefix(name, IslandPrefix))
 		if !ok {
@@ -196,8 +281,20 @@ func (h *assetHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(name, IconDir) {
 			cc = cacheIcons
 		}
-		h.serve(w, r, name, b, cc)
+		h.serve(w, r, name, b, versionedCache(r, b, cc))
 	}
+}
+
+// versionedCache is the Cache-Control for an unfingerprinted file: immutable
+// when the request names the file's current content version (?v=), otherwise
+// fallback. A stale or made-up version never earns a long lifetime, so a file
+// that changes under the same name is picked up as soon as a page links the
+// new version.
+func versionedCache(r *http.Request, body []byte, fallback string) string {
+	if v := r.URL.Query().Get(versionParam); v != "" && v == assetVersion(body) {
+		return cacheImmutable
+	}
+	return fallback
 }
 
 func (h *assetHandler) serve(w http.ResponseWriter, r *http.Request, name string, body []byte, cacheControl string) {

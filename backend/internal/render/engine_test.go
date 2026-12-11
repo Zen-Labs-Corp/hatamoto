@@ -57,7 +57,7 @@ func TestEngineShellWithoutSections(t *testing.T) {
 		`<main id="main-content" tabindex="-1" data-hm-entity="ent-1">`,
 		`<link rel="stylesheet" href="/theme/assets/theme.`,
 		`&copy; ` + "",
-		`<script src="/theme/assets/hm.js" defer></script>`,
+		`<script src="/theme/assets/hm.js?v=`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)

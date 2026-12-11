@@ -189,6 +189,7 @@ type compiled struct {
 	assets  http.Handler
 	cssName string
 	hasJS   bool
+	jsVer   string // content version of hm.js, "" when the theme has none
 	// legacyBeacon: the theme's own hm.js still posts the old pageview beacon, so
 	// the core hm-track.js tag is skipped (one sender, no double count).
 	legacyBeacon bool
@@ -427,6 +428,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 	maps.Copy(funcs, snap.funcs)
 	funcs["t"] = newTFunc(th.Strings) // after the copy: the snapshot carries the generic one
 	funcs["hlrich"] = hlrich          // after the copy: a plugin func cannot shadow it
+	funcs["asset"] = newAssetFunc(chain)
 	// Compile-set only: the plugin snapshot never carries it, so plugin source cannot call it.
 	funcs[rangeBudgetFunc] = func(plugin, tmpl string) *rangeHandle { return newRangeHandle(e.log, plugin, tmpl) }
 
@@ -602,6 +604,9 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 
 	_, js, cssName := buildBundle(th)
 	c.cssName, c.hasJS = cssName, len(js) > 0
+	if c.hasJS {
+		c.jsVer = assetVersion(js)
+	}
 	c.legacyBeacon = hasLegacyBeacon(js)
 	c.assets = th.AssetHandler()
 	return c, nil
@@ -801,7 +806,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		finishBlock(&d.Blocks[i], v, d.Settings, d.Strings)
 	}
 	if c.hasJS && !editor {
-		d.JSHref = AssetPrefix + "hm.js"
+		d.JSHref = AssetPrefix + "hm.js?" + versionParam + "=" + c.jsVer
 	}
 	e.isolateSections(v.Ctx, tmpl, d.Blocks)
 	// The trial render must not use up the page's range budget.

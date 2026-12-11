@@ -20,6 +20,8 @@ The result is one fingerprinted file, `/theme/assets/theme.<hash>.css`, where th
 <link rel="stylesheet" href="{{.CSSHref}}">
 ```
 
+Inside the bundle, every `url()` that points at a file of the theme's `assets/` folder (a font, an image) gets a `?v=<hash>` query holding the first 12 hex characters of the SHA-256 of that file. Absolute (`/theme/assets/fonts/a.woff2`) and relative (`fonts/a.woff2`, resolved against `/theme/assets/`, where the bundle is served) targets are both versioned; `data:` and absolute URLs, targets that already have a query, and targets that name no file are left as written.
+
 The owner's own CSS (**Theme > Additional CSS**) is a second file, `/theme/assets/custom.<hash>.css`. The engine links it just before `</head>`, so it always comes after the theme's stylesheet, and only when the owner saved some.
 
 Because the **lookup chain** (your theme first, then the built-in default theme) applies to every file, a theme that ships only `assets/css/base.css` replaces the default's base styles, while the default's `blog.css`, `changelog.css`, `docs.css`, `wp-compat.css` and section stylesheets are still bundled after it, since they are different files. If you do not want them, ship an empty file of the same name.
@@ -28,7 +30,7 @@ The default theme's `blog.css` styles cards, articles and pagination. `wp-compat
 
 ## Scripts and other files
 
-`assets/js/hm.js` is served at `/theme/assets/hm.js` with a five-minute cache. Any other file under `assets/` is served from `/theme/assets/<path>`, also with a five-minute cache (`public, max-age=300`) and an `ETag`. Unknown paths and directories return 404. Every response carries `X-Content-Type-Options: nosniff` and `Access-Control-Allow-Origin: *`, because the sandboxed editor canvas has an opaque origin and loads fonts in CORS mode. The default theme's font (Geist, under the SIL Open Font Licence) lives in `assets/fonts/`; code blocks use the system monospace stack.
+`assets/js/hm.js` is served at `/theme/assets/hm.js` and linked as `/theme/assets/hm.js?v=<hash>` through `{{.JSHref}}`. Any other file under `assets/` is served from `/theme/assets/<path>`. Both get a five-minute cache (`public, max-age=300`) and an `ETag`, unless the request carries `?v=` with the file's current content version: then the response is `public, max-age=31536000, immutable`. A stale or invented version only gets the five-minute cache, so a changed file is never held back. The `asset` template function builds such an address (see [Template functions](template-funcs.md)). Unknown paths and directories return 404. Every response carries `X-Content-Type-Options: nosniff` and `Access-Control-Allow-Origin: *`, because the sandboxed editor canvas has an opaque origin and loads fonts in CORS mode. The default theme's font (Geist, under the SIL Open Font Licence) lives in `assets/fonts/`; code blocks use the system monospace stack.
 
 Under the public content security policy, scripts must come from the site's own origin (`script-src 'self'`). Do not rely on inline scripts or third-party script hosts in a theme.
 
