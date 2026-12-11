@@ -157,7 +157,9 @@ A form with one text field and a year of retention:
   only adds; it never changes what is already there.
 - `requires` lists core feature names. Core publishes the list of features it
   has; the names are `comment.identity`, `comment.policy`, `comment.rank`,
-  `comment.signin`, `content.access`, `media.access`, `plugin.entity-write`, `plugin.suggest-edits` and `schema.feed`. If a required feature is missing, the apply is refused
+  `comment.signin`, `content.access`, `forms.prefill`, `kit.forms`, `media.access`,
+  `media.private`, `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`,
+  `schema.feed` and `site.age-confirm`. If a required feature is missing, the apply is refused
   and the message names the missing features. A `switches.comment_policy` entry
   for a feature not listed in `requires` is skipped, with a message.
 
@@ -294,14 +296,24 @@ turns on writes `comments.policy`.
 
 Core knows a fixed list of feature names a kit may put in `requires`:
 `comment.identity`, `comment.policy`, `comment.rank`, `comment.signin`,
-`content.access`, `plugin.entity-write`, `plugin.suggest-edits` and `schema.feed`. `kit.Features()` (package `internal/kit`)
+`content.access`, `forms.prefill`, `kit.forms`, `media.access`, `media.private`,
+`plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`, `schema.feed` and
+`site.age-confirm`. `kit.Features()` (package `internal/kit`)
 returns the ones this build has. This build has all of them. `content.access` means entries
 carry an access level, a cut marks where the public part ends, and an access provider
 plugin decides who reads the rest (SDK 0.31; see
 [Access provider](PLUGIN_API.md#access-provider-sdk-031)). A kit that ships a site with
 gated entries lists it in `requires`. `media.access` means a media item can carry an access
 level that `/media/` enforces through the same provider (SDK 0.32; see
-[Gated media](PLUGIN_API.md#gated-media-sdk-032)). `comment.identity` means a plugin with
+[Gated media](PLUGIN_API.md#gated-media-sdk-032)). `media.private` means a media folder can be
+private: its files have no public address and are served only through expiring links that a
+plugin holding the `media.private` permission mints (SDK 0.32; see
+[Private media links](PLUGIN_API.md#private-media-links-sdk-032)). `kit.forms` means a kit's
+`forms[]` are created on apply, and `forms.prefill` means a visible form field can start with a
+value from a query parameter of the page. `plugin.page-sections` means a plugin's `render.page`
+also runs on any page holding one of its own section types (SDK 0.32). `site.age-confirm` means
+the site can ask visitors to confirm their age before they see it (`switches.age_confirm`).
+`comment.identity` means a plugin with
 `comments.identity` can sign visitors in as email-less commenters (SDK 0.29). `plugin.suggest-edits` means a plugin run can suggest edits to entries it does not own, and the owner accepts or declines them on the review screen (SDK 0.32; see [Suggested edits](PLUGIN_API.md#suggested-edits-sdk-032)). `schema.feed`: a content type with `settings.feed` and an `archive_path` publishes
 `<archive_path>/feed.xml` and `atom.xml`. A name is added
 only by the change that makes the feature work. `hatamoto kit check` prints a note for each
