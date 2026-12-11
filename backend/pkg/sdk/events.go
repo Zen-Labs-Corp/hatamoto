@@ -369,6 +369,9 @@ type CommentCounts struct {
 // Since SDK 0.9 a plugin gets slim blocks (id, type, title, hidden and the
 // scalar Fields in PageBlockFields) unless it asks for the whole page with
 // `render_page.full_blocks` in its manifest or was built for an SDK before 0.9.
+//
+// Since SDK 0.32 a plugin that declared page_path_fallback also sees BasePath on a
+// path under its prefix that has no page of its own, and claims the path with PathFound.
 type PageContext struct {
 	Path       string            `json:"path"`
 	Cookies    map[string]string `json:"cookies"`
@@ -383,6 +386,16 @@ type PageContext struct {
 	CommenterKey string `json:"commenter_key,omitempty"`
 	AddrKey      string `json:"addr_key,omitempty"`
 	NetKey       string `json:"net_key,omitempty"`
+	// BasePath (SDK 0.32, in) is set only for the plugin that declared
+	// page_path_fallback for the matched prefix, on a path that has no page of its
+	// own: it is that prefix as declared ("/item/"); Path is the requested path.
+	BasePath string `json:"base_path,omitempty"`
+	// PathFound (SDK 0.32, out): the fallback owner claims Path. Without it the
+	// visitor gets the site's 404. Ignored from any other plugin.
+	PathFound bool `json:"path_found,omitzero"`
+	// Title (SDK 0.32, out): the page title on a claimed fallback view, one line,
+	// at most 200 characters; empty keeps the base page's. Owner only.
+	Title string `json:"title,omitempty"`
 }
 
 // RedirectContext is the value filtered by request.redirect for one GET or
