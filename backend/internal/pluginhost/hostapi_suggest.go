@@ -83,8 +83,10 @@ func fnChangesetEntitySuggest(ctx context.Context, a *API, e *callEnv, raw jsont
 	switch {
 	case errors.Is(err, changeset.ErrNotOwned):
 		return nil, herr(sdk.ErrNotOwned, "entry %s is not of a schema the run suggests edits to", id)
-	case errors.Is(err, changeset.ErrInvalidItem):
+	case errors.Is(err, changeset.ErrSuggestOwn):
 		return nil, herr(sdk.ErrInvalidArgument, "entry %s belongs to the plugin; use %s", id, sdk.FnChangesetEntityUpsert)
+	case errors.Is(err, changeset.ErrInvalidItem):
+		return nil, herr(sdk.ErrInvalidArgument, "%v", err)
 	case err != nil:
 		return nil, err
 	}

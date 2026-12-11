@@ -5,6 +5,7 @@ package pluginhost
 import (
 	"context"
 	"encoding/json/jsontext"
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/changeset"
@@ -96,7 +97,9 @@ func TestSuggestFns(t *testing.T) {
 	if _, err := r.runs.DB.Pool().Exec(context.Background(), `UPDATE hatamoto_entities SET status = 'published' WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
-	// The plugin's own entry goes through changeset.entity.upsert.
+	// The plugin's own entry goes through changeset.entity.upsert. It publishes in
+	// a changeset of its own: a plain publish refuses one that holds a suggestion.
+	r.newChangeset()
 	r.mustCall(sdk.FnChangesetEntityUpsert, sdk.EntityUpsert{SourceKey: r.key("mine"), Schema: r.schema, Slug: r.key("mine"), Name: "Mine", Status: "published"})
 	r.publish()
 	var own string
@@ -104,7 +107,7 @@ func TestSuggestFns(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.newChangeset()
-	if _, he := r.call(sdk.FnChangesetEntitySuggest, sdk.EntitySuggest{EntityID: own, Fields: fields("content")}); he == nil || he.Code != sdk.ErrInvalidArgument {
+	if _, he := r.call(sdk.FnChangesetEntitySuggest, sdk.EntitySuggest{EntityID: own, Fields: fields("content")}); he == nil || he.Code != sdk.ErrInvalidArgument || !strings.Contains(he.Message, sdk.FnChangesetEntityUpsert) {
 		t.Fatalf("own entry: %v", he)
 	}
 }

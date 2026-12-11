@@ -563,7 +563,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 
 | Permission | Host functions |
 |---|---|
-| `entities.read` | `entities.get`, `entities.list`, `entities.translations` |
+| `entities.read` | `entities.get`, `entities.list`, `entities.translations`, `changeset.entity.suggest`, `changeset.entity.suggestions` |
 | `terms.read` | `terms.list`, `terms.get` |
 | `menus.read` | `menus.list`, `menus.get` |
 | `media.read` | `media.get`, `media.list` |
@@ -833,7 +833,7 @@ SDK 0.32.0 defines the field and the functions; declare `"sdk": "^0.32"`. A mani
 
 - `invalid_argument` for a run without `suggests`, a field the run did not declare, a key that is not a top-level attribute key, a broken limit, an id that is not valid, or an entry the plugin owns (use `changeset.entity.upsert` for those).
 - `not_owned` when the entry's content type is not listed in the run's `suggests`.
-- `not_found` for an entry that does not exist.
+- `not_found` for an entry that does not exist, or that is not published: a run reads only published entries.
 - `capability_denied` without the `entities.read` grant, and `phase_denied` outside a run, or for `changeset.entity.suggest` in the fetch phase.
 
 ### Private media links (SDK 0.32)
@@ -1061,7 +1061,7 @@ All run in the transform phase and stage an item; each returns `{ "source_key", 
 | `changeset.term.upsert` | `{ "source_key", "kind", "slug", "name", "description"? }` |
 | `changeset.person.upsert` | `{ "source_key", "slug", "name", "bio"? }`: a byline, never a user account. It is a term of the byline kind; where the site has none, the call is `unavailable` |
 | `changeset.media.alt` | `{ "media_id", "alt" }` (SDK 0.18): stages a new alt text for media the owner uploaded; the run must declare `proposes: ["media_alt"]`; media another source owns is `not_owned`, a missing one `not_found`; publish applies it and revert restores the old text |
-| `changeset.entity.suggest` | `{ "entity_id", "fields" }` (SDK 0.32): stages new values for top-level attributes of an entry the plugin does not own; the run must declare the entry's type and the keys in `suggests`. Result `{ "source_key": "suggest:<entity_id>" }`. Needs `entities.read`. See [Suggested edits](#suggested-edits-sdk-032) |
+| `changeset.entity.suggest` | `{ "entity_id", "fields" }` (SDK 0.32): stages new values for top-level attributes of an entry the plugin does not own; the run must declare the entry's type and the keys in `suggests`. Result `{ "source_key": "suggest:<entity_id>", "created": false }` (`created` is always false). Needs `entities.read`. See [Suggested edits](#suggested-edits-sdk-032) |
 | `changeset.entity.suggestions` | `{ "entity_ids" }` (SDK 0.32, 1 to 100 ids): where the plugin's latest suggestion for each entry stands, `{ "states": [ { "entity_id", "state" } ] }` in the order asked; `state` is `open`, `accepted`, `declined` or `none`. Callable in both phases. Needs `entities.read` |
 | `changeset.media.attach` | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? (stored on the media record at publish; SDK 0.18) }`; the handle comes from this run's `media.import_url` |
 | `changeset.menu.upsert` | `{ "source_key", "slug", "name", "items"? }`, items `{ "label", "url"?, "entity_key"?, "children"? }`; the plugin's own menus, never a menu location |

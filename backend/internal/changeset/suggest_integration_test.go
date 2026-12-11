@@ -60,7 +60,7 @@ func TestSuggestStage(t *testing.T) {
 		t.Fatalf("loadItems = %+v, %v", items, err)
 	}
 
-	if err := f.eng.Stage(f.ctx, cs, f.suggestion(ownEntry, map[string]any{"content": "y"})); !errors.Is(err, ErrInvalidItem) {
+	if err := f.eng.Stage(f.ctx, cs, f.suggestion(ownEntry, map[string]any{"content": "y"})); !errors.Is(err, ErrSuggestOwn) || !errors.Is(err, ErrInvalidItem) {
 		t.Errorf("own entry: err = %v, want invalid item", err)
 	}
 	wrong := f.suggestion(ownerEntry, map[string]any{"content": "y"})
@@ -73,7 +73,7 @@ func TestSuggestStage(t *testing.T) {
 	}
 	mismatch := f.suggestion(ownerEntry, map[string]any{"content": "y"})
 	mismatch.Payload = raw(map[string]any{"schema": f.schema.Slug, "attributes": map[string]any{"content": "y"}, "fields": []string{"other"}})
-	if err := f.eng.Stage(f.ctx, cs, mismatch); !errors.Is(err, ErrInvalidItem) {
+	if err := f.eng.Stage(f.ctx, cs, mismatch); !errors.Is(err, ErrInvalidItem) || errors.Is(err, ErrSuggestOwn) {
 		t.Errorf("fields mismatch: err = %v, want invalid item", err)
 	}
 

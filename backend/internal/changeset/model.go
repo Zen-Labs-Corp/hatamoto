@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -92,6 +93,8 @@ var (
 	ErrExpired      = errors.New("changeset expired")
 	ErrUnknownKind  = errors.New("unknown changeset item kind")
 	ErrInvalidItem  = errors.New("invalid changeset item")
+	// ErrSuggestOwn marks a suggested edit aimed at an entry the plugin owns. It is an ErrInvalidItem.
+	ErrSuggestOwn = fmt.Errorf("%w: a plugin's own entry is not a suggestion", ErrInvalidItem)
 	// ErrInvalidEdit means an edit changeset was asked for without a requester or with an unnamed stage.
 	ErrInvalidEdit = errors.New("invalid edit changeset")
 	// ErrReviewStarted means an edit already has a stage decision, so it takes no more items: an

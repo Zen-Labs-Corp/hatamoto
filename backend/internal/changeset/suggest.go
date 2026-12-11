@@ -67,7 +67,7 @@ func checkSuggestion(ctx context.Context, tx pgx.Tx, plugin string, it Item) err
 		return fmt.Errorf("%w: entry %s is not of type %q", ErrNotOwned, id, p.Schema)
 	}
 	if origin == Origin(plugin) {
-		return fmt.Errorf("%w: entry %s belongs to the plugin, so it is not a suggestion", ErrInvalidItem, id)
+		return fmt.Errorf("%w: entry %s belongs to the plugin", ErrSuggestOwn, id)
 	}
 	return nil
 }
