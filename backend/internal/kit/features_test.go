@@ -8,9 +8,15 @@ import (
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "schema.feed"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
+	}
+}
+
+func TestSuggestEditsFeaturePresent(t *testing.T) {
+	if !slices.Contains(Features(), "plugin.suggest-edits") {
+		t.Fatalf("Features() = %v, want plugin.suggest-edits", Features())
 	}
 }
 
