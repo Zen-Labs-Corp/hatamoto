@@ -6,6 +6,7 @@ import (
 
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -26,6 +27,7 @@ type siteDerived struct {
 	emailPlain bool
 	design     builder.Design
 	designErr  error
+	age        siteaccess.AgeSettings
 }
 
 func newSiteDerived(cfg *siteconfig.Config) *siteDerived {
@@ -39,6 +41,7 @@ func newSiteDerived(cfg *siteconfig.Config) *siteDerived {
 		settings:   siteSettings(cfg.ThemeExtra),
 		cssName:    render.CustomCSSName(render.AdditionalCSS(cfg.ThemeExtra)),
 		emailPlain: !siteconfig.ParseProtectEmail(cfg.ThemeExtra),
+		age:        siteaccess.ParseAge(cfg.ThemeExtra),
 	}
 	d.org, d.orgErr = orgView(cfg)
 	d.design, d.designErr = builder.ParseDesign(cfg.ThemeExtra)
