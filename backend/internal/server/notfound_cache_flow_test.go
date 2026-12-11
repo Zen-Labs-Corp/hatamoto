@@ -212,11 +212,19 @@ func TestNotFoundStoreBypass(t *testing.T) {
 			capaRuntime(t, s)
 			f.h.pageFilter = pluginhost.NewPageFilter(s.plugins, s.hooks)
 		}},
-		// A 404 under a prefix renders afresh each request but never calls the
-		// plugin (404s do not run applyPageFilter).
+		// A 404 under a prefix renders afresh each request. Only a plugin that
+		// declared page_path_fallback is called (and only when the base page
+		// exists); the 404 is still never stored.
 		{name: "page prefix", target: "/item/nope", setup: func(f *renderFixture) {
 			_, s := bootRoutes(t)
 			rt := capaRuntimeWith(t, s, func(m *sdk.Manifest) { m.PagePathPrefixes = []string{"/item/"} })
+			f.h.pageFilter = pluginhost.NewPageFilter(rt, s.hooks)
+		}},
+		{name: "page prefix fallback", target: "/item/nope", setup: func(f *renderFixture) {
+			_, s := bootRoutes(t)
+			rt := capaRuntimeWith(t, s, func(m *sdk.Manifest) {
+				m.SDK, m.PagePathPrefixes, m.PagePathFallback = "^0.32", []string{"/item/"}, true
+			})
 			f.h.pageFilter = pluginhost.NewPageFilter(rt, s.hooks)
 		}},
 		{name: "comment bypass", target: "/nope", setup: func(f *renderFixture) {
