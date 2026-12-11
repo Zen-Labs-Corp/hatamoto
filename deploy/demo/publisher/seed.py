@@ -11,6 +11,7 @@ the way that repository's seed script does, on top of the kit's site.
                                    E schema slug name attributes-json    an entity to create
                                    T post slug name category-slug        a category to attach to it
   seed.py check SEED             path<TAB>before<TAB>after per gated post (text before / after its cut)
+  seed.py credits SEED           the creator (or title) of each credited photo, as /about writes it
   seed.py apply SEED MEDIAMAP ENTITIES BASE
                                  through the REST API (the key file is named by PUBLISHER_KEY_FILE): set the
                                  bylines, merge the seed's pages into the kit's, list the photo credits on About
@@ -295,6 +296,13 @@ def credits_html(path):
             "<ul>" + "".join(items) + "</ul>")
 
 
+def cmd_credits(seed):
+    """What /about must show for each photo: its creator as the page writes it (the title when the creator is unknown)."""
+    for r in credit_rows(credits_path(seed)):
+        c = r.get("creator", "")
+        print(html.escape(r.get("title", "") if c.lower() == "unknown" else c, quote=True))
+
+
 def cmd_apply(seed, mediafile, entfile, base):
     S = load(seed)
     media = media_map(mediafile)
@@ -442,7 +450,7 @@ def cmd_sql(seed):
 
 if __name__ == "__main__":
     cmds = {"get": cmd_get, "paths": cmd_paths, "media": cmd_media, "plan": cmd_plan, "check": cmd_check,
-            "apply": cmd_apply, "sql": cmd_sql}
+            "apply": cmd_apply, "sql": cmd_sql, "credits": cmd_credits}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
-        sys.exit("usage: seed.py get|paths|media|plan|check|apply|sql ... (see the header)")
+        sys.exit("usage: seed.py get|paths|media|plan|check|credits|apply|sql ... (see the header)")
     cmds[sys.argv[1]](*sys.argv[2:])

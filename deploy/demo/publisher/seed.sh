@@ -159,6 +159,14 @@ pub_check() {
     code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE$p")
     [ "$code" = 200 ] || die "$p answered $code"
   done
+  # The photo credits are what the CC BY and BY-SA licences ask for: /about must show them all.
+  chk=$(python3 "$PUB_PY" credits "$PUB_SEED") || die "cannot read the photo credits of $PUB_SEED"
+  [ -n "$chk" ] || die "no photo credits in $PUB_SEED"
+  h=$(curl -s "$BASE/about")
+  printf '%s' "$h" | grep -qF "Photo credits" || die "/about shows no photo credits"
+  while IFS= read -r before; do
+    printf '%s' "$h" | grep -qF "$before" || die "/about does not credit $before"
+  done <<<"$chk"
   for p in / /about /start-here /recommendations /authors "${VERIFY_PATHS[2]}"; do
     h=$(curl -s "$BASE$p")
     ! printf '%s' "$h" | grep -q 'Replace this text' || die "$p still has placeholder text"
