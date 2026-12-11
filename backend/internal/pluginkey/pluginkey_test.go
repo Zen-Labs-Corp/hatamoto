@@ -41,7 +41,7 @@ func TestAccessSubject(t *testing.T) {
 	}
 	for name, got := range map[string]string{
 		"other plugin":   d.AccessSubject("members", "plugin-b", "u-1"),
-		"other provider": d.AccessSubject("club", "plugin-a", "u-1"),
+		"other provider": d.AccessSubject("testprovider", "plugin-a", "u-1"),
 		"other subject":  d.AccessSubject("members", "plugin-a", "u-2"),
 		"other secret":   New("other-secret").AccessSubject("members", "plugin-a", "u-1"),
 	} {
