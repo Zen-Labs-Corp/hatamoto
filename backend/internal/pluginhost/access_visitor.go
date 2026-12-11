@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"sync"
 	"sync/atomic"
 
 	"hatamoto.dev/sdk"
@@ -26,6 +27,20 @@ type visitorScope struct {
 	plugin string
 	cookie func(browserName string) (string, bool)
 	used   atomic.Bool
+
+	// The provider's answer is asked once per scope: the visitor is fixed for
+	// the request, so N calls cost one provider call. It is the provider's
+	// raw answer; the caller's own subject is derived from it on every call.
+	once     sync.Once
+	answer   sdk.AccessVisitorValue
+	provider string
+	shares   bool
+}
+
+// ask returns the memoised provider answer, calling ask on the first use.
+func (s *visitorScope) ask(ask func() (sdk.AccessVisitorValue, string, bool)) (sdk.AccessVisitorValue, string, bool) {
+	s.once.Do(func() { s.answer, s.provider, s.shares = ask() })
+	return s.answer, s.provider, s.shares
 }
 
 // withVisitorScope returns ctx marked for plugin; cookie looks a request

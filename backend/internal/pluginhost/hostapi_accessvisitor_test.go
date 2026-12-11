@@ -244,3 +244,38 @@ func TestSanitizeVisitor(t *testing.T) {
 		t.Fatalf("public keeps nothing: %+v", got)
 	}
 }
+
+// TestAccessVisitorMemoPerScope: N calls in one request scope cost one
+// provider call; a new scope (a new request) asks again, and each call still
+// derives the subject from the memoised raw answer.
+func TestAccessVisitorMemoPerScope(t *testing.T) {
+	r := visitorRig(t, visitorOpts{mode: "gold", shares: true})
+	api := r.rt.caps.api
+	inner, calls := api.visitor, 0
+	api.visitor = func(ctx context.Context, caller string, cookie func(string) (string, bool)) (sdk.AccessVisitorValue, string, bool) {
+		calls++
+		return inner(ctx, caller, cookie)
+	}
+	cookie := func(n string) (string, bool) { v, ok := okCookies[n]; return v, ok }
+	ctx, _ := withVisitorScope(context.Background(), "capa", cookie)
+	raw, _ := jsonx.MarshalPinned(map[string]any{})
+	in, _ := jsonx.MarshalPinned(sdk.CallRequest{Fn: sdk.FnAccessVisitor, Args: raw})
+	var first []byte
+	for i := 0; i < 3; i++ {
+		out, err := r.rt.Host().Call(ctx, "capa", "call_host", in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if first == nil {
+			first = out
+		} else if string(out) != string(first) {
+			t.Fatalf("call %d differs: %s vs %s", i, out, first)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("provider asked %d times in one scope, want 1", calls)
+	}
+	if res, _ := r.visitor(t, okCookies); res.Subject == "" || calls != 2 {
+		t.Fatalf("a new scope must ask again: calls=%d res=%+v", calls, res)
+	}
+}

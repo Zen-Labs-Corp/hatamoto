@@ -28,7 +28,9 @@ func fnAccessVisitor(ctx context.Context, a *API, e *callEnv, raw jsontext.Value
 	if a.visitor == nil {
 		return res, nil
 	}
-	v, provider, shares := a.visitor(ctx, e.plugin, sc.cookie)
+	v, provider, shares := sc.ask(func() (sdk.AccessVisitorValue, string, bool) {
+		return a.visitor(ctx, e.plugin, sc.cookie)
+	})
 	res.Level, res.Tiers = v.Level, append([]string{}, v.Tiers...)
 	if shares && a.visitorSubject != nil && a.grants != nil && a.grants.Has(e.plugin, sdk.PermAccessIdentity) {
 		if s := validSubject(v.Subject); s != "" {
