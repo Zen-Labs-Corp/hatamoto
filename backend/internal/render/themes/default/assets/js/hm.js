@@ -134,10 +134,11 @@
     };
   }
 
-  // Forms: submit as JSON to the public API and swap in a success message;
-  // on a server or network failure fall back to the native urlencoded POST
-  // (303 flow). A 422 (failed spam check, refused message) shows the server's
-  // message inline instead: a native re-post would only fail again.
+  // Forms: submit as JSON to the public API and swap in a success message (or
+  // follow the form's success redirect); on a server or network failure fall
+  // back to the native urlencoded POST (303 flow). A 422 (failed spam check,
+  // refused message) shows the server's message inline instead: a native
+  // re-post would only fail again.
   function collect(form) {
     var data = {};
     new FormData(form).forEach(function (value, key) {
@@ -254,6 +255,18 @@
               // The public contract for tag scripts: one event per real submit.
               if (body && body.submission_id) {
                 document.dispatchEvent(new CustomEvent('hm:conversion', { detail: { id: body.submission_id, form: slug, value: null } }));
+              }
+              // A form with a success redirect sends the visitor there (http and
+              // https only, as the form widget does); a thank-you page view is
+              // how some sites count leads. Anything else keeps the inline message.
+              var target = body && body.redirect_url;
+              if (target) {
+                try {
+                  if (/^https?:$/.test(new URL(target, location.href).protocol)) {
+                    location.assign(target);
+                    return;
+                  }
+                } catch (e) { /* not a URL: keep the inline message */ }
               }
               var ok = document.createElement('p');
               ok.className = 'hm-form__success';

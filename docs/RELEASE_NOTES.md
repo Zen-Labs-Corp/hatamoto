@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the theme form script follows the success redirect
+
+- **What.** When a form has a success redirect URL (`settings.success_redirect_url`), the default theme's `hm.js` now goes there after a successful submit, as the form widget already did. It still dispatches `hm:conversion` first, once per submit. Only `http` and `https` targets are followed; any other value, or one that does not parse, keeps the inline thank-you message. Before, `hm.js` always showed the inline message, so sites that count leads by thank-you page views lost them.
+- **Compatibility.** A form with a success redirect URL now navigates away where it used to show a message; a site that set one and relied on the inline message should clear the setting. A form without one is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the theme form script ignores a double submit
 
 - **What.** The default theme's `hm.js` sends a form once. A double click or double tap on Send used to post twice, so the site owner got the enquiry twice and tag scripts saw two `hm:conversion` events. A second submit while the first is in flight is now ignored; a refused message (422) or a failed spam check lets the visitor send again.

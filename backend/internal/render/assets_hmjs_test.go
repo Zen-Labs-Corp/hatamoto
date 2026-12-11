@@ -174,3 +174,28 @@ func TestHmJSIgnoresSubmitWhileSending(t *testing.T) {
 		t.Errorf("sending is released %d times, want at least 3 (initial, captcha failure, 422)", n)
 	}
 }
+
+// A form with settings.success_redirect_url answers {"redirect_url": ...}; the
+// script follows it (http and https only, like the form widget) after the
+// conversion event, and shows the inline message otherwise.
+func TestHmJSFollowsSuccessRedirect(t *testing.T) {
+	t.Parallel()
+	js := hmJS(t)
+	for _, want := range []string{"body.redirect_url", "new URL(target, location.href).protocol", "/^https?:$/", "location.assign(target)"} {
+		if !strings.Contains(js, want) {
+			t.Errorf("hm.js lacks %q", want)
+		}
+	}
+	ev, nav, msg := strings.Index(js, "'hm:conversion'"), strings.Index(js, "location.assign(target)"), strings.Index(js, "hm-form__success")
+	if ev < 0 || nav < ev {
+		t.Error("the redirect must follow the hm:conversion dispatch")
+	}
+	if msg < nav {
+		t.Error("the inline message must come after the redirect branch, as the fallback")
+	}
+	// A malformed redirect_url must not throw into the native-post fallback: that
+	// would send the enquiry a second time.
+	if !strings.Contains(js, "} catch (e) { /* not a URL: keep the inline message */ }") {
+		t.Error("an unparsable redirect_url must fall back to the inline message")
+	}
+}
