@@ -102,14 +102,15 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 		if acc.Checkable() && a.gate != nil {
 			req := sdk.AccessRequirement{Level: string(acc.Level), Tiers: acc.Tiers}
 			cookies := providerCookies(r, info)
-			key := gateCacheKey(info.Plugin, v.EntityID, req)
+			ref := entityRef(v)
+			key := gateCacheKey(info.Plugin, ref, req)
 			g, got, cached := sdk.AccessGateValue{}, false, false
 			if len(cookies) == 0 {
 				g, got, cached = a.anon.get(key)
 			}
 			if !cached {
 				gctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
-				g, got = a.gate.Gate(gctx, cookies, entityRef(v), req)
+				g, got = a.gate.Gate(gctx, cookies, ref, req)
 				got = got && gctx.Err() == nil
 				cancel()
 				if len(cookies) == 0 && ctx.Err() == nil {

@@ -38,9 +38,12 @@ func (c *gateCache) clock() time.Time {
 	return time.Now()
 }
 
-// gateCacheKey identifies one question: provider, entity, level and tiers.
-func gateCacheKey(plugin, entityID string, req sdk.AccessRequirement) string {
-	return strings.Join([]string{plugin, entityID, req.Level, strings.Join(req.Tiers, "\x00")}, "\x1f")
+// gateCacheKey identifies one question: provider, every field of the entity
+// the provider is shown (a shared-locale entity is shown per request locale),
+// level and tiers.
+func gateCacheKey(plugin string, ref sdk.EntityRef, req sdk.AccessRequirement) string {
+	return strings.Join([]string{plugin, ref.ID, ref.Locale, ref.SchemaSlug, ref.Slug, ref.Name,
+		req.Level, strings.Join(req.Tiers, "\x00")}, "\x1f")
 }
 
 func (c *gateCache) get(key string) (sdk.AccessGateValue, bool, bool) {

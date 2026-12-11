@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"strings"
 	"sync"
@@ -301,9 +302,31 @@ func TestAccessGate_CookieViewsNeverMemoised(t *testing.T) {
 func TestGateCache_Bounded(t *testing.T) {
 	var c gateCache
 	for i := range 3 * gateCacheMax {
-		c.put(gateCacheKey("club", strconv.Itoa(i), sdk.AccessRequirement{Level: "paid"}), sdk.AccessGateValue{}, true)
+		c.put(gateCacheKey("club", sdk.EntityRef{ID: strconv.Itoa(i)}, sdk.AccessRequirement{Level: "paid"}), sdk.AccessGateValue{}, true)
 	}
 	if len(c.m) > gateCacheMax {
 		t.Errorf("cache holds %d entries, max %d", len(c.m), gateCacheMax)
+	}
+}
+
+// TestAccessGate_MemoisedPerLocale: a shared entity is shown to the provider
+// per request locale, so one locale's answer is not served under another.
+func TestAccessGate_MemoisedPerLocale(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: true}
+	a := &entryAccess{check: &fakeChecker{}, gate: g, provider: accessProviderInfo}
+	id := uuid.New().String()
+	view := func(locale string) {
+		v := &render.PageView{EntityID: id, Locale: locale}
+		a.apply(context.Background(), httptest.NewRequest("GET", "/x", nil), v, []byte(gateAttrs()), false)
+	}
+	view("en")
+	view("fr")
+	if g.count() != 2 {
+		t.Fatalf("two locales made %d gate calls, want 2", g.count())
+	}
+	view("en")
+	view("fr")
+	if g.count() != 2 {
+		t.Errorf("repeat views made %d gate calls, want 2", g.count())
 	}
 }
