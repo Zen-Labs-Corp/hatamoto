@@ -25,6 +25,9 @@ type StandingRule struct {
 	// LinkFieldLabels name the fields new entries may carry a web link in
 	// (schema titles); empty when the rule declares none.
 	LinkFieldLabels []string
+	// ReadStore: the rule lets the cron run read the plugin's own storage,
+	// read only.
+	ReadStore bool
 }
 
 // ErrStandingChanged means the plugin changed between showing the rule and
@@ -39,6 +42,9 @@ type StandingApproval struct {
 	// can differ from the installed rule's when the approval was made by a host
 	// that did not know link fields.
 	LinkFieldLabels []string
+	// ReadStore is what the stored approval carries; an approval made before
+	// the field existed has none.
+	ReadStore bool
 }
 
 // StandingPaused says an approval ended and why ("plugin updated", "schema

@@ -124,7 +124,11 @@ func (d *PluginDB) begin(ctx context.Context, plugin string) (pgx.Tx, error) {
 	if err != nil {
 		return nil, err
 	}
-	tx, err := pool.Begin(ctx)
+	opts := pgx.TxOptions{}
+	if _, inRun := RunFrom(ctx); inRun {
+		opts.AccessMode = pgx.ReadOnly // a run never writes plugin storage
+	}
+	tx, err := pool.BeginTx(ctx, opts)
 	if err != nil {
 		return nil, err
 	}

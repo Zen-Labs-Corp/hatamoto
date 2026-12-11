@@ -154,7 +154,7 @@ Content changes are made by a **run** the owner starts. The plugin declares it i
 | `buffer.get`, `buffer.list`, `site.info`, `entities.slug_taken`, published reads, `changeset.*` | no | yes |
 | `kv.*`, `db.*`, `mail.send`, `forms.list`, `forms.submissions`, `comments.thread`, `comments.counts`, `comments.by_author`, `comments.subtree` | no | no |
 
-A function not allowed in the current phase fails with `phase_denied`, and so does a run function called outside a run.
+A function not allowed in the current phase fails with `phase_denied`, and so does a run function called outside a run. The one exception: in the transform phase of a cron started run whose approved rule sets `standing_approval.read_store`, `kv.get`, `kv.list` and `db.query` (read-only) are allowed.
 
 | Function | Phase | Arguments | Result |
 |---|---|---|---|

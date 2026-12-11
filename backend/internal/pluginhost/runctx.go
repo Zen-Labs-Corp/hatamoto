@@ -34,6 +34,10 @@ type RunCtx struct {
 	Signal *RunSignal
 	// Reads counts the content reads of this fetch step; nil means uncounted.
 	Reads *atomic.Int32
+	// ReadStore lets this transform step read the plugin's own storage
+	// (kv.get, kv.list, db.query, read only): set only for a cron started
+	// run whose active, still matching approval carries read_store.
+	ReadStore bool
 }
 
 // RunSignal records how a step asked to end: finish the phase, or fail the run.

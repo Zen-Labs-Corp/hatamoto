@@ -319,6 +319,7 @@ func (r *Runtime) drive(runID uuid.UUID) {
 		if i := slices.IndexFunc(m.Runs, func(d sdk.Run) bool { return d.Name == run.Name }); i >= 0 {
 			rc.Proposes = m.Runs[i].Proposes
 			rc.Suggests = m.Runs[i].Suggests
+			rc.ReadStore = r.runReadStore(stepCtx, run, m.Runs[i])
 		}
 		in, _ := jsonx.MarshalPinned(sdk.RunStep{RunID: runID.String(), Phase: run.Phase, Cursor: run.Cursor})
 		if _, err := r.host.Call(wasmhost.WithFreshInstance(WithRun(stepCtx, rc)), run.Plugin, sdk.RunStepExport, in); err != nil {
@@ -402,4 +403,23 @@ func (r *Runtime) failRunCtx(ctx context.Context, run plugrun.Run, reason string
 		}
 	}
 	log.Warn("run failed", slog.String("reason", reason))
+}
+
+// runReadStore reports whether this step may read the plugin's own storage:
+// a cron started run, in transform, whose rule declares read_store and whose
+// approval the gate still holds in force. Any doubt answers no.
+func (r *Runtime) runReadStore(ctx context.Context, run plugrun.Run, def sdk.Run) bool {
+	if run.Trigger != plugrun.TriggerCron || run.Phase != sdk.RunPhaseTransform || def.StandingApproval == nil || !def.StandingApproval.ReadStore {
+		return false
+	}
+	g := r.standingGate()
+	if g == nil {
+		return false
+	}
+	ok, err := g.ReadStore(ctx, run.Plugin, run.Name)
+	if err != nil {
+		r.log.Warn("run store reads refused: the approval could not be checked", slog.String("plugin", run.Plugin), slog.String("run", run.Name), slog.Any("error", err))
+		return false
+	}
+	return ok
 }

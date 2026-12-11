@@ -23,6 +23,9 @@ type Policy struct {
 	// Create is set only when the approved rule opted in to publishing new
 	// entries; nil keeps the stored form and the behaviour of an update rule.
 	Create *CreatePolicy `json:"create,omitempty"`
+	// ReadStore is set only when the approved rule lets the run read the
+	// plugin's own storage; an approval stored before it existed reads false.
+	ReadStore bool `json:"read_store,omitzero"`
 }
 
 // CreatePolicy is the create part of an approved rule: the schemas whose new

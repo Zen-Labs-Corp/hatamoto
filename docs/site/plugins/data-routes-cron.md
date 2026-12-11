@@ -148,4 +148,6 @@ A run can name a cron job with `cron` and carry a `standing_approval` block (`fi
 
 A price-only update replaces the whole attributes object, so resend `slug`, `name` and `parent` unchanged. The approval is void when the plugin updates, when a named schema changes or when the plugin is uninstalled, and a daily summary lists what published automatically. This is part of the SDK 0.17 change; there is no new SDK version.
 
+With `read_store: true` in the block (SDK 0.32, declare `^0.32`), the cron started run may also call `kv.get`, `kv.list` and `db.query` on the plugin's own storage in the transform phase. `db.query` runs in a read-only transaction, so a write fails with `blocked`. The owner sees it on the rule, and the plugin still needs the `kv` or `db` permission.
+
 Cron is the right place for slow work. Action hooks should only record what happened, and a cron job drains the queue within a time budget.

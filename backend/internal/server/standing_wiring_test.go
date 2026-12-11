@@ -511,3 +511,69 @@ func TestStandingLinkFieldLabels(t *testing.T) {
 		t.Fatalf("labels = %v, want %v", got, want)
 	}
 }
+
+const standingReadStoreManifest = `{"name":"pricer","version":"1.0.0","runs":[{"name":"prices","title":"Prices","cron":"daily",
+	"standing_approval":{"fields":["price"],"schemas":["product"],"max_per_hour":50,"read_store":true}}],"cron":[{"name":"daily","every":"24h"}]}`
+
+var standingReadStoreHash, _ = standing.ManifestHash(jsontext.Value(standingReadStoreManifest))
+
+func newReadStoreRig() standingRig {
+	r := newStandingRig()
+	*r.manifest = jsontext.Value(standingReadStoreManifest)
+	return r
+}
+
+func TestPolicyCopiesReadStore(t *testing.T) {
+	r := newReadStoreRig()
+	if rule, ok := r.svc.Policy("pricer"); !ok || !rule.Policy.ReadStore {
+		t.Fatalf("Policy = %+v, %v; want ReadStore", rule, ok)
+	}
+	plain := newStandingRig()
+	if rule, ok := plain.svc.Policy("pricer"); !ok || rule.Policy.ReadStore {
+		t.Fatalf("Policy without the member = %+v, %v", rule, ok)
+	}
+}
+
+// The gate follows the approval the owner stored, not only the installed
+// manifest, and never voids anything.
+func TestGateReadStoreFollowsStoredApproval(t *testing.T) {
+	r := newReadStoreRig()
+	ctx := context.Background()
+	gate := standingGate{r.svc}
+	if on, err := gate.ReadStore(ctx, "pricer", "prices"); err != nil || on {
+		t.Fatalf("no approval = %v, %v", on, err)
+	}
+	if err := r.svc.Approve(ctx, "pricer", "prices", "owner", "1.0.0", standingReadStoreHash); err != nil {
+		t.Fatal(err)
+	}
+	if on, err := gate.ReadStore(ctx, "pricer", "prices"); err != nil || !on {
+		t.Fatalf("approved with read_store = %v, %v", on, err)
+	}
+	r.store.active.Policy.ReadStore = false
+	if on, err := gate.ReadStore(ctx, "pricer", "prices"); err != nil || on {
+		t.Fatalf("stored approval without read_store = %v, %v", on, err)
+	}
+	r.store.active.Policy.ReadStore = true
+	*r.version = "1.1.0"
+	if on, err := gate.ReadStore(ctx, "pricer", "prices"); err != nil || on {
+		t.Fatalf("plugin updated = %v, %v", on, err)
+	}
+	if r.store.voided != nil {
+		t.Fatalf("ReadStore voided the approval: %+v", r.store.voided)
+	}
+}
+
+func TestStandingAdminMapsReadStore(t *testing.T) {
+	r := newReadStoreRig()
+	a := standingAdmin{svc: func() *standingService { return r.svc }}
+	ctx := context.Background()
+	if rule, ok := a.Rule(ctx, "pricer"); !ok || !rule.ReadStore {
+		t.Fatalf("Rule = %+v, %v", rule, ok)
+	}
+	if err := a.Approve(ctx, "pricer", "prices", "owner", "1.0.0", standingReadStoreHash); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := a.Active(ctx, "pricer", "prices"); err != nil || got == nil || !got.ReadStore {
+		t.Fatalf("Active = %+v, %v", got, err)
+	}
+}

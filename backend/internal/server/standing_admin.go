@@ -42,7 +42,7 @@ func (a standingAdmin) Rule(ctx context.Context, plugin string) (admin.StandingR
 	if !ok {
 		return admin.StandingRule{}, false
 	}
-	rule := admin.StandingRule{Version: r.Version, Hash: r.Hash, Run: r.Run, Fields: r.Policy.Fields, Schemas: r.Policy.Schemas, MaxPerHour: r.Policy.MaxPerHour}
+	rule := admin.StandingRule{Version: r.Version, Hash: r.Hash, Run: r.Run, Fields: r.Policy.Fields, Schemas: r.Policy.Schemas, MaxPerHour: r.Policy.MaxPerHour, ReadStore: r.Policy.ReadStore}
 	if c := r.Policy.Create; c != nil {
 		rule.CreateSchemas, rule.CreateMaxPerHour = c.Schemas, c.MaxPerHour
 		rule.LinkFieldLabels = svc.linkFieldLabels(ctx, c)
@@ -59,7 +59,7 @@ func (a standingAdmin) Active(ctx context.Context, plugin, run string) (*admin.S
 	if err != nil || ap == nil {
 		return nil, err
 	}
-	out := &admin.StandingApproval{By: ap.ApprovedBy, At: ap.ApprovedAt}
+	out := &admin.StandingApproval{By: ap.ApprovedBy, At: ap.ApprovedAt, ReadStore: ap.Policy.ReadStore}
 	if c := ap.Policy.Create; c != nil {
 		out.LinkFieldLabels = svc.linkFieldLabels(ctx, c)
 	}

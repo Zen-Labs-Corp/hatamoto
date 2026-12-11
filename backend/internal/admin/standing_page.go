@@ -139,6 +139,7 @@ func (a *Admin) handlePluginStanding(w http.ResponseWriter, r *http.Request) {
 	if active != nil {
 		// The gate reads the stored approval, so the tab words what it carries.
 		rule.LinkFieldLabels = active.LinkFieldLabels
+		rule.ReadStore = active.ReadStore
 	}
 	d := standingData{pluginHead: a.newPluginHead(r, p, standingRel, true), Rule: rule, Lines: ruleLines(rule),
 		Sample: "{{ plugin_" + strings.ReplaceAll(p.Name, "-", "_") + "_<function> \"key\" }}",
@@ -344,6 +345,9 @@ func ruleLines(rule StandingRule) []promptStatement {
 				"Only one https link each, never to this site; other links wait for your review."))
 		}
 		never = "Never deletes, redirects, menus, media, other sources\u2019 content or other content types"
+	}
+	if rule.ReadStore {
+		lines = append(lines, line(permtext.KindOK, "Reads its own saved data while it runs", "Read only. It cannot change that data during the run."))
 	}
 	return append(lines, line(permtext.KindNo, never, ""))
 }
