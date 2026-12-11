@@ -150,8 +150,3 @@ func varyHasCookie(hd http.Header) bool {
 	}
 	return false
 }
-
-// ageSubmit answers the age form; the answer handler replaces this stub.
-func (g *siteAccessGate) ageSubmit(w http.ResponseWriter, r *http.Request, _ siteaccess.AgeSettings, _ http.Handler) {
-	writeGateText(w, r, http.StatusMethodNotAllowed, "Method not allowed\n", 0)
-}
