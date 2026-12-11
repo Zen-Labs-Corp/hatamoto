@@ -88,6 +88,36 @@ func init() {
 		}
 		return v, nil
 	})
+	guest.OnFilter(sdk.AccessGate, func(v sdk.AccessGateValue) (sdk.AccessGateValue, error) {
+		mode, _ := guest.Config("gate")
+		switch mode {
+		case "echo-cookies": // plans only when every cookie received is a declared one
+			for name := range v.Cookies {
+				if !slices.Contains(declared, name) {
+					return v, nil
+				}
+			}
+			gatePlans(&v)
+		case "plans":
+			gatePlans(&v)
+		case "bad-action":
+			gatePlans(&v)
+			v.CheckoutAction = "https://evil.example/x"
+		case "too-many":
+			for i := 0; i < sdk.MaxGatePlans+1; i++ {
+				v.Plans = append(v.Plans, sdk.GatePlan{ID: "p" + string(rune('a'+i)), Name: "Plan", Free: true})
+			}
+		case "error":
+			return v, errors.New("boom")
+		case "trap":
+			panic("trap")
+		case "sleep":
+			for end := time.Now().Add(2 * time.Second); time.Now().Before(end); {
+			}
+			gatePlans(&v)
+		}
+		return v, nil
+	})
 	guest.OnFilter(sdk.BuilderData, func(r sdk.BuilderDataRequest) (sdk.BuilderDataRequest, error) {
 		for _, q := range r.Requests {
 			if !strings.HasSuffix(q.Source, ".access_options") {
@@ -105,6 +135,23 @@ func init() {
 		}
 		return r, nil
 	})
+}
+
+// gatePlans fills the out-fields of a full gate answer; a visitor whose "s"
+// cookie is "free" is signed in on the free plan.
+func gatePlans(v *sdk.AccessGateValue) {
+	monthly, yearly, founding := int64(900), int64(9000), int64(25000)
+	v.Plans = []sdk.GatePlan{
+		{ID: "free", Name: "Free", Free: true, Features: []string{"Weekly letter"}},
+		{ID: "pro", Name: "Pro", Currency: "eur", Monthly: &monthly, Yearly: &yearly, TrialDays: 14, Recommended: true,
+			Features: []string{"Every article", "Archive"}},
+		{ID: "founding", Name: "Founding", Currency: "EUR", Yearly: &founding},
+	}
+	v.CheckoutAction = "/p/club/checkout"
+	v.SignupAction = "/p/club/signup"
+	if v.Cookies["s"] == "free" {
+		v.ViewerPlan, v.SignedIn = "free", true
+	}
 }
 
 // filterAccessCheck answers a few modes with raw output the typed handler
@@ -142,6 +189,9 @@ func filterAccessVisitor() int32 {
 	}
 	return guest.Run(sdk.AccessVisitor.Export())
 }
+
+//go:wasmexport filter_access_gate
+func filterAccessGate() int32 { return guest.Run(sdk.AccessGate.Export()) }
 
 //go:wasmexport filter_builder_data
 func filterBuilderData() int32 { return guest.Run(sdk.BuilderData.Export()) }

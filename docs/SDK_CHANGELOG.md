@@ -2,6 +2,12 @@
 
 Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current contract is [PLUGIN_API.md](PLUGIN_API.md); the compatibility promises are in [STABILITY.md](../STABILITY.md). Minor versions are additive unless an entry says otherwise; before 1.0 a breaking change bumps the minor.
 
+## 0.33.0
+
+New: the access provider filter `access.gate` (`sdk.AccessGate`, value `sdk.AccessGateValue`, plans `sdk.GatePlan`, limits `sdk.MaxGate*`). The provider answers, for a visitor who is not granted a gated entry, the plans on offer with prices in minor units, the visitor's own plan, whether they are signed in, and the checkout and signup routes of the provider. The host sanitizes the answer, drops it whole when a rule is broken, and calls the filter at most once per gated entry page, never for media, listings, feeds or search. It fails open: any failure leaves the gate section as before. The timeout is 1000 ms (`limits.hook_timeouts_ms["access.gate"]`). A provider that relies on it declares `^0.33`: an older host refuses the unknown hook key and never calls it, and a manifest that names the key while admitting 0.32.0 is refused. The host reports `0.33.0`. See [Access provider](PLUGIN_API.md#access-provider-sdk-031).
+
+New: the gate section content of a gated entry gains derived keys for themes. A refused view with a provider always has `remainder_minutes`, the reading time of the part after the cut. With an `access.gate` answer it also has `plans` (each plan with the prices as decimal strings in `monthly_major`, `yearly_major` and `yearly_per_month_major`, and `yearly_months_free`), `signed_in`, `viewer_plan`, `checkout_action` and `signup_action`. See [Gated entries and the cut](THEMES.md#gated-entries-and-the-cut).
+
 ## 0.32.0
 
 New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name. A host that reports 0.32.0 without run reads ignores `standing_approval.read_store`, and one that predates `site.info` outside a run refuses it with `phase_denied` (see below). The host reports `0.32.0`.

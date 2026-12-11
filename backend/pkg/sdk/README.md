@@ -7,7 +7,7 @@ on nothing but the standard library, never imports Hatamoto core packages, and t
 module has its own `go.mod`.
 
 ```sh
-go get hatamoto.dev/sdk@v0.32.0
+go get hatamoto.dev/sdk@v0.33.0
 ```
 
 Releases are plain `vX.Y.Z` tags of this repository, where `X.Y.Z` is the `Version`
@@ -41,6 +41,7 @@ needs in `plugin.json` (the examples in the core repository declare `^0.8` or `^
 
 | SDK | Change |
 |---|---|
+| 0.33.0 | Additive over 0.32: the `access.gate` filter (`sdk.AccessGate`, `AccessGateValue`, `GatePlan`, the `MaxGate*` limits), which lets the access provider supply plans, prices, trial, the viewer's plan and the checkout and signup actions for the gate. A provider that relies on it declares `^0.33`, which an older host refuses. Existing plugins are unaffected. |
 | 0.32.0 | Additive over 0.31: the permission `forms.files.link`, the host function `forms.file_link` and the optional `headers` member of `mail.send` (`List-Unsubscribe`, `List-Unsubscribe-Post`). A plugin that relies on them declares `^0.32`, which an older host refuses. Existing plugins are unaffected. |
 | 0.31.0 | Additive over 0.30: the optional manifest field `access_provider`, which marks a plugin as the site's access provider, and the `access.check` filter, which asks that plugin whether a visitor may read an entry that requires an access level. A plugin that relies on them declares `^0.31`, which an older host refuses. A provider that declares a lower range loads on an older host that never calls `access.check`. Existing plugins are unaffected. |
 | 0.30.0 | Additive over 0.29: the permission `data.seal` (not a warning permission) and the host functions `data.seal` and `data.open`, which seal a plugin's own values with a key derived from the server secret. Hatamoto implements them from v1.4.7. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission, so the plugin never runs where they are missing. Existing plugins are unaffected. |

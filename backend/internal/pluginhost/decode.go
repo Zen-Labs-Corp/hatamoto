@@ -35,6 +35,8 @@ var (
 	accessShape = shape{maxElems: 16, maxTokens: 2_000, maxDepth: 4}
 	// access.visitor: a few declared cookies, a level, tiers and an identity.
 	visitorShape = shape{maxElems: 64, maxTokens: 2_000, maxDepth: 4}
+	// access.gate: declared cookies, up to 8 plans of up to 12 features.
+	gateShape    = shape{maxElems: 16, maxTokens: 4_000, maxDepth: 5}
 	defaultShape = shape{maxElems: 10_000, maxTokens: 200_000, maxDepth: 32}
 )
 
@@ -54,6 +56,8 @@ func shapeOf(v any) shape {
 		return accessShape
 	case sdk.AccessVisitorValue:
 		return visitorShape
+	case sdk.AccessGateValue:
+		return gateShape
 	}
 	return defaultShape
 }

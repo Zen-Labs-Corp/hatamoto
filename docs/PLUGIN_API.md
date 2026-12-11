@@ -1,4 +1,4 @@
-# Plugin API (SDK 0.32)
+# Plugin API (SDK 0.33)
 
 Compatibility promises for everything on this page: [STABILITY.md](../STABILITY.md).
 
@@ -180,13 +180,13 @@ still navigate itself once, so a plugin UI can leak what it can read (what the
 bridge returned to it) through that navigation; the CSP cannot stop it. Install
 only plugins you trust with what their page can see.
 
-The contract is the Go module `hatamoto.dev/sdk` (version `0.32.0`; plugins built for `^0.5` to `^0.31` still load, unless they request a removed write permission):
+The contract is the Go module `hatamoto.dev/sdk` (version `0.33.0`; plugins built for `^0.5` to `^0.32` still load, unless they request a removed write permission):
 hook names, payload types and the manifest. Its subpackage `sdk/guest` is the
 Go guest layer. Any language with an [Extism PDK](https://extism.org/docs/concepts/pdk)
 can write a plugin from this document alone.
 
 ```sh
-go get hatamoto.dev/sdk@v0.32.0
+go get hatamoto.dev/sdk@v0.33.0
 ```
 
 SDK 0.19.0 ships with Hatamoto `v1.1.0`, which serves every range back to `^0.5`. Declare the oldest range your plugin needs, so it also loads on older servers. The `site.scripts` permission belongs to SDK 0.12.0, but the range you declare does not gate it: hosts from v0.30.0 accept it under any range and enforce it, older hosts reject it as unknown.
@@ -291,7 +291,7 @@ ordinary error (error message plus non-zero status, no trap) keeps its
 instance. A hook that traps or times out 3 calls in a row is switched off for
 30 seconds (logged once; calls fail open at once), per plugin and hook.
 
-**Exception:** `access.check` fails closed: any failure serves the teaser of a gated entry, never the body (see [Access provider](#access-provider-sdk-031)). `access.visitor` fails to public: any failure answers `{"level":"public","tiers":[]}`, as if the visitor held nothing (see [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032)).
+**Exception:** `access.check` fails closed: any failure serves the teaser of a gated entry, never the body (see [Access provider](#access-provider-sdk-031)). `access.visitor` fails to public: any failure answers `{"level":"public","tiers":[]}`, as if the visitor held nothing (see [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032)). `access.gate` fails open: any failure leaves the gate section as it was (see [Access provider](#access-provider-sdk-031)).
 
 When a request runs several filters under one deadline (page head, JSON-LD,
 sitemap), each filter gets at most its fair share of the time that is left, so
@@ -529,7 +529,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 |---|---|
 | `name` | `^[a-z][a-z0-9-]{1,39}$`; equals the directory name. `browse`, `security`, `webhooks`, `gtm` and `google-analytics` are reserved: a new install under them is refused (the admin serves `/plugins/browse` and `/plugins/security`), while a plugin already installed as `browse` or `security` can still be updated and uninstalled, and one already installed as `webhooks`, `gtm` or `google-analytics` can only be uninstalled |
 | `version` | the plugin's own semver |
-| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.32.0 and also serves `^0.5` to `^0.31` plugins |
+| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.33.0 and also serves `^0.5` to `^0.32` plugins |
 | `license` | `""` (default) or `"commercial"` (SDK 0.26). A commercial plugin installs and runs only on a host whose edition registered a plugin key (`edition.RegisterPluginKey`), is signed by that key and is entitled (`edition.PluginEntitled`). Declare `"sdk": "^0.26"` or later: an older host ignores the field, so install refuses a range that admits one. A new install refuses any other value (`"Commercial"`, `"MIT"`, an object); a plugin already installed with one keeps loading as a normal plugin, because only the exact string `"commercial"` has meaning when a manifest is loaded |
 | `description` | optional |
 | `config` | string map readable in the guest (`pdk.GetConfig`) |
@@ -757,6 +757,16 @@ SDK 0.31.0 defines the field and the filter and Hatamoto implements them from v1
 - The host sanitizes the answer. An unknown level is `public`. Tier slugs follow the tier slug rule, are deduplicated, and a level name is dropped. More than 32 tiers make the whole answer `public`. A `public` answer carries no tiers. A `subject` is 1 to 256 bytes with no control characters; otherwise both `subject` and `email` are dropped. An `email` is at most 254 bytes and one bare address; otherwise only it is dropped.
 - The timeout is 1000 ms, set with `limits.hook_timeouts_ms["access.visitor"]`; the host caps the call at 1000 ms. An error, a timeout, a trap, a malformed answer, a busy plugin or an open breaker is `public`.
 - The provider is asked only when its `sdk` range admits `0.32.0` and the request carries its session cookie `s`. A provider that calls `access.visitor` itself gets `public` without a call.
+
+**Gate filter (SDK 0.33).** The filter `access.gate` (Go `sdk.AccessGate`, guest export `filter_access_gate`, value `sdk.AccessGateValue`, plans `sdk.GatePlan`) lets the provider hand the gate section the plans a visitor can choose from, so a theme can draw a plan picker.
+
+- In: `cookies` (the provider's declared cookies the request carries, by manifest name; empty for an anonymous visitor), `entity` and `required`.
+- Out: `plans`, `viewer_plan`, `signed_in`, `checkout_action` and `signup_action`. A plan has `id`, `name`, `summary`, `free`, `currency`, `monthly`, `yearly`, `trial_days`, `features` and `recommended`. Prices are integer minor units of the currency, `nil` when the plan is not offered at that interval.
+- It is called once per gated entry page whose visitor is not granted, with or without a session cookie. When the request carries none of the provider's cookies (an anonymous visitor), core keeps the answer, or its failure, for 15 seconds per entity and requirement (at most 512 are kept), so the provider is asked about an anonymous view at most about once per 15 seconds. An answer for a request with cookies is never kept. It is never called for granted readers, listings, feeds, search or media.
+- The host sanitizes the answer, and one broken rule drops the whole of it. There must be 1 to `MaxGatePlans` (8) plans. A plan `id` follows the tier slug rule and is unique. `name` is 1 to `MaxGatePlanNameBytes` (80) bytes, `summary` at most `MaxGateSummaryBytes` (160) bytes and may be empty, and both are valid UTF-8 with no control characters and none of these: the bidi controls U+202A to U+202E and U+2066 to U+2069, the marks U+200E, U+200F and U+061C, the zero-width space U+200B, the word joiner and invisible operators U+2060 to U+2064, the deprecated controls U+206A to U+206F, the interlinear annotation marks U+FFF9 to U+FFFB, the Mongolian vowel separator U+180E, the byte-order mark U+FEFF, and the line and paragraph separators U+2028 and U+2029 (ZWNJ, ZWJ, soft hyphen and tag characters are allowed). At most `MaxGatePlanFeatures` (12) features, each 1 to `MaxGateFeatureBytes` (160) bytes on the same text rule. `trial_days` is 0 to `MaxGateTrialDays` (365). A free plan has no prices, no currency and no trial. Any other plan has at least one price, each 0 to `MaxGatePrice` (100,000,000) minor units, and a currency of three letters, upper-cased by the host. At most one plan is `recommended`. `checkout_action` and `signup_action` are empty or a path under `/p/<plugin>/` of at most `MaxGateActionBytes` (512) bytes, with no scheme, host, fragment, `..`, backslash, space or control character. A `viewer_plan` that names no listed plan is cleared and the rest of the answer stays.
+- The timeout is 1000 ms, set with `limits.hook_timeouts_ms["access.gate"]`; the host caps the call at 1000 ms. An error, a timeout, a trap, a refused answer, a busy plugin or an open breaker is fail open: the gate section renders as it did before.
+- The provider is asked only when its `sdk` range admits `0.33.0`, so declare `^0.33`. A manifest that names `access.gate` in `hook_timeouts_ms` while its range admits 0.32.0 is refused at load. An older host refuses the unknown hook key.
+- Core adds `remainder_minutes` to the gate content itself, and turns the answer into display strings for the theme. See [Gated entries and the cut](THEMES.md#gated-entries-and-the-cut).
 
 #### Gated media (SDK 0.32)
 

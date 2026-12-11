@@ -398,6 +398,9 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 		if hook == sdk.AccessVisitor.Name && !m.AccessProvider {
 			continue // only the site's access provider answers access.visitor
 		}
+		if hook == sdk.AccessGate.Name && !m.AccessProvider {
+			continue // only the site's access provider answers access.gate
+		}
 		if p := filterGrant(hook); p != "" && !r.caps.grants.Has(name, p) {
 			continue // not granted: the filter is not registered
 		}
@@ -406,6 +409,8 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 				reg.AddFilter(hook, 0, r.accessCheckFilter(m, r.filter(name, export)))
 			} else if hook == sdk.AccessVisitor.Name {
 				reg.AddFilter(hook, 0, r.accessVisitorFilter(m, r.filter(name, export)))
+			} else if hook == sdk.AccessGate.Name {
+				reg.AddFilter(hook, 0, r.accessGateFilter(m, r.filter(name, export)))
 			} else {
 				reg.AddFilter(hook, 0, r.hookFilter(m, hook, export))
 			}
