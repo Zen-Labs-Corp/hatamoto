@@ -258,8 +258,8 @@ def replace_content(nodes, props):
     return out if placed else [new] + out
 
 
-def credits_html(path):
-    """A list of the photo credits from the Markdown table of CREDITS.md."""
+def credit_rows(path):
+    """The rows of the Markdown table of CREDITS.md, each a dict by lower-case column name."""
     rows, cols = [], None
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -270,6 +270,16 @@ def credits_html(path):
                 cols = [c.lower() for c in cells]
             elif not set("".join(cells)) <= set("-: "):
                 rows.append(dict(zip(cols, cells)))
+    return rows
+
+
+def credits_path(seed):
+    return os.path.join(os.path.dirname(os.path.abspath(seed)), "media", "CREDITS.md")
+
+
+def credits_html(path):
+    """A list of the photo credits from the Markdown table of CREDITS.md."""
+    rows = credit_rows(path)
     esc = lambda v: html.escape(v, quote=True)  # noqa: E731
     items = []
     for r in rows:
@@ -277,8 +287,10 @@ def credits_html(path):
         by = "" if creator.lower() == "unknown" else " by " + esc(creator)
         m = re.fullmatch(r"\[([^\]]+)\]\(([^)]+)\)", r.get("licence", ""))
         lic = '<a href="%s">%s</a>' % (esc(m.group(2)), esc(m.group(1))) if m else esc(r.get("licence", ""))
-        items.append('<li>&ldquo;%s&rdquo;%s, %s, <a href="%s">source</a></li>'
-                     % (esc(r.get("title", "")), by, lic, esc(r.get("source", ""))))
+        # CC BY and BY-SA ask for a note when the photo was modified; the Modified column says how.
+        mod = " (%s)" % esc(r["modified"]) if r.get("modified") else ""
+        items.append('<li>&ldquo;%s&rdquo;%s, %s, <a href="%s">source</a>%s</li>'
+                     % (esc(r.get("title", "")), by, lic, esc(r.get("source", "")), mod))
     return ("<h2>Photo credits</h2><p>The photos are free-licensed and are not covered by this site's licence.</p>"
             "<ul>" + "".join(items) + "</ul>")
 
@@ -321,7 +333,7 @@ def cmd_apply(seed, mediafile, entfile, base):
             else:
                 bad.append("no id for %s %s or its byline %s" % (schema, e["slug"], e["byline"]))
 
-    credits = credits_html(os.path.join(os.path.dirname(os.path.abspath(seed)), "media", "CREDITS.md"))
+    credits = credits_html(credits_path(seed))
     for pg in S.get("pages", []):
         slug = "home" if pg.get("home") else pg["slug"]
         eid = ids.get(("page", slug))
