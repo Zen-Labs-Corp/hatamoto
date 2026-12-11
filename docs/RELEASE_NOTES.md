@@ -4,7 +4,7 @@
 
 - **What.** A form's Settings tab offers "6 months" (180 days) under "Delete submissions after", between 90 days and 1 year. The daily retention purge deletes those forms' submissions, spam included, and their files after 180 days. The REST API and kits accept `retention_days: 180`; any other value except 30, 90, 365 and 0 is still refused.
 - **Compatibility.** Additive. Existing forms are unchanged and the default stays Never.
-- **Migration.** None. **Rollback floor:** unchanged. An older release does not purge a 180-day form (its submissions are kept) and refuses to save that form's settings until another period is chosen.
+- **Migration.** None. **Rollback floor:** unchanged. No data is at risk: an older release does not purge a 180-day form, so its submissions are kept. But it refuses every designer save of that form (fields, status and settings) and the duplicate action until the period is 30 days, 90 days, 1 year or never. Before rolling back, switch such forms to 1 year or another listed value.
 
 ## Next release: the theme form script keeps typed input when the fallback post fails
 

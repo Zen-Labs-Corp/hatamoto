@@ -182,7 +182,7 @@ func TestValidateSettings(t *testing.T) {
 		if len(errs) != 1 || errs[0].FieldID != tc.key {
 			t.Errorf("%s: got %v, want one error for %s", name, errs, tc.key)
 		}
-		if name == "retention" && errs[0].Message != "Choose 30 days, 90 days, 6 months, 1 year or never" {
+		if name == "retention" && len(errs) == 1 && errs[0].Message != "Choose 30 days, 90 days, 6 months, 1 year or never" {
 			t.Errorf("retention message = %q", errs[0].Message)
 		}
 	}
