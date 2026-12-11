@@ -93,6 +93,11 @@ type StandingApproval struct {
 	// Create opts the rule in to publishing new entries by itself. Without
 	// it a run that creates anything waits for the owner.
 	Create *StandingCreate `json:"create,omitzero"`
+	// ReadStore lets the cron started run of an approved rule read the
+	// plugin's own storage (kv.get, kv.list, db.query in a read-only
+	// transaction) in the transform phase. Shown to the owner and part of
+	// the approved rule. SDK 0.32: declare ^0.32.
+	ReadStore bool `json:"read_store,omitzero"`
 }
 
 // StandingCreate lets an approved run publish new entries of Schemas, at
@@ -122,6 +127,11 @@ func (m Manifest) validateStanding(r Run) error {
 		return fmt.Errorf("sdk: plugin %q: run %q: a run with a standing_approval takes no inputs", m.Name, r.Name)
 	case sa.MaxPerHour < 0 || sa.MaxPerHour > DefaultStandingPerHour:
 		return fmt.Errorf("sdk: plugin %q: run %q: standing_approval.max_per_hour %d outside 0..%d", m.Name, r.Name, sa.MaxPerHour, DefaultStandingPerHour)
+	}
+	if sa.ReadStore {
+		if ok, _ := Satisfies("0.31.0", m.SDK); ok {
+			return fmt.Errorf("sdk: plugin %q: run %q: standing_approval.read_store needs SDK 0.32: declare \"sdk\": \"^0.32\"", m.Name, r.Name)
+		}
 	}
 	lists := map[string][]string{"fields": sa.Fields, "schemas": sa.Schemas}
 	if c := sa.Create; c != nil {
