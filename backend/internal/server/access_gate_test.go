@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"io/fs"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -88,9 +89,10 @@ func entryGateFixture(t *testing.T, chk accessChecker, g gateAsker) *renderFixtu
 	}
 	f.h.engine = engine
 	f.h.entryAccess = &entryAccess{check: chk, gate: g, provider: accessProviderInfo}
+	id := uuid.New() // one entity: the same id on every view
 	f.next = func() (*routeResult, pageOutcome, error) {
 		attrs := gateAttrs()
-		e := &entity.Entity{ID: uuid.New(), Name: "Gated", Attributes: jsontext.Value(attrs)}
+		e := &entity.Entity{ID: id, Name: "Gated", Attributes: jsontext.Value(attrs)}
 		return &routeResult{Page: &PublicPageResponse{Entity: e}, Kind: resolveKindEntity}, pageOutcome{Status: 200}, nil
 	}
 	return f
@@ -247,5 +249,61 @@ func TestAccessGate_NoLeak(t *testing.T) {
 		if strings.Contains(out, gateSentinel) {
 			t.Errorf("%s leaks the sentinel", name)
 		}
+	}
+}
+
+func TestAccessGate_AnonymousMemoised(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	now := time.Now()
+	f.h.entryAccess.anon.now = func() time.Time { return now }
+	for range 3 {
+		if out := f.get(accessGatedPage).Body.String(); !strings.Contains(out, "[pro:9]") {
+			t.Fatalf("answer missing: %s", out)
+		}
+	}
+	if g.count() != 1 {
+		t.Fatalf("anonymous views made %d gate calls, want 1", g.count())
+	}
+	now = now.Add(gateCacheTTL + time.Second)
+	f.get(accessGatedPage)
+	if g.count() != 2 {
+		t.Errorf("expired answer not refreshed: %d calls", g.count())
+	}
+}
+
+func TestAccessGate_FailureMemoised(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: false}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	for range 3 {
+		assertPlainGate(t, f.get(accessGatedPage).Body.String())
+	}
+	if g.count() != 1 {
+		t.Errorf("failing provider called %d times, want 1", g.count())
+	}
+}
+
+func TestAccessGate_CookieViewsNeverMemoised(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	for range 3 {
+		f.get(accessGatedPage, withCookies("hmp_club_s=free"))
+	}
+	if g.count() != 3 {
+		t.Errorf("signed-in views made %d gate calls, want 3", g.count())
+	}
+	f.get(accessGatedPage) // an anonymous view does not reuse a signed-in answer
+	if g.count() != 4 {
+		t.Errorf("anonymous view after cookie views: %d calls, want 4", g.count())
+	}
+}
+
+func TestGateCache_Bounded(t *testing.T) {
+	var c gateCache
+	for i := range 3 * gateCacheMax {
+		c.put(gateCacheKey("club", strconv.Itoa(i), sdk.AccessRequirement{Level: "paid"}), sdk.AccessGateValue{}, true)
+	}
+	if len(c.m) > gateCacheMax {
+		t.Errorf("cache holds %d entries, max %d", len(c.m), gateCacheMax)
 	}
 }

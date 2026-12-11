@@ -35,6 +35,7 @@ type entryAccess struct {
 	check    accessChecker
 	gate     gateAsker // nil: no gate data, the plain gate
 	provider func() (pluginhost.AccessProviderInfo, bool)
+	anon     gateCache // gate answers for visitors without provider cookies
 }
 
 // newEntryAccess wires the decision to the plugin runtime's access provider.
@@ -99,12 +100,25 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 	if ok && !granted {
 		view.GateContent["remainder_minutes"] = remainderMinutes(attrs)
 		if acc.Checkable() && a.gate != nil {
-			gctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
-			g, got := a.gate.Gate(gctx, providerCookies(r, info), entityRef(v), sdk.AccessRequirement{Level: string(acc.Level), Tiers: acc.Tiers})
-			if got && gctx.Err() == nil {
+			req := sdk.AccessRequirement{Level: string(acc.Level), Tiers: acc.Tiers}
+			cookies := providerCookies(r, info)
+			key := gateCacheKey(info.Plugin, v.EntityID, req)
+			g, got, cached := sdk.AccessGateValue{}, false, false
+			if len(cookies) == 0 {
+				g, got, cached = a.anon.get(key)
+			}
+			if !cached {
+				gctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
+				g, got = a.gate.Gate(gctx, cookies, entityRef(v), req)
+				got = got && gctx.Err() == nil
+				cancel()
+				if len(cookies) == 0 && ctx.Err() == nil {
+					a.anon.put(key, g, got)
+				}
+			}
+			if got {
 				maps.Copy(view.GateContent, gateContent(g))
 			}
-			cancel()
 		}
 	}
 	v.EntryAccess = view
