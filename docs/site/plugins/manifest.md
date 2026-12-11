@@ -80,7 +80,7 @@ A plugin that sends `status` on `changeset.entity.upsert` declares `^0.28.1`: a 
 
 A plugin that asks for `comments.identity` declares `^0.29`: an older host refuses the unknown permission. A plugin that asks for `data.seal` declares `^0.30` for the same reason.
 
-A plugin that asks for `access.read` or `access.identity`, or sets `shares_identity` or `page_path_fallback`, declares `^0.32`: an older host refuses the unknown permission or field.
+A plugin that asks for `access.read` or `access.identity`, or sets `shares_identity` or `page_path_fallback`, declares `^0.32`: an older host refuses the unknown permission, and refuses the `^0.32` range itself. A host below 0.32 ignores the field `page_path_fallback`.
 
 A plugin that uses `page_query`, `page_path_prefixes`, `entity_schema` or `entity_fields`, or asks for `client.key`, `entities.write.own` or `comments.moderate`, declares `^0.27`: an older host ignores the fields and refuses the permissions.
 
