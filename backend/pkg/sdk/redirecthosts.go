@@ -3,6 +3,7 @@ package sdk
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // validateRedirectHosts checks Manifest.RedirectHosts (SDK 0.32). It is inert
@@ -34,7 +35,7 @@ func (m Manifest) validateRedirectHosts() error {
 // exactHost reports whether h is a lowercase LDH host name of at least two
 // labels (each 1..63 bytes, no leading or trailing '-'), at most 253 bytes.
 // That refuses wildcards, ports, schemes, paths, uppercase, non-ASCII and
-// trailing dots in one rule.
+// trailing dots in one rule, and an IPv4 literal (all-digit last label).
 func exactHost(h string) bool {
 	if len(h) == 0 || len(h) > 253 {
 		return false
@@ -55,5 +56,7 @@ func exactHost(h string) bool {
 		labels++
 		start = i + 1
 	}
-	return labels >= 2
+	// An all-digit last label is an IPv4 literal (or a bad one), never a DNS name.
+	last := h[strings.LastIndexByte(h, '.')+1:]
+	return labels >= 2 && strings.Trim(last, "0123456789") != ""
 }
