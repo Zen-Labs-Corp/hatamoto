@@ -23,21 +23,32 @@ type accessChecker interface {
 	Granted(ctx context.Context, cookies map[string]string, ent sdk.EntityRef, req sdk.AccessRequirement) bool
 }
 
+// gateAsker asks the access provider for the gate data of a visitor who is not
+// granted. pluginhost.AccessChecker implements it.
+type gateAsker interface {
+	Gate(ctx context.Context, cookies map[string]string, ent sdk.EntityRef, req sdk.AccessRequirement) (sdk.AccessGateValue, bool)
+}
+
 // entryAccess decides, per rendered page, whether the visitor gets the full
 // body of a gated entry or its teaser. The zero value and nil are inert.
 type entryAccess struct {
 	check    accessChecker
+	gate     gateAsker // nil: no gate data, the plain gate
 	provider func() (pluginhost.AccessProviderInfo, bool)
 }
 
 // newEntryAccess wires the decision to the plugin runtime's access provider.
 func newEntryAccess(check accessChecker, rt *pluginhost.Runtime) *entryAccess {
-	return &entryAccess{check: check, provider: func() (pluginhost.AccessProviderInfo, bool) {
+	a := &entryAccess{check: check, provider: func() (pluginhost.AccessProviderInfo, bool) {
 		if rt == nil {
 			return pluginhost.AccessProviderInfo{}, false
 		}
 		return rt.AccessProvider()
 	}}
+	if g, ok := check.(gateAsker); ok {
+		a.gate = g
+	}
+	return a
 }
 
 // sessionCookie reports whether the request carries the provider's session
@@ -85,6 +96,17 @@ func (a *entryAccess) apply(ctx context.Context, r *http.Request, v *render.Page
 			view.GateContent["tiers"] = append([]string(nil), acc.Tiers...)
 		}
 	}
+	if ok && !granted {
+		view.GateContent["remainder_minutes"] = remainderMinutes(attrs)
+		if acc.Checkable() && a.gate != nil {
+			gctx, cancel := context.WithTimeout(ctx, entryAccessTimeout)
+			g, got := a.gate.Gate(gctx, providerCookies(r, info), entityRef(v), sdk.AccessRequirement{Level: string(acc.Level), Tiers: acc.Tiers})
+			if got && gctx.Err() == nil {
+				maps.Copy(view.GateContent, gateContent(g))
+			}
+			cancel()
+		}
+	}
 	v.EntryAccess = view
 	if granted {
 		return
@@ -130,4 +152,21 @@ func entityRef(v *render.PageView) sdk.EntityRef {
 		ref.Slug = v.Entity.Slug
 	}
 	return ref
+}
+
+// remainderMinutes is the reading time, in whole minutes, of the stored
+// content after the cut (the whole content when there is no cut); 0 when the
+// body is not in `content`. Only the int leaves this function.
+func remainderMinutes(attrs []byte) int {
+	var a struct {
+		Content string `json:"content"`
+	}
+	if jsonx.Unmarshal(attrs, &a, jsonx.Stored) != nil {
+		return 0
+	}
+	_, after, cut := entity.SplitAtCut(a.Content)
+	if !cut {
+		after = a.Content
+	}
+	return render.ReadingMinutes(render.WordCount(after))
 }
