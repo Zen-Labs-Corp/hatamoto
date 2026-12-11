@@ -261,17 +261,26 @@ function init() {
   // download saves one of the plugin's own GET routes as a file. Core runs the route as the
   // signed-in user and checks its answer; the bytes reach the admin window only, never the page.
   async function download(m) {
+    if (typeof m.path !== "string" || !m.path.startsWith("/")) throw new Error("path must start with /");
     // A file download needs a person's click (in the page or its frame), not a script,
     // and one click pays for one download: a second one inside the activation window is refused.
-    if (!navigator.userActivation?.isActive || performance.now() - lastDownload < ACTIVATION_MS) throw new Error("a download needs a click on the page first");
+    if (!navigator.userActivation?.isActive) throw new Error("a download needs a click on the page first");
+    if (performance.now() - lastDownload < ACTIVATION_MS) throw new Error("one download per click; try again in a moment");
     lastDownload = performance.now();
-    if (typeof m.path !== "string" || !m.path.startsWith("/")) throw new Error("path must start with /");
-    const res = await fetch(bridge, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
-      body: JSON.stringify({ op: "download", path: m.path, query: m.query || {} }),
-    });
+    // No file is saved when the call fails, so a failure gives the slot back and a retry works.
+    let res;
+    try {
+      res = await fetch(bridge, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        body: JSON.stringify({ op: "download", path: m.path, query: m.query || {} }),
+      });
+    } catch (e) {
+      lastDownload = -Infinity;
+      throw e;
+    }
+    if (!res.ok) lastDownload = -Infinity;
     if (res.ok) {
       const blob = await res.blob();
       const u = URL.createObjectURL(blob);

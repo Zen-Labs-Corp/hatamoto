@@ -93,7 +93,7 @@ function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, stat
       onTick(clock.t);
     }
   };
-  return { frame, report, flush, frames, clock, run, seen, replies, open, download, timers };
+  return { setStatus: (v) => { status = v; }, frame, report, flush, frames, clock, run, seen, replies, open, download, timers };
 }
 
 test("a page whose height follows the frame stops growing", () => {
@@ -354,8 +354,23 @@ test("download: one click pays for one download inside the activation window", a
   await m.download({ path: "/export" });
   assert.equal(m.seen.fetches, 1);
   assert.equal(m.seen.clicks.length, 1);
-  assert.match(lastResult(m).error, /click/);
+  assert.match(lastResult(m).error, /one download per click/);
   m.clock.t += 5000;
   await m.download({ path: "/export" });
   assert.equal(m.seen.fetches, 2);
+});
+
+test("download: a failed call gives the slot back, a bad path never takes it", async () => {
+  const m = mountFrame({ status: 500, reply: { ok: false }, disp: 'attachment; filename="export.csv"' });
+  await m.download({ path: "export" });
+  assert.equal(m.seen.fetches, 0);
+  await m.download({ path: "/export" });
+  assert.match(lastResult(m).error, /\(500\)/);
+  m.setStatus(403);
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.fetches, 2);
+  m.setStatus(200);
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.fetches, 3);
+  assert.equal(m.seen.clicks.length, 1);
 });
