@@ -38,8 +38,7 @@
 {{if .AgeConfirm.Requested}}{{template "hm/card-start" dict "ID" "kit-age" "Title" "Age confirmation" "Heading" "h2"}}<div class="hm-stack">
 {{if .AgeConfirm.AlreadyOn}}<p class="hm-muted">Age confirmation is already on.</p>
 {{else}}{{template "hm/field" dict "ID" "kit-age-confirm" "Name" "age_confirm" "Control" "switch" "Value" "1" "Label" "Ask visitors to confirm their age." "Help" "Visitors see an age question before the site. Change it later in Settings > Privacy & tracking > Age confirmation." "Checked" .AgeConfirm.On}}{{end}}
-</div>{{template "hm/card-end"}}{{end}}
-{{if .Kept}}<p class="hm-muted">Already on this site (kept as is): {{range $i, $k := .Kept}}{{if $i}}, {{end}}{{$k}}{{end}}.</p>{{end}}
+</div>{{template "hm/card-end"}}{{end}}{{if .Kept}}<p class="hm-muted">Already on this site (kept as is): {{range $i, $k := .Kept}}{{if $i}}, {{end}}{{$k}}{{end}}.</p>{{end}}
 {{range .Messages}}<p class="hm-muted">{{.}}</p>{{end}}
 {{template "hm/foot"}}{{template "hm/button" dict "Label" "Cancel" "Href" .CancelHref}}{{if not .Refusals}}{{template "hm/button" dict "Label" "Apply kit" "Variant" "primary" "Type" "submit"}}{{end}}{{template "hm/foot-end"}}
 </form>{{end}}{{end}}
