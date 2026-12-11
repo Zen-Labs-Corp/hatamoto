@@ -110,13 +110,28 @@ func TestSanitizeGate(t *testing.T) {
 
 func TestGateText_RefusesFormatAndSeparators(t *testing.T) {
 	t.Parallel()
-	for _, r := range []rune{'\u202e', '\u2066', '\u200b', '\u200d', '\ufeff', '\u2028', '\u2029'} {
+	for _, r := range []rune{'\u202a', '\u202e', '\u2066', '\u2069', '\u200b', '\u200e', '\u200f', '\u061c', '\ufeff', '\u2028', '\u2029', '\u0007'} {
 		if gateText("Pro"+string(r)+"x", 80, false) {
 			t.Errorf("U+%04X accepted", r)
 		}
 	}
 	if !gateText("Pro é 日本", 80, false) {
 		t.Error("plain text refused")
+	}
+}
+
+// ZWNJ, ZWJ, soft hyphen and tag characters are ordinary text in some scripts.
+func TestGateText_AllowsJoinersAndSoftHyphen(t *testing.T) {
+	t.Parallel()
+	for name, s := range map[string]string{
+		"zwnj":   "می\u200cخواهم",
+		"zwj":    "👨\u200d💻 Dev access",
+		"shy":    "co\u00adoperate",
+		"tagged": "🏴\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f",
+	} {
+		if !gateText(s, 80, false) {
+			t.Errorf("%s refused: %q", name, s)
+		}
 	}
 }
 

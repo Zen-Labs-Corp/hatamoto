@@ -50,9 +50,25 @@ func (r *Runtime) accessGateFilter(m sdk.Manifest, generic func(context.Context,
 	}
 }
 
-// gateText reports whether s is a valid display text: UTF-8, no control,
-// format (bidi overrides, zero-width) or line/paragraph separator character, at most max bytes, and non-empty after trimming unless
-// allowEmpty.
+// gateDangerous are the format and separator characters a display text may
+// not carry: bidi controls and isolates, directional marks, the zero-width
+// space, the byte-order mark and the line and paragraph separators. Other
+// format characters (ZWNJ, ZWJ, soft hyphen, tag characters) are real text.
+func gateDangerous(r rune) bool {
+	switch {
+	case r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069:
+		return true
+	}
+	switch r {
+	case 0x200b, 0x200e, 0x200f, 0x061c, 0xfeff, 0x2028, 0x2029:
+		return true
+	}
+	return false
+}
+
+// gateText reports whether s is a valid display text: UTF-8, no control
+// character or gateDangerous character, at most max bytes, and non-empty after
+// trimming unless allowEmpty.
 func gateText(s string, max int, allowEmpty bool) bool {
 	if len(s) > max || !utf8.ValidString(s) {
 		return false
@@ -61,7 +77,7 @@ func gateText(s string, max int, allowEmpty bool) bool {
 		return false
 	}
 	return !strings.ContainsFunc(s, func(r rune) bool {
-		return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp)
+		return unicode.IsControl(r) || gateDangerous(r)
 	})
 }
 
