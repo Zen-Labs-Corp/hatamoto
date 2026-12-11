@@ -206,7 +206,14 @@ func feedPath(p string) bool {
 	case "/sitemap.xml", "/sitemap.xsl", "/feed.xml", "/atom.xml", "/llms.txt", "/llms-full.txt", "/ads.txt", "/app-ads.txt":
 		return true
 	}
-	return strings.HasPrefix(p, "/sitemap-")
+	// The shape the router serves: one segment, "sitemap-<sub>.xml". Any other
+	// "/sitemap-..." path is an ordinary page.
+	file, ok := strings.CutPrefix(p, "/")
+	if !ok || strings.Contains(file, "/") {
+		return false
+	}
+	_, ok = sitemapChild(file)
+	return ok
 }
 
 func retryAfter(set siteaccess.Settings) int {
