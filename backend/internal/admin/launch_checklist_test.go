@@ -242,11 +242,9 @@ func TestDashLaunchSlowReadIsLeftOutNotAnError(t *testing.T) {
 		t.Fatalf("a slow read must leave the item out, not turn the card into an error: %+v", v.Sections)
 	}
 	res := dashResult{Sec: v.Sections[0]}
-	for _, grp := range res.Sec.Launch.Groups {
-		for _, it := range grp.Items {
-			if it.Title == "Contact form" {
-				t.Errorf("the slow forms read must leave the Contact form row out")
-			}
+	for _, it := range res.Sec.Launch.Open {
+		if it.Title == "Contact form" {
+			t.Errorf("the slow forms read must leave the Contact form row out")
 		}
 	}
 }
