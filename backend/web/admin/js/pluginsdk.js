@@ -14,6 +14,11 @@
 //                                      or "entity.edit" (id = entity id). Core checks the item and the user's role; the page never
 //                                      sees the address. -> {ok:true} | {ok:false, error:{code, message}}
 //                                      Needs a click in the page just before, else the promise rejects. Any other screen rejects.
+//   hatamoto.download({path, query})   save one of the plugin's own GET routes as a file: core runs the route as the signed-in
+//                                      user and serves only a 200 CSV, PDF or JSON attachment of at most the output cap.
+//                                      The bytes go to the admin window's download, never to the page.
+//                                      -> {ok:true} | {ok:false, error:{code, message}}
+//                                      Needs a click in the page just before, else the promise rejects.
 //   hatamoto.camera.available          true when the owner granted the camera (also in the ready value)
 //   hatamoto.camera.capture()          ask for one photo from the camera (only if the owner granted it)
 //                                      -> {ok:true, image:"data:image/jpeg;base64,...", width, height}
@@ -93,6 +98,7 @@
     host: (fn, args) => send({ op: "host", fn, args }),
     runInputs: (nameOrValues, inputs) => (typeof nameOrValues === "string" ? send({ op: "run.start", run: nameOrValues, inputs }) : send({ op: "inputs", values: nameOrValues })),
     openAdmin: (target) => send({ op: "admin.open", screen: target?.screen, item: target?.id }),
+    download: (target) => send({ op: "download", path: target?.path, query: target?.query }),
     camera: { available: false, capture: () => send({ op: "camera.capture" }) },
   };
   parent.postMessage({ hm: 1, op: "ready" }, "*");

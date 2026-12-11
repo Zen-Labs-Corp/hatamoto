@@ -64,8 +64,10 @@ type fakePackages struct {
 	// plugin ui
 	uiFiles   map[string]string
 	routeCall []string
-	hostCall  []string
-	problem   string
+	// routeResults overrides CallRoute's answer per path (as passed, without the leading "/").
+	routeResults map[string]RouteResult
+	hostCall     []string
+	problem      string
 	// fetchAs makes Fetch return this data for a plugin name (to reach a canned Inspect case).
 	fetchAs map[string]string
 	// installFails makes Install refuse the package whose data is this.
@@ -301,6 +303,9 @@ func (f *fakePackages) UIFile(w http.ResponseWriter, _ *http.Request, plugin, fi
 }
 func (f *fakePackages) CallRoute(_ context.Context, plugin, method, path string, q url.Values, body []byte, u CurrentUser) RouteResult {
 	f.routeCall = append(f.routeCall, plugin+" "+method+" "+path+"?"+q.Encode()+" body="+string(body)+" as="+u.Role)
+	if res, ok := f.routeResults[path]; ok {
+		return res
+	}
 	return RouteResult{Status: 200, ContentType: "application/json", Body: []byte(`{"echo":true}`)}
 }
 func (f *fakePackages) CallHost(_ context.Context, plugin, fn string, _ jsontext.Value) jsontext.Value {

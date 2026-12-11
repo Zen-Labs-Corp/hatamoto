@@ -370,6 +370,9 @@ type MissingSection struct {
 type RouteResult struct {
 	Status      int
 	ContentType string
+	// Disposition is the route's Content-Disposition header ("" when it set none);
+	// only op download reads it.
+	Disposition string
 	Body        []byte
 }
 

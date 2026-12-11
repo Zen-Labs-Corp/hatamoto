@@ -35,7 +35,7 @@ import (
 //	iframe --postMessage--> pluginframe.js --POST /admin/plugins/<p>/bridge--> host
 //
 // The bridge endpoint runs as the signed-in user (a role the plugin's ui.roles
-// allows) and offers three operations:
+// allows) and offers four operations:
 //
 //   - route: call one of the plugin's own routes (the same registry as
 //     /api/v1/p/<plugin>, with each route's role check). Every role the page is
@@ -50,6 +50,9 @@ import (
 //     and that the signed-in user may open it, and answers the address to the
 //     frame host only; the page never sees it. Every role the page is open to
 //     may ask; the per-item check is the gate.
+//   - download: run one of the plugin's own routes with GET (the same checks as
+//     route) and answer its file as a download: CSV, PDF or JSON, as an
+//     attachment, within the output cap. Every other answer is one refusal.
 
 const (
 	uiCSP = "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
@@ -368,6 +371,19 @@ type bridgeRouteReply struct {
 	Encoding    string `json:"encoding,omitempty"`
 }
 
+// validBridgePath is the path rule of the bridge ops that call a plugin route.
+func validBridgePath(p string) bool {
+	return strings.HasPrefix(p, "/") && len(p) <= 2048 && !strings.ContainsAny(p, "?#\\")
+}
+
+func bridgeQuery(in map[string]any) url.Values {
+	q := url.Values{}
+	for k, v := range in {
+		q.Set(k, toString(v))
+	}
+	return q
+}
+
 func (a *Admin) handlePluginBridge(w http.ResponseWriter, r *http.Request) {
 	pk := a.deps.Growth.Packages
 	cu := userFrom(r.Context())
@@ -388,15 +404,11 @@ func (a *Admin) handlePluginBridge(w http.ResponseWriter, r *http.Request) {
 	}
 	switch req.Op {
 	case "route":
-		if !slices.Contains([]string{"GET", "POST", "PUT", "PATCH", "DELETE"}, req.Method) || !strings.HasPrefix(req.Path, "/") ||
-			len(req.Path) > 2048 || strings.ContainsAny(req.Path, "?#\\") {
+		if !slices.Contains([]string{"GET", "POST", "PUT", "PATCH", "DELETE"}, req.Method) || !validBridgePath(req.Path) {
 			a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad route"})
 			return
 		}
-		q := url.Values{}
-		for k, v := range req.Query {
-			q.Set(k, toString(v))
-		}
+		q := bridgeQuery(req.Query)
 		res := pk.CallRoute(r.Context(), p.Name, req.Method, strings.TrimPrefix(req.Path, "/"), q, []byte(req.Body), *cu)
 		rep := bridgeRouteReply{Status: res.Status, ContentType: res.ContentType}
 		if utf8.Valid(res.Body) {
@@ -405,6 +417,8 @@ func (a *Admin) handlePluginBridge(w http.ResponseWriter, r *http.Request) {
 			rep.Body, rep.Encoding = base64.StdEncoding.EncodeToString(res.Body), "base64"
 		}
 		a.writeJSON(w, http.StatusOK, rep)
+	case "download":
+		a.bridgeDownload(w, r, pk, p.Name, cu, req)
 	case "host":
 		if !a.canObj(r.Context(), authz.ActionPluginUIHost, pluginObject(p.Name)) {
 			a.writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": map[string]string{"code": "permission_denied", "message": "host functions are available to the owner only; use the plugin's own routes"}})
