@@ -356,3 +356,20 @@ func TestReviewPageSuggestedEditsOnlyCanBeSaved(t *testing.T) {
 		t.Error("the suggested edits card needs its own visible Save decisions button")
 	}
 }
+
+// "Suggested by" names the plugin by its own title, not by the title of the
+// run that made the changeset.
+func TestReviewPageSuggestedByPluginTitle(t *testing.T) {
+	t.Parallel()
+
+	g, fr, _ := newReviewRig(t)
+	g.a.deps.Growth.Plugins = &fakePlugins{list: []PluginInfo{{
+		Name: "hello", UI: &PluginUIInfo{Title: "Frames"}, Runs: []RunDecl{{Name: "import", Title: "Import"}},
+	}}}
+	fr.data.SuggestedEdits = []SuggestedEdit{{Seq: 9, Plugin: "hello", Entry: "Sample entry", Fields: []SuggestionField{{Name: "phone", New: "555 0100"}}}}
+	fr.data.SuggestedUndecided = 1
+	raw := g.do("GET", "/admin/plugins/hello/changesets/42", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(raw, "Suggested by Frames") || strings.Contains(raw, "Suggested by Import") {
+		t.Error("the badge must name the plugin by its title")
+	}
+}

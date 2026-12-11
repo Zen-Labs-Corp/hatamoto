@@ -592,7 +592,7 @@ func (a *Admin) fillReview(p *reviewPage, h changeset.Header, rd ReviewData) {
 		p.Suggestions = append(p.Suggestions, row)
 	}
 	for _, e := range rd.SuggestedEdits {
-		row := editRow{Entry: e.Entry, By: "Suggested by " + a.pluginLabel(e.Plugin), FieldCount: countNoun(len(e.Fields), "field"),
+		row := editRow{Entry: e.Entry, By: "Suggested by " + a.pluginTitle(e.Plugin), FieldCount: countNoun(len(e.Fields), "field"),
 			Seg: reviewSegmented("Decision for the edit to "+e.Entry, reviewItemPrefix+strconv.Itoa(e.Seq), e.Decision, "Accept", "Decline")}
 		for _, f := range e.Fields {
 			if f.Old == "" {
@@ -669,4 +669,17 @@ func (a *Admin) fillReview(p *reviewPage, h changeset.Header, rd ReviewData) {
 	if total > 0 {
 		p.ChipBadges = append(p.ChipBadges, ui.Badge{Label: fmt.Sprintf("%d risky", total), Kind: "danger"})
 	}
+}
+
+// pluginTitle is the plugin's own title (the one on its admin page), else its
+// machine name. A run's title would name the job, not the plugin.
+func (a *Admin) pluginTitle(name string) string {
+	if pa := a.deps.Growth.Plugins; pa != nil {
+		for _, pl := range pa.Plugins() {
+			if pl.Name == name && pl.UI != nil && pl.UI.Title != "" {
+				return pl.UI.Title
+			}
+		}
+	}
+	return name
 }
