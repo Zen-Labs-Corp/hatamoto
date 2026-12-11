@@ -93,6 +93,9 @@ type PolicyStep struct {
 // HomepageStep is the kit's request to make one of its pages the homepage.
 type HomepageStep struct{ Page string }
 
+// AgeConfirmStep is the kit's request to turn the age confirmation gate on.
+type AgeConfirmStep struct{ Requested, AlreadyOn bool }
+
 // Plan is what applying a kit would do. Building it writes nothing.
 type Plan struct {
 	Kit *packages.Kit
@@ -111,6 +114,8 @@ type Plan struct {
 	Comments CommentsStep
 	Policy   PolicyStep
 	Homepage HomepageStep
+	// AgeConfirm is never ticked for the owner, not even on a fresh site.
+	AgeConfirm AgeConfirmStep
 
 	// Kept lists what is already on the site and stays as it is.
 	Kept []string
@@ -594,6 +599,13 @@ func (pl *Plan) planSwitches(ctx context.Context, d Deps) error {
 		if err := pl.planPolicy(ctx, d, sw.CommentPolicy); err != nil {
 			return err
 		}
+	}
+	if sw.AgeConfirm {
+		on, err := d.Site.AgeConfirmOn(ctx)
+		if err != nil {
+			return err
+		}
+		pl.AgeConfirm = AgeConfirmStep{Requested: true, AlreadyOn: on}
 	}
 	pl.Homepage.Page = kitHomepage(pl.Kit)
 	return nil

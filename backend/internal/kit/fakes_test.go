@@ -110,6 +110,9 @@ type fake struct {
 	home    *entity.Entity
 	address string
 	comOn   bool
+	// ageOn is what AgeConfirmOn reports; ageErr fails it.
+	ageOn  bool
+	ageErr error
 	// noSeam leaves Deps.SchemaComments nil; builtin lists slugs the seam refuses.
 	noSeam bool
 	// failPolicy names a slug whose policy switch-on write fails.
@@ -428,6 +431,9 @@ func (f *fake) SetHomepage(_ context.Context, id uuid.UUID) error {
 	return nil
 }
 func (f *fake) Address(context.Context) string { return f.address }
+func (f *fake) AgeConfirmOn(context.Context) (bool, error) {
+	return f.ageOn, f.ageErr
+}
 
 // Comments
 

@@ -8,7 +8,7 @@ import (
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "media.access", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed", "site.age-confirm"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
 	}
@@ -144,6 +144,15 @@ func TestFeaturesReportMediaAccess(t *testing.T) {
 		t.Fatalf("Features = %v", Features())
 	}
 	if got := Missing([]string{"media.access"}); len(got) != 0 {
+		t.Fatalf("Missing = %v", got)
+	}
+}
+
+func TestFeaturesReportSiteAgeConfirm(t *testing.T) {
+	if !slices.Contains(Features(), "site.age-confirm") {
+		t.Fatalf("Features = %v", Features())
+	}
+	if got := Missing([]string{"site.age-confirm"}); len(got) != 0 {
 		t.Fatalf("Missing = %v", got)
 	}
 }

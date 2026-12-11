@@ -63,6 +63,8 @@ type Site interface {
 	Homepage(ctx context.Context) (*entity.Entity, error)
 	SetHomepage(ctx context.Context, id uuid.UUID) error
 	Address(ctx context.Context) string
+	// AgeConfirmOn reports whether the age confirmation gate is on.
+	AgeConfirmOn(ctx context.Context) (bool, error)
 }
 
 // Comments only reads: turning comments on goes through the caller's
