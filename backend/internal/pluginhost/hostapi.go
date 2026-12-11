@@ -334,8 +334,8 @@ func (a *API) toHostError(plugin string, err error) *sdk.HostError {
 		switch pe.Code {
 		case "42501": // insufficient_privilege: the plugin role may not touch that
 			return herr(sdk.ErrBlocked, "database: %s", pe.Message)
-		case "25006": // read_only_sql_transaction: a write inside a run
-			return herr(sdk.ErrBlocked, "database: read only during a run: %s", pe.Message)
+		case "25006": // read_only_sql_transaction: a write in a read only transaction
+			return herr(sdk.ErrBlocked, "database: read only for this call: %s", pe.Message)
 		case "57014": // query_canceled: statement_timeout
 			return herr(sdk.ErrTimeout, "database: statement timeout")
 		}
