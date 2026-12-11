@@ -288,7 +288,7 @@ test("admin.open: a wrong nonce, no click, an unknown screen or an off-site addr
   assert.equal(m.seen.fetches, 0);
   assert.equal(lastResult(m).error, "unknown screen");
 
-  for (const url of ["//evil.example/x", "https://evil.example/x"]) {
+  for (const url of ["//evil.example/x", "/\\evil.example", "https://evil.example/x"]) {
     m = mountFrame({ reply: { ok: true, url } });
     await m.open({ screen: "entity.edit", item: sid });
     assert.deepEqual(m.seen.assigned, []);

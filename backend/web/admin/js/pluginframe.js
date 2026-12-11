@@ -243,7 +243,8 @@ function init() {
       body: JSON.stringify({ op: "admin.open", screen: m.screen, id: String(m.item ?? "") }),
     });
     const out = await res.json().catch(() => null);
-    if (res.ok && out?.ok && typeof out.url === "string" && out.url.startsWith("/") && !out.url.startsWith("//")) {
+    // An on-site path: "/" then a character that is not "/" or "\" (browsers read "\" as "/").
+    if (res.ok && out?.ok && typeof out.url === "string" && /^\/[^/\\]/.test(out.url)) {
       window.location.assign(out.url);
       return { ok: true };
     }
