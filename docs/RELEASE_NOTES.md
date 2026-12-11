@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: theme fonts, scripts and images are cached for a year
+
+- **What.** The fonts and images a theme's stylesheet bundle refers to with `url()`, and the theme's `hm.js`, are now linked with `?v=<content hash>`. A request that carries a file's current version gets `Cache-Control: public, max-age=31536000, immutable`; any other request keeps the five-minute cache. Theme templates get `asset "path"` to version their own links. This clears the "Use efficient cache lifetimes" audit for theme assets and makes repeat visits skip those requests.
+- **Compatibility.** Additive. The bundle file name changes once per theme (its text changed), and `/theme/assets/hm.js` is now linked with a query; the old plain URLs still work with the five-minute cache. A theme that uses `asset` fails to parse on an older binary (`function "asset" not defined`). `/media/` is unchanged: a replaced file keeps its address, so it stays `max-age=86400, must-revalidate`.
+- **Migration.** None. **Rollback floor:** unchanged, but a theme that uses `asset` must be switched back first.
+
 ## Next release: entries can reference other entries in themes
 
 - **What.** Theme templates get `refs value` and `ref value`, which turn a stored reference (an entry id or a slug, one value or a list) into published entry cards, and `query` takes `ref` and `ref_to` to list the entries whose reference attribute holds a given entry id. Cards carry the entry `ID`, which is empty on scheduled items and on items from a plugin data source.

@@ -272,6 +272,9 @@ func previewBody(w *routeWorld, e *entity.Entity, attrs, path string, canvas boo
 	return fmt.Sprintf(`{"entity_id":%q,"schema":"page","attributes":%s,"path":%q,"canvas":%t}`, e.ID, attrs, path, canvas)
 }
 
+// hmJSScriptRE matches the versioned theme script tag the public render adds.
+var hmJSScriptRE = regexp.MustCompile(`<script src="` + regexp.QuoteMeta(render.AssetPrefix) + `hm\.js\?v=[0-9a-f]{12}" defer></script>\n`)
+
 // normalizePreview strips the complete list of differences between a preview and
 // the public render of the same page and attributes: the noindex robots meta, and
 // the data-hm-preview attribute on <html>. (Headers differ too: no-store,
@@ -283,7 +286,7 @@ func normalizePreview(html string) string {
 }
 
 func dropThemeScript(html string) string {
-	html = strings.Replace(html, `<script src="`+render.AssetPrefix+`hm.js" defer></script>`+"\n", "", 1)
+	html = hmJSScriptRE.ReplaceAllString(html, "")
 	html = strings.Replace(html, `<script src="`+render.AssetPrefix+`hm-track.js" defer></script>`+"\n", "", 1)
 	return speculationRulesRe.ReplaceAllString(html, "") // editor frames carry no prefetch block
 }
