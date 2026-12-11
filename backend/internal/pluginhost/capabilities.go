@@ -124,6 +124,11 @@ type Assets struct {
 	// it, loaded or not. The caller fills it for a plugin that declares
 	// render_page.sections, so ownership does not depend on load order.
 	OtherSections map[string]string
+	// OtherFallbackPrefixes maps a page_path_fallback prefix to another enabled,
+	// installed plugin that declares it, loaded or not. The caller fills it for
+	// a plugin that declares page_path_fallback, so ownership does not depend on
+	// load order.
+	OtherFallbackPrefixes map[string]string
 }
 
 const (

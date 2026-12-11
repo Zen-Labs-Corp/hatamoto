@@ -81,7 +81,7 @@ func TestAttrsForViewDropsDoc(t *testing.T) {
 func TestPageFilterSkippedForBuilderDoc(t *testing.T) {
 	h := &renderHandlers{} // nil pageFilter would panic if the chain ran
 	v := &render.PageView{Doc: pageViewFromRoute(docRoute(builderOnlyAttrs), "", "/p").Doc}
-	if c := h.applyPageFilter(httptest.NewRequest("GET", "/p", nil), "/p", v); c != nil || v.Doc == nil {
+	if c := h.applyPageFilter(httptest.NewRequest("GET", "/p", nil), "/p", "", v); c.cookies != nil || v.Doc == nil {
 		t.Errorf("filter ran: cookies=%v", c)
 	}
 }
@@ -111,7 +111,7 @@ func TestPageFilterFillsEntityLocale(t *testing.T) {
 	})
 	h := &renderHandlers{pageFilter: pluginhost.NewPageFilter(nil, engine)}
 	v := &render.PageView{Entity: &render.EntityView{ID: "e1", Slug: "s", Title: "T", Schema: "page"}, Site: render.SiteView{Language: "fr"}}
-	h.applyPageFilter(httptest.NewRequest("GET", "/s", nil), "/s", v)
+	h.applyPageFilter(httptest.NewRequest("GET", "/s", nil), "/s", "", v)
 	if got != "fr" {
 		t.Fatalf("render.page entity locale = %q, want fr", got)
 	}

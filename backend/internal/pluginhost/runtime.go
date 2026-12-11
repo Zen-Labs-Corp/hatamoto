@@ -307,6 +307,9 @@ func (r *Runtime) LoadWith(ctx context.Context, m sdk.Manifest, wasm []byte, ass
 	if err := PageSectionsOwnRefusal(m, assets.OtherSections); err != nil {
 		return fail(err)
 	}
+	if err := PageFallbackOwnRefusal(m, assets.OtherFallbackPrefixes); err != nil {
+		return fail(err)
+	}
 	if err := EntitySchemaRefusal(m); err != nil {
 		return fail(err)
 	}

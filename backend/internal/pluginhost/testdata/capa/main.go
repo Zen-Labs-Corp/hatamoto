@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -121,6 +122,30 @@ func init() {
 	// render.page: hide the block "secret" unless the cookie "unlock" is "1";
 	// always ask for the cookie "visited". Config "evil" sets an undeclared cookie.
 	guest.OnFilter(sdk.RenderPage, func(p sdk.PageContext) (sdk.PageContext, error) {
+		if p.BasePath != "" { // fallback view: claims only <prefix>ada
+			switch strings.TrimPrefix(p.Path, p.BasePath) {
+			case "ada":
+				p.PathFound, p.Title = true, "Ada Lovelace"
+				p.Blocks = []sdk.Block{{ID: "profile", Type: "content", Title: "Ada", Content: map[string]any{"headline": "Profile of Ada", "body": "<p>ada</p>"}}}
+			case "err":
+				return p, errors.New("fallback failed")
+			case "slow":
+				for n := 0; n >= 0; n++ { // stopped by the hook timeout
+					_ = n
+				}
+			case "badtitle":
+				p.PathFound, p.Title = true, "two\nlines"
+			case "longtitle":
+				p.PathFound, p.Title = true, strings.Repeat("x", 201)
+			}
+			p.SetCookies = append(p.SetCookies, sdk.SetCookie{Name: "visited", Value: "1", MaxAge: 3600}) // must be dropped when unclaimed
+			return p, nil
+		}
+		if strings.HasSuffix(p.Path, "/forged") { // a non-owner tries to claim and reports what it saw
+			p.PathFound, p.Title = true, "forged"
+			p.Blocks = append(p.Blocks, sdk.Block{ID: "seen", Type: "content", Title: "base:" + p.BasePath})
+			return p, nil
+		}
 		if p.Path == "/echo-cookies" { // reports every cookie the host passed in
 			p.Blocks = nil
 			for name, v := range p.Cookies {

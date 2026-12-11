@@ -24,6 +24,12 @@
 - **Compatibility.** Additive. Existing forms are unchanged and the default stays Never.
 - **Migration.** None. **Rollback floor:** unchanged. No data is at risk: an older release does not purge a 180-day form, so its submissions are kept. But it refuses every designer save of that form (fields, status and settings) and the duplicate action until the period is 30 days, 90 days, 1 year or never. Before rolling back, switch such forms to 1 year or another listed value.
 
+## Next release: plugins can answer paths under their page prefix
+
+- **What.** A plugin that declares `page_path_fallback` (SDK 0.32) next to `page_path_prefixes` gets `render.page` for a path under its prefix that has no page, such as `/item/x` when a page exists at `/item`. The base page's template renders, and the plugin claims the path with `path_found` and may set the page `title`. Without a claim the path is still a 404. The canonical URL and `og:url` name the requested path, and themes get `.PathFallback`.
+- **Compatibility.** Additive. Plugins without the field behave as before. An older core ignores the field, so such pages are 404 there. A manifest that uses it and admits SDK 0.31 is refused at load. Only one plugin may own a prefix.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the theme form script keeps typed input when the fallback post fails
 
 - **What.** When the default theme's `hm.js` cannot post a form as JSON (a server error or no network) it falls back to the native form post. It now saves what the visitor typed in `sessionStorage` first, marked as a fallback draft, and refills the form only when they land back on the page with `?form_error=1`. On any other page (`?submitted=1`, or a later page that carries the same form) the saved values are dropped, not restored. The draft kept for the stale-cache reload is unchanged. File inputs are not kept.

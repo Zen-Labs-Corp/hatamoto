@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/render"
@@ -16,6 +19,8 @@ import (
 const (
 	maxPageBlocks = 200
 	maxFieldLen   = 64 // longest string a slim block carries as a field
+
+	maxPageTitleChars = 200 // longest title a page_path_fallback owner may set
 )
 
 // hookFilter returns the filter adapter for a hook: render.page needs the
@@ -72,6 +77,13 @@ func (r *Runtime) hookFilter(m sdk.Manifest, hook, export string) func(context.C
 			}
 		}
 		in.SetCookies, in.Hide = nil, nil
+		// Only the page_path_fallback owner of the matched prefix sees base_path;
+		// path_found and title are output only, never passed in.
+		owner := pc.BasePath != "" && r.fallbackOwner(pc.BasePath) == m.Name
+		if !owner {
+			in.BasePath = ""
+		}
+		in.PathFound, in.Title = false, ""
 		// Visitor keys exist only on this per-plugin copy, never on the chain value.
 		in.AddrKey, in.NetKey = r.clientKeys(ctx, m.Name)
 		in.CommenterKey = r.commenterKeyFor(ctx, m.Name)
@@ -92,7 +104,7 @@ func (r *Runtime) hookFilter(m sdk.Manifest, hook, export string) func(context.C
 		if !ok {
 			return v, nil
 		}
-		next, err := mergePageResult(pc, res, m)
+		next, err := mergePageResult(pc, res, m, owner)
 		if err != nil {
 			return v, fmt.Errorf("render.page result: %w", err)
 		}
@@ -153,8 +165,9 @@ func slimBlocks(blocks []sdk.Block) []sdk.Block {
 // blocks replace the list (a slim plugin's blocks without content get the
 // original content back by id), hidden ids drop out, and only declared cookie
 // names may be set. Anything invalid fails the whole result (fail open: the page
-// keeps what it had).
-func mergePageResult(cur, res sdk.PageContext, m sdk.Manifest) (sdk.PageContext, error) {
+// keeps what it had). Only the page_path_fallback owner's path_found and title
+// count; another plugin's are ignored.
+func mergePageResult(cur, res sdk.PageContext, m sdk.Manifest, owner bool) (sdk.PageContext, error) {
 	if len(res.Blocks) > maxPageBlocks {
 		return cur, fmt.Errorf("more than %d blocks", maxPageBlocks)
 	}
@@ -200,7 +213,29 @@ func mergePageResult(cur, res sdk.PageContext, m sdk.Manifest) (sdk.PageContext,
 		next.SetCookies = append(next.SetCookies, c)
 	}
 	next.Hide = nil
+	if owner {
+		t, err := checkPageTitle(res.Title)
+		if err != nil {
+			return cur, err
+		}
+		next.PathFound, next.Title = res.PathFound, t
+	}
 	return next, nil
+}
+
+// checkPageTitle trims a fallback title and refuses one that is not a single
+// valid line of at most maxPageTitleChars characters.
+func checkPageTitle(title string) (string, error) {
+	t := strings.TrimSpace(title)
+	switch {
+	case !utf8.ValidString(t):
+		return "", errors.New("title is not valid UTF-8")
+	case strings.ContainsFunc(t, unicode.IsControl):
+		return "", errors.New("title is not one line")
+	case utf8.RuneCountInString(t) > maxPageTitleChars:
+		return "", fmt.Errorf("title longer than %d characters", maxPageTitleChars)
+	}
+	return t, nil
 }
 
 // PageFilter applies the render.page chain. Cookies are the request's plugin
@@ -240,6 +275,16 @@ func (p *PageFilter) Applies(path string) bool {
 		return n > 0
 	}
 	return p.rt.pageFiltered(path, n)
+}
+
+// FallbackPrefix returns the page_path_fallback prefix (as declared, "/item/")
+// a loaded render.page plugin owns for path, the longest one when nested.
+func (p *PageFilter) FallbackPrefix(path string) (string, bool) {
+	if p == nil || p.rt == nil {
+		return "", false
+	}
+	prefix, _, ok := p.rt.pageIdx.Load().fallbackFor(path)
+	return prefix, ok
 }
 
 // QueryKeys returns the query keys any loaded render.page plugin declared
