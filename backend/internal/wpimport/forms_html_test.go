@@ -128,3 +128,19 @@ func TestFormsFromHTMLCaps(t *testing.T) {
 		t.Fatalf("fields=%d dropped=%d", len(forms[0].Mapped.Fields), len(forms[0].Mapped.Dropped))
 	}
 }
+
+// Anti-spam plugins add hidden trap controls to every form: CleanTalk a bare
+// text input with the class apbct_special_field, Akismet a hidden container.
+// Rebuilt from the page, the form must not turn them into visible fields.
+func TestFormsFromHTMLSkipsAntiSpamTraps(t *testing.T) {
+	forms := pageForms(t, "page-gf-antispam.html")
+	if len(forms) != 1 {
+		t.Fatalf("forms = %+v", forms)
+	}
+	wantFields(t, forms[0].Mapped, map[string][3]any{
+		"full_name":     {form.FieldTypeText, "Full name", true},
+		"email_address": {form.FieldTypeEmail, "Email address", false},
+		"interests":     {form.FieldTypeCheckbox, "Interests", true},
+		"comments":      {form.FieldTypeTextarea, "Comments", false},
+	})
+}

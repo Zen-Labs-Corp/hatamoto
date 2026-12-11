@@ -24,7 +24,13 @@ const htmlPageNote = "fields rebuilt, notifications go to the site admin"
 var htmlWrapperClass = []string{"wpcf7", "gform_wrapper", "wpforms-container", "nf-form-cont"}
 
 // htmlHoneypotClass marks the containers of spam traps.
-var htmlHoneypotClass = []string{"wpcf7-honeypot", "gform_validation_container", "wpforms-field-hp", "nf-field-hp"}
+var htmlHoneypotClass = []string{"wpcf7-honeypot", "gform_validation_container", "wpforms-field-hp", "nf-field-hp", "akismet-fields-container"}
+
+// htmlTrapControlClass marks a spam trap that an anti-spam plugin adds to every
+// form as a bare control, hidden by its stylesheet: CleanTalk's
+// <input class="apbct_special_field" name="apbct__email_id__gravity_form"
+// aria-label="apbct__label_id__gravity_form">.
+var htmlTrapControlClass = []string{"apbct_special_field"}
 
 // htmlRequiredClass marks a field container as required.
 var htmlRequiredClass = []string{"gfield_contains_required", "wpforms-field-required", "wpcf7-validates-as-required", "ninja-forms-field-required"}
@@ -243,10 +249,12 @@ func (h *htmlForm) scan(n, wrap *xhtml.Node) {
 	}
 }
 
-// htmlSkipName lists control names that belong to the plugin or a captcha.
+// htmlSkipName lists control names that belong to the plugin, a captcha or an
+// anti-spam plugin (CleanTalk apbct_ and ct_ fields, Akismet ak_hp_ and ak_js).
 func htmlSkipName(name string) bool {
 	for _, p := range []string{"_wpcf7", "gform_", "wpforms[id]", "wpforms[hp]", "wpforms[nonce]", "wpforms[author]", "wpforms[post_id]",
-		"wpforms[token]", "wpforms[submit]", "g-recaptcha", "h-captcha", "cf-turnstile", "_wp_", "nf-field-hp", "_nf_"} {
+		"wpforms[token]", "wpforms[submit]", "g-recaptcha", "h-captcha", "cf-turnstile", "_wp_", "nf-field-hp", "_nf_",
+		"apbct_", "ct_checkjs", "ct_no_cookie_hidden_field", "ct_bot_detector", "ak_hp_", "ak_js"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}
@@ -267,7 +275,7 @@ func (h *htmlForm) control(c, wrap *xhtml.Node) {
 	case "hidden", "button", "reset":
 		return
 	}
-	if name == "" || htmlSkipName(name) || htmlInsideClass(c, wrap, htmlHoneypotClass) {
+	if name == "" || htmlSkipName(name) || htmlHasAnyClass(c, htmlTrapControlClass) || htmlInsideClass(c, wrap, htmlHoneypotClass) {
 		return
 	}
 	if typ == "checkbox" {
