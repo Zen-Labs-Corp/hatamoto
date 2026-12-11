@@ -1,0 +1,6 @@
+{
+  "home": {"title": "A yoga and pilates studio, built from a kit", "body": "Fernhill Studio is made up. This site is the studio kit applied to a fresh install: a timetable with spaces left, class packs, memberships, an intro offer and a front desk. Card payment is not set up (desk sales only) and no email leaves the demo. Other demos: demo.hatamoto.dev (blog), hn.demo.hatamoto.dev, hotel.demo.hatamoto.dev, publisher.demo.hatamoto.dev and retail.demo.hatamoto.dev."},
+  "entities/class": {"title": "Classes are content", "body": "Each class is a content entry with a level, an intensity and what to bring. The timetable, rooms and instructors are linked to it. The classes and images are invented."},
+  "plugins": {"title": "Booking, reviews and more", "body": "The kit installs seven plugins, among them class-booking, appointments and reviews, and the kasumi theme. Installs here are limited to signed first-party packages."},
+  "plugins/class-booking": {"title": "Timetable, packs and the front desk", "body": "Rooms, weekly classes, products, customers and the desk (check-in, desk sales, walk-ins) live here. Card payment is not set up on the demo and sign-in emails are off, so online booking is not shown."}
+}
