@@ -2,6 +2,7 @@ package packages
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -294,6 +295,9 @@ func (k *Kit) validateSwitches(schemas, pages map[string]bool) error {
 	}
 	if h := k.Switches.Homepage; h != "" && !pages[h] {
 		return refuse("switches.homepage: %q is not a page of this kit", h)
+	}
+	if k.Switches.AgeConfirm && !slices.Contains(k.Requires, KitAgeConfirmFeature) {
+		return refuse("switches.age_confirm: the kit must list %q in requires", KitAgeConfirmFeature)
 	}
 	return nil
 }
