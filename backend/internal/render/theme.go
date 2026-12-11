@@ -58,6 +58,11 @@ type Theme struct {
 	// NoPrefetch is the theme's opt-out (theme.json "prefetch": false) of the
 	// public link prefetch rules.
 	NoPrefetch bool
+	// Preload lists the files under assets/ the theme asks every public page
+	// to preload (theme.json "preload"), as written, in order, at most
+	// MaxThemePreload. Names that are not fonts or images, or that name no
+	// file in the chain, are dropped when the page head is built.
+	Preload []string
 	// Menu is what the theme declares for menu items (theme.json "menu"):
 	// style, colour, badge and icon presets and suggested classes. Zero when
 	// the theme declares nothing.
@@ -88,6 +93,7 @@ type themeManifest struct {
 		Highlight bool `json:"highlight"`
 	} `json:"code"`
 	Prefetch *bool          `json:"prefetch"`
+	Preload  []string       `json:"preload"`
 	Menu     jsontext.Value `json:"menu"`
 	Menus    jsontext.Value `json:"menus"`
 }
@@ -108,6 +114,7 @@ func LoadTheme(c Chain) (*Theme, error) {
 		t.StrictScripts = m.CSP.StrictScripts
 		t.HighlightCode = m.Code.Highlight
 		t.NoPrefetch = m.Prefetch != nil && !*m.Prefetch
+		t.Preload = m.Preload
 		t.Menu = parseMenuDecl(m.Menu)
 		t.Strings = chainStrings(c)
 		if locs, err := menu.ParseDecl(m.Menus); err == nil {

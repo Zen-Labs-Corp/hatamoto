@@ -32,6 +32,14 @@ The default theme's `blog.css` styles cards, articles and pagination. `wp-compat
 
 `assets/js/hm.js` is served at `/theme/assets/hm.js` and linked as `/theme/assets/hm.js?v=<hash>` through `{{.JSHref}}`. Any other file under `assets/` is served from `/theme/assets/<path>`. Both get a five-minute cache (`public, max-age=300`) and an `ETag`, unless the request carries `?v=` with the file's current content version: then the response is `public, max-age=31536000, immutable`. A stale or invented version only gets the five-minute cache, so a changed file is never held back. The `asset` template function builds such an address (see [Template functions](template-funcs.md)). Unknown paths and directories return 404. Every response carries `X-Content-Type-Options: nosniff` and `Access-Control-Allow-Origin: *`, because the sandboxed editor canvas has an opaque origin and loads fonts in CORS mode. The default theme's font (Geist, under the SIL Open Font Licence) lives in `assets/fonts/`; code blocks use the system monospace stack.
 
+To have the browser fetch a font or image early, list it in `theme.json`:
+
+```json
+{ "preload": ["fonts/body.woff2"] }
+```
+
+Each name is a file under `assets/` (at most 4, fonts and images only). Public pages then carry `<link rel="preload" href="/theme/assets/fonts/body.woff2?v=<hash>" as="font" type="font/woff2" crossorigin>` in `<head>`, with the same versioned address the bundle uses for the file, so it is downloaded once. Preload the font the first paint needs, not every weight.
+
 Under the public content security policy, scripts must come from the site's own origin (`script-src 'self'`). Do not rely on inline scripts or third-party script hosts in a theme.
 
 ### The default `hm.js`
