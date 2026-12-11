@@ -33,7 +33,7 @@ func (v uiViolation) String() string {
 // quietly exempt a whole file.
 var uiPopupSelectors = []string{
 	".hm-dialog", ".hm-menu", ".hm-popover-panel", ".hm-slash", ".hm-bubble",
-	".hm-toast", ".hm-bs-picker", ".hm-bs-history", ".hm-searchselect__list", ".hm-select__list", ".hm-tokens__list", ".hm-pe__rich",
+	".hm-toast", ".hm-bs-picker", ".hm-bs-history", ".hm-searchselect__list", ".hm-select__list", ".hm-tokens__list", ".hm-pe__rich", ".hm-ed__linkpop",
 }
 
 // uiPopupRe matches whole popup class tokens (with __elem or --mod), so

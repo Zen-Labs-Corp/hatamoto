@@ -6,7 +6,9 @@
 // Every editor is an enhancement of a <textarea>: the textarea keeps the value
 // the form posts, is hidden while the editor is mounted and is shown again on
 // destroy(). Without JavaScript the textarea is simply the editor.
-import { Editor, getSchema } from "@tiptap/core";
+import { Editor, getSchema, getMarkRange } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { createEditorExtensions, normalizeEmpty } from "@hm/editor/extensions";
 import { validateLinkURL } from "@hm/editor/links";
 import { proseExtensions, SingleBlock, flattenBlocks, canRoundTripProse } from "@hm/editor/prose";
@@ -72,8 +74,12 @@ function toolbar(label, specs) {
   return { bar, refresh };
 }
 
-/** A one-field inline form under the toolbar (link address, image description). */
-export function askRow(label, { validate, onApply, onRemove } = {}) {
+/**
+ * A one-field inline form under the toolbar (image description, embed address). With
+ * popover: true it is a top-layer popover instead, placed by open()'s anchor() rect (the
+ * link address): Esc and a click outside close it, and onClose runs however it closed.
+ */
+export function askRow(label, { validate, onApply, onRemove, onClose, popover = false } = {}) {
   const id = nextId("hm-ed-ask");
   const input = h("input", { class: "hm-field__control", type: "text", id, autocomplete: "off", spellcheck: "false" });
   const err = h("p", { class: "hm-ed__error", role: "alert", id: `${id}-err` });
@@ -81,15 +87,40 @@ export function askRow(label, { validate, onApply, onRemove } = {}) {
   const apply = h("button", { type: "submit", class: "hm-btn hm-btn--sm hm-btn--primary", text: "Apply" });
   const cancel = h("button", { type: "button", class: "hm-btn hm-btn--sm", text: "Cancel" });
   const remove = onRemove ? h("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost", text: "Remove" }) : null;
-  const form = h("form", { class: "hm-ed__linkform", novalidate: true }, h("label", { class: "hm-field__label", for: id, text: label }), input, apply, ...(remove ? [remove] : []), cancel, err);
-  form.hidden = true;
+  const form = h("form", { class: popover ? "hm-ed__linkform hm-ed__linkpop" : "hm-ed__linkform", novalidate: true, popover: popover ? "auto" : false }, h("label", { class: "hm-field__label", for: id, text: label }), input, apply, ...(remove ? [remove] : []), cancel, err);
+  if (!popover) form.hidden = true;
   let back = null;
-  const close = () => {
-    form.hidden = true;
+  let anchor = null;
+  let open = false;
+  const place = () => {
+    const r = anchor?.();
+    if (!r) return;
+    const gap = 6;
+    const m = 8;
+    const vw = document.documentElement.clientWidth;
+    let top = r.bottom + gap;
+    if (top + form.offsetHeight > innerHeight - m && r.top - gap - form.offsetHeight >= m) top = r.top - gap - form.offsetHeight;
+    form.style.top = `${Math.max(m, top)}px`;
+    form.style.left = `${Math.max(m, Math.min(r.left, vw - form.offsetWidth - m))}px`;
+  };
+  // Runs once however the form closed (Apply, Cancel, Esc, a click outside the popover).
+  const closed = () => {
+    if (!open) return;
+    open = false;
     err.hidden = true;
     input.removeAttribute("aria-invalid");
+    removeEventListener("scroll", place, true);
+    removeEventListener("resize", place);
+    onClose?.();
+  };
+  const close = () => {
+    if (popover) {
+      if (form.matches(":popover-open")) form.hidePopover();
+    } else form.hidden = true;
+    closed();
     back?.();
   };
+  if (popover) form.addEventListener("toggle", (e) => e.newState === "closed" && closed());
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -118,13 +149,94 @@ export function askRow(label, { validate, onApply, onRemove } = {}) {
   });
   return {
     form,
-    open(value, restoreFocus) {
+    /** anchor() (popover only) returns the viewport rect {left, top, bottom} to sit under. */
+    open(value, restoreFocus, anchorRect) {
       back = restoreFocus;
+      anchor = anchorRect ?? null;
       input.value = value ?? "";
-      form.hidden = false;
+      if (remove) remove.hidden = !value;
       err.hidden = true;
+      open = true;
+      if (popover) {
+        if (!form.isConnected) document.body.append(form);
+        if (!form.matches(":popover-open")) form.showPopover();
+        place();
+        addEventListener("scroll", place, true);
+        addEventListener("resize", place);
+      } else form.hidden = false;
       input.focus();
       input.select();
+    },
+  };
+}
+
+// ---- link popover ----------------------------------------------------------------------
+
+/**
+ * The link address field as a popover under the selected words, so the sticky toolbar
+ * and the selection bubble never cover it and the words stay in view. The range is
+ * taken when it opens and kept highlighted (mapped through any edit meanwhile), so
+ * Apply links those words even if the selection moved. A caret inside a link edits
+ * the whole link; a caret elsewhere inserts the address as its own link text.
+ */
+export function linkPopover(editor) {
+  const key = new PluginKey("hmLinkPending");
+  editor.registerPlugin(
+    new Plugin({
+      key,
+      state: {
+        init: () => null,
+        apply(tr, cur) {
+          const meta = tr.getMeta(key);
+          if (meta !== undefined) return meta;
+          return cur && { from: tr.mapping.map(cur.from, 1), to: tr.mapping.map(cur.to, -1) };
+        },
+      },
+      props: {
+        decorations(state) {
+          const r = key.getState(state);
+          return r && r.from < r.to ? DecorationSet.create(state.doc, [Decoration.inline(r.from, r.to, { class: "hm-ed__pending" })]) : null;
+        },
+      },
+    }),
+  );
+  const range = () => (editor.isDestroyed ? null : key.getState(editor.state));
+  const setRange = (r) => {
+    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(key, r).setMeta("addToHistory", false));
+  };
+  const rect = () => {
+    const r = range();
+    if (!r) return null;
+    const a = editor.view.coordsAtPos(r.from, 1);
+    const b = editor.view.coordsAtPos(r.to, -1);
+    return { left: a.left, top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
+  };
+  const row = askRow("Link address", {
+    popover: true,
+    validate: validateLinkURL,
+    onApply: (href) => {
+      const r = range();
+      if (!r) return;
+      if (r.from === r.to) editor.chain().focus().insertContentAt(r.from, { type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
+      else editor.chain().focus().setTextSelection(r).setLink({ href }).run();
+    },
+    onRemove: () => {
+      const r = range();
+      if (r) editor.chain().focus().setTextSelection(r).unsetLink().run();
+    },
+    onClose: () => setRange(null),
+  });
+  return {
+    form: row.form,
+    open() {
+      const { selection, schema } = editor.state;
+      let { from, to } = selection;
+      if (selection.empty && editor.isActive("link")) {
+        const m = getMarkRange(selection.$from, schema.marks.link);
+        if (m) ({ from, to } = m);
+      }
+      setRange({ from, to });
+      row.open(editor.getAttributes("link").href ?? "", () => editor.commands.focus(), rect);
     },
   };
 }
@@ -210,15 +322,7 @@ export function mountRichText(textarea, opts = {}) {
   image = askRow("Image description (leave empty for decorative images)", {
     onApply: (alt) => editor.chain().focus().setImage({ src: pendingSrc, alt }).run(),
   });
-  const askLink = () => {
-    const current = editor.getAttributes("link").href ?? "";
-    link.open(current, () => editor.commands.focus());
-  };
-  link = askRow("Link address", {
-    validate: validateLinkURL,
-    onApply: (href) => editor.chain().focus().extendMarkRange("link").setLink({ href }).run(),
-    onRemove: () => editor.chain().focus().extendMarkRange("link").unsetLink().run(),
-  });
+  const askLink = () => link.open();
   const bar = { current: null };
   editor = new Editor({
     injectCSS: false,
@@ -236,6 +340,7 @@ export function mountRichText(textarea, opts = {}) {
       opts.onChange?.(html);
     },
   });
+  link = linkPopover(editor);
   const specs = richSpecs(editor, {
     askLink,
     askImage: () => pick?.(),
@@ -460,13 +565,9 @@ export function mountProseRegion(container, innerHtml, { inline = false, marks =
           { title: "Quote", label: "Quote", run: () => chain().toggleBlockquote().run(), active: (e) => e.isActive("blockquote") },
           { title: "Horizontal rule", label: "Rule", run: () => chain().setHorizontalRule().run() },
         ]),
-    { title: "Link", label: "Link", run: () => link.open(editor.getAttributes("link").href ?? "", () => editor.commands.focus()), active: (e) => e.isActive("link") },
+    { title: "Link", label: "Link", run: () => link.open(), active: (e) => e.isActive("link") },
   ];
-  const link = askRow("Link address", {
-    validate: validateLinkURL,
-    onApply: (href) => editor.chain().focus().extendMarkRange("link").setLink({ href }).run(),
-    onRemove: () => editor.chain().focus().extendMarkRange("link").unsetLink().run(),
-  });
+  const link = linkPopover(editor);
   const tb = toolbar(`${label} formatting`, specs);
   editor.on("transaction", () => tb.refresh(editor));
   // inline regions (one field of a form): the editable comes first in the tab order, the toolbar right after it

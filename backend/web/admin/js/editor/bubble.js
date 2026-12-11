@@ -11,8 +11,13 @@ export const BUBBLE_ITEMS = [
   { title: "Bold", icon: "bold", run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive("bold") },
   { title: "Italic", icon: "italic", run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive("italic") },
   { title: "Inline code", icon: "code", run: (e) => e.chain().focus().toggleCode().run(), active: (e) => e.isActive("code") },
-  { title: "Link", icon: "link", separatorBefore: true, run: (_e, ctx) => ctx.askLink?.(), active: (e) => e.isActive("link") },
+  // The link popover opens under the words, where the bubble sits: hide the bubble first (a click on it
+  // stops the plugin's own hide-on-blur, so it would stay on top of the popover).
+  { title: "Link", icon: "link", separatorBefore: true, run: (e, ctx) => { hideBubble(e); ctx.askLink?.(); }, active: (e) => e.isActive("link") },
 ];
+
+const BUBBLE_KEY = "hmBubble";
+const hideBubble = (e) => e?.view.dispatch(e.state.tr.setMeta(BUBBLE_KEY, "hide"));
 
 /** Whether a selection earns a bubble: a non-empty text selection outside code blocks. */
 export function wantsBubble(state) {
@@ -81,7 +86,7 @@ export const BubbleMenu = Extension.create({
     const { bar, refresh } = createToolbar(this.options.ctx);
     return [
       TiptapBubbleMenu.configure({
-        pluginKey: "hmBubble",
+        pluginKey: BUBBLE_KEY,
         element: bar,
         updateDelay: 100,
         options: { placement: "top", offset: 6 },
