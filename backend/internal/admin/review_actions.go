@@ -221,7 +221,16 @@ func (a *Admin) undecidedText(r *http.Request, rv ChangesetReviewer, id int64) s
 			suggestions++
 		}
 	}
-	return fmt.Sprintf("%s and %s still need a decision.", countNoun(max(0, rd.High+rd.Critical-rd.HighDecided), "risky item"), countNoun(suggestions, "suggestion"))
+	return undecidedNote(max(0, rd.High+rd.Critical-rd.HighDecided), suggestions, rd.SuggestedUndecided)
+}
+
+// undecidedNote says what still needs a decision. Suggested edits are named
+// only when there are some.
+func undecidedNote(risky, suggestions, edits int) string {
+	if edits == 0 {
+		return fmt.Sprintf("%s and %s still need a decision.", countNoun(risky, "risky item"), countNoun(suggestions, "suggestion"))
+	}
+	return fmt.Sprintf("%s, %s and %s still need a decision.", countNoun(risky, "risky item"), countNoun(suggestions, "suggestion"), countNoun(edits, "suggested edit"))
 }
 
 func (a *Admin) handleReviewDiscard(w http.ResponseWriter, r *http.Request) {

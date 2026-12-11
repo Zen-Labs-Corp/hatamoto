@@ -445,6 +445,7 @@ type reviewPage struct {
 	SkippedNote    string
 	Suggestions    []reviewSuggestion
 	SuggestionsURL string
+	SuggestedEdits []editRow
 	Risky          []reviewRisk
 	Pager          ui.Pagination
 	Group          *reviewGroup
@@ -467,6 +468,14 @@ type reviewSuggestion struct {
 	Decided    bool
 	Fields     []SuggestionField
 	Seg        ui.Segmented
+}
+
+// editRow is one suggested edit to an entry: who suggested it, and what it
+// would change, field by field.
+type editRow struct {
+	Entry, By, FieldCount string
+	Fields                []SuggestionField
+	Seg                   ui.Segmented
 }
 
 type reviewRisk struct {
@@ -582,6 +591,17 @@ func (a *Admin) fillReview(p *reviewPage, h changeset.Header, rd ReviewData) {
 		}
 		p.Suggestions = append(p.Suggestions, row)
 	}
+	for _, e := range rd.SuggestedEdits {
+		row := editRow{Entry: e.Entry, By: "Suggested by " + a.pluginLabel(e.Plugin), FieldCount: countNoun(len(e.Fields), "field"),
+			Seg: reviewSegmented("Decision for the edit to "+e.Entry, reviewItemPrefix+strconv.Itoa(e.Seq), e.Decision, "Accept", "Decline")}
+		for _, f := range e.Fields {
+			if f.Old == "" {
+				f.Old = "(empty)"
+			}
+			row.Fields = append(row.Fields, f)
+		}
+		p.SuggestedEdits = append(p.SuggestedEdits, row)
+	}
 	for _, it := range rd.Risky {
 		label := it.Label
 		drop := "Drop"
@@ -637,9 +657,12 @@ func (a *Admin) fillReview(p *reviewPage, h changeset.Header, rd ReviewData) {
 			p.Note = fmt.Sprintf("Everything is decided. %d will be dropped.", rd.DroppedCount)
 		}
 	default:
-		p.Note = fmt.Sprintf("%s and %s still need a decision.", countNoun(undecidedRisky, "risky item"), countNoun(undecidedSuggestions, "suggestion"))
+		p.Note = undecidedNote(undecidedRisky, undecidedSuggestions, rd.SuggestedUndecided)
 	}
 	p.ChipBadges = []ui.Badge{{Label: thousands(rd.Items) + " changes", Plain: true}}
+	if n := len(rd.SuggestedEdits); n > 0 {
+		p.ChipBadges = append(p.ChipBadges, ui.Badge{Label: countNoun(n, "suggested edit"), Kind: "warning"})
+	}
 	if n := len(rd.Suggestions); n > 0 {
 		p.ChipBadges = append(p.ChipBadges, ui.Badge{Label: countNoun(n, "suggestion"), Kind: "warning"})
 	}

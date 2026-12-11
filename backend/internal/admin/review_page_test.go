@@ -292,3 +292,44 @@ func TestReviewPageFallsBackWithoutReviewer(t *testing.T) {
 		t.Error("fallback is the plain list")
 	}
 }
+
+// A suggested edit has its own card with Accept and Decline, kept out of the
+// risky table, and it counts in the note of what still needs a decision.
+func TestReviewPageSuggestedEditsGolden(t *testing.T) {
+	t.Parallel()
+
+	g, fr, _ := newReviewRig(t)
+	fr.data.ExpiresAt = time.Date(2099, 1, 2, 3, 4, 0, 0, time.UTC)
+	fr.data.SuggestedEdits = []SuggestedEdit{{
+		Seq: 9, Plugin: "hello", Entry: "Sample entry",
+		Fields: []SuggestionField{{Name: "phone", Old: "", New: "555 0100"}, {Name: "website", Old: "example.org", New: "example.com"}},
+	}}
+	fr.data.SuggestedUndecided = 1
+	rec := g.do("GET", "/admin/plugins/hello/changesets/42", "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("review: %d", rec.Code)
+	}
+	raw := rec.Body.String()
+	for _, want := range []string{
+		"Suggested edits", "Sample entry", "Suggested by hello", "2 fields", "1 suggested edit",
+		`<code class="hm-valuediff"><del>(empty)</del> <ins>555 0100</ins></code>`,
+		`name="item_9" value="approved"`, `name="item_9" value="dropped"`, "Accept", "Decline",
+		"4 risky items, 2 suggestions and 1 suggested edit still need a decision.",
+	} {
+		if !strings.Contains(raw, want) {
+			t.Errorf("review page lacks %q", want)
+		}
+	}
+	if i, r := strings.Index(raw, "Sample entry"), strings.Index(raw, `id="risky"`); i < 0 || r < 0 || i > r {
+		t.Error("the suggested edit must be in its own card, before the risky table")
+	}
+	if strings.Count(raw, `id="review-form"`) != 1 || strings.Index(raw, `id="review-form"`) > strings.Index(raw, "Sample entry") {
+		t.Error("the Accept and Decline choices belong in the decisions form")
+	}
+	// The hours left count down with the clock: pin the text, not the number.
+	body := regexp.MustCompile(`Deleted in \d+ h`).ReplaceAllString(normalizePage(raw), "Deleted in N h")
+	compareGolden(t, "pages/plugins-changeset-review.html", body)
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %s", strings.Join(issues, "; "))
+	}
+}
