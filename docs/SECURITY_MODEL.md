@@ -497,7 +497,7 @@ A plugin that holds `access.read` learns the visitor's membership level and tier
 
 | Guarantee | Where | Check |
 |---|---|---|
-| The function answers only on the calling plugin's own public route and in its own `render.page` call; any other context, including another plugin's request, is `phase_denied` | `internal/pluginhost` | `TestAccessVisitorPhaseDenied` |
+| The function answers only on the calling plugin's own public route and in its own `render.page` call; any other context, including another plugin's request or hook, is `phase_denied` (the plugin's own hooks that run synchronously from that route or call inherit the scope) | `internal/pluginhost` | `TestAccessVisitorPhaseDenied` |
 | The provider sees only its own declared cookies, is called with a 1 s cap, and any failure or doubtful answer reads as public | `internal/pluginhost` | `TestAccessVisitorFailsToPublic`, `TestSanitizeVisitor` |
 | The subject is an HMAC over the provider, the calling plugin and the provider's subject, under a key derived from the server secret in its own domain (`plugin-client/access-subject`): two plugins see different subjects, and without a server secret no plugin gets a subject or an email | `internal/pluginkey`, `internal/pluginhost` | `TestAccessSubject`, `TestAccessVisitorIdentity` |
 | A response that depended on the visitor is `private, no-cache, no-store` with `Vary: Cookie` and never enters the page cache | `internal/pluginhost`, `internal/server` | `TestAccessVisitorRouteIsPrivate`, `TestAccessVisitorPagePrivate` |
