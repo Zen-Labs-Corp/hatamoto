@@ -115,6 +115,7 @@ func (s *Server) setupPlugins() {
 	}
 	if keys != nil {
 		cfg.CommenterKey = keys.Commenter
+		cfg.VisitorSubject = keys.AccessSubject
 		cfg.Services.CommentIdentity = pluginCommentIdentity{s: s, derive: keys.Commenter}
 	}
 	if s.cfg.Secret != "" { // data.seal/data.open answer unavailable without a secret
