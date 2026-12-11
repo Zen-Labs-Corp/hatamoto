@@ -117,3 +117,57 @@ func TestAssetHandlerServesEmbeddedFonts(t *testing.T) {
 		t.Errorf("dropped mono font: %d, want 404", w.Code)
 	}
 }
+
+func TestBundleCSSIsMinified(t *testing.T) {
+	t.Parallel()
+	th := assetTheme(t, "/* header */\n.base {\n  color: red ;\n  margin: 0  auto;\n}\n@font-face { src: url(\"/theme/assets/f.woff2\") format(\"woff2\"); }\n")
+	css, _, name := buildBundle(th)
+	want := `.base{color:red;margin:0 auto}@font-face{src:url("/theme/assets/f.woff2") format("woff2")}.alpha{}.zeta{}`
+	if string(css) != want {
+		t.Fatalf("got  %q\nwant %q", css, want)
+	}
+	// The name is the hash of the served bytes: another formatting of the same
+	// rules is the same file.
+	_, _, same := buildBundle(assetTheme(t, ".base{color:red;margin:0 auto}@font-face{src:url(\"/theme/assets/f.woff2\") format(\"woff2\")}"))
+	if name != same {
+		t.Errorf("name depends on source whitespace: %s vs %s", name, same)
+	}
+}
+
+// Every stylesheet of the embedded default theme keeps its rules through the
+// minifier: the blocks, @-rules, quoted strings and url() targets are the same
+// as in the source, and the file gets smaller.
+func TestDefaultThemeCSSMinifyKeepsRules(t *testing.T) {
+	t.Parallel()
+	th, err := LoadTheme(Chain{DefaultFS()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, _ := th.chain.Glob("assets/css/*.css") // includes base.css
+	sect, _ := th.chain.Glob("assets/css/sections/*.css")
+	names = append(names, sect...)
+	comment := regexp.MustCompile(`(?s)/\*.*?\*/`)
+	quoted := regexp.MustCompile(`"[^"]*"|'[^']*'`)
+	for _, n := range names {
+		b, err := th.chain.ReadFile(n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src := comment.ReplaceAllString(string(b), "")
+		got := minifyCSS(string(b))
+		for _, tok := range []string{"{", "}", "@media", "@font-face", "@keyframes", "@supports", "url("} {
+			if strings.Count(src, tok) != strings.Count(got, tok) {
+				t.Errorf("%s: %q appears %d times in the source and %d after minifying", n, tok, strings.Count(src, tok), strings.Count(got, tok))
+			}
+		}
+		if a, g := quoted.FindAllString(src, -1), quoted.FindAllString(got, -1); strings.Join(a, "\x00") != strings.Join(g, "\x00") {
+			t.Errorf("%s: quoted strings differ: %d in the source, %d after minifying", n, len(a), len(g))
+		}
+		if strings.Contains(got, "/*") {
+			t.Errorf("%s: a comment survived", n)
+		}
+		if len(got) >= len(b) {
+			t.Errorf("%s: %d bytes became %d", n, len(b), len(got))
+		}
+	}
+}

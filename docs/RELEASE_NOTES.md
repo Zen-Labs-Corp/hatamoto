@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the theme stylesheet bundle is minified
+
+- **What.** `/theme/assets/theme.<hash>.css` is served without comments and without the whitespace that carries no meaning, which takes about a fifth off the default theme's bundle (the "Minify CSS" audit). Rules, strings and `url()` targets are unchanged. Additional CSS (`custom.<hash>.css`) is served as the owner wrote it.
+- **Compatibility.** The bundle file name changes once (its bytes changed). A theme that depends on a comment surviving in the bundle, for example to read it from the served file, no longer finds it.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: entries can reference other entries in themes
 
 - **What.** Theme templates get `refs value` and `ref value`, which turn a stored reference (an entry id or a slug, one value or a list) into published entry cards, and `query` takes `ref` and `ref_to` to list the entries whose reference attribute holds a given entry id. Cards carry the entry `ID`, which is empty on scheduled items and on items from a plugin data source.
