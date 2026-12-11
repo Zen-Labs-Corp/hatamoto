@@ -1,0 +1,4 @@
+# The publisher site-type seed vendored in site/: the commit and path in the themes repository.
+# Bump both together and run check-site-sync.sh (see its header).
+commit 05cc7a5c9b563308f29a6f035fe37e23f685d494
+path site-types/publisher
