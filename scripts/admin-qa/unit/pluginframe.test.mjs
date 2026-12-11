@@ -29,7 +29,7 @@ test("no code path opens a new window", () => {
 
 // Runs pluginframe.js against a fake page. The frame's content box is `style.height`
 // minus a 2px border, as in a border-box iframe; reports come through window "message".
-function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" } } = {}) {
+function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, status = 200, json = true } = {}) {
   const frame = {
     style: {},
     contentWindow: {},
@@ -62,7 +62,7 @@ function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" } } = {
   let timerId = 0;
   const g = {
     navigator: { userActivation: { isActive: active } },
-    fetch: async (_url, init) => { seen.fetches++; seen.posted.push(JSON.parse(init.body)); return { json: async () => reply }; },
+    fetch: async (_url, init) => { seen.fetches++; seen.posted.push(JSON.parse(init.body)); return { ok: status >= 200 && status < 300, status, json: async () => { if (!json) throw new SyntaxError("not json"); return reply; } }; },
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
     performance: { now: () => clock.t },
     window: win, document: doc, crypto: { getRandomValues: (a) => a },
@@ -254,11 +254,22 @@ test("admin.open: a granted target moves the window and the page gets {ok} only"
 
 test("admin.open: a refusal toasts and does not move", async () => {
   const error = { code: "permission_denied", message: "That item no longer exists or you cannot open it." };
-  const m = mountFrame({ reply: { ok: false, error } });
+  const m = mountFrame({ reply: { ok: false, error }, status: 403 });
   await m.open({ screen: "entity.edit", item: sid });
   assert.deepEqual(m.seen.assigned, []);
   assert.deepEqual(m.seen.toasts, [{ kind: "error", message: error.message }]);
   assert.deepEqual(lastResult(m).result, { ok: false, error });
+});
+
+test("admin.open: other failures are not shown as the refusal", async () => {
+  const error = { code: "permission_denied", message: "That item no longer exists or you cannot open it." };
+  for (const opts of [{ status: 401, reply: { ok: false, error } }, { status: 500, reply: { ok: false } }, { status: 404, json: false }, { status: 403, json: false }, { status: 429, reply: { error: "slow down" } }]) {
+    const m = mountFrame(opts);
+    await m.open({ screen: "entity.edit", item: sid });
+    assert.deepEqual(m.seen.assigned, [], String(opts.status));
+    assert.deepEqual(m.seen.toasts, [], String(opts.status));
+    assert.match(lastResult(m).error, new RegExp(`\\(${opts.status}\\)`));
+  }
 });
 
 test("admin.open: a wrong nonce, no click, an unknown screen or an off-site address do nothing", async () => {

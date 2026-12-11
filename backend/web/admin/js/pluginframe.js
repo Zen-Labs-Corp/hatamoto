@@ -242,14 +242,15 @@ function init() {
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
       body: JSON.stringify({ op: "admin.open", screen: m.screen, id: String(m.item ?? "") }),
     });
-    const out = await res.json().catch(() => ({}));
-    if (out.ok && typeof out.url === "string" && out.url.startsWith("/") && !out.url.startsWith("//")) {
+    const out = await res.json().catch(() => null);
+    if (res.ok && out?.ok && typeof out.url === "string" && out.url.startsWith("/") && !out.url.startsWith("//")) {
       window.location.assign(out.url);
       return { ok: true };
     }
-    const error = out.error && typeof out.error === "object" ? out.error : { code: "permission_denied", message: "That item no longer exists or you cannot open it." };
-    document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "error", message: error.message } }));
-    return { ok: false, error };
+    // Only core's own refusal (403 with an error object) is shown as one; any other failure is an error of the call.
+    if (res.status !== 403 || !out || typeof out.error !== "object" || out.error === null) throw new Error(`the admin could not open that screen (${res.status})`);
+    document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "error", message: out.error.message } }));
+    return { ok: false, error: out.error };
   }
 
   async function forward(m) {
