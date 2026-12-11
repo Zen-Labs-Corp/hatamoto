@@ -151,3 +151,13 @@ func TestSuggestionStates(t *testing.T) {
 		t.Errorf("beta sees %q, want none", got[target])
 	}
 }
+
+// SuggestionStates reads decided suggestions too, which the open-only unique
+// index cannot serve: the lookup needs an index over every suggested item.
+func TestSuggestionLookupIndexExists(t *testing.T) {
+	f := newFixture(t)
+	if n := f.count(`SELECT count(*) FROM pg_indexes WHERE tablename = 'hatamoto_changeset_items'
+		AND indexname = 'hatamoto_changeset_items_suggestion_target' AND indexdef NOT LIKE '%result%'`); n != 1 {
+		t.Errorf("suggestion lookup index missing or limited to open items")
+	}
+}
