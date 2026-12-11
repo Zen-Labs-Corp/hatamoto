@@ -199,3 +199,51 @@ func TestHmJSFollowsSuccessRedirect(t *testing.T) {
 		t.Error("an unparsable redirect_url must fall back to the inline message")
 	}
 }
+
+// Before the native-post fallback the typed values go to sessionStorage, so a
+// failed native post (server down) does not lose them: restoreDraft refills the
+// form on the page the no-JS handler sends the visitor back to (?form_error=1).
+// After a successful native post (?submitted=1) the draft is forgotten.
+func TestHmJSKeepsDraftBeforeNativeFallback(t *testing.T) {
+	t.Parallel()
+	js := hmJS(t)
+	for _, want := range []string{
+		"sessionStorage.setItem(DRAFT_KEY + slug, JSON.stringify(collect(form)))",
+		"HTMLFormElement.prototype.submit.call(form);",
+		"/[?&]submitted=1(&|$)/.test(location.search)",
+		"var FALLBACK_KEY = 'hm-form-fallback-';",
+		"sessionStorage.setItem(FALLBACK_KEY + slug, '1');",
+		"/[?&]form_error=1(&|$)/.test(location.search)",
+		"(fallback && !failed)",
+		"sessionStorage.removeItem(FALLBACK_KEY + slug);",
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("hm.js lacks %q", want)
+		}
+	}
+	// The draft is saved in the catch, right before the native post.
+	save := strings.LastIndex(js, "sessionStorage.setItem(DRAFT_KEY + slug, JSON.stringify(collect(form)))")
+	sub := strings.Index(js, "HTMLFormElement.prototype.submit.call(form);")
+	catch := -1
+	if save >= 0 {
+		catch = strings.LastIndex(js[:save], ".catch(function () {")
+	}
+	if catch < 0 || sub < save {
+		t.Error("the draft must be saved in the fallback catch, before the native submit")
+	}
+	// A successful no-JS submit forgets the draft instead of restoring it.
+	rd := strings.Index(js, "function restoreDraft(")
+	sm := strings.Index(js, "/[?&]submitted=1(&|$)/")
+	pr := strings.Index(js, "JSON.parse(sessionStorage.getItem(DRAFT_KEY + slug)")
+	if rd < 0 || sm < rd || pr < sm {
+		t.Error("restoreDraft must check ?submitted=1 before it reads the draft")
+	}
+	// A fallback draft is restored only on ?form_error=1; the reload draft
+	// (no marker, no query) must stay restorable as before.
+	if fb := strings.Index(js, "(fallback && !failed)"); fb < rd || fb > pr {
+		t.Error("restoreDraft must decide on the fallback marker before it reads the draft")
+	}
+	if strings.Contains(js[strings.Index(js, "function staleCachedPage("):rd], "FALLBACK_KEY") {
+		t.Error("staleCachedPage must not set the fallback marker")
+	}
+}

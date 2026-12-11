@@ -181,6 +181,8 @@
   // kept or guarded, so the message is shown instead.
   var RELOAD_KEY = 'hm-form-reload-';
   var DRAFT_KEY = 'hm-form-draft-';
+  // Marks a draft saved before the native-post fallback.
+  var FALLBACK_KEY = 'hm-form-fallback-';
   function staleCachedPage(form, slug, body) {
     if (body.code !== 'captcha_required' || form.querySelector('[data-hm-captcha]')) return false;
     try {
@@ -192,12 +194,17 @@
     return true;
   }
 
-  // Puts back the values saved before a reload, then forgets them.
+  // Puts back the values saved before a reload or a native-post fallback, then
+  // forgets them. A fallback draft is restored only on ?form_error=1.
   function restoreDraft(form, slug) {
     var draft;
+    var sent = /[?&]submitted=1(&|$)/.test(location.search);
+    var failed = /[?&]form_error=1(&|$)/.test(location.search);
     try {
-      draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY + slug) || 'null');
+      var fallback = sessionStorage.getItem(FALLBACK_KEY + slug);
+      draft = sent || (fallback && !failed) ? null : JSON.parse(sessionStorage.getItem(DRAFT_KEY + slug) || 'null');
       sessionStorage.removeItem(DRAFT_KEY + slug);
+      sessionStorage.removeItem(FALLBACK_KEY + slug);
     } catch (e) { return; }
     if (!draft) return;
     // The saved hm_ts is still a valid signed token and keeps the time the visitor
@@ -220,8 +227,7 @@
   function enhanceForm(form, captcha) {
     restoreDraft(form, form.getAttribute('data-hm-form'));
     var hasFile = !!form.querySelector('input[type="file"]');
-    // True from the first submit until the server has answered with something
-    // the visitor can fix, so a double click or tap sends one enquiry.
+    // Set while a post is in flight: a double click sends one enquiry.
     var sending = false;
     form.addEventListener('submit', function (event) {
       if (!window.fetch) return;
@@ -256,9 +262,7 @@
               if (body && body.submission_id) {
                 document.dispatchEvent(new CustomEvent('hm:conversion', { detail: { id: body.submission_id, form: slug, value: null } }));
               }
-              // A form with a success redirect sends the visitor there (http and
-              // https only, as the form widget does); a thank-you page view is
-              // how some sites count leads. Anything else keeps the inline message.
+              // Follow a success redirect (http and https only, as the form widget does).
               var target = body && body.redirect_url;
               if (target) {
                 try {
@@ -286,6 +290,11 @@
           throw new Error('submit failed: ' + res.status);
         })
         .catch(function () {
+          // Keep what was typed in case the native post fails too.
+          try {
+            sessionStorage.setItem(DRAFT_KEY + slug, JSON.stringify(collect(form)));
+            sessionStorage.setItem(FALLBACK_KEY + slug, '1');
+          } catch (e) { /* no storage */ }
           HTMLFormElement.prototype.submit.call(form);
         });
     });

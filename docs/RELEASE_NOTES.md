@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the theme form script keeps typed input when the fallback post fails
+
+- **What.** When the default theme's `hm.js` cannot post a form as JSON (a server error or no network) it falls back to the native form post. It now saves what the visitor typed in `sessionStorage` first, marked as a fallback draft, and refills the form only when they land back on the page with `?form_error=1`. On any other page (`?submitted=1`, or a later page that carries the same form) the saved values are dropped, not restored. The draft kept for the stale-cache reload is unchanged. File inputs are not kept.
+- **Compatibility.** Additive. The values stay in the visitor's browser tab only, and are removed as soon as the form reads them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the theme form script follows the success redirect
 
 - **What.** When a form has a success redirect URL (`settings.success_redirect_url`), the default theme's `hm.js` now goes there after a successful submit, as the form widget already did. It still dispatches `hm:conversion` first, once per submit. Only `http` and `https` targets are followed; any other value, or one that does not parse, keeps the inline thank-you message. Before, `hm.js` always showed the inline message, so sites that count leads by thank-you page views lost them.
