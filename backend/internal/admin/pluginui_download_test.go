@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/sdk"
@@ -167,6 +168,12 @@ func TestBridgeDownloadFilename(t *testing.T) {
 		"dot file":      {csv, `attachment; filename=".csv"`, "download.csv"},
 		"control":       {csv, `attachment; filename*=UTF-8''a%07b.csv`, "download.csv"},
 		"bidi override": {csv, `attachment; filename*=UTF-8''a%E2%80%AEb.csv`, "download.csv"},
+		"semicolon":     {csv, `attachment; filename="a;b.csv"`, "download.csv"},
+		"colon":         {csv, `attachment; filename="a:b.csv"`, "download.csv"},
+		"star":          {csv, `attachment; filename="a*b.csv"`, "download.csv"},
+		"question":      {csv, `attachment; filename="a?b.csv"`, "download.csv"},
+		"angle":         {csv, `attachment; filename="a<b>.csv"`, "download.csv"},
+		"pipe":          {csv, `attachment; filename="a|b.csv"`, "download.csv"},
 		"wrong ext":     {csv, `attachment; filename="export.html"`, "download.csv"},
 		"pdf fallback":  {pdf, "attachment", "download.pdf"},
 		"json fallback": {js, "attachment", "download.json"},
@@ -236,5 +243,21 @@ func TestBridgeDownloadUnknownOp(t *testing.T) {
 	var out map[string]any
 	if rec.Code != 400 || jsonx.Unmarshal(rec.Body.Bytes(), &out) != nil || !strings.Contains(rec.Body.String(), "unknown op") {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestAuditRouteCapsPath(t *testing.T) {
+	t.Parallel()
+	if got := auditRoute("/export"); got != "/export" {
+		t.Errorf("short path changed: %q", got)
+	}
+	long := "/" + strings.Repeat("a", 400)
+	if got := auditRoute(long); len(got) != 256 {
+		t.Errorf("len %d, want 256", len(got))
+	}
+	multi := "/" + strings.Repeat("é", 200) // 2-byte runes: byte 256 is mid-rune
+	got := auditRoute(multi)
+	if len(got) > 256 || !utf8.ValidString(got) {
+		t.Errorf("not rune-safe: len %d valid %v", len(got), utf8.ValidString(got))
 	}
 }

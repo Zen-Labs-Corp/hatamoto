@@ -255,11 +255,16 @@ function init() {
     return { ok: false, error: out.error };
   }
 
+  const ACTIVATION_MS = 5000;
+  let lastDownload = -Infinity;
+
   // download saves one of the plugin's own GET routes as a file. Core runs the route as the
   // signed-in user and checks its answer; the bytes reach the admin window only, never the page.
   async function download(m) {
-    // A file download needs a person's click (in the page or its frame), not a script.
-    if (!navigator.userActivation?.isActive) throw new Error("a download needs a click on the page first");
+    // A file download needs a person's click (in the page or its frame), not a script,
+    // and one click pays for one download: a second one inside the activation window is refused.
+    if (!navigator.userActivation?.isActive || performance.now() - lastDownload < ACTIVATION_MS) throw new Error("a download needs a click on the page first");
+    lastDownload = performance.now();
     if (typeof m.path !== "string" || !m.path.startsWith("/")) throw new Error("path must start with /");
     const res = await fetch(bridge, {
       method: "POST",
@@ -277,7 +282,7 @@ function init() {
       document.body.append(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(u), 0);
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
       return { ok: true };
     }
     const out = await res.json().catch(() => null);
@@ -297,8 +302,8 @@ function init() {
         /* fall through to the plain name */
       }
     }
-    const plain = /filename="?([^";]+)"?/i.exec(cd || "");
-    return plain ? plain[1] : "download";
+    const plain = /filename="([^"]*)"|filename=([^";]+)/i.exec(cd || "");
+    return plain ? plain[1] ?? plain[2] : "download";
   }
 
   async function forward(m) {

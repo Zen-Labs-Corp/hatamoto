@@ -305,6 +305,8 @@ test("download: a 200 saves the file named by core's header and the page gets {o
   assert.deepEqual(m.seen.posted, [{ op: "download", path: "/export", query: { month: "2026-12" } }]);
   assert.deepEqual(m.seen.clicks, [{ name: "export.csv", href: "blob:x" }]);
   m.run(1, 1000);
+  assert.deepEqual(m.seen.revoked, [], "the URL outlives the next tick");
+  m.run(60000, 1000);
   assert.deepEqual(m.seen.revoked, ["blob:x"]);
   assert.deepEqual(lastResult(m).result, { ok: true });
   assert.doesNotMatch(JSON.stringify(m.replies), /blob:/, "the object URL never reaches the page");
@@ -344,4 +346,16 @@ test("download: other failures reject, no click or a bad path does nothing", asy
   assert.equal(m.seen.fetches, 0);
   await m.download({ path: "/export" }, "bad");
   assert.equal(m.seen.fetches, 0);
+});
+
+test("download: one click pays for one download inside the activation window", async () => {
+  const m = mountFrame({ disp: 'attachment; filename="export.csv"' });
+  await m.download({ path: "/export" });
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.fetches, 1);
+  assert.equal(m.seen.clicks.length, 1);
+  assert.match(lastResult(m).error, /click/);
+  m.clock.t += 5000;
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.fetches, 2);
 });

@@ -33,7 +33,7 @@ func (a *Admin) bridgeDownload(w http.ResponseWriter, r *http.Request, pk Packag
 		return
 	}
 	name := downloadName(dparams["filename"], ext)
-	a.audit(r, "plugin.download", "plugin:"+plugin, map[string]any{"route": req.Path, "filename": name, "bytes": len(res.Body)})
+	a.audit(r, "plugin.download", "plugin:"+plugin, map[string]any{"route": auditRoute(req.Path), "filename": name, "bytes": len(res.Body)})
 	h := w.Header()
 	h.Set("Content-Type", ctype)
 	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
@@ -65,11 +65,23 @@ func downloadType(raw string) (ctype, ext string, ok bool) {
 	return ctype, ext, true
 }
 
+// auditRoute caps the recorded route path at 256 bytes, cut on a rune boundary.
+func auditRoute(p string) string {
+	if len(p) <= 256 {
+		return p
+	}
+	n := 256
+	for n > 0 && !utf8.RuneStart(p[n]) {
+		n--
+	}
+	return p[:n]
+}
+
 // downloadName keeps the route's filename when it is plain, else download.<ext>.
 func downloadName(name, ext string) string {
 	n := utf8.RuneCountInString(name)
 	ok := utf8.ValidString(name) && n >= 1 && n <= 120 && !strings.HasPrefix(name, ".") &&
-		!strings.ContainsAny(name, `/\"'`) && strings.HasSuffix(strings.ToLower(name), "."+ext)
+		!strings.ContainsAny(name, `/\"';:*?<>|`) && strings.HasSuffix(strings.ToLower(name), "."+ext)
 	for _, c := range name {
 		if unicode.IsControl(c) || unicode.Is(unicode.Cf, c) {
 			ok = false

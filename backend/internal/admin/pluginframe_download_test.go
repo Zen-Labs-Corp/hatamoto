@@ -26,6 +26,13 @@ func TestPluginFrameDownloadsThroughCore(t *testing.T) {
 	if c, a := strings.Index(fn, "userActivation"), strings.Index(fn, "await "); c < 0 || a < 0 || c > a {
 		t.Error("the click check must come before the first await")
 	}
+	if !strings.Contains(fn, "revokeObjectURL(u), 60000)") {
+		t.Error("the object URL must be revoked after a delay, not on the next tick")
+	}
+	// One click pays for one download.
+	if !strings.Contains(fn, "performance.now() - lastDownload < ACTIVATION_MS") || !strings.Contains(fn, "lastDownload = performance.now()") {
+		t.Error("download lost the one-download-per-activation guard")
+	}
 	// The bytes stay in the host: the page gets {ok} only.
 	for _, bad := range []string{"postMessage", "reply(", "frame."} {
 		if strings.Contains(fn, bad) {
