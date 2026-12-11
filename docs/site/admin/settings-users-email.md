@@ -321,13 +321,13 @@ When it is on, the first page a visitor opens is covered by a short form and the
 | Field | Meaning |
 |---|---|
 | Ask visitors to confirm their age | The switch. Off by default. |
-| Method | **Date of birth** asks for day, month, year and a country. **Yes or no** asks "Are you old enough?" and takes the visitor's word. |
+| Ask for | **Date of birth** asks for day, month, year and a country. **Yes or no** shows the minimum ages and asks "Yes, I am" or "No, I am not", and takes the visitor's word. |
 | Minimum age | The age everywhere, 18 by default. |
-| Countries with a different minimum | A country and an age for each row. The United States is set to 21 by default. Edit or remove it as the rules for your site require. |
+| Minimum age by country | A country and an age for each row. The United States is set to 21 by default. Edit or remove it as the rules for your site require. |
 | Remember for (days) | 1 to 90, 30 by default. The answer is kept in a cookie for that long. |
 | Heading, Message | Your own wording, up to 120 and 500 characters. A blank heading uses the standard wording; a blank message shows none. |
 | Leave link | A link shown to visitors who are not old enough. Blank shows no link. It must start with `http://` or `https://`. |
-| Pages that skip the check | One path per line, for example `/privacy`. Up to 50 paths. A path matches exactly, and a trailing slash is ignored. If you later rename or move a page, change its path here too. |
+| Pages that do not ask | One address per line, for example `/privacy`. Up to 50 paths. An address matches exactly, and a trailing slash is ignored. If you later rename or move a page, change its address here too. On a site with locale prefixes, list each language's address, for example `/privacy` and `/fr/privacy`. |
 
 The country in the date of birth form is preselected from the visitor's browser language, for example `en-AU` selects Australia. A language without a region, such as German on its own, preselects nothing. Hatamoto does not look up the visitor's address. In yes or no mode there is no country; the form prints the minimum ages and asks once.
 
@@ -336,16 +336,20 @@ A visitor who is under the minimum, answers no or types an invalid date stays on
 Who is asked, and who is not:
 
 - Everyone who opens a public page is asked, including signed-in admins, who confirm once like anyone else. Search engine crawlers get the same page and the same form.
-- The admin, the API, media files, plugin routes, `robots.txt`, the sitemap and feeds, and the pages you list under "Pages that skip the check" are not covered by the form.
+- The admin, the API, media files, plugin routes, `robots.txt`, the sitemaps and feeds, and the pages you list under "Pages that do not ask" are not covered by the form.
 - With a site access mode on (coming soon, maintenance or password), that mode comes first and the age form follows for visitors it lets through.
 
 Nothing about visitors is stored on the server: there is no log line, no counter and no record of dates of birth or countries. The only trace is the cookie in the visitor's browser, which holds the confirmation and nothing else. The cookie is dropped for everyone when you change the method or raise a minimum, so visitors are asked again. Changing the wording, the remember period or the exempt pages does not ask anyone again.
 
 Pages are served from the page cache as before, but the version with the form is kept apart from the plain one, and a page shown to a confirmed visitor is never cached. Browsers and shared caches are told to check again before reusing these pages. Saving the settings clears the page cache.
 
+The form is a courtesy check for visitors, not access control. Only pages are covered: the public content API (`/api/v1/public/`), the feeds, the sitemaps and `llms-full.txt` return content without asking. If you need to keep that content back, do not rely on this setting.
+
+If a CDN or other shared cache sits in front of your site, it can keep serving a copy from before the change, without the form, until that copy reaches its maximum age (up to 5 minutes for pages from Hatamoto). This applies after you turn the setting on and after you remove a page from "Pages that do not ask" or edit one. Purge the CDN to make the change effective at once.
+
 Static copies of the site do not ask for age. A static export is written without the form, so a copy hosted on another server shows every page to everyone.
 
-A kit can ask to turn this on. The kit review screen then shows an unticked "Turn on age confirmation" switch, and nothing changes unless you tick it. The change is recorded in the audit log.
+A kit can ask to turn this on. The kit review screen then shows an unticked "Ask visitors to confirm their age." switch, and nothing changes unless you tick it. The change is recorded in the audit log.
 
 ## Strings: the words of your theme
 

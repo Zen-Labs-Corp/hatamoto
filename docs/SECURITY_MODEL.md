@@ -505,13 +505,13 @@ A plugin that holds `access.read` learns the visitor's membership level and tier
 
 ### Age confirmation
 
-The age form (Settings > Privacy & tracking > Age confirmation) is a visitor-facing check, not access control. It keeps nothing about a visitor on the server and sets one cookie.
+The age form (Settings > Privacy & tracking > Age confirmation) is a visitor-facing check, not access control: it does not protect the content API, feeds or `llms-full.txt`, and a CDN may serve ungated copies for a few minutes after a change. It keeps nothing about a visitor on the server and sets one cookie.
 
 | Guarantee | Where | Check |
 |---|---|---|
 | The `/-/age-confirm` cookie is a stateless HMAC over the confirmation and the settings epoch, under a key derived from the server secret with its own purpose (`hatamoto/age-confirm`). A tampered, expired, other-secret or old-epoch cookie is treated as no cookie. Raising a minimum or changing the method bumps the epoch | `internal/siteaccess`, `internal/server` | `age_cookie_test.go`, `age_gate_submit_test.go` |
-| The submit route sets only the requester's own cookie, takes a body of at most 8 KiB and writes no log line, audit entry or counter; no date of birth or country is stored | `internal/server` | `age_gate_test.go` |
-| The visitor-facing page without the cookie is stored in its own page-cache scope and sent `private, no-cache` with `Vary: Cookie`; the page a confirmed visitor receives is `private, no-cache, no-store` and is never written to the page cache | `internal/server` | `age_gate_test.go` |
+| The submit route sets only the requester's own cookie, takes a body of at most 8 KiB and writes no log line, audit entry or counter; no date of birth or country is stored | `internal/server` | `age_gate_submit_test.go` |
+| The visitor-facing page without the cookie is stored in its own page-cache scope and sent `private, no-cache` with `Vary: Cookie`; the page a confirmed visitor receives is `private, no-cache, no-store` and is never written to the page cache | `internal/server` | `age_gate_cache_test.go` |
 | The form never reaches a static export, and admin, API, media, plugin, feed and `robots.txt` paths are not covered by it | `internal/server`, `internal/statichost` | `age_gate_test.go` |
 | Turning it on from a kit needs the owner's tick on the review screen, which is never pre-ticked, and is written to the audit log as `age_confirm.settings` | `internal/admin`, `internal/kit` | `TestKitApplyAgeConfirmTickGatesTheSwitch` |
 
