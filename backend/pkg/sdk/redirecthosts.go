@@ -42,21 +42,17 @@ func exactHost(h string) bool {
 	if len(h) == 0 || len(h) > 253 {
 		return false
 	}
-	labels, start := 0, 0
-	for i := 0; i <= len(h); i++ {
-		if i < len(h) && h[i] != '.' {
-			c := h[i]
+	labels := 0
+	for _, label := range strings.Split(h, ".") {
+		if len(label) < 1 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, c := range []byte(label) {
 			if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') {
 				return false
 			}
-			continue
-		}
-		n := i - start
-		if n < 1 || n > 63 || h[start] == '-' || h[i-1] == '-' {
-			return false
 		}
 		labels++
-		start = i + 1
 	}
 	last := h[strings.LastIndexByte(h, '.')+1:]
 	if strings.Trim(last, "0123456789") == "" {
