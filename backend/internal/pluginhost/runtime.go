@@ -395,12 +395,17 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 		if hook == sdk.AccessCheck.Name && !m.AccessProvider {
 			continue // only the site's access provider answers access.check
 		}
+		if hook == sdk.AccessVisitor.Name && !m.AccessProvider {
+			continue // only the site's access provider answers access.visitor
+		}
 		if p := filterGrant(hook); p != "" && !r.caps.grants.Has(name, p) {
 			continue // not granted: the filter is not registered
 		}
 		if r.host.HasExport(name, export) {
 			if hook == sdk.AccessCheck.Name {
 				reg.AddFilter(hook, 0, r.accessCheckFilter(m, r.filter(name, export)))
+			} else if hook == sdk.AccessVisitor.Name {
+				reg.AddFilter(hook, 0, r.accessVisitorFilter(m, r.filter(name, export)))
 			} else {
 				reg.AddFilter(hook, 0, r.hookFilter(m, hook, export))
 			}

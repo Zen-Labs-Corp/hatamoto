@@ -28,6 +28,8 @@ type AccessProviderInfo struct {
 	Session  string   // browser name of the session cookie, hmp_<plugin>_s; "" when the provider declares no "s"
 	GateType string   // section type of the gate, "<plugin>_gate"
 	SDK      string   // manifest sdk range, e.g. "^0.32"
+
+	SharesIdentity bool // the provider's manifest shares_identity
 }
 
 // AccessProvider returns the site's access provider: the one loaded plugin that
@@ -61,7 +63,7 @@ func (r *Runtime) AccessProvider() (AccessProviderInfo, bool) {
 	if !slices.Contains(st.Hooks, sdk.AccessCheck.Name) {
 		return AccessProviderInfo{}, false
 	}
-	info := AccessProviderInfo{Plugin: st.Name, Cookies: slices.Clone(st.Manifest.Cookies), GateType: st.Name + "_gate", SDK: st.Manifest.SDK}
+	info := AccessProviderInfo{Plugin: st.Name, Cookies: slices.Clone(st.Manifest.Cookies), GateType: st.Name + "_gate", SDK: st.Manifest.SDK, SharesIdentity: st.Manifest.SharesIdentity}
 	if slices.Contains(info.Cookies, sessionCookie) {
 		info.Session = PluginCookieName(st.Name, sessionCookie)
 	}
