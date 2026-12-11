@@ -142,13 +142,15 @@ pub_sql() {
 
 # pub_check: stop the seed when the publication does not look right, so a broken template is never copied.
 pub_check() {
-  local h p code path before after
+  local h p code path before after chk
   # Every gated post: the text before its cut shows to a visitor, the text after it does not.
+  chk=$(python3 "$PUB_PY" check "$PUB_SEED") || die "cannot derive the gated-post checks from $PUB_SEED"
+  [ -n "$chk" ] || die "no gated post to check in $PUB_SEED"
   while IFS=$'\t' read -r path before after; do
     h=$(curl -s "$BASE$path")
     printf '%s' "$h" | grep -qF "$before" || die "$path shows nothing before its cut"
     ! printf '%s' "$h" | grep -qF "$after" || die "$path shows what follows its cut to a visitor"
-  done < <(python3 "$PUB_PY" check "$PUB_SEED")
+  done <<<"$chk"
   # The pricing page: reachable, says payments are not set up, and has nothing to check out with.
   h=$(curl -s "$BASE/subscribe")
   printf '%s' "$h" | grep -qF "Payments are not set up" || die "/subscribe has no \"not set up\" notice"

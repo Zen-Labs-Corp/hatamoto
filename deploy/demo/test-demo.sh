@@ -59,6 +59,13 @@ assert len(sc["entries"]["class"]) == 7 and len(sc["entries"]["instructor"]) == 
 assert not [x for x in os.listdir(os.path.join(here, "studio")) if x.endswith((".png", ".jpg"))], "the studio images are drawn at seed time, not committed"
 print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget, publisher content and licensed photos credited, retail and studio content and seed.py")
 PY
+# pub_check must stop when `seed.py check` fails or prints nothing (a process substitution would hide its exit status).
+pc=$(mktemp -d); printf 'import sys\nsys.exit(1)\n' >"$pc/fail.py"; : >"$pc/empty.py"
+for stub in fail empty; do
+  if ( die() { exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/$stub.py; pub_check ) >/dev/null 2>&1; then
+    rm -rf "$pc"; echo "FAIL publisher pub_check passes when seed.py check $stub"; exit 1; fi
+done
+rm -rf "$pc"; echo "ok   publisher pub_check stops when the gated-post check fails or is empty"
 # ---- the publisher site sync check, against a throwaway themes repository (no PG, no network) ------------
 st=$(mktemp -d); mkdir -p "$st/th/site-types"; cp -r $here/publisher/site "$st/th/site-types/publisher"
 git -C "$st/th" init -q && git -C "$st/th" add -A && git -C "$st/th" -c user.name=t -c user.email=t@example.test commit -qm seed
