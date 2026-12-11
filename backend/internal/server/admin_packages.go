@@ -675,7 +675,10 @@ func (p *packageAdmin) CallRoute(ctx context.Context, plugin, method, path strin
 	if rec.status == 0 {
 		rec.status = http.StatusOK
 	}
-	return admin.RouteResult{Status: rec.status, ContentType: rec.h.Get("Content-Type"), Body: rec.body}
+	// pluginhost forwards Content-Disposition (routes.go responseHeaders) after
+	// dropping values with control bytes; op download validates it again.
+	return admin.RouteResult{Status: rec.status, ContentType: rec.h.Get("Content-Type"),
+		Disposition: rec.h.Get("Content-Disposition"), Body: rec.body}
 }
 
 func (p *packageAdmin) CallHost(ctx context.Context, plugin, fn string, args jsontext.Value) jsontext.Value {
