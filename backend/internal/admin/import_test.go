@@ -223,7 +223,10 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	redirRes := *redirDone.Result
 	redirRes.RunNumber = 3
 	redirRes.RedirectRules = &wpimport.RedirectRulesResult{Added: 42, Updated: 3, Unchanged: 120,
-		ByOrigin: map[string]int{"Redirection file": 165, wpimport.OriginOldSite: 3},
+		ByOrigin:     map[string]int{"Redirection file": 165, wpimport.OriginOldSite: 3},
+		External:     []wpimport.RedirectTarget{{Source: "/shop", Target: "https://shop.example.org/"}, {Source: "/docs", Target: "https://docs.example.net/start"}},
+		OverLimit:    1240,
+		UnknownShape: map[string]int{wpimport.OriginRankMath: 3},
 		Skipped: []wpimport.RedirectSkip{{Source: "^/blog/(.*)$", Reason: "regex rule"}, {Source: "/gone", Reason: "410 action"},
 			{Source: "/search", Reason: "query match"}, {Source: "/contact-us", Reason: wpimport.KeptOwner}, {Source: "/old", Reason: wpimport.KeptOwner}},
 		KeptDrafts: []wpimport.KeptDraft{{Path: "/old-services", Target: "/services", EntityID: uuid.MustParse("00000000-0000-4000-8000-0000000000d1")}},
@@ -276,6 +279,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 			t.Fatalf("%s: %d %s", p.name, rec.Code, rec.Body.String())
 		}
 		body := normalizePage(rec.Body.String())
+		if p.name == "report-redirects" && !strings.Contains(body, "/shop -&gt; https://shop.example.org/ (external)") {
+			t.Error("report-redirects: an external line must name its source and target")
+		}
 		compareGolden(t, "pages/import-"+p.name+".html", body)
 		if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 			t.Errorf("%s a11y: %s", p.name, strings.Join(issues, "; "))
@@ -992,5 +998,37 @@ func TestNewExtraSectionsNoteKeepsLabel(t *testing.T) {
 	want := []string{"/about/ · 2 rows", "and 3 more"}
 	if len(got) != 1 || len(got[0].Notes) != 2 || got[0].Notes[0] != want[0] || got[0].Notes[1] != want[1] {
 		t.Fatalf("notes = %q, want %q", got[0].Notes, want)
+	}
+}
+
+// The old-site check names the host it asks, or says it is off when the scan
+// found no address the probe would accept.
+func TestImportOptionsNameTheProbeHost(t *testing.T) {
+	g, f, ids := importRig(t)
+	get := func() string {
+		return g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/options", "owner-token", nil, nil).Body.String()
+	}
+	probeChecked := func(body string) bool {
+		i := strings.Index(body, `name="probe_redirects"`)
+		if i < 0 {
+			t.Fatal("no probe switch on the options page")
+		}
+		tag := body[strings.LastIndex(body[:i], "<input"):]
+		return strings.Contains(tag[:strings.Index(tag, ">")], "checked")
+	}
+	if body := get(); !strings.Contains(body, "Asks https://old.example.com (the scanned site)") || !probeChecked(body) {
+		t.Error("options page does not name the scanned site or the switch is off")
+	}
+	for _, u := range []string{"", "ftp://x.example"} {
+		rep := *f.runs[ids["scanned"]].Report
+		rep.Site.URL = u
+		f.runs[ids["scanned"]].Report = &rep
+		body := get()
+		if !strings.Contains(body, "has no http(s) address, so this check is off") {
+			t.Errorf("site URL %q: no check-is-off help", u)
+		}
+		if probeChecked(body) {
+			t.Errorf("site URL %q: the probe switch is on while its help says it is off", u)
+		}
 	}
 }

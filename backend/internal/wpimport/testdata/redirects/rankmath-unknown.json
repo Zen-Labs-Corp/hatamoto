@@ -1,0 +1,8 @@
+{
+  "redirections": [
+    {"id": 1, "sources": [{"pattern": "/ok", "comparison": "exact"}], "url_to": "/ok-new", "header_code": 301, "status": "active"},
+    {"id": 2, "sources": 42, "url_to": "/x", "header_code": 301, "status": "active"},
+    {"id": 3, "sources": [{"pattern": "/wild", "comparison": "wildcard"}], "url_to": "/y", "header_code": 301, "status": "active"},
+    "not an object"
+  ]
+}

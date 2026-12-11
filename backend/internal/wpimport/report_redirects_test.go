@@ -63,6 +63,45 @@ func TestReportRedirectsText(t *testing.T) {
 	}
 }
 
+func TestReportRedirectsExternalCapUnknown(t *testing.T) {
+	rr := &RedirectRulesResult{
+		OverLimit:    12,
+		UnknownShape: map[string]int{OriginYoast: 1, OriginRankMath: 4},
+	}
+	for i := range redirectSkipsMax + 3 {
+		rr.External = append(rr.External, RedirectTarget{Source: fmt.Sprintf("/e%d", i), Target: "https://other.example.org/x"})
+	}
+	lines := redirectsSection(rr).Lines
+	var got []string
+	for _, l := range lines {
+		got = append(got, l.Label+"|"+l.Detail)
+	}
+	if want := `|53 redirects point to other sites (external targets), listed below.`; got[0] != want {
+		t.Errorf("first = %q", got[0])
+	}
+	if got[1] != "|/e0 -> https://other.example.org/x (external)" {
+		t.Errorf("second = %q", got[1])
+	}
+	rest := got[1+redirectSkipsMax:]
+	for i, want := range []string{
+		"|and 3 more external",
+		"|12 rules over the 5000 limit were not imported.",
+		"|Rank Math file: 4 rules of an unknown shape skipped.",
+		"|Yoast Premium file: 1 rule of an unknown shape skipped.",
+	} {
+		if rest[i] != want {
+			t.Errorf("rest[%d] = %q, want %q", i, rest[i], want)
+		}
+	}
+	one := redirectsSection(&RedirectRulesResult{OverLimit: 1}).Lines
+	if one[0].Detail != "1 rule over the 5000 limit was not imported." {
+		t.Errorf("singular = %q", one[0].Detail)
+	}
+	if n := len(redirectsSection(&RedirectRulesResult{}).Lines); n != 0 {
+		t.Errorf("empty result renders %d lines", n)
+	}
+}
+
 func TestReportRedirectsSkipCap(t *testing.T) {
 	rr := &RedirectRulesResult{}
 	for i := range redirectSkipsMax + 7 {

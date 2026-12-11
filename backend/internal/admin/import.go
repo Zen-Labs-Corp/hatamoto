@@ -8,6 +8,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"path"
 	"sort"
 	"strconv"
@@ -22,6 +23,7 @@ import (
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/platformimport"
+	"hatamoto.dev/core/internal/safefetch"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -696,11 +698,24 @@ type importOptionsData struct {
 	// of an uploaded redirects file.
 	Probe              bool
 	RedirectsFileError string
-	Patterns           []ui.RadioCardItem
-	Pattern            string // the WordPress structure as a URL pattern ("" when none)
-	Error              string
-	Action             string
-	Back               string
+	// ProbeHost is the scheme://host the old-site check asks; "" = the check is
+	// off because the scan found no usable site address.
+	ProbeHost string
+	Patterns  []ui.RadioCardItem
+	Pattern   string // the WordPress structure as a URL pattern ("" when none)
+	Error     string
+	Action    string
+	Back      string
+}
+
+// probeHost is the host the redirect probe will ask for a scanned site URL,
+// by the same validation the probe uses; "" when it would skip the check.
+func probeHost(siteURL string) string {
+	u, err := url.Parse(siteURL)
+	if err != nil || safefetch.CheckScheme(u) != nil {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
 }
 
 func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg, fileErr, formErr, redirErr string) {
@@ -710,7 +725,7 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr, Probe: !o.NoProbeRedirects, RedirectsFileError: redirErr,
+	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: redirErr, ProbeHost: probeHost(rep.Site.URL),
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
 	want := map[string]bool{}
@@ -843,7 +858,7 @@ func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
 	return seo, ""
 }
 
-const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection plugin export (.json or .csv), up to 1 MiB."
+const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv), up to 1 MiB."
 
 // readRedirectsFile parses the optional redirects file of the options form,
 // in memory only, like readSEOFile.

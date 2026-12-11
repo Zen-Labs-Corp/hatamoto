@@ -39,7 +39,7 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--allow-private-hosts` | Allow a **source** on a private or loopback address. Off by default: the importer uses the same SSRF guard as plugin `http.fetch`. It lifts the guard for every URL the source names (media, sitemaps), so use it only for a site you control. |
 | `--no-permalinks` | Keep the post and page URL patterns instead of copying WordPress's; old URLs then redirect. |
 | `--keep-edited` | On a re-run, leave alone items you edited in Hatamoto since the last import. Without it they are overwritten and listed. |
-| `--redirects-file FILE` | A Redirection plugin export (`.json` or `.csv`, up to 1 MiB) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
+| `--redirects-file FILE` | A Redirection, Rank Math or Yoast Premium export (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
 | `--no-probe-redirects` | Do not ask the old site about broken internal links (see below). |
 | `--json` | Print the report as JSON. |
 | `--media-concurrency N`, `--max-items N` | Downloads in parallel (default 4); refuse sources bigger than N items. |
@@ -165,8 +165,18 @@ redirect by hand.
 
 Two things add redirects beyond the ones the importer writes for moved URLs.
 
-**Redirection export file** (`--redirects-file`, or the file field in the wizard). Export the rules from the
-Redirection plugin as JSON or CSV (up to 1 MiB). Each rule becomes a redirect in Settings → Redirects, tagged
+**Redirects export file** (`--redirects-file`, or the file field in the wizard). Three exports are read, as JSON
+or CSV (up to 1 MiB):
+
+- **Redirection**: Tools → Import/Export → Export, as JSON or CSV.
+- **Rank Math**: Redirections → Export (CSV), or Status & Tools → Import & Export → Export settings (JSON, with Redirections ticked).
+- **Yoast Premium**: Redirects → Export (CSV).
+
+A file in none of these shapes is refused. Only the first 5000 usable rules are imported; the report says how
+many rules over the 5000 limit were not imported. A row of a recognised format whose fields do not fit the
+format (an unknown comparison or type, for example) is skipped and counted per format as an unknown shape; it
+is never guessed. Redirects whose target is on another site are imported and listed in the report as external
+(the first 50). Each rule becomes a redirect in Settings → Redirects, tagged
 with the source `wp-import`. A rule that is switched off in WordPress is imported inactive. Rules that cannot
 be represented are skipped and listed with the reason:
 
@@ -192,7 +202,7 @@ WXR). After the content is imported, links in page bodies that point to the old 
 here are asked of the old site. When it answers 301 or 308 with a location that resolves to an imported page,
 term or archive, a redirect is added. Only the first hop is read. Limits: 500 distinct URLs, 4 at a time,
 10 seconds each, 3 minutes in total; every request goes through the same SSRF guard as the other source
-requests. Links in menus are not checked. Turn it off with `--no-probe-redirects` or the switch in the wizard.
+requests. Links in menus are not checked. The options page of the wizard shows which address will be asked (the scanned site's); with no usable site address the check is off and skipped. Turn it off with `--no-probe-redirects` or the switch in the wizard.
 The report counts the links checked, the redirects added and those not reachable (and not found, not imported
 or not checked when there are any).
 

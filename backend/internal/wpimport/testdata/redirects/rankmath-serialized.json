@@ -1,0 +1,6 @@
+{
+  "redirections": [
+    {"id": 1, "sources": "a:1:{i:0;a:3:{s:7:\"pattern\";s:9:\"/ser-page\";s:10:\"comparison\";s:5:\"exact\";s:6:\"ignore\";s:0:\"\";}}", "url_to": "/ser-new", "header_code": "301", "status": "active"},
+    {"id": 2, "sources": "a:2:{i:0;a:2:{s:7:\"pattern\";s:6:\"/ser-a\";s:10:\"comparison\";s:5:\"exact\";}i:1;a:2:{s:7:\"pattern\";s:6:\"/ser-b\";s:10:\"comparison\";s:5:\"exact\";}}", "url_to": "/ser-ab", "header_code": 302, "status": "active"}
+  ]
+}

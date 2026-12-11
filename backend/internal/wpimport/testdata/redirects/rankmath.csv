@@ -1,0 +1,10 @@
+id,source,matching,destination,type,category,status,ignore
+1,/rmc-old/,exact,/rmc-new/,301,,active,
+2,rmc-noslash,exact,https://www.example.com/rmc-out,308,,active,
+3,/rmc-paused,exact,/rmc-paused-target,302,,inactive,
+4,^/rmc-blog/(.*)$,regex,/news/$1,301,,active,
+5,/rmc-start,start,/rmc-s,301,,active,
+6,/rmc-gone,exact,,410,,active,
+7,/rmc-odd,wildcard,/rmc-o,301,,active,
+8,/rmc-badtype,exact,/rmc-b,abc,,active,
+9,rmc-rel,exact,rmc-rel-target/,301,,active,

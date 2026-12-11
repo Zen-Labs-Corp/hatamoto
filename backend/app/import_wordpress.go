@@ -49,7 +49,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.noPerma, "no-permalinks", false, "keep the current URL patterns instead of the WordPress permalink structure")
 		fs.BoolVar(&f.keepEdited, "keep-edited", false, "on a re-run, leave items alone that were edited in Hatamoto since the last import (default: overwrite and list them)")
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
-		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection plugin export (.json or .csv) whose redirects are imported")
+		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection, Rank Math or Yoast Premium export (.json or .csv, up to 1 MiB, first 5000 rules) whose redirects are imported")
 		fs.BoolVar(&f.noProbe, "no-probe-redirects", false, "do not check broken internal links on the old site for redirects")
 		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON")
 		fs.IntVar(&f.mediaConc, "media-concurrency", 4, "parallel media downloads")
@@ -219,7 +219,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 	return nil
 }
 
-// readRedirectsFile parses the Redirection export at path.
+// readRedirectsFile parses the Redirection, Rank Math or Yoast Premium export at path.
 func readRedirectsFile(path string) (*wpimport.RedirectsFile, error) {
 	fh, err := os.Open(path)
 	if err != nil {
