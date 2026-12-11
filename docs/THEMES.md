@@ -1178,7 +1178,7 @@ An entry can require an access level (`members`, `paid` or a list of tiers). The
 
 Gate section content. Every refused view with a provider has `remainder_minutes`, an integer: the reading time in minutes of the part after the cut (of the whole body when there is no cut), 0 when unknown. When the provider answers the `access.gate` filter (see [Access provider](PLUGIN_API.md#access-provider-sdk-031)) the content also has:
 
-- `plans`, a list. Each plan has `id`, `name`, `free` (bool), `trial_days` (int), `features` (a list of strings, possibly empty) and `recommended` (bool), and, when the provider gave them, `summary`. A plan that is not free has `currency` (upper case) and, for each interval it offers, `monthly` or `yearly` as integer minor units. For the same plan core adds display strings in the currency's own decimals: `monthly_major`, `yearly_major` and `yearly_per_month_major` (the yearly price divided by 12, rounded down), for example `"7.50"` or `"90"`. `yearly_months_free` is a whole number of months, present only when the plan has both prices and the yearly one saves at least one whole month (it is never 0).
+- `plans`, a list. Each plan has `id`, `name`, `free` (bool), `trial_days` (int), `features` (a list of strings, possibly empty) and `recommended` (bool), and, when the provider gave them, `summary`. A plan that is not free has `currency` (upper case) and, for each interval it offers, `monthly` or `yearly` as integer minor units. For the same plan core adds display strings in the currency's own decimals: `monthly_major`, `yearly_major` and `yearly_per_month_major` (the yearly price divided by 12, rounded down), for example `"7.50"` or `"90"`. A plan may offer only one interval, so either price can be absent: test it with `with`. `yearly_months_free` is a whole number of months, present only when the plan has both prices and the yearly one saves at least one whole month (it is never 0).
 - `signed_in`, true when the provider knows the visitor; the key is absent otherwise.
 - `viewer_plan`, the `id` of the visitor's own plan, when the provider named a listed one.
 - `checkout_action` and `signup_action`, paths under `/p/<plugin>/` that a form can post to, when the provider gave them.
@@ -1191,7 +1191,7 @@ Without an answer (no provider, an older provider, an error, a timeout) these ke
 <ul class="plans">
   {{range .}}<li{{if .recommended}} class="best"{{end}}>
     <h3>{{.name}}</h3>
-    {{if .free}}<p>Free</p>{{else}}<p>{{.currency}} {{.monthly_major}}</p>{{end}}
+    {{if .free}}<p>Free</p>{{else}}<p>{{.currency}} {{with .monthly_major}}{{.}} / month{{else}}{{.yearly_major}} / year{{end}}</p>{{end}}
   </li>{{end}}
 </ul>
 {{else}}
