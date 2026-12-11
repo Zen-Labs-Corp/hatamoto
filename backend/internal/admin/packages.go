@@ -205,6 +205,7 @@ type ConfirmInfo struct {
 	NewCSPHosts                         []string
 	NewRequestHeaders                   []string
 	NewRedirectPaths                    []string
+	NewRedirectHosts                    []string
 	NewTagHosts                         []string
 	TagCategoryChanged                  bool
 	OldVersion, NewVersion              string
@@ -254,6 +255,8 @@ type PackageSummary struct {
 	// RequestHeaders and CSP are what the plugin asks to receive and to add to
 	// the public pages' security policy.
 	RequestHeaders []string
+	// RedirectHosts are the https hosts its public routes may send visitors to.
+	RedirectHosts []string
 	// ContentTypes are the names of the entity types it would create.
 	ContentTypes []string
 	// TypeChanges are the content types the plugin owns that this update adds
