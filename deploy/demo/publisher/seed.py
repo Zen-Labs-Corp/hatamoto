@@ -11,6 +11,10 @@ the way that repository's seed script does, on top of the kit's site.
                                    E schema slug name attributes-json    an entity to create
                                    T post slug name category-slug        a category to attach to it
   seed.py check SEED             path<TAB>before<TAB>after per gated post (text before / after its cut)
+  seed.py apply SEED MEDIAMAP ENTITIES BASE
+                                 through the REST API (the key file is named by PUBLISHER_KEY_FILE): set the
+                                 bylines, merge the seed's pages into the kit's, list the photo credits on About
+  ENTITIES is `entity list` output (id, status, schema, slug, name per line).
   MEDIAMAP is a file of "name<TAB>URL" lines (the uploaded images).
 """
 import html
@@ -18,6 +22,7 @@ import json
 import os
 import re
 import sys
+import urllib.request
 
 POST_PREFIX, EPISODE_PREFIX = "/blog/", "/podcast/"  # core's post pattern; the kit's episode url_pattern
 MIMES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -211,9 +216,136 @@ def cmd_check(seed):
         prefix = EPISODE_PREFIX if schema == "episode" else POST_PREFIX
         print("%s\t%s\t%s" % (prefix + e["slug"], fb, fa))
 
+def section_node(sid, typ, content):
+    return {"id": "c-" + sid, "t": "container", "p": {"tag": "section", "v1": True},
+            "c": [{"id": sid, "t": "component", "p": {"type": typ, "content": content}}]}
+
+
+def component_types(nodes):
+    """The type of every component in a node tree, depth first."""
+    for n in nodes:
+        if n.get("t") == "component":
+            yield (n.get("p") or {}).get("type")
+        yield from component_types(n.get("c") or [])
+
+
+def has_plugin_block(nodes):
+    return any(t != "content" for t in component_types(nodes))
+
+
+def is_content_node(n):
+    kids = n.get("c") or []
+    if n.get("t") == "component":
+        return (n.get("p") or {}).get("type") == "content"
+    return n.get("t") == "container" and len(kids) == 1 and is_content_node(kids[0]) and kids[0].get("t") == "component"
+
+
+def replace_content(nodes, props):
+    """The kit's content nodes become one content section (at the first one's place, else in front); others stay."""
+    new = section_node("content-1", "content", props)
+    out, placed = [], False
+    for n in nodes:
+        if not is_content_node(n):
+            out.append(n)
+        elif not placed:
+            out.append(new)
+            placed = True
+    return out if placed else [new] + out
+
+
+def credits_html(path):
+    """A list of the photo credits from the Markdown table of CREDITS.md."""
+    rows, cols = [], None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if not line.startswith("|"):
+                continue
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if cols is None:
+                cols = [c.lower() for c in cells]
+            elif not set("".join(cells)) <= set("-: "):
+                rows.append(dict(zip(cols, cells)))
+    esc = lambda v: html.escape(v, quote=True)  # noqa: E731
+    items = []
+    for r in rows:
+        creator = r.get("creator", "")
+        by = "" if creator.lower() == "unknown" else " by " + esc(creator)
+        m = re.fullmatch(r"\[([^\]]+)\]\(([^)]+)\)", r.get("licence", ""))
+        lic = '<a href="%s">%s</a>' % (esc(m.group(2)), esc(m.group(1))) if m else esc(r.get("licence", ""))
+        items.append('<li>&ldquo;%s&rdquo;%s, %s, <a href="%s">source</a></li>'
+                     % (esc(r.get("title", "")), by, lic, esc(r.get("source", ""))))
+    return ("<h2>Photo credits</h2><p>The photos are free-licensed and are not covered by this site's licence.</p>"
+            "<ul>" + "".join(items) + "</ul>")
+
+
+def cmd_apply(seed, mediafile, entfile, base):
+    S = load(seed)
+    media = media_map(mediafile)
+    ids = {}
+    with open(entfile, encoding="utf-8") as f:
+        for line in f:
+            col = line.rstrip("\n").split("\t")
+            if len(col) >= 4:
+                ids[(col[2], col[3])] = col[0]
+    with open(os.environ["PUBLISHER_KEY_FILE"], encoding="utf-8") as f:
+        key = f.read().strip()
+    bad = []
+    written = 0
+
+    def call(method, eid, body=None):
+        nonlocal written
+        headers = {"X-API-Key": key}
+        if body is not None:
+            headers["Content-Type"] = "application/merge-patch+json"
+        req = urllib.request.Request("%s/api/v1/entities/%s" % (base, eid), method=method, headers=headers,
+                                     data=None if body is None else json.dumps(body).encode())
+        try:
+            out = json.loads(urllib.request.urlopen(req, timeout=30).read() or b"null")
+        except Exception as e:  # noqa: BLE001 - reported, then the seed stops
+            bad.append("%s %s: %s" % (method, eid, e))
+            return None
+        if method == "PATCH":
+            written += 1
+        return out
+
+    for schema, e in entries(S):
+        if e.get("byline"):
+            eid, pid = ids.get((schema, e["slug"])), ids.get(("person", e["byline"]))
+            if eid and pid:
+                call("PATCH", eid, {"byline_person_id": pid})
+            else:
+                bad.append("no id for %s %s or its byline %s" % (schema, e["slug"], e["byline"]))
+
+    credits = credits_html(os.path.join(os.path.dirname(os.path.abspath(seed)), "media", "CREDITS.md"))
+    for pg in S.get("pages", []):
+        slug = "home" if pg.get("home") else pg["slug"]
+        eid = ids.get(("page", slug))
+        if not eid:
+            bad.append("no page " + slug)
+            continue
+        cur = call("GET", eid)
+        if cur is None:
+            continue
+        nodes = ((cur.get("attributes") or {}).get("page_doc") or {}).get("nodes") or []
+        body = fill(pg.get("content", ""), media) + (credits if slug == "about" else "")
+        front = [section_node(s.get("id") or "s%d" % (i + 1), s["type"], fill(s.get("content", {}), media))
+                 for i, s in enumerate(pg.get("sections", []))]
+        # A page with a plugin block (members_signup, members_pricing, ...) keeps it; any other page is the
+        # article the theme renders from the page's own fields.
+        nodes = front + replace_content(nodes, {"headline": pg["name"], "body": body}) if has_plugin_block(nodes) else front
+        attrs = {"page_doc": {"v": 2, "nodes": nodes}, "content": body}
+        if pg.get("description"):
+            attrs["description"] = pg["description"]
+        call("PATCH", eid, {"name": pg["name"], "attributes": attrs})
+    if bad:
+        print("errors: " + "; ".join(bad))
+        sys.exit(1)
+    print("%d entities written" % written)
+
 
 if __name__ == "__main__":
-    cmds = {"get": cmd_get, "paths": cmd_paths, "media": cmd_media, "plan": cmd_plan, "check": cmd_check}
+    cmds = {"get": cmd_get, "paths": cmd_paths, "media": cmd_media, "plan": cmd_plan, "check": cmd_check,
+            "apply": cmd_apply}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
-        sys.exit("usage: seed.py get|paths|media|plan|check ... (see the header)")
+        sys.exit("usage: seed.py get|paths|media|plan|check|apply ... (see the header)")
     cmds[sys.argv[1]](*sys.argv[2:])
