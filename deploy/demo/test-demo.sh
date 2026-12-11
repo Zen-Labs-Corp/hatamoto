@@ -59,11 +59,16 @@ assert len(sc["entries"]["class"]) == 7 and len(sc["entries"]["instructor"]) == 
 assert not [x for x in os.listdir(os.path.join(here, "studio")) if x.endswith((".png", ".jpg"))], "the studio images are drawn at seed time, not committed"
 print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget, publisher content and licensed photos credited, retail and studio content and seed.py")
 PY
-# pub_check must stop when `seed.py check` fails or prints nothing (a process substitution would hide its exit status).
-pc=$(mktemp -d); printf 'import sys\nsys.exit(1)\n' >"$pc/fail.py"; : >"$pc/empty.py"
+# pub_check must stop on the gated-post check itself when `seed.py check` fails or prints nothing (a process
+# substitution would hide its exit status). The stub fakes only `check`; every other subcommand is the real seed.py.
+pc=$(mktemp -d)
 for stub in fail empty; do
-  if ( die() { exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/$stub.py; pub_check ) >/dev/null 2>&1; then
-    rm -rf "$pc"; echo "FAIL publisher pub_check passes when seed.py check $stub"; exit 1; fi
+  printf 'import os, sys\nif sys.argv[1] == "check":\n    sys.exit(%s)\nos.execvp("python3", ["python3", "%s/publisher/seed.py"] + sys.argv[1:])\n' "$([ $stub = fail ] && echo 1 || echo 0)" "$here" >"$pc/$stub.py"
+done
+for stub in fail empty; do
+  want="cannot derive the gated-post checks"; [ $stub = empty ] && want="no gated post to check"
+  out=$( ( die() { echo "$*" >&2; exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/$stub.py; pub_check ) 2>&1 >/dev/null || true)
+  case $out in *"$want"*) ;; *) rm -rf "$pc"; echo "FAIL publisher pub_check does not stop on '$want' when seed.py check $stub (got: $out)"; exit 1 ;; esac
 done
 rm -rf "$pc"; echo "ok   publisher pub_check stops when the gated-post check fails or is empty"
 # ---- the publisher site sync check, against a throwaway themes repository (no PG, no network) ------------
