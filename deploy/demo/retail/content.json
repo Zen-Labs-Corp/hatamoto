@@ -1,0 +1,1048 @@
+{
+ "site": {
+  "name": "Harrow Lane Goods",
+  "tagline": "Homeware and larder, made well.",
+  "colour": "#7a4a2e"
+ },
+ "media": [
+  {
+   "name": "hero.png",
+   "w": 1600,
+   "h": 1000,
+   "colours": [
+    "#7a4a2e",
+    "#f4ede3",
+    "#3b2416"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "visit.png",
+   "w": 1200,
+   "h": 800,
+   "colours": [
+    "#8a9a7b",
+    "#f4ede3",
+    "#3e4a36"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "product-01.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#8d9c7c",
+    "#eef1e8",
+    "#3e4a36"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "product-02.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#bb694c",
+    "#f3e6da",
+    "#5a2c1c"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "product-03.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#d29c31",
+    "#f7ecd2",
+    "#5b4110"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "product-04.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#89627e",
+    "#f2e9f0",
+    "#3b2638"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "product-05.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#b5654a",
+    "#f3e6da",
+    "#5a2c1c"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "product-06.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#8d9c7c",
+    "#eef1e8",
+    "#3e4a36"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "product-07.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#cf9a30",
+    "#f7ecd2",
+    "#5b4110"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "product-08.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#86607d",
+    "#f2e9f0",
+    "#3b2638"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "product-09.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#c16d4e",
+    "#f3e6da",
+    "#5a2c1c"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "product-10.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#8a9a7b",
+    "#eef1e8",
+    "#3e4a36"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "product-11.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#cc982f",
+    "#f7ecd2",
+    "#5b4110"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "product-12.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#835e7c",
+    "#f2e9f0",
+    "#3b2638"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "product-13.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#be6b4d",
+    "#f3e6da",
+    "#5a2c1c"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "product-14.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#96a27f",
+    "#eef1e8",
+    "#3e4a36"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "product-15.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#c9962e",
+    "#f7ecd2",
+    "#5b4110"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "product-16.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#805c7b",
+    "#f2e9f0",
+    "#3b2638"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "product-01-sage.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#9aab8a",
+    "#eef1e8",
+    "#3e4a36"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "product-01-rust.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#b0603f",
+    "#f6e8de",
+    "#4a2618"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "product-02-moss.png",
+   "w": 800,
+   "h": 800,
+   "colours": [
+    "#6f7d4f",
+    "#eef1e8",
+    "#2f3620"
+   ],
+   "style": "arcs"
+  }
+ ],
+ "categories": [
+  {
+   "slug": "kitchen",
+   "name": "Kitchen"
+  },
+  {
+   "slug": "linen",
+   "name": "Linen"
+  },
+  {
+   "slug": "larder",
+   "name": "Larder"
+  },
+  {
+   "slug": "gifts",
+   "name": "Gifts"
+  }
+ ],
+ "home": {
+  "hero": {
+   "headline": "Homeware and larder, made well.",
+   "subheadline": "<p>Linen, stoneware and store-cupboard food from our shop on Harrow Lane.</p>",
+   "primaryCta": "Shop the collection",
+   "ctaUrl": "/shop",
+   "heroImage": "{{media:hero.png}}",
+   "imageAlt": "Warm brown and cream arcs, a pattern in the shop's colours"
+  },
+  "visit": {
+   "heading": "Visit us",
+   "variant": "card",
+   "address": {
+    "street": "14 Harrow Lane",
+    "city": "Harrowfield",
+    "country": "United Kingdom"
+   },
+   "phone": "+44 20 7946 0142",
+   "email": "hello@retail.demo.hatamoto.dev",
+   "hours": [
+    {
+     "day": "Tuesday to Saturday",
+     "open": "10:00",
+     "close": "18:00"
+    }
+   ],
+   "showMap": false
+  },
+  "collect": {
+   "headline": "Collect in shop",
+   "body": "<p>Collect your order here, Tuesday to Saturday. We will tell you when it is ready.</p>"
+  }
+ },
+ "products": [
+  {
+   "name": "Waffle tea towel",
+   "slug": "waffle-tea-towel",
+   "days_ago": 1,
+   "category_slug": "linen",
+   "description": "A heavy cotton waffle tea towel in three colours.",
+   "featured_image": "{{media:product-01.png}}",
+   "attributes": {
+    "price": 14,
+    "summary": "Heavy cotton waffle weave that dries a pan in one pass.",
+    "details": "<p>Woven in a small mill from long-staple cotton. 50 x 70 cm, with a loop to hang it.</p><p>Wash at 40 degrees. It softens with every wash.</p>",
+    "gallery": [
+     "{{media:product-01.png}}",
+     "{{media:product-01-sage.png}}",
+     "{{media:product-01-rust.png}}"
+    ],
+    "sku": "HLG-001",
+    "option_label": "Colour",
+    "variants": [
+     {
+      "key": "oat",
+      "label": "Oat",
+      "sku": "HLG-001-oat",
+      "price": 14,
+      "image": "{{media:product-01.png}}"
+     },
+     {
+      "key": "sage",
+      "label": "Sage",
+      "sku": "HLG-001-sage",
+      "price": 14,
+      "image": "{{media:product-01-sage.png}}"
+     },
+     {
+      "key": "rust",
+      "label": "Rust",
+      "sku": "HLG-001-rust",
+      "price": 14,
+      "image": "{{media:product-01-rust.png}}"
+     }
+    ]
+   },
+   "stock": {
+    "oat": 24,
+    "sage": 3,
+    "rust": 18
+   }
+  },
+  {
+   "name": "Stoneware mug",
+   "slug": "stoneware-mug",
+   "days_ago": 2,
+   "category_slug": "kitchen",
+   "description": "A hand-glazed stoneware mug in three glazes.",
+   "featured_image": "{{media:product-02.png}}",
+   "attributes": {
+    "price": 18,
+    "summary": "A broad mug that holds a generous pot of tea.",
+    "details": "<p>Thrown and glazed by hand, so no two are quite alike. Holds about 350 ml.</p><p>Dishwasher and microwave safe.</p>",
+    "gallery": [
+     "{{media:product-02.png}}",
+     "{{media:product-02-moss.png}}"
+    ],
+    "sku": "HLG-002",
+    "option_label": "Glaze",
+    "variants": [
+     {
+      "key": "oat",
+      "label": "Oat",
+      "sku": "HLG-002-oat",
+      "price": 18,
+      "image": "{{media:product-02.png}}"
+     },
+     {
+      "key": "moss",
+      "label": "Moss",
+      "sku": "HLG-002-moss",
+      "price": 18,
+      "image": "{{media:product-02-moss.png}}"
+     },
+     {
+      "key": "slate",
+      "label": "Slate",
+      "sku": "HLG-002-slate",
+      "price": 18
+     }
+    ]
+   },
+   "stock": {
+    "oat": 12,
+    "moss": 2,
+    "slate": 0
+   }
+  },
+  {
+   "name": "Wildflower honey",
+   "slug": "wildflower-honey",
+   "days_ago": 3,
+   "category_slug": "larder",
+   "description": "A jar of local wildflower honey.",
+   "featured_image": "{{media:product-03.png}}",
+   "attributes": {
+    "price": 9.5,
+    "summary": "Soft-set honey from hives on the edge of town.",
+    "details": "<p>A small harvest each year, so we limit it to two jars per order.</p><p>340 g jar. Keep it out of direct sunlight.</p>",
+    "gallery": [
+     "{{media:product-03.png}}"
+    ],
+    "sku": "HLG-003",
+    "max_per_order": 2
+   },
+   "stock": {
+    "": 30
+   }
+  },
+  {
+   "name": "Ceramic bud vase",
+   "slug": "ceramic-bud-vase",
+   "days_ago": 4,
+   "category_slug": "gifts",
+   "description": "A small ceramic vase for a few stems.",
+   "featured_image": "{{media:product-04.png}}",
+   "attributes": {
+    "price": 22,
+    "summary": "A small vase with a narrow neck for one or two stems.",
+    "details": "<p>Glazed inside and out, so it holds water. 12 cm tall.</p>",
+    "gallery": [
+     "{{media:product-04.png}}"
+    ],
+    "sku": "HLG-004"
+   },
+   "stock": {
+    "": 9
+   }
+  },
+  {
+   "name": "Oak chopping board",
+   "slug": "oak-chopping-board",
+   "days_ago": 5,
+   "category_slug": "kitchen",
+   "description": "A solid oak chopping board in two sizes.",
+   "featured_image": "{{media:product-05.png}}",
+   "attributes": {
+    "price": 28,
+    "summary": "Solid oak, oiled by hand and cut with a groove for juices.",
+    "details": "<p>Made from a single piece of oak. Wipe clean and oil now and then.</p><p>Small is 30 x 20 cm, large is 45 x 30 cm.</p>",
+    "gallery": [
+     "{{media:product-05.png}}"
+    ],
+    "sku": "HLG-005",
+    "option_label": "Size",
+    "variants": [
+     {
+      "key": "small",
+      "label": "Small",
+      "sku": "HLG-005-small",
+      "price": 28
+     },
+     {
+      "key": "large",
+      "label": "Large",
+      "sku": "HLG-005-large",
+      "price": 42
+     }
+    ]
+   },
+   "stock": {
+    "small": 8,
+    "large": 3
+   }
+  },
+  {
+   "name": "Linen apron",
+   "slug": "linen-apron",
+   "days_ago": 6,
+   "category_slug": "linen",
+   "description": "A washed linen apron in two lengths.",
+   "featured_image": "{{media:product-06.png}}",
+   "attributes": {
+    "price": 38,
+    "summary": "Washed linen with deep pockets and an adjustable neck strap.",
+    "details": "<p>Cut generously and stitched flat, so it is comfortable all day.</p><p>Wash at 40 degrees.</p>",
+    "gallery": [
+     "{{media:product-06.png}}"
+    ],
+    "sku": "HLG-006",
+    "option_label": "Length",
+    "variants": [
+     {
+      "key": "regular",
+      "label": "Regular",
+      "sku": "HLG-006-regular",
+      "price": 38
+     },
+     {
+      "key": "long",
+      "label": "Long",
+      "sku": "HLG-006-long",
+      "price": 42
+     }
+    ]
+   },
+   "stock": {
+    "regular": 14,
+    "long": 10
+   }
+  },
+  {
+   "name": "Loose-leaf breakfast tea",
+   "slug": "loose-leaf-breakfast-tea",
+   "days_ago": 7,
+   "category_slug": "larder",
+   "description": "A malty loose-leaf breakfast tea.",
+   "featured_image": "{{media:product-07.png}}",
+   "attributes": {
+    "price": 8,
+    "summary": "A malty black tea blended for milk.",
+    "details": "<p>Packed by hand in a paper-lined tin.</p><p>One heaped teaspoon per cup, three to four minutes.</p>",
+    "gallery": [
+     "{{media:product-07.png}}"
+    ],
+    "sku": "HLG-007",
+    "option_label": "Size",
+    "variants": [
+     {
+      "key": "125g",
+      "label": "125 g",
+      "sku": "HLG-007-125g",
+      "price": 8
+     },
+     {
+      "key": "250g",
+      "label": "250 g",
+      "sku": "HLG-007-250g",
+      "price": 14
+     }
+    ]
+   },
+   "stock": {
+    "125g": 40,
+    "250g": 22
+   }
+  },
+  {
+   "name": "Beeswax taper candles, pair",
+   "slug": "beeswax-taper-candles",
+   "days_ago": 8,
+   "category_slug": "gifts",
+   "description": "A pair of beeswax taper candles.",
+   "featured_image": "{{media:product-08.png}}",
+   "attributes": {
+    "price": 12,
+    "summary": "Slow-burning candles with a faint smell of honey.",
+    "details": "<p>Hand-dipped, 25 cm tall, about eight hours each.</p>",
+    "gallery": [
+     "{{media:product-08.png}}"
+    ],
+    "sku": "HLG-008",
+    "option_label": "Colour",
+    "variants": [
+     {
+      "key": "natural",
+      "label": "Natural",
+      "sku": "HLG-008-natural",
+      "price": 12
+     },
+     {
+      "key": "ochre",
+      "label": "Ochre",
+      "sku": "HLG-008-ochre",
+      "price": 12
+     }
+    ]
+   },
+   "stock": {
+    "natural": 16,
+    "ochre": 2
+   }
+  },
+  {
+   "name": "Enamel colander",
+   "slug": "enamel-colander",
+   "days_ago": 9,
+   "category_slug": "kitchen",
+   "description": "A white enamel colander with a blue rim.",
+   "featured_image": "{{media:product-09.png}}",
+   "attributes": {
+    "price": 32,
+    "summary": "A steel colander with a chip-resistant enamel coat.",
+    "details": "<p>26 cm across, with two handles that stay cool.</p>",
+    "gallery": [
+     "{{media:product-09.png}}"
+    ],
+    "sku": "HLG-009",
+    "compare_at_price": 40
+   },
+   "stock": {
+    "": 7
+   }
+  },
+  {
+   "name": "Linen napkins, set of four",
+   "slug": "linen-napkins",
+   "days_ago": 10,
+   "category_slug": "linen",
+   "description": "Four washed linen napkins.",
+   "featured_image": "{{media:product-10.png}}",
+   "attributes": {
+    "price": 24,
+    "summary": "Soft washed linen that gets better with use.",
+    "details": "<p>Four napkins, 42 cm square, with a narrow hem.</p><p>Wash at 40 degrees.</p>",
+    "gallery": [
+     "{{media:product-10.png}}"
+    ],
+    "sku": "HLG-010",
+    "compare_at_price": 30
+   },
+   "stock": {
+    "": 20
+   }
+  },
+  {
+   "name": "Hedgerow sloe gin",
+   "slug": "hedgerow-sloe-gin",
+   "days_ago": 11,
+   "category_slug": "larder",
+   "description": "A bottle of sloe gin, steeped in autumn.",
+   "featured_image": "{{media:product-11.png}}",
+   "attributes": {
+    "price": 34,
+    "summary": "Sloes picked after the first frost and steeped for a year.",
+    "details": "<p>A 50 cl bottle at 26% alcohol. Best served in small glasses.</p><p>You must be over 18 to buy this.</p>",
+    "gallery": [
+     "{{media:product-11.png}}"
+    ],
+    "sku": "HLG-011",
+    "confirm_text": "I am over 18."
+   },
+   "stock": {
+    "": 12
+   }
+  },
+  {
+   "name": "Seaweed bath soak",
+   "slug": "seaweed-bath-soak",
+   "days_ago": 12,
+   "category_slug": "gifts",
+   "description": "A sealed jar of seaweed bath soak.",
+   "featured_image": "{{media:product-12.png}}",
+   "attributes": {
+    "price": 16,
+    "summary": "Dried seaweed and salt for a long, warm bath.",
+    "details": "<p>A sealed 300 g jar. Because it is sealed for hygiene, it cannot be returned once opened.</p>",
+    "gallery": [
+     "{{media:product-12.png}}"
+    ],
+    "sku": "HLG-012",
+    "no_withdrawal": true
+   },
+   "stock": {
+    "": 15
+   }
+  },
+  {
+   "name": "Cast iron casserole",
+   "slug": "cast-iron-casserole",
+   "days_ago": 13,
+   "category_slug": "kitchen",
+   "description": "A 24 cm cast iron casserole with a lid.",
+   "featured_image": "{{media:product-13.png}}",
+   "attributes": {
+    "price": 145,
+    "summary": "An enamelled casserole that goes from hob to oven to table.",
+    "details": "<p>Holds 3.8 litres. It is too heavy to post, so collect it from 14 Harrow Lane.</p>",
+    "gallery": [
+     "{{media:product-13.png}}"
+    ],
+    "sku": "HLG-013",
+    "pickup_only": true,
+    "weight_g": 5200
+   },
+   "stock": {
+    "": 4
+   }
+  },
+  {
+   "name": "Cotton table runner",
+   "slug": "cotton-table-runner",
+   "days_ago": 14,
+   "category_slug": "linen",
+   "description": "A woven cotton table runner.",
+   "featured_image": "{{media:product-14.png}}",
+   "attributes": {
+    "price": 36,
+    "summary": "A woven runner in undyed cotton with a fringed end.",
+    "details": "<p>Long enough for a six-seat table.</p>",
+    "gallery": [
+     "{{media:product-14.png}}"
+    ],
+    "sku": "HLG-014",
+    "specs": [
+     {
+      "label": "Size",
+      "value": "40 x 180 cm"
+     },
+     {
+      "label": "Care",
+      "value": "Wash at 30 degrees"
+     }
+    ]
+   },
+   "stock": {
+    "": 3
+   }
+  },
+  {
+   "name": "Smoked sea salt",
+   "slug": "smoked-sea-salt",
+   "days_ago": 15,
+   "category_slug": "larder",
+   "description": "A tin of smoked sea salt flakes.",
+   "featured_image": "{{media:product-15.png}}",
+   "attributes": {
+    "price": 6.5,
+    "summary": "Flaky salt smoked over oak chips.",
+    "details": "<p>A 100 g tin. Finish a dish with a pinch.</p>",
+    "gallery": [
+     "{{media:product-15.png}}"
+    ],
+    "sku": "HLG-015"
+   },
+   "stock": {
+    "": 35
+   }
+  },
+  {
+   "name": "Larder gift box",
+   "slug": "larder-gift-box",
+   "days_ago": 16,
+   "category_slug": "gifts",
+   "description": "A box of larder favourites, packed to give.",
+   "featured_image": "{{media:product-16.png}}",
+   "attributes": {
+    "price": 55,
+    "summary": "Honey, tea, salt and a jar of chutney in one box.",
+    "details": "<p>Packed by hand in a card box with paper shred, ready to give.</p>",
+    "gallery": [
+     "{{media:product-16.png}}"
+    ],
+    "sku": "HLG-016",
+    "brand": "Harrow Lane",
+    "specs": [
+     {
+      "label": "Contains",
+      "value": "Honey, breakfast tea, smoked sea salt, plum chutney"
+     },
+     {
+      "label": "Weight",
+      "value": "About 900 g"
+     },
+     {
+      "label": "Packaging",
+      "value": "Recyclable card box and paper shred"
+     }
+    ]
+   },
+   "stock": {
+    "": 6
+   }
+  }
+ ],
+ "pages": [
+  {
+   "slug": "delivery-and-returns",
+   "name": "Delivery and returns",
+   "description": "Delivery, collection and returns.",
+   "sections": [
+    {
+     "id": "delivery",
+     "type": "content",
+     "content": {
+      "headline": "Delivery and returns",
+      "body": "<p>We post within the United Kingdom and to Europe, usually within two working days of your order.</p><p>You can also collect your order from the shop at 14 Harrow Lane, Tuesday to Saturday, 10:00 to 18:00.</p><p>If you change your mind, tell us within 30 days of receiving your order and send the goods back unused. Sealed goods that have been opened and goods we made to order cannot be returned. Heavy items marked collection only are not posted.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "visit",
+   "name": "Visit us",
+   "description": "Find the shop and its opening hours.",
+   "sections": [
+    {
+     "id": "visit",
+     "type": "contact_info",
+     "content": {
+      "heading": "Visit us",
+      "variant": "card",
+      "address": {
+       "street": "14 Harrow Lane",
+       "city": "Harrowfield",
+       "country": "United Kingdom"
+      },
+      "phone": "+44 20 7946 0142",
+      "email": "hello@retail.demo.hatamoto.dev",
+      "hours": [
+       {
+        "day": "Tuesday to Saturday",
+        "open": "10:00",
+        "close": "18:00"
+       }
+      ],
+      "showMap": false
+     }
+    },
+    {
+     "id": "shop-photo",
+     "type": "content",
+     "content": {
+      "headline": "Collect your order here",
+      "body": "<p><img src=\"{{media:visit.png}}\" alt=\"A grid of warm and sage tiles, a pattern in the shop's colours\"></p><p>Collect your order here, or come in and look around. Parking is on Harrow Lane.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "about",
+   "name": "About",
+   "description": "About the shop.",
+   "sections": [
+    {
+     "id": "about",
+     "type": "content",
+     "content": {
+      "headline": "About Harrow Lane Goods",
+      "body": "<p>We opened the shop to sell the things we use at home: linen that lasts, stoneware that is made by hand and food from people we know.</p><p>We keep the range small and look after what we sell.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "contact",
+   "name": "Contact",
+   "description": "How to reach the shop.",
+   "sections": [
+    {
+     "id": "contact",
+     "type": "contact_info",
+     "content": {
+      "heading": "Contact us",
+      "variant": "card",
+      "address": {
+       "street": "14 Harrow Lane",
+       "city": "Harrowfield",
+       "country": "United Kingdom"
+      },
+      "phone": "+44 20 7946 0142",
+      "email": "hello@retail.demo.hatamoto.dev",
+      "hours": [
+       {
+        "day": "Tuesday to Saturday",
+        "open": "10:00",
+        "close": "18:00"
+       }
+      ],
+      "showMap": false
+     }
+    }
+   ]
+  },
+  {
+   "slug": "trade",
+   "name": "Trade",
+   "description": "Wholesale enquiries.",
+   "sections": [
+    {
+     "id": "trade",
+     "type": "content",
+     "content": {
+      "headline": "Trade",
+      "body": "<p>We supply a small number of shops and cafes. For wholesale enquiries, write to <a href=\"mailto:hello@retail.demo.hatamoto.dev\">hello@retail.demo.hatamoto.dev</a> with a few words about your business.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "faq",
+   "name": "FAQ",
+   "description": "Answers to common questions.",
+   "sections": [
+    {
+     "id": "faq",
+     "type": "faq",
+     "content": {
+      "heading": "Questions we hear often",
+      "variant": "accordion",
+      "faqs": [
+       {
+        "question": "Do you deliver?",
+        "answer": "<p>Yes, within the United Kingdom and to Europe. Orders usually leave us within two working days.</p>"
+       },
+       {
+        "question": "Can I collect my order?",
+        "answer": "<p>Yes. Collect from 14 Harrow Lane, Tuesday to Saturday, 10:00 to 18:00.</p>"
+       },
+       {
+        "question": "Why can I only collect some items?",
+        "answer": "<p>Heavy items such as the cast iron casserole are too heavy to post.</p>"
+       },
+       {
+        "question": "How do returns work?",
+        "answer": "<p>Tell us within 30 days and send the goods back unused. Opened sealed goods cannot be returned.</p>"
+       },
+       {
+        "question": "Do you sell wholesale?",
+        "answer": "<p>Yes, to a small number of shops. See the trade page.</p>"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "terms-of-sale",
+   "name": "Terms of sale",
+   "description": "",
+   "sections": [
+    {
+     "id": "terms",
+     "type": "content",
+     "content": {
+      "headline": "Terms of sale",
+      "body": "<p>This page is a template, not legal advice.</p><p>These terms apply to orders placed with Harrow Lane Goods. Prices are in pounds sterling and include VAT where it applies. A contract is made when we confirm your order by email.</p><p>We post within the United Kingdom and to Europe, or you can collect your order from the shop.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "privacy",
+   "name": "Privacy",
+   "description": "",
+   "sections": [
+    {
+     "id": "privacy",
+     "type": "content",
+     "content": {
+      "headline": "Privacy",
+      "body": "<p>This page is a template, not legal advice.</p><p>We use your name, address and email only to take and deliver your order and to answer your questions. We do not sell your details. Write to hello@retail.demo.hatamoto.dev to see or delete what we hold.</p>"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "withdrawal",
+   "name": "Withdrawal",
+   "description": "",
+   "sections": [
+    {
+     "id": "withdrawal",
+     "type": "content",
+     "content": {
+      "headline": "Withdrawal",
+      "body": "<p>This page is a template, not legal advice.</p><p>You may cancel an order within 14 days of receiving the goods, without giving a reason. Tell us by email, then send the goods back unused.</p><p>The right does not cover sealed goods that were opened after delivery, or goods made to your order.</p>"
+     }
+    }
+   ]
+  }
+ ],
+ "shop": {
+  "country": "GB",
+  "currency": "GBP",
+  "order_prefix": "HLG",
+  "terms_path": "/terms-of-sale",
+  "return_days": 30,
+  "return_address": "Harrow Lane Goods, 14 Harrow Lane, Harrowfield, United Kingdom",
+  "low_stock_threshold": 3
+ },
+ "zones": [
+  {
+   "name": "United Kingdom",
+   "countries": [
+    "GB"
+   ],
+   "position": 1,
+   "active": true,
+   "regions": [],
+   "rates": [
+    {
+     "key": "tracked48",
+     "name": "Royal Mail Tracked 48",
+     "amount": 395,
+     "free_over": 5000,
+     "days_min": 2,
+     "days_max": 3
+    }
+   ]
+  },
+  {
+   "name": "Europe",
+   "countries": [
+    "AT",
+    "BE",
+    "BG",
+    "HR",
+    "CY",
+    "CZ",
+    "DK",
+    "EE",
+    "FI",
+    "FR",
+    "DE",
+    "GR",
+    "HU",
+    "IE",
+    "IT",
+    "LV",
+    "LT",
+    "LU",
+    "MT",
+    "NL",
+    "PL",
+    "PT",
+    "RO",
+    "SK",
+    "SI",
+    "ES",
+    "SE",
+    "NO",
+    "CH",
+    "IS"
+   ],
+   "position": 2,
+   "active": true,
+   "regions": [],
+   "rates": [
+    {
+     "key": "europe",
+     "name": "Tracked to Europe",
+     "amount": 1200,
+     "free_over": 0,
+     "days_min": 4,
+     "days_max": 8
+    }
+   ]
+  }
+ ],
+ "pickups": [
+  {
+   "name": "Harrow Lane Goods",
+   "address": "14 Harrow Lane, Harrowfield, United Kingdom",
+   "hours": "Tuesday to Saturday, 10:00 to 18:00",
+   "instructions": "Come to the shop counter with your order number.",
+   "ready_text": "Ready within two working days",
+   "active": true
+  }
+ ]
+}
