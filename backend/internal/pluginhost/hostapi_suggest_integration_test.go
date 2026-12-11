@@ -21,7 +21,7 @@ func (r *csRig) publishOwnerEntry(name string) string {
 		r.t.Fatal(err)
 	}
 	if err := r.eng.Stage(ctx, cs, changeset.Item{Kind: changeset.KindEntity, Op: changeset.OpUpsert,
-		Payload: jsontext.Value(`{"schema":"` + r.schema + `","name":"` + name + `","slug":"` + r.key(name) + `","attributes":{"content":"old","other":"o"}}`)}); err != nil {
+		Payload: jsontext.Value(`{"schema":"` + r.schema + `","name":"` + name + `","slug":"` + r.key(name) + `","status":"published","attributes":{"content":"old","other":"o"}}`)}); err != nil {
 		r.t.Fatal(err)
 	}
 	if _, err := r.eng.Publish(ctx, cs); err != nil {
@@ -86,8 +86,18 @@ func TestSuggestFns(t *testing.T) {
 	if _, he := r.call(sdk.FnChangesetEntitySuggest, sdk.EntitySuggest{EntityID: "7f0c5a0e-5c1e-4c55-9a43-2d3f1a0b9c11", Fields: fields("content")}); he == nil || he.Code != sdk.ErrNotFound {
 		t.Fatalf("missing entry: %v", he)
 	}
+	// A run reads only published entries: a draft is not found.
+	if _, err := r.runs.DB.Pool().Exec(context.Background(), `UPDATE hatamoto_entities SET status = 'draft' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, he := r.call(sdk.FnChangesetEntitySuggest, sdk.EntitySuggest{EntityID: id, Fields: fields("content")}); he == nil || he.Code != sdk.ErrNotFound {
+		t.Fatalf("draft entry: %v", he)
+	}
+	if _, err := r.runs.DB.Pool().Exec(context.Background(), `UPDATE hatamoto_entities SET status = 'published' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
 	// The plugin's own entry goes through changeset.entity.upsert.
-	r.mustCall(sdk.FnChangesetEntityUpsert, sdk.EntityUpsert{SourceKey: r.key("mine"), Schema: r.schema, Slug: r.key("mine"), Name: "Mine"})
+	r.mustCall(sdk.FnChangesetEntityUpsert, sdk.EntityUpsert{SourceKey: r.key("mine"), Schema: r.schema, Slug: r.key("mine"), Name: "Mine", Status: "published"})
 	r.publish()
 	var own string
 	if err := r.runs.DB.Pool().QueryRow(context.Background(), `SELECT id::text FROM hatamoto_entities WHERE slug = $1`, r.key("mine")).Scan(&own); err != nil {

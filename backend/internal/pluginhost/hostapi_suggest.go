@@ -57,6 +57,10 @@ func fnChangesetEntitySuggest(ctx context.Context, a *API, e *callEnv, raw jsont
 	if err != nil {
 		return nil, err
 	}
+	// A run reads only published entries: a draft is as good as missing.
+	if runSeesOnlyPublished(ctx, ent.Status) {
+		return nil, herr(sdk.ErrNotFound, "entity not found")
+	}
 	sc, err := a.svc.Entities.GetSchema(ctx, ent.SchemaID)
 	if err != nil {
 		return nil, err
