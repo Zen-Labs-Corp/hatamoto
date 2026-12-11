@@ -20,7 +20,7 @@ func TestGateMoney_MajorString(t *testing.T) {
 			t.Errorf("majorString(%d,%s)=%q want %q", c.minor, c.cur, got, c.want)
 		}
 	}
-	for cur, want := range map[string]int{"JPY": 0, "KWD": 3, "EUR": 2, "usd": 2} {
+	for cur, want := range map[string]int{"JPY": 0, "KWD": 3, "EUR": 2, "usd": 2, "CLF": 4, "UYW": 4} {
 		if got := minorDigits(cur); got != want {
 			t.Errorf("minorDigits(%s)=%d want %d", cur, got, want)
 		}
@@ -34,6 +34,17 @@ func gatePaid(monthly, yearly *int64) sdk.AccessGateValue {
 func planOf(t *testing.T, g sdk.AccessGateValue) map[string]any {
 	t.Helper()
 	return gateContent(g)["plans"].([]any)[0].(map[string]any)
+}
+
+func TestGateMoney_MonthsFreeNeverZero(t *testing.T) {
+	i := func(v int64) *int64 { return &v }
+	// 12*900-10000 = 800, less than one month: the key must be absent, not 0.
+	if p := planOf(t, gatePaid(i(900), i(10000))); p["yearly_months_free"] != nil {
+		t.Errorf("got %v", p["yearly_months_free"])
+	}
+	if got := majorString(12345, "CLF"); got != "1.2345" {
+		t.Errorf("CLF = %q", got)
+	}
 }
 
 func TestGateMoney_YearlyDerived(t *testing.T) {

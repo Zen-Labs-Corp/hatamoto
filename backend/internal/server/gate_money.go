@@ -63,8 +63,10 @@ func gatePlan(p sdk.GatePlan) map[string]any {
 		m["yearly"] = y
 		m["yearly_major"] = majorString(y, p.Currency)
 		m["yearly_per_month_major"] = majorString(y/12, p.Currency)
-		if p.Monthly != nil && *p.Monthly > 0 && y < 12*(*p.Monthly) {
-			m["yearly_months_free"] = int((12**p.Monthly - y) / *p.Monthly)
+		if p.Monthly != nil && *p.Monthly > 0 {
+			if free := (12**p.Monthly - y) / *p.Monthly; free >= 1 {
+				m["yearly_months_free"] = int(free)
+			}
 		}
 	}
 	return m
@@ -75,6 +77,8 @@ func minorDigits(cur string) int {
 	switch strings.ToUpper(cur) {
 	case "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF":
 		return 0
+	case "CLF", "UYW":
+		return 4
 	case "BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND":
 		return 3
 	}
