@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -526,6 +527,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		// A WXR export has no language list; the site language is the default.
 		d.Detect.DefaultLang = strings.ToLower(strings.SplitN(d.Site.Language, "-", 2)[0])
 	}
+	dropUnroutedTypes(d)
 	detectFromMeta(d)
 	for _, it := range d.Items {
 		if it.Status == wpPublish && it.Link != "" {
@@ -541,6 +543,70 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 		}
 	}
+}
+
+// dropUnroutedTypes leaves out the custom post types WordPress gives no URL of
+// their own. A WXR file does not say whether a type is public, but it carries
+// each item's permalink: on a site with pretty permalinks, a type that is not
+// publicly routed links its items as ?post_type=popup&p=12 or ?uncodeblock=footer
+// (popups, builder templates, theme parts). Imported, they became public pages
+// and sitemap entries the old site never had. A type is kept when one of its
+// published items has a path of its own, and every type is kept on a site with
+// plain permalinks, where pages and posts link with a query too.
+func dropUnroutedTypes(d *Dump) {
+	pretty := false
+	for _, it := range d.Items {
+		if (it.Type == "page" || it.Type == "post") && it.Status == wpPublish && routedLink(it.Link) {
+			pretty = true
+			break
+		}
+	}
+	if !pretty {
+		return
+	}
+	count, routed, example := map[string]int{}, map[string]bool{}, map[string]string{}
+	for _, it := range d.Items {
+		if it.Type == "post" || it.Type == "page" || it.Status != wpPublish {
+			continue
+		}
+		count[it.Type]++
+		if routedLink(it.Link) {
+			routed[it.Type] = true
+		} else if example[it.Type] == "" {
+			example[it.Type] = it.Link
+		}
+	}
+	drop := map[string]bool{}
+	for _, t := range sortedKeys(count) {
+		if !routed[t] {
+			drop[t] = true
+			d.Warnings = append(d.Warnings, fmt.Sprintf("%d %s items not imported: WordPress gives the type no URL of its own (%s)", count[t], t, example[t]))
+		}
+	}
+	if len(drop) == 0 {
+		return
+	}
+	items := d.Items[:0]
+	for _, it := range d.Items {
+		if !drop[it.Type] {
+			items = append(items, it)
+		}
+	}
+	d.Items = items
+	types := d.Detect.CustomTypes[:0]
+	for _, ct := range d.Detect.CustomTypes {
+		if !drop[ct.Slug] {
+			types = append(types, ct)
+		}
+	}
+	d.Detect.CustomTypes = types
+}
+
+// routedLink reports whether a permalink is a path of its own (not the home
+// page, no query string).
+func routedLink(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && u.Host != "" && u.RawQuery == "" && strings.Trim(u.Path, "/") != ""
 }
 
 func hasCustomType(list []CustomType, slug string) bool {

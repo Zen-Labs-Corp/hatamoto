@@ -111,7 +111,7 @@ counts the comments found and the pingbacks and trackbacks that will be skipped.
 | The posts page (Blog) | the post archive path and title, not a page |
 | Front page | the homepage |
 | Posts | `post` entities; categories as hierarchical terms, tags as terms and in `attributes.tags` |
-| Custom post types | a schema per type (created when missing) with the type's URL structure and archive |
+| Custom post types | a schema per type (created when missing) with the type's URL structure and archive. From a WXR file, on a site with pretty permalinks, a type whose published items have no URL of their own (they link as `?post_type=popup&p=12` or `?uncodeblock=footer`: popups, builder templates, theme parts) is not imported, and the report says so |
 | Authors | **people** (`person` entities): name, bio and, for an avatar on the site itself, the photo, with the WordPress slug. They are **not public** (no page, sitemap entry or linked byline) until the owner switches Public profile on; posts credit them through the byline. An existing person with that slug is used as it is, never overwritten |
 | Media library | media, downloaded through the SSRF guard (size cap = the media limit), deduplicated by content hash; every size (`-300x200`, `-scaled`) maps to the one original |
 | Body | `attributes.content`, sanitised by the rich-text policy |
