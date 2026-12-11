@@ -91,6 +91,9 @@ func TestStandingTab(t *testing.T) {
 			t.Errorf("tab lacks %q", want)
 		}
 	}
+	if strings.Contains(body, "Reads its own saved data") {
+		t.Error("a rule without read_store lists the read line")
+	}
 	if strings.Contains(body, `name="fields"`) || strings.Contains(body, `name="max_per_hour"`) {
 		t.Error("the form must carry no rule values")
 	}
@@ -121,6 +124,7 @@ func TestStandingTabWithCreate(t *testing.T) {
 	rule := standingRule
 	rule.CreateSchemas, rule.CreateMaxPerHour = []string{"events", "products"}, 20
 	rule.LinkFieldLabels = []string{"Ticket link", "Online link"}
+	rule.ReadStore = true
 	fs := &fakeStanding{rule: rule, digest: []StandingDigestRow{
 		{Plugin: "shop-sync", Changes: 3, Created: 2, Hosts: map[string]int{"tickets.example": 2, "meet.example": 1}},
 		{Plugin: "shop-sync", Changes: 1},
@@ -134,13 +138,14 @@ func TestStandingTabWithCreate(t *testing.T) {
 	create := "May publish new events and products entries on its own, up to 20 an hour"
 	never := "Never deletes, redirects, menus, media, other sources\u2019 content or other content types"
 	links := "New entries may carry web links in: Ticket link, Online link"
-	for _, want := range []string{create, links, never, "New entries published automatically", "Linked hosts", "tickets.example 2, meet.example 1"} {
+	readStore := "Reads its own saved data while it runs"
+	for _, want := range []string{create, links, readStore, never, "New entries published automatically", "Linked hosts", "tickets.example 2, meet.example 1"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("tab lacks %q", want)
 		}
 	}
-	if !(strings.Index(body, create) < strings.Index(body, links) && strings.Index(body, links) < strings.Index(body, never)) {
-		t.Error("the lines are not in the order create, links, never")
+	if !(strings.Index(body, create) < strings.Index(body, links) && strings.Index(body, links) < strings.Index(body, readStore) && strings.Index(body, readStore) < strings.Index(body, never)) {
+		t.Error("the lines are not in the order create, links, read store, never")
 	}
 	if strings.Contains(body, "Never text, links") {
 		t.Error("the short Never line stays for rules without create")
@@ -176,6 +181,22 @@ func TestStandingTabLinkLineFollowsApproval(t *testing.T) {
 	fs.active.LinkFieldLabels = []string{"Ticket link"}
 	if body := g.do("GET", standingPath, "owner-token", nil, nil).Body.String(); !strings.Contains(body, "New entries may carry web links in: Ticket link") {
 		t.Error("the stored approval carries link fields, yet the tab lacks them")
+	}
+}
+
+func TestStandingTabReadStoreFollowsApproval(t *testing.T) {
+	t.Parallel()
+
+	rule := standingRule
+	rule.ReadStore = true
+	fs := &fakeStanding{rule: rule, active: &StandingApproval{By: "owner@example.com", At: time.Now()}}
+	g := newStandingRig(t, fs)
+	if body := g.do("GET", standingPath, "owner-token", nil, nil).Body.String(); strings.Contains(body, "Reads its own saved data while it runs") {
+		t.Error("the stored approval carries no read_store, yet the tab lists it")
+	}
+	fs.active.ReadStore = true
+	if body := g.do("GET", standingPath, "owner-token", nil, nil).Body.String(); !strings.Contains(body, "Reads its own saved data while it runs") {
+		t.Error("the stored approval carries read_store, yet the tab lacks it")
 	}
 }
 
