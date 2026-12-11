@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -156,5 +157,18 @@ func TestSiteInfoJSONKeysPinned(t *testing.T) {
 	want := []string{"language", "locales", "tagline", "time_zone", "title", "url_patterns"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("SiteInfo keys %v, want %v: a new field needs a contract line", got, want)
+	}
+}
+
+func TestSiteInfoArgsShapeChecked(t *testing.T) {
+	a := runAPI(t, Services{Site: &countSite{title: "T"}})
+	deep := strings.Repeat(`{"a":`, 40) + "1" + strings.Repeat("}", 40)
+	in, _ := jsonx.MarshalPinned(sdk.CallRequest{Fn: sdk.FnSiteInfo, Args: jsontext.Value(deep)})
+	var resp sdk.CallResponse
+	if err := jsonx.UnmarshalPinned(a.Call(context.Background(), "p", in), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if resp.Error == nil || resp.Error.Code != sdk.ErrInvalidArgument {
+		t.Fatalf("deeply nested args: %+v, want invalid_argument", resp)
 	}
 }

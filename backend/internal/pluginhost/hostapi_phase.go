@@ -126,6 +126,11 @@ var runOnly = map[string]bool{
 	sdk.FnChangesetEntitySuggest: true, sdk.FnChangesetEntitySuggestions: true,
 }
 
+// shapeChecked are the functions outside runOnly that keep the run functions'
+// argument bounds: site.info had them in 0.17 and still rejects hostile
+// arguments from any hook.
+var shapeChecked = map[string]bool{sdk.FnSiteInfo: true}
+
 // removedFns are the direct write functions SDK 0.17 removed, with the
 // changeset function that replaces each. Calling one is `unavailable`, not
 // `unknown_function`, so a plugin built for an older SDK sees why. SDK 0.27
