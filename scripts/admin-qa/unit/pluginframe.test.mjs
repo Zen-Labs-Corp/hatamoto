@@ -29,7 +29,7 @@ test("no code path opens a new window", () => {
 
 // Runs pluginframe.js against a fake page. The frame's content box is `style.height`
 // minus a 2px border, as in a border-box iframe; reports come through window "message".
-function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, status = 200, json = true, disp = "" } = {}) {
+function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, status = 200, json = true, disp = "", steps } = {}) {
   const frame = {
     style: {},
     contentWindow: {},
@@ -64,7 +64,7 @@ function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, stat
   let timerId = 0;
   const g = {
     navigator: { userActivation: { isActive: active } },
-    fetch: async (_url, init) => { seen.fetches++; seen.posted.push(JSON.parse(init.body)); return { ok: status >= 200 && status < 300, status, headers: { get: () => disp }, blob: async () => ({ size: 1 }), json: async () => { if (!json) throw new SyntaxError("not json"); return reply; } }; },
+    fetch: async (_url, init) => { const step = steps?.(seen.fetches) || {}; seen.fetches++; seen.posted.push(JSON.parse(init.body)); if (step.wait) await step.wait; const status_ = step.status ?? status; return { ok: status_ >= 200 && status_ < 300, status: status_, headers: { get: () => disp }, blob: async () => ({ size: 1 }), json: async () => { if (!json) throw new SyntaxError("not json"); return reply; } }; },
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
     URL: { createObjectURL: () => "blob:x", revokeObjectURL: (u) => seen.revoked.push(u) },
     performance: { now: () => clock.t },
@@ -373,4 +373,21 @@ test("download: a failed call gives the slot back, a bad path never takes it", a
   await m.download({ path: "/export" });
   assert.equal(m.seen.fetches, 3);
   assert.equal(m.seen.clicks.length, 1);
+});
+
+test("download: a slow call that fails late does not give back a newer call's slot", async () => {
+  let release;
+  const wait = new Promise((r) => { release = r; });
+  const m = mountFrame({ disp: 'attachment; filename="export.csv"', steps: (n) => (n === 0 ? { wait, status: 500 } : {}) });
+  const a = m.download({ path: "/export" });
+  m.clock.t += 6000;
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.clicks.length, 1);
+  release();
+  await a;
+  m.clock.t += 1000;
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.fetches, 2);
+  assert.equal(m.seen.clicks.length, 1);
+  assert.match(lastResult(m).error, /one download per click/);
 });

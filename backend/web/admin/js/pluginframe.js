@@ -266,8 +266,8 @@ function init() {
     // and one click pays for one download: a second one inside the activation window is refused.
     if (!navigator.userActivation?.isActive) throw new Error("a download needs a click on the page first");
     if (performance.now() - lastDownload < ACTIVATION_MS) throw new Error("one download per click; try again in a moment");
-    lastDownload = performance.now();
-    // No file is saved when the call fails, so a failure gives the slot back and a retry works.
+    const mine = (lastDownload = performance.now());
+    // No file is saved when the call fails, so a failure gives its own slot back (never a newer call's) and a retry works.
     let res;
     try {
       res = await fetch(bridge, {
@@ -277,10 +277,10 @@ function init() {
         body: JSON.stringify({ op: "download", path: m.path, query: m.query || {} }),
       });
     } catch (e) {
-      lastDownload = -Infinity;
+      if (lastDownload === mine) lastDownload = -Infinity;
       throw e;
     }
-    if (!res.ok) lastDownload = -Infinity;
+    if (!res.ok && lastDownload === mine) lastDownload = -Infinity;
     if (res.ok) {
       const blob = await res.blob();
       const u = URL.createObjectURL(blob);
