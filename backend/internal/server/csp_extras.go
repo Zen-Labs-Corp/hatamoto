@@ -12,11 +12,11 @@ import (
 // cspExtras are origins a page needs beyond 'self', per directive. Captcha
 // providers and enabled tag vendors both feed it; cspWithExtras is the one
 // place that writes them into a policy.
-type cspExtras struct{ Script, Connect, Style, Font, Img, Frame []string }
+type cspExtras struct{ Script, Connect, Style, Font, Img, Frame, Form []string }
 
 // empty reports whether no directive gains an origin.
 func (e cspExtras) empty() bool {
-	return len(e.Script)+len(e.Connect)+len(e.Style)+len(e.Font)+len(e.Img)+len(e.Frame) == 0
+	return len(e.Script)+len(e.Connect)+len(e.Style)+len(e.Font)+len(e.Img)+len(e.Frame)+len(e.Form) == 0
 }
 
 // merge returns e plus o, de-duplicated, in first-seen order.
@@ -28,6 +28,7 @@ func (e cspExtras) merge(o cspExtras) cspExtras {
 		Font:    dedupe(e.Font, o.Font),
 		Img:     dedupe(e.Img, o.Img),
 		Frame:   dedupe(e.Frame, o.Frame),
+		Form:    dedupe(e.Form, o.Form),
 	}
 }
 
@@ -79,6 +80,7 @@ func cspWithExtras(base string, e cspExtras) string {
 		{"script-src", e.Script}, {"connect-src", e.Connect},
 		{"style-src", e.Style}, {"font-src", e.Font},
 		{"img-src", e.Img}, {"frame-src", e.Frame},
+		{"form-action", e.Form},
 	} {
 		base = addToDirective(base, d.name, d.origins)
 	}
@@ -106,7 +108,28 @@ func addToDirective(csp, name string, origins []string) string {
 // cspExtras gathers the origins every public and preview response adds to
 // its policy. It reads cached settings only.
 func (s *Server) cspExtras(ctx context.Context) cspExtras {
-	return captchaExtras(s.captchaProvider(ctx)).merge(s.tagsHosts(ctx))
+	return captchaExtras(s.captchaProvider(ctx)).merge(s.tagsHosts(ctx)).merge(s.redirectFormHosts())
+}
+
+// redirectFormHosts are the https origins a public page's forms may post to:
+// the redirect_hosts of the loaded plugins, sorted and without duplicates. A
+// form that posts to a plugin route which answers with a redirect to such a
+// host needs it in form-action, which browsers also apply to the redirect.
+func (s *Server) redirectFormHosts() cspExtras {
+	if s.plugins == nil {
+		return cspExtras{}
+	}
+	var form []string
+	for _, st := range s.plugins.Statuses() {
+		if !st.Loaded {
+			continue
+		}
+		for _, h := range st.Manifest.RedirectHosts {
+			form = append(form, "https://"+h)
+		}
+	}
+	slices.Sort(form)
+	return cspExtras{Form: slices.Compact(form)}
 }
 
 // extrasOf reads the extras through fn; nil fn means none.
