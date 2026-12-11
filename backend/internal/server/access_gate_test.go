@@ -14,9 +14,14 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/sdk"
 )
+
+// The checker the server is built with must give gate data, or newEntryAccess
+// silently serves the plain gate.
+var _ gateAsker = (*pluginhost.AccessChecker)(nil)
 
 // gateSentinel sits in the gated part of the body; it must reach no refused
 // response. Search coverage lives in internal/entity/access_search_integration_test.go.
