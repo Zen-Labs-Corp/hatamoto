@@ -18,6 +18,15 @@ document.getElementById("startrun").addEventListener("click", async () => {
     out.textContent = JSON.stringify({ refused: String(err.message || err) });
   }
 });
+// openAdmin({screen, id}): show the result (or the rejection) in #out.
+document.getElementById("openadmin").addEventListener("click", async () => {
+  const out = document.getElementById("out");
+  try {
+    out.textContent = JSON.stringify(await hatamoto.openAdmin({ screen: document.getElementById("oa-screen").value, id: document.getElementById("oa-id").value }));
+  } catch (err) {
+    out.textContent = JSON.stringify({ refused: String(err.message || err) });
+  }
+});
 // grow: add 120 rows so the page is taller than the viewport (the host frame should follow).
 document.getElementById("grow").addEventListener("click", () => {
   const rows = document.getElementById("rows");
