@@ -2,6 +2,7 @@ package tags
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -25,7 +26,22 @@ type VendorState struct {
 	// adds the row's hosts to the page policy and loads nothing for it; the ID
 	// is optional.
 	ViaGTM bool `json:"via_gtm,omitzero"`
+	// CustomHTML and CustomJS are switches of the Tag Manager row only. While
+	// that row is on, CustomHTML adds 'unsafe-inline' to script-src (Custom
+	// HTML tags, also on themes with strict scripts) and CustomJS adds
+	// 'unsafe-eval' (Custom JavaScript variables).
+	CustomHTML bool `json:"custom_html,omitzero"`
+	CustomJS   bool `json:"custom_js,omitzero"`
 }
+
+// MaxExtraHosts is the most extra hosts the Tracking page keeps.
+const MaxExtraHosts = 20
+
+// Script-src keywords the Tag Manager switches add.
+const (
+	KeywordUnsafeInline = "'unsafe-inline'"
+	KeywordUnsafeEval   = "'unsafe-eval'"
+)
 
 // Settings is the owner's tracking configuration.
 type Settings struct {
@@ -34,6 +50,10 @@ type Settings struct {
 	// MovedFrom lists the plugins whose settings were folded into this page.
 	MovedFrom       []string `json:"moved_from,omitempty"`
 	NoticeDismissed bool     `json:"notice_dismissed,omitzero"`
+	// ExtraHosts are bare hosts ("widget.example.com" or "*.example.com") the
+	// page policy allows for scripts and connections: the hosts of tags a Tag
+	// Manager container loads that have no row of their own.
+	ExtraHosts []string `json:"extra_hosts,omitempty"`
 }
 
 // FieldError names a field ("<vendor>" or "<vendor>.aux") and what is wrong.
@@ -84,9 +104,26 @@ func (s Settings) Normalize() Settings {
 			st.Aux = strings.TrimSpace(st.Aux)
 			if !ViaGTMAllowed(k) {
 				st.ViaGTM = false
+			} else {
+				st.CustomHTML, st.CustomJS = false, false
 			}
 		}
 		out.Vendors[k] = st
+	}
+	out.ExtraHosts = NormalizeHosts(s.ExtraHosts)
+	return out
+}
+
+// NormalizeHosts trims and lower-cases each host, drops an https:// prefix,
+// a trailing slash, blanks and repeats. Invalid hosts are kept for Validate.
+func NormalizeHosts(in []string) []string {
+	var out []string
+	for _, h := range in {
+		h = strings.ToLower(strings.TrimSpace(h))
+		h = strings.TrimSuffix(strings.TrimPrefix(h, "https://"), "/")
+		if h != "" && !slices.Contains(out, h) {
+			out = append(out, h)
+		}
 	}
 	return out
 }
@@ -118,6 +155,15 @@ func (s Settings) Validate() []FieldError {
 			} else if !v.Aux.Pattern.MatchString(st.Aux) {
 				errs = append(errs, FieldError{v.ID + ".aux", "This is not a valid " + strings.ToLower(v.Aux.Label) + "."})
 			}
+		}
+	}
+	if len(n.ExtraHosts) > MaxExtraHosts {
+		errs = append(errs, FieldError{ExtraHostsField, fmt.Sprintf("List at most %d hosts.", MaxExtraHosts)})
+	}
+	for _, h := range n.ExtraHosts {
+		if !ValidHost(h) {
+			errs = append(errs, FieldError{ExtraHostsField, fmt.Sprintf("%q is not a host. Enter one per line, like widget.example.com or *.example.com.", h)})
+			break
 		}
 	}
 	var unknown []string
@@ -163,17 +209,43 @@ func (s Settings) active() []Vendor {
 	return out
 }
 
+// ExtraHostsField is the validation field of the extra hosts list.
+const ExtraHostsField = "extra_hosts"
+
 // Hosts merges the CSP hosts of every vendor that is on, including rows
-// Through Tag Manager, de-duplicated and sorted.
+// Through Tag Manager, and the extra hosts, de-duplicated and sorted. The
+// keywords of the Tag Manager switches count only while that row is on.
 func (s Settings) Hosts() Hosts {
-	var script, connect, style, font []string
-	for _, v := range s.active() {
+	n := s.Normalize()
+	var script, connect, style, font, keywords []string
+	for _, v := range n.active() {
 		script = append(script, v.Script...)
 		connect = append(connect, v.Connect...)
 		style = append(style, v.Style...)
 		font = append(font, v.Font...)
+		if v.ID == TagManagerID {
+			keywords = n.Vendors[TagManagerID].Keywords()
+		}
 	}
-	return Hosts{Script: uniq(script), Connect: uniq(connect), Style: uniq(style), Font: uniq(font)}
+	for _, h := range n.ExtraHosts {
+		if ValidHost(h) {
+			script = append(script, "https://"+h)
+			connect = append(connect, "https://"+h)
+		}
+	}
+	return Hosts{Script: uniq(script), Connect: uniq(connect), Style: uniq(style), Font: uniq(font), ScriptKeywords: keywords}
+}
+
+// Keywords are the script-src keywords the Tag Manager switches of st add.
+func (st VendorState) Keywords() []string {
+	var out []string
+	if st.CustomHTML {
+		out = append(out, KeywordUnsafeInline)
+	}
+	if st.CustomJS {
+		out = append(out, KeywordUnsafeEval)
+	}
+	return out
 }
 
 func uniq(in []string) []string {

@@ -93,10 +93,19 @@ func addToDirective(csp, name string, origins []string) string {
 	for i, p := range parts {
 		if strings.HasPrefix(p, name+" ") {
 			// A directive that already allows "https:" covers every https host.
-			if slices.Contains(strings.Fields(p), "https:") {
+			have := strings.Fields(p)
+			if slices.Contains(have, "https:") {
 				return csp
 			}
-			parts[i] = p + " " + strings.Join(origins, " ")
+			// A source already listed (such as 'unsafe-inline' in the default
+			// policy) is not repeated.
+			for _, o := range origins {
+				if !slices.Contains(have, o) {
+					p += " " + o
+					have = append(have, o)
+				}
+			}
+			parts[i] = p
 			break
 		}
 	}

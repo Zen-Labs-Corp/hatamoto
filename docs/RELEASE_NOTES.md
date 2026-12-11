@@ -54,6 +54,13 @@
 - **Compatibility.** A CDN in front of the site no longer caches gated pages: every view of one reaches the server and is rendered there.
 - **Migration.** None. **Rollback floor:** unchanged.
 
+## Next release: Tag Manager containers work under the page policy
+
+- **What.** The Google Tag Manager tag page has two switches, off by default. **Allow Custom HTML tags** adds `'unsafe-inline'` to `script-src` while Tag Manager is on, so Custom HTML tags run, also with a theme that uses strict scripts (the default theme does). **Allow Custom JavaScript variables** adds `'unsafe-eval'`, without which those variables are empty. The All tags card has an **Extra hosts** list (one host per line, at most 20) that the page policy allows for scripts and connections, for tags a container loads that have no row, and for Google's country domains such as `www.google.com.au`.
+- **Tag Manager.** The Tag Manager row also allows connections to `https://www.google.com` and the hosts of Preview mode (`tagmanager.google.com`, `fonts.googleapis.com`, `fonts.gstatic.com`), as Google's [CSP guide](https://developers.google.com/tag-platform/security/guides/csp) lists.
+- **Compatibility.** Additive. A site with Tag Manager on gains the Preview mode and `www.google.com` hosts in its page policy. An older binary ignores the switches and the extra hosts, so they stop applying after a rollback, and its next save of the Tracking page drops them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: tags can run Through Tag Manager
 
 - **What.** In Settings > Privacy & tracking > Tracking, every tag except Google Tag Manager has a **Through Tag Manager** switch, also for tags from a tag pack. A tag with it on adds its hosts to the page policy and loads nothing of its own: no script, no boot entry and no `noscript`. Its ID is optional.

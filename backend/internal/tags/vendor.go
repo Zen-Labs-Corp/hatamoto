@@ -74,9 +74,11 @@ type Vendor struct {
 	Summary string
 }
 
-// Hosts is a set of CSP origins per directive.
+// Hosts is a set of CSP origins per directive. ScriptKeywords are source
+// keywords ('unsafe-inline', 'unsafe-eval') for script-src.
 type Hosts struct {
 	Script, Connect, Style, Font []string
+	ScriptKeywords               []string
 }
 
 // Vendors lists the built-in tags in display order; All adds the vendors of
@@ -96,16 +98,20 @@ var Vendors = []Vendor{
 		Help:    "Looks like G-ABC123XYZ9.",
 	},
 	{
-		// https://developers.google.com/tag-platform/tag-manager/web. The row allows
-		// only Tag Manager's own host: a tag the container loads gets its hosts by
-		// turning its own row on Through Tag Manager.
+		// https://developers.google.com/tag-platform/tag-manager/web and
+		// https://developers.google.com/tag-platform/security/guides/csp (the
+		// container, plus Preview mode: tagmanager.google.com and Google Fonts).
+		// A tag the container loads gets its hosts by turning its own row on
+		// Through Tag Manager, or from the extra hosts.
 		ID: "gtm", Summary: "Loads your Tag Manager container. Tags it loads from other hosts are blocked unless their row is on, Through Tag Manager.",
 		Label: "Google Tag Manager", IDLabel: "Container ID",
 		Pattern: lazyPattern(`^GTM-[A-Z0-9]{4,12}$`), Fold: true,
 		Category: "marketing", Boot: "gtm",
 		Src:      "https://www.googletagmanager.com/gtm.js?id={id}",
-		Script:   []string{"https://www.googletagmanager.com"},
-		Connect:  []string{"https://www.googletagmanager.com"},
+		Script:   []string{"https://www.googletagmanager.com", "https://tagmanager.google.com"},
+		Connect:  []string{"https://www.googletagmanager.com", "https://www.google.com"},
+		Style:    []string{"https://www.googletagmanager.com", "https://tagmanager.google.com", "https://fonts.googleapis.com"},
+		Font:     []string{"https://fonts.gstatic.com"},
 		Noscript: `<iframe src="https://www.googletagmanager.com/ns.html?id={id}" height="0" width="0" hidden></iframe>`,
 		Help:     "Looks like GTM-ABC123.",
 	},

@@ -85,7 +85,7 @@ func tagsScriptBody(t *testing.T, tracking string) string {
 	return rec.Body.String()
 }
 
-func TestTagsTagManagerAloneAllowsOnlyItsHost(t *testing.T) {
+func TestTagsTagManagerAloneAllowsOnlyItsHosts(t *testing.T) {
 	page, csp := tagsPage(t, docQuerier{tracking: gtmOnly, privacy: `{}`})
 	if !strings.Contains(page, "hm-tags.js") {
 		t.Fatal("no tag script for the Tag Manager row")
@@ -93,10 +93,32 @@ func TestTagsTagManagerAloneAllowsOnlyItsHost(t *testing.T) {
 	if !strings.Contains(csp, "https://www.googletagmanager.com") {
 		t.Errorf("CSP lacks the Tag Manager host: %s", csp)
 	}
-	for _, not := range []string{"google-analytics.com", "googleadservices.com", "doubleclick.net", "www.gstatic.com", "https://www.google.com", "https://*.google.com", "googlesyndication.com"} {
+	for _, not := range []string{"google-analytics.com", "googleadservices.com", "doubleclick.net", "www.gstatic.com", "https://*.google.com", "googlesyndication.com", "'unsafe-eval'"} {
 		if strings.Contains(csp, not) {
 			t.Errorf("CSP names %s with only Tag Manager on: %s", not, csp)
 		}
+	}
+}
+
+// The Tag Manager switches put their keywords into the strict script-src, and
+// the extra hosts into script-src and connect-src.
+func TestTagsTagManagerSwitchesAndExtraHostsReachStrictPolicy(t *testing.T) {
+	const doc = `{"extra_hosts":["widget.example.com"],"vendors":{"gtm":{"enabled":true,"id":"GTM-ABC123","custom_html":true,"custom_js":true}}}`
+	_, csp := tagsPage(t, docQuerier{tracking: doc, privacy: `{}`})
+	script, connect := directive(csp, "script-src"), directive(csp, "connect-src")
+	for _, want := range []string{"'unsafe-inline'", "'unsafe-eval'", "https://widget.example.com", "https://www.googletagmanager.com"} {
+		if !strings.Contains(script, want) {
+			t.Errorf("script-src lacks %s: %s", want, script)
+		}
+	}
+	if !strings.Contains(connect, "https://widget.example.com") {
+		t.Errorf("connect-src lacks the extra host: %s", connect)
+	}
+
+	// The same switches with the Tag Manager row off add nothing.
+	const off = `{"vendors":{"gtm":{"enabled":false,"id":"GTM-ABC123","custom_html":true,"custom_js":true}}}`
+	if _, csp := tagsPage(t, docQuerier{tracking: off, privacy: `{}`}); csp != renderCSPStrict {
+		t.Errorf("switches of a Tag Manager row that is off changed the policy: %s", csp)
 	}
 }
 

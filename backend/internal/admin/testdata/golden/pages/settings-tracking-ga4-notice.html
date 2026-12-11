@@ -214,6 +214,11 @@
 <label class="hm-field__check hm-switch" for="tracking-exclude"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-exclude" name="exclude_signed_in" value="true" checked aria-describedby="tracking-exclude-help"><span>Skip tags for signed-in users</span></label><input type="hidden" name="exclude_signed_in" value="false">
 <p class="hm-field__help" id="tracking-exclude-help">Your own visits stay out of the reports.</p>
 </div>
+<div class="hm-field">
+<label class="hm-field__label" for="tracking-extra-hosts">Extra hosts</label>
+<textarea class="hm-field__control" id="tracking-extra-hosts" name="extra_hosts" rows="3" placeholder="widget.example.com" aria-describedby="tracking-extra-hosts-help" autocomplete="off" spellcheck="false"></textarea>
+<p class="hm-field__help" id="tracking-extra-hosts-help">Hosts the page policy allows for scripts and connections, one per line, like widget.example.com or *.example.com. For tags your Tag Manager container loads that have no card here. Images and frames from https hosts are already allowed.</p>
+</div>
 </div><footer class="hm-card__foot"><button type="submit" class="hm-btn hm-btn--primary"><span>Save</span></button></footer></section>
 </form>
 </div>
@@ -251,9 +256,17 @@
 <input class="hm-field__control" type="text" id="tracking-gtm-id" name="gtm_id" required aria-describedby="tracking-gtm-id-help" autocomplete="off" spellcheck="false">
 <p class="hm-field__help" id="tracking-gtm-id-help">Looks like GTM-ABC123.</p>
 </div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-gtm-custom-html"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-gtm-custom-html" name="gtm_custom_html" value="true" aria-describedby="tracking-gtm-custom-html-help"><span>Allow Custom HTML tags</span></label><input type="hidden" name="gtm_custom_html" value="false">
+<p class="hm-field__help" id="tracking-gtm-custom-html-help">Turn on if your container has Custom HTML tags. It lets inline scripts run on every page, which weakens the page policy. Hosts those tags load from go under Extra hosts on the Tracking page.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="tracking-gtm-custom-js"><input class="hm-field__box" type="checkbox" role="switch" id="tracking-gtm-custom-js" name="gtm_custom_js" value="true" aria-describedby="tracking-gtm-custom-js-help"><span>Allow Custom JavaScript variables</span></label><input type="hidden" name="gtm_custom_js" value="false">
+<p class="hm-field__help" id="tracking-gtm-custom-js-help">Turn on if your container uses Custom JavaScript variables: without it they are empty. It lets scripts evaluate code from text (&#39;unsafe-eval&#39;). Custom templates do not need it.</p>
+</div>
 <dl class="hm-tagform__facts">
 <div><dt>Loads</dt><dd>After a visitor accepts marketing cookies. Never in previews.</dd></div>
-<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li></ul></dd></div>
+<div><dt>Allows</dt><dd><ul class="hm-tagform__hosts" role="list"><li><code>www.googletagmanager.com</code></li><li><code>tagmanager.google.com</code></li><li><code>www.google.com</code></li><li><code>fonts.googleapis.com</code></li><li><code>fonts.gstatic.com</code></li></ul></dd></div>
 
 </dl>
 

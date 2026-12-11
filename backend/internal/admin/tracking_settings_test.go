@@ -371,3 +371,61 @@ func TestTrackingWarnsWhenAnEnabledTagsCategoryIsNotAsked(t *testing.T) {
 		t.Errorf("warned although every category is asked")
 	}
 }
+
+// The Tag Manager form carries the Custom HTML and Custom JavaScript switches;
+// no other tag's form does, and a save stores them on the Tag Manager row.
+func TestTrackingTagManagerSwitchesSave(t *testing.T) {
+	s, f := newTrackingRig(t)
+	body := s.get(t, "/admin/settings/tracking/tags/gtm")
+	for _, want := range []string{`name="gtm_custom_html"`, `name="gtm_custom_js"`, "Allow Custom HTML tags", "Allow Custom JavaScript variables"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("Tag Manager page lacks %q", want)
+		}
+	}
+	if ga4 := s.get(t, "/admin/settings/tracking/tags/ga4"); strings.Contains(ga4, "custom_html") {
+		t.Error("the GA4 page offers the Custom HTML switch")
+	}
+	form := url.Values{
+		"gtm_present": {"1"}, "gtm_enabled": {"true"}, "gtm_id": {"GTM-ABC123"},
+		"gtm_custom_html": {"true", "false"}, "gtm_custom_js": {"false"},
+		"ga4_present": {"1"}, "ga4_enabled": {"true"}, "ga4_id": {"G-ABC123XYZ9"}, "ga4_custom_html": {"true"},
+	}
+	if rec := s.do("POST", "/admin/settings/tracking", "owner-token", form, nil); rec.Code != 303 {
+		t.Fatalf("save = %d: %s", rec.Code, rec.Body.String())
+	}
+	if gtm := f.set.Vendors["gtm"]; !gtm.CustomHTML || gtm.CustomJS {
+		t.Errorf("gtm = %+v, want Custom HTML on and Custom JavaScript off", gtm)
+	}
+	if f.set.Vendors["ga4"].CustomHTML {
+		t.Error("a GA4 row stored the Tag Manager switch")
+	}
+	if page := s.get(t, "/admin/settings/tracking/tags/gtm"); !strings.Contains(page, "unsafe-inline") {
+		t.Error("the Tag Manager page does not list 'unsafe-inline' under Allows")
+	}
+}
+
+func TestTrackingExtraHostsSaveAndError(t *testing.T) {
+	s, f := newTrackingRig(t)
+	form := url.Values{"exclude_signed_in": {"true"}, "extra_hosts": {"Widget.Example.com\n https://*.cdn.example.net/ "}}
+	if rec := s.do("POST", "/admin/settings/tracking", "owner-token", form, nil); rec.Code != 303 {
+		t.Fatalf("save = %d: %s", rec.Code, rec.Body.String())
+	}
+	if got := strings.Join(f.set.ExtraHosts, ","); got != "widget.example.com,*.cdn.example.net" {
+		t.Errorf("extra hosts = %q", got)
+	}
+	if body := s.get(t, "/admin/settings/tracking"); !strings.Contains(body, "widget.example.com\n*.cdn.example.net</textarea>") {
+		t.Error("the page does not show the stored extra hosts")
+	}
+
+	form.Set("extra_hosts", "example.com/path")
+	rec := s.do("POST", "/admin/settings/tracking", "owner-token", form, nil)
+	if rec.Code != 422 {
+		t.Fatalf("bad host = %d, want 422", rec.Code)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, `href="#tracking-extra-hosts"`) || !strings.Contains(body, "is not a host") {
+		t.Error("the error is not linked to the Extra hosts field")
+	}
+	if got := strings.Join(f.set.ExtraHosts, ","); got != "widget.example.com,*.cdn.example.net" {
+		t.Errorf("a refused save changed the stored hosts: %q", got)
+	}
+}

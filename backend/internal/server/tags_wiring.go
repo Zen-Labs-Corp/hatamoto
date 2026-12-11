@@ -73,7 +73,8 @@ func (s *Server) tagsNeverLoad(ctx context.Context) func(category string) bool {
 }
 
 // tagsHosts are the CSP origins of the tags that are on, including those
-// Through Tag Manager; none when nothing is on or the settings cannot be read.
+// Through Tag Manager, the extra hosts and the keywords of the Tag Manager
+// switches; none when nothing is on or the settings cannot be read.
 func (s *Server) tagsHosts(ctx context.Context) cspExtras {
 	if s.tagsStore == nil {
 		return cspExtras{}
@@ -83,5 +84,5 @@ func (s *Server) tagsHosts(ctx context.Context) cspExtras {
 		return cspExtras{}
 	}
 	h := set.Hosts()
-	return cspExtras{Script: h.Script, Connect: h.Connect, Style: h.Style, Font: h.Font}
+	return cspExtras{Script: append(h.ScriptKeywords, h.Script...), Connect: h.Connect, Style: h.Style, Font: h.Font}
 }
