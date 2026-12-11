@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"net/http"
+	"net/url"
 
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/siteaccess"
@@ -46,7 +47,10 @@ func (h *renderHandlers) ageGateView(r *http.Request, v *render.PageView, ag *ag
 	set := ag.Set
 	next := ag.Next
 	if next == "" {
-		next = siteaccess.SafeNext(r.URL.RequestURI())
+		// From the canonical path and query, never the raw request line: the
+		// page is cached under that path, so the bytes must not depend on how
+		// the first visitor spelled the request.
+		next = siteaccess.SafeNext((&url.URL{Path: r.URL.Path, RawQuery: r.URL.RawQuery}).RequestURI())
 	}
 	gv := &render.AgeGateView{
 		Method:   set.Method,

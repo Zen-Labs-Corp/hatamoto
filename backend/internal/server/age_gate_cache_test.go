@@ -261,3 +261,19 @@ func TestInjectAgeGateNoBodyIsUncacheable(t *testing.T) {
 		t.Errorf("uncacheable=%v out=%s", *v.Uncacheable, out)
 	}
 }
+
+// The hidden next field is part of the cached gate page, so it must come from
+// the cache key's path and not from how the first visitor wrote the request.
+func TestAgeGateNextIgnoresRequestLineSpelling(t *testing.T) {
+	for _, target := range []string{"/%61bout", "http://example.test/about"} {
+		x := newAgeCacheFixture(t, true)
+		first := x.do("GET", target, "")
+		if got := first.Body.String(); !strings.Contains(got, `name="next" value="/about"`) {
+			t.Errorf("%s: next is not /about: %.600s", target, got)
+		}
+		later := x.do("GET", "/about", "")
+		if got := later.Body.String(); !strings.Contains(got, `name="next" value="/about"`) {
+			t.Errorf("%s then /about: next is not /about: %.600s", target, got)
+		}
+	}
+}
