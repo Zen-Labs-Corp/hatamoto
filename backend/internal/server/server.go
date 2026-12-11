@@ -92,6 +92,8 @@ type Server struct {
 
 	// communityLive overrides communityScriptsLive; tests only.
 	communityLive func() bool
+	// communityPluginFn overrides communityPlugin; tests only.
+	communityPluginFn func(name string) bool
 
 	cfg *config.Config
 	db  *database.DB

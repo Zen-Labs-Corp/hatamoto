@@ -285,13 +285,21 @@ func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Reques
 			}
 		}
 	}
-	if loc := h.Get("Location"); loc != "" && !safeLocation(loc) {
+	if loc := h.Get("Location"); loc != "" && !safeLocation(loc) &&
+		!(g.public && redirectStatus(status) && declaredRedirect(loc, m)) {
 		// A redirect leaves for another origin only through the plugin's own
-		// code paths (http.fetch); the site never does it on its behalf.
-		g.log.Warn("plugin route: Location is not a same-site path", slog.String("location", loc))
+		// code paths (http.fetch), or from a public route to a host the
+		// manifest declares in redirect_hosts; the site never does it on its
+		// behalf.
+		g.log.Warn("plugin route: Location is not allowed", slog.String("plugin", m.Name), slog.String("location", loc))
 		h.Del("Location")
 		writeJSONError(w, http.StatusBadGateway, "plugin error")
 		return
+	}
+	if loc := h.Get("Location"); loc != "" && !safeLocation(loc) {
+		// A declared external redirect is often per visitor (a checkout
+		// URL): whatever the plugin sent, no cache may keep it.
+		h.Set("Cache-Control", "no-store")
 	}
 	if len(res.SetCookies) > 0 {
 		h.Set("Cache-Control", "no-store") // a response that sets a cookie is never cached
@@ -350,6 +358,40 @@ func safeLocation(l string) bool {
 	}
 	u, err := url.Parse(l)
 	return err == nil && u.Scheme == "" && u.Host == "" && u.Opaque == "" && strings.HasPrefix(u.Path, "/")
+}
+
+// redirectStatus reports whether s is a status a declared redirect may use.
+func redirectStatus(s int) bool {
+	return s == http.StatusFound || s == http.StatusSeeOther || s == http.StatusTemporaryRedirect
+}
+
+// declaredRedirect reports whether l is https://<host>[/...][?...][#...] for a
+// host listed in both m.RedirectHosts and m.AllowedHosts. The raw string is
+// checked (browsers strip tabs and newlines and read "\" as "/"); the
+// authority must equal a validated entry byte for byte, so userinfo, ports,
+// percent-encoding, upper case and trailing dots never match.
+func declaredRedirect(l string, m sdk.Manifest) bool {
+	if len(m.RedirectHosts) == 0 {
+		return false
+	}
+	for i := 0; i < len(l); i++ {
+		if l[i] <= 0x20 || l[i] == 0x7f || l[i] == '\\' {
+			return false
+		}
+	}
+	rest, ok := strings.CutPrefix(l, "https://")
+	if !ok {
+		return false
+	}
+	host := rest
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		host = rest[:i]
+	}
+	if !slices.Contains(m.RedirectHosts, host) || !slices.Contains(m.AllowedHosts, host) {
+		return false
+	}
+	u, err := url.Parse(l)
+	return err == nil && u.Scheme == "https" && u.User == nil && u.Host == host && u.Opaque == ""
 }
 
 // probeWriter records what the matcher mux answered. A matched route's
