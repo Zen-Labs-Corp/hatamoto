@@ -124,6 +124,12 @@ func TestSuggestReplacesOpen(t *testing.T) {
 	if n := f.count(`SELECT count(*) FROM hatamoto_changeset_items WHERE changeset_id = $1`, first); n != itemsAfter {
 		t.Errorf("item rows = %d, item_count = %d", n, itemsAfter)
 	}
+	// The counter is exactly what the remaining rows weigh, after every replace.
+	for _, id := range []int64{first, second} {
+		if n, b := f.counters(id); n < 0 || b != f.count(`SELECT COALESCE(sum(octet_length(payload::text)), 0) FROM hatamoto_changeset_items WHERE changeset_id = $1`, id) {
+			t.Errorf("changeset %d: item_count %d payload_bytes %d do not match its rows", id, n, b)
+		}
+	}
 }
 
 func TestSuggestionStates(t *testing.T) {

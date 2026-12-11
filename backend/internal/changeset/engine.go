@@ -226,16 +226,20 @@ func (e *Engine) checkItem(it Item) (payload jsontext.Value, keys []string, err 
 
 // insertItem appends it to the changeset csID and counts it.
 func insertItem(ctx context.Context, tx pgx.Tx, csID int64, it Item, suggestedBy string, payload jsontext.Value, keys []string) error {
-	_, err := tx.Exec(ctx, `
+	// The size counted is the stored jsonb's text, the measure a replaced
+	// suggestion takes back, so the counter does not drift.
+	var size int
+	err := tx.QueryRow(ctx, `
 		INSERT INTO hatamoto_changeset_items (changeset_id, seq, kind, op, source_key, target_id, base_token, payload, blob_keys, suggested_by)
 		VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM hatamoto_changeset_items WHERE changeset_id = $1),
-		        $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), $7, $8, NULLIF($9, ''))`,
-		csID, string(it.Kind), it.Op, it.SourceKey, it.TargetID, it.BaseToken, payload, keys, suggestedBy)
+		        $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), $7, $8, NULLIF($9, ''))
+		RETURNING octet_length(payload::text)`,
+		csID, string(it.Kind), it.Op, it.SourceKey, it.TargetID, it.BaseToken, payload, keys, suggestedBy).Scan(&size)
 	if err != nil {
 		return fmt.Errorf("failed to stage item: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE hatamoto_changesets SET item_count = item_count + 1, payload_bytes = payload_bytes + $2 WHERE id = $1`,
-		csID, len(payload)); err != nil {
+		csID, size); err != nil {
 		return fmt.Errorf("failed to count the staged item: %w", err)
 	}
 	return nil
