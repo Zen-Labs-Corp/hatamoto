@@ -27,7 +27,7 @@
 <td data-label="Change">{{range .Fields}}<p><span class="hm-muted">{{.Name}}</span> <code class="hm-valuediff"><del>{{.Old}}</del> <ins>{{.New}}</ins></code></p>{{end}}</td>
 <td data-label="Decision" class="hm-table__actions">{{template "hm/segmented" .Seg}}</td></tr>
 {{end}}</tbody></table></div>
-{{template "hm/card-end"}}
+{{if or .Risky .Group}}{{template "hm/card-end"}}{{else}}{{template "hm/card-foot"}}{{template "hm/button" (dict "Label" "Save decisions" "Variant" "primary" "Type" "submit")}}{{template "hm/card-foot-end"}}{{end}}
 {{end}}{{if or .Risky .Group}}{{template "hm/card-start" dict "ID" "risky" "Title" "Risky changes" "Description" "Each of these needs your decision before anything is published." "Heading" "h2"}}
 <p>{{template "hm/badge" .Decided}}</p>
 <div class="hm-table__scroll" role="region" aria-label="Risky changes" tabindex="0"><table class="hm-table hm-table--cards hm-table--wrap"><caption class="hm-visually-hidden">Risky changes</caption>

@@ -333,3 +333,26 @@ func TestReviewPageSuggestedEditsGolden(t *testing.T) {
 		t.Errorf("a11y: %s", strings.Join(issues, "; "))
 	}
 }
+
+// A changeset that holds only suggested edits has no risky card, so the
+// Suggested edits card carries its own visible Save decisions button.
+func TestReviewPageSuggestedEditsOnlyCanBeSaved(t *testing.T) {
+	t.Parallel()
+
+	g, fr, _ := newReviewRig(t)
+	fr.data = ReviewData{
+		ID: 42, Plugin: "hello", State: changeset.StateStaged, ExpiresAt: time.Now().Add(71 * time.Hour),
+		SuggestedEdits:     []SuggestedEdit{{Seq: 9, Plugin: "hello", Entry: "Sample entry", Fields: []SuggestionField{{Name: "phone", New: "555 0100"}}}},
+		SuggestedUndecided: 1, Previewable: true,
+	}
+	raw := g.do("GET", "/admin/plugins/hello/changesets/42", "owner-token", nil, nil).Body.String()
+	from := strings.Index(raw, `id="suggested-edits"`)
+	to := strings.Index(raw, `class="hm-savebar"`)
+	if from < 0 || to < from {
+		t.Fatal("suggested edits card or savebar missing")
+	}
+	foot := raw[from:to]
+	if i := strings.Index(foot, "Sample entry"); i < 0 || !strings.Contains(foot[i:], "hm-card__foot") || !strings.Contains(foot[i:], "Save decisions") {
+		t.Error("the suggested edits card needs its own visible Save decisions button")
+	}
+}

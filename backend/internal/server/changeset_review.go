@@ -270,6 +270,9 @@ func (r *changesetReviewer) reviewSuggestedEdits(ctx context.Context, id int64, 
 		if e.Decision == "" {
 			d.SuggestedUndecided++
 		}
+		if e.Decision == changeset.DecisionApproved {
+			d.PublishCount++
+		}
 		d.SuggestedEdits = append(d.SuggestedEdits, row)
 	}
 	return nil
