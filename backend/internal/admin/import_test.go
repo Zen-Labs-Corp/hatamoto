@@ -114,7 +114,7 @@ func importReport(mode wpimport.SiteMode) *wpimport.Report {
 		Posts: 12, Pages: 5, CustomTypes: map[string]int{"portfolio": 2}, Drafts: 2, Private: 1, Media: 30, Terms: 8, Authors: 2, Menus: 2, OldURLs: 40,
 		SiteMode: mode, Permalink: "/%year%/%monthnum%/%postname%/", PermalinkPattern: "/{year}/{month}/{slug}", PermalinkKept: true,
 		SEOPlugin: "yoast", PageBuilders: []string{"Elementor"}, Forms: []string{"Contact Form 7"}, Multilingual: []string{"WPML"}, DefaultLang: "en",
-		UnsupportedPlugins: []string{"acme/v1"}, Shortcodes: map[string]int{"acme_pricing": 2},
+		UnsupportedPlugins: []string{"acme/v1"}, Shortcodes: map[string]int{"acme_pricing": 2}, ShortcodesConverted: map[string]int{"caption": 3, "embed": 1},
 		Fidelity:    wpimport.Fidelity{High: 14, Medium: 3, Low: 1, Percent: 78},
 		LowFidelity: []wpimport.ItemNote{{ID: "77", Type: "page", Title: "Landing", Reason: "page builder (Elementor): layout is not kept, review the text"}},
 	}
@@ -535,6 +535,7 @@ func TestImportPagesEscapeHostileSourceStrings(t *testing.T) {
 		rep.Site.Title = evil
 		rep.UnsupportedPlugins = []string{evil}
 		rep.Shortcodes = map[string]int{evil: 1}
+		rep.ShortcodesConverted = map[string]int{evil: 1}
 		rep.PageBuilders = []string{evil}
 		rep.LowFidelity = []wpimport.ItemNote{{ID: "77", Type: evil, Title: evil, Reason: evil}}
 		r.Report = &rep
@@ -603,6 +604,14 @@ func TestImportScanShowsStatsAndFidelityBar(t *testing.T) {
 			t.Errorf("scan page lacks %q", want)
 		}
 	}
+	for _, want := range []string{"Shortcodes converted", "[caption] × 3", "These become blocks on import."} {
+		if !strings.Contains(body, want) {
+			t.Errorf("scan page lacks %q", want)
+		}
+	}
+	if strings.Index(body, "Shortcodes converted") > strings.Index(body, "Shortcodes left in text") {
+		t.Error("the converted row comes directly above the left-in-text row")
+	}
 	// The percent lives in the fidelity card, and no statcard sits inside a card.
 	fid := body[strings.Index(body, `id="fidelity"`):]
 	if strings.Contains(fid, "hm-ring") || strings.Contains(body, "hm-statcard--ring") {
@@ -616,6 +625,21 @@ func TestImportScanShowsStatsAndFidelityBar(t *testing.T) {
 	}
 	if bar := scanFidelity(wpimport.Fidelity{}); len(bar.Segs()) != 0 || len(bar.Segments) != 3 {
 		t.Errorf("empty fidelity: %d segments on the bar, %d in the legend", len(bar.Segs()), len(bar.Segments))
+	}
+}
+
+func TestImportScanShortcodesConvertedNone(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.ShortcodesConverted = nil
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	i := strings.Index(body, "Shortcodes converted")
+	if i < 0 {
+		t.Fatal("scan page lacks the Shortcodes converted row")
+	}
+	if row := body[i:]; !strings.Contains(row[:min(len(row), 200)], "None") || strings.Contains(body, "These become blocks on import.") {
+		t.Errorf("an empty converted row shows None and no note: %.200s", row)
 	}
 }
 

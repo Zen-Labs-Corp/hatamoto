@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -120,5 +121,28 @@ func TestMediaKeyStripsSizes(t *testing.T) {
 		if got := mediaKey(u); got != want {
 			t.Errorf("mediaKey(%s) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestConvertCaptionEmbedNamesConverted(t *testing.T) {
+	const cap = `[caption id="a"]<img src="/x.png" alt=""> A[/caption]`
+	const emb = `[embed]https://www.youtube.com/watch?v=abc[/embed]`
+	for _, tc := range []struct {
+		name, in string
+		want     []string
+	}{
+		{"caption", cap, []string{"caption"}},
+		{"embed", emb, []string{"embed"}},
+		{"sorted with wpbakery", cap + "\n\n" + emb + "\n\n" + `[vc_custom_heading text="A"][/vc_custom_heading]`, []string{"caption", "embed", "vc_custom_heading"}},
+		{"two captions once", cap + "\n\n" + cap, []string{"caption"}},
+	} {
+		c := Convert(tc.in, true)
+		if !slices.Equal(c.ShortcodesConverted, tc.want) || len(c.Shortcodes) != 0 {
+			t.Errorf("%s: converted=%v shortcodes=%v", tc.name, c.ShortcodesConverted, c.Shortcodes)
+		}
+	}
+	c := Convert(`[embed]x`, true)
+	if slices.Contains(c.ShortcodesConverted, "embed") || !slices.Contains(c.Shortcodes, "embed") {
+		t.Errorf("unclosed: converted=%v shortcodes=%v", c.ShortcodesConverted, c.Shortcodes)
 	}
 }

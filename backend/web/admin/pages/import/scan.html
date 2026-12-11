@@ -23,6 +23,7 @@
 <dt>Forms</dt><dd>{{if or .FormSources .OtherForms}}{{range $i, $f := .FormSources}}{{if $i}}; {{end}}{{$f.Plugin}}{{if $f.Count}} ({{$f.Count}}){{end}}: {{$f.How}}{{end}}{{if .OtherForms}}{{if .FormSources}}; {{end}}{{join .OtherForms ", "}}: form markup is removed; recreate each form under Forms{{end}}{{if .FormSources}}. Forms are imported on the next step; add export files there for the plugins that need one{{end}}{{else}}None found{{end}}</dd>
 <dt>Languages</dt><dd>{{if .Rep.Multilingual}}{{join .Rep.Multilingual ", "}}: only the default language{{if .Rep.DefaultLang}} ({{.Rep.DefaultLang}}){{end}} is imported, a Hatamoto site has one language{{else}}One language{{end}}</dd>
 <dt>Other plugins</dt><dd>{{if .Rep.UnsupportedPlugins}}{{join .Rep.UnsupportedPlugins ", "}}: not imported{{else}}None found{{end}}</dd>
+<dt>Shortcodes converted</dt><dd>{{if .ShortcodesConverted}}<ul class="hm-badgelist">{{range .ShortcodesConverted}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul><p class="hm-muted">These become blocks on import.</p>{{else}}None{{end}}</dd>
 <dt>Shortcodes left in text</dt><dd>{{if .Shortcodes}}<ul class="hm-badgelist">{{range .Shortcodes}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul>{{else}}None{{end}}</dd>
 </dl>
 {{template "hm/card-end"}}

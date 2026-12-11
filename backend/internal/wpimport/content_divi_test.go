@@ -42,6 +42,53 @@ func TestConvertDiviFlat(t *testing.T) {
 	}
 }
 
+func TestConvertDiviNamesConverted(t *testing.T) {
+	for name, c := range map[string]Converted{"raw": Convert(diviRawBody, true), "rendered": Convert(diviRenderedBody, false)} {
+		for _, want := range []string{"et_pb_section", "et_pb_row", "et_pb_column", "et_pb_text", "et_pb_image", "et_pb_button"} {
+			if !slices.Contains(c.ShortcodesConverted, want) {
+				t.Errorf("%s: %q not converted: %v", name, want, c.ShortcodesConverted)
+			}
+		}
+		if slices.Contains(c.ShortcodesConverted, "et_pb_team_member") {
+			t.Errorf("%s: unknown module listed as converted: %v", name, c.ShortcodesConverted)
+		}
+		if !slices.IsSorted(c.ShortcodesConverted) || len(slices.Compact(slices.Clone(c.ShortcodesConverted))) != len(c.ShortcodesConverted) {
+			t.Errorf("%s: not sorted and unique: %v", name, c.ShortcodesConverted)
+		}
+		if len(c.Shortcodes) != 0 {
+			t.Errorf("%s: shortcodes = %v", name, c.Shortcodes)
+		}
+	}
+}
+
+func TestConvertDiviNamesConvertedNeedOutput(t *testing.T) {
+	for name, body := range map[string]string{
+		"unmapped contact form": `[et_pb_contact_form contact_form_id="9"][et_pb_contact_field field_id="a" field_type="input"/][/et_pb_contact_form]`,
+		"image unsafe src":      `[et_pb_image src="javascript:alert(1)" /]`,
+		"blurb unsafe image":    `[et_pb_blurb image="javascript:alert(1)" /]`,
+		"gallery missing ids":   `[et_pb_gallery gallery_ids="77,78" /]`,
+	} {
+		c := Convert(body, true)
+		if len(c.ShortcodesConverted) != 0 {
+			t.Errorf("%s: converted = %v", name, c.ShortcodesConverted)
+		}
+	}
+}
+
+func TestConvertDiviNamesWrappersWithChildOutput(t *testing.T) {
+	for body, want := range map[string][]string{
+		`[et_pb_accordion][et_pb_accordion_item title="Q1"]A1[/et_pb_accordion_item][/et_pb_accordion]`: {"et_pb_accordion", "et_pb_accordion_item"},
+		`[et_pb_tabs][et_pb_tab title="T1"]B1[/et_pb_tab][/et_pb_tabs]`:                                 {"et_pb_tabs", "et_pb_tab"},
+	} {
+		c := Convert(body, true)
+		for _, name := range want {
+			if !slices.Contains(c.ShortcodesConverted, name) {
+				t.Errorf("%s: converted = %v, want %s", body, c.ShortcodesConverted, name)
+			}
+		}
+	}
+}
+
 func TestConvertDiviLimits(t *testing.T) {
 	c := Convert(strings.Repeat("[et_pb_divider]", maxDiviTags+1)+"kept tail", true)
 	if strings.Contains(c.HTML, "[et_pb_") || !strings.Contains(c.HTML, "kept tail") || !slices.Contains(c.Dropped, "Divi (too many shortcodes)") {

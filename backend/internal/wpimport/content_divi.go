@@ -41,13 +41,18 @@ func divi(s string, o *convertOpts, res *Converted, _ map[string]bool) string {
 	res.Dropped = append(res.Dropped, dropped...)
 	// A bound that was hit leaves the tree read so far: it is flattened all
 	// the same, so only what lies past the bound loses its attribute text.
-	f := &diviFlattener{o: o, res: res, unknown: map[string]bool{}}
+	f := &diviFlattener{o: o, res: res, unknown: map[string]bool{}, converted: map[string]bool{}}
 	f.flat(root)
 	out := f.b.String()
 	for name := range f.unknown {
 		res.DiviUnknown = append(res.DiviUnknown, name)
 	}
 	slices.Sort(res.DiviUnknown)
+	for name := range f.converted {
+		res.ShortcodesConverted = append(res.ShortcodesConverted, name)
+	}
+	slices.Sort(res.ShortcodesConverted)
+	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted) // a body may also hold WPBakery
 	slices.Sort(res.MissingImages)
 	res.MissingImages = slices.Compact(res.MissingImages)
 	out = diviStripRe().ReplaceAllString(out, o.vcBreak())
@@ -66,10 +71,11 @@ func (o *convertOpts) nonce() string {
 }
 
 type diviFlattener struct {
-	b       strings.Builder
-	o       *convertOpts
-	res     *Converted
-	unknown map[string]bool
+	b         strings.Builder
+	o         *convertOpts
+	res       *Converted
+	unknown   map[string]bool
+	converted map[string]bool // known modules turned into HTML, by name
 }
 
 // diviText is an attribute value as escaped text.
@@ -117,42 +123,51 @@ func (f *diviFlattener) kids(n *diviNode) {
 }
 
 func (f *diviFlattener) flat(n *diviNode) {
+	start := f.b.Len()
 	switch n.Name {
 	case "", "et_pb_section", "et_pb_fullwidth_section", "et_pb_row", "et_pb_row_inner", "et_pb_column", "et_pb_column_inner":
 		if n.Name != "" {
 			f.res.Divi++
+			f.converted[n.Name] = true
 		}
 		f.block(n.Inner)
 		f.kids(n)
 		return
 	case "et_pb_text", "et_pb_code", "et_pb_fullwidth_code":
 		f.res.Divi++
+		f.converted[n.Name] = true
 		f.block(n.Inner)
 		f.kids(n)
 		return
 	case "et_pb_divider":
 		f.res.Divi++
 		f.b.WriteString("\n\n<hr>\n\n")
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_image":
 		f.res.Divi++
 		f.image(n.Attrs["src"], n.Attrs["alt"], n.Attrs["url"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_button":
 		f.res.Divi++
 		f.link(n.Attrs["button_text"], n.Attrs["button_url"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_video":
 		f.res.Divi++
 		f.video(n.Attrs["src"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_gallery":
 		f.res.Divi++
 		f.gallery(n.Attrs["gallery_ids"])
+		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
 	case "et_pb_contact_form":
 		f.res.Divi++
 		f.form(n)
+		f.markWritten(n.Name, start)
 		// What follows a tag cut inside the form hangs on the form.
 		f.block(n.Inner)
 		for _, k := range n.Kids {
@@ -185,6 +200,15 @@ func (f *diviFlattener) flat(n *diviNode) {
 	}
 	f.block(n.Inner)
 	f.kids(n)
+	f.markWritten(n.Name, start) // after the children: a wrapper counts when they wrote
+}
+
+// markWritten counts a known module as converted once it has written output
+// since start; a module whose content was unusable or removed is not.
+func (f *diviFlattener) markWritten(name string, start int) {
+	if diviKnown[name] && f.b.Len() > start {
+		f.converted[name] = true
+	}
 }
 
 func (f *diviFlattener) image(src, alt, href string) {

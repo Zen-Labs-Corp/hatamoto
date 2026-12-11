@@ -459,22 +459,23 @@ type countRow struct {
 type noteRow struct{ Title, Reason, Link, Type string }
 
 type importScanData struct {
-	Steps        []ui.Step
-	Run          *importjob.Run
-	Rep          *wpimport.Report
-	Existing     bool
-	ModeTitle    string
-	ModeText     string
-	Stats        []ui.Stat
-	Fidelity     ui.CategoryBar
-	FidelityPct  int    // the headline percent shown in the fidelity card
-	FidelityText string // "N of M items import without changes"; empty when nothing was scanned
-	Counts       []countRow
-	Permalink    string
-	Detected     []countRow // unused label/value pairs are rendered by name below
-	SEO          string
-	Shortcodes   []countRow
-	FormSources  []formSourceView
+	Steps               []ui.Step
+	Run                 *importjob.Run
+	Rep                 *wpimport.Report
+	Existing            bool
+	ModeTitle           string
+	ModeText            string
+	Stats               []ui.Stat
+	Fidelity            ui.CategoryBar
+	FidelityPct         int    // the headline percent shown in the fidelity card
+	FidelityText        string // "N of M items import without changes"; empty when nothing was scanned
+	Counts              []countRow
+	Permalink           string
+	Detected            []countRow // unused label/value pairs are rendered by name below
+	SEO                 string
+	Shortcodes          []countRow
+	ShortcodesConverted []countRow // shortcodes the import turns into blocks, by name
+	FormSources         []formSourceView
 	// OtherForms names the form plugins found that cannot be imported; their markup is removed.
 	OtherForms []string
 	Low        []noteRow
@@ -552,6 +553,20 @@ func scanCounts(rep *wpimport.Report) []countRow {
 	return rows
 }
 
+// shortcodeRows lists a name->items tally as "[name]" rows sorted by name.
+func shortcodeRows(m map[string]int) []countRow {
+	names := make([]string, 0, len(m))
+	for n := range m {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	var rows []countRow
+	for _, n := range names {
+		rows = append(rows, countRow{"[" + n + "]", m[n]})
+	}
+	return rows
+}
+
 func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
 	rep := run.Report
 	if rep == nil {
@@ -566,14 +581,8 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		d.ModeTitle = "This site is empty"
 	}
 	d.ModeText = importModeText(d.Existing)
-	var names []string
-	for n := range rep.Shortcodes {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	for _, n := range names {
-		d.Shortcodes = append(d.Shortcodes, countRow{"[" + n + "]", rep.Shortcodes[n]})
-	}
+	d.Shortcodes = shortcodeRows(rep.Shortcodes)
+	d.ShortcodesConverted = shortcodeRows(rep.ShortcodesConverted)
 	for i, n := range rep.LowFidelity {
 		if i >= listCap {
 			d.MoreLow = len(rep.LowFidelity) - listCap

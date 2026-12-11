@@ -50,3 +50,23 @@ func TestScanShortcodesOnlyConverted(t *testing.T) {
 		t.Errorf("removed map should be omitted: %s", js)
 	}
 }
+
+func TestScanConvertedOnlyShortcodesAreFullFidelity(t *testing.T) {
+	d := &Dump{RawBodies: true, Items: []Item{
+		{ID: "1", Type: "page", Status: "publish", Title: "A",
+			Content: "Intro\n\n[caption id=\"a\"]<img src=\"/x.png\" alt=\"\"> A caption[/caption]\n\n[embed]https://www.youtube.com/watch?v=abc[/embed]"},
+	}}
+	r := Scan(d, "test")
+	if r.Fidelity.High != 1 || r.Fidelity.Medium != 0 || r.Fidelity.Low != 0 || r.Fidelity.Percent != 100 {
+		t.Errorf("fidelity = %+v", r.Fidelity)
+	}
+	if len(r.LowFidelity) != 0 {
+		t.Errorf("notes = %v", r.LowFidelity)
+	}
+	if len(r.Shortcodes) != 0 {
+		t.Errorf("removed = %v", r.Shortcodes)
+	}
+	if r.ShortcodesConverted["caption"] != 1 || r.ShortcodesConverted["embed"] != 1 || len(r.ShortcodesConverted) != 2 {
+		t.Errorf("converted = %v", r.ShortcodesConverted)
+	}
+}
