@@ -190,6 +190,8 @@ type compiled struct {
 	cssName string
 	hasJS   bool
 	jsVer   string // content version of hm.js, "" when the theme has none
+	// preload is the theme's <link rel="preload"> block (theme.json "preload"), "" when none.
+	preload template.HTML
 	// legacyBeacon: the theme's own hm.js still posts the old pageview beacon, so
 	// the core hm-track.js tag is skipped (one sender, no double count).
 	legacyBeacon bool
@@ -604,6 +606,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 
 	_, js, cssName := buildBundle(th)
 	c.cssName, c.hasJS = cssName, len(js) > 0
+	c.preload = themePreloadHead(chain, th.Preload)
 	if c.hasJS {
 		c.jsVer = assetVersion(js)
 	}
@@ -818,6 +821,9 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	out := buf.Bytes()
 	if docCSS.pending() && !bytes.Contains(out, []byte(docCSS.marker())) {
 		out = spliceHead(out, docCSS.head()) // the theme never printed plugin-head
+	}
+	if c.preload != "" {
+		out = spliceHead(out, c.preload) // theme.json "preload": core adds the links, no theme template needed
 	}
 	if fh := fontHead(v.Site.Fonts, v.Site.FontPreload); fh != "" {
 		out = spliceHead(out, fh) // owner fonts: core adds them, no theme template needed

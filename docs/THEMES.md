@@ -1462,6 +1462,18 @@ setting. Editor frames (preview and canvas) and access notices carry no block. T
 speculation rules only, never an executable inline script; the default policy already allows inline script and is
 unchanged.
 
+### Preloading fonts and images (`preload`)
+
+`theme.json` may carry `"preload": ["fonts/body.woff2", "img/hero.webp"]`: names of files under `assets/`, with or
+without the `/theme/assets/` prefix. Every public page gets one `<link rel="preload">` per usable entry before
+`</head>`, so the browser fetches the file while it is still downloading the stylesheet that names it, instead of
+after. Fonts (`.woff2`, `.woff`, `.ttf`, `.otf`) are preloaded with `as="font"`, their MIME type and `crossorigin`;
+images (`.avif`, `.webp`, `.png`, `.jpg`, `.jpeg`, `.svg`) with `as="image"`. The `href` is the versioned address
+(`?v=<hash>`, see `asset`), which is the address the stylesheet bundle uses for the same file, so the preloaded
+response is reused. Entries of another type, names that are not a file in the theme and duplicates are skipped, and
+at most 4 are used. Preload only what every page shows above the fold, typically the body font: a preloaded file that
+a page does not use costs bandwidth and the browser warns about it. The default theme preloads nothing.
+
 ### Code highlighting in rich text (`code.highlight`)
 
 `theme.json` may carry `"code": {"highlight": true}`. Entry bodies (single, blog, docs, pages and previews) of a

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: themes can preload their fonts
+
+- **What.** `theme.json` takes `"preload": ["fonts/body.woff2"]`, a list of up to 4 font or image files under `assets/`. Public pages carry a `<link rel="preload">` for each in `<head>`, with the same versioned address the stylesheet bundle uses, so the font is requested next to the stylesheet instead of after it (the "network dependency tree" and LCP audits). Nothing changes for a theme that does not set it; the default theme sets nothing.
+- **Compatibility.** Additive. An older Hatamoto ignores the key. The versioned addresses need the release that versions theme assets ("theme fonts, scripts and images are cached for a year").
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: theme fonts, scripts and images are cached for a year
 
 - **What.** The fonts and images a theme's stylesheet bundle refers to with `url()`, and the theme's `hm.js`, are now linked with `?v=<content hash>`. A request that carries a file's current version gets `Cache-Control: public, max-age=31536000, immutable`; any other request keeps the five-minute cache. Theme templates get `asset "path"` to version their own links. This clears the "Use efficient cache lifetimes" audit for theme assets and makes repeat visits skip those requests.
