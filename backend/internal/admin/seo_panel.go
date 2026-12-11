@@ -3,10 +3,12 @@ package admin
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/seopanel"
 )
 
@@ -39,9 +41,22 @@ type seoPanel struct {
 	// WebPageOptions and BreadcrumbOptions are the node switch selects: the
 	// first option follows the schema, then On and Off.
 	WebPageOptions, BreadcrumbOptions []ui.Option
+	// TitleSuffix is " <sep> <site name>", what the exact-title switch says it
+	// leaves out.
+	TitleSuffix string
 }
 
-func buildPanel(in seoInput) seoPanel { return seoPanel{Panel: seopanel.Build(in)} }
+func buildPanel(in seoInput) seoPanel {
+	sep := seo.DefaultSeparator
+	if in.SEO != nil && in.SEO.Separator != "" {
+		sep = in.SEO.Separator
+	}
+	site := strings.TrimSpace(in.SiteName)
+	if site == "" {
+		site = "Site name"
+	}
+	return seoPanel{Panel: seopanel.Build(in), TitleSuffix: " " + sep + " " + site}
+}
 
 // withSchemaFields turns the Schema tab's fields on for the form that shows
 // them. The select's first option names the @type the entry gets without an

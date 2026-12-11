@@ -982,3 +982,15 @@ func TestImportScanListsUnsupportedFormPluginsAndCF7Hint(t *testing.T) {
 		t.Error("Contact Form 7 is a form source, not an unsupported plugin, and has no export upload")
 	}
 }
+
+func TestNewExtraSectionsNoteKeepsLabel(t *testing.T) {
+	a := &Admin{}
+	got := a.newExtraSections([]wpimport.ReportSection{{Title: "Device-only rows", Lines: []wpimport.ReportLine{
+		{Status: wpimport.LineNote, Label: "/about/", Detail: "2 rows"},
+		{Status: wpimport.LineNote, Detail: "and 3 more"},
+	}}})
+	want := []string{"/about/ · 2 rows", "and 3 more"}
+	if len(got) != 1 || len(got[0].Notes) != 2 || got[0].Notes[0] != want[0] || got[0].Notes[1] != want[1] {
+		t.Fatalf("notes = %q, want %q", got[0].Notes, want)
+	}
+}

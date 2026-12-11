@@ -40,9 +40,12 @@ func TestConvertUncodeDeviceClassesMatchWholeTokens(t *testing.T) {
 	}
 }
 
-func TestConvertUncodeDeviceOnlyColumnStillListsPage(t *testing.T) {
+func TestConvertUncodeDeviceOnlyColumnIsNotARow(t *testing.T) {
 	c := Convert(`<div class="vc_row"><div class="uncol desktop-hidden"><p>a</p></div></div>`, false)
-	if c.DeviceRows != 1 {
-		t.Errorf("DeviceRows = %d, want 1 so the page is scanned and reported", c.DeviceRows)
+	if c.DeviceRows != 0 {
+		t.Errorf("DeviceRows = %d, want 0: a hidden column is not a hidden row", c.DeviceRows)
+	}
+	if !strings.Contains(c.HTML, "hm-hide-desktop") {
+		t.Errorf("class dropped: %s", c.HTML)
 	}
 }

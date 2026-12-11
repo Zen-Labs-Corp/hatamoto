@@ -7,8 +7,10 @@ import (
 	"hatamoto.dev/core/internal/seo"
 )
 
-// aioseoTagRe matches an AIOSEO #tag (#post_title, #separator_sa, #tagline, #categories).
-var aioseoTagRe = regexp.MustCompile(`#[a-z_]+`)
+// aioseoTagRe matches an AIOSEO #tag (#post_title, #separator_sa, #tagline,
+// #categories). The leading group keeps an HTML character reference (&#x2013;)
+// from matching.
+var aioseoTagRe = regexp.MustCompile(`(^|[^&])#[a-z_]+`)
 
 // titleHasSiteToken reports whether a raw SEO title template inserts the site
 // name (Yoast %%sitename%%, Rank Math and SEOPress %sitename%, AIOSEO
@@ -30,16 +32,7 @@ func titleHasSiteToken(raw string) bool {
 // name next to a separator, or is the site name: the shapes a title template
 // produces. A site name in the middle of a word or phrase does not count.
 func hasSiteName(title, site string) bool {
-	title, site = strings.ToLower(title), strings.ToLower(site)
-	if title == site || seo.HasSiteSuffix(title, site) {
-		return true
-	}
-	for _, sep := range []string{" | ", " - ", " – ", " — ", " · ", " : "} {
-		if strings.HasPrefix(title, site+sep) {
-			return true
-		}
-	}
-	return false
+	return seo.HasSiteName(title, site)
 }
 
 // markRenderedTitles flags the items of a REST import whose SEO title is the

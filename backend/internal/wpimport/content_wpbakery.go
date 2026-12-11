@@ -233,6 +233,7 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 	var stack []vcFrame
 	var missing []string
 	deepReported := false
+	skipped := map[string]int{} // openers dropped past maxVCDepth; their closers are dropped too
 	spanReported := false
 	noCloser := map[string]bool{} // raw tags with no closing tag in the rest of the body
 	unclosedReported := false
@@ -305,6 +306,10 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 				res.Dropped = append(res.Dropped, "Google Maps (unrecognised link)")
 			}
 		case container && closing:
+			if skipped[name] > 0 {
+				skipped[name]--
+				continue
+			}
 			b.WriteString(o.vcBreak())
 			// Like HTML: pop up to the matching open, ignore a close with none.
 			// Frames above the match are closed too, so no wrapper leaks.
@@ -325,6 +330,7 @@ func wpbakery(s string, o *convertOpts, res *Converted, removed map[string]bool)
 					deepReported = true
 					res.Dropped = append(res.Dropped, "WPBakery (nesting too deep)")
 				}
+				skipped[name]++
 				continue
 			}
 			frame := vcFrame{name: name}

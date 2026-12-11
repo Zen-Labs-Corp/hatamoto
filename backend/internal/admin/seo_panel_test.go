@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"html"
 	"strings"
 	"testing"
 
@@ -52,6 +53,23 @@ func TestPartialSEOPanel(t *testing.T) {
 	s = checkPartial(t, a, "hm/seopanel", "no-heading", data)
 	if strings.Contains(s, "hm-seo__title") || !strings.Contains(s, `id="seo-score"`) {
 		t.Error("NoHeading drops the heading and keeps the score")
+	}
+	help := func(p seoPanel, errs map[string]string) string {
+		d := map[string]any{"Panel": p, "SEO": seoForm{}, "Errors": errs, "Noun": "post", "ShowTitleExact": true}
+		out, err := a.RenderPartial("hm/seopanel", d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return html.UnescapeString(string(out))
+	}
+	if s := help(buildPanel(seoInput{SEO: &seo.Settings{Separator: "–"}, SiteName: "My Site"}), nil); !strings.Contains(s, `Don't add " – My Site"`) || strings.Contains(s, `Don't add " | `) {
+		t.Errorf("the help follows the configured separator and site name: %s", s)
+	}
+	if s := help(buildPanel(seoInput{}), nil); !strings.Contains(s, `Don't add " | Site name"`) {
+		t.Errorf("the help falls back to the default separator and a generic site name: %s", s)
+	}
+	if s := help(buildPanel(seoInput{}), map[string]string{"seo_title_exact": "x"}); !strings.Contains(s, `aria-invalid="true"`) || !strings.Contains(s, "seo_title_exact-error") {
+		t.Errorf("the switch shows its field error: %s", s)
 	}
 	frag := checkPartial(t, a, "hm/seopanel-fragment", "default", panel)
 	if strings.Count(frag, `hx-swap-oob="true"`) != 5 {

@@ -469,6 +469,46 @@ func TestConvertWPBakeryDeviceRowsEdgeCases(t *testing.T) {
 	}
 }
 
+func TestConvertWPBakeryDeepNestingKeepsHiddenRow(t *testing.T) {
+	for _, raw := range []bool{true, false} {
+		wrap := func(s string) string {
+			if raw {
+				return s
+			}
+			return "<p>" + s + "</p>"
+		}
+		sep := "\n\n"
+		if !raw {
+			sep = "</p><p>"
+		}
+		in := `[vc_row desktop_visibility="yes"]` + strings.Repeat("[vc_row]", 70) + sep + "deep" + sep +
+			strings.Repeat("[/vc_row]", 70) + sep + "still hidden" + sep + `[/vc_row]`
+		c := Convert(wrap(in), raw)
+		h := c.HTML
+		if n := strings.Count(h, "hm-hide-desktop"); n != 1 {
+			t.Errorf("raw=%v: %d hidden divs: %s", raw, n, h)
+		}
+		if i := strings.Index(h, "still hidden"); i < 0 || i > strings.LastIndex(h, "</div>") {
+			t.Errorf("raw=%v: content left outside the hidden div: %s", raw, h)
+		}
+		if strings.Count(h, "<div") != strings.Count(h, "</div>") {
+			t.Errorf("raw=%v: unbalanced divs: %s", raw, h)
+		}
+		if c.DeviceRows != 1 {
+			t.Errorf("raw=%v: DeviceRows = %d", raw, c.DeviceRows)
+		}
+		n := 0
+		for _, d := range c.Dropped {
+			if d == "WPBakery (nesting too deep)" {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("raw=%v: dropped = %v", raw, c.Dropped)
+		}
+	}
+}
+
 func TestWPBakeryConvertedClosersNotRemoved(t *testing.T) {
 	c := Convert(`[vc_row][vc_column][vc_custom_heading text="Hi"][/vc_custom_heading][vc_btn title="Go" link="url:%2Fx%2F"][/vc_btn][vc_foo][/vc_foo][/vc_column][/vc_row]`, true)
 	if want := []string{"vc_foo"}; !reflect.DeepEqual(c.Shortcodes, want) {

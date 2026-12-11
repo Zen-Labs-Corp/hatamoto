@@ -798,3 +798,18 @@ func TestBlogEditorKeepsTheDraftOnACustomJSONLDError(t *testing.T) {
 	}
 	has(t, rec.Body.String(), "Draft body kept", "Kept meta title", `{&#34;@type&#34;:&#34;Thing&#34;}`)
 }
+
+func TestBlogEditorRefusesTitleExactWithoutTitle(t *testing.T) {
+	t.Parallel()
+
+	r := newBlogRig(t)
+	f := r.form(t)
+	f.Set("seo_title", "")
+	f.Set("seo_title_exact", "true")
+	f.Set("_op", "save")
+	rec := r.post(r.path(), f)
+	if rec.Code != 422 {
+		t.Fatalf("save: %d", rec.Code)
+	}
+	has(t, rec.Body.String(), "needs an SEO title; it was not saved.", "seo_title_exact-error")
+}

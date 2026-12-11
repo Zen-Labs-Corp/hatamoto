@@ -1,6 +1,7 @@
 package server
 
 import (
+	jsonv2 "encoding/json/v2"
 	"strings"
 	"testing"
 
@@ -21,6 +22,30 @@ func TestEntryPageMeta(t *testing.T) {
 	want = PageMeta{Title: "T", Description: "M", OGImage: "/og.jpg", CanonicalURL: "c"}
 	if got != want {
 		t.Errorf("explicit values: got %+v, want %+v", got, want)
+	}
+}
+
+func TestEntryPageMetaTitleExact(t *testing.T) {
+	t.Parallel()
+	ent := &entity.Entity{Name: "N", Schema: &entity.EntitySchema{Slug: "page"}}
+	for _, tc := range []struct {
+		name  string
+		attrs map[string]any
+		want  bool
+	}{
+		{"bool true", map[string]any{"meta_title": "T", "meta_title_exact": true}, true},
+		{"string true", map[string]any{"meta_title": "T", "meta_title_exact": "true"}, true},
+		{"blank title", map[string]any{"meta_title": "  ", "meta_title_exact": true}, false},
+		{"absent title", map[string]any{"meta_title_exact": true}, false},
+		{"false", map[string]any{"meta_title": "T", "meta_title_exact": false}, false},
+	} {
+		if got := entryPageMeta(ent, tc.attrs, "c").MetaTitleExact; got != tc.want {
+			t.Errorf("%s: MetaTitleExact = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	b, err := jsonv2.Marshal(entryPageMeta(ent, map[string]any{"meta_title": "T"}, "c"))
+	if err != nil || strings.Contains(string(b), "meta_title_exact") {
+		t.Errorf("flag-less meta JSON = %s, %v", b, err)
 	}
 }
 

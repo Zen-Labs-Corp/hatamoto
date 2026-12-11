@@ -24,6 +24,10 @@ func TestSEOFromMetaTitleExact(t *testing.T) {
 		{"aioseo permalink", map[string]string{"_aioseo_title": "#permalink"}, false},
 		{"yoast hash word", map[string]string{"_yoast_wpseo_title": "Using #pragma_once"}, true},
 		{"rankmath hash word", map[string]string{"rank_math_title": "Why #metoo matters"}, true},
+		{"aioseo hex entity", map[string]string{"_aioseo_title": "A &#x2013; B"}, true},
+		{"aioseo hex lower", map[string]string{"_aioseo_title": "Caf&#xe9; Menu"}, true},
+		{"aioseo entity and tag", map[string]string{"_aioseo_title": "&#x2013; #post_title"}, false},
+		{"aioseo tag at start", map[string]string{"_aioseo_title": "#post_title"}, false},
 		{"aioseo plain", map[string]string{"_aioseo_title": "Just this"}, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,6 +47,11 @@ func TestMarkRenderedTitles(t *testing.T) {
 	markRenderedTitles(d)
 	if !d.Items[0].SEO.TitleExact || d.Items[1].SEO.TitleExact || d.Items[2].SEO.TitleExact {
 		t.Fatalf("flags: %v %v %v", d.Items[0].SEO.TitleExact, d.Items[1].SEO.TitleExact, d.Items[2].SEO.TitleExact)
+	}
+	d = &Dump{Site: Site{Title: "Old Site"}, Items: []Item{{SEO: SEO{Title: "Old Site | Team"}}, {SEO: SEO{Title: "team | OLD SITE"}}}}
+	markRenderedTitles(d)
+	if d.Items[0].SEO.TitleExact || d.Items[1].SEO.TitleExact {
+		t.Fatal("prefixed or differently cased site name is not exact")
 	}
 	d = &Dump{Items: items()}
 	markRenderedTitles(d)

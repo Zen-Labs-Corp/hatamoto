@@ -109,17 +109,17 @@ func TestEntitySEOPayload(t *testing.T) {
 	slug := f.tag + "-seo"
 	it := f.entityItem(f.tag+"-seok", slug, "x")
 	it.Payload = raw(map[string]any{"schema": f.schema.Slug, "name": "N", "slug": slug, "attributes": map[string]any{"content": "x"},
-		"seo": map[string]any{"meta_title": "T", "meta_description": "D", "canonical": "https://example.com/x", "robots": "noindex"}})
+		"seo": map[string]any{"meta_title": "T", "meta_description": "D", "canonical": "https://example.com/x", "robots": "noindex", "meta_title_exact": true}})
 	f.stage(cs, it)
 	f.publish(cs)
-	var title, desc, canon, robots string
+	var title, desc, canon, robots, exact string
 	if err := f.db.Pool().QueryRow(f.ctx, `
-		SELECT attributes->>'meta_title', attributes->>'meta_description', attributes->>'canonical_url', attributes->'seo'->>'robots'
-		FROM hatamoto_entities WHERE schema_id = $1 AND slug = $2`, f.schema.ID, slug).Scan(&title, &desc, &canon, &robots); err != nil {
+		SELECT attributes->>'meta_title', attributes->>'meta_description', attributes->>'canonical_url', attributes->'seo'->>'robots', attributes->>'meta_title_exact'
+		FROM hatamoto_entities WHERE schema_id = $1 AND slug = $2`, f.schema.ID, slug).Scan(&title, &desc, &canon, &robots, &exact); err != nil {
 		t.Fatal(err)
 	}
-	if title != "T" || desc != "D" || canon != "https://example.com/x" || robots != "noindex" {
-		t.Fatalf("seo attributes: %q %q %q %q", title, desc, canon, robots)
+	if title != "T" || desc != "D" || canon != "https://example.com/x" || robots != "noindex" || exact != "true" {
+		t.Fatalf("seo attributes: %q %q %q %q %q", title, desc, canon, robots, exact)
 	}
 }
 

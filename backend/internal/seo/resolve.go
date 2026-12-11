@@ -128,7 +128,7 @@ func expandTitle(tpl string, v Vars, sep string) string {
 		return Expand(tpl, v, sep)
 	}
 	head = Expand(head, v, sep)
-	if site == "" || head == site || HasSiteSuffix(head, site) {
+	if site == "" || HasSiteName(head, site) {
 		return head
 	}
 	return Expand(tpl, v, sep)

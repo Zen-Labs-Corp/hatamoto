@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"maps"
 	"net/http/httptest"
 	"net/url"
 	"slices"
@@ -452,9 +453,50 @@ func TestEntityEditSavesTitleExact(t *testing.T) {
 	if got := stored(); got["meta_title"] != "About Our Team" || got["meta_title_exact"] != nil {
 		t.Fatalf("unticked: %v", got)
 	}
-	post(url.Values{"seo_title": {" "}, "seo_title_exact": {"true"}})
-	if got := stored(); got["meta_title_exact"] != nil {
-		t.Fatalf("empty title kept the flag: %v", got)
+	before := stored()
+	form := url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"}, "attr.summary": {"S"}, "seo_title": {" "}, "seo_title_exact": {"true"}}
+	rec := c.do("POST", "/admin/entities/"+id, "editor-token", form, nil)
+	if rec.Code != 422 {
+		t.Fatalf("blank title with the switch on = %d, want 422", rec.Code)
+	}
+	has(t, rec.Body.String(), "needs an SEO title; it was not saved.", "seo_title_exact-error")
+	if got := stored(); !maps.Equal(got, before) {
+		t.Fatalf("a refused save stored something: %v -> %v", before, got)
+	}
+}
+
+func TestEntityCreateRefusesTitleExactWithoutTitle(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	n := len(c.ents.ents)
+	rec := c.post("/admin/entities", url.Values{"type": {"service"}, "name": {"Child service"}, "slug": {""}, "status": {"published"}, "attr.summary": {"S"}, "seo_title_exact": {"true"}})
+	if rec.Code != 422 {
+		t.Fatalf("create = %d, want 422", rec.Code)
+	}
+	has(t, rec.Body.String(), "needs an SEO title; it was not saved.")
+	if len(c.ents.ents) != n {
+		t.Errorf("a refused create stored an entity")
+	}
+}
+
+func TestTitleExactErrors(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		s    seoForm
+		want bool
+	}{
+		{"exact, blank title", seoForm{TitleExact: true, Title: "  "}, true},
+		{"exact, title", seoForm{TitleExact: true, Title: "T"}, false},
+		{"off, blank title", seoForm{}, false},
+	} {
+		errs := map[string]string{}
+		tc.s.titleExactErrors(errs)
+		if got := errs["seo_title_exact"] != ""; got != tc.want {
+			t.Errorf("%s: error = %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }
 
