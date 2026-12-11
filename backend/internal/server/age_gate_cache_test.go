@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/siteaccess"
 )
 
@@ -220,15 +221,43 @@ func TestAgeGateRefusedAnswerIsPrivateAndUncached(t *testing.T) {
 }
 
 func TestSpliceAgeGate(t *testing.T) {
-	got := string(spliceAgeGate([]byte(`<html><body class="a>b" id=x><main>m</main></BODY></html>`), []byte("<F>")))
-	want := `<html><body class="a>b" id=x><F>` + ageWrapOpen + `<main>m</main></div></BODY></html>`
-	if got != want {
+	splice := func(page string) (string, bool) {
+		out, ok := spliceAgeGate([]byte(page), []byte("<F>"))
+		return string(out), ok
+	}
+	got, ok := splice(`<html><head></HEAD><body class="a>b" id=x><main>m</main></BODY></html>`)
+	want := `<html><head></HEAD><body class="a>b" id=x><F>` + ageWrapOpen + `<main>m</main></div></BODY></html>`
+	if !ok || got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
-	if got := string(spliceAgeGate([]byte("<p>x</p>"), []byte("<F>"))); got != "<F><p>x</p>" {
-		t.Errorf("no body tag: %s", got)
+	// No real body tag: the page is not served, only the form is.
+	for name, page := range map[string]string{
+		"no body":          "<html><head></head><p>x</p></html>",
+		"no head":          "<p>x</p>",
+		"bodyguard":        "<html><head></head><bodyguard>x",
+		"comment in head":  "<html><head><!-- <body> --></head><p>secret</p></html>",
+		"script in head":   `<html><head><script>"<body>"</script></head><p>secret</p></html>`,
+		"unterminated tag": "<html><head></head><body class=",
+	} {
+		got, ok := splice(page)
+		if ok || strings.Contains(got, "secret") || strings.Contains(got, "<p>x</p>") || !strings.Contains(got, "<F>") {
+			t.Errorf("%s: ok=%v, not failed closed: %s", name, ok, got)
+		}
 	}
-	if got := string(spliceAgeGate([]byte("<bodyguard>x"), []byte("<F>"))); got != "<F><bodyguard>x" {
-		t.Errorf("<bodyguard> taken for <body>: %s", got)
+	// A stray "<body" in the head must not capture the splice.
+	got, ok = splice(`<html><head><!-- <body> --></head><body><main>m</main></body></html>`)
+	want = `<html><head><!-- <body> --></head><body><F>` + ageWrapOpen + `<main>m</main></div></body></html>`
+	if !ok || got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+func TestInjectAgeGateNoBodyIsUncacheable(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r = r.WithContext(withAgeGate(r.Context(), &ageGateReq{Next: "/"}))
+	v := &render.PageView{Uncacheable: new(bool)}
+	out := (&renderHandlers{}).injectAgeGate(r, v, []byte("<html><head></head><p>secret</p></html>"))
+	if strings.Contains(string(out), "secret") || !*v.Uncacheable {
+		t.Errorf("uncacheable=%v out=%s", *v.Uncacheable, out)
 	}
 }

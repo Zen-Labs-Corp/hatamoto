@@ -35,7 +35,11 @@ func (h *renderHandlers) injectAgeGate(r *http.Request, v *render.PageView, body
 			h.logger.ErrorContext(r.Context(), "render: age gate", "error", err)
 		}
 	}
-	return spliceAgeGate(body, frag.Bytes())
+	out, ok := spliceAgeGate(body, frag.Bytes())
+	if !ok && v.Uncacheable != nil {
+		*v.Uncacheable = true // the stand-in page is not the page: never stored
+	}
+	return out
 }
 
 func (h *renderHandlers) ageGateView(r *http.Request, v *render.PageView, ag *ageGateReq) *render.AgeGateView {
@@ -82,30 +86,41 @@ func (h *renderHandlers) ageGateView(r *http.Request, v *render.PageView, ag *ag
 }
 
 // spliceAgeGate writes frag right after the opening <body> tag and wraps the
-// rest of the body in the inert wrapper. A page without a <body> tag gets the
-// fragment in front and stays unwrapped.
-func spliceAgeGate(page, frag []byte) []byte {
+// rest of the body in the inert wrapper. A page without a real <body> tag
+// fails closed: it is not served at all, the standalone age form is (ok false).
+func spliceAgeGate(page, frag []byte) (out []byte, ok bool) {
 	start := bodyTagEnd(page)
 	if start < 0 {
-		return append(append(make([]byte, 0, len(frag)+len(page)), frag...), page...)
+		const open = `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title></title></head><body>`
+		out = make([]byte, 0, len(open)+len(frag)+14)
+		out = append(out, open...)
+		out = append(out, frag...)
+		return append(out, "</body></html>"...), false
 	}
 	end := lastIndexFold(page, []byte("</body>"))
 	if end < start {
 		end = len(page)
 	}
-	out := make([]byte, 0, len(page)+len(frag)+len(ageWrapOpen)+6)
+	out = make([]byte, 0, len(page)+len(frag)+len(ageWrapOpen)+6)
 	out = append(out, page[:start]...)
 	out = append(out, frag...)
 	out = append(out, ageWrapOpen...)
 	out = append(out, page[start:end]...)
 	out = append(out, "</div>"...)
 	out = append(out, page[end:]...)
-	return out
+	return out, true
 }
 
-// bodyTagEnd is the index just past the first <body ...> tag, or -1.
+// bodyTagEnd is the index just past the <body ...> tag that opens the
+// document body, or -1. Only the text after </head> is searched, so a "<body"
+// in a head comment or script is never taken for it.
 func bodyTagEnd(page []byte) int {
-	for i := 0; i+5 <= len(page); i++ {
+	head := indexFold(page, []byte("</head>"))
+	if head < 0 {
+		return -1
+	}
+	from := head + len("</head>")
+	for i := from; i+5 <= len(page); i++ {
 		if page[i] != '<' || !bytes.EqualFold(page[i+1:i+5], []byte("body")) {
 			continue
 		}
@@ -129,6 +144,15 @@ func bodyTagEnd(page []byte) int {
 			}
 		}
 		return -1
+	}
+	return -1
+}
+
+func indexFold(b, sub []byte) int {
+	for i := 0; i+len(sub) <= len(b); i++ {
+		if bytes.EqualFold(b[i:i+len(sub)], sub) {
+			return i
+		}
 	}
 	return -1
 }
