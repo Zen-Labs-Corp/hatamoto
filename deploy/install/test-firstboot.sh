@@ -44,6 +44,16 @@ case "$*" in
     case "$sql" in *"CREATE DATABASE"*) : > "$TMPD/db" ;; esac ;;
 esac
 FAKE
+mk unshare <<'FAKE'
+#!/bin/sh
+echo "unshare $*" >> "$CALLS"
+[ -z "${FAKE_NO_MOUNTNS:-}" ] || exit 1
+FAKE
+mk systemd-run <<'FAKE'
+#!/bin/sh
+echo "systemd-run $*" >> "$CALLS"
+[ -z "${FAKE_NO_SANDBOX:-}" ] || exit 1
+FAKE
 mk systemctl <<'FAKE'
 #!/bin/sh
 printf 'systemctl %s\n' "$*" >> "$CALLS"
@@ -140,7 +150,7 @@ run_fb() {
   rm -rf "$tmp/state"; mkdir -p "$tmp/state"
   # shellcheck disable=SC2016 # the single-quoted script expands in the child shell
   env PATH="$bin:$PATH" CALLS="$tmp/calls" TMPD="$tmp/state" HATAMOTO_INSTALL_ROOT="$root" HATAMOTO_INSTALL_SOURCE_ONLY=1 \
-    HATAMOTO_FIRSTBOOT_POLL=0 HATAMOTO_PUBLIC_IP=203.0.113.7 "$@" \
+    HATAMOTO_FIRSTBOOT_POLL=0 HATAMOTO_SYSTEMD_DIR="$tmp" HATAMOTO_PUBLIC_IP=203.0.113.7 "$@" \
     sh -c '. "$1"
       install_motd() { echo "install_motd" >> "$CALLS"; }
       install_setupcode_clean() { echo "install_setupcode_clean" >> "$CALLS"; }
@@ -410,7 +420,7 @@ first="$(cat "$r/opt/hatamoto/config/hatamoto.env")"
 rm -rf "$tmp/state"; mkdir -p "$tmp/state"; : > "$tmp/state/role"; : > "$tmp/state/db"; : > "$tmp/state/migrate-failed"
 # shellcheck disable=SC2016 # the single-quoted script expands in the child shell
 env PATH="$bin:$PATH" CALLS="$tmp/calls" TMPD="$tmp/state" HATAMOTO_INSTALL_ROOT="$r" HATAMOTO_INSTALL_SOURCE_ONLY=1 \
-  HATAMOTO_FIRSTBOOT_POLL=0 HATAMOTO_PUBLIC_IP=203.0.113.7 sh -c '. "$1"
+  HATAMOTO_FIRSTBOOT_POLL=0 HATAMOTO_SYSTEMD_DIR="$tmp" HATAMOTO_PUBLIC_IP=203.0.113.7 sh -c '. "$1"
     install_motd() { :; }; install_setupcode_clean() { :; }; install_dns_switch() { :; }; setup_swap() { :; }; setup_backups() { :; }
     stage_firstboot' _ "$fbscript" >"$tmp/out" 2>"$tmp/err" || fail "resume failed: $(cat "$tmp/err")"
 [ "$(cat "$r/opt/hatamoto/config/hatamoto.env")" = "$first" ] || fail "resume changed the secrets"
@@ -451,7 +461,7 @@ mapfile -t fromfile < "$saved"
 rm -rf "$tmp/state"; mkdir -p "$tmp/state"; : > "$tmp/state/role"; : > "$tmp/state/db"; : > "$tmp/state/migrate-failed"
 # shellcheck disable=SC2016 # the single-quoted script expands in the child shell
 run_resume() { env -i PATH="$bin:$PATH" CALLS="$tmp/calls" TMPD="$tmp/state" HATAMOTO_INSTALL_ROOT="$r" HATAMOTO_INSTALL_SOURCE_ONLY=1 \
-  HATAMOTO_FIRSTBOOT_POLL=0 "${fromfile[@]}" sh -c '. "$1"
+  HATAMOTO_FIRSTBOOT_POLL=0 HATAMOTO_SYSTEMD_DIR="$tmp" "${fromfile[@]}" sh -c '. "$1"
     install_motd() { :; }; install_setupcode_clean() { :; }; install_dns_switch() { echo "pending=$FB_PENDING_DOMAIN" >> "$CALLS"; }; setup_swap() { :; }; setup_backups() { :; }
     stage_firstboot' _ "$fbscript" >"$tmp/out" 2>"$tmp/err"; }
 : > "$tmp/calls"
@@ -626,6 +636,30 @@ for p in nginx apache; do
   [ "$(stat -c %a "$r/usr/local/lib/hatamoto/selfsigned-renew.sh")" = 755 ] || fail "$p: renewal script mode"
   grep -qx 'systemctl enable --now hatamoto-selfsigned-renew.timer' "$tmp/calls" || fail "$p: renewal timer not enabled"
   pass "$p: internal TLS"
+
+  r="$(mkroot_proxy "px-nons-$p")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_TLS=internal FAKE_NO_MOUNTNS=1 || fail "$p no-mountns run failed: $(cat "$tmp/err")"
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  grep -q '^unshare --mount true' "$tmp/calls" || fail "$p: no mount namespace probe"
+  for hd_line in ProtectSystem ReadWritePaths ProtectHome PrivateTmp; do
+    if grep -q "^$hd_line=" "$u.service"; then fail "$p: bare unit still has $hd_line"; fi
+  done
+  for hd_line in UMask=0077 NoNewPrivileges=yes; do
+    grep -qx "$hd_line" "$u.service" || fail "$p: bare unit lacks $hd_line"
+  done
+  grep -q 'hatamoto: cert-renew: no mount namespaces on this host; running without ProtectSystem/PrivateTmp' "$tmp/out" || fail "$p: no log line: $(cat "$tmp/out")"
+  pass "$p: no mount namespaces, no sandbox lines in the renewal unit"
+
+  # unshare works but systemd's own sandbox is refused (unprivileged LXC): bare unit as well
+  r="$(mkroot_proxy "px-nosbx-$p")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_TLS=internal FAKE_NO_SANDBOX=1 || fail "$p no-sandbox run failed: $(cat "$tmp/err")"
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  grep -q '^systemd-run .*-p ProtectSystem=strict' "$tmp/calls" || fail "$p: sandbox not probed with systemd-run"
+  if grep -qE '^(ProtectSystem|ReadWritePaths|ProtectHome|PrivateTmp)=' "$u.service"; then fail "$p: sandbox lines kept after a refused probe"; fi
+  grep -q 'cert-renew: no mount namespaces on this host' "$tmp/out" || fail "$p: no log line: $(cat "$tmp/out")"
+  pass "$p: a refused systemd sandbox probe gives the bare renewal unit"
 
   r="$(mkroot_proxy "px-off-$p")"; site="$(pxsite "$p" "$r")"
   : > "$tmp/calls"

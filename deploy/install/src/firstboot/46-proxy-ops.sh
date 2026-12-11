@@ -36,14 +36,30 @@ fb_proxy_reload() {
 
 SELFSIGNED_UNIT=hatamoto-selfsigned-renew
 
+# fb_rename_exchange A B swaps the names A and B in one rename (RENAME_EXCHANGE), so B never
+# disappears; A and B may be a folder and a symlink. Tries util-linux exch, coreutils
+# mv --exchange, then python3 (renameat2 through libc). Fails when none works here.
+fb_rename_exchange() {
+  exch -- "$1" "$2" >/dev/null 2>&1 && return 0
+  mv --exchange -T -- "$1" "$2" >/dev/null 2>&1 && return 0
+  python3 - "$1" "$2" >/dev/null 2>&1 <<'HM_EXCH' && return 0
+import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+f = getattr(libc, "renameat2", None)
+sys.exit(0 if f is not None and f(-100, os.fsencode(sys.argv[1]), -100, os.fsencode(sys.argv[2]), 2) == 0 else 1)
+HM_EXCH
+  return 1
+}
+
 # fb_proxy_selfsigned NAME [force] creates the self-signed pair behind /etc/ssl/hatamoto/NAME (NAME
 # is a host, or _default for the catch-all, CN default.invalid). An existing pair is kept unless
 # force. The pair is written into a hidden versioned folder .NAME@STAMP and NAME is a symlink to
 # it, replaced by one rename, so each lookup of NAME resolves to the old folder or the new one;
 # a reader that opens the key and the chain in separate lookups can still pair them across a swap. The
 # leading dot keeps the folders out of the renewal glob; "@" never occurs in a host name, so
-# .NAME@* cannot match another name. A flat NAME folder from an older installer is kept as
-# .NAME@legacy until the swap is done.
+# .NAME@* cannot match another name. A flat NAME folder from an older installer is moved to the
+# link by one exchange rename (NAME never disappears); where no exchange tool works it is renewed
+# in place and stays flat until a later run can move it.
 fb_proxy_selfsigned() {
   pxs_base="$(dest /etc/ssl/hatamoto)"
   pxs_link="$pxs_base/$1"
@@ -62,12 +78,27 @@ fb_proxy_selfsigned() {
     { rm -rf "${pxs_base:?}/${pxs_ver:?}"; die "cannot create a self-signed certificate for $pxs_cn"; }
   chmod 0600 "$pxs_base/$pxs_ver/privkey.pem"
   chmod 0644 "$pxs_base/$pxs_ver/fullchain.pem"
-  if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
-    rm -rf "$pxs_base/.$1@legacy"
-    mv -f "$pxs_link" "$pxs_base/.$1@legacy"
-  fi
+  # Whatever sits at this name is garbage: a link of an earlier run, or the flat folder a crash left after the exchange.
+  rm -rf "${pxs_base:?}/.$1@link"
   ln -sfn "$pxs_ver" "$pxs_base/.$1@link"
-  mv -fT "$pxs_base/.$1@link" "$pxs_link"
+  if [ -d "$pxs_link" ] && [ ! -L "$pxs_link" ]; then
+    if ! fb_rename_exchange "$pxs_base/.$1@link" "$pxs_link"; then
+      rm -f "$pxs_base/.$1@link"
+      # Not atomic as a pair: between the two renames a reader sees the new key with the old chain
+      # (or the reverse); proxies read both at reload, which comes after this loop.
+      for pxs_f in privkey.pem fullchain.pem; do
+        cp "$pxs_base/$pxs_ver/$pxs_f" "$pxs_link/.$pxs_f.new"
+        mv -f "$pxs_link/.$pxs_f.new" "$pxs_link/$pxs_f"
+      done
+      chmod 0600 "$pxs_link/privkey.pem"
+      chmod 0644 "$pxs_link/fullchain.pem"
+      rm -rf "${pxs_base:?}/${pxs_ver:?}"
+      warn "cannot swap $pxs_link for a link in one rename here (no exch, mv --exchange or python3 could swap them in one rename on this host or filesystem): renewed it in place, the folder stays flat until a later renewal"
+      return 0
+    fi
+  else
+    mv -fT "$pxs_base/.$1@link" "$pxs_link"
+  fi
   for pxs_old in "$pxs_base/.$1@"*; do
     if [ "$pxs_old" != "$pxs_base/$pxs_ver" ] && { [ -e "$pxs_old" ] || [ -L "$pxs_old" ]; }; then
       rm -rf "$pxs_old"
@@ -107,12 +138,27 @@ fb_proxy_selfsigned_renew() {
   [ "$pxw_n" = 0 ] || fb_proxy_reload "$1"
 }
 
+# fb_mountns_ok succeeds when this host can run the renewal unit's sandbox. ProtectSystem,
+# ProtectHome, ReadWritePaths and PrivateTmp need a mount namespace; unprivileged LXC and OpenVZ
+# often cannot make one. Some LXC setups can make one but deny the remounts systemd does next, so
+# where systemd runs (HATAMOTO_SYSTEMD_DIR is a test hook) a throwaway unit with the same settings is tried too.
+fb_mountns_ok() {
+  unshare --mount true >/dev/null 2>&1 || return 1
+  [ -d "${HATAMOTO_SYSTEMD_DIR:-/run/systemd/system}" ] && command -v systemd-run >/dev/null 2>&1 || return 0
+  fmo_to=""
+  ! command -v timeout >/dev/null 2>&1 || fmo_to="timeout 20"
+  # shellcheck disable=SC2086 # fmo_to is a command and its argument, or empty
+  $fmo_to systemd-run --wait --quiet --collect -p ProtectSystem=strict -p ProtectHome=read-only \
+    -p PrivateTmp=yes -p ReadWritePaths=-/etc/ssl/hatamoto /bin/true >/dev/null 2>&1
+}
+
 # install_selfsigned_renew writes the renewal script, service and daily timer (nginx and Apache
 # only: Caddy renews its own certificates).
 install_selfsigned_renew() {
+  ISR_WHY=""
   isr_unit="$(dest /etc/systemd/system)"
-  mkdir -p "$isr_unit" "$(dest "$LIB_DIR")"
-  cat > "$(dest "$LIB_DIR/selfsigned-renew.sh")" <<'HM_RENEW'
+  mkdir -p "$isr_unit" "$(dest "$LIB_DIR")" || { ISR_WHY="cannot create $isr_unit"; return 1; }
+  cat > "$(dest "$LIB_DIR/selfsigned-renew.sh")" <<'HM_RENEW' || { ISR_WHY="cannot write $LIB_DIR/selfsigned-renew.sh"; return 1; }
 #!/bin/sh
 # Renews the self-signed certificates that expire within 30 days. Run daily by
 # hatamoto-selfsigned-renew.timer.
@@ -125,10 +171,20 @@ proxy_resolve
 [ "$IN_PROXY" != caddy ] || exit 0
 fb_proxy_selfsigned_renew "$IN_PROXY"
 HM_RENEW
-  chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")"
+  chmod 0755 "$(dest "$LIB_DIR/selfsigned-renew.sh")" || { ISR_WHY="cannot make $LIB_DIR/selfsigned-renew.sh executable"; return 1; }
   # The reload reaches PID 1 over an AF_UNIX socket, so the unit sets no PrivateDevices,
-  # RestrictAddressFamilies or PrivateNetwork; only /etc/ssl/hatamoto is writable.
-  cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE
+  # RestrictAddressFamilies or PrivateNetwork; only /etc/ssl/hatamoto is writable. Without mount
+  # namespaces the four sandbox lines would fail the unit (status 226/NAMESPACE), so they are left out.
+  if fb_mountns_ok; then
+    isr_box="ProtectSystem=strict
+ReadWritePaths=-/etc/ssl/hatamoto
+ProtectHome=read-only
+PrivateTmp=yes"
+  else
+    isr_box="# No mount namespaces on this host: no ProtectSystem, ReadWritePaths, ProtectHome or PrivateTmp."
+    log "cert-renew: no mount namespaces on this host; running without ProtectSystem/PrivateTmp"
+  fi
+  cat > "$isr_unit/$SELFSIGNED_UNIT.service" <<HM_SERVICE || { ISR_WHY="cannot write $SELFSIGNED_UNIT.service"; return 1; }
 [Unit]
 Description=Renew the self-signed certificates of the Hatamoto site
 
@@ -136,13 +192,10 @@ Description=Renew the self-signed certificates of the Hatamoto site
 Type=oneshot
 ExecStart=/bin/sh $LIB_DIR/selfsigned-renew.sh
 UMask=0077
-ProtectSystem=strict
-ReadWritePaths=-/etc/ssl/hatamoto
-ProtectHome=read-only
-PrivateTmp=yes
+$isr_box
 NoNewPrivileges=yes
 HM_SERVICE
-  cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER'
+  cat > "$isr_unit/$SELFSIGNED_UNIT.timer" <<'HM_TIMER' || { ISR_WHY="cannot write $SELFSIGNED_UNIT.timer"; return 1; }
 [Unit]
 Description=Renew the self-signed certificates of the Hatamoto site daily
 
@@ -154,7 +207,7 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 HM_TIMER
-  systemctl daemon-reload
+  systemctl daemon-reload || { ISR_WHY="systemctl daemon-reload failed"; return 1; }
   systemctl enable --now "$SELFSIGNED_UNIT.timer" >/dev/null 2>&1 || warn "cannot enable $SELFSIGNED_UNIT.timer: renew the certificates by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
 }
 
@@ -304,7 +357,7 @@ fb_proxy_firstboot() {
   systemctl enable "$pxf_svc" >/dev/null 2>&1 || die "cannot enable $pxf_svc"
   systemctl restart "$pxf_svc" >/dev/null 2>&1 || die "cannot start $pxf_svc: see journalctl -u $pxf_svc"
   if fb_proxy_has_selfsigned; then
-    install_selfsigned_renew
+    install_selfsigned_renew || die "cannot install the certificate renewal timer: $ISR_WHY"
   fi
   log "site file $pxf_site ok"
 }
@@ -390,12 +443,12 @@ proxy_dns_apply() {
     die "hatamoto-api did not restart on $pda_base; the previous site file and PUBLIC_BASE_URL are back: see journalctl -u hatamoto-api, then run it again"
   fi
   rm -f "$pda_site.prev"
-  if fb_proxy_has_selfsigned; then
-    install_selfsigned_renew
-  fi
   fb_wait_ready
   pda_link="$(dest "$STATE_DIR/link")"
   fb_admin_url > "$pda_link.new"
   chmod 0600 "$pda_link.new"
   mv -f "$pda_link.new" "$pda_link"
+  if fb_proxy_has_selfsigned && ! install_selfsigned_renew; then
+    warn "could not install the certificate renewal timer ($ISR_WHY); the domain is switched, renew by hand with: /bin/sh $LIB_DIR/selfsigned-renew.sh"
+  fi
 }
