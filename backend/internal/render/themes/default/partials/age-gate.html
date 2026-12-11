@@ -14,7 +14,7 @@
 <form method="post" action="{{.Action}}">
 <h2 id="hm-age-gate-title">{{if .Heading}}{{.Heading}}{{else}}{{t $ "age_heading"}}{{end}}</h2>
 {{if .Message}}<p>{{.Message}}</p>{{end}}
-{{if .HasError}}<p role="alert">{{.Error}}</p>{{end}}
+{{if .HasError}}<p role="alert">{{if .Error}}{{.Error}}{{else if eq .ErrorKind "young"}}{{t $ "age_too_young" .ErrMin}}{{else}}{{t $ "age_invalid_date"}}{{end}}</p>{{end}}
 {{if eq .Method "dob"}}<fieldset>
 <legend>{{t $ "age_dob"}}</legend>
 <div class="hm-age-gate__dob">
@@ -37,12 +37,12 @@
 {{if .LeaveURL}}<a href="{{.LeaveURL}}" rel="noopener">{{t $ "age_leave"}}</a>{{end}}
 </div>
 {{else}}<p>{{t $ "age_min" .MinAge}}</p>
-{{if .Lines}}<ul>{{range .Lines}}<li>{{.}}</li>
+{{if .Overrides}}<ul>{{range .Overrides}}<li>{{.Name}}: {{t $ "age_min_in" .Age}}</li>
 {{end}}</ul>{{end}}
 <input type="hidden" name="next" value="{{.Next}}">
 <div class="hm-age-gate__actions">
-<button class="hm-btn" type="submit" name="answer" value="yes">{{t $ "age_yes"}}</button>
-<button class="hm-btn" type="submit" name="answer" value="no">{{t $ "age_no"}}</button>
+<button class="hm-btn" type="submit" name="answer" value="{{"yes"}}">{{t $ "age_yes"}}</button>
+<button class="hm-btn" type="submit" name="answer" value="{{"no"}}">{{t $ "age_no"}}</button>
 {{if .LeaveURL}}<a href="{{.LeaveURL}}" rel="noopener">{{t $ "age_leave"}}</a>{{end}}
 </div>
 {{end}}</form>

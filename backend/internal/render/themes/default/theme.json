@@ -52,7 +52,7 @@
     "age_no": "No, I am not",
     "age_leave": "Leave this site",
     "age_min": "You must be {n} or older to enter.",
-    "age_min_in": "{n} in {country}",
+    "age_min_in": "{n} or older",
     "age_too_young": "You must be at least {n} to visit this site.",
     "age_invalid_date": "Please enter a valid date of birth.",
     "search": "Search",

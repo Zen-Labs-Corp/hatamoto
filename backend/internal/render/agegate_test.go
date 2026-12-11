@@ -50,7 +50,7 @@ func TestAgeGateYesNo(t *testing.T) {
 	if strings.Contains(out, "<select") || strings.Contains(out, `name="dob_year"`) {
 		t.Errorf("yes/no gate has DOB controls:\n%s", out)
 	}
-	for _, w := range []string{`name="answer" value="yes"`, `name="answer" value="no"`, "You must be 18 or older to enter.", "21 in Atlantis"} {
+	for _, w := range []string{`name="answer" value="yes"`, `name="answer" value="no"`, "You must be 18 or older to enter.", "Atlantis: 21 or older"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("yes/no gate lacks %q:\n%s", w, out)
 		}
@@ -81,6 +81,19 @@ func TestAgeGateStringOverrides(t *testing.T) {
 	v.AgeGate = &AgeGateView{Method: AgeMethodYesNo, Action: "/-/age-confirm", MinAge: 16}
 	if out := renderAgeGate(t, e, v); !strings.Contains(out, "Il faut avoir 16 ans.") {
 		t.Errorf("yes/no override missing:\n%s", out)
+	}
+}
+
+func TestAgeGateErrorKind(t *testing.T) {
+	e := newTestEngine(t, Options{})
+	v := minimalView()
+	v.AgeGate = &AgeGateView{Method: AgeMethodDOB, Action: "/-/age-confirm", HasError: true, ErrorKind: "young", ErrMin: 21}
+	if out := renderAgeGate(t, e, v); !strings.Contains(out, `<p role="alert">You must be at least 21 to visit this site.</p>`) {
+		t.Errorf("no young alert:\n%s", out)
+	}
+	v.AgeGate.ErrorKind = "date"
+	if out := renderAgeGate(t, e, v); !strings.Contains(out, `<p role="alert">Please enter a valid date of birth.</p>`) {
+		t.Errorf("no date alert:\n%s", out)
 	}
 }
 

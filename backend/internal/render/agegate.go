@@ -5,11 +5,8 @@ import (
 	"html/template"
 	"io"
 	"runtime"
-	"strings"
 	"sync"
 	"weak"
-
-	"hatamoto.dev/core/internal/themestrings"
 )
 
 // Age confirmation methods an AgeGateView can ask for.
@@ -35,7 +32,8 @@ type AgeCountry struct {
 // the partial use its own words, or omit the link). Action and Next are the
 // form target and return path; Error is shown after a refused attempt. MinAge
 // and Overrides describe the yes/no sentence; Countries fill the DOB select.
-// Lines is filled by RenderAgeGate from Overrides and is ignored on input.
+// Error is the owner-facing text; when it is empty, ErrorKind ("young" or
+// "date") picks the theme string instead, with ErrMin as the age in it.
 type AgeGateView struct {
 	Method           string
 	Heading, Message string
@@ -46,7 +44,8 @@ type AgeGateView struct {
 	Countries        []AgeCountry
 	Error            string
 	HasError         bool
-	Lines            []string
+	ErrorKind        string
+	ErrMin           int
 }
 
 // ageGateTmpl is the age-gate partial's template set, cloned from a compiled
@@ -98,14 +97,7 @@ func (e *Engine) renderAgeGateWith(c *compiled, w io.Writer, v *PageView) error 
 		return err
 	}
 	strs := resolveStrings(c.theme.Strings, v.StringOverrides)
-	ag := *v.AgeGate
-	ag.Lines = nil
-	for _, o := range ag.Overrides {
-		line := strings.ReplaceAll(strs["age_min_in"], "{country}", o.Name)
-		ag.Lines = append(ag.Lines, themestrings.Interpolate(line, o.Age))
-	}
 	nv := *v
-	nv.AgeGate = &ag
 	nv.strs = strs
 	d := &pageData{PageView: nv, Strings: strs}
 	return safeExecute(w, t, "age-gate", d)
