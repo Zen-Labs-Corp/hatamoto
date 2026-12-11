@@ -109,24 +109,24 @@ func sanitizeVisitor(v sdk.AccessVisitorValue) sdk.AccessVisitorValue {
 // Every doubt is {public, []}: no provider, the caller is the provider (no
 // re-entry into its own pool), a provider whose range does not admit 0.32.0,
 // no session cookie, an error, trap, timeout or malformed answer. shares
-// reports whether the provider's manifest allows identity to be used.
-func (r *Runtime) askVisitor(ctx context.Context, caller string, cookie func(string) (string, bool)) (v sdk.AccessVisitorValue, shares bool) {
+// reports, with the provider's name, whether the provider's manifest allows identity to be used.
+func (r *Runtime) askVisitor(ctx context.Context, caller string, cookie func(string) (string, bool)) (v sdk.AccessVisitorValue, provider string, shares bool) {
 	v = publicVisitor()
 	if r == nil || r.engine == nil || cookie == nil || ctx.Err() != nil {
-		return v, false
+		return v, "", false
 	}
 	prov, ok := r.AccessProvider()
 	if !ok || prov.Session == "" || caller == prov.Plugin {
-		return v, false
+		return v, "", false
 	}
 	if ok, err := sdk.Satisfies(visitorSDK, prov.SDK); err != nil || !ok {
-		return v, false
+		return v, "", false
 	}
 	if r.engine.FilterCount(sdk.AccessVisitor.Name) != 1 {
-		return v, false
+		return v, "", false
 	}
 	if s, ok := cookie(prov.Session); !ok || s == "" {
-		return v, false
+		return v, "", false
 	}
 	send := map[string]string{}
 	for _, name := range prov.Cookies {
@@ -137,18 +137,18 @@ func (r *Runtime) askVisitor(ctx context.Context, caller string, cookie func(str
 	defer func() {
 		if p := recover(); p != nil {
 			r.log.Error("access: access.visitor panicked", "plugin", prov.Plugin, "panic", p)
-			v, shares = publicVisitor(), false
+			v, provider, shares = publicVisitor(), "", false
 		}
 	}()
 	ctx, cancel := context.WithTimeout(ctx, accessCheckTimeout)
 	defer cancel()
 	out, err := r.engine.ApplyClosed(ctx, sdk.AccessVisitor.Name, sdk.AccessVisitorValue{Cookies: send})
 	if err != nil || ctx.Err() != nil {
-		return publicVisitor(), false
+		return publicVisitor(), "", false
 	}
 	res, ok := out.(sdk.AccessVisitorValue)
 	if !ok {
-		return publicVisitor(), false
+		return publicVisitor(), "", false
 	}
 	// The adapter already sanitized; do it again so a hooks-level wrapper can
 	// never hand the plugin anything unchecked.
@@ -156,5 +156,5 @@ func (r *Runtime) askVisitor(ctx context.Context, caller string, cookie func(str
 	if clean.Level != sdk.AccessPublic {
 		clean.Subject, clean.Email = res.Subject, res.Email
 	}
-	return clean, prov.SharesIdentity
+	return clean, prov.Plugin, prov.SharesIdentity
 }

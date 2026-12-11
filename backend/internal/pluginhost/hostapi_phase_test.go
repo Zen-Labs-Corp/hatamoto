@@ -112,7 +112,9 @@ func TestRunPhaseIsolation(t *testing.T) {
 	for fn := range hostFns {
 		for _, phase := range []string{"", sdk.RunPhaseFetch, sdk.RunPhaseTransform} {
 			ctx := context.Background()
-			wantDenied := runOnly[fn]
+			// access.visitor answers only inside a scoped request: without
+			// one it is phase_denied here too.
+			wantDenied := runOnly[fn] || fn == sdk.FnAccessVisitor
 			if phase != "" {
 				rc := run
 				rc.Phase = phase

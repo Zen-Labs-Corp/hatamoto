@@ -167,6 +167,13 @@ type API struct {
 	// means there is none, so no plugin reads the body of a gated entry.
 	provider func() (AccessProviderInfo, bool)
 
+	// visitor asks the access provider about the visitor of the scoped
+	// request (answer, provider name, whether identity may be used);
+	// visitorSubject derives the per-plugin subject. Both nil: no provider,
+	// no identity.
+	visitor        func(ctx context.Context, caller string, cookie func(string) (string, bool)) (sdk.AccessVisitorValue, string, bool)
+	visitorSubject func(provider, plugin, subject string) string
+
 	mu       sync.Mutex
 	limiters map[string]*pluginLimits
 }
@@ -486,6 +493,7 @@ var hostFns = map[string]hostFn{
 	sdk.FnFormsFileLink:        {perm: sdk.PermFormsFilesLink, run: fnFormsFileLink},
 	sdk.FnMediaSign:            {perm: sdk.PermMediaPrivate, run: fnMediaSign},
 	sdk.FnMediaBundle:          {perm: sdk.PermMediaPrivate, run: fnMediaBundle},
+	sdk.FnAccessVisitor:        {perm: sdk.PermAccessRead, run: fnAccessVisitor},
 
 	// SDK 0.27 functions (entities.* writes live in hostapi_entitywrite.go, comments.* in hostapi_comments.go).
 	sdk.FnEntitiesCreate:    {perm: sdk.PermEntitiesWriteOwn, run: fnEntitiesCreate},
