@@ -94,6 +94,27 @@ Deleting an entity (`<admin>/entities/{id}/delete`) goes through a confirmation 
 
 Owners manage types under **Settings > Entity models > Entity types** (`<admin>/settings/types`). A type has a name, a slug, a JSON Schema for its fields and settings for its public addresses.
 
+The content type builder is part of core. Your own types, with their own fields, need no plugin: on WordPress this is the job of a post type plugin plus a custom fields plugin such as Advanced Custom Fields (ACF). A WordPress import turns ACF field groups into fields on the type; see [Custom fields (ACF)](../migrate-contribute/wordpress-import-reference.md#custom-fields-acf).
+
+### Field kinds
+
+Each row of the field editor is one field. Pick its kind from this list:
+
+| Kind | What the editor gets |
+|---|---|
+| Text (one line) | A one-line text box |
+| Text (several lines) | A multi-line text box |
+| Rich text | Formatted text |
+| HTML | Raw HTML |
+| Number, Whole number | A number box, with or without decimals |
+| Yes / no | A switch |
+| Choice from a list | One value from a list you write |
+| Image | An image chosen with the media picker |
+| Web address | An address |
+| Tags (list of words) | A list of short words |
+| Link to other entities | One or more other entries |
+| Repeating group (list) | Rows you add, move and remove. Each row holds text, a number, a yes/no, an image or an address |
+
 The field editor builds the schema from rows. You can drag rows to reorder them (a drag only moves the row), group fields under headings and mark fields required. Anything the editor cannot express is kept as a `custom` row and never lost. Because Postgres does not keep key order in `jsonb`, the chosen order is stored in a root `x-hm-order` list, and an optional `x-hm-group` heading on a field groups it in the form.
 
 | Setting | Meaning |
@@ -104,6 +125,8 @@ The field editor builds the schema from rows. You can drag rows to reorder them 
 | Sitemap group and JSON-LD type | How the entries appear in the sitemap and in structured data |
 | Shared across languages | A switch (`locale_neutral`, off by default). When on and the site has more than one language, a new entry with no language gets "all languages" instead of the site language, whether it is made in the admin, the API, MCP, a plugin or an import. The New form then offers an **All languages (shared)** choice. On a single-language site the switch does nothing yet. Existing entries do not change, and a language you pick on purpose is kept. Read-only on built-in types. |
 | Editor | Form, or Post editor to edit entries like blog posts. The types `post`, `article`, `blog_post` and `blog` always use the post editor. |
+
+**Every type has an API.** A saved type is ready to use from other programs, with nothing to generate. The REST API serves it under `/api/v1/entities` (entries, checked against the type's fields on every write) and `/api/v1/schemas` (the types, owners only); see [Invite people and create API keys](users-and-api-keys.md). The read-only [Public content API](public-content-api.md) lists its published entries at `/api/v1/public/content/{type}` once the owner turns it on. AI tools use it through [MCP](../ai-seo/mcp.md).
 
 **Built-in types are read-only, except `person`.** You can add fields to `person` and change its settings, but its core fields (job title, short bio, bio, photo, public, public email, website, LinkedIn, X, GitHub, expertise, on team) are locked, and the type cannot be deleted. The server enforces this for the REST API too.
 

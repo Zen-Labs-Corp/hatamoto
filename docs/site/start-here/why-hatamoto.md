@@ -35,6 +35,10 @@ Probably not when:
 |---|---|---|
 | Admin | Pages, posts, media, menus, forms, users and settings, at a private address only your team knows. | Editors, owners |
 | Page builder | A visual editor with a navigator, a live preview and an inspector, per-device styles, reusable blocks and version history. | Editors |
+| Content types | Your own kinds of content, such as services or events, each with its own fields, address and archive. Built in, so no custom fields plugin. | Owners |
+| Locales | One site in several languages, with linked translations and hreflang links. Built in. | Owners, editors |
+| Media library | Uploads with WebP and AVIF copies, folders and private folders. | Editors |
+| APIs | A REST API with scoped keys, a read-only public content API and MCP, for every content type. | Developers, AI tools |
 | Themes | HTML templates and CSS. A theme can be a single file: anything it leaves out comes from the built-in theme. | Web developers |
 | Plugins | WebAssembly modules (small programs in a standard format) that run in a closed space. A plugin gets no file, network or database access until the owner grants each permission. | Developers, owners |
 | Kits | Signed packages that set up a whole site in one step: plugins, a theme, content types, pages, menus and a few switches. | Owners |
@@ -48,6 +52,8 @@ Each part is explained in [How Hatamoto works](../concepts/how-hatamoto-works.md
 |---|---|---|---|
 | What you run | One program and Postgres | PHP, a web server, MySQL, often a cache | A build pipeline, a host and a CMS service |
 | Editing | Admin and visual builder | Block editor or a builder plugin | CMS forms, then a rebuild |
+| Custom content and fields | Content types and fields in the admin | A post type plugin and a fields plugin such as ACF | The CMS's content model |
+| Several languages | Built-in locales | A plugin such as WPML or Polylang | Up to the CMS |
 | Extensions | Plugins in a sandbox, with permissions | Plugins that run with the server's own access | Your own code |
 | Updates | Signed, backed up first, rolled back on failure | Automatic updates, with limited rollback | Up to you |
 | AI crawlers | Built-in reports, `llms.txt` and MCP | Plugins | Up to you |

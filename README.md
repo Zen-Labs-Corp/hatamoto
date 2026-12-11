@@ -5,8 +5,8 @@
 <p align="center"><strong>Stand close. Serve well.</strong></p>
 
 <p align="center">
-The batteries-included CMS for the agentic era: builder, SEO, caching, forms, comments, redirects,
-AI analytics, auto linking, entities, schema, Media optimizer and MCP in one Go binary plus Postgres.<br>
+The batteries-included CMS for the agentic era: builder, content types, localization, SEO, caching, forms,
+comments, redirects, AI analytics, auto linking, schema, a media library, a REST API and MCP in one Go binary plus Postgres.<br>
 Open source, no plugin stack, no PHP, no Node, install stats on by default, one switch to turn them off.
 </p>
 
@@ -106,6 +106,30 @@ with undo, history and keyboard shortcuts. [Page editor](docs/site/admin/page-ed
 
 ![The post editor: a post with a heading selected and the formatting toolbar, and the publish, schedule, slug and featured image settings in the side panel](docs/images/editor.webp)
 
+### Build your own content types, no custom fields plugin
+
+Pages, posts and people come built in. For anything else (services, team members, case studies, events,
+products to show), an owner makes a content type in the admin under **Settings > Entity models > Entity types**
+and adds its fields from a list: one-line and multi-line text, rich text, HTML, numbers, whole numbers, yes/no,
+a choice from a list, images, web addresses, tags, links to other entries and repeating groups. Fields can be
+dragged into order, grouped under headings and marked required, and the edit form is built from them.
+
+Each type has its own address pattern, archive page, sitemap group and JSON-LD type. On WordPress this takes a
+post type plugin plus a custom fields plugin such as ACF; here it is part of core, and ACF fields come across
+in a WordPress import. [Entity types and taxonomies](docs/site/admin/entity-types-and-taxonomies.md),
+[URL patterns](docs/site/ai-seo/url-patterns.md)
+
+### An API for every content type
+
+A content type is usable from other programs the moment you save it. No code to write and nothing to generate:
+
+- **REST API** (`/api/v1/entities`, `/api/v1/schemas`, `/api/v1/media`, ...) with API keys limited by scope.
+  Every write is checked against the type's fields, and `If-Match` stops two writers overwriting each other.
+  [API keys](docs/site/admin/users-and-api-keys.md)
+- **Public content API**, read-only and off until the owner turns it on: the published entries of any type at
+  `/api/v1/public/content/{type}`, with paging and caching. [Public content API](docs/site/admin/public-content-api.md)
+- **MCP**, with tools to list types and read, write and publish their entries. [MCP](docs/site/ai-seo/mcp.md)
+
 ### See who reads your site, people and AI
 
 The overview shows what changed this week and what needs a review. Analytics are cookieless and count AI
@@ -134,6 +158,16 @@ publishes it, and the page is live. [MCP](docs/site/ai-seo/mcp.md), [Connect an 
     <td width="50%"><img src="docs/images/api-keys.webp" alt="Creating an API key: a name, one switch per scope such as read and write entities, media, redirects and SEO, and an expiry."></td>
   </tr>
 </table>
+
+### A media library that makes images light
+
+Upload up to 20 files at once. JPEG, PNG and WebP uploads get resized copies plus WebP and AVIF versions,
+kept only when they are smaller and served in a `<picture>` element, and **Rebuild copies** applies new settings
+to older images. Files go in folders, and a private folder gives its files no public address. **Replace file**
+keeps the address, so pages keep working. SVG uploads are cleaned of scripts, location tags are removed from
+photos, images with no alt text get a **Missing** badge, and the library can live on local disk or S3-compatible
+object storage. [Media](docs/site/admin/media-menus-redirects.md),
+[Media object storage](docs/site/operate/media-object-storage.md)
 
 ### Move from WordPress without losing a URL
 
@@ -195,6 +229,10 @@ without touching code. [Browse themes](https://hatamoto.dev/themes), [Write a th
 
 - A fast, server-rendered site with a good default theme, a blog and pages.
 - A proper **blog editor** and a visual **page editor**. [Admin guide](docs/site/admin/index.md)
+- A **content type builder**: your own types and fields in the admin, so no custom fields plugin is needed. [Entity types](docs/site/admin/entity-types-and-taxonomies.md)
+- **Localization** built in: several locales on one site, linked translations, hreflang and per-locale sitemaps. [Localization](docs/site/admin/localization.md)
+- A **REST API**, a read-only **public content API** and **MCP** for every content type, with nothing to generate. [Public content API](docs/site/admin/public-content-api.md)
+- A **media library** with WebP and AVIF copies, folders, private folders and object storage. [Media](docs/site/admin/media-menus-redirects.md)
 - **WordPress import** that keeps every old URL working, with a URL audit. [Move your site](docs/site/migrate-contribute/wordpress-import.md)
 - **AI-crawler analytics** (which AI read which page, and did it send visitors), `llms.txt`, JSON-LD and a knowledge graph. [AI and SEO](docs/site/ai-seo/index.md)
 - **Comments**, built into core and off until an owner turns them on in **Settings > Comments**. Comments with links and first comments wait in a moderation queue; trust levels, blocklists, reply emails and per-type or per-entry controls are built in, and posting works without JavaScript. [Comments](docs/COMMENTS.md)
@@ -219,10 +257,14 @@ API keys act within the creator's role. [Roles and permissions](docs/site/admin/
 
 ## Localization
 
-One site, one or more locales:
+Localization is built into core, with no translation plugin. One site, one or more locales:
 
 - The site language sets the feeds and, on a one-locale site, `<html lang>` and JSON-LD.
-- **Settings > Locales**: add a locale, switch it on when it is ready.
+- **Settings > Locales**: add a locale, switch it on when it is ready. Each locale has its own address prefix,
+  such as `/fr/about`.
+- **Translations**: each locale has its own copy of a page, linked to the others, with hreflang links and
+  per-locale sitemaps. A content type can also be shared by all languages.
+- **Business details** per locale, used in structured data.
 - **Visitor entry** sends visitors to the locale that suits them (off by default).
 - **Theme strings**: translate the theme's own text per locale.
 - Convert region page trees into locales once; addresses stay the same.
