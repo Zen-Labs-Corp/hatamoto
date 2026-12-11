@@ -29,7 +29,7 @@ test("no code path opens a new window", () => {
 
 // Runs pluginframe.js against a fake page. The frame's content box is `style.height`
 // minus a 2px border, as in a border-box iframe; reports come through window "message".
-function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, status = 200, json = true } = {}) {
+function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, status = 200, json = true, disp = "" } = {}) {
   const frame = {
     style: {},
     contentWindow: {},
@@ -50,20 +50,23 @@ function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, stat
   };
   const frames = [];
   const win = { handlers: {}, location: { assign: (u) => seen.assigned.push(u) }, addEventListener(t, f) { this.handlers[t] = f; } };
-  const seen = { fetches: 0, assigned: [], toasts: [], posted: [] };
+  const seen = { fetches: 0, assigned: [], toasts: [], posted: [], clicks: [], revoked: [] };
   const doc = {
     dispatchEvent: (ev) => { seen.toasts.push(ev.detail); },
     querySelector: (s) => (s === "[data-hm-pluginframe]" ? holder : null),
     addEventListener() {},
     getElementById: () => null,
+    createElement: () => ({ click() { seen.clicks.push({ name: this.download, href: this.href }); }, remove() {} }),
+    body: { append() {} },
   };
   const clock = { t: 1000 };
   const timers = new Map();
   let timerId = 0;
   const g = {
     navigator: { userActivation: { isActive: active } },
-    fetch: async (_url, init) => { seen.fetches++; seen.posted.push(JSON.parse(init.body)); return { ok: status >= 200 && status < 300, status, json: async () => { if (!json) throw new SyntaxError("not json"); return reply; } }; },
+    fetch: async (_url, init) => { seen.fetches++; seen.posted.push(JSON.parse(init.body)); return { ok: status >= 200 && status < 300, status, headers: { get: () => disp }, blob: async () => ({ size: 1 }), json: async () => { if (!json) throw new SyntaxError("not json"); return reply; } }; },
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
+    URL: { createObjectURL: () => "blob:x", revokeObjectURL: (u) => seen.revoked.push(u) },
     performance: { now: () => clock.t },
     window: win, document: doc, crypto: { getRandomValues: (a) => a },
     requestAnimationFrame: (f) => frames.push(f),
@@ -76,6 +79,7 @@ function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, stat
   const replies = [];
   frame.contentWindow.postMessage = (m) => replies.push(m);
   const open = (msg, n = nonce) => win.handlers.message({ source: frame.contentWindow, data: { hm: 1, id: 7, nonce: n, op: "admin.open", ...msg } });
+  const download = (msg, n = nonce) => win.handlers.message({ source: frame.contentWindow, data: { hm: 1, id: 8, nonce: n, op: "download", ...msg } });
   const report = (height) => win.handlers.message({ source: frame.contentWindow, data: { hm: 1, op: "height", nonce, height } });
   const flush = () => { const q = frames.splice(0); q.forEach((f) => f()); return q.length; };
   // run advances the clock 1 ms at a time: due timers fire, host animation frames run every
@@ -89,7 +93,7 @@ function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" }, stat
       onTick(clock.t);
     }
   };
-  return { frame, report, flush, frames, clock, run, seen, replies, open };
+  return { frame, report, flush, frames, clock, run, seen, replies, open, download, timers };
 }
 
 test("a page whose height follows the frame stops growing", () => {
@@ -293,4 +297,51 @@ test("admin.open: a wrong nonce, no click, an unknown screen or an off-site addr
     await m.open({ screen: "entity.edit", item: sid });
     assert.deepEqual(m.seen.assigned, []);
   }
+});
+
+test("download: a 200 saves the file named by core's header and the page gets {ok} only", async () => {
+  const m = mountFrame({ disp: 'attachment; filename="export.csv"' });
+  await m.download({ path: "/export", query: { month: "2026-12" } });
+  assert.deepEqual(m.seen.posted, [{ op: "download", path: "/export", query: { month: "2026-12" } }]);
+  assert.deepEqual(m.seen.clicks, [{ name: "export.csv", href: "blob:x" }]);
+  m.run(1, 1000);
+  assert.deepEqual(m.seen.revoked, ["blob:x"]);
+  assert.deepEqual(lastResult(m).result, { ok: true });
+  assert.doesNotMatch(JSON.stringify(m.replies), /blob:/, "the object URL never reaches the page");
+});
+
+test("download: an RFC 2231 name is decoded, a missing header falls back to download", async () => {
+  let m = mountFrame({ disp: "attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf" });
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.clicks[0].name, "r\u00e9sum\u00e9.pdf");
+  m = mountFrame();
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.clicks[0].name, "download");
+});
+
+test("download: core's refusal toasts and saves nothing", async () => {
+  const error = { code: "permission_denied", message: "This file could not be downloaded." };
+  const m = mountFrame({ reply: { ok: false, error }, status: 403 });
+  await m.download({ path: "/export" });
+  assert.deepEqual(m.seen.clicks, []);
+  assert.deepEqual(m.seen.toasts, [{ kind: "error", message: error.message }]);
+  assert.deepEqual(lastResult(m).result, { ok: false, error });
+});
+
+test("download: other failures reject, no click or a bad path does nothing", async () => {
+  let m = mountFrame({ status: 500, reply: { ok: false } });
+  await m.download({ path: "/export" });
+  assert.deepEqual(m.seen.clicks, []);
+  assert.match(lastResult(m).error, /\(500\)/);
+
+  m = mountFrame({ active: false });
+  await m.download({ path: "/export" });
+  assert.equal(m.seen.fetches, 0);
+  assert.match(lastResult(m).error, /click/);
+
+  m = mountFrame();
+  await m.download({ path: "export" });
+  assert.equal(m.seen.fetches, 0);
+  await m.download({ path: "/export" }, "bad");
+  assert.equal(m.seen.fetches, 0);
 });

@@ -10,6 +10,7 @@
 //   iframe -> {hm:1, id, nonce, op:"inputs", values}                    (run inputs, kept in core's start form; no request is made)
 //   iframe -> {hm:1, id, nonce, op:"run.start", run, inputs}            (owner only, needs a recent click: core's confirm names the run and inputs; Start posts to the owner-only start route)
 //   iframe -> {hm:1, id, nonce, op:"admin.open", screen, item}         (a fixed core screen, needs a recent click: core checks the item and the user's role and returns its address to this script only; the whole admin window moves there, the page gets {ok} back)
+//   iframe -> {hm:1, id, nonce, op:"download", path, query}            (a GET of the plugin's own route saved as a file, needs a recent click: core checks the route's answer (200, CSV/PDF/JSON, size, filename); the bytes go to the admin window's download, the page gets {ok} back)
 //   iframe -> {hm:1, id, nonce, op:"camera.capture"}                    (only with the owner's camera grant and a recent click: core's own dialog, one JPEG back; no request is made)
 //   iframe -> {hm:1, nonce, op:"height", height}                       (the page's height; only the screen tab's frame follows it, clamped 320..20000 px; no request, no reply)
 //
@@ -254,6 +255,52 @@ function init() {
     return { ok: false, error: out.error };
   }
 
+  // download saves one of the plugin's own GET routes as a file. Core runs the route as the
+  // signed-in user and checks its answer; the bytes reach the admin window only, never the page.
+  async function download(m) {
+    // A file download needs a person's click (in the page or its frame), not a script.
+    if (!navigator.userActivation?.isActive) throw new Error("a download needs a click on the page first");
+    if (typeof m.path !== "string" || !m.path.startsWith("/")) throw new Error("path must start with /");
+    const res = await fetch(bridge, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+      body: JSON.stringify({ op: "download", path: m.path, query: m.query || {} }),
+    });
+    if (res.ok) {
+      const blob = await res.blob();
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = u;
+      a.download = fileName(res.headers.get("Content-Disposition"));
+      a.hidden = true;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 0);
+      return { ok: true };
+    }
+    const out = await res.json().catch(() => null);
+    // Only core's own refusal (403 with an error object) is shown as one; any other failure is an error of the call.
+    if (res.status !== 403 || !out || typeof out.error !== "object" || out.error === null) throw new Error(`the file could not be downloaded (${res.status})`);
+    document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "error", message: out.error.message } }));
+    return { ok: false, error: out.error };
+  }
+
+  // fileName reads the name core set (already checked there); "download" when it cannot.
+  function fileName(cd) {
+    const star = /filename\*=utf-8''([^;]+)/i.exec(cd || "");
+    if (star) {
+      try {
+        return decodeURIComponent(star[1]);
+      } catch {
+        /* fall through to the plain name */
+      }
+    }
+    const plain = /filename="?([^";]+)"?/i.exec(cd || "");
+    return plain ? plain[1] : "download";
+  }
+
   async function forward(m) {
     let body;
     if (m.op === "inputs") {
@@ -262,6 +309,8 @@ function init() {
       return startRun(m.run, m.inputs);
     } else if (m.op === "admin.open") {
       return openAdmin(m);
+    } else if (m.op === "download") {
+      return download(m);
     } else if (m.op === "camera.capture") {
       if (!camera) throw new Error("camera is not available to this plugin's page");
       // Starting the camera needs a person's click (in the page or its frame), not a script.
