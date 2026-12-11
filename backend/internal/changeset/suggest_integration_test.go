@@ -93,7 +93,7 @@ func TestSuggestReplacesOpen(t *testing.T) {
 	first := f.begin("alpha")
 	f.stage(first, f.suggestion(target, map[string]any{"content": "one"}))
 	f.stage(first, f.entityItem("k", "sg-rep-new-"+f.tag, "z"))
-	before, bytesBefore := f.counters(first)
+	before, _ := f.counters(first)
 	if before != 2 {
 		t.Fatalf("items = %d", before)
 	}
