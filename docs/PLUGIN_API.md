@@ -734,6 +734,20 @@ The entity DTO of a gated entry then carries `"body_withheld": true`, so the plu
 
 SDK 0.31.0 defines the field and the filter and Hatamoto implements them from v1.4.8; declare `"sdk": "^0.31"`, because an older host refuses the unknown field.
 
+#### Gated media (SDK 0.32)
+
+A media item can carry an access level too (`members`, `paid` or `tiers`), set on its page in the admin. `/media/` then serves the file, and its image variants, only to staff or to a visitor the access provider grants. The provider is asked with the same `access.check` filter: the value carries `media: {"id": "<uuid>"}` (`sdk.MediaRef`), `entity` is empty, and the requirement is in `required`.
+
+- A provider whose manifest `sdk` range does not admit `0.32.0` is not asked, and gated media is denied; declare `"sdk": "^0.32"` to serve it. A request without the provider's session cookie is denied without a call. An error, a timeout, a trap, a malformed answer, a busy plugin, an open breaker, no provider or an access value core does not understand all deny. It fails closed, like gated entries.
+- A signed-in admin whose role may update the media item is served without a call. Any other session is treated as a visitor.
+- Every answer for a gated file (the bytes, a range, the refusal) is `Cache-Control: private, no-store` with `X-Robots-Tag: noindex` and no `ETag`; a conditional request is decided by the check first. A denied `HEAD` is a bare `403`.
+- A denied `GET` is a `403` page in the site theme whose only section is the provider's gate section (`<plugin>_gate`), with content `{media_id, level, tiers?}`; without that section the theme's error page is used. Copies of a file fetched before it was gated may stay in browser and CDN caches for up to a day.
+- `media.get` and `media.list` return `access: {level, tiers?}` for a gated item, to every plugin including the provider, and no `public_url`. The REST media reads do the same and also omit `storage_path` and the variants. A public item is unchanged.
+- Media served from another address than the core `/media` path (a `MEDIA_BASE_URL` pointing elsewhere) cannot be gated: the admin refuses a gated level for it.
+- Static export leaves gated media out, and sitemaps omit their image URLs.
+
+The core feature `media.access` reports support. The level lives in the table `hatamoto_media_access`; a core that does not know it serves the file publicly (see [SDK_CHANGELOG](SDK_CHANGELOG.md#0320)).
+
 ### Sealed values of a plugin (SDK 0.30)
 
 A plugin that holds `data.seal` can keep a value of its own, such as an API token or a note, encrypted at rest. `data.seal` returns an opaque text; it starts with a version marker chosen by the host, so the host can read a value sealed under an older algorithm after a later change; the plugin must treat the text as opaque and never parse it. The plugin stores it wherever it likes (a `kv` entry, a column of its own table) and gives it back to `data.open` later. The value is sealed with AES-256-GCM under a key derived from the server secret and bound to the plugin and to the `context` string, so another plugin, or the same plugin with another context, cannot open it. Use one context per kind of value (for example `api-token`). The key has the same lifecycle as write-only settings (see "Secrets are write-only settings"): when the server secret changes, values sealed before can no longer be opened.

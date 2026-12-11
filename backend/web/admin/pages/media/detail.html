@@ -11,6 +11,12 @@
 {{template "hm/field" dict "ID" "alt_text" "Name" "alt_text" "Label" "Alt text" "Value" .Alt "Help" "Describes the image for people who cannot see it. Leave empty for a purely decorative image." "Error" .Error "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "caption" "Name" "caption" "Label" "Caption" "Control" "textarea" "Rows" 3 "Value" .Caption}}
 {{template "hm/field" dict "ID" "credit" "Name" "credit" "Label" "Credit" "Value" .Credit}}
+{{with .Access}}{{if .Note}}<p class="hm-muted" id="access-note">{{.Note}}</p>{{end}}
+{{if .Levels}}{{if not .Disabled}}{{if not .Unavailable}}<input type="hidden" name="_access" value="1">{{end}}{{end}}
+{{template "hm/field" dict "ID" "access" "Name" "access_level" "Label" "Who can open this file" "Control" "select" "Options" .Levels "Error" .Error "Help" "Visitors without access get the sign-in page of the access provider." "Attrs" (cond .Disabled (attrmap "disabled" "") (attrmap))}}
+{{if .Tiers}}{{$off := .Disabled}}<fieldset class="hm-field__group"><legend class="hm-field__label">Tiers</legend>
+<div class="hm-field__chips">{{range $i, $t := .Tiers}}{{template "hm/field" dict "ID" (printf "access-tier-%d" $i) "Name" "access_tiers" "Control" "chip" "Label" $t.Label "Value" $t.Slug "Checked" $t.Checked "Attrs" (cond $off (attrmap "disabled" "") (attrmap))}}
+{{end}}</div></fieldset>{{end}}{{end}}{{end -}}
 {{template "hm/field" dict "ID" "folder" "Name" "folder" "Label" "Folder" "Control" "select" "Options" .FolderOptions "Error" .FolderError}}
 {{template "hm/field" dict "ID" "new_folder" "Name" "new_folder" "Label" "Or a new folder" "Help" "Folders have one level. A name is up to 60 letters, digits, spaces, hyphens or underscores. Leave empty to use the folder above." "Attrs" (attrmap "maxlength" "60" "autocomplete" "off")}}
 {{template "hm/card-foot"}}
@@ -31,7 +37,7 @@
 <div class="hm-stack">
 {{template "hm/card-start" dict "ID" "info" "Title" "File"}}
 {{if .Private}}{{template "hm/callout" dict "Kind" "info" "IconName" "lock" "Compact" true "Body" "Private. No public address."}}
-{{else}}{{template "hm/field" dict "ID" "file-address" "Name" "address" "Label" "Address" "Value" .URL "Attrs" (attrmap "readonly" "")}}
+{{else}}{{$gated := false}}{{with .Access}}{{$gated = .Gated}}{{end}}{{template "hm/field" dict "ID" "file-address" "Name" "address" "Label" "Address" "Value" .URL "Help" (cond $gated "(asks for sign-in when opened)" "") "Attrs" (attrmap "readonly" "")}}
 {{template "hm/button" (dict "Size" "sm" "Label" "Copy address" "Attrs" (attrmap "data-hm-copy-url" .URL "hidden" ""))}}{{end}}
 <dl class="hm-dl"><dt>Type</dt><dd><code>{{.Mime}}</code></dd><dt>Size</dt><dd>{{.Size}}</dd>{{if .Dims}}<dt>Dimensions</dt><dd>{{.Dims}}</dd>{{end}}<dt>Folder</dt><dd>{{.Folder}}</dd><dt>Uploaded</dt><dd>{{.Uploaded}}</dd></dl>
 <details class="hm-disclosure"><summary>Technical details</summary><div class="hm-disclosure__body"><dl class="hm-dl"><dt>Original name</dt><dd>{{.Name}}</dd><dt>Stored as</dt><dd>{{.Filename}}</dd>{{range .Variants}}<dt>{{.Size}} version</dt><dd>{{.Width}} × {{.Height}} px · <a href="{{.URL}}">open</a></dd>{{end}}</dl></div></details>

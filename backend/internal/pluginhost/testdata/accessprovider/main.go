@@ -28,6 +28,8 @@ func init() {
 		switch mode {
 		case "grant-by-cookie":
 			v.Granted = v.Cookies["s"] == "ok"
+		case "grant-media":
+			v.Granted = v.Media != nil && v.Media.ID != "" && v.Entity.ID == "" && v.Cookies["s"] == "ok"
 		case "grant-all":
 			v.Granted = true
 		case "echo-cookies": // granted only when every cookie received is a declared one

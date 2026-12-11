@@ -60,6 +60,9 @@ type sitemapInput struct {
 	// Redirected reports whether a redirect rule claims path; such rows are
 	// dropped. Nil means no rules.
 	Redirected func(path string) bool
+	// GatedMedia reports whether an image URL names a media file with an access
+	// level; such images are not listed. Nil means nothing is gated.
+	GatedMedia func(url string) bool
 	// Naming is the site's sitemap_naming setting: "" or "group" (one file per
 	// locale and group) or "legacy" (one file per prefixed locale holding all
 	// its groups). It only matters on a multi-locale site.
@@ -894,6 +897,9 @@ func (p *sitemapPlan) images(e *entity.SitemapEntry) []string {
 			continue
 		}
 		if strings.HasPrefix(v, p.in.BaseURL+"/-/") {
+			continue
+		}
+		if p.in.GatedMedia != nil && p.in.GatedMedia(v) {
 			continue
 		}
 		if !slices.Contains(out, v) && len(out) < maxSitemapImages {

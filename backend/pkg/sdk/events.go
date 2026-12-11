@@ -334,15 +334,23 @@ type AccessRequirement struct {
 	Tiers []string `json:"tiers,omitempty"`
 }
 
-// AccessCheckValue is the value of the access.check filter (SDK 0.31). In:
+// MediaRef names a media item in access.check (SDK 0.32): ID is the media id, a UUID string.
+type MediaRef struct {
+	ID string `json:"id"`
+}
+
+// AccessCheckValue is the value of the access.check filter (SDK 0.31; Media SDK 0.32). In:
 // Cookies (the host must pass only the cookie names the provider declared, by
 // their manifest name), Entity and Required. Out: Granted, and optionally
 // Level, the level the visitor holds (one of the Access* names) for display.
 // The host must decide on Granted alone and treat anything but a well-formed
 // answer as not granted.
 type AccessCheckValue struct {
-	Cookies  map[string]string `json:"cookies"`
-	Entity   EntityRef         `json:"entity"`
+	Cookies map[string]string `json:"cookies"`
+	Entity  EntityRef         `json:"entity"`
+	// Media is set, and Entity left empty, when the visitor asks for a gated
+	// media item (SDK 0.32); the requirement is in Required as for an entry.
+	Media    *MediaRef         `json:"media,omitempty"`
 	Required AccessRequirement `json:"required"`
 	Granted  bool              `json:"granted,omitempty"`
 	Level    string            `json:"level,omitempty"`

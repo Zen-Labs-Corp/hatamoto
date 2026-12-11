@@ -73,6 +73,7 @@ site only).
 
 - Drafts and scheduled posts.
 - Media nothing refers to, and form uploads.
+- Media files with an access level (skipped, counted under "gated media").
 - The admin address and anything under it. An export fails if a page body
   contains a private admin address.
 - `/auth/`, `/plugin-ui/`, `/-/`, `/api/` (except the knowledge-graph file),

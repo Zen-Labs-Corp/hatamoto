@@ -412,6 +412,9 @@ func (s *Server) notifyRedirectsChanged() {
 // image variant lookups go first, so a page rendered after the purge cannot
 // name a copy that was replaced or deleted.
 func (s *Server) onMediaChange(ctx context.Context) {
+	if s.mediaAccess != nil {
+		s.mediaAccess.Invalidate()
+	}
 	s.logoSizes.reset()
 	if s.renderData != nil {
 		s.renderData.resetVariants()

@@ -70,6 +70,9 @@ func (s *Server) contentDeps() admin.ContentDeps {
 		d.Crawlers = agents.NewStatsRepository(s.db)
 		d.Recovery = recovery.New(s.db)
 	}
+	if s.mediaAccess != nil {
+		d.MediaAccess = s.mediaAccess
+	}
 	if s.sectionTemplateService != nil {
 		d.Templates = s.sectionTemplateService
 	}

@@ -114,8 +114,12 @@ func (s *Server) handleMediaList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	items := make([]any, 0, len(result.Items))
+	for _, m := range result.Items {
+		items = append(items, s.publicMediaView(r.Context(), m))
+	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"media":  result.Items,
+		"media":  items,
 		"total":  result.Total,
 		"limit":  limit,
 		"offset": offset,
@@ -149,7 +153,7 @@ func (s *Server) handleMediaGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, m)
+	writeJSON(w, http.StatusOK, s.publicMediaView(r.Context(), m))
 }
 
 // canChangeMedia loads the item and checks act on it for the request's subject
@@ -250,6 +254,11 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 	cleanPath := filepath.Clean(filePath)
 	if strings.Contains(cleanPath, "..") {
 		writeError(w, http.StatusForbidden, "invalid path")
+		return
+	}
+
+	w, ok := s.gateMedia(w, r, cleanPath)
+	if !ok {
 		return
 	}
 

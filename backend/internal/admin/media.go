@@ -11,11 +11,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/media"
 )
@@ -738,6 +740,7 @@ type mediaDetailData struct {
 	// and the preview, open and download links go through the file route.
 	Private                          bool
 	PreviewURL, OpenURL, DownloadURL string
+	Access                           *mediaAccessPanel // "Who can open this file"; nil hides it
 }
 
 type usageView struct{ Kind, Name, Href, Type string }
@@ -813,6 +816,7 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 	if m.Width != nil && m.Height != nil {
 		d.Dims = fmt.Sprintf("%d × %d px", *m.Width, *m.Height)
 	}
+	d.Access = a.mediaAccessPanel(r, m)
 	d.Usage, d.UsageErr = a.usageViews(r, m)
 	v := a.NewView(w, r, name)
 	v.Data = d
@@ -840,7 +844,7 @@ func (a *Admin) handleMediaDetail(w http.ResponseWriter, r *http.Request) {
 
 // mediaChangedFields names the fields an edit sets to another value than the
 // stored one.
-func mediaChangedFields(m *media.Media, in *media.UpdateMediaInput) []string {
+func mediaChangedFields(m *media.Media, in *media.UpdateMediaInput, accessChanged bool) []string {
 	var names []string
 	for _, f := range []struct {
 		name string
@@ -857,6 +861,9 @@ func mediaChangedFields(m *media.Media, in *media.UpdateMediaInput) []string {
 	}
 	if in.Folder != nil {
 		names = append(names, "folder")
+	}
+	if accessChanged {
+		names = append(names, "access")
 	}
 	return names
 }
@@ -880,11 +887,49 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		// Posting the file's own folder back is no move, even when the stored
 		// value is a legacy one that would not pass today's naming rules.
 		if !sameFolder(want, m.Folder) {
+			// Not checked here: the media service accepts an existing legacy
+			// folder that today's naming rules refuse, and a bad new name
+			// fails in Update, which rolls the access level back.
 			in.Folder = &want
+		}
+	}
+	var newAccess, oldAccess entity.Access
+	accessChanged := false
+	if store := a.deps.Content.MediaAccess; store != nil {
+		cur, err := store.Get(r.Context(), m.ID)
+		if err != nil {
+			a.serverError(w, r, "The file could not be saved", err)
+			return
+		}
+		oldAccess = cur
+		var msg string
+		if newAccess, accessChanged, msg = a.postedMediaAccess(r, cur); msg != "" {
+			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", "")
+			return
+		}
+		if accessChanged {
+			// Before Update, so its change notification sees the new level.
+			if err := store.Set(r.Context(), m.ID, newAccess); err != nil {
+				if newAccess.Gated() && store.OffSite() {
+					a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", "")
+					return
+				}
+				a.serverError(w, r, "The file could not be saved", err)
+				return
+			}
 		}
 	}
 	updated, err := a.deps.Content.Media.Update(r.Context(), m.ID, in)
 	if err != nil {
+		if accessChanged {
+			// No audit entry follows, so the level must not stay changed.
+			// Not on the request context: Update may have failed because it ended.
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+			defer cancel()
+			if rbErr := a.deps.Content.MediaAccess.Set(ctx, m.ID, oldAccess); rbErr != nil {
+				a.logger().Error("media access rollback failed", "err", rbErr, "media", m.ID)
+			}
+		}
 		if errors.Is(err, media.ErrInvalidFolder) {
 			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", err.Error())
 			return
@@ -895,7 +940,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	if in.Folder != nil && updated != nil && !sameFolder(updated.Folder, m.Folder) {
 		a.audit(r, "media.move", "media", map[string]any{"count": 1, "folder": updated.Folder})
 	}
-	if changed := mediaChangedFields(m, in); len(changed) > 0 {
+	if changed := mediaChangedFields(m, in, accessChanged); len(changed) > 0 {
 		a.audit(r, AuditMediaUpdated, m.ID.String(), map[string]any{"changed": changed})
 	}
 	a.SetFlash(w, r, "success", "Saved.")
