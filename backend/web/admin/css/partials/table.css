@@ -1,5 +1,7 @@
 /* One white card holds the toolbar, chips, bulk bar, rows and pager; rows are hairlines */
 .hm-tablecard { overflow: hidden; position: relative; }
+/* An open filter dropdown must not be cut off at the card's bottom edge (short lists). */
+.hm-tablecard:has(.hm-select__trigger[aria-expanded="true"]) { overflow: visible; }
 /* a table inside a card bleeds to the card edges */
 .hm-card .hm-table__scroll { margin-inline: calc(-1 * var(--space-5)); }
 .hm-tablecard .hm-table__scroll { margin-inline: 0; }
