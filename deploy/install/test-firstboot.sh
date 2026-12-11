@@ -4,6 +4,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(mktemp -d)"
+export HATAMOTO_BUS_SOCKET="$tmp" # any existing path: the fake systemd-run needs no bus
 trap 'rm -rf "$tmp"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -660,6 +661,15 @@ for p in nginx apache; do
   if grep -qE '^(ProtectSystem|ReadWritePaths|ProtectHome|PrivateTmp)=' "$u.service"; then fail "$p: sandbox lines kept after a refused probe"; fi
   grep -q 'cert-renew: no mount namespaces on this host' "$tmp/out" || fail "$p: no log line: $(cat "$tmp/out")"
   pass "$p: a refused systemd sandbox probe gives the bare renewal unit"
+
+  # no system bus (no dbus): systemd-run cannot connect whatever the sandbox allows, so it is not asked
+  r="$(mkroot_proxy "px-nobus-$p")"
+  : > "$tmp/calls"
+  run_fb "$r" HATAMOTO_PROXY=$p HATAMOTO_TLS=internal FAKE_NO_SANDBOX=1 HATAMOTO_BUS_SOCKET="$tmp/no-bus" || fail "$p no-bus run failed: $(cat "$tmp/err")"
+  u="$r/etc/systemd/system/hatamoto-selfsigned-renew"
+  if grep -q '^systemd-run ' "$tmp/calls"; then fail "$p: systemd-run called without a system bus"; fi
+  grep -qx 'ProtectSystem=strict' "$u.service" || fail "$p: sandbox dropped on a host without a system bus"
+  pass "$p: a host without a system bus keeps the sandbox"
 
   r="$(mkroot_proxy "px-off-$p")"; site="$(pxsite "$p" "$r")"
   : > "$tmp/calls"

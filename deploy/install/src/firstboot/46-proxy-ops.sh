@@ -142,9 +142,13 @@ fb_proxy_selfsigned_renew() {
 # ProtectHome, ReadWritePaths and PrivateTmp need a mount namespace; unprivileged LXC and OpenVZ
 # often cannot make one. Some LXC setups can make one but deny the remounts systemd does next, so
 # where systemd runs (HATAMOTO_SYSTEMD_DIR is a test hook) a throwaway unit with the same settings is tried too.
+# systemd-run --wait talks to the system bus; a host without one (no dbus) cannot be probed, and
+# its refusal says nothing about the sandbox, so then only the unshare result counts
+# (HATAMOTO_BUS_SOCKET is a test hook).
 fb_mountns_ok() {
   unshare --mount true >/dev/null 2>&1 || return 1
   [ -d "${HATAMOTO_SYSTEMD_DIR:-/run/systemd/system}" ] && command -v systemd-run >/dev/null 2>&1 || return 0
+  [ -e "${HATAMOTO_BUS_SOCKET:-/run/dbus/system_bus_socket}" ] || return 0
   fmo_to=""
   ! command -v timeout >/dev/null 2>&1 || fmo_to="timeout 20"
   # shellcheck disable=SC2086 # fmo_to is a command and its argument, or empty
