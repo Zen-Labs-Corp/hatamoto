@@ -32,12 +32,10 @@ func NewStoreFromEnv(getenv func(string) string, baseURL string) (BlobStore, err
 	return store, nil
 }
 
-// ConfigFromServer builds the media configuration every caller shares, so no
-// path writes to local disk on an installation that uses object storage. The
-// server settings only override the defaults when set. On an invalid object
-// storage configuration the error is returned together with a Config whose
-// Store fails every call.
-func ConfigFromServer(s config.ServerConfig, getenv func(string) string, log *slog.Logger) (Config, error) {
+// ServerLimits is the default Config with the server settings applied and no
+// store opened. A size of zero or less means the default, so this is the one
+// place that resolves MEDIA_MAX_SIZE_MB and MEDIA_MAX_AV_MB.
+func ServerLimits(s config.ServerConfig) Config {
 	c := DefaultConfig()
 	if s.MediaUploadDir != "" {
 		c.UploadDir = s.MediaUploadDir
@@ -48,6 +46,19 @@ func ConfigFromServer(s config.ServerConfig, getenv func(string) string, log *sl
 	if s.MediaMaxSizeMB > 0 {
 		c.MaxSizeMB = s.MediaMaxSizeMB
 	}
+	if s.MediaMaxAVMB > 0 {
+		c.MaxAVSizeMB = s.MediaMaxAVMB
+	}
+	return c
+}
+
+// ConfigFromServer builds the media configuration every caller shares, so no
+// path writes to local disk on an installation that uses object storage. The
+// server settings only override the defaults when set. On an invalid object
+// storage configuration the error is returned together with a Config whose
+// Store fails every call.
+func ConfigFromServer(s config.ServerConfig, getenv func(string) string, log *slog.Logger) (Config, error) {
+	c := ServerLimits(s)
 	store, err := NewStoreFromEnv(getenv, c.BaseURL)
 	if err == nil && store == nil {
 		c.PrivateDir = filepath.Join(config.ResolveDataDir(), "private", "media")

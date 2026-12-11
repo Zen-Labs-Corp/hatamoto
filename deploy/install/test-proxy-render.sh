@@ -82,13 +82,13 @@ for m in auto internal off; do
     render nginx h.example "$m" $old > "$tmp/r"
     [ "$(count "$tmp/r" '^	client_max_body_size ')" = 1 ] || fail "$label: client_max_body_size count"
     [ "$(count "$tmp/r" '^[[:space:]]*client_max_body_size ')" = 1 ] || fail "$label: client_max_body_size outside server level"
-    has "$tmp/r" $'\tclient_max_body_size 261m;' || fail "$label: limit is not 261m at server level"
+    has "$tmp/r" $'\tclient_max_body_size 406m;' || fail "$label: limit is not 406m at server level"
     first="$(lineno "$tmp/r" 'server {')"
-    [ "$(lineno "$tmp/r" $'\tclient_max_body_size 261m;')" -gt "$first" ] || fail "$label: limit before the first server"
+    [ "$(lineno "$tmp/r" $'\tclient_max_body_size 406m;')" -gt "$first" ] || fail "$label: limit before the first server"
     loc="$(grep -nxF $'\tlocation / {' "$tmp/r" | cut -d: -f1 | while read -r n; do
       sed -n "$((n + 1))p" "$tmp/r" | grep -q 'proxy_pass' && echo "$n"; done)"
     [ -n "$loc" ] || fail "$label: no proxying location /"
-    [ "$(lineno "$tmp/r" $'\tclient_max_body_size 261m;')" -lt "$loc" ] || fail "$label: limit after location /"
+    [ "$(lineno "$tmp/r" $'\tclient_max_body_size 406m;')" -lt "$loc" ] || fail "$label: limit after location /"
     [ "$(count "$tmp/r" '^		include /etc/nginx/hatamoto.d/\*.conf;$')" = 1 ] || fail "$label: include count or depth"
     [ "$(count "$tmp/r" 'include ')" = 1 ] || fail "$label: include outside location /"
     inc="$(lineno "$tmp/r" $'\t\tinclude /etc/nginx/hatamoto.d/*.conf;')"
@@ -179,8 +179,12 @@ done
 pass "apache: catch-all, TLS floor, hidden-file block, IncludeOptional before ProxyPass"
 
 # --- helpers: body limit formula, cipher constant, version compare
-for pair in 10:261 191:261 192:262 300:406 :261 abc:261 0:261 00:261 08:261 010:261 0300:406 0192:262; do
-  [ "$(pure fb_proxy_body_mb "${pair%%:*}")" = "${pair##*:}" ] || fail "fb_proxy_body_mb ${pair%%:*}: want ${pair##*:}"
+# MEDIA:AV:want. The limit follows the larger cap; an unset or invalid AV counts as 300.
+for row in 10:10:261 191:10:261 192:10:262 300:10:406 10:300:406 10:0:406 10:abc:406 10:192:262 ::406 abc::406 0::406 00::406 08::406 010::406 0300::406 0192::406 0192:1:262; do
+  IFS=: read -r pm pa pw <<EOR
+$row
+EOR
+  [ "$(pure fb_proxy_body_mb "$pm" "$pa")" = "$pw" ] || fail "fb_proxy_body_mb '$pm' '$pa': want $pw"
 done
 # shellcheck disable=SC2016 # the single-quoted script expands in the child shell
 [ "$(pure eval 'printf %s "$PX_TLS_CIPHERS"')" = "$(grep -m1 -oE 'ssl_ciphers [^;]+' "$repo/deploy/proxy/nginx/hatamoto.conf" | cut -d' ' -f2)" ] || fail "PX_TLS_CIPHERS differs from deploy/proxy"

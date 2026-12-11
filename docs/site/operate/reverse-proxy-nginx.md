@@ -87,9 +87,9 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
        ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
        ssl_prefer_server_ciphers off;
 
-       # Largest upload: max(MEDIA_MAX_SIZE_MB * 4/3, 25) + 5 MB (MCP sends files as base64).
+       # Largest upload: max(max(MEDIA_MAX_SIZE_MB, MEDIA_MAX_AV_MB) * 4/3, 25) + 5 MB (MCP sends files as base64).
        # Raise it in /etc/nginx/hatamoto.d/, not here: nginx refuses the same directive twice.
-       client_max_body_size 30m;
+       client_max_body_size 406m;
 
        gzip on;
        gzip_vary on;
@@ -118,10 +118,12 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
 
            # WordPress import (up to 257 MiB), backups and CSV imports. Put your admin
            # address (hatamoto admin-url) in place of /k7qm-x2rf-9tdc/ and remove the # signs.
+           # The limit inside must not be below the server-level one above and must cover
+           # MEDIA_MAX_AV_MB plus 1 MiB of framing (406m for the default 300).
            # BEGIN large admin uploads
            # location ^~ /k7qm-x2rf-9tdc/ {
            #     proxy_pass http://127.0.0.1:8090;
-           #     client_max_body_size 300m;
+           #     client_max_body_size 406m;
            #     proxy_request_buffering off;
            #     proxy_read_timeout 900s;
            #     proxy_send_timeout 900s;
@@ -143,7 +145,7 @@ In this guide you put nginx in front of Hatamoto. nginx holds the HTTPS certific
    - The `location ~ /\.` block answers `404` for `/.env`, `/.git` and any path with a part starting with a dot, except `/.well-known` (certificate checks, `security.txt`). nginx matches the decoded, cleaned path, so `//.git/config` or `/%2e%65nv` cannot slip past it. Hatamoto's scanner-probe counter then does not see those requests; delete the block to let them through.
    - The `/mcp` block passes the stream of the MCP endpoint (the way AI tools talk to your site) on as it comes: no buffering, no compression, and a read timeout longer than its 30 minute session.
    - The file has no `zstd`, because nginx has no built-in zstd, so it compresses with gzip only (`text/html` is always compressed once `gzip on;` is set). Hatamoto's own compression and the proxy's do not double-compress.
-   - `client_max_body_size 30m;` covers the largest form upload (25 MB) and, at the default `MEDIA_MAX_SIZE_MB` of 10, a media upload through MCP, which sends the file as base64 (4/3 of its size). The rule: at least max(`MEDIA_MAX_SIZE_MB` x 4/3, 25) + 5 MB. A WordPress import of up to 257 MiB, a backup restore or a CSV import needs more, and a longer timeout. Put your admin address (`hatamoto admin-url`) in place of `/k7qm-x2rf-9tdc/` in the commented block and remove the `#` signs, and only the admin gets the larger limit.
+   - `client_max_body_size 406m;` covers the largest form upload (25 MB), an audio or video upload at the default `MEDIA_MAX_AV_MB` of 300, and a WordPress import. The rule: at least max(max(`MEDIA_MAX_SIZE_MB`, `MEDIA_MAX_AV_MB`) x 4/3, 25) + 5 MB (the 4/3 is for a media upload through MCP, which sends the file as base64). A WordPress import of up to 257 MiB, a backup restore or a CSV import needs more, and a longer timeout. Put your admin address (`hatamoto admin-url`) in place of `/k7qm-x2rf-9tdc/` in the commented block and remove the `#` signs, and only the admin gets the larger limit.
    - To change the body limit or a timeout without editing this file, create `/etc/nginx/hatamoto.d/` and put the directive in a `.conf` file there, for example `client_max_body_size 100m;`:
 
      ```bash
@@ -271,7 +273,7 @@ server {
     ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
     ssl_prefer_server_ciphers off;
 
-    client_max_body_size 30m;
+    client_max_body_size 406m;
 
     proxy_http_version 1.1;
     proxy_set_header Connection "";

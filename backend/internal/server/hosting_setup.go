@@ -12,9 +12,11 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/admin"
+	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/mcpserver"
+	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/staticexport"
 	"hatamoto.dev/core/internal/statichost"
@@ -42,18 +44,27 @@ type hostingSetupDeps struct {
 // uploadLimitMB is the request body limit a web server in front of Hatamoto
 // needs on every path: the largest upload (an MCP media upload, which is base64
 // and so about 4/3 of the file, or a form file), plus 5 MB of room for framing
-// and the other fields. It is the rule of the shipped proxy configs and the
-// installer: max(MEDIA_MAX_SIZE_MB*4/3, 25) + 5. Hatamoto enforces each
-// endpoint's own limit; the web server must only not refuse first.
-func uploadLimitMB(mediaMaxMB int) int {
-	mcpMB := int((mcpserver.MaxRequestBodyBytes(mediaMaxMB) + 1<<20 - 1) >> 20)
+// and the other fields. The largest file is the larger of the general and the
+// audio/video limit. It is the rule of the shipped proxy configs and the
+// installer: max(max(MEDIA_MAX_SIZE_MB, MEDIA_MAX_AV_MB)*4/3, 25) + 5. Hatamoto
+// enforces each endpoint's own limit; the web server must only not refuse first.
+func uploadLimitMB(generalMB, avMB int) int {
+	mcpMB := int((mcpserver.MaxRequestBodyBytes(max(generalMB, avMB)) + 1<<20 - 1) >> 20)
 	return max(mcpMB, form.MaxFileUploadMB) + 5
 }
 
 // adminUploadLimitMB is the limit for the admin path only. The WordPress export
 // is larger than the plugin, theme and CSV uploads, so it sets the floor.
-func adminUploadLimitMB(mediaMaxMB int) int {
-	return max(uploadLimitMB(mediaMaxMB), importjob.MaxWXRBytes>>20+5)
+func adminUploadLimitMB(generalMB, avMB int) int {
+	return max(uploadLimitMB(generalMB, avMB), importjob.MaxWXRBytes>>20+5)
+}
+
+// proxyLimitsMB are the public and admin body limits for the configured media
+// sizes, resolved the way the media service resolves them (zero or less is the
+// default), so the printed limit matches what the server accepts.
+func proxyLimitsMB(s config.ServerConfig) (publicMB, adminMB int) {
+	mc := media.ServerLimits(s)
+	return uploadLimitMB(mc.MaxSizeMB, mc.MaxAVSizeMB), adminUploadLimitMB(mc.MaxSizeMB, mc.MaxAVSizeMB)
 }
 
 // upstreamAddr is the address a web server on the same box dials to reach

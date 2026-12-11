@@ -458,6 +458,17 @@ for p in nginx apache; do
   esac
   printf 'operator note\n' > "$hd/README"; cp "$hd/10-local.conf" "$tmp/local.before"; cp "$hd/README" "$tmp/readme.before"
   echo 'MEDIA_MAX_SIZE_MB=300' >> "$envf"
+  for avcase in "|406m" "MEDIA_MAX_AV_MB=0|406m" "MEDIA_MAX_AV_MB=-5|406m" "MEDIA_MAX_AV_MB=600|806m"; do
+    if [ "$p" = nginx ]; then
+      av_env="${avcase%%|*}"; av_want="${avcase##*|}"
+      cp "$envf" "$tmp/env.before"
+      [ -z "$av_env" ] || echo "$av_env" >> "$envf"
+      SD_ARGS=(cms.example.com); : > "$tmp/calls"
+      sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "nginx: set-domain with '$av_env' failed: $(cat "$tmp/o")"
+      grep -qxF $'\tclient_max_body_size '"$av_want"';' "$site" || fail "nginx: '$av_env' did not give $av_want"
+      cp "$tmp/env.before" "$envf"
+    fi
+  done
   for kh in cms.example.com www.example.com; do
     SD_ARGS=("$kh"); : > "$tmp/calls"
     sdrun "$r" FAKE_DNS_IP=203.0.113.7 >"$tmp/o" 2>&1 || fail "$p: set-domain $kh with an override folder failed: $(cat "$tmp/o")"

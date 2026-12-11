@@ -108,7 +108,7 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
        IncludeOptional /etc/apache2/hatamoto.d/*.conf
 
        # Apache sets no body cap on proxied requests (LimitRequestBody is not enforced under
-       # ProxyPass); Hatamoto enforces its own limits (MEDIA_MAX_SIZE_MB, import caps).
+       # ProxyPass); Hatamoto enforces its own limits (MEDIA_MAX_SIZE_MB, MEDIA_MAX_AV_MB, import caps).
 
        AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json application/ld+json application/xml application/rss+xml application/atom+xml text/xsl text/plain image/svg+xml
 
@@ -139,7 +139,7 @@ In this guide you put Apache 2.4 in front of Hatamoto. Apache holds the HTTPS ce
    - The `LocationMatch` block refuses `/.env`, `/.git` and any path with a part starting with a dot, except `/.well-known`. Hatamoto's scanner-probe counter then does not see those requests; delete the block to let them through.
    - To keep your own settings when you replace this file, create `/etc/apache2/hatamoto.d/` (`sudo mkdir -p /etc/apache2/hatamoto.d`). Files there are read inside the main host before the `ProxyPass` lines, for example `ProxyTimeout 300`, or the admin `ProxyPass` line. Keep them to settings like that: do not set or unset `X-Forwarded-*` with `RequestHeader`, do not re-allow dot paths with a `Require all granted` (the hidden-file block above them), and add a `ProxyPass` line only on purpose, because the first match wins and it would shadow the file's own.
    - Compression comes from `mod_deflate`. Hatamoto's own compression and the proxy's do not double-compress.
-   - Apache sets no proxy body cap, and Hatamoto enforces its own limits (`MEDIA_MAX_SIZE_MB` and the import caps). Do not add `LimitRequestBody`: Apache does not apply it to proxied requests.
+   - Apache sets no proxy body cap, and Hatamoto enforces its own limits (`MEDIA_MAX_SIZE_MB`, `MEDIA_MAX_AV_MB` and the import caps). Do not add `LimitRequestBody`: Apache does not apply it to proxied requests.
    - A WordPress import, a backup restore or a CSV import takes longer than Apache's default timeout. Put your admin address (`hatamoto admin-url`) in place of `/k7qm-x2rf-9tdc/` in the commented block and remove the `#` signs. The timeout is the `timeout=` key of `ProxyPass`, because `ProxyTimeout` is not valid inside a `Location`.
 
 5. Check that nothing else sets security headers. A global `Header always set X-Frame-Options DENY`, or a similar line in `conf-enabled/security.conf`, replaces Hatamoto's `SAMEORIGIN` and breaks the admin preview. Remove it, or limit it to other virtual hosts.

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/admin"
+	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/mcpserver"
@@ -194,37 +195,42 @@ func TestHostingSetupNothingSaved(t *testing.T) {
 // export) inside the admin location only.
 func TestHostingSetupPassesUploadLimit(t *testing.T) {
 	t.Parallel()
-	// The rule of deploy/proxy and the installer: max(MEDIA_MAX_SIZE_MB*4/3, 25) + 5,
-	// where the MCP upload is the base64 file plus 1 MiB of framing (see
-	// test-motd-dns.sh: 300 MB media -> 406m).
-	for _, c := range []struct{ media, want int }{
-		{1, form.MaxFileUploadMB + 5},
-		{10, form.MaxFileUploadMB + 5},
-		{18, form.MaxFileUploadMB + 5}, // 24 + 1 MiB, still under the form floor
-		{19, 32},                       // ceil(19*4/3) + 1 = 27, + 5
-		{300, 406},
-		{1000, 1340},
+	// The rule of deploy/proxy and the installer:
+	// max(max(MEDIA_MAX_SIZE_MB, MEDIA_MAX_AV_MB)*4/3, 25) + 5, where the MCP
+	// upload is the base64 file plus 1 MiB of framing (see test-motd-dns.sh:
+	// 300 MB media -> 406m).
+	for _, c := range []struct{ general, av, want int }{
+		{1, 0, form.MaxFileUploadMB + 5},
+		{10, 10, form.MaxFileUploadMB + 5},
+		{10, 0, form.MaxFileUploadMB + 5},
+		{18, 18, form.MaxFileUploadMB + 5}, // 24 + 1 MiB, still under the form floor
+		{19, 19, 32},                       // ceil(19*4/3) + 1 = 27, + 5
+		{10, 300, 406},                     // the larger of the two counts
+		{300, 10, 406},
+		{300, 300, 406},
+		{1000, 10, 1340},
 	} {
-		if got := uploadLimitMB(c.media); got != c.want {
-			t.Errorf("uploadLimitMB(%d) = %d, want %d", c.media, got, c.want)
+		if got := uploadLimitMB(c.general, c.av); got != c.want {
+			t.Errorf("uploadLimitMB(%d, %d) = %d, want %d", c.general, c.av, got, c.want)
 		}
-		if got := int64(uploadLimitMB(c.media)) << 20; got <= mcpserver.MaxRequestBodyBytes(c.media) {
-			t.Errorf("uploadLimitMB(%d) = %d MiB does not pass the MCP limit %d bytes", c.media, got>>20, mcpserver.MaxRequestBodyBytes(c.media))
+		largest := max(c.general, c.av)
+		if got := int64(uploadLimitMB(c.general, c.av)) << 20; got <= mcpserver.MaxRequestBodyBytes(largest) {
+			t.Errorf("uploadLimitMB(%d, %d) = %d MiB does not pass the MCP limit %d bytes", c.general, c.av, got>>20, mcpserver.MaxRequestBodyBytes(largest))
 		}
 	}
-	if got, floor := adminUploadLimitMB(10), int(importjob.MaxWXRBytes>>20); got <= floor || got <= uploadLimitMB(10) {
+	if got, floor := adminUploadLimitMB(10, 10), int(importjob.MaxWXRBytes>>20); got <= floor || got <= uploadLimitMB(10, 10) {
 		t.Errorf("admin limit = %d, must exceed the export limit %d MB and the public one", got, floor)
 	}
 	fx := setupFixture(t, t.TempDir())
-	fx.h.setup.maxBodyMB, fx.h.setup.adminMB = uploadLimitMB(10), adminUploadLimitMB(10)
+	fx.h.setup.maxBodyMB, fx.h.setup.adminMB = uploadLimitMB(10, 10), adminUploadLimitMB(10, 10)
 	got, err := fx.h.Setup(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	server, admin, ok := strings.Cut(got.Nginx, "location ^~ /admin/ {")
-	if !ok || !strings.Contains(server, fmt.Sprintf("client_max_body_size %dm;", uploadLimitMB(10))) ||
-		strings.Contains(server, fmt.Sprintf("client_max_body_size %dm;", adminUploadLimitMB(10))) ||
-		!strings.Contains(admin, fmt.Sprintf("client_max_body_size %dm;", adminUploadLimitMB(10))) {
+	if !ok || !strings.Contains(server, fmt.Sprintf("client_max_body_size %dm;", uploadLimitMB(10, 10))) ||
+		strings.Contains(server, fmt.Sprintf("client_max_body_size %dm;", adminUploadLimitMB(10, 10))) ||
+		!strings.Contains(admin, fmt.Sprintf("client_max_body_size %dm;", adminUploadLimitMB(10, 10))) {
 		t.Errorf("nginx config limits are wrong:\n%s", got.Nginx)
 	}
 }
@@ -316,5 +322,21 @@ func TestHostingSetupSFTPIgnoresStaleDir(t *testing.T) {
 	}
 	if got.Caddy != "" || got.Nginx != "" || got.Apache != "" || got.Folder != admin.HostingCheckUnknown || got.Exact != 1 {
 		t.Fatalf("a stale directory leaked into the SFTP setup: %+v", got)
+	}
+}
+
+func TestProxyLimitsResolveMediaDefaults(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ general, av, want int }{
+		{10, 0, 406},   // MEDIA_MAX_AV_MB=0 is the default (300), not "no AV limit"
+		{10, -5, 406},  // so is a negative value
+		{0, 0, 406},    // and an unset general limit
+		{10, 300, 406}, // explicit values agree
+		{1000, 0, 1340},
+	} {
+		got, _ := proxyLimitsMB(config.ServerConfig{MediaMaxSizeMB: c.general, MediaMaxAVMB: c.av})
+		if got != c.want {
+			t.Errorf("proxyLimitsMB(general %d, av %d) = %d, want %d", c.general, c.av, got, c.want)
+		}
 	}
 }

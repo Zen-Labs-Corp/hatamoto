@@ -26,9 +26,8 @@ import (
 // ones. Browsers and a CDN may keep the old bytes until the one-day cache
 // revalidates.
 func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, filename string, size int64) (*Media, error) {
-	maxBytes := int64(s.config.MaxSizeMB) * 1024 * 1024
-	if size > maxBytes {
-		return nil, ErrFileTooLarge
+	if size > int64(s.config.LargestMB())<<20 {
+		return nil, &FileTooLargeError{LimitMB: s.config.LargestMB()}
 	}
 	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
@@ -43,15 +42,14 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 
 	// The room is the quota minus what is stored, plus the file being replaced.
 	// Writing is also capped by it, so a body longer than declared cannot pass.
-	limit := maxBytes
+	room := int64(-1)
 	if s.config.MaxTotalBytes > 0 && !m.Private { // the quota measures the upload dir only
 		s.quotaMu.Lock()
 		defer s.quotaMu.Unlock()
-		room := s.config.MaxTotalBytes - dirSize(s.uploadRoot()) + m.FileSize
+		room = s.config.MaxTotalBytes - dirSize(s.uploadRoot()) + m.FileSize
 		if room <= 0 || size > room {
 			return nil, ErrQuotaExceeded
 		}
-		limit = min(limit, room)
 	}
 
 	br := bufio.NewReaderSize(file, SniffLen)
@@ -62,6 +60,14 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	}
 	if !ExtensionMatchesMIME(filepath.Ext(m.Filename), sniffed) {
 		return nil, ErrReplaceKind
+	}
+	maxBytes := s.config.LimitBytesFor(sniffed)
+	if size > maxBytes {
+		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+	}
+	limit := maxBytes
+	if room >= 0 {
+		limit = min(limit, room)
 	}
 	var body io.Reader = br
 	var cleaned []string
@@ -100,7 +106,7 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 		if limit < maxBytes {
 			return nil, ErrQuotaExceeded
 		}
-		return nil, ErrFileTooLarge
+		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
 	}
 
 	// The live copies are moved aside while the new ones are written (they
@@ -216,7 +222,7 @@ func (s *Service) replaceInStore(ctx context.Context, store BlobStore, m *Media,
 		if limit < maxBytes {
 			return nil, ErrQuotaExceeded
 		}
-		return nil, ErrFileTooLarge
+		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
 	}
 
 	nm := *m

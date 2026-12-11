@@ -20,17 +20,26 @@ import (
 	"hatamoto.dev/core/internal/middleware"
 )
 
+// mediaUploadWindow is how long a media upload may take: the server's read
+// timeout is meant for ordinary requests, not for a 300 MB file on a slow line.
+const mediaUploadWindow = 15 * time.Minute
+
 // handleMediaUpload handles POST /api/v1/media/upload
 // Accepts multipart/form-data with a file field.
 func (s *Server) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 	claims, _ := middleware.GetClaims(r.Context())
 
-	// Parse multipart form with max size limit. MaxBytesReader caps the RAW
-	// request body up front so a huge or non-multipart body can't be read into
-	// memory before ParseMultipartForm's own limit applies.
-	maxSize := int64(s.mediaService.Config().MaxSizeMB) * 1024 * 1024
-	r.Body = http.MaxBytesReader(w, r.Body, maxSize)
-	if err := r.ParseMultipartForm(maxSize); err != nil {
+	// MaxBytesReader caps the RAW request body up front (the largest per-kind
+	// limit plus 1 MiB of framing) so a huge or non-multipart body is cut off.
+	// The memory ParseMultipartForm may use is fixed: larger parts go to disk,
+	// whatever the per-file limit is. A large upload may take longer than the
+	// server's read and write timeouts; not every ResponseWriter can extend
+	// them (tests), the default stays then.
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(mediaUploadWindow))
+	_ = rc.SetWriteDeadline(time.Now().Add(mediaUploadWindow))
+	r.Body = http.MaxBytesReader(w, r.Body, int64(s.mediaService.Config().LargestMB())<<20+1<<20)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
 		writeError(w, http.StatusBadRequest, "file too large or invalid form data")
 		return
 	}
@@ -67,7 +76,12 @@ func (s *Server) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, media.ErrFileTooLarge) {
-			writeError(w, http.StatusRequestEntityTooLarge, "file too large")
+			msg := "file too large"
+			var tooLarge *media.FileTooLargeError
+			if errors.As(err, &tooLarge) {
+				msg = tooLarge.Error()
+			}
+			writeError(w, http.StatusRequestEntityTooLarge, msg)
 			return
 		}
 		if errors.Is(err, media.ErrQuotaExceeded) {

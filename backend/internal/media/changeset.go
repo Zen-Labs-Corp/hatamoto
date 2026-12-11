@@ -61,13 +61,13 @@ type MediaOp struct {
 // total quota, pixel cap) but writes no database row: the file becomes media
 // only through AttachStagedTx.
 func (s *Service) StageBlob(ctx context.Context, runID uuid.UUID, r io.Reader, filename string) (string, error) {
-	maxBytes := int64(s.config.MaxSizeMB) * 1024 * 1024
 	br := bufio.NewReaderSize(r, SniffLen)
 	head, _ := br.Peek(SniffLen)
 	sniffed := SniffUpload(head)
 	if !ExtensionMatchesMIME(filepath.Ext(filename), sniffed) {
 		return "", ErrInvalidMimeType
 	}
+	maxBytes := s.config.LimitBytesFor(sniffed)
 
 	src := io.Reader(br)
 	if sniffed == svgMIME {
@@ -91,7 +91,7 @@ func (s *Service) StageBlob(ctx context.Context, runID uuid.UUID, r io.Reader, f
 	}
 	if maxBytes > 0 && written > maxBytes {
 		s.removeBlob(ctx, key)
-		return "", ErrFileTooLarge
+		return "", &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
 	}
 	if s.config.MaxTotalBytes > 0 && dirSize(s.uploadRoot())+written > s.config.MaxTotalBytes {
 		s.removeBlob(ctx, key)
@@ -119,7 +119,7 @@ func (s *Service) stageInStore(ctx context.Context, key string, src io.Reader, s
 		return "", ErrStorageFailed
 	}
 	if maxBytes > 0 && written > maxBytes {
-		return "", ErrFileTooLarge
+		return "", &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
 	}
 	if strings.HasPrefix(sniffed, "image/") && sniffed != svgMIME {
 		if err := s.enforcePixelCap(tmp); err != nil {
@@ -179,7 +179,7 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 	} else if isPublic(&Media{Folder: op.Folder}) && canStripLocation(mimeType) {
 		// Staged bytes are not public yet; the published original must not
 		// carry location tags, as after Upload and Replace.
-		maxBytes := int64(s.config.MaxSizeMB) * 1024 * 1024
+		maxBytes := s.config.LimitBytesFor(mimeType)
 		f, done, err := s.stripBody(br, mimeType, maxBytes, maxBytes)
 		if err != nil {
 			return nil, err

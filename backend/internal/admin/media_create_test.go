@@ -262,3 +262,13 @@ func TestMediaUploadFolderSelectFollowsFilter(t *testing.T) {
 		}
 	}
 }
+
+// The no-JavaScript form is still a plain multipart post; both limits are
+// stated and the progress rows start hidden and empty.
+func TestMediaNewShowsBothLimitsAndPlainForm(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	page := c.get(t, "owner-token", "/admin/media/new", "")
+	has(t, page, `method="post"`, `enctype="multipart/form-data"`, "up to 10 MB each", "up to 300 MB each", "data-hm-progress",
+		`data-hm-upload-rows hidden></ul>`, `data-hm-upload-max-bytes="`+strconv.FormatInt(uploadRequestCap(10), 10)+`"`)
+}
