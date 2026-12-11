@@ -342,7 +342,7 @@ const (
 	FnBufferList     = "buffer.list"      // transform: {prefix?, after?, limit?} -> {keys, next}
 	FnMediaImportURL = "media.import_url" // fetch: {url, filename?} -> {handle}
 
-	FnSiteInfo          = "site.info"           // transform: {} -> SiteInfo
+	FnSiteInfo          = "site.info"           // any hook; in runs transform only: {} -> SiteInfo
 	FnEntitiesSlugTaken = "entities.slug_taken" // transform: {schema, slug, locale?} -> {taken}
 
 	FnChangesetEntityUpsert   = "changeset.entity.upsert"   // transform: EntityUpsert -> UpsertResult

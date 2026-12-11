@@ -119,7 +119,7 @@ var fnPhases = map[string]phaseSet{
 var runOnly = map[string]bool{
 	sdk.FnRunInfo: true, sdk.FnRunCheckpoint: true, sdk.FnRunProgress: true, sdk.FnRunFinish: true, sdk.FnRunFail: true,
 	sdk.FnUploadRead: true, sdk.FnBufferPut: true, sdk.FnBufferGet: true, sdk.FnBufferList: true,
-	sdk.FnMediaImportURL: true, sdk.FnSiteInfo: true, sdk.FnEntitiesSlugTaken: true,
+	sdk.FnMediaImportURL: true, sdk.FnEntitiesSlugTaken: true,
 	sdk.FnChangesetEntityUpsert: true, sdk.FnChangesetTermUpsert: true, sdk.FnChangesetPersonUpsert: true,
 	sdk.FnChangesetMediaAttach: true, sdk.FnChangesetMenuUpsert: true, sdk.FnChangesetRedirectUpsert: true,
 	sdk.FnChangesetDelete: true, sdk.FnChangesetPropose: true, sdk.FnChangesetMediaAlt: true,

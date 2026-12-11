@@ -94,11 +94,11 @@ func TestRunFnsFinishAndFail(t *testing.T) {
 
 func TestRunFnsOutsideRunRefused(t *testing.T) {
 	a := runAPI(t, Services{Site: fakeSite{}})
-	in, _ := jsonx.MarshalPinned(sdk.CallRequest{Fn: sdk.FnSiteInfo, Args: jsontext.Value(`{}`)})
+	in, _ := jsonx.MarshalPinned(sdk.CallRequest{Fn: sdk.FnBufferGet, Args: jsontext.Value(`{}`)})
 	var resp sdk.CallResponse
 	_ = jsonx.UnmarshalPinned(a.Call(context.Background(), "p", in), &resp)
 	if resp.OK || resp.Error.Code != sdk.ErrPhaseDenied {
-		t.Fatalf("site.info outside a run: %+v", resp)
+		t.Fatalf("buffer.get outside a run: %+v", resp)
 	}
 }
 

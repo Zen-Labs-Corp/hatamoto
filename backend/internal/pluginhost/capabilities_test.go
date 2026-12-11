@@ -298,11 +298,11 @@ func TestDeniedUntilGranted(t *testing.T) {
 		}
 	}
 	// Every permissioned host function is denied without its grant: a new
-	// function that forgot its perm fails here (only "permissions" and the
-	// run-only functions, gated by the run context, are open).
+	// function that forgot its perm fails here (only "permissions", site.info
+	// and the run-only functions, gated by the run context, are open).
 	for fn, h := range hostFns {
 		if h.perm == "" {
-			if fn != "permissions" && !runOnly[fn] {
+			if fn != "permissions" && fn != sdk.FnSiteInfo && !runOnly[fn] {
 				t.Errorf("host function %q has no permission", fn)
 			}
 			continue

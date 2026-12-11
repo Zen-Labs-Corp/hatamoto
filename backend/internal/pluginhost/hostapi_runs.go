@@ -28,7 +28,6 @@ func init() {
 	hostFns[sdk.FnBufferGet] = hostFn{run: fnBufferGet}
 	hostFns[sdk.FnBufferList] = hostFn{run: fnBufferList}
 	hostFns[sdk.FnMediaImportURL] = hostFn{run: fnMediaImportURL}
-	hostFns[sdk.FnSiteInfo] = hostFn{run: fnSiteInfo}
 	hostFns[sdk.FnEntitiesSlugTaken] = hostFn{run: fnEntitiesSlugTaken}
 }
 
@@ -323,13 +322,6 @@ func importFilename(given, rawURL string) string {
 		return ""
 	}
 	return name
-}
-
-func fnSiteInfo(ctx context.Context, a *API, _ *callEnv, _ jsontext.Value) (any, error) {
-	if a.svc.Site == nil {
-		return nil, unavailable("site.info")
-	}
-	return a.svc.Site.Info(ctx)
 }
 
 func fnEntitiesSlugTaken(ctx context.Context, a *API, _ *callEnv, raw jsontext.Value) (any, error) {
