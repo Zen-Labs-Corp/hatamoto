@@ -152,7 +152,11 @@ type PageView struct {
 	// TrailingSlash is the site's URL form; the server sets it. False keeps
 	// every path as given.
 	TrailingSlash bool
-	Breadcrumb    []Crumb
+	// PathFallback is true when the page came from a plugin's page_path_fallback:
+	// the base page's template rendering a path under its prefix that has no page
+	// of its own. Path is the requested path.
+	PathFallback bool
+	Breadcrumb   []Crumb
 	// HomeCrumbDefault says the first crumb of Breadcrumb has no label of the
 	// owner's (no saved home label, no locale name). The renderer then names
 	// it with the theme string breadcrumb_home of the page's locale, in the

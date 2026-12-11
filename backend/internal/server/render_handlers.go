@@ -601,12 +601,25 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		writeRenderRedirect(w, r, rr.Redirect)
 		return
 	}
+	var fallback string // matched page_path_fallback prefix; "" on every other view
 	if rr.NotFound || outcome.NotFound {
 		notStorable()
-		h.writeNotFound(w, r, path)
-		return
+		if filtered { // an owned prefix is always filtered: a fallback page never takes the cacheable path
+			brr, bout, prefix, ok, ferr := h.fallbackBase(r, path)
+			if ferr != nil {
+				h.writeFailure(w, r, ferr)
+				return
+			}
+			if ok {
+				rr, outcome, fallback = brr, bout, prefix
+			}
+		}
+		if fallback == "" {
+			h.writeNotFound(w, r, path)
+			return
+		}
 	}
-	if h.slashRedirect(w, r) {
+	if fallback == "" && h.slashRedirect(w, r) {
 		notStorable()
 		return
 	}
@@ -638,6 +651,9 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		h.writeError(w, r, http.StatusInternalServerError, nil)
 		return
 	}
+	if fallback != "" {
+		fallbackView(v)
+	}
 	if rr.Page != nil && rr.Page.Entity != nil {
 		h.entryAccess.apply(r.Context(), r, v, rr.Page.Entity.Attributes, sessionCookie)
 	}
@@ -647,9 +663,24 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	if !filtered && h.sectionFiltered(v) {
 		filtered = true // private, never stored, no 304 (private and storable below use it)
 	}
+	if fallback != "" && gatedTeaser {
+		h.writeNotFoundQuiet(w, r) // a gate refusal is not a broken link; the plugin is not called
+		return
+	}
 	var cookies []sdk.SetCookie
 	if filtered {
-		cookies = h.applyPageFilter(r, path, v)
+		res := h.applyPageFilter(r, path, fallback, v)
+		cookies = res.cookies
+		if fallback != "" {
+			if !res.found {
+				h.writeNotFound(w, r, path) // cookies are dropped with the 404
+				return
+			}
+			fallbackTitle(v, res.title)
+			if h.slashRedirect(w, r) { // only a claimed path redirects
+				return
+			}
+		}
 	}
 	var failuresBefore int64
 	if h.dataFailures != nil {

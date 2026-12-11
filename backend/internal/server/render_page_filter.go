@@ -26,15 +26,25 @@ func (h *renderHandlers) sectionFiltered(v *render.PageView) bool {
 	return false
 }
 
+// pageFilterResult is what applyPageFilter returns. found and title are the
+// fallback owner's answer (the host drops every other plugin's); both stay zero
+// without a fallback.
+type pageFilterResult struct {
+	cookies []sdk.SetCookie
+	found   bool
+	title   string
+}
+
 // applyPageFilter runs the render.page plugin chain over the view's sections
 // and returns the cookies the plugins asked to set. The chain is fail open:
 // whatever it cannot apply leaves the page as it was. Builder-only pages (a
-// page_doc v1 cannot express) skip it.
-func (h *renderHandlers) applyPageFilter(r *http.Request, path string, v *render.PageView) []sdk.SetCookie {
+// page_doc v1 cannot express) skip it, so they never claim a fallback path.
+// basePath is the page_path_fallback prefix on a fallback view and "" otherwise.
+func (h *renderHandlers) applyPageFilter(r *http.Request, path, basePath string, v *render.PageView) pageFilterResult {
 	if v.Doc != nil {
-		return nil // builder-only page: the render.page contract is sections
+		return pageFilterResult{} // builder-only page: the render.page contract is sections
 	}
-	in := sdk.PageContext{Path: path, Cookies: pluginCookies(r), Query: pageQuery(r, h.pageFilter.QueryKeys()), Blocks: make([]sdk.Block, 0, len(v.Sections))}
+	in := sdk.PageContext{Path: path, BasePath: basePath, Cookies: pluginCookies(r), Query: pageQuery(r, h.pageFilter.QueryKeys()), Blocks: make([]sdk.Block, 0, len(v.Sections))}
 	if e := v.Entity; e != nil {
 		in.Entity = &sdk.EntitySummary{ID: e.ID, SchemaSlug: e.Schema, Slug: e.Slug, Name: e.Title, Locale: firstNonEmpty(v.Locale, v.Site.Language)}
 	}
@@ -59,7 +69,7 @@ func (h *renderHandlers) applyPageFilter(r *http.Request, path string, v *render
 		sections = append(sections, sec)
 	}
 	v.Sections = sections
-	return out.SetCookies
+	return pageFilterResult{cookies: out.SetCookies, found: out.PathFound, title: out.Title}
 }
 
 // pageQuery returns the first value of each key some render.page plugin
