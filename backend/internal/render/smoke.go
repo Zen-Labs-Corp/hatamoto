@@ -69,6 +69,18 @@ func (e *Engine) smokeRender(chain Chain) error {
 			return fmt.Errorf("%s view: %w", kind, err)
 		}
 	}
+	for _, ag := range []*AgeGateView{
+		{Method: AgeMethodDOB, Action: "/-/age-confirm", Next: "/", MinAge: 18, Error: "Too young.", HasError: true,
+			Countries: []AgeCountry{{Code: "AA", Name: "Country"}}, LeaveURL: "https://example.test/"},
+		{Method: AgeMethodYesNo, Action: "/-/age-confirm", Next: "/", MinAge: 18,
+			Overrides: []AgeOverride{{Name: "Country", Age: 21}}},
+	} {
+		v := smokeView(KindPage)
+		v.AgeGate = ag
+		if err := e.renderAgeGateWith(c, io.Discard, v); err != nil {
+			return fmt.Errorf("age-gate %s view: %w", ag.Method, err)
+		}
+	}
 	return nil
 }
 

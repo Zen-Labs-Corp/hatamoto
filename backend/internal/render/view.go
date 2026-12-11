@@ -77,6 +77,8 @@ type PageView struct {
 	EntryAccess *EntryAccessView
 	// Access is set on a site access notice (RenderAccess).
 	Access *AccessView
+	// AgeGate is set when RenderAgeGate is called.
+	AgeGate *AgeGateView
 	// SearchType is the schema slug a search is limited to ("" for the whole site).
 	SearchType string
 	// Dynamic marks a view built from per-request data (taxonomy, author,
