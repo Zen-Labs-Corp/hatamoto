@@ -373,3 +373,23 @@ func TestReviewPageSuggestedByPluginTitle(t *testing.T) {
 		t.Error("the badge must name the plugin by its title")
 	}
 }
+
+func TestUndecidedNote(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		risky, suggestions, edits int
+		want                      string
+	}{
+		{0, 0, 0, "0 risky items and 0 suggestions still need a decision."},
+		{4, 2, 0, "4 risky items and 2 suggestions still need a decision."},
+		{0, 0, 1, "1 suggested edit still needs a decision."},
+		{0, 0, 3, "3 suggested edits still need a decision."},
+		{2, 0, 1, "2 risky items and 1 suggested edit still need a decision."},
+		{4, 2, 1, "4 risky items, 2 suggestions and 1 suggested edit still need a decision."},
+	} {
+		if got := undecidedNote(c.risky, c.suggestions, c.edits); got != c.want {
+			t.Errorf("undecidedNote(%d, %d, %d) = %q, want %q", c.risky, c.suggestions, c.edits, got, c.want)
+		}
+	}
+}

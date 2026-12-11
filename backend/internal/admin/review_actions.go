@@ -225,12 +225,28 @@ func (a *Admin) undecidedText(r *http.Request, rv ChangesetReviewer, id int64) s
 }
 
 // undecidedNote says what still needs a decision. Suggested edits are named
-// only when there are some.
+// only when there are some, and then only the counts that are not zero.
 func undecidedNote(risky, suggestions, edits int) string {
 	if edits == 0 {
 		return fmt.Sprintf("%s and %s still need a decision.", countNoun(risky, "risky item"), countNoun(suggestions, "suggestion"))
 	}
-	return fmt.Sprintf("%s, %s and %s still need a decision.", countNoun(risky, "risky item"), countNoun(suggestions, "suggestion"), countNoun(edits, "suggested edit"))
+	var parts []string
+	for _, c := range []struct {
+		n    int
+		noun string
+	}{{risky, "risky item"}, {suggestions, "suggestion"}, {edits, "suggested edit"}} {
+		if c.n > 0 {
+			parts = append(parts, countNoun(c.n, c.noun))
+		}
+	}
+	list := parts[len(parts)-1]
+	if len(parts) > 1 {
+		list = strings.Join(parts[:len(parts)-1], ", ") + " and " + list
+	}
+	if len(parts) == 1 && edits == 1 {
+		return list + " still needs a decision."
+	}
+	return list + " still need a decision."
 }
 
 func (a *Admin) handleReviewDiscard(w http.ResponseWriter, r *http.Request) {
