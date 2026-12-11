@@ -43,6 +43,7 @@ func (a *Admin) mountSettings(authed *httpx.Group) {
 	a.mountSpamSettings(owner)
 	a.mountSEOSettings(owner)
 	a.mountPrivacySettings(owner)
+	a.mountAgeSettings(owner)
 	a.mountTrackingSettings(owner)
 	a.mountThemeStrings(owner)
 	a.mountContactButtonSettings(owner)
