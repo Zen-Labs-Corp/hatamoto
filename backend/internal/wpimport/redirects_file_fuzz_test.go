@@ -19,6 +19,8 @@ func FuzzParseRedirectsFile(f *testing.F) {
 	f.Add([]byte(`{"redirections":[{"sources":"a:1:{i:0;a:999999999:{"}]}`))
 	f.Add([]byte(`{"redirections":[{"sources":"a:999999999:{"}]}`))
 	f.Add([]byte("source,target\n\"/a"))
+	f.Add([]byte("source,target\n//evil.example,/ok\n/a,//evil.example\n/\\evil.example,/ok\n/b,/\\evil.example\n"))
+	f.Add([]byte(`{"redirects":[{"url":"//evil.example/path","action_code":301,"action_type":"url","action_data":{"url":"/\\evil.example"}}]}`))
 	f.Fuzz(func(t *testing.T, b []byte) {
 		_, _ = ParseRedirectsFile(bytes.NewReader(b))
 	})

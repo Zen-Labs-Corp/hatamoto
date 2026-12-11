@@ -329,3 +329,43 @@ func TestPHPSerializedHugeCountsDoNotAllocate(t *testing.T) {
 		t.Errorf("huge count: rules=%v unknown=%d err=%v", got, got.UnknownShape, err)
 	}
 }
+
+func TestRedirectsFileRefusesProtocolRelativePaths(t *testing.T) {
+	hostile := []string{`//evil.example`, `/\evil.example`, `//evil.example/path`, `/\evil.example/path`}
+	jsonStr := func(s string) string { return strings.ReplaceAll(s, `\`, `\\`) }
+	formats := map[string]func(src, dst string) string{
+		"redirection json": func(src, dst string) string {
+			return `{"redirects":[{"url":"` + jsonStr(src) + `","action_code":301,"action_type":"url","match_type":"url","action_data":{"url":"` + jsonStr(dst) + `"},"status":"enabled"}]}`
+		},
+		"redirection csv": func(src, dst string) string {
+			return "source,target,regex,code,type,match,hits,title,status\n" + src + "," + dst + ",0,301,url,url,0,,enabled\n"
+		},
+		"rankmath json": func(src, dst string) string {
+			return `{"redirections":[{"id":1,"sources":[{"pattern":"` + jsonStr(src) + `","comparison":"exact"}],"url_to":"` + jsonStr(dst) + `","header_code":301,"status":"active"}]}`
+		},
+		"rankmath csv": func(src, dst string) string {
+			return "id,source,matching,destination,type,category,status,ignore\n1," + src + ",exact," + dst + ",301,,active,\n"
+		},
+		"yoast csv": func(src, dst string) string {
+			return "Origin,Target,Type,Format\n" + src + "," + dst + ",301,plain\n"
+		},
+	}
+	for name, build := range formats {
+		f, err := ParseRedirectsFile(strings.NewReader(build("/ok", "/fine")))
+		if err != nil || len(f.Rules) != 1 || f.Rules[0].Source != "/ok" || f.Rules[0].Target != "/fine" {
+			t.Fatalf("%s: control row: %+v, %v", name, f, err)
+		}
+		for _, h := range hostile {
+			for pos, in := range map[string]string{"source": build(h, "/fine"), "target": build("/ok", h)} {
+				f, err := ParseRedirectsFile(strings.NewReader(in))
+				if err != nil {
+					t.Errorf("%s %s %q: %v", name, pos, h, err)
+					continue
+				}
+				if len(f.Rules) != 0 || len(f.Skipped) != 1 {
+					t.Errorf("%s %s %q: rules=%v skipped=%v", name, pos, h, f.Rules, f.Skipped)
+				}
+			}
+		}
+	}
+}
