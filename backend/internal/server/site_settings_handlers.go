@@ -173,11 +173,13 @@ func (s *Server) invalidateSiteSettings(ctx context.Context) {
 	if s.siteConfig != nil {
 		s.siteConfig.Invalidate()
 	}
-	if s.pluginSiteInfo != nil {
-		s.pluginSiteInfo.Invalidate()
-	}
 	if s.entityService != nil {
 		s.entityService.URLRegistry().Invalidate()
+	}
+	// After the registry: Info reads its locales and URL patterns, so a load
+	// that starts earlier would cache the old ones.
+	if s.pluginSiteInfo != nil {
+		s.pluginSiteInfo.Invalidate()
 	}
 	// The static origin S derives from the Site URL, so it is read fresh.
 	s.refreshStaticHosting(ctx)
