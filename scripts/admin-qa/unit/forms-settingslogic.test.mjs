@@ -55,11 +55,14 @@ test("settingsPatch: switches are explicit, empty values delete, the trap field 
   assert.deepEqual(L.settingsPatch("blocked_words", "casino\r\n\n  example.net \n"), ["casino", "example.net"]);
   assert.equal(L.settingsPatch("blocked_words", "  \n"), null);
   assert.equal(L.settingsPatch("retention_days", "90"), 90);
+  assert.equal(L.settingsPatch("retention_days", "180"), 180);
+  assert.equal(L.settingsPatch("retention_days", "181"), undefined);
   assert.equal(L.settingsPatch("retention_days", "0"), null);
   assert.equal(L.settingsPatch("retention_days", "7"), undefined);
   assert.equal(L.settingsPatch("notify_subject", ""), null);
   assert.equal(L.settingsPatch("notify_subject", "Hello"), "Hello");
-  assert.deepEqual(L.retentionOptions.map((o) => o.days), [30, 90, 365, 0]);
+  assert.deepEqual(L.retentionOptions.map((o) => o.days), [30, 90, 180, 365, 0]);
+  assert.equal(L.retentionOptions.find((o) => o.days === 180).label, "6 months");
 });
 
 test("controlValue is the inverse of settingsPatch", () => {
@@ -70,6 +73,7 @@ test("controlValue is the inverse of settingsPatch", () => {
   assert.equal(L.controlValue("rate_limit_per_hour", {}), "");
   assert.equal(L.controlValue("blocked_words", s), "a\nb");
   assert.equal(L.controlValue("retention_days", s), 30);
+  assert.equal(L.controlValue("retention_days", { retention_days: 180 }), 180);
   assert.equal(L.controlValue("retention_days", {}), 0);
   assert.equal(L.controlValue("store_off", s), false);
   assert.equal(L.controlValue("store_off", { store_submissions: false }), true); // the legacy key is not read
