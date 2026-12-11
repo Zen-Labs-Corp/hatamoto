@@ -141,7 +141,7 @@ func newCapaRig(t *testing.T) *capaRig {
 	svc := entity.NewService(&memSchemas{schema: schema}, ents, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	svc.SetBeforeSave(BeforeSave(engine))
 	sched := &fakeScheduler{}
-	rt.Configure(Config{Services: Services{Entities: svc, Fetcher: NewFetcher()}, Scheduler: sched})
+	rt.Configure(Config{Services: Services{Entities: svc, Fetcher: NewFetcher(), Site: fakeSite{}}, Scheduler: sched})
 	return &capaRig{rt: rt, engine: engine, ents: ents, svc: svc, logs: logs, sched: sched}
 }
 

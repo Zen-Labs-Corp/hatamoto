@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
+	"fmt"
 	"strings"
 
 	"hatamoto.dev/sdk"
@@ -82,6 +83,9 @@ func init() {
 				res.Headers = map[string]string{"Cache-Control": "public, s-maxage=600"}
 			}
 			return res, nil
+		case req.Path == "/site": // reports what site.info returned
+			b, _ := marshal(callHost(sdk.FnSiteInfo, map[string]any{}))
+			return sdk.HTTPResponse{Body: string(b)}, nil
 		case req.Path == "/open":
 			return sdk.HTTPResponse{Body: "open"}, nil
 		case strings.HasPrefix(req.Path, "/admin/"): // a plugin that routes by hand on the path
@@ -95,7 +99,11 @@ func init() {
 	})
 
 	guest.OnCron("tick", func(ev sdk.CronEvent) error {
-		return guest.Call(sdk.FnKVSet, map[string]any{"key": "cron:" + ev.Name, "value": ev.ScheduledAt}, nil)
+		site, _ := marshal(callHost(sdk.FnSiteInfo, map[string]any{})) // reported in the error below
+		if err := guest.Call(sdk.FnKVSet, map[string]any{"key": "cron:" + ev.Name, "value": ev.ScheduledAt}, nil); err != nil {
+			return fmt.Errorf("site %s: %w", site, err)
+		}
+		return nil
 	})
 
 	guest.OnFunc("shout", func(args []jsontext.Value) (string, error) {
@@ -127,6 +135,11 @@ func init() {
 			}
 			return p, nil
 		}
+		if p.Path == "/site" { // reports what site.info returned
+			b, _ := marshal(callHost(sdk.FnSiteInfo, map[string]any{}))
+			p.Blocks = []sdk.Block{{ID: "site", Type: "content", Title: string(b), Content: map[string]any{"headline": string(b), "body": "<p>s</p>"}}}
+			return p, nil
+		}
 		if p.Path == "/visitor" { // reports what access.visitor returned
 			b, _ := marshal(callHost(sdk.FnAccessVisitor, map[string]any{}))
 			p.Blocks = []sdk.Block{{ID: "visitor", Type: "content", Title: string(b), Content: map[string]any{"headline": string(b), "body": "<p>v</p>"}}}
@@ -155,6 +168,14 @@ func init() {
 
 	// entity.before_save: renames the draft so a test can see the hook ran.
 	guest.OnFilter(sdk.EntityBeforeSave, func(d sdk.EntityDraft) (sdk.EntityDraft, error) {
+		if d.Name == "site?" { // reports what site.info returned
+			var si sdk.SiteInfo
+			if err := guest.Call(sdk.FnSiteInfo, struct{}{}, &si); err != nil {
+				return d, err
+			}
+			d.Name = "site:" + si.Title
+			return d, nil
+		}
 		d.Name = "filtered"
 		return d, nil
 	})
