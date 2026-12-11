@@ -206,6 +206,9 @@ type PluginInfo struct {
 	RequestHeaders []string
 	// RedirectPaths are the exact public paths it may redirect visitors from.
 	RedirectPaths []string
+	// SharesIdentity: an access provider that shares visitor identity with other
+	// plugins (manifest shares_identity).
+	SharesIdentity bool
 	// EntitySchema is the manifest's entity_schema, "" when none.
 	EntitySchema string
 	// ContentTypes are the entity types the plugin installs when enabled.
