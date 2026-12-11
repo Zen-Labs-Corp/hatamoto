@@ -808,8 +808,8 @@ func (r *PostgresRepository) CountRecentSubmissionsByIP(ctx context.Context, for
 
 const purgeBatchSize = 1000
 
-// PurgeExpiredSubmissions deletes, for every form with a retention of 30, 90 or
-// 365 days, the submissions (spam included) older than that. Forms without a
+// PurgeExpiredSubmissions deletes, for every form with a retention of 30, 90, 180
+// or 365 days, the submissions (spam included) older than that. Forms without a
 // retention keep everything. It returns the uploads the deleted rows pointed
 // at; deleting those is the caller's job (Service does it). Run it with a
 // superadmin context.
@@ -820,9 +820,9 @@ func (r *PostgresRepository) PurgeExpiredSubmissions(ctx context.Context) (int64
 	}
 	defer conn.Release()
 
-	// The regexp guards the cast: only the three allowed values are ever read as int.
+	// The regexp guards the cast: only the allowed values are ever read as int.
 	rows, err := conn.Query(ctx, `SELECT id, (settings->>'retention_days')::int FROM hatamoto_forms
-		WHERE settings->>'retention_days' ~ '^(30|90|365)$'`)
+		WHERE settings->>'retention_days' ~ '^(30|90|180|365)$'`)
 	if err != nil {
 		return 0, nil, fmt.Errorf("failed to list forms with retention: %w", err)
 	}

@@ -321,9 +321,9 @@ func settingsProblems(s *FormSettings) DefinitionErrors {
 		add("rate_limit_per_hour", "Enter a number from 0 to 1000")
 	}
 	switch s.RetentionDays {
-	case 0, 30, 90, 365:
+	case 0, 30, 90, 180, 365:
 	default:
-		add("retention_days", "Choose 30 days, 90 days, 1 year or never")
+		add("retention_days", "Choose 30 days, 90 days, 6 months, 1 year or never")
 	}
 	if len(s.BlockedWords) > spam.MaxBlockedWords {
 		add("blocked_words", fmt.Sprintf("Use at most %d words", spam.MaxBlockedWords))
