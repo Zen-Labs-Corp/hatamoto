@@ -161,6 +161,11 @@ func apacheWrapper(serverRoot, modDir, state, vhosts string, port int) string {
 // deploy/proxy/test-proxy-configs.sh (TestApacheDockerImageMatchesProxyScript).
 const apacheDockerImage = "httpd:2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959"
 
+// apacheMinDockerImage is the oldest Apache the generated config supports
+// (2.4.52, see apache.go). Only TestApacheRequests uses it; the proxy script
+// tests the current release alone (HTTPD_DEFAULT).
+const apacheMinDockerImage = "httpd:2.4.52@sha256:b7907df5e39a98a087dec5e191e6624854844bc8d0202307428dd90b38c10140"
+
 // TestApacheDockerImageMatchesProxyScript keeps the two httpd pins in step.
 func TestApacheDockerImageMatchesProxyScript(t *testing.T) {
 	t.Parallel()

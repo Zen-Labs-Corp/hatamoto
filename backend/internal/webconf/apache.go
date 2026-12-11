@@ -133,6 +133,10 @@ func apache(in Input, rules []rule) string {
 		adminLimit()
 		proxyHeaders()
 	}
+	// The canonical redirect below sends a doubled slash to the merged path; with
+	// MergeSlashes Off it would redirect to itself forever. On is Apache's default
+	// (2.4.39+), set here so a server-wide Off cannot reach this site.
+	w("\tMergeSlashes On")
 	w("\tRewriteEngine On")
 	// int:escape percent-encodes a decoded path (? included, / kept) for the redirect rules.
 	w("\tRewriteMap hm_escape int:escape")
@@ -144,11 +148,11 @@ func apache(in Input, rules []rule) string {
 	// A path sent with . or .. segments or a doubled slash: redirect to the clean path
 	// first. mod_proxy would ignore nocanon on it (AH01136) and the [P] rules would pass
 	// the raw segments on. The leading / is required so an absolute-form request cannot
-	// skip the scheme and host. With MergeSlashes Off a doubled slash would loop: keep the default.
+	// skip the scheme and host. MergeSlashes On (above) keeps a doubled slash from looping.
 	// REDIRECT_STATUS is set on an ErrorDocument pass (the request line is still the
 	// raw one): the 404 of //_redirects must stay a 404, not become a redirect to /404.html.
 	w("\tRewriteCond %%{ENV:REDIRECT_STATUS} ^$")
-	w("\tRewriteCond %%{THE_REQUEST} \"^\\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?\\s]*)*/(?:/|(?:\\.|%%2[eE]){1,2}[/?\\s])\"")
+	w("\tRewriteCond %%{THE_REQUEST} \"^\\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?#\\s]*)*/(?:/|(?:\\.|%%2[eE]){1,2}[/?#\\s])\"")
 	w("\tRewriteRule ^(.*)$ ${hm_escape:$1} [R=308,NE,L]")
 	exact, wild := apacheRedirects(rules)
 	for _, l := range exact {

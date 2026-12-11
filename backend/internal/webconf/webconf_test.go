@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -597,5 +598,97 @@ func TestApacheProxyKeepsRawPath(t *testing.T) {
 	}
 	if want := "ProxyPass / http://127.0.0.1:8090/ flushpackets=on nocanon"; !strings.Contains(live.Apache, want) {
 		t.Errorf("missing %q", want)
+	}
+}
+
+func TestApacheCanonicalRegexStopsAtHash(t *testing.T) {
+	got, err := Generate(sameHostInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	apache := got.Apache
+	const want = `	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(?:/[^/?#\s]*)*/(?:/|(?:\.|%2[eE]){1,2}[/?#\s])"`
+	var line string
+	for _, l := range strings.Split(apache, "\n") {
+		if strings.Contains(l, `%{THE_REQUEST} "^\S+ `) {
+			line = l
+			break
+		}
+	}
+	if line != want {
+		t.Fatalf("THE_REQUEST line =\n%s\nwant\n%s", line, want)
+	}
+	pat := line[strings.Index(line, `"`)+1 : strings.LastIndex(line, `"`)]
+	re := regexp.MustCompile(pat)
+	for _, r := range []string{"GET /a/.#x HTTP/1.1", "GET /a/..#x HTTP/1.1", "GET /a/./b HTTP/1.1", "GET //x HTTP/1.1"} {
+		if !re.MatchString(r) {
+			t.Errorf("%q should match", r)
+		}
+	}
+	for _, r := range []string{"GET /a/.b#x HTTP/1.1", "GET /a/b#/./c HTTP/1.1"} {
+		if re.MatchString(r) {
+			t.Errorf("%q should not match", r)
+		}
+	}
+	if m, r := strings.Index(apache, "MergeSlashes On"), strings.Index(apache, "RewriteEngine On"); m < 0 || m > r {
+		t.Errorf("MergeSlashes On at %d, RewriteEngine On at %d: want it first", m, r)
+	}
+}
+
+func TestNginxDenyDotfiles(t *testing.T) {
+	t.Parallel()
+	const deny = "location ~ /\\.(?!well-known(/|$)) {\n%sreturn 404;\n%s}"
+	server := "\t" + strings.Replace(strings.Replace(deny, "%s", "\t\t", 1), "%s", "\t", 1)
+	nested := "\t\t" + strings.Replace(strings.Replace(deny, "%s", "\t\t\t", 1), "%s", "\t\t", 1)
+	for name, in := range map[string]Input{"samehost": sameHostInput(), "liveorigin": liveOriginInput()} {
+		got, err := Generate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := strings.Index(got.Nginx, server)
+		if i < 0 || i > strings.Index(got.Nginx, "\tlocation / {") {
+			t.Errorf("%s: nginx lacks the server-level dotfile block before location /", name)
+		}
+		if name != "samehost" {
+			continue
+		}
+		for _, p := range []string{"/.well-known/", "/media/", "/theme/", "/fonts/"} {
+			start := strings.Index(got.Nginx, "location ^~ "+p+" {")
+			if start < 0 {
+				t.Fatalf("nginx has no %s block", p)
+			}
+			block := got.Nginx[start : start+strings.Index(got.Nginx[start:], "\n\t}")]
+			if !strings.Contains(block, nested) {
+				t.Errorf("nginx %s block lacks the nested dotfile block", p)
+			}
+		}
+	}
+}
+
+func TestCaddyDenyDotfiles(t *testing.T) {
+	t.Parallel()
+	got, err := Generate(sameHostInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const matcher = "\t\t@dotfile {\n\t\t\tpath_regexp /\\.\n\t\t\tnot path_regexp ^/\\.well-known(/[^./][^/]*)*/?$\n\t\t}\n\t\trespond @dotfile 404\n"
+	if n := strings.Count(got.Caddy, matcher); n != 2 {
+		t.Fatalf("caddy has the dotfile matcher %d times, want 2 (main handle and fallback handle)", n)
+	}
+	fb := strings.Index(got.Caddy, "handle @hatamoto_fallback {")
+	if fb < 0 || !strings.Contains(got.Caddy[fb:fb+strings.Index(got.Caddy[fb:], "\n\t}")], matcher) {
+		t.Error("the fallback handle lacks the dotfile matcher")
+	}
+	deny, allow := regexp.MustCompile(`/\.`), regexp.MustCompile(`^/\.well-known(/[^./][^/]*)*/?$`)
+	denied := func(p string) bool { return deny.MatchString(p) && !allow.MatchString(p) }
+	for _, p := range []string{"/.env", "/a/.git/x", "/.well-known/.env", "/media/.env"} {
+		if !denied(p) {
+			t.Errorf("%s should be denied", p)
+		}
+	}
+	for _, p := range []string{"/.well-known/acme-challenge/t", "/.well-known", "/"} {
+		if denied(p) {
+			t.Errorf("%s should be allowed", p)
+		}
 	}
 }

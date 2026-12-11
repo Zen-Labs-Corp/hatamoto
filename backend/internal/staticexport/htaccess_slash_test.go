@@ -7,7 +7,9 @@ import (
 	"hatamoto.dev/core/internal/redirect"
 )
 
-const wantSlashRule = "RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\nRewriteRule ^(.*[^/])$ /$1/ [R=301,L]\n"
+const wantSlashRule = "RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\nRewriteCond %{REQUEST_URI} \\?\n" +
+	"RewriteRule ^(.*[^/])$ /$1/ [R=301,B=?#%\"<>\\^`{|},NE,L]\n" +
+	"RewriteCond %{REQUEST_URI} !/$\nRewriteCond %{REQUEST_FILENAME}/index.html -f\nRewriteRule ^(.*[^/])$ /$1/ [R=301,L]\n"
 
 func TestHTAccessSlash_NoRules(t *testing.T) {
 	block, _ := RenderHTAccessWith(nil, nil, HTAccessOptions{TrailingSlash: true})

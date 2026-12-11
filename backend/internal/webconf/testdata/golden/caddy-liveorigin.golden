@@ -5,6 +5,11 @@ example.com {
 		root * /srv/site/public
 		@hidden path /_redirects /.hatamoto-static.json
 		respond @hidden 404
+		@dotfile {
+			path_regexp /\.
+			not path_regexp ^/\.well-known(/[^./][^/]*)*/?$
+		}
+		respond @dotfile 404
 		header {
 			X-Content-Type-Options "nosniff"
 			X-Frame-Options "SAMEORIGIN"

@@ -21,6 +21,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		location ~ /\.(?!well-known(/|$)) {
+			return 404;
+		}
 		add_header X-Content-Type-Options "nosniff" always;
 		add_header X-Frame-Options "SAMEORIGIN" always;
 		add_header Referrer-Policy "strict-origin-when-cross-origin" always;
@@ -91,6 +94,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		location ~ /\.(?!well-known(/|$)) {
+			return 404;
+		}
 		add_header X-Content-Type-Options "nosniff" always;
 		add_header X-Frame-Options "SAMEORIGIN" always;
 		add_header Referrer-Policy "strict-origin-when-cross-origin" always;
@@ -129,6 +135,9 @@ server {
 		}
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
+		}
+		location ~ /\.(?!well-known(/|$)) {
+			return 404;
 		}
 		add_header X-Content-Type-Options "nosniff" always;
 		add_header X-Frame-Options "SAMEORIGIN" always;
@@ -183,6 +192,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		location ~ /\.(?!well-known(/|$)) {
+			return 404;
+		}
 		add_header X-Content-Type-Options "nosniff" always;
 		add_header X-Frame-Options "SAMEORIGIN" always;
 		add_header Referrer-Policy "strict-origin-when-cross-origin" always;
@@ -209,6 +221,9 @@ server {
 		return 404;
 	}
 	location = /.hatamoto-static.json {
+		return 404;
+	}
+	location ~ /\.(?!well-known(/|$)) {
 		return 404;
 	}
 	location = /old-page {

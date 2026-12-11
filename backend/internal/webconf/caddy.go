@@ -43,6 +43,7 @@ func caddy(in Input, rules []rule) string {
 	w("\t\troot * %s", in.Root)
 	w("\t\t@hidden path %s", strings.Join(hiddenFiles, " "))
 	w("\t\trespond @hidden 404")
+	caddyDotDeny(w, "\t\t")
 	headers("\t\t", "")
 	for _, l := range caddyRedirects(rules) {
 		w("\t\t%s", l)
@@ -70,6 +71,16 @@ func caddy(in Input, rules []rule) string {
 		w("}")
 	}
 	return b.String()
+}
+
+// caddyDotDeny answers 404 for any path part starting with a dot except a
+// leading /.well-known (RE2 has no lookahead, so the exception is a second matcher).
+func caddyDotDeny(w func(string, ...any), indent string) {
+	w(indent + "@dotfile {")
+	w(indent + "\tpath_regexp /\\.")
+	w(indent + "\tnot path_regexp ^/\\.well-known(/[^./][^/]*)*/?$")
+	w(indent + "}")
+	w(indent + "respond @dotfile 404")
 }
 
 // caddyProxyHandles writes the matchers and handles that pass Hatamoto's paths on.
@@ -110,6 +121,7 @@ func caddyProxyHandles(w func(string, ...any), in Input, presentHeaders func()) 
 		w("\t@hatamoto_fallback path %s", strings.Join(fallback, " "))
 		w("\thandle @hatamoto_fallback {")
 		w("\t\troot * %s", in.Root)
+		caddyDotDeny(w, "\t\t")
 		w("\t\t@missing not file")
 		w("\t\t@present file")
 		presentHeaders()

@@ -11,6 +11,9 @@ server {
 	location = /.hatamoto-static.json {
 		return 404;
 	}
+	location ~ /\.(?!well-known(/|$)) {
+		return 404;
+	}
 	location = /old-page {
 		return 301 /new-page;
 	}
