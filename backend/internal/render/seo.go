@@ -255,6 +255,9 @@ func siteGraphLD(v *PageView) map[string]any {
 			"query-input": "required name=search_term_string",
 		},
 	}
+	// The organisation's alternate name doubles as the site's: Google reads
+	// WebSite.alternateName when it picks the site name shown in results.
+	setIf(site, "alternateName", v.Site.Org.AlternateName)
 	if v.Site.Language != "" {
 		site["inLanguage"] = v.Site.Language
 	}
@@ -595,11 +598,11 @@ func applySEOTemplates(h *headView, v *PageView, rawTitle string) {
 // titleWithSite appends " | <site>" to a page title, matching the Next.js
 // title template. The site name alone, and titles that already end with it
 // after a separator (" | ", " - ", " – ", " — ", " · ", " : "; imported SEO
-// titles carry the old site's template), are left as they are. Open Graph and
-// Twitter titles use the bare title.
+// titles carry the old site's template), and titles that start with it, are
+// left as they are. Open Graph and Twitter titles use the bare title.
 func titleWithSite(title, site string) string {
 	site = strings.TrimSpace(site)
-	if site == "" || title == site {
+	if site == "" || title == site || seo.StartsWithSite(title, site) {
 		return title
 	}
 	for _, sep := range []string{" | ", " - ", " – ", " — ", " · ", " : "} {
