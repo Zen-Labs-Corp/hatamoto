@@ -9,6 +9,7 @@
 //   iframe -> {hm:1, id, nonce, op:"host", fn, args}                    (a granted host function; owner only)
 //   iframe -> {hm:1, id, nonce, op:"inputs", values}                    (run inputs, kept in core's start form; no request is made)
 //   iframe -> {hm:1, id, nonce, op:"run.start", run, inputs}            (owner only, needs a recent click: core's confirm names the run and inputs; Start posts to the owner-only start route)
+//   iframe -> {hm:1, id, nonce, op:"admin.open", screen, item}         (a fixed core screen, needs a recent click: core checks the item and the user's role and returns its address to this script only; the whole admin window moves there, the page gets {ok} back)
 //   iframe -> {hm:1, id, nonce, op:"camera.capture"}                    (only with the owner's camera grant and a recent click: core's own dialog, one JPEG back; no request is made)
 //   iframe -> {hm:1, nonce, op:"height", height}                       (the page's height; only the screen tab's frame follows it, clamped 320..20000 px; no request, no reply)
 //
@@ -229,12 +230,36 @@ function init() {
     }
   }
 
+  // openAdmin moves the admin window to one fixed core screen. Core checks that the item
+  // exists and that the user may open it and answers the address; the page never sees it.
+  async function openAdmin(m) {
+    // Moving the whole admin needs a person's click (in the page or its frame), not a script.
+    if (!navigator.userActivation?.isActive) throw new Error("opening a core screen needs a click on the page first");
+    if (m.screen !== "form.submission" && m.screen !== "entity.edit") throw new Error("unknown screen");
+    const res = await fetch(bridge, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+      body: JSON.stringify({ op: "admin.open", screen: m.screen, id: String(m.item ?? "") }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (out.ok && typeof out.url === "string" && out.url.startsWith("/") && !out.url.startsWith("//")) {
+      window.location.assign(out.url);
+      return { ok: true };
+    }
+    const error = out.error && typeof out.error === "object" ? out.error : { code: "permission_denied", message: "That item no longer exists or you cannot open it." };
+    document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "error", message: error.message } }));
+    return { ok: false, error };
+  }
+
   async function forward(m) {
     let body;
     if (m.op === "inputs") {
       return setRunInputs(m.values);
     } else if (m.op === "run.start") {
       return startRun(m.run, m.inputs);
+    } else if (m.op === "admin.open") {
+      return openAdmin(m);
     } else if (m.op === "camera.capture") {
       if (!camera) throw new Error("camera is not available to this plugin's page");
       // Starting the camera needs a person's click (in the page or its frame), not a script.

@@ -22,9 +22,14 @@ test("the height op is local: after the nonce check, before forward, no frame.sr
   assert.equal((code.match(/frame\.src\s*=/g) || []).length, 2, "the height op adds no navigation");
 });
 
+test("no code path opens a new window", () => {
+  const code = src.replace(/\/\/.*$/gm, "");
+  assert.doesNotMatch(code, /window\.open|top\.location/);
+});
+
 // Runs pluginframe.js against a fake page. The frame's content box is `style.height`
 // minus a 2px border, as in a border-box iframe; reports come through window "message".
-function mountFrame() {
+function mountFrame({ active = true, reply = { ok: true, url: "/admin/x" } } = {}) {
   const frame = {
     style: {},
     contentWindow: {},
@@ -44,8 +49,10 @@ function mountFrame() {
     },
   };
   const frames = [];
-  const win = { handlers: {}, addEventListener(t, f) { this.handlers[t] = f; } };
+  const win = { handlers: {}, location: { assign: (u) => seen.assigned.push(u) }, addEventListener(t, f) { this.handlers[t] = f; } };
+  const seen = { fetches: 0, assigned: [], toasts: [], posted: [] };
   const doc = {
+    dispatchEvent: (ev) => { seen.toasts.push(ev.detail); },
     querySelector: (s) => (s === "[data-hm-pluginframe]" ? holder : null),
     addEventListener() {},
     getElementById: () => null,
@@ -54,6 +61,9 @@ function mountFrame() {
   const timers = new Map();
   let timerId = 0;
   const g = {
+    navigator: { userActivation: { isActive: active } },
+    fetch: async (_url, init) => { seen.fetches++; seen.posted.push(JSON.parse(init.body)); return { json: async () => reply }; },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
     performance: { now: () => clock.t },
     window: win, document: doc, crypto: { getRandomValues: (a) => a },
     requestAnimationFrame: (f) => frames.push(f),
@@ -63,6 +73,9 @@ function mountFrame() {
   new Function(...Object.keys(g), src)(...Object.values(g));
   frame.listeners.load?.();
   const nonce = "00".repeat(16);
+  const replies = [];
+  frame.contentWindow.postMessage = (m) => replies.push(m);
+  const open = (msg, n = nonce) => win.handlers.message({ source: frame.contentWindow, data: { hm: 1, id: 7, nonce: n, op: "admin.open", ...msg } });
   const report = (height) => win.handlers.message({ source: frame.contentWindow, data: { hm: 1, op: "height", nonce, height } });
   const flush = () => { const q = frames.splice(0); q.forEach((f) => f()); return q.length; };
   // run advances the clock 1 ms at a time: due timers fire, host animation frames run every
@@ -76,7 +89,7 @@ function mountFrame() {
       onTick(clock.t);
     }
   };
-  return { frame, report, flush, frames, clock, run };
+  return { frame, report, flush, frames, clock, run, seen, replies, open };
 }
 
 test("a page whose height follows the frame stops growing", () => {
@@ -225,4 +238,48 @@ test("a resize that changes nothing does not reset the echo window", () => {
     m.flush();
   }
   assert.equal(m.frame.clientHeight, 1000 + 16 * 4, "the first taller report is not an echo");
+});
+
+const sid = "11111111-1111-1111-1111-111111111111";
+const lastResult = (m) => m.replies.filter((r) => r.type === "result").at(-1);
+
+test("admin.open: a granted target moves the window and the page gets {ok} only", async () => {
+  const m = mountFrame();
+  await m.open({ screen: "form.submission", item: sid });
+  assert.deepEqual(m.seen.posted, [{ op: "admin.open", screen: "form.submission", id: sid }]);
+  assert.deepEqual(m.seen.assigned, ["/admin/x"]);
+  assert.deepEqual(lastResult(m).result, { ok: true });
+  assert.doesNotMatch(JSON.stringify(m.replies), /\/admin\/x/, "the address never reaches the page");
+});
+
+test("admin.open: a refusal toasts and does not move", async () => {
+  const error = { code: "permission_denied", message: "That item no longer exists or you cannot open it." };
+  const m = mountFrame({ reply: { ok: false, error } });
+  await m.open({ screen: "entity.edit", item: sid });
+  assert.deepEqual(m.seen.assigned, []);
+  assert.deepEqual(m.seen.toasts, [{ kind: "error", message: error.message }]);
+  assert.deepEqual(lastResult(m).result, { ok: false, error });
+});
+
+test("admin.open: a wrong nonce, no click, an unknown screen or an off-site address do nothing", async () => {
+  let m = mountFrame();
+  await m.open({ screen: "entity.edit", item: sid }, "bad");
+  assert.equal(m.seen.fetches, 0);
+  assert.equal(m.replies.filter((r) => r.type === "result").length, 0);
+
+  m = mountFrame({ active: false });
+  await m.open({ screen: "entity.edit", item: sid });
+  assert.equal(m.seen.fetches, 0);
+  assert.match(lastResult(m).error, /click/);
+
+  m = mountFrame();
+  await m.open({ screen: "settings", item: sid });
+  assert.equal(m.seen.fetches, 0);
+  assert.equal(lastResult(m).error, "unknown screen");
+
+  for (const url of ["//evil.example/x", "https://evil.example/x"]) {
+    m = mountFrame({ reply: { ok: true, url } });
+    await m.open({ screen: "entity.edit", item: sid });
+    assert.deepEqual(m.seen.assigned, []);
+  }
 });
