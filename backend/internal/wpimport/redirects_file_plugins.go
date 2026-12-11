@@ -40,11 +40,15 @@ func applyComparison(raw *rawRedirect, comparison string) bool {
 }
 
 // leadingSlash gives a bare path its leading slash (the plugins store relative
-// sources and targets without one). Empty, "/..." and
-// http(s)-absolute values are unchanged.
+// sources and targets without one). Empty, local paths and
+// http(s)-absolute values are unchanged, and so are values that start with a
+// non-local "//", which the caller refuses.
 func leadingSlash(p string) string {
-	if p == "" || strings.HasPrefix(p, "/") || hasHTTPScheme(p) {
+	if p == "" || isLocalPath(p) || hasHTTPScheme(p) {
 		return p
+	}
+	if p[0] == '/' {
+		return p // "//host": not local, refused later as unsafe
 	}
 	return "/" + p
 }

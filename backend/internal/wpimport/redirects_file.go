@@ -37,6 +37,7 @@ const (
 	SkipDuplicate    = "duplicate source"
 	SkipNoSource     = "no source"
 	SkipUnsafeTarget = "unsafe target"
+	SkipUnsafeSource = "unsafe source"
 	// SkipUnknownShape marks a row of a recognised export whose fields fit
 	// no documented shape. It is skipped, never guessed into a rule.
 	SkipUnknownShape = "unknown shape"
@@ -153,6 +154,9 @@ func (f *RedirectsFile) add(raw rawRedirect, seen map[string]bool) {
 	case strings.Contains(raw.source, "*"):
 		skip(SkipWildcard)
 		return
+	case !safeRedirectSource(raw.source):
+		skip(SkipUnsafeSource)
+		return
 	case !safeRedirectTarget(raw.target):
 		skip(SkipUnsafeTarget)
 		return
@@ -203,6 +207,25 @@ func hasHTTPScheme(s string) bool {
 	return strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "https://")
 }
 
+// isLocalPath reports whether s is a site-local path: it starts with a single
+// slash that is not followed by another slash or a backslash, so "//host" and
+// "/\host" (which browsers read as another host) are not local.
+func isLocalPath(s string) bool {
+	if len(s) == 0 || s[0] != '/' {
+		return false
+	}
+	return len(s) == 1 || (s[1] != '/' && s[1] != '\\')
+}
+
+// safeRedirectSource accepts a local path or an absolute http(s) URL. Any other
+// value starting with a slash (such as "//host") is not a source.
+func safeRedirectSource(s string) bool {
+	if s != "" && s[0] == '/' {
+		return isLocalPath(s)
+	}
+	return true
+}
+
 // safeRedirectTarget accepts a single-slash site path or an absolute http(s) URL.
 func safeRedirectTarget(t string) bool {
 	if t == "" || strings.ContainsAny(t, "\\\x00\r\n\t") {
@@ -213,8 +236,8 @@ func safeRedirectTarget(t string) bool {
 			return false
 		}
 	}
-	if strings.HasPrefix(t, "/") {
-		return !strings.HasPrefix(t, "//")
+	if t[0] == '/' {
+		return isLocalPath(t)
 	}
 	if !hasHTTPScheme(t) {
 		return false
