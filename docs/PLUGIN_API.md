@@ -812,6 +812,30 @@ SDK 0.32.0 defines this function; declare `"sdk": "^0.32"`. A manifest that asks
 - `phase_denied` outside the contexts above.
 - `invalid_argument` when the argument is not `{}`.
 
+### Suggested edits (SDK 0.32)
+
+A plugin can propose edits to entries it does not own. The owner decides each one on the review screen; nothing is published until then, and the entry keeps its owner.
+
+A run declares what it may suggest in `suggests`, a list of `{ "schema", "fields" }`. `schema` is a content type slug and `fields` are top-level attribute keys of that type (1 to 32 distinct keys, matching `^[a-z][a-z0-9_]{0,63}$`). A type is listed once per run, and the run needs the `entities.read` permission. The name, slug, status and parent of an entry cannot be suggested.
+
+`changeset.entity.suggest` takes `entity_id` and `fields`, a map from attribute key to the new value, with 1 to 32 keys. Only the keys in `fields` change when the owner accepts; the other attributes keep their current values at that time. A new call for the same entry replaces the plugin's earlier suggestion that is still open, so at most one suggestion per plugin and entry waits at a time. A changeset that holds a suggestion is never published automatically, and a standing approval does not cover it.
+
+`changeset.entity.suggestions` takes up to 100 entry ids and answers with one state for each, in the order asked:
+
+- `open`: the suggestion waits for the owner.
+- `accepted`: the owner accepted it and it was applied.
+- `declined`: the owner declined it, it no longer applied cleanly at publish, or it was reverted.
+- `none`: no suggestion is on record. This includes a changeset the owner discarded or that expired, because discarding removes its suggestions.
+
+On the review screen of the run's changeset, suggestions appear in a "Suggested edits" card with the entry, each field's current and suggested value, and an Accept or Decline choice. If the entry changed meanwhile, accepting applies the suggested keys over the current values; a value that no longer fits the content type skips that suggestion and reads `declined`.
+
+SDK 0.32.0 defines the field and the functions; declare `"sdk": "^0.32"`. A manifest that declares `suggests` and also allows SDK 0.31 is refused at load. The host answers:
+
+- `invalid_argument` for a run without `suggests`, a field the run did not declare, a key that is not a top-level attribute key, a broken limit, an id that is not valid, or an entry the plugin owns (use `changeset.entity.upsert` for those).
+- `not_owned` when the entry's content type is not listed in the run's `suggests`.
+- `not_found` for an entry that does not exist.
+- `capability_denied` without the `entities.read` grant, and `phase_denied` outside a run, or for `changeset.entity.suggest` in the fetch phase.
+
 ### Private media links (SDK 0.32)
 
 A media folder can be private. Its files have no public address and are served only through a link that a plugin mints. A plugin that holds `media.private` can mint two kinds of link, for example to put in a mail.
@@ -900,6 +924,7 @@ Runs need **no permission**. They are gated by the run itself: a run function ca
 | `inputs` | values the owner enters at start (at most 16): `{ "name", "label", "type"?, "required"?, "options"? }`; `type` is `text` (default), `url`, `number`, `bool` or `select` (with `options`) |
 | `stages` | must be exactly `["fetch", "transform"]` |
 | `proposes` | proposal kinds the run may submit with `changeset.propose`: `site_settings`, `url_patterns`, `home_page`, `menu_location` |
+| `suggests` | optional (SDK 0.32, declare `^0.32`): `[ { "schema", "fields" } ]`, the content types whose entries the run may suggest edits to and the top-level attribute keys it may suggest (1 to 32 distinct keys per type, each type listed once). Needs the `entities.read` permission. See [Suggested edits](#suggested-edits-sdk-032) |
 | `cron` | optional: the name of a job in the manifest's `cron` block. When that job fires, the host starts this run instead of calling `on_cron_<job>`. Needs `standing_approval` |
 | `standing_approval` | optional: the rule the owner may approve once so this cron-started run publishes itself; see [Standing approvals](#standing-approvals) |
 
@@ -999,6 +1024,7 @@ The fetch phase collects data from the outside and sees no site data; the transf
 | `permissions`, `log`, `settings.get`, `run.info`, `run.checkpoint`, `run.progress`, `run.finish`, `run.fail` | yes | yes |
 | `http.fetch`, `packages.inspect`, `upload.read`, `buffer.put`, `media.import_url` | yes | `phase_denied` |
 | `buffer.get`, `buffer.list`, `site.info`, `entities.slug_taken`, `changeset.*` | `phase_denied` | yes |
+| `changeset.entity.suggestions` | yes | yes |
 | `entities.get`, `entities.list`, `entities.translations`, `terms.list`, `terms.get`, `menus.get`, `menus.list`, `media.get`, `media.list`, `redirects.list` (published reads) | `phase_denied` | yes |
 | `kv.*`, `db.*`, `mail.send`, `forms.list`, `forms.submissions`, `forms.file_link`, `media.sign`, `media.bundle`, `access.visitor` | `phase_denied` | `phase_denied` |
 
@@ -1035,6 +1061,8 @@ All run in the transform phase and stage an item; each returns `{ "source_key", 
 | `changeset.term.upsert` | `{ "source_key", "kind", "slug", "name", "description"? }` |
 | `changeset.person.upsert` | `{ "source_key", "slug", "name", "bio"? }`: a byline, never a user account. It is a term of the byline kind; where the site has none, the call is `unavailable` |
 | `changeset.media.alt` | `{ "media_id", "alt" }` (SDK 0.18): stages a new alt text for media the owner uploaded; the run must declare `proposes: ["media_alt"]`; media another source owns is `not_owned`, a missing one `not_found`; publish applies it and revert restores the old text |
+| `changeset.entity.suggest` | `{ "entity_id", "fields" }` (SDK 0.32): stages new values for top-level attributes of an entry the plugin does not own; the run must declare the entry's type and the keys in `suggests`. Result `{ "source_key": "suggest:<entity_id>" }`. Needs `entities.read`. See [Suggested edits](#suggested-edits-sdk-032) |
+| `changeset.entity.suggestions` | `{ "entity_ids" }` (SDK 0.32, 1 to 100 ids): where the plugin's latest suggestion for each entry stands, `{ "states": [ { "entity_id", "state" } ] }` in the order asked; `state` is `open`, `accepted`, `declined` or `none`. Callable in both phases. Needs `entities.read` |
 | `changeset.media.attach` | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? (stored on the media record at publish; SDK 0.18) }`; the handle comes from this run's `media.import_url` |
 | `changeset.menu.upsert` | `{ "source_key", "slug", "name", "items"? }`, items `{ "label", "url"?, "entity_key"?, "children"? }`; the plugin's own menus, never a menu location |
 | `changeset.redirect.upsert` | `{ "source_key", "from", "to", "status_code"? }`; the target is on the same site, and `from` may not be a live path |
