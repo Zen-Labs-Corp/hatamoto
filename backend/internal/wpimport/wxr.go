@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -138,7 +139,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	dec := &wxrDecoder{Decoder: xml.NewDecoder(&capReader{r: r, n: o.MaxBytes}), maxElems: o.MaxElements}
 	dec.Strict = false
 	d := &Dump{RawBodies: true}
-	var lang string
+	var lang, home string
 	termByID := map[string]TermRef{}
 	var navNames = map[string]string{}
 	var raw []wxrItem
@@ -182,6 +183,8 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 			var v string
 			_ = dec.decode(&v, st)
 			d.Site.URL = strings.TrimRight(strings.TrimSpace(v), "/")
+		case "base_blog_url":
+			_ = dec.decode(&home, st)
 		case "author":
 			f, err := flat(dec, st)
 			if err != nil {
@@ -224,7 +227,40 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	}
 	d.Site.Language = lang
 	buildFromWXR(d, raw, termByID, navNames)
+	inferFrontPage(d, home)
 	return d, nil
+}
+
+// inferFrontPage sets the static front page of a WXR export. A WXR carries no
+// options (show_on_front, page_on_front), but WordPress gives the page shown on
+// the front its home URL as permalink, so the one published page whose <link> is
+// the home URL (wp:base_blog_url) is the front page. Nothing is set when no page,
+// or more than one, links there, or when a REST source already said.
+func inferFrontPage(d *Dump, home string) {
+	if d.Site.ShowOnFront != "" {
+		return
+	}
+	home = strings.TrimRight(strings.TrimSpace(home), "/")
+	if home == "" {
+		home = d.Site.URL
+	}
+	if home == "" {
+		return
+	}
+	front := 0
+	for _, it := range d.Items {
+		if it.Type != "page" || it.Status != wpPublish || strings.TrimRight(it.Link, "/") != home {
+			continue
+		}
+		id, err := strconv.Atoi(it.ID)
+		if err != nil || front != 0 {
+			return
+		}
+		front = id
+	}
+	if front != 0 {
+		d.Site.ShowOnFront, d.Site.FrontPageID = "page", front
+	}
 }
 
 func wxrTerm(kind string, f map[string]string) Term {
