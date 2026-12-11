@@ -277,3 +277,28 @@ func TestAgeGateNextIgnoresRequestLineSpelling(t *testing.T) {
 		}
 	}
 }
+
+// Request-derived values never reach the age form response unescaped: the
+// Accept-Language tag, the path and query, and the posted next and country.
+func TestAgeGateHostileRequestValuesAreEscaped(t *testing.T) {
+	x := newAgeCacheFixture(t, true)
+	const evil = `"><script>alert(1)</script>`
+	check := func(label string, w *httptest.ResponseRecorder) {
+		t.Helper()
+		body := w.Body.String()
+		assertAgeForm(t, label, body)
+		if strings.Contains(body, "<script>alert(1)") || strings.Contains(body, `"><script`) {
+			t.Errorf("%s: hostile value reached the response unescaped", label)
+		}
+	}
+	check("accept-language", x.do("GET", "/about", "", func(r *http.Request) {
+		r.Header.Set("Accept-Language", `en-`+evil)
+	}))
+	check("path and query", x.do("GET", "/about/"+url.PathEscape(evil)+"?q="+url.QueryEscape(evil), ""))
+	d := time.Now().UTC().AddDate(-3, 0, 0)
+	form := url.Values{
+		"dob_day": {strconv.Itoa(d.Day())}, "dob_month": {strconv.Itoa(int(d.Month()))}, "dob_year": {strconv.Itoa(d.Year())},
+		"country": {evil}, "next": {"/about?x=" + evil},
+	}
+	check("submit", x.do("POST", siteaccess.AgeSubmitPath, form.Encode()))
+}

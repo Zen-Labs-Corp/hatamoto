@@ -61,7 +61,7 @@ func (g *siteAccessGate) ageSubmit(w http.ResponseWriter, r *http.Request, a sit
 	r2.Header.Del("Content-Length")
 	r2.Form, r2.PostForm = nil, nil
 	r2.URL, r2.RequestURI = u, to
-	next.ServeHTTP(&agePrivateWriter{ResponseWriter: w}, r2)
+	next.ServeHTTP(newAgePrivateWriter(w), r2)
 }
 
 // ageAnswer checks the posted answer. It returns the failure kind ("" when the

@@ -173,6 +173,9 @@ func lastIndexFold(b, sub []byte) int {
 // fillAgeCountry marks the option of country code selected in the age form's
 // country select. It reports whether the body changed.
 func fillAgeCountry(body []byte, code string) ([]byte, bool) {
+	if !siteaccess.CountryKnown(code) {
+		return body, false
+	}
 	marker := []byte("data-hm-age-country")
 	i := bytes.Index(body, marker)
 	if i < 0 {

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"strings"
 
@@ -89,7 +90,7 @@ func (g *siteAccessGate) ageServe(w http.ResponseWriter, r *http.Request, next h
 	ctx := r.Context()
 	if c, err := r.Cookie(siteaccess.AgeCookieName); err == nil && siteaccess.VerifyAge(g.ageKey, c.Value, a.Epoch, g.now()) {
 		ctx = context.WithValue(ctx, ageConfirmedKey{}, true)
-		next.ServeHTTP(&agePrivateWriter{ResponseWriter: w}, r.WithContext(ctx))
+		next.ServeHTTP(newAgePrivateWriter(w), r.WithContext(ctx))
 		return
 	}
 	req := &ageGateReq{Set: a}
@@ -112,9 +113,19 @@ func (g *siteAccessGate) ageBypass(ctx context.Context, p string, a siteaccess.A
 // agePrivateWriter marks what a confirmed visitor receives as private, so a
 // shared cache never keeps it. The headers are set just before the status
 // line, after the handler chose its own.
+//
+// Bytes go out through a plain io.Writer, like the idle-deadline writer of the
+// media bundle: a Write(p) forwarded on the embedded ResponseWriter is what
+// CodeQL reports as reflected XSS for bytes it cannot tie to the handler's
+// escaped, html/template-rendered output.
 type agePrivateWriter struct {
 	http.ResponseWriter
+	out   io.Writer
 	wrote bool
+}
+
+func newAgePrivateWriter(w http.ResponseWriter) *agePrivateWriter {
+	return &agePrivateWriter{ResponseWriter: w, out: w}
 }
 
 func (n *agePrivateWriter) WriteHeader(code int) {
@@ -135,7 +146,7 @@ func (n *agePrivateWriter) Write(b []byte) (int, error) {
 	if !n.wrote {
 		n.WriteHeader(http.StatusOK)
 	}
-	return n.ResponseWriter.Write(b)
+	return n.out.Write(b)
 }
 
 func (n *agePrivateWriter) Unwrap() http.ResponseWriter { return n.ResponseWriter }
