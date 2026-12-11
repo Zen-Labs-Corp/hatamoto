@@ -165,7 +165,7 @@ A function not allowed in the current phase fails with `phase_denied`, and so do
 | `buffer.put` | fetch | `{ "key", "value_b64" }` | `{}` |
 | `buffer.get` / `buffer.list` | transform | `{ "key" }` / `{ "prefix"?, "after"?, "limit"? }` | `{ "found", "value_b64"? }` / `{ "keys", "next"? }` |
 | `media.import_url` | fetch | `{ "url", "filename"? }` | `{ "handle" }` |
-| `site.info` | transform | `{}` | `{ "title", "tagline"?, "time_zone", "language", "locales"?, "url_patterns"? }` |
+| `site.info` | transform (any hook, SDK 0.32) | `{}` | `{ "title", "tagline"?, "time_zone", "language", "locales"?, "url_patterns"? }` |
 | `entities.slug_taken` | transform | `{ "schema", "slug", "locale"? }` | `{ "taken" }`, published public entities only |
 | `changeset.entity.upsert` | transform | `{ "source_key", "schema", "slug"?, "parent_key"?, "translation_of"?, "locale"?, "name", "attributes"?, "status"?, "seo"? }` | `{ "source_key", "created" }` |
 | `changeset.term.upsert` / `changeset.person.upsert` | transform | `{ "source_key", "kind", "slug", "name", "description"? }` / `{ "source_key", "slug", "name", "bio"? }` | `{ "source_key", "created" }` |
@@ -177,6 +177,8 @@ A function not allowed in the current phase fails with `phase_denied`, and so do
 | `changeset.redirect.upsert` | transform | `{ "source_key", "from", "to", "status_code"? }` | `{ "source_key", "created" }` |
 | `changeset.delete` | transform | `{ "kind", "source_key" }` | `{ "source_key", "created" }` |
 | `changeset.propose` | transform | `{ "kind", "payload" }` | `{}` |
+
+From SDK 0.32 `site.info` is also callable from any hook (routes, `render.page`, filters, actions, cron, funcs), not only inside a run; declare `^0.32`. A host that reports 0.32.0 may predate this and answer `phase_denied` outside a run: treat that as "not available" and fall back.
 
 - **One active run per plugin.** A failed step, `run.fail` or a crash fails the run and discards its changeset.
 - **Hosts.** The owner confirms the hosts at start. In the fetch phase they replace `allowed_hosts` for `http.fetch` (which still needs the `http.fetch` grant) and bound `media.import_url`.
