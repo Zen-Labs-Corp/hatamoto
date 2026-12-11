@@ -128,3 +128,24 @@ func TestEnableRefusalCommercial(t *testing.T) {
 		t.Errorf("got %v, want a refusal containing %q", err, "commercial plugin")
 	}
 }
+
+// A second plugin declaring a page_path_fallback prefix is a refusal that names
+// the prefix and the other plugin, on install and update (refusal) and on
+// enable (enableRefusal).
+func TestRefusalPageFallbackTaken(t *testing.T) {
+	taken := fmt.Errorf("%w: prefix %q is declared by plugin %q", packages.ErrPageFallbackTaken, "/item/", "other")
+	for name, got := range map[string]error{"install": refusal(taken), "enable": enableRefusal(taken)} {
+		var r *admin.Refusal
+		if !errors.As(got, &r) {
+			t.Fatalf("%s: got %T %v, want *admin.Refusal", name, got, got)
+		}
+		for _, want := range []string{"/item/", "other"} {
+			if !strings.Contains(r.Msg, want) {
+				t.Errorf("%s: message %q lacks %q", name, r.Msg, want)
+			}
+		}
+		if strings.HasPrefix(r.Msg, "package:") {
+			t.Errorf("%s: message %q keeps the internal prefix", name, r.Msg)
+		}
+	}
+}
