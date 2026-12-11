@@ -70,7 +70,16 @@ for stub in fail empty; do
   out=$( ( die() { echo "$*" >&2; exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/$stub.py; pub_check ) 2>&1 >/dev/null || true)
   case $out in *"$want"*) ;; *) rm -rf "$pc"; echo "FAIL publisher pub_check does not stop on '$want' when seed.py check $stub (got: $out)"; exit 1 ;; esac
 done
-rm -rf "$pc"; echo "ok   publisher pub_check stops when the gated-post check fails or is empty"
+# The /about credit check compares unescaped text: a name with an apostrophe passes however the page escapes it.
+mkdir -p "$pc/s/media"; : >"$pc/s/seed.json"
+printf '| File | Title | Creator | Licence |\n|---|---|---|---|\n| a.jpg | A | Seán O'"'"'Brien | CC BY 4.0 |\n' >"$pc/s/media/CREDITS.md"
+printf 'import sys\nif sys.argv[1] == "check":\n    print("/p\\tB\\tA")\nelse:\n    exec(open("%s/publisher/seed.py").read())\n' "$here" >"$pc/cred.py"
+for about in 'Photo credits Seán O&#39;Brien' 'Photo credits Seán O&#x27;Brien' 'Photo credits Seán O&#34;Brien'; do
+  want=0; [[ $about == *'#34'* ]] && want=2
+  out=$( ( die() { echo "$*" >&2; exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; */p) echo B ;; */about) echo "$about" ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/cred.py; PUB_SEED=$pc/s/seed.json; pub_check ) 2>&1 >/dev/null; echo "rc=$?")
+  case "$want:$out" in 0:rc=0|2:*"does not credit"*) ;; *) rm -rf "$pc"; echo "FAIL publisher /about credit check with an apostrophe in '$about' ($out)"; exit 1 ;; esac
+done
+rm -rf "$pc"; echo "ok   publisher pub_check stops when the gated-post check fails or is empty; credits compare unescaped"
 # ---- the publisher site sync check, against a throwaway themes repository (no PG, no network) ------------
 st=$(mktemp -d); mkdir -p "$st/th/site-types"; cp -r $here/publisher/site "$st/th/site-types/publisher"
 git -C "$st/th" init -q && git -C "$st/th" add -A && git -C "$st/th" -c user.name=t -c user.email=t@example.test commit -qm seed

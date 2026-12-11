@@ -297,10 +297,11 @@ def credits_html(path):
 
 
 def cmd_credits(seed):
-    """What /about must show for each photo: its creator as the page writes it (the title when the creator is unknown)."""
+    """What /about must show for each photo: its creator as plain text (the title when the creator is unknown).
+    The page is compared after html.unescape, so the escaping of ' and " by the sanitizer does not matter."""
     for r in credit_rows(credits_path(seed)):
         c = r.get("creator", "")
-        print(html.escape(r.get("title", "") if c.lower() == "unknown" else c, quote=True))
+        print(r.get("title", "") if c.lower() == "unknown" else c)
 
 
 def cmd_apply(seed, mediafile, entfile, base):

@@ -162,7 +162,7 @@ pub_check() {
   # The photo credits are what the CC BY and BY-SA licences ask for: /about must show them all.
   chk=$(python3 "$PUB_PY" credits "$PUB_SEED") || die "cannot read the photo credits of $PUB_SEED"
   [ -n "$chk" ] || die "no photo credits in $PUB_SEED"
-  h=$(curl -s "$BASE/about")
+  h=$(curl -s "$BASE/about" | python3 -c 'import html, sys; sys.stdout.write(html.unescape(sys.stdin.read()))')
   printf '%s' "$h" | grep -qF "Photo credits" || die "/about shows no photo credits"
   while IFS= read -r before; do
     printf '%s' "$h" | grep -qF "$before" || die "/about does not credit $before"
