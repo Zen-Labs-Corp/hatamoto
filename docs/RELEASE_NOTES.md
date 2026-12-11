@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: forms can delete submissions after 6 months
+
+- **What.** A form's Settings tab offers "6 months" (180 days) under "Delete submissions after", between 90 days and 1 year. The daily retention purge deletes those forms' submissions, spam included, and their files after 180 days. The REST API and kits accept `retention_days: 180`; any other value except 30, 90, 365 and 0 is still refused.
+- **Compatibility.** Additive. Existing forms are unchanged and the default stays Never.
+- **Migration.** None. **Rollback floor:** unchanged. An older release does not purge a 180-day form (its submissions are kept) and refuses to save that form's settings until another period is chosen.
+
 ## Next release: the theme form script keeps typed input when the fallback post fails
 
 - **What.** When the default theme's `hm.js` cannot post a form as JSON (a server error or no network) it falls back to the native form post. It now saves what the visitor typed in `sessionStorage` first, marked as a fallback draft, and refills the form only when they land back on the page with `?form_error=1`. On any other page (`?submitted=1`, or a later page that carries the same form) the saved values are dropped, not restored. The draft kept for the stale-cache reload is unchanged. File inputs are not kept.
