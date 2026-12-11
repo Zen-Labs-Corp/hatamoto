@@ -120,6 +120,8 @@ const r = await hatamoto.route("GET", "/leads", null, {page: 1});
 //   -> {status, content_type, body}  one of the plugin's own routes
 const h = await hatamoto.host("kv.get", {key: "last"});
 //   -> {ok, result} | {ok:false, error:{code, message}}  a granted host function
+const o = await hatamoto.openAdmin({screen: "form.submission", id: submissionId});
+//   -> {ok:true} | {ok:false, error:{code, message}}  moves the admin window (needs a click)
 ```
 
 The bridge is `postMessage` to the admin page, which relays to
@@ -139,6 +141,13 @@ cannot read the user, the session, the CSRF token or other plugins.
 
 1. `hatamoto.runInputs({name: value, ...})` (Runs tab only) keeps the values in core's own start form, outside the frame, and makes no request: only the inputs the run declares are kept (anything else is ignored), each value is cut at 4096 characters, and a value that is not an object is refused. A core older than this form throws "values must be an object" for the string form, so a plugin should catch that and fall back to the one-argument form or its own button. The owner then starts the run with the admin's Start button. The hosts the run may reach are ticked by the owner in the admin, never chosen by the page.
 2. `hatamoto.runInputs("<run>", {name: value, ...})` starts the run. It is for the owner only: an editor's page gets a rejection (and the server answers 403). The run must be declared in the manifest, there are at most 16 inputs, and only inputs the run declares are accepted. Each value is at most 4096 bytes and is refused, not cut. The call needs a click in the page just before it, and only one start waits at a time; otherwise the promise rejects with an Error. Core then shows its own confirm, outside the frame, naming the run and every input (each value is quoted, control characters are shown as spaces, and a long value is cut in that message only, marked with … and its full length; the message also names the one host the run may reach). After a cancel the frame must wait 3 seconds before asking again, and after 3 cancels it is refused until the page reloads, and nothing is sent unless the owner presses Start. The promise resolves with `{ok:false, error:"cancelled"}` when the owner cancels, `{ok:true, run_id, url}` when the run started, or `{ok:false, error}` when core refused it (for example a run already in progress: "That plugin already has a run in progress. Wait for it to end before starting another."). A page-started run gets no upload (the file field of the Runs tab is not available to it). The `url` is the run's progress page in the admin; the page cannot navigate there itself (its frame is sandboxed), so core shows a "Started" notice. A run started this way may reach only the first `allowed_hosts` entry of the manifest (the host the Runs tab always ticks): the page never chooses hosts, and a run that needs more hosts is started from the Runs tab.
+
+**Open a core screen (SDK 0.32).** `hatamoto.openAdmin({screen, id})` moves the whole admin window to one fixed core screen. The list is closed:
+
+- `form.submission`: `id` is a submission id (a UUID string). The window goes to that form's Submissions tab with the submission open.
+- `entity.edit`: `id` is an entity id (a UUID string). The window goes to the entry's edit screen.
+
+Core checks that the item exists and that the signed-in user may read the submission, or edit the entry, and only then moves the window. The page never receives the address: it gets `{ok:true}` back, and the window then moves away from the page. Any role the page is open to may call it; the per-item check is the gate. The call needs a click in the page just before it, otherwise the promise rejects with an Error, and so does a `screen` outside the list ("unknown screen"). Any other failure (an expired session, the rate limit, a server error) also rejects, with a message that names only the HTTP status. A target that is missing, is not a UUID, or that the user may not open all give the same answer: `{ok:false, error:{code:"permission_denied", message}}`, the admin shows "That item no longer exists or you cannot open it." and the page does not move. There is no new tab, no other screen and no free address. A plugin feature-detects it with `typeof hatamoto.openAdmin === "function"`; `ready.functions` lists host functions only and does not name it. It is part of SDK 0.32, so a plugin that relies on it declares `^0.32`.
 
 ### Camera
 

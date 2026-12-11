@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json/jsontext"
+	"errors"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -15,9 +16,12 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"golang.org/x/time/rate"
 
 	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/jsonx"
 )
@@ -31,7 +35,7 @@ import (
 //	iframe --postMessage--> pluginframe.js --POST /admin/plugins/<p>/bridge--> host
 //
 // The bridge endpoint runs as the signed-in user (a role the plugin's ui.roles
-// allows) and offers two operations:
+// allows) and offers three operations:
 //
 //   - route: call one of the plugin's own routes (the same registry as
 //     /api/v1/p/<plugin>, with each route's role check). Every role the page is
@@ -41,6 +45,11 @@ import (
 //     can open its page, and a host call carries no per-user check, so this is
 //     for the owner only. An editor's page reaches the same data through the
 //     plugin's own routes, which carry per-route roles and the plugin's checks.
+//   - admin.open: move the admin window to one fixed core screen (a form
+//     submission or an entity's edit screen). Core checks that the item exists
+//     and that the signed-in user may open it, and answers the address to the
+//     frame host only; the page never sees it. Every role the page is open to
+//     may ask; the per-item check is the gate.
 
 const (
 	uiCSP = "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
@@ -297,6 +306,59 @@ type bridgeRequest struct {
 	Body   string         `json:"body"`
 	Fn     string         `json:"fn"`
 	Args   jsontext.Value `json:"args"`
+	Screen string         `json:"screen"`
+	ID     string         `json:"id"`
+}
+
+// openRefusal is one answer for a missing, malformed or forbidden target, so a
+// role that may not see an item cannot learn whether it exists.
+const openRefusal = "That item no longer exists or you cannot open it."
+
+// adminTarget is the admin address of a fixed core screen, after the existence
+// and role checks. known is false for a screen outside the closed list; ok is
+// false for a target that is missing, malformed or not the user's to open.
+func (a *Admin) adminTarget(ctx context.Context, screen, id string) (u string, known, ok bool) {
+	switch screen {
+	case "form.submission":
+		sid, err := uuid.Parse(id)
+		fs := a.deps.Growth.Forms
+		if err != nil || fs == nil || !a.can(ctx, authz.ActionFormSubmissionRead) {
+			return "", true, false
+		}
+		s, err := fs.GetSubmission(ctx, sid)
+		if err != nil {
+			if !errors.Is(err, form.ErrSubmissionNotFound) {
+				a.logger().Error("open submission failed", "err", err)
+			}
+			return "", true, false
+		}
+		f, err := fs.GetForm(ctx, s.FormID)
+		if err != nil {
+			if !errors.Is(err, form.ErrFormNotFound) {
+				a.logger().Error("open submission form failed", "err", err)
+			}
+			return "", true, false
+		}
+		return a.tabURL(f.ID, "", "", 1, s.ID.String()), true, true
+	case "entity.edit":
+		eid, err := uuid.Parse(id)
+		es := a.deps.Content.Entities
+		if err != nil || es == nil {
+			return "", true, false
+		}
+		e, err := es.GetEntity(ctx, eid)
+		if err != nil {
+			if !errors.Is(err, entity.ErrEntityNotFound) {
+				a.logger().Error("open entity failed", "err", err)
+			}
+			return "", true, false
+		}
+		if !a.canEntity(ctx, authz.ActionEntityUpdate, e) {
+			return "", true, false
+		}
+		return a.adminPath + "/entities/" + e.ID.String() + "/edit", true, true
+	}
+	return "", false, false
 }
 
 type bridgeRouteReply struct {
@@ -357,6 +419,16 @@ func (a *Admin) handlePluginBridge(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Type", "application/json; charset=utf-8")
 		h.Set("Cache-Control", "no-store")
 		_, _ = w.Write(out)
+	case "admin.open":
+		u, known, ok := a.adminTarget(r.Context(), req.Screen, req.ID)
+		switch {
+		case !known:
+			a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown screen"})
+		case !ok:
+			a.writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": map[string]string{"code": "permission_denied", "message": openRefusal}})
+		default:
+			a.writeJSON(w, http.StatusOK, map[string]any{"ok": true, "url": u})
+		}
 	default:
 		a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown op"})
 	}
