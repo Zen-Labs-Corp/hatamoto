@@ -130,6 +130,7 @@ type Item struct {
 	BaseToken string
 	Payload   jsontext.Value
 	BlobKeys  []string
+	Suggested bool
 }
 
 // StoredItem is an Item as saved, with its publish outcome.

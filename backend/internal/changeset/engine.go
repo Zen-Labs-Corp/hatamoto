@@ -166,6 +166,16 @@ func (e *Engine) Stage(ctx context.Context, csID int64, it Item) error {
 			if decided {
 				return ErrReviewStarted
 			}
+			if it.Suggested {
+				return fmt.Errorf("%w: an edit changeset takes no suggested edits", ErrInvalidItem)
+			}
+		} else if it.Suggested {
+			if err := checkSuggestion(ctx, tx, cs.Plugin, it); err != nil {
+				return err
+			}
+			if err := replaceOpenSuggestion(ctx, tx, csID, Origin(cs.Plugin), it.TargetID); err != nil {
+				return err
+			}
 		} else {
 			if err := e.checkOwnership(ctx, tx, ownerPlugin(cs.Plugin, it), it.Kind, target); err != nil {
 				return err
@@ -180,7 +190,11 @@ func (e *Engine) Stage(ctx context.Context, csID int64, it Item) error {
 		if cs.Items >= int64(maxStagedItems) || cs.PayloadBytes+int64(len(payload)) > maxStagedBytes {
 			return fmt.Errorf("%w: at most %d items and %d MiB", ErrQuotaExceeded, maxStagedItems, maxStagedBytes>>20)
 		}
-		return insertItem(ctx, tx, csID, it, payload, keys)
+		suggestedBy := ""
+		if it.Suggested {
+			suggestedBy = Origin(cs.Plugin)
+		}
+		return insertItem(ctx, tx, csID, it, suggestedBy, payload, keys)
 	})
 }
 
@@ -211,12 +225,12 @@ func (e *Engine) checkItem(it Item) (payload jsontext.Value, keys []string, err 
 }
 
 // insertItem appends it to the changeset csID and counts it.
-func insertItem(ctx context.Context, tx pgx.Tx, csID int64, it Item, payload jsontext.Value, keys []string) error {
+func insertItem(ctx context.Context, tx pgx.Tx, csID int64, it Item, suggestedBy string, payload jsontext.Value, keys []string) error {
 	_, err := tx.Exec(ctx, `
-		INSERT INTO hatamoto_changeset_items (changeset_id, seq, kind, op, source_key, target_id, base_token, payload, blob_keys)
+		INSERT INTO hatamoto_changeset_items (changeset_id, seq, kind, op, source_key, target_id, base_token, payload, blob_keys, suggested_by)
 		VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM hatamoto_changeset_items WHERE changeset_id = $1),
-		        $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), $7, $8)`,
-		csID, string(it.Kind), it.Op, it.SourceKey, it.TargetID, it.BaseToken, payload, keys)
+		        $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), $7, $8, NULLIF($9, ''))`,
+		csID, string(it.Kind), it.Op, it.SourceKey, it.TargetID, it.BaseToken, payload, keys, suggestedBy)
 	if err != nil {
 		return fmt.Errorf("failed to stage item: %w", err)
 	}
