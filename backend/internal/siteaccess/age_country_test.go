@@ -27,7 +27,7 @@ func TestPreferredCountry(t *testing.T) {
 }
 
 func TestCountryKnown(t *testing.T) {
-	for code, want := range map[string]bool{"US": true, "FR": true, "EU": false, "XX": false, "": false, "Us": false, "USA": false} {
+	for code, want := range map[string]bool{"US": true, "FR": true, "EU": false, "DD": false, "UK": false, "EZ": false, "UN": false, "GB": true, "DE": true, "XX": false, "": false, "Us": false, "USA": false} {
 		if got := CountryKnown(code); got != want {
 			t.Errorf("CountryKnown(%q)=%v", code, got)
 		}
@@ -44,6 +44,13 @@ func TestCountries(t *testing.T) {
 			t.Fatalf("bad list near %d: %v %v", i, en[i-1], en[i])
 		}
 	}
+	seen := map[string]string{}
+	for _, c := range en {
+		if other, dup := seen[c.Name]; dup {
+			t.Errorf("%q is listed twice: %s and %s", c.Name, other, c.Code)
+		}
+		seen[c.Name] = c.Code
+	}
 	name := func(list []Country, code string) string {
 		for _, c := range list {
 			if c.Code == code {
@@ -57,5 +64,16 @@ func TestCountries(t *testing.T) {
 	}
 	if got := name(Countries("not a tag"), "DE"); got != "Germany" {
 		t.Errorf("fallback name = %q", got)
+	}
+}
+
+func TestOldStoredCountryDoesNotCrash(t *testing.T) {
+	s := AgeDefaults()
+	s.On, s.Countries = true, []CountryAge{{Code: "DD", Age: 21}}
+	if len(s.Validate()) == 0 {
+		t.Error("Validate accepted the retired code DD")
+	}
+	if got := s.MinFor("DE"); got != s.MinAge {
+		t.Errorf("MinFor(DE)=%d, want the everywhere minimum %d", got, s.MinAge)
 	}
 }

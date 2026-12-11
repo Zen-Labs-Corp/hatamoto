@@ -19,6 +19,15 @@ var (
 	knownCodes map[string]bool
 )
 
+// notCurrent lists codes CLDR flags as countries that ISO 3166-1 does not
+// currently assign: groupings, exceptional reservations and retired codes that
+// have no single successor (the ones with one fail the Canonicalize check).
+var notCurrent = map[string]bool{
+	"EZ": true, "UN": true,
+	"AC": true, "CP": true, "DG": true, "EA": true, "IC": true, "TA": true,
+	"AN": true, "CS": true, "YU": true, "SU": true,
+}
+
 func known() map[string]bool {
 	knownOnce.Do(func() {
 		knownCodes = map[string]bool{}
@@ -27,7 +36,7 @@ func known() map[string]bool {
 			for b := 'A'; b <= 'Z'; b++ {
 				code := string([]rune{a, b})
 				r, err := language.ParseRegion(code)
-				if err != nil || !r.IsCountry() || r.String() != code || en.Name(r) == "" {
+				if err != nil || !r.IsCountry() || r.String() != code || r.Canonicalize() != r || notCurrent[code] || en.Name(r) == "" {
 					continue
 				}
 				knownCodes[code] = true
@@ -37,7 +46,7 @@ func known() map[string]bool {
 	return knownCodes
 }
 
-// CountryKnown reports whether code is an assigned country code.
+// CountryKnown reports whether code is a current ISO 3166-1 alpha-2 country code.
 func CountryKnown(code string) bool { return known()[code] }
 
 var countryLists sync.Map // lang string -> []Country
