@@ -175,7 +175,7 @@ refused):
    refuses anything else, so keep `@ / ? #` out of the password. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
    `note:` on stderr for what it skipped. The hotel seed also reads `deploy/demo/hotel/pages.json` and uploads
    `deploy/demo/hotel/media/*.jpg`, so the source copy on the machine must include that folder and the seed
-   needs python3. The publisher seed reads `deploy/demo/publisher/content.json` and draws its images with `deploy/demo/publisher/seed.py` (python3 only, about half a minute, nothing to download). The retail seed reads `deploy/demo/retail/content.json` and draws its images with `deploy/demo/retail/seed.py` the same way (21 images, each under 200 KB). The studio seed reads `deploy/demo/studio/content.json` and draws its images with `deploy/demo/studio/seed.py` the same way. `MEDIA_MAX_SIZE_MB` must be at least the largest image (each is under 200 KB; the example env sets 2). Stop the server.
+   needs python3. The publisher seed reads `deploy/demo/publisher/site/` (`seed.json` and `site/media/`, 15 photos, each under 512 KB) and needs python3 and `psql` (the PostgreSQL client). The retail seed reads `deploy/demo/retail/content.json` and draws its images with `deploy/demo/retail/seed.py` the same way (21 images, each under 200 KB). The studio seed reads `deploy/demo/studio/content.json` and draws its images with `deploy/demo/studio/seed.py` the same way. `MEDIA_MAX_SIZE_MB` must be at least the largest image (the publisher photos are each under 512 KB, the other images under 200 KB; the example env sets 2). Stop the server.
 6. Remove the temporary `pg_hba.conf` line and reload.
 7. Run the first reset by hand, then enable the timer and its drop-in, and the weekly rebuild timer
    (below).
@@ -237,6 +237,11 @@ calls `systemctl`. Bounding the capabilities (`CAP_CHOWN`, `CAP_DAC_OVERRIDE`, `
 `CAP_SETGID` and what `systemctl` needs) is left for a try on the box. The demo user must be able to read
 the binary and `scripts/` and `deploy/` of the source tree.
 
+The publisher seed needs `psql` on the box, as `reset.sh` and `rebuild.sh` already do. It runs one transaction for the
+publication dates, menus, theme settings and the header button. A change to a demo's seed content needs only `deploy/`
+and `scripts/` of `/opt/hatamoto-demo/src` refreshed from a commit that has it, and no new binary. That is the one
+exception to the rule below: for a binary upgrade, copy the `deploy/` and `scripts/` of the release that matches the binary.
+
 It needs the source tree at `/opt/hatamoto-demo/src` (the units run `deploy/demo/rebuild.sh` from there; copy
 `deploy/` and `scripts/` of the release that matches `/opt/hatamoto-demo/bin/hatamoto` at each upgrade), the
 binary, and the registry reachable from the box, because the kit installs its plugins from it. The hn seed
@@ -296,17 +301,29 @@ that key before it ends. It stops with an error when a photo does not show, so a
 
 ## What the publisher demo shows
 
-The publisher template is The Roast Ledger, an invented coffee newsletter on the publisher kit. Everything in it
-is made up: the articles and the names are in `deploy/demo/publisher/content.json`, and the images are drawn by
-`deploy/demo/publisher/seed.py` at seed time, so no third-party licence applies and no image file is committed.
-It has 12 posts in three categories (free, members-only and paid; each gated post has its cut), 3 podcast episodes
-at `/podcast` and three authors, with the kit's pages (home, about, start here, recommendations), its menus and
-one paid tier next to the free one.
+The publisher template is The Roast Ledger, an invented coffee newsletter on the publisher kit. The articles and the
+names are made up. The content is the publisher site type of the themes repository, vendored in
+`deploy/demo/publisher/site/` at the commit named in `deploy/demo/publisher/site.pin`. To bump it, replace `site/` from
+the new commit, update `site.pin` and run
+`HATAMOTO_THEMES_DIR=<checkout> deploy/demo/publisher/check-site-sync.sh`, which compares the copy with the pinned
+commit (without a checkout it prints `skip:` and exits 0).
+
+The photos keep their own licences (CC0, CC BY and CC BY-SA), listed with creator and source in
+`deploy/demo/publisher/site/media/CREDITS.md`; none is covered by the repository's licence. The seed lists the credits
+on the About page. `test-demo.sh` fails when a committed publisher image has no `CREDITS.md` row with a licence, or is
+over 512 KB.
+
+It has 12 posts dated over about four months (free, members-only and paid; each gated post has its cut), 3 podcast
+episodes at `/podcast`, three authors on the team, the kit's pages filled in place (its plugin blocks stay), the
+header, footer and start menus, the kazahana theme settings, the Subscribe button in the header and one paid tier next
+to the free one.
 
 The seed makes the people, posts and episodes with the command line, writes the bylines and pages through the REST
-API with a short-lived key and revokes that key before it ends, and uses the admin forms for the categories. It
-stops with an error when the paid post shows what follows its cut to a visitor, or when `/subscribe` does not answer
-with the "not set up" notice, so a rebuild then keeps the old template. Posts are dated the day of the build.
+API with a short-lived key and revokes that key before it ends, uses the admin forms for the site name, the
+categories and the tier, and writes what no route offers (dates, menus, theme settings, the header button) in one
+`psql` transaction. It stops with an error when a gated post shows what follows its cut to a visitor, when
+`/subscribe` does not answer with the "not set up" notice, or when an upload or the SQL fails, so a rebuild then keeps
+the old template.
 
 The kit needs core v1.5.1 or newer, so the shared binary must be at least that before this demo is built.
 

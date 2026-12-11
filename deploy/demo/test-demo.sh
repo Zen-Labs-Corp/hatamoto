@@ -5,16 +5,17 @@
 #   second run, refusals), isolation of the demo roles from a stand-in main database, the unit
 #   files, and the Caddy block (validate + live headers).
 # Needs PG_BIN (initdb, pg_ctl, psql), Go (or HATAMOTO_BIN), caddy (REAL_CADDY) and python3.
-# Before that, without PG_BIN, it also checks the demos' data files (JSON, pitch limits, the hotel photos' credits and size).
+# Before that, without PG_BIN, it also checks the demos' data files (JSON, pitch limits, the hotel photos' credits and size,
+# the publisher seed's licensed photos and their CREDITS.md rows) and the publisher site sync check (same, drift, unknown commit, skip).
 # Without PG_BIN it prints a note and exits 0. Env: PG_BIN, HATAMOTO_BIN, REAL_CADDY, PGPORT_T (55951), APP_PORT (18192).
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
-for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh $here/publisher/seed.sh $here/retail/seed.sh $here/studio/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
+for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh $here/publisher/seed.sh $here/publisher/check-site-sync.sh $here/retail/seed.sh $here/studio/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
 python3 - "$here" <<'PY' || { echo "FAIL demo data files"; exit 1; }
 import json, os, sys
 here = sys.argv[1]
-for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/content.json", "retail/pitch.json", "retail/content.json", "studio/pitch.json", "studio/content.json"):
+for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/site/seed.json", "retail/pitch.json", "retail/content.json", "studio/pitch.json", "studio/content.json"):
     json.load(open(os.path.join(here, f), encoding="utf-8"))
 for f in ("hn/pitch.json", "hotel/pitch.json", "publisher/pitch.json", "retail/pitch.json", "studio/pitch.json"):
     for k, v in json.load(open(os.path.join(here, f), encoding="utf-8")).items():
@@ -28,10 +29,24 @@ assert sum(os.path.getsize(os.path.join(m, x)) for x in jpgs) < 2_000_000, "the 
 import py_compile, tempfile
 for f in ("publisher/seed.py", "retail/seed.py", "studio/seed.py"):
     py_compile.compile(os.path.join(here, f), cfile=os.path.join(tempfile.mkdtemp(), "seed.pyc"), doraise=True)
-pc = json.load(open(os.path.join(here, "publisher/content.json"), encoding="utf-8"))
+ps = os.path.join(here, "publisher/site"); pc = json.load(open(os.path.join(ps, "seed.json"), encoding="utf-8"))
 gated = [p for p in pc["posts"] if (p.get("attributes") or {}).get("access")]
 assert len(pc["posts"]) == 12 and len(gated) == 5 and all(p["content"].count("hm-cut") == 1 for p in gated), "publisher posts or their cuts"
-assert not [x for x in os.listdir(os.path.join(here, "publisher")) if x.endswith((".png", ".jpg"))], "the publisher images are drawn at seed time, not committed"
+# Licensed photos are allowed for the publisher only in site/media, each with a CREDITS.md row that names its licence.
+pm = os.path.join(ps, "media"); IMG = (".png", ".jpg", ".jpeg", ".webp")
+head, rows = None, {}
+for line in open(os.path.join(pm, "CREDITS.md"), encoding="utf-8"):
+    if line.startswith("|") and set(line.strip()) - set("|-: "):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if head is None: head = [c.lower() for c in cells]
+        else: rows[cells[0]] = dict(zip(head, cells))
+imgs = sorted(x for x in os.listdir(pm) if x.lower().endswith(IMG))
+assert imgs and all(rows.get(x, {}).get("licence") for x in imgs), "a publisher photo has no CREDITS.md row with a licence"
+assert all(os.path.getsize(os.path.join(pm, x)) <= 512_000 for x in imgs), "a publisher photo is over 512 KB"
+assert sum(os.path.getsize(os.path.join(pm, x)) for x in imgs) <= 3_000_000, "the publisher photos exceed 3 MB"
+assert sorted(os.path.basename(m["file"]) for m in pc["media"]) == imgs, "publisher seed media and committed photos differ"
+stray = [os.path.join(d, x) for d, _, fs in os.walk(os.path.join(here, "publisher")) for x in fs if x.lower().endswith(IMG) and d != pm]
+assert not stray, "publisher images belong in publisher/site/media with a CREDITS.md row: %s" % stray
 rc = json.load(open(os.path.join(here, "retail/content.json"), encoding="utf-8"))
 assert len(rc["products"]) == 16 and len(rc["categories"]) == 4, "retail products or categories"
 for p in rc["products"]:
@@ -42,8 +57,39 @@ assert not [x for x in os.listdir(os.path.join(here, "retail")) if x.endswith(("
 sc = json.load(open(os.path.join(here, "studio/content.json"), encoding="utf-8"))
 assert len(sc["entries"]["class"]) == 7 and len(sc["entries"]["instructor"]) == 4 and 12 <= len(sc["rules"]) <= 16 and len(sc["products"]) == 4, "studio content"
 assert not [x for x in os.listdir(os.path.join(here, "studio")) if x.endswith((".png", ".jpg"))], "the studio images are drawn at seed time, not committed"
-print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget, publisher, retail and studio content and seed.py")
+print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget, publisher content and licensed photos credited, retail and studio content and seed.py")
 PY
+# pub_check must stop on the gated-post check itself when `seed.py check` fails or prints nothing (a process
+# substitution would hide its exit status). The stub fakes only `check`; every other subcommand is the real seed.py.
+pc=$(mktemp -d)
+for stub in fail empty; do
+  printf 'import os, sys\nif sys.argv[1] == "check":\n    sys.exit(%s)\nos.execvp("python3", ["python3", "%s/publisher/seed.py"] + sys.argv[1:])\n' "$([ $stub = fail ] && echo 1 || echo 0)" "$here" >"$pc/$stub.py"
+done
+for stub in fail empty; do
+  want="cannot derive the gated-post checks"; [ $stub = empty ] && want="no gated post to check"
+  out=$( ( die() { echo "$*" >&2; exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/$stub.py; pub_check ) 2>&1 >/dev/null || true)
+  case $out in *"$want"*) ;; *) rm -rf "$pc"; echo "FAIL publisher pub_check does not stop on '$want' when seed.py check $stub (got: $out)"; exit 1 ;; esac
+done
+# The /about credit check compares unescaped text: a name with an apostrophe passes however the page escapes it.
+mkdir -p "$pc/s/media"; : >"$pc/s/seed.json"
+printf '| File | Title | Creator | Licence |\n|---|---|---|---|\n| a.jpg | A | Seán O'"'"'Brien | CC BY 4.0 |\n' >"$pc/s/media/CREDITS.md"
+printf 'import sys\nif sys.argv[1] == "check":\n    print("/p\\tB\\tA")\nelse:\n    exec(open("%s/publisher/seed.py").read())\n' "$here" >"$pc/cred.py"
+for about in 'Photo credits Seán O&#39;Brien' 'Photo credits Seán O&#x27;Brien' 'Photo credits Seán O&#34;Brien'; do
+  want=0; [[ $about == *'#34'* ]] && want=2
+  out=$( ( die() { echo "$*" >&2; exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; */p) echo B ;; */about) echo "$about" ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/cred.py; PUB_SEED=$pc/s/seed.json; pub_check ) 2>&1 >/dev/null; echo "rc=$?")
+  case "$want:$out" in 0:rc=0|2:*"does not credit"*) ;; *) rm -rf "$pc"; echo "FAIL publisher /about credit check with an apostrophe in '$about' ($out)"; exit 1 ;; esac
+done
+rm -rf "$pc"; echo "ok   publisher pub_check stops when the gated-post check fails or is empty; credits compare unescaped"
+# ---- the publisher site sync check, against a throwaway themes repository (no PG, no network) ------------
+st=$(mktemp -d); mkdir -p "$st/th/site-types"; cp -r $here/publisher/site "$st/th/site-types/publisher"
+git -C "$st/th" init -q && git -C "$st/th" add -A && git -C "$st/th" -c user.name=t -c user.email=t@example.test commit -qm seed
+sync() { HATAMOTO_THEMES_DIR=$1 HATAMOTO_THEMES_REF=${2:-HEAD} bash $here/publisher/check-site-sync.sh >/dev/null 2>&1; }
+sync "$st/th" || { echo "FAIL site sync: an identical copy is reported as drift"; exit 1; }
+HATAMOTO_THEMES_DIR= bash $here/publisher/check-site-sync.sh | grep -q '^skip:' || { echo "FAIL site sync: no skip without a checkout"; exit 1; }
+printf ' ' >>"$st/th/site-types/publisher/seed.json"; git -C "$st/th" -c user.name=t -c user.email=t@example.test commit -qam drift
+rc=0; sync "$st/th" || rc=$?; [ "$rc" = 1 ] || { echo "FAIL site sync: drift not caught ($rc)"; exit 1; }
+rc=0; sync "$st/th" 0000000000000000000000000000000000000000 || rc=$?; [ "$rc" = 2 ] || { echo "FAIL site sync: unknown commit ($rc)"; exit 1; }
+rm -rf "$st"; echo "ok   publisher site sync check: same, drift, unknown commit, skip"
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
 CADDY=${REAL_CADDY:-$(command -v caddy || true)}
