@@ -69,6 +69,11 @@ func (s *Server) handleFormPage(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, r, http.StatusInternalServerError, v)
 		return
 	}
+	if ageGateFrom(ctx) != nil {
+		out := h.injectAgeGate(r, v, buf.Bytes())
+		buf.Reset()
+		buf.Write(out)
+	}
 	// Private: the page changes with ?submitted and ?form_error, and a paused
 	// form must stop being served at once.
 	h.writeHTML(w, r, http.StatusOK, buf.Bytes(), true)
