@@ -14,7 +14,7 @@ Stylesheets are bundled by the engine. Files are concatenated in this order:
 2. every other `assets/css/*.css`, sorted by name (the default theme ships `blog.css`, `changelog.css`, `docs.css` and `wp-compat.css` here)
 3. every `assets/css/sections/*.css`, sorted by name
 
-The result is one fingerprinted file, `/theme/assets/theme.<hash>.css`, where the hash is the first 12 hex characters of the SHA-256 of the bundle. It is served with `Cache-Control: public, max-age=31536000, immutable`, so a changed stylesheet gets a new URL and visitors never see a stale one. `layouts/base.html` links it through `{{.CSSHref}}`:
+The result is one fingerprinted file, `/theme/assets/theme.<hash>.css`, where the hash is the first 12 hex characters of the SHA-256 of the bundle as served. The bundle is minified: comments and whitespace that carries no meaning are removed, nothing else is rewritten. It is served with `Cache-Control: public, max-age=31536000, immutable`, so a changed stylesheet gets a new URL and visitors never see a stale one. `layouts/base.html` links it through `{{.CSSHref}}`:
 
 ```html
 <link rel="stylesheet" href="{{.CSSHref}}">

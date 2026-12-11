@@ -100,7 +100,9 @@ const (
 // buildBundle concatenates assets/css/base.css, the other sorted
 // assets/css/*.css (wp-compat.css, blog.css, ...) and the sorted
 // assets/css/sections/*.css into one fingerprinted stylesheet, and returns the
-// JS entry point assets/js/hm.js. cssName is theme.<hash>.css.
+// JS entry point assets/js/hm.js. The CSS is minified (comments and the
+// whitespace that carries no meaning go; the hash is of the served bytes).
+// cssName is theme.<hash>.css.
 func buildBundle(t *Theme) (css []byte, js []byte, cssName string) {
 	if b, err := t.chain.ReadFile("assets/css/base.css"); err == nil {
 		css = append(css, b...)
@@ -119,6 +121,7 @@ func buildBundle(t *Theme) (css []byte, js []byte, cssName string) {
 			}
 		}
 	}
+	css = []byte(minifyCSS(string(css)))
 	css = versionCSSURLs(css, t.chain)
 	js, _ = t.chain.ReadFile("assets/js/hm.js")
 	js = rewriteAPIPrefix(js)

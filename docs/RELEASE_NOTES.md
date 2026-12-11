@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the theme stylesheet bundle is minified
+
+- **What.** `/theme/assets/theme.<hash>.css` is served without comments and without the whitespace that carries no meaning, which takes about a fifth off the default theme's bundle (the "Minify CSS" audit). Rules, strings and `url()` targets are unchanged. Additional CSS (`custom.<hash>.css`) is served as the owner wrote it.
+- **Compatibility.** The bundle file name changes once (its bytes changed). A theme that depends on a comment surviving in the bundle, for example to read it from the served file, no longer finds it.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: themes can preload their fonts
 
 - **What.** `theme.json` takes `"preload": ["fonts/body.woff2"]`, a list of up to 4 font or image files under `assets/`. Public pages carry a `<link rel="preload">` for each in `<head>`, with the same versioned address the stylesheet bundle uses, so the font is requested next to the stylesheet instead of after it (the "network dependency tree" and LCP audits). Nothing changes for a theme that does not set it; the default theme sets nothing.
