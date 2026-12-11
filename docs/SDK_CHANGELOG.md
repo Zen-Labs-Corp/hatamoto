@@ -4,7 +4,7 @@ Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current 
 
 ## 0.32.0
 
-New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name, except `standing_approval.read_store` (see below). The host reports `0.32.0`.
+New plugin-facing names of the 0.32 contract. A plugin that relies on any of them declares `^0.32`: an older host refuses the unknown name. A host that reports 0.32.0 without run reads ignores `standing_approval.read_store` (see below). The host reports `0.32.0`.
 
 New: the permission `forms.files.link` and the host function `forms.file_link`, which mints a time-limited link to a file uploaded with a form submission (see [Links to uploaded form files](PLUGIN_API.md#links-to-uploaded-form-files-sdk-032)). The permission needs `forms.read`.
 
