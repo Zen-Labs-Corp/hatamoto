@@ -166,7 +166,7 @@ func (s *Server) mountSiteSettingsRoutes(r *httpx.Group) {
 
 // invalidateSiteSettings runs after site settings changed, also when they were
 // written with raw SQL (the locale conversion), so the cached site config goes
-// first. The URL registry reads the time zone for {month} and {day} and the
+// first, with the plugin site.info cache. The URL registry reads the time zone for {month} and {day} and the
 // locale set, so it is rebuilt before the pages: pages rendered after the purge
 // must not cache URLs from the old settings.
 func (s *Server) invalidateSiteSettings(ctx context.Context) {
@@ -175,6 +175,11 @@ func (s *Server) invalidateSiteSettings(ctx context.Context) {
 	}
 	if s.entityService != nil {
 		s.entityService.URLRegistry().Invalidate()
+	}
+	// After the registry: Info reads its locales and URL patterns, so a load
+	// that starts earlier would cache the old ones.
+	if s.pluginSiteInfo != nil {
+		s.pluginSiteInfo.Invalidate()
 	}
 	// The static origin S derives from the Site URL, so it is read fresh.
 	s.refreshStaticHosting(ctx)

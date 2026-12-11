@@ -384,7 +384,7 @@ func (a *API) dispatch(ctx context.Context, plugin string, in []byte) (any, erro
 	}
 	// Run and changeset functions are new in 0.17 and bounded from the start;
 	// the functions that predate them keep their old, looser acceptance.
-	if runOnly[req.Fn] {
+	if runOnly[req.Fn] || shapeChecked[req.Fn] {
 		if err := defaultShape.check(req.Args); err != nil {
 			return nil, herr(sdk.ErrInvalidArgument, "arguments: %v", err)
 		}

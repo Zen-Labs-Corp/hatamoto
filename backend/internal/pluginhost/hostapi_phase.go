@@ -119,12 +119,17 @@ var fnPhases = map[string]phaseSet{
 var runOnly = map[string]bool{
 	sdk.FnRunInfo: true, sdk.FnRunCheckpoint: true, sdk.FnRunProgress: true, sdk.FnRunFinish: true, sdk.FnRunFail: true,
 	sdk.FnUploadRead: true, sdk.FnBufferPut: true, sdk.FnBufferGet: true, sdk.FnBufferList: true,
-	sdk.FnMediaImportURL: true, sdk.FnSiteInfo: true, sdk.FnEntitiesSlugTaken: true,
+	sdk.FnMediaImportURL: true, sdk.FnEntitiesSlugTaken: true,
 	sdk.FnChangesetEntityUpsert: true, sdk.FnChangesetTermUpsert: true, sdk.FnChangesetPersonUpsert: true,
 	sdk.FnChangesetMediaAttach: true, sdk.FnChangesetMenuUpsert: true, sdk.FnChangesetRedirectUpsert: true,
 	sdk.FnChangesetDelete: true, sdk.FnChangesetPropose: true, sdk.FnChangesetMediaAlt: true,
 	sdk.FnChangesetEntitySuggest: true, sdk.FnChangesetEntitySuggestions: true,
 }
+
+// shapeChecked are the functions outside runOnly that keep the run functions'
+// argument bounds: site.info had them in 0.17 and still rejects hostile
+// arguments from any hook.
+var shapeChecked = map[string]bool{sdk.FnSiteInfo: true}
 
 // removedFns are the direct write functions SDK 0.17 removed, with the
 // changeset function that replaces each. Calling one is `unavailable`, not

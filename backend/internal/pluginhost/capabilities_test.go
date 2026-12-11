@@ -141,7 +141,7 @@ func newCapaRig(t *testing.T) *capaRig {
 	svc := entity.NewService(&memSchemas{schema: schema}, ents, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	svc.SetBeforeSave(BeforeSave(engine))
 	sched := &fakeScheduler{}
-	rt.Configure(Config{Services: Services{Entities: svc, Fetcher: NewFetcher()}, Scheduler: sched})
+	rt.Configure(Config{Services: Services{Entities: svc, Fetcher: NewFetcher(), Site: fakeSite{}}, Scheduler: sched})
 	return &capaRig{rt: rt, engine: engine, ents: ents, svc: svc, logs: logs, sched: sched}
 }
 
@@ -298,11 +298,11 @@ func TestDeniedUntilGranted(t *testing.T) {
 		}
 	}
 	// Every permissioned host function is denied without its grant: a new
-	// function that forgot its perm fails here (only "permissions" and the
-	// run-only functions, gated by the run context, are open).
+	// function that forgot its perm fails here (only "permissions", site.info
+	// and the run-only functions, gated by the run context, are open).
 	for fn, h := range hostFns {
 		if h.perm == "" {
-			if fn != "permissions" && !runOnly[fn] {
+			if fn != "permissions" && fn != sdk.FnSiteInfo && !runOnly[fn] {
 				t.Errorf("host function %q has no permission", fn)
 			}
 			continue

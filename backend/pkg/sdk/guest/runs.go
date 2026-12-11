@@ -129,7 +129,7 @@ func MediaImportURL(call Caller, url, filename string) (handle string, err error
 	return out.Handle, err
 }
 
-// --- site reads (transform phase) ------------------------------------------------
+// --- site reads (any hook; transform phase in runs) ------------------------
 
 // SiteInfo returns the site's title, tagline, time zone, language and locales.
 func SiteInfo(call Caller) (sdk.SiteInfo, error) {

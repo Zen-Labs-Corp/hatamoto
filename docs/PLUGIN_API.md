@@ -1033,7 +1033,7 @@ The fetch phase collects data from the outside and sees no site data; the transf
 
 Exception (SDK 0.32): in the transform phase of a cron started run whose active approval carries `standing_approval.read_store`, `kv.get`, `kv.list` and `db.query` are allowed (read-only transaction). Every other function keeps the rule above.
 
-Outside a run, the run-only functions (`run.*`, `upload.read`, `buffer.*`, `media.import_url`, `site.info`, `entities.slug_taken`, `changeset.*`) return `phase_denied` ("only available inside a run"); every other function behaves as before.
+Outside a run, the run-only functions (`run.*`, `upload.read`, `buffer.*`, `media.import_url`, `entities.slug_taken`, `changeset.*`) return `phase_denied` ("only available inside a run"); every other function behaves as before. `site.info` is not run-only from SDK 0.32 (see [Callable from any hook](#callable-from-any-hook-sdk-032)); the table above lists its phases inside a run.
 
 `http.fetch` inside a run still needs the `http.fetch` grant. Only the host list changes: in the fetch phase the hosts the owner confirmed for the run **replace** `allowed_hosts`. `media.import_url` needs no grant, shares the same guarded client and per-plugin rate limit, and fetches only from the run's hosts.
 
@@ -1051,10 +1051,14 @@ Outside a run, the run-only functions (`run.*`, `upload.read`, `buffer.*`, `medi
 | `buffer.get` | transform | `{ "key" }` | `{ "found", "value_b64"? }` |
 | `buffer.list` | transform | `{ "prefix"?, "after"?, "limit"? }` | `{ "keys", "next"? }` |
 | `media.import_url` | fetch | `{ "url", "filename"? }` | `{ "handle" }`; a staged file to pass to `changeset.media.attach` |
-| `site.info` | transform | `{}` | `{ "title", "tagline"?, "time_zone", "language", "locales"?, "url_patterns"? }`; never secrets |
+| `site.info` | transform (any hook outside a run, SDK 0.32) | `{}` | `{ "title", "tagline"?, "time_zone", "language", "locales"?, "url_patterns"? }`; never secrets |
 | `entities.slug_taken` | transform | `{ "schema", "slug", "locale"? }` | `{ "taken" }`; published, public entities only |
 
 The buffer is per run: at most 64 MiB, 10,000 keys, keys of 256 bytes, values of 1 MiB (the request cap). A put over a quota is `invalid_argument`. No function takes a filesystem path.
+
+### Callable from any hook (SDK 0.32)
+
+`site.info` answers from every hook: routes (`http_handle`), `render.page`, filters, actions, cron jobs and template funcs, and inside a run in the transform phase as before. It needs no permission. Arguments `{}`; result `{ "title", "tagline"?, "time_zone", "language", "locales"?, "url_patterns"? }`, never secrets, contact details or install data. Outside a run the host caches the result per process for up to 60 seconds; saving the site settings clears it. A host that reports 0.32.0 may predate this and refuse the call outside a run with `phase_denied`: a plugin treats `phase_denied` from `site.info` outside a run as "not available" and falls back (for example to UTC or a setting).
 
 ### Changeset functions
 
