@@ -22,6 +22,10 @@ type StandingGate interface {
 	// it if so. A refusal returns nil and leaves the changeset staged for
 	// review; an error is only logged.
 	AutoPublish(ctx context.Context, plugin, run string, changesetID int64) error
+	// ReadStore reports whether the run's approval is active, still matches
+	// the installed plugin and schemas, and the approved rule lets the run
+	// read the plugin's own storage. It never voids anything.
+	ReadStore(ctx context.Context, plugin, run string) (bool, error)
 }
 
 // SetStandingGate sets the gate for cron started runs. With none, a run bound

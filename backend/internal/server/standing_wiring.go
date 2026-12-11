@@ -158,6 +158,7 @@ func (g *standingService) Policy(plugin string) (standingRule, bool) {
 	}
 	pol := standing.Policy{
 		Fields: slices.Clone(r.StandingApproval.Fields), Schemas: slices.Clone(r.StandingApproval.Schemas), MaxPerHour: max,
+		ReadStore: r.StandingApproval.ReadStore,
 	}
 	if c := r.StandingApproval.Create; c != nil {
 		pol.Create = &standing.CreatePolicy{Schemas: slices.Clone(c.Schemas), MaxPerHour: min(c.MaxPerHour, sdk.MaxStandingCreatePerHour), LinkFields: slices.Clone(c.LinkFields)}
@@ -303,6 +304,22 @@ func (g standingGate) Active(ctx context.Context, plugin, run string) (bool, err
 		}
 	}
 	return true, nil
+}
+
+// ReadStore is whether a step of the run may read the plugin's own storage:
+// the approval is active, still matches the plugin and schemas, and the
+// approved rule (not only the installed one) carries read_store. It never
+// voids; the tick's Active does that.
+func (g standingGate) ReadStore(ctx context.Context, plugin, run string) (bool, error) {
+	a, err := g.standingService.Active(ctx, plugin, run)
+	if err != nil || a == nil || !a.Policy.ReadStore {
+		return false, err
+	}
+	cur, err := g.currentFingerprint(ctx, plugin, a.Policy.Schemas)
+	if err != nil {
+		return false, err
+	}
+	return a.Matches(cur), nil
 }
 
 func (g standingGate) AutoPublish(ctx context.Context, plugin, run string, csID int64) error {

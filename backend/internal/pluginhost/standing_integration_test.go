@@ -27,6 +27,7 @@ const cronPlugin = "cronplug"
 type fakeGate struct {
 	mu        sync.Mutex
 	active    bool
+	readStore bool
 	activeAsk int
 	published []int64
 }
@@ -36,6 +37,12 @@ func (g *fakeGate) Active(context.Context, string, string) (bool, error) {
 	defer g.mu.Unlock()
 	g.activeAsk++
 	return g.active, nil
+}
+
+func (g *fakeGate) ReadStore(context.Context, string, string) (bool, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.readStore, nil
 }
 
 func (g *fakeGate) AutoPublish(_ context.Context, _, _ string, id int64) error {
