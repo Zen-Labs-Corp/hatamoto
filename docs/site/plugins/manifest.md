@@ -52,7 +52,8 @@ A manifest that uses most fields:
 | `shares_identity` | no | Boolean, only with `access_provider` (SDK 0.32; declare `^0.32`). Lets plugins that hold `access.identity` get a per-plugin subject and the visitor's verified email through `access.visitor`. |
 | `page_paths` | no | Exact public paths the `render.page` filter is called for and that stay uncached, at most 16 (SDK 0.24; optional range bump, see [The sdk range](#the-sdk-range)). No trailing slash (except `/`); the request path is matched after the trailing slash is dropped. Otherwise the rules of `redirect_paths`; core paths are refused. Request paths, not pages: a locale-prefixed or alternate URL of the same content is not covered and is page-cached. |
 | `page_query` | no | Query keys `render.page` reads, at most 16 (SDK 0.27; declare `^0.27`). Keys are `[A-Za-z0-9_-]`, 1 to 64 bytes. The host passes the first value of each declared key; a value over 256 bytes is dropped. |
-| `page_path_prefixes` | no | Path prefixes `render.page` is called for and that stay uncached, at most 8 (SDK 0.27; declare `^0.27`). Each starts and ends with `/`; `/` and core paths are refused. `/item/` matches `/item/<x>`, not `/item`. A plugin declaring only prefixes is not called on other pages; a 404 under a prefix renders afresh and does not call the plugin. |
+| `page_path_prefixes` | no | Path prefixes `render.page` is called for and that stay uncached, at most 8 (SDK 0.27; declare `^0.27`). Each starts and ends with `/`; `/` and core paths are refused. `/item/` matches `/item/<x>`, not `/item`. A plugin declaring only prefixes is not called on other pages; a 404 under a prefix renders afresh and does not call the plugin, unless the plugin declares `page_path_fallback`. |
+| `page_path_fallback` | no | Boolean (SDK 0.32; declare `^0.32`), needs a `page_path_prefixes` entry. A path under a prefix that resolves to no page renders the base page (`/item` for `/item/`) when the plugin's `render.page` result sets `path_found`; otherwise it is a 404. One plugin per prefix. |
 | `entity_schema` | no | The one content type the plugin owns (SDK 0.27; declare `^0.27`): a slug matching `^[a-z]([a-z0-9]\|-[a-z0-9]){0,39}$`. Needs `entities.write.own`; `page`, `post`, `person` and `block` are refused; the package ships `schemas/<slug>.json`. |
 | `entity_fields` | no | Attribute keys the plugin may write on its `entity_schema`, at most 16, each `[a-z][a-z0-9_]*` (SDK 0.27; declare `^0.27`). Needs `entity_schema`. |
 | `request_headers` | no | Extra request header names passed to this plugin's routes (for example `Stripe-Signature`), at most 8. `Authorization`, `Cookie`, `Proxy-Authorization` and every header that carries the visitor's address are refused. The plugin page lists them. |
@@ -79,7 +80,7 @@ A plugin that sends `status` on `changeset.entity.upsert` declares `^0.28.1`: a 
 
 A plugin that asks for `comments.identity` declares `^0.29`: an older host refuses the unknown permission. A plugin that asks for `data.seal` declares `^0.30` for the same reason.
 
-A plugin that asks for `access.read` or `access.identity`, or sets `shares_identity`, declares `^0.32`: an older host refuses the unknown permission or field.
+A plugin that asks for `access.read` or `access.identity`, or sets `shares_identity` or `page_path_fallback`, declares `^0.32`: an older host refuses the unknown permission or field.
 
 A plugin that uses `page_query`, `page_path_prefixes`, `entity_schema` or `entity_fields`, or asks for `client.key`, `entities.write.own` or `comments.moderate`, declares `^0.27`: an older host ignores the fields and refuses the permissions.
 
