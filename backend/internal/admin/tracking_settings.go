@@ -47,11 +47,26 @@ type trackingRow struct {
 	IDErr, AuxErr   string
 	// ViaGTM: the row is set Through Tag Manager. ViaGTMAllowed: it can be (every row but Tag Manager).
 	ViaGTM, ViaGTMAllowed bool
-	// IsGTM marks the Tag Manager row, which has the CustomHTML and CustomJS switches.
+	// IsGTM marks the Tag Manager row. Its form carries what the container
+	// runs (Runs), the CustomHTML and CustomJS switches and the extra hosts.
 	IsGTM, CustomHTML, CustomJS bool
+	Runs                        []trackingRun
+	ExtraHosts, ExtraHostsErr   string
+	// TagManagerOn: the Tag Manager row is on, so rows Through Tag Manager apply.
+	TagManagerOn bool
 	// AdsTxtURL is set on the AdSense row when the ads.txt settings tab exists.
 	AdsTxtURL string
 }
+
+// trackingRun is one tag in the Tag Manager form's "Your container runs" list.
+type trackingRun struct {
+	Key, Label string
+	Checked    bool
+}
+
+// trackingRunDefaults are ticked when Tag Manager is set up for the first
+// time: the tags most containers run.
+var trackingRunDefaults = []string{"ga4", "gads"}
 
 // trackingGroup is one category of the directory.
 type trackingGroup struct {
@@ -72,8 +87,6 @@ type trackingData struct {
 	Legacy  []string
 	// NeverLoad names the enabled tags whose category the consent banner does not ask.
 	NeverLoad []string
-	// ExtraHosts is the extra hosts list, one per line; ExtraHostsErr its error.
-	ExtraHosts, ExtraHostsErr string
 }
 
 // trackingTagData is the page of one tag.
@@ -127,6 +140,27 @@ func trackingFromForm(r *http.Request, stored tags.Settings) tags.Settings {
 			}
 		}
 		s.Vendors[v.ID] = st
+	}
+	// The Tag Manager form lists what the container runs: a ticked tag is on
+	// Through Tag Manager (also one that loaded directly, so it is not counted
+	// twice); an unticked one that was Through Tag Manager is turned off.
+	if f.Has(tags.TagManagerID + "_runs_present") {
+		runs := f[tags.TagManagerID+"_runs"]
+		for _, v := range tags.All() {
+			if !tags.ViaGTMAllowed(v.ID) {
+				continue
+			}
+			st := s.Vendors[v.ID]
+			switch {
+			case slices.Contains(runs, v.ID):
+				st.Enabled, st.ViaGTM = true, true
+			case st.ViaGTM:
+				st.Enabled, st.ViaGTM = false, false
+			default:
+				continue
+			}
+			s.Vendors[v.ID] = st
+		}
 	}
 	return s.Normalize()
 }
@@ -218,8 +252,12 @@ func trackingSavedFlash(enabled, disabled, changed []string, next tags.Settings)
 	return "Tracking settings saved."
 }
 
-// trackingErrVendor is the vendor id of a validation field ("ga4" or "ga4.aux").
+// trackingErrVendor is the vendor id of a validation field ("ga4" or "ga4.aux");
+// the extra hosts are on the Tag Manager form.
 func trackingErrVendor(field string) string {
+	if field == tags.ExtraHostsField {
+		return tags.TagManagerID
+	}
 	id, _ := strings.CutSuffix(field, ".aux")
 	return id
 }
@@ -376,9 +414,11 @@ func trackingGroupTitle(g string) string {
 }
 
 // trackingRowFor builds the card and form of one vendor.
-func (a *Admin) trackingRowFor(v tags.Vendor, st tags.VendorState, errBy map[string]string, packVersions map[string]string) trackingRow {
+func (a *Admin) trackingRowFor(v tags.Vendor, set tags.Settings, errBy map[string]string, packVersions map[string]string) trackingRow {
+	st := set.Vendors[v.ID]
 	row := trackingRow{
-		Key: v.ID, Label: v.Label, Enabled: st.Enabled, Value: st.ID, Aux: st.Aux,
+		TagManagerOn: set.TagManagerOn(),
+		Key:          v.ID, Label: v.Label, Enabled: st.Enabled, Value: st.ID, Aux: st.Aux,
 		ViaGTM: st.ViaGTM && tags.ViaGTMAllowed(v.ID), ViaGTMAllowed: tags.ViaGTMAllowed(v.ID),
 		IsGTM: v.ID == tags.TagManagerID, CustomHTML: v.ID == tags.TagManagerID && st.CustomHTML, CustomJS: v.ID == tags.TagManagerID && st.CustomJS,
 		Summary: v.Summary, Consent: v.Category,
@@ -393,11 +433,9 @@ func (a *Admin) trackingRowFor(v tags.Vendor, st tags.VendorState, errBy map[str
 		row.Summary = "Loads " + v.Label + " after a visitor accepts cookies."
 	}
 	if row.IsGTM {
-		row.Hosts = append(row.Hosts, st.Keywords()...)
+		trackingGTMForm(&row, set, errBy)
 	}
-	if row.ViaGTMAllowed {
-		row.IDHelp = strings.TrimSpace(v.Help + " Optional when Through Tag Manager is on.")
-	}
+
 	if v.Aux != nil {
 		row.HasAux, row.AuxLabel, row.AuxHelp = true, v.Aux.Label, v.Aux.Help
 		row.AuxErr = errBy[trackingFieldID(v.ID+".aux")]
@@ -430,11 +468,10 @@ func trackingErrIndex(errs []ui.FieldError) map[string]string {
 }
 
 func (a *Admin) renderTracking(w http.ResponseWriter, r *http.Request, status int, set tags.Settings, errs []ui.FieldError) {
-	d := trackingData{Summary: errs, ExcludeSignedIn: set.ExcludeSignedIn, ExtraHosts: strings.Join(set.ExtraHosts, "\n"),
+	d := trackingData{Summary: errs, ExcludeSignedIn: set.ExcludeSignedIn,
 		AllNote: template.HTML("Tags never load in previews. Each one waits until a visitor accepts its category in <a href=\"" +
 			template.HTMLEscapeString(a.adminPath+"/settings/privacy") + "\">Cookie consent</a>.")}
 	errBy := trackingErrIndex(errs)
-	d.ExtraHostsErr = errBy[trackingFieldID(tags.ExtraHostsField)]
 	var never func(string) bool
 	if a.deps.TrackingNeverLoads != nil {
 		never = a.deps.TrackingNeverLoads(r.Context())
@@ -444,7 +481,7 @@ func (a *Admin) renderTracking(w http.ResponseWriter, r *http.Request, status in
 	var extra []string
 	for _, v := range tags.All() {
 		st := set.Vendors[v.ID]
-		row := a.trackingRowFor(v, st, errBy, packVersions)
+		row := a.trackingRowFor(v, set, errBy, packVersions)
 		if never != nil && st.Enabled && !row.ViaGTM && never(v.Category) {
 			d.NeverLoad = append(d.NeverLoad, v.Label)
 		}
@@ -483,17 +520,49 @@ func (a *Admin) renderTracking(w http.ResponseWriter, r *http.Request, status in
 func (a *Admin) renderTrackingTag(w http.ResponseWriter, r *http.Request, status int, set tags.Settings, v tags.Vendor, errs []ui.FieldError) {
 	var mine []ui.FieldError
 	for _, e := range errs {
-		if e.ID == trackingFieldID(v.ID) || e.ID == trackingFieldID(v.ID+".aux") {
+		if e.ID == trackingFieldID(v.ID) || e.ID == trackingFieldID(v.ID+".aux") ||
+			v.ID == tags.TagManagerID && e.ID == trackingFieldID(tags.ExtraHostsField) {
 			mine = append(mine, e)
 		}
 	}
 	d := trackingTagData{Summary: mine, Back: a.adminPath + trackingPath,
-		Row: a.trackingRowFor(v, set.Vendors[v.ID], trackingErrIndex(mine), trackingPackVersions())}
+		Row: a.trackingRowFor(v, set, trackingErrIndex(mine), trackingPackVersions())}
 	view := a.NewView(w, r, v.Label)
 	view.Section, view.Tab = "privacy-tracking", "tracking"
 	view.Width = "compact"
 	view.Data = d
 	a.Render(w, r, status, "settings/tracking-tag", view)
+}
+
+// trackingGTMForm fills the Tag Manager form: what the container runs, its
+// switches and the extra hosts. Before Tag Manager is first set up (off, no
+// id, no tag Through Tag Manager yet) the common choices start ticked:
+// Google Analytics 4, Google Ads and Custom HTML tags.
+func trackingGTMForm(row *trackingRow, set tags.Settings, errBy map[string]string) {
+	st := set.Vendors[tags.TagManagerID]
+	fresh := !st.Enabled && st.ID == ""
+	for k, vs := range set.Vendors {
+		if k != tags.TagManagerID && vs.ViaGTM {
+			fresh = false
+		}
+	}
+	for _, v := range tags.All() {
+		if !tags.ViaGTMAllowed(v.ID) {
+			continue
+		}
+		vs := set.Vendors[v.ID]
+		checked := vs.Enabled && vs.ViaGTM
+		if fresh {
+			checked = slices.Contains(trackingRunDefaults, v.ID)
+		}
+		row.Runs = append(row.Runs, trackingRun{Key: v.ID, Label: v.Label, Checked: checked})
+	}
+	if fresh {
+		row.CustomHTML = true
+	}
+	row.ExtraHosts = strings.Join(set.ExtraHosts, "\n")
+	row.ExtraHostsErr = errBy[trackingFieldID(tags.ExtraHostsField)]
+	row.Hosts = append(row.Hosts, st.Keywords()...)
 }
 
 // settingsTabURL is the admin URL of a settings tab, "" when no such tab is

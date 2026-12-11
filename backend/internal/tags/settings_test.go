@@ -196,18 +196,26 @@ func TestPackVendorValidatedEnabledAndHosts(t *testing.T) {
 	}
 }
 
+// gtmOn is the Tag Manager row on, which rows Through Tag Manager need.
+var gtmOn = VendorState{Enabled: true, ID: "GTM-ABC123"}
+
 func TestViaGTMRowHostsButNotLoaded(t *testing.T) {
 	t.Parallel()
-	on := Settings{Vendors: map[string]VendorState{"ga4": {Enabled: true, ViaGTM: true}}}
-	if e := on.Enabled(); len(e) != 0 {
-		t.Fatalf("enabled = %+v, want none", e)
+	on := Settings{Vendors: map[string]VendorState{"gtm": gtmOn, "ga4": {Enabled: true, ViaGTM: true}}}
+	if e := on.Enabled(); len(e) != 1 || e[0].ID != "gtm" {
+		t.Fatalf("enabled = %+v, want only Tag Manager", e)
 	}
 	if !slices.Contains(on.Hosts().Connect, "https://*.google-analytics.com") {
 		t.Errorf("hosts = %+v, want the GA4 hosts", on.Hosts())
 	}
-	off := Settings{Vendors: map[string]VendorState{"ga4": {ViaGTM: true}}}
-	if h := off.Hosts(); len(h.Script)+len(h.Connect) != 0 {
+	off := Settings{Vendors: map[string]VendorState{"gtm": gtmOn, "ga4": {ViaGTM: true}}}
+	if h := off.Hosts(); slices.Contains(h.Connect, "https://*.google-analytics.com") {
 		t.Errorf("off row has hosts: %+v", h)
+	}
+	// Without Tag Manager on, a row Through Tag Manager adds nothing.
+	noGTM := Settings{Vendors: map[string]VendorState{"gtm": {ID: "GTM-ABC123"}, "ga4": {Enabled: true, ViaGTM: true}}}
+	if h := noGTM.Hosts(); len(h.Script)+len(h.Connect) != 0 {
+		t.Errorf("row Through Tag Manager with Tag Manager off has hosts: %+v", h)
 	}
 }
 
@@ -218,14 +226,17 @@ func TestPackViaGTMRowHostsButNotLoaded(t *testing.T) {
 		t.Fatal(err)
 	}
 	SetPacks([]PackVendor{{Vendor: v, PluginVersion: "1.0.0"}})
-	s := Settings{Vendors: map[string]VendorState{"acme.stats": {Enabled: true, ViaGTM: true}}}
+	s := Settings{Vendors: map[string]VendorState{"gtm": gtmOn, "acme.stats": {Enabled: true, ViaGTM: true}}}
 	if errs := s.Validate(); len(errs) != 0 {
 		t.Fatalf("errs = %v", errs)
 	}
-	if len(s.Enabled()) != 0 {
-		t.Errorf("enabled = %+v, want none", s.Enabled())
+	if e := s.Enabled(); len(e) != 1 || e[0].ID != "gtm" {
+		t.Errorf("enabled = %+v, want only Tag Manager", e)
 	}
-	if h := s.Hosts(); len(h.Script) != 2 || len(h.Connect) != 4 {
-		t.Errorf("hosts = %+v", h)
+	h := s.Hosts()
+	for _, d := range [][]string{h.Script, h.Connect} {
+		if !slices.ContainsFunc(d, func(o string) bool { return strings.Contains(o, "acme") || strings.Contains(o, "example") }) {
+			t.Errorf("hosts = %+v, want the pack hosts", h)
+		}
 	}
 }

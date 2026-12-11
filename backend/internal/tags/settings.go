@@ -51,8 +51,8 @@ type Settings struct {
 	MovedFrom       []string `json:"moved_from,omitempty"`
 	NoticeDismissed bool     `json:"notice_dismissed,omitzero"`
 	// ExtraHosts are bare hosts ("widget.example.com" or "*.example.com") the
-	// page policy allows for scripts and connections: the hosts of tags a Tag
-	// Manager container loads that have no row of their own.
+	// page policy allows for scripts and connections while Tag Manager is on:
+	// the hosts of tags its container loads that have no row of their own.
 	ExtraHosts []string `json:"extra_hosts,omitempty"`
 }
 
@@ -143,7 +143,7 @@ func (s Settings) Validate() []FieldError {
 		case st.ID == "" && st.Enabled && !st.ViaGTM:
 			msg := "Enter the " + strings.ToLower(v.IDLabel) + " to turn this tag on."
 			if ViaGTMAllowed(v.ID) {
-				msg += " Or turn on Through Tag Manager."
+				msg += " Or tick it under Google Tag Manager if your container runs it."
 			}
 			errs = append(errs, FieldError{v.ID, msg})
 		case st.ID != "" && !v.ValidID(st.ID):
@@ -195,26 +195,40 @@ func (s Settings) Enabled() []EnabledVendor {
 	return out
 }
 
-// active lists the vendors that are on: the ones Hatamoto loads plus those
-// Through Tag Manager (their id is not used and may be blank).
+// active lists the vendors that are on: the ones Hatamoto loads plus, while
+// Tag Manager is on, those Through Tag Manager (their id is not used and may
+// be blank).
 func (s Settings) active() []Vendor {
 	n := s.Normalize()
+	gtm := n.TagManagerOn()
 	var out []Vendor
 	for _, v := range All() {
 		st := n.Vendors[v.ID]
-		if st.Enabled && (st.ViaGTM || (st.ID != "" && v.ValidID(st.ID))) {
+		if !st.Enabled {
+			continue
+		}
+		if st.ViaGTM && gtm || !st.ViaGTM && st.ID != "" && v.ValidID(st.ID) {
 			out = append(out, v)
 		}
 	}
 	return out
 }
 
+// TagManagerOn reports whether the Google Tag Manager row is on with a valid
+// container id: only then do the rows Through Tag Manager, the Tag Manager
+// switches and the extra hosts reach the page policy.
+func (s Settings) TagManagerOn() bool {
+	st := s.Vendors[TagManagerID]
+	v, ok := ByID(TagManagerID)
+	return ok && st.Enabled && st.ID != "" && v.ValidID(v.NormalizeID(st.ID))
+}
+
 // ExtraHostsField is the validation field of the extra hosts list.
 const ExtraHostsField = "extra_hosts"
 
-// Hosts merges the CSP hosts of every vendor that is on, including rows
-// Through Tag Manager, and the extra hosts, de-duplicated and sorted. The
-// keywords of the Tag Manager switches count only while that row is on.
+// Hosts merges the CSP hosts of every vendor that is on, de-duplicated and
+// sorted. Rows Through Tag Manager, the extra hosts and the keywords of the
+// Tag Manager switches count only while that row is on.
 func (s Settings) Hosts() Hosts {
 	n := s.Normalize()
 	var script, connect, style, font, keywords []string
@@ -228,7 +242,7 @@ func (s Settings) Hosts() Hosts {
 		}
 	}
 	for _, h := range n.ExtraHosts {
-		if ValidHost(h) {
+		if n.TagManagerOn() && ValidHost(h) {
 			script = append(script, "https://"+h)
 			connect = append(connect, "https://"+h)
 		}
