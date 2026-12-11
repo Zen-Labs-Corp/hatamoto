@@ -170,6 +170,9 @@ func (r *changesetReviewer) Review(ctx context.Context, id int64, page int) (adm
 	if d.Pending, err = r.pendingItems(ctx, id); err != nil {
 		return d, err
 	}
+	if err := r.reviewSuggestedEdits(ctx, id, h.Plugin, &d); err != nil {
+		return d, err
+	}
 	if h.State == changeset.StateStaged {
 		stale, err := r.eng.StaleSeqs(ctx, id)
 		if err != nil {
@@ -190,7 +193,7 @@ func (r *changesetReviewer) Review(ctx context.Context, id int64, page int) (adm
 			undecided++
 		}
 	}
-	d.CanPublish = h.State == changeset.StateStaged && d.Pending == 0 && undecided == 0
+	d.CanPublish = h.State == changeset.StateStaged && d.Pending == 0 && d.SuggestedUndecided == 0 && undecided == 0
 	return d, nil
 }
 
@@ -252,13 +255,33 @@ func (r *changesetReviewer) reviewRisks(ctx context.Context, id int64, page int,
 	return nil
 }
 
+// reviewSuggestedEdits fills the suggested edits, which the risky rows and
+// counts leave out, and how many of them still need a decision.
+func (r *changesetReviewer) reviewSuggestedEdits(ctx context.Context, id int64, plugin string, d *admin.ReviewData) error {
+	edits, err := r.eng.ReviewSuggestedEdits(ctx, id)
+	if err != nil {
+		return reviewErr(err)
+	}
+	for _, e := range edits {
+		row := admin.SuggestedEdit{Seq: e.Seq, Plugin: plugin, Entry: e.EntryName, Decision: e.Decision}
+		for _, f := range e.Fields {
+			row.Fields = append(row.Fields, admin.SuggestionField{Name: f.Name, Old: f.Old, New: f.New})
+		}
+		if e.Decision == "" {
+			d.SuggestedUndecided++
+		}
+		d.SuggestedEdits = append(d.SuggestedEdits, row)
+	}
+	return nil
+}
+
 // pendingItems counts the high and critical items that still need a decision
 // before a publish: not decided, and not dropped along with their page.
 func (r *changesetReviewer) pendingItems(ctx context.Context, id int64) (int, error) {
 	var n int
 	err := r.eng.DB.Pool().QueryRow(ctx, `
 		SELECT count(*) FROM hatamoto_changeset_items i
-		WHERE i.changeset_id = $1 AND i.risk IN ('high', 'critical') AND i.decision IS NULL
+		WHERE i.changeset_id = $1 AND i.risk IN ('high', 'critical') AND i.decision IS NULL AND i.suggested_by IS NULL
 		  AND NOT (i.risk_reason = 'redirect' AND COALESCE(i.risk_ref, 0) > 0 AND EXISTS (
 		        SELECT 1 FROM hatamoto_changeset_items p
 		        WHERE p.changeset_id = i.changeset_id AND p.seq = i.risk_ref AND p.decision = 'dropped'))`, id).Scan(&n)
