@@ -52,7 +52,11 @@ opens/filters/inserts/Escape, bubble menu appears on selection and applies Bold.
       the toolbar above the selection within ~0.1 s; collapsing the selection or
       moving into a code block hides it.
 - [ ] Bold, Italic, Inline code toggle and `aria-pressed` follows the caret;
-      Link opens the editor's link row.
+      Link hides the toolbar and opens the "Link address" popover right under the
+      selected words (above them near the bottom of the screen); the words stay
+      highlighted, a click outside or Escape closes it without a link, Apply links
+      exactly those words, and on a caret inside a link it shows the address and
+      Remove. Automated: `scripts/admin-qa/editor-link.mjs`.
 - [ ] Tab/Shift+Tab reaches the toolbar buttons; Escape returns focus to the
       text.
 - [ ] Near the top of the viewport the toolbar flips below the selection.

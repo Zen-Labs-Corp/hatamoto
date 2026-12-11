@@ -132,6 +132,15 @@
 .hm-ed__tabs { display: flex; gap: var(--space-1); padding: var(--space-1); border-bottom: 1px solid var(--border); }
 .hm-ed__tab[aria-selected="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
 .hm-ed__linkform { display: flex; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2); border-bottom: 1px solid var(--border); align-items: flex-end; }
+/* The link address as a popover under the selected words (top layer; kit.js places it). */
+.hm-ed__linkpop { margin: 0; inset: auto; width: min(26rem, calc(100vw - 16px)); padding: var(--space-3); border: 1px solid var(--color-kinu); border-radius: var(--radius-md); background: var(--color-paper); color: var(--color-sumi); box-shadow: var(--shadow-3); }
+.hm-ed__linkpop:popover-open { position: fixed; }
+.hm-ed__linkpop:not(:popover-open) { display: none; } /* .hm-ed__linkform sets display: flex, which beats the UA rule */
+.hm-ed__linkpop > .hm-field__label { flex-basis: 100%; }
+.hm-ed__linkpop > .hm-field__control { flex: 1 1 12rem; min-width: 0; }
+.hm-ed__linkpop > [hidden] { display: none; }
+/* The words the open link popover will link stay marked while the field has focus. */
+.hm-ed__pending { background: var(--color-accent-soft); border-radius: var(--radius-xs); }
 .hm-ed__error { color: var(--color-danger); font-size: var(--text-sm); margin: 0; flex-basis: 100%; }
 .hm-ed__raw { margin: var(--space-2) 0; padding: var(--space-2); border: 1px dashed var(--border-control); background: var(--bg); }
 .hm-ed__rawhead { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--text-muted); }
