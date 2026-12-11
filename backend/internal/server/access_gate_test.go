@@ -1,0 +1,246 @@
+package server
+
+import (
+	"context"
+	"encoding/json/jsontext"
+	"io/fs"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/sdk"
+)
+
+// gateSentinel sits in the gated part of the body; it must reach no refused
+// response. Search coverage lives in internal/entity/access_search_integration_test.go.
+const gateSentinel = "Zanzibarquux"
+
+const gateSection = `{{define "section-club_gate"}}<aside class="club-gate" data-min="{{.Content.remainder_minutes}}">{{.Content}}|{{range .Content.plans}}[{{.id}}:{{.monthly_major}}]{{end}}|{{.Content.viewer_plan}}</aside>{{end}}`
+
+// fakeGateAsker answers every Gate call with answer, counts calls and records the
+// cookies it was given. With block it waits for the context first.
+type fakeGateAsker struct {
+	mu     sync.Mutex
+	calls  int
+	got    map[string]string
+	answer sdk.AccessGateValue
+	ok     bool
+	block  bool
+}
+
+func (g *fakeGateAsker) Gate(ctx context.Context, cookies map[string]string, _ sdk.EntityRef, _ sdk.AccessRequirement) (sdk.AccessGateValue, bool) {
+	g.mu.Lock()
+	g.calls++
+	g.got = cookies
+	g.mu.Unlock()
+	if g.block {
+		<-ctx.Done()
+	}
+	return g.answer, g.ok
+}
+
+func (g *fakeGateAsker) count() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.calls
+}
+
+// gateChecker implements both interfaces, as the plugin host's checker does.
+type gateChecker struct{ fakeChecker }
+
+func (*gateChecker) Gate(context.Context, map[string]string, sdk.EntityRef, sdk.AccessRequirement) (sdk.AccessGateValue, bool) {
+	return sdk.AccessGateValue{}, false
+}
+
+func gateAnswer() sdk.AccessGateValue {
+	nine := int64(900)
+	return sdk.AccessGateValue{
+		Plans:      []sdk.GatePlan{{ID: "pro", Name: "Pro", Currency: "EUR", Monthly: &nine}},
+		ViewerPlan: "free",
+	}
+}
+
+// entryGateFixture is accessFixture with a gate section that prints the whole
+// content, and a gated entry whose post-cut body is ~450 words with the sentinel.
+func entryGateFixture(t *testing.T, chk accessChecker, g gateAsker) *renderFixture {
+	t.Helper()
+	f := accessFixture(t, chk, accessProviderInfo)
+	theme := fstest.MapFS{
+		"theme.json":              {Data: []byte(`{"name":"acc","version":"1.0.0"}`)},
+		"layouts/base.html":       {Data: []byte(accessLayout)},
+		"sections/club_gate.html": {Data: []byte(gateSection)},
+	}
+	engine, err := render.New(render.Options{Layers: []fs.FS{theme}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.h.engine = engine
+	f.h.entryAccess = &entryAccess{check: chk, gate: g, provider: accessProviderInfo}
+	f.next = func() (*routeResult, pageOutcome, error) {
+		attrs := gateAttrs()
+		e := &entity.Entity{ID: uuid.New(), Name: "Gated", Attributes: jsontext.Value(attrs)}
+		return &routeResult{Page: &PublicPageResponse{Entity: e}, Kind: resolveKindEntity}, pageOutcome{Status: 200}, nil
+	}
+	return f
+}
+
+func gateAttrs() string {
+	rest := strings.Repeat("word ", 449) + gateSentinel
+	return `{"access":{"level":"paid"},"content":"<p>` + accessTeaserText + `</p><hr class=\"hm-cut\"><p>` + rest + `</p>"}`
+}
+
+func assertRefused(t *testing.T, out string) {
+	t.Helper()
+	if strings.Contains(out, gateSentinel) || strings.Contains(out, accessGatedText) || !strings.Contains(out, accessTeaserText) || !strings.Contains(out, "club-gate") {
+		t.Fatalf("not a clean teaser: %s", out)
+	}
+}
+
+func assertPlainGate(t *testing.T, out string) {
+	t.Helper()
+	assertRefused(t, out)
+	for _, want := range []string{"entity_id", "level", "remainder_minutes"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q: %s", want, out)
+		}
+	}
+	for _, bad := range []string{"plans", "viewer_plan", "signed_in"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("unexpected %q: %s", bad, out)
+		}
+	}
+}
+
+func TestAccessGate_Anonymous(t *testing.T) {
+	chk, g := &fakeChecker{}, &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, chk, g)
+	w := f.get(accessGatedPage)
+	out := w.Body.String()
+	assertRefused(t, out)
+	for _, want := range []string{"[pro:9]", `data-min="3"`, "entity_id", "level"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q: %s", want, out)
+		}
+	}
+	if g.count() != 1 || len(g.got) != 0 || chk.count() != 0 {
+		t.Errorf("gate calls %d cookies %v checker calls %d", g.count(), g.got, chk.count())
+	}
+	assertGatedHeaders(t, "anonymous", w.Header())
+}
+
+func TestAccessGate_SignedInFree(t *testing.T) {
+	chk, g := &fakeChecker{}, &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, chk, g)
+	out := f.get(accessGatedPage, withCookies("hmp_club_s=free")).Body.String()
+	assertRefused(t, out)
+	if !strings.Contains(out, "|free</aside>") || g.count() != 1 {
+		t.Errorf("gate calls %d: %s", g.count(), out)
+	}
+}
+
+func TestAccessGate_PaidGranted(t *testing.T) {
+	chk, g := &fakeChecker{}, &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, chk, g)
+	out := f.get(accessGatedPage, withCookies("hmp_club_s=ok")).Body.String()
+	if !strings.Contains(out, gateSentinel) || strings.Contains(out, "club-gate") || g.count() != 0 {
+		t.Errorf("gate calls %d: %s", g.count(), out)
+	}
+}
+
+func TestAccessGate_NoGateAsker(t *testing.T) {
+	f := entryGateFixture(t, &fakeChecker{}, nil)
+	assertPlainGate(t, f.get(accessGatedPage).Body.String())
+}
+
+func TestAccessGate_GateRefuses(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: false}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	assertPlainGate(t, f.get(accessGatedPage).Body.String())
+	if g.count() != 1 {
+		t.Errorf("gate calls %d", g.count())
+	}
+}
+
+func TestAccessGate_GateTimeout(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: true, block: true}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	start := time.Now()
+	out := f.get(accessGatedPage).Body.String()
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("took %s", d)
+	}
+	assertPlainGate(t, out)
+}
+
+func TestAccessGate_OnlyProviderCookies(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	f.get(accessGatedPage, withCookies("hmp_club_s=free", "hmp_club_ref=x", "other=y"))
+	if g.got["hmp_club_s"] != "free" || g.got["hmp_club_ref"] != "x" {
+		t.Errorf("provider cookies missing: %v", g.got)
+	}
+	for k := range g.got {
+		if !strings.HasPrefix(k, "hmp_club_") {
+			t.Errorf("foreign cookie %q passed to the provider", k)
+		}
+	}
+}
+
+func TestAccessGate_NewEntryAccessPicksGate(t *testing.T) {
+	if newEntryAccess(&gateChecker{}, nil).gate == nil {
+		t.Error("gate asker not picked up")
+	}
+	if newEntryAccess(&fakeChecker{}, nil).gate != nil {
+		t.Error("plain checker must leave gate nil")
+	}
+}
+
+// TestAccessGate_NoLeak: the post-cut sentinel is absent from every refused
+// response and from every other surface that renders a gated entity.
+func TestAccessGate_NoLeak(t *testing.T) {
+	g := &fakeGateAsker{answer: gateAnswer(), ok: true}
+	f := entryGateFixture(t, &fakeChecker{}, g)
+	for name, mut := range map[string][]func(*http.Request){
+		"anonymous": nil, "free": {withCookies("hmp_club_s=free")},
+		"markdown": nil, "json": nil,
+	} {
+		path := accessGatedPage
+		switch name {
+		case "markdown":
+			path += "?format=md"
+		case "json":
+			path += "?format=json"
+		}
+		if out := f.get(path, mut...).Body.String(); strings.Contains(out, gateSentinel) {
+			t.Errorf("%s leaks the sentinel", name)
+		}
+	}
+
+	e := gatedEntity("s", gateAttrs())
+	posts := []*entity.Entity{e}
+	items := feedItems(posts, "https://x.io", func(e *entity.Entity) string { return "/blog/" + e.Slug }, nil, nil, nil)
+	meta, _ := feedFixture()
+	b, err := jsonx.Marshal(newContentItem(e, "post", "https://example.com/s/", nil, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, out := range map[string]string{
+		"rss":      string(buildRSS(meta, items)),
+		"atom":     string(buildAtom(meta, items)),
+		"describe": describeEntity(e, nil).desc,
+		"llms":     llmsBody(e, "https://x.io", nil),
+		"json":     string(b),
+		"listing":  listItem(e, "/blog/s").Excerpt,
+	} {
+		if strings.Contains(out, gateSentinel) {
+			t.Errorf("%s leaks the sentinel", name)
+		}
+	}
+}
