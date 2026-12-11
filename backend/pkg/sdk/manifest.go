@@ -107,6 +107,10 @@ type Manifest struct {
 	// which the owner grants separately. Without the http.fetch permission
 	// granted it has no effect.
 	AllowedHosts []string `json:"allowed_hosts,omitempty"`
+	// RedirectHosts (SDK 0.32) are the exact https hosts the plugin's public
+	// routes may redirect visitors to (status 302, 303 or 307). Each must also
+	// be in AllowedHosts; no wildcard. At most MaxRedirectHosts.
+	RedirectHosts []string `json:"redirect_hosts,omitempty"`
 
 	// Permissions are the capabilities the plugin asks for (see Permissions).
 	// The owner grants them; nothing is granted by default.
@@ -576,6 +580,8 @@ const (
 	MaxPagePathPrefixes = 8
 	// MaxPageSections caps PageOptions.Sections.
 	MaxPageSections = 8
+	// MaxRedirectHosts caps Manifest.RedirectHosts.
+	MaxRedirectHosts = 4
 	// MaxEntityFields caps Manifest.EntityFields.
 	MaxEntityFields = 16
 	// MaxEntitySchemaLen caps the length of Manifest.EntitySchema.
@@ -682,6 +688,9 @@ func (m Manifest) Validate() error {
 		return err
 	}
 	if err := m.validateMediaPrivate(); err != nil {
+		return err
+	}
+	if err := m.validateRedirectHosts(); err != nil {
 		return err
 	}
 	return nil
