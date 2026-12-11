@@ -110,7 +110,8 @@ func TestSanitizeGate(t *testing.T) {
 
 func TestGateText_RefusesFormatAndSeparators(t *testing.T) {
 	t.Parallel()
-	for _, r := range []rune{'\u202a', '\u202e', '\u2066', '\u2069', '\u200b', '\u200e', '\u200f', '\u061c', '\ufeff', '\u2028', '\u2029', '\u0007'} {
+	for _, r := range []rune{'\u202a', '\u202e', '\u2066', '\u2069', '\u200b', '\u200e', '\u200f', '\u061c', '\ufeff', '\u2028', '\u2029', '\u0007',
+		'\u2060', '\u2062', '\u2064', '\u206a', '\u206f', '\ufff9', '\ufffb', '\u180e'} {
 		if gateText("Pro"+string(r)+"x", 80, false) {
 			t.Errorf("U+%04X accepted", r)
 		}

@@ -52,15 +52,18 @@ func (r *Runtime) accessGateFilter(m sdk.Manifest, generic func(context.Context,
 
 // gateDangerous are the format and separator characters a display text may
 // not carry: bidi controls and isolates, directional marks, the zero-width
-// space, the byte-order mark and the line and paragraph separators. Other
+// space, the word joiner and invisible operators, the deprecated shaping
+// controls, the interlinear annotation marks, the Mongolian vowel separator,
+// the byte-order mark and the line and paragraph separators. Other
 // format characters (ZWNJ, ZWJ, soft hyphen, tag characters) are real text.
 func gateDangerous(r rune) bool {
 	switch {
-	case r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069:
+	case r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069,
+		r >= 0x2060 && r <= 0x2064, r >= 0x206a && r <= 0x206f, r >= 0xfff9 && r <= 0xfffb:
 		return true
 	}
 	switch r {
-	case 0x200b, 0x200e, 0x200f, 0x061c, 0xfeff, 0x2028, 0x2029:
+	case 0x200b, 0x200e, 0x200f, 0x061c, 0xfeff, 0x2028, 0x2029, 0x180e:
 		return true
 	}
 	return false
