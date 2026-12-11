@@ -35,7 +35,8 @@ func (p phaseSet) allows(phase string) bool {
 //     and media (SDK 0.18), never drafts, terms, menus, redirects or forms.
 //   - transform turns the buffer into staged content. It reads the published
 //     site but cannot reach the network.
-//   - plugin storage (kv, db), mail and private form data are closed in both.
+//   - plugin storage (kv, db), mail and private form data are closed in both,
+//     except the store reads of an approved cron run, see phaseGate.
 var fnPhases = map[string]phaseSet{
 	"permissions":     phBoth,
 	sdk.FnLog:         phBoth,
@@ -152,6 +153,10 @@ var fetchReads = map[string]bool{
 	sdk.FnMediaGet: true, sdk.FnMediaList: true,
 }
 
+// runStoreReads are the only storage functions a run may call, in the
+// transform phase of a cron started run whose approval carries read_store.
+var runStoreReads = map[string]bool{sdk.FnKVGet: true, sdk.FnKVList: true, sdk.FnDBQuery: true}
+
 // phaseGate is the single run/phase check every host call passes. Outside a
 // run, run-only functions are refused and everything else behaves as it
 // always did. Inside a run only the functions classified for the current
@@ -164,7 +169,8 @@ func phaseGate(ctx context.Context, name string) error {
 		}
 		return nil
 	}
-	if !fnPhases[name].allows(rc.Phase) {
+	storeRead := rc.Phase == sdk.RunPhaseTransform && rc.ReadStore && runStoreReads[name]
+	if !storeRead && !fnPhases[name].allows(rc.Phase) {
 		return herr(sdk.ErrPhaseDenied, "%s is not available in the %s phase", name, rc.Phase)
 	}
 	if rc.Phase == sdk.RunPhaseFetch && fetchReads[name] && rc.Reads != nil && rc.Reads.Add(1) > MaxFetchReads {

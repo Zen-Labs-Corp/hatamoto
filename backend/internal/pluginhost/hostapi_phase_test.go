@@ -256,3 +256,61 @@ func TestFetchPhaseContentReads(t *testing.T) {
 		t.Errorf("http.fetch: %v", err)
 	}
 }
+
+// A cron started run whose approval carries read_store may read its own
+// storage in the transform phase and nothing else of the closed set.
+func TestRunStoreReads(t *testing.T) {
+	r := newCapaRig(t)
+	r.load(t, func(m *sdk.Manifest) { m.SDK = "^0.32"; m.Permissions = grantable(); m.EntitySchema = "story" })
+	r.grant(t, grantable()...)
+
+	run := RunCtx{RunID: uuid.New(), Plugin: "capa", Name: "import", Phase: sdk.RunPhaseTransform, ReadStore: true}
+	denied := func(rc RunCtx, fn string) (isDenied, registered bool) {
+		if _, ok := hostFns[fn]; !ok {
+			return false, false
+		}
+		o := r.doCtx(t, WithRun(context.Background(), rc), fn, map[string]any{})
+		return o.Code == sdk.ErrPhaseDenied, true
+	}
+	reads := []string{sdk.FnKVGet, sdk.FnKVList, sdk.FnDBQuery}
+	for _, fn := range reads {
+		if d, ok := denied(run, fn); !ok || d {
+			t.Errorf("%s with ReadStore in transform: registered=%v phase_denied=%v, want allowed", fn, ok, d)
+		}
+	}
+	for _, fn := range []string{sdk.FnKVSet, sdk.FnKVDelete, sdk.FnDBExec, sdk.FnMailSend, sdk.FnFormsList, sdk.FnFormsSubmissions} {
+		if d, ok := denied(run, fn); ok && !d {
+			t.Errorf("%s with ReadStore in transform: want phase_denied", fn)
+		}
+	}
+	fetch := run
+	fetch.Phase = sdk.RunPhaseFetch
+	noFlag := run
+	noFlag.ReadStore = false
+	for name, rc := range map[string]RunCtx{"fetch": fetch, "no flag": noFlag} {
+		for _, fn := range reads {
+			if d, ok := denied(rc, fn); ok && !d {
+				t.Errorf("%s (%s): want phase_denied", fn, name)
+			}
+		}
+	}
+}
+
+// The grant still decides: ReadStore opens the phase, not the permission.
+func TestRunStoreReadsNeedGrants(t *testing.T) {
+	r := newCapaRig(t)
+	r.load(t, func(m *sdk.Manifest) { m.SDK = "^0.32"; m.Permissions = grantable(); m.EntitySchema = "story" })
+	var rest []string
+	for _, p := range grantable() {
+		if p != sdk.PermKV && p != sdk.PermDB {
+			rest = append(rest, p)
+		}
+	}
+	r.grant(t, rest...)
+	ctx := WithRun(context.Background(), RunCtx{RunID: uuid.New(), Plugin: "capa", Name: "import", Phase: sdk.RunPhaseTransform, ReadStore: true})
+	for _, fn := range []string{sdk.FnKVGet, sdk.FnKVList, sdk.FnDBQuery} {
+		if o := r.doCtx(t, ctx, fn, map[string]any{}); o.Code != sdk.ErrCapabilityDenied {
+			t.Errorf("%s without a grant: %+v, want capability_denied", fn, o)
+		}
+	}
+}
