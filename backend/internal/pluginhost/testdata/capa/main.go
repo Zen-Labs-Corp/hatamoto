@@ -75,6 +75,13 @@ func init() {
 			return sdk.HTTPResponse{Status: 302, Headers: map[string]string{"Location": req.Query["to"][0]}}, nil
 		case req.Path == "/cache":
 			return sdk.HTTPResponse{Headers: map[string]string{"Cache-Control": "public, s-maxage=600", "Content-Type": "text/html"}, Body: "<b>x</b>"}, nil
+		case req.Path == "/visitor": // reports what access.visitor returned
+			b, _ := marshal(callHost(sdk.FnAccessVisitor, map[string]any{}))
+			res := sdk.HTTPResponse{Body: string(b)}
+			if len(req.Query["cache"]) > 0 && req.Query["cache"][0] == "public" {
+				res.Headers = map[string]string{"Cache-Control": "public, s-maxage=600"}
+			}
+			return res, nil
 		case req.Path == "/open":
 			return sdk.HTTPResponse{Body: "open"}, nil
 		case strings.HasPrefix(req.Path, "/admin/"): // a plugin that routes by hand on the path
@@ -118,6 +125,11 @@ func init() {
 			for k, v := range p.Query {
 				p.Blocks = append(p.Blocks, sdk.Block{ID: "q:" + k, Type: "content", Title: v, Content: map[string]any{"headline": "q:" + k + "=" + v, "body": "<p>q</p>"}})
 			}
+			return p, nil
+		}
+		if p.Path == "/visitor" { // reports what access.visitor returned
+			b, _ := marshal(callHost(sdk.FnAccessVisitor, map[string]any{}))
+			p.Blocks = []sdk.Block{{ID: "visitor", Type: "content", Title: string(b), Content: map[string]any{"headline": string(b), "body": "<p>v</p>"}}}
 			return p, nil
 		}
 		if p.Path == "/echo-keys" { // reports the visitor keys the host passed in

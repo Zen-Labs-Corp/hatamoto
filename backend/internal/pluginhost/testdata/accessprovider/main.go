@@ -51,6 +51,43 @@ func init() {
 		}
 		return v, nil
 	})
+	guest.OnFilter(sdk.AccessVisitor, func(v sdk.AccessVisitorValue) (sdk.AccessVisitorValue, error) {
+		mode, _ := guest.Config("visitor")
+		switch mode {
+		case "gold":
+			if v.Cookies["s"] == "ok" {
+				v.Level, v.Tiers, v.Subject, v.Email = sdk.AccessMembers, []string{"gold"}, "u-1", "a@example.com"
+			}
+		case "paid":
+			v.Level, v.Tiers = sdk.AccessPaid, []string{"gold"}
+		case "tiers-level":
+			v.Level, v.Tiers = sdk.AccessTiers, []string{"gold"}
+		case "unknown-level":
+			v.Level, v.Tiers = "vip", []string{"gold"}
+		case "bad-tiers":
+			v.Level, v.Tiers = sdk.AccessMembers, []string{"Gold", "members", "gold", "gold"}
+		case "bad-email":
+			v.Level, v.Subject, v.Email = sdk.AccessMembers, "u-1", "not an email"
+		case "echo-cookies": // members only when every cookie received is a declared one
+			if len(v.Cookies) > 0 {
+				v.Level = sdk.AccessMembers
+			}
+			for name := range v.Cookies {
+				if !slices.Contains(declared, name) {
+					v.Level = ""
+				}
+			}
+		case "error":
+			return v, errors.New("boom")
+		case "trap":
+			panic("trap")
+		case "sleep":
+			for end := time.Now().Add(2 * time.Second); time.Now().Before(end); {
+			}
+			v.Level = sdk.AccessMembers
+		}
+		return v, nil
+	})
 	guest.OnFilter(sdk.BuilderData, func(r sdk.BuilderDataRequest) (sdk.BuilderDataRequest, error) {
 		for _, q := range r.Requests {
 			if !strings.HasSuffix(q.Source, ".access_options") {
@@ -87,6 +124,23 @@ func filterAccessCheck() int32 {
 		return 0
 	}
 	return guest.Run(sdk.AccessCheck.Export())
+}
+
+// filterAccessVisitor answers two visitor modes with raw output the typed
+// handler cannot produce; every other mode goes through guest.Run.
+//
+//go:wasmexport filter_access_visitor
+func filterAccessVisitor() int32 {
+	mode, _ := guest.Config("visitor")
+	switch mode {
+	case "malformed":
+		pdk.OutputString(`{"level":5}`)
+		return 0
+	case "huge":
+		pdk.OutputString(`{"level":"` + strings.Repeat("x", 2<<20) + `"}`)
+		return 0
+	}
+	return guest.Run(sdk.AccessVisitor.Export())
 }
 
 //go:wasmexport filter_builder_data
