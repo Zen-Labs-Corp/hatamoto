@@ -114,11 +114,12 @@ type Server struct {
 	mediaRebuilder  *media.Rebuilder
 	mediaFormatsSvc *mediaFormatsService
 	// formatPolicy answers currentMediaFormats; nil means every format is on.
-	formatPolicy func(context.Context) media.Formats
-	sessionStore *session.Store
-	userTokens   *auth.UserTokens
-	siteConfig   *siteconfig.Store
-	siteDerived  atomic.Pointer[siteDerived] // buildSiteView's decodes, per site config pointer
+	formatPolicy   func(context.Context) media.Formats
+	sessionStore   *session.Store
+	userTokens     *auth.UserTokens
+	siteConfig     *siteconfig.Store
+	pluginSiteInfo *pluginhost.SiteInfoCache   // site.info outside runs; cleared on settings save
+	siteDerived    atomic.Pointer[siteDerived] // buildSiteView's decodes, per site config pointer
 	// accessSettings replaces the site-config read behind the site access gate
 	// (tests); lastAccess is the last settings read, kept for a failed read.
 	accessSettings func(context.Context) (siteaccess.Settings, error)

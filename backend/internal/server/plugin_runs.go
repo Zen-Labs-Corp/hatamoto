@@ -32,7 +32,8 @@ func (s *Server) setupPluginRuns(svc *pluginhost.Services) {
 		svc.Uploads = runUploads{s: s, cache: s.uploadCache}
 	}
 	if s.siteConfig != nil {
-		svc.Site = siteInfoSource{s}
+		s.pluginSiteInfo = pluginhost.NewSiteInfoCache(siteInfoSource{s})
+		svc.Site = s.pluginSiteInfo
 	}
 	if s.db != nil {
 		repo := entity.NewPostgresPublicRepository(s.db)
