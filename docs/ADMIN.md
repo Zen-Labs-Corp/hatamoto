@@ -4,7 +4,7 @@ The admin is server-rendered Go: `html/template` pages from `backend/web/admin`,
 [htmx](https://htmx.org) for interactivity, no Node build. The binary serves all of
 `<admin>/*` itself; the Next.js admin it replaced is deleted (v1-15).
 
-This page writes the admin address as `<admin>`. Tests and the QA harness pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address (`hatamoto admin-url`).
+This page writes the admin address as `<admin>`. Tests and the QA scripts pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address (`hatamoto admin-url`).
 
 ```
 backend/web/admin/        layouts/ partials/ pages/ css/ js/   (embedded in the binary)
@@ -194,7 +194,7 @@ There are 15 sections in three groups (paths under `<admin>/settings/`):
 | Users | `users`, `users/sign-in` | owner |
 | Access & security | `site-access`, `security/admin-address` | owner |
 | Email | `email` (SMTP settings, test, reset), `email/log` | owner |
-| Privacy & tracking | `privacy` (Cookie consent), `tracking` | owner |
+| Privacy & tracking | `privacy` (Cookie consent), `age-confirm` (Age confirmation), `tracking` | owner |
 | **Publishing** | | |
 | Entity models | `types`, `taxonomies` | owner |
 | SEO | `seo/general`, `seo/titles`, and the other SEO tabs | owner |
