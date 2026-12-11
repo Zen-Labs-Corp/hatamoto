@@ -269,8 +269,12 @@ func (w EntityWriter) ApplySuggestion(ctx context.Context, tx Tx, it Item, targe
 	if err != nil {
 		return Outcome{}, err
 	}
+	// A value the entry refuses skips this item only, never the whole publish.
+	if entity.CheckAccessAttrs(attrs) != nil {
+		return Outcome{Conflict: true, Detail: reasonInvalid}, nil
+	}
 	out, err := w.applyOp(ctx, tx, entity.TxOp{ID: id, Attributes: attrs}, id)
-	if errors.Is(err, entity.ErrValidationFailed) {
+	if errors.Is(err, entity.ErrValidationFailed) || errors.Is(err, entity.ErrInvalidDoc) || errors.Is(err, entity.ErrPageSectionsRemoved) {
 		return Outcome{Conflict: true, Detail: reasonInvalid}, nil
 	}
 	return out, err

@@ -149,6 +149,37 @@ func TestSuggestPublishInvalidSkipsOnlyThatItem(t *testing.T) {
 	}
 }
 
+// Values the entry refuses outside the schema validator (two cut markers, a
+// bad access value) skip their own item and leave the rest of the publish alone.
+func TestSuggestPublishRefusedValuesSkipOnlyThatItem(t *testing.T) {
+	f := newFixture(t)
+	cuts := f.madeBy("", "sp-cuts-"+f.tag)
+	access := f.madeBy("", "sp-acc-"+f.tag)
+	good := f.madeBy("", "sp-good-"+f.tag)
+	cs := f.begin("alpha")
+	f.stage(cs, f.suggestion(cuts, map[string]any{"content": `a<hr class="hm-cut">b<hr class="hm-cut">c`}))
+	f.stage(cs, f.suggestion(access, map[string]any{"access": "paid"}))
+	f.stage(cs, f.suggestion(good, map[string]any{"content": "fine"}))
+	if err := f.eng.SetDecisions(f.ctx, cs, []int{1, 2, 3}, DecisionApproved); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.eng.PublishReviewed(f.ctx, cs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Applied != 1 || res.Skipped != 2 {
+		t.Errorf("applied %d skipped %d, want 1 and 2", res.Applied, res.Skipped)
+	}
+	for seq, want := range map[int]string{1: ResultSkippedConflict, 2: ResultSkippedConflict, 3: ResultApplied} {
+		if r := f.itemResult(cs, seq); r != want {
+			t.Errorf("item %d result = %q, want %q", seq, r, want)
+		}
+	}
+	if a := f.attrs(good); a["content"] != "fine" {
+		t.Errorf("good attributes = %v", a)
+	}
+}
+
 func TestSuggestPublishTakenOverIsSkipped(t *testing.T) {
 	f := newFixture(t)
 	target := f.madeBy("", "sp-own-"+f.tag)
