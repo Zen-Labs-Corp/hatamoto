@@ -357,7 +357,7 @@ func TestAccessGate_UndeclaredCookieStaysAnonymous(t *testing.T) {
 }
 
 // panicGate panics on every call.
-type panicGate struct{ fakeGateAsker }
+type panicGate struct{}
 
 func (*panicGate) Gate(context.Context, map[string]string, sdk.EntityRef, sdk.AccessRequirement) (sdk.AccessGateValue, bool) {
 	panic("gate asker bug")
