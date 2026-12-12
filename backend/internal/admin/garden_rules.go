@@ -79,7 +79,7 @@ func healthFingerprint(c *healthCheck) string {
 	if volatileHealth[c.Label] {
 		return c.Level
 	}
-	return c.Level + "|" + c.Value
+	return gardenHash(c.Level, c.Value)
 }
 
 func healthKey(c *healthCheck) string { return "health:" + c.Group + "/" + c.Label }

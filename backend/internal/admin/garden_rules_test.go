@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -249,6 +250,10 @@ func TestGardenVolatileCoversNumericChecks(t *testing.T) {
 	rob := func(v string) *healthCheck { return &healthCheck{Label: "robots.txt", Value: v, Level: healthWarn} }
 	if healthFingerprint(rob("3 agents ignore it")) == healthFingerprint(rob("4 agents ignore it")) {
 		t.Error("a count must change the fingerprint")
+	}
+	// The marks table caps a fingerprint at 200 characters: a long value must still fit.
+	if fp := healthFingerprint(rob(strings.Repeat("x", 500))); len(fp) > 200 || fp == "" {
+		t.Errorf("a long value gives a fingerprint of %d characters", len(fp))
 	}
 }
 
