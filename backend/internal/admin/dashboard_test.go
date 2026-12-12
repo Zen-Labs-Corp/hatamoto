@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -18,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/analytics"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/overview"
 	"hatamoto.dev/core/internal/redirect"
 )
 
@@ -453,7 +453,10 @@ func newDashRig(t *testing.T) *dashRig {
 	return &dashRig{rig: g, redirectReads: reads, updates: fu}
 }
 
-func TestDashboardOwnerPage(t *testing.T) {
+// dashGone are the markers of the cards the Overview no longer has.
+var dashGone = []string{"hm-dash__kpis", "dash-activity", "dash-comments", "dash-pages", "dash-missing", "dash-submissions", "dash-health"}
+
+func TestGardenPageOwner(t *testing.T) {
 	t.Parallel()
 
 	g := newDashRig(t)
@@ -462,21 +465,80 @@ func TestDashboardOwnerPage(t *testing.T) {
 		t.Fatalf("status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"<h1>Overview</h1>", "Published", "Drafts", "New submissions", "AI-referred visits", "Missing pages",
-		"Pages AI crawlers fetch most", "Recent submissions", `class="hm-colophon"`,
-		`href="/admin/settings/redirects/new?log=` + fid(1).String() + `&amp;source=%2Fold-pricing"`} {
+	for _, want := range []string{`class="hm-garden"`, "Needs a decision", "When you have a minute", "tended</h1>", `data-variant="segmented"`,
+		`aria-current="page">Inbox`, `href="/admin/?view=health"`, "Stats and activity are in Analytics", `data-hm-garden-key="forms:new"`, `class="hm-colophon"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner page lacks %q", want)
 		}
 	}
-	if strings.Contains(body, "Pageviews") {
-		t.Error("the KPI row is five cards: no Pageviews")
+	for _, gone := range dashGone {
+		if strings.Contains(body, gone) {
+			t.Errorf("owner page still has %q", gone)
+		}
 	}
-	if strings.Contains(body, "dash-updates") || strings.Contains(body, "Update history, latest releases") || strings.Contains(body, "hm-updchip") {
-		t.Error("the overview has no Updates card and the top bar no update chip")
+	if n := strings.Count(body, "<h1"); n != 1 {
+		t.Errorf("%d h1 elements, want 1", n)
 	}
 	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %v", issues)
+	}
+}
+
+func TestGardenHealthTab(t *testing.T) {
+	t.Parallel()
+
+	g := newDashRig(t)
+	body := g.do("GET", "/admin?view=health", "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Site health", "checks pass</h1>", `class="hm-segbar"`, `aria-current="page">Health`, "hm-dash__rows"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("health tab lacks %q", want)
+		}
+	}
+	if strings.Contains(body, `class="hm-garden"`) || strings.Contains(body, "Needs a decision") {
+		t.Error("the health tab shows the Inbox")
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
+	editor := g.do("GET", "/admin?view=health", "editor-token", nil, nil).Body.String()
+	if strings.Contains(editor, "Site health") || strings.Contains(editor, "data-variant=\"segmented\"") || !strings.Contains(editor, "When you have a minute") {
+		t.Error("an editor has no Health tab and falls back to the Inbox")
+	}
+}
+
+// A tick of today renders as a done row with a Reopen button.
+func TestGardenPageShowsATickedItemAsDone(t *testing.T) {
+	t.Parallel()
+
+	g := newDashRig(t)
+	marks := newFakeOverviewMarks()
+	g.a.deps.Overview = marks
+	ctx, v, u := gardenAs(g.rig, "owner")
+	var fp string
+	for _, it := range gardenAll(g.a.buildGarden(ctx, v, u, "inbox")) {
+		if it.Key == "forms:new" {
+			fp = it.Fingerprint
+		}
+	}
+	if fp == "" {
+		t.Fatal("no forms:new item")
+	}
+	row := func() string {
+		body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
+		_, rest, _ := strings.Cut(body, `data-hm-garden-key="forms:new"`)
+		row, _, _ := strings.Cut(rest, "</li>")
+		return row
+	}
+	if r := row(); strings.Contains(r, "Reopen") {
+		t.Fatalf("an untouched item is drawn as done: %s", r)
+	}
+	marks.marks[g.owner.ID] = map[string]overview.Mark{"forms:new": {UserID: g.owner.ID, Key: "forms:new", Fingerprint: fp, State: overview.StateDone, At: time.Now().UTC()}}
+	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `class="hm-gardenrow hm-gardenrow--done" data-hm-garden-key="forms:new"`) || !strings.Contains(row(), "Reopen") {
+		t.Error("a ticked item is not drawn as done with a Reopen button")
+	}
+	if !strings.Contains(body, "hm-garden__plant--done") {
+		t.Error("a ticked item has no flower")
 	}
 }
 
@@ -489,12 +551,12 @@ func TestDashboardEditorSeesContentOnly(t *testing.T) {
 		t.Fatalf("status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Published", "Drafts", "New submissions", "Recent submissions"} {
+	for _, want := range []string{"When you have a minute", `data-hm-garden-key="forms:new"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("editor page lacks %q", want)
 		}
 	}
-	for _, banned := range []string{"Missing pages", "old-pricing", "AI-referred", "Pageviews", "Pages AI crawlers fetch most", "Update history", "Updates", "1.4.2"} {
+	for _, banned := range []string{"Missing pages", "missing pages", "old-pricing", "Site health", "Health ", "data-variant=\"segmented\"", "Update", "1.4.2", `data-hm-garden-snooze`} {
 		if strings.Contains(body, banned) {
 			t.Errorf("editor page contains owner data %q", banned)
 		}
@@ -514,23 +576,6 @@ func TestDashboardUnknownRoleKeepsLanding(t *testing.T) {
 	g.a.handleDashboard(w, r)
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != landingPath {
 		t.Fatalf("%d %q", w.Code, w.Header().Get("Location"))
-	}
-}
-
-func TestDashboardCardFailuresAreIndependent(t *testing.T) {
-	t.Parallel()
-
-	g := newDashRig(t)
-	g.a.deps.Growth.Agents = failingPages{&fakeAgentStats{}}
-	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	if strings.Count(body, "Couldn&#39;t load this card.") != 1 || !strings.Contains(body, "The crawler statistics could not be read.") {
-		t.Errorf("want exactly the crawler card in error")
-	}
-	if strings.Contains(body, "db down") {
-		t.Error("the cause must not reach the page")
-	}
-	if !strings.Contains(body, "Recent submissions") || !strings.Contains(body, "old-pricing") {
-		t.Error("the other cards must still render")
 	}
 }
 
@@ -576,17 +621,23 @@ func TestDashboardLateJobDoesNotRaceBuild(t *testing.T) {
 	}
 }
 
-func TestDashboardEmptyAndErrorGoldens(t *testing.T) {
+func TestGardenPageEmpty(t *testing.T) {
 	t.Parallel()
 
 	g := newRig(t, func(d *Deps) {
-		d.Growth.Forms, d.Growth.Redirects, d.Growth.Agents, d.Growth.Referrals = newFakeForms(), newFakeRedirects(), emptyPages{&fakeAgentStats{}}, emptyReferrals{}
+		d.Growth.Forms, d.Growth.Redirects = newFakeForms(), newFakeRedirects()
+		hidden := newFakeSite("Acme Site")
+		hidden.cfg.ThemeExtra = []byte(`{"launch_checklist_hidden":true}`)
+		d.Site = hidden
 	})
 	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{"No recent submissions", "No missing pages this week", "No AI crawler fetches yet"} {
+	for _, want := range []string{"Nothing to tend", `class="hm-gardenrake"`, "The garden is raked."} {
 		if !strings.Contains(body, want) {
 			t.Errorf("empty page lacks %q", want)
 		}
+	}
+	if strings.Contains(body, "Needs a decision") || strings.Contains(body, `class="hm-garden"`) {
+		t.Error("an empty Overview shows groups or the garden")
 	}
 }
 
@@ -610,6 +661,7 @@ type goldenStores struct {
 	referrals Referrals
 	updates   UpdatesService
 	audit     AuditReader
+	site      *fakeSite // nil: the rig's default
 }
 
 // dashGoldenFixture is a site with data in every card, at a pinned clock.
@@ -655,6 +707,9 @@ func (s goldenStores) rig(t *testing.T) *rig {
 		if s.audit != nil {
 			d.AuditLog = s.audit
 		}
+		if s.site != nil {
+			d.Site = s.site
+		}
 	})
 }
 
@@ -663,8 +718,11 @@ func (s goldenStores) rig(t *testing.T) *rig {
 // showing the launch checklist.
 func TestDashboardGoldens(t *testing.T) {
 	full := dashGoldenFixture(t)
+	// Nothing pending: no failing check, the launch checklist hidden.
+	hidden := newFakeSite("Acme Site")
+	hidden.cfg.ThemeExtra = []byte(`{"launch_checklist_hidden":true}`)
 	empty := goldenStores{content: &contentRig{ents: newFakeEntities(), terms: newFakeTerms(), media: newFakeMedia(), authors: full.content.authors},
-		forms: newFakeForms(), redirects: newFakeRedirects(), agents: emptyPages{&fakeAgentStats{}}, referrals: emptyReferrals{}, updates: &fakeUpdates{}}
+		forms: newFakeForms(), redirects: newFakeRedirects(), updates: &fakeUpdates{}, site: hidden}
 	failing := dashGoldenFixture(t)
 	failing.content.ents.countErr = errors.New("db down")
 	failing.forms, failing.redirects = failingForms{failing.forms.(*fakeForms)}, failingRedirects{failing.redirects.(*fakeRedirects)}
@@ -676,18 +734,19 @@ func TestDashboardGoldens(t *testing.T) {
 	launch := dashGoldenFixture(t)
 	launch.forms = newFakeForms()
 	for _, tc := range []struct {
-		name, token string
-		s           goldenStores
+		name, token, path string
+		s                 goldenStores
 	}{
-		{"owner", "owner-token", full},
-		{"editor", "editor-token", full},
-		{"empty", "owner-token", empty},
-		{"error", "owner-token", failing},
-		{"no-analytics", "owner-token", noAnalytics},
-		{"launch", "owner-token", launch},
+		{"owner", "owner-token", "/admin", full},
+		{"editor", "editor-token", "/admin", full},
+		{"empty", "owner-token", "/admin", empty},
+		{"error", "owner-token", "/admin", failing},
+		{"no-analytics", "owner-token", "/admin", noAnalytics},
+		{"launch", "owner-token", "/admin", launch},
+		{"health", "owner-token", "/admin?view=health", full},
 	} {
 		g := tc.s.rig(t)
-		rec := g.do("GET", "/admin", tc.token, nil, nil)
+		rec := g.do("GET", tc.path, tc.token, nil, nil)
 		if rec.Code != 200 {
 			t.Fatalf("%s: %d", tc.name, rec.Code)
 		}
@@ -696,47 +755,10 @@ func TestDashboardGoldens(t *testing.T) {
 		if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 			t.Errorf("%s a11y: %s", tc.name, strings.Join(issues, "; "))
 		}
-		if tc.name == "no-analytics" && (strings.Contains(body, "AI-referred") || strings.Contains(body, "Pages AI crawlers fetch most")) {
-			t.Error("analytics cards must be omitted, not errored")
-		}
-		if tc.name == "no-analytics" && strings.Contains(body, "Couldn&#39;t load") {
-			t.Error("omitted cards are not errors")
-		}
-	}
-}
-
-// KPI notes and links render inside the stat card, and a failed card shows an
-// error with a Reload link inside the KPI row.
-func TestDashboardKPINotesAreVisible(t *testing.T) {
-	t.Parallel()
-
-	g := newDashRig(t)
-	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{"Last 7 days, spam left out.", "Not redirected or ignored, last 7 days.", "Pages and posts that are live."} {
-		if !strings.Contains(body, want) {
-			t.Errorf("page lacks KPI note %q", want)
-		}
-	}
-	v := g.a.buildDash(context.Background(), []dashJob{{Name: "x", StatPos: 1, Labels: []string{"Published"}, Run: func(context.Context) (dashResult, error) { return dashResult{}, errors.New("db down") }}})
-	if len(v.Stats) != 1 || !v.Stats[0].Failed || v.Stats[0].Value != "n/a" {
-		t.Fatalf("failed KPI %+v", v.Stats)
-	}
-	failing := newRig(t, func(d *Deps) { d.Growth.Redirects = failingRedirects{newFakeRedirects()} })
-	page := failing.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	kpis, _, _ := strings.Cut(page, `<div class="hm-dash hm-dash--`)
-	if !strings.Contains(kpis, "Couldn&#39;t load.") || !strings.Contains(kpis, "Reload the page") {
-		t.Errorf("failed KPI shows no error note with a Reload link")
-	}
-}
-
-func TestDashboardContentKPILinks(t *testing.T) {
-	t.Parallel()
-
-	g := newDashRig(t)
-	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{`href="/admin/entities?status=published">View pages`, `href="/admin/entities?status=draft">Review`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("page lacks link %q", want)
+		for _, gone := range dashGone {
+			if strings.Contains(body, gone) {
+				t.Errorf("%s: the page still has %q", tc.name, gone)
+			}
 		}
 	}
 }
@@ -762,43 +784,6 @@ func TestDashboardTopPagesAreBounded(t *testing.T) {
 	res, err := g.a.dashTopPages(context.Background())
 	if err != nil || len(res.Sec.Bars.Items) != dashTopPages {
 		t.Fatalf("%d bars, want %d (%v)", len(res.Sec.Bars.Items), dashTopPages, err)
-	}
-}
-
-func TestDashboardGridLayout(t *testing.T) {
-	t.Parallel()
-
-	g := newDashRig(t)
-	owner := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	last := -1
-	for _, id := range []string{"dash-health", "dash-activity", "dash-pages", "dash-submissions", "dash-missing"} {
-		i := strings.Index(owner, `id="`+id+`"`)
-		if i < 0 || i < last {
-			t.Errorf("owner section %s is missing or out of order (at %d, previous %d)", id, i, last)
-		}
-		last = i
-	}
-	// Two columns: health and activity on the left, the other three on the right.
-	if n := strings.Count(owner, `class="hm-dash__col"`); n != 2 {
-		t.Errorf("owner page has %d columns, want 2", n)
-	}
-	editor := g.do("GET", "/admin", "editor-token", nil, nil).Body.String()
-	if n := strings.Count(editor, `class="hm-dash__col"`); n != 1 || !strings.Contains(editor, "hm-dash--one") {
-		t.Errorf("editor page has %d columns, want 1 with hm-dash--one", n)
-	}
-	for _, id := range []string{"dash-health", "dash-activity"} {
-		if strings.Contains(editor, id) {
-			t.Errorf("editor page has owner card %s", id)
-		}
-	}
-	css, err := os.ReadFile("../../web/admin/css/pages/dashboard.css")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{".hm-dash--cols", ".hm-dash--one", ".hm-dash__col", "max-width: 1099px"} {
-		if !strings.Contains(string(css), want) {
-			t.Errorf("dashboard.css lacks %q", want)
-		}
 	}
 }
 
@@ -892,26 +877,16 @@ func TestDashboardLaunchChecklist(t *testing.T) {
 
 	g, home := launchRig(t, newFakeSite("Acme Site"), false)
 	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{`id="dash-launch"`, `role="progressbar"`, "Hide checklist", `action="/admin/launch-checklist/hide"`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("owner page lacks %q", want)
-		}
+	if !strings.Contains(body, `data-hm-garden-key="launch:`) {
+		t.Error("an owner sees no launch rows")
 	}
-	for _, gone := range []string{"Make it yours", "Run it properly"} {
+	for _, gone := range []string{"Make it yours", "Run it properly", `id="dash-launch"`} {
 		if strings.Contains(body, gone) {
-			t.Errorf("the compact checklist still shows %q (group headings and done items are left out)", gone)
+			t.Errorf("the Overview still shows %q", gone)
 		}
 	}
-	launch, kpis := strings.Index(body, `id="dash-launch"`), strings.Index(body, "hm-dash__kpis")
-	if launch < kpis {
-		t.Error("the launch card is above the KPI row, want it at the top of the left column")
-	}
-	if csp := strings.Index(body, `id="dash-csp"`); csp >= 0 && csp < launch {
-		t.Error("the launch card is below the page protection card")
-	}
-
 	editor := g.do("GET", "/admin", "editor-token", nil, nil).Body.String()
-	if strings.Contains(editor, "dash-launch") {
+	if strings.Contains(editor, `data-hm-garden-key="launch:`) {
 		t.Error("an editor sees the launch checklist")
 	}
 	if n := home.reads.Load(); n != 1 {
@@ -925,12 +900,12 @@ func TestDashboardLaunchChecklistHiddenOrDone(t *testing.T) {
 	hidden := newFakeSite("Acme Site")
 	hidden.cfg.ThemeExtra = []byte(`{"launch_checklist_hidden":true}`)
 	g, _ := launchRig(t, hidden, false)
-	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, "dash-launch") {
+	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, `data-hm-garden-key="launch:`) {
 		t.Error("a hidden checklist is still shown")
 	}
 
 	g, _ = launchRig(t, newFakeSite("Acme Site"), true)
-	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, "dash-launch") {
-		t.Error("a checklist with every item done is still shown")
+	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, `data-hm-garden-key="launch:contact`) {
+		t.Error("a done launch item is still shown")
 	}
 }

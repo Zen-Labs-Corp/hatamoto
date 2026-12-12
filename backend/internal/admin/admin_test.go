@@ -73,7 +73,7 @@ func TestHomeShowsOverview(t *testing.T) {
 
 	g := newRig(t)
 	rec := g.do("GET", "/admin", "owner-token", nil, nil)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<h1>Overview</h1>") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `class="hm-dash"`) {
 		t.Fatalf("%d %s", rec.Code, rec.Header().Get("Location"))
 	}
 }

@@ -63,27 +63,21 @@ func TestCSPPromptHidden(t *testing.T) {
 	}
 }
 
-func TestCSPCardShownToOwner(t *testing.T) {
+func TestCSPItemShownToOwner(t *testing.T) {
 	t.Parallel()
 	g, _, _ := newCSPRig(t, CSPState{}, "")
 	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{`id="dash-csp"`, "Turn on stricter page protection", "Turn on protection", "How to check first", "Not now",
-		`action="/admin/security/page-protection/enforce"`, `action="/admin/security/page-protection/hide"`, cspDocsURL,
-		"Technical name: Content Security Policy (CSP)."} {
+	for _, want := range []string{`data-hm-garden-key="csp:prompt"`, "Turn on stricter page protection", cspDocsURL} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner page lacks %q", want)
 		}
 	}
-	card := body[strings.Index(body, `id="dash-csp"`):]
-	if n := strings.Count(strings.Replace(card, "Technical name: Content Security Policy (CSP).", "", 1), "CSP"); n != 0 {
-		t.Errorf("CSP appears %d times outside the help line", n)
-	}
-	if editor := g.do("GET", "/admin", "editor-token", nil, nil).Body.String(); strings.Contains(editor, "dash-csp") {
-		t.Error("an editor sees the card")
+	if editor := g.do("GET", "/admin", "editor-token", nil, nil).Body.String(); strings.Contains(editor, "csp:prompt") {
+		t.Error("an editor sees the item")
 	}
 }
 
-func TestCSPCardHidden(t *testing.T) {
+func TestCSPItemHidden(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name  string
@@ -100,8 +94,8 @@ func TestCSPCardHidden(t *testing.T) {
 		if tc.noSvc {
 			g.a.deps.CSP = nil
 		}
-		if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, "dash-csp") {
-			t.Errorf("%s: the card is still shown", tc.name)
+		if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, "csp:prompt") {
+			t.Errorf("%s: the item is still shown", tc.name)
 		}
 	}
 }

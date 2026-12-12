@@ -99,9 +99,11 @@ func TestPagesWithheldFromRolesWithoutReadAction(t *testing.T) {
 		form.FormField{ID: "m", Type: form.FieldTypeTextarea, Label: "Message", Name: "message"})
 	ff.addSub(fm, form.SubmissionStatusNew, time.Now(), map[string]any{"name": "Ada Lovelace", "email": "ada@example.com", "message": "Quartz answer text"})
 
-	secrets := []string{"Ada Lovelace", "ada@example.com", "Quartz answer text", "Grace Hopper", "Pending words nobody may read"}
+	secrets := []string{"Ada Lovelace", "ada@example.com", "Quartz answer text", "Grace Hopper", "Pending words nobody may read",
+		`data-hm-garden-key="forms:new"`, `data-hm-garden-key="comments:pending"`}
+	// The Overview shows counts, not the personal data itself.
 	paths := map[string][]string{
-		"/admin":       {"ada@example.com", "Grace Hopper", "Pending words nobody may read"},
+		"/admin":       {`data-hm-garden-key="forms:new"`, `data-hm-garden-key="comments:pending"`},
 		"/admin/forms": {"Ada Lovelace", "ada@example.com", "Quartz answer text"},
 		"/admin/forms/design/" + fm.ID.String() + "/settings": {"Ada Lovelace", "ada@example.com", "Quartz answer text"},
 	}
