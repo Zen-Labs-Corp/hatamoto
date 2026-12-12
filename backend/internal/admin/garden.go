@@ -75,6 +75,9 @@ type gardenRead struct {
 	// Settled are the key prefixes of the sources that ran to the end and saw
 	// everything: an item of theirs that is absent is really gone.
 	Settled []string
+	// Held are the keys of launch items hidden only by the health de-dupe: they
+	// still exist, so their marks must not lapse.
+	Held []string
 	// Failed are the names of the sources that failed.
 	Failed []string
 }
@@ -136,6 +139,7 @@ func (a *Admin) gardenHealth(ctx context.Context) (gardenOut, error) {
 		g, err := a.deps.Updates.Glance(ctx)
 		if err != nil {
 			a.logger().Warn("admin: overview update decision unreadable", "err", err)
+			out.Partial = true
 			break
 		}
 		decision := UpdatesState{Running: g.Running, Mode: g.Mode, Status: g.Status}.Current().Decision
@@ -223,7 +227,10 @@ func (a *Admin) gardenLaunch(ctx context.Context) (gardenOut, error) {
 			return gardenOut{}, nil
 		}
 	}
-	return gardenOut{Launch: launchItems(a.adminPath, a.readLaunchState(ctx))}, nil
+	state, failed := a.readLaunchState(ctx)
+	// A failed read leaves its row out, so the source is partial: a tick on that
+	// row must not lapse.
+	return gardenOut{Launch: launchItems(a.adminPath, state), Partial: failed > 0}, nil
 }
 
 // gardenCSP is the page protection prompt: shown to an owner under the same
@@ -238,7 +245,7 @@ func (a *Admin) gardenCSP(ctx context.Context) (gardenOut, error) {
 	cfg, err := a.deps.Site.Get(ctx)
 	if err != nil {
 		a.logger().Error("overview: site settings unreadable for the page protection item", "err", err)
-		return gardenOut{}, nil
+		return gardenOut{Partial: true}, nil
 	}
 	if cspPromptHidden(cfg, analyticsNow()) {
 		return gardenOut{}, nil
@@ -300,6 +307,9 @@ func (a *Admin) gardenItems(ctx context.Context, v viewer, only string) gardenRe
 			hrefs[it.Href] = true
 		}
 	}
+	for _, it := range launchGardenItems(launch, nil) {
+		read.Held = append(read.Held, it.Key)
+	}
 	read.Items = append(read.Items, launchGardenItems(launch, hrefs)...)
 	return read
 }
@@ -321,6 +331,9 @@ func (a *Admin) lapseMarks(ctx context.Context, read gardenRead, marks map[strin
 	present := make(map[string]bool, len(read.Items))
 	for _, it := range read.Items {
 		present[it.Key] = true
+	}
+	for _, k := range read.Held {
+		present[k] = true
 	}
 	var gone []string
 	for k := range marks {

@@ -194,7 +194,7 @@ func TestReadLaunchStateOneFailingReadIsLeftOut(t *testing.T) {
 		d.Growth.Forms = launchFailingForms{}
 		d.Backups = &fakeBackups{state: BackupsState{Rows: []BackupInfo{{State: BackupOK}}}}
 	})
-	s := g.a.readLaunchState(context.Background())
+	s, _ := g.a.readLaunchState(context.Background())
 	if s.FormsKnown {
 		t.Error("a failed forms read must leave forms unknown")
 	}

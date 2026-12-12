@@ -253,12 +253,15 @@ func TestGardenFailedSourceKeepsItsMarks(t *testing.T) {
 	marks := newFakeOverviewMarks()
 	g.a.deps.Overview = marks
 	marks.marks[g.owner.ID] = map[string]overview.Mark{
-		"forms:new": {Key: "forms:new", Fingerprint: "x", State: overview.StateDone, At: time.Now()},
+		"forms:new":           {Key: "forms:new", Fingerprint: "x", State: overview.StateDone, At: time.Now()},
+		"launch:contact-form": {Key: "launch:contact-form", Fingerprint: "todo", State: overview.StateDone, At: time.Now()},
 	}
 	ctx, v, u := gardenAs(g, "owner")
 	g.a.buildGarden(ctx, v, u, "inbox")
-	if _, ok := marks.marks[g.owner.ID]["forms:new"]; !ok {
-		t.Error("a failed source deleted its marks")
+	for _, k := range []string{"forms:new", "launch:contact-form"} {
+		if _, ok := marks.marks[g.owner.ID][k]; !ok {
+			t.Errorf("a failed read deleted the mark %s", k)
+		}
 	}
 	marks.deleteErr = errors.New("db down")
 	g.a.buildGarden(ctx, v, u, "inbox") // must not panic or fail
@@ -394,5 +397,27 @@ func TestGardenSnoozeButtonNamesItsItem(t *testing.T) {
 	}
 	if strings.Contains(body, "hm-dash__rows hm-dash__rows") {
 		t.Error("duplicate class")
+	}
+}
+
+// A launch row hidden only because a health item links to the same page still
+// exists, so its tick stays.
+func TestGardenHiddenLaunchRowKeepsItsMark(t *testing.T) {
+	t.Parallel()
+
+	g, _ := launchRig(t, newFakeSite("Acme Site"), true)
+	g.a.deps.Backups = &fakeBackups{state: BackupsState{FreeBytes: 100 << 20}} // low disk, no backup
+	marks := newFakeOverviewMarks()
+	g.a.deps.Overview = marks
+	marks.marks[g.owner.ID] = map[string]overview.Mark{
+		"launch:backups": {Key: "launch:backups", Fingerprint: "warn", State: overview.StateDone, At: time.Now()},
+	}
+	ctx, v, u := gardenAs(g, "owner")
+	view := g.a.buildGarden(ctx, v, u, "inbox")
+	if slices.Contains(gardenKeys(gardenAll(view)), "launch:backups") {
+		t.Fatal("the launch row should be hidden by the health item")
+	}
+	if _, ok := marks.marks[g.owner.ID]["launch:backups"]; !ok {
+		t.Error("the de-duplicated launch row lost its tick")
 	}
 }

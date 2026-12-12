@@ -367,7 +367,7 @@ func (a *Admin) launchBackupsRead(ctx context.Context) (func(*launchState), erro
 
 // readLaunchState runs one small read per source in parallel. A source that
 // is not wired or fails is left unknown (a failure is logged), never an error.
-func (a *Admin) readLaunchState(ctx context.Context) launchState {
+func (a *Admin) readLaunchState(ctx context.Context) (launchState, int) {
 	// Bound the reads under the page's deadline, like the Site health card, so a
 	// slow source is left out and the card still renders.
 	ctx, cancel := context.WithTimeout(ctx, healthTimeout)
@@ -384,13 +384,15 @@ func (a *Admin) readLaunchState(ctx context.Context) launchState {
 	}
 	errs := a.runDash(ctx, fns)
 	var s launchState
+	failed := 0
 	for i, r := range reads {
 		// applies[i] is only safe to read when the read finished without error.
 		if errs[i] != nil {
 			a.logger().Warn("admin: launch checklist read failed", "item", r.name, "err", errs[i])
+			failed++
 			continue
 		}
 		applies[i](&s)
 	}
-	return s
+	return s, failed
 }
