@@ -8,17 +8,18 @@
 <ul class="hm-dash__rows hm-dash__rows" role="list">{{range .Items}}<li class="hm-dash__row"><span class="hm-dash__state">{{template "hm/badge" (dict "Kind" .Badge.Kind "Label" (or (and (eq .Badge.Kind "success") "OK") (or (and (eq .Badge.Kind "warning") "Check") "Problem")))}}</span><span class="hm-dash__label">{{.Label}}</span>{{if .Href}}<a class="hm-dash__value" href="{{.Href}}">{{.Badge.Label}}</a>{{else}}<span class="hm-dash__value hm-muted">{{.Badge.Label}}</span>{{end}}</li>{{end}}</ul>
 {{end}}{{end}}{{end}}
 {{else}}<p class="hm-muted">{{.Greeting}}</p>
-{{if .Total}}{{template "hm/garden" .}}
-<h1>{{if eq .Tended .Total}}Everything is tended{{else}}{{.Tended}} of {{.Total}} tended{{end}}</h1>
+{{if .Failed}}{{template "hm/callout" (dict "Kind" "warning" "Title" "Some items could not be loaded." "Body" "Reload to try again.")}}
+{{end}}{{if .Total}}{{template "hm/garden" .}}
+<h1>{{if and (eq .Tended .Total) (not .Failed)}}Everything is tended{{else}}{{.Tended}} of {{.Total}} tended{{end}}</h1>
 <p class="hm-muted">Each bud is something to look at. Tick it off, or fix the check, and it flowers.</p>
 {{template "hm/segbar" (dict "Segs" .Segs)}}
 {{with .Decide}}<h2 class="hm-dash__group">Needs a decision</h2>
 <ul class="hm-dash__items" role="list">{{range .}}{{template "hm/gardenrow" (dict "Item" . "CSRF" $g.CSRF)}}{{end}}</ul>
 {{end}}{{with .Minute}}<h2 class="hm-dash__group">When you have a minute</h2>
 <ul class="hm-dash__items" role="list">{{range .}}{{template "hm/gardenrow" (dict "Item" . "CSRF" $g.CSRF)}}{{end}}</ul>
-{{end}}{{else}}{{template "hm/gardenrake"}}
+{{end}}{{else}}{{if .Failed}}<h1>Nothing could be shown</h1>{{else}}{{template "hm/gardenrake"}}
 <h1>Nothing to tend</h1>
-<p class="hm-muted">{{.EmptyBody}}</p>
+<p class="hm-muted">{{.EmptyBody}}</p>{{end}}
 {{end}}{{end}}
 <p class="hm-dash__foot">{{with .Health}}{{if not .Failed}}<a href="{{$g.HealthHref}}">Health {{.OK}} of {{.Total}}</a>{{end}}{{end}}{{with .AnalyticsHref}}<a href="{{.}}">Stats and activity are in Analytics {{icon "chevron-right"}}</a>{{end}}</p>
 </div>

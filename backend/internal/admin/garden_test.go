@@ -309,3 +309,31 @@ func TestGardenHealthTabWhenTheChecksCannotRun(t *testing.T) {
 		t.Error("the failed health tab still claims a result")
 	}
 }
+
+// A source that failed is said so on the page, and the page does not claim
+// that nothing is pending.
+func TestGardenSaysWhenASourceFailed(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t, func(d *Deps) { d.Growth.Forms = formsListDown{newFakeForms()} })
+	ctx, v, u := gardenAs(g, "editor")
+	view := g.a.buildGarden(ctx, v, u, "inbox")
+	if !slices.Equal(view.Failed, []string{"submissions"}) || view.EmptyBody != "" {
+		t.Errorf("failed %v, empty body %q", view.Failed, view.EmptyBody)
+	}
+	body := g.do("GET", "/admin", "editor-token", nil, nil).Body.String()
+	for _, want := range []string{"Some items could not be loaded.", "Reload to try again."} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	for _, bad := range []string{"Nothing to tend", "Everything is tended", "checks pass"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("page still claims %q although a source failed", bad)
+		}
+	}
+	healthy := newRig(t, func(d *Deps) { d.Growth.Forms = newFakeForms() })
+	if body := healthy.do("GET", "/admin", "editor-token", nil, nil).Body.String(); strings.Contains(body, "could not be loaded") {
+		t.Error("the callout shows although every source ran")
+	}
+}

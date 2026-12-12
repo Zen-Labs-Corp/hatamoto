@@ -50,6 +50,7 @@ type gardenView struct {
 	Plants                               []gardenPlant
 	Segs                                 []gardenSeg
 	Health                               *gardenHealth // nil for non-owners and when no check is wired
+	Failed                               []string      // names of the sources that could not be read
 	EmptyBody                            string
 	InboxHref, HealthHref, AnalyticsHref string
 	CSRF                                 string
@@ -74,6 +75,8 @@ type gardenRead struct {
 	// Settled are the key prefixes of the sources that ran to the end and saw
 	// everything: an item of theirs that is absent is really gone.
 	Settled []string
+	// Failed are the names of the sources that failed.
+	Failed []string
 }
 
 // gardenSource is one independent reader of facts. Prefix is the key prefix
@@ -279,6 +282,7 @@ func (a *Admin) gardenItems(ctx context.Context, v viewer, only string) gardenRe
 		// a timed-out one may still be writing it.
 		if errs[i] != nil {
 			a.logger().Error("admin: overview source failed", "source", s.Name, "err", errs[i])
+			read.Failed = append(read.Failed, s.Name)
 			continue
 		}
 		read.Items = append(read.Items, res[i].Items...)
@@ -387,7 +391,7 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	items := applyMarks(read.Items, marks, now, loc)
 	sortGarden(items)
 
-	g := &gardenView{View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx)}
+	g := &gardenView{Failed: read.Failed, View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx)}
 	if u != nil {
 		g.Greeting = gardenGreeting(now, loc, u.Name)
 	} else {
@@ -455,6 +459,9 @@ func (a *Admin) gardenHealthView(checks []*healthCheck) *gardenHealth {
 }
 
 func (a *Admin) gardenEmptyBody(ctx context.Context, g *gardenView, loc *time.Location) string {
+	if len(g.Failed) > 0 {
+		return "" // a read that failed cannot say that nothing is pending
+	}
 	if g.Health == nil || g.Health.Failed {
 		return "The garden is raked. New items will sprout here."
 	}
