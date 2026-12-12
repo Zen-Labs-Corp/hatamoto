@@ -422,28 +422,3 @@ func healthGroupsOf(done []*healthCheck) (groups []healthGroup, ok int) {
 	}
 	return groups, ok
 }
-
-// dashHealth is the Site health card. Every check stands alone: one that
-// fails or has no data is left out (a failure is logged), and with none left
-// there is no card.
-func (a *Admin) dashHealth(ctx context.Context) (dashResult, error) {
-	done := a.runHealthChecks(ctx)
-	if len(done) == 0 {
-		return dashResult{}, nil
-	}
-	sec := &dashSection{ID: "dash-health", Title: "Site health", State: dashOK}
-	var ok int
-	sec.Health, ok = healthGroupsOf(done)
-	sec.Description = fmt.Sprintf("%d of %d passing", ok, len(done))
-	return dashResult{Sec: sec}, nil
-}
-
-// healthJob is the Site health card, owner only; nil when no store it reads
-// is wired.
-func (a *Admin) healthJob() *dashJob {
-	if len(a.healthChecks()) == 0 {
-		return nil
-	}
-	return &dashJob{Name: "site health", SecPos: 1, Run: a.dashHealth,
-		Fallback: dashSection{ID: "dash-health", Title: "Site health", ErrMsg: "The site health could not be checked."}}
-}

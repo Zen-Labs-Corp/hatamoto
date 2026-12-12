@@ -47,179 +47,6 @@ func TestDashboardRunnerIsolatesFailures(t *testing.T) {
 	}
 }
 
-func TestDashboardContentStats(t *testing.T) {
-	t.Parallel()
-
-	c := newContentRig(t)
-	block := c.ents.addSchema(9, "Block", entity.BlockSchemaSlug, `{"type":"object"}`, `{}`, true)
-	c.ents.addEntity(90, block, "Hidden block", "hidden-block", entity.StatusPublished, `{}`, t0)
-	st, err := c.a.dashContent(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(st) != 2 || st[0].Label != "Published" || st[0].Value != "2" || st[1].Label != "Drafts" || st[1].Value != "1" {
-		t.Fatalf("stats %+v (blocks and archived are not counted)", st)
-	}
-}
-
-func TestDashboardContentFailureShowsNA(t *testing.T) {
-	t.Parallel()
-
-	c := newContentRig(t)
-	c.ents.countErr = errors.New("db down")
-	v := c.a.buildDash(context.Background(), []dashJob{*c.a.contentJob()})
-	if len(v.Stats) != 2 || v.Stats[0].Value != "n/a" || v.Stats[1].Value != "n/a" || v.Stats[0].Label != "Published" {
-		t.Fatalf("stats %+v", v.Stats)
-	}
-	if len(v.Sections) != 0 {
-		t.Fatalf("a KPI-only job adds no card: %+v", v.Sections)
-	}
-}
-
-func TestDashboardNoEntityStoreSkipsContent(t *testing.T) {
-	t.Parallel()
-
-	g := newRig(t)
-	if g.a.contentJob() != nil {
-		t.Fatal("content job without an entity store")
-	}
-}
-
-func TestDashboardSubmissions(t *testing.T) {
-	t.Parallel()
-
-	g, ff, _ := newFormRig(t)
-	contact := ff.addForm("Contact", contactFields...)
-	quote := ff.addForm("Quote", contactFields...)
-	now := time.Now()
-	ff.addSub(contact, form.SubmissionStatusNew, now.Add(-1*time.Hour), map[string]any{"name": "Ada"})
-	ff.addSub(quote, form.SubmissionStatusNew, now.Add(-2*time.Hour), map[string]any{"name": "Lee"})
-	ff.addSub(contact, form.SubmissionStatusSpam, now.Add(-30*time.Minute), map[string]any{"name": "Spammer"})
-	ff.addSub(contact, form.SubmissionStatusNew, now.Add(-30*24*time.Hour), map[string]any{"name": "Old"})
-	for i := 0; i < 6; i++ {
-		ff.addSub(quote, form.SubmissionStatusNew, now.Add(-time.Duration(3+i)*time.Hour), map[string]any{"name": "Bulk"})
-	}
-	res, err := g.a.dashSubmissions(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.Stats[0].Label != "New submissions" || res.Stats[0].Value != "8" {
-		t.Errorf("stat %+v: spam and submissions older than 14 days are not counted", res.Stats[0])
-	}
-	if res.Sec.State != dashOK || len(res.Sec.Rows) != dashRecent {
-		t.Fatalf("rows %d state %s, want %d", len(res.Sec.Rows), res.Sec.State, dashRecent)
-	}
-	if r := res.Sec.Rows[0]; r.Title != "Contact" || !strings.Contains(r.Summary, "Ada") || !strings.HasPrefix(r.Href, "/admin/forms/submissions/") {
-		t.Errorf("newest row %+v", r)
-	}
-	for _, r := range res.Sec.Rows {
-		if strings.Contains(r.Summary, "Spammer") {
-			t.Errorf("spam listed: %+v", r)
-		}
-	}
-}
-
-// The two comparing cards say what they compare: last 7 days against the 7
-// before them, from one 14-day read, drawn as two periods.
-func TestDashboardSubmissionsCompareTheTwoWeeks(t *testing.T) {
-	t.Parallel()
-
-	g, ff, _ := newFormRig(t)
-	contact := ff.addForm("Contact", contactFields...)
-	now := time.Now()
-	for i := 0; i < 9; i++ {
-		ff.addSub(contact, form.SubmissionStatusNew, now.Add(-48*time.Hour), map[string]any{"name": "Recent"})
-	}
-	for i := 0; i < 6; i++ {
-		ff.addSub(contact, form.SubmissionStatusNew, now.Add(-10*24*time.Hour), map[string]any{"name": "Earlier"})
-	}
-	res, err := g.a.dashSubmissions(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := res.Stats[0]
-	if st.Value != "9" || st.Change == nil || st.Change.Text != "+3 (+50.0%)" || st.Change.Caption != "vs previous 7 days (6)" {
-		t.Errorf("stat %+v change %+v", st, st.Change)
-	}
-	if st.Spark == nil || st.Spark.PrevLine == "" || st.Spark.Divider == "" {
-		t.Errorf("spark %+v is not split", st.Spark)
-	}
-}
-
-func TestDashChange(t *testing.T) {
-	t.Parallel()
-
-	if c := dashChange(112, 93); c == nil || c.Text != "+19 (+20.4%)" || c.Caption != "vs previous 7 days (93)" {
-		t.Errorf("referrals change %+v", c)
-	}
-	if c := dashChange(3, 0); c == nil || c.Text != "+3" || c.Caption != "vs previous 7 days (0)" {
-		t.Errorf("from nothing %+v", c)
-	}
-	if dashChange(0, 0) != nil {
-		t.Error("nothing to compare")
-	}
-}
-
-// A spam burst fills the scan: the count is a lower bound and the list never
-// claims there is nothing.
-func TestDashboardSubmissionsSpamFillsScan(t *testing.T) {
-	t.Parallel()
-
-	g, ff, _ := newFormRig(t)
-	contact := ff.addForm("Contact", contactFields...)
-	now := time.Now()
-	for i := 0; i < dashSubScan+50; i++ {
-		ff.addSub(contact, form.SubmissionStatusSpam, now.Add(-time.Duration(i)*time.Second), map[string]any{"name": "Bot"})
-	}
-	ff.addSub(contact, form.SubmissionStatusNew, now.Add(-3*24*time.Hour), map[string]any{"name": "Real"})
-	res, err := g.a.dashSubmissions(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.Stats[0].Value != "0+" || !strings.Contains(res.Stats[0].Note, "At least") || res.Stats[0].Change != nil {
-		t.Errorf("stat %+v: a cut-off scan must read as a lower bound", res.Stats[0])
-	}
-	if res.Sec.State != dashEmpty || !strings.Contains(res.Sec.Empty.Title, "Too many") {
-		t.Errorf("empty %+v: must not claim there are no submissions", res.Sec)
-	}
-}
-
-func TestDashboardSubmissionsCapsForms(t *testing.T) {
-	t.Parallel()
-
-	g, ff, _ := newFormRig(t)
-	for i := 0; i < dashFormCap+5; i++ {
-		ff.addForm(fmt.Sprintf("Form %d", i), contactFields...)
-	}
-	if _, err := g.a.dashSubmissions(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if ff.listCalls != dashFormCap {
-		t.Errorf("scanned %d forms, want %d", ff.listCalls, dashFormCap)
-	}
-	res, _ := g.a.dashSubmissions(context.Background())
-	if !strings.HasSuffix(res.Stats[0].Value, "+") {
-		t.Errorf("value %q: forms past the cap are left out, so it is a lower bound", res.Stats[0].Value)
-	}
-}
-
-func TestDashboardSubmissionsEmptyAndError(t *testing.T) {
-	t.Parallel()
-
-	g, ff, _ := newFormRig(t)
-	ff.addForm("Contact", contactFields...)
-	res, err := g.a.dashSubmissions(context.Background())
-	if err != nil || res.Sec.State != dashEmpty || res.Sec.Empty.Title == "" || res.Stats[0].Value != "0" {
-		t.Fatalf("empty: %+v %v", res, err)
-	}
-	failing := &failingForms{fakeForms: ff}
-	g.a.deps.Growth.Forms = failing
-	v := g.a.buildDash(context.Background(), []dashJob{*g.a.submissionsJob()})
-	if len(v.Sections) != 1 || v.Sections[0].State != dashError || v.Sections[0].ErrMsg == "" || v.Stats[0].Value != "n/a" {
-		t.Fatalf("error card: %+v %+v", v.Sections, v.Stats)
-	}
-}
-
 // failingForms fails every submission read.
 type failingForms struct{ *fakeForms }
 
@@ -227,178 +54,11 @@ func (failingForms) ListSubmissions(context.Context, uuid.UUID, *form.ListSubmis
 	return nil, 0, errors.New("db down")
 }
 
-func TestDashboardMissingPages(t *testing.T) {
-	t.Parallel()
-
-	fr := newFakeRedirects()
-	now := time.Now()
-	add := func(path string, hits int, seen time.Time, mutate func(*redirect.NotFoundEntry)) *redirect.NotFoundEntry {
-		e := &redirect.NotFoundEntry{ID: uuid.New(), Path: path, HitCount: hits, LastSeenAt: seen}
-		if mutate != nil {
-			mutate(e)
-		}
-		fr.log[e.ID] = e
-		return e
-	}
-	open := add("/old-pricing", 31, now.Add(-time.Hour), nil)
-	add("/stale", 99, now.Add(-30*24*time.Hour), nil)
-	add("/ignored", 40, now, func(e *redirect.NotFoundEntry) { e.Ignored = true })
-	add("/handled", 40, now, func(e *redirect.NotFoundEntry) { e.RedirectID = ptr(uuid.New()) })
-	g := newRig(t, func(d *Deps) { d.Growth.Redirects = fr })
-	res, err := g.a.dashMissing(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.Stats[0].Label != "Missing pages" || res.Stats[0].Value != "1" {
-		t.Errorf("stat %+v: stale, ignored and redirected rows are not counted", res.Stats[0])
-	}
-	items := res.Sec.Bars.Items
-	if res.Sec.State != dashOK || len(items) != 1 || items[0].Label != "/old-pricing" {
-		t.Fatalf("items %+v", items)
-	}
-	if h := items[0].Href; !strings.Contains(h, "source=%2Fold-pricing") || !strings.Contains(h, "log="+open.ID.String()) || !strings.HasPrefix(h, "/admin/settings/redirects/new?") {
-		t.Errorf("href %q", h)
-	}
-	if items[0].Value != "31 hits" {
-		t.Errorf("value %q", items[0].Value)
-	}
-}
-
-// An established site: more than a page of old, resolved, high-hit entries must
-// not hide a 404 that started this week.
-func TestDashboardMissingPagesEstablishedLog(t *testing.T) {
-	t.Parallel()
-
-	fr := newFakeRedirects()
-	now := analyticsNow()
-	for i := range 60 {
-		e := &redirect.NotFoundEntry{ID: uuid.New(), Path: fmt.Sprintf("/old-%d", i), HitCount: 500 + i, LastSeenAt: now.Add(-time.Hour)}
-		if i%2 == 0 {
-			e.Ignored = true
-		} else {
-			e.RedirectID = ptr(uuid.New())
-		}
-		fr.log[e.ID] = e
-	}
-	fresh := &redirect.NotFoundEntry{ID: uuid.New(), Path: "/pricing-2026", HitCount: 3, LastSeenAt: now.Add(-time.Hour)}
-	fr.log[fresh.ID] = fresh
-	g := newRig(t, func(d *Deps) { d.Growth.Redirects = fr })
-	res, err := g.a.dashMissing(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.Sec.State != dashOK || len(res.Sec.Bars.Items) != 1 || res.Sec.Bars.Items[0].Label != "/pricing-2026" || res.Stats[0].Value != "1" {
-		t.Fatalf("new 404 hidden: %+v %+v", res.Sec.Bars.Items, res.Stats)
-	}
-}
-
-// More open entries than the bound show as "50+", never an exact-looking count.
-func TestDashboardMissingPagesCapped(t *testing.T) {
-	t.Parallel()
-
-	fr := newFakeRedirects()
-	for i := range dash404Page + 5 {
-		e := &redirect.NotFoundEntry{ID: uuid.New(), Path: fmt.Sprintf("/m-%d", i), HitCount: i + 1, LastSeenAt: analyticsNow()}
-		fr.log[e.ID] = e
-	}
-	g := newRig(t, func(d *Deps) { d.Growth.Redirects = fr })
-	res, err := g.a.dashMissing(context.Background())
-	if err != nil || res.Stats[0].Value != "50+" || len(res.Sec.Bars.Items) != notFoundTop || res.Sec.Bars.Items[0].Label != fmt.Sprintf("/m-%d", dash404Page+4) {
-		t.Fatalf("%+v %+v %v", res.Stats, res.Sec.Bars.Items, err)
-	}
-}
-
-func TestDashboardMissingPagesEmptyAndError(t *testing.T) {
-	t.Parallel()
-
-	fr := newFakeRedirects()
-	g := newRig(t, func(d *Deps) { d.Growth.Redirects = fr })
-	res, err := g.a.dashMissing(context.Background())
-	if err != nil || res.Sec.State != dashEmpty || res.Stats[0].Value != "0" {
-		t.Fatalf("empty: %+v %v", res, err)
-	}
-	g.a.deps.Growth.Redirects = failingRedirects{fr}
-	v := g.a.buildDash(context.Background(), []dashJob{*g.a.missingJob()})
-	if len(v.Sections) != 1 || v.Sections[0].State != dashError || v.Stats[0].Value != "n/a" {
-		t.Fatalf("error card: %+v %+v", v.Sections, v.Stats)
-	}
-}
-
 // failingRedirects fails the 404 log read.
 type failingRedirects struct{ *fakeRedirects }
 
 func (failingRedirects) ListRecent404Entries(context.Context, time.Time, int) ([]*redirect.NotFoundEntry, error) {
 	return nil, errors.New("db down")
-}
-
-func TestDashboardReferrals(t *testing.T) {
-	t.Parallel()
-
-	g, _ := newAnalyticsRig(t)
-	res, err := g.a.dashReferrals(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Stats) != 1 || res.Stats[0].Label != "AI-referred visits" || res.Stats[0].Value != "12" {
-		t.Fatalf("stats %+v", res.Stats)
-	}
-	if res.Stats[0].Change == nil || res.Stats[0].Spark == nil {
-		t.Errorf("AI-referred visits lacks its change or spark: %+v", res.Stats[0])
-	} else if c := res.Stats[0].Change; !strings.HasPrefix(c.Caption, "vs previous 7 days (") || res.Stats[0].Spark.Divider == "" {
-		t.Errorf("AI-referred visits caption %q or spark not split", c.Caption)
-	}
-	if res.Sec != nil {
-		t.Errorf("referrals add no card")
-	}
-}
-
-func TestDashboardTopPages(t *testing.T) {
-	t.Parallel()
-
-	g, _ := newAnalyticsRig(t)
-	res, err := g.a.dashTopPages(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.Sec.State != dashOK || len(res.Sec.Bars.Items) != 1 || res.Sec.Bars.Items[0].Label != "/about" || res.Sec.Bars.Items[0].Value != "40" {
-		t.Fatalf("section %+v", res.Sec)
-	}
-}
-
-func TestDashboardTopPagesEmptyAndError(t *testing.T) {
-	t.Parallel()
-
-	g := newRig(t, func(d *Deps) { d.Growth.Agents = emptyPages{&fakeAgentStats{}} })
-	res, err := g.a.dashTopPages(context.Background())
-	if err != nil || res.Sec.State != dashEmpty || res.Sec.Empty.Title == "" {
-		t.Fatalf("empty: %+v %v", res, err)
-	}
-	g.a.deps.Growth.Agents = emptyPages{&fakeAgentStats{}}
-	g.a.deps.Growth.Referrals = failingReferrals{}
-	v := g.a.buildDash(context.Background(), []dashJob{*g.a.referralsJob()})
-	if len(v.Stats) != 1 || v.Stats[0].Value != "n/a" {
-		t.Fatalf("error stats %+v", v.Stats)
-	}
-	g.a.deps.Growth.Agents = failingPages{&fakeAgentStats{}}
-	v = g.a.buildDash(context.Background(), []dashJob{*g.a.topPagesJob()})
-	if len(v.Sections) != 1 || v.Sections[0].State != dashError || v.Sections[0].ErrMsg == "" {
-		t.Fatalf("error card %+v", v.Sections)
-	}
-}
-
-func TestDashboardAnalyticsOmittedWhenNotWired(t *testing.T) {
-	t.Parallel()
-
-	g := newRig(t)
-	if g.a.referralsJob() != nil || g.a.topPagesJob() != nil {
-		t.Fatal("analytics jobs without Referrals or Agents")
-	}
-}
-
-type emptyPages struct{ *fakeAgentStats }
-
-func (emptyPages) TopPages(context.Context, agents.Range, agents.Page) ([]agents.PageRow, int, error) {
-	return nil, 0, nil
 }
 
 type failingPages struct{ *fakeAgentStats }
@@ -579,48 +239,6 @@ func TestDashboardUnknownRoleKeepsLanding(t *testing.T) {
 	}
 }
 
-func TestDashboardPanickingAndSlowCardsDoNotBreakTheRest(t *testing.T) {
-	t.Parallel()
-
-	g := newDashRig(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
-	defer cancel()
-	jobs := g.a.dashJobs(roleViewer("owner"))
-	jobs = append(jobs,
-		dashJob{Name: "panics", SecPos: 9, Fallback: dashSection{ID: "p", Title: "Panics", ErrMsg: "It panicked."}, Run: func(context.Context) (dashResult, error) { panic("boom") }},
-		dashJob{Name: "slow", SecPos: 10, Fallback: dashSection{ID: "s", Title: "Slow", ErrMsg: "It was slow."}, Run: func(ctx context.Context) (dashResult, error) { <-ctx.Done(); return dashResult{}, ctx.Err() }})
-	v := g.a.buildDash(ctx, jobs)
-	states := map[string]string{}
-	for _, s := range v.Sections {
-		states[s.ID] = s.State
-	}
-	if states["p"] != dashError || states["s"] != dashError || states["dash-submissions"] != dashOK || states["dash-missing"] != dashOK {
-		t.Errorf("states %v", states)
-	}
-}
-
-// A job that returns after the deadline must not race the page build (run with -race).
-func TestDashboardLateJobDoesNotRaceBuild(t *testing.T) {
-	t.Parallel()
-
-	g := newRig(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	defer cancel()
-	finished := make(chan struct{})
-	job := dashJob{Name: "late", SecPos: 1, Fallback: dashSection{ID: "late", Title: "Late", ErrMsg: "Too slow."},
-		Run: func(ctx context.Context) (dashResult, error) {
-			<-ctx.Done()
-			time.Sleep(50 * time.Millisecond) // still running when the page is built
-			defer close(finished)
-			return dashResult{Sec: &dashSection{ID: "late", State: dashOK}}, nil
-		}}
-	v := g.a.buildDash(ctx, []dashJob{job})
-	<-finished
-	if len(v.Sections) != 1 || v.Sections[0].State != dashError {
-		t.Fatalf("a late job must show its error card: %+v", v.Sections)
-	}
-}
-
 func TestGardenPageEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -639,15 +257,6 @@ func TestGardenPageEmpty(t *testing.T) {
 	if strings.Contains(body, "Needs a decision") || strings.Contains(body, `class="hm-garden"`) {
 		t.Error("an empty Overview shows groups or the garden")
 	}
-}
-
-type emptyReferrals struct{}
-
-func (emptyReferrals) AIReferrals(context.Context, time.Time, time.Time) ([]analytics.ReferralDay, error) {
-	return nil, nil
-}
-func (emptyReferrals) Pageviews(context.Context, time.Time, time.Time) ([]analytics.DayCount, error) {
-	return nil, nil
 }
 
 // The Overview's a11y check is TestDashboardOwnerPage.
@@ -763,48 +372,18 @@ func TestDashboardGoldens(t *testing.T) {
 	}
 }
 
-// manyPages has 30 pages and honours Page.Limit like the store, so a dropped bound shows.
-type manyPages struct{ *fakeAgentStats }
-
-func (manyPages) TopPages(_ context.Context, _ agents.Range, p agents.Page) ([]agents.PageRow, int, error) {
-	var rows []agents.PageRow
-	for i := range 30 {
-		rows = append(rows, agents.PageRow{Path: fmt.Sprintf("/p-%d", i), Hits: int64(100 - i)})
-	}
-	if p.Limit > 0 {
-		rows = rows[:min(p.Limit, len(rows))]
-	}
-	return rows, 30, nil
-}
-
-func TestDashboardTopPagesAreBounded(t *testing.T) {
-	t.Parallel()
-
-	g := newRig(t, func(d *Deps) { d.Growth.Agents = manyPages{&fakeAgentStats{}} })
-	res, err := g.a.dashTopPages(context.Background())
-	if err != nil || len(res.Sec.Bars.Items) != dashTopPages {
-		t.Fatalf("%d bars, want %d (%v)", len(res.Sec.Bars.Items), dashTopPages, err)
-	}
-}
-
 // The shared scan runs under the page build's context, not under the deadline
-// of whichever job (the 3.5s health card) asks first.
+// of whichever source (the 3.5s health checks) asks first.
 func TestDashboardSharedScanIgnoresTheFirstCallersDeadline(t *testing.T) {
 	t.Parallel()
 
 	g, ff, _ := newFormRig(t)
 	ff.addForm("Contact", contactFields...)
 	g.a.deps.Growth.Forms = ctxForms{ff}
-	var scanErr error
-	job := dashJob{Name: "x", StatPos: 1, Labels: []string{"Published"}, Run: func(ctx context.Context) (dashResult, error) {
-		short, cancel := context.WithCancel(ctx)
-		cancel()
-		_, scanErr = g.a.scanSubmissions(short)
-		return dashResult{}, nil
-	}}
-	g.a.buildDash(context.Background(), []dashJob{job})
-	if scanErr != nil {
-		t.Fatalf("scan under a cancelled caller context: %v", scanErr)
+	short, cancel := context.WithCancel(withDashMemos(context.Background()))
+	cancel()
+	if _, err := g.a.scanSubmissions(short); err != nil {
+		t.Fatalf("scan under a cancelled caller context: %v", err)
 	}
 }
 
@@ -816,32 +395,6 @@ func (c ctxForms) ListForms(ctx context.Context, q string) ([]*form.Form, error)
 		return nil, err
 	}
 	return c.fakeForms.ListForms(ctx, q)
-}
-
-// A cut-off scan draws the plain spark: the split one would set a truncated
-// earlier week against this one, the comparison the card refuses to state.
-func TestDashboardPartialScanUsesThePlainSpark(t *testing.T) {
-	t.Parallel()
-
-	g, ff, _ := newFormRig(t)
-	contact := ff.addForm("Contact", contactFields...)
-	now := time.Now()
-	ff.addSub(contact, form.SubmissionStatusNew, now.Add(-24*time.Hour), map[string]any{"name": "Ada"})
-	ff.addSub(contact, form.SubmissionStatusNew, now.Add(-10*24*time.Hour), map[string]any{"name": "Lee"})
-	for i := 0; i < dashFormCap; i++ {
-		ff.addForm(fmt.Sprintf("Form %d", i), contactFields...)
-	}
-	res, err := g.a.dashSubmissions(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := res.Stats[0]
-	if !strings.HasSuffix(st.Value, "+") || st.Spark == nil {
-		t.Fatalf("stat %+v: want a partial scan with a spark", st)
-	}
-	if st.Spark.PrevLine != "" || st.Spark.Divider != "" {
-		t.Errorf("partial scan drew the split spark: %+v", st.Spark)
-	}
 }
 
 // spyHome counts the launch checklist's home page lookups.

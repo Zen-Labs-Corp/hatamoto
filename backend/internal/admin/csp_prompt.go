@@ -37,9 +37,6 @@ const (
 	cspCardTitle   = "Turn on stricter page protection"
 )
 
-// cspCard is the model of the Overview's page protection card.
-type cspCard struct{ EnforceHref, HideHref, DocsHref string }
-
 // cspPromptHidden reports whether an owner dismissed the card less than
 // cspSnooze before now. A missing, legacy (non-timestamp) or unreadable value
 // counts as not dismissed.
@@ -57,34 +54,6 @@ func cspPromptHidden(cfg *siteconfig.Config, now time.Time) bool {
 	}
 	t, err := time.Parse(time.RFC3339, at)
 	return err == nil && now.Sub(t) < cspSnooze
-}
-
-// cspJob is the page protection card, for owners who manage settings.
-func (a *Admin) cspJob() *dashJob {
-	return &dashJob{Name: "page protection", SecPos: 11, Run: a.dashCSP,
-		Fallback: dashSection{ID: "dash-csp", Title: cspCardTitle, ErrMsg: "This card could not be built."}}
-}
-
-// dashCSP builds the card. It returns no card when the site already enforces,
-// when the environment decides, when an owner dismissed it, or when the
-// services are not wired. A nudge never shows an error card.
-func (a *Admin) dashCSP(ctx context.Context) (dashResult, error) {
-	if a.deps.CSP == nil || a.deps.Site == nil {
-		return dashResult{}, nil
-	}
-	if st := a.deps.CSP.CSPState(); st.Enforcing || st.EnvForced {
-		return dashResult{}, nil
-	}
-	cfg, err := a.deps.Site.Get(ctx)
-	if err != nil {
-		a.logger().Error("page protection card: site settings unreadable", "err", err)
-		return dashResult{}, nil
-	}
-	if cspPromptHidden(cfg, time.Now()) {
-		return dashResult{}, nil
-	}
-	return dashResult{Sec: &dashSection{ID: "dash-csp", Title: cspCardTitle, State: dashOK,
-		CSP: &cspCard{EnforceHref: a.adminPath + cspEnforcePath, HideHref: a.adminPath + cspHidePath, DocsHref: cspDocsURL}}}, nil
 }
 
 // handleCSPEnforce switches the public pages to enforcing protection and goes
