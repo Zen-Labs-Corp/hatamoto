@@ -154,8 +154,10 @@ func (a *Admin) gardenMissing(ctx context.Context) (gardenOut, error) {
 	if err != nil {
 		return gardenOut{}, err
 	}
-	capped := len(list) > dash404Page
-	if capped {
+	// The list is ordered by hits, so a read cut short only hides pages that
+	// would count when the first one left out already has 100 hits.
+	capped := len(list) > dash404Page && list[dash404Page].HitCount >= gardenMissingHits
+	if len(list) > dash404Page {
 		list = list[:dash404Page]
 	}
 	return one(missingItem(list, capped, a.adminPath+"/settings/redirects/404")), nil
@@ -469,6 +471,9 @@ func (a *Admin) gardenEmptyBody(ctx context.Context, g *gardenView, loc *time.Lo
 		return "The garden is raked. Nothing needs you right now."
 	}
 	body := fmt.Sprintf("The garden is raked. All %d health checks pass", g.Health.Total)
+	if g.Health.Total == 1 {
+		body = "The garden is raked. The health check passes"
+	}
 	if a.deps.Backups != nil {
 		if st, err := a.dashBackups(ctx); err == nil {
 			if b, ok := latestBackup(st); ok && b.State == BackupOK {

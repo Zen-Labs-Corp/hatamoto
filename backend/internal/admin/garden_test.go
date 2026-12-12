@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -335,5 +336,63 @@ func TestGardenSaysWhenASourceFailed(t *testing.T) {
 	healthy := newRig(t, func(d *Deps) { d.Growth.Forms = newFakeForms() })
 	if body := healthy.do("GET", "/admin", "editor-token", nil, nil).Body.String(); strings.Contains(body, "could not be loaded") {
 		t.Error("the callout shows although every source ran")
+	}
+}
+
+// The "+" on the missing pages count is only for a read that hid pages that
+// would count: 60 rows of few hits behind 3 hot ones is an exact 3.
+func TestGardenMissingPlusOnlyWhenPagesWereHidden(t *testing.T) {
+	t.Parallel()
+
+	log := func(hot, cold int) *fakeRedirects {
+		fr := newFakeRedirects()
+		for i := range hot + cold {
+			hits := 5
+			if i < hot {
+				hits = 100 + i
+			}
+			fr.log[fid(i+1)] = &redirect.NotFoundEntry{ID: fid(i + 1), Path: fmt.Sprintf("/p%03d", i), HitCount: hits, LastSeenAt: time.Now()}
+		}
+		return fr
+	}
+	for _, tc := range []struct {
+		name      string
+		hot, cold int
+		want      string
+	}{
+		{"hot pages fit the read", 3, 60, "3 missing pages have no redirect"},
+		{"hot pages fill it and more follow", 55, 0, "50+ missing pages have no redirect"},
+	} {
+		g := newRig(t, func(d *Deps) { d.Growth.Redirects = log(tc.hot, tc.cold) })
+		out, err := g.a.gardenMissing(context.Background())
+		if err != nil || len(out.Items) != 1 {
+			t.Fatalf("%s: items %v err %v", tc.name, out.Items, err)
+		}
+		if out.Items[0].Title != tc.want {
+			t.Errorf("%s: title %q, want %q", tc.name, out.Items[0].Title, tc.want)
+		}
+	}
+}
+
+func TestGardenEmptyBodyOneHealthCheck(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t)
+	body := g.a.gardenEmptyBody(context.Background(), &gardenView{Health: &gardenHealth{OK: 1, Total: 1}}, time.UTC)
+	if strings.Contains(body, "1 health checks") || !strings.Contains(body, "health check passes") {
+		t.Errorf("empty body %q", body)
+	}
+}
+
+func TestGardenSnoozeButtonNamesItsItem(t *testing.T) {
+	t.Parallel()
+
+	g, _ := markRig(t)
+	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `aria-label="Snooze: Update check"`) {
+		t.Error("the Snooze button has no accessible name that says which item it snoozes")
+	}
+	if strings.Contains(body, "hm-dash__rows hm-dash__rows") {
+		t.Error("duplicate class")
 	}
 }

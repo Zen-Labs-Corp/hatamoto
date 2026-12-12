@@ -193,7 +193,7 @@ func draftItem(now time.Time, drafts []*entity.Entity, total int, href string) *
 		title = "1 draft has not been touched for 14 days"
 	}
 	return &gardenItem{Key: "content:drafts", Title: title, Source: "Content", Href: href, Action: "Review", Level: gardenMinute,
-		Fingerprint: gardenHash(strconv.Itoa(n), newest.ID.String()), At: newest.UpdatedAt}
+		Fingerprint: gardenHash(strconv.Itoa(n), strconv.Itoa(total), newest.ID.String()), At: newest.UpdatedAt}
 }
 
 // missingItem is the missing pages with 100 hits or more; nil when none.

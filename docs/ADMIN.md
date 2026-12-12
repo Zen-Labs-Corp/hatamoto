@@ -971,7 +971,7 @@ Services reach the admin through `Deps.Growth.Packages` (`PackageAdmin`, `packag
 The Inbox lists only what needs the signed-in user, in two groups: "Needs a decision" and "When you have a
 minute". Items come from the health checks that are not OK (they clear themselves when the check passes),
 drafts untouched for 14 days, new form submissions, comments waiting for moderation, missing pages with at
-least 100 hits in the last 7 days, the launch checklist and the page protection prompt. A garden picture shows
+least 100 hits (all-time hits of pages seen in the last 7 days), the launch checklist and the page protection prompt. A garden picture shows
 one plant per item; a ticked item flowers. With nothing pending the page shows "Nothing to tend". Editors see
 only the items they may act on and have no Health tab. The Health tab lists the health checks in groups
 (with a **Media storage** row, "Object storage, reachable" or "Object storage: bucket unreachable", only when

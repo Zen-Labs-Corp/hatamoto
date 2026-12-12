@@ -93,6 +93,16 @@ func TestGardenDraftThreshold(t *testing.T) {
 	}
 }
 
+// Past the 50 drafts one read lists, a draft that goes stale changes only the
+// total; it must still reopen a tick.
+func TestGardenDraftsFingerprintHasTheTotal(t *testing.T) {
+	now := time.Now()
+	list := []*entity.Entity{{ID: uuid.New(), UpdatedAt: now.Add(-20 * 24 * time.Hour)}}
+	if a, b := draftItem(now, list, 60, "x"), draftItem(now, list, 61, "x"); a.Fingerprint == b.Fingerprint {
+		t.Error("another stale draft beyond the read kept the fingerprint")
+	}
+}
+
 func TestGardenMissingThreshold(t *testing.T) {
 	entry := func(p string, hits int) *redirect.NotFoundEntry {
 		return &redirect.NotFoundEntry{Path: p, HitCount: hits, LastSeenAt: time.Now()}
