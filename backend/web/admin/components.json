@@ -156,6 +156,26 @@
       }
     }
   },
+  "garden": {
+    "selector": ".hm-garden",
+    "owner": "css/partials/garden.css",
+    "partial": "hm/garden"
+  },
+  "gardenrake": {
+    "selector": ".hm-gardenrake",
+    "owner": "css/partials/garden.css",
+    "partial": "hm/gardenrake"
+  },
+  "gardenrow": {
+    "selector": ".hm-gardenrow",
+    "owner": "css/partials/gardenrow.css",
+    "partial": "hm/gardenrow"
+  },
+  "segbar": {
+    "selector": ".hm-segbar",
+    "owner": "css/partials/segbar.css",
+    "partial": "hm/segbar"
+  },
   "tabs": {
     "selector": ".hm-tabs__tab, .hm-tablist__tab",
     "owner": "css/partials/tabs.css",

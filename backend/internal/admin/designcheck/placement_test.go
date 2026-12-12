@@ -25,7 +25,6 @@ var cssSourceRead = regexp.MustCompile(`web/admin/css/|"admin", "css"|adminAsset
 // there: they render through the admin server first. Each needs a reason.
 var placementAllow = map[string]string{
 	"menus_test.go TestMenuNoJSShowsOnlyTheTargetOfItsType": "posts the menu form to check the no-JS markup, then checks the CSS that relies on it",
-	"dashboard_test.go TestDashboardGridLayout":             "renders the dashboard as owner and editor, then checks the grid CSS against the rendered sections",
 }
 
 func TestDesignChecksLiveHere(t *testing.T) {

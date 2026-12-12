@@ -112,7 +112,7 @@ With several processes, multiply the maximum by the number of processes and chec
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CSP_ENFORCE` | `true` | `true` sends the Content Security Policy as an enforcing header. `false` sends it as `Content-Security-Policy-Report-Only`. When unset, the site's stored choice applies (set from the Overview card "Turn on stricter page protection"), and a new install enforces. Sites installed earlier stay report-only until the owner turns protection on. |
+| `CSP_ENFORCE` | `true` | `true` sends the Content Security Policy as an enforcing header. `false` sends it as `Content-Security-Policy-Report-Only`. When unset, the site's stored choice applies (set with the "Turn on protection" button on the Overview Inbox item "Turn on stricter page protection"), and a new install enforces. Sites installed earlier stay report-only until the owner turns protection on. |
 | `SECURITY_HEADERS_DISABLED` | `false` | `true` turns off all the security headers. For local debugging only, never in production. |
 | `ADMIN_COOKIE_SECURE` | `true` when `ENVIRONMENT=production`, else `false` | Forces the `Secure` flag on admin cookies. Requests that arrive over HTTPS get it regardless. |
 | `ENABLE_COOKIE_AUTH` | `false` | Lets the JSON API session also travel as an HttpOnly cookie with CSRF checks. It is its own session with its own cookie: the admin sign-in cookie never authenticates the API. The admin does not depend on it. |

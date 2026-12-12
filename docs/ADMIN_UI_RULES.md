@@ -154,6 +154,9 @@ A change to one component edits only its own subsection below and its entry in t
 | dropzone | `.hm-dropzone` | `css/partials/dropzone.css` | `hm/dropzone` | `border-top-left-radius: var(--radius-md)`, `font-size: var(--text-sm)`, `padding-left: var(--space-4)`, `padding-right: var(--space-4)` |
 | fieldcard | `.hm-fd-field` | `css/pages/formsdesigner.css` | none |  |
 | fieldtile | `.hm-fd-tile` | `css/pages/formsdesigner.css` | none |  |
+| garden | `.hm-garden` | `css/partials/garden.css` | `hm/garden` |  |
+| gardenrake | `.hm-gardenrake` | `css/partials/garden.css` | `hm/gardenrake` |  |
+| gardenrow | `.hm-gardenrow` | `css/partials/gardenrow.css` | `hm/gardenrow` |  |
 | input | `.hm-field__control` | `css/partials/field.css` | `hm/field` | `border-top-color: var(--border-field)`, `border-top-left-radius: var(--radius-sm)`, `font-size: var(--text-md)`, `padding-left: var(--space-3)`, `padding-right: var(--space-3)`; `select.hm-field__control`: `padding-right: var(--space-8)` |
 | listbar | `.hm-listbar` | `css/partials/listbar.css` | `hm/listbar` |  |
 | menu | `.hm-menu` | `css/partials/menu.css` | none | `border-top-color: var(--color-kinu)`, `border-top-left-radius: var(--radius-lg)`, `box-shadow: var(--shadow-3)` |
@@ -167,6 +170,7 @@ A change to one component edits only its own subsection below and its entry in t
 | savebar | `.hm-savebar` | `css/partials/savebar.css` | none |  |
 | savestate | `.hm-savestate` | `css/partials/savestate.css` | `hm/savestate` | `border-top-left-radius: var(--radius-md)`, `font-size: var(--text-sm)`, `padding-left: var(--space-3)`, `padding-right: var(--space-3)` |
 | searchselect-list | `.hm-searchselect__list` | `css/partials/searchselect.css` | `hm/searchselect` | `border-top-color: var(--color-kinu)`, `border-top-left-radius: var(--radius-md)`, `box-shadow: var(--shadow-2)`, `z-index: var(--z-popup)` |
+| segbar | `.hm-segbar` | `css/partials/segbar.css` | `hm/segbar` |  |
 | segmented | `.hm-segmented__btn` | `css/partials/segmented.css` | `hm/segmented` | `border-top-left-radius: var(--radius-sm)`, `font-size: var(--text-sm)`, `font-weight: var(--weight-medium)`, `padding-left: var(--space-3)`, `padding-right: var(--space-3)`; `.hm-segmented__input:checked + .hm-segmented__btn`: `background-color: var(--color-paper)`, `box-shadow: 0 0 0 1px var(--segment-ring), inset 0 -1px 0 var(--segment-bevel)`, `color: var(--color-sumi)`, `font-weight: var(--weight-semibold)`; `.hm-segmented__btn:disabled`: `cursor: not-allowed`, `opacity: 0.55`; `.hm-segmented__btn[aria-pressed="true"]`: `background-color: var(--color-paper)`, `box-shadow: 0 0 0 1px var(--segment-ring), inset 0 -1px 0 var(--segment-bevel)`, `color: var(--color-sumi)`, `font-weight: var(--weight-semibold)` |
 | select-group | `.hm-select__group` | `css/partials/select.css` | none |  |
 | select-list | `.hm-select__list` | `css/partials/select.css` | `hm/select` | `border-top-color: var(--border-control)`, `border-top-left-radius: var(--radius-md)`, `box-shadow: var(--shadow-2)`, `z-index: var(--z-popup)` |
@@ -480,67 +484,63 @@ its data table; the script draws the SVG over it. No charting library is shipped
 
 ### Dashboard (overview)
 
-`GET <admin>` is the Overview, built in `internal/admin/dashboard.go` from existing
-stores and shipped partials only: no new table; the
-Site health and Activity cards and the owner-only Audit log page are the additions. A KPI row
-of five `hm/stat` ticker cards (Published, Drafts, New submissions, Missing pages,
-AI-referred visits) is followed by the card grid (below). Each KPI shows its `Note`
-and `Link` inside the stat card. `css/pages/dashboard.css` is layout plus the plain row styling of
-its own lists: grid, gaps, the 390px column rules, a token-coloured divider between Activity
-rows and the muted group heading in Site health. Never a card background, radius or a
-colour that is not a token; anything a second page needs becomes a partial.
+`GET <admin>` is the Overview: one centred column under a segmented Inbox / Health toggle.
+`internal/admin/garden.go` gathers the facts, `garden_rules.go` turns them into items, and
+`pages/dashboard/index.html` draws them from existing partials only (`hm/tabs`, `hm/garden`,
+`hm/gardenrake`, `hm/gardenrow`, `hm/segbar`, `hm/badge`, `hm/button`, `hm/callout`). No new table
+except the per-user marks (`hatamoto_overview_marks`). `css/pages/dashboard.css` is layout only: the column
+width, gaps, the group heading and the plain Health rows, all from tokens.
 
-- **Card states.** Every card is `ok`, `empty` or `error`, independent of the others.
-  Empty names what will appear there (`hm/empty`, compact). A store that fails, panics
-  or misses the deadline turns only its own card into an error card (`hm/callout` plus
-  a ghost "Reload the page" button) and its KPI cards into "n/a" with an error note and Reload under each; the cause is logged,
-  never shown.
-- **Role split.** Owners see everything. Editors see Published, Drafts, New submissions,
-  Recent submissions and the Comments card; the 404 log, analytics and update stores are not called for
-  them. A store that is not wired omits its cards.
-- **Bounds.** One context with a 4 s timeout covers the page; the cards run in parallel.
-- **Launch checklist.** `#dash-launch` is a full-width card above the KPI row (`dashView.Top()`), shown only to
-  users who may manage settings (`settings.manage`). It lists up to ten items in two groups, "Make it yours" and
-  "Run it properly", built by the pure `launchItems` from the site's real state: each row is an `hm/badge`
-  (done, warning or "To do"), a title, a detail line and an `hm/button` size sm that links to the page that fixes it.
-  Only Email delivery and Backups can warn, and only a warning row carries a primary button. A source that is
-  not wired or fails leaves its item out, and the count (`hm/progress`, "N of M") covers the shown items. The card is
-  not rendered once every shown item is done, or after the owner hides it: "Hide checklist" posts to
-  `<admin>/launch-checklist/hide`, which stores `theme_extra.launch_checklist_hidden` through `PatchThemeExtra`.
-  Row layout is `css/pages/dashboard.css`, from tokens.
-
-- **Grid.** Two independent columns (`.hm-dash--cols`, each a `.hm-dash__col` stack), so a
-  short card leaves no gap under it in the other column. Left: Site health (`#dash-health`)
-  then Activity (`#dash-activity`). Right: pages AI crawlers, recent submissions, comments, missing
-  pages. A column with no card is not rendered (`hm-dash--one`: the editor's Recent
-  submissions fills the whole row). Below 1100px the columns stack, and below 640px the KPI
-  row is two across. Site health rows are an OK/Check/Problem `hm/badge` (success, warning,
-  danger), the check label and its value; a value that is not OK stays a link. Activity rows
-  are one line each: who, kind badge, target, when, laid out in the page CSS from tokens,
-  with the existing `hm/badge`; no new partial.
-- **Split spark.** A KPI with a comparison draws the previous period as a grey
-  `.hm-spark__prev` line left of a `.hm-spark__divider`, the current period in the accent
-  line; the note says what is compared. Only Submissions and AI-referred visits have one.
-- **Update status.** The overview has no updates card and the top bar no update chip. The
-  top banner is narrowed to what needs an action: `rolled_back`, `blocked`, `backup_failed`.
-  A major release and updates off for 90+ days are shown on Settings › Updates only.
+- **Toggle.** `hm/tabs` with `Variant` segmented and `Changes` `view`: Inbox (count of open items) and Health
+  (count of checks that are not OK). `?view=health` selects Health. Only owners have Health, so an editor
+  gets no toggle and `?view=health` falls back to the Inbox.
+- **Inbox.** A greeting by site-local time of day, the garden (`hm/garden`: one plant per item, a flower when
+  ticked today), the heading "N of M tended" with `hm/segbar`, then the items in two groups, "Needs a decision"
+  (urgent, then this week) and "When you have a minute". Inside a group the newest fact comes first.
+  With nothing pending the page shows the raked garden (`hm/gardenrake`) and "Nothing to tend".
+  The footer links to Health ("Health N of M") and, for roles that may read analytics, to Analytics.
+- **Sources and gating.** Each source runs on its own under one 4 s context, and a failing source only
+  leaves its items out (it is logged by name). Owner only: Health, Missing pages, the page protection prompt.
+  Everyone who may read it: Drafts, New submissions (form submission readers), Pending comments (comment
+  readers). Users who manage settings also get the launch checklist. The 404 log, health and update stores
+  are never called for an editor. A store that is not wired omits its source.
+- **Thresholds.** A draft is an item once it has been untouched for 14 days (one item for all of them).
+  Missing pages count entries seen in the last 7 days with at least 100 hits (one item, "N+" when the list
+  is capped). New submissions come from the last 14 days of at most 20 forms ("N+" when cut off).
+- **Auto and tick items.** A health check that is not OK is an Auto item: bad is urgent, warn is this week,
+  it has no tick box and leaves by itself once the check passes. The update check also becomes an item when it
+  needs a decision (updates off, a major release, or a release the site only announces). Every other item is the person's own
+  and has a tick.
+- **Marks and fingerprints.** A tick or a snooze is stored per user and per item key with a fingerprint of the
+  facts the item was built from. A tick of today draws a flower and stays visible until the end of the site-local
+  day; an older tick hides the item. A snooze hides an Auto item. Either one lapses when the fingerprint changes
+  (a new submission, a different health value), so the item returns. Volatile health values (free disk, last
+  backup, off-site backup, errors served) fingerprint by level only.
+- **Row forms.** The tick and the Snooze button are one-button `<form method=post>`s to `<admin>/overview/mark`
+  (`hm/csrf`, `hm/button`), so they work without JavaScript; both are named UI-01 allowlist entries, and the tick
+  is an icon-only ghost button with an `AriaLabel`, never a checkbox. The server rebuilds the item for the
+  viewer and stores the fingerprint it computed, so a key the viewer cannot see stores nothing.
+- **Health tab.** The same checks as before, grouped (Data, Delivery, AI crawlers, Site) as an OK / Check /
+  Problem `hm/badge`, the check label and its value; a value that is not OK stays a link to the fix.
+  The heading counts the passing checks and an `hm/segbar` shows one segment per check.
+- **Launch checklist.** Each open item of `launchItems` is a tick item (warn: this week, to do: when you have a
+  minute); an item that links where a health item already links is left out. A site-wide
+  `theme_extra.launch_checklist_hidden` still hides them all. `POST <admin>/launch-checklist/hide` stays as a route, but no Overview control posts to it: the tick replaces "Hide checklist".
+- **Update status.** The overview has no updates card and the top bar no update chip. The top banner is
+  narrowed to what needs an action: `rolled_back`, `blocked`, `backup_failed`. A major release and updates off
+  for 90+ days are shown on Settings > Updates, and the Overview lists them as a This week item.
 
 | Read | Bound |
 |---|---|
-| Published, Drafts | one grouped count |
+| Drafts | one list of at most 50 drafts older than the cutoff, with the total |
 | Submissions | at most 20 forms, 200 rows each (spam counts), last 14 days, spam left out; a cut-off scan shows "N+" |
-| Missing pages | one read-only query: open entries seen in the last 7 days, 51 rows at most ("50+" when full) |
-| AI-referred visits | one 14-day window |
-| Comments | settings (cached) + one count + 5 pending rows |
-| Pages AI crawlers fetch most | 8 rows, last 30 days |
-| Site health | the existing health checks, grouped; read-only |
-| Launch checklist | one read per source in parallel; backups, off-site and content counts are shared with the Site health and content cards (read once per build); no theme registry call |
-| Activity | newest 6 of the audit log merged with update history; one source failing leaves the other |
+| Missing pages | one read-only query: open entries seen in the last 7 days, 51 rows at most |
+| Comments | one count and one pending row |
+| Health | the existing health checks, grouped; read-only, shared by the tab and the items |
+| Launch checklist | one read per source in parallel; backups, off-site and content counts are shared with the health checks (read once per build) |
+| Marks | one read of the viewer's rows |
 
-Labels say what is counted: "Missing pages" is the exact number of open addresses seen
-in the last 7 days ("50+" past 50), while the bar values, headed "All-time hits", are
-lifetime hit counts. The per-page analytics are AI crawler fetches, never "visits". Dates
-are absolute.
+Labels say what is counted, and dates are absolute.
 
 ### Tick-to-confirm (`data-hm-ack`)
 

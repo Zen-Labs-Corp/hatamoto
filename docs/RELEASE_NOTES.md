@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the Overview becomes an Inbox
+
+- **What.** The Overview (`<admin>/`) is now one column: an **Inbox** of what needs you, with a garden picture of one plant per item, and for owners a **Health** tab (`?view=health`). Items are the health checks that are not OK, drafts untouched for 14 days, new form submissions, comments waiting for review, missing pages with 100 hits or more, the launch checklist and the page protection prompt. Each person can tick an item off (it flowers for the rest of the day, then is hidden) or snooze a health item, and a mark lapses when the facts behind it change or the item goes away. The old KPI, Activity, Comments, Missing pages and launch checklist cards are gone; stats and activity are in Analytics. The page protection item has a **Turn on protection** button, which replaces the card's buttons, and the routes behind "Not now" and "Hide checklist" stay but no longer have a button. New route: `POST <admin>/overview/mark`.
+- **Compatibility.** Admin UI only; the public site, API and plugin surfaces are unchanged. Marks are per user and are not audited.
+- **Migration.** Adds `hatamoto_overview_marks` (one row per user and item, removed with the user). **Rollback floor:** unchanged. An older binary ignores the table.
+
 ## Next release: email presets for common sending services
 
 - **What.** **Settings > Email** (and the first-run email step) lists twelve more providers next to Custom, Amazon SES and Gmail: Brevo, Elastic Email, Mailgun (US and EU), MailerSend, Mailjet, Postmark, SendGrid, SendLayer, SMTP.com, SMTP2GO and SparkPost (US and EU). Each fills in its SMTP host and starts at port 587 with STARTTLS, like the Gmail preset. These services already worked through **Custom**; the presets save looking up the host. The Email guide lists what each one expects as the user name and password.

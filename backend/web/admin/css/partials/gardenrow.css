@@ -1,0 +1,11 @@
+/* One Overview item: a tick (or a quiet dot for a self-clearing health item), the text, then badge and actions. */
+.hm-gardenrow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2-5) 0; border-bottom: 1px solid var(--border); list-style: none; }
+.hm-gardenrow__tick { margin: 0; flex: none; }
+.hm-gardenrow__auto { flex: none; width: var(--space-2); height: var(--space-2); margin-inline: var(--space-2); border-radius: var(--radius-full); background: var(--color-nezumi); }
+.hm-gardenrow__text { flex: 1 1 auto; min-width: 0; }
+.hm-gardenrow__title { font-weight: var(--weight-medium); color: var(--text); }
+.hm-gardenrow__source { font-size: var(--text-xs); }
+.hm-gardenrow__actions { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+.hm-gardenrow__actions form { margin: 0; }
+.hm-gardenrow--done .hm-gardenrow__title { color: var(--text-muted); text-decoration: line-through; }
+@media (max-width: 640px) { .hm-gardenrow { flex-wrap: wrap; } .hm-gardenrow__actions { flex-wrap: wrap; margin-left: auto; } }

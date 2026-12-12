@@ -372,10 +372,17 @@ func (a *Admin) healthUpdates(ctx context.Context) (*healthCheck, error) {
 	return c, nil
 }
 
-// dashHealth is the Site health card. Every check stands alone: one that
-// fails or has no data is left out (a failure is logged), and with none left
-// there is no card.
-func (a *Admin) dashHealth(ctx context.Context) (dashResult, error) {
+// runHealthChecks runs every wired check concurrently under healthTimeout. A
+// check that fails or has no data is left out (a failure is logged).
+func (a *Admin) runHealthChecks(ctx context.Context) []*healthCheck {
+	done, _ := a.runHealthChecksCounted(ctx)
+	return done
+}
+
+// runHealthChecksCounted is runHealthChecks plus how many checks were left
+// out because they failed or timed out (a check with nothing to report is not
+// left out).
+func (a *Admin) runHealthChecksCounted(ctx context.Context) (done []*healthCheck, leftOut int) {
 	ctx, cancel := context.WithTimeout(ctx, healthTimeout)
 	defer cancel()
 	fns := a.healthChecks()
@@ -388,20 +395,21 @@ func (a *Admin) dashHealth(ctx context.Context) (dashResult, error) {
 		}
 	}
 	errs := a.runDash(ctx, wrapped)
-	var done []*healthCheck
 	for i, err := range errs {
 		switch {
 		case err != nil:
+			leftOut++
 			a.logger().Warn("admin: site health check left out", "check", i, "err", err)
 		case checks[i] != nil:
 			done = append(done, checks[i])
 		}
 	}
-	if len(done) == 0 {
-		return dashResult{}, nil
-	}
-	sec := &dashSection{ID: "dash-health", Title: "Site health", State: dashOK}
-	ok := 0
+	return done, leftOut
+}
+
+// healthGroupsOf arranges checks into the display groups and counts the ones
+// that pass. A check that is not ok carries its fix link.
+func healthGroupsOf(done []*healthCheck) (groups []healthGroup, ok int) {
 	for _, g := range healthGroupOrder {
 		grp := healthGroup{Name: g}
 		for _, c := range done {
@@ -417,19 +425,8 @@ func (a *Admin) dashHealth(ctx context.Context) (dashResult, error) {
 			grp.Items = append(grp.Items, it)
 		}
 		if len(grp.Items) > 0 {
-			sec.Health = append(sec.Health, grp)
+			groups = append(groups, grp)
 		}
 	}
-	sec.Description = fmt.Sprintf("%d of %d passing", ok, len(done))
-	return dashResult{Sec: sec}, nil
-}
-
-// healthJob is the Site health card, owner only; nil when no store it reads
-// is wired.
-func (a *Admin) healthJob() *dashJob {
-	if len(a.healthChecks()) == 0 {
-		return nil
-	}
-	return &dashJob{Name: "site health", SecPos: 1, Run: a.dashHealth,
-		Fallback: dashSection{ID: "dash-health", Title: "Site health", ErrMsg: "The site health could not be checked."}}
+	return groups, ok
 }

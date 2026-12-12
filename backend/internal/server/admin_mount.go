@@ -22,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/mailsettings"
 	"hatamoto.dev/core/internal/oidcsignin"
+	"hatamoto.dev/core/internal/overview"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/secretbox"
@@ -164,6 +165,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	}
 	if s.comments != nil && s.db != nil && s.entityService != nil {
 		d.Comments = commentsAdmin{svc: s.comments, db: s.db, entities: s.entityService}
+	}
+	if s.db != nil {
+		d.Overview = overview.NewStore(s.db)
 	}
 	if s.seoStore != nil && s.entityService != nil && s.db != nil {
 		d.SEO = seoAdmin{db: s.db, store: s.seoStore, entities: s.entityService}

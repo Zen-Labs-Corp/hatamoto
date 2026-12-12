@@ -24,7 +24,8 @@ func TestDashboardReadsBackupsOncePerBuild(t *testing.T) {
 		Rows:      []BackupInfo{{State: BackupOK, Created: analyticsNow()}},
 	}}}
 	g := newRig(t, func(d *Deps) { d.Backups = cb })
-	g.a.buildDash(context.Background(), g.a.dashJobs(roleViewer("owner")))
+	ctx, v, u := gardenAs(g, "owner")
+	g.a.buildGarden(ctx, v, u, "health")
 	if n := cb.lists.Load(); n != 1 {
 		t.Errorf("Backups.List called %d times for one Overview build, want 1", n)
 	}

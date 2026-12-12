@@ -368,6 +368,7 @@ POST /admin/media/upload anon=303 editor=503 owner=503
 POST /admin/media/{id} anon=303 editor=404 owner=404
 POST /admin/media/{id}/delete anon=303 editor=404 owner=404
 POST /admin/media/{id}/replace anon=303 editor=404 owner=404
+POST /admin/overview/mark anon=303 editor=503 owner=503
 POST /admin/people anon=303 editor=503 owner=503
 POST /admin/people/merge anon=303 editor=503 owner=503
 POST /admin/plugins/check-updates anon=303 editor=403 owner=503

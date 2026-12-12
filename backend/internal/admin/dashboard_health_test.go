@@ -3,6 +3,8 @@ package admin
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -37,20 +39,18 @@ func TestBackupCheckThresholds(t *testing.T) {
 // healthOf runs the card and returns its items by label, with the summary.
 func healthOf(t *testing.T, g *rig) (map[string]healthItem, string) {
 	t.Helper()
-	res, err := g.a.dashHealth(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
+	checks := g.a.runHealthChecks(context.Background())
 	items := map[string]healthItem{}
-	if res.Sec == nil {
+	if len(checks) == 0 {
 		return items, ""
 	}
-	for _, grp := range res.Sec.Health {
+	groups, ok := healthGroupsOf(checks)
+	for _, grp := range groups {
 		for _, it := range grp.Items {
 			items[it.Label] = it
 		}
 	}
-	return items, res.Sec.Description
+	return items, fmt.Sprintf("%d of %d passing", ok, len(checks))
 }
 
 func TestDashboardHealthDiskAndBackup(t *testing.T) {
@@ -106,12 +106,11 @@ func TestDashboardHealthOmitsWhatIsNotWired(t *testing.T) {
 	t.Parallel()
 
 	g := newRig(t)
-	if j := g.a.healthJob(); j != nil {
-		t.Error("no store wired: no job")
+	if n := len(g.a.healthChecks()); n != 0 {
+		t.Errorf("no store wired: %d checks", n)
 	}
-	res, err := g.a.dashHealth(context.Background())
-	if err != nil || res.Sec != nil {
-		t.Errorf("no checks: want no card, got %+v, %v", res.Sec, err)
+	if got := g.a.runHealthChecks(context.Background()); len(got) != 0 {
+		t.Errorf("no checks: want none, got %+v", got)
 	}
 	g = newRig(t, func(d *Deps) { d.Webhooks, d.WebhookDeliveryOn = &fakeWebhooks{}, true })
 	items, summary := healthOf(t, g)
@@ -136,10 +135,10 @@ func TestDashboardHealthOneFailingCheckIsLeftOut(t *testing.T) {
 	if it := items["Webhooks"]; it.Badge.Kind != "success" || summary != "1 of 1 passing" {
 		t.Errorf("webhooks %+v, summary %q", it, summary)
 	}
-	// All of them failing: no card, and no error card.
+	// All of them failing: no checks at all.
 	fw.failedErr = errors.New("db")
-	if res, err := g.a.dashHealth(context.Background()); err != nil || res.Sec != nil {
-		t.Errorf("all failing: %+v, %v", res.Sec, err)
+	if got := g.a.runHealthChecks(context.Background()); len(got) != 0 {
+		t.Errorf("all failing: %+v", got)
 	}
 }
 
@@ -184,21 +183,22 @@ func TestDashboardHealthSpamPiggybacksOnTheSubmissionsScan(t *testing.T) {
 	ff.addSub(contact, form.SubmissionStatusNew, now.Add(-time.Hour), map[string]any{"name": "Real"})
 	g := newRig(t, func(d *Deps) { d.Growth.Forms = ff })
 	ff.listCalls = 0
-	v := g.a.buildDash(context.Background(), []dashJob{*g.a.healthJob(), *g.a.submissionsJob()})
+	read := g.a.gardenItems(context.Background(), roleViewer("owner"), "")
+	items, checks := read.Items, read.Checks
 	if ff.listCalls != 1 {
 		t.Errorf("the forms were read %d times, want one shared scan", ff.listCalls)
 	}
-	var health *dashSection
-	for _, s := range v.Sections {
-		if s.ID == "dash-health" {
-			health = s
+	var spam string
+	for _, c := range checks {
+		if c.Label == "Spam filter" {
+			spam = c.Value
 		}
 	}
-	if health == nil || health.Health[0].Items[0].Badge.Label != "4 caught this week" {
-		t.Fatalf("health card: %+v", health)
+	if spam != "4 caught this week" {
+		t.Errorf("spam check %q", spam)
 	}
-	if v.Stats[0].Value != "1" {
-		t.Errorf("submissions value %q", v.Stats[0].Value)
+	if !slices.Contains(gardenKeys(items), "forms:new") {
+		t.Errorf("the new submission is no item: %v", gardenKeys(items))
 	}
 }
 
@@ -286,16 +286,18 @@ func TestDashboardHealthIsOwnerOnly(t *testing.T) {
 
 	fb := &fakeBackups{state: BackupsState{FreeBytes: 9 << 30}}
 	g := newRig(t, func(d *Deps) { d.Backups = fb })
-	for _, j := range g.a.dashJobs(roleViewer("editor")) {
-		if j.Name == "site health" {
-			t.Error("editors must not get the health card")
+	has := func(role string) bool {
+		for _, src := range g.a.gardenSources(roleViewer(role)) {
+			if src.Name == "health" {
+				return true
+			}
 		}
+		return false
 	}
-	owner := false
-	for _, j := range g.a.dashJobs(roleViewer("owner")) {
-		owner = owner || j.Name == "site health"
+	if has("editor") {
+		t.Error("editors must not get the health source")
 	}
-	if !owner {
-		t.Error("owners get the health card")
+	if !has("owner") {
+		t.Error("owners get the health source")
 	}
 }

@@ -194,7 +194,7 @@ func TestReadLaunchStateOneFailingReadIsLeftOut(t *testing.T) {
 		d.Growth.Forms = launchFailingForms{}
 		d.Backups = &fakeBackups{state: BackupsState{Rows: []BackupInfo{{State: BackupOK}}}}
 	})
-	s := g.a.readLaunchState(context.Background())
+	s, _ := g.a.readLaunchState(context.Background())
 	if s.FormsKnown {
 		t.Error("a failed forms read must leave forms unknown")
 	}
@@ -237,12 +237,11 @@ func TestDashLaunchSlowReadIsLeftOutNotAnError(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), dashTimeout)
 	defer cancel()
-	v := g.a.buildDash(ctx, []dashJob{*g.a.launchJob()})
-	if len(v.Sections) != 1 || v.Sections[0].State == dashError || v.Sections[0].Launch == nil {
-		t.Fatalf("a slow read must leave the item out, not turn the card into an error: %+v", v.Sections)
+	out, err := g.a.gardenLaunch(ctx)
+	if err != nil || len(out.Launch) == 0 {
+		t.Fatalf("a slow read must leave the item out, not fail the source: %+v %v", out, err)
 	}
-	res := dashResult{Sec: v.Sections[0]}
-	for _, it := range res.Sec.Launch.Open {
+	for _, it := range out.Launch {
 		if it.Title == "Contact form" {
 			t.Errorf("the slow forms read must leave the Contact form row out")
 		}

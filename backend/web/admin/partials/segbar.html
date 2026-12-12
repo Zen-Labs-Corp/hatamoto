@@ -1,0 +1,2 @@
+{{/* hm/segbar: a row of small segments showing progress at a glance. Segs is a list of {Kind}: done, todo, ok, warn or bad. Decorative: the heading beside it states the same count in words. */}}
+{{define "hm/segbar"}}<div class="hm-segbar" aria-hidden="true">{{range .Segs}}<span class="hm-segbar__seg hm-segbar__seg--{{.Kind}}"></span>{{end}}</div>{{end}}

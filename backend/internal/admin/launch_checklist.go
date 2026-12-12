@@ -367,7 +367,7 @@ func (a *Admin) launchBackupsRead(ctx context.Context) (func(*launchState), erro
 
 // readLaunchState runs one small read per source in parallel. A source that
 // is not wired or fails is left unknown (a failure is logged), never an error.
-func (a *Admin) readLaunchState(ctx context.Context) launchState {
+func (a *Admin) readLaunchState(ctx context.Context) (launchState, int) {
 	// Bound the reads under the page's deadline, like the Site health card, so a
 	// slow source is left out and the card still renders.
 	ctx, cancel := context.WithTimeout(ctx, healthTimeout)
@@ -384,61 +384,15 @@ func (a *Admin) readLaunchState(ctx context.Context) launchState {
 	}
 	errs := a.runDash(ctx, fns)
 	var s launchState
+	failed := 0
 	for i, r := range reads {
 		// applies[i] is only safe to read when the read finished without error.
 		if errs[i] != nil {
 			a.logger().Warn("admin: launch checklist read failed", "item", r.name, "err", errs[i])
+			failed++
 			continue
 		}
 		applies[i](&s)
 	}
-	return s
-}
-
-// launchCard is the model of the Overview's launch checklist card: a short
-// card that lists only the open items, those that need attention first. Done
-// items only count towards the progress bar.
-type launchCard struct {
-	Open     []launchItem
-	Progress ui.Progress
-	HideHref string // the POST that hides the card; empty when the site store is not wired
-}
-
-// launchJob is the launch checklist card, for users who manage settings.
-func (a *Admin) launchJob() *dashJob {
-	return &dashJob{Name: "launch checklist", SecPos: 10, Run: a.dashLaunch,
-		Fallback: dashSection{ID: "dash-launch", Title: "Launch checklist", ErrMsg: "The launch checklist could not be built."}}
-}
-
-// dashLaunch builds the card. It returns no card when the owner hid it, when no
-// item can be shown, or when every shown item is done.
-func (a *Admin) dashLaunch(ctx context.Context) (dashResult, error) {
-	if a.deps.Site != nil {
-		cfg, err := a.deps.Site.Get(ctx)
-		if err != nil {
-			return dashResult{}, err
-		}
-		if launchHidden(cfg) {
-			return dashResult{}, nil
-		}
-	}
-	items := launchItems(a.adminPath, a.readLaunchState(ctx))
-	done, total := launchProgress(items)
-	if total == 0 || done == total {
-		return dashResult{}, nil
-	}
-	card := &launchCard{Progress: ui.Progress{Label: "Launch checklist progress", Value: fmt.Sprintf("%d of %d done", done, total),
-		Pct: float64(done) / float64(total) * 100, Kind: "info", Thin: true}}
-	if a.deps.Site != nil {
-		card.HideHref = a.adminPath + launchHidePath
-	}
-	for _, state := range []string{launchWarn, launchTodo} {
-		for _, it := range items {
-			if it.State == state {
-				card.Open = append(card.Open, it)
-			}
-		}
-	}
-	return dashResult{Sec: &dashSection{ID: "dash-launch", Title: "Launch checklist", Description: "Left to do before you share the site. Items tick off by themselves.",
-		State: dashOK, Launch: card}}, nil
+	return s, failed
 }
