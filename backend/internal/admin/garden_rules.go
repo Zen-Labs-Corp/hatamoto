@@ -42,6 +42,7 @@ const (
 type gardenItem struct {
 	Key, Title, Detail, Source string // Key: "health:<Group>/<Label>", "forms:new", "comments:pending", "content:drafts", "missing:pages", "launch:<slug>", "csp:prompt"
 	Href, Action               string
+	PostPath, PostLabel        string // admin-relative POST route and label of a primary one-button form shown before the Href link
 	Level                      string // gardenUrgent | gardenWeek | gardenMinute
 	Auto                       bool   // health-backed: clears itself, no tick, snoozable
 	Fingerprint                string

@@ -525,7 +525,7 @@ width, gaps, the group heading and the plain Health rows, all from tokens.
   The heading counts the passing checks and an `hm/segbar` shows one segment per check.
 - **Launch checklist.** Each open item of `launchItems` is a tick item (warn: this week, to do: when you have a
   minute); an item that links where a health item already links is left out. A site-wide
-  `theme_extra.launch_checklist_hidden` still hides them all; `POST <admin>/launch-checklist/hide` sets it.
+  `theme_extra.launch_checklist_hidden` still hides them all. `POST <admin>/launch-checklist/hide` stays as a route, but no Overview control posts to it: the tick replaces "Hide checklist".
 - **Update status.** The overview has no updates card and the top bar no update chip. The top banner is
   narrowed to what needs an action: `rolled_back`, `blocked`, `backup_failed`. A major release and updates off
   for 90+ days are shown on Settings > Updates, and the Overview lists them as a This week item.

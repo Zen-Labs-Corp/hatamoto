@@ -72,6 +72,11 @@ func TestCSPItemShownToOwner(t *testing.T) {
 			t.Errorf("owner page lacks %q", want)
 		}
 	}
+	// The primary action is a one-button form to the enforce route, so an
+	// upgraded install can still turn protection on.
+	if !strings.Contains(body, `action="/admin`+cspEnforcePath+`"`) || !strings.Contains(body, "Turn on protection") {
+		t.Error("the item has no Turn on protection form posting to the enforce route")
+	}
 	if editor := g.do("GET", "/admin", "editor-token", nil, nil).Body.String(); strings.Contains(editor, "csp:prompt") {
 		t.Error("an editor sees the item")
 	}

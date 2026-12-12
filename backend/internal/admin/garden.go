@@ -239,7 +239,7 @@ func (a *Admin) gardenCSP(ctx context.Context) (gardenOut, error) {
 		return gardenOut{}, nil
 	}
 	return one(&gardenItem{Key: "csp:prompt", Title: cspCardTitle, Detail: "Tells browsers to refuse scripts the site did not ask for.", Source: "Security",
-		Href: cspDocsURL, Action: "Learn more", Level: gardenMinute, Fingerprint: "prompt"}), nil
+		Href: cspDocsURL, Action: "Learn more", PostPath: cspEnforcePath, PostLabel: "Turn on protection", Level: gardenMinute, Fingerprint: "prompt"}), nil
 }
 
 func one(it *gardenItem) gardenOut {

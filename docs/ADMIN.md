@@ -979,6 +979,10 @@ only the items they may act on and have no Health tab. The Health tab lists the 
 and activity are in Analytics, which the page footer links to. Layout rules are in `ADMIN_UI_RULES.md`,
 "Dashboard".
 
+The page protection item has a primary **Turn on protection** button (`POST <admin>/security/page-protection/enforce`)
+next to "Learn more". `POST <admin>/security/page-protection/hide` and `POST <admin>/launch-checklist/hide` stay as routes, but
+nothing on the Overview posts to them any more: the garden tick replaces "Not now" and "Hide checklist".
+
 A tick (done) or a snooze is stored per user. `POST <admin>/overview/mark` takes `key` and `do` (`done`, `reopen`
 or `snooze`) with the usual CSRF token and answers 303 to the Overview. The server rebuilds the item for the
 signed-in user and stores a fingerprint of its facts; a key the user cannot see changes nothing. Only
