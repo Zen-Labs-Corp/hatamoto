@@ -967,11 +967,24 @@ Services reach the admin through `Deps.Growth.Packages` (`PackageAdmin`, `packag
 
 ## Overview and Audit log
 
-`GET <admin>` is the Overview: KPI row, then for owners a Site health card (with a **Media storage** row, "Object storage, reachable" or "Object storage: bucket unreachable", only when `MEDIA_STORAGE=s3`; it never shows the endpoint or credentials), the pages AI
-crawlers, missing pages and recent submissions cards, and an Activity card (layout rules in
-`ADMIN_UI_RULES.md`, "Dashboard"). **Activity** merges the newest audit rows with update
-history (installs, rollbacks), newest first, and links to the Audit log. If one source
-fails the card shows the other; it only errors when both do. Editors see content cards only.
+`GET <admin>` is the Overview: one column with an **Inbox** and, for owners, a **Health** tab (`?view=health`).
+The Inbox lists only what needs the signed-in user, in two groups: "Needs a decision" and "When you have a
+minute". Items come from the health checks that are not OK (they clear themselves when the check passes),
+drafts untouched for 14 days, new form submissions, comments waiting for moderation, missing pages with at
+least 100 hits in the last 7 days, the launch checklist and the page protection prompt. A garden picture shows
+one plant per item; a ticked item flowers. With nothing pending the page shows "Nothing to tend". Editors see
+only the items they may act on and have no Health tab. The Health tab lists the health checks in groups
+(with a **Media storage** row, "Object storage, reachable" or "Object storage: bucket unreachable", only when
+`MEDIA_STORAGE=s3`; it never shows the endpoint or credentials), and a failing value links to the fix. Stats
+and activity are in Analytics, which the page footer links to. Layout rules are in `ADMIN_UI_RULES.md`,
+"Dashboard".
+
+A tick (done) or a snooze is stored per user. `POST <admin>/overview/mark` takes `key` and `do` (`done`, `reopen`
+or `snooze`) with the usual CSRF token and answers 303 to the Overview. The server rebuilds the item for the
+signed-in user and stores a fingerprint of its facts; a key the user cannot see changes nothing. Only
+self-clearing health items can be snoozed and only the other items can be ticked. A mark lapses when the facts
+change (a new submission, a different value), and a tick of an earlier day hides the item. If one source fails,
+only its items are missing from the page.
 
 **Audit log** (`GET <admin>/audit`, owner only, read-only, 25 rows a page) lists admin actions
 (`hatamoto_admin_audit`) and agent tool calls (`hatamoto_mcp_audit`) together, newest first:
@@ -985,7 +998,7 @@ a range wider than 366 days is narrowed to 366. Filters without a search need no
 keyset: the **Older** button follows an opaque cursor, so rows never repeat or skip while new
 ones arrive; a cursor that does not parse shows the first page. Agent arguments are searched, and
 only the target taken from them (slug, path, id or name) is shown. The page exists only when the host wires `Deps.AuditLog`; without it the route is a
-404. There is no sidebar link: the way in is the Activity card's "Audit log" link.
+404. There is no sidebar link: open it at `<admin>/audit`.
 
 **Retention** (`GET`/`POST <admin>/audit/retention`, owner only, linked from the page's more
 menu as "Keep entries for"): how long the daily cleanup keeps admin entries (default 1 year) and

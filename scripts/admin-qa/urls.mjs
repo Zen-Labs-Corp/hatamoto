@@ -253,9 +253,10 @@ screens.push(
   { name: "error-403-editor", path: "/admin/settings/users", mock: null, roles: ["editor"], status: 403 },
 );
 
-// PR-H admin-dashboard: the Overview. Analytics cards are populated with QA_SEED_ANALYTICS=1; seed.sh seeds 404 hits and submissions, so those cards are populated (the Go goldens cover the empty and error states).
+// The Overview: the Inbox (the garden) and, for owners, the Health tab. seed.sh seeds 404 hits and submissions; the Go goldens cover the empty state.
 screens.push(
   { name: "dashboard", path: "/admin", mock: null, roles: OE, expect: ".hm-dash", primary: true },
+  { name: "dashboard-health", path: "/admin?view=health", mock: null, roles: O, expect: ".hm-segbar" },
   // Owner-only, read-only list: no create action, so no UI-D10 primary. Present only when the audit reader is wired (server always wires it with a database).
   { name: "audit-log", path: "/admin/audit", mock: null, roles: O, expect: ".hm-table" },
   // The filtered page and the owner-only retention form (a separate page: no POST form beside the table, UI-10).
