@@ -292,3 +292,20 @@ func TestGardenMarksSurviveASlowSource(t *testing.T) {
 		t.Error("the snoozed item came back because a source was slow")
 	}
 }
+
+// When no health check could run, the Health tab says so instead of claiming
+// that every check passes.
+func TestGardenHealthTabWhenTheChecksCannotRun(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t, func(d *Deps) { d.Growth.Forms = formsListDown{newFakeForms()} })
+	body := g.do("GET", "/admin?view=health", "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Site health could not be checked", "Couldn&#39;t run the health checks."} {
+		if !strings.Contains(body, want) {
+			t.Errorf("failed health tab lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "Every check passes") || strings.Contains(body, "0 of 0 checks pass") {
+		t.Error("the failed health tab still claims a result")
+	}
+}

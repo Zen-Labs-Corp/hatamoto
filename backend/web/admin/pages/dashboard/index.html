@@ -2,7 +2,7 @@
 {{define "main"}}{{with .Data}}{{$g := .}}<div class="hm-dash">
 {{with .Tabs}}<div class="hm-dash__top">{{template "hm/tabs" (dict "Variant" "segmented" "Label" "Overview view" "Changes" "view" "Items" .)}}</div>
 {{end}}{{if eq .View "health"}}{{with .Health}}<p class="hm-muted">Site health</p>
-<h1>{{if eq .OK .Total}}Every check passes{{else}}{{.OK}} of {{.Total}} checks pass{{end}}</h1>
+<h1>{{if .Failed}}Site health could not be checked{{else if eq .OK .Total}}Every check passes{{else}}{{.OK}} of {{.Total}} checks pass{{end}}</h1>
 {{if .Failed}}{{template "hm/callout" (dict "Kind" "error" "Title" "Couldn't run the health checks." "Body" "Reload the page to try again.")}}{{else}}{{template "hm/segbar" (dict "Segs" .Segs)}}
 {{range .Groups}}<h2 class="hm-dash__group">{{.Name}}</h2>
 <ul class="hm-dash__rows hm-dash__rows" role="list">{{range .Items}}<li class="hm-dash__row"><span class="hm-dash__state">{{template "hm/badge" (dict "Kind" .Badge.Kind "Label" (or (and (eq .Badge.Kind "success") "OK") (or (and (eq .Badge.Kind "warning") "Check") "Problem")))}}</span><span class="hm-dash__label">{{.Label}}</span>{{if .Href}}<a class="hm-dash__value" href="{{.Href}}">{{.Badge.Label}}</a>{{else}}<span class="hm-dash__value hm-muted">{{.Badge.Label}}</span>{{end}}</li>{{end}}</ul>
