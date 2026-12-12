@@ -374,10 +374,16 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	ctx = withDashMemos(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow()
+	// The marks are read beside the sources, under their own deadline: a slow
+	// source that uses up the page's must not make every snooze and tick vanish.
+	mctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), dashTimeout)
+	defer cancel()
+	marksCh := make(chan map[string]gardenMark, 1)
+	go func() { marksCh <- a.gardenMarks(mctx) }()
 	read := a.gardenItems(ctx, v, "")
 	checks := read.Checks
-	marks := a.gardenMarks(ctx)
-	a.lapseMarks(ctx, read, marks)
+	marks := <-marksCh
+	a.lapseMarks(mctx, read, marks)
 	items := applyMarks(read.Items, marks, now, loc)
 	sortGarden(items)
 

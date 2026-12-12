@@ -32,7 +32,10 @@ func newFakeOverviewMarks() *fakeOverviewMarks {
 	return &fakeOverviewMarks{marks: map[uuid.UUID]map[string]overview.Mark{}}
 }
 
-func (f *fakeOverviewMarks) Marks(_ context.Context, id uuid.UUID) (map[string]overview.Mark, error) {
+func (f *fakeOverviewMarks) Marks(ctx context.Context, id uuid.UUID) (map[string]overview.Mark, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.readErr != nil {
@@ -258,4 +261,34 @@ func TestGardenFailedSourceKeepsItsMarks(t *testing.T) {
 	}
 	marks.deleteErr = errors.New("db down")
 	g.a.buildGarden(ctx, v, u, "inbox") // must not panic or fail
+}
+
+// blockingRedirects never answers the 404 log until its context ends.
+type blockingRedirects struct{ *fakeRedirects }
+
+func (blockingRedirects) ListRecent404Entries(ctx context.Context, _ time.Time, _ int) ([]*redirect.NotFoundEntry, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+// A source that runs past the page deadline must not take the viewer's marks
+// with it: the snoozed item stays hidden.
+func TestGardenMarksSurviveASlowSource(t *testing.T) {
+	t.Parallel()
+
+	g, marks := markRig(t)
+	ctx, v, u := gardenAs(g.rig, "owner")
+	if code := postMark(g, "owner-token", updateCheckKey, "snooze"); code != 303 {
+		t.Fatalf("snooze: %d", code)
+	}
+	if len(marks.marks[g.owner.ID]) != 1 {
+		t.Fatalf("marks %v", marks.marks)
+	}
+	g.a.deps.Growth.Redirects = blockingRedirects{newFakeRedirects()}
+	slow, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	view := g.a.buildGarden(slow, v, u, "inbox")
+	if slices.Contains(gardenKeys(gardenAll(view)), updateCheckKey) {
+		t.Error("the snoozed item came back because a source was slow")
+	}
 }
