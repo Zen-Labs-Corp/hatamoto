@@ -12,7 +12,7 @@ Once comments are on, the page shows the trust levels, limits, sort order and ca
 
 A kit can ask for comments to be turned on ([KITS.md](KITS.md)). It never does so by itself: the review screen in Settings > Kits shows the same two warnings and the owner accepts them with the switch there, or on the command line with `hatamoto kit apply <kit> --accept-comment-warnings`. Without the accept, comments stay off and the kit says so. The switch is recorded in the audit log as `comments.enable`.
 
-Comments cannot be turned on until the site address is set (Settings > General, or `PUBLIC_BASE_URL`): the settings page says so and links there. If comments are already on and the address is removed, Settings > Comments and the Overview card warn, the server logs it once at start, and comments can still be turned off.
+Comments cannot be turned on until the site address is set (Settings > General, or `PUBLIC_BASE_URL`): the settings page says so and links there. If comments are already on and the address is removed, Settings > Comments warns, the server logs it once at start, and comments can still be turned off.
 
 ## Moderation
 
@@ -28,7 +28,7 @@ Under Settings > Comments there are two more pages. Commenters lists the people 
 
 **Order.** Besides newest and oldest first, a content type can order comments by rank: higher rank first, then newest, at every level (top-level comments and the replies under each comment). A plugin that owns the type sets the ranks; the site-wide setting is not changed by it. A reply nobody ranked has rank 0, so ranked replies come first and the rest follow newest first.
 
-The Overview shows a Comments card with the newest waiting comments and a link to the queue; it is left out while comments are off and nothing is waiting.
+Waiting comments also show up as one item in the Overview Inbox ("3 comments are waiting for review") that links to the queue. It is left out while comments are off and nothing is waiting, and it comes back when a newer comment arrives after you ticked it off.
 
 ## Community policy (per content type)
 
