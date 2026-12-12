@@ -1,0 +1,7 @@
+/* A row of equal segments: tended / still open on the Inbox, passing / warning / failing on Health.
+   Colour is never the only signal: the heading beside the bar says the same in words. */
+.hm-segbar { display: flex; gap: var(--space-1); }
+.hm-segbar__seg { flex: 1 1 0; min-width: 0; height: var(--space-1-5); border-radius: var(--radius-full); background: var(--color-nezumi); }
+.hm-segbar__seg--done, .hm-segbar__seg--ok { background: var(--color-success); }
+.hm-segbar__seg--warn { background: var(--color-warning); }
+.hm-segbar__seg--bad { background: var(--color-danger); }
