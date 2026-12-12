@@ -10,6 +10,7 @@ WORKDIR /src/backend
 RUN apk add --no-cache git bash
 COPY backend/go.mod backend/go.sum ./
 COPY backend/pkg/sdk/go.mod backend/pkg/sdk/go.sum ./pkg/sdk/
+COPY backend/third_party/observe-sdk-go/go.mod ./third_party/observe-sdk-go/
 RUN go mod download
 COPY backend/ ./
 # LICENSE, NOTICE and THIRD_PARTY_LICENSES (the Go toolchain's licence, Go
