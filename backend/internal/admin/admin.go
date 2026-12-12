@@ -368,6 +368,9 @@ type Deps struct {
 	// CSP is the page protection switch behind the Overview card; nil hides
 	// the card. Set it only when non-nil.
 	CSP CSPService
+	// Overview is the per-user store of ticks and snoozes on Overview items;
+	// nil means nothing can be ticked or snoozed. Set it only when non-nil.
+	Overview OverviewMarks
 	// UpdatesUnavailable is why Updates is nil, shown on the page.
 	UpdatesUnavailable string
 	// Backups is the backup service behind Settings > Backups & recovery > Backups; nil answers

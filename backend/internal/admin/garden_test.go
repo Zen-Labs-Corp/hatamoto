@@ -1,0 +1,191 @@
+package admin
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/overview"
+	"hatamoto.dev/core/internal/redirect"
+)
+
+// fakeOverviewMarks is an in-memory OverviewMarks.
+type fakeOverviewMarks struct {
+	mu      sync.Mutex
+	marks   map[uuid.UUID]map[string]overview.Mark
+	readErr error
+	puts    int
+}
+
+var _ OverviewMarks = (*fakeOverviewMarks)(nil)
+
+func newFakeOverviewMarks() *fakeOverviewMarks {
+	return &fakeOverviewMarks{marks: map[uuid.UUID]map[string]overview.Mark{}}
+}
+
+func (f *fakeOverviewMarks) Marks(_ context.Context, id uuid.UUID) (map[string]overview.Mark, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.readErr != nil {
+		return nil, f.readErr
+	}
+	out := map[string]overview.Mark{}
+	for k, m := range f.marks[id] {
+		out[k] = m
+	}
+	return out, nil
+}
+
+func (f *fakeOverviewMarks) Put(_ context.Context, m overview.Mark) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.marks[m.UserID] == nil {
+		f.marks[m.UserID] = map[string]overview.Mark{}
+	}
+	f.marks[m.UserID][m.Key] = m
+	f.puts++
+	return nil
+}
+
+func (f *fakeOverviewMarks) Delete(_ context.Context, id uuid.UUID, key string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.marks[id], key)
+	return nil
+}
+
+// gardenAs is ctx and viewer of one of the rig's users.
+func gardenAs(g *rig, role string) (context.Context, viewer, *CurrentUser) {
+	u := &CurrentUser{ID: g.owner.ID.String(), Name: "Owner Olga", Email: g.owner.Email, Role: role}
+	if role != "owner" {
+		u = &CurrentUser{ID: g.editor.ID.String(), Email: g.editor.Email, Role: role}
+	}
+	ctx := context.WithValue(context.Background(), userKey, u)
+	return ctx, newViewer(ctx, g.a.logger(), u), u
+}
+
+func gardenAll(g *gardenView) []gardenItem { return append(slices.Clone(g.Decide), g.Minute...) }
+
+func TestGardenSourceFailuresAreIndependent(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	ff := newFakeForms()
+	ff.addSub(ff.addForm("Contact", contactFields...), form.SubmissionStatusNew, time.Now().Add(-time.Hour), map[string]any{"name": "Ada"})
+	fr := newFakeRedirects()
+	fr.log[fid(1)] = &redirect.NotFoundEntry{ID: fid(1), Path: "/old", HitCount: 100, LastSeenAt: time.Now()}
+	g := newRig(t, func(d *Deps) {
+		d.Content = ContentDeps{Entities: c.ents, Terms: c.terms, Media: c.media, Authors: c.authors}
+		d.Growth.Forms, d.Growth.Redirects = failingForms{ff}, fr
+	})
+	ctx, v, u := gardenAs(g, "owner")
+	got := gardenKeys(gardenAll(g.a.buildGarden(ctx, v, u, "inbox")))
+	if slices.Contains(got, "forms:new") {
+		t.Errorf("the failing forms source still produced an item: %v", got)
+	}
+	for _, want := range []string{"missing:pages", "content:drafts"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("a healthy source lost its item %q: %v", want, got)
+		}
+	}
+}
+
+func TestGardenEditorGating(t *testing.T) {
+	t.Parallel()
+
+	g := newDashRig(t)
+	ctx, v, u := gardenAs(g.rig, "editor")
+	view := g.a.buildGarden(ctx, v, u, "health")
+	for _, k := range gardenKeys(gardenAll(view)) {
+		if strings.HasPrefix(k, "health:") || strings.HasPrefix(k, "missing:") || strings.HasPrefix(k, "csp:") {
+			t.Errorf("an editor got the owner-only item %q", k)
+		}
+	}
+	if n := g.redirectReads.Load(); n != 0 {
+		t.Errorf("the 404 log was read %d times for an editor", n)
+	}
+	if view.Health != nil || view.Tabs != nil || view.View != "inbox" {
+		t.Errorf("an editor has no Health tab: health=%v tabs=%v view=%q", view.Health, view.Tabs, view.View)
+	}
+	if !slices.Contains(gardenKeys(gardenAll(view)), "forms:new") {
+		t.Error("an editor reads submissions and should see the new one")
+	}
+}
+
+func TestGardenUsesMarks(t *testing.T) {
+	t.Parallel()
+
+	g := newDashRig(t)
+	marks := newFakeOverviewMarks()
+	g.a.deps.Overview = marks
+	ctx, v, u := gardenAs(g.rig, "owner")
+	find := func(view *gardenView, key string) *gardenItem {
+		for _, it := range gardenAll(view) {
+			if it.Key == key {
+				return &it
+			}
+		}
+		return nil
+	}
+	it := find(g.a.buildGarden(ctx, v, u, "inbox"), "forms:new")
+	if it == nil || it.Done {
+		t.Fatalf("forms:new should start open: %+v", it)
+	}
+	marks.marks[g.owner.ID] = map[string]overview.Mark{"forms:new": {UserID: g.owner.ID, Key: "forms:new", Fingerprint: it.Fingerprint, State: overview.StateDone, At: time.Now().UTC()}}
+	view := g.a.buildGarden(ctx, v, u, "inbox")
+	if got := find(view, "forms:new"); got == nil || !got.Done {
+		t.Errorf("a tick of today should draw a flower: %+v", got)
+	}
+	if view.Tended != 1 || view.Open != view.Total-1 {
+		t.Errorf("counts: tended %d open %d total %d", view.Tended, view.Open, view.Total)
+	}
+	// Another fingerprint (the facts changed) reopens it.
+	marks.marks[g.owner.ID]["forms:new"] = overview.Mark{Fingerprint: "old", State: overview.StateDone, At: time.Now().UTC()}
+	if got := find(g.a.buildGarden(ctx, v, u, "inbox"), "forms:new"); got == nil || got.Done {
+		t.Errorf("changed facts should reopen the item: %+v", got)
+	}
+	// An unreadable table renders the page without marks.
+	marks.readErr = errors.New("db down")
+	if got := find(g.a.buildGarden(ctx, v, u, "inbox"), "forms:new"); got == nil || got.Done {
+		t.Errorf("a failing marks read should leave the item open: %+v", got)
+	}
+}
+
+func TestGardenWithoutStore(t *testing.T) {
+	t.Parallel()
+
+	g := newDashRig(t)
+	ctx, v, u := gardenAs(g.rig, "owner")
+	view := g.a.buildGarden(ctx, v, u, "inbox")
+	if view.Total == 0 || view.Tended != 0 {
+		t.Errorf("without a store items are open: total %d tended %d", view.Total, view.Tended)
+	}
+	if !strings.HasPrefix(view.Greeting, "Good ") || !strings.HasSuffix(view.Greeting, ", Owner") {
+		t.Errorf("greeting %q", view.Greeting)
+	}
+}
+
+func TestGardenDraftsUseTheStaleCutoff(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	c.ents.addEntity(70, c.service, "Fresh draft", "fresh", entity.StatusDraft, `{}`, time.Now().Add(-13*24*time.Hour))
+	g := newRig(t, func(d *Deps) {
+		d.Content = ContentDeps{Entities: c.ents, Terms: c.terms, Media: c.media, Authors: c.authors}
+	})
+	out, err := g.a.gardenDrafts(context.Background())
+	if err != nil || len(out.Items) != 1 {
+		t.Fatalf("items %v err %v", out.Items, err)
+	}
+	if !strings.HasPrefix(out.Items[0].Title, "1 draft ") {
+		t.Errorf("only the fixture's old draft is stale, the 13-day one is not: %q", out.Items[0].Title)
+	}
+}
