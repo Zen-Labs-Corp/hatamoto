@@ -1,9 +1,16 @@
 package admin
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/overview"
 )
@@ -92,3 +99,32 @@ func TestGardenMarkNoStore(t *testing.T) {
 		t.Errorf("status %d, want 503 without a store", code)
 	}
 }
+
+// A failed write logs the server's own item key, never the submitted form
+// values (go/log-injection).
+func TestGardenMarkFailureLogsServerKey(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	g, marks := markRig(t)
+	g.a.deps.Logger = slog.New(slog.NewTextHandler(&buf, nil))
+	g.a.deps.Overview = failingDelete{marks}
+
+	const do = "reopen\nforged=1"
+	if code := postMark(g, "owner-token", "forms:new", "reopen"); code != http.StatusInternalServerError {
+		t.Fatalf("status %d, want 500", code)
+	}
+	postMark(g, "owner-token", "forms:new\nforged=1", do) // unmatched: must not be logged
+	out := buf.String()
+	if !strings.Contains(out, "key=forms:new") {
+		t.Errorf("log lacks the item key: %q", out)
+	}
+	if strings.Contains(out, "do=") || strings.Contains(out, "forged") {
+		t.Errorf("request value reached the log: %q", out)
+	}
+}
+
+// failingDelete is a mark store whose Delete always fails.
+type failingDelete struct{ *fakeOverviewMarks }
+
+func (failingDelete) Delete(context.Context, uuid.UUID, string) error { return errors.New("boom") }

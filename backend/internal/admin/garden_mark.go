@@ -98,7 +98,7 @@ func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 		err = a.deps.Overview.Put(ctx, overview.Mark{UserID: uid, Key: key, Fingerprint: item.Fingerprint, State: state, At: analyticsNow().UTC()})
 	}
 	if err != nil {
-		a.logger().Error("admin: overview mark failed", "key", key, "do", do, "err", err)
+		a.logger().Error("admin: overview mark failed", "key", item.Key, "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "That change could not be saved.")
 		return
 	}
