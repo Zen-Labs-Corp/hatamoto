@@ -375,6 +375,14 @@ func (a *Admin) healthUpdates(ctx context.Context) (*healthCheck, error) {
 // runHealthChecks runs every wired check concurrently under healthTimeout. A
 // check that fails or has no data is left out (a failure is logged).
 func (a *Admin) runHealthChecks(ctx context.Context) []*healthCheck {
+	done, _ := a.runHealthChecksCounted(ctx)
+	return done
+}
+
+// runHealthChecksCounted is runHealthChecks plus how many checks were left
+// out because they failed or timed out (a check with nothing to report is not
+// left out).
+func (a *Admin) runHealthChecksCounted(ctx context.Context) (done []*healthCheck, leftOut int) {
 	ctx, cancel := context.WithTimeout(ctx, healthTimeout)
 	defer cancel()
 	fns := a.healthChecks()
@@ -387,16 +395,16 @@ func (a *Admin) runHealthChecks(ctx context.Context) []*healthCheck {
 		}
 	}
 	errs := a.runDash(ctx, wrapped)
-	var done []*healthCheck
 	for i, err := range errs {
 		switch {
 		case err != nil:
+			leftOut++
 			a.logger().Warn("admin: site health check left out", "check", i, "err", err)
 		case checks[i] != nil:
 			done = append(done, checks[i])
 		}
 	}
-	return done
+	return done, leftOut
 }
 
 // healthGroupsOf arranges checks into the display groups and counts the ones

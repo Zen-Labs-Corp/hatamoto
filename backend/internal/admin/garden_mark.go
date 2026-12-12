@@ -66,7 +66,7 @@ func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 	var item *gardenItem
 	if prefix != "" {
 		ctx, cancel := context.WithTimeout(ctx, dashTimeout)
-		items, _ := a.gardenItems(ctx, a.viewerOf(ctx), prefix)
+		items := a.gardenItems(ctx, a.viewerOf(ctx), prefix).Items
 		cancel()
 		for i := range items {
 			if items[i].Key == key {

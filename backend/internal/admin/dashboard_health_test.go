@@ -183,7 +183,8 @@ func TestDashboardHealthSpamPiggybacksOnTheSubmissionsScan(t *testing.T) {
 	ff.addSub(contact, form.SubmissionStatusNew, now.Add(-time.Hour), map[string]any{"name": "Real"})
 	g := newRig(t, func(d *Deps) { d.Growth.Forms = ff })
 	ff.listCalls = 0
-	items, checks := g.a.gardenItems(context.Background(), roleViewer("owner"), "")
+	read := g.a.gardenItems(context.Background(), roleViewer("owner"), "")
+	items, checks := read.Items, read.Checks
 	if ff.listCalls != 1 {
 		t.Errorf("the forms were read %d times, want one shared scan", ff.listCalls)
 	}

@@ -19,10 +19,11 @@ import (
 
 // fakeOverviewMarks is an in-memory OverviewMarks.
 type fakeOverviewMarks struct {
-	mu      sync.Mutex
-	marks   map[uuid.UUID]map[string]overview.Mark
-	readErr error
-	puts    int
+	mu        sync.Mutex
+	marks     map[uuid.UUID]map[string]overview.Mark
+	readErr   error
+	deleteErr error
+	puts      int
 }
 
 var _ OverviewMarks = (*fakeOverviewMarks)(nil)
@@ -62,6 +63,18 @@ func (f *fakeOverviewMarks) Delete(_ context.Context, id uuid.UUID, key string) 
 	return nil
 }
 
+func (f *fakeOverviewMarks) DeleteKeys(_ context.Context, id uuid.UUID, keys []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.deleteErr != nil {
+		return f.deleteErr
+	}
+	for _, k := range keys {
+		delete(f.marks[id], k)
+	}
+	return nil
+}
+
 // gardenAs is ctx and viewer of one of the rig's users.
 func gardenAs(g *rig, role string) (context.Context, viewer, *CurrentUser) {
 	u := &CurrentUser{ID: g.owner.ID.String(), Name: "Owner Olga", Email: g.owner.Email, Role: role}
@@ -84,7 +97,7 @@ func TestGardenSourceFailuresAreIndependent(t *testing.T) {
 	fr.log[fid(1)] = &redirect.NotFoundEntry{ID: fid(1), Path: "/old", HitCount: 100, LastSeenAt: time.Now()}
 	g := newRig(t, func(d *Deps) {
 		d.Content = ContentDeps{Entities: c.ents, Terms: c.terms, Media: c.media, Authors: c.authors}
-		d.Growth.Forms, d.Growth.Redirects = failingForms{ff}, fr
+		d.Growth.Forms, d.Growth.Redirects = formsListDown{ff}, fr
 	})
 	ctx, v, u := gardenAs(g, "owner")
 	got := gardenKeys(gardenAll(g.a.buildGarden(ctx, v, u, "inbox")))
@@ -188,4 +201,61 @@ func TestGardenDraftsUseTheStaleCutoff(t *testing.T) {
 	if !strings.HasPrefix(out.Items[0].Title, "1 draft ") {
 		t.Errorf("only the fixture's old draft is stale, the 13-day one is not: %q", out.Items[0].Title)
 	}
+}
+
+// A snooze ends when the check recovers: the same failure later is a new
+// event and must show again.
+func TestGardenSnoozeLapsesWhenTheCheckRecovers(t *testing.T) {
+	t.Parallel()
+
+	g, marks := markRig(t)
+	ctx, v, u := gardenAs(g.rig, "owner")
+	has := func() bool {
+		return slices.Contains(gardenKeys(gardenAll(g.a.buildGarden(ctx, v, u, "inbox"))), updateCheckKey)
+	}
+	if code := postMark(g, "owner-token", updateCheckKey, "snooze"); code != 303 {
+		t.Fatalf("snooze: %d", code)
+	}
+	if has() {
+		t.Fatal("a snoozed item must be hidden")
+	}
+	g.updates.state = UpdatesState{Running: "1.4.2", History: []UpdatesHistoryRow{{When: t0, To: "1.4.2", Phase: "success"}}}
+	if has() {
+		t.Fatal("the check recovered, the item is gone")
+	}
+	if _, ok := marks.marks[g.owner.ID][updateCheckKey]; ok {
+		t.Error("the mark outlived the item it snoozed")
+	}
+	g.updates.state = UpdatesState{Running: "1.4.2", Mode: "off"}
+	if !has() {
+		t.Error("the same failure after a recovery stayed hidden")
+	}
+}
+
+// formsListDown fails the list of forms, the first read of the submissions source.
+type formsListDown struct{ *fakeForms }
+
+func (formsListDown) ListForms(context.Context, string) ([]*form.Form, error) {
+	return nil, errors.New("db down")
+}
+
+// A source that failed proves nothing, so it keeps its marks; a failing
+// delete does not break the page.
+func TestGardenFailedSourceKeepsItsMarks(t *testing.T) {
+	t.Parallel()
+
+	ff := newFakeForms()
+	g := newRig(t, func(d *Deps) { d.Growth.Forms = formsListDown{ff} })
+	marks := newFakeOverviewMarks()
+	g.a.deps.Overview = marks
+	marks.marks[g.owner.ID] = map[string]overview.Mark{
+		"forms:new": {Key: "forms:new", Fingerprint: "x", State: overview.StateDone, At: time.Now()},
+	}
+	ctx, v, u := gardenAs(g, "owner")
+	g.a.buildGarden(ctx, v, u, "inbox")
+	if _, ok := marks.marks[g.owner.ID]["forms:new"]; !ok {
+		t.Error("a failed source deleted its marks")
+	}
+	marks.deleteErr = errors.New("db down")
+	g.a.buildGarden(ctx, v, u, "inbox") // must not panic or fail
 }

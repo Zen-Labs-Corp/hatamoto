@@ -69,3 +69,14 @@ func (s *Store) Delete(ctx context.Context, userID uuid.UUID, key string) error 
 		`DELETE FROM hatamoto_overview_marks WHERE user_id = $1 AND item_key = $2`, userID, key)
 	return err
 }
+
+// DeleteKeys removes the user's marks on keys in one statement; keys without
+// a mark are ignored.
+func (s *Store) DeleteKeys(ctx context.Context, userID uuid.UUID, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	_, err := s.db.Pool().Exec(ctx,
+		`DELETE FROM hatamoto_overview_marks WHERE user_id = $1 AND item_key = ANY($2)`, userID, keys)
+	return err
+}

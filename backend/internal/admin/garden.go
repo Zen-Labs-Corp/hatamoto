@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +20,7 @@ type OverviewMarks interface {
 	Marks(ctx context.Context, userID uuid.UUID) (map[string]overview.Mark, error)
 	Put(ctx context.Context, m overview.Mark) error
 	Delete(ctx context.Context, userID uuid.UUID, key string) error
+	DeleteKeys(ctx context.Context, userID uuid.UUID, keys []string) error
 }
 
 // gardenDraftRead is how many stale drafts one read lists; the total says
@@ -60,6 +62,18 @@ type gardenOut struct {
 	Items  []gardenItem
 	Checks []*healthCheck
 	Launch []launchItem
+	// Partial is set when the source ran but could not see everything, so an
+	// item missing from Items does not prove its fact is gone.
+	Partial bool
+}
+
+// gardenRead is what the sources of one page build found.
+type gardenRead struct {
+	Items  []gardenItem
+	Checks []*healthCheck
+	// Settled are the key prefixes of the sources that ran to the end and saw
+	// everything: an item of theirs that is absent is really gone.
+	Settled []string
 }
 
 // gardenSource is one independent reader of facts. Prefix is the key prefix
@@ -107,8 +121,8 @@ func (a *Admin) gardenSources(v viewer) []gardenSource {
 }
 
 func (a *Admin) gardenHealth(ctx context.Context) (gardenOut, error) {
-	checks := a.runHealthChecks(ctx)
-	out := gardenOut{Checks: checks, Items: healthItems(checks)}
+	checks, leftOut := a.runHealthChecksCounted(ctx)
+	out := gardenOut{Checks: checks, Items: healthItems(checks), Partial: leftOut > 0}
 	if a.deps.Updates == nil {
 		return out, nil
 	}
@@ -170,7 +184,9 @@ func (a *Admin) gardenForms(ctx context.Context) (gardenOut, error) {
 	if err != nil {
 		return gardenOut{}, err
 	}
-	return one(submissionItem(sc.subs, sc.partial, a.adminPath+"/forms/submissions")), nil
+	out := one(submissionItem(sc.subs, sc.partial, a.adminPath+"/forms/submissions"))
+	out.Partial = sc.partial
+	return out, nil
 }
 
 func (a *Admin) gardenComments(ctx context.Context) (gardenOut, error) {
@@ -237,7 +253,7 @@ func one(it *gardenItem) gardenOut {
 // key prefix `only` when it is not empty) and returns their items, unmarked
 // and unsorted, plus the health checks when the health source ran. A source
 // that fails is logged and left out; the others are unaffected.
-func (a *Admin) gardenItems(ctx context.Context, v viewer, only string) ([]gardenItem, []*healthCheck) {
+func (a *Admin) gardenItems(ctx context.Context, v viewer, only string) gardenRead {
 	if ctx.Value(dashReadsKey{}) == nil {
 		ctx = withDashMemos(ctx)
 	}
@@ -256,8 +272,7 @@ func (a *Admin) gardenItems(ctx context.Context, v viewer, only string) ([]garde
 		}
 	}
 	errs := a.runDash(ctx, fns)
-	var items []gardenItem
-	var checks []*healthCheck
+	var read gardenRead
 	var launch []launchItem
 	for i, s := range srcs {
 		// res[i] is only safe to read when the source finished without error:
@@ -266,18 +281,53 @@ func (a *Admin) gardenItems(ctx context.Context, v viewer, only string) ([]garde
 			a.logger().Error("admin: overview source failed", "source", s.Name, "err", errs[i])
 			continue
 		}
-		items = append(items, res[i].Items...)
-		checks = append(checks, res[i].Checks...)
+		read.Items = append(read.Items, res[i].Items...)
+		read.Checks = append(read.Checks, res[i].Checks...)
 		launch = append(launch, res[i].Launch...)
+		if !res[i].Partial {
+			read.Settled = append(read.Settled, s.Prefix)
+		}
 	}
 	hrefs := map[string]bool{}
-	for _, it := range items {
+	for _, it := range read.Items {
 		if strings.HasPrefix(it.Key, "health:") && it.Href != "" {
 			hrefs[it.Href] = true
 		}
 	}
-	items = append(items, launchGardenItems(launch, hrefs)...)
-	return items, checks
+	read.Items = append(read.Items, launchGardenItems(launch, hrefs)...)
+	return read
+}
+
+// lapseMarks drops the marks whose item is gone: the source that owns the key
+// ran to the end and no longer lists it, so the fact it marked has passed. If
+// the item comes back it is a new event and must not stay hidden. A failed or
+// partial source is never in read.Settled, so it keeps its marks. A failure to
+// delete is only logged; the next load tries again.
+func (a *Admin) lapseMarks(ctx context.Context, read gardenRead, marks map[string]gardenMark) {
+	u := userFrom(ctx)
+	if a.deps.Overview == nil || u == nil || len(marks) == 0 {
+		return
+	}
+	uid, err := uuid.Parse(u.ID)
+	if err != nil {
+		return
+	}
+	present := make(map[string]bool, len(read.Items))
+	for _, it := range read.Items {
+		present[it.Key] = true
+	}
+	var gone []string
+	for k := range marks {
+		if !present[k] && slices.Contains(read.Settled, gardenKeyPrefix(k)) {
+			gone = append(gone, k)
+		}
+	}
+	if len(gone) == 0 {
+		return
+	}
+	if err := a.deps.Overview.DeleteKeys(ctx, uid, gone); err != nil {
+		a.logger().Error("admin: overview marks of passed items not removed", "err", err)
+	}
 }
 
 // gardenMarks is the viewer's marks as the rules read them; empty without a
@@ -324,8 +374,11 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	ctx = withDashMemos(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow()
-	items, checks := a.gardenItems(ctx, v, "")
-	items = applyMarks(items, a.gardenMarks(ctx), now, loc)
+	read := a.gardenItems(ctx, v, "")
+	checks := read.Checks
+	marks := a.gardenMarks(ctx)
+	a.lapseMarks(ctx, read, marks)
+	items := applyMarks(read.Items, marks, now, loc)
 	sortGarden(items)
 
 	g := &gardenView{View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx)}

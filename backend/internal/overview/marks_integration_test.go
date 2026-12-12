@@ -120,6 +120,20 @@ func TestStoreMarks_Integration(t *testing.T) {
 		t.Errorf("after delete a has %d marks, want 1", len(got))
 	}
 
+	// DeleteKeys removes only the named keys of that user and is idempotent.
+	if err := s.DeleteKeys(ctx, a, []string{"health:Site/Update check", "never-marked"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteKeys(ctx, a, nil); err != nil {
+		t.Errorf("deleting no keys: %v", err)
+	}
+	if got, _ := s.Marks(ctx, a); len(got) != 0 {
+		t.Errorf("after DeleteKeys a has %d marks, want 0", len(got))
+	}
+	if gb, _ := s.Marks(ctx, b); len(gb) != 1 {
+		t.Errorf("DeleteKeys touched another user: %+v", gb)
+	}
+
 	if err := s.Put(ctx, Mark{UserID: a, Key: "x", Fingerprint: "f", State: "bogus", At: at}); err == nil {
 		t.Error("an unknown state must be rejected by the table")
 	}
