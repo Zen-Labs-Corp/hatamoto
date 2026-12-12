@@ -667,6 +667,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountGrowth(authed)
 	a.mountContent(content, authed)
 	a.mountComments(authed)
+	a.mountGarden(authed)
 	a.mountKits(authed)
 	a.mountImport(authed)
 	a.mountPageEditor(content, public)
