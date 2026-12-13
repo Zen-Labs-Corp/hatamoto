@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -114,8 +115,13 @@ func TestExportBannerGolden(t *testing.T) {
 
 	p := newHostingRig(t, failedExportHosting())
 	rec := p.do("GET", "/admin", "owner-token", nil, nil)
-	compareGolden(t, "pages/banner-export_failed.html", normalizePage(rec.Body.String()))
+	// The Overview greets by the hour of the real clock (this test runs in
+	// parallel, so it cannot pin analyticsNow); the golden keeps a placeholder.
+	body := greetingRx.ReplaceAllString(normalizePage(rec.Body.String()), "Good PART")
+	compareGolden(t, "pages/banner-export_failed.html", body)
 }
+
+var greetingRx = regexp.MustCompile(`Good (morning|afternoon|evening)`)
 
 // With no successful export ever, nothing is live and the banner must not say so.
 func TestExportBannerNoPreviousExport(t *testing.T) {
