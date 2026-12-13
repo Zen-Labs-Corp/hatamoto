@@ -60,8 +60,6 @@ var uiAllow = []uiAllowEntry{
 	// and of partial forms that were skipped as "partials".
 	{Rule: "UI-01", File: "partials/table.html", Needle: `data-hm-seobulk-save`, Reason: "row action of an editable list: the row's own form saves that one row without JavaScript"},
 	{Rule: "UI-01", File: "partials/gardenrow.html", Needle: `data-hm-garden-tick`, Reason: "row action: one-button form ticks off that one Overview item without JavaScript"},
-	{Rule: "UI-01", File: "partials/gardenrow.html", Needle: `data-hm-garden-dismiss`, Reason: "menu item that posts, inside the row's popup menu: dismisses that one Overview item for 90 days without JavaScript"},
-	{Rule: "UI-01", File: "partials/gardenrow.html", Needle: `data-hm-garden-off`, Reason: "menu item that posts, inside the row's popup menu: turns that one Overview item off for the viewer without JavaScript"},
 	{Rule: "UI-01", File: "partials/gardenrow.html", Needle: `data-hm-garden-post`, Reason: "row action: one-button form turns on page protection from its Overview item without JavaScript"},
 	{Rule: "UI-01", File: "pages/settings/theme.html", Needle: `(printf "Update to %s" .Update) "Variant" "secondary" "Size" "sm" "Type" "submit"`, Reason: "the Live card's Update action sits in its own one-button form in the card body, now that theme cards have no footer band"},
 	{Rule: "UI-01", File: "partials/pluginhead.html", Needle: `"Label" "Review update"`, Reason: "the callout's action, a one-button form that opens the update prompt; it posts because the update route is a POST"},
