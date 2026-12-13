@@ -399,6 +399,7 @@ POST /admin/plugins/{name}/update anon=303 editor=403 owner=503
 POST /admin/profile anon=303 editor=503 owner=503
 POST /admin/profile/complete anon=303 editor=503 owner=503
 POST /admin/profile/density anon=303 editor=303 owner=303
+POST /admin/profile/overview/restore anon=303 editor=503 owner=503
 POST /admin/profile/password anon=303 editor=422 owner=422
 POST /admin/profile/security/codes anon=303 editor=303 owner=303
 POST /admin/profile/security/passkeys/begin anon=303 editor=404 owner=404

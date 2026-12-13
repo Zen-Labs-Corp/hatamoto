@@ -91,7 +91,11 @@
 <div class="hm-gardenrow__text"><span class="hm-gardenrow__title">3 new form submissions</span> <span class="hm-muted hm-gardenrow__source">Forms</span></div>
 <div class="hm-gardenrow__actions">
 <a class="hm-btn hm-btn--secondary hm-btn--sm" href="/admin/forms/submissions"><span>Open</span></a>
-</div>
+<button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="More for 3 new form submissions" aria-expanded="false" aria-haspopup="menu" popovertarget="garden-menu-0"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+<div class="hm-menu" popover id="garden-menu-0" role="menu" aria-label="3 new form submissions">
+<form method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="key" value="forms:new"><input type="hidden" name="do" value="dismiss"><button type="submit" role="menuitem" data-hm-garden-dismiss>Dismiss 90 days</button></form>
+<form method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="key" value="forms:new"><input type="hidden" name="do" value="off"><button type="submit" role="menuitem" data-hm-garden-off>Turn off for me</button></form>
+</div></div>
 </li></ul>
 
 <p class="hm-dash__foot"><a href="/admin/analytics">Stats and activity are in Analytics <svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></p>
