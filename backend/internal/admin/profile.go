@@ -34,6 +34,9 @@ type profileData struct {
 	// DensityCards are the Display card's choices, the saved one checked.
 	DensityCards []ui.RadioCardItem
 
+	// OverviewItems lists the viewer's hidden Overview items; nil hides the card.
+	OverviewItems *ui.Table
+
 	// TwoFactor shows the link to Profile > Security.
 	TwoFactor bool
 
@@ -54,6 +57,7 @@ func (a *Admin) mountProfile(authed *httpx.Group) {
 	authed.HandleFunc("POST /profile", a.handleProfileSave)
 	authed.HandleFunc("POST /profile/density", a.handleProfileDensity)
 	authed.HandleFunc("POST /profile/password", a.handleProfilePassword)
+	authed.HandleFunc("POST "+profileOverviewRestorePath, a.handleProfileOverviewRestore)
 	authed.HandleFunc("GET /profile/complete", a.handleProfileComplete)
 	authed.HandleFunc("POST /profile/complete", a.handleProfileCompleteSave)
 	a.mountSecurity(authed)
@@ -121,6 +125,9 @@ func (a *Admin) renderProfile(w http.ResponseWriter, r *http.Request, status int
 	d.DensityCards = []ui.RadioCardItem{
 		{Value: "comfortable", Title: "Comfortable", Description: "Current size", Checked: cur == "comfortable"},
 		{Value: "compact", Title: "Compact", Description: "About 10% smaller, more on screen", Checked: cur == "compact"},
+	}
+	if page != "profile/complete" {
+		d.OverviewItems = a.overviewItemsTable(r)
 	}
 	v := a.NewView(w, r, "Your profile")
 	if page == "profile/complete" {
