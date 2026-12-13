@@ -111,10 +111,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-01", File: "partials/mediatile.html", Needle: `data-hm-bulk-toolbar`, Reason: "bulk action toolbar above a media grid, not a form footer"},
 
 	// UI-10: page-level forms that edit or remove something, not a create form beside the list.
-	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `action="{{adminPath}}/profile"`, Reason: "the profile form, a settings form and not a create form; the hidden Overview items table is a short list of the viewer's own marks"},
-	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `action="{{adminPath}}/profile/density"`, Reason: "the display form, a settings form and not a create form; the hidden Overview items table is a short list of the viewer's own marks"},
-	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `action="{{adminPath}}/profile/password"`, Reason: "the password form, an account form and not a create form; the hidden Overview items table is a short list of the viewer's own marks"},
-	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `action="{{adminPath}}/logout"`, Reason: "sign out everywhere, an account action and not a create form; the hidden Overview items table is a short list of the viewer's own marks"},
+	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `class="hm-cardform"`, Max: 4, Reason: "the four card forms of the profile page (profile, display, password, sign out everywhere) are settings and account forms, not create forms; the hidden Overview items table is the viewer's own short list with Restore buttons"},
 	{Rule: "UI-10", File: "pages/linking/rules.html", Needle: `rules/delete-source`, Reason: "removes a set of rules by source, a destructive action and not a create form"},
 	{Rule: "UI-10", File: "pages/settings/locales.html", Needle: `id="visitor-entry-form"`, Reason: "the Visitor entry settings form below the locales table, a settings form and not a create form; its Add path button re-renders the panel without saving"},
 	{Rule: "UI-10", File: "pages/settings/theme-strings.html", Needle: `id="theme-strings"`, Reason: "the one settings form of the page: the table is its inputs (one text per row), saved together, and not a create form beside a list"},
