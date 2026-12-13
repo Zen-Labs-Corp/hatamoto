@@ -60,7 +60,6 @@ var uiAllow = []uiAllowEntry{
 	// and of partial forms that were skipped as "partials".
 	{Rule: "UI-01", File: "partials/table.html", Needle: `data-hm-seobulk-save`, Reason: "row action of an editable list: the row's own form saves that one row without JavaScript"},
 	{Rule: "UI-01", File: "partials/gardenrow.html", Needle: `data-hm-garden-tick`, Reason: "row action: one-button form ticks off that one Overview item without JavaScript"},
-	{Rule: "UI-01", File: "partials/gardenrow.html", Needle: `data-hm-garden-snooze`, Reason: "row action: one-button form snoozes that one Overview item without JavaScript"},
 	{Rule: "UI-01", File: "partials/gardenrow.html", Needle: `data-hm-garden-post`, Reason: "row action: one-button form turns on page protection from its Overview item without JavaScript"},
 	{Rule: "UI-01", File: "pages/settings/theme.html", Needle: `(printf "Update to %s" .Update) "Variant" "secondary" "Size" "sm" "Type" "submit"`, Reason: "the Live card's Update action sits in its own one-button form in the card body, now that theme cards have no footer band"},
 	{Rule: "UI-01", File: "partials/pluginhead.html", Needle: `"Label" "Review update"`, Reason: "the callout's action, a one-button form that opens the update prompt; it posts because the update route is a POST"},
@@ -112,6 +111,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-01", File: "partials/mediatile.html", Needle: `data-hm-bulk-toolbar`, Reason: "bulk action toolbar above a media grid, not a form footer"},
 
 	// UI-10: page-level forms that edit or remove something, not a create form beside the list.
+	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `class="hm-cardform"`, Max: 4, Reason: "the four card forms of the profile page (profile, display, password, sign out everywhere) are settings and account forms, not create forms; the hidden Overview items table is the viewer's own short list with Restore buttons"},
 	{Rule: "UI-10", File: "pages/linking/rules.html", Needle: `rules/delete-source`, Reason: "removes a set of rules by source, a destructive action and not a create form"},
 	{Rule: "UI-10", File: "pages/settings/locales.html", Needle: `id="visitor-entry-form"`, Reason: "the Visitor entry settings form below the locales table, a settings form and not a create form; its Add path button re-renders the panel without saving"},
 	{Rule: "UI-10", File: "pages/settings/theme-strings.html", Needle: `id="theme-strings"`, Reason: "the one settings form of the page: the table is its inputs (one text per row), saved together, and not a create form beside a list"},

@@ -1,5 +1,6 @@
 // Package overview stores per-user marks on Overview items: a tick (done) or
-// a snooze, each valid while the item's fingerprint stays the same.
+// a snooze, each valid while the item's fingerprint stays the same, and a
+// dismissal (for a while) or a turn-off (for good), which hold whatever changes.
 package overview
 
 import (
@@ -13,17 +14,21 @@ import (
 
 // Mark states.
 const (
-	StateDone    = "done"
-	StateSnoozed = "snoozed"
+	StateDone      = "done"
+	StateSnoozed   = "snoozed"
+	StateDismissed = "dismissed"
+	StateOff       = "off"
 )
 
-// Mark is one user's tick or snooze on one item.
+// Mark is one user's tick, snooze, dismissal or turn-off on one item.
 type Mark struct {
 	UserID      uuid.UUID
 	Key         string
 	Fingerprint string
 	State       string
 	At          time.Time
+	Until       time.Time // dismissed only; zero is stored as NULL
+	Title       string    // dismissed and off: the item's title when marked; "" is stored as NULL
 }
 
 // Store reads and writes marks.
@@ -35,7 +40,7 @@ func NewStore(db *database.DB) *Store { return &Store{db: db} }
 // Marks returns the user's marks by item key.
 func (s *Store) Marks(ctx context.Context, userID uuid.UUID) (map[string]Mark, error) {
 	rows, err := s.db.Pool().Query(ctx,
-		`SELECT item_key, fingerprint, state, marked_at FROM hatamoto_overview_marks WHERE user_id = $1`, userID)
+		`SELECT item_key, fingerprint, state, marked_at, until, title FROM hatamoto_overview_marks WHERE user_id = $1`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -43,10 +48,18 @@ func (s *Store) Marks(ctx context.Context, userID uuid.UUID) (map[string]Mark, e
 	out := map[string]Mark{}
 	for rows.Next() {
 		m := Mark{UserID: userID}
-		if err := rows.Scan(&m.Key, &m.Fingerprint, &m.State, &m.At); err != nil {
+		var until *time.Time
+		var title *string
+		if err := rows.Scan(&m.Key, &m.Fingerprint, &m.State, &m.At, &until, &title); err != nil {
 			return nil, err
 		}
 		m.At = m.At.UTC()
+		if until != nil {
+			m.Until = until.UTC()
+		}
+		if title != nil {
+			m.Title = *title
+		}
 		out[m.Key] = m
 	}
 	return out, rows.Err()
@@ -54,12 +67,22 @@ func (s *Store) Marks(ctx context.Context, userID uuid.UUID) (map[string]Mark, e
 
 // Put stores m, replacing any earlier mark on the same item.
 func (s *Store) Put(ctx context.Context, m Mark) error {
+	var until *time.Time
+	if !m.Until.IsZero() {
+		u := m.Until.UTC()
+		until = &u
+	}
+	var title *string
+	if m.Title != "" {
+		title = &m.Title
+	}
 	_, err := s.db.Pool().Exec(ctx,
-		`INSERT INTO hatamoto_overview_marks (user_id, item_key, fingerprint, state, marked_at)
-		 VALUES ($1, $2, $3, $4, $5)
+		`INSERT INTO hatamoto_overview_marks (user_id, item_key, fingerprint, state, marked_at, until, title)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)
 		 ON CONFLICT (user_id, item_key) DO UPDATE
-		 SET fingerprint = EXCLUDED.fingerprint, state = EXCLUDED.state, marked_at = EXCLUDED.marked_at`,
-		m.UserID, m.Key, m.Fingerprint, m.State, m.At.UTC())
+		 SET fingerprint = EXCLUDED.fingerprint, state = EXCLUDED.state, marked_at = EXCLUDED.marked_at,
+		     until = EXCLUDED.until, title = EXCLUDED.title`,
+		m.UserID, m.Key, m.Fingerprint, m.State, m.At.UTC(), until, title)
 	return err
 }
 

@@ -399,6 +399,7 @@ POST /admin/plugins/{name}/update anon=303 read-only=403 author=403 contributor=
 POST /admin/profile anon=303 read-only=503 author=503 contributor=503 reviewer=503
 POST /admin/profile/complete anon=303 read-only=503 author=503 contributor=503 reviewer=503
 POST /admin/profile/density anon=303 read-only=303 author=303 contributor=303 reviewer=303
+POST /admin/profile/overview/restore anon=303 read-only=503 author=503 contributor=503 reviewer=503
 POST /admin/profile/password anon=303 read-only=422 author=422 contributor=422 reviewer=422
 POST /admin/profile/security/codes anon=303 read-only=303 author=303 contributor=303 reviewer=303
 POST /admin/profile/security/passkeys/begin anon=303 read-only=404 author=404 contributor=404 reviewer=404

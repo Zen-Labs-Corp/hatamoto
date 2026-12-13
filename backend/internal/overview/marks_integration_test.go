@@ -138,6 +138,32 @@ func TestStoreMarks_Integration(t *testing.T) {
 		t.Error("an unknown state must be rejected by the table")
 	}
 
+	// Dismissed and off marks round-trip Until and Title; a later done clears them.
+	c := newUser(t, raw, "c@example.test")
+	until := at.Add(90 * 24 * time.Hour)
+	if err := s.Put(ctx, Mark{UserID: c, Key: "k1", Fingerprint: "f", State: StateDismissed, At: at, Until: until.In(time.FixedZone("x", 3600)), Title: "First"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(ctx, Mark{UserID: c, Key: "k2", Fingerprint: "f", State: StateOff, At: at, Title: "Second"}); err != nil {
+		t.Fatal(err)
+	}
+	gc, err := s.Marks(ctx, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k1 := gc["k1"]; k1.State != StateDismissed || !k1.Until.Equal(until) || k1.Until.Location() != time.UTC || k1.Title != "First" {
+		t.Errorf("dismissed mark = %+v", k1)
+	}
+	if k2 := gc["k2"]; k2.State != StateOff || !k2.Until.IsZero() || k2.Title != "Second" {
+		t.Errorf("off mark = %+v", k2)
+	}
+	if err := s.Put(ctx, Mark{UserID: c, Key: "k1", Fingerprint: "f", State: StateDone, At: at}); err != nil {
+		t.Fatal(err)
+	}
+	if gc, _ = s.Marks(ctx, c); !gc["k1"].Until.IsZero() || gc["k1"].Title != "" {
+		t.Errorf("done mark kept Until/Title: %+v", gc["k1"])
+	}
+
 	// Deleting the user removes their marks.
 	if _, err := raw.Exec(`DELETE FROM hatamoto_users WHERE id = $1`, a); err != nil {
 		t.Fatal(err)

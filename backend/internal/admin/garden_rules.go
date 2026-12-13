@@ -33,9 +33,14 @@ const (
 
 // Mark states.
 const (
-	gardenStateDone    = "done"
-	gardenStateSnoozed = "snoozed"
+	gardenStateDone      = "done"
+	gardenStateSnoozed   = "snoozed"
+	gardenStateDismissed = "dismissed"
+	gardenStateOff       = "off"
 )
+
+// gardenDismissFor is how long a dismissal hides an item.
+const gardenDismissFor = 90 * 24 * time.Hour
 
 // gardenItem is one thing to look at. Key is stable across loads; Fingerprint
 // changes when the facts behind it do, which reopens a ticked or snoozed item.
@@ -48,12 +53,15 @@ type gardenItem struct {
 	Fingerprint                string
 	At                         time.Time // newest fact, ordering only
 	Done                       bool      // ticked today: drawn as a flower
+	MenuID                     string    // popover id of the row menu, set by buildGarden
 }
 
-// gardenMark is a viewer's tick or snooze of one item.
+// gardenMark is a viewer's tick, snooze, dismissal or turn-off of one item.
 type gardenMark struct {
-	Fingerprint, State string // State: gardenStateDone | gardenStateSnoozed
+	Fingerprint, State string // State: gardenStateDone | gardenStateSnoozed | gardenStateDismissed | gardenStateOff
 	At                 time.Time
+	Until              time.Time // dismissed only
+	Title              string    // dismissed and off: the item's title when marked
 }
 
 // gardenPlant is one drawn plant: precomputed SVG geometry.
@@ -276,7 +284,32 @@ func launchGardenItems(items []launchItem, healthHrefs map[string]bool) []garden
 	return out
 }
 
-// applyMarks folds the viewer's marks in. A mark only counts while its
+// markHides reports whether mk hides its item whatever the item's fingerprint:
+// a dismissal until Until, a turn-off for good. Other states never do.
+func markHides(mk gardenMark, now time.Time) bool {
+	switch mk.State {
+	case gardenStateOff:
+		return true
+	case gardenStateDismissed:
+		return !mk.Until.IsZero() && now.Before(mk.Until)
+	}
+	return false
+}
+
+// countHidden counts the present items a dismissal or turn-off hides, which
+// is what the profile page lists for restoring.
+func countHidden(items []gardenItem, marks map[string]gardenMark, now time.Time) int {
+	n := 0
+	for _, it := range items {
+		if mk, ok := marks[it.Key]; ok && markHides(mk, now) {
+			n++
+		}
+	}
+	return n
+}
+
+// applyMarks folds the viewer's marks in. Dismissed and off marks hide their
+// item first, whatever its fingerprint. Any other mark only counts while its
 // fingerprint matches the item's. Snoozed: hidden. Ticked: a flower for the
 // rest of that site-local day, then hidden. A tick on an Auto item is ignored
 // (it clears itself). Order is kept.
@@ -288,6 +321,9 @@ func applyMarks(items []gardenItem, marks map[string]gardenMark, now time.Time, 
 	out := make([]gardenItem, 0, len(items))
 	for _, it := range items {
 		mk, ok := marks[it.Key]
+		if ok && markHides(mk, now) {
+			continue
+		}
 		if !ok || mk.Fingerprint != it.Fingerprint {
 			out = append(out, it)
 			continue

@@ -12,7 +12,8 @@ import (
 	"hatamoto.dev/core/internal/overview"
 )
 
-// gardenMarkPath is the one endpoint behind the tick, reopen and snooze buttons.
+// gardenMarkPath is the one endpoint behind the tick, reopen, dismiss and turn-off buttons
+// (and snooze, kept for pages opened before dismiss and turn-off replaced it).
 const gardenMarkPath = "/overview/mark"
 
 // mountGarden registers the mark route on the signed-in group: editors tick
@@ -31,7 +32,8 @@ func gardenKeyPrefix(key string) string {
 	return ""
 }
 
-// handleGardenMark ticks (done), reopens or snoozes one Overview item for the
+// handleGardenMark ticks (done), reopens, snoozes, dismisses (90 days) or turns
+// off one Overview item for the
 // signed-in user. The client names only the key: the server re-runs the one
 // source that owns it for this viewer and stores the fingerprint it computed,
 // so a key the viewer cannot see, or a stale one, stores nothing. It is a
@@ -47,7 +49,7 @@ func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key, do := r.PostFormValue("key"), r.PostFormValue("do")
-	if do != "done" && do != "reopen" && do != "snooze" {
+	if do != "done" && do != "reopen" && do != "snooze" && do != "dismiss" && do != "off" {
 		http.Error(w, "unknown action", http.StatusBadRequest)
 		return
 	}
@@ -91,11 +93,17 @@ func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 	case do == "reopen":
 		err = a.deps.Overview.Delete(ctx, uid, key)
 	default:
-		state := overview.StateDone
-		if do == "snooze" {
-			state = overview.StateSnoozed
+		now := analyticsNow().UTC()
+		m := overview.Mark{UserID: uid, Key: key, Fingerprint: item.Fingerprint, State: overview.StateDone, At: now}
+		switch do {
+		case "snooze":
+			m.State = overview.StateSnoozed
+		case "dismiss":
+			m.State, m.Until, m.Title = overview.StateDismissed, now.Add(gardenDismissFor), item.Title
+		case "off":
+			m.State, m.Title = overview.StateOff, item.Title
 		}
-		err = a.deps.Overview.Put(ctx, overview.Mark{UserID: uid, Key: key, Fingerprint: item.Fingerprint, State: state, At: analyticsNow().UTC()})
+		err = a.deps.Overview.Put(ctx, m)
 	}
 	if err != nil {
 		a.logger().Error("admin: overview mark failed", "key", item.Key, "err", err)

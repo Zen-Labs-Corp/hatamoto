@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -38,6 +39,8 @@ func TestGardenMarkRejectsUnseenKey(t *testing.T) {
 	g, marks := markRig(t)
 	for _, c := range []struct{ key, do string }{
 		{updateCheckKey, "snooze"}, // owner-only source: not derived for an editor
+		{updateCheckKey, "off"},
+		{updateCheckKey, "dismiss"},
 		{"missing:pages", "done"},
 		{"forms:gone", "done"}, // no such item
 		{"nonsense", "done"},
@@ -88,6 +91,41 @@ func TestGardenMarkSnoozeOnlyAuto(t *testing.T) {
 	}
 	if _, ok := marks.marks[g.owner.ID]["forms:new"]; ok {
 		t.Error("reopen should delete the mark")
+	}
+}
+
+func TestGardenMarkDismissAndOff(t *testing.T) { // not parallel: pins analyticsNow
+	g, marks := markRig(t)
+	stamp := time.Date(2026, 12, 12, 8, 0, 0, 0, time.UTC)
+	restore := analyticsNow
+	analyticsNow = func() time.Time { return stamp }
+	t.Cleanup(func() { analyticsNow = restore })
+	ctx, v, u := gardenAs(g.rig, "owner")
+	titles := map[string]string{}
+	for _, it := range gardenAll(g.a.buildGarden(ctx, v, u, "inbox")) {
+		titles[it.Key] = it.Title
+	}
+	for _, key := range []string{updateCheckKey, "forms:new"} {
+		if titles[key] == "" {
+			t.Fatalf("no item %s in %v", key, titles)
+		}
+		if code := postMark(g, "owner-token", key, "dismiss"); code != http.StatusSeeOther {
+			t.Fatalf("dismiss %s: status %d", key, code)
+		}
+		m := marks.marks[g.owner.ID][key]
+		if m.State != overview.StateDismissed || !m.Until.Equal(stamp.Add(90*24*time.Hour)) || m.Title != titles[key] || m.Fingerprint == "" {
+			t.Errorf("dismiss %s stored %+v", key, m)
+		}
+		if code := postMark(g, "owner-token", key, "off"); code != http.StatusSeeOther {
+			t.Fatalf("off %s: status %d", key, code)
+		}
+		m = marks.marks[g.owner.ID][key]
+		if m.State != overview.StateOff || !m.Until.IsZero() || m.Title != titles[key] {
+			t.Errorf("off %s stored %+v", key, m)
+		}
+	}
+	if code := postMark(g, "owner-token", "forms:new", "hide"); code != http.StatusBadRequest {
+		t.Errorf("unknown action: status %d, want 400", code)
 	}
 }
 

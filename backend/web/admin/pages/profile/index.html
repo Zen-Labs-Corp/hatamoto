@@ -18,6 +18,7 @@
 {{template "hm/button" dict "Label" "Save" "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
+{{with .OverviewItems}}{{template "hm/card-start" dict "ID" "overview-items" "Title" "Overview items" "Description" "Items you hid from your Overview. Only you are affected."}}{{template "hm/table" .}}{{template "hm/card-end"}}{{end}}
 <form method="post" action="{{adminPath}}/profile/password" class="hm-cardform">
 {{template "hm/card-start" dict "ID" "password-card" "Title" "Change your password" "Description" "Other devices are signed out."}}
 {{template "hm/csrf" $}}
