@@ -178,6 +178,7 @@ func TestGardenApplyMarks(t *testing.T) {
 	now := time.Date(2026, 12, 12, 8, 0, 0, 0, loc) // site day 12th
 	tick := gardenItem{Key: "forms:new", Fingerprint: "f1"}
 	snz := gardenItem{Key: "health:Site/Update check", Fingerprint: "ok|Updates are off", Auto: true}
+	urgent := gardenItem{Key: "launch:x", Fingerprint: "f1", Level: gardenUrgent}
 	for _, tc := range []struct {
 		name  string
 		item  gardenItem
@@ -185,13 +186,23 @@ func TestGardenApplyMarks(t *testing.T) {
 		shown bool
 		done  bool
 	}{
-		{"done today", tick, gardenMark{"f1", gardenStateDone, now.Add(-time.Hour)}, true, true},
-		{"done 23:30 site time yesterday", tick, gardenMark{"f1", gardenStateDone, time.Date(2026, 12, 11, 23, 30, 0, 0, loc)}, false, false},
-		{"done 00:10 site time today (still 11th in UTC)", tick, gardenMark{"f1", gardenStateDone, time.Date(2026, 12, 12, 0, 10, 0, 0, loc)}, true, true},
-		{"done, fingerprint changed", tick, gardenMark{"old", gardenStateDone, now}, true, false},
-		{"snoozed, same fingerprint", snz, gardenMark{"ok|Updates are off", gardenStateSnoozed, now.Add(-72 * time.Hour)}, false, false},
-		{"snoozed, value changed", snz, gardenMark{"ok|Update available", gardenStateSnoozed, now}, true, false},
-		{"done on an auto item is ignored", snz, gardenMark{"ok|Updates are off", gardenStateDone, now}, true, false},
+		{"done today", tick, gardenMark{Fingerprint: "f1", State: gardenStateDone, At: now.Add(-time.Hour)}, true, true},
+		{"done 23:30 site time yesterday", tick, gardenMark{Fingerprint: "f1", State: gardenStateDone, At: time.Date(2026, 12, 11, 23, 30, 0, 0, loc)}, false, false},
+		{"done 00:10 site time today (still 11th in UTC)", tick, gardenMark{Fingerprint: "f1", State: gardenStateDone, At: time.Date(2026, 12, 12, 0, 10, 0, 0, loc)}, true, true},
+		{"done, fingerprint changed", tick, gardenMark{Fingerprint: "old", State: gardenStateDone, At: now}, true, false},
+		{"snoozed, same fingerprint", snz, gardenMark{Fingerprint: "ok|Updates are off", State: gardenStateSnoozed, At: now.Add(-72 * time.Hour)}, false, false},
+		{"snoozed, value changed", snz, gardenMark{Fingerprint: "ok|Update available", State: gardenStateSnoozed, At: now}, true, false},
+		{"done on an auto item is ignored", snz, gardenMark{Fingerprint: "ok|Updates are off", State: gardenStateDone, At: now}, true, false},
+		{"dismissed, same fingerprint", tick, gardenMark{Fingerprint: "f1", State: gardenStateDismissed, At: now, Until: now.Add(time.Hour)}, false, false},
+		{"dismissed, changed fingerprint, auto", snz, gardenMark{Fingerprint: "other", State: gardenStateDismissed, At: now, Until: now.Add(time.Hour)}, false, false},
+		{"dismissed, changed fingerprint, tick", tick, gardenMark{Fingerprint: "other", State: gardenStateDismissed, At: now, Until: now.Add(time.Hour)}, false, false},
+		{"dismissed, changed fingerprint, urgent", urgent, gardenMark{Fingerprint: "other", State: gardenStateDismissed, At: now, Until: now.Add(time.Hour)}, false, false},
+		{"dismissed, expires now", tick, gardenMark{Fingerprint: "f1", State: gardenStateDismissed, At: now, Until: now}, true, false},
+		{"dismissed, one second left", tick, gardenMark{Fingerprint: "f1", State: gardenStateDismissed, At: now, Until: now.Add(time.Second)}, false, false},
+		{"dismissed, zero until counts as expired", tick, gardenMark{Fingerprint: "f1", State: gardenStateDismissed, At: now}, true, false},
+		{"off, changed fingerprint", tick, gardenMark{Fingerprint: "other", State: gardenStateOff, At: now}, false, false},
+		{"off on an auto item", snz, gardenMark{Fingerprint: "ok|Updates are off", State: gardenStateOff, At: now}, false, false},
+		{"until is ignored on a snoozed mark", snz, gardenMark{Fingerprint: "other", State: gardenStateSnoozed, At: now, Until: now.Add(time.Hour)}, true, false},
 	} {
 		got := applyMarks([]gardenItem{tc.item}, map[string]gardenMark{tc.item.Key: tc.mark}, now, loc)
 		if (len(got) == 1) != tc.shown {
@@ -204,6 +215,25 @@ func TestGardenApplyMarks(t *testing.T) {
 	}
 	if got := applyMarks([]gardenItem{tick}, nil, now, nil); len(got) != 1 || got[0].Done {
 		t.Errorf("no marks: %+v", got)
+	}
+}
+
+func TestGardenCountHidden(t *testing.T) {
+	now := time.Date(2026, 12, 12, 8, 0, 0, 0, time.UTC)
+	items := []gardenItem{{Key: "a"}, {Key: "b"}, {Key: "c"}, {Key: "d"}, {Key: "e"}, {Key: "f"}}
+	marks := map[string]gardenMark{
+		"a":    {State: gardenStateDismissed, Until: now.Add(time.Hour)},
+		"b":    {State: gardenStateOff},
+		"c":    {State: gardenStateSnoozed},
+		"d":    {State: gardenStateDismissed, Until: now.Add(-time.Hour)},
+		"e":    {State: gardenStateDone, At: now},
+		"gone": {State: gardenStateOff},
+	}
+	if got := countHidden(items, marks, now); got != 2 {
+		t.Errorf("countHidden = %d, want 2", got)
+	}
+	if got := countHidden(items, nil, now); got != 0 {
+		t.Errorf("no marks: %d", got)
 	}
 }
 
