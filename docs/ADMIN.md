@@ -35,8 +35,8 @@ duplicates (N)** button to `<admin>/people/duplicates`, where each group's Merge
 `POST <admin>/people/merge` (owner and editor). A person is edited in the normal
 entity form, so fields a site adds to the type show there. The profile page
 (`<admin>/profile`) edits the signed-in user's own person: name, photo, job title, short bio,
-LinkedIn and the **Public profile** switch. When the Overview has items the user dismissed or turned off,
-the page also has an **Overview items** card that lists them and puts them back.
+LinkedIn and the **Public profile** switch. For users who can see the Overview,
+the page also has an **Overview items** card that lists the items they dismissed or turned off and puts them back (it says "Nothing hidden" when there are none).
 
 Merging keeps the kept person's `public` and `on_team` choices. The dropped person's profile
 fields fill the gaps in the kept person, except when the kept person is public and the dropped
