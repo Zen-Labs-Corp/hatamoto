@@ -57,7 +57,7 @@ func (a *Admin) overviewItemsTable(r *http.Request) *ui.Table {
 	t := &ui.Table{
 		ID: "overview-marks", Caption: "Hidden Overview items", CSRF: csrfToken(ctx),
 		Columns: []ui.Col{{Key: "item", Label: "Item"}, {Key: "status", Label: "Status"}},
-		Empty:   ui.Empty{Compact: true, Title: "Nothing hidden", Body: "Items you dismiss or turn off on the Overview are listed here."},
+		Empty:   ui.Empty{Title: "Nothing hidden", Body: "Items you dismiss or turn off on the Overview are listed here."},
 	}
 	add := func(m overview.Mark, status, label string) {
 		title := cmp.Or(m.Title, m.Key)
