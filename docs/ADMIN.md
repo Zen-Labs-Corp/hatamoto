@@ -35,7 +35,8 @@ duplicates (N)** button to `<admin>/people/duplicates`, where each group's Merge
 `POST <admin>/people/merge` (owner and editor). A person is edited in the normal
 entity form, so fields a site adds to the type show there. The profile page
 (`<admin>/profile`) edits the signed-in user's own person: name, photo, job title, short bio,
-LinkedIn and the **Public profile** switch.
+LinkedIn and the **Public profile** switch. When the Overview has items the user dismissed or turned off,
+the page also has an **Overview items** card that lists them and puts them back.
 
 Merging keeps the kept person's `public` and `on_team` choices. The dropped person's profile
 fields fill the gaps in the kept person, except when the kept person is public and the dropped
@@ -983,12 +984,22 @@ The page protection item has a primary **Turn on protection** button (`POST <adm
 next to "Learn more". `POST <admin>/security/page-protection/hide` and `POST <admin>/launch-checklist/hide` stay as routes, but
 nothing on the Overview posts to them any more: the garden tick replaces "Not now" and "Hide checklist".
 
-A tick (done) or a snooze is stored per user. `POST <admin>/overview/mark` takes `key` and `do` (`done`, `reopen`
-or `snooze`) with the usual CSRF token and answers 303 to the Overview. The server rebuilds the item for the
-signed-in user and stores a fingerprint of its facts; a key the user cannot see changes nothing. Only
-self-clearing health items can be snoozed and only the other items can be ticked. A mark lapses when the facts
-change (a new submission, a different value), and a tick of an earlier day hides the item. If one source fails,
-only its items are missing from the page.
+Every Inbox row has a `[...]` menu with **Dismiss 90 days** and **Turn off for me**. A tick, a dismissal and a
+turn-off are stored per user. `POST <admin>/overview/mark` takes `key` and `do` (`done`, `reopen`, `dismiss` or
+`off`, and `snooze`, kept for pages opened before this release) with the usual CSRF token and answers 303 to the
+Overview. The server rebuilds the item for the signed-in user and stores a fingerprint of its facts; a key the
+user cannot see changes nothing. A dismissed item is hidden for 90 days whatever changes, and a turned-off item
+stays hidden for that user until they turn it on; neither depends on the fingerprint, and the item is hidden
+whether or not it clears itself. Only self-clearing health items can be snoozed and only the other items can be
+ticked. A tick or a snooze lapses when the facts change (a new submission, a different value), and a tick of an
+earlier day hides the item. A dismissal is removed when its 90 days are over. If one source fails, only its items
+are missing from the page.
+
+When something is hidden, the Inbox footer shows "N hidden", linking to the **Overview items** card on the
+profile page (`<admin>/profile#overview-items`). The card lists the viewer's dismissed items (with the date they
+return) and turned-off items, each with a **Restore** or **Turn on** button. Both post to
+`POST <admin>/profile/overview/restore` (`key`), which deletes only the signed-in user's own mark and works for an
+item that is no longer there. The Health tab always lists every check.
 
 **Audit log** (`GET <admin>/audit`, owner only, read-only, 25 rows a page) lists admin actions
 (`hatamoto_admin_audit`) and agent tool calls (`hatamoto_mcp_audit`) together, newest first:

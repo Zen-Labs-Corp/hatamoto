@@ -511,15 +511,25 @@ width, gaps, the group heading and the plain Health rows, all from tokens.
   it has no tick box and leaves by itself once the check passes. The update check also becomes an item when it
   needs a decision (updates off, a major release, or a release the site only announces). Every other item is the person's own
   and has a tick.
-- **Marks and fingerprints.** A tick or a snooze is stored per user and per item key with a fingerprint of the
-  facts the item was built from. A tick of today draws a flower and stays visible until the end of the site-local
-  day; an older tick hides the item. A snooze hides an Auto item. Either one lapses when the fingerprint changes
-  (a new submission, a different health value), so the item returns. Volatile health values (free disk, last
-  backup, off-site backup, errors served) fingerprint by level only.
-- **Row forms.** The tick and the Snooze button are one-button `<form method=post>`s to `<admin>/overview/mark`
-  (`hm/csrf`, `hm/button`), so they work without JavaScript; both are named UI-01 allowlist entries, and the tick
-  is an icon-only ghost button with an `AriaLabel`, never a checkbox. The server rebuilds the item for the
-  viewer and stores the fingerprint it computed, so a key the viewer cannot see stores nothing.
+- **Marks and fingerprints.** A tick, a snooze, a dismissal or a turn-off is stored per user and per item key.
+  A tick or a snooze keeps a fingerprint of the facts the item was built from. A tick of today draws a flower and
+  stays visible until the end of the site-local day; an older tick hides the item. A snooze hides an Auto item.
+  Either one lapses when the fingerprint changes (a new submission, a different health value), so the item
+  returns. Volatile health values (free disk, last backup, off-site backup, errors served) fingerprint by level
+  only. A dismissed mark hides its item for 90 days and a turned-off mark hides it for good; both are checked
+  before the fingerprint, so changed facts do not bring the item back, and both keep the item's title for the
+  profile list. A dismissed mark is deleted once its 90 days are over; a turned-off mark is kept even when the
+  item is gone. The Inbox count, the buds and the total leave out hidden items; the Health tab does not.
+- **Row forms.** The tick is a one-button `<form method=post>` to `<admin>/overview/mark` (`hm/csrf`,
+  `hm/button`), an icon-only ghost button with an `AriaLabel`, never a checkbox. Every row also has a `[...]`
+  button that opens a popover menu (`garden-menu-<n>` ids, the `hm/rowmenu` markup) with two menuitem forms,
+  Dismiss 90 days (`do=dismiss`) and Turn off for me (`do=off`). They work without JavaScript, and the tick and
+  both menu items are named UI-01 allowlist entries (`data-hm-garden-tick`, `-dismiss`, `-off`). The Overview
+  has no Snooze button. The server rebuilds the item for the viewer and stores the fingerprint it computed, so a
+  key the viewer cannot see stores nothing.
+- **Hidden items.** The Inbox footer shows "N hidden" when N is above zero, a plain link to
+  `<admin>/profile#overview-items`. The profile page lists those items in an `hm/table` card with a Restore or
+  Turn on button per row (`POST <admin>/profile/overview/restore`).
 - **Health tab.** The same checks as before, grouped (Data, Delivery, AI crawlers, Site) as an OK / Check /
   Problem `hm/badge`, the check label and its value; a value that is not OK stays a link to the fix.
   The heading counts the passing checks and an `hm/segbar` shows one segment per check.
@@ -538,7 +548,7 @@ width, gaps, the group heading and the plain Health rows, all from tokens.
 | Comments | one count and one pending row |
 | Health | the existing health checks, grouped; read-only, shared by the tab and the items |
 | Launch checklist | one read per source in parallel; backups, off-site and content counts are shared with the health checks (read once per build) |
-| Marks | one read of the viewer's rows |
+| Marks | one read of the viewer's rows (the profile card reads them once too) |
 
 Labels say what is counted, and dates are absolute.
 
