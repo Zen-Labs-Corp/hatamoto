@@ -157,7 +157,8 @@ func FuzzProtectEmails(f *testing.F) {
 	f.Add(wrap(`<pre>a@b.org<p>c@d.org`))
 	f.Add(wrap(`<p>&ampfoo@x.org &lt;a@b.org&gt; logo@2x.png</p>`))
 	f.Add(wrap(`<svg><title/></svg><script>"a@b.org"</script><p>c@d.org</p>`))
-	f.Add(`<pre></sCript >0@0.AA0`) // a stray end tag of another skip tag keeps <pre> open
+	f.Add(`<pre></sCript >0@0.AA0`)               // a stray end tag of another skip tag keeps <pre> open
+	f.Add("<a@b.org><a href=mailto:\x00\u0080x>") // NUL and C1 controls decode to other characters; the tag name keeps the second pass on
 	f.Fuzz(func(t *testing.T, s string) {
 		out := protectEmails([]byte(s))
 		if !emailAddr.MatchString(s) && !containsFold([]byte(s), "mailto") {

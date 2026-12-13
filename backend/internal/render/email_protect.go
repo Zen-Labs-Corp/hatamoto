@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 )
@@ -117,11 +118,17 @@ func appendEncodedAddrs(out, text []byte) []byte {
 	return append(out, text[last:]...)
 }
 
-// numRefs encodes every rune of s as a decimal character reference.
+// numRefs encodes every rune of s as a decimal character reference. A rune
+// that a reference cannot carry as is (NUL, and the C1 controls that HTML maps
+// to Windows-1252) is written as the character a parser would read instead,
+// so a second pass over the output gives the same bytes.
 func numRefs(s string) string {
 	var b strings.Builder
 	b.Grow(len(s) * 6)
 	for _, r := range s {
+		if r == 0 || (r >= 0x80 && r <= 0x9f) {
+			r, _ = utf8.DecodeRuneInString(html.UnescapeString("&#" + strconv.Itoa(int(r)) + ";"))
+		}
 		b.WriteString("&#")
 		b.WriteString(strconv.Itoa(int(r)))
 		b.WriteByte(';')
