@@ -212,9 +212,9 @@ The application password is sealed (encrypted) in the database so a run can resu
 
 What is not imported or reproduced:
 
-- One language per install: items in other languages are stored with their locale but are not public, and get no redirects.
-- Page-builder layouts are not reproduced. WPBakery content (headings, images, buttons, raw HTML, map links) is converted, and rows shown on one device only stay hidden on the other; for other builders the text is kept and the page is listed for review.
-- Forms are not converted; recreate them with Hatamoto forms.
+- Languages other than the site language (WPML, Polylang) are imported with their locale, but they are not linked as translations of the site-language pages, get no redirects from their old addresses, and are served only once their locale is public under Settings > Locales. See [What does not come across](wordpress-not-imported.md).
+- Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST). WPBakery content (headings, images, buttons, raw HTML, map links) is converted and only the layout is lost, and rows shown on one device only stay hidden on the other. For Avada, Beaver Builder and Bricks the text is kept and the page is listed for review.
+- Forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (over REST where the plugin exposes them, from an export file you upload, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file. Formidable forms are not converted. Mail settings and notifications are not imported.
 - WooCommerce orders and coupons are not imported, and comments come from a WXR file only. Products and event posts are ordinary custom types: they come across as plain pages (text and images, no prices, cart, stock or event dates logic).
 - Sites with plain permalinks (`?p=12`) import, but their old URLs are audited from the sitemap only.
 

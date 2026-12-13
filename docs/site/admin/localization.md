@@ -13,7 +13,7 @@ This page describes how one Hatamoto site serves one or more **locales**, where 
 
 A new site has one locale: its site language. Settings > Locales lets an owner add more. Each locale has its own copy of the pages, served under its own address prefix, and only the locales you switch on are public.
 
-Hatamoto keeps one install as one site. [ADR 0003](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/adr/0003-public-locales.md) amends ADR 0002, which first set the rule of one language per install.
+Hatamoto keeps one install as one site. [ADR 0003](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/adr/0003-public-locales.md) amends ADR 0002, which had limited an install to one language; since v1.0.4 the public locales replace that rule.
 
 Hatamoto does not translate content for you. You write each locale's pages yourself, or make draft copies to start from. The admin itself is in English only, whatever locales the site has.
 
@@ -31,7 +31,7 @@ The **Language** field is under **Settings > General** (`<admin>/settings/genera
 
 On a site with several locales, each page uses its own locale for `lang` and `inLanguage`. The feeds stay single and use the site language.
 
-When the site has more than one locale, the site language is the default locale, and it must be one of them. If it is not, the settings page says "This language does not fit your locales". Changing the language does not translate or move any content. See [Site language](../getting-started/one-site-one-language.md) for the single-locale view.
+When the site has more than one locale, the site language is the default locale, and it must be one of them. If it is not, the settings page says "This language does not fit your locales". Changing the language does not translate or move any content. See [Site language](../getting-started/site-language.md) for the single-locale view.
 
 ## Locales
 
@@ -99,7 +99,7 @@ Themes print some words of their own, such as button labels. An owner translates
 
 ## Business details
 
-Each locale can have its own business details, such as an address and phone number, under **Settings > Locales > Business details**. The site name, logo and tagline are not per locale. See [JSON-LD](../ai-seo/json-ld.md) for how the details reach search engines, and [Site language](../getting-started/one-site-one-language.md) for the API.
+Each locale can have its own business details, such as an address and phone number, under **Settings > Locales > Business details**. The site name, logo and tagline are not per locale. See [JSON-LD](../ai-seo/json-ld.md) for how the details reach search engines, and [Site language](../getting-started/site-language.md) for the API.
 
 ## Convert region page trees
 
@@ -130,7 +130,7 @@ The converter is meant to run once, before the site has a locale list, and you c
 
 ## Related
 
-- [Site language](../getting-started/one-site-one-language.md): what the language setting changes.
+- [Site language](../getting-started/site-language.md): what the language setting changes.
 - [Translate theme strings](../themes/translate-theme-strings.md): translate a theme's own text per locale.
 - [Sitemaps](../ai-seo/sitemaps.md): per-locale sitemap files.
 - [JSON-LD](../ai-seo/json-ld.md): business details in structured data.

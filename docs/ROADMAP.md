@@ -31,7 +31,7 @@ hatamoto (one Go binary)                               Postgres 16
  ├─ API              API keys (admin fallbacks, CLI)    ├─ plugin and theme packages
  ├─ MCP server       /mcp                               └─ sessions, analytics, content
  ├─ worker           in-process scheduler
- ├─ migrations       embedded, run on boot              media: local disk
+ ├─ migrations       embedded, run on boot              media: local disk or S3-compatible storage
  └─ plugins          Extism (wazero) WASM sandbox
 ```
 
@@ -68,11 +68,11 @@ One install = one site. It has one default language and can serve more public lo
 | Plugins | **Extism** (wazero) WASM; permissions; own Postgres schema + role per plugin | new | compiled Go plugins, `hatamoto build`, Next plugin layer |
 | Plugin packages | `.hmp` zip, sha256 + ed25519, stored in Postgres, registry | new | blank imports |
 | Themes | packages in Postgres; install, preview, activate, settings in the admin | new | theme-directory env vars |
-| Admin auth | database sessions + CSRF | keep | JWT, Google sign-in |
+| Admin auth | database sessions + CSRF, plus optional single sign-on through OpenID Connect (Entra ID, Okta, Google Workspace or any OIDC issuer; stable v1.4.3, see [SSO.md](SSO.md)) | keep | JWT, the old Google-only sign-in |
 | API / MCP / CLI auth | API keys with scopes | keep | JWT bearer |
 | Roles | owner, editor, author, contributor, reviewer, read-only | simplify | content rules of author, contributor and reviewer done |
-| Language | one site setting `language` (for `<html lang>`, JSON-LD `inLanguage`, feeds) plus an optional ordered locale list with translation groups and core-computed hreflang ([ADR 0003](adr/0003-public-locales.md)) | **simplify** | locales table, locale overrides, locale URL tokens, region picker, GeoIP |
-| Gated content | none | **remove** | gate partial, teasers, lead JWT, remember tokens |
+| Language | one site setting `language` (for `<html lang>`, JSON-LD `inLanguage`, feeds) plus an optional ordered locale list with translation groups and core-computed hreflang ([ADR 0003](adr/0003-public-locales.md)) | **simplify** | locale overrides, locale URL tokens, region picker, GeoIP lookups (visitor entry now reads the CDN country header and the `hm_locale` cookie instead; stable v1.3.3) |
+| Gated content | a per-entry access level (`members`, `paid` or tiers) and the cut, with one access-provider plugin deciding who reads the rest (edge v1.5.1, see [PLUGIN_API.md](PLUGIN_API.md#access-provider-sdk-031)); no lead capture in core | **rebuilt** | lead JWT, remember tokens, nurture queue, scoring |
 | AI agent access | official MCP Go SDK at `/mcp` + `hatamoto` CLI | add | — |
 | AEO features | AI-crawler hits (in-process), first crawls, AI referrals, AI robots policy, `llms.txt`, JSON-LD, knowledge graph, internal linking v2 | keep | Next crawler pings, linking v1, facts |
 | Analytics | pageviews and AI referrals, rolled up daily; no visitor profiles | simplify | visitors, events firehose, intent signals |
@@ -95,7 +95,7 @@ Vendored JS: htmx, Tiptap (module tree), SortableJS, all locked by sha256. Build
 so tests cost nothing at runtime. They stay in the repo because contributors need them and CI uses
 them to vet pull requests. Browser tests (chromedp) are dropped: the admin is server-rendered, so
 `httptest` + golden HTML covers it; Tiptap and the canvas host get a manual QA checklist in
-`docs/QA.md` run before each release. The spike's Playwright harness stays outside the repo as an optional local tool (no Node in the repo).
+`docs/QA.md` run before each release. The spike's Playwright suite stays outside the repo as an optional local tool (no Node in the repo).
 
 ## 4. Invariants every change must keep
 
@@ -112,7 +112,7 @@ them to vet pull requests. Browser tests (chromedp) are dropped: the admin is se
 ## 5. Where it stands
 
 - The core (public site, admin, API, MCP, importer, packages, updater) is built and shipping on the
-  `canary`, `edge` and `stable` channels.
+  `canary`, `edge` and `stable` channels; the `lts` channel exists (stable v1.4.3) but holds no release yet.
 - Plugins are sandboxed WASM; the SDK (`hatamoto.dev/sdk`) is at v0 and is published from
   `backend/pkg/sdk` to its own repository.
 - hatamoto.dev runs the current release and is the first production site.
@@ -172,7 +172,7 @@ Sizes: S (days), M (about a week), L (two to three weeks), XL (a month or more).
 
 #### v1-06-theme-hierarchy (backend, L)
 - **Do:**
-  - Template lookup: `single-<schema>` → `single` → `page`; `archive-<schema>` → `archive`; `taxonomy-<kind>` → `taxonomy`; `author`; `search`; `home` → `page`.
+  - Template lookup: `single-<schema>`, then `single`, then `page`; `archive-<schema>`, then `archive`; `taxonomy-<kind>`, then `taxonomy`; `author`; `search`; `home`, then `page`.
   - View data: `.Entity` (attributes, terms, author, dates, image), `.Body` (sanitised `content`), `.Blocks`, `.Items` + `.Pagination`, `.Site` (name, language, logo, settings).
   - Template funcs: `recent`, `related`, `terms`, `menu "<location>"`, `paginate`, `srcset`.
   - Routes: archives with pagination, `/category/{slug}`, `/tag/{slug}`, `/author/{slug}`, `/search?q=` (Postgres full-text search).
@@ -189,13 +189,13 @@ Sizes: S (days), M (about a week), L (two to three weeks), XL (a month or more).
 - **Done when:** hatamoto.dev's public site is served by Go and the parity crawl is clean against production.
 
 #### v1-09-kill-locales (both, L)
-- **Intent:** one site, one language. Remove every locale concept.
+- **Intent:** one site, one language. Remove every locale concept. (Superseded: public locales came back in v1.0.4 under [ADR 0003](adr/0003-public-locales.md), see Phase G. One install is still one site.)
 - **Do (backend):**
   - Drop the locales table, the entity locale overrides table, the entity locale code and scope columns, the enabled-locales attribute and their indexes; per-locale settings (phone, address) move into site config once.
   - Remove the locale URL token, locale-neutral/localized split, hreflang alternates, `/choose-region`, locale negotiation, locale cookie, locale redirect targets, `redirect.SupportedLocales`, the `/localized` loaders, locale override handlers and sanitiser paths, locale sitemaps (one `sitemap.xml` + groups), `internal/locale`, tenant-locale handlers.
   - Add site setting `language` (BCP 47, default `en`) used for `<html lang>`, JSON-LD `inLanguage` and feeds.
   - Defaults: page `/{slug}`, post `/blog/{slug}`; WordPress legacy redirect patterns become the site setting `legacy_wp_redirects` (default off).
-  - One-off migration for existing installs: for each previously active locale code, insert redirect `/<code>/**` → `/$1` (301), then drop the tables.
+  - One-off migration for existing installs: for each previously active locale code, insert redirect `/<code>/**` to `/$1` (301), then drop the tables.
 - **Do (frontend, interim):** delete locale screens and tabs from the Next admin.
 - **Done when:** `check-neutral.sh` passes in full (no locale literals); `grep -rni 'locale' backend/internal` returns only the `language` setting and stdlib/`x/text` use; hatamoto.dev old `/xx/...` URLs 301 to the new paths.
 
@@ -251,7 +251,7 @@ everything `go:embed`ed. English-only admin. Every screen is keyboard-usable and
 
 #### v1-15-remove-next (both, M)
 - **Do:** delete `frontend/`; remove Node from the Dockerfile, Makefile (`deployn`), `ship.sh`, Caddy and the box (`hatamoto-web` service); remove `NEXT_PUBLIC_*`, JWT (`golang-jwt`), CORS (`go-chi/cors`). Admin served by the binary; Caddy is a plain reverse proxy to one port.
-- **Known loss:** the ~2,000 lines of `node:test`/jsdom unit tests for `backend/web/admin/js/*` were deleted with Node (the modules still ship). Nothing runs a DOM or a JS engine under `go test`: goja was not added (it is not in the module cache and needs a DOM anyway), so the cases are manual items in `docs/QA.md` "Browser modules" (canvas navigation, malformed and oversized messages, lookalike hosts, text-walk parity, blog editor local copy and in-flight save). The Go half of the text-walk parity stays in `render/canvas_text_golden_test.go` with its fixtures in `testdata/canvas-text`. An optional, out-of-repo Playwright harness (a local tool, not CI) can drive the same checks.
+- **Known loss:** the ~2,000 lines of `node:test`/jsdom unit tests for `backend/web/admin/js/*` were deleted with Node (the modules still ship). Nothing runs a DOM or a JS engine under `go test`: goja was not added (it is not in the module cache and needs a DOM anyway), so the cases are manual items in `docs/QA.md` "Browser modules" (canvas navigation, malformed and oversized messages, lookalike hosts, text-walk parity, blog editor local copy and in-flight save). The Go half of the text-walk parity stays in `render/canvas_text_golden_test.go` with its fixtures in `testdata/canvas-text`. An optional, out-of-repo Playwright suite (a local tool, not CI) can drive the same checks.
 - **Done when:** `git ls-files | grep -E 'package.json|\.tsx?$'` is empty; `go build` works on a machine without Node; hatamoto.dev runs one process and ship.sh deploys one artefact.
 
 ### Phase D: Sandboxed plugins and runtime themes
@@ -271,7 +271,7 @@ everything `go:embed`ed. English-only admin. Every screen is keyboard-usable and
   - `pkg/sdk` becomes the contract: DTOs, hook names, manifest, no pgx or router types. `pkg/sdk/guest`: a thin layer over the Extism Go PDK with the familiar `OnAction`/`OnFilter` API. Other languages use their Extism PDK and the JSON schemas in `docs/PLUGIN_API.md`.
   - Dependency note: Extism links `dylibso/observe-sdk`, OTLP protobufs, `demangle`, `wabin` and `gobwas/glob` (~5 MB of the 7.2 MB the binary grows by) even though tracing is unused. Accepted for 1.0 because the PDK ecosystem is the reason to use Extism; record it in `docs/DEPENDENCIES.md` and open an upstream issue/PR to make the observe adapter optional.
   - Delete native plugins: `cmd/hatamoto build`, `cmd/api/plugins.go`, blank-import wiring, `backend/plugins/`, `internal/pluginhost` native adapters. Port `examples/plugins/hello` to WASM with a `make` target.
-- **Done when:** the spike's 14 tests pass inside the repo under `-race`, plus: hello.wasm loads at runtime and handles `entity.published` and `jsonld.enrich`; hostile modules (infinite loop, memory bomb, runaway recursion, trap, disallowed host, redirect to a disallowed host, private address) cannot affect requests; a v1→v2 swap under load has zero failed calls; 50 load/unload cycles leak no memory or goroutines.
+- **Done when:** the spike's 14 tests pass inside the repo under `-race`, plus: hello.wasm loads at runtime and handles `entity.published` and `jsonld.enrich`; hostile modules (infinite loop, memory bomb, runaway recursion, trap, disallowed host, redirect to a disallowed host, private address) cannot affect requests; a v1 to v2 swap under load has zero failed calls; 50 load/unload cycles leak no memory or goroutines.
 
 #### v1-17-plugin-capabilities (backend, L)
 - **Do:**
@@ -330,7 +330,7 @@ everything `go:embed`ed. English-only admin. Every screen is keyboard-usable and
 - **Do:** confirm the final set in section 3; update everything to latest; remove anything unused; `docs/DEPENDENCIES.md` (purpose, version, licence, update command for every Go module and vendored file); `govulncheck` and `make vendor-verify` in `make check`; licence scan (all Apache-2.0 compatible).
 
 #### v1-23a-admin-ia-design-and-feel (both, L)
-- **Do:** implement the approved admin mockups: four primary items plus a Settings secondary sidebar, one icon set, AA tokens, ⋯ row menus, three page widths, real page loads with cross-document View Transitions and Speculation Rules instead of `hx-boost` (the public site prefetches same-site page links on hover too, switchable per theme with `"prefetch": false`), 301s from every old admin URL, and a local browser harness (`scripts/admin-qa/`) for axe, keyboard, performance and screenshots.
+- **Do:** implement the approved admin mockups: four primary items plus a Settings secondary sidebar, one icon set, AA tokens, ⋯ row menus, three page widths, real page loads with cross-document View Transitions and Speculation Rules instead of `hx-boost` (the public site prefetches same-site page links on hover too, switchable per theme with `"prefetch": false`), 301s from every old admin URL, and local browser checks (`scripts/admin-qa/`) for axe, keyboard, performance and screenshots.
 - **Done when:** every screen matches its mockup at 1440 and 390 in light and dark, axe reports 0 violations, CLS < 0.05, INP < 200 ms and navigation < 300 ms on every primary screen, and `docs/QA.md` records the results.
 
 #### v1-24-oss-release (both, L)
@@ -340,7 +340,7 @@ everything `go:embed`ed. English-only admin. Every screen is keyboard-usable and
   - Extend the CI workflow from v1-02: vendor checksums, release on tag (binaries for linux/darwin amd64/arm64, checksums, signatures, Docker image).
   - Publish the SDK as `v1.0.0` (plain tag in the public SDK repository, see `scripts/publish-sdk.sh`) and freeze it.
   - Registry live with the default theme, a second theme, hello and Search Console plugins, all signed (the webhooks plugin was later moved into core).
-  - No telemetry or phone-home, stated in the README.
+  - No telemetry or phone-home, stated in the README. (Changed: since v1.3.1 install stats are on by default once setup is finished; one switch in Settings > Updates or `HATAMOTO_TELEMETRY=off` turns them off. See [install stats](site/operate/install-stats.md).)
   - Keep internal deploy notes and working plans out of the public tree (`export-ignore` in `.gitattributes`, `scripts/public-snapshot.sh`); publish the public repo as one fresh commit, without the private history.
 - **Done when:** a stranger goes from download to a published post, an imported WordPress site and an installed plugin using only the README; recorded on a clean machine.
 
@@ -369,16 +369,16 @@ Every phase is additive and N-1 safe, and an install with no locale list stays b
 ## 8. Not in 1.0 (decided)
 
 - React, Next.js, npm/Node tooling, Tailwind, CodeMirror, Alpine.
-- GeoIP and IP-based or cookie-based locale routing (the reverse proxy does that), machine translation. Multi-locale sites are covered by [ADR 0003](adr/0003-public-locales.md).
-- Gated content, lead capture beyond forms, CRM features.
+- IP address lookups for locale routing. Visitor entry (stable v1.3.3) sends visitors of `/` to their locale from the `hm_locale` cookie or the CDN country header (`CF-IPCountry`, `CloudFront-Viewer-Country`); without a CDN header they land on the default locale. Machine translation stays out of core (a first-party plugin covers it). Multi-locale sites are covered by [ADR 0003](adr/0003-public-locales.md).
+- Lead capture beyond forms, CRM features. Gated content came back in a smaller form in edge v1.5.1: core holds the access level and the cut, and an access-provider plugin (the first-party Members plugin, for example) decides who reads the rest. Member accounts and payments stay out of core.
 - SQLite or any second database.
-- Compiled-in Go plugins.
-- Redis, OpenTelemetry, JWT, CORS, Google sign-in.
+- Compiled-in Go plugins as a distribution format. Go wrapper modules compiled into a custom build can register CLI commands, migrations, routes, jobs, an authoriser, a review policy and a sign-in provider (stable v1.4.3, see [Go module extension points](PLUGIN_API.md#go-module-extension-points)); the stock binary runs WASM plugins only.
+- Redis, OpenTelemetry, JWT, CORS, a Google-only sign-in (OpenID Connect sign-in, which covers Google Workspace, shipped in stable v1.4.3).
 - Facts, author role, visitor profiles (the comment moderation record in [ADR 0005](adr/0005-comments-in-core.md) is not one).
 - Search Console in core (it is a registry plugin).
 - Browser test automation (manual QA checklist instead).
 - Multi-site in one database (one install = one site).
-- E-commerce, page-builder layout conversion, newsletters, public demo instance. Comments moved into core, off by default: see [ADR 0005](adr/0005-comments-in-core.md).
+- E-commerce and newsletters in core: both are first-party plugins (the early Cart plugin, and the Members plugin's newsletters). Page-builder layout conversion shipped for Elementor and Divi in stable v1.5.0. Public demos run on a demo farm since stable v1.5.0 (`deploy/demo`). Comments moved into core, off by default: see [ADR 0005](adr/0005-comments-in-core.md).
 - Hand-rolled replacements for libraries that already work.
 
 ## 9. Decisions taken for 1.0
@@ -395,7 +395,7 @@ Every phase is additive and N-1 safe, and an install with no locale list stays b
 What the items that already merged did differently, or measured, and why. The plan text above has been brought in line where a name changed; these are the things that are not simply renames.
 
 - **Names.** The vendoring tool is `backend/tools/vendor` with `backend/web/assets/vendor.json` (not `cmd/hm-vendor` and `vendor.lock`): same behaviour, no churn after v1-10 shipped it. Plugin database roles are `hm_p_<id8>_<name>`, not `hm_plugin_<name>`: Postgres roles are cluster-wide, so two Hatamoto databases in one cluster must not collide and a plugin name alone would let one install take over another's role (found in review, tested by `TestTwoDatabasesOneCluster`).
-- **v1-15 dropped the JS unit tests.** Deleting Node deleted the `node:test`/jsdom suites; the cases became manual items in `docs/QA.md` ("Browser modules") and the optional out-of-repo Playwright harness. See the known loss under v1-15.
+- **v1-15 dropped the JS unit tests.** Deleting Node deleted the `node:test`/jsdom suites; the cases became manual items in `docs/QA.md` ("Browser modules") and the optional out-of-repo Playwright suite. See the known loss under v1-15.
 - **Plugin timeouts** are per hook (`limits.hook_timeouts_ms`; filters and template funcs 250 ms, everything else 10 s; at most 10 s; 0 is refused). `limits.timeout_ms` and its 2 s default are gone (SDK 0.8).
 - **`capability_denied`** replaces `permission_denied` for plugin host calls (SDK 0.8). The admin bridge that serves a plugin's sandboxed admin page to its iframe still answers `permission_denied` to the page's script; that is the admin's own JSON, not a host call.
 - **`sitemap.urls`** is additions-only (SDK 0.8): plugins see the group and language and add up to 5,000 entries; they can no longer rewrite the file's own entries.

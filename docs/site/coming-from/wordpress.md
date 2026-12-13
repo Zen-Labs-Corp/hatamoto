@@ -95,10 +95,12 @@ The importer reads your live WordPress site, using an application password, or r
 | Posts, pages, media, menus, authors | Imported |
 | Categories and tags | Imported |
 | SEO plugin title, description, canonical address, noindex and social image | Imported |
-| Comments, ACF fields, Contact Form 7 forms | Only from a WXR export file |
+| Comments, ACF fields | Only from a WXR export file |
+| Contact Form 7, Gravity Forms, WPForms and Ninja Forms | Imported as Hatamoto forms; mail settings are not |
+| Elementor and Divi layouts | Converted to pages in the page builder |
 | WPBakery layouts | Converted to plain HTML, with the layout lost |
-| Elementor, Divi and other builder layouts | Text kept, page listed for you to rebuild in the builder |
-| WooCommerce orders and cart | Not imported. Hatamoto does not do e-commerce |
+| Avada, Beaver Builder and Bricks layouts | Text kept, page listed for you to rebuild in the builder |
+| WooCommerce orders and cart | Not imported. Core has no shop; an early first-party Cart plugin sells with Stripe |
 | User accounts, plugins, widgets, revisions | Not imported |
 
 [What the importer does not bring across](../migrate-contribute/wordpress-not-imported.md) lists every item with what to do about it.

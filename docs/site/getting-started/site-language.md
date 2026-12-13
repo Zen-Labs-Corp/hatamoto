@@ -8,7 +8,7 @@ Every Hatamoto site has one site language, and a site can also serve more locale
 
 ## The design in short
 
-One install is one site, with one database. The site language is the main language of that site. To serve more languages or regions, an owner adds locales under Settings > Locales; see [Localization](../admin/localization.md). The architecture decision behind that, ADR 0003, amends ADR 0002, which first set the rule of one language per install.
+One install is one site, with one database. The site language is the main language of that site. To serve more languages or regions, an owner adds locales under Settings > Locales; see [Localization](../admin/localization.md). The architecture decision behind that, ADR 0003, amends ADR 0002, which had set a rule of one language per install that no longer holds.
 
 What this means:
 

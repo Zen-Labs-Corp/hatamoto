@@ -28,11 +28,15 @@ Settings holds everything about the site as a whole rather than one entity. Each
 | SEO | `seo/...` | owner |
 | Redirects | `redirects` | owner, editor |
 | Internal linking | `linking` | owner, editor |
+| Embeds | `embeds` | owner |
+| Comments | `comments`, `comments/commenters`, `comments/blocklists` | owner; editors view and moderate |
+| Kits | `kits` | owner |
 | **System** | | |
 | Integrations | `api-keys`, `webhooks`, `webhooks/deliveries` (Delivery log), `public-api` | owner |
 | Performance | `performance` | owner |
 | Updates | `updates` | owner |
 | Jobs | `jobs` | owner |
+| Hosting | `hosting` | owner |
 | Backups & recovery | `backups`, `versions`, `changes` | owner |
 | Tools | `import` (WordPress import), `export`, `search-replace` | owner |
 
@@ -50,7 +54,7 @@ Entity types and taxonomies are described in [Entity types and taxonomies](entit
 
 The business details (phone, hours, address and the rest) are not on this page. They live per language under **Settings > Locales > Business details**, where the default locale's card is your organisation. See [Localization](localization.md).
 
-The Language setting is the site's main language and, on a site with several locales, the default locale. It sets the language for markup and feeds. See [Site language](../getting-started/one-site-one-language.md).
+The Language setting is the site's main language and, on a site with several locales, the default locale. It sets the language for markup and feeds. See [Site language](../getting-started/site-language.md).
 
 ## Branding
 
@@ -347,7 +351,7 @@ The form is a courtesy check for visitors, not access control. Only pages are co
 
 If a CDN or other shared cache sits in front of your site, it can keep serving a copy from before the change, without the form, until that copy reaches its maximum age (up to 5 minutes for pages from Hatamoto). This applies after you turn the setting on and after you remove a page from "Pages that do not ask" or edit one. Purge the CDN to make the change effective at once.
 
-Static copies of the site do not ask for age. A static export is written without the form, so a copy hosted on another server shows every page to everyone.
+Static copies of the site do not ask for age. A static export is written without the form, so a copy hosted on another server shows every page to everyone; see [Publish your site as static files](../operate/static-hosting.md).
 
 A kit can ask to turn this on. The kit review screen then shows an unticked "Ask visitors to confirm their age." switch, and nothing changes unless you tick it. The change is recorded in the audit log.
 

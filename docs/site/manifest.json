@@ -37,7 +37,7 @@
       ],
       "reference": [
         "requirements-and-secrets",
-        "one-site-one-language",
+        "site-language",
         "vps-provider-examples"
       ]
     },
@@ -52,11 +52,15 @@
         "blog-and-people",
         "media-menus-redirects",
         "forms",
-        "users-and-api-keys"
+        "users-and-api-keys",
+        "comments",
+        "single-sign-on",
+        "members-only-content"
       ],
       "reference": [
         {"slug": "settings-users-email", "title": "Settings reference"},
         "roles-and-permissions",
+        "comments-reference",
         "localization",
         "entity-types-and-taxonomies",
         "builder-reference",
@@ -202,11 +206,13 @@
         "media-object-storage",
         "memory",
         "hardening",
-        "email"
+        "email",
+        "static-hosting"
       ],
       "reference": [
         "configuration-reference",
         "cli-reference",
+        "static-hosting-reference",
         "multi-replica-and-health",
         "outbound-connections",
         "install-stats",
@@ -237,5 +243,7 @@
       ]
     }
   ],
-  "moved": {}
+  "moved": {
+    "getting-started/one-site-one-language": "getting-started/site-language"
+  }
 }
