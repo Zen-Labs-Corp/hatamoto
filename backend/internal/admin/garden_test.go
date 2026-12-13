@@ -236,6 +236,118 @@ func TestGardenSnoozeLapsesWhenTheCheckRecovers(t *testing.T) {
 	}
 }
 
+// A live dismissal and a turn-off outlive their item, so they can be restored
+// from the profile page. A plain tick on a gone item is the control: it lapses.
+func TestGardenLapseKeepsDismissedAndOff(t *testing.T) {
+	t.Parallel()
+
+	g, marks := markRig(t)
+	g.updates.state = UpdatesState{Running: "1.4.2", History: []UpdatesHistoryRow{{When: t0, To: "1.4.2", Phase: "success"}}}
+	now := analyticsNow()
+	marks.marks[g.owner.ID] = map[string]overview.Mark{
+		updateCheckKey:  {Key: updateCheckKey, Fingerprint: "x", State: overview.StateDismissed, At: now, Until: now.Add(time.Hour), Title: "Update check"},
+		"forms:other":   {Key: "forms:other", Fingerprint: "x", State: overview.StateOff, At: now, Title: "Comments"},
+		"forms:control": {Key: "forms:control", Fingerprint: "x", State: overview.StateDone, At: now},
+	}
+	ctx, v, u := gardenAs(g.rig, "owner")
+	view := g.a.buildGarden(ctx, v, u, "inbox")
+	if slices.Contains(gardenKeys(gardenAll(view)), updateCheckKey) {
+		t.Fatal("the check recovered, the item should be gone")
+	}
+	got := marks.marks[g.owner.ID]
+	for _, k := range []string{updateCheckKey, "forms:other"} {
+		if _, ok := got[k]; !ok {
+			t.Errorf("the mark on gone item %s was deleted", k)
+		}
+	}
+	if _, ok := got["forms:control"]; ok {
+		t.Error("a plain tick on a gone item should lapse (control)")
+	}
+}
+
+func TestGardenLapseDropsExpiredDismissed(t *testing.T) {
+	t.Parallel()
+
+	g, marks := markRig(t)
+	now := analyticsNow()
+	past := now.Add(-time.Minute)
+	marks.marks[g.owner.ID] = map[string]overview.Mark{
+		updateCheckKey: {Key: updateCheckKey, Fingerprint: "x", State: overview.StateDismissed, At: now.Add(-91 * 24 * time.Hour), Until: past, Title: "Update check"}, // item present
+		"forms:old":    {Key: "forms:old", Fingerprint: "x", State: overview.StateDismissed, At: now.Add(-91 * 24 * time.Hour), Until: past},                           // item gone
+		"forms:keep":   {Key: "forms:keep", Fingerprint: "x", State: overview.StateDismissed, At: now, Until: now.Add(time.Hour)},                                      // live, item gone
+	}
+	ctx, v, u := gardenAs(g.rig, "owner")
+	view := g.a.buildGarden(ctx, v, u, "inbox")
+	got := marks.marks[g.owner.ID]
+	for _, k := range []string{updateCheckKey, "forms:old"} {
+		if _, ok := got[k]; ok {
+			t.Errorf("the expired dismissal on %s was kept", k)
+		}
+	}
+	if _, ok := got["forms:keep"]; !ok {
+		t.Error("a live dismissal was deleted")
+	}
+	if !slices.Contains(gardenKeys(gardenAll(view)), updateCheckKey) {
+		t.Error("an expired dismissal should show the item again")
+	}
+}
+
+// A hidden item leaves the Inbox counts and the buds, not the Health tab.
+func TestGardenHiddenItemsLeaveCountsNotHealth(t *testing.T) {
+	t.Parallel()
+
+	g, marks := markRig(t)
+	ctx, v, u := gardenAs(g.rig, "owner")
+	base := g.a.buildGarden(ctx, v, u, "inbox")
+	if base.Health == nil || base.HealthBad == 0 || base.Hidden != 0 {
+		t.Fatalf("baseline: health %v bad %d hidden %d", base.Health, base.HealthBad, base.Hidden)
+	}
+	now := analyticsNow()
+	marks.marks[g.owner.ID] = map[string]overview.Mark{
+		updateCheckKey: {Key: updateCheckKey, Fingerprint: "stale", State: overview.StateDismissed, At: now, Until: now.Add(time.Hour), Title: "Update check"},
+	}
+	view := g.a.buildGarden(ctx, v, u, "inbox")
+	if view.Open != base.Open-1 || view.Total != base.Total-1 || len(view.Plants) != len(base.Plants)-1 {
+		t.Errorf("open %d/%d total %d/%d plants %d/%d: want each one fewer", view.Open, base.Open, view.Total, base.Total, len(view.Plants), len(base.Plants))
+	}
+	if view.Hidden != 1 {
+		t.Errorf("Hidden = %d, want 1", view.Hidden)
+	}
+	if c := view.Tabs[0]["Count"]; c != view.Open {
+		t.Errorf("Inbox tab count %v, want %d", c, view.Open)
+	}
+	if view.HealthBad != base.HealthBad {
+		t.Errorf("HealthBad %d, want %d", view.HealthBad, base.HealthBad)
+	}
+	listed := false
+	for _, grp := range view.Health.Groups {
+		for _, c := range grp.Items {
+			listed = listed || c.Label == "Update check"
+		}
+	}
+	if !listed {
+		t.Error("the Health tab lost the Update check")
+	}
+}
+
+func TestGardenMenuIDsAreUnique(t *testing.T) {
+	t.Parallel()
+
+	g, _ := markRig(t)
+	ctx, v, u := gardenAs(g.rig, "owner")
+	seen := map[string]bool{}
+	items := gardenAll(g.a.buildGarden(ctx, v, u, "inbox"))
+	if len(items) < 2 {
+		t.Fatalf("want several items, got %d", len(items))
+	}
+	for _, it := range items {
+		if !strings.HasPrefix(it.MenuID, "garden-menu-") || seen[it.MenuID] {
+			t.Errorf("menu id %q of %s is empty or repeated", it.MenuID, it.Key)
+		}
+		seen[it.MenuID] = true
+	}
+}
+
 // formsListDown fails the list of forms, the first read of the submissions source.
 type formsListDown struct{ *fakeForms }
 

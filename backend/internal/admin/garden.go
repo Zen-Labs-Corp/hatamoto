@@ -14,7 +14,7 @@ import (
 	"hatamoto.dev/core/internal/overview"
 )
 
-// OverviewMarks is the per-user store of ticks and snoozes behind the Overview
+// OverviewMarks is the per-user store of ticks, dismissals and turn-offs behind the Overview
 // garden; nil means nothing can be ticked and the page still works.
 type OverviewMarks interface {
 	Marks(ctx context.Context, userID uuid.UUID) (map[string]overview.Mark, error)
@@ -54,6 +54,8 @@ type gardenView struct {
 	EmptyBody                            string
 	InboxHref, HealthHref, AnalyticsHref string
 	CSRF                                 string
+	Hidden                               int    // present items the viewer dismissed or turned off
+	HiddenHref                           string // where they are listed and restored
 }
 
 // gardenOut is what one source found. Checks is only set by the health
@@ -317,9 +319,11 @@ func (a *Admin) gardenItems(ctx context.Context, v viewer, only string) gardenRe
 // lapseMarks drops the marks whose item is gone: the source that owns the key
 // ran to the end and no longer lists it, so the fact it marked has passed. If
 // the item comes back it is a new event and must not stay hidden. A failed or
-// partial source is never in read.Settled, so it keeps its marks. A failure to
-// delete is only logged; the next load tries again.
-func (a *Admin) lapseMarks(ctx context.Context, read gardenRead, marks map[string]gardenMark) {
+// partial source is never in read.Settled, so it keeps its marks. A live
+// dismissal and a turn-off are kept even when the item is gone (they are
+// restored from the profile page); an expired dismissal is deleted. A failure
+// to delete is only logged; the next load tries again.
+func (a *Admin) lapseMarks(ctx context.Context, read gardenRead, marks map[string]gardenMark, now time.Time) {
 	u := userFrom(ctx)
 	if a.deps.Overview == nil || u == nil || len(marks) == 0 {
 		return
@@ -336,7 +340,16 @@ func (a *Admin) lapseMarks(ctx context.Context, read gardenRead, marks map[strin
 		present[k] = true
 	}
 	var gone []string
-	for k := range marks {
+	for k, mk := range marks {
+		switch mk.State {
+		case gardenStateOff:
+			continue
+		case gardenStateDismissed:
+			if !markHides(mk, now) {
+				gone = append(gone, k)
+			}
+			continue
+		}
 		if !present[k] && slices.Contains(read.Settled, gardenKeyPrefix(k)) {
 			gone = append(gone, k)
 		}
@@ -367,7 +380,7 @@ func (a *Admin) gardenMarks(ctx context.Context) map[string]gardenMark {
 		return out
 	}
 	for k, m := range marks {
-		out[k] = gardenMark{Fingerprint: m.Fingerprint, State: m.State, At: m.At}
+		out[k] = gardenMark{Fingerprint: m.Fingerprint, State: m.State, At: m.At, Until: m.Until, Title: m.Title}
 	}
 	return out
 }
@@ -394,7 +407,7 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	loc := a.siteLocation(ctx)
 	now := analyticsNow()
 	// The marks are read beside the sources, under their own deadline: a slow
-	// source that uses up the page's must not make every snooze and tick vanish.
+	// source that uses up the page's must not make every mark vanish.
 	mctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), dashTimeout)
 	defer cancel()
 	marksCh := make(chan map[string]gardenMark, 1)
@@ -402,11 +415,15 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	read := a.gardenItems(ctx, v, "")
 	checks := read.Checks
 	marks := <-marksCh
-	a.lapseMarks(mctx, read, marks)
+	a.lapseMarks(mctx, read, marks, now)
 	items := applyMarks(read.Items, marks, now, loc)
 	sortGarden(items)
+	for i := range items {
+		items[i].MenuID = fmt.Sprintf("garden-menu-%d", i)
+	}
 
-	g := &gardenView{Failed: read.Failed, View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx)}
+	g := &gardenView{Failed: read.Failed, View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx),
+		Hidden: countHidden(read.Items, marks, now), HiddenHref: a.adminPath + "/profile#overview-items"}
 	if u != nil {
 		g.Greeting = gardenGreeting(now, loc, u.Name)
 	} else {
