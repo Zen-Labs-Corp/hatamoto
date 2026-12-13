@@ -1,13 +1,13 @@
 # Importing a WordPress site
 
-`<admin>` stands for the install's private admin address, the path that `hatamoto admin-url` prints. Tests and the QA harness pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address.
+`<admin>` stands for the install's private admin address, the path that `hatamoto admin-url` prints. Tests and the QA scripts pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address.
 
 There are two ways in: the **admin wizard** (Admin, Import from WordPress, owners only) and the
 `hatamoto import wordpress` command. Both run the same engine.
 
 `hatamoto import wordpress` copies a WordPress site into Hatamoto and keeps every old URL working.
 It reads the site through its **REST API** (an application password adds drafts, private posts,
-menus and settings) or from a **WXR export file** (Tools → Export → All content). It can be run again
+menus and settings) or from a **WXR export file** (Tools > Export > All content). It can be run again
 before cutover to pick up changes: a re-sync updates what it imported and never duplicates.
 
 ```sh
@@ -31,7 +31,7 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 
 | Flag | |
 |---|---|
-| `--url`, `--user` | REST source. The application password comes from `WP_APP_PASSWORD` (preferred) or `--app-password`, which shows in the process list. Create one under Users → Profile → Application Passwords. |
+| `--url`, `--user` | REST source. The application password comes from `WP_APP_PASSWORD` (preferred) or `--app-password`, which shows in the process list. Create one under Users > Profile > Application Passwords. |
 | `--wxr FILE` | WXR source: read as a stream, but the parsed items are kept in memory until the import starts, so memory grows with the content. Refuses files over 512 MB, over 50 000 items, nested deeper than 64 levels or with more than 20 million elements. |
 | `--scan-only` | Print the scan report and stop. |
 | `--resume RUN` | Run again under an earlier run's id; `--url`/`--user` default to what that run used. |
@@ -111,7 +111,7 @@ counts the comments found and the pingbacks and trackbacks that will be skipped.
 |---|---|
 | Title, tagline, time zone, language | site settings (the time zone matters: `{year}/{month}` are read in it) |
 | `/%year%/%monthnum%/%postname%/`, `/%postname%/`, `/blog/%postname%/` ... | the `post` schema's URL pattern (`/{year}/{month}/{slug}`, `/{slug}`, `/blog/{slug}`). Structures with a post id, category or author cannot be patterns: posts keep the schema's pattern and every old URL gets a 301. |
-| Language of an item (Polylang term, WPML postmeta, REST `lang`) | the entity `locale`. Every language is imported; only the site language is public, and items in other languages get no redirects. Over REST only Polylang is read once per language (its language list is read first); WPML over REST is read as one unfiltered pass and an item is tagged only when the response carries its language. Items created by the import with no language take the site language, or, on a site with several languages, all languages (`und`) on a type marked "Shared across languages"; an item that carries a language keeps it. A plain WPML export usually carries no language, so its items take the site language. A script-only code such as `zh-hans` is the site language when the site shares its primary language and script (`zh-CN`); other codes keep their own locale. |
+| Language of an item (Polylang term, WPML postmeta, REST `lang`) | the entity `locale`. Every language is imported and tagged with its locale. An item is public once its locale is one of the site's public locales (Settings > Locales), under that locale's address prefix; the import adds no locales itself, so until you add the language the item is stored but not served. Items in languages other than the site language are not linked as translations of the site-language copies, get no redirects from their old addresses, and links to them in other bodies are not rewritten. Over REST only Polylang is read once per language (its language list is read first); WPML over REST is read as one unfiltered pass and an item is tagged only when the response carries its language. Items created by the import with no language take the site language, or, on a site with several languages, all languages (`und`) on a type marked "Shared across languages"; an item that carries a language keeps it. A plain WPML export usually carries no language, so its items take the site language. A script-only code such as `zh-hans` is the site language when the site shares its primary language and script (`zh-CN`); other codes keep their own locale. |
 | Pages (nested) | `page` entities with parents; the pattern becomes `/{path}`, so `/services/seo/local` stays |
 | The posts page (Blog) | the post archive path and title, not a page |
 | Front page | the homepage. A WXR file has no front-page setting: the one published page whose link is the home URL (`wp:base_blog_url`) is taken |
@@ -173,15 +173,15 @@ Two things add redirects beyond the ones the importer writes for moved URLs.
 **Redirects export file** (`--redirects-file`, or the file field in the wizard). Three exports are read, as JSON
 or CSV (up to 1 MiB):
 
-- **Redirection**: Tools → Import/Export → Export, as JSON or CSV.
-- **Rank Math**: Redirections → Export (CSV), or Status & Tools → Import & Export → Export settings (JSON, with Redirections ticked).
-- **Yoast Premium**: Redirects → Export (CSV).
+- **Redirection**: Tools > Import/Export > Export, as JSON or CSV.
+- **Rank Math**: Redirections > Export (CSV), or Status & Tools > Import & Export > Export settings (JSON, with Redirections ticked).
+- **Yoast Premium**: Redirects > Export (CSV).
 
 A file in none of these shapes is refused. Only the first 5000 usable rules are imported; the report says how
 many rules over the 5000 limit were not imported. A row of a recognised format whose fields do not fit the
 format (an unknown comparison or type, for example) is skipped and counted per format as an unknown shape; it
 is never guessed. Redirects whose target is on another site are imported and listed in the report as external
-(the first 50). Each rule becomes a redirect in Settings → Redirects, tagged
+(the first 50). Each rule becomes a redirect in Settings > Redirects, tagged
 with the source `wp-import`. A rule that is switched off in WordPress is imported inactive. Rules that cannot
 be represented are skipped and listed with the reason:
 
@@ -304,8 +304,8 @@ archives or 404 pages). A value that fails validation is listed there with the r
 
 ## Limits
 
-One language per install; WPBakery content is converted but its layout is not (rows shown on one device only are kept and hidden on the other), and other page builders keep the text and the page is listed for review;
-forms other than Contact Form 7 are not converted; ACF and Contact Form 7 come from a WXR file only; WooCommerce, events and other plugin data are not imported; comments come from a WXR
+Languages other than the site language are imported but not linked as translations, get no redirects and are served only once their locale is public (see the language row above); Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST), WPBakery content is converted but its layout is not (rows shown on one device only are kept and hidden on the other), and Avada, Beaver Builder and Bricks keep the text and the page is listed for review;
+forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (read over REST where the plugin exposes them, from an uploaded export file, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file, and Formidable forms are not converted; ACF comes from a WXR file only; WooCommerce, events and other plugin data are not imported; comments come from a WXR
 file only; Rank Math, SEOPress and All in One SEO data over REST are read from each page's `<head>`
 (published items only), Yoast's from its REST field. Sites with plain permalinks (`?p=12`) import, but their
 old URLs cannot be listed from posts: they are audited from the sitemap only.

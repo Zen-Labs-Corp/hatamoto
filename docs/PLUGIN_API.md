@@ -89,7 +89,7 @@ A manifest may declare a page of the plugin's own:
 `<admin>/plugins/<name>/app`, labelled `ui.title` (the plugin name when empty).
 `<admin>/plugins/<name>` opens it for the listed roles (owner only by default),
 once the plugin is loaded. The Settings tab keeps only the settings form, and an
-editor listed in `ui.roles` sees only this screen. (`<admin>` is your install's private admin address, printed by `hatamoto admin-url`; tests and the QA harness pin it to `/admin`.) The old `/admin/plugins/<name>/ui` address redirects to the screen. It runs in `<iframe sandbox="allow-scripts">` **without**
+editor listed in `ui.roles` sees only this screen. (`<admin>` is your install's private admin address, printed by `hatamoto admin-url`; tests and the QA scripts pin it to `/admin`.) The old `/admin/plugins/<name>/ui` address redirects to the screen. It runs in `<iframe sandbox="allow-scripts">` **without**
 `allow-same-origin`: an opaque origin, so no admin cookies, no admin DOM, no
 storage. It is served from `/plugin-ui/<name>/` (outside the admin address) with:
 
@@ -748,7 +748,7 @@ Rules the host enforces:
 
 The entity DTO of a gated entry then carries `"body_withheld": true`, so the plugin can tell that `attributes` hold the teaser. The key is absent on every other entry, and a public entry keeps its bytes. A plugin must not write that teaser back. The host refuses a write that sets `content`, `body`, `page_doc` or `page_sections` on a gated entry, from every plugin except the access provider, with `invalid_argument`. This covers `entities.update`, and `changeset.entity.upsert` for an entry whose source key already maps to a gated entry or that is a `translation_of` one, since a translation inherits the source's access. Other attributes of a gated entry stay writable. Staff and the provider are unaffected.
 
-SDK 0.31.0 defines the field and the filter and Hatamoto implements them from v1.4.8; declare `"sdk": "^0.31"`, because an older host refuses the unknown field.
+SDK 0.31.0 defines the field and the filter and Hatamoto implements them from v1.5.1; declare `"sdk": "^0.31"`, because an older host refuses the unknown field.
 
 **Visitor filter (SDK 0.32).** The filter `access.visitor` (Go `sdk.AccessVisitor`, guest export `filter_access_visitor`, value `sdk.AccessVisitorValue`) lets the provider describe the current visitor to other plugins, which reach it through the host function `access.visitor` (see [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032)).
 

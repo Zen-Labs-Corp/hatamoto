@@ -129,7 +129,7 @@
 - **Compatibility.** The page policy only widens while those rows are on. Nothing changes for a site with them off, but an upgrade turns them on for a site with Tag Manager on (see the Through Tag Manager note above).
 - **Migration.** None. **Rollback floor:** unchanged.
 
-## v1.4.8: long-form blocks and Settings > Embeds
+## v1.5.1: long-form blocks and Settings > Embeds
 
 - **What.** The blog editor gains Footnote, Pull quote, Gallery, Audio and File blocks, and the library accepts MP3, M4A, OGG and WAV audio. Owners manage the video and media providers editors may embed in **Settings > Embeds**. See [Blog editor](ADMIN.md#blog-editor-v1-13) and [Long-form block classes](THEMES.md#long-form-block-classes).
 - **Compatibility.** `HATAMOTO_EMBED_HOSTS` now adds hosts instead of replacing the defaults. The stock allowlist grows from YouTube and Vimeo to the eight default providers; to restrict it, switch providers off in Settings > Embeds.
@@ -383,7 +383,7 @@
 - **Cache purge.** `HATAMOTO_PURGE_URL` (with `HATAMOTO_PURGE_TOKEN` and `HATAMOTO_PURGE_ALLOW_PRIVATE`) makes the server send changed public URLs to a webhook, so an edge cache can drop them. `off` or unset sends nothing.
 - **Wrapper modules.** A new public Go package, `hatamoto.dev/core/purge`, lets a module that calls `app.Main` register one purger from an `init` function. Each call is limited to 10 seconds.
 - **Docs.** [Scaling](SCALING.md) and the operator pages describe the setup; ADR 0014 records the purge hook.
-- **Migration.** One new table, `hatamoto_frame_tickets`. Scheduled jobs reuse `hatamoto_job_claims`. Expand only. Rollback floor: unchanged.
+- **Migration.** One new table, `hatamoto_frame_tickets`, while scheduled jobs reuse `hatamoto_job_claims`; the change is expand only and the rollback floor is unchanged.
 
 ## v1.4.2: authorization interface
 

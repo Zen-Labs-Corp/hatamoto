@@ -177,7 +177,7 @@ A scheduled release is cut every 14 days, on a Tuesday. The first cut on this sc
 
 Stable reaches every install on the day the next release is cut.
 
-On day 0 the release is added to all three channels, each with a ramp that starts later:
+On day 0 the release is added to the three rolling channels (`lts` takes only releases of LTS lines), each with a ramp that starts later:
 
 ```bash
 cd backend

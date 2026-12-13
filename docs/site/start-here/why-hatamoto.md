@@ -24,7 +24,7 @@ A good fit when:
 
 Probably not when:
 
-- You need an online shop with a cart and stock. Hatamoto does not do e-commerce.
+- You need a large online shop. Core has no commerce. An early first-party Cart plugin (v0.x) sells products with variants, stock and Stripe Checkout, which fits a small shop and not a store with a big catalogue.
 - You need a particular WordPress plugin to run as it is. Hatamoto plugins are a different kind of program.
 - You only want a headless API behind a JavaScript front end you already have. A public content API exists, but Hatamoto is built to render the site itself.
 - You cannot run a server or a container, and do not want a host that does it for you.
@@ -50,7 +50,7 @@ Each part is explained in [How Hatamoto works](../concepts/how-hatamoto-works.md
 
 | | Hatamoto | WordPress | Static site and headless CMS |
 |---|---|---|---|
-| What you run | One program and Postgres | PHP, a web server, MySQL, often a cache | A build pipeline, a host and a CMS service |
+| What you run | One program and Postgres, or the same with pages published as static files | PHP, a web server, MySQL, often a cache | A build pipeline, a host and a CMS service |
 | Editing | Admin and visual builder | Block editor or a builder plugin | CMS forms, then a rebuild |
 | Custom content and fields | Content types and fields in the admin | A post type plugin and a fields plugin such as ACF | The CMS's content model |
 | Several languages | Built-in locales | A plugin such as WPML or Polylang | Up to the CMS |
