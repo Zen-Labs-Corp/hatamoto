@@ -16,7 +16,7 @@ Comments are built into Hatamoto and are off until an owner turns them on under 
 |---|---|---|---|
 | Approved comments to become known, days since first approval (known) | numbers | 3, 7 | When a new commenter becomes known. |
 | Approved comments to become trusted, days since first approval (trusted) | numbers | 15, 30 | When a known commenter becomes trusted. A trusted commenter also needs 90 days without a spam mark. |
-| Reply depth | 1 to 32 | 5 | How deep replies nest; 1 shows a flat list. |
+| Reply depth | 1 to 10 | 5 | How deep replies nest; 1 shows a flat list. |
 | Top-level comments per page | number | 50 | Older comments are on `?cpage=N` pages, which are `noindex`. |
 | Sort order | Newest first, Oldest first | Newest first | Order of the thread. A plugin that owns a content type can order its comments by rank instead. |
 | Close comments after (days) | number | 30 | An open page stops taking comments this many days after it was published; 0 keeps them open. |

@@ -22,13 +22,9 @@ Single sign-on is part of Hatamoto, off by default, and uses OpenID Connect (OID
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
 ::: steps
-1. Open **Settings > Users > Sign-in** (`<admin>/settings/users/sign-in`) and find the card **Single sign-on (OIDC)**. Copy the **Redirect URL** it shows.
+1. Open **Settings > Users > Sign-in** (`<admin>/settings/users/sign-in`) and find the card **Single sign-on (OIDC)**. Copy the address from the **Redirect URL** card on the same page.
 
-2. Register Hatamoto at your provider, with that redirect URL as the allowed redirect, and note the issuer, client ID and client secret.
-
-   - Microsoft Entra ID: under **App registrations**, choose **New registration** with a **Web** redirect URI, and create a client secret under **Certificates & secrets**. The issuer is `https://login.microsoftonline.com/<tenant-id>/v2.0` and the client ID is the **Application (client) ID**. Add the optional claim `xms_edov` or `email_verified` to the ID token, so Hatamoto can see that the email is verified.
-   - Okta: create an OIDC **App integration** of type **Web application**, set the **Sign-in redirect URI** and assign the people who may use it. The issuer is `https://<org>.okta.com` or your custom authorization server.
-   - Google Workspace: in the Google Cloud console, create an OAuth client of type **Web application** with the redirect URL as an authorised redirect URI. The issuer is `https://accounts.google.com`. Only Workspace accounts whose domain is in your allowed list can sign in; personal Google accounts are refused.
+2. Register Hatamoto at your provider, with that redirect URL as the allowed redirect, and note the issuer, client ID and client secret. The steps for Microsoft Entra ID, Okta and Google Workspace, with each provider's issuer address and the claim it must send, are in [SSO.md](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/SSO.md) in the repository.
 
 3. Back in the card, turn on **Turn on single sign-on** and fill in the fields:
 
@@ -54,4 +50,4 @@ You land in the admin, and **Settings > Users** lists the account that signed in
 
 If the sign-in page comes back with "We could not sign you in with that provider", open the audit log: the entry carries the reason, such as `email_unverified`, `domain_not_allowed` or `account_exists`. If the provider itself refuses, check that the redirect URL you registered matches the one on the card exactly. `email_unverified` means the provider did not mark the email as verified; `domain_not_allowed` means its domain is not in **Allowed domains**; `account_exists` means a colleague already has a password account, so either turn on **Link to existing accounts by verified email** or let them keep using their password. Password sign-in is never switched off by this feature, so a wrong issuer cannot lock you out: sign in with your password and fix the card.
 
-Changing the issuer later makes everyone a new identity: with the link switch on, existing accounts are linked again by email on the next sign-in, and with it off they are refused. People created by single sign-on have no password; before rolling back to a release older than v1.4.3, give them one with `hatamoto user reset-password` or remove them.
+Changing the issuer later makes everyone a new identity: with the link switch on, existing accounts are linked again by email on the next sign-in, and with it off they are refused. People created by single sign-on have no password; before rolling back to a release older than v1.4.2, give them one with `hatamoto user reset-password` or remove them.

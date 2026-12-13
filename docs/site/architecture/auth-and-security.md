@@ -8,7 +8,7 @@ This page describes every security control in the server: accounts, sessions, AP
 
 ## In one minute
 
-- People sign in to the admin with a password (argon2id) and get a session cookie; scripts and AI tools use API keys with scopes.
+- People sign in to the admin with a password (argon2id), or with optional single sign-on through OpenID Connect ([Set up single sign-on](../admin/single-sign-on.md)), and get a session cookie; scripts and AI tools use API keys with scopes.
 - Every admin form and admin API call is checked for a matching anti-forgery token and a same-site origin.
 - Rich text and HTML are cleaned on the server when they are saved and again when they are shown.
 - Every response carries security headers; the admin has a strict policy with a per-request nonce.
@@ -23,7 +23,7 @@ Hatamoto has two kinds of principals.
 | A person in the admin | the admin UI, and the JSON API when called from a browser session | an opaque session cookie, `__Host-s` (`s` on plain HTTP) |
 | An API key | scripts, the command line, MCP clients, publishers | a key sent in the `X-API-Key` header (or as a bearer token to `/mcp`) |
 
-There are six built-in roles: owner, editor, author, contributor, reviewer and read-only. By default owners manage settings, users, plugins, themes and keys; the other roles work with content to different degrees, see [Roles and permissions](../admin/roles-and-permissions.md). Role checks run per route. Plugin admin routes and admin pages are owner-only unless the plugin manifest lists more `roles` and the role's permissions allow it (by default only editors besides owners). There is no visitor login and no gated content: the public site is anonymous.
+There are six built-in roles: owner, editor, author, contributor, reviewer and read-only. By default owners manage settings, users, plugins, themes and keys; the other roles work with content to different degrees, see [Roles and permissions](../admin/roles-and-permissions.md). Role checks run per route. Plugin admin routes and admin pages are owner-only unless the plugin manifest lists more `roles` and the role's permissions allow it (by default only editors besides owners). The public site has no accounts of its own: commenters confirm by email (see [Comments reference](../admin/comments-reference.md)), and members-only content relies on an access-provider plugin for visitor sign-in (see [Restrict a post to members](../admin/members-only-content.md)).
 
 ## Passwords and lockout
 

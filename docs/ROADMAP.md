@@ -112,7 +112,7 @@ them to vet pull requests. Browser tests (chromedp) are dropped: the admin is se
 ## 5. Where it stands
 
 - The core (public site, admin, API, MCP, importer, packages, updater) is built and shipping on the
-  `canary`, `edge` and `stable` channels; the `lts` channel exists (v1.4.3) but holds no release yet.
+  `canary`, `edge` and `stable` channels; the `lts` channel exists (stable v1.4.3) but holds no release yet.
 - Plugins are sandboxed WASM; the SDK (`hatamoto.dev/sdk`) is at v0 and is published from
   `backend/pkg/sdk` to its own repository.
 - hatamoto.dev runs the current release and is the first production site.

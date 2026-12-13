@@ -28,11 +28,15 @@ Settings holds everything about the site as a whole rather than one entity. Each
 | SEO | `seo/...` | owner |
 | Redirects | `redirects` | owner, editor |
 | Internal linking | `linking` | owner, editor |
+| Embeds | `embeds` | owner |
+| Comments | `comments`, `comments/commenters`, `comments/blocklists` | owner; editors view and moderate |
+| Kits | `kits` | owner |
 | **System** | | |
 | Integrations | `api-keys`, `webhooks`, `webhooks/deliveries` (Delivery log), `public-api` | owner |
 | Performance | `performance` | owner |
 | Updates | `updates` | owner |
 | Jobs | `jobs` | owner |
+| Hosting | `hosting` | owner |
 | Backups & recovery | `backups`, `versions`, `changes` | owner |
 | Tools | `import` (WordPress import), `export`, `search-replace` | owner |
 
