@@ -21,6 +21,6 @@
 <h1>Nothing to tend</h1>
 <p class="hm-muted">{{.EmptyBody}}</p>{{end}}
 {{end}}{{end}}
-<p class="hm-dash__foot">{{with .Health}}{{if not .Failed}}<a href="{{$g.HealthHref}}">Health {{.OK}} of {{.Total}}</a>{{end}}{{end}}{{with .AnalyticsHref}}<a href="{{.}}">Stats and activity are in Analytics {{icon "chevron-right"}}</a>{{end}}</p>
+<p class="hm-dash__foot">{{with .Health}}{{if not .Failed}}<a href="{{$g.HealthHref}}">Health {{.OK}} of {{.Total}}</a>{{end}}{{end}}{{if and (eq .View "inbox") .Hidden}}<a href="{{.HiddenHref}}">{{.Hidden}} hidden</a>{{end}}{{with .AnalyticsHref}}<a href="{{.}}">Stats and activity are in Analytics {{icon "chevron-right"}}</a>{{end}}</p>
 </div>
 {{end}}{{end}}

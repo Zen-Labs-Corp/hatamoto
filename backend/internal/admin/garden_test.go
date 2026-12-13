@@ -499,16 +499,49 @@ func TestGardenEmptyBodyOneHealthCheck(t *testing.T) {
 	}
 }
 
-func TestGardenSnoozeButtonNamesItsItem(t *testing.T) {
+func TestGardenRowMenuOnEveryRow(t *testing.T) {
 	t.Parallel()
 
 	g, _ := markRig(t)
 	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	if !strings.Contains(body, `aria-label="Snooze: Update check"`) {
-		t.Error("the Snooze button has no accessible name that says which item it snoozes")
+	rows := strings.Count(body, `data-hm-garden-key=`)
+	if rows == 0 || strings.Count(body, `popovertarget="garden-menu-`) != rows {
+		t.Errorf("%d rows, %d menu triggers", rows, strings.Count(body, `popovertarget="garden-menu-`))
+	}
+	if !strings.Contains(body, `aria-label="More for Update check"`) {
+		t.Error("the menu button does not say which item it belongs to")
+	}
+	for _, want := range []string{`name="do" value="dismiss"`, `name="do" value="off"`, ">Dismiss 90 days<", ">Turn off for me<"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	for _, bad := range []string{"data-hm-garden-snooze", ">Snooze<"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("page still has %q", bad)
+		}
 	}
 	if strings.Contains(body, "hm-dash__rows hm-dash__rows") {
 		t.Error("duplicate class")
+	}
+}
+
+func TestGardenFooterHiddenLink(t *testing.T) {
+	t.Parallel()
+
+	g, marks := markRig(t)
+	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, " hidden<") {
+		t.Error("hidden link shown with nothing hidden")
+	}
+	now := analyticsNow()
+	marks.marks[g.owner.ID] = map[string]overview.Mark{
+		updateCheckKey: {Key: updateCheckKey, State: overview.StateDismissed, At: now, Until: now.Add(time.Hour), Title: "Update check"},
+	}
+	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); !strings.Contains(body, `href="/admin/profile#overview-items">1 hidden<`) {
+		t.Error("the Inbox footer has no hidden link")
+	}
+	if body := g.do("GET", "/admin?view=health", "owner-token", nil, nil).Body.String(); strings.Contains(body, " hidden<") {
+		t.Error("hidden link shown on the Health view")
 	}
 }
 
