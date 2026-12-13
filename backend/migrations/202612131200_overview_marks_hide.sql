@@ -3,7 +3,8 @@
 -- Widening the state check is a drop and add on an existing table, which the schema linter counts as
 -- a contract change. No release before this one reads or writes hatamoto_overview_marks, and the
 -- previous binary writes only 'done' and 'snoozed', which the wider check accepts.
--- Rollback floor: unchanged (an older binary shows dismissed and turned-off items again).
+-- Rollback floor: unchanged (an older binary shows dismissed and turned-off items again,
+-- and may delete such marks once their item is gone).
 
 -- hatamoto:contract unused-since v1.5
 
