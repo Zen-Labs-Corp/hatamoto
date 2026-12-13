@@ -4,6 +4,7 @@ package admin
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -73,5 +74,75 @@ func TestGardenMarksIntegration(t *testing.T) {
 	fu.state = UpdatesState{Running: "1.4.2", Mode: "notify", Status: UpdatesStatus{Decision: updNotify}}
 	if _, ok := view("owner")[key]; !ok {
 		t.Error("the update check changed value: the snooze must end")
+	}
+}
+
+// TestGardenHideIntegration is turn-off, dismiss and restore over the real marks
+// table: a turn-off belongs to one user, survives new facts, and is undone from
+// the profile route even though it never re-reads the item.
+func TestGardenHideIntegration(t *testing.T) {
+	p := newPGRig(t)
+	p.a.deps.Overview = overview.NewStore(p.db)
+	ff := newFakeForms()
+	contact := ff.addForm("Contact", contactFields...)
+	for range 3 {
+		ff.addSub(contact, form.SubmissionStatusNew, time.Now().Add(-time.Hour), map[string]any{"name": "Ada"})
+	}
+	p.a.deps.Growth.Forms = ff
+	p.a.deps.Updates = &fakeUpdates{state: UpdatesState{Running: "1.4.2", Mode: "off"}}
+
+	view := func(who string) map[string]gardenItem {
+		t.Helper()
+		ctx, v, u := gardenAs(p.rig, who)
+		out := map[string]gardenItem{}
+		for _, it := range gardenAll(p.a.buildGarden(ctx, v, u, "inbox")) {
+			out[it.Key] = it
+		}
+		return out
+	}
+	post := func(token, path string, f url.Values) *httptest.ResponseRecorder {
+		t.Helper()
+		rec := p.do("POST", path, token, f, nil)
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("POST %s %v: status %d", path, f, rec.Code)
+		}
+		return rec
+	}
+	const key = "health:Site/Update check"
+
+	// Turning off hides the item for the owner only.
+	post("owner-token", "/admin/overview/mark", url.Values{"key": {"forms:new"}, "do": {"off"}})
+	if _, ok := view("owner")["forms:new"]; ok {
+		t.Error("a turned-off item must be hidden for the one who turned it off")
+	}
+	if it := view("editor")["forms:new"]; it.Key == "" {
+		t.Error("the editor must still see what the owner turned off")
+	}
+
+	// New facts do not bring it back.
+	ff.addSub(contact, form.SubmissionStatusNew, time.Now(), map[string]any{"name": "Bob"})
+	if _, ok := view("owner")["forms:new"]; ok {
+		t.Error("a turned-off item must stay hidden when its facts change")
+	}
+
+	// Dismissing hides another item.
+	post("owner-token", "/admin/overview/mark", url.Values{"key": {key}, "do": {"dismiss"}})
+	if _, ok := view("owner")[key]; ok {
+		t.Error("a dismissed item must be hidden")
+	}
+
+	// Restore brings the turned-off item back for the owner and touches nothing of the editor's.
+	rec := post("owner-token", "/admin/profile/overview/restore", url.Values{"key": {"forms:new"}})
+	if loc := rec.Header().Get("Location"); loc != "/admin/profile#overview-items" {
+		t.Errorf("restore redirects to %q", loc)
+	}
+	if it := view("owner")["forms:new"]; it.Key == "" || it.Done {
+		t.Errorf("a restored item is open again: %+v", it)
+	}
+	if _, ok := view("owner")[key]; ok {
+		t.Error("restoring one item must not bring back the other")
+	}
+	if it := view("editor")["forms:new"]; it.Key == "" {
+		t.Error("the editor lost an item")
 	}
 }
