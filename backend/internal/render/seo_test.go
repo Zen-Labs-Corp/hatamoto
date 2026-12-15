@@ -307,8 +307,8 @@ func TestSEOFeedAlternateLinks(t *testing.T) {
 	}
 	out := renderToString(t, e, v)
 	for _, want := range []string{
-		`<link rel="alternate" type="application/rss&#43;xml" title="Acme" href="https://x.io/feed.xml">`, // html/template escapes "+"
-		`<link rel="alternate" type="application/atom&#43;xml" title="Acme (Atom)" href="https://x.io/atom.xml">`,
+		`<link rel="alternate" type="application/rss+xml" title="Acme" href="https://x.io/feed.xml">`, // plainHeadRefs turns html/template's &#43; back into "+"
+		`<link rel="alternate" type="application/atom+xml" title="Acme (Atom)" href="https://x.io/atom.xml">`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %s in %s", want, out)
