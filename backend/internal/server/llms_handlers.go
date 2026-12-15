@@ -25,6 +25,24 @@ const (
 	llmsCacheTTL     = time.Hour
 )
 
+// llmsStaleCacheControl is sent with the last good copy served during a
+// rebuild: a short edge window, so the old copy is not pinned for minutes.
+const llmsStaleCacheControl = "public, max-age=60, s-maxage=60"
+
+// llmsCopy is the last good build of one file.
+type llmsCopy struct {
+	base string
+	body []byte
+}
+
+// llmsIndex is the slot of a file in Server.llmsLast and llmsBuilding.
+func llmsIndex(full bool) int {
+	if full {
+		return 1
+	}
+	return 0
+}
+
 // llmsResult is one finished build. base lets a caller that joined another
 // host's build notice and build its own.
 type llmsResult struct {
@@ -85,18 +103,29 @@ func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool
 		}
 	}
 
+	// A rebuild is running and the last good copy is for this host: serve it at
+	// once instead of waiting. Only while a build is in flight, so it never
+	// outlives the rebuild.
+	if c := s.llmsLast[llmsIndex(full)].Load(); c != nil && c.base == base && s.llmsBuilding[llmsIndex(full)].Load() > 0 {
+		writeLLMsWith(w, r, c.body, llmsStaleCacheControl)
+		return
+	}
+
 	flight := &s.llmsFlight
 	if full {
 		flight = &s.llmsFullFlight
 	}
+	i := llmsIndex(full)
 	build := func(ctx context.Context) (llmsResult, error) {
+		s.llmsBuilding[i].Add(1)
+		defer s.llmsBuilding[i].Add(-1)
 		startGen := s.cacheGeneration() // before the reads: a purge after this makes the result stale
 		res, err := buildFile(ctx, base, set)
 		res.gen = startGen
 		// Kept here, in the flight's own goroutine, so a build that finishes
 		// after its waiter gave up is still stored for the next request.
 		if err == nil && !setBusy && !res.busy && !database.PoolBusyHit(ctx) {
-			s.keepLLMs(ctx, key, res)
+			s.keepLLMs(ctx, i, key, res)
 		}
 		return res, err
 	}
@@ -121,10 +150,14 @@ func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool
 	writeLLMs(w, r, res.body)
 }
 
-// keepLLMs stores a finished build under the generation it began in.
-func (s *Server) keepLLMs(ctx context.Context, key string, res llmsResult) {
-	if s.infra != nil && s.infra.Cache != nil {
-		_, _ = s.infra.Cache.SetIfGeneration(ctx, key, res.body, llmsCacheTTL, res.gen)
+// keepLLMs stores a finished build under the generation it began in and, when
+// that was still current, remembers it as the last good copy of file i.
+func (s *Server) keepLLMs(ctx context.Context, i int, key string, res llmsResult) {
+	if s.infra == nil || s.infra.Cache == nil {
+		return
+	}
+	if ok, _ := s.infra.Cache.SetIfGeneration(ctx, key, res.body, llmsCacheTTL, res.gen); ok {
+		s.llmsLast[i].Store(&llmsCopy{base: res.base, body: res.body})
 	}
 }
 
@@ -200,9 +233,13 @@ func llmsHash(body []byte, base string) string {
 }
 
 func writeLLMs(w http.ResponseWriter, r *http.Request, body []byte) {
+	writeLLMsWith(w, r, body, llmsCacheControl)
+}
+
+func writeLLMsWith(w http.ResponseWriter, r *http.Request, body []byte, cacheControl string) {
 	h := w.Header()
 	h.Set("Content-Type", llmsContentType)
-	h.Set("Cache-Control", llmsCacheControl)
+	h.Set("Cache-Control", cacheControl)
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(body)
 	}

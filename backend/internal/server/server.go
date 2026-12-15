@@ -139,6 +139,11 @@ type Server struct {
 	// llmsHostMu serialises the builds of requests whose host differs from the
 	// shared build's (only possible when no site address is configured).
 	llmsHostMu sync.Mutex
+	// llmsLast is the last good build of each file (0 llms.txt, 1
+	// llms-full.txt), served while a rebuild runs; one copy per file, so a
+	// varying Host header cannot grow it. llmsBuilding counts running builds.
+	llmsLast     [2]atomic.Pointer[llmsCopy]
+	llmsBuilding [2]atomic.Int32
 
 	// Services
 	authService *auth.Service
