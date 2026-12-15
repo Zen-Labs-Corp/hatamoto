@@ -4,6 +4,7 @@
 //   B3  a double click and a drag-select on a word at the section's top and bottom edge reach the text (no "Add a section" picker opens),
 //       and a boundary with no room off content never takes the pointer
 //   B4  the strips of the selected section stay inside its content width, with a compact "+" and the aria-label that names them
+//   B5  hovering the section shows the line (tooltip on it); Tab reaches a "+" centred on its line with a visible focus ring; Enter opens "Add a section"
 // Local only (run-local.sh builds a throwaway instance; the draft stays there, nothing is saved by hand):
 //   PG_BIN=<pg bin dir> bash scripts/admin-qa/run-local.sh builder-insert-points.mjs
 // Exit 1 on any problem.
@@ -170,6 +171,32 @@ await check("B4 the selected section's strips stay in its content width with a c
     out.push(`${label} (${r.w.toFixed(0)} px row, ${pr.w.toFixed(0)} px pill)`);
   }
   return out.join("; ");
+});
+
+await check("B5 the + shows on hover, is centred, has a tooltip, takes Tab with a focus ring and Enter opens the picker", async () => {
+  await p.keyboard.press("Escape"); await settle(300);
+  await p.locator("[data-hm-pe-strip] .hm-pe__crumb", { hasText: /container/i }).first().click();
+  await settle(500);
+  const c = await boxOf(sect.id);
+  await p.mouse.move(c.x + c.w / 2, c.y + c.h / 2); await settle(500);
+  const lines = p.locator("[data-hm-pe-gapline][data-show]");
+  need((await lines.count()) > 0, "hovering the section shows no add-section line");
+  need((await lines.first().evaluate((e) => Number(getComputedStyle(e, "::before").opacity))) > 0, "the line is not visible on hover");
+  need((await lines.first().getAttribute("title")) === "Add section", "no Add section tooltip");
+  let focused = false;
+  for (let i = 0; i < 80 && !focused; i++) {
+    await p.keyboard.press("Tab");
+    focused = await p.evaluate(() => !!document.activeElement?.matches?.("[data-hm-pe-gapline]"));
+  }
+  need(focused, "Tab never reached an add-section control");
+  const row = await rectOf(p.locator("[data-hm-pe-gapline]:focus")), pill = await rectOf(p.locator("[data-hm-pe-gapline]:focus .hm-pe__pill"));
+  need(Math.abs(pill.x + pill.w / 2 - (row.x + row.w / 2)) <= 1.5, `+ centre ${(pill.x + pill.w / 2).toFixed(0)} is not the line centre ${(row.x + row.w / 2).toFixed(0)}`); // a tight or gap boundary keeps the pill centred; only a collision shifts it
+  const ring = await p.evaluate(() => { const s = getComputedStyle(document.activeElement.querySelector(".hm-pe__pill")); return { w: parseFloat(s.outlineWidth), st: s.outlineStyle, o: s.opacity }; });
+  need(ring.st !== "none" && ring.w > 0 && Number(ring.o) > 0, `no visible focus ring (${ring.st} ${ring.w}px, opacity ${ring.o})`);
+  await p.keyboard.press("Enter"); await settle(600);
+  need(await dialog().isVisible().catch(() => false), "Enter did not open the Add a section dialog");
+  await p.keyboard.press("Escape"); await settle(300);
+  return `centred, tooltip, ring ${ring.w}px ${ring.st}, Enter opens the picker`;
 });
 
 if (errors.length) { bad++; console.log("FAIL page errors: " + errors.slice(0, 3).join(" | ")); }
