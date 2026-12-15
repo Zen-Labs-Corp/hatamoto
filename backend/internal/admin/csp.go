@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"net/http"
+	"regexp"
 )
 
 type ctxKey int
@@ -70,4 +71,27 @@ func secureHeaders(next http.Handler) http.Handler {
 		h.Add("Vary", hxRequestTypeHeader)
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), nonceKey, nonce)))
 	})
+}
+
+var frameAncestorsRe = regexp.MustCompile(`(?i)frame-ancestors[^;]*`)
+
+// denyFraming makes a response unframable: X-Frame-Options DENY and CSP
+// frame-ancestors 'none'. Every Content-Security-Policy header is kept; each
+// one naming frame-ancestors is forced to 'none', and when none does, a
+// separate frame-ancestors 'none' policy is added. A refused frame must never
+// stay frameable.
+func denyFraming(h http.Header) {
+	h.Set("X-Frame-Options", "DENY")
+	const key = "Content-Security-Policy"
+	values := h.Values(key)
+	found := false
+	for i, v := range values {
+		if frameAncestorsRe.MatchString(v) {
+			values[i] = frameAncestorsRe.ReplaceAllLiteralString(v, "frame-ancestors 'none'")
+			found = true
+		}
+	}
+	if !found {
+		h.Add(key, "frame-ancestors 'none'")
+	}
 }

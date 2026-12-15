@@ -78,9 +78,12 @@ check(seen.slice(before).every((x) => x.status === 200), "builder: later frame l
 // Phone width: switching panes must not reload (and so 404) the canvas.
 await p.setViewportSize({ width: 390, height: 844 });
 const n0 = seen.length;
+// The dock buttons toggle a sheet; "canvas" is no button: it is the open sheet's own button closing it.
+const openPane = () => p.evaluate(() => document.querySelector("[data-hm-builder]").dataset.hmBsTab);
 for (const tab of ["nav", "insp", "canvas", "nav", "canvas"]) {
-  await p.locator(`[data-hm-bs-tabs] [data-hm-bs-tab="${tab}"]`).click();
+  await p.locator(`[data-hm-bs-dock="${tab === "canvas" ? await openPane() : tab}"]`).click();
   await p.waitForTimeout(300);
+  check((await openPane()) === tab, `builder at 390px: the ${tab} pane is showing`);
 }
 await p.waitForTimeout(1200);
 check(seen.slice(n0).every((x) => x.status === 200), "builder at 390px: switching panes causes no refused frame load", JSON.stringify(seen.slice(n0)));
@@ -139,7 +142,8 @@ async function frameLoad(page, url) {
 const isAdmin404 = (r) => r.status === 404 && /deny/i.test(r.xfo) && !/preview|bridge ready|Frame fixture/.test(r.body.slice(0, 4000));
 
 // The refusal body, as a frame request (same-origin iframe navigation with the session cookie) gets it.
-const norm = (t) => t.replace(/[A-Za-z0-9_+/=-]{16,}/g, "N");
+// The 404 page echoes the requested address (canonical and og:url), so absolute URLs are masked too.
+const norm = (t) => t.replace(/https?:\/\/[^\s"'<>]+/g, "URL").replace(/[A-Za-z0-9_+/=-]{16,}/g, "N");
 const frameHeaders = { "Sec-Fetch-Dest": "iframe", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Site": "same-origin" };
 async function refusedBody(url) {
   const res = await p.context().request.get(new URL(url, base).href, { headers: frameHeaders, maxRedirects: 0 });
