@@ -17,10 +17,10 @@
       "cap": 111647
     },
     "editor_js_total_gzip": {
-      "value": 309071,
+      "value": 309242,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 309079
+      "cap": 309250
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "forms submissions tab styles",
-      "date": "2026-11-07"
-    },
     {
       "reason": "form file upload field adds widget CSS/JS and designer palette entry",
       "date": "2026-11-07"
@@ -127,6 +123,10 @@
     {
       "reason": "editor link address as a popover next to the selected words: editor_js_total_gzip 307602 -> 309071 (+1469 B), cap 307610 -> 309079 (8 B headroom kept), measured",
       "date": "2026-12-11"
+    },
+    {
+      "reason": "page editor: add-section control tooltip and right-end fallback: editor_js_total_gzip 309071 -> 309242 (+171 B), cap 309079 -> 309250 (8 B headroom kept), measured",
+      "date": "2026-12-15"
     }
   ]
 }
