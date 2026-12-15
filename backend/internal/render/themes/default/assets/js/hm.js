@@ -331,6 +331,11 @@
       setHidden(form, 'hm_page', location.href);
       setHidden(form, 'hm_ref', document.referrer);
     });
+    // A theme form without the hm-form class still gets its captcha widget.
+    document.querySelectorAll('form:not(.hm-form) [data-hm-captcha]').forEach(function (box) {
+      var form = box.closest('form'), captcha = setupCaptcha(form);
+      if (captcha) holdNativeSubmit(form, captcha);
+    });
   }
 
   // Menu: on wide screens the list is always visible (the details element is
