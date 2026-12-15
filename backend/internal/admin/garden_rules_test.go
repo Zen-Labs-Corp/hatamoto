@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
@@ -218,25 +219,6 @@ func TestGardenApplyMarks(t *testing.T) {
 	}
 }
 
-func TestGardenCountHidden(t *testing.T) {
-	now := time.Date(2026, 12, 12, 8, 0, 0, 0, time.UTC)
-	items := []gardenItem{{Key: "a"}, {Key: "b"}, {Key: "c"}, {Key: "d"}, {Key: "e"}, {Key: "f"}}
-	marks := map[string]gardenMark{
-		"a":    {State: gardenStateDismissed, Until: now.Add(time.Hour)},
-		"b":    {State: gardenStateOff},
-		"c":    {State: gardenStateSnoozed},
-		"d":    {State: gardenStateDismissed, Until: now.Add(-time.Hour)},
-		"e":    {State: gardenStateDone, At: now},
-		"gone": {State: gardenStateOff},
-	}
-	if got := countHidden(items, marks, now); got != 2 {
-		t.Errorf("countHidden = %d, want 2", got)
-	}
-	if got := countHidden(items, nil, now); got != 0 {
-		t.Errorf("no marks: %d", got)
-	}
-}
-
 func TestGardenSortOrder(t *testing.T) {
 	t0 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	items := []gardenItem{
@@ -297,11 +279,15 @@ func TestGardenVolatileCoversNumericChecks(t *testing.T) {
 	}
 }
 
-func TestGardenLayoutPlants(t *testing.T) {
-	if layoutPlants(nil) != nil {
-		t.Error("no items, no plants")
+func TestGardenLayout(t *testing.T) {
+	if layoutGarden(nil) != nil {
+		t.Error("no items, no garden")
 	}
-	p := layoutPlants([]gardenItem{{Level: gardenUrgent}, {Level: gardenMinute, Done: true}})
+	d := layoutGarden([]gardenItem{{Level: gardenUrgent}, {Level: gardenMinute, Done: true}})
+	if d == nil || d.H != 140 || len(d.Rows) != 1 || d.Rows[0].Transform != "" || d.Ground != "M10 118.00H550" {
+		t.Fatalf("one bed: %+v", d)
+	}
+	p := d.Rows[0].Plants
 	if len(p) != 2 || !p[1].Done || p[0].Level != gardenUrgent {
 		t.Fatalf("plants: %+v", p)
 	}
@@ -310,5 +296,58 @@ func TestGardenLayoutPlants(t *testing.T) {
 	}
 	if p[0].Stem != "M150.00 118.00 q4.00 -20.00 0 -40.00" {
 		t.Errorf("stem: %q", p[0].Stem)
+	}
+}
+
+// Many items are still one plant each, in beds of 12 that recede; the front
+// bed holds the first (most urgent) items and no two plants of a bed touch.
+func TestGardenLayoutBeds(t *testing.T) {
+	items := func(n int) []gardenItem {
+		out := make([]gardenItem, n)
+		for i := range out {
+			out[i] = gardenItem{Key: fmt.Sprint(i), Level: gardenMinute}
+		}
+		out[0].Level = gardenUrgent
+		return out
+	}
+	d := layoutGarden(items(30))
+	if d.H != 208 || len(d.Rows) != 3 {
+		t.Fatalf("30 items: H %d, %d beds", d.H, len(d.Rows))
+	}
+	back, mid, front := d.Rows[0], d.Rows[1], d.Rows[2]
+	if front.Depth != "" || mid.Depth != "mid" || back.Depth != "back" {
+		t.Errorf("draw order: %q %q %q", back.Depth, mid.Depth, front.Depth)
+	}
+	if len(front.Plants) != 12 || len(mid.Plants) != 12 || len(back.Plants) != 6 || back.Sprouts != "" {
+		t.Errorf("beds: %d %d %d", len(front.Plants), len(mid.Plants), len(back.Plants))
+	}
+	if front.Plants[0].Level != gardenUrgent || front.Transform != "translate(0 68.00) scale(1.00)" {
+		t.Errorf("front bed: level %q transform %q", front.Plants[0].Level, front.Transform)
+	}
+	for _, r := range d.Rows {
+		s := 1.0
+		if r.Depth == "mid" {
+			s = .78
+		} else if r.Depth == "back" {
+			s = .62
+		}
+		for k := 1; k < len(r.Plants); k++ {
+			// A plant is about 28 units wide (leaves and petals) before its bed is scaled.
+			if gap := r.Plants[k].HeartX - r.Plants[k-1].HeartX; gap < 28 {
+				t.Errorf("%q bed: plants %d and %d are %.1f apart", r.Depth, k-1, k, gap)
+			}
+		}
+		for _, p := range r.Plants {
+			if x := p.HeartX * s; x < 20 || x > 540 {
+				t.Errorf("%q bed: plant at %.1f is off the ground", r.Depth, x)
+			}
+		}
+	}
+	d = layoutGarden(items(60))
+	if len(d.Rows) != 3 || d.Rows[0].Plants != nil || strings.Count(d.Rows[0].Sprouts, "q-5 -2") != 36 {
+		t.Errorf("60 items: the back bed should hold 36 sprouts: %+v", d.Rows[0])
+	}
+	if d := layoutGarden(items(13)); len(d.Rows) != 2 || len(d.Rows[0].Plants) != 1 || len(d.Rows[1].Plants) != 12 {
+		t.Errorf("13 items: %+v", d.Rows)
 	}
 }

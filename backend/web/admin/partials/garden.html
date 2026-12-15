@@ -1,8 +1,11 @@
-{{/* hm/garden: the Overview illustration. Plants is a []gardenPlant (Stem, Leaves, Bud paths, Petals, Heart and Tag points, Done, Level); one plant per item, a ticked item blooms. Decorative: the item list carries the same information. */}}
-{{define "hm/garden"}}<svg class="hm-garden" viewBox="0 0 560 140" aria-hidden="true" focusable="false">
-<path class="hm-garden__ground" d="M10 118H550"/><path class="hm-garden__grass" d="M30 124h40M120 124h70M260 124h30M380 124h90"/>
-{{range .Plants}}<g class="hm-garden__plant{{if .Done}} hm-garden__plant--done{{end}}">
+{{/* hm/garden: the Overview illustration. Takes a *gardenDrawing: H (viewBox height), Ground and Grass paths, and Rows, the beds back to front. A bed has an optional Transform and Depth ("", "mid", "back"), its Plants (Stem, Leaves, Bud paths, Petals, Heart and Tag points, Done, Level; one plant per item, a ticked item blooms) and, when the back bed overflows, one Sprouts path. Decorative: the item list carries the same information. */}}
+{{define "hm/garden"}}<svg class="hm-garden" viewBox="0 0 560 {{.H}}" aria-hidden="true" focusable="false">
+<path class="hm-garden__ground" d="{{.Ground}}"/><path class="hm-garden__grass" d="{{.Grass}}"/>
+{{range .Rows}}<g class="hm-garden__row{{with .Depth}} hm-garden__row--{{.}}{{end}}"{{with .Transform}} transform="{{.}}"{{end}}>
+{{with .Sprouts}}<path class="hm-garden__sprout" d="{{.}}"/>
+{{end}}{{range .Plants}}<g class="hm-garden__plant{{if .Done}} hm-garden__plant--done{{end}}">
 <path class="hm-garden__stem" d="{{.Stem}}"/><path class="hm-garden__leaf" d="{{.Leaves}}"/><path class="hm-garden__bud" d="{{.Bud}}"/>
 <g class="hm-garden__bloom">{{range .Petals}}<circle class="hm-garden__petal" cx="{{index . 0}}" cy="{{index . 1}}" r="5.2"/>{{end}}<circle class="hm-garden__heart" cx="{{.HeartX}}" cy="{{.HeartY}}" r="3.6"/></g>
 {{if ne .Level "minute"}}<circle class="hm-garden__tag hm-garden__tag--{{.Level}}" cx="{{.TagX}}" cy="{{.TagY}}" r="2.4"/>{{end}}</g>
+{{end}}</g>
 {{end}}</svg>{{end}}

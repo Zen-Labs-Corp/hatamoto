@@ -296,18 +296,6 @@ func markHides(mk gardenMark, now time.Time) bool {
 	return false
 }
 
-// countHidden counts the present items a dismissal or turn-off hides, which
-// is what the profile page lists for restoring.
-func countHidden(items []gardenItem, marks map[string]gardenMark, now time.Time) int {
-	n := 0
-	for _, it := range items {
-		if mk, ok := marks[it.Key]; ok && markHides(mk, now) {
-			n++
-		}
-	}
-	return n
-}
-
 // applyMarks folds the viewer's marks in. Dismissed and off marks hide their
 // item first, whatever its fingerprint. Any other mark only counts while its
 // fingerprint matches the item's. Snoozed: hidden. Ticked: a flower for the
@@ -376,33 +364,126 @@ func sortGarden(items []gardenItem) {
 // gnum formats a coordinate for an SVG path: at most two decimals.
 func gnum(f float64) string { return strconv.FormatFloat(f, 'f', 2, 64) }
 
-// layoutPlants is the garden drawing: one plant per item across 520 units on
-// a ground line at 118, alternating lean, heights 40 to 65.
-func layoutPlants(items []gardenItem) []gardenPlant {
+// The garden is drawn in beds of up to gardenRowSize plants. The first bed is
+// the front row; later ones sit behind it, smaller and fainter, so 30 items
+// are still 30 plants that do not touch. Items arrive sorted, so the most
+// urgent are in front. Past gardenRows beds the back bed holds every
+// remaining item as a small sprout.
+const (
+	gardenRowSize = 12
+	gardenRows    = 3
+	gardenRowStep = 34.0 // vertical distance between two beds' ground lines
+	gardenLocal   = 118.0
+)
+
+// gardenRowScale is how much smaller each bed is than the one in front.
+var gardenRowScale = [gardenRows]float64{1, .78, .62}
+
+// gardenRow is one bed: its plants in local coordinates (ground at 118) and
+// the transform that puts it in place.
+type gardenRow struct {
+	Transform string // empty when the bed needs none
+	Depth     string // "" (front), "mid" or "back"
+	Plants    []gardenPlant
+	Sprouts   string // one path of sprouts when the back bed overflows
+}
+
+// gardenDrawing is the whole garden: the beds back to front, in draw order.
+type gardenDrawing struct {
+	H      int // viewBox height; the width is always 560
+	Ground string
+	Grass  string
+	Rows   []gardenRow
+}
+
+// layoutGarden is the garden drawing for the items, nil without items.
+func layoutGarden(items []gardenItem) *gardenDrawing {
 	n := len(items)
 	if n == 0 {
 		return nil
 	}
-	const base = 118.0
-	w := 520.0 / float64(n)
-	out := make([]gardenPlant, n)
-	for k, it := range items {
-		x := 20 + w*float64(k) + w/2
-		h := float64(40 + (k*37)%26)
-		lean := 4.0
-		if k%2 == 1 {
-			lean = -4
-		}
-		top := base - h
-		p := gardenPlant{
-			Stem: fmt.Sprintf("M%s %s q%s %s 0 %s", gnum(x), gnum(base), gnum(lean), gnum(-h/2), gnum(-h)),
-			Leaves: fmt.Sprintf("M%s %s q-10 -4 -14 -12 q10 0 14 12M%s %s q10 -4 13 -11 q-9 0 -13 11",
-				gnum(x), gnum(base-h*.35), gnum(x), gnum(base-h*.55)),
-			Bud:    fmt.Sprintf("M%s %s c-5 -4 -5 -10 0 -14 c5 4 5 10 0 14z", gnum(x), gnum(top)),
-			Petals: [5][2]float64{{x, top - 13}, {x + 7, top - 7}, {x - 7, top - 7}, {x + 4, top + 1}, {x - 4, top + 1}},
-			HeartX: x, HeartY: top - 5, TagX: x, TagY: base + 9, Done: it.Done, Level: it.Level,
-		}
-		out[k] = p
+	beds := min((n+gardenRowSize-1)/gardenRowSize, gardenRows)
+	h := 140 + int(gardenRowStep)*(beds-1)
+	front := float64(h - 22)
+	d := &gardenDrawing{H: h,
+		Ground: fmt.Sprintf("M10 %sH550", gnum(front)),
+		Grass:  fmt.Sprintf("M30 %[1]sh40M120 %[1]sh70M260 %[1]sh30M380 %[1]sh90", gnum(front+6)),
 	}
-	return out
+	for r := beds - 1; r >= 0; r-- {
+		lo, hi := r*gardenRowSize, min((r+1)*gardenRowSize, n)
+		if r == gardenRows-1 {
+			hi = n
+		}
+		bed := items[lo:hi]
+		s, base := gardenRowScale[r], front-gardenRowStep*float64(r)
+		row := gardenRow{Depth: [gardenRows]string{"", "mid", "back"}[r]}
+		if s != 1 || base != gardenLocal {
+			row.Transform = fmt.Sprintf("translate(0 %s) scale(%s)", gnum(base-gardenLocal*s), gnum(s))
+		}
+		if r == 0 {
+			// The front bed keeps the one-row layout: the items share 520 units.
+			w := 520.0 / float64(len(bed))
+			for k, it := range bed {
+				row.Plants = append(row.Plants, plantAt(20+w*float64(k)+w/2, k, it))
+			}
+			d.Rows = append(d.Rows, row)
+			continue
+		}
+		span := 520 * s
+		x0 := 280 - span/2
+		if len(bed) > gardenRowSize {
+			var b strings.Builder
+			for k := range bed {
+				b.WriteString(sproutAt((x0+span*(float64(k)+.5)/float64(len(bed)))/s, k))
+			}
+			row.Sprouts = b.String()
+			d.Rows = append(d.Rows, row)
+			continue
+		}
+		// A bed behind the front one keeps full-row spacing, centred; the
+		// middle bed is offset half a plant so its plants show between the
+		// front ones.
+		w := span / gardenRowSize
+		start := x0 + (span-w*float64(len(bed)))/2
+		if r == 1 {
+			start += w / 2
+		}
+		for k, it := range bed {
+			row.Plants = append(row.Plants, plantAt((start+w*float64(k)+w/2)/s, k+r*5, it))
+		}
+		d.Rows = append(d.Rows, row)
+	}
+	return d
+}
+
+// plantAt is one plant at x on the local ground line, alternating lean,
+// heights 40 to 65.
+func plantAt(x float64, k int, it gardenItem) gardenPlant {
+	const base = gardenLocal
+	h := float64(40 + (k*37)%26)
+	lean := 4.0
+	if k%2 == 1 {
+		lean = -4
+	}
+	top := base - h
+	return gardenPlant{
+		Stem: fmt.Sprintf("M%s %s q%s %s 0 %s", gnum(x), gnum(base), gnum(lean), gnum(-h/2), gnum(-h)),
+		Leaves: fmt.Sprintf("M%s %s q-10 -4 -14 -12 q10 0 14 12M%s %s q10 -4 13 -11 q-9 0 -13 11",
+			gnum(x), gnum(base-h*.35), gnum(x), gnum(base-h*.55)),
+		Bud:    fmt.Sprintf("M%s %s c-5 -4 -5 -10 0 -14 c5 4 5 10 0 14z", gnum(x), gnum(top)),
+		Petals: [5][2]float64{{x, top - 13}, {x + 7, top - 7}, {x - 7, top - 7}, {x + 4, top + 1}, {x - 4, top + 1}},
+		HeartX: x, HeartY: top - 5, TagX: x, TagY: base + 9, Done: it.Done, Level: it.Level,
+	}
+}
+
+// sproutAt is a small two-leaf sprout at x on the local ground line.
+func sproutAt(x float64, k int) string {
+	h := float64(10 + (k*37)%8)
+	lean := 2.0
+	if k%2 == 1 {
+		lean = -2
+	}
+	return fmt.Sprintf("M%s %s q%s %s 0 %sM%s %s q-5 -2 -7 -6M%s %s q5 -2 6 -5",
+		gnum(x), gnum(gardenLocal), gnum(lean), gnum(-h/2), gnum(-h),
+		gnum(x), gnum(gardenLocal-h*.5), gnum(x), gnum(gardenLocal-h*.7))
 }
