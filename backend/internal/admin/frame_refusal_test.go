@@ -72,8 +72,17 @@ func TestFrameRefusalDeniesFraming(t *testing.T) {
 		if got := h.Get("X-Frame-Options"); got != "DENY" {
 			t.Errorf("X-Frame-Options %q, want DENY", got)
 		}
-		if csp := h.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") || strings.Contains(csp, "frame-ancestors 'self'") {
-			t.Errorf("Content-Security-Policy %q, want frame-ancestors 'none'", csp)
+		csps := h.Values("Content-Security-Policy")
+		if len(csps) == 0 {
+			t.Errorf("no Content-Security-Policy, want frame-ancestors 'none'")
+		}
+		for _, csp := range csps {
+			if strings.Contains(csp, "frame-ancestors 'self'") {
+				t.Errorf("Content-Security-Policy %q still allows 'self'", csp)
+			}
+		}
+		if !strings.Contains(strings.Join(csps, ","), "frame-ancestors 'none'") {
+			t.Errorf("Content-Security-Policy %q, want frame-ancestors 'none'", csps)
 		}
 	}
 
@@ -113,5 +122,36 @@ func TestFrameRefusalDeniesFraming(t *testing.T) {
 				t.Errorf("Content-Security-Policy %q, want frame-ancestors 'self'", csp)
 			}
 		})
+	}
+}
+
+// denyFraming keeps every CSP header (a second required policy survives) and
+// forces frame-ancestors 'none'.
+func TestDenyFramingKeepsAllPolicies(t *testing.T) {
+	t.Parallel()
+
+	h := http.Header{}
+	h.Add("Content-Security-Policy", "default-src 'self'; FRAME-ANCESTORS 'self'")
+	h.Add("Content-Security-Policy", "sandbox allow-same-origin; script-src 'none'")
+	denyFraming(h)
+	got := h.Values("Content-Security-Policy")
+	if len(got) != 2 {
+		t.Fatalf("policies %q, want both kept", got)
+	}
+	if got[0] != "default-src 'self'; frame-ancestors 'none'" {
+		t.Errorf("first policy %q", got[0])
+	}
+	if got[1] != "sandbox allow-same-origin; script-src 'none'" {
+		t.Errorf("second policy %q changed", got[1])
+	}
+	if h.Get("X-Frame-Options") != "DENY" {
+		t.Errorf("X-Frame-Options %q", h.Get("X-Frame-Options"))
+	}
+
+	h = http.Header{}
+	h.Add("Content-Security-Policy", "script-src 'none'")
+	denyFraming(h)
+	if got := h.Values("Content-Security-Policy"); len(got) != 2 || got[0] != "script-src 'none'" || got[1] != "frame-ancestors 'none'" {
+		t.Errorf("policies %q, want original plus separate frame-ancestors 'none'", got)
 	}
 }

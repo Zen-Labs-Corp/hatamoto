@@ -73,21 +73,25 @@ func secureHeaders(next http.Handler) http.Handler {
 	})
 }
 
-var frameAncestorsRe = regexp.MustCompile(`frame-ancestors[^;]*`)
+var frameAncestorsRe = regexp.MustCompile(`(?i)frame-ancestors[^;]*`)
 
 // denyFraming makes a response unframable: X-Frame-Options DENY and CSP
-// frame-ancestors 'none' (replacing any other ancestors, adding the directive
-// when the policy has none). A refused frame must never stay frameable.
+// frame-ancestors 'none'. Every Content-Security-Policy header is kept; each
+// one naming frame-ancestors is forced to 'none', and when none does, a
+// separate frame-ancestors 'none' policy is added. A refused frame must never
+// stay frameable.
 func denyFraming(h http.Header) {
 	h.Set("X-Frame-Options", "DENY")
-	csp := h.Get("Content-Security-Policy")
-	switch {
-	case csp == "":
-		csp = "frame-ancestors 'none'"
-	case frameAncestorsRe.MatchString(csp):
-		csp = frameAncestorsRe.ReplaceAllLiteralString(csp, "frame-ancestors 'none'")
-	default:
-		csp += "; frame-ancestors 'none'"
+	const key = "Content-Security-Policy"
+	values := h.Values(key)
+	found := false
+	for i, v := range values {
+		if frameAncestorsRe.MatchString(v) {
+			values[i] = frameAncestorsRe.ReplaceAllLiteralString(v, "frame-ancestors 'none'")
+			found = true
+		}
 	}
-	h.Set("Content-Security-Policy", csp)
+	if !found {
+		h.Add(key, "frame-ancestors 'none'")
+	}
 }
