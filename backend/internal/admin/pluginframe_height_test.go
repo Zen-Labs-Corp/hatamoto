@@ -62,3 +62,23 @@ func TestPluginFrameHeightIsLocalAndClamped(t *testing.T) {
 		t.Error("setHeight must resize only its own frame")
 	}
 }
+
+// A report dropped as an echo is retried a bounded number of times; the clamp and the
+// runaway threshold stay as they are.
+func TestPluginFrameEchoRetryIsBounded(t *testing.T) {
+	t.Parallel()
+
+	js := string(readFileT(t, "../../web/admin/js/pluginframe.js"))
+	for _, want := range []string{
+		`const RETRY_MS = 300`,
+		`RETRY_CAP_MS = 1200`,
+		`RETRY_MAX = 3`,
+		`const RUNAWAY = 4`,
+		`const MIN_HEIGHT = 320`,
+		`const MAX_HEIGHT = 20000`,
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("pluginframe.js lost %q", want)
+		}
+	}
+}
