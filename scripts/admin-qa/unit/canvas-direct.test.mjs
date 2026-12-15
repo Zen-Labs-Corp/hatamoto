@@ -473,6 +473,7 @@ test("a strip sits on every boundary, leading and trailing included, and a click
   assert.deepEqual(strips.map((s) => s.attrs["data-place"]), ["tight", "tight", "tight"], "touching sections, no padding, no stage width: no room off content");
   assert.equal(strips[1].attrs["aria-label"], "Add section after Section a");
   assert.equal(strips[1].attrs.class, "hm-pe__gapline", "not the breadcrumb strip class");
+  assert.equal(strips[1].attrs.title, "Add section", "tooltip");
   assert.equal(find(strips[0], () => true).textContent, "+");
   strips.forEach((s) => s.fire("click"));
   assert.deepEqual(r.adds.map(([i]) => i), [0, 1, 2], "leading 0, between = the doc index of the one below, trailing = total");

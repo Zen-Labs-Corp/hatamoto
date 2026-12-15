@@ -220,7 +220,7 @@ export function mountDirect(canvas, hd) {
     points.forEach((b, i) => {
       let p = pills[i];
       if (!p) {
-        p = el("button", { type: "button", class: "hm-pe__gapline", "data-hm-pe-gapline": "" }, el("span", { class: "hm-pe__pill", "aria-hidden": "true", text: "+" }));
+        p = el("button", { type: "button", class: "hm-pe__gapline", title: "Add section", "data-hm-pe-gapline": "" }, el("span", { class: "hm-pe__pill", "aria-hidden": "true", text: "+" }));
         p.addEventListener("click", () => {
           const at = boundaryIndex(p._b, hd.indexOf, hd.total());
           if (at !== null) hd.onAddSection(at, p);
