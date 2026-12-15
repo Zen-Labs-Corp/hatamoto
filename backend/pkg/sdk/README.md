@@ -7,7 +7,7 @@ on nothing but the standard library, never imports Hatamoto core packages, and t
 module has its own `go.mod`.
 
 ```sh
-go get hatamoto.dev/sdk@v0.33.0
+go get hatamoto.dev/sdk@v0.34.0
 ```
 
 Releases are plain `vX.Y.Z` tags of this repository, where `X.Y.Z` is the `Version`
@@ -41,6 +41,7 @@ needs in `plugin.json` (the examples in the core repository declare `^0.8` or `^
 
 | SDK | Change |
 |---|---|
+| 0.34.0 | Additive over 0.33: the manifest field `page_path_fallback` and the `render.page` members `base_path`, `path_found` and `title`, which let a plugin answer a path under its page prefix that has no page. A plugin that relies on them declares `^0.34`; a host below 0.34 ignores the field, and a manifest that declares it and admits 0.33 is refused. Existing plugins are unaffected. |
 | 0.33.0 | Additive over 0.32: the `access.gate` filter (`sdk.AccessGate`, `AccessGateValue`, `GatePlan`, the `MaxGate*` limits), which lets the access provider supply plans, prices, trial, the viewer's plan and the checkout and signup actions for the gate. A provider that relies on it declares `^0.33`, which an older host refuses. Existing plugins are unaffected. |
 | 0.32.0 | Additive over 0.31: the permission `forms.files.link`, the host function `forms.file_link` and the optional `headers` member of `mail.send` (`List-Unsubscribe`, `List-Unsubscribe-Post`). A plugin that relies on them declares `^0.32`, which an older host refuses. Existing plugins are unaffected. |
 | 0.31.0 | Additive over 0.30: the optional manifest field `access_provider`, which marks a plugin as the site's access provider, and the `access.check` filter, which asks that plugin whether a visitor may read an entry that requires an access level. A plugin that relies on them declares `^0.31`, which an older host refuses. A provider that declares a lower range loads on an older host that never calls `access.check`. Existing plugins are unaffected. |

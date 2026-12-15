@@ -38,8 +38,8 @@
 
 ## Next release: plugins can answer paths under their page prefix
 
-- **What.** A plugin that declares `page_path_fallback` (SDK 0.32) next to `page_path_prefixes` gets `render.page` for a path under its prefix that has no page, such as `/item/x` when a page exists at `/item`. The base page's template renders, and the plugin claims the path with `path_found` and may set the page `title`. Without a claim the path is still a 404. The canonical URL and `og:url` name the requested path, and themes get `.PathFallback`.
-- **Compatibility.** Additive. Plugins without the field behave as before. An older core ignores the field, so such pages are 404 there. A manifest that uses it and admits SDK 0.31 is refused at load. Only one plugin may own a prefix.
+- **What.** A plugin that declares `page_path_fallback` (SDK 0.34) next to `page_path_prefixes` gets `render.page` for a path under its prefix that has no page, such as `/item/x` when a page exists at `/item`. The base page's template renders, and the plugin claims the path with `path_found` and may set the page `title`. Without a claim the path is still a 404. The canonical URL and `og:url` name the requested path, and themes get `.PathFallback`.
+- **Compatibility.** Additive. Plugins without the field behave as before. An older core ignores the field, so such pages are 404 there. A manifest that uses it and admits SDK 0.33 is refused at load. Only one plugin may own a prefix.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: the theme form script keeps typed input when the fallback post fails

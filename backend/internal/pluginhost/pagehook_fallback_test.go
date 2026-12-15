@@ -8,7 +8,7 @@ import (
 )
 
 func fallbackOwner(m *sdk.Manifest) {
-	m.SDK = "^0.32"
+	m.SDK = "^0.34"
 	m.PagePathPrefixes = []string{"/item/"}
 	m.PagePathFallback = true
 }

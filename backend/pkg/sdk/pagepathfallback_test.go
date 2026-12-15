@@ -19,12 +19,12 @@ func TestPagePathFallbackValidate(t *testing.T) {
 		m    Manifest
 		want string // substring of the error, "" for valid
 	}{
-		{"off without prefixes", fallbackManifest("^0.32", false), ""},
-		{"on without prefixes", fallbackManifest("^0.32", true), "page_path_prefixes"},
-		{"on, range admits 0.31", fallbackManifest("^0.31", true, "/item/"), `declare "sdk": "^0.32"`},
-		{"on, open range", fallbackManifest(">=0.27", true, "/item/"), `declare "sdk": "^0.32"`},
-		{"on, ^0.32", fallbackManifest("^0.32", true, "/item/"), ""},
-		{"on, root prefix", fallbackManifest("^0.32", true, "/"), "page_path_prefixes"},
+		{"off without prefixes", fallbackManifest("^0.34", false), ""},
+		{"on without prefixes", fallbackManifest("^0.34", true), "page_path_prefixes"},
+		{"on, range admits 0.33", fallbackManifest("^0.33", true, "/item/"), `declare "sdk": "^0.34"`},
+		{"on, open range", fallbackManifest(">=0.27", true, "/item/"), `declare "sdk": "^0.34"`},
+		{"on, ^0.34", fallbackManifest("^0.34", true, "/item/"), ""},
+		{"on, root prefix", fallbackManifest("^0.34", true, "/"), "page_path_prefixes"},
 	}
 	for _, c := range cases {
 		err := c.m.Validate()
@@ -35,7 +35,7 @@ func TestPagePathFallbackValidate(t *testing.T) {
 			t.Errorf("%s: Validate = %v, want it to contain %q", c.name, err, c.want)
 		}
 	}
-	if err := fallbackManifest("^0.32", true).Validate(); err == nil || !strings.Contains(err.Error(), "page_path_fallback") {
+	if err := fallbackManifest("^0.34", true).Validate(); err == nil || !strings.Contains(err.Error(), "page_path_fallback") {
 		t.Errorf("error does not name the field: %v", err)
 	}
 }

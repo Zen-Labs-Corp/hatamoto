@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestContractPagePathFallback pins the page_path_fallback surface (SDK 0.32).
+// TestContractPagePathFallback pins the page_path_fallback surface (SDK 0.34).
 func TestContractPagePathFallback(t *testing.T) {
 	var m Manifest
 	if err := jsonv2.Unmarshal([]byte(`{"page_path_fallback":true}`), &m); err != nil {

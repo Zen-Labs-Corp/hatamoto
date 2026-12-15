@@ -223,7 +223,7 @@ func TestNotFoundStoreBypass(t *testing.T) {
 		{name: "page prefix fallback", target: "/item/nope", setup: func(f *renderFixture) {
 			_, s := bootRoutes(t)
 			rt := capaRuntimeWith(t, s, func(m *sdk.Manifest) {
-				m.SDK, m.PagePathPrefixes, m.PagePathFallback = "^0.32", []string{"/item/"}, true
+				m.SDK, m.PagePathPrefixes, m.PagePathFallback = "^0.34", []string{"/item/"}, true
 			})
 			f.h.pageFilter = pluginhost.NewPageFilter(rt, s.hooks)
 		}},

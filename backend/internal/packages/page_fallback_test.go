@@ -21,7 +21,7 @@ func fallbackPack(name, sdkRange, prefix string, fallback bool) map[string][]byt
 
 func parsedFallback(t *testing.T, name, prefix string, fallback bool) *Package {
 	t.Helper()
-	raw, err := PackFiles(fallbackPack(name, "^0.32", prefix, fallback), nil)
+	raw, err := PackFiles(fallbackPack(name, "^0.34", prefix, fallback), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,19 +82,19 @@ func TestOtherFallbackPrefixes(t *testing.T) {
 }
 
 func TestInstallPageFallbackManifest(t *testing.T) {
-	// A manifest whose sdk range admits 0.31 is refused at parse.
-	_, err := PackFiles(fallbackPack("fb", "^0.31", "/item/", true), nil)
-	if err == nil || !strings.Contains(err.Error(), `"^0.32"`) {
-		t.Fatalf("0.31 range: err = %v, want a refusal naming ^0.32", err)
+	// A manifest whose sdk range admits 0.33 is refused at parse.
+	_, err := PackFiles(fallbackPack("fb", "^0.33", "/item/", true), nil)
+	if err == nil || !strings.Contains(err.Error(), `"^0.34"`) {
+		t.Fatalf("0.33 range: err = %v, want a refusal naming ^0.34", err)
 	}
 	// The flag without a prefix is refused.
 	files := widgetPack("fb", map[string][4]string{"banner": {wSchema, wHTML, "", ""}})
-	files[PluginManifest] = []byte(`{"name":"fb","version":"1.0.0","sdk":"^0.32","permissions":["builder.island"],"page_path_fallback":true}`)
+	files[PluginManifest] = []byte(`{"name":"fb","version":"1.0.0","sdk":"^0.34","permissions":["builder.island"],"page_path_fallback":true}`)
 	if _, err := PackFiles(files, nil); err == nil || !strings.Contains(err.Error(), "page_path_prefixes") {
 		t.Fatalf("no prefixes: err = %v, want a refusal naming page_path_prefixes", err)
 	}
 	// A valid one reaches install (the Manager has no store: only the parse path is exercised).
-	raw, err := PackFiles(fallbackPack("fb", "^0.32", "/item/", true), nil)
+	raw, err := PackFiles(fallbackPack("fb", "^0.34", "/item/", true), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

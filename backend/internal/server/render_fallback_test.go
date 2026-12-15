@@ -29,7 +29,7 @@ func newFallbackRig(t *testing.T, mutate func(*sdk.Manifest)) *fallbackRig {
 	f := newRenderFixture(t)
 	_, s := bootRoutes(t)
 	rt := capaRuntimeWith(t, s, func(m *sdk.Manifest) {
-		m.SDK, m.PagePathPrefixes, m.PagePathFallback = "^0.32", []string{"/item/"}, true
+		m.SDK, m.PagePathPrefixes, m.PagePathFallback = "^0.34", []string{"/item/"}, true
 		if mutate != nil {
 			mutate(m)
 		}

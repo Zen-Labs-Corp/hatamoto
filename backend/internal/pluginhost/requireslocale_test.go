@@ -56,7 +56,8 @@ func TestRangeRequiresTerms(t *testing.T) {
 		"^0.31":    true,
 		"^0.32":    true,
 		"^0.33":    true,
-		"^0.34":    false,
+		"^0.34":    true,
+		"^0.35":    false,
 		">=0.19.0": false,
 	} {
 		if got := rangeRequires(rng, compat, termsRequiredSince); got != want {
