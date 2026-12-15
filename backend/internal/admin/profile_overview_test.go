@@ -45,7 +45,8 @@ func TestProfileOverviewItemsListed(t *testing.T) {
 		}
 		pos = i
 	}
-	for _, want := range []string{"Dismissed until " + now.Add(2*day).Format("2 Jan"), "Turned off", ">Restore<", ">Turn on<", `aria-label="Restore: Soon form"`} {
+	// The rig site has no time zone set, so the page prints dates in UTC.
+	for _, want := range []string{"Dismissed until " + now.Add(2*day).UTC().Format("2 Jan"), "Turned off", ">Restore<", ">Turn on<", `aria-label="Restore: Soon form"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
