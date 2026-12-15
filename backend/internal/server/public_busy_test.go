@@ -20,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/core/internal/seo"
 )
 
 func TestBusyPoolAnswersThemed503(t *testing.T) {
@@ -74,9 +75,11 @@ func TestPublicAcquireBoundMarksPublicRoutesOnly(t *testing.T) {
 	r.Group("/api/v1").HandleFunc("GET /bound", record("api"))
 	mountRenderRoutes(r, renderRoutes{
 		pages: f.h, assets: stub("assets"), robots: record("robots"), sitemap: record("sitemap"),
-		subSitemap: record("sub"), llms: stub("llms"), xsl: stub("xsl"), formPost: stub("form"),
-		acquireBound: 1500 * time.Millisecond,
+		subSitemap: record("sub"), llms: record("llms"), llmsFull: record("full"), xsl: stub("xsl"), formPost: stub("form"),
+		acquireBound: 1500 * time.Millisecond, llmsAcquireBound: 20 * time.Second,
 	})
+	getPath(h, "/llms.txt")
+	getPath(h, "/llms-full.txt")
 	getPath(h, "/robots.txt")
 	getPath(h, "/sitemap.xml")
 	getPath(h, "/sitemap-posts.xml")
@@ -86,8 +89,49 @@ func TestPublicAcquireBoundMarksPublicRoutesOnly(t *testing.T) {
 			t.Errorf("%s bound = %s, want 1.5s", name, seen[name])
 		}
 	}
+	for _, name := range []string{"llms", "full"} {
+		if seen[name] != 20*time.Second {
+			t.Errorf("%s bound = %s, want 20s", name, seen[name])
+		}
+	}
 	if seen["api"] != 0 {
 		t.Errorf("api bound = %s, want none", seen["api"])
+	}
+}
+
+// The llms files outlast the public page bound: a slow build still answers 200
+// under its own bound, and the control proves the bound is what decides.
+func TestLLMsOwnBoundOutlastsPublicBound(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		bound time.Duration
+		want  int
+	}{
+		{"own bound", 5 * time.Second, http.StatusOK},
+		{"control", time.Millisecond, http.StatusServiceUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newRenderFixture(t)
+			s := llmsTestServer(`{}`)
+			build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+				time.Sleep(100 * time.Millisecond)
+				return llmsResult{base: base, body: []byte("# Acme Studio\n")}, nil
+			}
+			r, h := baseRouter()
+			mountRenderRoutes(r, renderRoutes{
+				pages: f.h, assets: stub("assets"), robots: stub("robots"), sitemap: stub("sitemap"),
+				subSitemap: stub("sub"), xsl: stub("xsl"), formPost: stub("form"),
+				llms:         func(w http.ResponseWriter, r *http.Request) { s.serveLLMsWith(w, r, false, build) },
+				acquireBound: time.Millisecond, llmsAcquireBound: tc.bound,
+			})
+			w := getPath(h, "/llms.txt")
+			if w.Code != tc.want {
+				t.Fatalf("status = %d, want %d", w.Code, tc.want)
+			}
+			if tc.want == http.StatusOK && w.Body.String() != "# Acme Studio\n" {
+				t.Fatalf("body = %q", w.Body.String())
+			}
+		})
 	}
 }
 

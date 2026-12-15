@@ -119,9 +119,10 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		formPage:           s.handleFormPage,
 		favicon:            s.siteFavicon,
 
-		acquireBound: s.cfg.Database.PublicAcquireTimeout,
-		poolGrowing:  poolGrowing,
-		busyLog:      bl,
+		acquireBound:     s.cfg.Database.PublicAcquireTimeout,
+		llmsAcquireBound: s.cfg.Database.LLMsAcquireTimeout,
+		poolGrowing:      poolGrowing,
+		busyLog:          bl,
 	})
 }
 
@@ -138,6 +139,10 @@ const (
 type renderRoutes struct {
 	// acquireBound is the public acquire timeout; 0 disables the bound.
 	acquireBound time.Duration
+	// llmsAcquireBound is the acquire timeout of /llms.txt and /llms-full.txt
+	// (DATABASE_LLMS_ACQUIRE_TIMEOUT); 0 disables it. Their build is shared and
+	// cached, and can take longer than a page on a large site.
+	llmsAcquireBound time.Duration
 	// poolGrowing (optional) reports a pool that is still opening connections.
 	poolGrowing func() bool
 	// busyLog (optional) logs busy 503s, rate limited.
@@ -213,22 +218,27 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 	// Public page requests (and only those) give up on a busy connection pool
 	// after the acquire bound and answer 503. It wraps capture, so every
 	// crawler-visible route below carries it.
-	bound, record := publicAcquireBound(rt.acquireBound, rt.poolGrowing), capture
-	capture = func(next http.Handler) http.Handler {
-		if rt.acquireBound > 0 {
-			next = rt.busyLog.wrap(busyConverter(next))
+	record := capture
+	wrap := func(d time.Duration) func(http.Handler) http.Handler {
+		bound := publicAcquireBound(d, rt.poolGrowing)
+		return func(next http.Handler) http.Handler {
+			if d > 0 {
+				next = rt.busyLog.wrap(busyConverter(next))
+			}
+			return bound(record(next))
 		}
-		return bound(record(next))
 	}
 	// A "GET" pattern also serves HEAD, so HEAD reaches these handlers rather
 	// than the page catch-all.
-	captured := r.Group("", capture)
+	captured := r.Group("", wrap(rt.acquireBound))
+	// The llms files have their own, longer bound.
+	llmsGroup := r.Group("", wrap(rt.llmsAcquireBound))
+	llmsGroup.HandleFunc("GET /llms.txt", rt.llms)
+	if rt.llmsFull != nil {
+		llmsGroup.HandleFunc("GET /llms-full.txt", rt.llmsFull)
+	}
 	captured.HandleFunc("GET /robots.txt", rt.robots)
 	captured.HandleFunc("GET /sitemap.xml", rt.sitemap)
-	captured.HandleFunc("GET /llms.txt", rt.llms)
-	if rt.llmsFull != nil {
-		captured.HandleFunc("GET /llms-full.txt", rt.llmsFull)
-	}
 	if rt.adsTxt != nil {
 		captured.HandleFunc("GET /ads.txt", rt.adsTxt)
 	}
