@@ -126,7 +126,7 @@ func TestGardenPageOwner(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{`class="hm-garden"`, "Needs a decision", "When you have a minute", "tended</h1>", `data-variant="segmented"`,
-		`aria-current="page">Inbox`, `href="/admin/?view=health"`, "Stats and activity are in Analytics", `data-hm-garden-key="forms:new"`, `class="hm-colophon"`} {
+		`aria-current="page">Inbox`, `href="/admin/?view=health"`, `data-hm-garden-key="forms:new"`, `class="hm-colophon"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner page lacks %q", want)
 		}

@@ -41,21 +41,19 @@ type gardenHealth struct {
 
 // gardenView is everything the Overview page draws.
 type gardenView struct {
-	View                                 string // "inbox" | "health"
-	Greeting                             string
-	Decide, Minute                       []gardenItem
-	Open, Tended, Total                  int
-	HealthBad                            int
-	Tabs                                 []map[string]any // nil when only the Inbox exists
-	Plants                               []gardenPlant
-	Segs                                 []gardenSeg
-	Health                               *gardenHealth // nil for non-owners and when no check is wired
-	Failed                               []string      // names of the sources that could not be read
-	EmptyBody                            string
-	InboxHref, HealthHref, AnalyticsHref string
-	CSRF                                 string
-	Hidden                               int    // present items the viewer dismissed or turned off
-	HiddenHref                           string // where they are listed and restored
+	View                  string // "inbox" | "health"
+	Greeting              string
+	Decide, Minute        []gardenItem
+	Open, Tended, Total   int
+	HealthBad             int
+	Tabs                  []map[string]any // nil when only the Inbox exists
+	Garden                *gardenDrawing   // nil without items
+	Segs                  []gardenSeg
+	Health                *gardenHealth // nil for non-owners and when no check is wired
+	Failed                []string      // names of the sources that could not be read
+	EmptyBody             string
+	InboxHref, HealthHref string
+	CSRF                  string
 }
 
 // gardenOut is what one source found. Checks is only set by the health
@@ -422,15 +420,11 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 		items[i].MenuID = fmt.Sprintf("garden-menu-%d", i)
 	}
 
-	g := &gardenView{Failed: read.Failed, View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx),
-		Hidden: countHidden(read.Items, marks, now), HiddenHref: a.adminPath + "/profile#overview-items"}
+	g := &gardenView{Failed: read.Failed, View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx)}
 	if u != nil {
 		g.Greeting = gardenGreeting(now, loc, u.Name)
 	} else {
 		g.Greeting = gardenGreeting(now, loc, "")
-	}
-	if v.Can(authz.ActionAnalyticsRead) {
-		g.AnalyticsHref = a.adminPath + "/analytics"
 	}
 	if len(checks) > 0 {
 		g.Health = a.gardenHealthView(checks)
@@ -463,7 +457,7 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	for range g.Open {
 		g.Segs = append(g.Segs, gardenSeg{Kind: "todo"})
 	}
-	g.Plants = layoutPlants(items)
+	g.Garden = layoutGarden(items)
 	if g.Health != nil {
 		g.Tabs = []map[string]any{
 			{"Label": "Inbox", "Href": g.InboxHref, "Active": g.View == "inbox", "Count": g.Open},

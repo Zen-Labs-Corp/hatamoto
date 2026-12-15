@@ -292,6 +292,17 @@ func TestGardenLapseDropsExpiredDismissed(t *testing.T) {
 	}
 }
 
+// gardenPlants counts the plants drawn across every bed.
+func gardenPlants(g *gardenView) int {
+	n := 0
+	if g.Garden != nil {
+		for _, r := range g.Garden.Rows {
+			n += len(r.Plants)
+		}
+	}
+	return n
+}
+
 // A hidden item leaves the Inbox counts and the buds, not the Health tab.
 func TestGardenHiddenItemsLeaveCountsNotHealth(t *testing.T) {
 	t.Parallel()
@@ -299,19 +310,16 @@ func TestGardenHiddenItemsLeaveCountsNotHealth(t *testing.T) {
 	g, marks := markRig(t)
 	ctx, v, u := gardenAs(g.rig, "owner")
 	base := g.a.buildGarden(ctx, v, u, "inbox")
-	if base.Health == nil || base.HealthBad == 0 || base.Hidden != 0 {
-		t.Fatalf("baseline: health %v bad %d hidden %d", base.Health, base.HealthBad, base.Hidden)
+	if base.Health == nil || base.HealthBad == 0 {
+		t.Fatalf("baseline: health %v bad %d", base.Health, base.HealthBad)
 	}
 	now := analyticsNow()
 	marks.marks[g.owner.ID] = map[string]overview.Mark{
 		updateCheckKey: {Key: updateCheckKey, Fingerprint: "stale", State: overview.StateDismissed, At: now, Until: now.Add(time.Hour), Title: "Update check"},
 	}
 	view := g.a.buildGarden(ctx, v, u, "inbox")
-	if view.Open != base.Open-1 || view.Total != base.Total-1 || len(view.Plants) != len(base.Plants)-1 {
-		t.Errorf("open %d/%d total %d/%d plants %d/%d: want each one fewer", view.Open, base.Open, view.Total, base.Total, len(view.Plants), len(base.Plants))
-	}
-	if view.Hidden != 1 {
-		t.Errorf("Hidden = %d, want 1", view.Hidden)
+	if view.Open != base.Open-1 || view.Total != base.Total-1 || gardenPlants(view) != gardenPlants(base)-1 {
+		t.Errorf("open %d/%d total %d/%d plants %d/%d: want each one fewer", view.Open, base.Open, view.Total, base.Total, gardenPlants(view), gardenPlants(base))
 	}
 	if c := view.Tabs[0]["Count"]; c != view.Open {
 		t.Errorf("Inbox tab count %v, want %d", c, view.Open)
@@ -526,22 +534,23 @@ func TestGardenRowMenuOnEveryRow(t *testing.T) {
 	}
 }
 
-func TestGardenFooterHiddenLink(t *testing.T) {
+// The Overview has no footer row: Health is its own tab, hidden items are
+// restored from the profile page and stats live in Analytics.
+func TestGardenNoFooterLinks(t *testing.T) {
 	t.Parallel()
 
 	g, marks := markRig(t)
-	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); strings.Contains(body, " hidden<") {
-		t.Error("hidden link shown with nothing hidden")
-	}
 	now := analyticsNow()
 	marks.marks[g.owner.ID] = map[string]overview.Mark{
 		updateCheckKey: {Key: updateCheckKey, State: overview.StateDismissed, At: now, Until: now.Add(time.Hour), Title: "Update check"},
 	}
-	if body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String(); !strings.Contains(body, `href="/admin/profile#overview-items">1 hidden<`) {
-		t.Error("the Inbox footer has no hidden link")
-	}
-	if body := g.do("GET", "/admin?view=health", "owner-token", nil, nil).Body.String(); strings.Contains(body, " hidden<") {
-		t.Error("hidden link shown on the Health view")
+	for _, path := range []string{"/admin", "/admin?view=health"} {
+		body := g.do("GET", path, "owner-token", nil, nil).Body.String()
+		for _, gone := range []string{"hm-dash__foot", " hidden<", "Stats and activity are in Analytics", `href="/admin/profile#overview-items"`} {
+			if strings.Contains(body, gone) {
+				t.Errorf("%s still has %q", path, gone)
+			}
+		}
 	}
 }
 

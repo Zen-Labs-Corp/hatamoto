@@ -1,10 +1,14 @@
-/* Overview illustrations: the garden (one plant per item) and the raked garden (nothing pending).
-   Both are decorative inline SVG painted by class with tokens only; a ticked item's plant blooms. */
+/* Overview illustrations: the garden (one plant per item, in beds of 12 that recede behind the
+   front one) and the raked garden (nothing pending). Both are decorative inline SVG painted by class with tokens only; a ticked item's plant blooms. */
 .hm-garden { display: block; width: 100%; max-width: 560px; height: auto; margin-inline: auto; fill: none; stroke: var(--color-sumi-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-.hm-gardenrake { display: block; width: 100%; max-width: 560px; height: auto; margin-inline: auto; fill: none; stroke: var(--color-sumi-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.hm-gardenrake { display: block; width: 100%; max-width: 720px; height: auto; margin-inline: auto; fill: none; stroke: var(--color-sumi-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .hm-garden__plant { color: var(--color-sumi-soft); }
 .hm-garden__stem, .hm-garden__leaf { stroke: var(--color-sumi-soft); }
 .hm-garden__ground, .hm-garden__grass { stroke: var(--color-nezumi); }
+.hm-garden__row * { vector-effect: non-scaling-stroke; }
+.hm-garden__sprout { stroke: var(--color-sumi-soft); }
+.hm-garden__row--mid { opacity: 0.8; }
+.hm-garden__row--back { opacity: 0.55; }
 .hm-garden__bud, .hm-garden__petal { fill: var(--color-shiro); }
 .hm-garden__heart { fill: var(--color-accent); stroke: none; }
 .hm-garden__tag { stroke: none; }

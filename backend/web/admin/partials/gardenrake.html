@@ -1,13 +1,15 @@
-{{/* hm/gardenrake: the Overview illustration when nothing is pending, raked gravel around two stones. Static and decorative. */}}
-{{define "hm/gardenrake"}}<svg class="hm-gardenrake" viewBox="0 0 560 140" aria-hidden="true" focusable="false">
-<defs><clipPath id="hm-gardenrake-gravel"><rect x="0" y="60" width="560" height="80"/></clipPath></defs>
+{{/* hm/gardenrake: the Overview illustration when nothing is pending, raked gravel around three stones under a sun. Static and decorative; shown large, as the page's centre. */}}
+{{define "hm/gardenrake"}}<svg class="hm-gardenrake" viewBox="0 0 720 280" aria-hidden="true" focusable="false">
+<defs><clipPath id="hm-gardenrake-gravel"><rect x="0" y="112" width="720" height="168"/></clipPath></defs>
 <g clip-path="url(#hm-gardenrake-gravel)">
-<path class="hm-gardenrake__line" d="M0 70H560M0 79H560M0 88H560M0 97H560M0 106H560M0 115H560M0 124H560"/>
-<ellipse class="hm-gardenrake__bed" cx="200" cy="96" rx="78" ry="26"/><ellipse class="hm-gardenrake__bed" cx="380" cy="104" rx="54" ry="18"/>
-<ellipse class="hm-gardenrake__line" cx="200" cy="96" rx="44" ry="14"/><ellipse class="hm-gardenrake__line" cx="200" cy="96" rx="56" ry="19"/><ellipse class="hm-gardenrake__line" cx="200" cy="96" rx="68" ry="24"/>
-<ellipse class="hm-gardenrake__line" cx="380" cy="104" rx="30" ry="9"/><ellipse class="hm-gardenrake__line" cx="380" cy="104" rx="41" ry="13"/>
+<path class="hm-gardenrake__line" d="M40 120H680M48 130H670M56 140H680M40 150H670M48 160H680M56 170H670M40 180H680M48 190H670M56 200H680M40 210H670M48 220H680M56 230H670M40 240H680M48 250H670"/>
+<ellipse class="hm-gardenrake__bed" cx="250" cy="190" rx="118" ry="40"/><ellipse class="hm-gardenrake__bed" cx="500" cy="212" rx="82" ry="27"/><ellipse class="hm-gardenrake__bed" cx="590" cy="150" rx="40" ry="12"/>
+<ellipse class="hm-gardenrake__line" cx="250" cy="190" rx="66" ry="22"/><ellipse class="hm-gardenrake__line" cx="250" cy="190" rx="84" ry="28"/><ellipse class="hm-gardenrake__line" cx="250" cy="190" rx="102" ry="34"/>
+<ellipse class="hm-gardenrake__line" cx="500" cy="212" rx="46" ry="15"/><ellipse class="hm-gardenrake__line" cx="500" cy="212" rx="62" ry="20"/><ellipse class="hm-gardenrake__line" cx="500" cy="212" rx="76" ry="25"/>
+<ellipse class="hm-gardenrake__line" cx="590" cy="150" rx="22" ry="7"/><ellipse class="hm-gardenrake__line" cx="590" cy="150" rx="32" ry="10"/>
 </g>
-<path class="hm-gardenrake__stone" d="M172 96c2-16 14-26 30-26s28 10 30 26z"/><path class="hm-gardenrake__line" d="M190 84c6-6 16-8 24-4"/>
-<path class="hm-gardenrake__stone" d="M362 104c2-10 9-15 18-15s16 5 18 15z"/>
-<circle class="hm-gardenrake__sun" cx="470" cy="30" r="9"/>
+<path class="hm-gardenrake__stone" d="M206 190c3-25 21-40 46-40s42 15 46 40z"/><path class="hm-gardenrake__line" d="M232 172c9-9 24-12 36-6"/>
+<path class="hm-gardenrake__stone" d="M472 212c3-16 14-24 28-24s25 8 28 24z"/>
+<path class="hm-gardenrake__stone" d="M578 150c1-6 6-9 12-9s11 3 12 9z"/>
+<circle class="hm-gardenrake__sun" cx="610" cy="46" r="14"/>
 </svg>{{end}}

@@ -8,5 +8,6 @@
 .hm-dash__label { flex: 1; min-width: 0; }
 .hm-dash__value { flex: none; font-size: var(--text-sm); }
 .hm-dash__state { flex: none; width: 5rem; }
-.hm-dash__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); font-size: var(--text-sm); }
-.hm-dash__foot a { display: inline-flex; align-items: center; gap: var(--space-0-5); }
+/* Nothing pending: the raked garden is the page, wider than the column and centred. */
+.hm-dash--rest { max-width: 52rem; text-align: center; }
+.hm-dash--rest .hm-gardenrake { max-width: none; margin-block: var(--space-8) var(--space-4); }

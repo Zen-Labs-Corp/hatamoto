@@ -1,5 +1,5 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{$g := .}}<div class="hm-dash">
+{{define "main"}}{{with .Data}}{{$g := .}}<div class="hm-dash{{if and (ne .View "health") (not .Total) (not .Failed)}} hm-dash--rest{{end}}">
 {{with .Tabs}}<div class="hm-dash__top">{{template "hm/tabs" (dict "Variant" "segmented" "Label" "Overview view" "Changes" "view" "Items" .)}}</div>
 {{end}}{{if eq .View "health"}}{{with .Health}}<p class="hm-muted">Site health</p>
 <h1>{{if .Failed}}Site health could not be checked{{else if eq .OK .Total}}Every check passes{{else}}{{.OK}} of {{.Total}} checks pass{{end}}</h1>
@@ -9,7 +9,7 @@
 {{end}}{{end}}{{end}}
 {{else}}<p class="hm-muted">{{.Greeting}}</p>
 {{if .Failed}}{{template "hm/callout" (dict "Kind" "warning" "Title" "Some items could not be loaded." "Body" "Reload to try again.")}}
-{{end}}{{if .Total}}{{template "hm/garden" .}}
+{{end}}{{if .Total}}{{template "hm/garden" .Garden}}
 <h1>{{if and (eq .Tended .Total) (not .Failed)}}Everything is tended{{else}}{{.Tended}} of {{.Total}} tended{{end}}</h1>
 <p class="hm-muted">Each bud is something to look at. Tick it off, or fix the check, and it flowers.</p>
 {{template "hm/segbar" (dict "Segs" .Segs)}}
@@ -21,6 +21,5 @@
 <h1>Nothing to tend</h1>
 <p class="hm-muted">{{.EmptyBody}}</p>{{end}}
 {{end}}{{end}}
-<p class="hm-dash__foot">{{with .Health}}{{if not .Failed}}<a href="{{$g.HealthHref}}">Health {{.OK}} of {{.Total}}</a>{{end}}{{end}}{{if and (eq .View "inbox") .Hidden}}<a href="{{.HiddenHref}}">{{.Hidden}} hidden<span class="hm-visually-hidden"> Overview items</span></a>{{end}}{{with .AnalyticsHref}}<a href="{{.}}">Stats and activity are in Analytics {{icon "chevron-right"}}</a>{{end}}</p>
 </div>
 {{end}}{{end}}
