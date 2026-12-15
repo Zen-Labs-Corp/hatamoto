@@ -402,9 +402,10 @@ func parseChangesetFrame(rest string) (changesetRef, bool) {
 // Kept on purpose: the request loses its admin token (the page must not echo
 // it), the sealed response headers (Cache-Control no-store, COOP, Referrer-Policy:
 // every admin response carries them, a refusal included) and HX-Refresh for
-// htmx. Dropped: the admin's own secureHeaders (CSP with a nonce, frame
-// denial), because the standard 404 renders under the server's own security
-// headers and the admin CSP would only make it differ. The sealed headers are
+// htmx, and framing denial (X-Frame-Options DENY, frame-ancestors 'none'; a
+// ticketed frame that is refused must not stay frameable). Dropped: the admin's
+// own secureHeaders (CSP with a nonce), because the standard 404 renders under
+// the server's own security headers and the admin CSP would only make it differ. The sealed headers are
 // the one remaining difference from a public 404, and they carry no admin
 // content.
 //
@@ -413,7 +414,7 @@ func parseChangesetFrame(rest string) (changesetRef, bool) {
 // toast. Only the request's own HX-Request header decides: no session state.
 func (a *Admin) refuse(w http.ResponseWriter, r *http.Request) {
 	r = withoutToken(r)
-	w = &sealWriter{ResponseWriter: w}
+	w = &sealWriter{ResponseWriter: w, denyFrame: true}
 	if IsHTMX(r) {
 		w.Header().Set("HX-Refresh", "true")
 	}
@@ -425,6 +426,9 @@ func (a *Admin) refuse(w http.ResponseWriter, r *http.Request) {
 type sealWriter struct {
 	http.ResponseWriter
 	sealed bool
+	// denyFrame forbids framing the response (a refusal is never frameable,
+	// whatever the registered refuser or the outer headers set).
+	denyFrame bool
 }
 
 func (s *sealWriter) seal() {
@@ -436,6 +440,9 @@ func (s *sealWriter) seal() {
 	h.Set("Cache-Control", "no-store")
 	h.Set("Cross-Origin-Opener-Policy", "same-origin")
 	h.Set("Referrer-Policy", "no-referrer")
+	if s.denyFrame {
+		denyFraming(h)
+	}
 }
 
 func (s *sealWriter) WriteHeader(code int) {

@@ -284,8 +284,8 @@ func TestRefusalIsTheRegisteredRefuser(t *testing.T) {
 		if h := rec.Header(); h.Get("Cache-Control") != "no-store" || h.Get("Cross-Origin-Opener-Policy") != "same-origin" || h.Get("Referrer-Policy") != "no-referrer" {
 			t.Errorf("htmx=%v: refusal headers %v", hx, h)
 		}
-		if rec.Header().Get("Content-Security-Policy") != "" {
-			t.Errorf("htmx=%v: the refusal carries the admin CSP", hx)
+		if csp := rec.Header().Get("Content-Security-Policy"); csp != "frame-ancestors 'none'" {
+			t.Errorf("htmx=%v: the refusal CSP is %q, want only frame-ancestors 'none' (no admin CSP)", hx, csp)
 		}
 	}
 }
