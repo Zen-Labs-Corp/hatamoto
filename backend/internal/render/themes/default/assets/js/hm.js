@@ -310,7 +310,8 @@
       if (honeypot && honeypot.value) return;
       event.preventDefault();
       captcha.token().then(function (got) {
-        if (got === false) {
+        // No token yet: keep what was typed and say so, not a refused post.
+        if (got === false || !(form.elements.hm_captcha || {}).value) {
           showError(form, CAPTCHA_RETRY);
           return;
         }

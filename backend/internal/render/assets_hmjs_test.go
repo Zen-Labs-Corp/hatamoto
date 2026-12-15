@@ -88,6 +88,8 @@ func TestAssetsJSCaptchaOnThemeForms(t *testing.T) {
 	js := rec.Body.String()
 	for _, want := range []string{
 		"form:not(.hm-form) [data-hm-captcha]", "box.closest('form')", "holdNativeSubmit(form, captcha)",
+		// A native post waits for a token instead of sending one the server refuses.
+		"!(form.elements.hm_captcha || {}).value",
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("hm.js lacks %q", want)
