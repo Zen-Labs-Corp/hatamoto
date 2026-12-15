@@ -266,6 +266,39 @@ func TestPublicAcquireTimeout(t *testing.T) {
 	}
 }
 
+func TestLLMsAcquireTimeout(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("DATABASE_PUBLIC_ACQUIRE_TIMEOUT", "")
+	t.Setenv("DATABASE_LLMS_ACQUIRE_TIMEOUT", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Database.LLMsAcquireTimeout; got != 30*time.Second {
+		t.Fatalf("default = %s", got)
+	}
+	t.Setenv("DATABASE_LLMS_ACQUIRE_TIMEOUT", "45s")
+	cfg, _ = Load()
+	if got := cfg.Database.LLMsAcquireTimeout; got != 45*time.Second {
+		t.Fatalf("override = %s", got)
+	}
+	if got := cfg.Database.PublicAcquireTimeout; got != 3*time.Second {
+		t.Fatalf("public default changed to %s", got)
+	}
+	t.Setenv("DATABASE_LLMS_ACQUIRE_TIMEOUT", "0")
+	cfg, _ = Load()
+	if cfg.Database.LLMsAcquireTimeout != 0 || cfg.Database.Validate() != nil {
+		t.Fatalf("0 must disable and validate, got %s", cfg.Database.LLMsAcquireTimeout)
+	}
+	for _, bad := range []string{"3", "abc", "-1s"} {
+		t.Setenv("DATABASE_LLMS_ACQUIRE_TIMEOUT", bad)
+		cfg, _ = Load()
+		if err := cfg.Database.Validate(); err == nil {
+			t.Fatalf("%q must be rejected", bad)
+		}
+	}
+}
+
 func TestAgentLogCaddyPathAlias(t *testing.T) {
 	t.Setenv("AGENT_LOG_INGEST", "true")
 	t.Setenv("AGENT_LOG_PATH", "")
