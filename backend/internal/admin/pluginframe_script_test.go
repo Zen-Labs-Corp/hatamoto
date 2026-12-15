@@ -24,8 +24,9 @@ func TestPluginFrameHandlesRunInputsLocally(t *testing.T) {
 			t.Errorf("pluginframe.js lost %q", want)
 		}
 	}
-	// The inputs branch returns before the fetch to the bridge.
-	if i, j := strings.Index(js, `return setRunInputs(m.values)`), strings.Index(js, `await fetch(bridge`); i < 0 || j < 0 || i > j {
+	// The inputs branch returns before the fetch to the bridge (the last one: the
+	// earlier bridge fetches belong to the admin.open and download helpers).
+	if i, j := strings.Index(js, `return setRunInputs(m.values)`), strings.LastIndex(js, `await fetch(bridge`); i < 0 || j < 0 || i > j {
 		t.Error("the inputs op must return before the bridge request")
 	}
 }
@@ -65,7 +66,7 @@ func TestPluginFrameStartsRunsThroughCoreConfirm(t *testing.T) {
 			t.Errorf("pluginframe.js lost %q", want)
 		}
 	}
-	if i, j := strings.Index(js, `return startRun(`), strings.Index(js, `await fetch(bridge`); i < 0 || j < 0 || i > j {
+	if i, j := strings.Index(js, `return startRun(`), strings.LastIndex(js, `await fetch(bridge`); i < 0 || j < 0 || i > j {
 		t.Error("run.start must return before the bridge request")
 	}
 	// Hardening of the confirm: click-through guard, cancel cooldown, quoted and cleaned text, named host.
@@ -102,7 +103,7 @@ func TestPluginFrameGatesCameraOnTheGrant(t *testing.T) {
 			t.Errorf("pluginframe.js lost %q", want)
 		}
 	}
-	gate, fetch := strings.Index(js, `if (!camera) throw`), strings.Index(js, `await fetch(bridge`)
+	gate, fetch := strings.Index(js, `if (!camera) throw`), strings.LastIndex(js, `await fetch(bridge`)
 	if gate < 0 || fetch < 0 || gate > fetch {
 		t.Error("the camera gate must come before the bridge request")
 	}
