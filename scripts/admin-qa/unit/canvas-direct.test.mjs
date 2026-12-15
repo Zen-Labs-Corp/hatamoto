@@ -562,6 +562,7 @@ test("the boundary row never takes the pointer itself; its pill does while shown
   assert.match(css, /\.hm-pe__gapline\[data-place="tight"\] \.hm-pe__pill \{[^}]*pointer-events: none/, "a tight boundary's pill never takes the pointer");
   assert.ok(css.indexOf('[data-place="tight"] .hm-pe__pill') < css.indexOf(".hm-pe__gapline:focus-visible .hm-pe__pill { opacity"), "the focus rule comes later, so the tab stop still shows the pill");
   assert.doesNotMatch(css, /\.hm-pe__pill:focus-visible/, "the pill is never the focused element");
+  assert.doesNotMatch(css, /\.hm-pe__gapline\[data-sel\][^{]*\{[^}]*flex-end/, "the selected section's pill is centred, not pushed to the right end");
 });
 
 test("the hatch is shown by dropping `hidden`: no stylesheet rule keeps it transparent behind attributes direct.js never sets", () => {
