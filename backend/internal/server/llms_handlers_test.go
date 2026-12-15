@@ -92,26 +92,88 @@ func TestLLMsHeadersAndCacheHit(t *testing.T) {
 }
 
 func TestLLMsPoolBusySkipsCache(t *testing.T) {
-	s := llmsTestServer(`{}`)
-	var calls atomic.Int32
-	for range 2 {
+	key := cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")
+	t.Run("busy result", func(t *testing.T) {
+		s := llmsTestServer(`{}`)
+		var calls atomic.Int32
+		for range 2 {
+			w := httptest.NewRecorder()
+			r := httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil)
+			r = r.WithContext(database.WithAcquireBound(r.Context(), time.Second))
+			s.serveLLMsWith(w, r, false, func(context.Context, string, seo.AIFiles) (llmsResult, error) {
+				calls.Add(1)
+				return llmsResult{base: "http://acme.example", body: []byte("# Acme Studio\n"), busy: true}, nil // an input fell back
+			})
+			if w.Code != http.StatusOK {
+				t.Fatalf("status %d", w.Code)
+			}
+		}
+		if calls.Load() != 2 {
+			t.Fatalf("builds = %d, want 2: a busy build must not be stored", calls.Load())
+		}
+		if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+			t.Fatal("busy build was cached")
+		}
+	})
+	t.Run("settings gave up", func(t *testing.T) {
+		s := llmsTestServer(`{}`)
+		var calls atomic.Int32
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil)
 		r = r.WithContext(database.WithAcquireBound(r.Context(), time.Second))
-		build := fakeLLMsBuild(&calls)
-		s.serveLLMsWith(w, r, false, func(ctx context.Context, base string, set seo.AIFiles) (llmsResult, error) {
-			database.NotePoolBusy(r.Context()) // a bounded acquire of this request gave up mid-build
-			return build(ctx, base, set)
-		})
-		if w.Code != http.StatusOK {
-			t.Fatalf("status %d", w.Code)
+		database.NotePoolBusy(r.Context()) // a settings read gave up
+		s.serveLLMsWith(w, r, false, fakeLLMsBuild(&calls))
+		if calls.Load() != 0 {
+			t.Fatalf("builds = %d, want 0 for a flagged request", calls.Load())
 		}
+		if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+			t.Fatal("flagged request cached a body")
+		}
+	})
+}
+
+// A waiter that gave up at its bound does not lose the build: the lead stores
+// it when it finishes and the next request is a cache hit.
+func TestLLMsLateBuildIsCached(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	release := make(chan struct{})
+	var calls atomic.Int32
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		calls.Add(1)
+		<-release
+		return llmsResult{base: base, body: []byte("# Acme Studio\n")}, nil
 	}
-	if calls.Load() != 2 {
-		t.Fatalf("builds = %d, want 2: a busy build must not be stored", calls.Load())
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil)
+	r = r.WithContext(database.WithAcquireBound(r.Context(), 20*time.Millisecond))
+	s.serveLLMsWith(w, r, false, build)
+	if w.Code == http.StatusOK || !database.PoolBusyHit(r.Context()) {
+		t.Fatalf("waiter must give up: status %d, flagged %v", w.Code, database.PoolBusyHit(r.Context()))
 	}
-	if body, _ := s.infra.Cache.Get(context.Background(), cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")); body != nil {
-		t.Fatal("busy build was cached")
+	close(release)
+	key := cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("late build was never cached")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	w = httptest.NewRecorder()
+	s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil), false, build)
+	if w.Code != http.StatusOK || w.Body.String() != "# Acme Studio\n" || calls.Load() != 1 {
+		t.Fatalf("status %d body %q builds %d", w.Code, w.Body.String(), calls.Load())
+	}
+}
+
+func TestLLMsFlightCap(t *testing.T) {
+	for in, want := range map[time.Duration]time.Duration{0: time.Minute, 30 * time.Second: time.Minute, 45 * time.Second: 90 * time.Second} {
+		if got := llmsFlightCap(in); got != want {
+			t.Errorf("llmsFlightCap(%s) = %s, want %s", in, got, want)
+		}
 	}
 }
 

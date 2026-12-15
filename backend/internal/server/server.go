@@ -394,6 +394,9 @@ func New(cfg *config.Config, db *database.DB, logger *slog.Logger) *Server {
 		idle:   newIdleGate(cfg),
 	}
 	s.compressOn.Store(true)
+	c := llmsFlightCap(cfg.Database.LLMsAcquireTimeout)
+	s.llmsFlight.Cap, s.llmsFlight.HardCap = c, c
+	s.llmsFullFlight.Cap, s.llmsFullFlight.HardCap = c, c
 
 	s.setupInfrastructure()
 	s.setupDependencies()

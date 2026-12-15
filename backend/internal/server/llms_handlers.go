@@ -31,7 +31,7 @@ type llmsResult struct {
 	base string
 	gen  uint64 // cache generation read before the build began; the only one it may be stored under
 	body []byte
-	busy bool // a bounded acquire gave up or an input fell back to a default: serve it, never cache or record it
+	busy bool // a bounded acquire of the build gave up or an input fell back to a default: serve it, never cache or record it
 }
 
 // handleLLMsTxt serves /llms.txt, the plain-words site summary.
@@ -62,6 +62,7 @@ func (s *Server) serveLLMs(w http.ResponseWriter, r *http.Request, full bool) {
 func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool, buildFile func(ctx context.Context, base string, set seo.AIFiles) (llmsResult, error)) {
 	ctx := r.Context()
 	set := s.aiFilesSettings(ctx)
+	setBusy := database.PoolBusyHit(ctx) // a settings read gave up: set may be the default, so never keep this build
 	if (full && set.FullOff) || (!full && set.LLMsOff) {
 		http.NotFound(w, r)
 		return
@@ -92,6 +93,11 @@ func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool
 		startGen := s.cacheGeneration() // before the reads: a purge after this makes the result stale
 		res, err := buildFile(ctx, base, set)
 		res.gen = startGen
+		// Kept here, in the flight's own goroutine, so a build that finishes
+		// after its waiter gave up is still stored for the next request.
+		if err == nil && !setBusy && !res.busy && !database.PoolBusyHit(ctx) {
+			s.keepLLMs(ctx, key, res)
+		}
 		return res, err
 	}
 	res, err := flight.Do(ctx, build)
@@ -112,10 +118,20 @@ func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool
 		writeError(w, http.StatusInternalServerError, "failed to build "+name)
 		return
 	}
-	if !res.busy && !database.PoolBusyHit(ctx) && s.infra != nil && s.infra.Cache != nil {
+	writeLLMs(w, r, res.body)
+}
+
+// keepLLMs stores a finished build under the generation it began in.
+func (s *Server) keepLLMs(ctx context.Context, key string, res llmsResult) {
+	if s.infra != nil && s.infra.Cache != nil {
 		_, _ = s.infra.Cache.SetIfGeneration(ctx, key, res.body, llmsCacheTTL, res.gen)
 	}
-	writeLLMs(w, r, res.body)
+}
+
+// llmsFlightCap is how long a llms build may run: two acquire bounds (one
+// growth extension) so it outlives its waiter, and never under a minute.
+func llmsFlightCap(bound time.Duration) time.Duration {
+	return max(2*bound, time.Minute)
 }
 
 // buildLLMsFile builds one file and records its state (hash, size, and for the
