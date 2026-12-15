@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the captcha shows on theme forms without the hm-form class
+
+- **What.** The default theme's `hm.js` drew the captcha widget only inside `form.hm-form`. A theme that writes its own form markup and keeps the `data-hm-captcha` element, as the theme guide says to, got no widget, so once the spam check was on the server refused every send. `hm.js` now draws the widget in any form that holds that element and sends the form as a normal post once there is a token. Such a form is not turned into a JSON post, and its success redirect is unchanged. A native post that is sent before the check has a token is no longer sent: the form shows "The spam check could not be completed. Please try again." and keeps what was typed. This also applies to forms that carry the `hm-form` class but no `data-hm-form` (the form widget).
+- **Compatibility.** Additive for forms with no captcha. A form that has the captcha and the `hm-form` class used to post as soon as the widget had loaded, even without a token, and the server refused it; it now waits for the token.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: type change impact
 
 - **What.** Every content type has a fingerprint, `slug@xxxx`, over its top-level fields' names, types, formats, required flags, choices, the entity type a reference points at and the editor kind (HTML, image) (titles, defaults, order and settings do not count). A type's page in the admin lists the installed plugins and theme or plugin templates that use it, with `file:line` for template lines. Saving a change that removes, renames or retypes a field, or makes one required, now shows what it can break and needs a ticked box; adding an optional field does not. `hatamoto schema impact <slug>` and `POST /api/v1/schemas/{id}/impact` give the same report without saving. A plugin can name the types it was built against with the new optional manifest field `uses_types` (SDK 0.35).
@@ -749,6 +755,7 @@ Settings > SEO has a new ads.txt tab (owners only). Write your `ads.txt` and `ap
 - **Caching.** Served with `Cache-Control: public, max-age=60, s-maxage=60`.
 - **Site access.** Like the sitemap, both files answer a plain 404 (503 with `Retry-After` in maintenance mode) while coming soon, maintenance or password mode is on, never the themed page.
 - **Migration.** None. Rollback floor: unchanged. An older binary ignores the two new settings keys and `/ads.txt` returns the themed 404; an SEO save on the older binary drops them.
+
 ## v1.0.9: Schedule an unpublish, share a draft
 
 - **Unpublish at.** Pages, posts and other entries can be set to go back to draft at a chosen time, with an optional redirect from the old address. Publishing again turns the redirect off.
