@@ -164,8 +164,8 @@ export function mountDirect(canvas, hd) {
   };
   // A pill shows (and takes the pointer) around the hovered section and alone on an empty page, only off content (data-place gap or side, stripPlace:
   // the free band between two sections' content, or the stage margin); a "tight" boundary shows the pill to the keyboard only. At rest the selected section's edges show none:
-  // its padding handles and W x H badge own them. Hovering the selected section shows its two pills ("sel"), drawn at the right end of the row
-  // (data-sel, pageeditor.css) clear of the centred handle and badge. The boundary after the selected section is also the one tab stop.
+  // its padding handles and W x H badge own them. Hovering the selected section shows its two pills ("sel"), centred on the row like the rest;
+  // placePill moves them off the centred handle, badge or toolbar. The boundary after the selected section is also the one tab stop.
   // The rest are inert, so no invisible element swallows a click.
   function showOf(b, selTop, hoverTop) {
     if (b.before === null && b.after === null) return "page";
@@ -173,9 +173,10 @@ export function mountDirect(canvas, hd) {
     return null;
   }
 
-  // A selected section's pill ("+") sits at the row's right end. On a narrow stage (a phone at 50%) or a short section that is under the centred handle, the badge, the toolbar or
-  // the next boundary's pill: measured against their rects, it drops to its own row (below a bottom edge, above a top one) instead, never out of the visible stage (under the
-  // sticky bar). `outward` is 0 for a pill off the selected section's edges. With no free spot it keeps its row and the colliding pill yields (one pill per boundary stays clickable).
+  // A selected section's pill ("+") is centred on the row. Where that is under the centred handle, the badge, the toolbar or the next boundary's pill, measured against their rects,
+  // it drops to its own row (below a bottom edge, above a top one) instead (gap rows only), never out of the visible stage (under the sticky bar). With no such spot it tries the
+  // row's right end (data-end, pageeditor.css), clear of the centred handle. `outward` is 0 for a pill off the selected section's edges. With no free spot at either it keeps its row
+  // and the colliding pill yields (one pill per boundary stays clickable).
   const rectOf = (e) => {
     const r = e.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
@@ -189,11 +190,21 @@ export function mountDirect(canvas, hd) {
     const scroller = stage.parentElement;
     const sr = scroller?.getBoundingClientRect?.();
     const bounds = sr ? { x: sr.left, y: sr.top + (canvas.inset ?? 0), w: sr.width, h: sr.height - (canvas.inset ?? 0) } : null;
-    const pr = rectOf(pill);
-    let dy = pillShift(pr, [...others, ...near.map((q) => rectOf(q.children[0]))], outward, 4, bounds);
-    // a shift never leaves the free band (client coords): a pointer-active pill must not land over content; no spot left in it = no free spot
+    // how far the pill moves to clear everything; a shift never leaves the free band (client coords): a pointer-active pill must not land over content; no spot left in it = no free spot
     const st = stage.getBoundingClientRect?.();
-    if (dy && st && p._pl.band && (pr.y + dy < st.top + p._pl.band[0] * canvas.scale - 0.5 || pr.y + dy + pr.h > st.top + p._pl.band[1] * canvas.scale + 0.5)) dy = null;
+    const solve = (r) => {
+      const d = pillShift(r, [...others, ...near.map((q) => rectOf(q.children[0]))], outward, 4, bounds);
+      return d && st && p._pl.band && (r.y + d < st.top + p._pl.band[0] * canvas.scale - 0.5 || r.y + d + r.h > st.top + p._pl.band[1] * canvas.scale + 0.5) ? null : d;
+    };
+    let pr = rectOf(pill);
+    let dy = solve(pr);
+    if (dy === null) {
+      p.setAttribute("data-end", ""); // the centred spot is dead (the pill would go inert): the row's right end, where a pill stays clickable
+      const end = rectOf(pill);
+      const d = solve(end);
+      if (d === null) p.removeAttribute("data-end");
+      else [pr, dy] = [end, d];
+    }
     if (dy) pill.style.top = `${dy}px`;
     if (dy === null && others.some((o) => overlaps(pr, o))) {
       p.setAttribute("data-place", "tight"); // no free spot in the band and it sits on a handle, badge or toolbar: inert like a tight boundary, the tab stop stays
@@ -244,6 +255,7 @@ export function mountDirect(canvas, hd) {
       if (pl.x === null) { p.style.left = ""; p.style.width = ""; p.style.right = ""; }
       else { p.style.left = `${pl.x * canvas.scale}px`; p.style.width = `${pl.w * canvas.scale}px`; p.style.right = "auto"; }
       p.children[0].style.top = "";
+      p.removeAttribute("data-end");
     });
     // once every row is in place, so each pill measures its neighbours where they really are; for every state: the pill must not jump while the pointer is on its way to it
     points.forEach((b, i) => placePill(pills[i], selTop && (b.before === selTop || b.after === selTop) ? (b.before === selTop ? 1 : -1) : 0));
