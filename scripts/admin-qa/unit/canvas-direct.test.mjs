@@ -473,6 +473,7 @@ test("a strip sits on every boundary, leading and trailing included, and a click
   assert.deepEqual(strips.map((s) => s.attrs["data-place"]), ["tight", "tight", "tight"], "touching sections, no padding, no stage width: no room off content");
   assert.equal(strips[1].attrs["aria-label"], "Add section after Section a");
   assert.equal(strips[1].attrs.class, "hm-pe__gapline", "not the breadcrumb strip class");
+  assert.equal(strips[1].attrs.title, "Add section", "tooltip");
   assert.equal(find(strips[0], () => true).textContent, "+");
   strips.forEach((s) => s.fire("click"));
   assert.deepEqual(r.adds.map(([i]) => i), [0, 1, 2], "leading 0, between = the doc index of the one below, trailing = total");
@@ -502,7 +503,7 @@ test("a pill shows around the hover, alone on an empty page and on the selected 
   const shows = (r) => r.strips.children.map((s) => s.attrs["data-show"] ?? null);
   const r = rig({ nodes: sections() }); // a selected, nothing hovered
   assert.deepEqual(shows(r), [null, null, null], "at rest the selected section's edges show no pill: its handles and badge own them");
-  assert.deepEqual(r.strips.children.map((s) => s.attrs["data-sel"] ?? null), ["", "", null], "its edges are marked, so the pill is drawn clear of the centred handle and badge");
+  assert.deepEqual(r.strips.children.map((s) => s.attrs["data-sel"] ?? null), ["", "", null], "its edges are marked, so placePill moves the pill off the centred handle and badge");
   assert.deepEqual(r.strips.children.map((s) => s.attrs.tabindex), ["-1", "0", "-1"], "the boundary after it is the one tab stop");
   r.state.selected = "x"; // a block inside a: its section's boundary
   r.direct.update();
@@ -561,6 +562,7 @@ test("the boundary row never takes the pointer itself; its pill does while shown
   assert.match(css, /\.hm-pe__gapline\[data-place="tight"\] \.hm-pe__pill \{[^}]*pointer-events: none/, "a tight boundary's pill never takes the pointer");
   assert.ok(css.indexOf('[data-place="tight"] .hm-pe__pill') < css.indexOf(".hm-pe__gapline:focus-visible .hm-pe__pill { opacity"), "the focus rule comes later, so the tab stop still shows the pill");
   assert.doesNotMatch(css, /\.hm-pe__pill:focus-visible/, "the pill is never the focused element");
+  assert.doesNotMatch(css, /\.hm-pe__gapline\[data-sel\][^{]*\{[^}]*flex-end/, "the selected section's pill is centred, not pushed to the right end");
 });
 
 test("the hatch is shown by dropping `hidden`: no stylesheet rule keeps it transparent behind attributes direct.js never sets", () => {
@@ -592,10 +594,10 @@ test("a short section: the top handle never lies over the bottom one (the 24px t
   assert.ok(top + 24 <= bottomStart, `top handle ends at ${top + 24}, bottom starts at ${bottomStart}`);
 });
 
-test("a selected section's pill stays at the row's right end when it clears the handle and badge, and drops to its own row when it does not", () => {
+test("a selected section's pill stays put when it clears the handle and badge, and drops to its own row when it does not", () => {
   const wide = { handle: { x: 598, y: 478, w: 44, h: 24 }, badge: { x: 584, y: 506, w: 72, h: 22 } }; // a 1240px stage: both centred, far left of the pill
   const pill = (W) => ({ x: W - 16 - 88, y: 487, w: 88, h: 26 }); // the row's right end, centred on a boundary at y 500
-  assert.equal(pillShift(pill(1240), [wide.handle, wide.badge], 1), 0, "wide: stays at the right end");
+  assert.equal(pillShift(pill(1240), [wide.handle, wide.badge], 1), 0, "wide: stays put");
   // a phone at 50%: the stage is 195px, the handle [75,119] and badge [61,133] reach the pill [91,179]
   const narrow = [{ x: 75, y: 480, w: 44, h: 24 }, { x: 61, y: 508, w: 72, h: 22 }];
   const dy = pillShift(pill(195), narrow, 1);
@@ -655,6 +657,32 @@ test("a pill with no free spot yields the other pill, never the selected section
     assert.ok(pills.length >= 2);
     assert.ok(pills.some((q) => q.attrs["data-yield"] !== undefined), "the collision is real: something yielded");
     for (const q of pills) if (q.attrs.tabindex === "0") assert.equal(q.attrs["data-yield"], undefined, "a tab stop is never data-yield");
+  } finally {
+    for (const [k, d] of saved) d ? Object.defineProperty(El.prototype, k, d) : delete El.prototype[k];
+  }
+});
+
+test("a selected section's pill with no free spot at the centre falls back to the row's right end (data-end) instead of going inert", () => {
+  const box = (o) => ({ getBoundingClientRect: () => o, hidden: false });
+  const saved = ["getBoundingClientRect", "querySelectorAll", "parentElement"].map((k) => [k, Object.getOwnPropertyDescriptor(El.prototype, k)]);
+  Object.defineProperties(El.prototype, {
+    // a pill is 88px wide: centred [456,544], at the right end [900,988]; the handle blocks the centre at every height, never the right end
+    getBoundingClientRect: { configurable: true, value() {
+      if (this.parent?.attrs?.["data-hm-pe-gapline"] === undefined) return { left: 0, top: 0, width: 1000, height: 1000, right: 1000, bottom: 1000 };
+      const left = "data-end" in this.parent.attrs ? 900 : 456;
+      return { left, top: 0, width: 88, height: 26, right: left + 88, bottom: 26 };
+    } },
+    querySelectorAll: { configurable: true, value: () => [box({ left: 400, top: -5000, width: 160, height: 10000 })] },
+    parentElement: { configurable: true, get: () => ({ ...box({ left: 0, top: 0, width: 1000, height: 1000 }), addEventListener() {}, removeEventListener() {} }) },
+  });
+  try {
+    const r = rig();
+    const fell = r.strips.children.filter((q) => q.attrs["data-end"] !== undefined);
+    assert.ok(fell.length, "a selected edge with a free band falls back to the right end");
+    for (const q of fell) {
+      assert.notEqual(q.attrs["data-sel"], undefined, "only a selected edge falls back");
+      assert.equal(q.attrs["data-place"], "gap", "still clickable, not tight");
+    }
   } finally {
     for (const [k, d] of saved) d ? Object.defineProperty(El.prototype, k, d) : delete El.prototype[k];
   }

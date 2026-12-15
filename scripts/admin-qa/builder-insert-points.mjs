@@ -4,6 +4,8 @@
 //   B3  a double click and a drag-select on a word at the section's top and bottom edge reach the text (no "Add a section" picker opens),
 //       and a boundary with no room off content never takes the pointer
 //   B4  the strips of the selected section stay inside its content width, with a compact "+" and the aria-label that names them
+//   B5  hovering the section shows the line (tooltip on it); Tab reaches a "+" centred on its line with a visible focus ring; Enter opens "Add a section"
+//   B6  a padded section: the selected edges' "+" stays clickable (not under the padding handle)
 // Local only (run-local.sh builds a throwaway instance; the draft stays there, nothing is saved by hand):
 //   PG_BIN=<pg bin dir> bash scripts/admin-qa/run-local.sh builder-insert-points.mjs
 // Exit 1 on any problem.
@@ -170,6 +172,62 @@ await check("B4 the selected section's strips stay in its content width with a c
     out.push(`${label} (${r.w.toFixed(0)} px row, ${pr.w.toFixed(0)} px pill)`);
   }
   return out.join("; ");
+});
+
+await check("B5 the + shows on hover, is centred, has a tooltip, takes Tab with a focus ring and Enter opens the picker", async () => {
+  await p.keyboard.press("Escape"); await settle(300);
+  await p.locator("[data-hm-pe-strip] .hm-pe__crumb", { hasText: /container/i }).first().click();
+  await settle(500);
+  const c = await boxOf(sect.id);
+  await p.mouse.move(c.x + c.w / 2, c.y + c.h / 2); await settle(500);
+  const lines = p.locator("[data-hm-pe-gapline][data-show]");
+  need((await lines.count()) > 0, "hovering the section shows no add-section line");
+  need((await lines.first().evaluate((e) => Number(getComputedStyle(e, "::before").opacity))) > 0, "the line is not visible on hover");
+  need((await lines.first().getAttribute("title")) === "Add section", "no Add section tooltip");
+  let focused = false;
+  for (let i = 0; i < 80 && !focused; i++) {
+    await p.keyboard.press("Tab");
+    focused = await p.evaluate(() => !!document.activeElement?.matches?.("[data-hm-pe-gapline]"));
+  }
+  need(focused, "Tab never reached an add-section control");
+  const row = await rectOf(p.locator("[data-hm-pe-gapline]:focus")), pill = await rectOf(p.locator("[data-hm-pe-gapline]:focus .hm-pe__pill"));
+  const place = await p.locator("[data-hm-pe-gapline]:focus").getAttribute("data-place");
+  need(place === "side" || Math.abs(pill.x + pill.w / 2 - (row.x + row.w / 2)) <= 1.5, `+ centre ${(pill.x + pill.w / 2).toFixed(0)} is not the line centre ${(row.x + row.w / 2).toFixed(0)}`); // a tight or gap boundary keeps the pill centred; a side one sits beside the content, a collision moves it
+  const ring = await p.evaluate(() => { const s = getComputedStyle(document.activeElement.querySelector(".hm-pe__pill")); return { w: parseFloat(s.outlineWidth), st: s.outlineStyle, o: s.opacity }; });
+  need(ring.st !== "none" && ring.w > 0 && Number(ring.o) > 0, `no visible focus ring (${ring.st} ${ring.w}px, opacity ${ring.o})`);
+  await p.keyboard.press("Enter"); await settle(600);
+  need(await dialog().isVisible().catch(() => false), "Enter did not open the Add a section dialog");
+  await p.keyboard.press("Escape"); await settle(300);
+  return `centred, tooltip, ring ${ring.w}px ${ring.st}, Enter opens the picker`;
+});
+
+await check("B6 a padded section: the selected section's + on a hovered edge is visible and takes the click (not inert under the padding handle)", async () => {
+  await p.locator("[data-hm-pe-strip] .hm-pe__crumb", { hasText: /container/i }).first().click();
+  await settle(500);
+  await p.locator('[data-hm-bs-panel] [role="tab"][data-tab="style"]').first().click();
+  for (const side of ["top", "bottom"]) {
+    const f = p.locator(`.hm-bs-bm__p input[data-side="${side}"]`).first();
+    await f.waitFor({ state: "visible", timeout: 3000 });
+    await f.fill("96"); await f.press("Enter"); await f.blur();
+    await settle(300);
+  }
+  const c = await boxOf(sect.id);
+  await p.mouse.move(c.x + c.w / 2, c.y + c.h / 2 + 40); await settle(200);
+  await p.mouse.move(c.x + c.w / 2, c.y + c.h / 2, { steps: 8 }); await settle(500);
+  const sel = p.locator("[data-hm-pe-gapline][data-sel][data-show]");
+  need((await sel.count()) > 0, `hovering the padded selected section shows no pill on its edges: ${await p.locator("[data-hm-pe-gapline]").evaluateAll((e) => e.map((x) => [x.dataset.sel, x.dataset.show, x.dataset.place, x.style.top].join("/")))}`);
+  const out = [];
+  for (let i = 0; i < (await sel.count()); i++) {
+    const g = sel.nth(i);
+    const place = await g.getAttribute("data-place");
+    if (place === "tight") continue; // no band at all (a boundary at the page edge): keyboard only, by design
+    const r = centre(await rectOf(g.locator(".hm-pe__pill")));
+    const hit = await g.evaluate((e, pt) => e.contains(document.elementFromPoint(pt.x, pt.y)), r);
+    need(hit, `the ${place} pill at ${r.x.toFixed(0)},${r.y.toFixed(0)} is covered by something else (the padding handle?)`);
+    out.push(place);
+  }
+  need(out.length > 0, "every selected-edge pill is tight: none takes the click");
+  return `clickable selected-edge pills: ${out.join(", ")}`;
 });
 
 if (errors.length) { bad++; console.log("FAIL page errors: " + errors.slice(0, 3).join(" | ")); }
