@@ -66,11 +66,17 @@ function init() {
   // once, TRAILING_MS after the last report. If that apply is echoed again the page is a runaway
   // and the frame stops growing until a report arrives outside the window (the user, say "Load
   // more"), which is applied and ends the freeze. A shrinking report always applies.
+  // A report dropped that way may be real growth, so it is retried: after RETRY_MS, doubling up
+  // to RETRY_CAP_MS, at most RETRY_MAX times per chain. A retry applies the latest `pending` if it
+  // is still taller than the frame, as one more probe: if it is echoed again the guard trips and
+  // the next, longer retry is armed. A report outside the echo window (or a shrink) ends the chain.
   const RUNAWAY = 4;
   const ECHO_MS = 150;
   const ECHO_FRAMES = 4;
   const ECHO_CAP_MS = 1000;
   const TRAILING_MS = 250;
+  const RETRY_MS = 300, RETRY_CAP_MS = 1200, RETRY_MAX = 3;
+  let retryTimer = 0, retries = 0;
   let pending = 0, scheduled = false, lastSeen = 0, streak = 0;
   let frozen = false, runaway = false, trailing = false, timer = 0;
   let echoUntil = -Infinity, epoch = 0;
@@ -79,6 +85,9 @@ function init() {
     frozen = runaway = trailing = false;
     clearTimeout(timer);
     timer = 0;
+    clearTimeout(retryTimer);
+    retryTimer = 0;
+    retries = 0;
   };
   // write sets the frame to `pending`. A write that changes nothing leaves the echo window alone.
   const write = () => {
@@ -105,6 +114,16 @@ function init() {
     timer = 0;
     trailing = write();
   };
+  const applyRetry = () => {
+    retryTimer = 0;
+    if (pending <= frame.clientHeight) return;
+    runaway = false;
+    trailing = write();
+  };
+  const retry = () => {
+    if (retryTimer || retries >= RETRY_MAX) return;
+    retryTimer = setTimeout(applyRetry, Math.min(RETRY_CAP_MS, RETRY_MS * 2 ** retries++));
+  };
   const setHeight = (h) => {
     if (typeof h !== "number" || !Number.isFinite(h)) return;
     const n = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.ceil(h)));
@@ -112,11 +131,15 @@ function init() {
     lastSeen = n;
     pending = n;
     if (n > frame.clientHeight && performance.now() < echoUntil) {
-      if (runaway) return;
+      if (runaway) {
+        retry();
+        return;
+      }
       if (trailing) {
         runaway = true;
         clearTimeout(timer);
         timer = 0;
+        retry();
         return;
       }
       if (++streak >= RUNAWAY) frozen = true;
