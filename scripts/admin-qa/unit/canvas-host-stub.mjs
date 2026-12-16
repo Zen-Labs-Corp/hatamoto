@@ -22,7 +22,7 @@ class El {
     this.attrs = {};
     this.children = [];
     this.listeners = {};
-    this.style = {};
+    this.style = { setProperty(k, v) { this[k] = v; } };
     this.dataset = {};
     this.className = "";
     this.classList = { toggle() {}, add() {}, remove() {} };

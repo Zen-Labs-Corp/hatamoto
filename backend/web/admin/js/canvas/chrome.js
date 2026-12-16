@@ -20,13 +20,17 @@ function h(tag, props = {}, ...kids) {
 
 /**
  * mountStrip(canvas, handlers) -> {update, destroy}
- * canvas: the host (stage, viewport, scale, device, selectedId, nodeChain, setInset); handlers: {nodeLabel(id, k, t), sectionLabel(id), onCrumb(id|null, k)}.
+ * canvas: the host (stage, viewport, scale, device, selectedId, nodeChain, setInset); handlers: {nodeLabel(id, k, t), sectionLabel(id), deviceLabel(device), onCrumb(id|null, k)}.
  */
 export function mountStrip(canvas, handlers) {
   const crumbs = h("ol", { class: "hm-pe__crumbs" });
   const nav = h("nav", { "aria-label": "Selected element path", class: "hm-pe__crumbnav" }, crumbs);
   const dims = h("span", { class: "hm-pe__dims", "data-hm-pe-dims": "" });
-  const strip = h("div", { class: "hm-pe__strip", "data-hm-pe-strip": "" }, nav, dims);
+  // The ruler is as wide as the stage: the device name at its start, the viewport px at its end, ticks every 100 page px.
+  const rlabel = h("span", { class: "hm-pe__rlabel" });
+  const rwidth = h("span", { class: "hm-pe__rwidth" });
+  const ruler = h("div", { class: "hm-pe__ruler", "aria-hidden": "true" }, rlabel, rwidth); // the dims readout already says it in text
+  const strip = h("div", { class: "hm-pe__strip", "data-hm-pe-strip": "" }, nav, dims, h("span", { class: "hm-pe__break" }), ruler);
   canvas.stage.parentElement?.insertBefore(strip, canvas.stage);
 
   let shown = "";
@@ -48,6 +52,10 @@ export function mountStrip(canvas, handlers) {
       );
     }
     dims.textContent = `${canvas.viewport}px \u00b7 ${Math.round(canvas.scale * 100)}%`;
+    ruler.style.flexBasis = `${Math.round(canvas.viewport * canvas.scale)}px`;
+    ruler.style.setProperty("--hm-pe-tick", `${Math.max(4, 100 * canvas.scale)}px`);
+    rlabel.textContent = handlers.deviceLabel?.(canvas.device) ?? "";
+    rwidth.textContent = String(canvas.viewport);
     canvas.setInset(strip.offsetHeight);
   }
 
