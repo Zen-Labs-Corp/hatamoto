@@ -230,7 +230,8 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 	}
 	// A "GET" pattern also serves HEAD, so HEAD reaches these handlers rather
 	// than the page catch-all.
-	captured := r.Group("", wrap(rt.acquireBound))
+	capture = wrap(rt.acquireBound)
+	captured := r.Group("", capture)
 	// The llms files have their own, longer bound.
 	llmsGroup := r.Group("", wrap(rt.llmsAcquireBound))
 	llmsGroup.HandleFunc("GET /llms.txt", rt.llms)

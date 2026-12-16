@@ -220,7 +220,7 @@ func TestBusyPoolAnswers503OnNonPageRoutes(t *testing.T) {
 		pages: f.h, assets: stub("assets"), robots: s.handleRobots, sitemap: busyThen(http.StatusInternalServerError),
 		subSitemap: busyThen(http.StatusInternalServerError), llms: busyThen(http.StatusOK), xsl: stub("xsl"),
 		formPost: stub("form"), feed: busyThen(http.StatusInternalServerError),
-		formPage: busyThen(http.StatusInternalServerError), acquireBound: time.Second,
+		formPage: busyThen(http.StatusInternalServerError), acquireBound: time.Second, llmsAcquireBound: time.Second,
 	})
 	for _, p := range []string{"/robots.txt", "/sitemap.xml", "/sitemap-posts.xml", "/llms.txt", "/feed.xml", "/f/contact"} {
 		w := getPath(h, p)
