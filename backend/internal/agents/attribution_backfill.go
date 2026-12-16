@@ -20,6 +20,12 @@ const (
 	attributionHitBatch = 5000
 	// attributionLookup bounds one resolver call.
 	attributionLookup = 3 * time.Second
+	// attributionBusyPause is the step of the wait while the main pool is
+	// exhausted; attributionBusyWait bounds the wait before one lookup and
+	// attributionYieldBudget the waits of one run, so the run still finishes.
+	attributionBusyPause   = 100 * time.Millisecond
+	attributionBusyWait    = time.Second
+	attributionYieldBudget = time.Minute
 	// attributionMissTTL is how long a path without a page is left alone. A
 	// little under the daily schedule, so the daily run looks again (a page
 	// may have been published since) while restarts do not.
@@ -106,6 +112,37 @@ type AttributionBackfill struct {
 	resolve   ResolveFunc
 	retention time.Duration
 	hitBatch  int
+
+	// busy reports an exhausted main pool; nil never waits. pause, wait and
+	// budget are the yield steps and bounds (see yield).
+	busy                func() bool
+	pause, wait, budget time.Duration
+}
+
+// poolExhausted reports whether every main pool connection is open and in use.
+func poolExhausted(db *database.DB) func() bool {
+	return func() bool {
+		s := db.Pool().Stat()
+		return s.IdleConns() == 0 && s.TotalConns() >= s.MaxConns()
+	}
+}
+
+// yield lets public pages have the pool first: while it is exhausted it waits
+// in b.pause steps, at most b.wait per call and b.budget per run in total.
+func (b *AttributionBackfill) yield(ctx context.Context, st *AttributionStats) error {
+	var waited time.Duration
+	for b.busy != nil && b.busy() && waited < b.wait && st.Yielded < b.budget {
+		t := time.NewTimer(b.pause)
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return ctx.Err()
+		case <-t.C:
+		}
+		waited += b.pause
+		st.Yielded += b.pause
+	}
+	return nil
 }
 
 // NewAttributionBackfill builds the job. A zero retention means AttributionRetention.
@@ -113,7 +150,8 @@ func NewAttributionBackfill(db *database.DB, resolve ResolveFunc, retention time
 	if retention <= 0 {
 		retention = AttributionRetention
 	}
-	return &AttributionBackfill{db: db, resolve: resolve, retention: retention, hitBatch: attributionHitBatch}
+	return &AttributionBackfill{db: db, resolve: resolve, retention: retention, hitBatch: attributionHitBatch,
+		busy: poolExhausted(db), pause: attributionBusyPause, wait: attributionBusyWait, budget: attributionYieldBudget}
 }
 
 // Run attributes every unattributed page path it can resolve and returns the
@@ -205,6 +243,7 @@ func lookupKey(p string) string {
 // resolvePaths maps each path to its page with no lock held. Paths that cannot
 // be pages (files, impossible shapes) are misses without a lookup; every other
 // path is looked up once per run, memoised on the path the resolver sees.
+// Lookups are sequential and yield to a busy pool; the DB is not touched.
 func (b *AttributionBackfill) resolvePaths(ctx context.Context, paths []string, memo map[string]*uuid.UUID, st *AttributionStats) (mapped, ids, misses []string, err error) {
 	for _, p := range paths {
 		if err := ctx.Err(); err != nil {
@@ -219,6 +258,9 @@ func (b *AttributionBackfill) resolvePaths(ctx context.Context, paths []string, 
 		key := lookupKey(p)
 		id, seen := memo[key]
 		if !seen {
+			if err := b.yield(ctx, st); err != nil {
+				return nil, nil, nil, err
+			}
 			lctx, cancel := context.WithTimeout(ctx, attributionLookup)
 			id, _ = b.resolve(lctx, p)
 			cancel()

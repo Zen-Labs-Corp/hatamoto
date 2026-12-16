@@ -2,7 +2,9 @@ package agents
 
 import (
 	"context"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -74,5 +76,72 @@ func TestResolvePaths_MemoBounded(t *testing.T) {
 	}
 	if len(memo) != attributionMemoMax {
 		t.Errorf("memo grew to %d", len(memo))
+	}
+}
+
+func TestResolvePaths_Sequential(t *testing.T) {
+	var mu sync.Mutex
+	inflight, peak := 0, 0
+	b := &AttributionBackfill{resolve: func(context.Context, string) (*uuid.UUID, int) {
+		mu.Lock()
+		inflight++
+		peak = max(peak, inflight)
+		mu.Unlock()
+		time.Sleep(time.Millisecond)
+		mu.Lock()
+		inflight--
+		mu.Unlock()
+		return nil, 404
+	}}
+	paths := []string{"/a", "/b", "/c", "/d", "/e"}
+	if _, _, _, err := b.resolvePaths(context.Background(), paths, newMemo(), &AttributionStats{}); err != nil {
+		t.Fatal(err)
+	}
+	if peak != 1 {
+		t.Errorf("max in flight = %d", peak)
+	}
+}
+
+func yieldingBackfill(busy func() bool, calls *int) *AttributionBackfill {
+	return &AttributionBackfill{
+		resolve: func(context.Context, string) (*uuid.UUID, int) { *calls++; return nil, 404 },
+		busy:    busy, pause: time.Millisecond, wait: 5 * time.Millisecond, budget: 8 * time.Millisecond,
+	}
+}
+
+func TestResolvePaths_YieldsWhileBusy(t *testing.T) {
+	polls, calls := 0, 0
+	b := yieldingBackfill(func() bool { polls++; return polls <= 3 }, &calls)
+	st := &AttributionStats{}
+	if _, _, _, err := b.resolvePaths(context.Background(), []string{"/a"}, newMemo(), st); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 || st.Yielded != 3*time.Millisecond {
+		t.Errorf("calls=%d yielded=%v", calls, st.Yielded)
+	}
+}
+
+func TestResolvePaths_YieldBounded(t *testing.T) {
+	calls := 0
+	b := yieldingBackfill(func() bool { return true }, &calls)
+	st := &AttributionStats{}
+	if _, _, _, err := b.resolvePaths(context.Background(), []string{"/a", "/b", "/c"}, newMemo(), st); err != nil {
+		t.Fatal(err)
+	}
+	// 5 ms for the first lookup, 3 ms left of the run budget for the second, none after.
+	if calls != 3 || st.Yielded != 8*time.Millisecond {
+		t.Errorf("calls=%d yielded=%v", calls, st.Yielded)
+	}
+}
+
+func TestResolvePaths_YieldCancelled(t *testing.T) {
+	calls := 0
+	b := yieldingBackfill(func() bool { return true }, &calls)
+	b.pause, b.wait, b.budget = time.Hour, time.Hour, time.Hour
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+	_, _, _, err := b.resolvePaths(ctx, []string{"/a"}, newMemo(), &AttributionStats{})
+	if err == nil || calls != 0 {
+		t.Errorf("err=%v calls=%d", err, calls)
 	}
 }
