@@ -99,6 +99,7 @@ GET /admin/plugins/{name}/app anon=303 read-only=403 author=403 contributor=403 
 GET /admin/plugins/{name}/automatic anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/changesets/{id} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/changesets/{id}/preview anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/plugins/{name}/events anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/permissions anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/runs anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/runs/{id} anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -389,6 +390,8 @@ POST /admin/plugins/{name}/changesets/{id}/publish anon=303 read-only=403 author
 POST /admin/plugins/{name}/changesets/{id}/suggestions anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/disable anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/enable anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/plugins/{name}/events/link anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/plugins/{name}/events/retry anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/grant anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/mail anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/runs/{id}/cancel anon=303 read-only=403 author=403 contributor=403 reviewer=403
