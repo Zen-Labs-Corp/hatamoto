@@ -304,6 +304,45 @@ func TestLLMsStaleCopyIsPerHost(t *testing.T) {
 	}
 }
 
+// Another host's running build does not make this host serve its old copy.
+func TestLLMsStaleCopyNeedsOwnHostBuild(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	var calls atomic.Int32
+	started, release := make(chan struct{}), make(chan struct{})
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		if base == "http://other.example" {
+			close(started)
+			<-release
+		} else if calls.Add(1) == 1 {
+			return llmsResult{base: base, body: []byte("# old\n")}, nil
+		}
+		return llmsResult{base: base, body: []byte("# new " + base + "\n")}, nil
+	}
+	get := func(host string, out chan<- string) {
+		w := httptest.NewRecorder()
+		s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://"+host+"/llms.txt", nil), false, build)
+		out <- w.Body.String()
+	}
+	prime := make(chan string, 1)
+	get("acme.example", prime)
+	_ = s.infra.CacheInvalidator.InvalidateRendered(context.Background())
+	done := make(chan string, 2)
+	go get("other.example", done)
+	<-started
+	go get("acme.example", done)
+	select {
+	case got := <-done:
+		t.Fatalf("answered during another host's build: %q", got)
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(release)
+	for range 2 {
+		if got := <-done; got == "# old\n" {
+			t.Fatalf("the old copy was served")
+		}
+	}
+}
+
 // A request that arrives after a purge joins a build that began before it. The
 // joiner must not store that body under its own, newer generation.
 func TestLLMsJoinerDoesNotCacheBuildFromBeforePurge(t *testing.T) {

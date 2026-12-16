@@ -141,9 +141,9 @@ type Server struct {
 	llmsHostMu sync.Mutex
 	// llmsLast is the last good build of each file (0 llms.txt, 1
 	// llms-full.txt), served while a rebuild runs; one copy per file, so a
-	// varying Host header cannot grow it. llmsBuilding counts running builds.
+	// varying Host header cannot grow it. llmsBuilding counts running builds per base.
 	llmsLast     [2]atomic.Pointer[llmsCopy]
-	llmsBuilding [2]atomic.Int32
+	llmsBuilding [2]llmsBuilds
 
 	// Services
 	authService *auth.Service

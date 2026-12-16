@@ -35,6 +35,30 @@ type llmsCopy struct {
 	body []byte
 }
 
+// llmsBuilds counts the running builds of one file per base, so a copy is
+// served only while a build for its own host runs.
+type llmsBuilds struct {
+	mu sync.Mutex
+	n  map[string]int
+}
+
+func (b *llmsBuilds) add(base string, d int) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.n == nil {
+		b.n = map[string]int{}
+	}
+	if b.n[base] += d; b.n[base] <= 0 {
+		delete(b.n, base)
+	}
+}
+
+func (b *llmsBuilds) running(base string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.n[base] > 0
+}
+
 // llmsIndex is the slot of a file in Server.llmsLast and llmsBuilding.
 func llmsIndex(full bool) int {
 	if full {
@@ -106,7 +130,7 @@ func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool
 	// A rebuild is running and the last good copy is for this host: serve it at
 	// once instead of waiting. Only while a build is in flight, so it never
 	// outlives the rebuild.
-	if c := s.llmsLast[llmsIndex(full)].Load(); c != nil && c.base == base && s.llmsBuilding[llmsIndex(full)].Load() > 0 {
+	if c := s.llmsLast[llmsIndex(full)].Load(); c != nil && c.base == base && s.llmsBuilding[llmsIndex(full)].running(base) {
 		writeLLMsWith(w, r, c.body, llmsStaleCacheControl)
 		return
 	}
@@ -117,8 +141,8 @@ func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool
 	}
 	i := llmsIndex(full)
 	build := func(ctx context.Context) (llmsResult, error) {
-		s.llmsBuilding[i].Add(1)
-		defer s.llmsBuilding[i].Add(-1)
+		s.llmsBuilding[i].add(base, 1)
+		defer s.llmsBuilding[i].add(base, -1)
 		startGen := s.cacheGeneration() // before the reads: a purge after this makes the result stale
 		res, err := buildFile(ctx, base, set)
 		res.gen = startGen
