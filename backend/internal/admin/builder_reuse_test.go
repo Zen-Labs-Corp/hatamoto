@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 )
@@ -200,15 +201,15 @@ func TestMakeBlock(t *testing.T) {
 
 	r := newReuseRig(t)
 	doc := `{"v":2,"nodes":[{"id":"c1","t":"container","c":[{"id":"h1","t":"heading","p":{"text":"Hi","level":2}}]},{"id":"c2","t":"container"}]}`
-	post := func(token, body string) (int, map[string]string) {
+	post := func(token, body string) (int, map[string]any) {
 		rec := r.postJSON(r.url(r.page, "/builder/block"), token, body, nil)
-		var m map[string]string
+		var m map[string]any
 		_ = jsonx.Unmarshal(rec.Body.Bytes(), &m)
 		return rec.Code, m
 	}
 	before := string(r.page.Attributes)
 	code, m := post("owner-token", `{"name":"Hero","nodeId":"c1","doc":`+doc+`}`)
-	if code != 201 || m["id"] == "" || m["name"] != "Hero" {
+	if code != 201 || m["id"] == "" || m["name"] != "Hero" || len(m["props"].([]any)) != 0 {
 		t.Fatalf("make: %d %v", code, m)
 	}
 	var made *entity.Entity
@@ -292,5 +293,87 @@ func TestBlockListNodesAndUsage(t *testing.T) {
 	if code := r.getJSON(t, "owner-token", path+"/usage", &use); code != 200 || len(use.Users) != 1 || use.Users[0].ID != r.page.ID.String() ||
 		use.Users[0].Href != "/admin/entities/"+r.page.ID.String()+"/edit" || use.Capped {
 		t.Fatalf("usage: %d %+v", code, use)
+	}
+}
+
+const makePropsDoc = `{"v":2,"nodes":[{"id":"c1","t":"container","c":[
+{"id":"h1","t":"heading","p":{"text":"Basic","level":2},"b":{"text":"prop.outer"}},
+{"id":"bt","t":"button","p":{"text":"Go","href":"/basic"}},
+{"id":"bg","t":"text","p":{"text":"NEW","hidden":true}}]}]}`
+
+func makeProps(r *reuseRig, props string) (int, map[string]any) {
+	rec := r.postJSON(r.url(r.page, "/builder/block"), "owner-token",
+		`{"name":"Plan","nodeId":"c1","doc":`+makePropsDoc+`,"props":`+props+`}`, nil)
+	var m map[string]any
+	_ = jsonx.Unmarshal(rec.Body.Bytes(), &m)
+	return rec.Code, m
+}
+
+func TestMakeBlockWithProps(t *testing.T) {
+	t.Parallel()
+
+	r := newReuseRig(t)
+	code, m := makeProps(r, `[
+{"key":"title","type":"text","label":"Title","node":"h1","field":"text"},
+{"key":"link","type":"link","label":"Link","node":"bt","field":"href"},
+{"key":"featured","type":"toggle","label":"Featured","node":"bg","field":"hidden"}]`)
+	if code != 201 {
+		t.Fatalf("make: %d %v", code, m)
+	}
+	items, _ := m["props"].([]any)
+	if len(items) != 3 {
+		t.Fatalf("reply props: %v", m["props"])
+	}
+	want := map[string]any{"title": "Basic", "link": "/basic", "featured": false}
+	for _, it := range items {
+		o := it.(map[string]any)
+		if o["default"] != want[o["key"].(string)] {
+			t.Errorf("default of %v: %v", o["key"], o["default"])
+		}
+	}
+	var made *entity.Entity
+	for _, e := range r.ents.ents {
+		if e.Name == "Plan" {
+			made = e
+		}
+	}
+	if made == nil {
+		t.Fatal("block not created")
+	}
+	var attrs struct {
+		Doc builder.Doc `json:"page_doc"`
+	}
+	if err := jsonx.Unmarshal(made.Attributes, &attrs); err != nil {
+		t.Fatal(err)
+	}
+	if len(attrs.Doc.Props) != 3 {
+		t.Fatalf("stored defs: %+v", attrs.Doc.Props)
+	}
+	kids := attrs.Doc.Nodes[0].C
+	if kids[0].ID == "h1" || kids[0].B["text"] != "prop.title" || kids[1].B["href"] != "prop.link" || kids[2].B["hidden"] != "prop.featured" {
+		t.Errorf("bindings or ids: %+v %+v %+v", kids[0], kids[1], kids[2])
+	}
+	if _, outer := kids[0].B["prop.outer"]; outer || len(kids[0].B) != 1 {
+		t.Errorf("the outer binding survived: %v", kids[0].B)
+	}
+	if _, state := builderDoc(made); state != docOK {
+		t.Error("stored block doc is not readable by the builder")
+	}
+}
+
+func TestMakeBlockWithPropsRefused(t *testing.T) {
+	t.Parallel()
+
+	r := newReuseRig(t)
+	for name, c := range map[string]struct{ body, code string }{
+		"unknown node":   {`[{"key":"t","type":"text","label":"T","node":"zz","field":"text"}]`, "unknown_node"},
+		"toggle on text": {`[{"key":"t","type":"toggle","label":"T","node":"h1","field":"text"}]`, "invalid_page_doc"},
+		"duplicate key":  {`[{"key":"t","type":"text","label":"T","node":"h1","field":"text"},{"key":"t","type":"link","label":"U","node":"bt","field":"href"}]`, "invalid_page_doc"},
+		"text on a href": {`[{"key":"t","type":"image","label":"T","node":"bt","field":"href"}]`, "invalid_page_doc"},
+	} {
+		code, m := makeProps(r, c.body)
+		if code != 422 || m["code"] != c.code {
+			t.Errorf("%s: %d %v", name, code, m)
+		}
 	}
 }

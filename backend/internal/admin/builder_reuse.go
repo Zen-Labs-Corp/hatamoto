@@ -77,10 +77,67 @@ func (a *Admin) entityRole(ctx context.Context, e *entity.Entity) string {
 	return entity.EntityRole(ctx, a.deps.Content.Entities, e)
 }
 
+// makeProp turns one field of a node in the selection into a component prop.
+type makeProp struct {
+	Key   string `json:"key"`
+	Type  string `json:"type"`
+	Label string `json:"label"`
+	Node  string `json:"node"`  // id of a node in the posted doc, inside the selection
+	Field string `json:"field"` // prop of that node (text, href, src, ...), or "hidden" for a toggle
+}
+
 type makeBlockRequest struct {
 	Name   string         `json:"name"`
 	NodeID string         `json:"nodeId"`
 	Doc    jsontext.Value `json:"doc"`
+	Props  []makeProp     `json:"props"`
+}
+
+// propItem is one component prop as the editor reads it: the definition and
+// the default, which is the master's literal.
+type propItem struct {
+	builder.PropDef
+	Default any `json:"default"`
+}
+
+// propItems lists the definitions of d with their defaults; never nil.
+func propItems(d *builder.Doc) []propItem {
+	out := make([]propItem, 0, len(d.Props))
+	defaults := builder.PropDefaults(d)
+	for _, def := range d.Props {
+		out = append(out, propItem{PropDef: def, Default: defaults[def.Key]})
+	}
+	return out
+}
+
+// bindMakeProps declares the props of req on work (a copy the caller owns, with
+// the posted ids) and writes their prop.<key> bindings. It returns the
+// definitions, or a message for the first prop that does not fit.
+func bindMakeProps(work []*builder.Node, props []makeProp) ([]builder.PropDef, string) {
+	probe := &builder.Doc{Nodes: work}
+	defs := make([]builder.PropDef, 0, len(props))
+	for _, p := range props {
+		n, _ := probe.Find(p.Node)
+		if n == nil || p.Field == "" {
+			return nil, "That element is not in the selection."
+		}
+		if p.Field == "text" {
+			if txt, _ := n.P["text"].(string); txt == "" {
+				if html, _ := n.P["html"].(string); html != "" {
+					if n.P == nil {
+						n.P = map[string]any{}
+					}
+					n.P["text"] = builder.InlineText(html)
+				}
+			}
+		}
+		if n.B == nil {
+			n.B = map[string]string{}
+		}
+		n.B[p.Field] = builder.PropBindPrefix + p.Key
+		defs = append(defs, builder.PropDef{Key: p.Key, Type: p.Type, Label: p.Label})
+	}
+	return defs, ""
 }
 
 // handleMakeBlock creates a block from a subtree (nodeId) or the whole page of
@@ -131,7 +188,16 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 		problem(http.StatusUnprocessableEntity, "empty", "There is nothing to put in a block yet.")
 		return
 	}
-	copyDoc := &builder.Doc{V: 2, Nodes: builder.FreshIDs(src, newNodeID)}
+	// A deep copy that keeps the posted ids (props name nodes by them). Copying
+	// through CopyWithProps also drops the prop.* bindings of an outer
+	// component, keeping their literals.
+	work := builder.CopyWithProps(src, nil, nil)
+	defs, why := bindMakeProps(work, req.Props)
+	if why != "" {
+		problem(http.StatusUnprocessableEntity, "unknown_node", why)
+		return
+	}
+	copyDoc := &builder.Doc{V: 2, Props: defs, Nodes: builder.FreshIDs(work, newNodeID)}
 	raw, err := jsonx.Marshal(copyDoc)
 	if err != nil {
 		a.serverError(w, r, "The block could not be built", err)
@@ -163,7 +229,7 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 		problem(http.StatusInternalServerError, "server_error", "The block could not be created.")
 		return
 	}
-	reply(http.StatusCreated, map[string]string{"id": created.ID.String(), "name": created.Name})
+	reply(http.StatusCreated, map[string]any{"id": created.ID.String(), "name": created.Name, "props": propItems(copyDoc)})
 }
 
 type blockItem struct {
