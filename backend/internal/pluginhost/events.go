@@ -2,11 +2,16 @@ package pluginhost
 
 import (
 	"context"
+	"encoding/json/jsontext"
+	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/pluginevents"
+	"hatamoto.dev/sdk"
 )
 
 // EventPublisher stores an emitted event for its subscribers; it reports false
@@ -93,4 +98,59 @@ func (r *Runtime) flushEmits(ctx context.Context, plugin string, buf *emitBuffer
 			r.log.Warn("plugin event not stored", slog.String("plugin", plugin), slog.String("event", e.Name), slog.Any("error", err))
 		}
 	}
+}
+
+// SubscribersOf lists, sorted, the loaded plugins that subscribe to event and
+// export its handler, provided the emitting plugin is loaded too.
+func (r *Runtime) SubscribersOf(event string) []string {
+	emitter, _, ok := sdk.ValidEventName(event)
+	if !ok {
+		return nil
+	}
+	var subs []string
+	emitterLoaded := false
+	for _, st := range r.Statuses() {
+		if !st.Loaded {
+			continue
+		}
+		if st.Name == emitter {
+			emitterLoaded = true
+		}
+		if slices.Contains(st.Manifest.Subscribes, event) && r.host.HasExport(st.Name, sdk.EventExport(event)) {
+			subs = append(subs, st.Name)
+		}
+	}
+	if !emitterLoaded {
+		return nil
+	}
+	slices.Sort(subs)
+	return subs
+}
+
+// DeliverEvent calls the subscriber's handler for d. It returns
+// pluginevents.ErrSkip when the emitter or the subscriber is not loaded. A
+// subscriber without events.personal gets the payload without its personal
+// properties.
+func (r *Runtime) DeliverEvent(ctx context.Context, d pluginevents.Delivery) error {
+	for _, name := range []string{d.Emitter, d.Subscriber} {
+		if st, ok := r.status(name); !ok || !st.Loaded {
+			return pluginevents.ErrSkip
+		}
+	}
+	payload := d.Payload
+	if d.Public != nil && !r.caps.grants.Has(d.Subscriber, sdk.PermEventsPersonal) {
+		payload = d.Public
+	}
+	in, err := jsonx.MarshalPinned(sdk.EventDelivery{
+		ID: d.ID, Name: d.Name, Emitter: d.Emitter, Key: d.Key,
+		EmittedAt: d.EmittedAt.UTC().Format(time.RFC3339), Attempt: d.Attempts + 1,
+		Payload: jsontext.Value(payload),
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := r.call(withEventHop(ctx, d.Hop+1), d.Subscriber, sdk.EventExport(d.Name), in); err != nil {
+		return fmt.Errorf("deliver %s to %s: %w", d.Name, d.Subscriber, err)
+	}
+	return nil
 }

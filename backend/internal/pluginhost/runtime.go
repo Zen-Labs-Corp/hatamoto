@@ -325,6 +325,12 @@ func (r *Runtime) LoadWith(ctx context.Context, m sdk.Manifest, wasm []byte, ass
 		r.Unload(ctx, m.Name) // the module just loaded is unusable; do not keep it or an older version
 		return fail(fmt.Errorf("plugin %q declares runs but does not export %s", m.Name, sdk.RunStepExport))
 	}
+	for _, ev := range m.Subscribes {
+		if !r.host.HasExport(m.Name, sdk.EventExport(ev)) {
+			r.Unload(ctx, m.Name)
+			return fail(fmt.Errorf("plugin %q subscribes to %q but does not export %s", m.Name, ev, sdk.EventExport(ev)))
+		}
+	}
 	r.engine.RemovePlugin(m.Name) // a re-load replaced the module: drop the old module's hooks
 	st.Loaded = true
 	r.record(st) // host functions look the manifest up here: before any hook can run
