@@ -1,0 +1,41 @@
+// The per-property menu of an inspector row: the sizes the property applies to (Desktop, Tablet, Phone) and, for a bindable prop, Use data.
+// A lazy chunk: it imports only the DOM helper and the breakpoint names.
+// Run: node --test scripts/admin-qa/unit/builder-propmenu.test.mjs
+import { h } from "@hm/builder/dom";
+import { BP_NAME, BREAKPOINT_MAX, BPS } from "@hm/builder/bp";
+
+let seq = 0;
+const scope = { base: BP_NAME.base, md: `${BP_NAME.md} (≤${BREAKPOINT_MAX.md}px)`, sm: `${BP_NAME.sm} (≤${BREAKPOINT_MAX.sm}px)` };
+
+/** The items, DOM-free (unit-tested): one device item per size when setAt is given, then a data item when data is true. */
+export function menuModel({ device, setAt = null, data = false }) {
+  const items = (setAt ? BPS : []).map((bp) => ({ kind: "device", bp, text: `${scope[bp]}${setAt(bp) ? " · set" : ""}`, checked: bp === device, set: !!setAt(bp) }));
+  return data ? [...items, { kind: "data", text: "Use data…" }] : items;
+}
+
+/** propMenu({name, device, setAt?, onDevice?, onData?}) -> {button, menu} | null. The button carries data-set when Tablet or Phone has its own value. */
+export function propMenu({ name, device, setAt = null, onDevice = null, onData = null }) {
+  if (!onDevice && !onData) return null;
+  const items = menuModel({ device, setAt: onDevice ? setAt ?? (() => false) : null, data: !!onData });
+  const id = `hm-bs-pm${++seq}`;
+  const rows = [];
+  const run = (fn) => () => {
+    menu.hidePopover?.();
+    fn();
+  };
+  const devices = items.filter((i) => i.kind === "device");
+  if (devices.length) rows.push(h("div", { class: "hm-bs-pm__cap", role: "presentation", text: "Applies to" }));
+  for (const i of devices) rows.push(h("button", { type: "button", class: "hm-menu__item", role: "menuitemradio", "aria-checked": String(i.checked), text: i.text, onclick: run(() => onDevice(i.bp)) }));
+  const data = items.find((i) => i.kind === "data");
+  if (data) {
+    if (devices.length) rows.push(h("div", { role: "separator" }));
+    rows.push(h("div", { class: "hm-bs-pm__cap", role: "presentation", text: "Data" }), h("button", { type: "button", class: "hm-menu__item", role: "menuitem", text: data.text, onclick: run(onData) }));
+  }
+  const menu = h("div", { class: "hm-menu", id, popover: "auto", role: "menu", "aria-label": `${name}: sizes and data` }, ...rows);
+  const button = h("button", { type: "button", class: "hm-bs-pm", "aria-label": `${name}: sizes and data`, "aria-haspopup": "menu", "aria-expanded": "false", popovertarget: id, title: "Sizes and data" });
+  const icon = document.querySelector("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="monitor"]')?.cloneNode(true);
+  if (icon) button.append(icon);
+  if (setAt && (setAt("md") || setAt("sm"))) button.setAttribute("data-set", "");
+  menu.addEventListener("toggle", (e) => button.setAttribute("aria-expanded", String(e.newState === "open")));
+  return { button, menu };
+}
