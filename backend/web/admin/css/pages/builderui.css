@@ -22,7 +22,7 @@
 .hm-bs__cdock[hidden] { display: none; }
 .hm-bs__cdock .hm-bs__dlong, .hm-bs__cdock .hm-bs__dshort { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* icon-only: the name stays for assistive tech and text checks */
 @media (min-width: 960px) { .hm-bs__cdock { grid-row: 1; grid-column: 4; align-self: end; justify-self: start; margin: var(--space-4); } }
-@media (max-width: 959.98px) { .hm-bs__cdock { position: fixed; inset-inline-start: var(--space-3); inset-block-end: calc(var(--hm-bs-dock-h) + var(--space-3)); } }
+@media (max-width: 959.98px) { .hm-bs__cdock { --hm-bs-dock-h: calc(var(--space-12) + env(safe-area-inset-bottom, 0px)); /* the phone pane dock's height, as builder.css sets it */ position: fixed; inset-inline-start: var(--space-3); inset-block-end: calc(var(--hm-bs-dock-h) + var(--space-3)); } }
 
 /* Hairline splitters: the 8px track stays the hit area, only 1px is drawn. */
 @media (min-width: 960px) {
