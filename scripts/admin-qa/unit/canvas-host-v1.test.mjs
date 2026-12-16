@@ -46,7 +46,7 @@ test("focusField opens the Content tab, waits for the form to hold the field, th
   const editor = { scrollIntoView: () => log.push("scroll"), focus: () => log.push("editor") };
   let present = false;
   const root = {
-    querySelector: (s) => (s === '[data-tab="content"]' ? { click: () => log.push("tab") } : null),
+    querySelector: (s) => (s === '[data-hm-bs-chap="content"][aria-expanded="false"]' ? { click: () => log.push("tab") } : null),
     querySelectorAll: () => (present ? [input] : []),
   };
   focusField(root, "c1", "body", (m) => log.push(m));

@@ -69,12 +69,12 @@ test("applyOnly hides, never removes or disables: the submitted names stay compl
   assert.deepEqual(shown(blocks), ["headline"]);
 });
 
-test("the inspector draws field mode: header + that field's editor only, no tabs, class row or style; show() redraws on a field change", () => {
+test("the inspector draws field mode: header + that field's editor only, no chapters, class row or style; show() redraws on a field change", () => {
   const src = readFileSync(new URL("builder/inspector.js", root), "utf8");
-  const fn = src.slice(src.indexOf("function drawField("), src.indexOf("function activate("));
+  const fn = src.slice(src.indexOf("function drawField("), src.indexOf("  return {\n    draw,"));
   assert.match(fn, /contentPanel\(node, \[def\.key, \.\.\.alias\]\)/);
   assert.doesNotMatch(fn, /tablist|presetChunk|stylePanel|classHost/);
-  assert.match(src, /if \(def\) return drawField\(node, def\);\n\s+const base/, "the tab shell is never built in field mode");
+  assert.match(src, /if \(def\) return drawField\(node, def\);\n\s+const picked/, "the chapter shell is never built in field mode");
   assert.match(src, /\(api\.getField\?\.\(\)\?\.key \?\? null\) !== drawnKey/);
   const content = readFileSync(new URL("builder/inspcontent.js", root), "utf8");
   assert.match(content, /only: opts\.only \?\? null/);

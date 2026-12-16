@@ -72,23 +72,20 @@ test("attach(el) stays connected across draw() and its remover detaches it", () 
   assert.ok(!extra.isConnected);
 });
 
-test("the Content panel renders its fields once the chunk resolves", async () => {
+test("the Content group renders its fields once the chunk resolves", async () => {
   const { el, ins } = mount();
-  ins.draw(); // opens on Design: pick the Content tab
-  const content = find(el, (n) => n.attrs["data-tab"] === "content");
-  find(el, (n) => n.attrs.role === "tablist").on.click[0]({ target: { closest: () => ({ dataset: { tab: "content" } }) } });
-  assert.ok(content);
+  ins.draw(); // Content is open by default: no click needed
   const drawn = () => find(el, (n) => n.attrs["data-prop"] === "text" || n.dataset.prop === "text");
   for (let i = 0; i < 100 && !drawn(); i++) await settle(); // the lazy chunk can take longer than one tick on a busy machine
   assert.ok(drawn(), "the Text field is drawn");
 });
 
-test("the tabs read Design, Content, Advanced; Design is selected first and there is no Class row", () => {
+test("there is no tablist; the groups read Content, Design groups, Advanced; Content is open and Advanced closed", () => {
   const { el, ins } = mount();
   ins.draw();
-  const tabs = [];
-  el.walk((n) => n.attrs.role === "tab" && tabs.push(n));
-  assert.deepEqual(tabs.map((t) => [t.dataset.tab ?? t.attrs["data-tab"], t.textContent]), [["style", "Design"], ["content", "Content"], ["advanced", "Advanced"]]);
-  assert.deepEqual(tabs.map((t) => t.attrs["aria-selected"]), ["true", "false", "false"]);
-  assert.ok(!find(el, (n) => n.attrs.class === "hm-bs-class" && !n.attrs.hidden), "no visible class row above the tabs");
+  assert.ok(!find(el, (n) => n.attrs.role === "tablist" || n.attrs.role === "tab"), "no tabs");
+  const chaps = [];
+  el.walk((n) => n.attrs["data-hm-bs-chap"] && chaps.push(n));
+  assert.deepEqual(chaps.map((c) => [c.attrs["data-hm-bs-chap"], c.kids[0].textContent, c.attrs["aria-expanded"]]), [["content", "Content", "true"], ["advanced", "Advanced", "false"]]);
+  assert.ok(!find(el, (n) => n.attrs.class === "hm-bs-class" && !n.attrs.hidden), "no visible class row above the groups");
 });
