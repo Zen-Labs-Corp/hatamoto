@@ -2,6 +2,10 @@
 
 Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current contract is [PLUGIN_API.md](PLUGIN_API.md); the compatibility promises are in [STABILITY.md](../STABILITY.md). Minor versions are additive unless an entry says otherwise; before 1.0 a breaking change bumps the minor.
 
+## 0.35.0
+
+New: plugin events (see below). The host reports 0.35.0.
+
 ## 0.34.0
 
 New: the manifest field `page_path_fallback` (`sdk.Manifest.PagePathFallback`) and the `render.page` members `base_path`, `path_found` and `title` (`sdk.PageContext.BasePath`, `PathFound`, `Title`). A plugin that declares the field, with at least one `page_path_prefixes` entry, can answer a path under its prefix that has no page: core renders the base page (the prefix without its trailing slash) and serves it when the plugin claims the path with `path_found`; otherwise the path stays a 404. `base_path` is the matched prefix and only the owner sees it; `title` replaces the page title. One plugin may own a prefix. An older host ignores the field, so there the prefix 404s as before; a manifest that declares it and admits SDK 0.33 is refused at load. A plugin that relies on it declares `^0.34`. The host reports `0.34.0` (see [PLUGIN_API.md](PLUGIN_API.md)).
