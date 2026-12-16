@@ -23,7 +23,11 @@ type Kit struct {
 	Pages       []KitPage    `json:"pages,omitzero"`
 	Menus       []KitMenu    `json:"menus,omitzero"`
 	Forms       []KitForm    `json:"forms,omitzero"`
-	Switches    KitSwitches  `json:"switches,omitzero"`
+	// ThemeSettings are values for the settings of the kit's own themes
+	// ({"<theme>": {"<key>": value}}), stored on apply only where the site has
+	// no value yet (docs/KITS.md).
+	ThemeSettings map[string]map[string]jsontext.Value `json:"theme_settings,omitzero"`
+	Switches      KitSwitches                          `json:"switches,omitzero"`
 }
 
 // KitPackage is a plugin a kit asks for.
@@ -151,6 +155,10 @@ type KitSwitches struct {
 // KitAgeConfirmFeature is the core feature a kit with switches.age_confirm
 // must require.
 const KitAgeConfirmFeature = "site.age-confirm"
+
+// KitThemeSettingsFeature is the core feature a kit with theme_settings must
+// require.
+const KitThemeSettingsFeature = "kit.theme-settings"
 
 // parseKit decodes kit.json strictly: an unknown key refuses the kit.
 func parseKit(b []byte) (*Kit, error) {
