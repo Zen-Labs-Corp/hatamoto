@@ -82,7 +82,7 @@ Bylines point at **people**, not at user accounts. A person is an entity of the 
 |---|---|
 | `hatamoto_menus`, `hatamoto_menu_items` | named menus with an optional `location`; items link to an entity, an external URL or a content type, can be nested and ordered |
 | `hatamoto_media` | uploaded file metadata: filename, MIME type, size, dimensions, `alt_text`, `caption`, folder and generated `variants` (the files live on local disk under `MEDIA_UPLOAD_DIR`, default `./uploads`) |
-| `hatamoto_webhooks`, `hatamoto_webhook_deliveries` | outgoing webhooks (signing secrets stored unencrypted) and their delivery queue and log, see [Webhooks](../admin/webhooks.md) |
+| `hatamoto_webhooks`, `hatamoto_webhook_deliveries` | outgoing webhooks (signing secrets stored unencrypted, and an `include_personal` flag for plugin events) and their delivery queue and log, see [Webhooks](../admin/webhooks.md) |
 | `hatamoto_forms`, `hatamoto_form_submissions` | form definitions and submissions, with CSV export in the admin |
 | `hatamoto_spam_settings` | one row of site-wide spam protection settings; the captcha secret is stored sealed with AES-256-GCM; no row means the built-in defaults |
 | `hatamoto_comments` | comments in a tree per entity (status, sanitised body, spam verdict); `ip_hash` and `net_hash` are pseudonymous keyed hashes; there is no raw IP and no author URL column |
@@ -127,6 +127,8 @@ Bylines point at **people**, not at user accounts. A person is an entity of the 
 | `hatamoto_plugin_credentials`, `hatamoto_instance` | per-plugin database role passwords and this database's identity |
 | `hatamoto_import_runs`, `hatamoto_import_map` | import runs and the source-id to Hatamoto-id map that makes re-runs idempotent |
 | `hatamoto_import_secrets` | the source credential of an import run that can still be resumed, sealed with the server secret (AES-256-GCM) and deleted when the run completes |
+| `hatamoto_plugin_events`, `hatamoto_plugin_event_deliveries` | events plugins publish and the per-receiver queue of their deliveries (status, tries, next attempt, last error); delivered and skipped rows are pruned after 7 days, dead ones after 30 |
+| `hatamoto_plugin_event_links_off` | the emitter and receiver pairs the owner switched off; links are on by default, so only the off ones have a row |
 | `hatamoto_plugin_handover` | webhook subscriptions parked for a plugin during an earlier release; read only by the host and kept until a later release drops it |
 | `hatamoto_updates`, `hatamoto_update_settings` | the self-update state, see [Updates](../updates/index.md) |
 

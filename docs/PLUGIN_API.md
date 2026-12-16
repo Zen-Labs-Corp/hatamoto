@@ -280,6 +280,57 @@ output is ignored and a failure is only logged. **Filters** run in order on the
 request path; each receives the previous filter's result and returns the value
 to pass on. Plugins run in plugin-name order.
 
+### Events (SDK 0.35)
+
+One plugin can announce that something happened, and other plugins can react to it. The emitter declares each event in its manifest `emits` list and publishes it with the host function `events.emit`. A receiver lists the event in its `subscribes` list and exports a function for it. Core keeps the events in a queue in Postgres and calls the receiver, so an event survives a restart and a slow receiver does not hold up the emitter. A plugin that uses any of this declares `^0.35`.
+
+An event name is `<plugin>.<event>`: the emitting plugin's own name, a dot, and an event name of the form `^[a-z][a-z0-9_]{0,39}$` (`shop.purchase`). `emits` is a list of at most 16 objects `{ "name", "schema" }`. The schema is a JSON Schema object of at most 8 KiB that uses only the keywords `type`, `properties`, `required`, `items`, `enum` and `maxLength`, plus the boolean `x-personal`. Its root `type` is `"object"`. A property marked `"x-personal": true` holds personal data, such as an email address.
+
+```json
+{
+  "name": "shop",
+  "sdk": "^0.35",
+  "emits": [{
+    "name": "shop.purchase",
+    "schema": {
+      "type": "object",
+      "required": ["order", "total"],
+      "properties": {
+        "order": { "type": "string", "maxLength": 40 },
+        "total": { "type": "integer" },
+        "email": { "type": "string", "maxLength": 200, "x-personal": true }
+      }
+    }
+  }]
+}
+```
+
+`subscribes` is a list of at most 16 event names from other plugins. A plugin cannot subscribe to its own events. For each entry the plugin exports `on_event_<plugin>_<event>`, with every `.` and `-` of the name written as `_` (`shop.purchase` becomes `on_event_shop_purchase`, `my-shop.new-order` becomes `on_event_my_shop_new_order`). Two entries that map to one export name are refused. A plugin whose `subscribes` entry has no such export fails to load, with a status error that names the export. In Go, `sdk.EventExport(name)` returns the export name and `guest.OnEvent(name, fn)` registers the handler.
+
+To publish, call `events.emit` (`sdk.FnEventsEmit`) with `{ "name", "payload", "key"? }` (`sdk.EventEmitArgs`); in Go, `guest.EmitEvent(name, payload, key)`. The result is `{ "stored": true }`, or `false` when an event with the same `key` from this plugin was stored before. No permission is needed: the manifest `emits` list is the declaration. These calls answer `invalid_argument`: a name the manifest does not declare, a payload that fails its schema or is larger than 32 KiB, a `key` longer than 120 bytes, and an emit made by an event handler that is already four events deep. More than 16 emits in one call answer `rate_limited`. `events.emit` is not callable in runs (`phase_denied`).
+
+An emit is held until the hook call that made it returns. When the call returns an error, its emits are dropped; when it succeeds, they are stored. A `key` makes an emit idempotent: the same key from the same plugin stores one event and sends one delivery per receiver, which suits a hook that can run twice for the same cause.
+
+The receiver's export gets an `sdk.EventDelivery`:
+
+| Field | Meaning |
+|---|---|
+| `id` | the delivery's id, the same on every retry |
+| `name` | the event name |
+| `emitter` | the emitting plugin |
+| `key` | the emit's `key`, absent when there was none |
+| `emitted_at` | RFC 3339 time of the emit |
+| `attempt` | the try number, from 1 |
+| `payload` | the payload; properties marked `x-personal` are removed unless the receiver holds `events.personal` |
+
+The export returns nothing; an error means the try failed. Delivery is at least once and has no ordering: a handler must cope with a repeat (use `id` or `key`) and with events arriving out of order. A failed try is repeated after 1, 5, 15 and 30 minutes, and the fifth failure marks the delivery dead. A try whose worker died counts as a failure once its 60 second lease runs out. The owner sees the counts for each receiver on the plugin's Events tab and can requeue the dead ones with "Retry failed".
+
+The owner decides which plugins hear which: each emitter and receiver pair has a switch on the Events tab, on by default. A switched-off link, a plugin that is disabled or removed, and an emitter that is not loaded get no delivery. A receiver that calls `events.emit` from its handler starts a chain; core stops it at four steps. At most 5,000 deliveries wait for one receiver at a time; past that, new events are not queued for it.
+
+The permission `events.personal` (a warning permission) lets a receiver get the `x-personal` properties. It needs `subscribes`, and an update that newly asks for it needs the owner's confirmation. Event rows are kept for 7 days after their last delivery, delivered and skipped deliveries for 7 days and dead ones for 30.
+
+An owner can also forward a declared event to a webhook (value `plugin.<plugin>.<event>`); see [Webhooks](WEBHOOKS.md#plugin-events).
+
 ### Failure handling (fail open)
 
 A filter that returns a non-zero status, traps, runs out of memory, exceeds its
@@ -550,6 +601,8 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 | `page_query` | query keys the plugin's `render.page` filter reads (SDK 0.27, declare `^0.27`): at most 16 keys of `[A-Za-z0-9_-]`, 1 to 64 bytes each, no duplicates. The host hands `PageContext.query` the **first value** of each declared key only; a value over 256 bytes is dropped (the key is absent). Keys not declared are never passed |
 | `page_path_prefixes` | path prefixes the `render.page` filter is called for and that stay uncached, at most 8 (SDK 0.27, declare `^0.27`). Each starts and ends with `/`, is 2 to 256 bytes and follows the character rules of `page_paths`. `/` and any prefix that equals or covers a core path (`/p/`, `/admin`, `/api/`, `/uploads/`, `/media/`, `/theme/`, `/-/`, the sitemap and robots paths) are refused. `/item/` matches `/item/<x>` and not `/item`. Prefix pages are uncached like exact ones. A 404 under a prefix renders afresh each request and does not call the plugin, unless the plugin declares `page_path_fallback` |
 | `page_path_fallback` | boolean (SDK 0.34, declare `^0.34`), default false. Needs at least one `page_path_prefixes` entry. A path under a prefix that resolves to no page renders the base page (the prefix without its trailing slash) when the plugin's `render.page` result sets `path_found`; otherwise it is the site's 404. One plugin per prefix: a second install, update or enable that declares the same prefix is refused. See the `render.page` filter above |
+| `emits` | events the plugin publishes (SDK 0.35, declare `^0.35`), at most 16: `[{ "name": "<plugin>.<event>", "schema": {...} }]`. Names are unique and start with the plugin's own name; the schema is a restricted JSON Schema of at most 8 KiB. See [Events](#events-sdk-035) |
+| `subscribes` | event names of other plugins the plugin receives (SDK 0.35, declare `^0.35`), at most 16, unique, none of its own. Each needs the export `on_event_<plugin>_<event>`. See [Events](#events-sdk-035) |
 | `entity_schema` | the one content type the plugin owns (SDK 0.27, declare `^0.27`): a slug matching `^[a-z]([a-z0-9]\|-[a-z0-9]){0,39}$` (dashes, no underscores, at most 40 bytes). `entities.write.own` or `comments.moderate` requires it, and it requires `entities.write.own`. The built-in types `page`, `post`, `person` and `block` are refused. The package ships `schemas/<slug>.json`, and install is refused without it |
 | `entity_fields` | attribute keys the plugin may write on its `entity_schema` (SDK 0.27, declare `^0.27`): at most 16, each `[a-z][a-z0-9_]*`. The entity name and `status` are always writable, nothing else is. Requires `entity_schema` |
 | `request_headers` | extra request header names passed to the plugin's routes, at most 8 (SDK 0.18). `authorization`, `cookie`, `proxy-authorization`, `x-forwarded-for`, `x-real-ip`, `forwarded` and `cf-connecting-ip` are refused by name, and so is any header whose name carries an address (`ip`, `client`, `real`, `for`, `addr`, `forwarded` as a word, such as `true-client-ip` or `fastly-client-ip`), `proxy-*` and the hop-by-hop headers |
@@ -599,6 +652,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `comments.moderate` | `comments.mark_dead`, `comments.restore`, `comments.set_rank`, `comments.set_viewer`, only for comments on the plugin's own `entity_schema` (SDK 0.27, declare `^0.27`). A warning permission: it changes what visitors see without the owner's review. It cannot post comments or touch other content types. Same limiter as `entities.write.own` (60 per minute per plugin, burst 20, fixed); audit action `plugin.comment.moderate`. An update that newly asks for it needs the owner's confirmation and clears the grants |
 | `comments.identity` | `comments.identity.ensure`, `comments.identity.revoke`, and the `commenter_session` field of a public route response (SDK 0.29, declare `^0.29`). A warning permission: the plugin decides who may comment as which commenter, with no email involved. The manifest must also ask for `comments.read` and declare `entity_schema` (which needs `entities.write.own`), else it is refused at load. Same writes limiter as `entities.write.own` (60 per minute per plugin, burst 20, fixed, one token per call); audit action `plugin.comment.identity` (`ensure`, `link` and `revoke` are the recorded events, in `detail.fn`; the raw account is never logged or audited). An update that newly asks for it needs the owner's confirmation and clears the plugin's grants |
 | `data.seal` | `data.seal`, `data.open` (SDK 0.30, declare `^0.30`). Not a warning permission. It has no manifest dependencies. |
+| `events.personal` | no host function (SDK 0.35, declare `^0.35`). A warning permission: the plugin receives the `x-personal` properties of the events it subscribes to. Requires `subscribes`; an update that newly asks for it needs confirmation. |
 
 ## Host functions
 
@@ -644,6 +698,7 @@ Error codes: `capability_denied` (the error also has `capability`: the missing p
 | `comments.identity.revoke` (`sdk.FnCommentsIdentityRevoke`, SDK 0.29) | `{ "account" }` | `{ "revoked" }`. Signs the account's commenter out in every browser; it signs in again with `commenter_session`. An account the plugin has no commenter for gives `false`. Needs `comments.identity`; writes limiter |
 | `data.seal` (`sdk.FnDataSeal`, SDK 0.30) | `{ "plaintext", "context" }`: `plaintext` is 1 to 65536 bytes of UTF-8 text (`sdk.MaxSealPlaintextBytes`; encode binary as base64 first), `context` is 1 to 128 bytes of text without control characters (`sdk.MaxSealContextBytes`, `sdk.ValidSealContext`) | `{ "sealed" }`: opaque text, store it as is. Needs `data.seal` |
 | `data.open` (`sdk.FnDataOpen`, SDK 0.30) | `{ "sealed", "context" }` | `{ "plaintext" }`. Needs `data.seal` |
+| `events.emit` (`sdk.FnEventsEmit`, SDK 0.35) | `{ "name", "payload", "key"? }`: `name` is declared in `emits`, `payload` matches its schema and is at most 32 KiB, `key` at most 120 bytes | `{ "stored" }`, `false` for a repeated `key`. No permission. Held until the hook call succeeds; `phase_denied` in runs. See [Events](#events-sdk-035) |
 | `settings.get` | `{}` | the plugin's own settings object, schema defaults merged in (write-only values included: they are the plugin's own secrets; one that cannot be read is left out) |
 | `log` | `{ "level": "debug|info|warn|error", "message" }` | `{}`. At most 10 lines/s (burst 20), then `rate_limited`; messages are cut at 4 KiB |
 | `mail.send` | `{ "to": [1..10 plain addresses], "subject", "text"?, "html"?, "headers"?: { "List-Unsubscribe"?, "List-Unsubscribe-Post"? } }` (`sdk.MailSendArgs`) | `{ "sent": n }`. `headers` (SDK 0.32) is optional; without it the mail is sent as before. `List-Unsubscribe` is 1 to 4 comma-separated `<https://...>` or `<mailto:...>` URIs, at most 900 bytes (http is refused). `List-Unsubscribe-Post` is exactly `List-Unsubscribe=One-Click` and only valid with an https `List-Unsubscribe` URI (RFC 8058). Names are case-insensitive; any other name, a duplicate or a bad value is `invalid_argument` and takes no quota. An older host refuses the `headers` member, so a plugin that sends it declares `^0.32`. Goes through the site's mail service and From identity; owner-set recipients per hour (default 360, which is 6 a minute; 1 to 3600, set by the owner on the plugin Permissions tab; burst clamp(N/36, 10, 100), so a very low quota still allows a short burst of up to 10; one token per recipient), then `rate_limited` "mail quota (N recipients per hour) reached"; `unavailable` when mail is not configured. The plugin cannot change the limit |
