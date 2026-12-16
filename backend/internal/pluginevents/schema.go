@@ -53,13 +53,17 @@ func Validate(sch *jsonschema.Schema, payload []byte) error {
 }
 
 // StripPersonal returns payload without the properties whose schema says
-// "x-personal": true, following "properties" and "items" at any depth. When the
+// "x-personal": true, following "properties" and "items" at any depth. A personal "items" empties
+// the array and a personal root schema leaves {}. When the
 // payload holds nothing personal, changed is false and public is nil. Numbers
 // and other kept values are copied as written.
 func StripPersonal(schema, payload []byte) (public []byte, changed bool, err error) {
 	var sch map[string]jsontext.Value
 	if err := jsonx.Unmarshal(schema, &sch, jsonx.StoredLoose); err != nil {
 		return nil, false, fmt.Errorf("pluginevents: read event schema: %w", err)
+	}
+	if personal(sch) {
+		return []byte("{}"), true, nil
 	}
 	out, ch, err := strip(sch, jsontext.Value(payload))
 	if err != nil {
@@ -111,6 +115,9 @@ func strip(sch map[string]jsontext.Value, val jsontext.Value) (jsontext.Value, b
 		items := schemaMap[jsontext.Value](sch["items"])
 		if len(items) == 0 {
 			return val, false, nil
+		}
+		if personal(items) {
+			return jsontext.Value("[]"), true, nil
 		}
 		var arr []jsontext.Value
 		if err := jsonx.Unmarshal(val, &arr, jsonx.StoredLoose); err != nil {

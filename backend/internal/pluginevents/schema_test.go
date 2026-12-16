@@ -110,3 +110,26 @@ func TestStripPersonalBadInput(t *testing.T) {
 		t.Error("bad payload must error")
 	}
 }
+
+func TestStripPersonalItemsAndRoot(t *testing.T) {
+	cases := []struct{ name, schema, payload, want string }{
+		{"array of personal scalars",
+			`{"type":"object","properties":{"id":{"type":"string"},"recipients":{"type":"array","items":{"type":"string","x-personal":true}}}}`,
+			`{"id":"a","recipients":["a@example.com","b@example.com"]}`,
+			`{"id":"a","recipients":[]}`},
+		{"array of personal objects",
+			`{"type":"object","properties":{"people":{"type":"array","items":{"type":"object","x-personal":true,"properties":{"n":{"type":"string"}}}}}}`,
+			`{"people":[{"n":"Ada"}]}`,
+			`{"people":[]}`},
+		{"personal root",
+			`{"type":"object","x-personal":true,"properties":{"n":{"type":"string"}}}`,
+			`{"n":"Ada"}`,
+			`{}`},
+	}
+	for _, c := range cases {
+		pub, changed, err := StripPersonal([]byte(c.schema), []byte(c.payload))
+		if err != nil || !changed || string(pub) != c.want {
+			t.Errorf("%s: pub=%s changed=%v err=%v, want %s", c.name, pub, changed, err, c.want)
+		}
+	}
+}
