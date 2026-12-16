@@ -520,6 +520,17 @@
         }
       ],
       "halted": false
+    },
+    {
+      "version": "v1.5.7",
+      "record_sig": "d7effd9870698586:CYCpFfY2jjhJOQUw5qaHuODjqXgyRoTlPZniKkDjJ0PLwxrCOQv/dlUSoFih79TFLy91KmJ4ls1BQLTKvaEcAA==",
+      "ramp": [
+        {
+          "from": "2026-12-16T11:11:00Z",
+          "pct": 100
+        }
+      ],
+      "halted": false
     }
   ],
   "yanked": []
