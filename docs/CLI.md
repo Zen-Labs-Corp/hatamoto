@@ -177,7 +177,7 @@ static: export failed, /srv/site-static unchanged
 `hatamoto gallery` builds static demos of a theme: one theme version over one seed bundle into `<out>/demos/<theme>/<version>/`, with a ledger of every build. Guide, folder layout, ledger schema and CI snippet: [THEME_GALLERY.md](THEME_GALLERY.md).
 
 ```
-hatamoto gallery build example@1.0.0 --package build/example.zip --bundle seeds/blog --out /srv/gallery
+hatamoto gallery build example@1.0.0 --package build/example.hmp --bundle seeds/blog --out /srv/gallery
 hatamoto gallery publish example@1.0.0 --out /srv/gallery
 hatamoto gallery list --failed
 hatamoto gallery gc example --out /srv/gallery --keep 3

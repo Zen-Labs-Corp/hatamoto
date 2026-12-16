@@ -75,7 +75,7 @@ ledger   hatamoto_gallery_builds #1 built
 
 A failed build adds one `failed` line per reason before `output`.
 
-- `--package` is a theme package (a zip from `hatamoto theme pack`). `--bundle` is a `seed.json` or a directory that holds one; both are required.
+- `--package` is a theme package (a `.hmp` from `hatamoto theme pack`; the build does not check the signature, so `--key` is optional). `--bundle` is a `seed.json` or a directory that holds one; both are required.
 - `--out` is the gallery root. The folders go in `<out>/demos/`.
 - `--base-url` is the origin the throwaway site pretends to have (default `https://gallery.invalid`). The rewrite pass removes it from the output, so the value does not reach the folder.
 - `--timeout`, `--max-files` and `--max-bytes` cap the build ([Limits and known gaps](#limits-and-known-gaps)). `--max-bytes` takes a plain byte count or a `K`, `M` or `G` suffix (`KB`, `MB`, `GB` also work).
@@ -182,8 +182,8 @@ A theme repository can build its own demo on every change, so a layout that stop
   env:
     HATAMOTO_GALLERY_PG_URL: postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable
   run: |
-    hatamoto theme pack "themes/$THEME" --out "build/$THEME.zip"
-    hatamoto gallery build "$THEME@$VERSION" --package "build/$THEME.zip" --bundle "$SEED" --out build/gallery
+    hatamoto theme pack "themes/$THEME" --out "build/$THEME.hmp"
+    hatamoto gallery build "$THEME@$VERSION" --package "build/$THEME.hmp" --bundle "$SEED" --out build/gallery
 - name: Keep the demo
   if: always()
   uses: actions/upload-artifact@v4
