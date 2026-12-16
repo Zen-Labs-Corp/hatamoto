@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -140,6 +141,11 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 	if err := applyThemes(ctx, d, pl, a, res); err != nil {
 		return res, err
 	}
+	// Theme settings after the theme: it is installed (and active when ticked),
+	// so the values are validated against what the site runs.
+	if err := applyThemeSettings(ctx, d, pl, res); err != nil {
+		return res, err
+	}
 	if err := applyPages(ctx, d, pl, o, res); err != nil {
 		return res, err
 	}
@@ -203,6 +209,51 @@ func applyThemes(ctx context.Context, d Deps, pl *Plan, a Accepts, res *Result) 
 			res.changed = true
 		}
 		return nil
+	}
+	return nil
+}
+
+// applyThemeSettings stores the kit's theme settings for keys the site has no
+// value for; a value the owner set is never changed.
+func applyThemeSettings(ctx context.Context, d Deps, pl *Plan, res *Result) error {
+	for _, st := range pl.Themes {
+		if len(st.Settings) == 0 || d.ThemeSettings == nil {
+			continue
+		}
+		stored, err := d.ThemeSettings.StoredThemeSettings(ctx, st.Name)
+		if err != nil {
+			return fmt.Errorf("reading theme settings of %s: %w", st.Name, err)
+		}
+		var added []string
+		for _, key := range slices.Sorted(maps.Keys(st.Settings)) {
+			if _, ok := stored[key]; ok {
+				continue
+			}
+			var v any
+			if err := jsonx.Unmarshal(st.Settings[key], &v, jsonx.StoredLoose); err != nil {
+				return fmt.Errorf("theme_settings.%s.%s: %w", st.Name, key, err)
+			}
+			stored[key] = v
+			added = append(added, key)
+		}
+		if len(added) == 0 {
+			res.Kept = append(res.Kept, "theme settings "+st.Name)
+			continue
+		}
+		fields, err := d.ThemeSettings.SaveThemeSettings(ctx, st.Name, stored)
+		if err != nil {
+			return fmt.Errorf("storing theme settings of %s: %w", st.Name, err)
+		}
+		if len(fields) > 0 {
+			res.Messages = append(res.Messages, fmt.Sprintf("Theme %s: the kit's settings were left off (%s: %s).", st.Name, fields[0].Path, fields[0].Message))
+			continue
+		}
+		unit := "values"
+		if len(added) == 1 {
+			unit = "value"
+		}
+		res.Messages = append(res.Messages, fmt.Sprintf("Theme settings applied: %s (%d %s).", st.Name, len(added), unit))
+		res.changed = true
 	}
 	return nil
 }
