@@ -2,13 +2,14 @@ package gallery
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // Status is the state of one build attempt in the ledger.
@@ -107,7 +108,7 @@ func (l *PGLedger) Finish(ctx context.Context, id int64, r BuildRow) error {
 	if reasons == nil {
 		reasons = []string{}
 	}
-	raw, err := json.Marshal(reasons)
+	raw, err := jsonx.Marshal(reasons)
 	if err != nil {
 		return fmt.Errorf("gallery ledger finish: %w", err)
 	}
@@ -187,7 +188,7 @@ func scanRow(row pgx.CollectableRow) (BuildRow, error) {
 		return BuildRow{}, err
 	}
 	r.Status = Status(status)
-	if err := json.Unmarshal(reasons, &r.Reasons); err != nil {
+	if err := jsonx.Unmarshal(reasons, &r.Reasons); err != nil {
 		return BuildRow{}, fmt.Errorf("decode reasons: %w", err)
 	}
 	r.StartedAt = r.StartedAt.UTC()

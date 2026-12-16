@@ -2,7 +2,7 @@ package gallery
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"image"
@@ -16,6 +16,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // maxSeedBytes caps seed.json so a hostile or broken bundle cannot exhaust memory.
@@ -112,7 +114,7 @@ type SeedEntry struct {
 	Attributes    map[string]any `json:"attributes"`
 
 	// Comments is read only to report that it is skipped.
-	Comments json.RawMessage `json:"comments"`
+	Comments jsontext.Value `json:"comments"`
 }
 
 // SeedSection is one page-builder section of a page.
@@ -161,7 +163,7 @@ func LoadSeed(path string) (*Seed, error) {
 		return nil, fmt.Errorf("seed: %s is larger than %d bytes", file, maxSeedBytes)
 	}
 	var s Seed
-	if err := json.Unmarshal(raw, &s); err != nil {
+	if err := jsonx.Unmarshal(raw, &s); err != nil {
 		return nil, fmt.Errorf("seed: parse %s: %w", file, err)
 	}
 	if abs, err := filepath.Abs(dir); err == nil {
@@ -170,8 +172,8 @@ func LoadSeed(path string) (*Seed, error) {
 	s.Dir = dir
 
 	// A second decode finds the top-level keys, so unknown ones are reported instead of lost.
-	var top map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &top); err != nil {
+	var top map[string]jsontext.Value
+	if err := jsonx.Unmarshal(raw, &top); err != nil {
 		return nil, fmt.Errorf("seed: parse %s: %w", file, err)
 	}
 	for k := range top {

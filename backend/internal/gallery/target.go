@@ -3,7 +3,6 @@ package gallery
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
@@ -105,7 +105,7 @@ func (t *ServiceTarget) SetSite(ctx context.Context, s SeedSite, homepage *uuid.
 		if hb.Text == "" || hb.URL == "" {
 			return errors.New("header_button needs text and url")
 		}
-		raw, err := json.Marshal(map[string]siteconfig.ThemeCTA{"headerCta": {Text: hb.Text, URL: hb.URL}})
+		raw, err := jsonx.Marshal(map[string]siteconfig.ThemeCTA{"headerCta": {Text: hb.Text, URL: hb.URL}})
 		if err != nil {
 			return err
 		}
@@ -200,7 +200,7 @@ func (t *ServiceTarget) createEntity(ctx context.Context, schemaSlug, name, slug
 	if err != nil {
 		return nil, fmt.Errorf("content type %q: %w", schemaSlug, err)
 	}
-	raw, err := json.Marshal(attrs)
+	raw, err := jsonx.Marshal(attrs)
 	if err != nil {
 		return nil, err
 	}

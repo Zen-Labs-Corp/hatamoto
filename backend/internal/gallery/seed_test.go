@@ -2,13 +2,14 @@ package gallery
 
 import (
 	"bytes"
-	"encoding/json"
 	"image/png"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 func TestSeedLoad_FileAndDirForms(t *testing.T) {
@@ -137,7 +138,7 @@ func TestSubstitute_Nested(t *testing.T) {
 
 func TestPageDoc_Shape(t *testing.T) {
 	doc := PageDoc([]SeedSection{{ID: "hero", Type: "hero", Content: map[string]any{"title": "T"}}, {Type: "text"}})
-	raw, _ := json.Marshal(doc)
+	raw, _ := jsonx.Marshal(doc)
 	const want = `{"nodes":[` +
 		`{"c":[{"id":"hero","p":{"content":{"title":"T"},"type":"hero"},"t":"component"}],"id":"c-hero","p":{"tag":"section","v1":true},"t":"container"},` +
 		`{"c":[{"id":"s2","p":{"content":{},"type":"text"},"t":"component"}],"id":"c-s2","p":{"tag":"section","v1":true},"t":"container"}],"v":2}`
