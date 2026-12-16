@@ -1,0 +1,32 @@
+/* builderui.css: the builder chrome layer (rail, panel header, canvas dock, ruler, selection, inspector chapters). Tokens only. Loads after builder.css and builderinspector.css (the bundle concatenates css/pages/*.css in name order), so it overrides them. */
+.hm-bs__rail { display: none; }
+.hm-bs__rail[hidden] { display: none; }
+@media (min-width: 960px) {
+  .hm-bs__rail:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-1-5); background: var(--surface); border-inline-end: 1px solid var(--border); }
+}
+.hm-bs__rail .hm-bs__ltablist { flex-direction: column; gap: var(--space-1); }
+.hm-bs__rtab { appearance: none; display: grid; place-items: center; inline-size: var(--control-h); block-size: var(--control-h); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
+.hm-bs__rtab:hover { background: var(--surface-hover); color: var(--text); }
+.hm-bs__rtab:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.hm-bs__rtab[hidden] { display: none; }
+@media (forced-colors: active) { .hm-bs__rtab[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }
+
+/* Left panel header: title and Hide. */
+.hm-bs__phead { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-2) var(--space-1) var(--space-4); }
+.hm-bs__phead[hidden] { display: none; }
+.hm-bs__ptitle { flex: 1; margin: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+@media (max-width: 959.98px) { .hm-bs__phead { display: none; } } /* the phone dock picks and closes sheets */
+
+/* Canvas dock: a grid item over the canvas cell on desktop, fixed above the phone pane dock when stacked. */
+.hm-bs__cdock { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-0-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); z-index: var(--z-raised); pointer-events: auto; }
+.hm-bs__cdock[hidden] { display: none; }
+.hm-bs__cdock .hm-bs__dlong, .hm-bs__cdock .hm-bs__dshort { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* icon-only: the name stays for assistive tech and text checks */
+@media (min-width: 960px) { .hm-bs__cdock { grid-row: 1; grid-column: 4; align-self: end; justify-self: start; margin: var(--space-4); } }
+@media (max-width: 959.98px) { .hm-bs__cdock { position: fixed; inset-inline-start: var(--space-3); inset-block-end: calc(var(--hm-bs-dock-h) + var(--space-3)); } }
+
+/* Hairline splitters: the 8px track stays the hit area, only 1px is drawn. */
+@media (min-width: 960px) {
+  .hm-bs__split { background: transparent; border-inline: 0; box-shadow: inset 1px 0 0 var(--border); }
+  .hm-bs__split--insp { box-shadow: inset -1px 0 0 var(--border); }
+}
+@media (prefers-reduced-motion: reduce) { .hm-bs__rtab { transition: none; } }

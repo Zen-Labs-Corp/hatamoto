@@ -12,7 +12,7 @@ import (
 func TestEditorsCSSRules(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"builder.css", "builderinspector.css", "blogeditor.css"} {
+	for _, name := range []string{"builder.css", "builderui.css", "builderinspector.css", "blogeditor.css"} {
 		if strings.Contains(adminAsset(t, "css", "pages", name), "text-transform") {
 			t.Errorf("%s: text-transform is not used in the editors; captions are sentence case", name)
 		}
