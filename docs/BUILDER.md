@@ -1,6 +1,6 @@
 # Builder: the page_doc model
 
-`<admin>` stands for the install's private admin address, the path that `hatamoto admin-url` prints. Tests and the QA harness pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address.
+`<admin>` stands for the install's private admin address, the path that `hatamoto admin-url` prints. Tests and the QA setup pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address.
 
 `attributes.page_doc` is a tree of layout nodes. It is the document of a page; Go is its only renderer.
 `attributes.page_sections` (the flat v1 list) is a **frozen legacy key**: nothing writes or rewrites it any more, a
@@ -413,7 +413,7 @@ usage count (pages that use it lose its styles); a theme must opt in to see toke
 
 ## Reuse
 
-Three ways to use one piece of layout more than once. None needs a migration.
+Three ways to use one piece of layout more than once. A block can also take per-use values, see Components below. None needs a migration.
 
 **Templates.** "Save selection as template" and "Save page as template" (palette footer) store a copy of the nodes in
 the section-template store (`hatamoto_section_templates`, `section_type = "hm-tree"`, `content = {"v":1,"nodes":[...]}`).
@@ -426,7 +426,7 @@ edits to it or to the page do not link them.
 **Blocks** (shared, synced across pages). A block is an entity of the built-in type `block` whose `attributes.page_doc` is a doc (the schema
 rows `block` and `theme_part` are inserted at boot by `entity.EnsureReuseSchemas`, data only, idempotent; if a site
 type already owns either slug, reuse is switched off for that type and logged once: the rules below apply only to
-the built-in rows, so the site's own type publishes, edits and schedules as before and a `ref` never resolves to it). Blocks are listed, created and deleted under Theme > Blocks (`<admin>/theme/blocks`), not in Content (the built-in `block` and `theme_part` types are hidden from the Content list, New menu and pickers; their `<admin>/entities/{id}/edit` URLs still open the builder). A page uses a block with a `ref` node
+the built-in rows, so the site's own type publishes, edits and schedules as before and a `ref` never resolves to it). Blocks are listed, created and deleted under Theme > Components (`<admin>/theme/blocks`), not in Content (the built-in `block` and `theme_part` types are hidden from the Content list, New menu and pickers; their `<admin>/entities/{id}/edit` URLs still open the builder). A page uses a block with a `ref` node
 (`{"t":"ref","p":{"block":"<uuid>"}}`). The renderer expands each `ref` into a wrapper `div` (id and styles of the ref
 node, class `hm-n-<ref id>`) holding a copy of the block's nodes; their ids are rewritten with the prefix
 `b<hash8 of the block id>_` so two uses, or a page and a block with equal ids, never collide. A page with a ref is builder-only (it has no derived `page_sections`).
@@ -452,6 +452,48 @@ block (a text scan of `attributes` verified by parsing the doc; capped at 200, s
 page is rendered). The block's builder shell shows the same list as "Used on N pages". Deleting a block is allowed;
 its refs then degrade to the missing comment. **Detach** fetches the block's nodes with fresh ids and replaces the ref
 by them in one undo step; the visible output is unchanged.
+
+**Components** (blocks with props). A block is also called a component in the editor. It declares props in its own doc
+and each use fills them in, so one block serves many pages with different text, links, images and visibility.
+
+- **Definitions.** The block doc has an optional `props` array of `{"key","type","label"}`. A key matches
+  `^[a-z][a-z0-9_]{0,31}$` and is unique in the doc; the type is `text`, `link`, `image` or `toggle`; the label is 1 to
+  80 characters without control characters; at most 32 definitions. A definition stores no default: the default is the
+  literal on the bound node, so the master block always shows its own content.
+- **Bindings.** A node in the block binds a prop with `b[key] = "prop.<key>"`, for example `b.text = "prop.title"` or
+  `b.href = "prop.link"`. The bound prop must fit the definition: `text` binds text, `link` binds URLs, `image` binds
+  images, and a `toggle` binds `hidden` (on = shown, off = hidden). Ordinary data bindings are unchanged.
+- **Values.** A `ref` carries the values of one use in `p.props`, for example
+  `{"t":"ref","p":{"block":"<uuid>","props":{"title":"Pro","featured":false}}}`. A missing key, or a value of the
+  wrong type, falls back to the default. Values are applied to the per-use copy of the nodes, so one use never leaks
+  into another. Link and image values go through the same URL checks as any other prop. The wrapper `div` and the
+  output of a ref with no values are unchanged. Nested refs do not forward props: a block that uses another block
+  fills that block's props with its own literals only.
+- **Inert bindings.** In a doc with no definitions, `prop.` bindings are allowed and do nothing: the literal renders.
+  This keeps nodes copied out of a component pasteable. The renderer also leaves the literal in place when it shows
+  the master block itself.
+- **Make component.** The save-as-block request can expose fields as props. `POST <admin>/entities/{id}/builder/block` takes an optional `props` array of
+  `{"key","type","label","node","field"}`; `node` is the id of a node in the selection and `field` the prop of it to
+  expose (`text`, `href`, `src`, and so on, or `hidden` for a toggle). The server writes the definitions into the new
+  block, the `prop.<key>` bindings on those nodes and the `ref` in place of the selection. A node not in the
+  selection is refused (422 `unknown_node`). `GET <admin>/builder/blocks` and `GET <admin>/builder/blocks/{id}` list
+  the definitions, and the second also lists each default.
+- **Detach and reset.** `POST <admin>/builder/blocks/{id}/detach` with `{"props":{...}}` returns the block's nodes
+  with fresh ids, this use's values applied and no `prop.` binding left, to put in place of the ref so the output
+  stays the same. Removing `p.props` from a ref resets that use to the defaults.
+- **Operations.** The `setPropDefs` operation sets or clears (`null`) the definitions of a doc; its inverse restores
+  the previous ones.
+
+**Rollback floor for component props.** The keys above are additive and the doc version stays 2, but an older binary
+cannot read them. It rejects a `ref` that carries `p.props` (the schema has `additionalProperties:false`), any
+`prop.` binding (unknown binding source) and a doc with a `props` member (unknown member). A page that holds any of
+these renders an **empty body** and the admin shows it as a broken doc (`docBroken`, saves refused with 422
+`invalid_page_doc`). A page that only uses a block with definitions, with no values of its own, renders that block as
+missing (`<!-- hm-ref: missing -->`, with "ref doc invalid" in the log). Docs without these keys are byte-identical in
+output and storage. Before a rollback, Detach the uses that carry values or remove their `p.props`, and remove the
+definitions from the blocks. Known gaps: a change that only touches definitions is not shown in version history (the
+values of a ref are); the REST API does not check `p.props` against the definitions, and the renderer ignores values
+that no longer fit.
 
 **Theme parts.** See [THEMES.md](THEMES.md#layout-parts-builderparts). Parts are entities of type `theme_part`
 (slot `header`, `footer`, `single` or `archive`), also always draft, built in the same builder (**Save part**).
@@ -1060,7 +1102,7 @@ is stored.
   Tablet or Phone **band** with its label. One outline layer: with a v2 parent the parent draws hover (1 px accent outline with a name tag)
   and selection; the frame's own outlines are v1-only, and the host ignores a v1 `hm:select` that would
   replace a deeper v2 selection. The empty-node floor is 64 px.
-* **Toolbar.** A `role=toolbar` (roving tabindex) outside the selected element: handle, then the name chip ("Name ↑ Parent", one button that selects the parent),
+* **Toolbar.** A `role=toolbar` (roving tabindex) outside the selected element: handle, then the name chip ("Name, then Parent", one button that selects the parent),
   **Duplicate**, **Wrap** (accessible name "Wrap in container"), **Hide** ("Hide on this device" or "Show on this
   device"), **Delete**, **More** ("More element actions", the element menu). It sits above, inside at the top edge (below only while editing text),
   clamped, and shrinks while editing text so the format bar stays clear. The handle press is delegated on the stage.

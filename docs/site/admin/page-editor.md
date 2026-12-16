@@ -54,7 +54,7 @@ In this guide you open a page, add a block, change its text and publish the resu
 
 1. Select an element, then open the **Insert** tab and press **Save as block…** or **Save as template…**. Each opens a small window where you type a name.
 
-   - A **block** is shared. Editing the block changes every page that uses it. Blocks are listed under **Theme > Blocks**.
+   - A **block** is shared. Editing the block changes every page that uses it. Blocks are listed under **Theme > Components**.
    - A **template** is a copy you can insert on other pages. Later edits to the copy do not change the original.
 
    The same two commands are in the `Ctrl+K` palette and in the right-click menu.
