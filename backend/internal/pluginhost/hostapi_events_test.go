@@ -83,6 +83,9 @@ func TestEventsEmitRefusals(t *testing.T) {
 		"schema: missing":   sdk.EventEmitArgs{Name: "capa.done", Payload: jsontext.Value(`{}`)},
 		"schema: too long":  sdk.EventEmitArgs{Name: "capa.done", Payload: jsontext.Value(`{"id":"123456789"}`)},
 		"payload too big":   sdk.EventEmitArgs{Name: "capa.done", Payload: jsontext.Value(`{"id":"a","pad":"` + strings.Repeat("x", sdk.MaxEventPayloadBytes) + `"}`)},
+		"NUL in a string":   sdk.EventEmitArgs{Name: "capa.done", Payload: jsontext.Value(`{"id":"a\u0000b"}`)},
+		"NUL in a name":     sdk.EventEmitArgs{Name: "capa.done", Payload: jsontext.Value(`{"id":"a","x\u0000":1}`)},
+		"NUL in the key":    okEmit("k\x00"),
 		"no payload":        sdk.EventEmitArgs{Name: "capa.done"},
 		"key too long":      okEmit(strings.Repeat("k", sdk.MaxEventKeyBytes+1)),
 		"unknown arg field": map[string]any{"name": "capa.done", "payload": map[string]any{"id": "a"}, "extra": 1},
@@ -97,6 +100,10 @@ func TestEventsEmitRefusals(t *testing.T) {
 	}
 	if ev.count() != 0 {
 		t.Fatalf("a refused emit reached the publisher: %d", ev.count())
+	}
+	// An escaped backslash before u0000 is plain text, not a NUL.
+	if o := r.do(t, sdk.FnEventsEmit, sdk.EventEmitArgs{Name: "capa.done", Payload: jsontext.Value(`{"id":"a\\u0000"}`)}); o.Code != "" {
+		t.Errorf("escaped backslash: %+v", o)
 	}
 	// A key of exactly the limit is fine.
 	if o := r.do(t, sdk.FnEventsEmit, okEmit(strings.Repeat("k", sdk.MaxEventKeyBytes))); o.Code != "" {

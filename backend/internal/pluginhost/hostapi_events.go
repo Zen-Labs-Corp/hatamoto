@@ -1,11 +1,15 @@
 package pluginhost
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
+	"io"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
@@ -36,6 +40,25 @@ func eventSchema(plugin string, d sdk.EventDecl) (*jsonschema.Schema, error) {
 	return s, nil
 }
 
+// jsonbSafe refuses what PostgreSQL's jsonb cannot hold: a NUL character in a
+// string or in a property name (written \u0000), and text that is not valid
+// JSON or UTF-8, including an unpaired surrogate escape.
+func jsonbSafe(payload []byte) error {
+	dec := jsontext.NewDecoder(bytes.NewReader(payload))
+	for {
+		tok, err := dec.ReadToken()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("not valid JSON text: %v", err)
+		}
+		if tok.Kind() == '"' && strings.ContainsRune(tok.String(), 0) {
+			return errors.New("a string holds the character \\u0000")
+		}
+	}
+}
+
 func fnEventsEmit(ctx context.Context, a *API, e *callEnv, args jsontext.Value) (any, error) {
 	if a.svc.Events == nil {
 		return nil, herr(sdk.ErrUnavailable, "events are not available")
@@ -55,6 +78,9 @@ func fnEventsEmit(ctx context.Context, a *API, e *callEnv, args jsontext.Value) 
 	if len(in.Key) > sdk.MaxEventKeyBytes {
 		return nil, herr(sdk.ErrInvalidArgument, "key is over %d bytes", sdk.MaxEventKeyBytes)
 	}
+	if strings.ContainsRune(in.Key, 0) {
+		return nil, herr(sdk.ErrInvalidArgument, "key holds the character \\u0000")
+	}
 	hop := eventHop(ctx)
 	if hop >= sdk.MaxEventHops {
 		return nil, herr(sdk.ErrInvalidArgument, "events emitted from event handlers stop after %d links", sdk.MaxEventHops)
@@ -65,6 +91,9 @@ func fnEventsEmit(ctx context.Context, a *API, e *callEnv, args jsontext.Value) 
 	}
 	if err := pluginevents.Validate(sch, in.Payload); err != nil {
 		return nil, herr(sdk.ErrInvalidArgument, "payload does not match the schema of %s: %v", in.Name, err)
+	}
+	if err := jsonbSafe(in.Payload); err != nil {
+		return nil, herr(sdk.ErrInvalidArgument, "payload cannot be stored: %v", err)
 	}
 	public, changed, err := pluginevents.StripPersonal(decl.Schema, in.Payload)
 	if err != nil {
