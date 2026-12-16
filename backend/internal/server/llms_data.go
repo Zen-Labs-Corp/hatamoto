@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"math"
 	"net/url"
 	"regexp"
 	"slices"
@@ -520,8 +521,8 @@ func describeEntity(e *entity.Entity, resolve llmstxt.RefResolver) llmsEnt {
 	return llmsEnt{
 		name:    strings.TrimSpace(e.Name),
 		schema:  schema,
-		desc:    llmstxt.OneLine(desc, llmsDescRunes),
-		job:     llmstxt.OneLine(strAttr(attrs, "job_title"), llmsDescRunes),
+		desc:    plainDesc(desc, llmsDescRunes),
+		job:     plainDesc(strAttr(attrs, "job_title"), llmsDescRunes),
 		updated: e.UpdatedAt.UTC().Format("2006-01-02"),
 	}
 }
@@ -536,6 +537,24 @@ func entityAttrs(e *entity.Entity) map[string]any {
 
 // markdownInline matches the inline Markdown a builder doc paragraph can carry
 // (link text kept, emphasis and code marks dropped).
+var tagLike = regexp.MustCompile(`</?[A-Za-z][^>]*>`)
+
+// plainDesc turns a stored description into one plain-text line: tags
+// stripped, entities decoded, whitespace collapsed, cut at a word boundary.
+// Markup stored entity-escaped surfaces after the first pass, so it gets a
+// second one.
+func plainDesc(s string, max int) string {
+	n := llmsFallbackRunes
+	if max <= 0 {
+		n = math.MaxInt32 // full body: no truncation
+	}
+	p := plainText(s, n)
+	if tagLike.MatchString(p) {
+		p = plainText(p, n)
+	}
+	return llmstxt.OneLine(p, max)
+}
+
 var markdownInline = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)|\*+|__|` + "`" + `+`)
 
 // fallbackDescription is the first sentence of the body as plain text.
@@ -601,7 +620,7 @@ func llmsBody(e *entity.Entity, base string, resolve llmstxt.RefResolver) string
 		return llmstxt.HTMLToMarkdown(absolutizeHTML(bio, base))
 	}
 	desc, _ := metaDescriptionAndImage(attrs, e.Schema)
-	return strings.TrimSpace(desc)
+	return plainDesc(desc, 0)
 }
 
 // buildLLMsIndex renders /llms.txt; the model is returned for the snapshot.

@@ -53,11 +53,21 @@ func itemLine(name, url, desc string) string {
 }
 
 // OneLine collapses all whitespace runs to single spaces. When max > 0 the
-// result is cut to max runes with a trailing "…".
+// result is cut to max runes with a trailing "…", at a word boundary when
+// one sits in the second half of the kept text.
 func OneLine(s string, max int) string {
 	s = strings.Join(strings.Fields(s), " ")
 	if r := []rune(s); max > 0 && len(r) > max {
-		return strings.TrimRightFunc(string(r[:max-1]), unicode.IsSpace) + "…"
+		kept := r[:max-1]
+		if r[max-1] != ' ' {
+			for i := len(kept) - 1; i >= len(kept)/2; i-- {
+				if kept[i] == ' ' {
+					kept = kept[:i]
+					break
+				}
+			}
+		}
+		return strings.TrimRightFunc(string(kept), unicode.IsSpace) + "…"
 	}
 	return s
 }

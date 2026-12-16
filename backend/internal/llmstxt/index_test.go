@@ -78,6 +78,15 @@ func TestOneLineAndFirstSentence(t *testing.T) {
 	if got := OneLine("abcdefghij", 5); got != "abcd…" {
 		t.Fatalf("OneLine cap = %q", got)
 	}
+	if got := OneLine("alpha beta gamma delta", 14); got != "alpha beta…" {
+		t.Fatalf("OneLine word boundary = %q", got)
+	}
+	if got := OneLine("alpha beta gamma", 11); got != "alpha beta…" {
+		t.Fatalf("OneLine boundary at cut = %q", got)
+	}
+	if got := OneLine("abcdefghij klm", 8); got != "abcdefg…" {
+		t.Fatalf("OneLine early space = %q", got)
+	}
 	if got := FirstSentence("We build sites. Then more.\nText"); got != "We build sites." {
 		t.Fatalf("FirstSentence = %q", got)
 	}
