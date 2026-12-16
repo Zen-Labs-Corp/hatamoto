@@ -167,6 +167,7 @@ function start(root, boot) {
     urls: boot.urls,
     csrf,
     device: () => device,
+    setDevice: (d) => $(document, `[data-hm-bs-device="${d}"]`)?.click(),
     styleTable: () => styleTable,
     commit: (ops, opts) => run(ops, opts),
     design,
@@ -277,6 +278,7 @@ function start(root, boot) {
       onFrameLost: () => renderer.stage(),
       onSwap: () => (ui.b?.hide(), ui.i?.reset(), preview.ready()), // a new frame has no edit: no bar, and the next one is a new undo step
       nodeLabel: (id, _k, type) => label(id) || type,
+      deviceLabel: (d) => BP_NAME[d] ?? "",
       sectionLabel: (id) => label(id),
       onAction: (name) => dispatch(name, true), // the element toolbar: duplicate, wrap, togglehide, remove
       onMore: (r) => showMenu(selected, r.left, r.bottom, true),
@@ -387,14 +389,25 @@ function start(root, boot) {
   const phonePane = (name) => dock.stacked() && dock.pick(name);
   // The Pages tab body is a lazy chunk too, mounted the first time the tab shows.
   let pagesUI = null;
-  const leftTabs = mountLeftTabs(root, (name) => {
-    if (name === "add") paletteChunk().catch(() => warn("The Insert tab did not load. Reload the page."));
-    if (name === "pages" && !pagesUI)
-      import("@hm/builder/pagestab")
-        .then((m) => (pagesUI ??= m.mountPages($(root, "[data-hm-bs-pages]"), { pages: boot.pageList ?? [], announce })))
-        .catch(() => warn("The Pages tab did not load. Reload the page."));
-    if (dock.stacked() && ["nav", "add", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
-  });
+  const leftTabs = mountLeftTabs(
+    root,
+    (name) => {
+      if (!dock.stacked()) panes.toggle("nav", true); // a pick always shows its panel
+      if (name === "add") paletteChunk().catch(() => warn("The Insert tab did not load. Reload the page."));
+      if (name === "pages" && !pagesUI)
+        import("@hm/builder/pagestab")
+          .then((m) => (pagesUI ??= m.mountPages($(root, "[data-hm-bs-pages]"), { pages: boot.pageList ?? [], announce })))
+          .catch(() => warn("The Pages tab did not load. Reload the page."));
+      if (dock.stacked() && ["nav", "add", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
+    },
+    { onActive: () => !dock.stacked() && panes.toggle("nav") }, // the selected rail tab hides or shows the panel
+  );
+  $$(root, "[data-hm-bs-hide]").forEach((b) =>
+    b.addEventListener("click", () => {
+      panes.toggle(b.dataset.hmBsHide, false);
+      $(root, '[data-hm-bs-ltab][aria-selected="true"]')?.focus();
+    }),
+  );
   $(root, "[data-hm-bs-addbtn]")?.addEventListener("click", () => dispatch("palette"));
   // The reuse UI is a lazy chunk, mounted on arrival; the palette's groups come from reusecore.js.
   let reuseUI = null;
@@ -1165,8 +1178,13 @@ function start(root, boot) {
     }),
   );
   const siteBtn = $(bar, "[data-hm-bs-sitestyles]");
+  const railStyles = $(root, "[data-hm-bs-railstyles]");
   if (boot.canStyle && boot.siteStyles && siteBtn) {
     siteBtn.hidden = false;
+    if (railStyles) {
+      railStyles.hidden = false;
+      railStyles.addEventListener("click", () => siteBtn.click());
+    }
     // a save re-stages the page and refreshes the colour swatches the Inspector shows
     const saved = (colours) => (design.palette && Object.assign(design.palette.colors, colours), renderer.stage(), inspector.draw(), announce("Site styles saved."));
     siteBtn.addEventListener("click", () => {
