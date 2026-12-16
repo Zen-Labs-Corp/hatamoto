@@ -91,6 +91,7 @@ export function mountInspector(root, api) {
       parent: locate(api.getDoc(), node.id)?.parent ?? null,
       table: api.styleTable(),
       bp: api.device(),
+      onDevice: api.setDevice ?? null,
       display: kindInfo(node.t)?.display,
       presets: design.presets,
       palette: design.palette,
@@ -235,7 +236,7 @@ export function mountInspector(root, api) {
   return {
     draw,
     /** Loads the Style chunk ahead of the first draw (never rejects). */
-    prefetch: () => Promise.all([styleChunk(), presetChunk(), contentChunk(), headerChunk()]).catch(() => {}),
+    prefetch: () => Promise.all([styleChunk(), presetChunk(), contentChunk(), headerChunk(), import("@hm/builder/propmenu")]).catch(() => {}),
     /** UX-1 contract (screen.mountInspector): extra chrome kept across draw(); returns the remover. */
     attach(el) {
       slot.append(el);

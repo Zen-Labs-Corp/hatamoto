@@ -25,7 +25,8 @@ export function propMenu({ name, device, setAt = null, onDevice = null, onData =
   };
   const devices = items.filter((i) => i.kind === "device");
   if (devices.length) rows.push(h("div", { class: "hm-bs-pm__cap", role: "presentation", text: "Applies to" }));
-  for (const i of devices) rows.push(h("button", { type: "button", class: "hm-menu__item", role: "menuitemradio", "aria-checked": String(i.checked), text: i.text, onclick: run(() => onDevice(i.bp)) }));
+  const deviceRows = devices.map((i) => h("button", { type: "button", class: "hm-menu__item", role: "menuitemradio", "aria-checked": String(i.checked), text: i.text, onclick: run(() => onDevice(i.bp)) }));
+  rows.push(...deviceRows);
   const data = items.find((i) => i.kind === "data");
   if (data) {
     if (devices.length) rows.push(h("div", { role: "separator" }));
@@ -35,7 +36,17 @@ export function propMenu({ name, device, setAt = null, onDevice = null, onData =
   const button = h("button", { type: "button", class: "hm-bs-pm", "aria-label": `${name}: sizes and data`, "aria-haspopup": "menu", "aria-expanded": "false", popovertarget: id, title: "Sizes and data" });
   const icon = document.querySelector("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="monitor"]')?.cloneNode(true);
   if (icon) button.append(icon);
-  if (setAt && (setAt("md") || setAt("sm"))) button.setAttribute("data-set", "");
+  // Edits repaint the inspector in place: the "set" marks are read again when the menu opens.
+  const paint = () => {
+    menuModel({ device, setAt }).forEach((i, n) => {
+      deviceRows[n].textContent = i.text;
+      deviceRows[n].setAttribute("aria-checked", String(i.checked));
+    });
+    if (setAt && (setAt("md") || setAt("sm"))) button.setAttribute("data-set", "");
+    else button.removeAttribute("data-set");
+  };
+  if (setAt) paint();
+  menu.addEventListener("beforetoggle", (e) => setAt && e.newState === "open" && deviceRows.length && paint());
   menu.addEventListener("toggle", (e) => button.setAttribute("aria-expanded", String(e.newState === "open")));
   return { button, menu };
 }

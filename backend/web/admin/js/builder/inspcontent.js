@@ -151,6 +151,17 @@ export function createContent(ctx) {
         if (!form.hidden) form.querySelector("select")?.focus();
       });
       tail.append(open);
+      // the row's menu offers the same toggle; the button above stays the keyboard path
+      import("@hm/builder/propmenu")
+        .then((m) => {
+          const x = m.propMenu({ name: propName(key), device: api.device?.() ?? "base", onData: () => open.click() });
+          const lab = field.querySelector(".hm-field__label");
+          if (!x || !lab?.isConnected) return;
+          const head = h("div", { class: "hm-bs-head" }); // label and menu button on one line
+          lab.replaceWith(head);
+          head.append(lab, x.button, x.menu);
+        })
+        .catch(console.error);
     }
     field.append(tail);
     return field;

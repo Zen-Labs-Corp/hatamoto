@@ -148,14 +148,15 @@ let uid = 0;
 let refocus = false; // a State choice remounts the panel: the new State select takes focus back
 
 /**
- * mountStyle({node, parent, table, bp, user, display, presets, palette, commit, commitMany, announce}); display is the kind's natural display (boot kinds table) -> element. presets is the boot presets: a row whose value only the node's class gives says "From class .<name>"; a value that differs from the class's says "Custom value".
+ * mountStyle({node, parent, table, bp, onDevice(bp) (switches the editing device; adds a sizes menu to each row), user, display, presets, palette, commit, commitMany, announce}); display is the kind's natural display (boot kinds table) -> element. presets is the boot presets: a row whose value only the node's class gives says "From class .<name>"; a value that differs from the class's says "Custom value".
  * commitMany([{key, value, bp?}], bp) -> bool is the same as one undo step (Show on writes several widths at once). commit(key, value|null, bp?) -> bool is
  * the screen's setStyle command (bp defaults to the one being edited); a refused value is
  * flagged and never committed. Controls update in place after a commit: nothing redraws.
  */
-export function mountStyle({ node, parent = null, table, bp: device, state = "", onState = () => {}, display, presets = [], palette: bootPalette = null, only = "", user = "", size = () => null, onEditSiteColours = null, commit: commitStyle, commitMany, announce = () => {} }) {
+export function mountStyle({ node, parent = null, table, bp: device, state = "", onState = () => {}, onDevice = null, display, presets = [], palette: bootPalette = null, only = "", user = "", size = () => null, onEditSiteColours = null, commit: commitStyle, commitMany, announce = () => {} }) {
   if (!table) return h("p", { class: "hm-muted", text: "Loading style options…" });
   const bp = state ? `${device}:${state}` : device; // the style-map key every control reads and writes
+  const sizesMenu = onDevice ? import("@hm/builder/propmenu") : null; // the per-row sizes menu is a lazy chunk, loaded once per mount
   const lab = (k) => (state && !k.includes(":") ? `Normal, ${atLabel(k)}` : atLabel(k));
   const pick = (id) => {
     refocus = true;
@@ -450,6 +451,20 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     return box;
   }
 
+  /** Adds the sizes menu (Desktop, Tablet, Phone) to a row's label line once its chunk has loaded; choosing a size switches the editing device. */
+  function addSizesMenu(box, entry, name) {
+    sizesMenu
+      .then((m) => {
+        const head = box.querySelector?.(".hm-bs-head");
+        const x = head && m.propMenu({ name, device, setAt: (b) => ownValue(cur, state ? `${b}:${state}` : b, entry.key) != null, onDevice });
+        if (!x) return;
+        const reset = head.querySelector(".hm-bs-reset");
+        head.insertBefore(x.button, reset);
+        head.insertBefore(x.menu, reset);
+      })
+      .catch(console.error);
+  }
+
   /** One control for entry. inline (a length, or a select: the Wt field): the 28px scrub field of the primary rows, no row chrome (the dot, reset and source chip are the legacy row's); clearing the text unsets it. */
   function field(entry, title, { inline = false, buttons: asButtons = null } = {}) {
     const id = `hm-bs-s${++uid}`;
@@ -584,6 +599,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     });
     box = view.el;
     paint();
+    if (onDevice && !inline && !only) addSizesMenu(box, entry, name);
     return box;
 
     /** The inline field's wrapper: the field, the screen-reader status and the refusal note; paint marks the field's dot for the CSS. */
