@@ -1,0 +1,18 @@
+{
+  "owner": {"email": "owner@example.test", "name": "Alex Sample", "password": "not-a-real-password"},
+  "site": {"name": "Fixture Journal", "tagline": "Invented notes for a test", "colour": "#1f5f8b"},
+  "media": [
+    {"name": "cover.png", "w": 64, "h": 40, "colours": ["#336699", "#99ccff", "#003366"], "style": "arcs"}
+  ],
+  "categories": [{"slug": "notes", "name": "Notes"}],
+  "pages": [
+    {"home": true, "name": "Home", "content": "<p>Welcome to the fixture site.</p>"},
+    {"slug": "about", "name": "About", "content": "<p>About the fixture site.</p>"}
+  ],
+  "posts": [
+    {"name": "First harvest notes", "days_ago": 3, "category_slug": "notes", "excerpt": "What grew first.",
+     "featured_image": "{{media:cover.png}}", "content": "<p>Body one.</p>"},
+    {"name": "Second garden guide", "days_ago": 10, "category_slug": "notes", "content": "<p>Body two.</p>"}
+  ],
+  "menus": {"header": [{"label": "About", "page": "about"}]}
+}

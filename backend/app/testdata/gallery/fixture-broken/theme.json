@@ -1,0 +1,5 @@
+{
+  "name": "fixture-broken",
+  "version": "1.0.0",
+  "description": "Theme whose archive renders no items, for the gallery integration test for the gallery integration test."
+}
