@@ -41,6 +41,7 @@ func (a *Admin) mountPlugins(authed *httpx.Group) {
 	a.mountPluginSecurity(owner)
 	a.mountPluginUIScreens(authed)
 	a.mountRunPages(owner)
+	a.mountPluginEvents(owner)
 	a.mountStandingPages(owner)
 	a.mountRunProgress(owner)
 	a.mountReviewActions(owner)
@@ -212,6 +213,9 @@ func (a *Admin) newPluginHead(r *http.Request, p PluginInfo, tab string, owner b
 		ui.Tab{Label: "Permissions", Href: a.pluginURL(p.Name, "permissions"), Active: tab == "permissions"})
 	if owner && len(p.Runs) > 0 {
 		tabs = append(tabs, ui.Tab{Label: "Runs", Href: a.pluginURL(p.Name, "runs"), Active: tab == "runs"})
+	}
+	if owner && len(p.Emits)+len(p.Subscribes) > 0 && a.deps.Growth.PluginEvents != nil {
+		tabs = append(tabs, ui.Tab{Label: "Events", Href: a.pluginURL(p.Name, "events"), Active: tab == "events"})
 	}
 	if owner && p.Standing && a.deps.Growth.Standing != nil {
 		tabs = append(tabs, ui.Tab{Label: "Automatic updates", Href: a.pluginURL(p.Name, "automatic"), Active: tab == "automatic"})

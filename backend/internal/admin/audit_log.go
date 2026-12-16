@@ -90,6 +90,8 @@ var auditLabels = map[string]string{
 	"changeset.suggestion.reject":  "Rejected a plugin suggestion",
 	"plugin.run.cancel":            "Cancelled a plugin run",
 	"plugin.mail_quota":            "Changed a plugin's mail quota",
+	"plugin.event_link":            "Switched a plugin event link",
+	"plugin.event_retry":           "Retried failed plugin events",
 	"package.allow_unsigned":       "Changed the unsigned packages setting",
 	"package.allow_developer":      "Changed the developer packages setting",
 	"package.revoke_disable":       "Disabled a package revoked by the registry",
