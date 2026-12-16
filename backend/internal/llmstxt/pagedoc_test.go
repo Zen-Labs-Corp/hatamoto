@@ -90,3 +90,16 @@ func TestDocToMarkdownButtonTextCannotCloseBrackets(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestDocToMarkdownRefProps(t *testing.T) {
+	page := mustDoc(t, `{"v":2,"nodes":[
+	 {"id":"a","t":"ref","p":{"block":"`+refID+`"}},
+	 {"id":"b","t":"ref","p":{"block":"`+refID+`","props":{"title":"Pro"}}}]}`)
+	block := mustDoc(t, `{"v":2,"props":[{"key":"title","type":"text","label":"Title"}],"nodes":[
+	 {"id":"x","t":"heading","p":{"text":"Basic","level":2},"b":{"text":"prop.title"}}]}`)
+	resolve := func(string) *builder.Doc { return block }
+	want := "## Basic\n\n## Pro"
+	if got := DocToMarkdown(page, resolve); got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
