@@ -142,4 +142,4 @@ You saw a page built by the theme (step 1), a 404 from the theme (step 4), a JSO
 
 If step 1 returns `502` or `connection refused`, the server is not listening on that port. Check `API_PORT` in the settings file and `systemctl status hatamoto-api`. If step 6 prints `DATABASE_URL is required`, load the service's settings in your shell first.
 
-The page cache in stage 3 is used only when the cache is on, the site's public address is set, the address has no query string (except `?page=2` and higher) and the page is not a preview. Those rules, and every other detail of each stage, are on [Request flow](request-flow.md).
+The page cache in stage 3 is used only when the cache is on, the site's public address is set, the address has no query string (except `?page=2` and higher, and tracking parameters such as `utm_source`) and the page is not a preview. Those rules, and every other detail of each stage, are on [Request flow](request-flow.md).

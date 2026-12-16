@@ -41,7 +41,8 @@ func (s *Server) buildPageView(ctx context.Context, r *http.Request, rr *routeRe
 	v := pageViewFromRoute(rr, s.publicBaseURL(r), requestPath(r))
 	v.TrailingSlash = s.urlSnapshot(ctx).TrailingSlash()
 	v.PageNum = min(listingPage(r), render.MaxQueryPage)
-	v.Params = r.URL.Query()
+	// Tracking params never reach the template, so cached bytes cannot echo them.
+	v.Params = withoutTracking(r.URL.Query())
 	v.Submitted = r.URL.Query().Get("submitted") == "1"
 	v.FormError = r.URL.Query().Get("form_error") == "1"
 

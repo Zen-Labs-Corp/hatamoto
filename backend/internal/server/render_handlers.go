@@ -507,6 +507,9 @@ func writeRenderRedirect(w http.ResponseWriter, r *http.Request, hit *redirectHi
 // serve runs the shared flow: cache, onMiss (optional, true = it answered),
 // resolve, redirect/404/error, render.
 func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path string, onMiss func() bool, load func() (*routeResult, pageOutcome, error)) {
+	// Tracking params share the page's cache entry; r keeps the full query so
+	// redirects and the listing page still see it.
+	q := stripTrackingQuery(r.URL.RawQuery)
 	filtered := h.pageFilter.Applies(path)
 	// A plugin's cookie answer (request.redirect) makes this response specific
 	// to the request: no cache read or write, private headers.
@@ -516,8 +519,8 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	ag := ageGateFrom(r.Context())
 	uncached := h.uncached || uncachedRequest(r.Context()) || h.commentBypass.applies(r) || sessionCookie ||
 		ageConfirmed(r.Context()) || (ag != nil && ag.Err != "")
-	pageN := pagedQuery(r.URL.RawQuery) // 0 unless the query is exactly the canonical ?page=N, N >= 2
-	cacheable := h.cache != nil && h.baseURLPinned && h.runtime.Enabled() && (r.URL.RawQuery == "" || pageN > 0) && !filtered && !uncached
+	pageN := pagedQuery(q) // 0 unless the query is exactly the canonical ?page=N, N >= 2
+	cacheable := h.cache != nil && h.baseURLPinned && h.runtime.Enabled() && (q == "" || pageN > 0) && !filtered && !uncached
 	key := ""
 	var gen uint64
 	var hitGen uint64
@@ -774,13 +777,13 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		return
 	}
 	// The stored and shared bytes stay the template. A personal view (private,
-	// preview, any query but ?page=N) gets the form filled with its own token,
+	// preview, any query but ?page=N and tracking params) gets the form filled with its own token,
 	// private and never a 304. Every other view gets the shell: a placeholder
 	// the loader fills from /-/comments/form/{id}, so the page keeps its public
 	// (or gated) policy, validators and variants. A form the shell cannot read
 	// falls back to the personal fill.
 	body := buf.Bytes()
-	personal := private || v.Preview || (r.URL.RawQuery != "" && pageN == 0)
+	personal := private || v.Preview || (q != "" && pageN == 0)
 	if !personal {
 		if out, ok := h.slot.shell(body); ok {
 			body = out
@@ -848,7 +851,7 @@ func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, pat
 		h.writePage(w, r, http.StatusOK, out, p)
 		return
 	}
-	// A hit is always the canonical page (no query, no bypass), so a page with a
+	// A hit is always the canonical page (no query but tracking parameters, no bypass), so a page with a
 	// comment form is sent as its shell: public, with validators and variants,
 	// computed over the shell bytes. Followers of a flight come through here too.
 	// A form the shell cannot read is filled per request: private, no validators.
@@ -902,7 +905,7 @@ func pageCacheTags(v *render.PageView) []string {
 
 // pagedQuery is N when rawQuery is exactly "page=N" in canonical decimal form
 // with 2 <= N <= render.MaxQueryPage, else 0: the only query a page cache key
-// is built for.
+// is built for (after stripTrackingQuery).
 func pagedQuery(rawQuery string) int {
 	s, ok := strings.CutPrefix(rawQuery, "page=")
 	if !ok {

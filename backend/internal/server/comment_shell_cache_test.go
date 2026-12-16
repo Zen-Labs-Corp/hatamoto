@@ -69,7 +69,7 @@ func TestCommentPagePublicShell(t *testing.T) {
 func TestCommentPagePersonalViews(t *testing.T) {
 	f := newBypassFixture(t)
 	f.get("/go") // primes the cache with the template
-	for _, path := range []string{"/go?cform=1", "/go?utm_source=x"} {
+	for _, path := range []string{"/go?cform=1", "/go?foo=x"} {
 		w := f.get(path)
 		if got := w.Header().Get("Cache-Control"); got != "private, no-cache, no-store" {
 			t.Errorf("%s: Cache-Control = %q", path, got)

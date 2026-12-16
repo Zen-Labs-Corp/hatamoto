@@ -49,8 +49,8 @@ func (h *renderHandlers) ageGateView(r *http.Request, v *render.PageView, ag *ag
 	if next == "" {
 		// From the canonical path and query, never the raw request line: the
 		// page is cached under that path, so the bytes must not depend on how
-		// the first visitor spelled the request.
-		next = siteaccess.SafeNext((&url.URL{Path: r.URL.Path, RawQuery: r.URL.RawQuery}).RequestURI())
+		// the first visitor spelled the request, nor carry their tracking parameters.
+		next = siteaccess.SafeNext((&url.URL{Path: r.URL.Path, RawQuery: stripTrackingQuery(r.URL.RawQuery)}).RequestURI())
 	}
 	gv := &render.AgeGateView{
 		Method:   set.Method,

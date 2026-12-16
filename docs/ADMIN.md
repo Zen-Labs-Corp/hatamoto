@@ -136,7 +136,8 @@ without options) can start with a value from a link parameter: it is stored as
 checked against the field's own rules and dropped when it would be refused. The names `page`,
 `submitted` and `form_error` are reserved. It works with the default theme's form section and the
 form widget (a theme that overrides the section must output the field's `.Value`). A page whose
-address has a query is never page cached, so each visitor sees their own value; static exports
+address has a query is never page cached, so each visitor sees their own value;
+tracking parameters such as `utm_source` never prefill a field; static exports
 show no prefill. The values come from the link, so anyone can craft one; the visitor still sees
 them and can change them before sending. Do not prefill a consent-like checkbox, such as a
 newsletter opt-in.
