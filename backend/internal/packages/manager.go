@@ -489,6 +489,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		if err := accessProviderConflict(rows, p); err != nil {
 			return nil, err
 		}
+		if err := pageFallbackConflict(rows, p); err != nil {
+			return nil, err
+		}
 		if man, _ := p.PluginManifest(); len(man.PageSections()) > 0 {
 			others := m.otherSections(ctx, rows, p.Name)
 			if err := pluginhost.PageSectionsOwnRefusal(man, others); err != nil {
@@ -1179,6 +1182,9 @@ func (m *Manager) SetEnabled(ctx context.Context, name string, on bool) error {
 			return err
 		}
 		if err := accessProviderConflict(rows, p); err != nil {
+			return err
+		}
+		if err := pageFallbackConflict(rows, p); err != nil {
 			return err
 		}
 		if err := m.shippedSectionRefusal(ctx, rows, p); err != nil {
@@ -1943,6 +1949,11 @@ func (m *Manager) loadPlugin(ctx context.Context, p *Package) pluginhost.Status 
 	if err == nil && len(man.PageSections()) > 0 {
 		if rows, lerr := m.store.List(ctx); lerr == nil {
 			assets.OtherSections = m.otherSections(ctx, rows, p.Name)
+		}
+	}
+	if man.PagePathFallback {
+		if rows, lerr := m.store.List(ctx); lerr == nil {
+			assets.OtherFallbackPrefixes = otherFallbackPrefixes(rows, p.Name)
 		}
 	}
 	st := m.Plugins.LoadWith(ctx, man, wasm, assets)

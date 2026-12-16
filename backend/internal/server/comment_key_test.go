@@ -140,7 +140,7 @@ func TestRenderPageResolverLazy(t *testing.T) {
 			if tc.cookie {
 				r.AddCookie(&http.Cookie{Name: "hm_c", Value: "v"})
 			}
-			h.applyPageFilter(r, "/s", &render.PageView{Entity: &render.EntityView{ID: "e1", Slug: "s", Title: "T", Schema: "story"}})
+			h.applyPageFilter(r, "/s", "", &render.PageView{Entity: &render.EntityView{ID: "e1", Slug: "s", Title: "T", Schema: "story"}})
 			if ok != tc.want || (ok && got != id) || calls != tc.calls {
 				t.Errorf("commenter %v %v after %d lookups, want %v after %d", got, ok, calls, tc.want, tc.calls)
 			}

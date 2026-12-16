@@ -2,6 +2,10 @@
 
 Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current contract is [PLUGIN_API.md](PLUGIN_API.md); the compatibility promises are in [STABILITY.md](../STABILITY.md). Minor versions are additive unless an entry says otherwise; before 1.0 a breaking change bumps the minor.
 
+## 0.34.0
+
+New: the manifest field `page_path_fallback` (`sdk.Manifest.PagePathFallback`) and the `render.page` members `base_path`, `path_found` and `title` (`sdk.PageContext.BasePath`, `PathFound`, `Title`). A plugin that declares the field, with at least one `page_path_prefixes` entry, can answer a path under its prefix that has no page: core renders the base page (the prefix without its trailing slash) and serves it when the plugin claims the path with `path_found`; otherwise the path stays a 404. `base_path` is the matched prefix and only the owner sees it; `title` replaces the page title. One plugin may own a prefix. An older host ignores the field, so there the prefix 404s as before; a manifest that declares it and admits SDK 0.33 is refused at load. A plugin that relies on it declares `^0.34`. The host reports `0.34.0` (see [PLUGIN_API.md](PLUGIN_API.md)).
+
 ## 0.33.0
 
 New: the access provider filter `access.gate` (`sdk.AccessGate`, value `sdk.AccessGateValue`, plans `sdk.GatePlan`, limits `sdk.MaxGate*`). The provider answers, for a visitor who is not granted a gated entry, the plans on offer with prices in minor units, the visitor's own plan, whether they are signed in, and the checkout and signup routes of the provider. The host sanitizes the answer, drops it whole when a rule is broken, and calls the filter at most once per gated entry page, never for media, listings, feeds or search. It fails open: any failure leaves the gate section as before. The timeout is 1000 ms (`limits.hook_timeouts_ms["access.gate"]`). A provider that relies on it declares `^0.33`: an older host refuses the unknown hook key and never calls it, and a manifest that names the key while admitting 0.32.0 is refused. The host reports `0.33.0`. See [Access provider](PLUGIN_API.md#access-provider-sdk-031).

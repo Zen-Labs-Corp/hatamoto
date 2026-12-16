@@ -128,6 +128,22 @@ func PageSectionsOwnRefusal(m sdk.Manifest, others map[string]string) error {
 	return nil
 }
 
+// PageFallbackOwnRefusal is nil unless another plugin already serves the
+// page_path_fallback of one of m's prefixes. others maps a declared fallback
+// prefix to its plugin (enabled and installed, loaded or not), so the result
+// does not depend on load order.
+func PageFallbackOwnRefusal(m sdk.Manifest, others map[string]string) error {
+	if !m.PagePathFallback {
+		return nil
+	}
+	for _, p := range m.PagePathPrefixes {
+		if owner, ok := others[p]; ok && owner != m.Name {
+			return fmt.Errorf("plugin %q cannot declare page_path_fallback for prefix %q: plugin %q already serves it", m.Name, p, owner)
+		}
+	}
+	return nil
+}
+
 // builtinSchemas are core's own entity types; no plugin may own one.
 var builtinSchemas = []string{"page", "post", entity.PersonSchemaSlug, entity.BlockSchemaSlug}
 
