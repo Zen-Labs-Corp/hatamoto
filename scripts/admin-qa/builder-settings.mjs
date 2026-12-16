@@ -70,11 +70,11 @@ async function open() {
   await p.waitForFunction(() => !!window.__hmBuilder, null, { timeout: 5000 });
   await settle(600);
 }
-const tab = (name) => p.getByRole("tab", { name, exact: true });
+const chap = (name) => p.locator(`[data-hm-bs-chap="${name.toLowerCase()}"][aria-expanded="false"]`).first(); // opens a Content or Advanced group only when it is closed
 async function select(id, tabName = "Content") {
   await row(id).click();
   await settle(500);
-  await tab(tabName).click();
+  await chap(tabName).click({ timeout: 2000 }).catch(() => {});
   await settle(300);
 }
 const panel = () => p.locator(".hm-bs-panel");
@@ -485,7 +485,7 @@ await check("phone width: the Inspector sheet's Advanced fields are reachable wi
     await row("qa-card").click(); // a tap on a row opens the Inspector sheet
     await settle(500);
     if ((await p.evaluate(() => document.querySelector("[data-hm-builder]").dataset.hmBsTab)) !== "insp") { await p.locator('[data-hm-bs-dock="insp"]').click(); await settle(500); }
-    await tab("Advanced").click({ timeout: 5000 });
+    await chap("Advanced").click({ timeout: 5000 });
     const anchor = panel().getByLabel("Anchor", { exact: true });
     await anchor.scrollIntoViewIfNeeded({ timeout: 5000 });
     const box = await anchor.boundingBox();
