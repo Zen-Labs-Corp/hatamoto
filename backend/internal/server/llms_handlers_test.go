@@ -169,6 +169,26 @@ func TestLLMsLateBuildIsCached(t *testing.T) {
 	}
 }
 
+// A build cut off by the flight cap that still returns a body (silent
+// fallbacks) must not be cached or kept as the last good copy.
+func TestLLMsCutOffBuildIsNotCached(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	s.llmsFlight.Cap, s.llmsFlight.HardCap = 20*time.Millisecond, 20*time.Millisecond
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		<-ctx.Done()
+		return llmsResult{base: base, body: []byte("# partial\n")}, nil
+	}
+	w := httptest.NewRecorder()
+	s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil), false, build)
+	key := cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")
+	if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+		t.Fatalf("a cut-off build was cached: %q", body)
+	}
+	if s.llmsLast[0].Load() != nil {
+		t.Fatal("a cut-off build became the last good copy")
+	}
+}
+
 func TestLLMsFlightCap(t *testing.T) {
 	for in, want := range map[time.Duration]time.Duration{0: time.Minute, 30 * time.Second: time.Minute, 45 * time.Second: 90 * time.Second} {
 		if got := llmsFlightCap(in); got != want {

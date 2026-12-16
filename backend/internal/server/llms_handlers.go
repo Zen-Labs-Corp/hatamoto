@@ -124,7 +124,9 @@ func (s *Server) serveLLMsWith(w http.ResponseWriter, r *http.Request, full bool
 		res.gen = startGen
 		// Kept here, in the flight's own goroutine, so a build that finishes
 		// after its waiter gave up is still stored for the next request.
-		if err == nil && !setBusy && !res.busy && !database.PoolBusyHit(ctx) {
+		// ctx.Err: a build cut off by the flight cap may have fallen back
+		// silently, so it is neither cached nor kept as the last good copy.
+		if err == nil && ctx.Err() == nil && !setBusy && !res.busy && !database.PoolBusyHit(ctx) {
 			s.keepLLMs(ctx, i, key, res)
 		}
 		return res, err
