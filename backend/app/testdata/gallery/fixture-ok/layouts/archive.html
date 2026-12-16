@@ -1,0 +1,4 @@
+{{define "content"}}<link rel="stylesheet" href="/theme/assets/site.css">
+<h1>{{.Page.Name}}</h1>
+<ul>{{range .Items}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>
+{{end}}

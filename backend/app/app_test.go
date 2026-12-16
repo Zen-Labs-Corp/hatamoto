@@ -97,6 +97,13 @@ func TestParseArgs(t *testing.T) {
 		{[]string{"static"}, cmdHelp, true},
 		{[]string{"static", "export", "--bogus"}, cmdHelp, true},
 		{[]string{"static", "frob"}, cmdHelp, true},
+		{[]string{"gallery", "build", "a@1.0.0", "--package", "a.zip", "--bundle", "b", "--out", "o"}, cmdGallery, false},
+		{[]string{"gallery", "publish", "a@1.0.0", "--out", "o"}, cmdGallery, false},
+		{[]string{"gallery", "list", "--failed"}, cmdGallery, false},
+		{[]string{"gallery", "gc", "a", "--out", "o", "--keep", "2"}, cmdGallery, false},
+		{[]string{"gallery"}, cmdHelp, true},
+		{[]string{"gallery", "build", "a", "--package", "a.zip", "--bundle", "b", "--out", "o"}, cmdHelp, true},
+		{[]string{"gallery", "frob"}, cmdHelp, true},
 		{[]string{"bogus"}, cmdHelp, true},
 	}
 	for _, c := range cases {

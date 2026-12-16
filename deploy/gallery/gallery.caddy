@@ -1,0 +1,47 @@
+# Caddy site block for the static theme gallery (docs/THEME_GALLERY.md). The OWNER applies it;
+# nothing in this repository touches the box. It serves files only: no app and no database, so a
+# demo stays up while the site that built it is down.
+#
+# HATAMOTO_GALLERY_HOST is the site address and HATAMOTO_GALLERY_ROOT is the --out directory of
+# `hatamoto gallery`. Each theme is served from its `current` link, so publishing another version
+# (or rolling back) needs no change here and no reload.
+{$HATAMOTO_GALLERY_HOST} {
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		# Demos run sample content and must not appear in search results.
+		X-Robots-Tag "noindex, nofollow, noarchive"
+	}
+	encode gzip
+	root * {$HATAMOTO_GALLERY_ROOT}/demos
+
+	handle /robots.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "User-agent: *\nDisallow: /\n" 200
+	}
+
+	# /t/<theme>/<path> is <root>/demos/<theme>/current/<path>. The build rebased every URL in the
+	# pages to this prefix, so no further rewriting is needed.
+	@demo path_regexp demo ^/t/([a-z0-9][a-z0-9-]*)(/.*)?$
+	handle @demo {
+		# Staging leftovers (".<version>.tmp-*", "current.tmp-*") and dot-files are never public.
+		@hidden path_regexp \/\.
+		respond @hidden 404
+		rewrite * /{re.demo.1}/current{re.demo.2}
+		try_files {path} {path}/index.html {path}index.html
+		file_server
+	}
+
+	handle {
+		respond 404
+	}
+
+	# A missing path inside a theme answers with that theme's own 404 page.
+	handle_errors 404 {
+		@theme vars_regexp t {http.request.orig_uri.path} ^/t/([a-z0-9][a-z0-9-]*)(/|$)
+		rewrite @theme /{re.t.1}/current/404.html
+		file_server
+	}
+}

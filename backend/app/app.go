@@ -62,6 +62,7 @@ const (
 	cmdDoctor   // doctor json (doctor_json.go)
 	cmdMedia    // media migrate, sweep, adopt, strip-location (media_cmd.go)
 	cmdStatic   // static export (static_cmd.go)
+	cmdGallery  // gallery build, publish, list, gc (gallery_cmd.go)
 	cmdHelp
 )
 
@@ -83,7 +84,7 @@ commands:
   admin-url random                 store a new random admin address (applies after a restart)
   routes                           list the core HTTP routes
   plugins list                     list the plugins in HATAMOTO_PLUGIN_DIR (the development override)
-` + mediaUsage + "\n" + staticUsage + `
+` + mediaUsage + "\n" + staticUsage + "\n" + galleryUsage + `
   sanitize-html-sections [--dry-run]
 ` + opsUsage + "\n" + packagesUsage + "\n" + builderUsage + "\n" + localesUsage + "\n" + doctorUsage + `
   supervise                        run serve as a child, switch to verified releases in $HATAMOTO_DATA/releases and roll back when one fails its health gate
@@ -206,6 +207,10 @@ func parseArgs(args []string) (command, error) {
 				return cmdStatic, nil
 			}
 		}
+	case "gallery":
+		if _, err := parseGalleryArgs(args[1:]); err == nil {
+			return cmdGallery, nil
+		}
 	case "routes":
 		if len(args) == 1 {
 			return cmdRoutes, nil
@@ -282,9 +287,9 @@ func newLoggerTo(w io.Writer) *slog.Logger {
 	return slog.New(slog.NewTextHandler(w, opts))
 }
 
-// loggerFor keeps stdout for data: package and install commands log to stderr.
+// loggerFor keeps stdout for data: package, install and gallery commands log to stderr.
 func loggerFor(cmd command, stdout, stderr io.Writer) *slog.Logger {
-	if cmd == cmdPackages {
+	if cmd == cmdPackages || cmd == cmdGallery {
 		return newLoggerTo(stderr)
 	}
 	return newLoggerTo(stdout)
@@ -371,6 +376,8 @@ func run(ctx context.Context, cmd command, args []string, logger *slog.Logger) e
 		return runMedia(ctx, os.Getenv("DATABASE_URL"), args, os.Stdout)
 	case cmdStatic:
 		return runStatic(ctx, args[2:], os.Stdout)
+	case cmdGallery:
+		return runGallery(ctx, args[1:], logger, os.Stdout)
 	case cmdLocales:
 		return runLocalesConvert(ctx, os.Getenv("DATABASE_URL"), args[2:], os.Stdout, os.Stderr)
 	}

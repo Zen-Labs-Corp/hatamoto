@@ -5,6 +5,7 @@
 //	hatamoto user create|reset-password
 //	hatamoto entity|redirect|analytics ... | export | import   (see docs/CLI.md)
 //	hatamoto admin-url [set PATH [--i-understand-weak] | random]
+//	hatamoto gallery build|publish|list|gc   static theme demos (docs/THEME_GALLERY.md)
 //	hatamoto routes | version | plugins list
 //
 // Everything lives in package app.
