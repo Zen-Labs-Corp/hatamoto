@@ -7,6 +7,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -18,6 +19,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/sdk"
 )
 
@@ -55,6 +57,9 @@ type PackageStep struct {
 	EntitySchema string
 	// Activate is a theme's request to become the active theme (an owner tick).
 	Activate bool
+	// Settings are the kit's theme_settings for this theme, checked against
+	// the theme's settings_schema (nil: none).
+	Settings map[string]jsontext.Value
 	// Raw is the package to install (nil for a keep).
 	Raw []byte
 }
@@ -358,9 +363,66 @@ func (pl *Plan) planThemes(ctx context.Context, d Deps, idx *packages.Index) ([]
 		if kt.Activate {
 			locs = append(locs, themeLocations(p)...)
 		}
+		if vals := pl.Kit.ThemeSettings[kt.Name]; len(vals) > 0 {
+			if d.ThemeSettings == nil {
+				pl.refuse("theme_settings: this site cannot store theme settings")
+			} else if pl.checkThemeSettings(kt.Name, st.Version, p, vals) {
+				st.Settings = vals
+				pl.note("Theme %s: the kit sets %s where the site has no value yet.", kt.Name, strings.Join(slices.Sorted(maps.Keys(vals)), ", "))
+			}
+		}
 		pl.Themes = append(pl.Themes, st)
 	}
 	return locs, nil
+}
+
+// checkThemeSettings refuses kit values the theme does not declare, secret
+// (writeOnly) settings and values of the wrong type. ok is false on a refusal.
+func (pl *Plan) checkThemeSettings(name, version string, p *packages.Package, vals map[string]jsontext.Value) bool {
+	var meta struct {
+		SettingsSchema jsontext.Value `json:"settings_schema"`
+	}
+	_ = jsonx.Unmarshal(p.Manifest, &meta, jsonx.StoredLoose)
+	if len(meta.SettingsSchema) == 0 || string(meta.SettingsSchema) == "null" {
+		pl.refuse("theme_settings.%s: theme %s %s declares no settings", name, name, version)
+		return false
+	}
+	var props struct {
+		Properties map[string]struct {
+			WriteOnly bool `json:"writeOnly"`
+		} `json:"properties"`
+	}
+	_ = jsonx.Unmarshal(meta.SettingsSchema, &props, jsonx.StoredLoose)
+	ok := true
+	for _, key := range slices.Sorted(maps.Keys(vals)) {
+		pr, found := props.Properties[key]
+		switch {
+		case !found:
+			pl.refuse("theme_settings.%s.%s: theme %s %s has no such setting", name, key, name, version)
+			ok = false
+		case pr.WriteOnly:
+			pl.refuse("theme_settings.%s.%s: a secret setting cannot come from a kit", name, key)
+			ok = false
+		}
+	}
+	if !ok {
+		return false
+	}
+	compiled, err := pluginhost.CompileSchema(meta.SettingsSchema)
+	if err != nil {
+		pl.refuse("theme_settings.%s: the theme's settings_schema: %v", name, err)
+		return false
+	}
+	body, err := jsonx.Marshal(vals)
+	if err != nil {
+		pl.refuse("theme_settings.%s: %v", name, err)
+		return false
+	}
+	for _, fe := range pluginhost.Validate(compiled, pluginhost.MergeDefaults(meta.SettingsSchema, body)) {
+		pl.refuse("theme_settings.%s%s: %s", name, strings.ReplaceAll(fe.Path, "/", "."), fe.Message)
+		ok = false
+	}
+	return ok
 }
 
 // themeLocations are the non-core menu locations a theme declares.
