@@ -99,7 +99,7 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   .hm-bs__rail { grid-column: 1; }
   .hm-bs__nav { grid-column: 2; }
   .hm-bs__split--nav { grid-column: 3; }
-  .hm-bs__canvas { grid-column: 4; }
+  .hm-bs__canvas { grid-column: 4; grid-row: 1; } /* row 1 as well: the canvas dock shares the cell */
   .hm-bs__split--insp { grid-column: 5; }
   .hm-bs__inspector { grid-column: 6; }
   .hm-bs__split { display: block; position: relative; cursor: col-resize; touch-action: none; background: var(--surface); border-inline: 1px solid var(--border); }
