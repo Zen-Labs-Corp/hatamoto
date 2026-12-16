@@ -86,6 +86,13 @@ func TestLLMsDescriptionsArePlainText(t *testing.T) {
 			t.Errorf("desc %q", got)
 		}
 	})
+	t.Run("llms-full body is not truncated", func(t *testing.T) {
+		desc := strings.TrimSpace(strings.Repeat("growth ", 200))
+		e := gatedEntity("g", `{"description":"<p>`+desc+`</p>"}`)
+		if got := llmsBody(e, "https://x.io", nil); got != desc {
+			t.Errorf("body len %d, want %d", len(got), len(desc))
+		}
+	})
 	t.Run("job title", func(t *testing.T) {
 		e := gatedEntity("g", `{"job_title":"Head of <b>R&amp;D</b>"}`)
 		if got := describeEntity(e, nil).job; got != "Head of R&D" {

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"math"
 	"net/url"
 	"regexp"
 	"slices"
@@ -543,9 +544,13 @@ var tagLike = regexp.MustCompile(`</?[A-Za-z][^>]*>`)
 // Markup stored entity-escaped surfaces after the first pass, so it gets a
 // second one.
 func plainDesc(s string, max int) string {
-	p := plainText(s, llmsFallbackRunes)
+	n := llmsFallbackRunes
+	if max <= 0 {
+		n = math.MaxInt32 // full body: no truncation
+	}
+	p := plainText(s, n)
 	if tagLike.MatchString(p) {
-		p = plainText(p, llmsFallbackRunes)
+		p = plainText(p, n)
 	}
 	return llmstxt.OneLine(p, max)
 }
