@@ -299,8 +299,9 @@ func (a *Admin) block(w http.ResponseWriter, r *http.Request) (*entity.Entity, b
 	return nil, false
 }
 
-// handleBlockNodes returns the block's nodes with fresh ids: what Detach puts
-// in place of a ref. The ids differ on every call.
+// handleBlockNodes returns the block's nodes with fresh ids and the defaults
+// applied, no prop binding left: what Detach puts in place of a ref. The ids
+// differ on every call.
 func (a *Admin) handleBlockNodes(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.block(w, r)
 	if !ok {
@@ -311,7 +312,9 @@ func (a *Admin) handleBlockNodes(w http.ResponseWriter, r *http.Request) {
 		a.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": "invalid_page_doc", "error": "This block has no readable content."})
 		return
 	}
-	a.writeJSON(w, http.StatusOK, map[string]any{"id": e.ID.String(), "name": e.Name, "nodes": builder.FreshIDs(d.Nodes, newNodeID), "props": propItems(d)})
+	nodes := builder.FreshIDs(d.Nodes, newNodeID)
+	builder.ApplyProps(nodes, d.Props, nil)
+	a.writeJSON(w, http.StatusOK, map[string]any{"id": e.ID.String(), "name": e.Name, "nodes": nodes, "props": propItems(d)})
 }
 
 // handleBlockDetach returns the block's nodes as plain nodes with fresh ids,

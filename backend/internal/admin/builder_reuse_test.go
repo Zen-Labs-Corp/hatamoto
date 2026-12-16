@@ -438,6 +438,26 @@ func TestBlockDetachAppliesProps(t *testing.T) {
 	}
 }
 
+func TestBlockNodesLeaveNoPropBinding(t *testing.T) {
+	t.Parallel()
+
+	r := newReuseRig(t)
+	pb := r.ents.addEntity(86, r.blockSc, "Plan", "plan-b", entity.StatusDraft, `{"page_doc":`+propBlockDoc+`}`, t0)
+	var got struct {
+		Nodes []*builder.Node `json:"nodes"`
+	}
+	if code := r.getJSON(t, "owner-token", "/admin/builder/blocks/"+pb.ID.String(), &got); code != 200 {
+		t.Fatalf("nodes: %d", code)
+	}
+	h := got.Nodes[0].C[0]
+	if len(h.B) != 0 || h.P["text"] != "Basic" {
+		t.Errorf("heading: b=%v p=%v, want no binding and the master literal", h.B, h.P)
+	}
+	if bg := got.Nodes[0].C[1]; len(bg.B) != 0 {
+		t.Errorf("toggle node keeps binding %v", bg.B)
+	}
+}
+
 func TestBlockNodesAndListCarryProps(t *testing.T) {
 	t.Parallel()
 

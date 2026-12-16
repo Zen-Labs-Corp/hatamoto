@@ -490,8 +490,10 @@ cannot read them. It rejects a `ref` that carries `p.props` (the schema has `add
 these renders an **empty body** and the admin shows it as a broken doc (`docBroken`, saves refused with 422
 `invalid_page_doc`). A page that only uses a block with definitions, with no values of its own, renders that block as
 missing (`<!-- hm-ref: missing -->`, with "ref doc invalid" in the log). Docs without these keys are byte-identical in
-output and storage. Before a rollback, Detach the uses that carry values or remove their `p.props`, and remove the
-definitions from the blocks. Known gaps: a change that only touches definitions is not shown in version history (the
+output and storage. Before a rollback, Detach the uses that carry values or remove their `p.props`, and remove
+the definitions from the blocks and every `prop.` binding from their nodes (a binding left on a node breaks the doc
+even without definitions). `GET <admin>/builder/blocks/{id}` no longer leaves bindings in the nodes it returns, so
+Detach through it is safe. Known gaps: a change that only touches definitions is not shown in version history (the
 values of a ref are); the REST API does not check `p.props` against the definitions, and the renderer ignores values
 that no longer fit.
 
