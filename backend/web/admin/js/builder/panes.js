@@ -4,8 +4,8 @@
 import { h, $ } from "@hm/builder/dom";
 
 export const LIMITS = {
-  nav: { min: 12, max: 40, def: 16 }, // rem
-  insp: { min: 16, max: 48, def: 24 },
+  nav: { min: 12, max: 40, def: 16.5 }, // rem
+  insp: { min: 16, max: 48, def: 20 },
 };
 export const CANVAS_MIN = 480; // px the canvas always keeps
 export const SPLIT = 8; // px, one splitter track
@@ -75,7 +75,10 @@ export function mountPanes(root, opts) {
   // s holds the preferred widths: only the user's own actions (drag, keys, toggle) change it.
   // What is painted is eff(), the preference fitted to the current window.
   let s = loadPanes(storage, opts.user, rem());
-  const eff = (r = rem(), total = root.clientWidth) => (stacked() ? s : clampPanes(s, total, r));
+  // the rail is a grid column the panes cannot use: they share what is left
+  const rail = $(root, "[data-hm-bs-rail]");
+  const avail = () => root.clientWidth - (rail && !rail.hidden ? rail.offsetWidth : 0);
+  const eff = (r = rem(), total = avail()) => (stacked() ? s : clampPanes(s, total, r));
 
   const part = {};
   for (const which of ["nav", "insp"]) {
@@ -90,7 +93,7 @@ export function mountPanes(root, opts) {
   function paint() {
     // reads first (rem, width), then the writes: one layout per paint
     const r = rem();
-    const total = root.clientWidth;
+    const total = avail();
     const e = eff(r, total);
     const lims = { nav: limits("nav", e, total, r), insp: limits("insp", e, total, r) };
     for (const which of ["nav", "insp"]) {
@@ -111,7 +114,7 @@ export function mountPanes(root, opts) {
 
   /** Sets the user's preferred width, held within what the window allows right now. */
   function setWidth(which, px, persist = true) {
-    const lim = limits(which, eff(), root.clientWidth, rem());
+    const lim = limits(which, eff(), avail(), rem());
     s = { ...s, [which]: clamp(px, lim.min, lim.max) };
     paint();
     if (persist) savePanes(storage, opts.user, s);
@@ -139,7 +142,7 @@ export function mountPanes(root, opts) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const step = e.shiftKey ? BIG_STEP : STEP;
       const cur = eff()[which];
-      const lim = limits(which, eff(), root.clientWidth, rem());
+      const lim = limits(which, eff(), avail(), rem());
       const to = { ArrowRight: cur + sign * step, ArrowLeft: cur - sign * step, Home: lim.min, End: lim.max, Enter: defaults(rem())[which] }[e.key];
       if (to === undefined) return;
       e.preventDefault();
@@ -155,11 +158,12 @@ export function mountPanes(root, opts) {
       split.classList.add("is-dragging");
       const startState = s;
       const edge = root.getBoundingClientRect();
+      const railW = root.clientWidth - avail(); // the rail sits left of the navigator, so its width is not the pane's
       let x = e.clientX;
       let frame = 0;
       const apply = () => {
         frame = 0;
-        setWidth(which, which === "nav" ? x - edge.left : edge.right - x, false);
+        setWidth(which, which === "nav" ? x - edge.left - railW : edge.right - x, false);
       };
       const move = (ev) => {
         x = ev.clientX;
@@ -213,10 +217,11 @@ export function mountPanes(root, opts) {
 }
 
 /**
- * The left pane's tabs (Layers | Insert | Pages): roving tabindex, arrows/Home/End move and show the panel.
- * onPick(name) runs when a tab is shown. Returns {pick(name, focus)}.
+ * The rail's tabs (Layers | Insert | Pages): roving tabindex, arrows/Home/End move and show the panel.
+ * onPick(name) runs when a tab is shown; onActive(name) when the already selected tab is clicked
+ * (the caller hides the panel). Returns {pick(name, focus)}.
  */
-export function mountLeftTabs(root, onPick = () => {}) {
+export function mountLeftTabs(root, onPick = () => {}, { onActive } = {}) {
   const list = $(root, "[data-hm-bs-ltabs]");
   const tabs = list ? Array.from(list.querySelectorAll("[data-hm-bs-ltab]")) : [];
   const panels = Array.from(root.querySelectorAll("[data-hm-bs-lpanel]"));
@@ -230,15 +235,20 @@ export function mountLeftTabs(root, onPick = () => {}) {
     }
     for (const p of panels) p.hidden = p.dataset.hmBsLpanel !== name;
     if (foot) foot.hidden = name !== "nav";
+    const title = root.querySelector("[data-hm-bs-ptitle]");
+    const on = tabs.find((t) => t.dataset.hmBsLtab === name);
+    if (title && on) title.textContent = (on.querySelector(".hm-visually-hidden") ?? on).textContent.trim();
     onPick(name);
   };
   list?.addEventListener("keydown", (e) => {
     const i = tabs.indexOf(document.activeElement);
-    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (i < 0 || to === undefined) return;
     e.preventDefault();
     pick(tabs[(to + tabs.length) % tabs.length].dataset.hmBsLtab, true);
   });
-  for (const t of tabs) t.addEventListener("click", () => pick(t.dataset.hmBsLtab));
+  for (const t of tabs) {
+    t.addEventListener("click", () => (t.getAttribute("aria-selected") === "true" ? onActive?.(t.dataset.hmBsLtab) : pick(t.dataset.hmBsLtab)));
+  }
   return { pick };
 }

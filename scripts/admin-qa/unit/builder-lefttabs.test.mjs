@@ -22,9 +22,11 @@ class El {
     this.hidden = false;
     this.tabIndex = 0;
     this.kids = [];
+    this.textContent = "";
     this.find = () => [];
   }
   setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return this.attrs[k] ?? null; }
   addEventListener(t, f) { (this.on[t] ??= []).push(f); }
   fire(t, e = {}) { (this.on[t] ?? []).forEach((f) => f({ preventDefault() {}, ...e })); }
   focus() { globalThis.document.activeElement = this; }
@@ -37,6 +39,7 @@ const { mountLeftTabs } = await import(new URL("builder/panes.js", root));
 
 function rig() {
   const nav = new El({ hmBsLtab: "nav" });
+  nav.attrs["aria-selected"] = "true";
   const add = new El({ hmBsLtab: "add" });
   add.tabIndex = -1;
   const pages = new El({ hmBsLtab: "pages" });
@@ -49,11 +52,13 @@ function rig() {
   const pPages = new El({ hmBsLpanel: "pages" });
   pPages.hidden = true;
   const rootEl = new El();
-  rootEl.find = (sel) => (sel === "[data-hm-bs-ltabs]" ? [list] : sel === "[data-hm-bs-navfoot]" ? [foot] : sel === "[data-hm-bs-lpanel]" ? [pNav, pAdd, pPages] : []);
+  const title = new El();
+  rootEl.find = (sel) => (sel === "[data-hm-bs-ltabs]" ? [list] : sel === "[data-hm-bs-ptitle]" ? [title] : sel === "[data-hm-bs-navfoot]" ? [foot] : sel === "[data-hm-bs-lpanel]" ? [pNav, pAdd, pPages] : []);
   const foot = new El();
   const picked = [];
-  const tabs = mountLeftTabs(rootEl, (n) => picked.push(n));
-  return { foot, nav, add, pages, list, pNav, pAdd, pPages, tabs, picked };
+  const active = [];
+  const tabs = mountLeftTabs(rootEl, (n) => picked.push(n), { onActive: (n) => active.push(n) });
+  return { title, active, foot, nav, add, pages, list, pNav, pAdd, pPages, tabs, picked };
 }
 
 test("pick shows one panel, marks one tab selected and roves tabindex", () => {
@@ -93,6 +98,34 @@ test("arrows, Home and End move between the tabs and wrap", () => {
   assert.equal(globalThis.document.activeElement, r.pages);
   r.list.fire("keydown", { key: "Home" });
   assert.equal(globalThis.document.activeElement, r.nav);
+});
+
+test("ArrowDown and ArrowUp move between the rail tabs and wrap", () => {
+  const r = rig();
+  r.nav.focus();
+  r.list.fire("keydown", { key: "ArrowDown" });
+  assert.equal(globalThis.document.activeElement, r.add);
+  r.list.fire("keydown", { key: "ArrowUp" });
+  assert.equal(globalThis.document.activeElement, r.nav);
+  r.list.fire("keydown", { key: "ArrowUp" });
+  assert.equal(globalThis.document.activeElement, r.pages, "wraps backwards");
+});
+
+test("a click on the selected tab calls onActive and does not pick; another tab picks", () => {
+  const r = rig();
+  r.nav.fire("click");
+  assert.deepEqual(r.active, ["nav"]);
+  assert.deepEqual(r.picked, []);
+  r.add.fire("click");
+  assert.deepEqual(r.active, ["nav"]);
+  assert.deepEqual(r.picked, ["add"]);
+});
+
+test("the panel title follows the picked tab", () => {
+  const r = rig();
+  r.add.find = () => [{ textContent: " Insert " }];
+  r.tabs.pick("add");
+  assert.equal(r.title.textContent, "Insert");
 });
 
 test("a click on a tab shows its panel without moving focus; other keys are left alone", () => {
