@@ -117,18 +117,20 @@ func lookupAgentEntity(ctx context.Context, repo resolveRepo, snap *entity.URLSn
 }
 
 // runAttributionBackfillJob attributes historic crawler hits by path with the
-// live resolver and logs how many daily rows it linked. Nothing is logged when
-// there was nothing to do.
+// live resolver and logs one summary line per completed run. Nothing is logged
+// when another run held the job.
 func (s *Server) runAttributionBackfillJob(ctx context.Context) error {
-	n, err := agents.NewAttributionBackfill(s.db, s.newAgentResolver(), 0).Run(ctx)
+	st, err := agents.NewAttributionBackfill(s.db, s.newAgentResolver(), 0).RunStats(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
-			s.logger.Error("agent attribution backfill failed", "attributed_rows", n, "error", err)
+			s.logger.Error("agent attribution backfill failed", "attributed_rows", st.DailyRows, "error", err)
 		}
 		return err
 	}
-	if n > 0 {
-		s.logger.Info("agent hits attributed to pages", "daily_rows", n)
+	if st.Ran {
+		s.logger.Info("agent attribution backfill finished", "hits", st.Hits, "distinct_paths", st.Paths,
+			"skipped_impossible", st.Skipped, "lookups", st.Lookups, "resolved", st.Resolved,
+			"daily_rows", st.DailyRows, "yielded", st.Yielded, "duration", st.Duration)
 	}
 	return nil
 }
