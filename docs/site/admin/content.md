@@ -100,7 +100,7 @@ Editors can choose existing terms but cannot create new ones. Ask an owner to ad
 Owners can change a word, a phrase or a web address across the whole site in one pass. Open **Settings > Tools > Search and replace**. Editors do not see this page.
 
 1. Type the text to **Find** and what to **Replace with**. Leave the second box empty to remove the text.
-2. Choose how to match. **Plain text** finds the text anywhere, even inside a longer word. **Whole word** skips matches that are part of a longer word. **Match upper and lower case** is on by default. There is no regular expression mode.
+2. Choose how to match. **Plain text** finds the text anywhere, even inside a longer word. **Whole word** skips matches that are part of a longer word. Combining accents and vowel marks stay part of their word. **Match upper and lower case** is on by default. There is no regular expression mode.
 3. Tick the places to **Look in**: content text (including page builder text), SEO fields, other fields such as excerpts and custom fields, and menus.
 4. Select **Preview**. The page lists every match with the text around it and changes nothing.
 5. Untick any match you want to keep, then select the **Replace** button.

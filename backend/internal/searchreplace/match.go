@@ -45,7 +45,7 @@ func runeEq(a, b rune, matchCase bool) bool {
 }
 
 func isWordRune(r rune) bool {
-	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
+	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
 }
 
 // findAll returns the non-overlapping matches of o.Find in text, left to
