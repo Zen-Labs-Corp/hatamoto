@@ -2,6 +2,7 @@ package webhook
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"time"
 
@@ -43,12 +44,31 @@ type DeliveryRow struct {
 // added. It only touches the database: delivery is the job's business. A
 // subscription whose backlog has reached MaxPending gets no more.
 func (r *Repo) Enqueue(ctx context.Context, event string, data any, now time.Time) (int, error) {
+	return r.enqueue(ctx, event, func(bool) any { return data }, now)
+}
+
+// EnqueuePlugin queues a plugin event ("plugin.<plugin>.<event>") like Enqueue.
+// full and public are the JSON payload as emitted and without its personal
+// properties; a subscription gets full only when it ticked include_personal.
+func (r *Repo) EnqueuePlugin(ctx context.Context, event string, full, public []byte, now time.Time) (int, error) {
+	if public == nil {
+		public = full
+	}
+	return r.enqueue(ctx, event, func(includePersonal bool) any {
+		if includePersonal {
+			return jsontext.Value(full)
+		}
+		return jsontext.Value(public)
+	}, now)
+}
+
+func (r *Repo) enqueue(ctx context.Context, event string, pick func(includePersonal bool) any, now time.Time) (int, error) {
 	conn, err := r.db.GetConn(ctx)
 	if err != nil {
 		return 0, err
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `SELECT s.id, s.max_retries FROM hatamoto_webhooks s
+	rows, err := conn.Query(ctx, `SELECT s.id, s.max_retries, s.include_personal FROM hatamoto_webhooks s
 		WHERE s.active AND s.events @> $1::jsonb
 		  AND (SELECT count(*) FROM hatamoto_webhook_deliveries d WHERE d.subscription_id = s.id AND d.status = 'pending') < $2`,
 		[]string{event}, MaxPending)
@@ -60,12 +80,13 @@ func (r *Repo) Enqueue(ctx context.Context, event string, data any, now time.Tim
 	for rows.Next() {
 		var sub string
 		var retries int
-		if err := rows.Scan(&sub, &retries); err != nil {
+		var personal bool
+		if err := rows.Scan(&sub, &retries, &personal); err != nil {
 			rows.Close()
 			return 0, err
 		}
 		id := uuid.NewString()
-		body, err := NewEnvelope(id, event, now, data)
+		body, err := NewEnvelope(id, event, now, pick(personal))
 		if err != nil {
 			rows.Close()
 			return 0, err

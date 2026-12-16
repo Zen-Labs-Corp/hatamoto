@@ -35,6 +35,7 @@ type SubscriptionPatch struct {
 	RetryDelaySeconds *int
 	TimeoutSeconds    *int
 	AllowHTTP         *bool
+	IncludePersonal   *bool
 }
 
 // Create validates and stores a subscription and returns it with its new
@@ -98,6 +99,9 @@ func (s *Service) Update(ctx context.Context, id string, p SubscriptionPatch) er
 	}
 	if p.AllowHTTP != nil {
 		cur.AllowHTTP = *p.AllowHTTP
+	}
+	if p.IncludePersonal != nil {
+		cur.IncludePersonal = *p.IncludePersonal
 	}
 	if err := cur.Validate(); err != nil {
 		return err
