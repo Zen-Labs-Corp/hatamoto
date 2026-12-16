@@ -54,3 +54,20 @@
 .hm-bs-style .hm-bs-fld[data-dot="inherited"] { border-block-end-style: dashed; }
 @media (prefers-reduced-motion: reduce) { .hm-bs__inspector button.hm-bs-grp__t::after { transition: none; } }
 @media (forced-colors: active) { .hm-bs-style .hm-bs-fld:focus-within { outline: 2px solid Highlight; } }
+
+/* Box diagram: margin is a dashed hairline on shiro, padding a solid hairline on paper; the side numbers lose their box until hovered or focused. */
+.hm-bs-bm__m { border: 1px dashed var(--border-control); border-radius: var(--radius-md); background: var(--color-shiro); }
+.hm-bs-bm__p { border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface); }
+.hm-bs-bm__t { font-family: var(--font-mono); }
+.hm-bs-bm__n { border-color: transparent; background: transparent; font-family: var(--font-mono); }
+.hm-bs-bm__n:focus-visible { background: var(--color-accent-soft); }
+@media (forced-colors: active) { .hm-bs-bm__n { border-color: ButtonBorder; } }
+
+/* Colour token chips: a round swatch over its name; the pressed one is ringed. */
+.hm-bs-swatches { gap: var(--space-2-5); }
+.hm-bs-style .hm-bs-pill { flex-direction: column; align-items: center; gap: var(--space-1); max-inline-size: var(--space-12); padding: 0; border: 0; background: transparent; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-muted); overflow-wrap: anywhere; white-space: normal; }
+.hm-bs-style .hm-bs-pill .hm-bs-sw { inline-size: var(--space-6); block-size: var(--space-6); border: 1px solid var(--border-control); }
+.hm-bs-style .hm-bs-pill:hover { background: transparent; color: var(--text); }
+.hm-bs-style .hm-bs-pill[aria-pressed="true"] { box-shadow: none; color: var(--text); }
+.hm-bs-style .hm-bs-pill[aria-pressed="true"] .hm-bs-sw { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--color-sumi); }
+@media (forced-colors: active) { .hm-bs-style .hm-bs-pill[aria-pressed="true"] { background: SelectedItem; color: SelectedItemText; } }
