@@ -459,3 +459,18 @@ func TestSettingsNavFollowsAuthz(t *testing.T) {
 		}
 	}
 }
+
+func TestThemeComponentsNavLabel(t *testing.T) {
+	t.Parallel()
+
+	for _, s := range themeRegistry {
+		if s.ID != "blocks" {
+			continue
+		}
+		if s.Label != "Components" || len(s.Tabs) != 1 || s.Tabs[0].Label != "Components" || s.Tabs[0].Final != "/theme/blocks" {
+			t.Errorf("blocks item = %q, tabs %+v", s.Label, s.Tabs)
+		}
+		return
+	}
+	t.Error("no blocks item in the theme registry")
+}

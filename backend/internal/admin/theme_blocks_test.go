@@ -25,7 +25,7 @@ func TestBlocksPageListsBlocksWithUsage(t *testing.T) {
 			t.Fatalf("%s: %d", tok, rec.Code)
 		}
 		body := rec.Body.String()
-		has(t, body, "<h1>Blocks</h1>", "Footer CTA", `href="/admin/entities/`+r.block.ID.String()+`/edit"`, "Used by",
+		has(t, body, "<h1>Components</h1>", "Footer CTA", `href="/admin/entities/`+r.block.ID.String()+`/edit"`, "Used by",
 			`<nav class="hm-subnav" aria-label="Theme">`, `<a class="hm-subnav__link" href="/admin/theme/blocks" aria-current="page">`,
 			// New block is a POST to the draft route, never a link.
 			`<form method="post" action="/admin/entities/drafts">`, `name="type" value="block"`, "New block")

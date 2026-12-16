@@ -196,8 +196,8 @@ var themeRegistry = []settingsSectionDef{
 	{ID: "parts", Label: "Layout parts", Icon: "layout", Desc: "Choose the header, footer and page layouts of your site.", Tabs: []settingsTabDef{
 		{ID: "parts", Label: "Layout parts", Final: "/theme/parts", Cap: authz.ActionThemeManage},
 	}},
-	{ID: "blocks", Label: "Blocks", Icon: "copy", Desc: "Reusable blocks you can place on many pages.", Tabs: []settingsTabDef{
-		{ID: "blocks", Label: "Blocks", Final: "/theme/blocks", Cap: authz.ActionBuilderBlockManage},
+	{ID: "blocks", Label: "Components", Icon: "copy", Desc: "Reusable components you can place on many pages.", Tabs: []settingsTabDef{
+		{ID: "blocks", Label: "Components", Final: "/theme/blocks", Cap: authz.ActionBuilderBlockManage},
 	}},
 	{ID: "templates", Label: "Templates", Icon: "file-text", Desc: "Saved layouts and sections to start a page from.", Tabs: []settingsTabDef{
 		{ID: "templates", Label: "Templates", Final: "/theme/templates"},
