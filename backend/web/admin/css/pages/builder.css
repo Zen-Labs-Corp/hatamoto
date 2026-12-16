@@ -49,7 +49,7 @@
 .hm-bs__ltablist { display: flex; gap: var(--space-0-5); }
 .hm-bs__ltab { appearance: none; border: 0; background: none; cursor: pointer; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font: inherit; font-weight: var(--weight-medium); color: var(--text-muted); }
 .hm-bs__ltab:hover { color: var(--text); }
-.hm-bs__ltab[aria-selected="true"] { background-color: var(--color-paper); color: var(--color-sumi); box-shadow: 0 0 0 1px var(--segment-ring); } /* the selected look of the shared segmented control: a paper pill with a hairline ring */
+.hm-bs__ltab[aria-selected="true"] { background-color: var(--color-kasumi); color: var(--color-sumi); box-shadow: inset 0 0 0 1px var(--color-sumi); } /* the standalone toggle look (ADMIN_UI_RULES, Selected state): a kasumi fill with a 1px ink ring */
 .hm-bs__ltab:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .hm-bs__search { position: relative; display: flex; align-items: center; flex: 1 1 100%; }
 .hm-bs__search [data-hm-bs-searchico] { position: absolute; inset-inline-start: var(--space-2); display: inline-flex; color: var(--text-muted); pointer-events: none; }
@@ -98,12 +98,13 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 @media (min-width: 960px) {
   .hm-bs { position: relative; }
   .hm-bs__seo { position: absolute; inset-block: 0; inline-size: min(max(var(--hm-bs-insp), 22.5rem), 100%); } /* covers the inspector pane, never narrower than 22.5rem (it is 0px when the inspector is hidden) */
-  .hm-bs { --hm-bs-nav: 17rem; --hm-bs-insp: 24rem; --hm-bs-nav-split: 8px; --hm-bs-insp-split: 8px; grid-template-columns: var(--hm-bs-nav) var(--hm-bs-nav-split) minmax(0, 1fr) var(--hm-bs-insp-split) var(--hm-bs-insp); grid-template-rows: minmax(0, 1fr); height: calc(100vh - var(--editor-bar-h)); }
-  .hm-bs__nav { grid-column: 1; }
-  .hm-bs__split--nav { grid-column: 2; }
-  .hm-bs__canvas { grid-column: 3; }
-  .hm-bs__split--insp { grid-column: 4; }
-  .hm-bs__inspector { grid-column: 5; }
+  .hm-bs { --hm-bs-rail: var(--space-12); --hm-bs-nav: 16.5rem; --hm-bs-insp: 20rem; --hm-bs-nav-split: 8px; --hm-bs-insp-split: 8px; grid-template-columns: var(--hm-bs-rail) var(--hm-bs-nav) var(--hm-bs-nav-split) minmax(0, 1fr) var(--hm-bs-insp-split) var(--hm-bs-insp); grid-template-rows: minmax(0, 1fr); height: calc(100vh - var(--editor-bar-h)); }
+  .hm-bs__rail { grid-column: 1; }
+  .hm-bs__nav { grid-column: 2; }
+  .hm-bs__split--nav { grid-column: 3; }
+  .hm-bs__canvas { grid-column: 4; }
+  .hm-bs__split--insp { grid-column: 5; }
+  .hm-bs__inspector { grid-column: 6; }
   .hm-bs__split { display: block; position: relative; cursor: col-resize; touch-action: none; background: var(--surface); border-inline: 1px solid var(--border); }
   .hm-bs__split[hidden] { display: none; }
   .hm-bs__split::after { content: ""; position: absolute; inset-block: 0; }
@@ -114,12 +115,12 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   .hm-bs__nav, .hm-bs__canvas, .hm-bs__inspector { order: 0; overflow: auto; min-height: 0; border-block-start: 0; }
   .hm-bs__nav { overflow: hidden; } /* the panels scroll; the tabs and the footer stay */
 }
-.hm-bs__devices { display: inline-flex; align-items: center; flex: none; gap: var(--space-2); }
+.hm-bs__devices { display: inline-flex; align-items: center; flex: none; gap: var(--space-2); } /* removed with the markup in the dock move */
 .hm-bs__lead, .hm-bs__end { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 .hm-bs__end { margin-inline-start: auto; flex: none; gap: var(--space-1); }
-/* The device switch sits in the middle of the bar: the title group and the tools take equal columns either side of it, the tools never narrower than their content (an equal column overflowed at laptop widths). */
+/* The bar has two columns: the title group, then the tools never narrower than their content. The device switch and zoom live in the canvas dock. */
 @media not all and (max-width: 40rem) { /* the exact complement of the phone rules below: at 640px only the phone layout applies */
-  .hm-editor-bar:has([data-hm-bs-title]) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); column-gap: var(--space-2); }
+  .hm-editor-bar:has([data-hm-bs-title]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, auto); column-gap: var(--space-2); }
   .hm-editor-bar:has([data-hm-bs-title]) .hm-bs__end { justify-self: end; }
   @media (max-width: 75rem) { .hm-bs__dlong { display: none; } .hm-bs__dshort { display: inline; } .hm-bs__tools [data-hm-bs-preview] > span { display: none; } } /* laptops: Desktop / Tablet / Phone without the pixel limits and Preview as an icon (it keeps its aria-label), so the three groups fit */
 }
@@ -128,8 +129,6 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 @media (forced-colors: active) { /* a background is replaced by Canvas there: keep the Update dot visible (the hint's resize glyph is below its base rule) */
   .hm-editor-bar:has([data-hm-bs-title]) [data-hm-bs-save][data-hm-bs-dirty]::after { forced-color-adjust: none; background: ButtonText; }
 }
-.hm-bs__devices[hidden] { display: none; }
-.hm-bs__devices .hm-segmented { flex-wrap: nowrap; align-self: center; } /* the shared control wraps when the bar is full: the device switch must stay one row */
 .hm-editor-bar:has([data-hm-bs-title]) .hm-editor-bar__state { white-space: nowrap; flex: 0 1 auto; min-width: 4rem; overflow: hidden; } /* the status gives way after the title: an ellipsis, the full line in its title */
 .hm-editor-bar:has([data-hm-bs-title]) .hm-editor-bar__state .hm-savestate__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A full bar (Editing Tablet beside the long switch) squeezed More to nothing under the chip: only the title gives way. */
@@ -156,8 +155,7 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   .hm-bs__dlong { display: none; }
   .hm-bs__dshort { display: inline; }
   .hm-editor-bar:has([data-hm-bs-title]) .hm-editor-bar__title { flex: 1 1 0; min-width: 3rem; }
-  .hm-editor-bar:has([data-hm-bs-title]) .hm-bs__tools { order: 1; }
-  .hm-editor-bar:has([data-hm-bs-title]) .hm-bs__devices { order: 1; margin-inline-start: auto; }
+  .hm-editor-bar:has([data-hm-bs-title]) .hm-bs__tools { display: none; } /* Undo and Redo are proxies in the ⋯ menu here, so the bar is one row */
   /* the long line stays for a screen reader; sighted people get the few words ("Draft · Saved"), not a bare dot */
   .hm-editor-bar:has([data-hm-bs-title]) .hm-savestate__text { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hm-editor-bar:has([data-hm-bs-title]) .hm-savestate::after { content: attr(data-short) / ""; white-space: nowrap; }
@@ -381,7 +379,7 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs__dock { display: none; }
 @media (max-width: 59.99rem) {
   .hm-bs { --hm-bs-dock-h: calc(var(--space-12) + env(safe-area-inset-bottom, 0px)); }
-  .hm-bs__panes { display: none; }
+  .hm-bs__panes, .hm-bs__ptoggle { display: none; }
   .hm-bs:has(.hm-bs__dock:not([hidden]))::after { content: ""; display: block; block-size: var(--hm-bs-dock-h); } /* room so the dock never covers the page */
   .hm-bs__dock:not([hidden]) { display: flex; position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--z-header); block-size: var(--hm-bs-dock-h); align-items: flex-start; background: var(--surface); border-block-start: 1px solid var(--border); }
   .hm-bs__dock-btn { flex: 1; block-size: var(--space-12); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--text); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }

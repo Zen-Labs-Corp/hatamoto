@@ -41,31 +41,21 @@ func TestBuilderStartPanelStaysUnderPhoneSheets(t *testing.T) {
 	}
 }
 
-// The shared segmented control wraps when its bar is full, which stacked Desktop, Tablet and Phone in a column over the
-// canvas (1440px) and squeezed the page title and the status chip to one character per line (390px). The device switch
-// stays one row and the status chip one line. On a phone the bar wraps: Undo and the device switch take a second row at
-// their shared sizes (the consistency contract forbids shrinking the segmented control or the chip), and the chip is its
-// dot with its words kept for screen readers.
+// The status chip stays one line, and on a phone the chip is its dot with its words kept for screen readers. The device
+// switch lives in the canvas dock, so on a phone the tools group is hidden (Undo and Redo are menu proxies) and the bar
+// is one row.
 func TestBuilderTopBarStaysOneRow(t *testing.T) {
 	t.Parallel()
 
 	css := builderCSS(t)
-	if body := ruleBody(t, css, ".hm-bs__devices .hm-segmented"); !strings.Contains(body, "flex-wrap: nowrap") {
-		t.Errorf("the device switch must not wrap: %s", strings.TrimSpace(body))
-	}
-	if body := ruleBody(t, css, ".hm-bs__devices"); !strings.Contains(body, "flex: none") {
-		t.Errorf("the device group must not shrink: %s", strings.TrimSpace(body))
-	}
 	if body := ruleBody(t, css, ".hm-editor-bar:has([data-hm-bs-title]) .hm-editor-bar__state"); !strings.Contains(body, "white-space: nowrap") {
 		t.Errorf("the status chip must stay on one line: %s", strings.TrimSpace(body))
 	}
 	if body := ruleBody(t, css, ".hm-editor-bar:has([data-hm-bs-title]) .hm-savestate__text"); !strings.Contains(body, "clip-path") {
 		t.Errorf("on a phone the chip text is visually hidden, not removed: %s", strings.TrimSpace(body))
 	}
-	for _, row := range []string{".hm-bs__tools", ".hm-bs__devices"} {
-		if body := ruleBody(t, css, ".hm-editor-bar:has([data-hm-bs-title]) "+row); !strings.Contains(body, "order: 1") {
-			t.Errorf("on a phone Undo and the device switch take their own row (%s): %s", row, strings.TrimSpace(body))
-		}
+	if body := ruleBody(t, css, ".hm-editor-bar:has([data-hm-bs-title]) .hm-bs__tools"); !strings.Contains(body, "display: none") {
+		t.Errorf("on a phone Undo and Redo are menu proxies, so the tools group is hidden and the bar is one row: %s", strings.TrimSpace(body))
 	}
 	for _, shared := range []string{".hm-segmented__btn", ".hm-savestate {"} {
 		if strings.Contains(css, shared) {
