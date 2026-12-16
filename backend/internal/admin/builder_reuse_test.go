@@ -377,3 +377,97 @@ func TestMakeBlockWithPropsRefused(t *testing.T) {
 		}
 	}
 }
+
+const propBlockDoc = `{"v":2,"props":[
+{"key":"title","type":"text","label":"Title"},
+{"key":"featured","type":"toggle","label":"Featured"}],
+"nodes":[{"id":"c1","t":"container","c":[
+{"id":"h1","t":"heading","p":{"text":"Basic","level":2},"b":{"text":"prop.title"}},
+{"id":"bg","t":"text","p":{"text":"NEW"},"b":{"hidden":"prop.featured"}}]}]}`
+
+func TestBlockDetachAppliesProps(t *testing.T) {
+	t.Parallel()
+
+	r := newReuseRig(t)
+	pb := r.ents.addEntity(86, r.blockSc, "Plan", "plan-b", entity.StatusDraft, `{"page_doc":`+propBlockDoc+`}`, t0)
+	path := "/admin/builder/blocks/" + pb.ID.String() + "/detach"
+	type reply struct {
+		Nodes []*builder.Node `json:"nodes"`
+	}
+	detach := func(body string) (int, reply) {
+		rec := r.postJSON(path, "owner-token", body, nil)
+		var out reply
+		_ = jsonx.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	var noBinds func(ns []*builder.Node)
+	noBinds = func(ns []*builder.Node) {
+		t.Helper()
+		for _, n := range ns {
+			if len(n.B) != 0 {
+				t.Errorf("node %s keeps bindings %v", n.ID, n.B)
+			}
+			noBinds(n.C)
+		}
+	}
+
+	code, a := detach(`{"props":{"title":"Team","featured":false}}`)
+	if code != 200 || len(a.Nodes) != 1 || len(a.Nodes[0].C) != 2 {
+		t.Fatalf("detach: %d %+v", code, a)
+	}
+	h, bg := a.Nodes[0].C[0], a.Nodes[0].C[1]
+	if h.P["text"] != "Team" || bg.P["hidden"] != true || a.Nodes[0].ID == "c1" || h.ID == "h1" {
+		t.Errorf("overrides or ids: %+v %+v", h, bg)
+	}
+	noBinds(a.Nodes)
+	if _, again := detach(`{"props":{"title":"Team"}}`); again.Nodes[0].ID == a.Nodes[0].ID {
+		t.Error("ids repeat between calls")
+	}
+
+	code, lit := detach(`{}`)
+	if code != 200 || lit.Nodes[0].C[0].P["text"] != "Basic" || lit.Nodes[0].C[1].P["hidden"] != nil {
+		t.Errorf("without props the literals stay: %d %+v", code, lit)
+	}
+	noBinds(lit.Nodes)
+
+	if rec := r.postJSON("/admin/builder/blocks/"+r.page.ID.String()+"/detach", "owner-token", `{}`, nil); rec.Code != 404 {
+		t.Errorf("a page is not a block: %d", rec.Code)
+	}
+	if rec := r.postJSON(path, "owner-token", `{"props":3}`, nil); rec.Code != 400 {
+		t.Errorf("bad body: %d", rec.Code)
+	}
+}
+
+func TestBlockNodesAndListCarryProps(t *testing.T) {
+	t.Parallel()
+
+	r := newReuseRig(t)
+	pb := r.ents.addEntity(86, r.blockSc, "Plan", "plan-b", entity.StatusDraft, `{"page_doc":`+propBlockDoc+`}`, t0)
+
+	var one struct {
+		Props []struct {
+			Key     string `json:"key"`
+			Default any    `json:"default"`
+		} `json:"props"`
+	}
+	if code := r.getJSON(t, "owner-token", "/admin/builder/blocks/"+pb.ID.String(), &one); code != 200 ||
+		len(one.Props) != 2 || one.Props[0].Default != "Basic" || one.Props[1].Default != true {
+		t.Fatalf("nodes props: %d %+v", code, one)
+	}
+
+	var list []struct {
+		Name  string            `json:"name"`
+		Props []builder.PropDef `json:"props"`
+	}
+	if code := r.getJSON(t, "owner-token", "/admin/builder/blocks", &list); code != 200 || len(list) != 2 {
+		t.Fatalf("list: %d %+v", code, list)
+	}
+	for _, it := range list {
+		switch {
+		case it.Name == "Plan" && len(it.Props) != 2:
+			t.Errorf("block with props lists %v", it.Props)
+		case it.Name == "Footer CTA" && it.Props != nil:
+			t.Errorf("block without props lists %v", it.Props)
+		}
+	}
+}

@@ -298,6 +298,7 @@ PATCH /admin/{rest...} anon=303 editor=404 owner=404
 POST /admin/accept anon=200 editor=200 owner=200
 POST /admin/analytics/crawlers/robots anon=303 editor=403 owner=503
 POST /admin/analytics/traffic/settings anon=303 editor=403 owner=503
+POST /admin/builder/blocks/{id}/detach anon=303 editor=404 owner=404
 POST /admin/builder/presets anon=303 editor=400 owner=400
 POST /admin/comments/bulk anon=303 editor=503 owner=503
 POST /admin/comments/{id}/approve anon=303 editor=503 owner=503
