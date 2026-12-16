@@ -11,8 +11,10 @@ import (
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -41,6 +43,7 @@ func Wire(s Services) Deps {
 		Pages:          pagesAdapter{e: s.Entities},
 		Menus:          s.Menus,
 		Forms:          formsOrNil(s.Forms),
+		ThemeSettings:  themeSettingsAdapter{m: s.Manager},
 		Site:           siteAdapter{site: s.Site, entities: s.Entities, address: s.Address},
 		Comments:       commentsAdapter{c: s.Comments},
 		SchemaComments: s.SchemaComments,
@@ -70,6 +73,35 @@ func Available(ctx context.Context, d Deps) ([]packages.Entry, error) {
 		}
 	}
 	return out, nil
+}
+
+type themeSettingsAdapter struct{ m *packages.Manager }
+
+func (a themeSettingsAdapter) StoredThemeSettings(ctx context.Context, theme string) (map[string]any, error) {
+	raw, err := a.m.Store().ThemeSettings(ctx, theme)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{}
+	if err := jsonx.Unmarshal(raw, &out, jsonx.StoredLoose); err != nil {
+		return nil, err
+	}
+	if out == nil {
+		out = map[string]any{}
+	}
+	return out, nil
+}
+
+func (a themeSettingsAdapter) SaveThemeSettings(ctx context.Context, theme string, values map[string]any) ([]pluginhost.FieldError, error) {
+	schema, err := a.m.ThemeSettingsSchema(ctx, theme)
+	if err != nil {
+		return nil, err
+	}
+	if len(schema) == 0 {
+		// An installed (kept) older theme may declare no settings: a note, not an error.
+		return []pluginhost.FieldError{{Path: "/", Message: "the installed theme declares no settings"}}, nil
+	}
+	return a.m.SaveThemeSettings(ctx, theme, values)
 }
 
 type packagesAdapter struct{ m *packages.Manager }

@@ -11,6 +11,7 @@ import (
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/pluginhost"
 )
 
 // The interfaces below are the slices of the core services Plan and Apply
@@ -104,6 +105,16 @@ type AppliedLog interface {
 	Record(ctx context.Context, a Applied) error
 }
 
+// ThemeSettings reads and writes a theme's stored settings (Settings > Theme).
+type ThemeSettings interface {
+	// StoredThemeSettings is the theme's stored settings object without the
+	// schema's defaults (empty, never nil, when none is stored).
+	StoredThemeSettings(ctx context.Context, theme string) (map[string]any, error)
+	// SaveThemeSettings validates values against the installed theme's
+	// settings_schema and stores them; problems come back as field errors.
+	SaveThemeSettings(ctx context.Context, theme string, values map[string]any) ([]pluginhost.FieldError, error)
+}
+
 // Deps are the services Plan and Apply work on.
 type Deps struct {
 	Packages Packages
@@ -111,7 +122,10 @@ type Deps struct {
 	Pages    Pages
 	Menus    Menus
 	// Forms is nil when the site cannot create forms (a kit with forms is refused).
-	Forms          Forms
+	Forms Forms
+	// ThemeSettings is nil when the site cannot store theme settings (a kit
+	// with theme_settings is refused).
+	ThemeSettings  ThemeSettings
 	Site           Site
 	Comments       Comments
 	SchemaComments SchemaComments
