@@ -33,8 +33,9 @@ func ValidID(id string) bool { return idRe().MatchString(id) }
 
 // Doc is page_doc v2.
 type Doc struct {
-	V     int     `json:"v"`
-	Nodes []*Node `json:"nodes"`
+	V     int       `json:"v"`
+	Props []PropDef `json:"props,omitempty"` // component props a block declares (see props.go)
+	Nodes []*Node   `json:"nodes"`
 }
 
 // Node is one element of the tree.
@@ -117,7 +118,11 @@ func (d *Doc) Validate() error {
 	if d.V != 2 {
 		return invalid("v must be 2")
 	}
+	if err := validatePropDefs(d.Props); err != nil {
+		return invalid("props: %v", err)
+	}
 	r := reg.Load() // one snapshot for the whole call: a swap cannot split it
+	defs := propTypes(d.Props)
 	seen := map[string]bool{}
 	count := 0
 	var walk func(ns []*Node, parent *Node, depth int, inLoop bool) error
@@ -189,7 +194,7 @@ func (d *Doc) Validate() error {
 					return err
 				}
 			}
-			if err := validateBinds(r, x, inLoop); err != nil {
+			if err := validateBinds(r, x, inLoop, defs); err != nil {
 				return invalid("%s: %v", x.ID, err)
 			}
 			if err := walk(x.C, x, depth+1, inLoop || x.T == "loop"); err != nil {

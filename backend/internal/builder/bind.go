@@ -175,10 +175,17 @@ func bindProps(ws widgetSchema) (map[string]string, error) {
 	return out, nil
 }
 
+// PropBindPrefix starts a binding to a component prop of the doc ("prop.<key>").
+// It is not part of the vocabulary: validateBinds checks it against the doc's
+// own definitions, and the editor lists the props from those definitions.
+const PropBindPrefix = "prop."
+
 // validateBinds checks the b map of one node: every key is a bindable prop of
 // the kind, every source is in the vocabulary and fits the prop, and loop.item
-// sources only occur inside a loop.
-func validateBinds(r *registry, x *Node, inLoop bool) error {
+// sources only occur inside a loop. defs maps the doc's prop keys to their
+// types (nil when it declares none): a doc without definitions keeps "prop."
+// bindings inert, so nodes copied out of a component stay pasteable.
+func validateBinds(r *registry, x *Node, inLoop bool, defs map[string]string) error {
 	if len(x.B) == 0 {
 		return nil
 	}
@@ -190,6 +197,12 @@ func validateBinds(r *registry, x *Node, inLoop bool) error {
 	for _, key := range keys {
 		src := x.B[key]
 		k := r.kinds[x.T]
+		if pk, ok := strings.CutPrefix(src, PropBindPrefix); ok {
+			if err := validatePropBind(k, x.T, key, src, pk, defs); err != nil {
+				return err
+			}
+			continue
+		}
 		propClass, ok := k.bind[key]
 		if !ok {
 			return fmt.Errorf("prop %q of %s cannot be bound", key, x.T)
@@ -204,6 +217,34 @@ func validateBinds(r *registry, x *Node, inLoop bool) error {
 		if strings.HasPrefix(src, "loop.item.") && !inLoop {
 			return fmt.Errorf("%s is only valid inside a loop", src)
 		}
+	}
+	return nil
+}
+
+// validatePropBind checks one b[key] = "prop.<pk>" binding on a node of kind k.
+func validatePropBind(k kindSpec, kind, key, src, pk string, defs map[string]string) error {
+	if !ValidPropKey(pk) {
+		return fmt.Errorf("binding %q: bad prop key", src)
+	}
+	typ, declared := defs[pk]
+	if defs != nil && !declared {
+		return fmt.Errorf("%s is not a prop of this component", src)
+	}
+	if key == "hidden" {
+		if !k.hide {
+			return fmt.Errorf("prop %q of %s cannot be bound", key, kind)
+		}
+		if declared && typ != PropToggle {
+			return fmt.Errorf("%s (%s) cannot bind hidden: use a toggle prop", src, typ)
+		}
+		return nil
+	}
+	propClass, ok := k.bind[key]
+	if !ok {
+		return fmt.Errorf("prop %q of %s cannot be bound", key, kind)
+	}
+	if declared && (typ == PropToggle || !bindOK(propClass, defClass(typ), false)) {
+		return fmt.Errorf("%s (%s) cannot bind to %s prop %q", src, typ, propClass, key)
 	}
 	return nil
 }

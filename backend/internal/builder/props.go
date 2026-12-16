@@ -64,3 +64,28 @@ func validatePropDefs(defs []PropDef) error {
 	}
 	return nil
 }
+
+// defClass maps a definition type to the bind class its values fit.
+func defClass(t string) string {
+	switch t {
+	case PropLink:
+		return BindURL
+	case PropImage:
+		return BindImage
+	case PropToggle:
+		return PropToggle
+	}
+	return BindText
+}
+
+// propTypes indexes defs by key, or returns nil when there are none.
+func propTypes(defs []PropDef) map[string]string {
+	if len(defs) == 0 {
+		return nil
+	}
+	m := make(map[string]string, len(defs))
+	for _, d := range defs {
+		m[d.Key] = d.Type
+	}
+	return m
+}

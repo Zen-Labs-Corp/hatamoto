@@ -101,7 +101,7 @@ func FromSections(in []Section) *Doc {
 // ToSections converts a doc back to v1 sections: ok is false once the doc holds anything
 // v1 cannot express. sort_order is the position.
 func ToSections(d *Doc) ([]Section, bool) {
-	if d == nil {
+	if d == nil || len(d.Props) > 0 { // v1 cannot express component props
 		return nil, false
 	}
 	out := make([]Section, 0, len(d.Nodes))
