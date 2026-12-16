@@ -60,6 +60,11 @@ WHERE path > $1
 ORDER BY path
 LIMIT $2`
 
+// unattributedHitsSQL counts the raw hits still to attribute, on the predicate
+// of idx_agent_hits_unattributed. $1 raw hit retention.
+const unattributedHitsSQL = `SELECT count(*) FROM hatamoto_agent_hits
+WHERE entity_id IS NULL AND COALESCE(status, 0) < 400 AND occurred_at > now() - $1::interval`
+
 const recordMissesSQL = `
 INSERT INTO hatamoto_agent_attribution_misses (path, checked_at)
 SELECT unnest($1::text[]), now()
@@ -154,26 +159,35 @@ func NewAttributionBackfill(db *database.DB, resolve ResolveFunc, retention time
 		busy: poolExhausted(db), pause: attributionBusyPause, wait: attributionBusyWait, budget: attributionYieldBudget}
 }
 
-// Run attributes every unattributed page path it can resolve and returns the
-// number of daily rows updated. It ends by seeding the search first crawl
-// table from the verified hits that carry a page. When another run holds the
-// job (a replica, or the start-up run beside the scheduled one) it returns
-// at once with nothing done.
+// Run is RunStats reduced to the number of daily rows updated.
 func (b *AttributionBackfill) Run(ctx context.Context) (int64, error) {
+	st, err := b.RunStats(ctx)
+	return st.DailyRows, err
+}
+
+// RunStats attributes every unattributed page path it can resolve and reports
+// what the run did. It ends by seeding the search first crawl table from the
+// verified hits that carry a page. When another run holds the job (a replica,
+// or the start-up run beside the scheduled one) it returns at once with
+// Ran false.
+func (b *AttributionBackfill) RunStats(ctx context.Context) (st AttributionStats, err error) {
 	// A session lock must stay on one server session, so it is taken on a
 	// direct connection, never on the (possibly pooled) main pool.
 	conn, release, err := b.db.Direct().Session(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("get connection: %w", err)
+		return st, fmt.Errorf("get connection: %w", err)
 	}
 	defer release()
 	var got bool
 	if err := conn.QueryRow(ctx, attributionLockSQL).Scan(&got); err != nil {
-		return 0, fmt.Errorf("job lock: %w", err)
+		return st, fmt.Errorf("job lock: %w", err)
 	}
 	if !got {
-		return 0, nil
+		return st, nil
 	}
+	st.Ran = true
+	start := time.Now()
+	defer func() { st.Duration = time.Since(start) }()
 	defer func() {
 		uctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -184,29 +198,30 @@ func (b *AttributionBackfill) Run(ctx context.Context) (int64, error) {
 	}()
 
 	if _, err := b.db.Pool().Exec(ctx, pruneMissesSQL, seconds(attributionMissKeep)); err != nil {
-		return 0, fmt.Errorf("prune misses: %w", err)
+		return st, fmt.Errorf("prune misses: %w", err)
 	}
-	var total int64
-	var st AttributionStats
+	if err := b.db.Pool().QueryRow(ctx, unattributedHitsSQL, seconds(b.retention)).Scan(&st.Hits); err != nil {
+		return st, fmt.Errorf("count hits: %w", err)
+	}
 	memo := map[string]*uuid.UUID{}
 	last := ""
 	for {
 		paths, err := b.nextPaths(ctx, last)
 		if err != nil {
-			return total, err
+			return st, err
 		}
 		if len(paths) == 0 {
 			// Attributed hits may now qualify as a first crawl.
 			if _, err := SeedSearchFirstCrawl(ctx, b.db); err != nil {
-				return total, err
+				return st, err
 			}
-			return total, nil
+			return st, nil
 		}
 		last = paths[len(paths)-1]
 		n, err := b.attributeBatch(ctx, paths, memo, &st)
-		total += n
+		st.DailyRows += n
 		if err != nil {
-			return total, err
+			return st, err
 		}
 	}
 }
