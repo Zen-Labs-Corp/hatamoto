@@ -1,0 +1,35 @@
+{
+  "owner": {"email": "owner@example.test", "name": "Alex Sample", "password": "not-a-real-password",
+            "job_title": "Editor", "short_bio": "Writes the sample posts."},
+  "site": {"name": "Sample Journal", "tagline": "Invented notes for a demo", "colour": "#1f5f8b",
+           "header_button": {"text": "Subscribe", "url": "/subscribe"}},
+  "media": [
+    {"name": "cover.png", "w": 64, "h": 40, "colours": ["#336699", "#99ccff", "#003366"], "style": "arcs"},
+    {"name": "photo.png", "file": "media/photo.png"}
+  ],
+  "schemas": [{"slug": "doc", "name": "Doc", "like": "page"}],
+  "categories": [{"slug": "notes", "name": "Notes"}, {"slug": "guides", "name": "Guides"}],
+  "people": [{"name": "Sam Writer", "slug": "sam-writer", "job_title": "Writer", "on_team": true}],
+  "pages": [
+    {"home": true, "name": "Home", "sections": [
+      {"id": "hero", "type": "hero", "content": {"title": "Welcome", "image": "{{media:cover.png}}"}}
+    ]},
+    {"slug": "about", "name": "About", "description": "About the sample site.", "content": "<p>About us.</p>"}
+  ],
+  "posts": [
+    {"name": "First harvest notes", "days_ago": 3, "category": "Notes", "category_slug": "notes",
+     "excerpt": "What grew first.", "featured_image": "{{media:cover.png}}", "content": "<p>Body one.</p>",
+     "byline": "sam-writer", "comments": [{"author": "Reader", "body": "<p>Nice.</p>"}]},
+    {"name": "Second garden guide", "days_ago": 10, "category": "Guides", "category_slug": "guides",
+     "excerpt": "How to start.", "content": "<p><img src=\"{{media:photo.png}}\"></p>"},
+    {"name": "Third winter plan", "days_ago": 20, "category_slug": "notes", "content": "<p>Body three.</p>"}
+  ],
+  "menus": {
+    "header": [
+      {"label": "About", "page": "about"},
+      {"label": "Journal", "archive": "post", "children": [{"label": "Elsewhere", "url": "https://example.test/"}]}
+    ]
+  },
+  "theme_settings": {"fixture-ok": {"accent": "blue"}},
+  "screenshot": "/"
+}
