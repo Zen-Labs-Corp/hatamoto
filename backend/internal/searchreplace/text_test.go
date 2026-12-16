@@ -17,6 +17,10 @@ func TestTransformModes(t *testing.T) {
 	}{
 		{"plain matches inside words", "cat concat Cat", Options{Find: "cat", Replace: "dog"}, "dog condog dog", 3},
 		{"whole word", "cat concat cat_x cat.", Options{Find: "cat", Replace: "dog", WholeWord: true}, "dog concat cat_x dog.", 2},
+		{"whole word before combining mark", "cafe cafe\u0301", Options{Find: "cafe", Replace: "shop", WholeWord: true}, "shop cafe\u0301", 1},
+		{"whole word after combining mark", "clair e\u0301clair", Options{Find: "clair", Replace: "light", WholeWord: true}, "light e\u0301clair", 1},
+		{"whole word with spacing mark", "क कि", Options{Find: "क", Replace: "x", WholeWord: true}, "x कि", 1},
+		{"whole word ending in combining mark", "cafe\u0301 cafe\u0301ine", Options{Find: "cafe\u0301", Replace: "shop", WholeWord: true}, "shop cafe\u0301ine", 1},
 		{"match case", "cat Cat", Options{Find: "cat", Replace: "x", MatchCase: true}, "x Cat", 1},
 		{"unicode fold", "Ärger äRGER", Options{Find: "ärger", Replace: "x"}, "x x", 2},
 		{"empty find", "abc", Options{Find: ""}, "abc", 0},
