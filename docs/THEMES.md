@@ -424,13 +424,17 @@ carries the page number too). Pair it with `query`:
 `query (dict "schema" "blog" "page" (pageNum .))`. A request whose only query
 is `?page=N` (N 2..1000) is cached per page when a paged `query` or
 `.PostsByAuthor` reads it; any other query string is never served from or
-stored in the page cache.
+stored in the page cache. Tracking parameters (`utm_*`, `gclid`, `fbclid`,
+`mc_cid`, `mc_eid`, `msclkid`, `dclid`, `_ga`, `_gl`, in any case) are removed
+first, so `?utm_source=x` shares the page's cache entry and
+`?utm_source=x&page=2` that of `?page=2`.
 
 **`queryParam . "name"`** is the first value of the request's query parameter
 `name` as a string, cut to 200 bytes, `""` when absent. It works on every view
 and, with the section's `.`, inside sections. It is only read: a request with a
 query string is never served from or stored in the page cache, so a theme can
-branch on it (for example `?days=7`) without a cache key. Never put the value
+branch on it (for example `?days=7`) without a cache key. Tracking parameters
+return `""`: the browser reads attribution, not the server. Never put the value
 in markup unescaped (html/template escapes it).
 
 **`query dict`** lists published entities on any view (an archive is not

@@ -193,7 +193,7 @@ All of these are fail-open: an error or timeout gives no items and the page stil
 
 `pageNum .` is the request's `?page=` as an `int`: 1 by default, clamped to 1 to 1000, on every view. Inside a section pass its own `.`, which carries the page number too.
 
-`queryParam . "name"` is the first value of the query parameter `name` as a string, cut to 200 bytes, or `""`. A request with a query string is never cached, so a theme can branch on it (for example `?days=7`) without a cache key.
+`queryParam . "name"` is the first value of the query parameter `name` as a string, cut to 200 bytes, or `""`. A request with a query string is never cached, so a theme can branch on it (for example `?days=7`) without a cache key, except for tracking parameters (`utm_*`, `gclid`, `fbclid` and similar), which are removed first so the page keeps its cache entry. `queryParam` returns `""` for them; attribution is read in the browser.
 
 ### t
 
