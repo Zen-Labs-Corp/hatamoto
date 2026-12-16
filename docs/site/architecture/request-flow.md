@@ -46,7 +46,7 @@ Every request enters the same `http.Server` and the same `ServeMux`. The mux is 
         agent capture + AI referral recording (in-process, off the hot path)
               |
               v
-        page cache lookup  key = engine hash + path   (no query string, or exactly ?page=N)
+        page cache lookup  key = engine hash + path   (after removing tracking params: no query, or exactly ?page=N)
           hit -----------------------------------------------> write HTML
           miss
               |
@@ -98,7 +98,7 @@ The page cache then gets a chance to answer. A cached page is used only when all
 
 - the cache is on (`HATAMOTO_PAGE_CACHE_TTL` and the admin cache setting),
 - the public base URL is pinned (`PUBLIC_BASE_URL` or the value saved by the setup wizard), because canonical URLs otherwise depend on the request host,
-- the URL has no query string, or the query is exactly `page=N` in plain digits with N of 2 or more (a paged listing),
+- the URL has no query string, or the query is exactly `page=N` in plain digits with N of 2 or more (a paged listing), after tracking parameters (`utm_*`, `gclid`, `fbclid`, `mc_cid`, `mc_eid`, `msclkid`, `dclid`, `_ga`, `_gl`, in any case) are removed,
 - no plugin page filter is active for the request, and the request is not a preview.
 
 The key combines a hash of the theme engine with the path, so activating another theme never serves stale markup. Any content, menu or site-settings change drops the whole set of rendered pages (the invalidation is coarse on purpose, because pages embed navigation and sibling data). A redirect added after a page was cached still wins: the redirect lookup is repeated cheaply before a cached body is returned.

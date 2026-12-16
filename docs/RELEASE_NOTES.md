@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: links with tracking params use the page cache
+
+- **What.** A request whose only query parameters are tracking parameters (`utm_*`, `gclid`, `fbclid`, `mc_cid`, `mc_eid`, `msclkid`, `dclid`, `_ga`, `_gl`, in any case) is now cached and validated like the same address without them, so a newsletter or ad link gets a cache hit and a `304`. `?utm_source=x&page=2` shares the entry of `?page=2`; a request with any other parameter (`?q=foo&utm_source=x`) is still not cached. Redirects keep the full query.
+- **Compatibility.** `queryParam` and form prefill read `""` for tracking parameters, so the stored page never contains them. A theme that echoed `queryParam . "utm_source"` on the server, or a form prefilled from a tracking name, no longer shows it. Analytics is unchanged: attribution is read in the browser.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: plugin events
 
 - **What.** A plugin can declare events and publish them, and other plugins can receive them (SDK 0.35). Events wait in a Postgres queue and are delivered at least once, with retries after 1, 5, 15 and 30 minutes and then a dead-letter state. A plugin's page gets an **Events** tab with the links to other plugins (one switch each), delivery counts and a **Retry failed** button. **Settings > Webhooks** can forward a declared event as `plugin.<plugin>.<event>`; fields a plugin marks as personal are sent only to a subscription with **Include personal data** ticked. The new warning permission `events.personal` lets a receiver see those fields, and an update that newly asks for it needs confirmation.

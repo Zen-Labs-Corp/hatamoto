@@ -397,7 +397,7 @@ A builder `loop` with `paging: "pages"` owns `?page=N` of the page it is on (any
 Page 1 has no parameter. The head is self-canonical (`?page=N` for N of 2 or more) with `rel=prev` and `rel=next`,
 and there is no extra `noindex`, like archive listings. `?page=N` past the last page is a quiet 404. A request whose
 query is exactly `page=N` (canonical decimal, 2 to 1000) is cached under its own key only when the page really has a
-paged loop and is in range; every other query string, and every page without a paged loop, stays uncached. Any
+paged loop and is in range; tracking parameters (`utm_*`, `gclid` and similar) are removed before this test; every other query string, and every page without a paged loop, stays uncached. Any
 entity write purges these entries with the rest of the page cache.
 
 ## Site checklist
