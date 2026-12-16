@@ -106,6 +106,8 @@ owner edits or deletes like any other.
 | `forms[].name` | string | display name | required |
 | `forms[].fields` | array | the form designer's field JSON; ids are kept as written, so logic references resolve; a field may carry `prefill` | required |
 | `forms[].settings` | object | the designer's settings JSON. `notify_email` is refused: the form notifies the site's admin email. `success_redirect_url` is a path on this site. `retention_days` is one of the values Forms allows | none |
+| `theme_settings` | object `{"<theme>": {"<key>": value}}` | each theme must be in `themes`; needs `kit.theme-settings` in `requires` | none |
+| `theme_settings.<theme>.<key>` | any JSON value but null | a setting the theme declares in its `settings_schema`, of the declared type; secret (`writeOnly`) settings are refused | none |
 | `switches` | object | `comments`, `comment_policy`, `homepage`, `age_confirm` | all off |
 | `switches.comments` | boolean | needs the two comment warnings | `false` |
 | `switches.comment_policy` | array of string | schema slugs from `schemas` | none |
@@ -135,6 +137,8 @@ A form with one text field and a year of retention:
   toward the 32 pages.
 - A kit with forms must list `kit.forms` in `requires`, and also `forms.prefill`
   when one of its form fields uses `prefill`; otherwise the kit is refused.
+- A kit with `theme_settings` must list `kit.theme-settings` in `requires`;
+  otherwise the kit is refused.
 - Page slugs are unique in the whole kit, also between a parent and its
   children.
 - A kit that uses `pages[].parent` is refused by an older Hatamoto with an
@@ -143,6 +147,8 @@ A form with one text field and a year of retention:
 - A kit that uses `forms` is refused by an older Hatamoto with an unknown key
   `forms`, before its `sdk` range is read. Declare an `sdk` range the new core
   serves (for example `^0.32`).
+- A kit that uses `theme_settings` is refused by an older Hatamoto with an
+  unknown key `theme_settings`, before its `sdk` range is read.
 - A `range` is checked against the single version the registry lists for that
   name. A mismatch refuses the kit.
 - `grant: "all"` grants every permission in the plugin's manifest **except**
@@ -157,8 +163,8 @@ A form with one text field and a year of retention:
   only adds; it never changes what is already there.
 - `requires` lists core feature names. Core publishes the list of features it
   has; the names are `comment.identity`, `comment.policy`, `comment.rank`,
-  `comment.signin`, `content.access`, `forms.prefill`, `kit.forms`, `media.access`,
-  `media.private`, `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`,
+  `comment.signin`, `content.access`, `forms.prefill`, `kit.forms`, `kit.theme-settings`,
+  `media.access`, `media.private`, `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`,
   `schema.feed` and `site.age-confirm`. If a required feature is missing, the apply is refused
   and the message names the missing features. A `switches.comment_policy` entry
   for a feature not listed in `requires` is skipped, with a message.
@@ -191,11 +197,12 @@ its location. A kit never overwrites something the owner edited. The order is fi
 5. Menus. They come before the theme: activating a theme seeds its default
    menus only at locations no menu holds, so the kit's menus stay.
 6. Theme.
-7. Pages.
-8. Switches.
-9. Record the kit in `hatamoto_applied_kits`.
-10. Write the audit entry `kit.apply` (an owner-only action).
-11. Invalidate the cache once.
+7. Theme settings.
+8. Pages.
+9. Switches.
+10. Record the kit in `hatamoto_applied_kits`.
+11. Write the audit entry `kit.apply` (an owner-only action).
+12. Invalidate the cache once.
 
 ### Apply in detail
 
@@ -210,6 +217,14 @@ its location. A kit never overwrites something the owner edited. The order is fi
   created by a kit plugin (`entity_schema`), see below.
 - **Forms.** Ensure by key: a form by its slug. An existing form is kept as
   is, never updated. Removing a kit deletes no form.
+- **Theme settings.** Values in `theme_settings` are checked against the
+  theme's `settings_schema` before anything changes (an unknown setting, a value
+  of the wrong type or a secret setting refuses the kit). On apply a value is
+  stored only for a setting the site has no stored value for; a value the owner
+  set (also one saved unchanged from Settings > Theme) is kept. They are stored
+  whether or not the theme's activation is ticked. When an installed older theme
+  does not accept a value, the settings are left off with a note. There is no
+  tick: the review screen lists the settings the kit sets.
 - **Plugins and themes** that are already installed are kept, at the installed
   version. Only a name the registry lists, at a version that satisfies `range`,
   is installed. A plugin a kit asks for is installed with the permissions the
@@ -296,7 +311,7 @@ turns on writes `comments.policy`.
 
 Core knows a fixed list of feature names a kit may put in `requires`:
 `comment.identity`, `comment.policy`, `comment.rank`, `comment.signin`,
-`content.access`, `forms.prefill`, `kit.forms`, `media.access`, `media.private`,
+`content.access`, `forms.prefill`, `kit.forms`, `kit.theme-settings`, `media.access`, `media.private`,
 `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`, `schema.feed` and
 `site.age-confirm`. `kit.Features()` (package `internal/kit`)
 returns the ones this build has. This build has all of them. `content.access` means entries
@@ -309,7 +324,7 @@ level that `/media/` enforces through the same provider (SDK 0.32; see
 private: its files have no public address and are served only through expiring links that a
 plugin holding the `media.private` permission mints (SDK 0.32; see
 [Private media links](PLUGIN_API.md#private-media-links-sdk-032)). `kit.forms` means a kit's
-`forms[]` are created on apply, and `forms.prefill` means a visible form field can start with a
+`forms[]` are created on apply, `kit.theme-settings` means a kit's `theme_settings` are stored on apply, and `forms.prefill` means a visible form field can start with a
 value from a query parameter of the page. `plugin.page-sections` means a plugin's `render.page`
 also runs on any page holding one of its own section types (SDK 0.32). `site.age-confirm` means
 the site can ask visitors to confirm their age before they see it (`switches.age_confirm`).
