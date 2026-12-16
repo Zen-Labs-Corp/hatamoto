@@ -113,6 +113,9 @@ type ConfirmationRequired struct {
 	// NewMediaPrivate: the update newly asks for media.private (links to files
 	// of private media folders); it counts as widened access too.
 	NewMediaPrivate bool
+	// NewEventsPersonal: the update newly asks for events.personal (personal
+	// data in other plugins' events); it counts as widened access too.
+	NewEventsPersonal bool
 	// NewAccessIdentity: the update newly asks for access.identity (the
 	// signed-in visitor's id and verified email through access.visitor); it
 	// counts as widened access too.
@@ -162,7 +165,7 @@ func (e *ConfirmationRequired) Error() string {
 		why = append(why, fmt.Sprintf("it is signed by %s, not %s", orUnsigned(e.NewSigner), orUnsigned(e.OldSigner)))
 	}
 	if e.WidenedAccess {
-		why = append(why, "it can reach further than the installed version (new web addresses, http.fetch.any or JavaScript on your pages, site.scripts, reviewing every save with entities.filter, pseudonymous visitor keys (client.key), writing its own content type (entities.write.own), moderating comments (comments.moderate), signing visitors in as commenters (comments.identity), sending links to files uploaded with forms (forms.files.link), sending links to private media files (media.private), learning who the signed-in visitor is (access.identity), an access provider sharing who the visitor is (shares_identity), redirecting visitors from new pages, sending visitors to other sites, or a tag loading from new hosts)")
+		why = append(why, "it can reach further than the installed version (new web addresses, http.fetch.any or JavaScript on your pages, site.scripts, reviewing every save with entities.filter, pseudonymous visitor keys (client.key), writing its own content type (entities.write.own), moderating comments (comments.moderate), signing visitors in as commenters (comments.identity), sending links to files uploaded with forms (forms.files.link), sending links to private media files (media.private), receiving personal data from other plugins' events (events.personal), learning who the signed-in visitor is (access.identity), an access provider sharing who the visitor is (shares_identity), redirecting visitors from new pages, sending visitors to other sites, or a tag loading from new hosts)")
 	}
 	if len(e.Missing) > 0 {
 		why = append(why, fmt.Sprintf("the active theme would lose %d section type(s) the content uses", len(e.Missing)))
@@ -701,6 +704,7 @@ func (m *Manager) needsConfirmation(ctx context.Context, p *Package, prev Row, s
 		c.NewCommentsIdentity = newlyAsks(prev.Manifest, p, sdk.PermCommentsIdentity)
 		c.NewFormsFilesLink = newlyAsks(prev.Manifest, p, sdk.PermFormsFilesLink)
 		c.NewMediaPrivate = newlyAsks(prev.Manifest, p, sdk.PermMediaPrivate)
+		c.NewEventsPersonal = newlyAsks(prev.Manifest, p, sdk.PermEventsPersonal)
 		c.NewAccessIdentity = newlyAsks(prev.Manifest, p, sdk.PermAccessIdentity)
 		c.NewSharesIdentity = newlySharesIdentity(prev.Manifest, p)
 		c.OldEntitySchema, c.NewEntitySchema, c.EntitySchemaChanged, c.NewEntityFields = entityWriteChange(prev.Manifest, p)
@@ -718,6 +722,7 @@ func (m *Manager) needsConfirmation(ctx context.Context, p *Package, prev Row, s
 		c.WidenedAccess = len(c.NewHosts) > 0 || c.NewFetchAny || c.NewIsland || c.NewScripts || c.NewEntitiesFilter || c.NewClientKey || c.NewEntityWrite || c.NewCommentsModerate || c.NewCommentsIdentity || c.EntitySchemaChanged || len(c.NewEntityFields) > 0 || len(c.NewCSPHosts) > 0 || len(c.NewRequestHeaders) > 0 || len(c.NewRedirectPaths) > 0 || len(c.NewTagHosts) > 0 || c.TagCategoryChanged || c.TagCompareFailed
 		c.WidenedAccess = c.WidenedAccess || c.NewFormsFilesLink
 		c.WidenedAccess = c.WidenedAccess || c.NewMediaPrivate
+		c.WidenedAccess = c.WidenedAccess || c.NewEventsPersonal
 		c.WidenedAccess = c.WidenedAccess || len(c.NewRedirectHosts) > 0
 		c.WidenedAccess = c.WidenedAccess || c.NewAccessIdentity
 		c.WidenedAccess = c.WidenedAccess || c.NewSharesIdentity

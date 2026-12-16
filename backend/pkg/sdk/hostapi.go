@@ -148,6 +148,31 @@ func ValidIdentityAccount(s string) bool {
 	return true
 }
 
+// Host function of the SDK 0.35 contract. A plugin that calls it declares ^0.35.
+const (
+	// events.emit: EventEmitArgs -> EventEmitResult. Any hook, not in runs. The
+	// event must be declared in the manifest's emits; no permission is needed.
+	FnEventsEmit = "events.emit"
+)
+
+// EventEmitArgs publishes one declared event. Payload must match the event's
+// schema and stay within MaxEventPayloadBytes. Key (at most MaxEventKeyBytes)
+// makes the emit idempotent: a second emit with the same key from the same
+// plugin stores nothing. The event is stored only when the hook call that
+// emitted it returns without an error.
+type EventEmitArgs struct {
+	Name    string         `json:"name"`
+	Payload jsontext.Value `json:"payload"`
+	Key     string         `json:"key,omitzero"`
+}
+
+// EventEmitResult reports whether the emit was accepted for this call. Stored is
+// false for a key already emitted earlier in the same call; a key stored by an
+// earlier call is dropped silently after the call and still reports true.
+type EventEmitResult struct {
+	Stored bool `json:"stored"`
+}
+
 // Host functions of the SDK 0.30 contract (Hatamoto v1.4.7 and later). A plugin
 // that calls them declares ^0.30: an older host refuses the data.seal permission.
 const (

@@ -144,3 +144,23 @@ func TestNewSecret(t *testing.T) {
 		t.Fatalf("secrets: %q %q", a, b)
 	}
 }
+
+func TestValidatePluginEvents(t *testing.T) {
+	s := validSub()
+	s.Events = []string{EventEntityCreated, "plugin.emitter.ping"}
+	if err := s.Validate(); err != nil {
+		t.Fatalf("a plugin event was refused: %v", err)
+	}
+	for _, bad := range []string{"plugin.Bad", "plugin.x", "plugin.", "plugin.emitter.ping.extra", "plugin.emitter."} {
+		s := validSub()
+		s.Events = []string{bad}
+		if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "unknown event") {
+			t.Errorf("%q: err = %v, want unknown event", bad, err)
+		}
+	}
+	for _, e := range ValidEvents() {
+		if IsPluginEvent(e) {
+			t.Errorf("core event %q reads as a plugin event", e)
+		}
+	}
+}

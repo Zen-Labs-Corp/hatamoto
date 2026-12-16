@@ -16,6 +16,7 @@ import (
 	linkingv2 "hatamoto.dev/core/internal/linking/v2"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/permtext"
+	"hatamoto.dev/core/internal/pluginevents"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/searchperf"
 	"hatamoto.dev/core/internal/sectiontemplate"
@@ -225,6 +226,20 @@ type PluginInfo struct {
 	// Standing says a run declares a standing approval rule (the Automatic
 	// updates tab shows for the owner when set).
 	Standing bool
+	// Emits and Subscribes are the event names the plugin declares and listens
+	// to (the Events tab shows when either is set).
+	Emits, Subscribes []string
+}
+
+// PluginEventStore is the plugin event queue as the Events tab uses it.
+type PluginEventStore interface {
+	// LinksOff returns the switched-off links with plugin on either side,
+	// keyed by {emitter, subscriber}.
+	LinksOff(ctx context.Context, plugin string) (map[[2]string]bool, error)
+	SetLink(ctx context.Context, emitter, subscriber string, on bool) error
+	Counts(ctx context.Context, subscriber string) (pluginevents.Counts, error)
+	// RetryDead requeues the subscriber's failed deliveries and returns how many.
+	RetryDead(ctx context.Context, subscriber string) (int, error)
 }
 
 // PluginAdmin is the plugin runtime as the plugins page uses it.
@@ -282,6 +297,8 @@ type GrowthDeps struct {
 	SearchPerf searchperf.Provider
 	Linking    LinkingStore
 	Plugins    PluginAdmin
+	// PluginEvents is the event queue (nil = the Events tab is unavailable).
+	PluginEvents PluginEventStore
 	// PluginRuns starts plugin runs (nil = the start route answers "not available").
 	PluginRuns RunStarter
 	// Changesets reads staged changesets (nil = the changeset pages are unavailable).

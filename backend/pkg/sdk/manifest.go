@@ -159,6 +159,12 @@ type Manifest struct {
 	// trailing slash) and serves it only when render.page claims the path
 	// (PageContext.PathFound). Needs at least one prefix; declare ^0.34.
 	PagePathFallback bool `json:"page_path_fallback,omitzero"`
+	// Emits (SDK 0.35) declares the events the plugin publishes with events.emit,
+	// each named "<plugin>.<event>" with a payload schema. Declare ^0.35.
+	Emits []EventDecl `json:"emits,omitempty"`
+	// Subscribes (SDK 0.35) lists events of other plugins ("<plugin>.<event>")
+	// the plugin receives through its on_event_<plugin>_<event> export. Declare ^0.35.
+	Subscribes []string `json:"subscribes,omitempty"`
 	// EntitySchema (SDK 0.27) is the one entity schema the plugin writes
 	// (entities.write.own) and moderates comments on (comments.moderate). The package
 	// ships it as schemas/<slug>.json. Requires entities.write.own.
@@ -710,6 +716,9 @@ func (m Manifest) Validate() error {
 		return err
 	}
 	if err := m.validateSuggests(); err != nil {
+		return err
+	}
+	if err := m.validateEvents(); err != nil {
 		return err
 	}
 	return nil

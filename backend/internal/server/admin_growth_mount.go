@@ -53,6 +53,9 @@ func (s *Server) adminGrowth() admin.GrowthDeps {
 		g.Linking = linkingAdmin{s}
 	}
 	g.Plugins = pluginAdmin{s: s}
+	if s.pluginEvents != nil && s.pluginEvents.Repo() != nil {
+		g.PluginEvents = s.pluginEvents.Repo()
+	}
 	g.PluginRuns = pluginRunStarter{s}
 	g.RunCancel = pluginRunCanceller{s}
 	g.Standing = s.standingAdmin()
@@ -386,7 +389,12 @@ func (p pluginAdmin) Plugins() []admin.PluginInfo {
 	var out []admin.PluginInfo
 	runs := map[string][]sdk.Run{}
 	entitySchema := map[string]string{}
+	emits, subscribes := map[string][]string{}, map[string][]string{}
 	for _, st := range p.s.pluginStatuses() {
+		for _, e := range st.Manifest.Emits {
+			emits[st.Name] = append(emits[st.Name], e.Name)
+		}
+		subscribes[st.Name] = st.Manifest.Subscribes
 		runs[st.Name] = st.Manifest.Runs
 		entitySchema[st.Name] = st.Manifest.EntitySchema
 	}
@@ -396,6 +404,7 @@ func (p pluginAdmin) Plugins() []admin.PluginInfo {
 	for _, v := range p.s.pluginViews() {
 		info := admin.PluginInfo{
 			EntitySchema: entitySchema[v.Name], Runs: runDecls(runs[v.Name]), Standing: declaresRule(runs[v.Name]),
+			Emits: emits[v.Name], Subscribes: subscribes[v.Name],
 			Name: v.Name, Version: v.Version, SDK: v.SDK, Description: v.Description, Error: v.Error, DataError: v.DataError, TempFileLimitOff: v.TempFileLimitOff, Loaded: v.Loaded,
 			Hooks: v.Hooks, Permissions: withKeptFilterGrant(v.Permissions, v.Granted), Granted: v.Granted, AllowedHosts: v.AllowedHosts, Cookies: v.Cookies, RedirectPaths: v.RedirectPaths, SharesIdentity: v.SharesIdentity, RequestHeaders: v.RequestHeaders, CSP: permtext.CSPLines(v.CSP), Funcs: v.Funcs,
 			Refused: p.s.refusedPermissions(v.Name, v.Permissions),

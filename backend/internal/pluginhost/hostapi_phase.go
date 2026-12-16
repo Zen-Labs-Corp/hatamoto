@@ -112,6 +112,9 @@ var fnPhases = map[string]phaseSet{
 
 	// SDK 0.30: sealing is plain computation, callable from any hook.
 	sdk.FnDataSeal: phNone, sdk.FnDataOpen: phNone,
+
+	// SDK 0.35: an emit belongs to a hook call, never to a run.
+	sdk.FnEventsEmit: phNone,
 }
 
 // runOnly are the functions that exist only inside a run. They carry no

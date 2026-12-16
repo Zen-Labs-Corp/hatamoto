@@ -55,6 +55,14 @@ Every request is a `POST` with `Content-Type: application/json` and the body
 {"id": "<delivery id>", "event": "entity.published", "timestamp": "2026-10-15T01:02:03Z", "data": {...}}
 ```
 
+## Plugin events
+
+A plugin can declare events of its own (see [Events](PLUGIN_API.md#events-sdk-035)). Each one shows up on **Settings > Webhooks** in a "Plugin events" group once the plugin is loaded, and a subscription lists it as `plugin.<plugin>.<event>`, for example `plugin.shop.purchase`. The body is the envelope above: `event` is the subscribed value and `data` is the payload the plugin emitted. Retries, signatures and the delivery log work as for any other event.
+
+Fields a plugin marks as personal (`x-personal` in its schema, such as an email address) are left out of `data`. Tick **Include personal data** on a subscription to receive them. The switch appears when a plugin declares events or the subscription already has it on.
+
+A plugin event is sent once, the first time core stores it; an emit that repeats an earlier `key` sends nothing. Core only checks the shape of the name when you save, so a subscription outlives its plugin: when the plugin is removed or disabled, the events stay listed on the subscription and none arrive until the plugin returns.
+
 ## Headers
 
 | Header | Value |

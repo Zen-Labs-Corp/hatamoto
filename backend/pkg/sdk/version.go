@@ -198,9 +198,14 @@ package sdk
 // render.page members base_path, path_found and title let a plugin answer a
 // path under its page prefix that has no page. A plugin that relies on them
 // declares ^0.34; a manifest that declares the field and admits 0.33 is refused.
-const Version = "0.34.0"
+//
+// 0.35.0 is additive over 0.34: the manifest fields emits and subscribes, the
+// host function events.emit, the permission events.personal and the
+// on_event_<plugin>_<event> export. A plugin that relies on them declares
+// ^0.35; a manifest that uses them and admits 0.34 is refused.
+const Version = "0.35.0"
 
 // CompatibleWith lists earlier versions whose plugins this SDK still serves.
 // Caret ranges before 1.0 stop at the next minor, so a purely additive minor
 // lists its predecessors here. 0.4 plugins were native Go.
-var CompatibleWith = []string{"0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.14.0", "0.15.0", "0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.22.2", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.27.1", "0.28.0", "0.28.1", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0"}
+var CompatibleWith = []string{"0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.14.0", "0.15.0", "0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.22.2", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.27.1", "0.28.0", "0.28.1", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0"}

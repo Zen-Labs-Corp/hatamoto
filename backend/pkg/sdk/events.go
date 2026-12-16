@@ -5,6 +5,21 @@ import (
 	"time"
 )
 
+// EventDelivery is the input of an on_event_<plugin>_<event> export (SDK 0.35):
+// one event from another plugin. Delivery is at least once and unordered, so
+// handle a repeat of the same ID (or Key) harmlessly. Payload is the emitted
+// payload, without its x-personal properties unless the receiver holds
+// events.personal.
+type EventDelivery struct {
+	ID        string         `json:"id"`
+	Name      string         `json:"name"`
+	Emitter   string         `json:"emitter"`
+	Key       string         `json:"key,omitzero"`
+	EmittedAt string         `json:"emitted_at"`
+	Attempt   int            `json:"attempt"`
+	Payload   jsontext.Value `json:"payload"`
+}
+
 // All IDs are strings (UUID text) so the SDK needs no uuid dependency.
 
 // EntityRef identifies an entity inside hook payloads and builders.

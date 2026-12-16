@@ -106,6 +106,32 @@ func OnCron(name string, fn func(sdk.CronEvent) error) {
 	})
 }
 
+// OnEvent registers fn for the event name ("<plugin>.<event>", listed in the
+// manifest's subscribes). A returned error makes the host retry later, so
+// handle a repeat of the same delivery harmlessly.
+func OnEvent(name string, fn func(sdk.EventDelivery) error) {
+	register(sdk.EventExport(name), func(in []byte) ([]byte, error) {
+		var d sdk.EventDelivery
+		if err := unmarshal(in, &d); err != nil {
+			return nil, fmt.Errorf("decode event %s: %w", name, err)
+		}
+		return nil, fn(d)
+	})
+}
+
+// EmitEventVia is EmitEvent through call. Call, on wasip1, is the real one.
+func EmitEventVia(call Caller, name string, payload any, key string) (bool, error) {
+	raw, err := marshal(payload)
+	if err != nil {
+		return false, err
+	}
+	var out sdk.EventEmitResult
+	if err := call(sdk.FnEventsEmit, sdk.EventEmitArgs{Name: name, Payload: raw, Key: key}, &out); err != nil {
+		return false, err
+	}
+	return out.Stored, nil
+}
+
 // FuncExport is the export behind the manifest template func called name.
 func FuncExport(name string) string { return "func_" + name }
 

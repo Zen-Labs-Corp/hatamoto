@@ -197,6 +197,12 @@ A `value` source answers with `value` (one string); an `items` source answers wi
 
 The server sends at most two batched calls per render (the page, then once more for sources only the theme's parts name). Caps, where a broken cap drops the whole result: 16 requests per render, 48 items per result, strings of at most 2048 bytes of valid UTF-8, 16 `attrs` keys per item, and output of at most 64 elements per array and depth 6. The default timeout is 250 ms (override with `limits.hook_timeouts_ms["builder.data"]`, up to 10 seconds) inside a 500 ms budget for the whole batch. A failure leaves the affected values empty and keeps that page out of the page cache. The repository's `examples/plugins/datasource-demo` is a working example.
 
+## Events between plugins
+
+A plugin can publish events of its own and another plugin can react to them. The emitter lists each event in the manifest `emits` with a small schema, and calls `events.emit` from any hook. The receiver lists the event in `subscribes` and exports `on_event_<plugin>_<event>` (dots and dashes become `_`): `shop.purchase` arrives in `on_event_shop_purchase`. A plugin that uses events declares `^0.35`.
+
+An emit takes effect only when the hook call that made it succeeds. Core keeps the event in a queue and calls each receiver at least once, in no fixed order, and retries a failed call after 1, 5, 15 and 30 minutes before it gives up. The handler gets the event's `id`, `name`, `emitter`, `key`, `emitted_at`, `attempt` and `payload`. Properties the schema marks `x-personal` are removed unless the receiver holds the `events.personal` permission. The owner can switch each emitter and receiver link off on the plugin's Events tab. The full rules are in the [plugin API reference](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/PLUGIN_API.md#events-sdk-035).
+
 ## Reading more
 
 Outgoing webhooks for `entity.*`, `form.submitted` and `import.completed` are built into core (see [Webhooks](../admin/webhooks.md)), not a plugin. For the host calls a hook handler can make, continue with [The host API](host-api.md).

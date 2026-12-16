@@ -44,13 +44,14 @@ type ListedSubscription struct {
 	RetryDelaySeconds int
 	TimeoutSeconds    int
 	AllowHTTP         bool
+	IncludePersonal   bool
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	Stats
 }
 
 const subscriptionColumns = `id, name, url, secret, events, headers, active, max_retries,
-	retry_delay_seconds, timeout_seconds, allow_http, created_at, updated_at`
+	retry_delay_seconds, timeout_seconds, allow_http, include_personal, created_at, updated_at`
 
 func nonNilEvents(e []string) []string {
 	if e == nil {
@@ -74,10 +75,10 @@ func (r *Repo) Insert(ctx context.Context, s *Subscription) error {
 	}
 	defer conn.Release()
 	return conn.QueryRow(ctx, `INSERT INTO hatamoto_webhooks (id, name, url, secret, events, headers, active,
-			max_retries, retry_delay_seconds, timeout_seconds, allow_http)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING created_at, updated_at`,
+			max_retries, retry_delay_seconds, timeout_seconds, allow_http, include_personal)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING created_at, updated_at`,
 		s.ID, s.Name, s.URL, s.Secret, nonNilEvents(s.Events), nonNilHeaders(s.Headers), s.Active,
-		s.MaxRetries, s.RetryDelaySeconds, s.TimeoutSeconds, s.AllowHTTP).Scan(&s.CreatedAt, &s.UpdatedAt)
+		s.MaxRetries, s.RetryDelaySeconds, s.TimeoutSeconds, s.AllowHTTP, s.IncludePersonal).Scan(&s.CreatedAt, &s.UpdatedAt)
 }
 
 // Get returns one subscription including its secret (the deliverer signs with it).
@@ -90,7 +91,7 @@ func (r *Repo) Get(ctx context.Context, id string) (*Subscription, error) {
 	var s Subscription
 	err = conn.QueryRow(ctx, `SELECT `+subscriptionColumns+` FROM hatamoto_webhooks WHERE id = $1`, id).
 		Scan(&s.ID, &s.Name, &s.URL, &s.Secret, &s.Events, &s.Headers, &s.Active, &s.MaxRetries,
-			&s.RetryDelaySeconds, &s.TimeoutSeconds, &s.AllowHTTP, &s.CreatedAt, &s.UpdatedAt)
+			&s.RetryDelaySeconds, &s.TimeoutSeconds, &s.AllowHTTP, &s.IncludePersonal, &s.CreatedAt, &s.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -109,7 +110,7 @@ func (r *Repo) List(ctx context.Context) ([]ListedSubscription, error) {
 	}
 	defer conn.Release()
 	rows, err := conn.Query(ctx, `SELECT s.id, s.name, s.url, s.events, s.headers, s.active, s.max_retries,
-			s.retry_delay_seconds, s.timeout_seconds, s.allow_http, s.created_at, s.updated_at,
+			s.retry_delay_seconds, s.timeout_seconds, s.allow_http, s.include_personal, s.created_at, s.updated_at,
 			count(d.id) FILTER (WHERE d.status = 'delivered'),
 			count(d.id) FILTER (WHERE d.status = 'failed'),
 			count(d.id) FILTER (WHERE d.status = 'pending')
@@ -123,7 +124,7 @@ func (r *Repo) List(ctx context.Context) ([]ListedSubscription, error) {
 	for rows.Next() {
 		var s ListedSubscription
 		if err := rows.Scan(&s.ID, &s.Name, &s.URL, &s.Events, &s.Headers, &s.Active, &s.MaxRetries,
-			&s.RetryDelaySeconds, &s.TimeoutSeconds, &s.AllowHTTP, &s.CreatedAt, &s.UpdatedAt,
+			&s.RetryDelaySeconds, &s.TimeoutSeconds, &s.AllowHTTP, &s.IncludePersonal, &s.CreatedAt, &s.UpdatedAt,
 			&s.Delivered, &s.Failed, &s.Pending); err != nil {
 			return nil, err
 		}
@@ -135,9 +136,9 @@ func (r *Repo) List(ctx context.Context) ([]ListedSubscription, error) {
 // Update writes the editable fields. It never writes the secret.
 func (r *Repo) Update(ctx context.Context, s *Subscription) error {
 	return r.exec(ctx, `UPDATE hatamoto_webhooks SET name = $2, url = $3, events = $4, headers = $5, active = $6,
-			max_retries = $7, retry_delay_seconds = $8, timeout_seconds = $9, allow_http = $10, updated_at = now()
+			max_retries = $7, retry_delay_seconds = $8, timeout_seconds = $9, allow_http = $10, include_personal = $11, updated_at = now()
 		WHERE id = $1`, s.ID, s.Name, s.URL, nonNilEvents(s.Events), nonNilHeaders(s.Headers), s.Active,
-		s.MaxRetries, s.RetryDelaySeconds, s.TimeoutSeconds, s.AllowHTTP)
+		s.MaxRetries, s.RetryDelaySeconds, s.TimeoutSeconds, s.AllowHTTP, s.IncludePersonal)
 }
 
 // SetSecret replaces the signing secret.

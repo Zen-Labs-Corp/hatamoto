@@ -259,6 +259,7 @@ func TestNoRunStartHostFunction(t *testing.T) {
 		"entities.slug_taken",
 		"entities.translations",
 		"entities.update",
+		"events.emit",
 		"forms.file_link",
 		"forms.list",
 		"forms.submissions",

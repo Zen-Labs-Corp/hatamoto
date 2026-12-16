@@ -302,7 +302,7 @@ func TestDeniedUntilGranted(t *testing.T) {
 	// and the run-only functions, gated by the run context, are open).
 	for fn, h := range hostFns {
 		if h.perm == "" {
-			if fn != "permissions" && fn != sdk.FnSiteInfo && !runOnly[fn] {
+			if fn != "permissions" && fn != sdk.FnSiteInfo && fn != sdk.FnEventsEmit && !runOnly[fn] {
 				t.Errorf("host function %q has no permission", fn)
 			}
 			continue

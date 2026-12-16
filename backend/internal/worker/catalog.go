@@ -38,6 +38,8 @@ var Catalog = []JobDef{
 	{ID: "traffic_prune", Name: "Traffic rollup prune", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "webhook_deliver", Name: "Webhook delivery", Schedule: "every 10 seconds; slower while idle", Switch: true},
 	{ID: "webhook_prune", Name: "Webhook log prune", Schedule: "hourly", Safe: true, Switch: true, Claim: true},
+	{ID: "plugin_event_deliver", Name: "Plugin event delivery", Schedule: "every 10 seconds; slower while idle", Switch: true},
+	{ID: "plugin_event_prune", Name: "Plugin event queue prune", Schedule: "hourly", Safe: true, Switch: true, Claim: true},
 	{ID: "update_check", Name: "Update check", Schedule: "every 6 hours", Safe: true, ManualOnly: true, Switch: true},
 	{ID: "standing_digest", Name: "Standing digest mail", Schedule: "daily", Switch: true},
 	{ID: "user_access", Name: "Expiring user access", Schedule: "hourly", Switch: true},

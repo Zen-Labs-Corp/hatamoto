@@ -649,3 +649,50 @@ func TestWebhookDeliveryRoutesAreOwnerOnly(t *testing.T) {
 		t.Errorf("editor POST retry = %d", rec.Code)
 	}
 }
+
+func TestWebhookFormPluginEvents(t *testing.T) {
+	t.Parallel()
+
+	g, f := newWebhookRig(t)
+	const edit = "/admin/settings/webhooks/11111111-1111-4111-8111-111111111111/edit"
+	body := g.do("GET", edit, "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "Plugin events") || strings.Contains(body, "include_personal") {
+		t.Error("the form shows plugin event controls while no plugin declares events")
+	}
+
+	g.a.deps.Growth.Plugins = &fakePlugins{list: []PluginInfo{
+		{Name: "emitter", Loaded: true, Emits: []string{"emitter.ping"}},
+		{Name: "stopped", Emits: []string{"stopped.gone"}},
+	}}
+	body = g.do("GET", edit, "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Plugin events", `value="plugin.emitter.ping"`, ">emitter.ping<", `name="include_personal"`, "Include personal data"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("form lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "stopped.gone") {
+		t.Error("an event of a plugin that is not loaded is offered")
+	}
+
+	form := url.Values{}
+	for k, v := range webhookForm1 {
+		form[k] = v
+	}
+	form["events"] = []string{"entity.published", "plugin.emitter.ping"}
+	form.Set("include_personal", "true")
+	if rec := g.do("POST", "/admin/settings/webhooks", "owner-token", form, nil); rec.Code != 303 {
+		t.Fatalf("create: %d", rec.Code)
+	}
+	got := f.created[0]
+	if !slices.Equal(got.Events, []string{"entity.published", "plugin.emitter.ping"}) || !got.IncludePersonal {
+		t.Errorf("created = events %v, include_personal %v", got.Events, got.IncludePersonal)
+	}
+
+	id := f.subs[0].ID
+	if rec := g.do("POST", "/admin/settings/webhooks/"+id, "owner-token", form, nil); rec.Code != 303 {
+		t.Fatalf("update: %d", rec.Code)
+	}
+	if p := f.updated[id]; p.IncludePersonal == nil || !*p.IncludePersonal || !slices.Equal(*p.Events, got.Events) {
+		t.Errorf("patch = %+v", p)
+	}
+}

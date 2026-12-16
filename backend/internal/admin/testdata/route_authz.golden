@@ -99,6 +99,7 @@ GET /admin/plugins/{name}/app anon=303 editor=503 owner=503
 GET /admin/plugins/{name}/automatic anon=303 editor=403 owner=503
 GET /admin/plugins/{name}/changesets/{id} anon=303 editor=403 owner=503
 GET /admin/plugins/{name}/changesets/{id}/preview anon=303 editor=403 owner=503
+GET /admin/plugins/{name}/events anon=303 editor=403 owner=503
 GET /admin/plugins/{name}/permissions anon=303 editor=403 owner=503
 GET /admin/plugins/{name}/runs anon=303 editor=403 owner=503
 GET /admin/plugins/{name}/runs/{id} anon=303 editor=403 owner=503
@@ -389,6 +390,8 @@ POST /admin/plugins/{name}/changesets/{id}/publish anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/changesets/{id}/suggestions anon=303 editor=403 owner=303
 POST /admin/plugins/{name}/disable anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/enable anon=303 editor=403 owner=503
+POST /admin/plugins/{name}/events/link anon=303 editor=403 owner=503
+POST /admin/plugins/{name}/events/retry anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/grant anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/mail anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/runs/{id}/cancel anon=303 editor=403 owner=503

@@ -138,6 +138,9 @@ type Services struct {
 	// redirect may not start there.
 	LivePath func(ctx context.Context, path string) bool
 	Blobs    StagedBlobs
+
+	// Events stores the events a plugin emits with events.emit; nil = unavailable.
+	Events EventPublisher
 }
 
 // DefaultFetchPerMinute is the outbound request cap per plugin.

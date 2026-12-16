@@ -50,7 +50,7 @@ func (s *Subscription) problem() string {
 	}
 	seen := map[string]bool{}
 	for _, e := range s.Events {
-		if !slices.Contains(eventTypes, e) {
+		if !slices.Contains(eventTypes, e) && !IsPluginEvent(e) {
 			return fmt.Sprintf("unknown event %q", e)
 		}
 		if seen[e] {

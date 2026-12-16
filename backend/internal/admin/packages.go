@@ -196,6 +196,7 @@ type ConfirmInfo struct {
 	NewCommentsIdentity bool // the update newly asks for comments.identity
 	NewFormsFilesLink   bool // the update newly asks for forms.files.link
 	NewMediaPrivate     bool // the update newly asks for media.private
+	NewEventsPersonal   bool // the update newly asks for events.personal
 	NewAccessIdentity   bool // the update newly asks for access.identity
 	NewSharesIdentity   bool // the access provider update newly sets shares_identity
 	// NewEntityWrite: the update newly asks for entities.write.own;

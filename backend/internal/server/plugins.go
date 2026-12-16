@@ -90,6 +90,7 @@ func (s *Server) setupPlugins() {
 		CommenterSession: s.pluginCommenterSession,
 		Services: pluginhost.Services{
 			Entities:    s.entityService,
+			Events:      s.pluginEvents,
 			Paths:       pluginEntityPaths{s},
 			Terms:       s.taxonomyService,
 			Menus:       s.menuService,

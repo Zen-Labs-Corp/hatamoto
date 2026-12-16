@@ -52,12 +52,57 @@ type webhookForm struct {
 	Active, AllowHTTP               bool
 	MaxRetries, RetryDelay, Timeout string
 	EventOptions                    []scopeOption
-	Errs                            map[string]string
+	// PluginEventOptions are the "Plugin events" chips: the events loaded
+	// plugins declare plus any the subscription already lists.
+	PluginEventOptions []scopeOption
+	// IncludePersonal sends the fields a plugin marks personal; ShowPersonal
+	// renders its switch (a plugin declares events, or it is already on).
+	IncludePersonal, ShowPersonal bool
+	Errs                          map[string]string
 }
 
-func newWebhookForm(sub webhook.Subscription, events []string) webhookForm {
+// pluginEventNames is the webhook event name of every event a loaded plugin
+// declares ("plugin.<plugin>.<event>"), sorted.
+func (a *Admin) pluginEventNames() []string {
+	if a.deps.Growth.Plugins == nil {
+		return nil
+	}
+	var out []string
+	for _, p := range a.deps.Growth.Plugins.Plugins() {
+		if !p.Loaded {
+			continue
+		}
+		for _, e := range p.Emits {
+			out = append(out, webhook.PluginEventPrefix+e)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// setEvents builds the chips: the core events, then the plugin events offered
+// plus the ticked ones that are no longer offered (an emitter that left).
+func (f *webhookForm) setEvents(events, pluginEvents []string) {
+	f.EventOptions, f.PluginEventOptions = nil, nil
+	for _, e := range webhook.ValidEvents() {
+		f.EventOptions = append(f.EventOptions, scopeOption{Value: e, Label: e, Checked: slices.Contains(events, e)})
+	}
+	offered := slices.Clone(pluginEvents)
+	for _, e := range events {
+		if webhook.IsPluginEvent(e) && !slices.Contains(offered, e) {
+			offered = append(offered, e)
+		}
+	}
+	slices.Sort(offered)
+	for _, e := range offered {
+		f.PluginEventOptions = append(f.PluginEventOptions, scopeOption{Value: e, Label: strings.TrimPrefix(e, webhook.PluginEventPrefix), Checked: slices.Contains(events, e)})
+	}
+	f.ShowPersonal = len(f.PluginEventOptions) > 0 || f.IncludePersonal
+}
+
+func newWebhookForm(sub webhook.Subscription, events, pluginEvents []string) webhookForm {
 	f := webhookForm{
-		Name: sub.Name, URL: sub.URL, Active: sub.Active, AllowHTTP: sub.AllowHTTP,
+		Name: sub.Name, URL: sub.URL, Active: sub.Active, AllowHTTP: sub.AllowHTTP, IncludePersonal: sub.IncludePersonal,
 		MaxRetries: strconv.Itoa(sub.MaxRetries), RetryDelay: strconv.Itoa(sub.RetryDelaySeconds), Timeout: strconv.Itoa(sub.TimeoutSeconds),
 		Errs: map[string]string{},
 	}
@@ -71,16 +116,14 @@ func newWebhookForm(sub webhook.Subscription, events []string) webhookForm {
 		lines = append(lines, k+": "+sub.Headers[k])
 	}
 	f.Headers = strings.Join(lines, "\n")
-	for _, e := range webhook.ValidEvents() {
-		f.EventOptions = append(f.EventOptions, scopeOption{Value: e, Label: e, Checked: slices.Contains(events, e)})
-	}
+	f.setEvents(events, pluginEvents)
 	return f
 }
 
-func defaultWebhookForm() webhookForm {
+func (a *Admin) defaultWebhookForm() webhookForm {
 	var sub webhook.Subscription
 	sub.ApplyDefaults()
-	return newWebhookForm(sub, nil)
+	return newWebhookForm(sub, nil, a.pluginEventNames())
 }
 
 func (a *Admin) mountWebhooks(owner *httpx.Group) {
@@ -156,7 +199,7 @@ func (a *Admin) handleWebhooks(w http.ResponseWriter, r *http.Request) {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The webhooks could not be loaded.")
 		return
 	}
-	d := webhooksData{Table: a.webhooksTable(r, subs), DeliveryOff: !a.deps.WebhookDeliveryOn, Form: defaultWebhookForm()}
+	d := webhooksData{Table: a.webhooksTable(r, subs), DeliveryOff: !a.deps.WebhookDeliveryOn, Form: a.defaultWebhookForm()}
 	d.PluginLeft = a.deps.WebhooksPluginLeft != nil && a.deps.WebhooksPluginLeft(r.Context())
 	if id := createdID(r); id != "" {
 		d.Table.Rows = pinFirst(d.Table.Rows, id)
@@ -199,21 +242,21 @@ func (a *Admin) handleWebhookNew(w http.ResponseWriter, r *http.Request) {
 	if a.webhooksUnavailable(w, r) {
 		return
 	}
-	a.renderWebhookForm(w, r, http.StatusOK, a.newWebhookPage(defaultWebhookForm()), "New webhook")
+	a.renderWebhookForm(w, r, http.StatusOK, a.newWebhookPage(a.defaultWebhookForm()), "New webhook")
 }
 
 // webhookInput reads the form. Problems that belong to one field (a number, a
 // header line) land in f.Errs; the webhook package judges the rest.
-func webhookInput(r *http.Request) (sub webhook.Subscription, f webhookForm) {
+func webhookInput(r *http.Request, pluginEvents []string) (sub webhook.Subscription, f webhookForm) {
 	_ = r.ParseForm() // PostForm is empty until parsed; a bad body just reads as no fields
 	events := r.PostForm["events"]
 	f = webhookForm{
 		Name: strings.TrimSpace(r.PostFormValue("name")), URL: strings.TrimSpace(r.PostFormValue("url")), Headers: r.PostFormValue("headers"),
-		Active: r.PostFormValue("active") != "", AllowHTTP: r.PostFormValue("allow_http") != "",
+		Active: r.PostFormValue("active") != "", AllowHTTP: r.PostFormValue("allow_http") != "", IncludePersonal: r.PostFormValue("include_personal") != "",
 		MaxRetries: strings.TrimSpace(r.PostFormValue("max_retries")), RetryDelay: strings.TrimSpace(r.PostFormValue("retry_delay_seconds")), Timeout: strings.TrimSpace(r.PostFormValue("timeout_seconds")),
 		Errs: map[string]string{},
 	}
-	f.EventOptions = newWebhookForm(webhook.Subscription{}, events).EventOptions
+	f.setEvents(events, pluginEvents)
 	number := func(key, raw string) int {
 		n, err := strconv.Atoi(raw)
 		if err != nil {
@@ -222,7 +265,7 @@ func webhookInput(r *http.Request) (sub webhook.Subscription, f webhookForm) {
 		return n
 	}
 	sub = webhook.Subscription{
-		Name: f.Name, URL: f.URL, Events: events, Active: f.Active, AllowHTTP: f.AllowHTTP,
+		Name: f.Name, URL: f.URL, Events: events, Active: f.Active, AllowHTTP: f.AllowHTTP, IncludePersonal: f.IncludePersonal,
 		MaxRetries: number("max_retries", f.MaxRetries), RetryDelaySeconds: number("retry_delay_seconds", f.RetryDelay), TimeoutSeconds: number("timeout_seconds", f.Timeout),
 		Headers: map[string]string{},
 	}
@@ -306,7 +349,7 @@ func webhookChanged(prev *webhook.Subscription, in webhook.Subscription) []strin
 		same bool
 	}{
 		{"name", prev.Name == in.Name}, {"url", prev.URL == in.URL}, {"events", slices.Equal(prev.Events, in.Events)},
-		{"headers", maps.Equal(prev.Headers, in.Headers)}, {"active", prev.Active == in.Active}, {"allow_http", prev.AllowHTTP == in.AllowHTTP},
+		{"headers", maps.Equal(prev.Headers, in.Headers)}, {"active", prev.Active == in.Active}, {"allow_http", prev.AllowHTTP == in.AllowHTTP}, {"include_personal", prev.IncludePersonal == in.IncludePersonal},
 		{"max_retries", prev.MaxRetries == in.MaxRetries}, {"retry_delay_seconds", prev.RetryDelaySeconds == in.RetryDelaySeconds},
 		{"timeout_seconds", prev.TimeoutSeconds == in.TimeoutSeconds},
 	} {
@@ -321,11 +364,12 @@ func (a *Admin) handleWebhookCreate(w http.ResponseWriter, r *http.Request) {
 	if a.webhooksUnavailable(w, r) {
 		return
 	}
-	in, f := webhookInput(r)
+	in, f := webhookInput(r, a.pluginEventNames())
 	// Defaults for what the form does not carry; every field it does carry is set above.
 	var sub webhook.Subscription
 	sub.ApplyDefaults()
 	sub.Name, sub.URL, sub.Events, sub.Headers, sub.Active, sub.AllowHTTP = in.Name, in.URL, in.Events, in.Headers, in.Active, in.AllowHTTP
+	sub.IncludePersonal = in.IncludePersonal
 	sub.MaxRetries, sub.RetryDelaySeconds, sub.TimeoutSeconds = in.MaxRetries, in.RetryDelaySeconds, in.TimeoutSeconds
 	var err error
 	if len(f.Errs) == 0 {
@@ -364,7 +408,7 @@ func (a *Admin) handleWebhookEdit(w http.ResponseWriter, r *http.Request) {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The webhook could not be loaded.")
 		return
 	}
-	a.renderWebhookForm(w, r, http.StatusOK, a.editWebhookPage(id, newWebhookForm(*sub, sub.Events)), "Edit "+sub.Name)
+	a.renderWebhookForm(w, r, http.StatusOK, a.editWebhookPage(id, newWebhookForm(*sub, sub.Events, a.pluginEventNames())), "Edit "+sub.Name)
 }
 
 func (a *Admin) handleWebhookUpdate(w http.ResponseWriter, r *http.Request) {
@@ -372,12 +416,12 @@ func (a *Admin) handleWebhookUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-	in, f := webhookInput(r)
+	in, f := webhookInput(r, a.pluginEventNames())
 	var err error
 	if len(f.Errs) == 0 {
 		prev, _ := a.deps.Webhooks.Get(r.Context(), id)
 		err = a.deps.Webhooks.Update(r.Context(), id, webhook.SubscriptionPatch{
-			Name: &in.Name, URL: &in.URL, Events: &in.Events, Headers: &in.Headers, Active: &in.Active, AllowHTTP: &in.AllowHTTP,
+			Name: &in.Name, URL: &in.URL, Events: &in.Events, Headers: &in.Headers, Active: &in.Active, AllowHTTP: &in.AllowHTTP, IncludePersonal: &in.IncludePersonal,
 			MaxRetries: &in.MaxRetries, RetryDelaySeconds: &in.RetryDelaySeconds, TimeoutSeconds: &in.TimeoutSeconds,
 		})
 		if err == nil {

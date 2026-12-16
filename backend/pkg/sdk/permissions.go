@@ -91,6 +91,11 @@ const (
 	// key derived from the server secret and open them again (data.seal,
 	// data.open). Not a warning permission.
 	PermDataSeal Permission = "data.seal"
+
+	// PermEventsPersonal (SDK 0.35.0) lets a subscriber receive the personal
+	// fields (schema property x-personal) of other plugins' events. Without it
+	// those properties are removed from the payload. A warning permission.
+	PermEventsPersonal Permission = "events.personal"
 )
 
 // Permissions lists every capability, in a stable order.
@@ -102,7 +107,7 @@ var Permissions = []Permission{
 	PermPackagesInspect, PermEntitiesFilter, PermCommentsRead,
 	PermClientKey, PermEntitiesWriteOwn, PermCommentsModerate,
 	PermCommentsIdentity, PermDataSeal, PermFormsFilesLink,
-	PermMediaPrivate, PermAccessRead, PermAccessIdentity,
+	PermMediaPrivate, PermAccessRead, PermAccessIdentity, PermEventsPersonal,
 }
 
 // ValidPermission reports whether p is a known capability.

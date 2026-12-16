@@ -64,6 +64,8 @@ A manifest that uses most fields:
 | `ui` | no | An admin page shipped in `ui/`; `allow: ["camera"]` asks for the camera (SDK 0.22.2). |
 | `runs` | no | Runs the owner can start, at most 8 (SDK 0.17 and later); see [Runs](#runs). |
 | `builder_sources` | no | Data sources the plugin offers to the page builder, at most 8 (SDK 0.11 and later); items sources can declare `params` (0.20). |
+| `emits` | no | Events the plugin publishes, at most 16 (SDK 0.35). Each is `{ "name": "<plugin>.<event>", "schema": {...} }`; the schema is limited to `type`, `properties`, `required`, `items`, `enum`, `maxLength` and `x-personal` and is at most 8 KiB. See [Hooks and events](hooks-and-events.md#events-between-plugins). |
+| `subscribes` | no | Events of other plugins the plugin receives, at most 16 (SDK 0.35). Each needs an `on_event_<plugin>_<event>` export. |
 | `license` | no | `""` (default) or `"commercial"` (SDK 0.26). A commercial plugin runs only on a host whose edition holds a plugin key, is signed by that key and is entitled to the plugin. Declare `^0.26` or later; see [The sdk range](#the-sdk-range). |
 | `limits` | no | Resource limits; every field is optional. |
 | `settings_schema` | no | JSON Schema (draft 2020-12) for the plugin's settings. |
@@ -99,7 +101,7 @@ settings  log  mail.send  http.fetch  http.fetch.any  kv  db
 builder.data  builder.island  site.scripts
 entities.filter
 client.key  entities.write.own  comments.moderate  comments.identity
-data.seal
+data.seal  events.personal
 access.read  access.identity
 ```
 
@@ -219,6 +221,7 @@ Older plugins keep working, with these changes to be aware of:
 - **0.17 (breaking, Hatamoto 1.1):** content writes move into runs and changesets. The five `*.write` permissions and the twelve direct write functions (`entities.create`, `entities.update`, `entities.set_status`, `entities.delete`, `terms.save`, `terms.delete`, `menus.save`, `menus.add_item`, `menus.delete_item`, `media.upload`, `redirects.create`, `redirects.delete`) are removed. Added: the `runs` field, the `on_run_step` export, the run, upload, buffer and changeset host functions (see [The host API](host-api.md#runs-and-changesets)) and the error codes `phase_denied` and `not_owned`. A plugin that requests a removed permission is refused at load.
 - **0.18 (additive over 0.17):** `request_headers` and `csp` in `plugin.json`, declared cookies on public routes, `translation_of` on `changeset.entity.upsert`, `caption` and `credit` on `changeset.media.attach`, `changeset.media.alt`, public content reads in the run fetch phase, and content types shipped as `schemas/<name>.json`.
 - **0.29:** `comments.identity` permission, the `comments.identity.ensure` and `comments.identity.revoke` host functions and the `commenter_session` route response field. Purely additive; an older host refuses the permission.
+- 0.35: the `emits` and `subscribes` fields, the `events.emit` host function and the `events.personal` permission. Purely additive; a manifest that uses them and admits 0.34 is refused, so declare `^0.35`.
 - **0.30:** the `data.seal` permission and the `data.seal` and `data.open` host functions. Purely additive; an older host refuses the permission.
 - **0.28:** `standing_approval.create.link_fields`: up to 8 plain `format: uri` keys that may each hold one `https://` link in an automatic create. Purely additive; an older host ignores the field and such creates wait for review.
 - **0.27:** `page_query` and `page_path_prefixes`: `render.page` gets the first value of each declared query key and is called, uncached, under the declared path prefixes. Purely additive; an older host ignores both fields.

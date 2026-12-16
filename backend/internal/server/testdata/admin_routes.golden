@@ -98,6 +98,7 @@ GET /admin/plugins/{name}/app -> admin.(*Admin).handlePluginApp-fm
 GET /admin/plugins/{name}/automatic -> admin.(*Admin).handlePluginStanding-fm
 GET /admin/plugins/{name}/changesets/{id} -> admin.(*Admin).handleChangeset-fm
 GET /admin/plugins/{name}/changesets/{id}/preview -> admin.(*Admin).handleChangesetPreview-fm
+GET /admin/plugins/{name}/events -> admin.(*Admin).handlePluginEvents-fm
 GET /admin/plugins/{name}/permissions -> admin.(*Admin).handlePluginPermissions-fm
 GET /admin/plugins/{name}/runs -> admin.(*Admin).handlePluginRuns-fm
 GET /admin/plugins/{name}/runs/{id} -> admin.(*Admin).handleRunProgress-fm
@@ -385,6 +386,8 @@ POST /admin/plugins/{name}/changesets/{id}/publish -> admin.(*Admin).handleRevie
 POST /admin/plugins/{name}/changesets/{id}/suggestions -> admin.(*Admin).handleReviewSuggestions-fm
 POST /admin/plugins/{name}/disable -> admin.(*Admin).handlePluginEnable-fm
 POST /admin/plugins/{name}/enable -> admin.(*Admin).handlePluginEnable-fm
+POST /admin/plugins/{name}/events/link -> admin.(*Admin).handlePluginEventLink-fm
+POST /admin/plugins/{name}/events/retry -> admin.(*Admin).handlePluginEventRetry-fm
 POST /admin/plugins/{name}/grant -> admin.(*Admin).handlePluginGrant-fm
 POST /admin/plugins/{name}/mail -> admin.(*Admin).handlePluginMail-fm
 POST /admin/plugins/{name}/runs/{id}/cancel -> admin.(*Admin).handleRunCancel-fm

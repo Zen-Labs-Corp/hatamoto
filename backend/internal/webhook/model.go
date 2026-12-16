@@ -6,7 +6,10 @@ package webhook
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"strings"
 	"time"
+
+	"hatamoto.dev/sdk"
 )
 
 // Event names a subscription may list.
@@ -41,6 +44,21 @@ const (
 	LeaseSeconds = 60
 )
 
+// PluginEventPrefix starts the name of a subscription's plugin event:
+// "plugin.<plugin>.<event>". It cannot collide with a core name, which has one dot.
+const PluginEventPrefix = "plugin."
+
+// IsPluginEvent reports whether e is a well-formed plugin event name. It does
+// not ask whether the plugin is installed: a subscription outlives its emitter.
+func IsPluginEvent(e string) bool {
+	rest, ok := strings.CutPrefix(e, PluginEventPrefix)
+	if !ok {
+		return false
+	}
+	_, _, ok = sdk.ValidEventName(rest)
+	return ok
+}
+
 var eventTypes = []string{
 	EventEntityCreated, EventEntityUpdated, EventEntityPublished,
 	EventEntityDeleted, EventFormSubmitted, EventImportCompleted,
@@ -63,6 +81,7 @@ type Subscription struct {
 	RetryDelaySeconds int               `json:"retry_delay_seconds"`
 	TimeoutSeconds    int               `json:"timeout_seconds"`
 	AllowHTTP         bool              `json:"allow_http"`
+	IncludePersonal   bool              `json:"include_personal"`
 	CreatedAt         time.Time         `json:"created_at"`
 	UpdatedAt         time.Time         `json:"updated_at"`
 }

@@ -59,6 +59,7 @@ import (
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/person"
+	"hatamoto.dev/core/internal/pluginevents"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/previewlink"
@@ -252,6 +253,9 @@ type Server struct {
 	reviewFlow       *reviewflow.Flow
 	stagedSets       stagedCache
 	webhookDeliverer *webhook.Deliverer
+	// pluginEvents stores and forwards the events plugins emit; pluginEventDeliverer calls the subscribers.
+	pluginEvents         *pluginevents.Service
+	pluginEventDeliverer *pluginevents.Deliverer
 	// webhookDeliveryOn is true when a scheduled job will send queued webhooks.
 	webhookDeliveryOn bool
 	// stopProbes ends the probe counter's flush goroutine (set by buildHandler).
@@ -653,6 +657,7 @@ func (s *Server) setupDependencies() {
 	})
 	s.registerRenderInvalidation()
 	s.setupWebhooks()
+	s.setupPluginEvents()
 	s.entityService.SetBeforeSave(pluginhost.BeforeSave(s.hooks))
 
 	// API key service
@@ -802,6 +807,7 @@ func (s *Server) setupDependencies() {
 		}
 
 		s.scheduleWebhooks()
+		s.schedulePluginEvents()
 	}
 	s.logWebhookDelivery()
 
