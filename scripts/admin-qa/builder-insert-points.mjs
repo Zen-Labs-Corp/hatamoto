@@ -204,7 +204,6 @@ await check("B5 the + shows on hover, is centred, has a tooltip, takes Tab with 
 await check("B6 a padded section: the selected section's + on a hovered edge is visible and takes the click (not inert under the padding handle)", async () => {
   await p.locator("[data-hm-pe-strip] .hm-pe__crumb", { hasText: /container/i }).first().click();
   await settle(500);
-  await p.locator('[data-hm-bs-panel] [role="tab"][data-tab="style"]').first().click();
   for (const side of ["top", "bottom"]) {
     const f = p.locator(`.hm-bs-bm__p input[data-side="${side}"]`).first();
     await f.waitFor({ state: "visible", timeout: 3000 });

@@ -190,7 +190,6 @@ await check("setup: open the page, remember its document and status, insert a sc
   // The handles wake over the section's padding only, so the scratch section gets some (the inspector's box model, as a user would).
   await row(sec.id).click();
   await settle(500);
-  await p.locator('[data-hm-bs-panel] [role="tab"][data-tab="style"]').first().click();
   for (const side of ["top", "bottom"]) {
     const f = p.locator(`.hm-bs-bm__p input[data-side="${side}"]`).first();
     await f.waitFor({ state: "visible", timeout: 3000 });
@@ -228,7 +227,6 @@ await check("A1 select a section on the canvas: 4 padding handles with aria-labe
   await settle(300);
   if ((await p.locator("[data-hm-pe-gapline][data-show]").count())) throw new Error(`an Add section pill is shown at rest ${await p.locator("[data-hm-pe-gapline][data-show]").evaluateAll((e) => e.map((x) => x.dataset.show + "@" + x.style.top))}: it must not cover the padding handles or the size badge`);
   top0 = await padNow("top");
-  await p.locator('[role="tab"][data-tab="style"]').first().click().catch(() => {}); // the inspector's padding fields
   await settle(400);
   await shot("section-selected.png");
   return `${labels.join(", ")}; no badge or corners at rest; toolbar ${bg}; chip "${chip}"`;

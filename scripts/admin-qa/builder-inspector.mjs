@@ -92,7 +92,7 @@ const undo = async () => { await p.evaluate(() => document.activeElement?.blur?.
 const redo = async () => { await p.evaluate(() => document.activeElement?.blur?.()); await p.locator("[data-hm-bs-redo]").first().click(); await settle(400); };
 const device = async (d) => { await p.locator(`[data-hm-bs-device="${d}"]`).click(); await settle(500); };
 const padInput = (side) => p.locator(`.hm-bs-bm__p input[data-side="${side}"]`).first();
-const styleTab = async () => { await p.locator('[role="tab"][data-tab="style"]').first().click().catch(() => {}); await settle(400); };
+const styleTab = async () => { await settle(400); }; // the inspector has no tabs: Design groups are always in the panel
 async function select(id) {
   await row(id).click();
   await settle(500);
@@ -148,7 +148,7 @@ await check("select the section: header, context line, groups and box model show
 
 await check("A1: Design is the section's default tab; groups run Layout, Spacing, Fill, Corners & border, Effects; Layout has a More toggle; the Effects header ends inside the pane without scrolling (Corners & border open; also with Fill open)", async () => {
   await select(sec.id);
-  if ((await p.locator('[role="tab"][data-tab="style"]').first().getAttribute("aria-selected")) !== "true") throw new Error("the Design tab is not selected by default");
+  if (!(await p.locator(".hm-bs-panel .hm-bs-style").count()) || (await p.locator('[data-hm-bs-panel] [role="tablist"]').count())) throw new Error("the Design groups are not in the panel by default, or the panel still has tabs");
   const fill = p.locator(".hm-bs-grp__t", { hasText: /^Fill/ }).first();
   if ((await fill.getAttribute("aria-expanded")) !== "true") await fill.click();
   await p.locator(".hm-bs-swatches .hm-bs-pill").first().click(); // a background, so Fill is open as it is on a real section
@@ -381,8 +381,7 @@ await check("back on Desktop, select the heading: header reads Block in <section
 await check("A4: a heading block opens on Design with Typography first and open; the Block in link selects the section", async () => {
   await row(head.id).click();
   await settle(600);
-  const tab = await p.locator('[role="tab"][data-tab="style"]').first().getAttribute("aria-selected");
-  if (tab !== "true") throw new Error("the Design tab is not selected");
+  if (!(await p.locator(".hm-bs-panel .hm-bs-style").count()) || (await p.locator('[data-hm-bs-panel] [role="tablist"]').count())) throw new Error("the Design groups are not in the panel, or the panel still has tabs");
   const first = p.locator(".hm-bs-grp__t").first();
   const name = (await first.innerText()).trim();
   if (!/^Typography/.test(name)) throw new Error("first group is " + name);

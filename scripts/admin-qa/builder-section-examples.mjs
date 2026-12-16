@@ -56,7 +56,7 @@ const showAdd = async () => {
   await tile().waitFor({ state: "visible", timeout: 8000 });
 };
 const undoByKey = async () => { await p.evaluate(() => document.activeElement?.blur?.()); await p.keyboard.press("Control+z"); await settle(500); };
-const contentTab = () => p.locator('[role="tab"][data-tab="content"]').first();
+const contentTab = () => p.locator('[data-hm-bs-chap="content"]').first();
 
 async function check(name, fn) {
   try { console.log(`ok   ${name}: ${await fn()}`); }
@@ -84,7 +84,7 @@ async function open(href) {
 
 // After an insert: the section is selected, its Content tab is open and the first field of the form has the focus.
 async function contentFocused() {
-  await p.waitForFunction(() => document.querySelector('[role="tab"][data-tab="content"]')?.getAttribute("aria-selected") === "true", null, { timeout: 5000 });
+  await p.waitForFunction(() => document.querySelector('[data-hm-bs-chap="content"]')?.getAttribute("aria-expanded") === "true", null, { timeout: 5000 });
   const panel = p.locator('[role="tabpanel"]').first();
   await panel.locator('form:not([aria-busy="true"]), [aria-busy="false"]').first().waitFor({ state: "attached", timeout: 8000 }).catch(() => {});
   await p.waitForFunction(() => { const a = document.activeElement; return !!a && !!a.closest('[role="tabpanel"]') && a !== document.querySelector('[role="tabpanel"]'); }, null, { timeout: 8000 });

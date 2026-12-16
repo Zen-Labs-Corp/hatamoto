@@ -202,7 +202,7 @@ await check("A1: the title is plain until pointed at, the device switch is centr
   const hov = await look();
   if (clear(hov.border)) throw new Error("the title shows no field box on hover");
   await p.mouse.move(800, 600);
-  const devs = await p.locator("[data-hm-bs-device]").evaluateAll((bs) => bs.map((x) => ({ icon: !!x.querySelector("svg"), text: x.innerText.replace(/\s+/g, " ").trim() })));
+  const devs = await p.locator("[data-hm-bs-device]").evaluateAll((bs) => bs.map((x) => ({ icon: !!x.querySelector("svg"), text: x.textContent.replace(/\s+/g, " ").trim() })));
   if (devs.length !== 3 || devs.some((x) => !x.icon)) throw new Error(`device buttons lack an icon: ${JSON.stringify(devs)}`);
   if (!/^Tablet ≤1024$/.test(devs[1].text) || !/^Phone ≤640$/.test(devs[2].text) || devs[0].text !== "Desktop") throw new Error(`device texts ${JSON.stringify(devs.map((x) => x.text))}`);
   const nav = p.getByRole("button", { name: "Navigator" }).first();
@@ -489,7 +489,6 @@ await check("padding drag on Phone lands on sm only; undo and redo; device switc
   await device("sm");
   await navRow(sec.id);
   await settle(400);
-  await p.locator('[role="tab"][data-tab="style"]').first().click().catch(() => {});
   await padInput("top").waitFor({ state: "visible", timeout: 4000 });
   const deskPt = await authored(sec.id, "base", "pt");
   await padInput("top").scrollIntoViewIfNeeded();
