@@ -267,3 +267,43 @@ func humanBytes(n int64) string {
 	}
 	return fmt.Sprintf("%dB", n)
 }
+
+// RecordFailure records a build that failed before Build ran (theme install, bundle, seeding,
+// or a timeout during setup) the way Build records one: a failed result.json in the version
+// folder and the reason on the ledger row. A timeout is named as limit: time. It never replaces
+// a built version.
+func RecordFailure(ctx context.Context, in BuildInput, cause error) error {
+	reason := cause.Error()
+	if errors.Is(cause, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		reason = fmt.Sprintf("limit: time %ds", int(in.Limits.Timeout.Seconds()))
+	}
+	now := in.Now
+	if now == nil {
+		now = time.Now
+	}
+	ledger := in.Ledger
+	if ledger == nil {
+		ledger = NopLedger{}
+	}
+	lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+	at := now().UTC()
+	res := Result{
+		Theme: in.Theme, Version: in.Version, CoreVersion: in.CoreVersion, Limits: in.Limits.Stored(),
+		StartedAt: at, FinishedAt: at, Status: StatusFailed, Reasons: []string{reason}, Warnings: []string{},
+	}
+	var errs []error
+	if staged, err := in.Folder.Stage(in.Theme, in.Version); err != nil {
+		errs = append(errs, err)
+	} else {
+		defer os.RemoveAll(staged)
+		if err := in.Folder.Commit(staged, in.Theme, in.Version, res); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	row := BuildRow{Status: StatusFailed, Reasons: res.Reasons, Log: "failed   " + reason + "\n"}
+	if err := ledger.Finish(lctx, in.LedgerID, row); err != nil {
+		errs = append(errs, fmt.Errorf("record build in ledger: %w", err))
+	}
+	return errors.Join(errs...)
+}

@@ -2,6 +2,7 @@ package gallery
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -250,5 +251,44 @@ func TestBuild_CommitErrorFinishesLedgerRow(t *testing.T) {
 	}
 	if len(led.rows) != 1 || led.rows[0].Status != StatusFailed || !containsReason(led.rows[0].Reasons, "immutable") {
 		t.Fatalf("ledger rows = %+v", led.rows)
+	}
+}
+
+func TestRecordFailure_WritesResultAndReason(t *testing.T) {
+	in := buildInput(t, nil, nil)
+	led := &recordingLedger{}
+	in.Ledger = led
+	if err := RecordFailure(t.Context(), in, errors.New("install theme: template does not parse")); err != nil {
+		t.Fatal(err)
+	}
+	r := readResultFile(t, in)
+	if r.Status != StatusFailed || !containsReason(r.Reasons, "template does not parse") {
+		t.Fatalf("result = %+v", r)
+	}
+	if len(led.rows) != 1 || !containsReason(led.rows[0].Reasons, "template does not parse") {
+		t.Fatalf("ledger rows = %+v", led.rows)
+	}
+
+	// A spent deadline is named as the time limit, and a built version is never replaced.
+	in2 := buildInput(t, nil, nil)
+	in2.Limits.Timeout = 3 * time.Second
+	ctx, cancel := context.WithTimeout(t.Context(), time.Nanosecond)
+	defer cancel()
+	<-ctx.Done()
+	if err := RecordFailure(ctx, in2, ctx.Err()); err != nil {
+		t.Fatal(err)
+	}
+	if r := readResultFile(t, in2); !containsReason(r.Reasons, "limit: time 3s") {
+		t.Fatalf("result = %+v", r)
+	}
+	in3 := buildInput(t, buildFixture(), nil)
+	if res, err := Build(t.Context(), in3); err != nil || res.Status != StatusBuilt {
+		t.Fatalf("build = %+v %v", res, err)
+	}
+	if err := RecordFailure(t.Context(), in3, errors.New("x")); err == nil {
+		t.Error("a built version was replaced")
+	}
+	if readResultFile(t, in3).Status != StatusBuilt {
+		t.Error("built version changed")
 	}
 }

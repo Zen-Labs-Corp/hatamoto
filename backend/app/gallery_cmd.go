@@ -259,19 +259,20 @@ func runGalleryBuild(ctx context.Context, a galleryArgs, logger *slog.Logger, ou
 		return fail("record build in ledger: %v", err)
 	}
 	built := false
-	defer func() {
-		if built {
-			return
-		}
-		// Build records its own outcome; this covers a failure before it ran.
-		lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
-		defer cancel()
-		_ = ledger.Finish(lctx, id, gallery.BuildRow{Status: gallery.StatusFailed, Reasons: []string{"build did not start: see the command output"}})
-	}()
 
 	ctx, cancel := context.WithTimeout(ctx, a.limits.Timeout)
 	defer cancel()
 	res, err := renderGallery(ctx, a, pkg, raw, folder, ledger, id, version, logger, out, &built)
+	if err != nil && !built {
+		// Build records its own outcome; a failure before it ran is recorded here, with its reason.
+		in := gallery.BuildInput{
+			Theme: a.theme, Version: a.version, CoreVersion: version, Folder: folder,
+			Limits: a.limits, Ledger: ledger, LedgerID: id,
+		}
+		if rerr := gallery.RecordFailure(ctx, in, err); rerr != nil {
+			fmt.Fprintf(out, "gallery: record failure: %v\n", rerr)
+		}
+	}
 	if err != nil {
 		return fail("%v", err)
 	}
