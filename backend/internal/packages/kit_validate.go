@@ -1,6 +1,8 @@
 package packages
 
 import (
+	"bytes"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -68,6 +70,9 @@ func (k *Kit) validate() error {
 		return err
 	}
 	if err := k.validateMenus(); err != nil {
+		return err
+	}
+	if err := k.validateThemeSettings(); err != nil {
 		return err
 	}
 	return k.validateSwitches(schemas, pages)
@@ -281,6 +286,36 @@ func (k *Kit) validateMenus() error {
 			local := localMenuURL(it.URL)
 			if !local && !strings.HasPrefix(it.URL, "https://") {
 				return refuse("%s.items[%d].url: %q must start with / or https://", f, j, it.URL)
+			}
+		}
+	}
+	return nil
+}
+
+// validateThemeSettings checks what needs no site: the feature, the theme and
+// non-empty names and values. Keys and types are checked at plan time against
+// the theme's settings_schema.
+func (k *Kit) validateThemeSettings() error {
+	if len(k.ThemeSettings) == 0 {
+		return nil
+	}
+	if !slices.Contains(k.Requires, KitThemeSettingsFeature) {
+		return refuse("theme_settings: the kit must list %q in requires", KitThemeSettingsFeature)
+	}
+	for _, theme := range slices.Sorted(maps.Keys(k.ThemeSettings)) {
+		if !slices.ContainsFunc(k.Themes, func(t KitTheme) bool { return t.Name == theme }) {
+			return refuse("theme_settings: %q is not a theme of this kit", theme)
+		}
+		vals := k.ThemeSettings[theme]
+		if len(vals) == 0 {
+			return refuse("theme_settings.%s: no settings", theme)
+		}
+		for _, key := range slices.Sorted(maps.Keys(vals)) {
+			if key == "" {
+				return refuse("theme_settings.%s: a setting name is empty", theme)
+			}
+			if string(bytes.TrimSpace(vals[key])) == "null" {
+				return refuse("theme_settings.%s.%s: a value is required, not null", theme, key)
 			}
 		}
 	}
