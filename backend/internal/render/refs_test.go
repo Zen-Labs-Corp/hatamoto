@@ -269,3 +269,94 @@ func compareRefGolden(t *testing.T, name, got string) {
 		t.Fatalf("golden %s mismatch (run with -update to accept)\n--- got ---\n%s\n--- want ---\n%s", name, got, want)
 	}
 }
+
+// propBlock declares title (text), link (link) and featured (toggle) props.
+func propBlock() *builder.Doc {
+	return &builder.Doc{V: 2,
+		Props: []builder.PropDef{
+			{Key: "title", Type: builder.PropText, Label: "Title"},
+			{Key: "link", Type: builder.PropLink, Label: "Link"},
+			{Key: "featured", Type: builder.PropToggle, Label: "Featured"},
+		},
+		Nodes: []*builder.Node{{ID: "box", T: "container", P: map[string]any{"tag": "div"}, C: []*builder.Node{
+			{ID: "hd", T: "heading", P: map[string]any{"text": "Basic", "level": float64(2)}, B: map[string]string{"text": "prop.title"}},
+			{ID: "bt", T: "button", P: map[string]any{"text": "Go", "href": "/basic"}, B: map[string]string{"href": "prop.link"}},
+			{ID: "bg", T: "text", P: map[string]any{"text": "BADGE", "hidden": true}, B: map[string]string{"hidden": "prop.featured"}},
+		}}},
+	}
+}
+
+func propRef(id string, props map[string]any) *builder.Node {
+	n := refNode(id, blkA)
+	if props != nil {
+		n.P["props"] = props
+	}
+	return n
+}
+
+func TestRefPropsPerUse(t *testing.T) {
+	e := refEngine(t, fakeRefs{blkA: propBlock()})
+	d := docOf(
+		propRef("r1", nil),
+		propRef("r2", map[string]any{"title": "Pro"}),
+		propRef("r3", map[string]any{"title": "Team", "featured": false, "link": "/team"}),
+	)
+	for _, canvas := range []bool{false, true} {
+		m := mainInner(t, renderWith(t, e, d, canvas))
+		for _, want := range []string{">Basic<", ">Pro<", ">Team<", `href="/basic"`, `href="/team"`} {
+			if !strings.Contains(m, want) {
+				t.Errorf("canvas=%v: %q missing", canvas, want)
+			}
+		}
+		// Use 1 keeps the master default for the toggle (hidden literal), use 2 too; use 3 is off.
+		if n := strings.Count(m, ">BADGE<"); n != 0 {
+			t.Errorf("canvas=%v: badge shown %d times, want 0 (master literal hidden, use 3 off)", canvas, n)
+		}
+	}
+	on := renderWith(t, e, docOf(propRef("r1", map[string]any{"featured": true})), false)
+	if !strings.Contains(on, ">BADGE<") {
+		t.Error("toggle on did not show the badge")
+	}
+}
+
+func TestRefPropsMasterEditOnlyChangesDefaultUses(t *testing.T) {
+	blk := propBlock()
+	e := refEngine(t, fakeRefs{blkA: blk})
+	d := docOf(propRef("r1", nil), propRef("r2", map[string]any{"title": "Pro"}))
+	blk.Nodes[0].C[0].P["text"] = "Changed"
+	m := mainInner(t, renderWith(t, e, d, false))
+	if strings.Count(m, ">Changed<") != 1 || strings.Count(m, ">Pro<") != 1 || strings.Contains(m, ">Basic<") {
+		t.Errorf("unexpected output: %s", m)
+	}
+}
+
+func TestRefPropsDoNotLeakIntoMemoDoc(t *testing.T) {
+	blk := propBlock()
+	e := refEngine(t, fakeRefs{blkA: blk})
+	renderWith(t, e, docOf(propRef("r1", map[string]any{"title": "Pro"})), false)
+	if blk.Nodes[0].C[0].B["text"] != "prop.title" || blk.Nodes[0].C[0].P["text"] != "Basic" {
+		t.Error("block doc was mutated by a use")
+	}
+}
+
+func TestRefPropsUnsafeLinkAndWrongType(t *testing.T) {
+	e := refEngine(t, fakeRefs{blkA: propBlock()})
+	m := mainInner(t, renderWith(t, e, docOf(propRef("r1", map[string]any{"link": "javascript:alert(1)", "title": true})), false))
+	if strings.Contains(m, "javascript:") {
+		t.Errorf("unsafe link reached markup: %s", m)
+	}
+	if !strings.Contains(m, ">Basic<") {
+		t.Errorf("wrong-typed value did not fall back to the literal: %s", m)
+	}
+}
+
+func TestPropBindingWithoutDefsRendersLiteral(t *testing.T) {
+	e := refEngine(t, fakeRefs{})
+	h := &builder.Node{ID: "h", T: "heading", P: map[string]any{"text": "Literal", "level": float64(2)}, B: map[string]string{"text": "prop.x"}}
+	for _, canvas := range []bool{false, true} {
+		m := mainInner(t, renderWith(t, e, docOf(h), canvas))
+		if !strings.Contains(m, ">Literal<") || strings.Contains(m, "prop.x") {
+			t.Errorf("canvas=%v: %s", canvas, m)
+		}
+	}
+}

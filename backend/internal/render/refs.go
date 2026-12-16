@@ -155,7 +155,10 @@ func (e *Engine) expandRef(ctx context.Context, n *builder.Node, st *refState) *
 	}
 	st.stack = append(st.stack, id)
 	defer func() { st.stack = st.stack[:len(st.stack)-1] }()
-	for _, c := range builder.PrefixIDs(doc.Nodes, refPrefix(id)) {
+	nodes := builder.PrefixIDs(doc.Nodes, refPrefix(id))
+	// The copy belongs to this use; the memoised block doc is never mutated.
+	builder.ApplyProps(nodes, doc.Props, n.P["props"])
+	for _, c := range nodes {
 		w.C = append(w.C, e.expandRefs(ctx, c, st))
 	}
 	return w
