@@ -102,3 +102,15 @@ func TestCheckPGURLQueryRefusesDatabaseOverride(t *testing.T) {
 		t.Errorf("sslmode refused: %v", err)
 	}
 }
+
+func TestThrowawaySecretIgnoresTheSiteSecret(t *testing.T) {
+	t.Setenv(secretEnv, "site-secret")
+	t.Setenv(legacySecretEnv, "site-secret")
+	a, err := throwawaySecret()
+	if err != nil || a == "" || a == "site-secret" {
+		t.Fatalf("secret = %q, %v", a, err)
+	}
+	if b, _ := throwawaySecret(); a == b {
+		t.Fatal("secret is not random")
+	}
+}

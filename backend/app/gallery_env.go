@@ -93,15 +93,10 @@ func openGalleryEnv(ctx context.Context, baseURL string) (*galleryEnv, func(), e
 		closeEnv()
 		return nil, nil, fmt.Errorf("temp directory: %w", err)
 	}
-	secret, _ := serverSecret()
-	if secret == "" {
-		// A throwaway site signs nothing that outlives the build, so a random secret is enough.
-		var s [32]byte
-		if _, err := rand.Read(s[:]); err != nil {
-			closeEnv()
-			return nil, nil, fmt.Errorf("random secret: %w", err)
-		}
-		secret = hex.EncodeToString(s[:])
+	secret, err := throwawaySecret()
+	if err != nil {
+		closeEnv()
+		return nil, nil, err
 	}
 	for _, kv := range [][2]string{
 		{"DATABASE_URL", e.dsn},
@@ -133,6 +128,16 @@ func checkPGURLQuery(u *url.URL) error {
 		}
 	}
 	return nil
+}
+
+// throwawaySecret returns a fresh random server secret. The site renders public pages, so it
+// must never sign with the secret of a real install on the same host.
+func throwawaySecret() (string, error) {
+	var s [32]byte
+	if _, err := rand.Read(s[:]); err != nil {
+		return "", fmt.Errorf("random secret: %w", err)
+	}
+	return hex.EncodeToString(s[:]), nil
 }
 
 // sameDatabase reports whether two Postgres URLs name the same database on the same host.
