@@ -851,7 +851,7 @@ func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, pat
 		h.writePage(w, r, http.StatusOK, out, p)
 		return
 	}
-	// A hit is always the canonical page (no query, no bypass), so a page with a
+	// A hit is always the canonical page (no query but tracking parameters, no bypass), so a page with a
 	// comment form is sent as its shell: public, with validators and variants,
 	// computed over the shell bytes. Followers of a flight come through here too.
 	// A form the shell cannot read is filled per request: private, no validators.

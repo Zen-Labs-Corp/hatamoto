@@ -302,3 +302,17 @@ func TestAgeGateHostileRequestValuesAreEscaped(t *testing.T) {
 	}
 	check("submit", x.do("POST", siteaccess.AgeSubmitPath, form.Encode()))
 }
+
+// A tracking query shares the cached gate page, so its parameters must not
+// reach the stored next field and leak to the next visitor.
+func TestAgeGateNextDropsTrackingQuery(t *testing.T) {
+	x := newAgeCacheFixture(t, true)
+	first := x.do("GET", "/about?utm_source=a", "")
+	if got := first.Body.String(); strings.Contains(got, "utm_source") {
+		t.Errorf("first body carries the tracking query: %.600s", got)
+	}
+	later := x.do("GET", "/about", "")
+	if got := later.Body.String(); strings.Contains(got, "utm_source") || !strings.Contains(got, `name="next" value="/about"`) {
+		t.Errorf("second body leaks or lost next: %.600s", got)
+	}
+}

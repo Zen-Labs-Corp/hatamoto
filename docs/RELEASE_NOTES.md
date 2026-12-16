@@ -3,7 +3,7 @@
 ## Next release: links with tracking params use the page cache
 
 - **What.** A request whose only query parameters are tracking parameters (`utm_*`, `gclid`, `fbclid`, `mc_cid`, `mc_eid`, `msclkid`, `dclid`, `_ga`, `_gl`, in any case) is now cached and validated like the same address without them, so a newsletter or ad link gets a cache hit and a `304`. `?utm_source=x&page=2` shares the entry of `?page=2`; a request with any other parameter (`?q=foo&utm_source=x`) is still not cached. Redirects keep the full query.
-- **Compatibility.** `queryParam` and form prefill read `""` for tracking parameters, so the stored page never contains them. A theme that echoed `queryParam . "utm_source"` on the server, or a form prefilled from a tracking name, no longer shows it. Analytics is unchanged: attribution is read in the browser.
+- **Compatibility.** `queryParam` and form prefill read `""` for tracking parameters, so the stored page never contains them. A theme that echoed `queryParam . "utm_source"` on the server, or a form prefilled from a tracking name, no longer shows it. Analytics is unchanged: attribution is read in the browser. On an age-gated site, tracking parameters are dropped from the address the visitor returns to after confirming their age.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: plugin events
