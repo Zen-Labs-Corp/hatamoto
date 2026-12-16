@@ -13,9 +13,9 @@ import (
 
 // Limits caps one build so a runaway theme cannot fill the disk or hang the host.
 type Limits struct {
-	Timeout  time.Duration `json:"timeout_ns"`
-	MaxFiles int           `json:"max_files"`
-	MaxBytes int64         `json:"max_bytes"`
+	Timeout  time.Duration
+	MaxFiles int
+	MaxBytes int64
 }
 
 // DefaultLimits are the caps used when the operator sets no flag.
