@@ -318,7 +318,7 @@ The receiver's export gets an `sdk.EventDelivery`:
 | `id` | the delivery's id, the same on every retry |
 | `name` | the event name |
 | `emitter` | the emitting plugin |
-| `key` | the emit's `key`, absent when there was none |
+| `key` | the emit's `key`, absent when there was none; it reaches every receiver whether or not it holds `events.personal`, so never put personal data in it |
 | `emitted_at` | RFC 3339 time of the emit |
 | `attempt` | the try number, from 1 |
 | `payload` | the payload; properties marked `x-personal` are removed unless the receiver holds `events.personal` |
