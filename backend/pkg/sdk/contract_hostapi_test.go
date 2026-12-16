@@ -17,6 +17,7 @@ func TestContractHostFunctionNames(t *testing.T) {
 		FnCommentsSetViewer: "comments.set_viewer",
 		FnCommentsByAuthor:  "comments.by_author",
 		FnCommentsSubtree:   "comments.subtree",
+		FnEventsEmit:        "events.emit",
 	} {
 		if got != want {
 			t.Errorf("host function %q, want %q", got, want)
@@ -42,6 +43,8 @@ func TestContractArgKeys(t *testing.T) {
 		{CommentViewerArgs{CommenterKey: "k", ShowDead: true}, []string{"commenter_key", "show_dead"}},
 		{CommentsByAuthorArgs{CommenterKey: "k", Page: 1, IncludeDead: true}, []string{"commenter_key", "include_dead", "page"}},
 		{CommentSubtreeArgs{CommentID: "c", Page: 1, IncludeDead: true}, []string{"comment_id", "include_dead", "page"}},
+		{EventEmitArgs{Name: "n", Payload: []byte(`{}`), Key: "k"}, []string{"key", "name", "payload"}},
+		{EventEmitResult{Stored: true}, []string{"stored"}},
 		{HTTPRequest{CommenterKey: "c", AddrKey: "a", NetKey: "n"}, []string{"addr_key", "commenter_key", "method", "net_key", "path"}},
 	} {
 		b, err := jsonv2.Marshal(tc.v)

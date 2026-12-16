@@ -5,6 +5,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -60,11 +61,15 @@ func EventExport(name string) string {
 // validateEvents checks Manifest.Emits and Manifest.Subscribes (SDK 0.35). It
 // is inert when both are empty, so older manifests are unaffected.
 func (m Manifest) validateEvents() error {
-	if len(m.Emits) == 0 && len(m.Subscribes) == 0 {
+	personal := slices.Contains(m.Permissions, PermEventsPersonal)
+	if len(m.Emits) == 0 && len(m.Subscribes) == 0 && !personal {
 		return nil
 	}
 	if ok, _ := Satisfies("0.34.0", m.SDK); ok {
-		return fmt.Errorf("sdk: plugin %q: emits and subscribes need SDK 0.35: declare \"sdk\": \"^0.35\"", m.Name)
+		return fmt.Errorf("sdk: plugin %q: emits, subscribes and events.personal need SDK 0.35: declare \"sdk\": \"^0.35\"", m.Name)
+	}
+	if personal && len(m.Subscribes) == 0 {
+		return fmt.Errorf("sdk: plugin %q: events.personal needs a subscribes entry", m.Name)
 	}
 	if len(m.Emits) > MaxEmits {
 		return fmt.Errorf("sdk: plugin %q: at most %d emits entries", m.Name, MaxEmits)

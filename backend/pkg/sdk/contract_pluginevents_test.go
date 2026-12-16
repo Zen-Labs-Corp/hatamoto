@@ -17,6 +17,25 @@ func TestContractPluginEvents(t *testing.T) {
 	if got := EventExport("a-b.c_d"); got != "on_event_a_b_c_d" {
 		t.Errorf("EventExport = %q", got)
 	}
+	if PermEventsPersonal != "events.personal" || !ValidGrant(PermEventsPersonal) {
+		t.Errorf("PermEventsPersonal = %q", PermEventsPersonal)
+	}
+	d, err := jsonv2.Marshal(EventDelivery{Payload: []byte(`{}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dm map[string]any
+	if err := jsonv2.Unmarshal(d, &dm); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"id", "name", "emitter", "emitted_at", "attempt", "payload"} {
+		if _, ok := dm[k]; !ok {
+			t.Errorf("EventDelivery lacks key %q: %s", k, d)
+		}
+	}
+	if _, ok := dm["key"]; ok {
+		t.Errorf("empty key is marshaled: %s", d)
+	}
 	var m Manifest
 	in := `{"emits":[{"name":"emitter.ping","schema":{"type":"object"}}],"subscribes":["other.pong"]}`
 	if err := jsonv2.Unmarshal([]byte(in), &m); err != nil {
