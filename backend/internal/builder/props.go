@@ -89,3 +89,140 @@ func propTypes(defs []PropDef) map[string]string {
 	}
 	return m
 }
+
+// ApplyProps substitutes the values of one use into ns IN PLACE: ns must be a
+// copy the caller owns (PrefixIDs, FreshIDs, CopyWithProps). Every
+// b[key] = "prop.<k>" is removed. When k is declared in defs and vals[k] has the
+// definition's type (a string for text, link and image, a bool for toggle),
+// p[key] takes the value; otherwise the literal p[key] stays, which is the
+// default. A toggle sets or clears p.hidden (on = shown). A prop-bound text
+// drops p.html: a bound text wins over inline html. vals is the ref's
+// p.props as decoded; any other shape is ignored.
+func ApplyProps(ns []*Node, defs []PropDef, vals any) {
+	m, _ := vals.(map[string]any)
+	types := propTypes(defs)
+	var walk func(ns []*Node)
+	walk = func(ns []*Node) {
+		for _, n := range ns {
+			if n == nil {
+				continue
+			}
+			applyNodeProps(n, types, m)
+			walk(n.C)
+		}
+	}
+	walk(ns)
+}
+
+func applyNodeProps(n *Node, types map[string]string, vals map[string]any) {
+	for key, src := range n.B {
+		pk, ok := strings.CutPrefix(src, PropBindPrefix)
+		if !ok {
+			continue
+		}
+		delete(n.B, key)
+		if key == "text" {
+			delete(n.P, "html")
+		}
+		typ, declared := types[pk]
+		if !declared {
+			continue
+		}
+		switch v := vals[pk].(type) {
+		case string:
+			if typ != PropToggle {
+				setP(n, key, v)
+			}
+		case bool:
+			if typ != PropToggle || key != "hidden" {
+				continue
+			}
+			if v {
+				delete(n.P, "hidden")
+			} else {
+				setP(n, "hidden", true)
+			}
+		}
+	}
+	if len(n.B) == 0 {
+		n.B = nil
+	}
+	if len(n.P) == 0 {
+		n.P = nil
+	}
+}
+
+func setP(n *Node, key string, v any) {
+	if n.P == nil {
+		n.P = map[string]any{}
+	}
+	n.P[key] = v
+}
+
+// CopyWithProps returns a deep copy of ns with the values of one use applied.
+// ns is left untouched.
+func CopyWithProps(ns []*Node, defs []PropDef, vals any) []*Node {
+	out := mapIDs(ns, func(id string) string { return id })
+	ApplyProps(out, defs, vals)
+	return out
+}
+
+// PropDefaults returns the default of each definition of d: the literal of the
+// first node, in document order, bound to it (p[key] for text, link and image,
+// "" when unset; !p.hidden for a toggle, true when no node binds it).
+func PropDefaults(d *Doc) map[string]any {
+	out := make(map[string]any, len(d.Props))
+	for _, def := range d.Props {
+		if def.Type == PropToggle {
+			out[def.Key] = true
+		} else {
+			out[def.Key] = ""
+		}
+	}
+	found := map[string]bool{}
+	var walk func(ns []*Node)
+	walk = func(ns []*Node) {
+		for _, n := range ns {
+			if n == nil {
+				continue
+			}
+			for _, key := range sortedKeys(n.B) {
+				pk, ok := strings.CutPrefix(n.B[key], PropBindPrefix)
+				if !ok || found[pk] {
+					continue
+				}
+				if _, declared := out[pk]; !declared {
+					continue
+				}
+				found[pk] = true
+				if key == "hidden" {
+					out[pk] = n.P["hidden"] != true
+				} else if s, ok := n.P[key].(string); ok {
+					out[pk] = s
+				}
+			}
+			walk(n.C)
+		}
+	}
+	walk(d.Nodes)
+	return out
+}
+
+// DropPropBinds removes every prop.* binding from ns in place; the literals
+// stay.
+func DropPropBinds(ns []*Node) {
+	for _, n := range ns {
+		if n == nil {
+			continue
+		}
+		for key, src := range n.B {
+			if strings.HasPrefix(src, PropBindPrefix) {
+				delete(n.B, key)
+			}
+		}
+		if len(n.B) == 0 {
+			n.B = nil
+		}
+		DropPropBinds(n.C)
+	}
+}

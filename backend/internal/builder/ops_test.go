@@ -259,3 +259,82 @@ func randomOp(rng *rand.Rand, d *Doc, next *int) Op {
 		return Op{Op: "setStyle", ID: pickID(), BP: []string{"base", "md", "sm"}[rng.IntN(3)], Key: "pt", Value: jsontext.Value(vals[rng.IntN(4)])}
 	}
 }
+
+func TestSetPropDefs(t *testing.T) {
+	d := opsFixture(t)
+	before := mustJSON(t, d)
+	defs := jsontext.Value(`[{"key":"title","type":"text","label":"Title"}]`)
+	inv, err := d.Apply(Op{Op: "setPropDefs", Value: defs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Props) != 1 || d.Props[0].Key != "title" {
+		t.Fatalf("props = %+v", d.Props)
+	}
+	if _, err := d.Apply(Op{Op: "setBind", ID: "h1", Key: "text", Value: jsontext.Value(`"prop.title"`)}); err != nil {
+		t.Fatal(err)
+	}
+	// A definition still bound cannot be dropped while others remain, and the doc stays as it was.
+	mid := mustJSON(t, d)
+	if _, err := d.Apply(Op{Op: "setPropDefs", Value: jsontext.Value(`[{"key":"other","type":"text","label":"Other"}]`)}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("removing a bound def: err = %v, want ErrInvalid", err)
+	}
+	if !bytes.Equal(mid, mustJSON(t, d)) {
+		t.Error("doc changed on a refused setPropDefs")
+	}
+	for name, v := range map[string]string{
+		"bad type":   `[{"key":"a","type":"x","label":"A"}]`,
+		"extra key":  `[{"key":"a","type":"text","label":"A","default":"x"}]`,
+		"not array":  `{"key":"a"}`,
+		"empty":      ``,
+		"bad syntax": `[`,
+	} {
+		if _, err := d.Apply(Op{Op: "setPropDefs", Value: jsontext.Value(v)}); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, err := d.Apply(Op{Op: "setBind", ID: "h1", Key: "text", Value: jsontext.Value(`null`)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Apply(inv); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, mustJSON(t, d)) {
+		t.Errorf("inverse did not restore the doc:\n%s\n%s", before, mustJSON(t, d))
+	}
+}
+
+func TestSetPropOnRefAndReset(t *testing.T) {
+	d, err := Parse([]byte(`{"v":2,"nodes":[{"id":"r","t":"ref","p":{"block":"` + propsBlockID + `"}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := mustJSON(t, d)
+	inv, err := d.Apply(Op{Op: "setProp", ID: "r", Key: "props", Value: jsontext.Value(`{"title":"Pro","feat":false}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := d.Nodes[0].P["props"].(map[string]any); !ok {
+		t.Fatalf("props not set: %+v", d.Nodes[0].P)
+	}
+	// Reset: null deletes the key, and its inverse puts the values back.
+	reset, err := d.Apply(Op{Op: "setProp", ID: "r", Key: "props", Value: jsontext.Value(`null`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, mustJSON(t, d)) {
+		t.Errorf("reset left %s", mustJSON(t, d))
+	}
+	if _, err := d.Apply(reset); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Apply(inv); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, mustJSON(t, d)) {
+		t.Errorf("undo left %s", mustJSON(t, d))
+	}
+	if _, err := d.Apply(Op{Op: "setProp", ID: "r", Key: "props", Value: jsontext.Value(`{"title":5}`)}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("number value: err = %v, want ErrInvalid", err)
+	}
+}
