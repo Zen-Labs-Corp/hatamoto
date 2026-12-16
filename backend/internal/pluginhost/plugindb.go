@@ -73,6 +73,12 @@ type PluginDB struct {
 	// change (Provision returns early once the process holds state for it).
 	KeepCredentials bool
 
+	// tempFileNoted: the temp_file_limit notice was logged (once per start).
+	// tempFileErr: the last direct ALTER ROLE failure that was not a missing
+	// privilege (nil when the cause is the privilege). Both guarded by mu.
+	tempFileNoted bool
+	tempFileErr   error
+
 	// base, when set, supplies the connection config plugin pools start from
 	// (host, port, database, TLS). The server sets it to the direct database
 	// config so plugin roles bypass a transaction-mode pooler. Nil: the core

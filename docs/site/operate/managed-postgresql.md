@@ -36,7 +36,7 @@ Hosts, users and passwords below are examples. Use `~/.pgpass` or `PGPASSWORD` i
      -f deploy/sql/role-admin-bootstrap.sql
    ```
 
-   It creates a role that can create plugin roles and nothing else, and the application role gains no attribute. A managed provider usually does not let the admin role grant `SET` on the `temp_file_limit` parameter. The script then skips that grant and prints a notice, and plugin roles run without a temporary file size cap. This is not an error. The Data card on the plugin's settings page tells you when the cap is not applied, and the server logs one warning, `plugindb: temp_file_limit not applied`.
+   It creates a role that can create plugin roles and nothing else, and the application role gains no attribute. A managed provider usually does not let the admin role grant `SET` on the `temp_file_limit` parameter. The script then skips that grant and prints a notice, and plugin roles run without a temporary file size cap. This is not an error. The Data card on the plugin's settings page tells you when the cap is not applied, and the server logs one INFO line per start, `plugindb: temp_file_limit not set for plugin database roles`. It names the missing privilege and says what it means: plugin queries are not capped in temp file use. Any other reason the limit could not be set is logged once as a warning instead.
 
 3. Point Hatamoto at the database as the application role, with verified TLS. `sslmode=verify-full` checks the certificate and the host name, and `sslrootcert` names the CA file:
 

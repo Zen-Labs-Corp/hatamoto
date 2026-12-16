@@ -232,8 +232,8 @@ func d8PluginInstall(t *testing.T, mode d8Mode) {
 		t.Fatalf("TempFileLimitOff = %v, want %v", got, wantOff)
 	}
 	warns := strings.Count(logs.String(), "level=WARN")
-	if wantOff && (warns != 1 || strings.Count(logs.String(), "temp_file_limit not applied") != 1) {
-		t.Fatalf("want exactly one temp_file_limit warning:\n%s", logs.String())
+	if wantOff && (warns != 0 || strings.Count(logs.String(), "level=INFO msg=\"plugindb: temp_file_limit not set") != 1) {
+		t.Fatalf("want exactly one temp_file_limit INFO line and no warning:\n%s", logs.String())
 	}
 	if !wantOff && warns != 0 {
 		t.Fatalf("unexpected warnings:\n%s", logs.String())

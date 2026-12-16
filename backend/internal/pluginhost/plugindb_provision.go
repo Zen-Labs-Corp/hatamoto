@@ -151,14 +151,28 @@ func (d *PluginDB) swapState(ctx context.Context, plugin string, rotate bool) (*
 	default:
 		st.role, st.password = role, pw
 		st.tempFileOff = !d.tempFileLimitSet(ctx, role)
-		if st.tempFileOff && (old == nil || !old.tempFileOff) {
-			d.log.Warn("plugindb: temp_file_limit not applied",
-				slog.String("plugin", plugin),
-				slog.String("reason", "database role may not set temp_file_limit"))
+		if st.tempFileOff {
+			d.noteTempFileOff()
 		}
 	}
 	d.state[plugin] = st
 	return old, nil
+}
+
+// noteTempFileOff logs, once per start, that plugin roles run without a
+// temp_file_limit. A missing privilege (the usual case on managed Postgres) is
+// expected and logs at INFO; any other cause logs at WARN. Callers hold d.mu.
+func (d *PluginDB) noteTempFileOff() {
+	if d.tempFileNoted {
+		return
+	}
+	d.tempFileNoted = true
+	if d.tempFileErr != nil {
+		d.log.Warn("plugindb: temp_file_limit not set for plugin database roles; plugin queries are not capped in temp file use",
+			slog.Any("error", d.tempFileErr))
+		return
+	}
+	d.log.Info("plugindb: temp_file_limit not set for plugin database roles: the database role lacks the privilege to set it (it needs superuser, or GRANT SET ON PARAMETER, on managed Postgres); plugin queries are not capped in temp file use")
 }
 
 // tempFileLimitSet reports whether role carries a temp_file_limit setting. A
@@ -248,7 +262,7 @@ func (d *PluginDB) provisionRole(ctx context.Context, plugin string, rotate bool
 		if viaFunc {
 			_, err = tx.Exec(ctx, `SELECT hatamoto_admin.provision_plugin_role($1, $2)`, pluginSuffix(plugin), verifier)
 		} else {
-			err = createRoleDirect(ctx, tx, roleName, plugin, verifier)
+			err = d.createRoleDirect(ctx, tx, roleName, plugin, verifier)
 		}
 		if err != nil {
 			return roleError(err)
@@ -311,7 +325,7 @@ func (d *PluginDB) credential(ctx context.Context, tx pgx.Tx, plugin string, rot
 
 func (d *PluginDB) dbName() string { return d.baseConfig().Database }
 
-func createRoleDirect(ctx context.Context, tx pgx.Tx, role, plugin, verifier string) error {
+func (d *PluginDB) createRoleDirect(ctx context.Context, tx pgx.Tx, role, plugin, verifier string) error {
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1)`, role).Scan(&exists); err != nil {
 		return err
@@ -354,6 +368,10 @@ func createRoleDirect(ctx context.Context, tx pgx.Tx, role, plugin, verifier str
 		return err
 	}
 	if _, err := sp.Exec(ctx, `ALTER ROLE `+ident(role)+` SET temp_file_limit = '`+tempFileLimit+`'`); err != nil {
+		var pe *pgconn.PgError
+		if !errors.As(err, &pe) || pe.Code != "42501" {
+			d.tempFileErr = err
+		}
 		_ = sp.Rollback(ctx)
 	} else if err := sp.Commit(ctx); err != nil {
 		return err
