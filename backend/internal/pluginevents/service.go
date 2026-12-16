@@ -2,7 +2,6 @@ package pluginevents
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"time"
 )
@@ -14,10 +13,10 @@ type Directory interface {
 }
 
 // WebhookSink forwards a plugin event to the webhook subscriptions listening
-// to it. event is the webhook event name; full is the payload as emitted and
+// to it. event is the webhook event name; full is the payload as emitted (JSON) and
 // public the one without personal fields.
 type WebhookSink interface {
-	EnqueuePlugin(ctx context.Context, event string, full, public json.RawMessage, now time.Time) (int, error)
+	EnqueuePlugin(ctx context.Context, event string, full, public []byte, now time.Time) (int, error)
 }
 
 // Service publishes emitted events: it stores them for the subscribers and
