@@ -43,3 +43,34 @@ func TestCleanPathSanitises(t *testing.T) {
 		t.Errorf("bad truncation: len=%d valid=%v", len(got), utf8.ValidString(got))
 	}
 }
+
+func TestIsUnresolvablePath(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		want bool
+	}{
+		{"/.env", true},
+		{"/zone2/.env", true},
+		{"/.git/config", true},
+		{"/index.php", true},
+		{"/a/b/logo.PNG", true},
+		{"/wp-content/uploads/x", true},
+		{"/wp-includes/x", true},
+		{"/wp-admin", true},
+		{"/WP-Admin/x", true},
+		{"/a?x=1", true},
+		{"/a#top", true},
+		{"a/b", true},
+		{"", true},
+		{"/", false},
+		{"/post/x.html", false},
+		{"/post/x.htm", false},
+		{"/wp-admin-guide", false},
+		{"/blog/wp-content", false},
+		{"/news/some-page/", false},
+	} {
+		if got := IsUnresolvablePath(c.in); got != c.want {
+			t.Errorf("IsUnresolvablePath(%q) = %v want %v", c.in, got, c.want)
+		}
+	}
+}
