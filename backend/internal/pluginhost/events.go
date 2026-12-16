@@ -129,14 +129,19 @@ func (r *Runtime) SubscribersOf(event string) []string {
 }
 
 // DeliverEvent calls the subscriber's handler for d. It returns
-// pluginevents.ErrSkip when the emitter or the subscriber is not loaded. A
+// pluginevents.ErrSkip when the emitter or the subscriber is not loaded, or
+// when the subscriber's current manifest no longer lists the event in
+// Subscribes or the plugin lacks the handler export. A
 // subscriber without events.personal gets the payload without its personal
 // properties.
 func (r *Runtime) DeliverEvent(ctx context.Context, d pluginevents.Delivery) error {
-	for _, name := range []string{d.Emitter, d.Subscriber} {
-		if st, ok := r.status(name); !ok || !st.Loaded {
-			return pluginevents.ErrSkip
-		}
+	if st, ok := r.status(d.Emitter); !ok || !st.Loaded {
+		return pluginevents.ErrSkip
+	}
+	st, ok := r.status(d.Subscriber)
+	if !ok || !st.Loaded || !slices.Contains(st.Manifest.Subscribes, d.Name) ||
+		!r.host.HasExport(d.Subscriber, sdk.EventExport(d.Name)) {
+		return pluginevents.ErrSkip
 	}
 	payload := d.Payload
 	if d.Public != nil && !r.caps.grants.Has(d.Subscriber, sdk.PermEventsPersonal) {

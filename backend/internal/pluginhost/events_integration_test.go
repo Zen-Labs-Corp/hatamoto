@@ -185,6 +185,29 @@ func TestEventsUnloadedSubscriberIsSkipped(t *testing.T) {
 	}
 }
 
+// A receiver updated to a manifest that no longer subscribes leaves its pending
+// deliveries skipped, not retried against a handler that is gone.
+func TestEventsUnsubscribedReceiverIsSkipped(t *testing.T) {
+	e := newQueueRig(t)
+	if err := e.create(t, "one", "ok"); err != nil {
+		t.Fatal(err)
+	}
+	st := e.rt.Load(context.Background(), receiverManifest(func(m *sdk.Manifest) {
+		m.Subscribes = nil
+		m.Permissions = []sdk.Permission{sdk.PermKV}
+	}), plugintest.Build(t, "receiver"))
+	if !st.Loaded {
+		t.Fatalf("receiver not reloaded: %s", st.Error)
+	}
+	e.run(t)
+	if n := e.count(t, `SELECT count(*) FROM hatamoto_plugin_event_deliveries WHERE status = 'skipped'`); n != 1 {
+		t.Fatalf("skipped = %d, want 1", n)
+	}
+	if n := e.count(t, `SELECT count(*) FROM hatamoto_plugin_event_deliveries WHERE attempts > 0`); n != 0 {
+		t.Fatalf("%d deliveries were tried against a missing handler", n)
+	}
+}
+
 func TestEventsFailingHookStoresNothing(t *testing.T) {
 	e := newQueueRig(t)
 	if err := e.create(t, "one", "fail"); err == nil {

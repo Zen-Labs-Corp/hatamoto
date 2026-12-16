@@ -3,6 +3,7 @@ package pluginhost
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -258,5 +259,14 @@ func TestEmitBufferDedupesPerName(t *testing.T) {
 		if got, ok := b.add(ev(c.name, c.key)); !ok || got != c.want {
 			t.Errorf("add(%s, %s) = %v, want %v", c.name, c.key, got, c.want)
 		}
+	}
+}
+
+// DeliverEvent skips a subscriber whose current manifest does not list the event.
+func TestDeliverEventSkipsPluginThatDoesNotSubscribe(t *testing.T) {
+	r, _ := newEventsRig(t)
+	err := r.rt.DeliverEvent(context.Background(), pluginevents.Delivery{Emitter: "capa", Subscriber: "capa", Name: "capa.done"})
+	if !errors.Is(err, pluginevents.ErrSkip) {
+		t.Fatalf("DeliverEvent = %v, want ErrSkip", err)
 	}
 }
