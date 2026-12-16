@@ -22,6 +22,10 @@ hatamoto import <file.tar.gz> [--force]                          # --force impor
 hatamoto import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL] [--redirects-file FILE] [--no-probe-redirects]
 hatamoto import substack|ghost|feed <file> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
 hatamoto static export [--out DIR] [--target dir|s3]       # plain files of the public site (not the archive export)
+hatamoto gallery build <theme>@<version> --package F --bundle PATH --out DIR [--base-url URL] [--timeout D] [--max-files N] [--max-bytes SIZE]
+hatamoto gallery publish <theme>@<version> --out DIR
+hatamoto gallery list [--theme T] [--failed] [--limit N]
+hatamoto gallery gc <theme> --out DIR [--keep N]
 
 hatamoto builder convert [--dry-run] [--verify-render] [--entity ID]
 
@@ -167,6 +171,22 @@ static: export failed, /srv/site-static unchanged
 - The command needs `DATABASE_URL` and never migrates: with pending migrations it asks you to run `hatamoto migrate` first. It starts no worker and no listener.
 - Run it as the service user from the service's directory (or with `HATAMOTO_DATA` and `MEDIA_UPLOAD_DIR` set) so the server secret and the media directory resolve.
 - The admin Hosting page and automatic triggers come in a later change; until then this command is the way to run an export.
+
+## gallery
+
+`hatamoto gallery` builds static demos of a theme: one theme version over one seed bundle into `<out>/demos/<theme>/<version>/`, with a ledger of every build. Guide, folder layout, ledger schema and CI snippet: [THEME_GALLERY.md](THEME_GALLERY.md).
+
+```
+hatamoto gallery build example@1.0.0 --package build/example.zip --bundle seeds/blog --out /srv/gallery
+hatamoto gallery publish example@1.0.0 --out /srv/gallery
+hatamoto gallery list --failed
+hatamoto gallery gc example --out /srv/gallery --keep 3
+```
+
+- `build` needs `HATAMOTO_GALLERY_PG_URL`, a Postgres server whose role can create databases. Each build creates a throwaway database there and drops it at the end. `--package` and `--bundle` are required; `--timeout` (120s), `--max-files` (5000) and `--max-bytes` (50MB) cap the build.
+- `build` exits 0 when the version is built or was already built, and 1 when it failed (the reasons are printed and stored in `result.json`). `publish` refuses a version that is not built.
+- `DATABASE_URL` names the ledger database. `build` and `publish` run without a ledger when it is unset; `list` needs it. Run `hatamoto migrate` first.
+- `gc` removes failed versions and built versions beyond `--keep`, never the published one.
 
 ## Module commands
 
