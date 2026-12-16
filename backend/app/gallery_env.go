@@ -61,6 +61,10 @@ func openGalleryEnv(ctx context.Context, baseURL string) (*galleryEnv, func(), e
 		return nil, nil, fmt.Errorf("%s is not a postgres URL", galleryPGEnv)
 	}
 
+	if err := checkPGURLQuery(u); err != nil {
+		return nil, nil, err
+	}
+
 	var raw [4]byte
 	if _, err := rand.Read(raw[:]); err != nil {
 		return nil, nil, fmt.Errorf("random database name: %w", err)
@@ -116,6 +120,19 @@ func openGalleryEnv(ctx context.Context, baseURL string) (*galleryEnv, func(), e
 		}
 	}
 	return e, closeEnv, nil
+}
+
+// checkPGURLQuery refuses libpq keywords that override the database in the URL path, because the
+// throwaway DSN only replaces the path: a "dbname" in the query would send the build to that
+// database instead.
+func checkPGURLQuery(u *url.URL) error {
+	for k := range u.Query() {
+		switch strings.ToLower(k) {
+		case "dbname", "database", "service":
+			return fmt.Errorf("%s must not set %q in its query: the build chooses the database", galleryPGEnv, k)
+		}
+	}
+	return nil
 }
 
 // sameDatabase reports whether two Postgres URLs name the same database on the same host.

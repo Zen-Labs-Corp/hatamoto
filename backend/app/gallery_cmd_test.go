@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -81,5 +82,23 @@ func TestSameDatabase(t *testing.T) {
 	}
 	if sameDatabase("postgres://u@h:5432/a", "postgres://u@h:5432/b") || sameDatabase("postgres://u@h/a", "") {
 		t.Error("different database or unset must not match")
+	}
+}
+
+func TestCheckPGURLQueryRefusesDatabaseOverride(t *testing.T) {
+	for _, raw := range []string{
+		"postgres://u@h/?dbname=site", "postgres://u@h/x?DBNAME=site", "postgres://u@h/?database=site", "postgres://u@h/?service=s",
+	} {
+		u, err := url.Parse(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if checkPGURLQuery(u) == nil {
+			t.Errorf("%s accepted", raw)
+		}
+	}
+	u, _ := url.Parse("postgres://u@h/?sslmode=require")
+	if err := checkPGURLQuery(u); err != nil {
+		t.Errorf("sslmode refused: %v", err)
 	}
 }
