@@ -154,7 +154,7 @@ func TestDeliverFailedSubscriberIsLeftAloneForTheRun(t *testing.T) {
 
 func TestClipDropsBadBytes(t *testing.T) {
 	got := clip("a\x00b\xffc" + strings.Repeat("x", 600))
-	if len(got) > maxErrText || strings.ContainsAny(got, "\x00\xff") {
+	if len(got) > maxErrText || strings.ContainsAny(got, "\x00") || strings.Contains(got, string([]byte{0xff})) {
 		t.Errorf("clip = %q", got)
 	}
 }
