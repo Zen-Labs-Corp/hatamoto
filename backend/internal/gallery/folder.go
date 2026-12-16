@@ -80,7 +80,9 @@ func (f Folder) versionDir(theme, version string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !versionRe.MatchString(version) {
+	// These names belong to the theme folder itself: publishing "current" would link it to itself.
+	if !versionRe.MatchString(version) || version == currentRef || version == indexFile ||
+		strings.HasPrefix(version, currentRef+".tmp-") {
 		return "", fmt.Errorf("invalid version %q", version)
 	}
 	return filepath.Join(td, version), nil

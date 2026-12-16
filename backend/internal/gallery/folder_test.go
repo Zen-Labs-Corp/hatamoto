@@ -169,7 +169,7 @@ func TestFolder_TraversalNamesRefused(t *testing.T) {
 	f := Folder{Root: t.TempDir()}
 	for _, bad := range [][2]string{
 		{"../x", "1.0.0"}, {"fixture-ok", "../1"}, {"fixture-ok", "a/b"}, {"Fixture", "1.0.0"},
-		{"fixture-ok", ".."}, {"", "1.0.0"}, {"fixture-ok", ""},
+		{"fixture-ok", ".."}, {"fixture-ok", "current"}, {"fixture-ok", "index.json"}, {"fixture-ok", "current.tmp-ab"}, {"", "1.0.0"}, {"fixture-ok", ""},
 	} {
 		if _, err := f.Stage(bad[0], bad[1]); err == nil {
 			t.Errorf("Stage(%q, %q) accepted", bad[0], bad[1])
