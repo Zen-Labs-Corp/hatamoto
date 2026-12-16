@@ -64,8 +64,15 @@ func Build(ctx context.Context, in BuildInput) (Result, error) {
 		ledger = NopLedger{}
 	}
 	started := now().UTC()
+	// A folder error ends the build before the outcome is recorded below, so the row must not stay queued.
+	failRow := func(err error) {
+		lctx, lcancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+		defer lcancel()
+		_ = ledger.Finish(lctx, in.LedgerID, BuildRow{Status: StatusFailed, Reasons: []string{err.Error()}, Log: transcript.String()})
+	}
 	staged, err := in.Folder.Stage(in.Theme, in.Version)
 	if err != nil {
+		failRow(err)
 		return Result{}, err
 	}
 	// After a successful Commit the staged path no longer exists, so this only cleans up errors.
@@ -117,6 +124,7 @@ func Build(ctx context.Context, in BuildInput) (Result, error) {
 	}
 
 	if err := in.Folder.Commit(staged, in.Theme, in.Version, res); err != nil {
+		failRow(err)
 		return res, err
 	}
 	say("output   %s/  (result.json, manifest.json, screenshots/)", filepath.Join(in.Folder.Root, in.Theme, in.Version))

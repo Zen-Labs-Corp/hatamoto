@@ -227,3 +227,28 @@ func containsReason(reasons []string, sub string) bool {
 	}
 	return false
 }
+
+type recordingLedger struct {
+	NopLedger
+	rows []BuildRow
+}
+
+func (l *recordingLedger) Finish(_ context.Context, _ int64, r BuildRow) error {
+	l.rows = append(l.rows, r)
+	return nil
+}
+
+func TestBuild_CommitErrorFinishesLedgerRow(t *testing.T) {
+	in := buildInput(t, buildFixture(), nil)
+	if res, err := Build(t.Context(), in); err != nil || res.Status != StatusBuilt {
+		t.Fatalf("first build = %+v err=%v", res, err)
+	}
+	led := &recordingLedger{}
+	in.Ledger = led
+	if _, err := Build(t.Context(), in); err == nil {
+		t.Fatal("rebuild of a built version succeeded")
+	}
+	if len(led.rows) != 1 || led.rows[0].Status != StatusFailed || !containsReason(led.rows[0].Reasons, "immutable") {
+		t.Fatalf("ledger rows = %+v", led.rows)
+	}
+}
