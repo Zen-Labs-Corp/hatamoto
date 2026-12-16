@@ -21,6 +21,13 @@ import (
 // scratchLedger migrates an empty database next to DATABASE_URL and returns a ledger on it.
 func scratchLedger(t *testing.T) *PGLedger {
 	t.Helper()
+	_, pool := scratchDB(t)
+	return NewPGLedger(pool)
+}
+
+// scratchDB migrates an empty database next to DATABASE_URL and returns its URL and a pool.
+func scratchDB(t *testing.T) (string, *pgxpool.Pool) {
+	t.Helper()
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		t.Skip("DATABASE_URL not set, skipping integration test")
@@ -54,7 +61,7 @@ func scratchLedger(t *testing.T) *PGLedger {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	return NewPGLedger(pool)
+	return u.String(), pool
 }
 
 func TestPGLedger_FailedListed_Integration(t *testing.T) {
