@@ -52,7 +52,8 @@
     "owner": "css/partials/field.css",
     "partial": "hm/field",
     "variants": {
-      "select": "select.hm-field__control"
+      "select": "select.hm-field__control",
+      "line": ".hm-fields--line .hm-field__control"
     },
     "props": {
       "border-top-color": "var(--border-field)",
@@ -64,6 +65,10 @@
     "variantProps": {
       "select": {
         "padding-right": "var(--space-8)"
+      },
+      "line": {
+        "border-top-left-radius": "0",
+        "padding-left": "0"
       }
     }
   },
