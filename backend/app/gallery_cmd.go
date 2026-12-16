@@ -36,17 +36,16 @@ const galleryUsage = `  gallery build <theme>@<version> --package FILE --bundle 
 const defaultGalleryBaseURL = "https://gallery.invalid"
 
 type galleryArgs struct {
-	sub           string
-	theme         string // build, publish, gc, list --theme
-	version       string
-	pkg, bundle   string
-	out           string
-	baseURL       string
-	limits        gallery.Limits
-	failed        bool
-	listLimit     int
-	keep          int
-	maxBytesInput string
+	sub         string
+	theme       string // build, publish, gc, list --theme
+	version     string
+	pkg, bundle string
+	out         string
+	baseURL     string
+	limits      gallery.Limits
+	failed      bool
+	listLimit   int
+	keep        int
 }
 
 // parseGalleryRef splits <theme>@<version>. The folder store validates the characters.
