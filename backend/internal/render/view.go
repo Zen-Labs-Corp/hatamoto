@@ -182,8 +182,8 @@ type PageView struct {
 	// PageNum is the request's ?page= (1..MaxQueryPage, 0 reads as 1); the
 	// pageNum func reads it on every view.
 	PageNum int
-	// Params is the request's query string; the queryParam func reads it on
-	// every view. Pages with a query string are never page-cached.
+	// Params is the request's query string without tracking params; the
+	// queryParam func reads it on every view.
 	Params url.Values
 	// Related lists up to limit (clamped to 1..12) other published entities of
 	// the page's schema, newest first, excluding the page itself. Lazy: the
