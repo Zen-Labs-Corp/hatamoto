@@ -23,7 +23,7 @@ const (
 // web/admin/js/builder/store.js wrapOps/unwrapOps/duplicateOps and
 // clipops.js wrapManyOps).
 type opIn struct {
-	Op     string   `json:"op" jsonschema:"insert, remove, move, setProp, setStyle, setBind, wrap, unwrap or duplicate"`
+	Op     string   `json:"op" jsonschema:"insert, remove, move, setProp, setStyle, setBind, wrap, unwrap, duplicate or setPropDefs"`
 	ID     string   `json:"id,omitempty" jsonschema:"target node id (remove, move, setProp, setStyle, setBind, unwrap, duplicate)"`
 	IDs    []string `json:"ids,omitempty" jsonschema:"wrap: adjacent sibling node ids to put in the new wrapper"`
 	Parent string   `json:"parent,omitempty" jsonschema:"insert and move: parent node id; empty for the top level"`
@@ -31,7 +31,7 @@ type opIn struct {
 	Node   object   `json:"node,omitempty" jsonschema:"insert: the node {id?,t,p?,s?,c?,b?}; wrap: the wrapper (default a container). Omitted ids are generated"`
 	Key    string   `json:"key,omitempty" jsonschema:"setProp, setBind: the prop key; setStyle: the style key"`
 	BP     string   `json:"bp,omitempty" jsonschema:"setStyle: breakpoint with optional state, for example base, md or sm:hover"`
-	Value  any      `json:"value,omitempty" jsonschema:"setProp: any JSON value; setStyle and setBind: a string. Omit or null deletes"`
+	Value  any      `json:"value,omitempty" jsonschema:"setProp: any JSON value; setStyle and setBind: a string; setPropDefs: the component's prop definitions [{key,type,label}]. Omit or null deletes"`
 }
 
 // genID names a node id the server generated: the op it belongs to, the path
@@ -145,6 +145,12 @@ func expandOp(doc *builder.Doc, in opIn, gen func() string) ([]builder.Op, []gen
 			return nil, nil, fmt.Errorf("value: %v", err)
 		}
 		return []builder.Op{{Op: in.Op, ID: in.ID, Key: in.Key, BP: in.BP, Value: v}}, nil, nil
+	case "setPropDefs":
+		v, err := jsonx.Marshal(in.Value)
+		if err != nil {
+			return nil, nil, fmt.Errorf("value: %v", err)
+		}
+		return []builder.Op{{Op: "setPropDefs", Value: v}}, nil, nil
 	case "wrap":
 		return expandWrap(doc, in, gen)
 	case "unwrap":
