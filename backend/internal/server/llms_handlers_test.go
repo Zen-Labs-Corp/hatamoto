@@ -92,26 +92,254 @@ func TestLLMsHeadersAndCacheHit(t *testing.T) {
 }
 
 func TestLLMsPoolBusySkipsCache(t *testing.T) {
-	s := llmsTestServer(`{}`)
-	var calls atomic.Int32
-	for range 2 {
+	key := cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")
+	t.Run("busy result", func(t *testing.T) {
+		s := llmsTestServer(`{}`)
+		var calls atomic.Int32
+		for range 2 {
+			w := httptest.NewRecorder()
+			r := httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil)
+			r = r.WithContext(database.WithAcquireBound(r.Context(), time.Second))
+			s.serveLLMsWith(w, r, false, func(context.Context, string, seo.AIFiles) (llmsResult, error) {
+				calls.Add(1)
+				return llmsResult{base: "http://acme.example", body: []byte("# Acme Studio\n"), busy: true}, nil // an input fell back
+			})
+			if w.Code != http.StatusOK {
+				t.Fatalf("status %d", w.Code)
+			}
+		}
+		if calls.Load() != 2 {
+			t.Fatalf("builds = %d, want 2: a busy build must not be stored", calls.Load())
+		}
+		if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+			t.Fatal("busy build was cached")
+		}
+	})
+	t.Run("settings gave up", func(t *testing.T) {
+		s := llmsTestServer(`{}`)
+		var calls atomic.Int32
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil)
 		r = r.WithContext(database.WithAcquireBound(r.Context(), time.Second))
-		build := fakeLLMsBuild(&calls)
-		s.serveLLMsWith(w, r, false, func(ctx context.Context, base string, set seo.AIFiles) (llmsResult, error) {
-			database.NotePoolBusy(r.Context()) // a bounded acquire of this request gave up mid-build
-			return build(ctx, base, set)
-		})
-		if w.Code != http.StatusOK {
-			t.Fatalf("status %d", w.Code)
+		database.NotePoolBusy(r.Context()) // a settings read gave up
+		s.serveLLMsWith(w, r, false, fakeLLMsBuild(&calls))
+		if calls.Load() != 0 {
+			t.Fatalf("builds = %d, want 0 for a flagged request", calls.Load())
+		}
+		if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+			t.Fatal("flagged request cached a body")
+		}
+	})
+}
+
+// A waiter that gave up at its bound does not lose the build: the lead stores
+// it when it finishes and the next request is a cache hit.
+func TestLLMsLateBuildIsCached(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	release := make(chan struct{})
+	var calls atomic.Int32
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		calls.Add(1)
+		<-release
+		return llmsResult{base: base, body: []byte("# Acme Studio\n")}, nil
+	}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil)
+	r = r.WithContext(database.WithAcquireBound(r.Context(), 20*time.Millisecond))
+	s.serveLLMsWith(w, r, false, build)
+	if w.Code == http.StatusOK || !database.PoolBusyHit(r.Context()) {
+		t.Fatalf("waiter must give up: status %d, flagged %v", w.Code, database.PoolBusyHit(r.Context()))
+	}
+	close(release)
+	key := cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("late build was never cached")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	w = httptest.NewRecorder()
+	s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil), false, build)
+	if w.Code != http.StatusOK || w.Body.String() != "# Acme Studio\n" || calls.Load() != 1 {
+		t.Fatalf("status %d body %q builds %d", w.Code, w.Body.String(), calls.Load())
+	}
+}
+
+// A build cut off by the flight cap that still returns a body (silent
+// fallbacks) must not be cached or kept as the last good copy.
+func TestLLMsCutOffBuildIsNotCached(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	s.llmsFlight.Cap, s.llmsFlight.HardCap = 20*time.Millisecond, 20*time.Millisecond
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		<-ctx.Done()
+		return llmsResult{base: base, body: []byte("# partial\n")}, nil
+	}
+	w := httptest.NewRecorder()
+	s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil), false, build)
+	key := cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")
+	if body, _ := s.infra.Cache.Get(context.Background(), key); body != nil {
+		t.Fatalf("a cut-off build was cached: %q", body)
+	}
+	if s.llmsLast[0].Load() != nil {
+		t.Fatal("a cut-off build became the last good copy")
+	}
+}
+
+func TestLLMsFlightCap(t *testing.T) {
+	for in, want := range map[time.Duration]time.Duration{0: time.Minute, 30 * time.Second: time.Minute, 45 * time.Second: 90 * time.Second} {
+		if got := llmsFlightCap(in); got != want {
+			t.Errorf("llmsFlightCap(%s) = %s, want %s", in, got, want)
 		}
 	}
-	if calls.Load() != 2 {
-		t.Fatalf("builds = %d, want 2: a busy build must not be stored", calls.Load())
+}
+
+// With the cache entry gone and a rebuild running, the last good copy is served
+// at once; the rebuilt file lands in the cache for the next request.
+func TestLLMsServesLastGoodWhileRebuilding(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	var calls atomic.Int32
+	started, release := make(chan struct{}), make(chan struct{})
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		if calls.Add(1) == 1 {
+			return llmsResult{base: base, body: []byte("# v1\n")}, nil
+		}
+		close(started)
+		<-release
+		return llmsResult{base: base, body: []byte("# v2\n")}, nil
 	}
-	if body, _ := s.infra.Cache.Get(context.Background(), cache.RenderedPageKey("llms:http://acme.example", "/llms.txt")); body != nil {
-		t.Fatal("busy build was cached")
+	get := func(host string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://"+host+"/llms.txt", nil), false, build)
+		return w
+	}
+	if w := get("acme.example"); w.Body.String() != "# v1\n" {
+		t.Fatalf("prime: %q", w.Body.String())
+	}
+	_ = s.infra.CacheInvalidator.InvalidateRendered(context.Background())
+	first := make(chan *httptest.ResponseRecorder, 1)
+	go func() { first <- get("acme.example") }()
+	<-started
+	second := make(chan *httptest.ResponseRecorder, 1)
+	go func() { second <- get("acme.example") }()
+	select {
+	case w := <-second:
+		if w.Code != http.StatusOK || w.Body.String() != "# v1\n" || w.Header().Get("Cache-Control") != llmsStaleCacheControl {
+			t.Fatalf("stale answer: %d %q %q", w.Code, w.Body.String(), w.Header().Get("Cache-Control"))
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("request waited for the rebuild instead of serving the last good copy")
+	}
+	close(release)
+	if w := <-first; w.Body.String() != "# v2\n" {
+		t.Fatalf("rebuild answer: %q", w.Body.String())
+	}
+	if w := get("acme.example"); w.Body.String() != "# v2\n" || calls.Load() != 2 {
+		t.Fatalf("after rebuild: %q, builds %d", w.Body.String(), calls.Load())
+	}
+}
+
+// The copy is only for a rebuild in flight: after a purge with no build
+// running, the first fetch builds and gets the fresh file.
+func TestLLMsNoStaleWithoutBuild(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	body := "# v1\n"
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		return llmsResult{base: base, body: []byte(body)}, nil
+	}
+	get := func() string {
+		w := httptest.NewRecorder()
+		s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://acme.example/llms.txt", nil), false, build)
+		return w.Body.String()
+	}
+	get()
+	_ = s.infra.CacheInvalidator.InvalidateRendered(context.Background())
+	body = "# v2\n"
+	if got := get(); got != "# v2\n" {
+		t.Fatalf("got %q, want the fresh file", got)
+	}
+}
+
+// Another host never gets the copy of this one.
+func TestLLMsStaleCopyIsPerHost(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	var calls atomic.Int32
+	started, release := make(chan struct{}), make(chan struct{})
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		if calls.Add(1) == 1 {
+			return llmsResult{base: base, body: []byte("# acme\n")}, nil
+		}
+		select {
+		case <-started:
+		default:
+			close(started)
+		}
+		<-release
+		return llmsResult{base: base, body: []byte("# " + base + "\n")}, nil
+	}
+	get := func(host string, out chan<- string) {
+		w := httptest.NewRecorder()
+		s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://"+host+"/llms.txt", nil), false, build)
+		out <- w.Body.String()
+	}
+	prime := make(chan string, 1)
+	get("acme.example", prime)
+	_ = s.infra.CacheInvalidator.InvalidateRendered(context.Background())
+	done := make(chan string, 2)
+	go get("acme.example", done)
+	<-started
+	go get("other.example", done)
+	select {
+	case got := <-done:
+		t.Fatalf("a request answered before the rebuild finished: %q", got)
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(release)
+	got := []string{<-done, <-done}
+	if got[0] == "# acme\n" || got[1] == "# acme\n" {
+		t.Fatalf("the old copy leaked: %q", got)
+	}
+}
+
+// Another host's running build does not make this host serve its old copy.
+func TestLLMsStaleCopyNeedsOwnHostBuild(t *testing.T) {
+	s := llmsTestServer(`{}`)
+	var calls atomic.Int32
+	started, release := make(chan struct{}), make(chan struct{})
+	build := func(ctx context.Context, base string, _ seo.AIFiles) (llmsResult, error) {
+		if base == "http://other.example" {
+			close(started)
+			<-release
+		} else if calls.Add(1) == 1 {
+			return llmsResult{base: base, body: []byte("# old\n")}, nil
+		}
+		return llmsResult{base: base, body: []byte("# new " + base + "\n")}, nil
+	}
+	get := func(host string, out chan<- string) {
+		w := httptest.NewRecorder()
+		s.serveLLMsWith(w, httptest.NewRequest(http.MethodGet, "http://"+host+"/llms.txt", nil), false, build)
+		out <- w.Body.String()
+	}
+	prime := make(chan string, 1)
+	get("acme.example", prime)
+	_ = s.infra.CacheInvalidator.InvalidateRendered(context.Background())
+	done := make(chan string, 2)
+	go get("other.example", done)
+	<-started
+	go get("acme.example", done)
+	select {
+	case got := <-done:
+		t.Fatalf("answered during another host's build: %q", got)
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(release)
+	for range 2 {
+		if got := <-done; got == "# old\n" {
+			t.Fatalf("the old copy was served")
+		}
 	}
 }
 

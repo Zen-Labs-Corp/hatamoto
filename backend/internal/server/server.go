@@ -139,6 +139,11 @@ type Server struct {
 	// llmsHostMu serialises the builds of requests whose host differs from the
 	// shared build's (only possible when no site address is configured).
 	llmsHostMu sync.Mutex
+	// llmsLast is the last good build of each file (0 llms.txt, 1
+	// llms-full.txt), served while a rebuild runs; one copy per file, so a
+	// varying Host header cannot grow it. llmsBuilding counts running builds per base.
+	llmsLast     [2]atomic.Pointer[llmsCopy]
+	llmsBuilding [2]llmsBuilds
 
 	// Services
 	authService *auth.Service
@@ -394,6 +399,9 @@ func New(cfg *config.Config, db *database.DB, logger *slog.Logger) *Server {
 		idle:   newIdleGate(cfg),
 	}
 	s.compressOn.Store(true)
+	c := llmsFlightCap(cfg.Database.LLMsAcquireTimeout)
+	s.llmsFlight.Cap, s.llmsFlight.HardCap = c, c
+	s.llmsFullFlight.Cap, s.llmsFullFlight.HardCap = c, c
 
 	s.setupInfrastructure()
 	s.setupDependencies()

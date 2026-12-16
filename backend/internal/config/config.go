@@ -206,6 +206,11 @@ type DatabaseConfig struct {
 	// publicAcquireInvalid holds an unparsable DATABASE_PUBLIC_ACQUIRE_TIMEOUT
 	// so Validate can reject it instead of silently using the default.
 	publicAcquireInvalid string
+	// LLMsAcquireTimeout bounds how long a /llms.txt or /llms-full.txt request
+	// waits for a pool connection or the shared build. 0 disables the bound.
+	LLMsAcquireTimeout time.Duration
+	// llmsAcquireInvalid holds an unparsable DATABASE_LLMS_ACQUIRE_TIMEOUT.
+	llmsAcquireInvalid string
 	// UnixSocketOff (DATABASE_UNIX_SOCKET=off) stops a loopback URL from being
 	// tried over the local unix socket first. Zero value: enabled.
 	UnixSocketOff bool
@@ -262,6 +267,12 @@ func (d DatabaseConfig) Validate() error {
 	}
 	if d.PublicAcquireTimeout < 0 {
 		return fmt.Errorf("DATABASE_PUBLIC_ACQUIRE_TIMEOUT must not be negative, got %s", d.PublicAcquireTimeout)
+	}
+	if d.llmsAcquireInvalid != "" {
+		return fmt.Errorf("DATABASE_LLMS_ACQUIRE_TIMEOUT %q is not a duration (use e.g. 30s or 1m)", d.llmsAcquireInvalid)
+	}
+	if d.LLMsAcquireTimeout < 0 {
+		return fmt.Errorf("DATABASE_LLMS_ACQUIRE_TIMEOUT must not be negative, got %s", d.LLMsAcquireTimeout)
 	}
 	if d.unixSocketInvalid != "" {
 		return fmt.Errorf("DATABASE_UNIX_SOCKET %q is not on or off", d.unixSocketInvalid)
@@ -476,11 +487,17 @@ func Load() (*Config, error) {
 		MaxConnIdleTime: getDuration("DATABASE_MAX_CONN_IDLE_TIME", 30*time.Minute),
 
 		PublicAcquireTimeout: getDuration("DATABASE_PUBLIC_ACQUIRE_TIMEOUT", 3*time.Second),
+		LLMsAcquireTimeout:   getDuration("DATABASE_LLMS_ACQUIRE_TIMEOUT", 30*time.Second),
 	}
 
 	if v := os.Getenv("DATABASE_PUBLIC_ACQUIRE_TIMEOUT"); v != "" {
 		if _, err := time.ParseDuration(v); err != nil {
 			cfg.Database.publicAcquireInvalid = v
+		}
+	}
+	if v := os.Getenv("DATABASE_LLMS_ACQUIRE_TIMEOUT"); v != "" {
+		if _, err := time.ParseDuration(v); err != nil {
+			cfg.Database.llmsAcquireInvalid = v
 		}
 	}
 

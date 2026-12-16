@@ -241,7 +241,7 @@ Hatamoto has no password-protected content feature, so there is nothing of that 
 
 ### Freshness
 
-The built files are kept in the render cache. Any content or settings change clears it, and the next request builds the files again. Answers carry `Cache-Control: public, max-age=300, s-maxage=300`, so a browser or shared cache may show the previous file for up to five minutes. **Recently changed** and **Last updated** on the AI files tab update when a file is next built, that is on its next fetch after a change.
+The built files are kept in the render cache. Any content or settings change clears it, and the next request builds the files again. On a large site with a slow database a build can take longer than a request waits (`DATABASE_LLMS_ACQUIRE_TIMEOUT`, 30 seconds by default); it is still stored for the next request. While a rebuild runs, the previous copy is served with a one-minute `Cache-Control`. Answers carry `Cache-Control: public, max-age=300, s-maxage=300`, so a browser or shared cache may show the previous file for up to five minutes. **Recently changed** and **Last updated** on the AI files tab update when a file is next built, that is on its next fetch after a change.
 
 ## llms-full.txt
 
