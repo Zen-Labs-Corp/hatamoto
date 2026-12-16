@@ -21,7 +21,7 @@ func grantable() []string {
 	var out []string
 	for _, p := range sdk.Permissions {
 		switch p {
-		case sdk.PermHTTPFetchAny, sdk.PermBuilderData, sdk.PermBuilderIsland, sdk.PermSiteScripts:
+		case sdk.PermHTTPFetchAny, sdk.PermBuilderData, sdk.PermBuilderIsland, sdk.PermSiteScripts, sdk.PermEventsPersonal:
 		default:
 			out = append(out, p)
 		}

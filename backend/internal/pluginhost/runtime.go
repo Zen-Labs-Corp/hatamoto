@@ -458,7 +458,7 @@ func (r *Runtime) action(m sdk.Manifest, hook, export string) func(context.Conte
 		}
 		in, err := jsonx.MarshalPinned(payload)
 		if err == nil {
-			_, err = r.host.Call(ctx, name, export, in)
+			_, err = r.call(ctx, name, export, in)
 		}
 		if err != nil {
 			r.log.Warn("plugin action failed",
@@ -487,7 +487,7 @@ func (r *Runtime) filter(name, export string) func(context.Context, any) (any, e
 		if err != nil {
 			return v, err
 		}
-		out, err := r.host.Call(ctx, name, export, in)
+		out, err := r.call(ctx, name, export, in)
 		if err != nil {
 			if reason, ok := rejection(err); ok {
 				return v, &sdk.Reject{Reason: reason}

@@ -224,6 +224,15 @@ func filterRenderPage() int32 { return guest.Run(sdk.RenderPage.Export()) }
 //go:wasmexport filter_entity_before_save
 func filterEntityBeforeSave() int32 { return guest.Run(sdk.EntityBeforeSave.Export()) }
 
+// call_host_fail is call_host that then fails: the hook's host call happened,
+// but the call itself returns an error.
+//
+//go:wasmexport call_host_fail
+func callHostFailExport() int32 {
+	callHostExport()
+	return 1
+}
+
 // call_host: input is a CallRequest; output an outcome.
 //
 //go:wasmexport call_host

@@ -78,8 +78,8 @@ func (r *Runtime) Configure(c Config) {
 	r.caps.api.visitor = r.askVisitor
 	r.caps.api.visitorSubject = c.VisitorSubject
 	r.host.SetHostCall(r.caps.api.Call)
-	r.caps.admin = NewRouteRegistry(r.host.Call, false, r.log)
-	r.caps.public = NewRouteRegistry(r.host.Call, true, r.log)
+	r.caps.admin = NewRouteRegistry(r.call, false, r.log)
+	r.caps.public = NewRouteRegistry(r.call, true, r.log)
 	r.caps.admin.keys, r.caps.public.keys = r.clientKeys, r.clientKeys
 	r.caps.admin.keyed, r.caps.public.keyed = r.hasClientKey, r.hasClientKey
 	r.caps.public.keyFor = r.commenterKeyFor
@@ -360,7 +360,7 @@ func (r *Runtime) scheduleCron(m sdk.Manifest) {
 		name, job := m.Name, c.Name
 		err := r.caps.cron.Schedule(cronID(name, job), every, func(ctx context.Context) error {
 			in, _ := jsonx.MarshalPinned(sdk.CronEvent{Name: job, ScheduledAt: time.Now().UTC().Format(time.RFC3339)})
-			_, err := r.host.Call(ctx, name, export, in)
+			_, err := r.call(ctx, name, export, in)
 			return err
 		})
 		if err != nil {
@@ -460,7 +460,7 @@ func (r *Runtime) templateFunc(plugin, fn, export string) func(args ...any) (str
 		// start, then the func's own hook timeout: 250 ms unless the manifest
 		// sets hook_timeouts_ms["func_<name>"]), and the wait for an instance
 		// must not eat the guest's time.
-		out, err := r.host.Call(context.Background(), plugin, export, in)
+		out, err := r.call(context.Background(), plugin, export, in)
 		if err != nil {
 			return fail(err)
 		}
