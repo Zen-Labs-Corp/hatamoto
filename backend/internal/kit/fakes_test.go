@@ -7,6 +7,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"testing"
@@ -19,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/pluginhost"
 )
 
 // zipOf packs files into a zip.
@@ -126,6 +128,12 @@ type fake struct {
 	// failPage makes CreatePublished of that slug fail once.
 	failPage string
 
+	// themeSettings is the stored settings per theme; noThemeSettings leaves
+	// Deps.ThemeSettings nil; themeSettingsFields is what SaveThemeSettings reports.
+	themeSettings       map[string]map[string]any
+	noThemeSettings     bool
+	themeSettingsFields []pluginhost.FieldError
+
 	writes []string
 }
 
@@ -133,7 +141,7 @@ func newFake(t testing.TB) *fake {
 	f := &fake{
 		t: t, blobs: map[string][]byte{}, installed: map[string]string{}, grants: map[string][]string{},
 		schemas: map[string]*schemaRec{"page": {s: &entity.EntitySchema{ID: uuid.New(), Slug: "page"}}},
-		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, forms: map[string]*form.Form{}, applied: map[string]Applied{},
+		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, forms: map[string]*form.Form{}, applied: map[string]Applied{}, themeSettings: map[string]map[string]any{},
 		address: "https://example.com", pluginCreates: true,
 	}
 	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Name: "Site", Attributes: seedAttrs(t, "Site")}
@@ -161,7 +169,29 @@ func (f *fake) deps() Deps {
 	if !f.noSeam {
 		d.SchemaComments = f
 	}
+	if !f.noThemeSettings {
+		d.ThemeSettings = f
+	}
 	return d
+}
+
+// Theme settings
+
+func (f *fake) StoredThemeSettings(_ context.Context, theme string) (map[string]any, error) {
+	out := maps.Clone(f.themeSettings[theme])
+	if out == nil {
+		out = map[string]any{}
+	}
+	return out, nil
+}
+
+func (f *fake) SaveThemeSettings(_ context.Context, theme string, values map[string]any) ([]pluginhost.FieldError, error) {
+	if len(f.themeSettingsFields) > 0 {
+		return f.themeSettingsFields, nil
+	}
+	f.write("save theme settings %s", theme)
+	f.themeSettings[theme] = maps.Clone(values)
+	return nil, nil
 }
 
 // Forms
