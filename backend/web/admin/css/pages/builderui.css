@@ -30,3 +30,10 @@
   .hm-bs__split--insp { box-shadow: inset -1px 0 0 var(--border); }
 }
 @media (prefers-reduced-motion: reduce) { .hm-bs__rtab { transition: none; } }
+
+/* Selection chrome: a light toolbar (surface tokens) over the canvas, the builder only; the blog editor keeps the inverse toolbar.
+   --text-muted on --surface-hover is 4.5:1 or better in both themes. */
+.hm-bs .hm-pe__stage { --pe-ui-bg: var(--surface); --pe-ui-fg: var(--text); --pe-ui-muted: var(--text-muted); --pe-ui-hover: var(--surface-hover); }
+.hm-bs .hm-pe__toolbar { border: 1px solid var(--border); }
+.hm-bs .hm-pe__hover { border-style: dashed; }
+@media (forced-colors: active) { .hm-bs .hm-pe__toolbar { border-color: CanvasText; } }
