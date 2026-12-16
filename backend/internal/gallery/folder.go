@@ -413,18 +413,18 @@ func CopyScreenshot(pkg fs.FS, dst string) (bool, error) {
 }
 
 // writeSynced writes data and flushes it to disk before the caller renames the file into place.
-func writeSynced(path string, data []byte) error {
+func writeSynced(path string, data []byte) (err error) {
 	fh, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
 	}
-	if _, err := fh.Write(data); err != nil {
-		fh.Close()
+	defer func() {
+		if cerr := fh.Close(); err == nil {
+			err = cerr
+		}
+	}()
+	if _, err = fh.Write(data); err != nil {
 		return err
 	}
-	if err := fh.Sync(); err != nil {
-		fh.Close()
-		return err
-	}
-	return fh.Close()
+	return fh.Sync()
 }
