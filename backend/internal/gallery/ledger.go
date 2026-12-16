@@ -2,6 +2,7 @@ package gallery
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -51,6 +52,10 @@ type ListFilter struct {
 	FailedOnly bool
 	Limit      int
 }
+
+// ErrNoBuiltRow is returned by Ledger.Published when the ledger has no built row for the version,
+// for example because the build ran in CI without a site database and the folder was synced over.
+var ErrNoBuiltRow = errors.New("no built row in the ledger")
 
 // Ledger records builds. The backing can change (Postgres today); serving never reads it.
 type Ledger interface {
@@ -154,7 +159,7 @@ func (l *PGLedger) Published(ctx context.Context, theme, version string, at time
 		return fmt.Errorf("gallery ledger published: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("gallery ledger published: no built row for %s@%s", theme, version)
+		return fmt.Errorf("gallery ledger published: %w for %s@%s", ErrNoBuiltRow, theme, version)
 	}
 	return tx.Commit(ctx)
 }

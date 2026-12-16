@@ -1,10 +1,15 @@
 package app
 
 import (
+	"bytes"
+	"context"
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
+
+	"hatamoto.dev/core/internal/gallery"
 )
 
 func TestParseGalleryArgs(t *testing.T) {
@@ -112,5 +117,29 @@ func TestThrowawaySecretIgnoresTheSiteSecret(t *testing.T) {
 	}
 	if b, _ := throwawaySecret(); a == b {
 		t.Fatal("secret is not random")
+	}
+}
+
+type noRowLedger struct{ gallery.NopLedger }
+
+func (noRowLedger) Published(context.Context, string, string, time.Time) error {
+	return fmt.Errorf("gallery ledger published: %w", gallery.ErrNoBuiltRow)
+}
+
+func TestPublishGalleryWithoutLedgerRowWarns(t *testing.T) {
+	folder := gallery.Folder{Root: t.TempDir()}
+	staged, err := folder.Stage("demo", "1.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := folder.Commit(staged, "demo", "1.0.0", gallery.Result{Status: gallery.StatusBuilt}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := publishGallery(t.Context(), folder, noRowLedger{}, "demo", "1.0.0", &out); err != nil {
+		t.Fatalf("publish failed after moving current: %v", err)
+	}
+	if cur, ok, _ := folder.Current("demo"); !ok || cur != "1.0.0" || !strings.Contains(out.String(), "warning") {
+		t.Fatalf("current = %q %v, output %q", cur, ok, out.String())
 	}
 }

@@ -81,7 +81,7 @@ A failed build adds one `failed` line per reason before `output`.
 - `--timeout`, `--max-files` and `--max-bytes` cap the build ([Limits and known gaps](#limits-and-known-gaps)). `--max-bytes` takes a plain byte count or a `K`, `M` or `G` suffix (`KB`, `MB`, `GB` also work).
 - Re-running `build` for a version that is already built does nothing and exits 0. A built version is immutable; to change it, bump the theme version. A failed version can be rebuilt.
 
-`publish` points `current` at a built version, prints `published <theme>@<version>: current -> <version>`, and refuses a version whose `result.json` is not `built`. When `DATABASE_URL` is set it also stamps the ledger. Publishing an older version is the rollback.
+`publish` points `current` at a built version, prints `published <theme>@<version>: current -> <version>`, and refuses a version whose `result.json` is not `built`. When `DATABASE_URL` is set it also stamps the ledger (a database behind this binary is refused before the link moves); a version with no built row there (built elsewhere, for example in CI) is still published and prints a warning, and the exit status stays 0. Publishing an older version is the rollback.
 
 `list` prints one line per recorded build, newest first: `<theme>@<version>  <status>  <first reason>`. `--failed` shows only failures.
 

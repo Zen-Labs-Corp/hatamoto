@@ -334,25 +334,32 @@ func renderGallery(ctx context.Context, a galleryArgs, pkg *packages.Package, ra
 }
 
 func runGalleryPublish(ctx context.Context, a galleryArgs, out io.Writer) error {
-	folder := galleryFolder(a.out)
-	if err := folder.Publish(a.theme, a.version); err != nil {
+	// The ledger is opened first: a database behind this binary must fail before current moves.
+	ledger, closeLedger, err := galleryLedger(ctx)
+	if err != nil {
+		return err
+	}
+	defer closeLedger()
+	return publishGallery(ctx, galleryFolder(a.out), ledger, a.theme, a.version, out)
+}
+
+// publishGallery moves current, then records it. A version with no ledger row (built elsewhere)
+// is published all the same; the ledger step is then only a warning, because current has moved.
+func publishGallery(ctx context.Context, folder gallery.Folder, ledger gallery.Ledger, theme, version string, out io.Writer) error {
+	if err := folder.Publish(theme, version); err != nil {
 		fmt.Fprintf(out, "gallery: %v\n", err)
 		return exitError{1}
 	}
-	if err := folder.WriteIndex(a.theme); err != nil {
+	if err := folder.WriteIndex(theme); err != nil {
 		return fmt.Errorf("write index: %w", err)
 	}
-	if os.Getenv("DATABASE_URL") != "" {
-		ledger, closeLedger, err := galleryLedger(ctx)
-		if err != nil {
-			return err
-		}
-		defer closeLedger()
-		if err := ledger.Published(ctx, a.theme, a.version, time.Now().UTC()); err != nil {
-			return fmt.Errorf("record publish in ledger: %w", err)
-		}
+	fmt.Fprintf(out, "published %s@%s: current -> %s\n", theme, version, version)
+	switch err := ledger.Published(ctx, theme, version, time.Now().UTC()); {
+	case errors.Is(err, gallery.ErrNoBuiltRow):
+		fmt.Fprintf(out, "warning: %s@%s has no built row in the ledger; the ledger was not updated\n", theme, version)
+	case err != nil:
+		return fmt.Errorf("current was moved, but recording it in the ledger failed: %w", err)
 	}
-	fmt.Fprintf(out, "published %s@%s: current -> %s\n", a.theme, a.version, a.version)
 	return nil
 }
 
