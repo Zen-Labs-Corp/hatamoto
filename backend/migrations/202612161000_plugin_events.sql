@@ -14,7 +14,7 @@ CREATE TABLE hatamoto_plugin_events (
     hop            int NOT NULL DEFAULT 0,
     created_at     timestamptz NOT NULL DEFAULT now(),
     -- NULL keys are distinct: an emit without a key is never deduplicated.
-    CONSTRAINT hatamoto_plugin_events_key UNIQUE (emitter, idem_key)
+    CONSTRAINT hatamoto_plugin_events_key UNIQUE (emitter, name, idem_key)
 );
 CREATE INDEX hatamoto_plugin_events_created ON hatamoto_plugin_events (created_at);
 

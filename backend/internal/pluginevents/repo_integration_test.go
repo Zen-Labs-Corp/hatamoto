@@ -111,6 +111,12 @@ func TestPublishDedupesByKey(t *testing.T) {
 	if n := count(t, db, `SELECT count(*) FROM hatamoto_plugin_event_deliveries`); n != 2 {
 		t.Errorf("deliveries = %d, want one per subscriber", n)
 	}
+	// Another event name from the same emitter may reuse the key.
+	named := emitted("k1")
+	named.Name = "emitter.other"
+	if _, stored, err := repo.Publish(ctx, named, subs); err != nil || !stored {
+		t.Fatalf("other name: stored=%v err=%v", stored, err)
+	}
 	// Another emitter may reuse the key.
 	other := emitted("k1")
 	other.Emitter = "other"

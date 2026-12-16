@@ -26,10 +26,10 @@ func (f *fakeEvents) Publish(_ context.Context, e pluginevents.Emitted) (bool, e
 		if f.seen == nil {
 			f.seen = map[string]bool{}
 		}
-		if f.seen[e.Emitter+"/"+e.Key] {
+		if f.seen[e.Emitter+"/"+e.Name+"/"+e.Key] {
 			return false, nil
 		}
-		f.seen[e.Emitter+"/"+e.Key] = true
+		f.seen[e.Emitter+"/"+e.Name+"/"+e.Key] = true
 	}
 	f.got = append(f.got, e)
 	return true, nil
@@ -225,7 +225,7 @@ func TestEventsEmitDeniedInRuns(t *testing.T) {
 // an earlier call is still accepted, and dropped silently after the call.
 func TestEventsEmitStoredMeansAcceptedForThisCall(t *testing.T) {
 	r, ev := newEventsRig(t)
-	ev.seen = map[string]bool{"capa/old": true}
+	ev.seen = map[string]bool{"capa/capa.done/old": true}
 	var buf emitBuffer
 	ctx := context.WithValue(context.Background(), emitBufKey{}, &buf)
 	o := r.doCtx(t, ctx, sdk.FnEventsEmit, okEmit("old"))
@@ -235,5 +235,21 @@ func TestEventsEmitStoredMeansAcceptedForThisCall(t *testing.T) {
 	}
 	if len(buf.items) != 1 {
 		t.Errorf("buffer holds %d, want 1", len(buf.items))
+	}
+}
+
+// The dedupe key is the event name and the key together.
+func TestEmitBufferDedupesPerName(t *testing.T) {
+	var b emitBuffer
+	ev := func(name, key string) pluginevents.Emitted {
+		return pluginevents.Emitted{Emitter: "capa", Name: name, Key: key}
+	}
+	for _, c := range []struct {
+		name, key string
+		want      bool
+	}{{"capa.a", "k", true}, {"capa.b", "k", true}, {"capa.a", "k", false}, {"capa.b", "k", false}} {
+		if got, ok := b.add(ev(c.name, c.key)); !ok || got != c.want {
+			t.Errorf("add(%s, %s) = %v, want %v", c.name, c.key, got, c.want)
+		}
 	}
 }

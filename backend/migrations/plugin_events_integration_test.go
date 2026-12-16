@@ -40,7 +40,11 @@ func TestPluginEvents_Schema(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := insert("k1"); err == nil {
-		t.Error("the same (emitter, idem_key) must be refused")
+		t.Error("the same (emitter, name, idem_key) must be refused")
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO hatamoto_plugin_events (id, emitter, name, idem_key, payload)
+		VALUES ($1, 'emitter', 'emitter.other', 'k1', '{}')`, uuid.NewString()); err != nil {
+		t.Errorf("another event name may reuse the key, got %v", err)
 	}
 	if err := insert(nil); err != nil {
 		t.Fatal(err)

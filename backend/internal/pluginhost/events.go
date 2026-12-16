@@ -39,12 +39,13 @@ type emitBuffer struct {
 	keys  map[string]bool
 }
 
-// add queues e. It reports stored=false for a key already queued in this call
+// add queues e. It reports stored=false for a name and key already queued in this call
 // and ok=false when the call has reached maxEmitsPerCall.
 func (b *emitBuffer) add(e pluginevents.Emitted) (stored, ok bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if e.Key != "" && b.keys[e.Key] {
+	dedupe := e.Name + "\x00" + e.Key
+	if e.Key != "" && b.keys[dedupe] {
 		return false, true
 	}
 	if len(b.items) >= maxEmitsPerCall {
@@ -54,7 +55,7 @@ func (b *emitBuffer) add(e pluginevents.Emitted) (stored, ok bool) {
 		if b.keys == nil {
 			b.keys = map[string]bool{}
 		}
-		b.keys[e.Key] = true
+		b.keys[dedupe] = true
 	}
 	b.items = append(b.items, e)
 	return true, true

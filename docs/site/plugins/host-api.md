@@ -135,7 +135,7 @@ Every call has a deadline of at most 15 seconds and never longer than the hook c
 | `kv.delete` / `kv.list` | `{ "key" }` / `{ "prefix"?, "limit"? (100, max 1000) }` | `{}` / `{ "keys" }` |
 | `db.query` | `{ "sql", "args"? }` | `{ "columns", "rows", "truncated"? }` |
 | `db.exec` | `{ "sql", "args"? }` | `{ "rows_affected" }` |
-| `events.emit` | `{ "name", "payload", "key"? }` | `{ "stored" }`. Publishes an event the manifest declares in `emits`; no permission is needed. `payload` must match the event's schema and stay under 32 KiB, and `key` (at most 120 bytes) makes a repeat store nothing. `stored` is `true` when the emit is accepted for this call and `false` for a key repeated within the call; a key stored by an earlier call is dropped silently after the call. The event is held until the hook call succeeds. Not callable in runs. See [Hooks and events](hooks-and-events.md#events-between-plugins) |
+| `events.emit` | `{ "name", "payload", "key"? }` | `{ "stored" }`. Publishes an event the manifest declares in `emits`; no permission is needed. `payload` must match the event's schema and stay under 32 KiB, and `key` (at most 120 bytes) makes a repeat of the same event name and key store nothing. `stored` is `true` when the emit is accepted for this call and `false` for a name and key repeated within the call; a key stored by an earlier call is dropped silently after the call. The event is held until the hook call succeeds. Not callable in runs. See [Hooks and events](hooks-and-events.md#events-between-plugins) |
 
 Notes on specific functions:
 
