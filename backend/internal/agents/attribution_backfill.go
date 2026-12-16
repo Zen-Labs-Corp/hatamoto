@@ -3,8 +3,10 @@ package agents
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/database"
 )
 
@@ -147,6 +149,8 @@ func (b *AttributionBackfill) Run(ctx context.Context) (int64, error) {
 		return 0, fmt.Errorf("prune misses: %w", err)
 	}
 	var total int64
+	var st AttributionStats
+	memo := map[string]*uuid.UUID{}
 	last := ""
 	for {
 		paths, err := b.nextPaths(ctx, last)
@@ -161,7 +165,7 @@ func (b *AttributionBackfill) Run(ctx context.Context) (int64, error) {
 			return total, nil
 		}
 		last = paths[len(paths)-1]
-		n, err := b.attributeBatch(ctx, paths)
+		n, err := b.attributeBatch(ctx, paths, memo, &st)
 		total += n
 		if err != nil {
 			return total, err
@@ -169,26 +173,76 @@ func (b *AttributionBackfill) Run(ctx context.Context) (int64, error) {
 	}
 }
 
-// attributeBatch resolves the paths (no lock held), remembers the ones with no
-// page, and updates the others.
-func (b *AttributionBackfill) attributeBatch(ctx context.Context, paths []string) (int64, error) {
-	var mapped, ids, misses []string
+// attributionMemoMax caps the per-run path -> page memo.
+const attributionMemoMax = 50_000
+
+// AttributionStats describes one backfill run.
+type AttributionStats struct {
+	// Ran is false when another run held the job lock.
+	Ran bool
+	// Hits is the number of unattributed raw hits at the start of the run.
+	Hits int64
+	// Paths is the number of candidate paths listed; Skipped of them could not
+	// be pages and got no lookup.
+	Paths, Skipped int
+	// Lookups is the number of resolver calls; Resolved the paths that mapped to a page.
+	Lookups, Resolved int
+	// DailyRows is the number of daily rows linked to a page.
+	DailyRows int64
+	// Yielded is the time spent waiting for the pool; Duration the whole run.
+	Yielded, Duration time.Duration
+}
+
+// lookupKey is the path as the resolver sees it: a trailing slash is trimmed,
+// except on the root.
+func lookupKey(p string) string {
+	if len(p) > 1 {
+		return strings.TrimSuffix(p, "/")
+	}
+	return p
+}
+
+// resolvePaths maps each path to its page with no lock held. Paths that cannot
+// be pages (files, impossible shapes) are misses without a lookup; every other
+// path is looked up once per run, memoised on the path the resolver sees.
+func (b *AttributionBackfill) resolvePaths(ctx context.Context, paths []string, memo map[string]*uuid.UUID, st *AttributionStats) (mapped, ids, misses []string, err error) {
 	for _, p := range paths {
 		if err := ctx.Err(); err != nil {
-			return 0, err
+			return nil, nil, nil, err
 		}
-		if IsFilePath(p) {
+		st.Paths++
+		if IsFilePath(p) || IsUnresolvablePath(p) {
+			st.Skipped++
 			misses = append(misses, p)
 			continue
 		}
-		lctx, cancel := context.WithTimeout(ctx, attributionLookup)
-		id, _ := b.resolve(lctx, p)
-		cancel()
+		key := lookupKey(p)
+		id, seen := memo[key]
+		if !seen {
+			lctx, cancel := context.WithTimeout(ctx, attributionLookup)
+			id, _ = b.resolve(lctx, p)
+			cancel()
+			st.Lookups++
+			if len(memo) < attributionMemoMax {
+				memo[key] = id
+			}
+		}
 		if id == nil {
 			misses = append(misses, p)
 			continue
 		}
+		st.Resolved++
 		mapped, ids = append(mapped, p), append(ids, id.String())
+	}
+	return mapped, ids, misses, nil
+}
+
+// attributeBatch resolves the paths, remembers the ones with no page, and
+// updates the others.
+func (b *AttributionBackfill) attributeBatch(ctx context.Context, paths []string, memo map[string]*uuid.UUID, st *AttributionStats) (int64, error) {
+	mapped, ids, misses, err := b.resolvePaths(ctx, paths, memo, st)
+	if err != nil {
+		return 0, err
 	}
 	if len(misses) > 0 {
 		if _, err := b.db.Pool().Exec(ctx, recordMissesSQL, misses); err != nil {
