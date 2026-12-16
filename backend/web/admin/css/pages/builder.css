@@ -86,11 +86,8 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .hm-bs__tools[hidden] { display: none; }
 .hm-bs__tools [data-flip] .hm-icon { transform: scaleX(-1); } /* one arrow icon: Undo is its mirror image, so it differs from Redo */
 .hm-bs__split { display: none; }
-.hm-bs__panes { display: inline-flex; gap: var(--space-1); }
 /* Editor bar: 32px icon buttons; the pane toggles sit between two 1px hairlines (after History, before Shortcuts). */
-.hm-bs__tools .hm-btn--icon, .hm-bs__panes .hm-btn--icon { --h: var(--control-h-sm); }
-.hm-bs__panes { align-items: center; gap: var(--space-1); }
-.hm-bs__panes::before, .hm-bs__panes::after { content: ""; inline-size: 1px; block-size: var(--space-5); background: var(--border); }
+.hm-bs__tools .hm-btn--icon, .hm-bs__ptoggle .hm-btn--icon { --h: var(--control-h-sm); }
 .hm-bs__nav[hidden], .hm-bs__inspector[hidden] { display: none; }
 .hm-bs__nav { order: 1; }
 .hm-bs__canvas { order: 0; }
@@ -115,7 +112,6 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   .hm-bs__nav, .hm-bs__canvas, .hm-bs__inspector { order: 0; overflow: auto; min-height: 0; border-block-start: 0; }
   .hm-bs__nav { overflow: hidden; } /* the panels scroll; the tabs and the footer stay */
 }
-.hm-bs__devices { display: inline-flex; align-items: center; flex: none; gap: var(--space-2); } /* removed with the markup in the dock move */
 .hm-bs__lead, .hm-bs__end { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 .hm-bs__end { margin-inline-start: auto; flex: none; gap: var(--space-1); }
 /* The bar has two columns: the title group, then the tools never narrower than their content. The device switch and zoom live in the canvas dock. */
@@ -143,8 +139,8 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 @media (forced-colors: active) { .hm-editor-bar [data-hm-bs-title] { border-color: ButtonBorder; } }
 /* Device buttons: the pixel limit is muted text inside the button; Fit and Preview sit in the tools group, which keeps only Undo on a phone. */
 .hm-bs__dmute { margin-inline-start: var(--space-1); font-weight: var(--weight-regular); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.hm-bs__tools [data-hm-bs-zoomtrigger], .hm-bs__tools [data-hm-bs-preview] { --h: var(--control-h-sm); }
-.hm-bs__tools [data-hm-bs-zoomtrigger] .hm-icon { order: 1; } /* "Fit ▾": the label first, then the chevron (hm/button puts the icon before the label) */
+.hm-bs__tools [data-hm-bs-preview] { --h: var(--control-h-sm); }
+.hm-bs__cdock [data-hm-bs-zoomtrigger] .hm-icon { order: 1; } /* "Fit ▾": the label first, then the chevron (hm/button puts the icon before the label) */
 /* Phones: ‹ name ● state ⋯ Update on the first row; Undo and the device switch on a second row (the shared segmented
    control and chip keep their sizes, so they do not fit beside Update). Redo, panes and help live in ⋯; the status
    badge gives way to the dot, and its words stay for a screen reader. */
@@ -379,7 +375,7 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs__dock { display: none; }
 @media (max-width: 59.99rem) {
   .hm-bs { --hm-bs-dock-h: calc(var(--space-12) + env(safe-area-inset-bottom, 0px)); }
-  .hm-bs__panes, .hm-bs__ptoggle { display: none; }
+  .hm-bs__ptoggle { display: none; }
   .hm-bs:has(.hm-bs__dock:not([hidden]))::after { content: ""; display: block; block-size: var(--hm-bs-dock-h); } /* room so the dock never covers the page */
   .hm-bs__dock:not([hidden]) { display: flex; position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--z-header); block-size: var(--hm-bs-dock-h); align-items: flex-start; background: var(--surface); border-block-start: 1px solid var(--border); }
   .hm-bs__dock-btn { flex: 1; block-size: var(--space-12); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--text); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }

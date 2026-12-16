@@ -22,13 +22,14 @@ test("pane toggles are icon-only, named and carry their shortcut", () => {
   assert.doesNotMatch(html, /Structure/);
 });
 
-test("device switch is its own bar child, outside the tools span, and hidden until JS", () => {
-  const tools = html.slice(html.indexOf('<span class="hm-bs__tools"'), html.indexOf('"More actions"'));
-  assert.doesNotMatch(tools, /hm-bs__devices/);
-  assert.doesNotMatch(tools, /data-hm-bs-device/);
-  assert.match(html, /<span class="hm-bs__devices" hidden data-hm-bs-js>/);
-  assert.ok(html.indexOf("hm-bs__lead") < html.indexOf("hm-bs__devices") && html.indexOf("hm-bs__devices") < html.indexOf("hm-bs__end"));
-  assert.equal(html.split('data-hm-bs-device"').length - 1, 3);
+test("device switch and zoom sit in the canvas dock, outside the editor bar", () => {
+  const bar = html.slice(html.indexOf('{{define "editorbar"}}'), html.indexOf('{{define "main"}}'));
+  const dock = html.slice(html.indexOf("data-hm-bs-cdock>"), html.indexOf('class="hm-bs__split hm-bs__split--insp"'));
+  assert.ok(dock.length > 0, "the canvas dock exists");
+  assert.match(dock, /hm\/segmented/);
+  assert.equal(dock.split('data-hm-bs-device"').length - 1, 3);
+  assert.match(dock, /data-hm-bs-zoomtrigger/);
+  for (const hook of ["hm/segmented", "data-hm-bs-device", "data-hm-bs-zoomtrigger", "hm-bs__devices"]) assert.ok(!bar.includes(hook), `${hook} left the bar`);
 });
 
 test("More menu order: Versions, Page settings, Site styles, Keyboard shortcuts, separator, Delete (page, block or part) last", () => {
@@ -55,8 +56,8 @@ test("device buttons carry an icon, Fit opens a zoom menu, Preview and Shortcuts
   assert.match(html, /popovertarget" "bs-zoom"[^)]*"data-hm-bs-zoomtrigger"/);
   const zoom = html.slice(html.indexOf('id="bs-zoom"'), html.indexOf("</div>", html.indexOf('id="bs-zoom"')));
   assert.deepEqual([...zoom.matchAll(/data-zoom="(\w+)"/g)].map((m) => m[1]), ["fit", "50", "75", "100"]);
-  assert.ok(html.indexOf("bs-zoom") < html.indexOf("data-hm-bs-undo"));
-  assert.ok(html.indexOf("data-hm-bs-preview") > html.indexOf('class="hm-bs__panes"') && html.indexOf("data-hm-bs-preview") < html.indexOf('"More actions"'));
+  assert.ok(html.indexOf("bs-zoom") > html.indexOf('"More actions"'), "the zoom menu moved out of the bar into the canvas dock");
+  assert.ok(html.indexOf("data-hm-bs-preview") > html.indexOf("data-hm-bs-undo") && html.indexOf("data-hm-bs-preview") < html.indexOf('"More actions"'));
   // the one Shortcuts control is the More menu item; the icon button and its proxy are gone
   assert.equal(html.split("data-hm-bs-keys").length - 1, 1);
   assert.match(more, /data-hm-bs-always data-hm-bs-keys aria-haspopup="dialog" aria-keyshortcuts="\?">Keyboard shortcuts<\/button>/);
