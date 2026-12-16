@@ -9,6 +9,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/siteconfig"
 )
 
 // The wizard's kit flow, reached from the Content step's "Start from a kit" card. It keeps the
@@ -107,9 +108,34 @@ func (a *Admin) handleSetupKitApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.SetFlash(w, r, "success", kitSummary(res))
+	if res.Created["forms"] > 0 {
+		a.defaultNotifyEmail(r)
+	}
 	if err := a.finishSetup(r); err != nil {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The kit is applied, but we could not finish setup. Open the setup page again to finish.")
 		return
 	}
 	http.Redirect(w, r, a.adminPath+"/setup/done", http.StatusSeeOther)
+}
+
+// defaultNotifyEmail makes the review screen's promise true: kit forms carry no
+// recipient, so their notifications go to the site notification address, which
+// a fresh install has not set. When it is empty it becomes the signed-in
+// owner's address (the starter content does the same). Best effort: a failure
+// leaves the setting empty and is logged.
+func (a *Admin) defaultNotifyEmail(r *http.Request) {
+	u := userFrom(r.Context())
+	if u == nil || u.Email == "" {
+		return
+	}
+	cfg, err := a.deps.Site.Get(r.Context())
+	if err != nil || cfg == nil || strings.TrimSpace(cfg.NotificationEmail) != "" {
+		return
+	}
+	email := u.Email
+	if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{NotificationEmail: &email}); err != nil {
+		a.logger().Warn("setup: default notification address failed", "err", err)
+		return
+	}
+	a.invalidate(r.Context())
 }

@@ -149,6 +149,38 @@ func TestSetupKitApplyFinishesSetup(t *testing.T) {
 	}
 }
 
+// Kit forms carry no recipient, so the review screen promises the site address; a fresh install
+// has none, and the wizard sets it to the owner's address, but never overwrites one.
+func TestSetupKitApplyDefaultsNotifyEmail(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		created map[string]int
+		before  string
+		want    string
+	}{
+		{"forms created, none set", map[string]int{"forms": 2}, "", "owner@example.com"},
+		{"forms created, one already set", map[string]int{"forms": 2}, "office@example.org", "office@example.org"},
+		{"no forms", map[string]int{"plugins": 1}, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			f := kitsFixture()
+			f.result = &kit.Result{Created: tc.created}
+			g := newSetupKitRig(t, f)
+			g.site.cfg.NotificationEmail = tc.before
+			rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
+			if rec.Code != 303 {
+				t.Fatalf("POST = %d", rec.Code)
+			}
+			if got := g.site.cfg.NotificationEmail; got != tc.want {
+				t.Errorf("NotificationEmail = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 // The Look step's untouched picker default must not reach the stored site config on the kit path:
 // a stored colour would override the kit theme's own accent with an inline token.
 func TestSetupKitPathKeepsThemeColour(t *testing.T) {
