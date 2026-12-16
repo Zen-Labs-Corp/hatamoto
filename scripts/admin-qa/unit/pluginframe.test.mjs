@@ -391,3 +391,41 @@ test("download: a slow call that fails late does not give back a newer call's sl
   assert.equal(m.seen.clicks.length, 1);
   assert.match(lastResult(m).error, /one download per click/);
 });
+
+test("growth inside the echo window after a runaway is applied by the retry", () => {
+  const m = mountFrame();
+  m.report(1000);
+  m.run(1500, 16, echoPage(m, (h) => h + 16, 16, 16)); // trips the guard
+  m.run(5000, 16); // the retry chain is spent, the frame is settled
+  const stuck = m.frame.clientHeight;
+  m.report(stuck + 800);
+  m.run(16, 16); // outside the window: applied, a new window opens
+  const grown = m.frame.clientHeight;
+  assert.equal(grown, stuck + 800);
+  for (let i = 1; i <= 4; i++) { // fast growth inside the window freezes the frame
+    m.clock.t += 10;
+    m.report(m.frame.clientHeight + 100);
+    m.flush();
+  }
+  m.run(300, 16); // the trailing apply writes the latest height and opens a window
+  const trailed = m.frame.clientHeight;
+  m.report(trailed + 600); // real growth right after that write: dropped as an echo
+  m.run(16, 16);
+  assert.equal(m.frame.clientHeight, trailed, "dropped inside the echo window");
+  m.run(2000, 16);
+  assert.equal(m.frame.clientHeight, trailed + 600, "applied by the retry");
+});
+
+for (const period of [16, 33]) {
+  test(`a burst of taller reports of any length settles at the final height at ${period} ms`, () => {
+    for (let len = 1; len <= 40; len++) {
+      const m = mountFrame();
+      m.report(1000);
+      m.run(100, period);
+      let h = 1000, n = 0;
+      m.run(len * period, period, (t) => { if (t % period === 0 && n++ < len) m.report((h += 20)); });
+      m.run(6000, period);
+      assert.equal(m.frame.clientHeight, h, `burst of ${len}`);
+    }
+  });
+}
