@@ -296,3 +296,95 @@ func TestAttributionBackfill_BatchesAndIndexes_Integration(t *testing.T) {
 		}
 	}
 }
+
+// Each distinct path (after the resolver's trailing-slash trim) is looked up
+// once per run, however many hits or rows it has.
+func TestAttributionBackfill_DistinctPathsOnce_Integration(t *testing.T) {
+	ctx := context.Background()
+	db := attributionDB(t)
+	marker := "it-attd-" + uuid.NewString()[:8]
+	t.Cleanup(func() {
+		_, _ = db.Pool().Exec(ctx, `DELETE FROM hatamoto_agent_hits WHERE agent_id = $1`, marker)
+		_, _ = db.Pool().Exec(ctx, `DELETE FROM hatamoto_agent_daily WHERE agent_id = $1`, marker)
+	})
+	if _, err := db.Pool().Exec(ctx, `
+		INSERT INTO hatamoto_agent_hits (occurred_at, agent_id, path, status, source)
+		SELECT now(), $1, '/post/' || $1 || '-' || (g % 3 + 1), 200, 'backend' FROM generate_series(1, 150) g`, marker); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool().Exec(ctx, `INSERT INTO hatamoto_agent_daily (day, agent_id, path, status, hits) VALUES (current_date, $1, '/post/' || $1 || '-1/', 200, 1)`, marker); err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.New()
+	calls := map[string]int{}
+	resolve := func(_ context.Context, p string) (*uuid.UUID, int) {
+		if strings.Contains(p, marker) {
+			calls[lookupKey(p)]++
+			return &id, 200
+		}
+		return nil, 404
+	}
+	st, err := NewAttributionBackfill(db, resolve, 0).RunStats(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.Ran {
+		t.Fatal("run did not take the job")
+	}
+	total := 0
+	for p, n := range calls {
+		total += n
+		if n != 1 {
+			t.Errorf("%s looked up %d times", p, n)
+		}
+	}
+	if total != 3 {
+		t.Errorf("lookups for the marker = %d (%v), want 3", total, calls)
+	}
+	var left int
+	if err := db.Pool().QueryRow(ctx, `SELECT (SELECT count(*) FROM hatamoto_agent_hits WHERE agent_id = $1 AND entity_id IS NULL)
+	  + (SELECT count(*) FROM hatamoto_agent_daily WHERE agent_id = $1 AND entity_id IS NULL)`, marker).Scan(&left); err != nil || left != 0 {
+		t.Errorf("unattributed rows left = %d (%v)", left, err)
+	}
+}
+
+// Paths that cannot be pages get no lookup and are remembered as misses.
+func TestAttributionBackfill_SkipsImpossible_Integration(t *testing.T) {
+	ctx := context.Background()
+	db := attributionDB(t)
+	marker := "it-atti-" + uuid.NewString()[:8]
+	paths := []string{
+		"/" + marker + "/.env",
+		"/wp-content/" + marker + ".png",
+		"/" + marker + "/x.php",
+		"/wp-admin/" + marker,
+		"/" + marker + "?x=1",
+	}
+	t.Cleanup(func() {
+		_, _ = db.Pool().Exec(ctx, `DELETE FROM hatamoto_agent_daily WHERE agent_id = $1`, marker)
+		_, _ = db.Pool().Exec(ctx, `DELETE FROM hatamoto_agent_attribution_misses WHERE path = ANY($1)`, paths)
+	})
+	if _, err := db.Pool().Exec(ctx, `INSERT INTO hatamoto_agent_daily (day, agent_id, path, status, hits)
+		SELECT current_date, $1, unnest($2::text[]), 200, 1`, marker, paths); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	resolve := func(_ context.Context, p string) (*uuid.UUID, int) {
+		if strings.Contains(p, marker) {
+			calls++
+		}
+		return nil, 404
+	}
+	for run := 1; run <= 2; run++ {
+		if _, err := NewAttributionBackfill(db, resolve, 0).RunStats(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if calls != 0 {
+			t.Fatalf("run %d: %d lookups for impossible paths", run, calls)
+		}
+	}
+	var misses int
+	if err := db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_agent_attribution_misses WHERE path = ANY($1)`, paths).Scan(&misses); err != nil || misses != len(paths) {
+		t.Errorf("miss rows = %d (%v), want %d", misses, err, len(paths))
+	}
+}
