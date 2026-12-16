@@ -166,8 +166,9 @@ type EventEmitArgs struct {
 	Key     string         `json:"key,omitzero"`
 }
 
-// EventEmitResult reports whether the event was stored (false: the same key was
-// already stored).
+// EventEmitResult reports whether the emit was accepted for this call. Stored is
+// false for a key already emitted earlier in the same call; a key stored by an
+// earlier call is dropped silently after the call and still reports true.
 type EventEmitResult struct {
 	Stored bool `json:"stored"`
 }

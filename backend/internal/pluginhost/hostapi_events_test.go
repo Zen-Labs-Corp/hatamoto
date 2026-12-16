@@ -220,3 +220,20 @@ func TestEventsEmitDeniedInRuns(t *testing.T) {
 		t.Fatal("an emit inside a run was published")
 	}
 }
+
+// stored means "accepted for this call": a key the publisher already holds from
+// an earlier call is still accepted, and dropped silently after the call.
+func TestEventsEmitStoredMeansAcceptedForThisCall(t *testing.T) {
+	r, ev := newEventsRig(t)
+	ev.seen = map[string]bool{"capa/old": true}
+	var buf emitBuffer
+	ctx := context.WithValue(context.Background(), emitBufKey{}, &buf)
+	o := r.doCtx(t, ctx, sdk.FnEventsEmit, okEmit("old"))
+	var res sdk.EventEmitResult
+	if o.Code != "" || jsonx.UnmarshalPinned(o.Result, &res) != nil || !res.Stored {
+		t.Fatalf("key stored earlier: %+v stored=%v, want accepted", o, res.Stored)
+	}
+	if len(buf.items) != 1 {
+		t.Errorf("buffer holds %d, want 1", len(buf.items))
+	}
+}
