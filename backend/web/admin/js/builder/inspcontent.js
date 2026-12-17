@@ -516,9 +516,9 @@ export function createContent(ctx) {
       const mine = gen();
       import("@hm/builder/reuse")
         .then(({ refPanel }) => {
-          if (mine === gen() && slot.isConnected) slot.replaceWith(refPanel(node, { reuse: api.reuse, getDoc: api.getDoc, commit, select: api.select, announce: api.announce }));
+          if (mine === gen() && slot.isConnected) slot.replaceWith(refPanel(node, { reuse: api.reuse, getDoc: api.getDoc, commit, select: api.select, announce: api.announce, csrf: api.csrf }));
         })
-        .catch((err) => slot.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: `The block panel did not load. Reload the page. ${err.message}` })));
+        .catch((err) => slot.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: `The component panel did not load. Reload the page. ${err.message}` })));
       return slot;
     }
     const panel = h("div", { class: "hm-bs-content" });

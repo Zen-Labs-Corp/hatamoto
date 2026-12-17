@@ -4,13 +4,14 @@
 // mode. The ops come from reuseops.js; every action is one commit, so one undo step.
 // Names are asked in a small dialog (savedialog.js, no prompt()), server ids are only ever put in URLs.
 import { adminURL } from "@hm/adminpath";
-import { h, actButton } from "@hm/builder/dom";
+import { h, actButton, switchRow } from "@hm/builder/dom";
 import { canMakeBlock, detachOps, makeBlockOps, refNode, templateSource } from "@hm/builder/reuseops";
+import { locate } from "@hm/builder/store";
 import { UUID, refState, wantsSlot } from "@hm/builder/reusecore";
 import { refName } from "@hm/builder/kindnames";
 import { ask } from "@hm/builder/savedialog";
 import { makeComponentDialog } from "@hm/builder/componentdialog";
-import { defaultsOf, propCandidates, replaceSimilarOps, requestProps, similarNodes } from "@hm/builder/componentops";
+import { PROPS, defaultsOf, detachURL, hasOverrides, resetOps, setValueOps, propCandidates, replaceSimilarOps, requestProps, similarNodes } from "@hm/builder/componentops";
 
 const enc = encodeURIComponent;
 
@@ -28,29 +29,86 @@ async function call(url, init = {}) {
 /** The usage line: "Used on 1 page", "Used on 3 pages", "Used on 200+ pages", "Not used on any page yet". */
 export const usageSummary = (n, capped) => (n === 0 ? "Not used on any page yet" : `Used on ${n}${capped ? "+" : ""} ${n === 1 && !capped ? "page" : "pages"}`);
 
+/** The component's reply ({id, name, nodes, props with defaults}), read once per block id. */
+function loadBlock(base, id) {
+  if (!blockCache.has(id)) {
+    const p = call(`${base}/${enc(id)}`);
+    blockCache.set(id, p);
+    p.catch(() => blockCache.delete(id));
+  }
+  return blockCache.get(id);
+}
+
 /**
- * The Content panel of a ref node: block name, Edit block (new tab), Detach (one undo step)
- * and the usage list. reuse is boot.reuse; commit(ops, opts) -> bool; select(id); announce(msg).
- * A block missing from the boot list is looked up once before it is called missing.
+ * The Content panel of a ref node: a component card (name, Edit component, Detach, Reset, usage list) and the
+ * Props group, which writes only this use's values. reuse is boot.reuse; commit(ops, opts) -> bool; select(id);
+ * announce(msg); csrf() -> token for the Detach POST. A block missing from the boot list is looked up once
+ * before it is called missing.
  */
-export function refPanel(node, { reuse, getDoc, commit, select, announce }) {
+export function refPanel(node, { reuse, getDoc, commit, select, announce, csrf }) {
   const blocks = reuse?.blocks ?? [];
   const base = reuse?.urls?.blocks ?? "";
   const st = refState(node, blocks);
+  const current = () => locate(getDoc(), node.id)?.node ?? node;
   let busy = false;
+  let defs = null;
   const head = h("p", { class: "hm-bs-refname" });
   const msg = h("p", { class: "hm-muted", role: "status" });
-  const edit = h("a", { target: "_blank", rel: "noopener", text: "Edit block (opens in a new tab)" });
+  const edit = h("a", { target: "_blank", rel: "noopener", "aria-label": "Edit component (opens in a new tab)", text: "Edit component" });
   const detach = actButton("Detach", { onclick: () => doDetach() });
+  const reset = actButton("Reset", { onclick: () => doReset() });
   const use = actButton("Where is it used?", { onclick: () => loadUsage() });
   const list = h("ul", { class: "hm-bs-usage" });
+  const props = h("section", { class: "hm-bs-compprops", "aria-label": "Props" });
+  const ico = document.querySelector?.("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="component"]')?.cloneNode(true);
   const url = (tail = "") => `${base}/${enc(st.id)}${tail}`;
 
   function paint() {
-    head.textContent = st.missing ? "Missing block. It was deleted, or it is not a block. Remove this element or add another block." : refName(st.name);
+    head.textContent = st.missing ? "Missing component. It was deleted, or it is not a component. Remove this element or add another component." : refName(st.name);
     edit.hidden = st.missing;
     if (!st.missing) edit.href = adminURL(`/entities/${st.id}/edit`);
     detach.disabled = use.disabled = st.missing || busy;
+    reset.disabled = st.missing || busy || !hasOverrides(current());
+    props.hidden = st.missing;
+  }
+
+  const note = (text, role) => h("p", { class: "hm-muted", ...(role ? { role } : {}), text });
+
+  function field(def) {
+    const label = def.label || def.key;
+    const id = `hm-bs-cp-${node.id}-${def.key}`;
+    const value = current().p?.[PROPS]?.[def.key] ?? def.default ?? (def.type === "toggle" ? true : "");
+    const set = (v, coalesce) => commit(setValueOps(current(), def.key, v, def.default), { label: `Change ${label}`, coalesce }) && paint();
+    if (def.type === "toggle") {
+      const sw = switchRow(id, "Shown", { checked: !!value, onchange: (e) => set(e.target.checked, false) });
+      return h("div", { class: "hm-field hm-bs-field", "data-prop": def.key }, h("span", { class: "hm-field__label", text: label }), sw.label);
+    }
+    const input = h("input", { id, class: "hm-field__control", type: def.type === "text" ? "text" : "url", value, oninput: (e) => set(e.target.value, true) });
+    return h("div", { class: "hm-field hm-bs-field", "data-prop": def.key }, h("label", { class: "hm-field__label", for: id, text: label }), def.type === "image" && h("p", { class: "hm-muted", text: "Image address" }), input);
+  }
+
+  function paintProps() {
+    props.replaceChildren(
+      h("h3", { class: "hm-bs-pal__t", text: "Props" }),
+      ...(defs.length ? [...defs.map(field), note("Only these change per use. Everything else follows the master.")] : [note("This component has no props. Edit the master to change every use.")]),
+    );
+  }
+
+  function loadProps() {
+    props.replaceChildren(h("h3", { class: "hm-bs-pal__t", text: "Props" }), note("Loading props…"));
+    return loadBlock(base, st.id)
+      .then((b) => {
+        defs = b.props ?? [];
+        paintProps();
+      })
+      .catch((err) => props.replaceChildren(h("h3", { class: "hm-bs-pal__t", text: "Props" }), note(err.message, "alert")));
+  }
+
+  function doReset() {
+    if (busy || st.missing || !commit(resetOps(node.id), { label: "Reset component" })) return;
+    announce(`Reset ${st.name}`);
+    if (defs) paintProps();
+    paint();
   }
 
   async function doDetach() {
@@ -59,8 +117,8 @@ export function refPanel(node, { reuse, getDoc, commit, select, announce }) {
     paint();
     msg.textContent = "Detaching…";
     try {
-      const { nodes } = await call(url());
-      if (commit(detachOps(getDoc(), node.id, nodes), { label: "Detach block" })) {
+      const { nodes } = await call(detachURL(reuse.urls, st.id), { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() }, body: JSON.stringify({ props: current().p?.[PROPS] ?? {} }) });
+      if (commit(detachOps(getDoc(), node.id, nodes), { label: "Detach component" })) {
         select(nodes[0]?.id ?? null);
         announce(`Detached ${st.name}`);
       }
@@ -91,21 +149,24 @@ export function refPanel(node, { reuse, getDoc, commit, select, announce }) {
   }
 
   paint();
-  if (st.missing && st.valid) {
-    msg.textContent = "Checking the block…";
-    call(url())
+  if (!st.missing) loadProps();
+  else if (st.valid) {
+    msg.textContent = "Checking the component…";
+    loadBlock(base, st.id)
       .then((b) => {
         st.name = b.name;
         st.missing = false;
         blocks.push({ id: st.id, name: b.name });
         msg.textContent = "";
+        return loadProps();
       })
       .catch(() => {
         msg.textContent = "";
       })
       .finally(paint);
   }
-  return h("div", { class: "hm-bs-content hm-bs-ref" }, head, h("p", {}, edit), h("div", { class: "hm-bs-tools" }, detach, use), msg, list);
+  const card = h("div", { class: "hm-bs-compcard" }, h("div", { class: "hm-bs-compcard__row" }, ico || null, head), h("div", { class: "hm-bs-compcard__row" }, edit, detach, reset, use), msg, list);
+  return h("div", { class: "hm-bs-content hm-bs-ref" }, card, props);
 }
 
 /**

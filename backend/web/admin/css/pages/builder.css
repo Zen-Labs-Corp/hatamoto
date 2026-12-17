@@ -267,6 +267,9 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs-proppick__row + .hm-bs-proppick__row { border-block-start: 1px solid var(--border); }
 .hm-bs-proppick__sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-bs-ref ul { margin: 0; padding-inline-start: var(--space-4); }
+.hm-bs-compcard { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
+.hm-bs-compcard__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hm-bs-compprops { display: grid; gap: var(--space-2); margin-block-start: var(--space-3); }
 .hm-bs-pal__g { display: flex; flex-direction: column; gap: var(--space-2); margin-block-start: var(--space-3); }
 .hm-bs-pal__t { font-size: var(--text-sm); font-weight: var(--weight-semibold); margin: 0; color: var(--text-body); }
 .hm-bs-pal__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
