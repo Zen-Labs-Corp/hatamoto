@@ -142,7 +142,7 @@ export function mountToolbar(canvas, handlers) {
     const text = TEXT_KINDS.has(sel.t) ? "Click or Enter to edit text" : "";
     const info = stateOf(sel, nm);
     const model = toolbarModel(info);
-    const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden].join("|");
+    const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden, info.canMake].join("|");
     if (sig !== shown) {
       shown = sig;
       name.textContent = model.title.name;
@@ -169,6 +169,7 @@ export function mountToolbar(canvas, handlers) {
         const b = acts.find((x) => x.getAttribute("data-act") === m.act);
         b.setAttribute("aria-label", m.aria);
         b.setAttribute("title", m.aria); // icon-only: the name shows on hover
+        b.hidden = !!m.hidden;
         if (m.disabled) b.setAttribute("disabled", "");
         else b.removeAttribute("disabled");
         if (m.act === "togglehide") b.replaceChildren(icon(m.icon));

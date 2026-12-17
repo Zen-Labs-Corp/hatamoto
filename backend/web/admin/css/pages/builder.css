@@ -269,6 +269,10 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs-ref ul { margin: 0; padding-inline-start: var(--space-4); }
 .hm-bs-compcard { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
 .hm-bs-compcard__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hm-bs-mkcta { appearance: none; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); text-align: start; margin: var(--space-3); padding: var(--space-3); font: inherit; color: var(--text); background: transparent; border: 1px dashed var(--border); border-radius: var(--radius-md); cursor: pointer; transition: background-color 150ms; }
+.hm-bs-mkcta .hm-muted { grid-column: 2; }
+.hm-bs-mkcta:hover { background: var(--surface-hover); }
+.hm-bs-mkcta:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 .hm-bs-compprops { display: grid; gap: var(--space-2); margin-block-start: var(--space-3); }
 .hm-bs-pal__g { display: flex; flex-direction: column; gap: var(--space-2); margin-block-start: var(--space-3); }
 .hm-bs-pal__t { font-size: var(--text-sm); font-weight: var(--weight-semibold); margin: 0; color: var(--text-body); }

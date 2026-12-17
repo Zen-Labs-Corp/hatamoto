@@ -218,7 +218,8 @@ export function mountInspector(root, api) {
     const advancedSlot = advancedPanel(node);
     mounted = Promise.all([contentDone, styleDone, mounted]);
     const panel = h("div", { class: "hm-bs-panel" }, contentChap, styleSlot, chapter("advanced", "Advanced", advancedSlot));
-    root.replaceChildren(head, slot, ...note, ctxHost, classEditor, panel);
+    const mk = api.makeComponent && api.canMake?.(node.id) ? h("button", { type: "button", class: "hm-bs-mkcta", onclick: () => api.makeComponent() }, document.querySelector("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="component"]')?.cloneNode(true) ?? null, h("b", { text: "Make component" }), h("span", { class: "hm-muted", text: "Save this element, pick what can change, reuse it anywhere." })) : null;
+    root.replaceChildren(head, slot, ...note, ctxHost, classEditor, ...(mk ? [mk] : []), panel);
   }
 
   /** Field mode: the header names the field and its section, then that field's editor alone (no chapters, class row or style). */

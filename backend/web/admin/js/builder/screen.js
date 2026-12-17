@@ -12,7 +12,7 @@ import { mountInspector as drawInspector } from "@hm/builder/inspector";
 import { idle, lazy } from "@hm/builder/lazy";
 import { insertPoint, sectionPoint, isSectionItem, isLayoutItem, layoutPoint, makeNode, itemsOf, docPos, posValid, addLabel } from "@hm/builder/palette";
 import { paletteExtra, wantsSlot } from "@hm/builder/reusecore";
-import { insertOps, insertAll } from "@hm/builder/reuseops";
+import { canMakeBlock, insertOps, insertAll } from "@hm/builder/reuseops";
 import { innerRef, loopAbove } from "@hm/builder/bridge";
 import { createRenderer, createSaver, stateLine, shortLine, updateState, savedTime } from "@hm/builder/sync";
 import { mountPanes, mountLeftTabs } from "@hm/builder/panes";
@@ -166,6 +166,8 @@ function start(root, boot) {
     bindSources: boot.bindSources ?? [],
     urls: boot.urls,
     csrf,
+    makeComponent: reuse ? () => dispatch("mkblock") : null,
+    canMake: (id) => !!reuse && canMakeBlock(st.doc, id, boot.kinds),
     device: () => device,
     setDevice: (d) => $(document, `[data-hm-bs-device="${d}"]`)?.click(),
     styleTable: () => styleTable,
@@ -288,7 +290,7 @@ function start(root, boot) {
         const info = selectionInfo(st.doc, id);
         if (!info) return null;
         const can = (a) => moveOp(st.doc, info.subject, a, boot.kinds) !== null;
-        return { name: label(id) || info.kind, parentId: info.parentId ?? "", parentName: info.parentId ? label(info.parentId) : "", canUp: can("moveup"), canDown: can("movedown"), hidden: !!isHiddenAt(id), k };
+        return { name: label(id) || info.kind, parentId: info.parentId ?? "", parentName: info.parentId ? label(info.parentId) : "", canUp: can("moveup"), canDown: can("movedown"), hidden: !!isHiddenAt(id), canMake: !!reuse && canMakeBlock(st.doc, id, boot.kinds), k };
       },
       // direct manipulation (canvas/direct): padding handles and the "Add section" lines between sections
       // not a collapsed theme section: its component's styles do not render, so a padding drag there would only remove the theme padding
@@ -1005,6 +1007,7 @@ function start(root, boot) {
       case "pasteinside":
         return bulk("paste", { inside: true });
       case "savetpl":
+      case "mkcomp":
       case "mkblock":
         panes.toggle("nav", true);
         return reuseUI?.open(action === "savetpl" ? "tpl-sel" : "blk");
