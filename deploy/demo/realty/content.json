@@ -1,0 +1,193 @@
+{
+ "pages": {
+  "home": [
+   {
+    "type": "hero",
+    "set": {
+     "eyebrow": "Independent estate and letting agents",
+     "headline": "Harbour & Vale",
+     "subheadline": "<p>Homes to buy and rent around the estuary, from harbour terraces to village cottages. Harbour & Vale is a made-up agency: this site is the realty kit applied to a fresh install.</p>",
+     "primaryCta": "Homes for sale",
+     "ctaUrl": "/property-for-sale",
+     "secondaryCta": "Homes to rent",
+     "secondaryCtaUrl": "/property-to-rent",
+     "layout": "split",
+     "heroImage": "{{media:area-kingsbridge.jpg}}",
+     "imageAlt": "Illustration of a harbour town with terraced houses along the quay"
+    }
+   }
+  ],
+  "property-for-sale": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Homes for sale",
+     "body": "<p>Terraces by the quay, cottages in the orchards and a chapel conversion. Narrow the list by area, type, price and bedrooms, or save the search and we will email new matches.</p>"
+    }
+   }
+  ],
+  "property-to-rent": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Homes to rent",
+     "body": "<p>Flats, cottages and family houses around the estuary. Each one shows its rent a month and the date it is free from.</p>"
+    }
+   }
+  ],
+  "sold": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Recently sold and let",
+     "body": "<p>A look at what we have sold and let lately. If you are thinking of selling or letting, ask for a free valuation.</p>"
+    }
+   }
+  ],
+  "valuation": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Book a valuation",
+     "body": "<p>Tell us about your property and one of our valuers will visit, usually within a week. There is no charge and no obligation.</p><p>[form slug=\"valuation\"]</p>"
+    }
+   }
+  ],
+  "valuation-thanks": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Valuation requested",
+     "body": "<p>Thank you. We have your details. Pick a time for the visit below, or we will ring you to arrange one.</p>"
+    }
+   }
+  ],
+  "sell": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Sell your home",
+     "body": "<h2>How we sell</h2><p>A valuer visits, agrees an asking price with you and writes up the home with photographs and a floorplan. We list it on this site the same week and send it to everyone whose saved search it matches.</p><h2>Viewings and offers</h2><p>We arrange and attend the viewings, pass every offer to you in writing and keep both sides informed until contracts are exchanged.</p><h2>What it costs</h2><p>Our fees are on the <a href=\"/fees\">fees page</a>. They are agreed before we start.</p>"
+    }
+   }
+  ],
+  "landlords": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Let your property",
+     "body": "<h2>Finding tenants</h2><p>We market the home, take the viewings, check references and right to rent, and prepare the tenancy agreement.</p><h2>Managing it</h2><p>Choose a tenant find service or full management. Full management includes rent collection, repairs through our own contractors and the inventory at the start and end.</p><h2>What it costs</h2><p>Our fees are on the <a href=\"/fees\">fees page</a>.</p>"
+    }
+   }
+  ],
+  "buying-guide": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Buying guide",
+     "body": "<ol><li>Set your budget and get a mortgage in principle.</li><li>Save a search and set up an alert, so new homes reach you the day they are listed.</li><li>View, and ask us about the area, the tenure and the energy rating.</li><li>Make an offer. We pass it to the seller and tell you the answer.</li><li>Instruct a solicitor, arrange the survey and wait for contracts.</li><li>Exchange, complete and collect the keys.</li></ol><p>Every home page has a material information section: tenure, council tax band, utilities and anything else that could change your mind.</p>"
+    }
+   }
+  ],
+  "renting-guide": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Renting guide",
+     "body": "<ol><li>Tell us what you are looking for with a property alert.</li><li>View and ask for the rent, the deposit and the date it is free from.</li><li>Apply. We take references and check your right to rent.</li><li>Pay the holding deposit and sign the tenancy agreement.</li><li>Move in, with an inventory signed by both sides.</li></ol><p>Tenants are never charged more than the law allows. See the <a href=\"/fees\">fees page</a>.</p>"
+    }
+   }
+  ],
+  "team": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Meet the team",
+     "body": "<p>Three people look after every sale and letting, and each of them answers the phone themselves.</p>"
+    }
+   }
+  ],
+  "areas": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Areas we cover",
+     "body": "<p>Three places around the estuary: the harbour town, the leafy ridge and the village behind it. Each guide covers the streets, the schools and the commute.</p>"
+    }
+   }
+  ],
+  "about": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "About Harbour & Vale",
+     "body": "<p>Harbour & Vale is an independent estate and letting agency around an estuary that does not exist. The agency, its people and its homes are invented, and so are the photographs, which were drawn for this demo.</p><p>The site itself is real. It is a fresh install with the realty kit applied: the search, the map, the viewing and valuation forms, the property alerts and the agent pages all come from the kit and its plugins.</p>"
+    }
+   }
+  ],
+  "contact": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Contact us",
+     "body": "<p><strong>Harbour & Vale</strong><br>4 Quay Steps, Kingsbridge KB1 4ZQ<br>Phone 01632 960100</p><p>Open Monday to Friday 9:00 to 17:30 and Saturday 9:00 to 13:00.</p><p>[form slug=\"contact\"]</p>"
+    }
+   }
+  ],
+  "alerts": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Property alerts",
+     "body": "<p>Get an email when a new home matching your search comes on the market. Pick what you want to hear about, and unsubscribe from any email.</p>"
+    }
+   }
+  ],
+  "fees": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Fees",
+     "body": "<h2>Fees for sellers</h2><p>Sole agency: 1.2% of the sale price including VAT, payable on completion. Nothing is charged if the home does not sell.</p><h2>Fees for landlords</h2><p>Tenant find: one month's rent including VAT. Full management: 10% of the rent including VAT.</p><h2>Fees for tenants</h2><p>A holding deposit of one week's rent and the permitted payments set out in the Tenant Fees Act 2019. Nothing else.</p><h2>Redress scheme</h2><p>These fees are an example. Harbour & Vale is not a real agency and belongs to no redress scheme.</p><h2>Client money protection</h2><p>This demo holds no client money. A real agency names its protection scheme here.</p>"
+    }
+   }
+  ],
+  "complaints": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Complaints",
+     "body": "<h2>How to complain</h2><p>Write to the office, or use the contact form, and say what went wrong and what you would like us to do.</p><h2>Our response times</h2><p>We acknowledge a complaint within three working days and answer it in full within fifteen.</p><h2>Redress scheme</h2><p>Harbour & Vale is not a real agency, so it belongs to no redress scheme. A real agency names its scheme here.</p>"
+    }
+   }
+  ],
+  "privacy": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Privacy",
+     "body": "<p>This is a demo. It stores what you type into a form for up to 12 months and no mail leaves it.</p><h2>Maps</h2><p>The property maps load map tiles from tile.openstreetmap.org, so your browser contacts that service when you view a map.</p><h2>Forms</h2><p>We keep what you send through our forms for 12 months and do not store your IP address.</p><h2>Everything else</h2><p>The whole site, including every form answer, is reset every hour.</p>"
+    }
+   }
+  ],
+  "cookies": [
+   {
+    "type": "content",
+    "set": {
+     "headline": "Cookies",
+     "body": "<p>This site sets one cookie to sign the admin in. Visitors get none, apart from the short-lived one the property alerts page uses to remember that you asked for an alert.</p>"
+    }
+   }
+  ]
+ },
+ "check": {
+  "/": "Harbour & Vale",
+  "/property-for-sale": "Harbour View Terrace",
+  "/property-to-rent": "Fore Lane Flat",
+  "/sold": "Ropewalk Terrace",
+  "/team": "Sarah Hale",
+  "/areas": "Kingsbridge",
+  "/contact": "4 Quay Steps",
+  "/fees": "Tenant Fees Act"
+ }
+}

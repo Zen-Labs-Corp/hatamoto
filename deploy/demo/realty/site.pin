@@ -1,0 +1,4 @@
+# The realty site-type seed vendored in site/: the commit and path in the themes repository.
+# Bump both together and run check-site-sync.sh (see its header).
+commit ab58e7de07f418abe83c2be96b779d24dff134cb
+path site-types/realty
