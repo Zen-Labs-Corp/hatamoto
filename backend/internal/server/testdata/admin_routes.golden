@@ -259,6 +259,7 @@ GET /admin/setup/done -> admin.(*Admin).handleSetupDone-fm
 GET /admin/setup/email -> admin.(*Admin).handleSetupEmailForm-fm
 GET /admin/setup/kit -> admin.(*Admin).handleSetupKitList-fm
 GET /admin/setup/kit/{name} -> admin.(*Admin).handleSetupKitReview-fm
+GET /admin/setup/kit/{name}/progress -> admin.(*Admin).handleSetupKitProgress-fm
 GET /admin/setup/site -> admin.(*Admin).handleSetupSiteForm-fm
 GET /admin/setup/theme -> admin.(*Admin).handleSetupThemeForm-fm
 GET /admin/sudo -> admin.(*Admin).handleSudoPage-fm
