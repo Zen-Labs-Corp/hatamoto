@@ -2,9 +2,12 @@ package admin
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/kit"
@@ -260,5 +263,140 @@ func TestSetupKitRoutesRefuseEditor(t *testing.T) {
 	}
 	if len(f.applies) != 0 {
 		t.Error("an editor applied a kit")
+	}
+}
+
+// blockedKitApply posts the kit form against a fake whose Apply replays steps and then waits for
+// release; it returns once the job is at that wait, so the rows are settled.
+func blockedKitApply(t *testing.T, f *fakeKits) (g *setupRig, release func()) {
+	t.Helper()
+	f.block, f.reached = make(chan struct{}), make(chan struct{})
+	f.steps = []kit.ApplyStep{{Phase: kit.PhasePlugins}, {Phase: kit.PhasePlugins, Name: "community-plug"}}
+	g = newSetupKitRig(t, f)
+	start := time.Now()
+	rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != kitProgressPath {
+		t.Fatalf("POST = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if time.Since(start) > 5*time.Second {
+		t.Errorf("POST took %s while the apply was still running", time.Since(start))
+	}
+	<-f.reached
+	var once bool
+	release = func() {
+		if !once {
+			once = true
+			close(f.block)
+		}
+		waitKitJob(t, g)
+	}
+	t.Cleanup(release)
+	return g, release
+}
+
+func TestSetupKitApplyAnswersBeforeTheApplyEnds(t *testing.T) {
+	t.Parallel()
+
+	f := kitsFixture()
+	g, release := blockedKitApply(t, f)
+	body := g.do("GET", kitProgressPath, "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Step 6 of 7", `role="status"`, "every 3s", "0 of 2 steps", "community-plug", ">running<", ">waiting<", kitContentLabel} {
+		if !strings.Contains(body, want) {
+			t.Errorf("progress page lacks %q", want)
+		}
+	}
+	release()
+	rec := g.do("GET", kitProgressPath, "owner-token", nil, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/done" {
+		t.Errorf("progress after the apply = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+}
+
+func TestSetupKitApplyTwiceAppliesOnce(t *testing.T) {
+	t.Parallel()
+
+	f := kitsFixture()
+	g, release := blockedKitApply(t, f)
+	form := url.Values{"plan": {f.plan.Fingerprint()}}
+	if rec := g.do("POST", "/admin/setup/kit/community", "owner-token", form, nil); rec.Code != 303 || rec.Header().Get("Location") != kitProgressPath {
+		t.Errorf("second POST = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if rec := g.do("GET", kitProgressPath, "owner-token", nil, nil); rec.Code != 200 {
+		t.Errorf("reload = %d", rec.Code)
+	}
+	release()
+	if rec := g.do("POST", "/admin/setup/kit/community", "owner-token", form, nil); rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/done" {
+		t.Errorf("POST after completion = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.applies) != 1 || f.plans != 1 {
+		t.Errorf("applies = %d, plans = %d, want 1 and 1", len(f.applies), f.plans)
+	}
+}
+
+var kitHiddenInput = regexp.MustCompile(`<input type="hidden" name="([^"]+)" value="([^"]*)">`)
+
+func TestSetupKitApplyFailureShowsStepAndRetries(t *testing.T) {
+	t.Parallel()
+
+	f := kitsFixture()
+	f.steps = []kit.ApplyStep{{Phase: kit.PhasePlugins}, {Phase: kit.PhasePlugins, Name: "community-plug"}}
+	f.applyErr = fmt.Errorf("installing plugin community-plug: %w", errors.New("checksum mismatch"))
+	g := newSetupKitRig(t, f)
+	form := url.Values{"plan": {f.plan.Fingerprint()}, "homepage": {"1"}}
+	if rec := g.do("POST", "/admin/setup/kit/community", "owner-token", form, nil); rec.Code != 303 {
+		t.Fatalf("POST = %d", rec.Code)
+	}
+	waitKitJob(t, g)
+	body := g.do("GET", kitProgressPath, "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"community-plug could not be installed: checksum mismatch.", ">failed<", "Nothing is lost", "Try again", `name="plan"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("failed page lacks %q", want)
+		}
+	}
+	if g.site.cfg.SetupCompletedAt != nil {
+		t.Error("a failed apply completed setup")
+	}
+	retry := url.Values{}
+	for _, m := range kitHiddenInput.FindAllStringSubmatch(body, -1) {
+		if m[1] != "_csrf" {
+			retry.Add(m[1], m[2])
+		}
+	}
+	f.applyErr = nil
+	finishKitApply(t, g, retry)
+	if len(f.applies) != 2 || !f.applies[1].A.Homepage {
+		t.Errorf("applies = %+v, want the retry to repeat the form", f.applies)
+	}
+}
+
+func TestSetupKitProgressAfterCompletionGoesToDone(t *testing.T) {
+	t.Parallel()
+
+	f := kitsFixture()
+	g := newSetupKitRig(t, f)
+	finishKitApply(t, g, url.Values{"plan": {f.plan.Fingerprint()}})
+	rec := g.do("GET", kitProgressPath+"?poll=running", "owner-token", nil, map[string]string{"HX-Request": "true"})
+	if got := rec.Header().Get("HX-Redirect"); rec.Code != 204 || got != kitProgressPath {
+		t.Errorf("htmx poll after success = %d HX-Redirect %q", rec.Code, got)
+	}
+
+	// With no job (a restart, another replica) a completed setup still lands on Done.
+	f2 := kitsFixture()
+	g2 := newSetupKitRig(t, f2)
+	done := time.Now()
+	g2.site.cfg.SetupCompletedAt = &done
+	for _, rt := range []struct {
+		method, path string
+		form         url.Values
+	}{{"GET", kitProgressPath, nil}, {"POST", "/admin/setup/kit/community", url.Values{"plan": {f2.plan.Fingerprint()}}}} {
+		rec := g2.do(rt.method, rt.path, "owner-token", rt.form, nil)
+		if rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/done" {
+			t.Errorf("%s %s = %d %q, want 303 to Done", rt.method, rt.path, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+	if len(f2.applies) != 0 || f2.plans != 0 {
+		t.Errorf("a completed setup planned %d and applied %d times", f2.plans, len(f2.applies))
 	}
 }

@@ -24,6 +24,8 @@ type fakeKits struct {
 	applyErr  error
 	// block, when set, holds Apply (after it is recorded) until it is closed or ctx ends.
 	block chan struct{}
+	// reached, when set, is closed when a blocked Apply has replayed its steps and waits.
+	reached chan struct{}
 	// steps are replayed through Progress before Apply ends; panicMsg makes Apply panic.
 	steps    []kit.ApplyStep
 	panicMsg string
@@ -63,6 +65,9 @@ func (f *fakeKits) Apply(ctx context.Context, pl *kit.Plan, a kit.Accepts, o kit
 		}
 	}
 	if f.block != nil {
+		if f.reached != nil {
+			close(f.reached)
+		}
 		select {
 		case <-f.block:
 		case <-ctx.Done():
