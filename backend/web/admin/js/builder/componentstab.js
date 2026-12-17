@@ -13,7 +13,7 @@ export const filterComponents = (items, q) => {
  * items() -> [{key, name, hint}]; onInsert(item, {keyboard}) inserts one; repaint() redraws from items().
  */
 export function mountComponents(root, { items, onInsert, announce = () => {} }) {
-  const search = h("input", { type: "search", class: "hm-field__control", id: "hm-bs-comps-q", autocomplete: "off", "aria-controls": "hm-bs-comps-list" });
+  const search = h("input", { type: "search", class: "hm-field__control", id: "hm-bs-comps-q", placeholder: "Search components", autocomplete: "off", "aria-controls": "hm-bs-comps-list" });
   const list = h("ul", { class: "hm-bs-comps", id: "hm-bs-comps-list" });
   const empty = h("div", { class: "hm-bs-comps__empty" });
   const ico = () => document.querySelector?.("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="component"]')?.cloneNode(true) ?? null;
