@@ -740,8 +740,8 @@ func expandTemplate(tpl string, site Site, it Item) string {
 	return html.UnescapeString(strings.TrimSpace(out))
 }
 
-// seoFromMeta maps the post meta of Yoast, Rank Math, SEOPress and All in One
-// SEO to SEO fields.
+// seoFromMeta maps the post meta of Yoast, Rank Math, SEOPress, All in One
+// SEO and The SEO Framework to SEO fields.
 func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	var s SEO
 	switch {
@@ -757,7 +757,9 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	case meta["_aioseo_title"] != "" || meta["_aioseo_description"] != "":
 		s = SEO{Source: "aioseo", Title: meta["_aioseo_title"], Description: meta["_aioseo_description"]}
 	default:
-		return SEO{}
+		// The SEO Framework, or no SEO plugin values (the zero SEO). TSF titles
+		// take no variables, so nothing below applies to them.
+		return seoFromTSFMeta(meta)
 	}
 	rawTitle := s.Title
 	s.Title = expandTemplate(s.Title, site, it)

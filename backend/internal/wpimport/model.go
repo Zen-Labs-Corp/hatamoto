@@ -163,7 +163,7 @@ type SEO struct {
 	OGImage     string
 	NoIndex     bool
 	TitleExact  bool   // the title is the whole <title>: it carried no site-name token
-	Source      string // yoast, rankmath, seopress, aioseo, html
+	Source      string // yoast, rankmath, seopress, aioseo, tsf, html
 }
 
 // Menu is a navigation menu.

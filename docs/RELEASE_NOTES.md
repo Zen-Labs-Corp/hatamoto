@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: The SEO Framework's page values come across from a WXR file
+
+- **What.** A WXR import of a site that runs The SEO Framework now brings each page's and post's SEO title, meta description, canonical address, noindex and social image across. The importer already named the plugin in the scan report but read none of its post meta, so every page fell back to its plain title and an excerpt, and a page marked noindex became indexable and was listed in the sitemap. A TSF title gets the site name added, as TSF does, unless the editor ticked "Remove the site title"; then it is printed as written.
+- **Compatibility.** Additive. When an item also carries Yoast, Rank Math, SEOPress or All in One SEO values, those still win. A live (REST) import of a TSF site is not changed by this note: it still reads no per-page values.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import keeps the canonical address
 
 - **What.** A canonical address set in Yoast, Rank Math or SEOPress that names another page now reaches the imported page: it is written to `canonical_url`, so the SEO panel shows it under **Advanced > Canonical address** and the page head prints it. Before, it was stored under `seo.canonical`, which nothing reads, so every imported page printed its own address. A canonical on the old site keeps only its path (`/services/lawn-mowing/`), so it names the new site once the domain moves; one on another site is kept whole. A canonical without any other SEO value on the page is now imported too.

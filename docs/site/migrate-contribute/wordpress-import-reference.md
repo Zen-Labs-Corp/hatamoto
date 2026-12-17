@@ -74,7 +74,7 @@ In both modes a **live page always wins**. If an imported item's slug is taken (
 
 A scan lists counts (posts, pages, custom post types, drafts, private items, media, terms, authors, menus and URLs in the old sitemap) and the permalink structure, including whether it can become a Hatamoto pattern. It also names:
 
-- The SEO plugin (Yoast, Rank Math, SEOPress, All in One SEO).
+- The SEO plugin (Yoast, Rank Math, SEOPress, All in One SEO, and The SEO Framework in a WXR file, whose per-page title, description, canonical, noindex and social image come across too).
 - Page builders (Elementor, Divi, WPBakery, Avada, Beaver Builder, Bricks).
 - Form plugins (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable).
 - Multilingual plugins (WPML, Polylang). Every language is imported and tagged with a locale, but items in a language that is not a public locale of your site stay off the public site, and the import never adds locales itself. Over REST only Polylang is read once per language; WPML over REST is one unfiltered pass and items are tagged only when the response carries their language. A plain WPML export usually carries no language, so its items take the site language. A script-only code such as `zh-hans` is the site language when the site shares its primary language and script (`zh-CN`).
