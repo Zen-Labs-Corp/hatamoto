@@ -537,7 +537,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				it := Item{
 					ID: strconv.Itoa(p.ID), Type: pt.slug, Status: p.Status, Slug: p.Slug,
 					Title: html.UnescapeString(p.Title.Rendered), Content: p.Content.Rendered, Raw: p.Content.Raw,
-					Excerpt: stripTags(p.Excerpt.Rendered), Link: p.Link,
+					Excerpt: restExcerpt(p.Excerpt, s.c.Authed()), Link: p.Link,
 					Date: wpTime(p.DateGMT), Modified: wpTime(p.ModifiedGMT),
 					Protected: p.Content.Protected || p.Password != "",
 					Lang:      p.Lang, // empty (untranslated type): the site default, not the pass language
@@ -1015,6 +1015,18 @@ func intList(raw jsontext.Value) []int {
 }
 
 var tagRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?s)<[^>]*>`) })
+
+// restExcerpt is the excerpt the owner wrote. With the application password the
+// items are read in the edit context, whose raw excerpt is empty when none was
+// written; the rendered one is then WordPress's own teaser cut from the body
+// ("We still [&hellip;]"), which became the page's lede and meta description.
+// Without the password only the rendered excerpt is there.
+func restExcerpt(e rendered, edit bool) string {
+	if edit {
+		return stripTags(e.Raw)
+	}
+	return stripTags(e.Rendered)
+}
 
 func stripTags(s string) string {
 	return strings.TrimSpace(html.UnescapeString(tagRe().ReplaceAllString(s, "")))

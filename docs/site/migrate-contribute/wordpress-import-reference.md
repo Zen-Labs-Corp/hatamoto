@@ -98,6 +98,7 @@ The report ends with the expected fidelity: the share of items that import witho
 | Authors | People (`person` entities), **not public** until the owner switches Public profile on. |
 | Media library | Media, downloaded through the internal-address guard and deduplicated by content hash. Every size variant maps to the original. |
 | Body | The `content` attribute, sanitised by the rich-text policy. |
+| Excerpt | The excerpt written in WordPress, or none. With an application password the import reads the excerpt as written; without one the REST API gives only the teaser WordPress cuts from the body, and that is imported. |
 | SEO title, description, canonical, noindex, social image | `meta_title`, `meta_title_exact`, `meta_description`, `canonical_url`, `no_index`, `og_image`. `meta_title_exact` is set when the imported title is the whole page title (its template has no site-name variable, or the rendered title does not contain the old site title); the page then prints it as written, without the site name added. A canonical address that names another page shows in the SEO panel under **Advanced > Canonical address**: one on the old site keeps only its path, such as `/services/lawn-mowing/`, so it points at the new site once the domain moves, and one on another site is kept as it is. A canonical that is the page's own address is not copied. |
 | Menus | Menus with nesting. Pages become entity links. |
 | Private, protected and draft content | Drafts, listed in the report. |

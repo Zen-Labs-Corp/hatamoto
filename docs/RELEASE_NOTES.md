@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported pages no longer open with WordPress's teaser
+
+- **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
+- **Compatibility.** Imports over REST with an application password: pages and posts without a written excerpt get no excerpt. Post cards still show the start of the body, and the meta description falls back as on any page made in Hatamoto (here the site tagline) until one is set in the SEO panel. A re-sync does not remove a teaser that an earlier import stored: clear it on the page. Without an application password the REST API has no raw excerpt, and the teaser is imported as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress scan lists more page-builder pages for review
 
 - **What.** The scan and the report's **Pages to review** now list pages built with Beaver Builder when the import reads the site's address (WordPress returns their body without the builder's markers there, so they were counted as importing without changes), and pages laid out with SiteOrigin Page Builder, Kadence Blocks, Spectra or GenerateBlocks, whose columns, grids and button styles do not come across. Each reads "page builder (name): layout is not kept, review the text" and counts under **Need a look** in the expected fidelity. A page with only a heading or text block of those plugins is not listed. The scan's **Page builders** line no longer says "the text is kept, the layout is not" for every builder, which was wrong for Elementor and Divi; it now says each page is listed below with what happens to its layout.
