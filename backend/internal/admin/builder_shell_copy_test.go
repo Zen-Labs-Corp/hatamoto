@@ -16,7 +16,7 @@ import (
 var copyTerms = regexp.MustCompile(`(?i)\b(node|nodes|kind|kinds|ref|refs|slot|slots|preset|presets|StyleSpec|synced|entity|entities|token|tokens)\b`)
 
 var shellCopyJS = []string{
-	"addtab", "banners", "clipops", "coachmarks", "colournames", "commandk", "componentops", "history", "historylabel", "keys", "kindnames", "navigator",
+	"addtab", "banners", "clipops", "coachmarks", "colournames", "commandk", "componentdialog", "componentops", "history", "historylabel", "keys", "kindnames", "navigator",
 	"pagestab", "palette", "panes", "patterns", "phone", "recent", "reuse", "reusecore", "reuseops", "savedialog", "screen", "search", "sitestyles", "startpanel",
 }
 
