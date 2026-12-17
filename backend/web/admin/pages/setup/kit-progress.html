@@ -3,7 +3,8 @@
 <h1>Applying “{{.Title}}”</h1>
 {{if .Failure}}{{template "hm/flash" (dict "Kind" "error" "Message" .Failure "Inline" true)}}{{end}}
 {{/* The poll swaps the list only: the live region is one stable element whose content changes. */}}
-<div{{if not .Failure}} hx-get="{{.PollURL}}" hx-trigger="every 3s" hx-target="#kit-steps" hx-select="#kit-steps" hx-swap="innerHTML"{{end}}>
+<div{{if not .Failure}} hx-get="{{.PollURL}}" hx-trigger="every 3s" hx-target="#kit-steps" hx-select="#kit-steps" hx-swap="innerHTML" hx-indicator="#kit-busy"{{end}}>
+{{template "hm/indicator" dict "ID" "kit-busy" "Text" ""}}
 <div id="kit-steps" role="status">{{template "hm/progress" .Progress}}
 <ol class="hm-stack hm-stack--tight">{{range .Rows}}<li class="hm-row">{{template "hm/badge" .Badge}}<span>{{.Label}}</span></li>{{end}}</ol>
 </div>
