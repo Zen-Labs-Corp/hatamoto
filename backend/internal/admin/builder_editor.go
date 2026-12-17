@@ -51,6 +51,12 @@ func (a *Admin) handleBuilderScreen(w http.ResponseWriter, r *http.Request, e *e
 }
 
 // builderShell is what the shell's markup needs beyond the outline's data.
+// masterBanner is the info callout above a component's canvas.
+type masterBanner struct {
+	Name, Usage string
+	Props       []string
+}
+
 type builderShell struct {
 	SchemaName, ListHref, VersionsHref, ViewHref, DeleteHref, DuplicateHref, ShareHref string
 	// PreviewLink is the draft Preview button's endpoint (save, then a one-hour link); empty when
@@ -65,10 +71,16 @@ type builderShell struct {
 	// Role is "block" or "part" when the builder edits one (empty for a page):
 	// the bar then offers Save block / Save part and no Publish.
 	Role, SaveLabel, TitleLabel string
+	// Noun is what the delete confirm calls the thing ("" falls back to Role).
+	Noun string
+	// Master is the banner shown in a component's own builder (nil elsewhere).
+	Master *masterBanner
 	// Usage is where a block is used, listed server-side in its own builder.
 	Usage       []usageItem
 	UsageLoaded bool
 	UsageLabel  string
+	// Components is the Components rail tab: blocks can be used on this site.
+	Components bool
 	// Translations is the drawer's URL on a page of a multi-locale site ("" otherwise:
 	// no opener, no drawer).
 	Translations string

@@ -19,6 +19,8 @@ test("compound kinds and unknown kinds read plainly", () => {
 });
 
 test("ref names and separator", () => {
-  assert.equal(refName("Footer"), "Block: Footer");
+  assert.equal(refName("Footer"), "Component: Footer");
+  assert.equal(makeKindNames([])("component"), "Theme section");
+  assert.equal(makeKindNames([])("ref"), "Component");
   assert.equal(SEP, " · ");
 });

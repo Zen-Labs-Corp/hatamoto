@@ -31,7 +31,7 @@ const map = {
   languages: "languages", star: "star", archive: "archive", "file-up": "file-up", "file-down": "file-down", home: "home",
   // editor
   grip: "grip-vertical", indent: "indent", outdent: "outdent", heading: "heading", list: "list", "list-ordered": "list-ordered",
-  quote: "quote", code: "code", table: "table", minus: "minus", video: "video", bold: "bold", italic: "italic", "panel-left": "panel-left", "panel-right": "panel-right",
+  quote: "quote", code: "code", component: "component", table: "table", minus: "minus", video: "video", bold: "bold", italic: "italic", "panel-left": "panel-left", "panel-right": "panel-right",
   // builder inspector Align rows
   "align-left": "align-left", "align-center": "align-center", "align-right": "align-right",
 };

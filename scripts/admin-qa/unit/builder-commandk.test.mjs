@@ -36,21 +36,21 @@ const items = [
   { key: "heading", kind: "heading", name: "Heading", hint: "A headline", group: "Elements" },
   { key: "container", kind: "container", name: "Container", hint: "", group: "Layout" },
   { key: "component:hero", kind: "component", type: "hero", name: "Hero", hint: "Theme section", group: "Patterns" },
-  { key: "blk:b1", kind: "block", name: "Promo", hint: "", group: "Blocks" },
+  { key: "blk:b1", kind: "block", name: "Promo", hint: "", group: "Components" },
 ];
 const names = (cmds) => cmds.map((c) => c.name);
 
 test("commandsFor lists exactly the palette commands; Site styles is for owners, Preview needs an address", () => {
   const editor = names(C.commandsFor({}));
-  assert.deepEqual(editor, ["Undo", "Redo", "Desktop", "Tablet", "Phone", "Show or hide Navigator", "Show or hide Inspector", "History", "Keyboard shortcuts", "Save as block…", "Save as template…"]);
+  assert.deepEqual(editor, ["Undo", "Redo", "Desktop", "Tablet", "Phone", "Show or hide Navigator", "Show or hide Inspector", "History", "Keyboard shortcuts", "Make component…", "Save as template…"]);
   assert.deepEqual(names(C.commandsFor({ canStyle: true, preview: true })).slice(-2), ["Site styles", "Preview"]);
   assert.ok(!editor.includes("Site styles"));
 });
 
-test("sections: Recent first (no query), then Patterns, Elements, Blocks, Commands; a query ranks and drops empty ones", () => {
+test("sections: Recent first (no query), then Patterns, Elements, Components, Commands; a query ranks and drops empty ones", () => {
   const commands = C.commandsFor({});
   const all = C.sectionsFor({ items, commands, recents: ["blk:b1", "gone"] });
-  assert.deepEqual(all.map((s) => s.name), ["Recent", "Patterns", "Elements", "Blocks", "Commands"]);
+  assert.deepEqual(all.map((s) => s.name), ["Recent", "Patterns", "Elements", "Components", "Commands"]);
   assert.deepEqual(all[0].rows.map((r) => r.name), ["Promo"], "unknown recent keys are dropped");
   const q = C.sectionsFor({ items, commands, recents: ["heading"], query: "hea" });
   assert.deepEqual(q.map((s) => s.name), ["Elements"], "no Recent while searching");
@@ -102,8 +102,8 @@ test("a query lists the section of the best match first, and commands only when 
   const he = C.sectionsFor({ items: withHero, commands, query: "he" });
   assert.equal(he[0].name, "Elements");
   assert.equal(he[0].rows[0].name, "Heading", "Enter would insert Heading, not a pattern");
-  const co = C.sectionsFor({ items, commands, query: "co" });
-  assert.ok(!co.some((s) => s.name === "Commands"), "'command' is not a name: " + co.map((s) => s.name));
+  const co = C.sectionsFor({ items, commands, query: "con" });
+  assert.ok(!co.some((s) => s.name === "Commands"), "no command name matches 'con': " + co.map((s) => s.name));
   assert.deepEqual(C.sectionsFor({ items, commands, query: "undo" })[0].rows.map((r) => r.name), ["Undo"]);
 });
 

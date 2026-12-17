@@ -38,7 +38,7 @@ test("Insert after is a row for one element, not for several (it opens the picke
 
 test("the rows say what they do in plain words", () => {
   const labels = M.menuItems({ doc, selection: ["a2"], selected: "a2", kinds: KINDS, reuse: true }).filter((r) => !r.sep).map((r) => r.label);
-  for (const l of ["Delete", "Duplicate", "Wrap in container", "Save as block…", "Save as template…", "Copy style", "Paste style"]) assert.ok(labels.includes(l), l);
+  for (const l of ["Delete", "Duplicate", "Wrap in container", "Make component…", "Save as template…", "Copy style", "Paste style"]) assert.ok(labels.includes(l), l);
 });
 
 test("Restore from an earlier version is offered for one element, not for several", () => {
@@ -66,7 +66,7 @@ test("a multi-selection: wrap only when adjacent, no rename/style/inside/unwrap,
 test("reuse rows appear with templates and blocks; a ref cannot become a block", () => {
   const r = by(rows(["a2"], { reuse: true }));
   assert.ok(!r.savetpl.disabled && !r.mkblock.disabled);
-  assert.deepEqual([r.savetpl.label, r.mkblock.label], ["Save as template…", "Save as block…"], "one term set: block and template");
+  assert.deepEqual([r.savetpl.label, r.mkblock.label], ["Save as template…", "Make component…"], "one term set: component and template");
   assert.ok(by(rows(["r"], { reuse: true })).mkblock.disabled);
   assert.ok(by(rows(["a1", "a2"], { reuse: true })).savetpl.disabled);
 });

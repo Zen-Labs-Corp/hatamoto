@@ -42,23 +42,23 @@ func (a *Admin) usedBy(r *http.Request, e *entity.Entity) string {
 func (a *Admin) handleBlocksPage(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	if c.Entities == nil {
-		a.unavailable(w, r, "Blocks")
+		a.unavailable(w, r, "Components")
 		return
 	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	page = max(page, 1)
 	t := ui.Table{
-		ID: "blocks", Caption: "Blocks", BaseURL: a.adminPath + blocksPath, CSRF: csrfToken(r.Context()),
+		ID: "blocks", Caption: "Components", BaseURL: a.adminPath + blocksPath, CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "used", Label: "Used by", Align: "right"}, {Key: "updated", Label: "Updated"}},
-		Query:   q, SearchLabel: "Search blocks",
-		Empty: ui.Empty{Icon: "copy", Title: "No blocks yet", Body: "A block is a piece of a page you build once and place on many pages. Start one here, or choose \"Make a block\" on any element in the builder."},
+		Query:   q, SearchLabel: "Search components",
+		Empty: ui.Empty{Icon: "component", Title: "No components yet", Body: "A component is a piece of a page you build once and place on many pages. Start one here, or choose \"Make component\" on any element in the builder."},
 	}
 	d := blocksData{Table: t}
-	v := a.NewView(w, r, "Blocks")
+	v := a.NewView(w, r, "Components")
 	if !a.reuseAvailable(r) {
-		d.Notice = "Blocks are not available on this site: an entity type of its own already uses the slug block. Rename that type to turn them on."
-		d.Table.Empty = ui.Empty{Icon: "copy", Title: "Blocks are off", Body: d.Notice}
+		d.Notice = "Components are not available on this site: an entity type of its own already uses the slug block. Rename that type to turn them on."
+		d.Table.Empty = ui.Empty{Icon: "component", Title: "Components are off", Body: d.Notice}
 		v.Data = d
 		a.Render(w, r, http.StatusOK, "blocks/list", v)
 		return
@@ -67,7 +67,7 @@ func (a *Admin) handleBlocksPage(w http.ResponseWriter, r *http.Request) {
 	res, err := c.Entities.ListEntitiesWithOffset(r.Context(),
 		&entity.ListEntitiesFilter{SchemaID: &bs.ID, Search: q, Sort: "name", Asc: true}, &entity.OffsetPage{Page: page, Limit: blocksPerPage})
 	if err != nil || res == nil {
-		a.serverError(w, r, "The blocks could not be listed", err)
+		a.serverError(w, r, "The components could not be listed", err)
 		return
 	}
 	query := url.Values{}
@@ -84,11 +84,11 @@ func (a *Admin) handleBlocksPage(w http.ResponseWriter, r *http.Request) {
 			{Text: e.Name, Link: edit}, {Text: a.usedBy(r, e)}, {Text: fmtDate(e.UpdatedAt.In(loc)), Nowrap: true},
 		}, Actions: []ui.Action{
 			{Label: "Edit", Href: edit},
-			{Label: "Delete", Href: del + "?back=" + url.QueryEscape(a.adminPath+blocksPath), Post: del, Fields: map[string]string{"back": a.adminPath + blocksPath}, Danger: true, ConfirmLabel: "Delete block",
-				Confirm: "The block " + e.Name + " and its version history are deleted. Pages that place it show a missing block until you remove it."},
+			{Label: "Delete", Href: del + "?back=" + url.QueryEscape(a.adminPath+blocksPath), Post: del, Fields: map[string]string{"back": a.adminPath + blocksPath}, Danger: true, ConfirmLabel: "Delete component",
+				Confirm: "The component " + e.Name + " and its version history are deleted. Pages that place it show a missing component until you remove it."},
 		}})
 	}
-	d.Primary = &ui.Action{Label: "New block", Icon: "plus", Post: a.adminPath + "/entities/drafts", Fields: map[string]string{"type": entity.BlockSchemaSlug}}
+	d.Primary = &ui.Action{Label: "New component", Icon: "plus", Post: a.adminPath + "/entities/drafts", Fields: map[string]string{"type": entity.BlockSchemaSlug}}
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "blocks/list", v)
 }

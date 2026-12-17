@@ -88,15 +88,15 @@ test("insertOps uses the palette insert point", () => {
 test("reuseItems lists templates then blocks", () => {
   const reuse = { templates: [{ id: "t1", name: "Pricing row", hint: "3 cols" }], blocks: [{ id: "b1", name: "Footer CTA" }] };
   const all = R.reuseItems(reuse, "");
-  assert.deepEqual(all.map((i) => [i.key, i.group]), [["tpl:t1", "Patterns"], ["blk:b1", "Blocks"]]);
+  assert.deepEqual(all.map((i) => [i.key, i.group]), [["tpl:t1", "Patterns"], ["blk:b1", "Components"]]);
   assert.deepEqual(R.reuseItems(undefined), []);
 });
 
 test("refLabel", () => {
   const blocks = [{ id: BLK, name: "Footer CTA" }];
-  assert.equal(R.refLabel({ p: { block: BLK } }, blocks), "Block: Footer CTA");
-  assert.equal(R.refLabel({ p: { block: "zz" } }, blocks), "Block: (missing)");
-  assert.equal(R.refLabel({ p: { block: BLK } }, undefined), "Block: (missing)");
+  assert.equal(R.refLabel({ p: { block: BLK } }, blocks), "Component: Footer CTA");
+  assert.equal(R.refLabel({ p: { block: "zz" } }, blocks), "Component: (missing)");
+  assert.equal(R.refLabel({ p: { block: BLK } }, undefined), "Component: (missing)");
 });
 
 test("canMakeBlock", () => {
@@ -118,9 +118,9 @@ test("templateSource", () => {
   assert.deepEqual(R.templateSource(d, "gone"), { page: true });
 });
 
-test("a ref reads as Block: <name> everywhere, and the reuse chunk speaks of blocks and templates only", async () => {
-  assert.equal(R.refLabel({ p: { block: "b1" } }, [{ id: "b1", name: "Promo" }]), "Block: Promo");
-  assert.equal(R.refLabel({ p: { block: "zz" } }, []), "Block: (missing)");
+test("a ref reads as Component: <name> everywhere, and the reuse chunk never says synced", async () => {
+  assert.equal(R.refLabel({ p: { block: "b1" } }, [{ id: "b1", name: "Promo" }]), "Component: Promo");
+  assert.equal(R.refLabel({ p: { block: "zz" } }, []), "Component: (missing)");
   const { readFile } = await import("node:fs/promises");
   for (const f of ["reuse.js", "savedialog.js", "ctxmenu.js"]) {
     const src = await readFile(new URL(`../../../backend/web/admin/js/builder/${f}`, import.meta.url), "utf8");

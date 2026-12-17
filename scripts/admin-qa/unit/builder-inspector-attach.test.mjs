@@ -29,7 +29,7 @@ class El {
   remove() { if (this.parent) { this.parent.kids = this.parent.kids.filter((x) => x !== this); this.parent = null; } }
   replaceWith(n) { const p = this.parent; p.kids[p.kids.indexOf(this)] = n; n.parent = p; this.parent = null; }
   addEventListener(t, f) { (this.on[t] ??= []).push(f); }
-  querySelector() { return null; }
+  querySelector(sel) { let hit = null; const cls = sel.startsWith(".") ? sel.slice(1) : null; this.kids.forEach((k) => k.walk((n) => !hit && cls && (n.attrs.class ?? "").split(" ").includes(cls) && (hit = n))); return hit; }
   closest() { return null; }
   walk(f) { f(this); this.kids.forEach((k) => k.walk(f)); }
 }

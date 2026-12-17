@@ -2,19 +2,20 @@
 // padding hatch rectangles. Pure (no DOM, no screen import) so the shapes are testable; chrome.js and direct.js draw them.
 
 /**
- * The element toolbar. info (screen's toolbarState): {name, kind, parentId, parentName, canUp, canDown, hidden, editing}.
- * -> {title: {icon, name}, up: {id, text, aria, title} | null, buttons: [{act, icon, aria, disabled?}]}. No buttons while text is edited.
+ * The element toolbar. info (screen's toolbarState): {name, kind, parentId, parentName, canUp, canDown, hidden, canMake, editing}.
+ * -> {title: {icon, name}, up: {id, text, aria, title} | null, buttons: [{act, icon, aria, disabled?, hidden?}]}. No buttons while text is edited.
  */
 export function toolbarModel(info) {
   const name = info.name || info.kind || "";
   const parent = info.parentName || "parent";
-  const button = (act, icon, aria, disabled) => ({ act, icon, aria, ...(disabled ? { disabled: true } : {}) });
+  const button = (act, icon, aria, disabled, hidden) => ({ act, icon, aria, ...(disabled ? { disabled: true } : {}), ...(hidden ? { hidden: true } : {}) });
   return {
     title: { icon: info.kind, name },
     up: info.parentId ? { id: info.parentId, text: `↑ ${parent}`, aria: `${name} ↑ ${parent}, select parent`, title: `Select parent, ${parent}` } : null,
     buttons: info.editing
       ? []
       : [
+          button("mkcomp", "component", "Make component", false, !info.canMake),
           button("moveup", "arrow-up", "Move up", !info.canUp),
           button("movedown", "arrow-down", "Move down", !info.canDown),
           button("duplicate", "copy", "Duplicate"),

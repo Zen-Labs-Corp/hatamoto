@@ -71,7 +71,7 @@ export function mountPalette(root, { kinds, sections, onInsert, announce = () =>
     if (split.blocks.length) parts.push([split.blocks, group("Blocks", "added into the selected section", h("ul", { class: "hm-bs-pal__grid" }, ...split.blocks.map(blk)))]);
     for (const g of restGroups) {
       const items = split.rest.filter((i) => i.group === g);
-      parts.push([items, group(g === "Blocks" ? "Saved blocks" : g, "", h("ul", { class: "hm-bs-pal__list" }, ...items.map(tile)))]);
+      parts.push([items, group(g, "", h("ul", { class: "hm-bs-pal__list" }, ...items.map(tile)))]);
     }
     if (searching) parts.sort((x, y) => Number(y[0].includes(shown[0])) - Number(x[0].includes(shown[0])));
     else {

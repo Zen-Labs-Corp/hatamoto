@@ -18,6 +18,7 @@ const { usageSummary } = await import(new URL("../../../backend/web/admin/js/bui
 const { refState } = await import(new URL("../../../backend/web/admin/js/builder/reusecore.js", import.meta.url));
 const { label, rowName } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
 const { detachOps } = await import(new URL("../../../backend/web/admin/js/builder/reuseops.js", import.meta.url));
+const { setValueOps, resetOps } = await import(new URL("../../../backend/web/admin/js/builder/componentops.js", import.meta.url));
 const S = await import(new URL("../../../backend/web/admin/js/builder/store.js", import.meta.url));
 
 test("controlOf: type, enum and the server's widget hint", () => {
@@ -73,11 +74,11 @@ test("usageSummary wording and the 200 cap", () => {
   assert.equal(usageSummary(200, true), "Used on 200+ pages");
 });
 
-test("navigator row of a ref reads block <name>, missing when unknown", () => {
+test("navigator row of a ref reads Component: <name>, missing when unknown", () => {
   const ref = { id: "r", t: "ref", p: { block: BLK } };
-  assert.equal(label(ref, blocks), "Block: Footer CTA");
-  assert.equal(label(ref, []), "Block: (missing)");
-  assert.equal(rowName(ref, "", blocks), "Block: Footer CTA");
+  assert.equal(label(ref, blocks), "Component: Footer CTA");
+  assert.equal(label(ref, []), "Component: (missing)");
+  assert.equal(rowName(ref, "", blocks), "Component: Footer CTA");
   assert.equal(label({ id: "h", t: "heading", p: { text: "Hi" } }, blocks), "Heading · Hi"); // other kinds unchanged
 });
 
@@ -113,4 +114,20 @@ test("openContent opens the Content group and arms a one-shot, id-keyed field fo
   assert.match(body, /if \(take && mine === gen\(\) && free\)/);
   const fields = readFileSync(new URL("../../../backend/web/admin/js/builder/fields.js", import.meta.url), "utf8");
   assert.match(fields, /form\.removeAttribute\("aria-busy"\);\s*if \(!readied\) \{\s*readied = true;\s*onReady\?\.\(form\);/);
+});
+
+test("per-use values: setValueOps and resetOps are one undo step each; detach swaps the ref in one commit", () => {
+  S.setChildKinds([{ kind: "container", children: true }, { kind: "text" }, { kind: "ref" }]);
+  const doc = { v: 2, nodes: [{ id: "a", t: "container", c: [{ id: "r", t: "ref", p: { block: BLK } }] }] };
+  let st = S.commit(S.createStore(doc), setValueOps(doc.nodes[0].c[0], "title", "Hi", "Hello"), { label: "Change Title", coalesce: true });
+  assert.deepEqual(S.find(st.doc, "r").p.props, { title: "Hi" });
+  st = S.commit(st, resetOps("r"), { label: "Reset component" });
+  assert.equal(S.find(st.doc, "r").p.props, undefined);
+  st = S.undo(st);
+  assert.deepEqual(S.find(st.doc, "r").p.props, { title: "Hi" });
+  st = S.undo(st);
+  assert.equal(S.find(st.doc, "r").p.props, undefined);
+  const out = S.commit(S.createStore(doc), detachOps(doc, "r", [{ id: "n1", t: "text", p: { text: "Hi" } }]), { label: "Detach component" });
+  assert.deepEqual(out.doc.nodes[0].c.map((n) => n.id), ["n1"]);
+  assert.equal(S.undo(out).doc.nodes[0].c[0].id, "r");
 });

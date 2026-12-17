@@ -68,7 +68,7 @@ export function mountStrip(canvas, handlers) {
 
 const TEXT_KINDS = new Set(["heading", "text"]); // edited in place
 // The chip's icon by element kind (the Navigator's mapping); anything else reads as a puzzle piece.
-const KIND_ICON = { section: "layers", heading: "heading", text: "file-text", button: "link", image: "image", divider: "minus", spacer: "maximize", container: "layout", component: "layers", ref: "copy", loop: "list", loopempty: "list", slot: "puzzle", code: "code", columns: "layout", gallery: "image", table: "list", stat: "layers", buttons: "link", icon: "image", video: "image", accordion: "list", tabs: "list", tabpanel: "layers", menu: "list", breadcrumbs: "list", html: "code", richtext: "file-text", form: "file-text" };
+const KIND_ICON = { section: "layers", heading: "heading", text: "file-text", button: "link", image: "image", divider: "minus", spacer: "maximize", container: "layout", component: "layers", ref: "component", loop: "list", loopempty: "list", slot: "puzzle", code: "code", columns: "layout", gallery: "image", table: "list", stat: "layers", buttons: "link", icon: "image", video: "image", accordion: "list", tabs: "list", tabpanel: "layers", menu: "list", breadcrumbs: "list", html: "code", richtext: "file-text", form: "file-text" };
 
 /**
  * mountToolbar(canvas, handlers) -> {update, destroy}
@@ -142,7 +142,7 @@ export function mountToolbar(canvas, handlers) {
     const text = TEXT_KINDS.has(sel.t) ? "Click or Enter to edit text" : "";
     const info = stateOf(sel, nm);
     const model = toolbarModel(info);
-    const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden].join("|");
+    const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden, info.canMake].join("|");
     if (sig !== shown) {
       shown = sig;
       name.textContent = model.title.name;
@@ -169,6 +169,7 @@ export function mountToolbar(canvas, handlers) {
         const b = acts.find((x) => x.getAttribute("data-act") === m.act);
         b.setAttribute("aria-label", m.aria);
         b.setAttribute("title", m.aria); // icon-only: the name shows on hover
+        b.hidden = !!m.hidden;
         if (m.disabled) b.setAttribute("disabled", "");
         else b.removeAttribute("disabled");
         if (m.act === "togglehide") b.replaceChildren(icon(m.icon));

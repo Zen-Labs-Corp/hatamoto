@@ -12,7 +12,7 @@ import { mountInspector as drawInspector } from "@hm/builder/inspector";
 import { idle, lazy } from "@hm/builder/lazy";
 import { insertPoint, sectionPoint, isSectionItem, isLayoutItem, layoutPoint, makeNode, itemsOf, docPos, posValid, addLabel } from "@hm/builder/palette";
 import { paletteExtra, wantsSlot } from "@hm/builder/reusecore";
-import { insertOps, insertAll } from "@hm/builder/reuseops";
+import { canMakeBlock, insertOps, insertAll } from "@hm/builder/reuseops";
 import { innerRef, loopAbove } from "@hm/builder/bridge";
 import { createRenderer, createSaver, stateLine, shortLine, updateState, savedTime } from "@hm/builder/sync";
 import { mountPanes, mountLeftTabs } from "@hm/builder/panes";
@@ -124,6 +124,8 @@ function start(root, boot) {
 
   const rename = (id, value, inner) => run([{ op: "setProp", id, key: "navlabel", value: value || null }, ...(inner ? [{ op: "setProp", id: inner, key: "navlabel", value: null }] : [])], { label: "Rename" }) && announce(value ? `Renamed to ${value}` : "Name removed");
 
+  // Templates and blocks: only when the site can use them (boot.reuse.available).
+  const reuse = boot.reuse?.available ? boot.reuse : null;
   const tree = mountNavigator($(root, "[data-hm-bs-tree]"), {
     getDoc: () => st.doc,
     getSelected: () => selected,
@@ -166,6 +168,8 @@ function start(root, boot) {
     bindSources: boot.bindSources ?? [],
     urls: boot.urls,
     csrf,
+    makeComponent: reuse ? () => dispatch("mkblock") : null,
+    canMake: (id) => !!reuse && canMakeBlock(st.doc, id, boot.kinds),
     device: () => device,
     setDevice: (d) => $(document, `[data-hm-bs-device="${d}"]`)?.click(),
     styleTable: () => styleTable,
@@ -288,7 +292,7 @@ function start(root, boot) {
         const info = selectionInfo(st.doc, id);
         if (!info) return null;
         const can = (a) => moveOp(st.doc, info.subject, a, boot.kinds) !== null;
-        return { name: label(id) || info.kind, parentId: info.parentId ?? "", parentName: info.parentId ? label(info.parentId) : "", canUp: can("moveup"), canDown: can("movedown"), hidden: !!isHiddenAt(id), k };
+        return { name: label(id) || info.kind, parentId: info.parentId ?? "", parentName: info.parentId ? label(info.parentId) : "", canUp: can("moveup"), canDown: can("movedown"), hidden: !!isHiddenAt(id), canMake: !!reuse && canMakeBlock(st.doc, id, boot.kinds), k };
       },
       // direct manipulation (canvas/direct): padding handles and the "Add section" lines between sections
       // not a collapsed theme section: its component's styles do not render, so a padding drag there would only remove the theme padding
@@ -327,8 +331,6 @@ function start(root, boot) {
 
   // Splitters and collapse buttons; the ResizeObserver below refits the preview scale.
   const panes = mountPanes(root, { user: boot.user ?? "", announce });
-  // Templates and blocks: only when the site can use them (boot.reuse.available).
-  const reuse = boot.reuse?.available ? boot.reuse : null;
   const insertFrom = (item, o) => {
     let pos = posValid(st.doc, addTarget) ? addTarget : null; // a position the doc has outgrown falls back to the usual insert point
     addTarget = null;
@@ -384,11 +386,12 @@ function start(root, boot) {
     }),
   );
   const openPalette = (patterns = false) => paletteChunk().then((p) => (patterns ? p.showPatterns() : p.open())).catch(() => warn("The Insert tab did not load. Reload the page."));
-  // Phone: the dock opens the left pane (on its Layers, Insert or Pages tab) or the Inspector as a sheet over the page.
+  // Phone: the dock opens the left pane (on its Layers, Insert, Components or Pages tab) or the Inspector as a sheet over the page.
   const dock = mountDock(root, (name) => name !== "insp" && leftTabs.pick(name));
   const phonePane = (name) => dock.stacked() && dock.pick(name);
   // The Pages tab body is a lazy chunk too, mounted the first time the tab shows.
   let pagesUI = null;
+  let compsUI = null;
   const leftTabs = mountLeftTabs(
     root,
     (name) => {
@@ -398,7 +401,11 @@ function start(root, boot) {
         import("@hm/builder/pagestab")
           .then((m) => (pagesUI ??= m.mountPages($(root, "[data-hm-bs-pages]"), { pages: boot.pageList ?? [], announce })))
           .catch(() => warn("The Pages tab did not load. Reload the page."));
-      if (dock.stacked() && ["nav", "add", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
+      if (name === "comps" && !compsUI)
+        import("@hm/builder/componentstab")
+          .then((m) => (compsUI ??= m.mountComponents($(root, "[data-hm-bs-comps]"), { items: () => (reuse ? paletteExtra(reuse, boot.entity).filter((i) => i.kind === "block") : []), onInsert: insertFrom, announce })))
+          .catch(() => warn("The Components tab did not load. Reload the page."));
+      if (dock.stacked() && ["nav", "add", "comps", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
     },
     { onActive: () => !dock.stacked() && panes.toggle("nav") }, // the selected rail tab hides or shows the panel
   );
@@ -411,11 +418,11 @@ function start(root, boot) {
   $(root, "[data-hm-bs-addbtn]")?.addEventListener("click", () => dispatch("palette"));
   // The reuse UI is a lazy chunk, mounted on arrival; the palette's groups come from reusecore.js.
   let reuseUI = null;
-  const RELOAD_REUSE = "Templates and blocks did not load. Reload the page.";
+  const RELOAD_REUSE = "Templates and components did not load. Reload the page.";
   const reuseReady = reuse
     ? import("@hm/builder/reuse")
         .then((m) => {
-          reuseUI = m.mountReuse($(root, "[data-hm-bs-reuse]"), { reuse, kinds: boot.kinds, csrf, getDoc: () => st.doc, getSelected: () => selected, run: (ops, o) => run(ops, o), select: (id) => select(id), announce, repaint: () => palette?.repaint() });
+          reuseUI = m.mountReuse($(root, "[data-hm-bs-reuse]"), { reuse, kinds: boot.kinds, csrf, getDoc: () => st.doc, getSelected: () => selected, run: (ops, o) => run(ops, o), select: (id) => select(id), announce, repaint: () => (palette?.repaint(), compsUI?.repaint()) });
           reuseUI.refresh();
           return reuseUI;
         })
@@ -1000,6 +1007,7 @@ function start(root, boot) {
       case "pasteinside":
         return bulk("paste", { inside: true });
       case "savetpl":
+      case "mkcomp":
       case "mkblock":
         panes.toggle("nav", true);
         return reuseUI?.open(action === "savetpl" ? "tpl-sel" : "blk");

@@ -27,8 +27,9 @@ func TestBlocksPageListsBlocksWithUsage(t *testing.T) {
 		body := rec.Body.String()
 		has(t, body, "<h1>Components</h1>", "Footer CTA", `href="/admin/entities/`+r.block.ID.String()+`/edit"`, "Used by",
 			`<nav class="hm-subnav" aria-label="Theme">`, `<a class="hm-subnav__link" href="/admin/theme/blocks" aria-current="page">`,
-			// New block is a POST to the draft route, never a link.
-			`<form method="post" action="/admin/entities/drafts">`, `name="type" value="block"`, "New block")
+			// New component is a POST to the draft route, never a link.
+			`<form method="post" action="/admin/entities/drafts">`, `name="type" value="block"`, "New component")
+		has(t, body, "show a missing component until you remove it")
 		if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 			t.Errorf("%s a11y: %v", tok, issues)
 		}
@@ -38,7 +39,7 @@ func TestBlocksPageListsBlocksWithUsage(t *testing.T) {
 	if !regexp.MustCompile(`(?s)Footer CTA.*?<td[^>]*>\s*1\s*</td>`).MatchString(row) {
 		t.Errorf("the used-by count of a block placed on one page is not 1: %.600s", row)
 	}
-	if body := r.do("GET", "/admin/theme/blocks?q=nothing-like-it", "owner-token", nil, nil).Body.String(); !strings.Contains(body, "No blocks yet") || strings.Contains(body, "Footer CTA") {
+	if body := r.do("GET", "/admin/theme/blocks?q=nothing-like-it", "owner-token", nil, nil).Body.String(); !strings.Contains(body, "No components yet") || strings.Contains(body, "Footer CTA") {
 		t.Errorf("search: %.300s", body)
 	}
 }
@@ -49,8 +50,8 @@ func TestBlocksPageOffWhenTheSlugIsASiteType(t *testing.T) {
 	r := newReuseRig(t)
 	r.blockSc.IsBuiltin = false
 	body := r.do("GET", "/admin/theme/blocks", "owner-token", nil, nil).Body.String()
-	has(t, body, "Blocks are off", "Rename that type")
-	lacks(t, body, "New block", "Footer CTA")
+	has(t, body, "Components are off", "Rename that type")
+	lacks(t, body, "New component", "Footer CTA")
 }
 
 func TestBlockDeleteFromTheBlocksPageReturnsThere(t *testing.T) {

@@ -28,7 +28,7 @@ test("a section has no way up; the buttons are in the toolbar's order", () => {
   const m = toolbarModel(base);
   assert.equal(m.up, null);
   assert.deepEqual(m.title, { icon: "container", name: "Hero" });
-  assert.deepEqual(acts(m), ["moveup", "movedown", "duplicate", "togglehide", "remove", "more"]);
+  assert.deepEqual(acts(m), ["mkcomp", "moveup", "movedown", "duplicate", "togglehide", "remove", "more"]);
   assert.ok(m.buttons.every((b) => b.icon && b.aria));
 });
 
@@ -208,4 +208,13 @@ test("stripPlace: the side test uses the column, so a narrow column leaves room 
   const nodes = [sbox("a", 0, 100, { w: 1280 }), sbox("b", 100, 100, { w: 1280 }), { id: "k1", p: "a", x: 240, y: 0, w: 800, h: 100 }, { id: "k2", p: "b", x: 240, y: 0, w: 800, h: 100 }];
   const r = stripPlace({ y: 100, before: "a", after: "b" }, nodes, { owner: "a", stageW: 1280 });
   assert.equal(r.place, "side");
+});
+
+test("Make component shows only when the element can be made one; no buttons while editing", () => {
+  const find = (m) => m.buttons.find((b) => b.act === "mkcomp");
+  assert.equal(find(toolbarModel({ ...base, canMake: true })).hidden, undefined);
+  assert.equal(find(toolbarModel({ ...base, canMake: true })).icon, "component");
+  assert.equal(find(toolbarModel({ ...base, canMake: false })).hidden, true);
+  assert.equal(find(toolbarModel(base)).hidden, true);
+  assert.deepEqual(toolbarModel({ ...base, canMake: true, editing: true }).buttons, []);
 });
