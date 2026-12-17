@@ -4,6 +4,7 @@
 import { h, actButton, warnNote, switchRow } from "@hm/builder/dom";
 import { find, unchanged } from "@hm/builder/store";
 import { bindOps, unbindOps, sourcesFor, chipText, inLoop } from "@hm/builder/bindops";
+import { keyOf, DOC_PROPS } from "@hm/builder/componentops";
 import { seedNode } from "@hm/builder/palette";
 import { plainLabel } from "@hm/builder/inspector";
 import { MAX_FILTERS, MAX_DAYS, MAX_VALUE, attrsFor, sortable, opsFor, valueKind, cleanFilters, staleAfterSchemaChange } from "@hm/builder/loopattrs";
@@ -118,10 +119,13 @@ export function createContent(ctx) {
     };
     const tail = h("div", { class: "hm-bs-bind" });
     if (bound) {
-      ctl.disabled = true;
+      // a component prop keeps the literal editable: it is the default every use starts from
+      const pk = keyOf(bound);
+      const def = pk ? (api.getDoc()?.[DOC_PROPS] ?? []).find((d) => d.key === pk) : null;
+      if (!pk) ctl.disabled = true;
       ctl.setAttribute("aria-describedby", `${id}-c`);
       tail.append(
-        boundChip(root, `${id}-c`, bound),
+        boundChip(root, `${id}-c`, pk ? `Prop: ${def?.label || pk}` : bound),
         actButton("Unbind", { "data-focus": "bind", "aria-label": `Unbind ${propName(key).toLowerCase()}`, onclick: () => commit(unbindOps(node.id, key), { label: `Unbind ${propName(key)}` }) && (api.announce(`${propName(key)} unbound`), again("bind")) }),
       );
     } else {
