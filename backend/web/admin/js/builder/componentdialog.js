@@ -27,7 +27,7 @@ export function makeComponentDialog({ candidates, similar = 0, similarFor, initi
       const box = h("input", { type: "checkbox", class: "hm-field__box", "aria-label": `Use ${c.label} as a prop` });
       box.checked = c.type === "text" || c.type === "link";
       const key = h("input", { type: "text", class: "hm-field__control", "aria-label": `Prop name for ${c.label}`, maxlength: "32", autocomplete: "off", value: c.key });
-      const li = h("li", { class: "hm-bs-proppick__row" }, box, key, chip(c.type), h("span", { class: "hm-muted hm-bs-proppick__sample", text: c.sample }));
+      const li = h("li", { class: "hm-bs-proppick__row" }, box, key, chip(c.type), h("span", { class: "hm-muted hm-bs-proppick__sample", text: c.type === "toggle" ? c.label : c.sample }));
       return { c, box, key, li };
     });
     const linkedIn = radio("hm-bs-comp-linked", "linked");
