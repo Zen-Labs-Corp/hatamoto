@@ -1,0 +1,1657 @@
+{
+ "owner": {
+  "email": "owner@example.com",
+  "name": "Helen Marsh",
+  "password": "theme-dev-password"
+ },
+ "site": {
+  "name": "Harbour & Vale",
+  "tagline": "Independent estate and letting agents",
+  "colour": "#1d4a5a"
+ },
+ "media": [
+  {
+   "name": "agent-priya-shah.jpg",
+   "file": "media/agent-priya-shah.jpg"
+  },
+  {
+   "name": "agent-sarah-hale.jpg",
+   "file": "media/agent-sarah-hale.jpg"
+  },
+  {
+   "name": "agent-tom-okafor.jpg",
+   "file": "media/agent-tom-okafor.jpg"
+  },
+  {
+   "name": "area-kingsbridge.jpg",
+   "file": "media/area-kingsbridge.jpg"
+  },
+  {
+   "name": "area-salcombe-road.jpg",
+   "file": "media/area-salcombe-road.jpg"
+  },
+  {
+   "name": "area-westleigh.jpg",
+   "file": "media/area-westleigh.jpg"
+  },
+  {
+   "name": "energy-chart.jpg",
+   "file": "media/energy-chart.jpg"
+  },
+  {
+   "name": "ext-bungalow.jpg",
+   "file": "media/ext-bungalow.jpg"
+  },
+  {
+   "name": "ext-chapel.jpg",
+   "file": "media/ext-chapel.jpg"
+  },
+  {
+   "name": "ext-cottage.jpg",
+   "file": "media/ext-cottage.jpg"
+  },
+  {
+   "name": "ext-detached.jpg",
+   "file": "media/ext-detached.jpg"
+  },
+  {
+   "name": "ext-flats.jpg",
+   "file": "media/ext-flats.jpg"
+  },
+  {
+   "name": "ext-semi.jpg",
+   "file": "media/ext-semi.jpg"
+  },
+  {
+   "name": "ext-terrace.jpg",
+   "file": "media/ext-terrace.jpg"
+  },
+  {
+   "name": "floorplan-2bed.jpg",
+   "file": "media/floorplan-2bed.jpg"
+  },
+  {
+   "name": "floorplan-3bed.jpg",
+   "file": "media/floorplan-3bed.jpg"
+  },
+  {
+   "name": "floorplan-4bed.jpg",
+   "file": "media/floorplan-4bed.jpg"
+  },
+  {
+   "name": "garden-2.jpg",
+   "file": "media/garden-2.jpg"
+  },
+  {
+   "name": "garden.jpg",
+   "file": "media/garden.jpg"
+  },
+  {
+   "name": "int-bathroom.jpg",
+   "file": "media/int-bathroom.jpg"
+  },
+  {
+   "name": "int-bedroom-2.jpg",
+   "file": "media/int-bedroom-2.jpg"
+  },
+  {
+   "name": "int-bedroom.jpg",
+   "file": "media/int-bedroom.jpg"
+  },
+  {
+   "name": "int-kitchen-2.jpg",
+   "file": "media/int-kitchen-2.jpg"
+  },
+  {
+   "name": "int-kitchen.jpg",
+   "file": "media/int-kitchen.jpg"
+  },
+  {
+   "name": "int-living-2.jpg",
+   "file": "media/int-living-2.jpg"
+  },
+  {
+   "name": "int-living.jpg",
+   "file": "media/int-living.jpg"
+  }
+ ],
+ "schemas": [
+  {
+   "slug": "agent",
+   "name": "Agents",
+   "like": "post",
+   "settings": {
+    "url_pattern": "/team/{slug}",
+    "archive_path": "/team"
+   },
+   "schema": {
+    "type": "object",
+    "title": "Agent",
+    "description": "A member of the team.",
+    "properties": {
+     "photo": {
+      "type": "string",
+      "title": "Photo",
+      "x-hm-field": "image"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Phone"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email",
+      "format": "email"
+     },
+     "bio": {
+      "type": "string",
+      "title": "Bio",
+      "format": "textarea",
+      "x-hm-field": "plaintext"
+     },
+     "languages": {
+      "type": "array",
+      "title": "Languages",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "x-hm-order": [
+     "photo",
+     "role",
+     "phone",
+     "email",
+     "bio",
+     "languages"
+    ],
+    "x-schema-org-type": "Person"
+   }
+  },
+  {
+   "slug": "area",
+   "name": "Areas",
+   "like": "post",
+   "settings": {
+    "url_pattern": "/areas/{slug}",
+    "archive_path": "/areas"
+   },
+   "schema": {
+    "type": "object",
+    "title": "Area",
+    "description": "A neighbourhood or town the listings sit in.",
+    "properties": {
+     "summary": {
+      "type": "string",
+      "title": "Summary",
+      "format": "textarea",
+      "x-hm-field": "plaintext"
+     },
+     "image": {
+      "type": "string",
+      "title": "Image",
+      "x-hm-field": "image"
+     },
+     "latitude": {
+      "type": "number",
+      "title": "Latitude",
+      "minimum": -90,
+      "maximum": 90,
+      "description": "Area centre, used for area precision."
+     },
+     "longitude": {
+      "type": "number",
+      "title": "Longitude",
+      "minimum": -180,
+      "maximum": 180,
+      "description": "Area centre, used for area precision."
+     }
+    },
+    "x-hm-order": [
+     "summary",
+     "image",
+     "latitude",
+     "longitude"
+    ],
+    "x-schema-org-type": "Place"
+   }
+  },
+  {
+   "slug": "listing",
+   "name": "Properties",
+   "like": "post",
+   "settings": {
+    "url_pattern": "/property/{slug}",
+    "archive_path": "/properties"
+   },
+   "schema": {
+    "type": "object",
+    "title": "Property",
+    "description": "A property for sale or to rent.",
+    "properties": {
+     "market": {
+      "type": "string",
+      "title": "Market",
+      "enum": [
+       "sale",
+       "rent"
+      ],
+      "x-hm-group": "Price and status"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "available",
+       "under_offer",
+       "sold_stc",
+       "sold",
+       "let_agreed",
+       "let",
+       "withdrawn"
+      ],
+      "default": "available",
+      "x-hm-group": "Price and status"
+     },
+     "price": {
+      "type": "integer",
+      "title": "Price",
+      "minimum": 0,
+      "x-hm-group": "Price and status"
+     },
+     "price_qualifier": {
+      "type": "string",
+      "title": "Price qualifier",
+      "enum": [
+       "none",
+       "guide_price",
+       "offers_over",
+       "offers_in_region",
+       "fixed_price",
+       "from",
+       "on_request"
+      ],
+      "default": "none",
+      "x-hm-group": "Price and status"
+     },
+     "price_period": {
+      "type": "string",
+      "title": "Price period",
+      "enum": [
+       "none",
+       "week",
+       "month",
+       "year"
+      ],
+      "default": "none",
+      "x-hm-group": "Price and status"
+     },
+     "featured": {
+      "type": "boolean",
+      "title": "Featured",
+      "default": false,
+      "x-hm-group": "Price and status"
+     },
+     "available_from": {
+      "type": "string",
+      "title": "Available from",
+      "format": "date",
+      "x-hm-group": "Price and status"
+     },
+     "property_type": {
+      "type": "string",
+      "title": "Property type",
+      "enum": [
+       "detached",
+       "semi_detached",
+       "terraced",
+       "flat",
+       "bungalow",
+       "land",
+       "commercial",
+       "other"
+      ],
+      "x-hm-group": "Details"
+     },
+     "bedrooms": {
+      "type": "integer",
+      "title": "Bedrooms",
+      "minimum": 0,
+      "x-hm-group": "Details"
+     },
+     "bathrooms": {
+      "type": "integer",
+      "title": "Bathrooms",
+      "minimum": 0,
+      "x-hm-group": "Details"
+     },
+     "receptions": {
+      "type": "integer",
+      "title": "Receptions",
+      "minimum": 0,
+      "x-hm-group": "Details"
+     },
+     "floor_area": {
+      "type": "number",
+      "title": "Floor area",
+      "minimum": 0,
+      "x-hm-group": "Details"
+     },
+     "floor_area_unit": {
+      "type": "string",
+      "title": "Floor area unit",
+      "enum": [
+       "sq_m",
+       "sq_ft"
+      ],
+      "default": "sq_m",
+      "x-hm-group": "Details"
+     },
+     "key_features": {
+      "type": "array",
+      "title": "Key features",
+      "items": {
+       "type": "string"
+      },
+      "x-hm-field": "lines",
+      "maxItems": 12,
+      "x-hm-group": "Details"
+     },
+     "tenure": {
+      "type": "string",
+      "title": "Tenure",
+      "enum": [
+       "freehold",
+       "leasehold",
+       "share_of_freehold",
+       "commonhold",
+       "unknown"
+      ],
+      "x-hm-group": "Material information"
+     },
+     "tax_band": {
+      "type": "string",
+      "title": "Tax band",
+      "maxLength": 16,
+      "x-hm-group": "Material information"
+     },
+     "annual_tax": {
+      "type": "integer",
+      "title": "Annual tax",
+      "minimum": 0,
+      "x-hm-group": "Material information"
+     },
+     "service_charge": {
+      "type": "integer",
+      "title": "Service charge",
+      "minimum": 0,
+      "x-hm-group": "Material information"
+     },
+     "energy_rating": {
+      "type": "string",
+      "title": "Energy rating",
+      "enum": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G",
+       "unknown"
+      ],
+      "x-hm-group": "Material information"
+     },
+     "material_info": {
+      "type": "string",
+      "title": "Material information",
+      "x-hm-field": "richtext",
+      "x-hm-group": "Material information"
+     },
+     "gallery": {
+      "type": "array",
+      "title": "Gallery",
+      "items": {
+       "type": "string",
+       "x-hm-field": "image"
+      },
+      "maxItems": 40,
+      "x-hm-group": "Media"
+     },
+     "floorplans": {
+      "type": "array",
+      "title": "Floorplans",
+      "items": {
+       "type": "string",
+       "x-hm-field": "image"
+      },
+      "maxItems": 6,
+      "x-hm-group": "Media"
+     },
+     "energy_chart": {
+      "type": "string",
+      "title": "Energy chart",
+      "x-hm-field": "image",
+      "x-hm-group": "Media"
+     },
+     "video_url": {
+      "type": "string",
+      "title": "Video URL",
+      "format": "uri",
+      "x-hm-group": "Media"
+     },
+     "tour_url": {
+      "type": "string",
+      "title": "Virtual tour URL",
+      "format": "uri",
+      "x-hm-group": "Media"
+     },
+     "address_line": {
+      "type": "string",
+      "title": "Address line",
+      "x-hm-group": "Location"
+     },
+     "town": {
+      "type": "string",
+      "title": "Town",
+      "x-hm-group": "Location"
+     },
+     "postcode": {
+      "type": "string",
+      "title": "Postcode",
+      "x-hm-group": "Location"
+     },
+     "latitude": {
+      "type": "number",
+      "title": "Latitude",
+      "minimum": -90,
+      "maximum": 90,
+      "x-hm-group": "Location"
+     },
+     "longitude": {
+      "type": "number",
+      "title": "Longitude",
+      "minimum": -180,
+      "maximum": 180,
+      "x-hm-group": "Location"
+     },
+     "location_precision": {
+      "type": "string",
+      "title": "Location precision",
+      "enum": [
+       "area",
+       "exact"
+      ],
+      "default": "area",
+      "description": "Area draws a circle on the public map; exact shows the point.",
+      "x-hm-group": "Location"
+     },
+     "contact": {
+      "type": "array",
+      "title": "Agent",
+      "description": "The person who handles this entry.",
+      "items": {
+       "type": "string"
+      },
+      "x-entity-schema": "agent",
+      "x-multiple": false,
+      "maxItems": 1,
+      "x-hm-group": "People"
+     },
+     "area": {
+      "type": "array",
+      "title": "Area",
+      "description": "The area this entry sits in.",
+      "items": {
+       "type": "string"
+      },
+      "x-entity-schema": "area",
+      "x-multiple": false,
+      "maxItems": 1,
+      "x-hm-group": "Location"
+     }
+    },
+    "required": [
+     "market",
+     "status"
+    ],
+    "x-hm-order": [
+     "market",
+     "status",
+     "price",
+     "price_qualifier",
+     "price_period",
+     "featured",
+     "available_from",
+     "property_type",
+     "bedrooms",
+     "bathrooms",
+     "receptions",
+     "floor_area",
+     "floor_area_unit",
+     "key_features",
+     "tenure",
+     "tax_band",
+     "annual_tax",
+     "service_charge",
+     "energy_rating",
+     "material_info",
+     "gallery",
+     "floorplans",
+     "energy_chart",
+     "video_url",
+     "tour_url",
+     "address_line",
+     "town",
+     "postcode",
+     "latitude",
+     "longitude",
+     "location_precision",
+     "contact",
+     "area"
+    ],
+    "x-schema-org-type": "RealEstateListing"
+   }
+  }
+ ],
+ "pages": [
+  {
+   "home": true,
+   "name": "Home",
+   "sections": [
+    {
+     "id": "hero",
+     "type": "hero",
+     "content": {
+      "eyebrow": "Independent estate and letting agents",
+      "headline": "Harbour & Vale",
+      "subheadline": "<p>Homes to buy and rent around the estuary, from harbour terraces to village cottages, sold and let by people who live here.</p>",
+      "primaryCta": "Browse properties",
+      "ctaUrl": "/properties",
+      "secondaryCta": "Meet the team",
+      "secondaryCtaUrl": "/team",
+      "layout": "split",
+      "heroImage": "{{media:area-kingsbridge.jpg}}",
+      "imageAlt": "Illustration of a harbour town with terraced houses along the quay"
+     }
+    },
+    {
+     "id": "featured",
+     "type": "features",
+     "content": {
+      "eyebrow": "Featured",
+      "heading": "Homes we are proud of",
+      "variant": "cards",
+      "columns": 3,
+      "features": [
+       {
+        "title": "Harbour View Terrace",
+        "description": "Three bedroom Georgian terrace in Kingsbridge",
+        "badge": "Guide price £425,000",
+        "link": "/property/harbour-view-terrace",
+        "linkText": "View property"
+       },
+       {
+        "title": "The Old Chapel",
+        "description": "Chapel conversion in Westleigh with a double height living room",
+        "badge": "Guide price £575,000",
+        "link": "/property/the-old-chapel",
+        "linkText": "View property"
+       },
+       {
+        "title": "Ridgeway Family Home",
+        "description": "Four bedroom detached house to rent on Salcombe Road",
+        "badge": "£1,850 a month",
+        "link": "/property/ridgeway-family-home",
+        "linkText": "View property"
+       }
+      ]
+     }
+    },
+    {
+     "id": "areas",
+     "type": "features",
+     "content": {
+      "eyebrow": "Areas",
+      "heading": "Know the neighbourhood",
+      "variant": "minimal",
+      "columns": 3,
+      "features": [
+       {
+        "title": "Kingsbridge",
+        "description": "The working harbour town, with terraces, flats and a quayside market.",
+        "link": "/areas/kingsbridge",
+        "linkText": "Read the guide"
+       },
+       {
+        "title": "Salcombe Road",
+        "description": "Leafy streets of family semis and bungalows on the ridge.",
+        "link": "/areas/salcombe-road",
+        "linkText": "Read the guide"
+       },
+       {
+        "title": "Westleigh",
+        "description": "A village of stone cottages, orchards and converted barns.",
+        "link": "/areas/westleigh",
+        "linkText": "Read the guide"
+       }
+      ]
+     }
+    },
+    {
+     "id": "why",
+     "type": "content",
+     "content": {
+      "layout": "essay",
+      "eyebrow": "Why an independent agent",
+      "headline": "Local people, honest advice",
+      "asideText": "Since 2009",
+      "body": "<p>We are a small team with one office, and we answer our own phones. Every valuation is done by someone who knows the street, and every viewing is accompanied by someone who can tell you where to buy bread.</p><p>Whether you are selling, buying, letting or renting, you deal with the same person from start to finish.</p>"
+     }
+    },
+    {
+     "id": "visit",
+     "type": "contact_info",
+     "content": {
+      "heading": "Kingsbridge office",
+      "variant": "inline",
+      "phone": "01632 960100",
+      "email": "hello@example.com",
+      "showMap": false
+     }
+    }
+   ]
+  }
+ ],
+ "entries": {
+  "agent": [
+   {
+    "name": "Sarah Hale",
+    "slug": "sarah-hale",
+    "days_ago": 200,
+    "excerpt": "Sales manager",
+    "featured_image": "{{media:agent-sarah-hale.jpg}}",
+    "attributes": {
+     "photo": "{{media:agent-sarah-hale.jpg}}",
+     "role": "Sales manager",
+     "phone": "01632 960101",
+     "email": "sarah@example.com",
+     "bio": "Sarah leads the sales team and has sold homes around the estuary for fifteen years. She is happiest walking a house with a buyer and talking honestly about what it needs.",
+     "languages": [
+      "English"
+     ]
+    }
+   },
+   {
+    "name": "Tom Okafor",
+    "slug": "tom-okafor",
+    "days_ago": 200,
+    "excerpt": "Lettings manager",
+    "featured_image": "{{media:agent-tom-okafor.jpg}}",
+    "attributes": {
+     "photo": "{{media:agent-tom-okafor.jpg}}",
+     "role": "Lettings manager",
+     "phone": "01632 960102",
+     "email": "tom@example.com",
+     "bio": "Tom runs lettings and property management. He matches tenants with landlords, keeps inventories tidy and picks up the phone when something breaks.",
+     "languages": [
+      "English",
+      "Yoruba"
+     ]
+    }
+   },
+   {
+    "name": "Priya Shah",
+    "slug": "priya-shah",
+    "days_ago": 200,
+    "excerpt": "Valuer",
+    "featured_image": "{{media:agent-priya-shah.jpg}}",
+    "attributes": {
+     "photo": "{{media:agent-priya-shah.jpg}}",
+     "role": "Valuer",
+     "phone": "01632 960103",
+     "email": "priya@example.com",
+     "bio": "Priya values homes across the three areas and advises owners on pricing, presentation and timing. She trained as a surveyor before joining the agency.",
+     "languages": [
+      "English",
+      "Gujarati"
+     ]
+    }
+   }
+  ],
+  "area": [
+   {
+    "name": "Kingsbridge",
+    "slug": "kingsbridge",
+    "days_ago": 180,
+    "excerpt": "Kingsbridge is the harbour town in our sample: a compact centre, a working quay and terraces stepping down to the water.",
+    "featured_image": "{{media:area-kingsbridge.jpg}}",
+    "content": "<p>This sample guide describes Kingsbridge as a fictional harbour town. It is where most of our imagined customers start: a compact centre, small enough to cross on foot, with a quayside, a market square and a high street of independent shops and cafes.</p>\n<h2>The homes</h2>\n<p>Narrow terraces climb away from the water, many with views down the estuary from the upper floors. Between them you will find converted warehouses, a handful of modern apartment blocks near the old rope walk and a few larger villas on the western edge. Parking is the one thing to ask about: some streets are permit only, and several terraces have none at all.</p>\n<h2>Shops and services</h2>\n<p>Daily shopping is easy on foot. The centre has a baker, a butcher, a hardware shop, a health centre and a library, and the larger shops are at the top of the town. Families will want to ask our team about the schools that suit their children, because catchments change from year to year.</p>\n<h2>Getting about</h2>\n<p>Most journeys within the centre are on foot or by bike, and the quay is the natural starting point for a day out. Drivers should allow time to find a space in summer. As with any property, check transport links for yourself before you commit, and ask us to point out the practical details on a viewing.</p>\n<h2>Out and about</h2>\n<p>The water is the main attraction. Locals sail, paddle and fish from the slipway, and the footpath along the shore is popular at low tide. On a clear evening the benches along the quay fill up with people watching the boats come in. Winter is quieter, but the cafes stay open and the market keeps its regulars.</p>\n<p>Buyers who love a lively centre, a short walk to everything and the sound of rigging in the wind tend to settle here quickly. Renters appreciate the flats above the shops, which are warm, central and usually available furnished.</p>",
+    "attributes": {
+     "summary": "Kingsbridge is the harbour town in our sample: a compact centre, a working quay and terraces stepping down to the water.",
+     "image": "{{media:area-kingsbridge.jpg}}",
+     "latitude": 50.568,
+     "longitude": -3.92
+    }
+   },
+   {
+    "name": "Salcombe Road",
+    "slug": "salcombe-road",
+    "days_ago": 180,
+    "excerpt": "Salcombe Road is the leafy residential edge of our sample town, with family semis, bungalows and quiet cul-de-sacs a short drive from the quay.",
+    "featured_image": "{{media:area-salcombe-road.jpg}}",
+    "content": "<p>This sample guide describes Salcombe Road as a fictional neighbourhood on the ridge above the harbour, about a mile and a half from the centre. It is the most family friendly part of our imagined patch. Houses here are mostly semi-detached or detached, with proper gardens, driveways and room to extend.</p>\n<h2>The homes</h2>\n<p>Expect brick and render semis with bay windows, level bungalows and a scattering of newer detached homes in the cul-de-sacs off the main road. Gardens are generous and many back onto open green space. Because plots are large, extensions and loft conversions are common, and a surprising number of owners have added a home office in the garden.</p>\n<h2>Shops and services</h2>\n<p>A small parade at the junction has a convenience store, a pharmacy, a hairdresser and a cafe that opens early. A dental surgery and a vet are both nearby. If schools matter to you, ask our team and check the current admissions details directly, since they change from year to year.</p>\n<h2>Getting about</h2>\n<p>Most households have at least one car, and almost every house has off road parking. The road into the centre is quick outside the busy hours, and the walk or cycle down to the water is pleasant in good weather, and visitors often comment on how calm the evenings feel. Please check transport links for yourself before you commit.</p>\n<h2>Out and about</h2>\n<p>There is a footpath from the end of the road down through the woods to the creek, a gentle loop that is lovely in spring. The playing fields have a pavilion that hosts the occasional summer market. Dog walkers will find plenty of green space within minutes of the front door.</p>\n<p>People move to Salcombe Road when they want more space than the town centre can offer without giving up the walk to the water. It is quiet at night, friendly in the daytime and popular with families who plan to stay for many years.</p>",
+    "attributes": {
+     "summary": "Salcombe Road is the leafy residential edge of our sample town, with family semis, bungalows and quiet cul-de-sacs a short drive from the quay.",
+     "image": "{{media:area-salcombe-road.jpg}}",
+     "latitude": 50.557,
+     "longitude": -3.935
+    }
+   },
+   {
+    "name": "Westleigh",
+    "slug": "westleigh",
+    "days_ago": 180,
+    "excerpt": "Westleigh is a village in our sample setting: stone cottages and converted farm buildings among orchards and lanes, a short drive from the harbour.",
+    "featured_image": "{{media:area-westleigh.jpg}}",
+    "content": "<p>This sample guide describes Westleigh as a fictional village in a fold of hills, a few miles from the harbour. It is a proper village in our imagined setting, with a green, a church, a village hall and a community shop, surrounded by orchards, hedged lanes and grazing fields.</p>\n<h2>The homes</h2>\n<p>The older houses are built from local stone with slate roofs: cottages around the green, a former mill by the stream and a chapel that has been turned into a home. Farm buildings on the edge of the village have been converted into family houses with beams, big windows and views across the valley. Newer homes are few, which helps values hold steady, and buyers often tell us they value the sense of space around each house.</p>\n<h2>Shops and services</h2>\n<p>The community shop sells bread, milk, local eggs and the papers. For anything larger, the shops in the harbour town are a short drive away. Families should ask our team about schools and nurseries, and check the current details with them directly.</p>\n<h2>Getting about</h2>\n<p>A car is useful here. Public transport is limited, so please check it for yourself before you commit. Broadband has improved a great deal in recent years, and many residents work from home, so the distance from town matters less than it once did.</p>\n<h2>Out and about</h2>\n<p>Walking is the main pastime. Footpaths lead through the orchards, along the stream and up to the ridge, where you can look back over the estuary on a clear day. The village hosts a harvest supper, a summer fete and a lantern walk in winter, and the community orchard welcomes volunteers each autumn.</p>\n<p>Westleigh suits buyers who want character, quiet and a sense of belonging. Viewings here are best booked for a dry morning, when the lanes are at their prettiest. Tenants tend to stay a long time, which is why cottages to rent here rarely stay on the market for long.</p>",
+    "attributes": {
+     "summary": "Westleigh is a village in our sample setting: stone cottages and converted farm buildings among orchards and lanes, a short drive from the harbour.",
+     "image": "{{media:area-westleigh.jpg}}",
+     "latitude": 50.6,
+     "longitude": -3.865
+    }
+   }
+  ],
+  "listing": [
+   {
+    "name": "Harbour View Terrace",
+    "slug": "harbour-view-terrace",
+    "days_ago": 2,
+    "excerpt": "A bright three bedroom terrace with estuary glimpses from the top floor.",
+    "featured_image": "{{media:ext-terrace.jpg}}",
+    "content": "<p>Harbour View Terrace is a handsome Georgian home on a quiet stepped lane, a two minute walk from the quay. The ground floor has a sitting room with a working fireplace and a kitchen diner that opens onto a sunny courtyard garden.</p><p>Upstairs are three bedrooms and a family bathroom, with views over the rooftops to the water from the top floor. Permit parking is available on the lane.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "available",
+     "price": 425000,
+     "price_qualifier": "guide_price",
+     "price_period": "none",
+     "featured": true,
+     "property_type": "terraced",
+     "bedrooms": 3,
+     "bathrooms": 1,
+     "receptions": 2,
+     "floor_area": 98,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Three bedrooms",
+      "Estuary views from the top floor",
+      "South facing courtyard garden",
+      "Walk to the quay and market",
+      "Gas central heating"
+     ],
+     "tenure": "freehold",
+     "tax_band": "C",
+     "energy_rating": "C",
+     "material_info": "<p>Mains water, electricity, gas and drainage. Broadband: standard and superfast available. Permit parking available on the lane. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-terrace.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-3bed.jpg}}"
+     ],
+     "energy_chart": "{{media:energy-chart.jpg}}",
+     "address_line": "Quay Steps",
+     "town": "Kingsbridge",
+     "postcode": "KB1 4ZQ",
+     "latitude": 50.5682,
+     "longitude": -3.9195,
+     "location_precision": "exact",
+     "contact": [
+      "{{entity:sarah-hale}}"
+     ],
+     "area": [
+      "{{entity:kingsbridge}}"
+     ]
+    }
+   },
+   {
+    "name": "Orchard Cottage",
+    "slug": "orchard-cottage",
+    "days_ago": 11,
+    "excerpt": "A detached stone cottage with an orchard garden on the edge of the village.",
+    "featured_image": "{{media:ext-cottage.jpg}}",
+    "content": "<p>This detached cottage sits at the end of a lane on the edge of Westleigh, with fields on three sides. Thick stone walls, deep windowsills and a wood burning stove give it plenty of character.</p><p>The garden is mostly fruit trees and lawn, with a stone shed that would make a good studio. A rare chance to buy a cottage here that does not need a full renovation.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "available",
+     "price": 335000,
+     "price_qualifier": "offers_over",
+     "price_period": "none",
+     "featured": false,
+     "property_type": "detached",
+     "bedrooms": 2,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 74,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Detached stone cottage",
+      "Two double bedrooms",
+      "Orchard garden",
+      "Wood burning stove",
+      "Off road parking for two"
+     ],
+     "tenure": "freehold",
+     "tax_band": "B",
+     "energy_rating": "D",
+     "material_info": "<p>Mains water, electricity, gas and drainage. Broadband: standard and superfast available. Off road parking for two cars. Wood burner in the sitting room. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-cottage.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}",
+      "{{media:garden-2.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-2bed.jpg}}"
+     ],
+     "address_line": "Orchard Lane",
+     "town": "Westleigh",
+     "postcode": "KB3 2MR",
+     "latitude": 50.6005,
+     "longitude": -3.8655,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:sarah-hale}}"
+     ],
+     "area": [
+      "{{entity:westleigh}}"
+     ]
+    }
+   },
+   {
+    "name": "Lantern Row Apartment",
+    "slug": "lantern-row-apartment",
+    "days_ago": 20,
+    "excerpt": "Reduced from £285,000: a modern two bedroom apartment minutes from the quay.",
+    "featured_image": "{{media:ext-flats.jpg}}",
+    "content": "<p>A light, well kept second floor apartment in a small modern block close to the old rope walk. The open plan living room has wide windows and the kitchen has plenty of storage.</p><p>Both bedrooms are doubles, and the bathroom has a shower over the bath. The price has just been reduced for a quick sale.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "available",
+     "price": 265000,
+     "price_qualifier": "none",
+     "price_period": "none",
+     "featured": false,
+     "property_type": "flat",
+     "bedrooms": 2,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 68,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Reduced from £285,000",
+      "Two bedrooms",
+      "Allocated parking space",
+      "Lift to the second floor",
+      "Long lease"
+     ],
+     "tenure": "leasehold",
+     "tax_band": "B",
+     "service_charge": 1200,
+     "energy_rating": "C",
+     "material_info": "<p>Mains water, electricity, gas and drainage. Broadband: standard and superfast available. Allocated parking space. Lift in the building. Service charge £1,200 a year. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-flats.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bedroom-2.jpg}}",
+      "{{media:int-bathroom.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-2bed.jpg}}"
+     ],
+     "energy_chart": "{{media:energy-chart.jpg}}",
+     "address_line": "Lantern Row",
+     "town": "Kingsbridge",
+     "postcode": "KB1 4ZT",
+     "latitude": 50.5675,
+     "longitude": -3.921,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:sarah-hale}}"
+     ],
+     "area": [
+      "{{entity:kingsbridge}}"
+     ]
+    }
+   },
+   {
+    "name": "Mill House",
+    "slug": "mill-house",
+    "days_ago": 29,
+    "excerpt": "A four bedroom former mill house with a stream at the bottom of the garden.",
+    "featured_image": "{{media:ext-detached.jpg}}",
+    "content": "<p>Mill House is a substantial family home beside the stream that once powered the village mill. Rooms are generous, with high ceilings, a large kitchen with a range cooker and two reception rooms.</p><p>The garden runs down to the water and there is a double garage and a gravel drive. An offer has been accepted.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "under_offer",
+     "price": 650000,
+     "price_qualifier": "offers_in_region",
+     "price_period": "none",
+     "featured": false,
+     "property_type": "detached",
+     "bedrooms": 4,
+     "bathrooms": 2,
+     "receptions": 2,
+     "floor_area": 176,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Four bedrooms",
+      "Stream at the garden boundary",
+      "Large family kitchen",
+      "Double garage",
+      "Close to the village green"
+     ],
+     "tenure": "freehold",
+     "tax_band": "F",
+     "energy_rating": "D",
+     "material_info": "<p>Mains water and electricity, oil heating, private drainage. Broadband: standard and superfast available. Double garage and driveway. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-detached.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-living-2.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bedroom-2.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-4bed.jpg}}"
+     ],
+     "address_line": "Mill Lane",
+     "town": "Westleigh",
+     "postcode": "KB3 2NX",
+     "latitude": 50.5998,
+     "longitude": -3.8662,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:priya-shah}}"
+     ],
+     "area": [
+      "{{entity:westleigh}}"
+     ]
+    }
+   },
+   {
+    "name": "Ridgeway Semi",
+    "slug": "ridgeway-semi",
+    "days_ago": 38,
+    "excerpt": "A well presented three bedroom semi on the ridge, now sold subject to contract.",
+    "featured_image": "{{media:ext-semi.jpg}}",
+    "content": "<p>A classic 1930s semi with a bay window, a long rear garden and a garage on a driveway. Inside, the rooms have been redecorated and the kitchen is new.</p><p>It is a short walk to the primary school and the parade of shops, and the bus stops at the end of the road.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "sold_stc",
+     "price": 395000,
+     "price_qualifier": "none",
+     "price_period": "none",
+     "featured": false,
+     "property_type": "semi_detached",
+     "bedrooms": 3,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 92,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Three bedrooms",
+      "Bay fronted living room",
+      "Driveway and garage",
+      "Long rear garden",
+      "Close to the primary school"
+     ],
+     "tenure": "freehold",
+     "tax_band": "D",
+     "energy_rating": "C",
+     "material_info": "<p>Mains water, electricity, gas and drainage. Broadband: standard and superfast available. Garage and driveway. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-semi.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-3bed.jpg}}"
+     ],
+     "energy_chart": "{{media:energy-chart.jpg}}",
+     "address_line": "Ridgeway",
+     "town": "Kingsbridge",
+     "postcode": "KB2 1AH",
+     "latitude": 50.5575,
+     "longitude": -3.9345,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:sarah-hale}}"
+     ],
+     "area": [
+      "{{entity:salcombe-road}}"
+     ]
+    }
+   },
+   {
+    "name": "Creekside Bungalow",
+    "slug": "creekside-bungalow",
+    "days_ago": 47,
+    "excerpt": "A level two bedroom bungalow beside the woodland path down to the creek.",
+    "featured_image": "{{media:ext-bungalow.jpg}}",
+    "content": "<p>A well loved bungalow on a quiet no through road, with the woodland path to the creek starting at the end of the lane. The accommodation is all on one level and ready to move into.</p><p>The garden has a greenhouse, a patio and a lawn. It is offered at a fixed price with no onward chain.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "available",
+     "price": 349950,
+     "price_qualifier": "fixed_price",
+     "price_period": "none",
+     "featured": false,
+     "property_type": "bungalow",
+     "bedrooms": 2,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 81,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Level access throughout",
+      "Two bedrooms",
+      "Private garden with a greenhouse",
+      "Woodland walk from the door",
+      "No onward chain"
+     ],
+     "tenure": "freehold",
+     "tax_band": "C",
+     "energy_rating": "E",
+     "material_info": "<p>Mains water, electricity, gas and drainage. Broadband: standard and superfast available. Driveway for one car. Gas central heating, boiler serviced annually. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-bungalow.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}",
+      "{{media:garden-2.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-2bed.jpg}}"
+     ],
+     "address_line": "Creek Path",
+     "town": "Kingsbridge",
+     "postcode": "KB2 1BL",
+     "latitude": 50.5565,
+     "longitude": -3.936,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:sarah-hale}}"
+     ],
+     "area": [
+      "{{entity:salcombe-road}}"
+     ]
+    }
+   },
+   {
+    "name": "The Old Chapel",
+    "slug": "the-old-chapel",
+    "days_ago": 56,
+    "excerpt": "A chapel conversion with arched windows and a double height living room.",
+    "featured_image": "{{media:ext-chapel.jpg}}",
+    "content": "<p>Built in 1868 and converted to a home twenty years ago, The Old Chapel keeps its tall arched windows and exposed roof timbers. The living room rises to the full height of the building, with a gallery landing above.</p><p>There are three bedrooms, two bathrooms and a walled courtyard that gets the afternoon sun, all a minute from the village green.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "available",
+     "price": 575000,
+     "price_qualifier": "guide_price",
+     "price_period": "none",
+     "featured": true,
+     "property_type": "other",
+     "bedrooms": 3,
+     "bathrooms": 2,
+     "receptions": 1,
+     "floor_area": 142,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Chapel conversion",
+      "Double height living room",
+      "Three bedrooms, two bathrooms",
+      "Original arched windows",
+      "Walled courtyard"
+     ],
+     "tenure": "freehold",
+     "tax_band": "E",
+     "energy_rating": "D",
+     "material_info": "<p>Mains water, electricity, gas and drainage. Broadband: standard and superfast available. Parking space in the courtyard. Underfloor heating on the ground floor. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-chapel.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-living-2.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bedroom-2.jpg}}",
+      "{{media:int-bathroom.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-3bed.jpg}}"
+     ],
+     "address_line": "Chapel Row",
+     "town": "Westleigh",
+     "postcode": "KB3 2PD",
+     "latitude": 50.6001,
+     "longitude": -3.8648,
+     "location_precision": "exact",
+     "contact": [
+      "{{entity:priya-shah}}"
+     ],
+     "area": [
+      "{{entity:westleigh}}"
+     ]
+    }
+   },
+   {
+    "name": "Fore Lane Flat",
+    "slug": "fore-lane-flat",
+    "days_ago": 65,
+    "excerpt": "A tidy one bedroom flat above the high street, available mid January.",
+    "featured_image": "{{media:ext-flats.jpg}}",
+    "content": "<p>A warm, central one bedroom flat above the high street with a separate kitchen and a bright living room. Furnished or unfurnished by arrangement.</p><p>Available from 15 January 2027 on a twelve month tenancy.</p>",
+    "attributes": {
+     "market": "rent",
+     "status": "available",
+     "price": 850,
+     "price_qualifier": "none",
+     "price_period": "month",
+     "featured": false,
+     "available_from": "2027-01-15",
+     "property_type": "flat",
+     "bedrooms": 1,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 46,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "One double bedroom",
+      "Furnished or unfurnished",
+      "Close to the quay",
+      "Bills not included",
+      "Council tax band B"
+     ],
+     "tax_band": "B",
+     "energy_rating": "C",
+     "gallery": [
+      "{{media:ext-flats.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}"
+     ],
+     "energy_chart": "{{media:energy-chart.jpg}}",
+     "address_line": "Fore Lane",
+     "town": "Kingsbridge",
+     "postcode": "KB1 4ZW",
+     "latitude": 50.5678,
+     "longitude": -3.9202,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:tom-okafor}}"
+     ],
+     "area": [
+      "{{entity:kingsbridge}}"
+     ]
+    }
+   },
+   {
+    "name": "Estuary Mews",
+    "slug": "estuary-mews",
+    "days_ago": 74,
+    "excerpt": "A two bedroom mews house with a courtyard, let agreed.",
+    "featured_image": "{{media:ext-terrace.jpg}}",
+    "content": "<p>A neat two bedroom mews house with a south facing courtyard and a bright kitchen. Close to the quay and the market.</p><p>This property is now let agreed.</p>",
+    "attributes": {
+     "market": "rent",
+     "status": "let_agreed",
+     "price": 1250,
+     "price_qualifier": "none",
+     "price_period": "month",
+     "featured": false,
+     "property_type": "terraced",
+     "bedrooms": 2,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 71,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Two bedrooms",
+      "Courtyard garden",
+      "Gas central heating",
+      "Close to the quay",
+      "Pets considered"
+     ],
+     "tax_band": "C",
+     "energy_rating": "C",
+     "gallery": [
+      "{{media:ext-terrace.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-2bed.jpg}}"
+     ],
+     "energy_chart": "{{media:energy-chart.jpg}}",
+     "address_line": "Estuary Mews",
+     "town": "Kingsbridge",
+     "postcode": "KB1 4ZR",
+     "latitude": 50.5685,
+     "longitude": -3.9188,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:tom-okafor}}"
+     ],
+     "area": [
+      "{{entity:kingsbridge}}"
+     ]
+    }
+   },
+   {
+    "name": "Garden Cottage",
+    "slug": "garden-cottage",
+    "days_ago": 83,
+    "excerpt": "A semi detached village cottage with a private garden, available from February.",
+    "featured_image": "{{media:ext-cottage.jpg}}",
+    "content": "<p>A cosy semi detached cottage close to the village green, with a wood burning stove and a private garden that backs onto the orchard.</p><p>Available from 1 February 2027. Long term tenants welcome.</p>",
+    "attributes": {
+     "market": "rent",
+     "status": "available",
+     "price": 1100,
+     "price_qualifier": "none",
+     "price_period": "month",
+     "featured": false,
+     "available_from": "2027-02-01",
+     "property_type": "semi_detached",
+     "bedrooms": 2,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 69,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Two bedrooms",
+      "Private garden",
+      "Wood burning stove",
+      "Parking for one car",
+      "Pets considered"
+     ],
+     "tax_band": "B",
+     "energy_rating": "D",
+     "gallery": [
+      "{{media:ext-cottage.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}",
+      "{{media:garden-2.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-2bed.jpg}}"
+     ],
+     "address_line": "Green Lane",
+     "town": "Westleigh",
+     "postcode": "KB3 2NA",
+     "latitude": 50.5992,
+     "longitude": -3.8652,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:tom-okafor}}"
+     ],
+     "area": [
+      "{{entity:westleigh}}"
+     ]
+    }
+   },
+   {
+    "name": "Ridgeway Family Home",
+    "slug": "ridgeway-family-home",
+    "days_ago": 92,
+    "excerpt": "A four bedroom detached family home to rent, close to the primary school.",
+    "featured_image": "{{media:ext-detached.jpg}}",
+    "content": "<p>A spacious detached house on the ridge, with two reception rooms, a big kitchen diner and four bedrooms. The rear garden is fully fenced and gets the sun all afternoon.</p><p>Available from 5 January 2027, unfurnished.</p>",
+    "attributes": {
+     "market": "rent",
+     "status": "available",
+     "price": 1850,
+     "price_qualifier": "none",
+     "price_period": "month",
+     "featured": true,
+     "available_from": "2027-01-05",
+     "property_type": "detached",
+     "bedrooms": 4,
+     "bathrooms": 2,
+     "receptions": 2,
+     "floor_area": 158,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Four bedrooms, two bathrooms",
+      "Double driveway",
+      "Large rear garden",
+      "Close to the primary school",
+      "Unfurnished"
+     ],
+     "tax_band": "E",
+     "energy_rating": "C",
+     "gallery": [
+      "{{media:ext-detached.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-kitchen-2.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bedroom-2.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-4bed.jpg}}"
+     ],
+     "energy_chart": "{{media:energy-chart.jpg}}",
+     "address_line": "Ridgeway",
+     "town": "Kingsbridge",
+     "postcode": "KB2 1AJ",
+     "latitude": 50.5578,
+     "longitude": -3.9338,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:tom-okafor}}"
+     ],
+     "area": [
+      "{{entity:salcombe-road}}"
+     ]
+    }
+   },
+   {
+    "name": "Ropewalk Terrace",
+    "slug": "ropewalk-terrace",
+    "days_ago": 101,
+    "excerpt": "A two bedroom terrace by the old rope walk, recently sold.",
+    "featured_image": "{{media:ext-terrace.jpg}}",
+    "content": "<p>A two bedroom period terrace beside the old rope walk with a sunny courtyard and original floorboards. Sold through our Kingsbridge office.</p><p>Thinking of selling a similar home? Ask Priya for a free valuation.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "sold",
+     "price": 310000,
+     "price_qualifier": "none",
+     "price_period": "none",
+     "featured": false,
+     "property_type": "terraced",
+     "bedrooms": 2,
+     "bathrooms": 1,
+     "receptions": 1,
+     "floor_area": 77,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Two bedrooms",
+      "Courtyard garden",
+      "Period features",
+      "Close to the market",
+      "Recently sold"
+     ],
+     "tenure": "freehold",
+     "tax_band": "B",
+     "energy_rating": "D",
+     "material_info": "<p>Mains water, electricity, gas and drainage. Broadband: standard and superfast available. On street permit parking. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-terrace.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-2bed.jpg}}"
+     ],
+     "address_line": "Ropewalk",
+     "town": "Kingsbridge",
+     "postcode": "KB1 4ZX",
+     "latitude": 50.5672,
+     "longitude": -3.9215,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:priya-shah}}"
+     ],
+     "area": [
+      "{{entity:kingsbridge}}"
+     ]
+    }
+   },
+   {
+    "name": "Hillside Barn",
+    "slug": "hillside-barn",
+    "days_ago": 110,
+    "excerpt": "A barn conversion with four bedrooms and valley views, now sold.",
+    "featured_image": "{{media:ext-detached.jpg}}",
+    "content": "<p>A carefully converted stone barn on the hillside above Westleigh, with an oak framed living room and wide views across the valley.</p><p>The property has been sold, and similar homes are rarely available, so register with us to hear first.</p>",
+    "attributes": {
+     "market": "sale",
+     "status": "sold",
+     "price": 720000,
+     "price_qualifier": "none",
+     "price_period": "none",
+     "featured": false,
+     "property_type": "detached",
+     "bedrooms": 4,
+     "bathrooms": 3,
+     "receptions": 2,
+     "floor_area": 2450,
+     "floor_area_unit": "sq_ft",
+     "key_features": [
+      "Barn conversion",
+      "Four bedrooms, three bathrooms",
+      "Valley views",
+      "Oak framed living space",
+      "Paddock"
+     ],
+     "tenure": "freehold",
+     "tax_band": "F",
+     "energy_rating": "E",
+     "material_info": "<p>Mains water and electricity, oil heating, private drainage. Broadband: standard and superfast available. Gravel parking for several cars. Flood risk: very low.</p>",
+     "gallery": [
+      "{{media:ext-detached.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bedroom-2.jpg}}",
+      "{{media:int-bathroom.jpg}}",
+      "{{media:garden.jpg}}",
+      "{{media:garden-2.jpg}}"
+     ],
+     "floorplans": [
+      "{{media:floorplan-4bed.jpg}}"
+     ],
+     "address_line": "Hill Road",
+     "town": "Westleigh",
+     "postcode": "KB3 2QT",
+     "latitude": 50.6008,
+     "longitude": -3.8635,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:priya-shah}}"
+     ],
+     "area": [
+      "{{entity:westleigh}}"
+     ]
+    }
+   },
+   {
+    "name": "Harbour Studio",
+    "slug": "harbour-studio",
+    "days_ago": 119,
+    "excerpt": "A compact studio flat by the quay, now let.",
+    "featured_image": "{{media:ext-flats.jpg}}",
+    "content": "<p>A compact studio flat a minute from the quay, with a fitted kitchen, a shower room and plenty of storage. Now let.</p><p>Register for alerts and we will tell you when the next one comes up.</p>",
+    "attributes": {
+     "market": "rent",
+     "status": "let",
+     "price": 700,
+     "price_qualifier": "none",
+     "price_period": "month",
+     "featured": false,
+     "property_type": "flat",
+     "bedrooms": 0,
+     "bathrooms": 1,
+     "receptions": 0,
+     "floor_area": 31,
+     "floor_area_unit": "sq_m",
+     "key_features": [
+      "Studio layout",
+      "Fitted kitchen",
+      "Shower room",
+      "Close to the quay",
+      "Now let"
+     ],
+     "tax_band": "A",
+     "energy_rating": "D",
+     "gallery": [
+      "{{media:ext-flats.jpg}}",
+      "{{media:int-living.jpg}}",
+      "{{media:int-kitchen.jpg}}",
+      "{{media:int-bedroom.jpg}}",
+      "{{media:int-bathroom.jpg}}"
+     ],
+     "address_line": "Quay Steps",
+     "town": "Kingsbridge",
+     "postcode": "KB1 4ZP",
+     "latitude": 50.5679,
+     "longitude": -3.9199,
+     "location_precision": "area",
+     "contact": [
+      "{{entity:tom-okafor}}"
+     ],
+     "area": [
+      "{{entity:kingsbridge}}"
+     ]
+    }
+   }
+  ]
+ },
+ "menus": {
+  "header": [
+   {
+    "label": "Home",
+    "page": "home"
+   },
+   {
+    "label": "Properties",
+    "archive": "listing"
+   },
+   {
+    "label": "Areas",
+    "archive": "area"
+   },
+   {
+    "label": "Team",
+    "archive": "agent"
+   }
+  ],
+  "footer": [
+   {
+    "label": "Home",
+    "page": "home"
+   },
+   {
+    "label": "Properties",
+    "archive": "listing"
+   },
+   {
+    "label": "Areas",
+    "archive": "area"
+   },
+   {
+    "label": "Team",
+    "archive": "agent"
+   }
+  ]
+ },
+ "screenshot": "/",
+ "shots": [
+  {
+   "name": "home",
+   "path": "/"
+  },
+  {
+   "name": "properties",
+   "path": "/properties"
+  },
+  {
+   "name": "property-sale-exact",
+   "path": "/property/harbour-view-terrace"
+  },
+  {
+   "name": "property-reduced",
+   "path": "/property/lantern-row-apartment"
+  },
+  {
+   "name": "property-under-offer",
+   "path": "/property/mill-house"
+  },
+  {
+   "name": "property-rent",
+   "path": "/property/fore-lane-flat"
+  },
+  {
+   "name": "property-sold",
+   "path": "/property/ropewalk-terrace"
+  },
+  {
+   "name": "property-let",
+   "path": "/property/harbour-studio"
+  },
+  {
+   "name": "team",
+   "path": "/team"
+  },
+  {
+   "name": "agent",
+   "path": "/team/sarah-hale"
+  },
+  {
+   "name": "areas",
+   "path": "/areas"
+  },
+  {
+   "name": "area",
+   "path": "/areas/kingsbridge"
+  },
+  {
+   "name": "area-2",
+   "path": "/areas/westleigh"
+  },
+  {
+   "name": "not-found",
+   "path": "/no-such-page",
+   "status": 404
+  }
+ ]
+}

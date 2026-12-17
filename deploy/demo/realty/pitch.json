@@ -1,0 +1,18 @@
+{
+  "home": {
+    "title": "An estate agent's site, built from a kit",
+    "body": "Harbour & Vale is made up, and so are its homes and photos. This site is the realty kit on a fresh install: search, viewing and valuation requests, property alerts, agent and area pages. A request is stored and shows in the Enquiries tab; no mail is sent. Other demos (at hatamoto.dev): demo (blog), hn.demo, hotel.demo, publisher.demo, retail.demo, studio.demo and restaurant.demo."
+  },
+  "entities/listing": {
+    "title": "Homes are content",
+    "body": "Each property is a content entry with a price, status, photos, floorplans, a map point and its agent and area. The listings plugin indexes them for search and alerts. Everything shown is invented."
+  },
+  "plugins": {
+    "title": "Search, alerts and more",
+    "body": "The kit installs seven plugins, among them listings, appointments and reviews, and the hinata theme. Installs here are limited to signed first-party packages."
+  },
+  "plugins/listings": {
+    "title": "Search, enquiries and alerts",
+    "body": "The Inventory tab shows what the index holds, and Enquiries is the inbox for viewing requests. Demo mode switches mail off, so a request is stored and its mail is dropped. Map tiles load from a third-party server, which the demo's content policy blocks."
+  }
+}
