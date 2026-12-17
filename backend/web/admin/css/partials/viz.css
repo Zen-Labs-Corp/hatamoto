@@ -96,6 +96,7 @@
 .hm-callout__main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1; font-size: var(--text-sm); }
 .hm-callout__title { margin: 0; font-weight: var(--weight-semibold); }
 .hm-callout__body { margin: 0; }
+.hm-callout__body > .hm-field { margin-top: var(--space-2); }
 .hm-callout__dismiss { order: 3; flex: none; margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) 0; color: inherit; }
 .hm-callout--compact { align-items: center; padding: var(--space-2) var(--space-3); }
 .hm-callout--compact > .hm-icon { margin-top: 0; }
