@@ -471,7 +471,8 @@ const DefaultAdminPath = "/admin"
 
 // Admin holds the parsed templates and assets and the HTTP handlers.
 type Admin struct {
-	deps Deps
+	deps    Deps
+	kitJobs kitJobs // the wizard's background kit apply (kit_job.go)
 	// areas and settings are this Admin's secondary-nav areas: the shared
 	// ones, unless module pages add Settings sections.
 	areas    []*adminArea

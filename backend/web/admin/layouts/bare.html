@@ -1,7 +1,7 @@
 {{define "layouts/bare"}}<!doctype html>
 <html lang="{{.Lang}}" data-admin-theme="{{.Theme}}"{{if eq .Density "compact"}} data-admin-density="compact"{{end}}>
 <head>
-{{template "layouts/head" .}}
+{{template "layouts/head" .}}{{if .Refresh}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}"></noscript>{{end}}
 </head>
 <body>
 <a class="hm-skip" href="#hm-main">Skip to content</a>

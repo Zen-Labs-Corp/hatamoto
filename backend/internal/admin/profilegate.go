@@ -51,15 +51,35 @@ func profileGateExemptedIn(prefix, full string) bool {
 // wizard is unfinished, plus the closing <prefix>/setup/done page (the content
 // step is what finishes setup, and its redirect lands there): a fresh install
 // runs the wizard first and meets the profile step on the next admin page.
-// Once setup is complete the other wizard paths are ordinary admin paths
-// (they 404 for a complete user) and the gate applies to them.
+// The kit apply (POST setup/kit/{name}) and its progress page (GET
+// setup/kit/{name}/progress) are always part of the wizard: once setup is
+// complete they answer by redirecting to Done, so neither the profile step nor
+// the two-factor enrolment gate (which shares this exemption) may catch them.
+// Only those two routes match; any other path under setup/kit stays gated. Once setup is complete the other wizard paths are
+// ordinary admin paths (they 404 for a complete user) and the gate applies to them.
 func (a *Admin) inSetupWizard(r *http.Request) bool {
 	p := r.URL.Path
 	if p == a.url("setup", "done") {
 		return true
 	}
+	if a.isKitApplyRoute(r) {
+		return true
+	}
 	setup := a.url("setup")
 	return (p == setup || strings.HasPrefix(p, setup+"/")) && !a.setupCompleted(r)
+}
+
+// isKitApplyRoute matches exactly POST setup/kit/{name} and GET
+// setup/kit/{name}/progress, with one non-empty path segment for the name.
+func (a *Admin) isKitApplyRoute(r *http.Request) bool {
+	rest, ok := strings.CutPrefix(r.URL.Path, a.url("setup", "kit")+"/")
+	if !ok {
+		return false
+	}
+	if name, found := strings.CutSuffix(rest, "/progress"); found {
+		return r.Method == http.MethodGet && name != "" && !strings.Contains(name, "/")
+	}
+	return r.Method == http.MethodPost && rest != "" && !strings.Contains(rest, "/")
 }
 
 // RequireProfile sends a signed-in user whose person has no name, or is public

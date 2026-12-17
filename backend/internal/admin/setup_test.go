@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -16,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/email"
+	"hatamoto.dev/core/internal/kit"
 	"hatamoto.dev/core/internal/user"
 )
 
@@ -206,6 +208,18 @@ func TestSetupWizardPagesAccessibleAndGolden(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `id="kit-forms"`) {
 		t.Error("setup-kit-review-forms lacks the Forms card")
 	}
+	// the progress page while the apply runs and after it failed (fresh rigs: a finished apply completes setup)
+	fRun := kitsFixture()
+	gRun, release := blockedKitApply(t, fRun)
+	pages["setup-kit-progress"] = gRun.do("GET", kitProgressPath, "owner-token", nil, nil).Body.String()
+	release()
+	fFail := kitsFixture()
+	fFail.steps = []kit.ApplyStep{{Phase: kit.PhasePlugins}, {Phase: kit.PhasePlugins, Name: "community-plug"}}
+	fFail.applyErr = fmt.Errorf("installing plugin community-plug: %w", errors.New("checksum mismatch"))
+	gFail := newSetupKitRig(t, fFail)
+	gFail.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {fFail.plan.Fingerprint()}}, nil)
+	waitKitJob(t, gFail)
+	pages["setup-kit-failed"] = gFail.do("GET", kitProgressPath, "owner-token", nil, nil).Body.String()
 	g.a.deps.Kits = kitsFixture()
 	// the content step with the registry offering kits: the 4th card and Continue
 	rec = g.do("GET", "/admin/setup/content", "owner-token", nil, nil)

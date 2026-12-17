@@ -1,0 +1,24 @@
+{{template "layouts/bare" .}}
+{{define "main"}}{{with .Data}}{{template "hm/steps" (dict "Items" .Steps "Label" "Setup progress")}}
+<h1>Applying “{{.Title}}”</h1>
+{{if .Failure}}{{template "hm/flash" (dict "Kind" "error" "Message" .Failure "Inline" true)}}{{end}}
+{{/* The poll swaps two things: the list (outerHTML, no live region inside it) and the text of one stable role=status summary line outside it, so a screen reader hears only the short summary. */}}
+<div{{if not .Failure}} hx-get="{{.PollURL}}" hx-trigger="every 3s" hx-target="#kit-list" hx-select="#kit-list" hx-swap="outerHTML" hx-select-oob="#kit-summary:innerHTML" hx-indicator="#kit-busy"{{end}}>
+<p id="kit-summary" class="hm-visually-hidden" role="status">{{.Progress.Value}}</p>
+{{template "hm/indicator" dict "ID" "kit-busy" "Text" ""}}
+<div id="kit-list">{{template "hm/progress" .Progress}}
+<ol class="hm-stack hm-stack--tight">{{range .Rows}}<li class="hm-row">{{template "hm/badge" .Badge}}<span>{{.Label}}</span></li>{{end}}</ol>
+</div>
+</div>
+{{if .Failure}}<p class="hm-muted">Nothing is lost; finished steps are kept.</p>
+<form method="post" action="{{.Action}}">
+{{template "hm/csrf" $}}
+{{range .Hidden}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">
+{{end}}
+{{template "hm/foot"}}
+{{template "hm/button" (dict "Label" "Back" "Href" .Back)}}
+{{template "hm/button" (dict "Label" "Try again" "Variant" "primary" "Type" "submit")}}
+{{template "hm/foot-end"}}
+</form>
+{{else}}<p class="hm-muted">You can leave this page open or reload it. The kit keeps applying.</p>{{end}}
+{{end}}{{end}}

@@ -260,6 +260,7 @@ GET /admin/setup/done anon=303 read-only=403 author=403 contributor=403 reviewer
 GET /admin/setup/email anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/setup/kit anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/setup/kit/{name} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/setup/kit/{name}/progress anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/setup/site anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/setup/theme anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/sudo anon=303 read-only=200 author=200 contributor=200 reviewer=200

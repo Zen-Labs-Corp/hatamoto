@@ -22,6 +22,13 @@ type fakeKits struct {
 	planErr   error
 	result    *kit.Result
 	applyErr  error
+	// block, when set, holds Apply (after it is recorded) until it is closed or ctx ends.
+	block chan struct{}
+	// reached, when set, is closed when a blocked Apply has replayed its steps and waits.
+	reached chan struct{}
+	// steps are replayed through Progress before Apply ends; panicMsg makes Apply panic.
+	steps    []kit.ApplyStep
+	panicMsg string
 
 	plans    int // Plan calls
 	applies  []fakeKitApply
@@ -49,6 +56,24 @@ func (f *fakeKits) Apply(ctx context.Context, pl *kit.Plan, a kit.Accepts, o kit
 	f.mu.Lock()
 	f.applies = append(f.applies, fakeKitApply{pl.Kit.Name, a, o})
 	f.mu.Unlock()
+	if f.panicMsg != "" {
+		panic(f.panicMsg)
+	}
+	if o.Progress != nil {
+		for _, s := range f.steps {
+			o.Progress(s)
+		}
+	}
+	if f.block != nil {
+		if f.reached != nil {
+			close(f.reached)
+		}
+		select {
+		case <-f.block:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
 	if a.Comments && o.EnableComments != nil {
 		if err := o.EnableComments(ctx); err != nil {
 			f.enabling = err
