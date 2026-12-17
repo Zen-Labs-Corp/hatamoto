@@ -290,6 +290,9 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs-pal__blk { min-block-size: 56px; flex-direction: column; justify-content: center; text-align: center; gap: var(--space-1); padding: var(--space-3) var(--space-1) var(--space-2-5); border-radius: var(--radius-md); min-inline-size: 0; }
 .hm-bs-pal__blk .hm-bs-pal__n { font-size: var(--text-xs); line-height: var(--leading-snug); max-inline-size: 100%; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
 .hm-bs-pal__ico { display: inline-flex; color: var(--text-body); }
+.hm-bs-comps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.hm-bs-comps__item { gap: var(--space-2); transition: background-color 150ms; }
+.hm-bs-comps__empty { display: grid; gap: var(--space-1); }
 .hm-bs-row { user-select: none; }
 .hm-bs-shield { position: fixed; inset: 0; z-index: var(--z-shield); cursor: grabbing; touch-action: none; }
 .hm-bs-shield[hidden] { display: none; }

@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 111923,
+      "value": 112098,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 112063
+      "cap": 112238
     },
     "editor_js_total_gzip": {
-      "value": 317366,
+      "value": 319536,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 317374
+      "cap": 319544
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -134,6 +134,10 @@
     },
     {
       "reason": "builder components: Make component dialog and the component helpers module (editor_js_total_gzip 312130 -> 317366, cap 312138 -> 317374, measured)",
+      "date": "2026-12-17"
+    },
+    {
+      "reason": "builder components: instance panel, component icon and the Components tab module (editor_js_first_gzip 111923 -> 112098, cap 112063 -> 112238; editor_js_total_gzip 317366 -> 319536, cap 317374 -> 319544, measured)",
       "date": "2026-12-17"
     }
   ]

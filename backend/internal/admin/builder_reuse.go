@@ -408,6 +408,7 @@ func (a *Admin) builderReuse(r *http.Request, e *entity.Entity, sc *entity.Entit
 // shellReuse fills the shell data of a block or part: the save label and, for a
 // block, where it is used.
 func (a *Admin) shellReuse(r *http.Request, sh *builderShell, e *entity.Entity, sc *entity.EntitySchema) {
+	sh.Components = a.reuseAvailable(r)
 	switch reuseRole(sc) {
 	case roleBlock:
 		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = roleBlock, "Save block", "Block name", a.adminPath+blocksPath

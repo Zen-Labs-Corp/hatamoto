@@ -69,6 +69,8 @@ type builderShell struct {
 	Usage       []usageItem
 	UsageLoaded bool
 	UsageLabel  string
+	// Components is the Components rail tab: blocks can be used on this site.
+	Components bool
 	// Translations is the drawer's URL on a page of a multi-locale site ("" otherwise:
 	// no opener, no drawer).
 	Translations string

@@ -47,6 +47,7 @@
 <div class="hm-bs__ltablist" role="tablist" aria-label="Left pane" aria-orientation="vertical" data-hm-bs-ltabs>
 <button type="button" class="hm-bs__ltab hm-bs__rtab" role="tab" id="hm-bs-ltab-nav" aria-selected="true" aria-controls="hm-bs-lp-nav" data-hm-bs-ltab="nav" title="Layers">{{icon "layers"}}<span class="hm-visually-hidden">Layers</span></button>
 <button type="button" class="hm-bs__ltab hm-bs__rtab" role="tab" id="hm-bs-ltab-add" aria-selected="false" tabindex="-1" aria-controls="hm-bs-lp-add" data-hm-bs-ltab="add" title="Insert (/)">{{icon "plus"}}<span class="hm-visually-hidden">Insert</span></button>
+{{if .Data.Shell.Components}}<button type="button" class="hm-bs__ltab hm-bs__rtab" role="tab" id="hm-bs-ltab-comps" aria-selected="false" tabindex="-1" aria-controls="hm-bs-lp-comps" data-hm-bs-ltab="comps" title="Components">{{icon "component"}}<span class="hm-visually-hidden">Components</span></button>{{end}}
 <button type="button" class="hm-bs__ltab hm-bs__rtab" role="tab" id="hm-bs-ltab-pages" aria-selected="false" tabindex="-1" aria-controls="hm-bs-lp-pages" data-hm-bs-ltab="pages" title="Pages">{{icon "file-text"}}<span class="hm-visually-hidden">Pages</span></button>
 </div>
 <button type="button" class="hm-bs__rtab" hidden data-hm-bs-railstyles title="Site styles">{{icon "palette"}}<span class="hm-visually-hidden">Site styles</span></button>
@@ -63,6 +64,7 @@
 <p class="hm-muted">Deleting this block leaves a "Missing block" note where it is used.</p>{{else}}{{template "hm/empty" (dict "Title" "No page uses this block yet" "Compact" true)}}{{end}}</details>{{end}}</div>
 <div class="hm-bs__lpanel" role="tabpanel" id="hm-bs-lp-add" aria-labelledby="hm-bs-ltab-add" hidden data-hm-bs-lpanel="add"><section class="hm-bs__pal" aria-label="Insert" data-hm-bs-palette></section><div data-hm-bs-reuse></div></div>
 <div class="hm-bs__lpanel" role="tabpanel" id="hm-bs-lp-pages" aria-labelledby="hm-bs-ltab-pages" hidden data-hm-bs-lpanel="pages"><div data-hm-bs-pages></div></div>
+{{if .Data.Shell.Components}}<div class="hm-bs__lpanel" role="tabpanel" id="hm-bs-lp-comps" aria-labelledby="hm-bs-ltab-comps" hidden data-hm-bs-lpanel="comps"><div data-hm-bs-comps></div></div>{{end}}
 <footer class="hm-bs__navfoot" hidden data-hm-bs-js data-hm-bs-navfoot><button type="button" data-hm-bs-addbtn aria-keyshortcuts="/">{{icon "plus"}}<span>Add section</span></button></footer>
 </div>
 <div class="hm-bs__split hm-bs__split--nav" role="separator" aria-orientation="vertical" aria-label="Resize the navigator pane" aria-controls="hm-bs-nav" tabindex="0" hidden data-hm-bs-js data-hm-bs-split="nav"></div>

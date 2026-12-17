@@ -389,6 +389,7 @@ function start(root, boot) {
   const phonePane = (name) => dock.stacked() && dock.pick(name);
   // The Pages tab body is a lazy chunk too, mounted the first time the tab shows.
   let pagesUI = null;
+  let compsUI = null;
   const leftTabs = mountLeftTabs(
     root,
     (name) => {
@@ -398,6 +399,10 @@ function start(root, boot) {
         import("@hm/builder/pagestab")
           .then((m) => (pagesUI ??= m.mountPages($(root, "[data-hm-bs-pages]"), { pages: boot.pageList ?? [], announce })))
           .catch(() => warn("The Pages tab did not load. Reload the page."));
+      if (name === "comps" && !compsUI)
+        import("@hm/builder/componentstab")
+          .then((m) => (compsUI ??= m.mountComponents($(root, "[data-hm-bs-comps]"), { items: () => (reuse ? paletteExtra(reuse, boot.entity).filter((i) => i.kind === "block") : []), onInsert: insertFrom, announce })))
+          .catch(() => warn("The Components tab did not load. Reload the page."));
       if (dock.stacked() && ["nav", "add", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
     },
     { onActive: () => !dock.stacked() && panes.toggle("nav") }, // the selected rail tab hides or shows the panel
@@ -411,11 +416,11 @@ function start(root, boot) {
   $(root, "[data-hm-bs-addbtn]")?.addEventListener("click", () => dispatch("palette"));
   // The reuse UI is a lazy chunk, mounted on arrival; the palette's groups come from reusecore.js.
   let reuseUI = null;
-  const RELOAD_REUSE = "Templates and blocks did not load. Reload the page.";
+  const RELOAD_REUSE = "Templates and components did not load. Reload the page.";
   const reuseReady = reuse
     ? import("@hm/builder/reuse")
         .then((m) => {
-          reuseUI = m.mountReuse($(root, "[data-hm-bs-reuse]"), { reuse, kinds: boot.kinds, csrf, getDoc: () => st.doc, getSelected: () => selected, run: (ops, o) => run(ops, o), select: (id) => select(id), announce, repaint: () => palette?.repaint() });
+          reuseUI = m.mountReuse($(root, "[data-hm-bs-reuse]"), { reuse, kinds: boot.kinds, csrf, getDoc: () => st.doc, getSelected: () => selected, run: (ops, o) => run(ops, o), select: (id) => select(id), announce, repaint: () => (palette?.repaint(), compsUI?.repaint()) });
           reuseUI.refresh();
           return reuseUI;
         })
