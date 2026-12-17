@@ -89,7 +89,7 @@ func shapeIndex(s []FieldShape) map[string]FieldShape {
 // diffField reports the changes between two shapes of the same field.
 func diffField(w, n FieldShape) []FieldChange {
 	var out []FieldChange
-	if w.Type != n.Type || w.Format != n.Format || w.Items != n.Items {
+	if w.Type != n.Type || w.Format != n.Format || w.Items != n.Items || w.Ref != n.Ref || w.Widget != n.Widget {
 		out = append(out, FieldChange{Field: w.Name, Kind: ChangeRetyped, FromType: w.TypeLabel(), ToType: n.TypeLabel(), Breaking: true})
 	}
 	switch {

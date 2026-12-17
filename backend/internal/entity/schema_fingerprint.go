@@ -19,6 +19,8 @@ type FieldShape struct {
 	Type     string
 	Format   string
 	Items    string
+	Ref      string // x-entity-schema: the entity type a reference points at
+	Widget   string // x-hm-field, plus "media" for x-media: how the admin edits it
 	Required bool
 	Enum     []string
 }
@@ -26,10 +28,17 @@ type FieldShape struct {
 // TypeLabel is the type as shown in messages: the JSON type plus "/format"
 // when one is set.
 func (f FieldShape) TypeLabel() string {
+	l := f.Type
 	if f.Format != "" {
-		return f.Type + "/" + f.Format
+		l += "/" + f.Format
 	}
-	return f.Type
+	if f.Ref != "" {
+		l += "<ref:" + f.Ref + ">"
+	}
+	if f.Widget != "" {
+		l += "[" + f.Widget + "]"
+	}
+	return l
 }
 
 type shapeProp struct {
@@ -37,10 +46,14 @@ type shapeProp struct {
 	Format string           `json:"format"`
 	Items  *shapeItems      `json:"items"`
 	Enum   []jsontext.Value `json:"enum"`
+	Ref    string           `json:"x-entity-schema"`
+	Widget string           `json:"x-hm-field"`
+	Media  bool             `json:"x-media"`
 }
 
 type shapeItems struct {
 	Type jsontext.Value `json:"type"`
+	Ref  string         `json:"x-entity-schema"`
 }
 
 // schemaTypeName turns a JSON Schema "type" member (a string or an array of
@@ -80,10 +93,18 @@ func SchemaShape(raw jsontext.Value) ([]FieldShape, error) {
 			Name:     name,
 			Type:     schemaTypeName(p.Type),
 			Format:   p.Format,
+			Ref:      p.Ref,
+			Widget:   p.Widget,
 			Required: slices.Contains(doc.Required, name),
 		}
 		if p.Items != nil {
 			f.Items = schemaTypeName(p.Items.Type)
+			if f.Ref == "" {
+				f.Ref = p.Items.Ref
+			}
+		}
+		if p.Media {
+			f.Widget = strings.TrimPrefix(f.Widget+"+media", "+")
 		}
 		for _, e := range p.Enum {
 			c := slices.Clone(e)
@@ -109,7 +130,7 @@ func SchemaHash(raw jsontext.Value) (string, error) {
 	}
 	h := sha256.New()
 	for _, f := range shape {
-		fmt.Fprintf(h, "%s\x00%s\x00%s\x00%s\x00%t\x00%s\n", f.Name, f.Type, f.Format, f.Items, f.Required, strings.Join(f.Enum, "\x01"))
+		fmt.Fprintf(h, "%s\x00%s\x00%s\x00%s\x00%s\x00%s\x00%t\x00%s\n", f.Name, f.Type, f.Format, f.Items, f.Ref, f.Widget, f.Required, strings.Join(f.Enum, "\x01"))
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }

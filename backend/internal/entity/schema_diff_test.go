@@ -83,3 +83,27 @@ func TestBreakingChanges(t *testing.T) {
 		t.Fatal("removed is breaking")
 	}
 }
+
+func TestDiffSchemasFieldKinds(t *testing.T) {
+	tags := `{"properties":{"f":{"type":"array","items":{"type":"string"}}}}`
+	ref := func(to string) string {
+		return `{"properties":{"f":{"type":"array","items":{"type":"string"},"x-entity-schema":"` + to + `"}}}`
+	}
+	tests := []struct{ name, was, now string }{
+		{"tags to reference", tags, ref("event")},
+		{"reference target", ref("event"), ref("person")},
+		{"text to html", `{"properties":{"f":{"type":"string"}}}`, `{"properties":{"f":{"type":"string","x-hm-field":"html"}}}`},
+		{"url to image", `{"properties":{"f":{"type":"string","format":"uri"}}}`, `{"properties":{"f":{"type":"string","format":"uri","x-media":true}}}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cs, err := DiffSchemas(jsontext.Value(tc.was), jsontext.Value(tc.now), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(cs) != 1 || cs[0].Kind != ChangeRetyped || !cs[0].Breaking {
+				t.Fatalf("got %+v", cs)
+			}
+		})
+	}
+}

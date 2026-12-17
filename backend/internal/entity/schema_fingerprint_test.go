@@ -35,6 +35,20 @@ func TestSchemaHash(t *testing.T) {
 	}
 }
 
+func TestSchemaHashFieldKinds(t *testing.T) {
+	cases := []struct{ name, a, b string }{
+		{"tags to reference", `{"properties":{"f":{"type":"array","items":{"type":"string"}}}}`, `{"properties":{"f":{"type":"array","items":{"type":"string"},"x-entity-schema":"event"}}}`},
+		{"reference target", `{"properties":{"f":{"type":"array","items":{"type":"string"},"x-entity-schema":"event"}}}`, `{"properties":{"f":{"type":"array","items":{"type":"string"},"x-entity-schema":"person"}}}`},
+		{"text to html", `{"properties":{"f":{"type":"string"}}}`, `{"properties":{"f":{"type":"string","x-hm-field":"html"}}}`},
+		{"url to image", `{"properties":{"f":{"type":"string","format":"uri"}}}`, `{"properties":{"f":{"type":"string","format":"uri","x-media":true}}}`},
+	}
+	for _, c := range cases {
+		if mustHash(t, c.a) == mustHash(t, c.b) {
+			t.Errorf("%s: hash did not change", c.name)
+		}
+	}
+}
+
 func TestSchemaHashEnumOrderAndNumbers(t *testing.T) {
 	a := mustHash(t, `{"properties":{"n":{"enum":[1,2]}}}`)
 	b := mustHash(t, `{"properties":{"n":{"enum":[2,1.0]}}}`)
