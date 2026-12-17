@@ -15,6 +15,9 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
   - A WordPress username with an **application password**, a separate password WordPress makes for programs. Create one in WordPress under **Users > Profile > Application Passwords**. With it, the import also reads drafts, private posts, menus and settings.
   - Or an **export file** from WordPress: **Tools > Export > All content**. The wizard accepts files up to 256 MB. Images are then downloaded from the addresses inside the file, so the old site must stay online.
 
+  WordPress offers application passwords only on a site served over HTTPS, and some security plugins switch them off. If yours are not available, use the export file.
+- If the old site keeps redirects in the **Redirection** plugin, download them first: in WordPress open **Tools > Redirection > Export**, select **Include in export** on **Redirects**, choose the **JSON** format and select **Download**. A redirect export from Rank Math or Yoast Premium works too. The import does not read these rules from the site itself.
+
 ## Steps
 
 ### Scan the old site
@@ -34,7 +37,11 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
 
 ### Choose and run
 
-1. Select **Choose what to import**. On **Import options**, pick the **content types**, the kinds of content such as posts and pages, to bring across, and switch **Menus**, **Drafts, private and password-protected content** and **Download images and files** on or off.
+1. Select **Choose what to import**. On **Import options**, pick the **content types**, the kinds of content such as posts and pages, to bring across, and switch **Menus**, **Drafts, private and password-protected content** and **Download images and files** on or off. Further down the same page:
+   - **Forms** lists the forms the scan found. For Gravity Forms, WPForms and Ninja Forms, add each plugin's form export under **Add form exports**. **Also import past entries** copies the messages people already sent.
+   - **SEO settings**: keep **Read SEO settings from the live site** on. Under **Plugin settings file** you may add a settings export from Rank Math, Yoast or The SEO Framework.
+   - **Redirects**: under **Redirects file**, add the redirect export you downloaded (up to 5000 rules). **Check broken internal links on the old site** asks the old site about internal links that no longer answer there and adds a redirect for each one it forwards.
+   - **Keep my edits on re-import** matters only for a later re-sync; see below.
 2. Under **URL structure**, choose whether to copy the WordPress permalinks. Copying them keeps most old addresses exactly the same. If your Hatamoto site already has content, this choice is not offered: its address rules stay, and every old address that moves gets a **301 redirect**, a permanent forward to the new address.
 3. Select **Start the import**. The page refreshes by itself while it works. You may close it and come back; **Stop the import** keeps what is already imported, and you can resume later.
 
@@ -47,6 +54,11 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
    - **wp-content addresses left in the text**: links to old WordPress files. This list should be empty.
 2. Open each page under **Pages to review** and fix it in the editor.
+
+### Pick your look
+
+1. Select **Pick your look** under the report. When the scan could read your old site's colours and fonts, the step says **We matched your old site** and offers a theme set up with them; **Preview** opens your home page in that theme.
+2. Select **Use selected theme**, or **Keep current theme** to leave the theme as it is. You can change the theme and its settings later.
 
 ### Pick up later changes
 
