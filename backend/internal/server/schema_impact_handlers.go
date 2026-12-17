@@ -82,7 +82,7 @@ func (s *Server) refuseUnconfirmedBreaking(w http.ResponseWriter, r *http.Reques
 	if err != nil || !entity.BreakingChanges(changes) {
 		return false
 	}
-	token, err := entity.SchemaHash(*input.Schema)
+	token, err := entity.ConfirmToken(cur.Schema, *input.Schema)
 	if err != nil || r.URL.Query().Get("confirm_breaking") == token {
 		return false
 	}

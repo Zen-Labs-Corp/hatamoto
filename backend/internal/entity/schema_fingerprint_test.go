@@ -49,6 +49,18 @@ func TestSchemaHashFieldKinds(t *testing.T) {
 	}
 }
 
+func TestConfirmTokenCoversBothSides(t *testing.T) {
+	a := jsontext.Value(`{"properties":{"a":{"type":"string"}}}`)
+	b := jsontext.Value(`{"properties":{"a":{"type":"string"},"b":{"type":"string"}}}`)
+	c := jsontext.Value(`{"properties":{"c":{"type":"string"}}}`)
+	ac, _ := ConfirmToken(a, c)
+	bc, _ := ConfirmToken(b, c)
+	ab, _ := ConfirmToken(a, b)
+	if ac == bc || ac == ab {
+		t.Fatal("token ignores one side")
+	}
+}
+
 func TestSchemaHashEnumOrderAndNumbers(t *testing.T) {
 	a := mustHash(t, `{"properties":{"n":{"enum":[1,2]}}}`)
 	b := mustHash(t, `{"properties":{"n":{"enum":[2,1.0]}}}`)

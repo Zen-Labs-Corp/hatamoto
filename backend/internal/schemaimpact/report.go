@@ -81,7 +81,7 @@ func Build(cur *entity.EntitySchema, proposed jsontext.Value, renames map[string
 		if rep.Proposed, err = entity.SchemaFingerprint(cur.Slug, proposed); err != nil {
 			return nil, err
 		}
-		if rep.Confirm, err = entity.SchemaHash(proposed); err != nil {
+		if rep.Confirm, err = entity.ConfirmToken(cur.Schema, proposed); err != nil {
 			return nil, err
 		}
 		rep.Breaking = entity.BreakingChanges(rep.Changes)

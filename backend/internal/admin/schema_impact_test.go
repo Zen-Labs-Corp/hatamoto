@@ -66,7 +66,7 @@ func TestSchemaBreakingSaveNeedsConfirm(t *testing.T) {
 	}
 
 	rows := fieldRows(c.service.Schema)
-	token, _ := entity.SchemaHash(c.proposed(t, slices.DeleteFunc(slices.Clone(rows), func(r schemaField) bool { return r.Key == "r2" })))
+	token, _ := entity.ConfirmToken(c.service.Schema, c.proposed(t, slices.DeleteFunc(slices.Clone(rows), func(r schemaField) bool { return r.Key == "r2" })))
 	// a token from some other change does not confirm this one
 	rec = c.post(path, schemaPost(c.contentRig, func(f url.Values) { dropRow(f, "r2"); f.Set("confirm_breaking", "0000") }))
 	if rec.Code != 422 {

@@ -103,7 +103,15 @@ func TestBreakingSchemaUpdateNeedsConfirm(t *testing.T) {
 	if rec := impactCall(s.handleUpdateSchema, "PUT", id, "?confirm_breaking=0000", body); rec.Code != http.StatusConflict {
 		t.Fatalf("wrong token: %d", rec.Code)
 	}
-	token, err := entity.SchemaHash(jsontext.Value(impactBreaking))
+	other := `{"type":"object","properties":{"venue":{"type":"string"},"seats":{"type":"integer"},"city":{"type":"string"}},"required":["venue"]}`
+	stale, err := entity.ConfirmToken(jsontext.Value(other), jsontext.Value(impactBreaking))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := impactCall(s.handleUpdateSchema, "PUT", id, "?confirm_breaking="+stale, body); rec.Code != http.StatusConflict {
+		t.Fatalf("token of another current schema: %d", rec.Code)
+	}
+	token, err := entity.ConfirmToken(jsontext.Value(impactOld), jsontext.Value(impactBreaking))
 	if err != nil {
 		t.Fatal(err)
 	}

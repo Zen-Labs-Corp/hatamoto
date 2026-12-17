@@ -58,7 +58,7 @@ func (a *Admin) schemaImpact(r *http.Request, cur *entity.EntitySchema, proposed
 		}
 		rep.Breaking = entity.BreakingChanges(rep.Changes)
 		rep.Proposed, _ = entity.SchemaFingerprint(cur.Slug, proposed)
-		rep.Confirm, _ = entity.SchemaHash(proposed)
+		rep.Confirm, _ = entity.ConfirmToken(cur.Schema, proposed)
 	}
 	return rep
 }
@@ -153,7 +153,7 @@ func (a *Admin) breakingGate(w http.ResponseWriter, r *http.Request, f *schemaFo
 	if err != nil || !entity.BreakingChanges(changes) {
 		return gatePassed // an invalid schema is reported by the write
 	}
-	token, err := entity.SchemaHash(schema)
+	token, err := entity.ConfirmToken(existing.Schema, schema)
 	if err != nil {
 		return gatePassed
 	}

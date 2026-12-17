@@ -135,6 +135,22 @@ func SchemaHash(raw jsontext.Value) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
+// ConfirmToken is the value a caller must send to confirm a breaking change
+// from the current schema to the proposed one. It covers both sides, so a
+// confirmation does not carry over when either has been edited since.
+func ConfirmToken(current, proposed jsontext.Value) (string, error) {
+	c, err := SchemaHash(current)
+	if err != nil {
+		return "", err
+	}
+	p, err := SchemaHash(proposed)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256([]byte(c + ":" + p))
+	return hex.EncodeToString(sum[:]), nil
+}
+
 // SchemaFingerprint is "slug@xxxx": the slug and the first four hex digits
 // of SchemaHash.
 func SchemaFingerprint(slug string, raw jsontext.Value) (string, error) {
