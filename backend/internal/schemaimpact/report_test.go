@@ -17,8 +17,7 @@ func eventType() *entity.EntitySchema {
 }
 
 type fakeSource struct {
-	pkgs  []Package
-	opens *int
+	pkgs []Package
 }
 
 func (f fakeSource) Packages(context.Context) ([]Package, error) { return f.pkgs, nil }
