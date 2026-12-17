@@ -94,6 +94,7 @@ var formMarkers = []struct {
 	{"WPForms", []string{"wpforms-container", "wpforms-form"}, "wpforms"},
 	{"Ninja Forms", []string{"nf-form-cont"}, "ninja_form"},
 	{"Formidable", []string{"frm_forms"}, "formidable"},
+	{"Fluent Forms", []string{"fluentform_wrapper", "frm-fluent-form"}, "fluentform"},
 }
 
 // DetectBuilders returns the page builders whose markers occur in s.

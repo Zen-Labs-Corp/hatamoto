@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import reports Fluent Forms
+
+- **What.** The scan and the import now know Fluent Forms. Its forms cannot be converted, so a page that had one is listed under **Pages to review** with "form removed: Fluent Forms", the scan names the plugin under Forms, and the form's markup is taken out of the page. Before, the import said nothing and the page kept the form's labels, options and button text as loose text with no form around them, so the owner only found out when enquiries stopped. In a WordPress export file the Fluent Forms and Formidable blocks used to vanish without a word; they are now reported the same way.
+- **Compatibility.** Import only. Pages imported earlier keep the loose text: remove it by hand, or import again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: no Ninja Forms merge tags in imported success messages
 
 - **What.** A Ninja Forms success message such as "Thanks {field:your_name}, we will call you." used to come across with the tag as typed, so visitors to the new site read "{field:your_name}" after they sent the form. A Hatamoto success message is plain text, so the importer now removes merge tags from it, as it already did for Gravity Forms and WPForms.

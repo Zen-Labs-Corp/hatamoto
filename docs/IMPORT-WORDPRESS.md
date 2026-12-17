@@ -92,7 +92,7 @@ limit the page keeps its text as HTML and the report says so.
 Counts (posts, pages, custom post types, drafts, private, media, terms, authors, menus, URLs in the old
 sitemap), the permalink structure and whether it becomes a Hatamoto URL pattern, the SEO plugin
 (Yoast, Rank Math, SEOPress, All in One SEO, and The SEO Framework in a WXR file), page builders (Elementor, Divi, WPBakery, Avada, Beaver
-Builder, Bricks), forms (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable), ACF field groups, multilingual
+Builder, Bricks), forms (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable, Fluent Forms), ACF field groups, multilingual
 plugins (WPML, Polylang: every language is imported and tagged where the source says which, and the report counts the items per language), the
 other plugins found (listed as unsupported), the shortcodes converted to HTML (WPBakery headings, buttons and images, Divi modules, `[caption]` and `[embed]`)
 apart from the shortcodes removed from a body (in the JSON report `shortcodes` is the removed ones and
@@ -306,7 +306,7 @@ archives or 404 pages). A value that fails validation is listed there with the r
 ## Limits
 
 Languages other than the site language are imported but not linked as translations, get no redirects and are served only once their locale is public (see the language row above); Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST), WPBakery content is converted but its layout is not (rows shown on one device only are kept and hidden on the other), and Avada, Beaver Builder and Bricks keep the text and the page is listed for review;
-forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (read over REST where the plugin exposes them, from an uploaded export file, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file, and Formidable forms are not converted; ACF comes from a WXR file only; WooCommerce, events and other plugin data are not imported; comments come from a WXR
+forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (read over REST where the plugin exposes them, from an uploaded export file, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file, and Formidable and Fluent Forms forms are not converted; ACF comes from a WXR file only; WooCommerce, events and other plugin data are not imported; comments come from a WXR
 file only; Rank Math, SEOPress and All in One SEO data over REST are read from each page's `<head>`
 (published items only), Yoast's from its REST field. The SEO Framework's per-item title, description,
 canonical, noindex and social image come from a WXR file (`_genesis_*` and `_social_image_url` post meta); its
