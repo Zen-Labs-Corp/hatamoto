@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/recovery"
 	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/core/internal/schemaimpact"
 	"hatamoto.dev/core/internal/sectiontemplate"
 	"hatamoto.dev/core/internal/taxonomy"
 )
@@ -173,6 +174,11 @@ type AccessOptions struct{ Options []AccessOption }
 // screens. Any may be nil only in route-table builds.
 type ContentDeps struct {
 	Entities EntityStore
+	// SchemaImpact reports what installed plugins and templates use a type,
+	// and what a proposed schema (empty: none) would break; renames maps old
+	// field names to new ones. Nil hides the Used by card. The save gate of a
+	// breaking change still runs, from the field diff alone.
+	SchemaImpact func(ctx context.Context, cur *entity.EntitySchema, proposed jsontext.Value, renames map[string]string) (*schemaimpact.Report, error)
 	// Unpublish stores the scheduled unpublish of an entity. Nil hides the
 	// Unpublish at fields.
 	Unpublish UnpublishStore

@@ -635,6 +635,7 @@ func schemaPost(c *contentRig, change func(url.Values)) url.Values {
 		f.Set("f."+r.Key+".kind", r.Kind)
 		f.Set("f."+r.Key+".title", r.Title)
 		f.Set("f."+r.Key+".raw", r.Raw)
+		f.Set("f."+r.Key+".orig", r.Orig)
 		f.Set("f."+r.Key+".options", r.Options)
 		if r.Required {
 			f.Set("f."+r.Key+".required", "true")
@@ -677,7 +678,6 @@ func TestSchemaEditAddReorderAndSave(t *testing.T) {
 		f.Set("f.r5.kind", "select")
 		f.Set("f.r5.title", "Level")
 		f.Set("f.r5.options", "beginner\nadvanced\n\nbeginner")
-		f.Set("f.r5.required", "true")
 		f.Set("url_pattern", "/{year}/{month}/{slug}")
 		f.Set("schema_org_type", "Service")
 		f.Set("archive_path", "/services")
@@ -694,7 +694,7 @@ func TestSchemaEditAddReorderAndSave(t *testing.T) {
 		Properties map[string]map[string]any
 	}
 	_ = jsonx.Unmarshal(c.service.Schema, &schema, jsonx.StoredLoose)
-	if len(schema.Required) != 2 {
+	if len(schema.Required) != 1 {
 		t.Errorf("required: %v", schema.Required)
 	}
 	if schema.Properties["hero_image"]["x-media"] != true || schema.Properties["summary"]["maxLength"] == nil {

@@ -89,9 +89,12 @@ func (a *Admin) handleSchemas(w http.ResponseWriter, r *http.Request) {
 
 type schemaField struct {
 	Key, Name, Kind, Title, Help, Options, Ref, Item, Raw string
-	Required                                              bool
-	Err                                                   string
-	Open                                                  bool
+	// Orig is the name the field had when the form was loaded ("" for a new
+	// row); a different Name is a rename.
+	Orig     string
+	Required bool
+	Err      string
+	Open     bool
 	// Core marks a field of the built-in person type: it keeps its name and kind.
 	Core bool
 }
@@ -215,7 +218,7 @@ func fieldRows(schema jsontext.Value) []schemaField {
 		for i, k := range pk {
 			var p map[string]any
 			_ = jsonx.Unmarshal(pm[k], &p, jsonx.Stored)
-			f := schemaField{Key: "r" + strconv.Itoa(i), Name: k, Kind: classify(p), Raw: string(pm[k]), Required: slices.Contains(required, k)}
+			f := schemaField{Key: "r" + strconv.Itoa(i), Name: k, Orig: k, Kind: classify(p), Raw: string(pm[k]), Required: slices.Contains(required, k)}
 			f.Title, _ = p["title"].(string)
 			f.Help, _ = p["description"].(string)
 			if enum, ok := p["enum"].([]any); ok {
@@ -263,7 +266,7 @@ func readFieldRows(r *http.Request) []schemaField {
 		g := func(s string) string { return strings.TrimSpace(r.PostFormValue("f." + k + "." + s)) }
 		rows = append(rows, schemaField{
 			Key: k, Name: g("name"), Kind: g("kind"), Title: g("title"), Help: g("help"), Options: r.PostFormValue("f." + k + ".options"),
-			Ref: g("ref"), Item: g("item"), Raw: r.PostFormValue("f." + k + ".raw"), Required: r.PostFormValue("f."+k+".required") == "true",
+			Ref: g("ref"), Item: g("item"), Orig: g("orig"), Raw: r.PostFormValue("f." + k + ".raw"), Required: r.PostFormValue("f."+k+".required") == "true",
 		})
 	}
 	return rows
@@ -743,6 +746,10 @@ type schemaForm struct {
 	// BuiltinPostEditor is a built-in post type: it always opens the post editor.
 	BuiltinPostEditor bool
 	Comments          *schemaCommentsPanel // nil: no comment service or the site switch is off
+	// Impact is the notice of a breaking change that was not confirmed yet.
+	Impact *impactView
+	// UsedBy is the card listing what uses the type as stored (nil: hidden).
+	UsedBy *impactView
 }
 
 // WebPageOptions are the choices of the schema's WebPage node: the default
@@ -868,7 +875,7 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 			f.RefNames[s.Slug] = s.Name
 		}
 	}
-	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"url_pattern", "Address pattern"}, {"archive_path", "Archive address"}, {"feed", "Feed"}, {"aliases", "Other slugs"}, {"schema_org_type", "Structured data type"}, {"modified_from", "Modified from"}, {"author_from", "Author from"}, {"term_set_url", "Term set URL"}, {"emit_webpage", "WebPage node"}, {"emit_breadcrumb", "BreadcrumbList node"}, {"editor", "Editor"}, {"archive_title", "Archive title"}, {"archive_crumb_label", "Breadcrumb label"}, {"archive_description", "Archive description"}, {"schema_json", "JSON schema"}} {
+	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"url_pattern", "Address pattern"}, {"archive_path", "Archive address"}, {"feed", "Feed"}, {"aliases", "Other slugs"}, {"schema_org_type", "Structured data type"}, {"modified_from", "Modified from"}, {"author_from", "Author from"}, {"term_set_url", "Term set URL"}, {"emit_webpage", "WebPage node"}, {"emit_breadcrumb", "BreadcrumbList node"}, {"editor", "Editor"}, {"archive_title", "Archive title"}, {"archive_crumb_label", "Breadcrumb label"}, {"archive_description", "Archive description"}, {"schema_json", "JSON schema"}, {"confirm_breaking", "Breaking change"}} {
 		if m := f.Errors[k.id]; m != "" {
 			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
 		}
@@ -944,6 +951,9 @@ func (a *Admin) handleSchemaEdit(w http.ResponseWriter, r *http.Request) {
 	f.lockBuiltin(s)
 	if res, err := a.deps.Content.Entities.ListEntitiesWithOffset(r.Context(), &entity.ListEntitiesFilter{SchemaID: &s.ID}, &entity.OffsetPage{Page: 1, Limit: 1}); err == nil {
 		f.Entities = res.Total
+	}
+	if a.deps.Content.SchemaImpact != nil {
+		f.UsedBy = a.impactView(r, s, nil, nil)
 	}
 	a.renderSchemaForm(w, r, http.StatusOK, f)
 }
@@ -1065,6 +1075,10 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 		a.renderSchemaForm(w, r, http.StatusUnprocessableEntity, f)
 		return
 	}
+	confirmed := a.breakingGate(w, r, f, existing, schema, useJSON)
+	if confirmed == gateRefused {
+		return
+	}
 	var desc *string
 	if f.Desc != "" {
 		desc = &f.Desc
@@ -1110,7 +1124,13 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 		a.audit(r, AuditContentTypeCreated, saved.Slug, map[string]any{"name": saved.Name})
 		a.SetFlash(w, r, "success", "Entity type created.")
 	} else {
-		a.audit(r, AuditContentTypeUpdated, saved.Slug, map[string]any{"name": saved.Name, "changed": schemaChanged(existing, saved)})
+		detail := map[string]any{"name": saved.Name, "changed": schemaChanged(existing, saved)}
+		if confirmed == gateConfirmed {
+			detail["breaking"] = true
+			detail["from"], _ = entity.SchemaFingerprint(existing.Slug, existing.Schema)
+			detail["to"], _ = entity.SchemaFingerprint(saved.Slug, saved.Schema)
+		}
+		a.audit(r, AuditContentTypeUpdated, saved.Slug, detail)
 		a.SetFlash(w, r, "success", "Entity type saved.")
 	}
 	Redirect(w, r, a.adminPath+"/settings/types/"+saved.ID.String())
