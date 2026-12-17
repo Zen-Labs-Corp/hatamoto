@@ -390,12 +390,14 @@ func (f *nfForm) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// ninjaSourceForm wraps a mapped form. An export without a form id gets a
-// stable id made from its fields, so the same file dedupes on re-import.
+// ninjaSourceForm wraps a mapped form. The form id is read from the export,
+// else from the parent_id its fields and actions carry. An export without
+// either gets a stable id made from its fields, so the same file dedupes on
+// re-import.
 func ninjaSourceForm(f nfForm) SourceForm {
 	id := string(f.ID)
 	if id == "" {
-		id = firstNonEmpty(nfStr(f.Settings, "id"), nfStr(f.Settings, "form_id"))
+		id = firstNonEmpty(nfStr(f.Settings, "id"), nfStr(f.Settings, "form_id"), ninjaParentID(f))
 	}
 	noID := id == ""
 	if noID {
@@ -410,6 +412,35 @@ func ninjaSourceForm(f nfForm) SourceForm {
 		Title:  nfStr(f.Settings, "title"),
 		Mapped: MapNinja(f),
 	}
+}
+
+// ninjaParentID is the form id a Ninja Forms 3 export keeps only as the
+// parent_id of each field and action: the export has no id of its own. It is
+// "" when none carries one, when one is not a number, or when they disagree.
+func ninjaParentID(f nfForm) string {
+	id := ""
+	ok := func(s map[string]any) bool {
+		p := nfStr(s, "parent_id")
+		switch {
+		case p == "":
+			return true
+		case !numericIDRe().MatchString(p) || id != "" && p != id:
+			return false
+		}
+		id = p
+		return true
+	}
+	for _, fld := range f.Fields {
+		if !ok(fld.Settings) {
+			return ""
+		}
+	}
+	for _, a := range f.Actions {
+		if !ok(a.Settings) {
+			return ""
+		}
+	}
+	return id
 }
 
 // phpToAny turns a PHP array into JSON-shaped values: a list when its keys

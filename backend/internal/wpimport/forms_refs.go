@@ -24,9 +24,11 @@ var (
 		return regexp.MustCompile(`(?i)(?:^|\s)id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'\]]+))`)
 	})
 	// wrapperIDRe reads the form id out of a wrapper id. The groups are
-	// Contact Form 7, Gravity Forms, WPForms and Ninja Forms.
+	// Contact Form 7, Gravity Forms, WPForms and Ninja Forms. Ninja Forms adds
+	// _N to the id of a form it renders again in the same request
+	// ("nf-form-2_1-cont"), as the REST API's edit context does.
 	wrapperIDRe = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`^(?:wpcf7-f(\d{1,9})-|gform_wrapper_(\d{1,9})$|wpforms-(?:container-|form-)?(\d{1,9})$|nf-form-(\d{1,9})-cont$)`)
+		return regexp.MustCompile(`^(?:wpcf7-f(\d{1,9})-|gform_wrapper_(\d{1,9})$|wpforms-(?:container-|form-)?(\d{1,9})$|nf-form-(\d{1,9})(?:_\d{1,9})?-cont$)`)
 	})
 	// idAttrRe finds id="..." attributes in markup.
 	idAttrRe = sync.OnceValue(func() *regexp.Regexp {
@@ -73,7 +75,7 @@ func numericShortcodeRef(plugin, attrs string) (formRef, bool) {
 }
 
 // wrapperFormRef reads id="wpcf7-f7-p2-o1", "gform_wrapper_3",
-// "wpforms-form-12", "wpforms-12" and "nf-form-5-cont".
+// "wpforms-form-12", "wpforms-12", "nf-form-5-cont" and "nf-form-5_1-cont".
 func wrapperFormRef(id string) (formRef, bool) {
 	m := wrapperIDRe().FindStringSubmatch(id)
 	if m == nil {

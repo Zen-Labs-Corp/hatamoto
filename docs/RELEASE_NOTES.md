@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported Ninja Forms forms land on their page
+
+- **What.** A WordPress import read with an application password now puts an imported Ninja Forms form back where it was on the page. In the REST edit context Ninja Forms renders the form a second time, so its wrapper reads `nf-form-2_1-cont`; that id was not recognised, and the form was dropped from the page and listed as removed even after its export file was uploaded. The export file of Ninja Forms 3 has no form id of its own, so the id is now also read from the `parent_id` every field carries, which matches the export to its shortcode on sites with several Ninja forms. Without an export file, the report now names the Ninja form and asks for the file, where before it said nothing.
+- **Compatibility.** Import only. A re-run of an earlier import matches the export by its old made-up id no longer, so the form is created once more under the next free slug; delete the older copy.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported redirects answer with one 301 on a trailing-slash site
 
 - **What.** With the trailing slash setting on (a WordPress import turns it on when the permalinks end in `/`), the redirects a WordPress import writes pointed at the page's address without the slash. Each old address then answered with two 301s, `/old` to `/page` to `/page/`, and search engines follow a chain more slowly than one hop. The import now writes the target in the site's public form when it is a page or term it imported: rules from a redirects file or from the old site, the redirects found by checking broken internal links, and the redirects for addresses that moved. A target the rule names that the import did not map is kept as written.
