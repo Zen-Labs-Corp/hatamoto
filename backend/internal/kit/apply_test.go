@@ -490,7 +490,7 @@ func TestApplyScopesAPermissionTickToItsPlugin(t *testing.T) {
 		steps = append(steps, PackageStep{Kind: packages.KindPlugin, Name: n, Version: "1.0.0", Action: ActionInstall,
 			Grant: []string{"db"}, Extra: []string{"site.scripts"}, Raw: pluginZip(t, n, "1.0.0", "")})
 	}
-	err := applyPackages(context.Background(), f.deps(), steps, Accepts{Extra: []string{ExtraKey("plug-a", "site.scripts")}}, &Result{Created: map[string]int{}})
+	err := applyPackages(context.Background(), f.deps(), PhasePlugins, steps, Accepts{Extra: []string{ExtraKey("plug-a", "site.scripts")}}, ApplyOptions{}, &Result{Created: map[string]int{}})
 	if err != nil {
 		t.Fatal(err)
 	}

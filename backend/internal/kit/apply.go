@@ -61,6 +61,47 @@ type ApplyOptions struct {
 	// one content type, so the caller audits it even when a later step fails.
 	// It may be nil.
 	PolicyOn func(context.Context, PolicyChange)
+	// Progress, when set, is told each step as it starts and ends. It must be
+	// quick and safe to call from the applying goroutine.
+	Progress func(ApplyStep)
+}
+
+// ApplyStep is one step of an apply, for a progress display. Phase is one of
+// the Phase* names; Name is the package within PhasePlugins/PhaseThemes ("" for
+// the phase itself). Done is false when the step starts and true when it ended
+// well; a step that fails reports its start only.
+type ApplyStep struct {
+	Phase, Name string
+	Done        bool
+}
+
+// The phases of an apply, in the order Apply runs them.
+const (
+	PhasePlugins       = "plugins"
+	PhaseSchemas       = "schemas"
+	PhaseForms         = "forms"
+	PhaseMenus         = "menus"
+	PhaseThemes        = "themes"
+	PhaseThemeSettings = "theme-settings"
+	PhasePages         = "pages"
+	PhaseSwitches      = "switches"
+)
+
+func (o ApplyOptions) step(s ApplyStep) {
+	if o.Progress != nil {
+		o.Progress(s)
+	}
+}
+
+// phase runs one phase of an apply, reporting its start and, when it ends
+// well, its end.
+func (o ApplyOptions) phase(name string, run func() error) error {
+	o.step(ApplyStep{Phase: name})
+	if err := run(); err != nil {
+		return err
+	}
+	o.step(ApplyStep{Phase: name, Done: true})
+	return nil
 }
 
 // PolicyChange is one content type whose community policy an apply turned on.
@@ -123,34 +164,28 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 	res := &Result{Created: map[string]int{}}
 	res.Checked = len(pl.Plugins) + len(pl.Themes) + len(pl.Schemas) + len(pl.Pages) + len(pl.Menus) + len(pl.Forms)
 
-	if err := applyPackages(ctx, d, pl.Plugins, a, res); err != nil {
-		return res, err
+	phases := []struct {
+		name string
+		run  func() error
+	}{
+		{PhasePlugins, func() error { return applyPackages(ctx, d, PhasePlugins, pl.Plugins, a, o, res) }},
+		{PhaseSchemas, func() error { return applySchemas(ctx, d, pl, a, res) }},
+		// Forms before pages: a page that names a kit form shows it on first view.
+		{PhaseForms, func() error { return applyForms(ctx, d, pl, a, res) }},
+		// Menus before the theme: activating a theme seeds its default menus only
+		// at locations no menu holds, so the kit's menus must hold theirs first.
+		{PhaseMenus, func() error { return applyMenus(ctx, d, pl, res) }},
+		{PhaseThemes, func() error { return applyThemes(ctx, d, pl, a, o, res) }},
+		// Theme settings after the theme: it is installed (and active when ticked),
+		// so the values are validated against what the site runs.
+		{PhaseThemeSettings, func() error { return applyThemeSettings(ctx, d, pl, res) }},
+		{PhasePages, func() error { return applyPages(ctx, d, pl, o, res) }},
+		{PhaseSwitches, func() error { return applySwitches(ctx, d, pl, a, o, turnOn, res) }},
 	}
-	if err := applySchemas(ctx, d, pl, a, res); err != nil {
-		return res, err
-	}
-	// Forms before pages: a page that names a kit form shows it on first view.
-	if err := applyForms(ctx, d, pl, a, res); err != nil {
-		return res, err
-	}
-	// Menus before the theme: activating a theme seeds its default menus only
-	// at locations no menu holds, so the kit's menus must hold theirs first.
-	if err := applyMenus(ctx, d, pl, res); err != nil {
-		return res, err
-	}
-	if err := applyThemes(ctx, d, pl, a, res); err != nil {
-		return res, err
-	}
-	// Theme settings after the theme: it is installed (and active when ticked),
-	// so the values are validated against what the site runs.
-	if err := applyThemeSettings(ctx, d, pl, res); err != nil {
-		return res, err
-	}
-	if err := applyPages(ctx, d, pl, o, res); err != nil {
-		return res, err
-	}
-	if err := applySwitches(ctx, d, pl, a, o, turnOn, res); err != nil {
-		return res, err
+	for _, p := range phases {
+		if err := o.phase(p.name, p.run); err != nil {
+			return res, err
+		}
 	}
 
 	res.Messages = append(res.Messages, pl.Messages...)
@@ -169,7 +204,7 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 
 // applyPackages installs the plugins (and, for themes, see applyThemes) that
 // are not installed yet.
-func applyPackages(ctx context.Context, d Deps, steps []PackageStep, a Accepts, res *Result) error {
+func applyPackages(ctx context.Context, d Deps, phase string, steps []PackageStep, a Accepts, o ApplyOptions, res *Result) error {
 	for _, st := range steps {
 		if st.Action != ActionInstall {
 			continue
@@ -180,16 +215,18 @@ func applyPackages(ctx context.Context, d Deps, steps []PackageStep, a Accepts, 
 				grant = append(grant, p)
 			}
 		}
+		o.step(ApplyStep{Phase: phase, Name: st.Name})
 		if err := d.Packages.Install(ctx, st.Raw, grant); err != nil {
 			return fmt.Errorf("installing %s %s: %w", st.Kind, st.Name, err)
 		}
+		o.step(ApplyStep{Phase: phase, Name: st.Name, Done: true})
 		res.created(string(st.Kind) + "s")
 	}
 	return nil
 }
 
-func applyThemes(ctx context.Context, d Deps, pl *Plan, a Accepts, res *Result) error {
-	if err := applyPackages(ctx, d, pl.Themes, a, res); err != nil {
+func applyThemes(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions, res *Result) error {
+	if err := applyPackages(ctx, d, PhaseThemes, pl.Themes, a, o, res); err != nil {
 		return err
 	}
 	if !a.ActivateTheme {
