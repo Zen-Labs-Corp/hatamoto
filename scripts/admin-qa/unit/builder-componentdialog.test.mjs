@@ -124,3 +124,14 @@ test("a failing save keeps the dialog open with the message, then works on retry
   await form.fire("submit");
   assert.equal((await p).name, "Card");
 });
+
+test("the replace count follows the chosen picks", async () => {
+  const seen = [];
+  makeComponentDialog({ candidates: cands, similarFor: (picks) => (seen.push(picks.length), picks.length === 2 ? 3 : 0) }, async () => {});
+  const q = parts();
+  assert.ok(q.texts.includes("Replace the 3 similar elements on this page"), "the two default picks");
+  q.boxes[0].checked = false;
+  await q.boxes[0].fire("change");
+  assert.equal(seen.at(-1), 1);
+  assert.equal(q.replace.checked, false);
+});

@@ -14,11 +14,11 @@ const card = (input, id, title, text) =>
   );
 
 /**
- * makeComponentDialog({candidates, similar = 0, initial = ""}, onSubmit) -> Promise<result | null>
- * candidates come from propCandidates. onSubmit({name, picks: [{...candidate, key}], mode: "linked" | "copy", replace}) may
+ * makeComponentDialog({candidates, similar = 0, similarFor, initial = ""}, onSubmit) -> Promise<result | null>
+ * candidates come from propCandidates. similarFor(picks) -> how many similar elements the chosen picks leave (default: the fixed `similar`). onSubmit({name, picks: [{...candidate, key}], mode: "linked" | "copy", replace}) may
  * be async and may throw: the message shows in the dialog and it stays open; if it returns, the dialog closes with that result.
  */
-export function makeComponentDialog({ candidates, similar = 0, initial = "" }, onSubmit) {
+export function makeComponentDialog({ candidates, similar = 0, similarFor, initial = "" }, onSubmit) {
   return new Promise((resolve) => {
     let result = null;
     const name = h("input", { type: "text", class: "hm-field__control", id: "hm-bs-comp-name", maxlength: "255", autocomplete: "off", value: initial });
@@ -35,8 +35,11 @@ export function makeComponentDialog({ candidates, similar = 0, initial = "" }, o
     const linked = card(linkedIn, "hm-bs-comp-linked", "Linked", "Edit the master once and every use updates.");
     const copy = card(copyIn, "hm-bs-comp-copy", "Copy", "Insert as plain elements. Later edits do not carry over.");
     linkedIn.checked = true;
-    const replaceBox = similar > 0 ? h("input", { type: "checkbox", class: "hm-field__box", id: "hm-bs-comp-replace" }) : null;
+    const replaceBox = similar > 0 || similarFor ? h("input", { type: "checkbox", class: "hm-field__box", id: "hm-bs-comp-replace" }) : null;
     if (replaceBox) replaceBox.checked = false;
+    const replaceText = h("span");
+    const replaceRow = h("label", { class: "hm-field__check", for: "hm-bs-comp-replace" }, replaceBox, replaceText);
+    const chosen = () => rows.filter((r) => r.box.checked).map((r) => ({ ...r.c, key: r.key.value.trim() }));
     const cancel = clone("act", "Cancel", { type: "button" });
     const save = clone("actp", "Create component", { type: "submit" });
     const list = h("ul", { class: "hm-bs-proppick" }, ...rows.map((r) => r.li));
@@ -53,8 +56,7 @@ export function makeComponentDialog({ candidates, similar = 0, initial = "" }, o
         rows.length ? list : h("p", { class: "hm-muted", text: "Nothing in this element can change per use yet. It will be saved without props." }),
       ),
       h("fieldset", { class: "hm-radiocards hm-radiocards--2" }, h("legend", { class: "hm-field__label", text: "How it is saved" }), linked, copy),
-      replaceBox &&
-        h("label", { class: "hm-field__check", for: "hm-bs-comp-replace" }, replaceBox, h("span", { text: `Replace the ${similar} similar ${similar === 1 ? "element" : "elements"} on this page` })),
+      replaceBox && replaceRow,
       problem,
       h("div", { class: "hm-dialog__foot" }, cancel, save),
     );
@@ -62,9 +64,15 @@ export function makeComponentDialog({ candidates, similar = 0, initial = "" }, o
     const isCopy = () => copyIn.checked;
     const sync = () => {
       for (const r of rows) r.box.disabled = r.key.disabled = isCopy();
-      if (replaceBox) replaceBox.disabled = isCopy();
+      if (!replaceBox) return;
+      replaceBox.disabled = isCopy();
+      const n = similarFor ? similarFor(chosen()) : similar;
+      replaceText.textContent = `Replace the ${n} similar ${n === 1 ? "element" : "elements"} on this page`;
+      replaceRow.hidden = n === 0;
+      if (n === 0) replaceBox.checked = false;
     };
-    for (const input of [linkedIn, copyIn]) input.addEventListener("change", sync);
+    for (const input of [linkedIn, copyIn, ...rows.map((r) => r.box)]) input.addEventListener("change", sync);
+    sync();
     const busy = (b) => {
       for (const el of [name, cancel, save]) el.disabled = b;
       save.setAttribute("aria-busy", String(b));
@@ -96,7 +104,7 @@ export function makeComponentDialog({ candidates, similar = 0, initial = "" }, o
       for (const el of [name, ...rows.map((r) => r.key)]) el.removeAttribute("aria-invalid");
       const out = {
         name: name.value.trim(),
-        picks: isCopy() ? [] : rows.filter((r) => r.box.checked).map((r) => ({ ...r.c, key: r.key.value.trim() })),
+        picks: isCopy() ? [] : chosen(),
         mode: isCopy() ? "copy" : "linked",
         replace: !isCopy() && !!replaceBox?.checked,
       };

@@ -66,15 +66,33 @@ export function propCandidates(doc, nodeId, kinds) {
   return out;
 }
 
-const shape = (n) => `${n.t}(${(n.c ?? []).map(shape).join(",")})`;
+// Kinds whose content is not a bindable prop: siblings count as similar only when they are identical.
+const OPAQUE = new Set(["code", "html", "richtext", "form", "menu", "loop"]);
+const hasOpaque = (n) => OPAQUE.has(n.t) || (n.c ?? []).some(hasOpaque);
 
-/** ids of the siblings of nodeId with the same shape (same t, same child count and shape, recursively; p ignored). */
-export function similarNodes(doc, nodeId) {
+/** The node without ids and without the picked fields (a text pick also drops p.html): equal strings mean equal but for the picks. */
+function fingerprint(n, picks, path = []) {
+  const drop = new Set();
+  for (const pick of picks) {
+    if (pick.path.length !== path.length || !pick.path.every((v, i) => v === path[i])) continue;
+    drop.add(pick.field);
+    if (pick.field === "text") drop.add("html");
+  }
+  const p = Object.fromEntries(Object.entries(n.p ?? {}).filter(([k]) => !drop.has(k)));
+  return JSON.stringify([n.t, p, n.s ?? null, n.b ?? null, (n.c ?? []).map((c, i) => fingerprint(c, picks, [...path, i]))]);
+}
+
+/**
+ * ids of the siblings of nodeId that differ from it only in the picked fields (same t, p, s, b and children, recursively).
+ * With no picks that means identical. Elements holding code, html, rich text, forms, menus or loops are similar only when identical.
+ */
+export function similarNodes(doc, nodeId, picks = []) {
   const loc = locate(doc, nodeId);
   if (!loc || loc.node.t === "ref" || hasSlot(loc.node)) return [];
-  const want = shape(loc.node);
+  const use = hasOpaque(loc.node) ? [] : picks;
+  const want = fingerprint(loc.node, use);
   return siblings(doc, loc.parentId)
-    .filter((n) => n.id !== nodeId && n.t !== "ref" && !hasSlot(n) && shape(n) === want)
+    .filter((n) => n.id !== nodeId && n.t !== "ref" && !hasSlot(n) && fingerprint(n, use) === want)
     .map((n) => n.id);
 }
 

@@ -66,12 +66,29 @@ test("propCandidates: capped at MAX_PROPS", () => {
 });
 
 test("similarNodes: same shape siblings only, never itself, refs or slots", () => {
-  assert.deepEqual(C.similarNodes(doc(), "a"), ["b", "c"]);
-  assert.deepEqual(C.similarNodes(doc(), "d"), []);
+  const picks = [{ path: [0], field: "text" }, { path: [1], field: "href" }];
+  assert.deepEqual(C.similarNodes(doc(), "a", picks), ["b", "c"]);
+  assert.deepEqual(C.similarNodes(doc(), "a"), [], "values that are not picked must match");
+  assert.deepEqual(C.similarNodes(doc(), "d", picks), []);
   assert.deepEqual(C.similarNodes(doc(), "r"), []);
   const d = doc();
   d.nodes.push({ id: "s", t: "container", c: [{ id: "sl", t: "slot" }] });
   assert.deepEqual(C.similarNodes(d, "s"), []);
+});
+
+test("similarNodes: unpicked p, s and b differences, code and theme sections are not similar", () => {
+  const picks = [{ path: [0], field: "text" }];
+  const mk = (id, extra) => ({ id, t: "container", ...extra, c: [{ id: id + "h", t: "heading", p: { text: id } }, { id: id + "i", t: "image", p: { src: "/" + id + ".png" } }] });
+  const d = { v: 2, nodes: [mk("a"), mk("b"), mk("c", { s: { color: "red" } }), mk("e", { b: { x: "y" } })] };
+  assert.deepEqual(C.similarNodes(d, "a", picks), [], "different unpicked images");
+  const same = { v: 2, nodes: [mk("a"), { ...mk("b"), c: [{ id: "bh", t: "heading", p: { text: "B" } }, { id: "bi", t: "image", p: { src: "/a.png" } }] }, mk("c", { s: { color: "red" } })] };
+  assert.deepEqual(C.similarNodes(same, "a", picks), ["b"], "styles must match too");
+  const code = (id, v) => ({ id, t: "code", p: { code: v } });
+  const dc = { v: 2, nodes: [code("x", "1"), code("y", "2"), code("z", "1")] };
+  assert.deepEqual(C.similarNodes(dc, "x", [{ path: [], field: "code" }]), ["z"], "code only when identical");
+  const sec = (id, type) => ({ id, t: "component", p: { type } });
+  const ds = { v: 2, nodes: [sec("s1", "hero"), sec("s2", "faq"), sec("s3", "hero")] };
+  assert.deepEqual(C.similarNodes(ds, "s1"), ["s3"], "same section type only");
 });
 
 test("valuesAt: text, link, html-only text and toggle", () => {

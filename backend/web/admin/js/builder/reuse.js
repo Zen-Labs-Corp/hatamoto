@@ -199,10 +199,9 @@ export function mountReuse(root, { reuse, kinds, csrf, getDoc, getSelected, run,
     if (m !== "blk") return ask({ ...ASK[m], onSubmit: (name) => saveTemplate(name, m === "tpl-page") });
     const doc = getDoc();
     const nodeId = getSelected();
-    const similar = similarNodes(doc, nodeId);
     const candidates = propCandidates(doc, nodeId, kinds);
-    return makeComponentDialog({ candidates, similar: similar.length }, ({ name, picks, mode, replace }) =>
-      mode === "copy" ? saveTemplate(name, false) : makeBlock({ name, nodeId, picks, similar: replace ? similar : [] }),
+    return makeComponentDialog({ candidates, similarFor: (picks) => similarNodes(doc, nodeId, picks).length }, ({ name, picks, mode, replace }) =>
+      mode === "copy" ? saveTemplate(name, false) : makeBlock({ name, nodeId, picks, similar: replace ? similarNodes(doc, nodeId, picks) : [] }),
     );
   }
 
