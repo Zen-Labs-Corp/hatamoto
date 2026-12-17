@@ -41,7 +41,7 @@ hatamoto import wordpress --wxr old-site.xml
 hatamoto import wordpress --url https://old.example.com --user admin --resume <run-id>
 ```
 
-Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earlier run.
+Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earlier run. The SEO plugin settings file can only be added in the wizard: the command reads the global SEO settings from the old site's public pages.
 
 | Flag | Type | Default | Meaning |
 |---|---|---|---|
@@ -55,6 +55,9 @@ Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earli
 | `--allow-private-hosts` | switch | off | Allow a source on a private or loopback address. Off by default, because the importer uses the same guard against requests to internal addresses as the plugin `http.fetch` function. Use it only for a site you control. |
 | `--no-permalinks` | switch | off | Keep this site's URL patterns instead of copying the WordPress permalink structure. Old URLs then redirect. |
 | `--keep-edited` | switch | off | On a re-run, leave alone items you edited in Hatamoto since the last import, and list them as kept. |
+| `--no-seo-live` | switch | off | Do not read the old site's public pages for its SEO settings (verification tags, social handle, `robots.txt` lines, organization details). |
+| `--redirects-file` | file | none | A redirect export from the Redirection plugin, Rank Math or Yoast Premium (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose rules are imported. Ignored with `--scan-only`. |
+| `--no-probe-redirects` | switch | off | Do not ask the old site about internal links that no longer answer there. |
 | `--json` | switch | off | Print the final report (or the scan report with `--scan-only`) as JSON. |
 | `--media-concurrency` | number | `4` | Parallel media downloads. |
 | `--max-items` | number | `50000` | Refuse sources with more posts, pages and custom post items together than this. |

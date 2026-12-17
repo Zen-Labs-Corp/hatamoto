@@ -39,6 +39,7 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--allow-private-hosts` | Allow a **source** on a private or loopback address. Off by default: the importer uses the same SSRF guard as plugin `http.fetch`. It lifts the guard for every URL the source names (media, sitemaps), so use it only for a site you control. |
 | `--no-permalinks` | Keep the post and page URL patterns instead of copying WordPress's; old URLs then redirect. |
 | `--keep-edited` | On a re-run, leave alone items you edited in Hatamoto since the last import. Without it they are overwritten and listed. |
+| `--no-seo-live` | Do not read the old site's public pages for its global SEO settings (see [Global SEO settings](#global-seo-settings)). The settings file has no flag: it is wizard only. |
 | `--redirects-file FILE` | A Redirection, Rank Math or Yoast Premium export (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
 | `--no-probe-redirects` | Do not ask the old site about broken internal links (see below). |
 | `--json` | Print the report as JSON. |
