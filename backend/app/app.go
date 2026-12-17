@@ -54,7 +54,7 @@ const (
 	cmdHealthcheck
 	cmdSupervise
 	cmdUpdate   // apply, rollback (update.go)
-	cmdOps      // entity, redirect, analytics, export, import, backup (ops.go)
+	cmdOps      // entity, redirect, analytics, export, import, backup, schema (ops.go)
 	cmdPackages // keys, theme, plugin, package (packages.go)
 	cmdBuilder  // builder convert (builder_convert.go)
 	cmdLocales  // locales convert (locales_convert.go)

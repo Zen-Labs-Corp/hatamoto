@@ -281,7 +281,7 @@ func TestSchemaFormRefusesABadEditorValue(t *testing.T) {
 		{"tiptap", "Choose Form or Post editor"},
 		{"post", "string property named content"}, // the service schema has no content
 	} {
-		rec := c.post(path, url.Values{"name": {"Service"}, "editor": {tc.editor}})
+		rec := c.post(path, schemaPost(c, func(f url.Values) { f.Set("editor", tc.editor) }))
 		body := rec.Body.String()
 		if rec.Code != 422 || !strings.Contains(body, `id="editor-error"`) || !strings.Contains(body, tc.want) {
 			t.Errorf("editor %q: %d, want 422 with %q on the editor field", tc.editor, rec.Code, tc.want)

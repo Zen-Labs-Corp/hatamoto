@@ -47,6 +47,7 @@ func TestParseArgs(t *testing.T) {
 		{[]string{"entity", "list"}, cmdOps, false},
 		{[]string{"redirect", "create", "--from", "/a", "--to", "/b"}, cmdOps, false},
 		{[]string{"analytics", "crawlers"}, cmdOps, false},
+		{[]string{"schema", "impact", "event"}, cmdOps, false},
 		{[]string{"export", "site.tar.gz"}, cmdOps, false},
 		{[]string{"import", "site.tar.gz"}, cmdOps, false},
 		{[]string{"export"}, cmdHelp, true},

@@ -200,9 +200,10 @@ package sdk
 // declares ^0.34; a manifest that declares the field and admits 0.33 is refused.
 //
 // 0.35.0 is additive over 0.34: the manifest fields emits and subscribes, the
-// host function events.emit, the permission events.personal and the
-// on_event_<plugin>_<event> export. A plugin that relies on them declares
-// ^0.35; a manifest that uses them and admits 0.34 is refused.
+// host function events.emit, the permission events.personal, the
+// on_event_<plugin>_<event> export and the manifest field uses_types. A plugin
+// that relies on them declares ^0.35; a manifest that uses them and admits
+// 0.34 is refused.
 const Version = "0.35.0"
 
 // CompatibleWith lists earlier versions whose plugins this SDK still serves.
