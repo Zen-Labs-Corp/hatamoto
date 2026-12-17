@@ -304,6 +304,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			d.Design = s.design(ctx, int(st.SiteLogo), int(st.SiteIcon), func(w string) { d.Warnings = append(d.Warnings, w) })
 		}
 		s.loadForms(ctx, d, idx.Namespaces)
+		if hasNamespacePrefix(idx.Namespaces, "redirection/") {
+			s.loadRedirection(ctx, d)
+		}
 	} else {
 		d.Warnings = append(d.Warnings, "no application password: drafts, private posts, menus and settings are not read")
 	}
@@ -1010,6 +1013,61 @@ func firstNonEmpty(v ...string) string {
 		}
 	}
 	return ""
+}
+
+// hasNamespacePrefix tells whether the REST index lists a namespace that
+// starts with prefix.
+func hasNamespacePrefix(namespaces []string, prefix string) bool {
+	for _, ns := range namespaces {
+		if strings.HasPrefix(ns, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// redirectionPage is one page of the Redirection plugin's REST listing.
+type redirectionPage struct {
+	Items []any              `json:"items"`
+	Total jsonNumberOrString `json:"total"`
+}
+
+// loadRedirection reads the Redirection plugin's rules and groups over REST
+// (they need the application password of an administrator), so the import
+// keeps them without an export file. Pages start at 0 and hold at most 200.
+// A failure is a warning: the owner can still add the plugin's export file.
+func (s *RESTSource) loadRedirection(ctx context.Context, d *Dump) {
+	const perPage = 200
+	read := func(route string, limit int) ([]any, error) {
+		var all []any
+		for page := 0; ; page++ {
+			var p redirectionPage
+			q := url.Values{"per_page": {strconv.Itoa(perPage)}, "page": {strconv.Itoa(page)}}
+			if _, err := s.c.JSON(ctx, route, q, &p); err != nil {
+				return nil, err
+			}
+			all = append(all, p.Items...)
+			total, _ := strconv.Atoi(string(p.Total))
+			if len(p.Items) < perPage || len(all) >= total || len(all) >= limit {
+				return all, nil
+			}
+		}
+	}
+	warn := func(err error) {
+		d.Warnings = append(d.Warnings, "could not read the Redirection plugin's rules with the application password ("+err.Error()+"): add its export file on the Options step")
+	}
+	items, err := read("/redirection/v1/redirect", 2*MaxRedirectRules)
+	if err != nil {
+		warn(err)
+		return
+	}
+	groups, err := read("/redirection/v1/group", 1000)
+	if err != nil {
+		warn(err)
+		return
+	}
+	d.SiteRedirects = RedirectsFromRedirectionREST(items, groups)
+	s.opts.Progress(fmt.Sprintf("read %d Redirection rules", len(items)))
 }
 
 func appendUnique(list []string, v string) []string {

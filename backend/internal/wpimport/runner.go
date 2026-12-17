@@ -253,6 +253,11 @@ func NewRunner(d *Deps, st *Store, dump *Dump, opts Options) (*Runner, error) {
 	if opts.WorkDir == "" {
 		opts.WorkDir = os.TempDir()
 	}
+	if opts.RedirectsFile == nil && dump.SiteRedirects != nil {
+		// Rules read from the Redirection plugin over REST; a file given to
+		// the run replaces them.
+		opts.RedirectsFile = dump.SiteRedirects
+	}
 	r := &Runner{d: d, st: st, opts: opts, dump: dump, media: newMediaRegistry(), hashes: map[string]*media.Media{}, res: &Result{},
 		hosts: map[string]bool{}, authorIDs: map[string]uuid.UUID{}, termIDs: map[string]uuid.UUID{},
 		schemaOf: map[string]string{}, infos: map[string]*entInfo{}, byID: map[uuid.UUID]*entity.Entity{},

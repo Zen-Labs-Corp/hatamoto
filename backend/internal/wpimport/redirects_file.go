@@ -48,6 +48,9 @@ const (
 	OriginRedirection = "Redirection file"
 	OriginRankMath    = "Rank Math file"
 	OriginYoast       = "Yoast Premium file"
+	// OriginRedirectionSite marks rules read from the Redirection plugin over
+	// the REST API of the old site, with no file.
+	OriginRedirectionSite = "Redirection plugin on the old site"
 )
 
 // RedirectRule is one redirect the file asks for. Source is kept as written
@@ -75,6 +78,17 @@ type RedirectsFile struct {
 	UnknownShape int
 	// OverLimit counts usable rules dropped after the first MaxRedirectRules.
 	OverLimit int
+}
+
+// RedirectsFromRedirectionREST builds the rules from the items and groups the
+// Redirection plugin's REST API returned, with the same checks as a file.
+func RedirectsFromRedirectionREST(items, groups []any) *RedirectsFile {
+	out := &RedirectsFile{Origin: OriginRedirectionSite}
+	seen := map[string]bool{}
+	for _, raw := range redirectionRaws(items, groups) {
+		out.add(raw, seen)
+	}
+	return out
 }
 
 // isFalse is true for a JSON false (or "0" / "false"); absent is not false.
@@ -264,8 +278,15 @@ func redirectsFromJSON(data []byte) ([]rawRedirect, string, error) {
 		}
 		return nil, "", errRedirectsFormat
 	}
-	disabledGroups := map[int]bool{}
 	groups, _ := root["groups"].([]any)
+	return redirectionRaws(list, groups), OriginRedirection, nil
+}
+
+// redirectionRaws reads Redirection rules: the "redirects" and "groups" of its
+// JSON export, or the items of its REST API (redirection/v1), which carry
+// "enabled" where the export has "status".
+func redirectionRaws(list, groups []any) []rawRedirect {
+	disabledGroups := map[int]bool{}
 	for _, g := range groups {
 		m, _ := g.(map[string]any)
 		id, ok := intOf(m["id"])
@@ -309,7 +330,7 @@ func redirectsFromJSON(data []byte) ([]rawRedirect, string, error) {
 		}
 		out = append(out, raw)
 	}
-	return out, OriginRedirection, nil
+	return out
 }
 
 func redirectsFromCSV(data []byte) ([]rawRedirect, string, error) {

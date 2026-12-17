@@ -1,9 +1,10 @@
 # Release notes
 
-## Next release: a Redirection rule that is switched off stays off
+## Next release: Redirection plugin rules come across without an export file
 
-- **What.** Redirection 5.x marks a switched-off rule or group with `"enabled": false` in its JSON export; the importer only read the older `"status": "disabled"`, so such a rule came back as a live redirect after the move. Both forms are read now.
-- **Compatibility.** Exports that use `status` read as before.
+- **What.** A WordPress import over the REST API with an administrator's application password now reads the Redirection plugin's rules and groups (`redirection/v1`) and imports them as redirects, as it does with an uploaded export. The scan shows a **Redirects** row (`Redirection: 2 rules read with the app password; they are imported as redirects`) instead of listing `redirection/v1` under other plugins, and the report counts them as "Redirection plugin on the old site". Without the password, or when the read fails, the scan asks for the plugin's export file. Before, the rules were lost unless the owner found and uploaded the export, which the import guide did not mention.
+- **Fixed.** A rule switched off in Redirection 5.x came back as a live redirect: its exports and its REST API mark it `"enabled": false`, and the importer only read the older `"status": "disabled"`. Both are read now, for rules and for groups.
+- **Compatibility.** A redirects file given to the run (wizard or `--redirects-file`) replaces the rules read from the site, so nothing changes for an import that uploads one. A scan with credentials makes two more requests (more for over 200 rules) when the site runs Redirection.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: the WordPress scan says why it cannot read a site

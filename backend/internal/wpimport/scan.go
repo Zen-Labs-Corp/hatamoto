@@ -72,6 +72,10 @@ type Report struct {
 	// export: the run imports the form and replaces the shortcode.
 	FormsImported      int      `json:"forms_imported,omitzero"`
 	UnsupportedPlugins []string `json:"unsupported_plugins,omitempty"`
+	// Redirection says what happens to the Redirection plugin's rules: read
+	// over REST and imported, or the export file is needed. "" when the site
+	// does not run the plugin.
+	Redirection string `json:"redirection,omitempty"`
 
 	LowFidelity []ItemNote `json:"low_fidelity,omitempty"`
 	MembersOnly []ItemNote `json:"members_only,omitempty"`
@@ -87,10 +91,27 @@ type Report struct {
 var mappedNamespaces = map[string]string{
 	"yoast/": "Yoast SEO", "rankmath/": "Rank Math", "seopress/": "SEOPress", "aioseo/": "All in One SEO", "tsf/": "The SEO Framework",
 	"contact-form-7/": "Contact Form 7", "gravityforms/": "Gravity Forms", "gf/": "Gravity Forms", "wpforms/": "WPForms", "ninja-forms": "Ninja Forms",
-	"elementor/": "Elementor", "pll/": "Polylang", "wpml/": "WPML",
+	"elementor/": "Elementor", "pll/": "Polylang", "wpml/": "WPML", "redirection/": "Redirection",
 }
 
 var formPlugins = map[string]bool{"Contact Form 7": true, "Gravity Forms": true, "WPForms": true, "Ninja Forms": true}
+
+// redirectionNote is the scan line for a site that runs the Redirection plugin.
+func redirectionNote(f *RedirectsFile) string {
+	if f == nil {
+		return "its rules need the application password, or add its export file (Tools > Redirection > Export in WordPress) on the next step"
+	}
+	n := len(f.Rules)
+	verb := "they are"
+	if n == 1 {
+		verb = "it is"
+	}
+	msg := fmt.Sprintf("%s read with the app password; %s imported as redirects", plural(n, "rule", "rules"), verb)
+	if k := len(f.Skipped); k > 0 {
+		msg += fmt.Sprintf(" (%d cannot be, the report lists them)", k)
+	}
+	return msg
+}
 
 // Scan reads the Dump and reports what the import will do, before anything is written.
 func Scan(d *Dump, source string) *Report {
@@ -134,6 +155,8 @@ func Scan(d *Dump, source string) *Report {
 			detected[name] = true
 		case mapped && name == "Elementor":
 			r.PageBuilders = appendUnique(r.PageBuilders, name)
+		case mapped && name == "Redirection":
+			r.Redirection = redirectionNote(d.SiteRedirects)
 		case mapped:
 		case coreNamespaces[ns]:
 		default:
@@ -344,6 +367,9 @@ func (r *Report) Summary() string {
 		fmt.Fprintf(&b, "Forms imported: %d form shortcodes are replaced by the imported forms\n", r.FormsImported)
 	}
 	list("Multilingual", r.Multilingual)
+	if r.Redirection != "" {
+		fmt.Fprintf(&b, "Redirection: %s\n", r.Redirection)
+	}
 	list("Unsupported plugins", r.UnsupportedPlugins)
 	counts := func(label string, m map[string]int) {
 		var parts []string

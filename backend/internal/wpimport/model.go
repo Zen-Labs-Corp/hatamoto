@@ -57,6 +57,10 @@ type Dump struct {
 	// FormNeedsExport lists the plugins whose forms need an export file
 	// because the REST API refused the credentials.
 	FormNeedsExport []string `json:"form_needs_export,omitempty"`
+	// SiteRedirects holds the Redirection plugin's rules read over REST with
+	// the application password; nil when none were read. A redirects file
+	// given to the run replaces them.
+	SiteRedirects *RedirectsFile `json:"site_redirects,omitempty"`
 	// Warnings are non-fatal problems met while reading.
 	Warnings []string
 }

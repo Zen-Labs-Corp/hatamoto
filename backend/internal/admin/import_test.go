@@ -1032,3 +1032,19 @@ func TestImportOptionsNameTheProbeHost(t *testing.T) {
 		}
 	}
 }
+
+func TestImportScanShowsRedirectionRow(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.Redirection = "2 rules read with the app password; they are imported as redirects"
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, "<dt>Redirects</dt><dd>Redirection: 2 rules read with the app password") {
+		t.Error("scan page lacks the Redirection row")
+	}
+	rep.Redirection = ""
+	body = g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "<dt>Redirects</dt>") {
+		t.Error("Redirects row shown for a site without the Redirection plugin")
+	}
+}
