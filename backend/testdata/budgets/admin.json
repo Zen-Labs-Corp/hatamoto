@@ -17,10 +17,10 @@
       "cap": 113703
     },
     "editor_js_total_gzip": {
-      "value": 324226,
+      "value": 327374,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 325250
+      "cap": 328398
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -127,6 +127,10 @@
     {
       "reason": "builder canvas typing: theme section text typed in place, typing into a selected element, section form synced in place (editor_js_first_gzip 112310 -> 113563, cap 112450 -> 113703, 140 B headroom kept; editor_js_total_gzip 320675 -> 324226, cap 320683 -> 325250, 1 KiB headroom; canvas_host_gzip 9169 -> 9233; admin_css_gzip 75095 -> 75661, measured)",
       "date": "2026-12-17"
+    },
+    {
+      "reason": "editor images and asks: one modal popover for link, embed, footnote and alt text, alt text asked right after an image goes in, picker upload inserts at once (editor_js_total_gzip 324226 -> 327374, cap 325250 -> 328398, 1 KiB headroom kept, measured)",
+      "date": "2026-12-18"
     }
   ]
 }

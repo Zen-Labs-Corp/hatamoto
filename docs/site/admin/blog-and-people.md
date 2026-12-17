@@ -24,7 +24,7 @@ In this guide you write a blog post, check how it will look in search results, p
    - Select some text for a small menu with bold, italic, link and code.
    - Typing shortcuts work too: `## ` at the start of a line makes a heading and `* ` starts a list.
 
-3. Add an image by pasting it or dropping it into the body. It uploads to the media library, with a progress bar. Fill in the description (alt text) under the picture, for people who cannot see it, and a caption if you want one.
+3. Add an image by pasting it, dropping it into the body, or with **Image** in the toolbar or the `/` menu, which opens the media library (upload a new file at the top of it, and it goes straight into the post). A pasted or dropped file uploads to the media library, with a progress bar. As soon as the picture is in, a small box next to it asks for its description (alt text), for people who cannot see it: type it and press Enter, or press **Skip** (or Esc) to leave it for later. You can change the description under the picture at any time, and add a caption there too.
 
 4. Fill in the sidebar:
 

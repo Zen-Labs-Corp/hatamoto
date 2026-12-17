@@ -715,7 +715,11 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		if len(problems) > 0 {
 			w.Header().Set("HX-Trigger", `{"hm:toast":{"kind":"error","message":`+jsonString(strings.Join(problems, " "))+`}}`)
 		}
-		a.renderPicker(w, r, "", "", 1)
+		fresh := make([]string, 0, len(uploaded))
+		for _, u := range uploaded {
+			fresh = append(fresh, u.ID)
+		}
+		a.renderPicker(w, r, "", "", 1, fresh...)
 		return
 	}
 	dest := a.adminPath + "/media"
@@ -1290,7 +1294,9 @@ func (a *Admin) handleMediaPicker(w http.ResponseWriter, r *http.Request) {
 
 // renderPicker is the contents of the media picker dialog: images (or PDFs for
 // type=document) matching q in folder ("" for every folder), one page at a time. Image fields open it (schemaform's data-hm-media-picker).
-func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder string, page int) {
+// fresh are the IDs of the files this request just uploaded: their tiles carry
+// data-hm-picker-new, so the dialog can choose a single new file at once.
+func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder string, page int, fresh ...string) {
 	ms := a.deps.Content.Media
 	typ := pickerType(r)
 	res, err := ms.List(r.Context(), typeFilter(typ, q, folder), pickerPerPage, (page-1)*pickerPerPage)
@@ -1308,6 +1314,7 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 			name = m.Filename
 		}
 		t := mediaTileView{ID: m.ID.String(), URL: mediaURL(m), Thumb: a.mediaThumb(m), Filename: name, Meta: mediaMeta(m), Size: m.FileSize, Mime: m.MimeType}
+		t.New = slices.Contains(fresh, t.ID)
 		if m.AltText != nil {
 			t.Alt = *m.AltText
 		}

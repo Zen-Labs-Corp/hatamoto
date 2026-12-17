@@ -100,7 +100,7 @@ await check("with Vimeo off the editor refuses a Vimeo link and embeds a Charts 
     await p.keyboard.type("/emb");
     await p.waitForSelector('.hm-slash [role="option"]', { state: "visible", timeout: 5000 });
     await p.keyboard.press("Enter");
-    const field = p.getByLabel("Embed address");
+    const field = p.getByRole("textbox", { name: "Embed address" });
     await field.waitFor({ state: "visible", timeout: 5000 });
     return field;
   };

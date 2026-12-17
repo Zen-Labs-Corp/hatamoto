@@ -260,7 +260,7 @@ document.addEventListener("click", (evt) => {
   const pick = evt.target.closest?.("[data-hm-pick]");
   if (pick && pickerTarget) {
     pickerTarget.value = pick.dataset.hmPick;
-    for (const k of ["hmPickSize", "hmPickMime", "hmPickName"]) {
+    for (const k of ["hmPickSize", "hmPickMime", "hmPickName", "hmPickAlt"]) {
       if (pick.dataset[k] != null) pickerTarget.dataset[k] = pick.dataset[k];
       else delete pickerTarget.dataset[k];
     }
@@ -276,7 +276,19 @@ document.addEventListener("click", (evt) => {
 });
 
 document.addEventListener("htmx:afterSettle", (evt) => {
-  if (evt.target.closest?.("#hm-media-picker-body") || evt.target.id === "hm-picker") focusPickerSearch();
+  if (!(evt.target.closest?.("#hm-media-picker-body") || evt.target.id === "hm-picker")) return;
+  // An upload from the picker: one new file is chosen at once (it goes into the field or the
+  // text, like a click on its tile); several stay in the grid, the first one focused.
+  const fresh = evt.target.querySelectorAll?.("[data-hm-picker-new]") ?? [];
+  if (fresh.length === 1 && pickerTarget) {
+    fresh[0].click();
+    return;
+  }
+  if (fresh.length > 1) {
+    fresh[0].focus();
+    return;
+  }
+  focusPickerSearch();
 });
 
 // The parent picker's search box is only useful with htmx; without JS the

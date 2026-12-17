@@ -916,13 +916,13 @@ export class BlogEditor {
       askLink: () => this.ed?.element.querySelector('[aria-label="Link"]')?.click(),
       pickImage: () => this.ed?.element.querySelector('[aria-label="Insert image from the library"]')?.click(),
       uploadImage: () => files.click(),
-      askEmbed: () => ask.open("", () => this.ed.focus()),
+      askEmbed: () => ask.open("", () => this.ed.focus(), caretRect),
       refuseCut: () => {
         const m = "This entry already has a cut";
         this.notify(m);
         alertToast(m);
       },
-      askFootnote: () => askNote.open("", () => this.ed.focus()),
+      askFootnote: () => askNote.open("", () => this.ed.focus(), caretRect),
       pickAudio: () => bridges.audio?.(),
       pickFile: () => bridges.file?.(),
       // The slash command still runs its own chain after this returns, so insert on the next microtask.
@@ -942,6 +942,13 @@ export class BlogEditor {
           bridges.image?.();
         }),
     };
+    // The embed and footnote popovers sit under the caret.
+    const caretRect = () => {
+      const view = this.ed?.editor.view;
+      if (!view) return null;
+      const c = view.coordsAtPos(view.state.selection.from);
+      return { left: c.left, top: c.top, bottom: c.bottom };
+    };
     // The library picker, one hidden bridge per kind of file; the gallery's own "Add an image" button reuses the image one.
     const bridges = {};
     let galleryTarget = null;
@@ -953,10 +960,12 @@ export class BlogEditor {
       files.value = "";
     });
     const askNote = kit.askRow("Footnote text", {
+      applyLabel: "Add footnote",
       validate: (v) => (v.trim() ? { ok: true, value: v.trim() } : { ok: false, error: "Write the note." }),
       onApply: (note) => footnotes.insertFootnote(this.ed.editor, note),
     });
     const ask = kit.askRow("Embed address", {
+      applyLabel: "Embed",
       validate: embed.validateEmbedURL,
       onApply: (src) => this.ed.editor.chain().focus().insertContent([{ type: "embed", attrs: { src, title: embed.parseEmbedURL(src).title } }, { type: "paragraph" }]).run(),
     });
@@ -982,6 +991,7 @@ export class BlogEditor {
               alertToast(m);
             },
             onBusy: (n) => this.notify(n > 0 ? `Uploading ${n} image${n === 1 ? "" : "s"}…` : "Upload finished."),
+            onInserted: (pos) => this.ed?.askAlt(pos),
           }),
         ],
         toolbar: (specs) => {
@@ -1003,7 +1013,7 @@ export class BlogEditor {
       this.body.hidden = false;
       return;
     }
-    this.ed.element.append(files, ask.form, askNote.form);
+    this.ed.element.append(files);
     const insertAfter = (nodes) => this.ed.editor.chain().focus().insertContent([...nodes, { type: "paragraph" }]).run();
     bridges.image = kit.mediaBridge(this.ed.element, (src) => galleryTarget?.(src));
     bridges.audio = kit.mediaBridge(this.ed.element, (src, m) => insertAfter([{ type: "audioBlock", attrs: { src, name: m.name } }]), { type: "audio" });
