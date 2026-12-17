@@ -29,8 +29,9 @@ async function call(url, init = {}) {
 /** The usage line: "Used on 1 page", "Used on 3 pages", "Used on 200+ pages", "Not used on any page yet". */
 export const usageSummary = (n, capped) => (n === 0 ? "Not used on any page yet" : `Used on ${n}${capped ? "+" : ""} ${n === 1 && !capped ? "page" : "pages"}`);
 
-/** The component's reply ({id, name, nodes, props with defaults}), read once per block id. */
-function loadBlock(base, id) {
+/** The component's reply ({id, name, nodes, props with defaults}), read once per block id unless fresh: "Edit component" changes it elsewhere. */
+function loadBlock(base, id, fresh = false) {
+  if (fresh) blockCache.delete(id);
   if (!blockCache.has(id)) {
     const p = call(`${base}/${enc(id)}`);
     blockCache.set(id, p);
@@ -56,7 +57,7 @@ export function refPanel(node, { reuse, getDoc, commit, select, announce, csrf }
   const msg = h("p", { class: "hm-muted", role: "status" });
   const edit = h("a", { target: "_blank", rel: "noopener", "aria-label": "Edit component (opens in a new tab)", text: "Edit component" });
   const detach = actButton("Detach", { onclick: () => doDetach() });
-  const reset = actButton("Reset", { onclick: () => doReset() });
+  const reset = actButton("Reset", { onclick: () => doReset(), "aria-label": "Reset to the component's values" });
   const use = actButton("Where is it used?", { onclick: () => loadUsage() });
   const list = h("ul", { class: "hm-bs-usage" });
   const props = h("section", { class: "hm-bs-compprops", "aria-label": "Props" });
@@ -80,8 +81,8 @@ export function refPanel(node, { reuse, getDoc, commit, select, announce, csrf }
     const value = current().p?.[PROPS]?.[def.key] ?? def.default ?? (def.type === "toggle" ? true : "");
     const set = (v, coalesce) => commit(setValueOps(current(), def.key, v, def.default), { label: `Change ${label}`, coalesce }) && paint();
     if (def.type === "toggle") {
-      const sw = switchRow(id, "Shown", { checked: !!value, onchange: (e) => set(e.target.checked, false) });
-      return h("div", { class: "hm-field hm-bs-field", "data-prop": def.key }, h("span", { class: "hm-field__label", text: label }), sw.label);
+      const sw = switchRow(id, `${label}: shown`, { checked: !!value, onchange: (e) => set(e.target.checked, false) });
+      return h("div", { class: "hm-field hm-bs-field", "data-prop": def.key }, sw.label);
     }
     const input = h("input", { id, class: "hm-field__control", type: def.type === "text" ? "text" : "url", value, oninput: (e) => set(e.target.value, true) });
     return h("div", { class: "hm-field hm-bs-field", "data-prop": def.key }, h("label", { class: "hm-field__label", for: id, text: label }), def.type === "image" && h("p", { class: "hm-muted", text: "Image address" }), input);
@@ -96,7 +97,7 @@ export function refPanel(node, { reuse, getDoc, commit, select, announce, csrf }
 
   function loadProps() {
     props.replaceChildren(h("h3", { class: "hm-bs-pal__t", text: "Props" }), note("Loading props…"));
-    return loadBlock(base, st.id)
+    return loadBlock(base, st.id, true)
       .then((b) => {
         defs = b.props ?? [];
         paintProps();

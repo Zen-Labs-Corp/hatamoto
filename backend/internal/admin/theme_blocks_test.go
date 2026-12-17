@@ -29,6 +29,7 @@ func TestBlocksPageListsBlocksWithUsage(t *testing.T) {
 			`<nav class="hm-subnav" aria-label="Theme">`, `<a class="hm-subnav__link" href="/admin/theme/blocks" aria-current="page">`,
 			// New component is a POST to the draft route, never a link.
 			`<form method="post" action="/admin/entities/drafts">`, `name="type" value="block"`, "New component")
+		has(t, body, "show a missing component until you remove it")
 		if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 			t.Errorf("%s a11y: %v", tok, issues)
 		}

@@ -61,7 +61,7 @@
 <div data-hm-bs-tree></div></nav>
 {{if .Data.Shell.UsageLoaded}}<details class="hm-bs__usage" data-hm-bs-usage><summary>{{.Data.Shell.UsageLabel}}</summary>
 {{if .Data.Shell.Usage}}<ul>{{range .Data.Shell.Usage}}<li><a href="{{.Href}}">{{.Name}}</a> <span class="hm-muted">{{.Type}}, {{.Status}}</span></li>{{end}}</ul>
-<p class="hm-muted">Deleting this component leaves a "Missing block" note where it is used.</p>{{else}}{{template "hm/empty" (dict "Title" "No page uses this component yet" "Compact" true)}}{{end}}</details>{{end}}</div>
+<p class="hm-muted">Deleting this component leaves a "Missing component" note where it is used.</p>{{else}}{{template "hm/empty" (dict "Title" "No page uses this component yet" "Compact" true)}}{{end}}</details>{{end}}</div>
 <div class="hm-bs__lpanel" role="tabpanel" id="hm-bs-lp-add" aria-labelledby="hm-bs-ltab-add" hidden data-hm-bs-lpanel="add"><section class="hm-bs__pal" aria-label="Insert" data-hm-bs-palette></section><div data-hm-bs-reuse></div></div>
 <div class="hm-bs__lpanel" role="tabpanel" id="hm-bs-lp-pages" aria-labelledby="hm-bs-ltab-pages" hidden data-hm-bs-lpanel="pages"><div data-hm-bs-pages></div></div>
 {{if .Data.Shell.Components}}<div class="hm-bs__lpanel" role="tabpanel" id="hm-bs-lp-comps" aria-labelledby="hm-bs-ltab-comps" hidden data-hm-bs-lpanel="comps"><div data-hm-bs-comps></div></div>{{end}}

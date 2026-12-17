@@ -144,3 +144,12 @@ test("the replace count follows the chosen picks", async () => {
   assert.equal(seen.at(-1), 1);
   assert.equal(q.replace.checked, false);
 });
+
+test("a server failure does not mark the name invalid", async () => {
+  makeComponentDialog({ candidates: [] }, async () => { throw new Error("Network down."); });
+  const { form, problem, name } = parts();
+  name.value = "Card";
+  await form.fire("submit");
+  assert.equal(problem.textContent, "Network down.");
+  assert.equal(name.attrs["aria-invalid"], undefined);
+});

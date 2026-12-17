@@ -83,6 +83,7 @@ export function makeComponentDialog({ candidates, similar = 0, similarFor, initi
       name.removeAttribute("aria-invalid");
       problem.textContent = msg;
       problem.hidden = false;
+      if (!field) return;
       field.setAttribute("aria-invalid", "true");
       field.focus();
     };
@@ -116,7 +117,7 @@ export function makeComponentDialog({ candidates, similar = 0, similarFor, initi
         dlg.close();
       } catch (err) {
         busy(false);
-        fail(err.message, name);
+        fail(err.message); // a server failure is not known to be about the name
       }
     });
     cancel.addEventListener("click", () => dlg.close());

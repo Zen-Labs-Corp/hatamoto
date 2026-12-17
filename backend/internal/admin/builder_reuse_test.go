@@ -121,7 +121,7 @@ func TestBlockShellListsUsage(t *testing.T) {
 	r := newReuseRig(t)
 	r.page.Attributes = jsontext.Value(`{"page_doc":` + refDoc(r.block.ID.String()) + `}`)
 	body := r.get(t, "owner-token", r.url(r.block, "/edit"), "")
-	has(t, body, "Used on 1 page", `<a href="/admin/entities/`+r.page.ID.String()+`/edit">Builder only</a>`, "Missing block")
+	has(t, body, "Used on 1 page", `<a href="/admin/entities/`+r.page.ID.String()+`/edit">Builder only</a>`, "Missing component")
 }
 
 func TestBlockAndPartSaveRules(t *testing.T) {

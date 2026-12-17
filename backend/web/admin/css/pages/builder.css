@@ -265,6 +265,9 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs-proppick { list-style: none; margin: 0; padding: 0; }
 .hm-bs-proppick__row { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: var(--space-2); padding-block: var(--space-2); }
 .hm-bs-proppick__row + .hm-bs-proppick__row { border-block-start: 1px solid var(--border); }
+@media (max-width: 640px) {
+  .hm-bs-proppick__row { grid-template-columns: auto 1fr; row-gap: var(--space-1); }
+}
 .hm-bs-proppick__sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-bs-ref ul { margin: 0; padding-inline-start: var(--space-4); }
 .hm-bs-compcard { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }

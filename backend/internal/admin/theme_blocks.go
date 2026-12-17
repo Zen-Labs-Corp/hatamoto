@@ -85,7 +85,7 @@ func (a *Admin) handleBlocksPage(w http.ResponseWriter, r *http.Request) {
 		}, Actions: []ui.Action{
 			{Label: "Edit", Href: edit},
 			{Label: "Delete", Href: del + "?back=" + url.QueryEscape(a.adminPath+blocksPath), Post: del, Fields: map[string]string{"back": a.adminPath + blocksPath}, Danger: true, ConfirmLabel: "Delete component",
-				Confirm: "The component " + e.Name + " and its version history are deleted. Pages that place it show a missing block until you remove it."},
+				Confirm: "The component " + e.Name + " and its version history are deleted. Pages that place it show a missing component until you remove it."},
 		}})
 	}
 	d.Primary = &ui.Action{Label: "New component", Icon: "plus", Post: a.adminPath + "/entities/drafts", Fields: map[string]string{"type": entity.BlockSchemaSlug}}
