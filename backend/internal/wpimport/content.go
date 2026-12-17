@@ -80,7 +80,20 @@ var builderMarkers = []struct {
 	{"Avada", []string{"fusion-builder", "fusion_builder", "[fusion_"}},
 	{"Beaver Builder", []string{"fl-builder", "fl-row"}},
 	{"Bricks", []string{"brxe-"}},
+	// Layout blocks only: their columns, grids and button styles live in CSS the
+	// import does not carry, while a lone heading or text block of the same plugin
+	// comes across whole.
+	{"SiteOrigin Page Builder", []string{"panel-grid-cell", "so-panel"}},
+	{"Kadence Blocks", []string{"wp:kadence/rowlayout", "kb-row-layout-wrap", "wp-block-kadence-column"}},
+	{"Spectra", []string{"wp-block-uagb-container", "wp-block-uagb-columns"}},
+	{"GenerateBlocks", []string{"wp:generateblocks/element", "wp:generateblocks/container", "wp:generateblocks/grid"}},
 }
+
+// gbClassRe finds a GenerateBlocks layout class as a token of a class
+// attribute: Spectra's "uagb-container" holds "gb-container" as a substring.
+var gbClassRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`class=["'](?:[^"']*\s)?gb-(?:container|grid-wrapper|element-[A-Za-z0-9_-]+)(?:\s|["'])`)
+})
 
 // formMarkers maps a form plugin to markup left in rendered content or to a shortcode name.
 var formMarkers = []struct {
@@ -101,7 +114,7 @@ var formMarkers = []struct {
 func DetectBuilders(s string) []string {
 	var out []string
 	for _, b := range builderMarkers {
-		found := b.Name == "Elementor" && elConClassRe().MatchString(s)
+		found := b.Name == "Elementor" && elConClassRe().MatchString(s) || b.Name == "GenerateBlocks" && gbClassRe().MatchString(s)
 		for _, m := range b.Markers {
 			found = found || strings.Contains(s, m)
 		}

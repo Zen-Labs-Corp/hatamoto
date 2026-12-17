@@ -99,7 +99,7 @@ The importer reads your live WordPress site, using an application password, or r
 | Contact Form 7, Gravity Forms, WPForms and Ninja Forms | Imported as Hatamoto forms, with the recipient, subject and reply-to of the first notification. Past entries come across from Gravity Forms only |
 | Elementor and Divi layouts | Converted to pages in the page builder |
 | WPBakery layouts | Converted to plain HTML, with the layout lost |
-| Avada, Beaver Builder and Bricks layouts | Text kept, page listed for you to rebuild in the builder |
+| Avada, Beaver Builder, Bricks, SiteOrigin, Kadence Blocks, Spectra and GenerateBlocks layouts | Text kept, page listed for you to rebuild in the builder |
 | WooCommerce orders and cart | Not imported. Core has no shop; an early first-party Cart plugin sells with Stripe |
 | User accounts, plugins, widgets, revisions | Not imported |
 

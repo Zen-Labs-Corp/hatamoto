@@ -194,6 +194,13 @@ func Scan(d *Dump, source string) *Report {
 			}
 		}
 		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs))
+		if it.Raw != "" && it.Raw != it.Content {
+			// Over REST some builders render a stripped copy without their markers
+			// (Beaver Builder outside the main loop); the raw body still names them.
+			for _, b := range DetectBuilders(it.Raw) {
+				c.Builders = appendUnique(c.Builders, b)
+			}
+		}
 		r.Embeds += c.Embeds
 		r.FormsImported += c.FormsImported
 		for _, sc := range c.Shortcodes {

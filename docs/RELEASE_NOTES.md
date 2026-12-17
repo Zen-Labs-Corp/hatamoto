@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan lists more page-builder pages for review
+
+- **What.** The scan and the report's **Pages to review** now list pages built with Beaver Builder when the import reads the site's address (WordPress returns their body without the builder's markers there, so they were counted as importing without changes), and pages laid out with SiteOrigin Page Builder, Kadence Blocks, Spectra or GenerateBlocks, whose columns, grids and button styles do not come across. Each reads "page builder (name): layout is not kept, review the text" and counts under **Need a look** in the expected fidelity. A page with only a heading or text block of those plugins is not listed. The scan's **Page builders** line no longer says "the text is kept, the layout is not" for every builder, which was wrong for Elementor and Divi; it now says each page is listed below with what happens to its layout.
+- **Compatibility.** Scan and report wording and fidelity counts only; what is imported is unchanged. A site using these builders shows a lower expected fidelity than before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: synced patterns survive a WordPress export-file import
 
 - **What.** A page built in the block editor holds only a reference to a synced pattern (a reusable block, `<!-- wp:block {"ref":12} /-->`), and the WordPress import from a WXR file stripped that reference with the other block comments, so the pattern's text and images were missing on every page that used it, with nothing in the report. The import now copies each published pattern's content into the pages and posts that use it, the way WordPress shows them and the way the import over the site's address already received them. Patterns inside patterns are followed; a pattern placed inside itself, or one that is not published, shows nothing, as in WordPress. Each copied pattern is listed as a warning ("synced pattern "Opening hours" copied into 3 items: the copies are not linked, so change each one on its page"), and a reference to a pattern that is not in the file is listed too.
