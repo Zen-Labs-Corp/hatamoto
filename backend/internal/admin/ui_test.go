@@ -2,6 +2,7 @@ package admin
 
 import (
 	"flag"
+	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -480,6 +481,10 @@ func normalizePage(s string) string {
 	s = cfgNonce.ReplaceAllString(s, "${1}NONCE")
 	s = csrfMeta.ReplaceAllString(s, `name="csrf-token" content="CSRF"`)
 	s = userAttr.ReplaceAllString(s, `data-hm-user="USER"`)
+	// the Overview's empty state shows a random koan
+	for _, k := range gardenKoans {
+		s = strings.ReplaceAll(s, template.HTMLEscapeString(k), "KOAN")
+	}
 	return s
 }
 
