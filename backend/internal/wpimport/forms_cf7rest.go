@@ -24,8 +24,8 @@ var cf7CCRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`
 const cf7AdminTag = "_site_admin_email"
 
 // cf7RESTForm is a form as /contact-form-7/v1/contact-forms[/{id}] returns it.
-// Values are read loosely: the plugin writes an empty PHP array as [] where a
-// settings object is expected.
+// Values are read loosely: properties.form is an object (see cf7Template), and
+// the plugin writes an empty PHP array as [] where a settings object is expected.
 type cf7RESTForm struct {
 	ID         jsonNumberOrString `json:"id"`
 	Slug       string             `json:"slug"`
@@ -43,12 +43,26 @@ func (r cf7RESTForm) toForm() CF7Form {
 	if len(f.Hash) > 7 {
 		f.Hash = f.Hash[:7]
 	}
-	f.Template, _ = r.Properties.Form.(string)
+	f.Template = cf7Template(r.Properties.Form)
 	if m, ok := r.Properties.Mail.(map[string]any); ok && len(m) > 0 {
 		f.Mail = cf7MailFromMap(func(k string) string { return restString(m[k]) }, m["active"])
 		f.HasMail = true
 	}
 	return f
+}
+
+// cf7Template reads properties.form. The REST API of Contact Form 7 serves it
+// as an object whose "content" is the template (and whose "fields" are the
+// parsed tags); a plain string is read too.
+func cf7Template(v any) string {
+	switch t := v.(type) {
+	case string:
+		return t
+	case map[string]any:
+		s, _ := t["content"].(string)
+		return s
+	}
+	return ""
 }
 
 // restString reads a JSON string, or the "rendered" member of a WordPress

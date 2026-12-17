@@ -57,6 +57,31 @@ func TestCF7FromRESTDetail(t *testing.T) {
 	}
 }
 
+// Contact Form 7 serves properties.form as an object: the template is in
+// "content", next to the parsed "fields".
+func TestCF7FromRESTFormObject(t *testing.T) {
+	f, err := cf7FromREST(readFormFixture(t, "cf7-rest-form-object.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.ID != "12" || f.Title != "Quote request" || !strings.Contains(f.Template, "[email* your-email") {
+		t.Fatalf("form = %+v", f)
+	}
+	m := cf7SourceForm(f, ViaREST).Mapped
+	if len(m.Fields) != 4 || m.Submit != "Request a quote" {
+		t.Fatalf("fields = %d, submit %q", len(m.Fields), m.Submit)
+	}
+	if sel := m.Fields[2]; sel.Type != "select" || len(sel.Options) != 2 || sel.Label != "Service" {
+		t.Fatalf("select field = %+v", sel)
+	}
+	// Neither shape of an unknown value is a template.
+	for _, v := range []any{nil, 3.0, map[string]any{"content": 1}, []any{"x"}} {
+		if got := cf7Template(v); got != "" {
+			t.Errorf("cf7Template(%v) = %q", v, got)
+		}
+	}
+}
+
 func TestCF7StockMailIsNotPartly(t *testing.T) {
 	stock := CF7Form{ID: "1", Template: "[text* your-name] [email* your-email] [text your-subject] [textarea your-message]", HasMail: true, Mail: CF7Mail{
 		Recipient: "[_site_admin_email]", Subject: `[_site_title] "[your-subject]"`,

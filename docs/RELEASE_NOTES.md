@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Contact Form 7 forms keep their fields in a REST import
+
+- **What.** A WordPress import over the REST API (site address and application password) read each Contact Form 7 form's template from `properties.form` as a string. Contact Form 7 serves that property as an object, with the template in `content` and the parsed tags in `fields`, so every form came across with no fields: the contact page showed a form with only a Send button. The importer now reads `content` (a plain string still works). Imports from a WXR export file were not affected.
+- **Compatibility.** Forms imported before keep their empty field list; run the import again (a re-sync updates them) or add the fields in the form designer.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the captcha shows on theme forms without the hm-form class
 
 - **What.** The default theme's `hm.js` drew the captcha widget only inside `form.hm-form`. A theme that writes its own form markup and keeps the `data-hm-captcha` element, as the theme guide says to, got no widget, so once the spam check was on the server refused every send. `hm.js` now draws the widget in any form that holds that element and sends the form as a normal post once there is a token. Such a form is not turned into a JSON post, and its success redirect is unchanged. A native post that is sent before the check has a token is no longer sent: the form shows "The spam check could not be completed. Please try again." and keeps what was typed. This also applies to forms that carry the `hm-form` class but no `data-hm-form` (the form widget).
