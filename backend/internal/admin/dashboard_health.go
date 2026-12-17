@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"hatamoto.dev/core/internal/admin/ui"
@@ -298,6 +299,12 @@ func (a *Admin) healthRobots(ctx context.Context) (*healthCheck, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Only an agent that fetched while robots.txt blocks its purpose needs the owner: one
+	// that ignores robots.txt on a purpose the site allows breaks no rule.
+	denied, err := a.deps.Growth.Agents.DeniedPurposes(ctx)
+	if err != nil {
+		return nil, err
+	}
 	reg := a.registry()
 	fetched, ignoring := 0, 0
 	for _, r := range rows {
@@ -305,14 +312,14 @@ func (a *Admin) healthRobots(ctx context.Context) (*healthCheck, error) {
 			continue
 		}
 		fetched++
-		if ag := reg.ByID(r.AgentID); ag != nil && ag.IgnoresRobots {
+		if ag := reg.ByID(r.AgentID); ag != nil && ag.IgnoresRobots && slices.Contains(denied, ag.Purpose) {
 			ignoring++
 		}
 	}
 	if fetched == 0 {
 		return nil, nil
 	}
-	c := &healthCheck{Group: healthCrawlers, Label: "robots.txt", Level: healthOK, Value: "All agents honour it", Href: a.adminPath + "/analytics/crawlers#w-cr-list"}
+	c := &healthCheck{Group: healthCrawlers, Label: "robots.txt", Level: healthOK, Value: "Blocks are honoured", Href: a.adminPath + "/analytics/crawlers#w-cr-list"}
 	if ignoring > 0 {
 		c.Level, c.Value = healthWarn, countNoun(ignoring, "agent")+" ignore it"
 		if ignoring == 1 {
