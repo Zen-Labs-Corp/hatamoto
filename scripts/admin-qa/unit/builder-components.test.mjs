@@ -42,12 +42,12 @@ test("constants and helpers", () => {
 test("propCandidates: bound classes and the hidden toggle, with samples", () => {
   const c = C.propCandidates(doc(), "a", kinds);
   assert.deepEqual(c.map((x) => [x.node, x.path.join("."), x.field, x.type, x.key, x.label, x.sample]), [
-    ["a", "", "hidden", "toggle", "show", "Show", "Shown"],
+    ["a", "", "hidden", "toggle", "show", "Show: Container", "Shown"],
     ["ah", "0", "text", "text", "text", "Text", "One"],
-    ["ah", "0", "hidden", "toggle", "show_2", "Show 2", "Shown"],
+    ["ah", "0", "hidden", "toggle", "show_2", "Show: Heading", "Shown"],
     ["ab", "1", "label", "text", "label", "Label", "Go"],
     ["ab", "1", "href", "link", "href", "Href", "/1"],
-    ["ab", "1", "hidden", "toggle", "show_3", "Show 3", "Shown"],
+    ["ab", "1", "hidden", "toggle", "show_3", "Show: Button", "Shown"],
   ]);
   assert.ok(c.every((x) => C.keyOk(x.key) && x.label.length <= C.LABEL_MAX));
 });

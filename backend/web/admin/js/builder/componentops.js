@@ -2,6 +2,7 @@
 // and the ops the editor builds from them. Lazy: loaded with reuse.js. Run: node --test scripts/admin-qa/unit/builder-components.test.mjs
 import { locate, siblings } from "@hm/builder/store";
 import { refNode } from "@hm/builder/reuseops";
+import { makeKindNames } from "@hm/builder/kindnames";
 export const PROPS = "props"; // ref p key: {key: string | boolean}; absent = default; removing it resets
 export const DOC_PROPS = "props"; // block doc defs [{key, type, label}] (no stored default); GET/make replies add `default`
 export const PROP_TYPES = ["text", "link", "image", "toggle"];
@@ -41,6 +42,7 @@ export function propCandidates(doc, nodeId, kinds) {
   if (!root) return [];
   const out = [];
   const used = new Map();
+  const kindName = makeKindNames(kinds);
   const keyFor = (field) => {
     const n = (used.get(field) ?? 0) + 1;
     used.set(field, n);
@@ -58,7 +60,7 @@ export function propCandidates(doc, nodeId, kinds) {
       } else if (prop.key === TOGGLE_FIELD && prop.type === "boolean") sample = n.p?.[TOGGLE_FIELD] === true ? "Hidden" : "Shown";
       else continue;
       const key = keyFor(type ? prop.key : "show");
-      out.push({ node: n.id, path, field: prop.key, type: type ?? "toggle", key, label: words(key).slice(0, LABEL_MAX), sample: type ? sample.slice(0, 60) : sample });
+      out.push({ node: n.id, path, field: prop.key, type: type ?? "toggle", key, label: (type ? words(key) : `Show: ${kindName(n.t)}`).slice(0, LABEL_MAX), sample: type ? sample.slice(0, 60) : sample });
     }
     (n.c ?? []).forEach((c, i) => walk(c, [...path, i]));
   };
