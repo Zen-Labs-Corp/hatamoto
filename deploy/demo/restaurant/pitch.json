@@ -1,7 +1,7 @@
 {
   "home": {
     "title": "A restaurant, built from a kit",
-    "body": "Sumi Table is made up. This site is the restaurant kit on a fresh install: menus with diet filters and allergens, table booking, experiences, private dining, gift cards and a desk for the evening. Payment is in test mode and takes nothing; no email leaves the demo. Other demos: demo (blog), hn.demo, hotel.demo, publisher.demo, retail.demo, studio.demo, realty.demo and charity.demo."
+    "body": "Sumi Table is made up. This site is the restaurant kit on a fresh install: menus with diet filters and allergens, table booking, experiences, private dining, gift cards and a desk for the evening. Payment is in test mode and takes nothing; no email leaves the demo. Other demos: demo (blog), hn.demo, hotel.demo, publisher.demo, retail.demo, studio.demo, realty.demo, charity.demo and directory.demo."
   },
   "entities/menu": {
     "title": "Menus are content",
