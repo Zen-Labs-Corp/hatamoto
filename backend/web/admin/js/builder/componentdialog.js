@@ -1,6 +1,6 @@
 // The Make component dialog (lazy, loaded with reuse.js): a name, the values that can differ in each use, Linked or
 // Copy, and a way to replace similar elements. Same shell as the name dialog: Cancel then the primary action, Esc cancels.
-import { h } from "@hm/builder/dom";
+import { chip, h } from "@hm/builder/dom";
 import { clone } from "@hm/builder/savedialog";
 import { keyOk, MAX_PROPS } from "@hm/builder/componentops";
 
@@ -27,7 +27,7 @@ export function makeComponentDialog({ candidates, similar = 0, initial = "" }, o
       const box = h("input", { type: "checkbox", class: "hm-field__box", "aria-label": `Use ${c.label} as a prop` });
       box.checked = c.type === "text" || c.type === "link";
       const key = h("input", { type: "text", class: "hm-field__control", "aria-label": `Prop name for ${c.label}`, maxlength: "32", autocomplete: "off", value: c.key });
-      const li = h("li", { class: "hm-bs-proppick__row" }, box, key, h("span", { class: "hm-badge", text: c.type }), h("span", { class: "hm-muted hm-bs-proppick__sample", text: c.sample }));
+      const li = h("li", { class: "hm-bs-proppick__row" }, box, key, chip(c.type), h("span", { class: "hm-muted hm-bs-proppick__sample", text: c.sample }));
       return { c, box, key, li };
     });
     const linkedIn = radio("hm-bs-comp-linked", "linked");
