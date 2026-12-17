@@ -17,10 +17,10 @@
       "cap": 112450
     },
     "editor_js_total_gzip": {
-      "value": 320558,
+      "value": 320675,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 320566
+      "cap": 320683
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -150,6 +150,10 @@
     },
     {
       "reason": "builder components: strict Replace similar, honest Copy mode, props refetch on open (editor_js_total_gzip 319935 -> 320558, cap 319943 -> 320566, measured)",
+      "date": "2026-12-17"
+    },
+    {
+      "reason": "builder components: phone dock Components, dialog layout (editor_js_total_gzip 320558 -> 320675, cap 320566 -> 320683, measured)",
       "date": "2026-12-17"
     }
   ]
