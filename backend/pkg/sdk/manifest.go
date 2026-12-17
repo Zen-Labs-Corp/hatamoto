@@ -173,6 +173,11 @@ type Manifest struct {
 	// on EntitySchema; the name and status are always writable. At most
 	// MaxEntityFields keys of [a-z][a-z0-9_]*, 1 to 64 bytes. Requires EntitySchema.
 	EntityFields []string `json:"entity_fields,omitempty"`
+	// UsesTypes (SDK 0.35) lists the content types the plugin reads or renders,
+	// each with the field fingerprint (the four hex digits after "@" in
+	// "slug@xxxx") it was built against. The site reports a type change that
+	// moves the fingerprint. At most MaxUsesTypes entries. Declare ^0.35.
+	UsesTypes []TypeUse `json:"uses_types,omitempty"`
 
 	// RequestHeaders are extra request header names (for example a webhook
 	// signature) passed to this plugin's routes, on top of the fixed list.
@@ -719,6 +724,9 @@ func (m Manifest) Validate() error {
 		return err
 	}
 	if err := m.validateEvents(); err != nil {
+		return err
+	}
+	if err := m.validateUsesTypes(); err != nil {
 		return err
 	}
 	return nil

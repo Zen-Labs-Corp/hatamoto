@@ -126,12 +126,13 @@ func TestManifestContractJSONKeys(t *testing.T) {
 	m := entityManifest(func(m *Manifest) {
 		m.PageQuery = []string{"p"}
 		m.PagePathPrefixes = []string{"/item/"}
+		m.UsesTypes = []TypeUse{{Type: "event", Fingerprint: "4f2a"}}
 	})
 	b, err := jsonv2.Marshal(m)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{`"page_query":["p"]`, `"page_path_prefixes":["/item/"]`, `"entity_schema":"story"`, `"entity_fields":["url","text","kind"]`} {
+	for _, key := range []string{`"page_query":["p"]`, `"page_path_prefixes":["/item/"]`, `"entity_schema":"story"`, `"entity_fields":["url","text","kind"]`, `"uses_types":[{"type":"event","fingerprint":"4f2a"}]`} {
 		if !strings.Contains(string(b), key) {
 			t.Errorf("marshalled manifest = %s, want %s", b, key)
 		}
