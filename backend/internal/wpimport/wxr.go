@@ -416,6 +416,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	menus := map[string]*Menu{}
 	var menuOrder []string
 	seen := map[string]bool{}
+	patterns := map[string]wxrPattern{}
 	polylangItems := false
 	cssModified := ""
 	var acfGroups, acfFields []wxrItem
@@ -488,6 +489,12 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			} else {
 				d.Warnings = append(d.Warnings, "A WPForms form in the export could not be read: "+err.Error())
 			}
+			d.CommentsDropped += len(w.comments)
+			continue
+		case typ == "wp_block":
+			// A synced pattern (reusable block): pages hold only a reference to it.
+			patterns[id] = wxrPattern{title: html.UnescapeString(f["title"]), content: f["content"],
+				live: status == wpPublish && f["post_password"] == ""}
 			d.CommentsDropped += len(w.comments)
 			continue
 		case typ == "elementor_library" && w.meta["_elementor_template_type"] == "kit":
@@ -563,6 +570,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		// A WXR export has no language list; the site language is the default.
 		d.Detect.DefaultLang = strings.ToLower(strings.SplitN(d.Site.Language, "-", 2)[0])
 	}
+	expandSyncedPatterns(d, patterns)
 	dropUnroutedTypes(d)
 	detectFromMeta(d)
 	for _, it := range d.Items {

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: synced patterns survive a WordPress export-file import
+
+- **What.** A page built in the block editor holds only a reference to a synced pattern (a reusable block, `<!-- wp:block {"ref":12} /-->`), and the WordPress import from a WXR file stripped that reference with the other block comments, so the pattern's text and images were missing on every page that used it, with nothing in the report. The import now copies each published pattern's content into the pages and posts that use it, the way WordPress shows them and the way the import over the site's address already received them. Patterns inside patterns are followed; a pattern placed inside itself, or one that is not published, shows nothing, as in WordPress. Each copied pattern is listed as a warning ("synced pattern "Opening hours" copied into 3 items: the copies are not linked, so change each one on its page"), and a reference to a pattern that is not in the file is listed too.
+- **Compatibility.** Imports from a file now carry the pattern content they lost before; re-syncing an earlier file import adds it to those pages. Imports over REST are unchanged. Pattern overrides (per-page text of a pattern) are not read: the pattern's own content is copied.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: custom social titles and descriptions come across from WordPress
 
 - **What.** A WordPress import now keeps the social (Open Graph) title and description an owner set in their SEO plugin apart from the SEO title and description. They land in the page's **Social title** and **Social description** (`og_title`, `og_description`), which the SEO panel edits and the page head prints as `og:title` and `og:description`. From a WXR file both are read from the post meta of Yoast SEO, Rank Math and SEOPress. A live import reads the social title only, from Yoast's REST data or the page's own head (every SEO plugin, The SEO Framework included once it is found): plugins print an excerpt as the default social description, which cannot be told from a custom one. A social title equal to the SEO title, the page's own title, or the SEO title cut before its site name is a plugin default and is not stored. Before, both were dropped, so pages shared on social sites lost the wording the owner chose.
