@@ -140,6 +140,7 @@ POST /api/v1/public/forms/{slug}/submit -> (*Server).handlePublicFormSubmit-fm
 POST /api/v1/redirects/ -> (*Server).handleCreateRedirect-fm
 POST /api/v1/render/preview -> (*renderAdminHandlers).handleRenderPreview-fm
 POST /api/v1/schemas/ -> (*Server).handleCreateSchema-fm
+POST /api/v1/schemas/{id}/impact -> (*Server).handleSchemaImpact-fm
 POST /api/v1/section-templates/ -> (*Server).handleCreateSectionTemplate-fm
 POST /api/v1/section-templates/{id}/use -> (*Server).handleRecordSectionTemplateUsage-fm
 POST /api/v1/terms/ -> hatamoto.dev/core/internal/taxonomy.(*Handlers).CreateTerm-fm

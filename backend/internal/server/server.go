@@ -68,6 +68,7 @@ import (
 	"hatamoto.dev/core/internal/reviewflow"
 	"hatamoto.dev/core/internal/runenv"
 	"hatamoto.dev/core/internal/safefetch"
+	"hatamoto.dev/core/internal/schemaimpact"
 	"hatamoto.dev/core/internal/sectiontemplate"
 	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/session"
@@ -313,6 +314,10 @@ type Server struct {
 	renderEngine *render.Engine
 	// renderData backs the engine's recent/terms/menu/srcset funcs.
 	renderData *renderData
+
+	// impact answers "what uses this content type's fields"; see schemaImpact.
+	impactOnce sync.Once
+	impact     *schemaimpact.Analyzer
 
 	// packages installs plugin and theme packages and applies them live.
 	packages *packages.Manager

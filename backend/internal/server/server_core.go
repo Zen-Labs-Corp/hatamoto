@@ -117,6 +117,7 @@ func (s *Server) mountCoreProtectedRoutes(r *httpx.Group) {
 		r.HandleFunc("PUT /{id}", s.handleUpdateSchema)
 		r.HandleFunc("PATCH /{id}", s.handleUpdateSchema) // Support both PUT and PATCH
 		r.HandleFunc("DELETE /{id}", s.handleDeleteSchema)
+		r.HandleFunc("POST /{id}/impact", s.handleSchemaImpact)
 	}
 
 	// Entity management

@@ -108,6 +108,10 @@ func (s *Server) handleUpdateSchema(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if s.refuseUnconfirmedBreaking(w, r, id, &input) {
+		return
+	}
+
 	schema, err := s.entityService.UpdateSchema(r.Context(), id, &input)
 	if err != nil {
 		if errors.Is(err, entity.ErrSchemaNotFound) {
