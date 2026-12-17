@@ -45,6 +45,7 @@ const parts = () => {
     boxes: inputs.filter((n) => n.attrs.type === "checkbox" && n.attrs.id !== "hm-bs-comp-replace"),
     keys: inputs.filter((n) => n.attrs["aria-label"]?.startsWith("Prop name")),
     copy: inputs.find((n) => n.attrs.id === "hm-bs-comp-copy"),
+    linked: inputs.find((n) => n.attrs.id === "hm-bs-comp-linked"),
     replace: inputs.find((n) => n.attrs.id === "hm-bs-comp-replace"),
     texts: all.map((n) => n.textContent),
   };
@@ -86,12 +87,20 @@ test("empty name, a bad key and a duplicate key are refused with a message and a
 
 test("Copy disables the prop rows, sends no picks and skips their validation", async () => {
   const p = makeComponentDialog({ candidates: cands, similar: 2 }, async () => {});
-  const { form, name, boxes, keys, copy, replace } = parts();
+  const { form, name, boxes, keys, copy, linked, replace, buttons, texts } = parts();
   name.value = "Card";
   keys[0].value = "Bad Key";
   copy.checked = true;
   await copy.fire("change");
   assert.ok(boxes.every((b) => b.disabled) && keys.every((k) => k.disabled) && replace.disabled);
+  assert.equal(buttons[1].textContent, "Save template", "Copy saves a template, so the button says so");
+  assert.ok(texts.includes("Save a copy as a template under Patterns. Your page is not changed."));
+  copy.checked = false;
+  linked.checked = true;
+  await linked.fire("change");
+  assert.equal(buttons[1].textContent, "Create component");
+  copy.checked = true;
+  await copy.fire("change");
   await form.fire("submit");
   const r = await p;
   assert.deepEqual([r.mode, r.picks.length, r.replace], ["copy", 0, false]);

@@ -33,7 +33,7 @@ export function makeComponentDialog({ candidates, similar = 0, similarFor, initi
     const linkedIn = radio("hm-bs-comp-linked", "linked");
     const copyIn = radio("hm-bs-comp-copy", "copy");
     const linked = card(linkedIn, "hm-bs-comp-linked", "Linked", "Edit the master once and every use updates.");
-    const copy = card(copyIn, "hm-bs-comp-copy", "Copy", "Insert as plain elements. Later edits do not carry over.");
+    const copy = card(copyIn, "hm-bs-comp-copy", "Copy", "Save a copy as a template under Patterns. Your page is not changed.");
     linkedIn.checked = true;
     const replaceBox = similar > 0 || similarFor ? h("input", { type: "checkbox", class: "hm-field__box", id: "hm-bs-comp-replace" }) : null;
     if (replaceBox) replaceBox.checked = false;
@@ -63,6 +63,7 @@ export function makeComponentDialog({ candidates, similar = 0, similarFor, initi
     const dlg = h("dialog", { class: "hm-dialog", "aria-labelledby": "hm-bs-comp-t", "data-size": "md" }, form);
     const isCopy = () => copyIn.checked;
     const sync = () => {
+      (save.querySelector?.("span") ?? save).textContent = isCopy() ? "Save template" : "Create component";
       for (const r of rows) r.box.disabled = r.key.disabled = isCopy();
       if (!replaceBox) return;
       replaceBox.disabled = isCopy();
