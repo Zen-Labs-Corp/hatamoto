@@ -1,8 +1,10 @@
 package server
 
 import (
+	"bufio"
 	"encoding/json/jsontext"
 	"errors"
+	"io"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -37,10 +39,16 @@ func (s *Server) handleSchemaImpact(w http.ResponseWriter, r *http.Request) {
 		Schema  jsontext.Value    `json:"schema"`
 		Renames map[string]string `json:"renames"`
 	}
-	if r.ContentLength != 0 {
-		if err := parseJSON(r, &body); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid request body")
-			return
+	// The body is optional. Peek a byte instead of trusting ContentLength,
+	// which is -1 for a chunked request.
+	if r.Body != nil {
+		br := bufio.NewReader(r.Body)
+		if _, err := br.Peek(1); err == nil {
+			r.Body = io.NopCloser(br)
+			if err := parseJSON(r, &body); err != nil {
+				writeError(w, http.StatusBadRequest, "invalid request body")
+				return
+			}
 		}
 	}
 	cur, err := s.entityService.GetSchema(r.Context(), id)

@@ -146,3 +146,15 @@ func TestBreakingUpdateOfPersonNeedsConfirm(t *testing.T) {
 		t.Fatal("other built-in types are not gated")
 	}
 }
+
+func TestImpactWithEmptyChunkedBody(t *testing.T) {
+	s, _, id := impactRig()
+	req := httptest.NewRequest("POST", "/api/v1/schemas/"+id+"/impact", strings.NewReader(""))
+	req.ContentLength = -1
+	req.SetPathValue("id", id)
+	rec := httptest.NewRecorder()
+	s.handleSchemaImpact(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+}

@@ -868,6 +868,15 @@ func (f *schemaForm) lockBuiltin(s *entity.EntitySchema) {
 func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status int, f *schemaForm) {
 	f.Kinds, f.Items, f.SchemaOrgTypes = fieldKinds, itemKinds, entity.AllowedSchemaOrgTypes
 	f.Comments = a.schemaCommentsPanel(r, f.ID, f.Builtin)
+	if f.UsedBy == nil && f.Impact == nil && !f.New && a.deps.Content.SchemaImpact != nil {
+		// A re-render after an error keeps the dependents on the page. The
+		// impact table already covers them when a change was refused.
+		if id, err := uuid.Parse(f.ID); err == nil {
+			if cur, err := a.deps.Content.Entities.GetSchema(r.Context(), id); err == nil {
+				f.UsedBy = a.impactView(r, cur, nil, nil)
+			}
+		}
+	}
 	if list, err := a.deps.Content.Entities.ListSchemas(r.Context()); err == nil {
 		f.RefNames = map[string]string{}
 		for _, s := range list {
@@ -951,9 +960,6 @@ func (a *Admin) handleSchemaEdit(w http.ResponseWriter, r *http.Request) {
 	f.lockBuiltin(s)
 	if res, err := a.deps.Content.Entities.ListEntitiesWithOffset(r.Context(), &entity.ListEntitiesFilter{SchemaID: &s.ID}, &entity.OffsetPage{Page: 1, Limit: 1}); err == nil {
 		f.Entities = res.Total
-	}
-	if a.deps.Content.SchemaImpact != nil {
-		f.UsedBy = a.impactView(r, s, nil, nil)
 	}
 	a.renderSchemaForm(w, r, http.StatusOK, f)
 }
