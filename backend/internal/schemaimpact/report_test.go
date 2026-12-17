@@ -151,3 +151,21 @@ func TestImpactNilSourceUsesBuiltinTheme(t *testing.T) {
 		t.Fatalf("%+v", rep)
 	}
 }
+
+func TestImpactPluginMissingNewRequiredField(t *testing.T) {
+	a := New(fakeSource{pkgs: []Package{
+		{Kind: "plugin", Name: "writer", SHA: "p2", Manifest: jsontext.Value(`{"name":"writer","entity_schema":"event","entity_fields":["venue","seats"]}`)},
+		{Kind: "plugin", Name: "full", SHA: "p3", Manifest: jsontext.Value(`{"name":"full","entity_schema":"event","entity_fields":["venue","seats","city","zip"]}`)},
+	}})
+	proposed := jsontext.Value(`{"properties":{"venue":{"type":"string"},"seats":{"type":"integer"},"city":{"type":"string"},"zip":{"type":"string"}},"required":["venue","zip"]}`)
+	rep, err := a.Impact(context.Background(), eventType(), proposed, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Plugins) != 1 || rep.Plugins[0].Name != "writer" {
+		t.Fatalf("%+v", rep.Plugins)
+	}
+	if f := rep.Plugins[0].Fields; len(f) != 1 || f[0] != "zip (now required)" {
+		t.Fatalf("%v", f)
+	}
+}

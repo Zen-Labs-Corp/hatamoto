@@ -73,6 +73,7 @@ func Build(cur *entity.EntitySchema, proposed jsontext.Value, renames map[string
 	rep := &Report{Type: cur.Slug, Fingerprint: fp, Changes: []entity.FieldChange{}, Plugins: []PluginUse{}, Templates: []TemplateUse{}}
 	changed := map[string]bool{}  // fields a template could still read that changed
 	breaking := map[string]bool{} // subset that breaks
+	var required []string         // fields that are newly required
 	if len(proposed) > 0 {
 		rep.Changes, err = entity.DiffSchemas(cur.Schema, proposed, renames)
 		if err != nil {
@@ -86,6 +87,9 @@ func Build(cur *entity.EntitySchema, proposed jsontext.Value, renames map[string
 		}
 		rep.Breaking = entity.BreakingChanges(rep.Changes)
 		for _, c := range rep.Changes {
+			if c.Kind == entity.ChangeAddedRequired || c.Kind == entity.ChangeRequired {
+				required = append(required, c.Field)
+			}
 			if c.Kind == entity.ChangeAdded || c.Kind == entity.ChangeAddedRequired {
 				continue
 			}
@@ -98,7 +102,7 @@ func Build(cur *entity.EntitySchema, proposed jsontext.Value, renames map[string
 	current := fp[strings.IndexByte(fp, '@')+1:]
 	for _, p := range pkgs {
 		if p.Kind == "plugin" {
-			rep.Plugins = append(rep.Plugins, pluginUses(p, cur.Slug, current, len(proposed) > 0, breaking)...)
+			rep.Plugins = append(rep.Plugins, pluginUses(p, cur.Slug, current, len(proposed) > 0, breaking, required)...)
 		}
 		for _, r := range p.Refs {
 			certain := r.Certain && r.Schema == cur.Slug
@@ -141,7 +145,7 @@ func Build(cur *entity.EntitySchema, proposed jsontext.Value, renames map[string
 	return rep, nil
 }
 
-func pluginUses(p Package, slug, current string, hasProposal bool, breaking map[string]bool) []PluginUse {
+func pluginUses(p Package, slug, current string, hasProposal bool, breaking map[string]bool, required []string) []PluginUse {
 	var m sdk.Manifest
 	if err := plugmanifest.Decode(p.Manifest, &m); err != nil {
 		return nil
@@ -156,6 +160,13 @@ func pluginUses(p Package, slug, current string, hasProposal bool, breaking map[
 		fields := slices.Clone(m.EntityFields)
 		if hasProposal {
 			fields = slices.DeleteFunc(fields, func(f string) bool { return !breaking[f] })
+		}
+		// The plugin writes only its entity_fields, so a field that becomes
+		// required and is not among them fails every entity it creates.
+		for _, f := range required {
+			if !slices.Contains(m.EntityFields, f) {
+				fields = append(fields, f+" (now required)")
+			}
 		}
 		if !hasProposal || len(fields) > 0 {
 			out = append(out, PluginUse{Name: p.Name, Via: "entity_schema", Fields: fields})
