@@ -35,7 +35,7 @@ import (
 // buildPageView assembles the render.PageView for a resolved route: the
 // route's page data (pageViewFromRoute) plus site-wide data (name, logo,
 // navigation, footer, theme tokens) and the form definitions its
-// contact_form sections need. A NotFound route yields a sectionless view that
+// contact_form sections need, and on entity pages every active form. A NotFound route yields a sectionless view that
 // still carries the site chrome for the themed 404.
 func (s *Server) buildPageView(ctx context.Context, r *http.Request, rr *routeResult) (*render.PageView, error) {
 	v := pageViewFromRoute(rr, s.publicBaseURL(r), requestPath(r))
@@ -72,6 +72,7 @@ func (s *Server) buildPageView(ctx context.Context, r *http.Request, rr *routeRe
 		formSecs = append(formSecs, render.Section{Type: "contact_form", Content: map[string]any{"form_slug": slug}})
 	}
 	v.Forms = s.formsForSections(ctx, formSecs, v.Params)
+	s.entityForms(ctx, v)
 	v.EntityLinks = s.entityLinkTargets(ctx, v)
 	v.Uncacheable = new(bool)
 	s.fillComments(ctx, r, rr, v)
@@ -613,18 +614,56 @@ func (s *Server) formsForSections(ctx context.Context, sections []render.Section
 		if forms == nil {
 			forms = map[string]render.FormView{}
 		}
-		v := formView(f, q)
-		if f.Settings.EnableCaptcha {
-			if captcha == nil {
-				captcha = s.captchaWidgetFor(ctx)
-			}
-			if captcha.provider != "" {
-				v.Captcha, v.CaptchaProvider, v.CaptchaSiteKey = true, captcha.provider, captcha.siteKey
-			}
-		}
-		forms[slug] = v
+		forms[slug] = s.formViewFor(ctx, f, q, &captcha)
 	}
 	return forms
+}
+
+// formViewFor is formView plus the spam-check widget; *captcha is loaded on
+// the first form that needs it and shared across calls.
+func (s *Server) formViewFor(ctx context.Context, f *form.Form, q url.Values, captcha **captchaWidget) render.FormView {
+	v := formView(f, q)
+	if f.Settings.EnableCaptcha {
+		if *captcha == nil {
+			*captcha = s.captchaWidgetFor(ctx)
+		}
+		if c := *captcha; c.provider != "" {
+			v.Captcha, v.CaptchaProvider, v.CaptchaSiteKey = true, c.provider, c.siteKey
+		}
+	}
+	return v
+}
+
+// entityForms adds every active form, keyed by slug, to an entity page's
+// view so its layout can embed one (.Forms["listing-enquiry"]) without a
+// contact_form section. Forms the sections already loaded are kept. The form
+// model has no private flag: inactive and archived forms stay absent, as for
+// sections. Non-entity views are left alone.
+func (s *Server) entityForms(ctx context.Context, v *render.PageView) {
+	if v.EntityID == "" || s.formService == nil {
+		return
+	}
+	if s.renderEngine != nil && !s.renderEngine.ReadsForms() {
+		return
+	}
+	list, err := s.formService.ListForms(ctx, form.StatusActive)
+	if err != nil {
+		s.logger.WarnContext(ctx, "entity forms unavailable", "error", err)
+		return
+	}
+	var captcha *captchaWidget
+	for _, f := range list {
+		if f == nil || f.Status != form.StatusActive {
+			continue
+		}
+		if _, done := v.Forms[f.Slug]; done {
+			continue
+		}
+		if v.Forms == nil {
+			v.Forms = map[string]render.FormView{}
+		}
+		v.Forms[f.Slug] = s.formViewFor(ctx, f, v.Params, &captcha)
+	}
 }
 
 // captchaWidget is what a form needs to show the spam check; the zero value
