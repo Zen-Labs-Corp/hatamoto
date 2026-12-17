@@ -41,13 +41,14 @@
 <h1>Applying “Community site”</h1>
 
 
-<div hx-get="/admin/setup/kit/community/progress?poll=running" hx-trigger="every 3s" hx-target="#kit-steps" hx-select="#kit-steps" hx-swap="innerHTML" hx-indicator="#kit-busy">
+<div hx-get="/admin/setup/kit/community/progress?poll=running" hx-trigger="every 3s" hx-target="#kit-list" hx-select="#kit-list" hx-swap="outerHTML" hx-select-oob="#kit-summary:innerHTML" hx-indicator="#kit-busy">
+<p id="kit-summary" class="hm-visually-hidden" role="status">0 of 2 steps</p>
 <span class="hm-indicator" id="kit-busy" role="status" data-hm-busy-text=""><span class="hm-visually-hidden" data-hm-busy-label></span></span>
-<div id="kit-steps" role="status"><div class="hm-meter" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="0 of 2 steps" aria-label="Kit progress"><p class="hm-meter__head"><span>Kit progress</span><span class="hm-meter__value">0 of 2 steps</span></p><svg class="hm-meter__bar" aria-hidden="true" focusable="false"><rect class="hm-meter__track" width="100%" height="100%" rx="4"/><rect class="hm-meter__fill hm-viz--info" width="0%" height="100%" rx="4"/></svg></div>
+<div id="kit-list"><div class="hm-meter" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="0 of 2 steps" aria-label="Kit progress"><p class="hm-meter__head"><span>Kit progress</span><span class="hm-meter__value">0 of 2 steps</span></p><svg class="hm-meter__bar" aria-hidden="true" focusable="false"><rect class="hm-meter__track" width="100%" height="100%" rx="4"/><rect class="hm-meter__fill hm-viz--info" width="0%" height="100%" rx="4"/></svg></div>
 <ol class="hm-stack hm-stack--tight"><li class="hm-row"><span class="hm-badge hm-badge--info"><span class="hm-badge__dot" aria-hidden="true"></span>running</span><span>community-plug</span></li><li class="hm-row"><span class="hm-badge hm-badge--neutral hm-badge--plain">waiting</span><span>Theme, pages, menus and forms</span></li></ol>
 </div>
 </div>
-<p class="hm-muted">This takes about a minute. You can leave this page open or reload it.</p>
+<p class="hm-muted">You can leave this page open or reload it. The kit keeps applying.</p>
 
 </div>
 </main>
