@@ -999,8 +999,8 @@ await check("device-announce: switching the width says so in the live region and
   need(/Tablet/.test(chipText), "context pill: " + chipText);
   const live = await main.locator('[role="status"][aria-live="polite"].hm-visually-hidden').allInnerTexts();
   need(live.some((t) => /Tablet|tablet/.test(t)), "live region: " + live.join("|"));
-  const labels = await main.locator(".hm-bs__devices [data-hm-bs-device]").allInnerTexts();
-  need(labels.every((l) => /\d{3,4}/.test(l.replace(/\s+/g, " ")) || /Desktop/.test(l)), "device labels lack their widths: " + labels.join("|"));
+  const labels = await main.locator(".hm-bs__cdock [data-hm-bs-device]").allInnerTexts();
+  need(labels.length === 3 && labels.every((l) => /Desktop|Tablet|Phone/.test(l)), "the dock's device buttons are not Desktop, Tablet and Phone: " + labels.join("|"));
   await device(main, "base").click();
   need(!/Tablet/.test(await pill.innerText()), "the context pill still says Tablet on Desktop");
   await drop(main, id);

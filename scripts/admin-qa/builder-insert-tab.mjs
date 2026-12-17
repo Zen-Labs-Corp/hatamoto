@@ -230,7 +230,6 @@ try {
     await insertAt({ parent: sec.id, index: 0 }, "text");
     await settle(1500);
     await pick(sec.id);
-    await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Design" }).click();
     const field = p.locator('.hm-bs-bm__p input[data-side="top"]').first();
     await field.waitFor({ state: "visible", timeout: 3000 });
     await field.fill("48");

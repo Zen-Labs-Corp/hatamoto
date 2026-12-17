@@ -402,22 +402,23 @@ await check("builder palette: A opens search, filter narrows, ArrowDown enters t
   if ((await rows()).length !== start) throw new Error("undo did not remove the inserts");
   return "search -> list -> Enter inserts twice, both undone";
 });
-await check("builder inspector tabs: Enter reaches the inspector, arrows/Home/End move between Content, Style, Advanced", async () => {
+await check("builder inspector: Enter reaches a field (not a chapter header), chapter headers open and close with the keyboard", async () => {
   await openBuilder();
   await pick((await rows())[0].id);
   await press("Enter");
-  if (!(await p.evaluate(() => !!document.activeElement.closest("[data-hm-bs-panel]")))) throw new Error("Enter did not move focus into the inspector");
-  const tab = () => p.evaluate(() => { const t = document.activeElement; return { name: t.textContent, sel: t.getAttribute("aria-selected"), panel: document.getElementById(t.getAttribute("aria-controls"))?.getAttribute("aria-labelledby") === t.id, stops: [...document.querySelectorAll('[data-hm-bs-panel] [role="tab"]')].filter((x) => x.tabIndex === 0).length }; });
-  await p.locator('[data-hm-bs-panel] [role="tab"][aria-selected="true"]').focus();
-  const seen = [];
-  for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "End", "Home"]) {
-    await press(key);
-    const t = await tab();
-    if (t.sel !== "true" || !t.panel || t.stops !== 1) throw new Error(`${key}: ${JSON.stringify(t)}`);
-    seen.push(t.name);
-  }
-  if (seen.join(">") !== "Style>Advanced>Content>Advanced>Advanced>Content") throw new Error("order " + seen.join(">"));
-  return seen.join(" > ");
+  await settle(500);
+  const at = await p.evaluate(() => { const a = document.activeElement; return { inside: !!a?.closest("[data-hm-bs-panel]"), chap: a?.hasAttribute("data-hm-bs-chap"), tag: a?.tagName }; });
+  if (!at.inside) throw new Error("Enter did not move focus into the inspector");
+  if (at.chap) throw new Error("Enter landed on a chapter header, not a field");
+  const head = p.locator('[data-hm-bs-panel] button[data-hm-bs-chap="advanced"]');
+  await head.focus();
+  const was = await head.getAttribute("aria-expanded");
+  await press("Enter");
+  const now = await head.getAttribute("aria-expanded");
+  if (was === now) throw new Error("Enter did not toggle the Advanced chapter");
+  const box = await p.evaluate(() => document.getElementById(document.querySelector('[data-hm-bs-chap="advanced"]').getAttribute("aria-controls")).hidden);
+  if (box !== (now !== "true")) throw new Error("aria-expanded and the chapter body disagree");
+  return `Enter -> ${at.tag}, Advanced ${was} -> ${now}`;
 });
 await check("builder shortcut sheet: ? opens the dialog, Tab trapped, Esc closes and returns focus", async () => {
   await openBuilder();
@@ -577,7 +578,7 @@ const styleOn = async () => {
   await press("a");
   await p.keyboard.type("divider"); await settle();
   await press("ArrowDown"); await press("Enter"); await settle(500);
-  await p.locator('[data-hm-bs-panel] [role="tab"]', { hasText: "Style" }).click(); await settle();
+  await settle();
   return start;
 };
 const styleOff = async (start) => {

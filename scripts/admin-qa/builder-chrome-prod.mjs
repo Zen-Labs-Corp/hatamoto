@@ -187,12 +187,11 @@ await check("setup: open the page, remember its document and status", async () =
   return `status "${startStatus}"`;
 });
 
-await check("A1: the title is plain until pointed at, the device switch is centred with icons and limits, Fit menu and Preview work, Shortcuts live in ⋯, the stage bar reads W px · N%", async () => {
+await check("A1: the title is plain until pointed at, the device switch lives in the canvas dock with icons, Fit menu and Preview work, Shortcuts live in ⋯, the stage bar reads W px · N%", async () => {
   await p.mouse.move(800, 600);
   const bar = await p.locator(".hm-editor-bar").first().boundingBox();
-  const dev = await p.locator(".hm-bs__devices").first().boundingBox();
-  const d = Math.abs(dev.x + dev.width / 2 - (bar.x + bar.width / 2));
-  if (d > 24) throw new Error(`the device switch centre is ${d.toFixed(1)}px off the bar centre`);
+  if ((await p.locator(".hm-editor-bar [data-hm-bs-device]").count()) !== 0) throw new Error("the device switch is back in the top bar");
+  if (!(await p.locator(".hm-bs__cdock [data-hm-bs-device]").first().isVisible())) throw new Error("the device switch is not visible in the canvas dock");
   const title = p.locator("[data-hm-bs-title]");
   const look = () => title.evaluate((e) => { const c = getComputedStyle(e); return { border: c.borderTopColor, bg: c.backgroundColor }; });
   const clear = (c) => /^rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)$|^transparent$/.test(c);
@@ -202,9 +201,9 @@ await check("A1: the title is plain until pointed at, the device switch is centr
   const hov = await look();
   if (clear(hov.border)) throw new Error("the title shows no field box on hover");
   await p.mouse.move(800, 600);
-  const devs = await p.locator("[data-hm-bs-device]").evaluateAll((bs) => bs.map((x) => ({ icon: !!x.querySelector("svg"), text: x.textContent.replace(/\s+/g, " ").trim() })));
+  const devs = await p.locator(".hm-bs__cdock [data-hm-bs-device]").evaluateAll((bs) => bs.map((x) => ({ icon: !!x.querySelector("svg"), text: x.textContent.replace(/\s+/g, " ").trim() })));
   if (devs.length !== 3 || devs.some((x) => !x.icon)) throw new Error(`device buttons lack an icon: ${JSON.stringify(devs)}`);
-  if (!/^Tablet ≤1024$/.test(devs[1].text) || !/^Phone ≤640$/.test(devs[2].text) || devs[0].text !== "Desktop") throw new Error(`device texts ${JSON.stringify(devs.map((x) => x.text))}`);
+  if (!/^Tablet/.test(devs[1].text) || !/^Phone/.test(devs[2].text) || !/^Desktop/.test(devs[0].text)) throw new Error(`device texts ${JSON.stringify(devs.map((x) => x.text))}`);
   const nav = p.getByRole("button", { name: "Navigator" }).first();
   if ((await nav.innerText()).trim()) throw new Error(`Navigator shows text "${(await nav.innerText()).trim()}"`);
   const ex = await nav.getAttribute("aria-expanded");

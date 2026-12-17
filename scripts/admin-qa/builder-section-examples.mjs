@@ -85,11 +85,11 @@ async function open(href) {
 // After an insert: the section is selected, its Content tab is open and the first field of the form has the focus.
 async function contentFocused() {
   await p.waitForFunction(() => document.querySelector('[data-hm-bs-chap="content"]')?.getAttribute("aria-expanded") === "true", null, { timeout: 5000 });
-  const panel = p.locator('[role="tabpanel"]').first();
+  const panel = p.locator('[data-hm-bs-pane="insp"] .hm-bs-panel').first();
   await panel.locator('form:not([aria-busy="true"]), [aria-busy="false"]').first().waitFor({ state: "attached", timeout: 8000 }).catch(() => {});
-  await p.waitForFunction(() => { const a = document.activeElement; return !!a && !!a.closest('[role="tabpanel"]') && a !== document.querySelector('[role="tabpanel"]'); }, null, { timeout: 8000 });
+  await p.waitForFunction(() => { const a = document.activeElement; return !!a && !!a.closest('[data-hm-bs-pane="insp"] .hm-bs-panel') && !a.hasAttribute("data-hm-bs-chap"); }, null, { timeout: 8000 });
   return p.evaluate(() => {
-    const a = document.activeElement, panel = a.closest('[role="tabpanel"]');
+    const a = document.activeElement, panel = a.closest('[data-hm-bs-pane="insp"] .hm-bs-panel');
     const first = (a.closest("form") || panel).querySelector('[contenteditable="true"], input:not([readonly]):not([type="hidden"]), select, textarea');
     return { same: a === first || first?.contains(a), first: first && first.outerHTML.slice(0, 100), tag: a.tagName, label: a.getAttribute("aria-label") || a.name || a.id };
   });
@@ -180,7 +180,7 @@ await check("insert by drag also opens the Content tab with the first field focu
 });
 
 await check("an emptied section shows the placeholder hint in the editor", async () => {
-  const form = p.locator('[data-hm-bs-pane="insp"] [role="tabpanel"] form').first();
+  const form = p.locator('[data-hm-bs-pane="insp"] .hm-bs-panel form').first();
   const texts = form.locator('input[type="text"], input[type="url"]:not([readonly]), input:not([type]), textarea:not([hidden])');
   const rich = form.locator('[contenteditable="true"]');
   let n = 0;
