@@ -91,7 +91,11 @@ Translations are data, installed like a theme, and core ships English only.
 - **Package kind.** A `language-pack` is a `.hmp` with one manifest,
   `language-pack.json`, next to `catalog/public.json` and `catalog/admin.json`.
   The manifest holds the BCP 47 tag (validated with `x/text/language`, one
-  pack per tag), `version` and the compatible core range. Signing, the trust
+  pack per tag), `version` and `format`, the catalog format version the pack
+  was written for. Core reads a stated range of formats and bumps the number
+  only when it removes IDs or changes the file layout, so a pack keeps working
+  across many core releases. A pack with a format outside the range is refused
+  at install with a message that names both numbers. Signing, the trust
   rules, the unsigned opt-in, the registry index and the developer index in
   [`docs/PACKAGES.md`](../PACKAGES.md) apply unchanged. Registry entries of the
   new kind carry the tag and the completeness percentages as hints; core
@@ -151,6 +155,9 @@ Translations are data, installed like a theme, and core ships English only.
   and accented text, plus a mirrored variant for right to left), so
   `check-neutral.sh` needs no exemption and the real languages live in their
   own repository.
+- **Not in this ADR:** per-locale catalogs shipped inside a theme package.
+  Themes keep theme strings with owner overrides, and the question returns once
+  packs exist.
 - **Not in core:** machine translation (as ADR 0003 and the roadmap say), a
   translation editor with workflow, locale-aware date, number and currency
   formats, Accept-Language negotiation and plugin or module strings. Core
@@ -264,8 +271,10 @@ stays byte-identical.
   nothing in it is parsed as anything but JSON. Strict decoding rejects
   unknown fields and duplicate keys.
 - Limits at install: at most 8 MB per pack, 20,000 entries, 1,000 characters
-  per text, and the same character rules as theme strings (plain text, no `<`,
-  `>` or control characters; whether `&` stays banned is an open question).
+  per text, and plain text only: no `<`, `>` or control characters. `&` is
+  allowed, unlike in theme strings, because every place a pack text prints
+  escapes it (`html/template`, `textContent`, JSON encoding); a test prints each
+  catalog string through each of those paths with `&` in place.
   IDs not in the running binary's English catalog are dropped. A text whose
   placeholders differ from its source is dropped and counted as missing. A text
   is checked against its category set for plurals.
@@ -281,37 +290,33 @@ stays byte-identical.
 - Data cannot run code, but it can mislead. A wrong "Delete" label on a
   confirmation or a changed warning in the recovery screen is a risk with no
   technical fix. The mitigations are the signing trust rules and the English
-  fallback of the placeholder-mismatch rule. Whether the sign-in, two-factor
-  and recovery screens may be translated by third-party packs is an open
-  question.
+  fallback of the placeholder-mismatch rule. The sign-in, two-factor and
+  recovery screens are translated like every other screen, under the same
+  trust rules, with no special case for first-party packs.
 - A pack cannot override a string outside its scope, change a locale list, set
   the owner overrides or read the site. One pack per tag stops a second signer
   from shadowing the first without an uninstall.
 
 ## Open questions
 
-- Compatible core range: the manifest needs a range like the plugin `sdk`
-  caret (`^0.11`). Is it the core version, or a catalog format version that
-  core bumps only when it removes IDs? A catalog version tolerates more core
-  releases, at the price of a second number to keep in step.
-- Where do the first-party packs and their translation workflow live, and who
-  reviews a language? The registry needs a listing rule for languages the
-  maintainers cannot read.
-- Should `&` be allowed in pack text? The theme rule bans it because every
-  place a theme string prints is escaped, so the ban only costs "Q&A". A
-  shared rule is simpler; a pack-only exception is friendlier.
+Decided during review and recorded above: the manifest carries a catalog
+format version, `&` is allowed in pack text, authentication screens follow the
+normal trust rules, and theme-shipped catalogs are out of scope.
+
+- Where first-party packs and their translation workflow live, who reviews a
+  language the maintainers cannot read, and the bar for a registry listing.
+  Discussion: [#760](https://github.com/Zen-Labs-Corp/hatamoto/discussions/760).
 - Admin text is longer than 300 characters in places (help paragraphs). The
   1,000-character pack limit is a guess to be checked by the extractor in
   phase 1.
 - Core emails (invitations, recovery, form and comment notifications) are
-  printed by core, to admin users and to visitors. They probably belong to the
-  admin scope for staff and the public scope for visitors, in phase 3, but
-  they need their own review because they leave the browser.
-- Should a custom theme be able to ship per-locale catalogs of its own in its
-  `.hmp`, so theme strings need no owner entry per locale?
-- Should plugins get a catalog host function, so a plugin's admin page can use
-  the resolver? That is an SDK change and is left to its own ADR.
+  printed by core to staff and to visitors, so they need their own review.
+  Issue: [#762](https://github.com/Zen-Labs-Corp/hatamoto/issues/762).
+- A catalog host function for plugins, so a plugin's admin page can use the
+  resolver. That is an SDK change and gets its own ADR.
+  Issue: [#761](https://github.com/Zen-Labs-Corp/hatamoto/issues/761).
 - Dates, numbers and currencies in the admin follow the language only through
-  `x/text`; a separate decision covers whether to adopt them with phase 3.
+  `x/text`; a separate decision covers adopting them with phase 3.
+  Issue: [#763](https://github.com/Zen-Labs-Corp/hatamoto/issues/763).
 - Whether the static check scans the public site's JavaScript in themes
   (the default theme's `hm.js`) with the same scanner or a narrower one.
