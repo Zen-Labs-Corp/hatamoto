@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -249,10 +251,13 @@ func TestGardenPageEmpty(t *testing.T) {
 		d.Site = hidden
 	})
 	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
-	for _, want := range []string{"Nothing to tend", `class="hm-gardenrake"`, "The garden is raked."} {
+	for _, want := range []string{"Nothing to tend", `class="hm-gardenrake"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("empty page lacks %q", want)
 		}
+	}
+	if !slices.ContainsFunc(gardenKoans, func(k string) bool { return strings.Contains(body, template.HTMLEscapeString(k)) }) {
+		t.Error("the empty page shows no koan")
 	}
 	if strings.Contains(body, "Needs a decision") || strings.Contains(body, `class="hm-garden"`) {
 		t.Error("an empty Overview shows groups or the garden")

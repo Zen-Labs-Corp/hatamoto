@@ -497,13 +497,29 @@ func TestGardenMissingPlusOnlyWhenPagesWereHidden(t *testing.T) {
 	}
 }
 
-func TestGardenEmptyBodyOneHealthCheck(t *testing.T) {
+func TestGardenEmptyBodyKoan(t *testing.T) {
 	t.Parallel()
 
-	g := newRig(t)
-	body := g.a.gardenEmptyBody(context.Background(), &gardenView{Health: &gardenHealth{OK: 1, Total: 1}}, time.UTC)
-	if strings.Contains(body, "1 health checks") || !strings.Contains(body, "health check passes") {
-		t.Errorf("empty body %q", body)
+	if len(gardenKoans) != 72 {
+		t.Errorf("%d koans, want 72", len(gardenKoans))
+	}
+	seen := map[string]bool{}
+	for _, k := range gardenKoans {
+		if strings.TrimSpace(k) == "" || seen[k] {
+			t.Errorf("empty or repeated koan %q", k)
+		}
+		seen[k] = true
+	}
+	for _, want := range []string{"Why are you still carrying her?", "If you meet the Buddha, kill the Buddha."} {
+		if !seen[want] {
+			t.Errorf("missing koan %q", want)
+		}
+	}
+	if body := gardenEmptyBody(&gardenView{}); !seen[body] {
+		t.Errorf("empty body %q is not a koan", body)
+	}
+	if body := gardenEmptyBody(&gardenView{Failed: []string{"forms"}}); body != "" {
+		t.Errorf("a failed read still shows %q", body)
 	}
 }
 

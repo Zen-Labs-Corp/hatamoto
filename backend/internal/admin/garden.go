@@ -465,7 +465,7 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 		}
 	}
 	if g.Total == 0 {
-		g.EmptyBody = a.gardenEmptyBody(ctx, g, loc)
+		g.EmptyBody = gardenEmptyBody(g)
 	}
 	return g
 }
@@ -484,26 +484,11 @@ func (a *Admin) gardenHealthView(checks []*healthCheck) *gardenHealth {
 	return h
 }
 
-func (a *Admin) gardenEmptyBody(ctx context.Context, g *gardenView, loc *time.Location) string {
+// gardenEmptyBody is the line under "Nothing to tend": a koan, or nothing when a read
+// failed, since a failed read cannot say that nothing is pending.
+func gardenEmptyBody(g *gardenView) string {
 	if len(g.Failed) > 0 {
-		return "" // a read that failed cannot say that nothing is pending
+		return ""
 	}
-	if g.Health == nil || g.Health.Failed {
-		return "The garden is raked. New items will sprout here."
-	}
-	if g.HealthBad > 0 {
-		return "The garden is raked. Nothing needs you right now."
-	}
-	body := fmt.Sprintf("The garden is raked. All %d health checks pass", g.Health.Total)
-	if g.Health.Total == 1 {
-		body = "The garden is raked. The health check passes"
-	}
-	if a.deps.Backups != nil {
-		if st, err := a.dashBackups(ctx); err == nil {
-			if b, ok := latestBackup(st); ok && b.State == BackupOK {
-				body += " and the last backup ran at " + b.Created.In(loc).Format("15:04")
-			}
-		}
-	}
-	return body + "."
+	return gardenKoan()
 }
