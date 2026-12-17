@@ -375,6 +375,32 @@ func (a *Admin) handleKitApply(w http.ResponseWriter, r *http.Request) {
 // enforces the comments tick on the server: comments go on only with the tick and a site address. On success it audits and returns the result; on any failure it has already
 // re-rendered the review and returns false.
 func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, scr kitScreen) (*kit.Result, bool) {
+	p, ok := a.prepareKitApply(w, r, name, scr)
+	if !ok {
+		return nil, false
+	}
+	res, err := a.runKitApply(r, p, nil)
+	if err != nil {
+		a.renderKitApplyErr(w, r, p, err)
+		return nil, false
+	}
+	return res, true
+}
+
+// kitApplyPrep is a checked apply: the plan the owner reviewed and their ticks.
+type kitApplyPrep struct {
+	Name string
+	svc  KitService
+	pl   *kit.Plan
+	t    kitTicks
+	acc  kit.Accepts
+	scr  kitScreen
+}
+
+// prepareKitApply is everything before the apply: it plans once, refuses when the plan is
+// not the one the owner reviewed (the form's fingerprint) or has refusals, and enforces the
+// comments tick. On a refusal it has already re-rendered the review and returns false.
+func (a *Admin) prepareKitApply(w http.ResponseWriter, r *http.Request, name string, scr kitScreen) (*kitApplyPrep, bool) {
 	svc, ok := a.kitService(w, r)
 	if !ok {
 		return nil, false
@@ -401,12 +427,21 @@ func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, sc
 		return nil, false
 	}
 	acc := kit.Accepts{Comments: t.Comments, Policy: t.Policy, ActivateTheme: t.ActivateTheme, Homepage: t.Homepage, Extra: t.Extra, Forms: t.Forms, AgeConfirm: t.AgeConfirm}
+	return &kitApplyPrep{Name: name, svc: svc, pl: pl, t: t, acc: acc, scr: scr}, true
+}
+
+// runKitApply applies a checked plan and, on success, audits and clears the caches. It reads
+// only r.Context(), the headers and RemoteAddr, so r may be a clone with a detached context.
+// progress may be nil.
+func (a *Admin) runKitApply(r *http.Request, p *kitApplyPrep, progress func(kit.ApplyStep)) (*kit.Result, error) {
+	name, pl, acc := p.Name, p.pl, p.acc
 	opts := kit.ApplyOptions{
 		EnableComments:   func(context.Context) error { _, err := a.enableComments(r); return err },
 		EnableAgeConfirm: func(context.Context) error { return a.enableAgeConfirm(r, name) },
 		PolicyOn: func(_ context.Context, ch kit.PolicyChange) {
 			a.audit(r, "comments.policy", ch.SchemaID, map[string]any{"type": ch.Slug, "old": false, "new": true, "changed": []string{"policy"}, "via": "kit:" + name})
 		},
+		Progress: progress,
 	}
 	if u := userFrom(r.Context()); u != nil {
 		opts.Actor = u.Email
@@ -414,25 +449,40 @@ func (a *Admin) applyKit(w http.ResponseWriter, r *http.Request, name string, sc
 			opts.ActorID = &id
 		}
 	}
-	res, err := svc.Apply(r.Context(), pl, acc, opts)
+	res, err := p.svc.Apply(r.Context(), pl, acc, opts)
 	if err != nil {
-		var ref *kit.RefusedError
-		switch {
-		case errors.As(err, &ref):
-			a.renderKitReview(w, r, http.StatusUnprocessableEntity, scr, pl, t, "The kit was refused: "+fullStop(strings.Join(ref.Refusals, "; ")))
-		case errors.Is(err, kit.ErrNoAddress):
-			a.renderKitReview(w, r, http.StatusUnprocessableEntity, scr, pl, t, csetNoAddressMsg)
-		default:
-			a.logger().Error("kit apply", "kit", name, "err", err)
-			a.renderKitReview(w, r, http.StatusInternalServerError, scr, pl, t, "Applying the kit stopped part-way. It is safe to apply again: finished items are skipped.")
-		}
-		return nil, false
+		return nil, err
 	}
 	if res.Recorded || res.Total() > 0 || res.Filled > 0 { // a second apply that changed nothing leaves no record
 		a.audit(r, "kit.apply", "kit:"+name, map[string]any{"version": pl.Kit.Version, "created": res.Total(), "filled": res.Filled, "kept": len(res.Kept), "skipped": len(res.Skipped), "comments": acc.Comments && pl.Comments.Requested && !pl.Comments.AlreadyOn, "age_confirm": acc.AgeConfirm && pl.AgeConfirm.Requested && !pl.AgeConfirm.AlreadyOn})
 	}
 	a.invalidate(r.Context())
-	return res, true
+	return res, nil
+}
+
+// kitFailureMessage is the owner text for a failed apply.
+func kitFailureMessage(err error) string {
+	var ref *kit.RefusedError
+	switch {
+	case errors.As(err, &ref):
+		return "The kit was refused: " + fullStop(strings.Join(ref.Refusals, "; "))
+	case errors.Is(err, kit.ErrNoAddress):
+		return csetNoAddressMsg
+	default:
+		return "Applying the kit stopped part-way. It is safe to apply again: finished items are skipped."
+	}
+}
+
+// renderKitApplyErr re-renders the review after a failed apply.
+func (a *Admin) renderKitApplyErr(w http.ResponseWriter, r *http.Request, p *kitApplyPrep, err error) {
+	status := http.StatusInternalServerError
+	var ref *kit.RefusedError
+	if errors.As(err, &ref) || errors.Is(err, kit.ErrNoAddress) {
+		status = http.StatusUnprocessableEntity
+	} else {
+		a.logger().Error("kit apply", "kit", p.Name, "err", err)
+	}
+	a.renderKitReview(w, r, status, p.scr, p.pl, p.t, kitFailureMessage(err))
 }
 
 // enableAgeConfirm turns the age confirmation on for a kit apply: it sets only
