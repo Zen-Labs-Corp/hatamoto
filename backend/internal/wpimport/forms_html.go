@@ -1,8 +1,10 @@
 package wpimport
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	xhtml "golang.org/x/net/html"
@@ -31,6 +33,39 @@ var htmlHoneypotClass = []string{"wpcf7-honeypot", "gform_validation_container",
 // <input class="apbct_special_field" name="apbct__email_id__gravity_form"
 // aria-label="apbct__label_id__gravity_form">.
 var htmlTrapControlClass = []string{"apbct_special_field"}
+
+// wpformsTrapRe finds the spam trap of WPForms 1.9 and later: a plain text
+// field, put before a random field, whose label is made of words from the
+// other labels. Only the style rule its script adds tells it apart, by the id
+// of its container.
+var wpformsTrapRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`#(wpforms-\d{1,9}-field_\d{1,9}-container)\s*\{\s*position:\s*absolute`)
+})
+
+// htmlTrapIDs lists the ids of the WPForms trap containers that the scripts
+// inside wrap hide.
+func htmlTrapIDs(wrap *xhtml.Node) map[string]bool {
+	ids := map[string]bool{}
+	var walk func(n *xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if c.Type != xhtml.ElementNode {
+				continue
+			}
+			if c.Data == "script" {
+				for t := c.FirstChild; t != nil; t = t.NextSibling {
+					for _, m := range wpformsTrapRe().FindAllStringSubmatch(t.Data, -1) {
+						ids[m[1]] = true
+					}
+				}
+				continue
+			}
+			walk(c)
+		}
+	}
+	walk(wrap)
+	return ids
+}
 
 // htmlRequiredClass marks a field container as required.
 var htmlRequiredClass = []string{"gfield_contains_required", "wpforms-field-required", "wpcf7-validates-as-required", "ninja-forms-field-required"}
@@ -163,6 +198,7 @@ type htmlForm struct {
 	byName   map[string]*htmlGroup
 	submit   string
 	dropped  []string
+	traps    map[string]bool // ids of spam trap containers, from htmlTrapIDs
 }
 
 // htmlGroup is one field: a control, or the radios/checkboxes sharing a name.
@@ -172,7 +208,7 @@ type htmlGroup struct {
 }
 
 func htmlSourceForm(wrap *xhtml.Node, plugin, id string) SourceForm {
-	h := &htmlForm{labelFor: map[string]*xhtml.Node{}, byName: map[string]*htmlGroup{}}
+	h := &htmlForm{labelFor: map[string]*xhtml.Node{}, byName: map[string]*htmlGroup{}, traps: htmlTrapIDs(wrap)}
 	h.scan(wrap, wrap)
 	m := MappedForm{FieldNames: map[string]string{}, Submit: h.submit, Dropped: h.dropped, Notes: []string{htmlPageNote}}
 	taken := map[string]bool{}
@@ -242,7 +278,7 @@ func (h *htmlForm) scan(n, wrap *xhtml.Node) {
 			h.control(c, wrap)
 			continue
 		}
-		if htmlHasAnyClass(c, htmlHoneypotClass) {
+		if htmlHasAnyClass(c, htmlHoneypotClass) || h.traps[attr(c, "id")] {
 			continue
 		}
 		h.scan(c, wrap)

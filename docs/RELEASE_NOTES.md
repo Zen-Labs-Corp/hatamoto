@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: WPForms spam traps stay out of rebuilt forms
+
+- **What.** When a WordPress import rebuilds a WPForms form from its page (no export file was added), it no longer turns the WPForms spam trap into a visible field. WPForms 1.9 and later put a hidden text field before a random field of every form, labelled with words taken from the other labels ("call What to"), and hide it with a style rule that its script adds. The importer now reads that rule and leaves the field out, so the new form has only the fields the owner built.
+- **Compatibility.** Import only. Forms imported earlier keep the extra field: delete it in the form builder, or delete the form and import again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported Ninja Forms forms land on their page
 
 - **What.** A WordPress import read with an application password now puts an imported Ninja Forms form back where it was on the page. In the REST edit context Ninja Forms renders the form a second time, so its wrapper reads `nf-form-2_1-cont`; that id was not recognised, and the form was dropped from the page and listed as removed even after its export file was uploaded. The export file of Ninja Forms 3 has no form id of its own, so the id is now also read from the `parent_id` every field carries, which matches the export to its shortcode on sites with several Ninja forms. Without an export file, the report now names the Ninja form and asks for the file, where before it said nothing.
