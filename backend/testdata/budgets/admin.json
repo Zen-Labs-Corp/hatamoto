@@ -17,10 +17,10 @@
       "cap": 112063
     },
     "editor_js_total_gzip": {
-      "value": 311839,
+      "value": 312130,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 311847
+      "cap": 312138
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -127,6 +127,10 @@
     {
       "reason": "builder chrome redesign: icon rail, canvas dock, ruler, tabless inspector, per-property menu (editor_js_total_gzip 309242 -> 311839, cap 309250 -> 311847; editor_js_first_gzip 111523 -> 111923, cap 111647 -> 112063, measured)",
       "date": "2026-12-16"
+    },
+    {
+      "reason": "builder chrome review fixes: Content group by kind, inspector focus (editor_js_total_gzip 311839 -> 312130, cap 311847 -> 312138, measured)",
+      "date": "2026-12-17"
     }
   ]
 }
