@@ -7,6 +7,10 @@
 <form method="post" action="{{if .New}}{{adminPath}}/settings/types{{else}}{{adminPath}}/settings/types/{{.ID}}{{end}}" class="hm-stack hm-schemaform" novalidate>
 {{template "hm/csrf" $}}
 {{if not .ReadOnly}}<button type="submit" name="op" value="save" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Save</button>{{end}}
+{{with .Impact}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "This change can break templates or plugins" "ID" "breaking-notice")}}<p>This type is now <code>{{.Fingerprint}}</code>. The change below moves it, because it removes, renames or retypes a field, or makes one required:</p>
+<ul>{{range .Changes}}<li>{{.}}</li>{{end}}</ul>
+{{template "hm/table" .Table}}
+{{template "hm/field" (dict "ID" "confirm_breaking" "Name" "confirm_breaking" "Label" "I understand that saving can break what is listed above" "Control" "checkbox" "Value" .Token "Error" (index $.Data.Errors "confirm_breaking"))}}{{template "hm/callout-end"}}{{end}}
 <fieldset class="hm-plainset"{{if .ReadOnly}} disabled{{end}}>
 <legend class="hm-visually-hidden">Entity type</legend>
 <div class="hm-stack hm-stack--loose">
@@ -18,6 +22,9 @@
 {{template "hm/field" dict "ID" "description" "Name" "description" "Label" "Description" "Control" "textarea" "Rows" 2 "Value" .Desc "Attrs" .LockOnly}}
 </div>
 {{template "hm/card-end"}}
+{{with .UsedBy}}<h2>Used by</h2>
+<p class="hm-muted">Fingerprint <code>{{.Fingerprint}}</code>. It changes when a field is renamed, removed or retyped, or becomes required.</p>
+{{template "hm/table" .Table}}{{end}}
 
 {{template "hm/card-start" dict "ID" "fields" "Title" "Fields" "Description" "What an editor fills in for this kind of content."}}
 <div class="hm-stack">
@@ -25,7 +32,7 @@
 {{if not .Fields}}{{template "hm/empty" (dict "Title" "No fields yet" "Body" "Add the first one below." "Compact" true)}}{{end}}
 <ol class="hm-fieldlist" role="list" data-hm-field-list>
 {{range $i, $f := .Fields}}<li class="hm-fieldrow" id="row-{{$f.Key}}" data-hm-field-row>
-<input type="hidden" name="field" value="{{$f.Key}}"><input type="hidden" name="f.{{$f.Key}}.raw" value="{{$f.Raw}}">
+<input type="hidden" name="field" value="{{$f.Key}}"><input type="hidden" name="f.{{$f.Key}}.raw" value="{{$f.Raw}}"><input type="hidden" name="f.{{$f.Key}}.orig" value="{{$f.Orig}}">
 <details{{if or $f.Open $f.Err}} open{{end}}><summary class="hm-fieldrow__summary"><span class="hm-fieldrow__handle" aria-hidden="true" hidden>⠿</span> <span class="hm-fieldrow__title">{{or $f.Title $f.Name "New field"}}</span> <span class="hm-muted">{{$f.KindLabel}}</span>{{if $f.Name}} <code>{{$f.Name}}</code>{{end}}{{if $f.Required}} {{template "hm/badge" (dict "Label" "Required" "Kind" "neutral" "Size" "sm")}}{{end}}</summary>
 <div class="hm-fieldrow__body hm-stack">
 {{template "hm/pair-start"}}

@@ -115,6 +115,8 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-10", File: "pages/linking/rules.html", Needle: `rules/delete-source`, Reason: "removes a set of rules by source, a destructive action and not a create form"},
 	{Rule: "UI-10", File: "pages/settings/locales.html", Needle: `id="visitor-entry-form"`, Reason: "the Visitor entry settings form below the locales table, a settings form and not a create form; its Add path button re-renders the panel without saving"},
 	{Rule: "UI-10", File: "pages/settings/theme-strings.html", Needle: `id="theme-strings"`, Reason: "the one settings form of the page: the table is its inputs (one text per row), saved together, and not a create form beside a list"},
+	{Rule: "UI-10", File: "pages/schemas/edit.html", Needle: `action="{{if .New}}{{adminPath}}/settings/types{{else}}`, Reason: "the one editing form of the type page, not a create form beside a list; the Used by and impact tables are read-only"},
+	{Rule: "UI-10", File: "pages/schemas/edit.html", Needle: `/comments">`, Reason: "the comment settings form of the type page, a settings form and not a create form; the Used by table is read-only"},
 	{Rule: "UI-10", File: "pages/settings/privacy.html", Needle: `action="{{adminPath}}/settings/privacy"`, Reason: "the cookie consent settings form, a settings form and not a create form; the counts table below is read-only"},
 	{Rule: "UI-10", File: "pages/settings/privacy.html", Needle: `id="email-protection-form"`, Reason: "the Email addresses switch, a settings form and not a create form; the counts table below is read-only"},
 	{Rule: "UI-10", File: "pages/settings/seo-ai-files.html", Needle: `action="{{adminPath}}/settings/seo/ai-files"`, Reason: "the AI files settings form, a settings form and not a create form; the files and recent-changes tables below are read-only"},
@@ -153,6 +155,7 @@ var uiAllow = []uiAllowEntry{
 	// UI-03: checkboxes that are not a lone on/off setting.
 	{Rule: "UI-03", File: "partials/filterbar.html", Needle: `"Control" "checkbox"`, Reason: reasonMulti},
 	{Rule: "UI-03", File: "partials/field.html", Needle: `hm-field__chipbox" type="checkbox"`, Reason: "toggle chip: one pill per option in a multi-pick group"},
+	{Rule: "UI-03", File: "pages/schemas/edit.html", Needle: `"confirm_breaking"`, Reason: reasonConsent},
 	{Rule: "UI-03", File: "pages/settings/packageconfirm.html", Needle: `"confirm"`, Reason: reasonConsent},
 	{Rule: "UI-03", File: "pages/settings/pluginprompt.html", Needle: `"confirm"`, Reason: reasonConsent},
 	{Rule: "UI-03", File: "pages/plugins/permissions.html", Needle: `name="permission"`, Reason: reasonMulti},

@@ -89,7 +89,7 @@ func (a *Admin) impactView(r *http.Request, cur *entity.EntitySchema, proposed j
 				match = "out of date"
 			}
 		}
-		v.Table.Rows = append(v.Table.Rows, ui.Row{Label: p.Name, Cells: []ui.Cell{{Text: "Plugin " + p.Name}, {Text: where, Mono: true}, {Text: field}, {Text: match}}})
+		v.Table.Rows = append(v.Table.Rows, ui.Row{ID: fmt.Sprintf("impact-%d", len(v.Table.Rows)), Label: p.Name, Cells: []ui.Cell{{Text: "Plugin " + p.Name}, {Text: where, Mono: true}, {Text: field}, {Text: match}}})
 	}
 	for _, t := range rep.Templates {
 		src := "Theme " + t.Package
@@ -104,7 +104,7 @@ func (a *Admin) impactView(r *http.Request, cur *entity.EntitySchema, proposed j
 		if t.Certain {
 			match = "uses"
 		}
-		v.Table.Rows = append(v.Table.Rows, ui.Row{Label: t.Package + " " + t.File, Cells: []ui.Cell{cell, {Text: fmt.Sprintf("%s:%d", t.File, t.Line), Mono: true}, {Text: t.Field}, {Text: match}}})
+		v.Table.Rows = append(v.Table.Rows, ui.Row{ID: fmt.Sprintf("impact-%d", len(v.Table.Rows)), Label: t.Package + " " + t.File, Cells: []ui.Cell{cell, {Text: fmt.Sprintf("%s:%d", t.File, t.Line), Mono: true}, {Text: t.Field}, {Text: match}}})
 	}
 	return v
 }

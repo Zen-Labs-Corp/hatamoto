@@ -8,9 +8,16 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/schemaimpact"
 )
+
+// themeRefs stands in for a scanned theme: single-event.html reads two fields at line 12.
+var themeRefs = []schemaimpact.Package{{Kind: "theme", Name: "fancy", Active: true, Refs: []schemaimpact.Ref{
+	{File: "layouts/single-event.html", Line: 12, Field: "featured", Schema: "service", Certain: true},
+	{File: "layouts/single.html", Line: 3, Field: "featured"},
+}}}
 
 // impactRig is a content rig whose impact hook records the renames it is given.
 type impactRig struct {
@@ -24,7 +31,7 @@ func newImpactRig(t *testing.T) *impactRig {
 	ir.contentRig = newContentRigWith(t, func(d *Deps) {
 		d.Content.SchemaImpact = func(_ context.Context, cur *entity.EntitySchema, proposed jsontext.Value, renames map[string]string) (*schemaimpact.Report, error) {
 			ir.renames = append(ir.renames, renames)
-			return schemaimpact.Build(cur, proposed, renames, nil)
+			return schemaimpact.Build(cur, proposed, renames, themeRefs)
 		}
 	})
 	return ir
@@ -136,5 +143,26 @@ func TestSchemaGateWorksWithoutHook(t *testing.T) {
 	rec := c.post("/admin/settings/types/"+fid(1).String(), schemaPost(c, func(f url.Values) { dropRow(f, "r2") }))
 	if rec.Code != 422 {
 		t.Fatalf("%d", rec.Code)
+	}
+}
+
+func TestSchemaImpactScreens(t *testing.T) {
+	t.Parallel()
+	c := newImpactRig(t)
+	path := "/admin/settings/types/" + fid(1).String()
+
+	// the editor lists what uses the type
+	body := c.get(t, "owner-token", path, "")
+	has(t, body, "<h2>Used by</h2>", "layouts/single-event.html:12", "Theme fancy", "uses")
+
+	// a refused breaking save shows the notice, the table and the checkbox
+	rec := c.post(path, schemaPost(c.contentRig, func(f url.Values) { dropRow(f, "r2") }))
+	if rec.Code != 422 {
+		t.Fatalf("%d", rec.Code)
+	}
+	has(t, rec.Body.String(), "This change can break templates or plugins", "Removed featured", "layouts/single-event.html:12", "layouts/single.html:3", "may use",
+		`id="confirm_breaking"`, `type="checkbox"`, `name="f.r0.orig" value="summary"`)
+	if issues := a11y.Check(normalizePage(rec.Body.String()), a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %s", strings.Join(issues, "; "))
 	}
 }
