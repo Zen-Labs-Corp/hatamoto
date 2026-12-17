@@ -30,6 +30,7 @@
 .hm-bs__banner { position: sticky; inset-block-start: 0; z-index: var(--z-header); block-size: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .hm-bs__banner { pointer-events: none; } /* only a banner itself takes clicks, never the strip around it */
 .hm-bs__banner > * { pointer-events: auto; }
+.hm-bs__banner:has([data-banner="master"]) { block-size: auto; padding-block-end: var(--space-2); } /* the master banner stays for the whole session: it takes its own room instead of covering the page label */
 .hm-bs__banner .hm-flash, .hm-bs__banner .hm-callout { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) var(--space-3) 0; }
 .hm-bs__nav, .hm-bs__inspector { padding: 0; min-width: 0; background: var(--surface); border-block-start: 1px solid var(--border); }
 .hm-bs__nav { display: flex; flex-direction: column; padding: 0; }
