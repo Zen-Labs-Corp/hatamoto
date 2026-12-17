@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import report counts the redirect rules it added
+
+- **What.** The WordPress import report counted only the redirects it writes for moved addresses. A run that brought redirect rules across (from a redirects file, from the old site, or from checking broken internal links) showed **Redirects 0** and "None were needed: the old addresses are served as they are", while its Redirects section further down listed the rules it added. The **Redirects** tile and the count under **All counts** now include the added rules, and the empty **Redirects created** card says that the rules are listed further down.
+- **Compatibility.** Admin report only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the import says what it does with form mail and past entries
 
 - **What.** On the WordPress import options page, **Also import past entries** now says that it works for Gravity Forms only, when its forms are read with the application password. An owner of a WPForms, Ninja Forms or Contact Form 7 site who switched it on learned only from the report that nothing was copied. The guides said that form mail settings are not imported; they are, in part: the first notification's recipient, subject and reply-to come across, and the pages now say so and list what does not.
