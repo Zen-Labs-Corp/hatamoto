@@ -222,9 +222,19 @@ func TestDashboardHealthCrawlerChecks(t *testing.T) {
 	if it := items["Errors served"]; it.Badge.Label != "7.3%" || it.Badge.Kind != "warning" || it.Href != "/admin/analytics/health#w-h-fail" {
 		t.Errorf("errors %+v", it)
 	}
-	if it := items["robots.txt"]; it.Badge.Label != "1 agent ignores it" || it.Badge.Kind != "warning" || it.Href == "" {
-		t.Errorf("robots %+v", it)
+	// chatgpt-user ignores robots.txt, but nothing blocks its purpose: no warning.
+	if it := items["robots.txt"]; it.Badge.Label != "Blocks are honoured" || it.Badge.Kind != "success" {
+		t.Errorf("robots, nothing blocked %+v", it)
 	}
+	fs.denied = []agents.Purpose{agents.PurposeUserFetch}
+	if it, _ := healthOf(t, g); it["robots.txt"].Badge.Label != "1 agent ignores it" || it["robots.txt"].Badge.Kind != "warning" {
+		t.Errorf("robots, user fetches blocked %+v", it["robots.txt"])
+	}
+	fs.denied = []agents.Purpose{agents.PurposeTraining}
+	if it, _ := healthOf(t, g); it["robots.txt"].Badge.Kind != "success" {
+		t.Errorf("robots, only training blocked %+v", it["robots.txt"])
+	}
+	fs.denied = nil
 	if it := items["Published URLs"]; it.Badge.Label != "120" {
 		t.Errorf("published %+v", it)
 	}
