@@ -52,11 +52,11 @@ test("the ring caption total and the hint line have rules", () => {
   assert.match(css, /^\.hm-bs-hintline \{/m);
 });
 
-test("every class the compact fields and More toggles render has a rule and the label column is 4.5rem", () => {
+test("every class the compact fields and More toggles render has a rule and the label column is 6rem", () => {
   for (const cls of ["hm-bs-r2", "hm-bs-fldbox", "hm-bs-fld", "hm-bs-fld__lb", "hm-bs-fld__n", "hm-bs-fld__u", "hm-bs-more__w", "hm-bs-morebtn", "hm-bs-grp__more", "hm-bs-grp__hd", "hm-bs-classnote"]) {
     assert.ok(new RegExp("\\." + cls + "\\b").test(css), cls);
   }
-  assert.match(css, /grid-template-columns:\s*4\.5rem minmax\(0, 1fr\)/);
+  assert.match(css, /grid-template-columns:\s*6rem minmax\(0, 1fr\)/);
 });
 
 test("the 28px field is the control height token and a scrub label drags sideways", () => {

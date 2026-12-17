@@ -416,7 +416,7 @@ Routes (all in the session and CSRF group; each answers 404 for an entity the bu
 | --- | --- |
 | `POST /entities/{id}/edit/render` with `Content-Type: application/json` | node fragments for a posted doc and ops ([CANVAS.md](CANVAS.md#json-doc-mode-the-builder)); form posts keep the B2 mode |
 | `POST /entities/{id}/builder/stage` | `{doc}` -> `{url}` of the staged canvas page |
-| `POST /entities/{id}/builder/component` | `mode=form` -> `{html}`; `mode=decode` -> `{content, errors, structural, html?}` through `decodeComponent` |
+| `POST /entities/{id}/builder/component` | `mode=form` -> `{html}`; `mode=decode` -> `{content, errors, structural, html?}` through `decodeComponent`; `mode=text` (`path`, `index`, `expect`, `value`) -> `{content}` with one text node of the html field at `path` replaced, 409 `stale_text` when it no longer reads `expect` |
 | `POST /entities/{id}/builder/save` | version-checked autosave, save and publish; an optional `seo` object (`title`, `description`, `canonical`, `og_image`, `og_title`, `og_description`, `no_index`) is written into the page's attributes by the same single update |
 | `GET /entities/{id}/builder/seo` | the shared SEO panel (inputs, tabs, checks) for the SEO drawer; a bare fragment for an htmx-style request (`HX-Request` and `HX-Target` headers), pages only |
 | `POST /entities/{id}/builder/analyze` | the panel's live checks for the posted draft (`doc` form field plus the `seo_*` fields): the draft is rendered through the preview and only its `<main>` is analysed; writes nothing |

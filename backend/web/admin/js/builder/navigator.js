@@ -251,11 +251,11 @@ export function thumbColours(bg) {
  * getSelectedField() -> {componentId,key} | null is the selected content field: its row is the selected one (its section row is only banded) and keeps its row even when its value is empty.
  * onSelectField(componentId, key, {keys}) selects a content-field row (Click/Enter, or an arrow onto it with keys: true); such a row never reaches onSelect, onRename, onToggleHide or a drag, and its menu is its section's.
  * onRename(id, value, innerId) saves a name typed in a row (double-click or F2; value "" removes it); innerId is the component whose old name the row was showing (clear it too, in the same step).
- * getDevice() is the active breakpoint: rows hidden at it carry a badge. The h key on a row calls onToggleHide(id).
+ * getDevice() is the active breakpoint: rows hidden at it carry a badge. The h key on a row calls onToggleHide(id), unless typesText(id) (a heading, text or button row: the letter is typed into its text).
  * draw() repaints on the next frame (keeping focus when it was in the tree; draw(true) moves focus to the selected row);
  * act(action) runs a navigation key and returns whether it was one.
  */
-export function mountNavigator(root, { getDoc, getSelected, getSelection = () => [], onSelect, getDevice = () => "base", onRename = () => {}, onMenu = () => {}, onAdd = () => {}, onAddAt = () => {}, onToggleHide = () => {}, getNote = () => "", getBlocks = () => [], kindName = plain, getSections = () => [], getSelectedField = () => null, onSelectField = () => {}, getPageName = () => "", getTokenColour = () => null, bar = null, announce = () => {} }) {
+export function mountNavigator(root, { getDoc, getSelected, getSelection = () => [], onSelect, getDevice = () => "base", onRename = () => {}, onMenu = () => {}, onAdd = () => {}, onAddAt = () => {}, onToggleHide = () => {}, typesText = () => false, getNote = () => "", getBlocks = () => [], kindName = plain, getSections = () => [], getSelectedField = () => null, onSelectField = () => {}, getPageName = () => "", getTokenColour = () => null, bar = null, announce = () => {} }) {
   const collapsed = new Set();
   const badgeTpl = root.closest("[data-hm-builder]")?.querySelector("template[data-hm-bs-hidden-badge]"); // the server-rendered pill
   if (!badgeTpl) console.warn("builder navigator: template[data-hm-bs-hidden-badge] not found inside [data-hm-builder]; Hidden rows lose the pill look");
@@ -526,7 +526,7 @@ export function mountNavigator(root, { getDoc, getSelected, getSelection = () =>
   root.addEventListener("keydown", (e) => {
     const row = e.target.closest?.("[data-id]");
     if (row?.dataset.field != null && e.target === row) return e.key === "Enter" || e.key === " " ? (e.preventDefault(), e.stopPropagation(), onSelectField(row.dataset.comp, row.dataset.field)) : undefined;
-    if (!row || e.target !== row || e.key !== "h" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (!row || e.target !== row || e.key !== "h" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typesText(row.dataset.id)) return; // on a text row the letter is typed into the text
     e.preventDefault();
     onToggleHide(row.dataset.id);
   });

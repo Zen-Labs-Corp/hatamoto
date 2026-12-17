@@ -5,7 +5,7 @@ import { h, $ } from "@hm/builder/dom";
 
 export const LIMITS = {
   nav: { min: 12, max: 40, def: 16.5 }, // rem
-  insp: { min: 16, max: 48, def: 20 },
+  insp: { min: 16, max: 48, def: 22 }, // 22rem: the Design rows keep a full label column and their controls side by side
 };
 export const CANVAS_MIN = 480; // px the canvas always keeps
 export const SPLIT = 8; // px, one splitter track

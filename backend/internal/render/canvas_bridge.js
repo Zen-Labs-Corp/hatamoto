@@ -219,7 +219,8 @@
         // (with a modifier the v2 select above is the whole story: a plain v1 select would reset the multi-selection)
         post(selectMsg);
       }
-      if (editable && field && field.getAttribute('data-hm-kind') === 'richtext') {
+      // a rich text field opens in the settings panel, unless the click landed on its text, which is typed in place (data-hm-text)
+      if (editable && field && field.getAttribute('data-hm-kind') === 'richtext' && !(target.closest && target.closest('[data-hm-text]'))) {
         var r = field.getBoundingClientRect();
         post({
           type: 'hm:rich-open',
@@ -300,7 +301,11 @@
     if (!el.hasAttribute || !el.hasAttribute('contenteditable')) return;
     editAt = 0; // the user is driving the edit now
     // Typing inside <summary> must not toggle the disclosure.
-    if (el.closest('summary') && (e.key === ' ' || e.key === 'Enter')) e.stopPropagation();
+    if (el.closest('summary') && (e.key === ' ' || e.key === 'Enter')) {
+      e.stopPropagation();
+      // the summary's own default for Space is the toggle, so the space never reaches the text: type it here
+      if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); doc.execCommand('insertText', false, ' '); return; }
+    }
     var code = el.getAttribute('data-hm-kind') === 'code';
     var rk = el === editingProp ? richKind(el) : '';
     if (rk && (e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -473,7 +478,7 @@
       case 'insert': return okHtml(m) && (m.css === undefined || okCSS(m.css)) && okPlace(m);
       case 'move': return subject && okPlace(m);
       case 'remove': return subject;
-      case 'edit': return subject && (m.caret === undefined || m.caret === 'start' || m.caret === 'all');
+      case 'edit': return subject && (m.caret === undefined || m.caret === 'start' || m.caret === 'all' || m.caret === 'end') && (m.text === undefined || (isStr(m.text) && m.text.length >= 1 && m.text.length <= 16));
       case 'setVar': return subject && okDecls(m.decls);
       case 'css': return subject && okCSS(m.css);
       case 'select': return subject && typeof m.scrollIntoView === 'boolean';
@@ -1161,6 +1166,24 @@
     queueLayout();
   }
 
+  function caretEnd(el) {
+    var r = doc.createRange(), g = doc.getSelection();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    g.removeAllRanges();
+    g.addRange(r);
+  }
+  // The key that started an edit, typed at the caret as the browser would (one input event, so the host gets the text).
+  function typeIn(el, text) {
+    if (overLimit(el, text)) return;
+    insertTree(el, [text]);
+  }
+  // A printable key with no Ctrl, Cmd or Alt (Shift is a capital): on a selected element that holds its own text it starts the edit.
+  function printable(e) {
+    return typeof e.key === 'string' && /^(?:[^\u0000-\u001f\u007f\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])$/.test(e.key) &&
+      !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && e.key !== '/' && e.key !== '?';
+  }
+
   // Starts editing the text prop of el: its own element, or inside it (own: only a prop that belongs to el itself, not to a descendant node).
   function editIn(el, own) {
     var t = el && (el.matches('[data-hm-prop]') ? el : el.querySelector('[data-hm-prop]'));
@@ -1178,6 +1201,16 @@
     if (k === 'Enter' && !mod && !e.shiftKey && !e.altKey && selectedKey && !(e.target.closest && e.target.closest('input,textarea,select,button'))) {
       var own = editIn(find('section', selectedKey) || find('node', selectedKey), true);
       if (own) { e.preventDefault(); return; }
+    }
+    // Typing on the selected text (a heading, a text, a button label) types into it: the edit starts with the caret at the end.
+    if (selectedKey && printable(e) && !(e.target.closest && e.target.closest('input,textarea,select,button,summary'))) {
+      if (editIn(find('section', selectedKey) || find('node', selectedKey), true)) {
+        e.preventDefault();
+        editAt = Date.now();
+        caretEnd(editingProp);
+        typeIn(editingProp, e.key);
+        return;
+      }
     }
     if ((k === 'k' || k === 'K') && mod && !e.altKey && !e.shiftKey) {
       e.preventDefault();
@@ -1342,10 +1375,12 @@
         }
         return true;
       case 'edit':
-        if (editIn(find(m.sel, m.key), false) && m.caret) {
+        if (editIn(find(m.sel, m.key), false) && (m.caret || m.text)) {
           editAt = Date.now();
           if (m.caret === 'all') { var ar = doc.createRange(); ar.selectNodeContents(editingProp); var ag = doc.getSelection(); ag.removeAllRanges(); ag.addRange(ar); curOffsets(editingProp); }
-          else { selectOffsets(editingProp, { s: 0, e: 0 }); if (pend && pend.s) insertTree(editingProp, [pend.s]); }
+          else if (m.caret === 'end') caretEnd(editingProp);
+          else if (m.caret === 'start') { selectOffsets(editingProp, { s: 0, e: 0 }); if (pend && pend.s) insertTree(editingProp, [pend.s]); }
+          if (m.text) typeIn(editingProp, m.text);
         }
         pend = null;
         return true;

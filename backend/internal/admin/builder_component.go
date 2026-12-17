@@ -7,10 +7,13 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
 
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/render"
 )
 
 // componentPrefix is the form-field prefix of the content of component node id.
@@ -72,8 +75,9 @@ type componentReply struct {
 	Structural bool                `json:"structural,omitzero"`
 }
 
-// handleBuilderComponent renders a component node's form (mode=form) or decodes
-// the posted fields into content (mode=decode). Nothing is stored.
+// handleBuilderComponent renders a component node's form (mode=form), decodes
+// the posted fields into content (mode=decode), or replaces one text node of an
+// html field typed on the canvas (mode=text: path, index, expect, value). Nothing is stored.
 func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 	if _, _, ok := a.builderGate(w, r); !ok {
 		return
@@ -139,9 +143,79 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 			}
 			reply.HTML = string(html)
 		}
+	case "text":
+		// One text node of an html field typed on the canvas (hm:edit-text): the field's markup with that node replaced.
+		index, err := strconv.Atoi(r.PostFormValue("index"))
+		if err != nil {
+			jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid text index."})
+			return
+		}
+		content, ok := replaceComponentText(prev, r.PostFormValue("path"), index, r.PostFormValue("expect"), r.PostFormValue("value"))
+		if !ok {
+			jsonx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "This text changed or cannot be edited here.", "code": "stale_text"})
+			return
+		}
+		reply.Content = &content
 	default:
 		jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Unknown mode."})
 		return
 	}
 	jsonx.WriteJSON(w, http.StatusOK, reply)
+}
+
+// maxTypedText bounds one canvas-typed text node (the inline text limit).
+const maxTypedText = 20000
+
+// replaceComponentText returns a copy of content whose string at path (the
+// data-hm-field grammar: keys and list indexes joined by dots) has its text node
+// index replaced by value, when that node still reads expect. False when the
+// path does not hold a string or the node does not match.
+func replaceComponentText(content map[string]any, path string, index int, expect, value string) (map[string]any, bool) {
+	if path == "" || len(path) > 512 || len(value) > maxTypedText {
+		return nil, false
+	}
+	out := cloneJSON(content)
+	if out == nil {
+		return nil, false
+	}
+	segs := strings.Split(path, ".")
+	var at any = out
+	for _, s := range segs[:len(segs)-1] {
+		at = childAt(at, s)
+		if at == nil {
+			return nil, false
+		}
+	}
+	last := segs[len(segs)-1]
+	body, ok := childAt(at, last).(string)
+	if !ok {
+		return nil, false
+	}
+	next, err := render.ReplaceTextNode(body, index, expect, value)
+	if err != nil {
+		return nil, false
+	}
+	switch c := at.(type) {
+	case map[string]any:
+		c[last] = next
+	case []any:
+		i, _ := strconv.Atoi(last)
+		c[i] = next
+	}
+	return out, true
+}
+
+// childAt is the value under key s of a JSON object, or at index s of a JSON array; nil when there is none.
+func childAt(v any, s string) any {
+	switch c := v.(type) {
+	case map[string]any:
+		return c[s]
+	case []any:
+		i, err := strconv.Atoi(s)
+		if err != nil || i < 0 || i >= len(c) || strconv.Itoa(i) != s {
+			return nil
+		}
+		return c[i]
+	}
+	return nil
 }

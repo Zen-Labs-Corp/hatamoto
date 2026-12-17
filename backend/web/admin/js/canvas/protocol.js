@@ -234,7 +234,7 @@ export function validToBridge(msg) {
     case "remove":
       return isNodeRef(msg.sel, msg.key);
     case "edit":
-      return isNodeRef(msg.sel, msg.key) && (msg.caret === undefined || msg.caret === "start" || msg.caret === "all");
+      return isNodeRef(msg.sel, msg.key) && (msg.caret === undefined || msg.caret === "start" || msg.caret === "all" || msg.caret === "end") && (msg.text === undefined || (typeof msg.text === "string" && msg.text.length >= 1 && msg.text.length <= 16));
     case "setVar":
       return isNodeRef(msg.sel, msg.key) && okDecls(msg.decls);
     case "css":
@@ -273,7 +273,7 @@ export const toBridge = {
   remove: (o) => withSeq({ hm: 2, type: "remove", sel: o.sel, key: o.key }, o),
   setVar: (o) => withSeq({ hm: 2, type: "setVar", sel: o.sel, key: o.key, decls: o.decls }, o),
   css: (o) => withSeq({ hm: 2, type: "css", sel: o.sel, key: o.key, css: o.css }, o),
-  edit: (o) => withSeq({ hm: 2, type: "edit", sel: o.sel, key: o.key, ...(o.caret !== undefined ? { caret: o.caret } : {}) }, o),
+  edit: (o) => withSeq({ hm: 2, type: "edit", sel: o.sel, key: o.key, ...(o.caret !== undefined ? { caret: o.caret } : {}), ...(o.text !== undefined ? { text: o.text } : {}) }, o),
   select: (o) => withSeq({ hm: 2, type: "select", sel: o.sel, key: o.key, scrollIntoView: o.scrollIntoView === true }, o),
   force: (o) => withSeq({ hm: 2, type: "force", sel: o.sel, key: o.key, state: o.state ?? null }, o),
   format: (o) =>

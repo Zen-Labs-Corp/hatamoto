@@ -133,6 +133,7 @@ function start(root, boot) {
     onSelect: (id, mods) => select(id, false, mods), // mods.pick: a plain click or tap (not keys, not Ctrl/Shift)
     getDevice: () => device,
     onToggleHide: (id) => toggleHide(id),
+    typesText: (id) => ownsText(find(st.doc, id)), // a letter on its row types into its text (typeStart), it is no shortcut
     onMenu: (id, x, y) => showMenu(id, x, y),
     onAdd: (btn) => addAt({ parent: "", index: 0 }, btn),
     onAddAt: (index, el) => addAt({ parent: "", index }, el),
@@ -225,6 +226,12 @@ function start(root, boot) {
     fieldJump().then((m) => m.focusField(panel, id, path, announce));
   };
   const edited = (id, path) => jumpTo(id, path, 1);
+  // A theme section's text typed on the canvas goes into the node's content where it was typed (fieldjump.js typingTo);
+  // what cannot be applied that way still goes to the inspector (edited).
+  let typing = null;
+  const typer = () => fieldJump().then((m) => (typing ??= m.typingTo({ node: (id) => find(st.doc, id), url: boot.urls?.component, csrf, edited, commit: (id, value, coalesce) => run([{ op: "setProp", id, key: "content", value }], { coalesce, label: "Change Text" }, { inline: true }) })));
+  const typedField = (id, path, value) => typer().then((t) => t.field(id, path, value)).catch(() => edited(id, path));
+  const typedText = (id, path, index, value, expect) => typer().then((t) => t.text(id, path, index, value, expect)).catch(() => edited(id, path));
   // The bar needs the page list only for its link row: that chunk failing leaves the bar working with no list.
   let linkPages = null;
   const fmtBar = lazy(() => {
@@ -264,8 +271,8 @@ function start(root, boot) {
         if (loop) loopTyped.set(id, prop);
         inline().then((i) => i.text(id, prop, value, !loop)).catch(() => textLost(id, prop, value));
       },
-      onEdit: edited,
-      onEditText: edited,
+      onEdit: typedField,
+      onEditText: typedText,
       onRichOpen: (id, path) => jumpTo(id, path),
       onSelection: (m) => withBar((b) => b.show(m)),
       onNodeTextLimit: () => warn("This text is at the 20,000-character limit. Nothing more can be added."),
@@ -499,6 +506,7 @@ function start(root, boot) {
   idle(inspector.prefetch); // the Style chunk, after first paint (import(), never modulepreload)
   idle(() => designOps().catch(() => {}));
   idle(() => labelChunk().catch(() => {}));
+  idle(() => fieldJump().catch(() => {})); // a theme section's text typed on the canvas goes through it: ready before the first key
   idle(() => clipChunk().catch(() => {}));
   idle(() => sheetChunk().catch(() => {})); // the shortcut sheet, so "?" opens it at once
   idle(() => commandChunk().then(paletteChunk).catch(() => {})); // + the Insert tab
@@ -686,18 +694,22 @@ function start(root, boot) {
   /** keepOpen (Shift+Enter in the Insert tab): the search keeps the focus and the filter, ready for the next one. */
   function insertItem(item, pos, { keepOpen = false } = {}) {
     const node = makeNode(item, boot.kinds);
+    const wasEmpty = !st.doc.nodes.length;
     const at = pos ?? insertPoint(st.doc, selected, boot.kinds);
     if (!run([{ op: "insert", parent: at.parent, index: at.index, node }], { label: "Insert" })) return false;
     if (item.kind === "component" && !keepOpen) inspector.openContent(node.id); // a theme section: Content tab, first field focused
     select(node.id);
-    settle(keepOpen);
+    settle(keepOpen, wasEmpty);
     announce(`Inserted ${label(node.id)} to ${position(node.id)}`);
     return true;
   }
 
-  function settle(keepOpen) {
+  // wasEmpty: the page had no content before this insert. Its first content shows in Layers, which an empty page hid
+  // behind the Insert tab.
+  function settle(keepOpen, wasEmpty = false) {
     if (keepOpen) return palette?.open();
     palette?.reset();
+    if (wasEmpty) leftTabs.pick("nav");
     tree.draw(true);
   }
 
@@ -711,9 +723,10 @@ function start(root, boot) {
       reuseUI?.say(err.message);
       return announce(err.message), false;
     }
+    const wasEmpty = !st.doc.nodes.length;
     if (!run(pos ? insertAll(pos.parent, pos.index, nodes) : insertOps(st.doc, selected, nodes, boot.kinds), { label: `Insert ${item.name}` })) return false;
     select(nodes[0].id);
-    settle(keepOpen);
+    settle(keepOpen, wasEmpty);
     announce(`Inserted ${item.name}`);
     return true;
   }
@@ -1112,6 +1125,21 @@ function start(root, boot) {
     if (action) perform(action, true);
   }
 
+  // Typing on a selected heading, text or button (its Layers row or the page has the focus) types into it on the canvas: the edit
+  // starts with the caret at the end and the key typed there. Single-key shortcuts (A, H, digits, Backspace aside) stay for everything else.
+  const PRINTABLE = /^(?:[^\u0000-\u001f\u007f\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])$/;
+  function typeStart(e, ctx) {
+    if (e.defaultPrevented || ctx.text || ctx.control || !(ctx.free || ctx.tree) || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
+    if (typeof e.key !== "string" || !PRINTABLE.test(e.key) || e.key === "/" || e.key === "?" || selection.size > 1) return false;
+    const n = selected && find(st.doc, selected);
+    if (!ownsText(n)) return false;
+    const { sel, key } = frameRef(n, locate(st.doc, selected));
+    if (!canvas.edit(key, sel, { caret: "end", text: e.key })) return false;
+    e.preventDefault();
+    quiet = false;
+    return true;
+  }
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") quiet = false;
     const t = e.target;
@@ -1125,6 +1153,7 @@ function start(root, boot) {
       quiet,
       range: !!getSelection()?.toString(),
     };
+    if (typeStart(e, ctx)) return;
     const action = resolveKey(e, ctx);
     if (!action || (action === "parent" && e.defaultPrevented)) return;
     if (perform(action, false, tr)) e.preventDefault();

@@ -3203,7 +3203,71 @@
     "type": "edit",
     "sel": "node",
     "key": "h1",
-    "caret": "end"
+    "caret": "middle"
+   }
+  },
+  {
+   "name": "out edit caret end with typed text",
+   "dir": "out",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "caret": "end",
+    "text": "a"
+   }
+  },
+  {
+   "name": "out edit typed text, no caret",
+   "dir": "out",
+   "valid": true,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "text": "Ab"
+   }
+  },
+  {
+   "name": "out edit empty typed text",
+   "dir": "out",
+   "valid": false,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "caret": "end",
+    "text": ""
+   }
+  },
+  {
+   "name": "out edit typed text too long",
+   "dir": "out",
+   "valid": false,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "caret": "end",
+    "text": "xxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "name": "out edit typed text not a string",
+   "dir": "out",
+   "valid": false,
+   "msg": {
+    "hm": 2,
+    "type": "edit",
+    "sel": "node",
+    "key": "h1",
+    "caret": "end",
+    "text": 1
    }
   },
   {

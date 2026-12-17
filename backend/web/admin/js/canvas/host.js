@@ -601,11 +601,12 @@ export function createCanvas(root, handlers, opts = {}) {
       forced = state ? msg : null;
       if (v2 && trusted[active] && v2Ready[active]) postV2(active, toBridge.force(msg));
     },
-    /** Starts editing the text of a node (sel "node" or "section"): the frame takes the focus, then the bridge opens its editor (opts.caret "start": the caret at the start). */
+    /** Starts editing the text of a node (sel "node" or "section"): the frame takes the focus, then the bridge opens its editor (opts.caret "start" or "end": the caret there; "all": the text selected; opts.text: typed in at the caret, the key that started the edit). False when no frame can take it. */
     edit(id, sel = "node", opts = {}) {
-      if (!v2 || !trusted[active] || !v2Ready[active]) return;
+      if (!v2 || !trusted[active] || !v2Ready[active]) return false;
       frames[active].focus?.();
-      postV2(active, toBridge.edit({ sel, key: id, ...(opts.caret && { caret: opts.caret }) }));
+      postV2(active, toBridge.edit({ sel, key: id, ...(opts.caret && { caret: opts.caret }), ...(opts.text && { text: opts.text }) }));
+      return true;
     },
     /** Formats the text being edited on node `id` (cmd as in protocol.js; opts {href, newTab}). */
     format(id, cmd, opts = {}) {

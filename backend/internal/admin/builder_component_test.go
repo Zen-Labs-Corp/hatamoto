@@ -252,3 +252,30 @@ func TestComponentGuards(t *testing.T) {
 		t.Errorf("bad mode: %d", code)
 	}
 }
+
+// mode=text replaces one text node of an html field (a canvas edit of a theme section's body) and refuses a stale one.
+func TestComponentTextNode(t *testing.T) {
+	t.Parallel()
+
+	r := newBuilderRenderRig(t)
+	prev := map[string]any{"html": "<h2>Story</h2><p>Text &amp; more</p>", "items": []any{map[string]any{"body": "<p>One</p>"}}}
+	post := func(path, index, expect, value string) (int, componentOut) {
+		return r.component(t, url.Values{"type": {"html"}, "node": {"h"}, "mode": {"text"}, "prev": {rawJSON(t, prev)}, "path": {path}, "index": {index}, "expect": {expect}, "value": {value}})
+	}
+	code, out := post("html", "1", "Text & more", "Text & less")
+	if code != 200 || out.Content["html"] != "<h2>Story</h2><p>Text &amp; less</p>" {
+		t.Fatalf("replace: %d %+v", code, out)
+	}
+	code, out = post("items.0.body", "0", "One", "Two")
+	if code != 200 || out.Content["items"].([]any)[0].(map[string]any)["body"] != "<p>Two</p>" {
+		t.Fatalf("nested: %d %+v", code, out)
+	}
+	for _, c := range [][4]string{{"html", "1", "Old text", "New"}, {"html", "9", "Story", "New"}, {"html", "0", "Story", "  "}, {"missing", "0", "Story", "New"}, {"items.x.body", "0", "One", "Two"}, {"items.01.body", "0", "One", "Two"}} {
+		if code, out := post(c[0], c[1], c[2], c[3]); code != http.StatusConflict || out.Code != "stale_text" {
+			t.Errorf("%v: %d %+v", c, code, out)
+		}
+	}
+	if code, _ := post("html", "x", "Story", "New"); code != http.StatusBadRequest {
+		t.Errorf("bad index: %d", code)
+	}
+}

@@ -74,7 +74,7 @@ last message of a batch). A node reference is `{sel:"section"|"node", key:id}`; 
 | `remove` | node ref | removes a node and its css |
 | `setVar` | node ref, `decls:[[prop, value|null]]` | inline declarations (the style preview) |
 | `css` | node ref, `css:{id:rules}` | swaps the node's `<style data-hm-css>` and drops the inline values |
-| `edit` | node ref, optional `caret` (`"start"`: put the caret at the start of the text, used after a split; `"all"`: select the whole text, used after a clicked Text or Heading insert) | starts inline editing of a node's text |
+| `edit` | node ref, optional `caret` (`"start"`: put the caret at the start of the text, used after a split; `"all"`: select the whole text, used after a clicked Text or Heading insert; `"end"`: the caret after the last character), optional `text` (1 to 16 characters, inserted at the caret once the edit starts: the key that was typed while the node was selected) | starts inline editing of a node's text |
 | `select` | node ref, `scrollIntoView` | selects a node |
 | `deselect` | none | clears the selection and ends an open text edit |
 | `scrollTo` | `y` | scrolls the frame |
@@ -117,7 +117,7 @@ These are what `protocol.js` enforces and `testdata/canvas_protocol_cases.json` 
 * `selection`: `id`, `k`, `prop` as for `text`; `rect` has four finite numbers; `marks` has at most 6 entries, each one of `bold`, `italic`, `underline`, `strike`, `code`, `link`, without repeats. `kind`, when present, is `heading` or `text` (anything else drops the whole message). Sent while a heading or text is being edited, when the selection moves.
 * `format`: a node ref and `cmd`, one of `bold`, `italic`, `underline`, `strike`, `code`, `link`, `unlink`, `clear`, `done` (exact case). `href` is a string of 1 to 2,000 characters and is required for `link` only; `newTab` is an optional boolean. The bridge re-checks the link target before it writes it, and the server sanitises the result.
 * `textend`: `id`, `k` and `prop` as for `text`, no value. The host re-renders a loop whose item text was typed in (inline `text` sends no patch under a loop).
-* `split`: `id`, `k` and `prop` as for `text`; `before` and `after` are strings of at most 20,000 characters each (missing or longer is refused). The host commits one undo step (the text before the caret, plus a new Text block holding the rest) and answers with `edit` and `caret:"start"`. `caret`, when present on `edit`, is exactly `"start"` or `"all"`.
+* `split`: `id`, `k` and `prop` as for `text`; `before` and `after` are strings of at most 20,000 characters each (missing or longer is refused). The host commits one undo step (the text before the caret, plus a new Text block holding the rest) and answers with `edit` and `caret:"start"`. `caret`, when present on `edit`, is exactly `"start"`, `"all"` or `"end"`; `text`, when present, is a string of 1 to 16 UTF-16 units.
 * `select`: `shift` and `ctrl` are both required booleans.
 * Editing style: the bridge's injected style floors an empty `[data-hm-node]` at `min-height: 48px` with a dashed outline (editor only), so a fresh layout (empty columns) can be selected and dropped into. The public page never carries it.
 * `contextmenu`: `id`, `k` as for `hover`; `x` and `y` are finite numbers (frame-viewport pixels; the host adds the frame offset and scale). The bridge cancels the browser menu only for an editable v2 frame, and only on a node.
@@ -201,13 +201,18 @@ Undo in a rich edit: a format (the bar, Ctrl/Cmd+B, I, U, the link dialog, Clear
 
 Keys in the frame while editing: Ctrl/Cmd+B, I, U apply locally (no round trip, no `<b>`/`<i>`); Ctrl/Cmd+K is the one
 key forwarded out; Enter splits at the caret: the text before it stays, the rest moves to a new Text block after it, and the caret goes there (a heading or a button label: Enter ends the edit); Shift+Enter inserts `<br>` in a text only; Esc restores the serialised markup
-it started with. A click on the already selected text starts the edit with the caret at the click point, and dragging across words in a text starts it with those words selected. Focus: the bar keeps focus in the frame (its pointer events are cancelled); the link field takes it,
+it started with. A printable key while a Heading, Text or Button is selected (in the frame, or with the focus on the builder or its Layers row) starts the edit with the caret at the end and that key typed. A click on the already selected text starts the edit with the caret at the click point, and dragging across words in a text starts it with those words selected. Focus: the bar keeps focus in the frame (its pointer events are cancelled); the link field takes it,
 and the frame keeps the edit and its selection (kept as plain-text offsets) until Apply, Esc or `done`. Chromium
 reports the editor's blur before the frame loses focus, so the bridge decides a tick later.
 
-Component fields (v1 messages in a v2 canvas): `hm:select` with a `path` only selects; `hm:rich-open` and `hm:edit`
-select the component, open the inspector and focus that field (the parent re-renders the node from stored content on
-`hm:edit`, since a component's content has no path setter on the client).
+Component fields (v1 messages in a v2 canvas): `hm:select` with a `path` only selects. Text typed on the canvas is
+committed in place, with no re-render (the caret stays): `hm:edit` sets the plain text field at `path` in the node's
+content (`setField`, only a path that already holds a string), and `hm:edit-text` (one text node of an html or rich text
+field, stamped `data-hm-text`) posts `mode=text` to `builder/component`, which replaces that node in the stored markup
+when it still reads `expect`. One undo step per field per typing session; the open section form updates its inputs in
+place. What cannot be applied goes to the inspector as before: the component is selected and that field focused (the
+parent re-renders the node from stored content). `hm:rich-open` (a click on rich text that is not stamped, for example
+one with a shortcode) opens the inspector on that field. Rich text is stamped only when its stored markup is what renders.
 
 ## Host chrome (not in the frame)
 

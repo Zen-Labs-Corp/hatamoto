@@ -10,10 +10,11 @@ import (
 )
 
 // Canvas text addressing. In canvas renders every editable text node of an
-// html-kind field is stamped with data-hm-text="<field path>#<n>", where n is
-// the 0-based ordinal of the node in a pre-order walk of the body parsed as a
-// <div> fragment. The frontend (html-text.ts) walks the stored string with the
-// same rules; testdata/canvas-text/*.golden.json pins both implementations.
+// html-kind field (and of a richtext field whose stored markup renders as it is)
+// is stamped with data-hm-text="<field path>#<n>", where n is the 0-based
+// ordinal of the node in a pre-order walk of the body parsed as a <div>
+// fragment. A typed node comes back through builder/component mode=text, which
+// replaces it with ReplaceTextNode; testdata/canvas-text/*.golden.json pins the walk.
 
 // TextNode is one editable text node in walk order.
 type TextNode struct {
