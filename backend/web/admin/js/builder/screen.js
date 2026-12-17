@@ -124,6 +124,8 @@ function start(root, boot) {
 
   const rename = (id, value, inner) => run([{ op: "setProp", id, key: "navlabel", value: value || null }, ...(inner ? [{ op: "setProp", id: inner, key: "navlabel", value: null }] : [])], { label: "Rename" }) && announce(value ? `Renamed to ${value}` : "Name removed");
 
+  // Templates and blocks: only when the site can use them (boot.reuse.available).
+  const reuse = boot.reuse?.available ? boot.reuse : null;
   const tree = mountNavigator($(root, "[data-hm-bs-tree]"), {
     getDoc: () => st.doc,
     getSelected: () => selected,
@@ -329,8 +331,6 @@ function start(root, boot) {
 
   // Splitters and collapse buttons; the ResizeObserver below refits the preview scale.
   const panes = mountPanes(root, { user: boot.user ?? "", announce });
-  // Templates and blocks: only when the site can use them (boot.reuse.available).
-  const reuse = boot.reuse?.available ? boot.reuse : null;
   const insertFrom = (item, o) => {
     let pos = posValid(st.doc, addTarget) ? addTarget : null; // a position the doc has outgrown falls back to the usual insert point
     addTarget = null;
