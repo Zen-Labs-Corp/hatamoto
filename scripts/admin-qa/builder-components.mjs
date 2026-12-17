@@ -50,7 +50,7 @@ async function left(p, w, tab) {
   if (rail(w)) {
     const t = p.locator(`[data-hm-bs-ltab="${tab}"]`);
     if ((await t.getAttribute("aria-selected")) !== "true") await t.click();
-  } else await p.locator(`[data-hm-bs-dock="${tab === "nav" ? "nav" : "add"}"]`).click();
+  } else await p.locator(`[data-hm-bs-dock="${tab}"]`).click();
   await wait(p, 500);
 }
 async function inspector(p, w) {
@@ -92,10 +92,9 @@ async function run(w, h) {
   await shot(p, `inspector-mkcta-${w}`);
 
   // 2. the empty Components tab
-  if (rail(w)) await left(p, w, "comps");
-  else await left(p, w, "add");
+  await left(p, w, "comps");
   await shot(p, `components-empty-${w}`);
-  if (rail(w)) need(/No components yet/.test(await p.locator("[data-hm-bs-comps]").innerText()), "no empty state in the Components tab");
+  need(/No components yet/.test(await p.locator("[data-hm-bs-comps]").innerText()), "no empty state in the Components tab");
   await pick(p, w, row.id);
 
   // 3. the dialog; Create component with Replace similar: one undo step
@@ -123,7 +122,8 @@ async function run(w, h) {
   console.log(`${w}: ${refs1.length} instance(s)`);
 
   // 4. the Components tab inserts one more
-  await left(p, w, rail(w) ? "comps" : "add");
+  await left(p, w, "comps");
+  need(await p.locator("[data-hm-bs-comps]").isVisible(), "the Components list is not shown");
   await shot(p, `components-tab-${w}`);
   const n0 = (await refs(p)).length;
   await p.locator("[data-hm-bs-comps] button:visible, [data-hm-bs-palette] button:visible, [data-hm-bs-reuse] button:visible").filter({ hasText: `QA card ${w}` }).first().click();
