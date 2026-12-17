@@ -30,3 +30,5 @@
 /* Long field titles: let the repeater's Add button and legends wrap instead of overflowing narrow containers (builder inspector). */
 .hm-repeater > .hm-btn { white-space: normal; height: auto; min-height: var(--control-h-sm); padding-block: calc(var(--space-1) + var(--space-px)); line-height: var(--leading-tight); text-align: start; max-width: 100%; }
 .hm-sf-object > legend, .hm-repeater > legend, .hm-field__label { overflow-wrap: anywhere; }
+
+.hm-formerrors:has(+ .hm-schemaform) { max-width: 46rem; } /* as wide as the form under it */

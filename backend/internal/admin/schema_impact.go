@@ -21,6 +21,8 @@ type impactView struct {
 	Token   string
 	Table   ui.Table
 	Changes []string
+	// Dependents is the table's rows as plain lines for the refusal callout.
+	Dependents []string
 	// Unchecked names the packages that could not be scanned.
 	Unchecked []string
 }
@@ -95,6 +97,7 @@ func (a *Admin) impactView(r *http.Request, cur *entity.EntitySchema, proposed j
 			}
 		}
 		v.Table.Rows = append(v.Table.Rows, ui.Row{ID: fmt.Sprintf("impact-%d", len(v.Table.Rows)), Label: p.Name, Cells: []ui.Cell{{Text: "Plugin " + p.Name}, {Text: where, Mono: true}, {Text: field}, {Text: match}}})
+		v.Dependents = append(v.Dependents, fmt.Sprintf("Plugin %s: %s, %s (%s)", p.Name, where, field, match))
 	}
 	for _, t := range rep.Templates {
 		src := "Theme " + t.Package
@@ -110,8 +113,28 @@ func (a *Admin) impactView(r *http.Request, cur *entity.EntitySchema, proposed j
 			match = "uses"
 		}
 		v.Table.Rows = append(v.Table.Rows, ui.Row{ID: fmt.Sprintf("impact-%d", len(v.Table.Rows)), Label: t.Package + " " + t.File, Cells: []ui.Cell{cell, {Text: fmt.Sprintf("%s:%d", t.File, t.Line), Mono: true}, {Text: t.Field}, {Text: match}}})
+		v.Dependents = append(v.Dependents, fmt.Sprintf("%s: %s:%d, %s (%s)", src, t.File, t.Line, t.Field, match))
 	}
 	return v
+}
+
+// Headline words the refusal callout's title from what was found.
+func (v *impactView) Headline() string {
+	switch len(v.Dependents) {
+	case 0:
+		return "This change is not backward compatible"
+	case 1:
+		return "This change breaks 1 installed item"
+	}
+	return fmt.Sprintf("This change breaks %d installed items", len(v.Dependents))
+}
+
+// NoDependents is the callout's line when nothing was found.
+func (v *impactView) NoDependents() string {
+	if len(v.Unchecked) > 0 {
+		return "No installed items were found in what could be checked."
+	}
+	return "Nothing installed uses this type, so installed themes and plugins are safe. Existing entries keep their old data, and apps that read this type may rely on it."
 }
 
 // changeLine words one field change.
@@ -166,7 +189,7 @@ func (a *Admin) breakingGate(w http.ResponseWriter, r *http.Request, f *schemaFo
 		return gateConfirmed
 	}
 	f.Impact = a.impactView(r, existing, schema, renames)
-	f.Errors["confirm_breaking"] = "Tick the box to save this breaking change"
+	f.Errors["confirm_breaking"] = "Tick the box to save"
 	a.renderSchemaForm(w, r, http.StatusUnprocessableEntity, f)
 	return gateRefused
 }

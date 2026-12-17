@@ -884,8 +884,11 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 			f.RefNames[s.Slug] = s.Name
 		}
 	}
-	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"url_pattern", "Address pattern"}, {"archive_path", "Archive address"}, {"feed", "Feed"}, {"aliases", "Other slugs"}, {"schema_org_type", "Structured data type"}, {"modified_from", "Modified from"}, {"author_from", "Author from"}, {"term_set_url", "Term set URL"}, {"emit_webpage", "WebPage node"}, {"emit_breadcrumb", "BreadcrumbList node"}, {"editor", "Editor"}, {"archive_title", "Archive title"}, {"archive_crumb_label", "Breadcrumb label"}, {"archive_description", "Archive description"}, {"schema_json", "JSON schema"}, {"confirm_breaking", "Breaking change"}} {
+	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"url_pattern", "Address pattern"}, {"archive_path", "Archive address"}, {"feed", "Feed"}, {"aliases", "Other slugs"}, {"schema_org_type", "Structured data type"}, {"modified_from", "Modified from"}, {"author_from", "Author from"}, {"term_set_url", "Term set URL"}, {"emit_webpage", "WebPage node"}, {"emit_breadcrumb", "BreadcrumbList node"}, {"editor", "Editor"}, {"archive_title", "Archive title"}, {"archive_crumb_label", "Breadcrumb label"}, {"archive_description", "Archive description"}, {"schema_json", "JSON schema"}, {"confirm_breaking", ""}} {
 		if m := f.Errors[k.id]; m != "" {
+			if k.id == "confirm_breaking" {
+				m = "Confirm the breaking change"
+			}
 			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
 		}
 	}

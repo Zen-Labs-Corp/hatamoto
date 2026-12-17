@@ -84,7 +84,7 @@ func TestPersonTypeEditor_Integration(t *testing.T) {
 		v["field"] = rows
 	}
 	rec = p.post(path, form(dropJobTitle))
-	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "Tick the box to save this breaking change") {
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "Confirm the breaking change") {
 		t.Fatalf("drop job_title unconfirmed: %d", rec.Code)
 	}
 	m := regexp.MustCompile(`<input[^>]*name="confirm_breaking"[^>]*>`).FindString(rec.Body.String())

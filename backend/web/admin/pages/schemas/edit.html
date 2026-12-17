@@ -7,10 +7,10 @@
 <form method="post" action="{{if .New}}{{adminPath}}/settings/types{{else}}{{adminPath}}/settings/types/{{.ID}}{{end}}" class="hm-stack hm-schemaform" novalidate>
 {{template "hm/csrf" $}}
 {{if not .ReadOnly}}<button type="submit" name="op" value="save" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Save</button>{{end}}
-{{with .Impact}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "This change can break templates or plugins" "ID" "breaking-notice")}}<p>This type is now <code>{{.Fingerprint}}</code>. The change below moves it, because it removes, renames or retypes a field, or makes one required:</p>
+{{with .Impact}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" .Headline "ID" "breaking-notice")}}<p>Current fingerprint: <code>{{.Fingerprint}}</code>. Saving changes it, because the edit removes, renames or retypes a field, or makes one required:</p>
 <ul>{{range .Changes}}<li>{{.}}</li>{{end}}</ul>
 {{if .Unchecked}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Could not check some packages")}}Could not check: {{join .Unchecked ", "}}. Templates in them may use this type.{{template "hm/callout-end"}}{{end}}
-{{template "hm/table" .Table}}
+{{if .Dependents}}<ul>{{range .Dependents}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>{{.NoDependents}}</p>{{end}}
 {{template "hm/field" (dict "ID" "confirm_breaking" "Name" "confirm_breaking" "Label" "I understand that saving can break what is listed above" "Control" "checkbox" "Value" .Token "Error" (index $.Data.Errors "confirm_breaking"))}}{{template "hm/callout-end"}}{{end}}
 <fieldset class="hm-plainset"{{if .ReadOnly}} disabled{{end}}>
 <legend class="hm-visually-hidden">Entity type</legend>

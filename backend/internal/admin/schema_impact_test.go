@@ -58,7 +58,7 @@ func TestSchemaBreakingSaveNeedsConfirm(t *testing.T) {
 	before := string(c.service.Schema)
 
 	rec := c.post(path, schemaPost(c.contentRig, func(f url.Values) { dropRow(f, "r2") }))
-	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "Tick the box to save this breaking change") {
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "Confirm the breaking change") {
 		t.Fatalf("unconfirmed: %d\n%s", rec.Code, rec.Body)
 	}
 	if string(c.service.Schema) != before {
@@ -160,7 +160,7 @@ func TestSchemaImpactScreens(t *testing.T) {
 	if rec.Code != 422 {
 		t.Fatalf("%d", rec.Code)
 	}
-	has(t, rec.Body.String(), "This change can break templates or plugins", "Removed featured", "layouts/single-event.html:12", "layouts/single.html:3", "may use",
+	has(t, rec.Body.String(), "This change breaks 2 installed items", "Removed featured", "layouts/single-event.html:12", "layouts/single.html:3", "may use",
 		`id="confirm_breaking"`, `type="checkbox"`, `name="f.r0.orig" value="summary"`)
 	if issues := a11y.Check(normalizePage(rec.Body.String()), a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %s", strings.Join(issues, "; "))
