@@ -107,21 +107,21 @@ Run them only on a machine and database that exist for the demo.
 ## Several demos on one machine
 
 One machine can run several demos side by side, for example a blog, a kit-built community (`hn`), a
-hotel (`hotel`), a publication (`publisher`), a small shop (`retail`) and a yoga and pilates studio (`studio`), each at its own address and all reset every hour. They share the demo's Postgres
+hotel (`hotel`), a publication (`publisher`), a small shop (`retail`) and a yoga and pilates studio (`studio`) and a restaurant (`restaurant`), each at its own address and all reset every hour. They share the demo's Postgres
 cluster and the binary; everything else is per demo. The first demo keeps `hatamoto-demo.service`; a
 further one is an instance of the template units.
 
 | Per demo | Where |
 |---|---|
-| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`), 8094 (`publisher`), 8095 (`retail`), 8096 (`studio`); the blog stays on 8091 |
+| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`), 8094 (`publisher`), 8095 (`retail`), 8096 (`studio`), 8097 (`restaurant`); the blog stays on 8091 |
 | OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data; the parents `/etc/hatamoto-demo` and `/var/lib/hatamoto-demo` must be traversable (`o+x`) by every demo user |
 | config | `/etc/hatamoto-demo/<name>/{demo.env,reset.env,pgpass,pitch.json}`; examples in `deploy/demo/<name>/`, with the pitch file in the format above |
 | data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`; the directory and `template-data` are `root:hatamoto-demo-<name>` 0750, only `data` belongs to `hatamoto-demo-<name>`, ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
 | database | `hatamoto_demo_<name>`, copied from `hatamoto_demo_<name>_template` |
 | roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
 | connect rights | `CONNECT` is revoked from `PUBLIC` on the demo's database and template (see below) |
-| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `publisher` at :10, `hn` at :20, `retail` at :30, `hotel` at :40 and `studio` at :50, the blog at :00 |
-| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`), 04:30 (`hotel`, drop-in `deploy/demo/hotel/rebuild-timer.conf`), 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`), 05:30 (`publisher`, drop-in `deploy/demo/publisher/rebuild-timer.conf`), 06:00 (`retail`, drop-in `deploy/demo/retail/rebuild-timer.conf`) and 06:30 (`studio`, drop-in `deploy/demo/studio/rebuild-timer.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`, 8193 `hotel`, 8194 `publisher`, 8195 `retail`, 8196 `studio`) |
+| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `publisher` at :10, `hn` at :20, `retail` at :30, `hotel` at :40, `studio` at :50 and `restaurant` at :05, the blog at :00 |
+| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`), 04:30 (`hotel`, drop-in `deploy/demo/hotel/rebuild-timer.conf`), 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`), 05:30 (`publisher`, drop-in `deploy/demo/publisher/rebuild-timer.conf`), 06:00 (`retail`, drop-in `deploy/demo/retail/rebuild-timer.conf`) and 06:30 (`studio`, drop-in `deploy/demo/studio/rebuild-timer.conf`) and 07:00 (`restaurant`, drop-in `deploy/demo/restaurant/rebuild-timer.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`, 8193 `hotel`, 8194 `publisher`, 8195 `retail`, 8196 `studio`, 8197 `restaurant`) |
 | address | one Caddy file per host, `deploy/demo/<name>.demo.hatamoto.dev.caddy` |
 
 Database access: `pg_hba.conf` lets every demo's plugin roles (`hm_p_<id>_*`) in by a per-name pattern, so
@@ -180,15 +180,15 @@ refused):
 7. Run the first reset by hand, then enable the timer and its drop-in, and the weekly rebuild timer
    (below).
 
-Sizing: the cluster allows 80 connections (the blog pool is 10, each further demo's 6, the reset roles 2
-each, plugin roles the rest) and each may spill 32 MB, so spill is bounded by 80 x 32 MB = 2560 MB (about 2.6 GB). With six demos
-the capped filesystem for `/var/lib/hatamoto-demo` is 7 GiB, not the 2 GiB one demo needs.
+Sizing: the cluster allows 88 connections (the blog pool is 10, each further demo's 6, the reset roles 2
+each, plugin roles the rest) and each may spill 32 MB, so spill is bounded by 88 x 32 MB = 2816 MB (about 2.8 GB). With seven demos
+the capped filesystem for `/var/lib/hatamoto-demo` is 8 GiB, not the 2 GiB one demo needs.
 
 ## Weekly rebuild
 
 `deploy/demo/rebuild.sh --config <reset.env> (--kit <kit> | --blog)` builds a demo's template again from
 scratch, so the template follows the release, and replaces the old one only when the new one is good. Run
-it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`, `publisher`, `retail`, `studio`), `--blog` with
+it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`, `publisher`, `retail`, `studio`, `restaurant`), `--blog` with
 `scripts/demo-seed.sh`. In order:
 
 1. It runs `reset.sh --dry-run --config <reset.env>`, so every refusal of the reset (the config, the names,
@@ -252,7 +252,8 @@ Install: copy `hatamoto-demo-rebuild@.service` and `hatamoto-demo-rebuild@.timer
 `/etc/systemd/system/hatamoto-demo-rebuild@hotel.timer.d/stagger.conf`, `deploy/demo/publisher/rebuild-timer.conf` to
 `/etc/systemd/system/hatamoto-demo-rebuild@publisher.timer.d/stagger.conf`, `deploy/demo/retail/rebuild-timer.conf` to
 `/etc/systemd/system/hatamoto-demo-rebuild@retail.timer.d/stagger.conf`, `deploy/demo/studio/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@studio.timer.d/stagger.conf` and, for the blog,
+`/etc/systemd/system/hatamoto-demo-rebuild@studio.timer.d/stagger.conf`, `deploy/demo/restaurant/rebuild-timer.conf` to
+`/etc/systemd/system/hatamoto-demo-rebuild@restaurant.timer.d/stagger.conf` and, for the blog,
 `deploy/demo/rebuild-timer-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.timer.d/stagger.conf`
 and `deploy/demo/rebuild-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.service.d/blog.conf`
 (the first line of each file names its path). On an existing box, also run once
@@ -327,7 +328,7 @@ the old template.
 
 The kit needs core v1.5.1 or newer, so the shared binary must be at least that before this demo is built.
 
-What the `hn`, `hotel`, `publisher`, `retail` and `studio` demos cannot show: paid checkout (the hotel's rate plan is pay at the
+What the `hn`, `hotel`, `publisher`, `retail`, `studio` and `restaurant` demos cannot show: paid checkout (the hotel's rate plan is pay at the
 hotel, and a demo makes no outbound request, so no payment keys are set). On the publisher demo payments are not set
 up: checkout is off and the pricing page shows the notice. No sign-in email and no newsletter leaves the demo. On the studio demo card payment is not set up (no Stripe keys, and the demo makes no outbound request), so the pricing page says "Buy at the studio desk." and desk sales are the payment path; sign-in links and booking emails do not leave the demo, so a visitor cannot book online or open an account, and a membership can only be bought online. The front desk in the admin is what shows the booking.
 
@@ -376,3 +377,24 @@ the rebuild.
 
 The kit needs SDK 0.30 or newer, which is core v1.4.7 or newer; the shared binary on the box (v1.5.3, SDK 0.31)
 is enough.
+
+## What the restaurant demo shows
+
+The restaurant template is Sumi Table, an invented charcoal-cooking restaurant on the restaurant kit (the table-booking
+plugin and the itadakimasu theme). Everything in it is made up: the copy and the menus are in
+`deploy/demo/restaurant/content.json`, and the images are drawn by `deploy/demo/restaurant/seed.py` at seed time, so no
+third-party licence applies and no image file is committed. It has three menus of about 25 dishes with diet tags and
+allergens (one dish sold out), two experiences (an eight-course evening and a counter menu with price options), two
+private rooms, five areas with 14 tables, a lunch and a dinner sitting, a deposit rule for parties of six or more, one
+closed date, six phone bookings on the next open days (so the desk's Today tab has an evening to show), and one gift
+card. A table for fewer than six guests is free, so visitors can book one end to end on `/reserve`.
+
+The seed makes the menus, experiences and rooms with the command line, sets the plugin's settings with `hatamoto plugin
+settings set` (the seed needs `HATAMOTO_SECRETS_DIR` to point at the template's `secrets` directory, as `rebuild.sh` sets
+it), writes the text of the kit's pages through the REST API with a short-lived key (revoked before it ends, and only the
+placeholder text of each page is replaced, every plugin block stays), and reaches the plugin's areas, tables, sittings,
+experiences, rule, closed date, bookings and gift card through the admin's plugin bridge. The two Stripe settings hold
+placeholder values in test format, made at run time, so the plugin shows its test mode; the demo makes no outbound
+request, so a deposit, an experience or a gift card ends at the plugin's own pay-step message and nothing is charged. No
+email leaves the demo. The seed stops with an error unless the menus, experiences, rooms and the booking page show, so a
+rebuild then keeps the old template. Bookings are dated from the build day, so the rebuild renews them every week.

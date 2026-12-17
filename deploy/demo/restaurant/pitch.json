@@ -1,0 +1,18 @@
+{
+  "home": {
+    "title": "A restaurant, built from a kit",
+    "body": "Sumi Table is made up. This site is the restaurant kit on a fresh install: menus with diet filters and allergens, table booking, experiences, private dining, gift cards and a desk for the evening. Payment is in test mode and takes nothing; no email leaves the demo. Other demos (at hatamoto.dev): demo (blog), hn.demo, hotel.demo, publisher.demo, retail.demo and studio.demo."
+  },
+  "entities/menu": {
+    "title": "Menus are content",
+    "body": "Each menu is a content entry with dishes, prices, diets and allergens. The menu page, the diet filter and the allergen key are built from it. The dishes are invented."
+  },
+  "plugins": {
+    "title": "Booking, reviews and more",
+    "body": "The kit installs six plugins, among them table-booking and reviews, and the itadakimasu theme. Installs here are limited to signed first-party packages."
+  },
+  "plugins/table-booking": {
+    "title": "Tables, bookings and the desk",
+    "body": "Setup holds the areas, tables and sittings. Today is the book for the evening, with phone bookings and walk-ins. Private dining and gift cards have their own tabs. Online tables for fewer than six guests are free, so you can book one on the site."
+  }
+}
