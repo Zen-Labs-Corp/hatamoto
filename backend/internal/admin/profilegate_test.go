@@ -2,6 +2,7 @@ package admin
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -274,5 +275,37 @@ func TestProfilePhotoFallbackAndCompleteLayout(t *testing.T) {
 	}
 	if !strings.Contains(complete, "theme</span>") {
 		t.Error("Complete your profile needs a visible theme label")
+	}
+}
+
+// The kit apply exemption covers exactly the two moved routes: any other path
+// under setup/kit stays behind the profile and two-factor gates once setup is
+// complete.
+func TestKitApplyExemptionMatchesOnlyTheTwoRoutes(t *testing.T) {
+	t.Parallel()
+
+	g, _ := gateRig(t)
+	site := newFakeSite("Acme")
+	done := time.Now()
+	site.cfg.SetupCompletedAt = &done
+	g.a.deps.Site = site
+	for _, c := range []struct {
+		method, path string
+		want         bool
+	}{
+		{"POST", "/admin/setup/kit/community", true},
+		{"GET", "/admin/setup/kit/community/progress", true},
+		{"GET", "/admin/setup/kit/community", false},
+		{"POST", "/admin/setup/kit/community/progress", false},
+		{"POST", "/admin/setup/kit/x/other", false},
+		{"GET", "/admin/setup/kit/x/progress/more", false},
+		{"GET", "/admin/setup/kit//progress", false},
+		{"POST", "/admin/setup/kit/", false},
+		{"POST", "/admin/setup/kitchen", false},
+	} {
+		r := httptest.NewRequest(c.method, c.path, nil)
+		if got := g.a.inSetupWizard(r); got != c.want {
+			t.Errorf("%s %s exempt = %v, want %v", c.method, c.path, got, c.want)
+		}
 	}
 }
