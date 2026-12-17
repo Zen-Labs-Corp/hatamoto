@@ -68,7 +68,7 @@ export function mountStrip(canvas, handlers) {
 
 const TEXT_KINDS = new Set(["heading", "text"]); // edited in place
 // The chip's icon by element kind (the Navigator's mapping); anything else reads as a puzzle piece.
-const KIND_ICON = { section: "layers", heading: "heading", text: "file-text", button: "link", image: "image", divider: "minus", spacer: "maximize", container: "layout", component: "layers", ref: "copy", loop: "list", loopempty: "list", slot: "puzzle", code: "code", columns: "layout", gallery: "image", table: "list", stat: "layers", buttons: "link", icon: "image", video: "image", accordion: "list", tabs: "list", tabpanel: "layers", menu: "list", breadcrumbs: "list", html: "code", richtext: "file-text", form: "file-text" };
+const KIND_ICON = { section: "layers", heading: "heading", text: "file-text", button: "link", image: "image", divider: "minus", spacer: "maximize", container: "layout", component: "layers", ref: "component", loop: "list", loopempty: "list", slot: "puzzle", code: "code", columns: "layout", gallery: "image", table: "list", stat: "layers", buttons: "link", icon: "image", video: "image", accordion: "list", tabs: "list", tabpanel: "layers", menu: "list", breadcrumbs: "list", html: "code", richtext: "file-text", form: "file-text" };
 
 /**
  * mountToolbar(canvas, handlers) -> {update, destroy}
