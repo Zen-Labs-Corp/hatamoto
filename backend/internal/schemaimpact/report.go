@@ -48,6 +48,9 @@ type Report struct {
 	Changes     []entity.FieldChange `json:"changes"`
 	Plugins     []PluginUse          `json:"plugins"`
 	Templates   []TemplateUse        `json:"templates"`
+	// Unchecked names the packages whose templates could not be scanned, so
+	// an empty Templates list does not mean nothing uses the type.
+	Unchecked []string `json:"unchecked,omitempty"`
 }
 
 // Package is one installed package as the analyzer sees it. Refs is filled
@@ -60,6 +63,8 @@ type Package struct {
 	Manifest jsontext.Value
 	Open     func(context.Context) (fs.FS, error)
 	Refs     []Ref
+	// Unchecked is set when the package could not be opened or scanned.
+	Unchecked bool
 }
 
 // Build computes the report for a type. proposed is the schema about to be
@@ -101,6 +106,9 @@ func Build(cur *entity.EntitySchema, proposed jsontext.Value, renames map[string
 	}
 	current := fp[strings.IndexByte(fp, '@')+1:]
 	for _, p := range pkgs {
+		if p.Unchecked {
+			rep.Unchecked = append(rep.Unchecked, p.Name)
+		}
 		if p.Kind == "plugin" {
 			rep.Plugins = append(rep.Plugins, pluginUses(p, cur.Slug, current, len(proposed) > 0, breaking, required)...)
 		}

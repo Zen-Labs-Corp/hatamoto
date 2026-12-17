@@ -9,6 +9,7 @@
 {{if not .ReadOnly}}<button type="submit" name="op" value="save" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Save</button>{{end}}
 {{with .Impact}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "This change can break templates or plugins" "ID" "breaking-notice")}}<p>This type is now <code>{{.Fingerprint}}</code>. The change below moves it, because it removes, renames or retypes a field, or makes one required:</p>
 <ul>{{range .Changes}}<li>{{.}}</li>{{end}}</ul>
+{{if .Unchecked}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Could not check some packages")}}Could not check: {{join .Unchecked ", "}}. Templates in them may use this type.{{template "hm/callout-end"}}{{end}}
 {{template "hm/table" .Table}}
 {{template "hm/field" (dict "ID" "confirm_breaking" "Name" "confirm_breaking" "Label" "I understand that saving can break what is listed above" "Control" "checkbox" "Value" .Token "Error" (index $.Data.Errors "confirm_breaking"))}}{{template "hm/callout-end"}}{{end}}
 <fieldset class="hm-plainset"{{if .ReadOnly}} disabled{{end}}>
@@ -22,9 +23,10 @@
 {{template "hm/field" dict "ID" "description" "Name" "description" "Label" "Description" "Control" "textarea" "Rows" 2 "Value" .Desc "Attrs" .LockOnly}}
 </div>
 {{template "hm/card-end"}}
-{{with .UsedBy}}<h2>Used by</h2>
-<p class="hm-muted">Fingerprint <code>{{.Fingerprint}}</code>. It changes when a field is renamed, removed or retyped, or becomes required.</p>
-{{template "hm/table" .Table}}{{end}}
+{{with .UsedBy}}{{template "hm/card-start" dict "ID" "used-by" "Title" "Used by" "Description" (printf "Fingerprint %s. It changes when a field is renamed, removed or retyped, or becomes required." .Fingerprint)}}
+{{if .Unchecked}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Could not check some packages")}}Could not check: {{join .Unchecked ", "}}. Templates in them may use this type.{{template "hm/callout-end"}}{{end}}
+{{template "hm/table" .Table}}
+{{template "hm/card-end"}}{{end}}
 
 {{template "hm/card-start" dict "ID" "fields" "Title" "Fields" "Description" "What an editor fills in for this kind of content."}}
 <div class="hm-stack">

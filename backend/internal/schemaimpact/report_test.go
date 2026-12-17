@@ -169,3 +169,15 @@ func TestImpactPluginMissingNewRequiredField(t *testing.T) {
 		t.Fatalf("%v", f)
 	}
 }
+
+func TestImpactReportsUncheckedPackages(t *testing.T) {
+	bad := Package{Kind: "theme", Name: "broken", SHA: "x", Open: func(context.Context) (fs.FS, error) { return nil, fs.ErrNotExist }}
+	a := New(fakeSource{pkgs: []Package{bad}})
+	rep, err := a.Impact(context.Background(), eventType(), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Unchecked) != 1 || rep.Unchecked[0] != "broken" {
+		t.Fatalf("%v", rep.Unchecked)
+	}
+}

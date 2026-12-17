@@ -17,16 +17,21 @@ type Source interface {
 }
 
 // Analyzer builds impact reports. It keeps the template references of each
-// package by its content hash, so archives are read once.
+// package and re-reads an archive only when its content hash changes.
 type Analyzer struct {
 	src  Source
 	mu   sync.Mutex
-	refs map[string][]Ref
+	refs map[string]cachedRefs
+}
+
+type cachedRefs struct {
+	sha  string
+	refs []Ref
 }
 
 // New returns an Analyzer over src. A nil src scans the built-in theme only.
 func New(src Source) *Analyzer {
-	return &Analyzer{src: src, refs: map[string][]Ref{}}
+	return &Analyzer{src: src, refs: map[string]cachedRefs{}}
 }
 
 // Impact reports what the type cur and a proposed new schema (may be empty)
@@ -45,31 +50,40 @@ func (a *Analyzer) Impact(ctx context.Context, cur *entity.EntitySchema, propose
 	}
 	pkgs = append(pkgs, Package{Kind: "theme", Name: "default", SHA: "builtin", Active: !themeActive, Open: func(context.Context) (fs.FS, error) { return render.DefaultFS(), nil }})
 	for i := range pkgs {
-		pkgs[i].Refs = a.refsOf(ctx, pkgs[i])
+		var ok bool
+		if pkgs[i].Refs, ok = a.refsOf(ctx, pkgs[i]); !ok {
+			pkgs[i].Unchecked = true
+		}
 	}
 	return Build(cur, proposed, renames, pkgs)
 }
 
-func (a *Analyzer) refsOf(ctx context.Context, p Package) []Ref {
-	key := p.Kind + "/" + p.Name + "/" + p.SHA
+// refsOf returns the template references of p and whether the scan worked.
+// The cache holds one entry per package and replaces it when the content hash
+// changes. Failures are not cached. The archive is read outside the lock.
+func (a *Analyzer) refsOf(ctx context.Context, p Package) ([]Ref, bool) {
+	key := p.Kind + "/" + p.Name
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	if r, ok := a.refs[key]; ok {
-		return r
+	c, ok := a.refs[key]
+	a.mu.Unlock()
+	if ok && c.sha == p.SHA {
+		return c.refs, true
 	}
 	if p.Open == nil {
-		return nil
+		return nil, true
 	}
 	fsys, err := p.Open(ctx)
 	if err != nil {
 		slog.Warn("schema impact: cannot open package", "package", p.Name, "err", err)
-		return nil
+		return nil, false
 	}
 	refs, err := ScanFS(fsys)
 	if err != nil {
 		slog.Warn("schema impact: cannot scan package", "package", p.Name, "err", err)
-		return nil
+		return nil, false
 	}
-	a.refs[key] = refs
-	return refs
+	a.mu.Lock()
+	a.refs[key] = cachedRefs{sha: p.SHA, refs: refs}
+	a.mu.Unlock()
+	return refs, true
 }

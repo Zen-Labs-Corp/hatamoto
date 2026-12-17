@@ -153,7 +153,7 @@ func TestSchemaImpactScreens(t *testing.T) {
 
 	// the editor lists what uses the type
 	body := c.get(t, "owner-token", path, "")
-	has(t, body, "<h2>Used by</h2>", "layouts/single-event.html:12", "Theme fancy", "uses")
+	has(t, body, `id="used-by"`, "layouts/single-event.html:12", "Theme fancy", "uses")
 
 	// a refused breaking save shows the notice, the table and the checkbox
 	rec := c.post(path, schemaPost(c.contentRig, func(f url.Values) { dropRow(f, "r2") }))
@@ -165,4 +165,37 @@ func TestSchemaImpactScreens(t *testing.T) {
 	if issues := a11y.Check(normalizePage(rec.Body.String()), a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %s", strings.Join(issues, "; "))
 	}
+}
+
+func TestSchemaUsedByStaysAfterValidationError(t *testing.T) {
+	t.Parallel()
+	c := newImpactRig(t)
+	rec := c.post("/admin/settings/types/"+fid(1).String(), schemaPost(c.contentRig, func(f url.Values) { f.Set("name", "") }))
+	if rec.Code != 422 {
+		t.Fatalf("%d", rec.Code)
+	}
+	has(t, rec.Body.String(), `id="used-by"`, "layouts/single-event.html:12")
+}
+
+func TestSchemaImpactUncheckedIsShown(t *testing.T) {
+	t.Parallel()
+	failed := []schemaimpact.Package{{Kind: "theme", Name: "broken", Unchecked: true}}
+	c := newContentRigWith(t, func(d *Deps) {
+		d.Content.SchemaImpact = func(_ context.Context, cur *entity.EntitySchema, proposed jsontext.Value, renames map[string]string) (*schemaimpact.Report, error) {
+			return schemaimpact.Build(cur, proposed, renames, failed)
+		}
+	})
+	body := c.get(t, "owner-token", "/admin/settings/types/"+fid(1).String(), "")
+	has(t, body, "Could not check: broken")
+	if strings.Contains(body, "Nothing installed uses this type") {
+		t.Fatal("an unchecked scan reads as no dependents")
+	}
+
+	c = newContentRigWith(t, func(d *Deps) {
+		d.Content.SchemaImpact = func(context.Context, *entity.EntitySchema, jsontext.Value, map[string]string) (*schemaimpact.Report, error) {
+			return nil, context.DeadlineExceeded
+		}
+	})
+	rec := c.post("/admin/settings/types/"+fid(1).String(), schemaPost(c, func(f url.Values) { dropRow(f, "r2") }))
+	has(t, rec.Body.String(), "Could not check: all packages")
 }

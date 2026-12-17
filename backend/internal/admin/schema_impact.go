@@ -21,6 +21,8 @@ type impactView struct {
 	Token   string
 	Table   ui.Table
 	Changes []string
+	// Unchecked names the packages that could not be scanned.
+	Unchecked []string
 }
 
 // fieldRenames maps stored names to the new names of rows the person renamed.
@@ -49,7 +51,7 @@ func (a *Admin) schemaImpact(r *http.Request, cur *entity.EntitySchema, proposed
 		}
 		a.logger().Warn("schema impact failed", "type", cur.Slug, "err", err)
 	}
-	rep := &schemaimpact.Report{Type: cur.Slug, Changes: []entity.FieldChange{}}
+	rep := &schemaimpact.Report{Type: cur.Slug, Changes: []entity.FieldChange{}, Unchecked: []string{"all packages"}}
 	rep.Fingerprint, _ = entity.SchemaFingerprint(cur.Slug, cur.Schema)
 	if len(proposed) > 0 {
 		var err error
@@ -67,8 +69,8 @@ func (a *Admin) schemaImpact(r *http.Request, cur *entity.EntitySchema, proposed
 // it is the "Used by" card of the type as stored.
 func (a *Admin) impactView(r *http.Request, cur *entity.EntitySchema, proposed jsontext.Value, renames map[string]string) *impactView {
 	rep := a.schemaImpact(r, cur, proposed, renames)
-	v := &impactView{Fingerprint: rep.Fingerprint, Breaking: rep.Breaking, Token: rep.Confirm}
-	caption := "Used by"
+	v := &impactView{Fingerprint: rep.Fingerprint, Breaking: rep.Breaking, Token: rep.Confirm, Unchecked: rep.Unchecked}
+	caption := "Installed dependents"
 	if len(proposed) > 0 {
 		caption = "What this change can break"
 	}
@@ -76,6 +78,9 @@ func (a *Admin) impactView(r *http.Request, cur *entity.EntitySchema, proposed j
 		ID: "schema-impact", Caption: caption, Wrap: true,
 		Columns: []ui.Col{{Key: "source", Label: "Source"}, {Key: "where", Label: "Where"}, {Key: "field", Label: "Field"}, {Key: "certainty", Label: "Match"}},
 		Empty:   ui.Empty{Title: "Nothing installed uses this type", Compact: true, Regular: true},
+	}
+	if len(rep.Unchecked) > 0 {
+		v.Table.Empty.Title = "No dependents found in what could be checked"
 	}
 	for _, c := range rep.Changes {
 		v.Changes = append(v.Changes, changeLine(c))

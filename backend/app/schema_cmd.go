@@ -134,6 +134,9 @@ func formatImpact(w io.Writer, rep *schemaimpact.Report) {
 			}
 		}
 	}
+	if len(rep.Unchecked) > 0 {
+		fmt.Fprintf(w, "unchecked: %s\n", strings.Join(rep.Unchecked, ", "))
+	}
 	if len(rep.Templates) > 0 {
 		fmt.Fprintln(w, "templates:")
 		for _, t := range rep.Templates {
