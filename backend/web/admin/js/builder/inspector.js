@@ -263,15 +263,17 @@ export function mountInspector(root, api) {
     /** Moves focus into the visible panel (first control), or the first chapter header. */
     focus() {
       const panel = root.querySelector(".hm-bs-panel");
-      const first = panel?.querySelector('[contenteditable="true"]') ?? panel?.querySelector("input:not([readonly]), select, textarea, button"); // the Text editor first: its toolbar buttons come before it in the page
-      (first ?? root.querySelector("[data-hm-bs-chap]"))?.focus();
+      const field = "input:not([readonly]), select, textarea, button:not([data-hm-bs-chap])"; // a chapter header is no field
+      const first = panel?.querySelector('.hm-bs-grp__b:not([hidden]) [contenteditable="true"]') ?? panel?.querySelector(`.hm-bs-grp__b:not([hidden]) :is(${field})`); // the Text editor first: its toolbar buttons come before it in the page
+      if (first) first.focus();
+      else root.querySelector("[data-hm-bs-chap]:not(:is([hidden], [hidden] *))")?.focus();
       // a lazy panel may be pending: once mounted, focus its first control unless focus went elsewhere
       if (!first) {
         const gen0 = gen;
         mounted.then(() => {
           const at = document.activeElement;
           if (gen0 !== gen || (at && at !== document.body && !at.closest?.("[data-hm-bs-chap]"))) return;
-          root.querySelector(".hm-bs-panel")?.querySelector("input:not([readonly]), select, textarea, button")?.focus();
+          root.querySelector(".hm-bs-panel")?.querySelector(`.hm-bs-grp__b:not([hidden]) :is(${field})`)?.focus();
         });
       }
     },

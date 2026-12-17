@@ -258,7 +258,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
   paintGroups();
   if (refocus) {
     refocus = false;
-    queueMicrotask(() => root.querySelector('select[aria-label="State"]')?.focus()); // after the caller has attached the panel
+    queueMicrotask(() => (root.querySelector('select[aria-label="State"]') ?? root.ownerDocument.querySelector('.hm-bs-ctxhost select[aria-label="State"]'))?.focus()); // after the caller has attached the panel (the inspector moves the context line, State select included, out of this body)
   }
   return root;
 
