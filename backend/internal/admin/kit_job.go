@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -201,7 +202,7 @@ func (a *Admin) startKitJob(r *http.Request, p *kitApplyPrep) (v kitJobView, sta
 		defer cancel()
 		defer func() {
 			if v := recover(); v != nil {
-				a.logger().Error("kit apply panicked", "kit", p.Name, "panic", v)
+				a.logger().Error("kit apply panicked", "kit", p.Name, "panic", v, "stack", string(debug.Stack()))
 				a.kitJobs.fail(job, nil, kitFailureMessage(nil))
 			}
 		}()

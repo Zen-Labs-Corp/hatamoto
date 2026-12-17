@@ -251,6 +251,26 @@ func TestSetupKitFailedApplyLeavesSetupOpen(t *testing.T) {
 	}
 }
 
+func TestSetupKitApplyPanicFailsTheJob(t *testing.T) {
+	t.Parallel()
+
+	f := kitsFixture()
+	f.panicMsg = "installer exploded"
+	g := newSetupKitRig(t, f)
+	rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != kitProgressPath {
+		t.Fatalf("POST = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	waitKitJob(t, g)
+	rec = g.do("GET", kitProgressPath, "owner-token", nil, nil)
+	if body := rec.Body.String(); rec.Code != 200 || !strings.Contains(body, "Try again") {
+		t.Errorf("progress after a panic = %d %s", rec.Code, body)
+	}
+	if g.site.cfg.SetupCompletedAt != nil {
+		t.Error("a panicking apply completed setup")
+	}
+}
+
 func TestSetupKitRoutesRefuseEditor(t *testing.T) {
 	t.Parallel()
 
