@@ -49,6 +49,7 @@ func (a *Admin) mountBuilderReuse(authed *httpx.Group) {
 	w.HandleFunc("POST /entities/{id}/builder/block", a.handleMakeBlock)
 	w.HandleFunc("GET /builder/blocks", a.handleBlocksList)
 	w.HandleFunc("GET /builder/blocks/{id}", a.handleBlockNodes)
+	w.HandleFunc("POST /builder/blocks/{id}/detach", a.handleBlockDetach)
 	w.HandleFunc("GET /builder/blocks/{id}/usage", a.handleBlockUsage)
 	a.mountBuilderTemplates(w)
 }
@@ -77,10 +78,67 @@ func (a *Admin) entityRole(ctx context.Context, e *entity.Entity) string {
 	return entity.EntityRole(ctx, a.deps.Content.Entities, e)
 }
 
+// makeProp turns one field of a node in the selection into a component prop.
+type makeProp struct {
+	Key   string `json:"key"`
+	Type  string `json:"type"`
+	Label string `json:"label"`
+	Node  string `json:"node"`  // id of a node in the posted doc, inside the selection
+	Field string `json:"field"` // prop of that node (text, href, src, ...), or "hidden" for a toggle
+}
+
 type makeBlockRequest struct {
 	Name   string         `json:"name"`
 	NodeID string         `json:"nodeId"`
 	Doc    jsontext.Value `json:"doc"`
+	Props  []makeProp     `json:"props"`
+}
+
+// propItem is one component prop as the editor reads it: the definition and
+// the default, which is the master's literal.
+type propItem struct {
+	builder.PropDef
+	Default any `json:"default"`
+}
+
+// propItems lists the definitions of d with their defaults; never nil.
+func propItems(d *builder.Doc) []propItem {
+	out := make([]propItem, 0, len(d.Props))
+	defaults := builder.PropDefaults(d)
+	for _, def := range d.Props {
+		out = append(out, propItem{PropDef: def, Default: defaults[def.Key]})
+	}
+	return out
+}
+
+// bindMakeProps declares the props of req on work (a copy the caller owns, with
+// the posted ids) and writes their prop.<key> bindings. It returns the
+// definitions, or a message for the first prop that does not fit.
+func bindMakeProps(work []*builder.Node, props []makeProp) ([]builder.PropDef, string) {
+	probe := &builder.Doc{Nodes: work}
+	defs := make([]builder.PropDef, 0, len(props))
+	for _, p := range props {
+		n, _ := probe.Find(p.Node)
+		if n == nil || p.Field == "" {
+			return nil, "That element is not in the selection."
+		}
+		if p.Field == "text" {
+			if txt, _ := n.P["text"].(string); txt == "" {
+				if html, _ := n.P["html"].(string); html != "" {
+					if n.P == nil {
+						n.P = map[string]any{}
+					}
+					n.P["text"] = builder.InlineText(html)
+				}
+			}
+		}
+		if n.B == nil {
+			n.B = map[string]string{}
+		}
+		n.B[p.Field] = builder.PropBindPrefix + p.Key
+		defs = append(defs, builder.PropDef{Key: p.Key, Type: p.Type, Label: p.Label})
+	}
+	return defs, ""
 }
 
 // handleMakeBlock creates a block from a subtree (nodeId) or the whole page of
@@ -131,7 +189,16 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 		problem(http.StatusUnprocessableEntity, "empty", "There is nothing to put in a block yet.")
 		return
 	}
-	copyDoc := &builder.Doc{V: 2, Nodes: builder.FreshIDs(src, newNodeID)}
+	// A deep copy that keeps the posted ids (props name nodes by them). Copying
+	// through CopyWithProps also drops the prop.* bindings of an outer
+	// component, keeping their literals.
+	work := builder.CopyWithProps(src, nil, nil)
+	defs, why := bindMakeProps(work, req.Props)
+	if why != "" {
+		problem(http.StatusUnprocessableEntity, "unknown_node", why)
+		return
+	}
+	copyDoc := &builder.Doc{V: 2, Props: defs, Nodes: builder.FreshIDs(work, newNodeID)}
 	raw, err := jsonx.Marshal(copyDoc)
 	if err != nil {
 		a.serverError(w, r, "The block could not be built", err)
@@ -163,13 +230,28 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 		problem(http.StatusInternalServerError, "server_error", "The block could not be created.")
 		return
 	}
-	reply(http.StatusCreated, map[string]string{"id": created.ID.String(), "name": created.Name})
+	reply(http.StatusCreated, map[string]any{"id": created.ID.String(), "name": created.Name, "props": propItems(copyDoc)})
 }
 
 type blockItem struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Updated string `json:"updated"`
+	ID      string            `json:"id"`
+	Name    string            `json:"name"`
+	Updated string            `json:"updated"`
+	Props   []builder.PropDef `json:"props,omitempty"`
+}
+
+// blockPropDefs reads the prop definitions of a block's stored doc. The read is
+// loose and cheap: a block that does not parse simply lists none.
+func blockPropDefs(b *entity.Entity) []builder.PropDef {
+	var attrs struct {
+		Doc struct {
+			Props []builder.PropDef `json:"props"`
+		} `json:"page_doc"`
+	}
+	if err := jsonx.Unmarshal(b.Attributes, &attrs, jsonx.StoredLoose); err != nil {
+		return nil
+	}
+	return attrs.Doc.Props
 }
 
 // blockItems lists the blocks by name, matching q, except skip.
@@ -186,7 +268,7 @@ func (a *Admin) blockItems(r *http.Request, q string, skip uuid.UUID) []blockIte
 	}
 	for _, b := range res.Items {
 		if b.ID != skip {
-			out = append(out, blockItem{ID: b.ID.String(), Name: b.Name, Updated: b.UpdatedAt.UTC().Format("2006-01-02T15:04:05Z")})
+			out = append(out, blockItem{ID: b.ID.String(), Name: b.Name, Updated: b.UpdatedAt.UTC().Format("2006-01-02T15:04:05Z"), Props: blockPropDefs(b)})
 		}
 	}
 	return out
@@ -217,8 +299,9 @@ func (a *Admin) block(w http.ResponseWriter, r *http.Request) (*entity.Entity, b
 	return nil, false
 }
 
-// handleBlockNodes returns the block's nodes with fresh ids: what Detach puts
-// in place of a ref. The ids differ on every call.
+// handleBlockNodes returns the block's nodes with fresh ids and the defaults
+// applied, no prop binding left: what Detach puts in place of a ref. The ids
+// differ on every call.
 func (a *Admin) handleBlockNodes(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.block(w, r)
 	if !ok {
@@ -229,7 +312,35 @@ func (a *Admin) handleBlockNodes(w http.ResponseWriter, r *http.Request) {
 		a.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": "invalid_page_doc", "error": "This block has no readable content."})
 		return
 	}
-	a.writeJSON(w, http.StatusOK, map[string]any{"id": e.ID.String(), "name": e.Name, "nodes": builder.FreshIDs(d.Nodes, newNodeID)})
+	nodes := builder.FreshIDs(d.Nodes, newNodeID)
+	builder.ApplyProps(nodes, d.Props, nil)
+	a.writeJSON(w, http.StatusOK, map[string]any{"id": e.ID.String(), "name": e.Name, "nodes": nodes, "props": propItems(d)})
+}
+
+// handleBlockDetach returns the block's nodes as plain nodes with fresh ids,
+// with the values of one use ({"props": {...}}) applied and no prop binding
+// left: what Detach puts in place of a ref. It is a POST because the values
+// can be long.
+func (a *Admin) handleBlockDetach(w http.ResponseWriter, r *http.Request) {
+	e, ok := a.block(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Props map[string]any `json:"props"`
+	}
+	if status, _ := jsonx.DecodeRequest(w, r, &req, builderSaveMaxBody); status != 0 {
+		a.writeJSON(w, status, map[string]string{"code": "bad_request", "error": "Invalid request body."})
+		return
+	}
+	d, state := builderDoc(e)
+	if state != docOK {
+		a.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": "invalid_page_doc", "error": "This block has no readable content."})
+		return
+	}
+	nodes := builder.FreshIDs(d.Nodes, newNodeID)
+	builder.ApplyProps(nodes, d.Props, req.Props)
+	a.writeJSON(w, http.StatusOK, map[string]any{"id": e.ID.String(), "name": e.Name, "nodes": nodes})
 }
 
 type usageItem struct {

@@ -311,3 +311,27 @@ func TestApplyOpsLoopFilters(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyOpsSetPropDefs(t *testing.T) {
+	defs := []any{object{"key": "title", "type": "text", "label": "Title"}}
+	doc := mustDoc(t, baseDoc)
+	if _, err := applyOps(doc, []opIn{
+		{Op: "setPropDefs", Value: defs},
+		{Op: "setBind", ID: "a", Key: "text", Value: "prop.title"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Props) != 1 || doc.Props[0].Key != "title" {
+		t.Errorf("props = %+v", doc.Props)
+	}
+	if _, err := applyOps(doc, []opIn{{Op: "setBind", ID: "b", Key: "text", Value: "prop.nope"}}); err == nil {
+		t.Error("binding an undeclared prop accepted")
+	}
+	// No definitions left: the bindings are inert and the doc stays valid.
+	if _, err := applyOps(mustDoc(t, baseDoc), []opIn{
+		{Op: "setBind", ID: "a", Key: "text", Value: "prop.title"},
+		{Op: "setPropDefs"},
+	}); err != nil {
+		t.Errorf("clear defs: %v", err)
+	}
+}

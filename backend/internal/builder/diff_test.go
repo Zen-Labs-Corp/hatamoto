@@ -249,3 +249,46 @@ func TestDiffInlineHTML(t *testing.T) {
 		t.Errorf("hintOf = %q", got)
 	}
 }
+
+func refWith(props map[string]any) *Node {
+	p := map[string]any{"block": "11111111-2222-3333-4444-555555555555"}
+	if props != nil {
+		p["props"] = props
+	}
+	return &Node{ID: "r", T: "ref", P: p}
+}
+
+func TestDiffRefProps(t *testing.T) {
+	fields := func(a, b *Node) []FieldChange { return DiffDocs(doc(a), doc(b)).Changes[0].Props }
+
+	got := fields(refWith(nil), refWith(map[string]any{"title": "A"}))
+	want := []FieldChange{{Key: "props.title", Kind: DiffAdded, New: "A"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("gain: props = %+v", got)
+	}
+
+	got = fields(refWith(map[string]any{"title": "A", "same": "s"}), refWith(map[string]any{"title": "B", "featured": true, "same": "s"}))
+	want = []FieldChange{
+		{Key: "props.featured", Kind: DiffAdded, New: "true"},
+		{Key: "props.title", Kind: DiffChanged, Old: "A", New: "B"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("change: props = %+v", got)
+	}
+
+	got = fields(refWith(map[string]any{"title": "B", "featured": false}), refWith(nil))
+	want = []FieldChange{
+		{Key: "props.featured", Kind: DiffRemoved, Old: "false"},
+		{Key: "props.title", Kind: DiffRemoved, Old: "B"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("reset: props = %+v", got)
+	}
+
+	// Only ref nodes expand a "props" prop.
+	a := &Node{ID: "x", T: "heading", P: map[string]any{"props": map[string]any{"a": "1"}}}
+	b := &Node{ID: "x", T: "heading", P: map[string]any{"props": map[string]any{"a": "2"}}}
+	if got := fields(a, b); len(got) != 1 || got[0].Key != "props" {
+		t.Errorf("non-ref: props = %+v", got)
+	}
+}

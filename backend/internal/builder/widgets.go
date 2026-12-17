@@ -211,7 +211,7 @@ func parseWidgetSpec(name string, raw []byte, pack bool) (kindSpec, error) {
 	if err != nil {
 		return kindSpec{}, err
 	}
-	return kindSpec{children: m.Children, schema: string(raw), meta: &m, order: order, widgets: widgets, accepts: accepts, bind: bind}, nil
+	return kindSpec{children: m.Children, schema: string(raw), meta: &m, order: order, widgets: widgets, accepts: accepts, bind: bind, hide: hasHidden(ws)}, nil
 }
 
 // hasArrayType reports whether a schema "type" (a name or a list of names) includes array.
@@ -221,6 +221,12 @@ func hasArrayType(t any) bool {
 	}
 	ts, _ := t.([]any)
 	return slices.Contains(ts, any("array"))
+}
+
+// hasHidden reports whether the schema declares a boolean "hidden" prop.
+func hasHidden(ws widgetSchema) bool {
+	h, ok := ws.Properties["hidden"]
+	return ok && h.Type == "boolean"
 }
 
 // propertyOrder returns the keys of the top-level "properties" object in
@@ -278,6 +284,7 @@ func mergeWidgets(native map[string]kindSpec) map[string]kindSpec {
 			panic(fmt.Sprintf("builder: schema for kind %q: %v", k, err))
 		}
 		v.bind = b
+		v.hide = hasHidden(ws)
 		all[k] = v
 	}
 	for k, v := range ws {

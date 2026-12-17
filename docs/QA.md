@@ -5,7 +5,7 @@ admin, and for the editors (v1-12/13) once they exist. The no-browser a11y
 checker (`internal/admin/a11y`) covers names, landmarks, headings, ids, tables,
 dialogs, CSP-hostile markup and contrast; this covers behaviour.
 
-Tests and the QA harness pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address (`hatamoto admin-url`). The URLs in this checklist and in `qa/` are the pinned ones, so they stay literal `/admin`.
+Tests and the QA setup pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address (`hatamoto admin-url`). The URLs in this checklist and in `qa/` are the pinned ones, so they stay literal `/admin`.
 
 `test/admin-attack/run.sh` runs the admin attack suite against a real server (browser, state and discovery attacks, plus the plugin sandbox), and exits non-zero if any attack succeeds; run it from the repo root with Chrome and Postgres available and `PW` pointing at `playwright-core` (`test/admin-attack/README.md` has the exact command).
 
@@ -129,7 +129,7 @@ section) and a published one. Automated: every save and render shape, the outlin
   alone with axe at 0 (`scripts/admin-qa/builder-states.mjs`).
 * Light, dark and 390 px wide: panes stack and nothing overflows.
 
-**Harness record (2026-10-18).** The out-of-repo builder harness (`builder-shell.mjs`) against a local server: Chrome 154 133/133 (300 s soak on a 60-node page: heap 3.84 MB at load, 5.28 MB after 1305 ops;
+**Test run record (2026-10-18).** The out-of-repo builder test script (`builder-shell.mjs`) against a local server: Chrome 154 133/133 (300 s soak on a 60-node page: heap 3.84 MB at load, 5.28 MB after 1305 ops;
 keystroke p50 1 ms, style paint p95 13 ms, structural paint p95 21 ms; 150 KB html-section page opens in 636 ms, edit 442 ms), Firefox 157 133/133, WebKit 27.2 129 to 130/133 (the `select` CSP console noise, plan note F7).
 `a11y.mjs builder-shell builder-outline`: 0 violations; `keyboard.mjs`: every builder script passes (the v1 page-editor and blog scripts fail on a builder-only page with no seeded post, expected). JS budget 90.3 KiB of 120.
 
@@ -374,11 +374,11 @@ runs under `go test`). Each item names the module it covers.
 ## Admin IA, design and feel (v1-23a)
 
 The admin has five primary items, Settings and Theme secondary sidebars, real page loads and a
-local browser harness. Checks by hand are below; the numbers come from `scripts/admin-qa/`
+local browser test script. Checks by hand are below; the numbers come from `scripts/admin-qa/`
 (Playwright and axe, dev only, never shipped, not part of `go test`). Start an instance as
 `scripts/admin-qa/README.md` describes (database, `hatamoto serve` with
 `HATAMOTO_ADMIN_DIR=backend/web/admin`, `scripts/admin-qa/seed.sh` for 57 entities and an
-owner and an editor), then run the commands under "Harness".
+owner and an editor), then run the commands under "Test scripts".
 
 ### Information architecture
 
@@ -403,7 +403,7 @@ owner and an editor), then run the commands under "Harness".
 * **Content hides blocks and parts**: the list, its type tabs and counts, the Create menu,
   `/admin/entities/new`, the parent picker and the menu and linking pickers show no built-in
   `block` or `theme_part`; a block opened at `/admin/entities/{id}/edit` still works, and
-  its back link goes to Theme > Blocks (a part's to Layout parts).
+  its back link goes to Theme > Components (a part's to Layout parts).
 * **Blocks page**: `/admin/theme/blocks` lists name (opens the builder), used-by count and
   date, with search; **New block** posts to the draft route and opens the builder on an
   Untitled block; Delete asks first and returns to the page.
@@ -412,7 +412,7 @@ owner and an editor), then run the commands under "Harness".
   `/admin/theme` answers 303 to the first Theme section (for an editor, Blocks), and
   `/admin/settings?section=appearance` (also `menus`, `menus-forms`) lands on Theme.
 * **General page**: `/admin/settings/general` holds identity, homepage and email (the
-  notification email sits in the Email card; no brand colour: that is Theme → Colours and fonts).
+  notification email sits in the Email card; no brand colour: that is Theme > Colours and fonts).
   Saving one block with an error re-renders the page with the error next to that block; the
   other blocks are untouched. It has no business details.
 * **Business details page**: `/admin/settings/locales/business` (owner only) shows the default
@@ -512,7 +512,7 @@ owner and an editor), then run the commands under "Harness".
   next to the mockup shot for the mocked ones; `shots.mjs --table` prints the table that
   records each screen with "matches: yes, no or accepted delta".
 
-### Harness
+### Test scripts
 
 Run from the repository root against a running instance (`BASE` is its origin, default
 `http://localhost:8090`). Results are written as JSON to `scripts/admin-qa/results/` (not
@@ -608,7 +608,7 @@ matrix. Use a draft post and a draft page with a table, an image and a FAQ block
 
 ## Editors against the mockups (v1-23f)
 
-Run the three editor harness commands in `scripts/admin-qa/README.md` and compare the
+Run the three editor test commands in `scripts/admin-qa/README.md` and compare the
 `-sbs.png` shots (mockup left, admin right) for `entity-edit-post` and `entity-edit-page`.
 
 * New post: Create menu, Post makes one untitled draft and opens `/edit`; a second click
@@ -621,7 +621,7 @@ Run the three editor harness commands in `scripts/admin-qa/README.md` and compar
 * Add-section dialog: radio cards, Tab stays inside, Esc returns to Add section.
 * Without JavaScript: both editors still save from the form, and the add-section select works.
 
-Harness record (2026-10-16, chromium): a11y 0 violations on 12 editor scans (1440 light and
+Test run record (2026-10-16, chromium): a11y 0 violations on 12 editor scans (1440 light and
 dark, 390, plus slash, bubble, more, SEO tab, section menu and add-section states); keyboard
 tab walks 0 problems (1440 light, dark, 390), and all 5 editor widget scripts ok; 8 admin shots
 plus mockup pairs written, 0 failed. Manual run: not done in this pass.
@@ -680,7 +680,7 @@ By hand, in light, dark and at phone width, on a page you can throw away:
 
 ## Slice B9: budgets, layout diff and strict scripts
 
-Automated: `make budgets` prints the budget table and exits 0; the out-of-repo browser harness covers the browser checks below and writes `results-b9/`.
+Automated: `make budgets` prints the budget table and exits 0; the out-of-repo browser test script covers the browser checks below and writes `results-b9/`.
 
 By hand, on a builder page with at least three saved versions:
 
@@ -735,7 +735,7 @@ QA_ONLY=restore-dialog scripts/admin-qa/run-local.sh builder-ux-tasks.mjs
 
 By hand, in light, dark and at phone width, on a page you can throw away:
 
-* Hover an element: a 1 px accent outline and its name. Click it: corner handles, a centred W × H badge and a toolbar outside it with its name and parent ("Name ↑ Parent", one button that selects the parent), Duplicate, Wrap, Hide, Delete and More; arrow keys move between them. On a text the hint reads "Click or Enter to edit text".
+* Hover an element: a 1 px accent outline and its name. Click it: corner handles, a centred W × H badge and a toolbar outside it with its name and parent ("Name, then Parent", one button that selects the parent), Duplicate, Wrap, Hide, Delete and More; arrow keys move between them. On a text the hint reads "Click or Enter to edit text".
 * Stage bar above the page: breadcrumbs select each parent, "Page" selects nothing; it reads the page width and scale (for example `1440px · 75%`). In the top bar, **Fit ▾** applies Fit, 50, 75 and 100; there is no zoom below 50 (Fit may go lower only at phone width); a resize keeps a chosen zoom. Tablet and Phone show a coloured band with the label.
 * Pointing at a section shows a thin **Add section** line on its two boundaries; the selected section shows them only while it is hovered, at the right end of the row clear of its padding handle and W × H badge. Round **+** between elements, at the top, and inside an empty box: the picker lists the six layouts, **Choose an element…** and **Insert a ready-made section…**; each inserts at the spot. The empty page offers one too.
 * Select a text, press Enter: you are typing. Enter again adds a paragraph below; click outside to keep the text, or type and press Esc: the text goes back. Ctrl/Cmd+K while typing opens the link panel (no wider than 360 px, with a page and anchor list); with the page itself focused it opens the command palette.

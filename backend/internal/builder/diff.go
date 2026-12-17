@@ -295,6 +295,17 @@ func fillFields(c *NodeChange, a, b *Node) {
 		c.TypeFrom = a.T
 	}
 	for _, k := range unionKeys(a.P, b.P) {
+		if k == "props" && (a.T == "ref" || b.T == "ref") {
+			am, _ := a.P[k].(map[string]any)
+			bm, _ := b.P[k].(map[string]any)
+			for _, pk := range unionKeys(am, bm) {
+				if fc, ok := propChange(pk, am, bm); ok {
+					fc.Key = "props." + pk
+					c.Props = append(c.Props, fc)
+				}
+			}
+			continue
+		}
 		if fc, ok := propChange(k, a.P, b.P); ok {
 			if k == "html" && (inlineKind(a.T) || inlineKind(b.T)) {
 				fc = inlineHTMLChange(fc, a.P[k], b.P[k])

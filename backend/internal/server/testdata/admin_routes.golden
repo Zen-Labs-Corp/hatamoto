@@ -294,6 +294,7 @@ PATCH /admin/{rest...} -> admin.secureHeaders.func1
 POST /admin/accept -> admin.(*Admin).handleAccept-fm
 POST /admin/analytics/crawlers/robots -> admin.(*Admin).handleRobotsSave-fm
 POST /admin/analytics/traffic/settings -> admin.(*Admin).handleTrafficSettings-fm
+POST /admin/builder/blocks/{id}/detach -> admin.(*Admin).handleBlockDetach-fm
 POST /admin/builder/presets -> admin.(*Admin).handlePresetCreate-fm
 POST /admin/comments/bulk -> admin.(*Admin).handleCommentsBulk-fm
 POST /admin/comments/{id}/approve -> admin.(*Admin).handleCommentApprove-fm

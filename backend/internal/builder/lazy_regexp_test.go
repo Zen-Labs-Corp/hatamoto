@@ -14,7 +14,7 @@ func TestLazyRegexpsCompile(t *testing.T) {
 		"grayRe": grayRe, "gtcRe": gtcRe, "hexRe": hexRe, "hueRe": hueRe, "idRe": idRe,
 		"inlineLinkRe": inlineLinkRe, "lenRe": lenRe, "lhRe": lhRe, "lsRe": lsRe,
 		"mediaRe": mediaRe, "packKindRe": packKindRe, "pluginNameRe": pluginNameRe,
-		"presetRe": presetRe, "rotRe": rotRe, "scaleRe": scaleRe, "scrollLenRe": scrollLenRe,
+		"presetRe": presetRe, "propKeyRe": propKeyRe, "rotRe": rotRe, "scaleRe": scaleRe, "scrollLenRe": scrollLenRe,
 		"shadowRe": shadowRe, "shiftRe": shiftRe, "signedLenRe": signedLenRe, "skewRe": skewRe,
 		"tokenLenRe": tokenLenRe, "uuidRe": uuidRe, "widgetNameRe": widgetNameRe,
 	}

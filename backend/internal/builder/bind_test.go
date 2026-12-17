@@ -112,16 +112,16 @@ func TestBindNeverOnStructuralKinds(t *testing.T) {
 
 func TestBindLoopItemContext(t *testing.T) {
 	x := &Node{ID: "h", T: "heading", B: map[string]string{"text": "loop.item.title"}}
-	if err := validateBinds(reg.Load(), x, false); err == nil || !strings.Contains(err.Error(), "inside a loop") {
+	if err := validateBinds(reg.Load(), x, false, nil); err == nil || !strings.Contains(err.Error(), "inside a loop") {
 		t.Errorf("outside a loop: %v", err)
 	}
-	if err := validateBinds(reg.Load(), x, true); err != nil {
+	if err := validateBinds(reg.Load(), x, true, nil); err != nil {
 		t.Errorf("inside a loop: %v", err)
 	}
 	if err := bindDoc(map[string]string{"text": "loop.item.title"}, "heading", nil).Validate(); err == nil {
 		t.Error("doc with loop.item at top level validated")
 	}
-	if err := validateBinds(reg.Load(), &Node{ID: "h", T: "heading", B: map[string]string{"text": "entity.name"}}, false); err != nil {
+	if err := validateBinds(reg.Load(), &Node{ID: "h", T: "heading", B: map[string]string{"text": "entity.name"}}, false, nil); err != nil {
 		t.Errorf("entity source outside a loop: %v", err)
 	}
 }
@@ -313,5 +313,54 @@ func TestParseWidgetRejectsBadBindClass(t *testing.T) {
 		"properties":{"a":{"type":"string","x-hm-bind":"html"}}}`))
 	if err == nil {
 		t.Error("bad x-hm-bind class accepted")
+	}
+}
+
+func TestPropBinds(t *testing.T) {
+	defs := []PropDef{
+		{Key: "title", Type: PropText, Label: "Title"},
+		{Key: "link", Type: PropLink, Label: "Link"},
+		{Key: "pic", Type: PropImage, Label: "Picture"},
+		{Key: "feat", Type: PropToggle, Label: "Featured"},
+	}
+	cases := []struct {
+		name           string
+		defs           []PropDef
+		kind, key, src string
+		ok             bool
+	}{
+		{"undeclared", defs, "heading", "text", "prop.x", false},
+		{"text on text", defs, "heading", "text", "prop.title", true},
+		{"link on text", defs, "heading", "text", "prop.link", true},
+		{"link on href", defs, "button", "href", "prop.link", true},
+		{"text on href", defs, "button", "href", "prop.title", false},
+		{"link on src", defs, "image", "src", "prop.link", false},
+		{"image on src", defs, "image", "src", "prop.pic", true},
+		{"image on href", defs, "button", "href", "prop.pic", false},
+		{"toggle on hidden", defs, "heading", "hidden", "prop.feat", true},
+		{"toggle on text", defs, "heading", "text", "prop.feat", false},
+		{"text on hidden", defs, "heading", "hidden", "prop.title", false},
+		{"hidden on a vocabulary source", defs, "heading", "hidden", "entity.name", false},
+		{"unbindable prop", defs, "heading", "level", "prop.title", false},
+		{"no defs text", nil, "heading", "text", "prop.anything", true},
+		{"no defs hidden", nil, "heading", "hidden", "prop.anything", true},
+		{"no defs bad key", nil, "heading", "text", "prop.Bad", false},
+		{"no defs hidden on a vocabulary source", nil, "heading", "hidden", "entity.name", false},
+	}
+	for _, c := range cases {
+		d := bindDoc(map[string]string{c.key: c.src}, c.kind, nil)
+		d.Props = c.defs
+		err := d.Validate()
+		if (err == nil) != c.ok {
+			t.Errorf("%s: err = %v, want ok=%v", c.name, err, c.ok)
+		}
+		if err != nil && !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v does not wrap ErrInvalid", c.name, err)
+		}
+	}
+	for _, src := range []string{"prop.title", "prop."} {
+		if _, err := ValidBind(src); err == nil {
+			t.Errorf("ValidBind(%q) accepted: prop sources are not in the vocabulary", src)
+		}
 	}
 }

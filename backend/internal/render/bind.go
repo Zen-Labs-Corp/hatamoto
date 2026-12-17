@@ -34,6 +34,9 @@ func (e *Engine) bound(v *PageView, n *builder.Node) *builder.Node {
 		cp.P = make(map[string]any, len(n.B))
 	}
 	for key, src := range n.B {
+		if strings.HasPrefix(src, builder.PropBindPrefix) {
+			continue // a component prop: the literal stays (the default)
+		}
 		val, _ := e.resolveBind(v, src)
 		switch {
 		case val != "":

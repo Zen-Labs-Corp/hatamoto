@@ -12,14 +12,14 @@ import (
 // Op is one edit. The editor sends these verbs; Apply returns the inverse so
 // undo is just applying the inverse ops in reverse order.
 type Op struct {
-	Op     string         `json:"op"` // insert | move | remove | setProp | setStyle | setBind
+	Op     string         `json:"op"` // insert | move | remove | setProp | setStyle | setBind | setPropDefs
 	ID     string         `json:"id,omitempty"`
 	Parent string         `json:"parent,omitempty"` // "" = top level
 	Index  int            `json:"index,omitzero"`
 	Node   *Node          `json:"node,omitempty"`
 	Key    string         `json:"key,omitempty"`
 	BP     string         `json:"bp,omitempty"`
-	Value  jsontext.Value `json:"value,omitzero"` // setProp: any JSON, null deletes; setStyle, setBind: string, null deletes
+	Value  jsontext.Value `json:"value,omitzero"` // setProp: any JSON, null deletes; setStyle, setBind: string, null deletes; setPropDefs: [{key,type,label}], null clears
 }
 
 // Apply applies op and returns its inverse. The doc must be valid before the
@@ -185,6 +185,21 @@ func (d *Doc) apply(op Op) (Op, error) {
 			}
 			n.P[op.Key] = v
 		}
+		return inv, nil
+	case "setPropDefs": // doc level: no id
+		var defs []PropDef
+		if err := jsonx.Unmarshal(op.Value, &defs, jsonx.StrictNoUnknown); err != nil {
+			return Op{}, opErr("bad value: %v", err)
+		}
+		inv := Op{Op: "setPropDefs", Value: jsontext.Value("null")}
+		if len(d.Props) > 0 {
+			raw, err := jsonx.Marshal(d.Props)
+			if err != nil {
+				return Op{}, opErr("bad existing value: %v", err)
+			}
+			inv.Value = raw
+		}
+		d.Props = defs
 		return inv, nil
 	case "setBind":
 		n, _ := d.Find(op.ID)

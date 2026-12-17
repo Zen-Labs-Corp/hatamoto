@@ -218,7 +218,7 @@ Theme has eleven sections, one tab each (paths under `<admin>/theme/`):
 | Design system | `design-system` (B5 tokens) | owner |
 | Style presets | `presets` (B5) | owner |
 | Layout parts | `parts` (B6 slot assignment) | owner |
-| Blocks | `blocks` (B6 list: name, used by, edit, delete, **New block**) | owner, editor |
+| Components | `blocks` (B6 list: name, used by, edit, delete, **New block**) | owner, editor |
 | Templates | `templates` | owner, editor |
 | Menus | `menus` | owner, editor |
 | Strings | `strings` (the active theme's words, translated per locale) | owner |

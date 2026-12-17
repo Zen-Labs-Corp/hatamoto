@@ -235,6 +235,15 @@ func (w *walker) visitProps(kind string, props map[string]any, path string, scop
 			}
 			props[k] = w.visit(v, nil, p, scope, shapeFree, false)
 			w.inComp, w.comp = false, ""
+		case kind == "ref" && k == "props":
+			// Per-use component values: plain text only, booleans stay.
+			if m, ok := v.(map[string]any); ok {
+				for pk, pv := range m {
+					if s, ok := pv.(string); ok {
+						m[pk] = w.str(s, p+"/"+escapeKey(pk), scope, false)
+					}
+				}
+			}
 		case textProps[k] || builder.PropBindClass(kind, k) == "text" || builder.PropBindClass(kind, k) == "url":
 			if s, ok := v.(string); ok {
 				props[k] = w.str(s, p, scope, isHTMLKey(k))

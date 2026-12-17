@@ -90,7 +90,7 @@ func (w *docWalker) nodes(ns []*builder.Node, depth int) {
 			}
 			id, _ := n.P["block"].(string)
 			if sub := w.resolve(id); sub != nil {
-				w.nodes(sub.Nodes, depth+1)
+				w.nodes(builder.CopyWithProps(sub.Nodes, sub.Props, n.P["props"]), depth+1)
 			}
 		case "component":
 			w.props(n.P, 0)

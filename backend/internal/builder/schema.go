@@ -19,6 +19,7 @@ type kindSpec struct {
 	widgets map[string]string // prop key -> x-hm-widget hint
 	accepts map[string]string // prop key -> x-hm-accept hint (what a media picker lists, e.g. "document")
 	bind    map[string]string // bindable prop key -> class (x-hm-bind: text|url|image)
+	hide    bool              // the schema declares a boolean "hidden": a toggle prop may bind it
 	own     map[string]bool   // plugin kinds: the element settings (anchor, aria, tip) the schema declares itself; the core skips them for the kind
 }
 
@@ -87,6 +88,8 @@ var nativeKinds = map[string]kindSpec{
 		"type":"object","additionalProperties":false,"required":["block"],
 		"properties":{
 			"block":{"type":"string","pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
+			"props":{"type":"object","maxProperties":32,"propertyNames":{"pattern":"^[a-z][a-z0-9_]{0,31}$"},
+				"additionalProperties":{"type":["string","boolean"],"maxLength":20000}},
 			"hidden":{"type":"boolean"}}}`},
 	"slot": {schema: `{
 		"type":"object","additionalProperties":false,

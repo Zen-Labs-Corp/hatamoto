@@ -195,3 +195,21 @@ func TestWalkThemeRichTextComponentContent(t *testing.T) {
 		t.Errorf("tag name edited: n=%d %s", n, out)
 	}
 }
+
+func TestWalkReplacesRefPropValues(t *testing.T) {
+	attrs := jsontext.Value(`{"page_doc":{"v":2,"nodes":[{"id":"a","t":"ref","p":{"block":"Pro-block","props":{"title":"Pro","featured":true}}}]}}`)
+	o := Options{Find: "Pro", Replace: "Plus"}
+	_, hits, _, err := Walk(attrs, o, ScopeContent, nil, nil)
+	if err != nil || len(hits) != 1 || hits[0].Path != "/page_doc/nodes/0/p/props/title" {
+		t.Fatalf("err=%v hits=%+v", err, hits)
+	}
+	out, _, n, err := Walk(attrs, o, ScopeContent, nil, func(string, int) bool { return true })
+	if err != nil || n != 1 {
+		t.Fatalf("err=%v n=%d", err, n)
+	}
+	for _, want := range []string{`"title":"Plus"`, `"featured":true`, `"block":"Pro-block"`} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+}

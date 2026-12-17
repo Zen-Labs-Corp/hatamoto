@@ -138,6 +138,8 @@ plugin reads. Pages cached that way outlive the rollback. So no release after it
 As with the third, the floor is set when the release is recorded (`release record --rollback-floor`), naming
 this release by its version; nothing in the repository holds it.
 
+The release that adds component props to blocks is a fifth recorded minimum. An older binary rejects a `ref` with `p.props`, any `prop.` binding and a doc with a `props` member, so those pages render an empty body and the admin shows them as broken. No release after it takes a floor below it. Set the floor when the release is recorded, as above; before a rollback, remove the definitions, the values and every `prop.` binding (see [BUILDER.md](BUILDER.md)).
+
 ### Squashing migrations
 
 The migration chain is folded into a new baseline only at a major release, never in a patch or
