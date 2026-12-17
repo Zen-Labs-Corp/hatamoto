@@ -1,6 +1,6 @@
 # ADR 0018: Language packs
 
-Status: proposed (2026-12-17)
+Status: accepted (2026-12-17)
 
 Extends: [ADR 0003](0003-public-locales.md) (public locales). It does not
 reverse anything: [`docs/ROADMAP.md`](../ROADMAP.md) section 4 invariant 8
@@ -164,6 +164,8 @@ Translations are data, installed like a theme, and core ships English only.
   emails are an open question below.
 
 ### Phases
+
+Tracked as [#790](https://github.com/Zen-Labs-Corp/hatamoto/issues/790) (phase 1), [#791](https://github.com/Zen-Labs-Corp/hatamoto/issues/791) (phase 2) and [#792](https://github.com/Zen-Labs-Corp/hatamoto/issues/792) (phase 3).
 
 Every phase is additive and N-1 safe, and an install in English with no pack
 stays byte-identical.
