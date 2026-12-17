@@ -240,6 +240,9 @@ type Runner struct {
 	writeRule func(ctx context.Context, rule RedirectRule, source, target string) (string, error)
 	// live caches livePaths for the rules step.
 	live map[string]uuid.UUID
+	// slash is the site's trailing-slash setting, read by loadSlash before
+	// redirects are written: their targets on this site use the public form.
+	slash bool
 }
 
 // NewRunner prepares a run over dump.

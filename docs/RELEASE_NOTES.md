@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported redirects answer with one 301 on a trailing-slash site
+
+- **What.** With the trailing slash setting on (a WordPress import turns it on when the permalinks end in `/`), the redirects a WordPress import writes pointed at the page's address without the slash. Each old address then answered with two 301s, `/old` to `/page` to `/page/`, and search engines follow a chain more slowly than one hop. The import now writes the target in the site's public form when it is a page or term it imported: rules from a redirects file or from the old site, the redirects found by checking broken internal links, and the redirects for addresses that moved. A target the rule names that the import did not map is kept as written.
+- **Compatibility.** A re-sync updates the redirects an earlier import wrote; a rule the owner edited is left alone, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: The SEO Framework's page values come across
 
 - **What.** A WXR import of a site that runs The SEO Framework now brings each page's and post's SEO title, meta description, canonical address, noindex and social image across. The importer already named the plugin in the scan report but read none of its post meta, so every page fell back to its plain title and an excerpt, and a page marked noindex became indexable and was listed in the sitemap. A TSF title gets the site name added, as TSF does, unless the editor ticked "Remove the site title"; then it is printed as written.
