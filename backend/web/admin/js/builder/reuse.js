@@ -1,6 +1,6 @@
-// Reuse in the builder screen (a lazy chunk: first paint only needs reusecore.js): the palette's Patterns and Blocks groups
+// Reuse in the builder screen (a lazy chunk: first paint only needs reusecore.js): the palette's Patterns and Components groups
 // (boot data, no fetch until one is inserted), the actions under the palette
-// (save a selection or the page as a template, save a selection as a block) and block/part
+// (save a selection or the page as a template, make a component from a selection) and component/part
 // mode. The ops come from reuseops.js; every action is one commit, so one undo step.
 // Names are asked in a small dialog (savedialog.js, no prompt()), server ids are only ever put in URLs.
 import { adminURL } from "@hm/adminpath";
@@ -9,8 +9,13 @@ import { canMakeBlock, detachOps, makeBlockOps, refNode, templateSource } from "
 import { UUID, refState, wantsSlot } from "@hm/builder/reusecore";
 import { refName } from "@hm/builder/kindnames";
 import { ask } from "@hm/builder/savedialog";
+import { makeComponentDialog } from "@hm/builder/componentdialog";
+import { defaultsOf, propCandidates, replaceSimilarOps, requestProps, similarNodes } from "@hm/builder/componentops";
 
 const enc = encodeURIComponent;
+
+/** Component replies by block id ({id, name, nodes?, props with defaults}), filled when one is made or first read. */
+export const blockCache = new Map();
 
 /** A JSON request to the admin: the parsed body, or an Error with the server's own message. */
 async function call(url, init = {}) {
@@ -118,20 +123,26 @@ export function mountReuse(root, { reuse, kinds, csrf, getDoc, getSelected, run,
   };
   const bSel = actButton("Save as template…", { onclick: () => open("tpl-sel") });
   const bPage = actButton("Save page as template…", { onclick: () => open("tpl-page") });
-  const bBlk = actButton("Save as block…", { onclick: () => open("blk") });
+  const bBlk = actButton("Make component…", { onclick: () => open("blk") });
   const note = wantsSlot(reuse) && h("p", { class: "hm-muted", role: "note", text: `Place the Content slot once: it marks where the ${reuse.slot === "archive" ? "list of posts" : "page content"} goes.` });
   root.append(h("div", { class: "hm-bs-reuse" }, h("div", { class: "hm-bs-reuse__row" }, bSel, bPage, bBlk), status, note));
 
   const ASK = {
     "tpl-sel": { title: "Save as template", label: "Template name", ok: "Save template" },
     "tpl-page": { title: "Save page as template", label: "Template name", ok: "Save template" },
-    blk: { title: "Save as block", label: "Block name", ok: "Save block" },
   };
 
-  /** Asks for a name in a dialog, then saves; a failure shows in the dialog and nothing closes. */
+  /** Asks in a dialog, then saves; a failure shows in the dialog and nothing closes. "blk" opens the Make component dialog. */
   function open(m) {
     say("");
-    return ask({ ...ASK[m], onSubmit: (name) => (m === "blk" ? makeBlock(name) : saveTemplate(name, m === "tpl-page")) });
+    if (m !== "blk") return ask({ ...ASK[m], onSubmit: (name) => saveTemplate(name, m === "tpl-page") });
+    const doc = getDoc();
+    const nodeId = getSelected();
+    const similar = similarNodes(doc, nodeId);
+    const candidates = propCandidates(doc, nodeId, kinds);
+    return makeComponentDialog({ candidates, similar: similar.length }, ({ name, picks, mode, replace }) =>
+      mode === "copy" ? saveTemplate(name, false) : makeBlock({ name, nodeId, picks, similar: replace ? similar : [] }),
+    );
   }
 
   async function saveTemplate(name, wholePage) {
@@ -144,21 +155,23 @@ export function mountReuse(root, { reuse, kinds, csrf, getDoc, getSelected, run,
     announce(`Saved template ${t.name}`);
   }
 
-  async function makeBlock(name) {
-    const nodeId = getSelected();
-    const b = await post(urls.makeBlock, { name, nodeId, doc: getDoc() });
-    (reuse.blocks ??= []).push({ id: b.id, name: b.name });
+  async function makeBlock({ name, nodeId, picks, similar }) {
+    const b = await post(urls.makeBlock, { name, nodeId, doc: getDoc(), props: requestProps(picks) });
+    const props = b.props ?? [];
+    (reuse.blocks ??= []).push({ id: b.id, name: b.name, props: props.map(({ key, type, label }) => ({ key, type, label })) });
+    blockCache.set(b.id, Promise.resolve({ id: b.id, name: b.name, props }));
     repaint();
     let ops;
     try {
       ops = makeBlockOps(getDoc(), nodeId, b.id);
+      ops.push(...replaceSimilarOps(getDoc(), similar, b.id, picks, defaultsOf(props)));
     } catch {
-      return say(`Created the block ${b.name}, but the element changed meanwhile. Add the block from Blocks.`);
+      return say(`Created the component ${b.name}, but the element changed meanwhile. Add it from Components.`);
     }
-    if (!run(ops, { label: "Save as block" })) return;
+    if (!run(ops, { label: "Make component" })) return;
     select(ops[1].node.id);
-    say(`Saved block ${b.name}.`);
-    announce(`Saved block ${b.name}`);
+    say(`Saved component ${b.name}. Find it in Components.`);
+    announce(`Saved component ${b.name}`);
   }
 
   return {
@@ -170,7 +183,7 @@ export function mountReuse(root, { reuse, kinds, csrf, getDoc, getSelected, run,
       return t.nodes;
     },
     say,
-    /** Asks for a name to save the selection as a template ("tpl-sel") or as a block ("blk"). */
+    /** Asks for a name to save the selection as a template ("tpl-sel") or as a component ("blk"). */
     open,
     refresh() {
       const doc = getDoc();

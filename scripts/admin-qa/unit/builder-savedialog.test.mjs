@@ -1,4 +1,4 @@
-// The name dialog for Save as block / template: focus in the field, Cancel resolves null, an empty name
+// The name dialog for Save as template: focus in the field, Cancel resolves null, an empty name
 // is refused, a failing save stays open with the message (a tiny element stub stands in for the DOM).
 // Run: node --test scripts/admin-qa/unit/builder-savedialog.test.mjs
 import { register } from "node:module";
@@ -37,12 +37,12 @@ const parts = () => {
 };
 
 test("opens modal with the name field focused; Cancel comes first, the primary action last", () => {
-  const p = ask({ title: "Save as block", label: "Block name", ok: "Save block" });
+  const p = ask({ title: "Save as template", label: "Template name", ok: "Save template" });
   const { dlg, input, buttons } = parts();
   assert.equal(dlg.open, true);
   assert.equal(document.activeElement, input);
   assert.equal(dlg.attrs["aria-labelledby"], "hm-bs-save-t");
-  assert.deepEqual(buttons.map((b) => b.textContent), ["Cancel", "Save block"]);
+  assert.deepEqual(buttons.map((b) => b.textContent), ["Cancel", "Save template"]);
   assert.equal(buttons[1].attrs.type, "submit");
   buttons[0].fire("click");
   return p.then((v) => assert.equal(v, null));

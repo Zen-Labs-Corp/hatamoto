@@ -17,10 +17,10 @@
       "cap": 112063
     },
     "editor_js_total_gzip": {
-      "value": 312130,
+      "value": 317366,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 312138
+      "cap": 317374
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -130,6 +130,10 @@
     },
     {
       "reason": "builder chrome review fixes: Content group by kind, inspector focus (editor_js_total_gzip 311839 -> 312130, cap 311847 -> 312138, measured)",
+      "date": "2026-12-17"
+    },
+    {
+      "reason": "builder components: Make component dialog and the component helpers module (editor_js_total_gzip 312130 -> 317366, cap 312138 -> 317374, measured)",
       "date": "2026-12-17"
     }
   ]
