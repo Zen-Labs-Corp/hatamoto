@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import says what it does with form mail and past entries
+
+- **What.** On the WordPress import options page, **Also import past entries** now says that it works for Gravity Forms only, when its forms are read with the application password. An owner of a WPForms, Ninja Forms or Contact Form 7 site who switched it on learned only from the report that nothing was copied. The guides said that form mail settings are not imported; they are, in part: the first notification's recipient, subject and reply-to come across, and the pages now say so and list what does not.
+- **Compatibility.** Wording only. No change to what the import does.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported form redirects stay on the new site
 
 - **What.** A WPForms form whose confirmation was **Show Page** now sends visitors to that page on the new site; before, the setting was dropped and visitors saw the stock "Thank you for your submission!" instead of the owner's thank-you page. A form redirect that pointed at an address of the old WordPress site now keeps only its path, such as `/thank-you/`, so visitors are no longer sent back to the old site while it is still up, or to a dead address after it is gone. Redirects to other sites are left as they were. When the page a confirmation showed is not in the source, the report says "page confirmation not carried: the page is not in the source".

@@ -164,7 +164,7 @@ Each Contact Form 7 form in a WXR file becomes a Hatamoto form, created before t
 | submit | The submit button text. |
 | quiz, captcha, other tags | Dropped, and listed in the report. |
 
-Mail settings and notifications are not imported, and one report line says so. Set the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
+The first mail template sets the notification. Its recipient comes across when it is a fixed address; the site admin tag sends to the site admin. Field tags in the subject become `{{name}}` and other tags are removed, and a reply-to that names an email field is kept. A custom mail body and Cc or Bcc are not carried. The report line of each form says where its notifications go and what was left out: check the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
 
 ## The status lines
 
@@ -218,7 +218,7 @@ What is not imported or reproduced:
 
 - Languages other than the site language (WPML, Polylang) are imported with their locale, but they are not linked as translations of the site-language pages, get no redirects from their old addresses, and are served only once their locale is public under Settings > Locales. See [What does not come across](wordpress-not-imported.md).
 - Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST). WPBakery content (headings, images, buttons, raw HTML, map links) is converted and only the layout is lost, and rows shown on one device only stay hidden on the other. For Avada, Beaver Builder and Bricks the text is kept and the page is listed for review.
-- Forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (over REST where the plugin exposes them, from an export file you upload, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file. Formidable and Fluent Forms forms are not converted. Mail settings and notifications are not imported.
+- Forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (over REST where the plugin exposes them, from an export file you upload, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file. Formidable and Fluent Forms forms are not converted. Of the mail settings only the first notification's recipient, subject and reply-to come across, and past entries come from Gravity Forms only.
 - WooCommerce orders and coupons are not imported, and comments come from a WXR file only. Products and event posts are ordinary custom types: they come across as plain pages (text and images, no prices, cart, stock or event dates logic).
 - Sites with plain permalinks (`?p=12`) import, but their old URLs are audited from the sitemap only.
 

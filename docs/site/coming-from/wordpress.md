@@ -96,7 +96,7 @@ The importer reads your live WordPress site, using an application password, or r
 | Categories and tags | Imported |
 | SEO plugin title, description, canonical address, noindex and social image | Imported |
 | Comments, ACF fields | Only from a WXR export file |
-| Contact Form 7, Gravity Forms, WPForms and Ninja Forms | Imported as Hatamoto forms; mail settings are not |
+| Contact Form 7, Gravity Forms, WPForms and Ninja Forms | Imported as Hatamoto forms, with the recipient, subject and reply-to of the first notification. Past entries come across from Gravity Forms only |
 | Elementor and Divi layouts | Converted to pages in the page builder |
 | WPBakery layouts | Converted to plain HTML, with the layout lost |
 | Avada, Beaver Builder and Bricks layouts | Text kept, page listed for you to rebuild in the builder |
