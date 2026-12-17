@@ -38,7 +38,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
 ### Choose and run
 
 1. Select **Choose what to import**. On **Import options**, pick the **content types**, the kinds of content such as posts and pages, to bring across, and switch **Menus**, **Drafts, private and password-protected content** and **Download images and files** on or off. Further down the same page:
-   - **Forms** lists the forms the scan found. For Gravity Forms, WPForms and Ninja Forms, add each plugin's form export under **Add form exports**. **Also import past entries** copies the messages people already sent.
+   - **Forms** lists the forms the scan found. WPForms and Ninja Forms forms come across in full only from the plugin's export, so add those files under **Add form exports**. In WordPress, WPForms exports from **WPForms > Tools > Export > Export Forms**, and Ninja Forms from **Ninja Forms > Import / Export > Export Forms**, one file per form. **Also import past entries** copies the entries of Gravity Forms forms only.
    - **SEO settings**: keep **Read SEO settings from the live site** on. Under **Plugin settings file** you may add a settings export from Rank Math, Yoast or The SEO Framework.
    - **Redirects**: under **Redirects file**, add the redirect export you downloaded (up to 5000 rules). **Check broken internal links on the old site** asks the old site about internal links that no longer answer there and adds a redirect for each one it forwards.
    - **Keep my edits on re-import** matters only for a later re-sync; see below.
