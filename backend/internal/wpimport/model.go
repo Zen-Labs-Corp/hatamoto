@@ -161,9 +161,14 @@ type SEO struct {
 	Description string
 	Canonical   string
 	OGImage     string
-	NoIndex     bool
-	TitleExact  bool   // the title is the whole <title>: it carried no site-name token
-	Source      string // yoast, rankmath, seopress, aioseo, tsf, html
+	// OGTitle and OGDescription are the social (Open Graph) title and
+	// description the owner set apart from the SEO ones; "" when none was set
+	// or the source cannot tell a custom value from the plugin's default.
+	OGTitle       string
+	OGDescription string
+	NoIndex       bool
+	TitleExact    bool   // the title is the whole <title>: it carried no site-name token
+	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
 }
 
 // Menu is a navigation menu.

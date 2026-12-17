@@ -140,6 +140,7 @@ type yoastHead struct {
 	OGImage []struct {
 		URL string `json:"url"`
 	} `json:"og_image"`
+	OGTitle string `json:"og_title"`
 }
 
 func wpTime(s string) time.Time {
@@ -595,6 +596,9 @@ func seoFromYoast(y *yoastHead) SEO {
 	if len(y.OGImage) > 0 {
 		out.OGImage = y.OGImage[0].URL
 	}
+	// Only the title: Yoast fills og_description from the excerpt as often as
+	// from the meta description, so a custom one cannot be told apart.
+	out.OGTitle = html.UnescapeString(y.OGTitle)
 	return out
 }
 
@@ -727,6 +731,11 @@ func ParseHead(page, source string) SEO {
 		}
 		if a["property"] == "og:image" && out.OGImage == "" {
 			out.OGImage = a["content"]
+		}
+		// The title only, as for Yoast: plugins print an excerpt as the default
+		// og:description, which cannot be told from a custom one.
+		if a["property"] == "og:title" && out.OGTitle == "" {
+			out.OGTitle = strings.TrimSpace(a["content"])
 		}
 	}
 	for _, tag := range linkTagRe().FindAllString(page, -1) {

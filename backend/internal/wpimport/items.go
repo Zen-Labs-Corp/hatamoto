@@ -241,6 +241,12 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 			}
 		}
 	}
+	if t := socialTitle(it.SEO, it.Title); t != "" {
+		attrs["og_title"] = t
+	}
+	if d := strings.TrimSpace(it.SEO.OGDescription); d != "" && d != strings.TrimSpace(it.SEO.Description) {
+		attrs["og_description"] = d
+	}
 	if it.Type == "post" {
 		var tags []string
 		for _, t := range it.Terms {

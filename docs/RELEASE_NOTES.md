@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: custom social titles and descriptions come across from WordPress
+
+- **What.** A WordPress import now keeps the social (Open Graph) title and description an owner set in their SEO plugin apart from the SEO title and description. They land in the page's **Social title** and **Social description** (`og_title`, `og_description`), which the SEO panel edits and the page head prints as `og:title` and `og:description`. From a WXR file both are read from the post meta of Yoast SEO, Rank Math and SEOPress. A live import reads the social title only, from Yoast's REST data or the page's own head (every SEO plugin, The SEO Framework included once it is found): plugins print an excerpt as the default social description, which cannot be told from a custom one. A social title equal to the SEO title, the page's own title, or the SEO title cut before its site name is a plugin default and is not stored. Before, both were dropped, so pages shared on social sites lost the wording the owner chose.
+- **Compatibility.** Additive. A re-sync fills the fields on pages an earlier import created.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the import report counts the redirect rules it added
 
 - **What.** The WordPress import report counted only the redirects it writes for moved addresses. A run that brought redirect rules across (from a redirects file, from the old site, or from checking broken internal links) showed **Redirects 0** and "None were needed: the old addresses are served as they are", while its Redirects section further down listed the rules it added. The **Redirects** tile and the count under **All counts** now include the added rules, and the empty **Redirects created** card says that the rules are listed further down.
