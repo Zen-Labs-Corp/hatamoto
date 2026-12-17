@@ -643,6 +643,9 @@ func (s *Server) entityForms(ctx context.Context, v *render.PageView) {
 	if v.EntityID == "" || s.formService == nil {
 		return
 	}
+	if s.renderEngine != nil && !s.renderEngine.ReadsForms() {
+		return
+	}
 	list, err := s.formService.ListForms(ctx, form.StatusActive)
 	if err != nil {
 		s.logger.WarnContext(ctx, "entity forms unavailable", "error", err)

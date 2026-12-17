@@ -182,6 +182,9 @@ type compiled struct {
 	// layerSrc holds each layout's source, read at compile time so a later
 	// rewrite of the layer's files cannot change a lazily built layout.
 	layerSrc map[layoutKey]string
+	// readsForms: some base, partial or layout source mentions .Forms, so
+	// entity pages need the form map; false skips that query.
+	readsForms bool
 	// layouts is immutable after compileChain; each slot builds once.
 	layouts map[layoutKey]*layoutSlot
 	// builds counts on-demand layout builds of this chain (not the activation checks).
@@ -438,6 +441,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 	if err != nil {
 		return nil, fmt.Errorf("theme has no layouts/base.html: %w", err)
 	}
+	readsForms := mentionsForms(string(baseSrc))
 	root, err := template.New("base").Funcs(funcs).Parse(string(baseSrc))
 	if err != nil {
 		return nil, fmt.Errorf("layouts/base.html: %w", err)
@@ -455,6 +459,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 		if _, err := root.New(p).Parse(string(b)); err != nil {
 			return nil, fmt.Errorf("%s: %w", p, err)
 		}
+		readsForms = readsForms || mentionsForms(string(b))
 	}
 	// Plugin templates are vetted in scratch sets first (they may only define
 	// names of their own) and only the vetted ones join the theme's set, so a
@@ -471,6 +476,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 	}
 	sort.Strings(names)
 	for _, n := range names {
+		readsForms = readsForms || mentionsForms(pPartials[n])
 		if _, err := root.New(n).Parse(pPartials[n]); err != nil {
 			e.log.Warn("render: skipping plugin partial", "partial", n, "error", err) // fail-open
 			p := snap.owner["p:"+n]
@@ -566,6 +572,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 		layers:     len(chain),
 		root:       root,
 		layerSrc:   map[layoutKey]string{},
+		readsForms: readsForms,
 		layouts:    map[layoutKey]*layoutSlot{},
 	}
 	// Every layer's layouts are parsed, not only the winning copy of each name:
@@ -595,6 +602,7 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 			}
 			k := layoutKey{layer, name}
 			c.layerSrc[k] = string(src)
+			c.readsForms = c.readsForms || mentionsForms(string(src))
 			c.layouts[k] = &layoutSlot{}
 		}
 	}
@@ -614,6 +622,13 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 	c.assets = th.AssetHandler()
 	return c, nil
 }
+
+// mentionsForms reports whether template source reads .Forms.
+func mentionsForms(src string) bool { return strings.Contains(src, ".Forms") }
+
+// ReadsForms reports whether any layout or partial of the serving theme reads
+// .Forms; when not, entity pages need not load the form definitions.
+func (e *Engine) ReadsForms() bool { return e.current().readsForms }
 
 // pageData is the dot of every layout: the PageView plus derived render data.
 type pageData struct {

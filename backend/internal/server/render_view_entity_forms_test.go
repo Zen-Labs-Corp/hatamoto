@@ -30,6 +30,48 @@ func (r listFormRepo) ListForms(_ context.Context, status string) ([]*form.Form,
 	return out, nil
 }
 
+type listCountRepo struct {
+	listFormRepo
+	calls *int
+}
+
+func (r listCountRepo) ListForms(ctx context.Context, status string) ([]*form.Form, error) {
+	*r.calls++
+	return r.listFormRepo.ListForms(ctx, status)
+}
+
+func TestEntityFormsSkippedWhenLayoutIgnoresForms(t *testing.T) {
+	t.Parallel()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	for _, tc := range []struct {
+		name, layout string
+		wantCalls    int
+	}{
+		{"unused", `{{define "content"}}plain{{end}}`, 0},
+		{"used", `{{define "content"}}{{with index .Forms "x"}}{{.Name}}{{end}}{{end}}`, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			repo := listCountRepo{listFormRepo{&fakeFormRepo{forms: map[string]*form.Form{
+				"x": {ID: uuid.New(), Slug: "x", Name: "X", Status: form.StatusActive},
+			}}}, &calls}
+			layer := fstest.MapFS{
+				"theme.json":                   {Data: []byte(`{"name":"ef","version":"1"}`)},
+				"layouts/single-property.html": {Data: []byte(tc.layout)},
+			}
+			engine, err := render.New(render.Options{Layers: []fs.FS{layer}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			srv := &Server{cfg: &config.Config{}, logger: logger, renderEngine: engine, formService: form.NewService(repo, logger)}
+			srv.entityForms(context.Background(), &render.PageView{EntityID: "e1", SchemaSlug: "property"})
+			if calls != tc.wantCalls {
+				t.Errorf("ListForms calls = %d, want %d", calls, tc.wantCalls)
+			}
+		})
+	}
+}
+
 func TestEntityLayoutReadsFormsBySlug(t *testing.T) {
 	t.Parallel()
 	repo := listFormRepo{&fakeFormRepo{forms: map[string]*form.Form{
