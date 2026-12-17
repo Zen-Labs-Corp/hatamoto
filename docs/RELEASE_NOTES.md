@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import keeps the canonical address
+
+- **What.** A canonical address set in Yoast, Rank Math or SEOPress that names another page now reaches the imported page: it is written to `canonical_url`, so the SEO panel shows it under **Advanced > Canonical address** and the page head prints it. Before, it was stored under `seo.canonical`, which nothing reads, so every imported page printed its own address. A canonical on the old site keeps only its path (`/services/lawn-mowing/`), so it names the new site once the domain moves; one on another site is kept whole. A canonical without any other SEO value on the page is now imported too.
+- **Compatibility.** Pages imported before keep their `seo.canonical` value and still print their own address; run **Re-sync from the old site** before cutover, or set the canonical in the SEO panel. A canonical the head could not print (a relative path, or an address that is not http or https) is left out.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Redirection plugin rules come across without an export file
 
 - **What.** A WordPress import over the REST API with an administrator's application password now reads the Redirection plugin's rules and groups (`redirection/v1`) and imports them as redirects, as it does with an uploaded export. The scan shows a **Redirects** row (`Redirection: 2 rules read with the app password; they are imported as redirects`) instead of listing `redirection/v1` under other plugins, and the report counts them as "Redirection plugin on the old site". Without the password, or when the read fails, the scan asks for the plugin's export file. Before, the rules were lost unless the owner found and uploaded the export, which the import guide did not mention.
