@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan says why it cannot read a site
+
+- **What.** Two scan failures now explain themselves, in the import wizard and in `hatamoto import wordpress`. A wrong or refused application password used to fail later with a raw WordPress error from the pages listing (`HTTP 400 rest_invalid_param ... Status is forbidden`); the scan now asks WordPress who the password belongs to first (`/wp/v2/users/me`) and, on a 401 or 403, says that WordPress did not accept the username and application password, what to check, and that a site without HTTPS, a security plugin or a host can switch application passwords off. A site on a private or reserved address used to fail with "is the URL right and the REST API enabled?"; the error now says the import does not read from such addresses and names `--allow-private-hosts` for a copy on the owner's own network.
+- **Compatibility.** A scan with credentials makes one more request. Only a 401 or 403 from that request stops the scan; a site without the users route scans as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Contact Form 7 forms keep their fields in a REST import
 
 - **What.** A WordPress import over the REST API (site address and application password) read each Contact Form 7 form's template from `properties.form` as a string. Contact Form 7 serves that property as an object, with the template in `content` and the parsed tags in `fields`, so every form came across with no fields: the contact page showed a form with only a Send button. The importer now reads `content` (a plain string still works). Imports from a WXR export file were not affected.

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/safefetch"
 )
 
 // RESTOptions configures a REST source.
@@ -202,6 +203,40 @@ func (s *RESTSource) mediaOneByOne(d *Dump) PageFallback {
 	}
 }
 
+// blockedSourceError explains a site the address guard refused. The wizard
+// never reads private addresses; the command line can.
+func blockedSourceError(host string, err error) error {
+	return fmt.Errorf("%s is on a private or reserved network address, and the import does not read from those (%w). "+
+		"If this is a copy of the site on your own network, run the import on the server with "+
+		"hatamoto import wordpress --allow-private-hosts (see the WordPress import reference)", host, err)
+}
+
+// checkAuth asks WordPress who the application password belongs to before
+// anything is read with it. WordPress ignores a password it does not accept and
+// answers as for a visitor, so without this check the scan fails later on a
+// route that needs it, with an error that names neither cause. offered tells
+// whether the site lists application passwords in its REST index. Only a 401
+// or 403 is an error here; any other failure is left to the reads that follow.
+func (s *RESTSource) checkAuth(ctx context.Context, offered bool) error {
+	var me struct {
+		ID wpID `json:"id"`
+	}
+	_, err := s.c.JSON(ctx, "/wp/v2/users/me", nil, &me)
+	var he *HTTPError
+	if !errors.As(err, &he) || (he.Status != http.StatusUnauthorized && he.Status != http.StatusForbidden) {
+		return nil
+	}
+	msg := fmt.Sprintf("WordPress did not accept the username and application password (HTTP %d). Check both: "+
+		"the username you sign in to WordPress with, and the password WordPress showed once when you made it.", he.Status)
+	if offered {
+		msg += " If both are right, the host may drop the password on its way to WordPress (some hosts strip the Authorization header)."
+	} else {
+		msg += " This site does not offer application passwords: WordPress offers them only over HTTPS, " +
+			"and a security plugin or a host setting can switch them off."
+	}
+	return errors.New(msg + " To import only the published content, scan again with the username and password left empty.")
+}
+
 // Load reads the whole site.
 func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	ctx, cancel := context.WithTimeout(ctx, s.opts.MaxDuration)
@@ -216,12 +251,25 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		Timezone   string   `json:"timezone_string"`
 		GMTOffset  wpNumber `json:"gmt_offset"`
 		Namespaces []string `json:"namespaces"`
+		// Auth lists the ways to sign in: {"application-passwords": {...}}
+		// when WordPress offers them, [] when it offers none.
+		Auth any `json:"authentication"`
 	}
 	if _, err := s.c.JSON(ctx, "/", nil, &idx); err != nil {
+		if errors.Is(err, safefetch.ErrBlocked) {
+			return nil, blockedSourceError(s.c.Host(), err)
+		}
 		// Plain permalinks: the REST API answers on ?rest_route=.
 		s.c.routeParam = true
 		if _, err2 := s.c.JSON(ctx, "/", nil, &idx); err2 != nil {
 			return nil, fmt.Errorf("the site does not answer on its WordPress REST API (%v): is the URL right and the REST API enabled?", err)
+		}
+	}
+	if s.c.Authed() {
+		auth, _ := idx.Auth.(map[string]any)
+		_, offered := auth["application-passwords"]
+		if err := s.checkAuth(ctx, offered); err != nil {
+			return nil, err
 		}
 	}
 	home := strings.TrimRight(firstNonEmpty(idx.Home, idx.URL, s.c.Base.String()), "/")
