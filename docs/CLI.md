@@ -117,7 +117,7 @@ hatamoto schema impact event --schema new.json --rename place=venue
 
 - With `--schema FILE` (`-` reads standard input, at most 1 MiB) the first line reads `event@4f2a -> event@9c1d (breaking)`, followed by the field changes, the plugins and the templates the change touches. Without it the first line is the current fingerprint and the sections list the current dependents.
 - A field removed, renamed or retyped, or made required, is breaking. An added optional field is not. A rename is seen only when you pass `--rename old=new` (repeatable); otherwise it reads as one field removed and another added.
-- `plugins:` lists plugins whose manifest names the type in `uses_types` (with the fingerprint they were built against) or as `entity_schema`. `templates:` lists `package: package/file:line` for each template line that reads a field, marked `uses` when the template names the type and `may use` when it does not.
+- `plugins:` lists plugins whose manifest names the type in `uses_types` (with the fingerprint they were built against) or as `entity_schema`. `templates:` lists `package: package/file:line` for each template line that reads a field, marked `uses` when the template names the type and `may use` when it does not. An `unchecked:` line names packages that could not be scanned; an empty `templates:` section is then not proof that nothing uses the type. The same names are in the `unchecked` member of the REST report.
 - `--json` prints the full report. The command exits 0 whatever it finds.
 - Template matching is textual; the limits are in [THEMES.md](THEMES.md#schema-impact-scan).
 
