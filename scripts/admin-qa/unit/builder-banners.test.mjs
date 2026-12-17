@@ -92,7 +92,7 @@ test("a note is one banner with a Dismiss button that removes it", () => {
   assert.equal(banner.kids.length, 1, "one note at a time");
   const node = banner.kids[0];
   assert.equal(node.dataset.banner, "note");
-  assert.deepEqual(labels(node), ["Dismiss"]);
+  assert.deepEqual(labels(node), ["Dismiss note"]); // named for what it dismisses (b2b0b6ba8)
   node.walk().find((x) => x.tag === "button").click();
   assert.equal(banner.kids.length, 0);
 });

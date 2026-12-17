@@ -250,7 +250,7 @@ test("a top-level container hugging its child keeps a '+' before and after it: p
   delete globalThis.requestAnimationFrame;
 });
 
-test("the toolbar: parent, move, duplicate, hide, delete, more; the tab stop lands on the first enabled button; Hide turns into Show", async () => {
+test("the toolbar: parent, move, duplicate, make component, hide, delete, more; the tab stop lands on the first enabled button; Hide turns into Show", async () => {
   globalThis.requestAnimationFrame = () => {};
   let hidden = false;
   const acted = [];
@@ -263,7 +263,8 @@ test("the toolbar: parent, move, duplicate, hide, delete, more; the tab stop lan
   let bar = null;
   const walk = (e) => { if (e.attrs?.["data-act"]) btn[e.attrs["data-act"]] = e; if (e.attrs?.["data-hm-pe-toolbar"] !== undefined) bar = e; (e.children ?? []).forEach(walk); };
   walk(canvas.stage);
-  assert.deepEqual(Object.keys(btn).sort(), ["duplicate", "more", "movedown", "moveup", "parent", "remove", "togglehide"]);
+  assert.deepEqual(Object.keys(btn).sort(), ["duplicate", "mkcomp", "more", "movedown", "moveup", "parent", "remove", "togglehide"]);
+  assert.ok(btn.mkcomp.hidden || btn.mkcomp.hasAttribute("hidden"), "Make component is hidden without canMake");
   assert.ok(btn.moveup.hasAttribute("disabled"), "a first element cannot move up");
   assert.ok(btn.parent.hasAttribute("disabled"), "a top-level element has no parent to select");
   assert.equal(btn.parent.children.at(-1).hidden, true, "and the chip shows no parent");

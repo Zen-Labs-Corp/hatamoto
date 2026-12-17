@@ -1119,7 +1119,7 @@ is stored.
   device"), **Delete**, **More** ("More element actions", the element menu). It sits above, inside at the top edge (below only while editing text),
   clamped, and shrinks while editing text so the format bar stays clear. The handle press is delegated on the stage.
 * **"+" handles.** From `canvas/points.js`: the selection's container and its parent, the last hovered
-  container, and always inside an empty container (the page level is the section strips', see CANVAS.md: a compact "+" on the section boundaries, taking the pointer only off content); a keyed pool of 24 px buttons, centred on the top and bottom edge of a block in a stacked container, with an insertion line on hover. The
+  container, and always inside an empty container (the page level is the section strips', see CANVAS.md: a compact "+" on the section boundaries, taking the pointer only off content); a keyed pool of 24 px buttons, centred on the top and bottom edge of a block in a stacked container (beside a block under 48 px tall on screen, past the end of the line instead, so the button does not cover its text: `plusShift` in `canvas/points.js`), with an insertion line on hover. The
   picker's **Choose an element…** and **Insert a ready-made section…** open the Insert tab (patterns shown) and insert at
   the same position (`screen.addAt`, `docPos`, which maps frame keys, v1 section keys included, to a doc position).
 * **Text.** Enter edits the selected element's own text, and so does a click on selected text or a drag-select of words (the bar's tooltips list the shortcuts); the format bar shows B, I, Link, Clear on a heading (the

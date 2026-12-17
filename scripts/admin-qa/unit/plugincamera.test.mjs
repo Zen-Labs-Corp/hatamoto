@@ -25,13 +25,17 @@ test("camera.capture is refused unless the page holds the grant, before any requ
   assert.match(frame, /const camera = holder\.dataset\.camera === "1"/);
   const gate = frame.search(/m\.op === "camera\.capture"\) \{\s*if \(!camera\) throw new Error/);
   assert.ok(gate > 0, "the op throws without the flag");
-  assert.ok(gate < frame.indexOf("await fetch(bridge"), "the gate sits before the bridge request");
+  // the camera branch returns before the shared bridge request (other ops, such as admin.open and download, fetch earlier in the file)
+  const branch = frame.slice(gate, frame.indexOf("} else if", gate + 1));
+  assert.match(branch, /return capture\(/);
+  assert.doesNotMatch(branch, /fetch\(/, "the camera op makes no request");
   assert.ok(frame.indexOf('op === "camera.capture"') < frame.indexOf('throw new Error("unknown op")'));
 });
 
 test("camera.capture needs a click and loads the module on demand", () => {
-  const gate = frame.search(/userActivation\?\.isActive\) throw new Error/);
-  assert.ok(gate > frame.indexOf("if (!camera) throw") && gate < frame.indexOf('import("@hm/plugincamera")'));
+  const flag = frame.indexOf("if (!camera) throw");
+  const gate = frame.indexOf("userActivation?.isActive) throw new Error", flag); // other ops have their own click gate earlier in the file
+  assert.ok(flag > 0 && gate > flag && gate < frame.indexOf('import("@hm/plugincamera")'));
   assert.doesNotMatch(frame, /^import /m, "no static import: ungranted pages load nothing extra");
 });
 

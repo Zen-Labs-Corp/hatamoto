@@ -36,7 +36,7 @@ function el(tag) {
 const all = (e, out = []) => (out.push(e), e.kids.forEach((k) => typeof k !== "string" && all(k, out)), out);
 const withAttr = (e, a) => all(e).filter((x) => a in x.attrs);
 const withClass = (e, c) => all(e).filter((x) => (x.attrs.class ?? "").split(" ").includes(c));
-globalThis.document = { createElement: el, activeElement: null };
+globalThis.document = { createElement: el, activeElement: null, addEventListener() {} }; // mountNavigator listens for keys on the document (the focus ring)
 globalThis.requestAnimationFrame = (f) => (f(), 0);
 const { mountNavigator, rowsOf, fieldRows, fieldIcon, lineWidth, step, collapseAll, allCollapsed, metaOf } = await import(new URL("builder/navigator.js", root));
 

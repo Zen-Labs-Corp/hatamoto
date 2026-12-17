@@ -3,7 +3,7 @@
 // The strip is sticky over the scroller and takes no clicks itself; only its buttons do.
 import { sizeAnchor, sizeText, toolbarModel } from "@hm/canvas/chromemodel";
 import { placeToolbar, withinFrame } from "@hm/canvas/layout";
-import { insertionPoints } from "@hm/canvas/points";
+import { insertionPoints, plusShift } from "@hm/canvas/points";
 
 const MIN_GAP = 24; // screen px: "+" buttons never sit closer than this (their hit box, pageeditor.css .hm-pe__plus)
 
@@ -244,6 +244,7 @@ export function mountDirectLayer(canvas, handlers) {
  * only the buttons take clicks. The page level, the selection's container and its parent, and the container last
  * hovered get points (all visible, bold by the selection, fainter by the hover); an empty container always shows its own.
  * Points closer than MIN_GAP on screen are dropped (the page level is not in that pool: the strips draw it), and the layer is hidden while text is edited.
+ * Beside a short block (a button, one line of text) the "+" sits at the end of its line, off the text (plusShift).
  * canvas: the host (stage, scale, nodes, selectedId, hoverId); handlers: {nodeLabel, sectionLabel, onAdd(point, button)}.
  */
 export function mountHandles(canvas, handlers) {
@@ -282,6 +283,7 @@ export function mountHandles(canvas, handlers) {
     // the page level is the "Add section" strips' (direct.js): its points are never drawn here, so they must not crowd a container's own out either
     const scoped = new Set([...parents].filter((id) => id !== ""));
     const points = layer.hidden ? [] : insertionPoints(canvas.nodes, scoped, { gap: MIN_GAP / sc });
+    const stageW = canvas.stage.offsetWidth || Infinity;
     const keep = new Set();
     for (const pt of points) {
       if (pt.parent === "") continue; // the page level has the "Add section" lines
@@ -297,9 +299,10 @@ export function mountHandles(canvas, handlers) {
       b.setAttribute("aria-label", labelOf(pt));
       b.dataset.dir = pt.dir;
       b.setAttribute("data-show", pt.empty || sel.has(pt.parent) ? "sel" : "hover"); // every button here is visible, so every one takes clicks
-      b.style.left = `${pt.x * sc}px`;
+      const dx = plusShift(pt, canvas.nodes, sc, stageW); // off a short block's text, to the end of its line
+      b.style.left = `${pt.x * sc + dx}px`;
       b.style.top = `${pt.y * sc}px`;
-      b.firstChild.style.cssText = pt.dir === "row" ? `height:${pt.len * sc}px` : `width:${pt.len * sc}px`;
+      b.firstChild.style.cssText = (pt.dir === "row" ? `height:${pt.len * sc}px` : `width:${pt.len * sc}px`) + (dx ? `;left:calc(50% - ${dx}px)` : ""); // the line stays over the blocks
     }
     for (const [k, b] of pool)
       if (!keep.has(k)) {
