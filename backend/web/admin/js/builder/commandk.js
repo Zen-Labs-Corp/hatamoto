@@ -22,15 +22,15 @@ export function commandsFor({ canStyle = false, preview = false, mac = MAC } = {
     { id: "toggleinspector", name: "Show or hide Inspector", key: "Ctrl Alt ]" },
     { id: "history", name: "History", key: "Ctrl H" },
     { id: "sheet", name: "Keyboard shortcuts", key: "?" },
-    { id: "mkblock", name: "Save as block…" },
+    { id: "mkblock", name: "Make component…" },
     { id: "savetpl", name: "Save as template…" },
     ...(canStyle ? [{ id: "sitestyles", name: "Site styles", hint: "Colours and corners for the whole site" }] : []),
     ...(preview ? [{ id: "preview", name: "Preview", hint: "Open the page in a new tab" }] : []),
   ].map((c) => ({ ...c, key: undefined, shortcut: c.key && keyHint(c.key, mac), hint: c.hint ?? "", kind: "command", group: "Commands", cmd: c.id }));
 }
 
-const SECTION = { Patterns: "Patterns", Blocks: "Blocks" };
-const ORDER = ["Recent", "Patterns", "Elements", "Blocks", "Commands"];
+const SECTION = { Patterns: "Patterns", Components: "Components" };
+const ORDER = ["Recent", "Patterns", "Elements", "Components", "Commands"];
 export const SHORT = 8;
 
 /**

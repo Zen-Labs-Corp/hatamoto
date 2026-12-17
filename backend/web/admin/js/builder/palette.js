@@ -8,7 +8,7 @@ const title = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const KIND_HINT = { slot: "Where the page content goes", container: "Groups other elements", heading: "A headline", text: "A paragraph", button: "A link styled as a button", image: "A picture", spacer: "Empty space", divider: "A horizontal line" };
 
 // Palette groups in display order; a group the server names that is not here goes after these.
-export const GROUP_ORDER = ["Recent", "Patterns", "Layout", "Elements", "Content", "Media", "Interactive", "Data", "Plugin widgets", "Blocks"];
+export const GROUP_ORDER = ["Recent", "Patterns", "Layout", "Elements", "Content", "Media", "Interactive", "Data", "Plugin widgets", "Components"];
 
 /**
  * [{key, kind, type?, name, hint, group}] native kinds first, then the theme's section types; widget kinds carry their own label, hint and group.
@@ -60,7 +60,7 @@ export function sectionPoint(doc, selectedId) {
   return { parent: "", index: at ? at.path[0] + 1 : doc.nodes.length };
 }
 
-/** Whether an item is a whole section (a theme pattern or a saved template); saved synced blocks are parts and go by insertPoint. */
+/** Whether an item is a whole section (a theme pattern or a saved template); saved components are parts and go by insertPoint. */
 export const isSectionItem = (item) => item.group === "Patterns" || item.kind === "template" || item.kind === "component";
 
 /** Whether an item is a layout (Container, or a kind the server groups as "Layout"); the Content slot keeps the usual rule. */

@@ -37,7 +37,7 @@ export function menuItems({ doc, selection, selected, kinds, reuse, device = "ba
     row("copystyle", "Copy style", "", { disabled: !one }),
     row("pastestyle", "Paste style", "", { disabled: !one }),
     row("restore", "Restore from an earlier version…", "", { disabled: !one }),
-    ...(reuse ? [{ sep: true }, row("savetpl", "Save as template…", "", { disabled: !one }), row("mkblock", "Save as block…", "", { disabled: !one || !canMakeBlock(doc, selected, kinds) })] : []),
+    ...(reuse ? [{ sep: true }, row("savetpl", "Save as template…", "", { disabled: !one }), row("mkblock", "Make component…", "", { disabled: !one || !canMakeBlock(doc, selected, kinds) })] : []),
     { sep: true },
     row("remove", top.length > 1 ? `Delete ${top.length} elements` : "Delete", "Del", { danger: true }),
   ];

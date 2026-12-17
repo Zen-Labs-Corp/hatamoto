@@ -73,11 +73,11 @@ test("usageSummary wording and the 200 cap", () => {
   assert.equal(usageSummary(200, true), "Used on 200+ pages");
 });
 
-test("navigator row of a ref reads block <name>, missing when unknown", () => {
+test("navigator row of a ref reads Component: <name>, missing when unknown", () => {
   const ref = { id: "r", t: "ref", p: { block: BLK } };
-  assert.equal(label(ref, blocks), "Block: Footer CTA");
-  assert.equal(label(ref, []), "Block: (missing)");
-  assert.equal(rowName(ref, "", blocks), "Block: Footer CTA");
+  assert.equal(label(ref, blocks), "Component: Footer CTA");
+  assert.equal(label(ref, []), "Component: (missing)");
+  assert.equal(rowName(ref, "", blocks), "Component: Footer CTA");
   assert.equal(label({ id: "h", t: "heading", p: { text: "Hi" } }, blocks), "Heading · Hi"); // other kinds unchanged
 });
 

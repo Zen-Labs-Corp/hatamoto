@@ -58,9 +58,9 @@ test("wantsSlot: only single and archive parts", () => {
   }
 });
 
-test("template and block items: groups Patterns and Blocks, never the block being edited", () => {
+test("template and block items: groups Patterns and Components, never the block being edited", () => {
   const extra = U.paletteExtra(reuse);
-  assert.deepEqual(extra.map((i) => [i.key, i.group, i.kind]), [["tpl:t1", "Patterns", "template"], [`blk:${BLK}`, "Blocks", "block"], ["blk:22222222-2222-4222-8222-222222222222", "Blocks", "block"]]);
+  assert.deepEqual(extra.map((i) => [i.key, i.group, i.kind]), [["tpl:t1", "Patterns", "template"], [`blk:${BLK}`, "Components", "block"], ["blk:22222222-2222-4222-8222-222222222222", "Components", "block"]]);
   assert.deepEqual(U.paletteExtra(reuse, BLK).map((i) => i.name), ["Pricing row", "Banner"]);
   assert.deepEqual(U.paletteExtra({}, "").length, 0);
   const all = [...P.itemsOf(kinds, sections), ...extra];
@@ -87,7 +87,7 @@ test("makeNode: a seed with b and nested children inserts bound children with fr
   assert.equal(kinds[0].seed[0].c[0].b.text, "loop.item.title");
 });
 
-test("plugin widget kinds keep their group and the group sits after Data, before Blocks", async () => {
+test("plugin widget kinds keep their group and the group sits after Data, before Components", async () => {
   const packKinds = [...kinds, { kind: "promo_banner", label: "Promo banner", hint: "A promo strip", group: "Plugin widgets" }];
   const item = P.itemsOf(packKinds, sections).find((i) => i.key === "promo_banner");
   assert.deepEqual([item.name, item.group, item.hint], ["Promo banner", "Plugin widgets", "A promo strip"]);
@@ -95,7 +95,7 @@ test("plugin widget kinds keep their group and the group sits after Data, before
   const src = await readFile(new URL("../../../backend/web/admin/js/builder/palette.js", import.meta.url), "utf8");
   const order = JSON.parse(src.match(/GROUP_ORDER = (\[.*?\]);/)[1]);
   assert.deepEqual(order.slice(0, 4), ["Recent", "Patterns", "Layout", "Elements"]);
-  assert.ok(order.indexOf("Data") < order.indexOf("Plugin widgets") && order.indexOf("Plugin widgets") < order.indexOf("Blocks"), order.join());
+  assert.ok(order.indexOf("Data") < order.indexOf("Plugin widgets") && order.indexOf("Plugin widgets") < order.indexOf("Components"), order.join());
 });
 
 test("rank: prefix before word start before substring, ties keep their order", () => {
@@ -171,7 +171,7 @@ test("insertSplit: patterns are sections, native groups blocks, plugin widgets a
   assert.deepEqual(keys(s.sections), ["component:hero", `tpl:t1`].sort());
   assert.deepEqual(keys(s.blocks), ["container", "heading"]);
   assert.deepEqual(keys(s.rest), ["chart", `blk:${BLK}`, "blk:22222222-2222-4222-8222-222222222222"].sort());
-  assert.ok(P.isSectionItem({ kind: "template", group: "Patterns" }) && !P.isSectionItem({ kind: "block", group: "Blocks" }));
+  assert.ok(P.isSectionItem({ kind: "template", group: "Patterns" }) && !P.isSectionItem({ kind: "block", group: "Components" }));
 });
 
 test("a theme section item keeps the Theme section hint and carries its own description", () => {

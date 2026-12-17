@@ -39,7 +39,7 @@ export function insertOps(doc, selectedId, nodes, kinds) {
 export function reuseItems(reuse) {
   const items = [
     ...(reuse?.templates ?? []).map((t) => ({ key: `tpl:${t.id}`, name: t.name, hint: t.hint ?? "", group: "Patterns", kind: "template" })),
-    ...(reuse?.blocks ?? []).map((b) => ({ key: `blk:${b.id}`, name: b.name, hint: b.hint ?? "", group: "Blocks", kind: "block" })),
+    ...(reuse?.blocks ?? []).map((b) => ({ key: `blk:${b.id}`, name: b.name, hint: b.hint ?? "Component", group: "Components", kind: "block" })),
   ];
   return items.map(({ kind, ...i }) => i);
 }
