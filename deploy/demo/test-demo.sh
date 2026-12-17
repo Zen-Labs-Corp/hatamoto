@@ -11,13 +11,13 @@
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
-for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh $here/publisher/seed.sh $here/publisher/check-site-sync.sh $here/retail/seed.sh $here/studio/seed.sh $here/restaurant/seed.sh $here/realty/seed.sh $here/realty/check-site-sync.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
+for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh $here/publisher/seed.sh $here/publisher/check-site-sync.sh $here/retail/seed.sh $here/studio/seed.sh $here/restaurant/seed.sh $here/realty/seed.sh $here/charity/seed.sh $here/realty/check-site-sync.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
 python3 - "$here" <<'PY' || { echo "FAIL demo data files"; exit 1; }
 import json, os, sys
 here = sys.argv[1]
-for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/site/seed.json", "retail/pitch.json", "retail/content.json", "studio/pitch.json", "studio/content.json", "restaurant/pitch.json", "restaurant/content.json", "realty/pitch.json", "realty/content.json", "realty/site/seed.json"):
+for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/site/seed.json", "retail/pitch.json", "retail/content.json", "studio/pitch.json", "studio/content.json", "restaurant/pitch.json", "restaurant/content.json", "realty/pitch.json", "realty/content.json", "realty/site/seed.json", "charity/pitch.json"):
     json.load(open(os.path.join(here, f), encoding="utf-8"))
-for f in ("hn/pitch.json", "hotel/pitch.json", "publisher/pitch.json", "retail/pitch.json", "studio/pitch.json", "restaurant/pitch.json", "realty/pitch.json"):
+for f in ("hn/pitch.json", "hotel/pitch.json", "publisher/pitch.json", "retail/pitch.json", "studio/pitch.json", "restaurant/pitch.json", "realty/pitch.json", "charity/pitch.json"):
     for k, v in json.load(open(os.path.join(here, f), encoding="utf-8")).items():
         assert len(v["body"]) <= 400 and len(v.get("title", "")) <= 80, (f, k)
 m = os.path.join(here, "hotel/media")
@@ -156,9 +156,9 @@ can_connect() { SU -c "select has_database_privilege('$1','$2','CONNECT')"; } # 
 SU() { "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -At -v ON_ERROR_STOP=1 "$@"; }
 AS() { # AS ROLE PASSWORD DB sql...
   local r=$1 p=$2 db=$3; shift 3; PGPASSWORD=$p "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U "$r" -d "$db" -X -At "$@"; }
-[ "$(SU -c "show cluster_name")" = hatamoto-demo ] && [ "$(SU -c "show max_connections")" = 104 ] && [ "$(SU -c "show temp_file_limit")" = 32MB ] \
+[ "$(SU -c "show cluster_name")" = hatamoto-demo ] && [ "$(SU -c "show max_connections")" = 112 ] && [ "$(SU -c "show temp_file_limit")" = 32MB ] \
   && [ "$(SU -c "show max_parallel_workers_per_gather")" = 0 ] && [ "$(SU -c "show listen_addresses")" = 127.0.0.1 ] || fail "the demo cluster does not carry postgresql.demo.conf"
-ok "own cluster: cluster_name hatamoto-demo, max_connections 104, temp_file_limit 32MB (per process; no parallel workers), loopback only"
+ok "own cluster: cluster_name hatamoto-demo, max_connections 112, temp_file_limit 32MB (per process; no parallel workers), loopback only"
 "$PG_BIN/psql" -h 127.0.0.1 -p "$PORT" -U postgres -d postgres -X -At -c "select 1" >/dev/null 2>&1 && fail "the superuser connects over TCP"
 ok "the cluster's superuser has no TCP login (socket only)"
 
@@ -799,6 +799,7 @@ grep -q '^OnCalendar=hourly' $here/hatamoto-demo-reset@.timer && grep -q '^Unit=
 [ "$(grep -c '^OnCalendar=' $here/retail/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/retail/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:30:00$' $here/retail/reset-timer.conf || fail "retail timer drop-in"
 [ "$(grep -c '^OnCalendar=' $here/restaurant/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/restaurant/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:05:00$' $here/restaurant/reset-timer.conf || fail "restaurant timer drop-in"
 [ "$(grep -c '^OnCalendar=' $here/realty/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/realty/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:15:00$' $here/realty/reset-timer.conf || fail "realty timer drop-in"
+[ "$(grep -c '^OnCalendar=' $here/charity/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/charity/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:25:00$' $here/charity/reset-timer.conf || fail "charity timer drop-in"
 [ "$(grep -c '^OnCalendar=' $here/studio/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/studio/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:50:00$' $here/studio/reset-timer.conf || fail "studio timer drop-in"
 # the weekly rebuild units and drop-ins
 rs=$here/hatamoto-demo-rebuild@.service; rt=$here/hatamoto-demo-rebuild@.timer
@@ -816,13 +817,14 @@ dropin $here/retail/rebuild-timer.conf 06:00:00 || fail "retail rebuild timer dr
 dropin $here/studio/rebuild-timer.conf 06:30:00 || fail "studio rebuild timer drop-in"
 dropin $here/restaurant/rebuild-timer.conf 07:00:00 || fail "restaurant rebuild timer drop-in"
 dropin $here/realty/rebuild-timer.conf 07:30:00 || fail "realty rebuild timer drop-in"
+dropin $here/charity/rebuild-timer.conf 08:00:00 || fail "charity rebuild timer drop-in"
 dropin $here/rebuild-timer-blog.conf 05:00:00 || fail "blog rebuild timer drop-in"
 [ "$(grep -c '^ExecStart=' $here/rebuild-blog.conf)" = 2 ] && [ "$(sed -n 's/^ExecStart=//p' $here/rebuild-blog.conf | head -1)" = "" ] \
   && grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/reset.env --blog$' $here/rebuild-blog.conf || fail "blog rebuild service drop-in"
-for f in reset.env.example hn/reset.env.example hotel/reset.env.example publisher/reset.env.example retail/reset.env.example studio/reset.env.example restaurant/reset.env.example realty/reset.env.example; do
+for f in reset.env.example hn/reset.env.example hotel/reset.env.example publisher/reset.env.example retail/reset.env.example studio/reset.env.example restaurant/reset.env.example realty/reset.env.example charity/reset.env.example; do
   grep -q '^DEMO_SEED_PORT=' $here/$f && ! grep -q '5432' $here/$f || fail "$f lacks DEMO_SEED_PORT"
 done
-for n in hn:8092 hotel:8093 publisher:8094 retail:8095 studio:8096 restaurant:8097 realty:8098; do
+for n in hn:8092 hotel:8093 publisher:8094 retail:8095 studio:8096 restaurant:8097 realty:8098 charity:8099; do
   name=${n%:*}; port=${n#*:}
   for f in demo.env.example reset.env.example; do
     grep -q '5442' $here/$name/$f && ! grep -q '5432' $here/$name/$f || fail "$name/$f is not on the demo cluster's port"
@@ -892,7 +894,7 @@ class H(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(("127.0.0.1", $UP), H).serve_forever()
 PY
   python3 "$D/up.py" >/dev/null 2>&1 & echo $! > "$D/up.pid"
-  for cf in demo.hatamoto.dev.caddy hn.demo.hatamoto.dev.caddy hotel.demo.hatamoto.dev.caddy publisher.demo.hatamoto.dev.caddy retail.demo.hatamoto.dev.caddy studio.demo.hatamoto.dev.caddy restaurant.demo.hatamoto.dev.caddy realty.demo.hatamoto.dev.caddy; do
+  for cf in demo.hatamoto.dev.caddy hn.demo.hatamoto.dev.caddy hotel.demo.hatamoto.dev.caddy publisher.demo.hatamoto.dev.caddy retail.demo.hatamoto.dev.caddy studio.demo.hatamoto.dev.caddy restaurant.demo.hatamoto.dev.caddy realty.demo.hatamoto.dev.caddy charity.demo.hatamoto.dev.caddy; do
     "$CADDY" validate --config $here/$cf --adapter caddyfile >/dev/null 2>&1 || fail "caddy validate $cf"
     ok "caddy validate: $here/$cf"
     # the same block, served on a local port instead of the public name and the demo port replaced by the stand-in
