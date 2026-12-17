@@ -114,6 +114,17 @@ Template funcs available to every theme: `hmsec`, `hmf`, `hment` (markers),
 the arithmetic, string and JSON funcs, `sanitisedSectionHTML`, `pageNum`, `queryParam`,
 `query` and `attrValues` (see [Template funcs reference](#template-funcs-reference)).
 
+## Schema impact scan
+
+Before an owner saves a change that removes, renames or retypes a content type's field, or makes one required, the type editor lists the template lines that read that field, and `hatamoto schema impact` prints the same list ([CLI.md](CLI.md#schema-impact)). The owner has to tick a box to save a change like that.
+
+The scan reads every `*.html` file of the built-in theme, the installed themes and the installed plugins, and looks for:
+
+- `.Attrs.<name>` and `index .Attrs "<name>"`. In `layouts/single-<slug>.html` and `layouts/archive-<slug>.html` these belong to that type, and the report says the template **uses** the field. In any other file the type is unknown, and the field is listed as **may use**, only for a breaking change.
+- `attrValues "<slug>" "<name>"`, and a query on one line that has `"schema" "<slug>"` with `"attr" "<name>"` or `"order" "attr:<name>"`.
+
+It is a text scan, not a template parse. It does not follow variables: after `{{$a := .Attrs}}` the line `{{$a.venue}}` is not found. Files over 1 MiB are skipped. To keep a line out of the report, put `hm:schema-impact ignore` on it, in a comment such as `{{/* hm:schema-impact ignore */}}`; to keep a whole file out, put `hm:schema-impact ignore-file` anywhere in it.
+
 ## Per-schema layouts and entity data
 
 A theme can render an entity from its own data instead of from

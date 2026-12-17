@@ -9,6 +9,8 @@ hatamoto entity create --schema S --name N [--slug SLUG] [--attributes JSON | --
 hatamoto entity publish <id> [--as EMAIL]
 hatamoto entity unpublish <id> [--as EMAIL]
 
+hatamoto schema impact <slug> [--schema FILE] [--rename old=new]... [--json]   # fingerprint, field changes and what uses them
+
 hatamoto redirect list [--search Q]
 hatamoto redirect create --from /old --to /new [--status 301]
 hatamoto redirect delete <id>
@@ -102,6 +104,22 @@ Unattended installs (no admin session needed; each writes the database and a run
 Packages (signing, trust, the registry): see [PACKAGES.md](PACKAGES.md); to publish a plugin or a theme, see [PLUGINS_WRITE_AND_SUBMIT.md](PLUGINS_WRITE_AND_SUBMIT.md#part-2-publish-your-plugin) and [THEMES_WRITE_AND_SUBMIT.md](THEMES_WRITE_AND_SUBMIT.md#part-2-publish-your-theme). `package install` and `theme dev` write the database; a running server applies the change within seconds.
 
 Dates are `YYYY-MM-DD` (UTC); the default range is the last 30 days.
+
+## schema impact
+
+`hatamoto schema impact <slug>` shows the fingerprint of a content type (`event@4f2a`) and which installed plugins and theme templates use it. It only reads: nothing is written and no plugin runs.
+
+```
+hatamoto schema impact event                                   # fingerprint and current dependents
+hatamoto schema impact event --schema new-event.json           # what saving this schema would change
+hatamoto schema impact event --schema new.json --rename place=venue
+```
+
+- With `--schema FILE` (`-` reads standard input, at most 1 MiB) the first line reads `event@4f2a -> event@9c1d (breaking)`, followed by the field changes, the plugins and the templates the change touches. Without it the first line is the current fingerprint and the sections list the current dependents.
+- A field removed, renamed or retyped, or made required, is breaking. An added optional field is not. A rename is seen only when you pass `--rename old=new` (repeatable); otherwise it reads as one field removed and another added.
+- `plugins:` lists plugins whose manifest names the type in `uses_types` (with the fingerprint they were built against) or as `entity_schema`. `templates:` lists `package: package/file:line` for each template line that reads a field, marked `uses` when the template names the type and `may use` when it does not.
+- `--json` prints the full report. The command exits 0 whatever it finds.
+- Template matching is textual; the limits are in [THEMES.md](THEMES.md#schema-impact-scan).
 
 ## builder convert
 
