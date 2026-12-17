@@ -40,7 +40,7 @@ const BASELINE = {
   T4: { clicks: 5, keys: 4, sec: 6 },
   T5: { clicks: 4, keys: 6, sec: 3.0 },
   T6: { clicks: 1, keys: 2, sec: 11.4 },
-  T7: { clicks: 4, keys: 5, sec: 6.6, partial: "a per-instance headline change is not built (E12): the instance offers Edit block and Detach" },
+  T7: { clicks: 4, keys: 5, sec: 6.6, partial: "the instance offers Edit component and Detach" },
   T8: { clicks: 7, keys: 23, sec: 3.7 },
   T9: { clicks: 2, keys: 4, sec: 2.5 },
   T10: { clicks: 2, keys: 2, sec: 3.0 },
@@ -627,17 +627,17 @@ T.T7 = {
     const p = a.page;
     await toNavigator(a);
     await a.rightClick(await rowOfKind(p, "container"));
-    await menuPick(a, /^Save as block/);
+    await menuPick(a, /^Make component/);
     const dlg = p.getByRole("dialog");
     await dlg.waitFor({ timeout: 4000 });
     await a.type("Promo");
-    await a.click(dlg.getByRole("button", { name: /Save block/ }));
+    await a.click(dlg.getByRole("button", { name: /Create component/ }));
   },
   async keyboard(a) {
     const p = a.page;
     await treeTo(a, (await nodes(p)).find((n) => n.t === "container").id);
     await openPalette(a);
-    await a.type("save as block");
+    await a.type("make component");
     await a.press("Enter");
     const dlg = p.getByRole("dialog");
     await dlg.waitFor({ timeout: 4000 });
@@ -652,7 +652,7 @@ T.T7 = {
     need(await p.getByRole("menuitem", { name: "Versions" }).isVisible(), "no Versions entry in More");
     await p.keyboard.press("Escape");
     // The partial part: on another page the block is an instance with no per-instance headline (E12, not built). The Content
-    // tab offers Edit block (every page) and Detach, nothing that edits the headline of this instance only.
+    // tab offers Edit component (every page) and Detach, nothing that edits the headline of this instance only.
     await savedNow(p);
     env.other = await newDraft(p);
     await openBuilder(p, env.other);
@@ -661,7 +661,7 @@ T.T7 = {
     await p.waitForFunction(() => window.__hmBuilder.doc().nodes.some((n) => n.t === "ref"), null, { timeout: 5000 });
     await settle(p, 400);
     const panel = await p.locator("[data-hm-bs-panel]").innerText();
-    need(/Edit block/.test(panel) && /Detach/.test(panel), "the instance panel offers no Edit block / Detach: " + panel.slice(0, 160));
+    need(/Edit component/.test(panel) && /Detach/.test(panel), "the instance panel offers no Edit component / Detach: " + panel.slice(0, 160));
     need((await p.locator('[data-hm-bs-panel] input[aria-label="Text"], [data-hm-bs-panel] [contenteditable="true"]').count()) === 0, "the instance panel edits text of the block");
   },
   cleanup: async (p, env) => { await drop(p, env.block); await drop(p, env.id); await drop(p, env.other); },
