@@ -17,10 +17,10 @@
       "cap": 112450
     },
     "editor_js_total_gzip": {
-      "value": 319806,
+      "value": 319935,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 319814
+      "cap": 319943
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -142,6 +142,10 @@
     },
     {
       "reason": "builder components: Make component toolbar button and inspector card (editor_js_first_gzip 112098 -> 112310, cap 112238 -> 112450; editor_js_total_gzip 319536 -> 319806, cap 319544 -> 319814, measured)",
+      "date": "2026-12-17"
+    },
+    {
+      "reason": "builder components: prop-bound fields stay editable in the component builder (editor_js_total_gzip 319806 -> 319935, cap 319814 -> 319943, measured)",
       "date": "2026-12-17"
     }
   ]
