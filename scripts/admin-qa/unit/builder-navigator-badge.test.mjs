@@ -34,7 +34,7 @@ function el(tag) {
   };
   return e;
 }
-globalThis.document = { createElement: el, activeElement: null };
+globalThis.document = { createElement: el, activeElement: null, addEventListener() {} }; // mountNavigator listens for keys on the document (the focus ring)
 const { hiddenBadge, mountNavigator } = await import(new URL("builder/navigator.js", root));
 
 const dotPill = () => {

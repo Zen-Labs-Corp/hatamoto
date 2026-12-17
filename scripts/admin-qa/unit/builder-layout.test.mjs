@@ -64,7 +64,7 @@ test("placeToolbar: no room above or below sits inside the element's top-right c
   assert.deepEqual([r.y, r.inside], [0, true], "a tall element scrolled past: clamped to the top of the view");
 });
 
-const { insertionPoints } = await import(new URL("../../../backend/web/admin/js/canvas/points.js", import.meta.url));
+const { insertionPoints, plusShift } = await import(new URL("../../../backend/web/admin/js/canvas/points.js", import.meta.url));
 
 test("insertionPoints: the page level has a point between and around the top-level nodes", () => {
   const nodes = [
@@ -180,4 +180,23 @@ test("withinFrame: a pane wider than the frame does not carry the toolbar past t
   assert.deepEqual(withinFrame({ top: 0, left: -60, right: 740, bottom: 600 }, 390), { top: 0, left: 0, right: 390, bottom: 600 });
   assert.equal(placeToolbar({ box: { x: 300, y: 200, w: 90, h: 80 }, bar: { w: 285, h: 32 }, view: withinFrame(view, 390) }).x, 105, "the bar ends at the frame's right edge");
   assert.deepEqual(withinFrame(view, 1000), view, "a frame wider than the pane changes nothing");
+});
+
+test("plusShift: the + beside a short stacked block moves past its line's end, or its start at the stage edge", () => {
+  const box = { id: "c", p: "", c: 1, x: 0, y: 0, w: 1000, h: 200, dir: "column" };
+  const tall = { id: "t", p: "c", x: 100, y: 0, w: 200, h: 120 };
+  const btn = { id: "b", p: "c", x: 100, y: 120, w: 200, h: 40 };
+  const nodes = [box, tall, btn];
+  const pts = insertionPoints(nodes, new Set(["c"]));
+  const between = pts.find((p) => p.after === "t" && p.before === "b");
+  const first = pts.find((p) => p.after === null);
+  // 1:1, the button is 40 px tall: under 48 px, so the + goes 100 + 18 px right of the line's middle
+  assert.equal(plusShift(between, nodes, 1), 118);
+  assert.equal(plusShift(first, nodes, 1), 0, "beside the tall block only: it stays centred");
+  assert.equal(plusShift(first, nodes, 0.3), 30 + 18, "zoomed out, the tall block is short too");
+  assert.equal(plusShift(between, nodes, 1, 300), -118, "no room right of the line: left of it");
+  assert.equal(plusShift({ ...between, x: 100 }, nodes, 1, 220), 76, "room on neither side: inside the line's end");
+  assert.equal(plusShift({ ...between, x: 30, len: 40 }, nodes, 1, 70), 0, "a line too short for that: centred");
+  assert.equal(plusShift({ ...between, dir: "row" }, nodes, 1), 0, "side by side: unchanged");
+  assert.equal(plusShift({ ...between, empty: true }, nodes, 1), 0);
 });

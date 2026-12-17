@@ -59,3 +59,25 @@ export function insertionPoints(nodes, parents, { gap = 0 } = {}) {
   const keep = new Set(kept);
   return out.filter((pt) => keep.has(pt));
 }
+
+const PLUS = 24; // screen px: the "+" button (pageeditor.css .hm-pe__plus)
+const SHORT = 2 * PLUS; // screen px: a stacked block lower than this has its text under a centred "+"
+
+/**
+ * How far (screen px, along x) the "+" of a stacked point moves off the middle of its line, so that it does not cover
+ * a short block's text: 0 when both blocks beside it are at least SHORT tall on screen; else just past the line's end,
+ * or past its start when the end is out of the stage (stageW); when neither fits (a full-width block), inside the line's
+ * end, where text rarely runs; 0 for a line too short for that. The line itself stays.
+ * pt: an insertionPoints point; nodes: the layout nodes (document px); scale: screen px per document px. Pure.
+ */
+export function plusShift(pt, nodes, scale, stageW = Infinity) {
+  if (pt.dir !== "column" || pt.empty) return 0;
+  const beside = nodes.filter((n) => n.id === pt.after || n.id === pt.before);
+  if (!beside.length || beside.every((n) => n.h * scale >= SHORT)) return 0;
+  const half = (pt.len * scale) / 2 + PLUS * 0.75;
+  const x = pt.x * scale;
+  if (x + half + PLUS / 2 <= stageW) return half;
+  if (x - half - PLUS / 2 >= 0) return -half;
+  const inside = (pt.len * scale) / 2 - PLUS;
+  return inside > 0 ? Math.min(inside, stageW - PLUS / 2 - x) : 0;
+}

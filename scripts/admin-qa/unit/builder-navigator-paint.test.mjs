@@ -44,7 +44,7 @@ const comp = (id, c) => ({ id, t: "component", p: { type: "hero_banner" }, ...(c
 const sec = (id, c, s) => ({ id, t: "container", p: { tag: "section" }, c, ...(s ? { s } : {}) });
 const doc = { v: 2, nodes: [sec("s1", [comp("c1", [head("h1", "Hello there")])], { base: { bg: "#102030", ta: "center" } }), sec("s2", [comp("c2")]), sec("s3", [head("x", "X"), head("y", "Y")])] };
 
-function mount({ selected = null, filterText = "", d = doc, getTokenColour } = {}) {
+function mount({ selected = null, filterText = "", d = doc, getTokenColour, typesText } = {}) {
   const painted = [];
   const icons = { querySelector: (q) => { const m = /data-ico="([^"]+)"/.exec(q); return m ? Object.assign(el("span"), { attrs: { "data-ico": m[1] } }) : null; } };
   const tpl = { content: icons };
@@ -62,7 +62,7 @@ function mount({ selected = null, filterText = "", d = doc, getTokenColour } = {
   const tree = mountNavigator(rootEl, {
     getDoc: () => d, getSelected: () => selected, onSelect: (...a) => calls.push(["select", ...a]),
     onToggleHide: (...a) => calls.push(["hide", ...a]), onMenu: (...a) => calls.push(["menu", ...a]), onAddAt: (...a) => calls.push(["addAt", ...a]),
-    bar, getSections: () => [{ type: "hero_banner", title: "Hero banner" }], ...(getTokenColour ? { getTokenColour } : {}),
+    bar, getSections: () => [{ type: "hero_banner", title: "Hero banner" }], ...(getTokenColour ? { getTokenColour } : {}), ...(typesText ? { typesText } : {}),
   });
   console.warn = warn;
   tree.draw();
@@ -261,4 +261,17 @@ test("a row with blocks shows a thin chevron icon: right when closed, down when 
   const closed = mount().rows();
   assert.equal(withAttr(caret(closed[0]), "data-ico")[0].attrs["data-ico"], "chevron-down"); // s1 has a block and starts open
   assert.equal(withAttr(caret(closed[1]), "data-ico").length, 0); // no blocks: an empty slot keeps the columns
+});
+
+test("h on a row hides it, unless the row's element owns text (the letter is typed into it)", () => {
+  const m = mount({ typesText: (id) => id === "x" });
+  const key = (id) => {
+    const row = { dataset: { id }, closest: () => row };
+    let stopped = false;
+    m.rootEl.listeners.keydown({ key: "h", target: row, preventDefault: () => (stopped = true) });
+    return stopped;
+  };
+  assert.equal(key("x"), false, "a heading row lets the key through");
+  assert.equal(key("s2"), true);
+  assert.deepEqual(m.calls, [["hide", "s2"]]);
 });
