@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported form redirects stay on the new site
+
+- **What.** A WPForms form whose confirmation was **Show Page** now sends visitors to that page on the new site; before, the setting was dropped and visitors saw the stock "Thank you for your submission!" instead of the owner's thank-you page. A form redirect that pointed at an address of the old WordPress site now keeps only its path, such as `/thank-you/`, so visitors are no longer sent back to the old site while it is still up, or to a dead address after it is gone. Redirects to other sites are left as they were. When the page a confirmation showed is not in the source, the report says "page confirmation not carried: the page is not in the source".
+- **Compatibility.** Import only. Forms imported earlier keep their redirect: change it under Forms, in the form's Settings.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import reports Fluent Forms
 
 - **What.** The scan and the import now know Fluent Forms. Its forms cannot be converted, so a page that had one is listed under **Pages to review** with "form removed: Fluent Forms", the scan names the plugin under Forms, and the form's markup is taken out of the page. Before, the import said nothing and the page kept the form's labels, options and button text as loose text with no form around them, so the owner only found out when enquiries stopped. In a WordPress export file the Fluent Forms and Formidable blocks used to vanish without a word; they are now reported the same way.
