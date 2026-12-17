@@ -12,7 +12,7 @@ import (
 
 // The a11y tests below cover these pages (TestEveryPageTemplateIsExercised).
 func init() {
-	areaPages["setupkit"] = []string{"setup/kit", "setup/kit-review"}
+	areaPages["setupkit"] = []string{"setup/kit", "setup/kit-review", "setup/kit-progress"}
 }
 
 func newSetupKitRig(t *testing.T, kits *fakeKits) *setupRig {
@@ -21,6 +21,35 @@ func newSetupKitRig(t *testing.T, kits *fakeKits) *setupRig {
 	g.count.n = 1 // the owner exists: the later steps are for the signed-in owner
 	g.a.deps.Kits = kits
 	return g
+}
+
+// waitKitJob waits for the background apply to end, so the test reads settled state.
+func waitKitJob(t *testing.T, g *setupRig) {
+	t.Helper()
+	g.a.kitJobs.mu.Lock()
+	j := g.a.kitJobs.job
+	g.a.kitJobs.mu.Unlock()
+	if j == nil {
+		t.Fatal("no kit job")
+	}
+	<-j.done
+}
+
+const kitProgressPath = "/admin/setup/kit/community/progress"
+
+// finishKitApply posts the kit form, expects the answer to be the progress page, waits for the
+// job and checks the progress page then moves on to Done.
+func finishKitApply(t *testing.T, g *setupRig, form url.Values) {
+	t.Helper()
+	rec := g.do("POST", "/admin/setup/kit/community", "owner-token", form, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != kitProgressPath {
+		t.Fatalf("POST = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	waitKitJob(t, g)
+	rec = g.do("GET", kitProgressPath, "owner-token", nil, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/done" {
+		t.Fatalf("progress = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
 }
 
 func contentRadios(body string) int { return strings.Count(body, `name="content"`) }
@@ -131,10 +160,7 @@ func TestSetupKitApplyFinishesSetup(t *testing.T) {
 	f := kitsFixture()
 	f.result = &kit.Result{Created: map[string]int{"plugins": 1}}
 	g := newSetupKitRig(t, f)
-	rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"homepage": {"1"}, "plan": {f.plan.Fingerprint()}}, nil)
-	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/done" {
-		t.Fatalf("POST = %d %q", rec.Code, rec.Header().Get("Location"))
-	}
+	finishKitApply(t, g, url.Values{"homepage": {"1"}, "plan": {f.plan.Fingerprint()}})
 	if len(f.applies) != 1 || !f.applies[0].A.Homepage {
 		t.Errorf("applies = %+v", f.applies)
 	}
@@ -170,10 +196,7 @@ func TestSetupKitApplyDefaultsNotifyEmail(t *testing.T) {
 			f.result = &kit.Result{Created: tc.created}
 			g := newSetupKitRig(t, f)
 			g.site.cfg.NotificationEmail = tc.before
-			rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
-			if rec.Code != 303 {
-				t.Fatalf("POST = %d", rec.Code)
-			}
+			finishKitApply(t, g, url.Values{"plan": {f.plan.Fingerprint()}})
 			if got := g.site.cfg.NotificationEmail; got != tc.want {
 				t.Errorf("NotificationEmail = %q, want %q", got, tc.want)
 			}
@@ -196,10 +219,7 @@ func TestSetupKitPathKeepsThemeColour(t *testing.T) {
 	if rec := g.do("POST", "/admin/setup/content", "owner-token", url.Values{"content": {"kit"}}, nil); rec.Code != 303 {
 		t.Fatalf("content step = %d", rec.Code)
 	}
-	rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
-	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/setup/done" {
-		t.Fatalf("kit apply = %d %q", rec.Code, rec.Header().Get("Location"))
-	}
+	finishKitApply(t, g, url.Values{"plan": {f.plan.Fingerprint()}})
 	if got := g.site.cfg.PrimaryColor; got != "" {
 		t.Fatalf("primary_color = %q, want empty so the kit theme's own accent applies", got)
 	}
@@ -212,8 +232,13 @@ func TestSetupKitFailedApplyLeavesSetupOpen(t *testing.T) {
 	f.applyErr = errors.New("boom")
 	g := newSetupKitRig(t, f)
 	rec := g.do("POST", "/admin/setup/kit/community", "owner-token", url.Values{"plan": {f.plan.Fingerprint()}}, nil)
-	if rec.Code != 500 || !strings.Contains(rec.Body.String(), "safe to apply again") {
-		t.Errorf("POST = %d", rec.Code)
+	if rec.Code != 303 || rec.Header().Get("Location") != kitProgressPath {
+		t.Fatalf("POST = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	waitKitJob(t, g)
+	rec = g.do("GET", kitProgressPath, "owner-token", nil, nil)
+	if body := rec.Body.String(); rec.Code != 200 || !strings.Contains(body, "safe to apply again") || !strings.Contains(body, "Try again") {
+		t.Errorf("progress = %d %s", rec.Code, body)
 	}
 	if g.site.cfg.SetupCompletedAt != nil {
 		t.Error("a failed apply completed setup")
@@ -228,7 +253,7 @@ func TestSetupKitRoutesRefuseEditor(t *testing.T) {
 
 	f := kitsFixture()
 	g := newSetupKitRig(t, f)
-	for _, rt := range []struct{ method, path string }{{"GET", "/admin/setup/kit"}, {"POST", "/admin/setup/kit"}, {"GET", "/admin/setup/kit/community"}, {"POST", "/admin/setup/kit/community"}} {
+	for _, rt := range []struct{ method, path string }{{"GET", "/admin/setup/kit"}, {"POST", "/admin/setup/kit"}, {"GET", "/admin/setup/kit/community"}, {"POST", "/admin/setup/kit/community"}, {"GET", kitProgressPath}} {
 		if rec := g.do(rt.method, rt.path, "editor-token", url.Values{"kit": {"community"}}, nil); rec.Code != 403 {
 			t.Errorf("editor %s %s = %d, want 403", rt.method, rt.path, rec.Code)
 		}

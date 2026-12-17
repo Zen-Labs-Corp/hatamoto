@@ -51,11 +51,16 @@ func profileGateExemptedIn(prefix, full string) bool {
 // wizard is unfinished, plus the closing <prefix>/setup/done page (the content
 // step is what finishes setup, and its redirect lands there): a fresh install
 // runs the wizard first and meets the profile step on the next admin page.
-// Once setup is complete the other wizard paths are ordinary admin paths
-// (they 404 for a complete user) and the gate applies to them.
+// The kit apply and its progress page are always part of the wizard: once
+// setup is complete they answer by redirecting to Done, so the profile step
+// must not catch them. Once setup is complete the other wizard paths are
+// ordinary admin paths (they 404 for a complete user) and the gate applies to them.
 func (a *Admin) inSetupWizard(r *http.Request) bool {
 	p := r.URL.Path
 	if p == a.url("setup", "done") {
+		return true
+	}
+	if strings.HasPrefix(p, a.url("setup", "kit")+"/") {
 		return true
 	}
 	setup := a.url("setup")

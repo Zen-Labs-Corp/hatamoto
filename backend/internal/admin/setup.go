@@ -94,7 +94,7 @@ func (a *Admin) mountSetup(public, authed *httpx.Group) {
 	owner.HandleFunc("POST /setup/theme", a.handleSetupTheme)
 	owner.HandleFunc("GET /setup/content", a.handleSetupContentForm)
 	owner.HandleFunc("POST /setup/content", a.handleSetupContent)
-	a.mountSetupKit(owner)
+	a.mountSetupKit(owner, authed.Group("", a.RequireCan(authz.ActionSetupRun)))
 	authed.Group("", a.RequireCan(authz.ActionSetupRun)).HandleFunc("GET /setup/done", a.handleSetupDone)
 }
 
