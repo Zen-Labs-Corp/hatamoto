@@ -134,3 +134,15 @@ func TestNonBreakingSchemaUpdateNeedsNoConfirm(t *testing.T) {
 		t.Fatalf("name only: %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestBreakingUpdateOfPersonNeedsConfirm(t *testing.T) {
+	s, repo, id := impactRig()
+	repo.cur.Slug, repo.cur.IsBuiltin = entity.PersonSchemaSlug, true
+	if rec := impactCall(s.handleUpdateSchema, "PUT", id, "", schemaBody(impactBreaking)); rec.Code != http.StatusConflict {
+		t.Fatalf("person: %d %s", rec.Code, rec.Body)
+	}
+	repo.cur.Slug = "page"
+	if rec := impactCall(s.handleUpdateSchema, "PUT", id, "", schemaBody(impactBreaking)); rec.Code == http.StatusConflict {
+		t.Fatal("other built-in types are not gated")
+	}
+}

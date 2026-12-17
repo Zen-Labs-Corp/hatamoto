@@ -75,7 +75,7 @@ func (s *Server) refuseUnconfirmedBreaking(w http.ResponseWriter, r *http.Reques
 		return false
 	}
 	cur, err := s.entityService.GetSchema(r.Context(), id)
-	if err != nil || cur.IsBuiltin {
+	if err != nil || (cur.IsBuiltin && cur.Slug != entity.PersonSchemaSlug) {
 		return false
 	}
 	changes, err := entity.DiffSchemas(cur.Schema, *input.Schema, nil)
