@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/recovery"
 	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/core/internal/schemaimpact"
 	"hatamoto.dev/core/internal/taxonomy"
 )
 
@@ -33,6 +35,9 @@ func (s *Server) contentDeps() admin.ContentDeps {
 		d.Unpublish = s.entityService
 		d.EntityImport = s.entityService
 		d.CSVSpoolDir = filepath.Join(os.TempDir(), "hatamoto-import") // beside the WordPress import's uploads
+		d.SchemaImpact = func(ctx context.Context, cur *entity.EntitySchema, proposed jsontext.Value, renames map[string]string) (*schemaimpact.Report, error) {
+			return s.schemaImpact().Impact(ctx, cur, proposed, renames)
+		}
 		if s.previewLinks != nil {
 			d.PreviewLinks = s.previewLinks
 		}
