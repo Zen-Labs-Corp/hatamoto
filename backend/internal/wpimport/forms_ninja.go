@@ -270,7 +270,9 @@ func ninjaActions(m *MappedForm, actions []nfAction, byKey map[string]string, em
 			}
 		case "successmessage":
 			if msg == "" {
-				msg = nfStr(s, "success_msg")
+				// Merge tags such as {field:name} would show as typed: the
+				// success message is plain text here, as for the other plugins.
+				msg, _ = rewriteTokens(nfStr(s, "success_msg"), gfMergeTagRe(), func(string) (string, bool) { return "", false })
 			}
 		case "redirect":
 			if redirect == "" {

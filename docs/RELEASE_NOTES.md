@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: no Ninja Forms merge tags in imported success messages
+
+- **What.** A Ninja Forms success message such as "Thanks {field:your_name}, we will call you." used to come across with the tag as typed, so visitors to the new site read "{field:your_name}" after they sent the form. A Hatamoto success message is plain text, so the importer now removes merge tags from it, as it already did for Gravity Forms and WPForms.
+- **Compatibility.** Import only. Forms imported earlier keep the tag: edit the message under Forms, in the form's Settings.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: WPForms spam traps stay out of rebuilt forms
 
 - **What.** When a WordPress import rebuilds a WPForms form from its page (no export file was added), it no longer turns the WPForms spam trap into a visible field. WPForms 1.9 and later put a hidden text field before a random field of every form, labelled with words taken from the other labels ("call What to"), and hide it with a style rule that its script adds. The importer now reads that rule and leaves the field out, so the new form has only the fields the owner built.
