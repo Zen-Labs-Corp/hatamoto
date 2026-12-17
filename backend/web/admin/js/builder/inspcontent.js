@@ -51,6 +51,12 @@ export function controlOf(p) {
 }
 
 /** Whether an image without alt text and not marked decorative needs the "Add alt text" warning. */
+/** The props the Content group lists for a node (kind: its boot kinds-table row). */
+export const contentProps = (node, kind) => (kind?.props ?? []).filter((p) => !ADVANCED.has(p.key) && !SKIP.has(p.key) && p.type !== "object" && p.type !== "array" && !(p.key === "html" && INLINE.has(node.t)) && !(node.t === "list" && p.key === "items"));
+
+/** Whether the Content group has anything to show, decided from the kind and not from the DOM (a theme section's form and the Items panel arrive later). */
+export const hasContent = (node, kind) => node.t === "ref" || node.t === "component" || ITEMS.has(node.t) || contentProps(node, kind).length > 0;
+
 export const needsAlt = (node) => node.t === "image" && node.p?.decorative !== true && !(typeof node.p?.alt === "string" && node.p.alt.trim());
 
 let uid = 0;
@@ -517,7 +523,7 @@ export function createContent(ctx) {
     }
     const panel = h("div", { class: "hm-bs-content" });
     // field mode (opts.only) edits one content field: the section's own props (its Title) are not that field's
-    const props = opts.only ? [] : (kindInfo(node.t)?.props ?? []).filter((p) => !ADVANCED.has(p.key) && !SKIP.has(p.key) && p.type !== "object" && p.type !== "array" && !(p.key === "html" && INLINE.has(node.t)) && !(node.t === "list" && p.key === "items"));
+    const props = opts.only ? [] : contentProps(node, kindInfo(node.t));
     // a query loop's Sort by attribute and Filters follow its Order field (set up below, after the props)
     const attrSlot = node.t === "loop" && !opts.only ? h("div") : null;
     for (const p of orderProps(node, props)) {
@@ -637,5 +643,5 @@ export function createContent(ctx) {
     return scaled(panel);
   }
 
-  return { propField, contentPanel, advancedPanel };
+  return { propField, contentPanel, advancedPanel, hasContent: (node) => hasContent(node, kindInfo(node.t)) };
 }

@@ -75,7 +75,11 @@ export function mountInspector(root, api) {
     return slot;
   }
 
-  const contentPanel = (node, only) => lazyPanel("hm-bs-content", (c) => c.contentPanel(node, { only }));
+  const contentPanel = (node, only, chap) =>
+    lazyPanel("hm-bs-content", (c) => {
+      if (chap && !c.hasContent(node)) chap.hidden = true; // by kind: a section's form and the Items panel mount later
+      return c.contentPanel(node, { only });
+    });
   const advancedPanel = (node) => lazyPanel("hm-bs-advanced", (c) => c.advancedPanel(node));
 
   // The Design groups are a lazy chunk (literal import() so the budget walks see it).
@@ -205,17 +209,14 @@ export function mountInspector(root, api) {
       })
       .catch(console.error);
     const ctxHost = h("div", { class: "hm-bs-ctxhost" }); // "Editing for <device>" and the drift note, over the groups
-    const contentSlot = contentPanel(node);
+    const contentChap = chapter("content", "Content", null);
+    const contentSlot = contentPanel(node, undefined, contentChap);
+    contentChap.querySelector(".hm-bs-grp__b").append(contentSlot);
     const contentDone = mounted;
-    const contentChap = chapter("content", "Content", contentSlot);
     const styleSlot = stylePanel(node, ctxHost);
     const styleDone = mounted;
     const advancedSlot = advancedPanel(node);
     mounted = Promise.all([contentDone, styleDone, mounted]);
-    // A kind with no content control has no Content chapter.
-    contentDone.then(() => {
-      if (drawn === gen && !contentSlot.querySelector("input, select, textarea, [contenteditable], button")) contentChap.hidden = true;
-    });
     const panel = h("div", { class: "hm-bs-panel" }, contentChap, styleSlot, chapter("advanced", "Advanced", advancedSlot));
     root.replaceChildren(head, slot, ...note, ctxHost, classEditor, panel);
   }
