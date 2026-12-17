@@ -617,6 +617,11 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 			plugin = "tsf"
 		}
 	}
+	if plugin == "" {
+		// The SEO Framework registers no REST routes, and a security plugin
+		// can hide the others' routes: the home page's own comment names it.
+		plugin = s.headSEOPlugin(ctx)
+	}
 	d.Detect.SEOPlugin = plugin
 	if plugin == "" {
 		return

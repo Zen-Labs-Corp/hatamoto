@@ -1,9 +1,10 @@
 # Release notes
 
-## Next release: The SEO Framework's page values come across from a WXR file
+## Next release: The SEO Framework's page values come across
 
 - **What.** A WXR import of a site that runs The SEO Framework now brings each page's and post's SEO title, meta description, canonical address, noindex and social image across. The importer already named the plugin in the scan report but read none of its post meta, so every page fell back to its plain title and an excerpt, and a page marked noindex became indexable and was listed in the sitemap. A TSF title gets the site name added, as TSF does, unless the editor ticked "Remove the site title"; then it is printed as written.
-- **Compatibility.** Additive. When an item also carries Yoast, Rank Math, SEOPress or All in One SEO values, those still win. A live (REST) import of a TSF site is not changed by this note: it still reads no per-page values.
+- **Live import.** The SEO Framework registers no REST routes, so a live (REST) import never noticed it and read no per-page values either. When no REST route names an SEO plugin, the scan now reads the plugin's comment in the old home page's `<head>` and, for TSF, reads each published page's head as it already did for plugins it found by route.
+- **Compatibility.** Additive. When an item also carries Yoast, Rank Math, SEOPress or All in One SEO values, those still win. A live scan of a site whose REST API names no SEO plugin makes one more request (the home page).
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: the WordPress import keeps the canonical address
