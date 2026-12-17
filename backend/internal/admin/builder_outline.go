@@ -116,7 +116,7 @@ func (a *Admin) outlineKinds() []outlineOption {
 
 // builderKindNames are the plain names of the kinds Humanize would run together
 // ("Accorditem"); js/builder/kindnames.js (FIX) says the same.
-var builderKindNames = map[string]string{"accorditem": "Accordion item", "tabpanel": "Tab panel", "loopempty": "Empty state", "richtext": "Rich text"}
+var builderKindNames = map[string]string{"ref": "Component", "component": "Theme section", "accorditem": "Accordion item", "tabpanel": "Tab panel", "loopempty": "Empty state", "richtext": "Rich text"}
 
 // kindTitle is how the outline calls a kind: the widget's own label, else the plain name, else its title-cased id.
 func kindTitle(k string, info map[string]builder.KindInfo) string {
