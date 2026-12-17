@@ -386,7 +386,7 @@ function start(root, boot) {
     }),
   );
   const openPalette = (patterns = false) => paletteChunk().then((p) => (patterns ? p.showPatterns() : p.open())).catch(() => warn("The Insert tab did not load. Reload the page."));
-  // Phone: the dock opens the left pane (on its Layers, Insert or Pages tab) or the Inspector as a sheet over the page.
+  // Phone: the dock opens the left pane (on its Layers, Insert, Components or Pages tab) or the Inspector as a sheet over the page.
   const dock = mountDock(root, (name) => name !== "insp" && leftTabs.pick(name));
   const phonePane = (name) => dock.stacked() && dock.pick(name);
   // The Pages tab body is a lazy chunk too, mounted the first time the tab shows.
@@ -405,7 +405,7 @@ function start(root, boot) {
         import("@hm/builder/componentstab")
           .then((m) => (compsUI ??= m.mountComponents($(root, "[data-hm-bs-comps]"), { items: () => (reuse ? paletteExtra(reuse, boot.entity).filter((i) => i.kind === "block") : []), onInsert: insertFrom, announce })))
           .catch(() => warn("The Components tab did not load. Reload the page."));
-      if (dock.stacked() && ["nav", "add", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
+      if (dock.stacked() && ["nav", "add", "comps", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
     },
     { onActive: () => !dock.stacked() && panes.toggle("nav") }, // the selected rail tab hides or shows the panel
   );
