@@ -53,7 +53,7 @@
     "partial": "hm/field",
     "variants": {
       "select": "select.hm-field__control",
-      "line": ".hm-fields--line .hm-field__control"
+      "line": ".hm-fields--line input.hm-field__control"
     },
     "props": {
       "border-top-color": "var(--border-field)",

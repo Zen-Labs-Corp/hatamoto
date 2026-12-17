@@ -157,7 +157,7 @@ A change to one component edits only its own subsection below and its entry in t
 | garden | `.hm-garden` | `css/partials/garden.css` | `hm/garden` |  |
 | gardenrake | `.hm-gardenrake` | `css/partials/garden.css` | `hm/gardenrake` |  |
 | gardenrow | `.hm-gardenrow` | `css/partials/gardenrow.css` | `hm/gardenrow` |  |
-| input | `.hm-field__control` | `css/partials/field.css` | `hm/field` | `border-top-color: var(--border-field)`, `border-top-left-radius: var(--radius-sm)`, `font-size: var(--text-md)`, `padding-left: var(--space-3)`, `padding-right: var(--space-3)`; `.hm-fields--line .hm-field__control`: `border-top-left-radius: 0`, `padding-left: 0`; `select.hm-field__control`: `padding-right: var(--space-8)` |
+| input | `.hm-field__control` | `css/partials/field.css` | `hm/field` | `border-top-color: var(--border-field)`, `border-top-left-radius: var(--radius-sm)`, `font-size: var(--text-md)`, `padding-left: var(--space-3)`, `padding-right: var(--space-3)`; `.hm-fields--line input.hm-field__control`: `border-top-left-radius: 0`, `padding-left: 0`; `select.hm-field__control`: `padding-right: var(--space-8)` |
 | listbar | `.hm-listbar` | `css/partials/listbar.css` | `hm/listbar` |  |
 | menu | `.hm-menu` | `css/partials/menu.css` | none | `border-top-color: var(--color-kinu)`, `border-top-left-radius: var(--radius-lg)`, `box-shadow: var(--shadow-3)` |
 | meterthin | `.hm-meter--thin .hm-meter__bar` | `css/partials/viz.css` | `hm/progress` |  |
