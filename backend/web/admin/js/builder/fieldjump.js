@@ -8,9 +8,9 @@ export const fieldName = (id, path) => `n.${id}.c.${path}`;
 
 const TRIES = 50; // 5 s at 100 ms: the form is fetched after the panel draws
 
-/** Opens the Content tab of the inspector `root` and focuses the field at `path` of component `id` (the rich editor in front of its textarea) once the form has it. */
+/** Opens the Content group of the inspector `root` and focuses the field at `path` of component `id` (the rich editor in front of its textarea) once the form has it. */
 export function focusField(root, id, path, announce) {
-  root.querySelector('[data-tab="content"]')?.click();
+  root.querySelector('[data-hm-bs-chap="content"][aria-expanded="false"]')?.click();
   const name = fieldName(id, path);
   let left = TRIES;
   const timer = setInterval(() => {

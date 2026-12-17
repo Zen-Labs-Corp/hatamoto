@@ -94,6 +94,7 @@ func styleguideSamples(prefix string) map[string][]sample {
 		"input": {
 			{Label: "Text", Data: map[string]any{"ID": "sg-text", "Name": "sg_text", "Label": "Title", "Value": "A page title"}},
 			{Label: "Select", Variant: "select", Data: map[string]any{"ID": "sg-select", "Name": "sg_select", "Label": "Status", "Control": "select", "Options": []ui.Option{{Value: "draft", Label: "Draft", Selected: true}, {Value: "live", Label: "Live"}}}},
+			{Label: "Underline", Variant: "line", HTML: `<div class="hm-fields--line"><div class="hm-field"><label class="hm-field__label" for="sg-line">Heading</label><input class="hm-field__control" id="sg-line" name="sg_line" type="text" value="A page title"></div></div>`},
 			{Label: "Search", Data: map[string]any{"ID": "sg-search", "Name": "sg_search", "Label": "Search", "Type": "search"}},
 		},
 		"menu": {

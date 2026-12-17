@@ -703,9 +703,8 @@ any API/MCP/import write ([Write rules](#write-rules)) or in bulk through `hatam
 The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no-JS outline still works) driven by `screen.js`.
 
 * **Top bar**: back link, the page name (plain text until hovered or focused), labelled **Navigator** and
-  **Inspector** toggles (`Ctrl/Cmd+Alt+[` and `]`), Undo, Redo, History, the device switch (an icon per device,
-  the width limit muted, centred in the bar), the **Fit ▾** menu (Fit, 50, 75, 100; the trigger names the applied zoom),
-  **Preview** (a new tab: on a draft or scheduled page it saves unsaved changes, then opens a preview link that works
+  **Inspector** toggles (`Ctrl/Cmd+Alt+[` and `]`), Undo, Redo, History (the device switch and the zoom menu live in the
+  canvas dock, see Canvas below), **Preview** (a new tab: on a draft or scheduled page it saves unsaved changes, then opens a preview link that works
   for 1 hour, with a "Preview - this draft is not published." banner; on a published page it opens the live page, or,
   with unsaved changes, renders them without saving under a "Preview - unsaved changes, not live yet." banner; icon
   only on a laptop width; absent on a page with no address, disabled with "Publish to view" for users who cannot share
@@ -730,8 +729,14 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
   `saved` state and whenever the drawer's checks return, not on canvas edits, and a failure leaves the button plain. Editing a field
   marks the page changed, and from then on every save carries a `seo` object; before the first edit no save sends one, so a
   value changed elsewhere is never overwritten. SEO edits are not part of the recovery copy (doc and name only).
-* **Left pane** has two WAI-ARIA tabs with roving arrows, **Navigator** and **Insert**, and a permanent footer with
-  **Add element** (the `/` action) and **Ctrl K** (the command palette).
+* **Icon rail and left panel**: a vertical rail of icon-only WAI-ARIA tabs (visible tooltip, visually hidden name)
+  switches the left panel between **Layers** (the Navigator), **Insert**, **Pages** and **Site styles**. Arrow keys
+  move between the icons; clicking the active icon hides the panel (so does **Hide** in the panel header), and
+  clicking any icon shows it again. The panel has a header with its title and Hide, and a footer with
+  **Add element** (the `/` action) and **Ctrl K** (the command palette). The panels are resizable: drag the
+  separator (or focus it and use the arrow keys); defaults are 264 px for the left panel and 320 px for the
+  inspector. A further panel (for example Components) is one more `data-hm-bs-ltab` button and one
+  `data-hm-bs-lpanel` section; no script change is needed.
   * **Navigator**: an ARIA tree (`role=tree`, `treeitem`, `aria-level`, `aria-expanded`, `aria-selected`, one roving
     tab stop). Rows can be dragged. A toolbar has a Filter box, **Collapse all** and a visible **Rename** button (F2 and
     double-click still rename). Row names come from one map (`kindnames.js`): "Rich text", "Accordion item",
@@ -770,9 +775,12 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
   hide Navigator, Show or hide Inspector, History, Keyboard shortcuts, Save as block…, Save as template…, Site styles
   for owners, Preview when the page has an address or is a draft you can share).
 * **Canvas** (middle): the sandboxed frame (`allow-scripts`, no `allow-same-origin`) with a parent-side layer for
-  hover and selection boxes and the drop indicator. The device switch reads Desktop, Tablet ≤1024 and Phone ≤640
-  (`BREAKPOINT_MAX` in `bp.js` mirrors Go `breakpointMaxWidth`, a test keeps them equal), sizes the frame and sets the
-  breakpoint the Style tab edits (`base`, `md`, `sm`). A device chip "Editing Tablet" and a polite live region
+  hover and selection boxes and the drop indicator. A **canvas dock** at the bottom-left of the canvas (fixed above the phone dock below 960 px)
+  holds the device switch (Desktop, Tablet ≤1024, Phone ≤640, one icon each, the name visually hidden) and the
+  **Fit ▾** zoom menu (Fit, 50, 75, 100; the trigger names the applied zoom). A **ruler** above the stage shows the
+  device and the frame width in px. The device switch (`BREAKPOINT_MAX` in `bp.js` mirrors Go
+  `breakpointMaxWidth`, a test keeps them equal) sizes the frame and sets the breakpoint the Design groups edit
+  (`base`, `md`, `sm`). A device chip "Editing Tablet" and a polite live region
   ("Editing Tablet styles") say which width the edits go to; `data-hm-device` is on `.hm-bs`. The shared
   `hm/segmented` control is unchanged.
 * **Start panel** (lazy `startpanel.js`): on a page with no nodes, tiles for hero, features, call to action and FAQ
@@ -781,10 +789,12 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
   "/ insert" and "Esc parent", anchored to the bottom of the canvas pane (it stays in view while the page scrolls), shown until
   **Dismiss hints** (one button, so the name is unique) or the first insert, kept per user in `localStorage`
   (`hm-builder-hints:<user>`, key `bar`); it does not take focus and honours reduced motion.
-* **Inspector** (right): tabs Content, Style and Advanced. Content shows the props of a native node as plain inputs, or
-  the server-rendered form of a component. Style shows one control per StyleSpec key for the active breakpoint; a
-  value inherited from a wider breakpoint is shown greyed. Advanced shows the id (read-only), `hidden` and, for
-  containers, `tag`.
+* **Inspector** (right): no tabs; one scrolling panel of groups. A context line reads "Editing for …" with the
+  **State** switch. The **Content** group shows the props of a native node as plain inputs, or the server-rendered
+  form of a component. The **Design** groups show one control per StyleSpec key for the active breakpoint; a value
+  inherited from a wider breakpoint is shown greyed. The **Advanced** group shows the id (read-only), `hidden` and,
+  for containers, `tag`. Fields are underline fields. Each property has a small menu: size steps, a "· set" mark on
+  a value authored at this breakpoint (with a reset), and **Use data** to bind it.
 * **Banners** (lazy `banners.js`): the conflict and recovery banners float over the top of the canvas, so nothing
   below them moves. Conflict copy: "Someone else saved this page while you were editing. Your changes are still here
   and are not saved yet." with Keep my version (saves again at the current version), Load their version (reload) and
@@ -800,7 +810,7 @@ The shell is `web/admin/pages/entities/builder.html` (server-rendered, so the no
   the default theme (making them live is a render change, a follow-up). The colour names are one map
   (`colournames.js`, mirrored by Go `builderColourNames`).
 * **Phone** (≤959.98px, `phone.js`, `panes.js`): the panes stack and a bottom dock Navigator / Insert / Inspector
-  chooses one; the canvas is the base. Selecting an element opens the Inspector sheet. The device switch and Undo stay
+  chooses one; the canvas is the base. Selecting an element opens the Inspector sheet. The canvas dock sits above the phone dock, and Undo stays
   in the top bar at 640px and below.
 
 ### Editing

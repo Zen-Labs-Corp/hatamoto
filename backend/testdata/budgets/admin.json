@@ -1,7 +1,7 @@
 {
   "metrics": {
     "admin_css_gzip": {
-      "value": 72699,
+      "value": 75095,
       "unit": "bytes",
       "tol_abs": 1024
     },
@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 111523,
+      "value": 111923,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 111647
+      "cap": 112063
     },
     "editor_js_total_gzip": {
-      "value": 309242,
+      "value": 312130,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 309250
+      "cap": 312138
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,14 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "form file upload field adds widget CSS/JS and designer palette entry",
-      "date": "2026-11-07"
-    },
-    {
-      "reason": "builder loop params editor",
-      "date": "2026-11-10"
-    },
     {
       "reason": "admin panels load through htmx with per-page caching; abort in-flight picker loads (editor_js_total_gzip 295649 -> 296752, cap 296673 -> 297776)",
       "date": "2026-11-20"
@@ -127,6 +119,18 @@
     {
       "reason": "page editor: add-section control tooltip and right-end fallback: editor_js_total_gzip 309071 -> 309242 (+171 B), cap 309079 -> 309250 (8 B headroom kept), measured",
       "date": "2026-12-15"
+    },
+    {
+      "reason": "builder chrome redesign: icon rail, canvas dock, ruler, tabless inspector, per-property menu (admin_css_gzip 72699 -> 75095, measured)",
+      "date": "2026-12-16"
+    },
+    {
+      "reason": "builder chrome redesign: icon rail, canvas dock, ruler, tabless inspector, per-property menu (editor_js_total_gzip 309242 -> 311839, cap 309250 -> 311847; editor_js_first_gzip 111523 -> 111923, cap 111647 -> 112063, measured)",
+      "date": "2026-12-16"
+    },
+    {
+      "reason": "builder chrome review fixes: Content group by kind, inspector focus (editor_js_total_gzip 311839 -> 312130, cap 311847 -> 312138, measured)",
+      "date": "2026-12-17"
     }
   ]
 }

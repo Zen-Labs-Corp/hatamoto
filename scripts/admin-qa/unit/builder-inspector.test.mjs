@@ -101,12 +101,11 @@ test("driftRows names a state by its label", () => {
   assert.match(rows[0].text, /\(Hover, Tablet\): a, class has b on Hover, Desktop$/);
 });
 
-test("openContent pre-selects the Content tab and arms a one-shot, id-keyed field focus that a tab pick clears", async () => {
+test("openContent opens the Content group and arms a one-shot, id-keyed field focus", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../../../backend/web/admin/js/builder/inspector.js", import.meta.url), "utf8");
-  assert.match(src, /openContent\(id\) \{\s*focusFor = id;\s*tab = "content";\s*\}/);
+  assert.match(src, /openContent\(id\) \{\s*focusFor = id;\s*chap\.content = true;\s*\}/);
   assert.match(src, /takeFieldFocus: \(id\) => \(focusFor === id \? \(\(focusFor = null\), true\) : false\)/);
-  assert.match(src, /if \(key === tab\) return;\s*focusFor = null;/);
   const body = readFileSync(new URL("../../../backend/web/admin/js/builder/inspcontent.js", import.meta.url), "utf8");
   assert.match(src, /focusFor !== null && focusFor !== sel\) focusFor = null/);
   assert.match(body, /const take = ctx\.takeFieldFocus\?\.\(id\);/);

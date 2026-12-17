@@ -44,10 +44,10 @@ export const screens = [
   // Pages always open in the builder since B10 (the classic section editor and its states are gone).
   { name: "entity-edit-page", path: "/admin/entities/{page}/edit", mock: "page-editor", roles: OE },
   // The builder (QA_PAGE_NAME must name a page that carries a page_doc). States run in order on one
-  // page: the first selects a navigator row, so the second finds the inspector's Style tab.
+  // page: the first selects a navigator row, so the second finds the inspector's Advanced group.
   { name: "builder-shell", path: "/admin/entities/{page}/edit", mock: null, roles: OE, states: [
     { name: "navigator-focus", click: '[data-hm-bs-tree] [role="treeitem"]' },
-    { name: "inspector-style", click: '[role="tab"][data-tab="style"]' }, // Design is already the open tab: the click only re-selects it
+    { name: "inspector-advanced", click: '[data-hm-bs-chap="advanced"]' }, // the inspector has no tabs: this opens the Advanced group (Content and Design groups are always in the panel)
     { name: "effects-group", click: 'button.hm-bs-grp__t:has-text("Effects")' }, // Effects is closed on a selected section (a click toggles: a group that opens set would close)
     { name: "box-model", click: ".hm-bs-bm__m" }, // the Spacing group's margin ring (its caption does not take pointer events)
     { name: "typography-group", click: 'button.hm-bs-grp__t:has-text("Typography")' }, // opens Typography on a section (closed until a type key is set); the group stays open for the next state

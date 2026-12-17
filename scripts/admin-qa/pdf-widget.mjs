@@ -58,7 +58,7 @@ const node = flat(await p.evaluate(() => window.__hmBuilder.doc().nodes)).find((
 ok(!!node, "the palette inserts a pdf widget");
 await p.locator(`[data-hm-bs-tree] [role="treeitem"][data-id="${node.id}"]`).click();
 await settle(600);
-await p.locator('[role="tab"][data-tab="content"]').first().click().catch(() => {});
+await p.locator('[data-hm-bs-chap="content"][aria-expanded="false"]').first().click().catch(() => {});
 await settle(300);
 
 const choose = p.getByRole("button", { name: "Choose PDF" });

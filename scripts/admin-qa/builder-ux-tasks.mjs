@@ -484,7 +484,6 @@ T.T4 = {
     await toNavigator(a);
     await a.click(row(p, first.id));
     await toInspector(a);
-    await a.click(p.getByRole("tab", { name: "Design" }));
     await p.locator('[data-hm-bs-panel] select[aria-label="State"]').selectOption("hover");
     const effects = p.locator("[data-hm-bs-panel] .hm-bs-grp__t", { hasText: "Effects" });
     if ((await effects.getAttribute("aria-expanded")) === "false") await a.click(effects); // open already in some states
@@ -556,7 +555,6 @@ T.T5 = {
     await toNavigator(a);
     await a.click(await rowOfKind(p, "heading"));
     await toInspector(a);
-    await a.click(p.getByRole("tab", { name: "Design" }));
     await a.click(p.locator("button.hm-bs-grp__t", { hasText: /^Layout/ })); // a heading starts with the Layout group closed
     await a.click(p.locator("[data-hm-bs-panel] .hm-bs-showon label", { hasText: "Phone" }));
     await settle(p, 250);
@@ -863,7 +861,6 @@ T.T10 = {
       need(crumbs.length >= 5 && crumbs[0] === "Page" && crumbs.at(-1) === "Heading", "breadcrumbs: " + crumbs.join(" > "));
     }
     await toInspector(a);
-    await a.click(p.getByRole("tab", { name: "Design" }));
     await a.click(p.locator("button.hm-bs-grp__t", { hasText: /^Spacing/ })); // a heading starts with Spacing closed
     await a.click(p.locator('[data-hm-bs-panel] [aria-label^="Padding top"]'));
     await a.type("20");
@@ -1002,8 +999,8 @@ await check("device-announce: switching the width says so in the live region and
   need(/Tablet/.test(chipText), "context pill: " + chipText);
   const live = await main.locator('[role="status"][aria-live="polite"].hm-visually-hidden').allInnerTexts();
   need(live.some((t) => /Tablet|tablet/.test(t)), "live region: " + live.join("|"));
-  const labels = await main.locator(".hm-bs__devices [data-hm-bs-device]").allInnerTexts();
-  need(labels.every((l) => /\d{3,4}/.test(l.replace(/\s+/g, " ")) || /Desktop/.test(l)), "device labels lack their widths: " + labels.join("|"));
+  const labels = await main.locator(".hm-bs__cdock [data-hm-bs-device]").allInnerTexts();
+  need(labels.length === 3 && labels.every((l) => /Desktop|Tablet|Phone/.test(l)), "the dock's device buttons are not Desktop, Tablet and Phone: " + labels.join("|"));
   await device(main, "base").click();
   need(!/Tablet/.test(await pill.innerText()), "the context pill still says Tablet on Desktop");
   await drop(main, id);
@@ -1553,10 +1550,9 @@ await check("axe: builder with a selection", async () => {
   await settle(ax, 500);
   return axeOn(ax, "builder with a selection");
 });
-await check("axe: Style tab (State, groups, source chips, Show on, box model)", async () => {
-  await ax.getByRole("tab", { name: "Design" }).click();
+await check("axe: Design groups (State, groups, source chips, Show on, box model)", async () => {
   await settle(ax, 300);
-  try { return await axeOn(ax, "Style tab"); } finally { await ax.getByRole("tab", { name: "Content" }).click(); }
+  try { return await axeOn(ax, "Design groups"); } finally { await ax.locator('[data-hm-bs-chap="content"][aria-expanded="false"]').first().click().catch(() => {}); }
 });
 await check("axe: layout picker open", async () => {
   const own = await canvasPoint(ax, textSel((await nodes(ax)).find((n) => n.t === "heading").id)); // hover the selected section: its edge pills show
@@ -1631,7 +1627,6 @@ await check("shell-dark: dark theme reads (axe colour contrast on the shell, the
   await (await rowOfKind(d, "heading")).click();
   await device(d, "md").click();
   // the Style tab in dark: State switch (pressed option), source chips, Show on switches, box-model link toggles
-  await d.getByRole("tab", { name: "Design" }).click();
   await settle(d, 300);
   const rs = await axeOn(d, "dark mode style tab");
   await d.keyboard.press("Control+k");

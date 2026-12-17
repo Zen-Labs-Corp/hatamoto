@@ -81,7 +81,8 @@ const html = async (id) => (await st(id))?.html ?? "";
 const strongs = (h) => [...h.matchAll(/<strong>(.*?)<\/strong>/g)].map((m) => m[1].trim());
 // Clicks an Insert tab tile and returns the node it added.
 async function add(kind) {
-  await p.locator('[data-hm-bs-ltab="add"]').first().click();
+  // a click on the selected rail tab hides the panel, so click only while the tiles are not showing
+  if (!(await tile(kind).isVisible())) await p.locator('[data-hm-bs-ltab="add"]').first().click();
   await tile(kind).waitFor({ state: "visible", timeout: 10000 });
   const had = new Set((await nodes()).map((x) => x.id));
   await tile(kind).click();

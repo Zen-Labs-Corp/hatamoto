@@ -29,10 +29,10 @@ test("the Pages tab: a muted page icon, the path small and muted, the current pa
   assert.match(rule('.hm-bs-page[aria-current="page"], .hm-bs-page[aria-current="page"]:hover'), /background: var\(--bs-nav-accent/);
 });
 
-test("the active left tab is a paper pill with a hairline ring, like a selected segment", () => {
+test("the active rail tab is a kasumi fill with a 1px ink ring, like a selected standalone toggle", () => {
   const r = rule('.hm-bs__ltab[aria-selected="true"]');
-  assert.match(r, /background-color: var\(--color-paper\)/);
-  assert.match(r, /box-shadow: 0 0 0 1px var\(--segment-ring\)/);
+  assert.match(r, /background-color: var\(--color-kasumi\)/);
+  assert.match(r, /box-shadow: inset 0 0 0 1px var\(--color-sumi\)/);
   assert.doesNotMatch(r, /surface-hover/);
 });
 

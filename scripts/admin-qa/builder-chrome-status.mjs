@@ -7,9 +7,8 @@
 // there is no Update button and "Save draft" / "Publish" keep their names. Published page (the seeded "About", QA_PAGE_NAME):
 // an edit with autosave off (a published page keeps only a recovery copy) reads "Draft saved · not live yet", the Update button
 // carries data-hm-bs-dirty and the name "Update, unpublished changes"; Update then reads "Published · Saved" and the indicator
-// clears. Offline shows the "Not saved" reason line. At 390 px the short line and the second row are in place. Axe on the
-// top bar in both themes. The bar is measured at 360, 390, 414, 640, 1000, 1100, 1280, 1300 and 1600 wide (no overflow and no overlap of the title group, the device switch and the tools from 1000 up; Undo and the
-// devices on their own row up to 414; the phone layout alone at 640). Screenshots: status-1600.png, status-390.png, bar-<width>.png.
+// clears. Offline shows the "Not saved" reason line. At 390 px the short line is in place. Axe on the
+// top bar in both themes. The bar is measured at 360, 390, 414, 640, 1000, 1100, 1280, 1300 and 1600 wide (no overflow and no overlap of the title group and the tools from 1000 up; the phone layout alone at 640). Screenshots: status-1600.png, status-390.png, bar-<width>.png.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -138,7 +137,7 @@ await check("Update saves: Published · Saved, the indicator clears, the name is
   return `"${await statusText()}"`;
 });
 
-/** Layout numbers of the top bar at the current viewport: overflow of the bar, of the page, and the rows of title, Undo and the device switch. */
+/** Layout numbers of the top bar at the current viewport: overflow of the bar, of the page, and the rows of title and Undo (the device switch lives in the canvas dock). */
 const barBox = () => p.evaluate(() => {
   const bar = document.querySelector(".hm-editor-bar");
   const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
@@ -149,12 +148,11 @@ const barBox = () => p.evaluate(() => {
   return {
     barOver: Math.max(0, Math.round(Math.max(right - bb.right, bb.left - left, bar.scrollWidth - bar.clientWidth))),
     pageOver: document.documentElement.scrollWidth - innerWidth,
-    titleTop: r("[data-hm-bs-title]")?.top, undoTop: r("[data-hm-bs-undo]")?.top, devTop: r(".hm-bs__devices")?.top,
+    titleTop: r("[data-hm-bs-title]")?.top, undoTop: r("[data-hm-bs-undo]")?.top,
     grid: getComputedStyle(bar).display,
-    gap: (() => { // overlap of lead / devices / end, and the device switch's distance from the bar centre (px; a negative gap is an overlap)
-      const g = [".hm-bs__lead", ".hm-bs__devices", ".hm-bs__end"].map((q) => document.querySelector(q)?.getBoundingClientRect());
-      const mid = g[1] ? (g[1].left + g[1].right) / 2 - (bb.left + bb.right) / 2 : 0;
-      return { lead: Math.round(g[1].left - g[0].right), end: Math.round(g[2].left - g[1].right), off: Math.round(mid), leadOver: (() => { const l = document.querySelector('.hm-bs__lead'); return Math.max(0, Math.round(Math.max(...[...l.children].map((c) => c.getBoundingClientRect().right)) - l.getBoundingClientRect().right)); })() };
+    gap: (() => { // overlap of lead and end (px; a negative gap is an overlap)
+      const g = [".hm-bs__lead", ".hm-bs__end"].map((q) => document.querySelector(q)?.getBoundingClientRect());
+      return { end: Math.round(g[1].left - g[0].right), leadOver: (() => { const l = document.querySelector('.hm-bs__lead'); return Math.max(0, Math.round(Math.max(...[...l.children].map((c) => c.getBoundingClientRect().right)) - l.getBoundingClientRect().right)); })() };
     })(),
   };
 });
@@ -170,13 +168,12 @@ await check("top bar fit at 360, 390, 414, 640, 1000, 1100, 1280, 1300 and 1600 
     await settle(500);
     const b = await barBox();
     await shot(`bar-${w}.png`);
-    out.push(`${w}:bar+${b.barOver}/page+${b.pageOver}/${b.grid === "grid" ? "grid" : "wrap"}${w >= 1000 ? `/gap ${b.gap.lead},${b.gap.end}/off ${b.gap.off}/lead+${b.gap.leadOver}` : ""}${w <= 640 ? `/undo y${Math.round(b.undoTop)} dev y${Math.round(b.devTop)} title y${Math.round(b.titleTop)}` : ""}`);
+    out.push(`${w}:bar+${b.barOver}/page+${b.pageOver}/${b.grid === "grid" ? "grid" : "wrap"}${w >= 1000 ? `/gap ${b.gap.end}/lead+${b.gap.leadOver}` : ""}${w <= 640 ? `/undo y${Math.round(b.undoTop)} title y${Math.round(b.titleTop)}` : ""}`);
     if (w >= 1000 && (b.barOver > 1 || b.pageOver > 1)) fails.push(`the bar overflows at ${w}px: ${JSON.stringify(b)}`);
-    if (w >= 1000 && (b.gap.lead < -1 || b.gap.end < -1 || b.gap.leadOver > 1)) fails.push(`the bar groups overlap at ${w}px (lead→devices ${b.gap.lead}px, devices→end ${b.gap.end}px, title/status past the lead by ${b.gap.leadOver}px)`);
+    if (w >= 1000 && (b.gap.end < -1 || b.gap.leadOver > 1)) fails.push(`the bar groups overlap at ${w}px (lead→end ${b.gap.end}px, title/status past the lead by ${b.gap.leadOver}px)`);
     if (w <= 640) {
       if (b.grid === "grid") fails.push(`at ${w}px the bar is still the grid layout (the phone rules must win)`);
       if (b.pageOver > 1) fails.push(`the page scrolls sideways by ${b.pageOver}px at ${w}px`);
-      if (w <= 414 && (!(b.devTop > b.titleTop + 8) || Math.abs(b.undoTop - b.devTop) > 8)) fails.push(`at ${w}px Undo (y ${b.undoTop}) and the devices (y ${b.devTop}) are not their own row below the title (y ${b.titleTop})`);
     }
   }
   await p.setViewportSize({ width: 1600, height: 950 });
@@ -184,23 +181,21 @@ await check("top bar fit at 360, 390, 414, 640, 1000, 1100, 1280, 1300 and 1600 
   return out.join(" ") + "";
 });
 
-await check("390 px: the short line and the second row layout", async () => {
+await check("390 px: the short line layout", async () => {
   await open(draftId);
   await p.setViewportSize({ width: 390, height: 844 });
   await settle(600);
   const r = await p.evaluate(() => {
     const st = document.querySelector("[data-hm-bs-state] .hm-savestate");
     const t = document.querySelector("[data-hm-bs-title]").getBoundingClientRect();
-    const d = document.querySelector(".hm-bs__devices").getBoundingClientRect();
-    return { short: st.dataset.short, after: getComputedStyle(st, "::after").content, titleTop: t.top, devTop: d.top, over: document.documentElement.scrollWidth - innerWidth };
+    return { short: st.dataset.short, after: getComputedStyle(st, "::after").content, titleTop: t.top, over: document.documentElement.scrollWidth - innerWidth };
   });
   if (!r.short) throw new Error("no data-short on the status");
   if (!r.after.includes(r.short)) throw new Error(`the phone bar shows ${r.after}, wanted ${r.short}`);
-  if (!(r.devTop > r.titleTop + 8)) throw new Error(`the device switch (y ${r.devTop}) is not on a second row below the title (y ${r.titleTop})`);
   if (r.over > 1) throw new Error(`the page scrolls sideways by ${r.over}px`);
   await shot("status-390.png");
   await p.setViewportSize({ width: 1600, height: 950 });
-  return `short "${r.short}", second row at y ${Math.round(r.devTop)}`;
+  return `short "${r.short}", title at y ${Math.round(r.titleTop)}`;
 });
 
 for (const theme of ["light", "dark"]) {

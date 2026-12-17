@@ -89,7 +89,7 @@ await check("setup: open a page, insert a Query loop and pick the schema", async
   if (!loop) throw new Error("no loop in the document");
   await p.locator(`${TREE}[data-id="${loop.id}"]`).click();
   await settle(500);
-  await p.locator('[role="tab"][data-tab="content"]').first().click().catch(() => {});
+  await p.locator('[data-hm-bs-chap="content"][aria-expanded="false"]').first().click().catch(() => {});
   await settle(400);
   const schemaSel = p.getByLabel("Schema", { exact: true }).first();
   await schemaSel.waitFor({ state: "visible", timeout: 4000 });

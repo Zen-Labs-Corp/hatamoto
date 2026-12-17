@@ -74,8 +74,8 @@ const scrollInspector = async (p, sel = null) => {
   }, sel);
   await wait(p, 200);
 };
-const style = (p) => p.getByRole("tab", { name: "Style" }).click();
-const content = (p) => p.getByRole("tab", { name: "Content" }).click();
+const style = async () => {}; // Design groups are always in the inspector
+const content = (p) => p.locator('[data-hm-bs-chap="content"][aria-expanded="false"]').first().click().catch(() => {});
 const inspector = (p) => p.locator("[data-hm-bs-panel]");
 
 const p = await newSession(b, { theme: "light", width: 1440 });
