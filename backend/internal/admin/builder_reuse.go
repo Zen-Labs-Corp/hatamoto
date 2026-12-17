@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"encoding/json/jsontext"
 	"errors"
@@ -411,7 +412,8 @@ func (a *Admin) shellReuse(r *http.Request, sh *builderShell, e *entity.Entity, 
 	sh.Components = a.reuseAvailable(r)
 	switch reuseRole(sc) {
 	case roleBlock:
-		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = roleBlock, "Save block", "Block name", a.adminPath+blocksPath
+		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = roleBlock, "Save component", "Component name", a.adminPath+blocksPath
+		sh.Noun = "component"
 		sh.StatusBadge = nil
 		users, capped, err := a.blockUsage(r.Context(), e.ID)
 		if err != nil {
@@ -420,6 +422,12 @@ func (a *Admin) shellReuse(r *http.Request, sh *builderShell, e *entity.Entity, 
 		}
 		sh.Usage, sh.UsageLoaded = users, true
 		sh.UsageLabel = usageLabel(len(users), capped)
+		sh.Master = &masterBanner{Name: e.Name, Usage: sh.UsageLabel}
+		if d, _ := builderDoc(e); d != nil {
+			for _, def := range d.Props {
+				sh.Master.Props = append(sh.Master.Props, cmp.Or(def.Label, def.Key))
+			}
+		}
 	case rolePart:
 		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = rolePart, "Save part", "Part name", a.adminPath+"/theme/parts"
 		sh.StatusBadge = nil
