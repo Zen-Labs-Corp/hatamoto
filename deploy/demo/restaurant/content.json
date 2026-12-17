@@ -1,0 +1,851 @@
+{
+ "site": {
+  "name": "Sumi Table",
+  "tagline": "Charcoal cooking and small plates"
+ },
+ "media": [
+  {
+   "name": "omakase.png",
+   "w": 1200,
+   "h": 800,
+   "colours": [
+    "#2b2420",
+    "#e9dccb",
+    "#b3402a"
+   ],
+   "style": "arcs"
+  },
+  {
+   "name": "counter.png",
+   "w": 1200,
+   "h": 800,
+   "colours": [
+    "#e9dccb",
+    "#2b2420",
+    "#7a8b6f"
+   ],
+   "style": "stripes"
+  },
+  {
+   "name": "garden-room.png",
+   "w": 1200,
+   "h": 800,
+   "colours": [
+    "#7a8b6f",
+    "#f4ede2",
+    "#2b2420"
+   ],
+   "style": "dots"
+  },
+  {
+   "name": "loft.png",
+   "w": 1200,
+   "h": 800,
+   "colours": [
+    "#b3402a",
+    "#f4ede2",
+    "#2b2420"
+   ],
+   "style": "grid"
+  },
+  {
+   "name": "room.png",
+   "w": 1200,
+   "h": 800,
+   "colours": [
+    "#2b2420",
+    "#7a8b6f",
+    "#e9dccb"
+   ],
+   "style": "stripes"
+  }
+ ],
+ "settings": {
+  "venue_name": "Sumi Table",
+  "currency": "EUR",
+  "timezone": "Europe/Berlin",
+  "phone": "+49 30 5550 0142",
+  "address": "14 Alder Lane, Old Harbour",
+  "allergen_notice": "Our kitchen handles gluten, soy, sesame, shellfish, nuts and dairy every day, so we cannot promise a dish is free of any of them. Tell us about an allergy when you book and again at the table.",
+  "allergen_checked_on_days_ago": 3,
+  "giftcard_presets": "30,60,120",
+  "cancel_window_hours": 24,
+  "party_max_online": 8
+ },
+ "menus": [
+  {
+   "name": "Dinner",
+   "slug": "dinner",
+   "excerpt": "Small plates, charcoal and rice.",
+   "content": "<p>Dishes arrive as they are ready. Most guests take three or four plates each and share.</p>",
+   "attributes": {
+    "items": [
+     {
+      "section": "Small plates",
+      "name": "Edamame with smoked salt",
+      "description": "Warm pods, finished over the charcoal.",
+      "price": "5.50",
+      "diets": [
+       "vegan",
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "soy"
+      ]
+     },
+     {
+      "section": "Small plates",
+      "name": "Charred hispi cabbage",
+      "description": "Miso butter, toasted hazelnuts, lemon.",
+      "price": "9.00",
+      "diets": [
+       "vegetarian",
+       "gluten_free"
+      ],
+      "allergens": [
+       "milk",
+       "soy",
+       "tree_nuts"
+      ]
+     },
+     {
+      "section": "Small plates",
+      "name": "Mushroom dumplings",
+      "description": "Pan-fried, ponzu and chilli oil.",
+      "price": "10.50",
+      "diets": [
+       "vegan",
+       "dairy_free"
+      ],
+      "allergens": [
+       "gluten",
+       "soy",
+       "wheat",
+       "sesame"
+      ]
+     },
+     {
+      "section": "Small plates",
+      "name": "Mackerel crudo",
+      "description": "Yuzu, pickled radish, shiso.",
+      "price": "12.00",
+      "diets": [
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "fish",
+       "soy"
+      ]
+     },
+     {
+      "section": "From the charcoal",
+      "name": "Chicken thigh yakitori",
+      "description": "Tare glaze, spring onion, sansho.",
+      "price": "14.00",
+      "diets": [
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "soy",
+       "sesame"
+      ]
+     },
+     {
+      "section": "From the charcoal",
+      "name": "Hanger steak",
+      "description": "Black garlic, watercress, pickled shallot.",
+      "price": "26.00",
+      "diets": [
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "celery",
+       "mustard"
+      ]
+     },
+     {
+      "section": "From the charcoal",
+      "name": "Whole sea bream",
+      "description": "For two to share. Grilled over binchotan, served with ginger and soy.",
+      "price": "54.00",
+      "diets": [
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "fish",
+       "soy"
+      ]
+     },
+     {
+      "section": "From the charcoal",
+      "name": "Aubergine dengaku",
+      "description": "Sweet miso, sesame, crisp shallots.",
+      "price": "16.00",
+      "diets": [
+       "vegan",
+       "gluten_free"
+      ],
+      "allergens": [
+       "soy",
+       "sesame"
+      ],
+      "sold_out": true
+     },
+     {
+      "section": "Rice and noodles",
+      "name": "Garlic rice",
+      "description": "Short-grain rice, burnt garlic, chives.",
+      "price": "6.00",
+      "diets": [
+       "vegan",
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "soy"
+      ]
+     },
+     {
+      "section": "Rice and noodles",
+      "name": "Cold soba",
+      "description": "Buckwheat noodles, cucumber, sesame dressing.",
+      "price": "13.00",
+      "diets": [
+       "vegan",
+       "dairy_free"
+      ],
+      "allergens": [
+       "gluten",
+       "soy",
+       "sesame",
+       "wheat"
+      ]
+     }
+    ],
+    "served": "Tue to Sun, 17:30 to 22:00",
+    "notes": "A 10 percent service charge is added for tables of six or more."
+   }
+  },
+  {
+   "name": "Lunch",
+   "slug": "lunch",
+   "excerpt": "Set plates and bowls, Wednesday to Sunday.",
+   "content": "<p>A shorter card for the middle of the day.</p>",
+   "attributes": {
+    "items": [
+     {
+      "section": "Set lunch",
+      "name": "Two plates and rice",
+      "description": "Pick two small plates from the lunch card, with rice and miso soup.",
+      "price": "19.00",
+      "diets": [],
+      "allergens": [
+       "soy"
+      ]
+     },
+     {
+      "section": "Set lunch",
+      "name": "Three plates and rice",
+      "description": "Pick three small plates, with rice and miso soup.",
+      "price": "25.00",
+      "diets": [],
+      "allergens": [
+       "soy"
+      ]
+     },
+     {
+      "section": "Bowls",
+      "name": "Chicken and egg bowl",
+      "description": "Charcoal chicken, soft egg, pickles, rice.",
+      "price": "15.50",
+      "diets": [
+       "dairy_free"
+      ],
+      "allergens": [
+       "eggs",
+       "soy"
+      ]
+     },
+     {
+      "section": "Bowls",
+      "name": "Mushroom rice bowl",
+      "description": "Roasted mushrooms, nori, sesame, rice.",
+      "price": "14.00",
+      "diets": [
+       "vegan",
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "soy",
+       "sesame"
+      ]
+     },
+     {
+      "section": "Bowls",
+      "name": "Salmon bowl",
+      "description": "Cured salmon, avocado, cucumber, rice.",
+      "price": "17.00",
+      "diets": [
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": [
+       "fish",
+       "soy"
+      ]
+     },
+     {
+      "section": "Sides",
+      "name": "Miso soup",
+      "description": "",
+      "price": "4.00",
+      "diets": [
+       "vegetarian",
+       "dairy_free"
+      ],
+      "allergens": [
+       "soy"
+      ]
+     },
+     {
+      "section": "Sides",
+      "name": "Pickle plate",
+      "description": "House pickles, changing with the market.",
+      "price": "5.00",
+      "diets": [
+       "vegan",
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": []
+     }
+    ],
+    "served": "Wed to Sun, 12:00 to 15:00"
+   }
+  },
+  {
+   "name": "Sweet and tea",
+   "slug": "sweet",
+   "excerpt": "Desserts, tea and coffee.",
+   "content": "<p>Served all day.</p>",
+   "attributes": {
+    "items": [
+     {
+      "section": "Dessert",
+      "name": "Hojicha pot de creme",
+      "description": "Roasted tea custard, cocoa nib crumb.",
+      "price": "9.00",
+      "diets": [
+       "vegetarian",
+       "gluten_free"
+      ],
+      "allergens": [
+       "eggs",
+       "milk"
+      ]
+     },
+     {
+      "section": "Dessert",
+      "name": "Miso caramel ice cream",
+      "description": "Two scoops, salted peanuts.",
+      "price": "8.00",
+      "diets": [
+       "vegetarian",
+       "gluten_free"
+      ],
+      "allergens": [
+       "milk",
+       "peanuts",
+       "soy"
+      ]
+     },
+     {
+      "section": "Dessert",
+      "name": "Charred pineapple",
+      "description": "Lime, coconut sorbet, mint.",
+      "price": "8.50",
+      "diets": [
+       "vegan",
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": []
+     },
+     {
+      "section": "Tea and coffee",
+      "name": "Sencha",
+      "description": "Pot for one.",
+      "price": "4.50",
+      "diets": [
+       "vegan",
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": []
+     },
+     {
+      "section": "Tea and coffee",
+      "name": "Hojicha latte",
+      "description": "Roasted tea, oat milk.",
+      "price": "4.80",
+      "diets": [
+       "vegan",
+       "dairy_free"
+      ],
+      "allergens": [
+       "wheat"
+      ]
+     },
+     {
+      "section": "Tea and coffee",
+      "name": "Filter coffee",
+      "description": "Roasted locally.",
+      "price": "3.80",
+      "diets": [
+       "vegan",
+       "gluten_free",
+       "dairy_free"
+      ],
+      "allergens": []
+     }
+    ],
+    "served": "Whenever we are open"
+   }
+  }
+ ],
+ "experiences": [
+  {
+   "name": "Omakase evening",
+   "slug": "omakase-evening",
+   "excerpt": "Eight courses from the charcoal, chosen by the chef.",
+   "content": "<p>Eight courses cooked at the counter, one after another, with the chef talking you through each. Dietary needs are met when you tell us at least two days ahead.</p>",
+   "attributes": {
+    "code": "omakase",
+    "price_per_person": "78.00",
+    "guests_min": 2,
+    "guests_max": 6,
+    "duration_minutes": 150,
+    "includes": [
+     "Eight courses",
+     "Rice and miso soup",
+     "Tea to finish"
+    ],
+    "summary": "Eight courses at the counter, Thursday to Saturday.",
+    "gallery": [
+     "{{media:omakase.png}}"
+    ]
+   },
+   "featured_image": "{{media:omakase.png}}"
+  },
+  {
+   "name": "Chef's counter",
+   "slug": "chefs-counter",
+   "excerpt": "Six courses at the counter, with or without a drink pairing.",
+   "content": "<p>Six shorter courses at the counter, for one to four guests. Choose the pairing of sake and tea when you book.</p>",
+   "attributes": {
+    "code": "counter",
+    "guests_min": 1,
+    "guests_max": 4,
+    "duration_minutes": 120,
+    "price_options": [
+     {
+      "label": "Six courses",
+      "price": "54.00"
+     },
+     {
+      "label": "Six courses with pairing",
+      "price": "82.00"
+     }
+    ],
+    "includes": [
+     "Six courses",
+     "Tea to finish"
+    ],
+    "summary": "Six courses at the counter, Tuesday and Wednesday.",
+    "gallery": [
+     "{{media:counter.png}}"
+    ],
+    "price_per_person": "54.00"
+   },
+   "featured_image": "{{media:counter.png}}"
+  }
+ ],
+ "spaces": [
+  {
+   "name": "Garden room",
+   "slug": "garden-room",
+   "excerpt": "A glass-walled room for 14 seated, opening onto the garden.",
+   "content": "<p>The garden room has its own door and a long table. We cook for the room from the open kitchen and set the menu with you.</p>",
+   "attributes": {
+    "area_code": "garden-room",
+    "seated": 14,
+    "standing": 24,
+    "minimum_spend": "600.00",
+    "exclusive": false,
+    "includes": [
+     "Set menu agreed with you",
+     "Your own host for the evening",
+     "Room hire included above the minimum spend"
+    ],
+    "summary": "Seats 14, or 24 standing.",
+    "gallery": [
+     "{{media:garden-room.png}}"
+    ]
+   },
+   "featured_image": "{{media:garden-room.png}}"
+  },
+  {
+   "name": "The loft",
+   "slug": "the-loft",
+   "excerpt": "An upstairs room for up to 30, with its own bar.",
+   "content": "<p>The loft is the whole upper floor: a bar, soft seating and a long table. Hiring it closes the rest of the restaurant to bookings for that date.</p>",
+   "attributes": {
+    "area_code": "loft",
+    "seated": 30,
+    "standing": 50,
+    "minimum_spend": "1800.00",
+    "exclusive": true,
+    "includes": [
+     "Bar service",
+     "Canape and sharing menus",
+     "Music from your own device"
+    ],
+    "summary": "Seats 30, or 50 standing. Whole-restaurant hire.",
+    "gallery": [
+     "{{media:loft.png}}"
+    ]
+   },
+   "featured_image": "{{media:loft.png}}"
+  }
+ ],
+ "home": {
+  "headline": "Cooking over charcoal, one plate at a time.",
+  "body": "<p>Sumi Table is a small restaurant by the old harbour. We cook over binchotan charcoal and serve plates to share, with rice, pickles and a short list of sake and natural wine. Walk in, or book a table below.</p><p>This is an invented restaurant that shows what a Hatamoto restaurant site can do. Book a table, look at the menu and the diet filter, ask about private dining or sign in to the admin with the login on the sign-in page.</p>"
+ },
+ "pages": {
+  "menu": {
+   "headline": "Our menu",
+   "body": "<p>Plates to share, cooked over charcoal. Tap a diet to filter the card; allergens are listed on every dish. The menu changes with the market.</p>"
+  },
+  "experiences": {
+   "headline": "Experiences",
+   "body": "<p>Set evenings at the counter, paid in advance so your seats are held. Pick one and choose a date.</p>"
+  },
+  "private-dining": {
+   "headline": "Private dining",
+   "body": "<p>Two rooms for birthdays, dinners and parties. Tell us the date and the number of guests and we reply within one working day. Nothing is booked or charged until you agree.</p>"
+  },
+  "visit": {
+   "headline": "Visit us",
+   "body": "<h3>Opening hours</h3><p>Lunch Wednesday to Sunday, 12:00 to 15:00. Dinner Tuesday to Sunday, 17:30 to 22:00. Closed on Mondays.</p><h3>Where we are</h3><p>14 Alder Lane, Old Harbour. This is an invented address.</p><h3>Getting here</h3><p>The harbour tram stops two minutes away. Bicycle stands are outside the door.</p><h3>Access</h3><p>The dining room and the garden room are step-free. The loft is upstairs and has no lift.</p>"
+  },
+  "about": {
+   "headline": "About us",
+   "body": "<p>Sumi means charcoal. We opened with eleven tables and one grill, and the grill is still the centre of the room.</p><p>The kitchen buys from two farms and one fishing boat, and writes the card each week from what arrives. The cooking is Japanese in its method and local in its produce.</p><figure><img src=\"{{media:room.png}}\" alt=\"An abstract pattern standing in for the dining room\"></figure>"
+  },
+  "faq": {
+   "headline": "Frequently asked questions",
+   "body": "<h3>Can I book for a large group?</h3><p>Online booking takes up to eight guests. For more, use the private dining form.</p><h3>Do you take walk-ins?</h3><p>Yes, a share of the seats is kept for them every evening.</p><h3>Can I bring a child?</h3><p>Children are welcome. We have two high chairs.</p><h3>Do you cook for vegans and people who avoid gluten?</h3><p>Most of the card is vegetarian, vegan or gluten free, and each dish says so. The menu page has a filter.</p>"
+  },
+  "allergens": {
+   "headline": "Allergens",
+   "body": "<p>Every dish on the menu lists the allergens in it. The key below explains each one. Please tell us about an allergy when you book and again at the table.</p>"
+  },
+  "policies": {
+   "headline": "Policies",
+   "body": "<p>You can change or cancel a booking until 24 hours before the table. Parties of six or more pay a deposit of 10 euro per guest, which comes off the bill. Experiences are paid in advance and refunded if you cancel in time.</p>"
+  },
+  "careers": {
+   "headline": "Careers",
+   "body": "<p>We hire cooks, floor staff and a dishwasher a few times a year. Send a short note about yourself to jobs@sumitable.example.</p>"
+  },
+  "contact": {
+   "headline": "Contact",
+   "body": "<p>Sumi Table, 14 Alder Lane, Old Harbour.</p><p>Phone +49 30 5550 0142. Email hello@sumitable.example.</p><p>These details are invented for the demo.</p>"
+  },
+  "privacy": {
+   "headline": "Privacy",
+   "body": "<p>This is a public demo. Anything you type is visible to other visitors and is deleted at the next hourly reset. Do not enter personal data.</p>"
+  }
+ },
+ "areas": [
+  {
+   "name": "Dining room",
+   "code": "dining",
+   "online": true
+  },
+  {
+   "name": "Counter",
+   "code": "counter",
+   "online": true
+  },
+  {
+   "name": "Terrace",
+   "code": "terrace",
+   "online": true
+  },
+  {
+   "name": "Garden room",
+   "code": "garden-room",
+   "online": false
+  },
+  {
+   "name": "The loft",
+   "code": "loft",
+   "online": false
+  }
+ ],
+ "tables": [
+  [
+   "Dining room",
+   "D1",
+   2,
+   2
+  ],
+  [
+   "Dining room",
+   "D2",
+   2,
+   2
+  ],
+  [
+   "Dining room",
+   "D3",
+   2,
+   4
+  ],
+  [
+   "Dining room",
+   "D4",
+   2,
+   4
+  ],
+  [
+   "Dining room",
+   "D5",
+   4,
+   6
+  ],
+  [
+   "Dining room",
+   "D6",
+   4,
+   6
+  ],
+  [
+   "Dining room",
+   "D7",
+   6,
+   8
+  ],
+  [
+   "Counter",
+   "C1",
+   1,
+   2
+  ],
+  [
+   "Counter",
+   "C2",
+   1,
+   2
+  ],
+  [
+   "Counter",
+   "C3",
+   1,
+   2
+  ],
+  [
+   "Counter",
+   "C4",
+   1,
+   2
+  ],
+  [
+   "Terrace",
+   "T1",
+   2,
+   4
+  ],
+  [
+   "Terrace",
+   "T2",
+   2,
+   4
+  ],
+  [
+   "Terrace",
+   "T3",
+   2,
+   4
+  ]
+ ],
+ "services": [
+  {
+   "name": "Lunch",
+   "weekdays": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "first_seating": "12:00",
+   "last_seating": "13:45",
+   "turn_1_2": 60,
+   "turn_3_4": 75,
+   "turn_5_6": 90,
+   "turn_7_plus": 105,
+   "pacing_covers": 12,
+   "mode": "tables",
+   "walkin_pct": 20,
+   "confirm_text": ""
+  },
+  {
+   "name": "Dinner",
+   "weekdays": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "first_seating": "17:30",
+   "last_seating": "21:00",
+   "turn_1_2": 90,
+   "turn_3_4": 105,
+   "turn_5_6": 120,
+   "turn_7_plus": 135,
+   "pacing_covers": 14,
+   "mode": "tables",
+   "walkin_pct": 15,
+   "confirm_text": "I have told the restaurant about any allergy in my party."
+  }
+ ],
+ "experience_rows": [
+  {
+   "code": "omakase",
+   "name": "Omakase evening",
+   "service": "Dinner",
+   "area": "Counter",
+   "weekdays": [
+    4,
+    5,
+    6
+   ],
+   "times": [
+    "18:00",
+    "20:30"
+   ],
+   "online": true
+  },
+  {
+   "code": "counter",
+   "name": "Chef's counter",
+   "service": "Dinner",
+   "area": "Counter",
+   "weekdays": [
+    2,
+    3
+   ],
+   "times": [
+    "18:30"
+   ],
+   "online": true
+  }
+ ],
+ "rules": [
+  {
+   "name": "Large parties",
+   "priority": 1,
+   "party_min": 6,
+   "party_max": null,
+   "service": null,
+   "weekdays": [],
+   "kind": "deposit",
+   "per_guest_cents": 1000,
+   "online": true
+  }
+ ],
+ "bookings": [
+  {
+   "day": 1,
+   "service": "Dinner",
+   "time": "18:00",
+   "party": 2,
+   "name": "Aiko Tanaka",
+   "email": "aiko@example.invalid",
+   "occasion": "anniversary",
+   "notes": "One guest avoids shellfish."
+  },
+  {
+   "day": 1,
+   "service": "Dinner",
+   "time": "19:30",
+   "party": 4,
+   "name": "Marcus Webb",
+   "email": "marcus@example.invalid",
+   "occasion": "",
+   "notes": ""
+  },
+  {
+   "day": 1,
+   "service": "Dinner",
+   "time": "20:00",
+   "party": 2,
+   "name": "Priya Nair",
+   "phone": "+49 30 5550 0171",
+   "occasion": "birthday",
+   "notes": "",
+   "staff": "Window table if free."
+  },
+  {
+   "day": 2,
+   "service": "Dinner",
+   "time": "18:30",
+   "party": 3,
+   "name": "Elena Rossi",
+   "email": "elena@example.invalid",
+   "occasion": "",
+   "notes": "Vegan."
+  },
+  {
+   "day": 2,
+   "service": "Dinner",
+   "time": "20:30",
+   "party": 6,
+   "name": "Tom Brandt",
+   "email": "tom@example.invalid",
+   "occasion": "business",
+   "notes": ""
+  },
+  {
+   "day": 3,
+   "service": "Lunch",
+   "time": "12:30",
+   "party": 2,
+   "name": "Yuki Mori",
+   "email": "yuki@example.invalid",
+   "occasion": "",
+   "notes": ""
+  }
+ ],
+ "closure": {
+  "days_ahead": 30,
+  "reason": "Staff day"
+ },
+ "giftcard": {
+  "amount": "60.00",
+  "recipient_name": "Sam Carter",
+  "message": "Happy birthday. Dinner on us.",
+  "reason": "Demo card"
+ }
+}
