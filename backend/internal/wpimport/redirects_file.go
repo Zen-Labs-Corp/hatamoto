@@ -77,6 +77,12 @@ type RedirectsFile struct {
 	OverLimit int
 }
 
+// isFalse is true for a JSON false (or "0" / "false"); absent is not false.
+func isFalse(v any) bool {
+	b, ok := boolOf(v)
+	return ok && !b
+}
+
 // ParseRedirectsFile parses a Redirection, Rank Math or Yoast Premium export
 // (JSON or CSV). Data
 // only, never executed. Rules the importer cannot represent become Skipped
@@ -263,7 +269,7 @@ func redirectsFromJSON(data []byte) ([]rawRedirect, string, error) {
 	for _, g := range groups {
 		m, _ := g.(map[string]any)
 		id, ok := intOf(m["id"])
-		if ok && strings.EqualFold(strOf(m["status"]), "disabled") {
+		if ok && (strings.EqualFold(strOf(m["status"]), "disabled") || isFalse(m["enabled"])) {
 			disabledGroups[id] = true
 		}
 	}
@@ -272,7 +278,7 @@ func redirectsFromJSON(data []byte) ([]rawRedirect, string, error) {
 		m, _ := item.(map[string]any)
 		raw := rawRedirect{
 			source:     strings.TrimSpace(strOf(m["url"])),
-			enabled:    !strings.EqualFold(strOf(m["status"]), "disabled"),
+			enabled:    !strings.EqualFold(strOf(m["status"]), "disabled") && !isFalse(m["enabled"]),
 			actionType: strings.ToLower(strOf(m["action_type"])),
 			matchType:  strings.ToLower(strOf(m["match_type"])),
 		}

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a Redirection rule that is switched off stays off
+
+- **What.** Redirection 5.x marks a switched-off rule or group with `"enabled": false` in its JSON export; the importer only read the older `"status": "disabled"`, so such a rule came back as a live redirect after the move. Both forms are read now.
+- **Compatibility.** Exports that use `status` read as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress scan says why it cannot read a site
 
 - **What.** Two scan failures now explain themselves, in the import wizard and in `hatamoto import wordpress`. A wrong or refused application password used to fail later with a raw WordPress error from the pages listing (`HTTP 400 rest_invalid_param ... Status is forbidden`); the scan now asks WordPress who the password belongs to first (`/wp/v2/users/me`) and, on a 401 or 403, says that WordPress did not accept the username and application password, what to check, and that a site without HTTPS, a security plugin or a host can switch application passwords off. A site on a private or reserved address used to fail with "is the URL right and the REST API enabled?"; the error now says the import does not read from such addresses and names `--allow-private-hosts` for a copy on the owner's own network.
