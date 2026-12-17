@@ -189,7 +189,13 @@ func prepareValueFor(n *schemaNode, v any, depth int, path string, canvas bool, 
 		}
 		switch n.Kind {
 		case "richtext":
-			return expandShortcodes(entity.SanitizeRichText(t), page)
+			out := expandShortcodes(entity.SanitizeRichText(t), page)
+			// On the canvas its text is typed in place like an html body, when the stored markup is what renders (no
+			// shortcode, nothing the sanitiser drops): the text node ordinals are then those of the stored string.
+			if canvas && string(out) == t {
+				return template.HTML(StampEditableText(t, path)) // #nosec G203 -- t equals its sanitised render
+			}
+			return out
 		case "html":
 			s := entity.SanitizeHTMLSectionBody(t)
 			if canvas {

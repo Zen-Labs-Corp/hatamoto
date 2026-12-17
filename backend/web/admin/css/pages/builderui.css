@@ -28,6 +28,9 @@
 @media (min-width: 960px) {
   .hm-bs__split { background: transparent; border-inline: 0; box-shadow: inset 1px 0 0 var(--border); }
   .hm-bs__split--insp { box-shadow: inset -1px 0 0 var(--border); }
+  /* The grip says the pane can be dragged wider or narrower; it turns accent on hover, while dragging and with keyboard focus. */
+  .hm-bs__split::before { content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--space-1); block-size: var(--space-8); transform: translate(-50%, -50%); border-radius: var(--radius-full); background: var(--border-control); pointer-events: none; }
+  .hm-bs__split:hover::before, .hm-bs__split.is-dragging::before, .hm-bs__split:focus-visible::before { block-size: var(--space-12); background: var(--color-accent); }
 }
 @media (prefers-reduced-motion: reduce) { .hm-bs__rtab { transition: none; } }
 

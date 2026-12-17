@@ -589,7 +589,7 @@ export function createContent(ctx) {
         const wait = h("p", { class: "hm-muted", role: "status", text: "Loading the section form…" });
         holder.append(wait);
         let real = null;
-        setFields({ destroy: () => real?.destroy() });
+        setFields({ destroy: () => real?.destroy(), sync: (next, prev) => !!real?.sync?.(next.p?.content, prev.p?.content) });
         import("@hm/builder/fields")
           .then(({ mountFields }) => {
             if (mine !== gen() || !holder.isConnected) return;
@@ -604,7 +604,7 @@ export function createContent(ctx) {
               onReady: (form) => {
                 const take = ctx.takeFieldFocus?.(id); // always consumed, even for a stale mount
                 const at = document.activeElement;
-                const free = !at || at === document.body || at.tagName === "IFRAME" || !!at.closest?.("[data-hm-bs-tree], [data-hm-bs-palette]"); // not typing in a dialog, popover or field elsewhere
+                const free = !at || at === document.body || !!at.closest?.("[data-hm-bs-tree], [data-hm-bs-palette]"); // not typing in a dialog, popover or field elsewhere, nor on the canvas (the frame has the focus: its text is being typed in)
                 if (take && mine === gen() && free) form.querySelector('[contenteditable="true"], input:not([readonly]):not([type="hidden"]), select, textarea')?.focus();
               },
               onContent: (content) => {

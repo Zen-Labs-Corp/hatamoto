@@ -12,6 +12,14 @@ export const plainLabel = (s) => s.replace(/\s*\([a-z]+\)$/i, "");
 
 let uid = 0;
 
+/** Whether next differs from prev only in its content (a theme section's field typed on the canvas): the section form can show that in place. */
+export function sameButContent(next, prev) {
+  if (!next || !prev || next.id !== prev.id || next.t !== "component" || prev.t !== "component" || next.s !== prev.s || next.b !== prev.b || next.c !== prev.c) return false;
+  const { content: _a, ...a } = next.p ?? {};
+  const { content: _b, ...b } = prev.p ?? {};
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 /**
  * mountInspector(root, api) -> {draw, show, refresh, focus, prefetch, attach}
  * api: {getDoc, getSelected, getField() -> {componentId, key} | null (the selected content field: the panel then edits that one field), kinds, sections, urls, csrf, device, styleTable, commit(ops, opts) -> bool, copyStyle(), pasteStyle(), design: {tokens, presets, canCreate}, reload(), reuse (boot.reuse), select(id), announce(msg), user (the boot user id: scopes remembered panel state)}
@@ -258,7 +266,7 @@ export function mountInspector(root, api) {
       if (busy) return;
       const n = api.getSelected() && find(api.getDoc(), api.getSelected());
       if (n === drawnNode) return;
-      if (rich.some((c) => c.sync?.(n, drawnNode))) drawnNode = n; // typed on the canvas: no redraw
+      if (rich.some((c) => c.sync?.(n, drawnNode)) || (sameButContent(n, drawnNode) && fields?.sync?.(n, drawnNode))) drawnNode = n; // typed on the canvas: no redraw
       else draw();
     },
     /** Moves focus into the visible panel (first control), or the first chapter header. */

@@ -11,6 +11,8 @@ import { applyOp, find, hasParentHover, locate, siblings, v1Shaped } from "@hm/b
 
 const TEXT_KINDS = new Set(["heading", "text", "button"]);
 const INLINE_KEYS = new Set(["text", "html"]); // the canvas edits html on heading/text only (store.canEditText)
+// an inline edit already in the frame's DOM: a text prop of a text kind, or a theme section's content typed into one of its fields
+const typedInFrame = (op, n) => op.op === "setProp" && ((INLINE_KEYS.has(op.key) && TEXT_KINDS.has(n?.t)) || (op.key === "content" && n?.t === "component"));
 
 // outer: the element that stands for the node in its parent (replace/remove/move);
 // inner: the element that carries its styles and children.
@@ -127,7 +129,7 @@ export function planCommit(before, after, ops, { inline = false, decls = () => [
     const oldH = op.op === "insert" ? null : loopAbove(cur, op.id);
     const newH = op.op === "insert" || op.op === "move" ? loopFor(next, op.parent ?? "") : op.op === "remove" ? null : oldH;
     // inline typing under a loop is already in item 1's DOM: the loop is re-rendered once when the edit ends
-    if (inline && op.op === "setProp" && INLINE_KEYS.has(op.key) && oldH && TEXT_KINDS.has(find(next, op.id).t)) {
+    if (inline && oldH && typedInFrame(op, find(next, op.id))) {
       // no message
     } else if (!covered && op.op !== "setStyle" && (oldH || newH)) {
       if (op.op === "move" && !oldH) push("now", toBridge.remove(outerRef(cur, op.id))); // leaves the plain tree first
@@ -145,7 +147,7 @@ export function planCommit(before, after, ops, { inline = false, decls = () => [
         case "setBind":
         case "setProp": {
           const n = find(next, op.id);
-          if (op.op === "setProp" && ((inline && INLINE_KEYS.has(op.key) && TEXT_KINDS.has(n.t)) || op.key === "navlabel")) break; // navlabel is never rendered
+          if ((inline && typedInFrame(op, n)) || (op.op === "setProp" && op.key === "navlabel")) break; // navlabel is never rendered
           push("fragment", toBridge.patch({ ...outerRef(next, op.id), html: "" }), want(op.id));
           break;
         }

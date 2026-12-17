@@ -15,6 +15,20 @@ export function prefetch() {
   import("@hm/content").catch(() => {});
 }
 
+/** [[path, value], ...] of the string leaves that differ between two content values, or null when anything else differs (a key added or removed, a non-string value). */
+export function textChanges(a, b, base = "", out = []) {
+  if (typeof a === "string" && typeof b === "string") {
+    if (a !== b) out.push([base, b]);
+    return out;
+  }
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return a === b ? out : null;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length || ka.some((k) => !Object.hasOwn(b, k))) return null;
+  for (const k of ka) if (!textChanges(a[k], b[k], base ? `${base}.${k}` : k, out)) return null;
+  return out;
+}
+
 const INVALID = ".hm-field--invalid, .hm-field__error, [aria-invalid=\"true\"]";
 
 /**
@@ -176,6 +190,25 @@ export function mountFields(host, { node, type, getContent, urls, csrf, onConten
   })();
 
   return {
+    /**
+     * The content changed outside the form (a field typed on the canvas): shows the new text in the form's own controls,
+     * so the next decode posts it, not the old value. False when the form cannot show it in place (still loading, an edit
+     * of its own pending, or a change other than plain text in a one-line or plain multi-line control): the caller redraws.
+     */
+    sync(content, prev) {
+      if (!readied || dirty || form.getAttribute("aria-busy")) return false;
+      const changed = textChanges(prev ?? {}, content ?? {});
+      if (!changed) return false;
+      const controls = [];
+      for (const [path, value] of changed) {
+        const el = Array.from(form.querySelectorAll("[name]")).find((x) => x.getAttribute("name") === `n.${node}.c.${path}`);
+        if (!el || !(el.tagName === "INPUT" || el.tagName === "TEXTAREA") || (el.type && !/^(text|search|url|email|tel|textarea)$/.test(el.type))) return false;
+        if (el.closest(".hm-field")?.querySelector('[contenteditable="true"]')) return false; // a rich editor shows this textarea: it reads it only when it mounts
+        controls.push([el, value]);
+      }
+      for (const [el, value] of controls) if (el !== document.activeElement) el.value = value;
+      return true;
+    },
     destroy() {
       const pending = dirty;
       gone = true;

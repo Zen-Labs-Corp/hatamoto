@@ -74,8 +74,14 @@ func TestCanvasStampsNestedPaths(t *testing.T) {
 	if second != `<p data-hm-text="items.2.b#0">two</p>` {
 		t.Errorf("second = %s", second)
 	}
-	if rich := string(items[0].(map[string]any)["r"].(template.HTML)); strings.Contains(rich, "data-hm-text") {
-		t.Errorf("richtext stamped: %s", rich)
+	// richtext is typed in place too when its stored markup is what renders
+	if rich := string(items[0].(map[string]any)["r"].(template.HTML)); rich != `<p data-hm-text="items.1.r#0">rich</p>` {
+		t.Errorf("richtext = %s", rich)
+	}
+	// markup the sanitiser changes keeps no stamps: the ordinals would not be those of the stored string
+	dirty := prepareSections(th, []Section{{Type: "rep", Content: map[string]any{"items": []any{map[string]any{"r": `<p onclick="x()">rich</p>`}}}}}, true)
+	if rich := string(dirty[0].Content["items"].([]any)[0].(map[string]any)["r"].(template.HTML)); strings.Contains(rich, "data-hm-text") {
+		t.Errorf("sanitised richtext stamped: %s", rich)
 	}
 	plain := prepareSections(th, []Section{{Type: "rep", Content: content}}, false)
 	if strings.Contains(string(plain[0].Content["items"].([]any)[0].(map[string]any)["b"].(template.HTML)), "data-hm-text") {

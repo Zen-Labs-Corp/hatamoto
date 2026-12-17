@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 // This file is the Go mirror of web/admin/js/canvas/protocol.js: a reference
@@ -474,7 +475,9 @@ func refValidOut(data any) bool {
 		return subject()
 	case "edit":
 		caret, has := m["caret"]
-		return subject() && (!has || caret == "start" || caret == "all")
+		text, hasText := m["text"]
+		ts, isStr := text.(string)
+		return subject() && (!has || caret == "start" || caret == "all" || caret == "end") && (!hasText || isStr && len([]rune(ts)) >= 1 && len(utf16.Encode([]rune(ts))) <= 16)
 	case "setVar":
 		d, ok := m["decls"].([]any)
 		if !subject() || !ok || len(d) > 50 {
