@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the home page has one address
+
+- **What.** The page served at `/` also answered at its own address (for example `/home`, or `/home-2` after a WordPress import), with 200 and a canonical pointing there, so search engines could find two copies of the home page. Its own address now answers with a 301 to `/`, as WordPress does for its front page (issue #812). Which page counts as the home page follows the sitemap's rule: the one chosen in **Settings > General > Homepage**, else the top-level page with the slug `home`, and on a multilingual site each other locale's `home`, which goes to that locale's home (`/fr/home` to `/fr/`).
+- **Compatibility.** A link to the home page's own address keeps working through the redirect. A changeset preview still shows the page at its own address. When the site settings cannot be read, nothing is redirected.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

@@ -214,7 +214,16 @@ func TestLocaleConvertFixtureHTTP_Integration(t *testing.T) {
 		id   string
 	}
 	before := map[string]answer{}
+	homePath := ""
 	for path, id := range urls {
+		if id == "p1" {
+			// The explicit homepage answers at "/"; its own path 301s there.
+			homePath = path
+			if rec := do(path); rec.Code != http.StatusMovedPermanently {
+				t.Fatalf("before: GET %s = %d, want 301 to / (it is the homepage)", path, rec.Code)
+			}
+			continue
+		}
 		code, got := served(path)
 		if code != http.StatusOK || got != id {
 			t.Fatalf("before: GET %s = %d serving %q, want 200 serving %q", path, code, got, id)
@@ -246,6 +255,10 @@ func TestLocaleConvertFixtureHTTP_Integration(t *testing.T) {
 	}
 	invalidate()
 	checkAll("after apply")
+	// The conversion cleared the homepage: the post is served at its own path again.
+	if code, got := served(homePath); code != http.StatusOK || got != "p1" {
+		t.Errorf("after apply: GET %s = %d serving %q, want 200 serving p1", homePath, code, got)
+	}
 
 	// ISC-B5: the hreflang set of a grouped page is its copies in settings order, then x-default.
 	var tags []string
@@ -337,6 +350,9 @@ func TestLocaleConvertFixtureHTTP_Integration(t *testing.T) {
 	}
 	invalidate()
 	checkAll("after revert")
+	if rec := do(homePath); rec.Code != http.StatusMovedPermanently {
+		t.Errorf("after revert: GET %s = %d, want 301 to / (the homepage is back)", homePath, rec.Code)
+	}
 	if got := recordSite(); got != recorded {
 		t.Errorf("site settings after revert = %s, want %s", got, recorded)
 	}
