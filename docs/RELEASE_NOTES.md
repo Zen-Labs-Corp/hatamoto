@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: form plugin settings and entries no longer become pages
+
+- **What.** Form plugins keep their forms, settings and entries as WordPress posts, and the import treated them as content. From an "All content" export the scan offered `nf_sub`, `frm_form_actions`, `frm_styles`, `mc4wp-form` and `metform-form` as content types, switched on, and the import published them: one empty published item per Ninja Forms entry, a page "Email Notification" holding Formidable's notification settings as text, Formidable's style settings, and the MC4WP and MetForm form definitions. Over the site's address an Everest Forms form became a page at `/everest-form/contact-form/` in its own content type and sitemap. These post types (Ninja Forms entries, Formidable actions and styles, Everest Forms, Forminator, MetForm forms and entries, MC4WP and Kadence Blocks forms) are now left out like the WPForms and Contact Form 7 ones, and the warnings say how many form entries in a file were left out.
+- **Compatibility.** Content types, pages and sitemap entries made from them by an earlier import stay until you delete them; a re-sync does not remove them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

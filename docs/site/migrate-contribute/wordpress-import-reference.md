@@ -94,7 +94,7 @@ The report ends with the expected fidelity: the share of items that import witho
 | Permalink structure such as `/%year%/%monthnum%/%postname%/` | The `post` schema's URL pattern. Structures with a post id, category or author cannot be patterns, so posts keep the schema pattern and every old URL gets a 301. A structure that ends in `/` also turns on the trailing slash setting on an empty site. |
 | Pages (nested) | `page` entities with parents, so `/services/seo/local` stays. |
 | Posts | `post` entities. Categories become hierarchical terms and tags become terms. |
-| Custom post types | A schema per type, created when missing, with its URL structure and archive. |
+| Custom post types | A schema per type, created when missing, with its URL structure and archive. The post types in which form plugins keep their forms, settings and entries (Contact Form 7, WPForms, Ninja Forms entries, Formidable, Everest Forms, Forminator, MetForm, MC4WP, Kadence Blocks) are not content and are left out. |
 | Authors | People (`person` entities), **not public** until the owner switches Public profile on. |
 | Media library | Media, downloaded through the internal-address guard and deduplicated by content hash. Every size variant maps to the original. |
 | Body | The `content` attribute, sanitised by the rich-text policy. |

@@ -89,7 +89,16 @@ func skipType(name string) bool {
 		"user_request", "elementor_library", "wpcf7_contact_form", "wpforms", "shop_order", "shop_coupon":
 		return true
 	}
-	return false
+	return formPluginType[name]
+}
+
+// formPluginType are the post types in which form plugins keep their forms,
+// settings and entries. They are no pages: imported as content they became
+// public pages of form settings ("Email Notification" with the notification's
+// JSON) or of people's entries, and the scan offered them as content types.
+var formPluginType = map[string]bool{
+	"everest_form": true, "forminator_forms": true, "metform-form": true, "metform-entry": true,
+	"mc4wp-form": true, "nf_sub": true, "frm_form_actions": true, "frm_styles": true, "kadence_form": true,
 }
 
 func skipTaxonomy(name string) bool {
