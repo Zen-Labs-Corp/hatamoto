@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import report says the organization name became the site name
+
+- **What.** When the SEO plugin holds an organization name ("Example Garden Care Pty Ltd"), the WordPress import makes it the site name, which page titles and the site graph use, in place of the WordPress title ("Example Garden Care"). The report's SEO settings card only showed "Organization name: Example Garden Care Pty Ltd", so the owner could not tell that every page title would now end with it. The row is now labelled "Site name (from the organization name, instead of the WordPress title "Example Garden Care"; page titles end with it, change it under Settings > General)", and on a site with content the **Would change** row is labelled "Site name (from the organization name)".
+- **Compatibility.** Report text only (wizard and `hatamoto import wordpress`); what is imported is unchanged. The row key stays `kg.name`.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

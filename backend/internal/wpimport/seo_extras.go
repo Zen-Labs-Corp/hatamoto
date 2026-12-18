@@ -161,12 +161,14 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 		}
 	}
 	if name != "" {
-		wouldRows("kg.name", "Organization name", cur.CompanyName, name)
+		// The organization name is the site name here: page titles end with
+		// it. The row says so, and names the WordPress title it replaces.
+		wouldRows("kg.name", "Site name (from the organization name)", cur.CompanyName, name)
 		// The settings phase already copied the WordPress title into the name:
 		// that is a placeholder the organization name may replace.
 		if !existing && (cur.CompanyName == "" || cur.CompanyName == strings.TrimSpace(r.dump.Site.Title)) && name != cur.CompanyName {
 			in.CompanyName = &name
-			rows = append(rows, SEORow{Key: "kg.name", Label: "Organization name", Value: name})
+			rows = append(rows, SEORow{Key: "kg.name", Label: siteNameLabel(cur.CompanyName), Value: name})
 		}
 	}
 	if logo != "" {
@@ -196,6 +198,16 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 		return
 	}
 	res.Applied = append(res.Applied, rows...)
+}
+
+// siteNameLabel labels the applied site name row: the organization name
+// replaces the site name page titles end with, so the owner is told which
+// WordPress title it replaced and where to change it back.
+func siteNameLabel(was string) string {
+	if was == "" {
+		return "Site name (from the organization name; change it under Settings > General)"
+	}
+	return "Site name (from the organization name, instead of the WordPress title \"" + was + "\"; page titles end with it, change it under Settings > General)"
 }
 
 func isWebURL(s string) bool {
