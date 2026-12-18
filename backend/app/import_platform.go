@@ -56,7 +56,7 @@ func parsePlatformFlags(source string, args []string) (*platformFlags, error) {
 		fs.BoolVar(&f.scanOnly, "scan-only", false, "print the scan report and import nothing")
 		fs.StringVar(&f.resume, "resume", "", "continue an earlier run (id); finished work is not repeated")
 		fs.StringVar(&f.auditURL, "audit-url", "", "check every old URL against this running Hatamoto site (301/200)")
-		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON")
+		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON on standard output; progress goes to standard error")
 		fs.BoolVar(&f.allowPrivate, "allow-private-hosts", false, "allow a feed or images on a private or loopback address")
 		fs.IntVar(&f.mediaConc, "media-concurrency", 4, "parallel image downloads")
 	})
@@ -104,7 +104,8 @@ func runImportPlatform(ctx context.Context, db *database.DB, cfg *config.Config,
 }
 
 func importPlatform(ctx context.Context, deps *wpimport.Deps, f *platformFlags, exp *platformimport.Export, out io.Writer) error {
-	say := func(phase, msg string) { fmt.Fprintf(out, "[%s] %s\n", phase, msg) }
+	progress := progressOut(out, f.asJSON)
+	say := func(phase, msg string) { fmt.Fprintf(progress, "[%s] %s\n", phase, msg) }
 	// One import at a time, shared with the admin wizard's jobs.
 	release, err := wpimport.AcquireImportLock(ctx, deps.DB.Direct())
 	if err != nil {
