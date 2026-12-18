@@ -92,6 +92,32 @@ func authorSegment(seg, author string) bool {
 	return seg == strings.Trim(cptSlugRe.ReplaceAllString(author, "-"), "-")
 }
 
+// homePathOf is the path of a site address without its trailing slash: "/wp"
+// for https://example.com/wp/, "" for the root.
+func homePathOf(siteURL string) string {
+	p := strings.TrimRight(pathOf(siteURL), "/")
+	if p == "" || !strings.HasPrefix(p, "/") {
+		return ""
+	}
+	return p
+}
+
+// underHome strips the site address path from a path or permalink structure:
+// "/wp/%postname%/" is "/%postname%/" for a WordPress that lives in /wp, and
+// "/wp" itself is "/". A path outside home is returned as it is.
+func underHome(p, home string) string {
+	if home == "" {
+		return p
+	}
+	if p == home || p == home+"/" {
+		return "/"
+	}
+	if rest, ok := strings.CutPrefix(p, home+"/"); ok {
+		return "/" + rest
+	}
+	return p
+}
+
 func splitPath(p string) []string {
 	var out []string
 	for _, s := range strings.Split(p, "/") {

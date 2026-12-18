@@ -92,6 +92,10 @@
 
 - **What.** On a WordPress site with the permalink structure `/%category%/%postname%/`, the import read the commonest first segment of the post addresses as a fixed prefix. The scan showed "WordPress permalinks `/general/%postname%/`, as a URL pattern `/general/{slug}`", and every post moved under it: a News post at `/news/we-moved/` became `/general/we-moved/`, with a redirect, and later posts were filed there too. The import now reads a segment run that is one of the post's categories as `%category%`, and one that is its author as `%author%`, when the posts do not share one prefix. Those structures cannot be URL patterns, so, as the reference already said, posts keep this site's pattern and every old address gets a 301, and the scan says so. A site that files every post under one category keeps that prefix, as before, so its addresses stay the same.
 - **Compatibility.** Empty-site imports of sites with category or author permalinks get this site's post pattern (`/blog/{slug}` on a new install) instead of a category's name as the prefix. A re-sync of an earlier import keeps the pattern that import set.
+## Next release: a WordPress that lived in a directory moves to the root as a whole
+
+- **What.** For a WordPress site at an address with a directory, such as `https://example.com/wp/`, the import read `wp` as a fixed part of the permalink structure. Posts kept the pattern `/wp/{slug}` and the posts page `/wp/journal`, while pages, categories and tags moved to the root with a redirect, and the old home page `/wp/` answered 404. The structure, the posts page and custom type addresses are now read relative to the site address, so posts follow the pages to the root (`/wp/hello/` forwards to `/hello/`), and the old home page forwards to `/`.
+- **Compatibility.** Only sites whose WordPress address has a path change. A re-sync of an earlier import keeps the post pattern that import set, and now adds the redirect for the old home page.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

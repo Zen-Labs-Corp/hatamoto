@@ -285,6 +285,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	}
 	home := strings.TrimRight(firstNonEmpty(idx.Home, idx.URL, s.c.Base.String()), "/")
 	d.Site = Site{URL: home, Title: html.UnescapeString(idx.Name), Tagline: html.UnescapeString(idx.Desc), Timezone: idx.Timezone}
+	d.Site.HomePath = homePathOf(home)
 	if off := float64(idx.GMTOffset); d.Site.Timezone == "" && off == float64(int(off)) && off != 0 {
 		// A fixed offset: Etc/GMT zones count the other way round (UTC+2 is Etc/GMT-2).
 		d.Site.Timezone = fmt.Sprintf("Etc/GMT%+d", -int(off))
@@ -600,6 +601,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
+	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	return d, nil
 }
 
