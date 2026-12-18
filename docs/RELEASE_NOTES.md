@@ -4,6 +4,7 @@
 
 - **What.** A WordPress import into an empty site no longer leaves the first-boot home page behind. Before, the WordPress front page was imported beside it: as `/home-2/` when its slug was `home` (the usual case), while "This site is up and running" stayed published at `/home/`. Now the front page takes over that page in place, when nobody has edited it (the same word-for-word check a kit uses, moved to `firstboot.IsUntouchedHome`) and it is still the page served at `/`. The report counts it as a new item.
 - **Compatibility.** Only empty-site imports with a static front page change. An edited first-boot page, a site with its own content, or WordPress showing its latest posts on the front behave as before. The starter page's layout is removed in the takeover, so it is not kept in the page history; it is the stock page every install starts with.
+- **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
 
