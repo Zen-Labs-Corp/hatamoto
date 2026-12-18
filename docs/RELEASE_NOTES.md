@@ -168,6 +168,10 @@
 
 - **What.** On the WordPress import's **Pick your look** step the main button read "Use Ikigai" (the theme that matches the old site), whichever card was selected. An owner who picked another look was told Ikigai would be installed, and then got the theme they had picked. The button now reads **Use selected theme**, as the import guide already says.
 - **Compatibility.** Wording only. What the step installs is unchanged.
+## Next release: a re-sync leaves pages you changed in the builder alone, and says so
+
+- **What.** A WordPress re-sync with **Keep my edits on re-import** off (the default) reported every page edited in Hatamoto as "overwritten with the WordPress version". For a page changed in the page builder that was not true: the page shows its builder layout in place of its body, so the run wrote the WordPress text under the layout and nothing visible changed. An imported Elementor page kept its edited layout the same way. The owner was told the WordPress changes were in, and they were not. Such a page is now left alone, as an edited Divi page already was, and the report's **Edits made here** card lists it under "left alone, so the changes made to them in WordPress are not here". That card now shows both lists when a run overwrote some pages and left others alone; before, it showed only the overwritten ones. The option's help text and the import guides say that a page changed in the builder is left alone either way.
+- **Compatibility.** Re-syncs only. A page edited in Hatamoto that has a builder layout is no longer written at all on a re-sync (title, SEO fields and body included); pages edited without the builder are overwritten as before. With **Keep my edits on re-import** on, nothing changes.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

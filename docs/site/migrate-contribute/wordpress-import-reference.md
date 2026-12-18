@@ -194,7 +194,7 @@ Running the import again changes nothing that is already up to date. Each run is
 
 Forms and ACF fields are kept in the same map, by kind `form` (keyed by the WordPress post id) and `acf_field` (keyed by the ACF field key). A re-run creates no form and adds no field, and reports 0 changed. A form you deleted in Hatamoto is created again. A form you edited is never overwritten. A field you deleted is not added back.
 
-Content edited in Hatamoto after the import is overwritten by the next sync, so re-sync only before cutover. The report lists every overwritten item. With `--keep-edited` (in the wizard: **On a re-import, leave pages alone that I edited here since the last import**) those items are left alone and listed as kept.
+Content edited in Hatamoto after the import is overwritten by the next sync, so re-sync only before cutover. The report lists every overwritten item. With `--keep-edited` (in the wizard: **Keep my edits on re-import**) those items are left alone and listed as kept. An edited item whose page has a builder layout (a page changed in the page builder, or an Elementor or Divi layout edited here) is left alone and listed as kept either way: the page shows that layout in place of its body, so a new body under it would change nothing visible.
 
 ## The URL audit
 

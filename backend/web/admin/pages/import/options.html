@@ -45,7 +45,7 @@
 {{template "hm/field" dict "ID" "probe_redirects" "Name" "probe_redirects" "Label" "Check broken internal links on the old site" "Control" "switch" "Value" "1" "Checked" .Probe "Help" (cond (ne .ProbeHost "") (printf "Asks %s (the scanned site) and adds a redirect when it answers 301 or 308." .ProbeHost) "The scanned site has no http(s) address, so this check is off and will be skipped.")}}
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Re-import" "ID" "opt-reimport" "Heading" "h2"}}
-{{template "hm/field" dict "ID" "keep_edited" "Name" "keep_edited" "Label" "Keep my edits on re-import" "Control" "switch" "Value" "1" "Checked" .Edited "Help" "Pages you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them."}}
+{{template "hm/field" dict "ID" "keep_edited" "Name" "keep_edited" "Label" "Keep my edits on re-import" "Control" "switch" "Value" "1" "Checked" .Edited "Help" "Pages you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them; a page you changed in the page builder is left alone either way."}}
 {{template "hm/card-end"}}
 {{template "hm/foot"}}{{template "hm/button" dict "Label" "Back to the scan report" "Variant" "ghost" "Href" .Back}}{{template "hm/button" dict "Label" "Start the import" "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>
