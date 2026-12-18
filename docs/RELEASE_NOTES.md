@@ -164,6 +164,10 @@
 
 - **What.** Restoring a page's version from before it was first saved in the builder, such as the version the WordPress import created, kept the page's current builder layout. The confirmation said "The content becomes version 1 again", a new "Restored from version 1" version was added, and the public page did not change: it shows the builder layout in place of the body, so an owner whose imported text had disappeared after a builder save could not get it back from **Versions**. Such a version is now restored without the current layout, so its text shows again. A version that has a layout, or the older list of sections, restores as before.
 - **Compatibility.** Restores of versions that have neither a builder layout nor sections, on content types that take a builder layout. The layout that was current stays in the version history and can be restored in turn.
+## Next release: the Pick your look button no longer names a theme you did not pick
+
+- **What.** On the WordPress import's **Pick your look** step the main button read "Use Ikigai" (the theme that matches the old site), whichever card was selected. An owner who picked another look was told Ikigai would be installed, and then got the theme they had picked. The button now reads **Use selected theme**, as the import guide already says.
+- **Compatibility.** Wording only. What the step installs is unchanged.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
