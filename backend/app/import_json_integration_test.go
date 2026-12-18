@@ -4,9 +4,10 @@ package app
 
 import (
 	"bytes"
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // With --json, standard output is the JSON report and nothing else: the
@@ -25,7 +26,7 @@ func TestWordPressCLIJSONIsOnlyJSON_Integration(t *testing.T) {
 		t.Logf("import: %v", err) // a reported problem still prints the report
 	}
 	var report map[string]any
-	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+	if err := jsonx.Unmarshal(out.Bytes(), &report); err != nil {
 		t.Fatalf("stdout is not one JSON document (%v):\n%s", err, out.String())
 	}
 	if _, ok := report["run_id"]; !ok {
@@ -50,7 +51,7 @@ func TestPlatformCLIJSONIsOnlyJSON_Integration(t *testing.T) {
 		t.Logf("import: %v", err)
 	}
 	var report map[string]any
-	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+	if err := jsonx.Unmarshal(out.Bytes(), &report); err != nil {
 		t.Fatalf("stdout is not one JSON document (%v):\n%s", err, out.String())
 	}
 	if !strings.Contains(progress.String(), "[") {
