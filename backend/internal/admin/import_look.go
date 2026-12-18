@@ -297,8 +297,9 @@ func (a *Admin) renderImportLook(w http.ResponseWriter, r *http.Request, status 
 			it.Tag = &ui.Badge{Label: "Active", Kind: "success"}
 		}
 		if i == 0 && offer.Starter != nil {
+			// The button keeps "Use selected theme": the owner may pick another card, and a
+			// button naming the starter would then install a theme it does not name.
 			it.Description = strings.TrimSpace("Matches your old site. " + c.Description)
-			d.Submit = "Use " + offer.StarterTitle
 		}
 		d.Items = append(d.Items, it)
 		switch {
