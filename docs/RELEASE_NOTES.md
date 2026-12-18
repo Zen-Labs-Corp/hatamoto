@@ -104,6 +104,10 @@
 
 - **What.** A WordPress export lists every term of the site, including the `wp_theme` term WordPress keeps for a block theme and the `language`, `term_language`, `post_translations` and `term_translations` terms of Polylang. An import from the file brought them across as term kinds of their own, with public archive pages such as `/wp_theme/twentytwentyone/` and `/language/de/`, and each Polylang translation group added the warning "taxonomy "term_translations" cannot be a Hatamoto term kind: its terms are not imported" to the report (14 lines for a site with five translations). They are now skipped, as an import from the site's address and the items of the file already skipped them.
 - **Compatibility.** Imports from a file only. Terms of these kinds that an earlier import created stay until you delete them.
+## Next release: the WordPress scan says when comments and custom fields stay behind
+
+- **What.** An import from a WordPress site's address brings no comments and no Advanced Custom Fields values; an export file brings both. Neither the scan nor the report said so: a test site with 8 comments and ACF values on its custom type scanned as "100% import without changes", and both were missing after the move. The scan of a site's address now warns "8 published comments are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)", and the same for ACF, counting the items whose REST answer carries field values, or naming the plugin when it is active and the field groups are not shown in the REST API.
+- **Compatibility.** Scan and report warnings only. The scan makes two more requests to the old site: one for the comment count, and, with an application password and no ACF values seen, one for the plugin list.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
