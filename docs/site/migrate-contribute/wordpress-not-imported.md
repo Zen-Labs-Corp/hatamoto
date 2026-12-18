@@ -26,7 +26,7 @@ This page lists what the WordPress importer does not bring over, so you can plan
 | Synced patterns (reusable blocks) | Copied into each page and post that uses them. The copies are not linked, so a change to one does not reach the others. The report lists each pattern. | Edit each copy, or rebuild the pattern once as a block in the page editor and place it where it was. |
 | Public pages in other languages of a multilingual site (WPML, Polylang) | Every language is imported and tagged with its locale. An item is public only if its locale is one of the site's public locales (Settings > Locales); otherwise it is stored but not public. Items in other languages get no redirects, and links to them are not rewritten. | Add the languages you want public in Settings > Locales before or after the import. |
 | Private and password-protected content | Imported as drafts, never published. | Review each draft and decide. |
-| SEO plugin data beyond title, description, canonical, noindex and social image | Not imported. | Check the pages that matter in the SEO panel. |
+| SEO plugin data beyond title, description, canonical, noindex, nofollow and social image | Not imported. The separate X (Twitter) title, description and image of a page are among them: the page shares its social title, description and image on X too. | Check the pages that matter in the SEO panel. |
 | Plain-permalink URLs (`?p=12`) | The content imports, but old URLs are audited from the sitemap only. | Check the URL audit report and add redirects for any that are missing. |
 
 ## Before you cut over

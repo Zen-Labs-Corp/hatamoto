@@ -220,13 +220,17 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 			attrs["featured_image"] = *m.PublicURL
 		}
 	}
-	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.OGImage != "" || s.Canonical != "" {
+	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.NoFollow || s.OGImage != "" || s.Canonical != "" {
 		putSEOTitle(attrs, s)
 		if s.Description != "" {
 			attrs["meta_description"] = s.Description
 		}
 		if s.NoIndex {
 			attrs["no_index"] = true
+		}
+		if s.NoFollow {
+			// The SEO panel's "Do not follow links" switch.
+			attrs["seo"] = map[string]any{"robots": "nofollow"}
 		}
 		if c := canonicalAttr(s.Canonical, it.Link, func(h string) bool { return r.hosts[h] }); c != "" {
 			attrs["canonical_url"] = c

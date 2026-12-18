@@ -23,9 +23,11 @@ type seoLive struct {
 	HomeTitle, PostTitle  string
 	SiteTitle             string
 	RobotsExtra           []string
-	Noindex               map[string]bool
-	Discouraged           bool // the source asks search engines to stay away (staging or "discourage" setting)
-	Warnings              []string
+	// HomeRobots is the home page's robots meta ("index, follow, max-image-preview:large").
+	HomeRobots  string
+	Noindex     map[string]bool
+	Discouraged bool // the source asks search engines to stay away (staging or "discourage" setting)
+	Warnings    []string
 }
 
 // headSettings is the SEO-relevant content of one page's <head>.
@@ -35,6 +37,7 @@ type headSettings struct {
 	OrgName, OrgLogo                     string
 	SameAs                               []string
 	Noindex                              bool
+	Robots                               string // the robots meta content
 }
 
 var (
@@ -77,7 +80,11 @@ func parseHeadSettings(page []byte) headSettings {
 		case name == "twitter:site":
 			out.TwitterSite = content
 		case name == "robots":
-			out.Noindex = strings.Contains(strings.ToLower(content), "noindex")
+			out.Noindex = out.Noindex || strings.Contains(strings.ToLower(content), "noindex")
+			if out.Robots != "" {
+				content = out.Robots + ", " + content
+			}
+			out.Robots = content
 		case verifyMetas[name] != "" && content != "":
 			out.Verification[verifyMetas[name]] = content
 		case a["property"] != "" && verifyMetas[strings.ToLower(a["property"])] != "" && content != "":
@@ -165,6 +172,7 @@ func readSEOLive(ctx context.Context, c *Client, home string, postURL, archiveUR
 		live.Plugin, live.SiteName, live.TwitterSite, live.HomeTitle = h.Plugin, h.SiteName, h.TwitterSite, h.Title
 		live.OrgName, live.OrgLogo, live.SameAs = h.OrgName, h.OrgLogo, h.SameAs
 		live.Discouraged = h.Noindex
+		live.HomeRobots = h.Robots
 		for k, v := range h.Verification {
 			live.Verification[k] = v
 		}
