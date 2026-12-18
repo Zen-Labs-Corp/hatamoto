@@ -2,9 +2,11 @@ package wpimport
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -359,7 +361,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 	for _, it := range items {
 		if edited[it.ID] {
 			label := fmt.Sprintf("%s %q (%s)", it.Type, it.Title, it.ID)
-			if r.opts.KeepEdited || r.diviKeep(ctx, it) {
+			if r.opts.KeepEdited || r.diviKeep(ctx, it) || r.layoutKeep(ctx, it) {
 				if err := r.keepEdited(ctx, it); err != nil {
 					r.fail(it, err)
 				} else {
@@ -395,6 +397,33 @@ func (r *Runner) importContent(ctx context.Context) error {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were left as they are (see kept_edits)", n))
 	}
 	return nil
+}
+
+// layoutKeep reports whether an item edited in Hatamoto is left alone because
+// its page has a builder layout: the page shows that layout in place of its
+// body, so writing the WordPress body under it changes nothing anyone sees,
+// and replacing the layout would throw away the owner's builder work. Like a
+// Divi page, it is kept whole and listed as kept, never as overwritten.
+func (r *Runner) layoutKeep(ctx context.Context, it *Item) bool {
+	id, ok, err := r.st.Lookup(ctx, KindEntity, it.ID)
+	if err != nil || !ok {
+		return false
+	}
+	ent, err := r.d.Entities.GetEntity(ctx, id)
+	if err != nil {
+		return false
+	}
+	var attrs map[string]jsontext.Value
+	if jsonx.Unmarshal(ent.Attributes, &attrs, jsonx.StoredLoose) != nil {
+		return false
+	}
+	if doc := attrs["page_doc"]; len(doc) == 0 || string(doc) == "null" {
+		return false
+	}
+	if _, hasData := it.Meta[elementorDataKey]; hasData && builtWithElementor(it.Meta) || slices.Contains(DetectBuilders(it.Content), "Elementor") {
+		r.recordBuilderPage(it, layoutResult{Builder: "Elementor", Route: RouteJSON, Note: "edited in Hatamoto since the import: layout left alone"})
+	}
+	return true
 }
 
 // keepEdited adopts the entity an earlier run created for it, untouched.

@@ -274,4 +274,45 @@ func TestImportElementorReimport_Integration(t *testing.T) {
 	if !strings.Contains(reportText(res), "left alone") {
 		t.Errorf("report has no left-alone note:\n%s", reportText(res))
 	}
+	// The page shows its builder layout as edited, so it is reported as kept, not as overwritten.
+	if !strings.Contains(strings.Join(res.KeptEdits, "|"), "(101)") || strings.Contains(strings.Join(res.OverwrittenEdits, "|"), "(101)") {
+		t.Errorf("edited page 101: kept %v, overwritten %v", res.KeptEdits, res.OverwrittenEdits)
+	}
+}
+
+// A page imported as a body, then saved in the builder, shows its builder
+// layout in place of the body. A re-sync wrote the WordPress body under that
+// layout: nothing visible changed, yet the page was reported as overwritten
+// with the WordPress version. It is now kept whole and listed as kept.
+func TestImportReimportKeepsBuilderEditedPage_Integration(t *testing.T) {
+	e := newACFEnv(t, plainBlogWXR)
+	e.run()
+	id := e.entityID("3")
+	const rebuilt = `{"v":2,"nodes":[{"id":"t","t":"text","p":{"text":"Rebuilt in the builder"}}]}`
+	if _, err := e.db.Pool().Exec(e.ctx, `UPDATE hatamoto_entities SET attributes = jsonb_set(attributes, '{page_doc}', $2::jsonb), updated_at = now() + interval '1 minute' WHERE id = $1`, id, rebuilt); err != nil {
+		t.Fatal(err)
+	}
+	before := e.attrs("3")
+	for i := range e.dump.Items {
+		if e.dump.Items[i].ID == "3" {
+			e.dump.Items[i].Content, e.dump.Items[i].Raw = "<p>Changed in WordPress</p>", "<p>Changed in WordPress</p>"
+		}
+	}
+	res := e.run().res
+	if !strings.Contains(strings.Join(res.KeptEdits, "|"), "(3)") || strings.Contains(strings.Join(res.OverwrittenEdits, "|"), "(3)") {
+		t.Errorf("builder-edited page 3: kept %v, overwritten %v", res.KeptEdits, res.OverwrittenEdits)
+	}
+	if after := e.attrs("3"); mustJSON(t, after) != mustJSON(t, before) {
+		t.Errorf("the builder-edited page changed:\n%v\n%v", before, after)
+	}
+
+	// A page edited without the builder (no layout) is still overwritten, as the option says.
+	post := e.entityID("1")
+	if _, err := e.db.Pool().Exec(e.ctx, `UPDATE hatamoto_entities SET updated_at = now() + interval '1 minute' WHERE id = $1`, post); err != nil {
+		t.Fatal(err)
+	}
+	res = e.run().res
+	if !strings.Contains(strings.Join(res.OverwrittenEdits, "|"), "(1)") {
+		t.Errorf("post 1 edited without the builder: overwritten %v, kept %v", res.OverwrittenEdits, res.KeptEdits)
+	}
 }

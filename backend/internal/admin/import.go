@@ -1015,6 +1015,12 @@ func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
 
 // ---- step 5: report ----
 
+// editGroup is one list of the report's Edits made here card, with its lead-in.
+type editGroup struct {
+	Note  string
+	Items []string
+}
+
 type issueRow struct{ Kind, Item, Message string }
 
 type linkRow struct {
@@ -1037,8 +1043,7 @@ type importReportData struct {
 	MoreErrs  int
 	Warnings  []string
 	Conflicts []linkRow
-	Edits     []string // overwritten or kept edits, with a lead-in
-	EditsNote string
+	Edits     []editGroup // the overwritten edits, then the kept ones
 	Left      []string
 	Redirects []linkRow
 	// RuleRedirects counts the redirect rules the run added; they are listed
@@ -1206,11 +1211,12 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		for _, c := range res.URLConflicts {
 			d.Conflicts = append(d.Conflicts, linkRow{Path: c.URL, Link: sitePath(c.URL), Note: c.Reason})
 		}
-		switch {
-		case len(res.OverwrittenEdits) > 0:
-			d.Edits, d.EditsNote = res.OverwrittenEdits, "These items were edited here after the last import and were overwritten by this run:"
-		case len(res.KeptEdits) > 0:
-			d.Edits, d.EditsNote = res.KeptEdits, "These items were edited here after the last import and were left alone:"
+		// One run can do both: with Keep my edits off, a page changed in the builder is still kept.
+		if len(res.OverwrittenEdits) > 0 {
+			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were overwritten by this run:", Items: res.OverwrittenEdits})
+		}
+		if len(res.KeptEdits) > 0 {
+			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
 		}
 		d.Left = res.WPContentLeft
 		d.Audit = res.Audit

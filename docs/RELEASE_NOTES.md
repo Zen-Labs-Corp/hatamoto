@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a re-sync leaves pages you changed in the builder alone, and says so
+
+- **What.** A WordPress re-sync with **Keep my edits on re-import** off (the default) reported every page edited in Hatamoto as "overwritten with the WordPress version". For a page changed in the page builder that was not true: the page shows its builder layout in place of its body, so the run wrote the WordPress text under the layout and nothing visible changed. An imported Elementor page kept its edited layout the same way. The owner was told the WordPress changes were in, and they were not. Such a page is now left alone, as an edited Divi page already was, and the report's **Edits made here** card lists it under "left alone, so the changes made to them in WordPress are not here". That card now shows both lists when a run overwrote some pages and left others alone; before, it showed only the overwritten ones. The option's help text and the import guides say that a page changed in the builder is left alone either way.
+- **Compatibility.** Re-syncs only. A page edited in Hatamoto that has a builder layout is no longer written at all on a re-sync (title, SEO fields and body included); pages edited without the builder are overwritten as before. With **Keep my edits on re-import** on, nothing changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

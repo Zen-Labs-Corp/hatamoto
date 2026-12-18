@@ -1,0 +1,32 @@
+package admin
+
+import (
+	"strings"
+	"testing"
+)
+
+// A re-sync can overwrite some pages edited here and keep others (a page
+// changed in the builder is always kept): the report lists both, each with
+// what happened to it. It showed only the overwritten list then.
+func TestImportReportListsOverwrittenAndKeptEdits(t *testing.T) {
+	g, f, ids := importRig(t)
+	run := f.runs[ids["done"]]
+	res := *run.Result
+	res.OverwrittenEdits = []string{`post "Opening hours" (12)`}
+	res.KeptEdits = []string{`page "About" (9)`}
+	run.Result = &res
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
+	i := strings.Index(body, `id="edits"`)
+	if i < 0 {
+		t.Fatal("no Edits made here card")
+	}
+	card := body[i:]
+	card = card[:strings.Index(card, "</section>")]
+	over, kept := strings.Index(card, "were overwritten by this run:"), strings.Index(card, "were left alone, so the changes made to them in WordPress are not here:")
+	if over < 0 || kept < 0 || over > kept {
+		t.Fatalf("card lacks either lead-in, or in the wrong order:\n%s", card)
+	}
+	if a, b := strings.Index(card, `Opening hours`), strings.Index(card, `About`); a < over || a > kept || b < kept {
+		t.Errorf("items sit under the wrong lead-in:\n%s", card)
+	}
+}
