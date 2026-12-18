@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"unicode"
 	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/form"
@@ -61,6 +63,56 @@ func oneLine(s string) string {
 // appends notes. With only the site admin as recipient NotifyEmail stays nil,
 // which sends to the site admin address. Explicit addresses win when both are
 // given, and a note says the admin is not copied.
+var (
+	// emptyPairRe finds the quotes or brackets a removed placeholder left empty.
+	emptyPairRe = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`"\s*"|\x{201C}\s*\x{201D}|'\s*'|\x{2018}\s*\x{2019}|\(\s*\)|\[\s*\]`)
+	})
+	// spaceBeforePunctRe finds the space a removed placeholder left before punctuation.
+	spaceBeforePunctRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\s+([,.;:!?])`) })
+	// commaBeforeEndRe finds a comma left before the end of a sentence ("writing, !").
+	commaBeforeEndRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`[,;:]+([.!?])`) })
+)
+
+// tidyRemoved cleans what removing placeholders left in a subject or a
+// message: empty quotes and brackets ("[_site_title] \"[your-subject]\""
+// became "\"\""), a space before punctuation ("Thanks {name}, we" became
+// "Thanks , we", and "writing, !" became "writing!") and separators at
+// either end. Text with no letter or digit
+// left is "", so the default applies instead.
+func tidyRemoved(s string) string {
+	s = emptyPairRe().ReplaceAllString(s, "")
+	s = spaceBeforePunctRe().ReplaceAllString(s, "$1")
+	s = commaBeforeEndRe().ReplaceAllString(s, "$1")
+	s = strings.Join(strings.Fields(s), " ")
+	s = strings.TrimFunc(s, func(r rune) bool {
+		return unicode.IsSpace(r) || strings.ContainsRune("-\u2013\u2014|:,;\u00b7\u2022", r)
+	})
+	if !strings.ContainsFunc(s, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
+		return ""
+	}
+	return s
+}
+
+// loneChoice settles a checkbox field with one choice. When the field has a
+// label of its own that the choice does not repeat ("Newsletter" over "Send me
+// seasonal garden tips"), the one choice stays, so the visitor reads both.
+// Otherwise the field becomes a yes/no box, labelled with the choice's words
+// when the source gave the field no label.
+func loneChoice(f *form.FormField, labelled bool) {
+	if f.Type != form.FieldTypeCheckbox || len(f.Options) != 1 {
+		return
+	}
+	own := strings.TrimSpace(f.Options[0].Label)
+	if labelled && own != "" && !strings.EqualFold(own, strings.TrimSpace(f.Label)) {
+		return
+	}
+	if !labelled && own != "" {
+		f.Label = own
+	}
+	f.Options = nil
+}
+
 func applyNotification(m *MappedForm, n notification) {
 	var to []string
 	for _, a := range n.To {
@@ -75,7 +127,7 @@ func applyNotification(m *MappedForm, n notification) {
 			m.Notes = append(m.Notes, "the site admin address is not added to notifications")
 		}
 	}
-	if sub := oneLine(n.Subject); sub != "" {
+	if sub := tidyRemoved(oneLine(n.Subject)); sub != "" {
 		if utf8.RuneCountInString(sub) > maxNotifySubjectRunes {
 			sub = string([]rune(sub)[:maxNotifySubjectRunes])
 		}
@@ -153,7 +205,7 @@ func fieldLogic(show bool, rules []rule, ids map[string]string) (*form.FieldLogi
 // applyConfirmation sets the success message (text only) and the redirect
 // when it is a valid target.
 func applyConfirmation(m *MappedForm, message, redirect string) {
-	if msg := stripTags(message); msg != "" {
+	if msg := tidyRemoved(stripTags(message)); msg != "" {
 		m.Settings.SuccessMessage = msg
 	}
 	if redirect = strings.TrimSpace(redirect); redirect != "" && form.ValidRedirectTarget(redirect) {

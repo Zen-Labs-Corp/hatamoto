@@ -51,7 +51,7 @@ func TestParseGFExport(t *testing.T) {
 	if s.NotifyReplyTo != "email" {
 		t.Errorf("reply-to = %q", s.NotifyReplyTo)
 	}
-	if s.SuccessMessage != "Thanks for writing, !" {
+	if s.SuccessMessage != "Thanks for writing!" {
 		t.Errorf("success message = %q", s.SuccessMessage)
 	}
 	// One show-when rule is carried; the two-rule group is dropped and counted.
