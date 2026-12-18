@@ -580,11 +580,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	expandSyncedPatterns(d, patterns)
 	dropUnroutedTypes(d)
 	detectFromMeta(d)
-	for _, it := range d.Items {
-		if it.Status == wpPublish && it.Link != "" {
-			d.OldURLs = append(d.OldURLs, it.Link)
-		}
-	}
+	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
 	d.Site.Permalink = inferStructure(d.Items)
 	if d.Site.URL == "" {
 		for _, it := range d.Items {

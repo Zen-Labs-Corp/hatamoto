@@ -58,6 +58,10 @@ type Report struct {
 	PermalinkKept bool `json:"permalink_kept"`
 	// TrailingSlash is true when the WordPress permalinks end in "/".
 	TrailingSlash bool `json:"trailing_slash,omitempty"`
+	// PlainPermalinks is true when the published items' addresses are WordPress's
+	// plain ones (?p=12, ?page_id=7). A redirect matches the path only, so none of
+	// those addresses can be forwarded: each shows the home page here.
+	PlainPermalinks bool `json:"plain_permalinks,omitempty"`
 
 	SEOPlugin    string         `json:"seo_plugin,omitempty"`
 	PageBuilders []string       `json:"page_builders,omitempty"`
@@ -144,6 +148,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		r.PermalinkPattern, r.PermalinkKept = p, true
 	}
 	r.TrailingSlash = PermalinkTrailingSlash(d.Site.Permalink)
+	r.PlainPermalinks = d.Site.Permalink == "" && plainPermalinks(d.Items)
 	var forms []string
 	slugs := map[string]string{}
 	var sources []SourceForm
@@ -322,6 +327,9 @@ func scan(d *Dump, source string, run *runForms) *Report {
 	if !r.PermalinkKept && d.Site.Permalink != "" {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("permalink structure %s cannot be a Hatamoto URL pattern: every post URL changes and gets a 301 redirect", d.Site.Permalink))
 	}
+	if r.PlainPermalinks {
+		r.Warnings = append(r.Warnings, plainPermalinksWarning)
+	}
 	total := r.Fidelity.High + r.Fidelity.Medium + r.Fidelity.Low
 	if total > 0 {
 		r.Fidelity.Percent = r.Fidelity.High * 100 / total
@@ -412,6 +420,9 @@ func (r *Report) Summary() string {
 			kept = "not expressible: URLs change and redirect"
 		}
 		fmt.Fprintf(&b, "Permalinks: %s (%s)\n", r.Permalink, kept)
+	}
+	if r.PlainPermalinks {
+		b.WriteString("Permalinks: plain (?p=12): old addresses cannot be forwarded and show the home page\n")
 	}
 	if r.TrailingSlash {
 		b.WriteString("Trailing slash: on (WordPress permalinks end in /)\n")
@@ -529,4 +540,24 @@ func formSources(d *Dump, detected map[string]bool) []FormSource {
 		out = append(out, fs)
 	}
 	return out
+}
+
+// plainPermalinksWarning is the scan line for a site on plain permalinks.
+const plainPermalinksWarning = "plain permalinks (?p=12): a redirect here matches the address without its query, so the old ?p= and ?page_id= addresses cannot be forwarded and each will show the home page; pages and posts get this site's addresses, and the URL audit lists every old address that does not reach its page"
+
+// plainPermalinks reports whether the published posts and pages are linked by
+// WordPress's plain addresses (?p=12, ?page_id=7) rather than by a path.
+func plainPermalinks(items []Item) bool {
+	plain, other := 0, 0
+	for _, it := range items {
+		if it.Status != wpPublish || it.Link == "" || (it.Type != "post" && it.Type != "page") {
+			continue
+		}
+		if wpQueryAddress(it.Link) {
+			plain++
+		} else if p := normPath(pathOf(it.Link)); p != "/" {
+			other++
+		}
+	}
+	return plain > 0 && plain >= other
 }

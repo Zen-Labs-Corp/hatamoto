@@ -897,26 +897,59 @@ func serialiseScalarObject(raw jsontext.Value) (string, bool) {
 // sitemapURLs lists the URLs of the old site's sitemap (an SEO plugin's, the
 // WordPress core one, or the one robots.txt names).
 func (s *RESTSource) sitemapURLs(ctx context.Context, d *Dump) []string {
-	candidates := []string{"/sitemap_index.xml", "/wp-sitemap.xml", "/sitemap.xml"}
-	if body, _, err := s.c.Do(ctx, s.c.Base.String()+"/robots.txt", 1<<20); err == nil {
-		for _, line := range strings.Split(string(body), "\n") {
-			if rest, ok := cutPrefixFold(strings.TrimSpace(line), "sitemap:"); ok {
-				candidates = append([]string{strings.TrimSpace(rest)}, candidates...)
+	// The sitemap and robots.txt belong to the site address (WordPress's home).
+	// It differs from the address typed in when WordPress has its own directory
+	// (home https://example.com, WordPress in https://example.com/wp), so it is
+	// tried first when it is on the same host.
+	bases := []string{strings.TrimRight(s.c.Base.String(), "/")}
+	if home := strings.TrimRight(d.Site.URL, "/"); home != bases[0] && sameHost(home, bases[0]) {
+		bases = append([]string{home}, bases...)
+	}
+	var candidates []string
+	for _, base := range bases {
+		if body, _, err := s.c.Do(ctx, base+"/robots.txt", 1<<20); err == nil {
+			for _, line := range strings.Split(string(body), "\n") {
+				if rest, ok := cutPrefixFold(strings.TrimSpace(line), "sitemap:"); ok {
+					candidates = append(candidates, strings.TrimSpace(rest))
+				}
 			}
 		}
 	}
-	for _, c := range candidates {
-		u := c
-		if strings.HasPrefix(c, "/") {
-			u = s.c.Base.String() + c
+	for _, base := range bases {
+		// ?sitemap=index is the WordPress sitemap on plain permalinks.
+		for _, c := range []string{"/sitemap_index.xml", "/wp-sitemap.xml", "/sitemap.xml", "/?sitemap=index"} {
+			candidates = append(candidates, base+c)
 		}
+	}
+	for _, u := range candidates {
 		urls, err := s.readSitemap(ctx, u, 0, &sitemapBudget{maps: 200, urls: 200000})
 		if err == nil && len(urls) > 0 {
 			return urls
 		}
 	}
 	d.Warnings = append(d.Warnings, "no sitemap found: the URL audit uses the links of the imported items")
-	return nil
+	return publishedLinks(d.Items)
+}
+
+// sameHost reports whether two http(s) addresses name the same host; the
+// sitemap is only read from the host the owner gave.
+func sameHost(a, b string) bool {
+	ua, err1 := url.Parse(a)
+	ub, err2 := url.Parse(b)
+	return err1 == nil && err2 == nil && (ua.Scheme == "http" || ua.Scheme == "https") &&
+		ua.Host != "" && strings.EqualFold(ua.Host, ub.Host)
+}
+
+// publishedLinks are the old addresses of the published items, for the URL
+// audit when the old site has no sitemap.
+func publishedLinks(items []Item) []string {
+	var out []string
+	for _, it := range items {
+		if it.Status == wpPublish && it.Link != "" {
+			out = append(out, it.Link)
+		}
+	}
+	return out
 }
 
 type sitemapBudget struct{ maps, urls int }
