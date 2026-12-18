@@ -28,6 +28,8 @@ In this guide you let an AI assistant or a script change your content without lo
 
 2. Do not use a key made in the admin: it belongs to you, the owner, and skips Review. Revoke it, or never give it **Write entities**. [MCP server](mcp.md) lists the tools and scopes.
 
+   If the agent should only write drafts, make the key for a **Contributor** account instead (`--as contributor@example.com`). A Contributor key creates drafts and edits its own drafts, and can never publish, schedule or unpublish, with Review on or off. The steps below are for an agent that also changes live pages.
+
 ### Hold its changes for review
 
 3. Review is off by default. With it off, a key that has **Write entities** publishes and edits live content with no human step.

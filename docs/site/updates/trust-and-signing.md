@@ -60,7 +60,9 @@ For an offline install, `hatamoto update apply --file F --record R --sig S` perf
 
 ## Freshness and re-signing
 
-A manifest expires after 14 days and a scheduled CI job re-signs the channels daily, so a stale copy cannot keep an old release on offer or hide a fix. Because the check runs against the manifest's own timestamps, a box with a wrong clock may reject a good manifest; keep NTP running.
+A manifest expires after 14 days and the maintainer's signing machine re-signs the channels daily, so a stale copy cannot keep an old release on offer or hide a fix. Because the check runs against the manifest's own timestamps, a box with a wrong clock may reject a good manifest; keep NTP running.
+
+The manifest key never reaches CI. The only scheduled job in the repository, `channels-freshness`, holds no key and no secret: it downloads the live manifests and opens an issue when one is close to expiry. [Release process](../migrate-contribute/release-process.md) describes the signing run and both freshness alarms.
 
 ## What a leaked key could do
 
