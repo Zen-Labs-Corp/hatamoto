@@ -70,7 +70,10 @@ type Report struct {
 	ShortcodesConverted map[string]int `json:"shortcodes_converted,omitempty"`
 	// FormsImported counts the Contact Form 7 shortcodes whose form is in the
 	// export: the run imports the form and replaces the shortcode.
-	FormsImported      int      `json:"forms_imported,omitzero"`
+	FormsImported int `json:"forms_imported,omitzero"`
+	// UnsupportedPlugins names the plugins found whose content or features
+	// are not imported (see namespacePlugin); helpers that hold no content are
+	// left out.
 	UnsupportedPlugins []string `json:"unsupported_plugins,omitempty"`
 	// Redirection says what happens to the Redirection plugin's rules: read
 	// over REST and imported, or the export file is needed. "" when the site
@@ -160,7 +163,9 @@ func Scan(d *Dump, source string) *Report {
 		case mapped:
 		case coreNamespaces[ns]:
 		default:
-			r.UnsupportedPlugins = appendUnique(r.UnsupportedPlugins, ns)
+			if name, shown := namespacePlugin(ns); shown {
+				r.UnsupportedPlugins = appendUnique(r.UnsupportedPlugins, name)
+			}
 		}
 	}
 	mediaByID := MediaByID(d.Media)
@@ -283,6 +288,8 @@ func Scan(d *Dump, source string) *Report {
 	sort.Strings(r.Forms)
 	r.FormSources = formSources(d, detected)
 	sort.Strings(r.PageBuilders)
+	// A form plugin named on the Forms line is not listed twice.
+	r.UnsupportedPlugins = slices.DeleteFunc(r.UnsupportedPlugins, func(p string) bool { return slices.Contains(r.Forms, p) })
 	sort.Strings(r.UnsupportedPlugins)
 	if len(r.Languages) > 0 {
 		var parts []string

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan names other plugins
+
+- **What.** The scan report's **Other plugins** line (and `Unsupported plugins` in `hatamoto import wordpress --scan-only`) named every REST namespace nothing mapped, such as `astra/v1, bsf-core/v1, elementor-ai/v1, mcp, nps-survey/v1, zipwp/v1: not imported`. It now names the plugins whose content or features do not come across (`WooCommerce, The Events Calendar: not imported`), shows an unknown plugin by its REST name without the version (`acme-bookings`), and leaves out namespaces that hold no content: theme helpers, block and page builder helpers, design libraries, AI, onboarding, survey and admin tooling helpers. A form plugin already named on the **Forms** line is not listed twice.
+- **Compatibility.** The `unsupported_plugins` list of the scan report (JSON) now holds these names instead of raw namespaces, and is empty when only helpers were found. Nothing else in the import changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
