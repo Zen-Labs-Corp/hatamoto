@@ -141,6 +141,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	if slices.Contains(res.Builders, "Elementor") {
 		in = elementorUnwrap(in)
 	}
+	if raw {
+		in = blockLayoutClasses(in)
+	}
 	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
 	shortcodes := map[string]bool{}
 	if strings.Contains(s, "[vc_") {

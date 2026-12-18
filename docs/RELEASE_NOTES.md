@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: WordPress cover, media and text, and button layouts look as they did
+
+- **What.** Pages moved from the WordPress block editor kept the classes of their blocks, but the default theme had no styles for several of them. A cover lost its dark overlay, so white text sat on the bare photo; a Media & Text block was stacked, image above text, on every screen; centred or right-aligned buttons, and rows and stacks of blocks, came out on the left and stacked. The theme's WordPress styles (`wp-compat.css`) now draw the cover overlay at the strength the block names (black at half strength by default), lay Media & Text out side by side (media on the right when chosen, stacked on phones when the block says so), and honour `is-layout-flex`, `is-vertical`, `is-nowrap` and the `is-content-justification-*` classes. WordPress writes those layout classes only when it renders a page, so an import from an export file now adds them from each Buttons and Group block's settings, as the site's own pages had them.
+- **Compatibility.** Pages that carry these WordPress classes (imported or pasted) change their look; the theme stylesheet gets a new cache-busting name. Custom colours and sizes picked for one block are inline styles, which page text does not keep: they are still not shown, and the not-imported guide now says so.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
