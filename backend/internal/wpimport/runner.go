@@ -263,16 +263,27 @@ func NewRunner(d *Deps, st *Store, dump *Dump, opts Options) (*Runner, error) {
 	if opts.WorkDir == "" {
 		opts.WorkDir = os.TempDir()
 	}
+	var setAside string
 	if opts.RedirectsFile == nil && dump.SiteRedirects != nil {
 		// Rules read from the Redirection plugin over REST; a file given to
 		// the run replaces them.
 		opts.RedirectsFile = dump.SiteRedirects
+		if opts.SEOFile != nil && opts.SEOFile.Redirects != nil && len(opts.SEOFile.Redirects.Rules) > 0 {
+			setAside = fmt.Sprintf("The %d redirections in the Rank Math settings file were not imported: the Redirection plugin's rules on the old site were used. Add the settings file as the redirects file to import those instead.", len(opts.SEOFile.Redirects.Rules))
+		}
+	}
+	if opts.RedirectsFile == nil && opts.SEOFile != nil && opts.SEOFile.Redirects != nil {
+		// A Rank Math settings export carries the redirections: one file is enough.
+		opts.RedirectsFile = opts.SEOFile.Redirects
 	}
 	r := &Runner{d: d, st: st, opts: opts, dump: dump, media: newMediaRegistry(), hashes: map[string]*media.Media{}, res: &Result{},
 		hosts: map[string]bool{}, authorIDs: map[string]uuid.UUID{}, termIDs: map[string]uuid.UUID{},
 		schemaOf: map[string]string{}, infos: map[string]*entInfo{}, byID: map[uuid.UUID]*entity.Entity{},
 		oldPaths: map[string]*entInfo{}, termPaths: map[string]string{}, hiddenAuthors: map[string]string{}, schemas: map[string]*entity.EntitySchema{}}
 	r.mediaByID = MediaByID(dump.Media)
+	if setAside != "" {
+		r.res.Warnings = append(r.res.Warnings, setAside)
+	}
 	u, err := url.Parse(dump.Site.URL)
 	if err != nil || u.Host == "" {
 		return nil, fmt.Errorf("the source has no usable site URL (%q)", dump.Site.URL)

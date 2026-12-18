@@ -90,8 +90,8 @@ var seoSpecs = map[string]seoSpec{
 }
 
 // flatSEOSpec reads the flat values seo_file_nested.go makes of an All in One
-// SEO or SEOPress export. A robots list is only there when the owner changed
-// the plugin's default, so date_robots is listed when present.
+// SEO or SEOPress export. Noindex on date archives is not listed: the new
+// site has no date archives.
 var flatSEOSpec = seoSpec{
 	opt: map[string]string{
 		"sep": "separator", "home": "home_title",
@@ -105,7 +105,6 @@ var flatSEOSpec = seoSpec{
 	typeTitle: lazyRE(`^pt_(.+)_title$`), typeDesc: lazyRE(`^pt_(.+)_description$`),
 	taxTitle:    lazyRE(`^tax_(.+)_title$`),
 	typeNoindex: lazyRE(`^pt_(.+)_robots$`), taxNoindex: lazyRE(`^tax_(.+)_robots$`),
-	notMappedKeys: map[string]string{"date_robots": "Noindex on date archives"},
 }
 
 var seoSeparatorNames = map[string]map[string]string{

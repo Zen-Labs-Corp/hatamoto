@@ -21,8 +21,7 @@ type SEOResult struct {
 type SEOFile struct {
 	Plugin string
 	Values map[string]any
-	// RedirectRules counts the redirect rules the export also holds (Rank
-	// Math's settings export carries its Redirections). They are imported
-	// only from the redirects file.
-	RedirectRules int
+	// Redirects are the redirections a Rank Math settings export carries; nil
+	// when it has none. The run uses them when no redirects file was given.
+	Redirects *RedirectsFile
 }

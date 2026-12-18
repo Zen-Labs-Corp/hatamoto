@@ -60,7 +60,7 @@ func TestImportStartKeepsTheSettingsFileWhenRedirectsAreRefused(t *testing.T) {
 	g, f, ids := importRig(t)
 	rec := importStartFields(g, ids["scanned"], map[string]string{"seo_live": "1"},
 		startUpload{"seo_file", "rank-math-settings.json", rankMathSettings},
-		startUpload{"redirects_file", "rank-math-redirections.htaccess", "RewriteRule ^old/?$ /new/ [R=301,L]"})
+		startUpload{"redirects_file", "redirects-notes.txt", "these are not redirect rules"})
 	body := rec.Body.String()
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "not a supported redirects file") {
 		t.Fatalf("bad redirects file: %d", rec.Code)

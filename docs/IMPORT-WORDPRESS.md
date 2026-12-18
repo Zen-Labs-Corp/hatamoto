@@ -216,8 +216,17 @@ requests. Links in menus are not checked. The options page of the wizard shows w
 The report counts the links checked, the redirects added and those not reachable (and not found, not imported
 or not checked when there are any).
 
-Rank Math and Yoast settings exports carry no redirect rules that the importer reads; they are still listed
-as not imported under the SEO settings.
+A Rank Math settings export given as the SEO settings file carries the rules of Rank Math's Redirections module
+(its "redirections" list): when the run has no redirects file and read no Redirection rules from the site, those
+rules are imported (origin "Rank Math settings file"). When the site's Redirection rules were read, they win and
+a warning says the settings file's rules were set aside. Yoast settings exports carry no redirect rules.
+
+The redirects file may also be an Apache `.htaccess` file, such as the "Export to .htaccess" file of Rank Math's
+Redirections screen (origin "Apache .htaccess file"). Only two shapes become rules: a `RewriteRule` whose pattern
+is a plain path anchored the way Rank Math writes it (`^old\-page/?$`) with an `[R=code]` flag, and a
+`Redirect [code] /old /new` line (for the path itself; Apache would also forward the paths below it). Patterns
+Rank Math writes for "starts with", "ends with" and "contains", other regular expressions, `RedirectMatch`, rules
+behind a `RewriteCond`, internal rewrites and `[G]` are listed as skipped with their reason.
 
 ## Design profile
 
@@ -298,7 +307,9 @@ Sources, both optional and combined:
   page's robots tag (Yoast, Rank Math and All in One SEO print `max-image-preview:large, max-snippet:-1` on every
   indexed page) become the site's robots defaults; `max-video-preview` has no Hatamoto setting.
 - **Settings file** (the wizard's file field, or `--seo-file`): a Rank Math settings `.json`, a Yoast export, an All in One SEO or SEOPress
-  settings `.json`, or a TSF settings `.json`; other formats are refused. All in One SEO and SEOPress nest their
+  settings `.json`, or a TSF settings `.json`; other formats are refused. Yoast shows its export as text, so the
+  options page also takes the text pasted into **Or paste the settings text** (same parser, same cap; a file and a
+  paste together are refused). The options page names where each plugin keeps its export. All in One SEO and SEOPress nest their
   options: only the paths the mapper uses are read (never a licence or API key), a noindex or nofollow only where it
   differs from the plugin's default, and a SEOPress module that is switched off is skipped. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
   are kept and nothing from the file is stored. A **Resume** does not carry it: upload it again (or pass `--seo-file` again).
@@ -318,8 +329,7 @@ written: the same rows appear as **Would change**, so an existing site's SEO set
 lists what the owner set that has no Hatamoto equivalent (for example Rank Math's Local SEO, when a value differs from
 the plugin's own default). Options the new site needs nothing for are not listed: noindex on date archives and 404
 pages (there are no date archives, and a missing page answers 404), the IndexNow key (Settings > SEO makes a new one)
-and the defaults of the plugin's redirection module. When a Rank Math settings export holds redirect rules and no
-redirects file was given, a line says to add the same file as the redirects file. A value that fails validation is
+and the defaults of the plugin's redirection module. A value that fails validation is
 listed there with the reason.
 
 The organization logo and the default share image usually live in the old site's media library. The SEO step runs

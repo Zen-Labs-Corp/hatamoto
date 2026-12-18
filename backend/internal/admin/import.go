@@ -48,8 +48,9 @@ const (
 	// importBodyLimit bounds an import form: the export file and a little more.
 	importBodyLimit = importjob.MaxWXRBytes + 1<<20
 	// importFormLimit bounds the options and cancel forms: the optional
-	// settings file, the optional form exports and a little more.
-	importFormLimit = wpimport.MaxSEOFileBytes + wpimport.MaxRedirectsFileBytes + wpimport.MaxFormFiles*wpimport.MaxFormFileBytes + 1<<20
+	// settings file or its pasted text (both, to answer with a clear
+	// message), the optional form exports and a little more.
+	importFormLimit = 2*wpimport.MaxSEOFileBytes + wpimport.MaxRedirectsFileBytes + wpimport.MaxFormFiles*wpimport.MaxFormFileBytes + 1<<20
 	// pollEvery is how often the progress panel asks again (htmx), and how
 	// often a browser without JS reloads the page.
 	pollSeconds = 3
@@ -753,6 +754,14 @@ type importOptionsData struct {
 	SEO          bool
 	SEOPlugin    string
 	SEOFileError string
+	// SEOText is the pasted settings text (sent back after a refusal) and
+	// SEOTextError its refusal; SEOWhere says where the detected plugin keeps
+	// its export, and SEOExports and RedirectExports list every plugin's.
+	SEOText         string
+	SEOTextError    string
+	SEOWhere        string
+	SEOExports      []exportWhere
+	RedirectExports []exportWhere
 	// FormSources are the form plugins found; FormEntries the switch for
 	// copying past entries.
 	FormSources []formSourceView
@@ -798,6 +807,26 @@ type optionFiles struct {
 	FormsDropped              bool
 }
 
+// exportWhere says where in WordPress a plugin keeps an export file.
+type exportWhere struct{ Plugin, Where string }
+
+// seoExports are the settings exports the options page explains, keyed by the
+// scan's plugin key. The menu paths are those of Rank Math 1.0.285, Yoast SEO
+// 29.1, All in One SEO 5.0.6.2, SEOPress 10.5.1 and The SEO Framework 5.2.3.
+var seoExports = []struct{ key, plugin, where string }{
+	{"rankmath", "Rank Math", "Rank Math SEO > Status & Tools > Import & Export > Export Settings. The same file carries your redirections."},
+	{"yoast", "Yoast SEO", "Yoast SEO > Tools > Import and Export > Export settings > Export your Yoast SEO settings. Copy the text it shows into the box above."},
+	{"aioseo", "All in One SEO", "All in One SEO > Tools > Import/Export > Export Settings."},
+	{"seopress", "SEOPress", "SEO > Tools > Export settings (SEOPress names its menu SEO)."},
+	{"tsf", "The SEO Framework", "It has no settings export: keep Read SEO settings from the live site on."},
+}
+
+var redirectExports = []exportWhere{
+	{"Redirection", "Read from the old site when you scanned with an application password. Otherwise Tools > Redirection > Export: include Redirects, format JSON, Download."},
+	{"Rank Math", "Nothing to add when the settings file above is Rank Math's: its redirections are read from it. Or Rank Math SEO > Redirections > Export Options > Export to .htaccess."},
+	{"Yoast SEO Premium", "Its redirects export (.csv)."},
+}
+
 func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg string, files optionFiles) {
 	rep := run.Report
 	if rep == nil {
@@ -809,6 +838,20 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		KeptSEO: files.SEO, KeptRedirects: files.Redirects, FormsDropped: files.FormsDropped,
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
+	for _, e := range seoExports {
+		d.SEOExports = append(d.SEOExports, exportWhere{e.plugin, e.where})
+		if e.key == rep.SEOPlugin {
+			d.SEOWhere = e.where
+		}
+	}
+	d.RedirectExports = redirectExports
+	// A refused paste is sent back so the owner can correct it; its error
+	// shows on the text box, not on the file field.
+	if r.Method == http.MethodPost {
+		if d.SEOText = r.PostFormValue("seo_text"); d.SEOText != "" && files.SEOErr != "" {
+			d.SEOFileError, d.SEOTextError = "", files.SEOErr
+		}
+	}
 	want := map[string]bool{}
 	for _, t := range o.Types {
 		want[t] = true
@@ -938,6 +981,9 @@ func (a *Admin) readImportFiles(r *http.Request, run uuid.UUID) importFiles {
 	user := importUserKey(r)
 	f.seo, f.seoErr = readSEOFile(r)
 	f.seoName = uploadName(r, "seo_file")
+	if f.seo != nil && f.seoName == "" {
+		f.seoName = "the pasted settings" // read from the seo_text box
+	}
 	if f.seo == nil && f.seoErr == "" {
 		if k, ok := a.importKept.get(r.PostFormValue("seo_file_kept"), run, user); ok && k.seo != nil {
 			f.seo, f.seoName = k.seo, k.name
@@ -990,12 +1036,30 @@ func uploadName(r *http.Request, field string) string {
 
 const seoFileRefused = "That is not a supported settings file. Use a settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework, up to 1 MiB."
 
-// readSEOFile parses the optional settings file of the options form. The
+const seoFileAndText = "Choose the settings file or paste its text, not both."
+
+// readSEOFile parses the optional settings file of the options form, or the
+// settings text pasted in its place (Yoast shows its export as text). The
 // bytes are dropped here: only the parsed values go on, in memory.
 func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
+	text := r.PostFormValue("seo_text")
 	f, hdr, err := r.FormFile("seo_file")
 	if err != nil {
-		return nil, ""
+		if strings.TrimSpace(text) == "" {
+			return nil, ""
+		}
+		if len(text) > wpimport.MaxSEOFileBytes {
+			return nil, seoFileRefused
+		}
+		seo, err := wpimport.ParseSEOFile(strings.NewReader(text))
+		if err != nil {
+			return nil, seoFileRefused
+		}
+		return seo, ""
+	}
+	if strings.TrimSpace(text) != "" {
+		f.Close()
+		return nil, seoFileAndText
 	}
 	defer f.Close()
 	if hdr.Size > wpimport.MaxSEOFileBytes {
@@ -1008,7 +1072,7 @@ func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
 	return seo, ""
 }
 
-const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv), up to 1 MiB."
+const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv) or Rank Math's .htaccess export, up to 1 MiB."
 
 // readRedirectsFile parses the optional redirects file of the options form,
 // in memory only, like readSEOFile.

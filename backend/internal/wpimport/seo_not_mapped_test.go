@@ -1,7 +1,6 @@
 package wpimport
 
 import (
-	"context"
 	"strings"
 	"testing"
 )
@@ -42,33 +41,5 @@ func TestSEONotMappedKeepsOwnerLocalSEO(t *testing.T) {
 		if !anyHas(p.NotMapped, "Local SEO") {
 			t.Errorf("%s: Local SEO not listed: %v", name, p.NotMapped)
 		}
-	}
-}
-
-// Rank Math's settings export also carries its redirect rules, which are
-// imported only from the redirects file: the owner is told to add it.
-func TestSEONotMappedRedirectRulesInTheSettingsFile(t *testing.T) {
-	f, err := parseSEOFixture(t, "rankmath-1.0.285-export.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if f.RedirectRules != 2 {
-		t.Fatalf("redirect rules = %d, want 2", f.RedirectRules)
-	}
-	// The phase only needs the count here (no settings to write).
-	f = &SEOFile{Plugin: "rankmath", Values: map[string]any{}, RedirectRules: f.RedirectRules}
-	r := seoTestRunner(t, "http://127.0.0.1:1", Options{NoSEOLive: true, SEOFile: f})
-	if err := r.importSEO(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if !anyHas(r.res.SEO.NotMapped, "the settings file holds 2 redirect rules") {
-		t.Errorf("not mapped = %v", r.res.SEO.NotMapped)
-	}
-	r = seoTestRunner(t, "http://127.0.0.1:1", Options{NoSEOLive: true, SEOFile: f, RedirectsFile: &RedirectsFile{}})
-	if err := r.importSEO(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if r.res.SEO != nil && anyHas(r.res.SEO.NotMapped, "redirect rules") {
-		t.Errorf("redirects file given, still listed: %v", r.res.SEO.NotMapped)
 	}
 }
