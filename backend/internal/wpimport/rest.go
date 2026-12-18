@@ -599,7 +599,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	s.loadMenus(ctx, d)
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
-	d.Site.Permalink = inferStructure(d.Items)
+	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	return d, nil
 }
 
@@ -1167,27 +1167,78 @@ func hasString(list []string, v string) bool {
 }
 
 // inferStructure finds the permalink structure the published posts share.
-func inferStructure(items []Item) string {
+// A first pass reads every segment but the slug as fixed text or a date or id
+// token. When that leaves posts disagreeing, a second pass also reads a
+// segment run that is one of the post's categories as %category%, and a
+// segment that is its author as %author%: with /%category%/%postname%/ the
+// first pass sees /news/%postname%/ for one post and /tips/%postname%/ for
+// another, and would take the commoner one as a fixed prefix for all of them.
+func inferStructure(items []Item, terms []Term) string {
+	literal, literalN, n := voteStructure(items, nil)
+	if literalN == n {
+		return literal // every post agrees, even a site that files all of them under one category
+	}
+	paths := categoryPaths(terms)
+	byTerms, byTermsN, _ := voteStructure(items, paths)
+	if byTermsN > literalN {
+		return byTerms
+	}
+	return literal
+}
+
+// voteStructure infers the structure of up to 50 published posts and returns
+// the commonest, how many posts gave it, and how many posts were read.
+// catPaths maps a category slug to its path of slugs from the root; nil reads
+// no %category% or %author% segment.
+func voteStructure(items []Item, catPaths map[string][]string) (best string, bestN, n int) {
 	counts := map[string]int{}
-	n := 0
 	for _, it := range items {
 		if it.Type != "post" || it.Status != wpPublish || it.Link == "" {
 			continue
 		}
-		if s := InferPermalink(it.Link, it.Slug, it.ID, it.Date); s != "" {
+		var cats [][]string
+		author := ""
+		if catPaths != nil {
+			for _, t := range it.Terms {
+				if p := catPaths[t.Slug]; t.Taxonomy == "category" && len(p) > 0 {
+					cats = append(cats, p)
+				}
+			}
+			author = it.AuthorKey
+		}
+		if s := inferPermalink(it.Link, it.Slug, it.ID, it.Date, cats, author); s != "" {
 			counts[s]++
 		}
 		if n++; n >= 50 {
 			break
 		}
 	}
-	best, bestN := "", 0
 	for s, c := range counts {
 		if c > bestN || (c == bestN && s < best) {
 			best, bestN = s, c
 		}
 	}
-	return best
+	return best, bestN, n
+}
+
+// categoryPaths maps each category slug to the slugs from its root category
+// down to it, decoded and lower-cased as they appear in a permalink.
+func categoryPaths(terms []Term) map[string][]string {
+	parent := map[string]string{}
+	for _, t := range terms {
+		if t.Taxonomy == "category" {
+			parent[t.Slug] = t.ParentSlug
+		}
+	}
+	out := map[string][]string{}
+	for slug := range parent {
+		var path []string
+		for s, depth := slug, 0; s != "" && depth < 16; s, depth = parent[s], depth+1 {
+			path = append([]string{strings.ToLower(decodeSlug(s))}, path...)
+		}
+		out[slug] = path
+	}
+	return out
 }
 
 // wpID is an attachment id that WordPress sends as a number or a string; unset is 0.

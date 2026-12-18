@@ -97,7 +97,7 @@ The report ends with the expected fidelity: the share of items that import witho
 | WordPress | Hatamoto |
 |---|---|
 | Title, tagline, time zone, language | Site settings. The time zone matters because `{year}` and `{month}` are read in it. |
-| Permalink structure such as `/%year%/%monthnum%/%postname%/` | The `post` schema's URL pattern. Structures with a post id, category or author cannot be patterns, so posts keep the schema pattern and every old URL gets a 301. A structure that ends in `/` also turns on the trailing slash setting on an empty site. |
+| Permalink structure such as `/%year%/%monthnum%/%postname%/` | The `post` schema's URL pattern. Structures with a post id, category or author cannot be patterns, so posts keep the schema pattern and every old URL gets a 301. The structure is read from the posts' links: when their first segments differ and each is one of the post's categories (or its author), it is `%category%` (or `%author%`). A site that files every post under one category keeps that category as a fixed prefix, such as `/news/{slug}`, so its addresses stay the same. A structure that ends in `/` also turns on the trailing slash setting on an empty site. |
 | Pages (nested) | `page` entities with parents, so `/services/seo/local` stays. |
 | Posts | `post` entities. Categories become hierarchical terms and tags become terms. |
 | Custom post types | A schema per type, created when missing, with its URL structure and archive. The post types in which form plugins keep their forms, settings and entries (Contact Form 7, WPForms, Ninja Forms entries, Formidable, Everest Forms, Forminator, MetForm, MC4WP, Kadence Blocks) are not content and are left out. |
