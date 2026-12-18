@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: "Not mapped" lists only what the owner changed
+
+- **What.** The WordPress import's **Not mapped** list (SEO settings card of the report) showed options of a fresh Rank Math or Yoast install as if something was lost: "Local SEO" for Rank Math's install defaults, "Redirections" although the redirect rules were imported, "IndexNow key" for Yoast's default switch, and "Noindex on date archives" for both. Local SEO is now listed only when a value differs from Rank Math's default. Noindex on date archives and 404 pages, the IndexNow key and the redirection module's defaults are not listed, because the new site needs nothing for them. When a Rank Math settings export holds redirect rules and no redirects file was given, the list says to add the same file as the redirects file.
+- **Compatibility.** Report text only; what is imported is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

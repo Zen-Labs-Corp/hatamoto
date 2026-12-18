@@ -300,8 +300,12 @@ mapped rather than guessed.
 
 The report's "SEO settings" card lists **Applied** rows on an empty site. On a site with content nothing is
 written: the same rows appear as **Would change**, so an existing site's SEO settings never change. **Not mapped**
-lists what has no Hatamoto equivalent (for example Local SEO, the redirection module of the SEO plugin and IndexNow options, noindex on date
-archives or 404 pages). A value that fails validation is listed there with the reason.
+lists what the owner set that has no Hatamoto equivalent (for example Rank Math's Local SEO, when a value differs from
+the plugin's own default). Options the new site needs nothing for are not listed: noindex on date archives and 404
+pages (there are no date archives, and a missing page answers 404), the IndexNow key (Settings > SEO makes a new one)
+and the defaults of the plugin's redirection module. When a Rank Math settings export holds redirect rules and no
+redirects file was given, a line says to add the same file as the redirects file. A value that fails validation is
+listed there with the reason.
 
 ## Limits
 
