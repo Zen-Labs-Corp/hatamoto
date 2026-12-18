@@ -97,10 +97,11 @@ func TestFormsFromHTMLWPForms(t *testing.T) {
 		"name":    {form.FieldTypeText, "Name", true},
 		"email":   {form.FieldTypeEmail, "Email", false},
 		"rating":  {form.FieldTypeSelect, "Rating", false},
-		"updates": {form.FieldTypeConsent, "Updates", true},
+		"updates": {form.FieldTypeCheckbox, "Updates", true},
 	})
-	if f := fieldByName(m, "updates"); f.Text != "Subscribe to updates" {
-		t.Errorf("consent text = %q", f.Text)
+	// The box keeps its own words under the field's label.
+	if f := fieldByName(m, "updates"); len(f.Options) != 1 || f.Options[0].Label != "Subscribe to updates" {
+		t.Errorf("updates options = %+v, want the one choice kept", f.Options)
 	}
 }
 

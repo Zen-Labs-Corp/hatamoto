@@ -110,9 +110,7 @@ func elementorField(m *MappedForm, taken map[string]bool, ef map[string]any) {
 	case "select", "radio", "checkbox":
 		f.Type = typ
 		f.Options = elementorOptions(settingString(ef, "field_options"))
-		if f.Type == form.FieldTypeCheckbox && len(f.Options) <= 1 {
-			f.Options = nil
-		}
+		loneChoice(&f, label != "")
 		if f.Type != form.FieldTypeCheckbox && len(f.Options) == 0 {
 			m.Dropped = append(m.Dropped, strings.TrimSpace(typ+" "+label))
 			return

@@ -249,9 +249,6 @@ func cf7AddTag(res *CF7Mapped, t cf7Tag, label, inner string, taken map[string]b
 	case "select", "radio", "checkbox":
 		f.Type = t.typ
 		f.Options = cf7Options(t.values)
-		if t.typ == "checkbox" && len(f.Options) <= 1 {
-			f.Options = nil
-		}
 	case "file":
 		f.Type = form.FieldTypeFile
 		f.Validation = &form.FieldValidation{Accept: cf7Accept(t.opts["filetypes"]), MaxMB: cf7MaxMB(t.opts["limit"])}
@@ -275,9 +272,7 @@ func cf7AddTag(res *CF7Mapped, t cf7Tag, label, inner string, taken map[string]b
 	}
 	f.Name = cf7Name(firstNonEmpty(t.name, t.typ), taken)
 	f.Label = firstNonEmpty(label, t.name, f.Name)
-	if f.Type == form.FieldTypeCheckbox && len(f.Options) == 0 && len(t.values) == 1 && label == "" {
-		f.Label = t.values[0]
-	}
+	loneChoice(&f, label != "")
 	if utf8.RuneCountInString(f.Label) > 200 {
 		f.Label = string([]rune(f.Label)[:200])
 	}

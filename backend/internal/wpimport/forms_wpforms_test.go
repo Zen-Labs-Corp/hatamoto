@@ -37,7 +37,7 @@ func TestParseWPFormsExport(t *testing.T) {
 	if s.NotifyEmail == nil || *s.NotifyEmail != "office@example.com" {
 		t.Fatalf("NotifyEmail = %v", s.NotifyEmail)
 	}
-	if s.NotifySubject != "New entry from {{first_name}} ()" || s.NotifyReplyTo != "email" {
+	if s.NotifySubject != "New entry from {{first_name}}" || s.NotifyReplyTo != "email" {
 		t.Errorf("subject %q reply-to %q", s.NotifySubject, s.NotifyReplyTo)
 	}
 	if s.SuccessMessage != "Thanks, we got it." {

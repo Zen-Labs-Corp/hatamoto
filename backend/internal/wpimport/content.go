@@ -334,6 +334,11 @@ func (c *converter) visit(n *xhtml.Node) {
 			}
 		}
 		delAttr(n, "data-src", "data-lazy-src", "data-lazy-srcset")
+		if src := strings.TrimSpace(attr(n, "src")); src == "" || strings.HasPrefix(strings.ToLower(src), "data:") {
+			// Nothing to show once the inline data is gone, such as the pixel
+			// WPForms puts after its form block: <img class="wpforms-pix-trigger">.
+			c.drop = append(c.drop, n)
+		}
 		return
 	case atom.Figure:
 		if hasClass(n, "wp-block-embed") && c.embedWrapper(n) {
