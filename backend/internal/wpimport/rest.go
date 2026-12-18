@@ -619,6 +619,10 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 			plugin = "aioseo"
 		case strings.HasPrefix(ns, "tsf/") && plugin == "":
 			plugin = "tsf"
+		case ns == "slim-seo" && plugin == "":
+			// Slim SEO's route has no version; its redirection module
+			// ("slim-seo-redirection") is a separate namespace.
+			plugin = "slimseo"
 		}
 	}
 	if plugin == "" {

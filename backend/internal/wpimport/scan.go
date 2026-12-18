@@ -149,6 +149,9 @@ func Scan(d *Dump, source string) *Report {
 				name, mapped = n, true
 			}
 		}
+		if ns == "slim-seo" { // read from each page's head, like the SEO plugins above
+			name, mapped = "Slim SEO", true
+		}
 		switch {
 		case mapped && formPlugins[name]:
 			// reported in FormSources; only a shortcode with no form is "removed"
