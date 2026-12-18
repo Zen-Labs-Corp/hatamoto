@@ -12,6 +12,10 @@
 
 - **What.** `hatamoto import wordpress --json` printed its progress lines (`[read] ...`, `[content] ...`) and the scan summary on standard output before the JSON report, so the output could not be piped to a JSON parser. `hatamoto import substack|ghost|feed --json` printed its progress lines the same way. With `--json`, standard output now carries only the report, and the progress lines and the scan summary go to standard error.
 - **Compatibility.** Only runs with `--json` change. A script that read the progress lines from standard output must read standard error instead. Without `--json` nothing changes.
+## Next release: the blog page comes across from a WordPress export file
+
+- **What.** An import from a WXR export file turned the page WordPress shows the posts on (Settings, Reading, "Posts page") into an empty page, and the blog kept its default address. An import from the site's address already made that page's address the blog's. A file carries no settings, so a file import now asks the old site's public REST index for `page_for_posts` and `page_on_front` (no password needed). It uses the answer only when the file holds that page and the live page has the same slug.
+- **Compatibility.** File imports only. One request to the old site's REST index (and one to that page) before the run, with a 10 second limit and one retry; when the old site does not answer, nothing changes.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

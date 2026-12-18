@@ -337,6 +337,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 	r.res.SiteMode = r.state.Mode
 	r.res.Report.ApplySiteState(r.state)
 	r.say("inspect", "target site is %s (%d existing items, %d starter)", r.state.Mode, r.state.Existing, r.state.Starter)
+	r.postsPageLive(ctx)
 
 	steps := []struct {
 		name string
