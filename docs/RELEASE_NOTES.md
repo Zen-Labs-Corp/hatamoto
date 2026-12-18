@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: listing excerpts skip image captions
+
+- **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
+- **Compatibility.** Only the automatic excerpt of listing cards changes. An excerpt set on the post, feed summaries and other plain-text uses keep caption text as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: public demos keep their plugins and themes
 
 - **What.** With `HATAMOTO_DEMO` on, the admin now refuses (403 with a message) installing, updating, enabling, disabling, granting or removing a plugin or theme, allowing developer packages, and applying a kit. Before, a visitor could install any first-party package from the registry or switch off and remove the demo's own plugins until the next reset. Opening and configuring the installed plugins and themes and switching the active theme still work. See [Demo mode](deploy/demo-mode.md).
