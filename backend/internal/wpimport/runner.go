@@ -189,8 +189,12 @@ type Runner struct {
 	mediaMu sync.Mutex
 	hashes  map[string]*media.Media
 
-	hosts     map[string]bool
-	siteHost  string
+	hosts    map[string]bool
+	siteHost string
+	// seoImages are the SEO images (organization logo, default share image)
+	// that live in the old site's media library: the SEO step runs before the
+	// media step, so they are set once the library is imported.
+	seoImages []seoImage
 	authorIDs map[string]uuid.UUID
 	termIDs   map[string]uuid.UUID
 	schemaOf  map[string]string // post type -> schema slug
@@ -346,7 +350,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		{"settings", r.importSettings},
 		{"schemas", r.schemasStep},
 		{"seo", r.importSEO},
-		{"media", func(ctx context.Context) error { r.importMedia(ctx); return nil }},
+		{"media", r.mediaStep},
 		{"design", r.importDesign},
 		{"authors", r.importAuthors},
 		{"terms", r.importTerms},
@@ -379,6 +383,13 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 			r.res.Audit.Checked, r.res.Audit.OK, r.res.Audit.Redirected, len(r.res.Audit.Failures), len(r.res.Audit.Hidden))
 	}
 	return r.res, nil
+}
+
+// mediaStep imports the media library, then the SEO images that live in it.
+func (r *Runner) mediaStep(ctx context.Context) error {
+	r.importMedia(ctx)
+	r.importSEOImages(ctx)
+	return nil
 }
 
 // schema returns a schema by slug, cached.

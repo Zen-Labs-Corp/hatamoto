@@ -141,7 +141,8 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 	if !isWebURL(logo) {
 		logo = ""
 	} else if r.isSourceUpload(logo) {
-		res.NotMapped = append(res.NotMapped, "Organization logo: upload it in the site settings")
+		// Set by the media step, from the imported copy.
+		r.seoImages = append(r.seoImages, seoImage{Key: "kg.logo", Label: "Organization logo", Raw: logo})
 		logo = ""
 	}
 	if name == "" && logo == "" && len(sameAs) == 0 {

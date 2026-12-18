@@ -52,6 +52,10 @@
 
 - **What.** The command takes the SEO plugin's settings export with `--seo-file FILE`, the same file the wizard's **Plugin settings file** field takes (a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`, up to 1 MiB). Its templates, noindex switches, social and organization values are imported as they are from the wizard. Before, the command had no way to read the file, so a command-line import lost everything only that file carries.
 - **Compatibility.** Additive. The file is read before anything else starts, and an unreadable or unsupported file stops the command with a message. It is ignored with `--scan-only` and is not stored with the run, so `--resume` needs it again.
+## Next release: the WordPress import sets the organization logo and share image
+
+- **What.** The organization logo and the default share image of an SEO plugin (Yoast, Rank Math, TSF, or the old site's head) are usually files in the old site's media library. The import listed both under **Not mapped** as "upload it" although the media step had just imported the same files, so the new site's organization graph had no logo and pages without an image of their own had no share image. They are now set from the imported copies once the media step has run: the share image in **Settings > SEO**, the logo in the site settings when the site has no logo yet.
+- **Compatibility.** Imports into an empty site get the two values; a site that already has a logo keeps it. A site with content only lists them under **Would change**, like every SEO setting. With files switched off they are still listed under **Not mapped**, now with the reason. No other file is downloaded: the media step already holds them.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

@@ -307,6 +307,11 @@ written: the same rows appear as **Would change**, so an existing site's SEO set
 lists what has no Hatamoto equivalent (for example Local SEO, the redirection module of the SEO plugin and IndexNow options, noindex on date
 archives or 404 pages). A value that fails validation is listed there with the reason.
 
+The organization logo and the default share image usually live in the old site's media library. The SEO step runs
+before the media step, so they are set from the imported copies once the media step has run: the share image in the
+SEO settings, the logo in the site settings (which the organization graph prints) when the site has no logo yet. With
+files switched off they are listed under **Not mapped** with the reason.
+
 ## Limits
 
 Languages other than the site language are imported but not linked as translations, get no redirects and are served only once their locale is public (see the language row above); Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST), WPBakery content is converted but its layout is not (rows shown on one device only are kept and hidden on the other), and Avada, Beaver Builder and Bricks keep the text and the page is listed for review;
