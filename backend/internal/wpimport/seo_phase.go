@@ -44,6 +44,9 @@ func (r *Runner) importSEO(ctx context.Context) error {
 	res.Plugin = plan.Plugin
 	res.NotMapped = append(res.NotMapped, plan.NotMapped...)
 	res.NotMapped = append(res.NotMapped, plan.Notes...)
+	if f := r.opts.SEOFile; f != nil && f.RedirectRules > 0 && r.opts.RedirectsFile == nil {
+		res.NotMapped = append(res.NotMapped, fmt.Sprintf("Redirections: the settings file holds %d redirect rules; add the same file as the redirects file to import them", f.RedirectRules))
+	}
 	plan.Fields = r.dropSourceUploads(plan.Fields, res)
 	plan.Fields = r.dropAdminRobotsLines(plan.Fields, res)
 

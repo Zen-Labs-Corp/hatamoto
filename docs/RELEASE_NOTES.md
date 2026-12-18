@@ -60,6 +60,10 @@
 
 - **What.** A page set to "nofollow" in the SEO plugin lost it on import: Rank Math's "nofollow, noindex" became "noindex,follow". The import now reads nofollow from the page head (when a page carries several robots tags, for example from a second SEO plugin left active, the strictest counts), from Yoast's REST field, and from the post meta of Yoast, Rank Math, SEOPress and The SEO Framework, and stores it as the page's robots value, the SEO panel's **Do not follow links**. The live read also takes `max-image-preview` and `max-snippet` from the old home page's robots tag into **Settings > SEO** robots defaults: Yoast, Rank Math and All in One SEO print `max-image-preview:large, max-snippet:-1` on every indexed page, and without it search engines may show only a small image preview.
 - **Compatibility.** Imports into an empty site now print `index,max-snippet:-1,max-image-preview:large` on indexed pages when the old site did; a site with content gets the two values as **Would change** rows. Not read from a site that discourages search engines. `max-video-preview` has no Hatamoto setting and is not carried.
+## Next release: "Not mapped" lists only what the owner changed
+
+- **What.** The WordPress import's **Not mapped** list (SEO settings card of the report) showed options of a fresh Rank Math or Yoast install as if something was lost: "Local SEO" for Rank Math's install defaults, "Redirections" although the redirect rules were imported, "IndexNow key" for Yoast's default switch, and "Noindex on date archives" for both. Local SEO is now listed only when a value differs from Rank Math's default. Noindex on date archives and 404 pages, the IndexNow key and the redirection module's defaults are not listed, because the new site needs nothing for them. When a Rank Math settings export holds redirect rules and no redirects file was given, the list says to add the same file as the redirects file.
+- **Compatibility.** Report text only; what is imported is unchanged.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

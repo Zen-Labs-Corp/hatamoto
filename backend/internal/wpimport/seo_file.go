@@ -64,7 +64,8 @@ func parseSEOJSON(data []byte) (*SEOFile, error) {
 		if len(vals) == 0 {
 			return nil, errSEOFormat
 		}
-		return &SEOFile{Plugin: "rankmath", Values: vals}, nil
+		rules, _ := root["redirections"].([]any)
+		return &SEOFile{Plugin: "rankmath", Values: vals, RedirectRules: len(rules)}, nil
 	}
 	hasPT := false
 	for k := range root {
