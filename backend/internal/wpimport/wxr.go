@@ -210,6 +210,12 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 			if id := f["term_id"]; id != "" {
 				termByID[id] = TermRef{t.Taxonomy, t.Slug}
 			}
+			if skipTaxonomy(t.Taxonomy) {
+				// WordPress's own bookkeeping (wp_theme on block themes) and
+				// Polylang's languages and translation groups: not content, and
+				// the REST source never lists them. Items skip them the same way.
+				continue
+			}
 			d.Terms = append(d.Terms, t)
 		case "item":
 			if len(raw) >= o.MaxItems {

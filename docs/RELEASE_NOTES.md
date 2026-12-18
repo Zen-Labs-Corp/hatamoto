@@ -100,6 +100,10 @@
 
 - **What.** A WordPress site whose security plugin guards the REST API failed the scan with a message that pointed the owner the wrong way. With Disable REST API set to refuse visitors, or All-In-One Security's "Disallow unauthorized REST requests" on, the scan read "the site does not answer on its WordPress REST API (GET .../wp-json/: HTTP 401 {"code":"rest_cannot_access",...}): is the URL right and the REST API enabled?". With Solid Security's restricted REST access it showed the raw request: "reading post: GET .../wp/v2/posts?page=1&per_page=100: HTTP 401 {...}". A 401 or 403 from the REST API now reads "WordPress refused to show its content to the import (HTTP 401): a security plugin or a host setting lets only signed-in users read the REST API. WordPress said: "...". Fill in your WordPress username and an application password, and scan again. Or import an export file instead", and with an application password that is refused anyway it names the All-In-One Security setting to switch off during the import. A wrong password keeps the existing message.
 - **Compatibility.** Scan error wording only.
+## Next release: an export file no longer brings WordPress's internal terms across
+
+- **What.** A WordPress export lists every term of the site, including the `wp_theme` term WordPress keeps for a block theme and the `language`, `term_language`, `post_translations` and `term_translations` terms of Polylang. An import from the file brought them across as term kinds of their own, with public archive pages such as `/wp_theme/twentytwentyone/` and `/language/de/`, and each Polylang translation group added the warning "taxonomy "term_translations" cannot be a Hatamoto term kind: its terms are not imported" to the report (14 lines for a site with five translations). They are now skipped, as an import from the site's address and the items of the file already skipped them.
+- **Compatibility.** Imports from a file only. Terms of these kinds that an earlier import created stay until you delete them.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
