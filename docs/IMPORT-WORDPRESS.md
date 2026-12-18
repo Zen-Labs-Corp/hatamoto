@@ -311,7 +311,9 @@ file only; Rank Math, SEOPress and All in One SEO data over REST are read from e
 (published items only), Yoast's from its REST field. The SEO Framework's per-item title, description,
 canonical, noindex and social image come from a WXR file (`_genesis_*` and `_social_image_url` post meta); its
 title gets the site name added unless the editor ticked "Remove the site title". Sites with plain permalinks (`?p=12`) import, but their
-old URLs cannot be listed from posts: they are audited from the sitemap only.
+old URLs cannot be forwarded (a redirect matches the path only), so each shows the home page. The scan warns
+(`Report.PlainPermalinks`), the sitemap is read from `?sitemap=index`, and the audit fails a query address that
+answers 200. Without a sitemap, the REST source audits the links of the published items, as the WXR source does.
 
 The command prints one comments line in its summary.
 

@@ -190,7 +190,7 @@ Content edited in Hatamoto after the import is overwritten by the next sync, so 
 
 ## The URL audit
 
-After the import, every URL of the old sitemap is requested on the new site without following redirects. A URL passes when it answers 200, or answers one 301 or 308 to a URL on the same site that answers 200. A 302, a chain, a 404, a redirect to another host or a redirect to nowhere fails and is listed. Media files (`wp-content` paths) are skipped. For a WXR file, the links of the published items are used.
+After the import, every URL of the old sitemap is requested on the new site without following redirects. The sitemap is read from the site address WordPress reports, which can differ from the address you typed (WordPress in its own directory), and on plain permalinks from `?sitemap=index`. A URL passes when it answers 200, or answers one 301 or 308 to a URL on the same site that answers 200. A 302, a chain, a 404, a redirect to another host or a redirect to nowhere fails and is listed. An old address that names its page in the query (`?p=12`, `?page_id=7`, `?cat=3`) fails even when it answers 200, because the new site ignored the query and showed another page. Media files (`wp-content` paths) are skipped. For a WXR file, or a site without a sitemap, the links of the published items are used.
 
 ## The admin wizard
 
@@ -221,6 +221,6 @@ What is not imported or reproduced:
 - Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST). WPBakery content (headings, images, buttons, raw HTML, map links) is converted and only the layout is lost, and rows shown on one device only stay hidden on the other. For Avada, Beaver Builder, Bricks, SiteOrigin Page Builder, Kadence Blocks, Spectra and GenerateBlocks the text is kept and the page is listed for review: their columns, grids and button styles are not rebuilt.
 - Forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (over REST where the plugin exposes them, from an export file you upload, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file. Formidable and Fluent Forms forms are not converted. Of the mail settings only the first notification's recipient, subject and reply-to come across, and past entries come from Gravity Forms only.
 - WooCommerce orders and coupons are not imported, and comments come from a WXR file only. Products and event posts are ordinary custom types: they come across as plain pages (text and images, no prices, cart, stock or event dates logic).
-- Sites with plain permalinks (`?p=12`) import, but their old URLs are audited from the sitemap only.
+- Sites with plain permalinks (`?p=12`) import, and pages and posts get this site's addresses, but the old addresses cannot be forwarded: a redirect matches the address without its query, so each shows the home page. The scan warns, and the URL audit lists them.
 
 See [Redirect rules](redirect-rules.md) for what happens to old URLs at cutover, including the `legacy_wp_redirects` setting.

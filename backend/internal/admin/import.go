@@ -1044,9 +1044,12 @@ type importReportData struct {
 	// RuleRedirects counts the redirect rules the run added; they are listed
 	// in their own section, not under Redirects.
 	RuleRedirects int
-	Audit         *wpimport.AuditResult
-	AuditBad      []linkRow
-	MoreAudit     int
+	// PlainPermalinks is true when the old site used ?p=12 addresses, which no
+	// redirect can match.
+	PlainPermalinks bool
+	Audit           *wpimport.AuditResult
+	AuditBad        []linkRow
+	MoreAudit       int
 	// AuditHidden are old author pages kept 404 until the person is public.
 	AuditHidden []linkRow
 	Low         []lowRow
@@ -1185,6 +1188,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		if rr := res.RedirectRules; rr != nil {
 			d.RuleRedirects = rr.Added
 		}
+		d.PlainPermalinks = res.Report != nil && res.Report.PlainPermalinks
 		redirects := res.Redirects + d.RuleRedirects
 		d.Summary = []countRow{{"Pages and posts created", res.Created}, {"Pages and posts updated", res.Updated}, {"Pages and posts that failed", res.Failed},
 			{"Categories and tags", res.Terms}, {"Authors", res.Authors}, {"Media files imported", res.MediaImported}, {"Media files reused", res.MediaReused},
