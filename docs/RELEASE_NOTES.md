@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import reads Slim SEO
+
+- **What.** An import from the address of a site that runs Slim SEO (free) brought none of its per-page values across: every SEO title, meta description, canonical address and noindex was lost, so a noindex page became indexable, and the scan listed `slim-seo` under unsupported plugins. Slim SEO is now detected from its REST namespace and read from each published page's head, like Rank Math, SEOPress and All in One SEO, and the scan names it "Slim SEO".
+- **Compatibility.** Imports over REST only. Slim SEO's own settings (title templates and the like) and its redirection module are not read; the module still shows under unsupported plugins. An export-file (WXR) import does not read Slim SEO's post meta.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
