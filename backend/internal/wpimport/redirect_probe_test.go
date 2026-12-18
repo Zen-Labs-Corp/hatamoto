@@ -230,3 +230,20 @@ func TestProbeAsksForTheLinkAsWritten(t *testing.T) {
 		t.Errorf("asked %v, want one request for /old-services/", asked)
 	}
 }
+
+// With the trailing slash on, a probed redirect points at the page's public
+// address.
+func TestProbeTargetUsesTheTrailingSlash(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		http.Redirect(w, q, "/services", http.StatusMovedPermanently)
+	}))
+	defer srv.Close()
+	r, written := probeRunner(srv, "/a")
+	r.slash = true
+	if err := r.probeRedirects(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(*written) != 1 || (*written)[0].target != "/our-services/" {
+		t.Errorf("written = %v", *written)
+	}
+}

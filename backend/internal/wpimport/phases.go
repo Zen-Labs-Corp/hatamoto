@@ -696,6 +696,7 @@ var errOwnerRedirect = errors.New("a redirect that is not from an import already
 // upsertRedirect makes old answer 301 to target, once. A redirect is only ever
 // overwritten when this source's id map owns it.
 func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
+	to = r.publicPath(to)
 	if id, ok, err := r.st.Lookup(ctx, KindRedirect, from); err != nil {
 		return err
 	} else if ok {
@@ -740,6 +741,7 @@ func (r *Runner) livePaths(ctx context.Context) (map[string]uuid.UUID, error) {
 // reported instead). Redirects of an earlier run that are no longer wanted are
 // removed, so a re-sync cannot leave one in front of a live page.
 func (r *Runner) importRedirects(ctx context.Context) error {
+	r.loadSlash(ctx)
 	live, err := r.livePaths(ctx)
 	if err != nil {
 		return err

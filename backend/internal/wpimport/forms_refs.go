@@ -24,18 +24,21 @@ var (
 		return regexp.MustCompile(`(?i)(?:^|\s)id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'\]]+))`)
 	})
 	// wrapperIDRe reads the form id out of a wrapper id. The groups are
-	// Contact Form 7, Gravity Forms, WPForms and Ninja Forms.
+	// Contact Form 7, Gravity Forms, WPForms and Ninja Forms. Ninja Forms adds
+	// _N to the id of a form it renders again in the same request
+	// ("nf-form-2_1-cont"), as the REST API's edit context does.
 	wrapperIDRe = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`^(?:wpcf7-f(\d{1,9})-|gform_wrapper_(\d{1,9})$|wpforms-(?:container-|form-)?(\d{1,9})$|nf-form-(\d{1,9})-cont$)`)
+		return regexp.MustCompile(`^(?:wpcf7-f(\d{1,9})-|gform_wrapper_(\d{1,9})$|wpforms-(?:container-|form-)?(\d{1,9})$|nf-form-(\d{1,9})(?:_\d{1,9})?-cont$)`)
 	})
 	// idAttrRe finds id="..." attributes in markup.
 	idAttrRe = sync.OnceValue(func() *regexp.Regexp {
 		return regexp.MustCompile(`(?i)\sid\s*=\s*(?:"([^"]{1,100})"|'([^']{1,100})')`)
 	})
-	// formBlockRe finds the block-editor embed of Gravity Forms, WPForms or
-	// Ninja Forms: <!-- wp:gravityforms/form {"formId":"3"} /-->.
+	// formBlockRe finds the block-editor embed of Gravity Forms, WPForms,
+	// Ninja Forms, Formidable or Fluent Forms (whose block name is spelled
+	// "fluentfom"): <!-- wp:gravityforms/form {"formId":"3"} /-->.
 	formBlockRe = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`<!--\s*wp:(gravityforms/form|wpforms/form-selector|ninja-forms/form)\s+(\{.*?\})\s*/?-->`)
+		return regexp.MustCompile(`<!--\s*wp:(gravityforms/form|wpforms/form-selector|ninja-forms/form|formidable/simple-form|fluentfom/guten-block)\s+(\{.*?\})\s*/?-->`)
 	})
 	// formBlockIDRe reads the form id out of the attributes of such a block.
 	formBlockIDRe = sync.OnceValue(func() *regexp.Regexp {
@@ -73,7 +76,7 @@ func numericShortcodeRef(plugin, attrs string) (formRef, bool) {
 }
 
 // wrapperFormRef reads id="wpcf7-f7-p2-o1", "gform_wrapper_3",
-// "wpforms-form-12", "wpforms-12" and "nf-form-5-cont".
+// "wpforms-form-12", "wpforms-12", "nf-form-5-cont" and "nf-form-5_1-cont".
 func wrapperFormRef(id string) (formRef, bool) {
 	m := wrapperIDRe().FindStringSubmatch(id)
 	if m == nil {
@@ -87,9 +90,11 @@ func wrapperFormRef(id string) (formRef, bool) {
 	return formRef{}, false
 }
 
-// formBlocksToShortcodes rewrites the block-editor embeds of the three form
-// plugins to their shortcodes, so one code path finds and replaces both. A
-// block without a form id is left alone (the converter drops it as a comment).
+// formBlocksToShortcodes rewrites the block-editor embeds of the form plugins
+// to their shortcodes, so one code path finds and replaces both. Formidable and
+// Fluent Forms are not imported: as shortcodes they are reported as removed
+// forms instead of vanishing with the block comments. A block without a form
+// id is left alone (the converter drops it as a comment).
 func formBlocksToShortcodes(body string) string {
 	if !strings.Contains(body, "<!--") {
 		return body
@@ -105,6 +110,10 @@ func formBlocksToShortcodes(body string) string {
 			return `[gravityforms id="` + id[1] + `"]`
 		case "wpforms/form-selector":
 			return `[wpforms id="` + id[1] + `"]`
+		case "formidable/simple-form":
+			return `[formidable id=` + id[1] + `]`
+		case "fluentfom/guten-block":
+			return `[fluentform id="` + id[1] + `"]`
 		}
 		return `[ninja_form id=` + id[1] + `]`
 	})

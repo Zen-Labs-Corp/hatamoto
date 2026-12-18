@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/safefetch"
 )
 
 // RESTOptions configures a REST source.
@@ -139,6 +140,7 @@ type yoastHead struct {
 	OGImage []struct {
 		URL string `json:"url"`
 	} `json:"og_image"`
+	OGTitle string `json:"og_title"`
 }
 
 func wpTime(s string) time.Time {
@@ -202,6 +204,40 @@ func (s *RESTSource) mediaOneByOne(d *Dump) PageFallback {
 	}
 }
 
+// blockedSourceError explains a site the address guard refused. The wizard
+// never reads private addresses; the command line can.
+func blockedSourceError(host string, err error) error {
+	return fmt.Errorf("%s is on a private or reserved network address, and the import does not read from those (%w). "+
+		"If this is a copy of the site on your own network, run the import on the server with "+
+		"hatamoto import wordpress --allow-private-hosts (see the WordPress import reference)", host, err)
+}
+
+// checkAuth asks WordPress who the application password belongs to before
+// anything is read with it. WordPress ignores a password it does not accept and
+// answers as for a visitor, so without this check the scan fails later on a
+// route that needs it, with an error that names neither cause. offered tells
+// whether the site lists application passwords in its REST index. Only a 401
+// or 403 is an error here; any other failure is left to the reads that follow.
+func (s *RESTSource) checkAuth(ctx context.Context, offered bool) error {
+	var me struct {
+		ID wpID `json:"id"`
+	}
+	_, err := s.c.JSON(ctx, "/wp/v2/users/me", nil, &me)
+	var he *HTTPError
+	if !errors.As(err, &he) || (he.Status != http.StatusUnauthorized && he.Status != http.StatusForbidden) {
+		return nil
+	}
+	msg := fmt.Sprintf("WordPress did not accept the username and application password (HTTP %d). Check both: "+
+		"the username you sign in to WordPress with, and the password WordPress showed once when you made it.", he.Status)
+	if offered {
+		msg += " If both are right, the host may drop the password on its way to WordPress (some hosts strip the Authorization header)."
+	} else {
+		msg += " This site does not offer application passwords: WordPress offers them only over HTTPS, " +
+			"and a security plugin or a host setting can switch them off."
+	}
+	return errors.New(msg + " To import only the published content, scan again with the username and password left empty.")
+}
+
 // Load reads the whole site.
 func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	ctx, cancel := context.WithTimeout(ctx, s.opts.MaxDuration)
@@ -216,12 +252,25 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		Timezone   string   `json:"timezone_string"`
 		GMTOffset  wpNumber `json:"gmt_offset"`
 		Namespaces []string `json:"namespaces"`
+		// Auth lists the ways to sign in: {"application-passwords": {...}}
+		// when WordPress offers them, [] when it offers none.
+		Auth any `json:"authentication"`
 	}
 	if _, err := s.c.JSON(ctx, "/", nil, &idx); err != nil {
+		if errors.Is(err, safefetch.ErrBlocked) {
+			return nil, blockedSourceError(s.c.Host(), err)
+		}
 		// Plain permalinks: the REST API answers on ?rest_route=.
 		s.c.routeParam = true
 		if _, err2 := s.c.JSON(ctx, "/", nil, &idx); err2 != nil {
 			return nil, fmt.Errorf("the site does not answer on its WordPress REST API (%v): is the URL right and the REST API enabled?", err)
+		}
+	}
+	if s.c.Authed() {
+		auth, _ := idx.Auth.(map[string]any)
+		_, offered := auth["application-passwords"]
+		if err := s.checkAuth(ctx, offered); err != nil {
+			return nil, err
 		}
 	}
 	home := strings.TrimRight(firstNonEmpty(idx.Home, idx.URL, s.c.Base.String()), "/")
@@ -256,6 +305,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			d.Design = s.design(ctx, int(st.SiteLogo), int(st.SiteIcon), func(w string) { d.Warnings = append(d.Warnings, w) })
 		}
 		s.loadForms(ctx, d, idx.Namespaces)
+		if hasNamespacePrefix(idx.Namespaces, "redirection/") {
+			s.loadRedirection(ctx, d)
+		}
 	} else {
 		d.Warnings = append(d.Warnings, "no application password: drafts, private posts, menus and settings are not read")
 	}
@@ -485,7 +537,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				it := Item{
 					ID: strconv.Itoa(p.ID), Type: pt.slug, Status: p.Status, Slug: p.Slug,
 					Title: html.UnescapeString(p.Title.Rendered), Content: p.Content.Rendered, Raw: p.Content.Raw,
-					Excerpt: stripTags(p.Excerpt.Rendered), Link: p.Link,
+					Excerpt: restExcerpt(p.Excerpt, s.c.Authed()), Link: p.Link,
 					Date: wpTime(p.DateGMT), Modified: wpTime(p.ModifiedGMT),
 					Protected: p.Content.Protected || p.Password != "",
 					Lang:      p.Lang, // empty (untranslated type): the site default, not the pass language
@@ -544,6 +596,9 @@ func seoFromYoast(y *yoastHead) SEO {
 	if len(y.OGImage) > 0 {
 		out.OGImage = y.OGImage[0].URL
 	}
+	// Only the title: Yoast fills og_description from the excerpt as often as
+	// from the meta description, so a custom one cannot be told apart.
+	out.OGTitle = html.UnescapeString(y.OGTitle)
 	return out
 }
 
@@ -565,6 +620,11 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 		case strings.HasPrefix(ns, "tsf/") && plugin == "":
 			plugin = "tsf"
 		}
+	}
+	if plugin == "" {
+		// The SEO Framework registers no REST routes, and a security plugin
+		// can hide the others' routes: the home page's own comment names it.
+		plugin = s.headSEOPlugin(ctx)
 	}
 	d.Detect.SEOPlugin = plugin
 	if plugin == "" {
@@ -671,6 +731,11 @@ func ParseHead(page, source string) SEO {
 		}
 		if a["property"] == "og:image" && out.OGImage == "" {
 			out.OGImage = a["content"]
+		}
+		// The title only, as for Yoast: plugins print an excerpt as the default
+		// og:description, which cannot be told from a custom one.
+		if a["property"] == "og:title" && out.OGTitle == "" {
+			out.OGTitle = strings.TrimSpace(a["content"])
 		}
 	}
 	for _, tag := range linkTagRe().FindAllString(page, -1) {
@@ -951,6 +1016,18 @@ func intList(raw jsontext.Value) []int {
 
 var tagRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?s)<[^>]*>`) })
 
+// restExcerpt is the excerpt the owner wrote. With the application password the
+// items are read in the edit context, whose raw excerpt is empty when none was
+// written; the rendered one is then WordPress's own teaser cut from the body
+// ("We still [&hellip;]"), which became the page's lede and meta description.
+// Without the password only the rendered excerpt is there.
+func restExcerpt(e rendered, edit bool) string {
+	if edit {
+		return stripTags(e.Raw)
+	}
+	return stripTags(e.Rendered)
+}
+
 func stripTags(s string) string {
 	return strings.TrimSpace(html.UnescapeString(tagRe().ReplaceAllString(s, "")))
 }
@@ -962,6 +1039,61 @@ func firstNonEmpty(v ...string) string {
 		}
 	}
 	return ""
+}
+
+// hasNamespacePrefix tells whether the REST index lists a namespace that
+// starts with prefix.
+func hasNamespacePrefix(namespaces []string, prefix string) bool {
+	for _, ns := range namespaces {
+		if strings.HasPrefix(ns, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// redirectionPage is one page of the Redirection plugin's REST listing.
+type redirectionPage struct {
+	Items []any              `json:"items"`
+	Total jsonNumberOrString `json:"total"`
+}
+
+// loadRedirection reads the Redirection plugin's rules and groups over REST
+// (they need the application password of an administrator), so the import
+// keeps them without an export file. Pages start at 0 and hold at most 200.
+// A failure is a warning: the owner can still add the plugin's export file.
+func (s *RESTSource) loadRedirection(ctx context.Context, d *Dump) {
+	const perPage = 200
+	read := func(route string, limit int) ([]any, error) {
+		var all []any
+		for page := 0; ; page++ {
+			var p redirectionPage
+			q := url.Values{"per_page": {strconv.Itoa(perPage)}, "page": {strconv.Itoa(page)}}
+			if _, err := s.c.JSON(ctx, route, q, &p); err != nil {
+				return nil, err
+			}
+			all = append(all, p.Items...)
+			total, _ := strconv.Atoi(string(p.Total))
+			if len(p.Items) < perPage || len(all) >= total || len(all) >= limit {
+				return all, nil
+			}
+		}
+	}
+	warn := func(err error) {
+		d.Warnings = append(d.Warnings, "could not read the Redirection plugin's rules with the application password ("+err.Error()+"): add its export file on the Options step")
+	}
+	items, err := read("/redirection/v1/redirect", 2*MaxRedirectRules)
+	if err != nil {
+		warn(err)
+		return
+	}
+	groups, err := read("/redirection/v1/group", 1000)
+	if err != nil {
+		warn(err)
+		return
+	}
+	d.SiteRedirects = RedirectsFromRedirectionREST(items, groups)
+	s.opts.Progress(fmt.Sprintf("read %d Redirection rules", len(items)))
 }
 
 func appendUnique(list []string, v string) []string {

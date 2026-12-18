@@ -220,7 +220,7 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 			attrs["featured_image"] = *m.PublicURL
 		}
 	}
-	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.OGImage != "" {
+	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.OGImage != "" || s.Canonical != "" {
 		putSEOTitle(attrs, s)
 		if s.Description != "" {
 			attrs["meta_description"] = s.Description
@@ -228,8 +228,8 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		if s.NoIndex {
 			attrs["no_index"] = true
 		}
-		if c := s.Canonical; c != "" && normPath(pathOf(c)) != normPath(pathOf(it.Link)) {
-			attrs["seo"] = map[string]any{"canonical": c} // kept as data: Hatamoto renders its own canonical
+		if c := canonicalAttr(s.Canonical, it.Link, func(h string) bool { return r.hosts[h] }); c != "" {
+			attrs["canonical_url"] = c
 		}
 		if s.OGImage != "" {
 			if IsWPContent(s.OGImage) {
@@ -240,6 +240,12 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 				attrs["og_image"] = s.OGImage
 			}
 		}
+	}
+	if t := socialTitle(it.SEO, it.Title); t != "" {
+		attrs["og_title"] = t
+	}
+	if d := strings.TrimSpace(it.SEO.OGDescription); d != "" && d != strings.TrimSpace(it.SEO.Description) {
+		attrs["og_description"] = d
 	}
 	if it.Type == "post" {
 		var tags []string

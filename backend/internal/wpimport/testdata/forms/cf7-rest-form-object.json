@@ -1,0 +1,31 @@
+{
+  "id": 12,
+  "slug": "contact-form-1",
+  "title": "Quote request",
+  "locale": "en_US",
+  "properties": {
+    "form": {
+      "content": "<label> Your name\n    [text* your-name autocomplete:name] </label>\n\n<label> Your email\n    [email* your-email autocomplete:email] </label>\n\n<label> Service\n    [select your-service \"Repairs\" \"Installation\"] </label>\n\n<label> Your message\n    [textarea your-message] </label>\n\n[submit \"Request a quote\"]",
+      "fields": [
+        {"type": "text*", "basetype": "text", "name": "your-name", "options": ["autocomplete:name"], "raw_values": [], "labels": [], "values": [], "pipes": [], "content": ""},
+        {"type": "email*", "basetype": "email", "name": "your-email", "options": ["autocomplete:email"], "raw_values": [], "labels": [], "values": [], "pipes": [], "content": ""},
+        {"type": "select", "basetype": "select", "name": "your-service", "options": [], "raw_values": ["Repairs", "Installation"], "labels": ["Repairs", "Installation"], "values": ["Repairs", "Installation"], "pipes": [["Repairs", "Repairs"], ["Installation", "Installation"]], "content": ""},
+        {"type": "textarea", "basetype": "textarea", "name": "your-message", "options": [], "raw_values": [], "labels": [], "values": [], "pipes": [], "content": ""},
+        {"type": "submit", "basetype": "submit", "name": "", "options": [], "raw_values": ["Request a quote"], "labels": ["Request a quote"], "values": ["Request a quote"], "pipes": [["Request a quote", "Request a quote"]], "content": ""}
+      ]
+    },
+    "mail": {
+      "subject": "[_site_title] \"[your-name]\"",
+      "sender": "[_site_title] <wordpress@example.test>",
+      "body": "From: [your-name] [your-email]\n\nMessage Body:\n[your-message]\n\n-- \nThis is a notification that a contact form was submitted on your website ([_site_title] [_site_url]).",
+      "recipient": "[_site_admin_email]",
+      "additional_headers": "Reply-To: [your-email]",
+      "attachments": "",
+      "use_html": false,
+      "exclude_blank": false
+    },
+    "mail_2": {"active": false},
+    "messages": {"mail_sent_ok": "Thank you for your message. It has been sent."},
+    "additional_settings": {"content": "", "settings": []}
+  }
+}

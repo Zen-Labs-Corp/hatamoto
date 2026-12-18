@@ -57,6 +57,10 @@ type Dump struct {
 	// FormNeedsExport lists the plugins whose forms need an export file
 	// because the REST API refused the credentials.
 	FormNeedsExport []string `json:"form_needs_export,omitempty"`
+	// SiteRedirects holds the Redirection plugin's rules read over REST with
+	// the application password; nil when none were read. A redirects file
+	// given to the run replaces them.
+	SiteRedirects *RedirectsFile `json:"site_redirects,omitempty"`
 	// Warnings are non-fatal problems met while reading.
 	Warnings []string
 }
@@ -157,9 +161,14 @@ type SEO struct {
 	Description string
 	Canonical   string
 	OGImage     string
-	NoIndex     bool
-	TitleExact  bool   // the title is the whole <title>: it carried no site-name token
-	Source      string // yoast, rankmath, seopress, aioseo, html
+	// OGTitle and OGDescription are the social (Open Graph) title and
+	// description the owner set apart from the SEO ones; "" when none was set
+	// or the source cannot tell a custom value from the plugin's default.
+	OGTitle       string
+	OGDescription string
+	NoIndex       bool
+	TitleExact    bool   // the title is the whole <title>: it carried no site-name token
+	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
 }
 
 // Menu is a navigation menu.

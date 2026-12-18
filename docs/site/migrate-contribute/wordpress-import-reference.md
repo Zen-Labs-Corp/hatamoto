@@ -41,7 +41,7 @@ hatamoto import wordpress --wxr old-site.xml
 hatamoto import wordpress --url https://old.example.com --user admin --resume <run-id>
 ```
 
-Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earlier run.
+Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earlier run. The SEO plugin settings file can only be added in the wizard: the command reads the global SEO settings from the old site's public pages.
 
 | Flag | Type | Default | Meaning |
 |---|---|---|---|
@@ -55,6 +55,9 @@ Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earli
 | `--allow-private-hosts` | switch | off | Allow a source on a private or loopback address. Off by default, because the importer uses the same guard against requests to internal addresses as the plugin `http.fetch` function. Use it only for a site you control. |
 | `--no-permalinks` | switch | off | Keep this site's URL patterns instead of copying the WordPress permalink structure. Old URLs then redirect. |
 | `--keep-edited` | switch | off | On a re-run, leave alone items you edited in Hatamoto since the last import, and list them as kept. |
+| `--no-seo-live` | switch | off | Do not read the old site's public pages for its SEO settings (verification tags, social handle, `robots.txt` lines, organization details). |
+| `--redirects-file` | file | none | A redirect export from the Redirection plugin, Rank Math or Yoast Premium (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose rules are imported. Ignored with `--scan-only`. |
+| `--no-probe-redirects` | switch | off | Do not ask the old site about internal links that no longer answer there. |
 | `--json` | switch | off | Print the final report (or the scan report with `--scan-only`) as JSON. |
 | `--media-concurrency` | number | `4` | Parallel media downloads. |
 | `--max-items` | number | `50000` | Refuse sources with more posts, pages and custom post items together than this. |
@@ -74,10 +77,11 @@ In both modes a **live page always wins**. If an imported item's slug is taken (
 
 A scan lists counts (posts, pages, custom post types, drafts, private items, media, terms, authors, menus and URLs in the old sitemap) and the permalink structure, including whether it can become a Hatamoto pattern. It also names:
 
-- The SEO plugin (Yoast, Rank Math, SEOPress, All in One SEO).
-- Page builders (Elementor, Divi, WPBakery, Avada, Beaver Builder, Bricks).
-- Form plugins (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable).
+- The SEO plugin (Yoast, Rank Math, SEOPress, All in One SEO, and The SEO Framework in a WXR file, whose per-page title, description, canonical, noindex and social image come across too).
+- Page builders (Elementor, Divi, WPBakery, Avada, Beaver Builder, Bricks), and the layout blocks of SiteOrigin Page Builder, Kadence Blocks, Spectra and GenerateBlocks.
+- Form plugins (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable, Fluent Forms).
 - Multilingual plugins (WPML, Polylang). Every language is imported and tagged with a locale, but items in a language that is not a public locale of your site stay off the public site, and the import never adds locales itself. Over REST only Polylang is read once per language; WPML over REST is one unfiltered pass and items are tagged only when the response carries their language. A plain WPML export usually carries no language, so its items take the site language. A script-only code such as `zh-hans` is the site language when the site shares its primary language and script (`zh-CN`).
+- The Redirection plugin. With an application password of an administrator its rules are read over the REST API and imported as redirects, with no file; a rule switched off in the plugin stays switched off, and regex, query and wildcard rules are listed as skipped. Without the password, or when the read fails, the scan asks for the plugin's export file instead. A redirects file given to the run replaces the rules read from the site.
 - Other plugins, listed as unsupported, and every shortcode left in a body.
 
 The report ends with the expected fidelity: the share of items that import without loss, with each medium or low item and the reason. A page builder other than WPBakery makes an item low fidelity; removed shortcodes, forms or embeds, and private or password-protected status, make it medium. A WPBakery item is converted: if layout is its only loss it is a small loss, a row shown on one device only is kept and hidden on the other (the page is listed with its row count), and if forms, other shortcodes, dropped embeds or images missing from the library come on top, it is low fidelity.
@@ -94,14 +98,15 @@ The report ends with the expected fidelity: the share of items that import witho
 | Authors | People (`person` entities), **not public** until the owner switches Public profile on. |
 | Media library | Media, downloaded through the internal-address guard and deduplicated by content hash. Every size variant maps to the original. |
 | Body | The `content` attribute, sanitised by the rich-text policy. |
-| SEO title, description, canonical, noindex, social image | `meta_title`, `meta_title_exact`, `meta_description`, `seo.canonical`, `no_index`, `og_image`. `meta_title_exact` is set when the imported title is the whole page title (its template has no site-name variable, or the rendered title does not contain the old site title); the page then prints it as written, without the site name added. |
+| Excerpt | The excerpt written in WordPress, or none. With an application password the import reads the excerpt as written; without one the REST API gives only the teaser WordPress cuts from the body, and that is imported. |
+| SEO title, description, canonical, noindex, social image | `meta_title`, `meta_title_exact`, `meta_description`, `canonical_url`, `no_index`, `og_image`. `meta_title_exact` is set when the imported title is the whole page title (its template has no site-name variable, or the rendered title does not contain the old site title); the page then prints it as written, without the site name added. A canonical address that names another page shows in the SEO panel under **Advanced > Canonical address**: one on the old site keeps only its path, such as `/services/lawn-mowing/`, so it points at the new site once the domain moves, and one on another site is kept as it is. A canonical that is the page's own address is not copied. |
 | Menus | Menus with nesting. Pages become entity links. |
 | Private, protected and draft content | Drafts, listed in the report. |
 | Comments (WXR file only) | Status kept (approved, pending, spam, trash), threading from `comment_parent` (deeper than the maximum depth attaches to the deepest allowed reply), original dates, and commenters from name and email with trust capped at *known*. Author website URLs are dropped, IP addresses are stored only as hashes and the user agent is not imported. Bodies become comment text; empty or over-16 KiB comments, comments without a usable email, and pingbacks and trackbacks are skipped and listed or counted. Re-runs skip comments already imported. **Importing never turns comments on.** |
 | Contact Form 7 forms (WXR file only) | Hatamoto forms with the WordPress slug (`-2`, `-3` added when the slug is taken). See [Forms](#forms-contact-form-7). |
 | ACF field groups and values (WXR file only) | New fields on custom types, and values on every item. See [Custom fields (ACF)](#custom-fields-acf). |
 
-Body conversion strips Gutenberg comments, keeps YouTube and Vimeo embeds, removes form markup and shortcodes (and reports them rather than guessing; a Contact Form 7 shortcode of an imported form is replaced by `[form slug=...]` instead), turns `[caption]` into a figure and drops any other iframe. No `wp-content` URL remains in imported content: images and files are rewritten to their new media URL, and the run checks the database at the end. Internal links such as `/2024/05/hello/` or `?p=12` become entity links, so they follow later renames.
+Body conversion strips Gutenberg comments, keeps YouTube and Vimeo embeds, removes form markup and shortcodes (and reports them rather than guessing; a Contact Form 7 shortcode of an imported form is replaced by `[form slug=...]` instead), turns `[caption]` into a figure and drops any other iframe. No `wp-content` URL remains in imported content: images and files are rewritten to their new media URL, and the run checks the database at the end. Internal links such as `/2024/05/hello/` or `?p=12` become entity links, so they follow later renames. A synced pattern (reusable block) is copied into each page and post that uses it, from a WXR file as over REST; the copies are not linked to each other, and the report lists each pattern.
 
 In the wizard, switching **Download images and files** off copies no file, and images and attachments are left out of the text.
 
@@ -160,7 +165,7 @@ Each Contact Form 7 form in a WXR file becomes a Hatamoto form, created before t
 | submit | The submit button text. |
 | quiz, captcha, other tags | Dropped, and listed in the report. |
 
-Mail settings and notifications are not imported, and one report line says so. Set the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
+The first mail template sets the notification. Its recipient comes across when it is a fixed address; the site admin tag sends to the site admin. Field tags in the subject become `{{name}}` and other tags are removed, and a reply-to that names an email field is kept. A custom mail body and Cc or Bcc are not carried. The report line of each form says where its notifications go and what was left out: check the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
 
 ## The status lines
 
@@ -213,8 +218,8 @@ The application password is sealed (encrypted) in the database so a run can resu
 What is not imported or reproduced:
 
 - Languages other than the site language (WPML, Polylang) are imported with their locale, but they are not linked as translations of the site-language pages, get no redirects from their old addresses, and are served only once their locale is public under Settings > Locales. See [What does not come across](wordpress-not-imported.md).
-- Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST). WPBakery content (headings, images, buttons, raw HTML, map links) is converted and only the layout is lost, and rows shown on one device only stay hidden on the other. For Avada, Beaver Builder and Bricks the text is kept and the page is listed for review.
-- Forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (over REST where the plugin exposes them, from an export file you upload, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file. Formidable forms are not converted. Mail settings and notifications are not imported.
+- Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST). WPBakery content (headings, images, buttons, raw HTML, map links) is converted and only the layout is lost, and rows shown on one device only stay hidden on the other. For Avada, Beaver Builder, Bricks, SiteOrigin Page Builder, Kadence Blocks, Spectra and GenerateBlocks the text is kept and the page is listed for review: their columns, grids and button styles are not rebuilt.
+- Forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (over REST where the plugin exposes them, from an export file you upload, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file. Formidable and Fluent Forms forms are not converted. Of the mail settings only the first notification's recipient, subject and reply-to come across, and past entries come from Gravity Forms only.
 - WooCommerce orders and coupons are not imported, and comments come from a WXR file only. Products and event posts are ordinary custom types: they come across as plain pages (text and images, no prices, cart, stock or event dates logic).
 - Sites with plain permalinks (`?p=12`) import, but their old URLs are audited from the sitemap only.
 

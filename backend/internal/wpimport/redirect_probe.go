@@ -228,9 +228,9 @@ func (r *Runner) addProbedRule(ctx context.Context, site string, o probeOutcome)
 	}
 	target := ""
 	if ref, ok := r.entityFor(site, loc.Path, loc.Query()); ok && ref.Path != "" {
-		target = ref.Path
+		target = r.publicPath(ref.Path)
 	} else if np, ok := r.termPaths[normPath(loc.Path)]; ok {
-		target = np
+		target = r.publicPath(np)
 	}
 	if target == "" || normPath(target) == o.path || !redirect.SafeLocation(target, true) {
 		return false

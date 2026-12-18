@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/redirect"
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // Outcomes of upsertRule that count as work done; any other outcome is the
@@ -44,6 +45,24 @@ func (r *Runner) ruleSource(raw string) (string, bool) {
 	return redirect.Normalise(u.Path), true
 }
 
+// loadSlash reads the site's trailing-slash setting. The import may have just
+// turned it on (settings step), so it is read when redirects are written.
+func (r *Runner) loadSlash(ctx context.Context) {
+	if r.d == nil || r.d.Site == nil {
+		return
+	}
+	if c, err := r.d.Site.Get(ctx); err == nil {
+		r.slash = c.TrailingSlash()
+	}
+}
+
+// publicPath is the address a page of this site answers at: with the
+// trailing slash when the setting is on. A redirect to the other form would
+// answer with a second 301.
+func (r *Runner) publicPath(p string) string {
+	return urlpattern.PublicPath(p, r.slash)
+}
+
 // mapTarget maps a rule target to where the content lives now: an old-site URL
 // goes through the imported entities and term paths, an unknown old path is
 // kept as it is, and an address on another host stays absolute.
@@ -64,10 +83,10 @@ func (r *Runner) mapTargetRaw(site, raw string) (string, bool) {
 		return u.String(), true
 	}
 	if ref, ok := r.entityFor(site, u.Path, u.Query()); ok && ref.Path != "" {
-		return ref.Path, true
+		return r.publicPath(ref.Path), true
 	}
 	if np, ok := r.termPaths[normPath(u.Path)]; ok {
-		return np, true
+		return r.publicPath(np), true
 	}
 	p := u.Path
 	if u.RawQuery != "" {
@@ -83,6 +102,7 @@ func (r *Runner) mapTargetRaw(site, raw string) (string, bool) {
 // not publish a page that a rule shadows).
 func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 	r.heldPaths = map[string]string{}
+	r.loadSlash(ctx)
 	if r.st == nil {
 		return nil
 	}
@@ -204,6 +224,7 @@ func (r *Runner) importRedirectRules(ctx context.Context) error {
 	}
 	res := &RedirectRulesResult{ByOrigin: map[string]int{}}
 	r.res.RedirectRules = res
+	r.loadSlash(ctx)
 	site, err := r.siteLanguage(ctx)
 	if err != nil {
 		return err

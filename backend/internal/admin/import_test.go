@@ -1032,3 +1032,41 @@ func TestImportOptionsNameTheProbeHost(t *testing.T) {
 		}
 	}
 }
+
+func TestImportScanShowsRedirectionRow(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.Redirection = "2 rules read with the app password; they are imported as redirects"
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, "<dt>Redirects</dt><dd>Redirection: 2 rules read with the app password") {
+		t.Error("scan page lacks the Redirection row")
+	}
+	rep.Redirection = ""
+	body = g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "<dt>Redirects</dt>") {
+		t.Error("Redirects row shown for a site without the Redirection plugin")
+	}
+}
+
+// A run that wrote no redirect of its own but added redirect rules counts them
+// and does not say none were needed.
+func TestImportReportCountsRuleRedirects(t *testing.T) {
+	g, f, ids := importRig(t)
+	run := f.runs[ids["done"]]
+	res := *run.Result
+	res.Redirects = 0
+	res.RedirectRules = &wpimport.RedirectRulesResult{Added: 2, ByOrigin: map[string]int{wpimport.OriginRankMath: 2}}
+	run.Result = &res
+	run.Redirects = nil
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "None were needed") {
+		t.Error("report says no redirects were needed although rules were added")
+	}
+	if !strings.Contains(body, "The redirect rules this import added (2) are listed under Redirects below.") {
+		t.Error("report lacks the rule redirects line")
+	}
+	if !strings.Contains(body, `<dt class="hm-statcard__label">Redirects</dt><dd class="hm-statcard__value">2</dd>`) {
+		t.Error("Redirects tile does not count the rules")
+	}
+}

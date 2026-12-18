@@ -310,7 +310,8 @@
       if (honeypot && honeypot.value) return;
       event.preventDefault();
       captcha.token().then(function (got) {
-        if (got === false) {
+        // No token yet: keep what was typed and say so, not a refused post.
+        if (got === false || !(form.elements.hm_captcha || {}).value) {
           showError(form, CAPTCHA_RETRY);
           return;
         }
@@ -330,6 +331,11 @@
       // read them (the form post's own Referer is this page).
       setHidden(form, 'hm_page', location.href);
       setHidden(form, 'hm_ref', document.referrer);
+    });
+    // A theme form without the hm-form class still gets its captcha widget.
+    document.querySelectorAll('form:not(.hm-form) [data-hm-captcha]').forEach(function (box) {
+      var form = box.closest('form'), captcha = setupCaptcha(form);
+      if (captcha) holdNativeSubmit(form, captcha);
     });
   }
 

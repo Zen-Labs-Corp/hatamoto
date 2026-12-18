@@ -105,9 +105,10 @@ type wpfNotification struct {
 }
 
 type wpfConfirmation struct {
-	Type     string `json:"type"`
-	Message  string `json:"message"`
-	Redirect string `json:"redirect"`
+	Type     string             `json:"type"`
+	Message  string             `json:"message"`
+	Redirect string             `json:"redirect"`
+	Page     jsonNumberOrString `json:"page"`
 }
 
 type wpfSettings struct {
@@ -474,6 +475,10 @@ func (b *wpfBuilder) confirmation(s wpfSettings) {
 		}
 		applyConfirmation(&b.m, "", c.Redirect)
 	case "page":
+		if p := string(c.Page); numericIDRe().MatchString(p) {
+			b.m.RedirectPage = p
+			return
+		}
 		b.note("page confirmation not carried")
 	default:
 		msg, _ := rewriteTokens(c.Message, gfMergeTagRe(), func(string) (string, bool) { return "", false })
