@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: WordPress posts titled in other scripts, or with very long titles, are imported
+
+- **What.** A WordPress import failed every page or post whose slug was in another script, such as a Chinese, Cyrillic, Greek or Arabic title ("slug is empty"), and every one whose title was longer than 255 characters (a raw "value too long for type character varying(255)" database error). Their content was not imported and their old address answered 404. A Hatamoto slug holds only a to z, 0 to 9 and hyphens, so such an item now takes its type and WordPress id as its slug (`post-54`, `page-7`), and its old address gets a 301 like any other that moved. A title longer than 255 characters is shortened to 255, and a warning names the item. A category or tag whose name has no Latin letter got a slug such as `author-fede1630`; it now starts with its kind (`tag-fede1630`).
+- **Compatibility.** Only items that failed before, and terms with names in other scripts, change. A re-sync renames such a term's slug once; its old archive address forwards to the new one.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

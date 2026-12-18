@@ -73,6 +73,8 @@ The importer inspects the target before writing, and the scan report states whic
 
 In both modes a **live page always wins**. If an imported item's slug is taken (a WordPress `about` and a Hatamoto `about` in the same language), the imported item becomes `about-2`. A redirect from the old URL to the renamed item is written only when no live page answers at the old URL. Otherwise the URL is listed as unresolved in the run report and the audit, and the command exits non-zero. A redirect you created yourself is never overwritten. Redirects from an earlier run that are no longer wanted are removed on the next run. The rules every redirect follows are in [Redirect rules](redirect-rules.md).
 
+A Hatamoto slug holds only the letters a to z, digits and hyphens. A WordPress slug in another script, such as a Chinese or Cyrillic title, keeps none of them, so the item takes its type and WordPress id as its slug (`post-54`, `page-7`) and its old address gets a 301. A category or tag named only in another script gets its kind and a short code (`tag-fede1630`). A title longer than 255 characters is shortened to 255, and the report lists each one. You can rename any of them in the editor afterwards; the old address follows.
+
 ## The scan report
 
 A scan lists counts (posts, pages, custom post types, drafts, private items, media, terms, authors, menus and URLs in the old sitemap) and the permalink structure, including whether it can become a Hatamoto pattern. It also names:
