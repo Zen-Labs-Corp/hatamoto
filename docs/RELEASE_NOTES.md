@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import reports forms of six more plugins, and any form it cannot name
+
+- **What.** Forms built with Forminator, Everest Forms, MetForm (the Elementor add-on), MC4WP (Mailchimp for WordPress), the Kadence Blocks form block or the Spectra form block disappeared without a word. The scan and the report did not list the page, and the new page kept the form's labels, options, button text and even Spectra's "There has been some error while submitting the form" and Forminator's "Edit form" as loose text, with no form to send. An owner learned it when the enquiries stopped. These forms are now removed with their markup, shortcode or block, and the page is listed under **Pages to review** with "form removed: Forminator (recreate it with Hatamoto forms)"; the scan's Forms line names the plugins. A MetForm widget dropped from an Elementor layout counts as a lost form too. A form of any other plugin (a `<form>` that asks for at least one answer) is removed and reported as "another form plugin"; search forms, the password form of a protected post, and Elementor Pro and Divi forms, which other steps import, are left as before.
+- **Compatibility.** Pages with such a form lose the loose form text they used to keep, and count as **Small losses** in the expected fidelity. The forms are still not converted. A re-sync applies it to pages an earlier import created.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
