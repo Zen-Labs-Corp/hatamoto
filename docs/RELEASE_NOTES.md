@@ -40,6 +40,10 @@
 
 - **What.** The wizard's Options step takes WPForms, Ninja Forms and Gravity Forms export files, an **Also import past entries** switch and a switch to leave forms out, but the command had none of them, so an import from the command line could not bring WPForms or Ninja Forms forms across in full. It now has `--form-file FILE` (repeat it for each file, up to 8 of 1 MiB), `--form-entries` and `--no-forms`. Each form file is read before the import starts, and a file that is not a form export stops the command with its name. The scan summary also says "1 form shortcode is replaced" instead of "1 form shortcodes are replaced".
 - **Compatibility.** Additive. Without the new flags the command behaves as before.
+## Next release: form plugin settings and entries no longer become pages
+
+- **What.** Form plugins keep their forms, settings and entries as WordPress posts, and the import treated them as content. From an "All content" export the scan offered `nf_sub`, `frm_form_actions`, `frm_styles`, `mc4wp-form` and `metform-form` as content types, switched on, and the import published them: one empty published item per Ninja Forms entry, a page "Email Notification" holding Formidable's notification settings as text, Formidable's style settings, and the MC4WP and MetForm form definitions. Over the site's address an Everest Forms form became a page at `/everest-form/contact-form/` in its own content type and sitemap. These post types (Ninja Forms entries, Formidable actions and styles, Everest Forms, Forminator, MetForm forms and entries, MC4WP and Kadence Blocks forms) are now left out like the WPForms and Contact Form 7 ones, and the warnings say how many form entries in a file were left out.
+- **Compatibility.** Content types, pages and sitemap entries made from them by an earlier import stay until you delete them; a re-sync does not remove them.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

@@ -419,6 +419,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	patterns := map[string]wxrPattern{}
 	polylangItems := false
 	cssModified := ""
+	formData := map[string]int{}
 	var acfGroups, acfFields []wxrItem
 	for _, w := range raw {
 		f := w.fields
@@ -507,6 +508,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			d.CommentsDropped += len(w.comments)
 			continue
 		case typ == "" || skipType(typ):
+			if formPluginType[typ] && (status == wpPublish || status == wpPrivate) {
+				formData[typ]++
+			}
 			d.CommentsDropped += len(w.comments)
 			continue
 		}
@@ -569,6 +573,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	if polylangItems && d.Detect.DefaultLang == "" {
 		// A WXR export has no language list; the site language is the default.
 		d.Detect.DefaultLang = strings.ToLower(strings.SplitN(d.Site.Language, "-", 2)[0])
+	}
+	if n := formData["nf_sub"] + formData["metform-entry"]; n > 0 {
+		d.Warnings = append(d.Warnings, fmt.Sprintf("%s in the file left out: entries are not pages", plural(n, "form entry", "form entries")))
 	}
 	expandSyncedPatterns(d, patterns)
 	dropUnroutedTypes(d)
