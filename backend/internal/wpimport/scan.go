@@ -225,9 +225,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		for _, sc := range c.ShortcodesConverted {
 			r.ShortcodesConverted[sc]++
 		}
-		for _, f := range c.Forms {
-			forms = appendUnique(forms, f)
-		}
+		lost := append([]string(nil), c.Forms...)
 		reasons := []string{}
 		level := 0 // 0 high, 1 medium, 2 low
 		if c.WPBakery > 0 && len(c.Builders) == 1 && c.Builders[0] == "WPBakery" {
@@ -257,6 +255,11 @@ func scan(d *Dump, source string, run *runForms) *Report {
 				level = 2
 				reasons = append(reasons, "widgets without a match (text kept): "+listCapped(lr.Dropped, maxListedMissing))
 			}
+			for _, w := range lr.Dropped {
+				if name := elementorFormWidgets[w]; name != "" {
+					lost = appendUnique(lost, name)
+				}
+			}
 		} else if len(c.Builders) > 0 {
 			level = 2
 			for _, b := range c.Builders {
@@ -272,9 +275,13 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			level = max(level, 1)
 			reasons = append(reasons, "shortcodes removed: "+strings.Join(c.Shortcodes, ", "))
 		}
-		if len(c.Forms) > 0 {
+		for _, f := range lost {
+			forms = appendUnique(forms, f)
+		}
+		if len(lost) > 0 {
+			sort.Strings(lost)
 			level = max(level, 1)
-			reasons = append(reasons, formReasons(c.Forms, run)...)
+			reasons = append(reasons, formReasons(lost, run)...)
 		}
 		if len(c.Dropped) > 0 {
 			level = max(level, 1)
@@ -318,6 +325,10 @@ func scan(d *Dump, source string, run *runForms) *Report {
 	}
 	return r
 }
+
+// elementorFormWidgets names the form plugins whose Elementor widget an
+// Elementor layout drops: the page then lost a form, not only a widget.
+var elementorFormWidgets = map[string]string{"metform": "MetForm"}
 
 // maxListedMissing is how many missing image ids a scan note names.
 const maxListedMissing = 20

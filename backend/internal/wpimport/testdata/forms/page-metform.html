@@ -1,0 +1,113 @@
+<div class="elementor-element elementor-element-f1a2b31 elementor-widget elementor-widget-text-editor" data-id="f1a2b31" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+									<p>Overhanging branches or a tree too close to the house? Tell us.</p>								</div>
+				<div class="elementor-element elementor-element-f1a2b32 elementor-widget elementor-widget-metform" data-id="f1a2b32" data-element_type="widget" data-e-type="widget" data-widget_type="metform.default">
+					<div id="mf-response-props-id-36" data-previous-steps-style="" data-editswitchopen="" data-response_type="alert" data-erroricon="fas fa-exclamation-triangle" data-successicon="fas fa-check" data-messageposition="top" class="   mf-scroll-top-no">
+		<div class="formpicker_warper formpicker_warper_editable" data-metform-formpicker-key="36" >
+				
+			<div class="mf-widget-container">
+				
+		<div
+			id="metform-wrap-f1a2b32-36"
+			class="mf-form-wrapper"
+			data-form-id="36"
+			data-action="https://old.example.test/wp-json/metform/v1/entries/insert/36"
+			data-wp-nonce="7165e4be85"
+			data-form-nonce="af81d5e393"
+			data-quiz-summery = "false"
+			data-save-progress = "false"
+			data-form-type=""
+			data-payment-submit-before=""
+						></div>
+
+
+		<!----------------------------- 
+			* controls_data : find the the props passed indie of data attribute
+			* props.SubmitResponseMarkup : contains the markup of error or success message
+			* https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals
+		--------------------------- -->
+
+				<script type="text/mf" class="mf-template">
+			function controls_data (value){
+				let currentWrapper = "mf-response-props-id-36";
+				let currentEl = document.getElementById(currentWrapper);
+				
+				return currentEl ? currentEl.dataset[value] : false
+			}
+
+
+			let is_edit_mode = '' ? true : false;
+			let message_position = controls_data('messageposition') || 'top';
+
+			
+			let messa
+			/* template shortened for the fixture */
+                      value: ""                            }
+                        });
+                    }
+                }}
+                />
+
+            				<${validation.ErrorMessage}
+					errors=${validation.errors}
+					name="mf-trees"
+					as=${html`<span className="mf-error-message"></span>`}
+					/>
+								</div>
+
+		
+						</div>
+				<div className="elementor-element elementor-element-c1d2e34 elementor-widget elementor-widget-mf-textarea" data-id="c1d2e34" data-element_type="widget" data-e-type="widget" data-settings="{&quot;mf_input_name&quot;:&quot;mf-job&quot;}" data-widget_type="mf-textarea.default">
+					
+		<div className="mf-input-wrapper">
+							<label className="mf-input-label" htmlFor="mf-input-text-area-c1d2e34">
+					${ parent.decodeEntities(`What needs doing?`) } 					<span className="mf-input-required-indicator"></span>
+				</label>
+			
+			<textarea className="mf-input mf-textarea " id="mf-input-text-area-c1d2e34"
+				name="mf-job" 
+				placeholder="${ parent.decodeEntities(`Textarea`) } "
+				cols="30" rows="10"
+									onInput=${ parent.handleChange }
+					aria-invalid="${validation.errors['mf-job'] ? 'true' : 'false'}"
+					ref=${ el => parent.activateValidation({"message":"This field is required.","minLength":1,"maxLength":"","type":"none","required":false,"expression":"null"}, el)}
+								></textarea>
+
+							<${validation.ErrorMessage}
+					errors=${validation.errors}
+					name="mf-job"
+					as=${html`<span className="mf-error-message"></span>`}
+					/>
+								</div>
+
+						</div>
+				<div className="elementor-element elementor-element-c1d2e35 mf-btn--center elementor-widget elementor-widget-mf-button" data-id="c1d2e35" data-element_type="widget" data-e-type="widget" data-widget_type="mf-button.default">
+							<div className="mf-btn-wraper " data-mf-form-conditional-logic-requirement="">
+							<button type="submit" className="metform-btn metform-submit-btn " id="">
+					<span>${ parent.decodeEntities(`Send enquiry`) } </span>
+				</button>
+			        </div>
+        				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</div>
+							`}
+					</div>
+
+					${is_dummy_markup ? message_position === 'bottom' ? props.ResponseDummyMarkup(message_successIcon, message_proClass) : '' : ''}
+					${is_dummy_markup ? ' ' : message_position === 'bottom' ? props.SubmitResponseMarkup`${parent}${state}${message_successIcon}${message_errorIcon}${message_proClass}` : ''}
+				
+				</form>
+			`
+		</script>
+
+					</div>
+		</div>
+		</div>				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</div>
+		
