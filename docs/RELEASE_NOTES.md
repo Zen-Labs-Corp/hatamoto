@@ -64,6 +64,10 @@
 
 - **What.** The WordPress import's **Not mapped** list (SEO settings card of the report) showed options of a fresh Rank Math or Yoast install as if something was lost: "Local SEO" for Rank Math's install defaults, "Redirections" although the redirect rules were imported, "IndexNow key" for Yoast's default switch, and "Noindex on date archives" for both. Local SEO is now listed only when a value differs from Rank Math's default. Noindex on date archives and 404 pages, the IndexNow key and the redirection module's defaults are not listed, because the new site needs nothing for them. When a Rank Math settings export holds redirect rules and no redirects file was given, the list says to add the same file as the redirects file.
 - **Compatibility.** Report text only; what is imported is unchanged.
+## Next release: the import report says the organization name became the site name
+
+- **What.** When the SEO plugin holds an organization name ("Example Garden Care Pty Ltd"), the WordPress import makes it the site name, which page titles and the site graph use, in place of the WordPress title ("Example Garden Care"). The report's SEO settings card only showed "Organization name: Example Garden Care Pty Ltd", so the owner could not tell that every page title would now end with it. The row is now labelled "Site name (from the organization name)" and reads `Example Garden Care Pty Ltd (was "Example Garden Care"; page titles end with it)`; on a site with content the **Would change** row has the same label. The site name is changed under Settings > General.
+- **Compatibility.** Report text only (wizard and `hatamoto import wordpress`); what is imported is unchanged. The row key stays `kg.name`.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

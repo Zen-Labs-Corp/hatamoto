@@ -162,12 +162,14 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 		}
 	}
 	if name != "" {
-		wouldRows("kg.name", "Organization name", cur.CompanyName, name)
+		// The organization name is the site name here: page titles end with
+		// it. The row says so, and names the WordPress title it replaces.
+		wouldRows("kg.name", "Site name (from the organization name)", cur.CompanyName, name)
 		// The settings phase already copied the WordPress title into the name:
 		// that is a placeholder the organization name may replace.
 		if !existing && (cur.CompanyName == "" || cur.CompanyName == strings.TrimSpace(r.dump.Site.Title)) && name != cur.CompanyName {
 			in.CompanyName = &name
-			rows = append(rows, SEORow{Key: "kg.name", Label: "Organization name", Value: name})
+			rows = append(rows, SEORow{Key: "kg.name", Label: "Site name (from the organization name)", Value: siteNameValue(name, cur.CompanyName)})
 		}
 	}
 	if logo != "" {
@@ -197,6 +199,17 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 		return
 	}
 	res.Applied = append(res.Applied, rows...)
+}
+
+// siteNameValue is the value of the applied site name row: the organization
+// name replaces the site name page titles end with, so the row names the
+// WordPress title it replaced. The label stays short: the report table does
+// not wrap its first column.
+func siteNameValue(name, was string) string {
+	if was == "" {
+		return name + " (page titles end with it)"
+	}
+	return name + " (was \"" + was + "\"; page titles end with it)"
 }
 
 func isWebURL(s string) bool {
