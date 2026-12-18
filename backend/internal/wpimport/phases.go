@@ -406,7 +406,16 @@ func termSlug(t Term) string {
 	if s := taxonomy.Slugify(t.Name); s != "" {
 		return s
 	}
-	return author.Slugify(t.Name) // hash form for names without ASCII letters
+	// The name has no ASCII letter or digit: author.Slugify strips accents where it
+	// can, and otherwise gives "author-" and a hash of the name. A tag is not an
+	// author, so the hash form takes the term kind instead ("tag-fede1630").
+	s := author.Slugify(t.Name)
+	if hash, ok := strings.CutPrefix(s, "author-"); ok {
+		if kind := strings.Trim(cptSlugRe.ReplaceAllString(termKind(t.Taxonomy), "-"), "-"); kind != "" {
+			return kind + "-" + hash
+		}
+	}
+	return s
 }
 
 // importTerms creates categories, tags and custom terms, parents first.
