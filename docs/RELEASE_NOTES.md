@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the blog page comes across from a WordPress export file
+
+- **What.** An import from a WXR export file turned the page WordPress shows the posts on (Settings, Reading, "Posts page") into an empty page, and the blog kept its default address. An import from the site's address already made that page's address the blog's. A file carries no settings, so a file import now asks the old site's public REST index for `page_for_posts` and `page_on_front` (no password needed). It uses the answer only when the file holds that page and the live page has the same slug.
+- **Compatibility.** File imports only. One request to the old site's REST index (and one to that page) before the run, with a 10 second limit and one retry; when the old site does not answer, nothing changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
