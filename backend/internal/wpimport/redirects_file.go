@@ -24,7 +24,7 @@ var ErrRedirectsFileFormat = errors.New("not a supported redirects file")
 // MaxRedirectRules caps the usable rules one file may add.
 const MaxRedirectRules = 5000
 
-var errRedirectsFormat = fmt.Errorf("%w: expected a Redirection, Rank Math or Yoast Premium export (.json or .csv)", ErrRedirectsFileFormat)
+var errRedirectsFormat = fmt.Errorf("%w: expected a Redirection, Rank Math or Yoast Premium export (.json or .csv) or an Apache .htaccess file", ErrRedirectsFileFormat)
 
 // Stable skip reasons shared by the parser, the report and the tests. Action
 // and match skips are built from the plugin's own words: "410 action",
@@ -98,7 +98,7 @@ func isFalse(v any) bool {
 }
 
 // ParseRedirectsFile parses a Redirection, Rank Math or Yoast Premium export
-// (JSON or CSV). Data
+// (JSON or CSV), or the redirect lines of an Apache .htaccess file. Data
 // only, never executed. Rules the importer cannot represent become Skipped
 // entries; they never fail the file.
 func ParseRedirectsFile(r io.Reader) (*RedirectsFile, error) {
@@ -115,6 +115,8 @@ func ParseRedirectsFile(r io.Reader) (*RedirectsFile, error) {
 	var origin string
 	if len(trimmed) > 0 && trimmed[0] == '{' {
 		raws, origin, err = redirectsFromJSON(trimmed)
+	} else if looksLikeHtaccess(trimmed) {
+		raws, origin = redirectsFromHtaccess(trimmed), OriginApache
 	} else {
 		raws, origin, err = redirectsFromCSV(trimmed)
 	}
@@ -439,4 +441,19 @@ func boolOf(v any) (val, ok bool) {
 	}
 	n, ok := intOf(v)
 	return n != 0, ok
+}
+
+// OriginRankMathSettings marks the redirections a Rank Math settings export
+// carries (Status & Tools > Import & Export > Export Settings).
+const OriginRankMathSettings = "Rank Math settings file"
+
+// rankMathSettingsRedirects builds the rules of the "redirections" list of a
+// Rank Math settings export, with the same checks as a redirects file.
+func rankMathSettingsRedirects(list []any) *RedirectsFile {
+	out := &RedirectsFile{Origin: OriginRankMathSettings}
+	seen := map[string]bool{}
+	for _, raw := range rankMathFromJSON(list) {
+		out.add(raw, seen)
+	}
+	return out
 }

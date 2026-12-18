@@ -21,4 +21,7 @@ type SEOResult struct {
 type SEOFile struct {
 	Plugin string
 	Values map[string]any
+	// Redirects are the redirections a Rank Math settings export carries; nil
+	// when it has none. The run uses them when no redirects file was given.
+	Redirects *RedirectsFile
 }

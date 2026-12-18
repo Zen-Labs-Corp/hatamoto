@@ -72,7 +72,12 @@ func parseSEOJSON(data []byte) (*SEOFile, error) {
 		if len(vals) == 0 {
 			return nil, errSEOFormat
 		}
-		return &SEOFile{Plugin: "rankmath", Values: vals}, nil
+		f := &SEOFile{Plugin: "rankmath", Values: vals}
+		// The settings export holds the Redirections module's rules too.
+		if list, ok := root["redirections"].([]any); ok && len(list) > 0 {
+			f.Redirects = rankMathSettingsRedirects(list)
+		}
+		return f, nil
 	}
 	hasPT := false
 	for k := range root {
