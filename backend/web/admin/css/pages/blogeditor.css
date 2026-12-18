@@ -135,6 +135,9 @@
 .hm-ed__gallery > select { grid-column: 1 / -1; width: auto; justify-self: start; }
 .hm-ed__gallery-item { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .hm-ed__gallery-item img { width: 100%; height: 8rem; object-fit: cover; border-radius: var(--radius-sm); }
+.hm-ed__gallery-img { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.hm-ed__gallery-img:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.hm-ed__gallery-caption { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .hm-ed__mediacard { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--color-kasumi); color: var(--text-muted); }
 .hm-ed__blockbtn { align-self: flex-start; padding: var(--space-1) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .hm-ed__blockbtn:hover { background: var(--color-kasumi); }

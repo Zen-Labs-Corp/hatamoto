@@ -1,8 +1,7 @@
 // Images pasted or dropped into the text are uploaded to the media library
 // (POST <admin>/media/upload?json=1, the same service the library uses) with a
-// progress bar where the image will go; then the picture is inserted and the editor
-// asks for its description (onInserted, the alt text popover; without it the
-// description field under the picture takes focus).
+// progress bar where the image will go; then the picture is inserted. Nothing is asked:
+// alt text and caption are edited from the picture (imagedetails.js).
 import { adminURL } from "@hm/adminpath";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -72,10 +71,10 @@ export function uploadImage(file, { csrf = "", onProgress = () => {}, url = uplo
 const key = new PluginKey("hmUpload");
 let seq = 0;
 
-/** options: {csrf: () => token, onError(message), onBusy(n), onInserted(pos) (ask for the alt text)}. */
+/** options: {csrf: () => token, onError(message), onBusy(n)}. */
 export const ImageUpload = Extension.create({
   name: "imageUpload",
-  addOptions: () => ({ csrf: () => "", onError: () => {}, onBusy: () => {}, onInserted: null, uploader: uploadImage }),
+  addOptions: () => ({ csrf: () => "", onError: () => {}, onBusy: () => {}, uploader: uploadImage }),
   addProseMirrorPlugins() {
     const editor = this.editor;
     const opts = this.options;
@@ -114,17 +113,6 @@ export const ImageUpload = Extension.create({
             const tr = view.state.tr.setMeta(key, { remove: id });
             const node = view.state.schema.nodes.image.create({ src: url, alt: "", caption: "", title: null });
             view.dispatch(tr.insert(at, node));
-            if (opts.onInserted) {
-              let pos = null;
-              view.state.doc.descendants((n, p) => {
-                if (pos === null && n.type.name === "image" && n.attrs.src === url) pos = p;
-              });
-              if (pos !== null) return opts.onInserted(pos);
-            }
-            // alt text prompt: the description field of the new picture
-            const focusAlt = () => Array.from(view.dom.querySelectorAll(".hm-fig")).find((f) => f.querySelector("img")?.getAttribute("src") === url)?.querySelector(".hm-fig__alt")?.focus();
-            focusAlt();
-            setTimeout(focusAlt, 50); // the view may re-take focus while it settles
           })
           .catch((err) => {
             bars.delete(id);

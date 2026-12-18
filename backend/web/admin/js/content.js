@@ -313,7 +313,9 @@ function initPickers(root) {
 // ---- upload: choose or drop files, list them, progress ---------------------
 // Choosing or dropping only fills the list; the person presses Upload. A file
 // the input does not accept, or that is too large, shows its reason and is
-// left out of the upload.
+// left out of the upload. A form marked data-hm-dropzone-auto (the library picker)
+// uploads as soon as files are chosen or dropped; its Upload button is hidden
+// (it stays for a browser without JavaScript).
 const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function rejection(file, accept, maxMB) {
@@ -355,6 +357,8 @@ function initUpload(root) {
     const idle = label?.textContent ?? "";
     // KeepSubmit: the submit button belongs to a bigger form, so it keeps its own label.
     const keepLabel = input.hasAttribute("data-hm-dropzone-keep-submit");
+    const auto = form.hasAttribute("data-hm-dropzone-auto");
+    if (auto && submit) submit.hidden = true;
     const tpl = (sel) => form.querySelector("[data-hm-dropzone-tpl]").content.querySelector(sel).cloneNode(true);
     let rows = [];
 
@@ -386,15 +390,20 @@ function initUpload(root) {
         (buttons[removeFocusIndex(focusAt, buttons.length)] ?? input).focus();
       }
       if (label && !keepLabel) label.textContent = keep.files.length ? `Upload ${keep.files.length} ${keep.files.length === 1 ? "file" : "files"}` : idle;
+      return keep.files.length;
+    };
+    // The picker uploads at once; a Remove click (focusAt set) never starts an upload.
+    const chosen = (files) => {
+      if (render(files) && auto) form.requestSubmit();
     };
 
     ["dragenter", "dragover"].forEach((t) => area.addEventListener(t, (e) => { e.preventDefault(); area.classList.add("hm-dropzone--over"); }));
     ["dragleave", "drop"].forEach((t) => area.addEventListener(t, (e) => { e.preventDefault(); area.classList.remove("hm-dropzone--over"); }));
     area.addEventListener("drop", (e) => {
       if (!e.dataTransfer?.files?.length) return;
-      render([...input.files, ...e.dataTransfer.files]);
+      chosen(auto ? [...e.dataTransfer.files] : [...input.files, ...e.dataTransfer.files]);
     });
-    input.addEventListener("change", () => render([...input.files]));
+    input.addEventListener("change", () => chosen([...input.files]));
 
     const names = () => {
       const f = [...(input.files ?? [])];

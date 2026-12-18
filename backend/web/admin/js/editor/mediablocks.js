@@ -1,8 +1,10 @@
 // Long-form media blocks: pull quote, gallery, audio and file. Each serialises through
 // longform.js to the markup the server sanitiser keeps. The admin CSP frames and plays
-// nothing, so audio shows as a card and the gallery as editable thumbnails.
+// nothing, so audio shows as a card and the gallery as thumbnails; a click on one edits its
+// alt text and caption in the image details popover (kit.js).
 import { Node } from "@tiptap/core";
 import { gallerySpec, audioSpec, fileSpec, clampColumns, CLASSES } from "@hm/editor/longform";
+import { openImageDetails } from "@hm/editor/kit";
 
 const MAX_IMAGES = 12;
 
@@ -94,10 +96,34 @@ export const Gallery = Node.create({
           const img = document.createElement("img");
           img.src = im.src;
           img.alt = "";
+          // The picture is the button for its alt text and caption (no fields in the text).
+          const open = document.createElement("button");
+          open.type = "button";
+          open.className = "hm-ed__gallery-img";
+          open.setAttribute("aria-label", `Alt text and caption for image ${i + 1}${im.alt ? `: ${im.alt}` : " (no alt text yet)"}`);
+          open.title = "Edit alt text and caption";
+          open.append(img);
+          open.addEventListener("click", () =>
+            openImageDetails({
+              attrs: im,
+              second: "caption",
+              focus: "alt",
+              anchor: () => {
+                const r = open.isConnected ? open.getBoundingClientRect() : null;
+                return r && { left: r.left, top: r.top, bottom: r.bottom };
+              },
+              onSave: (vals) => setImage(i, vals),
+              restoreFocus: () => editor.commands.focus(),
+            }),
+          );
+          item.append(open);
+          if (im.caption) {
+            const cap = document.createElement("span");
+            cap.className = "hm-muted hm-ed__gallery-caption";
+            cap.textContent = im.caption;
+            item.append(cap);
+          }
           item.append(
-            img,
-            textField(`Alt text for image ${i + 1}`, im.alt, "Describe the image", (v) => setImage(i, { alt: v })),
-            textField(`Caption for image ${i + 1}`, im.caption, "Add a caption", (v) => setImage(i, { caption: v })),
             blockButton(`Remove image ${i + 1}`, () => set({ images: current.attrs.images.filter((_, j) => j !== i) })),
           );
           dom.append(item);

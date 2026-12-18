@@ -1,10 +1,9 @@
 // Images in the blog editor, in a real browser: the toolbar's Image button opens the library
-// with the drop area at the top; an upload there goes straight into the text (no second
-// click on its tile), and the description (alt text) is asked at once in a modal popover
-// next to the new picture. A pasted image (a screenshot, a browser's "Copy image" whose
-// clipboard also carries <img> html and the address as text) is uploaded and asked about
-// the same way; two pasted files are asked one after the other. Skip, the close button,
-// Esc and a click outside all dismiss the question and leave the image in place.
+// with the drop area at the top; choosing a file there uploads it at once (no Upload button)
+// and it goes straight into the text. Nothing is asked when a picture goes in (an upload, a
+// pasted screenshot, a browser's "Copy image", a library pick) and there are no fields under
+// it. Clicking the picture shows "Add alt text" and "Add caption" on it; either opens one
+// popover with both fields next to the picture. Enter on a selected picture opens it too.
 // Edits "QA Post 7" (seed.sh), not the post editor-link.mjs and editor-longform.mjs use. Screenshots go to SHOTS (default shots-out).
 // PG_BIN=... bash scripts/admin-qa/run-local.sh editor-image.mjs   Exit 1 on any problem.
 import fs from "node:fs";
@@ -17,7 +16,7 @@ fs.mkdirSync(shots, { recursive: true });
 
 // A small solid PNG, so the test needs no fixture file. Each call gives different bytes.
 let shade = 40;
-function png(w = 64, h = 40) {
+function png(w = 360, h = 200) {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -79,21 +78,36 @@ const postPath = `${admin}/entities/${postID}/edit`;
 
 const pm = p.locator(".ProseMirror");
 const ask = p.locator("dialog.hm-ed__linkpop[open]");
-const altField = ask.getByLabel("Describe this image (alt text)");
+const altField = ask.getByLabel("Alt text");
+const capField = ask.getByLabel("Caption");
 const content = () => p.inputValue("#hm-be [name=content]");
 const figures = () => pm.locator("figure.hm-fig");
 const lastAlt = () => figures().last().locator("img").getAttribute("alt");
 const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "hm-editor-image-"));
 
-// The question sits next to the picture (just above, below or over its lower part), never at the top of the editor.
+// Nothing pops up after a picture goes in, and there are no input boxes in the text.
+async function noQuestion() {
+  await p.waitForTimeout(400);
+  ok(!(await ask.count()), "a popover opened after the image went in");
+  ok(!(await pm.locator("figure.hm-fig input").count()), "there are input fields under the image");
+}
+
+// The popover sits next to the picture (just above, below or over its lower part).
 async function nextToImage() {
   const img = await figures().last().locator("img").boundingBox();
   const d = await ask.boundingBox();
   ok(img && d, "no image or no popover on screen");
   const near = d.y >= img.y - d.height - 12 && d.y <= img.y + img.height + 12;
-  ok(near, `the description popover is not next to the image: image ${img.y}-${img.y + img.height}, popover ${d.y}-${d.y + d.height}`);
-  ok(await p.evaluate(() => document.querySelector("dialog.hm-ed__linkpop[open]")?.matches(":modal")), "the description popover is not modal");
+  ok(near, `the popover is not next to the image: image ${img.y}-${img.y + img.height}, popover ${d.y}-${d.y + d.height}`);
+  ok(await p.evaluate(() => document.querySelector("dialog.hm-ed__linkpop[open]")?.matches(":modal")), "the popover is not modal");
 }
+
+// The test pictures are small, so the bar covers most of them: click the lower-right corner.
+const selectImage = async (fig) => {
+  const img = fig.locator("img");
+  const box = await img.boundingBox();
+  await img.click({ position: { x: box.width - 3, y: box.height - 3 } });
+};
 
 async function paste(files, { html = "", text = "" } = {}) {
   await pm.locator("p").last().click();
@@ -125,79 +139,70 @@ await check("the library's drop area is at the top of the picker", async () => {
   ok(drop && search && drop.y < search.y, "the drop area is not above the search and the images");
 });
 
-await check("an upload in the picker goes into the text and asks for the description", async () => {
+await check("choosing a file in the picker uploads it and puts it in the text", async () => {
   const file = path.join(tmp, "picker-upload.png");
   fs.writeFileSync(file, png());
   const before = await figures().count();
+  ok(!(await p.locator("#hm-media-picker .hm-picker__upload button[type=submit]").isVisible()), "the picker still shows an Upload button");
   await p.setInputFiles("#picker-file", file);
-  await p.locator("#hm-media-picker").getByRole("button", { name: /^Upload/ }).click();
-  await ask.waitFor({ state: "visible", timeout: 15000 });
+  await p.waitForFunction((n) => document.querySelectorAll(".ProseMirror figure.hm-fig").length === n, before + 1, { timeout: 15000 });
   ok(!(await p.evaluate(() => document.getElementById("hm-media-picker")?.open)), "the picker is still open after the upload");
-  ok((await figures().count()) === before + 1, "the uploaded image is not in the text");
-  ok(await altField.evaluate((e) => e === document.activeElement), "the description field does not have focus");
-  await nextToImage();
-  await p.screenshot({ path: path.join(shots, "editor-image-alt.png") });
-  await altField.fill("A grey test card");
-  await altField.press("Enter");
-  await ask.waitFor({ state: "hidden", timeout: 5000 });
-  ok((await lastAlt()) === "A grey test card", `the description was not saved on the image: ${await lastAlt()}`);
-  await p.waitForFunction(() => document.querySelector("#hm-be [name=content]").value.includes('alt="A grey test card"'), null, { timeout: 10000 });
-  ok(await p.evaluate(() => !!document.activeElement?.closest(".ProseMirror")), "focus did not go back to the editor");
+  await noQuestion();
 });
 
-await check("a pasted screenshot is uploaded and asks for the description", async () => {
+await check("clicking the picture offers alt text and caption; both are saved", async () => {
+  const fig = figures().last();
+  await selectImage(fig);
+  const altBtn = fig.getByRole("button", { name: "Add alt text" });
+  await altBtn.waitFor({ state: "visible", timeout: 5000 });
+  ok(await fig.getByRole("button", { name: "Add caption" }).isVisible(), "no Add caption button on the selected image");
+  await p.screenshot({ path: path.join(shots, "editor-image-bar.png") });
+  await altBtn.click();
+  await ask.waitFor({ state: "visible", timeout: 5000 });
+  await nextToImage();
+  ok(await altField.evaluate((e) => e === document.activeElement), "the alt text field does not have focus");
+  await altField.fill("A grey test card");
+  await capField.fill("The test card");
+  await p.screenshot({ path: path.join(shots, "editor-image-details.png") });
+  await ask.getByRole("button", { name: "Save" }).click();
+  await ask.waitFor({ state: "hidden", timeout: 5000 });
+  ok((await lastAlt()) === "A grey test card", `the alt text was not saved on the image: ${await lastAlt()}`);
+  ok((await fig.locator("figcaption").textContent()) === "The test card", "the caption is not shown under the image");
+  await p.waitForFunction(() => {
+    const v = document.querySelector("#hm-be [name=content]").value;
+    return v.includes('alt="A grey test card"') && v.includes("<figcaption>The test card</figcaption>");
+  }, null, { timeout: 10000 });
+  ok(await p.evaluate(() => !!document.activeElement?.closest(".ProseMirror")), "focus did not go back to the editor");
+  ok((await fig.getByRole("button", { name: "Edit caption" }).count()) === 1, "the caption button does not say Edit");
+});
+
+await check("a pasted screenshot is uploaded without a question", async () => {
   const before = await figures().count();
   await paste(["screenshot.png"]);
-  await ask.waitFor({ state: "visible", timeout: 15000 });
-  ok((await figures().count()) === before + 1, "the pasted image is not in the text");
-  await nextToImage();
-  await ask.getByRole("button", { name: "Skip" }).click();
-  await ask.waitFor({ state: "hidden", timeout: 5000 });
-  ok((await figures().count()) === before + 1, "Skip removed the image");
-  ok((await lastAlt()) === "", "Skip changed the description");
+  await p.waitForFunction((n) => document.querySelectorAll(".ProseMirror figure.hm-fig").length === n, before + 1, { timeout: 15000 });
+  await noQuestion();
+  ok((await lastAlt()) === "", "the pasted image got an alt text");
 });
 
 await check("a browser's Copy image (html <img> and the address as text) uploads the file", async () => {
   const before = await figures().count();
   await paste(["image.png"], { html: '<meta charset="utf-8"><img src="https://example.com/pic.png">', text: "https://example.com/pic.png" });
-  await ask.waitFor({ state: "visible", timeout: 15000 });
-  ok((await figures().count()) === before + 1, "the copied image is not in the text");
+  await p.waitForFunction((n) => document.querySelectorAll(".ProseMirror figure.hm-fig").length === n, before + 1, { timeout: 15000 });
   ok(!(await content()).includes("example.com/pic.png"), "the remote address was pasted instead of the file");
+  await noQuestion();
+});
+
+await check("Enter on a selected picture opens its details; Esc closes them", async () => {
+  await selectImage(figures().last());
+  await p.keyboard.press("Enter");
+  await ask.waitFor({ state: "visible", timeout: 5000 });
   await p.keyboard.press("Escape");
   await ask.waitFor({ state: "hidden", timeout: 5000 });
   ok(await p.evaluate(() => !!document.activeElement?.closest(".ProseMirror")), "Esc did not hand focus back to the editor");
+  ok((await lastAlt()) === "", "Esc changed the alt text");
 });
 
-await check("two pasted images are asked about one after the other", async () => {
-  const before = await figures().count();
-  await paste(["one.png", "two.png"]);
-  await ask.waitFor({ state: "visible", timeout: 15000 });
-  await p.waitForFunction((n) => document.querySelectorAll(".ProseMirror figure.hm-fig").length === n, before + 2, { timeout: 15000 });
-  await altField.fill("First");
-  await altField.press("Enter");
-  await p.waitForFunction(() => document.querySelector("dialog.hm-ed__linkpop[open] input")?.value === "", null, { timeout: 5000 });
-  await ask.waitFor({ state: "visible", timeout: 5000 });
-  await altField.fill("Second");
-  await ask.getByRole("button", { name: "Save description" }).click();
-  await ask.waitFor({ state: "hidden", timeout: 5000 });
-  const alts = await figures().evaluateAll((fs) => fs.map((f) => f.querySelector("img").alt));
-  ok(alts.includes("First") && alts.includes("Second"), `each image did not get its own description: ${alts}`);
-});
-
-await check("a click outside or the close button dismisses the question", async () => {
-  const before = await figures().count();
-  await paste(["outside.png"]);
-  await ask.waitFor({ state: "visible", timeout: 15000 });
-  await p.mouse.click(5, 450);
-  await ask.waitFor({ state: "hidden", timeout: 5000 });
-  await paste(["closebutton.png"]);
-  await ask.waitFor({ state: "visible", timeout: 15000 });
-  await ask.getByRole("button", { name: "Close" }).click();
-  await ask.waitFor({ state: "hidden", timeout: 5000 });
-  ok((await figures().count()) === before + 2, "dismissing removed an image");
-});
-
-await check("a library pick goes in at once, prefilled with the library's description", async () => {
+await check("a library pick goes in at once with the library's description", async () => {
   const before = await figures().count();
   await pm.locator("p").last().click();
   await p.evaluate(() => document.querySelector('.hm-ed__bar [aria-label="Insert image from the library"]').click());
@@ -205,11 +210,10 @@ await check("a library pick goes in at once, prefilled with the library's descri
   await tile.waitFor({ timeout: 10000 });
   const saved = (await tile.getAttribute("data-hm-pick-alt")) ?? "";
   await tile.click();
-  await ask.waitFor({ state: "visible", timeout: 10000 });
-  ok((await figures().count()) === before + 1, "the picked image is not in the text");
-  ok((await altField.inputValue()) === saved, `the field does not start with the library's description "${saved}"`);
-  await ask.getByRole("button", { name: "Skip" }).click();
-  await ask.waitFor({ state: "hidden", timeout: 5000 });
+  await p.waitForFunction((n) => document.querySelectorAll(".ProseMirror figure.hm-fig").length === n, before + 1, { timeout: 10000 });
+  await noQuestion();
+  const alts = await figures().evaluateAll((fs) => fs.map((f) => f.querySelector("img").alt));
+  ok(alts.includes(saved), `the picked image does not carry the library's description "${saved}"`);
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

@@ -199,6 +199,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `text: cancelLabel`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `text: "Remove"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `"aria-label": "Close"`, Reason: reasonEditor},
+	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `"data-hm-fig-edit"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/content.js", Needle: "data-hm-picker-close", Reason: "media picker dialog buttons built in JS"},
 	{Rule: "UI-05", File: "pages/settings/theme.html", Needle: `id="theme-{{.Name}}"`, Reason: "theme card with a dynamic id, heading in the body row and an Active modifier"},
 	{Rule: "UI-05", File: "pages/redirects/list.html", Needle: "hm-redirect-test", Reason: "inline test form styled as a card"},

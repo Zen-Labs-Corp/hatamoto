@@ -50,8 +50,9 @@
 .hm-table__viewsrow { display: flex; justify-content: flex-end; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
 /* Row buttons and the row menu opener (also .hm-btn) sit in one cell; the menu popover itself is out of flow. */
 .hm-table__actions .hm-btn + .hm-btn { margin-inline-start: var(--space-2); }
-.hm-table__actions form { display: inline-block; }
-.hm-table__actions form + form { margin-inline-start: var(--space-2); }
+/* Direct children only: the row menu's POST forms (Duplicate, Publish) sit in this cell too, inside the popover, and must stay full-width menu items (menu.css). */
+.hm-table__actions > form { display: inline-block; }
+.hm-table__actions > form + form { margin-inline-start: var(--space-2); }
 .hm-table__handle { display: inline-block; margin-inline-end: var(--space-2); color: var(--text-muted); cursor: grab; user-select: none; font-weight: var(--weight-semibold); }
 /* Wrap variant: cells wrap, actions stay on one line. */
 .hm-table--wrap { white-space: normal; }
