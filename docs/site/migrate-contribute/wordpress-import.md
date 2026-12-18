@@ -27,13 +27,15 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
 
 1. In the Hatamoto admin, open **Settings > Tools > WordPress import** (`<admin>/settings/import/wordpress`).
 2. Under **From the site's address**, fill in **Site address**, **WordPress username** and **Application password**. Or, under **From an export file**, choose your file.
-3. Select **Scan the site**. The scan reads the old site and writes nothing to your content.
+3. Select **Scan the site**. The scan reads the old site and writes nothing to your content. If the scan does not finish, the page stays on this step: it says why and keeps the address and username. Fix what it names, enter the application password again (or choose the export file again) and select **Scan the site**.
 4. Read the **Scan report**. It shows:
    - How many posts, pages, drafts, images, categories, tags, authors and menus it found.
    - Your WordPress **permalink** structure, the rule WordPress uses to build post addresses, and whether Hatamoto can use the same rule.
    - Plugins it noticed, such as an SEO plugin, a page builder, a form plugin or a multilingual plugin.
    - **Expected fidelity**: the share of items that come across without loss, and each item that does not, with the reason.
    - A warning if the site is in several languages. Every language is imported and tagged with its own locale. Imported items in a language that is not a public locale of your site stay off the public site, and the import never adds locales itself.
+
+You can leave the wizard after the scan. When you open **Settings > Tools > WordPress import** again, a note at the top leads back to the scan report, or to a scan or import that is still running.
 
 ### Choose and run
 
@@ -43,7 +45,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
    - **Redirects**: under **Redirects file**, add the redirect export you downloaded (up to 5000 rules). **Check broken internal links on the old site** asks the old site about internal links that no longer answer there and adds a redirect for each one it forwards.
    - **Keep my edits on re-import** matters only for a later re-sync; see below.
 2. Under **URL structure**, choose whether to copy the WordPress permalinks. Copying them keeps most old addresses exactly the same. If your Hatamoto site already has content, this choice is not offered: its address rules stay, and every old address that moves gets a **301 redirect**, a permanent forward to the new address.
-3. Select **Start the import**. The page refreshes by itself while it works. You may close it and come back; **Stop the import** keeps what is already imported, and you can resume later.
+3. Select **Start the import**. If a file you added is refused, the import does not start and the page says which file and why. The settings and redirects files that were accepted stay picked, each with a **Keep** switch, so you only replace the refused one; form exports have to be added again. The page refreshes by itself while it works. You may close it and come back; **Stop the import** keeps what is already imported, and you can resume later.
 
 ### Review the report
 
