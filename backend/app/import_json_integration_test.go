@@ -37,7 +37,7 @@ func TestWordPressCLIJSONIsOnlyJSON_Integration(t *testing.T) {
 	}
 }
 
-// The same for the Substack, Ghost and feed imports.
+// The same for the other platform imports and the feed import.
 func TestPlatformCLIJSONIsOnlyJSON_Integration(t *testing.T) {
 	r := newWPRig(t, "https://news.example.test")
 	var progress bytes.Buffer
