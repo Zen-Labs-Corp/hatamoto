@@ -39,6 +39,8 @@ func TestAssetsJSServedAndReferenced(t *testing.T) {
 		// Draft restore keeps the original timing token and is safe per field.
 		"setHidden(form, 'hm_ts', draft.hm_ts)", "!(form.elements.hm_ts && form.elements.hm_ts.value)", "form.elements.namedItem(name)",
 		"field.type === 'hidden'", "field.type !== 'file'", "field.type === 'radio'",
+		// The form's own success message replaces the form (the fixed sentence is the fallback).
+		"(body && body.message) || 'Thank you, your message has been sent.'",
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("hm.js lacks %q", want)

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a form's own success message on its form page
+
+- **What.** A form sent from its own page (`/f/{slug}`), or from any page of the built-in theme that enhances the form, always ended with "Thank you, your message has been sent.", whatever success message the form had under **Settings**. A form imported from WordPress lost the wording the owner had written there ("Thanks, we will send your quote within two business days."). The theme script now shows the message the server returns for the form, the one its **Settings** tab holds, and keeps the old sentence only when the answer has none. The form widget already did this.
+- **Compatibility.** Visitors see each form's own success message. Forms whose message was never changed show the default every new form gets ("Thank you for your submission!") instead of the theme's fixed sentence. `hm.js` grows by 6 bytes gzipped (6106 of the 6109 the budget allows).
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
