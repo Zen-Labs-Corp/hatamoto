@@ -642,6 +642,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		say(fmt.Sprintf("Polylang sent no item languages: %d items tagged from their addresses", n))
 	}
 	s.leftBehind(ctx, d, acfItems)
+	s.elementorPostCSS(ctx, d)
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
 	if s.c.Authed() {

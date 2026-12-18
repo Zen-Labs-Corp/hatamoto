@@ -219,6 +219,9 @@ func elClassify(n *xhtml.Node) (elElement, string) {
 	case elHas(n, "elementor-section"):
 		el.ElType = "section"
 		el.IsInner = elHas(n, "elementor-inner-section")
+		if elHas(n, "elementor-section-full_width") {
+			el.Settings["layout"] = "full_width"
+		}
 	case elHas(n, "elementor-column"):
 		el.ElType = "column"
 		for _, c := range elClasses(n) {
@@ -240,6 +243,7 @@ func elClassify(n *xhtml.Node) (elElement, string) {
 	case elHas(n, "elementor-widget") || elWidgetType(n) != "":
 		el.ElType = "widget"
 		el.WidgetType = elWidgetType(n)
+		elAlignClasses(n, el.Settings)
 		if el.WidgetType == "" {
 			el.WidgetType = "html"
 		}
