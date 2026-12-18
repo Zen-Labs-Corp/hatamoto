@@ -129,6 +129,7 @@ type restPost struct {
 	Author        int         `json:"author"`
 	FeaturedMedia int         `json:"featured_media"`
 	Parent        int         `json:"parent"`
+	MenuOrder     int         `json:"menu_order"`
 	Lang          string      `json:"lang"`
 	Yoast         *yoastHead  `json:"yoast_head_json"`
 }
@@ -599,6 +600,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				if p.Parent != 0 {
 					it.ParentID = strconv.Itoa(p.Parent)
 				}
+				it.MenuOrder = p.MenuOrder
 				if p.FeaturedMedia != 0 {
 					it.FeaturedMedia = strconv.Itoa(p.FeaturedMedia)
 				}
@@ -642,6 +644,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	s.leftBehind(ctx, d, acfItems)
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
+	if s.c.Authed() {
+		s.loadNavigation(ctx, d)
+	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
@@ -884,6 +889,72 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 		}
 		d.Menus = append(d.Menus, menu)
 	}
+}
+
+// loadNavigation reads the menus of a block theme: its wp_navigation posts
+// (raw blocks, edit context) and the Navigation block of its header template
+// part, which says which of them the header shows.
+func (s *RESTSource) loadNavigation(ctx context.Context, d *Dump) {
+	var posts []navPost
+	q := url.Values{"context": {"edit"}, "status": {"publish"}}
+	err := s.c.Paged(ctx, "/wp/v2/navigation", q, s.opts.MaxCollection, func(raw jsontext.Value) error {
+		var p struct {
+			ID          int         `json:"id"`
+			Slug        string      `json:"slug"`
+			Status      string      `json:"status"`
+			DateGMT     string      `json:"date_gmt"`
+			ModifiedGMT string      `json:"modified_gmt"`
+			Title       rendered    `json:"title"`
+			Content     restContent `json:"content"`
+		}
+		if err := jsonx.Unmarshal(raw, &p, remoteOpts); err != nil {
+			return err
+		}
+		if p.Status == wpPublish {
+			posts = append(posts, navPost{ID: strconv.Itoa(p.ID), Slug: p.Slug, Title: firstNonEmpty(html.UnescapeString(p.Title.Raw), stripTags(p.Title.Rendered)),
+				Body: p.Content.Raw, Date: wpTime(p.DateGMT), Modified: wpTime(p.ModifiedGMT)})
+		}
+		return nil
+	})
+	if err != nil && !restUnavailable(err) {
+		d.Warnings = append(d.Warnings, "could not read the block theme menus: "+err.Error())
+	}
+	theme, name := themeUnknown, ""
+	if d.Design != nil && d.Design.ThemeSlug != "" {
+		theme, name = themeClassic, d.Design.ThemeName
+		if d.Design.BlockTheme {
+			theme = themeBlock
+		}
+	}
+	var hdr headerNav
+	if theme == themeBlock && len(posts) > 0 {
+		hdr = s.headerNavigation(ctx)
+	}
+	placeNavigationMenus(d, theme, name, posts, hdr)
+}
+
+// headerNavigation reads the Navigation block of the active block theme's
+// header: the part called "header" (the one the default themes' templates
+// use), else the first header-area part that has a Navigation block.
+func (s *RESTSource) headerNavigation(ctx context.Context) headerNav {
+	var parts []struct {
+		Slug    string      `json:"slug"`
+		Area    string      `json:"area"`
+		Content restContent `json:"content"`
+	}
+	if _, err := s.c.JSON(ctx, "/wp/v2/template-parts", url.Values{"context": {"edit"}, "area": {"header"}, "per_page": {"100"}}, &parts); err != nil {
+		return headerNav{}
+	}
+	sort.SliceStable(parts, func(i, j int) bool { return parts[i].Slug == "header" && parts[j].Slug != "header" })
+	for _, p := range parts {
+		if p.Area != "" && p.Area != "header" {
+			continue
+		}
+		if h := headerNavigation(p.Content.Raw); h.Found {
+			return h
+		}
+	}
+	return headerNav{}
 }
 
 // menuItemMeta returns the mega-menu plugin meta a REST menu item exposes, in the
