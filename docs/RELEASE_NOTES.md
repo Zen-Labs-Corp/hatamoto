@@ -4,78 +4,116 @@
 
 - **What.** With `HATAMOTO_DEMO` on, the admin now refuses (403 with a message) installing, updating, enabling, disabling, granting or removing a plugin or theme, allowing developer packages, and applying a kit. Before, a visitor could install any first-party package from the registry or switch off and remove the demo's own plugins until the next reset. Opening and configuring the installed plugins and themes and switching the active theme still work. See [Demo mode](deploy/demo-mode.md).
 - **Compatibility.** Public demos only; nothing changes with demo mode off. Seed scripts run with demo mode off, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress front page replaces the untouched starter home page
 
 - **What.** A WordPress import into an empty site no longer leaves the first-boot home page behind. Before, the WordPress front page was imported beside it: as `/home-2/` when its slug was `home` (the usual case), while "This site is up and running" stayed published at `/home/`. Now the front page takes over that page in place, when nobody has edited it (the same word-for-word check a kit uses, moved to `firstboot.IsUntouchedHome`) and it is still the page served at `/`. The report counts it as a new item.
 - **Compatibility.** Only empty-site imports with a static front page change. An edited first-boot page, a site with its own content, or WordPress showing its latest posts on the front behave as before. The starter page's layout is removed in the takeover, so it is not kept in the page history; it is the stock page every install starts with.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: `hatamoto import --json` prints only JSON
 
 - **What.** `hatamoto import wordpress --json` printed its progress lines (`[read] ...`, `[content] ...`) and the scan summary on standard output before the JSON report, so the output could not be piped to a JSON parser. `hatamoto import substack|ghost|feed --json` printed its progress lines the same way. With `--json`, standard output now carries only the report, and the progress lines and the scan summary go to standard error.
 - **Compatibility.** Only runs with `--json` change. A script that read the progress lines from standard output must read standard error instead. Without `--json` nothing changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the blog page comes across from a WordPress export file
 
 - **What.** An import from a WXR export file turned the page WordPress shows the posts on (Settings, Reading, "Posts page") into an empty page, and the blog kept its default address. An import from the site's address already made that page's address the blog's. A file carries no settings, so a file import now asks the old site's public REST index for `page_for_posts` and `page_on_front` (no password needed). It uses the answer only when the file holds that page and the live page has the same slug.
 - **Compatibility.** File imports only. One request to the old site's REST index (and one to that page) before the run, with a 10 second limit and one retry; when the old site does not answer, nothing changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the home page has one address
 
 - **What.** The page served at `/` also answered at its own address (for example `/home`, or `/home-2` after a WordPress import), with 200 and a canonical pointing there, so search engines could find two copies of the home page. Its own address now answers with a 301 to `/`, as WordPress does for its front page (issue #812). Which page counts as the home page follows the sitemap's rule: the one chosen in **Settings > General > Homepage**, else the top-level page with the slug `home`, and on a multilingual site each other locale's `home`, which goes to that locale's home (`/fr/home` to `/fr/`).
 - **Compatibility.** A link to the home page's own address keeps working through the redirect. A changeset preview still shows the page at its own address. When the site settings cannot be read, nothing is redirected.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the import report stops asking to recreate forms it imported
 
 - **What.** The WordPress import's **Pages to review** came from the scan, which runs before the WPForms and Ninja Forms export files are added on the Options step and before forms are rebuilt from public pages. So a page whose form was imported and put back on the page was still listed with "form removed: WPForms (recreate it with Hatamoto forms)", and an owner who followed it built a duplicate. The other way round, a form that was imported but matched to no page showed as "Not placed" under **Forms** and nowhere in the report, while its page asked for a new form. The run now redoes the list with the forms it imported: a page whose form was put back is no longer listed, a page whose form was imported but not placed reads "form not placed: Ninja Forms form "Request a quote" was imported, put [form slug="request-a-quote"] here", and that form's line under **Forms** says it is on no page. Forms that could not be imported still read "form removed". The expected fidelity counts follow. `hatamoto import wordpress` prints the pages to review again after the run, as the run left them.
 - **Compatibility.** Report wording and counts only; what is imported is unchanged. Reports of earlier runs are not rewritten. Elementor and Divi forms are placed by their builder layouts and are never called unplaced.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import reports forms of six more plugins, and any form it cannot name
 
 - **What.** Forms built with Forminator, Everest Forms, MetForm (the Elementor add-on), MC4WP (Mailchimp for WordPress), the Kadence Blocks form block or the Spectra form block disappeared without a word. The scan and the report did not list the page, and the new page kept the form's labels, options, button text and even Spectra's "There has been some error while submitting the form" and Forminator's "Edit form" as loose text, with no form to send. An owner learned it when the enquiries stopped. These forms are now removed with their markup, shortcode or block, and the page is listed under **Pages to review** with "form removed: Forminator (recreate it with Hatamoto forms)"; the scan's Forms line names the plugins. A MetForm widget dropped from an Elementor layout counts as a lost form too. A form of any other plugin (a `<form>` that asks for at least one answer) is removed and reported as "another form plugin"; search forms, the password form of a protected post, and Elementor Pro and Divi forms, which other steps import, are left as before.
 - **Compatibility.** Pages with such a form lose the loose form text they used to keep, and count as **Small losses** in the expected fidelity. The forms are still not converted. A re-sync applies it to pages an earlier import created.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: past Ninja Forms entries come across, and the report names entries left behind
 
 - **What.** **Also import past entries** copied entries from Gravity Forms only. With the application password, the import now also copies the entries of each Ninja Forms form whose export file is added on the Options step: it reads them from the route of Ninja Forms' own submissions screen, keeps the time each was sent (Ninja Forms gives it in the site's time zone) and every answer of a field the form kept, including lists of ticked boxes. A re-run copies nothing twice. Before, the report said "Entries are only copied from Gravity Forms; Ninja Forms entries were not imported". When the import cannot read them (no application password, a WXR file, or an export without a form id) the report says what would bring them. Entries of forms the import does not convert (Fluent Forms, Formidable and the like) stay behind, and an owner who asked for past entries is now told so ("Past entries of Fluent Forms and Formidable forms were not copied: these forms are not imported. Keep a copy of the entries from WordPress before you switch"); before, nothing was said.
 - **Compatibility.** Additive. Entries are copied only when the owner switches on **Also import past entries**. Ninja Forms entries in a WXR file name their fields by number only, which the export file does not carry, so they are not copied from there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported forms keep a lone choice's words, and tidy subjects and messages
 
 - **What.** Three details of forms imported from WordPress. A checkbox field with a single choice became one box labelled with the field's label, so WPForms' "Newsletter" with its one choice "Send me seasonal garden tips" turned into a box that only said "Newsletter". Such a field now keeps its one choice under its label, from WPForms, Gravity Forms, Contact Form 7 and Elementor exports and from forms rebuilt from a page; a choice that only repeats the label, or a field without a label, is still one yes/no box (named after the choice when there is no label). Second, placeholders the import cannot carry were removed and left their punctuation behind: Contact Form 7's stock subject `[_site_title] "[your-subject]"` became the subject `""` on every notification, WPForms' "New entry from {name} ({email})" kept "()", and Ninja Forms' "Thanks {field:your_name}, we will..." showed "Thanks , we will...". Empty quotes and brackets, a space or comma before the end of a sentence, and separators at either end are now cleaned, and a subject with no words left gets the default. Third, the one-pixel image WPForms adds after its form block (`<img class="wpforms-pix-trigger">`, with only inline data) stayed in the page as an empty image; an image whose only source was inline data is now left out.
 - **Compatibility.** A form rebuilt from a page with one required box under a different label keeps it as a required choice instead of a consent box. Forms imported earlier are not changed; a re-sync keeps an already imported form as it is.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: `hatamoto import wordpress` takes form export files
 
 - **What.** The wizard's Options step takes WPForms, Ninja Forms and Gravity Forms export files, an **Also import past entries** switch and a switch to leave forms out, but the command had none of them, so an import from the command line could not bring WPForms or Ninja Forms forms across in full. It now has `--form-file FILE` (repeat it for each file, up to 8 of 1 MiB), `--form-entries` and `--no-forms`. Each form file is read before the import starts, and a file that is not a form export stops the command with its name. The scan summary also says "1 form shortcode is replaced" instead of "1 form shortcodes are replaced".
 - **Compatibility.** Additive. Without the new flags the command behaves as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: form plugin settings and entries no longer become pages
 
 - **What.** Form plugins keep their forms, settings and entries as WordPress posts, and the import treated them as content. From an "All content" export the scan offered `nf_sub`, `frm_form_actions`, `frm_styles`, `mc4wp-form` and `metform-form` as content types, switched on, and the import published them: one empty published item per Ninja Forms entry, a page "Email Notification" holding Formidable's notification settings as text, Formidable's style settings, and the MC4WP and MetForm form definitions. Over the site's address an Everest Forms form became a page at `/everest-form/contact-form/` in its own content type and sitemap. These post types (Ninja Forms entries, Formidable actions and styles, Everest Forms, Forminator, MetForm forms and entries, MC4WP and Kadence Blocks forms) are now left out like the WPForms and Contact Form 7 ones, and the warnings say how many form entries in a file were left out.
 - **Compatibility.** Content types, pages and sitemap entries made from them by an earlier import stay until you delete them; a re-sync does not remove them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a form's own success message on its form page
 
 - **What.** A form sent from its own page (`/f/{slug}`), or from any page of the built-in theme that enhances the form, always ended with "Thank you, your message has been sent.", whatever success message the form had under **Settings**. A form imported from WordPress lost the wording the owner had written there ("Thanks, we will send your quote within two business days."). The theme script now shows the message the server returns for the form, the one its **Settings** tab holds, and keeps the old sentence only when the answer has none. The form widget already did this.
 - **Compatibility.** Visitors see each form's own success message. Forms whose message was never changed show the default every new form gets ("Thank you for your submission!") instead of the theme's fixed sentence. `hm.js` grows by 6 bytes gzipped (6106 of the 6109 the budget allows).
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: `hatamoto import wordpress --seo-file`
 
 - **What.** The command takes the SEO plugin's settings export with `--seo-file FILE`, the same file the wizard's **Plugin settings file** field takes (a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`, up to 1 MiB). Its templates, noindex switches, social and organization values are imported as they are from the wizard. Before, the command had no way to read the file, so a command-line import lost everything only that file carries.
 - **Compatibility.** Additive. The file is read before anything else starts, and an unreadable or unsupported file stops the command with a message. It is ignored with `--scan-only` and is not stored with the run, so `--resume` needs it again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import sets the organization logo and share image
 
 - **What.** The organization logo and the default share image of an SEO plugin (Yoast, Rank Math, TSF, or the old site's head) are usually files in the old site's media library. The import listed both under **Not mapped** as "upload it" although the media step had just imported the same files, so the new site's organization graph had no logo and pages without an image of their own had no share image. They are now set from the imported copies once the media step has run: the share image in **Settings > SEO**, the logo in the site settings when the site has no logo yet.
 - **Compatibility.** Imports into an empty site get the two values; a site that already has a logo keeps it. A site with content only lists them under **Would change**, like every SEO setting. With files switched off they are still listed under **Not mapped**, now with the reason. No other file is downloaded: the media step already holds them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import keeps nofollow and the robots defaults
 
 - **What.** A page set to "nofollow" in the SEO plugin lost it on import: Rank Math's "nofollow, noindex" became "noindex,follow". The import now reads nofollow from the page head (when a page carries several robots tags, for example from a second SEO plugin left active, the strictest counts), from Yoast's REST field, and from the post meta of Yoast, Rank Math, SEOPress and The SEO Framework, and stores it as the page's robots value, the SEO panel's **Do not follow links**. The live read also takes `max-image-preview` and `max-snippet` from the old home page's robots tag into **Settings > SEO** robots defaults: Yoast, Rank Math and All in One SEO print `max-image-preview:large, max-snippet:-1` on every indexed page, and without it search engines may show only a small image preview.
 - **Compatibility.** Imports into an empty site now print `index,max-snippet:-1,max-image-preview:large` on indexed pages when the old site did; a site with content gets the two values as **Would change** rows. Not read from a site that discourages search engines. `max-video-preview` has no Hatamoto setting and is not carried.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: "Not mapped" lists only what the owner changed
 
 - **What.** The WordPress import's **Not mapped** list (SEO settings card of the report) showed options of a fresh Rank Math or Yoast install as if something was lost: "Local SEO" for Rank Math's install defaults, "Redirections" although the redirect rules were imported, "IndexNow key" for Yoast's default switch, and "Noindex on date archives" for both. Local SEO is now listed only when a value differs from Rank Math's default. Noindex on date archives and 404 pages, the IndexNow key and the redirection module's defaults are not listed, because the new site needs nothing for them.
 - **Compatibility.** Report text only; what is imported is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the import report says the organization name became the site name
 
 - **What.** When the SEO plugin holds an organization name ("Example Garden Care Pty Ltd"), the WordPress import makes it the site name, which page titles and the site graph use, in place of the WordPress title ("Example Garden Care"). The report's SEO settings card only showed "Organization name: Example Garden Care Pty Ltd", so the owner could not tell that every page title would now end with it. The row is now labelled "Site name (from the organization name)" and reads `Example Garden Care Pty Ltd (was "Example Garden Care"; page titles end with it)`; on a site with content the **Would change** row has the same label. The site name is changed under Settings > General.
 - **Compatibility.** Report text only (wizard and `hatamoto import wordpress`); what is imported is unchanged. The row key stays `kg.name`.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported category archives stay in the sitemap
 
 - **What.** Rank Math, Yoast and SEOPress list category archives in their sitemaps. After a WordPress import the new site served them at the same addresses, but its taxonomy sitemaps are off by default, so the archives dropped out of the sitemap. When the live read finds term archives in the old sitemap, the import now turns **Taxonomy sitemaps** on, and the report lists it as an applied SEO setting.
 - **Compatibility.** Imports into an empty site with the live read on. A site with content gets a **Would change** row instead. Term archives that are noindex stay out of the taxonomy sitemaps as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import reads Slim SEO
 
 - **What.** An import from the address of a site that runs Slim SEO (free) brought none of its per-page values across: every SEO title, meta description, canonical address and noindex was lost, so a noindex page became indexable, and the scan listed `slim-seo` under unsupported plugins. Slim SEO is now detected from its REST namespace and read from each published page's head, like Rank Math, SEOPress and All in One SEO, and the scan names it "Slim SEO".
 - **Compatibility.** Imports over REST only. Slim SEO's own settings (title templates and the like) and its redirection module are not read; the module still shows under unsupported plugins. An export-file (WXR) import does not read Slim SEO's post meta.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: old WordPress plain links reach their pages
 
 - **What.** A WordPress site on plain permalinks links its posts as `/?p=12` and its pages as `/?page_id=7`. A redirect rule matches the path only, so after the move every such address showed the home page, including the ones search engines and other sites link to. The site now answers `/` with `?p=` or `?page_id=` with a 301 to the page a WordPress import made from that post or page, found by the WordPress id in the import's id map. The scan, report and docs say so, and the URL audit passes those addresses.
@@ -86,42 +124,62 @@
 
 - **What.** On a WordPress site with plain permalinks (`?p=12`, `?page_id=7`), every old address now shows the home page after the move, because a redirect matches the address without its query. The import said the opposite. The scan read "Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect", the report read "None were needed: the old addresses are served as they are", and the URL audit checked "0 old addresses" and passed. Now the scan's **Addresses** card and a warning say that the `?p=` and `?page_id=` addresses cannot be forwarded and will show the home page, and the report says why no redirect was made. The audit reads WordPress's own sitemap on plain permalinks (`?sitemap=index`), and fails an old address that names its page in the query (`?p=`, `?page_id=`, `?cat=`, `?tag=`, `?author=` and the like) when it answers 200 with another page. Over the site's address, a site without any sitemap is now audited from the links of the published items, as the scan already said and an export-file import already did. The sitemap is also read from the site address WordPress reports, so a site whose WordPress lives in its own directory (`https://example.com/wp`) is audited when the owner types that address.
 - **Compatibility.** Report and audit only: what is imported is unchanged. A plain-permalink site, or one without a sitemap, now shows failures in the audit and makes `hatamoto import wordpress` exit non-zero, where it passed with nothing checked.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: WordPress posts titled in other scripts, or with very long titles, are imported
 
 - **What.** A WordPress import failed every page or post whose slug was in another script, such as a Chinese, Cyrillic, Greek or Arabic title ("slug is empty"), and every one whose title was longer than 255 characters (a raw "value too long for type character varying(255)" database error). Their content was not imported and their old address answered 404. A Hatamoto slug holds only a to z, 0 to 9 and hyphens, so such an item now takes its type and WordPress id as its slug (`post-54`, `page-7`), and its old address gets a 301 like any other that moved. A title longer than 255 characters is shortened to 255, and a warning names the item. A category or tag whose name has no Latin letter got a slug such as `author-fede1630`; it now starts with its kind (`tag-fede1630`).
 - **Compatibility.** Only items that failed before, and terms with names in other scripts, change. A re-sync renames such a term's slug once; its old archive address forwards to the new one.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: pages in other languages of a Polylang (free) site stay off the public site
 
 - **What.** The free Polylang plugin lists its languages over the REST API but sends no language with a page or post and ignores the `lang` filter. An import from the site's address therefore tagged every item as the site language: on a test site with English and a second language, the second language's pages and posts were published next to the English ones, each with a 301 from its language-prefixed address, and the scan warned "no item language was found". The import now reads the language from the item's address, which Polylang puts in the first directory (`/fr/a-propos/`) or in `?lang=fr`, so those items are tagged with that language and stay off the public site until that locale is public, as the guide describes. The scan's **Languages** line, which still read "only the default language is imported, a Hatamoto site has one language", now says that every language is imported and tagged and that only the site language is public until the others are added under Settings > Locales.
 - **Compatibility.** Imports over REST from sites with the free Polylang plugin. Sites whose REST API sends a language with each item (WPML, Polylang Pro) are unchanged, and so are export-file imports.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: WordPress category permalinks no longer file every post under one category
 
 - **What.** On a WordPress site with the permalink structure `/%category%/%postname%/`, the import read the commonest first segment of the post addresses as a fixed prefix. The scan showed "WordPress permalinks `/general/%postname%/`, as a URL pattern `/general/{slug}`", and every post moved under it: a News post at `/news/we-moved/` became `/general/we-moved/`, with a redirect, and later posts were filed there too. The import now reads a segment run that is one of the post's categories as `%category%`, and one that is its author as `%author%`, when the posts do not share one prefix. Those structures cannot be URL patterns, so, as the reference already said, posts keep this site's pattern and every old address gets a 301, and the scan says so. A site that files every post under one category keeps that prefix, as before, so its addresses stay the same.
 - **Compatibility.** Empty-site imports of sites with category or author permalinks get this site's post pattern (`/blog/{slug}` on a new install) instead of a category's name as the prefix. A re-sync of an earlier import keeps the pattern that import set.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress that lived in a directory moves to the root as a whole
 
 - **What.** For a WordPress site at an address with a directory, such as `https://example.com/wp/`, the import read `wp` as a fixed part of the permalink structure. Posts kept the pattern `/wp/{slug}` and the posts page `/wp/journal`, while pages, categories and tags moved to the root with a redirect, and the old home page `/wp/` answered 404. The structure, the posts page and custom type addresses are now read relative to the site address, so posts follow the pages to the root (`/wp/hello/` forwards to `/hello/`), and the old home page forwards to `/`.
 - **Compatibility.** Only sites whose WordPress address has a path change. A re-sync of an earlier import keeps the post pattern that import set, and now adds the redirect for the old home page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress scan says when a security plugin blocks it
 
 - **What.** A WordPress site whose security plugin guards the REST API failed the scan with a message that pointed the owner the wrong way. With Disable REST API set to refuse visitors, or All-In-One Security's "Disallow unauthorized REST requests" on, the scan read "the site does not answer on its WordPress REST API (GET .../wp-json/: HTTP 401 {"code":"rest_cannot_access",...}): is the URL right and the REST API enabled?". With Solid Security's restricted REST access it showed the raw request: "reading post: GET .../wp/v2/posts?page=1&per_page=100: HTTP 401 {...}". A 401 or 403 from the REST API now reads "WordPress refused to show its content to the import (HTTP 401): a security plugin or a host setting lets only signed-in users read the REST API. WordPress said: "...". Fill in your WordPress username and an application password, and scan again. Or import an export file instead", and with an application password that is refused anyway it names the All-In-One Security setting to switch off during the import. A wrong password keeps the existing message.
 - **Compatibility.** Scan error wording only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: an export file no longer brings WordPress's internal terms across
 
 - **What.** A WordPress export lists every term of the site, including the `wp_theme` term WordPress keeps for a block theme and the `language`, `term_language`, `post_translations` and `term_translations` terms of Polylang. An import from the file brought them across as term kinds of their own, with public archive pages such as `/wp_theme/twentytwentyone/` and `/language/de/`, and each Polylang translation group added the warning "taxonomy "term_translations" cannot be a Hatamoto term kind: its terms are not imported" to the report (14 lines for a site with five translations). They are now skipped, as an import from the site's address and the items of the file already skipped them.
 - **Compatibility.** Imports from a file only. Terms of these kinds that an earlier import created stay until you delete them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress scan says when comments and custom fields stay behind
 
 - **What.** An import from a WordPress site's address brings no comments and no Advanced Custom Fields values; an export file brings both. Neither the scan nor the report said so: a test site with 8 comments and ACF values on its custom type scanned as "100% import without changes", and both were missing after the move. The scan of a site's address now warns "8 published comments are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)", and the same for ACF, counting the items whose REST answer carries field values, or naming the plugin when it is active and the field groups are not shown in the REST API.
 - **Compatibility.** Scan and report warnings only. The scan makes two more requests to the old site: one for the comment count, and, with an application password and no ACF values seen, one for the plugin list.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import wizard keeps your place
 
 - **What.** Three screens of the WordPress import wizard lost the owner's place. A scan that failed was shown as **Step 5 of 6**, an import report with Source, Scan report, Options and Run ticked off; it now stays on **Step 1 of 6** with the reason and the address and username filled in, so the owner fixes what it names, types the application password again and scans again. Opening **Settings > Tools > WordPress import** after a scan showed an empty step 1 with only a row deep in **Earlier imports**; a note at the top now leads back to the waiting scan report, or to a scan or import still running. On **Import options**, a refused file made the page drop the other files picked in the same try, so after fixing a refused redirects file the import ran without the settings file, with no word on the page; every file is now checked before anything is refused, the page says at the top that a file was refused, and the settings and redirects files that were accepted are offered again behind a **Keep** switch. Form exports are not kept, and the page says to add them again.
 - **Compatibility.** Admin screens only. A scan that failed no longer offers **Scan again** with the stored password: the owner types the application password again on the source step (the `/resume` route is unchanged). A kept settings or redirects file is held as parsed values in the server's memory for 30 minutes, for that run and user only; it is never stored and its content never goes back to the browser.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress scan names other plugins
 
 - **What.** The scan report's **Other plugins** line (and `Unsupported plugins` in `hatamoto import wordpress --scan-only`) named every REST namespace nothing mapped, such as `astra/v1, bsf-core/v1, elementor-ai/v1, mcp, nps-survey/v1, zipwp/v1: not imported`. It now names the plugins whose content or features do not come across (`WooCommerce, The Events Calendar: not imported`), shows an unknown plugin by its REST name without the version (`acme-bookings`), and leaves out namespaces that hold no content: theme helpers, block and page builder helpers, design libraries, AI, onboarding, survey and admin tooling helpers. A form plugin already named on the **Forms** line is not listed twice.
 - **Compatibility.** The `unsupported_plugins` list of the scan report (JSON) now holds these names instead of raw namespaces, and is empty when only helpers were found. Nothing else in the import changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import wizard says where each export file is, and takes what the plugins give
 
 - **What.** The import options page said only "Rank Math .json, Yoast export or TSF .json" and "Redirection, Rank Math or Yoast Premium export", with no hint where an owner finds these files. Under each field a **Where to find** list now names the menu in WordPress for Rank Math, Yoast SEO, All in One SEO, SEOPress (whose menu is called SEO), Redirection and Rank Math's Redirections screen, and says that The SEO Framework has no settings export. The detected SEO plugin's menu path is shown next to **Detected plugin**. The wizard also takes what the plugins hand out: Yoast shows its export as text in a box, so a new **Or paste the settings text** box takes it directly, with no file to make. A Rank Math settings export carries the Redirections module's rules, and they are now imported from it when no redirects file is given, so a Rank Math owner uploads one file. Rank Math's Redirections screen exports only an `.htaccess` file, which was refused: its plain-path rules are now read, and the others are listed as skipped with their reason.
@@ -132,50 +190,74 @@
 
 - **What.** The WordPress import wizard's **Plugin settings file** now takes the settings export of All in One SEO (**All in One SEO > Tools > Import/Export > Export Settings**) and of SEOPress (**SEOPress > Tools > Settings > Export**), the free versions of both. Before, the SEOPress file was refused, and the All in One SEO file was taken for a Rank Math file because both hold a "sitemap" section: the import accepted it and mapped nothing, with no message. Mapped like the other plugins: separator, home title, title and description templates per content type, title templates per taxonomy, author, date, search and not found titles, noindex per type, taxonomy and author archive, X handle and card type, Facebook page and app ID, default share image, site name and locale tags, verification codes, organization name and logo, and All in One SEO's robots.txt rules (allow and disallow). Their variables (All in One SEO smart tags such as `#post_title`, SEOPress `%%sitetitle%%`) become Hatamoto's; a tag with no equivalent is listed under **Not mapped**. A noindex or nofollow is only read where the owner changed the plugin's own default, and a module switched off in SEOPress is skipped. Licence keys and API keys in the files are never read.
 - **Compatibility.** Additive. Rank Math, Yoast and The SEO Framework files are read as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import brings the menu a block theme shows
 
 - **What.** A block theme (Twenty Twenty-Five and the other default themes since 2023) does not show the classic menus of **Appearance > Menus**: its header holds a Navigation block, and the links live in a navigation menu edited under **Appearance > Editor > Navigation**. The import read only the classic menus. A site on a block theme got, in its new header, a menu WordPress had stopped showing, and the real one was ignored without a word; a site that only ever had a block theme got no menu at all. The import now reads navigation menus over REST (`/wp/v2/navigation`, edit context) and from a WXR file: links, submenus, page lists (the published pages in WordPress's order, nested) and home links. Search boxes, social icons and other blocks that are not links are left out and named in the report's **Menus** table. Over REST the active theme decides: on a block theme the navigation of the header template part (the one it refers to, the links typed into it, or WordPress's own choice, the newest navigation menu) takes the header, and classic menus come across without a location ("not shown by the block theme"); on a classic theme navigation menus are not imported, with a warning when one was made by hand. An export file does not say which theme is active, so without classic menus the navigation menu is the header menu, and with both the one changed last takes the header and a warning names the two. WordPress's automatic page list never beats a classic menu somebody built.
 - **Compatibility.** Imports of block theme sites now create one more menu and put a different one in the header. A re-sync of an earlier import moves the header to the navigation menu and leaves the classic menu without a location. Classic theme sites import as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Kadence buttons and SiteOrigin widgets survive a WordPress export-file import
 
 - **What.** Kadence Blocks saves its buttons with no HTML (the block holds only its settings: text, link, new tab), and SiteOrigin Page Builder keeps every widget that is not plain text in the page body as a `[siteorigin_widget]` shortcode holding the widget's settings. An import from a WXR file stripped both, so a page lost its buttons and images, and the report only said "shortcodes removed: siteorigin_widget". The import now rebuilds them from their settings: Kadence buttons become buttons (new tab and nofollow kept), and SiteOrigin buttons, images (from the media library or the URL, with caption and link), headlines, calls to action, YouTube and Vimeo videos and custom HTML become their HTML. SiteOrigin widgets are read from the page's own layout (the `panels_data` meta) and, without it, from the shortcode, whose JSON SiteOrigin stores without its backslashes. A SiteOrigin link to a post ("post: 24") points at the imported page. Each rebuilt page says so in **Pages to review** ("rebuilt from their saved settings, check the look: Kadence button x3"), and what cannot be rebuilt is named ("missing from the export file, add again by hand: Kadence countdown, SiteOrigin Google map widget").
 - **Compatibility.** File imports of Kadence and SiteOrigin pages gain buttons, images and headings they lost before; a re-sync of an earlier file import adds them. Imports over REST are unchanged: they read the rendered page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported Elementor pages line up with the header and keep their alignment
 
 - **What.** Elementor boxes the content of a section or container at the site width unless it is set to full width, and aligns headings, text and buttons by widget settings. The page layouts an import made kept neither, so every imported Elementor page ran from one window edge to the other and its centred headings, text and buttons sat on the left; over REST a row of containers was also stacked. Boxed top-level sections and containers now get the theme's container width, centring and gutter (with a background, the background still spans the window and an inner box holds the content); heading and text alignment and button alignment come across per device; a paragraph centred with an inline style (Elementor's text widget or the classic editor) gets the `has-text-align-*` class the theme styles. Over REST the import reads each Elementor page's own stylesheet for the direction of its containers and the alignment of its headings and text.
 - **Compatibility.** Elementor pages imported or re-synced from now on look closer to the old site. An import over REST makes one extra request per Elementor page (its stylesheet, at most 1 MiB). Full-width sections are unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: WordPress cover, media and text, and button layouts look as they did
 
 - **What.** Pages moved from the WordPress block editor kept the classes of their blocks, but the default theme had no styles for several of them. A cover lost its dark tint, so white text sat on the bare photo; a Media & Text block was stacked, image above text, on every screen; centred or right-aligned buttons, and rows and stacks of blocks, came out on the left and stacked. The theme's WordPress styles (`wp-compat.css`) now draw the cover tint at the strength the block names (black at half strength by default), lay Media & Text out side by side (media on the right when chosen, stacked on phones when the block says so), and honour `is-layout-flex`, `is-vertical`, `is-nowrap` and the `is-content-justification-*` classes. WordPress writes those layout classes only when it renders a page, so an import from an export file now adds them from each Buttons and Group block's settings, as the site's own pages had them.
 - **Compatibility.** Pages that carry these WordPress classes (imported or pasted) change their look; the theme stylesheet gets a new cache-busting name. Custom colours and sizes picked for one block are inline styles, which page text does not keep: they are still not shown, and the not-imported guide now says so.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: links in imported builder pages end in the trailing slash
 
 - **What.** With the trailing slash on (as a WordPress import turns it on for permalinks that end in /), the links an import wrote into Elementor and Divi layouts pointed at `/contact`, which answers with a redirect to `/contact/`, while the same links in a normal page body show the slash form. A page body's internal links are resolved when the page is rendered; a builder layout keeps its links as written, so the import now writes the public form there: button links and the links inside text widgets, for every link that resolves to an imported page or term.
 - **Compatibility.** Builder pages imported from now on, and builder pages a re-sync rebuilds, link straight to the slash address. Links to addresses the import does not know stay as written. Sites with the trailing slash off are unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress scan lists synced patterns copied over REST too
 
 - **What.** WordPress fills each synced pattern (reusable block) into the page it renders, so an import from the site's address brought the pattern's content across, but as an unlinked copy in every page, and said nothing; the concept map in **Coming from WordPress** tells owners a synced pattern becomes a block that "stays linked to its source". With the application password the import now reads the pattern references in each page's raw body and lists every pattern, with its title, the way an export-file import does: "synced pattern "Opening hours" copied into 3 items: the copies are not linked, so change each one on its page". The concept map and the **What comes across** table now say that an import copies patterns.
 - **Compatibility.** Scan and report warnings and docs only; what is imported is unchanged. Without an application password WordPress sends no raw body, and patterns are not listed.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: editing an imported page in the builder no longer hides its text
 
 - **What.** A page whose text is only its body, which is every block-editor, classic-editor, Kadence Blocks, Spectra and GenerateBlocks page the WordPress import makes, opened in the builder as an empty "Start this page" canvas, although the public page showed its text. Adding a block and selecting **Update** then replaced the public page with that block alone: the imported text, images and title disappeared from the site. The builder now opens such a page on its text, as one Content section headed by the page title (no title on the home page), the way the public page showed it. The text can be typed on the canvas, and **Update** keeps it on the page next to what was added. The save moves the body into the page's layout, so it is stored once.
 - **Compatibility.** Pages of the page type that have a body and no builder layout. Nothing changes until such a page is saved in the builder; the public page then shows the same text inside a Content section, in a column 2rem wider than before. Other content types keep their body as it is. A page saved on an earlier release, whose text is already hidden, is not repaired by this change.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: restoring a version from before the builder brings its text back
 
 - **What.** Restoring a page's version from before it was first saved in the builder, such as the version the WordPress import created, kept the page's current builder layout. The confirmation said "The content becomes version 1 again", a new "Restored from version 1" version was added, and the public page did not change: it shows the builder layout in place of the body, so an owner whose imported text had disappeared after a builder save could not get it back from **Versions**. Such a version is now restored without the current layout, so its text shows again. A version that has a layout, or the older list of sections, restores as before.
 - **Compatibility.** Restores of versions that have neither a builder layout nor sections, on content types that take a builder layout. The layout that was current stays in the version history and can be restored in turn.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the Pick your look button no longer names a theme you did not pick
 
 - **What.** On the WordPress import's **Pick your look** step the main button read "Use Ikigai" (the theme that matches the old site), whichever card was selected. An owner who picked another look was told Ikigai would be installed, and then got the theme they had picked. The button now reads **Use selected theme**, as the import guide already says.
 - **Compatibility.** Wording only. What the step installs is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a re-sync leaves pages you changed in the builder alone, and says so
 
 - **What.** A WordPress re-sync with **Keep my edits on re-import** off (the default) reported every page edited in Hatamoto as "overwritten with the WordPress version". For a page changed in the page builder that was not true: the page shows its builder layout in place of its body, so the run wrote the WordPress text under the layout and nothing visible changed. An imported Elementor page kept its edited layout the same way. The owner was told the WordPress changes were in, and they were not. Such a page is now left alone, as an edited Divi page already was, and the report's **Edits made here** card lists it under "left alone, so the changes made to them in WordPress are not here". That card now shows both lists when a run overwrote some pages and left others alone; before, it showed only the overwritten ones. The option's help text and the import guides say that a page changed in the builder is left alone either way.
 - **Compatibility.** Re-syncs only. A page edited in Hatamoto that has a builder layout is no longer written at all on a re-sync (title, SEO fields and body included); pages edited without the builder are overwritten as before. With **Keep my edits on re-import** on, nothing changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: classic editor audio, video, playlists and embeds work after a WordPress import
 
 - **What.** An import from a WordPress site's address keeps the players that the classic editor's media shortcodes render. An `[audio]` player was stored with nothing to play (the file sat in a `<source>` the page keeps no copy of); it now plays the imported file. A `[video]` player, which pages cannot show, became a link whose text was the old file address, and the report listed it under "wp-content addresses left in the text" by page id; it is now a link that reads "Play the video (file name)" to the imported file, and the page is listed under **Pages to review** with "video player replaced by a link to the file". A video block of the block editor is treated the same way. A `[playlist]` became an empty player; it now becomes a player for each track under its title (a video playlist, a link for each video). A classic `[embed]` or a bare YouTube or Vimeo address arrived as a player of fixed width that pushed a phone screen sideways; it now sits in the same responsive frame as a block editor embed.
 - **Compatibility.** Imports over the site's address, and re-syncs, which update those pages. An export-file import still removes these shortcodes and lists them, as before. Other videos, such as a page builder's background loop, are left as they were.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a long site name no longer pushes the built-in theme's header off a phone screen
 
 - **What.** In the built-in theme the site name in the header stayed on one line on phones, so a name like "Spoke and Chain Cycles" pushed the theme toggle past the right edge of the screen: every page scrolled sideways, by 10 pixels on a 375 pixel phone and 65 on a 320 pixel one. The name now wraps onto a second line on screens narrower than 48rem, inside the same header height.
