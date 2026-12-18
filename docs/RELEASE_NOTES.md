@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: past Ninja Forms entries come across, and the report names entries left behind
+
+- **What.** **Also import past entries** copied entries from Gravity Forms only. With the application password, the import now also copies the entries of each Ninja Forms form whose export file is added on the Options step: it reads them from the route of Ninja Forms' own submissions screen, keeps the time each was sent (Ninja Forms gives it in the site's time zone) and every answer of a field the form kept, including lists of ticked boxes. A re-run copies nothing twice. Before, the report said "Entries are only copied from Gravity Forms; Ninja Forms entries were not imported". When the import cannot read them (no application password, a WXR file, or an export without a form id) the report says what would bring them. Entries of forms the import does not convert (Fluent Forms, Formidable and the like) stay behind, and an owner who asked for past entries is now told so ("Past entries of Fluent Forms and Formidable forms were not copied: these forms are not imported. Keep a copy of the entries from WordPress before you switch"); before, nothing was said.
+- **Compatibility.** Additive. Entries are copied only when the owner switches on **Also import past entries**. Ninja Forms entries in a WXR file name their fields by number only, which the export file does not carry, so they are not copied from there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

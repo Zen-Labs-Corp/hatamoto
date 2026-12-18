@@ -1,0 +1,702 @@
+{
+ "data": {
+  "nf_post__28": {
+   "submissionFieldCollection": {
+    "your_name": {
+     "id": "5",
+     "slug": "your_name",
+     "label": "Your name",
+     "adminLabel": "",
+     "type": "textbox",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "textbox",
+      "key": "your_name",
+      "label": "Your name",
+      "required": "1",
+      "order": 1,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "Jordan Ellis"
+    },
+    "email": {
+     "id": "6",
+     "slug": "email",
+     "label": "Email",
+     "adminLabel": "",
+     "type": "email",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "email",
+      "key": "email",
+      "label": "Email",
+      "required": "1",
+      "order": 2,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "jordan.ellis@example.test"
+    },
+    "phone": {
+     "id": "7",
+     "slug": "phone",
+     "label": "Phone",
+     "adminLabel": "",
+     "type": "phone",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "phone",
+      "key": "phone",
+      "label": "Phone",
+      "required": "0",
+      "order": 3,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": ""
+    },
+    "service": {
+     "id": "8",
+     "slug": "service",
+     "label": "Service",
+     "adminLabel": "",
+     "type": "listselect",
+     "options": [
+      {
+       "label": "Lawn care",
+       "value": "lawn-care",
+       "calc": "",
+       "selected": 0,
+       "order": 0
+      },
+      {
+       "label": "Hedge trimming",
+       "value": "hedge-trimming",
+       "calc": "",
+       "selected": 0,
+       "order": 1
+      },
+      {
+       "label": "Garden design",
+       "value": "garden-design",
+       "calc": "",
+       "selected": 0,
+       "order": 2
+      },
+      {
+       "label": "Tree pruning",
+       "value": "tree-pruning",
+       "calc": "",
+       "selected": 0,
+       "order": 3
+      }
+     ],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "listselect",
+      "key": "service",
+      "label": "Service",
+      "required": "1",
+      "order": 4,
+      "label_pos": "default",
+      "options": [
+       {
+        "label": "Lawn care",
+        "value": "lawn-care",
+        "calc": "",
+        "selected": 0,
+        "order": 0
+       },
+       {
+        "label": "Hedge trimming",
+        "value": "hedge-trimming",
+        "calc": "",
+        "selected": 0,
+        "order": 1
+       },
+       {
+        "label": "Garden design",
+        "value": "garden-design",
+        "calc": "",
+        "selected": 0,
+        "order": 2
+       },
+       {
+        "label": "Tree pruning",
+        "value": "tree-pruning",
+        "calc": "",
+        "selected": 0,
+        "order": 3
+       }
+      ],
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2
+     },
+     "value": "garden-design"
+    },
+    "property_type": {
+     "id": "9",
+     "slug": "property_type",
+     "label": "Property type",
+     "adminLabel": "",
+     "type": "listradio",
+     "options": [
+      {
+       "label": "House",
+       "value": "house",
+       "calc": "",
+       "selected": 0,
+       "order": 0
+      },
+      {
+       "label": "Townhouse",
+       "value": "townhouse",
+       "calc": "",
+       "selected": 0,
+       "order": 1
+      },
+      {
+       "label": "Unit or apartment",
+       "value": "unit",
+       "calc": "",
+       "selected": 0,
+       "order": 2
+      }
+     ],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "listradio",
+      "key": "property_type",
+      "label": "Property type",
+      "required": "0",
+      "order": 5,
+      "label_pos": "default",
+      "options": [
+       {
+        "label": "House",
+        "value": "house",
+        "calc": "",
+        "selected": 0,
+        "order": 0
+       },
+       {
+        "label": "Townhouse",
+        "value": "townhouse",
+        "calc": "",
+        "selected": 0,
+        "order": 1
+       },
+       {
+        "label": "Unit or apartment",
+        "value": "unit",
+        "calc": "",
+        "selected": 0,
+        "order": 2
+       }
+      ],
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2
+     },
+     "value": "house"
+    },
+    "extras": {
+     "id": "10",
+     "slug": "extras",
+     "label": "Extras",
+     "adminLabel": "",
+     "type": "listcheckbox",
+     "options": [
+      {
+       "label": "Green waste removal",
+       "value": "green-waste",
+       "calc": "",
+       "selected": 0,
+       "order": 0
+      },
+      {
+       "label": "Mulching",
+       "value": "mulching",
+       "calc": "",
+       "selected": 0,
+       "order": 1
+      },
+      {
+       "label": "Watering system check",
+       "value": "watering",
+       "calc": "",
+       "selected": 0,
+       "order": 2
+      }
+     ],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "listcheckbox",
+      "key": "extras",
+      "label": "Extras",
+      "required": "0",
+      "order": 6,
+      "label_pos": "default",
+      "options": [
+       {
+        "label": "Green waste removal",
+        "value": "green-waste",
+        "calc": "",
+        "selected": 0,
+        "order": 0
+       },
+       {
+        "label": "Mulching",
+        "value": "mulching",
+        "calc": "",
+        "selected": 0,
+        "order": 1
+       },
+       {
+        "label": "Watering system check",
+        "value": "watering",
+        "calc": "",
+        "selected": 0,
+        "order": 2
+       }
+      ],
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2
+     },
+     "value": []
+    },
+    "job_details": {
+     "id": "11",
+     "slug": "job_details",
+     "label": "Tell us about the job",
+     "adminLabel": "",
+     "type": "textarea",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "textarea",
+      "key": "job_details",
+      "label": "Tell us about the job",
+      "required": "1",
+      "order": 7,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "Back yard redesign with native plants."
+    },
+    "agree": {
+     "id": "12",
+     "slug": "agree",
+     "label": "I agree to be contacted about this quote",
+     "adminLabel": "",
+     "type": "checkbox",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "checkbox",
+      "key": "agree",
+      "label": "I agree to be contacted about this quote",
+      "required": "1",
+      "order": 8,
+      "label_pos": "right",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "1"
+    },
+    "submit": {
+     "id": "13",
+     "slug": "submit",
+     "label": "Get my quote",
+     "adminLabel": "",
+     "type": "submit",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "submit",
+      "key": "submit",
+      "label": "Get my quote",
+      "processing_label": "Processing",
+      "order": 9,
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": ""
+    }
+   },
+   "submissionRecordId": "28",
+   "timestamp": "2026-12-17 15:05:29",
+   "formId": "2",
+   "dataSource": "nf_post",
+   "status": [],
+   "extraValues": [],
+   "submissionHandlers": [],
+   "seq_num": "2",
+   "submitterId": "0"
+  },
+  "nf_post__27": {
+   "submissionFieldCollection": {
+    "your_name": {
+     "id": "5",
+     "slug": "your_name",
+     "label": "Your name",
+     "adminLabel": "",
+     "type": "textbox",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "textbox",
+      "key": "your_name",
+      "label": "Your name",
+      "required": "1",
+      "order": 1,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "Alex Rowan"
+    },
+    "email": {
+     "id": "6",
+     "slug": "email",
+     "label": "Email",
+     "adminLabel": "",
+     "type": "email",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "email",
+      "key": "email",
+      "label": "Email",
+      "required": "1",
+      "order": 2,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "alex.rowan@example.test"
+    },
+    "phone": {
+     "id": "7",
+     "slug": "phone",
+     "label": "Phone",
+     "adminLabel": "",
+     "type": "phone",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "phone",
+      "key": "phone",
+      "label": "Phone",
+      "required": "0",
+      "order": 3,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "0400 111 222"
+    },
+    "service": {
+     "id": "8",
+     "slug": "service",
+     "label": "Service",
+     "adminLabel": "",
+     "type": "listselect",
+     "options": [
+      {
+       "label": "Lawn care",
+       "value": "lawn-care",
+       "calc": "",
+       "selected": 0,
+       "order": 0
+      },
+      {
+       "label": "Hedge trimming",
+       "value": "hedge-trimming",
+       "calc": "",
+       "selected": 0,
+       "order": 1
+      },
+      {
+       "label": "Garden design",
+       "value": "garden-design",
+       "calc": "",
+       "selected": 0,
+       "order": 2
+      },
+      {
+       "label": "Tree pruning",
+       "value": "tree-pruning",
+       "calc": "",
+       "selected": 0,
+       "order": 3
+      }
+     ],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "listselect",
+      "key": "service",
+      "label": "Service",
+      "required": "1",
+      "order": 4,
+      "label_pos": "default",
+      "options": [
+       {
+        "label": "Lawn care",
+        "value": "lawn-care",
+        "calc": "",
+        "selected": 0,
+        "order": 0
+       },
+       {
+        "label": "Hedge trimming",
+        "value": "hedge-trimming",
+        "calc": "",
+        "selected": 0,
+        "order": 1
+       },
+       {
+        "label": "Garden design",
+        "value": "garden-design",
+        "calc": "",
+        "selected": 0,
+        "order": 2
+       },
+       {
+        "label": "Tree pruning",
+        "value": "tree-pruning",
+        "calc": "",
+        "selected": 0,
+        "order": 3
+       }
+      ],
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2
+     },
+     "value": "hedge-trimming"
+    },
+    "property_type": {
+     "id": "9",
+     "slug": "property_type",
+     "label": "Property type",
+     "adminLabel": "",
+     "type": "listradio",
+     "options": [
+      {
+       "label": "House",
+       "value": "house",
+       "calc": "",
+       "selected": 0,
+       "order": 0
+      },
+      {
+       "label": "Townhouse",
+       "value": "townhouse",
+       "calc": "",
+       "selected": 0,
+       "order": 1
+      },
+      {
+       "label": "Unit or apartment",
+       "value": "unit",
+       "calc": "",
+       "selected": 0,
+       "order": 2
+      }
+     ],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "listradio",
+      "key": "property_type",
+      "label": "Property type",
+      "required": "0",
+      "order": 5,
+      "label_pos": "default",
+      "options": [
+       {
+        "label": "House",
+        "value": "house",
+        "calc": "",
+        "selected": 0,
+        "order": 0
+       },
+       {
+        "label": "Townhouse",
+        "value": "townhouse",
+        "calc": "",
+        "selected": 0,
+        "order": 1
+       },
+       {
+        "label": "Unit or apartment",
+        "value": "unit",
+        "calc": "",
+        "selected": 0,
+        "order": 2
+       }
+      ],
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2
+     },
+     "value": "townhouse"
+    },
+    "extras": {
+     "id": "10",
+     "slug": "extras",
+     "label": "Extras",
+     "adminLabel": "",
+     "type": "listcheckbox",
+     "options": [
+      {
+       "label": "Green waste removal",
+       "value": "green-waste",
+       "calc": "",
+       "selected": 0,
+       "order": 0
+      },
+      {
+       "label": "Mulching",
+       "value": "mulching",
+       "calc": "",
+       "selected": 0,
+       "order": 1
+      },
+      {
+       "label": "Watering system check",
+       "value": "watering",
+       "calc": "",
+       "selected": 0,
+       "order": 2
+      }
+     ],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "listcheckbox",
+      "key": "extras",
+      "label": "Extras",
+      "required": "0",
+      "order": 6,
+      "label_pos": "default",
+      "options": [
+       {
+        "label": "Green waste removal",
+        "value": "green-waste",
+        "calc": "",
+        "selected": 0,
+        "order": 0
+       },
+       {
+        "label": "Mulching",
+        "value": "mulching",
+        "calc": "",
+        "selected": 0,
+        "order": 1
+       },
+       {
+        "label": "Watering system check",
+        "value": "watering",
+        "calc": "",
+        "selected": 0,
+        "order": 2
+       }
+      ],
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2
+     },
+     "value": [
+      "green-waste",
+      "mulching"
+     ]
+    },
+    "job_details": {
+     "id": "11",
+     "slug": "job_details",
+     "label": "Tell us about the job",
+     "adminLabel": "",
+     "type": "textarea",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "textarea",
+      "key": "job_details",
+      "label": "Tell us about the job",
+      "required": "1",
+      "order": 7,
+      "label_pos": "default",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "Two long hedges along the side fence, about 2 m high."
+    },
+    "agree": {
+     "id": "12",
+     "slug": "agree",
+     "label": "I agree to be contacted about this quote",
+     "adminLabel": "",
+     "type": "checkbox",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "checkbox",
+      "key": "agree",
+      "label": "I agree to be contacted about this quote",
+      "required": "1",
+      "order": 8,
+      "label_pos": "right",
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": "1"
+    },
+    "submit": {
+     "id": "13",
+     "slug": "submit",
+     "label": "Get my quote",
+     "adminLabel": "",
+     "type": "submit",
+     "options": [],
+     "fieldsetRepeaterFields": [],
+     "original": {
+      "type": "submit",
+      "key": "submit",
+      "label": "Get my quote",
+      "processing_label": "Processing",
+      "order": 9,
+      "created_at": "2026-12-17 15:04:51",
+      "parent_id": 2,
+      "options": null
+     },
+     "value": ""
+    }
+   },
+   "submissionRecordId": "27",
+   "timestamp": "2026-12-17 15:05:24",
+   "formId": "2",
+   "dataSource": "nf_post",
+   "status": [],
+   "extraValues": [],
+   "submissionHandlers": [],
+   "seq_num": "1",
+   "submitterId": "0"
+  }
+ },
+ "count": 2
+}

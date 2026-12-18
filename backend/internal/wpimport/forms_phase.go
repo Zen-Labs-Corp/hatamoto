@@ -71,6 +71,7 @@ func (r *Runner) collectForms(ctx context.Context) (forms []SourceForm, notes []
 	if n := r.bindNinjaIDs(forms); n != "" {
 		notes = append(notes, n)
 	}
+	r.attachNinjaEntries(forms)
 	have := map[string]bool{}
 	for _, sf := range forms {
 		have[formKey(sf.Plugin, sf.ID)] = true
@@ -175,13 +176,17 @@ func (r *Runner) importForms(ctx context.Context) error {
 		return nil
 	}
 	forms, notes := r.collectForms(ctx)
-	if len(forms) == 0 && len(notes) == 0 {
+	other := r.otherEntriesNote()
+	if len(forms) == 0 && len(notes) == 0 && other == "" {
 		return nil
 	}
 	res := &FormsResult{Found: len(forms), Notes: notes}
 	r.res.Forms = res
 	for _, n := range notes {
 		r.res.Errors = append(r.res.Errors, ItemError{Kind: "form", Err: n})
+	}
+	if other != "" {
+		res.Notes = append(res.Notes, other)
 	}
 	if len(forms) == 0 {
 		return nil
