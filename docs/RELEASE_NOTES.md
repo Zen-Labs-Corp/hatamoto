@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: `hatamoto import wordpress` takes form export files
+
+- **What.** The wizard's Options step takes WPForms, Ninja Forms and Gravity Forms export files, an **Also import past entries** switch and a switch to leave forms out, but the command had none of them, so an import from the command line could not bring WPForms or Ninja Forms forms across in full. It now has `--form-file FILE` (repeat it for each file, up to 8 of 1 MiB), `--form-entries` and `--no-forms`. Each form file is read before the import starts, and a file that is not a form export stops the command with its name. The scan summary also says "1 form shortcode is replaced" instead of "1 form shortcodes are replaced".
+- **Compatibility.** Additive. Without the new flags the command behaves as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

@@ -42,6 +42,9 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--no-seo-live` | Do not read the old site's public pages for its global SEO settings (see [Global SEO settings](#global-seo-settings)). The settings file has no flag: it is wizard only. |
 | `--redirects-file FILE` | A Redirection, Rank Math or Yoast Premium export (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
 | `--no-probe-redirects` | Do not ask the old site about broken internal links (see below). |
+| `--form-file FILE` | A WPForms, Ninja Forms or Gravity Forms export whose forms are imported; repeat it for each file (up to 8 of 1 MiB). Each file is read before anything starts, and one that is not a form export stops the command. Ignored with `--scan-only`. |
+| `--form-entries` | Also import past form entries, as the wizard's **Also import past entries**. |
+| `--no-forms` | Import no forms. |
 | `--json` | Print the report as JSON. |
 | `--media-concurrency N`, `--max-items N` | Downloads in parallel (default 4); refuse sources bigger than N items. |
 
