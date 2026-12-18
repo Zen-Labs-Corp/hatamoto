@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import sets the organization logo and share image
+
+- **What.** The organization logo and the default share image of an SEO plugin (Yoast, Rank Math, TSF, or the old site's head) are usually files in the old site's media library. The import listed both under **Not mapped** as "upload it" although the media step had just imported the same files, so the new site's organization graph had no logo and pages without an image of their own had no share image. They are now set from the imported copies once the media step has run: the share image in **Settings > SEO**, the logo in the site settings when the site has no logo yet.
+- **Compatibility.** Imports into an empty site get the two values; a site that already has a logo keeps it. A site with content only lists them under **Would change**, like every SEO setting. With files switched off they are still listed under **Not mapped**, now with the reason. No other file is downloaded: the media step already holds them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
