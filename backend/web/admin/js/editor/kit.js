@@ -9,6 +9,7 @@
 import { Editor, getSchema, getMarkRange } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import Image from "@tiptap/extension-image";
 import { createEditorExtensions, normalizeEmpty } from "@hm/editor/extensions";
 import { validateLinkURL } from "@hm/editor/links";
 import { proseExtensions, SingleBlock, flattenBlocks, canRoundTripProse } from "@hm/editor/prose";
@@ -83,9 +84,10 @@ const CLOSE_ICON = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
  * or in the middle of the screen without one. The close button, Cancel, Esc and a click
  * outside all dismiss it; onClose runs once however it closed.
  * Options: applyLabel (the primary button), cancelLabel, hint (one line under the field),
- * placeholder, validate(value) => {ok, value} | {ok: false, error}.
+ * placeholder, validate(value) => {ok, value} | {ok: false, error}, second (a second, optional
+ * field whose label, hint and value open() sets; onApply(value, second value)).
  */
-export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel = "Apply", cancelLabel = "Cancel", hint = "", placeholder = "" } = {}) {
+export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel = "Apply", cancelLabel = "Cancel", hint = "", placeholder = "", second = false } = {}) {
   const id = nextId("hm-ed-ask");
   const input = h("input", { class: "hm-field__control", type: "text", id, autocomplete: "off", spellcheck: "false", placeholder: placeholder || false, "aria-describedby": hint ? `${id}-hint` : false });
   const err = h("p", { class: "hm-ed__error", role: "alert", id: `${id}-err` });
@@ -105,8 +107,10 @@ export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel
     input,
     ...(hint ? [h("p", { class: "hm-muted hm-ed__askhint", id: `${id}-hint`, text: hint })] : []),
     err,
-    h("div", { class: "hm-ed__askactions" }, ...(remove ? [remove] : []), cancel, apply),
   );
+  const more = second && h("div", { class: "hm-ed__askfield" }, h("label", { class: "hm-field__label", for: `${id}-2` }), h("input", { class: "hm-field__control", type: "text", id: `${id}-2`, autocomplete: "off", "aria-describedby": `${id}-2h` }), h("p", { class: "hm-muted hm-ed__askhint", id: `${id}-2h` }));
+  const [moreLabel, moreInput, moreHint] = more ? more.children : [];
+  form.append(...(more ? [more] : []), h("div", { class: "hm-ed__askactions" }, ...(remove ? [remove] : []), cancel, apply));
   const dlg = h("dialog", { class: "hm-ed__linkpop", "aria-labelledby": `${id}-label` }, form);
   let back = null;
   let anchor = null;
@@ -173,7 +177,7 @@ export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel
       input.focus();
       return;
     }
-    onApply(r.value ?? r.href);
+    onApply(r.value ?? r.href, moreInput?.value);
     close();
   });
   cancel.addEventListener("click", close);
@@ -199,7 +203,8 @@ export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel
     place: () => open && place(),
     /**
      * anchor() returns the viewport rect {left, top, bottom} to sit next to (none: centred).
-     * opts.applyLabel renames the primary button for this opening.
+     * opts.applyLabel renames the primary button for this opening; opts.second {label, hint,
+     * value, focus} shows the second field (focus: it takes the focus).
      */
     open(value, restoreFocus, anchorRect, opts = {}) {
       back = restoreFocus;
@@ -211,11 +216,17 @@ export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel
       open = true;
       if (dlg.parentNode !== document.body) document.body.append(dlg);
       if (!dlg.open) dlg.showModal();
+      const s = opts.second;
+      if (more) {
+        more.hidden = !s;
+        if (s) [moreLabel.textContent, moreHint.textContent, moreInput.value] = [s.label, s.hint, s.value ?? ""];
+      }
       place();
       addEventListener("scroll", place, true);
       addEventListener("resize", place);
-      input.focus();
-      input.select();
+      const f = s?.focus ? moreInput : input;
+      f.focus();
+      f.select();
     },
   };
 }
@@ -293,116 +304,108 @@ export function linkPopover(editor) {
   };
 }
 
-// ---- image description (alt text) -------------------------------------------------
+// ---- image details: alt text and caption or title ---------------------------------
+// Nothing is asked when a picture goes in, the way a word processor works. Clicking it
+// selects it and shows a small bar on it ("Add alt text", "Add caption"); a double-click,
+// or Enter while it is selected, opens the same popover with both fields.
 
-/** The position of the image node with this src that sits closest before `before` (else the last one). */
-export function findImage(doc, src, before = Infinity) {
-  let at = null;
-  let last = null;
-  doc.descendants((n, pos) => {
-    if (n.type.name !== "image" || n.attrs.src !== src) return;
-    last = pos;
-    if (pos < before) at = pos;
-  });
-  return at ?? last;
-}
+const SECOND = { caption: ["Caption", "Shown under the picture."], title: ["Title", "Shown when the pointer rests on the picture."] };
+let details = null;
+let detailsSave = null;
 
 /**
- * Asks for the description of an image right after it went into the text (picked from the
- * library, uploaded, pasted or dropped), in the modal popover next to the picture. Several
- * images (a paste of three files) are asked one after the other. Each one is kept as its
- * position (mapped through every edit meanwhile) and its address, so a description lands on
- * its own image. Dismissing leaves the image as it is (decorative, or described later).
+ * Opens the image details popover. attrs: {alt, caption | title}; second: "caption", "title" or
+ * null; focus: "alt" or second; anchor() => rect | null; onSave({alt, [second]}); restoreFocus().
  */
-export function altPrompt(editor) {
-  const key = new PluginKey("hmAltPending");
-  // A replaced image (its own attribute change) is still there: map to its start.
-  const mapOne = (tr, e) => {
-    const m = tr.mapping.mapResult(e.pos, 1);
-    return { ...e, pos: m.deletedAfter ? tr.mapping.map(e.pos, -1) : m.pos };
-  };
-  editor.registerPlugin(
-    new Plugin({
-      key,
-      state: {
-        init: () => ({ cur: null, waiting: [] }),
-        apply(tr, st) {
-          const meta = tr.getMeta(key);
-          if (meta !== undefined) return meta;
-          if (!tr.docChanged || (!st.cur && !st.waiting.length)) return st;
-          return { cur: st.cur && mapOne(tr, st.cur), waiting: st.waiting.map((e) => mapOne(tr, e)) };
-        },
-      },
-    }),
-  );
-  const state = () => (editor.isDestroyed ? { cur: null, waiting: [] } : key.getState(editor.state));
-  const setState = (st) => {
-    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(key, st).setMeta("addToHistory", false));
-  };
-  const imageAt = (e) => {
-    const n = e ? editor.state.doc.nodeAt(e.pos) : null;
-    return n?.type.name === "image" && n.attrs.src === e.src ? n : null;
-  };
-  const rect = () => {
-    const e = state().cur;
-    const dom = e ? editor.view.nodeDOM(e.pos) : null;
-    const img = dom?.querySelector?.("img") ?? dom;
-    const r = img?.getBoundingClientRect?.();
-    return r ? { left: r.left, top: r.top, bottom: r.bottom } : null;
-  };
-  const row = askRow("Describe this image (alt text)", {
-    applyLabel: "Save description",
-    cancelLabel: "Skip",
-    hint: "Read aloud to people who cannot see it and shown when it does not load. Leave it empty for a purely decorative image.",
-    onApply: (alt) => {
-      const e = state().cur;
-      const n = imageAt(e);
-      if (n) editor.view.dispatch(editor.state.tr.setNodeMarkup(e.pos, undefined, { ...n.attrs, alt: alt.trim() }));
-    },
-    onClose: () => {
-      setState({ ...state(), cur: null });
-      queueMicrotask(next);
-    },
+export function openImageDetails({ attrs, second, focus, anchor, onSave, restoreFocus }) {
+  details ??= askRow("Alt text", {
+    applyLabel: "Save",
+    second: true,
+    placeholder: "Describe the image",
+    hint: "Read aloud to people who cannot see the picture and shown when it does not load. Leave it empty for a purely decorative image.",
+    onApply: (alt, more) => detailsSave?.(alt.trim(), (more ?? "").trim()),
   });
-  let leaving = false;
-  function next() {
-    if (row.isOpen || leaving || editor.isDestroyed) return;
-    // Entries whose image is gone (deleted meanwhile) are dropped.
-    const waiting = state().waiting.filter((e) => imageAt(e));
-    const cur = waiting.shift() ?? null;
-    setState({ cur, waiting });
-    if (!cur) return;
-    const dom = editor.view.nodeDOM(cur.pos);
-    dom?.scrollIntoView?.({ block: "nearest" });
-    const img = dom?.querySelector?.("img") ?? dom;
-    if (img?.tagName === "IMG" && !img.complete) {
-      img.addEventListener("load", () => {
-        if (!row.isOpen) return;
-        dom.scrollIntoView?.({ block: "nearest" });
-        row.place();
-      }, { once: true });
-    }
-    row.open(imageAt(cur).attrs.alt ?? "", () => {
-      if (!state().waiting.length) editor.commands.focus();
-    }, rect);
-  }
+  detailsSave = (alt, more) => onSave(second ? { alt, [second]: more } : { alt });
+  const s = SECOND[second];
+  details.open(attrs.alt ?? "", restoreFocus, anchor, { second: s && { label: s[0], hint: s[1], value: attrs[second], focus: focus === second } });
+}
+
+const rectOf = (el) => () => {
+  const r = el.isConnected ? el.getBoundingClientRect() : null;
+  return r && { left: r.left, top: r.top, bottom: r.bottom };
+};
+
+/**
+ * Node view of an image in the text: the picture, its bar and (second "caption") the caption
+ * as plain text under it. second "title" edits the img title attribute.
+ */
+export function imageNodeView(second) {
+  return ({ node, editor, getPos }) => {
+    let cur = node;
+    const img = h("img", { draggable: "false" });
+    const btn = (key) => h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-hm-fig-edit": key });
+    const btns = [btn("alt"), btn(second)];
+    const bar = h("div", { class: "hm-fig__bar", contenteditable: "false" }, ...btns);
+    const cap = h("figcaption", { class: "hm-fig__caption" });
+    const dom = h("figure", { class: "hm-fig" }, img, bar, ...(second === "caption" ? [cap] : []));
+    const paint = () => {
+      const a = cur.attrs;
+      if (img.getAttribute("src") !== a.src) img.src = a.src;
+      img.alt = a.alt ?? "";
+      if (second === "title") img.title = a.title ?? "";
+      btns.forEach((b, i) => (b.textContent = `${a[i ? second : "alt"] ? "Edit" : "Add"} ${i ? second : "alt text"}`));
+      cap.textContent = a.caption ?? "";
+      cap.hidden = !a.caption;
+    };
+    paint();
+    const edit = (focus) =>
+      openImageDetails({
+        attrs: cur.attrs,
+        second,
+        focus,
+        anchor: rectOf(img),
+        onSave: (vals) => {
+          const p = getPos();
+          const n = typeof p === "number" ? editor.state.doc.nodeAt(p) : null;
+          if (n?.type === cur.type) editor.view.dispatch(editor.state.tr.setNodeMarkup(p, undefined, { ...n.attrs, ...vals }));
+        },
+        restoreFocus: () => editor.commands.focus(),
+      });
+    // mousedown would move the selection (and unselect the picture) before the click lands.
+    bar.addEventListener("mousedown", (e) => e.preventDefault());
+    bar.addEventListener("click", (e) => e.target.dataset.hmFigEdit && edit(e.target.dataset.hmFigEdit));
+    img.addEventListener("dblclick", () => edit("alt"));
+    dom.addEventListener("hm-image-details", () => edit("alt"));
+    return {
+      dom,
+      stopEvent: (e) => bar.contains(e.target),
+      ignoreMutation: () => true,
+      selectNode: () => dom.classList.add("ProseMirror-selectednode"),
+      deselectNode: () => dom.classList.remove("ProseMirror-selectednode"),
+      update: (n) => n.type === cur.type && ((cur = n), paint(), true),
+    };
+  };
+}
+
+/** Enter on a selected picture opens its details (the bar's buttons are for the pointer). */
+export function imageDetailsKeys(editor, name) {
   return {
-    form: row.form,
-    /** Queues the image at pos for its description; opens at once when nothing else is asked. */
-    ask(pos) {
-      const n = editor.state.doc.nodeAt(pos);
-      if (n?.type.name !== "image") return;
-      const st = state();
-      setState({ ...st, waiting: [...st.waiting, { pos, src: n.attrs.src }] });
-      next();
-    },
-    destroy() {
-      leaving = true;
-      if (row.isOpen) row.close();
-      row.form.remove();
+    Enter: () => {
+      const sel = editor.state.selection;
+      if (sel.node?.type.name !== name) return false;
+      editor.view.nodeDOM(sel.from)?.dispatchEvent(new Event("hm-image-details"));
+      return true;
     },
   };
 }
+
+/** The rich text fields' image: alt text and title are edited from the picture. */
+const DescribedImage = Image.extend({
+  addNodeView: () => imageNodeView("title"),
+  addKeyboardShortcuts() {
+    return imageDetailsKeys(this.editor, this.name);
+  },
+});
 
 // ---- media picker bridge ----------------------------------------------------------
 
@@ -473,13 +476,10 @@ export function mountRichText(textarea, opts = {}) {
   let lastEmitted = normalizeEmpty(textarea.value);
   let editor;
   let link;
-  let alt;
-  // Image flow: pick from the library, insert it at the caret, then ask for its description
-  // (alt text) next to it, prefilled with the description saved in the library.
+  // Image flow: pick from the library and insert it at the caret with the description saved in
+  // the library. Nothing is asked: clicking the picture offers its alt text (and caption).
   const insertImage = (src, description = "") => {
     editor.chain().focus().setImage({ src, alt: description }).run();
-    const pos = findImage(editor.state.doc, src, editor.state.selection.from);
-    if (pos !== null) alt.ask(pos);
   };
   const pick = opts.media === false ? null : mediaBridge(wrap, (src, meta) => insertImage(src, meta.alt));
   const askLink = () => link.open();
@@ -487,7 +487,7 @@ export function mountRichText(textarea, opts = {}) {
   editor = new Editor({
     injectCSS: false,
     element: content,
-    extensions: [...createEditorExtensions({ placeholder: opts.placeholder ?? "", siteHosts: opts.siteHosts ?? [], ...(opts.image ? { image: opts.image } : {}) }), ...(opts.extensions ?? [])],
+    extensions: [...createEditorExtensions({ placeholder: opts.placeholder ?? "", siteHosts: opts.siteHosts ?? [], image: opts.image ?? DescribedImage }), ...(opts.extensions ?? [])],
     content: textarea.value,
     editorProps: { attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label, class: "prose" } },
     onTransaction: () => bar.current?.refresh(editor),
@@ -501,7 +501,6 @@ export function mountRichText(textarea, opts = {}) {
     },
   });
   link = linkPopover(editor);
-  alt = altPrompt(editor);
   const specs = richSpecs(editor, {
     askLink,
     askImage: () => pick?.(),
@@ -528,9 +527,7 @@ export function mountRichText(textarea, opts = {}) {
       editor.chain().setMeta("addToHistory", false).setContent(html ?? "", { emitUpdate: false }).run();
     },
     focus: () => editor.commands.focus(),
-    /** Asks for the description of the image node at pos (after an upload, paste or drop). */
-    askAlt: (pos) => alt.ask(pos),
-    /** Inserts an image at the caret and asks for its description. */
+    /** Inserts an image at the caret (alt text from the library). */
     insertImage,
     /** Shows or hides a toolbar mounted with bar: "hidden". */
     setBar(on) {
@@ -538,7 +535,6 @@ export function mountRichText(textarea, opts = {}) {
       else wrap.dataset.hmBar = "hidden";
     },
     destroy() {
-      alt.destroy();
       link.form.remove();
       editor.destroy();
       wrap.remove();

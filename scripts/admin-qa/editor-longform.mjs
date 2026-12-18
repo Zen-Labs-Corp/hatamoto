@@ -154,7 +154,12 @@ await check("insert the five blocks from the slash menu", async () => {
   await gallery.getByLabel("Images per row").selectOption("2");
   await gallery.getByRole("button", { name: "Add an image" }).click();
   await pickTile("qa-gallery-b.png");
-  await gallery.getByLabel("Caption for image 2").fill("Green beans");
+  await gallery.getByRole("button", { name: /^Alt text and caption for image 2/ }).click();
+  const details = p.locator("dialog.hm-ed__linkpop[open]");
+  await details.waitFor({ state: "visible", timeout: 5000 });
+  await details.getByLabel("Caption").fill("Green beans");
+  await details.getByRole("button", { name: "Save" }).click();
+  await details.waitFor({ state: "hidden", timeout: 5000 });
   await synced("hm-gallery--2");
 
   // audio: the picker lists the MP3 and no image

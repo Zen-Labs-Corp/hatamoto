@@ -136,7 +136,7 @@
 .hm-ed__tabs { display: flex; gap: var(--space-1); padding: var(--space-1); border-bottom: 1px solid var(--border); }
 .hm-ed__tab[aria-selected="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
 .hm-ed__linkform { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: flex-end; }
-/* The one-field modal popover (link address, image description, embed, footnote; kit.js askRow).
+/* The one-field modal popover (link address, embed, footnote; kit.js askRow).
    kit.js places it next to the words or the image (data-placed); without an anchor it is centred. */
 .hm-ed__linkpop { width: min(28rem, calc(100vw - 16px)); padding: 0; border: 1px solid var(--color-kinu); border-radius: var(--radius-md); background: var(--color-paper); color: var(--color-sumi); box-shadow: var(--shadow-3); }
 .hm-ed__linkpop[data-placed] { position: fixed; margin: 0; inset: auto; }
@@ -150,6 +150,16 @@
 .hm-ed__askactions { display: flex; flex-basis: 100%; justify-content: flex-end; gap: var(--space-2); }
 .hm-ed__askremove { margin-inline-end: auto; }
 .hm-ed__linkpop [hidden] { display: none; }
+/* The image details popover (kit.js): alt text and a caption or title, one field each. */
+.hm-ed__askfield { display: flex; flex-direction: column; flex-basis: 100%; gap: var(--space-1); }
+.hm-ed__askfield > .hm-field__label { margin: 0; }
+.hm-ed__linkpop .hm-ed__askfield > .hm-field__control { flex: none; }
+/* A picture in the text (kit.js). Its bar ("Add alt text", "Add caption") shows while it is selected or under the pointer. */
+.hm-fig { position: relative; width: fit-content; max-width: 100%; margin: var(--space-4) 0; }
+.hm-fig > img { display: block; max-width: 100%; height: auto; cursor: pointer; }
+.hm-fig__bar { position: absolute; top: var(--space-2); left: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-1); opacity: 0; pointer-events: none; }
+.hm-fig:hover > .hm-fig__bar, .hm-fig.ProseMirror-selectednode > .hm-fig__bar { opacity: 1; pointer-events: auto; }
+.hm-fig__caption[hidden] { display: none; }
 /* The words the open link popover will link stay marked while the field has focus. */
 .hm-ed__pending { background: var(--color-accent-soft); border-radius: var(--radius-xs); }
 .hm-ed__error { color: var(--color-danger); font-size: var(--text-sm); margin: 0; flex-basis: 100%; }

@@ -8,6 +8,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { parseEmbedURL } from "@hm/editor/embed";
 import { cleanPastedHTML } from "@hm/editor/paste";
+import { imageNodeView, imageDetailsKeys } from "@hm/editor/kit";
 
 export const Callout = Node.create({
   name: "callout",
@@ -195,8 +196,8 @@ export const HtmlBlock = Node.create({
 
 /**
  * Image with an optional caption, stored as <figure><img><figcaption> when it
- * has one and as a plain <img> when not. Alt text and caption are edited under
- * the picture.
+ * has one and as a plain <img> when not. Alt text and caption are edited from the
+ * picture itself (kit.js imageNodeView): click it, then "Add alt text" or "Add caption".
  */
 export const CaptionedImage = Image.extend({
   addAttributes() {
@@ -221,50 +222,10 @@ export const CaptionedImage = Image.extend({
     return node.attrs.caption ? ["figure", {}, img, ["figcaption", {}, node.attrs.caption]] : img;
   },
   addNodeView() {
-    return ({ node, editor, getPos }) => {
-      let current = node;
-      const dom = document.createElement("figure");
-      dom.className = "hm-fig";
-      const img = document.createElement("img");
-      img.src = node.attrs.src;
-      img.alt = node.attrs.alt ?? "";
-      const field = (cls, label, placeholder, key) => {
-        const input = document.createElement("input");
-        input.type = "text";
-        input.className = `hm-field__control hm-fig__${cls}`;
-        input.placeholder = placeholder;
-        input.setAttribute("aria-label", label);
-        input.value = node.attrs[key] ?? "";
-        input.addEventListener("input", () => {
-          const pos = getPos();
-          if (typeof pos === "number") editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, [key]: input.value }));
-        });
-        input.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            editor.commands.focus();
-          }
-        });
-        return input;
-      };
-      const alt = field("alt", "Image description (alt text)", "Describe the image (leave empty for a decorative image)", "alt");
-      const caption = field("caption", "Image caption", "Add a caption", "caption");
-      dom.append(img, alt, caption);
-      return {
-        dom,
-        stopEvent: (e) => e.target instanceof HTMLInputElement,
-        ignoreMutation: () => true,
-        update: (n) => {
-          if (n.type !== current.type) return false;
-          current = n;
-          if (img.getAttribute("src") !== n.attrs.src) img.src = n.attrs.src;
-          img.alt = n.attrs.alt ?? "";
-          if (document.activeElement !== alt) alt.value = n.attrs.alt ?? "";
-          if (document.activeElement !== caption) caption.value = n.attrs.caption ?? "";
-          return true;
-        },
-      };
-    };
+    return imageNodeView("caption");
+  },
+  addKeyboardShortcuts() {
+    return imageDetailsKeys(this.editor, this.name);
   },
 });
 

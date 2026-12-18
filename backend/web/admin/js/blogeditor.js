@@ -991,7 +991,6 @@ export class BlogEditor {
               alertToast(m);
             },
             onBusy: (n) => this.notify(n > 0 ? `Uploading ${n} image${n === 1 ? "" : "s"}…` : "Upload finished."),
-            onInserted: (pos) => this.ed?.askAlt(pos),
           }),
         ],
         toolbar: (specs) => {
