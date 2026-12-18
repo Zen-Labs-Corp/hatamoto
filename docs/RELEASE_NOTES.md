@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan lists synced patterns copied over REST too
+
+- **What.** WordPress fills each synced pattern (reusable block) into the page it renders, so an import from the site's address brought the pattern's content across, but as an unlinked copy in every page, and said nothing; the concept map in **Coming from WordPress** tells owners a synced pattern becomes a block that "stays linked to its source". With the application password the import now reads the pattern references in each page's raw body and lists every pattern, with its title, the way an export-file import does: "synced pattern "Opening hours" copied into 3 items: the copies are not linked, so change each one on its page". The concept map and the **What comes across** table now say that an import copies patterns.
+- **Compatibility.** Scan and report warnings and docs only; what is imported is unchanged. Without an application password WordPress sends no raw body, and patterns are not listed.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

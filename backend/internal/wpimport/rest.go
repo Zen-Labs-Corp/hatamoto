@@ -582,12 +582,51 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		}
 	}
 
+	s.notePatterns(ctx, d)
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
 	d.Site.Permalink = inferStructure(d.Items)
 	return d, nil
+}
+
+// notePatterns lists the synced patterns the items use, as a WXR import does.
+// WordPress renders each pattern into the body, so its content comes across,
+// but as a copy in every item: the raw body (edit context) still holds the
+// reference, and the pattern's title comes from /wp/v2/blocks. Without the
+// application password there is no raw body and nothing to say.
+func (s *RESTSource) notePatterns(ctx context.Context, d *Dump) {
+	if !s.c.Authed() {
+		return
+	}
+	used := map[string]int{}
+	for _, it := range d.Items {
+		if it.Status == wpTrash {
+			continue
+		}
+		for _, id := range patternRefs(it.Raw) {
+			used[id]++
+		}
+	}
+	if len(used) == 0 {
+		return
+	}
+	ids := sortedKeys(used)
+	titles := map[string]string{}
+	var blocks []struct {
+		ID    int      `json:"id"`
+		Title rendered `json:"title"`
+	}
+	q := url.Values{"context": {"edit"}, "include": {strings.Join(ids, ",")}, "per_page": {"100"}, "_fields": {"id,title"}}
+	if _, err := s.c.JSON(ctx, "/wp/v2/blocks", q, &blocks); err == nil {
+		for _, b := range blocks {
+			titles[strconv.Itoa(b.ID)] = firstNonEmpty(html.UnescapeString(b.Title.Raw), stripTags(b.Title.Rendered))
+		}
+	}
+	for _, id := range ids {
+		d.Warnings = append(d.Warnings, patternCopiedWarning(firstNonEmpty(titles[id], "#"+id), used[id]))
+	}
 }
 
 func seoFromYoast(y *yoastHead) SEO {
