@@ -2,7 +2,9 @@
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Import from WordPress" "Description" "Copy your WordPress site here and keep every old address working. Nothing is written until you have seen the scan report." "CSRF" $.CSRF}}
 {{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
 {{template "hm/formerrors" dict "Errors" .Summary}}
-<form method="post" action="{{adminPath}}/settings/import/wordpress" enctype="multipart/form-data" class="hm-stack">
+{{with .Failed}}{{template "hm/callout-start" (dict "Kind" "danger" "Title" .Title "ID" "import-scan-failed")}}{{with .Error}}<p>{{.}}</p>{{end}}<p>{{.Hint}}</p>{{template "hm/callout-end"}}
+{{end}}{{with .Waiting}}{{template "hm/callout-start" (dict "Kind" "info" "Title" .Title "ID" "import-waiting")}}<p>{{.Text}}</p>{{template "hm/button" dict "Label" .Label "Href" .Href "Variant" "secondary" "Size" "sm"}}{{template "hm/callout-end"}}
+{{end}}<form method="post" action="{{adminPath}}/settings/import/wordpress" enctype="multipart/form-data" class="hm-stack">
 {{template "hm/csrf" $}}
 <div class="hm-import__source hm-stack">
 {{template "hm/radiocard" (dict "Legend" "Where is the site?" "Name" "kind" "Cols" 2 "Items" .Kinds)}}
