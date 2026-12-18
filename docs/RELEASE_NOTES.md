@@ -16,6 +16,10 @@
 
 - **What.** An import from a WXR export file turned the page WordPress shows the posts on (Settings, Reading, "Posts page") into an empty page, and the blog kept its default address. An import from the site's address already made that page's address the blog's. A file carries no settings, so a file import now asks the old site's public REST index for `page_for_posts` and `page_on_front` (no password needed). It uses the answer only when the file holds that page and the live page has the same slug.
 - **Compatibility.** File imports only. One request to the old site's REST index (and one to that page) before the run, with a 10 second limit and one retry; when the old site does not answer, nothing changes.
+## Next release: the home page has one address
+
+- **What.** The page served at `/` also answered at its own address (for example `/home`, or `/home-2` after a WordPress import), with 200 and a canonical pointing there, so search engines could find two copies of the home page. Its own address now answers with a 301 to `/`, as WordPress does for its front page (issue #812). Which page counts as the home page follows the sitemap's rule: the one chosen in **Settings > General > Homepage**, else the top-level page with the slug `home`, and on a multilingual site each other locale's `home`, which goes to that locale's home (`/fr/home` to `/fr/`).
+- **Compatibility.** A link to the home page's own address keeps working through the redirect. A changeset preview still shows the page at its own address. When the site settings cannot be read, nothing is redirected.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

@@ -58,6 +58,9 @@ type routeDeps struct {
 	loadPage      func(r *http.Request, slug string) (*PublicPageResponse, pageOutcome, error)
 	// loadHome serves a locale's home ("/fr"); nil answers not found.
 	loadHome func(r *http.Request) (*PublicPageResponse, pageOutcome, error)
+	// homeID is the configured home page (uuid.Nil when none is set); ok is
+	// false when it cannot be read. Nil leaves the home page's own path alone.
+	homeID func(ctx context.Context) (id uuid.UUID, ok bool)
 }
 
 // localeScope strips the locale segment from a public path and scopes ctx's
@@ -164,6 +167,10 @@ func (s *Server) resolveRouteWith(ctx context.Context, deps routeDeps, path stri
 		return &routeResult{Redirect: &redirectHit{Target: target, Status: http.StatusMovedPermanently}},
 			pageOutcome{Status: http.StatusOK}, nil
 	}
+	if target := homeRedirectTarget(ctx, deps, snap, canonLocale, res); target != "" {
+		return &routeResult{Redirect: &redirectHit{Target: target, Status: http.StatusMovedPermanently}},
+			pageOutcome{Status: http.StatusOK}, nil
+	}
 
 	// Scoped delegation: the payload (JSON-LD, breadcrumbs)
 	// is the page loader's.
@@ -180,6 +187,35 @@ func (s *Server) resolveRouteWith(ctx context.Context, deps routeDeps, path stri
 		return notFound, outcome, nil
 	}
 	return out, outcome, nil
+}
+
+// homeRedirectTarget is "/", with the locale's prefix, when res is the page the
+// site serves there: its own path (/home) answers with a 301, so the home page
+// has one address, as WordPress does for its front page. The rule is the
+// sitemap's (sitemapPlan.isHomepage): the configured home page, else the
+// top-level page with the slug "home", and in another locale of a multilingual
+// site that locale's "home". It is "" inside a changeset preview, which shows
+// the staged entity itself, and when the home page setting cannot be read.
+func homeRedirectTarget(ctx context.Context, deps routeDeps, snap *entity.URLSnapshot, locale string, res *resolvedPage) string {
+	if deps.homeID == nil || res.Kind != resolveKindEntity || res.Entity == nil || res.Entity.ParentID != nil || stagedFrom(ctx) != nil {
+		return ""
+	}
+	e := res.Entity
+	set := snap.Locales()
+	home := false
+	if set.Multi() && e.Slug == "home" && locale != set.Default() && locale != entity.LocaleShared {
+		home = true // each other locale has its own home
+	} else if id, ok := deps.homeID(ctx); !ok {
+		return ""
+	} else if id != uuid.Nil {
+		home = e.ID == id
+	} else {
+		home = e.Slug == "home"
+	}
+	if !home {
+		return ""
+	}
+	return snap.Public(snap.WithLocale(locale, "/"))
 }
 
 // cappedArchive reports whether the archive lists one capped page (archive_limit

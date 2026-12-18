@@ -250,11 +250,24 @@ func (s *Server) resolveRouteForRender(ctx context.Context, path string, r *http
 		repo:     entity.NewPostgresPublicRepository(s.db),
 		loadPage: s.loadPublicPage,
 		loadHome: s.loadHomepage,
+		homeID:   s.homepageID,
 	}
 	if s.redirectService != nil {
 		deps.checkRedirect = s.matchRedirect
 	}
 	return s.resolveRouteWith(ctx, deps, path, withoutAccept(r))
+}
+
+// homepageID is the configured home page, uuid.Nil when none is set.
+func (s *Server) homepageID(ctx context.Context) (uuid.UUID, bool) {
+	if s.siteConfig == nil {
+		return uuid.Nil, false
+	}
+	cfg, err := s.siteConfig.Get(ctx)
+	if err != nil || cfg == nil {
+		return uuid.Nil, false
+	}
+	return cfg.HomepageEntityID, true
 }
 
 // withoutAccept returns r without its Accept header. The loaders switch on
