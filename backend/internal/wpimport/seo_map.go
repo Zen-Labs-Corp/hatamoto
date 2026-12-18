@@ -133,6 +133,8 @@ func pluginKey(name string) string {
 		return "seopress"
 	case strings.Contains(n, "allinone"), n == "aioseo":
 		return "aioseo"
+	case strings.Contains(n, "slimseo"):
+		return "slimseo"
 	}
 	return n
 }

@@ -498,6 +498,8 @@ func seoName(s string) string {
 		return "All in One SEO"
 	case "tsf":
 		return "The SEO Framework"
+	case "slimseo":
+		return "Slim SEO"
 	case "":
 		return ""
 	}

@@ -72,6 +72,10 @@
 
 - **What.** Rank Math, Yoast and SEOPress list category archives in their sitemaps. After a WordPress import the new site served them at the same addresses, but its taxonomy sitemaps are off by default, so the archives dropped out of the sitemap. When the live read finds term archives in the old sitemap, the import now turns **Taxonomy sitemaps** on, and the report lists it as an applied SEO setting.
 - **Compatibility.** Imports into an empty site with the live read on. A site with content gets a **Would change** row instead. Term archives that are noindex stay out of the taxonomy sitemaps as before.
+## Next release: the WordPress import reads Slim SEO
+
+- **What.** An import from the address of a site that runs Slim SEO (free) brought none of its per-page values across: every SEO title, meta description, canonical address and noindex was lost, so a noindex page became indexable, and the scan listed `slim-seo` under unsupported plugins. Slim SEO is now detected from its REST namespace and read from each published page's head, like Rank Math, SEOPress and All in One SEO, and the scan names it "Slim SEO".
+- **Compatibility.** Imports over REST only. Slim SEO's own settings (title templates and the like) and its redirection module are not read; the module still shows under unsupported plugins. An export-file (WXR) import does not read Slim SEO's post meta.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
