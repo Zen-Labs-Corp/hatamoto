@@ -290,7 +290,8 @@ Sources, both optional and combined:
 
 - **Live read** (on by default; `--no-seo-live` or the wizard switch turns it off). It reads the old site's public
   pages, bounded: the home page, one post, one archive and `robots.txt`, all on the source's own host.
-  A read that fails is a warning, never an error.
+  A read that fails is a warning, never an error. When the old sitemap listed category, tag or other term archives,
+  the taxonomy sitemaps (**Settings > SEO > Sitemap**) are turned on, so those archives stay in the sitemap.
 - **Settings file** (wizard only): a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`; other
   formats are refused. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
   are kept and nothing from the file is stored. A **Resume** does not carry it: upload it again.

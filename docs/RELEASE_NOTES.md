@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported category archives stay in the sitemap
+
+- **What.** Rank Math, Yoast and SEOPress list category archives in their sitemaps. After a WordPress import the new site served them at the same addresses, but its taxonomy sitemaps are off by default, so the archives dropped out of the sitemap. When the live read finds term archives in the old sitemap, the import now turns **Taxonomy sitemaps** on, and the report lists it as an applied SEO setting.
+- **Compatibility.** Imports into an empty site with the live read on. A site with content gets a **Would change** row instead. Term archives that are noindex stay out of the taxonomy sitemaps as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
