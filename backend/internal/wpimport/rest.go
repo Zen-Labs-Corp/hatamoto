@@ -515,6 +515,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	// Polylang ignores the lang parameter for post types it does not translate,
 	// so those come back in full on every language pass: keep the first copy.
 	got := map[string]bool{}
+	acfItems := 0 // items whose REST answer carries ACF values
 	for _, lang := range langs {
 		if lang != "" {
 			q.Set("lang", lang)
@@ -533,6 +534,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				got[key] = true
 				var extra map[string]jsontext.Value
 				_ = jsonx.Unmarshal(raw, &extra, remoteOpts)
+				if hasACFValues(extra["acf"]) {
+					acfItems++
+				}
 				seen++
 				it := Item{
 					ID: strconv.Itoa(p.ID), Type: pt.slug, Status: p.Status, Slug: p.Slug,
@@ -582,6 +586,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		}
 	}
 
+	s.leftBehind(ctx, d, acfItems)
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
 	d.OldURLs = s.sitemapURLs(ctx, d)
@@ -1253,4 +1258,58 @@ func (s *RESTSource) designMedia(ctx context.Context, id int) (src, mime string)
 		return "", ""
 	}
 	return m.Src, m.Mime
+}
+
+// hasACFValues reports whether an item's "acf" field (Advanced Custom Fields
+// adds it when a field group is shown in the REST API) holds any value. ACF
+// sends [] for an item without fields.
+func hasACFValues(raw jsontext.Value) bool {
+	var m map[string]jsontext.Value
+	if len(raw) == 0 || raw[0] != '{' || jsonx.Unmarshal(raw, &m, remoteOpts) != nil {
+		return false
+	}
+	for _, v := range m {
+		if s := strings.TrimSpace(string(v)); s != "null" && s != `""` && s != "[]" && s != "false" {
+			return true
+		}
+	}
+	return false
+}
+
+// leftBehind adds a scan warning for content of the old site that an import
+// from its address does not bring across, but an export file does: comments,
+// and Advanced Custom Fields values. The owner otherwise learns of it only by
+// missing them after the move.
+func (s *RESTSource) leftBehind(ctx context.Context, d *Dump, acfItems int) {
+	var none []struct{}
+	if hdr, err := s.c.JSON(ctx, "/wp/v2/comments", url.Values{"per_page": {"1"}, "_fields": {"id"}}, &none); err == nil {
+		if n, _ := strconv.Atoi(hdr.Get("X-WP-Total")); n > 0 {
+			d.Warnings = append(d.Warnings, fmt.Sprintf("%d published comments are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)", n))
+		}
+	}
+	acf := acfItems > 0
+	if !acf && s.c.Authed() {
+		var plugins []struct {
+			Plugin string `json:"plugin"`
+			Status string `json:"status"`
+		}
+		if _, err := s.c.JSON(ctx, "/wp/v2/plugins", url.Values{"_fields": {"plugin,status"}}, &plugins); err == nil {
+			for _, p := range plugins {
+				name := strings.SplitN(p.Plugin, "/", 2)[0]
+				if p.Status == "active" && (name == "advanced-custom-fields" || name == "advanced-custom-fields-pro" || name == "secure-custom-fields") {
+					acf = true
+				}
+			}
+		}
+	}
+	switch {
+	case acfItems > 0:
+		have := fmt.Sprintf("%d items have", acfItems)
+		if acfItems == 1 {
+			have = "1 item has"
+		}
+		d.Warnings = append(d.Warnings, "Advanced Custom Fields: "+have+" custom field values, which are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)")
+	case acf:
+		d.Warnings = append(d.Warnings, "Advanced Custom Fields is active: custom field values are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)")
+	}
 }

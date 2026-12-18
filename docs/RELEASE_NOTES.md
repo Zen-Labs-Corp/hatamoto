@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan says when comments and custom fields stay behind
+
+- **What.** An import from a WordPress site's address brings no comments and no Advanced Custom Fields values; an export file brings both. Neither the scan nor the report said so: a test site with 8 comments and ACF values on its custom type scanned as "100% import without changes", and both were missing after the move. The scan of a site's address now warns "8 published comments are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)", and the same for ACF, counting the items whose REST answer carries field values, or naming the plugin when it is active and the field groups are not shown in the REST API.
+- **Compatibility.** Scan and report warnings only. The scan makes two more requests to the old site: one for the comment count, and, with an application password and no ACF values seen, one for the plugin list.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
