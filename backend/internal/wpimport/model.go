@@ -139,6 +139,9 @@ type Item struct {
 	SEO           SEO
 	Meta          map[string]string
 	Comments      []Comment
+	// ElementorCSS is the page's own Elementor stylesheet (REST source), which
+	// holds the flex direction and alignment the rendered markup leaves out.
+	ElementorCSS string `json:"-"`
 }
 
 // Comment is a WordPress comment. There is no author URL field on purpose:

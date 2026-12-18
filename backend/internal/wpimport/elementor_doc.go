@@ -194,7 +194,11 @@ func (m *elMapper) section(e elElement, depth int) []*builder.Node {
 	if len(kids) == 0 {
 		return nil
 	}
-	return []*builder.Node{m.mk(id, "container", map[string]any{"tag": "section"}, m.styles(e.Settings), kids...)}
+	n := m.mk(id, "container", map[string]any{"tag": "section"}, m.styles(e.Settings), kids...)
+	if depth == 1 && elBoxed(e) {
+		m.box(n, depth)
+	}
+	return []*builder.Node{n}
 }
 
 func (m *elMapper) container(e elElement, depth int) []*builder.Node {
@@ -204,7 +208,11 @@ func (m *elMapper) container(e elElement, depth int) []*builder.Node {
 	id := m.ids.take("el-", e.ID)
 	row := setStr(e.Settings, "flex_direction") == "row"
 	if row && len(e.Elements) >= 2 && len(e.Elements) <= elMaxColumns && fits(depth, 3) && allContainers(e.Elements) {
-		return []*builder.Node{m.columns(id, m.styles(e.Settings), e.Elements, depth)}
+		n := m.columns(id, m.styles(e.Settings), e.Elements, depth)
+		if depth == 1 && elBoxed(e) {
+			m.box(n, depth)
+		}
+		return []*builder.Node{n}
 	}
 	kids := m.elements(e.Elements, depth+1)
 	if len(kids) == 0 {
@@ -221,7 +229,11 @@ func (m *elMapper) container(e elElement, depth int) []*builder.Node {
 	if row {
 		st["base"]["dir"] = "row"
 	}
-	return []*builder.Node{m.mk(id, "container", map[string]any{"layout": "flex"}, st, kids...)}
+	n := m.mk(id, "container", map[string]any{"layout": "flex"}, st, kids...)
+	if depth == 1 && elBoxed(e) {
+		m.box(n, depth)
+	}
+	return []*builder.Node{n}
 }
 
 func allContainers(els []elElement) bool {
@@ -376,10 +388,18 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 			h = setStr(s, "_html")
 		}
 		nodes = m.rich(h, id)
+		if st := alignStyle(s, "ta", elTextAlign); st != nil {
+			for _, n := range nodes {
+				n.S = st
+			}
+		}
 	case "image":
 		nodes = m.imageNode(id, setObj(s, "image"), setStr(setObj(s, "link"), "url"))
 	case "button":
 		nodes = m.button(id, setStr(s, "text"), setObj(s, "link"))
+		if st := alignStyle(s, "as", elSelfAlign); st != nil && len(nodes) == 1 {
+			nodes[0].S = st
+		}
 	case "icon-list":
 		nodes = m.iconList(id, s)
 	case "divider":
@@ -528,6 +548,7 @@ func skipTextKey(k string) bool {
 // rich makes richtext node(s) from html (link rewrite applied), split at block
 // boundaries over layoutMaxRichText.
 func (m *elMapper) rich(h, id string) []*builder.Node {
+	h = alignClassesIn(h)
 	if m.env.rewrite != nil {
 		h = m.env.rewrite(h)
 	}
@@ -593,7 +614,7 @@ func (m *elMapper) heading(id string, s map[string]any) []*builder.Node {
 		l := strconv.Itoa(level)
 		return m.rich("<h"+l+">"+title+"</h"+l+">", id)
 	}
-	return []*builder.Node{m.mk(id, "heading", headingProps(title, level), nil)}
+	return []*builder.Node{m.mk(id, "heading", headingProps(title, level), alignStyle(s, "ta", elTextAlign))}
 }
 
 func headingProps(title string, level int) map[string]any {

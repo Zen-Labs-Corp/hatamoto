@@ -582,6 +582,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		}
 	}
 
+	s.elementorPostCSS(ctx, d)
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
 	d.OldURLs = s.sitemapURLs(ctx, d)

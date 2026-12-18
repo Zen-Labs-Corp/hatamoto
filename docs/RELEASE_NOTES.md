@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported Elementor pages line up with the header and keep their alignment
+
+- **What.** Elementor boxes the content of a section or container at the site width unless it is set to full width, and aligns headings, text and buttons by widget settings. The page layouts an import made kept neither, so every imported Elementor page ran from one window edge to the other and its centred headings, text and buttons sat on the left; over REST a row of containers was also stacked. Boxed top-level sections and containers now get the theme's container width, centring and gutter (with a background, the background still spans the window and an inner box holds the content); heading and text alignment and button alignment come across per device; a paragraph centred with an inline style (Elementor's text widget or the classic editor) gets the `has-text-align-*` class the theme styles. Over REST the import reads each Elementor page's own stylesheet for the direction of its containers and the alignment of its headings and text.
+- **Compatibility.** Elementor pages imported or re-synced from now on look closer to the old site. An import over REST makes one extra request per Elementor page (its stylesheet, at most 1 MiB). Full-width sections are unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

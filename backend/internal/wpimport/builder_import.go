@@ -19,6 +19,7 @@ func buildLayout(it *Item, builders []string, env layoutEnv) (layoutResult, bool
 	}
 	if slices.Contains(builders, "Elementor") {
 		if els, err := elementorFromHTML(it.Content); err == nil && len(els) > 0 {
+			applyElementorCSS(els, it.ElementorCSS)
 			return elementorLayout(els, RouteHTML, it.ID, env), true
 		}
 		return layoutResult{Builder: "Elementor", Route: RouteHTML, Note: "layout could not be read: text kept as HTML"}, true

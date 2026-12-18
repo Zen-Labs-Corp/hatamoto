@@ -313,6 +313,7 @@ func (c *converter) visit(n *xhtml.Node) {
 	if c.form(n) {
 		return
 	}
+	alignClassFromStyle(n)
 	if cls := deviceClasses(attr(n, "class")); cls != "" {
 		setAttr(n, "class", attr(n, "class")+" "+cls)
 		if isRow(attr(n, "class")) {
