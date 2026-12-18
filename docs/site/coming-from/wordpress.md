@@ -20,7 +20,7 @@ Developers see more change. PHP becomes HTML templates in Go's template language
 |---|---|
 | `/wp-admin` | A private admin address, unique to your install, such as `/k7qm-x2rf-9tdc`. Print yours with `hatamoto admin-url`. |
 | Block editor, Elementor, Divi | The page builder: navigator, live preview, inspector, per-device styles |
-| Reusable block, synced pattern | A block (stays linked to its source) or a template (a one-time copy) |
+| Reusable block, synced pattern | A block (stays linked to its source) or a template (a one-time copy). An import copies each synced pattern into the pages that use it, and the copies are not linked |
 | Post type, Custom Post Type UI | Content type, made in the admin under **Settings > Entity models > Entity types**. Pages, posts and people come built in |
 | Categories, tags, custom taxonomies | Terms of a kind: category, tag or any kind you name |
 | Custom fields, ACF | Fields on the content type, built in, with no plugin. ACF values come across in a WXR import |
@@ -100,6 +100,7 @@ The importer reads your live WordPress site, using an application password, or r
 | Elementor and Divi layouts | Converted to pages in the page builder |
 | WPBakery layouts | Converted to plain HTML, with the layout lost |
 | Avada, Beaver Builder, Bricks, SiteOrigin, Kadence Blocks, Spectra and GenerateBlocks layouts | Text kept, page listed for you to rebuild in the builder |
+| Synced patterns (reusable blocks) | Copied into each page and post that uses them, not linked; the report lists each one |
 | WooCommerce orders and cart | Not imported. Core has no shop; an early first-party Cart plugin sells with Stripe |
 | User accounts, plugins, widgets, revisions | Not imported |
 

@@ -152,6 +152,10 @@
 
 - **What.** With the trailing slash on (as a WordPress import turns it on for permalinks that end in /), the links an import wrote into Elementor and Divi layouts pointed at `/contact`, which answers with a redirect to `/contact/`, while the same links in a normal page body show the slash form. A page body's internal links are resolved when the page is rendered; a builder layout keeps its links as written, so the import now writes the public form there: button links and the links inside text widgets, for every link that resolves to an imported page or term.
 - **Compatibility.** Builder pages imported from now on, and builder pages a re-sync rebuilds, link straight to the slash address. Links to addresses the import does not know stay as written. Sites with the trailing slash off are unchanged.
+## Next release: the WordPress scan lists synced patterns copied over REST too
+
+- **What.** WordPress fills each synced pattern (reusable block) into the page it renders, so an import from the site's address brought the pattern's content across, but as an unlinked copy in every page, and said nothing; the concept map in **Coming from WordPress** tells owners a synced pattern becomes a block that "stays linked to its source". With the application password the import now reads the pattern references in each page's raw body and lists every pattern, with its title, the way an export-file import does: "synced pattern "Opening hours" copied into 3 items: the copies are not linked, so change each one on its page". The concept map and the **What comes across** table now say that an import copies patterns.
+- **Compatibility.** Scan and report warnings and docs only; what is imported is unchanged. Without an application password WordPress sends no raw body, and patterns are not listed.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
