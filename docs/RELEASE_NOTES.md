@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old WordPress plain links reach their pages
+
+- **What.** A WordPress site on plain permalinks links its posts as `/?p=12` and its pages as `/?page_id=7`. A redirect rule matches the path only, so after the move every such address showed the home page, including the ones search engines and other sites link to. The site now answers `/` with `?p=` or `?page_id=` with a 301 to the page a WordPress import made from that post or page, found by the WordPress id in the import's id map. The scan, report and docs say so, and the URL audit passes those addresses.
+- **Compatibility.** Only requests for `/` that carry `p` or `page_id` with a number change, and only when a WordPress import recorded that id for a published entity (two imported WordPress sites that both had the id: no redirect). Other WordPress query addresses (`?cat=`, `?tag=`, `?m=`) still show the home page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress import tells the truth about plain-permalink sites
 
 - **What.** On a WordPress site with plain permalinks (`?p=12`, `?page_id=7`), every old address now shows the home page after the move, because a redirect matches the address without its query. The import said the opposite. The scan read "Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect", the report read "None were needed: the old addresses are served as they are", and the URL audit checked "0 old addresses" and passed. Now the scan's **Addresses** card and a warning say that the `?p=` and `?page_id=` addresses cannot be forwarded and will show the home page, and the report says why no redirect was made. The audit reads WordPress's own sitemap on plain permalinks (`?sitemap=index`), and fails an old address that names its page in the query (`?p=`, `?page_id=`, `?cat=`, `?tag=`, `?author=` and the like) when it answers 200 with another page. Over the site's address, a site without any sitemap is now audited from the links of the published items, as the scan already said and an export-file import already did. The sitemap is also read from the site address WordPress reports, so a site whose WordPress lives in its own directory (`https://example.com/wp`) is audited when the owner types that address.

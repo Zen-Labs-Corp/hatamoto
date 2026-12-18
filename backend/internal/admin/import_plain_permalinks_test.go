@@ -7,11 +7,11 @@ import (
 	"hatamoto.dev/core/internal/wpimport"
 )
 
-// A site on plain permalinks (?p=12) has old addresses no redirect can match.
-// The scan said every old address "gets a 301 redirect" and the report said
-// "None were needed: the old addresses are served as they are"; both now say
-// that the old addresses cannot be forwarded.
-func TestImportPlainPermalinksScanAndReportSayTheyCannotBeForwarded(t *testing.T) {
+// A site on plain permalinks (?p=12) has old addresses no redirect rule can
+// match. The scan said every old address "gets a 301 redirect" and the report
+// said "None were needed: the old addresses are served as they are"; both now
+// say that the ?p= and ?page_id= addresses forward by their WordPress id.
+func TestImportPlainPermalinksScanAndReportSayHowTheyForward(t *testing.T) {
 	g, f, ids := importRig(t)
 	rep := *f.runs[ids["scanned"]].Report
 	rep.Permalink, rep.PermalinkPattern, rep.PermalinkKept, rep.PlainPermalinks = "", "", false, true
@@ -20,8 +20,8 @@ func TestImportPlainPermalinksScanAndReportSayTheyCannotBeForwarded(t *testing.T
 	if strings.Contains(body, "every old address gets a 301 redirect") {
 		t.Error("scan promises 301 redirects for plain permalinks")
 	}
-	if !strings.Contains(body, "cannot be forwarded and will show the home page") {
-		t.Error("scan does not say the ?p= addresses cannot be forwarded")
+	if !strings.Contains(body, "addresses forward to them") {
+		t.Error("scan does not say how the ?p= addresses are forwarded")
 	}
 
 	run := f.runs[ids["done"]]
@@ -34,7 +34,7 @@ func TestImportPlainPermalinksScanAndReportSayTheyCannotBeForwarded(t *testing.T
 	if strings.Contains(body, "None were needed") {
 		t.Error("report says no redirects were needed for a plain-permalink site")
 	}
-	if !strings.Contains(body, "None could be made: the old addresses use <code>?p=</code>") {
-		t.Error("report does not say why no redirect was made")
+	if !strings.Contains(body, "No redirect rules: the old <code>?p=</code> and <code>?page_id=</code> addresses forward") {
+		t.Error("report does not say how the old addresses are forwarded")
 	}
 }

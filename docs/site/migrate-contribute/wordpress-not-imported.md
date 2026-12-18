@@ -27,7 +27,7 @@ This page lists what the WordPress importer does not bring over, so you can plan
 | Public pages in other languages of a multilingual site (WPML, Polylang) | Every language is imported and tagged with its locale. An item is public only if its locale is one of the site's public locales (Settings > Locales); otherwise it is stored but not public. Items in other languages get no redirects, and links to them are not rewritten. | Add the languages you want public in Settings > Locales before or after the import. |
 | Private and password-protected content | Imported as drafts, never published. | Review each draft and decide. |
 | SEO plugin data beyond title, description, canonical, noindex and social image | Not imported. | Check the pages that matter in the SEO panel. |
-| Plain-permalink URLs (`?p=12`, `?page_id=7`) | The content imports and gets this site's addresses. A redirect matches an address without its query, so the old addresses cannot be forwarded: each shows the home page. The scan says so, and the URL audit lists every one. | Before you move, switch WordPress to **Settings > Permalinks > Post name**. WordPress then forwards its old `?p=` addresses to the new ones, so search engines learn them; import once they have. Links on other sites to `?p=` addresses still reach only the home page. |
+| Plain-permalink category, tag and date URLs (`?cat=3`, `?tag=news`, `?m=202401`) | Posts and pages get this site's addresses, and their old `?p=` and `?page_id=` addresses forward to them. The other query addresses show the home page. The URL audit lists every old address that does not reach its page. | Add a redirect for any that matter, or switch WordPress to **Settings > Permalinks > Post name** before you move. |
 
 ## Before you cut over
 

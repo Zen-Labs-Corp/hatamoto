@@ -1045,7 +1045,7 @@ type importReportData struct {
 	// in their own section, not under Redirects.
 	RuleRedirects int
 	// PlainPermalinks is true when the old site used ?p=12 addresses, which no
-	// redirect can match.
+	// redirect rule can match: the site forwards them by WordPress id.
 	PlainPermalinks bool
 	Audit           *wpimport.AuditResult
 	AuditBad        []linkRow

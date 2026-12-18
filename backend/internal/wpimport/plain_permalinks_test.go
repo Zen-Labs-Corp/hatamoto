@@ -104,7 +104,7 @@ func TestAuditQueryAddressShowingAnotherPageFails(t *testing.T) {
 		t.Fatalf("ok %d, failures %+v; want 2 passing (/about-us/ and a tracking query) and the 3 WordPress query addresses failing", res.OK, res.Failures)
 	}
 	for _, f := range res.Failures {
-		if !strings.Contains(f.Reason, "cannot be forwarded") {
+		if !strings.Contains(f.Reason, "are forwarded") {
 			t.Errorf("%s: reason %q does not say why", f.URL, f.Reason)
 		}
 	}

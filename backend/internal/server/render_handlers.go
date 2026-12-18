@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -120,6 +121,9 @@ type renderHandlers struct {
 
 	log404        func(path, referer, userAgent string)
 	checkRedirect func(ctx context.Context, path string) *redirect.Redirect
+	// queryRedirect is where "/" plus a query goes, or "": an imported
+	// WordPress site's plain permalinks (/?p=12). Nil: none.
+	queryRedirect func(ctx context.Context, q url.Values) string
 	loadHome      func(r *http.Request) (*PublicPageResponse, pageOutcome, error)
 	// snapshot is the URL registry snapshot; it carries the public locale set.
 	// Nil: a single-locale install.
@@ -238,6 +242,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		h.checkRedirect = s.matchRedirect
 		h.log404 = s.redirectService.Log404Async
 	}
+	h.queryRedirect = s.wordpressQueryTarget
 	return h
 }
 
@@ -277,6 +282,12 @@ func (h *renderHandlers) handleRenderHome(w http.ResponseWriter, r *http.Request
 	}
 	if h.redirectIfMatched(w, r, "/") {
 		return
+	}
+	if h.queryRedirect != nil && r.URL.RawQuery != "" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		if target := h.queryRedirect(r.Context(), r.URL.Query()); target != "" {
+			writeRenderRedirect(w, r, &redirectHit{Target: target, Status: http.StatusMovedPermanently})
+			return
+		}
 	}
 	// With prefix-all every locale, the default included, lives under its own
 	// segment: the bare root points at the default locale's home. Never cached.

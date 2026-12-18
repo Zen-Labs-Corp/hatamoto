@@ -59,8 +59,8 @@ type Report struct {
 	// TrailingSlash is true when the WordPress permalinks end in "/".
 	TrailingSlash bool `json:"trailing_slash,omitempty"`
 	// PlainPermalinks is true when the published items' addresses are WordPress's
-	// plain ones (?p=12, ?page_id=7). A redirect matches the path only, so none of
-	// those addresses can be forwarded: each shows the home page here.
+	// plain ones (?p=12, ?page_id=7). A redirect rule matches the path only; the
+	// site forwards those two by the WordPress id in the import's id map.
 	PlainPermalinks bool `json:"plain_permalinks,omitempty"`
 
 	SEOPlugin    string         `json:"seo_plugin,omitempty"`
@@ -368,7 +368,7 @@ func (r *Report) Summary() string {
 		fmt.Fprintf(&b, "Permalinks: %s (%s)\n", r.Permalink, kept)
 	}
 	if r.PlainPermalinks {
-		b.WriteString("Permalinks: plain (?p=12): old addresses cannot be forwarded and show the home page\n")
+		b.WriteString("Permalinks: plain (?p=12): old ?p= and ?page_id= addresses forward to the new pages\n")
 	}
 	if r.TrailingSlash {
 		b.WriteString("Trailing slash: on (WordPress permalinks end in /)\n")
@@ -489,7 +489,7 @@ func formSources(d *Dump, detected map[string]bool) []FormSource {
 }
 
 // plainPermalinksWarning is the scan line for a site on plain permalinks.
-const plainPermalinksWarning = "plain permalinks (?p=12): a redirect here matches the address without its query, so the old ?p= and ?page_id= addresses cannot be forwarded and each will show the home page; pages and posts get this site's addresses, and the URL audit lists every old address that does not reach its page"
+const plainPermalinksWarning = "plain permalinks (?p=12): pages and posts get this site's addresses, and their old ?p= and ?page_id= addresses answer with a 301 to the new page; other query addresses (?cat=, ?tag=, ?m=) show the home page, and the URL audit lists every old address that does not reach its page"
 
 // plainPermalinks reports whether the published posts and pages are linked by
 // WordPress's plain addresses (?p=12, ?page_id=7) rather than by a path.
