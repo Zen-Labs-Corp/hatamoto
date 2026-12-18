@@ -178,8 +178,8 @@ seed_content() {
   done
   [ "$i" -lt 60 ] || die "class-booking did not answer within 60 s"
   # Set before any room, class or product: the weekly classes read the time zone and the products take the currency.
-  "$BIN" plugin settings set class-booking studio_name="$SITE" currency=EUR timezone="$STUDIO_TZ" booking_opens_days=28 >/dev/null \
-    || die "could not set the class-booking settings"
+  settings_set class-booking studio_name="$SITE" currency=EUR timezone="$STUDIO_TZ" booking_opens_days=28 \
+    || die "could not set the class-booking settings: $SETTINGS_ERR"
 
   std_images "$work" "$map"
   # Teachers first, then classes. mk reports a failure and goes on: the check below stops the seed.

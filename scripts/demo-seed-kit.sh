@@ -14,7 +14,10 @@
 #   VERIFY_PATHS   paths that must answer 200 when the seed is done; the first is polled while plugins load
 #   seed_content   a function that adds the sample content
 # Inside seed_content the hook may use BIN BASE EMAIL PASS jar NAV and the helpers mk form post token
-# signin csrf (as in demo-seed.sh). It prints `note: ...` for anything it skips.
+# signin csrf settings_set (as in demo-seed.sh). It prints `note: ...` for anything it skips.
+# settings_set PLUGIN key=value...: `hatamoto plugin settings set`, tried for up to 3 minutes because a plugin
+# answers its first page before the settings call can see it (the plugins compile one after the other, and a busy
+# machine is slower). Returns 1 with the last error in SETTINGS_ERR; the caller dies with it (it may hold a value).
 #
 # Environment: DATABASE_URL (local host only), HATAMOTO_DEMO_LOGIN_EMAIL, HATAMOTO_DEMO_LOGIN_PASSWORD
 # (at least 12 characters), PUBLIC_BASE_URL, BASE (default http://127.0.0.1:8090), HATAMOTO_BIN
@@ -71,6 +74,17 @@ else
   die "could not create the owner (is the database already seeded?)"
 fi
 
+# settings_set PLUGIN key=value...: see the header.
+SETTINGS_ERR=""
+settings_set() {
+  local i
+  for ((i = 0; i < ${SETTINGS_TRIES:-60}; i++)); do
+    SETTINGS_ERR=$("$BIN" plugin settings set "$@" 2>&1 >/dev/null) && return 0
+    sleep 3
+  done
+  return 1
+}
+
 # token PATH: GET a navigated admin page with the jar (it keeps hm_pre, then the session) and print its csrf meta token.
 token() { curl -fsL "${NAV[@]}" -b "$jar" -c "$jar" "$BASE$1" | sed -n 's/.*<meta name="csrf-token" content="\([^"]*\)".*/\1/p' | head -1; }
 # csrf: the token the next POST carries, read once per sign-in state (the sign-in screens are rate limited, so not per POST).
@@ -102,7 +116,7 @@ form /admin/setup/content "content=empty"
 # The kit. A dry run first: a --grant entry that matches nothing must fail the seed, not vanish.
 args=(kit apply "$KIT" --accept-comment-warnings --activate-theme --homepage)
 [ -n "$KIT_GRANTS" ] && args+=(--grant "$KIT_GRANTS")
-"$BIN" "${args[@]}" --dry-run >"$out" 2>&1 || die "kit dry run failed: $(tail -5 "$out")"
+"$BIN" "${args[@]}" --dry-run >"$out" 2>&1 || die "kit dry run failed: $(tail -n 8 "$out")"
 if grep -q 'ignored' "$out"; then die "a KIT_GRANTS entry is unknown: $(grep 'ignored' "$out")"; fi
 "$BIN" "${args[@]}" || die "kit apply failed"
 # Plugins load within seconds of the apply: poll the first path for up to 30 s.

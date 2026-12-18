@@ -184,8 +184,8 @@ seed_content() {
   # test format, made now: test mode only, never a real key.
   sk="sk_test_$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24)"; wh="whsec_$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32)"
   mapfile -t SETTINGS < <(python3 "$RESTAURANT_PY" settings "$RESTAURANT_CONTENT" "$today")
-  err=$("$BIN" plugin settings set table-booking "${SETTINGS[@]}" contact_email="$EMAIL" stripe_secret_key="$sk" stripe_webhook_secret="$wh" 2>&1) \
-    || die "could not set the table-booking settings: ${err//$sk/***}"
+  settings_set table-booking "${SETTINGS[@]}" contact_email="$EMAIL" stripe_secret_key="$sk" stripe_webhook_secret="$wh" \
+    || { err=${SETTINGS_ERR//$sk/***}; die "could not set the table-booking settings: ${err//$wh/***}"; }
 
   # Setup, in the order the plugin needs: areas, tables, sittings, experiences, the payment rule, a closed date.
   while IFS= read -r json; do

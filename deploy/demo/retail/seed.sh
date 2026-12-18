@@ -223,9 +223,9 @@ print("SHOP_SETTINGS=(%s)" % " ".join(shlex.quote(a) for a in (
     "low_stock_threshold=%d" % s["low_stock_threshold"])))
 PY
 )"
-  err=$("$BIN" plugin settings set cart "${SHOP_SETTINGS[@]}" shop_name="$SITE" sender_name="$SITE" owner_email="$EMAIL" \
-    stripe_secret_key="$sk" stripe_webhook_secret="$wh" 2>&1) \
-    || die "the cart settings were not saved: ${err//$sk/***}"
+  settings_set cart "${SHOP_SETTINGS[@]}" shop_name="$SITE" sender_name="$SITE" owner_email="$EMAIL" \
+    stripe_secret_key="$sk" stripe_webhook_secret="$wh" \
+    || { err=${SETTINGS_ERR//$sk/***}; die "the cart settings were not saved: ${err//$wh/***}"; }
 
   # Delivery zones and the collection point, then the count of every variant.
   while IFS= read -r line; do shop_post /admin/zones "$line"; done < <(python3 "$SHOP_PY" zones "$SHOP_CONTENT")
