@@ -582,6 +582,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		}
 	}
 
+	if n := langFromLinks(d, langs); n > 0 {
+		say(fmt.Sprintf("Polylang sent no item languages: %d items tagged from their addresses", n))
+	}
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
 	d.OldURLs = s.sitemapURLs(ctx, d)
@@ -1253,4 +1256,51 @@ func (s *RESTSource) designMedia(ctx context.Context, id int) (src, mime string)
 		return "", ""
 	}
 	return m.Src, m.Mime
+}
+
+// langFromLinks tags the items Polylang sent without a language. Polylang
+// (the free plugin) lists its languages over REST but sends no language with
+// an item and ignores ?lang=, so every language came back untagged and was
+// published as the site language. Polylang puts a language other than the
+// default in the address, as the first directory (/de/ueber-uns/) or as
+// ?lang=de; any other item stays untagged, which is the site language. It
+// returns the number of items it tagged, 0 when the site has fewer than two
+// languages or an item already carries one.
+func langFromLinks(d *Dump, langs []string) int {
+	known := map[string]bool{}
+	for _, l := range langs {
+		if l != "" {
+			known[strings.ToLower(l)] = true
+		}
+	}
+	if len(known) < 2 {
+		return 0
+	}
+	for _, it := range d.Items {
+		if it.Lang != "" {
+			return 0 // the site sends languages: nothing to infer
+		}
+	}
+	home := strings.TrimRight(pathOf(d.Site.URL), "/")
+	def := strings.ToLower(d.Detect.DefaultLang)
+	n := 0
+	for i := range d.Items {
+		it := &d.Items[i]
+		u, err := url.Parse(it.Link)
+		if err != nil || it.Link == "" {
+			continue
+		}
+		lang := strings.ToLower(u.Query().Get("lang"))
+		if !known[lang] {
+			lang = ""
+			if segs := splitPath(strings.TrimPrefix(u.Path, home)); len(segs) > 0 && known[strings.ToLower(segs[0])] {
+				lang = strings.ToLower(segs[0])
+			}
+		}
+		if lang != "" && lang != def {
+			it.Lang = lang // an item left untagged is in the site language
+			n++
+		}
+	}
+	return n
 }

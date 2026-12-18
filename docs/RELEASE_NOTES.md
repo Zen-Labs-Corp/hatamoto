@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: pages in other languages of a Polylang (free) site stay off the public site
+
+- **What.** The free Polylang plugin lists its languages over the REST API but sends no language with a page or post and ignores the `lang` filter. An import from the site's address therefore tagged every item as the site language: on a test site with English and German, the German pages and posts were published next to the English ones (`/ueber-uns/`, `/kette-wechseln/`, `/startseite/`, each with a 301 from its `/de/` address), and the scan warned "no item language was found". The import now reads the language from the item's address, which Polylang puts in the first directory (`/de/ueber-uns/`) or in `?lang=de`, so those items are tagged `de` and stay off the public site until that locale is public, as the guide describes. The scan's **Languages** line, which still read "only the default language is imported, a Hatamoto site has one language", now says that every language is imported and tagged and that only the site language is public until the others are added under Settings > Locales.
+- **Compatibility.** Imports over REST from sites with the free Polylang plugin. Sites whose REST API sends a language with each item (WPML, Polylang Pro) are unchanged, and so are export-file imports.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
