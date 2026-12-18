@@ -221,6 +221,9 @@ type Runner struct {
 	mem map[string]map[string]uuid.UUID
 	// edited holds the ids edited since the last import (importContent).
 	edited map[string]bool
+	// adoptedHome is the id of the front page that took over the untouched
+	// starter home page (adoptStarterHome); it counts as created.
+	adoptedHome string
 	// acfWarns counts the ACF value warnings, which are capped.
 	acfWarns int
 	// heldPaths maps the path of every active redirect rule to its raw target;

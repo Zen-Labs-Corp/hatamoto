@@ -4,6 +4,10 @@
 
 - **What.** With `HATAMOTO_DEMO` on, the admin now refuses (403 with a message) installing, updating, enabling, disabling, granting or removing a plugin or theme, allowing developer packages, and applying a kit. Before, a visitor could install any first-party package from the registry or switch off and remove the demo's own plugins until the next reset. Opening and configuring the installed plugins and themes and switching the active theme still work. See [Demo mode](deploy/demo-mode.md).
 - **Compatibility.** Public demos only; nothing changes with demo mode off. Seed scripts run with demo mode off, as before.
+## Next release: the WordPress front page replaces the untouched starter home page
+
+- **What.** A WordPress import into an empty site no longer leaves the first-boot home page behind. Before, the WordPress front page was imported beside it: as `/home-2/` when its slug was `home` (the usual case), while "This site is up and running" stayed published at `/home/`. Now the front page takes over that page in place, when nobody has edited it (the same word-for-word check a kit uses, moved to `firstboot.IsUntouchedHome`) and it is still the page served at `/`. The report counts it as a new item.
+- **Compatibility.** Only empty-site imports with a static front page change. An edited first-boot page, a site with its own content, or WordPress showing its latest posts on the front behave as before. The starter page's layout is removed in the takeover, so it is not kept in the page history; it is the stock page every install starts with.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
