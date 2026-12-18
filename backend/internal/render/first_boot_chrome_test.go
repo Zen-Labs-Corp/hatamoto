@@ -215,3 +215,27 @@ func TestFooterBrandKeepsLogoColour(t *testing.T) {
 		t.Error("footer brand logo lacks a colour rule that beats .hm-footer a")
 	}
 }
+
+// On a phone a long site name ("Spoke and Chain Cycles" in letter-spaced
+// capitals) must wrap, not stay on one line: the logo did not shrink, so the
+// header pushed the theme toggle 10px past a 375px screen (65px at 320px)
+// and every page scrolled sideways.
+func TestPhoneHeaderLogoWraps(t *testing.T) {
+	raw, err := os.ReadFile("themes/default/assets/css/base.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?s)@media \(max-width: 47\.99rem\) \{\n  \.hm-header__inner \{[^}]*\}(.*?)\n\}`).FindSubmatch(raw)
+	if m == nil {
+		t.Fatal("the phone header block is missing")
+	}
+	logo := regexp.MustCompile(`(?m)^\s*\.hm-logo \{([^}]*)\}`).FindSubmatch(m[1])
+	if logo == nil {
+		t.Fatal("the phone header block has no .hm-logo rule")
+	}
+	for _, want := range []string{"min-width: 0", "white-space: normal", "flex: 0 1 auto"} {
+		if !strings.Contains(string(logo[1]), want) {
+			t.Errorf("phone .hm-logo lacks %q: %s", want, logo[1])
+		}
+	}
+}

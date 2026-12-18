@@ -176,6 +176,10 @@
 
 - **What.** An import from a WordPress site's address keeps the players that the classic editor's media shortcodes render. An `[audio]` player was stored with nothing to play (the file sat in a `<source>` the page keeps no copy of); it now plays the imported file. A `[video]` player, which pages cannot show, became a link whose text was the old file address, and the report listed it under "wp-content addresses left in the text" by page id; it is now a link that reads "Play the video (file name)" to the imported file, and the page is listed under **Pages to review** with "video player replaced by a link to the file". A video block of the block editor is treated the same way. A `[playlist]` became an empty player; it now becomes a player for each track under its title (a video playlist, a link for each video). A classic `[embed]` or a bare YouTube or Vimeo address arrived as a player of fixed width that pushed a phone screen sideways; it now sits in the same responsive frame as a block editor embed.
 - **Compatibility.** Imports over the site's address, and re-syncs, which update those pages. An export-file import still removes these shortcodes and lists them, as before. Other videos, such as a page builder's background loop, are left as they were.
+## Next release: a long site name no longer pushes the built-in theme's header off a phone screen
+
+- **What.** In the built-in theme the site name in the header stayed on one line on phones, so a name like "Spoke and Chain Cycles" pushed the theme toggle past the right edge of the screen: every page scrolled sideways, by 10 pixels on a 375 pixel phone and 65 on a 320 pixel one. The name now wraps onto a second line on screens narrower than 48rem, inside the same header height.
+- **Compatibility.** The built-in theme's header on small screens. A theme that overrides `base.css` or the header is unchanged. A short name looks the same as before.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
