@@ -22,6 +22,8 @@ var seoKGOptions = map[string][2]string{
 	"rankmath": {"knowledgegraph_name", "knowledgegraph_logo"},
 	"yoast":    {"company_name", "company_logo"},
 	"tsf":      {"knowledge_name", "knowledge_logo_url"},
+	"aioseo":   {"org_name", "org_logo"},
+	"seopress": {"org_name", "org_logo"},
 }
 
 var (

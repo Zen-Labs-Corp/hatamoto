@@ -988,7 +988,7 @@ func uploadName(r *http.Request, field string) string {
 	return ""
 }
 
-const seoFileRefused = "That is not a supported settings file. Use a Rank Math .json, a Yoast export or a TSF .json, up to 1 MiB."
+const seoFileRefused = "That is not a supported settings file. Use a settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework, up to 1 MiB."
 
 // readSEOFile parses the optional settings file of the options form. The
 // bytes are dropped here: only the parsed values go on, in memory.

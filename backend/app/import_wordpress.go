@@ -53,7 +53,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.noPerma, "no-permalinks", false, "keep the current URL patterns instead of the WordPress permalink structure")
 		fs.BoolVar(&f.keepEdited, "keep-edited", false, "on a re-run, leave items alone that were edited in Hatamoto since the last import (default: overwrite and list them)")
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
-		fs.StringVar(&f.seoFile, "seo-file", "", "SEO plugin settings export (Rank Math .json, Yoast export text or TSF .json, up to 1 MiB) whose settings are imported")
+		fs.StringVar(&f.seoFile, "seo-file", "", "SEO plugin settings export (Rank Math, All in One SEO, SEOPress or TSF .json, or Yoast export text, up to 1 MiB) whose settings are imported")
 		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection, Rank Math or Yoast Premium export (.json or .csv, up to 1 MiB, first 5000 rules) whose redirects are imported; replaces the Redirection rules read over REST")
 		fs.BoolVar(&f.noProbe, "no-probe-redirects", false, "do not check broken internal links on the old site for redirects")
 		fs.Func("form-file", fmt.Sprintf("a WPForms, Ninja Forms or Gravity Forms export whose forms are imported (repeat for each file, up to %d of %d MiB)", wpimport.MaxFormFiles, wpimport.MaxFormFileBytes>>20), func(v string) error {

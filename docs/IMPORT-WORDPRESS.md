@@ -297,8 +297,10 @@ Sources, both optional and combined:
   A read that fails is a warning, never an error. The `max-image-preview` and `max-snippet` values of the home
   page's robots tag (Yoast, Rank Math and All in One SEO print `max-image-preview:large, max-snippet:-1` on every
   indexed page) become the site's robots defaults; `max-video-preview` has no Hatamoto setting.
-- **Settings file** (the wizard's file field, or `--seo-file`): a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`; other
-  formats are refused. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
+- **Settings file** (the wizard's file field, or `--seo-file`): a Rank Math settings `.json`, a Yoast export, an All in One SEO or SEOPress
+  settings `.json`, or a TSF settings `.json`; other formats are refused. All in One SEO and SEOPress nest their
+  options: only the paths the mapper uses are read (never a licence or API key), a noindex or nofollow only where it
+  differs from the plugin's default, and a SEOPress module that is switched off is skipped. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
   are kept and nothing from the file is stored. A **Resume** does not carry it: upload it again (or pass `--seo-file` again).
 
 Plugin option names are matched on a best-effort basis; an option a plugin version renamed is listed as not

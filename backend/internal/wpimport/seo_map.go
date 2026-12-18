@@ -85,6 +85,27 @@ var seoSpecs = map[string]seoSpec{
 		},
 		typeNoindex: lazyRE(`^(.+)_noindex$`), taxNoindex: lazyRE(`^(category|post_tag)_noindex$`),
 	},
+	"aioseo":   flatSEOSpec,
+	"seopress": flatSEOSpec,
+}
+
+// flatSEOSpec reads the flat values seo_file_nested.go makes of an All in One
+// SEO or SEOPress export. A robots list is only there when the owner changed
+// the plugin's default, so date_robots is listed when present.
+var flatSEOSpec = seoSpec{
+	opt: map[string]string{
+		"sep": "separator", "home": "home_title",
+		"author": "author_title", "date": "date_title", "search": "search_title", "notfound": "notfound_title",
+		"author_noindex": "author_robots",
+		"twitter":        "twitter", "card": "twitter_card", "fbapp": "fb_app_id", "fbpage": "fb_page",
+		"image": "og_image", "sitetags": "og_tags", "robots_txt": "robots_txt", "robots_global": "robots_global",
+		"google": "verify_google", "bing": "verify_bing", "yandex": "verify_yandex",
+		"baidu": "verify_baidu", "pinterest": "verify_pinterest",
+	},
+	typeTitle: lazyRE(`^pt_(.+)_title$`), typeDesc: lazyRE(`^pt_(.+)_description$`),
+	taxTitle:    lazyRE(`^tax_(.+)_title$`),
+	typeNoindex: lazyRE(`^pt_(.+)_robots$`), taxNoindex: lazyRE(`^tax_(.+)_robots$`),
+	notMappedKeys: map[string]string{"date_robots": "Noindex on date archives"},
 }
 
 var seoSeparatorNames = map[string]map[string]string{

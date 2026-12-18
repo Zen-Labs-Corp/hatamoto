@@ -29,3 +29,9 @@ paths = ['''^docs/site/.*\.md$''']
 condition = "AND"
 regexTarget = "line"
 regexes = ['''HATAMOTO_TRUSTED_KEYS=[A-Za-z0-9+/]{43}=''']
+
+[[rules.allowlists]]
+description = "Fake licence and API keys in SEO plugin export fixtures: tests check the import never reads them"
+paths = ['''^backend/internal/wpimport/testdata/seo/(aioseo|seopress)-settings\.json$''']
+condition = "AND"
+regexes = ['''^(aioseo|seopress)-licence-secret-1234$''', '''^0123456789abcdef0123456789abcdef$''']
