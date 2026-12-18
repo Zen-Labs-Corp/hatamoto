@@ -101,7 +101,8 @@ func rule(methods, path, msg string) demoRule {
 }
 
 const (
-	msgUpload    = "Uploading plugins and themes, and allowing unsigned packages, is switched off in the public demo. Install first-party packages from the registry instead."
+	msgUpload    = "Uploading plugins and themes, and allowing unsigned packages, is switched off in the public demo."
+	msgPackages  = "Plugins, themes and kits cannot be installed, updated, switched on or off, or removed in the public demo."
 	msgUsers     = "Users cannot be created, invited, changed or removed in the public demo."
 	msgPassword  = "Passwords and email addresses cannot be changed in the public demo."
 	msgTwoFactor = "Two-step sign-in cannot be changed in the public demo."
@@ -116,10 +117,16 @@ const (
 // listing here. Rules match the decoded path, so a %2F inside an {id} segment
 // reaches the handler as a longer path than the route's pattern: the rules use
 // ".+" for ids rather than "[^/]+", so they over-match (safe: they only deny)
-// instead of missing it. Package installs are not listed: they are limited to
-// first-party packages where the package manager decides (packages.Options).
+// instead of missing it. The installed plugins, themes and kits are part of the
+// demo: a visitor can open and configure them and switch the active theme, but
+// not install, update, enable, disable, grant or remove a package, or apply a
+// kit (the package manager's first-party restriction stays as a second line).
 var demoRules = []demoRule{
 	rule("POST", `/admin/plugins/(upload|unsigned(/off)?)`, msgUpload),
+	rule("POST", `/admin/plugins/(fetch|install|update-all|developer(/off)?)`, msgPackages),
+	rule("POST", `/admin/plugins/.+/(enable|disable|uninstall|update|grant)`, msgPackages),
+	rule("POST", `/admin/theme/themes/(fetch|install)|/admin/theme/themes/.+/uninstall`, msgPackages),
+	rule("POST", `/admin/settings/kits/.+|/admin/setup/kit(/.*)?`, msgPackages),
 	rule("POST", `/admin/plugins/check-updates`, msgUpdates),
 	rule("POST", `/admin/settings/users(/.*)?`, msgUsers),
 	rule("POST PATCH DELETE", `/api/v1/users(/.*)?`, msgUsers),
