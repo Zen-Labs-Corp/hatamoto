@@ -193,7 +193,7 @@ func Scan(d *Dump, source string) *Report {
 				r.CommentPings++
 			}
 		}
-		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs))
+		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]))
 		if it.Raw != "" && it.Raw != it.Content {
 			// Over REST some builders render a stripped copy without their markers
 			// (Beaver Builder outside the main loop); the raw body still names them.
@@ -247,6 +247,14 @@ func Scan(d *Dump, source string) *Report {
 				r.PageBuilders = appendUnique(r.PageBuilders, b)
 			}
 			reasons = append(reasons, "page builder ("+strings.Join(c.Builders, ", ")+"): layout is not kept, review the text")
+		}
+		if len(c.NotRebuilt) > 0 {
+			level = 2
+			reasons = append(reasons, "missing from the export file, add again by hand: "+countedList(c.NotRebuilt))
+		}
+		if len(c.Rebuilt) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "rebuilt from their saved settings, check the look: "+countedList(c.Rebuilt))
 		}
 		if c.DeviceRows > 0 {
 			level = max(level, 1) // kept, so never the review-the-text level
