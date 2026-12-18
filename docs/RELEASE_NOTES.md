@@ -68,6 +68,10 @@
 
 - **What.** When the SEO plugin holds an organization name ("Example Garden Care Pty Ltd"), the WordPress import makes it the site name, which page titles and the site graph use, in place of the WordPress title ("Example Garden Care"). The report's SEO settings card only showed "Organization name: Example Garden Care Pty Ltd", so the owner could not tell that every page title would now end with it. The row is now labelled "Site name (from the organization name)" and reads `Example Garden Care Pty Ltd (was "Example Garden Care"; page titles end with it)`; on a site with content the **Would change** row has the same label. The site name is changed under Settings > General.
 - **Compatibility.** Report text only (wizard and `hatamoto import wordpress`); what is imported is unchanged. The row key stays `kg.name`.
+## Next release: imported category archives stay in the sitemap
+
+- **What.** Rank Math, Yoast and SEOPress list category archives in their sitemaps. After a WordPress import the new site served them at the same addresses, but its taxonomy sitemaps are off by default, so the archives dropped out of the sitemap. When the live read finds term archives in the old sitemap, the import now turns **Taxonomy sitemaps** on, and the report lists it as an applied SEO setting.
+- **Compatibility.** Imports into an empty site with the live read on. A site with content gets a **Would change** row instead. Term archives that are noindex stay out of the taxonomy sitemaps as before.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser
