@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: All in One SEO and SEOPress settings exports are read by the WordPress import
+
+- **What.** The WordPress import wizard's **Plugin settings file** now takes the settings export of All in One SEO (**All in One SEO > Tools > Import/Export > Export Settings**) and of SEOPress (**SEOPress > Tools > Settings > Export**), the free versions of both. Before, the SEOPress file was refused, and the All in One SEO file was taken for a Rank Math file because both hold a "sitemap" section: the import accepted it and mapped nothing, with no message. Mapped like the other plugins: separator, home title, title and description templates per content type, title templates per taxonomy, author, date, search and not found titles, noindex per type, taxonomy and author archive, X handle and card type, Facebook page and app ID, default share image, site name and locale tags, verification codes, organization name and logo, and All in One SEO's robots.txt rules (allow and disallow). Their variables (All in One SEO smart tags such as `#post_title`, SEOPress `%%sitetitle%%`) become Hatamoto's; a tag with no equivalent is listed under **Not mapped**. A noindex or nofollow is only read where the owner changed the plugin's own default, and a module switched off in SEOPress is skipped. Licence keys and API keys in the files are never read.
+- **Compatibility.** Additive. Rank Math, Yoast and The SEO Framework files are read as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

@@ -291,8 +291,10 @@ Sources, both optional and combined:
 - **Live read** (on by default; `--no-seo-live` or the wizard switch turns it off). It reads the old site's public
   pages, bounded: the home page, one post, one archive and `robots.txt`, all on the source's own host.
   A read that fails is a warning, never an error.
-- **Settings file** (wizard only): a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`; other
-  formats are refused. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
+- **Settings file** (wizard only): a Rank Math settings `.json`, a Yoast export, an All in One SEO or SEOPress
+  settings `.json`, or a TSF settings `.json`; other formats are refused. All in One SEO and SEOPress nest their
+  options: only the paths the mapper uses are read (never a licence or API key), a noindex or nofollow only where it
+  differs from the plugin's default, and a SEOPress module that is switched off is skipped. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
   are kept and nothing from the file is stored. A **Resume** does not carry it: upload it again.
 
 Plugin option names are matched on a best-effort basis; an option a plugin version renamed is listed as not
