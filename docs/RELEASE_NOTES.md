@@ -48,6 +48,10 @@
 
 - **What.** A form sent from its own page (`/f/{slug}`), or from any page of the built-in theme that enhances the form, always ended with "Thank you, your message has been sent.", whatever success message the form had under **Settings**. A form imported from WordPress lost the wording the owner had written there ("Thanks, we will send your quote within two business days."). The theme script now shows the message the server returns for the form, the one its **Settings** tab holds, and keeps the old sentence only when the answer has none. The form widget already did this.
 - **Compatibility.** Visitors see each form's own success message. Forms whose message was never changed show the default every new form gets ("Thank you for your submission!") instead of the theme's fixed sentence. `hm.js` grows by 6 bytes gzipped (6106 of the 6109 the budget allows).
+## Next release: `hatamoto import wordpress --seo-file`
+
+- **What.** The command takes the SEO plugin's settings export with `--seo-file FILE`, the same file the wizard's **Plugin settings file** field takes (a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`, up to 1 MiB). Its templates, noindex switches, social and organization values are imported as they are from the wizard. Before, the command had no way to read the file, so a command-line import lost everything only that file carries.
+- **Compatibility.** Additive. The file is read before anything else starts, and an unreadable or unsupported file stops the command with a message. It is ignored with `--scan-only` and is not stored with the run, so `--resume` needs it again.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

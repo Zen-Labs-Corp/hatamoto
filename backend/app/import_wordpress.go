@@ -24,15 +24,16 @@ import (
 )
 
 const importWordPressUsage = `usage: hatamoto import wordpress (--url URL [--user U --app-password P] | --wxr FILE) [--scan-only] [--resume RUN]
-                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--redirects-file FILE] [--no-probe-redirects]
+                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects]
                                 [--form-file FILE]... [--form-entries] [--no-forms] [--json]`
 
 type wpFlags struct {
 	url, user, pass, wxr, resume, auditURL  string
 	scanOnly, allowPrivate, noPerma, asJSON bool
 	keepEdited, noSEOLive, noProbe          bool
-	redirectsFile                           string
+	redirectsFile, seoFile                  string
 	redirects                               *wpimport.RedirectsFile // parsed redirectsFile
+	seo                                     *wpimport.SEOFile       // parsed seoFile
 	formFiles                               []string                // WPForms, Ninja Forms or Gravity Forms exports
 	formEntries, noForms                    bool
 	mediaConc, maxItems                     int
@@ -52,6 +53,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.noPerma, "no-permalinks", false, "keep the current URL patterns instead of the WordPress permalink structure")
 		fs.BoolVar(&f.keepEdited, "keep-edited", false, "on a re-run, leave items alone that were edited in Hatamoto since the last import (default: overwrite and list them)")
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
+		fs.StringVar(&f.seoFile, "seo-file", "", "SEO plugin settings export (Rank Math .json, Yoast export text or TSF .json, up to 1 MiB) whose settings are imported")
 		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection, Rank Math or Yoast Premium export (.json or .csv, up to 1 MiB, first 5000 rules) whose redirects are imported; replaces the Redirection rules read over REST")
 		fs.BoolVar(&f.noProbe, "no-probe-redirects", false, "do not check broken internal links on the old site for redirects")
 		fs.Func("form-file", fmt.Sprintf("a WPForms, Ninja Forms or Gravity Forms export whose forms are imported (repeat for each file, up to %d of %d MiB)", wpimport.MaxFormFiles, wpimport.MaxFormFileBytes>>20), func(v string) error {
@@ -93,6 +95,11 @@ func runImportWordPress(ctx context.Context, db *database.DB, cfg *config.Config
 	// Read before any import work starts; a scan imports nothing, so it ignores the files.
 	if f.redirectsFile != "" && !f.scanOnly {
 		if f.redirects, err = readRedirectsFile(f.redirectsFile); err != nil {
+			return err
+		}
+	}
+	if f.seoFile != "" && !f.scanOnly {
+		if f.seo, err = readSEOFile(f.seoFile); err != nil {
 			return err
 		}
 	}
@@ -208,17 +215,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 	}
 	fmt.Fprint(progress, report.Summary())
 
-	opts := wpimport.Options{
-		AllowPrivate: f.allowPrivate, Client: client, MediaConcurrency: f.mediaConc, NoPermalinks: f.noPerma,
-		KeepEdited: f.keepEdited, NoSEOLive: f.noSEOLive, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
-		FormFiles: f.formFiles, FormEntries: f.formEntries, NoForms: f.noForms,
-	}
-	if f.auditURL != "" {
-		// The audit target is the operator's own new site: trusted, unlike the
-		// source, so --allow-private-hosts does not decide whether it may be local.
-		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second})}
-	}
-	runner, err := wpimport.NewRunner(deps, st, dump, opts)
+	runner, err := wpimport.NewRunner(deps, st, dump, runnerOptions(f, client, say))
 	if err != nil {
 		return err
 	}
@@ -256,6 +253,22 @@ func progressOut(out io.Writer, asJSON bool) io.Writer {
 	return out
 }
 
+// runnerOptions turns the flags into the runner's options. The parsed
+// settings and redirects files go to the runner only, never to Stored.
+func runnerOptions(f *wpFlags, client *wpimport.Client, say func(phase, msg string)) wpimport.Options {
+	opts := wpimport.Options{
+		AllowPrivate: f.allowPrivate, Client: client, MediaConcurrency: f.mediaConc, NoPermalinks: f.noPerma,
+		KeepEdited: f.keepEdited, NoSEOLive: f.noSEOLive, SEOFile: f.seo, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
+		FormFiles: f.formFiles, FormEntries: f.formEntries, NoForms: f.noForms,
+	}
+	if f.auditURL != "" {
+		// The audit target is the operator's own new site: trusted, unlike the
+		// source, so --allow-private-hosts does not decide whether it may be local.
+		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second})}
+	}
+	return opts
+}
+
 // readRedirectsFile parses the Redirection, Rank Math or Yoast Premium export at path.
 func readRedirectsFile(path string) (*wpimport.RedirectsFile, error) {
 	fh, err := os.Open(path)
@@ -282,6 +295,21 @@ func checkFormFile(path string) error {
 		return fmt.Errorf("form file %s: %w", filepath.Base(path), err)
 	}
 	return nil
+}
+
+// readSEOFile parses the SEO plugin settings export at path, like the
+// wizard's "Plugin settings file". It is kept in memory only.
+func readSEOFile(path string) (*wpimport.SEOFile, error) {
+	fh, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("SEO settings file: %w", err)
+	}
+	defer fh.Close()
+	sf, err := wpimport.ParseSEOFile(fh)
+	if err != nil {
+		return nil, fmt.Errorf("SEO settings file %s: %w", filepath.Base(path), err)
+	}
+	return sf, nil
 }
 
 // storedImport is the part of a run's stored options that --resume reuses.

@@ -21,7 +21,7 @@ hatamoto analytics referrals [--from D] [--to D]                 # AI-assistant 
 
 hatamoto export <file.tar.gz> [--no-submissions]
 hatamoto import <file.tar.gz> [--force]                          # --force imports an archive made under a different server secret and drops the commenter emails
-hatamoto import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL] [--redirects-file FILE] [--no-probe-redirects] [--form-file FILE]... [--form-entries] [--no-forms]
+hatamoto import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects] [--form-file FILE]... [--form-entries] [--no-forms]
 hatamoto import substack|ghost|feed <file> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
 hatamoto static export [--out DIR] [--target dir|s3]       # plain files of the public site (not the archive export)
 hatamoto gallery build <theme>@<version> --package F --bundle PATH --out DIR [--base-url URL] [--timeout D] [--max-files N] [--max-bytes SIZE]

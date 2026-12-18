@@ -41,7 +41,7 @@ hatamoto import wordpress --wxr old-site.xml
 hatamoto import wordpress --url https://old.example.com --user admin --resume <run-id>
 ```
 
-Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earlier run. The SEO plugin settings file can only be added in the wizard: the command reads the global SEO settings from the old site's public pages.
+Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earlier run. The SEO plugin settings file is read with `--seo-file`, the same file the wizard takes.
 
 | Flag | Type | Default | Meaning |
 |---|---|---|---|
@@ -56,6 +56,7 @@ Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earli
 | `--no-permalinks` | switch | off | Keep this site's URL patterns instead of copying the WordPress permalink structure. Old URLs then redirect. |
 | `--keep-edited` | switch | off | On a re-run, leave alone items you edited in Hatamoto since the last import, and list them as kept. |
 | `--no-seo-live` | switch | off | Do not read the old site's public pages for its SEO settings (verification tags, social handle, `robots.txt` lines, organization details). |
+| `--seo-file` | file | none | The SEO plugin's settings export, the same file as the wizard's **Plugin settings file**: a Rank Math settings `.json`, a Yoast export (the text of Yoast's export box saved as a file) or a TSF settings `.json`, up to 1 MiB. Read before anything else starts; an unreadable or unsupported file stops the command. Ignored with `--scan-only`. Not kept: pass it again with `--resume`. |
 | `--redirects-file` | file | none | A redirect export from the Redirection plugin, Rank Math or Yoast Premium (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose rules are imported. Ignored with `--scan-only`. |
 | `--no-probe-redirects` | switch | off | Do not ask the old site about internal links that no longer answer there. |
 | `--form-file` | file | none | A WPForms, Ninja Forms or Gravity Forms export whose forms are imported, as under **Add form exports** in the wizard. Repeat the flag for each file, up to 8 files of 1 MiB. A file that is not a form export stops the command before anything is imported. Ignored with `--scan-only`. |
