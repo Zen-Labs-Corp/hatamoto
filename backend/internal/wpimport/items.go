@@ -74,7 +74,7 @@ func itemStatus(it *Item) entity.EntityStatus {
 // body converts an item's HTML and rewrites its links. withEntities resolves
 // internal links to imported entities (the second pass).
 func (r *Runner) body(ctx context.Context, it *Item, withEntities bool) (string, Converted, RewriteStats) {
-	out, conv, st := r.bodyOf(ctx, it.Content, withEntities)
+	out, conv, st := r.bodyOf(ctx, it.Content, withEntities, WithPanels(it.Meta[siteOriginPanelsKey]))
 	if !withEntities {
 		r.countFormRefs(conv)
 		r.recordDeviceRows(it, conv)
@@ -89,8 +89,8 @@ func (r *Runner) bodyHTML(ctx context.Context, in string, withEntities bool) (st
 	return out, st
 }
 
-func (r *Runner) bodyOf(ctx context.Context, in string, withEntities bool) (string, Converted, RewriteStats) {
-	opts := []ConvertOption{WithMedia(r.mediaByID)}
+func (r *Runner) bodyOf(ctx context.Context, in string, withEntities bool, extra ...ConvertOption) (string, Converted, RewriteStats) {
+	opts := append([]ConvertOption{WithMedia(r.mediaByID)}, extra...)
 	if len(r.formSlugs) > 0 {
 		opts = append(opts, WithForms(r.formSlugs))
 	}

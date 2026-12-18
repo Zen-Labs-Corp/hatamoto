@@ -36,6 +36,12 @@ type Converted struct {
 
 	Divi        int      // Divi shortcodes converted or unwrapped
 	DiviUnknown []string // Divi modules kept as text only (sorted, unique)
+
+	// Rebuilt names the builder parts of a raw body rebuilt from their saved
+	// settings ("Kadence button"), one entry each; NotRebuilt names those the
+	// settings could not rebuild, which are missing ("SiteOrigin Google map widget").
+	Rebuilt    []string
+	NotRebuilt []string
 }
 
 var (
@@ -160,6 +166,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	res.Builders = DetectBuilders(in)
 	if slices.Contains(res.Builders, "Elementor") {
 		in = elementorUnwrap(in)
+	}
+	if raw {
+		in, res.Rebuilt, res.NotRebuilt = storedWidgets(in, &o)
 	}
 	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
 	shortcodes := map[string]bool{}
