@@ -508,7 +508,8 @@ func (r *Runner) importMenus(ctx context.Context) error {
 			continue
 		}
 		r.res.Menus++
-		p := MenuPlacement{Name: m.Name, Location: places[i].Location, From: places[i].From, Why: places[i].Why, LayoutRemoved: removed, Items: n}
+		p := MenuPlacement{Name: m.Name, Location: places[i].Location, From: places[i].From, Why: places[i].Why, LayoutRemoved: removed, Items: n,
+			Block: m.Block, LeftOut: m.LeftOut}
 		// A menu left unplaced this run can still hold a location from an
 		// earlier import (the location is first-wins); say so, unless another
 		// menu of this run took it.

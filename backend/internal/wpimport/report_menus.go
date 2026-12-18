@@ -28,6 +28,8 @@ type MenuPlacement struct {
 	Held          bool           `json:"held,omitempty"`        // Location is kept from an earlier import
 	Mega          []string       `json:"mega,omitempty"`        // plugins whose mega-menu layout was skipped
 	MegaUnread    map[string]int `json:"mega_unread,omitempty"` // plugin -> items with unrecognised settings
+	Block         bool           `json:"block,omitzero"`        // a block theme navigation menu
+	LeftOut       []string       `json:"left_out,omitempty"`    // navigation blocks that are not links (search box)
 }
 
 func locationLabel(loc string) string {
@@ -64,6 +66,12 @@ func menuNotes(p MenuPlacement) []string {
 	var notes []string
 	if p.Why != "" {
 		notes = append(notes, p.Why)
+	}
+	if p.Block {
+		notes = append(notes, "block theme navigation")
+	}
+	if len(p.LeftOut) > 0 {
+		notes = append(notes, "left out: "+strings.Join(p.LeftOut, ", "))
 	}
 	for _, plugin := range p.Mega {
 		notes = append(notes, "mega-menu layout skipped ("+plugin+"), links kept flat")

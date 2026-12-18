@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -420,6 +421,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	polylangItems := false
 	cssModified := ""
 	var acfGroups, acfFields []wxrItem
+	var navs []navPost
+	var hdr headerNav
+	hdrSlug := ""
 	for _, w := range raw {
 		f := w.fields
 		typ, status := f["post_type"], f["status"]
@@ -451,6 +455,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 				mi.ParentID = p
 			}
 			fmt.Sscanf(f["menu_order"], "%d", &mi.Order)
+			if t := parseWXRTime(f["post_modified_gmt"]); t.After(m.Modified) {
+				m.Modified = t
+			}
 			if mi.Type == "taxonomy" {
 				if ref, ok := termByID[mi.ObjectID]; ok {
 					mi.ObjectID = ref.Taxonomy + ":" + ref.Slug
@@ -506,6 +513,21 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 			d.CommentsDropped += len(w.comments)
 			continue
+		case typ == "wp_navigation":
+			if status == wpPublish && f["post_password"] == "" {
+				navs = append(navs, navPost{ID: id, Slug: f["post_name"], Title: html.UnescapeString(f["title"]), Body: f["content"],
+					Date: parseWXRTime(f["post_date_gmt"]), Modified: parseWXRTime(f["post_modified_gmt"])})
+			}
+			continue
+		case typ == "wp_template_part":
+			// A header the owner changed in the Site Editor: its Navigation block
+			// says which navigation the header shows. The part named "header" wins.
+			if status == wpPublish && slices.Contains(w.terms, TermRef{"wp_template_part_area", "header"}) && (hdrSlug != "header" || f["post_name"] == "header") {
+				if h := headerNavigation(f["content"]); h.Found && (!hdr.Found || f["post_name"] == "header") {
+					hdr, hdrSlug = h, f["post_name"]
+				}
+			}
+			continue
 		case typ == "" || skipType(typ):
 			d.CommentsDropped += len(w.comments)
 			continue
@@ -532,6 +554,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		if p := f["post_parent"]; p != "" && p != "0" {
 			it.ParentID = p
 		}
+		fmt.Sscanf(f["menu_order"], "%d", &it.MenuOrder)
 		if th := w.meta["_thumbnail_id"]; th != "" {
 			it.FeaturedMedia = th
 		}
@@ -587,6 +610,8 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 		}
 	}
+	// An export file does not say which theme is active.
+	placeNavigationMenus(d, themeUnknown, "", navs, hdr)
 }
 
 // dropUnroutedTypes leaves out the custom post types WordPress gives no URL of

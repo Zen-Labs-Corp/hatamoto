@@ -129,6 +129,8 @@ type Item struct {
 	Date     time.Time
 	Modified time.Time
 	ParentID string
+	// MenuOrder is the page order WordPress sorts page lists by.
+	MenuOrder int
 	// AuthorKey refers to Author.Key.
 	AuthorKey string
 	// FeaturedMedia is a Media.ID.
@@ -180,6 +182,23 @@ type Menu struct {
 	// in API order.
 	Locations []string
 	Items     []MenuItem
+	// Block is true for the menu of a block theme: a wp_navigation post, or
+	// the links typed into the Navigation block of its header.
+	Block bool
+	// Shown is the location the old site shows this menu in when the reader
+	// could tell (menu.LocationHeader for the navigation of a block theme's
+	// header); "" otherwise.
+	Shown string
+	// NotShown says why the old site does not show this menu; such a menu is
+	// imported without a location.
+	NotShown string
+	// LeftOut names the blocks of a navigation that are not links (search
+	// box, social icons) and were left out.
+	LeftOut []string
+	// Modified is the last change to the menu, when the source says.
+	Modified time.Time
+	// onlyPages is true for a navigation that is a lone Page List block.
+	onlyPages bool
 }
 
 // MenuItem is one entry of a menu.

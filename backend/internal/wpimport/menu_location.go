@@ -20,7 +20,8 @@ var exactHeader = map[string]bool{
 }
 
 // menuLocations decides the location of every menu at once, in export order:
-// a mobile menu gets none; a menu with an explicit header location (REST
+// a menu the old site does not show (Menu.NotShown) gets none; the menu a
+// block theme shows in its header takes the header; a mobile menu gets none; a menu with an explicit header location (REST
 // source) is a header candidate whatever its other words say; footer and
 // sidebar by location, slug or name; the header goes to the best candidate, the
 // first on a tie, else to the first partial name match. Each location goes to
@@ -37,9 +38,17 @@ func menuLocations(menus []Menu) []menuPlace {
 		out[i].Location, out[i].From = loc, from
 		return true
 	}
-	tier := make([]int, len(menus)) // 4 primary location, 3 other header location, 2 exact, 1 partial, 0 not a header candidate
+	tier := make([]int, len(menus)) // 5 shown in the header, 4 primary location, 3 other header location, 2 exact, 1 partial, 0 not a header candidate
 	from := make([]string, len(menus))
 	for i, m := range menus {
+		if m.NotShown != "" {
+			out[i].Why = m.NotShown
+			continue
+		}
+		if m.Shown == menu.LocationHeader {
+			tier[i] = 5
+			continue
+		}
 		if hasWord(m.Slug+" "+m.Name, "mobile") {
 			out[i].Why = "mobile menu"
 			continue
