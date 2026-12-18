@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: editing an imported page in the builder no longer hides its text
+
+- **What.** A page whose text is only its body, which is every block-editor, classic-editor, Kadence Blocks, Spectra and GenerateBlocks page the WordPress import makes, opened in the builder as an empty "Start this page" canvas, although the public page showed its text. Adding a block and selecting **Update** then replaced the public page with that block alone: the imported text, images and title disappeared from the site. The builder now opens such a page on its text, as one Content section headed by the page title (no title on the home page), the way the public page showed it. The text can be typed on the canvas, and **Update** keeps it on the page next to what was added. The save moves the body into the page's layout, so it is stored once.
+- **Compatibility.** Pages of the page type that have a body and no builder layout. Nothing changes until such a page is saved in the builder; the public page then shows the same text inside a Content section, in a column 2rem wider than before. Other content types keep their body as it is. A page saved on an earlier release, whose text is already hidden, is not repaired by this change.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
