@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import report stops asking to recreate forms it imported
+
+- **What.** The WordPress import's **Pages to review** came from the scan, which runs before the WPForms and Ninja Forms export files are added on the Options step and before forms are rebuilt from public pages. So a page whose form was imported and put back on the page was still listed with "form removed: WPForms (recreate it with Hatamoto forms)", and an owner who followed it built a duplicate. The other way round, a form that was imported but matched to no page showed as "Not placed" under **Forms** and nowhere in the report, while its page asked for a new form. The run now redoes the list with the forms it imported: a page whose form was put back is no longer listed, a page whose form was imported but not placed reads "form not placed: Ninja Forms form "Request a quote" was imported, put [form slug="request-a-quote"] here", and that form's line under **Forms** says it is on no page. Forms that could not be imported still read "form removed". The expected fidelity counts follow. `hatamoto import wordpress` prints the pages to review again after the run, as the run left them.
+- **Compatibility.** Report wording and counts only; what is imported is unchanged. Reports of earlier runs are not rewritten. Elementor and Divi forms are placed by their builder layouts and are never called unplaced.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

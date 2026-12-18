@@ -114,7 +114,20 @@ func redirectionNote(f *RedirectsFile) string {
 }
 
 // Scan reads the Dump and reports what the import will do, before anything is written.
-func Scan(d *Dump, source string) *Report {
+func Scan(d *Dump, source string) *Report { return scan(d, source, nil) }
+
+// runForms is what a run knows about its forms once they are imported, so the
+// pages to review describe what the run did instead of what the scan expected.
+type runForms struct {
+	// slugs maps the form keys of the imported forms to their slugs.
+	slugs map[string]string
+	// unplaced lists, by plugin name, the imported forms no body places.
+	unplaced map[string][]FormResult
+}
+
+// scan is Scan; with run set the bodies are converted with the forms the run
+// imported, not with the forms of the Dump.
+func scan(d *Dump, source string, run *runForms) *Report {
 	r := &Report{Source: source, Site: d.Site, Media: len(d.Media), Terms: len(d.Terms), Authors: len(d.Authors),
 		Menus: len(d.Menus), OldURLs: len(d.OldURLs), Permalink: d.Site.Permalink, SEOPlugin: d.Detect.SEOPlugin,
 		Multilingual: append([]string(nil), d.Detect.Multilingual...), DefaultLang: d.Detect.DefaultLang,
@@ -140,6 +153,9 @@ func Scan(d *Dump, source string) *Report {
 	sources = append(sources, d.Forms...)
 	for _, sf := range sources {
 		addSourceFormSlug(slugs, sf, firstNonEmpty(sf.Slug, "form-"+sf.ID))
+	}
+	if run != nil {
+		slugs = run.slugs
 	}
 	detected := map[string]bool{}
 	for _, ns := range d.Detect.Namespaces {
@@ -258,7 +274,7 @@ func Scan(d *Dump, source string) *Report {
 		}
 		if len(c.Forms) > 0 {
 			level = max(level, 1)
-			reasons = append(reasons, "form removed: "+strings.Join(c.Forms, ", ")+" (recreate it with Hatamoto forms)")
+			reasons = append(reasons, formReasons(c.Forms, run)...)
 		}
 		if len(c.Dropped) > 0 {
 			level = max(level, 1)
@@ -333,6 +349,30 @@ func elementorReason(it Item, lr layoutResult) string {
 		return "Elementor: layout kept as a builder layout"
 	}
 	return "Elementor: layout approximated from the rendered page"
+}
+
+// formReasons words the forms a body lost. When the run imported a form of
+// the same plugin that no page holds, the page is told to place that form, so
+// the owner does not build a second copy of it.
+func formReasons(plugins []string, run *runForms) []string {
+	var removed, unplaced []string
+	for _, p := range plugins {
+		if run == nil || len(run.unplaced[p]) == 0 {
+			removed = append(removed, p)
+			continue
+		}
+		for _, f := range run.unplaced[p] {
+			unplaced = append(unplaced, fmt.Sprintf("%s form %q was imported, put [form slug=%q] here", p, f.Title, f.Slug))
+		}
+	}
+	var out []string
+	if len(removed) > 0 {
+		out = append(out, "form removed: "+strings.Join(removed, ", ")+" (recreate it with Hatamoto forms)")
+	}
+	if len(unplaced) > 0 {
+		out = append(out, "form not placed: "+strings.Join(unplaced, "; "))
+	}
+	return out
 }
 
 func note(it Item, reason string) ItemNote {
