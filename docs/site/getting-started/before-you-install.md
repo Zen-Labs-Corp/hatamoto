@@ -34,7 +34,7 @@ In this guide you check that your computer or server can run Hatamoto and write 
 
    Hatamoto has a program file for each of these results: `Linux x86_64`, `Linux aarch64`, `Darwin x86_64` (a Mac with an Intel processor) and `Darwin arm64` (a Mac with Apple silicon). If you see something else, such as a 32-bit system, Hatamoto has no program file for it. Docker uses the same Linux program files, so it needs a 64-bit processor too.
 
-3. Get a Postgres database. **Postgres** is the database Hatamoto stores everything in: your pages, posts, users and settings. Hatamoto is built and tested with Postgres 16. You need an empty database and a database user that owns it. If you install with Docker, the Docker setup creates both for you and you can skip to step 5.
+3. Get a Postgres database. **Postgres** is the database Hatamoto stores everything in: your pages, posts, users and settings. Hatamoto supports Postgres 16, 17 and 18. CI tests 16 and 18, the Docker image is built for 16, and the install script installs 18 unless you choose another. You need an empty database and a database user that owns it. If you install with Docker, the Docker setup creates both for you and you can skip to step 5.
 
    If your hosting provider offers a managed Postgres database, create one there. If you run Postgres yourself, [Install the binary](install-binary.md) shows the two commands that create the database and its user.
 
