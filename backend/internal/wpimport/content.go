@@ -169,6 +169,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	}
 	if raw {
 		in, res.Rebuilt, res.NotRebuilt = storedWidgets(in, &o)
+		in = blockLayoutClasses(in)
 	}
 	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
 	shortcodes := map[string]bool{}
