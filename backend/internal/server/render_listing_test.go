@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http/httptest"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -166,6 +167,37 @@ func TestPlainTextAndListItem(t *testing.T) {
 	it := listItem(e, "/blog/x")
 	if it.Title != "Name" || it.Excerpt != "From body" || it.Image != "/media/h.jpg" || it.URL != "/blog/x" || !it.PublishedAt.Equal(pub) {
 		t.Errorf("listItem = %+v", it)
+	}
+}
+
+func TestListExcerptSkipsCaptions(t *testing.T) {
+	t.Parallel()
+	item := func(content string) render.RelatedItem {
+		e := &entity.Entity{Name: "Name", Attributes: []byte(`{"content":` + strconv.Quote(content) + `}`)}
+		return listItem(e, "/blog/x")
+	}
+	caption := `<figure><img src="/media/a.jpg" alt="A"><figcaption>Caption</figcaption></figure>`
+
+	if got := item(caption + `<p>Body text</p>`).Excerpt; got != "Body text" {
+		t.Errorf("caption then paragraph excerpt = %q, want %q", got, "Body text")
+	}
+	if got := item(caption).Excerpt; got != "Caption" {
+		t.Errorf("caption-only excerpt = %q, want %q", got, "Caption")
+	}
+	if got := item(`<figure><img src="/media/a.jpg"><figcaption><p>Nested <b>caption</b></p><p>More</p></figcaption></figure><p>Body text</p>`).Excerpt; got != "Body text" {
+		t.Errorf("nested caption excerpt = %q, want %q", got, "Body text")
+	}
+	if got := item(`<figure><img src="/media/a.jpg"><figcaption>Cap</figcaption></figure><p>Body &amp; more</p>`).Excerpt; got != "Body & more" {
+		t.Errorf("caption then entities excerpt = %q, want %q", got, "Body & more")
+	}
+	// PlainText keeps caption text for its other callers.
+	if got := plainText(caption+`<p>Body text</p>`, 200); got != "Caption Body text" {
+		t.Errorf("plainText = %q, want %q", got, "Caption Body text")
+	}
+	// An explicit excerpt still wins over the body fallback.
+	e := &entity.Entity{Name: "Name", Attributes: []byte(`{"excerpt":"Explicit","content":"<p>Body text</p>"}`)}
+	if got := listItem(e, "/blog/x").Excerpt; got != "Explicit" {
+		t.Errorf("explicit excerpt = %q, want %q", got, "Explicit")
 	}
 }
 

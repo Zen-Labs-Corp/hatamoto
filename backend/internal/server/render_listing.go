@@ -597,7 +597,7 @@ func listItem(e *entity.Entity, path string) render.RelatedItem {
 	attrs := attrsForView(e.Attributes)
 	excerpt := firstAttr(attrs, excerptKeys...)
 	if excerpt == "" {
-		excerpt = plainText(strAttr(attrs, "content"), listingExcerptRunes)
+		excerpt = plainTextExcerpt(strAttr(attrs, "content"), listingExcerptRunes)
 	}
 	it := render.RelatedItem{
 		ID:       e.ID.String(),
@@ -619,6 +619,11 @@ func listItem(e *entity.Entity, path string) render.RelatedItem {
 // plainText turns stored HTML into plain text of at most n runes (see
 // entity.PlainText); the result is only ever rendered escaped.
 func plainText(markup string, n int) string { return entity.PlainText(markup, n) }
+
+// plainTextExcerpt is plainText for the automatic listing excerpt fallback: it
+// skips <figcaption> text so a leading captioned image does not become the
+// excerpt, falling back to plainText when the caption is all there is.
+func plainTextExcerpt(markup string, n int) string { return entity.PlainTextExcerpt(markup, n) }
 
 // navLabelFor is the label of the (first) menu item linking to path.
 func navLabelFor(items []render.NavItem, path string) string {

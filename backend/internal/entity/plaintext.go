@@ -19,9 +19,26 @@ var plainBlockTags = map[string]bool{
 // decoded and whitespace is collapsed. It keeps at most n runes. The result is
 // only ever rendered escaped.
 func PlainText(markup string, n int) string {
+	return plainText(markup, n, false)
+}
+
+// PlainTextExcerpt is PlainText for automatic listing excerpts: image captions
+// (<figcaption>) are skipped so a post that opens with a captioned image still
+// starts with its opening body text. A body whose only text is a caption falls
+// back to PlainText, so the card is never left without an excerpt.
+func PlainTextExcerpt(markup string, n int) string {
+	if s := plainText(markup, n, true); s != "" {
+		return s
+	}
+	return PlainText(markup, n)
+}
+
+// plainText extracts plain text, optionally dropping figcaption content.
+func plainText(markup string, n int, skipCaptions bool) string {
 	var b strings.Builder
 	z := html.NewTokenizer(strings.NewReader(markup))
 	skip := 0 // inside script/style
+	captions := 0
 	for b.Len() < 4*n {
 		tt := z.Next()
 		if tt == html.ErrorToken {
@@ -29,7 +46,7 @@ func PlainText(markup string, n int) string {
 		}
 		switch tt {
 		case html.TextToken:
-			if skip == 0 {
+			if skip == 0 && captions == 0 {
 				b.Write(z.Text())
 			}
 		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
@@ -41,6 +58,14 @@ func PlainText(markup string, n int) string {
 					skip++
 				case html.EndTagToken:
 					skip = max(skip-1, 0)
+				}
+			}
+			if skipCaptions && tag == "figcaption" {
+				switch tt {
+				case html.StartTagToken:
+					captions++
+				case html.EndTagToken:
+					captions = max(captions-1, 0)
 				}
 			}
 			if plainBlockTags[tag] {
