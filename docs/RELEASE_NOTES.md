@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress front page replaces the untouched starter home page
+
+- **What.** A WordPress import into an empty site no longer leaves the first-boot home page behind. Before, the WordPress front page was imported beside it: as `/home-2/` when its slug was `home` (the usual case), while "This site is up and running" stayed published at `/home/`. Now the front page takes over that page in place, when nobody has edited it (the same word-for-word check a kit uses, moved to `firstboot.IsUntouchedHome`) and it is still the page served at `/`. The report counts it as a new item.
+- **Compatibility.** Only empty-site imports with a static front page change. An edited first-boot page, a site with its own content, or WordPress showing its latest posts on the front behave as before. The starter page's layout is removed in the takeover, so it is not kept in the page history; it is the stock first-boot page, which can be had again from a fresh install.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: type change impact
 
 - **What.** Every content type has a fingerprint, `slug@xxxx`, over its top-level fields' names, types, formats, required flags, choices, the entity type a reference points at and the editor kind (HTML, image) (titles, defaults, order and settings do not count). A type's page in the admin lists the installed plugins and theme or plugin templates that use it, with `file:line` for template lines. Saving a change that removes, renames or retypes a field, or makes one required, now shows what it can break and needs a ticked box; adding an optional field does not. `hatamoto schema impact <slug>` and `POST /api/v1/schemas/{id}/impact` give the same report without saving. A plugin can name the types it was built against with the new optional manifest field `uses_types` (SDK 0.35).

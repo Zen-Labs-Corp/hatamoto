@@ -341,6 +341,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 	if r.prior, err = r.st.All(ctx, KindEntity); err != nil {
 		return err
 	}
+	r.adoptStarterHome(ctx)
 	var batch []entity.ImportItem
 	var batchSrc []*Item
 	flush := func() error {
@@ -456,6 +457,9 @@ func (r *Runner) runBatch(ctx context.Context, batch []entity.ImportItem, src []
 }
 
 func (r *Runner) record(ctx context.Context, it *Item, ir entity.ImportItemResult, ii entity.ImportItem) {
+	if it.ID == r.adoptedHome && r.adoptedHome != "" {
+		ir.Created = true // it took over the starter home page: new to the owner
+	}
 	if ir.Created {
 		r.res.Created++
 	} else {
