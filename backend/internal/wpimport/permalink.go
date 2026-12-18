@@ -11,6 +11,13 @@ import (
 // and id. It returns "" when the link does not end in the slug (plain
 // "?p=123" permalinks, or a post whose slug was changed after the link).
 func InferPermalink(link, slug, id string, date time.Time) string {
+	return inferPermalink(link, slug, id, date, nil, "")
+}
+
+// inferPermalink is InferPermalink that also reads a run of segments equal to
+// one of cats (the post's category paths, root first) as %category%, and a
+// segment equal to the post's author as %author%.
+func inferPermalink(link, slug, id string, date time.Time, cats [][]string, author string) string {
 	u, err := url.Parse(link)
 	if err != nil || slug == "" {
 		return ""
@@ -19,9 +26,10 @@ func InferPermalink(link, slug, id string, date time.Time) string {
 	if len(segs) == 0 || segs[len(segs)-1] != slug {
 		return ""
 	}
-	out := make([]string, len(segs))
+	var out []string
 	prev := ""
-	for i, s := range segs {
+	for i := 0; i < len(segs); i++ {
+		s := segs[i]
 		tok := s // anything else (a fixed prefix like "blog") stays literal
 		switch {
 		case i == len(segs)-1:
@@ -34,14 +42,54 @@ func InferPermalink(link, slug, id string, date time.Time) string {
 			tok = "%day%"
 		case s == id && id != "":
 			tok = "%post_id%"
+		case author != "" && authorSegment(s, author):
+			tok = "%author%"
+		default:
+			if k := categoryRun(segs[i:len(segs)-1], cats); k > 0 {
+				tok = "%category%"
+				i += k - 1
+			}
 		}
-		out[i], prev = tok, tok
+		out = append(out, tok)
+		prev = tok
 	}
 	res := "/" + strings.Join(out, "/")
 	if strings.HasSuffix(u.Path, "/") {
 		res += "/"
 	}
 	return res
+}
+
+// categoryRun returns how many leading segments of segs spell one of the
+// category paths (the longest wins), 0 for none.
+func categoryRun(segs []string, cats [][]string) int {
+	best := 0
+	for _, c := range cats {
+		if len(c) <= best || len(c) > len(segs) {
+			continue
+		}
+		match := true
+		for j := range c {
+			if strings.ToLower(segs[j]) != c[j] {
+				match = false
+				break
+			}
+		}
+		if match {
+			best = len(c)
+		}
+	}
+	return best
+}
+
+// authorSegment reports whether a permalink segment is the author's: their
+// slug (REST) or their login as WordPress turns it into a slug (WXR).
+func authorSegment(seg, author string) bool {
+	seg, author = strings.ToLower(seg), strings.ToLower(author)
+	if seg == author {
+		return true
+	}
+	return seg == strings.Trim(cptSlugRe.ReplaceAllString(author, "-"), "-")
 }
 
 func splitPath(p string) []string {

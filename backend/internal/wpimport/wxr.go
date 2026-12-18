@@ -578,7 +578,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			d.OldURLs = append(d.OldURLs, it.Link)
 		}
 	}
-	d.Site.Permalink = inferStructure(d.Items)
+	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	if d.Site.URL == "" {
 		for _, it := range d.Items {
 			if u := originOf(it.Link); u != "" {

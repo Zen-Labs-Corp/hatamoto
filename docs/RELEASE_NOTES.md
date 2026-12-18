@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: WordPress category permalinks no longer file every post under one category
+
+- **What.** On a WordPress site with the permalink structure `/%category%/%postname%/`, the import read the commonest first segment of the post addresses as a fixed prefix. The scan showed "WordPress permalinks `/general/%postname%/`, as a URL pattern `/general/{slug}`", and every post moved under it: a News post at `/news/we-moved/` became `/general/we-moved/`, with a redirect, and later posts were filed there too. The import now reads a segment run that is one of the post's categories as `%category%`, and one that is its author as `%author%`, when the posts do not share one prefix. Those structures cannot be URL patterns, so, as the reference already said, posts keep this site's pattern and every old address gets a 301, and the scan says so. A site that files every post under one category keeps that prefix, as before, so its addresses stay the same.
+- **Compatibility.** Empty-site imports of sites with category or author permalinks get this site's post pattern (`/blog/{slug}` on a new install) instead of a category's name as the prefix. A re-sync of an earlier import keeps the pattern that import set.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
