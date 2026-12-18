@@ -308,6 +308,10 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			level = max(level, 1)
 			reasons = append(reasons, "embeds removed: "+strings.Join(c.Dropped, ", "))
 		}
+		if len(c.MediaLinked) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "video player replaced by a link to the file: "+strings.Join(c.MediaLinked, ", "))
+		}
 		if it.Status == wpPrivate || it.Protected {
 			level = max(level, 1)
 		}
