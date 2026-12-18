@@ -344,8 +344,10 @@ forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (r
 file only; Rank Math, SEOPress, All in One SEO and Slim SEO data over REST are read from each page's `<head>`
 (published items only), Yoast's from its REST field. The SEO Framework's per-item title, description,
 canonical, noindex and social image come from a WXR file (`_genesis_*` and `_social_image_url` post meta); its
-title gets the site name added unless the editor ticked "Remove the site title". Sites with plain permalinks (`?p=12`) import, but their
-old URLs cannot be forwarded (a redirect matches the path only), so each shows the home page. The scan warns
+title gets the site name added unless the editor ticked "Remove the site title". Sites with plain permalinks (`?p=12`) import, and their
+old `?p=` and `?page_id=` URLs are forwarded by the server: a redirect rule matches the path only, so `/` with one
+of those keys answers a 301 to the entity the import's id map (`hatamoto_import_map`, kind `entity`) names for that
+WordPress id. Other query URLs (`?cat=`, `?tag=`, `?m=`) show the home page. The scan says so
 (`Report.PlainPermalinks`), the sitemap is read from `?sitemap=index`, and the audit fails a query address that
 answers 200. Without a sitemap, the REST source audits the links of the published items, as the WXR source does.
 
