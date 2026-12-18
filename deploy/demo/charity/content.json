@@ -1,0 +1,47 @@
+{
+  "site": "Willowbank Community Trust",
+  "hero": {"line": "Willowbank Community Trust is a made-up charity. It runs a food bank, a warm space and a repair cafe for the people of an invented river town, and this site is the charity kit applied to a fresh install."},
+  "stats": [
+    {"label": "People helped", "value": 4820},
+    {"label": "Volunteers", "value": 136},
+    {"label": "Gifts received", "value": 2315},
+    {"label": "Projects delivered", "value": 18}
+  ],
+  "home": {"headline": "Give your time", "body": "<p>Gifts keep the doors open, and so do people. Sort donated food on a Tuesday, staff the warm space on a winter evening or fix a toaster at the repair cafe.</p><p><a href=\"/volunteer\">See volunteer roles</a> or <a href=\"/newsletter\">get our news</a>.</p>"},
+  "pages": {
+    "about": {"headline": "Who we are", "body": "<p>Willowbank Community Trust began in 2011 with one trestle table of tinned food in a church hall. Today it feeds about 300 households a week, opens a warm space on winter evenings and mends around 40 household appliances a month.</p><p>Everything here is invented for the demo: the trust, its numbers and its people.</p>"},
+    "ways-to-give": {"headline": "Ways to give", "body": "<p>A single gift, a monthly one or an afternoon of your time all help. Pick what suits you.</p><ul><li><a href=\"/donate\">Give online</a></li><li><a href=\"/in-memory\">Give in memory</a></li><li><a href=\"/corporate\">Corporate support</a></li><li><a href=\"/fundraise-for-us\">Fundraise for us</a></li></ul>"},
+    "get-involved": {"headline": "Get involved", "body": "<p>We run on volunteers. Most roles take two or three hours a week and no experience, and we cover training and travel.</p><ul><li><a href=\"/volunteer\">See volunteer roles</a></li><li><a href=\"/get-involved/apply\">Apply to volunteer</a></li><li><a href=\"/fundraise-for-us\">Fundraise for us</a></li></ul>"},
+    "apply": {"headline": "Volunteer application", "body": "<p>Tell us a little about yourself and when you can help. A volunteer coordinator replies within a week.</p><p>[form slug=\"volunteer\"]</p>"},
+    "governance": {"headline": "How we are run", "body": "<p>The trust is governed by seven unpaid trustees who meet every two months. Registered charity number 0000000 (invented). Annual accounts are filed within nine months of the year end and published here.</p>"},
+    "faq": {"headline": "Questions and answers", "body": "<p><strong>Is my gift taxed?</strong> Gifts from UK taxpayers can be increased by 25% through Gift Aid at no cost to you.</p><p><strong>How is my gift used?</strong> Ninety pence in every pound goes to services; the rest covers running costs and fundraising.</p><p><strong>Can I cancel a monthly gift?</strong> Yes, at any time, from the link in your receipt.</p><p><strong>Do I get a receipt?</strong> Every gift gets one by email.</p>"},
+    "contact": {"headline": "Get in touch", "body": "<p>Send us a message and we will reply as soon as we can. The trust is based at 1 Mill Lane, Willowbank (an invented address).</p><p>[form slug=\"contact\"]</p>"},
+    "newsletter": {"headline": "Stay in touch", "body": "<p>One email a month about what the trust did, what it needs and how to help.</p><p>[form slug=\"newsletter\"]</p>"},
+    "privacy": {"headline": "Your privacy", "body": "<p>We keep your name, email and gift details to process your gift, send a receipt and report to the tax authority. Gifts are anonymised after 7 years, volunteer applications are deleted after 365 days, and Gift Aid declarations are kept while they are in force plus 6 years.</p><p>To see or delete your data, use the contact form.</p>"},
+    "accessibility": {"headline": "Using this site", "body": "<p>The site is built to the WCAG 2.2 AA guidelines: keyboard navigation, readable contrast and text that resizes. If something does not work for you, tell us through the contact form and we will fix it.</p>"},
+    "fundraise-for-us": {"headline": "Raise money your way", "body": "<p>Run a bake sale, a quiz night or a sponsored walk. We send a fundraising pack, a sponsorship form and a donation page for your event.</p><p>Tell us what you are planning through the <a href=\"/contact\">contact form</a>.</p>"},
+    "in-memory": {"headline": "Remember someone special", "body": "<p>A gift in memory of someone you love helps people they would have wanted to help. Choose an amount on the <a href=\"/donate\">donation page</a> and add their name; we send you a card for the family.</p>"},
+    "corporate": {"headline": "Partner with us", "body": "<p>Businesses support us by sponsoring a service, matching staff giving or sending a team to volunteer for a day. Get in touch through the <a href=\"/contact\">contact form</a> and we will suggest what fits.</p>"}
+  },
+  "causes": [
+    {"name": "Food bank", "slug": "food-bank", "summary": "Weekly food parcels for households who cannot cover the basics.", "outcomes": [{"label": "Households fed each week", "value": "300"}, {"label": "Parcels last year", "value": "15,600"}], "gift_examples": [{"label": "Feeds a family for a week", "amount": 25}, {"label": "Stocks the shelves for a day", "amount": 60}, {"label": "Pays for a month of fresh produce", "amount": 120}]},
+    {"name": "Warm space", "slug": "warm-space", "summary": "A heated room, hot drinks and company on winter evenings.", "outcomes": [{"label": "Evenings open", "value": "90"}, {"label": "Visitors a night", "value": "35"}], "gift_examples": [{"label": "Heats the room for one evening", "amount": 30}, {"label": "Hot meals for ten people", "amount": 45}]},
+    {"name": "Repair cafe", "slug": "repair-cafe", "summary": "Volunteers fix toasters, lamps and bikes so they stay out of landfill.", "outcomes": [{"label": "Items repaired a month", "value": "40"}, {"label": "Waste kept out of landfill", "value": "1.2 tonnes"}], "gift_examples": [{"label": "A set of tools", "amount": 35}, {"label": "Parts for a month of repairs", "amount": 80}]},
+    {"name": "Youth club", "slug": "youth-club", "summary": "A safe place for 11 to 16 year olds on Friday nights.", "outcomes": [{"label": "Young people a week", "value": "48"}, {"label": "Trained youth workers", "value": "6"}], "gift_examples": [{"label": "Craft supplies for a term", "amount": 40}, {"label": "A trip to the coast", "amount": 150}]}
+  ],
+  "campaigns": [
+    {"name": "Winter warmth appeal", "slug": "winter-warmth", "cause": "/causes/warm-space", "summary": "Keep the warm space open five nights a week until March.", "goal_amount": 12000, "days": 75, "gift_examples": [{"label": "One warm evening", "amount": 30}, {"label": "A week of evenings", "amount": 150}]},
+    {"name": "Stock the shelves", "slug": "stock-the-shelves", "cause": "/causes/food-bank", "summary": "Fill the food bank's new storeroom before the holidays.", "goal_amount": 8000, "days": 40, "gift_examples": [{"label": "A family parcel", "amount": 25}, {"label": "A pallet of tins", "amount": 200}]},
+    {"name": "A van for the repair cafe", "slug": "repair-cafe-van", "cause": "/causes/repair-cafe", "summary": "A second-hand van so volunteers can collect and return heavy items.", "goal_amount": 15000, "days": 120, "gift_examples": [{"label": "Fuel for a month", "amount": 50}, {"label": "Insurance for the year", "amount": 300}]}
+  ],
+  "reports": [
+    {"name": "Impact report 2025", "slug": "2025", "year": 2025, "stats": [{"label": "People helped", "value": "4,820"}, {"label": "Parcels delivered", "value": "15,600"}, {"label": "Gifts received", "value": "2,315"}, {"label": "Spent on services", "value": "90", "suffix": "%"}]},
+    {"name": "Impact report 2024", "slug": "2024", "year": 2024, "stats": [{"label": "People helped", "value": "4,110"}, {"label": "Parcels delivered", "value": "13,900"}, {"label": "Gifts received", "value": "1,980"}, {"label": "Spent on services", "value": "88", "suffix": "%"}]}
+  ],
+  "roles": [
+    {"name": "Food bank sorter", "slug": "food-bank-sorter", "when": "Tuesdays, 9:30 to 12:30", "where": "Church hall, Mill Lane", "checks": "none", "skills": ["Lifting light boxes", "Checking dates"], "commitment": "Three hours a week"},
+    {"name": "Warm space host", "slug": "warm-space-host", "when": "Weekday evenings, 5 to 9", "where": "Community centre", "checks": "dbs", "skills": ["Friendly and calm", "Making hot drinks"], "commitment": "One evening a week, October to March"},
+    {"name": "Repair cafe fixer", "slug": "repair-cafe-fixer", "when": "First Saturday of the month, 10 to 2", "where": "Library annexe", "checks": "none", "skills": ["Electrics or sewing or bikes", "Patience"], "commitment": "One Saturday a month"},
+    {"name": "Youth club helper", "slug": "youth-club-helper", "when": "Fridays, 6 to 9", "where": "Scout hut", "checks": "background", "skills": ["Games and crafts", "Listening"], "commitment": "Weekly, term time"}
+  ]
+}
