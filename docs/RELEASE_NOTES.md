@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan says when a security plugin blocks it
+
+- **What.** A WordPress site whose security plugin guards the REST API failed the scan with a message that pointed the owner the wrong way. With Disable REST API set to refuse visitors, or All-In-One Security's "Disallow unauthorized REST requests" on, the scan read "the site does not answer on its WordPress REST API (GET .../wp-json/: HTTP 401 {"code":"rest_cannot_access",...}): is the URL right and the REST API enabled?". With Solid Security's restricted REST access it showed the raw request: "reading post: GET .../wp/v2/posts?page=1&per_page=100: HTTP 401 {...}". A 401 or 403 from the REST API now reads "WordPress refused to show its content to the import (HTTP 401): a security plugin or a host setting lets only signed-in users read the REST API. WordPress said: "...". Fill in your WordPress username and an application password, and scan again. Or import an export file instead", and with an application password that is refused anyway it names the All-In-One Security setting to switch off during the import. A wrong password keeps the existing message.
+- **Compatibility.** Scan error wording only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
