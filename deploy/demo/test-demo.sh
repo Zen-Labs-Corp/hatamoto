@@ -15,7 +15,7 @@ for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $he
 python3 - "$here" <<'PY' || { echo "FAIL demo data files"; exit 1; }
 import json, os, sys
 here = sys.argv[1]
-for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/site/seed.json", "retail/pitch.json", "retail/content.json", "studio/pitch.json", "studio/content.json", "restaurant/pitch.json", "restaurant/content.json", "realty/pitch.json", "realty/content.json", "realty/site/seed.json", "charity/pitch.json", "directory/pitch.json"):
+for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/site/seed.json", "retail/pitch.json", "retail/content.json", "studio/pitch.json", "studio/content.json", "restaurant/pitch.json", "restaurant/content.json", "realty/pitch.json", "realty/content.json", "realty/site/seed.json", "charity/pitch.json", "directory/pitch.json", "charity/content.json"):
     json.load(open(os.path.join(here, f), encoding="utf-8"))
 for f in ("hn/pitch.json", "hotel/pitch.json", "publisher/pitch.json", "retail/pitch.json", "studio/pitch.json", "restaurant/pitch.json", "realty/pitch.json", "charity/pitch.json", "directory/pitch.json"):
     for k, v in json.load(open(os.path.join(here, f), encoding="utf-8")).items():
@@ -27,7 +27,7 @@ assert jpgs and all("| %s |" % x in notice for x in jpgs), "a photo has no NOTIC
 assert all(os.path.getsize(os.path.join(m, x)) <= 200_000 for x in jpgs), "a photo is over 200 KB"
 assert sum(os.path.getsize(os.path.join(m, x)) for x in jpgs) < 2_000_000, "the photos exceed 2 MB"
 import py_compile, tempfile
-for f in ("publisher/seed.py", "retail/seed.py", "studio/seed.py", "restaurant/seed.py", "realty/seed.py"):
+for f in ("publisher/seed.py", "retail/seed.py", "studio/seed.py", "restaurant/seed.py", "realty/seed.py", "charity/seed.py"):
     py_compile.compile(os.path.join(here, f), cfile=os.path.join(tempfile.mkdtemp(), "seed.pyc"), doraise=True)
 ps = os.path.join(here, "publisher/site"); pc = json.load(open(os.path.join(ps, "seed.json"), encoding="utf-8"))
 gated = [p for p in pc["posts"] if (p.get("attributes") or {}).get("access")]
