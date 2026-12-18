@@ -212,8 +212,17 @@ requests. Links in menus are not checked. The options page of the wizard shows w
 The report counts the links checked, the redirects added and those not reachable (and not found, not imported
 or not checked when there are any).
 
-Rank Math and Yoast settings exports carry no redirect rules that the importer reads; they are still listed
-as not imported under the SEO settings.
+A Rank Math settings export given as the SEO settings file carries the rules of Rank Math's Redirections module
+(its "redirections" list): when the run has no redirects file and read no Redirection rules from the site, those
+rules are imported (origin "Rank Math settings file"). When the site's Redirection rules were read, they win and
+a warning says the settings file's rules were set aside. Yoast settings exports carry no redirect rules.
+
+The redirects file may also be an Apache `.htaccess` file, such as the "Export to .htaccess" file of Rank Math's
+Redirections screen (origin "Apache .htaccess file"). Only two shapes become rules: a `RewriteRule` whose pattern
+is a plain path anchored the way Rank Math writes it (`^old\-page/?$`) with an `[R=code]` flag, and a
+`Redirect [code] /old /new` line (for the path itself; Apache would also forward the paths below it). Patterns
+Rank Math writes for "starts with", "ends with" and "contains", other regular expressions, `RedirectMatch`, rules
+behind a `RewriteCond`, internal rewrites and `[G]` are listed as skipped with their reason.
 
 ## Design profile
 
@@ -292,7 +301,9 @@ Sources, both optional and combined:
   pages, bounded: the home page, one post, one archive and `robots.txt`, all on the source's own host.
   A read that fails is a warning, never an error.
 - **Settings file** (wizard only): a Rank Math settings `.json`, a Yoast export, an All in One SEO or SEOPress
-  settings `.json`, or a TSF settings `.json`; other formats are refused. All in One SEO and SEOPress nest their
+  settings `.json`, or a TSF settings `.json`; other formats are refused. Yoast shows its export as text, so the
+  options page also takes the text pasted into **Or paste the settings text** (same parser, same cap; a file and a
+  paste together are refused). The options page names where each plugin keeps its export. All in One SEO and SEOPress nest their
   options: only the paths the mapper uses are read (never a licence or API key), a noindex or nofollow only where it
   differs from the plugin's default, and a SEOPress module that is switched off is skipped. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
   are kept and nothing from the file is stored. A **Resume** does not carry it: upload it again.

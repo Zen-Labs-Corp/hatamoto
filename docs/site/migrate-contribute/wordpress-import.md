@@ -16,7 +16,13 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
   - Or an **export file** from WordPress: **Tools > Export > All content**. The wizard accepts files up to 256 MB. Images are then downloaded from the addresses inside the file, so the old site must stay online.
 
   WordPress offers application passwords only on a site served over HTTPS, and some security plugins switch them off. If yours are not available, use the export file.
-- If the old site keeps redirects in the **Redirection** plugin, download them first: in WordPress open **Tools > Redirection > Export**, select **Include in export** on **Redirects**, choose the **JSON** format and select **Download**. A redirect export from Rank Math or Yoast Premium works too. The import does not read these rules from the site itself.
+- If the old site keeps redirects in the **Redirection** plugin and you scan without an administrator's application password, download them first: in WordPress open **Tools > Redirection > Export**, select **Include in export** on **Redirects**, choose the **JSON** format and select **Download**. With the password the import reads them from the site. A redirect export from Rank Math or Yoast Premium works too.
+- Optionally, your SEO plugin's settings export, so its title templates, social settings and verification codes come across in full. Where to find it:
+  - **Rank Math**: **Rank Math SEO > Status & Tools > Import & Export > Export Settings**. This one file also carries the redirections of Rank Math's Redirections module, so you need no separate redirects file.
+  - **Yoast SEO**: **Yoast SEO > Tools > Import and Export > Export settings**, then **Export your Yoast SEO settings**. Yoast shows the export as text in a box: copy all of it. You paste it into the wizard; no file is needed.
+  - **All in One SEO**: **All in One SEO > Tools > Import/Export > Export Settings**.
+  - **SEOPress**: **SEO > Tools > Export settings** (SEOPress calls its menu SEO).
+  - **The SEO Framework** has no settings export. The import reads its settings from the live site.
 
 ## Steps
 
@@ -39,8 +45,8 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
 
 1. Select **Choose what to import**. On **Import options**, pick the **content types**, the kinds of content such as posts and pages, to bring across, and switch **Menus**, **Drafts, private and password-protected content** and **Download images and files** on or off. Further down the same page:
    - **Forms** lists the forms the scan found. WPForms and Ninja Forms forms come across in full only from the plugin's export, so add those files under **Add form exports**. In WordPress, WPForms exports from **WPForms > Tools > Export > Export Forms**, and Ninja Forms from **Ninja Forms > Import / Export > Export Forms**, one file per form. **Also import past entries** copies the entries of Gravity Forms forms only.
-   - **SEO settings**: keep **Read SEO settings from the live site** on. Under **Plugin settings file** you may add a settings export from Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework.
-   - **Redirects**: under **Redirects file**, add the redirect export you downloaded (up to 5000 rules). **Check broken internal links on the old site** asks the old site about internal links that no longer answer there and adds a redirect for each one it forwards.
+   - **SEO settings**: keep **Read SEO settings from the live site** on. Under **Plugin settings file** add the settings export you downloaded, or paste Yoast's text under **Or paste the settings text**. **Where to find the settings export** on the page lists the menus above, and the detected plugin's menu is named next to **Detected plugin**.
+   - **Redirects**: under **Redirects file**, add the redirect export you downloaded (up to 5000 rules). Rank Math's **Export to .htaccess** file (**Rank Math SEO > Redirections > Export Options**) works too. Skip it when the settings file above is Rank Math's: its redirections are imported from that file. **Check broken internal links on the old site** asks the old site about internal links that no longer answer there and adds a redirect for each one it forwards.
    - **Keep my edits on re-import** matters only for a later re-sync; see below.
 2. Under **URL structure**, choose whether to copy the WordPress permalinks. Copying them keeps most old addresses exactly the same. If your Hatamoto site already has content, this choice is not offered: its address rules stay, and every old address that moves gets a **301 redirect**, a permanent forward to the new address.
 3. Select **Start the import**. The page refreshes by itself while it works. You may close it and come back; **Stop the import** keeps what is already imported, and you can resume later.
