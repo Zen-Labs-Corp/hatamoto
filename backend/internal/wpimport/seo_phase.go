@@ -41,6 +41,10 @@ func (r *Runner) importSEO(ctx context.Context) error {
 	}
 
 	plan := buildSEOPlan(r.opts.SEOFile, live, r.slugOf, r.dump.Detect.SEOPlugin)
+	// The wizard's live read covers the old sitemap too.
+	if !r.opts.NoSEOLive && oldSitemapListsTerms(r.dump) {
+		plan.Fields = append(plan.Fields, termSitemapField())
+	}
 	res.Plugin = plan.Plugin
 	res.NotMapped = append(res.NotMapped, plan.NotMapped...)
 	res.NotMapped = append(res.NotMapped, plan.Notes...)
