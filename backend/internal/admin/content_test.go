@@ -1228,6 +1228,13 @@ func TestMediaUpload(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `id="hm-picker"`) || strings.Contains(rec.Body.String(), "<!doctype") {
 		t.Errorf("picker upload: %d\n%s", rec.Code, rec.Body.String())
 	}
+	// Only the file just uploaded is marked new (the dialog chooses it at once); the others are not.
+	if n := strings.Count(rec.Body.String(), "data-hm-picker-new"); n != 1 {
+		t.Errorf("picker upload marks %d tiles new, want 1\n%s", n, rec.Body.String())
+	}
+	if !regexp.MustCompile(`data-hm-picker-new[^>]*data-hm-pick-name="in-picker.png"`).MatchString(rec.Body.String()) {
+		t.Errorf("the tile marked new is not the uploaded file\n%s", rec.Body.String())
+	}
 }
 
 func TestMediaDetailAltCaptionUsageAndDelete(t *testing.T) {

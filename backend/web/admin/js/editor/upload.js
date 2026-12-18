@@ -1,7 +1,8 @@
 // Images pasted or dropped into the text are uploaded to the media library
 // (POST <admin>/media/upload?json=1, the same service the library uses) with a
-// progress bar where the image will go; then the picture is inserted and its
-// description field takes focus (alt text prompt).
+// progress bar where the image will go; then the picture is inserted and the editor
+// asks for its description (onInserted, the alt text popover; without it the
+// description field under the picture takes focus).
 import { adminURL } from "@hm/adminpath";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -9,9 +10,33 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 const uploadURL = () => adminURL("/media/upload?json=1");
 
-/** The image files of a clipboard or drop. */
+const IMAGE_TYPE = /^image\/(png|jpe?g|gif|webp|avif)$/i;
+const IMAGE_NAME = /\.(png|jpe?g|gif|webp|avif)$/i;
+const isImage = (f) => !!f && (IMAGE_TYPE.test(f.type) || (!f.type && IMAGE_NAME.test(f.name ?? "")));
+
+/**
+ * The image files of a clipboard or drop. Some sources (a screenshot tool, a browser's
+ * "Copy image") only list the picture under items, not files, so both are read.
+ */
 export function imageFiles(dataTransfer) {
-  return Array.from(dataTransfer?.files ?? []).filter((f) => /^image\/(png|jpe?g|gif|webp|avif)$/i.test(f.type));
+  const files = Array.from(dataTransfer?.files ?? []).filter(isImage);
+  if (files.length) return files;
+  return Array.from(dataTransfer?.items ?? [])
+    .filter((it) => it.kind === "file")
+    .map((it) => it.getAsFile?.())
+    .filter(isImage);
+}
+
+/**
+ * True when pasted HTML carries words of its own (a page or a document with pictures in it):
+ * then the HTML is pasted as text. A browser's "Copy image" sends only <img>, which is not text,
+ * so the picture file is uploaded instead. text/plain is not used for this: some browsers put
+ * the image address there.
+ */
+export function htmlHasText(html) {
+  if (!html) return false;
+  const body = new DOMParser().parseFromString(html, "text/html").body;
+  return !!body?.textContent?.trim();
 }
 
 /**
@@ -47,10 +72,10 @@ export function uploadImage(file, { csrf = "", onProgress = () => {}, url = uplo
 const key = new PluginKey("hmUpload");
 let seq = 0;
 
-/** options: {csrf: () => token, onError(message), onBusy(n)}. */
+/** options: {csrf: () => token, onError(message), onBusy(n), onInserted(pos) (ask for the alt text)}. */
 export const ImageUpload = Extension.create({
   name: "imageUpload",
-  addOptions: () => ({ csrf: () => "", onError: () => {}, onBusy: () => {}, uploader: uploadImage }),
+  addOptions: () => ({ csrf: () => "", onError: () => {}, onBusy: () => {}, onInserted: null, uploader: uploadImage }),
   addProseMirrorPlugins() {
     const editor = this.editor;
     const opts = this.options;
@@ -89,6 +114,13 @@ export const ImageUpload = Extension.create({
             const tr = view.state.tr.setMeta(key, { remove: id });
             const node = view.state.schema.nodes.image.create({ src: url, alt: "", caption: "", title: null });
             view.dispatch(tr.insert(at, node));
+            if (opts.onInserted) {
+              let pos = null;
+              view.state.doc.descendants((n, p) => {
+                if (pos === null && n.type.name === "image" && n.attrs.src === url) pos = p;
+              });
+              if (pos !== null) return opts.onInserted(pos);
+            }
             // alt text prompt: the description field of the new picture
             const focusAlt = () => Array.from(view.dom.querySelectorAll(".hm-fig")).find((f) => f.querySelector("img")?.getAttribute("src") === url)?.querySelector(".hm-fig__alt")?.focus();
             focusAlt();
@@ -121,7 +153,7 @@ export const ImageUpload = Extension.create({
           handlePaste(view, e) {
             const files = imageFiles(e.clipboardData);
             // Word and Docs put a picture file next to their html: the html wins when it has text.
-            if (files.length === 0 || (e.clipboardData.getData("text/html") && e.clipboardData.getData("text/plain").trim())) return false;
+            if (files.length === 0 || htmlHasText(e.clipboardData.getData("text/html"))) return false;
             e.preventDefault();
             start(view, files, view.state.selection.from);
             return true;

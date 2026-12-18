@@ -1,5 +1,5 @@
 // The media picker keeps its first page per type until the page reloads: a second open sends no request,
-// search inside it still asks the server, an upload drops the kept page, and focus moves in and back to the opener. Not covered here:
+// search inside it still asks the server, an upload of one file picks it at once and drops the kept page, and focus moves in and back to the opener. Not covered here:
 // the document type (pdf-widget.mjs opens it).
 // node scripts/admin-qa/panels-picker.mjs   (run-local.sh panels-picker.mjs)  Exit 1 on a failed check or error.
 import { launch, newSession, base, admin } from "./lib.mjs";
@@ -47,9 +47,10 @@ await opener.click();
 await isOpen();
 await page.setInputFiles("#hm-picker input[type=file]", { name, mimeType: "image/png", buffer: png });
 await page.click("#hm-picker .hm-picker__upload button[type=submit]");
-await page.waitForFunction((n) => document.getElementById("hm-picker")?.textContent.includes(n), name, { timeout: 15000 }).catch(() => {});
-await page.click("#hm-media-picker [data-hm-picker-close]");
-await page.waitForFunction(() => !document.getElementById("hm-media-picker").open);
+// One new file is chosen at once: the dialog closes and the field holds its address.
+await page.waitForFunction(() => !document.getElementById("hm-media-picker").open, null, { timeout: 15000 });
+const field = await opener.getAttribute("data-hm-media-picker");
+ok(/\/media\//.test(await page.inputValue(`[id="${field}"]`)), "an upload of one file fills the field with it");
 const before = reqs.length;
 await opener.click();
 await isOpen();
