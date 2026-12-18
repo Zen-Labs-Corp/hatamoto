@@ -96,6 +96,10 @@
 
 - **What.** For a WordPress site at an address with a directory, such as `https://example.com/wp/`, the import read `wp` as a fixed part of the permalink structure. Posts kept the pattern `/wp/{slug}` and the posts page `/wp/journal`, while pages, categories and tags moved to the root with a redirect, and the old home page `/wp/` answered 404. The structure, the posts page and custom type addresses are now read relative to the site address, so posts follow the pages to the root (`/wp/hello/` forwards to `/hello/`), and the old home page forwards to `/`.
 - **Compatibility.** Only sites whose WordPress address has a path change. A re-sync of an earlier import keeps the post pattern that import set, and now adds the redirect for the old home page.
+## Next release: the WordPress scan says when a security plugin blocks it
+
+- **What.** A WordPress site whose security plugin guards the REST API failed the scan with a message that pointed the owner the wrong way. With Disable REST API set to refuse visitors, or All-In-One Security's "Disallow unauthorized REST requests" on, the scan read "the site does not answer on its WordPress REST API (GET .../wp-json/: HTTP 401 {"code":"rest_cannot_access",...}): is the URL right and the REST API enabled?". With Solid Security's restricted REST access it showed the raw request: "reading post: GET .../wp/v2/posts?page=1&per_page=100: HTTP 401 {...}". A 401 or 403 from the REST API now reads "WordPress refused to show its content to the import (HTTP 401): a security plugin or a host setting lets only signed-in users read the REST API. WordPress said: "...". Fill in your WordPress username and an application password, and scan again. Or import an export file instead", and with an application password that is refused anyway it names the All-In-One Security setting to switch off during the import. A wrong password keeps the existing message.
+- **Compatibility.** Scan error wording only.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

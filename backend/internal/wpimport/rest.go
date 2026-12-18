@@ -222,6 +222,39 @@ func blockedSourceError(host string, err error) error {
 		"hatamoto import wordpress --allow-private-hosts (see the WordPress import reference)", host, err)
 }
 
+// refusedError explains a 401 or 403 from the REST API, which a security
+// plugin (Disable REST API, All-In-One Security, Solid Security and the like)
+// or a host rule answers for content WordPress itself would show. It is nil
+// for any other error. authed tells whether the scan sent an application
+// password. WordPress's own message is quoted, since plugins name themselves
+// in it.
+func refusedError(err error, authed bool) error {
+	var he *HTTPError
+	if !errors.As(err, &he) || (he.Status != http.StatusUnauthorized && he.Status != http.StatusForbidden) {
+		return nil
+	}
+	said := ""
+	var body struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}
+	_ = jsonx.Unmarshal([]byte(he.Body), &body, remoteOpts)
+	switch body.Code {
+	case "incorrect_password", "invalid_username", "invalid_email", "application_passwords_disabled", "application_passwords_disabled_for_user":
+		return nil // the sign-in itself failed: checkAuth's message covers it
+	}
+	if strings.TrimSpace(body.Message) != "" {
+		said = fmt.Sprintf(" WordPress said: %q.", strings.TrimSuffix(truncateRunes(stripTags(body.Message), 200), "."))
+	}
+	export := " Or import an export file instead (in WordPress: Tools > Export > All content)."
+	if !authed {
+		return fmt.Errorf("WordPress refused to show its content to the import (HTTP %d): a security plugin or a host setting lets only signed-in users read the REST API.%s "+
+			"Fill in your WordPress username and an application password, and scan again.%s", he.Status, said, export)
+	}
+	return fmt.Errorf("WordPress refused the import even with your application password (HTTP %d): a security plugin blocks the REST API, for example "+
+		"the \"Disallow unauthorized REST requests\" option of All-In-One Security.%s Switch that setting off while you import, and on again afterwards.%s", he.Status, said, export)
+}
+
 // checkAuth asks WordPress who the application password belongs to before
 // anything is read with it. WordPress ignores a password it does not accept and
 // answers as for a visitor, so without this check the scan fails later on a
@@ -273,6 +306,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		// Plain permalinks: the REST API answers on ?rest_route=.
 		s.c.routeParam = true
 		if _, err2 := s.c.JSON(ctx, "/", nil, &idx); err2 != nil {
+			if rerr := refusedError(err, s.c.Authed()); rerr != nil {
+				return nil, rerr
+			}
 			return nil, fmt.Errorf("the site does not answer on its WordPress REST API (%v): is the URL right and the REST API enabled?", err)
 		}
 	}
@@ -587,6 +623,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				return nil
 			})
 			if err != nil {
+				if rerr := refusedError(err, s.c.Authed()); rerr != nil {
+					return nil, rerr
+				}
 				return nil, fmt.Errorf("reading %s: %w", pt.slug, err)
 			}
 			say(fmt.Sprintf("read %s (%d items so far)", pt.slug, len(d.Items)))

@@ -219,6 +219,8 @@ The application password is sealed (encrypted) in the database so a run can resu
 | WXR nested deeper than 64 levels or with more than 20 million elements | Refused as malformed. |
 | `use --url or --wxr, not both` | Pass one source only. |
 | `--resume: the run was a file import; pass --wxr again` | Give the file again when resuming a file import. |
+| `WordPress refused to show its content to the import (HTTP 401)` | A security plugin or a host setting lets only signed-in users read the REST API (Disable REST API, Solid Security and others do). Scan again with a username and application password, or import an export file. WordPress's own message is quoted after it, and usually names the plugin. |
+| `WordPress refused the import even with your application password (HTTP 403)` | A security plugin blocks the REST API for every request, such as the "Disallow unauthorized REST requests" option of All-In-One Security. Switch it off while you import, or import an export file. |
 | `import finished with N problems (run ID)` | The report above lists the failures, leftover `wp-content` URLs, unresolved URLs and audit failures. |
 
 What is not imported or reproduced:

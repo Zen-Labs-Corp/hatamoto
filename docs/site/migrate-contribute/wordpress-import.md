@@ -70,4 +70,6 @@ Open the **URL audit** part of the report. Every old address should be listed as
 
 If the audit lists failures, open each one. A common cause is an address the import could not map, such as an old category page you removed. Add a redirect for it as shown in [Keep old links working after a move](redirects-after-migration.md).
 
+If the scan says WordPress refused the import, a security plugin on the old site guards its REST API, the part of WordPress the import reads. Without an application password, fill one in and scan again. If it refuses even with one, switch the plugin's REST API setting off while you import (in All-In-One Security it is called "Disallow unauthorized REST requests"), or use an export file instead.
+
 If the scan fails to reach a site on your own network, such as a test copy at a private address, the wizard cannot read it. An administrator can run the same import from the server's command line with `--allow-private-hosts`; see the [WordPress import reference](wordpress-import-reference.md).
