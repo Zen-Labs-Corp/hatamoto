@@ -24,7 +24,7 @@ func oldSitemapListsTerms(d *Dump) bool {
 // term archives, and the new site serves them at the same addresses but
 // leaves them out of its sitemap by default.
 func termSitemapField() seoField {
-	return seoField{Key: "sitemap.taxonomy", Label: "Taxonomy sitemaps (the old sitemap listed category or tag archives)", Path: "sitemap",
+	return seoField{Key: "sitemap.taxonomy", Label: "Taxonomy sitemaps", Path: "sitemap",
 		Apply: func(s *seo.Settings) { s.Sitemap.Taxonomy = true },
 		Show:  func(s seo.Settings) string { return yesNo(s.Sitemap.Taxonomy) }}
 }
