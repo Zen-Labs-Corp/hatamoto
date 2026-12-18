@@ -18,6 +18,7 @@ Pages, posts and any entity with page sections are edited at `<admin>/entities/{
 | a post type (`post`, `article`, `blog_post`, `blog`, or a type whose Editor setting is Post editor) | The **blog editor** |
 | a page with a `page_doc` that parses | The **page builder**, a visual tree editor |
 | a page with only `page_sections` (the older flat list of sections, no `page_doc`) | The **page builder**, on the page's content converted in memory. Opening stores nothing and adds no version; the first save stores the document |
+| a page of the page type with only a body (`attributes.content`, as the WordPress import and the API store a page's text) | The **page builder**, on one Content section that holds the body under the page title (no title on the home page), as the public page shows it. Opening stores nothing; the first save stores the document and moves the body into it |
 | a page with a `page_doc` that cannot be read | A recovery screen, "This page's layout cannot be read", with **Open the versions** to restore an earlier version; the page's other fields still edit under Details |
 | a page with only `page_sections` whose section ids cannot convert (duplicate or empty ids, ids over 64 characters, or characters other than letters, digits, `-` and `_`) | A recovery screen, "This page has a legacy layout". The content and the public page are unchanged; an administrator fixes the ids in the stored sections or sends a corrected `page_doc` through the API or MCP |
 
