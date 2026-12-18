@@ -49,7 +49,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
 
 1. When it finishes, read the **Report**. It has these parts:
    - **Items that failed**, with the reason.
-   - **Pages to review**: pages that came across with some loss, for example a page built with a page builder plugin, whose text is kept but whose layout is not. Each links to its edit screen.
+   - **Pages to review**: pages that came across with some loss, for example a page built with a page builder plugin, whose text is kept but whose layout is not. Each links to its edit screen. A page whose form was imported and put back is not listed. A page that lost a form reads "form removed" when the form could not be imported, so you build it again under **Forms**, or "form not placed" when the form was imported but could not be matched to the page: then put the `[form slug="..."]` it names on the page instead of building a second copy.
    - **Redirects created**: the forwards from old addresses to new ones.
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
    - **wp-content addresses left in the text**: links to old WordPress files. This list should be empty.

@@ -309,6 +309,7 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	printSEOResult(out, r.SEO)
 	printCommentsResult(out, r.Comments)
 	wpimport.WriteReportText(out, r)
+	printReview(out, r.Report)
 	if a := r.Audit; a != nil {
 		fmt.Fprintf(out, "  URL audit: %d checked, %d answer 200, %d answer one 301, %d failed\n", a.Checked, a.OK, a.Redirected, len(a.Failures))
 		for _, fl := range a.Failures {
@@ -316,6 +317,18 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 		}
 	} else {
 		fmt.Fprintln(out, "  URL audit skipped: pass --audit-url https://your-new-site to check every old URL")
+	}
+}
+
+// printReview lists the pages to review as the run left them. The list before
+// the run is the scan's: it cannot know the forms the run rebuilt from pages.
+func printReview(out io.Writer, rep *wpimport.Report) {
+	if rep == nil || len(rep.LowFidelity) == 0 {
+		return
+	}
+	fmt.Fprintln(out, "  Pages to review:")
+	for _, n := range rep.LowFidelity {
+		fmt.Fprintf(out, "    %s %q: %s\n", n.Type, cliText(n.Title), cliText(n.Reason))
 	}
 }
 
