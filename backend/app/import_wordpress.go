@@ -51,7 +51,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
 		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection, Rank Math or Yoast Premium export (.json or .csv, up to 1 MiB, first 5000 rules) whose redirects are imported; replaces the Redirection rules read over REST")
 		fs.BoolVar(&f.noProbe, "no-probe-redirects", false, "do not check broken internal links on the old site for redirects")
-		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON")
+		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON on standard output; progress goes to standard error")
 		fs.IntVar(&f.mediaConc, "media-concurrency", 4, "parallel media downloads")
 		fs.IntVar(&f.maxItems, "max-items", 0, "refuse sources with more items than this (default 50000)")
 	}); err != nil {
@@ -102,7 +102,8 @@ func runImportWordPress(ctx context.Context, db *database.DB, cfg *config.Config
 }
 
 func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out io.Writer) error {
-	say := func(phase, msg string) { fmt.Fprintf(out, "[%s] %s\n", phase, msg) }
+	progress := progressOut(out, f.asJSON)
+	say := func(phase, msg string) { fmt.Fprintf(progress, "[%s] %s\n", phase, msg) }
 	// One import at a time, shared with the admin wizard's jobs.
 	release, err := wpimport.AcquireImportLock(ctx, deps.DB.Direct())
 	if err != nil {
@@ -183,7 +184,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 		fmt.Fprint(out, report.Summary())
 		return nil
 	}
-	fmt.Fprint(out, report.Summary())
+	fmt.Fprint(progress, report.Summary())
 
 	opts := wpimport.Options{
 		AllowPrivate: f.allowPrivate, Client: client, MediaConcurrency: f.mediaConc, NoPermalinks: f.noPerma,
@@ -217,6 +218,19 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 		return fmt.Errorf("import finished with %d problems (run %s): see the report above", problems, res.RunID)
 	}
 	return nil
+}
+
+// jsonProgressOut takes the progress lines of an import run with --json, so
+// standard output carries only the JSON report and can be piped to a parser.
+// Tests replace it.
+var jsonProgressOut io.Writer = os.Stderr
+
+// progressOut is where an import prints its progress and scan summary.
+func progressOut(out io.Writer, asJSON bool) io.Writer {
+	if asJSON {
+		return jsonProgressOut
+	}
+	return out
 }
 
 // readRedirectsFile parses the Redirection, Rank Math or Yoast Premium export at path.

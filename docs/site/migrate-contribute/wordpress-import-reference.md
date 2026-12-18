@@ -58,7 +58,7 @@ Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earli
 | `--no-seo-live` | switch | off | Do not read the old site's public pages for its SEO settings (verification tags, social handle, `robots.txt` lines, organization details). |
 | `--redirects-file` | file | none | A redirect export from the Redirection plugin, Rank Math or Yoast Premium (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose rules are imported. Ignored with `--scan-only`. |
 | `--no-probe-redirects` | switch | off | Do not ask the old site about internal links that no longer answer there. |
-| `--json` | switch | off | Print the final report (or the scan report with `--scan-only`) as JSON. |
+| `--json` | switch | off | Print the final report (or the scan report with `--scan-only`) as JSON. Standard output then carries only the JSON; the progress lines go to standard error. |
 | `--media-concurrency` | number | `4` | Parallel media downloads. |
 | `--max-items` | number | `50000` | Refuse sources with more posts, pages and custom post items together than this. |
 
