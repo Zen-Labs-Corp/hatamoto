@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: `hatamoto import wordpress --seo-file`
+
+- **What.** The command takes the SEO plugin's settings export with `--seo-file FILE`, the same file the wizard's **Plugin settings file** field takes (a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`, up to 1 MiB). Its templates, noindex switches, social and organization values are imported as they are from the wizard. Before, the command had no way to read the file, so a command-line import lost everything only that file carries.
+- **Compatibility.** Additive. The file is read before anything else starts, and an unreadable or unsupported file stops the command with a message. It is ignored with `--scan-only` and is not stored with the run, so `--resume` needs it again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
