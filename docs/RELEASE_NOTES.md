@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a long site name no longer pushes the built-in theme's header off a phone screen
+
+- **What.** In the built-in theme the site name in the header stayed on one line on phones, so a name like "Spoke and Chain Cycles" pushed the theme toggle past the right edge of the screen: every page scrolled sideways, by 10 pixels on a 375 pixel phone and 65 on a 320 pixel one. The name now wraps onto a second line on screens narrower than 48rem, inside the same header height.
+- **Compatibility.** The built-in theme's header on small screens. A theme that overrides `base.css` or the header is unchanged. A short name looks the same as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
