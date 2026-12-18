@@ -58,6 +58,10 @@ type Report struct {
 	PermalinkKept bool `json:"permalink_kept"`
 	// TrailingSlash is true when the WordPress permalinks end in "/".
 	TrailingSlash bool `json:"trailing_slash,omitempty"`
+	// PlainPermalinks is true when the published items' addresses are WordPress's
+	// plain ones (?p=12, ?page_id=7). A redirect rule matches the path only; the
+	// site forwards those two by the WordPress id in the import's id map.
+	PlainPermalinks bool `json:"plain_permalinks,omitempty"`
 
 	SEOPlugin    string         `json:"seo_plugin,omitempty"`
 	PageBuilders []string       `json:"page_builders,omitempty"`
@@ -70,7 +74,10 @@ type Report struct {
 	ShortcodesConverted map[string]int `json:"shortcodes_converted,omitempty"`
 	// FormsImported counts the Contact Form 7 shortcodes whose form is in the
 	// export: the run imports the form and replaces the shortcode.
-	FormsImported      int      `json:"forms_imported,omitzero"`
+	FormsImported int `json:"forms_imported,omitzero"`
+	// UnsupportedPlugins names the plugins found whose content or features
+	// are not imported (see namespacePlugin); helpers that hold no content are
+	// left out.
 	UnsupportedPlugins []string `json:"unsupported_plugins,omitempty"`
 	// Redirection says what happens to the Redirection plugin's rules: read
 	// over REST and imported, or the export file is needed. "" when the site
@@ -114,7 +121,20 @@ func redirectionNote(f *RedirectsFile) string {
 }
 
 // Scan reads the Dump and reports what the import will do, before anything is written.
-func Scan(d *Dump, source string) *Report {
+func Scan(d *Dump, source string) *Report { return scan(d, source, nil) }
+
+// runForms is what a run knows about its forms once they are imported, so the
+// pages to review describe what the run did instead of what the scan expected.
+type runForms struct {
+	// slugs maps the form keys of the imported forms to their slugs.
+	slugs map[string]string
+	// unplaced lists, by plugin name, the imported forms no body places.
+	unplaced map[string][]FormResult
+}
+
+// scan is Scan; with run set the bodies are converted with the forms the run
+// imported, not with the forms of the Dump.
+func scan(d *Dump, source string, run *runForms) *Report {
 	r := &Report{Source: source, Site: d.Site, Media: len(d.Media), Terms: len(d.Terms), Authors: len(d.Authors),
 		Menus: len(d.Menus), OldURLs: len(d.OldURLs), Permalink: d.Site.Permalink, SEOPlugin: d.Detect.SEOPlugin,
 		Multilingual: append([]string(nil), d.Detect.Multilingual...), DefaultLang: d.Detect.DefaultLang,
@@ -131,6 +151,7 @@ func Scan(d *Dump, source string) *Report {
 		r.PermalinkPattern, r.PermalinkKept = p, true
 	}
 	r.TrailingSlash = PermalinkTrailingSlash(d.Site.Permalink)
+	r.PlainPermalinks = d.Site.Permalink == "" && plainPermalinks(d.Items)
 	var forms []string
 	slugs := map[string]string{}
 	var sources []SourceForm
@@ -141,6 +162,9 @@ func Scan(d *Dump, source string) *Report {
 	for _, sf := range sources {
 		addSourceFormSlug(slugs, sf, firstNonEmpty(sf.Slug, "form-"+sf.ID))
 	}
+	if run != nil {
+		slugs = run.slugs
+	}
 	detected := map[string]bool{}
 	for _, ns := range d.Detect.Namespaces {
 		name, mapped := "", false
@@ -148,6 +172,9 @@ func Scan(d *Dump, source string) *Report {
 			if strings.HasPrefix(ns, prefix) {
 				name, mapped = n, true
 			}
+		}
+		if ns == "slim-seo" { // read from each page's head, like the SEO plugins above
+			name, mapped = "Slim SEO", true
 		}
 		switch {
 		case mapped && formPlugins[name]:
@@ -160,7 +187,9 @@ func Scan(d *Dump, source string) *Report {
 		case mapped:
 		case coreNamespaces[ns]:
 		default:
-			r.UnsupportedPlugins = appendUnique(r.UnsupportedPlugins, ns)
+			if name, shown := namespacePlugin(ns); shown {
+				r.UnsupportedPlugins = appendUnique(r.UnsupportedPlugins, name)
+			}
 		}
 	}
 	mediaByID := MediaByID(d.Media)
@@ -193,7 +222,7 @@ func Scan(d *Dump, source string) *Report {
 				r.CommentPings++
 			}
 		}
-		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs))
+		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]))
 		if it.Raw != "" && it.Raw != it.Content {
 			// Over REST some builders render a stripped copy without their markers
 			// (Beaver Builder outside the main loop); the raw body still names them.
@@ -209,9 +238,7 @@ func Scan(d *Dump, source string) *Report {
 		for _, sc := range c.ShortcodesConverted {
 			r.ShortcodesConverted[sc]++
 		}
-		for _, f := range c.Forms {
-			forms = appendUnique(forms, f)
-		}
+		lost := append([]string(nil), c.Forms...)
 		reasons := []string{}
 		level := 0 // 0 high, 1 medium, 2 low
 		if c.WPBakery > 0 && len(c.Builders) == 1 && c.Builders[0] == "WPBakery" {
@@ -241,12 +268,25 @@ func Scan(d *Dump, source string) *Report {
 				level = 2
 				reasons = append(reasons, "widgets without a match (text kept): "+listCapped(lr.Dropped, maxListedMissing))
 			}
+			for _, w := range lr.Dropped {
+				if name := elementorFormWidgets[w]; name != "" {
+					lost = appendUnique(lost, name)
+				}
+			}
 		} else if len(c.Builders) > 0 {
 			level = 2
 			for _, b := range c.Builders {
 				r.PageBuilders = appendUnique(r.PageBuilders, b)
 			}
 			reasons = append(reasons, "page builder ("+strings.Join(c.Builders, ", ")+"): layout is not kept, review the text")
+		}
+		if len(c.NotRebuilt) > 0 {
+			level = 2
+			reasons = append(reasons, "missing from the export file, add again by hand: "+countedList(c.NotRebuilt))
+		}
+		if len(c.Rebuilt) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "rebuilt from their saved settings, check the look: "+countedList(c.Rebuilt))
 		}
 		if c.DeviceRows > 0 {
 			level = max(level, 1) // kept, so never the review-the-text level
@@ -256,13 +296,21 @@ func Scan(d *Dump, source string) *Report {
 			level = max(level, 1)
 			reasons = append(reasons, "shortcodes removed: "+strings.Join(c.Shortcodes, ", "))
 		}
-		if len(c.Forms) > 0 {
+		for _, f := range lost {
+			forms = appendUnique(forms, f)
+		}
+		if len(lost) > 0 {
+			sort.Strings(lost)
 			level = max(level, 1)
-			reasons = append(reasons, "form removed: "+strings.Join(c.Forms, ", ")+" (recreate it with Hatamoto forms)")
+			reasons = append(reasons, formReasons(lost, run)...)
 		}
 		if len(c.Dropped) > 0 {
 			level = max(level, 1)
 			reasons = append(reasons, "embeds removed: "+strings.Join(c.Dropped, ", "))
+		}
+		if len(c.MediaLinked) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "video player replaced by a link to the file: "+strings.Join(c.MediaLinked, ", "))
 		}
 		if it.Status == wpPrivate || it.Protected {
 			level = max(level, 1)
@@ -283,6 +331,8 @@ func Scan(d *Dump, source string) *Report {
 	sort.Strings(r.Forms)
 	r.FormSources = formSources(d, detected)
 	sort.Strings(r.PageBuilders)
+	// A form plugin named on the Forms line is not listed twice.
+	r.UnsupportedPlugins = slices.DeleteFunc(r.UnsupportedPlugins, func(p string) bool { return slices.Contains(r.Forms, p) })
 	sort.Strings(r.UnsupportedPlugins)
 	if len(r.Languages) > 0 {
 		var parts []string
@@ -296,12 +346,19 @@ func Scan(d *Dump, source string) *Report {
 	if !r.PermalinkKept && d.Site.Permalink != "" {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("permalink structure %s cannot be a Hatamoto URL pattern: every post URL changes and gets a 301 redirect", d.Site.Permalink))
 	}
+	if r.PlainPermalinks {
+		r.Warnings = append(r.Warnings, plainPermalinksWarning)
+	}
 	total := r.Fidelity.High + r.Fidelity.Medium + r.Fidelity.Low
 	if total > 0 {
 		r.Fidelity.Percent = r.Fidelity.High * 100 / total
 	}
 	return r
 }
+
+// elementorFormWidgets names the form plugins whose Elementor widget an
+// Elementor layout drops: the page then lost a form, not only a widget.
+var elementorFormWidgets = map[string]string{"metform": "MetForm"}
 
 // maxListedMissing is how many missing image ids a scan note names.
 const maxListedMissing = 20
@@ -335,6 +392,30 @@ func elementorReason(it Item, lr layoutResult) string {
 	return "Elementor: layout approximated from the rendered page"
 }
 
+// formReasons words the forms a body lost. When the run imported a form of
+// the same plugin that no page holds, the page is told to place that form, so
+// the owner does not build a second copy of it.
+func formReasons(plugins []string, run *runForms) []string {
+	var removed, unplaced []string
+	for _, p := range plugins {
+		if run == nil || len(run.unplaced[p]) == 0 {
+			removed = append(removed, p)
+			continue
+		}
+		for _, f := range run.unplaced[p] {
+			unplaced = append(unplaced, fmt.Sprintf("%s form %q was imported, put [form slug=%q] here", p, f.Title, f.Slug))
+		}
+	}
+	var out []string
+	if len(removed) > 0 {
+		out = append(out, "form removed: "+strings.Join(removed, ", ")+" (recreate it with Hatamoto forms)")
+	}
+	if len(unplaced) > 0 {
+		out = append(out, "form not placed: "+strings.Join(unplaced, "; "))
+	}
+	return out
+}
+
 func note(it Item, reason string) ItemNote {
 	return ItemNote{ID: it.ID, Type: it.Type, Title: it.Title, Link: it.Link, Reason: reason}
 }
@@ -359,6 +440,9 @@ func (r *Report) Summary() string {
 		}
 		fmt.Fprintf(&b, "Permalinks: %s (%s)\n", r.Permalink, kept)
 	}
+	if r.PlainPermalinks {
+		b.WriteString("Permalinks: plain (?p=12): old ?p= and ?page_id= addresses forward to the new pages\n")
+	}
 	if r.TrailingSlash {
 		b.WriteString("Trailing slash: on (WordPress permalinks end in /)\n")
 	}
@@ -371,7 +455,7 @@ func (r *Report) Summary() string {
 	list("Page builders", r.PageBuilders)
 	list("Forms", r.Forms)
 	if r.FormsImported > 0 {
-		fmt.Fprintf(&b, "Forms imported: %d form shortcodes are replaced by the imported forms\n", r.FormsImported)
+		fmt.Fprintf(&b, "Forms imported: %s replaced by the imported forms\n", plural(r.FormsImported, "form shortcode is", "form shortcodes are"))
 	}
 	list("Multilingual", r.Multilingual)
 	if r.Redirection != "" {
@@ -475,4 +559,24 @@ func formSources(d *Dump, detected map[string]bool) []FormSource {
 		out = append(out, fs)
 	}
 	return out
+}
+
+// plainPermalinksWarning is the scan line for a site on plain permalinks.
+const plainPermalinksWarning = "plain permalinks (?p=12): pages and posts get this site's addresses, and their old ?p= and ?page_id= addresses answer with a 301 to the new page; other query addresses (?cat=, ?tag=, ?m=) show the home page, and the URL audit lists every old address that does not reach its page"
+
+// plainPermalinks reports whether the published posts and pages are linked by
+// WordPress's plain addresses (?p=12, ?page_id=7) rather than by a path.
+func plainPermalinks(items []Item) bool {
+	plain, other := 0, 0
+	for _, it := range items {
+		if it.Status != wpPublish || it.Link == "" || (it.Type != "post" && it.Type != "page") {
+			continue
+		}
+		if wpQueryAddress(it.Link) {
+			plain++
+		} else if p := normPath(pathOf(it.Link)); p != "/" {
+			other++
+		}
+	}
+	return plain > 0 && plain >= other
 }

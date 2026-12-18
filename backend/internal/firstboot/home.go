@@ -4,7 +4,10 @@
 package firstboot
 
 import (
+	"reflect"
+
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 const (
@@ -71,6 +74,36 @@ func HomeDoc(siteName string) *builder.Doc {
 			"layout":          "split",
 		}),
 	})
+}
+
+// homeDocs lists every first-boot home page ever shipped. A stored seed is the
+// doc of the version that first booted the install, so a reworded HomeDoc must
+// keep its previous version here (see TestCurrentStarterDocIsPinned in kit), or
+// older installs' unedited home pages would count as edited.
+var homeDocs = []func(siteName string) *builder.Doc{
+	HomeDoc,
+}
+
+// IsUntouchedHome reports a page_doc (decoded as any) that is still the
+// first-boot home word for word: equal to the doc first boot writes for the
+// page's name (its headline is the site name). Any edited text, image or
+// setting makes it the owner's page. The old one-section seed has no doc to
+// compare, so it never matches.
+func IsUntouchedHome(name string, doc any) bool {
+	if doc == nil {
+		return false
+	}
+	for _, home := range homeDocs {
+		raw, err := jsonx.Marshal(home(name))
+		if err != nil {
+			continue
+		}
+		var want any
+		if jsonx.Unmarshal(raw, &want) == nil && reflect.DeepEqual(doc, want) {
+			return true
+		}
+	}
+	return false
 }
 
 // seedIDs is every section ID HomeDoc emits (SeedID alone is the old seed).

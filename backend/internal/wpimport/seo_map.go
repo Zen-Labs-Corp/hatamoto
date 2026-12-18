@@ -6,6 +6,7 @@ import (
 	"html"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -36,9 +37,11 @@ type seoSpec struct {
 	opt                           map[string]string
 	typeTitle, typeDesc, taxTitle func() *regexp.Regexp
 	typeNoindex, taxNoindex       func() *regexp.Regexp
-	notMappedKeys                 map[string]string // option key prefix -> label
-	notMappedNoindex              map[string]string // option key -> label, when noindex
-	customRobots                  bool              // *_robots only applies when *_custom_robots is on (Rank Math)
+	// notMappedKeys lists options Hatamoto has no place for (key prefix ->
+	// label), listed only when the owner set a value other than the
+	// plugin's own default (pluginDefault).
+	notMappedKeys map[string]string
+	customRobots  bool // *_robots only applies when *_custom_robots is on (Rank Math)
 }
 
 var seoSpecs = map[string]seoSpec{
@@ -56,8 +59,7 @@ var seoSpecs = map[string]seoSpec{
 		typeTitle: lazyRE(`^pt_(.+)_title$`), typeDesc: lazyRE(`^pt_(.+)_description$`),
 		taxTitle:    lazyRE(`^tax_(.+)_title$`),
 		typeNoindex: lazyRE(`^pt_(.+)_robots$`), taxNoindex: lazyRE(`^tax_(.+)_robots$`),
-		notMappedKeys:    map[string]string{"local_": "Local SEO", "phone_numbers": "Local SEO", "opening_hours": "Local SEO", "redirections": "Redirections", "indexnow": "IndexNow key", "rank_math_indexnow": "IndexNow key"},
-		notMappedNoindex: map[string]string{"date_archive_robots": "Noindex on date archives", "404_robots": "Noindex on 404 pages"},
+		notMappedKeys: map[string]string{"local_": "Local SEO", "phone_numbers": "Local SEO", "opening_hours": "Local SEO"},
 	},
 	"yoast": {
 		opt: map[string]string{
@@ -72,8 +74,6 @@ var seoSpecs = map[string]seoSpec{
 		typeTitle: lazyRE(`^title-(.+)$`), typeDesc: lazyRE(`^metadesc-(.+)$`),
 		taxTitle:    lazyRE(`^title-tax-(.+)$`),
 		typeNoindex: lazyRE(`^noindex-(.+)$`), taxNoindex: lazyRE(`^noindex-tax-(.+)$`),
-		notMappedKeys:    map[string]string{"indexnow": "IndexNow key", "enable_index_now": "IndexNow key", "redirect": "Redirections"},
-		notMappedNoindex: map[string]string{"noindex-archive-wpseo": "Noindex on date archives", "noindex-404-wpseo": "Noindex on 404 pages"},
 	},
 	"tsf": {
 		opt: map[string]string{
@@ -84,8 +84,27 @@ var seoSpecs = map[string]seoSpec{
 			"baidu": "baidu_verification", "pinterest": "pint_verification",
 		},
 		typeNoindex: lazyRE(`^(.+)_noindex$`), taxNoindex: lazyRE(`^(category|post_tag)_noindex$`),
-		notMappedNoindex: map[string]string{"date_noindex": "Noindex on date archives"},
 	},
+	"aioseo":   flatSEOSpec,
+	"seopress": flatSEOSpec,
+}
+
+// flatSEOSpec reads the flat values seo_file_nested.go makes of an All in One
+// SEO or SEOPress export. Noindex on date archives is not listed: the new
+// site has no date archives.
+var flatSEOSpec = seoSpec{
+	opt: map[string]string{
+		"sep": "separator", "home": "home_title",
+		"author": "author_title", "date": "date_title", "search": "search_title", "notfound": "notfound_title",
+		"author_noindex": "author_robots",
+		"twitter":        "twitter", "card": "twitter_card", "fbapp": "fb_app_id", "fbpage": "fb_page",
+		"image": "og_image", "sitetags": "og_tags", "robots_txt": "robots_txt", "robots_global": "robots_global",
+		"google": "verify_google", "bing": "verify_bing", "yandex": "verify_yandex",
+		"baidu": "verify_baidu", "pinterest": "verify_pinterest",
+	},
+	typeTitle: lazyRE(`^pt_(.+)_title$`), typeDesc: lazyRE(`^pt_(.+)_description$`),
+	taxTitle:    lazyRE(`^tax_(.+)_title$`),
+	typeNoindex: lazyRE(`^pt_(.+)_robots$`), taxNoindex: lazyRE(`^tax_(.+)_robots$`),
 }
 
 var seoSeparatorNames = map[string]map[string]string{
@@ -134,6 +153,8 @@ func pluginKey(name string) string {
 		return "seopress"
 	case strings.Contains(n, "allinone"), n == "aioseo":
 		return "aioseo"
+	case strings.Contains(n, "slimseo"):
+		return "slimseo"
 	}
 	return n
 }
@@ -289,14 +310,15 @@ func (b *seoBuilder) fromFile(file *SEOFile, spec seoSpec, schemaOf func(string)
 		b.flag("noindex.author", "Noindex: author archives", "index[noindex_author]",
 			func(s seo.Settings) bool { return s.Index.NoIndexAuthor }, func(s *seo.Settings) { s.Index.NoIndexAuthor = true })
 	}
-	for k, label := range spec.notMappedNoindex {
-		if hasRobot(vals[k], "noindex") {
-			b.notMapped(label)
-		}
-	}
+	// Not listed, because the new site needs nothing for them: noindex on
+	// date archives and 404 pages (it has no date archives, and a missing
+	// page answers 404), the IndexNow key (a key belongs to the site that
+	// serves its key file; Settings > SEO makes a new one), and the defaults
+	// of the plugin's redirection module (the rules themselves are imported
+	// from a redirects file or over REST, and counted in the report).
 	for _, k := range sortedSEOKeys(vals) {
 		for prefix, label := range spec.notMappedKeys {
-			if strings.HasPrefix(k, prefix) && !isEmptySEOValue(vals[k]) {
+			if strings.HasPrefix(k, prefix) && !isEmptySEOValue(vals[k]) && !pluginDefault(plugin, k, vals[k]) {
 				b.notMapped(label)
 			}
 		}
@@ -446,6 +468,25 @@ func (b *seoBuilder) fromLive(l *seoLive) {
 	}
 	if len(l.RobotsExtra) > 0 {
 		b.robotsExtra(l.RobotsExtra)
+	}
+	// Yoast, Rank Math and All in One SEO print max-image-preview:large (and
+	// max-snippet:-1) on every indexed page; without it search engines may
+	// show only a small image preview.
+	if d := seo.ParseDirectives(l.HomeRobots); d.MaxImagePreview != "" || d.MaxSnippet != nil {
+		if v := d.MaxImagePreview; v != "" {
+			b.str("robots.max_image_preview", "Robots: max-image-preview", "robots[max_image_preview]", v,
+				func(s seo.Settings) string { return s.Robots.MaxImagePreview }, func(s *seo.Settings, v string) { s.Robots.MaxImagePreview = v })
+		}
+		if n := d.MaxSnippet; n != nil {
+			b.add(seoField{Key: "robots.max_snippet", Label: "Robots: max-snippet", Path: "robots[max_snippet]",
+				Apply: func(s *seo.Settings) { v := *n; s.Robots.MaxSnippet = &v },
+				Show: func(s seo.Settings) string {
+					if s.Robots.MaxSnippet == nil {
+						return ""
+					}
+					return strconv.Itoa(*s.Robots.MaxSnippet)
+				}})
+		}
 	}
 	if l.Noindex["archive"] {
 		b.flag("noindex.archive", "Noindex: archives", "index[noindex_archive]",
@@ -615,4 +656,49 @@ func verificationCode(v string) string {
 // lazyRE returns a getter that compiles src on first use.
 func lazyRE(src string) func() *regexp.Regexp {
 	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(src) })
+}
+
+// rankMathDefaults are the values Rank Math writes on install for options
+// Hatamoto does not map; the same value in a settings file is not the owner's.
+var rankMathDefaults = map[string]string{
+	"local_business_type":  "Organization",
+	"local_address_format": "{address} {locality}, {region} {postalcode}",
+	"opening_hours_format": "off",
+}
+
+// pluginDefault reports whether v is the plugin's own default for option k.
+func pluginDefault(plugin, k string, v any) bool {
+	if plugin != "rankmath" {
+		return false
+	}
+	if d, ok := rankMathDefaults[k]; ok {
+		return valStr(v) == d
+	}
+	if k == "opening_hours" {
+		return rankMathDefaultHours(v)
+	}
+	return false
+}
+
+// rankMathDefaultHours reports Rank Math's default opening hours: every day
+// of the week, 09:00-17:00.
+func rankMathDefaultHours(v any) bool {
+	list, ok := v.([]any)
+	if !ok || len(list) != 7 {
+		return false
+	}
+	days := map[string]bool{}
+	for _, e := range list {
+		m, ok := e.(map[string]any)
+		if !ok || valStr(m["time"]) != "09:00-17:00" {
+			return false
+		}
+		days[valStr(m["day"])] = true
+	}
+	for _, d := range []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"} {
+		if !days[d] {
+			return false
+		}
+	}
+	return true
 }

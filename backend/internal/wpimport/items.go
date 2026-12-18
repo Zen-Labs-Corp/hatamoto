@@ -2,9 +2,11 @@ package wpimport
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -74,7 +76,7 @@ func itemStatus(it *Item) entity.EntityStatus {
 // body converts an item's HTML and rewrites its links. withEntities resolves
 // internal links to imported entities (the second pass).
 func (r *Runner) body(ctx context.Context, it *Item, withEntities bool) (string, Converted, RewriteStats) {
-	out, conv, st := r.bodyOf(ctx, it.Content, withEntities)
+	out, conv, st := r.bodyOf(ctx, it.Content, withEntities, WithPanels(it.Meta[siteOriginPanelsKey]))
 	if !withEntities {
 		r.countFormRefs(conv)
 		r.recordDeviceRows(it, conv)
@@ -89,8 +91,8 @@ func (r *Runner) bodyHTML(ctx context.Context, in string, withEntities bool) (st
 	return out, st
 }
 
-func (r *Runner) bodyOf(ctx context.Context, in string, withEntities bool) (string, Converted, RewriteStats) {
-	opts := []ConvertOption{WithMedia(r.mediaByID)}
+func (r *Runner) bodyOf(ctx context.Context, in string, withEntities bool, extra ...ConvertOption) (string, Converted, RewriteStats) {
+	opts := append([]ConvertOption{WithMedia(r.mediaByID)}, extra...)
 	if len(r.formSlugs) > 0 {
 		opts = append(opts, WithForms(r.formSlugs))
 	}
@@ -146,6 +148,16 @@ func (r *Runner) itemSlug(it *Item, name string) string {
 	slug := decodeSlug(it.Slug)
 	if slug == "" {
 		slug = author.Slugify(name)
+		if strings.HasPrefix(slug, "author-") && !hasASCIISlugChar(name) {
+			slug = "" // the hash form author.Slugify gives a name in another script
+		}
+	}
+	if !hasASCIISlugChar(slug) {
+		// A slug in another script (自行车维修指南, привет-мир) has nothing a
+		// Hatamoto slug can keep, so the item would fail with "slug is empty".
+		// The type and WordPress id make a slug that is stable across re-syncs;
+		// the old address gets a 301 to it like any other moved one.
+		slug = fallbackSlug(it)
 	}
 	if st := itemStatus(it); st == entity.StatusPublished || st == entity.StatusScheduled || slug == "" {
 		return slug
@@ -198,6 +210,46 @@ func decodeSlug(s string) string {
 	return s
 }
 
+// hasASCIISlugChar reports whether s keeps anything once a Hatamoto slug drops
+// every character outside a-z, 0-9 and the hyphen (entity.normalizeSlug).
+func hasASCIISlugChar(s string) bool {
+	for _, c := range strings.ToLower(s) {
+		if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') {
+			return true
+		}
+	}
+	return false
+}
+
+// fallbackSlug is the slug of an item whose WordPress slug and title have no
+// letter or digit a Hatamoto slug can hold: its type and WordPress id, such as
+// "post-54" or "group-ride-7".
+func fallbackSlug(it *Item) string {
+	typ := strings.Trim(cptSlugRe.ReplaceAllString(strings.ToLower(it.Type), "-"), "-")
+	if typ == "" {
+		typ = "item"
+	}
+	return typ + "-" + strings.Trim(cptSlugRe.ReplaceAllString(it.ID, "-"), "-")
+}
+
+// maxNameLen is the longest entity name the database stores (varchar 255).
+const maxNameLen = 255
+
+// itemName is the entity name of an item: its title, or its slug or "Untitled
+// <id>" when it has none. WordPress allows titles of any length; a longer one is
+// cut to maxNameLen characters and cut is true, so the item is stored instead of
+// failing on the column.
+func itemName(it *Item) (name string, cut bool) {
+	name = strings.TrimSpace(it.Title)
+	if name == "" {
+		name = firstNonEmpty(decodeSlug(it.Slug), "Untitled "+it.ID)
+	}
+	if r := []rune(name); len(r) > maxNameLen {
+		return strings.TrimSpace(string(r[:maxNameLen])), true
+	}
+	return name, false
+}
+
 // siteLanguage is the language of the target site (the settings step has run;
 // the site store caches the row).
 func (r *Runner) siteLanguage(ctx context.Context) (string, error) {
@@ -220,13 +272,17 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 			attrs["featured_image"] = *m.PublicURL
 		}
 	}
-	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.OGImage != "" || s.Canonical != "" {
+	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.NoFollow || s.OGImage != "" || s.Canonical != "" {
 		putSEOTitle(attrs, s)
 		if s.Description != "" {
 			attrs["meta_description"] = s.Description
 		}
 		if s.NoIndex {
 			attrs["no_index"] = true
+		}
+		if s.NoFollow {
+			// The SEO panel's "Do not follow links" switch.
+			attrs["seo"] = map[string]any{"robots": "nofollow"}
 		}
 		if c := canonicalAttr(s.Canonical, it.Link, func(h string) bool { return r.hosts[h] }); c != "" {
 			attrs["canonical_url"] = c
@@ -296,9 +352,9 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s %s: %s", it.Type, it.ID, warn))
 	}
 
-	name := strings.TrimSpace(it.Title)
-	if name == "" {
-		name = firstNonEmpty(decodeSlug(it.Slug), "Untitled "+it.ID)
+	name, cut := itemName(it)
+	if cut && !withEntities {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%s %s %q...: the title is longer than %d characters, the most a title can have here, so it was shortened", it.Type, it.ID, truncateRunes(name, 60), maxNameLen))
 	}
 	slug := r.itemSlug(it, name)
 	ii := entity.ImportItem{
@@ -347,6 +403,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 	if r.prior, err = r.st.All(ctx, KindEntity); err != nil {
 		return err
 	}
+	r.adoptStarterHome(ctx)
 	var batch []entity.ImportItem
 	var batchSrc []*Item
 	flush := func() error {
@@ -359,7 +416,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 	for _, it := range items {
 		if edited[it.ID] {
 			label := fmt.Sprintf("%s %q (%s)", it.Type, it.Title, it.ID)
-			if r.opts.KeepEdited || r.diviKeep(ctx, it) {
+			if r.opts.KeepEdited || r.diviKeep(ctx, it) || r.layoutKeep(ctx, it) {
 				if err := r.keepEdited(ctx, it); err != nil {
 					r.fail(it, err)
 				} else {
@@ -395,6 +452,33 @@ func (r *Runner) importContent(ctx context.Context) error {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were left as they are (see kept_edits)", n))
 	}
 	return nil
+}
+
+// layoutKeep reports whether an item edited in Hatamoto is left alone because
+// its page has a builder layout: the page shows that layout in place of its
+// body, so writing the WordPress body under it changes nothing anyone sees,
+// and replacing the layout would throw away the owner's builder work. Like a
+// Divi page, it is kept whole and listed as kept, never as overwritten.
+func (r *Runner) layoutKeep(ctx context.Context, it *Item) bool {
+	id, ok, err := r.st.Lookup(ctx, KindEntity, it.ID)
+	if err != nil || !ok {
+		return false
+	}
+	ent, err := r.d.Entities.GetEntity(ctx, id)
+	if err != nil {
+		return false
+	}
+	var attrs map[string]jsontext.Value
+	if jsonx.Unmarshal(ent.Attributes, &attrs, jsonx.StoredLoose) != nil {
+		return false
+	}
+	if doc := attrs["page_doc"]; len(doc) == 0 || string(doc) == "null" {
+		return false
+	}
+	if _, hasData := it.Meta[elementorDataKey]; hasData && builtWithElementor(it.Meta) || slices.Contains(DetectBuilders(it.Content), "Elementor") {
+		r.recordBuilderPage(it, layoutResult{Builder: "Elementor", Route: RouteJSON, Note: "edited in Hatamoto since the import: layout left alone"})
+	}
+	return true
 }
 
 // keepEdited adopts the entity an earlier run created for it, untouched.
@@ -462,6 +546,9 @@ func (r *Runner) runBatch(ctx context.Context, batch []entity.ImportItem, src []
 }
 
 func (r *Runner) record(ctx context.Context, it *Item, ir entity.ImportItemResult, ii entity.ImportItem) {
+	if it.ID == r.adoptedHome && r.adoptedHome != "" {
+		ir.Created = true // it took over the starter home page: new to the owner
+	}
 	if ir.Created {
 		r.res.Created++
 	} else {

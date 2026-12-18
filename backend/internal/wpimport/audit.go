@@ -164,6 +164,11 @@ func Audit(ctx context.Context, siteURL string, oldURLs []string, p Prober) *Aud
 		switch {
 		case err != nil:
 			fail(0, "", err.Error())
+		case status == http.StatusOK && wpQueryAddress(raw):
+			// A redirect rule matches the path only: the site forwards the ?p=
+			// and ?page_id= addresses of imported items by their WordPress id,
+			// and any other WordPress query address is the page at /.
+			fail(status, "", "shows the page at "+u.Path+", not the old page: only the ?p= and ?page_id= addresses of imported posts and pages are forwarded")
 		case status == http.StatusOK:
 			res.OK++
 		case status == http.StatusMovedPermanently || status == http.StatusPermanentRedirect:
@@ -200,4 +205,24 @@ func sameSitePath(loc string, hosts map[string]bool) (string, error) {
 		return "", fmt.Errorf("redirects off the site to %s", u.Hostname())
 	}
 	return u.RequestURI(), nil
+}
+
+// wpQueryVars are the WordPress query variables that pick a page, post, term,
+// author or attachment in a plain (?p=12) address.
+var wpQueryVars = []string{"p", "page_id", "cat", "tag", "author", "attachment_id", "m", "year", "monthnum", "post_type", "term", "taxonomy"}
+
+// wpQueryAddress reports whether link is a WordPress plain address, such as
+// /?p=12 or /?cat=3: one that names its content in the query, not the path.
+func wpQueryAddress(link string) bool {
+	u, err := url.Parse(link)
+	if err != nil || u.RawQuery == "" {
+		return false
+	}
+	q := u.Query()
+	for _, k := range wpQueryVars {
+		if q.Get(k) != "" {
+			return true
+		}
+	}
+	return false
 }

@@ -320,9 +320,7 @@ func (b *gfBuilder) field(gf gfField) {
 		for _, c := range gf.Choices {
 			f.Options = append(f.Options, form.FieldOption{Label: string(c.Text), Value: firstNonEmpty(string(c.Value), string(c.Text))})
 		}
-		if f.Type == form.FieldTypeCheckbox && len(f.Options) <= 1 {
-			f.Options = nil
-		}
+		loneChoice(&f, strings.TrimSpace(gf.Label) != "")
 	case "consent":
 		f.Type = form.FieldTypeConsent
 		f.Text = firstNonEmpty(gf.CheckboxLabel, gf.Label)

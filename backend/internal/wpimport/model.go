@@ -75,6 +75,10 @@ type Site struct {
 	ShowOnFront string // "posts" or "page"
 	FrontPageID int
 	PostsPageID int
+	// HomePath is the path of the WordPress site address ("/wp" for a site that
+	// lives at https://example.com/wp), "" at the root. Its permalinks, posts page
+	// and custom type addresses all start with it.
+	HomePath string
 	// Permalink is the WordPress structure, for example "/%year%/%monthnum%/%postname%/",
 	// inferred from the links of posts ("" when unknown).
 	Permalink string
@@ -129,6 +133,8 @@ type Item struct {
 	Date     time.Time
 	Modified time.Time
 	ParentID string
+	// MenuOrder is the page order WordPress sorts page lists by.
+	MenuOrder int
 	// AuthorKey refers to Author.Key.
 	AuthorKey string
 	// FeaturedMedia is a Media.ID.
@@ -139,6 +145,9 @@ type Item struct {
 	SEO           SEO
 	Meta          map[string]string
 	Comments      []Comment
+	// ElementorCSS is the page's own Elementor stylesheet (REST source), which
+	// holds the flex direction and alignment the rendered markup leaves out.
+	ElementorCSS string `json:"-"`
 }
 
 // Comment is a WordPress comment. There is no author URL field on purpose:
@@ -167,6 +176,7 @@ type SEO struct {
 	OGTitle       string
 	OGDescription string
 	NoIndex       bool
+	NoFollow      bool   // the page asks search engines not to follow its links
 	TitleExact    bool   // the title is the whole <title>: it carried no site-name token
 	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
 }
@@ -180,6 +190,23 @@ type Menu struct {
 	// in API order.
 	Locations []string
 	Items     []MenuItem
+	// Block is true for the menu of a block theme: a wp_navigation post, or
+	// the links typed into the Navigation block of its header.
+	Block bool
+	// Shown is the location the old site shows this menu in when the reader
+	// could tell (menu.LocationHeader for the navigation of a block theme's
+	// header); "" otherwise.
+	Shown string
+	// NotShown says why the old site does not show this menu; such a menu is
+	// imported without a location.
+	NotShown string
+	// LeftOut names the blocks of a navigation that are not links (search
+	// box, social icons) and were left out.
+	LeftOut []string
+	// Modified is the last change to the menu, when the source says.
+	Modified time.Time
+	// onlyPages is true for a navigation that is a lone Page List block.
+	onlyPages bool
 }
 
 // MenuItem is one entry of a menu.

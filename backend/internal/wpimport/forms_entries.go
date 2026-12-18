@@ -3,6 +3,7 @@ package wpimport
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -119,14 +120,54 @@ func (r *Runner) entryNotes(forms []SourceForm) {
 		if sf.LoadEntries != nil {
 			continue
 		}
-		note := "Entries are only copied from Gravity Forms; " + pluginName(sf.Plugin) + " entries were not imported"
-		if sf.Plugin == PluginGF && sf.Via == ViaExport {
+		note := "Entries are only copied from Gravity Forms and Ninja Forms; " + pluginName(sf.Plugin) + " entries were not imported"
+		switch {
+		case sf.Plugin == PluginGF && sf.Via == ViaExport:
 			note = "Gravity Forms entries are only copied when the forms are read with the application password, not from an export file"
-		} else if sf.Plugin == PluginGF {
+		case sf.Plugin == PluginGF:
 			note = "Gravity Forms entries were not copied: they are only available with the application password"
+		case sf.Plugin == PluginNinja && sf.Via == ViaExport && (sf.NoID || !numericIDRe().MatchString(sf.ID)):
+			note = "Ninja Forms entries were not copied: the export file has no form id to match them to"
+		case sf.Plugin == PluginNinja:
+			note = "Ninja Forms entries are only copied when the import reads the site's address with an application password and the form's export file is added"
 		}
 		if !hasString(r.res.Forms.Notes, note) {
 			r.res.Forms.Notes = append(r.res.Forms.Notes, note)
 		}
 	}
+}
+
+// importedFormPlugins are the plugin names whose forms the import can create.
+var importedFormPlugins = map[string]bool{
+	"Contact Form 7": true, "Gravity Forms": true, "WPForms": true, "Ninja Forms": true, "Divi": true, "Elementor": true,
+}
+
+// otherEntriesNote says, when the owner asked for past entries, that the
+// entries of forms the import does not convert (Fluent Forms, Formidable and
+// the like) stay behind, so nobody takes the silence for a copy.
+func (r *Runner) otherEntriesNote() string {
+	if !r.opts.FormEntries || r.res == nil || r.res.Report == nil {
+		return ""
+	}
+	var other []string
+	for _, name := range r.res.Report.Forms {
+		if !importedFormPlugins[name] {
+			other = append(other, name)
+		}
+	}
+	if len(other) == 0 {
+		return ""
+	}
+	return "Past entries of " + joinAnd(other) + " forms were not copied: these forms are not imported. Keep a copy of the entries from WordPress before you switch"
+}
+
+// joinAnd joins names as "a", "a and b" or "a, b and c".
+func joinAnd(names []string) string {
+	switch len(names) {
+	case 0:
+		return ""
+	case 1:
+		return names[0]
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }

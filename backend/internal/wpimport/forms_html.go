@@ -407,11 +407,16 @@ func (h *htmlForm) field(g *htmlGroup, wrap *xhtml.Node, plugin string, taken ma
 	label := h.groupLabel(g, wrap)
 	if typ == "checkbox" && len(f.Options) == 1 {
 		// A lone checkbox is a consent or a switch: its own label is the text.
+		// Under a label of its own that the box does not repeat ("Updates"
+		// over "Subscribe to updates") it keeps its one choice, so both are read.
 		own := f.Options[0].Label
-		f.Options = nil
-		if required {
+		switch {
+		case label != "" && own != "" && !strings.EqualFold(strings.TrimSpace(own), strings.TrimSpace(label)):
+		case required:
+			f.Options = nil
 			f.Type, f.Text, label = form.FieldTypeConsent, own, firstNonEmpty(label, own)
-		} else {
+		default:
+			f.Options = nil
 			label = firstNonEmpty(label, own)
 		}
 	}

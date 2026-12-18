@@ -89,7 +89,13 @@ func TestElementorClassicSection(t *testing.T) {
 	if top.S["base"]["bg"] != "#0f172a" || top.S["base"]["pt"] != snapSpace(40) {
 		t.Errorf("section style %v", top.S)
 	}
-	cols := top.C[0]
+	// A boxed section with a background keeps it across the window and boxes
+	// its content at the site width.
+	box := top.C[0]
+	if len(top.C) != 1 || box.T != "container" || box.S["base"]["maxw"] != "container" || box.S["base"]["ml"] != "auto" {
+		t.Fatalf("section content box %+v", box)
+	}
+	cols := box.C[0]
 	if cols.T != "columns" || fmt.Sprint(cols.P["count"]) != "2" || len(cols.C) != 2 || cols.S["base"]["gtc"] != "1fr 1fr" {
 		t.Fatalf("columns %+v", cols)
 	}

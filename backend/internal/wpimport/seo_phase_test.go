@@ -85,7 +85,9 @@ func TestSEORowsOnlyListDifferences(t *testing.T) {
 	}
 }
 
-func TestSEOPhaseSourceUploadsAreNotCopied(t *testing.T) {
+// Files of the old site's media library are not linked from the SEO step:
+// they wait for the media step, which sets them from the imported copies.
+func TestSEOPhaseSourceUploadsWaitForTheMediaStep(t *testing.T) {
 	r := seoTestRunner(t, "http://127.0.0.1:1", Options{NoSEOLive: true, SEOFile: &SEOFile{Plugin: "rankmath", Values: map[string]any{
 		"open_graph_image":    "http://127.0.0.1:1/wp-content/uploads/2024/og.png",
 		"knowledgegraph_logo": "http://127.0.0.1:1/wp-content/uploads/logo.png",
@@ -94,8 +96,17 @@ func TestSEOPhaseSourceUploadsAreNotCopied(t *testing.T) {
 		t.Fatal(err)
 	}
 	res := r.res.SEO
-	if res == nil || len(res.Applied) != 0 || !anyHas(res.NotMapped, "Default share image: upload it") || !anyHas(res.NotMapped, "Organization logo: upload it") {
+	if res == nil || len(res.Applied) != 0 || anyHas(res.NotMapped, "upload it") {
 		t.Errorf("seo = %+v", res)
+	}
+	want := map[string]string{"social.image": "http://127.0.0.1:1/wp-content/uploads/2024/og.png", "kg.logo": "http://127.0.0.1:1/wp-content/uploads/logo.png"}
+	if len(r.seoImages) != len(want) {
+		t.Fatalf("pending images = %+v", r.seoImages)
+	}
+	for _, img := range r.seoImages {
+		if want[img.Key] != img.Raw {
+			t.Errorf("pending image %+v", img)
+		}
 	}
 }
 

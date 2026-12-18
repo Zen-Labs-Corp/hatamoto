@@ -88,8 +88,10 @@ func TestPageCacheInvalidation_Integration(t *testing.T) {
 	var prevName string
 	var prevHome *uuid.UUID
 	hadSite := db.Pool().QueryRow(ctx, `SELECT company_name, homepage_entity_id FROM hatamoto_site_config`).Scan(&prevName, &prevHome) == nil
-	exec(`INSERT INTO hatamoto_site_config (company_name, homepage_entity_id) VALUES ('PC IT', $1)
-		ON CONFLICT (id) DO UPDATE SET homepage_entity_id = EXCLUDED.homepage_entity_id`, livePageID)
+	// No explicit home page: the page set there answers at "/" and its own
+	// path 301s to it, and this test reads the live page at its own path.
+	exec(`INSERT INTO hatamoto_site_config (company_name, homepage_entity_id) VALUES ('PC IT', NULL)
+		ON CONFLICT (id) DO UPDATE SET homepage_entity_id = EXCLUDED.homepage_entity_id`)
 	t.Cleanup(func() {
 		c := context.Background()
 		if hadSite {

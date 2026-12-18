@@ -48,8 +48,9 @@ const (
 	// importBodyLimit bounds an import form: the export file and a little more.
 	importBodyLimit = importjob.MaxWXRBytes + 1<<20
 	// importFormLimit bounds the options and cancel forms: the optional
-	// settings file, the optional form exports and a little more.
-	importFormLimit = wpimport.MaxSEOFileBytes + wpimport.MaxRedirectsFileBytes + wpimport.MaxFormFiles*wpimport.MaxFormFileBytes + 1<<20
+	// settings file or its pasted text (both, to answer with a clear
+	// message), the optional form exports and a little more.
+	importFormLimit = 2*wpimport.MaxSEOFileBytes + wpimport.MaxRedirectsFileBytes + wpimport.MaxFormFiles*wpimport.MaxFormFileBytes + 1<<20
 	// pollEvery is how often the progress panel asks again (htmx), and how
 	// often a browser without JS reloads the page.
 	pollSeconds = 3
@@ -212,6 +213,63 @@ type importSourceData struct {
 	Trend   ui.Tracker
 	Kinds   []ui.RadioCardItem
 	MaxMB   int
+	// Waiting points back at the latest run when it waits for the owner (a
+	// finished scan) or is still working, so leaving the wizard loses nothing.
+	Waiting *importWaiting
+	// Failed is the scan that did not finish, shown on this step so the
+	// owner can fix the address or password and scan again.
+	Failed *failedScan
+}
+
+// importWaiting is the callout that leads back to a run in progress.
+type importWaiting struct{ Title, Text, Href, Label string }
+
+// failedScan is a scan that stopped before its report.
+type failedScan struct{ Title, Error, Hint string }
+
+// waitingFor describes the newest run when the owner still has a step to
+// take there; nil otherwise.
+func (a *Admin) waitingFor(run importjob.Run) *importWaiting {
+	src := runSource(run)
+	switch run.Status {
+	case importjob.StatusScanned:
+		return &importWaiting{Title: "Your scan is ready", Text: "The scan of " + src + " is done. Read its report and choose what to import.", Href: a.runURL(run.ID), Label: "Open the scan report"}
+	case importjob.StatusScanning:
+		return &importWaiting{Title: "A scan is running", Text: "The scan of " + src + " is still running.", Href: a.runURL(run.ID), Label: "See the scan"}
+	case importjob.StatusRunning:
+		return &importWaiting{Title: "An import is running", Text: "The import from " + src + " is still running.", Href: a.runURL(run.ID), Label: "See its progress"}
+	}
+	return nil
+}
+
+// isFailedScan reports a run that stopped before its scan report: the owner
+// is still on the first step.
+func isFailedScan(run *importjob.Run) bool {
+	if run.Report != nil {
+		return false
+	}
+	switch run.Status {
+	case importjob.StatusFailed, importjob.StatusCanceled, importjob.StatusInterrupted:
+		return true
+	}
+	return false
+}
+
+// renderFailedScan shows a scan that did not finish on the source step, with
+// the reason and the address and user filled in (never the password).
+func (a *Admin) renderFailedScan(w http.ResponseWriter, r *http.Request, svc ImportService, run *importjob.Run) {
+	f := &failedScan{Title: "The scan did not finish", Error: run.Error,
+		Hint: "Check the site address and the username below, enter the application password again, then select Scan the site."}
+	switch run.Status {
+	case importjob.StatusCanceled:
+		f.Title, f.Error = "The scan was stopped", ""
+	case importjob.StatusInterrupted:
+		f.Title, f.Error = "The scan stopped when the server restarted", ""
+	}
+	if run.Kind == importjob.KindWXR {
+		f.Hint = "Choose the export file again below, then select Scan the site."
+	}
+	a.renderImportSource(w, r, svc, http.StatusOK, importSourceData{Kind: run.Kind, URL: run.URL, User: run.User, Failed: f})
 }
 
 func importStatusBadge(status string) ui.Badge {
@@ -252,6 +310,9 @@ func (a *Admin) renderImportSource(w http.ResponseWriter, r *http.Request, svc I
 			d.Recent = append(d.Recent, importRunRow{Href: a.runURL(run.ID), Source: runSource(run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(run.Status)})
 		}
 		d.Trend = importTrend(d.Recent, runs)
+		if len(runs) > 0 && d.Failed == nil {
+			d.Waiting = a.waitingFor(runs[0]) // newest first
+		}
 	}
 	d.Kinds = []ui.RadioCardItem{
 		{Value: importjob.KindREST, Title: "From the site's address", Description: "Recommended. Includes menus, settings and, with an application password, drafts.", Checked: d.Kind == importjob.KindREST, Tag: &ui.Badge{Label: "Recommended", Kind: "info", Size: "sm"}},
@@ -392,10 +453,13 @@ func (a *Admin) handleImportRun(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	_ = svc
 	// A poll that finds the run in another state moves the whole page on.
 	if poll := r.URL.Query().Get("poll"); poll != "" && IsHTMX(r) && poll != run.Status {
 		Redirect(w, r, a.runURL(run.ID))
+		return
+	}
+	if isFailedScan(run) {
+		a.renderFailedScan(w, r, svc, run)
 		return
 	}
 	switch run.Status {
@@ -498,6 +562,8 @@ func seoName(s string) string {
 		return "All in One SEO"
 	case "tsf":
 		return "The SEO Framework"
+	case "slimseo":
+		return "Slim SEO"
 	case "":
 		return ""
 	}
@@ -688,6 +754,14 @@ type importOptionsData struct {
 	SEO          bool
 	SEOPlugin    string
 	SEOFileError string
+	// SEOText is the pasted settings text (sent back after a refusal) and
+	// SEOTextError its refusal; SEOWhere says where the detected plugin keeps
+	// its export, and SEOExports and RedirectExports list every plugin's.
+	SEOText         string
+	SEOTextError    string
+	SEOWhere        string
+	SEOExports      []exportWhere
+	RedirectExports []exportWhere
 	// FormSources are the form plugins found; FormEntries the switch for
 	// copying past entries.
 	FormSources []formSourceView
@@ -698,6 +772,13 @@ type importOptionsData struct {
 	// of an uploaded redirects file.
 	Probe              bool
 	RedirectsFileError string
+	// KeptSEO and KeptRedirects are files the last try accepted while it
+	// refused another one, offered again so the owner need not pick them a
+	// second time. FormsDropped: form exports of that try were accepted but
+	// are not kept.
+	KeptSEO       *keptFileView
+	KeptRedirects *keptFileView
+	FormsDropped  bool
 	// ProbeHost is the scheme://host the old-site check asks; "" = the check is
 	// off because the scan found no usable site address.
 	ProbeHost string
@@ -718,16 +799,59 @@ func probeHost(siteURL string) string {
 	return u.Scheme + "://" + u.Host
 }
 
-func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg, fileErr, formErr, redirErr string) {
+// optionFiles is what the options form shows of its file fields after a try:
+// the refusals and the files kept from it.
+type optionFiles struct {
+	SEOErr, FormErr, RedirErr string
+	SEO, Redirects            *keptFileView
+	FormsDropped              bool
+}
+
+// exportWhere says where in WordPress a plugin keeps an export file.
+type exportWhere struct{ Plugin, Where string }
+
+// seoExports are the settings exports the options page explains, keyed by the
+// scan's plugin key. The menu paths are those of Rank Math 1.0.285, Yoast SEO
+// 29.1, All in One SEO 5.0.6.2, SEOPress 10.5.1 and The SEO Framework 5.2.3.
+var seoExports = []struct{ key, plugin, where string }{
+	{"rankmath", "Rank Math", "Rank Math SEO > Status & Tools > Import & Export > Export Settings. The same file carries your redirections."},
+	{"yoast", "Yoast SEO", "Yoast SEO > Tools > Import and Export > Export settings > Export your Yoast SEO settings. Copy the text it shows into the box above."},
+	{"aioseo", "All in One SEO", "All in One SEO > Tools > Import/Export > Export Settings."},
+	{"seopress", "SEOPress", "SEO > Tools > Export settings (SEOPress names its menu SEO)."},
+	{"tsf", "The SEO Framework", "It has no settings export: keep Read SEO settings from the live site on."},
+}
+
+var redirectExports = []exportWhere{
+	{"Redirection", "Read from the old site when you scanned with an application password. Otherwise Tools > Redirection > Export: include Redirects, format JSON, Download."},
+	{"Rank Math", "Nothing to add when the settings file above is Rank Math's: its redirections are read from it. Or Rank Math SEO > Redirections > Export Options > Export to .htaccess."},
+	{"Yoast SEO Premium", "Its redirects export (.csv)."},
+}
+
+func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg string, files optionFiles) {
 	rep := run.Report
 	if rep == nil {
 		a.ErrorBack(w, r, http.StatusConflict, "Scan first", "This import has no scan report yet.", a.runURL(run.ID), "Back to the import")
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: fileErr, FormFileError: formErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: redirErr, ProbeHost: probeHost(rep.Site.URL),
+	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
+		KeptSEO: files.SEO, KeptRedirects: files.Redirects, FormsDropped: files.FormsDropped,
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
+	for _, e := range seoExports {
+		d.SEOExports = append(d.SEOExports, exportWhere{e.plugin, e.where})
+		if e.key == rep.SEOPlugin {
+			d.SEOWhere = e.where
+		}
+	}
+	d.RedirectExports = redirectExports
+	// A refused paste is sent back so the owner can correct it; its error
+	// shows on the text box, not on the file field.
+	if r.Method == http.MethodPost {
+		if d.SEOText = r.PostFormValue("seo_text"); d.SEOText != "" && files.SEOErr != "" {
+			d.SEOFileError, d.SEOTextError = "", files.SEOErr
+		}
+	}
 	want := map[string]bool{}
 	for _, t := range o.Types {
 		want[t] = true
@@ -778,7 +902,7 @@ func (a *Admin) handleImportOptions(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
-	a.renderImportOptions(w, r, http.StatusOK, run, run.Options, "", "", "", "")
+	a.renderImportOptions(w, r, http.StatusOK, run, run.Options, "", optionFiles{})
 }
 
 func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
@@ -791,7 +915,7 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(err), "", "", "")
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(err), optionFiles{})
 		return
 	}
 	valid := map[string]bool{"post": run.Report.Posts > 0, "page": run.Report.Pages > 0}
@@ -811,41 +935,131 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 		NoProbeRedirects: r.PostFormValue("probe_redirects") == "",
 		NoForms:          r.PostFormValue("forms") == "", FormEntries: r.PostFormValue("form_entries") == "1",
 	}
+	// Every file is read before anything is refused, so one refusal names
+	// every problem and the files that were fine are offered again.
+	files := a.readImportFiles(r, run.ID)
 	if len(types) == 0 {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "Choose at least one kind of content to import.", "", "", "")
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "Choose at least one kind of content to import.", a.keepImportFiles(r, run.ID, files))
 		return
 	}
-	seo, fileErr := readSEOFile(r)
-	if fileErr != "" {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", fileErr, "", "")
+	if files.refused() {
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "A file was refused: see the marked field below.", a.keepImportFiles(r, run.ID, files))
 		return
 	}
-	rules, redirErr := readRedirectsFile(r)
-	if redirErr != "" {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", "", "", redirErr)
-		return
-	}
-	forms, formErr := readFormFiles(r)
-	o.FormFiles = len(forms)
-	if formErr != "" {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "", "", formErr, "")
-		return
-	}
-	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, seo, rules, forms)
+	o.FormFiles = len(files.forms)
+	err := svc.Start(r.Context(), run.ID, importActor(r), r.Host, o, files.seo, files.rules, files.forms)
 	if a.importActionFailed(w, r, run.ID, err) {
 		return
 	}
 	http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 }
 
-const seoFileRefused = "That is not a supported settings file. Use a Rank Math .json, a Yoast export or a TSF .json, up to 1 MiB."
+// importFiles are the file fields of one options form post.
+type importFiles struct {
+	seo                       *wpimport.SEOFile
+	rules                     *wpimport.RedirectsFile
+	forms                     []importjob.FormUpload
+	seoName, rulesName        string
+	seoErr, redirErr, formErr string
+}
 
-// readSEOFile parses the optional settings file of the options form. The
+func (f importFiles) refused() bool { return f.seoErr != "" || f.redirErr != "" || f.formErr != "" }
+
+// importUserKey is the signed-in user a kept file belongs to.
+func importUserKey(r *http.Request) string {
+	if u := userFrom(r.Context()); u != nil {
+		return u.ID
+	}
+	return ""
+}
+
+// readImportFiles reads the settings, redirects and form files of the options
+// form. A settings or redirects file the last try kept (its switch is sent
+// with a token) stands in for one not picked again; a new file wins.
+func (a *Admin) readImportFiles(r *http.Request, run uuid.UUID) importFiles {
+	var f importFiles
+	user := importUserKey(r)
+	f.seo, f.seoErr = readSEOFile(r)
+	f.seoName = uploadName(r, "seo_file")
+	if f.seo != nil && f.seoName == "" {
+		f.seoName = "the pasted settings" // read from the seo_text box
+	}
+	if f.seo == nil && f.seoErr == "" {
+		if k, ok := a.importKept.get(r.PostFormValue("seo_file_kept"), run, user); ok && k.seo != nil {
+			f.seo, f.seoName = k.seo, k.name
+		}
+	}
+	f.rules, f.redirErr = readRedirectsFile(r)
+	f.rulesName = uploadName(r, "redirects_file")
+	if f.rules == nil && f.redirErr == "" {
+		if k, ok := a.importKept.get(r.PostFormValue("redirects_file_kept"), run, user); ok && k.rule != nil {
+			f.rules, f.rulesName = k.rule, k.name
+		}
+	}
+	f.forms, f.formErr = readFormFiles(r)
+	return f
+}
+
+// keepImportFiles holds on to the settings and redirects files a refused try
+// accepted and says what the form shows of them. Form exports are not kept:
+// they can be several MiB, so the form asks for them again.
+func (a *Admin) keepImportFiles(r *http.Request, run uuid.UUID, f importFiles) optionFiles {
+	out := optionFiles{SEOErr: f.seoErr, RedirErr: f.redirErr, FormErr: f.formErr, FormsDropped: len(f.forms) > 0}
+	user := importUserKey(r)
+	if f.seo != nil {
+		name := keptFileName(f.seoName)
+		if tok := a.importKept.put(keptFile{run: run, user: user, name: name, seo: f.seo}); tok != "" {
+			out.SEO = &keptFileView{Token: tok, Label: "Keep " + name}
+		}
+	}
+	if f.rules != nil {
+		name := keptFileName(f.rulesName)
+		if tok := a.importKept.put(keptFile{run: run, user: user, name: name, rule: f.rules}); tok != "" {
+			out.Redirects = &keptFileView{Token: tok, Label: "Keep " + name}
+		}
+	}
+	return out
+}
+
+// uploadName is the name of the file sent in field, "" when none was.
+func uploadName(r *http.Request, field string) string {
+	if r.MultipartForm == nil {
+		return ""
+	}
+	for _, h := range r.MultipartForm.File[field] {
+		if h.Filename != "" {
+			return h.Filename
+		}
+	}
+	return ""
+}
+
+const seoFileRefused = "That is not a supported settings file. Use a settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework, up to 1 MiB."
+
+const seoFileAndText = "Choose the settings file or paste its text, not both."
+
+// readSEOFile parses the optional settings file of the options form, or the
+// settings text pasted in its place (Yoast shows its export as text). The
 // bytes are dropped here: only the parsed values go on, in memory.
 func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
+	text := r.PostFormValue("seo_text")
 	f, hdr, err := r.FormFile("seo_file")
 	if err != nil {
-		return nil, ""
+		if strings.TrimSpace(text) == "" {
+			return nil, ""
+		}
+		if len(text) > wpimport.MaxSEOFileBytes {
+			return nil, seoFileRefused
+		}
+		seo, err := wpimport.ParseSEOFile(strings.NewReader(text))
+		if err != nil {
+			return nil, seoFileRefused
+		}
+		return seo, ""
+	}
+	if strings.TrimSpace(text) != "" {
+		f.Close()
+		return nil, seoFileAndText
 	}
 	defer f.Close()
 	if hdr.Size > wpimport.MaxSEOFileBytes {
@@ -858,7 +1072,7 @@ func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
 	return seo, ""
 }
 
-const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv), up to 1 MiB."
+const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv) or Rank Math's .htaccess export, up to 1 MiB."
 
 // readRedirectsFile parses the optional redirects file of the options form,
 // in memory only, like readSEOFile.
@@ -1015,6 +1229,12 @@ func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
 
 // ---- step 5: report ----
 
+// editGroup is one list of the report's Edits made here card, with its lead-in.
+type editGroup struct {
+	Note  string
+	Items []string
+}
+
 type issueRow struct{ Kind, Item, Message string }
 
 type linkRow struct {
@@ -1037,16 +1257,18 @@ type importReportData struct {
 	MoreErrs  int
 	Warnings  []string
 	Conflicts []linkRow
-	Edits     []string // overwritten or kept edits, with a lead-in
-	EditsNote string
+	Edits     []editGroup // the overwritten edits, then the kept ones
 	Left      []string
 	Redirects []linkRow
 	// RuleRedirects counts the redirect rules the run added; they are listed
 	// in their own section, not under Redirects.
 	RuleRedirects int
-	Audit         *wpimport.AuditResult
-	AuditBad      []linkRow
-	MoreAudit     int
+	// PlainPermalinks is true when the old site used ?p=12 addresses, which no
+	// redirect rule can match: the site forwards them by WordPress id.
+	PlainPermalinks bool
+	Audit           *wpimport.AuditResult
+	AuditBad        []linkRow
+	MoreAudit       int
 	// AuditHidden are old author pages kept 404 until the person is public.
 	AuditHidden []linkRow
 	Low         []lowRow
@@ -1185,6 +1407,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		if rr := res.RedirectRules; rr != nil {
 			d.RuleRedirects = rr.Added
 		}
+		d.PlainPermalinks = res.Report != nil && res.Report.PlainPermalinks
 		redirects := res.Redirects + d.RuleRedirects
 		d.Summary = []countRow{{"Pages and posts created", res.Created}, {"Pages and posts updated", res.Updated}, {"Pages and posts that failed", res.Failed},
 			{"Categories and tags", res.Terms}, {"Authors", res.Authors}, {"Media files imported", res.MediaImported}, {"Media files reused", res.MediaReused},
@@ -1206,11 +1429,12 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		for _, c := range res.URLConflicts {
 			d.Conflicts = append(d.Conflicts, linkRow{Path: c.URL, Link: sitePath(c.URL), Note: c.Reason})
 		}
-		switch {
-		case len(res.OverwrittenEdits) > 0:
-			d.Edits, d.EditsNote = res.OverwrittenEdits, "These items were edited here after the last import and were overwritten by this run:"
-		case len(res.KeptEdits) > 0:
-			d.Edits, d.EditsNote = res.KeptEdits, "These items were edited here after the last import and were left alone:"
+		// One run can do both: with Keep my edits off, a page changed in the builder is still kept.
+		if len(res.OverwrittenEdits) > 0 {
+			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were overwritten by this run:", Items: res.OverwrittenEdits})
+		}
+		if len(res.KeptEdits) > 0 {
+			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
 		}
 		d.Left = res.WPContentLeft
 		d.Audit = res.Audit

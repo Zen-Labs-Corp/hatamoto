@@ -28,6 +28,18 @@ type Rewriter struct {
 	Entity func(path string, query url.Values) (EntityRef, bool)
 	// Path maps any other old-site path to its new one (terms, authors); nil keeps it.
 	Path func(path string) (string, bool)
+	// Public gives a path the rewrite resolved to this site (an entity or a
+	// mapped term path) the form the site answers at, with the trailing slash
+	// when that setting is on; nil keeps it. Bodies do not need it (the page
+	// renderer resolves their entity links), builder layouts do.
+	Public func(path string) string
+}
+
+func (r *Rewriter) public(p string) string {
+	if r.Public == nil {
+		return p
+	}
+	return r.Public(p)
 }
 
 // RewriteStats counts what a rewrite did.
@@ -148,7 +160,7 @@ func (r *Rewriter) anchor(n *xhtml.Node, st *RewriteStats, unwrap *[]*xhtml.Node
 	if r.Entity != nil {
 		if ref, ok := r.Entity(u.Path, u.Query()); ok {
 			setAttr(n, "data-entity-id", ref.ID.String())
-			setAttr(n, "href", ref.Path+fragment(u))
+			setAttr(n, "href", r.public(ref.Path)+fragment(u))
 			st.LinksRewritten++
 			return
 		}
@@ -157,7 +169,7 @@ func (r *Rewriter) anchor(n *xhtml.Node, st *RewriteStats, unwrap *[]*xhtml.Node
 	mapped := false
 	if r.Path != nil {
 		if np, ok := r.Path(u.Path); ok {
-			path, mapped = np, true
+			path, mapped = r.public(np), true
 		}
 	}
 	if r.Entity != nil && !mapped && u.Path != "" && u.Path != "/" && !strings.HasPrefix(u.Path, "/wp-") && u.RawQuery == "" {

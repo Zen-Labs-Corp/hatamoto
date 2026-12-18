@@ -43,3 +43,18 @@ func TestPrintImportResultACFJSON(t *testing.T) {
 		}
 	}
 }
+
+// The pages to review are printed again after the run, as the run left them.
+func TestPrintImportResultReview(t *testing.T) {
+	var b bytes.Buffer
+	res := &wpimport.Result{Report: &wpimport.Report{LowFidelity: []wpimport.ItemNote{{Type: "page", Title: "Get a Quote", Reason: "form not placed: Ninja Forms form \"Request a quote\" was imported, put [form slug=\"request-a-quote\"] here"}}}}
+	printImportResult(&b, res, time.Second, false)
+	if !strings.Contains(b.String(), "  Pages to review:\n    page \"Get a Quote\": form not placed: Ninja Forms form") {
+		t.Errorf("output lacks the pages to review:\n%s", b.String())
+	}
+	b.Reset()
+	printImportResult(&b, &wpimport.Result{Report: &wpimport.Report{}}, time.Second, false)
+	if strings.Contains(b.String(), "Pages to review") {
+		t.Errorf("a run without pages to review printed the heading:\n%s", b.String())
+	}
+}

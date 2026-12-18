@@ -165,7 +165,7 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 			set["url_pattern"] = p
 		}
 		if pp := r.postsPage(); pp != nil {
-			if p := normPath(pathOf(pp.Link)); p != "/" {
+			if p := underHome(normPath(pathOf(pp.Link)), r.dump.Site.HomePath); p != "/" {
 				set["archive_path"] = p
 				if pp.Title != "" {
 					set["archive_title"] = truncateRunes(pp.Title, entity.MaxArchiveTitleLen)
@@ -234,7 +234,7 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 		}
 	}
 	if sample != nil {
-		old := normPath(pathOf(sample.Link))
+		old := underHome(normPath(pathOf(sample.Link)), r.dump.Site.HomePath)
 		if prefix, ok := strings.CutSuffix(old, "/"+sample.Slug); ok && sample.Slug != "" && sample.ParentID == "" {
 			if ct.Hierarchical {
 				settings["url_pattern"] = prefix + "/{path}"
@@ -406,7 +406,16 @@ func termSlug(t Term) string {
 	if s := taxonomy.Slugify(t.Name); s != "" {
 		return s
 	}
-	return author.Slugify(t.Name) // hash form for names without ASCII letters
+	// The name has no ASCII letter or digit: author.Slugify strips accents where it
+	// can, and otherwise gives "author-" and a hash of the name. A tag is not an
+	// author, so the hash form takes the term kind instead ("tag-fede1630").
+	s := author.Slugify(t.Name)
+	if hash, ok := strings.CutPrefix(s, "author-"); ok {
+		if kind := strings.Trim(cptSlugRe.ReplaceAllString(termKind(t.Taxonomy), "-"), "-"); kind != "" {
+			return kind + "-" + hash
+		}
+	}
+	return s
 }
 
 // importTerms creates categories, tags and custom terms, parents first.
@@ -508,7 +517,8 @@ func (r *Runner) importMenus(ctx context.Context) error {
 			continue
 		}
 		r.res.Menus++
-		p := MenuPlacement{Name: m.Name, Location: places[i].Location, From: places[i].From, Why: places[i].Why, LayoutRemoved: removed, Items: n}
+		p := MenuPlacement{Name: m.Name, Location: places[i].Location, From: places[i].From, Why: places[i].Why, LayoutRemoved: removed, Items: n,
+			Block: m.Block, LeftOut: m.LeftOut}
 		// A menu left unplaced this run can still hold a location from an
 		// earlier import (the location is first-wins); say so, unless another
 		// menu of this run took it.
@@ -793,6 +803,18 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	for old, to := range r.termPaths {
 		if old != normPath(to) && old != "/" {
 			redirectTo(old, to, "", uuid.Nil)
+		}
+	}
+	if home := r.dump.Site.HomePath; home != "" {
+		// The old home page of a WordPress that lived in a directory (/wp/):
+		// the site's home page is at / here.
+		redirectTo(home, "/", r.dump.Site.Title, uuid.Nil)
+		// Its posts page is not imported as a page: on an empty site its path,
+		// without the directory, became the post archive (prepareSchemas).
+		if pp := r.postsPage(); pp != nil && !r.opts.NoPermalinks && r.state != nil && r.state.Mode != ModeExisting {
+			if old := normPath(pathOf(pp.Link)); old != "/" && underHome(old, home) != old {
+				redirectTo(old, underHome(old, home), pp.Title, uuid.Nil)
+			}
 		}
 	}
 	return r.removeStaleRedirects(ctx, want)

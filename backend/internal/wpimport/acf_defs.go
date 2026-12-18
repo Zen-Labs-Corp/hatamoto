@@ -50,6 +50,9 @@ func keepMeta(meta map[string]string, k, v string) bool {
 	if k == elementorDataKey {
 		return len(v) <= maxElementorDataBytes
 	}
+	if k == siteOriginPanelsKey {
+		return len(v) <= phpMaxLen
+	}
 	if len(v) < 2048 {
 		return true
 	}

@@ -41,6 +41,10 @@ func (r *Runner) importSEO(ctx context.Context) error {
 	}
 
 	plan := buildSEOPlan(r.opts.SEOFile, live, r.slugOf, r.dump.Detect.SEOPlugin)
+	// The wizard's live read covers the old sitemap too.
+	if !r.opts.NoSEOLive && oldSitemapListsTerms(r.dump) {
+		plan.Fields = append(plan.Fields, termSitemapField())
+	}
 	res.Plugin = plan.Plugin
 	res.NotMapped = append(res.NotMapped, plan.NotMapped...)
 	res.NotMapped = append(res.NotMapped, plan.Notes...)
@@ -51,7 +55,7 @@ func (r *Runner) importSEO(ctx context.Context) error {
 		r.applySEOPlan(ctx, res, plan)
 	}
 	r.seoExtras(ctx, r.opts.SEOFile, live, res)
-	if len(res.Applied)+len(res.Would)+len(res.NotMapped) == 0 {
+	if len(res.Applied)+len(res.Would)+len(res.NotMapped)+len(r.seoImages) == 0 {
 		r.res.SEO = nil
 	}
 	return nil
@@ -64,16 +68,16 @@ func (r *Runner) isSourceUpload(raw string) bool {
 	return err == nil && r.hosts[strings.ToLower(u.Hostname())] && strings.Contains(u.Path, "/wp-content/uploads/")
 }
 
-// dropSourceUploads removes the default share image when it is a source
-// upload and lists it under Not mapped instead.
+// dropSourceUploads takes the default share image out of the plan when it is
+// a source upload: the media step sets it once the file is imported.
 func (r *Runner) dropSourceUploads(fields []seoField, res *SEOResult) []seoField {
 	kept := fields[:0:0]
 	for _, f := range fields {
 		if f.Key == "social.image" {
 			s := seo.Defaults()
 			f.Apply(&s)
-			if r.isSourceUpload(f.Show(s)) {
-				res.NotMapped = append(res.NotMapped, "Default share image: upload it in Settings > SEO")
+			if raw := f.Show(s); r.isSourceUpload(raw) {
+				r.seoImages = append(r.seoImages, seoImage{Key: f.Key, Label: f.Label, Raw: raw})
 				continue
 			}
 		}

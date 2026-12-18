@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -120,6 +121,9 @@ type renderHandlers struct {
 
 	log404        func(path, referer, userAgent string)
 	checkRedirect func(ctx context.Context, path string) *redirect.Redirect
+	// queryRedirect is where "/" plus a query goes, or "": an imported
+	// WordPress site's plain permalinks (/?p=12). Nil: none.
+	queryRedirect func(ctx context.Context, q url.Values) string
 	loadHome      func(r *http.Request) (*PublicPageResponse, pageOutcome, error)
 	// snapshot is the URL registry snapshot; it carries the public locale set.
 	// Nil: a single-locale install.
@@ -238,6 +242,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		h.checkRedirect = s.matchRedirect
 		h.log404 = s.redirectService.Log404Async
 	}
+	h.queryRedirect = s.wordpressQueryTarget
 	return h
 }
 
@@ -250,11 +255,24 @@ func (s *Server) resolveRouteForRender(ctx context.Context, path string, r *http
 		repo:     entity.NewPostgresPublicRepository(s.db),
 		loadPage: s.loadPublicPage,
 		loadHome: s.loadHomepage,
+		homeID:   s.homepageID,
 	}
 	if s.redirectService != nil {
 		deps.checkRedirect = s.matchRedirect
 	}
 	return s.resolveRouteWith(ctx, deps, path, withoutAccept(r))
+}
+
+// homepageID is the configured home page, uuid.Nil when none is set.
+func (s *Server) homepageID(ctx context.Context) (uuid.UUID, bool) {
+	if s.siteConfig == nil {
+		return uuid.Nil, false
+	}
+	cfg, err := s.siteConfig.Get(ctx)
+	if err != nil || cfg == nil {
+		return uuid.Nil, false
+	}
+	return cfg.HomepageEntityID, true
 }
 
 // withoutAccept returns r without its Accept header. The loaders switch on
@@ -277,6 +295,12 @@ func (h *renderHandlers) handleRenderHome(w http.ResponseWriter, r *http.Request
 	}
 	if h.redirectIfMatched(w, r, "/") {
 		return
+	}
+	if h.queryRedirect != nil && r.URL.RawQuery != "" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		if target := h.queryRedirect(r.Context(), r.URL.Query()); target != "" {
+			writeRenderRedirect(w, r, &redirectHit{Target: target, Status: http.StatusMovedPermanently})
+			return
+		}
 	}
 	// With prefix-all every locale, the default included, lives under its own
 	// segment: the bare root points at the default locale's home. Never cached.

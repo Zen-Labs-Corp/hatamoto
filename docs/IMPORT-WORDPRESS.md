@@ -39,9 +39,13 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--allow-private-hosts` | Allow a **source** on a private or loopback address. Off by default: the importer uses the same SSRF guard as plugin `http.fetch`. It lifts the guard for every URL the source names (media, sitemaps), so use it only for a site you control. |
 | `--no-permalinks` | Keep the post and page URL patterns instead of copying WordPress's; old URLs then redirect. |
 | `--keep-edited` | On a re-run, leave alone items you edited in Hatamoto since the last import. Without it they are overwritten and listed. |
-| `--no-seo-live` | Do not read the old site's public pages for its global SEO settings (see [Global SEO settings](#global-seo-settings)). The settings file has no flag: it is wizard only. |
+| `--no-seo-live` | Do not read the old site's public pages for its global SEO settings (see [Global SEO settings](#global-seo-settings)). The settings file is read with `--seo-file`. |
+| `--seo-file FILE` | The SEO plugin's settings export (a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`, up to 1 MiB), the same file as the wizard's settings file field. Read before anything else starts; an unreadable, oversized or unsupported file stops the command. Ignored with `--scan-only`. See [Global SEO settings](#global-seo-settings). |
 | `--redirects-file FILE` | A Redirection, Rank Math or Yoast Premium export (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
 | `--no-probe-redirects` | Do not ask the old site about broken internal links (see below). |
+| `--form-file FILE` | A WPForms, Ninja Forms or Gravity Forms export whose forms are imported; repeat it for each file (up to 8 of 1 MiB). Each file is read before anything starts, and one that is not a form export stops the command. Ignored with `--scan-only`. |
+| `--form-entries` | Also import past form entries, as the wizard's **Also import past entries**. |
+| `--no-forms` | Import no forms. |
 | `--json` | Print the report as JSON. |
 | `--media-concurrency N`, `--max-items N` | Downloads in parallel (default 4); refuse sources bigger than N items. |
 
@@ -92,9 +96,9 @@ limit the page keeps its text as HTML and the report says so.
 Counts (posts, pages, custom post types, drafts, private, media, terms, authors, menus, URLs in the old
 sitemap), the permalink structure and whether it becomes a Hatamoto URL pattern, the SEO plugin
 (Yoast, Rank Math, SEOPress, All in One SEO, and The SEO Framework in a WXR file), page builders (Elementor, Divi, WPBakery, Avada, Beaver
-Builder, Bricks), forms (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable, Fluent Forms), ACF field groups, multilingual
+Builder, Bricks), forms (Contact Form 7, Gravity Forms, WPForms, Ninja Forms, Formidable, Fluent Forms, Forminator, Everest Forms, MetForm, MC4WP, Kadence Blocks, Spectra, and any other form in a body), ACF field groups, multilingual
 plugins (WPML, Polylang: every language is imported and tagged where the source says which, and the report counts the items per language), the
-other plugins found (listed as unsupported), the shortcodes converted to HTML (WPBakery headings, buttons and images, Divi modules, `[caption]` and `[embed]`)
+other plugins whose content or features do not come across (by name; theme, builder, AI and survey helpers that hold no content are left out), the shortcodes converted to HTML (WPBakery headings, buttons and images, Divi modules, `[caption]` and `[embed]`)
 apart from the shortcodes removed from a body (in the JSON report `shortcodes` is the removed ones and
 `shortcodes_converted` the converted ones), and **expected fidelity**:
 the share of items that import without loss, with each medium or low item and why. A WPBakery item whose only
@@ -121,7 +125,7 @@ counts the comments found and the pingbacks and trackbacks that will be skipped.
 | Authors | **people** (`person` entities): name, bio and, for an avatar on the site itself, the photo, with the WordPress slug. They are **not public** (no page, sitemap entry or linked byline) until the owner switches Public profile on; posts credit them through the byline. An existing person with that slug is used as it is, never overwritten |
 | Media library | media, downloaded through the SSRF guard (size cap = the media limit), deduplicated by content hash; every size (`-300x200`, `-scaled`) maps to the one original |
 | Body | `attributes.content`, sanitised by the rich-text policy |
-| SEO title, description, canonical, noindex, social image | `meta_title`, `meta_title_exact`, `meta_description`, `canonical_url`, `no_index`, `og_image`. `meta_title_exact` is set when the imported title is the whole page title: a WXR title template without a site-name variable, or a REST rendered title that does not contain the old site title. The page then prints that title as written, without the site name added. `canonical_url` is written only when the canonical names another address: one on the old site keeps its path (`/services/lawn-mowing/`), so it names the new site after the domain moves, and one on another site is kept whole. |
+| SEO title, description, canonical, noindex, nofollow, social image | `meta_title`, `meta_title_exact`, `meta_description`, `canonical_url`, `no_index`, `seo.robots` (`nofollow`; when a page carries several robots tags, the strictest counts), `og_image`. `meta_title_exact` is set when the imported title is the whole page title: a WXR title template without a site-name variable, or a REST rendered title that does not contain the old site title. The page then prints that title as written, without the site name added. `canonical_url` is written only when the canonical names another address: one on the old site keeps its path (`/services/lawn-mowing/`), so it names the new site after the domain moves, and one on another site is kept whole. |
 | Global SEO settings (title separator, home, archive and 404 titles, per-type title templates and noindex, social handle and card, verification tags, robots.txt extras, per-type sitemap exclusion, organization name, logo and profiles) | the site's SEO settings, the `post`/type schemas' sitemap setting and the site configuration. See "Global SEO settings" below. |
 | Menus | menus with nesting; pages become entity links. An item without a title of its own takes its page's or term's title, as WordPress shows it. The location comes from the WordPress theme locations (REST source keeps all of a menu's locations) or, failing that, from the menu name (header, footer, sidebar). An explicit header location (`primary`, `main_navigation`, `top-menu`, ...) wins the header over name words; a menu that loses it can still take the footer or sidebar from its other locations. The header goes to one menu, an exact name (Main Menu, Primary, Header, ...) before a partial one, the first in the export on a tie; a menu whose name says mobile gets no location; each location goes to one menu. The imported menu takes the location from its previous holder, which is left unassigned. The Menus card opens with "N menus imported, M placed in a theme location." and a table of Menu, Items and Location: the header shows as "Main navigation", with "(was top-menu)" when a WordPress location earned it, "(from an earlier import)" when the menu is left without a location this run but still holds one an earlier import gave it, and "none" with the reason otherwise. Mega-menu plugins: QuadMenu, Max Mega Menu (`_megamenu`) and UberMenu (`_ubermenu_settings`) are recognised in the WXR file; the layout is not rebuilt, the links import as a plain dropdown, layout-only items (QuadMenu and UberMenu columns, rows, widgets, ...) are left out and their links move up, and the report names the plugin. Item settings in a shape the import does not know are imported as plain links and listed in the report. The REST source detects the same plugins only when the site exposes that item meta in the REST API; otherwise there is no claim and the menu imports as a plain dropdown |
 | Private, password-protected and draft content | drafts (listed in the report) |
@@ -212,8 +216,17 @@ requests. Links in menus are not checked. The options page of the wizard shows w
 The report counts the links checked, the redirects added and those not reachable (and not found, not imported
 or not checked when there are any).
 
-Rank Math and Yoast settings exports carry no redirect rules that the importer reads; they are still listed
-as not imported under the SEO settings.
+A Rank Math settings export given as the SEO settings file carries the rules of Rank Math's Redirections module
+(its "redirections" list): when the run has no redirects file and read no Redirection rules from the site, those
+rules are imported (origin "Rank Math settings file"). When the site's Redirection rules were read, they win and
+a warning says the settings file's rules were set aside. Yoast settings exports carry no redirect rules.
+
+The redirects file may also be an Apache `.htaccess` file, such as the "Export to .htaccess" file of Rank Math's
+Redirections screen (origin "Apache .htaccess file"). Only two shapes become rules: a `RewriteRule` whose pattern
+is a plain path anchored the way Rank Math writes it (`^old\-page/?$`) with an `[R=code]` flag, and a
+`Redirect [code] /old /new` line (for the path itself; Apache would also forward the paths below it). Patterns
+Rank Math writes for "starts with", "ends with" and "contains", other regular expressions, `RedirectMatch`, rules
+behind a `RewriteCond`, internal rewrites and `[G]` are listed as skipped with their reason.
 
 ## Design profile
 
@@ -290,28 +303,53 @@ Sources, both optional and combined:
 
 - **Live read** (on by default; `--no-seo-live` or the wizard switch turns it off). It reads the old site's public
   pages, bounded: the home page, one post, one archive and `robots.txt`, all on the source's own host.
-  A read that fails is a warning, never an error.
-- **Settings file** (wizard only): a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`; other
-  formats are refused. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
-  are kept and nothing from the file is stored. A **Resume** does not carry it: upload it again.
+  A read that fails is a warning, never an error. The `max-image-preview` and `max-snippet` values of the home
+  page's robots tag (Yoast, Rank Math and All in One SEO print `max-image-preview:large, max-snippet:-1` on every
+  indexed page) become the site's robots defaults; `max-video-preview` has no Hatamoto setting.
+- **Settings file** (the wizard's file field, or `--seo-file`): a Rank Math settings `.json`, a Yoast export, an All in One SEO or SEOPress
+  settings `.json`, or a TSF settings `.json`; other formats are refused. Yoast shows its export as text, so the
+  options page also takes the text pasted into **Or paste the settings text** (same parser, same cap; a file and a
+  paste together are refused). The options page names where each plugin keeps its export. All in One SEO and SEOPress nest their
+  options: only the paths the mapper uses are read (never a licence or API key), a noindex or nofollow only where it
+  differs from the plugin's default, and a SEOPress module that is switched off is skipped. Up to 1 MiB. It is data only, never executed; its values are read, only the mapped values
+  are kept and nothing from the file is stored. A **Resume** does not carry it: upload it again (or pass `--seo-file` again).
 
 Plugin option names are matched on a best-effort basis; an option a plugin version renamed is listed as not
 mapped rather than guessed.
 
+On an empty site the SEO plugin's organization name replaces the WordPress title as the site name, which page
+titles end with; its **Applied** row is labelled "Site name (from the organization name)" and its value names the
+WordPress title it replaced, so the owner can change it back under Settings > General.
+
+When the live read finds category, tag or other term archives in the old sitemap, the taxonomy sitemaps
+(**Settings > SEO > Sitemap**) are turned on, so those archives stay in the sitemap.
+
 The report's "SEO settings" card lists **Applied** rows on an empty site. On a site with content nothing is
 written: the same rows appear as **Would change**, so an existing site's SEO settings never change. **Not mapped**
-lists what has no Hatamoto equivalent (for example Local SEO, the redirection module of the SEO plugin and IndexNow options, noindex on date
-archives or 404 pages). A value that fails validation is listed there with the reason.
+lists what the owner set that has no Hatamoto equivalent (for example Rank Math's Local SEO, when a value differs from
+the plugin's own default). Options the new site needs nothing for are not listed: noindex on date archives and 404
+pages (there are no date archives, and a missing page answers 404), the IndexNow key (Settings > SEO makes a new one)
+and the defaults of the plugin's redirection module. A value that fails validation is
+listed there with the reason.
+
+The organization logo and the default share image usually live in the old site's media library. The SEO step runs
+before the media step, so they are set from the imported copies once the media step has run: the share image in the
+SEO settings, the logo in the site settings (which the organization graph prints) when the site has no logo yet. With
+files switched off they are listed under **Not mapped** with the reason.
 
 ## Limits
 
 Languages other than the site language are imported but not linked as translations, get no redirects and are served only once their locale is public (see the language row above); Elementor and Divi layouts become builder pages (Elementor exact from a WXR file, approximated over REST), WPBakery content is converted but its layout is not (rows shown on one device only are kept and hidden on the other), and Avada, Beaver Builder and Bricks keep the text and the page is listed for review;
-forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (read over REST where the plugin exposes them, from an uploaded export file, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file, and Formidable and Fluent Forms forms are not converted; ACF comes from a WXR file only; WooCommerce, events and other plugin data are not imported; comments come from a WXR
-file only; Rank Math, SEOPress and All in One SEO data over REST are read from each page's `<head>`
+forms come across from Contact Form 7, Gravity Forms, WPForms and Ninja Forms (read over REST where the plugin exposes them, from an uploaded export file, from the WXR file, or rebuilt from the public page) and from Elementor Pro forms in a WXR file, and Formidable, Fluent Forms, Forminator, Everest Forms, MetForm, MC4WP, Kadence Blocks and Spectra forms, and forms of other plugins, are not converted but reported; ACF comes from a WXR file only; WooCommerce, events and other plugin data are not imported; comments come from a WXR
+file only; Rank Math, SEOPress, All in One SEO and Slim SEO data over REST are read from each page's `<head>`
 (published items only), Yoast's from its REST field. The SEO Framework's per-item title, description,
 canonical, noindex and social image come from a WXR file (`_genesis_*` and `_social_image_url` post meta); its
-title gets the site name added unless the editor ticked "Remove the site title". Sites with plain permalinks (`?p=12`) import, but their
-old URLs cannot be listed from posts: they are audited from the sitemap only.
+title gets the site name added unless the editor ticked "Remove the site title". Sites with plain permalinks (`?p=12`) import, and their
+old `?p=` and `?page_id=` URLs are forwarded by the server: a redirect rule matches the path only, so `/` with one
+of those keys answers a 301 to the entity the import's id map (`hatamoto_import_map`, kind `entity`) names for that
+WordPress id. Other query URLs (`?cat=`, `?tag=`, `?m=`) show the home page. The scan says so
+(`Report.PlainPermalinks`), the sitemap is read from `?sitemap=index`, and the audit fails a query address that
+answers 200. Without a sitemap, the REST source audits the links of the published items, as the WXR source does.
 
 The command prints one comments line in its summary.
 

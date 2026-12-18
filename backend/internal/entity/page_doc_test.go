@@ -328,6 +328,30 @@ func TestNormalizeDoc_Restore(t *testing.T) {
 			}
 		}
 	})
+	t.Run("blob from before the page had a layout: its body comes back, the doc goes", func(t *testing.T) {
+		// An imported page (only a body), then saved in the builder: the doc and its mirror are what the
+		// public page shows, and restoring the imported version must show the body again.
+		for _, st := range []string{`{"content":"<p>now</p>","page_doc":` + twoCol + `}`, `{"page_sections":` + secsA + `,"page_doc":` + doc + `}`} {
+			out, err := runNorm(t, docRestore, st, `{"content":"<p>imported</p>","excerpt":"e"}`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := out["page_doc"]; ok {
+				t.Errorf("over %s the current doc stays: %v", st, out["page_doc"])
+			}
+			if _, ok := out["page_sections"]; ok {
+				t.Errorf("over %s the current mirror stays: %v", st, out["page_sections"])
+			}
+			if out["content"] != "<p>imported</p>" || out["excerpt"] != "e" {
+				t.Errorf("restored attributes: %v", out)
+			}
+		}
+		// A type that takes no doc keeps whatever it has.
+		out, err := runNormFor(t, docRestore, `{"page_doc":`+twoCol+`}`, `{"content":"<p>imported</p>"}`, false)
+		if err != nil || out["page_doc"] == nil {
+			t.Errorf("ineligible: out=%v err=%v", out, err)
+		}
+	})
 	t.Run("invalid doc in blob", func(t *testing.T) {
 		_, err := runNorm(t, docRestore, "", `{"page_doc":{"v":9}}`)
 		if !errors.Is(err, ErrInvalidDoc) {

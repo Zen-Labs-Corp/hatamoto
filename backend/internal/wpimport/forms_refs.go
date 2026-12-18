@@ -35,10 +35,10 @@ var (
 		return regexp.MustCompile(`(?i)\sid\s*=\s*(?:"([^"]{1,100})"|'([^']{1,100})')`)
 	})
 	// formBlockRe finds the block-editor embed of Gravity Forms, WPForms,
-	// Ninja Forms, Formidable or Fluent Forms (whose block name is spelled
-	// "fluentfom"): <!-- wp:gravityforms/form {"formId":"3"} /-->.
+	// Ninja Forms, Formidable, Fluent Forms (whose block name is spelled
+	// "fluentfom") or Everest Forms: <!-- wp:gravityforms/form {"formId":"3"} /-->.
 	formBlockRe = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`<!--\s*wp:(gravityforms/form|wpforms/form-selector|ninja-forms/form|formidable/simple-form|fluentfom/guten-block)\s+(\{.*?\})\s*/?-->`)
+		return regexp.MustCompile(`<!--\s*wp:(gravityforms/form|wpforms/form-selector|ninja-forms/form|formidable/simple-form|fluentfom/guten-block|everest-forms/form-selector)\s+(\{.*?\})\s*/?-->`)
 	})
 	// formBlockIDRe reads the form id out of the attributes of such a block.
 	formBlockIDRe = sync.OnceValue(func() *regexp.Regexp {
@@ -91,9 +91,9 @@ func wrapperFormRef(id string) (formRef, bool) {
 }
 
 // formBlocksToShortcodes rewrites the block-editor embeds of the form plugins
-// to their shortcodes, so one code path finds and replaces both. Formidable and
-// Fluent Forms are not imported: as shortcodes they are reported as removed
-// forms instead of vanishing with the block comments. A block without a form
+// to their shortcodes, so one code path finds and replaces both. Formidable,
+// Fluent Forms and Everest Forms are not imported: as shortcodes they are
+// reported as removed forms instead of vanishing with the block comments. A block without a form
 // id is left alone (the converter drops it as a comment).
 func formBlocksToShortcodes(body string) string {
 	if !strings.Contains(body, "<!--") {
@@ -114,6 +114,8 @@ func formBlocksToShortcodes(body string) string {
 			return `[formidable id=` + id[1] + `]`
 		case "fluentfom/guten-block":
 			return `[fluentform id="` + id[1] + `"]`
+		case "everest-forms/form-selector":
+			return `[everest_form id="` + id[1] + `"]`
 		}
 		return `[ninja_form id=` + id[1] + `]`
 	})
