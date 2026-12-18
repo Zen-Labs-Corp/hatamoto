@@ -4,6 +4,115 @@
 
 - **What.** A WordPress import into an empty site no longer leaves the first-boot home page behind. Before, the WordPress front page was imported beside it: as `/home-2/` when its slug was `home` (the usual case), while "This site is up and running" stayed published at `/home/`. Now the front page takes over that page in place, when nobody has edited it (the same word-for-word check a kit uses, moved to `firstboot.IsUntouchedHome`) and it is still the page served at `/`. The report counts it as a new item.
 - **Compatibility.** Only empty-site imports with a static front page change. An edited first-boot page, a site with its own content, or WordPress showing its latest posts on the front behave as before. The starter page's layout is removed in the takeover, so it is not kept in the page history; it is the stock page every install starts with.
+
+## Next release: imported pages no longer open with WordPress's teaser
+
+- **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
+- **Compatibility.** Imports over REST with an application password: pages and posts without a written excerpt get no excerpt. Post cards still show the start of the body, and the meta description falls back as on any page made in Hatamoto (here the site tagline) until one is set in the SEO panel. A re-sync does not remove a teaser that an earlier import stored: clear it on the page. Without an application password the REST API has no raw excerpt, and the teaser is imported as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the WordPress scan lists more page-builder pages for review
+
+- **What.** The scan and the report's **Pages to review** now list pages built with Beaver Builder when the import reads the site's address (WordPress returns their body without the builder's markers there, so they were counted as importing without changes), and pages laid out with SiteOrigin Page Builder, Kadence Blocks, Spectra or GenerateBlocks, whose columns, grids and button styles do not come across. Each reads "page builder (name): layout is not kept, review the text" and counts under **Need a look** in the expected fidelity. A page with only a heading or text block of those plugins is not listed. The scan's **Page builders** line no longer says "the text is kept, the layout is not" for every builder, which was wrong for Elementor and Divi; it now says each page is listed below with what happens to its layout.
+- **Compatibility.** Scan and report wording and fidelity counts only; what is imported is unchanged. A site using these builders shows a lower expected fidelity than before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: synced patterns survive a WordPress export-file import
+
+- **What.** A page built in the block editor holds only a reference to a synced pattern (a reusable block, `<!-- wp:block {"ref":12} /-->`), and the WordPress import from a WXR file stripped that reference with the other block comments, so the pattern's text and images were missing on every page that used it, with nothing in the report. The import now copies each published pattern's content into the pages and posts that use it, the way WordPress shows them and the way the import over the site's address already received them. Patterns inside patterns are followed; a pattern placed inside itself, or one that is not published, shows nothing, as in WordPress. Each copied pattern is listed as a warning ("synced pattern "Opening hours" copied into 3 items: the copies are not linked, so change each one on its page"), and a reference to a pattern that is not in the file is listed too.
+- **Compatibility.** Imports from a file now carry the pattern content they lost before; re-syncing an earlier file import adds it to those pages. Imports over REST are unchanged. Pattern overrides (per-page text of a pattern) are not read: the pattern's own content is copied.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: custom social titles and descriptions come across from WordPress
+
+- **What.** A WordPress import now keeps the social (Open Graph) title and description an owner set in their SEO plugin apart from the SEO title and description. They land in the page's **Social title** and **Social description** (`og_title`, `og_description`), which the SEO panel edits and the page head prints as `og:title` and `og:description`. From a WXR file both are read from the post meta of Yoast SEO, Rank Math and SEOPress. A live import reads the social title only, from Yoast's REST data or the page's own head (every SEO plugin, The SEO Framework included once it is found): plugins print an excerpt as the default social description, which cannot be told from a custom one. A social title equal to the SEO title, the page's own title, or the SEO title cut before its site name is a plugin default and is not stored. Before, both were dropped, so pages shared on social sites lost the wording the owner chose.
+- **Compatibility.** Additive. A re-sync fills the fields on pages an earlier import created.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the import report counts the redirect rules it added
+
+- **What.** The WordPress import report counted only the redirects it writes for moved addresses. A run that brought redirect rules across (from a redirects file, from the old site, or from checking broken internal links) showed **Redirects 0** and "None were needed: the old addresses are served as they are", while its Redirects section further down listed the rules it added. The **Redirects** tile and the count under **All counts** now include the added rules, and the empty **Redirects created** card says that the rules are listed further down.
+- **Compatibility.** Admin report only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the import says what it does with form mail and past entries
+
+- **What.** On the WordPress import options page, **Also import past entries** now says that it works for Gravity Forms only, when its forms are read with the application password. An owner of a WPForms, Ninja Forms or Contact Form 7 site who switched it on learned only from the report that nothing was copied. The guides said that form mail settings are not imported; they are, in part: the first notification's recipient, subject and reply-to come across, and the pages now say so and list what does not.
+- **Compatibility.** Wording only. No change to what the import does.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: imported form redirects stay on the new site
+
+- **What.** A WPForms form whose confirmation was **Show Page** now sends visitors to that page on the new site; before, the setting was dropped and visitors saw the stock "Thank you for your submission!" instead of the owner's thank-you page. A form redirect that pointed at an address of the old WordPress site now keeps only its path, such as `/thank-you/`, so visitors are no longer sent back to the old site while it is still up, or to a dead address after it is gone. Redirects to other sites are left as they were. When the page a confirmation showed is not in the source, the report says "page confirmation not carried: the page is not in the source".
+- **Compatibility.** Import only. Forms imported earlier keep their redirect: change it under Forms, in the form's Settings.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the WordPress import reports Fluent Forms
+
+- **What.** The scan and the import now know Fluent Forms. Its forms cannot be converted, so a page that had one is listed under **Pages to review** with "form removed: Fluent Forms", the scan names the plugin under Forms, and the form's markup is taken out of the page. Before, the import said nothing and the page kept the form's labels, options and button text as loose text with no form around them, so the owner only found out when enquiries stopped. In a WordPress export file the Fluent Forms and Formidable blocks used to vanish without a word; they are now reported the same way.
+- **Compatibility.** Import only. Pages imported earlier keep the loose text: remove it by hand, or import again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: no Ninja Forms merge tags in imported success messages
+
+- **What.** A Ninja Forms success message such as "Thanks {field:your_name}, we will call you." used to come across with the tag as typed, so visitors to the new site read "{field:your_name}" after they sent the form. A Hatamoto success message is plain text, so the importer now removes merge tags from it, as it already did for Gravity Forms and WPForms.
+- **Compatibility.** Import only. Forms imported earlier keep the tag: edit the message under Forms, in the form's Settings.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: WPForms spam traps stay out of rebuilt forms
+
+- **What.** When a WordPress import rebuilds a WPForms form from its page (no export file was added), it no longer turns the WPForms spam trap into a visible field. WPForms 1.9 and later put a hidden text field before a random field of every form, labelled with words taken from the other labels ("call What to"), and hide it with a style rule that its script adds. The importer now reads that rule and leaves the field out, so the new form has only the fields the owner built.
+- **Compatibility.** Import only. Forms imported earlier keep the extra field: delete it in the form builder, or delete the form and import again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: imported Ninja Forms forms land on their page
+
+- **What.** A WordPress import read with an application password now puts an imported Ninja Forms form back where it was on the page. In the REST edit context Ninja Forms renders the form a second time, so its wrapper reads `nf-form-2_1-cont`; that id was not recognised, and the form was dropped from the page and listed as removed even after its export file was uploaded. The export file of Ninja Forms 3 has no form id of its own, so the id is now also read from the `parent_id` every field carries, which matches the export to its shortcode on sites with several Ninja forms. Without an export file, the report now names the Ninja form and asks for the file, where before it said nothing.
+- **Compatibility.** Import only. A re-run of an earlier import matches the export by its old made-up id no longer, so the form is created once more under the next free slug; delete the older copy.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: imported redirects answer with one 301 on a trailing-slash site
+
+- **What.** With the trailing slash setting on (a WordPress import turns it on when the permalinks end in `/`), the redirects a WordPress import writes pointed at the page's address without the slash. Each old address then answered with two 301s, `/old` to `/page` to `/page/`, and search engines follow a chain more slowly than one hop. The import now writes the target in the site's public form when it is a page or term it imported: rules from a redirects file or from the old site, the redirects found by checking broken internal links, and the redirects for addresses that moved. A target the rule names that the import did not map is kept as written.
+- **Compatibility.** A re-sync updates the redirects an earlier import wrote; a rule the owner edited is left alone, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: The SEO Framework's page values come across
+
+- **What.** A WXR import of a site that runs The SEO Framework now brings each page's and post's SEO title, meta description, canonical address, noindex and social image across. The importer already named the plugin in the scan report but read none of its post meta, so every page fell back to its plain title and an excerpt, and a page marked noindex became indexable and was listed in the sitemap. A TSF title gets the site name added, as TSF does, unless the editor ticked "Remove the site title"; then it is printed as written.
+- **Live import.** The SEO Framework registers no REST routes, so a live (REST) import never noticed it and read no per-page values either. When no REST route names an SEO plugin, the scan now reads the plugin's comment in the old home page's `<head>` and, for TSF, reads each published page's head as it already did for plugins it found by route.
+- **Compatibility.** Additive. When an item also carries Yoast, Rank Math, SEOPress or All in One SEO values, those still win. A live scan of a site whose REST API names no SEO plugin makes one more request (the home page).
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the WordPress import keeps the canonical address
+
+- **What.** A canonical address set in Yoast, Rank Math or SEOPress that names another page now reaches the imported page: it is written to `canonical_url`, so the SEO panel shows it under **Advanced > Canonical address** and the page head prints it. Before, it was stored under `seo.canonical`, which nothing reads, so every imported page printed its own address. A canonical on the old site keeps only its path (`/services/lawn-mowing/`), so it names the new site once the domain moves; one on another site is kept whole. A canonical without any other SEO value on the page is now imported too.
+- **Compatibility.** Pages imported before keep their `seo.canonical` value and still print their own address; run **Re-sync from the old site** before cutover, or set the canonical in the SEO panel. A canonical the head could not print (a relative path, or an address that is not http or https) is left out.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Redirection plugin rules come across without an export file
+
+- **What.** A WordPress import over the REST API with an administrator's application password now reads the Redirection plugin's rules and groups (`redirection/v1`) and imports them as redirects, as it does with an uploaded export. The scan shows a **Redirects** row (`Redirection: 2 rules read with the app password; they are imported as redirects`) instead of listing `redirection/v1` under other plugins, and the report counts them as "Redirection plugin on the old site". Without the password, or when the read fails, the scan asks for the plugin's export file. Before, the rules were lost unless the owner found and uploaded the export, which the import guide did not mention.
+- **Fixed.** A rule switched off in Redirection 5.x came back as a live redirect: its exports and its REST API mark it `"enabled": false`, and the importer only read the older `"status": "disabled"`. Both are read now, for rules and for groups.
+- **Compatibility.** A redirects file given to the run (wizard or `--redirects-file`) replaces the rules read from the site, so nothing changes for an import that uploads one. A scan with credentials makes two more requests (more for over 200 rules) when the site runs Redirection.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the WordPress scan says why it cannot read a site
+
+- **What.** Two scan failures now explain themselves, in the import wizard and in `hatamoto import wordpress`. A wrong or refused application password used to fail later with a raw WordPress error from the pages listing (`HTTP 400 rest_invalid_param ... Status is forbidden`); the scan now asks WordPress who the password belongs to first (`/wp/v2/users/me`) and, on a 401 or 403, says that WordPress did not accept the username and application password, what to check, and that a site without HTTPS, a security plugin or a host can switch application passwords off. A site on a private or reserved address used to fail with "is the URL right and the REST API enabled?"; the error now says the import does not read from such addresses and names `--allow-private-hosts` for a copy on the owner's own network.
+- **Compatibility.** A scan with credentials makes one more request. Only a 401 or 403 from that request stops the scan; a site without the users route scans as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Contact Form 7 forms keep their fields in a REST import
+
+- **What.** A WordPress import over the REST API (site address and application password) read each Contact Form 7 form's template from `properties.form` as a string. Contact Form 7 serves that property as an object, with the template in `content` and the parsed tags in `fields`, so every form came across with no fields: the contact page showed a form with only a Send button. The importer now reads `content` (a plain string still works). Imports from a WXR export file were not affected.
+- **Compatibility.** Forms imported before keep their empty field list; run the import again (a re-sync updates them) or add the fields in the form designer.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the captcha shows on theme forms without the hm-form class
+
+- **What.** The default theme's `hm.js` drew the captcha widget only inside `form.hm-form`. A theme that writes its own form markup and keeps the `data-hm-captcha` element, as the theme guide says to, got no widget, so once the spam check was on the server refused every send. `hm.js` now draws the widget in any form that holds that element and sends the form as a normal post once there is a token. Such a form is not turned into a JSON post, and its success redirect is unchanged. A native post that is sent before the check has a token is no longer sent: the form shows "The spam check could not be completed. Please try again." and keeps what was typed. This also applies to forms that carry the `hm-form` class but no `data-hm-form` (the form widget).
+- **Compatibility.** Additive for forms with no captcha. A form that has the captcha and the `hm-form` class used to post as soon as the widget had loaded, even without a token, and the server refused it; it now waits for the token.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: type change impact
@@ -755,6 +864,7 @@ Settings > SEO has a new ads.txt tab (owners only). Write your `ads.txt` and `ap
 - **Caching.** Served with `Cache-Control: public, max-age=60, s-maxage=60`.
 - **Site access.** Like the sitemap, both files answer a plain 404 (503 with `Retry-After` in maintenance mode) while coming soon, maintenance or password mode is on, never the themed page.
 - **Migration.** None. Rollback floor: unchanged. An older binary ignores the two new settings keys and `/ads.txt` returns the themed 404; an SEO save on the older binary drops them.
+
 ## v1.0.9: Schedule an unpublish, share a draft
 
 - **Unpublish at.** Pages, posts and other entries can be set to go back to draft at a chosen time, with an optional redirect from the old address. Publishing again turns the redirect off.

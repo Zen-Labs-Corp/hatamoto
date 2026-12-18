@@ -1041,9 +1041,12 @@ type importReportData struct {
 	EditsNote string
 	Left      []string
 	Redirects []linkRow
-	Audit     *wpimport.AuditResult
-	AuditBad  []linkRow
-	MoreAudit int
+	// RuleRedirects counts the redirect rules the run added; they are listed
+	// in their own section, not under Redirects.
+	RuleRedirects int
+	Audit         *wpimport.AuditResult
+	AuditBad      []linkRow
+	MoreAudit     int
 	// AuditHidden are old author pages kept 404 until the person is public.
 	AuditHidden []linkRow
 	Low         []lowRow
@@ -1177,11 +1180,17 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 	d.Title = "Import report"
 	if res := run.Result; res != nil {
 		d.SiteMode = string(res.SiteMode)
+		// Redirects counts every redirect the run added: its own for moved
+		// addresses, and the rules from a file, the old site or the link check.
+		if rr := res.RedirectRules; rr != nil {
+			d.RuleRedirects = rr.Added
+		}
+		redirects := res.Redirects + d.RuleRedirects
 		d.Summary = []countRow{{"Pages and posts created", res.Created}, {"Pages and posts updated", res.Updated}, {"Pages and posts that failed", res.Failed},
 			{"Categories and tags", res.Terms}, {"Authors", res.Authors}, {"Media files imported", res.MediaImported}, {"Media files reused", res.MediaReused},
-			{"Media files that failed", res.MediaFailed}, {"Menus", res.Menus}, {"Redirects", res.Redirects}, {"Internal links rewritten", res.LinksRewritten}}
+			{"Media files that failed", res.MediaFailed}, {"Menus", res.Menus}, {"Redirects", redirects}, {"Internal links rewritten", res.LinksRewritten}}
 		d.Stats = []ui.Stat{{Label: "Created", Value: fmtNum(int64(res.Created))}, {Label: "Updated", Value: fmtNum(int64(res.Updated))},
-			{Label: "Failed", Value: fmtNum(int64(res.Failed))}, {Label: "Redirects", Value: fmtNum(int64(res.Redirects))}}
+			{Label: "Failed", Value: fmtNum(int64(res.Failed))}, {Label: "Redirects", Value: fmtNum(int64(redirects))}}
 		for i, e := range res.Errors {
 			if i >= listCap {
 				d.MoreErrs = len(res.Errors) - listCap

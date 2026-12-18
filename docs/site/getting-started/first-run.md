@@ -53,15 +53,18 @@ In this guide you claim your new Hatamoto site in the browser. A wizard of seven
 
 7. On **Look**, pick a **Brand colour** for the built-in theme and select **Continue**. It is a six-digit colour code and starts as `#0060df`.
 
-8. On **Content**, choose what your site starts with and select **Finish setup**:
+8. On **Content**, choose what your site starts with and select **Continue**:
 
    - **Start empty**: keep only the starter home page.
    - **Install starter content**: adds a sample home page, About and Contact pages, two blog posts, header and footer menus and a contact form. If it stops part way, choose it again: finished items are skipped.
-   - **Import from WordPress**: finishes the setup and opens the WordPress import wizard. See [WordPress import](../migrate-contribute/wordpress-import.md).
+   - **Import from WordPress**: finishes the setup and opens the WordPress import wizard instead of **Done**. See [WordPress import](../migrate-contribute/wordpress-import.md).
+   - **Start from a kit**: shown only when the plugin registry lists a kit. Installs a ready-made site in one step (plugins, a theme, content types, pages and a menu) after you review everything.
 
 9. **Done** links to your site, your content, user invitations and settings. When email is set up, it also offers **Send me a test email**.
 
-After **Finish setup** the wizard is closed for good: `<admin>/setup` and the screens before **Done** answer "Page not found". If you leave before that, sign in again and open `<admin>/setup` to go back to **Admin address**.
+10. The first time the admin opens after setup, **Complete your profile** asks how you appear as an author: your name, and an optional photo, job title, short bio and LinkedIn address. **Show my public profile** stays off unless you turn it on. Select **Save and continue** to go on to where you were headed.
+
+Once the **Content** step is done (for a kit, once the kit is applied) the wizard is closed for good: `<admin>/setup` and the screens before **Done** answer "Page not found". If you leave before that, sign in again and open `<admin>/setup` to go back to **Admin address**.
 
 ## Check it worked
 

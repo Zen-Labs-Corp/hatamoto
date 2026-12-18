@@ -124,3 +124,25 @@ func TestMapTargetRefusesEncodedProtocolRelative(t *testing.T) {
 		}
 	}
 }
+
+// With the trailing slash on, a target the import maps to its own page or
+// term is the public address, so the redirect answers with one 301, not two.
+// A path the rule names that the import did not map stays as written.
+func TestMapTargetUsesTheTrailingSlash(t *testing.T) {
+	r, _ := ruleRunner()
+	r.slash = true
+	for _, c := range []struct{ raw, want string }{
+		{"/old-home", "/blog/new-home/"},
+		{"/?p=7", "/blog/new-home/"},
+		{"/category/news/", "/topics/news/"},
+		{"/unknown/page", "/unknown/page"},
+		{"https://elsewhere.example.test/a", "https://elsewhere.example.test/a"},
+	} {
+		if got, ok := r.mapTarget("en", c.raw); !ok || got != c.want {
+			t.Errorf("mapTarget(%q) = %q, %v; want %q", c.raw, got, ok, c.want)
+		}
+	}
+	if got := r.publicPath("/file.pdf"); got != "/file.pdf" {
+		t.Errorf("publicPath(/file.pdf) = %q", got)
+	}
+}

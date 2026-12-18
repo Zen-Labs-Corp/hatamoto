@@ -109,7 +109,7 @@ const slash = async (query, { afterText = false } = {}) => {
   await p.keyboard.press("Enter");
 };
 const askNote = async (text) => {
-  const field = p.getByLabel("Footnote text");
+  const field = p.getByRole("textbox", { name: "Footnote text" });
   await field.waitFor({ state: "visible", timeout: 5000 });
   await field.fill(text);
   await field.press("Enter");

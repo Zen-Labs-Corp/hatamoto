@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -231,6 +232,7 @@ func (r *Runner) importForms(ctx context.Context) error {
 			}
 			// The owner deleted it: create it again.
 		}
+		r.localRedirect(&sf)
 		fm, err := r.createForm(ctx, sf)
 		if err != nil {
 			r.formFailed(sf, err)
@@ -252,6 +254,53 @@ func (r *Runner) importForms(ctx context.Context) error {
 		r.formSlugs = slugs
 	}
 	return nil
+}
+
+// localRedirect keeps a form's redirect on this site. A redirect to an address
+// of the old site keeps only its path, which the import serves or redirects,
+// so visitors are not sent back to the WordPress site. A confirmation that
+// showed a page gets the path of that page; a page that is not in the source
+// is reported as not carried.
+func (r *Runner) localRedirect(sf *SourceForm) {
+	m := &sf.Mapped
+	if p, ok := r.oldSitePath(m.Settings.SuccessRedirectURL); ok {
+		m.Settings.SuccessRedirectURL = p
+	}
+	if m.RedirectPage == "" || m.Settings.SuccessRedirectURL != "" {
+		return
+	}
+	if r.dump != nil {
+		for _, it := range r.dump.Items {
+			if it.ID != m.RedirectPage {
+				continue
+			}
+			if p, ok := r.oldSitePath(it.Link); ok {
+				m.Settings.SuccessRedirectURL = p
+				return
+			}
+		}
+	}
+	m.Notes = append(m.Notes, "page confirmation not carried: the page is not in the source")
+}
+
+// oldSitePath is the path, query and fragment of an address on the old site,
+// when it makes a valid redirect target here.
+func (r *Runner) oldSitePath(raw string) (string, bool) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" || !r.hosts[strings.ToLower(u.Hostname())] {
+		return "", false
+	}
+	p := u.EscapedPath()
+	if p == "" {
+		p = "/"
+	}
+	if u.RawQuery != "" {
+		p += "?" + u.RawQuery
+	}
+	if u.Fragment != "" {
+		p += "#" + u.EscapedFragment()
+	}
+	return p, form.ValidRedirectTarget(p)
 }
 
 // createdFormResult is the report line of a form that was just created.

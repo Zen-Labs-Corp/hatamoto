@@ -18,7 +18,7 @@
 <p class="hm-field__label" id="form_files-label">Add form exports (optional)</p>
 {{template "hm/dropzone" (dict "ID" "form_files" "Name" "form_files" "Accept" ".json,.nff" "MaxMB" 1 "Help" "Gravity Forms, WPForms, Ninja Forms. Optional, up to 8 files of 1 MiB." "Compact" true "Optional" true "KeepSubmit" true "LabelledBy" "form_files-label")}}
 {{with .FormFileError}}<p class="hm-field__error" role="alert">{{.}}</p>{{end}}
-{{template "hm/field" dict "ID" "form_entries" "Name" "form_entries" "Label" "Also import past entries" "Control" "switch" "Value" "1" "Checked" .FormEntries "Help" "Copies names, emails and messages people sent. Kept by your form retention setting."}}
+{{template "hm/field" dict "ID" "form_entries" "Name" "form_entries" "Label" "Also import past entries" "Control" "switch" "Value" "1" "Checked" .FormEntries "Help" "Gravity Forms only, when its forms are read with the application password. Copies names, emails and messages people sent, kept by your form retention setting."}}
 </div>{{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Files" "ID" "opt-files" "Heading" "h2"}}
 {{template "hm/field" dict "ID" "media" "Name" "media" "Label" "Download images and files" "Control" "switch" "Value" "1" "Checked" .Media "Help" "Off: no file is copied, and images and attachments are left out of the text."}}

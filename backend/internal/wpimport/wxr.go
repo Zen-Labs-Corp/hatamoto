@@ -416,6 +416,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	menus := map[string]*Menu{}
 	var menuOrder []string
 	seen := map[string]bool{}
+	patterns := map[string]wxrPattern{}
 	polylangItems := false
 	cssModified := ""
 	var acfGroups, acfFields []wxrItem
@@ -488,6 +489,12 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			} else {
 				d.Warnings = append(d.Warnings, "A WPForms form in the export could not be read: "+err.Error())
 			}
+			d.CommentsDropped += len(w.comments)
+			continue
+		case typ == "wp_block":
+			// A synced pattern (reusable block): pages hold only a reference to it.
+			patterns[id] = wxrPattern{title: html.UnescapeString(f["title"]), content: f["content"],
+				live: status == wpPublish && f["post_password"] == ""}
 			d.CommentsDropped += len(w.comments)
 			continue
 		case typ == "elementor_library" && w.meta["_elementor_template_type"] == "kit":
@@ -563,6 +570,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		// A WXR export has no language list; the site language is the default.
 		d.Detect.DefaultLang = strings.ToLower(strings.SplitN(d.Site.Language, "-", 2)[0])
 	}
+	expandSyncedPatterns(d, patterns)
 	dropUnroutedTypes(d)
 	detectFromMeta(d)
 	for _, it := range d.Items {
@@ -740,8 +748,8 @@ func expandTemplate(tpl string, site Site, it Item) string {
 	return html.UnescapeString(strings.TrimSpace(out))
 }
 
-// seoFromMeta maps the post meta of Yoast, Rank Math, SEOPress and All in One
-// SEO to SEO fields.
+// seoFromMeta maps the post meta of Yoast, Rank Math, SEOPress, All in One
+// SEO and The SEO Framework to SEO fields.
 func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	var s SEO
 	switch {
@@ -757,12 +765,25 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	case meta["_aioseo_title"] != "" || meta["_aioseo_description"] != "":
 		s = SEO{Source: "aioseo", Title: meta["_aioseo_title"], Description: meta["_aioseo_description"]}
 	default:
-		return SEO{}
+		// The SEO Framework, or no SEO plugin values (the zero SEO). TSF titles
+		// take no variables, so nothing below applies to them.
+		return seoFromTSFMeta(meta)
 	}
 	rawTitle := s.Title
 	s.Title = expandTemplate(s.Title, site, it)
 	// An AIOSEO #tag is not expanded here, so such a title is not the final text.
 	s.TitleExact = s.Title != "" && !titleHasSiteToken(rawTitle) && !(s.Source == "aioseo" && aioseoTagRe.MatchString(rawTitle))
 	s.Description = expandTemplate(s.Description, site, it)
+	// The social title and description are their own post meta, set only when
+	// the owner typed them; All in One SEO keeps its own in a table of its own.
+	ogKeys := map[string][2]string{
+		"yoast":    {"_yoast_wpseo_opengraph-title", "_yoast_wpseo_opengraph-description"},
+		"rankmath": {"rank_math_facebook_title", "rank_math_facebook_description"},
+		"seopress": {"_seopress_social_fb_title", "_seopress_social_fb_desc"},
+	}
+	if k, ok := ogKeys[s.Source]; ok {
+		s.OGTitle = expandTemplate(meta[k[0]], site, it)
+		s.OGDescription = expandTemplate(meta[k[1]], site, it)
+	}
 	return s
 }

@@ -41,6 +41,9 @@ type MappedForm struct {
 	Rules int
 	// FieldNames maps a source field id to the Hatamoto field name. Memory only.
 	FieldNames map[string]string `json:"-"`
+	// RedirectPage is the source id of the page a confirmation shows (WPForms
+	// "Show Page"). The run turns it into that page's address.
+	RedirectPage string `json:"-"`
 }
 
 // MappedEntry is one stored form entry of the source site.

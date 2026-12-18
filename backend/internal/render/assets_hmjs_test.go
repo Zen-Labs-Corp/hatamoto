@@ -75,6 +75,28 @@ func TestAssetsJSServedAndReferenced(t *testing.T) {
 	}
 }
 
+// A theme's own form without the hm-form class still gets the captcha widget
+// when it carries the slot the server asked for.
+func TestAssetsJSCaptchaOnThemeForms(t *testing.T) {
+	t.Parallel()
+	e, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	e.AssetHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, AssetPrefix+"hm.js", nil))
+	js := rec.Body.String()
+	for _, want := range []string{
+		"form:not(.hm-form) [data-hm-captcha]", "box.closest('form')", "holdNativeSubmit(form, captcha)",
+		// A native post waits for a token instead of sending one the server refuses.
+		"!(form.elements.hm_captcha || {}).value",
+	} {
+		if !strings.Contains(js, want) {
+			t.Errorf("hm.js lacks %q", want)
+		}
+	}
+}
+
 func TestAssetsJSPluginDirectorySearch(t *testing.T) {
 	t.Parallel()
 	e, err := New(Options{})

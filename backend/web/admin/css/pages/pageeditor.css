@@ -135,14 +135,21 @@
 .hm-ed__content .tiptap-table td, .hm-ed__content .tiptap-table th { border: 1px solid var(--border); padding: var(--space-1) var(--space-2); }
 .hm-ed__tabs { display: flex; gap: var(--space-1); padding: var(--space-1); border-bottom: 1px solid var(--border); }
 .hm-ed__tab[aria-selected="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
-.hm-ed__linkform { display: flex; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2); border-bottom: 1px solid var(--border); align-items: flex-end; }
-/* The link address as a popover under the selected words (top layer; kit.js places it). */
-.hm-ed__linkpop { margin: 0; inset: auto; width: min(26rem, calc(100vw - 16px)); padding: var(--space-3); border: 1px solid var(--color-kinu); border-radius: var(--radius-md); background: var(--color-paper); color: var(--color-sumi); box-shadow: var(--shadow-3); }
-.hm-ed__linkpop:popover-open { position: fixed; }
-.hm-ed__linkpop:not(:popover-open) { display: none; } /* .hm-ed__linkform sets display: flex, which beats the UA rule */
-.hm-ed__linkpop > .hm-field__label { flex-basis: 100%; }
-.hm-ed__linkpop > .hm-field__control { flex: 1 1 12rem; min-width: 0; }
-.hm-ed__linkpop > [hidden] { display: none; }
+.hm-ed__linkform { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: flex-end; }
+/* The one-field modal popover (link address, image description, embed, footnote; kit.js askRow).
+   kit.js places it next to the words or the image (data-placed); without an anchor it is centred. */
+.hm-ed__linkpop { width: min(28rem, calc(100vw - 16px)); padding: 0; border: 1px solid var(--color-kinu); border-radius: var(--radius-md); background: var(--color-paper); color: var(--color-sumi); box-shadow: var(--shadow-3); }
+.hm-ed__linkpop[data-placed] { position: fixed; margin: 0; inset: auto; }
+.hm-ed__linkpop::backdrop { background: color-mix(in srgb, var(--scrim) 30%, transparent); }
+.hm-ed__linkpop > .hm-ed__linkform { padding: var(--space-3); }
+.hm-ed__linkpop .hm-field__control { flex: 1 1 100%; min-width: 0; }
+.hm-ed__askhead { display: flex; flex-basis: 100%; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.hm-ed__askhead > .hm-field__label { margin: 0; }
+.hm-ed__askclose { padding-inline: var(--space-1); }
+.hm-ed__askhint { flex-basis: 100%; margin: 0; font-size: var(--text-sm); }
+.hm-ed__askactions { display: flex; flex-basis: 100%; justify-content: flex-end; gap: var(--space-2); }
+.hm-ed__askremove { margin-inline-end: auto; }
+.hm-ed__linkpop [hidden] { display: none; }
 /* The words the open link popover will link stay marked while the field has focus. */
 .hm-ed__pending { background: var(--color-accent-soft); border-radius: var(--radius-xs); }
 .hm-ed__error { color: var(--color-danger); font-size: var(--text-sm); margin: 0; flex-basis: 100%; }
