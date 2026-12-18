@@ -24,7 +24,8 @@ import (
 )
 
 const importWordPressUsage = `usage: hatamoto import wordpress (--url URL [--user U --app-password P] | --wxr FILE) [--scan-only] [--resume RUN]
-                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--redirects-file FILE] [--no-probe-redirects] [--json]`
+                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--redirects-file FILE] [--no-probe-redirects]
+                                [--form-file FILE]... [--form-entries] [--no-forms] [--json]`
 
 type wpFlags struct {
 	url, user, pass, wxr, resume, auditURL  string
@@ -32,6 +33,8 @@ type wpFlags struct {
 	keepEdited, noSEOLive, noProbe          bool
 	redirectsFile                           string
 	redirects                               *wpimport.RedirectsFile // parsed redirectsFile
+	formFiles                               []string                // WPForms, Ninja Forms or Gravity Forms exports
+	formEntries, noForms                    bool
 	mediaConc, maxItems                     int
 }
 
@@ -51,6 +54,12 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
 		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection, Rank Math or Yoast Premium export (.json or .csv, up to 1 MiB, first 5000 rules) whose redirects are imported; replaces the Redirection rules read over REST")
 		fs.BoolVar(&f.noProbe, "no-probe-redirects", false, "do not check broken internal links on the old site for redirects")
+		fs.Func("form-file", fmt.Sprintf("a WPForms, Ninja Forms or Gravity Forms export whose forms are imported (repeat for each file, up to %d of %d MiB)", wpimport.MaxFormFiles, wpimport.MaxFormFileBytes>>20), func(v string) error {
+			f.formFiles = append(f.formFiles, v)
+			return nil
+		})
+		fs.BoolVar(&f.formEntries, "form-entries", false, "also import past form entries where the plugin's forms allow it")
+		fs.BoolVar(&f.noForms, "no-forms", false, "import no forms")
 		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON on standard output; progress goes to standard error")
 		fs.IntVar(&f.mediaConc, "media-concurrency", 4, "parallel media downloads")
 		fs.IntVar(&f.maxItems, "max-items", 0, "refuse sources with more items than this (default 50000)")
@@ -66,6 +75,12 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 	if f.url != "" && f.wxr != "" {
 		return nil, errors.New("use --url or --wxr, not both")
 	}
+	if len(f.formFiles) > wpimport.MaxFormFiles {
+		return nil, fmt.Errorf("--form-file: at most %d files", wpimport.MaxFormFiles)
+	}
+	if f.noForms && (len(f.formFiles) > 0 || f.formEntries) {
+		return nil, errors.New("--no-forms cannot be combined with --form-file or --form-entries")
+	}
 	return &f, nil
 }
 
@@ -75,10 +90,17 @@ func runImportWordPress(ctx context.Context, db *database.DB, cfg *config.Config
 	if err != nil {
 		return err
 	}
-	// Read before any import work starts; a scan imports nothing, so it ignores the file.
+	// Read before any import work starts; a scan imports nothing, so it ignores the files.
 	if f.redirectsFile != "" && !f.scanOnly {
 		if f.redirects, err = readRedirectsFile(f.redirectsFile); err != nil {
 			return err
+		}
+	}
+	if !f.scanOnly {
+		for _, path := range f.formFiles {
+			if err := checkFormFile(path); err != nil {
+				return err
+			}
 		}
 	}
 	if err := migrateUpDirect(ctx, db, logger); err != nil {
@@ -189,6 +211,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 	opts := wpimport.Options{
 		AllowPrivate: f.allowPrivate, Client: client, MediaConcurrency: f.mediaConc, NoPermalinks: f.noPerma,
 		KeepEdited: f.keepEdited, NoSEOLive: f.noSEOLive, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
+		FormFiles: f.formFiles, FormEntries: f.formEntries, NoForms: f.noForms,
 	}
 	if f.auditURL != "" {
 		// The audit target is the operator's own new site: trusted, unlike the
@@ -247,6 +270,20 @@ func readRedirectsFile(path string) (*wpimport.RedirectsFile, error) {
 	return rf, nil
 }
 
+// checkFormFile reads a form export the way the import will, so a wrong or
+// unreadable file stops the command before anything is written.
+func checkFormFile(path string) error {
+	fh, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("form file: %w", err)
+	}
+	defer fh.Close()
+	if _, err := wpimport.ParseFormExport(fh); err != nil {
+		return fmt.Errorf("form file %s: %w", filepath.Base(path), err)
+	}
+	return nil
+}
+
 // storedImport is the part of a run's stored options that --resume reuses.
 type storedImport struct {
 	URL  string `json:"url"`
@@ -268,6 +305,12 @@ func storedOptions(f *wpFlags) map[string]any {
 	}
 	if f.noProbe {
 		o["no_probe_redirects"] = true
+	}
+	if f.formEntries {
+		o["form_entries"] = true
+	}
+	if f.noForms {
+		o["no_forms"] = true
 	}
 	if f.wxr != "" {
 		o["wxr"] = filepath.Base(f.wxr)

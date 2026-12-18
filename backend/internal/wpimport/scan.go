@@ -422,7 +422,7 @@ func (r *Report) Summary() string {
 	list("Page builders", r.PageBuilders)
 	list("Forms", r.Forms)
 	if r.FormsImported > 0 {
-		fmt.Fprintf(&b, "Forms imported: %d form shortcodes are replaced by the imported forms\n", r.FormsImported)
+		fmt.Fprintf(&b, "Forms imported: %s replaced by the imported forms\n", plural(r.FormsImported, "form shortcode is", "form shortcodes are"))
 	}
 	list("Multilingual", r.Multilingual)
 	if r.Redirection != "" {
