@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: an export file no longer brings WordPress's internal terms across
+
+- **What.** A WordPress export lists every term of the site, including the `wp_theme` term WordPress keeps for a block theme and the `language`, `term_language`, `post_translations` and `term_translations` terms of Polylang. An import from the file brought them across as term kinds of their own, with public archive pages such as `/wp_theme/twentytwentyone/` and `/language/de/`, and each Polylang translation group added the warning "taxonomy "term_translations" cannot be a Hatamoto term kind: its terms are not imported" to the report (14 lines for a site with five translations). They are now skipped, as an import from the site's address and the items of the file already skipped them.
+- **Compatibility.** Imports from a file only. Terms of these kinds that an earlier import created stay until you delete them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
