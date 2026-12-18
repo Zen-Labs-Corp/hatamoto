@@ -99,7 +99,7 @@ Content, pages, settings, user names, email addresses, visitor data, IP addresse
 
 ## Retention
 
-The receiver keeps one report per install and UTC day: a second report the same day replaces the first. This page does not state how long those daily reports are kept, because no retention period has been published yet; it will be added here when there is one.
+The receiver keeps one report per install and UTC day: a second report the same day replaces the first. Daily reports are kept for the current month and the 13 full months before it. After that, each month's daily reports are combined into one row per install and month, and the site address is deleted. The monthly rows keep the install ID, version, channel, platform, theme, plugin versions and features, and the month's summed error counts, with no end date. The receiver never stores the address a report comes from, its request headers or the body as sent. The [hatamoto.dev privacy page](https://hatamoto.dev/privacy) says the same.
 
 ## Change it or turn it off
 
