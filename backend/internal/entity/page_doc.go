@@ -142,7 +142,10 @@ func decodeObject(raw []byte) (map[string]any, bool) {
 //   - otherwise untouched.
 //
 // docRestore: a blob with page_doc is a doc write; a blob with only
-// page_sections converts to a doc, and never errors on the sections.
+// page_sections converts to a doc, and never errors on the sections. A blob
+// with neither, on an eligible page that has a doc now, is a version from
+// before the page had a layout (an imported page's body, say): it is restored
+// without the current doc and mirror, so its body shows again.
 func normalizeDoc(mode docMode, stored, in map[string]any, eligible bool) (map[string]any, error) {
 	out := make(map[string]any, len(in)+1)
 	for k, v := range in {
@@ -179,6 +182,11 @@ func normalizeDoc(mode docMode, stored, in map[string]any, eligible bool) (map[s
 	}
 
 	if hasStored {
+		if mode == docRestore && !hasInSecs && eligible {
+			// Keeping the stored doc (or its mirror) would leave the page as it
+			// is now: the public page shows a doc in place of the body.
+			return out, nil
+		}
 		out[keyDoc] = storedDoc
 		if mode == docRestore && hasInSecs && eligible {
 			// A pre-doc version: its sections are the content to bring back.
