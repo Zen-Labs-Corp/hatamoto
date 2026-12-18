@@ -94,10 +94,12 @@ func TestSEOMapYoast(t *testing.T) {
 	if !s.Index.NoIndexTaxonomy["tag"] || s.Social.TwitterSite != "@exampleuser" || !s.Social.SiteTags {
 		t.Errorf("index/social = %+v %+v", s.Index, s.Social)
 	}
-	for _, want := range []string{"%%unknownvar%%", "Noindex on date archives"} {
-		if !anyHas(p.NotMapped, want) {
-			t.Errorf("notMapped lacks %q: %v", want, p.NotMapped)
-		}
+	if !anyHas(p.NotMapped, "%%unknownvar%%") {
+		t.Errorf("notMapped lacks %q: %v", "%%unknownvar%%", p.NotMapped)
+	}
+	// The new site has no date archives: their noindex needs no setting.
+	if anyHas(p.NotMapped, "date archives") {
+		t.Errorf("notMapped lists date archives: %v", p.NotMapped)
 	}
 	if !anyHas(p.Notes, "%%page%%") {
 		t.Errorf("notes = %v", p.Notes)
