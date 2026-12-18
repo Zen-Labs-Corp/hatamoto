@@ -226,6 +226,9 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 		return nil, errors.New("not a WordPress export (WXR): no <channel> found")
 	}
 	d.Site.Language = lang
+	// The links, posts page and type addresses start with the site address
+	// (wp:base_blog_url); wp:base_site_url is where WordPress itself lives.
+	d.Site.HomePath = homePathOf(firstNonEmpty(strings.TrimSpace(home), d.Site.URL))
 	buildFromWXR(d, raw, termByID, navNames)
 	inferFrontPage(d, home)
 	return d, nil
@@ -579,6 +582,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		}
 	}
 	d.Site.Permalink = inferStructure(d.Items)
+	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	if d.Site.URL == "" {
 		for _, it := range d.Items {
 			if u := originOf(it.Link); u != "" {

@@ -75,6 +75,10 @@ type Site struct {
 	ShowOnFront string // "posts" or "page"
 	FrontPageID int
 	PostsPageID int
+	// HomePath is the path of the WordPress site address ("/wp" for a site that
+	// lives at https://example.com/wp), "" at the root. Its permalinks, posts page
+	// and custom type addresses all start with it.
+	HomePath string
 	// Permalink is the WordPress structure, for example "/%year%/%monthnum%/%postname%/",
 	// inferred from the links of posts ("" when unknown).
 	Permalink string

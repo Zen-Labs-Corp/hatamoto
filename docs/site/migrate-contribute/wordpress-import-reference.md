@@ -91,7 +91,7 @@ The report ends with the expected fidelity: the share of items that import witho
 | WordPress | Hatamoto |
 |---|---|
 | Title, tagline, time zone, language | Site settings. The time zone matters because `{year}` and `{month}` are read in it. |
-| Permalink structure such as `/%year%/%monthnum%/%postname%/` | The `post` schema's URL pattern. Structures with a post id, category or author cannot be patterns, so posts keep the schema pattern and every old URL gets a 301. A structure that ends in `/` also turns on the trailing slash setting on an empty site. |
+| Permalink structure such as `/%year%/%monthnum%/%postname%/` | The `post` schema's URL pattern. Structures with a post id, category or author cannot be patterns, so posts keep the schema pattern and every old URL gets a 301. A structure that ends in `/` also turns on the trailing slash setting on an empty site. A WordPress that lives in a directory, such as `https://example.com/wp`, moves to the root: the structure, the posts page and custom type addresses are read without `/wp`, and every old address under `/wp`, the home page too, gets a 301. |
 | Pages (nested) | `page` entities with parents, so `/services/seo/local` stays. |
 | Posts | `post` entities. Categories become hierarchical terms and tags become terms. |
 | Custom post types | A schema per type, created when missing, with its URL structure and archive. |

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress that lived in a directory moves to the root as a whole
+
+- **What.** For a WordPress site at an address with a directory, such as `https://example.com/wp/`, the import read `wp` as a fixed part of the permalink structure. Posts kept the pattern `/wp/{slug}` and the posts page `/wp/journal`, while pages, categories and tags moved to the root with a redirect, and the old home page `/wp/` answered 404. The structure, the posts page and custom type addresses are now read relative to the site address, so posts follow the pages to the root (`/wp/hello/` forwards to `/hello/`), and the old home page forwards to `/`.
+- **Compatibility.** Only sites whose WordPress address has a path change. A re-sync of an earlier import keeps the post pattern that import set, and now adds the redirect for the old home page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
