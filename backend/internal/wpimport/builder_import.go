@@ -19,6 +19,7 @@ func buildLayout(it *Item, builders []string, env layoutEnv) (layoutResult, bool
 	}
 	if slices.Contains(builders, "Elementor") {
 		if els, err := elementorFromHTML(it.Content); err == nil && len(els) > 0 {
+			applyElementorCSS(els, it.ElementorCSS)
 			return elementorLayout(els, RouteHTML, it.ID, env), true
 		}
 		return layoutResult{Builder: "Elementor", Route: RouteHTML, Note: "layout could not be read: text kept as HTML"}, true
@@ -81,6 +82,15 @@ func (r *Runner) layoutAttrs(ctx context.Context, it *Item, attrs map[string]any
 		return false
 	}
 	rw := r.newRewriter(ctx, withEntities)
+	// A builder layout stores its links as written; the page renderer does
+	// not resolve them as it does a body's, so they get the public form
+	// here, or every internal link of the layout answers with a redirect to
+	// the trailing-slash address.
+	if !r.slashRead {
+		r.loadSlash(ctx)
+		r.slashRead = true
+	}
+	rw.Public = r.publicPath
 	env := layoutEnv{
 		media: func(raw string) string {
 			if u := r.mediaURL(ctx, raw); strings.HasPrefix(u, "/media/") {

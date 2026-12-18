@@ -67,4 +67,7 @@ backend/web/admin/*.html                                   backend  ./authz
 backend/internal/kit/testdata/**                           backend  ./app
 backend/internal/wpimport/testdata/forms/**                backend  ./internal/admin
 backend/internal/wpimport/testdata/redirects/**            backend  ./internal/admin
+backend/internal/wpimport/testdata/seo/**                  backend  ./internal/admin
+backend/internal/wpimport/testdata/*.wxr.xml               backend  ./app
+backend/internal/platformimport/testdata/**                backend  ./app
 deploy/proxy/test-proxy-configs.sh                         backend  ./internal/webconf

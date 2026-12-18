@@ -189,8 +189,12 @@ type Runner struct {
 	mediaMu sync.Mutex
 	hashes  map[string]*media.Media
 
-	hosts     map[string]bool
-	siteHost  string
+	hosts    map[string]bool
+	siteHost string
+	// seoImages are the SEO images (organization logo, default share image)
+	// that live in the old site's media library: the SEO step runs before the
+	// media step, so they are set once the library is imported.
+	seoImages []seoImage
 	authorIDs map[string]uuid.UUID
 	termIDs   map[string]uuid.UUID
 	schemaOf  map[string]string // post type -> schema slug
@@ -221,6 +225,9 @@ type Runner struct {
 	mem map[string]map[string]uuid.UUID
 	// edited holds the ids edited since the last import (importContent).
 	edited map[string]bool
+	// adoptedHome is the id of the front page that took over the untouched
+	// starter home page (adoptStarterHome); it counts as created.
+	adoptedHome string
 	// acfWarns counts the ACF value warnings, which are capped.
 	acfWarns int
 	// heldPaths maps the path of every active redirect rule to its raw target;
@@ -243,6 +250,9 @@ type Runner struct {
 	// slash is the site's trailing-slash setting, read by loadSlash before
 	// redirects are written: their targets on this site use the public form.
 	slash bool
+	// slashRead is true once builder layouts have read slash (they are built
+	// before the redirects step).
+	slashRead bool
 }
 
 // NewRunner prepares a run over dump.
@@ -256,16 +266,27 @@ func NewRunner(d *Deps, st *Store, dump *Dump, opts Options) (*Runner, error) {
 	if opts.WorkDir == "" {
 		opts.WorkDir = os.TempDir()
 	}
+	var setAside string
 	if opts.RedirectsFile == nil && dump.SiteRedirects != nil {
 		// Rules read from the Redirection plugin over REST; a file given to
 		// the run replaces them.
 		opts.RedirectsFile = dump.SiteRedirects
+		if opts.SEOFile != nil && opts.SEOFile.Redirects != nil && len(opts.SEOFile.Redirects.Rules) > 0 {
+			setAside = fmt.Sprintf("The %d redirections in the Rank Math settings file were not imported: the Redirection plugin's rules on the old site were used. Add the settings file as the redirects file to import those instead.", len(opts.SEOFile.Redirects.Rules))
+		}
+	}
+	if opts.RedirectsFile == nil && opts.SEOFile != nil && opts.SEOFile.Redirects != nil {
+		// A Rank Math settings export carries the redirections: one file is enough.
+		opts.RedirectsFile = opts.SEOFile.Redirects
 	}
 	r := &Runner{d: d, st: st, opts: opts, dump: dump, media: newMediaRegistry(), hashes: map[string]*media.Media{}, res: &Result{},
 		hosts: map[string]bool{}, authorIDs: map[string]uuid.UUID{}, termIDs: map[string]uuid.UUID{},
 		schemaOf: map[string]string{}, infos: map[string]*entInfo{}, byID: map[uuid.UUID]*entity.Entity{},
 		oldPaths: map[string]*entInfo{}, termPaths: map[string]string{}, hiddenAuthors: map[string]string{}, schemas: map[string]*entity.EntitySchema{}}
 	r.mediaByID = MediaByID(dump.Media)
+	if setAside != "" {
+		r.res.Warnings = append(r.res.Warnings, setAside)
+	}
 	u, err := url.Parse(dump.Site.URL)
 	if err != nil || u.Host == "" {
 		return nil, fmt.Errorf("the source has no usable site URL (%q)", dump.Site.URL)
@@ -334,6 +355,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 	r.res.SiteMode = r.state.Mode
 	r.res.Report.ApplySiteState(r.state)
 	r.say("inspect", "target site is %s (%d existing items, %d starter)", r.state.Mode, r.state.Existing, r.state.Starter)
+	r.postsPageLive(ctx)
 
 	steps := []struct {
 		name string
@@ -342,7 +364,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		{"settings", r.importSettings},
 		{"schemas", r.schemasStep},
 		{"seo", r.importSEO},
-		{"media", func(ctx context.Context) error { r.importMedia(ctx); return nil }},
+		{"media", r.mediaStep},
 		{"design", r.importDesign},
 		{"authors", r.importAuthors},
 		{"terms", r.importTerms},
@@ -375,6 +397,13 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 			r.res.Audit.Checked, r.res.Audit.OK, r.res.Audit.Redirected, len(r.res.Audit.Failures), len(r.res.Audit.Hidden))
 	}
 	return r.res, nil
+}
+
+// mediaStep imports the media library, then the SEO images that live in it.
+func (r *Runner) mediaStep(ctx context.Context) error {
+	r.importMedia(ctx)
+	r.importSEOImages(ctx)
+	return nil
 }
 
 // schema returns a schema by slug, cached.

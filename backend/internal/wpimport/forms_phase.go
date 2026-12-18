@@ -29,6 +29,55 @@ func (r *Runner) contentStep(ctx context.Context) error {
 	return r.importContentAndComments(ctx)
 }
 
+// placedByBodies is how forms reach a page through a body: shortcodes, blocks
+// and rendered wrappers that the conversion replaces. Elementor and Divi forms
+// are placed by the builder layouts, so they are never called unplaced.
+var placedByBodies = map[string]bool{PluginCF7: true, PluginGF: true, PluginWPForms: true, PluginNinja: true}
+
+// reviewForms redoes the scan's notes on the pages to review with the forms
+// this run imported. The scan runs before the export files of the Options step
+// are read and before forms are rebuilt from pages, so it calls every such form
+// removed and tells the owner to recreate it. Once the run has imported and
+// placed them, the pages must say so; an imported form that no page holds gets
+// a note on its own line and on the pages that lost a form of its plugin.
+func (r *Runner) reviewForms() {
+	rep, res := r.res.Report, r.res.Forms
+	if rep == nil || res == nil || r.dump == nil {
+		return
+	}
+	slugs := r.formSlugs
+	if slugs == nil {
+		slugs = map[string]string{}
+	}
+	placed := map[string]bool{}
+	for _, it := range r.dump.Items {
+		if it.Status == wpTrash || it.Status == "auto-draft" {
+			continue
+		}
+		for _, ref := range scanFormRefs(it.Content) {
+			slug, ok := slugs[ref.Key()]
+			if !ok && ref.Plugin == PluginCF7 {
+				slug, ok = slugs[ref.ID]
+			}
+			if ok {
+				placed[slug] = true
+			}
+		}
+	}
+	unplaced := map[string][]FormResult{}
+	for i := range res.Forms {
+		f := &res.Forms[i]
+		if f.Slug == "" || placed[f.Slug] || !placedByBodies[f.Plugin] {
+			continue
+		}
+		f.Note = joinNote(f.Note, `not on any page: put [form slug="`+f.Slug+`"] on the page it belongs to`)
+		unplaced[pluginName(f.Plugin)] = append(unplaced[pluginName(f.Plugin)], *f)
+	}
+	fresh := scan(r.dump, rep.Source, &runForms{slugs: slugs, unplaced: unplaced})
+	rep.LowFidelity, rep.Fidelity = fresh.LowFidelity, fresh.Fidelity
+	rep.Forms, rep.FormsImported, rep.Shortcodes = fresh.Forms, fresh.FormsImported, fresh.Shortcodes
+}
+
 // collectForms merges the form sources in order of preference: REST, export
 // files, WordPress export (Contact Form 7 first, then the other plugins). The
 // first source of a form key wins. Notes report export files that could not be
@@ -71,6 +120,7 @@ func (r *Runner) collectForms(ctx context.Context) (forms []SourceForm, notes []
 	if n := r.bindNinjaIDs(forms); n != "" {
 		notes = append(notes, n)
 	}
+	r.attachNinjaEntries(forms)
 	have := map[string]bool{}
 	for _, sf := range forms {
 		have[formKey(sf.Plugin, sf.ID)] = true
@@ -175,13 +225,18 @@ func (r *Runner) importForms(ctx context.Context) error {
 		return nil
 	}
 	forms, notes := r.collectForms(ctx)
-	if len(forms) == 0 && len(notes) == 0 {
+	other := r.otherEntriesNote()
+	if len(forms) == 0 && len(notes) == 0 && other == "" {
 		return nil
 	}
 	res := &FormsResult{Found: len(forms), Notes: notes}
 	r.res.Forms = res
+	defer r.reviewForms()
 	for _, n := range notes {
 		r.res.Errors = append(r.res.Errors, ItemError{Kind: "form", Err: n})
+	}
+	if other != "" {
+		res.Notes = append(res.Notes, other)
 	}
 	if len(forms) == 0 {
 		return nil

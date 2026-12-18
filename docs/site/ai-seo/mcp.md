@@ -58,7 +58,7 @@ The plain key is shown once and never stored. In the admin, **New secret** repla
 
 ## Who a key acts as
 
-A key acts with the authority of the user who created it, never more. Hatamoto looks up that user's current role on every request, and the key stops working if the creator is deleted or no longer has the owner or editor role. Content written through MCP is attributed to the key's creator, and the version history tags the change with `[mcp:<key name>]`, followed by the optional `change_summary`.
+A key acts with the authority of the user who created it, never more. Hatamoto looks up that user's current role on every request, and the key stops working if the creator is deleted or their access ends. A key follows that role's content rules: a key made for an Author publishes only its creator's own entries, and a key made for a Contributor can create drafts and edit its own drafts but never publish, schedule or unpublish. See [Roles and permissions](../admin/roles-and-permissions.md). Content written through MCP is attributed to the key's creator, and the version history tags the change with `[mcp:<key name>]`, followed by the optional `change_summary`.
 
 A request with no key, or with an invalid, revoked or expired key, answers `401`.
 
@@ -68,8 +68,8 @@ Every tool needs exactly one scope. A `read:` scope can never call a write tool.
 
 | Scope | Admin label | Tools |
 |---|---|---|
-| `read:entities` | Read entities | `entities_list`, `entities_get`, `entities_versions`, `entities_version_get`, `search`, `schemas_list`, `schemas_get`, `terms_list`, `menus_list`, `menus_get`, `redirects_list`, `sitemap_preview`, `llms_txt_preview`, `jsonld_validate` |
-| `write:entities` | Write entities | `entities_create`, `entities_update`, `entities_restore`, `entities_publish`, `entities_unpublish` |
+| `read:entities` | Read entities | `entities_list`, `entities_get`, `entities_versions`, `entities_version_get`, `search`, `schemas_list`, `schemas_get`, `terms_list`, `menus_list`, `menus_get`, `redirects_list`, `sitemap_preview`, `llms_txt_preview`, `jsonld_validate`, and the builder read tools `builder_kinds`, `builder_stylespec`, `builder_design`, `builder_get`, `builder_validate`, `builder_render`, `builder_templates_list`, `builder_template_nodes` |
+| `write:entities` | Write entities | `entities_create`, `entities_duplicate`, `entities_reorder`, `entities_update`, `entities_restore`, `entities_publish`, `entities_unpublish`, `builder_apply_ops` |
 | `read:media` | Read media | none over MCP; unlocks `GET /api/v1/media/` |
 | `write:media` | Write media | `media_upload`; also unlocks `POST /api/v1/media/upload` and `GET /api/v1/media/` |
 | `write:terms` | Write terms | `terms_create` |
@@ -105,6 +105,10 @@ Lists return at most 100 rows. The default page size is 20 for `entities_list` a
 | `entities_versions` | `id`, `page`, `limit` | Stored earlier versions, newest first, with `current_version`. `limit` defaults to 20 and is clamped to 100; the answer reports the `page` and `limit` used. |
 | `entities_version_get` | `id`, `version` | The attributes of one stored version, as stored (`page_doc` included). |
 | `entities_restore` | `id`, `version`, `expected_version` | Stores an earlier version as a new version, summary `[mcp:<key name>] Restored from version N`. `expected_version` is optional; if the entity has moved on the call is refused with `conflict:` and nothing is stored. A published entry may be held for review (`pending_review`). |
+| `entities_duplicate` | `id` | Copies a page or post into a new draft named `Copy of <name>` in the same language and under the same parent. People and reusable blocks are refused. |
+| `entities_reorder` | `id`, `position`, `parent_id`, `clear_parent` | Sets where a page or post sits among its siblings. A move to another parent changes the address (the old one redirects) and counts as an edit. |
+| `builder_kinds`, `builder_stylespec`, `builder_design`, `builder_get`, `builder_validate`, `builder_render`, `builder_templates_list`, `builder_template_nodes` | `entity_id`, `ops`, `ids` | Read the visual builder's node kinds, style rules and design settings, read a page's layout, and check or render a change without storing it. |
+| `builder_apply_ops` | `entity_id`, `version`, `ops`, `publish` | Applies layout edits (insert, remove, move, set a prop or style, wrap, unwrap, duplicate) and stores one new version. `publish: true` also publishes a page that is not yet live, through the same status change as `entities_publish`, so the same role rules apply. |
 | `entities_publish`, `entities_unpublish` | `id`, `version` | Publish puts the entity at its URL, in the sitemap and in `llms.txt`. Unpublish returns it to draft. |
 | `schemas_list`, `schemas_get` | `slug` | Content types, their JSON Schema and URL settings. Read `schemas_get` first to learn which attributes a type takes. |
 | `terms_list`, `terms_create` | `kind` (`tag` or `category`), `name`, `slug`, `search` | Tags and categories with usage counts. A listed term carries its `seo` when one is saved, but `terms_create` takes none: a term's search appearance is edited on its admin page only. |
@@ -123,7 +127,7 @@ Lists return at most 100 rows. The default page size is 20 for `entities_list` a
 
 The analytics tools take dates as `YYYY-MM-DD`, inclusive and in UTC. The default range is the 30 days ending today; with only `to`, `from` is 29 days before it. `from` after `to`, or a range longer than 366 days, is refused.
 
-Five tools are marked destructive in their annotations, so well-behaved clients ask before running them: `entities_update`, `entities_restore`, `entities_unpublish`, `menus_update` and `redirects_delete`. All tools that only read are marked read-only.
+Seven tools are marked destructive in their annotations, so well-behaved clients ask before running them: `entities_update`, `entities_restore`, `entities_unpublish`, `builder_apply_ops`, `menus_update`, `redirects_delete` and `comments_spam`. All tools that only read are marked read-only.
 
 ## How the tools behave
 
@@ -166,4 +170,4 @@ LIMIT 20;
 
 ## Good practice
 
-Give each agent its own key with the fewest scopes it needs. A research agent needs `read:entities` and perhaps `read:reports`. `write:entities` includes `entities_publish` and `entities_unpublish` as well as `entities_create`, `entities_update` and `entities_restore`. No scope allows drafting without publishing, so an agent holding it can, with Review off, put pages live or take them down with no human step. To keep a person in the loop, do not give an agent `write:entities`, or turn Review on and make its key as an Editor (unpublishing is still not held), or accept that risk and review the audit log regularly. Set an expiry, replace secrets with **New secret** in the admin, and watch the audit table. To keep changes reviewable and undoable, follow [Edit your site with AI safely](edit-your-site-with-ai-safely.md).
+Give each agent its own key with the fewest scopes it needs. A research agent needs `read:entities` and perhaps `read:reports`. `write:entities` includes `entities_publish` and `entities_unpublish` as well as `entities_create`, `entities_update` and `entities_restore`. What the key may publish depends on the role of the account it is made for. A key made by an owner, editor or reviewer can, with Review off, put pages live or take them down with no human step. For an agent that drafts but never publishes or unpublishes, make its key for a Contributor account: `hatamoto apikey create --name "drafts agent" --scopes read:entities,write:entities --as contributor@example.com --out ./agent.key`. It can create drafts and edit its own drafts, and a person with publish rights decides what goes live, with Review on or off. Keys made in the admin belong to the owner, so this key is made on the server. Other ways to keep a person in the loop: do not give an agent `write:entities`, or turn Review on and make its key as an Editor or Author (publishing is held, unpublishing is not). Set an expiry, replace secrets with **New secret** in the admin, and watch the audit table. To keep changes reviewable and undoable, follow [Edit your site with AI safely](edit-your-site-with-ai-safely.md).

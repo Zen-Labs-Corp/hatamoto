@@ -54,7 +54,9 @@ ALLOW=$(printf '%s\t%s\n' \
   'backend/migrations/005_retention_and_cleanup.sql' '^-- never edited\. See \.pi/plans/2026-09-29-db-retention/' \
   'deploy/channels/README.md'                'ExecStart=%h/\.local/bin/hatamoto-check-channel-freshness --min-days 99' \
   'deploy/channels/freshness.service'        '^(EnvironmentFile=-%h/\.config/hatamoto/freshness\.env|Environment=PATH=%h/\.local/bin:|ExecStart=%h/\.local/bin/hatamoto-check-channel-freshness )' \
-  'docs/CHANGELOG_RELEASE_HOOKS.md'          '^(WorkingDirectory=%h/src/hatamoto/backend|ExecStartPre=/usr/bin/git -C %h/src/hatamoto fetch )')
+  'docs/CHANGELOG_RELEASE_HOOKS.md'          '^(WorkingDirectory=%h/src/hatamoto/backend|ExecStartPre=/usr/bin/git -C %h/src/hatamoto fetch )' \
+  'backend/internal/wpimport/navigation_test.go' 'wp:navigation \{.*\\?"overlay(Menu|BackgroundColor)\\?":' \
+  'backend/internal/wpimport/testdata/block-home.html' '^<!-- wp:cover \{.*"overlayColor":')
 # .neutral-private: "ban <ERE>" adds banned terms; "allow <file> <ERE>" adds an
 # allowed (file, line) pair; blank lines and # comments are skipped.
 PRIVATE_BANNED=""

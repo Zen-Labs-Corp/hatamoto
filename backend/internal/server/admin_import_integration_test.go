@@ -201,14 +201,16 @@ func TestWordPressWizardImport_Integration(t *testing.T) {
 	f.Set("allow_private_hosts", "true")
 	seeded := count(`SELECT count(*) FROM hatamoto_entities`) // first boot seeds a starter home page
 	refused := begin(srv, f)
-	b := wait(srv, refused, "the refused scan", func(b string) bool { return title(b) == "Import report" })
-	if !strings.Contains(b, "Failed") || !strings.Contains(b, "blocked address") {
+	// A scan that did not finish sends the owner back to the source step,
+	// which says why above the form.
+	b := wait(srv, refused, "the refused scan", func(b string) bool { return strings.Contains(b, `id="import-scan-failed"`) })
+	if !strings.Contains(b, "The scan did not finish") || !strings.Contains(b, "blocked address") {
 		t.Fatalf("a private address was scanned from the web:\n%s", b)
 	}
 	if n := count(`SELECT count(*) FROM hatamoto_entities`); n != seeded {
 		t.Fatalf("%d entities written by a refused import", n-seeded)
 	}
-	t.Logf("web refused the private address: %s", regexp.MustCompile(`role="alert">([^<]*)<`).FindStringSubmatch(b)[1])
+	t.Logf("web refused the private address: %s", regexp.MustCompile(`id="import-scan-failed"[\s\S]*?hm-callout__body"><p>([^<]*)<`).FindStringSubmatch(b)[1])
 
 	// The tests (and nothing else) may lift the guard on the manager.
 	srv.importManager.AllowPrivate = true

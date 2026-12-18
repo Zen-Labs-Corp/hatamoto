@@ -266,7 +266,9 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
 
 @media (max-width: 47.99rem) {
   .hm-header__inner { gap: 0.75rem; }
-  .hm-logo { letter-spacing: 0.18em; gap: 0.5rem; }
+  /* A long site name wraps onto a second line instead of pushing Menu and the
+     theme toggle past the screen edge, which scrolled every page sideways. */
+  .hm-logo { letter-spacing: 0.18em; gap: 0.5rem; flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.25; }
 }
 
 /* Shared section partials: section-head, code-panel. */

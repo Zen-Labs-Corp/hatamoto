@@ -60,8 +60,7 @@ func expandSyncedPatterns(d *Dump, patterns map[string]wxrPattern) {
 		it.Content = out
 	}
 	for _, id := range sortedKeys(used) {
-		d.Warnings = append(d.Warnings, fmt.Sprintf("synced pattern %q copied into %s: the copies are not linked, so change each one on its page",
-			firstNonEmpty(patterns[id].title, id), plural(used[id], "item", "items")))
+		d.Warnings = append(d.Warnings, patternCopiedWarning(firstNonEmpty(patterns[id].title, id), used[id]))
 	}
 	for _, id := range sortedKeys(missing) {
 		d.Warnings = append(d.Warnings, fmt.Sprintf("synced pattern %s is used by %s but is not in the export file: its content is missing (export All content)",
@@ -94,4 +93,24 @@ func expandPatternRefs(s string, patterns map[string]wxrPattern, chain []string,
 		used[id] = true
 		return expandPatternRefs(p.content, patterns, append(slices.Clip(chain), id), used, missing)
 	})
+}
+
+// patternCopiedWarning says that a synced pattern became a copy in each item
+// that uses it.
+func patternCopiedWarning(title string, items int) string {
+	return fmt.Sprintf("synced pattern %q copied into %s: the copies are not linked, so change each one on its page", title, plural(items, "item", "items"))
+}
+
+// patternRefs are the ids of the synced patterns a raw body places.
+func patternRefs(raw string) []string {
+	var ids []string
+	if !strings.Contains(raw, "wp:") {
+		return nil
+	}
+	for _, m := range patternRefRe().FindAllStringSubmatch(raw, -1) {
+		if sub := patternIDRe().FindStringSubmatch(m[1]); sub != nil && !slices.Contains(ids, sub[1]) {
+			ids = append(ids, sub[1])
+		}
+	}
+	return ids
 }

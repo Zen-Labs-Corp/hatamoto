@@ -89,7 +89,16 @@ func skipType(name string) bool {
 		"user_request", "elementor_library", "wpcf7_contact_form", "wpforms", "shop_order", "shop_coupon":
 		return true
 	}
-	return false
+	return formPluginType[name]
+}
+
+// formPluginType are the post types in which form plugins keep their forms,
+// settings and entries. They are no pages: imported as content they became
+// public pages of form settings ("Email Notification" with the notification's
+// JSON) or of people's entries, and the scan offered them as content types.
+var formPluginType = map[string]bool{
+	"everest_form": true, "forminator_forms": true, "metform-form": true, "metform-entry": true,
+	"mc4wp-form": true, "nf_sub": true, "frm_form_actions": true, "frm_styles": true, "kadence_form": true,
 }
 
 func skipTaxonomy(name string) bool {
@@ -120,6 +129,7 @@ type restPost struct {
 	Author        int         `json:"author"`
 	FeaturedMedia int         `json:"featured_media"`
 	Parent        int         `json:"parent"`
+	MenuOrder     int         `json:"menu_order"`
 	Lang          string      `json:"lang"`
 	Yoast         *yoastHead  `json:"yoast_head_json"`
 }
@@ -135,7 +145,8 @@ type yoastHead struct {
 	Description string `json:"description"`
 	Canonical   string `json:"canonical"`
 	Robots      struct {
-		Index string `json:"index"`
+		Index  string `json:"index"`
+		Follow string `json:"follow"`
 	} `json:"robots"`
 	OGImage []struct {
 		URL string `json:"url"`
@@ -212,6 +223,39 @@ func blockedSourceError(host string, err error) error {
 		"hatamoto import wordpress --allow-private-hosts (see the WordPress import reference)", host, err)
 }
 
+// refusedError explains a 401 or 403 from the REST API, which a security
+// plugin (Disable REST API, All-In-One Security, Solid Security and the like)
+// or a host rule answers for content WordPress itself would show. It is nil
+// for any other error. authed tells whether the scan sent an application
+// password. WordPress's own message is quoted, since plugins name themselves
+// in it.
+func refusedError(err error, authed bool) error {
+	var he *HTTPError
+	if !errors.As(err, &he) || (he.Status != http.StatusUnauthorized && he.Status != http.StatusForbidden) {
+		return nil
+	}
+	said := ""
+	var body struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}
+	_ = jsonx.Unmarshal([]byte(he.Body), &body, remoteOpts)
+	switch body.Code {
+	case "incorrect_password", "invalid_username", "invalid_email", "application_passwords_disabled", "application_passwords_disabled_for_user":
+		return nil // the sign-in itself failed: checkAuth's message covers it
+	}
+	if strings.TrimSpace(body.Message) != "" {
+		said = fmt.Sprintf(" WordPress said: %q.", strings.TrimSuffix(truncateRunes(stripTags(body.Message), 200), "."))
+	}
+	export := " Or import an export file instead (in WordPress: Tools > Export > All content)."
+	if !authed {
+		return fmt.Errorf("WordPress refused to show its content to the import (HTTP %d): a security plugin or a host setting lets only signed-in users read the REST API.%s "+
+			"Fill in your WordPress username and an application password, and scan again.%s", he.Status, said, export)
+	}
+	return fmt.Errorf("WordPress refused the import even with your application password (HTTP %d): a security plugin blocks the REST API, for example "+
+		"the \"Disallow unauthorized REST requests\" option of All-In-One Security.%s Switch that setting off while you import, and on again afterwards.%s", he.Status, said, export)
+}
+
 // checkAuth asks WordPress who the application password belongs to before
 // anything is read with it. WordPress ignores a password it does not accept and
 // answers as for a visitor, so without this check the scan fails later on a
@@ -263,6 +307,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		// Plain permalinks: the REST API answers on ?rest_route=.
 		s.c.routeParam = true
 		if _, err2 := s.c.JSON(ctx, "/", nil, &idx); err2 != nil {
+			if rerr := refusedError(err, s.c.Authed()); rerr != nil {
+				return nil, rerr
+			}
 			return nil, fmt.Errorf("the site does not answer on its WordPress REST API (%v): is the URL right and the REST API enabled?", err)
 		}
 	}
@@ -275,6 +322,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	}
 	home := strings.TrimRight(firstNonEmpty(idx.Home, idx.URL, s.c.Base.String()), "/")
 	d.Site = Site{URL: home, Title: html.UnescapeString(idx.Name), Tagline: html.UnescapeString(idx.Desc), Timezone: idx.Timezone}
+	d.Site.HomePath = homePathOf(home)
 	if off := float64(idx.GMTOffset); d.Site.Timezone == "" && off == float64(int(off)) && off != 0 {
 		// A fixed offset: Etc/GMT zones count the other way round (UTC+2 is Etc/GMT-2).
 		d.Site.Timezone = fmt.Sprintf("Etc/GMT%+d", -int(off))
@@ -515,6 +563,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	// Polylang ignores the lang parameter for post types it does not translate,
 	// so those come back in full on every language pass: keep the first copy.
 	got := map[string]bool{}
+	acfItems := 0 // items whose REST answer carries ACF values
 	for _, lang := range langs {
 		if lang != "" {
 			q.Set("lang", lang)
@@ -533,6 +582,9 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				got[key] = true
 				var extra map[string]jsontext.Value
 				_ = jsonx.Unmarshal(raw, &extra, remoteOpts)
+				if hasACFValues(extra["acf"]) {
+					acfItems++
+				}
 				seen++
 				it := Item{
 					ID: strconv.Itoa(p.ID), Type: pt.slug, Status: p.Status, Slug: p.Slug,
@@ -548,6 +600,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				if p.Parent != 0 {
 					it.ParentID = strconv.Itoa(p.Parent)
 				}
+				it.MenuOrder = p.MenuOrder
 				if p.FeaturedMedia != 0 {
 					it.FeaturedMedia = strconv.Itoa(p.FeaturedMedia)
 				}
@@ -576,23 +629,74 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				return nil
 			})
 			if err != nil {
+				if rerr := refusedError(err, s.c.Authed()); rerr != nil {
+					return nil, rerr
+				}
 				return nil, fmt.Errorf("reading %s: %w", pt.slug, err)
 			}
 			say(fmt.Sprintf("read %s (%d items so far)", pt.slug, len(d.Items)))
 		}
 	}
 
+	if n := langFromLinks(d, langs); n > 0 {
+		say(fmt.Sprintf("Polylang sent no item languages: %d items tagged from their addresses", n))
+	}
+	s.leftBehind(ctx, d, acfItems)
+	s.elementorPostCSS(ctx, d)
+	s.notePatterns(ctx, d)
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
+	if s.c.Authed() {
+		s.loadNavigation(ctx, d)
+	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
-	d.Site.Permalink = inferStructure(d.Items)
+	d.Site.Permalink = inferStructure(d.Items, d.Terms)
+	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	return d, nil
+}
+
+// notePatterns lists the synced patterns the items use, as a WXR import does.
+// WordPress renders each pattern into the body, so its content comes across,
+// but as a copy in every item: the raw body (edit context) still holds the
+// reference, and the pattern's title comes from /wp/v2/blocks. Without the
+// application password there is no raw body and nothing to say.
+func (s *RESTSource) notePatterns(ctx context.Context, d *Dump) {
+	if !s.c.Authed() {
+		return
+	}
+	used := map[string]int{}
+	for _, it := range d.Items {
+		if it.Status == wpTrash {
+			continue
+		}
+		for _, id := range patternRefs(it.Raw) {
+			used[id]++
+		}
+	}
+	if len(used) == 0 {
+		return
+	}
+	ids := sortedKeys(used)
+	titles := map[string]string{}
+	var blocks []struct {
+		ID    int      `json:"id"`
+		Title rendered `json:"title"`
+	}
+	q := url.Values{"context": {"edit"}, "include": {strings.Join(ids, ",")}, "per_page": {"100"}, "_fields": {"id,title"}}
+	if _, err := s.c.JSON(ctx, "/wp/v2/blocks", q, &blocks); err == nil {
+		for _, b := range blocks {
+			titles[strconv.Itoa(b.ID)] = firstNonEmpty(html.UnescapeString(b.Title.Raw), stripTags(b.Title.Rendered))
+		}
+	}
+	for _, id := range ids {
+		d.Warnings = append(d.Warnings, patternCopiedWarning(firstNonEmpty(titles[id], "#"+id), used[id]))
+	}
 }
 
 func seoFromYoast(y *yoastHead) SEO {
 	out := SEO{Title: html.UnescapeString(y.Title), Description: html.UnescapeString(y.Description), Canonical: y.Canonical,
-		NoIndex: strings.Contains(strings.ToLower(y.Robots.Index), "noindex"), Source: "yoast"}
+		NoIndex: strings.Contains(strings.ToLower(y.Robots.Index), "noindex"), NoFollow: strings.Contains(strings.ToLower(y.Robots.Follow), "nofollow"), Source: "yoast"}
 	if len(y.OGImage) > 0 {
 		out.OGImage = y.OGImage[0].URL
 	}
@@ -619,6 +723,10 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 			plugin = "aioseo"
 		case strings.HasPrefix(ns, "tsf/") && plugin == "":
 			plugin = "tsf"
+		case ns == "slim-seo" && plugin == "":
+			// Slim SEO's route has no version; its redirection module
+			// ("slim-seo-redirection") is a separate namespace.
+			plugin = "slimseo"
 		}
 	}
 	if plugin == "" {
@@ -662,7 +770,7 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 				failed++
 				return
 			}
-			if seo.Title != "" || seo.Description != "" || seo.NoIndex {
+			if seo.Title != "" || seo.Description != "" || seo.NoIndex || seo.NoFollow {
 				it.SEO = seo
 			}
 		}()
@@ -727,7 +835,11 @@ func ParseHead(page, source string) SEO {
 		case "description":
 			out.Description = a["content"]
 		case "robots":
-			out.NoIndex = strings.Contains(strings.ToLower(a["content"]), "noindex")
+			// A page can carry more than one robots tag (a second SEO plugin
+			// left active, or the theme's own): the strictest counts, as it
+			// does for search engines.
+			out.NoIndex = out.NoIndex || strings.Contains(strings.ToLower(a["content"]), "noindex")
+			out.NoFollow = out.NoFollow || strings.Contains(strings.ToLower(a["content"]), "nofollow")
 		}
 		if a["property"] == "og:image" && out.OGImage == "" {
 			out.OGImage = a["content"]
@@ -819,6 +931,72 @@ func (s *RESTSource) loadMenus(ctx context.Context, d *Dump) {
 	}
 }
 
+// loadNavigation reads the menus of a block theme: its wp_navigation posts
+// (raw blocks, edit context) and the Navigation block of its header template
+// part, which says which of them the header shows.
+func (s *RESTSource) loadNavigation(ctx context.Context, d *Dump) {
+	var posts []navPost
+	q := url.Values{"context": {"edit"}, "status": {"publish"}}
+	err := s.c.Paged(ctx, "/wp/v2/navigation", q, s.opts.MaxCollection, func(raw jsontext.Value) error {
+		var p struct {
+			ID          int         `json:"id"`
+			Slug        string      `json:"slug"`
+			Status      string      `json:"status"`
+			DateGMT     string      `json:"date_gmt"`
+			ModifiedGMT string      `json:"modified_gmt"`
+			Title       rendered    `json:"title"`
+			Content     restContent `json:"content"`
+		}
+		if err := jsonx.Unmarshal(raw, &p, remoteOpts); err != nil {
+			return err
+		}
+		if p.Status == wpPublish {
+			posts = append(posts, navPost{ID: strconv.Itoa(p.ID), Slug: p.Slug, Title: firstNonEmpty(html.UnescapeString(p.Title.Raw), stripTags(p.Title.Rendered)),
+				Body: p.Content.Raw, Date: wpTime(p.DateGMT), Modified: wpTime(p.ModifiedGMT)})
+		}
+		return nil
+	})
+	if err != nil && !restUnavailable(err) {
+		d.Warnings = append(d.Warnings, "could not read the block theme menus: "+err.Error())
+	}
+	theme, name := themeUnknown, ""
+	if d.Design != nil && d.Design.ThemeSlug != "" {
+		theme, name = themeClassic, d.Design.ThemeName
+		if d.Design.BlockTheme {
+			theme = themeBlock
+		}
+	}
+	var hdr headerNav
+	if theme == themeBlock && len(posts) > 0 {
+		hdr = s.headerNavigation(ctx)
+	}
+	placeNavigationMenus(d, theme, name, posts, hdr)
+}
+
+// headerNavigation reads the Navigation block of the active block theme's
+// header: the part called "header" (the one the default themes' templates
+// use), else the first header-area part that has a Navigation block.
+func (s *RESTSource) headerNavigation(ctx context.Context) headerNav {
+	var parts []struct {
+		Slug    string      `json:"slug"`
+		Area    string      `json:"area"`
+		Content restContent `json:"content"`
+	}
+	if _, err := s.c.JSON(ctx, "/wp/v2/template-parts", url.Values{"context": {"edit"}, "area": {"header"}, "per_page": {"100"}}, &parts); err != nil {
+		return headerNav{}
+	}
+	sort.SliceStable(parts, func(i, j int) bool { return parts[i].Slug == "header" && parts[j].Slug != "header" })
+	for _, p := range parts {
+		if p.Area != "" && p.Area != "header" {
+			continue
+		}
+		if h := headerNavigation(p.Content.Raw); h.Found {
+			return h
+		}
+	}
+	return headerNav{}
+}
+
 // menuItemMeta returns the mega-menu plugin meta a REST menu item exposes, in the
 // serialised form the item readers take. WordPress shows only meta a plugin
 // registered with show_in_rest, and serves it as a JSON value: an object for a
@@ -879,26 +1057,59 @@ func serialiseScalarObject(raw jsontext.Value) (string, bool) {
 // sitemapURLs lists the URLs of the old site's sitemap (an SEO plugin's, the
 // WordPress core one, or the one robots.txt names).
 func (s *RESTSource) sitemapURLs(ctx context.Context, d *Dump) []string {
-	candidates := []string{"/sitemap_index.xml", "/wp-sitemap.xml", "/sitemap.xml"}
-	if body, _, err := s.c.Do(ctx, s.c.Base.String()+"/robots.txt", 1<<20); err == nil {
-		for _, line := range strings.Split(string(body), "\n") {
-			if rest, ok := cutPrefixFold(strings.TrimSpace(line), "sitemap:"); ok {
-				candidates = append([]string{strings.TrimSpace(rest)}, candidates...)
+	// The sitemap and robots.txt belong to the site address (WordPress's home).
+	// It differs from the address typed in when WordPress has its own directory
+	// (home https://example.com, WordPress in https://example.com/wp), so it is
+	// tried first when it is on the same host.
+	bases := []string{strings.TrimRight(s.c.Base.String(), "/")}
+	if home := strings.TrimRight(d.Site.URL, "/"); home != bases[0] && sameHost(home, bases[0]) {
+		bases = append([]string{home}, bases...)
+	}
+	var candidates []string
+	for _, base := range bases {
+		if body, _, err := s.c.Do(ctx, base+"/robots.txt", 1<<20); err == nil {
+			for _, line := range strings.Split(string(body), "\n") {
+				if rest, ok := cutPrefixFold(strings.TrimSpace(line), "sitemap:"); ok {
+					candidates = append(candidates, strings.TrimSpace(rest))
+				}
 			}
 		}
 	}
-	for _, c := range candidates {
-		u := c
-		if strings.HasPrefix(c, "/") {
-			u = s.c.Base.String() + c
+	for _, base := range bases {
+		// ?sitemap=index is the WordPress sitemap on plain permalinks.
+		for _, c := range []string{"/sitemap_index.xml", "/wp-sitemap.xml", "/sitemap.xml", "/?sitemap=index"} {
+			candidates = append(candidates, base+c)
 		}
+	}
+	for _, u := range candidates {
 		urls, err := s.readSitemap(ctx, u, 0, &sitemapBudget{maps: 200, urls: 200000})
 		if err == nil && len(urls) > 0 {
 			return urls
 		}
 	}
 	d.Warnings = append(d.Warnings, "no sitemap found: the URL audit uses the links of the imported items")
-	return nil
+	return publishedLinks(d.Items)
+}
+
+// sameHost reports whether two http(s) addresses name the same host; the
+// sitemap is only read from the host the owner gave.
+func sameHost(a, b string) bool {
+	ua, err1 := url.Parse(a)
+	ub, err2 := url.Parse(b)
+	return err1 == nil && err2 == nil && (ua.Scheme == "http" || ua.Scheme == "https") &&
+		ua.Host != "" && strings.EqualFold(ua.Host, ub.Host)
+}
+
+// publishedLinks are the old addresses of the published items, for the URL
+// audit when the old site has no sitemap.
+func publishedLinks(items []Item) []string {
+	var out []string
+	for _, it := range items {
+		if it.Status == wpPublish && it.Link != "" {
+			out = append(out, it.Link)
+		}
+	}
+	return out
 }
 
 type sitemapBudget struct{ maps, urls int }
@@ -1113,27 +1324,78 @@ func hasString(list []string, v string) bool {
 }
 
 // inferStructure finds the permalink structure the published posts share.
-func inferStructure(items []Item) string {
+// A first pass reads every segment but the slug as fixed text or a date or id
+// token. When that leaves posts disagreeing, a second pass also reads a
+// segment run that is one of the post's categories as %category%, and a
+// segment that is its author as %author%: with /%category%/%postname%/ the
+// first pass sees /news/%postname%/ for one post and /tips/%postname%/ for
+// another, and would take the commoner one as a fixed prefix for all of them.
+func inferStructure(items []Item, terms []Term) string {
+	literal, literalN, n := voteStructure(items, nil)
+	if literalN == n {
+		return literal // every post agrees, even a site that files all of them under one category
+	}
+	paths := categoryPaths(terms)
+	byTerms, byTermsN, _ := voteStructure(items, paths)
+	if byTermsN > literalN {
+		return byTerms
+	}
+	return literal
+}
+
+// voteStructure infers the structure of up to 50 published posts and returns
+// the commonest, how many posts gave it, and how many posts were read.
+// catPaths maps a category slug to its path of slugs from the root; nil reads
+// no %category% or %author% segment.
+func voteStructure(items []Item, catPaths map[string][]string) (best string, bestN, n int) {
 	counts := map[string]int{}
-	n := 0
 	for _, it := range items {
 		if it.Type != "post" || it.Status != wpPublish || it.Link == "" {
 			continue
 		}
-		if s := InferPermalink(it.Link, it.Slug, it.ID, it.Date); s != "" {
+		var cats [][]string
+		author := ""
+		if catPaths != nil {
+			for _, t := range it.Terms {
+				if p := catPaths[t.Slug]; t.Taxonomy == "category" && len(p) > 0 {
+					cats = append(cats, p)
+				}
+			}
+			author = it.AuthorKey
+		}
+		if s := inferPermalink(it.Link, it.Slug, it.ID, it.Date, cats, author); s != "" {
 			counts[s]++
 		}
 		if n++; n >= 50 {
 			break
 		}
 	}
-	best, bestN := "", 0
 	for s, c := range counts {
 		if c > bestN || (c == bestN && s < best) {
 			best, bestN = s, c
 		}
 	}
-	return best
+	return best, bestN, n
+}
+
+// categoryPaths maps each category slug to the slugs from its root category
+// down to it, decoded and lower-cased as they appear in a permalink.
+func categoryPaths(terms []Term) map[string][]string {
+	parent := map[string]string{}
+	for _, t := range terms {
+		if t.Taxonomy == "category" {
+			parent[t.Slug] = t.ParentSlug
+		}
+	}
+	out := map[string][]string{}
+	for slug := range parent {
+		var path []string
+		for s, depth := slug, 0; s != "" && depth < 16; s, depth = parent[s], depth+1 {
+			path = append([]string{strings.ToLower(decodeSlug(s))}, path...)
+		}
+		out[slug] = path
+	}
+	return out
 }
 
 // wpID is an attachment id that WordPress sends as a number or a string; unset is 0.
@@ -1253,4 +1515,105 @@ func (s *RESTSource) designMedia(ctx context.Context, id int) (src, mime string)
 		return "", ""
 	}
 	return m.Src, m.Mime
+}
+
+// langFromLinks tags the items Polylang sent without a language. Polylang
+// (the free plugin) lists its languages over REST but sends no language with
+// an item and ignores ?lang=, so every language came back untagged and was
+// published as the site language. Polylang puts a language other than the
+// default in the address, as the first directory (/fr/a-propos/) or as
+// ?lang=fr; any other item stays untagged, which is the site language. It
+// returns the number of items it tagged, 0 when the site has fewer than two
+// languages or an item already carries one.
+func langFromLinks(d *Dump, langs []string) int {
+	known := map[string]bool{}
+	for _, l := range langs {
+		if l != "" {
+			known[strings.ToLower(l)] = true
+		}
+	}
+	if len(known) < 2 {
+		return 0
+	}
+	for _, it := range d.Items {
+		if it.Lang != "" {
+			return 0 // the site sends languages: nothing to infer
+		}
+	}
+	home := strings.TrimRight(pathOf(d.Site.URL), "/")
+	def := strings.ToLower(d.Detect.DefaultLang)
+	n := 0
+	for i := range d.Items {
+		it := &d.Items[i]
+		u, err := url.Parse(it.Link)
+		if err != nil || it.Link == "" {
+			continue
+		}
+		lang := strings.ToLower(u.Query().Get("lang"))
+		if !known[lang] {
+			lang = ""
+			if segs := splitPath(strings.TrimPrefix(u.Path, home)); len(segs) > 0 && known[strings.ToLower(segs[0])] {
+				lang = strings.ToLower(segs[0])
+			}
+		}
+		if lang != "" && lang != def {
+			it.Lang = lang // an item left untagged is in the site language
+			n++
+		}
+	}
+	return n
+}
+
+// hasACFValues reports whether an item's "acf" field (Advanced Custom Fields
+// adds it when a field group is shown in the REST API) holds any value. ACF
+// sends [] for an item without fields.
+func hasACFValues(raw jsontext.Value) bool {
+	var m map[string]jsontext.Value
+	if len(raw) == 0 || raw[0] != '{' || jsonx.Unmarshal(raw, &m, remoteOpts) != nil {
+		return false
+	}
+	for _, v := range m {
+		if s := strings.TrimSpace(string(v)); s != "null" && s != `""` && s != "[]" && s != "false" {
+			return true
+		}
+	}
+	return false
+}
+
+// leftBehind adds a scan warning for content of the old site that an import
+// from its address does not bring across, but an export file does: comments,
+// and Advanced Custom Fields values. The owner otherwise learns of it only by
+// missing them after the move.
+func (s *RESTSource) leftBehind(ctx context.Context, d *Dump, acfItems int) {
+	var none []struct{}
+	if hdr, err := s.c.JSON(ctx, "/wp/v2/comments", url.Values{"per_page": {"1"}, "_fields": {"id"}}, &none); err == nil {
+		if n, _ := strconv.Atoi(hdr.Get("X-WP-Total")); n > 0 {
+			d.Warnings = append(d.Warnings, fmt.Sprintf("%d published comments are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)", n))
+		}
+	}
+	acf := acfItems > 0
+	if !acf && s.c.Authed() {
+		var plugins []struct {
+			Plugin string `json:"plugin"`
+			Status string `json:"status"`
+		}
+		if _, err := s.c.JSON(ctx, "/wp/v2/plugins", url.Values{"_fields": {"plugin,status"}}, &plugins); err == nil {
+			for _, p := range plugins {
+				name := strings.SplitN(p.Plugin, "/", 2)[0]
+				if p.Status == "active" && (name == "advanced-custom-fields" || name == "advanced-custom-fields-pro" || name == "secure-custom-fields") {
+					acf = true
+				}
+			}
+		}
+	}
+	switch {
+	case acfItems > 0:
+		have := fmt.Sprintf("%d items have", acfItems)
+		if acfItems == 1 {
+			have = "1 item has"
+		}
+		d.Warnings = append(d.Warnings, "Advanced Custom Fields: "+have+" custom field values, which are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)")
+	case acf:
+		d.Warnings = append(d.Warnings, "Advanced Custom Fields is active: custom field values are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)")
+	}
 }

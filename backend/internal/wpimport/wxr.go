@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -210,6 +211,12 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 			if id := f["term_id"]; id != "" {
 				termByID[id] = TermRef{t.Taxonomy, t.Slug}
 			}
+			if skipTaxonomy(t.Taxonomy) {
+				// WordPress's own bookkeeping (wp_theme on block themes) and
+				// Polylang's languages and translation groups: not content, and
+				// the REST source never lists them. Items skip them the same way.
+				continue
+			}
 			d.Terms = append(d.Terms, t)
 		case "item":
 			if len(raw) >= o.MaxItems {
@@ -226,6 +233,9 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 		return nil, errors.New("not a WordPress export (WXR): no <channel> found")
 	}
 	d.Site.Language = lang
+	// The links, posts page and type addresses start with the site address
+	// (wp:base_blog_url); wp:base_site_url is where WordPress itself lives.
+	d.Site.HomePath = homePathOf(firstNonEmpty(strings.TrimSpace(home), d.Site.URL))
 	buildFromWXR(d, raw, termByID, navNames)
 	inferFrontPage(d, home)
 	return d, nil
@@ -419,7 +429,11 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	patterns := map[string]wxrPattern{}
 	polylangItems := false
 	cssModified := ""
+	formData := map[string]int{}
 	var acfGroups, acfFields []wxrItem
+	var navs []navPost
+	var hdr headerNav
+	hdrSlug := ""
 	for _, w := range raw {
 		f := w.fields
 		typ, status := f["post_type"], f["status"]
@@ -451,6 +465,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 				mi.ParentID = p
 			}
 			fmt.Sscanf(f["menu_order"], "%d", &mi.Order)
+			if t := parseWXRTime(f["post_modified_gmt"]); t.After(m.Modified) {
+				m.Modified = t
+			}
 			if mi.Type == "taxonomy" {
 				if ref, ok := termByID[mi.ObjectID]; ok {
 					mi.ObjectID = ref.Taxonomy + ":" + ref.Slug
@@ -506,7 +523,25 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 			d.CommentsDropped += len(w.comments)
 			continue
+		case typ == "wp_navigation":
+			if status == wpPublish && f["post_password"] == "" {
+				navs = append(navs, navPost{ID: id, Slug: f["post_name"], Title: html.UnescapeString(f["title"]), Body: f["content"],
+					Date: parseWXRTime(f["post_date_gmt"]), Modified: parseWXRTime(f["post_modified_gmt"])})
+			}
+			continue
+		case typ == "wp_template_part":
+			// A header the owner changed in the Site Editor: its Navigation block
+			// says which navigation the header shows. The part named "header" wins.
+			if status == wpPublish && slices.Contains(w.terms, TermRef{"wp_template_part_area", "header"}) && (hdrSlug != "header" || f["post_name"] == "header") {
+				if h := headerNavigation(f["content"]); h.Found && (!hdr.Found || f["post_name"] == "header") {
+					hdr, hdrSlug = h, f["post_name"]
+				}
+			}
+			continue
 		case typ == "" || skipType(typ):
+			if formPluginType[typ] && (status == wpPublish || status == wpPrivate) {
+				formData[typ]++
+			}
 			d.CommentsDropped += len(w.comments)
 			continue
 		}
@@ -532,6 +567,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		if p := f["post_parent"]; p != "" && p != "0" {
 			it.ParentID = p
 		}
+		fmt.Sscanf(f["menu_order"], "%d", &it.MenuOrder)
 		if th := w.meta["_thumbnail_id"]; th != "" {
 			it.FeaturedMedia = th
 		}
@@ -570,15 +606,15 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		// A WXR export has no language list; the site language is the default.
 		d.Detect.DefaultLang = strings.ToLower(strings.SplitN(d.Site.Language, "-", 2)[0])
 	}
+	if n := formData["nf_sub"] + formData["metform-entry"]; n > 0 {
+		d.Warnings = append(d.Warnings, fmt.Sprintf("%s in the file left out: entries are not pages", plural(n, "form entry", "form entries")))
+	}
 	expandSyncedPatterns(d, patterns)
 	dropUnroutedTypes(d)
 	detectFromMeta(d)
-	for _, it := range d.Items {
-		if it.Status == wpPublish && it.Link != "" {
-			d.OldURLs = append(d.OldURLs, it.Link)
-		}
-	}
-	d.Site.Permalink = inferStructure(d.Items)
+	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
+	d.Site.Permalink = inferStructure(d.Items, d.Terms)
+	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	if d.Site.URL == "" {
 		for _, it := range d.Items {
 			if u := originOf(it.Link); u != "" {
@@ -587,6 +623,8 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 		}
 	}
+	// An export file does not say which theme is active.
+	placeNavigationMenus(d, themeUnknown, "", navs, hdr)
 }
 
 // dropUnroutedTypes leaves out the custom post types WordPress gives no URL of
@@ -725,6 +763,8 @@ var (
 	varRe    = regexp.MustCompile(`%{1,2}[a-z_]+%{1,2}`)
 	spaceRe  = regexp.MustCompile(`\s{2,}`)
 	phpStrRe = regexp.MustCompile(`noindex`)
+	// phpNofollowRe finds "nofollow" in Rank Math's serialized robots list.
+	phpNofollowRe = regexp.MustCompile(`nofollow`)
 )
 
 // expandTemplate resolves the variables of an SEO title or description
@@ -753,15 +793,15 @@ func expandTemplate(tpl string, site Site, it Item) string {
 func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	var s SEO
 	switch {
-	case meta["_yoast_wpseo_title"] != "" || meta["_yoast_wpseo_metadesc"] != "" || meta["_yoast_wpseo_canonical"] != "" || meta["_yoast_wpseo_meta-robots-noindex"] != "":
+	case meta["_yoast_wpseo_title"] != "" || meta["_yoast_wpseo_metadesc"] != "" || meta["_yoast_wpseo_canonical"] != "" || meta["_yoast_wpseo_meta-robots-noindex"] != "" || meta["_yoast_wpseo_meta-robots-nofollow"] != "":
 		s = SEO{Source: "yoast", Title: meta["_yoast_wpseo_title"], Description: meta["_yoast_wpseo_metadesc"], Canonical: meta["_yoast_wpseo_canonical"],
-			NoIndex: meta["_yoast_wpseo_meta-robots-noindex"] == "1", OGImage: meta["_yoast_wpseo_opengraph-image"]}
+			NoIndex: meta["_yoast_wpseo_meta-robots-noindex"] == "1", NoFollow: meta["_yoast_wpseo_meta-robots-nofollow"] == "1", OGImage: meta["_yoast_wpseo_opengraph-image"]}
 	case meta["rank_math_title"] != "" || meta["rank_math_description"] != "" || meta["rank_math_robots"] != "":
 		s = SEO{Source: "rankmath", Title: meta["rank_math_title"], Description: meta["rank_math_description"], Canonical: meta["rank_math_canonical_url"],
-			NoIndex: phpStrRe.MatchString(meta["rank_math_robots"]), OGImage: meta["rank_math_facebook_image"]}
-	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "":
+			NoIndex: phpStrRe.MatchString(meta["rank_math_robots"]), NoFollow: phpNofollowRe.MatchString(meta["rank_math_robots"]), OGImage: meta["rank_math_facebook_image"]}
+	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "" || meta["_seopress_robots_follow"] != "":
 		s = SEO{Source: "seopress", Title: meta["_seopress_titles_title"], Description: meta["_seopress_titles_desc"], Canonical: meta["_seopress_robots_canonical"],
-			NoIndex: meta["_seopress_robots_index"] == "yes", OGImage: meta["_seopress_social_fb_img"]}
+			NoIndex: meta["_seopress_robots_index"] == "yes", NoFollow: meta["_seopress_robots_follow"] == "yes", OGImage: meta["_seopress_social_fb_img"]}
 	case meta["_aioseo_title"] != "" || meta["_aioseo_description"] != "":
 		s = SEO{Source: "aioseo", Title: meta["_aioseo_title"], Description: meta["_aioseo_description"]}
 	default:

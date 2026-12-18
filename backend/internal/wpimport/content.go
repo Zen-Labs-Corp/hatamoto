@@ -29,6 +29,9 @@ type Converted struct {
 	Builders []string // page builders whose markers were found
 	Embeds   int      // YouTube and Vimeo embeds kept
 	Dropped  []string // other things removed: unsupported iframes
+	// MediaLinked names the video files whose WordPress player became a link
+	// (the sanitiser keeps no <video>).
+	MediaLinked []string
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
@@ -36,6 +39,12 @@ type Converted struct {
 
 	Divi        int      // Divi shortcodes converted or unwrapped
 	DiviUnknown []string // Divi modules kept as text only (sorted, unique)
+
+	// Rebuilt names the builder parts of a raw body rebuilt from their saved
+	// settings ("Kadence button"), one entry each; NotRebuilt names those the
+	// settings could not rebuild, which are missing ("SiteOrigin Google map widget").
+	Rebuilt    []string
+	NotRebuilt []string
 }
 
 var (
@@ -108,7 +117,27 @@ var formMarkers = []struct {
 	{"Ninja Forms", []string{"nf-form-cont"}, "ninja_form"},
 	{"Formidable", []string{"frm_forms"}, "formidable"},
 	{"Fluent Forms", []string{"fluentform_wrapper", "frm-fluent-form"}, "fluentform"},
+	// Forminator prints a link to its form editor next to the form for an
+	// administrator, which an import over REST with an application password is.
+	{"Forminator", []string{"forminator-custom-form", "forminator-edit-module"}, "forminator_form"},
+	{"Everest Forms", []string{"everest-forms", "evf-container"}, "everest_form"},
+	{"MetForm", []string{"elementor-widget-metform", "mf-form-wrapper"}, "metform"},
+	{"Kadence Blocks", []string{"wp-block-kadence-form", "wp-block-kadence-advanced-form"}, ""},
+	{"Spectra", []string{"wp-block-uagb-forms"}, ""},
+	{"MC4WP", []string{"mc4wp-form"}, "mc4wp_form"},
 }
+
+// otherFormPlugin names the plugin of a form no marker matches in a report.
+const otherFormPlugin = "another form plugin"
+
+// keptFormClass marks forms that other steps import (Elementor Pro and Divi
+// forms, read from their builder layouts) or that are no visitor form (the
+// password form of a protected post): the converter leaves them alone.
+var keptFormClass = []string{"elementor-form", "et_pb_contact_form", "post-password-form"}
+
+// keptFieldPrefix marks the same Elementor Pro and Divi forms by the names of
+// their fields, which stay when the Elementor classes are stripped first.
+var keptFieldPrefix = []string{"form_fields[", "et_pb_contact_"}
 
 // DetectBuilders returns the page builders whose markers occur in s.
 func DetectBuilders(s string) []string {
@@ -140,6 +169,10 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	res.Builders = DetectBuilders(in)
 	if slices.Contains(res.Builders, "Elementor") {
 		in = elementorUnwrap(in)
+	}
+	if raw {
+		in, res.Rebuilt, res.NotRebuilt = storedWidgets(in, &o)
+		in = blockLayoutClasses(in)
 	}
 	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
 	shortcodes := map[string]bool{}
@@ -313,6 +346,7 @@ func (c *converter) visit(n *xhtml.Node) {
 	if c.form(n) {
 		return
 	}
+	alignClassFromStyle(n)
 	if cls := deviceClasses(attr(n, "class")); cls != "" {
 		setAttr(n, "class", attr(n, "class")+" "+cls)
 		if isRow(attr(n, "class")) {
@@ -326,6 +360,13 @@ func (c *converter) visit(n *xhtml.Node) {
 	case atom.Iframe:
 		c.iframe(n)
 		return
+	case atom.Audio:
+		c.audio(n)
+		return
+	case atom.Video:
+		if c.video(n) {
+			return
+		}
 	case atom.Img:
 		delAttr(n, "srcset", "sizes", "data-srcset", "data-sizes", "decoding", "fetchpriority")
 		if attr(n, "src") == "" || strings.HasPrefix(attr(n, "src"), "data:") {
@@ -334,6 +375,11 @@ func (c *converter) visit(n *xhtml.Node) {
 			}
 		}
 		delAttr(n, "data-src", "data-lazy-src", "data-lazy-srcset")
+		if src := strings.TrimSpace(attr(n, "src")); src == "" || strings.HasPrefix(strings.ToLower(src), "data:") {
+			// Nothing to show once the inline data is gone, such as the pixel
+			// WPForms puts after its form block: <img class="wpforms-pix-trigger">.
+			c.drop = append(c.drop, n)
+		}
 		return
 	case atom.Figure:
 		if hasClass(n, "wp-block-embed") && c.embedWrapper(n) {
@@ -348,6 +394,10 @@ func (c *converter) visit(n *xhtml.Node) {
 			return
 		}
 		if c.bareEmbed(n) {
+			return
+		}
+		if n.DataAtom == atom.Div && hasClass(n, "wp-playlist") {
+			c.playlist(n)
 			return
 		}
 	}
@@ -431,7 +481,56 @@ func (c *converter) form(n *xhtml.Node) bool {
 			}
 		}
 	}
+	if n.DataAtom == atom.Form && visitorForm(n) {
+		// A form of a plugin the import does not know: its controls would be
+		// stripped and its labels left behind as loose text, with no word in
+		// the report.
+		c.forms[otherFormPlugin] = true
+		c.drop = append(c.drop, n)
+		return true
+	}
 	return false
+}
+
+// visitorForm reports whether a <form> asks a visitor for answers: it holds a
+// text area, a list or an input other than a search box, a hidden value or a
+// button. Search forms and the forms in keptFormClass are not.
+func visitorForm(n *xhtml.Node) bool {
+	if strings.EqualFold(attr(n, "role"), "search") {
+		return false
+	}
+	for _, k := range keptFormClass {
+		if hasClass(n, k) {
+			return false
+		}
+	}
+	fields, kept := 0, false
+	var walk func(*xhtml.Node)
+	walk = func(x *xhtml.Node) {
+		for ch := x.FirstChild; ch != nil; ch = ch.NextSibling {
+			if ch.Type != xhtml.ElementNode {
+				continue
+			}
+			for _, p := range keptFieldPrefix {
+				kept = kept || strings.HasPrefix(attr(ch, "name"), p)
+			}
+			switch ch.DataAtom {
+			case atom.Textarea, atom.Select:
+				fields++
+			case atom.Input:
+				switch strings.ToLower(attr(ch, "type")) {
+				case "hidden", "submit", "button", "image", "reset", "search":
+				default:
+					if attr(ch, "name") != "s" {
+						fields++
+					}
+				}
+			}
+			walk(ch)
+		}
+	}
+	walk(n)
+	return fields > 0 && !kept
 }
 
 // text removes shortcodes from a text node and reports them.
@@ -512,6 +611,7 @@ func (c *converter) iframe(n *xhtml.Node) {
 	if e := embedIframe(src); e != nil {
 		n.Attr = e.Attr
 		c.res.Embeds++
+		c.responsiveEmbed(n)
 		return
 	}
 	c.res.Dropped = append(c.res.Dropped, "iframe "+src)

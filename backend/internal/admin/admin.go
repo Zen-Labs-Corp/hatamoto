@@ -473,6 +473,9 @@ const DefaultAdminPath = "/admin"
 type Admin struct {
 	deps    Deps
 	kitJobs kitJobs // the wizard's background kit apply (kit_job.go)
+	// importKept holds the settings and redirects files an import options
+	// form accepted while it refused another file (import_kept.go).
+	importKept keptFileStore
 	// areas and settings are this Admin's secondary-nav areas: the shared
 	// ones, unless module pages add Settings sections.
 	areas    []*adminArea

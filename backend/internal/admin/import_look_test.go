@@ -65,7 +65,7 @@ func TestImportLookPreselectsStarter(t *testing.T) {
 		t.Fatalf("code %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`value="` + u["starter"] + `" checked`, "Starter", "Matches your old site.", "We matched your old site (Astra)", "#1e6fd9", "Use Starter",
+	for _, want := range []string{`value="` + u["starter"] + `" checked`, "Starter", "Matches your old site.", "We matched your old site (Astra)", "#1e6fd9", ">Use selected theme<",
 		`href="` + u["report"] + `"`, ">Keep current theme<", `src="https://registry.example.com/shots/starter.png" alt=""`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("look step lacks %q", want)
@@ -139,6 +139,20 @@ func TestImportLookKeepChangesNothing(t *testing.T) {
 	}
 }
 
+// The submit installs the card the owner picked, so its label names no theme. It read
+// "Use Starter" whichever card was selected: an owner who picked another card was told
+// the starter would be installed.
+func TestImportLookButtonNamesNoTheme(t *testing.T) {
+	g, _, _, u := lookRig(t)
+	body := g.do("GET", u["look"], "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `<button type="submit" class="hm-btn hm-btn--primary"><span>Use selected theme</span></button>`) {
+		t.Error("the step has no Use selected theme button")
+	}
+	if strings.Contains(body, "Use Starter") {
+		t.Error("the submit names the starter, though the owner can pick another card")
+	}
+}
+
 func TestImportLookRegistryUnreachableKeepsTheme(t *testing.T) {
 	g, pk, _, u := lookRig(t)
 	pk.registry = RegistryView{Err: "registry unreachable"}
@@ -147,7 +161,7 @@ func TestImportLookRegistryUnreachableKeepsTheme(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(body, "Apply matched look") || !strings.Contains(body, "Starter can&#39;t be installed right now") && !strings.Contains(body, "Starter can't be installed right now") {
 		t.Errorf("the callout is missing: %d %s", rec.Code, body)
 	}
-	if strings.Contains(body, `type="radio"`) || strings.Contains(body, "Use Starter") {
+	if strings.Contains(body, `type="radio"`) || strings.Contains(body, "Use selected theme") {
 		t.Error("no starter card without a registry")
 	}
 	norm := normalizePage(body)
@@ -270,7 +284,7 @@ func TestImportLookNeedsThemeManage(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(body, "#1e6fd9") || !strings.Contains(body, ">Keep current theme<") {
 		t.Fatalf("the step still shows the matched summary and Keep current: %d", rec.Code)
 	}
-	if strings.Contains(body, `type="radio"`) || strings.Contains(body, "Use Starter") {
+	if strings.Contains(body, `type="radio"`) || strings.Contains(body, "Use selected theme") {
 		t.Error("the apply controls are hidden without theme.manage")
 	}
 }

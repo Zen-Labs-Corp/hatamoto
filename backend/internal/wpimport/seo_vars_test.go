@@ -47,7 +47,19 @@ func TestSEOVarsTranslate(t *testing.T) {
 		{name: "tsf description lossy", plugin: "tsf", in: "{{description}}", want: "%tagline%", lossy: []string{"{{description}}"}},
 		{name: "tsf unknown", plugin: "tsf", in: "{{title}} {{nothing}}", want: "%title%", notMapped: []string{"{{nothing}}"}},
 		{name: "tsf unknown only", plugin: "tsf", in: "{{nothing}}", want: "", notMapped: []string{"{{nothing}}"}},
-		{name: "unknown plugin", plugin: "aioseo", in: "%title%", want: ""},
+		{name: "seopress basic", plugin: "seopress", in: "%%post_title%% %%sep%% %%sitetitle%%", want: "%title% %sep% %sitename%"},
+		{name: "seopress terms", plugin: "seopress", in: "%%_category_title%% %%current_pagination%% %%sep%% %%sitetitle%%", want: "%term% %page% %sep% %sitename%", lossy: []string{"%%current_pagination%%"}},
+		{name: "seopress unknown", plugin: "seopress", in: "%%post_title%% %%wc_sku%%", want: "%title%", notMapped: []string{"%%wc_sku%%"}},
+		{name: "aioseo basic", plugin: "aioseo", in: "#post_title #separator_sa #site_title", want: "%title% %sep% %sitename%"},
+		{name: "aioseo case", plugin: "aioseo", in: "#Post_Title", want: "%title%"},
+		{name: "aioseo hashtag kept", plugin: "aioseo", in: "We are #1 at #gardening #site_title", want: "We are #1 at #gardening %sitename%"},
+		{name: "aioseo entity kept", plugin: "aioseo", in: "A &#x2013; B #site_title", want: "A &#x2013; B %sitename%"},
+		{name: "aioseo dash after tag", plugin: "aioseo", in: "#post_title-x", want: "%title%-x"},
+		{name: "aioseo custom field", plugin: "aioseo", in: "#post_title #custom_field-sub_title", want: "%title%", notMapped: []string{"#custom_field-sub_title"}},
+		{name: "aioseo tag not mapped", plugin: "aioseo", in: "#post_title #permalink", want: "%title%", notMapped: []string{"#permalink"}},
+		{name: "aioseo lossy", plugin: "aioseo", in: "#post_content", want: "%excerpt%", lossy: []string{"#post_content"}},
+		{name: "aioseo no nul passthrough", plugin: "aioseo", in: "a\x00site_title\x00", want: "asite_title"},
+		{name: "unknown plugin", plugin: "slimseo", in: "%title%", want: ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -69,11 +81,20 @@ func TestSEOVarsTranslate(t *testing.T) {
 }
 
 func TestSEOVarsTablesAreKnown(t *testing.T) {
-	for name, table := range map[string]map[string]string{"yoast": yoastVars, "rankmath": rankMathVars, "tsf": tsfVars} {
+	for name, table := range map[string]map[string]string{"yoast": yoastVars, "rankmath": rankMathVars, "tsf": tsfVars, "seopress": seopressVars, "aioseo": aioseoVars} {
 		for from, to := range table {
 			if bad := (seo.Settings{}).UnknownVars("%" + to + "%"); len(bad) > 0 {
 				t.Errorf("%s: %s -> %s is not a Hatamoto variable", name, from, to)
 			}
+		}
+	}
+}
+
+// Every mapped All in One SEO tag is one the plugin replaces.
+func TestSEOVarsAIOSEOTagsKnown(t *testing.T) {
+	for from := range aioseoVars {
+		if !aioseoTags[from] {
+			t.Errorf("#%s is not an All in One SEO tag", from)
 		}
 	}
 }

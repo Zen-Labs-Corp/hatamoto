@@ -291,9 +291,7 @@ func (b *wpfBuilder) field(wf wpfField) {
 			keys[c.Key] = v
 		}
 		b.choices[string(wf.ID)] = keys
-		if f.Type == form.FieldTypeCheckbox && len(f.Options) <= 1 {
-			f.Options = nil
-		}
+		loneChoice(&f, strings.TrimSpace(wf.Label) != "")
 	case "gdpr-checkbox":
 		f.Type = form.FieldTypeConsent
 		f.Text = label

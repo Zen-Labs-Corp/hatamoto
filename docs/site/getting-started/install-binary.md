@@ -11,7 +11,7 @@ In this guide you download Hatamoto, connect it to a Postgres database and start
 
 - You have done the checks in [Before you install](before-you-install.md).
 - A Linux or macOS computer or server with a terminal, and `curl` installed.
-- Postgres 16, or Docker to start a test database. **Postgres** is the database Hatamoto stores everything in.
+- Postgres 16, 17 or 18, or Docker to start a test database. **Postgres** is the database Hatamoto stores everything in.
 
 ## Steps
 

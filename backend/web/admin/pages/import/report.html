@@ -31,14 +31,14 @@
 <tbody>{{range .Conflicts}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Why">{{.Note}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
 {{template "hm/card-end"}}
-{{if .Edits}}{{template "hm/card-start" dict "Title" "Edits made here" "ID" "edits" "Heading" "h2"}}<p>{{.EditsNote}}</p><ul>{{range .Edits}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{if .Edits}}{{template "hm/card-start" dict "Title" "Edits made here" "ID" "edits" "Heading" "h2"}}{{range .Edits}}<p>{{.Note}}</p><ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>{{end}}{{template "hm/card-end"}}{{end}}
 {{if .Left}}{{template "hm/card-start" dict "Title" "wp-content addresses left in the text" "ID" "left" "Heading" "h2"}}<p>These should not exist. Edit the pages that contain them.</p><ul>{{range .Left}}<li><code>{{.}}</code></li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" dict "Title" "Redirects created" "ID" "redirects" "Heading" "h2"}}
 {{if .Redirects}}<div class="hm-table__scroll" role="region" aria-label="Redirects created" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Redirects this import created or confirmed</caption>
 <thead><tr><th scope="col">From</th><th scope="col">Redirect</th></tr></thead>
 <tbody>{{range .Redirects}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Redirect">{{.Note}}</td></tr>
 {{end}}</tbody></table></div><p class="hm-muted"><a href="{{adminPath}}/settings/redirects">Manage all redirects</a></p>
-{{else if .RuleRedirects}}<p class="hm-muted">No moved address needed one. The redirect rules this import added ({{.RuleRedirects}}) are listed under Redirects below.</p>{{else}}<p class="hm-muted">None were needed: the old addresses are served as they are.</p>{{end}}
+{{else if .RuleRedirects}}<p class="hm-muted">No moved address needed one. The redirect rules this import added ({{.RuleRedirects}}) are listed under Redirects below.</p>{{else if .PlainPermalinks}}<p class="hm-muted">No redirect rules: the old <code>?p=</code> and <code>?page_id=</code> addresses forward to their new pages by their WordPress id. The URL audit checks them.</p>{{else}}<p class="hm-muted">None were needed: the old addresses are served as they are.</p>{{end}}
 {{template "hm/card-end"}}
 {{with .SEO}}{{template "hm/card-start" dict "Title" "SEO settings" "ID" "seo" "Heading" "h2"}}
 {{if .Would}}<div class="hm-table__scroll" role="region" aria-label="SEO settings that would change" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">SEO settings that would change, as they are here and in WordPress</caption>

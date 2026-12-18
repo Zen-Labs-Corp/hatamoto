@@ -243,6 +243,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{Name: "Mega", Items: 30, Mega: []string{"Max Mega Menu"}, LayoutRemoved: []string{"Columns", "Row"}},
 	}}
 	menusDone.Result = &menusRes
+	// A scan that failed before its report is shown on the source step.
+	scanFailed := &importjob.Run{ID: uuid.MustParse("00000000-0000-4000-8000-00000000000e"), Status: importjob.StatusFailed, Kind: importjob.KindREST,
+		URL: "https://old.example.com", User: "admin", Started: f.runs[ids["done"]].Started, Error: "WordPress refused the application password.", Options: importjob.DefaultOptions()}
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -260,6 +263,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"report-acf", "/admin/settings/import/wordpress/" + acfDone.ID.String()},
 		{"report-redirects", "/admin/settings/import/wordpress/" + redirDone.ID.String()},
 		{"report-menus", "/admin/settings/import/wordpress/" + menusDone.ID.String()},
+		{"source-scan-failed", "/admin/settings/import/wordpress/" + scanFailed.ID.String()},
 	}
 	for _, p := range pages {
 		if p.name == "report-existing" {
@@ -273,6 +277,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		}
 		if p.name == "report-menus" {
 			f.runs[menusDone.ID] = &menusDone
+		}
+		if p.name == "source-scan-failed" {
+			f.runs[scanFailed.ID] = scanFailed
 		}
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
 		if rec.Code != 200 {

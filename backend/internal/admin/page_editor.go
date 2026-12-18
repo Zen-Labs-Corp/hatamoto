@@ -2,11 +2,15 @@ package admin
 
 import (
 	"bytes"
+	"context"
 	"encoding/json/jsontext"
 	"fmt"
+	"html/template"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/builder"
@@ -165,32 +169,28 @@ func (a *Admin) handlePreviewFrame(w http.ResponseWriter, r *http.Request) {
 }
 
 // loadPageEntity is loadEntity for the builder's screens. A page that has no
-// page_doc yet is shown with the in-memory conversion of its page_sections (an
-// empty doc when it has none): nothing is written, the first save stores it.
+// page_doc yet is shown with the in-memory conversion of its page_sections, or
+// of its rich-text body (an empty doc when it has neither): nothing is
+// written, the first save stores it.
 func (a *Admin) loadPageEntity(w http.ResponseWriter, r *http.Request) (*entity.Entity, *entity.EntitySchema, bool) {
 	e, sc, ok := a.loadEntity(w, r)
 	if !ok {
 		return nil, nil, false
 	}
-	withLegacyDoc(e, sc)
+	withLegacyDoc(e, sc, a.frontPage(r.Context(), e))
 	return e, sc, true
 }
 
 // withLegacyDoc sets e's attributes page_doc to the conversion of its
-// page_sections when the builder edits e and it has no page_doc. In memory only.
-func withLegacyDoc(e *entity.Entity, sc *entity.EntitySchema) {
+// page_sections, or else of its body (bodyPageDoc), when the builder edits e and
+// it has no page_doc. In memory only. A body taken into the doc leaves the
+// attributes, so the save that stores the doc does not keep a second, stale copy.
+// home is true for the site's home page.
+func withLegacyDoc(e *entity.Entity, sc *entity.EntitySchema, home bool) {
 	if !pageEditorFor(sc, e) {
 		return
 	}
 	if _, state := builderDoc(e); state != docNone {
-		return
-	}
-	doc, ok := entity.LegacyPageDoc(e.Attributes)
-	if !ok {
-		doc = builder.FromSections(nil) // no sections: an empty page
-	}
-	raw, err := jsonx.Marshal(doc)
-	if err != nil {
 		return
 	}
 	attrs := map[string]jsontext.Value{}
@@ -198,10 +198,70 @@ func withLegacyDoc(e *entity.Entity, sc *entity.EntitySchema) {
 	if attrs == nil {
 		attrs = map[string]jsontext.Value{}
 	}
+	doc, ok := entity.LegacyPageDoc(e.Attributes)
+	if !ok || len(doc.Nodes) == 0 {
+		if body, took := bodyPageDoc(e, sc, attrs, home); took {
+			doc, ok = body, true
+			delete(attrs, bodyAttr)
+		}
+	}
+	if !ok {
+		doc = builder.FromSections(nil) // no sections and no body: an empty page
+	}
+	raw, err := jsonx.Marshal(doc)
+	if err != nil {
+		return
+	}
 	attrs["page_doc"] = raw
 	if out, err := jsonx.Marshal(attrs); err == nil {
 		e.Attributes = out
 	}
+}
+
+// bodyAttr is the rich-text body of a page that has no builder layout: the
+// WordPress import and the API store a page's text there.
+const bodyAttr = "content"
+
+// bodyPageSection is the id of the Content section a page body becomes.
+const bodyPageSection = "page-body"
+
+// bodyPageDoc is the doc of a page whose text is only its body: one Content
+// section holding it, so the builder shows the text and a save keeps it on the
+// public page (which shows only the doc once there is one). The public page
+// shows a body under the page title (the home page without one) and inside an
+// hm-entry block, which the WordPress block styles and the text colour key on:
+// the section's body is that block, opening with the title as a level 1
+// heading. Only the page type: the others show their body next to their doc,
+// not in place of it.
+func bodyPageDoc(e *entity.Entity, sc *entity.EntitySchema, attrs map[string]jsontext.Value, home bool) (*builder.Doc, bool) {
+	if sc == nil || sc.Slug != "page" {
+		return nil, false
+	}
+	var body string
+	if jsonx.Unmarshal(attrs[bodyAttr], &body, jsonx.StoredLoose) != nil || strings.TrimSpace(body) == "" {
+		return nil, false
+	}
+	if title := strings.TrimSpace(e.Name); title != "" && !home {
+		body = "<h1>" + template.HTMLEscapeString(title) + "</h1>\n" + body
+	}
+	html := `<div class="hm-entry">` + body + `</div>`
+	return builder.FromSections([]builder.Section{{ID: bodyPageSection, Type: "content", Content: map[string]any{"body": html}}}), true
+}
+
+// frontPage reports whether e is the site's home page: the configured one, or
+// by the public fallback's first rule the page at the home slug.
+func (a *Admin) frontPage(ctx context.Context, e *entity.Entity) bool {
+	if a.deps.Site == nil {
+		return false
+	}
+	cfg, err := a.deps.Site.Get(ctx)
+	if err != nil || cfg == nil {
+		return false
+	}
+	if cfg.HomepageEntityID != uuid.Nil {
+		return cfg.HomepageEntityID == e.ID
+	}
+	return e.Slug == "home" || e.Slug == "homepage"
 }
 
 func (a *Admin) handleEntityEditor(w http.ResponseWriter, r *http.Request) {

@@ -18,10 +18,13 @@ const MaxSEOFileBytes = 1 << 20
 // ErrSEOFileFormat means the file is not a supported plugin export.
 var ErrSEOFileFormat = errors.New("unsupported settings file")
 
-var errSEOFormat = fmt.Errorf("%w: expected a Rank Math settings .json, a Yoast export or a TSF settings .json", ErrSEOFileFormat)
+var errSEOFormat = fmt.Errorf("%w: expected a settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework", ErrSEOFileFormat)
 
-// ParseSEOFile detects and parses a plugin export (data only, never executed).
-// Values is a flat map of the plugin's own option names (all sections merged).
+// ParseSEOFile detects and parses a plugin export (data only, never executed):
+// Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework.
+// Values is a flat map of the plugin's own option names (all sections merged);
+// for the nested All in One SEO and SEOPress exports, of the names
+// flatSEOSpec reads.
 // The raw bytes are not kept.
 func ParseSEOFile(r io.Reader) (*SEOFile, error) {
 	data, err := io.ReadAll(io.LimitReader(r, MaxSEOFileBytes+1))
@@ -46,6 +49,11 @@ func parseSEOJSON(data []byte) (*SEOFile, error) {
 	if wrapped, ok := root["autodescription-site-settings"].(map[string]any); ok {
 		return &SEOFile{Plugin: "tsf", Values: flattenSEO(wrapped)}, nil
 	}
+	// All in One SEO also keeps a "sitemap" object under "settings", so it is
+	// told apart before the Rank Math check below.
+	if f, ok := nestedSEOFile(root); ok {
+		return f, nil
+	}
 	_, hasModules := root["modules"]
 	settings, hasSettings := root["settings"].(map[string]any)
 	if hasModules || hasSettings {
@@ -64,7 +72,12 @@ func parseSEOJSON(data []byte) (*SEOFile, error) {
 		if len(vals) == 0 {
 			return nil, errSEOFormat
 		}
-		return &SEOFile{Plugin: "rankmath", Values: vals}, nil
+		f := &SEOFile{Plugin: "rankmath", Values: vals}
+		// The settings export holds the Redirections module's rules too.
+		if list, ok := root["redirections"].([]any); ok && len(list) > 0 {
+			f.Redirects = rankMathSettingsRedirects(list)
+		}
+		return f, nil
 	}
 	hasPT := false
 	for k := range root {
