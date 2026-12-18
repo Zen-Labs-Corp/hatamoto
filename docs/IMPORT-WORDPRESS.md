@@ -299,7 +299,7 @@ Plugin option names are matched on a best-effort basis; an option a plugin versi
 mapped rather than guessed.
 
 On an empty site the SEO plugin's organization name replaces the WordPress title as the site name, which page
-titles end with; its **Applied** row is labelled "Site name (from the organization name, ...)" and names the
+titles end with; its **Applied** row is labelled "Site name (from the organization name)" and its value names the
 WordPress title it replaced, so the owner can change it back under Settings > General.
 
 The report's "SEO settings" card lists **Applied** rows on an empty site. On a site with content nothing is

@@ -2,7 +2,7 @@
 
 ## Next release: the import report says the organization name became the site name
 
-- **What.** When the SEO plugin holds an organization name ("Example Garden Care Pty Ltd"), the WordPress import makes it the site name, which page titles and the site graph use, in place of the WordPress title ("Example Garden Care"). The report's SEO settings card only showed "Organization name: Example Garden Care Pty Ltd", so the owner could not tell that every page title would now end with it. The row is now labelled "Site name (from the organization name, instead of the WordPress title "Example Garden Care"; page titles end with it, change it under Settings > General)", and on a site with content the **Would change** row is labelled "Site name (from the organization name)".
+- **What.** When the SEO plugin holds an organization name ("Example Garden Care Pty Ltd"), the WordPress import makes it the site name, which page titles and the site graph use, in place of the WordPress title ("Example Garden Care"). The report's SEO settings card only showed "Organization name: Example Garden Care Pty Ltd", so the owner could not tell that every page title would now end with it. The row is now labelled "Site name (from the organization name)" and reads `Example Garden Care Pty Ltd (was "Example Garden Care"; page titles end with it)`; on a site with content the **Would change** row has the same label. The site name is changed under Settings > General.
 - **Compatibility.** Report text only (wizard and `hatamoto import wordpress`); what is imported is unchanged. The row key stays `kg.name`.
 - **Migration.** None. **Rollback floor:** unchanged.
 

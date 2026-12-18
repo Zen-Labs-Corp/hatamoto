@@ -31,12 +31,12 @@ func TestSEOImportSiteNameRowSaysItReplacedTheTitle_Integration(t *testing.T) {
 	if row == nil {
 		t.Fatalf("no kg.name row: %+v", r.res.SEO)
 	}
-	for _, want := range []string{"Site name", `"Example Garden Care"`, "Settings > General"} {
-		if !strings.Contains(row.Label, want) {
-			t.Errorf("label %q lacks %q", row.Label, want)
-		}
+	if !strings.HasPrefix(row.Label, "Site name") {
+		t.Errorf("label %q does not say it is the site name", row.Label)
 	}
-	if row.Value != "Example Garden Care Pty Ltd" {
-		t.Errorf("value = %q", row.Value)
+	for _, want := range []string{"Example Garden Care Pty Ltd", `was "Example Garden Care"`, "page titles"} {
+		if !strings.Contains(row.Value, want) {
+			t.Errorf("value %q lacks %q", row.Value, want)
+		}
 	}
 }
