@@ -250,6 +250,9 @@ type Runner struct {
 	// slash is the site's trailing-slash setting, read by loadSlash before
 	// redirects are written: their targets on this site use the public form.
 	slash bool
+	// slashRead is true once builder layouts have read slash (they are built
+	// before the redirects step).
+	slashRead bool
 }
 
 // NewRunner prepares a run over dump.
