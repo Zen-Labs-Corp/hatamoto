@@ -22,6 +22,7 @@ Every refusal answers `403` with a message (an error page, or a toast for an htm
 | Action | Refused because |
 |---|---|
 | Upload a plugin or theme (`<admin>/plugins/upload`), allow unsigned packages | uploads run code of unknown origin |
+| Install, update, enable, disable, grant or remove a plugin or theme, allow developer packages, apply a kit (`<admin>/plugins/...`, `<admin>/theme/themes/...`, `<admin>/settings/kits/...`, `<admin>/setup/kit`) | the demo's packages are part of what it shows; visitors can still open and configure them and switch the active theme |
 | Install anything that is not signed by the first-party key (any source, any API) | only first-party packages |
 | Create, invite, edit, delete or reset users (admin and `/api/v1/users`) | the next visitor must not be locked out |
 | Change a password or an email address (`<admin>/profile/password`, forgot, reset, accept, `PATCH /api/v1/me`) | same |

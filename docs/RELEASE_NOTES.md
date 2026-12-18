@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: public demos keep their plugins and themes
+
+- **What.** With `HATAMOTO_DEMO` on, the admin now refuses (403 with a message) installing, updating, enabling, disabling, granting or removing a plugin or theme, allowing developer packages, and applying a kit. Before, a visitor could install any first-party package from the registry or switch off and remove the demo's own plugins until the next reset. Opening and configuring the installed plugins and themes and switching the active theme still work. See [Demo mode](deploy/demo-mode.md).
+- **Compatibility.** Public demos only; nothing changes with demo mode off. Seed scripts run with demo mode off, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
