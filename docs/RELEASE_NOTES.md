@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic editor audio, video, playlists and embeds work after a WordPress import
+
+- **What.** An import from a WordPress site's address keeps the players that the classic editor's media shortcodes render. An `[audio]` player was stored with nothing to play (the file sat in a `<source>` the page keeps no copy of); it now plays the imported file. A `[video]` player, which pages cannot show, became a link whose text was the old file address, and the report listed it under "wp-content addresses left in the text" by page id; it is now a link that reads "Play the video (file name)" to the imported file, and the page is listed under **Pages to review** with "video player replaced by a link to the file". A video block of the block editor is treated the same way. A `[playlist]` became an empty player; it now becomes a player for each track under its title (a video playlist, a link for each video). A classic `[embed]` or a bare YouTube or Vimeo address arrived as a player of fixed width that pushed a phone screen sideways; it now sits in the same responsive frame as a block editor embed.
+- **Compatibility.** Imports over the site's address, and re-syncs, which update those pages. An export-file import still removes these shortcodes and lists them, as before. Other videos, such as a page builder's background loop, are left as they were.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.

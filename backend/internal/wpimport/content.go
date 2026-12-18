@@ -29,6 +29,9 @@ type Converted struct {
 	Builders []string // page builders whose markers were found
 	Embeds   int      // YouTube and Vimeo embeds kept
 	Dropped  []string // other things removed: unsupported iframes
+	// MediaLinked names the video files whose WordPress player became a link
+	// (the sanitiser keeps no <video>).
+	MediaLinked []string
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
@@ -326,6 +329,13 @@ func (c *converter) visit(n *xhtml.Node) {
 	case atom.Iframe:
 		c.iframe(n)
 		return
+	case atom.Audio:
+		c.audio(n)
+		return
+	case atom.Video:
+		if c.video(n) {
+			return
+		}
 	case atom.Img:
 		delAttr(n, "srcset", "sizes", "data-srcset", "data-sizes", "decoding", "fetchpriority")
 		if attr(n, "src") == "" || strings.HasPrefix(attr(n, "src"), "data:") {
@@ -348,6 +358,10 @@ func (c *converter) visit(n *xhtml.Node) {
 			return
 		}
 		if c.bareEmbed(n) {
+			return
+		}
+		if n.DataAtom == atom.Div && hasClass(n, "wp-playlist") {
+			c.playlist(n)
 			return
 		}
 	}
@@ -512,6 +526,7 @@ func (c *converter) iframe(n *xhtml.Node) {
 	if e := embedIframe(src); e != nil {
 		n.Attr = e.Attr
 		c.res.Embeds++
+		c.responsiveEmbed(n)
 		return
 	}
 	c.res.Dropped = append(c.res.Dropped, "iframe "+src)
