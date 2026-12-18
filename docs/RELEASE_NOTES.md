@@ -44,6 +44,10 @@
 
 - **What.** Form plugins keep their forms, settings and entries as WordPress posts, and the import treated them as content. From an "All content" export the scan offered `nf_sub`, `frm_form_actions`, `frm_styles`, `mc4wp-form` and `metform-form` as content types, switched on, and the import published them: one empty published item per Ninja Forms entry, a page "Email Notification" holding Formidable's notification settings as text, Formidable's style settings, and the MC4WP and MetForm form definitions. Over the site's address an Everest Forms form became a page at `/everest-form/contact-form/` in its own content type and sitemap. These post types (Ninja Forms entries, Formidable actions and styles, Everest Forms, Forminator, MetForm forms and entries, MC4WP and Kadence Blocks forms) are now left out like the WPForms and Contact Form 7 ones, and the warnings say how many form entries in a file were left out.
 - **Compatibility.** Content types, pages and sitemap entries made from them by an earlier import stay until you delete them; a re-sync does not remove them.
+## Next release: a form's own success message on its form page
+
+- **What.** A form sent from its own page (`/f/{slug}`), or from any page of the built-in theme that enhances the form, always ended with "Thank you, your message has been sent.", whatever success message the form had under **Settings**. A form imported from WordPress lost the wording the owner had written there ("Thanks, we will send your quote within two business days."). The theme script now shows the message the server returns for the form, the one its **Settings** tab holds, and keeps the old sentence only when the answer has none. The form widget already did this.
+- **Compatibility.** Visitors see each form's own success message. Forms whose message was never changed show the default every new form gets ("Thank you for your submission!") instead of the theme's fixed sentence. `hm.js` grows by 6 bytes gzipped (6106 of the 6109 the budget allows).
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: imported pages no longer open with WordPress's teaser

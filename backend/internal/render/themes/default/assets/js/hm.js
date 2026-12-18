@@ -275,7 +275,7 @@
               var ok = document.createElement('p');
               ok.className = 'hm-form__success';
               ok.setAttribute('role', 'status');
-              ok.textContent = 'Thank you, your message has been sent.';
+              ok.textContent = (body && body.message) || 'Thank you, your message has been sent.';
               form.replaceWith(ok);
             });
           }
