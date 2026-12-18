@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: links in imported builder pages end in the trailing slash
+
+- **What.** With the trailing slash on (as a WordPress import turns it on for permalinks that end in /), the links an import wrote into Elementor and Divi layouts pointed at `/contact`, which answers with a redirect to `/contact/`, while the same links in a normal page body show the slash form. A page body's internal links are resolved when the page is rendered; a builder layout keeps its links as written, so the import now writes the public form there: button links and the links inside text widgets, for every link that resolves to an imported page or term.
+- **Compatibility.** Builder pages imported from now on, and builder pages a re-sync rebuilds, link straight to the slash address. Links to addresses the import does not know stay as written. Sites with the trailing slash off are unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported pages no longer open with WordPress's teaser
 
 - **What.** An import from a WordPress site's address stored, as each page's and post's excerpt, the teaser WordPress cuts from the body when no excerpt was written ("Our bakery since 2011 ... We still […]"). The built-in theme shows the excerpt under the title, so every imported page opened with a truncated copy of its first lines, the menu page with its price table run together into one line, and the same text with "[…]" became the meta and social description. A password-protected post got "There is no excerpt because this is a protected post." With the application password, the import now reads the excerpt as written (the edit context's raw value) and imports none when there is none. An export-file import already did this.
