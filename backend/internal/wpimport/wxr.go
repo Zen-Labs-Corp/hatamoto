@@ -725,6 +725,8 @@ var (
 	varRe    = regexp.MustCompile(`%{1,2}[a-z_]+%{1,2}`)
 	spaceRe  = regexp.MustCompile(`\s{2,}`)
 	phpStrRe = regexp.MustCompile(`noindex`)
+	// phpNofollowRe finds "nofollow" in Rank Math's serialized robots list.
+	phpNofollowRe = regexp.MustCompile(`nofollow`)
 )
 
 // expandTemplate resolves the variables of an SEO title or description
@@ -753,15 +755,15 @@ func expandTemplate(tpl string, site Site, it Item) string {
 func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	var s SEO
 	switch {
-	case meta["_yoast_wpseo_title"] != "" || meta["_yoast_wpseo_metadesc"] != "" || meta["_yoast_wpseo_canonical"] != "" || meta["_yoast_wpseo_meta-robots-noindex"] != "":
+	case meta["_yoast_wpseo_title"] != "" || meta["_yoast_wpseo_metadesc"] != "" || meta["_yoast_wpseo_canonical"] != "" || meta["_yoast_wpseo_meta-robots-noindex"] != "" || meta["_yoast_wpseo_meta-robots-nofollow"] != "":
 		s = SEO{Source: "yoast", Title: meta["_yoast_wpseo_title"], Description: meta["_yoast_wpseo_metadesc"], Canonical: meta["_yoast_wpseo_canonical"],
-			NoIndex: meta["_yoast_wpseo_meta-robots-noindex"] == "1", OGImage: meta["_yoast_wpseo_opengraph-image"]}
+			NoIndex: meta["_yoast_wpseo_meta-robots-noindex"] == "1", NoFollow: meta["_yoast_wpseo_meta-robots-nofollow"] == "1", OGImage: meta["_yoast_wpseo_opengraph-image"]}
 	case meta["rank_math_title"] != "" || meta["rank_math_description"] != "" || meta["rank_math_robots"] != "":
 		s = SEO{Source: "rankmath", Title: meta["rank_math_title"], Description: meta["rank_math_description"], Canonical: meta["rank_math_canonical_url"],
-			NoIndex: phpStrRe.MatchString(meta["rank_math_robots"]), OGImage: meta["rank_math_facebook_image"]}
-	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "":
+			NoIndex: phpStrRe.MatchString(meta["rank_math_robots"]), NoFollow: phpNofollowRe.MatchString(meta["rank_math_robots"]), OGImage: meta["rank_math_facebook_image"]}
+	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "" || meta["_seopress_robots_follow"] != "":
 		s = SEO{Source: "seopress", Title: meta["_seopress_titles_title"], Description: meta["_seopress_titles_desc"], Canonical: meta["_seopress_robots_canonical"],
-			NoIndex: meta["_seopress_robots_index"] == "yes", OGImage: meta["_seopress_social_fb_img"]}
+			NoIndex: meta["_seopress_robots_index"] == "yes", NoFollow: meta["_seopress_robots_follow"] == "yes", OGImage: meta["_seopress_social_fb_img"]}
 	case meta["_aioseo_title"] != "" || meta["_aioseo_description"] != "":
 		s = SEO{Source: "aioseo", Title: meta["_aioseo_title"], Description: meta["_aioseo_description"]}
 	default:

@@ -135,7 +135,8 @@ type yoastHead struct {
 	Description string `json:"description"`
 	Canonical   string `json:"canonical"`
 	Robots      struct {
-		Index string `json:"index"`
+		Index  string `json:"index"`
+		Follow string `json:"follow"`
 	} `json:"robots"`
 	OGImage []struct {
 		URL string `json:"url"`
@@ -592,7 +593,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 
 func seoFromYoast(y *yoastHead) SEO {
 	out := SEO{Title: html.UnescapeString(y.Title), Description: html.UnescapeString(y.Description), Canonical: y.Canonical,
-		NoIndex: strings.Contains(strings.ToLower(y.Robots.Index), "noindex"), Source: "yoast"}
+		NoIndex: strings.Contains(strings.ToLower(y.Robots.Index), "noindex"), NoFollow: strings.Contains(strings.ToLower(y.Robots.Follow), "nofollow"), Source: "yoast"}
 	if len(y.OGImage) > 0 {
 		out.OGImage = y.OGImage[0].URL
 	}
@@ -662,7 +663,7 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 				failed++
 				return
 			}
-			if seo.Title != "" || seo.Description != "" || seo.NoIndex {
+			if seo.Title != "" || seo.Description != "" || seo.NoIndex || seo.NoFollow {
 				it.SEO = seo
 			}
 		}()
@@ -727,7 +728,11 @@ func ParseHead(page, source string) SEO {
 		case "description":
 			out.Description = a["content"]
 		case "robots":
-			out.NoIndex = strings.Contains(strings.ToLower(a["content"]), "noindex")
+			// A page can carry more than one robots tag (a second SEO plugin
+			// left active, or the theme's own): the strictest counts, as it
+			// does for search engines.
+			out.NoIndex = out.NoIndex || strings.Contains(strings.ToLower(a["content"]), "noindex")
+			out.NoFollow = out.NoFollow || strings.Contains(strings.ToLower(a["content"]), "nofollow")
 		}
 		if a["property"] == "og:image" && out.OGImage == "" {
 			out.OGImage = a["content"]

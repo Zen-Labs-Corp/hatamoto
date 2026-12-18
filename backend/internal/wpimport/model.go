@@ -167,6 +167,7 @@ type SEO struct {
 	OGTitle       string
 	OGDescription string
 	NoIndex       bool
+	NoFollow      bool   // the page asks search engines not to follow its links
 	TitleExact    bool   // the title is the whole <title>: it carried no site-name token
 	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
 }

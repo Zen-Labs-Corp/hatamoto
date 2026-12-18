@@ -13,8 +13,9 @@ func seoFromTSFMeta(meta map[string]string) SEO {
 		Canonical:   strings.TrimSpace(meta["_genesis_canonical_uri"]),
 		OGImage:     strings.TrimSpace(meta["_social_image_url"]),
 		NoIndex:     meta["_genesis_noindex"] == "1",
+		NoFollow:    meta["_genesis_nofollow"] == "1",
 	}
-	if s.Title == "" && s.Description == "" && s.Canonical == "" && s.OGImage == "" && !s.NoIndex {
+	if s.Title == "" && s.Description == "" && s.Canonical == "" && s.OGImage == "" && !s.NoIndex && !s.NoFollow {
 		return SEO{}
 	}
 	s.TitleExact = s.Title != "" && meta["_tsf_title_no_blogname"] == "1"

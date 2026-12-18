@@ -6,6 +6,7 @@ import (
 	"html"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -446,6 +447,25 @@ func (b *seoBuilder) fromLive(l *seoLive) {
 	}
 	if len(l.RobotsExtra) > 0 {
 		b.robotsExtra(l.RobotsExtra)
+	}
+	// Yoast, Rank Math and All in One SEO print max-image-preview:large (and
+	// max-snippet:-1) on every indexed page; without it search engines may
+	// show only a small image preview.
+	if d := seo.ParseDirectives(l.HomeRobots); d.MaxImagePreview != "" || d.MaxSnippet != nil {
+		if v := d.MaxImagePreview; v != "" {
+			b.str("robots.max_image_preview", "Robots: max-image-preview", "robots[max_image_preview]", v,
+				func(s seo.Settings) string { return s.Robots.MaxImagePreview }, func(s *seo.Settings, v string) { s.Robots.MaxImagePreview = v })
+		}
+		if n := d.MaxSnippet; n != nil {
+			b.add(seoField{Key: "robots.max_snippet", Label: "Robots: max-snippet", Path: "robots[max_snippet]",
+				Apply: func(s *seo.Settings) { v := *n; s.Robots.MaxSnippet = &v },
+				Show: func(s seo.Settings) string {
+					if s.Robots.MaxSnippet == nil {
+						return ""
+					}
+					return strconv.Itoa(*s.Robots.MaxSnippet)
+				}})
+		}
 	}
 	if l.Noindex["archive"] {
 		b.flag("noindex.archive", "Noindex: archives", "index[noindex_archive]",
