@@ -289,9 +289,9 @@ seed_content() {
   # Pay at hotel needs no payment keys: allow it here and the one rate plan below is "Pay at hotel".
   # checkin_preset=basic puts the online check-in link on the confirmation page (the default, off, shows none).
   local err
-  err=$("$BIN" plugin settings set stay-booking hotel_name="$SITE" currency=EUR timezone=UTC allow_pay_at_hotel=true \
-    checkin_preset=basic contact_email="$HOTEL_EMAIL" phone="$HOTEL_PHONE" address="2-7 Kumoyama, Yunokawa Onsen, Japan" 2>&1) \
-    || die "the stay-booking settings were not saved: $err"
+  settings_set stay-booking hotel_name="$SITE" currency=EUR timezone=UTC allow_pay_at_hotel=true \
+    checkin_preset=basic contact_email="$HOTEL_EMAIL" phone="$HOTEL_PHONE" address="2-7 Kumoyama, Yunokawa Onsen, Japan" \
+    || die "the stay-booking settings were not saved: $SETTINGS_ERR"
   hotel_identity
 
   hotel_photos

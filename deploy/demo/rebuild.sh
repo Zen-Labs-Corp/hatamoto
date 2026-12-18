@@ -194,7 +194,13 @@ if [ -n "${DEMO_SEED_CMD:-}" ]; then
 elif [ "$BLOG" = 1 ]; then
   ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; "${AS[@]}" bash "$DEMO_SRC/scripts/demo-seed.sh" ) || die "the seed failed; the old template keeps serving"
 else
-  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; "${AS[@]}" bash "$DEMO_SRC/scripts/demo-seed-kit.sh" "$KIT" ) || die "the seed failed; the old template keeps serving"
+  # the output is kept: the FAILED line carries the seed's last lines, so the reason is in the journal
+  seed_ok=1
+  ( senv; export BASE=http://127.0.0.1:$seed_port HATAMOTO_BIN; "${AS[@]}" bash "$DEMO_SRC/scripts/demo-seed-kit.sh" "$KIT" ) 2>&1 | tee "$tmp/seed.log" || seed_ok=0
+  if [ "$seed_ok" = 0 ]; then
+    why=$(grep -v '^{"time"' "$tmp/seed.log" | tail -n 6 | sed -E -e 's#(://[^:/@ ]*:)[^@ ]*@#\1***@#g' -e 's/((password|passwd|secret|token|key)[a-z_]*[=:] *)[^ ,;"]+/\1***/Ig' | tr '\n' '|' | cut -c1-900)
+    die "the seed failed (${why:-no output}); the old template keeps serving"
+  fi
 fi
 
 # 7. the seed passed: the new instance must be a new one; stop the server, close the hba line, hand over the data
