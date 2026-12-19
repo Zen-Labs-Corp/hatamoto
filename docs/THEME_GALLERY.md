@@ -82,7 +82,7 @@ A failed build adds one `failed` line per reason before `output`.
 
 - `--package` is a theme package (a `.hmp` from `hatamoto theme pack`; the build does not check the signature, so `--key` is optional). `--bundle` is a `seed.json` or a directory that holds one; both are required.
 - `--out` is the gallery root. The folders go in `<out>/demos/`.
-- `--base-url` is the origin the throwaway site pretends to have (default `https://gallery.invalid`). The rewrite pass removes it from the output, so the value does not reach the folder.
+- `--base-url` is the origin the throwaway site pretends to have (default `https://gallery.invalid`). The rewrite pass removes it from the output, so the value does not reach the folder. This applies to theme builds. For a kit build, pick a `--base-url` that is not the origin of the docs link in the notices (`https://hatamoto.dev`), or the link is rebased into the kit folder.
 - `--timeout`, `--max-files` and `--max-bytes` cap the build ([Limits and known gaps](#limits-and-known-gaps)). `--max-bytes` takes a plain byte count or a `K`, `M` or `G` suffix (`KB`, `MB`, `GB` also work).
 - Re-running `build` for a version that is already built does nothing and exits 0. A built version is immutable; to change it, bump the theme version. A failed version can be rebuilt.
 

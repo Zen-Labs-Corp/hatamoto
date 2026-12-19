@@ -2,7 +2,7 @@
 
 ## Next release: kit exports show where a live site is needed
 
-- **What.** A kit export now puts a notice above each section that holds a form (other than search or comments) or an element marked `data-hm-needs-live`: "This works on a real Hatamoto site. Install it to try it." The search page is exported too, with a line saying search needs a live site. The new `data-hm-needs-live` attribute lets a theme or plugin flag markup that has no form. See [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports).
+- **What.** A kit export now puts a notice above each section (and one per page outside sections) that holds a form (other than search or comments) or an element marked `data-hm-needs-live`: "This works on a real Hatamoto site. Install it to try it." The search page is exported too, with a line saying search needs a live site. The new `data-hm-needs-live` attribute lets a theme template or partial, or a plugin template section, flag markup that has no form (widget-pack output cannot set it). See [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports).
 - **Compatibility.** Normal pages, `hatamoto static export` and the theme gallery are unchanged. Only kit exports carry the notices.
 - **Migration.** None. **Rollback floor:** unchanged.
 
