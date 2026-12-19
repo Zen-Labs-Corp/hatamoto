@@ -431,6 +431,15 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		nodes, ok = m.counter(id, s)
 	case "form":
 		return m.form(e, id)
+	case "nested-accordion":
+		nodes, ok = m.nested(id, e, depth, "items", "item_title", "accordion", "accorditem", "title", elMaxLine)
+	case "nested-tabs":
+		nodes, ok = m.nested(id, e, depth, "tabs", "tab_title", "tabs", "tabpanel", "label", elMaxTabLabel)
+	case "e-heading", "e-paragraph", "e-button", "e-image":
+		nodes = m.atomic(id, e)
+	case "e-component":
+		m.drop(widgetName(e.WidgetType))
+		return m.rich(elOverrides(s), id)
 	default:
 		ok = false
 	}
@@ -523,7 +532,7 @@ func harvestKey(v any, out *[]string, text bool) {
 		}
 	case string:
 		s := strings.TrimSpace(t)
-		if !text || s == "" || strings.IndexFunc(s, unicode.IsLetter) < 0 || slugLike(s) {
+		if !text || s == "" || strings.IndexFunc(s, unicode.IsLetter) < 0 || slugLike(s) || elAddressRe().MatchString(s) {
 			return
 		}
 		if strings.Contains(s, "<") {

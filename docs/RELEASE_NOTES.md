@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor's newer elements, nested accordions and nested tabs come across
+
+- **What.** Elementor 4 saves headings, paragraphs, buttons, images and boxes in a new format, and its current accordion and tabs keep each panel's content in child boxes. The importer knew neither: the new elements were dropped and an accordion became a list of titles with its content loose below. Both now become the matching builder blocks. File and link addresses kept in unknown widgets are no longer printed on the page as text.
+- **Compatibility.** New imports only. The older elements import as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Elementor titles no longer show `&amp;`
 
 - **What.** Elementor stores some titles and labels with HTML entities. They were copied as they are into blocks that hold plain text, so visitors saw `Oil &amp; Gas`. Headings, buttons, icon lists, accordion and tab titles, counters, testimonials and card descriptions are now decoded.

@@ -32,6 +32,7 @@ type elWire struct {
 	WidgetType string   `json:"widgetType"`
 	IsInner    any      `json:"isInner"` // a flag, but stored as "1", "" or null on some sites
 	Settings   any      `json:"settings"`
+	Styles     any      `json:"styles"`
 	Elements   []elWire `json:"elements"`
 }
 
@@ -74,12 +75,19 @@ func convertElWire(in []elWire, count *int) ([]elElement, error) {
 		case nil:
 		case map[string]any:
 			e.Settings = s
+			if elAtomicType(w.ElType) || elAtomicType(w.WidgetType) {
+				e.Settings, _ = elUnwrap(s, 0).(map[string]any)
+			}
 		case []any:
 			if len(s) != 0 {
 				return nil, errElementorShape
 			}
 		default:
 			return nil, errElementorShape
+		}
+		if elAtomicType(w.ElType) { // a box of Elementor 4, read as a container
+			e.Settings = elAtomicBox(w.ElType, w.Styles)
+			e.ElType = "container"
 		}
 		kids, err := convertElWire(w.Elements, count)
 		if err != nil {
