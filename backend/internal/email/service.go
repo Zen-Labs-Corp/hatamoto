@@ -272,6 +272,9 @@ type FormNotifyOptions struct {
 	Subject string
 	// ReplyTo is a bare, validated address (the visitor's).
 	ReplyTo string
+	// LogSubject is the subject template with its tokens unfilled, kept by
+	// the email log instead of the filled subject.
+	LogSubject string
 }
 
 // SendFormSubmission sends a notification email for a new form submission.
@@ -295,7 +298,7 @@ func (s *Service) SendFormSubmission(ctx context.Context, to []string, data Form
 		subject = fmt.Sprintf("New Form Submission: %s", data.FormName)
 	}
 
-	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindFormNotification, ReplyTo: opts.ReplyTo}, to, subject, htmlBuf.String(), textBody)
+	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindFormNotification, ReplyTo: opts.ReplyTo, LogSubject: opts.LogSubject}, to, subject, htmlBuf.String(), textBody)
 	return err
 }
 
@@ -390,6 +393,18 @@ type SendOptions struct {
 	// List holds the list headers a plugin asked for. It is validated by
 	// ListHeaders.Validate and is mutually exclusive with ListUnsubscribe.
 	List ListHeaders
+	// Private keeps the body out of the email log and masks the recipients
+	// there, for a mail that carries what a visitor sent. The row stays.
+	Private bool
+	// LogSubject is the subject the email log keeps instead of the sent one;
+	// empty keeps the sent subject. It never reaches the message.
+	LogSubject string
+}
+
+// masksRecipients reports whether the log keeps only masked recipients and
+// error addresses for this send.
+func (o SendOptions) masksRecipients() bool {
+	return o.Private || !cmp.Or(o.Kind, KindOther).StoresRecipients()
 }
 
 // ListUnsubscribeOneClick is the only List-Unsubscribe-Post value (RFC 8058).
@@ -601,8 +616,8 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	if err := s.deliver(ctx, c, envelopeFrom, to, msg); err != nil {
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusFailed, err)
 		logged := err.Error()
-		if !opts.Kind.StoresRecipients() {
-			_, logged = scrub(opts.Kind, to, err, c)
+		if opts.masksRecipients() {
+			_, logged = scrub(true, to, err, c)
 		}
 		s.logger.Error("failed to send email",
 			slog.String("error", logged),

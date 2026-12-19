@@ -101,8 +101,8 @@ func TestEveryKindLeavesOneRow(t *testing.T) {
 	if got := rec.entries[10].Plugin; got != "acme" {
 		t.Errorf("plugin = %q, want acme", got)
 	}
-	if rec.entries[0].BodyText == "" || rec.entries[0].BodyHTML == "" {
-		t.Error("form_notification must keep both bodies")
+	if rec.entries[0].BodyText != "" || rec.entries[0].BodyHTML != "" {
+		t.Error("form_notification must keep no body")
 	}
 }
 
@@ -162,7 +162,7 @@ func TestRecorderFailureDoesNotFailTheSend(t *testing.T) {
 func TestResentFromAndBodyCap(t *testing.T) {
 	svc, rec, _ := newLoggedSink(t, smtptest.Options{}, nil)
 	big := strings.Repeat("a", maxLoggedBody+10)
-	if _, err := svc.SendTrackedWith(context.Background(), SendOptions{Kind: KindFormNotification, ResentFrom: 7}, []string{"a@example.com"}, "Hi", "<p>x</p>", big); err != nil {
+	if _, err := svc.SendTrackedWith(context.Background(), SendOptions{Kind: KindTest, ResentFrom: 7}, []string{"a@example.com"}, "Hi", "<p>x</p>", big); err != nil {
 		t.Fatal(err)
 	}
 	e := rec.entries[0]
@@ -224,7 +224,7 @@ func TestCommentConfirmationLogKeepsNoAddress(t *testing.T) {
 func TestCleanErrorMasksBeforeTruncating(t *testing.T) {
 	addr := strings.Repeat("a", 290) + "@example.test"
 	err := errors.New("rcpt " + strings.Repeat("x", 250) + " " + addr)
-	got := cleanError(err, Config{}, map[string]string{addr: maskAddress(addr)})
+	got := cleanError(err, Config{}, map[string]string{addr: MaskAddress(addr)})
 	if strings.Contains(got, "aaaaaaaa") {
 		t.Errorf("address fragment kept: %q", got)
 	}
@@ -239,6 +239,7 @@ func TestCommentKindsStorage(t *testing.T) {
 	for k, want := range map[Kind]bool{
 		KindCommentConfirmation: false, KindCommentReply: false, KindCommentReplyDigest: false,
 		KindCommentModeration: true, KindCommentDigest: true, KindCommentSurge: true,
+		KindFormNotification: true, KindFormForward: true, KindFormConfirmation: false,
 	} {
 		if got := k.StoresRecipients(); got != want {
 			t.Errorf("%s StoresRecipients = %v, want %v", k, got, want)
@@ -255,8 +256,8 @@ func TestMaskAddress(t *testing.T) {
 		"x@":                   "***",
 		"nope":                 "***",
 	} {
-		if got := maskAddress(in); got != want {
-			t.Errorf("maskAddress(%q) = %q, want %q", in, got, want)
+		if got := MaskAddress(in); got != want {
+			t.Errorf("MaskAddress(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
