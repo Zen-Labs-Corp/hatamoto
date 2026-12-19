@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi headers and footers become layout parts
+
+- **What.** A header or footer made in Divi's Theme Builder is saved as a layout part when the site is imported from an export file. It is not switched on: choose it under Theme > Layout parts. Divi's menu module becomes the menu element.
+- **Compatibility.** Needs a theme with layout parts; the built-in default theme has none. A live import cannot read these layouts and says so. A part saved by an earlier import is left alone.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Divi maps and blog lists are imported
 
 - **What.** A Divi map becomes a map element for its address, with the text of its pins under it. A blog module becomes a list of the latest posts with title, excerpt and link, as many as it showed.

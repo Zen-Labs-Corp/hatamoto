@@ -24,13 +24,16 @@ func TestWXRDiviThemeBuilderLayouts(t *testing.T) {
 	}
 	const text = `[et_pb_section][et_pb_row][et_pb_column type="4_4"][et_pb_text]<p>ABN</p>[/et_pb_text][/et_pb_column][/et_pb_row][/et_pb_section]`
 	dump := parseFixtureWXR(t, `<rss xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="http://wordpress.org/export/1.2/"><channel><wp:wxr_version>1.2</wp:wxr_version>`+item("5", "page", "publish", text)+item("6", "et_footer_layout", "publish", text)+item("7", "et_footer_layout", "draft", text)+
-		item("8", "et_header_layout", "publish", "")+item("9", "et_template", "publish", "")+item("10", "et_pb_layout", "publish", text)+`</channel></rss>`)
+		item("8", "et_header_layout", "publish", "")+item("11", "et_body_layout", "publish", text)+item("9", "et_template", "publish", "")+item("10", "et_pb_layout", "publish", text)+`</channel></rss>`)
 	if len(dump.Items) != 1 || dump.Items[0].Type != "page" {
 		t.Errorf("items = %+v, want the page only", dump.Items)
 	}
 	got := strings.Join(dump.Warnings, "\n")
-	if !strings.Contains(got, "Divi Theme Builder: 1 footer not imported") || strings.Contains(got, "1 header") {
+	if !strings.Contains(got, "Divi Theme Builder: 1 page template not imported") || strings.Contains(got, "1 footer") {
 		t.Errorf("warnings = %s", got)
+	}
+	if len(dump.DiviParts) != 1 || dump.DiviParts[0].ID != "6" || !strings.Contains(dump.DiviParts[0].Content, "ABN") {
+		t.Errorf("parts = %+v, want the published footer", dump.DiviParts)
 	}
 }
 

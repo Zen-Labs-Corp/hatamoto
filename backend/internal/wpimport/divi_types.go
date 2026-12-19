@@ -49,5 +49,9 @@ func diviThemeBuilderNote(doc string) string {
 	for _, m := range diviRenderedLayoutRe().FindAllStringSubmatch(doc, -1) {
 		n["et_"+m[1]+"_layout"] = 1
 	}
-	return diviLayoutWarning(n)
+	w := diviLayoutWarning(n)
+	if n["et_header_layout"]+n["et_footer_layout"] > 0 {
+		w += " An import from an export file saves it as a layout part."
+	}
+	return w
 }
