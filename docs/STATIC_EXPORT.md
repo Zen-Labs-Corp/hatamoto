@@ -84,6 +84,10 @@ site only).
   `/.well-known/`, and plugin routes under `/p/` (plugin asset files are
   allowed).
 
+A kit export (the site-kit gallery build) is the one exception for
+`/search`: it exports the search page without a query, for the note described
+in [Notices in kit exports](#notices-in-kit-exports).
+
 ## Output layout
 
 ```
@@ -653,8 +657,37 @@ only the total from the last run. On Apache, the SFTP target writes them to
 - The site address answers; the card tests it after an export and shows "Not
   checked yet" until then.
 
+## Notices in kit exports
+
+A kit export is a static copy of a kit's demo site, so a form, cart, checkout,
+booking or account panel on it cannot work. During a kit export, the exporter
+adds a notice to the page HTML:
+
+- Above each section inside `<main>` that holds a form, the notice reads "This
+  works on a real Hatamoto site. Install it to try it." "Install it" links to
+  `https://hatamoto.dev/docs/getting-started`. A section with several forms
+  gets one notice.
+- Outside any section, a page gets at most one notice: directly above the
+  first form (or marked element) inside `<main>`. Later ones on the page get
+  none.
+- An element with the attribute `data-hm-needs-live` counts like a form. A
+  theme template or partial, or a plugin template section, sets it on markup
+  that has no `<form>` and still needs a live site, such as a cart. Widget-pack
+  output cannot set it: pack markup is sanitized and `data-hm-*` attributes are
+  dropped. Put it on a block element.
+- Search forms, comment forms and forms outside `<main>` (header and footer)
+  get no notice.
+- The search page is exported, without a query, and starts with the line
+  "Search needs a live Hatamoto site. Install it to try it."
+
+The notice is a `<p class="hm-export-notice">` styled by a small `<style>`
+block added before `</head>`; it takes its colours from the page.
+It is added to the exported file only: the live site, the page cache, `hatamoto static export` and the theme gallery never carry it.
+
 ## Known gaps
 
+- **Kit export notices are English only.** A locale-prefixed search page
+  gets no search note.
 - **Date filters are frozen at export time.** A query loop filtered relative to
   today shows the list as of the export; export again to refresh.
 - **Other query URLs**, such as the knowledge graph's `?schema=` and a

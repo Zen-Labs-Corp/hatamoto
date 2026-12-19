@@ -82,7 +82,7 @@ A failed build adds one `failed` line per reason before `output`.
 
 - `--package` is a theme package (a `.hmp` from `hatamoto theme pack`; the build does not check the signature, so `--key` is optional). `--bundle` is a `seed.json` or a directory that holds one; both are required.
 - `--out` is the gallery root. The folders go in `<out>/demos/`.
-- `--base-url` is the origin the throwaway site pretends to have (default `https://gallery.invalid`). The rewrite pass removes it from the output, so the value does not reach the folder.
+- `--base-url` is the origin the throwaway site pretends to have (default `https://gallery.invalid`). The rewrite pass removes it from the output, so the value does not reach the folder. This applies to theme builds. For a kit build, pick a `--base-url` that is not the origin of the docs link in the notices (`https://hatamoto.dev`), or the link is rebased into the kit folder.
 - `--timeout`, `--max-files` and `--max-bytes` cap the build ([Limits and known gaps](#limits-and-known-gaps)). `--max-bytes` takes a plain byte count or a `K`, `M` or `G` suffix (`KB`, `MB`, `GB` also work).
 - Re-running `build` for a version that is already built does nothing and exits 0. A built version is immutable; to change it, bump the theme version. A failed version can be rebuilt.
 
@@ -193,6 +193,7 @@ hatamoto gallery gc <kit> --kit --out DIR [--keep 3]
 - A registry kit is fetched and verified like `hatamoto kit apply`. If the registry's current version is not the requested one, the build fails and records why, so a wrong version never appears under the requested name. A local file is accepted as an unsigned dev package.
 - The kit is applied in full, as `kit apply` does: plugins, theme, content types, pages, menus, forms and settings. The theme, the home page, comments and the community policy are switched on, as on a real site. The age confirmation is left off, because the gate would replace every page an anonymous visitor sees; the build records a warning when the kit asks for it. `--grant P,P` ticks extra plugin permissions with the same meaning as `kit apply --grant`; none are granted by default.
 - The addresses are rewritten to `/k/<kit>/`, and the link check runs on the folder.
+- Pages with a form, cart or account section get a notice that the feature needs a live site, and the search page is exported with a note. See [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports).
 - Every page the kit declares is probed at its public path (the home page at `/`). A declared page that does not answer 200, or is not in the exported folder, fails the build and the reason names the page slug.
 - `--timeout` defaults to 300s, because the apply step downloads plugins and themes. The other flags are the same as for `build`.
 

@@ -24,6 +24,8 @@ import (
 type staticSource struct {
 	s    *Server
 	base *url.URL
+	// notices is on for a kit export: live-site notices (KitExportSource).
+	notices bool
 }
 
 // siteSettings reads the site config; a missing row is not an error.
@@ -73,6 +75,9 @@ func (src *staticSource) Site(ctx context.Context) (staticexport.Site, error) {
 		LegacyWPRedirects: conf != nil && conf.LegacyWPRedirects,
 		TrailingSlash:     conf.TrailingSlash(),
 	}
+	if src.notices {
+		site.Include = []string{"/search"}
+	}
 	if why := statichost.HostingFrom(ctx, s.hosting.Load()).InactiveReason(); why != "" {
 		site.Warnings = []string{"static mode is on but islands stay on this site's own paths: " + why}
 	}
@@ -108,6 +113,9 @@ func (src *staticSource) Seeds(ctx context.Context) ([]string, error) {
 	if set := s.seoSettings(ctx); set != nil && set.IndexNow.Enabled && set.IndexNow.Key != "" {
 		paths = append(paths, "/"+set.IndexNow.Key+".txt")
 	}
+	if src.notices {
+		paths = append(paths, "/search")
+	}
 	return paths, nil
 }
 
@@ -119,6 +127,11 @@ func (src *staticSource) Fetch(ctx context.Context, path string, body io.Writer)
 	// Export requests keep S-relative links and never get the live 301.
 	ctx = statichost.WithExport(middleware.WithoutRequestLog(redirect.WithoutCounting(ctx)))
 	w := &streamWriter{h: http.Header{}, body: body, status: http.StatusOK}
+	var nb *noticeBody
+	if src.notices {
+		nb = &noticeBody{w: w, out: body}
+		w.body = nb
+	}
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("render panic: %v", r)
@@ -133,6 +146,11 @@ func (src *staticSource) Fetch(ctx context.Context, path string, body io.Writer)
 	src.s.router.ServeHTTP(w, req)
 	if w.err != nil {
 		return staticexport.Response{}, w.err
+	}
+	if nb != nil {
+		if err := nb.flush(path); err != nil {
+			return staticexport.Response{}, err
+		}
 	}
 	return staticexport.Response{Status: w.status, Header: w.h}, nil
 }

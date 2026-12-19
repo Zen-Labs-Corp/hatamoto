@@ -1324,6 +1324,7 @@ embeds it. They are isolated in `render/markers.go` and versioned.
 | `data-hm-field` | any element whose text is one stored field | canonical JSON path inside the section's `content` |
 | `data-hm-kind` | with `data-hm-field` | the field's kind when it is not plain text: `richtext` (sanitised rich text) or `html` (raw html section body) |
 | `data-hm-preview` | `<html>` | `true` only in [preview](#preview-endpoint) output |
+| `data-hm-needs-live` | any element inside `<main>` | set by a theme template or partial, or a plugin template section, on markup that only works on a live site (a cart, an account panel) and has no `<form>`; a kit export puts a notice above the section (widget-pack output may not set it: pack markup is sanitized and `data-hm-*` attributes are dropped) (see [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports)). No value. |
 
 A section whose id is a short lower-case slug (`[a-z][a-z0-9_-]*`, up to 64 characters, not `main`, `content`, `nav`, `top`, `header`, `footer` or `hm-*`) is also rendered with `id="<section id>"`, so `/#quickstart` links to it. Other ids (UUIDs, upper case) get no `id` attribute.
 

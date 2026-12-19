@@ -217,6 +217,49 @@ func TestBuild_ExcludesAdminAndPrivate(t *testing.T) {
 	}
 }
 
+func TestBuild_IncludeOverridesExcluded(t *testing.T) {
+	f := newFake("/admin", "/", "/search")
+	f.html("/", `<a href="/search/x">x</a>`)
+	f.html("/search", "<main>s</main>")
+	f.site.Include = []string{"/search"}
+	_, _, dir, err := build(t, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !f.called("/search") {
+		t.Error("/search was not fetched despite Include")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "search", "index.html")); err != nil {
+		t.Errorf("search/index.html: %v", err)
+	}
+	if f.called("/search/x") {
+		t.Error("/search/x was fetched; Include is exact")
+	}
+
+	g := newFake("/admin", "/", "/search")
+	g.html("/", "<p>h</p>")
+	if _, _, _, err := build(t, g); err != nil {
+		t.Fatal(err)
+	}
+	if g.called("/search") {
+		t.Error("/search was fetched without Include")
+	}
+}
+
+func TestBuild_IncludedPathWithQueryDroppedSilently(t *testing.T) {
+	f := newFake("/admin", "/", "/search")
+	f.html("/", `<a href="/search?q=pasta">s</a>`)
+	f.html("/search", "<main>s</main>")
+	f.site.Include = []string{"/search"}
+	_, rep, _, err := build(t, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.called("/search?q=pasta") || rep.Skipped != 0 || len(rep.Warnings) != 0 {
+		t.Errorf("skipped=%d warnings=%v", rep.Skipped, rep.Warnings)
+	}
+}
+
 func TestBuild_ListingPages(t *testing.T) {
 	f := newFake("/admin", "/blog")
 	f.html("/blog", `<a href="/blog?page=2">next</a><link rel="next" href="https://example.com/blog?page=2">`)
