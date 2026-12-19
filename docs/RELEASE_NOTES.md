@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: pictures of Elementor carousels and galleries come across
+
+- **What.** An Elementor image carousel or Pro gallery lost all its pictures on import from an export file; only the widget's name was left, as text. The pictures now come in as a gallery with the widget's columns per screen, up to six. A slideshow of one picture at a time becomes small pictures in a row.
+- **Compatibility.** New imports from an export file only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
