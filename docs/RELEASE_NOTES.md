@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi modules hidden on phones, tablets or desktop stay hidden there
+
+- **What.** Divi sites often hold one section for phones and another for desktop. The WordPress import showed both everywhere. Sections, rows, columns and modules on builder pages are now hidden on the devices the owner chose.
+- **Compatibility.** Hatamoto's phone and tablet widths apply (640 and 1024 px; Divi uses 767 and 980). Divi posts, which import as plain text, still show such modules on every device.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Divi's own records are no longer imported as pages
 
 - **What.** An export file of a Divi site also holds Divi's library, its Theme Builder templates and its options. The WordPress import took them for content types: the footer of the old site became a public page at `/et_footer_layout/...`, listed in the sitemap. They are now left out, and the report says when a header, footer or page template made in the Theme Builder stays behind, from an export file and from a live site.
