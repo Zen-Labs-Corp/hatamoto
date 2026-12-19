@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi modules hidden on phones, tablets or desktop stay hidden there
+
+- **What.** Divi sites often hold one section for phones and another for desktop. The WordPress import showed both everywhere. Sections, rows, columns and modules on builder pages are now hidden on the devices the owner chose.
+- **Compatibility.** Hatamoto's phone and tablet widths apply (640 and 1024 px; Divi uses 767 and 980). Divi posts, which import as plain text, still show such modules on every device.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.

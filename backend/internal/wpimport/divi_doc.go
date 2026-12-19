@@ -137,12 +137,12 @@ func nodeHeight(n *builder.Node) int {
 func (b *diviBuilder) kids(ks []*diviNode, depth int) []*builder.Node {
 	var out []*builder.Node
 	for i := 0; i < len(ks); i++ {
-		if ks[i].Name != "et_pb_toggle" {
-			out = append(out, b.node(ks[i], depth)...)
+		if ks[i].Name != "et_pb_toggle" || diviSomeDevices(ks[i]) {
+			out = append(out, diviHideOn(ks[i], b.node(ks[i], depth))...)
 			continue
 		}
 		j := i
-		for j < len(ks) && ks[j].Name == "et_pb_toggle" {
+		for j < len(ks) && ks[j].Name == "et_pb_toggle" && !diviSomeDevices(ks[j]) {
 			j++
 		}
 		out = append(out, b.toggles(ks[i:j], depth)...)
@@ -560,6 +560,9 @@ func (b *diviBuilder) row(n *diviNode, depth int) []*builder.Node {
 		for _, c := range cols {
 			b.st.Mapped++
 			cn.C = append(cn.C, b.box("", b.style(c.Attrs), b.columnContent(c, inner+2)))
+		}
+		for i, c := range cols {
+			diviHideOn(c, cn.C[i:i+1])
 		}
 		out = append(out, cn)
 	default:
