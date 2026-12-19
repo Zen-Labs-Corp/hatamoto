@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor's newer elements, nested accordions and nested tabs come across
+
+- **What.** Elementor 4 saves headings, paragraphs, buttons, images and boxes in a new format, and its current accordion and tabs keep each panel's content in child boxes. The importer knew neither: the new elements were dropped and an accordion became a list of titles with its content loose below. Both now become the matching builder blocks. File and link addresses kept in unknown widgets are no longer printed on the page as text.
+- **Compatibility.** New imports only. The older elements import as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
