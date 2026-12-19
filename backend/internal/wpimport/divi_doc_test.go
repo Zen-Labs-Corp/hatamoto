@@ -50,6 +50,10 @@ func TestDiviDocAbout(t *testing.T) {
 		sec.S["base"]["pt"] != "space-10" || sec.S["base"]["pb"] != "space-10" {
 		t.Fatalf("section = %+v %+v", sec.P, sec.S)
 	}
+	if len(sec.C) != 1 || sec.C[0].T != "container" || sec.C[0].S["base"]["maxw"] != "container" {
+		t.Fatalf("the rows are not in a centred box: %s", mustJSON(t, sec.C))
+	}
+	sec = sec.C[0]
 	if len(sec.C) != 2 || sec.C[0].T != "columns" || sec.C[0].P["count"] != 2 || sec.C[1].T != "button" || sec.C[1].P["text"] != "Book a call" {
 		t.Fatalf("children = %s", mustJSON(t, sec.C))
 	}

@@ -181,6 +181,9 @@ func (f *diviFlattener) flat(n *diviNode) {
 	if !diviKnown[n.Name] {
 		f.unknown[n.Name] = true
 	}
+	if n.Name == "et_pb_fullwidth_header" {
+		f.image(n.Attrs["header_image_url"], n.Attrs["image_alt_text"], "")
+	}
 	if n.Name == "et_pb_blurb" {
 		f.image(n.Attrs["image"], n.Attrs["title"], "")
 	}

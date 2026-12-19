@@ -164,7 +164,14 @@ func TestDiviFixtureAboutShape(t *testing.T) {
 	if len(doc.Nodes) < 3 || doc.Nodes[0].T != "container" {
 		t.Fatalf("doc = %s", raw)
 	}
-	first := doc.Nodes[0].C
+	var first []map[string]any // what the section's centred box holds
+	if len(doc.Nodes[0].C) == 1 {
+		box, _ := doc.Nodes[0].C[0]["c"].([]any)
+		for _, x := range box {
+			m, _ := x.(map[string]any)
+			first = append(first, m)
+		}
+	}
 	if len(first) != 2 || first[0]["t"] != "columns" || first[1]["t"] != "button" {
 		t.Fatalf("first section = %v", first)
 	}

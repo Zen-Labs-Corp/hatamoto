@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported Divi pages keep their spacing and light text
+
+- **What.** Divi keeps its default spacing in its stylesheet, so a page whose owner never changed it came out of a WordPress import with none: text ran to the edge of the screen and sections touched. Sections now get Divi's padding, rows sit in a centred box at the site width, and modules have space between them. Modules with Divi's light text are white when their background came across (before, a banner was dark text on a dark background), and the image of a fullwidth header is imported.
+- **Compatibility.** Only Divi pages imported from now on change, or on a re-sync. Padding set by the owner is kept. Light text is not applied where no background came across.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
