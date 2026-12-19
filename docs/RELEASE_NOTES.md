@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor titles no longer show `&amp;`
+
+- **What.** Elementor stores some titles and labels with HTML entities. They were copied as they are into blocks that hold plain text, so visitors saw `Oil &amp; Gas`. Headings, buttons, icon lists, accordion and tab titles, counters, testimonials and card descriptions are now decoded.
+- **Compatibility.** New imports only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: an Elementor page no longer comes in empty because of one flag
 
 - **What.** Elementor marks nested sections with `isInner`. Most sites store it as true or false, some as the text `"1"`. The importer read it as a boolean only, so reading the page's data failed and the page lost its layout. The flag is now read in any form.
