@@ -170,7 +170,7 @@ func renderKitGallery(ctx context.Context, a galleryArgs, fileRaw []byte, folder
 	*built = true
 	r, err := gallery.Build(ctx, gallery.BuildInput{
 		Theme: a.theme, Version: a.version, CoreVersion: coreVersion,
-		Source: srv.ExportSource(ctx), Probes: probes, ProbeReasons: reasons,
+		Source: srv.KitExportSource(ctx), Probes: probes, ProbeReasons: reasons,
 		SeedWarnings: warnings, Folder: folder, Prefix: "/k/" + a.theme, RequireExported: true,
 		Limits: a.limits, Ledger: ledger, LedgerID: id, Out: out,
 	})
