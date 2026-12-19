@@ -464,7 +464,7 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		if role := capRunes(strings.Join(roles, ", "), maxDiviLabel); role != "" {
 			p["role"] = role
 		}
-		return b.withKids([]*builder.Node{{T: "quote", P: p}}, n, depth)
+		return b.withKids(b.portrait(a, &builder.Node{T: "quote", P: p}), n, depth)
 	case "et_pb_blurb":
 		b.st.Mapped++
 		return b.withKids([]*builder.Node{b.blurb(n)}, n, depth)
@@ -487,6 +487,10 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		return b.accordion(n, depth)
 	case "et_pb_toggle":
 		return b.toggles([]*diviNode{n}, depth)
+	case "et_pb_counters", "et_pb_circle_counter", "et_pb_countdown_timer", "et_pb_team_member", "et_pb_slider",
+		"et_pb_fullwidth_slider", "et_pb_slide", "et_pb_social_media_follow", "et_pb_audio":
+		b.st.Mapped++
+		return b.module(n, depth)
 	case "et_pb_tabs":
 		b.st.Mapped++
 		return b.tabs(n, depth)
@@ -505,7 +509,7 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		}
 		b.st.Mapped++
 		b.st.Forms = append(b.st.Forms, slug)
-		return []*builder.Node{{T: "form", P: map[string]any{"slug": slug}}}
+		return append(b.heading(nil, a["title"], 2), &builder.Node{T: "form", P: map[string]any{"slug": slug}})
 	}
 	// Any other module keeps its text.
 	b.drop(diviName(n.Name))

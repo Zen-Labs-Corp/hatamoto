@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: more Divi modules import with their figures, images and links
+
+- **What.** Bar and circle counters become figures with their percentage, a countdown keeps its date, team members their photo and profile links, slides their image and button, social icons become links, an audio module links its file, a testimonial keeps its photo, and a contact form its title. Before, only their loose text came across.
+- **Compatibility.** These modules are no longer listed as having no match. Slides stand one under the other, without the slider.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Divi modules hidden on phones, tablets or desktop stay hidden there
 
 - **What.** Divi sites often hold one section for phones and another for desktop. The WordPress import showed both everywhere. Sections, rows, columns and modules on builder pages are now hidden on the devices the owner chose.
