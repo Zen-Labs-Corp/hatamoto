@@ -11,6 +11,7 @@ This is the build side of a demo gallery for theme authors and reviewers. It is 
 - [Page kinds](#page-kinds)
 - [Ledger](#ledger)
 - [Serving](#serving)
+- [Kit builds](#kit-builds)
 - [CI](#ci)
 - [Limits and known gaps](#limits-and-known-gaps)
 - [Stage checklist](#stage-checklist)
@@ -58,10 +59,14 @@ A failed build never changes `current`.
 ```
 hatamoto gallery build <theme>@<version> --package FILE --bundle PATH --out DIR
                        [--base-url URL] [--timeout 120s] [--max-files 5000] [--max-bytes 50MB]
-hatamoto gallery publish <theme>@<version> --out DIR
+hatamoto gallery build-kit <kit>@<version>|FILE --out DIR [--grant P,P]
+                       [--base-url URL] [--timeout 300s] [--max-files 5000] [--max-bytes 50MB]
+hatamoto gallery publish <theme>@<version> --out DIR [--kit]
 hatamoto gallery list [--theme T] [--failed] [--limit N]
-hatamoto gallery gc <theme> --out DIR [--keep 3]
+hatamoto gallery gc <theme> --out DIR [--keep 3] [--kit]
 ```
+
+`build-kit` is described in [Kit builds](#kit-builds). `publish` and `gc` take `--kit` to act on a kit build.
 
 `build` prints one block and exits 0 when the build is `built`, 1 when it failed:
 
@@ -172,6 +177,46 @@ and drop any that no build is using.
 - The block uses `file_server` only. There is no `reverse_proxy`.
 
 To roll back, publish an older built version: `hatamoto gallery publish <theme>@<older> --out DIR`. Caddy follows the link on the next request, with no reload.
+
+## Kit builds
+
+`hatamoto gallery build-kit` applies one site kit ([KITS.md](KITS.md)) to a throwaway site and exports every public page as an anonymous visitor. It uses the same throwaway database, limits, link check, result and ledger as `build`; only the input and the folder differ.
+
+```
+hatamoto gallery build-kit <kit>@<version> --out DIR      # a kit from the registry
+hatamoto gallery build-kit FILE --out DIR                 # a local kit package
+hatamoto gallery publish <kit>@<version> --kit --out DIR
+hatamoto gallery gc <kit> --kit --out DIR [--keep 3]
+```
+
+- The input is one argument. `<kit>@<version>` with no `/` is a registry reference; anything else is a file, and its name and version come from its `kit.json`. Use `./` for a file name that contains `@`. A URL is not accepted.
+- A registry kit is fetched and verified like `hatamoto kit apply`. If the registry's current version is not the requested one, the build fails and records why, so a wrong version never appears under the requested name. A local file is accepted as an unsigned dev package.
+- The kit is applied in full, as `kit apply` does: plugins, theme, content types, pages, menus, forms and settings. The theme, the home page, comments and the community policy are switched on, as on a real site. The age confirmation is left off, because the gate would replace every page an anonymous visitor sees; the build records a warning when the kit asks for it. `--grant P,P` ticks extra plugin permissions with the same meaning as `kit apply --grant`; none are granted by default.
+- The addresses are rewritten to `/k/<kit>/`, and the link check runs on the folder.
+- Every page the kit declares is probed at its public path (the home page at `/`). A declared page that does not answer 200, or is not in the exported folder, fails the build and the reason names the page slug.
+- `--timeout` defaults to 300s, because the apply step downloads plugins and themes. The other flags are the same as for `build`.
+
+`build-kit` prints the block of `build`, with one more line before the exit:
+
+```
+pages    12/12 declared pages exported
+```
+
+It exits 0 when the kit is built or was already built, and 1 when it failed.
+
+Layout under `--out`:
+
+```
+<out>/kits/<kit>/<version>/index.html, 404.html, theme/assets/, media/, result.json, manifest.json
+<out>/kits/<kit>/current -> <version>
+<out>/kits/<kit>/index.json
+```
+
+Kits have their own folder because registry names are only unique per kind: a kit and a theme can share a name. `result.json` keeps its `theme` key and holds the kit name there.
+
+The ledger has no kind column, so a kit's rows are stored with the key `kit-<kit>` in the `theme` column. `list` shows them as `kit-<kit>@<version>`, and `list --theme kit-<kit>` filters them. A theme that is itself named `kit-<x>` would share rows with kit `<x>`; no registry package has such a name today.
+
+The web server route for `/k/<kit>/` is not part of [deploy/gallery/gallery.caddy](../deploy/gallery/gallery.caddy) yet. It serves `<out>/kits/<kit>/current/` the same way `/t/<theme>/` serves a theme.
 
 ## CI
 
