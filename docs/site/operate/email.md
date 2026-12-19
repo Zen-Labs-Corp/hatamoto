@@ -108,9 +108,21 @@ Every email Hatamoto sends, or drops, leaves one entry in **Settings > Email log
 
 Use the **Status** filter to see one status at a time. The kind says why the mail was sent: form notification, form forward, form confirmation, password reset, invitation, admin address mails, test email, run digest, or `Plugin: <id>` for a mail a plugin sent with `mail.send`.
 
-Open an entry to read it. **Resend** sends the stored message again to the same recipients and adds a new entry that links back to the original. Password reset, invitation and the two admin address mails carry a private link, so their body is never stored: the entry says "Body not stored" and has no Resend. For the other kinds the page says "Body no longer kept" once the body period has passed.
+Open an entry to read it. **Resend** sends the stored message again to the same recipients and adds a new entry that links back to the original. Password reset, invitation and the two admin address mails carry a private link, so their body is never stored: the entry says "Body not stored" and has no Resend. Form notifications, forwards and confirmations hold what a visitor typed, so their body is never stored either, and the entry says so. A form confirmation also keeps only a masked address (`a***@e***.com`), because it goes to an address the visitor typed. A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin that sends a mail with `private` leaves an entry with no body and masked addresses, and the entry says the plugin marked it private. None of these has Resend. For the other kinds the page says "Body no longer kept" once the body period has passed.
 
-Under **Settings > Email**, **Keep message bodies (days)** (default 30) and **Keep log entries (days)** (default 90) set how long the text and the entry live. Each is 1 to 365 days and bodies cannot be kept longer than entries. A stored form notification holds what the visitor typed, so lower the body days if you do not want that kept.
+What the log keeps:
+
+| Mail | Body | Recipients | Subject |
+|---|---|---|---|
+| Plugin mail sent with `private` | never | masked | as sent |
+| Form notification | never | as set in the form | the default, or your template with the `{{tokens}}` unfilled |
+| Form forward | never | the address an admin typed | "Fwd: Form Submission ..." |
+| Form confirmation | never | masked | the subject you set |
+| Other mail | **Keep message bodies** days | as sent, unless the kind masks them | as sent |
+
+Every entry is kept for **Keep log entries** days. A plugin that does not send `private` keeps its body for the body period, so ask the plugin's author to keep personal data out of the subject and to mark mail that carries what a visitor sent. Entries written before this change are cleaned by the first daily purge after the upgrade: form bodies are cleared and confirmation addresses are masked. Older plugin mails age out with the body and entry periods.
+
+Under **Settings > Email**, **Keep message bodies (days)** (default 30) and **Keep log entries (days)** (default 90) set how long the text and the entry live. Each is 1 to 365 days and bodies cannot be kept longer than entries. Form mails never keep a body, so these periods apply to the other kinds.
 
 ## Check it worked
 

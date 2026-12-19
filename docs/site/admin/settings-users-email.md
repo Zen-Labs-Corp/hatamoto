@@ -435,7 +435,7 @@ The banner only gates and announces. It does not load or block vendor scripts by
 
 ### Email log
 
-`<admin>/settings/email/log` (the Email log tab, owners only) lists every email the server sent or dropped, 25 to a page, newest first. The **Status** filter shows Sent, Failed or Suppressed (email off). The Kind column names the mail, for example Form notification, Password reset or `Plugin: <id>`. Open an entry to see its recipients, time, error text and message. **Resend** sends a stored message again to the same recipients and adds a linked entry. Password reset, invitation and admin address mails never keep a body ("Body not stored"), and a body removed by retention shows "Body no longer kept"; neither has Resend.
+`<admin>/settings/email/log` (the Email log tab, owners only) lists every email the server sent or dropped, 25 to a page, newest first. The **Status** filter shows Sent, Failed or Suppressed (email off). The Kind column names the mail, for example Form notification, Password reset or `Plugin: <id>`. Open an entry to see its recipients, time, error text and message. **Resend** sends a stored message again to the same recipients and adds a linked entry. Password reset, invitation, admin address and form mails never keep a body ("Body not stored"), and a plugin mail sent as private keeps none either; a form confirmation and a private plugin mail also show only a masked address. A body removed by retention shows "Body no longer kept". None of these has Resend.
 
 On **Settings > Email**, **Keep message bodies (days)** (default 30) and **Keep log entries (days)** (default 90) set the retention, each 1 to 365 with bodies no longer than entries. See [Set up email](../operate/email.md#the-email-log).
 
