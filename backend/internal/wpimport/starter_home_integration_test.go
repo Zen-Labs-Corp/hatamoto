@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -187,6 +188,11 @@ func TestFrontPageReplacesTheStarterHome_Integration(t *testing.T) {
 		if homepage(t) != starter {
 			t.Errorf("home page setting = %s, want %s", homepage(t), starter)
 		}
+		for _, w := range r.res.Warnings {
+			if strings.Contains(w, "numbered slug") {
+				t.Errorf("nothing was renamed, but the report says: %s", w)
+			}
+		}
 		if r.res.Created != 2 || r.res.Updated != 0 {
 			t.Errorf("created %d, updated %d; want 2 new (the takeover counts as new)", r.res.Created, r.res.Updated)
 		}
@@ -215,13 +221,17 @@ func TestFrontPageReplacesTheStarterHome_Integration(t *testing.T) {
 	t.Run("an edited starter home is the owner's", func(t *testing.T) {
 		cleanup()
 		mine := seed(t, "My own headline")
-		run(t, "home")
+		r := run(t, "home")
 		got := pages(t)
 		if h := got["home"]; h.id != mine || h.attrs["page_doc"] == nil {
 			t.Errorf("the edited home page was changed: %s %q (layout kept: %v)", h.id, h.name, h.attrs["page_doc"] != nil)
 		}
 		if _, ok := got["home-2"]; !ok {
 			t.Errorf("the front page should give way to the owner's page: %v", slugs(got))
+		}
+		want := `1 item was saved under a numbered slug because its slug is taken on this site: page "Welcome to the bakery" home -> home-2`
+		if !slices.Contains(r.res.Warnings, want) {
+			t.Errorf("warnings %q, want %q", r.res.Warnings, want)
 		}
 	})
 }

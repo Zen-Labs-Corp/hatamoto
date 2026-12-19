@@ -228,6 +228,9 @@ type Runner struct {
 	// adoptedHome is the id of the front page that took over the untouched
 	// starter home page (adoptStarterHome); it counts as created.
 	adoptedHome string
+	// renamed lists the items saved under a numbered slug because their own
+	// slug was taken (runBatch), for one warning at the end of the content step.
+	renamed []string
 	// acfWarns counts the ACF value warnings, which are capped.
 	acfWarns int
 	// heldPaths maps the path of every active redirect rule to its raw target;

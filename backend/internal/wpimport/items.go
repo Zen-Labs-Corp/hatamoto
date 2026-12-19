@@ -445,6 +445,9 @@ func (r *Runner) importContent(ctx context.Context) error {
 	if err := flush(); err != nil {
 		return err
 	}
+	if w := renamedWarning(r.renamed); w != "" {
+		r.res.Warnings = append(r.res.Warnings, w)
+	}
 	if n := len(r.res.OverwrittenEdits); n > 0 {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were overwritten with the WordPress version (see overwritten_edits; use --keep-edited to leave them alone)", n))
 	}
@@ -537,12 +540,37 @@ func (r *Runner) runBatch(ctx context.Context, batch []entity.ImportItem, src []
 			case ir.Err != nil:
 				r.fail(it, ir.Err)
 			default:
+				if pending[i].Slug != base[i] {
+					r.renamed = append(r.renamed, fmt.Sprintf("%s %q %s -> %s", it.Type, it.Title, base[i], pending[i].Slug))
+				}
 				r.record(ctx, it, ir, pending[i])
 			}
 		}
 		pending, pendingSrc, base = next, nextSrc, nextBase
 	}
 	return nil
+}
+
+// renamedListMax is how many renamed items the warning names.
+const renamedListMax = 5
+
+// renamedWarning is the warning that lists the items saved under a numbered
+// slug, or "" when there are none. Without it a WordPress page lands at
+// /home-2/ (the site has a page at /home/) and nothing says so.
+func renamedWarning(renamed []string) string {
+	if len(renamed) == 0 {
+		return ""
+	}
+	shown := renamed[:min(len(renamed), renamedListMax)]
+	head := fmt.Sprintf("%d items were saved under a numbered slug because their slug is taken on this site", len(renamed))
+	if len(renamed) == 1 {
+		head = "1 item was saved under a numbered slug because its slug is taken on this site"
+	}
+	w := head + ": " + strings.Join(shown, ", ")
+	if more := len(renamed) - len(shown); more > 0 {
+		w += fmt.Sprintf(" and %d more", more)
+	}
+	return w
 }
 
 func (r *Runner) record(ctx context.Context, it *Item, ir entity.ImportItemResult, ii entity.ImportItem) {
