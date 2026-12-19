@@ -215,6 +215,11 @@ func elCollect(n *xhtml.Node, depth int, count *int) []elElement {
 
 func elClassify(n *xhtml.Node) (elElement, string) {
 	el := elElement{ID: attr(n, "data-id"), Settings: map[string]any{}}
+	for _, d := range []string{"desktop", "tablet", "mobile"} {
+		if elHas(n, "elementor-hidden-"+d) {
+			el.Settings["hide_"+d] = "hidden-" + d
+		}
+	}
 	switch {
 	case elHas(n, "elementor-section"):
 		el.ElType = "section"

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor blocks hidden on a device stay hidden, and rows fit on phones
+
+- **What.** Elementor can hide a block on desktop, tablet or phone. The importer ignored that, so pages with a desktop and a phone version of a block showed both. The setting now becomes the builder's own display per device, from an export file and from a live site. Rows of boxes also stack on phones as they do in Elementor, take their direction and wrapping per device, and images in a row can get narrower. Fixes #823.
+- **Compatibility.** New imports only. A block hidden on every device is left out of the page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Divi headers and footers become layout parts
 
 - **What.** A header or footer made in Divi's Theme Builder is saved as a layout part when the site is imported from an export file. It is not switched on: choose it under Theme > Layout parts. Divi's menu module becomes the menu element.
