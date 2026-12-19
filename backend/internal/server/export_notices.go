@@ -24,7 +24,7 @@ type noticeInsert struct {
 }
 
 // exportNotices returns body with the kit export notices: one before each
-// section (or bare form) in <main> that only works on a live site, and the
+// section, and one before the first bare form, in <main> that only works on a live site, and the
 // search note on the search page. body is returned unchanged when nothing
 // applies.
 func exportNotices(path string, body []byte) []byte {
@@ -39,7 +39,8 @@ func exportNotices(path string, body []byte) []byte {
 			off, depth int
 			open       bool
 		}
-		anchors []int
+		anchors  []int
+		bareDone bool
 	)
 	addAnchor := func(at int) {
 		if n := len(anchors); n == 0 || anchors[n-1] != at {
@@ -77,7 +78,10 @@ func exportNotices(path string, body []byte) []byte {
 			if mainDepth > 0 && qualifiesForNotice(tok.Data, attrs) {
 				if sec.open {
 					addAnchor(sec.off)
-				} else {
+				} else if !bareDone {
+					// Outside a section, one notice per page: a product grid
+					// would otherwise repeat it on every card.
+					bareDone = true
 					addAnchor(start)
 				}
 			}

@@ -116,3 +116,14 @@ func TestExportNoticesCopy(t *testing.T) {
 		}
 	}
 }
+
+func TestExportNoticesOneBareNoticePerPage(t *testing.T) {
+	in := noticeHead + `<main><form action="/a"></form><p>x</p><form action="/b"></form><div data-hm-needs-live></div></main>`
+	got := string(exportNotices("/p", []byte(in)))
+	if n := strings.Count(got, `<p class="hm-export-notice"`); n != 1 {
+		t.Fatalf("notices = %d, want 1\n%s", n, got)
+	}
+	if !strings.Contains(got, liveNoticeHTML+`<form action="/a">`) {
+		t.Errorf("notice not before the first form\n%s", got)
+	}
+}
