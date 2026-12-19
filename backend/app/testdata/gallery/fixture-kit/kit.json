@@ -1,0 +1,23 @@
+{
+  "name": "fixture-kit",
+  "version": "1.0.0",
+  "kit": 1,
+  "sdk": "^0.27",
+  "title": "Fixture kit",
+  "description": "Minimal kit for the gallery build-kit integration test.",
+  "themes": [{"name": "fixture-ok", "range": "^1", "activate": true}],
+  "schemas": [
+    {
+      "slug": "nested",
+      "name": "Nested pages",
+      "schema": {"type": "object", "properties": {"summary": {"type": "string"}}},
+      "settings": {"url_pattern": "/{path}"}
+    }
+  ],
+  "pages": [
+    {"slug": "welcome", "name": "Welcome Home", "blocks": [{"type": "rich-text", "props": {"html": "<p>Welcome</p>"}}], "homepage": true},
+    {"slug": "guide", "name": "Visitor Guide", "schema": "nested", "blocks": [{"type": "rich-text", "props": {"html": "<p>Guide</p>"}}]},
+    {"slug": "chapter", "name": "First Chapter", "schema": "nested", "parent": "guide", "blocks": [{"type": "rich-text", "props": {"html": "<p>Chapter</p>"}}]}
+  ],
+  "switches": {"homepage": "welcome"}
+}
