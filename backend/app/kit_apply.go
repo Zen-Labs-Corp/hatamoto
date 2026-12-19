@@ -178,36 +178,7 @@ func runKitApply(ctx context.Context, args []string, logger *slog.Logger, out io
 		return nil
 	}
 
-	opts := kit.ApplyOptions{Actor: "cli", EnableComments: func(ctx context.Context) error {
-		set, err := comments.Settings(ctx)
-		if err != nil {
-			return err
-		}
-		was := set.Enabled
-		set.Enabled = true
-		if err := comments.SaveSettings(ctx, set, nil); err != nil {
-			return err
-		}
-		auditCLI(ctx, db.Pool(), logger, "comments.enable", "comments", map[string]any{"old": was, "new": true, "via": "kit:" + k.Name})
-		return nil
-	}, EnableAgeConfirm: func(ctx context.Context) error {
-		site := siteconfig.NewStore(db, logger)
-		cfg, err := site.Get(ctx)
-		if err != nil {
-			return err
-		}
-		raw, err := siteaccess.EnableAge(cfg.ThemeExtra)
-		if err != nil {
-			return err
-		}
-		if err := site.PatchThemeExtra(ctx, siteaccess.AgeKey, raw); err != nil {
-			return err
-		}
-		auditCLI(ctx, db.Pool(), logger, "age_confirm.settings", "age_confirm", map[string]any{"enabled": true, "via": "kit:" + k.Name})
-		return nil
-	}, PolicyOn: func(ctx context.Context, ch kit.PolicyChange) {
-		auditCLI(ctx, db.Pool(), logger, "comments.policy", ch.SchemaID, map[string]any{"type": ch.Slug, "old": false, "new": true, "changed": []string{"policy"}, "via": "kit:" + k.Name})
-	}}
+	opts := kitApplyOptions(db, logger, comments, k.Name)
 	res, err := kit.Apply(ctx, d, pl, acc, opts)
 	if err != nil {
 		return err
@@ -234,6 +205,41 @@ func runKitApply(ctx context.Context, args []string, logger *slog.Logger, out io
 	}
 	fmt.Fprintln(out, "applied. A running server loads the plugin within a few seconds; no restart is needed.")
 	return nil
+}
+
+// kitApplyOptions holds the hooks kit.Apply calls for the steps that touch site settings. Each one
+// writes an audit row, with kitName as the origin.
+func kitApplyOptions(db *database.DB, logger *slog.Logger, comments *comment.Service, kitName string) kit.ApplyOptions {
+	return kit.ApplyOptions{Actor: "cli", EnableComments: func(ctx context.Context) error {
+		set, err := comments.Settings(ctx)
+		if err != nil {
+			return err
+		}
+		was := set.Enabled
+		set.Enabled = true
+		if err := comments.SaveSettings(ctx, set, nil); err != nil {
+			return err
+		}
+		auditCLI(ctx, db.Pool(), logger, "comments.enable", "comments", map[string]any{"old": was, "new": true, "via": "kit:" + kitName})
+		return nil
+	}, EnableAgeConfirm: func(ctx context.Context) error {
+		site := siteconfig.NewStore(db, logger)
+		cfg, err := site.Get(ctx)
+		if err != nil {
+			return err
+		}
+		raw, err := siteaccess.EnableAge(cfg.ThemeExtra)
+		if err != nil {
+			return err
+		}
+		if err := site.PatchThemeExtra(ctx, siteaccess.AgeKey, raw); err != nil {
+			return err
+		}
+		auditCLI(ctx, db.Pool(), logger, "age_confirm.settings", "age_confirm", map[string]any{"enabled": true, "via": "kit:" + kitName})
+		return nil
+	}, PolicyOn: func(ctx context.Context, ch kit.PolicyChange) {
+		auditCLI(ctx, db.Pool(), logger, "comments.policy", ch.SchemaID, map[string]any{"type": ch.Slug, "old": false, "new": true, "changed": []string{"policy"}, "via": "kit:" + kitName})
+	}}
 }
 
 // pickExtra turns the --grant names into scoped owner ticks. "<plugin>:<perm>"

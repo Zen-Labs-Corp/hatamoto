@@ -292,3 +292,31 @@ func TestRecordFailure_WritesResultAndReason(t *testing.T) {
 		t.Error("built version changed")
 	}
 }
+
+func TestBuild_RequireExportedMissingFileFails(t *testing.T) {
+	src := buildFixture()
+	// Served when probed, but no seed or link reaches it, so the crawl never writes it.
+	src.html("/hidden", `<html><body><h1>Hidden</h1></body></html>`)
+	in := buildInput(t, src, nil)
+	in.RequireExported = true
+	in.Probes = append(in.Probes, Probe{Kind: "page:hidden", Path: "/hidden", Status: 200, Want: "Hidden"})
+	res, err := Build(t.Context(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != StatusFailed || !containsReason(res.Reasons, `kind "page:hidden": /hidden not exported`) {
+		t.Fatalf("result = %+v", res)
+	}
+}
+
+func TestBuild_RequireExportedPasses(t *testing.T) {
+	in := buildInput(t, buildFixture(), nil)
+	in.RequireExported = true
+	res, err := Build(t.Context(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != StatusBuilt || len(res.Reasons) != 0 {
+		t.Fatalf("result = %+v", res)
+	}
+}
