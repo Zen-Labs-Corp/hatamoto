@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: an Elementor page no longer comes in empty because of one flag
+
+- **What.** Elementor marks nested sections with `isInner`. Most sites store it as true or false, some as the text `"1"`. The importer read it as a boolean only, so reading the page's data failed and the page lost its layout. The flag is now read in any form.
+- **Compatibility.** Only pages that failed to read before change.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Elementor blocks hidden on a device stay hidden, and rows fit on phones
 
 - **What.** Elementor can hide a block on desktop, tablet or phone. The importer ignored that, so pages with a desktop and a phone version of a block showed both. The setting now becomes the builder's own display per device, from an export file and from a live site. Rows of boxes also stack on phones as they do in Elementor, take their direction and wrapping per device, and images in a row can get narrower. Fixes #823.

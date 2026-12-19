@@ -30,7 +30,7 @@ type elWire struct {
 	ID         string   `json:"id"`
 	ElType     string   `json:"elType"`
 	WidgetType string   `json:"widgetType"`
-	IsInner    bool     `json:"isInner"`
+	IsInner    any      `json:"isInner"` // a flag, but stored as "1", "" or null on some sites
 	Settings   any      `json:"settings"`
 	Elements   []elWire `json:"elements"`
 }
@@ -69,7 +69,7 @@ func convertElWire(in []elWire, count *int) ([]elElement, error) {
 		if *count > maxElementorElements {
 			return nil, errors.New("elementor data: too many elements")
 		}
-		e := elElement{ID: w.ID, ElType: w.ElType, WidgetType: w.WidgetType, IsInner: w.IsInner}
+		e := elElement{ID: w.ID, ElType: w.ElType, WidgetType: w.WidgetType, IsInner: elFlag(w.IsInner)}
 		switch s := w.Settings.(type) {
 		case nil:
 		case map[string]any:
@@ -89,6 +89,20 @@ func convertElWire(in []elWire, count *int) ([]elElement, error) {
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+// elFlag reads a flag of any JSON type. One odd value must not cost the page:
+// the layout was given up, and the page came out empty.
+func elFlag(v any) bool {
+	switch f := v.(type) {
+	case bool:
+		return f
+	case string:
+		return f == "1" || f == "true" || f == "yes"
+	case float64:
+		return f != 0
+	}
+	return false
 }
 
 // jsonDepth is the bracket depth of b outside strings. It stops counting past
