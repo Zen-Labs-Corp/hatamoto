@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi maps and blog lists are imported
+
+- **What.** A Divi map becomes a map element for its address, with the text of its pins under it. A blog module becomes a list of the latest posts with title, excerpt and link, as many as it showed.
+- **Compatibility.** A blog module limited to chosen categories or another content type is still listed as having no match: its categories are numbers of the old site.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
