@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: saved Elementor templates come across with the pages that show them
+
+- **What.** Elementor pages often show a saved template (a call to action, a contact strip) through a shortcode, a Template widget or a global widget, and hold only its number. An import from an export file printed the shortcode, `[elementor-template id="12"]`, as text and left the content out. The template's content now goes into the page, with its pictures, links and forms; a form in a template is imported once, however many pages show it. Other shortcodes in a Shortcode widget are left out as they are in a page body, and the shortcode of an imported form shows that form.
+- **Compatibility.** Imports from an export file only; a live site already sends the template's content. The report says how many templates were missing from the file.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: pictures of Elementor carousels and galleries come across
 
 - **What.** An Elementor image carousel or Pro gallery lost all its pictures on import from an export file; only the widget's name was left, as text. The pictures now come in as a gallery with the widget's columns per screen, up to six. A slideshow of one picture at a time becomes small pictures in a row.

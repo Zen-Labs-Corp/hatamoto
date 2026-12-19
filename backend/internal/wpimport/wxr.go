@@ -423,6 +423,7 @@ func commentsFromWXR(raw []map[string]string, postDate time.Time) []Comment {
 }
 
 func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames map[string]string) {
+	library := elTemplates{} // Elementor's saved templates
 	menus := map[string]*Menu{}
 	var menuOrder []string
 	seen := map[string]bool{}
@@ -524,6 +525,12 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 			d.CommentsDropped += len(w.comments)
 			continue
+		case typ == "elementor_library":
+			if status == wpPublish && f["post_password"] == "" && len(w.meta[elementorDataKey]) <= maxElementorDataBytes {
+				library[id] = w.meta[elementorDataKey]
+			}
+			d.CommentsDropped += len(w.comments)
+			continue
 		case typ == "wp_navigation":
 			if status == wpPublish && f["post_password"] == "" {
 				navs = append(navs, navPost{ID: id, Slug: f["post_name"], Title: html.UnescapeString(f["title"]), Body: f["content"],
@@ -595,6 +602,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		if typ != "post" && typ != "page" && !hasCustomType(d.Detect.CustomTypes, typ) {
 			d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: typ, Name: typ})
 		}
+	}
+	if w := fillElementorTemplates(d.Items, library); w != "" {
+		d.Warnings = append(d.Warnings, w)
 	}
 	d.ACF = buildACFGroups(acfGroups, acfFields)
 	if w := diviLayoutWarning(diviLayouts); w != "" {

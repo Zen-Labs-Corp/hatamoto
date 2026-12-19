@@ -149,6 +149,7 @@ func elementorField(m *MappedForm, taken map[string]bool, ef map[string]any) {
 // SourceForm per form widget. Unreadable data is skipped.
 func elementorForms(items []Item) []SourceForm {
 	var out []SourceForm
+	seen := map[string]bool{}
 	for _, it := range items {
 		if !builtWithElementor(it.Meta) {
 			continue
@@ -164,11 +165,16 @@ func elementorForms(items []Item) []SourceForm {
 					return
 				}
 				if e.ElType == "widget" && e.WidgetType == elementorFormWidget && e.ID != "" {
-					title := firstNonEmpty(settingString(e.Settings, "form_name"), strings.TrimSpace(it.Title+" form"))
-					out = append(out, SourceForm{
-						Plugin: PluginElementor, Via: ViaWXR, ID: it.ID + "-" + e.ID,
-						Title: title, Slug: taxonomy.Slugify(title), Mapped: MapElementorForm(e.Settings),
-					})
+					// a form of a saved template is one form, on every page that shows it
+					fid := firstNonEmpty(settingString(e.Settings, elTemplateOwner), it.ID) + "-" + e.ID
+					if !seen[fid] {
+						title := firstNonEmpty(settingString(e.Settings, "form_name"), strings.TrimSpace(it.Title+" form"))
+						out = append(out, SourceForm{
+							Plugin: PluginElementor, Via: ViaWXR, ID: fid,
+							Title: title, Slug: taxonomy.Slugify(title), Mapped: MapElementorForm(e.Settings),
+						})
+					}
+					seen[fid] = true
 				}
 				walk(e.Elements)
 			}
