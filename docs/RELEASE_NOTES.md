@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi code modules import in one piece
+
+- **What.** Divi stores each line break of a code module as a placeholder that looks like a shortcode in a comment. The WordPress import read it as a module: a table or script with more than one line was cut at the first break, and a stray `-->` showed on the page. The placeholders are now turned back into line breaks first.
+- **Compatibility.** Only Divi content holding these placeholders changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
