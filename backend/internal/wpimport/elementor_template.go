@@ -1,8 +1,6 @@
 package wpimport
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -10,6 +8,7 @@ import (
 	"sync"
 
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // Elementor keeps saved parts (a call to action, a contact strip) in its
@@ -70,13 +69,11 @@ func (lib elTemplates) fill(data string, missing map[string]bool) string {
 	if !f.walk(els, "", nil) {
 		return data
 	}
-	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
-	enc.SetEscapeHTML(false)
-	if enc.Encode(els) != nil {
+	b, err := jsonx.Marshal(els)
+	if err != nil {
 		return data
 	}
-	out := strings.TrimSpace(b.String())
+	out := string(b)
 	if _, err := parseElementorData(out); err != nil {
 		return data
 	}
@@ -84,10 +81,9 @@ func (lib elTemplates) fill(data string, missing map[string]bool) string {
 }
 
 func elTemplateJSON(data string) ([]any, bool) {
-	dec := json.NewDecoder(strings.NewReader(data))
-	dec.UseNumber()
+	// numbers stay as their raw text, so ids and sizes are written back as they were
 	var els []any
-	return els, dec.Decode(&els) == nil
+	return els, jsonx.Unmarshal([]byte(data), &els, jsonx.ExactNumbersLoose) == nil
 }
 
 // walk replaces the references in els and reports whether it changed any.
