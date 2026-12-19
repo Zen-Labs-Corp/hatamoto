@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi pricing tables keep their prices
+
+- **What.** A Divi pricing table lost its price, currency, period and subtitle in a WordPress import, and its features came across as loose lines starting with `+` and `-`. It now becomes a heading, the subtitle, the price line, a feature list (features the plan leaves out are struck through) and the button; two to six tables sit side by side.
+- **Compatibility.** Only pages with Divi pricing tables change. They are no longer listed as modules without a match.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Divi code modules import in one piece
 
 - **What.** Divi stores each line break of a code module as a placeholder that looks like a shortcode in a comment. The WordPress import read it as a module: a table or script with more than one line was cut at the first break, and a stray `-->` showed on the page. The placeholders are now turned back into line breaks first.

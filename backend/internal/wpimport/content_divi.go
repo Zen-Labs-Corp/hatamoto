@@ -30,6 +30,7 @@ var diviKnown = map[string]bool{
 	"et_pb_tabs": true, "et_pb_tab": true, "et_pb_video": true, "et_pb_gallery": true, "et_pb_divider": true,
 	"et_pb_number_counter": true, "et_pb_code": true, "et_pb_fullwidth_code": true,
 	"et_pb_fullwidth_header": true, "et_pb_contact_form": true,
+	"et_pb_pricing_tables": true, "et_pb_pricing_table": true,
 }
 
 // divi rewrites the Divi shortcodes of s into plain HTML in reading order:
@@ -178,6 +179,16 @@ func (f *diviFlattener) flat(n *diviNode) {
 		return
 	}
 	f.res.Divi++
+	if n.Name == "et_pb_pricing_table" {
+		if t := diviText(n.Attrs["title"]); t != "" {
+			f.b.WriteString("\n\n<h3>" + t + "</h3>")
+		}
+		f.b.WriteString("\n\n" + diviTextHTML(n.Attrs["subtitle"]) + diviPriceHTML(n.Attrs) + diviPricingItems(n.Inner) + "\n\n")
+		f.link(n.Attrs["button_text"], n.Attrs["button_url"])
+		f.markWritten(n.Name, start)
+		f.kids(n) // a module left unclosed holds the ones after it
+		return
+	}
 	if !diviKnown[n.Name] {
 		f.unknown[n.Name] = true
 	}
