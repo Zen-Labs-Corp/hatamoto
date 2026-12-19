@@ -218,6 +218,8 @@ func runGallery(ctx context.Context, args []string, logger *slog.Logger, out io.
 	switch a.sub {
 	case "build":
 		return runGalleryBuild(ctx, a, logger, out)
+	case "build-kit":
+		return runGalleryBuildKit(ctx, a, logger, out)
 	case "publish":
 		return runGalleryPublish(ctx, a, out)
 	case "list":
