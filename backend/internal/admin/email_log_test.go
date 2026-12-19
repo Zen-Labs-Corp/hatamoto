@@ -301,3 +301,29 @@ func TestEmailKindLabelComments(t *testing.T) {
 		}
 	}
 }
+
+func TestEmailLogEntryPrivateNotes(t *testing.T) {
+	t.Parallel()
+
+	g, f, _ := newEmailLogRig(t)
+	f.rows = append(f.rows,
+		emaillog.Row{ID: 4, CreatedAt: time.Now().Add(-time.Hour), Recipients: []string{"o@example.test"},
+			Subject: "New Form Submission: Contact", Kind: "form_notification", Status: "sent"},
+		emaillog.Row{ID: 5, CreatedAt: time.Now().Add(-time.Hour), Recipients: []string{"a***@e***.test"},
+			Subject: "New response", Kind: "plugin", Plugin: "acme", Status: "sent"})
+	g.mail.trackedID = "msg-1@example.test"
+
+	for id, want := range map[string]string{"4": "what a visitor sent through a form", "5": "marked this email private"} {
+		body := g.do("GET", "/admin/settings/email/log/"+id, "owner-token", nil, nil).Body.String()
+		if !strings.Contains(body, want) || strings.Contains(body, ">Resend<") {
+			t.Errorf("entry %s: want %q and no Resend", id, want)
+		}
+		rec := g.do("POST", "/admin/settings/email/log/"+id+"/resend", "owner-token", url.Values{}, nil)
+		if rec.Code != 303 {
+			t.Errorf("resend %s = %d", id, rec.Code)
+		}
+	}
+	if len(g.mail.tracked) != 0 {
+		t.Errorf("a body-less row was sent: %+v", g.mail.tracked)
+	}
+}

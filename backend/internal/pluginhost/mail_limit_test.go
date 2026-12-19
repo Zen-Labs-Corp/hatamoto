@@ -17,7 +17,7 @@ type countingMailer struct {
 
 func (m *countingMailer) IsConfigured() bool { return true }
 
-func (m *countingMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string, _ email.ListHeaders) error {
+func (m *countingMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string, _ email.PluginSendOptions) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.sent += len(to)

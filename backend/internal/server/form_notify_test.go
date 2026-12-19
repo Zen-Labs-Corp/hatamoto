@@ -40,6 +40,9 @@ func TestFormNotificationBuilder(t *testing.T) {
 		if n.ReplyTo != "ada@visitor.test" {
 			t.Errorf("ReplyTo = %q", n.ReplyTo)
 		}
+		if n.LogSubject != "New enquiry from {{first_name}}" {
+			t.Errorf("LogSubject = %q", n.LogSubject)
+		}
 	})
 
 	t.Run("empty recipients fall back to the site address", func(t *testing.T) {
@@ -62,7 +65,7 @@ func TestFormNotificationBuilder(t *testing.T) {
 	t.Run("defaults keep subject and reply-to empty", func(t *testing.T) {
 		t.Parallel()
 		n := buildFormNotification(notifyForm("a@x.test", "", ""), data, "")
-		if n.Subject != "" || n.ReplyTo != "" {
+		if n.Subject != "" || n.ReplyTo != "" || n.LogSubject != "" {
 			t.Errorf("got subject %q reply-to %q", n.Subject, n.ReplyTo)
 		}
 	})

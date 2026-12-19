@@ -15,6 +15,9 @@ type formNotification struct {
 	To      []string
 	Subject string
 	ReplyTo string
+	// LogSubject is the subject template with its tokens unfilled; the email
+	// log keeps it so a visitor's answers stay out of it. Empty with Subject.
+	LogSubject string
 }
 
 // buildFormNotification works out the notification for one submission. The
@@ -34,6 +37,9 @@ func buildFormNotification(f *form.Form, data map[string]any, siteAddr string) f
 	if tpl := f.Settings.NotifySubject; tpl != "" {
 		if subject, ok := email.SanitizeHeader(form.FillTokens(tpl, f.Fields, data)); ok {
 			n.Subject = subject
+			if logSubject, ok := email.SanitizeHeader(tpl); ok {
+				n.LogSubject = logSubject
+			}
 		}
 	}
 

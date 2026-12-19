@@ -24,3 +24,21 @@ func TestMailSendArgsJSON(t *testing.T) {
 		t.Errorf("with headers = %s, want %s", got, want)
 	}
 }
+
+func TestMailSendArgsPrivate(t *testing.T) {
+	b, err := jsonv2.Marshal(MailSendArgs{To: []string{"a@example.test"}, Subject: "s", Text: "t", Private: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(b), `{"to":["a@example.test"],"subject":"s","text":"t","private":true}`; got != want {
+		t.Errorf("private = %s, want %s", got, want)
+	}
+	b, err = jsonv2.Marshal(MailSendArgs{To: []string{"a@example.test"}, Subject: "s", Text: "t"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Without the flag the member is absent, so a host older than 0.36 accepts the call.
+	if got, want := string(b), `{"to":["a@example.test"],"subject":"s","text":"t"}`; got != want {
+		t.Errorf("not private = %s, want %s", got, want)
+	}
+}

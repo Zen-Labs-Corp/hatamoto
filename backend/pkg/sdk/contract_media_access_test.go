@@ -26,7 +26,7 @@ func TestContractAccessCheckMedia(t *testing.T) {
 	if strings.Contains(string(b), `"media"`) {
 		t.Errorf("entry value has a media key: %s", b)
 	}
-	if Version != "0.35.0" {
-		t.Errorf("Version = %q, want 0.35.0", Version)
+	if Version != "0.36.0" {
+		t.Errorf("Version = %q, want 0.36.0", Version)
 	}
 }

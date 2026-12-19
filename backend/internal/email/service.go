@@ -272,6 +272,9 @@ type FormNotifyOptions struct {
 	Subject string
 	// ReplyTo is a bare, validated address (the visitor's).
 	ReplyTo string
+	// LogSubject is the subject template with its tokens unfilled, kept by
+	// the email log instead of the filled subject.
+	LogSubject string
 }
 
 // SendFormSubmission sends a notification email for a new form submission.
@@ -295,7 +298,7 @@ func (s *Service) SendFormSubmission(ctx context.Context, to []string, data Form
 		subject = fmt.Sprintf("New Form Submission: %s", data.FormName)
 	}
 
-	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindFormNotification, ReplyTo: opts.ReplyTo}, to, subject, htmlBuf.String(), textBody)
+	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindFormNotification, ReplyTo: opts.ReplyTo, LogSubject: opts.LogSubject}, to, subject, htmlBuf.String(), textBody)
 	return err
 }
 
@@ -390,6 +393,18 @@ type SendOptions struct {
 	// List holds the list headers a plugin asked for. It is validated by
 	// ListHeaders.Validate and is mutually exclusive with ListUnsubscribe.
 	List ListHeaders
+	// Private keeps the body out of the email log and masks the recipients
+	// there, for a mail that carries what a visitor sent. The row stays.
+	Private bool
+	// LogSubject is the subject the email log keeps instead of the sent one;
+	// empty keeps the sent subject. It never reaches the message.
+	LogSubject string
+}
+
+// masksRecipients reports whether the log keeps only masked recipients and
+// error addresses for this send.
+func (o SendOptions) masksRecipients() bool {
+	return o.Private || !cmp.Or(o.Kind, KindOther).StoresRecipients()
 }
 
 // ListUnsubscribeOneClick is the only List-Unsubscribe-Post value (RFC 8058).
@@ -519,9 +534,16 @@ func (s *Service) SetRecorder(r Recorder) {
 	s.recorder.Store(&r)
 }
 
+// PluginSendOptions are the options a plugin set on mail.send.
+type PluginSendOptions struct {
+	List ListHeaders
+	// Private keeps the body out of the email log and masks the recipients there.
+	Private bool
+}
+
 // SendPlugin sends a mail a plugin asked for and logs it as that plugin's.
-func (s *Service) SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, list ListHeaders) error {
-	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindPlugin, Plugin: plugin, List: list}, to, subject, htmlBody, textBody)
+func (s *Service) SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, opts PluginSendOptions) error {
+	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindPlugin, Plugin: plugin, List: opts.List, Private: opts.Private}, to, subject, htmlBody, textBody)
 	return err
 }
 
@@ -538,6 +560,7 @@ func (s *Service) SendTracked(ctx context.Context, to []string, subject, htmlBod
 // SendOptions{} for default behaviour identical to SendTracked.
 func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []string, subject, htmlBody, textBody string) (string, error) {
 	c := *s.cfg.Load()
+	logSubject := cmp.Or(opts.LogSubject, subject)
 	if opts.FromName == "" {
 		opts.FromName = s.siteFromName(ctx, c)
 	}
@@ -557,14 +580,14 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	}
 	if !c.configured() {
 		s.logger.Info("email service not configured, dropping send",
-			slog.String("subject", subject),
+			slog.String("subject", logSubject),
 			slog.Int("recipient_count", len(to)),
 		)
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusSuppressed, nil)
 		return "", nil
 	}
 
-	if runenv.Suppress(ctx, s.logger, runenv.Mail, "subject", subject, "recipient_count", len(to)) {
+	if runenv.Suppress(ctx, s.logger, runenv.Mail, "subject", logSubject, "recipient_count", len(to)) {
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusSuppressed, nil)
 		return "", nil
 	}
@@ -575,7 +598,7 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	// from getting links to half-finished surfaces. Toggle off when done.
 	if os.Getenv("EMAIL_DISABLED") == "true" {
 		s.logger.Warn("email disabled by EMAIL_DISABLED env var, dropping send",
-			slog.String("subject", subject),
+			slog.String("subject", logSubject),
 			slog.Int("recipient_count", len(to)),
 		)
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusSuppressed, nil)
@@ -601,18 +624,21 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	if err := s.deliver(ctx, c, envelopeFrom, to, msg); err != nil {
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusFailed, err)
 		logged := err.Error()
-		if !opts.Kind.StoresRecipients() {
-			_, logged = scrub(opts.Kind, to, err, c)
+		if opts.masksRecipients() {
+			_, logged = scrub(true, to, err, c)
 		}
 		s.logger.Error("failed to send email",
 			slog.String("error", logged),
-			slog.String("subject", subject),
+			slog.String("subject", logSubject),
 		)
+		if opts.masksRecipients() {
+			return "", maskedSendError{msg: "failed to send email: " + logged, err: err}
+		}
 		return "", fmt.Errorf("failed to send email: %w", err)
 	}
 
 	s.logger.Info("email sent successfully",
-		slog.String("subject", subject),
+		slog.String("subject", logSubject),
 		slog.Int("recipient_count", len(to)),
 		slog.String("message_id", messageID),
 	)
@@ -620,6 +646,16 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	s.record(ctx, c, opts, to, subject, htmlBody, textBody, messageID, StatusSent, nil)
 	return messageID, nil
 }
+
+// maskedSendError is the error of a failed send whose recipients are masked:
+// its text holds no plain address, while Unwrap keeps errors.Is/As working.
+type maskedSendError struct {
+	msg string
+	err error
+}
+
+func (e maskedSendError) Error() string { return e.msg }
+func (e maskedSendError) Unwrap() error { return e.err }
 
 // deliver sends one message over a fresh connection using the snapshot c,
 // with a caller-supplied envelope MAIL FROM so callers can override the
