@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi's own records are no longer imported as pages
+
+- **What.** An export file of a Divi site also holds Divi's library, its Theme Builder templates and its options. The WordPress import took them for content types: the footer of the old site became a public page at `/et_footer_layout/...`, listed in the sitemap. They are now left out, and the report says when a header, footer or page template made in the Theme Builder stays behind, from an export file and from a live site.
+- **Compatibility.** Divi projects are still imported. Entries an earlier import created stay until they are deleted.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported Divi pages keep their spacing and light text
 
 - **What.** Divi keeps its default spacing in its stylesheet, so a page whose owner never changed it came out of a WordPress import with none: text ran to the edge of the screen and sections touched. Sections now get Divi's padding, rows sit in a centred box at the site width, and modules have space between them. Modules with Divi's light text are white when their background came across (before, a banner was dark text on a dark background), and the image of a fullwidth header is imported.

@@ -61,6 +61,7 @@ type StaticPage struct {
 	order []styleRef
 
 	headerClasses, footerClasses []string
+	diviNote                     string // the Divi Theme Builder layouts the page shows, as a report note
 	sidebar                      bool
 }
 
@@ -173,6 +174,7 @@ func ParseHomepage(page []byte, base *url.URL) StaticPage {
 		}
 	}
 
+	pg.diviNote = diviThemeBuilderNote(doc)
 	lower := strings.ToLower(doc)
 	header := region(doc, lower, strings.Index(lower, "<header"), "</header>")
 	pg.headerClasses = classTokens(header)
@@ -442,6 +444,9 @@ func ProfileFromStatic(pg StaticPage, css []string) (designprofile.Profile, []st
 		if p != before {
 			notes = append(notes, designPresetNote+preset.Name)
 		}
+	}
+	if pg.diviNote != "" {
+		notes = append(notes, pg.diviNote)
 	}
 	return p, notes
 }
