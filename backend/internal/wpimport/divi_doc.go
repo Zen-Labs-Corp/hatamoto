@@ -487,6 +487,12 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 	case "et_pb_tabs":
 		b.st.Mapped++
 		return b.tabs(n, depth)
+	case "et_pb_pricing_tables":
+		b.st.Mapped++
+		return b.pricingTables(n, depth)
+	case "et_pb_pricing_table":
+		b.st.Mapped++
+		return b.withKids([]*builder.Node{b.pricingTable(n)}, n, depth)
 	case "et_pb_contact_form":
 		id := diviFormID(n)
 		slug := b.env.forms[formRef{Plugin: PluginDivi, ID: id}.Key()]

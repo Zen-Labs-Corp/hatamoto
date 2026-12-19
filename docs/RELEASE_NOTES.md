@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi pricing tables keep their prices
+
+- **What.** A Divi pricing table lost its price, currency, period and subtitle in a WordPress import, and its features came across as loose lines starting with `+` and `-`. It now becomes a heading, the subtitle, the price line, a feature list (features the plan leaves out are struck through) and the button; two to six tables sit side by side.
+- **Compatibility.** Only pages with Divi pricing tables change. They are no longer listed as modules without a match.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
