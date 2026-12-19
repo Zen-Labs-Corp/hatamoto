@@ -89,7 +89,7 @@ func skipType(name string) bool {
 		"user_request", "elementor_library", "wpcf7_contact_form", "wpforms", "shop_order", "shop_coupon":
 		return true
 	}
-	return formPluginType[name]
+	return formPluginType[name] || diviInternalType[name]
 }
 
 // formPluginType are the post types in which form plugins keep their forms,

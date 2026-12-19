@@ -430,6 +430,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	polylangItems := false
 	cssModified := ""
 	formData := map[string]int{}
+	diviLayouts := map[string]int{} // published Divi Theme Builder layouts, by type
 	var acfGroups, acfFields []wxrItem
 	var navs []navPost
 	var hdr headerNav
@@ -542,6 +543,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			if formPluginType[typ] && (status == wpPublish || status == wpPrivate) {
 				formData[typ]++
 			}
+			if diviThemeLayout[typ] != "" && status == wpPublish && strings.TrimSpace(f["content"]) != "" {
+				diviLayouts[typ]++
+			}
 			d.CommentsDropped += len(w.comments)
 			continue
 		}
@@ -589,6 +593,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		}
 	}
 	d.ACF = buildACFGroups(acfGroups, acfFields)
+	if w := diviLayoutWarning(diviLayouts); w != "" {
+		d.Warnings = append(d.Warnings, w)
+	}
 	if len(d.ACF) == 0 {
 		media := map[string]bool{}
 		for _, m := range d.Media {
