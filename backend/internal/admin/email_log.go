@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/email"
@@ -176,6 +177,16 @@ type emailLogEntryData struct {
 	CSRF      string
 }
 
+// isFormEmailKind reports whether the kind carries what a visitor sent through
+// a form.
+func isFormEmailKind(kind string) bool {
+	switch email.Kind(kind) {
+	case email.KindFormNotification, email.KindFormForward, email.KindFormConfirmation:
+		return true
+	}
+	return false
+}
+
 func (a *Admin) handleEmailLogEntry(w http.ResponseWriter, r *http.Request) {
 	svc, ok := a.emailLogService(w, r)
 	if !ok {
@@ -207,8 +218,14 @@ func (a *Admin) handleEmailLogEntry(w http.ResponseWriter, r *http.Request) {
 		}
 		d.BodyNote = "Body kept until " + e.CreatedAt.UTC().AddDate(0, 0, bodyDays).Format("2 January 2006") + "."
 		d.CanResend = true
+	case isFormEmailKind(e.Kind):
+		d.BodyNote = "Body not stored. This email holds what a visitor sent through a form, so it is never kept."
 	case !email.Kind(e.Kind).StoresBody():
 		d.BodyNote = "Body not stored. This kind of email carries a private link, so it is never kept."
+	case email.Kind(e.Kind) == email.KindPlugin && e.CreatedAt.After(time.Now().AddDate(0, 0, -bodyDays)):
+		// mail.send refuses an empty body, so a plugin mail without one inside
+		// the body period was sent private.
+		d.BodyNote = "Body not stored. The plugin marked this email private."
 	default:
 		d.BodyNote = "Body no longer kept. It was removed after the retention period."
 	}
