@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: modules switched off in Divi stay off after a WordPress import
+
+- **What.** A section, row or module the owner had disabled in Divi (an old offer, a seasonal banner) is no longer imported. WordPress shows it to nobody, but the import put its text on the public page. This covers builder pages, plain bodies and contact forms.
+- **Compatibility.** Only content with Divi's `disabled="on"` changes. Modules hidden on some devices only are imported as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: kit exports show where a live site is needed
 
 - **What.** A kit export now puts a notice above each section (and one per page outside sections) that holds a form (other than search or comments) or an element marked `data-hm-needs-live`: "This works on a real Hatamoto site. Install it to try it." The search page is exported too, with a line saying search needs a live site. The new `data-hm-needs-live` attribute lets a theme template or partial, or a plugin template section, flag markup that has no form (widget-pack output cannot set it). See [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports).
