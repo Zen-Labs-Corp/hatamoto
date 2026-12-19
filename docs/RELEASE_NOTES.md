@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a Divi button in a post is imported once
+
+- **What.** Each Divi button in a post or another type without the builder came across twice in a WordPress import.
+- **Compatibility.** Only the plain body of Divi posts changes; builder pages had each button once.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.

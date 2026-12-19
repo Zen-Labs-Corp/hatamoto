@@ -154,6 +154,7 @@ func (f *diviFlattener) flat(n *diviNode) {
 		f.link(n.Attrs["button_text"], n.Attrs["button_url"])
 		f.markWritten(n.Name, start)
 		f.kids(n) // a module left unclosed holds the ones after it
+		return    // button_text is one of diviTextAttrs: going on would write it again
 	case "et_pb_video":
 		f.res.Divi++
 		f.video(n.Attrs["src"])
