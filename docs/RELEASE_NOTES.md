@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi 5 sites can be imported
+
+- **What.** Divi 5 stores a layout as blocks whose text, images and links sit in block comments. The WordPress import dropped the comments, so a page read from an export file came out empty. Such pages now become builder pages and posts clean HTML, like those of Divi 4.
+- **Compatibility.** Sites on Divi 4 import as before. Colours set as Divi global variables are not read; text on a dark background that came across is made light.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
