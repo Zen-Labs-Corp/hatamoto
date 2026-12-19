@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"hatamoto.dev/core/internal/redirect"
 )
@@ -22,6 +23,24 @@ type Site struct {
 	TrailingSlash bool
 	// Warnings are notes the source wants in the run report; they never fail it.
 	Warnings []string
+	// Include lists exact URL paths the crawl fetches even though Excluded
+	// matches them (a kit export includes /search). Compared without a
+	// trailing slash. Empty for a normal export.
+	Include []string
+}
+
+// included reports whether p is one of the Include paths.
+func (s Site) included(p string) bool {
+	p = strings.TrimSuffix(p, "/")
+	if p == "" {
+		return false
+	}
+	for _, x := range s.Include {
+		if strings.TrimSuffix(x, "/") == p {
+			return true
+		}
+	}
+	return false
 }
 
 // RenderPageHeader marks an export response whose page runs a plugin's

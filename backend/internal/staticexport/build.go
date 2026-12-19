@@ -218,7 +218,7 @@ func (b *builder) crawl(ctx context.Context, queue []string) {
 // process fetches one URL path (with optional raw query) and records the outcome.
 func (b *builder) process(ctx context.Context, p string) {
 	urlPath, rawQuery, _ := strings.Cut(p, "?")
-	if Excluded(urlPath, b.site.AdminPrefix) {
+	if Excluded(urlPath, b.site.AdminPrefix) && !b.site.included(urlPath) {
 		return
 	}
 	if isAssetPath(urlPath) {
