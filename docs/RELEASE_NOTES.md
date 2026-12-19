@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi code modules import in one piece
+
+- **What.** Divi stores each line break of a code module as a placeholder that looks like a shortcode in a comment. The WordPress import read it as a module: a table or script with more than one line was cut at the first break, and a stray `-->` showed on the page. The placeholders are now turned back into line breaks first.
+- **Compatibility.** Only Divi content holding these placeholders changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: modules switched off in Divi stay off after a WordPress import
 
 - **What.** A section, row or module the owner had disabled in Divi (an old offer, a seasonal banner) is no longer imported. WordPress shows it to nobody, but the import put its text on the public page. This covers builder pages, plain bodies and contact forms.

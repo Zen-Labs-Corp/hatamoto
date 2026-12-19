@@ -47,6 +47,17 @@ var diviLeaves = map[string]bool{
 
 var diviUnescape = strings.NewReplacer("%22", `"`, "%91", "[", "%93", "]")
 
+// diviLineBreaks puts back the line breaks Divi stores as placeholders, mostly
+// in code modules. They look like a shortcode inside a comment; read as a
+// module they cut the HTML in two. The forms are those of Divi's own
+// et_builder_convert_line_breaks, dashes included.
+var diviLineBreaks = strings.NewReplacer(
+	"<!-- [et_pb_line_break_holder] -->", "\n",
+	"<!\u2013 [et_pb_line_break_holder] \u2013>", "\n",
+	"||et_pb_line_break_holder||", "\n",
+	"<!\u2013- [et_pb_br_holder] -\u2013>", "<br />",
+)
+
 // diviWrappers is what a rendered body leaves between structural tags.
 var diviWrappers = []string{"<br />", "<br/>", "<br>", "<p>", "</p>"}
 
@@ -89,6 +100,7 @@ func diviTrimInner(s string) string {
 // was hit; dropped then carries the reason, and the tree holds what was read
 // before. It never panics and takes time linear in len(s).
 func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
+	s = diviLineBreaks.Replace(s)
 	root = &diviNode{}
 	ok = true
 	locs := diviTagRe().FindAllStringSubmatchIndex(s, maxDiviTags+1)
