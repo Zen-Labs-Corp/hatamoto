@@ -437,6 +437,14 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 	case "et_pb_divider":
 		b.st.Mapped++
 		return b.withKids([]*builder.Node{{T: "divider"}}, n, depth)
+	case "et_pb_map", "et_pb_fullwidth_map":
+		b.st.Mapped++
+		return b.mapPins(n, depth)
+	case "et_pb_blog":
+		if l := diviBlogLoop(a); l != nil {
+			b.st.Mapped++
+			return b.withKids([]*builder.Node{l}, n, depth)
+		}
 	case "et_pb_video":
 		return b.withKids(b.video(n), n, depth)
 	case "et_pb_gallery":

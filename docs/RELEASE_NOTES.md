@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi maps and blog lists are imported
+
+- **What.** A Divi map becomes a map element for its address, with the text of its pins under it. A blog module becomes a list of the latest posts with title, excerpt and link, as many as it showed.
+- **Compatibility.** A blog module limited to chosen categories or another content type is still listed as having no match: its categories are numbers of the old site.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Divi 5 sites can be imported
 
 - **What.** Divi 5 stores a layout as blocks whose text, images and links sit in block comments. The WordPress import dropped the comments, so a page read from an export file came out empty. Such pages now become builder pages and posts clean HTML, like those of Divi 4.
