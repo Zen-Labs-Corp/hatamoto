@@ -999,7 +999,7 @@ func (s *Server) sendFormSubmissionEmail(formObj *form.Form, submission *form.Fo
 				others = append(others, rcpt)
 			}
 		}
-		opts := email.FormNotifyOptions{Subject: notice.Subject, ReplyTo: notice.ReplyTo}
+		opts := email.FormNotifyOptions{Subject: notice.Subject, ReplyTo: notice.ReplyTo, LogSubject: notice.LogSubject}
 
 		// Only a recipient with an admin account gets the link to the
 		// submission; it names the private admin address.

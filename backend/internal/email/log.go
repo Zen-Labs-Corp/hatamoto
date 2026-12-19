@@ -1,8 +1,10 @@
 package email
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 )
@@ -62,34 +64,50 @@ type Recorder interface {
 	Record(ctx context.Context, e LogEntry) (int64, error)
 }
 
-// StoresBody reports whether the log may keep the bodies of a mail of this
-// kind. The kinds that carry a one-time link or the secret admin address
-// never do, nor do the comment notifications (an unsubscribe bearer link and
-// commenter-written names), the export failure notice (an engine error text)
-// a review decision (it carries a reviewer's comment) or a module mail (it may
-// carry links or tokens).
-func (k Kind) StoresBody() bool {
-	switch k {
-	case KindPasswordReset, KindInvite, KindAdminAddressChanged, KindAdminAddressSetup, KindCommentConfirmation,
-		KindCommentModeration, KindCommentDigest, KindCommentReply, KindCommentReplyDigest, KindCommentSurge,
-		KindStaticExportFailed, KindReviewDecision, KindModule:
-		return false
-	}
-	return true
+// noBodyKinds never keep a body: a one-time link, the secret admin address,
+// what a visitor typed (form mails), commenter text (an unsubscribe bearer
+// link and commenter-written names), an engine error text, a reviewer's
+// comment, or a module mail (it may carry links or tokens).
+var noBodyKinds = []Kind{
+	KindPasswordReset, KindInvite, KindAdminAddressChanged, KindAdminAddressSetup,
+	KindFormNotification, KindFormForward, KindFormConfirmation,
+	KindCommentConfirmation, KindCommentModeration, KindCommentDigest, KindCommentReply,
+	KindCommentReplyDigest, KindCommentSurge, KindStaticExportFailed, KindReviewDecision, KindModule,
 }
+
+// maskedKinds go to an address a visitor typed, which may not be theirs, so
+// only a masked form is kept. Moderator and form notification mails go to
+// staff addresses and keep them.
+var maskedKinds = []Kind{KindCommentConfirmation, KindCommentReply, KindCommentReplyDigest, KindFormConfirmation}
+
+// StoresBody reports whether the log may keep the bodies of a mail of this
+// kind. See noBodyKinds.
+func (k Kind) StoresBody() bool { return !slices.Contains(noBodyKinds, k) }
 
 // StoresRecipients reports whether the log may keep the recipient addresses of
-// a mail of this kind. A comment confirmation goes to an address a visitor
-// typed, which may not be theirs, and so does a reply notification or a reply
-// summary, so only a
-// masked form is kept. Moderator mails go to staff addresses and keep them.
-func (k Kind) StoresRecipients() bool {
-	return k != KindCommentConfirmation && k != KindCommentReply && k != KindCommentReplyDigest
+// a mail of this kind. See maskedKinds.
+func (k Kind) StoresRecipients() bool { return !slices.Contains(maskedKinds, k) }
+
+func kindStrings(kinds []Kind) []string {
+	out := make([]string, len(kinds))
+	for i, k := range kinds {
+		out[i] = string(k)
+	}
+	return out
 }
 
-// maskAddress keeps the first letter of the local part and of the domain and
+// NoBodyKinds returns the kinds whose bodies the log never keeps, for the
+// store's purge of rows written before a kind joined the list.
+func NoBodyKinds() []string { return kindStrings(noBodyKinds) }
+
+// MaskedRecipientKinds returns the kinds whose recipients the log keeps only
+// masked.
+func MaskedRecipientKinds() []string { return kindStrings(maskedKinds) }
+
+// MaskAddress keeps the first letter of the local part and of the domain and
 // the last domain label: "a***@e***.com". A domain alone can identify a person.
-func maskAddress(addr string) string {
+// A masked value maps to itself.
+func MaskAddress(addr string) string {
 	at := strings.LastIndex(addr, "@")
 	if at < 1 || at == len(addr)-1 {
 		return "***"
@@ -146,17 +164,17 @@ func capBody(s string) string {
 
 // scrub returns the recipients and error text the log may keep for a mail of
 // this kind: masked where the kind keeps no plaintext address.
-func scrub(kind Kind, to []string, sendErr error, c Config) ([]string, string) {
-	if kind.StoresRecipients() {
+func scrub(mask bool, to []string, sendErr error, c Config) ([]string, string) {
+	if !mask {
 		return to, cleanError(sendErr, c, nil)
 	}
 	masked := make([]string, len(to))
-	mask := make(map[string]string, len(to))
+	addrMask := make(map[string]string, len(to))
 	for i, addr := range to {
-		masked[i] = maskAddress(addr)
-		mask[addr] = masked[i]
+		masked[i] = MaskAddress(addr)
+		addrMask[addr] = masked[i]
 	}
-	return masked, cleanError(sendErr, c, mask)
+	return masked, cleanError(sendErr, c, addrMask)
 }
 
 // record writes one log entry. It is the only writer: SendTrackedWith calls
@@ -171,12 +189,12 @@ func (s *Service) record(ctx context.Context, c Config, opts SendOptions, to []s
 	if kind == "" {
 		kind = KindOther
 	}
-	recipients, errText := scrub(kind, to, sendErr, c)
+	recipients, errText := scrub(opts.masksRecipients(), to, sendErr, c)
 	e := LogEntry{
-		Recipients: recipients, Subject: subject, Kind: kind, Plugin: opts.Plugin, Status: status,
+		Recipients: recipients, Subject: cmp.Or(opts.LogSubject, subject), Kind: kind, Plugin: opts.Plugin, Status: status,
 		Error: errText, MessageID: messageID, ResentFrom: opts.ResentFrom,
 	}
-	if kind.StoresBody() {
+	if kind.StoresBody() && !opts.Private {
 		e.BodyText, e.BodyHTML = capBody(textBody), capBody(htmlBody)
 	}
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)

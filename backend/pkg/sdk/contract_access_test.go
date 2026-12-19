@@ -27,8 +27,8 @@ func TestContractAccessProvider(t *testing.T) {
 	if !slices.Contains(FilterNames, "access.check") {
 		t.Errorf("FilterNames = %v, missing access.check", FilterNames)
 	}
-	if Version != "0.35.0" {
-		t.Errorf("Version = %q, want 0.35.0", Version)
+	if Version != "0.36.0" {
+		t.Errorf("Version = %q, want 0.36.0", Version)
 	}
 	if !slices.Contains(CompatibleWith, "0.33.0") {
 		t.Errorf("CompatibleWith = %v, missing 0.33.0", CompatibleWith)

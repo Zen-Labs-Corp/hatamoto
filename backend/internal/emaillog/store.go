@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -177,7 +178,8 @@ func ValidateRetention(body, entry int) error {
 }
 
 // Purge drops bodies older than the body period and deletes entries older
-// than the entry period. It returns the number of rows changed.
+// than the entry period. Rows written before a kind stopped keeping bodies or
+// plain recipients are cleaned too. It returns the number of rows changed.
 func (s *Store) Purge(ctx context.Context) (int64, error) {
 	body, entry, err := s.Retention(ctx)
 	if err != nil {
@@ -196,5 +198,53 @@ WHERE created_at < $1 AND (body_text IS NOT NULL OR body_html IS NOT NULL)`, bod
 	if err != nil {
 		return del.RowsAffected(), fmt.Errorf("emaillog: purge bodies: %w", err)
 	}
-	return del.RowsAffected() + upd.RowsAffected(), nil
+	n := del.RowsAffected() + upd.RowsAffected()
+	scr, err := s.pool.Exec(ctx, `
+UPDATE hatamoto_email_log SET body_text = NULL, body_html = NULL
+WHERE kind = ANY($1) AND (body_text IS NOT NULL OR body_html IS NOT NULL)`, email.NoBodyKinds())
+	if err != nil {
+		return n, fmt.Errorf("emaillog: purge form bodies: %w", err)
+	}
+	n += scr.RowsAffected()
+	masked, err := s.maskOldRecipients(ctx)
+	return n + masked, err
+}
+
+// maskOldRecipients masks the recipients of rows whose kind keeps only a
+// masked address but that were written with a plain one.
+func (s *Store) maskOldRecipients(ctx context.Context) (int64, error) {
+	rows, err := s.pool.Query(ctx, `
+SELECT id, recipients, error FROM hatamoto_email_log
+WHERE kind = ANY($1) AND EXISTS (SELECT 1 FROM unnest(recipients) r WHERE strpos(r, '***') = 0)`, email.MaskedRecipientKinds())
+	if err != nil {
+		return 0, fmt.Errorf("emaillog: purge recipients: %w", err)
+	}
+	type fix struct {
+		id     int64
+		rcpt   []string
+		errMsg string
+	}
+	fixes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (fix, error) {
+		var f fix
+		if err := r.Scan(&f.id, &f.rcpt, &f.errMsg); err != nil {
+			return f, err
+		}
+		for i, a := range f.rcpt {
+			masked := email.MaskAddress(a)
+			if a != "" {
+				f.errMsg = strings.NewReplacer(a, masked, strings.ToLower(a), masked).Replace(f.errMsg)
+			}
+			f.rcpt[i] = masked
+		}
+		return f, nil
+	})
+	if err != nil {
+		return 0, fmt.Errorf("emaillog: purge recipients: %w", err)
+	}
+	for i, f := range fixes {
+		if _, err := s.pool.Exec(ctx, `UPDATE hatamoto_email_log SET recipients = $2, error = $3 WHERE id = $1`, f.id, f.rcpt, f.errMsg); err != nil {
+			return int64(i), fmt.Errorf("emaillog: purge recipients: %w", err)
+		}
+	}
+	return int64(len(fixes)), nil
 }

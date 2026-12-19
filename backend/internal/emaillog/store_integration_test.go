@@ -71,7 +71,7 @@ func scratchStore(t *testing.T) *Store {
 
 func entry(status, subject string) email.LogEntry {
 	return email.LogEntry{
-		Recipients: []string{"a@example.com"}, Subject: subject, Kind: email.KindFormNotification,
+		Recipients: []string{"a@example.com"}, Subject: subject, Kind: email.KindTest,
 		Status: status, BodyText: "hello", BodyHTML: "<p>hello</p>",
 	}
 }
@@ -179,5 +179,48 @@ func TestPurgeInjectedClock(t *testing.T) {
 	}
 	if g, _ := s.Get(ctx, fresh); !g.HasBody {
 		t.Error("fresh row lost its body")
+	}
+}
+
+func TestPurgeCleansOldFormRows(t *testing.T) {
+	s := scratchStore(t)
+	ctx := context.Background()
+	record := func(kind email.Kind, rcpt string) int64 {
+		e := entry("sent", "old")
+		e.Kind, e.Recipients = kind, []string{rcpt}
+		id, err := s.Record(ctx, e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	form := record(email.KindFormNotification, "staff@example.test")
+	confirm := record(email.KindFormConfirmation, "visitor@example.test")
+	plugin := record(email.KindPlugin, "p@example.test")
+	failed := entry("failed", "old")
+	failed.Kind, failed.Recipients = email.KindFormConfirmation, []string{"Visitor@example.test"}
+	failed.Error = "failed to set recipient Visitor@example.test: 550 no (visitor@example.test)"
+	failedID, err := s.Record(ctx, failed)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if n, err := s.Purge(ctx); err != nil || n != 5 {
+		t.Fatalf("Purge = %d, %v; want 5 (three bodies, two recipients)", n, err)
+	}
+	if g, _ := s.Get(ctx, form); g.HasBody || g.Recipients[0] != "staff@example.test" {
+		t.Errorf("form row = %+v", g)
+	}
+	if g, _ := s.Get(ctx, confirm); g.HasBody || g.Recipients[0] != "v***@e***.test" {
+		t.Errorf("confirmation row = %+v", g)
+	}
+	if g, _ := s.Get(ctx, failedID); strings.Contains(strings.ToLower(g.Error), "visitor@example.test") || !strings.Contains(g.Error, "550 no") {
+		t.Errorf("failed confirmation error = %q", g.Error)
+	}
+	if g, _ := s.Get(ctx, plugin); !g.HasBody || g.Recipients[0] != "p@example.test" {
+		t.Errorf("plugin row changed: %+v", g)
+	}
+	if n, err := s.Purge(ctx); err != nil || n != 0 {
+		t.Errorf("second Purge = %d, %v; want 0", n, err)
 	}
 }

@@ -39,7 +39,7 @@ import (
 // Mailer is the slice of the email service mail.send uses.
 type Mailer interface {
 	IsConfigured() bool
-	SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, list email.ListHeaders) error
+	SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, opts email.PluginSendOptions) error
 }
 
 // EntityPaths gives the entities.* host functions the public site's view of
@@ -581,6 +581,8 @@ func fnMailSend(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (an
 		HTML    string   `json:"html"`
 		// Headers may hold only the list headers; see sdk.MailSendArgs.
 		Headers map[string]string `json:"headers"`
+		// Private (SDK 0.36) keeps the body out of the email log.
+		Private bool `json:"private"`
 	}](raw)
 	if err != nil {
 		return nil, err
@@ -613,7 +615,7 @@ func fnMailSend(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (an
 	if ok, quota := a.takeMail(e.plugin, len(args.To)); !ok {
 		return nil, herr(sdk.ErrRateLimited, "mail quota (%d recipients per hour) reached", quota)
 	}
-	if err := a.svc.Mail.SendPlugin(ctx, e.plugin, args.To, args.Subject, args.HTML, args.Text, list); err != nil {
+	if err := a.svc.Mail.SendPlugin(ctx, e.plugin, args.To, args.Subject, args.HTML, args.Text, email.PluginSendOptions{List: list, Private: args.Private}); err != nil {
 		if errors.Is(err, email.ErrBadHeader) {
 			return nil, herr(sdk.ErrInvalidArgument, "unsafe header value")
 		}

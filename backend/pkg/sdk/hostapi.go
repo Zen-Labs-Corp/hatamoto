@@ -301,6 +301,12 @@ type MailSendArgs struct {
 	Text    string            `json:"text,omitempty"`
 	HTML    string            `json:"html,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
+	// Private (SDK 0.36) keeps the body out of the site's email log and masks
+	// the recipients there; the log still records that the mail went out, with
+	// its subject. Set it for a mail that carries what a visitor sent, and keep
+	// personal data out of the subject. An older host refuses the member, so a
+	// plugin that sends it declares ^0.36.
+	Private bool `json:"private,omitzero"`
 }
 
 // CommentsThreadArgs is the argument of comments.thread.

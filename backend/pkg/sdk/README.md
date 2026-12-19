@@ -7,7 +7,7 @@ on nothing but the standard library, never imports Hatamoto core packages, and t
 module has its own `go.mod`.
 
 ```sh
-go get hatamoto.dev/sdk@v0.35.0
+go get hatamoto.dev/sdk@v0.36.0
 ```
 
 Releases are plain `vX.Y.Z` tags of this repository, where `X.Y.Z` is the `Version`
@@ -41,6 +41,7 @@ needs in `plugin.json` (the examples in the core repository declare `^0.8` or `^
 
 | SDK | Change |
 |---|---|
+| 0.36.0 | Additive over 0.35: the optional `private` member of `mail.send` (`sdk.MailSendArgs.Private`), which keeps the body out of the site's email log and masks the recipients there. A plugin that sends it declares `^0.36`; an older host refuses the unknown member. Existing plugins are unaffected. |
 | 0.35.0 | Additive over 0.34: the manifest fields `emits` and `subscribes`, the host function `events.emit`, the permission `events.personal` and the `on_event_<plugin>_<event>` export, which let one plugin publish events that other plugins receive. |
 | 0.34.0 | Additive over 0.33: the manifest field `page_path_fallback` and the `render.page` members `base_path`, `path_found` and `title`, which let a plugin answer a path under its page prefix that has no page. A plugin that relies on them declares `^0.34`; a host below 0.34 ignores the field, and a manifest that declares it and admits 0.33 is refused. Existing plugins are unaffected. |
 | 0.33.0 | Additive over 0.32: the `access.gate` filter (`sdk.AccessGate`, `AccessGateValue`, `GatePlan`, the `MaxGate*` limits), which lets the access provider supply plans, prices, trial, the viewer's plan and the checkout and signup actions for the gate. A provider that relies on it declares `^0.33`, which an older host refuses. Existing plugins are unaffected. |
