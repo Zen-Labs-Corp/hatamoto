@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: an Elementor page no longer comes in empty because of one flag
+
+- **What.** Elementor marks nested sections with `isInner`. Most sites store it as true or false, some as the text `"1"`. The importer read it as a boolean only, so reading the page's data failed and the page lost its layout. The flag is now read in any form.
+- **Compatibility.** Only pages that failed to read before change.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
