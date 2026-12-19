@@ -544,7 +544,11 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 				formData[typ]++
 			}
 			if diviThemeLayout[typ] != "" && status == wpPublish && strings.TrimSpace(f["content"]) != "" {
-				diviLayouts[typ]++
+				if diviPartSlot[typ] != "" {
+					d.DiviParts = append(d.DiviParts, Item{ID: id, Type: typ, Title: html.UnescapeString(f["title"]), Content: f["content"]})
+				} else {
+					diviLayouts[typ]++
+				}
 			}
 			d.CommentsDropped += len(w.comments)
 			continue

@@ -479,6 +479,9 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 	case "et_pb_fullwidth_header":
 		b.st.Mapped++
 		return b.withKids([]*builder.Node{b.header(n)}, n, depth)
+	case "et_pb_menu", "et_pb_fullwidth_menu":
+		b.st.Mapped++
+		return b.withKids([]*builder.Node{b.menu(n)}, n, depth)
 	case "et_pb_accordion":
 		b.st.Mapped++
 		return b.accordion(n, depth)

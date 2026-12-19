@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi headers and footers become layout parts
+
+- **What.** A header or footer made in Divi's Theme Builder is saved as a layout part when the site is imported from an export file. It is not switched on: choose it under Theme > Layout parts. Divi's menu module becomes the menu element.
+- **Compatibility.** Needs a theme with layout parts; the built-in default theme has none. A live import cannot read these layouts and says so. A part saved by an earlier import is left alone.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Divi's own records are no longer imported as pages
 
 - **What.** An export file of a Divi site also holds Divi's library, its Theme Builder templates and its options. The WordPress import took them for content types: the footer of the old site became a public page at `/et_footer_layout/...`, listed in the sitemap. They are now left out, and the report says when a header, footer or page template made in the Theme Builder stays behind, from an export file and from a live site.

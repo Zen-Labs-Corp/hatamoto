@@ -371,6 +371,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		{"redirect-rules-prep", r.prepareRedirectRules},
 		{"content", r.contentStep},
 		{"links", r.linksStep},
+		{"layout-parts", r.importDiviParts},
 		{"menus", r.importMenus},
 		{"redirects", r.importRedirects},
 		{"redirect-rules", r.importRedirectRules},
