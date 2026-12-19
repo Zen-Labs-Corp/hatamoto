@@ -6,6 +6,120 @@
 - **Compatibility.** Form mails have no **Resend** in the email log; the submission is still in the admin and Forward still works. SDK 0.36.0 adds the `private` member of `mail.send`: a plugin that sends it declares `^0.36`, and an older host refuses it. Existing plugins are unaffected.
 - **Migration.** None. **Rollback floor:** unchanged. An older binary ignores the cleaned rows.
 
+## Next release: no empty cells in galleries with WebP pictures
+
+- **What.** In a gallery whose pictures have WebP or AVIF copies, every second cell stayed empty (two of three with both). `<picture>` has no box of its own, so its `<source>` elements were counted as items of the grid. They are hidden now; browsers still pick the best format.
+- **Compatibility.** CSS only. Galleries with WebP or AVIF copies show their pictures side by side without gaps.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: names from the Elementor editor no longer show on the page
+
+- **What.** Text of an Elementor widget the importer has no block for is kept. With it came names only an editor sees ("Slide #1", "Image Carousel"), default texts of post lists ("Load More", "No more posts to show") and settings of add-ons ("I am a tooltip", a font name). These are left out now. A button label the owner wrote is kept.
+- **Compatibility.** New imports from an export file only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: saved Elementor templates come across with the pages that show them
+
+- **What.** Elementor pages often show a saved template (a call to action, a contact strip) through a shortcode, a Template widget or a global widget, and hold only its number. An import from an export file printed the shortcode, `[elementor-template id="12"]`, as text and left the content out. The template's content now goes into the page, with its pictures, links and forms; a form in a template is imported once, however many pages show it. Other shortcodes in a Shortcode widget are left out as they are in a page body, and the shortcode of an imported form shows that form.
+- **Compatibility.** Imports from an export file only; a live site already sends the template's content. The report says how many templates were missing from the file.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: pictures of Elementor carousels and galleries come across
+
+- **What.** An Elementor image carousel or Pro gallery lost all its pictures on import from an export file; only the widget's name was left, as text. The pictures now come in as a gallery with the widget's columns per screen, up to six. A slideshow of one picture at a time becomes small pictures in a row.
+- **Compatibility.** New imports from an export file only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Elementor's newer elements, nested accordions and nested tabs come across
+
+- **What.** Elementor 4 saves headings, paragraphs, buttons, images and boxes in a new format, and its current accordion and tabs keep each panel's content in child boxes. The importer knew neither: the new elements were dropped and an accordion became a list of titles with its content loose below. Both now become the matching builder blocks. File and link addresses kept in unknown widgets are no longer printed on the page as text.
+- **Compatibility.** New imports only. The older elements import as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Elementor titles no longer show `&amp;`
+
+- **What.** Elementor stores some titles and labels with HTML entities. They were copied as they are into blocks that hold plain text, so visitors saw `Oil &amp; Gas`. Headings, buttons, icon lists, accordion and tab titles, counters, testimonials and card descriptions are now decoded.
+- **Compatibility.** New imports only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: an Elementor page no longer comes in empty because of one flag
+
+- **What.** Elementor marks nested sections with `isInner`. Most sites store it as true or false, some as the text `"1"`. The importer read it as a boolean only, so reading the page's data failed and the page lost its layout. The flag is now read in any form.
+- **Compatibility.** Only pages that failed to read before change.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Elementor blocks hidden on a device stay hidden, and rows fit on phones
+
+- **What.** Elementor can hide a block on desktop, tablet or phone. The importer ignored that, so pages with a desktop and a phone version of a block showed both. The setting now becomes the builder's own display per device, from an export file and from a live site. Rows of boxes also stack on phones as they do in Elementor, take their direction and wrapping per device, and images in a row can get narrower. Fixes #823.
+- **Compatibility.** New imports only. A block hidden on every device is left out of the page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Divi headers and footers become layout parts
+
+- **What.** A header or footer made in Divi's Theme Builder is saved as a layout part when the site is imported from an export file. It is not switched on: choose it under Theme > Layout parts. Divi's menu module becomes the menu element.
+- **Compatibility.** Needs a theme with layout parts; the built-in default theme has none. A live import cannot read these layouts and says so. A part saved by an earlier import is left alone.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Divi maps and blog lists are imported
+
+- **What.** A Divi map becomes a map element for its address, with the text of its pins under it. A blog module becomes a list of the latest posts with title, excerpt and link, as many as it showed.
+- **Compatibility.** A blog module limited to chosen categories or another content type is still listed as having no match: its categories are numbers of the old site.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Divi 5 sites can be imported
+
+- **What.** Divi 5 stores a layout as blocks whose text, images and links sit in block comments. The WordPress import dropped the comments, so a page read from an export file came out empty. Such pages now become builder pages and posts clean HTML, like those of Divi 4.
+- **Compatibility.** Sites on Divi 4 import as before. Colours set as Divi global variables are not read; text on a dark background that came across is made light.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: a Divi button in a post is imported once
+
+- **What.** Each Divi button in a post or another type without the builder came across twice in a WordPress import.
+- **Compatibility.** Only the plain body of Divi posts changes; builder pages had each button once.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: more Divi modules import with their figures, images and links
+
+- **What.** Bar and circle counters become figures with their percentage, a countdown keeps its date, team members their photo and profile links, slides their image and button, social icons become links, an audio module links its file, a testimonial keeps its photo, and a contact form its title. Before, only their loose text came across.
+- **Compatibility.** These modules are no longer listed as having no match. Slides stand one under the other, without the slider.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Divi modules hidden on phones, tablets or desktop stay hidden there
+
+- **What.** Divi sites often hold one section for phones and another for desktop. The WordPress import showed both everywhere. Sections, rows, columns and modules on builder pages are now hidden on the devices the owner chose.
+- **Compatibility.** Hatamoto's phone and tablet widths apply (640 and 1024 px; Divi uses 767 and 980). Divi posts, which import as plain text, still show such modules on every device.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Divi's own records are no longer imported as pages
+
+- **What.** An export file of a Divi site also holds Divi's library, its Theme Builder templates and its options. The WordPress import took them for content types: the footer of the old site became a public page at `/et_footer_layout/...`, listed in the sitemap. They are now left out, and the report says when a header, footer or page template made in the Theme Builder stays behind, from an export file and from a live site.
+- **Compatibility.** Divi projects are still imported. Entries an earlier import created stay until they are deleted.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: imported Divi pages keep their spacing and light text
+
+- **What.** Divi keeps its default spacing in its stylesheet, so a page whose owner never changed it came out of a WordPress import with none: text ran to the edge of the screen and sections touched. Sections now get Divi's padding, rows sit in a centred box at the site width, and modules have space between them. Modules with Divi's light text are white when their background came across (before, a banner was dark text on a dark background), and the image of a fullwidth header is imported.
+- **Compatibility.** Only Divi pages imported from now on change, or on a re-sync. Padding set by the owner is kept. Light text is not applied where no background came across.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Divi pricing tables keep their prices
+
+- **What.** A Divi pricing table lost its price, currency, period and subtitle in a WordPress import, and its features came across as loose lines starting with `+` and `-`. It now becomes a heading, the subtitle, the price line, a feature list (features the plan leaves out are struck through) and the button; two to six tables sit side by side.
+- **Compatibility.** Only pages with Divi pricing tables change. They are no longer listed as modules without a match.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: Divi code modules import in one piece
+
+- **What.** Divi stores each line break of a code module as a placeholder that looks like a shortcode in a comment. The WordPress import read it as a module: a table or script with more than one line was cut at the first break, and a stray `-->` showed on the page. The placeholders are now turned back into line breaks first.
+- **Compatibility.** Only Divi content holding these placeholders changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: modules switched off in Divi stay off after a WordPress import
+
+- **What.** A section, row or module the owner had disabled in Divi (an old offer, a seasonal banner) is no longer imported. WordPress shows it to nobody, but the import put its text on the public page. This covers builder pages, plain bodies and contact forms.
+- **Compatibility.** Only content with Divi's `disabled="on"` changes. Modules hidden on some devices only are imported as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: kit exports show where a live site is needed
 
 - **What.** A kit export now puts a notice above each section (and one per page outside sections) that holds a form (other than search or comments) or an element marked `data-hm-needs-live`: "This works on a real Hatamoto site. Install it to try it." The search page is exported too, with a line saying search needs a live site. The new `data-hm-needs-live` attribute lets a theme template or partial, or a plugin template section, flag markup that has no form (widget-pack output cannot set it). See [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports).

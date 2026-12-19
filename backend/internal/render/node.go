@@ -21,7 +21,7 @@ const BaseCSS = `.hm-c{display:flex;flex-direction:column;box-sizing:border-box;
 	`.hm-c--page{max-width:var(--hm-container,72rem);margin-inline:auto;padding-inline:var(--hm-space-4,1rem)}` +
 	`.hm-w-btn{display:inline-block;align-self:flex-start}` +
 	`.hm-w-img{max-width:100%;height:auto;display:block}` +
-	`picture{display:contents}` +
+	`picture{display:contents}picture>source{display:none}` +
 	`.hm-w-spacer{height:var(--hm-space-8,2rem)}` +
 	`.hm-w-divider{border:0;border-top:1px solid var(--hm-hair,#ddd);width:100%}`
 

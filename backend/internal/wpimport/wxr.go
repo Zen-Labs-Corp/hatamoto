@@ -423,6 +423,7 @@ func commentsFromWXR(raw []map[string]string, postDate time.Time) []Comment {
 }
 
 func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames map[string]string) {
+	library := elTemplates{} // Elementor's saved templates
 	menus := map[string]*Menu{}
 	var menuOrder []string
 	seen := map[string]bool{}
@@ -430,6 +431,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	polylangItems := false
 	cssModified := ""
 	formData := map[string]int{}
+	diviLayouts := map[string]int{} // published Divi Theme Builder layouts, by type
 	var acfGroups, acfFields []wxrItem
 	var navs []navPost
 	var hdr headerNav
@@ -523,6 +525,12 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 			d.CommentsDropped += len(w.comments)
 			continue
+		case typ == "elementor_library":
+			if status == wpPublish && f["post_password"] == "" && len(w.meta[elementorDataKey]) <= maxElementorDataBytes {
+				library[id] = w.meta[elementorDataKey]
+			}
+			d.CommentsDropped += len(w.comments)
+			continue
 		case typ == "wp_navigation":
 			if status == wpPublish && f["post_password"] == "" {
 				navs = append(navs, navPost{ID: id, Slug: f["post_name"], Title: html.UnescapeString(f["title"]), Body: f["content"],
@@ -541,6 +549,13 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		case typ == "" || skipType(typ):
 			if formPluginType[typ] && (status == wpPublish || status == wpPrivate) {
 				formData[typ]++
+			}
+			if diviThemeLayout[typ] != "" && status == wpPublish && strings.TrimSpace(f["content"]) != "" {
+				if diviPartSlot[typ] != "" {
+					d.DiviParts = append(d.DiviParts, Item{ID: id, Type: typ, Title: html.UnescapeString(f["title"]), Content: f["content"]})
+				} else {
+					diviLayouts[typ]++
+				}
 			}
 			d.CommentsDropped += len(w.comments)
 			continue
@@ -588,7 +603,13 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: typ, Name: typ})
 		}
 	}
+	if w := fillElementorTemplates(d.Items, library); w != "" {
+		d.Warnings = append(d.Warnings, w)
+	}
 	d.ACF = buildACFGroups(acfGroups, acfFields)
+	if w := diviLayoutWarning(diviLayouts); w != "" {
+		d.Warnings = append(d.Warnings, w)
+	}
 	if len(d.ACF) == 0 {
 		media := map[string]bool{}
 		for _, m := range d.Media {

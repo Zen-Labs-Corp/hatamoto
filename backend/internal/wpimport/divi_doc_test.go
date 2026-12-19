@@ -50,6 +50,10 @@ func TestDiviDocAbout(t *testing.T) {
 		sec.S["base"]["pt"] != "space-10" || sec.S["base"]["pb"] != "space-10" {
 		t.Fatalf("section = %+v %+v", sec.P, sec.S)
 	}
+	if len(sec.C) != 1 || sec.C[0].T != "container" || sec.C[0].S["base"]["maxw"] != "container" {
+		t.Fatalf("the rows are not in a centred box: %s", mustJSON(t, sec.C))
+	}
+	sec = sec.C[0]
 	if len(sec.C) != 2 || sec.C[0].T != "columns" || sec.C[0].P["count"] != 2 || sec.C[1].T != "button" || sec.C[1].P["text"] != "Book a call" {
 		t.Fatalf("children = %s", mustJSON(t, sec.C))
 	}
@@ -74,7 +78,7 @@ func mustJSON(t *testing.T, v any) string {
 }
 
 func TestDiviDocUnknownKeepsText(t *testing.T) {
-	doc, st := diviTestDoc(t, `[et_pb_section][et_pb_row][et_pb_column type="4_4"][et_pb_team_member name="Ada Example" position="Engineer"]Ada writes the code.[/et_pb_team_member][/et_pb_column][/et_pb_row][/et_pb_section]`, diviEnv{})
+	doc, st := diviTestDoc(t, `[et_pb_section][et_pb_row][et_pb_column type="4_4"][et_pb_signup title="Ada Example" name="Engineer"]Ada writes the code.[/et_pb_signup][/et_pb_column][/et_pb_row][/et_pb_section]`, diviEnv{})
 	h := diviFind(doc.Nodes, "html")
 	if len(h) != 1 {
 		t.Fatalf("doc = %s", mustJSON(t, doc))
@@ -85,7 +89,7 @@ func TestDiviDocUnknownKeepsText(t *testing.T) {
 			t.Errorf("html %q lacks %q", s, want)
 		}
 	}
-	if len(st.Dropped) != 1 || st.Dropped[0] != "et_pb_team_member" {
+	if len(st.Dropped) != 1 || st.Dropped[0] != "et_pb_signup" {
 		t.Errorf("dropped = %v", st.Dropped)
 	}
 }

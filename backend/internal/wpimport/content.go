@@ -84,7 +84,7 @@ var builderMarkers = []struct {
 	Markers []string
 }{
 	{"Elementor", []string{"data-elementor-type", `class="elementor`, "elementor-section", "elementor-widget", "_elementor_data", "elementor-element"}},
-	{"Divi", []string{"et_pb_", "et-boc", "et_builder"}},
+	{"Divi", []string{"et_pb_", "et-boc", "et_builder", "<!-- wp:divi/"}},
 	{"WPBakery", []string{"vc_row", "wpb_wrapper", "vc_column", "[vc_"}},
 	{"Avada", []string{"fusion-builder", "fusion_builder", "[fusion_"}},
 	{"Beaver Builder", []string{"fl-builder", "fl-row"}},
@@ -167,6 +167,10 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	o.raw = raw
 	var res Converted
 	res.Builders = DetectBuilders(in)
+	if hasDivi5(in) {
+		in, raw = divi5Shortcodes(in), true // before the comments go: they hold the text
+		o.raw = true
+	}
 	if slices.Contains(res.Builders, "Elementor") {
 		in = elementorUnwrap(in)
 	}

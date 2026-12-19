@@ -84,12 +84,12 @@ func TestImportDiviWXR_Integration(t *testing.T) {
 		t.Errorf("page 11 body lacks the form shortcode: %q", body)
 	}
 
-	// Team: the unknown module keeps its text and is reported by name.
+	// Team: the page keeps its text and is listed as converted.
 	if team := e.text(`SELECT (attributes->'page_doc')::text FROM hatamoto_entities WHERE metadata->>'import_key' = $1`, KeyPrefix(e.srv.URL)+"12"); !strings.Contains(team, "Ada Example") {
 		t.Errorf("page 12 doc lacks the module text: %s", team)
 	}
 	report := reportText(res)
-	for _, want := range []string{"/team", "et_pb_team_member (text kept)"} {
+	for _, want := range []string{"/team/: Divi: 4 mapped, 0 dropped"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("report lacks %q:\n%s", want, report)
 		}

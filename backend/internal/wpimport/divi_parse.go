@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -45,6 +46,17 @@ var diviLeaves = map[string]bool{
 }
 
 var diviUnescape = strings.NewReplacer("%22", `"`, "%91", "[", "%93", "]")
+
+// diviLineBreaks puts back the line breaks Divi stores as placeholders, mostly
+// in code modules. They look like a shortcode inside a comment; read as a
+// module they cut the HTML in two. The forms are those of Divi's own
+// et_builder_convert_line_breaks, dashes included.
+var diviLineBreaks = strings.NewReplacer(
+	"<!-- [et_pb_line_break_holder] -->", "\n",
+	"<!\u2013 [et_pb_line_break_holder] \u2013>", "\n",
+	"||et_pb_line_break_holder||", "\n",
+	"<!\u2013- [et_pb_br_holder] -\u2013>", "<br />",
+)
 
 // diviWrappers is what a rendered body leaves between structural tags.
 var diviWrappers = []string{"<br />", "<br/>", "<br>", "<p>", "</p>"}
@@ -88,6 +100,7 @@ func diviTrimInner(s string) string {
 // was hit; dropped then carries the reason, and the tree holds what was read
 // before. It never panics and takes time linear in len(s).
 func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
+	s = diviLineBreaks.Replace(s)
 	root = &diviNode{}
 	ok = true
 	locs := diviTagRe().FindAllStringSubmatchIndex(s, maxDiviTags+1)
@@ -182,6 +195,9 @@ func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
 		for k, v := range n.Attrs {
 			n.Attrs[k] = diviUnescape.Replace(v)
 		}
+		if diviOff(n) && closers[name] <= 0 {
+			continue // never closed: only this tag goes, not the modules after it
+		}
 		top := stack[len(stack)-1]
 		settle(top)
 		top.Kids = append(top.Kids, n)
@@ -194,7 +210,20 @@ func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
 	for _, n := range stack {
 		finish(n)
 	}
+	diviDropOff(root)
 	return root, ok, dropped
+}
+
+// diviOff reports whether the owner switched n off. Divi renders such a
+// section, row or module for nobody, so it is not part of the page.
+func diviOff(n *diviNode) bool { return n.Attrs["disabled"] == "on" }
+
+// diviDropOff removes what is switched off, with everything inside it.
+func diviDropOff(n *diviNode) {
+	n.Kids = slices.DeleteFunc(n.Kids, diviOff)
+	for _, k := range n.Kids {
+		diviDropOff(k)
+	}
 }
 
 // diviFormID is the stable id of a contact form node: the first 12 hex digits

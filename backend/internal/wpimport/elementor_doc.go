@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"html"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -43,8 +44,16 @@ var elMediaRe = sync.OnceValue(func() *regexp.Regexp {
 var elSkipKeyParts = []string{
 	"color", "size", "typography", "url", "link", "icon", "animation", "align", "background", "border",
 	"padding", "margin", "type", "layout", "style", "skin", "position", "effect", "direction", "hover",
-	"transition", "tag",
+	"transition", "tag", "width", "height", "font", "nothing_found", "no_posts",
 }
+
+// elEditorKeys are names only an editor sees, and the default texts add-ons
+// store on every widget.
+var elEditorKeys = []string{"carousel_name", "slides_name", "menu_name", "gallery_title", "tooltip_content", "ha_cmc_text"}
+
+// elDefaultTexts are button texts Elementor stores with a list of posts. They
+// do nothing without the list; a text the owner wrote instead is kept.
+var elDefaultTexts = []string{"Load More", "Loading...", "Read More »", "« Previous", "Next »", "Previous", "Next"}
 
 // elBlockClosers are the tags a long richtext may be split after.
 var elBlockClosers = []string{"</p>", "</div>", "</ul>", "</ol>", "</li>", "</table>", "</blockquote>", "</pre>", "</h1>", "</h2>", "</h3>", "</h4>", "</h5>", "</h6>"}
@@ -52,7 +61,7 @@ var elBlockClosers = []string{"</p>", "</div>", "</ul>", "</ol>", "</li>", "</ta
 // elementorLayout maps a parsed Elementor tree to a doc. route is RouteJSON or RouteHTML.
 func elementorLayout(els []elElement, route string, postID string, env layoutEnv) layoutResult {
 	m := &elMapper{env: env, ids: &layoutIDs{}, postID: postID}
-	nodes := m.elements(els, 1)
+	nodes := m.elements(elShown(els), 1)
 	nodes = append(nodes, m.flushOverflow()...)
 	res := layoutResult{Builder: "Elementor", Route: route, Mapped: m.mapped, Dropped: m.dropped}
 	if m.missing > 0 {
@@ -128,11 +137,11 @@ func (m *elMapper) element(e elElement, depth int) []*builder.Node {
 	}
 	switch {
 	case e.ElType == "section":
-		return m.section(e, depth)
+		return elHideOn(e.Settings, m.section(e, depth))
 	case e.ElType == "container":
-		return m.container(e, depth)
+		return elHideOn(e.Settings, m.container(e, depth))
 	case e.ElType == "widget" || e.WidgetType != "":
-		return m.widget(e, depth)
+		return elHideOn(e.Settings, m.widget(e, depth))
 	}
 	return m.elements(e.Elements, depth) // a column or an unknown wrapper: its content only
 }
@@ -228,6 +237,8 @@ func (m *elMapper) container(e elElement, depth int) []*builder.Node {
 	st["base"]["dir"] = "column"
 	if row {
 		st["base"]["dir"] = "row"
+		elRowOnPhones(e, st)
+		elShrinkImages(kids)
 	}
 	n := m.mk(id, "container", map[string]any{"layout": "flex"}, st, kids...)
 	if depth == 1 && elBoxed(e) {
@@ -264,7 +275,7 @@ func (m *elMapper) columns(id string, st map[string]map[string]string, cols []el
 	for _, c := range cols {
 		cid := m.ids.take("el-", c.ID)
 		kids := m.elements(c.Elements, depth+2)
-		cells = append(cells, m.mk(cid, "container", map[string]any{"tag": "div"}, m.styles(c.Settings), kids...))
+		cells = append(cells, elHideOn(c.Settings, []*builder.Node{m.mk(cid, "container", map[string]any{"tag": "div"}, m.styles(c.Settings), kids...)})...)
 	}
 	return m.mk(id, "columns", map[string]any{"count": len(cols)}, st, cells...)
 }
@@ -402,6 +413,12 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		}
 	case "icon-list":
 		nodes = m.iconList(id, s)
+	case "shortcode":
+		if strings.TrimSpace(setStr(s, "_html")) != "" {
+			ok = false // the live page shows what the shortcode printed
+			break
+		}
+		return m.shortcode(id, setStr(s, "shortcode"))
 	case "divider":
 		nodes = []*builder.Node{m.mk(id, "divider", nil, nil)}
 	case "spacer":
@@ -413,6 +430,10 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		}
 	case "image-gallery":
 		nodes, ok = m.gallery(id, s, depth)
+	case "image-carousel":
+		nodes, ok = m.pictures(id, setList(s, "carousel"), elPictureColumns(s, "slides_to_show", [3]int{3, 2, 1}, [3]int{3, 2, 2}), depth)
+	case "gallery":
+		nodes, ok = m.galleries(id, s, depth)
 	case "testimonial":
 		nodes, ok = m.testimonial(id, s, depth)
 	case "accordion", "toggle":
@@ -429,6 +450,15 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		nodes, ok = m.counter(id, s)
 	case "form":
 		return m.form(e, id)
+	case "nested-accordion":
+		nodes, ok = m.nested(id, e, depth, "items", "item_title", "accordion", "accorditem", "title", elMaxLine)
+	case "nested-tabs":
+		nodes, ok = m.nested(id, e, depth, "tabs", "tab_title", "tabs", "tabpanel", "label", elMaxTabLabel)
+	case "e-heading", "e-paragraph", "e-button", "e-image":
+		nodes = m.atomic(id, e)
+	case "e-component":
+		m.drop(widgetName(e.WidgetType))
+		return m.rich(elOverrides(s), id)
 	default:
 		ok = false
 	}
@@ -468,8 +498,16 @@ func (m *elMapper) text(e elElement) string {
 	if h, ok := e.Settings["_html"].(string); ok && strings.TrimSpace(h) != "" {
 		return h
 	}
+	set := e.Settings
+	if e.WidgetType == "nested-carousel" { // the slides' names show in the editor only
+		set = maps.Clone(set)
+		delete(set, "carousel_items")
+	}
 	var parts []string
-	harvestText(e.Settings, &parts)
+	harvestText(set, &parts)
+	parts = slices.DeleteFunc(parts, func(p string) bool {
+		return slices.Contains(elDefaultTexts, html.UnescapeString(plainText(p)))
+	})
 	return strings.Join(parts, "\n")
 }
 
@@ -521,7 +559,7 @@ func harvestKey(v any, out *[]string, text bool) {
 		}
 	case string:
 		s := strings.TrimSpace(t)
-		if !text || s == "" || strings.IndexFunc(s, unicode.IsLetter) < 0 || slugLike(s) {
+		if !text || s == "" || strings.IndexFunc(s, unicode.IsLetter) < 0 || slugLike(s) || elAddressRe().MatchString(s) {
 			return
 		}
 		if strings.Contains(s, "<") {
@@ -535,6 +573,9 @@ func harvestKey(v any, out *[]string, text bool) {
 func skipTextKey(k string) bool {
 	k = strings.ToLower(k)
 	if strings.HasPrefix(k, "_") || k == "id" || strings.HasSuffix(k, "_id") {
+		return true
+	}
+	if slices.Contains(elEditorKeys, k) {
 		return true
 	}
 	for _, p := range elSkipKeyParts {
@@ -617,12 +658,16 @@ func (m *elMapper) heading(id string, s map[string]any) []*builder.Node {
 	return []*builder.Node{m.mk(id, "heading", headingProps(title, level), alignStyle(s, "ta", elTextAlign))}
 }
 
+// setLabel is a title of the settings as plain text. Elementor prints it as
+// HTML, so the data may hold "&amp;", while a builder text is escaped when it
+// is shown.
+func setLabel(set map[string]any, key string) string { return html.UnescapeString(setStr(set, key)) }
+
 func headingProps(title string, level int) map[string]any {
-	key := "text"
 	if strings.Contains(title, "<") {
-		key = "html"
+		return map[string]any{"html": title, "level": level}
 	}
-	return map[string]any{key: title, "level": level}
+	return map[string]any{"text": html.UnescapeString(title), "level": level}
 }
 
 func headingLevel(tag string, def int) int {
@@ -707,7 +752,7 @@ func (m *elMapper) button(id, text string, link map[string]any) []*builder.Node 
 	if text == "" {
 		return nil
 	}
-	p := map[string]any{"text": text}
+	p := map[string]any{"text": html.UnescapeString(text)}
 	if h := m.href(setStr(link, "url")); h != "" {
 		p["href"] = h
 		if v := setStr(link, "is_external"); v == "on" || v == "true" || v == "1" {
@@ -723,6 +768,8 @@ func (m *elMapper) iconList(id string, s map[string]any) []*builder.Node {
 		t := setStr(it, "text")
 		if strings.Contains(t, "<") {
 			t = plainText(t)
+		} else {
+			t = html.UnescapeString(t)
 		}
 		if t = strings.Join(strings.Fields(t), " "); t != "" {
 			items = append(items, t)
@@ -793,8 +840,16 @@ func (m *elMapper) gallery(id string, s map[string]any, depth int) ([]*builder.N
 	if !fits(depth, 2) {
 		return nil, false
 	}
+	return m.pictures(id, setList(s, "gallery"), nil, depth)
+}
+
+// pictures is a gallery of the pictures in list; st sets its columns.
+func (m *elMapper) pictures(id string, list []map[string]any, st map[string]map[string]string, depth int) ([]*builder.Node, bool) {
+	if !fits(depth, 2) {
+		return nil, false
+	}
 	var kids []*builder.Node
-	for _, g := range setList(s, "gallery") {
+	for _, g := range list {
 		if m.full() {
 			break
 		}
@@ -803,12 +858,53 @@ func (m *elMapper) gallery(id string, s map[string]any, depth int) ([]*builder.N
 	if len(kids) == 0 {
 		return nil, true
 	}
-	return []*builder.Node{m.mk(id, "gallery", nil, nil, kids...)}, true
+	return []*builder.Node{m.mk(id, "gallery", nil, st, kids...)}, true
+}
+
+// galleries is Elementor Pro's gallery: one set of pictures, or several sets
+// that each have a title.
+func (m *elMapper) galleries(id string, s map[string]any, depth int) ([]*builder.Node, bool) {
+	st := elPictureColumns(s, "columns", [3]int{4, 2, 1}, [3]int{1, 1, 1})
+	if setStr(s, "gallery_type") != "multiple" {
+		return m.pictures(id, setList(s, "gallery"), st, depth)
+	}
+	var out []*builder.Node
+	for _, g := range setList(s, "galleries") {
+		nodes, ok := m.pictures(m.sub(id, "g"), setList(g, "multiple_gallery"), st, depth)
+		if !ok {
+			return nil, false
+		}
+		if t := plainText(setStr(g, "gallery_title")); t != "" && len(nodes) > 0 {
+			out = append(out, m.mk(m.sub(id, "t"), "heading", headingProps(t, 3), nil))
+		}
+		out = append(out, nodes...)
+	}
+	return out, true
+}
+
+// elPictureColumns is the number of pictures side by side on desktop, tablet
+// and phone: the setting, else Elementor's default, at least least and at most
+// the six a grid has room for. A slideshow of one picture at a time would
+// otherwise become a column of full-size pictures.
+func elPictureColumns(s map[string]any, key string, def, least [3]int) map[string]map[string]string {
+	st := map[string]map[string]string{}
+	for i, bp := range []struct{ name, suffix string }{{"base", ""}, {"md", "_tablet"}, {"sm", "_mobile"}} {
+		n := def[i]
+		if v := int(setNum(s, key+bp.suffix)); v > 0 {
+			n = v
+		}
+		n = min(max(n, least[i]), 6)
+		st[bp.name] = map[string]string{"gtc": strings.TrimSuffix(strings.Repeat("1fr ", n), " ")}
+	}
+	return st
 }
 
 func (m *elMapper) testimonial(id string, s map[string]any, depth int) ([]*builder.Node, bool) {
-	text := plainText(setStr(s, "testimonial_content"))
-	name, job := setStr(s, "testimonial_name"), setStr(s, "testimonial_job")
+	text := setLabel(s, "testimonial_content")
+	if strings.Contains(setStr(s, "testimonial_content"), "<") {
+		text = plainText(setStr(s, "testimonial_content"))
+	}
+	name, job := setLabel(s, "testimonial_name"), setLabel(s, "testimonial_job")
 	if text == "" || over(text, elMaxQuote) || over(name, elMaxLine) || over(job, elMaxLine) {
 		return nil, false
 	}
@@ -835,7 +931,7 @@ func (m *elMapper) items(id string, s map[string]any, depth int, root, item, tit
 	}
 	var kids []*builder.Node
 	for _, it := range setList(s, "tabs") {
-		title, body := setStr(it, "tab_title"), setStr(it, "tab_content")
+		title, body := setLabel(it, "tab_title"), setStr(it, "tab_content")
 		if m.full() {
 			m.overflow = append(m.overflow, "<p>"+html.EscapeString(title)+"</p>", body)
 			continue
@@ -880,7 +976,7 @@ func (m *elMapper) card(id string, s map[string]any, depth int, titleKey, descKe
 	}
 	if d := setStr(s, descKey); d != "" {
 		if !strings.Contains(d, "<") {
-			d = "<p>" + html.EscapeString(d) + "</p>" // textarea markup (<br>, <strong>, links) goes to the sanitiser as it is
+			d = "<p>" + html.EscapeString(html.UnescapeString(d)) + "</p>" // textarea markup (<br>, <strong>, links) goes to the sanitiser as it is
 		}
 		kids = append(kids, m.rich(d, m.sub(id, "t"))...)
 	}
@@ -893,7 +989,7 @@ func (m *elMapper) card(id string, s map[string]any, depth int, titleKey, descKe
 
 func (m *elMapper) counter(id string, s map[string]any) ([]*builder.Node, bool) {
 	value := setStr(s, "ending_number")
-	prefix, suffix, title := setStr(s, "number_prefix"), setStr(s, "number_suffix"), setStr(s, "title")
+	prefix, suffix, title := setStr(s, "number_prefix"), setStr(s, "number_suffix"), setLabel(s, "title")
 	if suffix == "" {
 		suffix = setStr(s, "suffix")
 	}
@@ -915,7 +1011,8 @@ func (m *elMapper) counter(id string, s map[string]any) ([]*builder.Node, bool) 
 // form maps an imported Elementor Pro form to a form node, else keeps its labels as text.
 func (m *elMapper) form(e elElement, id string) []*builder.Node {
 	if m.env.formSlug != nil {
-		if slug, ok := m.env.formSlug(formKey(PluginElementor, m.postID+"-"+e.ID)); ok && slug != "" && len(slug) <= elMaxSlug {
+		owner := firstNonEmpty(setStr(e.Settings, elTemplateOwner), m.postID)
+		if slug, ok := m.env.formSlug(formKey(PluginElementor, owner+"-"+e.ID)); ok && slug != "" && len(slug) <= elMaxSlug {
 			m.mapped++
 			return []*builder.Node{m.mk(id, "form", map[string]any{"slug": slug}, nil)}
 		}

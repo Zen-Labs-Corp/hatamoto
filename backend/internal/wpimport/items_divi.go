@@ -25,6 +25,13 @@ func diviSource(it *Item, rawBodies bool) (body string, raw bool, ok bool) {
 	if strings.Contains(it.Raw, "[et_pb_") {
 		return it.Raw, true, true
 	}
+	// Divi 5 keeps its layout in block comments, which only a raw body has.
+	if hasDivi5(it.Content) {
+		return divi5Shortcodes(it.Content), true, true
+	}
+	if hasDivi5(it.Raw) {
+		return divi5Shortcodes(it.Raw), true, true
+	}
 	return "", false, false
 }
 

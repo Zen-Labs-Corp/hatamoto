@@ -107,6 +107,7 @@ type diviBuilder struct {
 	env  diviEnv
 	st   diviStats
 	fail string
+	onBg int // boxes with a background around the module being converted
 }
 
 func (b *diviBuilder) failWith(reason string) {
@@ -137,12 +138,12 @@ func nodeHeight(n *builder.Node) int {
 func (b *diviBuilder) kids(ks []*diviNode, depth int) []*builder.Node {
 	var out []*builder.Node
 	for i := 0; i < len(ks); i++ {
-		if ks[i].Name != "et_pb_toggle" {
-			out = append(out, b.node(ks[i], depth)...)
+		if ks[i].Name != "et_pb_toggle" || diviSomeDevices(ks[i]) {
+			out = append(out, diviHideOn(ks[i], b.node(ks[i], depth))...)
 			continue
 		}
 		j := i
-		for j < len(ks) && ks[j].Name == "et_pb_toggle" {
+		for j < len(ks) && ks[j].Name == "et_pb_toggle" && !diviSomeDevices(ks[j]) {
 			j++
 		}
 		out = append(out, b.toggles(ks[i:j], depth)...)
@@ -155,7 +156,7 @@ func (b *diviBuilder) kids(ks []*diviNode, depth int) []*builder.Node {
 // one html node of its text.
 func (b *diviBuilder) node(n *diviNode, depth int) []*builder.Node {
 	snap := b.st
-	nodes := b.convert(n, depth)
+	nodes := b.lightText(n, b.convert(n, depth))
 	h := 0
 	for _, x := range nodes {
 		h = max(h, nodeHeight(x))
@@ -408,17 +409,18 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 	switch n.Name {
 	case "":
 		return b.richtext(n.Inner, false)
+	case "et_pb_group", "et_pb_group_carousel": // Divi 5: a box of modules
+		b.st.Mapped++
+		return []*builder.Node{b.box("", b.style(a), b.columnContent(n, depth+1))}
 	case "et_pb_section", "et_pb_fullwidth_section":
 		b.st.Mapped++
-		c := b.richtext(n.Inner, false)
-		c = append(c, b.kids(n.Kids, depth+1)...)
-		return []*builder.Node{b.box("section", b.style(a), c)}
+		return []*builder.Node{b.section(n, depth)}
 	case "et_pb_row", "et_pb_row_inner":
 		b.st.Mapped++
 		return b.row(n, depth)
 	case "et_pb_column", "et_pb_column_inner":
 		b.st.Mapped++
-		return []*builder.Node{b.box("", b.style(a), b.columnContent(n, depth+1))}
+		return []*builder.Node{b.column(n, depth)}
 	case "et_pb_text":
 		b.st.Mapped++
 		return b.withKids(b.richtext(n.Inner, true), n, depth)
@@ -435,6 +437,14 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 	case "et_pb_divider":
 		b.st.Mapped++
 		return b.withKids([]*builder.Node{{T: "divider"}}, n, depth)
+	case "et_pb_map", "et_pb_fullwidth_map":
+		b.st.Mapped++
+		return b.mapPins(n, depth)
+	case "et_pb_blog":
+		if l := diviBlogLoop(a); l != nil {
+			b.st.Mapped++
+			return b.withKids([]*builder.Node{l}, n, depth)
+		}
 	case "et_pb_video":
 		return b.withKids(b.video(n), n, depth)
 	case "et_pb_gallery":
@@ -465,7 +475,7 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		if role := capRunes(strings.Join(roles, ", "), maxDiviLabel); role != "" {
 			p["role"] = role
 		}
-		return b.withKids([]*builder.Node{{T: "quote", P: p}}, n, depth)
+		return b.withKids(b.portrait(a, &builder.Node{T: "quote", P: p}), n, depth)
 	case "et_pb_blurb":
 		b.st.Mapped++
 		return b.withKids([]*builder.Node{b.blurb(n)}, n, depth)
@@ -475,18 +485,35 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		c = b.heading(c, a["title"], 2)
 		c = append(c, b.richtext(n.Inner, false)...)
 		c = append(c, b.button(a["button_text"], a["button_url"], a["url_new_window"])...)
-		return b.withKids([]*builder.Node{b.box("", b.style(a), c)}, n, depth)
+		s := b.style(a)
+		if diviHasBg(s) {
+			s = diviDefaults(s, "pt", "space-8", "pr", "space-8", "pb", "space-8", "pl", "space-8", "gap", "space-4", "ta", "center", "ai", "center")
+		}
+		return b.withKids([]*builder.Node{b.box("", s, c)}, n, depth)
 	case "et_pb_fullwidth_header":
 		b.st.Mapped++
 		return b.withKids([]*builder.Node{b.header(n)}, n, depth)
+	case "et_pb_menu", "et_pb_fullwidth_menu":
+		b.st.Mapped++
+		return b.withKids([]*builder.Node{b.menu(n)}, n, depth)
 	case "et_pb_accordion":
 		b.st.Mapped++
 		return b.accordion(n, depth)
 	case "et_pb_toggle":
 		return b.toggles([]*diviNode{n}, depth)
+	case "et_pb_counters", "et_pb_circle_counter", "et_pb_countdown_timer", "et_pb_team_member", "et_pb_slider",
+		"et_pb_fullwidth_slider", "et_pb_slide", "et_pb_social_media_follow", "et_pb_audio":
+		b.st.Mapped++
+		return b.module(n, depth)
 	case "et_pb_tabs":
 		b.st.Mapped++
 		return b.tabs(n, depth)
+	case "et_pb_pricing_tables":
+		b.st.Mapped++
+		return b.pricingTables(n, depth)
+	case "et_pb_pricing_table":
+		b.st.Mapped++
+		return b.withKids([]*builder.Node{b.pricingTable(n)}, n, depth)
 	case "et_pb_contact_form":
 		id := diviFormID(n)
 		slug := b.env.forms[formRef{Plugin: PluginDivi, ID: id}.Key()]
@@ -496,7 +523,7 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 		}
 		b.st.Mapped++
 		b.st.Forms = append(b.st.Forms, slug)
-		return []*builder.Node{{T: "form", P: map[string]any{"slug": slug}}}
+		return append(b.heading(nil, a["title"], 2), &builder.Node{T: "form", P: map[string]any{"slug": slug}})
 	}
 	// Any other module keeps its text.
 	b.drop(diviName(n.Name))
@@ -515,6 +542,97 @@ func (b *diviBuilder) heading(c []*builder.Node, title string, level int) []*bui
 		c = append(c, &builder.Node{T: "heading", P: map[string]any{"text": t, "level": level}})
 	}
 	return c
+}
+
+// Divi's stylesheet gives every section and row room, and the attributes only
+// hold what the owner changed. These are its defaults in the builder's steps:
+// a section is padded by 4% (about 50px), a row is centred at the site width,
+// and modules have space between them.
+const (
+	diviSectionPad = "space-9"
+	diviRowGap     = "space-8"
+	diviModuleGap  = "space-6"
+)
+
+// diviDefaults sets the key, value pairs kv on the base breakpoint of s where
+// the owner set nothing.
+func diviDefaults(s map[string]map[string]string, kv ...string) map[string]map[string]string {
+	if s == nil {
+		s = map[string]map[string]string{}
+	}
+	if s["base"] == nil {
+		s["base"] = map[string]string{}
+	}
+	for i := 0; i+1 < len(kv); i += 2 {
+		if _, ok := s["base"][kv[i]]; !ok {
+			s["base"][kv[i]] = kv[i+1]
+		}
+	}
+	return s
+}
+
+func diviHasBg(s map[string]map[string]string) bool {
+	return s["base"]["bg"] != "" || s["base"]["bgimg"] != ""
+}
+
+// on runs f for what stands inside a box styled s.
+func (b *diviBuilder) on(s map[string]map[string]string, f func() []*builder.Node) []*builder.Node {
+	if diviHasBg(s) {
+		b.onBg++
+		defer func() { b.onBg-- }()
+	}
+	return f()
+}
+
+// contained puts c into a centred box of the site width.
+func (b *diviBuilder) contained(c []*builder.Node) *builder.Node {
+	// The section is a flex column: without a width, the auto margins shrink the box to its content.
+	return b.box("", diviDefaults(map[string]map[string]string{"base": cloneStyle(elBoxStyle)}, "w", "100%", "gap", diviRowGap), c)
+}
+
+// section maps a section. Its background runs edge to edge and its rows sit in
+// a centred box; the modules of a fullwidth section bring their own.
+func (b *diviBuilder) section(n *diviNode, depth int) *builder.Node {
+	s := b.style(n.Attrs)
+	if n.Name == "et_pb_fullwidth_section" || n.Attrs["fullwidth"] == "on" {
+		return b.box("section", s, b.on(s, func() []*builder.Node {
+			return append(b.richtext(n.Inner, false), b.kids(n.Kids, depth+1)...)
+		}))
+	}
+	c := b.on(s, func() []*builder.Node {
+		return append(b.richtext(n.Inner, false), b.kids(n.Kids, depth+2)...)
+	})
+	if len(c) == 0 {
+		return b.box("section", s, nil)
+	}
+	return b.box("section", diviDefaults(s, "pt", diviSectionPad, "pb", diviSectionPad), []*builder.Node{b.contained(c)})
+}
+
+// column maps a column placed at depth.
+func (b *diviBuilder) column(n *diviNode, depth int) *builder.Node {
+	s := b.style(n.Attrs)
+	c := b.on(s, func() []*builder.Node { return b.columnContent(n, depth+1) })
+	return b.box("", diviDefaults(s, "gap", diviModuleGap), c)
+}
+
+// lightText gives the nodes of a module with Divi's light text white text.
+// Divi calls that a "dark" background layout; it is the default of the
+// fullwidth header and the call to action. It only applies on a background
+// that came across: white text on nothing would not be readable.
+func (b *diviBuilder) lightText(n *diviNode, nodes []*builder.Node) []*builder.Node {
+	layout := n.Attrs["background_layout"]
+	if layout == "" && (n.Name == "et_pb_fullwidth_header" || n.Name == "et_pb_cta") {
+		layout = "dark"
+	}
+	if layout != "dark" {
+		return nodes
+	}
+	for _, x := range nodes {
+		if b.onBg > 0 || diviHasBg(x.S) {
+			x.S = diviDefaults(x.S, "color", "#ffffff")
+		}
+	}
+	return nodes
 }
 
 // columnContent is what a column holds: its text, then its modules.
@@ -536,6 +654,10 @@ func (b *diviBuilder) row(n *diviNode, depth int) []*builder.Node {
 		}
 	}
 	rowStyle := b.style(n.Attrs)
+	if diviHasBg(rowStyle) {
+		b.onBg++
+		defer func() { b.onBg-- }()
+	}
 	var out []*builder.Node
 	out = append(out, b.richtext(n.Inner, false)...)
 	inner := depth // depth of what the row yields
@@ -547,7 +669,8 @@ func (b *diviBuilder) row(n *diviNode, depth int) []*builder.Node {
 		b.st.Mapped++
 		c := cols[0]
 		if s := b.style(c.Attrs); s != nil {
-			out = append(out, b.box("", s, b.columnContent(c, inner+1)))
+			kids := b.on(s, func() []*builder.Node { return b.columnContent(c, inner+1) })
+			out = append(out, b.box("", diviDefaults(s, "gap", diviModuleGap), kids))
 		} else {
 			out = append(out, b.columnContent(c, inner)...)
 		}
@@ -559,7 +682,10 @@ func (b *diviBuilder) row(n *diviNode, depth int) []*builder.Node {
 		cn := &builder.Node{T: "columns", P: map[string]any{"count": len(cols)}, S: sty}
 		for _, c := range cols {
 			b.st.Mapped++
-			cn.C = append(cn.C, b.box("", b.style(c.Attrs), b.columnContent(c, inner+2)))
+			cn.C = append(cn.C, b.column(c, inner+1))
+		}
+		for i, c := range cols {
+			diviHideOn(c, cn.C[i:i+1])
 		}
 		out = append(out, cn)
 	default:
@@ -567,14 +693,14 @@ func (b *diviBuilder) row(n *diviNode, depth int) []*builder.Node {
 		for _, k := range n.Kids {
 			if diviIsColumn(k) {
 				b.st.Mapped++
-				out = append(out, b.box("", b.style(k.Attrs), b.columnContent(k, inner+1)))
+				out = append(out, b.column(k, inner))
 			} else {
 				out = append(out, b.node(k, inner)...)
 			}
 		}
 	}
 	if rowStyle != nil {
-		return []*builder.Node{b.box("", rowStyle, out)}
+		return []*builder.Node{b.box("", diviDefaults(rowStyle, "gap", diviModuleGap), out)}
 	}
 	return out
 }
@@ -702,7 +828,18 @@ func (b *diviBuilder) header(n *diviNode) *builder.Node {
 	if len(btns) > 0 {
 		c = append(c, &builder.Node{T: "buttons", C: btns})
 	}
-	return b.box("div", b.style(a), c)
+	s := diviDefaults(b.style(a), "pt", diviSectionPad, "pb", diviSectionPad)
+	if img := b.image(a["header_image_url"], a["image_alt_text"], "", ""); img != nil {
+		if strings.EqualFold(strings.TrimSpace(a["text_orientation"]), "center") {
+			c = append(c, img) // Divi sets it under centred text, else beside the text
+		} else {
+			text := b.box("", diviDefaults(nil, "gap", "space-4"), c)
+			c = []*builder.Node{{T: "columns", P: map[string]any{"count": 2}, C: []*builder.Node{text, b.box("", nil, []*builder.Node{img})}}}
+		}
+	}
+	box := b.contained(c)
+	box.S["base"]["gap"] = "space-4"
+	return b.box("div", s, []*builder.Node{box})
 }
 
 // diviTextHTML is an attribute value as a paragraph, "" when empty.

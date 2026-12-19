@@ -164,7 +164,14 @@ func TestDiviFixtureAboutShape(t *testing.T) {
 	if len(doc.Nodes) < 3 || doc.Nodes[0].T != "container" {
 		t.Fatalf("doc = %s", raw)
 	}
-	first := doc.Nodes[0].C
+	var first []map[string]any // what the section's centred box holds
+	if len(doc.Nodes[0].C) == 1 {
+		box, _ := doc.Nodes[0].C[0]["c"].([]any)
+		for _, x := range box {
+			m, _ := x.(map[string]any)
+			first = append(first, m)
+		}
+	}
 	if len(first) != 2 || first[0]["t"] != "columns" || first[1]["t"] != "button" {
 		t.Fatalf("first section = %v", first)
 	}
@@ -186,21 +193,21 @@ func TestDiviFixtureAboutShape(t *testing.T) {
 	}
 }
 
-// A3: an unknown module keeps its text and is named in the report.
+// A3: the team page keeps its text, and a module without a match is named in the report.
 func TestDiviFixtureUnknownModuleText(t *testing.T) {
 	wxr := diviWXRDump(t)
 	raw, st := diviPageDoc(t, wxr, MediaByID(wxr.Media), "12")
-	if !strings.Contains(string(raw), `"t":"html"`) || !strings.Contains(string(raw), "Ada Example") || !strings.Contains(string(raw), "Ada writes the code.") {
+	if !strings.Contains(string(raw), "Ada Example") || !strings.Contains(string(raw), "Ada writes the code.") {
 		t.Errorf("doc = %s", raw)
 	}
-	if len(st.Dropped) != 1 || st.Dropped[0] != "et_pb_team_member" {
-		t.Fatalf("dropped = %v", st.Dropped)
+	if len(st.Dropped) != 0 {
+		t.Errorf("dropped = %v, a team member is mapped", st.Dropped)
 	}
 	d := &DiviResult{}
-	d.add(DiviPage{Path: "/team", Mapped: st.Mapped, Dropped: st.Dropped, Layout: true})
+	d.add(DiviPage{Path: "/team", Mapped: st.Mapped, Dropped: []string{"et_pb_signup"}, Layout: true})
 	var b strings.Builder
 	WriteReportText(&b, &Result{Divi: d})
-	if got := b.String(); !strings.Contains(got, "/team") || !strings.Contains(got, "et_pb_team_member (text kept)") {
+	if got := b.String(); !strings.Contains(got, "/team") || !strings.Contains(got, "et_pb_signup (text kept)") {
 		t.Errorf("report:\n%s", got)
 	}
 }

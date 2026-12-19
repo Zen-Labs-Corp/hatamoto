@@ -68,6 +68,9 @@ func (r *Runner) importDesign(ctx context.Context) error {
 			pg.ThemeTemplate = in.ThemeTemplate
 		}
 	}
+	if len(r.dump.DiviParts) > 0 {
+		pg.diviNote = "" // the file has them: importDiviParts says what became of each
+	}
 	sp, n := ProfileFromStatic(pg, css)
 	if sp.Colors != (designprofile.Colors{}) || sp.Header != "" || len(css) > 0 {
 		src = append(src, "static")
