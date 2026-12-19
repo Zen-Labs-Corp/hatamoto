@@ -41,8 +41,39 @@ func TestParseGalleryArgs(t *testing.T) {
 			t.Fatalf("gc: %+v %v", a, err)
 		}
 	})
+	t.Run("build-kit", func(t *testing.T) {
+		a, err := parseGalleryArgs([]string{"build-kit", "hotel@1.2.0", "--out", "o", "--grant", "a,b:c"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.theme != "hotel" || a.version != "1.2.0" || a.kitRef != "hotel@1.2.0" || a.kitFile != "" ||
+			a.limits.Timeout != 300*time.Second || a.limits.MaxFiles != 5000 || a.baseURL != defaultGalleryBaseURL ||
+			len(a.grants) != 2 || a.grants[0] != "a" || a.grants[1] != "b:c" {
+			t.Fatalf("unexpected args: %+v", a)
+		}
+	})
+	t.Run("build-kit file", func(t *testing.T) {
+		for _, in := range []string{"./x@y.hmp", "kits/hotel.hmp", "hotel.hmp", "Hotel@1"} {
+			a, err := parseGalleryArgs([]string{"build-kit", in, "--out", "o", "--timeout", "9s"})
+			if err != nil || a.kitFile != in || a.kitRef != "" || a.limits.Timeout != 9*time.Second {
+				t.Fatalf("%s: %+v %v", in, a, err)
+			}
+		}
+	})
+	t.Run("kit publish and gc", func(t *testing.T) {
+		if a, err := parseGalleryArgs([]string{"publish", "x@1", "--kit", "--out", "o"}); err != nil || !a.kit || a.theme != "x" {
+			t.Fatalf("publish: %+v %v", a, err)
+		}
+		if a, err := parseGalleryArgs([]string{"gc", "x", "--kit", "--out", "o"}); err != nil || !a.kit {
+			t.Fatalf("gc: %+v %v", a, err)
+		}
+	})
 	bad := [][]string{
 		{},
+		{"build-kit", "hotel@1"},
+		{"build-kit", "--out", "o"},
+		{"build-kit", "a", "b", "--out", "o"},
+		{"build-kit", "hotel@1", "--out", "o", "--max-files", "0"},
 		{"frob"},
 		{"build", "demo", "--package", "p", "--bundle", "b", "--out", "o"},
 		{"build", "@1.0.0", "--package", "p", "--bundle", "b", "--out", "o"},

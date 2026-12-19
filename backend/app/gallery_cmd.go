@@ -18,17 +18,20 @@ import (
 
 	"hatamoto.dev/core/internal/gallery"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/sdk"
 )
 
-const galleryUsageErr = "usage: hatamoto gallery build|publish|list|gc (run `hatamoto help` for the flags)"
+const galleryUsageErr = "usage: hatamoto gallery build|build-kit|publish|list|gc (run `hatamoto help` for the flags)"
 
 const galleryUsage = `  gallery build <theme>@<version> --package FILE --bundle PATH --out DIR [--base-url URL] [--timeout 120s] [--max-files 5000] [--max-bytes 50MB]
                                    render one theme over a seed bundle into <out>/demos/<theme>/<version>/ (needs ` + galleryPGEnv + `; see docs/THEME_GALLERY.md)
-  gallery publish <theme>@<version> --out DIR
-                                   point <out>/demos/<theme>/current at a built version (an older version is the rollback)
+  gallery build-kit <kit>@<version>|FILE --out DIR [--grant P,P] [--base-url URL] [--timeout 300s] [--max-files 5000] [--max-bytes 50MB]
+                                   apply one site kit to a throwaway site and export it into <out>/kits/<kit>/<version>/ for /k/<kit>/ (needs ` + galleryPGEnv + `; see docs/THEME_GALLERY.md)
+  gallery publish <theme>@<version> --out DIR [--kit]
+                                   point <out>/demos/<theme>/current at a built version (an older version is the rollback); --kit: <out>/kits/<kit>/current
   gallery list [--theme T] [--failed] [--limit N]
                                    list recorded builds (needs DATABASE_URL)
-  gallery gc <theme> --out DIR [--keep 3]
+  gallery gc <theme> --out DIR [--keep 3] [--kit]
                                    remove failed and old versions, never the published one`
 
 // defaultGalleryBaseURL is the placeholder origin of a build: the rebase pass rewrites it away, so
@@ -46,6 +49,10 @@ type galleryArgs struct {
 	failed      bool
 	listLimit   int
 	keep        int
+	kit         bool     // publish, gc: act on <out>/kits and the kit ledger key
+	kitRef      string   // build-kit: registry kit name, with version
+	kitFile     string   // build-kit: local kit package
+	grants      []string // build-kit --grant
 }
 
 // parseGalleryRef splits <theme>@<version>. The folder store validates the characters.
@@ -55,6 +62,16 @@ func parseGalleryRef(s string) (theme, version string, err error) {
 		return "", "", fmt.Errorf("%q is not <theme>@<version>", s)
 	}
 	return theme, version, nil
+}
+
+// parseKitRef reads a registry reference <kit>@<version>. Anything else, such as a path or a
+// name that is not a package name, is a local file; ./name@x.hmp names a file that has an @.
+func parseKitRef(s string) (name, version string, ok bool) {
+	name, version, ok = strings.Cut(s, "@")
+	if !ok || version == "" || strings.ContainsAny(s, "/\\") || strings.Contains(version, "@") || !sdk.NamePattern.MatchString(name) {
+		return "", "", false
+	}
+	return name, version, true
 }
 
 // parseGallerySize reads a byte count such as 50MB, 512K or 1048576.
@@ -84,7 +101,10 @@ func parseGalleryArgs(args []string) (galleryArgs, error) {
 		return a, errors.New(galleryUsageErr)
 	}
 	a.sub = args[0]
-	var maxBytes string
+	var maxBytes, grant string
+	if a.sub == "build-kit" {
+		a.limits.Timeout = 300 * time.Second
+	}
 	pos, err := flagSet("gallery "+a.sub, args[1:], func(fs *flag.FlagSet) {
 		switch a.sub {
 		case "build":
@@ -95,8 +115,16 @@ func parseGalleryArgs(args []string) (galleryArgs, error) {
 			fs.DurationVar(&a.limits.Timeout, "timeout", a.limits.Timeout, "whole-build time limit")
 			fs.IntVar(&a.limits.MaxFiles, "max-files", a.limits.MaxFiles, "file count limit")
 			fs.StringVar(&maxBytes, "max-bytes", "", "total size limit, e.g. 50MB")
+		case "build-kit":
+			fs.StringVar(&a.out, "out", "", "gallery root")
+			fs.StringVar(&a.baseURL, "base-url", a.baseURL, "origin the throwaway site pretends to have")
+			fs.DurationVar(&a.limits.Timeout, "timeout", a.limits.Timeout, "whole-build time limit")
+			fs.IntVar(&a.limits.MaxFiles, "max-files", a.limits.MaxFiles, "file count limit")
+			fs.StringVar(&maxBytes, "max-bytes", "", "total size limit, e.g. 50MB")
+			fs.StringVar(&grant, "grant", "", "permissions to grant beyond what the kit grants itself, as for kit apply")
 		case "publish":
 			fs.StringVar(&a.out, "out", "", "gallery root")
+			fs.BoolVar(&a.kit, "kit", false, "publish a kit build")
 		case "list":
 			fs.StringVar(&a.theme, "theme", "", "only this theme")
 			fs.BoolVar(&a.failed, "failed", false, "only failed builds")
@@ -104,6 +132,7 @@ func parseGalleryArgs(args []string) (galleryArgs, error) {
 		case "gc":
 			fs.StringVar(&a.out, "out", "", "gallery root")
 			fs.IntVar(&a.keep, "keep", a.keep, "built versions to keep")
+			fs.BoolVar(&a.kit, "kit", false, "clean a kit build folder")
 		}
 	})
 	if err != nil {
@@ -120,6 +149,19 @@ func parseGalleryArgs(args []string) (galleryArgs, error) {
 		if a.theme, a.version, err = parseGalleryRef(pos[0]); err != nil {
 			return bad("%v", err)
 		}
+		if a.out == "" {
+			return bad("--out is required")
+		}
+	case "build-kit":
+		if len(pos) != 1 {
+			return bad("expected one <kit>@<version> or kit file")
+		}
+		if name, version, ok := parseKitRef(pos[0]); ok {
+			a.theme, a.version, a.kitRef = name, version, pos[0]
+		} else {
+			a.kitFile = pos[0]
+		}
+		a.grants = splitList(grant)
 		if a.out == "" {
 			return bad("--out is required")
 		}
@@ -144,10 +186,10 @@ func parseGalleryArgs(args []string) (galleryArgs, error) {
 	default:
 		return a, errors.New(galleryUsageErr)
 	}
-	if a.sub != "build" {
+	if a.sub != "build" && a.sub != "build-kit" {
 		return a, nil
 	}
-	if a.pkg == "" || a.bundle == "" {
+	if a.sub == "build" && (a.pkg == "" || a.bundle == "") {
 		return bad("--package and --bundle are required")
 	}
 	if u, err := url.Parse(a.baseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
@@ -180,13 +222,28 @@ func runGallery(ctx context.Context, args []string, logger *slog.Logger, out io.
 		return runGalleryPublish(ctx, a, out)
 	case "list":
 		return runGalleryList(ctx, a, out)
-	default:
+	case "gc":
 		return runGalleryGC(a, out)
+	default:
+		return errors.New(galleryUsageErr)
 	}
 }
 
 func galleryFolder(out string) gallery.Folder {
 	return gallery.Folder{Root: filepath.Join(out, "demos")}
+}
+
+// galleryKitFolder is where kit builds live. Kits have their own root because a kit and a theme
+// can share a name.
+func galleryKitFolder(out string) gallery.Folder {
+	return gallery.Folder{Root: filepath.Join(out, "kits")}
+}
+
+// kitKeyLedger stamps publishes under the kit's ledger key while the folder keeps the kit name.
+type kitKeyLedger struct{ gallery.Ledger }
+
+func (l kitKeyLedger) Published(ctx context.Context, kit, version string, at time.Time) error {
+	return l.Ledger.Published(ctx, gallery.KitLedgerKey(kit), version, at)
 }
 
 // galleryLedger returns the ledger on DATABASE_URL, or a no-op ledger when it is unset (CI,
@@ -339,6 +396,9 @@ func runGalleryPublish(ctx context.Context, a galleryArgs, out io.Writer) error 
 		return err
 	}
 	defer closeLedger()
+	if a.kit {
+		return publishGallery(ctx, galleryKitFolder(a.out), kitKeyLedger{ledger}, a.theme, a.version, out)
+	}
 	return publishGallery(ctx, galleryFolder(a.out), ledger, a.theme, a.version, out)
 }
 
@@ -386,7 +446,11 @@ func runGalleryList(ctx context.Context, a galleryArgs, out io.Writer) error {
 }
 
 func runGalleryGC(a galleryArgs, out io.Writer) error {
-	removed, err := galleryFolder(a.out).GC(a.theme, a.keep)
+	folder := galleryFolder(a.out)
+	if a.kit {
+		folder = galleryKitFolder(a.out)
+	}
+	removed, err := folder.GC(a.theme, a.keep)
 	if err != nil {
 		fmt.Fprintf(out, "gallery: %v\n", err)
 		return exitError{1}
