@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -31,12 +32,14 @@ type BuildInput struct {
 	Package fs.FS
 	Folder  Folder
 	// Prefix is the sub-path the demo is served under, "/t/<theme>".
-	Prefix   string
-	Limits   Limits
-	Ledger   Ledger
-	LedgerID int64
-	Out      io.Writer
-	Now      func() time.Time
+	Prefix string
+	// RequireExported is set by kit builds: a 200 probe without a query must exist as an exported file.
+	RequireExported bool
+	Limits          Limits
+	Ledger          Ledger
+	LedgerID        int64
+	Out             io.Writer
+	Now             func() time.Time
 }
 
 // Build renders the site into a staged folder and commits it as built or failed. ctx must already
@@ -183,12 +186,33 @@ func renderSite(ctx context.Context, in BuildInput, lim *limited, staged string,
 	return site, true
 }
 
+// requireExported fails every probe that answered 200 for a plain path whose page is not in the
+// staged folder. kinds is in probe order.
+func requireExported(probes []Probe, kinds []KindResult, staged string) {
+	for i, p := range probes {
+		if p.Status != http.StatusOK || strings.Contains(p.Path, "?") || i >= len(kinds) || !kinds[i].OK {
+			continue
+		}
+		file, err := staticexport.FilePath(p.Path, true)
+		if err == nil {
+			_, err = os.Stat(filepath.Join(staged, file))
+		}
+		if err != nil {
+			kinds[i].OK = false
+			kinds[i].Reason = fmt.Sprintf("kind %q: %s not exported", p.Kind, p.Path)
+		}
+	}
+}
+
 // finishSite runs the checks and rewrites that need the crawled folder.
 func finishSite(ctx context.Context, in BuildInput, lim *limited, site staticexport.Site, staged string, res *Result) {
 	res.Kinds = CheckKinds(ctx, lim, in.Probes)
 	if reason := limitReason(ctx, in.Limits); reason != "" {
 		res.Reasons = append(res.Reasons, reason)
 		return
+	}
+	if in.RequireExported {
+		requireExported(in.Probes, res.Kinds, staged)
 	}
 	for _, k := range res.Kinds {
 		if !k.OK {
