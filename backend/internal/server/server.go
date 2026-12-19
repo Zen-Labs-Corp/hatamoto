@@ -886,6 +886,9 @@ func (s *Server) buildHandler() http.Handler {
 		quietAgeConfirm,
 		middleware.RequestLogger(s.logger, s.redactLogPath),
 		requestIDMiddleware,
+		// Inside the request logger so the 404 is logged; before everything that
+		// would hand the path to code that refuses invalid UTF-8.
+		rejectInvalidPath,
 		expireLegacyCookies(legacy, s.logger),
 		// Outside the intercept and the demo banner (which needs plain bytes), inside
 		// the request logger so the logged size is what goes on the wire.
