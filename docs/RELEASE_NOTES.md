@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: more Divi modules import with their figures, images and links
+
+- **What.** Bar and circle counters become figures with their percentage, a countdown keeps its date, team members their photo and profile links, slides their image and button, social icons become links, an audio module links its file, a testimonial keeps its photo, and a contact form its title. Before, only their loose text came across.
+- **Compatibility.** These modules are no longer listed as having no match. Slides stand one under the other, without the slider.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
