@@ -197,15 +197,25 @@ func TestPurgeCleansOldFormRows(t *testing.T) {
 	form := record(email.KindFormNotification, "staff@example.test")
 	confirm := record(email.KindFormConfirmation, "visitor@example.test")
 	plugin := record(email.KindPlugin, "p@example.test")
+	failed := entry("failed", "old")
+	failed.Kind, failed.Recipients = email.KindFormConfirmation, []string{"Visitor@example.test"}
+	failed.Error = "failed to set recipient Visitor@example.test: 550 no (visitor@example.test)"
+	failedID, err := s.Record(ctx, failed)
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	if n, err := s.Purge(ctx); err != nil || n != 3 {
-		t.Fatalf("Purge = %d, %v; want 3 (two bodies, one recipient)", n, err)
+	if n, err := s.Purge(ctx); err != nil || n != 5 {
+		t.Fatalf("Purge = %d, %v; want 5 (three bodies, two recipients)", n, err)
 	}
 	if g, _ := s.Get(ctx, form); g.HasBody || g.Recipients[0] != "staff@example.test" {
 		t.Errorf("form row = %+v", g)
 	}
 	if g, _ := s.Get(ctx, confirm); g.HasBody || g.Recipients[0] != "v***@e***.test" {
 		t.Errorf("confirmation row = %+v", g)
+	}
+	if g, _ := s.Get(ctx, failedID); strings.Contains(strings.ToLower(g.Error), "visitor@example.test") || !strings.Contains(g.Error, "550 no") {
+		t.Errorf("failed confirmation error = %q", g.Error)
 	}
 	if g, _ := s.Get(ctx, plugin); !g.HasBody || g.Recipients[0] != "p@example.test" {
 		t.Errorf("plugin row changed: %+v", g)

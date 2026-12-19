@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -213,22 +214,27 @@ WHERE kind = ANY($1) AND (body_text IS NOT NULL OR body_html IS NOT NULL)`, emai
 // masked address but that were written with a plain one.
 func (s *Store) maskOldRecipients(ctx context.Context) (int64, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT id, recipients FROM hatamoto_email_log
+SELECT id, recipients, error FROM hatamoto_email_log
 WHERE kind = ANY($1) AND EXISTS (SELECT 1 FROM unnest(recipients) r WHERE strpos(r, '***') = 0)`, email.MaskedRecipientKinds())
 	if err != nil {
 		return 0, fmt.Errorf("emaillog: purge recipients: %w", err)
 	}
 	type fix struct {
-		id   int64
-		rcpt []string
+		id     int64
+		rcpt   []string
+		errMsg string
 	}
 	fixes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (fix, error) {
 		var f fix
-		if err := r.Scan(&f.id, &f.rcpt); err != nil {
+		if err := r.Scan(&f.id, &f.rcpt, &f.errMsg); err != nil {
 			return f, err
 		}
 		for i, a := range f.rcpt {
-			f.rcpt[i] = email.MaskAddress(a)
+			masked := email.MaskAddress(a)
+			if a != "" {
+				f.errMsg = strings.NewReplacer(a, masked, strings.ToLower(a), masked).Replace(f.errMsg)
+			}
+			f.rcpt[i] = masked
 		}
 		return f, nil
 	})
@@ -236,7 +242,7 @@ WHERE kind = ANY($1) AND EXISTS (SELECT 1 FROM unnest(recipients) r WHERE strpos
 		return 0, fmt.Errorf("emaillog: purge recipients: %w", err)
 	}
 	for i, f := range fixes {
-		if _, err := s.pool.Exec(ctx, `UPDATE hatamoto_email_log SET recipients = $2 WHERE id = $1`, f.id, f.rcpt); err != nil {
+		if _, err := s.pool.Exec(ctx, `UPDATE hatamoto_email_log SET recipients = $2, error = $3 WHERE id = $1`, f.id, f.rcpt, f.errMsg); err != nil {
 			return int64(i), fmt.Errorf("emaillog: purge recipients: %w", err)
 		}
 	}
