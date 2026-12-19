@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: pictures of Elementor carousels and galleries come across
+
+- **What.** An Elementor image carousel or Pro gallery lost all its pictures on import from an export file; only the widget's name was left, as text. The pictures now come in as a gallery with the widget's columns per screen, up to six. A slideshow of one picture at a time becomes small pictures in a row.
+- **Compatibility.** New imports from an export file only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Elementor's newer elements, nested accordions and nested tabs come across
 
 - **What.** Elementor 4 saves headings, paragraphs, buttons, images and boxes in a new format, and its current accordion and tabs keep each panel's content in child boxes. The importer knew neither: the new elements were dropped and an accordion became a list of titles with its content loose below. Both now become the matching builder blocks. File and link addresses kept in unknown widgets are no longer printed on the page as text.

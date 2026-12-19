@@ -415,6 +415,10 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		}
 	case "image-gallery":
 		nodes, ok = m.gallery(id, s, depth)
+	case "image-carousel":
+		nodes, ok = m.pictures(id, setList(s, "carousel"), elPictureColumns(s, "slides_to_show", [3]int{3, 2, 1}, [3]int{3, 2, 2}), depth)
+	case "gallery":
+		nodes, ok = m.galleries(id, s, depth)
 	case "testimonial":
 		nodes, ok = m.testimonial(id, s, depth)
 	case "accordion", "toggle":
@@ -810,8 +814,16 @@ func (m *elMapper) gallery(id string, s map[string]any, depth int) ([]*builder.N
 	if !fits(depth, 2) {
 		return nil, false
 	}
+	return m.pictures(id, setList(s, "gallery"), nil, depth)
+}
+
+// pictures is a gallery of the pictures in list; st sets its columns.
+func (m *elMapper) pictures(id string, list []map[string]any, st map[string]map[string]string, depth int) ([]*builder.Node, bool) {
+	if !fits(depth, 2) {
+		return nil, false
+	}
 	var kids []*builder.Node
-	for _, g := range setList(s, "gallery") {
+	for _, g := range list {
 		if m.full() {
 			break
 		}
@@ -820,7 +832,45 @@ func (m *elMapper) gallery(id string, s map[string]any, depth int) ([]*builder.N
 	if len(kids) == 0 {
 		return nil, true
 	}
-	return []*builder.Node{m.mk(id, "gallery", nil, nil, kids...)}, true
+	return []*builder.Node{m.mk(id, "gallery", nil, st, kids...)}, true
+}
+
+// galleries is Elementor Pro's gallery: one set of pictures, or several sets
+// that each have a title.
+func (m *elMapper) galleries(id string, s map[string]any, depth int) ([]*builder.Node, bool) {
+	st := elPictureColumns(s, "columns", [3]int{4, 2, 1}, [3]int{1, 1, 1})
+	if setStr(s, "gallery_type") != "multiple" {
+		return m.pictures(id, setList(s, "gallery"), st, depth)
+	}
+	var out []*builder.Node
+	for _, g := range setList(s, "galleries") {
+		nodes, ok := m.pictures(m.sub(id, "g"), setList(g, "multiple_gallery"), st, depth)
+		if !ok {
+			return nil, false
+		}
+		if t := plainText(setStr(g, "gallery_title")); t != "" && len(nodes) > 0 {
+			out = append(out, m.mk(m.sub(id, "t"), "heading", headingProps(t, 3), nil))
+		}
+		out = append(out, nodes...)
+	}
+	return out, true
+}
+
+// elPictureColumns is the number of pictures side by side on desktop, tablet
+// and phone: the setting, else Elementor's default, at least least and at most
+// the six a grid has room for. A slideshow of one picture at a time would
+// otherwise become a column of full-size pictures.
+func elPictureColumns(s map[string]any, key string, def, least [3]int) map[string]map[string]string {
+	st := map[string]map[string]string{}
+	for i, bp := range []struct{ name, suffix string }{{"base", ""}, {"md", "_tablet"}, {"sm", "_mobile"}} {
+		n := def[i]
+		if v := int(setNum(s, key+bp.suffix)); v > 0 {
+			n = v
+		}
+		n = min(max(n, least[i]), 6)
+		st[bp.name] = map[string]string{"gtc": strings.TrimSuffix(strings.Repeat("1fr ", n), " ")}
+	}
+	return st
 }
 
 func (m *elMapper) testimonial(id string, s map[string]any, depth int) ([]*builder.Node, bool) {
