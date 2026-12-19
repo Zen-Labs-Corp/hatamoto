@@ -133,3 +133,17 @@ func TestMaskedSendErrorHoldsNoAddressAndKeepsCause(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestProcessLogUsesLogSubject(t *testing.T) {
+	svc, _, _ := newLoggedSink(t, smtptest.Options{}, nil)
+	var logs bytes.Buffer
+	svc.logger = slog.New(slog.NewTextHandler(&logs, nil))
+	_, err := svc.SendTrackedWith(context.Background(), SendOptions{Kind: KindOther, LogSubject: "Hi {{name}}"},
+		[]string{"a@example.com"}, "Hi Ann", "<p>x</p>", "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out := logs.String(); strings.Contains(out, "Ann") || !strings.Contains(out, "{{name}}") {
+		t.Errorf("process log = %s", out)
+	}
+}

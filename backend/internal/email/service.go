@@ -560,6 +560,7 @@ func (s *Service) SendTracked(ctx context.Context, to []string, subject, htmlBod
 // SendOptions{} for default behaviour identical to SendTracked.
 func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []string, subject, htmlBody, textBody string) (string, error) {
 	c := *s.cfg.Load()
+	logSubject := cmp.Or(opts.LogSubject, subject)
 	if opts.FromName == "" {
 		opts.FromName = s.siteFromName(ctx, c)
 	}
@@ -579,14 +580,14 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	}
 	if !c.configured() {
 		s.logger.Info("email service not configured, dropping send",
-			slog.String("subject", subject),
+			slog.String("subject", logSubject),
 			slog.Int("recipient_count", len(to)),
 		)
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusSuppressed, nil)
 		return "", nil
 	}
 
-	if runenv.Suppress(ctx, s.logger, runenv.Mail, "subject", subject, "recipient_count", len(to)) {
+	if runenv.Suppress(ctx, s.logger, runenv.Mail, "subject", logSubject, "recipient_count", len(to)) {
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusSuppressed, nil)
 		return "", nil
 	}
@@ -597,7 +598,7 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	// from getting links to half-finished surfaces. Toggle off when done.
 	if os.Getenv("EMAIL_DISABLED") == "true" {
 		s.logger.Warn("email disabled by EMAIL_DISABLED env var, dropping send",
-			slog.String("subject", subject),
+			slog.String("subject", logSubject),
 			slog.Int("recipient_count", len(to)),
 		)
 		s.record(ctx, c, opts, to, subject, htmlBody, textBody, "", StatusSuppressed, nil)
@@ -628,7 +629,7 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 		}
 		s.logger.Error("failed to send email",
 			slog.String("error", logged),
-			slog.String("subject", subject),
+			slog.String("subject", logSubject),
 		)
 		if opts.masksRecipients() {
 			return "", maskedSendError{msg: "failed to send email: " + logged, err: err}
@@ -637,7 +638,7 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	}
 
 	s.logger.Info("email sent successfully",
-		slog.String("subject", subject),
+		slog.String("subject", logSubject),
 		slog.Int("recipient_count", len(to)),
 		slog.String("message_id", messageID),
 	)
