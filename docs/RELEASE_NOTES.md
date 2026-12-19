@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: no empty cells in galleries with WebP pictures
+
+- **What.** In a gallery whose pictures have WebP or AVIF copies, every second cell stayed empty (two of three with both). `<picture>` has no box of its own, so its `<source>` elements were counted as items of the grid. They are hidden now; browsers still pick the best format.
+- **Compatibility.** CSS only. Galleries with WebP or AVIF copies show their pictures side by side without gaps.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
