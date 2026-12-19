@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: names from the Elementor editor no longer show on the page
+
+- **What.** Text of an Elementor widget the importer has no block for is kept. With it came names only an editor sees ("Slide #1", "Image Carousel"), default texts of post lists ("Load More", "No more posts to show") and settings of add-ons ("I am a tooltip", a font name). These are left out now. A button label the owner wrote is kept.
+- **Compatibility.** New imports from an export file only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: saved Elementor templates come across with the pages that show them
 
 - **What.** Elementor pages often show a saved template (a call to action, a contact strip) through a shortcode, a Template widget or a global widget, and hold only its number. An import from an export file printed the shortcode, `[elementor-template id="12"]`, as text and left the content out. The template's content now goes into the page, with its pictures, links and forms; a form in a template is imported once, however many pages show it. Other shortcodes in a Shortcode widget are left out as they are in a page body, and the shortcode of an imported form shows that form.
