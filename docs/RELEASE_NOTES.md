@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: saved Elementor templates come across with the pages that show them
+
+- **What.** Elementor pages often show a saved template (a call to action, a contact strip) through a shortcode, a Template widget or a global widget, and hold only its number. An import from an export file printed the shortcode, `[elementor-template id="12"]`, as text and left the content out. The template's content now goes into the page, with its pictures, links and forms; a form in a template is imported once, however many pages show it. Other shortcodes in a Shortcode widget are left out as they are in a page body, and the shortcode of an imported form shows that form.
+- **Compatibility.** Imports from an export file only; a live site already sends the template's content. The report says how many templates were missing from the file.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.

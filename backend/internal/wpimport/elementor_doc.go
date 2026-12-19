@@ -402,6 +402,12 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		}
 	case "icon-list":
 		nodes = m.iconList(id, s)
+	case "shortcode":
+		if strings.TrimSpace(setStr(s, "_html")) != "" {
+			ok = false // the live page shows what the shortcode printed
+			break
+		}
+		return m.shortcode(id, setStr(s, "shortcode"))
 	case "divider":
 		nodes = []*builder.Node{m.mk(id, "divider", nil, nil)}
 	case "spacer":
@@ -915,7 +921,8 @@ func (m *elMapper) counter(id string, s map[string]any) ([]*builder.Node, bool) 
 // form maps an imported Elementor Pro form to a form node, else keeps its labels as text.
 func (m *elMapper) form(e elElement, id string) []*builder.Node {
 	if m.env.formSlug != nil {
-		if slug, ok := m.env.formSlug(formKey(PluginElementor, m.postID+"-"+e.ID)); ok && slug != "" && len(slug) <= elMaxSlug {
+		owner := firstNonEmpty(setStr(e.Settings, elTemplateOwner), m.postID)
+		if slug, ok := m.env.formSlug(formKey(PluginElementor, owner+"-"+e.ID)); ok && slug != "" && len(slug) <= elMaxSlug {
 			m.mapped++
 			return []*builder.Node{m.mk(id, "form", map[string]any{"slug": slug}, nil)}
 		}
