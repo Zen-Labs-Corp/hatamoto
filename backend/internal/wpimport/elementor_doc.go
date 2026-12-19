@@ -617,12 +617,16 @@ func (m *elMapper) heading(id string, s map[string]any) []*builder.Node {
 	return []*builder.Node{m.mk(id, "heading", headingProps(title, level), alignStyle(s, "ta", elTextAlign))}
 }
 
+// setLabel is a title of the settings as plain text. Elementor prints it as
+// HTML, so the data may hold "&amp;", while a builder text is escaped when it
+// is shown.
+func setLabel(set map[string]any, key string) string { return html.UnescapeString(setStr(set, key)) }
+
 func headingProps(title string, level int) map[string]any {
-	key := "text"
 	if strings.Contains(title, "<") {
-		key = "html"
+		return map[string]any{"html": title, "level": level}
 	}
-	return map[string]any{key: title, "level": level}
+	return map[string]any{"text": html.UnescapeString(title), "level": level}
 }
 
 func headingLevel(tag string, def int) int {
@@ -707,7 +711,7 @@ func (m *elMapper) button(id, text string, link map[string]any) []*builder.Node 
 	if text == "" {
 		return nil
 	}
-	p := map[string]any{"text": text}
+	p := map[string]any{"text": html.UnescapeString(text)}
 	if h := m.href(setStr(link, "url")); h != "" {
 		p["href"] = h
 		if v := setStr(link, "is_external"); v == "on" || v == "true" || v == "1" {
@@ -723,6 +727,8 @@ func (m *elMapper) iconList(id string, s map[string]any) []*builder.Node {
 		t := setStr(it, "text")
 		if strings.Contains(t, "<") {
 			t = plainText(t)
+		} else {
+			t = html.UnescapeString(t)
 		}
 		if t = strings.Join(strings.Fields(t), " "); t != "" {
 			items = append(items, t)
@@ -807,8 +813,11 @@ func (m *elMapper) gallery(id string, s map[string]any, depth int) ([]*builder.N
 }
 
 func (m *elMapper) testimonial(id string, s map[string]any, depth int) ([]*builder.Node, bool) {
-	text := plainText(setStr(s, "testimonial_content"))
-	name, job := setStr(s, "testimonial_name"), setStr(s, "testimonial_job")
+	text := setLabel(s, "testimonial_content")
+	if strings.Contains(setStr(s, "testimonial_content"), "<") {
+		text = plainText(setStr(s, "testimonial_content"))
+	}
+	name, job := setLabel(s, "testimonial_name"), setLabel(s, "testimonial_job")
 	if text == "" || over(text, elMaxQuote) || over(name, elMaxLine) || over(job, elMaxLine) {
 		return nil, false
 	}
@@ -835,7 +844,7 @@ func (m *elMapper) items(id string, s map[string]any, depth int, root, item, tit
 	}
 	var kids []*builder.Node
 	for _, it := range setList(s, "tabs") {
-		title, body := setStr(it, "tab_title"), setStr(it, "tab_content")
+		title, body := setLabel(it, "tab_title"), setStr(it, "tab_content")
 		if m.full() {
 			m.overflow = append(m.overflow, "<p>"+html.EscapeString(title)+"</p>", body)
 			continue
@@ -880,7 +889,7 @@ func (m *elMapper) card(id string, s map[string]any, depth int, titleKey, descKe
 	}
 	if d := setStr(s, descKey); d != "" {
 		if !strings.Contains(d, "<") {
-			d = "<p>" + html.EscapeString(d) + "</p>" // textarea markup (<br>, <strong>, links) goes to the sanitiser as it is
+			d = "<p>" + html.EscapeString(html.UnescapeString(d)) + "</p>" // textarea markup (<br>, <strong>, links) goes to the sanitiser as it is
 		}
 		kids = append(kids, m.rich(d, m.sub(id, "t"))...)
 	}
@@ -893,7 +902,7 @@ func (m *elMapper) card(id string, s map[string]any, depth int, titleKey, descKe
 
 func (m *elMapper) counter(id string, s map[string]any) ([]*builder.Node, bool) {
 	value := setStr(s, "ending_number")
-	prefix, suffix, title := setStr(s, "number_prefix"), setStr(s, "number_suffix"), setStr(s, "title")
+	prefix, suffix, title := setStr(s, "number_prefix"), setStr(s, "number_suffix"), setLabel(s, "title")
 	if suffix == "" {
 		suffix = setStr(s, "suffix")
 	}

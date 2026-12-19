@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor titles no longer show `&amp;`
+
+- **What.** Elementor stores some titles and labels with HTML entities. They were copied as they are into blocks that hold plain text, so visitors saw `Oil &amp; Gas`. Headings, buttons, icon lists, accordion and tab titles, counters, testimonials and card descriptions are now decoded.
+- **Compatibility.** New imports only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
