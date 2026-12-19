@@ -41,10 +41,10 @@ func (s *Server) adminPathValue() string {
 	return defaultAdminPrefix
 }
 
-// redactLogPath is the path as logged: the admin prefix, any preview token and
-// plugin hook secrets are hidden.
+// redactLogPath is the path as logged: the admin prefix, any preview token,
+// plugin route values and plugin hook secrets are hidden.
 func (s *Server) redactLogPath(p string) string {
-	return redactHookSecret(redactPreviewToken(s.redactAdminPath(p)))
+	return redactHookSecret(s.redactPluginRoute(redactPreviewToken(s.redactAdminPath(p))))
 }
 
 // redactHookSecret hides the segments after /hooks/<provider>/ of a plugin route

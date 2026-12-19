@@ -108,7 +108,7 @@ func TestBuildHandlerLogsRedactedHookSecret(t *testing.T) {
 	out := buf.String()
 	// The route shell has nil collaborators, so the request may log as a
 	// recovered panic; either logger must show the redacted path.
-	if !strings.Contains(out, "path=/p/members/hooks/postmark/[redacted]") {
+	if !strings.Contains(out, "path=/p/members/<unmatched>") {
 		t.Fatalf("no redacted path in the log:\n%s", out)
 	}
 	if strings.Contains(out, "SECRETVALUE") {

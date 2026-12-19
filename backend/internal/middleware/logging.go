@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"hatamoto.dev/core/internal/logutil"
@@ -69,7 +70,12 @@ func RequestLogger(logger *slog.Logger, redact func(path string) string) func(ht
 			duration := time.Since(start)
 
 			// Log request
-			logger.Info("http request",
+			level := slog.LevelInfo
+			if wrapped.status == http.StatusTooManyRequests {
+				// A limiter answers floods; one Info line each would drown the log.
+				level = slog.LevelDebug
+			}
+			logger.LogAttrs(r.Context(), level, "http request",
 				slog.String("method", logutil.CapField(r.Method)),
 				slog.String("path", path),
 				slog.String("remote_addr", r.RemoteAddr),
@@ -82,11 +88,13 @@ func RequestLogger(logger *slog.Logger, redact func(path string) string) func(ht
 	}
 }
 
-// redactPath applies redact to p (a nil redact leaves it unchanged) and caps the result.
+// redactPath applies redact to p (a nil redact leaves it unchanged), replaces
+// invalid UTF-8 and caps the result.
 func redactPath(redact func(string) string, p string) string {
 	if redact != nil {
 		p = redact(p)
 	}
+	p = strings.ToValidUTF8(p, "\uFFFD")
 	return logutil.CapField(p)
 }
 
