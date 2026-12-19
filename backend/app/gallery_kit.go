@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/gallery"
@@ -108,6 +109,9 @@ func renderKitGallery(ctx context.Context, a galleryArgs, fileRaw []byte, folder
 	}
 	defer mdb.Close()
 	ctx = packages.WithActor(ctx, packages.Actor{Email: "cli"})
+	if err := bootstrapKitSite(ctx, mdb, logger); err != nil {
+		return gallery.Result{}, 0, err
+	}
 	d, comments, err := kitDeps(ctx, mgr, mdb, logger)
 	if err != nil {
 		return gallery.Result{}, 0, err
@@ -171,6 +175,23 @@ func renderKitGallery(ctx context.Context, a galleryArgs, fileRaw []byte, folder
 		Limits: a.limits, Ledger: ledger, LedgerID: id, Out: out,
 	})
 	return r, len(declared), err
+}
+
+// bootstrapKitSite makes the migrated, empty database a finished site: the server creates the
+// site row and the owner at first boot, which a build never runs, and a site still in setup
+// would not serve its pages.
+func bootstrapKitSite(ctx context.Context, db *database.DB, logger *slog.Logger) error {
+	if _, err := db.Pool().Exec(ctx, `INSERT INTO hatamoto_site_config (company_name) VALUES ('') ON CONFLICT (id) DO NOTHING`); err != nil {
+		return fmt.Errorf("create site row: %w", err)
+	}
+	if _, err := auth.NewBootstrap(db).CreateFirstOwner(ctx, "Gallery", "owner@gallery.invalid", uuid.NewString()); err != nil {
+		return fmt.Errorf("create owner: %w", err)
+	}
+	name, lang, tz := "Kit gallery", "en", "UTC"
+	_, err := siteconfig.NewStore(db, logger).Update(ctx, siteconfig.UpdateInput{
+		CompanyName: &name, Language: &lang, Timezone: &tz, SetupCompleted: true,
+	})
+	return err
 }
 
 // kitPagePaths finds the public path of every page the kit declares, the way the site routes it.
