@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: names from the Elementor editor no longer show on the page
+
+- **What.** Text of an Elementor widget the importer has no block for is kept. With it came names only an editor sees ("Slide #1", "Image Carousel"), default texts of post lists ("Load More", "No more posts to show") and settings of add-ons ("I am a tooltip", a font name). These are left out now. A button label the owner wrote is kept.
+- **Compatibility.** New imports from an export file only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.

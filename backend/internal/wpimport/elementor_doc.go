@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"html"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -43,8 +44,16 @@ var elMediaRe = sync.OnceValue(func() *regexp.Regexp {
 var elSkipKeyParts = []string{
 	"color", "size", "typography", "url", "link", "icon", "animation", "align", "background", "border",
 	"padding", "margin", "type", "layout", "style", "skin", "position", "effect", "direction", "hover",
-	"transition", "tag",
+	"transition", "tag", "width", "height", "font", "nothing_found", "no_posts",
 }
+
+// elEditorKeys are names only an editor sees, and the default texts add-ons
+// store on every widget.
+var elEditorKeys = []string{"carousel_name", "slides_name", "menu_name", "gallery_title", "tooltip_content", "ha_cmc_text"}
+
+// elDefaultTexts are button texts Elementor stores with a list of posts. They
+// do nothing without the list; a text the owner wrote instead is kept.
+var elDefaultTexts = []string{"Load More", "Loading...", "Read More »", "« Previous", "Next »", "Previous", "Next"}
 
 // elBlockClosers are the tags a long richtext may be split after.
 var elBlockClosers = []string{"</p>", "</div>", "</ul>", "</ol>", "</li>", "</table>", "</blockquote>", "</pre>", "</h1>", "</h2>", "</h3>", "</h4>", "</h5>", "</h6>"}
@@ -468,8 +477,16 @@ func (m *elMapper) text(e elElement) string {
 	if h, ok := e.Settings["_html"].(string); ok && strings.TrimSpace(h) != "" {
 		return h
 	}
+	set := e.Settings
+	if e.WidgetType == "nested-carousel" { // the slides' names show in the editor only
+		set = maps.Clone(set)
+		delete(set, "carousel_items")
+	}
 	var parts []string
-	harvestText(e.Settings, &parts)
+	harvestText(set, &parts)
+	parts = slices.DeleteFunc(parts, func(p string) bool {
+		return slices.Contains(elDefaultTexts, html.UnescapeString(plainText(p)))
+	})
 	return strings.Join(parts, "\n")
 }
 
@@ -535,6 +552,9 @@ func harvestKey(v any, out *[]string, text bool) {
 func skipTextKey(k string) bool {
 	k = strings.ToLower(k)
 	if strings.HasPrefix(k, "_") || k == "id" || strings.HasSuffix(k, "_id") {
+		return true
+	}
+	if slices.Contains(elEditorKeys, k) {
 		return true
 	}
 	for _, p := range elSkipKeyParts {
