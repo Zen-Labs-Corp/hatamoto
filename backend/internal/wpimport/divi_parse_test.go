@@ -145,3 +145,29 @@ func TestDiviFormID(t *testing.T) {
 		t.Errorf("ids %q %q %q", ia, ib, ic)
 	}
 }
+
+func TestParseDiviSwitchedOff(t *testing.T) {
+	// The attributes Divi 4.27 writes for a module hidden on every device.
+	const off = ` disabled_on="on|on|on" _builder_version="4.27.9" disabled="on"`
+	body := `[et_pb_section fb_built="1"][et_pb_row][et_pb_column type="4_4"]` +
+		`[et_pb_text` + off + `]<p>Old offer</p>[/et_pb_text]` +
+		`[et_pb_text disabled="off"]<p>Shown</p>[/et_pb_text]` +
+		`[et_pb_image src="https://old.example.test/off.jpg" disabled="on"]` +
+		`[et_pb_text]<p>After the image</p>[/et_pb_text]` +
+		`[/et_pb_column][/et_pb_row][/et_pb_section]` +
+		`[et_pb_section` + off + `][et_pb_row][et_pb_column type="4_4"][et_pb_text]<p>In an old section</p>[/et_pb_text][/et_pb_column][/et_pb_row][/et_pb_section]`
+	doc, _ := diviTestDoc(t, body, diviEnv{})
+	flat := Convert(body, false).HTML
+	for name, got := range map[string]string{"builder page": mustJSON(t, doc.Nodes), "flat body": flat} {
+		for _, gone := range []string{"Old offer", "off.jpg", "In an old section"} {
+			if strings.Contains(got, gone) {
+				t.Errorf("%s shows the switched-off %q: %s", name, gone, got)
+			}
+		}
+		for _, kept := range []string{"Shown", "After the image"} {
+			if !strings.Contains(got, kept) {
+				t.Errorf("%s lost %q: %s", name, kept, got)
+			}
+		}
+	}
+}

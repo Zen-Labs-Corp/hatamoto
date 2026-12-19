@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -182,6 +183,9 @@ func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
 		for k, v := range n.Attrs {
 			n.Attrs[k] = diviUnescape.Replace(v)
 		}
+		if diviOff(n) && closers[name] <= 0 {
+			continue // never closed: only this tag goes, not the modules after it
+		}
 		top := stack[len(stack)-1]
 		settle(top)
 		top.Kids = append(top.Kids, n)
@@ -194,7 +198,20 @@ func parseDivi(s string) (root *diviNode, ok bool, dropped []string) {
 	for _, n := range stack {
 		finish(n)
 	}
+	diviDropOff(root)
 	return root, ok, dropped
+}
+
+// diviOff reports whether the owner switched n off. Divi renders such a
+// section, row or module for nobody, so it is not part of the page.
+func diviOff(n *diviNode) bool { return n.Attrs["disabled"] == "on" }
+
+// diviDropOff removes what is switched off, with everything inside it.
+func diviDropOff(n *diviNode) {
+	n.Kids = slices.DeleteFunc(n.Kids, diviOff)
+	for _, k := range n.Kids {
+		diviDropOff(k)
+	}
 }
 
 // diviFormID is the stable id of a contact form node: the first 12 hex digits

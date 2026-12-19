@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: modules switched off in Divi stay off after a WordPress import
+
+- **What.** A section, row or module the owner had disabled in Divi (an old offer, a seasonal banner) is no longer imported. WordPress shows it to nobody, but the import put its text on the public page. This covers builder pages, plain bodies and contact forms.
+- **Compatibility.** Only content with Divi's `disabled="on"` changes. Modules hidden on some devices only are imported as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: listing excerpts skip image captions
 
 - **What.** A post without its own excerpt gets one from its body on listing cards. When the body opened with a captioned image, the card's excerpt started with the caption. The automatic excerpt now leaves out `<figcaption>` text and starts with the body text; a body whose only text is a caption still uses the caption. Fixes #835.
