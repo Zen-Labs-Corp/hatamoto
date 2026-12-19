@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Divi 5 sites can be imported
+
+- **What.** Divi 5 stores a layout as blocks whose text, images and links sit in block comments. The WordPress import dropped the comments, so a page read from an export file came out empty. Such pages now become builder pages and posts clean HTML, like those of Divi 4.
+- **Compatibility.** Sites on Divi 4 import as before. Colours set as Divi global variables are not read; text on a dark background that came across is made light.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a Divi button in a post is imported once
 
 - **What.** Each Divi button in a post or another type without the builder came across twice in a WordPress import.

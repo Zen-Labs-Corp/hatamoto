@@ -24,7 +24,7 @@ var diviStripRe = sync.OnceValue(func() *regexp.Regexp {
 // reported as unknown (its text is kept all the same).
 var diviKnown = map[string]bool{
 	"et_pb_section": true, "et_pb_fullwidth_section": true, "et_pb_row": true, "et_pb_row_inner": true,
-	"et_pb_column": true, "et_pb_column_inner": true,
+	"et_pb_column": true, "et_pb_column_inner": true, "et_pb_group": true, "et_pb_group_carousel": true,
 	"et_pb_text": true, "et_pb_image": true, "et_pb_button": true, "et_pb_blurb": true, "et_pb_cta": true,
 	"et_pb_testimonial": true, "et_pb_accordion": true, "et_pb_accordion_item": true, "et_pb_toggle": true,
 	"et_pb_tabs": true, "et_pb_tab": true, "et_pb_video": true, "et_pb_gallery": true, "et_pb_divider": true,
@@ -126,7 +126,8 @@ func (f *diviFlattener) kids(n *diviNode) {
 func (f *diviFlattener) flat(n *diviNode) {
 	start := f.b.Len()
 	switch n.Name {
-	case "", "et_pb_section", "et_pb_fullwidth_section", "et_pb_row", "et_pb_row_inner", "et_pb_column", "et_pb_column_inner":
+	case "", "et_pb_section", "et_pb_fullwidth_section", "et_pb_row", "et_pb_row_inner", "et_pb_column", "et_pb_column_inner",
+		"et_pb_group", "et_pb_group_carousel":
 		if n.Name != "" {
 			f.res.Divi++
 			f.converted[n.Name] = true

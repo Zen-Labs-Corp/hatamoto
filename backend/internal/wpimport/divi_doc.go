@@ -409,6 +409,9 @@ func (b *diviBuilder) convert(n *diviNode, depth int) []*builder.Node {
 	switch n.Name {
 	case "":
 		return b.richtext(n.Inner, false)
+	case "et_pb_group", "et_pb_group_carousel": // Divi 5: a box of modules
+		b.st.Mapped++
+		return []*builder.Node{b.box("", b.style(a), b.columnContent(n, depth+1))}
 	case "et_pb_section", "et_pb_fullwidth_section":
 		b.st.Mapped++
 		return []*builder.Node{b.section(n, depth)}
