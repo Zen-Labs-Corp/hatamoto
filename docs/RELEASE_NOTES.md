@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: no empty cells in galleries with WebP pictures
+
+- **What.** In a gallery whose pictures have WebP or AVIF copies, every second cell stayed empty (two of three with both). `<picture>` has no box of its own, so its `<source>` elements were counted as items of the grid. They are hidden now; browsers still pick the best format.
+- **Compatibility.** CSS only. Galleries with WebP or AVIF copies show their pictures side by side without gaps.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: names from the Elementor editor no longer show on the page
 
 - **What.** Text of an Elementor widget the importer has no block for is kept. With it came names only an editor sees ("Slide #1", "Image Carousel"), default texts of post lists ("Load More", "No more posts to show") and settings of add-ons ("I am a tooltip", a font name). These are left out now. A button label the owner wrote is kept.
