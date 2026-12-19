@@ -81,3 +81,46 @@ func TestDivi5OddInput(t *testing.T) {
 		t.Errorf("mixed body = %q", got)
 	}
 }
+
+// The blocks below are as Divi 5.20 writes them when it converts a Divi 4 page.
+func TestDivi5Modules(t *testing.T) {
+	block := func(name, attrs string) string { return "<!-- wp:divi/" + name + " " + attrs + " /-->" }
+	for name, c := range map[string]struct {
+		in   string
+		want string
+	}{
+		"pricing table": {block("pricing-table", `{"title":{"innerContent":{"desktop":{"value":"Basic"}}},"currencyFrequency":{"innerContent":{"desktop":{"value":{"currency":"$","per":"visit"}}}},"price":{"innerContent":{"desktop":{"value":"49"}}},"content":{"innerContent":{"desktop":{"value":"+Descale"}}}}`),
+			`[et_pb_pricing_table title="Basic" currency="$" per="visit" sum="49"]+Descale[/et_pb_pricing_table]`},
+		"counter":         {block("counter", `{"barProgress":{"innerContent":{"desktop":{"value":"85"}}},"title":{"innerContent":{"desktop":{"value":"Same day"}}}}`), `[et_pb_counter percent="85"]Same day[/et_pb_counter]`},
+		"countdown":       {block("countdown-timer", `{"content":{"advanced":{"dateTime":{"desktop":{"value":"2027-06-30 17:00"}}}}}`), `[et_pb_countdown_timer date_time="2027-06-30 17:00"][/et_pb_countdown_timer]`},
+		"social link":     {block("social-media-follow-network", `{"socialNetwork":{"innerContent":{"desktop":{"value":{"title":"facebook","link":"https://www.facebook.com/example","label":"facebook"}}}}}`), `[et_pb_social_media_follow_network social_network="facebook" url="https://www.facebook.com/example"]facebook[/et_pb_social_media_follow_network]`},
+		"newsletter text": {block("signup", `{"title":{"innerContent":{"desktop":{"value":"Tips"}}},"content":{"desktop":{"value":"Monthly"}}}`), `[et_pb_signup title="Tips"]Monthly[/et_pb_signup]`},
+		"gallery ids":     {block("gallery", `{"image":{"advanced":{"galleryIds":{"desktop":{"value":["5","6"]}}}}}`), `[et_pb_gallery gallery_ids="5,6"][/et_pb_gallery]`},
+		"not on phones":   {block("text", `{"module":{"decoration":{"disabledOn":{"phone":{"value":"on"}}}}}`), `[et_pb_text disabled_on="on|off|off"][/et_pb_text]`},
+		"not on desktop":  {block("text", `{"module":{"decoration":{"disabledOn":{"desktop":{"value":"on"},"phone":{"value":"off"}}}}}`), `[et_pb_text disabled_on="off|off|on"][/et_pb_text]`},
+		"switched off":    {block("text", `{"module":{"decoration":{"disabledOn":{"phone":{"value":"on"},"tablet":{"value":"on"},"desktop":{"value":"on"}}}}}`), `[et_pb_text disabled="on"][/et_pb_text]`},
+	} {
+		if got := divi5Shortcodes(c.in); got != c.want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, c.want)
+		}
+	}
+}
+
+func TestDivi5ContactForm(t *testing.T) {
+	body := `<!-- wp:divi/contact-form {"module":{"advanced":{"successMessage":{"desktop":{"value":"Thanks"}}}},"email":{"advanced":{"receiver":{"desktop":{"value":"owner@example.com"}}},"innerContent":{"desktop":{"value":"%%Name%%"}}},"title":{"innerContent":{"desktop":{"value":"Book"}}},"button":{"innerContent":{"desktop":{"value":{"text":"Send it"}}}}} -->` +
+		`<!-- wp:divi/contact-field {"fieldItem":{"advanced":{"id":{"desktop":{"value":"Email"}},"type":{"desktop":{"value":"email"}}},"innerContent":{"desktop":{"value":"Email address"}}}} /-->` +
+		`<!-- wp:divi/contact-field {"fieldItem":{"advanced":{"id":{"desktop":{"value":"Type"}},"type":{"desktop":{"value":"select"}},"required":{"desktop":{"value":"off"}},"selectOptions":{"desktop":{"value":[{"value":"Electric","checked":"0","dragID":"-1"},{"value":"Stove [gas]","checked":"0","dragID":"0"}]}}},"innerContent":{"desktop":{"value":"Kettle type"}}}} /-->` +
+		`<!-- /wp:divi/contact-form -->`
+	src, _, ok := diviSource(&Item{Raw: body}, false)
+	root, _, _ := parseDivi(src)
+	if !ok || len(root.Kids) != 1 {
+		t.Fatalf("source = %s", src)
+	}
+	m := diviSourceForm(root.Kids[0], "rest", "").Mapped
+	if len(m.Fields) != 2 || m.Fields[0].Type != "email" || !m.Fields[0].Required || m.Fields[1].Required || len(m.Fields[1].Options) != 2 || m.Fields[1].Options[1].Value != "Stove [gas]" || m.Submit != "Send it" {
+		t.Errorf("form = %+v", m)
+	}
+	if strings.Contains(src, "owner@example.com") {
+		t.Errorf("the notification address is in %s", src)
+	}
+}

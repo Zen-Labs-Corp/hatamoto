@@ -161,6 +161,7 @@ func divi5Box(name string, a map[string]any) []divi5Attr {
 			out = append(out, divi5Attr{d.key, v})
 		}
 	}
+	out = append(out, divi5Hidden(a)...)
 	switch t := divi5Text(a, "module.advanced.type.desktop.value"); {
 	case name == "section" && t == "fullwidth":
 		out = append(out, divi5Attr{"fullwidth", "on"})
@@ -168,6 +169,27 @@ func divi5Box(name string, a map[string]any) []divi5Attr {
 		out = append(out, divi5Attr{"type", t})
 	}
 	return out
+}
+
+// divi5Hidden is the devices a block is hidden on, as Divi 4 wrote them. Only
+// an "on" of its own hides it on a device; nothing is taken from a wider one.
+// Hidden on all of them, the block is switched off.
+func divi5Hidden(a map[string]any) []divi5Attr {
+	var on [3]string
+	for i, device := range []string{"phone", "tablet", "desktop"} {
+		on[i] = "off"
+		if divi5Text(a, "module.decoration.disabledOn."+device+".value") == "on" {
+			on[i] = "on"
+		}
+	}
+	switch v := strings.Join(on[:], "|"); v {
+	case "off|off|off":
+		return nil
+	case "on|on|on":
+		return []divi5Attr{{"disabled", "on"}}
+	default:
+		return []divi5Attr{{"disabled_on", v}}
+	}
 }
 
 // divi5Dark reports whether a background colour is dark; known is false for
@@ -193,21 +215,82 @@ func divi5NewWindow(v string) string {
 	return ""
 }
 
+// divi5Fields names, per block, where Divi 5 keeps the attributes the
+// converter reads: attribute -> path, with "*" for the desktop value. The
+// names are those of the conversion outlines Divi 5 ships with its modules.
+var divi5Fields = map[string][]divi5Attr{
+	"text":            {},
+	"code":            {},
+	"divider":         {},
+	"button":          {{"button_text", "button.innerContent.*.text"}, {"button_url", "button.innerContent.*.linkUrl"}, {"url_new_window", "button.innerContent.*.linkTarget"}},
+	"image":           {{"src", "image.innerContent.*.src"}, {"alt", "image.innerContent.*.alt"}, {"url", "image.innerContent.*.linkUrl"}, {"url_new_window", "image.innerContent.*.linkTarget"}},
+	"gallery":         {{"gallery_ids", "image.advanced.galleryIds.*"}},
+	"video":           {{"src", "video.innerContent.*.src"}},
+	"blurb":           {{"title", "title.innerContent.*.text"}, {"image", "imageIcon.innerContent.*.src"}, {"header_level", "title.decoration.font.font.*.headingLevel"}},
+	"tab":             {{"title", "title.innerContent.*"}},
+	"toggle":          {{"title", "title.innerContent.*"}, {"open", "module.advanced.open.*"}},
+	"cta":             {{"title", "title.innerContent.*"}, {"button_text", "button.innerContent.*.text"}, {"button_url", "button.innerContent.*.linkUrl"}, {"url_new_window", "button.innerContent.*.linkTarget"}},
+	"slide":           {{"heading", "title.innerContent.*"}, {"button_text", "button.innerContent.*.text"}, {"button_link", "button.innerContent.*.linkUrl"}, {"image", "image.innerContent.*.src"}, {"image_alt", "image.innerContent.*.alt"}},
+	"audio":           {{"title", "title.innerContent.*"}, {"artist_name", "artistName.innerContent.*"}, {"audio", "audio.innerContent.*"}},
+	"map":             {{"address", "map.innerContent.*.address"}},
+	"map-pin":         {{"title", "title.innerContent.*"}, {"pin_address", "pin.innerContent.*.address"}},
+	"signup":          {{"title", "title.innerContent.*"}, {"button_text", "button.innerContent.*.text"}},
+	"menu":            {{"logo", "logo.innerContent.*.src"}, {"logo_alt", "logo.innerContent.*.alt"}, {"logo_url", "logo.innerContent.*.linkUrl"}},
+	"blog":            {{"posts_number", "post.advanced.number.*"}, {"include_categories", "post.advanced.categories.*"}, {"post_type", "post.advanced.type.*"}, {"show_pagination", "pagination.advanced.enable.*"}},
+	"counter":         {{"percent", "barProgress.innerContent.*"}},
+	"countdown-timer": {{"title", "title.innerContent.*"}, {"date_time", "content.advanced.dateTime.*"}},
+	"number-counter":  {{"title", "title.innerContent.*"}, {"number", "number.innerContent.*"}, {"percent_sign", "number.advanced.enablePercentSign.*"}},
+	"circle-counter":  {{"title", "title.innerContent.*"}, {"number", "number.innerContent.*"}, {"percent_sign", "number.advanced.percentSign.*"}},
+	"testimonial":     {{"author", "author.innerContent.*"}, {"job_title", "jobTitle.innerContent.*"}, {"company_name", "company.innerContent.*.text"}, {"portrait_url", "portrait.innerContent.*.url"}},
+	"team-member": {{"name", "name.innerContent.*"}, {"position", "position.innerContent.*"}, {"image_url", "image.innerContent.*.url"}, {"facebook_url", "social.innerContent.*.facebookUrl"},
+		{"twitter_url", "social.innerContent.*.twitterUrl"}, {"linkedin_url", "social.innerContent.*.linkedinUrl"}},
+	"pricing-table": {{"title", "title.innerContent.*"}, {"subtitle", "subtitle.innerContent.*"}, {"currency", "currencyFrequency.innerContent.*.currency"}, {"per", "currencyFrequency.innerContent.*.per"},
+		{"sum", "price.innerContent.*"}, {"button_text", "button.innerContent.*.text"}, {"button_url", "button.innerContent.*.linkUrl"}, {"url_new_window", "button.innerContent.*.linkTarget"}},
+	"fullwidth-header": {{"title", "title.innerContent.*"}, {"subhead", "subhead.innerContent.*"}, {"button_one_text", "buttonOne.innerContent.*.text"}, {"button_one_url", "buttonOne.innerContent.*.linkUrl"},
+		{"button_two_text", "buttonTwo.innerContent.*.text"}, {"button_two_url", "buttonTwo.innerContent.*.linkUrl"}, {"header_image_url", "image.innerContent.*.src"}, {"image_alt_text", "image.innerContent.*.alt"}},
+	"social-media-follow-network": {{"social_network", "socialNetwork.innerContent.*.title"}, {"url", "socialNetwork.innerContent.*.link"}},
+	"contact-form":                {{"title", "title.innerContent.*"}, {"success_message", "module.advanced.successMessage.*"}, {"submit_button_text", "button.innerContent.*.text"}},
+	"contact-field": {{"field_id", "fieldItem.advanced.id.*"}, {"field_title", "fieldItem.innerContent.*"}, {"field_type", "fieldItem.advanced.type.*"}, {"required_mark", "fieldItem.advanced.required.*"},
+		{"select_options", "fieldItem.advanced.selectOptions.*"}, {"radio_options", "fieldItem.advanced.radioOptions.*"}, {"checkbox_options", "fieldItem.advanced.checkboxOptions.*"}},
+}
+
+// divi5Same are blocks that read like another one.
+var divi5Same = map[string]string{"accordion-item": "toggle", "fullwidth-code": "code", "fullwidth-image": "image", "fullwidth-map": "map", "fullwidth-menu": "menu"}
+
+// divi5Value is the value at a path of divi5Fields as an attribute: a list of
+// ids joined with commas, a list of options as the JSON Divi 4 stored.
+func divi5Value(a map[string]any, path string) string {
+	path = strings.Replace(path, "*", "desktop.value", 1)
+	list, ok := divi5At(a, path).([]any)
+	if !ok {
+		return divi5Text(a, path)
+	}
+	ids := make([]string, 0, len(list))
+	for _, v := range list {
+		id, ok := v.(string)
+		if !ok {
+			raw, err := jsonx.Marshal(list)
+			if err != nil {
+				return ""
+			}
+			return string(raw)
+		}
+		ids = append(ids, id)
+	}
+	return strings.Join(ids, ",")
+}
+
 // divi5Module is a block with content of its own as a Divi 4 module: its
 // shortcode, attributes and text.
 func divi5Module(name, code string, a map[string]any) (string, []divi5Attr, string) {
 	attrs := divi5Box(name, a)
-	add := func(key, val string) { attrs = append(attrs, divi5Attr{key, val}) }
-	content := divi5Inner(a, "content", "text")
-	level := strings.ToLower(divi5Text(a, "title.decoration.font.font.desktop.value.headingLevel"))
-	if len(level) != 2 || level[0] != 'h' || level[1] < '1' || level[1] > '6' {
-		level = ""
-	}
+	content := firstNonEmpty(divi5Inner(a, "content", "text"), divi5Text(a, "content.desktop.value"))
 	switch name {
-	case "text", "code", "fullwidth-code":
-		return code, attrs, content
 	case "heading":
-		h := firstNonEmpty(level, "h2")
+		h := strings.ToLower(divi5Text(a, "title.decoration.font.font.desktop.value.headingLevel"))
+		if len(h) != 2 || h[0] != 'h' || h[1] < '1' || h[1] > '6' {
+			h = "h2"
+		}
 		return "et_pb_text", attrs, "<" + h + ">" + divi5Inner(a, "title", "text") + "</" + h + ">"
 	case "link":
 		text, href := html.EscapeString(stripTags(content)), divi5Text(a, "content.innerContent.desktop.value.linkUrl")
@@ -215,44 +298,33 @@ func divi5Module(name, code string, a map[string]any) (string, []divi5Attr, stri
 			text = `<a href="` + html.EscapeString(href) + `">` + text + `</a>`
 		}
 		return "et_pb_text", attrs, "<p>" + text + "</p>"
-	case "image":
-		const at = "image.innerContent.desktop.value."
-		add("src", divi5Text(a, at+"src"))
-		add("alt", divi5Text(a, at+"alt"))
-		add("url", divi5Text(a, at+"linkUrl"))
-		add("url_new_window", divi5NewWindow(divi5Text(a, at+"linkTarget")))
-		return code, attrs, ""
-	case "gallery":
-		add("gallery_ids", divi5Text(a, "image.advanced.galleryIds.desktop.value"))
-		return code, attrs, ""
-	case "video":
-		add("src", divi5Inner(a, "video", "src"))
-		return code, attrs, ""
-	case "divider":
-		return code, attrs, ""
-	case "accordion-item", "toggle":
-		add("open", divi5Text(a, "module.advanced.open.desktop.value"))
-	case "blurb":
-		add("image", divi5Text(a, "imageIcon.innerContent.desktop.value.src"))
-		add("header_level", level)
-	case "slide":
-		add("heading", divi5Inner(a, "title", "text"))
-		add("image", divi5Text(a, "image.innerContent.desktop.value.src"))
-		add("button_link", divi5Text(a, "button.innerContent.desktop.value.linkUrl"))
+	case "counter", "social-media-follow-network":
+		content = firstNonEmpty(divi5Text(a, "title.innerContent.desktop.value"), divi5Text(a, "socialNetwork.innerContent.desktop.value.label"))
+	case "contact-form", "contact-field":
+		content = ""
+	case "fullwidth-image":
+		code = "et_pb_image"
 	}
-	if name != "slide" {
-		add("title", divi5Inner(a, "title", "text"))
+	fields, known := divi5Fields[firstNonEmpty(divi5Same[name], name)]
+	if !known {
+		attrs = append(attrs, divi5Attr{"title", divi5Inner(a, "title", "text")}, divi5Attr{"button_text", divi5Text(a, "button.innerContent.desktop.value.text")},
+			divi5Attr{"button_url", divi5Text(a, "button.innerContent.desktop.value.linkUrl")})
+		return code, attrs, content + divi5Rest(a)
 	}
-	add("button_text", divi5Text(a, "button.innerContent.desktop.value.text"))
-	add("button_url", divi5Text(a, "button.innerContent.desktop.value.linkUrl"))
-	add("url_new_window", divi5NewWindow(divi5Text(a, "button.innerContent.desktop.value.linkTarget")))
-	return code, attrs, content + divi5Rest(a)
+	for _, f := range fields {
+		v := divi5Value(a, f.val)
+		if f.key == "url_new_window" {
+			v = divi5NewWindow(v)
+		}
+		attrs = append(attrs, divi5Attr{f.key, v})
+	}
+	return code, attrs, content
 }
 
-// divi5Rest is the text of the elements divi5Module does not know by name, as
-// paragraphs in a stable order, so that no module loses its words.
+// divi5Rest is the text of the elements of a block that divi5Fields does not
+// know, as paragraphs in a stable order, so that no module loses its words.
 func divi5Rest(a map[string]any) string {
-	known := []string{"module", "title", "content", "button", "image", "imageIcon", "video", "thumbnail", "icon"}
+	known := []string{"module", "title", "content", "button", "image", "imageIcon", "video", "thumbnail", "icon", "email", "redirect", "captcha"}
 	els := make([]string, 0, len(a))
 	for el := range a {
 		if !slices.Contains(known, el) {

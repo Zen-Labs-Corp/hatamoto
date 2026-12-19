@@ -34,6 +34,9 @@ func (r *Runner) diviForms() []SourceForm {
 			body = it.Raw
 		}
 		if !strings.Contains(body, "[et_pb_contact_form") {
+			body, _, _ = diviSource(&it, true) // Divi 5
+		}
+		if !strings.Contains(body, "[et_pb_contact_form") {
 			continue
 		}
 		root, _, _ := parseDivi(body)
