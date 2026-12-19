@@ -130,6 +130,10 @@ func TestGalleryKitIntegration(t *testing.T) {
 		if !strings.Contains(string(index), `href="/k/fixture-kit/theme/`) {
 			t.Errorf("index.html was not rebased to /k/fixture-kit/:\n%s", index)
 		}
+		search, err := os.ReadFile(filepath.Join(dir, "search", "index.html"))
+		if err != nil || !strings.Contains(string(search), "Search needs a live Hatamoto site.") {
+			t.Errorf("search/index.html lacks the search note: %v", err)
+		}
 		if strings.Contains(string(index), `href="/theme/`) || strings.Contains(string(index), "/t/") {
 			t.Errorf("index.html keeps a root-relative theme URL or a /t/ prefix")
 		}
