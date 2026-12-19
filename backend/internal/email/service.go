@@ -630,6 +630,9 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 			slog.String("error", logged),
 			slog.String("subject", subject),
 		)
+		if opts.masksRecipients() {
+			return "", maskedSendError{msg: "failed to send email: " + logged, err: err}
+		}
 		return "", fmt.Errorf("failed to send email: %w", err)
 	}
 
@@ -642,6 +645,16 @@ func (s *Service) SendTrackedWith(ctx context.Context, opts SendOptions, to []st
 	s.record(ctx, c, opts, to, subject, htmlBody, textBody, messageID, StatusSent, nil)
 	return messageID, nil
 }
+
+// maskedSendError is the error of a failed send whose recipients are masked:
+// its text holds no plain address, while Unwrap keeps errors.Is/As working.
+type maskedSendError struct {
+	msg string
+	err error
+}
+
+func (e maskedSendError) Error() string { return e.msg }
+func (e maskedSendError) Unwrap() error { return e.err }
 
 // deliver sends one message over a fresh connection using the snapshot c,
 // with a caller-supplied envelope MAIL FROM so callers can override the

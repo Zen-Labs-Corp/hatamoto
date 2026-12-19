@@ -3,7 +3,9 @@ package email
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
+	"net/textproto"
 	"slices"
 	"strings"
 	"testing"
@@ -98,5 +100,36 @@ func TestSendPluginPrivateLeavesAMaskedRowWithoutBody(t *testing.T) {
 	}
 	if e.BodyText != "" || e.BodyHTML != "" || !slices.Equal(e.Recipients, []string{"a***@e***.com"}) {
 		t.Errorf("private plugin mail leaked: %+v", e)
+	}
+}
+
+func TestMaskedSendErrorHoldsNoAddressAndKeepsCause(t *testing.T) {
+	svc, _, _ := newLoggedSink(t, smtptest.Options{RejectRcpt: true}, nil)
+	for name, run := range map[string]func() error{
+		"private": func() error {
+			_, err := svc.SendTrackedWith(context.Background(), SendOptions{Kind: KindOther, Private: true},
+				[]string{"visitor@example.org"}, "Hi", "<p>x</p>", "x")
+			return err
+		},
+		"form confirmation": func() error {
+			return svc.SendFormConfirmation(context.Background(), "visitor@example.org",
+				FormConfirmationData{FormName: "F", Message: "M", SiteName: "S"})
+		},
+	} {
+		err := run()
+		if err == nil {
+			t.Fatalf("%s: send must fail", name)
+		}
+		if strings.Contains(err.Error(), "visitor@example.org") {
+			t.Errorf("%s: error holds the address: %v", name, err)
+		}
+		var te *textproto.Error
+		if !errors.As(err, &te) {
+			t.Errorf("%s: cause lost: %v", name, err)
+		}
+	}
+	if _, err := svc.SendTrackedWith(context.Background(), SendOptions{Kind: KindOther, Private: true, ListUnsubscribe: "bad"},
+		[]string{"a@example.com"}, "Hi", "x", "x"); !errors.Is(err, ErrBadHeader) {
+		t.Errorf("err = %v", err)
 	}
 }
