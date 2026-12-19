@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a Divi button in a post is imported once
+
+- **What.** Each Divi button in a post or another type without the builder came across twice in a WordPress import.
+- **Compatibility.** Only the plain body of Divi posts changes; builder pages had each button once.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: more Divi modules import with their figures, images and links
 
 - **What.** Bar and circle counters become figures with their percentage, a countdown keeps its date, team members their photo and profile links, slides their image and button, social icons become links, an audio module links its file, a testimonial keeps its photo, and a contact form its title. Before, only their loose text came across.
