@@ -22,8 +22,9 @@ import (
 // headings, text and buttons came out on the left.
 
 // elBoxStyle is the theme container (.hm-container: the site width, centred,
-// with its 1.5rem gutter) as builder styles.
-var elBoxStyle = map[string]string{"maxw": "container", "ml": "auto", "mr": "auto", "pl": "space-6", "pr": "space-6"}
+// with its 1.5rem gutter) as builder styles. It needs the width: in a flex
+// column, auto margins shrink a box to its content.
+var elBoxStyle = map[string]string{"w": "100%", "maxw": "container", "ml": "auto", "mr": "auto", "pl": "space-6", "pr": "space-6"}
 
 // elBoxed reports whether Elementor boxes the content of a top-level section
 // or container: unless it is set to full width.

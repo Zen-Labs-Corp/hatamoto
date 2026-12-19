@@ -52,7 +52,7 @@ var elBlockClosers = []string{"</p>", "</div>", "</ul>", "</ol>", "</li>", "</ta
 // elementorLayout maps a parsed Elementor tree to a doc. route is RouteJSON or RouteHTML.
 func elementorLayout(els []elElement, route string, postID string, env layoutEnv) layoutResult {
 	m := &elMapper{env: env, ids: &layoutIDs{}, postID: postID}
-	nodes := m.elements(els, 1)
+	nodes := m.elements(elShown(els), 1)
 	nodes = append(nodes, m.flushOverflow()...)
 	res := layoutResult{Builder: "Elementor", Route: route, Mapped: m.mapped, Dropped: m.dropped}
 	if m.missing > 0 {
@@ -128,11 +128,11 @@ func (m *elMapper) element(e elElement, depth int) []*builder.Node {
 	}
 	switch {
 	case e.ElType == "section":
-		return m.section(e, depth)
+		return elHideOn(e.Settings, m.section(e, depth))
 	case e.ElType == "container":
-		return m.container(e, depth)
+		return elHideOn(e.Settings, m.container(e, depth))
 	case e.ElType == "widget" || e.WidgetType != "":
-		return m.widget(e, depth)
+		return elHideOn(e.Settings, m.widget(e, depth))
 	}
 	return m.elements(e.Elements, depth) // a column or an unknown wrapper: its content only
 }
@@ -228,6 +228,8 @@ func (m *elMapper) container(e elElement, depth int) []*builder.Node {
 	st["base"]["dir"] = "column"
 	if row {
 		st["base"]["dir"] = "row"
+		elRowOnPhones(e, st)
+		elShrinkImages(kids)
 	}
 	n := m.mk(id, "container", map[string]any{"layout": "flex"}, st, kids...)
 	if depth == 1 && elBoxed(e) {
@@ -264,7 +266,7 @@ func (m *elMapper) columns(id string, st map[string]map[string]string, cols []el
 	for _, c := range cols {
 		cid := m.ids.take("el-", c.ID)
 		kids := m.elements(c.Elements, depth+2)
-		cells = append(cells, m.mk(cid, "container", map[string]any{"tag": "div"}, m.styles(c.Settings), kids...))
+		cells = append(cells, elHideOn(c.Settings, []*builder.Node{m.mk(cid, "container", map[string]any{"tag": "div"}, m.styles(c.Settings), kids...)})...)
 	}
 	return m.mk(id, "columns", map[string]any{"count": len(cols)}, st, cells...)
 }
