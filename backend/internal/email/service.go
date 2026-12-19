@@ -534,9 +534,16 @@ func (s *Service) SetRecorder(r Recorder) {
 	s.recorder.Store(&r)
 }
 
+// PluginSendOptions are the options a plugin set on mail.send.
+type PluginSendOptions struct {
+	List ListHeaders
+	// Private keeps the body out of the email log and masks the recipients there.
+	Private bool
+}
+
 // SendPlugin sends a mail a plugin asked for and logs it as that plugin's.
-func (s *Service) SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, list ListHeaders) error {
-	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindPlugin, Plugin: plugin, List: list}, to, subject, htmlBody, textBody)
+func (s *Service) SendPlugin(ctx context.Context, plugin string, to []string, subject, htmlBody, textBody string, opts PluginSendOptions) error {
+	_, err := s.SendTrackedWith(ctx, SendOptions{Kind: KindPlugin, Plugin: plugin, List: opts.List, Private: opts.Private}, to, subject, htmlBody, textBody)
 	return err
 }
 

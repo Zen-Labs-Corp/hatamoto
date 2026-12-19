@@ -894,14 +894,16 @@ func TestTemplateFuncFailureMarksRenderDegraded(t *testing.T) {
 }
 
 type fakeMailer struct {
-	sent  [][]string
-	lists []email.ListHeaders
+	sent     [][]string
+	lists    []email.ListHeaders
+	privates []bool
 }
 
 func (f *fakeMailer) IsConfigured() bool { return true }
-func (f *fakeMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string, list email.ListHeaders) error {
+func (f *fakeMailer) SendPlugin(_ context.Context, _ string, to []string, _, _, _ string, opts email.PluginSendOptions) error {
 	f.sent = append(f.sent, to)
-	f.lists = append(f.lists, list)
+	f.lists = append(f.lists, opts.List)
+	f.privates = append(f.privates, opts.Private)
 	return nil
 }
 
@@ -942,6 +944,38 @@ func TestMailSendValidationAndRateLimit(t *testing.T) {
 	}
 	if o := send([]string{"x@example.com"}, "s"); o.Code != sdk.ErrRateLimited {
 		t.Fatalf("the 11th recipient inside a minute: %+v", o)
+	}
+}
+
+func TestMailSendPrivate(t *testing.T) {
+	r := newCapaRig(t)
+	mailer := &fakeMailer{}
+	svc := r.rt.caps.api.svc
+	svc.Mail = mailer
+	r.rt.Configure(Config{Services: svc, Scheduler: r.sched})
+	r.load(t, func(m *sdk.Manifest) { m.Permissions = append(m.Permissions, sdk.PermMailSend) })
+	r.grant(t, sdk.PermMailSend)
+
+	base := func() map[string]any {
+		return map[string]any{"to": []string{"a@example.com"}, "subject": "s", "text": "hi"}
+	}
+	if o := r.do(t, sdk.FnMailSend, base()); o.Code != "" {
+		t.Fatalf("without the member: %+v", o)
+	}
+	args := base()
+	args["private"] = true
+	if o := r.do(t, sdk.FnMailSend, args); o.Code != "" {
+		t.Fatalf("private: %+v", o)
+	}
+	if len(mailer.privates) != 2 || mailer.privates[0] || !mailer.privates[1] {
+		t.Errorf("private flags = %v, want [false true]", mailer.privates)
+	}
+	args["private"] = "yes"
+	if o := r.do(t, sdk.FnMailSend, args); o.Code != sdk.ErrInvalidArgument {
+		t.Errorf("private as a string: %+v", o)
+	}
+	if len(mailer.sent) != 2 {
+		t.Errorf("a refused call was sent: %v", mailer.sent)
 	}
 }
 

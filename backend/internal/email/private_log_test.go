@@ -82,3 +82,21 @@ func TestMaskAddressIsIdempotent(t *testing.T) {
 		}
 	}
 }
+
+func TestSendPluginPrivateLeavesAMaskedRowWithoutBody(t *testing.T) {
+	svc, rec, _ := newLoggedSink(t, smtptest.Options{}, nil)
+	err := svc.SendPlugin(context.Background(), "acme", []string{"a@example.com"}, "Hi", "<p>secret</p>", "secret", PluginSendOptions{Private: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.entries) != 1 {
+		t.Fatalf("rows = %d, want 1", len(rec.entries))
+	}
+	e := rec.entries[0]
+	if e.Kind != KindPlugin || e.Plugin != "acme" || e.Subject != "Hi" || e.Status != StatusSent {
+		t.Errorf("row = %+v", e)
+	}
+	if e.BodyText != "" || e.BodyHTML != "" || !slices.Equal(e.Recipients, []string{"a***@e***.com"}) {
+		t.Errorf("private plugin mail leaked: %+v", e)
+	}
+}

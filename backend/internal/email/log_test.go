@@ -72,7 +72,7 @@ func TestEveryKindLeavesOneRow(t *testing.T) {
 			return svc.SendAccessEnding(ctx, "a@example.com", AccessEndingData{SiteName: "S", Name: "Ann", Email: "ann@example.com", Role: "editor", EndsOn: "31 Dec 2026", UsersURL: "/x"})
 		}},
 		{KindPlugin, func() error {
-			return svc.SendPlugin(ctx, "acme", []string{"a@example.com"}, "Hi", "<p>x</p>", "x", ListHeaders{})
+			return svc.SendPlugin(ctx, "acme", []string{"a@example.com"}, "Hi", "<p>x</p>", "x", PluginSendOptions{})
 		}},
 		{KindOther, func() error { return svc.Send(ctx, []string{"a@example.com"}, "Hi", "<p>x</p>", "x") }},
 		{KindCommentConfirmation, func() error {
