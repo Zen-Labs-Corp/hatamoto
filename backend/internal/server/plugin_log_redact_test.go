@@ -40,8 +40,11 @@ func TestRedactLogPathPluginRoute(t *testing.T) {
 		{"/x/../p/demo/c/link/TOK1", "/p/demo/c/link/<token>"},
 		{"/api/v1/p/demo/items/42", "/api/v1/p/demo/items/<id>"},
 		{"/p/demo/hooks/mail/SEC", "/p/demo/hooks/<provider>/[redacted]"}, // hook redaction still runs on the pattern
-		{"/p/other/c/link/TOK1", "/p/other/c/link/TOK1"},
-		{"/p/members/hooks/postmark/S", "/p/members/hooks/postmark/[redacted]"},
+		{"/p/other/c/link/TOK1", "/p/other/<unmatched>"},
+		{"/p/members/hooks/postmark/S", "/p/members/<unmatched>"},
+		{"/p/demo/c/link/TOK1/", "/p/demo/<unmatched>"},
+		{"/api/v1/p/demo/c/link/TOK1", "/api/v1/p/demo/<unmatched>"},
+		{"/p/demo/", "/p/demo/"},
 		{"/blog/a", "/blog/a"},
 	}
 	for _, c := range cases {
@@ -50,7 +53,7 @@ func TestRedactLogPathPluginRoute(t *testing.T) {
 		}
 	}
 	s.plugins = nil
-	if got := s.redactLogPath("/p/demo/c/link/TOK1"); got != "/p/demo/c/link/TOK1" {
+	if got := s.redactLogPath("/p/demo/c/link/TOK1"); got != "/p/demo/<unmatched>" {
 		t.Errorf("without plugins: %q", got)
 	}
 }
