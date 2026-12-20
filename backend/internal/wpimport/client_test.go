@@ -141,6 +141,24 @@ func TestDownloadEnforcesSizeCap(t *testing.T) {
 	}
 }
 
+// A file download asks for JPEG and PNG first, so an image plugin that
+// converts on the fly serves the file its name says; API calls keep JSON first.
+func TestDownloadAsksForTheOriginalImageType(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("Accept"))
+		fmt.Fprint(w, "{}")
+	}))
+	defer srv.Close()
+	c, _ := NewClient(ClientOptions{URL: srv.URL, AllowPrivate: true, RatePerSec: 1000})
+	if _, _, _, err := c.Download(context.Background(), srv.URL+"/photo.jpg", t.TempDir(), 1000); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || !strings.HasPrefix(got[0], "image/jpeg, image/png") || strings.Contains(got[0], "image/webp") {
+		t.Errorf("download Accept = %q, want JPEG and PNG first and no explicit WebP", got)
+	}
+}
+
 func TestAuditAcceptsOneRedirect(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ok", func(w http.ResponseWriter, r *http.Request) {})

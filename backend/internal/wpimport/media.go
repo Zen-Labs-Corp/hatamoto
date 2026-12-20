@@ -3,6 +3,7 @@ package wpimport
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"path"
@@ -184,6 +185,12 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 	defer f.Close()
 	u, _ := url.Parse(rawURL)
 	name := path.Base(u.Path)
+	head := make([]byte, media.SniffLen)
+	n, _ := io.ReadFull(f, head)
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, false, "", err
+	}
+	name = nameForBytes(name, media.SniffUpload(head[:n]))
 	m, err := r.d.Media.Upload(ctx, r.opts.Actor, f, name, mime, size)
 	if err != nil {
 		return nil, false, "", fmt.Errorf("%s: %w", name, err)
@@ -239,4 +246,21 @@ func originalURL(u *url.URL) string {
 	c.Path = sizeSuffixRe.ReplaceAllString(u.Path, "$1")
 	c.RawPath = ""
 	return c.String()
+}
+
+// nameForBytes gives an image the extension of the type its bytes are. An old
+// host may serve WebP (or AVIF) for photo.jpg, and the media library refuses a
+// name that does not match the bytes; the file is the same picture, so it is
+// kept under photo.webp. Only an image name and image bytes are paired this
+// way: any other mismatch keeps its name and is refused as before.
+func nameForBytes(name, sniffed string) string {
+	ext := path.Ext(name)
+	if media.ExtensionMatchesMIME(ext, sniffed) || !media.ImageTypeAndExtensionAllowed(ext, sniffed) {
+		return name
+	}
+	exts, ok := media.AllowedExtensionsForMIME(sniffed)
+	if !ok || len(exts) == 0 {
+		return name
+	}
+	return strings.TrimSuffix(name, ext) + exts[0]
 }
