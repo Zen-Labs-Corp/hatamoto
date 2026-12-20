@@ -115,6 +115,57 @@ func (c *capReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// xmlCharFilter drops the control characters XML 1.0 does not allow (every
+// byte below 0x20 but tab, newline and carriage return). WordPress exports
+// them as they were typed or pasted (a vertical tab from a word processor),
+// and the XML decoder stops at the first one even when it is not strict. The
+// bytes are single-byte UTF-8 and never part of a longer character, so they
+// are removed byte by byte.
+type xmlCharFilter struct{ r io.Reader }
+
+func (f *xmlCharFilter) Read(p []byte) (int, error) {
+	for {
+		n, err := f.r.Read(p)
+		k := 0
+		for _, b := range p[:n] {
+			if b >= 0x20 || b == '\t' || b == '\n' || b == '\r' {
+				p[k] = b
+				k++
+			}
+		}
+		if k > 0 || err != nil || n == 0 {
+			return k, err
+		}
+	}
+}
+
+// wxrError is the error of a WXR that cannot be read; item names the item it
+// stopped in, when there is one, so the owner knows which post to fix.
+func wxrError(err error, o WXROptions, item string) error {
+	if errors.Is(err, ErrTooComplex) {
+		return err
+	}
+	if errors.Is(err, ErrTooLarge) {
+		return fmt.Errorf("%w (%d MB): split the export or raise the limit", ErrTooLarge, o.MaxBytes>>20)
+	}
+	if item != "" {
+		return fmt.Errorf("not a WordPress export (WXR): %s: %w", item, err)
+	}
+	return fmt.Errorf("not a WordPress export (WXR): %w", err)
+}
+
+// itemLabel names the n-th item of a WXR by what was read of it so far.
+func itemLabel(n int, it wxrItem) string {
+	s := fmt.Sprintf("item %d", n)
+	if t := it.fields["title"]; t != "" {
+		s += fmt.Sprintf(" %q", t)
+	}
+	if id := it.fields["post_id"]; id != "" {
+		s += " (post id " + id + ")"
+	}
+	return s
+}
+
 type wxrItem struct {
 	fields map[string]string
 	terms  []TermRef
@@ -137,7 +188,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	if o.MaxElements <= 0 {
 		o.MaxElements = DefaultMaxWXRElements
 	}
-	dec := &wxrDecoder{Decoder: xml.NewDecoder(&capReader{r: r, n: o.MaxBytes}), maxElems: o.MaxElements}
+	dec := &wxrDecoder{Decoder: xml.NewDecoder(&xmlCharFilter{r: &capReader{r: r, n: o.MaxBytes}}), maxElems: o.MaxElements}
 	dec.Strict = false
 	d := &Dump{RawBodies: true}
 	var lang, home string
@@ -151,13 +202,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 			break
 		}
 		if err != nil {
-			if errors.Is(err, ErrTooComplex) {
-				return nil, err
-			}
-			if errors.Is(err, ErrTooLarge) {
-				return nil, fmt.Errorf("%w (%d MB): split the export or raise the limit", ErrTooLarge, o.MaxBytes>>20)
-			}
-			return nil, fmt.Errorf("not a WordPress export (WXR): %w", err)
+			return nil, wxrError(err, o, "")
 		}
 		st, ok := tok.(xml.StartElement)
 		if !ok {
@@ -224,7 +269,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 			}
 			it, err := readItem(dec, st)
 			if err != nil {
-				return nil, err
+				return nil, wxrError(err, o, itemLabel(len(raw)+1, it))
 			}
 			raw = append(raw, it)
 		}
