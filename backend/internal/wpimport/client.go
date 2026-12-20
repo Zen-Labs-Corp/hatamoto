@@ -174,7 +174,7 @@ func (c *Client) doFinal(ctx context.Context, rawURL string, maxBytes int64) ([]
 	var body []byte
 	var hdr http.Header
 	var final *url.URL
-	err := c.attempt(ctx, rawURL, func(resp *http.Response) error {
+	err := c.attempt(ctx, rawURL, acceptAPI, func(resp *http.Response) error {
 		var err error
 		hdr = resp.Header
 		final = resp.Request.URL
@@ -190,8 +190,17 @@ func (c *Client) doFinal(ctx context.Context, rawURL string, maxBytes int64) ([]
 	return body, hdr, final, err
 }
 
+// acceptAPI is the Accept header of REST and feed requests.
+const acceptAPI = "application/json, text/xml, */*;q=0.5"
+
+// acceptMedia is the Accept header of file downloads. It names JPEG and PNG
+// first: a WordPress image plugin that converts on the fly answers a .jpg URL
+// with WebP when the request accepts any image, and the bytes would then not
+// match the file name.
+const acceptMedia = "image/jpeg, image/png, image/gif, image/*;q=0.8, */*;q=0.5"
+
 // attempt runs one logical request with retries on network errors, 429 and 5xx.
-func (c *Client) attempt(ctx context.Context, rawURL string, read func(*http.Response) error) error {
+func (c *Client) attempt(ctx context.Context, rawURL, accept string, read func(*http.Response) error) error {
 	var last error
 	for try := 0; try <= c.opts.MaxRetries; try++ {
 		if try > 0 {
@@ -208,7 +217,7 @@ func (c *Client) attempt(ctx context.Context, rawURL string, read func(*http.Res
 			return err
 		}
 		req.Header.Set("User-Agent", "hatamoto-importer/1")
-		req.Header.Set("Accept", "application/json, text/xml, */*;q=0.5")
+		req.Header.Set("Accept", accept)
 		if c.Authed() {
 			if u, perr := url.Parse(rawURL); perr == nil && strings.EqualFold(u.Host, c.Base.Host) && u.Scheme == c.Base.Scheme {
 				req.SetBasicAuth(c.opts.User, c.opts.AppPassword)
@@ -383,7 +392,7 @@ func maxInt(a, b int) int {
 // Download fetches a file into a temp file inside dir, enforcing maxBytes, and
 // returns its path, size and sha256. The caller removes the file.
 func (c *Client) Download(ctx context.Context, rawURL, dir string, maxBytes int64) (path string, size int64, sum string, err error) {
-	err = c.attempt(ctx, rawURL, func(resp *http.Response) error {
+	err = c.attempt(ctx, rawURL, acceptMedia, func(resp *http.Response) error {
 		if resp.ContentLength > maxBytes {
 			return fmt.Errorf("%s is %d bytes, over the %d byte limit", rawURL, resp.ContentLength, maxBytes)
 		}
