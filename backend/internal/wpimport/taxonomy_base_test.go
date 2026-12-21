@@ -1,6 +1,7 @@
 package wpimport
 
 import (
+	"context"
 	"maps"
 	"testing"
 )
@@ -47,5 +48,35 @@ func TestTaxonomyKindsAvoidClashes(t *testing.T) {
 	want := map[string]string{"shop_cat": "catalogue"}
 	if !maps.Equal(got, want) {
 		t.Errorf("kinds %v, want %v", got, want)
+	}
+}
+
+// An export file holds no term addresses: WooCommerce's product categories
+// and tags take the bases WooCommerce ships with, other taxonomies their name.
+func TestTaxonomyKindsWooCommerceDefaultsWithoutLinks(t *testing.T) {
+	d := &Dump{Items: []Item{{ID: "40", Type: "product", Status: wpPublish}}, Terms: []Term{
+		{Taxonomy: "product_cat", Slug: "bikes"}, {Taxonomy: "product_tag", Slug: "disc"}, {Taxonomy: "ride_region", Slug: "coast"},
+	}}
+	if got, want := taxonomyKinds(d), map[string]string{"product_cat": "product-category", "product_tag": "product-tag"}; !maps.Equal(got, want) {
+		t.Errorf("kinds %v, want %v", got, want)
+	}
+	// Without products it is not a WooCommerce shop: no default.
+	d.Items = nil
+	if got := taxonomyKinds(d); len(got) != 0 {
+		t.Errorf("kinds %v without products", got)
+	}
+}
+
+// A taxonomy whose name cannot be a kind is reported once, not once per term.
+func TestImportTermsWarnsOncePerTaxonomy(t *testing.T) {
+	r := &Runner{dump: &Dump{Terms: []Term{
+		{Taxonomy: "a_taxonomy_name_too_long", Slug: "one"}, {Taxonomy: "a_taxonomy_name_too_long", Slug: "two"},
+		{Taxonomy: "a_taxonomy_name_too_long", Slug: "three"},
+	}}, res: &Result{}, kinds: map[string]string{}}
+	if err := r.importTerms(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.res.Warnings) != 1 {
+		t.Errorf("warnings %q, want one", r.res.Warnings)
 	}
 }

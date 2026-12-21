@@ -37,6 +37,17 @@ func taxonomyKinds(d *Dump) map[string]string {
 		}
 		votes[t.Taxonomy][base]++
 	}
+	// An export file holds no term addresses. WooCommerce's product
+	// categories and tags then take the bases WooCommerce ships with
+	// (Settings > Permalinks shows them); a site that changed them gets the
+	// same result as before this rule, an address that moved.
+	if wooProducts(d) {
+		for tax, base := range wooDefaultBases {
+			if votes[tax] == nil && hasTermsOf(d, tax) {
+				votes[tax] = map[string]int{base: 1}
+			}
+		}
+	}
 	cand := map[string]string{} // taxonomy -> base
 	for tax, bases := range votes {
 		if len(bases) != 1 {
@@ -70,6 +81,34 @@ func taxonomyKinds(d *Dump) map[string]string {
 		}
 	}
 	return cand
+}
+
+// wooDefaultBases are WooCommerce's own archive bases for its taxonomies.
+var wooDefaultBases = map[string]string{"product_cat": "product-category", "product_tag": "product-tag"}
+
+// wooProducts reports whether the dump has WooCommerce products.
+func wooProducts(d *Dump) bool {
+	for _, it := range d.Items {
+		if it.Type == "product" {
+			return true
+		}
+	}
+	return false
+}
+
+// hasTermsOf reports whether the dump has terms of tax, none of them with an
+// address (an export file).
+func hasTermsOf(d *Dump, tax string) bool {
+	found := false
+	for _, t := range d.Terms {
+		if t.Taxonomy == tax {
+			if t.Link != "" {
+				return false
+			}
+			found = true
+		}
+	}
+	return found
 }
 
 // termBase is the one segment before a top-level term's slug in its link

@@ -422,6 +422,7 @@ func termSlug(t Term) string {
 func (r *Runner) importTerms(ctx context.Context) error {
 	pending := append([]Term(nil), r.dump.Terms...)
 	done := map[string]bool{}
+	warned := map[string]bool{} // one warning per taxonomy, not per term
 	key := func(t Term) string { return t.Taxonomy + ":" + t.Slug }
 	for len(pending) > 0 {
 		var next []Term
@@ -434,7 +435,10 @@ func (r *Runner) importTerms(ctx context.Context) error {
 			progressed = true
 			done[key(t)] = true
 			if !taxonomy.ValidKind(r.kindOf(t.Taxonomy)) {
-				r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("taxonomy %q cannot be a Hatamoto term kind: its terms are not imported", t.Taxonomy))
+				if !warned[t.Taxonomy] {
+					warned[t.Taxonomy] = true
+					r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("taxonomy %q cannot be a Hatamoto term kind: its terms are not imported", t.Taxonomy))
+				}
 				continue
 			}
 			if err := r.importTerm(ctx, t, key(t)); err != nil {
