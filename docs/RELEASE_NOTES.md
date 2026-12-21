@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: button labels sit in the middle of the button
+
+- **What.** On a page made in the builder, a button's label sat at the top edge of the pill, with empty space below it. The theme centres the label with `display: inline-flex`, and the builder's own stylesheet, which loads after the theme, set buttons back to `inline-block`. Buttons keep `inline-block` (the Display setting offers no inline-flex), and the builder now centres the label with `align-content: center`, so it sits in the middle whatever height a theme gives its buttons. A button made wider than its label, for example one stretched across a column, also centres the label across.
+- **Compatibility.** CSS only, on every builder page and in the builder canvas. A label alignment set on a button in the builder still wins. Browsers from before 2024 ignore `align-content` on a button and show it as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
