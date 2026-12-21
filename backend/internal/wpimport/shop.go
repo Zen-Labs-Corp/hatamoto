@@ -182,14 +182,17 @@ func shopLine(d *Dump, products int) string {
 	for i, p := range pages {
 		pages[i] = strings.TrimSuffix(shopRoleLabel[p], " page")
 	}
-	parts := []string{d.Detect.Shop + ": shop functions do not come across, Hatamoto has no shop. Orders, customers, coupons, payments and stock stay in WordPress"}
-	if products > 0 {
-		parts = append(parts, plural(products, "product comes", "products come")+" across as pages with their text, pictures and categories, without prices or an Add to cart button")
+	parts := []string{d.Detect.Shop + ": shop functions do not come across, as Hatamoto has no shop.", "Orders, customers, coupons, payments and stock stay in WordPress."}
+	switch {
+	case products == 1:
+		parts = append(parts, "1 product comes across as a page with its text, pictures and categories, without a price or an Add to cart button.")
+	case products > 1:
+		parts = append(parts, fmt.Sprintf("%d products come across as pages with their text, pictures and categories, without prices or an Add to cart button.", products))
 	}
 	if len(pages) > 0 {
-		parts = append(parts, "the "+joinAnd(pages)+" "+pluralWord(len(pages), "page is", "pages are")+" imported as drafts")
+		parts = append(parts, "The "+joinAnd(pages)+" "+pluralWord(len(pages), "page is", "pages are")+" imported as drafts.")
 	}
-	return strings.Join(parts, "; ") + "."
+	return strings.Join(parts, " ")
 }
 
 func shopRoleOrder(role string) int {

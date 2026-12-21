@@ -67,8 +67,8 @@ func TestScanSaysShopFunctionsDoNotComeAcross(t *testing.T) {
 		t.Errorf("roles %v, want %v", roles, want)
 	}
 	rep := Scan(d, "test")
-	for _, want := range []string{"WooCommerce: shop functions do not come across, Hatamoto has no shop", "2 products come across as pages", "without prices or an Add to cart button",
-		"the shop, cart, checkout and My account pages are imported as drafts"} {
+	for _, want := range []string{"WooCommerce: shop functions do not come across, as Hatamoto has no shop.", "2 products come across as pages", "without prices or an Add to cart button.",
+		"The shop, cart, checkout and My account pages are imported as drafts."} {
 		if !strings.Contains(rep.Shop, want) {
 			t.Errorf("shop line %q lacks %q", rep.Shop, want)
 		}
