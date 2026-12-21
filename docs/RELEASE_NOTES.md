@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the chosen homepage shows under every theme
+
+- **What.** A page chosen as the homepage in Settings > General is what `/` shows, also under a theme whose home layout lists the latest posts. Such blog themes showed their own front page at `/`, so the chosen page was nowhere on the site. This was the common case after a WordPress import of a site with a static front page, where two of the four looks offered in **Pick your look** hid the imported home page. When the theme's home layout leaves the page out, `/` now renders the page with the theme's page layouts, as WordPress does for "Your homepage displays: A static page". The engine tells by running the home layout once with and once without the page's content, per theme version and theme settings. See [Layout and template hierarchy](site/themes/layout.md#template-hierarchy).
+- **Compatibility.** Only sites with a chosen homepage that has content, under a theme whose `home` layout does not print the page, change. Their `/` shows the chosen page instead of the theme's list of posts, with `.Kind` `single`. A theme that wants its home layout kept prints the page there (`{{template "page-body" .}}`); a theme setting that prints it, such as a "show the page's sections" switch, keeps it while on. Sites without a chosen homepage, and the built-in theme, are unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
