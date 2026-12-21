@@ -240,6 +240,11 @@ type Runner struct {
 	keptDrafts map[string]string
 	// keptStatus is the status each kept draft had before it was held.
 	keptStatus map[string]entity.EntityStatus
+	// attachPages maps the old attachment page path of each library file to
+	// its source id; attachLinked holds the ones the content links to, with the
+	// imported file each now points at (attachmentFile).
+	attachPages  map[string]string
+	attachLinked map[string]attachTarget
 	// unresolvedLinks/unresolvedOrder are the internal link paths that resolved
 	// to nothing (rewriteLinks); the probe step asks the old site about them.
 	unresolvedLinks map[string]string
@@ -287,6 +292,7 @@ func NewRunner(d *Deps, st *Store, dump *Dump, opts Options) (*Runner, error) {
 		schemaOf: map[string]string{}, infos: map[string]*entInfo{}, byID: map[uuid.UUID]*entity.Entity{},
 		oldPaths: map[string]*entInfo{}, termPaths: map[string]string{}, hiddenAuthors: map[string]string{}, schemas: map[string]*entity.EntitySchema{}}
 	r.mediaByID = MediaByID(dump.Media)
+	r.attachPages = attachmentPages(dump.Media)
 	if setAside != "" {
 		r.res.Warnings = append(r.res.Warnings, setAside)
 	}

@@ -805,6 +805,11 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 			redirectTo(old, to, "", uuid.Nil)
 		}
 	}
+	// The attachment pages the content linked to answer with their file, as
+	// they do on WordPress 6.4 and later.
+	for _, old := range sortedKeys(r.attachLinked) {
+		redirectTo(old, r.attachLinked[old].file, r.attachLinked[old].title, uuid.Nil)
+	}
 	if home := r.dump.Site.HomePath; home != "" {
 		// The old home page of a WordPress that lived in a directory (/wp/):
 		// the site's home page is at / here.

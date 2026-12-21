@@ -114,6 +114,7 @@ func (r *Runner) newRewriter(ctx context.Context, withEntities bool) *Rewriter {
 		// lookup error nothing resolves, which leaves the links as they were.
 		site, _ := r.siteLanguage(ctx)
 		rw.Entity = func(p string, q url.Values) (EntityRef, bool) { return r.entityFor(site, p, q) }
+		rw.Attachment = r.attachmentFile(ctx)
 	}
 	return rw
 }

@@ -186,6 +186,7 @@ func (r *Runner) diviRewriter(ctx context.Context, withEntities bool) *Rewriter 
 	if withEntities {
 		site, _ := r.siteLanguage(ctx)
 		rw.Entity = func(p string, q url.Values) (EntityRef, bool) { return r.entityFor(site, p, q) }
+		rw.Attachment = r.attachmentFile(ctx)
 	}
 	return rw
 }

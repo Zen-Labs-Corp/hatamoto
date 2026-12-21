@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: gallery links to attachment pages reach the picture
+
+- **What.** A classic WordPress gallery links each picture to its attachment page (`/gallery-chain/`) unless the owner chose otherwise, and an image block can do the same. Those pages are not imported, so after the move every such link ended on "page not found", and the old site check counted them as "not imported". The import now points the link at the imported picture, and the old attachment page address gets a redirect to it, which is what WordPress 6.4 and later does itself. A link written as `?attachment_id=40` is pointed at the picture too.
+- **Compatibility.** New imports and re-syncs. A picture that could not be imported keeps its link, and the old site check still asks about it.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
