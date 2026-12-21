@@ -448,11 +448,8 @@ func (r *Runner) importContent(ctx context.Context) error {
 	if w := renamedWarning(r.renamed); w != "" {
 		r.res.Warnings = append(r.res.Warnings, w)
 	}
-	if n := len(r.res.OverwrittenEdits); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were overwritten with the WordPress version (see overwritten_edits; use --keep-edited to leave them alone)", n))
-	}
-	if n := len(r.res.KeptEdits); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were left as they are (see kept_edits)", n))
+	if w := editsWarning(len(r.res.OverwrittenEdits), len(r.res.KeptEdits)); w != "" {
+		r.res.Warnings = append(r.res.Warnings, w)
 	}
 	return nil
 }
@@ -720,4 +717,22 @@ func attrOf(ii entity.ImportItem, key string) string {
 	}
 	s, _ := m[key].(string)
 	return s
+}
+
+// editsWarning is the report line about the items edited here since the last
+// import: how many this run overwrote and how many it left alone. It names
+// the wizard's option and the command's flag, since both front doors show it.
+func editsWarning(overwritten, kept int) string {
+	var parts []string
+	if overwritten == 1 {
+		parts = append(parts, "1 item you edited here since the last import was overwritten with the WordPress version. To leave edited items alone, turn on Keep my edits on re-import when you re-sync (--keep-edited on the command line).")
+	} else if overwritten > 1 {
+		parts = append(parts, fmt.Sprintf("%d items you edited here since the last import were overwritten with the WordPress version. To leave edited items alone, turn on Keep my edits on re-import when you re-sync (--keep-edited on the command line).", overwritten))
+	}
+	if kept == 1 {
+		parts = append(parts, "1 item you edited here since the last import was left as it is, so its changes in WordPress are not here.")
+	} else if kept > 1 {
+		parts = append(parts, fmt.Sprintf("%d items you edited here since the last import were left as they are, so their changes in WordPress are not here.", kept))
+	}
+	return strings.Join(parts, " ")
 }

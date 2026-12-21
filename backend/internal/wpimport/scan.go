@@ -49,7 +49,10 @@ type Report struct {
 	// SiteMode is "empty" or "existing" (see InspectSite); set by ApplySiteState.
 	SiteMode        SiteMode `json:"site_mode,omitempty"`
 	ExistingContent int      `json:"existing_content,omitzero"`
-	ModeNote        string   `json:"mode_note,omitempty"`
+	// ImportedItems counts what earlier runs imported from this source: more
+	// than none makes the run a re-sync (set by ApplySiteState).
+	ImportedItems int    `json:"imported_items,omitzero"`
+	ModeNote      string `json:"mode_note,omitempty"`
 
 	Permalink        string `json:"permalink"`
 	PermalinkPattern string `json:"permalink_pattern,omitempty"`

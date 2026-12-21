@@ -367,3 +367,49 @@ func TestWordPressImportSEOCLIText_Integration(t *testing.T) {
 		}
 	}
 }
+
+// A second run of the same source is a re-sync, and the report says so in
+// words an owner reads: the scan names the earlier import instead of "the
+// target site is empty", the line about edited items names the wizard's
+// switch instead of JSON keys, and a wp-content address left in the text comes
+// with the title of its page, not only an id.
+func TestWordPressResyncSaysWhatItIs_Integration(t *testing.T) {
+	r := newWPRig(t, modesSite)
+	dump := modesDump()
+	const chart = modesSite + "/wp-content/uploads/2026/12/downpipe-chart.pdf"
+	dump.Items[3].Content = "<p>Our printed size chart is at " + chart + " if you want a copy.</p>"
+
+	first := r.run(dump, false)
+	if first.Report.ImportedItems != 0 || strings.Contains(first.Report.ModeNote, "earlier imports") {
+		t.Errorf("first run: %d imported before, note %q", first.Report.ImportedItems, first.Report.ModeNote)
+	}
+	if len(first.WPContentLeftIn) != 1 || first.WPContentLeftIn[0].Title != "Team" || first.WPContentLeftIn[0].URL != chart ||
+		first.WPContentLeftIn[0].EntityID == uuid.Nil {
+		t.Errorf("wp-content left with titles = %+v, want the Team page and the chart", first.WPContentLeftIn)
+	}
+	if len(first.WPContentLeft) != 1 || !strings.HasSuffix(first.WPContentLeft[0], ": "+chart) {
+		t.Errorf("wp-content left = %q, want the id line kept for the command's JSON", first.WPContentLeft)
+	}
+
+	// The owner edits the Hello post here.
+	id := uuid.MustParse(r.str(`SELECT id::text FROM hatamoto_entities WHERE metadata->>'import_key' = 'wp:old.example.test:10'`))
+	name := "Hello, edited here"
+	if _, err := r.deps.Entities.UpdateEntity(r.ctx, id, nil, &entity.UpdateEntityInput{Name: &name}); err != nil {
+		t.Fatal(err)
+	}
+	second := r.run(dump, false)
+	if second.SiteMode != wpimport.ModeEmpty || second.Report.ImportedItems != 4 ||
+		!strings.Contains(second.Report.ModeNote, "holds only what earlier imports of this WordPress site brought in (4 items)") {
+		t.Errorf("re-sync: mode %q, %d imported before, note %q", second.SiteMode, second.Report.ImportedItems, second.Report.ModeNote)
+	}
+	var edits string
+	for _, w := range second.Warnings {
+		if strings.Contains(w, "since the last import") {
+			edits = w
+		}
+	}
+	if edits == "" || strings.Contains(edits, "overwritten_edits") || !strings.Contains(edits, "1 item you edited here since the last import was overwritten") ||
+		!strings.Contains(edits, "Keep my edits on re-import") {
+		t.Errorf("edits line %q, want one in the owner's words that names the wizard switch", edits)
+	}
+}

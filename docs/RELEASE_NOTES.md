@@ -1,5 +1,15 @@
 # Release notes
 
+## Next release: the WordPress re-sync screens say it is a re-sync
+
+- **What.** The screens of a WordPress re-sync spoke as if the import ran for the first time, or as if the owner used the command line:
+  - The source step now says the application password has to be entered again (it is not kept after an import), or for a file import that a fresh export file is needed.
+  - The scan says **This is a re-sync of your earlier import** instead of "This site is empty", and the report says the run updated the earlier import instead of "Target site was empty when the import began".
+  - The line about items edited here names the **Keep my edits on re-import** switch (and `--keep-edited`) instead of the JSON keys `overwritten_edits` and `kept_edits`, and counts one item as one.
+  - The wp-content addresses left in the text are listed under the title of their page, with a link to edit it, instead of the page's id.
+- **Compatibility.** The command's JSON keeps `wp_content_left` as it was ("<entity id>: <address>") and adds `wp_content_left_in` (entity id, title and address of each) and `imported_items` in the scan report. A report of an earlier run shows its wp-content lines as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

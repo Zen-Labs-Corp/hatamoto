@@ -1,7 +1,7 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" .Title "Description" (printf "%s" .Run.URL) "CSRF" $.CSRF}}
 {{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
-<p>{{template "hm/badge" .Badge}}{{if .SiteMode}} <span class="hm-muted">Target site was {{if eq .SiteMode "existing"}}a site with content{{else}}empty{{end}} when the import began.</span>{{end}}</p>
+<p>{{template "hm/badge" .Badge}}{{with .ModeLine}} <span class="hm-muted">{{.}}</span>{{end}}</p>
 {{if .Failed}}{{if .Run.Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Run.Error "Inline" true)}}{{end}}
 {{if eq .Run.Status "interrupted"}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Import interrupted")}}The server restarted while this import was running. What was imported stays; resuming skips finished work.{{template "hm/callout-end"}}{{end}}
 <form method="post" action="{{.ResumeTo}}" enctype="multipart/form-data" class="hm-stack">
@@ -32,7 +32,7 @@
 {{end}}</tbody></table></div>{{end}}
 {{template "hm/card-end"}}
 {{if .Edits}}{{template "hm/card-start" dict "Title" "Edits made here" "ID" "edits" "Heading" "h2"}}{{range .Edits}}<p>{{.Note}}</p><ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>{{end}}{{template "hm/card-end"}}{{end}}
-{{if .Left}}{{template "hm/card-start" dict "Title" "wp-content addresses left in the text" "ID" "left" "Heading" "h2"}}<p>These should not exist. Edit the pages that contain them.</p><ul>{{range .Left}}<li><code>{{.}}</code></li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{if .Left}}{{template "hm/card-start" dict "Title" "wp-content addresses left in the text" "ID" "left" "Heading" "h2"}}<p>These should not exist. Edit the pages that contain them.</p><ul>{{range .Left}}<li>{{if .Edit}}<a href="{{.Edit}}">{{.Title}}</a>: {{end}}<code>{{.URL}}</code></li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" dict "Title" "Redirects created" "ID" "redirects" "Heading" "h2"}}
 {{if .Redirects}}<div class="hm-table__scroll" role="region" aria-label="Redirects created" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Redirects this import created or confirmed</caption>
 <thead><tr><th scope="col">From</th><th scope="col">Redirect</th></tr></thead>

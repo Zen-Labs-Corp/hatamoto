@@ -106,6 +106,9 @@ type Result struct {
 	// WPContentLeft lists wp-content URLs still present in imported content;
 	// the importer's promise is that it is empty.
 	WPContentLeft []string `json:"wp_content_left,omitempty"`
+	// WPContentLeftIn is the same list with the title of each item, for the
+	// report (nil for runs stored before it existed).
+	WPContentLeftIn []LeftURL `json:"wp_content_left_in,omitempty"`
 
 	// SiteMode is how the target was treated: "empty" or "existing".
 	SiteMode SiteMode `json:"site_mode"`

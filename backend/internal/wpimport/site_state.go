@@ -38,6 +38,9 @@ type SiteState struct {
 	Existing int `json:"existing"`
 	// Starter counts untouched starter and first-boot entities (ignored).
 	Starter int `json:"starter"`
+	// Imported counts the entities earlier runs imported from this source, in
+	// any status: more than none makes this run a re-sync.
+	Imported int `json:"imported,omitzero"`
 	// Examples are a few slugs of the existing content.
 	Examples []string `json:"examples,omitempty"`
 }
@@ -75,10 +78,18 @@ func InspectSite(ctx context.Context, pool *pgxpool.Pool, keyPrefix string) (*Si
 			st.Examples = append(st.Examples, slug)
 		}
 	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	if st.Existing > 0 {
 		st.Mode = ModeExisting
 	}
-	return st, rows.Err()
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_entities
+		WHERE variant_key IS NULL AND metadata->>'import_key' LIKE $1`, escapeLike(keyPrefix)+"%").Scan(&st.Imported); err != nil {
+		return nil, fmt.Errorf("inspect target site: %w", err)
+	}
+	return st, nil
 }
 
 func escapeLike(s string) string {
@@ -138,11 +149,14 @@ func (r *Report) ApplySiteState(s *SiteState) {
 	if s == nil {
 		return
 	}
-	r.SiteMode, r.ExistingContent = s.Mode, s.Existing
-	if s.Mode == ModeExisting {
+	r.SiteMode, r.ExistingContent, r.ImportedItems = s.Mode, s.Existing, s.Imported
+	switch {
+	case s.Mode == ModeExisting:
 		r.ModeNote = fmt.Sprintf("the target site already has %d published items (%s): its URL patterns, site settings and home page are kept; imported items take the existing patterns, old URLs get redirects where no live page answers, and differences are reported",
 			s.Existing, strings.Join(s.Examples, ", "))
-	} else {
+	case s.Imported > 0:
+		r.ModeNote = fmt.Sprintf("the target site holds only what earlier imports of this WordPress site brought in (%d items): this run updates them in place and never makes duplicates", s.Imported)
+	default:
 		r.ModeNote = "the target site is empty (starter content only): the WordPress permalink structure, site settings and home page are applied"
 	}
 }
