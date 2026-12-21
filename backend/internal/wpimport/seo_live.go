@@ -2,8 +2,10 @@ package wpimport
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -157,8 +159,12 @@ func readSEOLive(ctx context.Context, c *Client, home string, postURL, archiveUR
 			return nil, false
 		}
 		body, _, final, err := c.doFinal(ctx, u, 2<<20)
+		var he *HTTPError
+		if err != nil && strings.HasSuffix(pu.Path, "/robots.txt") && errors.As(err, &he) && (he.Status == http.StatusNotFound || he.Status == http.StatusGone) {
+			return nil, false // no robots.txt: nothing to carry over, and nothing to warn about
+		}
 		if err != nil {
-			live.Warnings = append(live.Warnings, fmt.Sprintf("SEO live read: %s: %v", u, err))
+			live.Warnings = append(live.Warnings, fmt.Sprintf("SEO live read: %v", err))
 			return nil, false
 		}
 		if !sameOrigin(final, c.Base) {

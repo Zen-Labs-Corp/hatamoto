@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: import warnings no longer paste the old site's error pages
+
+- **What.** When the old site answered a request of the WordPress import with an error, the warning in the scan and the report carried the whole answer: the JSON of a refused REST request (`{"code":"rest_user_cannot_view",...}`), or the HTML of the web server's 404 page. A warning now says in words what the old site did ("the old site refused to show ... (HTTP 401)", "has nothing at", "failed to answer"), and quotes only WordPress's own message or the title of an error page. An answer that is a web page where data was expected (a maintenance or sign-in page) is named as such. A site without a `robots.txt` no longer gets a warning about it, since there is nothing to carry over.
+- **Compatibility.** Wording only. The `--json` output carries the same warnings with the new text.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

@@ -70,7 +70,7 @@ func TestSEOLiveReadsPublicPages(t *testing.T) {
 	}
 
 	live = readSEOLive(context.Background(), c, srv.URL+"/", srv.URL+"/broken/", "")
-	if len(live.Warnings) != 1 || !strings.Contains(live.Warnings[0], "SEO live read: "+srv.URL+"/broken/") {
+	if len(live.Warnings) != 1 || !strings.Contains(live.Warnings[0], "SEO live read: the old site failed to answer "+srv.URL+"/broken/") {
 		t.Errorf("warnings %v", live.Warnings)
 	}
 }
