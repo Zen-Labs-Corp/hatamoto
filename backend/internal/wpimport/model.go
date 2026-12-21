@@ -117,6 +117,10 @@ type Media struct {
 	Alt     string
 	Caption string
 	Date    time.Time
+	// Parent and MenuOrder are the post the file is attached to and its place
+	// among that post's files: a [gallery] without ids shows those (export file only).
+	Parent    string
+	MenuOrder int
 }
 
 // TermRef points at a term of an item.

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic galleries come across from an export file
+
+- **What.** An import from an export file removed every classic `[gallery]` shortcode, and its pictures with it; the report said only "shortcodes removed: gallery". The gallery is now rebuilt from the attachments in the file, as WordPress builds it: the pictures its `ids` name, in that order, or without `ids` the images attached to the page or post. Columns, `exclude`, `orderby`, `order` and `link="none"` are followed, captions show under the pictures, and each picture links to its file. A picture the file does not hold is named on the page's line of the report.
+- **Compatibility.** Imports from an export file only; an import from the site's address already reads the drawn gallery. The gallery uses the block gallery markup, so it is laid out like a gallery made in the block editor.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
