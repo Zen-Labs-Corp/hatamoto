@@ -342,6 +342,9 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 	if it.Lang != "" {
 		wp["lang"] = it.Lang
 	}
+	if it.Sticky {
+		wp["sticky"] = true // kept with the post: Hatamoto has no pinned posts to map it to
+	}
 	meta, _ := jsonx.Marshal(map[string]any{"wordpress": wp})
 	site, err := r.siteLanguage(ctx)
 	if err != nil {
