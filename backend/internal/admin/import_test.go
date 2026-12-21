@@ -246,6 +246,12 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	// A scan that failed before its report is shown on the source step.
 	scanFailed := &importjob.Run{ID: uuid.MustParse("00000000-0000-4000-8000-00000000000e"), Status: importjob.StatusFailed, Kind: importjob.KindREST,
 		URL: "https://old.example.com", User: "admin", Started: f.runs[ids["done"]].Started, Error: "WordPress refused the application password.", Options: importjob.DefaultOptions()}
+	// A scan read without an application password: menus were not read.
+	noPassword := *f.runs[ids["scanned"]]
+	noPassword.ID = uuid.MustParse("00000000-0000-4000-8000-00000000000f")
+	noPasswordRep := *noPassword.Report
+	noPasswordRep.NoAppPassword = true
+	noPassword.Report = &noPasswordRep
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -264,6 +270,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"report-redirects", "/admin/settings/import/wordpress/" + redirDone.ID.String()},
 		{"report-menus", "/admin/settings/import/wordpress/" + menusDone.ID.String()},
 		{"source-scan-failed", "/admin/settings/import/wordpress/" + scanFailed.ID.String()},
+		{"scan-no-password", "/admin/settings/import/wordpress/" + noPassword.ID.String()},
 	}
 	for _, p := range pages {
 		if p.name == "report-existing" {
@@ -280,6 +287,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		}
 		if p.name == "source-scan-failed" {
 			f.runs[scanFailed.ID] = scanFailed
+		}
+		if p.name == "scan-no-password" {
+			f.runs[noPassword.ID] = &noPassword
 		}
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
 		if rec.Code != 200 {

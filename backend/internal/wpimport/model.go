@@ -64,6 +64,10 @@ type Dump struct {
 	// the application password; nil when none were read. A redirects file
 	// given to the run replaces them.
 	SiteRedirects *RedirectsFile `json:"site_redirects,omitempty"`
+	// NoAppPassword is true when the site was read over REST without an
+	// application password: menus, drafts, private posts and settings are not
+	// readable then, and the scan says so before the import.
+	NoAppPassword bool `json:"no_app_password,omitempty"`
 	// Warnings are non-fatal problems met while reading.
 	Warnings []string
 }

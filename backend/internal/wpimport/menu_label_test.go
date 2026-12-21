@@ -38,3 +38,19 @@ func TestMenuItemLabelFromTarget(t *testing.T) {
 		}
 	}
 }
+
+// A parent item with no link, or "#", only opens its submenu in WordPress: it
+// is imported as plain text, not as a link to the home page.
+func TestMenuItemWithoutLinkIsAHeading(t *testing.T) {
+	r := &Runner{hosts: map[string]bool{"example.com": true}}
+	for _, u := range []string{"", "#", " # "} {
+		ri, ok := r.menuItem(context.Background(), MenuItem{ID: "9", Title: "About", Type: "custom", URL: u})
+		if !ok || ri.LinkType != menu.LinkTypeNone || ri.URL != nil || ri.Label != "About" {
+			t.Errorf("URL %q: ok=%v %+v, want a plain-text item", u, ok, ri)
+		}
+	}
+	ri, ok := r.menuItem(context.Background(), MenuItem{ID: "10", Title: "Team", Type: "custom", URL: "#team"})
+	if !ok || ri.LinkType == menu.LinkTypeNone || ri.URL == nil || *ri.URL != "#team" {
+		t.Errorf("an anchor link stays a link: ok=%v %+v", ok, ri)
+	}
+}

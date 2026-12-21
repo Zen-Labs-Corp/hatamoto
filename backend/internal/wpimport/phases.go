@@ -663,8 +663,11 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 		}
 		target = p
 	}
-	if target == "" {
-		target = "/"
+	if t := strings.TrimSpace(target); t == "" || t == "#" {
+		// A heading that only opens a submenu ("About" over its pages): WordPress
+		// gives it no link or "#". It stays plain text, never a link home.
+		ri.LinkType = menu.LinkTypeNone
+		return ri, true
 	}
 	if !safeMenuURL(target) {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu item %q: URL %.60q is not http, https, mailto, tel or relative: left out", it.Title, target))
