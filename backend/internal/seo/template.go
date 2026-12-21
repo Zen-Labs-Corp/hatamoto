@@ -110,7 +110,7 @@ func positive(n int) string {
 
 // siteSuffixes are the separators after which a title may already carry the
 // site name (imported SEO titles keep the old template).
-var siteSuffixes = [...]string{" | ", " - ", " – ", " — ", " · ", " : "}
+var siteSuffixes = [...]string{" | ", " - ", " – ", " — ", " · ", " • ", " » ", " : "}
 
 // HasSiteSuffix reports whether title already ends with a separator and site.
 func HasSiteSuffix(title, site string) bool {
@@ -127,7 +127,7 @@ func HasSiteSuffix(title, site string) bool {
 // "Acmeville" does not count.
 func StartsWithSite(title, site string) bool {
 	rest, ok := strings.CutPrefix(title, site)
-	return ok && rest != "" && strings.ContainsRune(" :,|-–—·", []rune(rest)[0])
+	return ok && rest != "" && strings.ContainsRune(" :,|-–—·•»", []rune(rest)[0])
 }
 
 // HasSiteName reports whether title already carries the site name: it is the

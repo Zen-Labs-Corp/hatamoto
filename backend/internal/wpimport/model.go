@@ -179,8 +179,11 @@ type SEO struct {
 	OGTitle       string
 	OGDescription string
 	NoIndex       bool
-	NoFollow      bool   // the page asks search engines not to follow its links
-	TitleExact    bool   // the title is the whole <title>: it carried no site-name token
+	NoFollow      bool // the page asks search engines not to follow its links
+	TitleExact    bool // the title is the whole <title>: it carried no site-name token
+	// TitleRendered: Title is the <title> the old site printed (REST), not
+	// the value the owner typed, so it may be the plugin's default.
+	TitleRendered bool
 	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
 }
 

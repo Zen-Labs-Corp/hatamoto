@@ -13,6 +13,7 @@ import (
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/media"
+	"hatamoto.dev/core/internal/seo"
 )
 
 // Options configures a run.
@@ -256,6 +257,11 @@ type Runner struct {
 	// slashRead is true once builder layouts have read slash (they are built
 	// before the redirects step).
 	slashRead bool
+	// titleSet is the SEO settings after the SEO step, read once for the
+	// default titles (titleDefaults), with the site name.
+	titleSet      seo.Settings
+	titleSiteName string
+	titleSetOnce  sync.Once
 }
 
 // NewRunner prepares a run over dump.
