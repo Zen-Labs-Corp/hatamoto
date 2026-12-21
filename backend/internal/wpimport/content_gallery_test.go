@@ -121,3 +121,16 @@ func TestConvertLeavesRenderedGalleryAlone(t *testing.T) {
 		t.Errorf("a rendered body was rebuilt: %s", c.HTML)
 	}
 }
+
+// A random order cannot be kept on a stored page: the attached pictures keep
+// WordPress's default order, the same on every import.
+func TestConvertGalleryRandomOrderIsStable(t *testing.T) {
+	d, err := ParseWXR(strings.NewReader(galleryWXR), WXROptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 5 {
+		c := Convert(`[gallery orderby="rand"]`, true, WithMedia(MediaByID(d.Media)), WithPost("93"))
+		wantInOrder(t, c.HTML, "parts-wall.jpg", "test-ride.jpg", "workshop-dog.jpg")
+	}
+}

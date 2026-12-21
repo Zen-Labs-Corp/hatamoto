@@ -95,6 +95,9 @@ func galleryPictures(a map[string]string, o *convertOpts) (pics []Media, missing
 			pics = append(pics, m)
 		}
 	}
+	// The library is a map: put the pictures in WordPress's default order
+	// first, so an order the gallery leaves open ("rand") is a stable one.
+	slices.SortFunc(pics, menuOrder)
 	return sortGallery(pics, a, false), nil
 }
 
@@ -102,14 +105,10 @@ func galleryPictures(a map[string]string, o *convertOpts) (pics []Media, missing
 // (post__in) when they were given, else menu order then id; an orderby of ID,
 // title or date, and order DESC, are followed. A random order stays as it is.
 func sortGallery(pics []Media, a map[string]string, listed bool) []Media {
-	num := func(id string) int { n, _ := strconv.Atoi(id); return n }
-	menu := func(x, y Media) int {
-		return cmp.Or(cmp.Compare(x.MenuOrder, y.MenuOrder), cmp.Compare(num(x.ID), num(y.ID)))
-	}
 	by := strings.ToLower(strings.TrimSpace(a["orderby"]))
 	switch by {
 	case "id":
-		slices.SortStableFunc(pics, func(x, y Media) int { return cmp.Compare(num(x.ID), num(y.ID)) })
+		slices.SortStableFunc(pics, func(x, y Media) int { return cmp.Compare(mediaNum(x.ID), mediaNum(y.ID)) })
 	case "title":
 		slices.SortStableFunc(pics, func(x, y Media) int { return cmp.Compare(x.Title, y.Title) })
 	case "date":
@@ -117,10 +116,10 @@ func sortGallery(pics []Media, a map[string]string, listed bool) []Media {
 	case "rand", "post__in":
 	case "":
 		if !listed {
-			slices.SortStableFunc(pics, menu)
+			slices.SortStableFunc(pics, menuOrder)
 		}
 	default: // "menu_order ID", WordPress's own default
-		slices.SortStableFunc(pics, menu)
+		slices.SortStableFunc(pics, menuOrder)
 	}
 	listedOrder := by == "post__in" || by == "rand" || listed && by == ""
 	if strings.EqualFold(strings.TrimSpace(a["order"]), "desc") && !listedOrder {
@@ -128,6 +127,13 @@ func sortGallery(pics []Media, a map[string]string, listed bool) []Media {
 	}
 	return pics
 }
+
+// menuOrder is WordPress's default order of attachments: menu order, then id.
+func menuOrder(x, y Media) int {
+	return cmp.Or(cmp.Compare(x.MenuOrder, y.MenuOrder), cmp.Compare(mediaNum(x.ID), mediaNum(y.ID)))
+}
+
+func mediaNum(id string) int { n, _ := strconv.Atoi(id); return n }
 
 // idList splits "40, 39,41" into ids, leaving out anything that is not a number.
 func idList(s string) []string {
