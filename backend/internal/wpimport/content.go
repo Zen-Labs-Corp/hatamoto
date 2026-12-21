@@ -364,6 +364,13 @@ func (c *converter) visit(n *xhtml.Node) {
 	case atom.Iframe:
 		c.iframe(n)
 		return
+	case atom.Embed, atom.Object:
+		// A player or map in an <embed> or <object> (Spectra draws its Google map
+		// so): the page text never keeps one, so it went without a word. It is
+		// removed and reported like any other embed; a YouTube or Vimeo address
+		// becomes the player the sanitiser keeps.
+		c.embedTag(n)
+		return
 	case atom.Audio:
 		c.audio(n)
 		return
@@ -619,6 +626,21 @@ func (c *converter) iframe(n *xhtml.Node) {
 		return
 	}
 	c.res.Dropped = append(c.res.Dropped, "iframe "+src)
+	c.drop = append(c.drop, n)
+}
+
+// embedTag handles an <embed> or <object>: a YouTube or Vimeo address becomes
+// the iframe player, anything else is removed and named in Dropped.
+func (c *converter) embedTag(n *xhtml.Node) {
+	src := strings.TrimSpace(firstNonEmpty(attr(n, "src"), attr(n, "data")))
+	if e := embedIframe(src); e != nil {
+		c.replaceWithEmbed(n, e)
+		return
+	}
+	if src == "" {
+		src = "(no address)"
+	}
+	c.res.Dropped = append(c.res.Dropped, n.Data+" "+src)
 	c.drop = append(c.drop, n)
 }
 
