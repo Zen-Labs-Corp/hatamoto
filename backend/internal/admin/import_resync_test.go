@@ -39,6 +39,14 @@ func TestImportResyncScanAndReportSayResync(t *testing.T) {
 	if !strings.Contains(body, "This run updated what earlier imports brought from this WordPress site.") || strings.Contains(body, "Target site was empty") {
 		t.Error("the report of a re-sync does not say it updated the earlier import")
 	}
+
+	// A resumed first import finds the items it imported before it stopped:
+	// it is still the first import.
+	res.RunNumber = 1
+	body = g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, "This run updated what earlier imports") || !strings.Contains(body, "Target site was empty when the import began.") {
+		t.Error("the report of a resumed first import calls it a re-sync")
+	}
 }
 
 // The wp-content addresses left in the text are listed under the title of

@@ -1454,7 +1454,8 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		switch {
 		case res.SiteMode == wpimport.ModeExisting:
 			d.ModeLine = "Target site was a site with content when the import began."
-		case res.Report != nil && res.Report.ImportedItems > 0:
+		case res.Report != nil && res.Report.ImportedItems > 0 && res.RunNumber != 1:
+			// A resumed first import (run 1) finds its own items: not a re-sync.
 			d.ModeLine = "This run updated what earlier imports brought from this WordPress site."
 		case res.SiteMode != "":
 			d.ModeLine = "Target site was empty when the import began."
