@@ -1,7 +1,9 @@
 package wpimport
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -193,7 +195,7 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 	name = nameForBytes(name, media.SniffUpload(head[:n]))
 	m, err := r.d.Media.Upload(ctx, r.opts.Actor, f, name, mime, size)
 	if err != nil {
-		return nil, false, "", fmt.Errorf("%s: %w", name, err)
+		return nil, false, "", refusedFileError(name, err)
 	}
 	r.hashes[sum] = m
 	return m, false, sum, nil
@@ -263,4 +265,19 @@ func nameForBytes(name, sniffed string) string {
 		return name
 	}
 	return strings.TrimSuffix(name, ext) + exts[0]
+}
+
+// refusedFileError words a file the media library would not take for the
+// report: which kind of file, and that its links are now plain text (the
+// rewrite unlinks them), instead of "invalid mime type".
+func refusedFileError(name string, err error) error {
+	if !errors.Is(err, media.ErrInvalidMimeType) {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	ext := strings.ToLower(path.Ext(name))
+	if ext == "" || media.MIMEForExtension(ext) == "" {
+		return fmt.Errorf("%s: the media library does not take %s files, so the file was not copied and links to it are now plain text. "+
+			"Save it as a PDF or in a current Office format (.docx, .xlsx, .pptx), upload it under Media and link it again", name, cmp.Or(ext, "these"))
+	}
+	return fmt.Errorf("%s: the file is not a real %s file (the old site may have sent an error page in its place), so it was not copied and links to it are now plain text", name, ext)
 }

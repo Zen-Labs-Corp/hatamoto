@@ -24,6 +24,8 @@ var mimeToExts = map[string][]string{
 	"audio/mpeg":      {".mp3"},
 	"audio/wave":      {".wav"},
 	"application/ogg": {".ogg", ".oga"},
+	// Office and OpenDocument files are ZIP containers: see documents.go.
+	zipMIME: {".zip", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp"},
 }
 
 // SniffLen is how many leading bytes the sniffers look at.

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Word, Excel, PowerPoint and ZIP files in the media library
+
+- **What.** The media library now takes Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.pptx`), OpenDocument files (`.odt`, `.ods`, `.odp`) and ZIP archives, the files a site offers as downloads. Each upload is checked to be the document its name says (the same check form uploads make), and it is always served as a download under its own type, with `nosniff` and a sandbox policy, never opened in the browser. A WordPress import copies them too, so the links to a booking form or price list keep working; before, the import refused them as "invalid mime type" and turned their links into plain text without a word in the docs. Files the library still refuses (Office 97-2003 `.doc`, `.xls`, `.ppt`, macro-enabled files) are named in the import report in plain words, with what happened to their links and what to do.
+- **Compatibility.** No change for files already stored. Legacy and macro-enabled Office files stay refused. A static export already sends files of these types as downloads.
+- **Migration.** None. **Rollback floor:** an older binary serves a stored document as a generic download (`application/octet-stream`); nothing is lost.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

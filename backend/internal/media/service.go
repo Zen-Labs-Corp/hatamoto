@@ -325,6 +325,14 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 		s.removeBlobDetachedFrom(ctx, store, storagePath)
 		return nil, ErrQuotaExceeded
 	}
+	if sniffed == zipMIME {
+		// Read back from what was stored: the archive's directory is at its end.
+		if err := checkDocument(fullPath, written, ext); err != nil {
+			s.removeBlobDetachedFrom(ctx, store, storagePath)
+			return nil, err
+		}
+		mimeType = ServedType(sniffed, filename)
+	}
 
 	// Create media record
 	now := time.Now()
