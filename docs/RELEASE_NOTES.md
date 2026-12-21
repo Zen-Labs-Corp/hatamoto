@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: rebuilt Kadence and SiteOrigin buttons keep their alignment
+
+- **What.** From an export file, Kadence buttons and SiteOrigin button widgets are rebuilt from their saved settings. A row of Kadence buttons set to the centre or the right, and a SiteOrigin button set to the centre or the right, came out on the left. The rebuilt row now carries the alignment (Kadence's row alignment, SiteOrigin's Design > Align), which the theme already lays out as it does for WordPress's own Buttons block.
+- **Compatibility.** New imports from an export file only. Over the site's address these buttons arrive as the page rendered them, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
