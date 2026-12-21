@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor columns keep their widths
+
+- **What.** Elementor columns came out equal in width in two cases. Over the site's address every row did: a 66/33 section became 50/50, and so did a row of containers set to 70% and 30%. From either source, a column whose width the owner dragged by hand got the section's default split instead. The import now reads the split from the column's class, the dragged widths and container widths from the page's own Elementor stylesheet over the site's address, and the dragged width (`_inline_size`) from an export file. The builder's columns take widths in twelfths, so 70/30 becomes 2fr 1fr (67/33).
+- **Compatibility.** New imports only. Phones still show one column.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
