@@ -278,8 +278,14 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 		return nil, errors.New("not a WordPress export (WXR): no <channel> found")
 	}
 	d.Site.Language = lang
+	// wp:base_blog_url is the exported site's address. wp:base_site_url is the
+	// same on a single site, and the network's address on a multisite subsite:
+	// links, media and the old sitemap belong to the subsite.
+	if b := strings.TrimRight(strings.TrimSpace(home), "/"); b != "" && !strings.EqualFold(b, d.Site.URL) {
+		d.Site.NetworkURL, d.Site.URL = d.Site.URL, b
+	}
 	// The links, posts page and type addresses start with the site address
-	// (wp:base_blog_url); wp:base_site_url is where WordPress itself lives.
+	// (wp:base_blog_url).
 	d.Site.HomePath = homePathOf(firstNonEmpty(strings.TrimSpace(home), d.Site.URL))
 	buildFromWXR(d, raw, termByID, navNames)
 	inferFrontPage(d, home)

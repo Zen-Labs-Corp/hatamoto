@@ -238,3 +238,30 @@ func (s *Store) EditedEntities(ctx context.Context) (map[string]bool, error) {
 
 // stamp is the hash recorded for an entity row.
 func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+// AdoptLegacyKey keeps the import key of a multisite subsite that was imported
+// while exports were read under their network's address: when this site's own
+// address has no import runs yet, and the network address has runs of a site
+// with this site's title, the site stays keyed by the network address, so a
+// re-import updates the pages the earlier import made instead of adding a
+// second copy of each. The title check keeps an import of the network's main
+// site (same address, other content) from being taken for it.
+func AdoptLegacyKey(ctx context.Context, pool *pgxpool.Pool, d *Dump) error {
+	title := strings.TrimSpace(d.Site.Title)
+	if d.Site.NetworkURL == "" || d.Site.KeyURL != "" || title == "" {
+		return nil
+	}
+	var own, legacy bool
+	err := pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM hatamoto_import_runs WHERE source_ref = $1),
+		       EXISTS (SELECT 1 FROM hatamoto_import_runs WHERE source_ref = $2
+		               AND COALESCE(report->'report'->'site'->>'Title', report->'site'->>'Title') = $3)`,
+		NewStore(pool, d.Site.URL).Ref(), NewStore(pool, d.Site.NetworkURL).Ref(), title).Scan(&own, &legacy)
+	if err != nil {
+		return err
+	}
+	if !own && legacy {
+		d.Site.KeyURL = d.Site.NetworkURL
+	}
+	return nil
+}

@@ -89,6 +89,22 @@ type Site struct {
 	// Permalink is the WordPress structure, for example "/%year%/%monthnum%/%postname%/",
 	// inferred from the links of posts ("" when unknown).
 	Permalink string
+	// NetworkURL is the address of the multisite network a WXR export comes
+	// from (wp:base_site_url) when it is not the exported site's own (URL).
+	NetworkURL string
+	// KeyURL, when set, is the address the import keys and id map of this site
+	// use instead of URL: a subsite imported before its own address was read
+	// was keyed by its network's address, and keeps that key so a re-import
+	// updates what the earlier one created (AdoptLegacyKey).
+	KeyURL string
+}
+
+// Key is the address the import keys and the id map of the site are scoped by.
+func (s Site) Key() string {
+	if s.KeyURL != "" {
+		return s.KeyURL
+	}
+	return s.URL
 }
 
 // Author is a WordPress user shown as a byline.
