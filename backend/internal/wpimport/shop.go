@@ -182,7 +182,7 @@ func shopLine(d *Dump, products int) string {
 	for i, p := range pages {
 		pages[i] = strings.TrimSuffix(shopRoleLabel[p], " page")
 	}
-	parts := []string{d.Detect.Shop + ": shop functions do not come across, as Hatamoto has no shop.", "Orders, customers, coupons, payments and stock stay in WordPress."}
+	parts := []string{d.Detect.Shop + ": shop functions do not come across, as Hatamoto has no shop.", "Orders, customers, coupons, payments, stock and product variations stay in WordPress."}
 	switch {
 	case products == 1:
 		parts = append(parts, "1 product comes across as a page with its text, pictures and categories, without a price or an Add to cart button.")
@@ -243,6 +243,32 @@ func frontShopLine(role, archive string) string {
 		line += "; " + archive + " lists the products"
 	}
 	return line + ". Choose a home page under Settings > General."
+}
+
+// shopPaths maps the old address of each WooCommerce page to its role, for
+// the URL audit.
+func shopPaths(d *Dump) map[string]string {
+	out := map[string]string{}
+	for _, it := range d.Items {
+		if it.ShopRole != "" && it.Link != "" {
+			out[normPath(pathOf(it.Link))] = it.ShopRole
+		}
+	}
+	return out
+}
+
+// explainShopPages gives the audit failures at the old address of a
+// WooCommerce page, a draft here on purpose, their reason in place of a bare
+// "answers 404".
+func (a *AuditResult) explainShopPages(paths map[string]string) {
+	if a == nil || len(paths) == 0 {
+		return
+	}
+	for i, f := range a.Failures {
+		if role, ok := paths[normPath(pathOf(f.URL))]; ok && f.Status == 404 {
+			a.Failures[i].Reason = "WooCommerce " + shopRoleLabel[role] + ": imported as a draft, Hatamoto has no shop"
+		}
+	}
 }
 
 // shopMenuItem decides what becomes of a menu item that links a WooCommerce

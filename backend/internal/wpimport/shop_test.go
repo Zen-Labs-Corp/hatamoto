@@ -160,3 +160,48 @@ func TestRESTReadsShopPagesFromSettings(t *testing.T) {
 		t.Errorf("product type %+v, want its archive at /shop", ct)
 	}
 }
+
+// From an export file WooCommerce's bookkeeping taxonomies became public
+// archives (/product_type/simple/ answered 200), and product_visibility, too
+// long for a kind, gave one warning per term.
+func TestWXRSkipsWooCommerceBookkeepingTaxonomies(t *testing.T) {
+	const wxr = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel><title>Shop</title><link>https://old.example</link><wp:base_site_url>https://old.example</wp:base_site_url><wp:base_blog_url>https://old.example</wp:base_blog_url>
+<wp:term><wp:term_id>5</wp:term_id><wp:term_taxonomy>product_type</wp:term_taxonomy><wp:term_slug>simple</wp:term_slug><wp:term_name><![CDATA[simple]]></wp:term_name></wp:term>
+<wp:term><wp:term_id>6</wp:term_id><wp:term_taxonomy>product_visibility</wp:term_taxonomy><wp:term_slug>featured</wp:term_slug><wp:term_name><![CDATA[featured]]></wp:term_name></wp:term>
+<wp:term><wp:term_id>7</wp:term_id><wp:term_taxonomy>product_cat</wp:term_taxonomy><wp:term_slug>bikes</wp:term_slug><wp:term_name><![CDATA[Bikes]]></wp:term_name></wp:term>
+<item><title>Road 105</title><link>https://old.example/product/road-105/</link><dc:creator>owner</dc:creator><content:encoded><![CDATA[<p>Frame.</p>]]></content:encoded>
+<wp:post_id>40</wp:post_id><wp:post_name>road-105</wp:post_name><wp:status>publish</wp:status><wp:post_type>product</wp:post_type>
+<category domain="product_type" nicename="simple"><![CDATA[simple]]></category><category domain="product_visibility" nicename="featured"><![CDATA[featured]]></category><category domain="product_cat" nicename="bikes"><![CDATA[Bikes]]></category></item>
+<item><title>Cart</title><link>https://old.example/cart/</link><dc:creator>owner</dc:creator><content:encoded><![CDATA[<!-- wp:woocommerce/cart --><div class="wp-block-woocommerce-cart"></div><!-- /wp:woocommerce/cart -->]]></content:encoded>
+<wp:post_id>36</wp:post_id><wp:post_name>cart</wp:post_name><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+</channel></rss>`
+	d, err := ParseWXR(strings.NewReader(wxr), WXROptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, term := range d.Terms {
+		if term.Taxonomy != "product_cat" {
+			t.Errorf("term of %s imported", term.Taxonomy)
+		}
+	}
+	for _, it := range d.Items {
+		for _, ref := range it.Terms {
+			if ref.Taxonomy != "product_cat" {
+				t.Errorf("%s keeps a %s term", it.Slug, ref.Taxonomy)
+			}
+		}
+		if it.Slug == "cart" && it.ShopRole != shopRoleCart {
+			t.Errorf("the cart page of an export file is not found: %q", it.ShopRole)
+		}
+	}
+	if d.Detect.Shop != "WooCommerce" {
+		t.Errorf("shop %q", d.Detect.Shop)
+	}
+	a := &AuditResult{Failures: []AuditFailure{{URL: "/cart/", Status: 404, Reason: "answers 404"}}}
+	a.explainShopPages(shopPaths(d))
+	if got := a.Failures[0].Reason; got != "WooCommerce cart page: imported as a draft, Hatamoto has no shop" {
+		t.Errorf("audit reason %q", got)
+	}
+}

@@ -103,7 +103,11 @@ var formPluginType = map[string]bool{
 
 func skipTaxonomy(name string) bool {
 	switch name {
-	case "nav_menu", "link_category", "post_format", "wp_theme", "wp_template_part_area", "wp_pattern_category", "language", "post_translations", "term_language", "term_translations":
+	case "nav_menu", "link_category", "post_format", "wp_theme", "wp_template_part_area", "wp_pattern_category", "language", "post_translations", "term_language", "term_translations",
+		// WooCommerce's own bookkeeping, never public: a product's kind
+		// (simple, variable), its catalogue visibility and its shipping class.
+		// From an export file they became public archives such as /product_type/simple/.
+		"product_type", "product_visibility", "product_shipping_class":
 		return true
 	}
 	return false
