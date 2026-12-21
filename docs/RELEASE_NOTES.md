@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the scan suggests the export file for Elementor pages
+
+- **What.** Over the site's address the import reads an Elementor page as the site shows it, so part of its layout is lost: a section's background picture, colours and sizes. The export file holds Elementor's own layout, which comes across in full. The wizard recommends the site's address, and nothing told the owner of an Elementor site to choose the file. The scan of the site's address now warns when it finds Elementor pages, names how many, and gives the steps: in WordPress, Tools > Export, All content, Download Export File, then "From an export file" on the first step of the import. The import guide says the same under "Before you start".
+- **Compatibility.** Scan text only; the import itself does not change.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

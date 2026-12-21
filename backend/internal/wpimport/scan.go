@@ -153,6 +153,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 	r.TrailingSlash = PermalinkTrailingSlash(d.Site.Permalink)
 	r.PlainPermalinks = d.Site.Permalink == "" && plainPermalinks(d.Items)
 	var forms []string
+	approximated := 0 // Elementor pages read from their rendered HTML
 	slugs := map[string]string{}
 	var sources []SourceForm
 	for _, f := range d.CF7 {
@@ -264,6 +265,9 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			r.PageBuilders = appendUnique(r.PageBuilders, lr.Builder)
 			level = 1
 			reasons = append(reasons, elementorReason(it, lr))
+			if it.Type == "page" && lr.Route == RouteHTML {
+				approximated++
+			}
 			if it.Type == "page" && len(lr.Dropped) > 0 {
 				level = 2
 				reasons = append(reasons, "widgets without a match (text kept): "+listCapped(lr.Dropped, maxListedMissing))
@@ -327,6 +331,9 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			r.LowFidelity = append(r.LowFidelity, note(it, strings.Join(reasons, "; ")))
 		}
 	}
+	if approximated > 0 {
+		r.Warnings = append(r.Warnings, elementorExportAdvice(approximated))
+	}
 	r.Forms = forms
 	sort.Strings(r.Forms)
 	r.FormSources = formSources(d, detected)
@@ -380,6 +387,19 @@ const deviceRowsReason = "rows shown on one device only (kept, hidden by device)
 
 // diviReason is the note of an item whose Divi layout is converted on builder pages.
 const diviReason = "Divi: layout converted on builder pages, text kept"
+
+// elementorExportAdvice is the scan warning for Elementor pages read over the
+// site's address: the rendered page holds less of the layout than Elementor's
+// own data, which only an export file carries.
+func elementorExportAdvice(n int) string {
+	pages := "1 Elementor page is"
+	if n > 1 {
+		pages = strconv.Itoa(n) + " Elementor pages are"
+	}
+	return pages + " read from how the site shows them, so their layout is approximated: section background pictures, colours and sizes can be lost. " +
+		"For the layout as Elementor saved it, import an export file instead: in WordPress go to Tools > Export, choose All content, click Download Export File, " +
+		`then choose "From an export file" on the first step here and pick that file`
+}
 
 // elementorReason is the note of an item whose Elementor layout was read.
 func elementorReason(it Item, lr layoutResult) string {
