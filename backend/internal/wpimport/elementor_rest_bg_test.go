@@ -49,7 +49,7 @@ func TestElementorRESTKeepsSectionBackgrounds(t *testing.T) {
 	}
 }
 
-// A padding in another unit, a gradient or a dynamic colour is left alone.
+// A padding in another unit, a gradient or a global colour (var()) is left alone.
 func TestElementorCSSBoxIgnoresWhatItCannotMap(t *testing.T) {
 	set := map[string]any{}
 	elCSSBox(set, ";padding:2em 1em;", ";background-image:linear-gradient(#fff,#000);background-color:var( --e-global-color-primary );")
