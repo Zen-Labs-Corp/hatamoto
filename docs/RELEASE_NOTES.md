@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old ?cat= and ?tag= addresses reach their archives
+
+- **What.** A WordPress site on plain permalinks links its category and tag archives as `/?cat=3` and `/?tag=news`. After the move those addresses showed the home page. They now answer with a 301 to the archive the import made from that category or tag, as `?p=` and `?page_id=` already did for posts and pages. `?category_name=` and `?tag_id=` work too. An import from the site's address also made links to the home page in imported text and menus point at a category or tag archive. Over the REST API, every term of such a site has a link whose path is `/`, and the importer recorded it as that archive's old address. Links to the home page now stay links to the home page. The scan, report and docs say which old query addresses forward.
+- **Compatibility.** The forwarding needs the WordPress term ids, which imports record from this release on. Run the import again (re-sync) to forward the `?cat=` and `?tag_id=` addresses of a site imported before. `?tag=` and `?category_name=` forward without a re-run. Home-page links already rewritten to an archive are corrected by the same re-run, on pages not edited since. Date and author query addresses (`?m=`, `?author=`) still show the home page.
+- **Migration.** None. The id map gains rows of kind `term_id`. **Rollback floor:** unchanged. An older binary ignores those rows.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

@@ -17,8 +17,11 @@ import (
 
 // Kinds of the id map.
 const (
-	KindEntity   = "entity" // posts, pages and custom post types
-	KindTerm     = "term"
+	KindEntity = "entity" // posts, pages and custom post types
+	KindTerm   = "term"
+	// KindTermID maps a WordPress term id ("category:3") to the term, for the
+	// plain-permalink addresses that name a term by its id (/?cat=3).
+	KindTermID   = "term_id"
 	KindAuthor   = "author"
 	KindMedia    = "media"
 	KindMenu     = "menu"

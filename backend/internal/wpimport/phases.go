@@ -315,7 +315,7 @@ func (r *Runner) importAuthors(ctx context.Context) error {
 		if a.Link != "" && p.Public {
 			if ent, err := r.d.Entities.GetEntity(ctx, p.ID); err == nil {
 				if snap, err := r.d.Entities.URLRegistry().Snapshot(ctx); err == nil {
-					r.termPaths[normPath(pathOf(a.Link))] = snap.EntityPath(ent, nil)
+					r.mapOldArchive(a.Link, snap.EntityPath(ent, nil))
 				}
 			}
 		} else if a.Link != "" {
@@ -491,12 +491,29 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 	if err := r.st.Put(ctx, r.run.ID, KindTerm, k, term.ID, ""); err != nil {
 		return err
 	}
+	if t.ID != "" {
+		if err := r.st.Put(ctx, r.run.ID, KindTermID, t.Taxonomy+":"+t.ID, term.ID, ""); err != nil {
+			return err
+		}
+	}
 	if t.Link != "" {
 		if err := taxonomy.FillPaths(ctx, r.d.TermRepo, term); err == nil {
-			r.termPaths[normPath(pathOf(t.Link))] = taxonomy.ArchivePrefix(term.Kind) + term.Path
+			r.mapOldArchive(t.Link, taxonomy.ArchivePrefix(term.Kind)+term.Path)
 		}
 	}
 	return nil
+}
+
+// mapOldArchive records that the old term or author archive at link now lives
+// at to, for the link rewrite, menus and redirects. On plain permalinks that
+// link names the archive in its query (/?cat=3, /?author=1) and its path is
+// "/", the home page: recording it sent every link to the home page to the
+// last archive mapped. Those addresses are left as they are; the site
+// forwards ?cat= and ?tag= by the WordPress id the import records.
+func (r *Runner) mapOldArchive(link, to string) {
+	if p := normPath(pathOf(link)); p != "/" && !wpQueryAddress(link) {
+		r.termPaths[p] = to
+	}
 }
 
 // importMenus replaces each menu's items with the WordPress menu. Locations

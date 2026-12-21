@@ -489,7 +489,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			if t.Parent != 0 {
 				parent = termByID[tax][t.Parent].slug
 			}
-			d.Terms = append(d.Terms, Term{Taxonomy: tax, Slug: t.Slug, Name: html.UnescapeString(t.Name), Description: html.UnescapeString(t.Description), ParentSlug: parent, Link: t.Link})
+			d.Terms = append(d.Terms, Term{Taxonomy: tax, Slug: t.Slug, Name: html.UnescapeString(t.Name), Description: html.UnescapeString(t.Description), ParentSlug: parent, Link: t.Link, ID: strconv.Itoa(t.ID)})
 		}
 	}
 	say(fmt.Sprintf("read %d terms", len(d.Terms)))
