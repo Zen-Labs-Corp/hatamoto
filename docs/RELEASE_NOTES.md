@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic audio, video and playlists come across from an export file
+
+- **What.** The classic editor's Add Media button writes `[audio]`, `[video]` and `[playlist]` shortcodes, and WordPress draws the players when it shows the page. An import from the site's address already kept them (an audio player, a "Play the video" link, a player per playlist track). An import from an export file removed them with their files and listed "shortcodes removed: audio, video". It now gives the same result as an import from the address, from the file each shortcode names and the files a playlist lists by id. A shortcode that names no file is removed and listed as before.
+- **Compatibility.** Imports from an export file only. A page with a video is listed for review ("video player replaced by a link to the file"), as from the address.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
