@@ -562,6 +562,7 @@ type importScanData struct {
 	Rep                 *wpimport.Report
 	Existing            bool
 	ModeTitle           string
+	ModeBadge           ui.Badge
 	ModeText            string
 	Stats               []ui.Stat
 	Fidelity            ui.CategoryBar
@@ -677,11 +678,11 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
 	switch {
 	case d.Existing:
-		d.ModeTitle = "This site already has content"
+		d.ModeTitle, d.ModeBadge = "This site already has content", ui.Badge{Label: "Site with content", Kind: "warning"}
 	case rep.ImportedItems > 0:
-		d.ModeTitle = "This is a re-sync of your earlier import"
+		d.ModeTitle, d.ModeBadge = "This is a re-sync of your earlier import", ui.Badge{Label: "Re-sync", Kind: "info"}
 	default:
-		d.ModeTitle = "This site is empty"
+		d.ModeTitle, d.ModeBadge = "This site is empty", ui.Badge{Label: "Empty site", Kind: "success"}
 	}
 	d.ModeText = importModeText(d.Existing, rep.ImportedItems)
 	d.Shortcodes = shortcodeRows(rep.Shortcodes)

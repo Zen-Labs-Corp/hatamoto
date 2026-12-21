@@ -18,12 +18,12 @@ func TestImportResyncScanAndReportSayResync(t *testing.T) {
 	rep.ImportedItems, rep.ModeNote = 14, "the target site holds only what earlier imports of this WordPress site brought in (14 items): this run updates them in place and never makes duplicates"
 	scanned.Report = &rep
 	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
-	for _, want := range []string{"This is a re-sync of your earlier import", "brought from this WordPress site (14 items)", "Keep my edits on re-import"} {
+	for _, want := range []string{"This is a re-sync of your earlier import", ">Re-sync</span>", "brought from this WordPress site (14 items)", "Keep my edits on re-import"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("scan lacks %q", want)
 		}
 	}
-	for _, bad := range []string{"This site is empty", "no content of its own yet"} {
+	for _, bad := range []string{"This site is empty", "no content of its own yet", ">Empty site</span>"} {
 		if strings.Contains(body, bad) {
 			t.Errorf("scan of a re-sync says %q", bad)
 		}
