@@ -29,9 +29,9 @@ func noteSticky(d *Dump) {
 	if more := len(titles) - len(shown); more > 0 {
 		list += fmt.Sprintf(" and %d more", more)
 	}
-	head := fmt.Sprintf("%d posts were sticky in WordPress (pinned to the top of the blog): %s.", len(titles), list)
+	w := fmt.Sprintf("%d posts were sticky in WordPress (pinned to the top of the blog): %s. Hatamoto has no pinned posts, so the blog lists them by their date like the others.", len(titles), list)
 	if len(titles) == 1 {
-		head = fmt.Sprintf("1 post was sticky in WordPress (pinned to the top of the blog): %s.", list)
+		w = fmt.Sprintf("1 post was sticky in WordPress (pinned to the top of the blog): %s. Hatamoto has no pinned posts, so the blog lists it by its date like the others.", list)
 	}
-	d.Warnings = append(d.Warnings, head+" Hatamoto has no pinned posts, so the blog lists them by their date like the others.")
+	d.Warnings = append(d.Warnings, w)
 }
