@@ -357,6 +357,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			s.loadRedirection(ctx, d)
 		}
 	} else {
+		d.NoAppPassword = true
 		d.Warnings = append(d.Warnings, "no application password: drafts, private posts, menus and settings are not read")
 	}
 	if d.Site.ShowOnFront == "" {
