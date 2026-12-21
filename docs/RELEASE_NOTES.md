@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: links in builder rich text follow a renamed page
+
+- **What.** A link to another page in a page body points at that page's current address: after a rename the page renders with the new one. Rich text blocks of a page made in the builder (an imported Elementor or Divi page, or text written in the builder's rich text block) kept the old address, which then reached the page only through the redirect the rename leaves behind, or not at all once that address belonged to another page. They now follow the rename the same way.
+- **Compatibility.** Rendering only; nothing stored changes. Builder buttons, linked images and linked boxes hold an address typed in the inspector, not a page, so they still point at the old address and reach the page through the redirect.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
