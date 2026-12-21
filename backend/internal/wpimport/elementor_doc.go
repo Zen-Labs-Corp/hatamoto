@@ -371,6 +371,29 @@ func (m *elMapper) styles(set map[string]any) map[string]map[string]string {
 	return out
 }
 
+// textColour gives nodes the text colour an Elementor setting holds (a heading's
+// title_color, a text's text_color): a palette token for a global colour, else
+// the colour itself. White text over a section's photo stayed the theme's dark
+// text colour.
+func (m *elMapper) textColour(nodes []*builder.Node, s map[string]any, key string) {
+	c := globalColorToken(s, key)
+	if c == "" {
+		c = snapColor(setStr(s, key), m.env.palette)
+	}
+	if c == "" {
+		return
+	}
+	for _, n := range nodes {
+		if n.S == nil {
+			n.S = map[string]map[string]string{}
+		}
+		if n.S["base"] == nil {
+			n.S["base"] = map[string]string{}
+		}
+		n.S["base"]["color"] = c
+	}
+}
+
 // globalColorToken reads a "globals/colors?id=primary" reference of a setting.
 func globalColorToken(set map[string]any, key string) string {
 	ref := setStr(setObj(set, "__globals__"), key)
@@ -393,6 +416,7 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 	switch e.WidgetType {
 	case "heading":
 		nodes = m.heading(id, s)
+		m.textColour(nodes, s, "title_color")
 	case "text-editor":
 		h := setStr(s, "editor")
 		if h == "" {
@@ -404,6 +428,7 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 				n.S = st
 			}
 		}
+		m.textColour(nodes, s, "text_color")
 	case "image":
 		nodes = m.imageNode(id, setObj(s, "image"), setStr(setObj(s, "link"), "url"))
 	case "button":
