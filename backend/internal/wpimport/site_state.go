@@ -38,8 +38,8 @@ type SiteState struct {
 	Existing int `json:"existing"`
 	// Starter counts untouched starter and first-boot entities (ignored).
 	Starter int `json:"starter"`
-	// Imported counts the entities earlier runs imported from this source, in
-	// any status: more than none makes this run a re-sync.
+	// Imported counts the items earlier runs imported from this source (people
+	// aside), in any status: more than none makes this run a re-sync.
 	Imported int `json:"imported,omitzero"`
 	// Examples are a few slugs of the existing content.
 	Examples []string `json:"examples,omitempty"`
@@ -85,8 +85,9 @@ func InspectSite(ctx context.Context, pool *pgxpool.Pool, keyPrefix string) (*Si
 	if st.Existing > 0 {
 		st.Mode = ModeExisting
 	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_entities
-		WHERE variant_key IS NULL AND metadata->>'import_key' LIKE $1`, escapeLike(keyPrefix)+"%").Scan(&st.Imported); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_entities e
+		JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
+		WHERE e.variant_key IS NULL AND s.slug <> $2 AND e.metadata->>'import_key' LIKE $1`, escapeLike(keyPrefix)+"%", person.SchemaSlug).Scan(&st.Imported); err != nil {
 		return nil, fmt.Errorf("inspect target site: %w", err)
 	}
 	return st, nil
