@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: colours picked with a custom colour picker stay
+
+- **What.** A WordPress group, pattern or paragraph coloured with the block editor's custom picker, and text coloured in the classic editor, lost its colour on import: the colour is an inline `style`, and page text dropped every `style` attribute. Page text now keeps `color` and `background-color` when the value is a plain colour (`#f4ead8`, `rgb()`, `rgba()`, `hsl()`, `hsla()`). Everything else in a `style` attribute is still dropped: other properties, colour names, `var()`, `url()` and gradients. This applies to page bodies, rich text blocks in the builder and rich text fields, whoever writes them. In dark mode, text on a block with its own background keeps the light-mode ink, as the background keeps its colour.
+- **Compatibility.** Content saved before the upgrade has no style attributes left, so it looks the same; import the WordPress site again (or re-sync) to bring the colours back. The theme stylesheet changes in one rule, so its cache-busting name changes.
+- **Migration.** None. **Rollback floor:** unchanged. An older binary drops the colours again when it renders or saves the text.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
