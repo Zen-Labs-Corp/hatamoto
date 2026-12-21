@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan says "1 published comment is"
+
+- **What.** A site with one comment scanned with "1 published comments are not read over the site's address: to keep them, ...". It now says "1 published comment is not read ...: to keep it, ...".
+- **Compatibility.** Wording only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
