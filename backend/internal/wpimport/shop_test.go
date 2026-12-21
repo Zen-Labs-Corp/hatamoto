@@ -1,0 +1,162 @@
+package wpimport
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The WooCommerce pages are found by their shortcode or block, as typed or as
+// WordPress renders them; ordinary pages are not.
+func TestShopRoleOf(t *testing.T) {
+	for name, tc := range map[string]struct {
+		it   Item
+		woo  bool
+		want string
+	}{
+		"cart block, raw":           {Item{Raw: "<!-- wp:paragraph --><p>Free fitting.</p><!-- /wp:paragraph -->\n<!-- wp:woocommerce/cart -->\n<div class=\"wp-block-woocommerce-cart\"><!-- wp:woocommerce/checkout-fields-block /--></div>"}, true, shopRoleCart},
+		"checkout block, rendered":  {Item{Content: `<div data-block-name="woocommerce/checkout" class="wp-block-woocommerce-checkout alignwide">`}, true, shopRoleCheckout},
+		"cart shortcode":            {Item{Content: "<p>[woocommerce_cart]</p>"}, false, shopRoleCart},
+		"account shortcode":         {Item{Raw: "<!-- wp:shortcode -->[woocommerce_my_account]<!-- /wp:shortcode -->"}, true, shopRoleAccount},
+		"order tracking":            {Item{Raw: "[woocommerce_order_tracking]"}, true, shopRoleTracking},
+		"classic shortcode block":   {Item{Raw: `<!-- wp:woocommerce/classic-shortcode {"shortcode":"checkout"} /-->`}, true, shopRoleCheckout},
+		"classic cart, rendered":    {Item{Content: `<div class="woocommerce"><form class="woocommerce-cart-form" action="/cart/">`}, true, shopRoleCart},
+		"account over REST":         {Item{Content: `<div class="woocommerce"></div>`}, true, shopRoleAccount},
+		"empty box, no WooCommerce": {Item{Content: `<div class="woocommerce"></div>`}, false, ""},
+		"empty box with raw text":   {Item{Content: `<div class="woocommerce"></div>`, Raw: "<p>hi</p>"}, true, ""},
+		"ordinary page":             {Item{Content: "<p>Buy a bike in the shop.</p>", Raw: "<p>Buy a bike in the shop.</p>"}, true, ""},
+	} {
+		if got := shopRoleOf(&tc.it, tc.woo); got != tc.want {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+// shopDump is a WooCommerce site as the REST source reads it.
+func shopDump() *Dump {
+	return &Dump{Site: Site{URL: "https://shop.example"},
+		Detect: Detection{Namespaces: []string{"wp/v2", "wc/v3", "wc/store/v1"},
+			CustomTypes: []CustomType{{Slug: "product", Name: "Products", RESTBase: "product", HasArchive: true, ArchivePath: "/shop"}}},
+		Items: []Item{
+			{ID: "35", Type: "page", Status: wpPublish, Slug: "shop", Title: "Shop", Link: "https://shop.example/shop/"},
+			{ID: "36", Type: "page", Status: wpPublish, Slug: "cart", Title: "Cart", Link: "https://shop.example/cart/",
+				Content: `<p>Free fitting.</p><div data-block-name="woocommerce/cart" class="wp-block-woocommerce-cart"><button>Add to cart</button></div>`},
+			{ID: "37", Type: "page", Status: wpPublish, Slug: "checkout", Title: "Checkout", Link: "https://shop.example/checkout/", Content: `<div data-block-name="woocommerce/checkout"></div>`},
+			{ID: "38", Type: "page", Status: wpPublish, Slug: "my-account", Title: "My account", Link: "https://shop.example/my-account/", Content: `<div class="woocommerce"></div>`},
+			{ID: "13", Type: "page", Status: wpPublish, Slug: "about", Title: "About", Link: "https://shop.example/about/", Content: "<p>About us.</p>"},
+			{ID: "40", Type: "product", Status: wpPublish, Slug: "road-105", Title: "Road 105", Link: "https://shop.example/product/road-105/", Content: "<p>Aluminium frame.</p>"},
+			{ID: "41", Type: "product", Status: wpPublish, Slug: "sealant", Title: "Sealant", Link: "https://shop.example/product/sealant/", Content: "<p>Seals.</p>"},
+		}}
+}
+
+// The scan of a WooCommerce site said "100% import without changes" and named
+// no shop. It now says plainly that shop functions do not come across, counts
+// the products as small losses and lists the shop pages, which become drafts.
+func TestScanSaysShopFunctionsDoNotComeAcross(t *testing.T) {
+	d := shopDump()
+	markShop(d, nil)
+	roles := map[string]string{}
+	for _, it := range d.Items {
+		roles[it.Slug] = it.ShopRole
+	}
+	if want := map[string]string{"shop": shopRoleShop, "cart": shopRoleCart, "checkout": shopRoleCheckout, "my-account": shopRoleAccount, "about": "", "road-105": "", "sealant": ""}; fmt.Sprint(roles) != fmt.Sprint(want) {
+		t.Errorf("roles %v, want %v", roles, want)
+	}
+	rep := Scan(d, "test")
+	for _, want := range []string{"WooCommerce: shop functions do not come across, Hatamoto has no shop", "2 products come across as pages", "without prices or an Add to cart button",
+		"the shop, cart, checkout and My account pages are imported as drafts"} {
+		if !strings.Contains(rep.Shop, want) {
+			t.Errorf("shop line %q lacks %q", rep.Shop, want)
+		}
+	}
+	if rep.Fidelity.Percent == 100 || rep.Fidelity.High != 1 || rep.Fidelity.Medium != 6 {
+		t.Errorf("fidelity %+v, want 1 without changes and 6 small losses", rep.Fidelity)
+	}
+	var reviewed []string
+	for _, n := range rep.LowFidelity {
+		reviewed = append(reviewed, n.Title+": "+n.Reason)
+	}
+	for _, want := range []string{"Cart: WooCommerce cart page: imported as a draft, it does not work without the shop",
+		"Shop: WooCommerce shop page: imported as a draft; /shop lists the products instead"} {
+		if !slices.Contains(reviewed, want) {
+			t.Errorf("pages to review %q lack %q", reviewed, want)
+		}
+	}
+	if len(reviewed) != 4 {
+		t.Errorf("pages to review %q: want the four shop pages, not every product", reviewed)
+	}
+	if slices.Contains(rep.UnsupportedPlugins, "WooCommerce") {
+		t.Errorf("WooCommerce is still listed as a plugin that is not imported: %v", rep.UnsupportedPlugins)
+	}
+	if !strings.Contains(rep.Summary(), "Shop: WooCommerce: shop functions do not come across") {
+		t.Errorf("the CLI summary lacks the shop line:\n%s", rep.Summary())
+	}
+	for _, it := range d.Items {
+		if got := itemStatus(&it); (it.ShopRole != "") != (got == "draft") {
+			t.Errorf("%s: status %s", it.Slug, got)
+		}
+	}
+	if plain := Scan(&Dump{Items: []Item{{ID: "1", Type: "page", Status: wpPublish, Content: "<p>x</p>"}}}, "test"); plain.Shop != "" {
+		t.Errorf("a site without a shop got %q", plain.Shop)
+	}
+}
+
+// With the application password the WooCommerce settings name the pages, so a
+// cart page whose body says nothing is still found, and the product archive
+// address WordPress names ("shop") becomes the products' archive.
+func TestRESTReadsShopPagesFromSettings(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		route := r.URL.Query().Get("rest_route")
+		if route == "" {
+			route = strings.TrimPrefix(r.URL.Path, "/wp-json")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-WP-TotalPages", "1")
+		switch route {
+		case "/", "":
+			fmt.Fprint(w, `{"name":"Shop","url":"http://x","namespaces":["wp/v2","wc/v3"],"authentication":{"application-passwords":{}}}`)
+		case "/wp/v2/users/me":
+			fmt.Fprint(w, `{"id":1}`)
+		case "/wp/v2/types":
+			fmt.Fprint(w, `{"page":{"slug":"page","name":"Pages","rest_base":"pages","has_archive":false},"product":{"slug":"product","name":"Products","rest_base":"product","has_archive":"shop"}}`)
+		case "/wp/v2/pages":
+			fmt.Fprint(w, `[{"id":5,"slug":"basket","status":"publish","link":"http://x/basket/","title":{"rendered":"Basket"},"content":{"rendered":"<p>Your basket.</p>","raw":"<p>Your basket.</p>"}},`+
+				`{"id":6,"slug":"shop","status":"publish","link":"http://x/shop/","title":{"rendered":"Shop"},"content":{"rendered":"","raw":""}},`+
+				`{"id":7,"slug":"about","status":"publish","link":"http://x/about/","title":{"rendered":"About"},"content":{"rendered":"<p>a</p>","raw":"<p>a</p>"}}]`)
+		case "/wp/v2/product":
+			fmt.Fprint(w, `[{"id":9,"slug":"bike","status":"publish","link":"http://x/product/bike/","title":{"rendered":"Bike"},"content":{"rendered":"<p>b</p>"}}]`)
+		case "/wc/v3/settings/products":
+			fmt.Fprint(w, `[{"id":"woocommerce_shop_page_id","value":"6"}]`)
+		case "/wc/v3/settings/advanced":
+			fmt.Fprint(w, `[{"id":"woocommerce_cart_page_id","value":"5"},{"id":"woocommerce_checkout_page_id","value":""},{"id":"woocommerce_terms_page_id","value":"7"}]`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	src, err := NewRESTSource(RESTOptions{ClientOptions: ClientOptions{URL: srv.URL, User: "owner", AppPassword: "abcd efgh", AllowPrivate: true, RatePerSec: 1000, Sleep: noSleep}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := src.Load(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	roles := map[string]string{}
+	for _, it := range d.Items {
+		roles[it.Slug] = it.ShopRole
+	}
+	if roles["basket"] != shopRoleCart || roles["shop"] != shopRoleShop || roles["about"] != "" || roles["bike"] != "" {
+		t.Errorf("roles %v", roles)
+	}
+	if d.Detect.Shop != "WooCommerce" {
+		t.Errorf("shop %q", d.Detect.Shop)
+	}
+	if ct := d.Detect.CustomTypes; len(ct) != 1 || ct[0].ArchivePath != "/shop" || !ct[0].HasArchive {
+		t.Errorf("product type %+v, want its archive at /shop", ct)
+	}
+}

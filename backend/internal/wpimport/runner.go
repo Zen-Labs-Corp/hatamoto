@@ -341,6 +341,9 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 	}
 	r.res.Warnings = append(r.res.Warnings, r.dump.Warnings...)
 	r.res.Report = Scan(r.dump, r.st.ref)
+	if line := r.res.Report.Shop; line != "" {
+		r.res.Warnings = append(r.res.Warnings, line)
+	}
 	defer func() {
 		status := RunCompleted
 		if err != nil {

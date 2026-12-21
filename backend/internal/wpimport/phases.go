@@ -244,6 +244,9 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 			if prefix != "" && ct.HasArchive {
 				settings["archive_path"] = prefix
 			}
+			if ct.ArchivePath != "" {
+				settings["archive_path"] = ct.ArchivePath
+			}
 		} else if ct.Hierarchical {
 			settings["url_pattern"] = "/" + slug + "/{path}"
 		}
@@ -251,7 +254,7 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 	if _, ok := settings["url_pattern"]; !ok {
 		settings["url_pattern"] = "/" + slug + "/{slug}"
 		if ct.HasArchive {
-			settings["archive_path"] = "/" + slug
+			settings["archive_path"] = firstNonEmpty(ct.ArchivePath, "/"+slug)
 		}
 	}
 	rawSettings, _ := jsonx.Marshal(settings)
@@ -628,6 +631,20 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 	// A menu item WordPress shows with its target's title has an empty title of
 	// its own (the usual case for pages and terms): the label is that title.
 	ri := menu.ReplaceItem{Label: strings.TrimSpace(it.Title), OpenInNewTab: it.NewTab}
+	if info, ok := r.infos[it.ObjectID]; ok && it.Type == "post_type" && info.item != nil && info.item.ShopRole != "" {
+		// A WooCommerce page is a draft here: the shop page links the
+		// products instead, a menu item for the others would be a dead link.
+		path, keep := shopMenuItem(info.item.ShopRole, productArchive(r.dump))
+		if !keep {
+			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu item %q left out: it links the WooCommerce %s, which is a draft here", firstNonEmpty(ri.Label, info.item.Title), shopRoleLabel[info.item.ShopRole]))
+			return menu.ReplaceItem{}, false
+		}
+		if ri.Label == "" {
+			ri.Label = info.item.Title
+		}
+		ri.URL, ri.LinkType = &path, menu.LinkTypeCustom
+		return ri, true
+	}
 	if it.Type == "post_type" {
 		if info, ok := r.infos[it.ObjectID]; ok && info.ent != nil {
 			id := info.ent.ID

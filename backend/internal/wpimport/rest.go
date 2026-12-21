@@ -428,7 +428,12 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			}
 			pts = append(pts, typeRef{n, t.RESTBase})
 			if n != "post" && n != "page" {
-				d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: n, Name: t.Name, RESTBase: t.RESTBase, Hierarchical: t.Hierarchical, HasArchive: t.HasArchive == true})
+				ct := CustomType{Slug: n, Name: t.Name, RESTBase: t.RESTBase, Hierarchical: t.Hierarchical, HasArchive: t.HasArchive == true}
+				// has_archive is true, false, or the archive's own address ("shop").
+				if a, ok := t.HasArchive.(string); ok && strings.Trim(a, "/") != "" {
+					ct.HasArchive, ct.ArchivePath = true, "/"+strings.Trim(a, "/")
+				}
+				d.Detect.CustomTypes = append(d.Detect.CustomTypes, ct)
 			}
 		}
 	}
@@ -642,6 +647,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		say(fmt.Sprintf("Polylang sent no item languages: %d items tagged from their addresses", n))
 	}
 	s.leftBehind(ctx, d, acfItems)
+	markShop(d, s.shopPageIDs(ctx, d))
 	s.elementorPostCSS(ctx, d)
 	s.notePatterns(ctx, d)
 	s.loadSEO(ctx, d)

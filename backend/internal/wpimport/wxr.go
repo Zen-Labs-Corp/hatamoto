@@ -677,6 +677,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	}
 	expandSyncedPatterns(d, patterns)
 	dropUnroutedTypes(d)
+	markShop(d, nil)
 	detectFromMeta(d)
 	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)

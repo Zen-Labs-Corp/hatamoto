@@ -58,8 +58,8 @@ func (r *Runner) selectItems() []*Item {
 
 // itemStatus maps a WordPress status; members-only content becomes a draft.
 func itemStatus(it *Item) entity.EntityStatus {
-	if it.Protected {
-		return entity.StatusDraft
+	if it.Protected || it.ShopRole != "" {
+		return entity.StatusDraft // a WooCommerce page does nothing without the shop
 	}
 	switch it.Status {
 	case wpPublish:

@@ -11,7 +11,7 @@ import "strings"
 // come across.
 var namespacePlugins = map[string]string{
 	// Content or features the import does not bring across.
-	"wc": "WooCommerce", "wc-admin": "WooCommerce", "wc-analytics": "WooCommerce", "wccom-site": "WooCommerce",
+	"wc": "WooCommerce", "wc-admin": "WooCommerce", "wc-analytics": "WooCommerce", "wccom-site": "WooCommerce", "woocommerce": "WooCommerce",
 	"tribe": "The Events Calendar", "jetpack": "Jetpack", "wpcom": "Jetpack", "buddypress": "BuddyPress",
 	"edd": "Easy Digital Downloads", "ldlms": "LearnDash", "llms": "LifterLMS", "learnpress": "LearnPress",
 	"mailpoet": "MailPoet", "fluentform": "Fluent Forms", "frm": "Formidable Forms", "mec": "Modern Events Calendar",

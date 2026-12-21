@@ -1,0 +1,243 @@
+package wpimport
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+)
+
+// WooCommerce keeps its shop on pages of the site: the shop (the product
+// archive), the cart, the checkout, the customer account and order tracking.
+// Their text is a shortcode or a block that only WooCommerce can run. Imported
+// as published pages they became frozen copies of an empty cart with prices
+// and dead "Add to cart" buttons, listed in the sitemap, and the scan called
+// them "without changes". Hatamoto has no shop: these pages are imported as
+// drafts, so the owner's own text on them is kept but nothing broken is
+// public, and the scan and the report say that shop functions do not come
+// across.
+
+// Shop page roles.
+const (
+	shopRoleShop     = "shop"
+	shopRoleCart     = "cart"
+	shopRoleCheckout = "checkout"
+	shopRoleAccount  = "myaccount"
+	shopRoleTracking = "order_tracking"
+)
+
+// shopRoleLabel names a role for the owner.
+var shopRoleLabel = map[string]string{
+	shopRoleShop: "shop page", shopRoleCart: "cart page", shopRoleCheckout: "checkout page",
+	shopRoleAccount: "My account page", shopRoleTracking: "order tracking page",
+}
+
+// shopSettingIDs are the WooCommerce settings that hold the id of each page,
+// with the settings group the REST API lists them in.
+var shopSettingIDs = []struct{ group, id, role string }{
+	{"products", "woocommerce_shop_page_id", shopRoleShop},
+	{"advanced", "woocommerce_cart_page_id", shopRoleCart},
+	{"advanced", "woocommerce_checkout_page_id", shopRoleCheckout},
+	{"advanced", "woocommerce_myaccount_page_id", shopRoleAccount},
+}
+
+var (
+	// shopRawRe finds the shortcode or block of a WooCommerce page in a body
+	// as typed (an export file, or the REST edit context).
+	shopRawRe = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`\[woocommerce_(cart|checkout|my_account|order_tracking)[\s\]/]|<!--\s*wp:woocommerce/(cart|checkout)[\s/>-]|<!--\s*wp:woocommerce/classic-shortcode\s*\{[^}]*"shortcode"\s*:\s*"(cart|checkout)"`)
+	})
+	// shopRenderedRe finds them in a body as WordPress renders it.
+	shopRenderedRe = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`data-block-name="woocommerce/(cart|checkout)"|class="[^"]*\bwp-block-woocommerce-(cart|checkout)\b|class="[^"]*\bwoocommerce-(cart-form|checkout|MyAccount-navigation|form-login|form-track-order)\b`)
+	})
+	// shopEmptyRe is what the account shortcode renders over REST, outside
+	// the page WordPress serves: an empty WooCommerce box.
+	shopEmptyRe = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^\s*<div class="woocommerce">\s*</div>\s*$`)
+	})
+)
+
+// shopRoleOf reads the WooCommerce role of a page from its body; "" for none.
+func shopRoleOf(it *Item, woo bool) string {
+	norm := func(s string) string {
+		switch s {
+		case "my_account", "form-login", "MyAccount-navigation":
+			return shopRoleAccount
+		case "cart-form":
+			return shopRoleCart
+		case "form-track-order":
+			return shopRoleTracking
+		}
+		return s
+	}
+	for _, body := range []string{it.Raw, it.Content} {
+		if m := shopRawRe().FindStringSubmatch(body); m != nil {
+			return norm(firstNonEmpty(m[1:]...))
+		}
+	}
+	if m := shopRenderedRe().FindStringSubmatch(it.Content); m != nil {
+		return norm(firstNonEmpty(m[1:]...))
+	}
+	if woo && it.Raw == "" && shopEmptyRe().MatchString(it.Content) {
+		return shopRoleAccount
+	}
+	return ""
+}
+
+// shopPageIDs reads the ids of the WooCommerce pages from its settings, which
+// the REST API shows to an administrator's application password. It returns
+// nil when the site has no WooCommerce or the settings cannot be read; the
+// pages are then found by their bodies.
+func (s *RESTSource) shopPageIDs(ctx context.Context, d *Dump) map[string]string {
+	if !s.c.Authed() || !hasNamespacePrefix(d.Detect.Namespaces, "wc/v3") {
+		return nil
+	}
+	out := map[string]string{}
+	groups := map[string][]struct {
+		ID    string `json:"id"`
+		Value any    `json:"value"`
+	}{}
+	for _, set := range shopSettingIDs {
+		list, read := groups[set.group]
+		if !read {
+			if _, err := s.c.JSON(ctx, "/wc/v3/settings/"+set.group, url.Values{"_fields": {"id,value"}}, &list); err != nil {
+				list = nil
+			}
+			groups[set.group] = list
+		}
+		for _, v := range list {
+			if v.ID != set.id {
+				continue
+			}
+			if id := fmt.Sprint(v.Value); id != "" && id != "0" && id != "-1" && id != "<nil>" {
+				out[id] = set.role
+			}
+		}
+	}
+	return out
+}
+
+// markShop finds the WooCommerce pages (by the ids its settings name, else by
+// their bodies, and the shop page by the product archive's address) and the
+// plugin itself.
+func markShop(d *Dump, ids map[string]string) {
+	woo := hasNamespacePrefix(d.Detect.Namespaces, "wc/") || hasNamespacePrefix(d.Detect.Namespaces, "woocommerce")
+	archive := ""
+	for _, ct := range d.Detect.CustomTypes {
+		if ct.Slug == "product" {
+			woo = true
+			archive = ct.ArchivePath
+		}
+	}
+	found := 0
+	for i := range d.Items {
+		it := &d.Items[i]
+		if it.Type != "page" {
+			continue
+		}
+		role := ids[it.ID]
+		if role == "" {
+			role = shopRoleOf(it, woo)
+		}
+		if role == "" && archive != "" && it.Link != "" && normPath(underHome(normPath(pathOf(it.Link)), d.Site.HomePath)) == archive {
+			role = shopRoleShop // the page WooCommerce shows its products on
+		}
+		if role != "" {
+			it.ShopRole = role
+			found++
+		}
+	}
+	if woo || found > 0 {
+		d.Detect.Shop = "WooCommerce"
+	}
+}
+
+// shopNote is the reason a WooCommerce page is listed for review.
+func shopNote(it Item, archive string) string {
+	label := shopRoleLabel[it.ShopRole]
+	if it.ShopRole == shopRoleShop && archive != "" {
+		return "WooCommerce " + label + ": imported as a draft; " + archive + " lists the products instead"
+	}
+	return "WooCommerce " + label + ": imported as a draft, it does not work without the shop"
+}
+
+// shopLine is the scan's line about the shop, "" for a site without one.
+func shopLine(d *Dump, products int) string {
+	if d.Detect.Shop == "" {
+		return ""
+	}
+	var pages []string
+	seen := map[string]bool{}
+	for _, it := range d.Items {
+		if it.ShopRole != "" && it.Status != wpTrash && !seen[it.ShopRole] {
+			seen[it.ShopRole] = true
+			pages = append(pages, it.ShopRole)
+		}
+	}
+	sort.Slice(pages, func(i, j int) bool { return shopRoleOrder(pages[i]) < shopRoleOrder(pages[j]) })
+	for i, p := range pages {
+		pages[i] = strings.TrimSuffix(shopRoleLabel[p], " page")
+	}
+	parts := []string{d.Detect.Shop + ": shop functions do not come across, Hatamoto has no shop. Orders, customers, coupons, payments and stock stay in WordPress"}
+	if products > 0 {
+		parts = append(parts, plural(products, "product comes", "products come")+" across as pages with their text, pictures and categories, without prices or an Add to cart button")
+	}
+	if len(pages) > 0 {
+		parts = append(parts, "the "+joinAnd(pages)+" "+pluralWord(len(pages), "page is", "pages are")+" imported as drafts")
+	}
+	return strings.Join(parts, "; ") + "."
+}
+
+func shopRoleOrder(role string) int {
+	for i, r := range []string{shopRoleShop, shopRoleCart, shopRoleCheckout, shopRoleAccount, shopRoleTracking} {
+		if r == role {
+			return i
+		}
+	}
+	return 99
+}
+
+func pluralWord(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+// shopProducts counts the WooCommerce products the import brings.
+func shopProducts(d *Dump) int {
+	if d.Detect.Shop == "" {
+		return 0
+	}
+	n := 0
+	for _, it := range d.Items {
+		if it.Type == "product" && it.Status != wpTrash && it.Status != "auto-draft" {
+			n++
+		}
+	}
+	return n
+}
+
+// productArchive is the archive address of the products, "" when none.
+func productArchive(d *Dump) string {
+	for _, ct := range d.Detect.CustomTypes {
+		if ct.Slug == "product" {
+			return ct.ArchivePath
+		}
+	}
+	return ""
+}
+
+// shopMenuItem decides what becomes of a menu item that links a WooCommerce
+// page: the shop page links the product archive when there is one, the
+// others are left out (their pages are drafts). ok is false to leave it out.
+func shopMenuItem(role, archive string) (path string, ok bool) {
+	if role == shopRoleShop && archive != "" {
+		return archive, true
+	}
+	return "", false
+}

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: WooCommerce pages import as drafts, and the scan says shop functions do not come across
+
+- **What.** A WooCommerce site scanned as "100% import without changes". Its cart, checkout and My account pages came across as published pages, frozen copies of an empty cart with prices and dead "Add to cart" buttons, listed in the sitemap, and the shop page was an empty page. These pages (and order tracking) are now found by WooCommerce's page settings or by their shortcode or block and imported as drafts, so text the owner wrote on them is kept and nothing broken is public; they are listed under **Pages to review**. The shop page's address now lists the products, which was the product archive WordPress named (`has_archive`), and a menu item for it links there; menu items for the other shop pages are left out with a warning. The scan has a **Shop** line, also in the report and the command line summary, that says shop functions do not come across, that orders, customers, coupons, payments and stock stay in WordPress, and that products come across as pages without prices or an Add to cart button. Products count as small losses. Part of #826.
+- **Compatibility.** Imports only. A re-sync of an earlier import turns its published cart, checkout and account pages into drafts. A custom type that names its archive address in WordPress gets that address.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

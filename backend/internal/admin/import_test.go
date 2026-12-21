@@ -1077,3 +1077,20 @@ func TestImportReportCountsRuleRedirects(t *testing.T) {
 		t.Error("Redirects tile does not count the rules")
 	}
 }
+
+// A site with WooCommerce gets a Shop row that says plainly what does not come
+// across; a site without one shows none.
+func TestImportScanShowsShopRow(t *testing.T) {
+	g, f, ids := importRig(t)
+	plain := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if strings.Contains(plain, "<dt>Shop</dt>") {
+		t.Error("Shop row shown for a site without a shop")
+	}
+	rep := *f.runs[ids["scanned"]].Report
+	rep.Shop = "WooCommerce: shop functions do not come across, Hatamoto has no shop."
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, "<dt>Shop</dt><dd>WooCommerce: shop functions do not come across, Hatamoto has no shop.</dd>") {
+		t.Error("scan page lacks the Shop row")
+	}
+}
