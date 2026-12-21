@@ -876,7 +876,8 @@ type LeftURL struct {
 }
 
 // wpContentLeft lists the wp-content addresses left in imported items, as
-// "<entity id>: <address>" lines and with the item's title.
+// "<entity id>: <address>" lines and with the item's title, each address once
+// per item.
 func (r *Runner) wpContentLeft(ctx context.Context) ([]string, []LeftURL, error) {
 	rows, err := r.d.DB.Pool().Query(ctx, `SELECT id, name, attributes::text FROM hatamoto_entities WHERE metadata->>'import_key' LIKE $1 ORDER BY name, id`, r.keyPrefix()+"%")
 	if err != nil {
@@ -891,7 +892,12 @@ func (r *Runner) wpContentLeft(ctx context.Context) ([]string, []LeftURL, error)
 		if err := rows.Scan(&id, &name, &attrs); err != nil {
 			return nil, nil, err
 		}
+		seen := map[string]bool{} // the body and the excerpt may hold the same address
 		for _, u := range WPContentURLs(attrs) {
+			if seen[u] {
+				continue
+			}
+			seen[u] = true
 			out = append(out, id.String()+": "+u)
 			at = append(at, LeftURL{EntityID: id, Title: name, URL: u})
 		}

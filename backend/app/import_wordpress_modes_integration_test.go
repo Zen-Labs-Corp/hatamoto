@@ -378,6 +378,7 @@ func TestWordPressResyncSaysWhatItIs_Integration(t *testing.T) {
 	dump := modesDump()
 	const chart = modesSite + "/wp-content/uploads/2026/12/downpipe-chart.pdf"
 	dump.Items[3].Content = "<p>Our printed size chart is at " + chart + " if you want a copy.</p>"
+	dump.Items[3].Excerpt = "Our printed size chart is at " + chart + " if you want a copy." // a public read's teaser repeats it
 
 	first := r.run(dump, false)
 	if first.Report.ImportedItems != 0 || strings.Contains(first.Report.ModeNote, "earlier imports") {
