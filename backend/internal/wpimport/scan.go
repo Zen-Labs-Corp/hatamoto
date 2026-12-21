@@ -180,11 +180,12 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		case mapped && formPlugins[name]:
 			// reported in FormSources; only a shortcode with no form is "removed"
 			detected[name] = true
-		case mapped && name == "Elementor":
-			r.PageBuilders = appendUnique(r.PageBuilders, name)
 		case mapped && name == "Redirection":
 			r.Redirection = redirectionNote(d.SiteRedirects)
 		case mapped:
+			// Elementor among them: the plugin being on says nothing about
+			// the pages, so the Page builders line names it only when an item
+			// below uses it.
 		case coreNamespaces[ns]:
 		default:
 			if name, shown := namespacePlugin(ns); shown {
