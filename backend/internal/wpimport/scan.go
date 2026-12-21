@@ -512,6 +512,9 @@ type FormSource struct {
 	Count int `json:"count"`
 	// Via is one of the Via constants.
 	Via string `json:"via"`
+	// Captcha counts the forms that had a captcha: the import switches their
+	// spam check on, and it needs the site's captcha keys.
+	Captcha int `json:"captcha,omitzero"`
 }
 
 // formSources lists the form plugins of the source with how each is read. A
@@ -522,17 +525,21 @@ type FormSource struct {
 func formSources(d *Dump, detected map[string]bool) []FormSource {
 	inDump := map[string]int{}
 	via := map[string]string{}
-	add := func(plugin, v string) {
-		inDump[plugin]++
-		if via[plugin] == "" || v == ViaREST {
-			via[plugin] = v
+	captcha := map[string]int{}
+	add := func(sf SourceForm) {
+		inDump[sf.Plugin]++
+		if via[sf.Plugin] == "" || sf.Via == ViaREST {
+			via[sf.Plugin] = sf.Via
+		}
+		if sf.Mapped.Settings.EnableCaptcha {
+			captcha[sf.Plugin]++
 		}
 	}
-	for range d.CF7 {
-		add(PluginCF7, ViaWXR)
+	for _, f := range d.CF7 {
+		add(cf7SourceForm(f, ViaWXR))
 	}
 	for _, sf := range d.Forms {
-		add(sf.Plugin, sf.Via)
+		add(sf)
 	}
 	refs := map[string]map[string]bool{}
 	for _, it := range d.Items {
@@ -552,7 +559,7 @@ func formSources(d *Dump, detected map[string]bool) []FormSource {
 		if inDump[plugin] == 0 && len(refs[plugin]) == 0 && !detected[name] && !slices.Contains(d.FormNeedsExport, plugin) {
 			continue
 		}
-		fs := FormSource{Plugin: plugin, Count: inDump[plugin], Via: via[plugin]}
+		fs := FormSource{Plugin: plugin, Count: inDump[plugin], Via: via[plugin], Captcha: captcha[plugin]}
 		if fs.Count == 0 {
 			fs.Count, fs.Via = len(refs[plugin]), ViaExport
 		}

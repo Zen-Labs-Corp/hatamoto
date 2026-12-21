@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported forms keep their captcha switched on
+
+- **What.** A form that had a captcha in WordPress came across without a spam check. Contact Form 7's reCAPTCHA or Turnstile integration, which guards every form of the site, was dropped with no word in the report; the other form plugins only said "turn on captcha for this form". The import now switches the form's spam check on. For Contact Form 7 it finds the integration on the site's home page when it reads the site's address, and a `[turnstile]`, `[recaptcha]` or Really Simple CAPTCHA tag in a form counts too; a WPForms form's "Enable CAPTCHA" setting counts as well. The captcha keys cannot come across, since they live in the plugin's settings: the scan's Forms row and the form's report line say to set them under Forms > Spam protection. Until keys are set the form takes submissions unchecked, and the form's settings and Spam protection say keys are missing.
+- **Compatibility.** New imports only. A form an earlier import created keeps its settings; a re-sync does not change imported forms. On a site that already has captcha keys, the imported forms ask visitors for the check straight away.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

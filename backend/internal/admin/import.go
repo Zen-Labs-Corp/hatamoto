@@ -735,9 +735,28 @@ func formSourceViews(src []wpimport.FormSource) []formSourceView {
 		case wpimport.ViaWXR:
 			how = "in the export file"
 		}
+		if fs.Captcha > 0 {
+			how += "; " + captchaFormsLine(fs.Captcha, fs.Count)
+		}
 		out = append(out, formSourceView{Plugin: formPluginName(fs.Plugin), Count: fs.Count, How: how})
 	}
 	return out
+}
+
+// captchaFormsLine tells the owner that n of a plugin's count forms had a
+// captcha: the import switches their spam check on, and it needs keys here.
+func captchaFormsLine(n, count int) string {
+	who, its := "they had", "their"
+	switch {
+	case n < count:
+		who = fmt.Sprintf("%d of them had", n)
+		if n == 1 {
+			its = "its"
+		}
+	case n == 1:
+		who, its = "it had", "its"
+	}
+	return who + " a captcha, so " + its + " spam check is switched on here; it runs once captcha keys are set under Forms > Spam protection"
 }
 
 type importOptionsData struct {

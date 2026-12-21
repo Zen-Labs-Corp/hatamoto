@@ -996,6 +996,28 @@ func TestImportScanListsUnsupportedFormPluginsAndCF7Hint(t *testing.T) {
 	}
 }
 
+// The scan's Forms row says which forms had a captcha and that their spam
+// check needs keys here.
+func TestImportScanSaysWhichFormsHadACaptcha(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginCF7, Count: 2, Via: wpimport.ViaREST, Captcha: 2},
+		{Plugin: wpimport.PluginWPForms, Count: 3, Via: wpimport.ViaREST, Captcha: 1}}
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{
+		"Contact Form 7 (2): read with the app password; they had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms &gt; Spam protection",
+		"WPForms (3): read with the app password; 1 of them had a captcha, so its spam check is switched on here",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("scan page lacks %q", want)
+		}
+	}
+	if got := captchaFormsLine(1, 1); !strings.HasPrefix(got, "it had a captcha, so its spam check") {
+		t.Errorf("one form: %q", got)
+	}
+}
+
 func TestNewExtraSectionsNoteKeepsLabel(t *testing.T) {
 	a := &Admin{}
 	got := a.newExtraSections([]wpimport.ReportSection{{Title: "Device-only rows", Lines: []wpimport.ReportLine{
