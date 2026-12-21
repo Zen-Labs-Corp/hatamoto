@@ -604,10 +604,13 @@ func (m *Manager) scanJob(ctx context.Context, id uuid.UUID, j *job) {
 	_, _ = m.cfg.Pool.Exec(ctx, `UPDATE hatamoto_import_runs SET phase = 'read' WHERE id = $1`, id)
 	dump, client, err := m.load(ctx, id, rec.st, j)
 	if err == nil {
+		err = wpimport.AdoptLegacyKey(ctx, m.cfg.Pool, dump)
+	}
+	if err == nil {
 		var state *wpimport.SiteState
-		store := wpimport.NewStore(m.cfg.Pool, dump.Site.URL)
+		store := wpimport.NewStore(m.cfg.Pool, dump.Site.Key())
 		report := wpimport.Scan(dump, dump.Site.URL)
-		if state, err = wpimport.InspectSite(ctx, m.cfg.Pool, wpimport.KeyPrefix(dump.Site.URL)); err == nil {
+		if state, err = wpimport.InspectSite(ctx, m.cfg.Pool, wpimport.KeyPrefix(dump.Site.Key())); err == nil {
 			report.ApplySiteState(state)
 			var raw []byte
 			raw, _ = jsonx.Marshal(report)
@@ -750,7 +753,11 @@ func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Optio
 		}
 	}
 	wpimport.Selection{Types: o.Types, Drafts: o.Drafts, Menus: o.Menus}.Apply(dump)
-	store := wpimport.NewStore(m.cfg.Pool, dump.Site.URL)
+	if err := wpimport.AdoptLegacyKey(ctx, m.cfg.Pool, dump); err != nil {
+		fail(err)
+		return
+	}
+	store := wpimport.NewStore(m.cfg.Pool, dump.Site.Key())
 	if store.Ref() != rec.sourceRef {
 		fail(fmt.Errorf("the source now identifies as %s, not %s: start again from the first step", store.Ref(), rec.sourceRef))
 		return

@@ -18,7 +18,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
-func (r *Runner) keyPrefix() string { return KeyPrefix(r.dump.Site.URL) }
+func (r *Runner) keyPrefix() string { return KeyPrefix(r.dump.Site.Key()) }
 
 func (r *Runner) key(id string) string { return r.keyPrefix() + id }
 
