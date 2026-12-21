@@ -10,7 +10,7 @@ import (
 // (/genre/jazz/). WordPress gives a taxonomy an address base of its own, often
 // unlike its name: WooCommerce's product_cat lives at /product-category/,
 // and a CPT UI taxonomy ride_region at whatever its rewrite slug says. Named
-// after the taxonomy, every archive moved to an underscore address such as
+// after the taxonomy, every archive moved to an address with the taxonomy name in it, such as
 // /product_cat/bikes/ behind a redirect. taxonomyKinds reads the base from the
 // links of the terms instead, so the archives keep their WordPress address.
 
