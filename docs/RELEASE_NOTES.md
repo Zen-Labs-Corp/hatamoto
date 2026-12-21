@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor icon lists keep their links and icons
+
+- **What.** An Elementor icon list became a plain bulleted list: links on its items (a phone number, an email address, another page) were dropped, and so were the icons. A list with a link on any item now comes across as a bulleted list in rich text whose items keep their links; links to pages of the old site point at the imported pages. A list without links keeps its icon when every item shows the same one and the builder's list has a match for it (a tick, an arrow, a clock, an envelope and others). The page's line in the report says how many icon lists show plain bullets instead of their icons, as the builder's list holds one icon per list and none next to links.
+- **Compatibility.** New imports, from an export file and from the site's address.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

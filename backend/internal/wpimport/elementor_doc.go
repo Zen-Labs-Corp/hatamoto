@@ -67,6 +67,9 @@ func elementorLayout(els []elElement, route string, postID string, env layoutEnv
 	if m.missing > 0 {
 		m.note(strconv.Itoa(m.missing) + " image(s) not imported and left out")
 	}
+	if m.bullets > 0 {
+		m.note(strconv.Itoa(m.bullets) + " icon list(s) show plain bullets instead of their icons")
+	}
 	if len(nodes) == 0 {
 		res.Note = strings.Join(m.notes, "; ")
 		return res
@@ -89,6 +92,7 @@ type elMapper struct {
 	dropped  []string // widget display names without a native node, once each
 	notes    []string
 	missing  int      // wp-content images that could not be imported and were left out
+	bullets  int      // icon lists whose icons could not be shown: they have plain bullets
 	overflow []string // text of elements met after the node budget ran out
 }
 
@@ -762,8 +766,20 @@ func (m *elMapper) button(id, text string, link map[string]any) []*builder.Node 
 	return []*builder.Node{m.mk(id, "button", p, nil)}
 }
 
+// iconList maps an icon list. The list kind holds one icon for every item and
+// no links: a list without links keeps its icon when every item shows the same
+// one and it has a match in the list's icon set. A list with a link on any
+// item becomes rich text, a plain list whose items keep their links. Icons that
+// cannot be shown are counted for the page's note.
 func (m *elMapper) iconList(id string, s map[string]any) []*builder.Node {
-	var items []string
+	type item struct {
+		text, href string
+		blank      bool
+	}
+	var items []item
+	var texts []string
+	icons := map[string]bool{} // the matched icon of each item, "" when none matches
+	anyIcon, linked := false, false
 	for _, it := range setList(s, "icon_list") {
 		t := setStr(it, "text")
 		if strings.Contains(t, "<") {
@@ -771,18 +787,108 @@ func (m *elMapper) iconList(id string, s map[string]any) []*builder.Node {
 		} else {
 			t = html.UnescapeString(t)
 		}
-		if t = strings.Join(strings.Fields(t), " "); t != "" {
-			items = append(items, t)
+		if t = strings.Join(strings.Fields(t), " "); t == "" {
+			continue
 		}
+		raw, has := elIconValue(it)
+		anyIcon = anyIcon || has
+		icons[elIconName(raw)] = true
+		link := setObj(it, "link")
+		i := item{text: t, href: strings.TrimSpace(setStr(link, "url"))}
+		if v := setStr(link, "is_external"); v == "on" || v == "true" || v == "1" {
+			i.blank = true
+		}
+		linked = linked || i.href != ""
+		items = append(items, i)
+		texts = append(texts, t)
 	}
-	joined := strings.Join(items, "\n")
-	if joined == "" {
+	if len(items) == 0 {
 		return nil
 	}
-	if len(joined) > 20000 {
-		return m.rich(harvestHTML(items), id)
+	icon := ""
+	if len(icons) == 1 && !linked {
+		for k := range icons {
+			icon = k
+		}
 	}
-	return []*builder.Node{m.mk(id, "list", map[string]any{"items": joined}, nil)}
+	if anyIcon && icon == "" {
+		m.bullets++
+	}
+	joined := strings.Join(texts, "\n")
+	if !linked && len(joined) <= 20000 {
+		p := map[string]any{"items": joined}
+		if icon != "" {
+			p["icon"] = icon
+		}
+		return []*builder.Node{m.mk(id, "list", p, nil)}
+	}
+	if !linked {
+		return m.rich(harvestHTML(texts), id)
+	}
+	var b strings.Builder
+	b.WriteString("<ul>")
+	for _, i := range items {
+		b.WriteString("<li>")
+		if i.href != "" && len(i.href) <= elMaxHref {
+			b.WriteString(`<a href="` + html.EscapeString(i.href) + `"`)
+			if i.blank {
+				b.WriteString(` target="_blank" rel="noopener"`)
+			}
+			b.WriteString(">" + html.EscapeString(i.text) + "</a>")
+		} else {
+			b.WriteString(html.EscapeString(i.text))
+		}
+		b.WriteString("</li>")
+	}
+	b.WriteString("</ul>")
+	return m.rich(b.String(), id)
+}
+
+// elIconValue is an icon list item's icon ("fas fa-check"); has is false when
+// the item shows none. An uploaded SVG has no class: it counts as an icon with
+// no match.
+func elIconValue(it map[string]any) (string, bool) {
+	if ic := setObj(it, "selected_icon"); ic != nil {
+		switch v := ic["value"].(type) {
+		case string:
+			return strings.TrimSpace(v), strings.TrimSpace(v) != ""
+		case map[string]any:
+			return "", setStr(v, "url") != ""
+		}
+		return "", false
+	}
+	v := setStr(it, "icon") // Elementor before 2.6
+	return v, v != ""
+}
+
+// elIconName is the list widget's icon for a Font Awesome class list, "" when
+// it has no close match.
+func elIconName(v string) string {
+	for _, c := range strings.Fields(v) {
+		if name, ok := strings.CutPrefix(c, "fa-"); ok {
+			if n, ok := elIconNames[name]; ok {
+				return n
+			}
+		}
+	}
+	return ""
+}
+
+// elIconNames maps Font Awesome names to the icons of the list widget
+// (render/widgets/icon/icons.json).
+var elIconNames = map[string]string{
+	"check": "check", "check-circle": "check-circle", "check-double": "check",
+	"arrow-right": "arrow-right", "long-arrow-alt-right": "arrow-right", "arrow-circle-right": "arrow-right", "arrow-alt-circle-right": "arrow-right",
+	"chevron-right": "chevron-right", "angle-right": "chevron-right", "angle-double-right": "chevron-right", "caret-right": "chevron-right", "chevron-circle-right": "chevron-right",
+	"calendar": "calendar", "calendar-alt": "calendar", "calendar-check": "calendar", "calendar-day": "calendar",
+	"clock": "clock", "cloud": "cloud", "code": "code", "download": "download",
+	"external-link-alt": "external", "external-link": "external",
+	"globe": "globe", "globe-americas": "globe", "globe-europe": "globe", "globe-asia": "globe",
+	"question-circle": "help", "question": "help", "home": "home", "house": "home",
+	"info": "info", "info-circle": "info", "key": "key", "link": "link", "lock": "lock",
+	"envelope": "mail", "envelope-open": "mail", "search": "search", "shield-alt": "shield-check",
+	"user": "user", "user-alt": "user", "user-circle": "user",
+	"exclamation-triangle": "alert", "exclamation-circle": "alert-circle",
 }
 
 func harvestHTML(items []string) string {
