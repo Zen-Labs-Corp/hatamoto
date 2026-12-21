@@ -1,6 +1,7 @@
 package wpimport
 
 import (
+	"encoding/json/jsontext"
 	"errors"
 	"regexp"
 	"slices"
@@ -20,6 +21,11 @@ var cf7ReplyToRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustComp
 // cf7CCRe finds a Cc or Bcc line in the additional mail headers.
 var cf7CCRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?im)^\s*b?cc\s*:`) })
 
+// cf7Mail2Note is the report note of a form whose Mail (2) was on. Hatamoto's
+// receipt to the visitor has its own fixed text, so the mail is not carried;
+// the owner chooses whether to switch the receipt on.
+const cf7Mail2Note = `Mail (2) to the visitor not carried: switch on "Email the visitor a copy" in the form's settings to send a receipt`
+
 // cf7AdminTag is the mail tag for the site administrator address.
 const cf7AdminTag = "_site_admin_email"
 
@@ -34,12 +40,28 @@ type cf7RESTForm struct {
 	Properties struct {
 		Form     any `json:"form"`
 		Mail     any `json:"mail"`
+		Mail2    any `json:"mail_2"`
 		Messages any `json:"messages"`
 	} `json:"properties"`
 }
 
 // cf7SentKey is the message Contact Form 7 shows once a form has sent.
 const cf7SentKey = "mail_sent_ok"
+
+// cf7Mail2On reads the "active" member of Contact Form 7's second mail, which
+// is off unless the owner ticked "Use Mail (2)".
+func cf7Mail2On(active any) bool {
+	switch t := active.(type) {
+	case bool:
+		return t
+	case string:
+		return t != "" && t != "0"
+	case jsontext.Value: // a number, read exactly
+		n := strings.TrimSpace(string(t))
+		return n != "" && strings.Trim(n, "0.") != ""
+	}
+	return false
+}
 
 // toForm converts the decoded REST form.
 func (r cf7RESTForm) toForm() CF7Form {
@@ -54,6 +76,9 @@ func (r cf7RESTForm) toForm() CF7Form {
 	}
 	if m, ok := r.Properties.Messages.(map[string]any); ok {
 		f.Sent = restString(m[cf7SentKey])
+	}
+	if m, ok := r.Properties.Mail2.(map[string]any); ok {
+		f.Mail2 = cf7Mail2On(m["active"])
 	}
 	return f
 }
@@ -138,6 +163,9 @@ func cf7SourceForm(f CF7Form, via string) SourceForm {
 		cf7ApplyMail(&m, f.Mail)
 	}
 	applyConfirmation(&m, f.Sent, "")
+	if f.Mail2 {
+		m.Notes = append(m.Notes, cf7Mail2Note)
+	}
 	return SourceForm{Plugin: PluginCF7, Via: via, ID: f.ID, Hash: f.Hash, Title: f.Title, Slug: f.Slug, Mapped: m}
 }
 

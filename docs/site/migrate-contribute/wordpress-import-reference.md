@@ -174,7 +174,7 @@ Each Contact Form 7 form in a WXR file becomes a Hatamoto form, created before t
 | The "sent" message (Messages tab) | The success message visitors see once the form is sent. |
 | quiz, captcha, other tags | Dropped, and listed in the report. |
 
-The first mail template sets the notification. Its recipient comes across when it is a fixed address; the site admin tag sends to the site admin. Field tags in the subject become `{{name}}` and other tags are removed, and a reply-to that names an email field is kept. A custom mail body and Cc or Bcc are not carried. The report line of each form says where its notifications go and what was left out: check the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
+The first mail template sets the notification. Its recipient comes across when it is a fixed address; the site admin tag sends to the site admin. Field tags in the subject become `{{name}}` and other tags are removed, and a reply-to that names an email field is kept. A custom mail body and Cc or Bcc are not carried. Mail (2), the receipt to the visitor, is not carried either: Hatamoto's receipt (**Email the visitor a copy** in the form's settings) has its own text, and the report line says to switch it on. The report line of each form says where its notifications go and what was left out: check the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
 
 ## The status lines
 
