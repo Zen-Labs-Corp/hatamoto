@@ -47,6 +47,7 @@
 {{template "hm/card-start" dict "ID" "urls-card" "Title" "URLs" "Description" "Choose the one address form every page uses. Canonical, sitemap, og:url, hreflang, menus, llms.txt and static export follow it."}}
 {{template "hm/radiocard" (dict "Legend" "Trailing slash" "Name" "trailing_slash" "Cols" 2 "ID" "trailing-slash" "DescribedBy" (cond (ne .URLs.Error "") "trailing-slash-error" "") "Items" .URLs.Cards)}}
 {{with .URLs.Error}}<p class="hm-field__error" id="trailing-slash-error">{{.}}</p>{{end}}
+{{template "hm/field" dict "ID" "legacy-wp-redirects" "Name" "legacy_wp_redirects" "Label" "Forward old WordPress addresses" "Control" "switch" "Value" "on" "OffValue" "off" "Checked" .URLs.LegacyWP "Help" "For a site moved from WordPress. Old feeds, page numbers and dated addresses (/feed/, /page/2/, /2025/03/a-post/) answer with a 301 to the matching page here. Leave it off on a site that never ran WordPress."}}
 {{template "hm/card-foot"}}
 {{template "hm/button" dict "Label" "Save URLs" "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}

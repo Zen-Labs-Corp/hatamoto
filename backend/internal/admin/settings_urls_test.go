@@ -66,3 +66,38 @@ func TestGeneralShowsURLsCardWithNoSlashDefault(t *testing.T) {
 		t.Error("No slash should be checked by default")
 	}
 }
+
+// The URLs card has the switch for legacy_wp_redirects, which had no control
+// in the admin: an owner who moved from WordPress turns it on, or off, here.
+func TestURLsSettingSavesWordPressRedirects(t *testing.T) {
+	t.Parallel()
+
+	site := newFakeSite("Acme")
+	g := newRig(t, func(d *Deps) { d.Site = site })
+	body := g.do("GET", "/admin/settings/general", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `name="legacy_wp_redirects" value="on"`) || strings.Contains(body, `name="legacy_wp_redirects" value="on" checked`) {
+		t.Fatal("the URLs card has no switch for old WordPress addresses, or it is on by default")
+	}
+	for _, tc := range []struct {
+		form []string
+		want bool
+	}{{[]string{"on", "off"}, true}, {[]string{"off"}, false}} {
+		rec := g.do("POST", "/admin/settings/general/urls", "owner-token", url.Values{"trailing_slash": {"off"}, "legacy_wp_redirects": tc.form}, nil)
+		if rec.Code != 303 {
+			t.Fatalf("%v: %d", tc.form, rec.Code)
+		}
+		if c, _ := site.Get(context.Background()); c.LegacyWPRedirects != tc.want {
+			t.Errorf("%v: stored %v, want %v", tc.form, c.LegacyWPRedirects, tc.want)
+		}
+	}
+	site.cfg.LegacyWPRedirects = true
+	if rec := g.do("POST", "/admin/settings/general/urls", "owner-token", url.Values{"trailing_slash": {"off"}}, nil); rec.Code != 303 {
+		t.Fatalf("without the switch: %d", rec.Code)
+	}
+	if c, _ := site.Get(context.Background()); !c.LegacyWPRedirects {
+		t.Error("a form without the switch turned it off")
+	}
+	if body := g.do("GET", "/admin/settings/general", "owner-token", nil, nil).Body.String(); !strings.Contains(body, `name="legacy_wp_redirects" value="on" checked`) {
+		t.Error("the switch does not show the saved setting")
+	}
+}
