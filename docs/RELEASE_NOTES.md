@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old WordPress date archives, page numbers and feeds keep working
+
+- **What.** With the `legacy_wp_redirects` setting on, WordPress month and day archives (`/2025/03/`, `/2025/03/14/`) answered 404, and a day archive was sent to a post called `14`. They now go to the post archive, and so does a year archive (`/2025/`) unless a page or post has that slug. The page numbers and feeds WordPress adds to an archive or a post (`/category/news/page/2/`, `/blog/page/3/`, `/category/news/feed/`, `/some-post/feed/`) answer 301 to the archive or the post. Every target follows the trailing slash setting, so `/feed/` no longer takes two hops. See [The WordPress families](site/migrate-contribute/redirect-rules.md#the-wordpress-families).
+- **Compatibility.** Only sites with `legacy_wp_redirects` on, which is off by default. An address that ends in `/page/<number>` or `/feed` now redirects there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
