@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the URL audit lists a form plugin's own addresses apart
+
+- **What.** Some form plugins keep their forms in a post type of their own, and WordPress lists them in its sitemap (MetForm's `/metform-form/tree-pruning-enquiry/`, for example). The import leaves those records out on purpose, since they are not pages, yet the URL audit counted their old addresses among those that "do not resolve", next to real broken links. The scan now notes which sitemap addresses belong to such a post type, and the audit lists them under "Addresses left out on purpose" with a neutral count in the bar. Anything other than a 404 on such an address is still a failure. `hatamoto import wordpress --audit-url` prints them apart and no longer counts them as problems.
+- **Compatibility.** Imports over the site's address, for sitemaps named the way WordPress, Yoast, Rank Math, All in One SEO, SEOPress or Slim SEO name them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

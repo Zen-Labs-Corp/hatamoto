@@ -74,7 +74,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
 
 ## Check it worked
 
-Open the **URL audit** part of the report. Every old address should be listed as passing: it answers directly, or forwards once with a 301 to a page that answers. Then visit a few old addresses on the new site in your browser and see the right page.
+Open the **URL audit** part of the report. Every old address should be listed as passing: it answers directly, or forwards once with a 301 to a page that answers. Addresses listed as left out on purpose belong to a form plugin's own records, which are not pages; they need nothing from you. Then visit a few old addresses on the new site in your browser and see the right page.
 
 If the audit lists failures, open each one. A common cause is an address the import could not map, such as an old category page you removed. Add a redirect for it as shown in [Keep old links working after a move](redirects-after-migration.md).
 

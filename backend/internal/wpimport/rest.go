@@ -41,6 +41,9 @@ type RESTOptions struct {
 type RESTSource struct {
 	c    *Client
 	opts RESTOptions
+	// sitemaps maps each sub-sitemap of the old sitemap that was read to the
+	// addresses it lists.
+	sitemaps map[string][]string
 }
 
 // NewRESTSource builds the source; nothing is fetched yet.
@@ -89,16 +92,19 @@ func skipType(name string) bool {
 		"user_request", "elementor_library", "wpcf7_contact_form", "wpforms", "shop_order", "shop_coupon":
 		return true
 	}
-	return formPluginType[name] || diviInternalType[name]
+	return formPluginType[name] != "" || diviInternalType[name]
 }
 
 // formPluginType are the post types in which form plugins keep their forms,
-// settings and entries. They are no pages: imported as content they became
-// public pages of form settings ("Email Notification" with the notification's
-// JSON) or of people's entries, and the scan offered them as content types.
-var formPluginType = map[string]bool{
-	"everest_form": true, "forminator_forms": true, "metform-form": true, "metform-entry": true,
-	"mc4wp-form": true, "nf_sub": true, "frm_form_actions": true, "frm_styles": true, "kadence_form": true,
+// settings and entries, with what one record is. They are no pages: imported
+// as content they became public pages of form settings ("Email Notification"
+// with the notification's JSON) or of people's entries, and the scan offered
+// them as content types.
+var formPluginType = map[string]string{
+	"everest_form": "Everest Forms form", "forminator_forms": "Forminator form",
+	"metform-form": "MetForm form", "metform-entry": "MetForm entry", "mc4wp-form": "MC4WP form",
+	"nf_sub": "Ninja Forms entry", "frm_form_actions": "Formidable form action", "frm_styles": "Formidable style",
+	"kadence_form": "Kadence Blocks form",
 }
 
 func skipTaxonomy(name string) bool {
@@ -651,6 +657,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
+	d.LeftOutURLs = formPluginURLs(s.sitemaps)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	return d, nil
@@ -1082,8 +1089,10 @@ func (s *RESTSource) sitemapURLs(ctx context.Context, d *Dump) []string {
 		}
 	}
 	for _, u := range candidates {
-		urls, err := s.readSitemap(ctx, u, 0, &sitemapBudget{maps: 200, urls: 200000})
+		b := &sitemapBudget{maps: 200, urls: 200000, read: map[string][]string{}}
+		urls, err := s.readSitemap(ctx, u, 0, b)
 		if err == nil && len(urls) > 0 {
+			s.sitemaps = b.read
 			return urls
 		}
 	}
@@ -1112,7 +1121,11 @@ func publishedLinks(items []Item) []string {
 	return out
 }
 
-type sitemapBudget struct{ maps, urls int }
+type sitemapBudget struct {
+	maps, urls int
+	// read maps each sitemap of addresses (not an index) to its addresses.
+	read map[string][]string
+}
 
 func cutPrefixFold(s, prefix string) (string, bool) {
 	if len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix) {
@@ -1136,6 +1149,9 @@ func (s *RESTSource) readSitemap(ctx context.Context, u string, depth int, b *si
 		return nil, err
 	}
 	b.urls -= len(locs)
+	if kind != "index" && b.read != nil {
+		b.read[u] = locs
+	}
 	if kind == "index" {
 		var all []string
 		for _, l := range locs {

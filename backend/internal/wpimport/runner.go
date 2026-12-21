@@ -394,11 +394,12 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		r.phase(ctx, "audit")
 		r.res.Audit = Audit(ctx, r.dump.Site.URL, r.dump.OldURLs, r.opts.Audit)
 		r.res.Audit.hideAuthors(r.hiddenAuthors)
+		r.res.Audit.leaveOut(r.dump.LeftOutURLs)
 		for _, c := range r.res.URLConflicts {
 			r.res.Audit.Unresolved = append(r.res.Audit.Unresolved, AuditFailure{URL: c.URL, Status: 200, Reason: c.Reason})
 		}
-		r.say("audit", "%d URLs checked: %d ok, %d redirected, %d failed, %d author pages hidden until their people are public",
-			r.res.Audit.Checked, r.res.Audit.OK, r.res.Audit.Redirected, len(r.res.Audit.Failures), len(r.res.Audit.Hidden))
+		r.say("audit", "%d URLs checked: %d ok, %d redirected, %d failed, %d author pages hidden until their people are public, %d form plugin records left out",
+			r.res.Audit.Checked, r.res.Audit.OK, r.res.Audit.Redirected, len(r.res.Audit.Failures), len(r.res.Audit.Hidden), len(r.res.Audit.LeftOut))
 	}
 	return r.res, nil
 }

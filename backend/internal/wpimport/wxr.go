@@ -592,7 +592,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 			continue
 		case typ == "" || skipType(typ):
-			if formPluginType[typ] && (status == wpPublish || status == wpPrivate) {
+			if formPluginType[typ] != "" && (status == wpPublish || status == wpPrivate) {
 				formData[typ]++
 			}
 			if diviThemeLayout[typ] != "" && status == wpPublish && strings.TrimSpace(f["content"]) != "" {
