@@ -12,7 +12,7 @@ import (
 func TestElementorImageKeepsItsSize(t *testing.T) {
 	cases := []struct {
 		name, settings string
-		maxw, as       string
+		maxw, as       string // maxw: the width cap the image gets (its w style)
 	}{
 		{"medium, centred by default", `"image_size":"medium"`, "300px", "center"},
 		{"thumbnail on the left", `"image_size":"thumbnail","align":"left"`, "150px", ""},
@@ -31,8 +31,13 @@ func TestElementorImageKeepsItsSize(t *testing.T) {
 				t.Fatalf("images: %v", elTestKinds(res))
 			}
 			base := imgs[0].S["base"]
-			if base["maxw"] != c.maxw || base["as"] != c.as {
-				t.Errorf("style %v, want maxw %q as %q", imgs[0].S, c.maxw, c.as)
+			if base["w"] != c.maxw || base["as"] != c.as {
+				t.Errorf("style %v, want w %q as %q", imgs[0].S, c.maxw, c.as)
+			}
+			// A max-width would replace the image's max-width:100%: a Large
+			// picture then ran past its column and off a phone's screen.
+			if base["maxw"] != "" {
+				t.Errorf("style %v sets max-width", imgs[0].S)
 			}
 		})
 	}
@@ -59,8 +64,8 @@ func TestElementorRenderedImageKeepsItsSize(t *testing.T) {
 		if !ok {
 			t.Fatalf("unexpected image %s", n.ID)
 		}
-		if n.S["base"]["maxw"] != w[0] || n.S["base"]["as"] != w[1] {
-			t.Errorf("%s style %v, want maxw %q as %q", n.ID, n.S, w[0], w[1])
+		if n.S["base"]["w"] != w[0] || n.S["base"]["as"] != w[1] || n.S["base"]["maxw"] != "" {
+			t.Errorf("%s style %v, want w %q as %q", n.ID, n.S, w[0], w[1])
 		}
 		delete(want, n.ID)
 	}
@@ -75,7 +80,7 @@ func TestElementorSizedImageInARow(t *testing.T) {
 	const img = `{"id":"%","elType":"widget","widgetType":"image","settings":{"image":{"url":"https://cdn.example.test/%.png"},"image_size":"medium"},"elements":[]}`
 	res := elTestLayout(t, `[{"id":"r1","elType":"container","settings":{"content_width":"full","flex_direction":"row"},"elements":[`+strings.ReplaceAll(img, "%", "a")+`,`+strings.ReplaceAll(img, "%", "b")+`]}]`, layoutEnv{})
 	for _, n := range elTestFind(res, "image") {
-		if n.S["base"]["maxw"] != "300px" || n.S["base"]["as"] != "" || n.S["base"]["minw"] != "0" {
+		if n.S["base"]["w"] != "300px" || n.S["base"]["as"] != "" || n.S["base"]["minw"] != "0" {
 			t.Errorf("image in a row: %v", n.S)
 		}
 	}

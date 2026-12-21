@@ -756,7 +756,7 @@ func (m *elMapper) imageNode(id string, img map[string]any, link string) []*buil
 var elImageWidths = map[string]float64{"thumbnail": 150, "medium": 300, "medium_large": 768, "large": 1024}
 
 // elImageBox keeps an image the owner set to a size smaller than its column
-// (image_size "medium", say) at that width instead of the column's, placed as
+// (image_size "medium", say) at that width, at most the column's, placed as
 // Elementor places it: centred unless aligned left or right. Over the site's
 // address the width is the one the page rendered (_rendered_width). A full
 // size image gets no style.
@@ -771,7 +771,9 @@ func elImageBox(s map[string]any) map[string]map[string]string {
 	if w < 1 || w > 4000 {
 		return nil
 	}
-	base := map[string]string{"maxw": strconv.Itoa(int(w)) + "px"}
+	// width, not max-width: the image keeps the builder's max-width:100%, so a
+	// Large picture is never wider than its column or a phone.
+	base := map[string]string{"w": strconv.Itoa(int(w)) + "px"}
 	align := setStr(s, "align")
 	if align == "" {
 		align = "center" // the image widget's default
