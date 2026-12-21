@@ -433,7 +433,7 @@ func (r *Runner) importTerms(ctx context.Context) error {
 			}
 			progressed = true
 			done[key(t)] = true
-			if !taxonomy.ValidKind(termKind(t.Taxonomy)) {
+			if !taxonomy.ValidKind(r.kindOf(t.Taxonomy)) {
 				r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("taxonomy %q cannot be a Hatamoto term kind: its terms are not imported", t.Taxonomy))
 				continue
 			}
@@ -452,7 +452,7 @@ func (r *Runner) importTerms(ctx context.Context) error {
 }
 
 func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
-	kind := termKind(t.Taxonomy)
+	kind := r.kindOf(t.Taxonomy)
 	var parent *uuid.UUID
 	if t.ParentSlug != "" {
 		if id, ok := r.termIDs[t.Taxonomy+":"+t.ParentSlug]; ok {

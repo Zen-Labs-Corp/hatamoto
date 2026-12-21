@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: custom taxonomy archives keep their WordPress address
+
+- **What.** A custom taxonomy's archives moved to an address named after the taxonomy, with an underscore and a redirect: WooCommerce's `/product-category/bikes/` became `/product_cat/bikes/`, and a CPT UI taxonomy at `/region/coast/` became `/ride_region/coast/`. An import from the site's address now names the term kind after the base WordPress uses, so the archives keep their address and need no redirect. A base that is not one segment, is too long for a kind, is an address the site uses itself or belongs to another kind keeps the old naming, with redirects. See [the import reference](site/migrate-contribute/wordpress-import-reference.md).
+- **Compatibility.** New imports from the site's address. Terms an earlier import created keep their kind and addresses on a re-run. SEO title templates and noindex settings of a taxonomy follow the new kind.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

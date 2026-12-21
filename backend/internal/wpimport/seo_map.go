@@ -122,7 +122,13 @@ var (
 // WordPress post type to its Hatamoto schema slug; plugin is the fallback
 // display plugin (from the scan).
 func buildSEOPlan(file *SEOFile, live *seoLive, schemaOf func(wpType string) (slug string, ok bool), plugin string) seoPlan {
-	b := &seoBuilder{seen: map[string]bool{}}
+	return buildSEOPlanKinds(file, live, schemaOf, termKind, plugin)
+}
+
+// buildSEOPlanKinds is buildSEOPlan with kindOf naming the term kind of a
+// WordPress taxonomy, as the run imports it.
+func buildSEOPlanKinds(file *SEOFile, live *seoLive, schemaOf func(wpType string) (slug string, ok bool), kindOf func(tax string) string, plugin string) seoPlan {
+	b := &seoBuilder{seen: map[string]bool{}, kindOf: kindOf}
 	b.plan.Plugin = pluginKey(plugin)
 	if live != nil && live.Plugin != "" {
 		b.plan.Plugin = pluginKey(live.Plugin)
@@ -162,6 +168,8 @@ func pluginKey(name string) string {
 type seoBuilder struct {
 	plan seoPlan
 	seen map[string]bool
+	// kindOf names the term kind of a WordPress taxonomy.
+	kindOf func(tax string) string
 }
 
 func (b *seoBuilder) add(f seoField) {
@@ -266,7 +274,7 @@ func (b *seoBuilder) fromFile(file *SEOFile, spec seoSpec, schemaOf func(string)
 			}
 		}
 		if m := matchName(spec.taxTitle, k); m != "" {
-			if kind := termKind(m); taxonomy.ValidKind(kind) {
+			if kind := b.kindOf(m); taxonomy.ValidKind(kind) {
 				b.template(plugin, "taxonomy."+kind, "Title template: "+kind, "taxonomy["+kind+"]", valStr(vals[k]),
 					func(s seo.Settings) string { return s.Taxonomy[kind] },
 					func(s *seo.Settings, v string) {
@@ -291,7 +299,7 @@ func (b *seoBuilder) fromFile(file *SEOFile, spec seoSpec, schemaOf func(string)
 			}
 		}
 		if m := matchName(spec.taxNoindex, k); m != "" && robotsOn && hasRobot(vals[k], "noindex") {
-			if kind := termKind(m); taxonomy.ValidKind(kind) {
+			if kind := b.kindOf(m); taxonomy.ValidKind(kind) {
 				b.flag("noindex.taxonomy."+kind, "Noindex: "+kind, "index[noindex_taxonomy]",
 					func(s seo.Settings) bool { return s.Index.NoIndexTaxonomy[kind] },
 					func(s *seo.Settings) {
