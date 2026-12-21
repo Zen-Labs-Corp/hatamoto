@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic WordPress galleries are laid out as a grid
+
+- **What.** A gallery made in WordPress's classic editor (`[gallery]`) comes across from the site's address as the markup WordPress draws: a `gallery` box of `gallery-item` figures with its column count in a class. The default theme had no rules for it, so the pictures stood one under the other down the page. It is now a grid with the gallery's own number of columns, two columns on a phone, and thumbnail galleries show square pictures as they did in WordPress. Captions sit under their picture.
+- **Compatibility.** CSS only, in the default theme's WordPress styles. Pages that hold a classic gallery look different (as they did in WordPress); nothing else changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
