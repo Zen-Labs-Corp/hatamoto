@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a live import keeps the social description the owner set
+
+- **What.** An import over the site's address kept a page's social title but dropped its social (Open Graph) description, because a plugin's default could not be told from one the owner typed. On the test site every SEO plugin (Yoast, Rank Math, SEOPress, All in One SEO, The SEO Framework) printed the page's meta description as `og:description` unless the owner set another, and Yoast printed the excerpt when a page had no meta description. So a social description that differs from a meta description the page has is now kept in the page's **Social description** (`og_description`); one on a page without a meta description is still left out. Before, "Striped lawns, tidy edges and no mess left behind." became the meta description "Weekly or fortnightly lawn mowing..." when the page was shared.
+- **Compatibility.** Imports over the site's address. A re-sync fills the field on pages an earlier import created. Export files were already read this way for Yoast, Rank Math and SEOPress.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the import report names the pages whose X (Twitter) image did not come across
 
 - **What.** Yoast, Rank Math, All in One SEO, SEOPress and The SEO Framework let an owner give a page its own X (Twitter) image, title and description, apart from the social ones. Hatamoto has one set for every network, so these were dropped and the report said nothing. They still do not come across, since there is no field to hold them, but the report's **SEO settings > Not mapped** list now names the pages that had them and says what X shows instead: "X (Twitter) image and title set apart on 1 page (Lawn Mowing): not carried, as X shows the share image and text of each page here (its SEO panel)". The values are read from the page head and Yoast's REST data, or from each plugin's post meta in an export file; Rank Math's count only with "Use Data from Facebook Tab" off.

@@ -706,9 +706,8 @@ func seoFromYoast(y *yoastHead) SEO {
 	if len(y.OGImage) > 0 {
 		out.OGImage = y.OGImage[0].URL
 	}
-	// Only the title: Yoast fills og_description from the excerpt as often as
-	// from the meta description, so a custom one cannot be told apart.
 	out.OGTitle = html.UnescapeString(y.OGTitle)
+	out.OGDescription = ownSocialDescription(html.UnescapeString(y.OGDescription), out.Description)
 	out.XTitle = apartFrom(html.UnescapeString(y.TwitterTitle), out.OGTitle)
 	out.XDescription = apartFrom(html.UnescapeString(y.TwitterDescription), html.UnescapeString(y.OGDescription))
 	out.XImage = apartFrom(y.TwitterImage, out.OGImage)
@@ -863,8 +862,6 @@ func ParseHead(page, source string) SEO {
 		if a["property"] == "og:image" && out.OGImage == "" {
 			out.OGImage = a["content"]
 		}
-		// The title only, as for Yoast: plugins print an excerpt as the default
-		// og:description, which cannot be told from a custom one.
 		if a["property"] == "og:title" && out.OGTitle == "" {
 			out.OGTitle = strings.TrimSpace(a["content"])
 		}
@@ -874,6 +871,7 @@ func ParseHead(page, source string) SEO {
 			out.Canonical = attrsOf(tag)["href"]
 		}
 	}
+	out.OGDescription = ownSocialDescription(ogDescription, out.Description)
 	out.XTitle = apartFrom(x["twitter:title"], out.OGTitle)
 	out.XDescription = apartFrom(x["twitter:description"], ogDescription)
 	out.XImage = apartFrom(x["twitter:image"], out.OGImage)

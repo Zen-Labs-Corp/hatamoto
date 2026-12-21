@@ -146,8 +146,39 @@ func TestXCardFromWXRNamedInReport(t *testing.T) {
 	}
 }
 
-// A live read takes og:title from the head and from Yoast's REST data, never
-// og:description.
+// Over the site's address the social description the owner set is kept: it
+// differs from the page's meta description, which every SEO plugin prints
+// there by default. Without a meta description it may be the excerpt, so it
+// is not kept.
+func TestLiveSEOKeepsOwnSocialDescription(t *testing.T) {
+	head := func(meta, og string) string {
+		h := `<head><title>Lawn Mowing • S</title>`
+		if meta != "" {
+			h += `<meta name="description" content="` + meta + `" />`
+		}
+		return h + `<meta property="og:description" content="` + og + `" /></head>`
+	}
+	for _, c := range []struct{ meta, og, want string }{
+		{"Weekly or fortnightly lawn mowing.", "Striped lawns, tidy edges and no mess left behind.", "Striped lawns, tidy edges and no mess left behind."},
+		{"Weekly or fortnightly lawn mowing.", "Weekly or fortnightly lawn mowing.", ""},
+		{"", "Call 02 9000 0000 or email us.", ""},
+		{"Tidy &amp; quick.", "Tidy & quick.", ""},
+	} {
+		if got := ParseHead(head(c.meta, c.og), "rankmath").OGDescription; got != c.want {
+			t.Errorf("head meta %q og %q: social description %q, want %q", c.meta, c.og, got, c.want)
+		}
+	}
+	y := seoFromYoast(&yoastHead{Title: "Lawn Mowing • S", Description: "Weekly mowing.", OGDescription: "Striped lawns &amp; tidy edges."})
+	if y.OGDescription != "Striped lawns & tidy edges." {
+		t.Errorf("yoast: social description %q", y.OGDescription)
+	}
+	if y := seoFromYoast(&yoastHead{Title: "A", OGDescription: "From the excerpt"}); y.OGDescription != "" {
+		t.Errorf("yoast without a meta description: social description %q, want none", y.OGDescription)
+	}
+}
+
+// A live read takes og:title from the head and from Yoast's REST data, and
+// og:description only when the page has a meta description it differs from.
 func TestLiveSEOReadsOGTitleOnly(t *testing.T) {
 	s := ParseHead(`<head><title>A • S</title><meta property="og:title" content="Share A"><meta property="og:description" content="excerpt"></head>`, "rankmath")
 	if s.OGTitle != "Share A" || s.OGDescription != "" {

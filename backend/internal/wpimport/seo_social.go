@@ -37,6 +37,20 @@ func cutBeforeSeparator(title, prefix string) bool {
 	return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 }
 
+// ownSocialDescription is the social (Open Graph) description printed on a
+// page when the owner set it, "" otherwise. Every SEO plugin prints the meta
+// description there by default, and the page's excerpt when the page has no
+// meta description (Yoast). So only a social description that differs from a
+// meta description the page has is the owner's; without a meta description
+// it cannot be told from the excerpt and is not kept.
+func ownSocialDescription(og, meta string) string {
+	og, meta = strings.TrimSpace(og), strings.TrimSpace(meta)
+	if meta == "" || og == meta {
+		return ""
+	}
+	return og
+}
+
 // apartFrom is x when the owner set it apart from the social value og, "" when
 // it is empty or the same.
 func apartFrom(x, og string) string {
