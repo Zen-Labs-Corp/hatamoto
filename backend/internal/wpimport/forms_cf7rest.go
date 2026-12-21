@@ -32,10 +32,14 @@ type cf7RESTForm struct {
 	Title      any                `json:"title"`
 	Hash       string             `json:"hash"`
 	Properties struct {
-		Form any `json:"form"`
-		Mail any `json:"mail"`
+		Form     any `json:"form"`
+		Mail     any `json:"mail"`
+		Messages any `json:"messages"`
 	} `json:"properties"`
 }
+
+// cf7SentKey is the message Contact Form 7 shows once a form has sent.
+const cf7SentKey = "mail_sent_ok"
 
 // toForm converts the decoded REST form.
 func (r cf7RESTForm) toForm() CF7Form {
@@ -47,6 +51,9 @@ func (r cf7RESTForm) toForm() CF7Form {
 	if m, ok := r.Properties.Mail.(map[string]any); ok && len(m) > 0 {
 		f.Mail = cf7MailFromMap(func(k string) string { return restString(m[k]) }, m["active"])
 		f.HasMail = true
+	}
+	if m, ok := r.Properties.Messages.(map[string]any); ok {
+		f.Sent = restString(m[cf7SentKey])
 	}
 	return f
 }
@@ -124,12 +131,13 @@ func cf7ListFromREST(b []byte) ([]CF7Form, error) {
 }
 
 // cf7SourceForm maps a CF7Form (any source) to a SourceForm with the
-// notification settings of its first mail.
+// notification settings of its first mail and the message it shows once sent.
 func cf7SourceForm(f CF7Form, via string) SourceForm {
 	m := MapCF7(f.Template)
 	if f.HasMail || f.Mail != (CF7Mail{}) {
 		cf7ApplyMail(&m, f.Mail)
 	}
+	applyConfirmation(&m, f.Sent, "")
 	return SourceForm{Plugin: PluginCF7, Via: via, ID: f.ID, Hash: f.Hash, Title: f.Title, Slug: f.Slug, Mapped: m}
 }
 

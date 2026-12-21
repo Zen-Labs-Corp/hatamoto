@@ -147,6 +147,37 @@ func TestCF7ListFromREST(t *testing.T) {
 	}
 }
 
+// The message a Contact Form 7 form shows once it has sent becomes the form's
+// success message, over REST and from an export file; a form without one keeps
+// Hatamoto's default.
+func TestCF7SentMessageCarried(t *testing.T) {
+	const sent = "Thanks, we will call you back within a day."
+	rest, err := cf7FromREST([]byte(`{"id":"3","title":"Ask","properties":{"form":"[text your-name]",
+		"messages":{"mail_sent_ok":"Thanks, we will call you back <strong>within a day</strong>.","mail_sent_ng":"Something went wrong."}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wxr := cf7FromWXR(wxrItem{
+		fields: map[string]string{"post_id": "300", "post_name": "ask", "title": "Ask"},
+		meta: map[string]string{
+			"_form":     "[text your-name]",
+			"_messages": `a:2:{s:12:"mail_sent_ok";s:43:"Thanks, we will call you back within a day.";s:12:"mail_sent_ng";s:21:"Something went wrong.";}`,
+		},
+	})
+	for name, f := range map[string]CF7Form{"rest": rest, "wxr": wxr} {
+		if got := cf7SourceForm(f, ViaREST).Mapped.Settings.SuccessMessage; got != sent {
+			t.Errorf("%s: success message = %q, want %q", name, got, sent)
+		}
+	}
+	none, err := cf7FromREST([]byte(`{"id":"4","properties":{"form":"[text a]","messages":[]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cf7SourceForm(none, ViaREST).Mapped.Settings.SuccessMessage; got != "" {
+		t.Errorf("no messages: success message = %q, want the default", got)
+	}
+}
+
 func TestCF7FromWXRMail(t *testing.T) {
 	w := wxrItem{
 		fields: map[string]string{"post_id": "300", "post_name": "contact", "title": "Contact"},

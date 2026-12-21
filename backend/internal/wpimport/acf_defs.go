@@ -74,6 +74,9 @@ func cf7FromWXR(w wxrItem) CF7Form {
 			f.Mail = cf7MailFromMap(func(k string) string { return phpText(set, k) }, phpGet(set, "active"))
 		}
 	}
+	if set, err := phpUnserialize(w.meta["_messages"]); err == nil {
+		f.Sent = phpText(set, cf7SentKey)
+	}
 	return f
 }
 
