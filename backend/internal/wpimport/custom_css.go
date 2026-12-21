@@ -10,6 +10,9 @@ import (
 	"hatamoto.dev/core/internal/render"
 )
 
+// settingCSS is the setting key of the Additional CSS (see KindSetting).
+const settingCSS = "css.additional"
+
 // cssSize reads "1.2 KB".
 func cssSize(css string) string { return fmt.Sprintf("%.1f KB", float64(len(css))/1024) }
 
@@ -55,9 +58,20 @@ func (r *Runner) importCustomCSS(ctx context.Context) {
 	}
 	store, status := planCustomCSS(css)
 	if store != "" {
-		if err := r.d.Site.PatchThemeExtra(ctx, render.AdditionalCSSKey, customCSSValue(store)); err != nil {
-			r.res.Warnings = append(r.res.Warnings, "custom CSS not imported: "+err.Error())
-			status = "not imported: " + err.Error()
+		have := ""
+		if cfg, err := r.d.Site.Get(ctx); err == nil {
+			have = render.AdditionalCSS(cfg.ThemeExtra)
+		}
+		switch {
+		case !r.settingOpen(settingCSS, "Additional CSS (Theme > Additional CSS)", have, store):
+			status = "not imported: the Additional CSS was changed here since the last import, so it was kept"
+		default:
+			if err := r.d.Site.PatchThemeExtra(ctx, render.AdditionalCSSKey, customCSSValue(store)); err != nil {
+				r.res.Warnings = append(r.res.Warnings, "custom CSS not imported: "+err.Error())
+				status = "not imported: " + err.Error()
+				break
+			}
+			r.settingSet(ctx, settingCSS, store)
 		}
 	}
 	r.setCustomCSSStatus(status)

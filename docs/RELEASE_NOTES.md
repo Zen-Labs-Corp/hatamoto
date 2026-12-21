@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress re-sync keeps the site settings you changed
+
+- **What.** A re-sync of a WordPress import put the WordPress tagline back over one the owner had changed here, and did the same to the home page, the trailing slash setting, the Additional CSS and the global SEO settings, with no line in the report. The import now records what it left in each site setting it writes. A re-sync refreshes a setting only while it still holds that value; a setting changed here stays, and the report lists it under **Settings changed here** by its admin name, with the value here and the one WordPress has (`kept_settings` in the command's JSON). Settings nobody changed still follow WordPress. Resuming an interrupted first import sets everything up as before. See [WordPress import reference](site/migrate-contribute/wordpress-import-reference.md#re-runs-and-re-sync).
+- **Compatibility.** For a site imported before this release the import has no record yet: its first re-sync keeps every setting that differs from WordPress and lists it, and records the ones that match. Change a listed setting by hand to take the WordPress value. A site with content of its own is unchanged: the import never writes its settings.
+- **Migration.** None: the records are rows of the existing import map (`kind = 'setting'`). **Rollback floor:** unchanged. An older binary ignores those rows and overwrites the settings on a re-sync, as before.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

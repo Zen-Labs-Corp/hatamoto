@@ -3,6 +3,8 @@ package admin
 import (
 	"strings"
 	"testing"
+
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 // A re-sync can overwrite some pages edited here and keep others (a page
@@ -28,5 +30,29 @@ func TestImportReportListsOverwrittenAndKeptEdits(t *testing.T) {
 	}
 	if a, b := strings.Index(card, `Opening hours`), strings.Index(card, `About`); a < over || a > kept || b < kept {
 		t.Errorf("items sit under the wrong lead-in:\n%s", card)
+	}
+}
+
+// A re-sync leaves the site settings changed here alone. The report lists
+// them by their admin names, with the value here and the one WordPress has, so
+// the owner sees what the run did not take over.
+func TestImportReportListsSettingsChangedHere(t *testing.T) {
+	g, f, ids := importRig(t)
+	run := f.runs[ids["done"]]
+	res := *run.Result
+	res.KeptSettings = []wpimport.KeptSetting{{Name: "Tagline (Settings > General)", Here: "Gutter care since 2009", WordPress: "Gutter repairs and installs"},
+		{Name: "Homepage (Settings > General)", Here: "About Us", WordPress: "Home"}}
+	run.Result = &res
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
+	i := strings.Index(body, `id="kept-settings"`)
+	if i < 0 {
+		t.Fatal("no card for the settings changed here")
+	}
+	card := body[i:]
+	card = card[:strings.Index(card, "</section>")]
+	for _, want := range []string{"Settings changed here", "left them as they are", "Tagline (Settings &gt; General)", "Gutter care since 2009", "Gutter repairs and installs", "Homepage (Settings &gt; General)", "About Us"} {
+		if !strings.Contains(card, want) {
+			t.Errorf("card lacks %q:\n%s", want, card)
+		}
 	}
 }

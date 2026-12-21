@@ -1258,6 +1258,8 @@ type importReportData struct {
 	Warnings  []string
 	Conflicts []linkRow
 	Edits     []editGroup // the overwritten edits, then the kept ones
+	// Kept are the site settings changed here that a re-sync left alone.
+	Kept      []wpimport.KeptSetting
 	Left      []string
 	Redirects []linkRow
 	// RuleRedirects counts the redirect rules the run added; they are listed
@@ -1436,6 +1438,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		if len(res.KeptEdits) > 0 {
 			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
 		}
+		d.Kept = res.KeptSettings
 		d.Left = res.WPContentLeft
 		d.Audit = res.Audit
 		if au := res.Audit; au != nil {

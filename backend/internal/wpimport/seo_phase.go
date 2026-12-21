@@ -126,6 +126,19 @@ func (r *Runner) applySEOPlan(ctx context.Context, res *SEOResult, plan seoPlan)
 		_, res.Would = seoRows(cur, kept)
 		return
 	}
+	// A setting changed here since the import last wrote it is left alone.
+	open := kept[:0:0]
+	for _, f := range kept {
+		next := cur.Clone()
+		f.Apply(&next)
+		if r.settingOpen(seoSettingKey(f.Key), f.Label+" (Settings > SEO)", f.Show(cur), f.Show(next)) {
+			open = append(open, f)
+		}
+	}
+	kept = open
+	if len(kept) == 0 {
+		return
+	}
 	if err := r.d.SEO.Merge(ctx, func(s *seo.Settings) {
 		for _, f := range kept {
 			f.Apply(s)
@@ -135,7 +148,16 @@ func (r *Runner) applySEOPlan(ctx context.Context, res *SEOResult, plan seoPlan)
 		return
 	}
 	res.Applied, _ = seoRows(cur, kept)
+	// Record what was stored, as the next run will read it.
+	if stored, err := r.d.SEO.Get(ctx); err == nil {
+		for _, f := range kept {
+			r.settingSet(ctx, seoSettingKey(f.Key), f.Show(stored))
+		}
+	}
 }
+
+// seoSettingKey is the setting key of one SEO setting (see KindSetting).
+func seoSettingKey(key string) string { return "seo." + key }
 
 // seoRows describes what kept would do to cur: applied has every field, would
 // only those whose value differs from the current one.

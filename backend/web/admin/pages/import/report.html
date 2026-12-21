@@ -31,7 +31,12 @@
 <tbody>{{range .Conflicts}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Why">{{.Note}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
 {{template "hm/card-end"}}
-{{if .Edits}}{{template "hm/card-start" dict "Title" "Edits made here" "ID" "edits" "Heading" "h2"}}{{range .Edits}}<p>{{.Note}}</p><ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>{{end}}{{template "hm/card-end"}}{{end}}
+{{if .Edits}}{{template "hm/card-start" dict "Title" "Edits made here" "ID" "edits" "Heading" "h2"}}{{range .Edits}}<p>{{.Note}}</p><ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>{{end}}{{template "hm/card-end"}}{{end}}{{with .Kept}}
+{{template "hm/card-start" dict "Title" "Settings changed here" "ID" "kept-settings" "Heading" "h2"}}<p>These site settings were changed here after the last import, so this run left them as they are. To use the WordPress value, change the setting by hand.</p>
+<div class="hm-table__scroll" role="region" aria-label="Settings changed here" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Site settings this run left as they are, with the value here and in WordPress</caption>
+<thead><tr><th scope="col">Setting</th><th scope="col">Here</th><th scope="col">In WordPress</th></tr></thead>
+<tbody>{{range .}}<tr><th scope="row" class="hm-table__rowhead">{{.Name}}</th><td data-label="Here">{{.Here}}</td><td data-label="In WordPress">{{.WordPress}}</td></tr>
+{{end}}</tbody></table></div>{{template "hm/card-end"}}{{end}}
 {{if .Left}}{{template "hm/card-start" dict "Title" "wp-content addresses left in the text" "ID" "left" "Heading" "h2"}}<p>These should not exist. Edit the pages that contain them.</p><ul>{{range .Left}}<li><code>{{.}}</code></li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" dict "Title" "Redirects created" "ID" "redirects" "Heading" "h2"}}
 {{if .Redirects}}<div class="hm-table__scroll" role="region" aria-label="Redirects created" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Redirects this import created or confirmed</caption>
