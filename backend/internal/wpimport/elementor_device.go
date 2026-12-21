@@ -119,6 +119,7 @@ func elShrinkImages(kids []*builder.Node) {
 		}
 		base := cloneStyle(n.S["base"])
 		base["minw"] = "0"
+		delete(base, "as") // a sized image's centring: in a row align-self is vertical
 		s := map[string]map[string]string{"base": base}
 		for bp, v := range n.S {
 			if bp != "base" {

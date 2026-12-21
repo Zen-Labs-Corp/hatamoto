@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor pictures keep the size the owner chose
+
+- **What.** An Elementor image set to a smaller size than its column (Thumbnail, Medium, a custom size) filled the whole column after the import: a 300 pixel Medium picture became 380 pixels wide in a three-column row. It now keeps that width, at most: 150 pixels for Thumbnail, 300 for Medium, 768 for Medium Large, 1024 for Large, the custom width for a custom size. Over the site's address the width is the one the page showed. As in Elementor, the picture sits in the middle of its column unless it was aligned left or right. On phones it still shrinks to the screen.
+- **Compatibility.** New imports only. A full-size picture fills its column as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

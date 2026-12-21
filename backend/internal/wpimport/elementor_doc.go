@@ -406,6 +406,9 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		}
 	case "image":
 		nodes = m.imageNode(id, setObj(s, "image"), setStr(setObj(s, "link"), "url"))
+		if st := elImageBox(s); st != nil && len(nodes) == 1 {
+			nodes[0].S = st
+		}
 	case "button":
 		nodes = m.button(id, setStr(s, "text"), setObj(s, "link"))
 		if st := alignStyle(s, "as", elSelfAlign); st != nil && len(nodes) == 1 {
@@ -746,6 +749,37 @@ func (m *elMapper) imageNode(id string, img map[string]any, link string) []*buil
 		p["href"] = h
 	}
 	return []*builder.Node{m.mk(id, "image", p, nil)}
+}
+
+// elImageWidths are the widths of WordPress's default image sizes: medium and
+// large fit in a square of that side, thumbnail is cropped to one.
+var elImageWidths = map[string]float64{"thumbnail": 150, "medium": 300, "medium_large": 768, "large": 1024}
+
+// elImageBox keeps an image the owner set to a size smaller than its column
+// (image_size "medium", say) at that width instead of the column's, placed as
+// Elementor places it: centred unless aligned left or right. Over the site's
+// address the width is the one the page rendered (_rendered_width). A full
+// size image gets no style.
+func elImageBox(s map[string]any) map[string]map[string]string {
+	w := elImageWidths[setStr(s, "image_size")]
+	if setStr(s, "image_size") == "custom" {
+		w = setNum(setObj(s, "image_custom_dimension"), "width")
+	}
+	if r := setNum(s, "_rendered_width"); r > 0 {
+		w = r
+	}
+	if w < 1 || w > 4000 {
+		return nil
+	}
+	base := map[string]string{"maxw": strconv.Itoa(int(w)) + "px"}
+	align := setStr(s, "align")
+	if align == "" {
+		align = "center" // the image widget's default
+	}
+	if a := elSelfAlign(align); a == "center" || a == "end" {
+		base["as"] = a
+	}
+	return map[string]map[string]string{"base": base}
 }
 
 func (m *elMapper) button(id, text string, link map[string]any) []*builder.Node {
