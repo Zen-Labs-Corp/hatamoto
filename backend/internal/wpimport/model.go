@@ -64,6 +64,10 @@ type Dump struct {
 	// the application password; nil when none were read. A redirects file
 	// given to the run replaces them.
 	SiteRedirects *RedirectsFile `json:"site_redirects,omitempty"`
+	// HiddenTypeURLs maps the old addresses of post types the REST API does
+	// not show (their entries are in the sitemap only) to the type, so the
+	// URL audit can say why they answer 404.
+	HiddenTypeURLs map[string]string `json:"-"`
 	// Warnings are non-fatal problems met while reading.
 	Warnings []string
 }

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan names post types the REST API hides
+
+- **What.** A custom post type registered with "Show in REST API" off (CPT UI allows it) vanished from an import from the site's address: the scan said "100% import without changes", and the URL audit listed its old addresses as "answers 404" with no reason. The scan now reads the old sitemap's parts (`wp-sitemap-posts-testimonial-1.xml`, or an SEO plugin's `testimonial-sitemap.xml`), names each type the REST API does not show with its number of entries and an example address, and says an export file brings them. The audit gives those addresses that reason. See [What does not come across](site/migrate-contribute/wordpress-not-imported.md).
+- **Compatibility.** Imports from the site's address only; an export file already carries every type.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).
