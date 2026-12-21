@@ -1,6 +1,7 @@
 package wpimport
 
 import (
+	"fmt"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -34,4 +35,52 @@ func cutBeforeSeparator(title, prefix string) bool {
 	}
 	r, _ := utf8.DecodeRuneInString(rest)
 	return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+}
+
+// apartFrom is x when the owner set it apart from the social value og, "" when
+// it is empty or the same.
+func apartFrom(x, og string) string {
+	x = strings.TrimSpace(x)
+	if x == "" || x == strings.TrimSpace(og) {
+		return ""
+	}
+	return x
+}
+
+// maxXCardItems is how many items the X (Twitter) note names.
+const maxXCardItems = 10
+
+// xCardNote is the "Not mapped" line for the items whose X (Twitter) image,
+// title or description the owner set apart from the social ones: Hatamoto has
+// one set for every network, so X shows the item's share image and text. ""
+// when no item had any.
+func xCardNote(items []Item) string {
+	var names []string
+	var image, title, desc bool
+	for _, it := range items {
+		s := it.SEO
+		if it.Status == wpTrash || it.Status == "auto-draft" || s.XImage+s.XTitle+s.XDescription == "" {
+			continue
+		}
+		names = append(names, firstNonEmpty(it.Title, it.Slug, "#"+it.ID))
+		image, title, desc = image || s.XImage != "", title || s.XTitle != "", desc || s.XDescription != ""
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	var parts []string
+	for _, p := range []struct {
+		on   bool
+		name string
+	}{{image, "image"}, {title, "title"}, {desc, "description"}} {
+		if p.on {
+			parts = append(parts, p.name)
+		}
+	}
+	what := strings.Join(parts, " and ")
+	if len(parts) == 3 {
+		what = "image, title and description"
+	}
+	return fmt.Sprintf("X (Twitter) %s set apart on %s (%s): not carried, as X shows the share image and text of each page here (its SEO panel)",
+		what, plural(len(names), "page", "pages"), listCapped(names, maxXCardItems))
 }

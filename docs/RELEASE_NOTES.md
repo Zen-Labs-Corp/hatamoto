@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import report names the pages whose X (Twitter) image did not come across
+
+- **What.** Yoast, Rank Math, All in One SEO, SEOPress and The SEO Framework let an owner give a page its own X (Twitter) image, title and description, apart from the social ones. Hatamoto has one set for every network, so these were dropped and the report said nothing. They still do not come across, since there is no field to hold them, but the report's **SEO settings > Not mapped** list now names the pages that had them and says what X shows instead: "X (Twitter) image and title set apart on 1 page (Lawn Mowing): not carried, as X shows the share image and text of each page here (its SEO panel)". The values are read from the page head and Yoast's REST data, or from each plugin's post meta in an export file; Rank Math's count only with "Use Data from Facebook Tab" off.
+- **Compatibility.** Report only. Nothing imported changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

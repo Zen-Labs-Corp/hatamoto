@@ -21,7 +21,16 @@ const (
 // site with content nothing is written: the rows go to SEOResult.Would. The
 // phase never fails the import: every problem is a warning.
 func (r *Runner) importSEO(ctx context.Context) error {
+	// The items' own X (Twitter) values come with the items, whatever the
+	// settings sources are.
+	xNote := ""
+	if r.dump != nil {
+		xNote = xCardNote(r.dump.Items)
+	}
 	if r.opts.SEOFile == nil && r.opts.NoSEOLive {
+		if xNote != "" {
+			r.res.SEO = &SEOResult{NotMapped: []string{xNote}}
+		}
 		return nil
 	}
 	res := &SEOResult{}
@@ -48,6 +57,9 @@ func (r *Runner) importSEO(ctx context.Context) error {
 	res.Plugin = plan.Plugin
 	res.NotMapped = append(res.NotMapped, plan.NotMapped...)
 	res.NotMapped = append(res.NotMapped, plan.Notes...)
+	if xNote != "" {
+		res.NotMapped = append(res.NotMapped, xNote)
+	}
 	plan.Fields = r.dropSourceUploads(plan.Fields, res)
 	plan.Fields = r.dropAdminRobotsLines(plan.Fields, res)
 

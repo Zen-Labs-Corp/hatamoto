@@ -151,7 +151,13 @@ type yoastHead struct {
 	OGImage []struct {
 		URL string `json:"url"`
 	} `json:"og_image"`
-	OGTitle string `json:"og_title"`
+	OGTitle       string `json:"og_title"`
+	OGDescription string `json:"og_description"`
+	// Yoast sends the X (Twitter) values only when the owner set them, or
+	// when they differ from the social ones.
+	TwitterTitle       string `json:"twitter_title"`
+	TwitterDescription string `json:"twitter_description"`
+	TwitterImage       string `json:"twitter_image"`
 }
 
 func wpTime(s string) time.Time {
@@ -703,6 +709,9 @@ func seoFromYoast(y *yoastHead) SEO {
 	// Only the title: Yoast fills og_description from the excerpt as often as
 	// from the meta description, so a custom one cannot be told apart.
 	out.OGTitle = html.UnescapeString(y.OGTitle)
+	out.XTitle = apartFrom(html.UnescapeString(y.TwitterTitle), out.OGTitle)
+	out.XDescription = apartFrom(html.UnescapeString(y.TwitterDescription), html.UnescapeString(y.OGDescription))
+	out.XImage = apartFrom(y.TwitterImage, out.OGImage)
 	return out
 }
 
@@ -829,8 +838,18 @@ func ParseHead(page, source string) SEO {
 	if m := titleRe().FindStringSubmatch(page); m != nil {
 		out.Title = strings.TrimSpace(html.UnescapeString(m[1]))
 	}
+	// The X (Twitter) tags, and og:description to tell them from: plugins print
+	// the social values there unless the owner set X ones apart.
+	x := map[string]string{}
+	ogDescription := ""
 	for _, tag := range metaTagRe().FindAllString(page, -1) {
 		a := attrsOf(tag)
+		if k := strings.ToLower(firstNonEmpty(a["name"], a["property"])); strings.HasPrefix(k, "twitter:") && x[k] == "" {
+			x[k] = strings.TrimSpace(a["content"])
+		}
+		if a["property"] == "og:description" && ogDescription == "" {
+			ogDescription = a["content"]
+		}
 		switch strings.ToLower(a["name"]) {
 		case "description":
 			out.Description = a["content"]
@@ -855,6 +874,9 @@ func ParseHead(page, source string) SEO {
 			out.Canonical = attrsOf(tag)["href"]
 		}
 	}
+	out.XTitle = apartFrom(x["twitter:title"], out.OGTitle)
+	out.XDescription = apartFrom(x["twitter:description"], ogDescription)
+	out.XImage = apartFrom(x["twitter:image"], out.OGImage)
 	return out
 }
 

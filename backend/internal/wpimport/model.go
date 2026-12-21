@@ -182,6 +182,11 @@ type SEO struct {
 	NoFollow      bool   // the page asks search engines not to follow its links
 	TitleExact    bool   // the title is the whole <title>: it carried no site-name token
 	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
+
+	// XTitle, XDescription and XImage are what the owner set for X (Twitter)
+	// apart from the social ones; "" where X shows those. Hatamoto has one
+	// set for every network, so the report names the items that had them.
+	XTitle, XDescription, XImage string
 }
 
 // Menu is a navigation menu.
