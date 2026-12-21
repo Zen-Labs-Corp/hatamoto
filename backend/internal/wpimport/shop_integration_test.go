@@ -103,7 +103,8 @@ func TestWooCommercePagesImportAsDrafts_Integration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(sc.Settings), `"archive_path":"/woo-shop"`) {
+	var settings map[string]any
+	if err := jsonx.Unmarshal(sc.Settings, &settings, jsonx.StoredLoose); err != nil || settings["archive_path"] != "/woo-shop" {
 		t.Errorf("product archive is not at the shop page's address: %s", sc.Settings)
 	}
 
