@@ -129,4 +129,28 @@ func TestWooCommercePagesImportAsDrafts_Integration(t *testing.T) {
 	if !strings.Contains(strings.Join(r.res.Warnings, "\n"), `menu item "Basket" left out: it links the WooCommerce cart page, which is a draft here`) {
 		t.Errorf("no warning for the left out menu item: %q", r.res.Warnings)
 	}
+
+	// WordPress showed the shop on the front page: a draft cannot be the
+	// home page, so the site keeps its own and the report says why.
+	d.Site.Invalidate()
+	before, err := d.Site.Get(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.dump.Site.ShowOnFront, r.dump.Site.FrontPageID = "page", 35
+	r.state = &SiteState{Mode: ModeEmpty}
+	if err := r.finish(ctx); err != nil {
+		t.Fatal(err)
+	}
+	d.Site.Invalidate()
+	after, err := d.Site.Get(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.HomepageEntityID != before.HomepageEntityID {
+		t.Errorf("the draft shop page became the home page")
+	}
+	if !strings.Contains(strings.Join(r.res.Warnings, "\n"), "home page kept: WordPress showed its WooCommerce shop page on the front page") {
+		t.Errorf("no warning about the shop on the front page: %q", r.res.Warnings)
+	}
 }

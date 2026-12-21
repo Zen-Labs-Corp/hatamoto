@@ -235,6 +235,16 @@ func productArchive(d *Dump) string {
 	return ""
 }
 
+// frontShopLine is the report line for a WordPress front page that was a
+// WooCommerce page, which is a draft here and so cannot be the home page.
+func frontShopLine(role, archive string) string {
+	line := "home page kept: WordPress showed its WooCommerce " + shopRoleLabel[role] + " on the front page, which is a draft here because Hatamoto has no shop"
+	if role == shopRoleShop && archive != "" {
+		line += "; " + archive + " lists the products"
+	}
+	return line + ". Choose a home page under Settings > General."
+}
+
 // shopMenuItem decides what becomes of a menu item that links a WooCommerce
 // page: the shop page links the product archive when there is one, the
 // others are left out (their pages are drafts). ok is false to leave it out.

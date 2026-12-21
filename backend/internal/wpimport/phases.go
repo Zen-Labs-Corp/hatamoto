@@ -866,7 +866,10 @@ func (r *Runner) finish(ctx context.Context) error {
 			r.res.Warnings = append(r.res.Warnings, "home page kept: WordPress shows a static page on the front, the site keeps its own home page")
 		}
 	} else if r.dump.Site.ShowOnFront == "page" && r.dump.Site.FrontPageID != 0 {
-		if info, ok := r.infos[fmt.Sprint(r.dump.Site.FrontPageID)]; ok && info.ent != nil {
+		if info, ok := r.infos[fmt.Sprint(r.dump.Site.FrontPageID)]; ok && info.ent != nil && info.item != nil && info.item.ShopRole != "" {
+			// A draft cannot be the home page: the site keeps its own.
+			r.res.Warnings = append(r.res.Warnings, frontShopLine(info.item.ShopRole, productArchive(r.dump)))
+		} else if ok && info.ent != nil {
 			id := info.ent.ID
 			if _, err := r.d.Site.Update(ctx, siteconfig.UpdateInput{HomepageEntityID: &id}); err != nil {
 				r.res.Warnings = append(r.res.Warnings, "home page not set: "+err.Error())
