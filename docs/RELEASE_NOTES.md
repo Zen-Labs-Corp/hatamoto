@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: form mail shows the time in the site's time zone
+
+- **What.** A form notification and a forwarded submission said when the form was sent in UTC ("Submitted: December 18, 2026 at 1:10 AM UTC"), whatever time zone the site was set to. They now show the site's own time and zone ("December 18, 2026 at 12:10 PM AEDT" on a site set to Sydney), in the HTML and the plain text part. A site with no time zone set keeps UTC.
+- **Compatibility.** Mail only. The submission stored in the database, the export and the `form.submitted` hook keep the time as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

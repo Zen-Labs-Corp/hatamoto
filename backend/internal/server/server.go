@@ -632,6 +632,7 @@ func (s *Server) setupDependencies() {
 	} else {
 		s.emailService = emailSvc
 		emailSvc.SetSiteNameSource(s.siteName)
+		emailSvc.SetSiteLocationSource(s.siteLocation)
 		emailSvc.SetRecorder(s.emailLog)
 		s.formConfirmationSender = emailSvc
 		bootCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
