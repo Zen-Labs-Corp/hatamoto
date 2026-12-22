@@ -77,8 +77,11 @@
 {{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" (dict "ID" "fs-danger" "Title" "Danger zone")}}
 <p class="hm-muted">Duplicate makes a paused copy with the same fields and settings. Archive takes the form out of use and keeps its submissions. Delete removes the form and all its submissions.</p>
+<form method="post" action="{{adminPath}}/forms/design/{{.ID}}/duplicate" id="fs-duplicate">{{template "hm/csrf" $}}
+{{template "hm/field" (dict "ID" "fs-duplicate-slug" "Name" "slug" "Label" "Identifier of the copy" "Placeholder" (printf "copy-of-%s" .Slug) "Help" "Optional. Themes and the [form] shortcode find the copy by it. Left empty, one is made from the name." "Attrs" (attrmap "maxlength" "90" "autocomplete" "off" "pattern" "[a-z0-9]+(-[a-z0-9]+)*"))}}
+</form>
 {{template "hm/card-foot"}}
-<form method="post" action="{{adminPath}}/forms/design/{{.ID}}/duplicate">{{template "hm/csrf" $}}{{template "hm/button" (dict "Label" "Duplicate form" "Type" "submit")}}</form>
+{{template "hm/button" (dict "Label" "Duplicate form" "Type" "submit" "Attrs" (attrmap "form" "fs-duplicate"))}}
 {{template "hm/button" (dict "Label" "Archive" "Attrs" (attrmap "data-hm-fs-archive" ""))}}
 {{template "hm/button" (dict "Label" "Delete form" "Variant" "danger-text" "Icon" "trash" "Href" (printf "%s/forms/delete/%s" adminPath .ID))}}
 {{template "hm/card-foot-end"}}
