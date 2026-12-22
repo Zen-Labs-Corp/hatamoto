@@ -268,6 +268,9 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			r.PageBuilders = appendUnique(r.PageBuilders, lr.Builder)
 			level = 1
 			reasons = append(reasons, elementorReason(it, lr))
+			if lr.Doc != nil && lr.DeviceOnly > 0 {
+				reasons = appendUnique(reasons, deviceRowsReason)
+			}
 			if it.Type == "page" && len(lr.Dropped) > 0 {
 				level = 2
 				reasons = append(reasons, "widgets without a match (text kept): "+listCapped(lr.Dropped, maxListedMissing))
@@ -294,7 +297,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		}
 		if c.DeviceRows > 0 {
 			level = max(level, 1) // kept, so never the review-the-text level
-			reasons = append(reasons, deviceRowsReason)
+			reasons = appendUnique(reasons, deviceRowsReason)
 		}
 		if len(c.Shortcodes) > 0 {
 			level = max(level, 1)
