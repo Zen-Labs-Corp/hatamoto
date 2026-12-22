@@ -58,3 +58,11 @@ func TestWPAutopForgedPlaceholder(t *testing.T) {
 		t.Errorf("NUL left in output: %q", got)
 	}
 }
+
+// TestWPAutopUnclosedLess: WordPress only treats "<" as a tag when a ">"
+// follows, so the blank line after "1 < 2" still splits the paragraphs.
+func TestWPAutopUnclosedLess(t *testing.T) {
+	if got := strings.Count(wpautop("1 < 2\n\nsecond para"), "<p>"); got != 2 {
+		t.Errorf("got %d paragraphs: %q", got, wpautop("1 < 2\n\nsecond para"))
+	}
+}

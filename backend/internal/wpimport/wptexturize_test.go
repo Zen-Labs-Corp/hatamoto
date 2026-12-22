@@ -136,3 +136,10 @@ func TestTexturizeKeepsEmbedURLs(t *testing.T) {
 		}
 	}
 }
+
+// TestTexturizeUnclosedLess: a "<" with no ">" after it is text, not a tag.
+func TestTexturizeUnclosedLess(t *testing.T) {
+	if got, want := texturize(`1 < 2 -- "x"`), "1 < 2 — “x”"; got != want {
+		t.Errorf("got %q want %q", got, want)
+	}
+}

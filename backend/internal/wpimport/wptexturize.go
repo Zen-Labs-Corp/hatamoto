@@ -33,6 +33,8 @@ func texturize(s string) string {
 		tags  []string // open ignored elements
 		codes int      // open [code] shortcodes
 		text  int      // start of the pending text token
+
+		missing = map[string]bool{} // closers that no longer occur
 	)
 	flush := func(end int) {
 		t := s[text:end]
@@ -44,8 +46,18 @@ func texturize(s string) string {
 	for i := 0; i < len(s); {
 		switch s[i] {
 		case '<':
+			n := 0
+			if !missing[txCloser(s[i:])] {
+				n = txTagLen(s[i:])
+			}
+			if n == 0 {
+				// No closer: WordPress treats the "<" as text. A closer missing
+				// here is missing further on too, which keeps the scan linear.
+				missing[txCloser(s[i:])] = true
+				i++
+				continue
+			}
 			flush(i)
-			n := txTagLen(s[i:])
 			txTrack(s[i:i+n], &tags)
 			b.WriteString(s[i : i+n])
 			i += n
@@ -99,17 +111,22 @@ func txLines(t string) string {
 	return b.String()
 }
 
-// txTagLen is the length of the comment or tag at the start of s: up to and
-// including the closing "-->" or ">", or the rest of the text.
-func txTagLen(s string) int {
-	closer := ">"
+// txCloser is what ends the comment or tag at the start of s.
+func txCloser(s string) string {
 	if strings.HasPrefix(s, "<!--") {
-		closer = "-->"
+		return "-->"
 	}
+	return ">"
+}
+
+// txTagLen is the length of the comment or tag at the start of s: up to and
+// including the closing "-->" or ">", or 0 when there is none.
+func txTagLen(s string) int {
+	closer := txCloser(s)
 	if j := strings.Index(s, closer); j >= 0 {
 		return j + len(closer)
 	}
-	return len(s)
+	return 0
 }
 
 // txTrack pushes an opening ignored tag and pops a matching closing one.

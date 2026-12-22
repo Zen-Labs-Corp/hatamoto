@@ -165,6 +165,7 @@ func apInTags(s string) string {
 		return s
 	}
 	var b strings.Builder
+	missing := map[string]bool{}
 	for len(s) > 0 {
 		i := strings.IndexByte(s, '<')
 		if i < 0 {
@@ -180,10 +181,20 @@ func apInTags(s string) string {
 		case strings.HasPrefix(s, "<![CDATA["):
 			closer = "]]>"
 		}
-		n := len(s)
-		if j := strings.Index(s, closer); j >= 0 {
-			n = j + len(closer)
+		j := -1
+		if !missing[closer] {
+			j = strings.Index(s, closer)
 		}
+		if j < 0 {
+			// WordPress's tag pattern needs the closer: an unclosed "<" is text.
+			// A closer missing here is missing further on too, so remember it
+			// and keep the scan linear.
+			missing[closer] = true
+			b.WriteByte('<')
+			s = s[1:]
+			continue
+		}
+		n := j + len(closer)
 		b.WriteString(strings.ReplaceAll(s[:n], "\n", apNL))
 		s = s[n:]
 	}
