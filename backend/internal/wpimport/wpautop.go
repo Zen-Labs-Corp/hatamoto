@@ -267,7 +267,6 @@ func apBreaks(s string) string {
 				continue
 			}
 			b.WriteString(s[i : i+1])
-			i++
 		}
 		b.WriteString(apBR + "\n")
 	}
