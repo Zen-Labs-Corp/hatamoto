@@ -1438,7 +1438,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
 		}
 		if len(res.KeptDeleted) > 0 {
-			d.Edits = append(d.Edits, editGroup{Note: "These items and redirects were deleted here after the last import and were left out, so they stay deleted:", Items: res.KeptDeleted})
+			d.Edits = append(d.Edits, editGroup{Note: "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:", Items: res.KeptDeleted})
 		}
 		d.Left = res.WPContentLeft
 		d.Audit = res.Audit

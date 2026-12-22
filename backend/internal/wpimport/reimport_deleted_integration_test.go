@@ -206,7 +206,7 @@ func TestReimportDeleted_Integration(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT parent_id IS NULL FROM hatamoto_entities WHERE `+where, "4").Scan(&orphan); err != nil {
 		t.Fatal(err)
 	}
-	if res.Created != 1 || count("4") != 1 || !orphan || !warned(res, "without their parent page") {
+	if res.Created != 1 || count("4") != 1 || !orphan || !warned(res, "1 items were imported without their parent page") {
 		t.Fatalf("child: created=%d count=%d noParent=%v warnings=%q", res.Created, count("4"), orphan, res.Warnings)
 	}
 }

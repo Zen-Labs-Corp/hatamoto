@@ -371,7 +371,11 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 	}
 	if it.ParentID != "" {
 		if r.deleted[it.ParentID] {
-			r.orphans++ // its parent stays deleted: import it at the top level
+			// Its parent stays deleted: import it at the top level. Only a new
+			// child counts, and only once (not again in the links pass).
+			if _, old := r.prior[it.ID]; !old && !withEntities {
+				r.orphans++
+			}
 		} else if _, ok := r.infos[it.ParentID]; ok || r.inSet(it.ParentID) {
 			ii.ParentKey = r.key(it.ParentID)
 		}
@@ -472,7 +476,7 @@ func (r *Runner) importContent(ctx context.Context) error {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were left as they are (see kept_edits)", n))
 	}
 	if r.orphans > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items were imported without their parent page, which you deleted here after the last import", r.orphans))
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items were imported without their parent page, which you deleted here after an earlier import", r.orphans))
 	}
 	return nil
 }

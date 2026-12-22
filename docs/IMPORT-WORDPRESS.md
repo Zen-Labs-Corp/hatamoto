@@ -288,7 +288,7 @@ Content edited in Hatamoto after the import is overwritten by the next sync, so 
 The run report lists every such item (`overwritten_edits`); `--keep-edited` leaves them alone
 (`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left.
 
-An item or redirect an earlier run imported and you deleted here stays deleted on the next run and is listed (`kept_deleted`), with `--keep-edited` or without. `--restore-deleted` (in the wizard: **Bring back items I deleted**) creates it again. A new page whose WordPress parent you deleted is imported at the top level. Forms are not covered yet: a deleted form is created again.
+A page, post, custom post type or import redirect an earlier run imported and you deleted here stays deleted on the next run and is listed (`kept_deleted`), with `--keep-edited` or without. `--restore-deleted` (in the wizard: **Bring back items I deleted**) creates it again. A new page whose WordPress parent you deleted is imported at the top level. Forms are not covered yet: a deleted form is created again, and so are deleted terms, media, menus and authors.
 
 `--resume` refuses a run that belongs to another source site.
 

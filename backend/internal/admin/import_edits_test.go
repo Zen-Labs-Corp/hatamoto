@@ -46,7 +46,7 @@ func TestImportReportListsKeptDeleted(t *testing.T) {
 	}
 	card := body[i:]
 	card = card[:strings.Index(card, "</section>")]
-	for _, want := range []string{"deleted here after the last import", "Old offer", "redirect /old-offer/"} {
+	for _, want := range []string{"deleted here after an earlier import", "Old offer", "redirect /old-offer/"} {
 		if !strings.Contains(card, want) {
 			t.Errorf("card lacks %q:\n%s", want, card)
 		}

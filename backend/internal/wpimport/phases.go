@@ -719,7 +719,7 @@ var errOwnerRedirect = errors.New("a redirect that is not from an import already
 
 // errKeptDeleted marks an imported redirect the owner deleted since: it stays
 // deleted unless the run restores deleted items.
-var errKeptDeleted = errors.New("you deleted this redirect after the last import")
+var errKeptDeleted = errors.New("you deleted this redirect after an earlier import")
 
 // upsertRedirect makes old answer 301 to target, once. A redirect is only ever
 // overwritten when this source's id map owns it.
@@ -850,7 +850,7 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		return err
 	}
 	if n := len(r.res.KeptDeleted); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items deleted in Hatamoto since the last import were not brought back (see kept_deleted; use --restore-deleted to create them again)", n))
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items you deleted in Hatamoto after an earlier import were not brought back (see kept_deleted)", n))
 	}
 	return nil
 }
