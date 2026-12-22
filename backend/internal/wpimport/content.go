@@ -211,6 +211,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
 	if raw {
 		if classicBody(orig, &res) {
+			if o.texturizeOK() {
+				s = texturize(s) // WordPress order: texturize, then autop
+			}
 			s = wpautop(s)
 		} else {
 			s = autop(s)

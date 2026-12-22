@@ -80,7 +80,7 @@ func TestConvertRawClassicList(t *testing.T) {
 	if strings.Contains(c.HTML, "<br") {
 		t.Errorf("stray line break: %s", c.HTML)
 	}
-	if !strings.Contains(c.HTML, "<p>&#34;Quoted") {
+	if !strings.Contains(c.HTML, "<p>") || !strings.Contains(c.HTML, "Quoted") {
 		t.Errorf("trailing text not in a paragraph: %s", c.HTML)
 	}
 }
@@ -108,6 +108,26 @@ func TestClassicBody(t *testing.T) {
 		if got := classicBody(tt.in, &res); got != tt.want {
 			t.Errorf("%s: classicBody = %v, want %v", tt.name, got, tt.want)
 		}
+	}
+}
+
+func TestConvertRawClassicTexturize(t *testing.T) {
+	in := "\"Quoted\" text -- with a dash"
+	if c := Convert(in, true); c.HTML != "<p>“Quoted” text — with a dash</p>" {
+		t.Errorf("classic body: %s", c.HTML)
+	}
+	if c := Convert(in, true, WithSiteLanguage("en-GB")); !strings.Contains(c.HTML, "“Quoted”") {
+		t.Errorf("English site: %s", c.HTML)
+	}
+	if c := Convert(in, true, WithSiteLanguage("de-DE")); strings.ContainsAny(c.HTML, "“”—") {
+		t.Errorf("non-English site was texturized: %s", c.HTML)
+	}
+	if c := Convert(in, false); strings.ContainsAny(c.HTML, "“”—") {
+		t.Errorf("rendered body was texturized: %s", c.HTML)
+	}
+	block := "<!-- wp:paragraph --><p>\"x\"</p><!-- /wp:paragraph -->"
+	if c := Convert(block, true); strings.ContainsAny(c.HTML, "“”") {
+		t.Errorf("block body was texturized: %s", c.HTML)
 	}
 }
 

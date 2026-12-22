@@ -96,6 +96,9 @@ func (r *Runner) bodyOf(ctx context.Context, in string, withEntities bool, extra
 	if len(r.formSlugs) > 0 {
 		opts = append(opts, WithForms(r.formSlugs))
 	}
+	if lang := r.dump.Site.Language; lang != "" {
+		opts = append(opts, WithSiteLanguage(lang))
+	}
 	conv := Convert(in, r.dump.RawBodies, opts...)
 	rw := r.newRewriter(ctx, withEntities)
 	out, st := rw.Rewrite(conv.HTML)
