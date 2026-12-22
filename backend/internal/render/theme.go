@@ -58,6 +58,10 @@ type Theme struct {
 	// NoPrefetch is the theme's opt-out (theme.json "prefetch": false) of the
 	// public link prefetch rules.
 	NoPrefetch bool
+	// NoDefaultCSS is the theme's opt-out (theme.json "defaultCSS": false) of
+	// the default theme's stylesheets: the bundle is built from the theme's own
+	// layers only. The default theme's templates stay as fallbacks.
+	NoDefaultCSS bool
 	// Preload lists the files under assets/ the theme asks every public page
 	// to preload (theme.json "preload"), as written, in order, at most
 	// MaxThemePreload. Names that are not fonts or images, or that name no
@@ -92,10 +96,11 @@ type themeManifest struct {
 	Code struct {
 		Highlight bool `json:"highlight"`
 	} `json:"code"`
-	Prefetch *bool          `json:"prefetch"`
-	Preload  []string       `json:"preload"`
-	Menu     jsontext.Value `json:"menu"`
-	Menus    jsontext.Value `json:"menus"`
+	Prefetch   *bool          `json:"prefetch"`
+	DefaultCSS *bool          `json:"defaultCSS"`
+	Preload    []string       `json:"preload"`
+	Menu       jsontext.Value `json:"menu"`
+	Menus      jsontext.Value `json:"menus"`
 }
 
 // LoadTheme resolves theme.json (highest-precedence copy) and discovers section
@@ -114,6 +119,7 @@ func LoadTheme(c Chain) (*Theme, error) {
 		t.StrictScripts = m.CSP.StrictScripts
 		t.HighlightCode = m.Code.Highlight
 		t.NoPrefetch = m.Prefetch != nil && !*m.Prefetch
+		t.NoDefaultCSS = m.DefaultCSS != nil && !*m.DefaultCSS
 		t.Preload = m.Preload
 		t.Menu = parseMenuDecl(m.Menu)
 		t.Strings = chainStrings(c)
