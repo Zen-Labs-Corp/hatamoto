@@ -238,6 +238,32 @@ func TestPeekMirrorsLookupOrderWithoutCounting(t *testing.T) {
 	}
 }
 
+// The public site looks rules up by the path without its trailing slash: a
+// rule saved as "/old-page/" (the usual WordPress form) must still fire, and
+// the live lookup and Peek (Explain a URL) must agree on every path.
+func TestCheckRedirectAgreesWithPeek(t *testing.T) {
+	store := newFakeStore(
+		&Redirect{SourcePath: "/old-page/", TargetURL: "/new-page"},
+		&Redirect{SourcePath: "/plain", TargetURL: "/p"},
+		&Redirect{SourcePath: "/docs/**", TargetURL: "/broad/$1"},
+	)
+	s := newTestService(t, store, nil)
+	ctx := WithoutCounting(context.Background())
+	for _, path := range []string{"/old-page", "/old-page/", "/plain", "/plain/", "/docs/a", "/docs/a/", "/", "/nothing"} {
+		live := s.CheckRedirect(ctx, path)
+		if live == nil {
+			live = s.CheckRedirectPattern(ctx, path)
+		}
+		peek := s.Peek(ctx, path)
+		if (live == nil) != (peek == nil) || (live != nil && live.TargetURL != peek.TargetURL) {
+			t.Errorf("%s: live %+v, Peek %+v", path, live, peek)
+		}
+	}
+	if rd := s.CheckRedirect(ctx, "/old-page"); rd == nil || rd.TargetURL != "/new-page" {
+		t.Errorf("a rule saved with a trailing slash does not fire for the slashless request path: %+v", rd)
+	}
+}
+
 func TestSameHostOnlyRefusesExternalTargets(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
