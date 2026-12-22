@@ -1039,6 +1039,11 @@ CSS is bundled: `assets/css/base.css`, the other `assets/css/*.css` files
 (immutable cache). `assets/js/hm.js` is served at `/theme/assets/hm.js`. Other
 files under `assets/` are served from `/theme/assets/...`.
 
+The default theme's stylesheets are part of the lookup chain, so they are
+bundled after a theme's own. `"defaultCSS": false` in `theme.json` builds the
+bundle from the theme's own layers only; the default theme's templates still
+serve as fallbacks. An empty file with the same name leaves out one file.
+
 ## Settings for an imported look
 
 A WordPress import reads the old site's design (colours, fonts, header layout, footer columns, width, button
