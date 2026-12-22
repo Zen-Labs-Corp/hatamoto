@@ -236,6 +236,29 @@ func (s *Store) EditedEntities(ctx context.Context) (map[string]bool, error) {
 	return out, rows.Err()
 }
 
+// DeletedEntities returns the source ids of imported entities that no longer
+// exist: the owner deleted them in Hatamoto after an import. The id map keeps
+// the row (no foreign key), which is how a re-run knows.
+func (s *Store) DeletedEntities(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT m.source_id FROM hatamoto_import_map m
+		WHERE m.source = $1 AND m.kind = $2
+		  AND NOT EXISTS (SELECT 1 FROM hatamoto_entities e WHERE e.id = m.target_id)`, s.ref, KindEntity)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // stamp is the hash recorded for an entity row.
 func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 

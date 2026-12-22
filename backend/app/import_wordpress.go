@@ -24,13 +24,14 @@ import (
 )
 
 const importWordPressUsage = `usage: hatamoto import wordpress (--url URL [--user U --app-password P] | --wxr FILE) [--scan-only] [--resume RUN]
-                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects]
+                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--restore-deleted] [--no-seo-live] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects]
                                 [--form-file FILE]... [--form-entries] [--no-forms] [--json]`
 
 type wpFlags struct {
 	url, user, pass, wxr, resume, auditURL  string
 	scanOnly, allowPrivate, noPerma, asJSON bool
-	keepEdited, noSEOLive, noProbe          bool
+	keepEdited, restoreDeleted              bool
+	noSEOLive, noProbe                      bool
 	redirectsFile, seoFile                  string
 	redirects                               *wpimport.RedirectsFile // parsed redirectsFile
 	seo                                     *wpimport.SEOFile       // parsed seoFile
@@ -52,6 +53,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.allowPrivate, "allow-private-hosts", false, "allow a source on a private or loopback address")
 		fs.BoolVar(&f.noPerma, "no-permalinks", false, "keep the current URL patterns instead of the WordPress permalink structure")
 		fs.BoolVar(&f.keepEdited, "keep-edited", false, "on a re-run, leave items alone that were edited in Hatamoto since the last import (default: overwrite and list them)")
+		fs.BoolVar(&f.restoreDeleted, "restore-deleted", false, "on a re-run, create again the items and redirects you deleted in Hatamoto since the last import (default: leave them deleted and list them)")
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
 		fs.StringVar(&f.seoFile, "seo-file", "", "SEO plugin settings export (Rank Math, All in One SEO, SEOPress or TSF .json, or Yoast export text, up to 1 MiB) whose settings are imported")
 		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection, Rank Math or Yoast Premium export (.json or .csv, up to 1 MiB, first 5000 rules) whose redirects are imported; replaces the Redirection rules read over REST")
@@ -258,7 +260,7 @@ func progressOut(out io.Writer, asJSON bool) io.Writer {
 func runnerOptions(f *wpFlags, client *wpimport.Client, say func(phase, msg string)) wpimport.Options {
 	opts := wpimport.Options{
 		AllowPrivate: f.allowPrivate, Client: client, MediaConcurrency: f.mediaConc, NoPermalinks: f.noPerma,
-		KeepEdited: f.keepEdited, NoSEOLive: f.noSEOLive, SEOFile: f.seo, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
+		KeepEdited: f.keepEdited, RestoreDeleted: f.restoreDeleted, NoSEOLive: f.noSEOLive, SEOFile: f.seo, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
 		FormFiles: f.formFiles, FormEntries: f.formEntries, NoForms: f.noForms,
 	}
 	if f.auditURL != "" {
@@ -370,6 +372,9 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	}
 	for _, e := range r.KeptEdits {
 		fmt.Fprintf(out, "  kept edits of: %s\n", e)
+	}
+	for _, e := range r.KeptDeleted {
+		fmt.Fprintf(out, "  kept deleted: %s\n", e)
 	}
 	for _, w := range r.Warnings {
 		fmt.Fprintf(out, "  warning: %s\n", w)

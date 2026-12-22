@@ -104,6 +104,9 @@ type Options struct {
 	KeepPatterns bool `json:"keep_patterns"`
 	// KeepEdited leaves items alone that were edited here since the last import.
 	KeepEdited bool `json:"keep_edited"`
+	// RestoreDeleted creates again the items and redirects deleted here since
+	// the last import (omitzero: older stored runs read back false).
+	RestoreDeleted bool `json:"restore_deleted,omitzero"`
 	// NoSEOLive skips reading the old site's SEO settings from its pages
 	// (inverted so older stored options keep the read on).
 	NoSEOLive bool `json:"no_seo_live"`
@@ -763,7 +766,7 @@ func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Optio
 		return
 	}
 	opts := wpimport.Options{
-		Actor: &actor.ID, AllowPrivate: m.AllowPrivate, Client: client, NoPermalinks: o.KeepPatterns, KeepEdited: o.KeepEdited,
+		Actor: &actor.ID, AllowPrivate: m.AllowPrivate, Client: client, NoPermalinks: o.KeepPatterns, KeepEdited: o.KeepEdited, RestoreDeleted: o.RestoreDeleted,
 		SkipMedia: !o.Media, NoSEOLive: o.NoSEOLive, SEOFile: seo, RedirectsFile: rules, NoProbeRedirects: o.NoProbeRedirects, FormFiles: m.formFilePaths(id), FormEntries: o.FormEntries, NoForms: o.NoForms, Progress: j.say, Purge: m.cfg.Purge, Stored: map[string]any{"kind": rec.st.Kind, "url": rec.st.URL, "user": rec.st.User, "wizard": o},
 	}
 	if m.cfg.AdminPath != nil {

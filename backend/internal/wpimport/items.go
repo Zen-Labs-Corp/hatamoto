@@ -370,7 +370,13 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		ii.PublishedAt = it.Date
 	}
 	if it.ParentID != "" {
-		if _, ok := r.infos[it.ParentID]; ok || r.inSet(it.ParentID) {
+		if r.deleted[it.ParentID] {
+			// Its parent stays deleted: import it at the top level. Only a new
+			// child counts, and only once (not again in the links pass).
+			if _, old := r.prior[it.ID]; !old && !withEntities {
+				r.orphans++
+			}
+		} else if _, ok := r.infos[it.ParentID]; ok || r.inSet(it.ParentID) {
 			ii.ParentKey = r.key(it.ParentID)
 		}
 	}
@@ -400,6 +406,11 @@ func (r *Runner) importContent(ctx context.Context) error {
 		return err
 	}
 	r.edited = edited
+	if !r.opts.RestoreDeleted {
+		if r.deleted, err = r.st.DeletedEntities(ctx); err != nil {
+			return err
+		}
+	}
 	if r.prior, err = r.st.All(ctx, KindEntity); err != nil {
 		return err
 	}
@@ -414,6 +425,16 @@ func (r *Runner) importContent(ctx context.Context) error {
 		return r.runBatch(ctx, batch, batchSrc)
 	}
 	for _, it := range items {
+		if r.deleted[it.ID] {
+			r.res.KeptDeleted = append(r.res.KeptDeleted, fmt.Sprintf("%s %q (%s)", it.Type, it.Title, it.ID))
+			if it.Status == wpPublish && it.Link != "" {
+				if r.deletedPaths == nil {
+					r.deletedPaths = map[string]bool{}
+				}
+				r.deletedPaths[normPath(pathOf(it.Link))] = true
+			}
+			continue // the id map row stays: the next run still knows
+		}
 		if edited[it.ID] {
 			label := fmt.Sprintf("%s %q (%s)", it.Type, it.Title, it.ID)
 			if r.opts.KeepEdited || r.diviKeep(ctx, it) || r.layoutKeep(ctx, it) {
@@ -453,6 +474,9 @@ func (r *Runner) importContent(ctx context.Context) error {
 	}
 	if n := len(r.res.KeptEdits); n > 0 {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were left as they are (see kept_edits)", n))
+	}
+	if r.orphans > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items were imported without their parent page, which you deleted here after an earlier import", r.orphans))
 	}
 	return nil
 }
