@@ -336,3 +336,20 @@ func TestPutWithOptionsRejectsHeaderInjection(t *testing.T) {
 		t.Fatal("a request was sent")
 	}
 }
+
+func TestPutEmptyObject(t *testing.T) {
+	srv := s3test.NewServer(t)
+	c := newTestClient(t, srv)
+	ctx := context.Background()
+	if err := c.Put(ctx, "p/empty.txt", bytes.NewReader(nil), 0, map[string]string{"sha256": emptySHA256}); err != nil {
+		t.Fatalf("Put empty object: %v", err)
+	}
+	got, ok := srv.Objects()["p/empty.txt"]
+	if !ok || len(got.Data) != 0 || got.Meta["sha256"] != emptySHA256 {
+		t.Fatalf("stored empty object = %+v (ok=%v)", got, ok)
+	}
+	o, err := c.Head(ctx, "p/empty.txt")
+	if err != nil || o.Size != 0 || o.Meta["sha256"] != emptySHA256 {
+		t.Fatalf("head empty object = %+v, %v", o, err)
+	}
+}
