@@ -748,6 +748,7 @@ type importOptionsData struct {
 	Menus    bool
 	Media    bool
 	Edited   bool
+	Restore  bool
 	Existing bool
 	// SEO is the live-read switch; SEOPlugin the detected plugin's name;
 	// SEOFileError the refusal of an uploaded settings file.
@@ -834,7 +835,7 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
+	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, Restore: o.RestoreDeleted, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
 		KeptSEO: files.SEO, KeptRedirects: files.Redirects, FormsDropped: files.FormsDropped,
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
@@ -931,7 +932,7 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 	existing := run.Report.SiteMode == wpimport.ModeExisting
 	o := importjob.Options{
 		Types: types, Drafts: r.PostFormValue("drafts") != "", Menus: r.PostFormValue("menus") != "", Media: r.PostFormValue("media") != "",
-		KeepPatterns: r.PostFormValue("patterns") == "keep" || existing, KeepEdited: r.PostFormValue("keep_edited") != "", NoSEOLive: r.PostFormValue("seo_live") == "",
+		KeepPatterns: r.PostFormValue("patterns") == "keep" || existing, KeepEdited: r.PostFormValue("keep_edited") != "", RestoreDeleted: r.PostFormValue("restore_deleted") != "", NoSEOLive: r.PostFormValue("seo_live") == "",
 		NoProbeRedirects: r.PostFormValue("probe_redirects") == "",
 		NoForms:          r.PostFormValue("forms") == "", FormEntries: r.PostFormValue("form_entries") == "1",
 	}
@@ -1257,7 +1258,7 @@ type importReportData struct {
 	MoreErrs  int
 	Warnings  []string
 	Conflicts []linkRow
-	Edits     []editGroup // the overwritten edits, then the kept ones
+	Edits     []editGroup // the overwritten edits, the kept ones, then the kept deletions
 	Left      []string
 	Redirects []linkRow
 	// RuleRedirects counts the redirect rules the run added; they are listed
@@ -1435,6 +1436,9 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		if len(res.KeptEdits) > 0 {
 			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
+		}
+		if len(res.KeptDeleted) > 0 {
+			d.Edits = append(d.Edits, editGroup{Note: "These items and redirects were deleted here after the last import and were left out, so they stay deleted:", Items: res.KeptDeleted})
 		}
 		d.Left = res.WPContentLeft
 		d.Audit = res.Audit

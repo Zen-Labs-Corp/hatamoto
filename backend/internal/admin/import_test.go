@@ -486,6 +486,12 @@ func TestImportStartOptions(t *testing.T) {
 	if got := f.started[len(f.started)-1]; got.NoForms || !got.FormEntries || got.FormFiles != 0 {
 		t.Errorf("forms options %+v", got)
 	}
+	// Bring back items I deleted reaches the options.
+	g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token",
+		url.Values{"types": {"post"}, "restore_deleted": {"1"}}, nil)
+	if got := f.started[len(f.started)-1]; !got.RestoreDeleted {
+		t.Errorf("restore_deleted options %+v", got)
+	}
 	// Nothing chosen: the form comes back.
 	rec = g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token", url.Values{"menus": {"1"}}, nil)
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Choose at least one kind of content") {
