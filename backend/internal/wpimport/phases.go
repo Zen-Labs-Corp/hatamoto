@@ -770,6 +770,9 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		return err
 	}
 	want := map[string]bool{}
+	for old := range r.deletedPaths {
+		want[old] = true // the owner's redirect for a deleted page stays as it is
+	}
 	redirectTo := func(old, to, title string, self uuid.UUID) {
 		if r.heldPaths[old] != "" {
 			return // a redirect rule answers here and wins; its stale row is pruned below

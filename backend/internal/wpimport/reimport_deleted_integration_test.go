@@ -14,6 +14,7 @@ import (
 
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/redirect"
 )
 
 const reimportDeletedHead = `<?xml version="1.0" encoding="UTF-8" ?>
@@ -170,6 +171,29 @@ func TestReimportDeleted_Integration(t *testing.T) {
 	res = run(plain, Options{})
 	if res.Created != 0 || len(res.KeptDeleted) != 0 || count("1") != 1 {
 		t.Fatalf("after restore: created=%d kept=%q entity=%d", res.Created, res.KeptDeleted, count("1"))
+	}
+
+	// The owner retires page 3 and points its old address somewhere else: the
+	// redirect stays as they set it.
+	id3, _, _ := st.Lookup(ctx, KindEntity, "3")
+	if err := d.Entities.DeleteEntity(ctx, id3); err != nil {
+		t.Fatal(err)
+	}
+	rid3, ok, err := st.Lookup(ctx, KindRedirect, "/wpd-moved-old")
+	if err != nil || !ok {
+		t.Fatalf("redirect not mapped: %v %v", ok, err)
+	}
+	const elsewhere = "/wpd-elsewhere"
+	if _, err := d.Redirects.UpdateRedirect(ctx, rid3, &redirect.UpdateRedirectInput{TargetURL: &[]string{elsewhere}[0]}); err != nil {
+		t.Fatal(err)
+	}
+	res = run(plain, Options{})
+	var target string
+	if err := pool.QueryRow(ctx, `SELECT target_url FROM hatamoto_redirects WHERE source_path = '/wpd-moved-old'`).Scan(&target); err != nil || target != elsewhere || res.RedirectsRemoved != 0 {
+		t.Fatalf("retired page: redirect target=%q err=%v removed=%d, want %q kept", target, err, res.RedirectsRemoved, elsewhere)
+	}
+	if _, ok, _ := st.Lookup(ctx, KindRedirect, "/wpd-moved-old"); !ok {
+		t.Error("the id map row of the kept redirect was dropped")
 	}
 
 	// A new child of a page the owner deleted imports at the top level.

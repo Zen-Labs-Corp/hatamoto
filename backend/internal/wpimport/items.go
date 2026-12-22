@@ -423,6 +423,12 @@ func (r *Runner) importContent(ctx context.Context) error {
 	for _, it := range items {
 		if r.deleted[it.ID] {
 			r.res.KeptDeleted = append(r.res.KeptDeleted, fmt.Sprintf("%s %q (%s)", it.Type, it.Title, it.ID))
+			if it.Status == wpPublish && it.Link != "" {
+				if r.deletedPaths == nil {
+					r.deletedPaths = map[string]bool{}
+				}
+				r.deletedPaths[normPath(pathOf(it.Link))] = true
+			}
 			continue // the id map row stays: the next run still knows
 		}
 		if edited[it.ID] {

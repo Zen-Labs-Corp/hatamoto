@@ -213,7 +213,10 @@ type Runner struct {
 	prior map[string]uuid.UUID
 	// deleted is the source ids left out this run because the owner deleted
 	// them; orphans counts items imported without their deleted parent.
-	deleted       map[string]bool
+	deleted map[string]bool
+	// deletedPaths holds the old URLs of those items: a redirect the owner kept
+	// for one is not pruned as stale.
+	deletedPaths  map[string]bool
 	orphans       int
 	infos         map[string]*entInfo
 	byID          map[uuid.UUID]*entity.Entity
