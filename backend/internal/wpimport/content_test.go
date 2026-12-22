@@ -206,3 +206,58 @@ func TestConvertCaptionEmbedNamesConverted(t *testing.T) {
 		t.Errorf("unclosed: converted=%v shortcodes=%v", c.ShortcodesConverted, c.Shortcodes)
 	}
 }
+
+// TestConvertDropsEveryCommentForm covers the comment forms the HTML parser
+// accepts besides <!-- ... -->: none may survive to split a shortcode from
+// its closing bracket, so a second conversion finds nothing new.
+func TestConvertDropsEveryCommentForm(t *testing.T) {
+	for _, c := range []string{"<!-->", "<!--->", "<!-- x --!>", "<!-- x", "<!>", "<?x>", "</ x>"} {
+		in := "<p>[gallery ids=1" + c + "]</p>"
+		got := Convert(in, false)
+		if strings.Contains(got.HTML, "<!--") {
+			t.Errorf("%q: comment left in %q", c, got.HTML)
+		}
+		if again := Convert(got.HTML, false); len(again.Shortcodes) > 0 {
+			t.Errorf("%q: shortcode %v found on a second pass over %q", c, again.Shortcodes, got.HTML)
+		}
+	}
+}
+
+// TestConvertKeepsNULApart: a NUL between "[" and a shortcode name must not
+// vanish in the HTML parser and leave a shortcode behind.
+func TestConvertKeepsNULApart(t *testing.T) {
+	for _, raw := range []bool{true, false} {
+		got := Convert("[\x00et_pb_section]x", raw).HTML
+		if strings.Contains(got, "[et_pb_") || strings.Contains(got, "\x00") {
+			t.Errorf("raw=%v: %q", raw, got)
+		}
+	}
+}
+
+// TestConvertDropsBrokenTagNames: the parser lowercases names, so a "[" in a
+// tag or attribute name must not come out as a Divi shortcode.
+func TestConvertDropsBrokenTagNames(t *testing.T) {
+	for _, in := range []string{"<p[et_pB_x>a</p[et_pB_x>", `<p x[et_pB_y="1">a</p>`} {
+		got := Convert(in, true).HTML
+		if strings.Contains(got, "[et_pb_") || !strings.Contains(got, "a") {
+			t.Errorf("%q -> %q", in, got)
+		}
+	}
+}
+
+// TestConvertNoDiviOpenerFromJoinedText: removing a shortcode must not join
+// its neighbours into a Divi opener.
+func TestConvertNoDiviOpenerFromJoinedText(t *testing.T) {
+	if got := Convert("a [e[x y]t_pb_ b", true).HTML; strings.Contains(got, "[et_pb_") {
+		t.Errorf("got %q", got)
+	}
+}
+
+// TestConvertNestedShortcodeLeftovers: taking one shortcode out must not
+// leave another behind.
+func TestConvertNestedShortcodeLeftovers(t *testing.T) {
+	got := Convert("x [/gallery[/gallery]] y", false)
+	if again := Convert(got.HTML, false); len(again.Shortcodes) > 0 {
+		t.Errorf("%q still holds %v", got.HTML, again.Shortcodes)
+	}
+}
