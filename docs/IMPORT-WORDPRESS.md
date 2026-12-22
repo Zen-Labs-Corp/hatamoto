@@ -39,6 +39,7 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--allow-private-hosts` | Allow a **source** on a private or loopback address. Off by default: the importer uses the same SSRF guard as plugin `http.fetch`. It lifts the guard for every URL the source names (media, sitemaps), so use it only for a site you control. |
 | `--no-permalinks` | Keep the post and page URL patterns instead of copying WordPress's; old URLs then redirect. |
 | `--keep-edited` | On a re-run, leave alone items you edited in Hatamoto since the last import. Without it they are overwritten and listed. |
+| `--restore-deleted` | On a re-run, create again the items and redirects you deleted in Hatamoto since the last import. Without it they stay deleted and are listed (`kept_deleted`). |
 | `--no-seo-live` | Do not read the old site's public pages for its global SEO settings (see [Global SEO settings](#global-seo-settings)). The settings file is read with `--seo-file`. |
 | `--seo-file FILE` | The SEO plugin's settings export (a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`, up to 1 MiB), the same file as the wizard's settings file field. Read before anything else starts; an unreadable, oversized or unsupported file stops the command. Ignored with `--scan-only`. See [Global SEO settings](#global-seo-settings). |
 | `--redirects-file FILE` | A Redirection, Rank Math or Yoast Premium export (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
@@ -286,6 +287,8 @@ site's host **and path**, so two WordPress sub-sites on one host stay apart.
 Content edited in Hatamoto after the import is overwritten by the next sync, so re-sync only before cutover.
 The run report lists every such item (`overwritten_edits`); `--keep-edited` leaves them alone
 (`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left.
+
+An item or redirect an earlier run imported and you deleted here stays deleted on the next run and is listed (`kept_deleted`), with `--keep-edited` or without. `--restore-deleted` (in the wizard: **Bring back items I deleted**) creates it again. A new page whose WordPress parent you deleted is imported at the top level. Forms are not covered yet: a deleted form is created again.
 
 `--resume` refuses a run that belongs to another source site.
 
