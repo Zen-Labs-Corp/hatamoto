@@ -53,6 +53,33 @@ func TestTexturize(t *testing.T) {
 	}
 }
 
+// checkTagsKept fails unless every closed tag of s survives in out, in order.
+// An unclosed "<" is text (txTagLen is 0) and must still advance the walk.
+func checkTagsKept(t *testing.T, s, out string) {
+	t.Helper()
+	clean := strings.ReplaceAll(s, "\x00", "\uFFFD")
+	pos := 0
+	for i := 0; i < len(clean); {
+		if clean[i] != '<' {
+			i++
+			continue
+		}
+		n := txTagLen(clean[i:])
+		if n == 0 { // unclosed: plain text, not a tag
+			i++
+			continue
+		}
+		tag := clean[i : i+n]
+		j := strings.Index(out[pos:], tag)
+		if j < 0 {
+			t.Errorf("tag %q lost or changed: %q -> %q", tag, s, out)
+			return
+		}
+		pos += j + len(tag)
+		i += n
+	}
+}
+
 // FuzzTexturize: arbitrary bodies must not panic, leak a marker, rewrite a
 // tag, or grow without bound.
 func FuzzTexturize(f *testing.F) {
@@ -70,23 +97,25 @@ func FuzzTexturize(f *testing.F) {
 		if len(out) > 3*len(s)+16 {
 			t.Fatalf("output %d bytes for %d", len(out), len(s))
 		}
-		clean := strings.ReplaceAll(s, "\x00", "\uFFFD")
-		pos := 0
-		for i := 0; i < len(clean); {
-			if clean[i] != '<' {
-				i++
-				continue
-			}
-			n := txTagLen(clean[i:])
-			tag := clean[i : i+n]
-			j := strings.Index(out[pos:], tag)
-			if j < 0 {
-				t.Fatalf("tag %q lost or changed: %q -> %q", tag, s, out)
-			}
-			pos += j + len(tag)
-			i += n
-		}
+		checkTagsKept(t, s, out)
 	})
+}
+
+// TestTexturizeUnclosedAngle: FuzzTexturize's tag walk once spun forever on
+// an unclosed "<" because txTagLen is 0 there.
+func TestTexturizeUnclosedAngle(t *testing.T) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for _, s := range []string{"<", "a < b", "[a <", "<b>x</b> <"} {
+			checkTagsKept(t, s, texturize(s))
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("tag walk did not finish")
+	}
 }
 
 // TestTexturizeLinear runs 1 MiB bodies shaped to hit every rule; a
