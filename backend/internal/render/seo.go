@@ -94,7 +94,7 @@ func seoHeadWith(ctx context.Context, v *PageView, replaceSiteGraph bool, sg Sit
 	h := headView{}
 
 	rawTitle := firstNonEmpty(v.Page.Title, v.Page.Name, v.Site.Name)
-	if v.Page.TitleSet && v.Page.TitleExact {
+	if v.Page.TitleSet && (v.Page.TitleExact || seo.MentionsSite(rawTitle, v.Site.Name)) {
 		h.Title = rawTitle
 	} else {
 		h.Title = titleWithSite(rawTitle, v.Site.Name) // "<title> | <site>", like the Next.js title template
