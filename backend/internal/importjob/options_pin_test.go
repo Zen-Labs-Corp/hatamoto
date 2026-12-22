@@ -79,6 +79,30 @@ func TestStoredOptionsFormKeys(t *testing.T) {
 	}
 }
 
+// Runs stored before restore_deleted read back with it off, and the default
+// options do not store the key.
+func TestStoredOptionsRestoreDeleted(t *testing.T) {
+	var o Options
+	if err := jsonx.Unmarshal([]byte(`{"drafts":true,"media":true,"menus":true,"keep_patterns":false,"keep_edited":true,"no_seo_live":false}`), &o, jsonx.StoredLoose); err != nil {
+		t.Fatal(err)
+	}
+	if o.RestoreDeleted || !o.KeepEdited {
+		t.Fatalf("old options decoded to %+v, want restore_deleted off and keep_edited on", o)
+	}
+	b, err := jsonx.Marshal(Options{RestoreDeleted: true})
+	if err != nil || !strings.Contains(string(b), `"restore_deleted":true`) {
+		t.Fatalf("restore_deleted not stored: %s, %v", b, err)
+	}
+	var back Options
+	if err := jsonx.Unmarshal(b, &back, jsonx.StoredLoose); err != nil || !back.RestoreDeleted {
+		t.Fatalf("restore_deleted did not survive: %s -> %+v, %v", b, back, err)
+	}
+	b, _ = jsonx.Marshal(DefaultOptions())
+	if strings.Contains(string(b), "restore_deleted") {
+		t.Fatalf("default options store restore_deleted: %s", b)
+	}
+}
+
 // Runs stored before the old-site check have no key: the check stays on, and
 // the key is absent from the stored column until the check is switched off.
 func TestStoredOptionsProbeKey(t *testing.T) {
