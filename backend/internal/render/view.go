@@ -968,6 +968,9 @@ type FormView struct {
 	Fields        []FormField
 	SubmitLabel   string
 	SuccessNotice string
+	// SuccessURL is the form's success page (After sending > Go to a page),
+	// empty when it shows a message. The server sends a plain POST there too.
+	SuccessURL string
 	// Captcha asks for a spam-check widget above the submit button. It is set
 	// only when the form requires the check and a provider is usable.
 	// CaptchaSiteKey is public by design; the secret never reaches a view.
