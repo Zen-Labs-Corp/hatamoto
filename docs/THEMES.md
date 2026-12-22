@@ -1752,7 +1752,8 @@ The default theme works with JavaScript off:
 
 - Forms post `application/x-www-form-urlencoded` to `POST /forms/{slug}/submit`
   and the server answers `303` back to the page with `?submitted=1` (success
-  banner) or `?form_error=1`. A hidden honeypot field (`hm_website`) silently
+  banner) or `?form_error=1`; a form set to go to a page after sending answers
+  `303` to that page instead (`.SuccessURL` on the form view). A hidden honeypot field (`hm_website`) silently
   drops bots. The endpoint is rate limited per IP.
 - Navigation is a `<details>` element.
 
