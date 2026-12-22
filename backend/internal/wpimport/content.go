@@ -265,6 +265,21 @@ func (c *converter) finish() {
 	sort.Strings(c.res.Forms)
 }
 
+// imgAlignClass turns the old align="left|right|center" of an image into the
+// alignleft, alignright or aligncenter class WordPress themes style. The site
+// keeps no align attribute, so without the class an image floated in classic
+// content would stand inline.
+func imgAlignClass(n *xhtml.Node) {
+	v := strings.ToLower(strings.TrimSpace(attr(n, "align")))
+	delAttr(n, "align")
+	if v != "left" && v != "right" && v != "center" { // top, middle, ...: vertical only
+		return
+	}
+	if cls := "align" + v; !hasClassToken(n, cls) {
+		setAttr(n, "class", strings.TrimSpace(attr(n, "class")+" "+cls))
+	}
+}
+
 func attr(n *xhtml.Node, key string) string {
 	for _, a := range n.Attr {
 		if a.Key == key {
@@ -372,6 +387,7 @@ func (c *converter) visit(n *xhtml.Node) {
 			return
 		}
 	case atom.Img:
+		imgAlignClass(n)
 		delAttr(n, "srcset", "sizes", "data-srcset", "data-sizes", "decoding", "fetchpriority")
 		if attr(n, "src") == "" || strings.HasPrefix(attr(n, "src"), "data:") {
 			if v := attr(n, "data-src"); v != "" {
