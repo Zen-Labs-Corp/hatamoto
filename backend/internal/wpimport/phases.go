@@ -706,6 +706,10 @@ func safeMenuURL(raw string) bool {
 // import) already handles.
 var errOwnerRedirect = errors.New("a redirect that is not from an import already handles this path")
 
+// errKeptDeleted marks an imported redirect the owner deleted since: it stays
+// deleted unless the run restores deleted items.
+var errKeptDeleted = errors.New("you deleted this redirect after the last import")
+
 // upsertRedirect makes old answer 301 to target, once. A redirect is only ever
 // overwritten when this source's id map owns it.
 func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
@@ -714,10 +718,16 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 		return err
 	} else if ok {
 		status := 301
-		if _, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status}); err == nil {
+		_, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status})
+		switch {
+		case err == nil:
 			return nil
+		case !errors.Is(err, redirect.ErrRedirectNotFound):
+			return err
+		case !r.opts.RestoreDeleted:
+			return errKeptDeleted // the row stays, so later runs still know
 		}
-		// The owner deleted it meanwhile: create it again below.
+		// RestoreDeleted: create it again below; Put repoints the row.
 	}
 	rd, err := r.d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: from, TargetURL: to, StatusCode: 301})
 	if errors.Is(err, redirect.ErrDuplicateSourcePath) {
@@ -772,6 +782,8 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		switch err := r.upsertRedirect(ctx, old, to); {
 		case errors.Is(err, errOwnerRedirect):
 			r.res.URLConflicts = append(r.res.URLConflicts, URLConflict{URL: old, Target: to, Reason: "a redirect of your own already handles this URL; the imported content lives at " + to})
+		case errors.Is(err, errKeptDeleted):
+			r.res.KeptDeleted = append(r.res.KeptDeleted, "redirect "+old)
 		case err != nil:
 			r.res.Errors = append(r.res.Errors, ItemError{Kind: "redirect", ID: old, Title: title, Err: err.Error()})
 		}
@@ -820,7 +832,13 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 			}
 		}
 	}
-	return r.removeStaleRedirects(ctx, want)
+	if err := r.removeStaleRedirects(ctx, want); err != nil {
+		return err
+	}
+	if n := len(r.res.KeptDeleted); n > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items deleted in Hatamoto since the last import were not brought back (see kept_deleted; use --restore-deleted to create them again)", n))
+	}
+	return nil
 }
 
 func (r *Runner) removeStaleRedirects(ctx context.Context, want map[string]bool) error {
