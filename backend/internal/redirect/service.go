@@ -366,17 +366,21 @@ func uncounted(ctx context.Context) bool { return ctx.Value(uncountedKey{}) != n
 // IsUncounted reports whether ctx came from WithoutCounting.
 func IsUncounted(ctx context.Context) bool { return uncounted(ctx) }
 
-// CheckRedirect looks up a redirect for the given path. Returns nil if
-// no match. Reads from an in-memory cache with TTL.
+// CheckRedirect looks up the exact redirect for the given path, or the one
+// saved with the trailing slash toggled. Returns nil if no match. Reads from an
+// in-memory cache with TTL.
+//
+// The public site strips the trailing slash before the lookup, and rules from
+// a WordPress site are usually saved with one ("/old-page/"), so the toggle is
+// what lets them fire. Peek uses the same lookup, so Explain a URL and the
+// live site agree.
 func (s *Service) CheckRedirect(ctx context.Context, path string) *Redirect {
 	tc := s.getTenantCache(ctx)
 	if tc == nil {
 		return nil
 	}
 
-	s.mu.RLock()
-	rd := tc.redirects[path]
-	s.mu.RUnlock()
+	rd := s.exact(tc, path)
 
 	if rd != nil && !uncounted(ctx) {
 		s.countHit(rd.ID)
@@ -392,20 +396,25 @@ func (s *Service) Peek(ctx context.Context, path string) *Redirect {
 	if tc == nil {
 		return nil
 	}
-	alt := path + "/"
-	if len(path) > 1 && strings.HasSuffix(path, "/") {
-		alt = strings.TrimRight(path, "/")
-	}
-	s.mu.RLock()
-	rd := tc.redirects[path]
-	if rd == nil {
-		rd = tc.redirects[alt]
-	}
-	s.mu.RUnlock()
+	rd := s.exact(tc, path)
 	if rd == nil {
 		rd = FindPattern(tc.patterns, path)
 	}
 	return rd
+}
+
+// exact is the exact-rule lookup of CheckRedirect and Peek: path as given,
+// then with its trailing slash toggled.
+func (s *Service) exact(tc *tenantCache, path string) *Redirect {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if rd := tc.redirects[path]; rd != nil {
+		return rd
+	}
+	if alt := ToggleSlash(path); alt != path {
+		return tc.redirects[alt]
+	}
+	return nil
 }
 
 // CheckRedirectPattern matches path against the wildcard rules and returns
