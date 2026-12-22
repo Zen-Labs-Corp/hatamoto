@@ -118,3 +118,21 @@ func TestTexturizeLinear(t *testing.T) {
 		}
 	}
 }
+
+// TestTexturizeKeepsEmbedURLs: WordPress embeds a bare URL line and
+// [embed]URL[/embed] before texturizing, so the "--" in a video id must stay.
+func TestTexturizeKeepsEmbedURLs(t *testing.T) {
+	const url = "https://www.youtube.com/watch?v=dQw4w9--XcQ"
+	for name, in := range map[string]string{
+		"bare":  "Intro -- text\n\n" + url + "\n\nOutro",
+		"embed": "Intro -- text\n\n[embed]" + url + "[/embed]\n\nOutro",
+	} {
+		c := Convert(in, true)
+		if !strings.Contains(c.HTML, "dQw4w9--XcQ") || c.Embeds != 1 {
+			t.Errorf("%s: embeds=%d html=%s", name, c.Embeds, c.HTML)
+		}
+		if !strings.Contains(c.HTML, "Intro — text") {
+			t.Errorf("%s: surrounding text not texturized: %s", name, c.HTML)
+		}
+	}
+}

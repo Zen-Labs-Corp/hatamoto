@@ -37,7 +37,7 @@ func texturize(s string) string {
 	flush := func(end int) {
 		t := s[text:end]
 		if len(tags) == 0 && codes == 0 && strings.TrimSpace(t) != "" {
-			t = txText(t)
+			t = txLines(t)
 		}
 		b.WriteString(t)
 	}
@@ -72,6 +72,30 @@ func texturize(s string) string {
 		}
 	}
 	flush(len(s))
+	return b.String()
+}
+
+// txLines texturizes t except for the lines that are one bare http(s) URL.
+// WordPress embeds such a line before it texturizes, so the URL keeps its
+// dashes and quotes; the text around it is texturized as separate runs.
+func txLines(t string) string {
+	var b strings.Builder
+	run := 0 // start of the pending text run
+	for i := 0; i < len(t); {
+		end := strings.IndexByte(t[i:], '\n')
+		if end < 0 {
+			end = len(t)
+		} else {
+			end += i
+		}
+		if line := strings.TrimSpace(t[i:end]); (strings.HasPrefix(line, "http://") || strings.HasPrefix(line, "https://")) && !strings.ContainsAny(line, " \t") {
+			b.WriteString(txText(t[run:i]))
+			b.WriteString(t[i:end])
+			run = end
+		}
+		i = end + 1
+	}
+	b.WriteString(txText(t[run:]))
 	return b.String()
 }
 
