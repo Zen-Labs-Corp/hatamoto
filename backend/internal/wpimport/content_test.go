@@ -71,6 +71,66 @@ func TestConvertRawClassicContent(t *testing.T) {
 	}
 }
 
+func TestConvertRawClassicList(t *testing.T) {
+	in := "<ul>\n<li>One</li>\n<li>Two</li>\n</ul>\n\"Quoted\" text -- with a dash"
+	c := Convert(in, true)
+	if !strings.Contains(c.HTML, "<li>One</li>\n<li>Two</li>") {
+		t.Errorf("list items not kept apart: %s", c.HTML)
+	}
+	if strings.Contains(c.HTML, "<br") {
+		t.Errorf("stray line break: %s", c.HTML)
+	}
+	if !strings.Contains(c.HTML, "<p>") || !strings.Contains(c.HTML, "Quoted") {
+		t.Errorf("trailing text not in a paragraph: %s", c.HTML)
+	}
+}
+
+func TestConvertRawStrongLineKeepsParagraph(t *testing.T) {
+	c := Convert("<strong>Heading</strong>\n<p>Body</p>", true)
+	if want := "<p><strong>Heading</strong></p>\n<p>Body</p>"; c.HTML != want {
+		t.Errorf("HTML = %q, want %q", c.HTML, want)
+	}
+}
+
+func TestClassicBody(t *testing.T) {
+	tests := []struct {
+		name, in string
+		want     bool
+	}{
+		{"plain", "Hello\n\nworld", true},
+		{"block editor", "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->", false},
+		{"wpbakery", "[vc_row][vc_column]x[/vc_column][/vc_row]", false},
+		{"divi", "[et_pb_section]x[/et_pb_section]", false},
+		{"elementor", `<div data-elementor-type="wp-page">x</div>`, false},
+	}
+	for _, tt := range tests {
+		res := Converted{Builders: DetectBuilders(tt.in)}
+		if got := classicBody(tt.in, &res); got != tt.want {
+			t.Errorf("%s: classicBody = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestConvertRawClassicTexturize(t *testing.T) {
+	in := "\"Quoted\" text -- with a dash"
+	if c := Convert(in, true); c.HTML != "<p>“Quoted” text — with a dash</p>" {
+		t.Errorf("classic body: %s", c.HTML)
+	}
+	if c := Convert(in, true, WithSiteLanguage("en-GB")); !strings.Contains(c.HTML, "“Quoted”") {
+		t.Errorf("English site: %s", c.HTML)
+	}
+	if c := Convert(in, true, WithSiteLanguage("de-DE")); strings.ContainsAny(c.HTML, "“”—") {
+		t.Errorf("non-English site was texturized: %s", c.HTML)
+	}
+	if c := Convert(in, false); strings.ContainsAny(c.HTML, "“”—") {
+		t.Errorf("rendered body was texturized: %s", c.HTML)
+	}
+	block := "<!-- wp:paragraph --><p>\"x\"</p><!-- /wp:paragraph -->"
+	if c := Convert(block, true); strings.ContainsAny(c.HTML, "“”") {
+		t.Errorf("block body was texturized: %s", c.HTML)
+	}
+}
+
 func TestRewrite(t *testing.T) {
 	id := uuid.New()
 	rw := &Rewriter{

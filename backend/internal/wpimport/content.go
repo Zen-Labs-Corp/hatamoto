@@ -165,6 +165,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		f(&o)
 	}
 	o.raw = raw
+	orig := in
 	var res Converted
 	res.Builders = DetectBuilders(in)
 	if hasDivi5(in) {
@@ -209,7 +210,14 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	slices.Sort(res.ShortcodesConverted)
 	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
 	if raw {
-		s = autop(s)
+		if classicBody(orig, &res) {
+			if o.texturizeOK() {
+				s = texturize(s) // WordPress order: texturize, then autop
+			}
+			s = wpautop(s)
+		} else {
+			s = autop(s)
+		}
 	}
 	nodes, err := xhtml.ParseFragment(strings.NewReader(s), &xhtml.Node{Type: xhtml.ElementNode, DataAtom: atom.Body, Data: "body"})
 	if err != nil {
@@ -755,6 +763,14 @@ func autop(s string) string {
 		out = append(out, "<p>"+strings.ReplaceAll(chunk, "\n", "<br>\n")+"</p>")
 	}
 	return strings.Join(out, "\n")
+}
+
+// classicBody reports a raw body written in the classic editor: no page
+// builder, no block editor markup and no rebuilt builder widgets. Only those
+// get WordPress's full wpautop; builder and block bodies keep autop.
+func classicBody(orig string, res *Converted) bool {
+	return len(res.Builders) == 0 && len(res.Rebuilt) == 0 && len(res.NotRebuilt) == 0 &&
+		!strings.Contains(orig, "<!-- wp:") && !strings.Contains(orig, "[vc_") && !strings.Contains(orig, "[et_pb_")
 }
 
 // String summarises the conversion for logs.
