@@ -23,6 +23,11 @@
 {{template "hm/taginput" (dict "ID" "fs-notify" "Key" "notify_email" "Label" "Add a recipient" "Placeholder" "name@company.com" "Hint" "Enter or comma after each address. Empty uses the address in Settings > Email.")}}
 <p class="hm-field__error" data-hm-fs-err="settings.notify_email" hidden></p>
 </div>
+<div class="hm-field">
+<span class="hm-field__label" id="fs-bcc-label">Hidden copy to</span>
+{{template "hm/taginput" (dict "ID" "fs-bcc" "Key" "notify_bcc" "Label" "Add a hidden recipient" "Placeholder" "name@agency.com" "Hint" "Each gets a copy of their own: no one else sees these addresses, and they do not see the others.")}}
+<p class="hm-field__error" data-hm-fs-err="settings.notify_bcc" hidden></p>
+</div>
 {{template "hm/field" (dict "ID" "fs-notify-subject" "Name" "notify_subject" "Label" "Subject" "Placeholder" "New enquiry" "Help" "Click a field to put its answer in the subject." "Attrs" (attrmap "data-hm-fs" "notify_subject" "maxlength" "200" "autocomplete" "off"))}}
 <p class="hm-field__help" data-hm-fs-subject-preview hidden></p>
 {{if .Tokens}}<div class="hm-fs__tokens" role="group" aria-label="Fields to put in the subject">{{range .Tokens}}{{template "hm/button" (dict "Label" . "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-fs-token" (printf "{{%s}}" .) "data-hm-fs-target" "fs-notify-subject"))}}{{end}}</div>{{end}}
