@@ -218,6 +218,7 @@ type Runner struct {
 	// for one is not pruned as stale.
 	deletedPaths  map[string]bool
 	orphans       int
+	menuDeleted   int // menu items left out for a deleted page
 	infos         map[string]*entInfo
 	byID          map[uuid.UUID]*entity.Entity
 	oldPaths      map[string]*entInfo // normalised old path -> info

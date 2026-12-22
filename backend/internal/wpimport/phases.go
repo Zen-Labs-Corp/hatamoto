@@ -528,6 +528,9 @@ func (r *Runner) importMenus(ctx context.Context) error {
 		p.Mega, p.MegaUnread = menuMega(m.Items)
 		rep.Menus = append(rep.Menus, p)
 	}
+	if r.menuDeleted > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d menu items were left out because you deleted their page here", r.menuDeleted))
+	}
 	r.res.MenuReport = nil
 	if len(rep.Menus) > 0 {
 		r.res.MenuReport = &rep
@@ -595,6 +598,9 @@ func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, []s
 		if _, done := index[it.ID]; done {
 			return true
 		}
+		if dropped[it.ID] {
+			return false
+		}
 		parent := -1
 		if it.ParentID != "" {
 			p, ok := byID[it.ParentID]
@@ -602,6 +608,7 @@ func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, []s
 				return false
 			}
 			if !add(p, depth+1) {
+				dropped[it.ID] = dropped[it.ID] || dropped[p.ID] // under a left-out item: already reported
 				return false
 			}
 			parent = index[p.ID]
@@ -629,6 +636,10 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 	// its own (the usual case for pages and terms): the label is that title.
 	ri := menu.ReplaceItem{Label: strings.TrimSpace(it.Title), OpenInNewTab: it.NewTab}
 	if it.Type == "post_type" {
+		if r.deleted[it.ObjectID] {
+			r.menuDeleted++
+			return menu.ReplaceItem{}, false
+		}
 		if info, ok := r.infos[it.ObjectID]; ok && info.ent != nil {
 			id := info.ent.ID
 			ri.LinkType, ri.EntityID = menu.LinkTypeEntity, &id
