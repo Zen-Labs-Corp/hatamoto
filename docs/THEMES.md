@@ -852,8 +852,9 @@ gives no items and the page still renders.
   reverse direction is `query` with `ref` and `ref_to`.
 - `query dict`, `attrValues schema attr limit`, `pageNum .`, `queryParam . name`: see
   [Template funcs reference](#template-funcs-reference).
-- `srcset .Entity.Image`: `"/media/a_medium.jpg 300w, ..."` from the resized
-  copies of a stored media file (the square thumbnail is skipped); `""` for
+- `srcset .Entity.Image`: `"/media/a_medium.jpg 300w, ..., /media/a.jpg 3000w"`
+  from the 300, 1024, 1600 and 2400 px copies narrower than the original, then
+  the original (the square thumbnail is skipped); `""` for
   remote URLs and files with no copies.
 
 **Routes.** Archives live at the schema's `archive_path`; the built-in
