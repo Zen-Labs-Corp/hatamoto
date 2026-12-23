@@ -101,8 +101,10 @@ type Result struct {
 	MediaImported int `json:"media_imported"`
 	MediaReused   int `json:"media_reused"`
 	MediaFailed   int `json:"media_failed"`
-	Menus         int `json:"menus"`
-	Redirects     int `json:"redirects"`
+	// MediaRetried counts media files a later "Retry failed media" imported.
+	MediaRetried int `json:"media_retried,omitzero"`
+	Menus        int `json:"menus"`
+	Redirects    int `json:"redirects"`
 
 	MediaRewritten int      `json:"media_rewritten"`
 	LinksRewritten int      `json:"links_rewritten"`
