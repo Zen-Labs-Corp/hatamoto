@@ -4,13 +4,21 @@ package importjob
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/config"
+	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/wpimport"
 )
@@ -163,4 +171,159 @@ func TestRetryMediaJobPanicKeepsRunCompleted(t *testing.T) {
 	if err := r.pool.QueryRow(ctx, `SELECT detail::text FROM hatamoto_admin_audit WHERE action = 'import.retry_media.finished' AND target = $1`, "import_run:"+id.String()).Scan(&detail); err != nil || !strings.Contains(detail, "stopped unexpectedly") {
 		t.Fatalf("audit detail = %q, %v", detail, err)
 	}
+}
+
+// retryRig is a rig whose manager runs the real retryMediaJob against a local
+// site, with a completed run whose one library file failed.
+type retryRig struct {
+	*rig
+	srv   *httptest.Server
+	actor Actor
+	hit   chan string   // the path of each request, buffered
+	stop  chan struct{} // closed to free the requests the server holds
+	hold  atomic.Bool   // the server holds /fixed.pdf until stop or the client leaves
+	auth  atomic.Value  // the Authorization header of the last request
+}
+
+func newRetryRig(t *testing.T) *retryRig {
+	t.Helper()
+	r := &retryRig{rig: newRig(t), hit: make(chan string, 16), stop: make(chan struct{})}
+	ctx := context.Background()
+	db, err := database.New(ctx, config.DatabaseConfig{URL: r.pool.Config().ConnString(), MaxConnections: 4, MinConnections: 1, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	if _, err := r.pool.Exec(ctx, `INSERT INTO hatamoto_site_config (company_name) VALUES ('retry test') ON CONFLICT DO NOTHING`); err != nil {
+		t.Fatal(err)
+	}
+	r.m.cfg.Deps = wpimport.NewDeps(db, wpimport.DepsConfig{MediaDir: t.TempDir()}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r.m.AllowPrivate = true
+	r.actor = Actor{ID: uuid.New(), Email: "owner@example.test"}
+	if _, err := r.pool.Exec(ctx, `INSERT INTO hatamoto_users (id, email, name) VALUES ($1, $2, 'Owner')`, r.actor.ID, r.actor.Email); err != nil {
+		t.Fatal(err)
+	}
+	r.m.retryFn = r.m.retryMediaJob
+	r.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		r.auth.Store(req.Header.Get("Authorization"))
+		r.hit <- req.URL.Path
+		if r.hold.Load() {
+			select {
+			case <-r.stop:
+			case <-req.Context().Done():
+				return
+			}
+		}
+		if req.URL.Path != "/fixed.pdf" {
+			http.NotFound(w, req)
+			return
+		}
+		_, _ = w.Write([]byte("%PDF-1.4\nfixed\n%%EOF\n"))
+	}))
+	t.Cleanup(func() {
+		close(r.stop)
+		r.srv.Close()
+	})
+	return r
+}
+
+// run inserts a completed run of the site at siteURL with one failed library file.
+func (r *retryRig) completedRun(siteURL string) uuid.UUID {
+	r.t.Helper()
+	site := wpimport.Site{URL: siteURL}
+	res := &wpimport.Result{RunID: uuid.New(), MediaFailed: 1, Report: &wpimport.Report{Source: "wordpress", Site: site},
+		Errors: []wpimport.ItemError{{Kind: "media", ID: "9", Title: r.srv.URL + "/fixed.pdf", Err: "HTTP 404"}}}
+	raw, err := jsonx.Marshal(res)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	opts := `{"kind":"rest","url":"` + r.srv.URL + `"}`
+	var id uuid.UUID
+	err = r.pool.QueryRow(context.Background(), `INSERT INTO hatamoto_import_runs (source, source_ref, status, phase, options, report)
+		VALUES ('wordpress', $1, 'completed', 'audit', $2, $3) RETURNING id`, wpimport.NewStore(r.pool, site.Key()).Ref(), opts, raw).Scan(&id)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return id
+}
+
+func (r *retryRig) result(id uuid.UUID) *wpimport.Result {
+	r.t.Helper()
+	run, err := r.m.Get(context.Background(), id)
+	if err != nil || run.Result == nil {
+		r.t.Fatalf("Get = %+v, %v", run, err)
+	}
+	return run.Result
+}
+
+func TestRetryMediaJobEnds(t *testing.T) {
+	ctx := context.Background()
+	t.Run("imports the file and restores the run", func(t *testing.T) {
+		r := newRetryRig(t)
+		id := r.completedRun(r.srv.URL)
+		if n, err := r.m.RetryMedia(ctx, id, r.actor); err != nil || n != 1 {
+			t.Fatalf("RetryMedia = %d, %v", n, err)
+		}
+		r.waitFree(id)
+		if s, p := r.statusPhase(id); s != "completed" || p != "audit" {
+			t.Fatalf("after: %s/%s", s, p)
+		}
+		if res := r.result(id); res.MediaRetried != 1 || res.MediaFailed != 0 || len(wpimport.FailedMedia(res)) != 0 {
+			t.Fatalf("result = retried %d, failed %d, errors %v", res.MediaRetried, res.MediaFailed, res.Errors)
+		}
+	})
+	t.Run("a stop mid-download leaves the file listed", func(t *testing.T) {
+		r := newRetryRig(t)
+		r.hold.Store(true)
+		id := r.completedRun(r.srv.URL)
+		if _, err := r.m.RetryMedia(ctx, id, r.actor); err != nil {
+			t.Fatal(err)
+		}
+		<-r.hit
+		if err := r.m.Cancel(ctx, id, r.actor); err != nil {
+			t.Fatal(err)
+		}
+		r.waitFree(id)
+		if s, p := r.statusPhase(id); s != "completed" || p != "audit" {
+			t.Fatalf("after a stop: %s/%s", s, p)
+		}
+		if res := r.result(id); res.MediaRetried != 0 || res.MediaFailed != 1 || len(wpimport.FailedMedia(res)) != 1 {
+			t.Fatalf("result = retried %d, failed %d, errors %v", res.MediaRetried, res.MediaFailed, res.Errors)
+		}
+	})
+	t.Run("a runner that cannot start is completed with a warning", func(t *testing.T) {
+		r := newRetryRig(t)
+		id := r.completedRun("ftp://old.example.test")
+		if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET options = '{"kind":"wxr"}' WHERE id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.m.RetryMedia(ctx, id, r.actor); err != nil {
+			t.Fatal(err)
+		}
+		r.waitFree(id)
+		if s, p := r.statusPhase(id); s != "completed" || p != "audit" {
+			t.Fatalf("after: %s/%s", s, p)
+		}
+		res := r.result(id)
+		if len(wpimport.FailedMedia(res)) != 1 || len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "stopped") {
+			t.Fatalf("result = errors %v, warnings %v", res.Errors, res.Warnings)
+		}
+	})
+	t.Run("a REST run sends its stored application password", func(t *testing.T) {
+		r := newRetryRig(t)
+		id := r.completedRun(r.srv.URL)
+		if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET options = $2 WHERE id = $1`, id, `{"kind":"rest","url":"`+r.srv.URL+`","user":"owner"}`); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.m.putSecret(ctx, id, "app-pass"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.m.RetryMedia(ctx, id, r.actor); err != nil {
+			t.Fatal(err)
+		}
+		r.waitFree(id)
+		if got, want := r.auth.Load(), "Basic "+base64.StdEncoding.EncodeToString([]byte("owner:app-pass")); got != want {
+			t.Fatalf("Authorization = %v, want %v", got, want)
+		}
+	})
 }
