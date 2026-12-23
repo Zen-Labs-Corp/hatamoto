@@ -140,6 +140,9 @@ type Media struct {
 	Alt     string
 	Caption string
 	Date    time.Time
+	// Link is the attachment page of the file (http://old/gallery-chain/), where
+	// a classic gallery links each image by default.
+	Link string
 }
 
 // TermRef points at a term of an item.
