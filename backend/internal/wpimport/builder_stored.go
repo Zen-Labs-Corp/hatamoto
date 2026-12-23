@@ -71,7 +71,11 @@ func storedWidgets(s string, o *convertOpts) (out string, rebuilt, lost []string
 				if closer {
 					return m + "</div>"
 				}
-				return m + `<div class="wp-block-buttons">`
+				var a struct {
+					HAlign string `json:"hAlign"` // the row's alignment on wide screens
+				}
+				_ = jsonx.Unmarshal([]byte(attrs), &a, remoteOpts)
+				return m + `<div class="` + strings.TrimSpace("wp-block-buttons "+justification(a.HAlign)) + `">`
 			case name == "singlebtn" && void:
 				var a struct {
 					Text      string `json:"text"`
@@ -234,7 +238,7 @@ func soWidgetHTML(class string, in map[string]any, media map[string]Media) strin
 	}
 	switch class {
 	case "SiteOrigin_Widget_Button_Widget":
-		return buttonsHTML(buttonHTML(str(in, "text"), soLink(str(in, "url")), yes(in, "new_window"), ""))
+		return buttonsHTML(buttonHTML(str(in, "text"), soLink(str(in, "url")), yes(in, "new_window"), ""), str(obj(in, "design"), "align"))
 	case "SiteOrigin_Widget_Cta_Widget":
 		btn := obj(in, "button")
 		parts := title(str(in, "title"))
@@ -242,7 +246,7 @@ func soWidgetHTML(class string, in map[string]any, media map[string]Media) strin
 			parts += "<p>" + html.EscapeString(t) + "</p>"
 		}
 		if btn != nil {
-			parts += buttonsHTML(buttonHTML(str(btn, "text"), soLink(str(btn, "url")), yes(btn, "new_window"), ""))
+			parts += buttonsHTML(buttonHTML(str(btn, "text"), soLink(str(btn, "url")), yes(btn, "new_window"), ""), str(obj(btn, "design"), "align"))
 		}
 		return parts
 	case "SiteOrigin_Widget_Headline_Widget":
@@ -365,11 +369,13 @@ func buttonHTML(text, link string, newTab bool, rel string) string {
 	return `<div class="wp-block-button">` + a + ">" + text + "</a></div>"
 }
 
-func buttonsHTML(button string) string {
+// buttonsHTML wraps a button in a Buttons row, placed as align says (left,
+// center, right; anything else stays on the left).
+func buttonsHTML(button, align string) string {
 	if button == "" {
 		return ""
 	}
-	return `<div class="wp-block-buttons">` + button + "</div>"
+	return `<div class="` + strings.TrimSpace("wp-block-buttons "+justification(align)) + `">` + button + "</div>"
 }
 
 func imageHTML(src, alt, link string, newTab bool, caption, width, height string) string {
