@@ -383,6 +383,8 @@ func elCSSBox(set map[string]any, decls, bg string) {
 		px = append(px, px[map[int]int{1: 0, 2: 0, 3: 1}[len(px)]])
 	}
 	set["padding"] = map[string]any{"unit": "px", "top": px[0], "right": px[1], "bottom": px[2], "left": px[3]}
+}
+
 // elWideMediaRe matches the head of a media block for every screen from a
 // minimum width up, the block Elementor writes column widths into.
 var elWideMediaRe = sync.OnceValue(func() *regexp.Regexp {
