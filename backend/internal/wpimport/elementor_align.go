@@ -265,6 +265,7 @@ func applyElementorCSS(els []elElement, css string) {
 		return
 	}
 	decls := map[string]string{}
+	bgs := map[string]string{} // background rules of sections, columns and containers
 	depth := 0
 	last := 0
 	for i := 0; i < len(css); i++ {
@@ -279,6 +280,9 @@ func applyElementorCSS(els []elElement, css string) {
 					for _, m := range elCSSRuleRe().FindAllStringSubmatch(rule, -1) {
 						decls[m[1]] += ";" + m[2]
 					}
+					for _, m := range elCSSBgRuleRe().FindAllStringSubmatch(rule, -1) {
+						bgs[m[1]] += ";" + m[2]
+					}
 				}
 				last = i + 1
 			}
@@ -289,6 +293,9 @@ func applyElementorCSS(els []elElement, css string) {
 		for i := range es {
 			e := &es[i]
 			d := strings.ToLower(strings.ReplaceAll(decls[e.ID], " ", ""))
+			if e.ElType != "widget" {
+				elCSSBox(e.Settings, decls[e.ID], bgs[e.ID])
+			}
 			switch {
 			case e.ElType == "container" && (strings.Contains(d, "--flex-direction:row;") || strings.HasSuffix(d, "--flex-direction:row")):
 				e.Settings["flex_direction"] = "row"
@@ -301,6 +308,59 @@ func applyElementorCSS(els []elElement, css string) {
 		}
 	}
 	walk(els)
+}
+
+// elCSSBgRuleRe is the rule Elementor writes a section's, a column's or a
+// container's background into: ".elementor-element-<id>:not(.elementor-motion-effects-element-type-background), ...{background-image:url(...)}".
+var elCSSBgRuleRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`\.elementor-element-([0-9a-f]{6,8}):not\(\.elementor-motion-effects-element-type-background\)[^{}]*\{([^{}]*)\}`)
+})
+
+// elCSSURLRe reads the address of a background-image: url("...") value.
+var elCSSURLRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^url\(\s*["']?([^"'()\s]+)["']?\s*\)$`)
+})
+
+// elCSSBox gives a section, column or container read from rendered HTML the
+// background picture and colour and the padding its page stylesheet holds, as
+// the settings of an export file would: a hero kept neither its picture nor
+// its height over the site's address. Settings already there win.
+func elCSSBox(set map[string]any, decls, bg string) {
+	if setStr(set, "background_background") == "" && setObj(set, "background_image") == nil && setStr(set, "background_color") == "" {
+		img := elCSSURLRe().FindStringSubmatch(cssValue(strings.ToLower(bg), "background-image"))
+		col := strings.TrimSpace(cssValue(bg, "background-color"))
+		if img != nil || col != "" {
+			set["background_background"] = "classic"
+		}
+		if img != nil {
+			// the address as written (case kept): find it again in bg
+			if i := strings.Index(strings.ToLower(bg), img[1]); i >= 0 {
+				set["background_image"] = map[string]any{"url": bg[i : i+len(img[1])]}
+			}
+		}
+		if col != "" {
+			set["background_color"] = col
+		}
+	}
+	if setObj(set, "padding") != nil {
+		return
+	}
+	parts := strings.Fields(cssValue(decls, "padding"))
+	if len(parts) == 0 || len(parts) > 4 {
+		return
+	}
+	px := make([]string, 0, 4)
+	for _, p := range parts {
+		n, ok := strings.CutSuffix(p, "px")
+		if _, err := strconv.ParseFloat(n, 64); !ok || err != nil {
+			return
+		}
+		px = append(px, n)
+	}
+	for len(px) < 4 { // CSS shorthand: top right bottom left
+		px = append(px, px[map[int]int{1: 0, 2: 0, 3: 1}[len(px)]])
+	}
+	set["padding"] = map[string]any{"unit": "px", "top": px[0], "right": px[1], "bottom": px[2], "left": px[3]}
 }
 
 // cssValue is the value of prop in a run of declarations ("" when absent).

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor sections keep their background over the site's address
+
+- **What.** Imported over the site's address, an Elementor section or container lost its background picture, its background colour and its padding: a hero with a photo became a few lines of text on the page background. These live only in the page's own Elementor stylesheet, which the import already reads for row directions. It now also reads the background picture (a single `url()`), the background colour and a padding in pixels for each section, column and container. The picture is the one imported into the media library.
+- **Compatibility.** New imports over the site's address only; an export file already carried these. Gradients, overlays, background videos and paddings in other units are still not read.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the scan suggests the export file for Elementor pages
 
 - **What.** Over the site's address the import reads an Elementor page as the site shows it, so part of its layout is lost: a section's background picture, colours and sizes. The export file holds Elementor's own layout, which comes across in full. The wizard recommends the site's address, and nothing told the owner of an Elementor site to choose the file. The scan of the site's address now warns when it finds Elementor pages, names how many, and gives the steps: in WordPress, Tools > Export, All content, Download Export File, then "From an export file" on the first step of the import. The import guide says the same under "Before you start".
