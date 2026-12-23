@@ -150,7 +150,8 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 			}
 		}
 	}
-	if err := r.st.Put(ctx, r.run.ID, KindMedia, src.ID, m.ID, sum); err != nil {
+	// A stop after the upload still records the file, so a retry does not store a second copy.
+	if err := r.st.Put(context.WithoutCancel(ctx), r.run.ID, KindMedia, src.ID, m.ID, sum); err != nil {
 		return nil, false, err
 	}
 	return m, reused, nil

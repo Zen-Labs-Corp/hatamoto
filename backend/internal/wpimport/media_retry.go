@@ -130,7 +130,8 @@ func (r *Runner) retryLinkedFile(ctx context.Context, raw string) (bool, error) 
 		return false, err
 	}
 	if sum != "" {
-		if err := r.st.Put(ctx, r.run.ID, KindMedia, "file:"+mediaKey(u), m.ID, sum); err != nil {
+		// Recorded even when a stop came in after the upload (no second copy on the next retry).
+		if err := r.st.Put(context.WithoutCancel(ctx), r.run.ID, KindMedia, "file:"+mediaKey(u), m.ID, sum); err != nil {
 			return false, err
 		}
 	}
