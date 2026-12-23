@@ -47,9 +47,19 @@ func (r *Runner) importSettings(ctx context.Context) error {
 	if lang, err := entity.NormalizeLocale(s.Language); err == nil {
 		in.Language = &lang
 	}
+	legacyOn := false
+	if cur, err := r.d.Site.Get(ctx); err == nil {
+		legacyOn = cur.LegacyWPRedirects
+	}
+	turnOn, legacyLine := legacyWPDecision(r.state.Mode, r.res.RunNumber <= 1, legacyOn)
+	if turnOn {
+		in.LegacyWPRedirects = &turnOn
+	}
 	if _, err := r.d.Site.Update(ctx, in); err != nil {
 		// A site setting must not stop the content import.
 		r.res.Warnings = append(r.res.Warnings, "site settings not fully imported: "+err.Error())
+	} else if legacyLine != "" {
+		r.res.Warnings = append(r.res.Warnings, legacyLine)
 	}
 	r.importCustomCSS(ctx)
 	return nil
@@ -81,6 +91,9 @@ func (r *Runner) reportSettingDiffs(ctx context.Context) error {
 		if d.wp != "" && d.wp != d.have {
 			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("site settings kept: %s is %q here, %q in WordPress", d.name, d.have, d.wp))
 		}
+	}
+	if _, line := legacyWPDecision(ModeExisting, r.res.RunNumber <= 1, cur.LegacyWPRedirects); line != "" {
+		r.res.Warnings = append(r.res.Warnings, line)
 	}
 	return nil
 }

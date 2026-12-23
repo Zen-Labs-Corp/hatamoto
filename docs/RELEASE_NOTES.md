@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old WordPress addresses are forwarded after a move, with a switch in the admin
+
+- **What.** The built-in WordPress redirects (`legacy_wp_redirects`: old feeds, page numbers and dated addresses) could only be turned on with an API call and a session token, so after a move `/feed/` and `/page/2/` answered 404. The first WordPress import into an empty site now turns them on and says so in the report. Settings > General > URLs has a **Forward old WordPress addresses** switch to turn them on or off. A re-sync leaves the switch as the owner set it; an import into a site with content of its own never changes it and says where it is. See [The WordPress families](site/migrate-contribute/redirect-rules.md#the-wordpress-families).
+- **Compatibility.** New imports only; sites imported before keep their setting. The API field is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: custom taxonomy archives keep their WordPress address
 
 - **What.** A custom taxonomy's archives moved, behind a redirect, to an address named after the taxonomy: WooCommerce's `/product-category/bikes/` became `/product_cat/bikes/`, and a CPT UI taxonomy at `/region/coast/` became `/ride_region/coast/`. An import from the site's address now names the term kind after the base WordPress uses, so the archives keep their address and need no redirect. A base that is not one segment, is too long for a kind, is an address the site uses itself or belongs to another kind keeps the old naming, with redirects. An export file holds no term addresses, so there WooCommerce's product categories and tags take the bases WooCommerce ships with (`/product-category/`, `/product-tag/`); before, their old addresses answered 404 with no redirect. A taxonomy whose name cannot be a kind gives one warning instead of one per term. See [the import reference](site/migrate-contribute/wordpress-import-reference.md).

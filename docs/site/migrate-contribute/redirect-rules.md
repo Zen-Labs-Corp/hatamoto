@@ -118,7 +118,7 @@ The [WordPress import](wordpress-import-reference.md) writes rows of its own for
 
 ## The WordPress families
 
-`legacy_wp_redirects` is a site setting, read and written by owners through `GET` and `PATCH /api/v1/settings/site`. Its default is **off**, and it has no switch in the admin. Turn it on for a site imported from WordPress:
+`legacy_wp_redirects` is a site setting. Its default is **off**. The first WordPress import into an empty site turns it on and says so in its report; a later import leaves it as you set it, and an import into a site with content of its own never changes it. To turn it on or off yourself, use **Forward old WordPress addresses** in Settings > General > URLs. Owners can also read and write it through `GET` and `PATCH /api/v1/settings/site`:
 
 ```bash
 curl -X PATCH https://example.com/api/v1/settings/site \
