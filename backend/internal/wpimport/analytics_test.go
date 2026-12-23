@@ -30,6 +30,10 @@ func TestScanAnalytics(t *testing.T) {
 <script src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>`, []AnalyticsTag{ga4, gtm}},
 		{"body copy not matched", `<p>Our G-SHOCK range, ask about GTM-ABC123 and G-ABC123XYZ9 today.</p>`, nil},
 		{"ads id not matched", `<script src="https://www.googletagmanager.com/gtag/js?id=AW-123456789"></script><script>gtag('config','AW-123456789')</script>`, nil},
+		{"raw code block", `<pre><code>https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ9 gtag('config', 'G-ABC123XYZ9') 'dataLayer','GTM-ABC123'</code></pre>`, nil},
+		{"escaped code block", `<pre class="wp-block-code"><code>&lt;script async src="https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ9"&gt;&lt;/script&gt;&lt;script&gt;gtag('config', 'G-ABC123XYZ9');&lt;/script&gt;</code></pre>`, nil},
+		{"escaped gtm code block", `<pre><code>&lt;script src=&quot;https://www.googletagmanager.com/gtm.js?id=GTM-ABC123&quot;&gt;&lt;/script&gt;</code></pre>`, nil},
+		{"placeholders in real scripts", `<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script><script>gtag('config', 'G-XXXXXXXXXX');</script><script src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXX"></script>`, nil},
 		{"no tags", `<html><body>hello</body></html>`, nil},
 	}
 	for _, tt := range tests {

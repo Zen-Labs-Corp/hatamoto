@@ -3,6 +3,7 @@ package wpimport
 import (
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 
 	"hatamoto.dev/core/internal/tags"
@@ -22,24 +23,37 @@ type AnalyticsResult struct {
 	Unchecked bool           `json:"unchecked,omitzero"` // the old site's pages were not read
 }
 
-// The patterns are anchored on the loader URL or the snippet call, so a bare
-// "G-SHOCK" in body copy never matches.
+// Loader URLs count only as the value of a src (or data-*src) attribute inside a real tag and
+// snippet calls only inside <script> bodies, so a tag shown as text (a code
+// block in a tutorial, escaped or not) and a bare "G-SHOCK" never match.
 var (
 	gtmLoaderRe = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`(?i)googletagmanager\.com/(?:gtm\.js|ns\.html)\?id=(GTM-[A-Z0-9]{4,12})\b`)
+		return regexp.MustCompile(`(?i)<[a-z][^<>]*?\s(?:src|data-[a-z-]*src)\s*=\s*["']?(?:https?:)?//[a-z0-9.-]*googletagmanager\.com/(?:gtm\.js|ns\.html)\?id=(GTM-[A-Z0-9]{4,12})\b`)
 	})
 	gtmSnippetRe = sync.OnceValue(func() *regexp.Regexp {
 		return regexp.MustCompile(`(?i)['"]dataLayer['"]\s*,\s*['"](GTM-[A-Z0-9]{4,12})['"]`)
 	})
 	gtagLoaderRe = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`(?i)googletagmanager\.com/gtag/js\?id=((?:G|GT)-[A-Z0-9]{4,16})\b`)
+		return regexp.MustCompile(`(?i)<[a-z][^<>]*?\s(?:src|data-[a-z-]*src)\s*=\s*["']?(?:https?:)?//[a-z0-9.-]*googletagmanager\.com/gtag/js\?id=((?:G|GT)-[A-Z0-9]{4,16})\b`)
 	})
 	gtagConfigRe = sync.OnceValue(func() *regexp.Regexp {
 		return regexp.MustCompile(`(?i)gtag\(\s*['"]config['"]\s*,\s*['"]((?:G|GT)-[A-Z0-9]{4,16})['"]`)
 	})
 )
 
+// scriptRe finds <script> elements; group 1 is the body.
+var scriptRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`(?is)<script\b[^>]*>(.*?)</script\s*>`)
+})
+
 const maxAnalyticsTags = 10
+
+// isPlaceholder reports an ID whose part after the prefix is only X, like the
+// G-XXXXXXXXXX of a tutorial.
+func isPlaceholder(id string) bool {
+	_, rest, _ := strings.Cut(id, "-")
+	return rest != "" && strings.Trim(rest, "Xx") == ""
+}
 
 // scanAnalytics returns the GTM containers and GA4 tags a page loads, first
 // seen first, each once, validated against the Settings > Tracking vendor.
@@ -50,21 +64,31 @@ func scanAnalytics(body []byte) []AnalyticsTag {
 	}
 	var hits []hit
 	for _, p := range []struct {
-		kind string
-		re   *regexp.Regexp
+		kind     string
+		re       *regexp.Regexp
+		inScript bool
 	}{
-		{"gtm", gtmLoaderRe()}, {"gtm", gtmSnippetRe()},
-		{"ga4", gtagLoaderRe()}, {"ga4", gtagConfigRe()},
+		{"gtm", gtmLoaderRe(), false}, {"gtm", gtmSnippetRe(), true},
+		{"ga4", gtagLoaderRe(), false}, {"ga4", gtagConfigRe(), true},
 	} {
 		v, ok := tags.ByID(p.kind)
 		if !ok {
 			continue
 		}
-		for _, m := range p.re.FindAllSubmatchIndex(body, -1) {
-			id := v.NormalizeID(string(body[m[2]:m[3]]))
-			if v.ValidID(id) {
-				hits = append(hits, hit{m[0], AnalyticsTag{Kind: p.kind, ID: id}})
+		add := func(text []byte, base int) {
+			for _, m := range p.re.FindAllSubmatchIndex(text, -1) {
+				id := v.NormalizeID(string(text[m[2]:m[3]]))
+				if v.ValidID(id) && !isPlaceholder(id) {
+					hits = append(hits, hit{base + m[0], AnalyticsTag{Kind: p.kind, ID: id}})
+				}
 			}
+		}
+		if !p.inScript {
+			add(body, 0)
+			continue
+		}
+		for _, s := range scriptRe().FindAllSubmatchIndex(body, -1) {
+			add(body[s[2]:s[3]], s[2])
 		}
 	}
 	sort.SliceStable(hits, func(i, j int) bool { return hits[i].pos < hits[j].pos })
