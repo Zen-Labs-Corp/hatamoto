@@ -105,6 +105,28 @@ type AuditResult struct {
 	// imported for that author is not public yet. Making the person public
 	// gives them a page; a re-run then redirects the old URL to it.
 	Hidden []AuditFailure `json:"hidden,omitempty"`
+	// LeftOut are old URLs of records the import leaves out on purpose (a
+	// form plugin's own post type the old sitemap listed) that answer 404.
+	LeftOut []AuditFailure `json:"left_out,omitempty"`
+}
+
+// leaveOut moves the 404 failures of old URLs the import leaves out on purpose
+// (leftOut: normPath of the old path -> what it is, "MetForm form") into
+// LeftOut.
+func (a *AuditResult) leaveOut(leftOut map[string]string) {
+	if a == nil || len(leftOut) == 0 {
+		return
+	}
+	kept := a.Failures[:0]
+	for _, f := range a.Failures {
+		if w, ok := leftOut[normPath(pathOf(f.URL))]; ok && f.Status == http.StatusNotFound {
+			f.Reason = w + ", not a page: form plugins keep their forms and entries at such addresses, and the import leaves them out on purpose"
+			a.LeftOut = append(a.LeftOut, f)
+			continue
+		}
+		kept = append(kept, f)
+	}
+	a.Failures = kept
 }
 
 // hideAuthors moves the 404 failures of old author archives whose person is

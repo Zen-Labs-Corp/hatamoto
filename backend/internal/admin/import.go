@@ -1374,6 +1374,9 @@ type importReportData struct {
 	SEO       *seoReportView
 	Analytics *analyticsReportView
 	Comments  *commentsReportView
+	// AuditLeftOut are old addresses of form plugin records the import
+	// leaves out on purpose.
+	AuditLeftOut []linkRow
 	// Extra are the custom field and form cards.
 	Extra []extraSectionView
 	// Design is the card of the old site's look; LookURL opens the Pick your look step
@@ -1596,6 +1599,12 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 				{Label: "Do not resolve", Value: fmtNum(int64(broken)), Kind: "danger", N: broken}}}
 			for _, f := range au.Hidden {
 				d.AuditHidden = append(d.AuditHidden, linkRow{Path: f.URL, Note: f.Reason})
+			}
+			if n := len(au.LeftOut); n > 0 {
+				d.AuditBar.Segments = append(d.AuditBar.Segments, ui.CategorySegment{Label: "Left out on purpose", Value: fmtNum(int64(n)), Kind: "neutral", N: float64(n)})
+			}
+			for _, f := range au.LeftOut {
+				d.AuditLeftOut = append(d.AuditLeftOut, linkRow{Path: f.URL, Note: f.Reason})
 			}
 		}
 		if sr := res.SEO; sr != nil {

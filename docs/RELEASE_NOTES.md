@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the URL audit lists a form plugin's own addresses apart
+
+- **What.** Some form plugins keep their forms in a post type of their own, and WordPress lists them in its sitemap (MetForm's `/metform-form/tree-pruning-enquiry/`, for example). The import leaves those records out on purpose, since they are not pages, yet the URL audit counted their old addresses among those that "do not resolve", next to real broken links. The scan now notes which sitemap addresses belong to such a post type, and the audit lists them under "Addresses left out on purpose" with a neutral count in the bar. Anything other than a 404 on such an address is still a failure. `hatamoto import wordpress --audit-url` prints them apart and no longer counts them as problems.
+- **Compatibility.** Imports over the site's address, for sitemaps named the way WordPress, Yoast, Rank Math, All in One SEO, SEOPress or Slim SEO name them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported forms keep their captcha switched on
 
 - **What.** A form that had a captcha in WordPress came across without a spam check. Contact Form 7's reCAPTCHA or Turnstile integration, which guards every form of the site, was dropped with no word in the report; the other form plugins only said "turn on captcha for this form". The import now switches the form's spam check on. For Contact Form 7 it finds the integration on the site's home page when it reads the site's address, and a `[turnstile]`, `[recaptcha]` or Really Simple CAPTCHA tag in a form counts too; a WPForms form's "Enable CAPTCHA" setting counts as well. The captcha keys cannot come across, since they live in the plugin's settings: the scan's Forms row and the form's report line say to set them under Forms > Spam protection. Until keys are set the form takes submissions unchecked, and the form's settings and Spam protection say keys are missing.

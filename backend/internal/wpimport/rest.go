@@ -95,16 +95,19 @@ func skipType(name string) bool {
 		"user_request", "elementor_library", "wpcf7_contact_form", "wpforms", "shop_order", "shop_coupon":
 		return true
 	}
-	return formPluginType[name] || diviInternalType[name]
+	return formPluginType[name] != "" || diviInternalType[name]
 }
 
 // formPluginType are the post types in which form plugins keep their forms,
-// settings and entries. They are no pages: imported as content they became
-// public pages of form settings ("Email Notification" with the notification's
-// JSON) or of people's entries, and the scan offered them as content types.
-var formPluginType = map[string]bool{
-	"everest_form": true, "forminator_forms": true, "metform-form": true, "metform-entry": true,
-	"mc4wp-form": true, "nf_sub": true, "frm_form_actions": true, "frm_styles": true, "kadence_form": true,
+// settings and entries, with what one record is. They are no pages: imported
+// as content they became public pages of form settings ("Email Notification"
+// with the notification's JSON) or of people's entries, and the scan offered
+// them as content types.
+var formPluginType = map[string]string{
+	"everest_form": "Everest Forms form", "forminator_forms": "Forminator form",
+	"metform-form": "MetForm form", "metform-entry": "MetForm entry", "mc4wp-form": "MC4WP form",
+	"nf_sub": "Ninja Forms entry", "frm_form_actions": "Formidable form action", "frm_styles": "Formidable style",
+	"kadence_form": "Kadence Blocks form",
 }
 
 func skipTaxonomy(name string) bool {
@@ -670,6 +673,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
 	s.hiddenTypes(d)
 	noteSticky(d)
+	d.LeftOutURLs = formPluginURLs(s.sitemaps)
 	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
