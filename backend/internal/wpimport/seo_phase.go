@@ -22,6 +22,7 @@ const (
 // phase never fails the import: every problem is a warning.
 func (r *Runner) importSEO(ctx context.Context) error {
 	if r.opts.SEOFile == nil && r.opts.NoSEOLive {
+		r.res.Analytics = analyticsResult(nil)
 		return nil
 	}
 	res := &SEOResult{}
@@ -33,6 +34,7 @@ func (r *Runner) importSEO(ctx context.Context) error {
 		defer cancel()
 		live = r.readSEOLive(ctx)
 	}
+	r.res.Analytics = analyticsResult(live)
 	if live != nil {
 		res.Sources = append(res.Sources, "live")
 	}
@@ -57,6 +59,18 @@ func (r *Runner) importSEO(ctx context.Context) error {
 	r.seoExtras(ctx, r.opts.SEOFile, live, res)
 	if len(res.Applied)+len(res.Would)+len(res.NotMapped)+len(r.seoImages) == 0 {
 		r.res.SEO = nil
+	}
+	return nil
+}
+
+// analyticsResult is the report's analytics note: unchecked without a read of
+// the home page, nil when the pages were read and carry no tags.
+func analyticsResult(live *seoLive) *AnalyticsResult {
+	switch {
+	case live == nil || !live.HomeRead:
+		return &AnalyticsResult{Unchecked: true}
+	case len(live.Analytics) > 0:
+		return &AnalyticsResult{Tags: live.Analytics}
 	}
 	return nil
 }

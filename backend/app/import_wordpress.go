@@ -389,6 +389,14 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	for _, w := range r.Warnings {
 		fmt.Fprintf(out, "  warning: %s\n", w)
 	}
+	if an := r.Analytics; an != nil {
+		if an.Unchecked {
+			fmt.Fprintln(out, "  analytics: not checked (the old site was not read); add its tags in Settings > Tracking")
+		}
+		for _, t := range an.Tags {
+			fmt.Fprintf(out, "  analytics: %s %s (not carried over; add it in Settings > Tracking)\n", wpimport.AnalyticsLabel(t.Kind), t.ID)
+		}
+	}
 	for _, u := range r.WPContentLeft {
 		fmt.Fprintf(out, "  wp-content URL left: %s\n", u)
 	}

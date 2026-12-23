@@ -132,6 +132,9 @@ type Result struct {
 	Report   *Report      `json:"report,omitempty"`
 	// SEO is what the global SEO settings step applied or would change.
 	SEO *SEOResult `json:"seo,omitempty"`
+	// Analytics names the tracking tags of the old site; nil when it had none
+	// (and for runs stored before it existed).
+	Analytics *AnalyticsResult `json:"analytics,omitempty"`
 	// Comments is what the comments step did; nil when the source had none
 	// (and for runs stored before comments were imported).
 	Comments *CommentsResult `json:"comments,omitempty"`

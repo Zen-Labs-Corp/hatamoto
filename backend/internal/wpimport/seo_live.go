@@ -27,7 +27,10 @@ type seoLive struct {
 	HomeRobots  string
 	Noindex     map[string]bool
 	Discouraged bool // the source asks search engines to stay away (staging or "discourage" setting)
-	Warnings    []string
+	// Analytics are the GTM and GA4 ids the home page and the sample post load.
+	Analytics []AnalyticsTag
+	HomeRead  bool // the home page was fetched
+	Warnings  []string
 }
 
 // headSettings is the SEO-relevant content of one page's <head>.
@@ -168,6 +171,8 @@ func readSEOLive(ctx context.Context, c *Client, home string, postURL, archiveUR
 		return body, true
 	}
 	if body, ok := fetch(home); ok {
+		live.HomeRead = true
+		live.Analytics = scanAnalytics(body)
 		h := parseHeadSettings(body)
 		live.Plugin, live.SiteName, live.TwitterSite, live.HomeTitle = h.Plugin, h.SiteName, h.TwitterSite, h.Title
 		live.OrgName, live.OrgLogo, live.SameAs = h.OrgName, h.OrgLogo, h.SameAs
@@ -178,6 +183,7 @@ func readSEOLive(ctx context.Context, c *Client, home string, postURL, archiveUR
 		}
 	}
 	if body, ok := fetch(postURL); ok {
+		live.Analytics = mergeAnalytics(live.Analytics, scanAnalytics(body))
 		h := parseHeadSettings(body)
 		live.PostTitle = h.Title
 		if live.Plugin == "" {

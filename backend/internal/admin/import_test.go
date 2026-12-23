@@ -397,6 +397,34 @@ func TestImportReportLinks(t *testing.T) {
 	}
 }
 
+func TestImportReportAnalytics(t *testing.T) {
+	g, f, ids := importRig(t)
+	withAnalytics := func(a *wpimport.AnalyticsResult) uuid.UUID {
+		run := *f.runs[ids["done"]]
+		run.ID = uuid.New()
+		res := *run.Result
+		res.Analytics = a
+		run.Result = &res
+		f.runs[run.ID] = &run
+		return run.ID
+	}
+	get := func(id uuid.UUID) string {
+		return g.do("GET", "/admin/settings/import/wordpress/"+id.String(), "owner-token", nil, nil).Body.String()
+	}
+	found := get(withAnalytics(&wpimport.AnalyticsResult{Tags: []wpimport.AnalyticsTag{{Kind: "gtm", ID: "GTM-ABC123"}, {Kind: "ga4", ID: "G-ABC123XYZ9"}}}))
+	for _, want := range []string{`id="analytics"`, "Google Tag Manager", "GTM-ABC123", "Google Analytics 4", "G-ABC123XYZ9", `href="/admin/settings/tracking"`} {
+		if !strings.Contains(found, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	if body := get(withAnalytics(&wpimport.AnalyticsResult{Unchecked: true})); !strings.Contains(body, "could not be checked") || !strings.Contains(body, `href="/admin/settings/tracking"`) {
+		t.Error("unchecked run does not say the tags could not be checked")
+	}
+	if body := get(ids["done"]); strings.Contains(body, `id="analytics"`) {
+		t.Error("a run without analytics shows the card")
+	}
+}
+
 func TestImportIsOwnerOnlyAndNeedsAService(t *testing.T) {
 	g, _, ids := importRig(t)
 	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["done"].String(), "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options", "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"} {

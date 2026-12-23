@@ -1277,6 +1277,7 @@ type importReportData struct {
 	MoreLow     int
 	SiteMode    string
 	SEO         *seoReportView
+	Analytics   *analyticsReportView
 	Comments    *commentsReportView
 	// Extra are the custom field and form cards.
 	Extra []extraSectionView
@@ -1296,6 +1297,17 @@ type seoReportView struct {
 	Applied   []wpimport.SEORow
 	Would     []wpimport.SEORow
 	NotMapped []string
+	URL       string
+}
+
+// analyticsRow is one tracking tag the old site loaded.
+type analyticsRow struct{ Label, ID string }
+
+// analyticsReportView is the "Analytics on the old site" card: the tags found,
+// or Unchecked when the old site's pages were not read.
+type analyticsReportView struct {
+	Rows      []analyticsRow
+	Unchecked bool
 	URL       string
 }
 
@@ -1462,6 +1474,13 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		if sr := res.SEO; sr != nil {
 			d.SEO = &seoReportView{Existing: res.SiteMode == wpimport.ModeExisting, Applied: sr.Applied, Would: sr.Would, NotMapped: sr.NotMapped, URL: a.adminPath + seoTitlesPath}
+		}
+		if an := res.Analytics; an != nil {
+			v := &analyticsReportView{Unchecked: an.Unchecked, URL: a.adminPath + trackingPath}
+			for _, t := range an.Tags {
+				v.Rows = append(v.Rows, analyticsRow{Label: wpimport.AnalyticsLabel(t.Kind), ID: t.ID})
+			}
+			d.Analytics = v
 		}
 		if res.Comments != nil {
 			d.Comments = newCommentsReportView(res.Comments)
