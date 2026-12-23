@@ -26,7 +26,7 @@ func TestApplyKitPageDocOnRealServices(t *testing.T) {
 		k.Pages = append(k.Pages, packages.KitPage{Slug: "first", Name: "First", Schema: "event", PageDoc: jsontext.Value(acmeSlotsDoc)})
 	})
 
-	pl, res := r.apply(Accepts{})
+	pl, _ := r.apply(Accepts{})
 	if len(pl.Refusals) != 0 {
 		t.Fatalf("refusals: %v", pl.Refusals)
 	}
@@ -49,7 +49,7 @@ func TestApplyKitPageDocOnRealServices(t *testing.T) {
 		t.Fatalf("sections = %+v (v1=%v)", secs, ok)
 	}
 
-	pl, res = r.apply(Accepts{})
+	pl, res := r.apply(Accepts{})
 	if res.Total() != 0 || !slices.Contains(pl.Kept, "page 'first'") {
 		t.Errorf("second apply: created=%v kept=%v", res.Created, pl.Kept)
 	}
