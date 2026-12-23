@@ -186,6 +186,7 @@ GET /admin/settings/locales/business anon=303 read-only=403 author=403 contribut
 GET /admin/settings/locales/edit/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/locales/new anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/locales/remove/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/settings/media-limits anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/performance anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/performance/memory anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/privacy anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -498,6 +499,7 @@ POST /admin/settings/locales/order anon=303 read-only=403 author=403 contributor
 POST /admin/settings/locales/organisation anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/locales/remove/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/locales/update/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/media-limits anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/performance anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/performance/clear anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/performance/preload anon=303 read-only=403 author=403 contributor=403 reviewer=403
