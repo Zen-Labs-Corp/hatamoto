@@ -12,9 +12,9 @@ Every function here is generic (nothing in it knows a site, a language or a sche
 
 ## Markers
 
-Never write `data-hm-*` attributes by hand. The `section` partial already adds `<section {{hmsec .}}>`, so section templates do not repeat it.
+Never write `data-hm-*` attributes by hand. The `section` partial already adds `<section {{hmsec .}}>`, so section templates do not repeat it. A theme that ships its own `section` partial puts `{{hmsec .}}` on its own element (see [Change the section wrapper](sections.md#change-the-section-wrapper)).
 
-- `hmsec .` prints `data-hm-section` and `data-hm-type`.
+- `hmsec .` prints `data-hm-section` and `data-hm-type`, an `id` with the section id when that id is a short slug (so `/#quickstart` scrolls to it), and `data-hm-needs-live` for a section that only works on a live site (one a plugin placed).
 - `hmf "heading"` prints `data-hm-field="heading"`. Path segments are joined with dots, so `{{hmf "faqs" $i "answer"}}` gives `faqs.2.answer`.
 - `hment id` prints `data-hm-entity` and is used on `<main>` in `base.html`.
 

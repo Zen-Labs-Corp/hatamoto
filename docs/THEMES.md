@@ -1347,7 +1347,10 @@ are resolved), so they can be used as keys into the content of the matching sect
 ```
 
 Authoring in a theme: `<section {{hmsec .}}>` is added by the engine's
-`section` partial (themes do not repeat it); inside section templates write
+`section` partial (themes do not repeat it). A theme that needs a different
+wrapper element ships its own `partials/section.html` and puts `{{hmsec .}}` on
+that element, keeping the `.Comment` branch and `{{template "section-dispatch" .}}`
+(see `docs/site/themes/sections.md`, "Change the section wrapper"). Inside section templates write
 `<h2 {{hmf "heading"}}>` or `{{hmf "faqs" $i "answer"}}`.
 
 **Save-time sanitising needs a theme.** `richtext`/`html` fields are also
