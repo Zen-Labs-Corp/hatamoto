@@ -136,7 +136,8 @@ While it is on, these old WordPress address shapes answer 301:
 | `/page/N` (root pagination) | The post archive |
 | `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address |
 | `/feed` and `/comments/feed` | The post archive |
-| `/wp-json`, `/wp-admin`, `/wp-content`, `/wp-login.php` and anything below them | The post archive |
+
+The old address of a file the WordPress import brought in (`/wp-content/uploads/2025/03/photo.jpg`, or a size of it such as `photo-300x200.jpg`) answers 301 to the file in the media library, whether the setting is on or off. A rule of your own for that address comes first. Every other address under `/wp-content/`, and `/wp-json`, `/wp-admin` and `/wp-login.php` with anything below them, answers 404: scanners ask for those all day.
 
 The post archive and post addresses come from the `post` content type's URL settings (`/blog` and `/blog/<slug>` when nothing else is set). Author, category and tag archives are not part of this list: they are ordinary routes of the site. Leave the setting off on a site that never ran WordPress, where these paths should answer 404. The WordPress import writes explicit 301 rows wherever the new URL differs, so this switch is a safety net for the long tail of old links, not a replacement for the audit.
 
