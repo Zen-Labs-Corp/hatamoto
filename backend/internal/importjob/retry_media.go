@@ -75,10 +75,18 @@ func (m *Manager) retryMediaJob(ctx context.Context, id uuid.UUID, rec *record, 
 	res := prev
 	var err error
 	defer func() {
-		// Back to completed with the old phase, whatever happened above.
+		// Back to completed with the old phase, whatever happened above. A panic
+		// is recorded and ends the retry here: it must not reach launch, which
+		// would turn the completed run into a failed one.
+		if p := recover(); p != nil {
+			m.cfg.Logger.Error("retry of failed media panicked", "run", id, "panic", p)
+			err = fmt.Errorf("the retry stopped unexpectedly: %v", p)
+		}
 		bg := context.WithoutCancel(ctx)
 		raw, _ := jsonx.Marshal(res)
-		_, _ = m.cfg.Pool.Exec(bg, `UPDATE hatamoto_import_runs SET status = 'completed', phase = $2, report = $3, error = '', finished_at = now() WHERE id = $1`, id, settledPhase(rec), raw)
+		if _, uerr := m.cfg.Pool.Exec(bg, `UPDATE hatamoto_import_runs SET status = 'completed', phase = $2, report = $3, error = '', finished_at = now() WHERE id = $1`, id, settledPhase(rec), raw); uerr != nil {
+			m.cfg.Logger.Error("could not restore the run after retrying failed media", "run", id, "err", uerr)
+		}
 		detail := map[string]any{"imported": res.MediaRetried - prev.MediaRetried, "still_failing": len(wpimport.FailedMedia(res))}
 		if err != nil {
 			detail["error"] = m.scrub(id, err)

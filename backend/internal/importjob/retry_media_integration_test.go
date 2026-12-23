@@ -5,6 +5,7 @@ package importjob
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -135,3 +136,31 @@ type atomicCount struct{ v atomic.Int32 }
 
 func (c *atomicCount) add()   { c.v.Add(1) }
 func (c *atomicCount) n() int { return int(c.v.Load()) }
+
+// A panic inside the retry job ends the retry: the run stays completed (launch
+// must not mark it failed) and the audit row says what happened.
+func TestRetryMediaJobPanicKeepsRunCompleted(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	id := r.runWithReport("completed", &wpimport.Result{RunID: uuid.New()})
+	rec, err := r.m.record(ctx, id, wpimport.SourceName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A result without a report makes the job dereference nil.
+	prev := &wpimport.Result{RunID: uuid.New()}
+	j, err := r.m.reserve(id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j.retry = true
+	r.m.launch(id, j, func(ctx context.Context, j *job) { r.m.retryMediaJob(ctx, id, rec, prev, Actor{}, j) })
+	r.waitFree(id)
+	if s, p := r.statusPhase(id); s != "completed" || p != "audit" {
+		t.Fatalf("after a panic: %s/%s", s, p)
+	}
+	var detail string
+	if err := r.pool.QueryRow(ctx, `SELECT detail::text FROM hatamoto_admin_audit WHERE action = 'import.retry_media.finished' AND target = $1`, "import_run:"+id.String()).Scan(&detail); err != nil || !strings.Contains(detail, "stopped unexpectedly") {
+		t.Fatalf("audit detail = %q, %v", detail, err)
+	}
+}
