@@ -124,6 +124,7 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.Mailer = s.emailService
 	}
 	d.BaseURL = s.configuredBaseURL
+	d.PinnedBaseURL = s.pinnedBaseURL
 	d.CookieSecure = s.cfg.AdminCookieSecure
 	d.Invalidate = s.invalidateSiteSettings
 	d.RobotsPreview = s.robotsPreview
