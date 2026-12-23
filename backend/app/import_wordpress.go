@@ -216,6 +216,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 		return nil
 	}
 	fmt.Fprint(progress, report.Summary())
+	wpimport.AllSelected().Apply(dump) // leaves out the plugin types offered unchecked in the wizard
 
 	runner, err := wpimport.NewRunner(deps, st, dump, runnerOptions(f, client, say))
 	if err != nil {

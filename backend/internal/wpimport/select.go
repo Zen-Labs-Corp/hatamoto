@@ -1,5 +1,7 @@
 package wpimport
 
+import "slices"
+
 // Selection narrows a Dump to what the owner chose to import.
 type Selection struct {
 	// Types lists the post types to import ("post", "page", a custom type);
@@ -10,6 +12,9 @@ type Selection struct {
 	Drafts bool
 	// Menus includes the navigation menus.
 	Menus bool
+	// WooPages imports the WooCommerce cart, checkout and account pages the
+	// source set aside (Dump.WooPages). Off, they stay out.
+	WooPages bool
 }
 
 // AllSelected imports everything the source has.
@@ -18,14 +23,24 @@ func AllSelected() Selection { return Selection{Drafts: true, Menus: true} }
 // Apply removes what the selection leaves out of d. It never changes the
 // site-level data, authors, terms or the list of old URLs: the audit still
 // asks for every old URL, so what was left out shows up as not covered.
+// A type DefaultOffType names is left out when Types is nil, and the custom
+// types left out get no content type.
 func (s Selection) Apply(d *Dump) {
-	if s.Types != nil {
-		keep := map[string]bool{}
-		for _, t := range s.Types {
-			keep[t] = true
-		}
-		d.Items = filterItems(d.Items, func(it Item) bool { return keep[it.Type] })
+	if s.WooPages && len(d.WooPages) > 0 {
+		d.Items = append(d.Items, d.WooPages...)
+		d.OldURLs = append(d.OldURLs, publishedLinks(d.WooPages)...)
+		d.WooPages = nil
 	}
+	keep := func(t string) bool { return !DefaultOffType(t) }
+	if s.Types != nil {
+		set := map[string]bool{}
+		for _, t := range s.Types {
+			set[t] = true
+		}
+		keep = func(t string) bool { return set[t] }
+	}
+	d.Items = filterItems(d.Items, func(it Item) bool { return keep(it.Type) })
+	d.Detect.CustomTypes = slices.DeleteFunc(d.Detect.CustomTypes, func(ct CustomType) bool { return !keep(ct.Slug) })
 	if !s.Drafts {
 		d.Items = filterItems(d.Items, func(it Item) bool {
 			return !it.Protected && it.Status != wpDraft && it.Status != wpPending && it.Status != wpPrivate
