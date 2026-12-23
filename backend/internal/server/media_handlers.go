@@ -276,8 +276,9 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	p := s.publicMediaPolicy(r, cleanPath)
 	if s.mediaService.ObjectStorage() {
-		s.serveStoredObject(w, r, cleanPath)
+		s.serveStoredObject(w, r, cleanPath, p)
 		return
 	}
 
@@ -306,7 +307,7 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 
 	info := media.ObjectInfo{Key: stat.Name(), Size: stat.Size(), ModTime: stat.ModTime(),
 		ETag: fmt.Sprintf(`"%x-%x"`, stat.Size(), stat.ModTime().UnixNano())}
-	s.serveOpened(w, r, file, info, servePolicy{})
+	s.serveOpened(w, r, file, info, p)
 }
 
 // servePolicy changes how serveObject answers. The zero value is the public
@@ -481,8 +482,8 @@ func (i *idleReader) Read(p []byte) (int, error) {
 //     bucket with a ranged request. A multi-range request, a non-bytes unit or
 //     a failed If-Range is answered 200 with the whole object, which RFC 9110
 //     allows.
-func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel string) {
-	s.serveRanged(w, r, serviceObjects{s.mediaService}, rel, servePolicy{})
+func (s *Server) serveStoredObject(w http.ResponseWriter, r *http.Request, rel string, p servePolicy) {
+	s.serveRanged(w, r, serviceObjects{s.mediaService}, rel, p)
 }
 
 // serveRanged is serveStoredObject for any store with ranged reads, under

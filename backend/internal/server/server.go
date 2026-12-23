@@ -341,7 +341,8 @@ type Server struct {
 	// render routes are mounted.
 	pageRuntime    *pageCacheRuntime
 	renderHandlers *renderHandlers
-	mediaGate      *mediaGate // nil: no media is gated
+	mediaGate      *mediaGate    // nil: no media is gated
+	mediaNames     mediaNameFunc // nil: public media carry no download name
 	mediaAccess    *media.AccessIndex
 	pageCache      *pageCacheService
 
@@ -573,6 +574,7 @@ func (s *Server) setupDependencies() {
 		s.pmSigner = pmlink.New(s.cfg.Secret)
 	}
 	if s.db != nil {
+		s.mediaNames = dbMediaName(s.db)
 		s.bundles = media.NewBundleStore(s.db)
 	}
 	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
