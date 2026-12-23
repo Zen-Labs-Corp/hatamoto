@@ -64,6 +64,10 @@ the no-JavaScript fallback), and, for owners, a **Spam protection** button to `<
 which keeps its own tabs. A form made from a template starts Paused. Media is one plain
 page with no secondary sidebar.
 
+**HEIC and HEIF.** The media library accepts HEIC/HEIF photos and stores them as uploaded: no
+resized copies and no preview in the admin, and the image picker does not offer them. A public
+HEIC keeps its location tags (only JPEG, PNG and WebP are stripped). Use JPEG for images shown on pages.
+
 **Private folders.** A media folder has a settings page (`<admin>/media/folder?name=`, owners only)
 with a **Private** switch. Files of a private folder are stored outside what `/media` serves, have
 no public address and are hidden from the picker, the REST media reads, sitemaps and exports.
@@ -145,7 +149,7 @@ newsletter opt-in.
 **File upload.** A `file` field takes one file from the visitor. In the designer's inspector
 (Advanced) **Allowed files** lists the extensions it accepts and **Largest file (MB)** its size
 limit (default 10, at most 25; saved as `validation.accept` and `validation.max_mb`). The accept
-list may only hold: pdf, png, jpg, jpeg, gif, webp, txt, csv, md, json, docx, xlsx, pptx, zip.
+list may only hold: pdf, png, jpg, jpeg, gif, webp, heic, heif, txt, csv, md, json, docx, xlsx, pptx, zip.
 Web-executable types (svg, html, js, xml) and programs (exe) cannot be allowed. The server checks
 the extension, the size and the file's real content (a `.pdf` that is really an executable or an
 HTML page is refused), and answers 400 with the field's message; nothing is stored on a refusal.
@@ -356,7 +360,7 @@ handler tests run on in-memory fakes; the real services are exercised by
   A term's edit page carries a **Search appearance** card, the shared SEO panel
   without body checks (`seo_panel.go`, meta-only mode); the values live in the term's
   `seo` column and shape the public archive head (see the user guide's taxonomies section).
-* **Media**: the library is `<admin>/media` (a main-menu item); the detail page, upload and picker are under `<admin>/media/` too. Uploads are `multipart/form-data` to `POST <admin>/media/upload`. The form field `folder` names the target: an existing folder or a new valid name; an invalid one is refused with 422 before any file is stored. With `?json=1` the answer holds `files`, `errors` and `results` (one entry per file part, in order: `name`, `ok`, `id`, `error`, `note`). A lost answer after the server stored a file can make a retry upload it twice (there is no idempotency key).
+* **Media**: the library is `<admin>/media` (a main-menu item); the detail page, upload and picker are under `<admin>/media/` too. Uploads are `multipart/form-data` to `POST <admin>/media/upload`. The form field `folder` names the target: an existing folder or a new valid name; an invalid one is refused with 422 before any file is stored. With `?json=1` the answer holds `files`, `errors` and `results` (one entry per file part, in order: `name`, `ok`, `id`, `error`, `note`). A lost answer after the server stored a file can make a retry upload it twice (there is no idempotency key). A public document file (PDF, Office, OpenDocument, text, CSV, ZIP, EPUB) answers with `Content-Disposition: inline; filename*=` set to the uploaded name; images, video and audio carry none. A file served straight from object storage or a CDN address does not go through this route and keeps its stored name.
   The CSRF check never parses a whole multipart body (it runs before the
   session check), so an upload carries the token in the `X-CSRF-Token` header
   (htmx, fetch) or as the form's FIRST field, a hidden `_csrf` input placed
@@ -1142,10 +1146,11 @@ kind. Two switches, both off by default, add tags: "Add site name and locale tag
 "Mark posts as articles" (`og:type` article with `article:published_time` and
 `article:modified_time`, for posts only). `twitter:site`, `fb:app_id` and `article:publisher`
 appear only when filled. The share image of a page is its own social image, then its featured
-image, then the type's default image, then the site default; a default image is written as an
-absolute address. A social title template changes `og:title` and `twitter:title` only, never
-the `<title>`. The Social tab saves only its own keys, so saving Titles & meta keeps it and the
-other way round. With nothing saved the public head is unchanged.
+image, then the type's default image, then the site default, then the site logo (not an SVG);
+a default image is written as an absolute address. The logo keeps the summary card. A social title template changes `og:title` and `twitter:title` only, never
+the `<title>`. Without a social title, `og:title` and `twitter:title` are the page's `<title>`,
+site name included. The Social tab saves only its own keys, so saving Titles & meta keeps it and the
+other way round.
 
 An entry's SEO panel, on its Social tab, also takes a social title and a social description
 (attributes `og_title` and `og_description`). They win over the template and the meta
@@ -1195,6 +1200,9 @@ serve yet.
 
 Robots (`<admin>/settings/seo/robots`) sets the site-wide default robots directives (maximum
 snippet length, maximum image preview, no archive, no snippet) and extra lines for `/robots.txt`.
+With nothing set, an indexed page prints `index,follow,max-image-preview:large`; `nofollow` on the
+entry replaces `follow`, and a site or entry image preview replaces `large`. Noindex, preview and
+staging pages are unchanged.
 An entry's own `seo.robots` value wins over these defaults; it is stored token by token, so
 unknown directives survive a save. The panel's Advanced section (entity form and blog editor)
 edits nofollow, noarchive, nosnippet, the snippet length and the image preview next to noindex.

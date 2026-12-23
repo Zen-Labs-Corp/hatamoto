@@ -852,8 +852,9 @@ gives no items and the page still renders.
   reverse direction is `query` with `ref` and `ref_to`.
 - `query dict`, `attrValues schema attr limit`, `pageNum .`, `queryParam . name`: see
   [Template funcs reference](#template-funcs-reference).
-- `srcset .Entity.Image`: `"/media/a_medium.jpg 300w, ..."` from the resized
-  copies of a stored media file (the square thumbnail is skipped); `""` for
+- `srcset .Entity.Image`: `"/media/a_medium.jpg 300w, ..., /media/a.jpg 3000w"`
+  from the 300, 1024, 1600 and 2400 px copies narrower than the original, then
+  the original (the square thumbnail is skipped); `""` for
   remote URLs and files with no copies.
 
 **Routes.** Archives live at the schema's `archive_path`; the built-in
@@ -1038,6 +1039,11 @@ CSS is bundled: `assets/css/base.css`, the other `assets/css/*.css` files
 (sorted) become one fingerprinted file `/theme/assets/theme.<hash>.css`
 (immutable cache). `assets/js/hm.js` is served at `/theme/assets/hm.js`. Other
 files under `assets/` are served from `/theme/assets/...`.
+
+The default theme's stylesheets are part of the lookup chain, so they are
+bundled after a theme's own. `"defaultCSS": false` in `theme.json` builds the
+bundle from the theme's own layers only; the default theme's templates still
+serve as fallbacks. An empty file with the same name leaves out one file.
 
 ## Settings for an imported look
 
@@ -1324,7 +1330,7 @@ embeds it. They are isolated in `render/markers.go` and versioned.
 | `data-hm-field` | any element whose text is one stored field | canonical JSON path inside the section's `content` |
 | `data-hm-kind` | with `data-hm-field` | the field's kind when it is not plain text: `richtext` (sanitised rich text) or `html` (raw html section body) |
 | `data-hm-preview` | `<html>` | `true` only in [preview](#preview-endpoint) output |
-| `data-hm-needs-live` | any element inside `<main>` | set by a theme template or partial, or a plugin template section, on markup that only works on a live site (a cart, an account panel) and has no `<form>`; a kit export puts a notice above the section (widget-pack output may not set it: pack markup is sanitized and `data-hm-*` attributes are dropped) (see [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports)). No value. |
+| `data-hm-needs-live` | any element inside `<main>`; core also sets it on the `<section>` (via `hmsec`) of a section whose type belongs to a plugin that registers `render.page`, once the `render.page` chain ran on the page | set by a theme template or partial, or a plugin template section, on markup that only works on a live site (a cart, an account panel) and has no `<form>`; a kit export puts a notice above the section (widget-pack output may not set it: pack markup is sanitized and `data-hm-*` attributes are dropped) (see [Notices in kit exports](STATIC_EXPORT.md#notices-in-kit-exports)). No value. |
 
 A section whose id is a short lower-case slug (`[a-z][a-z0-9_-]*`, up to 64 characters, not `main`, `content`, `nav`, `top`, `header`, `footer` or `hm-*`) is also rendered with `id="<section id>"`, so `/#quickstart` links to it. Other ids (UUIDs, upper case) get no `id` attribute.
 
@@ -1341,7 +1347,10 @@ are resolved), so they can be used as keys into the content of the matching sect
 ```
 
 Authoring in a theme: `<section {{hmsec .}}>` is added by the engine's
-`section` partial (themes do not repeat it); inside section templates write
+`section` partial (themes do not repeat it). A theme that needs a different
+wrapper element ships its own `partials/section.html` and puts `{{hmsec .}}` on
+that element, keeping the `.Comment` branch and `{{template "section-dispatch" .}}`
+(see `docs/site/themes/sections.md`, "Change the section wrapper"). Inside section templates write
 `<h2 {{hmf "heading"}}>` or `{{hmf "faqs" $i "answer"}}`.
 
 **Save-time sanitising needs a theme.** `richtext`/`html` fields are also
@@ -1489,6 +1498,22 @@ emits no inline executable `<script>`, no `on*=` attribute and no `javascript:` 
 the key keeps the previous policy byte for byte. There is no nonce: public HTML is shared through the page cache, so
 a per-request nonce would go stale. `style-src` still allows `'unsafe-inline'` (tokens, builder CSS, `style=` in
 content). The admin preview and canvas responses keep the previous policy (the canvas bridge is an inline script).
+
+### Font and style hosts (`csp.fontHosts`, `csp.styleHosts`)
+
+`theme.json` may list the hosts its pages load web fonts and stylesheets from:
+`"csp": {"fontHosts": ["fonts.gstatic.com"], "styleHosts": ["fonts.googleapis.com"]}`.
+Public pages of the theme then send `font-src 'self' https://fonts.gstatic.com` and
+`style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`. Nothing else changes, and a theme
+without the keys keeps the previous policy byte for byte. An entry is a host name or `https://` plus
+a host name, with no path, port, IP address or wildcard, and each list holds at most 8. `theme check`
+and `theme pack` refuse a malformed list; an installed theme drops invalid entries. The keys apply to
+public pages and to the access, comment sign-in and confirmation notices. The admin preview and canvas
+ignore them.
+
+`theme check` prints a `warning:` line for every `@font-face` URL, `@import`, `<link rel="stylesheet">`
+or `<link rel="preload" as="font">` on a host the policy would block, and still passes. Self-hosting the
+files under `assets/fonts/` needs no key and avoids a third-party request.
 
 ### Link prefetch (`prefetch`)
 
@@ -1752,7 +1777,8 @@ The default theme works with JavaScript off:
 
 - Forms post `application/x-www-form-urlencoded` to `POST /forms/{slug}/submit`
   and the server answers `303` back to the page with `?submitted=1` (success
-  banner) or `?form_error=1`. A hidden honeypot field (`hm_website`) silently
+  banner) or `?form_error=1`; a form set to go to a page after sending answers
+  `303` to that page instead (`.SuccessURL` on the form view). A hidden honeypot field (`hm_website`) silently
   drops bots. The endpoint is rate limited per IP.
 - Navigation is a `<details>` element.
 

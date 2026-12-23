@@ -53,6 +53,10 @@ type Options struct {
 	// last import. By default a re-run overwrites them and lists them in the
 	// result.
 	KeepEdited bool
+	// RestoreDeleted creates again the imported items and redirects the owner
+	// deleted in Hatamoto after an earlier run. By default a re-run leaves them
+	// deleted and lists them in the result (KeptDeleted).
+	RestoreDeleted bool
 	// SkipMedia imports no files: the library is skipped and images and
 	// attachments inside bodies are removed or unlinked, as for a file that
 	// cannot be fetched (no wp-content URL is left behind).
@@ -97,8 +101,10 @@ type Result struct {
 	MediaImported int `json:"media_imported"`
 	MediaReused   int `json:"media_reused"`
 	MediaFailed   int `json:"media_failed"`
-	Menus         int `json:"menus"`
-	Redirects     int `json:"redirects"`
+	// MediaRetried counts media files a later "Retry failed media" imported.
+	MediaRetried int `json:"media_retried,omitzero"`
+	Menus        int `json:"menus"`
+	Redirects    int `json:"redirects"`
 
 	MediaRewritten int      `json:"media_rewritten"`
 	LinksRewritten int      `json:"links_rewritten"`
@@ -121,6 +127,9 @@ type Result struct {
 	// KeptSettings lists the site settings changed here since the import last
 	// wrote them, which a re-sync left alone (see KindSetting).
 	KeptSettings []KeptSetting `json:"kept_settings,omitempty"`
+	// KeptDeleted lists the items and redirects an earlier run imported and the
+	// owner deleted since, left out (without RestoreDeleted).
+	KeptDeleted []string `json:"kept_deleted,omitempty"`
 
 	Audit    *AuditResult `json:"audit,omitempty"`
 	Errors   []ItemError  `json:"errors,omitempty"`
@@ -128,6 +137,9 @@ type Result struct {
 	Report   *Report      `json:"report,omitempty"`
 	// SEO is what the global SEO settings step applied or would change.
 	SEO *SEOResult `json:"seo,omitempty"`
+	// Analytics names the tracking tags of the old site; nil when it had none
+	// (and for runs stored before it existed).
+	Analytics *AnalyticsResult `json:"analytics,omitempty"`
 	// Comments is what the comments step did; nil when the source had none
 	// (and for runs stored before comments were imported).
 	Comments *CommentsResult `json:"comments,omitempty"`
@@ -206,7 +218,15 @@ type Runner struct {
 	pubSlugs map[string]map[string]string
 	// prior is the source ids an earlier run imported (a re-sync); itemSlug
 	// leaves their slugs to the old rule so a re-sync renames nothing.
-	prior         map[string]uuid.UUID
+	prior map[string]uuid.UUID
+	// deleted is the source ids left out this run because the owner deleted
+	// them; orphans counts items imported without their deleted parent.
+	deleted map[string]bool
+	// deletedPaths holds the old URLs of those items: a redirect the owner kept
+	// for one is not pruned as stale.
+	deletedPaths  map[string]bool
+	orphans       int
+	menuDeleted   int // menu items left out for a deleted page
 	infos         map[string]*entInfo
 	byID          map[uuid.UUID]*entity.Entity
 	oldPaths      map[string]*entInfo // normalised old path -> info

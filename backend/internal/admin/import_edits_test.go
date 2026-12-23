@@ -56,3 +56,25 @@ func TestImportReportListsSettingsChangedHere(t *testing.T) {
 		}
 	}
 }
+
+// Items and redirects an earlier import made and the owner deleted are left
+// out of a re-run: the report lists them in the same card.
+func TestImportReportListsKeptDeleted(t *testing.T) {
+	g, f, ids := importRig(t)
+	run := f.runs[ids["done"]]
+	res := *run.Result
+	res.KeptDeleted = []string{`page "Old offer" (123)`, "redirect /old-offer/"}
+	run.Result = &res
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
+	i := strings.Index(body, `id="edits"`)
+	if i < 0 {
+		t.Fatal("no Edits made here card")
+	}
+	card := body[i:]
+	card = card[:strings.Index(card, "</section>")]
+	for _, want := range []string{"deleted here after an earlier import", "Old offer", "redirect /old-offer/"} {
+		if !strings.Contains(card, want) {
+			t.Errorf("card lacks %q:\n%s", want, card)
+		}
+	}
+}

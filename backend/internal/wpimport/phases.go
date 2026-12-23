@@ -269,6 +269,74 @@ func (r *Runner) postsPage() *Item {
 
 var cptSlugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
+var archiveSlugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9/_-]*$`)
+
+// itemsShare reports whether every published top-level item of the type has an
+// address of the form prefix/<slug>.
+func itemsShare(items []Item, typ, prefix, homePath string) bool {
+	for _, it := range items {
+		if it.Type != typ || it.Status != wpPublish || it.Link == "" || it.ParentID != "" {
+			continue
+		}
+		if p, ok := strings.CutSuffix(underHome(normPath(pathOf(it.Link)), homePath), "/"+it.Slug); !ok || it.Slug == "" || p != prefix {
+			return false
+		}
+	}
+	return true
+}
+
+// customTypeSettings is the URL settings of a custom type's schema. guessed is
+// the archive path set from an export file's item links ("" otherwise).
+func customTypeSettings(ct CustomType, slug string, items []Item, homePath string) (settings map[string]any, guessed string) {
+	settings = map[string]any{}
+	var sample *Item
+	for i := range items {
+		if it := &items[i]; it.Type == ct.Slug && it.Status == wpPublish && it.Link != "" {
+			sample = it
+			break
+		}
+	}
+	if sample != nil {
+		old := underHome(normPath(pathOf(sample.Link)), homePath)
+		if prefix, ok := strings.CutSuffix(old, "/"+sample.Slug); ok && sample.Slug != "" && sample.ParentID == "" {
+			if ct.Hierarchical {
+				settings["url_pattern"] = prefix + "/{path}"
+			} else {
+				settings["url_pattern"] = prefix + "/{slug}"
+			}
+			switch {
+			case prefix != "" && ct.HasArchive:
+				settings["archive_path"] = prefix
+			case prefix != "" && ct.ArchiveGuess && itemsShare(items, ct.Slug, prefix, homePath) && !pageAt(items, prefix, homePath):
+				settings["archive_path"] = prefix
+				guessed = prefix
+			}
+		} else if ct.Hierarchical {
+			settings["url_pattern"] = "/" + slug + "/{path}"
+		}
+	}
+	if _, ok := settings["url_pattern"]; !ok {
+		settings["url_pattern"] = "/" + slug + "/{slug}"
+		if ct.HasArchive {
+			settings["archive_path"] = "/" + slug
+		}
+	}
+	if ct.HasArchive && ct.ArchiveSlug != "" && archiveSlugRe.MatchString(ct.ArchiveSlug) {
+		settings["archive_path"] = "/" + ct.ArchiveSlug
+	}
+	return settings, guessed
+}
+
+// pageAt reports a published page whose old path is p.
+func pageAt(items []Item, p, homePath string) bool {
+	for _, it := range items {
+		if it.Type == "page" && it.Status == wpPublish && it.Link != "" && underHome(normPath(pathOf(it.Link)), homePath) == p {
+			return true
+		}
+	}
+	return false
+}
+
 // customSchema creates (or finds) the schema of a custom post type and aims
 // its URL pattern at the type's WordPress URLs.
 func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error) {
@@ -279,33 +347,10 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 	if slug == "post" || slug == "page" {
 		slug += "-type"
 	}
-	settings := map[string]any{}
-	var sample *Item
-	for i := range r.dump.Items {
-		if it := &r.dump.Items[i]; it.Type == ct.Slug && it.Status == wpPublish && it.Link != "" {
-			sample = it
-			break
-		}
-	}
-	if sample != nil {
-		old := underHome(normPath(pathOf(sample.Link)), r.dump.Site.HomePath)
-		if prefix, ok := strings.CutSuffix(old, "/"+sample.Slug); ok && sample.Slug != "" && sample.ParentID == "" {
-			if ct.Hierarchical {
-				settings["url_pattern"] = prefix + "/{path}"
-			} else {
-				settings["url_pattern"] = prefix + "/{slug}"
-			}
-			if prefix != "" && ct.HasArchive {
-				settings["archive_path"] = prefix
-			}
-		} else if ct.Hierarchical {
-			settings["url_pattern"] = "/" + slug + "/{path}"
-		}
-	}
-	if _, ok := settings["url_pattern"]; !ok {
-		settings["url_pattern"] = "/" + slug + "/{slug}"
-		if ct.HasArchive {
-			settings["archive_path"] = "/" + slug
+	settings, guessed := customTypeSettings(ct, slug, r.dump.Items, r.dump.Site.HomePath)
+	noteGuess := func() {
+		if guessed != "" {
+			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("custom post type %q: archive kept at %s (guessed from its item addresses; an export file does not say whether WordPress had one)", ct.Slug, guessed))
 		}
 	}
 	rawSettings, _ := jsonx.Marshal(settings)
@@ -331,6 +376,7 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 		for k, v := range settings {
 			r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
 		}
+		noteGuess()
 		return slug, nil
 	} else if !isBuiltinGone(err) {
 		return "", err
@@ -354,6 +400,7 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 	for k, v := range settings {
 		r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
 	}
+	noteGuess()
 	return slug, nil
 }
 
@@ -596,6 +643,9 @@ func (r *Runner) importMenus(ctx context.Context) error {
 		p.Mega, p.MegaUnread = menuMega(m.Items)
 		rep.Menus = append(rep.Menus, p)
 	}
+	if r.menuDeleted > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d menu items were left out because you deleted their page here", r.menuDeleted))
+	}
 	r.res.MenuReport = nil
 	if len(rep.Menus) > 0 {
 		r.res.MenuReport = &rep
@@ -663,6 +713,9 @@ func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, []s
 		if _, done := index[it.ID]; done {
 			return true
 		}
+		if dropped[it.ID] {
+			return false
+		}
 		parent := -1
 		if it.ParentID != "" {
 			p, ok := byID[it.ParentID]
@@ -670,6 +723,7 @@ func (r *Runner) menuItems(ctx context.Context, m Menu) ([]menu.ReplaceItem, []s
 				return false
 			}
 			if !add(p, depth+1) {
+				dropped[it.ID] = dropped[it.ID] || dropped[p.ID] // under a left-out item: already reported
 				return false
 			}
 			parent = index[p.ID]
@@ -697,6 +751,10 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 	// its own (the usual case for pages and terms): the label is that title.
 	ri := menu.ReplaceItem{Label: strings.TrimSpace(it.Title), OpenInNewTab: it.NewTab}
 	if it.Type == "post_type" {
+		if r.deleted[it.ObjectID] {
+			r.menuDeleted++
+			return menu.ReplaceItem{}, false
+		}
 		if info, ok := r.infos[it.ObjectID]; ok && info.ent != nil {
 			id := info.ent.ID
 			ri.LinkType, ri.EntityID = menu.LinkTypeEntity, &id
@@ -731,8 +789,11 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 		}
 		target = p
 	}
-	if target == "" {
-		target = "/"
+	if t := strings.TrimSpace(target); t == "" || t == "#" {
+		// A heading that only opens a submenu ("About" over its pages): WordPress
+		// gives it no link or "#". It stays plain text, never a link home.
+		ri.LinkType = menu.LinkTypeNone
+		return ri, true
 	}
 	if !safeMenuURL(target) {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu item %q: URL %.60q is not http, https, mailto, tel or relative: left out", it.Title, target))
@@ -771,6 +832,10 @@ func safeMenuURL(raw string) bool {
 // import) already handles.
 var errOwnerRedirect = errors.New("a redirect that is not from an import already handles this path")
 
+// errKeptDeleted marks an imported redirect the owner deleted since: it stays
+// deleted unless the run restores deleted items.
+var errKeptDeleted = errors.New("you deleted this redirect after an earlier import")
+
 // upsertRedirect makes old answer 301 to target, once. A redirect is only ever
 // overwritten when this source's id map owns it.
 func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
@@ -779,10 +844,16 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 		return err
 	} else if ok {
 		status := 301
-		if _, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status}); err == nil {
+		_, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status})
+		switch {
+		case err == nil:
 			return nil
+		case !errors.Is(err, redirect.ErrRedirectNotFound):
+			return err
+		case !r.opts.RestoreDeleted:
+			return errKeptDeleted // the row stays, so later runs still know
 		}
-		// The owner deleted it meanwhile: create it again below.
+		// RestoreDeleted: create it again below; Put repoints the row.
 	}
 	rd, err := r.d.Redirects.CreateRedirect(ctx, &redirect.CreateRedirectInput{SourcePath: from, TargetURL: to, StatusCode: 301})
 	if errors.Is(err, redirect.ErrDuplicateSourcePath) {
@@ -825,6 +896,9 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		return err
 	}
 	want := map[string]bool{}
+	for old := range r.deletedPaths {
+		want[old] = true // the owner's redirect for a deleted page stays as it is
+	}
 	redirectTo := func(old, to, title string, self uuid.UUID) {
 		if r.heldPaths[old] != "" {
 			return // a redirect rule answers here and wins; its stale row is pruned below
@@ -837,6 +911,8 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		switch err := r.upsertRedirect(ctx, old, to); {
 		case errors.Is(err, errOwnerRedirect):
 			r.res.URLConflicts = append(r.res.URLConflicts, URLConflict{URL: old, Target: to, Reason: "a redirect of your own already handles this URL; the imported content lives at " + to})
+		case errors.Is(err, errKeptDeleted):
+			r.res.KeptDeleted = append(r.res.KeptDeleted, "redirect "+old)
 		case err != nil:
 			r.res.Errors = append(r.res.Errors, ItemError{Kind: "redirect", ID: old, Title: title, Err: err.Error()})
 		}
@@ -885,7 +961,13 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 			}
 		}
 	}
-	return r.removeStaleRedirects(ctx, want)
+	if err := r.removeStaleRedirects(ctx, want); err != nil {
+		return err
+	}
+	if n := len(r.res.KeptDeleted); n > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items you deleted in Hatamoto after an earlier import were not brought back (see kept_deleted)", n))
+	}
+	return nil
 }
 
 func (r *Runner) removeStaleRedirects(ctx context.Context, want map[string]bool) error {

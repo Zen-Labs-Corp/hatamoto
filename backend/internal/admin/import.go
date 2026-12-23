@@ -41,6 +41,8 @@ type ImportService interface {
 	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, forms []importjob.FormUpload) error
 	Resume(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, cred *importjob.Source) error
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
+	// RetryMedia fetches again the media files a completed run recorded as failed.
+	RetryMedia(ctx context.Context, id uuid.UUID, actor importjob.Actor) (int, error)
 }
 
 const (
@@ -430,6 +432,8 @@ type importProgressData struct {
 	Steps    []ui.Step
 	Run      *importjob.Run
 	Scanning bool
+	// Retry is a completed run fetching its failed media files again.
+	Retry    bool
 	Title    string
 	Phase    string
 	Value    int
@@ -446,6 +450,7 @@ var phaseLabels = map[string]string{
 	"terms": "Categories and tags", "content": "Pages and posts", "links": "Internal links", "menus": "Menus", "redirects": "Redirects",
 	"redirect-rules-prep": "Reading redirect rules", "redirect-rules": "Redirect rules", "redirect-probe": "Checking old links",
 	"seo": "SEO settings", "design": "Design", "finish": "Final checks", "audit": "Checking every old URL",
+	importjob.PhaseRetryMedia: "Retrying failed media",
 }
 
 func (a *Admin) handleImportRun(w http.ResponseWriter, r *http.Request) {
@@ -482,11 +487,14 @@ func (a *Admin) renderImportProgress(w http.ResponseWriter, r *http.Request, run
 		d.Title = "Scanning the old site"
 		d.Max, d.Value = 1, 0
 	}
+	if run.Phase == importjob.PhaseRetryMedia {
+		d.Retry, d.Steps, d.Title = true, importStepList(4), "Retrying failed media"
+	}
 	d.Phase = phaseLabels[run.Phase]
 	if d.Phase == "" {
 		d.Phase = "Starting"
 	}
-	if !d.Scanning {
+	if !d.Scanning && !d.Retry {
 		d.Progress = ui.Progress{Label: "Import progress", Value: strconv.Itoa(d.Value) + " of " + strconv.Itoa(d.Max) + ": " + d.Phase, Kind: "info"}
 		if d.Max > 0 {
 			d.Progress.Pct = float64(d.Value) / float64(d.Max) * 100
@@ -748,6 +756,7 @@ type importOptionsData struct {
 	Menus    bool
 	Media    bool
 	Edited   bool
+	Restore  bool
 	Existing bool
 	// SEO is the live-read switch; SEOPlugin the detected plugin's name;
 	// SEOFileError the refusal of an uploaded settings file.
@@ -834,7 +843,7 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
+	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, Restore: o.RestoreDeleted, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
 		KeptSEO: files.SEO, KeptRedirects: files.Redirects, FormsDropped: files.FormsDropped,
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
@@ -857,11 +866,12 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		want[t] = true
 	}
 	all := o.Types == nil
+	// A plugin's own content type (wpimport.DefaultOffType) starts unchecked.
 	add := func(slug, label string, n int) {
 		if n == 0 {
 			return
 		}
-		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: all || want[slug]})
+		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: (all && !wpimport.DefaultOffType(slug)) || want[slug]})
 	}
 	add("post", "Posts", rep.Posts)
 	add("page", "Pages", rep.Pages)
@@ -931,7 +941,7 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 	existing := run.Report.SiteMode == wpimport.ModeExisting
 	o := importjob.Options{
 		Types: types, Drafts: r.PostFormValue("drafts") != "", Menus: r.PostFormValue("menus") != "", Media: r.PostFormValue("media") != "",
-		KeepPatterns: r.PostFormValue("patterns") == "keep" || existing, KeepEdited: r.PostFormValue("keep_edited") != "", NoSEOLive: r.PostFormValue("seo_live") == "",
+		KeepPatterns: r.PostFormValue("patterns") == "keep" || existing, KeepEdited: r.PostFormValue("keep_edited") != "", RestoreDeleted: r.PostFormValue("restore_deleted") != "", NoSEOLive: r.PostFormValue("seo_live") == "",
 		NoProbeRedirects: r.PostFormValue("probe_redirects") == "",
 		NoForms:          r.PostFormValue("forms") == "", FormEntries: r.PostFormValue("form_entries") == "1",
 	}
@@ -1180,6 +1190,15 @@ func (a *Admin) handleImportResume(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
+	if r.PostFormValue("action") == "retry-media" {
+		n, err := svc.RetryMedia(r.Context(), run.ID, importActor(r))
+		if a.importActionFailed(w, r, run.ID, err) {
+			return
+		}
+		a.SetFlash(w, r, "info", fmt.Sprintf("Retrying %d failed media %s. Imported pages are left as they are.", n, plural(n, "file", "files")))
+		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
+		return
+	}
 	var cred *importjob.Source
 	if pw := r.PostFormValue("password"); pw != "" {
 		cred = &importjob.Source{Password: pw}
@@ -1209,8 +1228,12 @@ func (a *Admin) handleImportCancelForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
-		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true})
+	c := confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
+		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true}
+	if run.Phase == importjob.PhaseRetryMedia {
+		c.Title, c.Message, c.Label = "Stop retrying?", "The files already fetched stay. The others stay listed and you can retry them later.", "Stop retrying"
+	}
+	a.renderConfirm(w, r, c)
 }
 
 func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
@@ -1223,7 +1246,11 @@ func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
 	if a.importActionFailed(w, r, id, svc.Cancel(r.Context(), id, importActor(r))) {
 		return
 	}
-	a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+	if run.Phase == importjob.PhaseRetryMedia {
+		a.SetFlash(w, r, "info", "Stopping the retry. The files already fetched stay; the others stay listed.")
+	} else {
+		a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+	}
 	http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 }
 
@@ -1257,7 +1284,7 @@ type importReportData struct {
 	MoreErrs  int
 	Warnings  []string
 	Conflicts []linkRow
-	Edits     []editGroup // the overwritten edits, then the kept ones
+	Edits     []editGroup // the overwritten edits, the kept ones, then the kept deletions
 	// Kept are the site settings changed here that a re-sync left alone.
 	Kept      []wpimport.KeptSetting
 	Left      []string
@@ -1277,6 +1304,7 @@ type importReportData struct {
 	MoreLow     int
 	SiteMode    string
 	SEO         *seoReportView
+	Analytics   *analyticsReportView
 	Comments    *commentsReportView
 	// Extra are the custom field and form cards.
 	Extra []extraSectionView
@@ -1287,6 +1315,10 @@ type importReportData struct {
 	ResyncURL string
 	ResumeTo  string
 	CSRFHint  bool
+	// RetryMedia is how many failed media files the Retry button fetches again
+	// (a completed run only); MediaLine is the one-line media summary above them.
+	RetryMedia int
+	MediaLine  string
 }
 
 // seoReportView is the "SEO settings" card: Applied on a new site, Would on
@@ -1296,6 +1328,17 @@ type seoReportView struct {
 	Applied   []wpimport.SEORow
 	Would     []wpimport.SEORow
 	NotMapped []string
+	URL       string
+}
+
+// analyticsRow is one tracking tag the old site loaded.
+type analyticsRow struct{ Label, ID string }
+
+// analyticsReportView is the "Analytics on the old site" card: the tags found,
+// or Unchecked when the old site's pages were not read.
+type analyticsReportView struct {
+	Rows      []analyticsRow
+	Unchecked bool
 	URL       string
 }
 
@@ -1416,6 +1459,15 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			{"Media files that failed", res.MediaFailed}, {"Menus", res.Menus}, {"Redirects", redirects}, {"Internal links rewritten", res.LinksRewritten}}
 		d.Stats = []ui.Stat{{Label: "Created", Value: fmtNum(int64(res.Created))}, {Label: "Updated", Value: fmtNum(int64(res.Updated))},
 			{Label: "Failed", Value: fmtNum(int64(res.Failed))}, {Label: "Redirects", Value: fmtNum(int64(redirects))}}
+		if run.Status == importjob.StatusCompleted {
+			if n := len(wpimport.FailedMedia(res)); n > 0 {
+				d.RetryMedia = n
+				d.MediaLine = fmt.Sprintf("Media: %d imported, %d not imported.", res.MediaImported+res.MediaReused, n)
+			}
+		}
+		if res.MediaRetried > 0 {
+			d.Summary = append(d.Summary, countRow{"Media files imported by a retry", res.MediaRetried})
+		}
 		for i, e := range res.Errors {
 			if i >= listCap {
 				d.MoreErrs = len(res.Errors) - listCap
@@ -1439,6 +1491,9 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
 		}
 		d.Kept = res.KeptSettings
+		if len(res.KeptDeleted) > 0 {
+			d.Edits = append(d.Edits, editGroup{Note: "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:", Items: res.KeptDeleted})
+		}
 		d.Left = res.WPContentLeft
 		d.Audit = res.Audit
 		if au := res.Audit; au != nil {
@@ -1460,6 +1515,13 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		if sr := res.SEO; sr != nil {
 			d.SEO = &seoReportView{Existing: res.SiteMode == wpimport.ModeExisting, Applied: sr.Applied, Would: sr.Would, NotMapped: sr.NotMapped, URL: a.adminPath + seoTitlesPath}
+		}
+		if an := res.Analytics; an != nil {
+			v := &analyticsReportView{Unchecked: an.Unchecked, URL: a.adminPath + trackingPath}
+			for _, t := range an.Tags {
+				v.Rows = append(v.Rows, analyticsRow{Label: wpimport.AnalyticsLabel(t.Kind), ID: t.ID})
+			}
+			d.Analytics = v
 		}
 		if res.Comments != nil {
 			d.Comments = newCommentsReportView(res.Comments)

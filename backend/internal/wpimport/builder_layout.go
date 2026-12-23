@@ -47,6 +47,9 @@ type layoutResult struct {
 	Mapped  int          // widgets turned into native nodes
 	Dropped []string     // display names of widgets without a native node (text kept)
 	Note    string
+	// DeviceOnly counts the elements kept in Doc but hidden on some devices
+	// (an Elementor desktop copy and phone copy of one banner).
+	DeviceOnly int
 }
 
 // layoutIDs hands out deterministic, unique node ids (builder.ValidID: [A-Za-z0-9_-]{1,64}).

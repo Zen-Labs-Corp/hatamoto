@@ -10,7 +10,7 @@ import (
 // areas do not edit one shared list.
 var areaPages = map[string][]string{
 	"menus":     {"menus/list", "menus/new", "menus/edit"},
-	"redirects": {"redirects/list", "redirects/notfound", "redirects/explain", "redirects/edit"},
+	"redirects": {"redirects/list", "redirects/notfound", "redirects/explain", "redirects/edit", "redirects/import"},
 	"sections":  {"sections/list", "sections/edit"},
 	"analytics": {"analytics/overview", "analytics/traffic", "analytics/conversions", "analytics/crawlers", "analytics/google", "analytics/content", "analytics/referrals", "analytics/health", "analytics/agent"},
 	"linking":   {"linking/rules", "linking/rule", "linking/import", "linking/suggestions", "linking/equity", "linking/inbound"},
@@ -27,7 +27,7 @@ func TestSiteAndGrowthScreensAnswerInGo(t *testing.T) {
 	id := "00000000-0000-4000-8000-000000000001"
 	for _, p := range []string{
 		"/admin/theme/menus", "/admin/theme/menus/" + id, "/admin/forms", "/admin/forms/new", "/admin/forms/edit/" + id, "/admin/forms/submissions?form=" + id,
-		"/admin/forms/submissions/export.csv?form=" + id, "/admin/settings/redirects", "/admin/settings/redirects/404", "/admin/settings/redirects/explain", "/admin/settings/redirects/new",
+		"/admin/forms/submissions/export.csv?form=" + id, "/admin/settings/redirects", "/admin/settings/redirects/404", "/admin/settings/redirects/explain", "/admin/settings/redirects/new", "/admin/settings/redirects/import", "/admin/settings/redirects/export.csv",
 		"/admin/theme/templates", "/admin/analytics", "/admin/analytics/crawlers", "/admin/analytics/content", "/admin/analytics/referrals", "/admin/analytics/health", "/admin/analytics/agents/gptbot", "/admin/analytics/data/overview.json",
 		"/admin/settings/linking", "/admin/settings/linking/equity", "/admin/settings/linking/suggestions", "/admin/settings/linking/import", "/admin/settings/linking/rules/new",
 		"/admin/plugins", "/admin/settings/redirects", "/admin/settings/general",
