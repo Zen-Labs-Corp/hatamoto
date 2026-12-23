@@ -149,7 +149,9 @@ type convertOpts struct {
 	// diviNonce marks the form placeholders the Divi pass of this conversion
 	// wrote; a data-divi-form element without it is source markup and stays inert.
 	diviNonce string
-	lang      string // site language for texturize (WithSiteLanguage)
+	// post is the WordPress id of the body's post (WithPost).
+	post string
+	lang string // site language for texturize (WithSiteLanguage)
 }
 
 // vcBreak is the block boundary written where a container tag was removed.

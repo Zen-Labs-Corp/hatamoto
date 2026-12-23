@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic galleries come across from an export file
+
+- **What.** An import from an export file removed every classic `[gallery]` shortcode, and its pictures with it; the report said only "shortcodes removed: gallery". The gallery is now rebuilt from the attachments in the file, as WordPress builds it: the pictures its `ids` name, in that order, or without `ids` the images attached to the page or post. Columns, `exclude`, `orderby`, `order` and `link="none"` are followed, captions show under the pictures, and each picture links to its file. A picture the file does not hold is named on the page's line of the report.
+- **Compatibility.** Imports from an export file only; an import from the site's address already reads the drawn gallery. The gallery uses the block gallery markup, so it is laid out like a gallery made in the block editor.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the scan names Elementor only when a page uses it
 
 - **What.** The import scan said "Page builders: Elementor: each page is listed below with what happens to its layout" on any site where the Elementor plugin was switched on, even when no page was built with it and nothing was listed below. The line now names Elementor only when a page or post uses it; otherwise it says "None found".

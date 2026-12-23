@@ -231,7 +231,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 				r.CommentPings++
 			}
 		}
-		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]))
+		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]), WithPost(it.ID))
 		if it.Raw != "" && it.Raw != it.Content {
 			// Over REST some builders render a stripped copy without their markers
 			// (Beaver Builder outside the main loop); the raw body still names them.
@@ -319,6 +319,10 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		if len(c.Dropped) > 0 {
 			level = max(level, 1)
 			reasons = append(reasons, "embeds removed: "+strings.Join(c.Dropped, ", "))
+		}
+		if len(c.GalleryMissing) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "gallery pictures not in the export file, add them by hand: "+listCapped(c.GalleryMissing, maxListedMissing))
 		}
 		if len(c.MediaLinked) > 0 {
 			level = max(level, 1)
