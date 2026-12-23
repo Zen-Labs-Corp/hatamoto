@@ -130,3 +130,11 @@ func TestExportNoticesOneBareNoticePerPage(t *testing.T) {
 		t.Errorf("notice not before the first form\n%s", got)
 	}
 }
+
+func TestExportNoticesSectionAndChildMarker(t *testing.T) {
+	in := noticeHead + `<main><section data-hm-section="a" data-hm-needs-live><div data-hm-needs-live>cart</div></section></main>`
+	got := string(exportNotices("/p", []byte(in)))
+	if n := strings.Count(got, `<p class="hm-export-notice"`); n != 1 {
+		t.Fatalf("notices = %d, want 1\n%s", n, got)
+	}
+}
