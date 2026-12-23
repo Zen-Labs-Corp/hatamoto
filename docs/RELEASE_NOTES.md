@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic galleries come across from an export file
+
+- **What.** An import from an export file removed every classic `[gallery]` shortcode, and its pictures with it; the report said only "shortcodes removed: gallery". The gallery is now rebuilt from the attachments in the file, as WordPress builds it: the pictures its `ids` name, in that order, or without `ids` the images attached to the page or post. Columns, `exclude`, `orderby`, `order` and `link="none"` are followed, captions show under the pictures, and each picture links to its file. A picture the file does not hold is named on the page's line of the report.
+- **Compatibility.** Imports from an export file only; an import from the site's address already reads the drawn gallery. The gallery uses the block gallery markup, so it is laid out like a gallery made in the block editor.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

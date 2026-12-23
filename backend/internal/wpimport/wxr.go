@@ -501,8 +501,13 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			if url == "" {
 				continue
 			}
-			d.Media = append(d.Media, Media{ID: id, URL: url, Title: html.UnescapeString(f["title"]), Alt: w.meta["_wp_attachment_image_alt"],
-				Caption: stripTags(f["excerpt"]), Date: parseWXRTime(f["post_date_gmt"])})
+			m := Media{ID: id, URL: url, Title: html.UnescapeString(f["title"]), Alt: w.meta["_wp_attachment_image_alt"],
+				Caption: stripTags(f["excerpt"]), Date: parseWXRTime(f["post_date_gmt"])}
+			if p := f["post_parent"]; p != "0" {
+				m.Parent = p
+			}
+			fmt.Sscanf(f["menu_order"], "%d", &m.MenuOrder)
+			d.Media = append(d.Media, m)
 			continue
 		case typ == "nav_menu_item":
 			m := menus[w.nav]

@@ -45,6 +45,9 @@ type Converted struct {
 	// settings could not rebuild, which are missing ("SiteOrigin Google map widget").
 	Rebuilt    []string
 	NotRebuilt []string
+	// GalleryMissing lists the ids of [gallery] pictures the export file does
+	// not hold, so the rebuilt gallery lacks them.
+	GalleryMissing []string
 }
 
 var (
@@ -215,6 +218,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	})
 	if caption {
 		res.ShortcodesConverted = append(res.ShortcodesConverted, "caption")
+	}
+	if raw && strings.Contains(s, "[gallery") {
+		s = galleries(s, &o, &res)
 	}
 	slices.Sort(res.ShortcodesConverted)
 	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
