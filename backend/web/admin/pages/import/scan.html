@@ -14,7 +14,7 @@
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Addresses" "ID" "permalinks" "Heading" "h2"}}
 <dl class="hm-dl"><dt>WordPress permalinks</dt><dd>{{if .Rep.Permalink}}<code>{{.Rep.Permalink}}</code>{{else if .Rep.PlainPermalinks}}Plain (<code>?p=12</code>){{else}}Plain (<code>?p=12</code>) or not detected{{end}}</dd>
-<dt>As a URL pattern here</dt><dd>{{if .Rep.PermalinkPattern}}<code>{{.Rep.PermalinkPattern}}</code>{{else if .Rep.PlainPermalinks}}None: pages and posts get this site's addresses, and their old <code>?p=</code> and <code>?page_id=</code> addresses forward to them{{else}}Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect{{end}}</dd>{{if .Rep.TrailingSlash}}
+<dt>As a URL pattern here</dt><dd>{{if .Rep.PermalinkPattern}}<code>{{.Rep.PermalinkPattern}}</code>{{else if .Rep.PlainPermalinks}}None: pages, posts, categories and tags get this site's addresses, and their old <code>?p=</code>, <code>?page_id=</code>, <code>?cat=</code> and <code>?tag=</code> addresses forward to them{{else}}Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect{{end}}</dd>{{if .Rep.TrailingSlash}}
 <dt>Trailing slash</dt><dd>On: your WordPress permalinks end in <code>/</code>, so the import turns the setting on and URLs keep it</dd>{{end}}</dl>
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Plugins and builders" "ID" "plugins" "Heading" "h2"}}

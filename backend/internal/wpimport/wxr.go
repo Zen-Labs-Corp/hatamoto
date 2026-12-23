@@ -246,6 +246,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 				return nil, err
 			}
 			t := wxrTerm(st.Name.Local, f)
+			t.ID = f["term_id"]
 			if t.Slug == "" {
 				continue
 			}

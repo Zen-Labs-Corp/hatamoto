@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old ?cat= and ?tag= addresses reach their archives
+
+- **What.** A WordPress site on plain permalinks links its category and tag archives as `/?cat=3` and `/?tag=news`. After the move those addresses showed the home page. They now answer with a 301 to the archive the import made from that category or tag, as `?p=` and `?page_id=` already did for posts and pages. `?category_name=` and `?tag_id=` work too. An import from the site's address also made links to the home page in imported text and menus point at a category or tag archive. Over the REST API, every term of such a site has a link whose path is `/`, and the importer recorded it as that archive's old address. Links to the home page now stay links to the home page. The scan, report and docs say which old query addresses forward.
+- **Compatibility.** The forwarding needs the WordPress term ids, which imports record from this release on. Run the import again (re-sync) to forward the `?cat=` and `?tag_id=` addresses of a site imported before. `?tag=` and `?category_name=` forward without a re-run. Home-page links already rewritten to an archive are corrected by the same re-run, on pages not edited since. Date and author query addresses (`?m=`, `?author=`) still show the home page.
+- **Migration.** None. The id map gains rows of kind `term_id`. **Rollback floor:** unchanged. An older binary ignores those rows.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
