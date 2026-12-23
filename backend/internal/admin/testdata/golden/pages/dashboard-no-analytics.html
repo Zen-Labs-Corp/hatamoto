@@ -77,7 +77,7 @@
 
 <div class="hm-dash">
 <div class="hm-dash__top"><nav class="hm-tabs" data-variant="segmented" data-changes="view" aria-label="Overview view"><ul class="hm-tabs__list" role="list">
-<li><a class="hm-tabs__tab" href="/admin/" aria-current="page">Inbox <span class="hm-tabs__count">1</span></a></li>
+<li><a class="hm-tabs__tab" href="/admin/" aria-current="page">Inbox <span class="hm-tabs__count">2</span></a></li>
 <li><a class="hm-tabs__tab" href="/admin/?view=health">Health</a></li>
 </ul></nav></div>
 <p class="hm-muted">Good afternoon, Owner</p>
@@ -85,14 +85,18 @@
 <path class="hm-garden__ground" d="M10 118.00H550"/><path class="hm-garden__grass" d="M30 124.00h40M120 124.00h70M260 124.00h30M380 124.00h90"/>
 <g class="hm-garden__row">
 <g class="hm-garden__plant">
-<path class="hm-garden__stem" d="M280.00 118.00 q4.00 -20.00 0 -40.00"/><path class="hm-garden__leaf" d="M280.00 104.00 q-10 -4 -14 -12 q10 0 14 12M280.00 96.00 q10 -4 13 -11 q-9 0 -13 11"/><path class="hm-garden__bud" d="M280.00 78.00 c-5 -4 -5 -10 0 -14 c5 4 5 10 0 14z"/>
-<g class="hm-garden__bloom"><circle class="hm-garden__petal" cx="280" cy="65" r="5.2"/><circle class="hm-garden__petal" cx="287" cy="71" r="5.2"/><circle class="hm-garden__petal" cx="273" cy="71" r="5.2"/><circle class="hm-garden__petal" cx="284" cy="79" r="5.2"/><circle class="hm-garden__petal" cx="276" cy="79" r="5.2"/><circle class="hm-garden__heart" cx="280" cy="73" r="3.6"/></g>
+<path class="hm-garden__stem" d="M150.00 118.00 q4.00 -20.00 0 -40.00"/><path class="hm-garden__leaf" d="M150.00 104.00 q-10 -4 -14 -12 q10 0 14 12M150.00 96.00 q10 -4 13 -11 q-9 0 -13 11"/><path class="hm-garden__bud" d="M150.00 78.00 c-5 -4 -5 -10 0 -14 c5 4 5 10 0 14z"/>
+<g class="hm-garden__bloom"><circle class="hm-garden__petal" cx="150" cy="65" r="5.2"/><circle class="hm-garden__petal" cx="157" cy="71" r="5.2"/><circle class="hm-garden__petal" cx="143" cy="71" r="5.2"/><circle class="hm-garden__petal" cx="154" cy="79" r="5.2"/><circle class="hm-garden__petal" cx="146" cy="79" r="5.2"/><circle class="hm-garden__heart" cx="150" cy="73" r="3.6"/></g>
+</g>
+<g class="hm-garden__plant">
+<path class="hm-garden__stem" d="M410.00 118.00 q-4.00 -25.50 0 -51.00"/><path class="hm-garden__leaf" d="M410.00 100.15 q-10 -4 -14 -12 q10 0 14 12M410.00 89.95 q10 -4 13 -11 q-9 0 -13 11"/><path class="hm-garden__bud" d="M410.00 67.00 c-5 -4 -5 -10 0 -14 c5 4 5 10 0 14z"/>
+<g class="hm-garden__bloom"><circle class="hm-garden__petal" cx="410" cy="54" r="5.2"/><circle class="hm-garden__petal" cx="417" cy="60" r="5.2"/><circle class="hm-garden__petal" cx="403" cy="60" r="5.2"/><circle class="hm-garden__petal" cx="414" cy="68" r="5.2"/><circle class="hm-garden__petal" cx="406" cy="68" r="5.2"/><circle class="hm-garden__heart" cx="410" cy="62" r="3.6"/></g>
 </g>
 </g>
 </svg>
-<h1>0 of 1 tended</h1>
+<h1>0 of 2 tended</h1>
 <p class="hm-muted">Each bud is something to look at. Tick it off, or fix the check, and it flowers.</p>
-<div class="hm-segbar" aria-hidden="true"><span class="hm-segbar__seg hm-segbar__seg--todo"></span></div>
+<div class="hm-segbar" aria-hidden="true"><span class="hm-segbar__seg hm-segbar__seg--todo"></span><span class="hm-segbar__seg hm-segbar__seg--todo"></span></div>
 <h2 class="hm-dash__group">When you have a minute</h2>
 <ul class="hm-dash__items" role="list"><li class="hm-gardenrow" data-hm-garden-key="forms:new">
 <form class="hm-gardenrow__tick" method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="key" value="forms:new"><input type="hidden" name="do" value="done"><button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="Mark done: 3 new form submissions" data-hm-garden-tick=""><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></button></form>
@@ -104,6 +108,18 @@
 <form method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="do" value="dismiss"><input type="hidden" name="key" value="forms:new"><button type="submit" role="menuitem">Dismiss 90 days</button></form>
 
 <form method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="do" value="off"><input type="hidden" name="key" value="forms:new"><button type="submit" role="menuitem">Turn off for me</button></form>
+
+</div></div>
+</li><li class="hm-gardenrow" data-hm-garden-key="launch:site-address">
+<form class="hm-gardenrow__tick" method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="key" value="launch:site-address"><input type="hidden" name="do" value="done"><button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="Mark done: Site address" data-hm-garden-tick=""><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+<div class="hm-gardenrow__text"><span class="hm-gardenrow__title">Site address</span> <span class="hm-muted">Not set. Emails cannot link to your site, and search engines may see more than one address.</span> <span class="hm-muted hm-gardenrow__source">Launch checklist</span></div>
+<div class="hm-gardenrow__actions">
+<a class="hm-btn hm-btn--secondary hm-btn--sm" href="/admin/settings/general"><span>Set address</span></a>
+<button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="More for Site address" aria-expanded="false" aria-haspopup="menu" popovertarget="garden-menu-1"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+<div class="hm-menu" popover id="garden-menu-1" role="menu" aria-label="Site address">
+<form method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="do" value="dismiss"><input type="hidden" name="key" value="launch:site-address"><button type="submit" role="menuitem">Dismiss 90 days</button></form>
+
+<form method="post" action="/admin/overview/mark"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="do" value="off"><input type="hidden" name="key" value="launch:site-address"><button type="submit" role="menuitem">Turn off for me</button></form>
 
 </div></div>
 </li></ul>
