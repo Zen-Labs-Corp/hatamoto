@@ -37,6 +37,7 @@ type fakeImport struct {
 	redirectFiles []*wpimport.RedirectsFile
 	formUploads   [][]importjob.FormUpload
 	resumed       []*importjob.Source
+	retried       []uuid.UUID
 	cancels       int
 	err           error
 }
@@ -107,6 +108,16 @@ func (f *fakeImport) Cancel(context.Context, uuid.UUID, importjob.Actor) error {
 	defer f.mu.Unlock()
 	f.cancels++
 	return nil
+}
+
+func (f *fakeImport) RetryMedia(_ context.Context, id uuid.UUID, _ importjob.Actor) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return 0, f.err
+	}
+	f.retried = append(f.retried, id)
+	return 1, nil
 }
 
 func importReport(mode wpimport.SiteMode) *wpimport.Report {
@@ -1150,5 +1161,51 @@ func TestImportReportCountsRuleRedirects(t *testing.T) {
 	}
 	if !strings.Contains(body, `<dt class="hm-statcard__label">Redirects</dt><dd class="hm-statcard__value">2</dd>`) {
 		t.Error("Redirects tile does not count the rules")
+	}
+}
+
+func TestImportRetryFailedMedia(t *testing.T) {
+	g, f, ids := importRig(t)
+	runURL := "/admin/settings/import/wordpress/" + ids["done"].String()
+	post := func(token string) *httptest.ResponseRecorder {
+		return g.do("POST", runURL+"/resume", token, url.Values{"action": {"retry-media"}}, nil)
+	}
+	// What the redirect target shows: the flash the handler set.
+	landed := func(rec *httptest.ResponseRecorder) string {
+		t.Helper()
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != runURL {
+			t.Fatalf("POST: %d to %q", rec.Code, rec.Header().Get("Location"))
+		}
+		return g.do("GET", runURL, "", nil, map[string]string{"Cookie": "hatamoto_session=owner-token; " + flashPair(rec)}).Body.String()
+	}
+
+	body := landed(post("owner-token"))
+	if len(f.retried) != 1 || f.retried[0] != ids["done"] || len(f.resumed) != 0 {
+		t.Fatalf("retried %v, resumed %v", f.retried, f.resumed)
+	}
+	if !strings.Contains(body, "Retrying 1 failed media file. Imported pages are left as they are.") {
+		t.Errorf("no retry flash:\n%s", body)
+	}
+
+	f.err = importjob.ErrState
+	if body := landed(post("owner-token")); !strings.Contains(body, "already moved on") {
+		t.Errorf("no state flash:\n%s", body)
+	}
+	f.err = &importjob.ValidationError{Message: "No media files failed in this import."}
+	if body := landed(post("owner-token")); !strings.Contains(body, "No media files failed in this import.") {
+		t.Errorf("no validation flash:\n%s", body)
+	}
+	f.err = nil
+
+	if rec := post("editor-token"); rec.Code != http.StatusForbidden {
+		t.Errorf("editor retry: %d", rec.Code)
+	}
+	if len(f.retried) != 1 {
+		t.Errorf("retried %v", f.retried)
+	}
+
+	// A plain resume still resumes.
+	if rec := g.do("POST", "/admin/settings/import/wordpress/"+ids["failed"].String()+"/resume", "owner-token", url.Values{}, nil); rec.Code != http.StatusSeeOther || len(f.resumed) != 1 || len(f.retried) != 1 {
+		t.Errorf("resume: %d resumed %d retried %d", rec.Code, len(f.resumed), len(f.retried))
 	}
 }
