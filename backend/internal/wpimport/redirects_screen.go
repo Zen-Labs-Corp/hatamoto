@@ -1,0 +1,190 @@
+package wpimport
+
+import (
+	"bytes"
+	"encoding/csv"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"hatamoto.dev/core/internal/csvx"
+)
+
+// RedirectRow is one data line of a screen import: the rule, or why it is
+// skipped. Line counts from 1; a header, when present, is line 1.
+type RedirectRow struct {
+	Line   int
+	Rule   RedirectRule // Source, Target, Code and Enabled are also set on a skipped line
+	Reason string       // "" = usable; else a Skip* constant or "<code> action"
+}
+
+// RedirectRows is the parsed text of a screen import, one entry per line.
+type RedirectRows struct {
+	Rows      []RedirectRow
+	OverLimit int // usable rules past MaxRedirectRules
+}
+
+// ParseRedirectsCSV reads the CSV file or pasted rows of the Redirects screen:
+// columns source|from, target|to, code (optional, 301), enabled (optional) and
+// status (optional), with or without a header line. Unlike ParseRedirectsFile
+// it keeps wildcard sources (the store validates them), numbers every line and
+// reports a malformed line as a skipped row instead of dropping it. The
+// classification is the shared RedirectsFile.add.
+func ParseRedirectsCSV(r io.Reader) (*RedirectRows, error) {
+	data, err := io.ReadAll(io.LimitReader(r, MaxRedirectsFileBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("read redirects file: %w", err)
+	}
+	if len(data) > MaxRedirectsFileBytes {
+		return nil, fmt.Errorf("%w: file is larger than 1 MiB", ErrRedirectsFileFormat)
+	}
+	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
+	raws, err := screenRawsFromCSV(data)
+	if err != nil {
+		return nil, err
+	}
+	f := &RedirectsFile{keepWildcards: true}
+	seen := map[string]bool{}
+	out := &RedirectRows{}
+	for _, raw := range raws {
+		nr, ns, no := len(f.Rules), len(f.Skipped), f.OverLimit
+		f.add(raw, seen)
+		row := RedirectRow{Line: raw.line, Rule: RedirectRule{Source: raw.source, Target: raw.target, Code: raw.code, Enabled: raw.enabled}}
+		switch {
+		case len(f.Rules) > nr:
+			row.Rule = f.Rules[nr]
+			row.Rule.Source = screenPath(row.Rule.Source)
+		case len(f.Skipped) > ns:
+			row.Reason = f.Skipped[ns].Reason
+		case f.OverLimit > no:
+			out.OverLimit = f.OverLimit
+			continue
+		}
+		out.Rows = append(out.Rows, row)
+	}
+	return out, nil
+}
+
+// screenRawsFromCSV reads the records; the first one is a header when it names
+// source and target, data when it starts with a path or an http(s) address.
+func screenRawsFromCSV(data []byte) ([]rawRedirect, error) {
+	rd := csv.NewReader(bytes.NewReader(data))
+	rd.LazyQuotes = true
+	rd.FieldsPerRecord = -1
+	first, err := rd.Read()
+	if err != nil {
+		return nil, errRedirectsFormat
+	}
+	firstLine, _ := rd.FieldPos(0)
+	col := map[string]int{}
+	for i, h := range first {
+		name := strings.ToLower(strings.TrimSpace(h))
+		switch name {
+		case "from":
+			name = "source"
+		case "to":
+			name = "target"
+		}
+		if _, dup := col[name]; !dup {
+			col[name] = i
+		}
+	}
+	_, hasSource := col["source"]
+	_, hasTarget := col["target"]
+	var pending *[]string
+	switch {
+	case hasSource && hasTarget:
+	case looksLikeScreenData(first):
+		col = map[string]int{"source": 0, "target": 1, "code": 2}
+		pending = &first
+	default:
+		return nil, errRedirectsFormat
+	}
+	var out []rawRedirect
+	handle := func(rec []string, line int) {
+		cell := func(name string) (string, bool) {
+			i, ok := col[name]
+			if !ok || i >= len(rec) {
+				return "", false
+			}
+			return strings.TrimSpace(csvx.Unsafe(rec[i])), true
+		}
+		source, okS := cell("source")
+		target, okT := cell("target")
+		if source == "" && target == "" {
+			return // blank line
+		}
+		raw := rawRedirect{
+			line: line, source: source, target: target, code: 301,
+			actionType: "url", matchType: "url", enabled: true,
+		}
+		if !okS || !okT {
+			raw.unknown = true
+			out = append(out, raw)
+			return
+		}
+		if v, _ := cell("code"); v != "" {
+			if c, err := strconv.Atoi(v); err == nil {
+				raw.code = c
+			} else {
+				raw.code = 0
+			}
+		}
+		if v, _ := cell("status"); strings.EqualFold(v, "disabled") {
+			raw.enabled = false
+		}
+		if v, _ := cell("enabled"); v != "" {
+			if b, ok := boolOf(v); ok && !b {
+				raw.enabled = false
+			}
+		}
+		out = append(out, raw)
+	}
+	if pending != nil {
+		handle(*pending, firstLine)
+	}
+	for {
+		rec, err := rd.Read()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			line := 0
+			var pe *csv.ParseError
+			if errors.As(err, &pe) {
+				line = pe.StartLine
+			}
+			out = append(out, rawRedirect{line: line, unknown: true})
+			continue
+		}
+		line, _ := rd.FieldPos(0)
+		handle(rec, line)
+	}
+	return out, nil
+}
+
+func looksLikeScreenData(rec []string) bool {
+	if len(rec) == 0 {
+		return false
+	}
+	c := strings.TrimSpace(csvx.Unsafe(rec[0]))
+	return strings.HasPrefix(c, "/") || hasHTTPScheme(c)
+}
+
+// screenPath reduces a host-absolute source to its path.
+func screenPath(s string) string {
+	if !hasHTTPScheme(s) {
+		return s
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Fragment != "" {
+		return s
+	}
+	if u.Path == "" {
+		return "/"
+	}
+	return u.Path
+}
