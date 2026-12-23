@@ -66,6 +66,9 @@ site only).
 - `ads.txt` and `app-ads.txt` when they are not empty, the root icons, and the
   IndexNow key file when it is on.
 - Theme files and fonts.
+- Plugin asset files under `p/<plugin>/assets/` (stylesheets, scripts and what they
+  reference). A query on their links (such as a cache-busting `?v=`) is dropped: the file is
+  written once at the plain path.
 - Media files and variants that a fetched page, stylesheet or sitemap refers
   to.
 
