@@ -1242,12 +1242,19 @@ func (h *renderHandlers) pluginCSPHosts() pluginhost.CSPSet {
 	return h.pluginCSP()
 }
 
-// csp is the public policy: the strict one when the engine's theme opted in.
+// csp is the public policy: the strict one when the engine's theme opted in,
+// plus the font and style hosts the theme lists (theme.json csp.fontHosts /
+// csp.styleHosts). Preview and canvas responses do not use it.
 func (h *renderHandlers) csp() string {
+	base := renderCSP
 	if s, ok := h.engine.(interface{ StrictScripts() bool }); ok && s.StrictScripts() {
-		return renderCSPStrict
+		base = renderCSPStrict
 	}
-	return renderCSP
+	if t, ok := h.engine.(interface{ ThemeCSPHosts() (style, font []string) }); ok {
+		style, font := t.ThemeCSPHosts()
+		base = cspWithExtras(base, cspExtras{Style: style, Font: font})
+	}
+	return base
 }
 
 // applyRenderSecurityHeaders overrides the global DENY/frame-ancestors 'none'
