@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the URL audit lists a form plugin's own addresses apart
+
+- **What.** Some form plugins keep their forms in a post type of their own, and WordPress lists them in its sitemap (MetForm's `/metform-form/tree-pruning-enquiry/`, for example). The import leaves those records out on purpose, since they are not pages, yet the URL audit counted their old addresses among those that "do not resolve", next to real broken links. The scan now notes which sitemap addresses belong to such a post type, and the audit lists them under "Addresses left out on purpose" with a neutral count in the bar. Anything other than a 404 on such an address is still a failure. `hatamoto import wordpress --audit-url` prints them apart and no longer counts them as problems.
+- **Compatibility.** Imports over the site's address, for sitemaps named the way WordPress, Yoast, Rank Math, All in One SEO, SEOPress or Slim SEO name them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

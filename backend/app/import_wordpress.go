@@ -409,6 +409,9 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 		for _, fl := range a.Failures {
 			fmt.Fprintf(out, "    %s: %s\n", fl.URL, fl.Reason)
 		}
+		for _, fl := range a.LeftOut {
+			fmt.Fprintf(out, "    left out on purpose: %s: %s\n", fl.URL, fl.Reason)
+		}
 	} else {
 		fmt.Fprintln(out, "  URL audit skipped: pass --audit-url https://your-new-site to check every old URL")
 	}

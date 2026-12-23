@@ -31,6 +31,10 @@ type Dump struct {
 	// OldURLs are the public URLs the old site lists in its sitemap (REST), or
 	// the links of its published items (WXR); the audit checks each.
 	OldURLs []string
+	// LeftOutURLs maps the old paths (normPath) of records the import leaves
+	// out on purpose to what they are ("MetForm form"): a form plugin's own
+	// post type listed in the old sitemap. The audit reports them apart.
+	LeftOutURLs map[string]string `json:"-"`
 	// Detect holds what the scan found out about plugins and builders.
 	Detect Detection
 	// RawBodies is true when item bodies are as typed (WXR): block comments,

@@ -662,6 +662,27 @@ func TestImportPagesEscapeHostileSourceStrings(t *testing.T) {
 	}
 }
 
+// A form plugin's record the import leaves out on purpose is not counted among
+// the addresses that do not resolve: the report lists it apart.
+func TestImportReportListsLeftOutAddresses(t *testing.T) {
+	g, f, ids := importRig(t)
+	r := f.runs[ids["done"]]
+	res := *r.Result
+	res.Audit = &wpimport.AuditResult{Checked: 3, OK: 2, LeftOut: []wpimport.AuditFailure{
+		{URL: "/metform-form/tree-pruning-enquiry/", Status: 404, Reason: "MetForm form, not a page: left out on purpose"}}}
+	r.Result = &res
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Left out on purpose", "<h3>Addresses left out on purpose</h3>",
+		"<li>/metform-form/tree-pruning-enquiry/ <span class=\"hm-muted\">MetForm form, not a page: left out on purpose</span></li>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "Addresses that do not resolve") {
+		t.Error("the left-out address is listed as not resolving")
+	}
+}
+
 // The import wizard's multipart forms never take the CSRF token from the URL.
 func TestImportWizardCSRFNeverFromQuery(t *testing.T) {
 	g, _, ids := importRig(t)
