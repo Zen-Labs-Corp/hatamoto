@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import names sticky posts
+
+- **What.** A post WordPress pinned to the top of the blog (a sticky post) lost its pin on import, and nothing said so. Hatamoto has no pinned or featured posts, so the post still comes across as an ordinary post, listed by its date; the scan and the report now name the sticky posts and say this, and the flag is kept in the post's import metadata. Both an import from the site's address and one from an export file read it. See [What does not come across](site/migrate-contribute/wordpress-not-imported.md).
+- **Compatibility.** Imports only; nothing changes on the site.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

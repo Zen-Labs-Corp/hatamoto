@@ -131,6 +131,7 @@ type restPost struct {
 	Parent        int         `json:"parent"`
 	MenuOrder     int         `json:"menu_order"`
 	Lang          string      `json:"lang"`
+	Sticky        bool        `json:"sticky"`
 	Yoast         *yoastHead  `json:"yoast_head_json"`
 }
 
@@ -595,6 +596,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 					Date: wpTime(p.DateGMT), Modified: wpTime(p.ModifiedGMT),
 					Protected: p.Content.Protected || p.Password != "",
 					Lang:      p.Lang, // empty (untranslated type): the site default, not the pass language
+					Sticky:    p.Sticky,
 				}
 				if it.Protected && p.Content.Raw != "" {
 					it.Content = p.Content.Raw // the rendered body of a protected post is the password form
@@ -653,6 +655,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
+	noteSticky(d)
 	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
