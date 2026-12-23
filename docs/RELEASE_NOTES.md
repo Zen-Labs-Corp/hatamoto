@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor icon lists keep their links and icons
+
+- **What.** An Elementor icon list became a plain bulleted list: links on its items (a phone number, an email address, another page) were dropped, and so were the icons. A list with a link on any item now comes across as a bulleted list in rich text whose items keep their links; links to pages of the old site point at the imported pages. A list without links keeps its icon when every item shows the same one and the builder's list has a match for it (a tick, an arrow, a clock, an envelope and others). The page's line in the report says how many icon lists show plain bullets instead of their icons, as the builder's list holds one icon per list and none next to links.
+- **Compatibility.** New imports, from an export file and from the site's address.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: button labels sit in the middle of the button
 
 - **What.** On a page made in the builder, a button's label sat at the top edge of the pill, with empty space below it. The theme centres the label with `display: inline-flex`, and the builder's own stylesheet, which loads after the theme, set buttons back to `inline-block`. Buttons keep `inline-block` (the Display setting offers no inline-flex), and the builder now centres the label with `align-content: center`, so it sits in the middle whatever height a theme gives its buttons. A button made wider than its label, for example one stretched across a column, also centres the label across.
