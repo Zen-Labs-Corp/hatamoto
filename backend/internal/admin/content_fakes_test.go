@@ -886,6 +886,9 @@ func (f *fakeMedia) List(_ context.Context, fl *media.ListMediaFilter, limit, of
 		if fl.MimeType != "" && !strings.HasPrefix(m.MimeType, fl.MimeType) {
 			continue
 		}
+		if slices.Contains(fl.ExcludeMimes, m.MimeType) {
+			continue
+		}
 		if fl.Audio && !fakeIsAudio(m) {
 			continue
 		}
@@ -989,6 +992,8 @@ func (f *fakeMedia) Usage(_ context.Context, m *media.Media) ([]media.Usage, err
 func (f *fakeMedia) Config() media.Config {
 	return media.Config{MaxSizeMB: 10, MaxAVSizeMB: 300, BaseURL: "/media"}
 }
+
+func (f *fakeMedia) Limits(context.Context) media.Config { return f.Config() }
 
 // fakeAuthors is the author picker's store: people, and a site organisation
 // name that resolves to the organisation byline.

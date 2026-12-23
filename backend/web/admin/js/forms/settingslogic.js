@@ -68,6 +68,7 @@ export function settingsPatch(key, value) {
       return n === 0 ? null : RETENTION_DAYS.includes(n) ? n : undefined;
     }
     case "notify_email":
+    case "notify_bcc":
       return Array.isArray(value) ? joinRecipients(value) : value === "" ? null : value;
     default: {
       const s = String(value ?? "");
@@ -91,6 +92,7 @@ export function controlValue(key, settings) {
     case "retention_days":
       return Number(v) || 0;
     case "notify_email":
+    case "notify_bcc":
       return parseStoredRecipients(v);
     default:
       return v ?? "";
