@@ -154,6 +154,10 @@ func (g *siteAccessGate) wrap(next http.Handler) http.Handler {
 			g.submit(w, r, set)
 			return
 		}
+		if siteaccess.IsAudit(r.Context()) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if g.signedIn != nil && g.signedIn(r) {
 			g.ageServe(&noStoreWriter{ResponseWriter: w}, r, next)
 			return
