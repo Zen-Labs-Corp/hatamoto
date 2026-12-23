@@ -23,13 +23,17 @@ type Hosts struct{ Font, Style []string }
 // hostPattern is a DNS name of at least two labels, lower case.
 var hostPattern = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
+// maxHostLen is the longest DNS name (253 characters); labels are capped at 63
+// by hostPattern.
+const maxHostLen = 253
+
 // Origin normalises one entry: "Fonts.Example.com" or
 // "https://fonts.example.com" becomes "https://fonts.example.com". Other
 // schemes, wildcards, ports, paths, queries, IP literals and CSP keywords are
 // refused.
 func Origin(entry string) (string, error) {
 	host := strings.TrimPrefix(strings.ToLower(entry), "https://")
-	if !hostPattern.MatchString(host) {
+	if len(host) > maxHostLen || !hostPattern.MatchString(host) {
 		return "", errors.New("not a host name")
 	}
 	if last := host[strings.LastIndex(host, ".")+1:]; last[0] >= '0' && last[0] <= '9' {
