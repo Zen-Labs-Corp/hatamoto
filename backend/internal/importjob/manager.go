@@ -222,6 +222,9 @@ type job struct {
 	canceled bool
 	// scan is a job that reads the source (its row says "scanning").
 	scan bool
+	// retry is a job that must not settle its run: the run is completed and the
+	// job puts it back as it was, even when it never got to start.
+	retry bool
 }
 
 // cached keeps the last scanned source in memory so starting the import does
@@ -512,7 +515,7 @@ func (m *Manager) launch(id uuid.UUID, j *job, fn func(context.Context, *job)) {
 				m.finishFailed(context.WithoutCancel(j.ctx), id, fmt.Errorf("the import stopped unexpectedly: %v", p))
 			}
 		}()
-		if err := j.ctx.Err(); err != nil {
+		if err := j.ctx.Err(); err != nil && !j.retry {
 			m.settle(id, j, err)
 			return
 		}

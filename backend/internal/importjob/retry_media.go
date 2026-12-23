@@ -11,7 +11,18 @@ import (
 )
 
 // PhaseRetryMedia is the phase of a completed run whose failed media are fetched again.
+// The run stays completed in the database meanwhile.
 const PhaseRetryMedia = "media-retry"
+
+// settledPhase is the phase a run that was retrying goes back to: the one it
+// had before, or the last one when a crash lost it.
+func settledPhase(rec *record) string {
+	if rec.phase != PhaseRetryMedia {
+		return rec.phase
+	}
+	ph := PhasesFor(rec.source)
+	return ph[len(ph)-1]
+}
 
 // RetryMedia fetches again, in the background, the media files a completed
 // WordPress run recorded as failed, and says how many it will try. The run
@@ -46,7 +57,7 @@ func (m *Manager) RetryMedia(ctx context.Context, id uuid.UUID, actor Actor) (in
 	if j.release, err = wpimport.AcquireImportLock(ctx, m.sessions()); err != nil {
 		return 0, err
 	}
-	tag, err := m.cfg.Pool.Exec(ctx, `UPDATE hatamoto_import_runs SET status = 'running', phase = $2, error = '' WHERE id = $1 AND status = 'completed'`, id, PhaseRetryMedia)
+	tag, err := m.cfg.Pool.Exec(ctx, `UPDATE hatamoto_import_runs SET phase = $2, error = '' WHERE id = $1 AND status = 'completed'`, id, PhaseRetryMedia)
 	if err != nil {
 		return 0, err
 	}
@@ -54,6 +65,7 @@ func (m *Manager) RetryMedia(ctx context.Context, id uuid.UUID, actor Actor) (in
 		return 0, ErrState
 	}
 	m.audit(ctx, actor, "import.retry_media", id, map[string]any{"files": n})
+	j.retry = true
 	launched = true
 	m.launch(id, j, func(ctx context.Context, j *job) { m.retryFn(ctx, id, rec, &prev, actor, j) })
 	return n, nil
@@ -66,7 +78,7 @@ func (m *Manager) retryMediaJob(ctx context.Context, id uuid.UUID, rec *record, 
 		// Back to completed with the old phase, whatever happened above.
 		bg := context.WithoutCancel(ctx)
 		raw, _ := jsonx.Marshal(res)
-		_, _ = m.cfg.Pool.Exec(bg, `UPDATE hatamoto_import_runs SET status = 'completed', phase = $2, report = $3, error = '', finished_at = now() WHERE id = $1`, id, rec.phase, raw)
+		_, _ = m.cfg.Pool.Exec(bg, `UPDATE hatamoto_import_runs SET status = 'completed', phase = $2, report = $3, error = '', finished_at = now() WHERE id = $1`, id, settledPhase(rec), raw)
 		detail := map[string]any{"imported": res.MediaRetried - prev.MediaRetried, "still_failing": len(wpimport.FailedMedia(res))}
 		if err != nil {
 			detail["error"] = m.scrub(id, err)

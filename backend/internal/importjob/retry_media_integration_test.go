@@ -66,8 +66,12 @@ func TestRetryMediaJob(t *testing.T) {
 		t.Fatalf("RetryMedia = %d, %v", n, err)
 	}
 	<-started
-	if s, p := r.statusPhase(id); s != "running" || p != PhaseRetryMedia {
+	// The row stays completed, so a crash cannot make it look interrupted.
+	if s, p := r.statusPhase(id); s != "completed" || p != PhaseRetryMedia {
 		t.Fatalf("while retrying: %s/%s", s, p)
+	}
+	if run, err := r.m.Get(ctx, id); err != nil || run.Status != StatusRunning || run.Phase != PhaseRetryMedia {
+		t.Fatalf("view while retrying = %+v, %v", run, err)
 	}
 	if _, err := r.m.RetryMedia(ctx, id, actor); !errors.Is(err, ErrBusy) {
 		t.Fatalf("second call = %v, want ErrBusy", err)
@@ -93,6 +97,38 @@ func TestRetryMediaJob(t *testing.T) {
 	if _, err := r.m.RetryMedia(ctx, uuid.New(), actor); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown run = %v, want ErrNotFound", err)
 	}
+}
+
+// A retry the server never finished (killed, restarted) leaves a completed row
+// in the media-retry phase: it shows as a normal completed run, offers no
+// Resume or Stop, and can be retried again.
+func TestStrandedRetryIsCompleted(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	res := &wpimport.Result{RunID: uuid.New(), Report: &wpimport.Report{Source: "wordpress:old.example.test", Site: wpimport.Site{URL: "https://old.example.test"}},
+		MediaFailed: 1, Errors: []wpimport.ItemError{{Kind: "media", ID: "9", Title: "https://old.example.test/a.pdf", Err: "HTTP 404"}}}
+	id := r.runWithReport("completed", res)
+	if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET phase = $2 WHERE id = $1`, id, PhaseRetryMedia); err != nil {
+		t.Fatal(err)
+	}
+	run, err := r.m.Get(ctx, id)
+	if err != nil || run.Status != StatusCompleted || run.Phase != "audit" || run.Result == nil {
+		t.Fatalf("stranded run = %+v, %v", run, err)
+	}
+	if err := r.m.Resume(ctx, id, Actor{}, "", nil); !errors.Is(err, ErrState) {
+		t.Fatalf("Resume = %v, want ErrState", err)
+	}
+	if err := r.m.Cancel(ctx, id, Actor{}); !errors.Is(err, ErrState) {
+		t.Fatalf("Cancel = %v, want ErrState", err)
+	}
+	if s, _ := r.statusPhase(id); s != "completed" {
+		t.Fatalf("status = %s", s)
+	}
+	r.m.retryFn = func(context.Context, uuid.UUID, *record, *wpimport.Result, Actor, *job) {}
+	if n, err := r.m.RetryMedia(ctx, id, Actor{}); err != nil || n != 1 {
+		t.Fatalf("RetryMedia = %d, %v", n, err)
+	}
+	r.waitFree(id)
 }
 
 type atomicCount struct{ v atomic.Int32 }
