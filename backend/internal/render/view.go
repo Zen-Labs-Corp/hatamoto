@@ -554,6 +554,10 @@ type Section struct {
 	Content   map[string]any
 	IsVisible *bool
 	SortOrder int
+	// NeedsLive marks a section that only works on a live site (set by the
+	// server for a section a render.page plugin placed); the section marker
+	// then carries data-hm-needs-live.
+	NeedsLive bool
 }
 
 // SiteView is the site-wide data shared by every page.
