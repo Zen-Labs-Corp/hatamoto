@@ -282,6 +282,13 @@ func (r *PostgresRepository) List(ctx context.Context, filter *ListMediaFilter, 
 			args = append(args, filter.MimeType+"%")
 			argIdx++
 		}
+		if len(filter.ExcludeMimes) > 0 {
+			filterClause := fmt.Sprintf(" AND mime_type <> ALL($%d)", argIdx)
+			baseQuery += filterClause
+			countQuery += filterClause
+			args = append(args, filter.ExcludeMimes)
+			argIdx++
+		}
 		if filter.Audio {
 			filterClause := " AND (mime_type IN ('audio/mpeg', 'audio/wave', 'application/ogg') OR (mime_type = 'video/mp4' AND lower(filename) LIKE '%.m4a'))"
 			baseQuery += filterClause

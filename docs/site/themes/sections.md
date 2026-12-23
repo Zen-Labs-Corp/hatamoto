@@ -33,6 +33,22 @@ Three habits make a section editable on the canvas. Put `{{hmf "path"}}` on ever
 
 Sections with `isVisible: false` are skipped, and the rest are ordered by `sort_order`. An unknown section type renders as the HTML comment `<!-- unknown section type: name -->`, with no marker. A section whose template fails to execute leaves `<!-- section render failed: type -->`, and the page is then served with `Cache-Control: private, no-cache, no-store` and not stored in the HTML cache, since the failure may be transient. Each section runs twice per uncached render, so template functions called from a section must be free of side effects.
 
+### Change the section wrapper
+
+The default `section` partial prints `<section class="hm-section hm-section--<type>">` around every section. A theme that reuses CSS written for other markup (for example child selectors such as `.content-area > h1`) can replace that element by shipping its own `partials/section.html`:
+
+```gotemplate
+{{define "section"}}{{if .Comment}}{{.CommentHTML}}{{else}}<div class="content-area" {{hmsec .}}>{{template "section-dispatch" .}}</div>{{end}}{{end}}
+```
+
+Keep three things from the default partial:
+
+- `{{hmsec .}}` on exactly one element per section. It prints the `data-hm-section` and `data-hm-type` markers the editor uses to select a section on the canvas, and the section's anchor `id`. Without it click-to-edit stops working for every section.
+- The `.Comment` branch. Native builder nodes and unknown section types pass through the partial as `.Comment`, and must be printed as they are.
+- `{{template "section-dispatch" .}}` for the body. It picks the `section-<type>` template; calling `section-dispatch` from a layout instead of going through the partial drops the markers.
+
+The element can be any tag, and it does not have to carry the `hm-section` classes. Your section templates then sit directly inside it.
+
 ## The schema
 
 `schemas/<type>.json` describes the section's `content`. The supported JSON Schema subset is plain structural keywords: `type`, `properties`, `items`, `enum`, `default`, `title`, `description`, `required` and numeric or length bounds. The admin form cannot render `$ref`, `oneOf`, `anyOf`, `allOf` or `patternProperties`, so a schema using any of them is rejected when the theme loads, as is an unknown `x-hm-field` kind or an `x-hm-section.example` that is not an object, names a property the schema does not have, or has a value of the wrong type or outside an `enum`. The checks walk nested properties and array items.

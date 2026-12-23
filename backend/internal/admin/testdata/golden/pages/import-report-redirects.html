@@ -90,6 +90,7 @@
 <li><a class="hm-subnav__link" href="/admin/settings/linking"><span>Internal linking</span></a></li>
 <li><a class="hm-subnav__link" href="/admin/settings/embeds"><span>Embeds</span></a></li>
 <li><a class="hm-subnav__link" href="/admin/settings/comments"><span>Comments</span></a></li>
+<li><a class="hm-subnav__link" href="/admin/settings/media-limits"><span>Media</span></a></li>
 <li><a class="hm-subnav__link" href="/admin/settings/kits"><span>Kits</span></a></li>
 <li class="hm-subnav__group" role="presentation">System</li>
 <li><a class="hm-subnav__link" href="/admin/settings/api-keys"><span>Integrations</span></a></li>
@@ -127,10 +128,14 @@
 <section class="hm-card" id="errors" aria-labelledby="errors-title">
 <div class="hm-card__head"><h2 class="hm-card__title" id="errors-title">Items that failed</h2></div>
 <div class="hm-card__body">
+<p>Media: 30 imported, 1 not imported.</p>
 <div class="hm-table__scroll" role="region" aria-label="Items that failed" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items that failed to import, with the reason</caption>
 <thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">What went wrong</th></tr></thead>
 <tbody><tr><th scope="row" class="hm-table__rowhead">https://old.example.com/wp-content/uploads/gone.jpg</th><td data-label="Kind">media</td><td data-label="What went wrong">HTTP 404</td></tr>
 </tbody></table></div>
+<p class="hm-muted">Fetches only the media files that failed, for example after you raised the limit in Settings &gt; Media. Imported pages are left as they are; a re-sync links them to the files.</p>
+<form method="post" action="/admin/settings/import/wordpress/00000000-0000-4000-8000-00000000000c/resume"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="action" value="retry-media">
+<footer class="hm-card__foot hm-card__foot--plain"><button type="submit" class="hm-btn hm-btn--secondary"><span>Retry failed media</span></button></footer></form>
 </div></section>
 <section class="hm-card" id="warnings" aria-labelledby="warnings-title">
 <div class="hm-card__head"><h2 class="hm-card__title" id="warnings-title">Warnings</h2></div>
