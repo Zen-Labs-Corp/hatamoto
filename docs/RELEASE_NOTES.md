@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor icon lists keep their links and icons
+
+- **What.** An Elementor icon list became a plain bulleted list: links on its items (a phone number, an email address, another page) were dropped, and so were the icons. A list with a link on any item now comes across as a bulleted list in rich text whose items keep their links; links to pages of the old site point at the imported pages. A list without links keeps its icon when every item shows the same one and the builder's list has a match for it (a tick, an arrow, a clock, an envelope and others). The page's line in the report says how many icon lists show plain bullets instead of their icons, as the builder's list holds one icon per list and none next to links.
+- **Compatibility.** New imports, from an export file and from the site's address.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
