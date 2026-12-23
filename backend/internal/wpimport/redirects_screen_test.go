@@ -144,3 +144,22 @@ func TestParseRedirectsCSVCapsSkippedRows(t *testing.T) {
 		t.Errorf("rows %d, more %d; want %d and %d", len(got.Rows), got.MoreSkipped, 1+MaxRedirectFailures, junk-MaxRedirectFailures)
 	}
 }
+
+// An unclosed quote spoils its own line only; the lines after it still parse.
+func TestParseRedirectsCSVUnclosedQuoteMidFile(t *testing.T) {
+	got := parseScreen(t, "/a,/b\n\"/bad,/x\n/c,/d\n/e,/f\n")
+	want := []struct {
+		line   int
+		source string
+		reason string
+	}{{1, "/a", ""}, {2, "/bad,/x", SkipUnknownShape}, {3, "/c", ""}, {4, "/e", ""}}
+	if len(got.Rows) != len(want) {
+		t.Fatalf("rows = %+v", got.Rows)
+	}
+	for i, w := range want {
+		r := got.Rows[i]
+		if r.Line != w.line || r.Rule.Source != w.source || r.Reason != w.reason {
+			t.Errorf("row %d = %+v, want %+v", i, r, w)
+		}
+	}
+}

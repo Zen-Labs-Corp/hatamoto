@@ -82,14 +82,37 @@ func ParseRedirectsCSV(r io.Reader) (*RedirectRows, error) {
 // screenRawsFromCSV reads the records; the first one is a header when it names
 // source and target, data when it starts with a path or an http(s) address.
 func screenRawsFromCSV(data []byte) ([]rawRedirect, error) {
-	rd := csv.NewReader(bytes.NewReader(data))
-	rd.LazyQuotes = true
-	rd.FieldsPerRecord = -1
-	first, err := rd.Read()
-	if err != nil {
+	// A redirect never spans lines, so each physical line is its own record: a
+	// stray quote spoils that one line instead of swallowing the rest.
+	lines := strings.Split(string(data), "\n")
+	readLine := func(i int) ([]string, error) {
+		text := strings.TrimSuffix(lines[i], "\r")
+		if text == "" {
+			return nil, io.EOF // blank
+		}
+		rd := csv.NewReader(strings.NewReader(text))
+		rd.LazyQuotes = true
+		rd.FieldsPerRecord = -1
+		return rd.Read()
+	}
+	next := 0
+	var first []string
+	firstLine := 0
+	for ; next < len(lines); next++ {
+		rec, err := readLine(next)
+		if errors.Is(err, io.EOF) {
+			continue
+		}
+		if err != nil {
+			return nil, errRedirectsFormat
+		}
+		first, firstLine = rec, next+1
+		next++
+		break
+	}
+	if first == nil {
 		return nil, errRedirectsFormat
 	}
-	firstLine, _ := rd.FieldPos(0)
 	col := map[string]int{}
 	for i, h := range first {
 		name := strings.ToLower(strings.TrimSpace(h))
@@ -166,22 +189,16 @@ func screenRawsFromCSV(data []byte) ([]rawRedirect, error) {
 	if pending != nil {
 		handle(*pending, firstLine)
 	}
-	for {
-		rec, err := rd.Read()
+	for ; next < len(lines); next++ {
+		rec, err := readLine(next)
 		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			line := 0
-			var pe *csv.ParseError
-			if errors.As(err, &pe) {
-				line = pe.StartLine
-			}
-			out = append(out, rawRedirect{line: line, unknown: true})
 			continue
 		}
-		line, _ := rd.FieldPos(0)
-		handle(rec, line)
+		if err != nil {
+			out = append(out, rawRedirect{line: next + 1, unknown: true})
+			continue
+		}
+		handle(rec, next+1)
 	}
 	return out, nil
 }
