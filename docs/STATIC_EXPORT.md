@@ -67,7 +67,7 @@ site only).
   IndexNow key file when it is on.
 - Theme files and fonts.
 - Plugin asset files under `p/<plugin>/assets/` (stylesheets, scripts and what they
-  reference). A cache-busting `?v=` query on their links is dropped: the file is
+  reference). A query on their links (such as a cache-busting `?v=`) is dropped: the file is
   written once at the plain path.
 - Media files and variants that a fetched page, stylesheet or sitemap refers
   to.
