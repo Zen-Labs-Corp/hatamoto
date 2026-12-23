@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Word, Excel, PowerPoint and ZIP files in the media library
+
+- **What.** The media library now takes Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.pptx`), OpenDocument files (`.odt`, `.ods`, `.odp`) and ZIP archives, the files a site offers as downloads. Each upload is checked to be the document its name says (the same check form uploads make), and it is always served as a download under its own type, with `nosniff` and a sandbox policy, never opened in the browser. A WordPress import copies them too, so the links to a booking form or price list keep working; before, the import refused them as "invalid mime type" and turned their links into plain text without a word in the docs. Files the library still refuses (Office 97-2003 `.doc`, `.xls`, `.ppt`, macro-enabled files) are named in the import report in plain words, with what happened to their links and what to do.
+- **Compatibility.** No change for files already stored. Legacy and macro-enabled Office files stay refused. A static export already sends files of these types as downloads.
+- **Migration.** None. **Rollback floor:** an older binary serves a stored document as a generic download (`application/octet-stream`); nothing is lost.
+
 ## Next release: classic galleries come across from an export file
 
 - **What.** An import from an export file removed every classic `[gallery]` shortcode, and its pictures with it; the report said only "shortcodes removed: gallery". The gallery is now rebuilt from the attachments in the file, as WordPress builds it: the pictures its `ids` name, in that order, or without `ids` the images attached to the page or post. Columns, `exclude`, `orderby`, `order` and `link="none"` are followed, captions show under the pictures, and each picture links to its file. A picture the file does not hold is named on the page's line of the report.
