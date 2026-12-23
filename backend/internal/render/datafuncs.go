@@ -378,8 +378,9 @@ func widestOf(vs []ImageVariant) int {
 // pictureSources builds the <source> tags that go before an <img> inside a
 // <picture>: one per modern format that has copies, best format first. A
 // format whose widest copy is narrower than the widest fallback copy (up to
-// 1024 px, the largest resized copy) is left out, so choosing it can never give
-// a smaller picture than the fallback would. "" means: no <picture>.
+// the largest resized copy, at least 1024 px so rows stored before the 1600
+// and 2400 px sizes render as before) is left out, so choosing it can never
+// give a smaller picture than the fallback would. "" means: no <picture>.
 func pictureSources(ds DataSource, src, sizes string) string {
 	src = imgSrc(src)
 	if ds == nil || !strings.HasPrefix(src, "/") && !strings.HasPrefix(src, "http") {
@@ -388,7 +389,13 @@ func pictureSources(ds DataSource, src, sizes string) string {
 	all := ds.ImageVariants(src)
 	fallback := variantsOfType(all, "")
 	widest := widestOf(fallback)
-	need := min(widest, 1024)
+	resized := 0 // widest resized copy: the widest fallback entry narrower than the original
+	for _, f := range fallback {
+		if f.Width < widest {
+			resized = max(resized, f.Width)
+		}
+	}
+	need := min(widest, max(1024, resized))
 	var b strings.Builder
 	for _, typ := range modernTypes {
 		vs := variantsOfType(all, typ)
@@ -397,7 +404,7 @@ func pictureSources(ds DataSource, src, sizes string) string {
 		}
 		// A browser that picks a <source> never reads the <img> srcset, so the
 		// original must be a candidate here too or HiDPI screens would get an
-		// upscaled 1024 px copy. The type attribute only gates the source.
+		// upscaled resized copy. The type attribute only gates the source.
 		if widestOf(vs) < widest {
 			for _, f := range fallback {
 				if f.Width == widest {
