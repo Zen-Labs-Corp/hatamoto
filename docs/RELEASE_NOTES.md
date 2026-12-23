@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress re-sync keeps the menu changes you made
+
+- **What.** **Keep my edits on re-import** (`--keep-edited`) covered pages and posts only: a re-sync put every menu back to the WordPress version and did not say so. A menu changed in Hatamoto since the last import is now left as it is with the option on. With it off the menu is overwritten as before, and the report lists it under **Edits made here**.
+- **Compatibility.** Re-syncs only. The import remembers how it left each menu from its next run on, so changes made before that run are not recognised the first time.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
