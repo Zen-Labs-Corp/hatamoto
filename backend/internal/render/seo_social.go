@@ -40,6 +40,7 @@ func socialHead(h *headView, v *PageView, rawTitle string) {
 	if image == "" {
 		image = ShareLogo(v.BaseURL, v.Site.LogoURL)
 		logoImage = image != ""
+		h.logoImage = logoImage
 	}
 
 	image = encodeURIRef(image)

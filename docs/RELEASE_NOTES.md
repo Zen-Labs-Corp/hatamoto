@@ -4,6 +4,7 @@
 
 - **What.** A page with no SEO fields now prints a robots meta (`index,follow,max-image-preview:large`), an `og:title` and `twitter:title` equal to its `<title>` (site name included), and an `og:image` and `twitter:image` from the site logo when the logo is not an SVG. The logo keeps the summary card.
 - **Compatibility.** Every public page changes on upgrade: a robots tag appears, `og:title` and `twitter:title` gain the site name, and pages without a share image show the site logo. An entry's own values and saved Settings > SEO values still win.
+- **Plugins.** A `render.head` tag with `name` `robots` replaces the default robots meta, and one with `property` `og:image` (or `name` `twitter:image`) replaces the logo share image. Robots and image values set on an entry or in Settings are not replaced.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: the upload size limits are a setting
