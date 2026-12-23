@@ -145,8 +145,8 @@ newsletter opt-in.
 **File upload.** A `file` field takes one file from the visitor. In the designer's inspector
 (Advanced) **Allowed files** lists the extensions it accepts and **Largest file (MB)** its size
 limit (default 10, at most 25; saved as `validation.accept` and `validation.max_mb`). The accept
-list may only hold: pdf, png, jpg, jpeg, gif, webp, txt, csv, md, json, docx, xlsx, pptx, zip.
-Web-executable types (svg, html, js, xml) and programs (exe) cannot be allowed. The server checks
+list may only hold: pdf, png, jpg, jpeg, gif, webp, heic, heif, txt, csv, md, json, docx, xlsx, pptx, zip.
+Web-executable types (svg, html, js, xml) and programs (exe) cannot be allowed. HEIC/HEIF photos are stored as uploaded: no resized copies and no preview in the admin, and a public HEIC keeps its location tags (only JPEG, PNG and WebP are stripped). Use JPEG for images shown on pages. The server checks
 the extension, the size and the file's real content (a `.pdf` that is really an executable or an
 HTML page is refused), and answers 400 with the field's message; nothing is stored on a refusal.
 A form with a file field posts as `multipart/form-data` (the form element, shortcode, hosted

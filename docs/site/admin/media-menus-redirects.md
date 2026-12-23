@@ -19,7 +19,7 @@ In this guide you do four everyday jobs that affect the whole site: upload an im
 > [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
-1. Open **Media** (`<admin>/media`) and press **Upload**. Choose up to 20 files at once. Each file may be up to 50 MB (audio and video up to 300 MB) unless the owner changed the limits in **Settings > Media** or the server's administrator set `MEDIA_MAX_SIZE_MB`, which then replaces the 50 MB. The upload form shows the limits in force.
+1. Open **Media** (`<admin>/media`) and press **Upload**. Choose up to 20 files at once. Each file may be up to 50 MB (audio and video up to 300 MB) unless the owner changed the limits in **Settings > Media** or the server's administrator set `MEDIA_MAX_SIZE_MB`, which then replaces the 50 MB. The upload form shows the limits in force. HEIC and HEIF photos from an iPhone upload too, but they are stored as they are: the library makes no smaller copies and shows no preview, and a public HEIC keeps its location tags. Use JPEG for pictures shown on pages.
 
 2. Open the image you uploaded. Fill in its **Alt text**, a short description for people who cannot see the picture, and a **Caption** if you want one, then save. The library shows a **Missing** badge on every image that still has no alt text. You rarely need the library to insert a picture later: image fields and both editors open it as a picker, with search and an upload button.
 
