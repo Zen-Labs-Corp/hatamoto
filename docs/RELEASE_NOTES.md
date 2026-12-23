@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Contact Form 7's "sent" message comes across, and the report names Mail (2)
+
+- **What.** After an imported Contact Form 7 form was sent, visitors saw Hatamoto's generic "Thank you for your submission!" instead of the message the form showed in WordPress (Messages tab, "Sender's message was sent successfully"). The import now makes that message the form's success message, over the site's address and from an export file. Its text is kept and any markup dropped, as for the other form plugins. Mail (2), the receipt Contact Form 7 can send the visitor, also stopped with no word in the report. The form's report line now says that Mail (2) was not carried and that **Email the visitor a copy** in the form's settings sends a receipt. The receipt is not switched on for the owner: Hatamoto's receipt has its own text, not the Mail (2) body.
+- **Compatibility.** New imports only. A form an earlier import created keeps its message; a re-sync does not change imported forms. A form whose Mail (2) is off reads as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
