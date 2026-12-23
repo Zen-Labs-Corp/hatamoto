@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic audio, video and playlists come across from an export file
+
+- **What.** The classic editor's Add Media button writes `[audio]`, `[video]` and `[playlist]` shortcodes, and WordPress draws the players when it shows the page. An import from the site's address already kept them (an audio player, a "Play the video" link, a player per playlist track). An import from an export file removed them with their files and listed "shortcodes removed: audio, video". It now gives the same result as an import from the address, from the file each shortcode names and the files a playlist lists by id. A shortcode that names no file is removed and listed as before.
+- **Compatibility.** Imports from an export file only. A page with a video is listed for review ("video player replaced by a link to the file"), as from the address.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: maps and players in an embed tag are reported when an import removes them
 
 - **What.** A WordPress page can show a map or a player in an `<embed>` or `<object>` tag; Spectra draws its Google map block that way. Page text keeps neither, so the import dropped them without a word, and a page that lost its map was not listed for review. They are now removed by the import itself and named on the page's line ("embeds removed: embed https://maps.google.com/maps?q=40%20Harbour%20Street..."), like an iframe from another site. A YouTube or Vimeo address in one becomes the usual player.

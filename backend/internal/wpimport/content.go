@@ -222,6 +222,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	if raw && strings.Contains(s, "[gallery") {
 		s = galleries(s, &o, &res)
 	}
+	if raw && mediaSCRe().MatchString(s) {
+		s = mediaShortcodes(s, &o, &res)
+	}
 	slices.Sort(res.ShortcodesConverted)
 	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
 	if raw {
