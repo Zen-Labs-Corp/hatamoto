@@ -45,6 +45,23 @@ func TestFormNotificationBuilder(t *testing.T) {
 		}
 	})
 
+	t.Run("hidden copies: valid, not already a recipient, once each", func(t *testing.T) {
+		t.Parallel()
+		f := notifyForm("a@x.test", "", "")
+		f.Settings.NotifyBcc = "agency@z.test, A@x.test, nope, agency@z.test, b@z.test"
+		n := buildFormNotification(f, data, "site@x.test")
+		if !slices.Equal(n.To, []string{"a@x.test"}) || !slices.Equal(n.Bcc, []string{"agency@z.test", "b@z.test"}) {
+			t.Errorf("To = %v, Bcc = %v", n.To, n.Bcc)
+		}
+		if n := buildFormNotification(f, data, ""); n.Bcc == nil {
+			t.Error("a form with recipients keeps its hidden copies")
+		}
+		f.Settings.NotifyEmail = nil
+		if n := buildFormNotification(f, data, ""); n.To != nil || n.Bcc != nil {
+			t.Errorf("no recipient at all: nothing is sent, To = %v, Bcc = %v", n.To, n.Bcc)
+		}
+	})
+
 	t.Run("empty recipients fall back to the site address", func(t *testing.T) {
 		t.Parallel()
 		for _, notify := range []string{"", " , ", "not-an-address"} {

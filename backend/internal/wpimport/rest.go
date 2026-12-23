@@ -363,6 +363,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			s.loadRedirection(ctx, d)
 		}
 	} else {
+		d.NoAppPassword = true
 		d.Warnings = append(d.Warnings, "no application password: drafts, private posts, menus and settings are not read")
 	}
 	if d.Site.ShowOnFront == "" {
@@ -426,6 +427,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		for _, n := range names {
 			t := types[n]
 			s.list(n)
+			has, archiveSlug := restHasArchive(t.HasArchive)
 			if n == "custom_css" && t.RESTBase != "" {
 				customCSSListed = true
 				d.CustomCSS = s.customCSS(ctx, t.RESTBase)
@@ -435,7 +437,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			}
 			pts = append(pts, typeRef{n, t.RESTBase})
 			if n != "post" && n != "page" {
-				d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: n, Name: t.Name, RESTBase: t.RESTBase, Hierarchical: t.Hierarchical, HasArchive: t.HasArchive == true})
+				d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: n, Name: t.Name, RESTBase: t.RESTBase, Hierarchical: t.Hierarchical, HasArchive: has, ArchiveSlug: archiveSlug})
 			}
 		}
 	}
@@ -660,6 +662,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
 	s.hiddenTypes(d)
+	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	return d, nil
@@ -1634,4 +1637,18 @@ func (s *RESTSource) leftBehind(ctx context.Context, d *Dump, acfItems int) {
 	case acf:
 		d.Warnings = append(d.Warnings, "Advanced Custom Fields is active: custom field values are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)")
 	}
+}
+
+// restHasArchive reads a REST has_archive: true, or a string naming the
+// archive's slug. Anything else means no archive.
+func restHasArchive(v any) (bool, string) {
+	switch x := v.(type) {
+	case bool:
+		return x, ""
+	case string:
+		if s := strings.Trim(strings.TrimSpace(x), "/"); s != "" && !strings.Contains(s, "//") {
+			return true, s
+		}
+	}
+	return false, ""
 }

@@ -1,6 +1,7 @@
 package render
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -34,21 +35,45 @@ func TestSocialHeadImagesAndCard(t *testing.T) {
 		name     string
 		page     PageMeta
 		mut      func(*seo.Social)
+		logo     string
 		wantImg  string
 		wantCard string
 	}{
-		{"site default is absolute and large (A1)", PageMeta{Name: "N"}, site, "https://x.io/site.png", "summary_large_image"},
-		{"type default beats site default", PageMeta{Name: "N"}, typed, "https://x.io/type.png", "summary_large_image"},
-		{"entry image beats type default, made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, typed, "https://x.io/own.png", "summary_large_image"},
-		{"absolute entry image kept", PageMeta{Name: "N", OGImage: "https://cdn.example/own.png"}, typed, "https://cdn.example/own.png", "summary_large_image"},
-		{"entry image without social settings made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, func(*seo.Social) {}, "https://x.io/own.png", "summary_large_image"},
-		{"card summary forced", PageMeta{Name: "N"}, summary, "https://x.io/site.png", "summary"},
-		{"no image no card upgrade", PageMeta{Name: "N"}, func(s *seo.Social) { s.SiteTags = true }, "", "summary"},
+		{"site default is absolute and large (A1)", PageMeta{Name: "N"}, site, "", "https://x.io/site.png", "summary_large_image"},
+		{"type default beats site default", PageMeta{Name: "N"}, typed, "", "https://x.io/type.png", "summary_large_image"},
+		{"entry image beats type default, made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, typed, "", "https://x.io/own.png", "summary_large_image"},
+		{"absolute entry image kept", PageMeta{Name: "N", OGImage: "https://cdn.example/own.png"}, typed, "", "https://cdn.example/own.png", "summary_large_image"},
+		{"entry image without social settings made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, func(*seo.Social) {}, "", "https://x.io/own.png", "summary_large_image"},
+		{"card summary forced", PageMeta{Name: "N"}, summary, "", "https://x.io/site.png", "summary"},
+		{"no image no card upgrade", PageMeta{Name: "N"}, func(s *seo.Social) { s.SiteTags = true }, "", "", "summary"},
 	}
+	cases = append(cases, []struct {
+		name     string
+		page     PageMeta
+		mut      func(*seo.Social)
+		logo     string
+		wantImg  string
+		wantCard string
+	}{
+		{"logo is the last fallback, card stays summary", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/logo.png", "https://x.io/media/logo.png", "summary"},
+		{"entry image beats logo", PageMeta{Name: "N", OGImage: "/own.png"}, func(*seo.Social) {}, "/media/logo.png", "https://x.io/own.png", "summary_large_image"},
+		{"site image beats logo", PageMeta{Name: "N"}, site, "/media/logo.png", "https://x.io/site.png", "summary_large_image"},
+		{"svg logo skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/logo.SVG", "", "summary"},
+		{"svg logo with query skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/logo.svg?v=2", "", "summary"},
+		{"script logo skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "javascript:alert(1)", "", "summary"},
+		{"protocol-relative logo skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "//cdn.example/logo.png", "", "summary"},
+		{"logo is encoded", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/my logo.png", "https://x.io/media/my%20logo.png", "summary"},
+		{"https logo kept as is", PageMeta{Name: "N"}, func(*seo.Social) {}, "https://cdn.example/logo.png", "https://cdn.example/logo.png", "summary"},
+		{"uppercase scheme logo kept", PageMeta{Name: "N"}, func(*seo.Social) {}, "HTTPS://cdn.example/logo.png", "HTTPS://cdn.example/logo.png", "summary"},
+		{"data logo skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "data:image/png;base64,AAAA", "", "summary"},
+		{"no logo", PageMeta{Name: "N"}, func(*seo.Social) {}, "", "", "summary"},
+	}...)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			h := seoHead(seoView(tc.page, socialSettings(tc.mut)), false)
+			v := seoView(tc.page, socialSettings(tc.mut))
+			v.Site.LogoURL = tc.logo
+			h := seoHead(v, false)
 			img, _ := metaValue(h.OG, "og:image")
 			if img != tc.wantImg {
 				t.Errorf("og:image %q, want %q", img, tc.wantImg)
@@ -79,6 +104,22 @@ func TestSocialHeadTitleAndDescription(t *testing.T) {
 	}
 	if got, _ := metaValue(h.Twitter, "twitter:title"); got != "Install | Docs" {
 		t.Errorf("twitter:title %q", got)
+	}
+
+	// With no social title, og:title is the final <title>, and is not doubled.
+	def0 := seo.Defaults()
+	for _, name := range []string{"Home", "Home | Site"} {
+		v := seoView(PageMeta{Name: name, Title: name}, &def0)
+		h := seoHead(v, false)
+		if h.Title != "Home | Site" {
+			t.Fatalf("<title> %q", h.Title)
+		}
+		if got, _ := metaValue(h.OG, "og:title"); got != h.Title {
+			t.Errorf("og:title %q, want %q", got, h.Title)
+		}
+		if got, _ := metaValue(h.Twitter, "twitter:title"); got != h.Title {
+			t.Errorf("twitter:title %q, want %q", got, h.Title)
+		}
 	}
 
 	// A hand-written social title and description win (A3).
@@ -224,5 +265,52 @@ func TestEncodeURIRef(t *testing.T) {
 		if got := encodeURIRef(in); got != want {
 			t.Errorf("encodeURIRef(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestPluginHeadTagsReplaceCoreDefaults(t *testing.T) {
+	t.Parallel()
+	robots := HeadTag{Kind: "meta", Attrs: map[string]string{"name": "robots", "content": "noindex"}}
+	image := HeadTag{Kind: "meta", Attrs: map[string]string{"property": "og:image", "content": "https://x.io/p.png"}}
+
+	build := func(page PageMeta, set *seo.Settings, tags ...HeadTag) headView {
+		v := seoView(page, set)
+		v.Site.LogoURL = "/media/logo.png"
+		return buildHeadView(context.Background(), v, hostileFilter(tags...))
+	}
+	set := seo.Defaults()
+
+	h := build(PageMeta{Name: "N"}, &set, robots, image)
+	if h.Robots != "" {
+		t.Errorf("default robots %q printed next to a plugin robots tag", h.Robots)
+	}
+	if _, ok := metaValue(h.OG, "og:image"); ok {
+		t.Error("logo og:image printed next to a plugin og:image")
+	}
+	if _, ok := metaValue(h.Twitter, "twitter:image"); ok {
+		t.Error("logo twitter:image printed next to a plugin og:image")
+	}
+
+	h = build(PageMeta{Name: "N"}, &set)
+	if h.Robots == "" {
+		t.Error("default robots missing without a plugin tag")
+	}
+	if img, _ := metaValue(h.OG, "og:image"); img != "https://x.io/media/logo.png" {
+		t.Errorf("logo og:image %q without a plugin tag", img)
+	}
+
+	// An entry value, a site value and an entry image stay.
+	h = build(PageMeta{Name: "N", RobotsRaw: "nofollow", OGImage: "/own.png"}, &set, robots, image)
+	if h.Robots == "" {
+		t.Error("entry robots dropped")
+	}
+	if img, _ := metaValue(h.OG, "og:image"); img != "https://x.io/own.png" {
+		t.Errorf("entry og:image %q", img)
+	}
+	site := seo.Defaults()
+	ms := 40
+	site.Robots.MaxSnippet = &ms
+	if h := build(PageMeta{Name: "N"}, &site, robots); h.Robots == "" {
+		t.Error("site robots dropped")
 	}
 }

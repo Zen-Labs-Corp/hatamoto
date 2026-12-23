@@ -74,11 +74,12 @@ func (f *fakeStore) List404Entries(context.Context, NotFoundListParams) ([]*NotF
 func (f *fakeStore) ListRecent404Entries(context.Context, time.Time, int) ([]*NotFoundEntry, error) {
 	return nil, nil
 }
-func (f *fakeStore) Ignore404Entry(context.Context, uuid.UUID) error               { return nil }
-func (f *fakeStore) Delete404Entry(context.Context, uuid.UUID) error               { return nil }
-func (f *fakeStore) DeleteAll404Entries(context.Context) (int64, error)            { return 0, nil }
-func (f *fakeStore) Link404ToRedirect(context.Context, uuid.UUID, uuid.UUID) error { return nil }
-func (f *fakeStore) DeleteRedirect(context.Context, uuid.UUID) error               { return nil }
+func (f *fakeStore) Ignore404Entry(context.Context, uuid.UUID) error                 { return nil }
+func (f *fakeStore) Delete404Entry(context.Context, uuid.UUID) error                 { return nil }
+func (f *fakeStore) DeleteAll404Entries(context.Context) (int64, error)              { return 0, nil }
+func (f *fakeStore) Link404ToRedirect(context.Context, uuid.UUID, uuid.UUID) error   { return nil }
+func (f *fakeStore) DeleteRedirect(context.Context, uuid.UUID) error                 { return nil }
+func (f *fakeStore) ExistingSourcePaths(context.Context, []string) ([]string, error) { return nil, nil }
 func (f *fakeStore) ListRedirects(context.Context, RedirectListParams) ([]*Redirect, int, error) {
 	return nil, 0, nil
 }
@@ -235,6 +236,32 @@ func TestPeekMirrorsLookupOrderWithoutCounting(t *testing.T) {
 	defer store.mu.Unlock()
 	if len(store.hits) != 0 {
 		t.Fatalf("Peek incremented hit counters: %v", store.hits)
+	}
+}
+
+// The public site looks rules up by the path without its trailing slash: a
+// rule saved as "/old-page/" (the usual WordPress form) must still fire, and
+// the live lookup and Peek (Explain a URL) must agree on every path.
+func TestCheckRedirectAgreesWithPeek(t *testing.T) {
+	store := newFakeStore(
+		&Redirect{SourcePath: "/old-page/", TargetURL: "/new-page"},
+		&Redirect{SourcePath: "/plain", TargetURL: "/p"},
+		&Redirect{SourcePath: "/docs/**", TargetURL: "/broad/$1"},
+	)
+	s := newTestService(t, store, nil)
+	ctx := WithoutCounting(context.Background())
+	for _, path := range []string{"/old-page", "/old-page/", "/plain", "/plain/", "/docs/a", "/docs/a/", "/", "/nothing"} {
+		live := s.CheckRedirect(ctx, path)
+		if live == nil {
+			live = s.CheckRedirectPattern(ctx, path)
+		}
+		peek := s.Peek(ctx, path)
+		if (live == nil) != (peek == nil) || (live != nil && live.TargetURL != peek.TargetURL) {
+			t.Errorf("%s: live %+v, Peek %+v", path, live, peek)
+		}
+	}
+	if rd := s.CheckRedirect(ctx, "/old-page"); rd == nil || rd.TargetURL != "/new-page" {
+		t.Errorf("a rule saved with a trailing slash does not fire for the slashless request path: %+v", rd)
 	}
 }
 
