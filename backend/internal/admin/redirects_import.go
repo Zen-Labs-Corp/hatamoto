@@ -246,6 +246,11 @@ func importSkipSentence(reason string) string {
 		return "Leave out ? and what follows in From"
 	case wpimport.SkipUnknownShape:
 		return "Could not read this line. Use from,to,code"
+	case wpimport.SkipRegex:
+		return "Regular expression rules cannot be imported"
+	}
+	if strings.HasSuffix(reason, " match") {
+		return "Only rules for every visitor can be imported"
 	}
 	if strings.HasSuffix(reason, " action") {
 		return "Not a redirect type. Use 301, 302, 307 or 308"

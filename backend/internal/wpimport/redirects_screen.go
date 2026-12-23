@@ -133,6 +133,15 @@ func screenRawsFromCSV(data []byte) ([]rawRedirect, error) {
 				raw.code = 0
 			}
 		}
+		if v, _ := cell("type"); v != "" {
+			raw.actionType = strings.ToLower(v)
+		}
+		if v, _ := cell("match"); v != "" {
+			raw.matchType = strings.ToLower(v)
+		}
+		if v, _ := cell("regex"); v != "" {
+			raw.regex, _ = boolOf(v)
+		}
 		if v, _ := cell("status"); strings.EqualFold(v, "disabled") {
 			raw.enabled = false
 		}

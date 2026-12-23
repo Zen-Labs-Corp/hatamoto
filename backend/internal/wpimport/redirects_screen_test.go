@@ -116,3 +116,23 @@ func TestParseRedirectsCSVLimits(t *testing.T) {
 		t.Errorf("foreign header: err = %v, want ErrRedirectsFileFormat", err)
 	}
 }
+
+// A Redirection plugin export carries regex, type and match columns; the screen
+// must skip the rows the WP wizard skips instead of storing them as plain rules.
+func TestParseRedirectsCSVSkipsNonPlainRedirectionRows(t *testing.T) {
+	in := "source,target,regex,code,type,match,status\n" +
+		"/plain,/x,0,301,url,url,enabled\n" +
+		"/old/(.*),/new/$1,1,301,url,url,enabled\n" +
+		"/members,/x,0,301,url,login,enabled\n" +
+		"/pass,/x,0,301,pass,url,enabled\n"
+	got := parseScreen(t, in)
+	want := []string{"", SkipRegex, "login match", "pass action"}
+	if len(got.Rows) != len(want) {
+		t.Fatalf("rows = %+v", got.Rows)
+	}
+	for i, w := range want {
+		if got.Rows[i].Reason != w {
+			t.Errorf("row %d reason = %q, want %q", i, got.Rows[i].Reason, w)
+		}
+	}
+}
