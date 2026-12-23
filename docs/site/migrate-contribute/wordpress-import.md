@@ -38,6 +38,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
    - How many posts, pages, drafts, images, categories, tags, authors and menus it found.
    - Your WordPress **permalink** structure, the rule WordPress uses to build post addresses, and whether Hatamoto can use the same rule.
    - Plugins it noticed, such as an SEO plugin, a page builder, a form plugin or a multilingual plugin.
+   - A **Shop** line for a WooCommerce site. Shop functions do not come across: products become pages without prices or an Add to cart button, the cart, checkout and My account pages are left out, and the shop page is imported as a draft.
    - **Expected fidelity**: the share of items that come across without loss, and each item that does not, with the reason.
    - A warning if the site is in several languages. Every language is imported and tagged with its own locale. Imported items in a language that is not a public locale of your site stay off the public site, and the import never adds locales itself.
 

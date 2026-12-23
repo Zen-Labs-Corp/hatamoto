@@ -166,11 +166,14 @@ type Item struct {
 	// FeaturedMedia is a Media.ID.
 	FeaturedMedia string
 	Terms         []TermRef
-	Protected     bool   // password protected
-	Lang          string // language tag as the source gave it (WPML or Polylang); empty when it gave none
-	SEO           SEO
-	Meta          map[string]string
-	Comments      []Comment
+	Protected     bool // password protected
+	// ShopRole is the WooCommerce page this item is: shop, cart, checkout,
+	// myaccount or order_tracking (see shop.go); "" for any other item.
+	ShopRole string
+	Lang     string // language tag as the source gave it (WPML or Polylang); empty when it gave none
+	SEO      SEO
+	Meta     map[string]string
+	Comments []Comment
 	// ElementorCSS is the page's own Elementor stylesheet (REST source), which
 	// holds the flex direction and alignment the rendered markup leaves out.
 	ElementorCSS string `json:"-"`
@@ -269,6 +272,8 @@ type Detection struct {
 	Namespaces    []string
 	CustomTypes   []CustomType
 	PermalinkNote string
+	// Shop names the shop plugin of the site ("WooCommerce"); "" for none.
+	Shop string
 }
 
 // CustomType is a public custom post type of the source.

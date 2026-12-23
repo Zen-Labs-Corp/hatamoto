@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WooCommerce import keeps the shop address, drops dead menu links and says what stays behind
+
+- **What.** The cart, checkout and My account pages were already left out by default. The import now also finds them under another name or address, from WooCommerce's own page settings (read with an administrator's application password), and leaves out the menu items that linked them, with a warning: those were links to a page that answers 404. The shop page is a draft, so its address lists the products, and a menu item for it links there. When WordPress showed the shop page on the front, the site keeps its own home page and the report says why. An order tracking page is a draft. The scan has a **Shop** line, also in the report and the command line summary, that says shop functions do not come across, which pages are left out, and that products come across as pages without prices or an Add to cart button; products count as small losses instead of "without changes". From an export file, WooCommerce's bookkeeping taxonomies (`product_type`, `product_visibility`, `product_shipping_class`) are no longer imported: they made public archives such as `/product_type/simple/`. Part of #826.
+- **Compatibility.** Imports only. With `--woo-pages` the cart, checkout and account pages come back as drafts, not published.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

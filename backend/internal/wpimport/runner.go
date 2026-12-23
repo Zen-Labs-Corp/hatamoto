@@ -361,6 +361,9 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 	}
 	r.res.Warnings = append(r.res.Warnings, r.dump.Warnings...)
 	r.res.Report = Scan(r.dump, r.st.ref)
+	if line := r.res.Report.Shop; line != "" {
+		r.res.Warnings = append(r.res.Warnings, line)
+	}
 	defer func() {
 		status := RunCompleted
 		if err != nil {
@@ -414,6 +417,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		r.phase(ctx, "audit")
 		r.res.Audit = Audit(ctx, r.dump.Site.URL, r.dump.OldURLs, r.opts.Audit)
 		r.res.Audit.hideAuthors(r.hiddenAuthors)
+		r.res.Audit.explainShopPages(shopPaths(r.dump))
 		for _, c := range r.res.URLConflicts {
 			r.res.Audit.Unresolved = append(r.res.Audit.Unresolved, AuditFailure{URL: c.URL, Status: 200, Reason: c.Reason})
 		}
