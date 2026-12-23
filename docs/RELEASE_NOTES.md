@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor sections keep their background over the site's address
+
+- **What.** Imported over the site's address, an Elementor section or container lost its background picture, its background colour and its padding: a hero with a photo became a few lines of text on the page background. These live only in the page's own Elementor stylesheet, which the import already reads for row directions. It now also reads the background picture (a single `url()`), the background colour and a padding in pixels for each section, column and container. The picture is the one imported into the media library.
+- **Compatibility.** New imports over the site's address only; an export file already carried these. Gradients, overlays, background videos and paddings in other units are still not read.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
