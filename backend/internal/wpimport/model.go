@@ -226,6 +226,11 @@ type SEO struct {
 	// the value the owner typed, so it may be the plugin's default.
 	TitleRendered bool
 	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
+
+	// XTitle, XDescription and XImage are what the owner set for X (Twitter)
+	// apart from the social ones; "" where X shows those. Hatamoto has one
+	// set for every network, so the report names the items that had them.
+	XTitle, XDescription, XImage string
 }
 
 // Menu is a navigation menu.

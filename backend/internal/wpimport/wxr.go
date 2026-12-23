@@ -906,5 +906,17 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 		s.OGTitle = expandTemplate(meta[k[0]], site, it)
 		s.OGDescription = expandTemplate(meta[k[1]], site, it)
 	}
+	// The X (Twitter) title, description and image are post meta too. Rank
+	// Math uses them only with "Use Data from Facebook Tab" off.
+	xKeys := map[string][3]string{
+		"yoast":    {"_yoast_wpseo_twitter-title", "_yoast_wpseo_twitter-description", "_yoast_wpseo_twitter-image"},
+		"rankmath": {"rank_math_twitter_title", "rank_math_twitter_description", "rank_math_twitter_image"},
+		"seopress": {"_seopress_social_twitter_title", "_seopress_social_twitter_desc", "_seopress_social_twitter_img"},
+	}
+	if k, ok := xKeys[s.Source]; ok && (s.Source != "rankmath" || meta["rank_math_twitter_use_facebook"] == "off") {
+		s.XTitle = apartFrom(expandTemplate(meta[k[0]], site, it), s.OGTitle)
+		s.XDescription = apartFrom(expandTemplate(meta[k[1]], site, it), s.OGDescription)
+		s.XImage = apartFrom(meta[k[2]], s.OGImage)
+	}
 	return s
 }
