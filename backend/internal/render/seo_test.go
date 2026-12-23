@@ -108,6 +108,9 @@ func TestSEOTitleExact(t *testing.T) {
 		{"custom templates exact", PageMeta{Title: "About Our Team", TitleSet: true, TitleExact: true}, &custom, "About Our Team"},
 		{"exact needs a written title", PageMeta{Title: "About Our Team", TitleExact: true}, nil, "About Our Team | Site"},
 		{"not exact still suffixed", PageMeta{Title: "About Our Team", TitleSet: true}, nil, "About Our Team | Site"},
+		{"legacy hand title naming the site", PageMeta{Title: "Our Team - Site Springfield", TitleSet: true}, nil, "Our Team - Site Springfield"},
+		{"templates hand title naming the site", PageMeta{Title: "Our Team - Site Springfield", TitleSet: true}, ptr(seo.Defaults()), "Our Team - Site Springfield"},
+		{"generated title naming the site still suffixed", PageMeta{Title: "Welcome to Site"}, nil, "Welcome to Site | Site"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -128,7 +131,7 @@ func TestSEOCanonicalRobotsAndTwitter(t *testing.T) {
 	if h.Canonical != "https://x.io/p" {
 		t.Fatalf("canonical %q", h.Canonical)
 	}
-	if h.Robots != "" {
+	if h.Robots != "index,follow,max-image-preview:large" {
 		t.Fatalf("robots %q", h.Robots)
 	}
 	if h.Twitter[0] != (metaPair{"twitter:card", "summary"}) {

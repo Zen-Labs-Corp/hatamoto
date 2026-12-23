@@ -224,8 +224,12 @@ func (b *builder) process(ctx context.Context, p string) {
 	}
 	if isAssetPath(urlPath) {
 		// A cache-busting query (?v=hash) names the file at the path; static
-		// hosts ignore it, so the file is exported without it.
-		rawQuery = ""
+		// hosts ignore it, so the file is exported without it. Re-queue the
+		// plain path so every versioned form shares one fetch.
+		if rawQuery != "" {
+			b.enqueue(urlPath)
+			return
+		}
 	}
 	if n, ok := ListingPage(rawQuery); ok {
 		if n == 1 {

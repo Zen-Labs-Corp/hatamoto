@@ -111,6 +111,9 @@ func (r *Runner) layoutAttrs(ctx context.Context, it *Item, attrs map[string]any
 	}
 	if !withEntities {
 		r.recordBuilderPage(it, res)
+		if res.Doc != nil {
+			r.recordDeviceRows(it, Converted{DeviceRows: res.DeviceOnly})
+		}
 	}
 	if res.Doc == nil {
 		return false

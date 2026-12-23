@@ -1,0 +1,7 @@
+{{/* The redirects import form (dialog and /settings/redirects/import page). Data: CSRF, Error, Foot (the page shows Cancel and Preview buttons inside the form; the dialog has its own footer). */}}
+{{define "hm/form-redirect-import"}}<form id="import-redirects-form" method="post" enctype="multipart/form-data" action="{{adminPath}}/settings/redirects/import" class="hm-stack" data-hm-dropzone>{{template "hm/csrf" .}}
+<p class="hm-field__label" id="import-file-label">CSV file</p>
+{{template "hm/dropzone" (dict "ID" "import-file" "Name" "file" "Accept" ".csv,text/csv,text/plain" "MaxMB" 1 "Help" "Columns: from, to, code (code is optional, 301). Up to 1 MiB and 5000 rules." "Compact" true "Optional" true "KeepSubmit" true "LabelledBy" "import-file-label")}}
+{{template "hm/field" (dict "ID" "import-rows" "Name" "rows" "Label" "Or paste rows" "Control" "textarea" "Rows" 6 "Placeholder" "/old-page,/new-page,301" "Error" .Error "Help" "Rules that already exist are skipped, not replaced.")}}
+{{if .Foot}}{{template "hm/foot"}}{{template "hm/button" dict "Label" "Cancel" "Href" (print adminPath "/settings/redirects")}}{{template "hm/button" dict "Label" "Preview" "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
+{{end}}</form>{{end}}

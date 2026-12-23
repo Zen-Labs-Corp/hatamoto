@@ -24,6 +24,8 @@ func TestFuncsMarkers(t *testing.T) {
 		{"section uuid-like id", sectionMarker(Section{ID: "3f2a-UPPER", Type: "hero"}), `data-hm-section="3f2a-UPPER" data-hm-type="hero"`},
 		{"section ptr value", sectionMarker(Section{ID: "a", Type: "hero"}), `id="a" data-hm-section="a" data-hm-type="hero"`},
 		{"section escapes", sectionMarker(Section{ID: `"><x`, Type: "t"}), `data-hm-section="&#34;&gt;&lt;x" data-hm-type="t"`},
+		{"section needs live", sectionMarker(Section{ID: "a", Type: "t", NeedsLive: true}), `id="a" data-hm-section="a" data-hm-type="t" data-hm-needs-live`},
+		{"prepared needs live", sectionMarker(preparedSection{Section: Section{ID: "3f-X", Type: "t", NeedsLive: true}}), `data-hm-section="3f-X" data-hm-type="t" data-hm-needs-live`},
 		{"field", fieldMarker("faqs", 2, "answer"), `data-hm-field="faqs.2.answer"`},
 		{"field single", fieldMarker("headline"), `data-hm-field="headline"`},
 		{"field escapes", fieldMarker(`a"b`), `data-hm-field="a&#34;b"`},

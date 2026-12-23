@@ -19,17 +19,17 @@ In this guide you do four everyday jobs that affect the whole site: upload an im
 > [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
-1. Open **Media** (`<admin>/media`) and press **Upload**. Choose up to 20 files at once. Each file may be up to 10 MB unless the server's administrator changed that limit.
+1. Open **Media** (`<admin>/media`) and press **Upload**. Choose up to 20 files at once. Each file may be up to 50 MB (audio and video up to 300 MB) unless the owner changed the limits in **Settings > Media** or the server's administrator set `MEDIA_MAX_SIZE_MB`, which then replaces the 50 MB. The upload form shows the limits in force. HEIC and HEIF photos from an iPhone upload too, but they are stored as they are: the library makes no smaller copies and shows no preview, and a public HEIC keeps its location tags. Use JPEG for pictures shown on pages.
 
 2. Open the image you uploaded. Fill in its **Alt text**, a short description for people who cannot see the picture, and a **Caption** if you want one, then save. The library shows a **Missing** badge on every image that still has no alt text. You rarely need the library to insert a picture later: image fields and both editors open it as a picker, with search and an upload button.
 
 ### Modern image formats and rebuilding
 
-When you upload a JPEG, PNG or WebP image, Hatamoto also makes WebP copies of its medium and large sizes, and AVIF copies where they are smaller. A copy is kept only when it is smaller than the copy in the original format. Pages send these copies in a `<picture>` element, so browsers that support them use them and all others get the original format. The copies of a WebP upload are real `.webp` files.
+When you upload a JPEG, PNG or WebP image, Hatamoto also makes resized copies at 300, 1024, 1600 and 2400 px, only for the sizes smaller than the original (private images get 300 and 1024 only). It makes WebP copies of them too, and AVIF copies where they are smaller. A copy is kept only when it is smaller than the copy in the original format. Pages send these copies in a `<picture>` element, so browsers that support them use them and all others get the original format. The copies of a WebP upload are real `.webp` files.
 
 1. Open **Media**. The **Image formats** card (owners only) has a switch for WebP copies and one for AVIF copies. Save after you change them.
 
-2. Press **Rebuild copies** to apply the settings to images you uploaded earlier. The rebuild replaces the existing resized copies of every image. It runs in the background, so you can leave the page; reload the page to see progress. If the server restarts, the rebuild continues where it stopped.
+2. Press **Rebuild copies** to apply the settings to images you uploaded earlier. The rebuild replaces the existing resized copies of every image. Images uploaded before the 1600 and 2400 px sizes existed get them when you press **Rebuild copies**; until then their pages use the copies they have. It runs in the background, so you can leave the page; reload the page to see progress. If the server restarts, the rebuild continues where it stopped.
 
 3. Images that cannot be processed are skipped and listed on the card, up to 20 of them.
 
