@@ -43,6 +43,10 @@ type interceptDeps struct {
 	// module, when set, reports an escaped path under a mounted module prefix; such a
 	// path is not refused as a scanner probe (/auth/ is one).
 	module func(p string) bool
+	// ruled, when set, reports a path an owner redirect rule matches; such a
+	// path is not refused as a scanner probe, so a rule from an old WordPress
+	// address (/wp-content/uploads/...) can fire.
+	ruled func(ctx context.Context, p string) bool
 }
 
 // interceptMiddleware answers scanner probes and every signed-out request that
@@ -108,7 +112,7 @@ func interceptMiddleware(d interceptDeps) httpx.Middleware {
 			// scanner list also names (/administrator, /manager) must still
 			// reach the admin rules, never be refused as a probe.
 			if !underPrefix(p, prefix) {
-				if name, ok := wellKnownName(p); ok && (d.module == nil || !d.module(r.URL.EscapedPath())) {
+				if name, ok := wellKnownName(p); ok && (d.module == nil || !d.module(r.URL.EscapedPath())) && (d.ruled == nil || !d.ruled(r.Context(), p)) {
 					d.countProbe(name)
 					d.refuse(w, r)
 					return
@@ -487,6 +491,10 @@ func (s *Server) newInterceptDeps() interceptDeps {
 	}
 	if len(s.modulePrefixes) > 0 {
 		d.module = s.underModulePrefix
+	}
+	if s.redirectService != nil {
+		// Peek counts no hit: the redirect itself is counted when it fires.
+		d.ruled = func(ctx context.Context, p string) bool { return s.redirectService.Peek(ctx, p) != nil }
 	}
 	if s.cfg != nil {
 		d.throttle = newNFThrottle(s.cfg.Admin.NotFoundPerMin, s.cfg.Admin.NotFoundBlock)

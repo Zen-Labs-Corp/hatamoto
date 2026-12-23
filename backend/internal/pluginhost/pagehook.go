@@ -311,6 +311,24 @@ func (p *PageFilter) WantsSection(typ string) bool {
 	return p != nil && p.rt != nil && p.rt.sectionWanted(typ)
 }
 
+// PagePlugin reports whether the loaded plugin name registered render.page:
+// its own section types on a filtered page are visitor-dependent. Without a
+// runtime every registered filter is anonymous, so it reports Active.
+func (p *PageFilter) PagePlugin(name string) bool {
+	if p == nil {
+		return false
+	}
+	if p.rt == nil {
+		return p.Active()
+	}
+	idx := p.rt.pageIdx.Load()
+	if idx == nil {
+		return false
+	}
+	_, ok := idx.byPlugin[name]
+	return ok
+}
+
 // blocksWanted reports whether any block's type is declared by a loaded plugin.
 func (p *PageFilter) blocksWanted(blocks []sdk.Block) bool {
 	if !p.HasSectionTriggers() {

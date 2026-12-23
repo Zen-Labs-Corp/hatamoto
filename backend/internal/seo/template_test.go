@@ -179,3 +179,43 @@ func TestIsLegacyTitleDoesNotAllocate(t *testing.T) {
 		t.Fatalf("allocs = %v", n)
 	}
 }
+
+// A hand title that has the site name as whole words anywhere names the site.
+func TestMentionsSite(t *testing.T) {
+	for _, c := range []struct {
+		title string
+		want  bool
+	}{
+		{"Bookkeeping Services - Example Co Springfield", true},
+		{"bookkeeping by example co, springfield", true},
+		{"Example Co", true},
+		{"Example Company news", false},
+		{"Rexample Co", false},
+		{"Bookkeeping Services", false},
+	} {
+		if got := MentionsSite(c.title, "Example Co"); got != c.want {
+			t.Errorf("MentionsSite(%q) = %v, want %v", c.title, got, c.want)
+		}
+	}
+	if HasSiteName("Bookkeeping Services - Example Co Springfield", "Example Co") {
+		t.Error("HasSiteName must stay narrow: templates and the importer rely on it")
+	}
+	if MentionsSite("Anything", "") {
+		t.Error("no site name: nothing to mention")
+	}
+}
+
+// Resolve uses a hand title that names the site as written; one that does not
+// still gets the site name.
+func TestResolveHandTitleNamingTheSite(t *testing.T) {
+	v := Vars{SiteName: "Example Co"}
+	for _, c := range []struct{ title, want string }{
+		{"Bookkeeping Services - Example Co Springfield", "Bookkeeping Services - Example Co Springfield"},
+		{"Bookkeeping Services", "Bookkeeping Services | Example Co"},
+	} {
+		r := Resolve(&Settings{}, Input{Kind: KindPage, TitleSet: true, HandTitle: c.title, Vars: v})
+		if r.Title != c.want {
+			t.Errorf("Resolve(%q) = %q, want %q", c.title, r.Title, c.want)
+		}
+	}
+}
