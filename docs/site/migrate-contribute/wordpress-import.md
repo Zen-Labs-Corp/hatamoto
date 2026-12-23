@@ -16,6 +16,8 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
   - Or an **export file** from WordPress: **Tools > Export > All content**. The wizard accepts files up to 256 MB. Images are then downloaded from the addresses inside the file, so the old site must stay online.
 
   WordPress offers application passwords only on a site served over HTTPS, and some security plugins switch them off. If yours are not available, use the export file.
+
+  If your pages are built with **Elementor**, use the export file. Over the site's address the import reads each Elementor page as the site shows it, and part of the layout is lost: section background pictures, colours and sizes. The export file holds Elementor's own layout. The scan of the site's address says so when it finds Elementor pages.
 - If the old site keeps redirects in the **Redirection** plugin and you scan without an administrator's application password, download them first: in WordPress open **Tools > Redirection > Export**, select **Include in export** on **Redirects**, choose the **JSON** format and select **Download**. With the password the import reads them from the site. A redirect export from Rank Math or Yoast Premium works too.
 - Optionally, your SEO plugin's settings export, so its title templates, social settings and verification codes come across in full. Where to find it:
   - **Rank Math**: **Rank Math SEO > Status & Tools > Import & Export > Export Settings**. This one file also carries the redirections of Rank Math's Redirections module, so you need no separate redirects file.
