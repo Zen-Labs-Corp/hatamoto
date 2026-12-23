@@ -336,3 +336,41 @@ func TestThemeCheckRefusesInvalidCSPHosts(t *testing.T) {
 		t.Errorf("valid hosts: %v", err)
 	}
 }
+
+func TestThemeCheckWarnsBlockedFontURLs(t *testing.T) {
+	const fontLine = "warning: " + "assets/css/site.css: font URL https://fonts.gstatic.com/s/inter/v13/x.woff2 is blocked by the page policy (font-src 'self'). Self-host the file under assets/fonts/, or list its host in theme.json csp.fontHosts.\n"
+	const styleLine = "warning: " + "layouts/base.html: stylesheet https://fonts.googleapis.com/css2?family=Inter is blocked by the page policy (style-src 'self'). Self-host it under assets/fonts/, or list its host in theme.json csp.styleHosts.\n"
+	build := func(manifest string) map[string]string {
+		files := themeFiles(t, "mytheme", "assets/shot.png", testPNG(t))
+		files["theme.json"] = manifest
+		files["assets/css/site.css"] = `@font-face{font-family:I;src:url(https://fonts.gstatic.com/s/inter/v13/x.woff2)}`
+		files["layouts/base.html"] = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">`
+		return files
+	}
+	var out bytes.Buffer
+	dir := writeDir(t, build(`{"name":"mytheme","version":"1.0.0"}`))
+	if err := runThemeCheck([]string{dir}, &out); err != nil {
+		t.Fatalf("warnings must not fail the check: %v", err)
+	}
+	if want := fontLine + styleLine + "ok: theme mytheme v1.0.0\n"; out.String() != want {
+		t.Errorf("output:\n%q\nwant:\n%q", out.String(), want)
+	}
+
+	declared := `{"name":"mytheme","version":"1.0.0","csp":{"fontHosts":["fonts.gstatic.com"],"styleHosts":["fonts.googleapis.com"]}}`
+	out.Reset()
+	if err := runThemeCheck([]string{writeDir(t, build(declared))}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := "ok: theme mytheme v1.0.0\n"; out.String() != want {
+		t.Errorf("declared hosts: output %q, want %q", out.String(), want)
+	}
+
+	withShot := `{"name":"mytheme","version":"1.0.0","screenshot":"assets/shot.png"}`
+	out.Reset()
+	if err := runThemeCheck([]string{writeDir(t, build(withShot)), "--registry", "--screenshot-out", t.TempDir()}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := fontLine + styleLine + "ok: theme mytheme v1.0.0\nscreenshot: mytheme.png\n"; out.String() != want {
+		t.Errorf("registry output:\n%q\nwant:\n%q", out.String(), want)
+	}
+}
