@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Spectra FAQs and image galleries come across from an export file
+
+- **What.** Spectra draws some of its blocks in PHP, so WordPress saves them as settings with no HTML. An import from an export file removed them without a word: an FAQ lost every question and answer, and an image gallery its pictures. The import now rebuilds FAQ items, image galleries and buttons from their settings and lists the page for a look ("rebuilt from their saved settings, check the look: Spectra FAQ item x2"). The Spectra blocks that cannot be rebuilt from the file (a Google map, a post grid, carousel or timeline, a category list, a table of contents, a Lottie animation, a form styler) are named on the page's line ("missing from the export file, add again by hand: Spectra Google map of 40 Harbour Street").
+- **Compatibility.** Imports from an export file only; an import from the site's address already reads the drawn page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Word, Excel, PowerPoint and ZIP files in the media library
 
 - **What.** The media library now takes Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.pptx`), OpenDocument files (`.odt`, `.ods`, `.odp`) and ZIP archives, the files a site offers as downloads. Each upload is checked to be the document its name says (the same check form uploads make), and it is always served as a download under its own type, with `nosniff` and a sandbox policy, never opened in the browser. A WordPress import copies them too, so the links to a booking form or price list keep working; before, the import refused them as "invalid mime type" and turned their links into plain text without a word in the docs. Files the library still refuses (Office 97-2003 `.doc`, `.xls`, `.ppt`, macro-enabled files) are named in the import report in plain words, with what happened to their links and what to do.
