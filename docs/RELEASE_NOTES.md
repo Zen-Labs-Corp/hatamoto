@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported pages follow the site's title settings, or keep their old titles exactly
+
+- **What.** An import from a WordPress site's address stored the rendered `<title>` of every page and post as its SEO title, including the many the owner never set (the plugin printed its template). With a "•" or "»" separator each one was also marked **Use this title exactly as written**, because the site-name check only knew the pipe, the hyphen, the en and em dashes, the middle dot and the colon. A later change of the separator or the site name in Hatamoto reached none of those pages. When the site name here differed from the old one, a title such as "Contact | Old Name" also got the new name added: "Contact | Old Name | New Name". Now, when the site name here is the old site title, a title the new site prints by itself (the item's title template, the home template on the front page, or the item title next to the site name) is not stored. A title that ends with the old site name keeps the owner's part, not exact, and the site adds its separator and name. A title without the site name stays exact. Titles from an export file, which the importer expands with " - ", are cut the same way. When the site name here is different (a site with content of its own, or the organization name the SEO plugin gave), an imported title that carries the old site name is kept whole and exact, so the move changes no title. Titles that already carry the site name after "•" or "»" no longer get it added twice.
+- **Compatibility.** Imported pages print the same title as on WordPress in both cases. One exception, as before: when the site name here differs, a title the old plugin completed with the site name by itself (The SEO Framework without "Remove the site title", from an export file) ends with the new site name. A re-sync applies the rule to pages it updates; pages imported before keep their stored titles until then.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
