@@ -200,7 +200,7 @@ func (n *wpNumber) UnmarshalJSON(b []byte) error {
 }
 
 // mediaFields is what the importer reads of an attachment.
-const mediaFields = "id,date_gmt,source_url,mime_type,alt_text,title,caption,media_details"
+const mediaFields = "id,date_gmt,source_url,mime_type,alt_text,title,caption,link,media_details"
 
 // mediaOneByOne reads a media page the site failed to serve item by item. A
 // plugin can make WordPress fail on one attachment's media_details (seen on SVG
@@ -552,6 +552,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			Alt     string   `json:"alt_text"`
 			Title   rendered `json:"title"`
 			Caption rendered `json:"caption"`
+			Link    string   `json:"link"`
 			Details struct {
 				Sizes map[string]struct {
 					URL string `json:"source_url"`
@@ -562,7 +563,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			return err
 		}
 		med := Media{ID: strconv.Itoa(m.ID), URL: m.Src, Mime: m.Mime, Alt: m.Alt, Title: html.UnescapeString(m.Title.Rendered),
-			Caption: stripTags(m.Caption.Rendered), Date: wpTime(m.DateGMT)}
+			Caption: stripTags(m.Caption.Rendered), Date: wpTime(m.DateGMT), Link: m.Link}
 		for _, sz := range m.Details.Sizes {
 			if sz.URL != "" && sz.URL != m.Src {
 				med.Sizes = append(med.Sizes, sz.URL)

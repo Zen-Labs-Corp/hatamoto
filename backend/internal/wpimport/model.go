@@ -153,6 +153,9 @@ type Media struct {
 	// among that post's files: a [gallery] without ids shows those (export file only).
 	Parent    string
 	MenuOrder int
+	// Link is the attachment page of the file (http://old/gallery-chain/), where
+	// a classic gallery links each image by default.
+	Link string
 }
 
 // TermRef points at a term of an item.

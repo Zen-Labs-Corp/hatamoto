@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: gallery links to attachment pages reach the picture
+
+- **What.** A classic WordPress gallery links each picture to its attachment page (`/gallery-chain/`) unless the owner chose otherwise, and an image block can do the same. Those pages are not imported, so after the move every such link ended on "page not found", and the old site check counted them as "not imported". The import now points the link at the imported picture, and the old attachment page address gets a redirect to it, which is what WordPress 6.4 and later does itself. A link written as `?attachment_id=40` is pointed at the picture too.
+- **Compatibility.** New imports and re-syncs. A picture that could not be imported keeps its link, and the old site check still asks about it.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a live import keeps the social description the owner set
 
 - **What.** An import over the site's address kept a page's social title but dropped its social (Open Graph) description, because a plugin's default could not be told from one the owner typed. On the test site every SEO plugin (Yoast, Rank Math, SEOPress, All in One SEO, The SEO Framework) printed the page's meta description as `og:description` unless the owner set another, and Yoast printed the excerpt when a page had no meta description. So a social description that differs from a meta description the page has is now kept in the page's **Social description** (`og_description`); one on a page without a meta description is still left out. Before, "Striped lawns, tidy edges and no mess left behind." became the meta description "Weekly or fortnightly lawn mowing..." when the page was shared.

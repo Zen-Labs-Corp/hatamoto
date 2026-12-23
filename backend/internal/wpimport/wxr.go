@@ -503,7 +503,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 				continue
 			}
 			m := Media{ID: id, URL: url, Title: html.UnescapeString(f["title"]), Alt: w.meta["_wp_attachment_image_alt"],
-				Caption: stripTags(f["excerpt"]), Date: parseWXRTime(f["post_date_gmt"])}
+				Caption: stripTags(f["excerpt"]), Date: parseWXRTime(f["post_date_gmt"]), Link: f["link"]}
 			if p := f["post_parent"]; p != "0" {
 				m.Parent = p
 			}
