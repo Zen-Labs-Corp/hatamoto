@@ -85,8 +85,9 @@ func TestCF7MapChoicesAndNames(t *testing.T) {
 	if f == nil || len(f.Validation.Accept) != 1 || f.Validation.Accept[0] != "pdf" || *f.Validation.MaxMB != 1 {
 		t.Errorf("f = %+v", f)
 	}
-	if !m.Conditional || len(m.Dropped) != 2 {
-		t.Errorf("conditional=%v dropped=%v", m.Conditional, m.Dropped)
+	// The Really Simple CAPTCHA tag switches the spam check on; the group is dropped.
+	if !m.Conditional || len(m.Dropped) != 1 || !m.Settings.EnableCaptcha {
+		t.Errorf("conditional=%v dropped=%v captcha=%v", m.Conditional, m.Dropped, m.Settings.EnableCaptcha)
 	}
 	if errs := form.ValidateDefinitionStrict(m.Fields); len(errs) != 0 {
 		t.Errorf("definition errors: %v", errs)

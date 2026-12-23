@@ -234,6 +234,11 @@ func cf7AddTag(res *CF7Mapped, t cf7Tag, label, inner string, taken map[string]b
 		res.Conditional = true
 		res.Dropped = append(res.Dropped, cf7Dropped(t))
 		return
+	case "turnstile", "recaptcha", "captchac", "captchar":
+		// Turnstile, the old reCAPTCHA tag and Really Simple CAPTCHA's
+		// image and answer: the form had a captcha.
+		markCaptcha(res)
+		return
 	case "text", "email", "url", "number", "range", "date", "textarea", "tel":
 		f.Type = map[string]string{"tel": form.FieldTypePhone, "range": form.FieldTypeNumber}[t.typ]
 		if f.Type == "" {

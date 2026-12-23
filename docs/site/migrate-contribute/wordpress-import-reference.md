@@ -172,9 +172,10 @@ Each Contact Form 7 form in a WXR file becomes a Hatamoto form, created before t
 | acceptance | A consent field. |
 | hidden | A hidden field with a fixed value. |
 | submit | The submit button text. |
-| quiz, captcha, other tags | Dropped, and listed in the report. |
+| turnstile, recaptcha, captchac, captchar | The form's spam check is switched on. |
+| quiz, other tags | Dropped, and listed in the report. |
 
-The first mail template sets the notification. Its recipient comes across when it is a fixed address; the site admin tag sends to the site admin. Field tags in the subject become `{{name}}` and other tags are removed, and a reply-to that names an email field is kept. A custom mail body and Cc or Bcc are not carried. The report line of each form says where its notifications go and what was left out: check the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
+The first mail template sets the notification. Its recipient comes across when it is a fixed address; the site admin tag sends to the site admin. Field tags in the subject become `{{name}}` and other tags are removed, and a reply-to that names an email field is kept. A custom mail body and Cc or Bcc are not carried. The plugin's reCAPTCHA or Turnstile integration guards every form of the site; when the import reads the site's address it finds the integration on the home page and switches the spam check on for each form. The captcha keys stay in WordPress: the spam check runs once you set keys under Forms > Spam protection, and until then the form takes submissions unchecked. The report line of each form says where its notifications go and what was left out: check the recipient under Forms. Conditional add-on rules are dropped and listed. A form that cannot be built is reported as an error, and the rest of the import goes on.
 
 ## The status lines
 

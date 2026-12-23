@@ -202,6 +202,22 @@ func fieldLogic(show bool, rules []rule, ids map[string]string) (*form.FieldLogi
 	return nil, false
 }
 
+// captchaNote is the report note of a form that had a captcha in WordPress.
+// The keys cannot come across (they live in the plugin's settings, which
+// neither the REST API nor an export file holds), so the owner adds them.
+const captchaNote = "had a captcha: the spam check is switched on here, and it runs once captcha keys are set under Forms > Spam protection"
+
+// markCaptcha switches on the spam check of a form that had a captcha. Without
+// captcha keys on the site the form still takes submissions, unchecked, and the
+// form's settings and Spam protection say that keys are missing; once they are
+// set the form asks for the check, as it did in WordPress.
+func markCaptcha(m *MappedForm) {
+	m.Settings.EnableCaptcha = true
+	if !hasString(m.Notes, captchaNote) {
+		m.Notes = append(m.Notes, captchaNote)
+	}
+}
+
 // applyConfirmation sets the success message (text only) and the redirect
 // when it is a valid target.
 func applyConfirmation(m *MappedForm, message, redirect string) {
