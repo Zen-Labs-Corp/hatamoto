@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: maps and players in an embed tag are reported when an import removes them
+
+- **What.** A WordPress page can show a map or a player in an `<embed>` or `<object>` tag; Spectra draws its Google map block that way. Page text keeps neither, so the import dropped them without a word, and a page that lost its map was not listed for review. They are now removed by the import itself and named on the page's line ("embeds removed: embed https://maps.google.com/maps?q=40%20Harbour%20Street..."), like an iframe from another site. A YouTube or Vimeo address in one becomes the usual player.
+- **Compatibility.** New imports. Pages with such a tag are listed for review where they were not before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
