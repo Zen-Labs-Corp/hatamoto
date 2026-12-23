@@ -143,6 +143,7 @@ A form with one text field and a year of retention:
 - A kit with a page that has `page_doc` must list `kit.page-doc` in `requires`;
   otherwise the kit is refused.
 - A page has `blocks` or `page_doc`, not both.
+- An older Hatamoto refuses a kit with `page_doc` as an unknown key, which is why the kit must require `kit.page-doc`.
 - When `pages[].schema` names a kit content type, `page_doc` puts sections and
   widgets on that entry's page. The theme's single layout renders the sections
   or the page document.
