@@ -50,4 +50,25 @@ func TestDBMediaName(t *testing.T) {
 			t.Errorf("dbMediaName(%q) = %q, %v; want %q", rel, got, err, want)
 		}
 	}
+
+	// Two rows share a suffix: the exact URL wins even when the other is newer.
+	dir := "dn" + uuid.NewString()
+	for _, r := range []struct{ url, name, age string }{
+		{"/media/" + dir + "/report.pdf", "Exact.pdf", "0 seconds"},
+		{"/media/old/" + dir + "/report.pdf", "Nested.pdf", "-1 minute"},
+	} {
+		id := uuid.New()
+		_, err = db.Pool().Exec(ctx, `INSERT INTO hatamoto_media (id, filename, original_filename, mime_type, file_size, storage_path, public_url, private, created_at)
+			VALUES ($1, 'report.pdf', $2, 'application/pdf', 10, $3, $3, false, now() - $4::interval)`, id, r.name, r.url, r.age)
+		must(t, err, "insert media")
+		t.Cleanup(func() { _, _ = db.Pool().Exec(ctx, `DELETE FROM hatamoto_media WHERE id = $1`, id) })
+	}
+	if got, err := lookup(ctx, dir+"/report.pdf"); err != nil || got != "Exact.pdf" {
+		t.Errorf("exact older: got %q, %v", got, err)
+	}
+	_, err = db.Pool().Exec(ctx, `UPDATE hatamoto_media SET created_at = now() + interval '1 minute' WHERE public_url = $1`, "/media/old/"+dir+"/report.pdf")
+	must(t, err, "bump created_at")
+	if got, err := lookup(ctx, dir+"/report.pdf"); err != nil || got != "Exact.pdf" {
+		t.Errorf("exact older than suffix row: got %q, %v", got, err)
+	}
 }

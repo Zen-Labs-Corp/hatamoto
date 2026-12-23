@@ -313,10 +313,11 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 // servePolicy changes how serveObject answers. The zero value is the public
 // /media behaviour.
 type servePolicy struct {
-	CacheControl string // "" keeps the public default
-	Download     bool   // a download, not an inline view
-	Filename     string // appended to Content-Disposition as filename*
-	NoIndex      bool   // X-Robots-Tag: noindex and Referrer-Policy: no-referrer
+	CacheControl string        // "" keeps the public default
+	Download     bool          // a download, not an inline view
+	Filename     string        // appended to Content-Disposition as filename*
+	Name         func() string // resolves Filename when a whole answer is written
+	NoIndex      bool          // X-Robots-Tag: noindex and Referrer-Policy: no-referrer
 }
 
 // apply sets the policy's headers. It runs after setMediaHeaders, and alone on
@@ -330,6 +331,9 @@ func (p servePolicy) apply(w http.ResponseWriter, whole bool) {
 	if p.NoIndex {
 		h.Set("X-Robots-Tag", "noindex")
 		h.Set("Referrer-Policy", "no-referrer")
+	}
+	if whole && p.Name != nil {
+		p.Filename = p.Name()
 	}
 	if !whole || (p.CacheControl == "" && !p.Download && p.Filename == "") {
 		return

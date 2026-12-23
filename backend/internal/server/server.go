@@ -574,7 +574,7 @@ func (s *Server) setupDependencies() {
 		s.pmSigner = pmlink.New(s.cfg.Secret)
 	}
 	if s.db != nil {
-		s.mediaNames = dbMediaName(s.db)
+		s.mediaNames = cachedMediaName(dbMediaName(s.db), time.Now)
 		s.bundles = media.NewBundleStore(s.db)
 	}
 	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
