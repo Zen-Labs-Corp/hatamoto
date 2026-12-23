@@ -886,6 +886,9 @@ func (f *fakeMedia) List(_ context.Context, fl *media.ListMediaFilter, limit, of
 		if fl.MimeType != "" && !strings.HasPrefix(m.MimeType, fl.MimeType) {
 			continue
 		}
+		if slices.Contains(fl.ExcludeMimes, m.MimeType) {
+			continue
+		}
 		if fl.Audio && !fakeIsAudio(m) {
 			continue
 		}

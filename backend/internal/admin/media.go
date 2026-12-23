@@ -199,7 +199,11 @@ type mediaTileView struct {
 
 // typeFilter is the library filter for a type tab or picker type.
 func typeFilter(kind, q, folder string) *media.ListMediaFilter {
-	return &media.ListMediaFilter{Search: q, MimeType: mimePrefix(kind), Audio: kind == "audio", Folder: folder}
+	f := &media.ListMediaFilter{Search: q, MimeType: mimePrefix(kind), Audio: kind == "audio", Folder: folder}
+	if kind == "image" {
+		f.ExcludeMimes = media.NotEmbeddableImageMIMEs
+	}
+	return f
 }
 
 type mediaListData struct {
