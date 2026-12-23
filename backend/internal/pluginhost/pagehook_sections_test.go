@@ -265,3 +265,19 @@ func TestRenderPageSectionsAlone(t *testing.T) {
 		t.Fatalf("a hidden section did not trigger: %+v", out)
 	}
 }
+
+func TestPageFilterPagePlugin(t *testing.T) {
+	r := newCapaRig(t)
+	mustLoadSections(t, r, "capa", nil, "note")
+	pf := NewPageFilter(r.rt, r.engine)
+	if !pf.PagePlugin("capa") {
+		t.Error("capa registered render.page")
+	}
+	if pf.PagePlugin("other") {
+		t.Error("unknown plugin counted")
+	}
+	var nilPF *PageFilter
+	if nilPF.PagePlugin("capa") {
+		t.Error("nil filter")
+	}
+}
