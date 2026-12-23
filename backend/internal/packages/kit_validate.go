@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/urlpattern"
@@ -238,6 +239,25 @@ func (k *Kit) validatePages(nested map[string]bool) (map[string]bool, error) {
 			if b.Type == "" {
 				return nil, refuse("%s.blocks[%d].type is required", f, j)
 			}
+		}
+		if len(p.PageDoc) != 0 && p.PageDoc.Kind() != 'n' {
+			if len(p.Blocks) != 0 {
+				return nil, refuse("%s: blocks and page_doc cannot both be set", f)
+			}
+			if !slices.Contains(k.Requires, KitPageDocFeature) {
+				return nil, refuse("%s.page_doc: the kit must list %q in requires", f, KitPageDocFeature)
+			}
+			if p.PageDoc.Kind() != '{' {
+				return nil, refuse("%s.page_doc must be a JSON object", f)
+			}
+			if len(p.PageDoc) > MaxKitPageBytes {
+				return nil, refuse("%s: the page document is %d bytes, at most %d", f, len(p.PageDoc), MaxKitPageBytes)
+			}
+			if _, err := builder.Parse(p.PageDoc); err != nil {
+				return nil, refuse("%s.page_doc: %v", f, err)
+			}
+		} else {
+			p.PageDoc = nil // null is the same as absent
 		}
 		doc, err := jsonx.Marshal(p.Blocks)
 		if err != nil {
