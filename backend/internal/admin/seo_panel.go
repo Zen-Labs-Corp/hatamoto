@@ -111,7 +111,7 @@ func (a *Admin) withSEOSettings(r *http.Request, in *seoInput, schemaSlug string
 	in.SEO, in.SchemaSlug = &set, schemaSlug
 	if a.deps.Site != nil {
 		if cfg, err := a.deps.Site.Get(r.Context()); err == nil && cfg != nil {
-			in.SiteName, in.Tagline = cfg.CompanyName, cfg.Tagline
+			in.SiteName, in.Tagline, in.LogoURL = cfg.CompanyName, cfg.Tagline, cfg.LogoURL
 		}
 	}
 }

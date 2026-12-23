@@ -1217,6 +1217,14 @@ func (e *Engine) BuilderTokens() bool { return e.current().theme.BuilderTokens }
 // without inline scripts (theme.json csp.strictScripts).
 func (e *Engine) StrictScripts() bool { return e.current().theme.StrictScripts }
 
+// ThemeCSPHosts are the origins the live theme adds to style-src and font-src
+// (theme.json csp.styleHosts / csp.fontHosts); nil when none. Callers must not
+// modify them.
+func (e *Engine) ThemeCSPHosts() (style, font []string) {
+	t := e.current().theme
+	return t.StyleHosts, t.FontHosts
+}
+
 // Prefetch reports whether the live theme keeps the public link prefetch
 // rules (theme.json prefetch, on unless set to false).
 func (e *Engine) Prefetch() bool { return !e.current().theme.NoPrefetch }
