@@ -4,7 +4,7 @@
 // linked. Build with the nodynamic tag so the libraries never try to load a
 // system copy (see docs/DEPENDENCIES.md).
 //
-// Callers only encode already resized images (at most 1024 px on a side), so
+// Callers only encode already resized images (at most 2400 px on a side), so
 // memory use is bounded by the upload pixel cap plus the resize step.
 package modern
 

@@ -388,3 +388,24 @@ func TestSniffUploadSVG(t *testing.T) {
 		}
 	}
 }
+
+func TestUpload_HEICStoredAsIs(t *testing.T) {
+	svc := newTestService(t, Config{})
+	body := append([]byte(iphoneHEICHead), make([]byte, 2048)...)
+	up := func(name string) (*Media, error) {
+		return svc.Upload(context.Background(), nil, bytes.NewReader(body), name, "", int64(len(body)))
+	}
+	m, err := up("IMG_0412.heic")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if m.MimeType != "image/heic" || len(m.Variants) != 0 || m.Width != nil {
+		t.Errorf("mime=%q variants=%d width=%v", m.MimeType, len(m.Variants), m.Width)
+	}
+	if _, err := up("x.png"); !errors.Is(err, ErrInvalidMimeType) {
+		t.Errorf("heic as png: %v", err)
+	}
+	if _, err := up("x.heif"); err != nil {
+		t.Errorf("heif name: %v", err)
+	}
+}

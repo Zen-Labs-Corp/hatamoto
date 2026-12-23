@@ -276,7 +276,7 @@ func previewBody(w *routeWorld, e *entity.Entity, attrs, path string, canvas boo
 var hmJSScriptRE = regexp.MustCompile(`<script src="` + regexp.QuoteMeta(render.AssetPrefix) + `hm\.js\?v=[0-9a-f]{12}" defer></script>\n`)
 
 // normalizePreview strips the complete list of differences between a preview and
-// the public render of the same page and attributes: the noindex robots meta, and
+// the public render of the same page and attributes: the robots meta (noindex,follow in preview, the index default in public), and
 // the data-hm-preview attribute on <html>. (Headers differ too: no-store,
 // X-Robots-Tag: noindex.) The public side also carries the theme script tag,
 // which editor renders omit (hm.js and the core beacon): dropThemeScript removes them from the public html.
@@ -288,10 +288,11 @@ func normalizePreview(html string) string {
 func dropThemeScript(html string) string {
 	html = hmJSScriptRE.ReplaceAllString(html, "")
 	html = strings.Replace(html, `<script src="`+render.AssetPrefix+`hm-track.js" defer></script>`+"\n", "", 1)
+	html = robotsMetaRe.ReplaceAllString(html, "")
 	return speculationRulesRe.ReplaceAllString(html, "") // editor frames carry no prefetch block
 }
 
-var robotsMetaRe = regexp.MustCompile(`\s*<meta name="robots" content="noindex,follow">`)
+var robotsMetaRe = regexp.MustCompile(`\s*<meta name="robots" content="[^"]*">`)
 
 func TestRenderPreviewOwnRouteEqualsPublicRender(t *testing.T) { // A1
 	// Earlier tests that boot a whole server leave the process-wide consent and tag hooks installed.
