@@ -205,8 +205,19 @@ func TestSEOPanelShareCard(t *testing.T) {
 
 	site := base
 	site.SchemaSlug = "page"
-	if c := Build(site).Card; c.Title != "Guide" || c.Image != "https://example.test/media/site.png" {
+	if c := Build(site).Card; c.Title != "Guide | Example" || c.Image != "https://example.test/media/site.png" {
 		t.Errorf("site default card = %+v", c)
+	}
+
+	logo := base
+	logo.SchemaSlug, logo.LogoURL = "page", "/media/logo.png"
+	logo.SEO = func() *seo.Settings { d := seo.Defaults(); return &d }()
+	if c := Build(logo).Card; c.Title != "Guide | Example" || c.Image != "https://example.test/media/logo.png" {
+		t.Errorf("logo fallback card = %+v", c)
+	}
+	logo.LogoURL = "/media/logo.svg"
+	if c := Build(logo).Card; c.Image != "" {
+		t.Errorf("svg logo card image = %q, want none", c.Image)
 	}
 
 	term := base

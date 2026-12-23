@@ -1,10 +1,10 @@
 # Redirects
 
-In the "Admin legacy URLs" table the left column is the old address, literal. `<admin>` stands for the install's private admin address (`hatamoto admin-url`); tests and the QA harness pin `HATAMOTO_ADMIN_PATH=/admin`, real installs get a random address.
+In the "Admin legacy URLs" table the left column is the old address, literal. `<admin>` stands for the install's private admin address (`hatamoto admin-url`); tests and the QA scripts pin `HATAMOTO_ADMIN_PATH=/admin`, real installs get a random address.
 
 Site-specific redirects (retired pages, renamed slugs, archive consolidation)
 are data, not code: they live in `hatamoto_redirects` and are managed in
-Admin → Settings → Redirects (`<admin>/settings/redirects`). Core ships
+Settings, Redirects in the admin (`<admin>/settings/redirects`). Core ships
 only generic URL handling (trailing slash) plus, when the site setting `legacy_wp_redirects` is on, the built-in
 WordPress families below.
 
@@ -19,6 +19,30 @@ WordPress families below.
    the blog archive, the post, or the address without the page number or feed.
 
 Matching is case-sensitive. `redirects/explain` shows every step for a path.
+
+## Import and export
+
+The Redirect rules tab has Import, Export CSV and a Rows per page choice.
+
+**Import.** Choose a CSV file or paste rows. The columns are `from,to,code` or
+`source,target,code`; a header line is optional and the code defaults to 301.
+An `enabled` or `status` column is honoured, so a row marked `false` or
+`disabled` is stored off. A file is up to 1 MiB and 5000 rules. A file and
+pasted rows together use the file. Import has two steps: a preview lists every
+row as "Will add" or with the reason it is skipped, and nothing is saved until
+you confirm. The result names each skipped row by its line number (a header is
+line 1), its From address and the reason. Each row is checked like the New
+redirect form, so wildcard sources are allowed under the same rules. A full
+address in From keeps only its path. A source that already exists is skipped,
+not replaced. Every added rule is written to the audit log.
+
+**Export CSV.** Downloads every rule that matches the search box, not only the
+current page, with the columns `source,target,code,enabled`. The file imports
+again as it is.
+
+**Rows per page.** The list shows 25, 50, 100 or 200 rules per page, 25 by
+default. The choice is kept while you page and search, and is not saved for
+the next visit.
 
 ## Redirects Hatamoto writes itself
 
@@ -81,7 +105,7 @@ loads from the database, so rows inserted by SQL are covered too:
 
 - The first segment must be literal: `/**`, `/*` and `/*/**` are rejected,
   unless the target is an absolute `http(s)://` URL.
-- A relative target must not match its own source (`/docs/**` → `/docs/archive`
+- A relative target must not match its own source (`/docs/**` to `/docs/archive`
   would loop). `$n` is substituted with placeholders to test.
 
 A row that fails these checks at load is skipped, logged once per id
@@ -106,8 +130,8 @@ The admin was reorganised in v1-23a (Settings with its own sections) and again w
 | `/admin/analytics` (exact), `/admin/analytics/agents...` | `<admin>/analytics/crawlers` (`?tab`, `from`, `to`, `agent`, `group`, `page`, `npage` kept) |
 | `POST /admin/analytics/agents/robots` | `<admin>/analytics/crawlers/robots` |
 | `/admin/settings/site`, `homepage`, `contact`, `notifications` | `<admin>/settings/general` |
-| `/admin/settings/branding` | `<admin>/theme/colours` (Theme → Colours and fonts) |
-| `/admin/settings/api` | `<admin>/settings/api-keys` (Settings → Integrations → API keys) |
+| `/admin/settings/branding` | `<admin>/theme/colours` (Theme, Colours and fonts) |
+| `/admin/settings/api` | `<admin>/settings/api-keys` (Settings, Integrations, API keys) |
 | `/admin/settings/api/secret`, `/admin/settings/api/{id}/...` | `<admin>/settings/api-keys/secret`, `<admin>/settings/api-keys/{id}/...` |
 | `/admin/settings/plugins...` (including `POST fetch`, `upload`, `install`, `unsigned`, and `{name}/grant`, `settings`, `enable`, `disable`, `uninstall`) | `<admin>/plugins...` (same suffixes) |
 | `/admin/settings/theme...` (including `POST theme/install`) | `<admin>/theme/themes...` (same suffixes); `/admin/settings/theme/design` goes to `<admin>/theme/colours` |

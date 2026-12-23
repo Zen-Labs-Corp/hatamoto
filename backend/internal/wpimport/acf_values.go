@@ -637,6 +637,9 @@ func (rd *acfReader) rowText(f ACFField, meta map[string]string, key string, dep
 
 // relatedID resolves a source post id to the id of its imported entity.
 func (r *Runner) relatedID(ctx context.Context, id string) (string, bool) {
+	if r.deleted[id] {
+		return "", false
+	}
 	if info, ok := r.infos[id]; ok && info.ent != nil {
 		return info.ent.ID.String(), true
 	}

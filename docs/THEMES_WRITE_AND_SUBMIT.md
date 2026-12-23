@@ -130,7 +130,9 @@ theme package (name, semver version, the package safety rules in
 [PACKAGES.md](PACKAGES.md#safety-rules-for-the-archive) and the screenshot
 rules above) and the `menus` block when there is one, and, with `--registry`, also
 requires a valid screenshot and refuses the name `default`. On success it prints
-`ok: theme kumo v0.1.0`.
+`ok: theme kumo v0.1.0`. It may first print `warning:` lines for font or
+stylesheet URLs the page policy blocks (see
+[THEMES.md](THEMES.md#font-and-style-hosts-cspfonthosts-cspstylehosts)); they do not change the exit code, which stays 0.
 
 `theme check` does not render your templates; step 4 does. Run both.
 

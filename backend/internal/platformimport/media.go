@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -60,9 +61,10 @@ var audioExt = map[string]string{
 	"audio/mpeg": ".mp3", "audio/wave": ".wav", "application/ogg": ".ogg", "video/mp4": ".m4a",
 }
 
-// audioLimit is the largest audio file copied. Today it is the media upload
-// limit; switch to the per-kind audio limit when the media library has one.
-func (r *Runner) audioLimit() int64 { return int64(r.d.Media.Config().MaxSizeMB) << 20 }
+// audioLimit is the largest audio file copied: the media library's audio limit.
+func (r *Runner) audioLimit(ctx context.Context) int64 {
+	return r.d.Media.Limits(ctx).LimitBytesFor("audio/mpeg")
+}
 
 // audioSources lists the audio addresses to copy, once, with their declared
 // size (0 when the feed gives none). Nothing is listed unless the run copies
@@ -113,11 +115,11 @@ func (r *Runner) importMedia(ctx context.Context) {
 	for _, s := range srcs {
 		jobList = append(jobList, mediaJob{src: s})
 	}
-	limit := r.audioLimit()
+	limit := r.audioLimit(ctx)
 	for _, s := range audio {
 		if declared[s] > limit {
 			r.res.AudioLinked = append(r.res.AudioLinked, FailedImage{URL: s,
-				Err: fmt.Sprintf("over the %d MB limit", limit>>20)})
+				Err: (&wpimport.TooLargeError{Name: path.Base(s), SizeBytes: declared[s], LimitMB: int(limit >> 20)}).Error()})
 			continue
 		}
 		jobList = append(jobList, mediaJob{src: s, audio: true})
@@ -143,7 +145,7 @@ func (r *Runner) importMedia(ctx context.Context) {
 		go func() {
 			defer wg.Done()
 			for job := range jobs {
-				maxBytes, fallback, c := int64(r.d.Media.Config().MaxSizeMB)<<20, "image", client
+				maxBytes, fallback, c := r.d.Media.Limits(ctx).LimitBytesFor("image/jpeg"), "image", client
 				if job.audio {
 					maxBytes, fallback, c = limit, "audio", audioClient
 				}
@@ -249,6 +251,10 @@ func (r *Runner) upload(ctx context.Context, src, tmp string, size int64, sum, f
 	}
 	name := fileNameFor(src, media.SniffUpload(head[:n]), fallback)
 	m, err := r.d.Media.Upload(ctx, r.opts.Actor, f, name, "", size)
+	var fe *media.FileTooLargeError
+	if errors.As(err, &fe) {
+		return nil, false, &wpimport.TooLargeError{Name: name, SizeBytes: size, LimitMB: fe.LimitMB}
+	}
 	if err != nil {
 		return nil, false, fmt.Errorf("%s: %w", name, err)
 	}
@@ -289,6 +295,7 @@ func download(ctx context.Context, client *http.Client, rawURL, dir string, maxB
 	if err != nil {
 		return "", 0, "", err
 	}
+	name := path.Base(req.URL.Path)
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", 0, "", err
@@ -298,7 +305,7 @@ func download(ctx context.Context, client *http.Client, rawURL, dir string, maxB
 		return "", 0, "", fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	if resp.ContentLength > maxBytes {
-		return "", 0, "", fmt.Errorf("%d bytes, over the %d byte limit", resp.ContentLength, maxBytes)
+		return "", 0, "", &wpimport.TooLargeError{Name: name, SizeBytes: resp.ContentLength, LimitMB: int(maxBytes >> 20)}
 	}
 	f, err := os.CreateTemp(dir, "platformimport-*")
 	if err != nil {
@@ -310,7 +317,7 @@ func download(ctx context.Context, client *http.Client, rawURL, dir string, maxB
 		err = cerr
 	}
 	if err == nil && n > maxBytes {
-		err = fmt.Errorf("over the %d byte limit", maxBytes)
+		err = &wpimport.TooLargeError{Name: name, LimitMB: int(maxBytes >> 20)}
 	}
 	if err != nil {
 		os.Remove(f.Name())

@@ -11,6 +11,7 @@ import (
 	"regexp"
 
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/themecsp"
 )
 
 // themeSource is where a theme's files come from: exactly one of a directory,
@@ -140,6 +141,9 @@ func checkTheme(files map[string][]byte, opts themeCheckOpts) (*packages.ThemeMe
 	if p.StringsErr != nil {
 		return nil, nil, fmt.Errorf("%s: %w", packages.ThemeManifest, p.StringsErr)
 	}
+	if p.CSPErr != nil {
+		return nil, nil, fmt.Errorf("%s: %w", packages.ThemeManifest, p.CSPErr)
+	}
 	var shot []byte
 	if opts.registry {
 		if p.ScreenshotErr != nil {
@@ -185,6 +189,10 @@ func runThemeCheck(args []string, out io.Writer) error {
 	m, shot, err := checkTheme(files, o)
 	if err != nil {
 		return err
+	}
+	hosts, _ := themecsp.Parse(m.CSP) // checkTheme already refused a malformed block
+	for _, w := range themeURLWarnings(files, hosts) {
+		fmt.Fprintf(out, "warning: %s\n", w)
 	}
 	fmt.Fprintf(out, "ok: theme %s v%s\n", m.Name, m.Version)
 	if o.screenshotOut != "" {

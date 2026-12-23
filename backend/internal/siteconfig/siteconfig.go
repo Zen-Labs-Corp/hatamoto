@@ -85,6 +85,9 @@ type Config struct {
 	// EntityVersionsKeep is how many earlier versions of each item the daily
 	// prune keeps (10 to 500).
 	EntityVersionsKeep int
+	// MediaMaxDocMB and MediaMaxAVMB are the owner's upload limits in MB for
+	// documents/images and audio/video; nil means the default.
+	MediaMaxDocMB, MediaMaxAVMB *int
 	// AuditRetentionDays is how long admin audit entries are kept;
 	// AgentAuditRetentionDays is the same for agent (MCP) calls.
 	AuditRetentionDays, AgentAuditRetentionDays int
@@ -779,6 +782,34 @@ func (s *Store) SetEntityVersionsKeep(ctx context.Context, n int) error {
 	return nil
 }
 
+// MediaLimits returns the owner's upload limits in MB (documents/images, audio/video);
+// nil means the default.
+func (s *Store) MediaLimits(ctx context.Context) (doc, av *int, err error) {
+	cfg, err := s.Get(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	return cfg.MediaMaxDocMB, cfg.MediaMaxAVMB, nil
+}
+
+// SetMediaLimits stores the owner's upload limits in MB; nil clears one to the
+// default. Bounds are checked by the caller against the host maximums.
+func (s *Store) SetMediaLimits(ctx context.Context, doc, av *int) error {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := conn.Exec(ctx, `
+		UPDATE hatamoto_site_config SET media_max_doc_mb = $1, media_max_av_mb = $2, updated_at = NOW()
+		WHERE id = TRUE`, doc, av); err != nil {
+		return fmt.Errorf("set media limits: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
 // SetReviewEnabled stores the review switch and drops the cached settings.
 func (s *Store) SetReviewEnabled(ctx context.Context, on bool) error {
 	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
@@ -965,6 +996,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 	var themeExtra, postalAddress, locales, visitorEntry, businessProfile, localeProfiles []byte
 	var ttlSecs, ttlLegacy int
 	var cspEnforce sql.NullBool
+	var mediaDocMB, mediaAVMB sql.NullInt32
 
 	err = conn.QueryRow(ctx, `
 		SELECT company_name, logo_url, custom_domain, primary_color,
@@ -984,7 +1016,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		       admin_brand_name, admin_logo_url, admin_accent,
 		       admin_managed_by_text, admin_managed_by_url,
 		       visitor_entry, favicon_url, review_enabled, csp_enforce,
-		       public_content_api
+		       public_content_api, media_max_doc_mb, media_max_av_mb
 		FROM hatamoto_site_config
 		WHERE id = TRUE
 		LIMIT 1
@@ -1005,7 +1037,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		&cfg.AdminBrand.Name, &cfg.AdminBrand.LogoURL, &cfg.AdminBrand.Accent,
 		&cfg.AdminBrand.ManagedText, &cfg.AdminBrand.ManagedURL,
 		&visitorEntry, &cfg.FaviconURL, &cfg.ReviewEnabled, &cspEnforce,
-		&cfg.PublicContentAPI,
+		&cfg.PublicContentAPI, &mediaDocMB, &mediaAVMB,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotConfigured
@@ -1017,6 +1049,15 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 	if cspEnforce.Valid {
 		v := cspEnforce.Bool
 		cfg.CSPEnforce = &v
+	}
+
+	if mediaDocMB.Valid {
+		v := int(mediaDocMB.Int32)
+		cfg.MediaMaxDocMB = &v
+	}
+	if mediaAVMB.Valid {
+		v := int(mediaAVMB.Int32)
+		cfg.MediaMaxAVMB = &v
 	}
 
 	cfg.PageCacheTTLSeconds = effectivePageCacheTTL(ttlSecs, ttlLegacy)
