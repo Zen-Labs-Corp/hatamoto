@@ -217,6 +217,20 @@ var cptSlugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
 var archiveSlugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9/_-]*$`)
 
+// itemsShare reports whether every published top-level item of the type has an
+// address of the form prefix/<slug>.
+func itemsShare(items []Item, typ, prefix, homePath string) bool {
+	for _, it := range items {
+		if it.Type != typ || it.Status != wpPublish || it.Link == "" || it.ParentID != "" {
+			continue
+		}
+		if p, ok := strings.CutSuffix(underHome(normPath(pathOf(it.Link)), homePath), "/"+it.Slug); !ok || it.Slug == "" || p != prefix {
+			return false
+		}
+	}
+	return true
+}
+
 // customTypeSettings is the URL settings of a custom type's schema. guessed is
 // the archive path set from an export file's item links ("" otherwise).
 func customTypeSettings(ct CustomType, slug string, items []Item, homePath string) (settings map[string]any, guessed string) {
@@ -239,7 +253,7 @@ func customTypeSettings(ct CustomType, slug string, items []Item, homePath strin
 			switch {
 			case prefix != "" && ct.HasArchive:
 				settings["archive_path"] = prefix
-			case prefix != "" && ct.ArchiveGuess && !pageAt(items, prefix, homePath):
+			case prefix != "" && ct.ArchiveGuess && itemsShare(items, ct.Slug, prefix, homePath) && !pageAt(items, prefix, homePath):
 				settings["archive_path"] = prefix
 				guessed = prefix
 			}

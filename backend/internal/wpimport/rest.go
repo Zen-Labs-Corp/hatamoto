@@ -1628,7 +1628,7 @@ func restHasArchive(v any) (bool, string) {
 	case bool:
 		return x, ""
 	case string:
-		if s := strings.Trim(strings.TrimSpace(x), "/"); s != "" {
+		if s := strings.Trim(strings.TrimSpace(x), "/"); s != "" && !strings.Contains(s, "//") {
 			return true, s
 		}
 	}

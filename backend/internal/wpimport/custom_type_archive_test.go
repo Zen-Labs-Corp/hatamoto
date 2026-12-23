@@ -55,6 +55,10 @@ func TestCustomTypeSettingsArchive(t *testing.T) {
 			Item{ID: "2", Type: "page", Status: wpPublish, Slug: "books", Link: "https://example.com/books/"}), "", "", ""},
 		{"wxr draft page does not block", CustomType{Slug: "book", ArchiveGuess: true}, append(book("https://example.com/books/a/"),
 			Item{ID: "2", Type: "page", Status: wpDraft, Slug: "books", Link: "https://example.com/books/"}), "", "/books", "/books"},
+		{"wxr mixed prefixes", CustomType{Slug: "book", ArchiveGuess: true}, append(book("https://example.com/portfolio/web/a/"),
+			Item{ID: "2", Type: "book", Status: wpPublish, Slug: "y", Link: "https://example.com/portfolio/print/y/"}), "", "", ""},
+		{"wxr all agree", CustomType{Slug: "book", ArchiveGuess: true}, append(book("https://example.com/portfolio/web/a/"),
+			Item{ID: "2", Type: "book", Status: wpPublish, Slug: "y", Link: "https://example.com/portfolio/web/y/"}), "", "/portfolio/web", "/portfolio/web"},
 		{"wxr subdir home", CustomType{Slug: "book", ArchiveGuess: true}, book("https://example.com/wp/books/a/"), "/wp", "/books", "/books"},
 	}
 	for _, c := range cases {
@@ -77,7 +81,7 @@ func TestRESTHasArchive(t *testing.T) {
 		slug string
 	}{
 		{true, true, ""}, {false, false, ""}, {nil, false, ""}, {"", false, ""},
-		{"products", true, "products"}, {"/products/", true, "products"}, {1.0, false, ""},
+		{"products", true, "products"}, {"/products/", true, "products"}, {1.0, false, ""}, {"a//b", false, ""},
 	}
 	for _, c := range cases {
 		if has, slug := restHasArchive(c.in); has != c.has || slug != c.slug {
