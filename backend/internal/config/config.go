@@ -178,6 +178,8 @@ type ServerConfig struct {
 	// Media settings
 	MediaUploadDir string
 	MediaBaseURL   string
+	// MediaMaxSizeMB is the host maximum for one file other than audio and
+	// video (MEDIA_MAX_SIZE_MB); 0 = unset.
 	MediaMaxSizeMB int
 	// MediaMaxAVMB is the per-file cap for audio and video (MEDIA_MAX_AV_MB).
 	MediaMaxAVMB int
@@ -453,7 +455,7 @@ func Load() (*Config, error) {
 		EnableWorker:         !strings.EqualFold(strings.TrimSpace(os.Getenv("HATAMOTO_WORKER")), "off"), // on unless HATAMOTO_WORKER=off
 		MediaUploadDir:       getEnv("MEDIA_UPLOAD_DIR", "./uploads"),
 		MediaBaseURL:         getEnv("MEDIA_BASE_URL", "/media"),
-		MediaMaxSizeMB:       getEnvInt("MEDIA_MAX_SIZE_MB", 10),
+		MediaMaxSizeMB:       getEnvInt("MEDIA_MAX_SIZE_MB", 0), // 0 = unset: the media package's built-in ceiling (100) and default (50)
 		MediaMaxAVMB:         getEnvInt("MEDIA_MAX_AV_MB", 300),
 		FormUploadMaxTotalMB: getEnvInt("FORM_UPLOAD_MAX_TOTAL_MB", defaultFormUploadMaxTotalMB),
 		MediaStorage:         strings.ToLower(strings.TrimSpace(getEnv("MEDIA_STORAGE", "local"))),

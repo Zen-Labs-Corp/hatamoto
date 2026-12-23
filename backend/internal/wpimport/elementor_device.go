@@ -29,6 +29,20 @@ func elShown(els []elElement) []elElement {
 	return out
 }
 
+// elDeviceOnly counts the elements shown on some devices but not all, for the
+// import report. One inside another counts once (the outer one).
+func elDeviceOnly(els []elElement) int {
+	n := 0
+	for _, e := range els {
+		if desktop, tablet, phone := elHidden(e.Settings); desktop || tablet || phone {
+			n++
+			continue
+		}
+		n += elDeviceOnly(e.Elements)
+	}
+	return n
+}
+
 // elHideOn hides nodes on the devices of set. A narrower breakpoint inherits
 // the wider one, so what is hidden on desktop gets its own display back below.
 func elHideOn(set map[string]any, nodes []*builder.Node) []*builder.Node {

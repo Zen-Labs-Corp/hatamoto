@@ -56,6 +56,11 @@ func TestElementorHiddenOnDevices(t *testing.T) {
 	if elTestFindText(res.Doc.Nodes, "Old notice") != nil {
 		t.Error("a widget hidden on every device is on the page")
 	}
+	// Wide, Narrow, Not on phones, the phone banner (not its heading) and the
+	// left column; the dropped notice and "Always" do not count.
+	if res.DeviceOnly != 5 {
+		t.Errorf("DeviceOnly = %d, want 5", res.DeviceOnly)
+	}
 	if got := elTestDisplay(res.Doc.Nodes[1]); got["base"] != "none" || got["md"] != "flex" {
 		t.Errorf("phone banner = %v", got)
 	}
@@ -65,6 +70,33 @@ func TestElementorHiddenOnDevices(t *testing.T) {
 	}
 	if got := elTestDisplay(cols.C[0]); got["sm"] != "none" {
 		t.Errorf("column hidden on phones = %v", got)
+	}
+}
+
+// A desktop copy and a phone copy of one heading: the page keeps both, each
+// hidden on the other device, and is listed under Device-only rows.
+func TestElementorDeviceCopiesReported(t *testing.T) {
+	page := func(body string) *Item {
+		return &Item{ID: "9", Type: "page", Title: "Home", Link: "https://example.test/",
+			Content: `<div class="elementor elementor-9" data-elementor-type="wp-page"><div class="elementor-element elementor-element-a1 e-con" data-element_type="container" data-id="a1">` + body + `</div></div>`}
+	}
+	heading := func(id, hidden, text string) string {
+		return `<div class="elementor-element elementor-element-` + id + ` ` + hidden + ` elementor-widget elementor-widget-heading" data-id="` + id + `" data-element_type="widget" data-widget_type="heading.default"><h2 class="elementor-heading-title">` + text + `</h2></div>`
+	}
+	r := &Runner{res: &Result{}}
+	it := page(heading("b1", "elementor-hidden-mobile", "Fast, local service") + heading("b2", "elementor-hidden-desktop elementor-hidden-tablet", "Fast, local service"))
+	res, ok := buildLayout(it, []string{"Elementor"}, layoutEnv{})
+	if !ok || res.Doc == nil || res.DeviceOnly != 2 {
+		t.Fatalf("layout ok=%v doc=%v DeviceOnly=%d, want 2", ok, res.Doc != nil, res.DeviceOnly)
+	}
+	r.recordDeviceRows(it, Converted{DeviceRows: res.DeviceOnly})
+	if d := r.res.DeviceRows; d == nil || len(d.Pages) != 1 || d.Pages[0].Path != "/" || d.Pages[0].Rows != 2 {
+		t.Errorf("device rows = %+v", d)
+	}
+
+	plain, ok := buildLayout(page(heading("b3", "", "Everywhere")), []string{"Elementor"}, layoutEnv{})
+	if !ok || plain.Doc == nil || plain.DeviceOnly != 0 {
+		t.Errorf("plain page: ok=%v doc=%v DeviceOnly=%d", ok, plain.Doc != nil, plain.DeviceOnly)
 	}
 }
 

@@ -618,10 +618,8 @@ func effectiveTheme(cfg *siteconfig.Config) siteconfig.ThemeConfig {
 // Unset → the address the owner set in the admin (setup wizard / site
 // settings), else derived from the request as before.
 func (s *Server) publicBaseURL(r *http.Request) string {
-	if s.cfg != nil {
-		if b := strings.TrimRight(strings.TrimSpace(s.cfg.PublicSite.BaseURL), "/"); b != "" {
-			return b
-		}
+	if b := s.pinnedBaseURL(); b != "" {
+		return b
 	}
 	if s.siteConfig != nil {
 		if cfg, err := s.siteConfig.Get(r.Context()); err == nil && cfg.PublicBaseURL != "" {
@@ -631,14 +629,21 @@ func (s *Server) publicBaseURL(r *http.Request) string {
 	return determineBaseURL(r)
 }
 
+// pinnedBaseURL is PUBLIC_BASE_URL as configured (trimmed, no trailing slash),
+// or "". When set it wins over the Site address setting everywhere.
+func (s *Server) pinnedBaseURL() string {
+	if s.cfg == nil {
+		return ""
+	}
+	return strings.TrimRight(strings.TrimSpace(s.cfg.PublicSite.BaseURL), "/")
+}
+
 // configuredBaseURL is the site address the operator or owner set, with no
 // request-derived fallback. Anything that carries a secret to an inbox (reset
 // and invitation links) must use this, never publicBaseURL.
 func (s *Server) configuredBaseURL(r *http.Request) string {
-	if s.cfg != nil {
-		if b := strings.TrimRight(strings.TrimSpace(s.cfg.PublicSite.BaseURL), "/"); b != "" {
-			return b
-		}
+	if b := s.pinnedBaseURL(); b != "" {
+		return b
 	}
 	if s.siteConfig != nil {
 		if cfg, err := s.siteConfig.Get(r.Context()); err == nil {
