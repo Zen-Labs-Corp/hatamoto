@@ -41,6 +41,8 @@ type ImportService interface {
 	Start(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, o importjob.Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, forms []importjob.FormUpload) error
 	Resume(ctx context.Context, id uuid.UUID, actor importjob.Actor, host string, cred *importjob.Source) error
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
+	// RetryMedia fetches again the media files a completed run recorded as failed.
+	RetryMedia(ctx context.Context, id uuid.UUID, actor importjob.Actor) (int, error)
 }
 
 const (
@@ -430,6 +432,8 @@ type importProgressData struct {
 	Steps    []ui.Step
 	Run      *importjob.Run
 	Scanning bool
+	// Retry is a completed run fetching its failed media files again.
+	Retry    bool
 	Title    string
 	Phase    string
 	Value    int
@@ -446,6 +450,7 @@ var phaseLabels = map[string]string{
 	"terms": "Categories and tags", "content": "Pages and posts", "links": "Internal links", "menus": "Menus", "redirects": "Redirects",
 	"redirect-rules-prep": "Reading redirect rules", "redirect-rules": "Redirect rules", "redirect-probe": "Checking old links",
 	"seo": "SEO settings", "design": "Design", "finish": "Final checks", "audit": "Checking every old URL",
+	importjob.PhaseRetryMedia: "Retrying failed media",
 }
 
 func (a *Admin) handleImportRun(w http.ResponseWriter, r *http.Request) {
@@ -482,11 +487,14 @@ func (a *Admin) renderImportProgress(w http.ResponseWriter, r *http.Request, run
 		d.Title = "Scanning the old site"
 		d.Max, d.Value = 1, 0
 	}
+	if run.Phase == importjob.PhaseRetryMedia {
+		d.Retry, d.Steps, d.Title = true, importStepList(4), "Retrying failed media"
+	}
 	d.Phase = phaseLabels[run.Phase]
 	if d.Phase == "" {
 		d.Phase = "Starting"
 	}
-	if !d.Scanning {
+	if !d.Scanning && !d.Retry {
 		d.Progress = ui.Progress{Label: "Import progress", Value: strconv.Itoa(d.Value) + " of " + strconv.Itoa(d.Max) + ": " + d.Phase, Kind: "info"}
 		if d.Max > 0 {
 			d.Progress.Pct = float64(d.Value) / float64(d.Max) * 100
@@ -1182,6 +1190,15 @@ func (a *Admin) handleImportResume(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
+	if r.PostFormValue("action") == "retry-media" {
+		n, err := svc.RetryMedia(r.Context(), run.ID, importActor(r))
+		if a.importActionFailed(w, r, run.ID, err) {
+			return
+		}
+		a.SetFlash(w, r, "info", fmt.Sprintf("Retrying %d failed media %s. Imported pages are left as they are.", n, plural(n, "file", "files")))
+		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
+		return
+	}
 	var cred *importjob.Source
 	if pw := r.PostFormValue("password"); pw != "" {
 		cred = &importjob.Source{Password: pw}
@@ -1211,8 +1228,12 @@ func (a *Admin) handleImportCancelForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
-		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true})
+	c := confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
+		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true}
+	if run.Phase == importjob.PhaseRetryMedia {
+		c.Title, c.Message, c.Label = "Stop retrying?", "The files already fetched stay. The others stay listed and you can retry them later.", "Stop retrying"
+	}
+	a.renderConfirm(w, r, c)
 }
 
 func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
@@ -1225,7 +1246,11 @@ func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
 	if a.importActionFailed(w, r, id, svc.Cancel(r.Context(), id, importActor(r))) {
 		return
 	}
-	a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+	if run.Phase == importjob.PhaseRetryMedia {
+		a.SetFlash(w, r, "info", "Stopping the retry. The files already fetched stay; the others stay listed.")
+	} else {
+		a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+	}
 	http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 }
 
@@ -1288,6 +1313,10 @@ type importReportData struct {
 	ResyncURL string
 	ResumeTo  string
 	CSRFHint  bool
+	// RetryMedia is how many failed media files the Retry button fetches again
+	// (a completed run only); MediaLine is the one-line media summary above them.
+	RetryMedia int
+	MediaLine  string
 }
 
 // seoReportView is the "SEO settings" card: Applied on a new site, Would on
@@ -1428,6 +1457,15 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			{"Media files that failed", res.MediaFailed}, {"Menus", res.Menus}, {"Redirects", redirects}, {"Internal links rewritten", res.LinksRewritten}}
 		d.Stats = []ui.Stat{{Label: "Created", Value: fmtNum(int64(res.Created))}, {Label: "Updated", Value: fmtNum(int64(res.Updated))},
 			{Label: "Failed", Value: fmtNum(int64(res.Failed))}, {Label: "Redirects", Value: fmtNum(int64(redirects))}}
+		if run.Status == importjob.StatusCompleted {
+			if n := len(wpimport.FailedMedia(res)); n > 0 {
+				d.RetryMedia = n
+				d.MediaLine = fmt.Sprintf("Media: %d imported, %d not imported.", res.MediaImported+res.MediaReused, n)
+			}
+		}
+		if res.MediaRetried > 0 {
+			d.Summary = append(d.Summary, countRow{"Media files imported by a retry", res.MediaRetried})
+		}
 		for i, e := range res.Errors {
 			if i >= listCap {
 				d.MoreErrs = len(res.Errors) - listCap

@@ -434,6 +434,10 @@ without JavaScript:
    overwritten or kept, a **Comments** card (counts by status, commenters created, pingbacks skipped with their
    list, author URLs dropped, with a note that comments remain off), and the pages to review, each linking to its edit screen. **Re-sync** opens the Source
    step prefilled with the address and username (never the password).
+   A finished report with media failures has a **Retry failed media** button: it fetches only the files that failed
+   (for example after raising the limit in Settings > Media), maps them so a re-sync reuses them, leaves imported
+   pages, terms, menus and redirects alone, and updates the report. Alt text and captions of retried library files
+   are not restored.
 6. **Pick your look**: opens from the report's "Pick your look" button when the run read a design. It shows what
    was matched ("We matched your old site (Astra)": colours, fonts, header, footer and what was approximated)
    and up to four themes as cards: the Starter theme first and preselected ("Matches your old site"), then up to

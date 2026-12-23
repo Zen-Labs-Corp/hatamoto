@@ -37,6 +37,7 @@ type fakeImport struct {
 	redirectFiles []*wpimport.RedirectsFile
 	formUploads   [][]importjob.FormUpload
 	resumed       []*importjob.Source
+	retried       []uuid.UUID
 	cancels       int
 	err           error
 }
@@ -107,6 +108,16 @@ func (f *fakeImport) Cancel(context.Context, uuid.UUID, importjob.Actor) error {
 	defer f.mu.Unlock()
 	f.cancels++
 	return nil
+}
+
+func (f *fakeImport) RetryMedia(_ context.Context, id uuid.UUID, _ importjob.Actor) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return 0, f.err
+	}
+	f.retried = append(f.retried, id)
+	return 1, nil
 }
 
 func importReport(mode wpimport.SiteMode) *wpimport.Report {
@@ -1150,5 +1161,94 @@ func TestImportReportCountsRuleRedirects(t *testing.T) {
 	}
 	if !strings.Contains(body, `<dt class="hm-statcard__label">Redirects</dt><dd class="hm-statcard__value">2</dd>`) {
 		t.Error("Redirects tile does not count the rules")
+	}
+}
+
+func TestImportRetryFailedMedia(t *testing.T) {
+	g, f, ids := importRig(t)
+	runURL := "/admin/settings/import/wordpress/" + ids["done"].String()
+	post := func(token string) *httptest.ResponseRecorder {
+		return g.do("POST", runURL+"/resume", token, url.Values{"action": {"retry-media"}}, nil)
+	}
+	// What the redirect target shows: the flash the handler set.
+	landed := func(rec *httptest.ResponseRecorder) string {
+		t.Helper()
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != runURL {
+			t.Fatalf("POST: %d to %q", rec.Code, rec.Header().Get("Location"))
+		}
+		return g.do("GET", runURL, "", nil, map[string]string{"Cookie": "hatamoto_session=owner-token; " + flashPair(rec)}).Body.String()
+	}
+
+	body := landed(post("owner-token"))
+	if len(f.retried) != 1 || f.retried[0] != ids["done"] || len(f.resumed) != 0 {
+		t.Fatalf("retried %v, resumed %v", f.retried, f.resumed)
+	}
+	if !strings.Contains(body, "Retrying 1 failed media file. Imported pages are left as they are.") {
+		t.Errorf("no retry flash:\n%s", body)
+	}
+
+	f.err = importjob.ErrState
+	if body := landed(post("owner-token")); !strings.Contains(body, "already moved on") {
+		t.Errorf("no state flash:\n%s", body)
+	}
+	f.err = &importjob.ValidationError{Message: "No media files failed in this import."}
+	if body := landed(post("owner-token")); !strings.Contains(body, "No media files failed in this import.") {
+		t.Errorf("no validation flash:\n%s", body)
+	}
+	f.err = nil
+
+	if rec := post("editor-token"); rec.Code != http.StatusForbidden {
+		t.Errorf("editor retry: %d", rec.Code)
+	}
+	if len(f.retried) != 1 {
+		t.Errorf("retried %v", f.retried)
+	}
+
+	// A plain resume still resumes.
+	if rec := g.do("POST", "/admin/settings/import/wordpress/"+ids["failed"].String()+"/resume", "owner-token", url.Values{}, nil); rec.Code != http.StatusSeeOther || len(f.resumed) != 1 || len(f.retried) != 1 {
+		t.Errorf("resume: %d resumed %d retried %d", rec.Code, len(f.resumed), len(f.retried))
+	}
+}
+
+func TestImportRetryMediaPages(t *testing.T) {
+	g, f, ids := importRig(t)
+	get := func(id uuid.UUID) string {
+		t.Helper()
+		rec := g.do("GET", "/admin/settings/import/wordpress/"+id.String(), "owner-token", nil, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET: %d", rec.Code)
+		}
+		return rec.Body.String()
+	}
+	done := get(ids["done"])
+	for _, want := range []string{"Retry failed media", `name="action" value="retry-media"`, "Media: 30 imported, 1 not imported."} {
+		if !strings.Contains(done, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	// A run that stopped keeps the failed media in its table but offers no retry.
+	failed := *f.runs[ids["failed"]]
+	failed.Result = &wpimport.Result{RunID: failed.ID, Report: failed.Report, Errors: []wpimport.ItemError{{Kind: "media", ID: "9", Title: "https://old.example.com/a.pdf", Err: "HTTP 404"}}}
+	f.runs[failed.ID] = &failed
+	if body := get(ids["failed"]); strings.Contains(body, "Retry failed media") || strings.Contains(body, "Media: ") {
+		t.Error("a run that did not complete offers a retry")
+	}
+	// A retry in progress shows its own callout, not the import's steps.
+	retrying := *f.runs[ids["done"]]
+	retrying.ID = uuid.MustParse("00000000-0000-4000-8000-0000000000e1")
+	retrying.Status, retrying.Phase = importjob.StatusRunning, importjob.PhaseRetryMedia
+	f.runs[retrying.ID] = &retrying
+	body := get(retrying.ID)
+	if !strings.Contains(body, "Only the media files that failed are fetched again.") {
+		t.Errorf("no retry callout:\n%s", body)
+	}
+	if !strings.Contains(body, "Stop retrying") || strings.Contains(body, "Stop the import") || strings.Contains(body, "resume later") {
+		t.Errorf("the retry page offers to stop the import:\n%s", body)
+	}
+	if b := g.do("GET", "/admin/settings/import/wordpress/"+retrying.ID.String()+"/cancel", "owner-token", nil, nil).Body.String(); !strings.Contains(b, "Stop retrying?") {
+		t.Errorf("the retry confirm page says Stop the import:\n%s", b)
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
 	}
 }
