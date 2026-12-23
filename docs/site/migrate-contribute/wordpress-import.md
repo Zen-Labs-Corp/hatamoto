@@ -60,7 +60,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
    - **Pages to review**: pages that came across with some loss, for example a page built with a page builder plugin, whose text is kept but whose layout is not. Each links to its edit screen. A page whose form was imported and put back is not listed. A page that lost a form reads "form removed" when the form could not be imported, so you build it again under **Forms**, or "form not placed" when the form was imported but could not be matched to the page: then put the `[form slug="..."]` it names on the page instead of building a second copy.
    - **Redirects created**: the forwards from old addresses to new ones.
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
-   - **wp-content addresses left in the text**: links to old WordPress files. This list should be empty.
+   - **wp-content addresses left in the text**: links to old WordPress files, each under the title of its page with a link to edit it. This list should be empty.
 2. Open each page under **Pages to review** and fix it in the editor.
 3. If media files were not imported (for example too large), raise the limit in **Settings > Media**, then select **Retry failed media** on the report. Pages that used those files link to them after a **Re-sync from the old site**.
 
@@ -71,7 +71,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
 
 ### Pick up later changes
 
-1. If the old site changes before you switch over, open the finished report and select **Re-sync from the old site**. A re-sync updates what it imported earlier and never makes duplicates. It overwrites pages you edited in Hatamoto since the import, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The report lists, under **Edits made here**, the pages it overwrote and the pages it left alone. Re-sync only before you switch your domain over.
+1. If the old site changes before you switch over, open the finished report and select **Re-sync from the old site**. The address and username of the last import are filled in. Enter the application password again: it is not kept after an import. The scan report then says **This is a re-sync of your earlier import**. A re-sync updates what it imported earlier and never makes duplicates. It overwrites pages you edited in Hatamoto since the import, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The report lists, under **Edits made here**, the pages it overwrote and the pages it left alone. Re-sync only before you switch your domain over.
 
 ## Check it worked
 

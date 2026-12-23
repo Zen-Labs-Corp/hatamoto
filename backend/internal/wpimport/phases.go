@@ -942,30 +942,47 @@ func (r *Runner) finish(ctx context.Context) error {
 	if r.opts.Purge != nil {
 		r.opts.Purge(ctx)
 	}
-	left, err := r.wpContentLeft(ctx)
+	left, at, err := r.wpContentLeft(ctx)
 	if err != nil {
 		return err
 	}
-	r.res.WPContentLeft = left
+	r.res.WPContentLeft, r.res.WPContentLeftIn = left, at
 	return nil
 }
 
-func (r *Runner) wpContentLeft(ctx context.Context) ([]string, error) {
-	rows, err := r.d.DB.Pool().Query(ctx, `SELECT id, attributes::text FROM hatamoto_entities WHERE metadata->>'import_key' LIKE $1`, r.keyPrefix()+"%")
+// LeftURL is a wp-content address left in the text of one imported item.
+type LeftURL struct {
+	EntityID uuid.UUID `json:"entity_id"`
+	Title    string    `json:"title"`
+	URL      string    `json:"url"`
+}
+
+// wpContentLeft lists the wp-content addresses left in imported items, as
+// "<entity id>: <address>" lines and with the item's title, each address once
+// per item.
+func (r *Runner) wpContentLeft(ctx context.Context) ([]string, []LeftURL, error) {
+	rows, err := r.d.DB.Pool().Query(ctx, `SELECT id, name, attributes::text FROM hatamoto_entities WHERE metadata->>'import_key' LIKE $1 ORDER BY name, id`, r.keyPrefix()+"%")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 	var out []string
+	var at []LeftURL
 	for rows.Next() {
 		var id uuid.UUID
-		var attrs string
-		if err := rows.Scan(&id, &attrs); err != nil {
-			return nil, err
+		var name, attrs string
+		if err := rows.Scan(&id, &name, &attrs); err != nil {
+			return nil, nil, err
 		}
+		seen := map[string]bool{} // the body and the excerpt may hold the same address
 		for _, u := range WPContentURLs(attrs) {
+			if seen[u] {
+				continue
+			}
+			seen[u] = true
 			out = append(out, id.String()+": "+u)
+			at = append(at, LeftURL{EntityID: id, Title: name, URL: u})
 		}
 	}
-	return out, rows.Err()
+	return out, at, rows.Err()
 }
