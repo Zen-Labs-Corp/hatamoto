@@ -89,6 +89,9 @@ type Report struct {
 	Embeds      int        `json:"embeds"`
 	Fidelity    Fidelity   `json:"fidelity"`
 	Warnings    []string   `json:"warnings,omitempty"`
+	// NoAppPassword: the site was read over REST without an application
+	// password, so menus, drafts, private posts and settings were not read.
+	NoAppPassword bool `json:"no_app_password,omitempty"`
 	// CustomCSS says what happens to the old site's custom CSS: found, then
 	// imported or refused once the run has applied it.
 	CustomCSS string `json:"custom_css,omitempty"`
@@ -141,7 +144,8 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		Languages:    languageCounts(d.Items, d.Site.Language),
 		PageBuilders: append([]string(nil), d.Detect.PageBuilders...), Shortcodes: map[string]int{},
 		ShortcodesConverted: map[string]int{},
-		Warnings:            append([]string(nil), d.Warnings...), CustomTypes: map[string]int{}}
+		Warnings:            append([]string(nil), d.Warnings...), CustomTypes: map[string]int{},
+		NoAppPassword: d.NoAppPassword}
 	if strings.TrimSpace(d.CustomCSS) != "" {
 		r.CustomCSS = "found (" + cssSize(d.CustomCSS) + ")"
 	} else {
@@ -265,6 +269,9 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			r.PageBuilders = appendUnique(r.PageBuilders, lr.Builder)
 			level = 1
 			reasons = append(reasons, elementorReason(it, lr))
+			if lr.Doc != nil && lr.DeviceOnly > 0 {
+				reasons = appendUnique(reasons, deviceRowsReason)
+			}
 			if it.Type == "page" && len(lr.Dropped) > 0 {
 				level = 2
 				reasons = append(reasons, "widgets without a match (text kept): "+listCapped(lr.Dropped, maxListedMissing))
@@ -291,7 +298,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		}
 		if c.DeviceRows > 0 {
 			level = max(level, 1) // kept, so never the review-the-text level
-			reasons = append(reasons, deviceRowsReason)
+			reasons = appendUnique(reasons, deviceRowsReason)
 		}
 		if len(c.Shortcodes) > 0 {
 			level = max(level, 1)

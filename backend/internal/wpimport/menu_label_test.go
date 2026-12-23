@@ -38,3 +38,40 @@ func TestMenuItemLabelFromTarget(t *testing.T) {
 		}
 	}
 }
+
+// A parent item with no link, or "#", only opens its submenu in WordPress: it
+// is imported as plain text, not as a link to the home page.
+func TestMenuItemWithoutLinkIsAHeading(t *testing.T) {
+	r := &Runner{hosts: map[string]bool{"example.com": true}}
+	for _, u := range []string{"", "#", " # "} {
+		ri, ok := r.menuItem(context.Background(), MenuItem{ID: "9", Title: "About", Type: "custom", URL: u})
+		if !ok || ri.LinkType != menu.LinkTypeNone || ri.URL != nil || ri.Label != "About" {
+			t.Errorf("URL %q: ok=%v %+v, want a plain-text item", u, ok, ri)
+		}
+	}
+	ri, ok := r.menuItem(context.Background(), MenuItem{ID: "10", Title: "Team", Type: "custom", URL: "#team"})
+	if !ok || ri.LinkType == menu.LinkTypeNone || ri.URL == nil || *ri.URL != "#team" {
+		t.Errorf("an anchor link stays a link: ok=%v %+v", ok, ri)
+	}
+}
+
+// A menu item whose page the owner deleted here is left out, with its children,
+// instead of becoming a link to an address that no longer answers.
+func TestMenuItemOfDeletedPageIsLeftOut(t *testing.T) {
+	r := &Runner{deleted: map[string]bool{"7": true}, res: &Result{}, hosts: map[string]bool{"example.com": true}}
+	m := Menu{Name: "Main", Items: []MenuItem{
+		{ID: "1", Title: "Old offer", Type: "post_type", ObjectID: "7", URL: "https://example.com/old-offer/"},
+		{ID: "2", Title: "Sub", Type: "custom", URL: "https://example.com/sub/", ParentID: "1"},
+		{ID: "3", Title: "Blog", Type: "custom", URL: "https://example.com/blog/"},
+	}}
+	out, _, err := r.menuItems(context.Background(), m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 1 || out[0].Label != "Blog" || r.menuDeleted != 1 {
+		t.Fatalf("items=%+v menuDeleted=%d, want only Blog and one left out", out, r.menuDeleted)
+	}
+	if len(r.res.Warnings) != 0 {
+		t.Errorf("warnings %q: the child of a left-out item is not a broken parent", r.res.Warnings)
+	}
+}

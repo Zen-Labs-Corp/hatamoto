@@ -35,6 +35,7 @@ func TestScanElementorClassification(t *testing.T) {
 			{ID: "2", Type: "page", Status: "publish", Title: "Rendered", Content: soup},
 			{ID: "3", Type: "post", Status: "publish", Title: "Post", Content: soup},
 			{ID: "4", Type: "page", Status: "publish", Title: "Plain", Content: "Just text."},
+			{ID: "5", Type: "page", Status: "publish", Title: "Phone banner", Content: "x", Meta: map[string]string{elementorDataKey: strings.Replace(data, `"settings":{}`, `"settings":{"hide_mobile":"hidden-mobile"}`, 1), elementorEditModeKey: "builder"}},
 		},
 	}
 	r := Scan(d, "test")
@@ -49,6 +50,7 @@ func TestScanElementorClassification(t *testing.T) {
 		"1": "Elementor: layout kept as a builder layout",
 		"2": "Elementor: layout approximated from the rendered page",
 		"3": "Elementor: text kept as clean HTML (no builder on this type)",
+		"5": deviceRowsReason,
 	} {
 		if !strings.Contains(reason[id], want) {
 			t.Errorf("item %s: reason %q lacks %q", id, reason[id], want)
@@ -57,7 +59,10 @@ func TestScanElementorClassification(t *testing.T) {
 	if _, ok := reason["4"]; ok {
 		t.Error("a plain page must not be listed")
 	}
-	if f := r.Fidelity; f.High != 1 || f.Low != 0 || f.Medium != 3 {
+	if strings.Contains(reason["1"], deviceRowsReason) {
+		t.Errorf("item 1 has no device-only element: %q", reason["1"])
+	}
+	if f := r.Fidelity; f.High != 1 || f.Low != 0 || f.Medium != 4 {
 		t.Errorf("Fidelity = %+v", f)
 	}
 }

@@ -8,7 +8,7 @@ import (
 )
 
 func TestKnownFeaturesPinned(t *testing.T) {
-	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "kit.theme-settings", "media.access", "media.private", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed", "site.age-confirm"}
+	want := []string{"comment.identity", "comment.policy", "comment.rank", "comment.signin", "content.access", "forms.prefill", "kit.forms", "kit.page-doc", "kit.theme-settings", "media.access", "media.private", "plugin.entity-write", "plugin.page-sections", "plugin.suggest-edits", "schema.feed", "site.age-confirm"}
 	if !slices.Equal(KnownFeatures, want) {
 		t.Fatalf("KnownFeatures = %v, want %v", KnownFeatures, want)
 	}
@@ -171,6 +171,15 @@ func TestFeatureKitThemeSettings(t *testing.T) {
 		t.Fatalf("Features = %v", Features())
 	}
 	if got := Missing([]string{"kit.theme-settings"}); len(got) != 0 {
+		t.Fatalf("Missing = %v", got)
+	}
+}
+
+func TestFeatureKitPageDoc(t *testing.T) {
+	if !slices.Contains(Features(), "kit.page-doc") {
+		t.Fatalf("Features = %v", Features())
+	}
+	if got := Missing([]string{"kit.page-doc"}); len(got) != 0 {
 		t.Fatalf("Missing = %v", got)
 	}
 }
