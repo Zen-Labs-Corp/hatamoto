@@ -85,7 +85,8 @@ func DefaultConfig() Config {
 // Service handles media operations.
 type Service struct {
 	repo   Repository
-	config Config
+	config Config // host ceilings; Limits(ctx) is the effective config
+	limits LimitSource
 	logger *slog.Logger
 	// changed runs after metadata was updated or a file deleted: rendered
 	// pages embed alt text, captions and image variants.
@@ -219,8 +220,9 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, folder string, fileSize int64) (*Media, error) {
 	// Cheap reject before anything is read: no type may be larger than the
 	// largest limit. The per-kind limit applies once the type is sniffed.
-	if fileSize > int64(s.config.LargestMB())<<20 {
-		return nil, &FileTooLargeError{LimitMB: s.config.LargestMB()}
+	lim := s.Limits(ctx)
+	if fileSize > int64(lim.LargestMB())<<20 {
+		return nil, &FileTooLargeError{LimitMB: lim.LargestMB()}
 	}
 	folder, private, err := s.uploadFolder(ctx, folder)
 	if err != nil {
@@ -252,9 +254,9 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 	if !ExtensionMatchesMIME(filepath.Ext(filename), sniffed) {
 		return nil, ErrInvalidMimeType
 	}
-	maxBytes := s.config.LimitBytesFor(sniffed)
+	maxBytes := lim.LimitBytesFor(sniffed)
 	if fileSize > maxBytes {
-		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return nil, &FileTooLargeError{LimitMB: lim.LimitMBFor(sniffed)}
 	}
 	file, mimeType := io.Reader(br), sniffed
 	var cleaned []string
@@ -322,7 +324,7 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 	}
 	if written > maxBytes {
 		s.removeBlobDetachedFrom(ctx, store, storagePath)
-		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return nil, &FileTooLargeError{LimitMB: lim.LimitMBFor(sniffed)}
 	}
 	if remaining >= 0 && written > remaining {
 		s.removeBlobDetachedFrom(ctx, store, storagePath)

@@ -67,7 +67,8 @@ func (s *Service) StageBlob(ctx context.Context, runID uuid.UUID, r io.Reader, f
 	if !ExtensionMatchesMIME(filepath.Ext(filename), sniffed) {
 		return "", ErrInvalidMimeType
 	}
-	maxBytes := s.config.LimitBytesFor(sniffed)
+	lim := s.Limits(ctx)
+	maxBytes := lim.LimitBytesFor(sniffed)
 
 	src := io.Reader(br)
 	if sniffed == svgMIME {
@@ -91,7 +92,7 @@ func (s *Service) StageBlob(ctx context.Context, runID uuid.UUID, r io.Reader, f
 	}
 	if maxBytes > 0 && written > maxBytes {
 		s.removeBlob(ctx, key)
-		return "", &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return "", &FileTooLargeError{LimitMB: lim.LimitMBFor(sniffed)}
 	}
 	if s.config.MaxTotalBytes > 0 && dirSize(s.uploadRoot())+written > s.config.MaxTotalBytes {
 		s.removeBlob(ctx, key)
@@ -119,7 +120,7 @@ func (s *Service) stageInStore(ctx context.Context, key string, src io.Reader, s
 		return "", ErrStorageFailed
 	}
 	if maxBytes > 0 && written > maxBytes {
-		return "", &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return "", &FileTooLargeError{LimitMB: int(maxBytes >> 20)}
 	}
 	if strings.HasPrefix(sniffed, "image/") && sniffed != svgMIME {
 		if err := s.enforcePixelCap(tmp); err != nil {
@@ -179,7 +180,7 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 	} else if isPublic(&Media{Folder: op.Folder}) && canStripLocation(mimeType) {
 		// Staged bytes are not public yet; the published original must not
 		// carry location tags, as after Upload and Replace.
-		maxBytes := s.config.LimitBytesFor(mimeType)
+		maxBytes := s.Limits(ctx).LimitBytesFor(mimeType)
 		f, done, err := s.stripBody(br, mimeType, maxBytes, maxBytes)
 		if err != nil {
 			return nil, err

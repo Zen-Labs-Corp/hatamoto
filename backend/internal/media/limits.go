@@ -1,6 +1,9 @@
 package media
 
-import "strings"
+import (
+	"context"
+	"strings"
+)
 
 // IsAudioVideoMIME reports whether a sniffed type gets the audio/video limit.
 // application/ogg is included: Go sniffs .ogg and .oga files as that type.
@@ -66,4 +69,30 @@ func (c *Config) SetHostLimits(sizeMB, avMB int) {
 	if avMB > 0 {
 		c.MaxAVSizeMB = avMB
 	}
+}
+
+// LimitSource returns the owner's limits for this request.
+type LimitSource func(ctx context.Context) (Overrides, error)
+
+// OverridesFrom adapts a settings getter (siteconfig.Store.MediaLimits).
+func OverridesFrom(get func(context.Context) (doc, av *int, err error)) LimitSource {
+	return func(ctx context.Context) (Overrides, error) {
+		doc, av, err := get(ctx)
+		return Overrides{DocMB: doc, AVMB: av}, err
+	}
+}
+
+// SetLimitSource is called once at wiring time, before the service serves.
+func (s *Service) SetLimitSource(src LimitSource) { s.limits = src }
+
+// Limits is the effective config for this request; Config() stays the host
+// ceilings. A missing source or a read error means the defaults.
+func (s *Service) Limits(ctx context.Context) Config {
+	var o Overrides
+	if s.limits != nil {
+		if got, err := s.limits(ctx); err == nil {
+			o = got
+		}
+	}
+	return s.config.Effective(o)
 }
