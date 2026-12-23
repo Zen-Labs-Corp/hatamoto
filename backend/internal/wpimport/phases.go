@@ -716,6 +716,24 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 	// A menu item WordPress shows with its target's title has an empty title of
 	// its own (the usual case for pages and terms): the label is that title.
 	ri := menu.ReplaceItem{Label: strings.TrimSpace(it.Title), OpenInNewTab: it.NewTab}
+	if page, ok := leftOutShopPage(r.dump, it.ObjectID); ok && it.Type == "post_type" {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu item %q left out: it links a WooCommerce page that is not imported", firstNonEmpty(ri.Label, page.Title)))
+		return menu.ReplaceItem{}, false
+	}
+	if info, ok := r.infos[it.ObjectID]; ok && it.Type == "post_type" && info.item != nil && info.item.ShopRole != "" {
+		// A WooCommerce page is a draft here: the shop page links the
+		// products instead, a menu item for the others would be a dead link.
+		path, keep := shopMenuItem(info.item.ShopRole, productArchive(r.dump))
+		if !keep {
+			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu item %q left out: it links the WooCommerce %s, which is a draft here", firstNonEmpty(ri.Label, info.item.Title), shopRoleLabel[info.item.ShopRole]))
+			return menu.ReplaceItem{}, false
+		}
+		if ri.Label == "" {
+			ri.Label = info.item.Title
+		}
+		ri.URL, ri.LinkType = &path, menu.LinkTypeCustom
+		return ri, true
+	}
 	if it.Type == "post_type" {
 		if r.deleted[it.ObjectID] {
 			r.menuDeleted++
@@ -965,7 +983,10 @@ func (r *Runner) finish(ctx context.Context) error {
 			r.res.Warnings = append(r.res.Warnings, "home page kept: WordPress shows a static page on the front, the site keeps its own home page")
 		}
 	} else if r.dump.Site.ShowOnFront == "page" && r.dump.Site.FrontPageID != 0 {
-		if info, ok := r.infos[fmt.Sprint(r.dump.Site.FrontPageID)]; ok && info.ent != nil {
+		if info, ok := r.infos[fmt.Sprint(r.dump.Site.FrontPageID)]; ok && info.ent != nil && info.item != nil && info.item.ShopRole != "" {
+			// A draft cannot be the home page: the site keeps its own.
+			r.res.Warnings = append(r.res.Warnings, frontShopLine(info.item.ShopRole, productArchive(r.dump)))
+		} else if ok && info.ent != nil {
 			id := info.ent.ID
 			if _, err := r.d.Site.Update(ctx, siteconfig.UpdateInput{HomepageEntityID: &id}); err != nil {
 				r.res.Warnings = append(r.res.Warnings, "home page not set: "+err.Error())

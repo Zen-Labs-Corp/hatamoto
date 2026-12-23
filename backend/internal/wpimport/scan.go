@@ -83,6 +83,10 @@ type Report struct {
 	// are not imported (see namespacePlugin); helpers that hold no content are
 	// left out.
 	UnsupportedPlugins []string `json:"unsupported_plugins,omitempty"`
+	// Shop says what happens to the old site's shop (WooCommerce): its
+	// functions do not come across, products become pages, its pages drafts.
+	// "" for a site without one.
+	Shop string `json:"shop,omitempty"`
 	// Redirection says what happens to the Redirection plugin's rules: read
 	// over REST and imported, or the export file is needed. "" when the site
 	// does not run the plugin.
@@ -203,6 +207,8 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		}
 	}
 	mediaByID := MediaByID(d.Media)
+	r.Shop = shopLine(d, shopProducts(d))
+	archive := productArchive(d)
 	for _, it := range d.Items {
 		if it.Status == wpTrash || it.Status == "auto-draft" {
 			continue
@@ -335,6 +341,12 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		if it.Status == wpPrivate || it.Protected {
 			level = max(level, 1)
 		}
+		if it.ShopRole != "" {
+			level = max(level, 1)
+			reasons = append(reasons, shopNote(it, archive))
+		} else if it.Type == "product" && d.Detect.Shop != "" {
+			level = max(level, 1) // no price or Add to cart: the Shop line says so once for all products
+		}
 		switch level {
 		case 0:
 			r.Fidelity.High++
@@ -355,7 +367,9 @@ func scan(d *Dump, source string, run *runForms) *Report {
 	r.FormSources = formSources(d, detected)
 	sort.Strings(r.PageBuilders)
 	// A form plugin named on the Forms line is not listed twice.
-	r.UnsupportedPlugins = slices.DeleteFunc(r.UnsupportedPlugins, func(p string) bool { return slices.Contains(r.Forms, p) })
+	r.UnsupportedPlugins = slices.DeleteFunc(r.UnsupportedPlugins, func(p string) bool {
+		return slices.Contains(r.Forms, p) || r.Shop != "" && p == d.Detect.Shop // the Shop line names it
+	})
 	sort.Strings(r.UnsupportedPlugins)
 	if len(r.Languages) > 0 {
 		var parts []string
@@ -496,6 +510,9 @@ func (r *Report) Summary() string {
 	list("Multilingual", r.Multilingual)
 	if r.Redirection != "" {
 		fmt.Fprintf(&b, "Redirection: %s\n", r.Redirection)
+	}
+	if r.Shop != "" {
+		fmt.Fprintf(&b, "Shop: %s\n", r.Shop)
 	}
 	list("Unsupported plugins", r.UnsupportedPlugins)
 	counts := func(label string, m map[string]int) {

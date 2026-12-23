@@ -57,7 +57,8 @@ func urlKey(link string) string {
 }
 
 // leaveOutByDefault sets aside the WooCommerce cart, checkout and account pages
-// (restored by Selection.WooPages) and names the plugin types left out unless
+// (restored by Selection.WooPages; markShop, run first, finds the ones with
+// another slug by the site's own settings) and names the plugin types left out unless
 // chosen. Call it once OldURLs are known: the set-aside pages leave OldURLs too,
 // so the audit does not ask for pages the report says were left out.
 func leaveOutByDefault(d *Dump) {
@@ -65,7 +66,10 @@ func leaveOutByDefault(d *Dump) {
 	var titles []string
 	items := d.Items[:0]
 	for _, it := range d.Items {
-		if it.Type == "page" && (wooMarked(it) || site && wooPageSlugs[it.Slug]) {
+		if it.Type == "page" && (wooMarked(it) || site && wooPageSlugs[it.Slug] || shopSystemPage(it.ShopRole)) {
+			if it.ShopRole == "" {
+				it.ShopRole = shopSlugRole[it.Slug]
+			}
 			d.WooPages = append(d.WooPages, it)
 			titles = append(titles, it.Title)
 			continue

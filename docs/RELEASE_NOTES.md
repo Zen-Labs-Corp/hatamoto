@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WooCommerce import keeps the shop address, drops dead menu links and says what stays behind
+
+- **What.** The cart, checkout and My account pages were already left out by default. The import now also finds them under another name or address, from WooCommerce's own page settings (read with an administrator's application password), and leaves out the menu items that linked them, with a warning: those were links to a page that answers 404. The shop page is a draft, so its address lists the products, and a menu item for it links there. When WordPress showed the shop page on the front, the site keeps its own home page and the report says why. An order tracking page is a draft. The scan has a **Shop** line, also in the report and the command line summary, that says shop functions do not come across, which pages are left out, and that products come across as pages without prices or an Add to cart button; products count as small losses instead of "without changes". From an export file, WooCommerce's bookkeeping taxonomies (`product_type`, `product_visibility`, `product_shipping_class`) are no longer imported: they made public archives such as `/product_type/simple/`. Part of #826.
+- **Compatibility.** Imports only. With `--woo-pages` the cart, checkout and account pages come back as drafts, not published.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Elementor headings and text keep their colour
 
 - **What.** The colour an owner gave an Elementor heading or text widget was dropped on import from an export file. The usual case is white text over a section's photo, which came out in the theme's dark text colour, hard to read on the photo. The colour now comes across: a global colour of the site (primary, accent, text) as the matching theme colour, any other as the colour itself.
