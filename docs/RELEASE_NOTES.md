@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor columns keep their widths
+
+- **What.** Elementor columns came out equal in width in two cases. Over the site's address every row did: a 66/33 section became 50/50, and so did a row of containers set to 70% and 30%. From either source, a column whose width the owner dragged by hand got the section's default split instead. The import now reads the split from the column's class, the dragged widths and container widths from the page's own Elementor stylesheet over the site's address, and the dragged width (`_inline_size`) from an export file. The builder's columns take widths in twelfths, so 70/30 becomes 2fr 1fr (67/33).
+- **Compatibility.** New imports only. Phones still show one column.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: colours picked with a custom colour picker stay
 
 - **What.** A WordPress group, pattern or paragraph coloured with the block editor's custom picker, and text coloured in the classic editor, lost its colour on import: the colour is an inline `style`, and page text dropped every `style` attribute. Page text now keeps `color` and `background-color` when the value is a plain colour (`#f4ead8`, `rgb()`, `rgba()`, `hsl()`, `hsla()`). Everything else in a `style` attribute is still dropped: other properties, colour names, `var()`, `url()` and gradients. This applies to page bodies, rich text blocks in the builder and rich text fields, whoever writes them. In dark mode, text on a block with its own background keeps the light-mode ink, as the background keeps its colour.

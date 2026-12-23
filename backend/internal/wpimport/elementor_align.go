@@ -259,13 +259,18 @@ func uploadsBase(d *Dump) string {
 
 // applyElementorCSS gives the elements read from rendered HTML what their
 // page stylesheet says outside any media query: a container's flex direction
-// and a heading's or text's alignment.
+// and a heading's or text's alignment. Column and container widths sit in the
+// stylesheet's "@media(min-width:768px)" block (the screens wider than a
+// phone): a column's width, which the column class only gives as the
+// section's default split (elementor-col-50 for a column dragged to 70%), and
+// a container's --width.
 func applyElementorCSS(els []elElement, css string) {
 	if css == "" {
 		return
 	}
 	decls := map[string]string{}
 	bgs := map[string]string{} // background rules of sections, columns and containers
+	wide := map[string]string{}
 	depth := 0
 	last := 0
 	for i := 0; i < len(css); i++ {
@@ -276,9 +281,16 @@ func applyElementorCSS(els []elElement, css string) {
 			depth--
 			if depth == 0 {
 				rule := css[last : i+1]
-				if !strings.HasPrefix(strings.TrimSpace(rule), "@") {
+				into := decls
+				if head := strings.TrimSpace(rule); strings.HasPrefix(head, "@") {
+					into = nil
+					if elWideMediaRe().MatchString(head) {
+						into = wide
+					}
+				}
+				if into != nil {
 					for _, m := range elCSSRuleRe().FindAllStringSubmatch(rule, -1) {
-						decls[m[1]] += ";" + m[2]
+						into[m[1]] += ";" + m[2]
 					}
 					for _, m := range elCSSBgRuleRe().FindAllStringSubmatch(rule, -1) {
 						bgs[m[1]] += ";" + m[2]
@@ -296,9 +308,19 @@ func applyElementorCSS(els []elElement, css string) {
 			if e.ElType != "widget" {
 				elCSSBox(e.Settings, decls[e.ID], bgs[e.ID])
 			}
+			w := strings.ToLower(strings.ReplaceAll(wide[e.ID], " ", ""))
 			switch {
-			case e.ElType == "container" && (strings.Contains(d, "--flex-direction:row;") || strings.HasSuffix(d, "--flex-direction:row")):
-				e.Settings["flex_direction"] = "row"
+			case e.ElType == "column":
+				if pc := cssPercent(cssValue(w, "width")); pc > 0 {
+					e.Settings["_inline_size"] = pc
+				}
+			case e.ElType == "container":
+				if strings.Contains(d, "--flex-direction:row;") || strings.HasSuffix(d, "--flex-direction:row") {
+					e.Settings["flex_direction"] = "row"
+				}
+				if pc := cssPercent(cssValue(w, "--width")); pc > 0 && setObj(e.Settings, "width") == nil {
+					e.Settings["width"] = map[string]any{"unit": "%", "size": pc}
+				}
 			case e.ElType == "widget" && (e.WidgetType == "heading" || e.WidgetType == "text-editor" || e.WidgetType == "image"):
 				if v := cssValue(d, "text-align"); elTextAlign(v) != "" && setStr(e.Settings, "align") == "" {
 					e.Settings["align"] = v
@@ -361,6 +383,24 @@ func elCSSBox(set map[string]any, decls, bg string) {
 		px = append(px, px[map[int]int{1: 0, 2: 0, 3: 1}[len(px)]])
 	}
 	set["padding"] = map[string]any{"unit": "px", "top": px[0], "right": px[1], "bottom": px[2], "left": px[3]}
+// elWideMediaRe matches the head of a media block for every screen from a
+// minimum width up, the block Elementor writes column widths into.
+var elWideMediaRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^@media\s*\(\s*min-width\s*:\s*\d{3,4}px\s*\)\s*\{`)
+})
+
+// cssPercent is a percentage value as a number, 0 when v is not one or is
+// outside 1 to 100.
+func cssPercent(v string) float64 {
+	n, ok := strings.CutSuffix(v, "%")
+	if !ok {
+		return 0
+	}
+	f, err := strconv.ParseFloat(n, 64)
+	if err != nil || f < 1 || f > 100 {
+		return 0
+	}
+	return f
 }
 
 // cssValue is the value of prop in a run of declarations ("" when absent).
