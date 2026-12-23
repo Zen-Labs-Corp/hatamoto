@@ -19,6 +19,9 @@ func TestExportNotices(t *testing.T) {
 		{"needs-live no form", "/shop",
 			noticeHead + `<main>` + sec + `<div data-hm-needs-live>cart</div></section></main>`,
 			`<html><head><title>t</title>` + noticeStyle + `</head><body><main>` + liveNoticeHTML + sec + `<div data-hm-needs-live>cart</div></section></main>`},
+		{"needs-live section marker", "/shop",
+			noticeHead + `<main><section data-hm-section="s1" data-hm-type="x" data-hm-needs-live><p>Your cart is empty.</p></section></main>`,
+			`<html><head><title>t</title>` + noticeStyle + `</head><body><main>` + liveNoticeHTML + `<section data-hm-section="s1" data-hm-type="x" data-hm-needs-live><p>Your cart is empty.</p></section></main>`},
 		{"bare form", "/x",
 			noticeHead + `<main><p>a</p><form action="/f"></form></main>`,
 			`<html><head><title>t</title>` + noticeStyle + `</head><body><main><p>a</p>` + liveNoticeHTML + `<form action="/f"></form></main>`},
@@ -125,5 +128,13 @@ func TestExportNoticesOneBareNoticePerPage(t *testing.T) {
 	}
 	if !strings.Contains(got, liveNoticeHTML+`<form action="/a">`) {
 		t.Errorf("notice not before the first form\n%s", got)
+	}
+}
+
+func TestExportNoticesSectionAndChildMarker(t *testing.T) {
+	in := noticeHead + `<main><section data-hm-section="a" data-hm-needs-live><div data-hm-needs-live>cart</div></section></main>`
+	got := string(exportNotices("/p", []byte(in)))
+	if n := strings.Count(got, `<p class="hm-export-notice"`); n != 1 {
+		t.Fatalf("notices = %d, want 1\n%s", n, got)
 	}
 }

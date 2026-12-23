@@ -5,14 +5,17 @@
 <div id="import-progress" class="hm-import__progress" hx-get="{{.PollURL}}" hx-trigger="every 3s" hx-target="#import-steps" hx-select="#import-steps" hx-swap="innerHTML" hx-select-oob="#import-log-text:innerHTML" hx-indicator="#import-busy">
 {{template "hm/indicator" dict "ID" "import-busy" "Text" ""}}
 <div id="import-steps" role="status">
-{{if .Scanning}}{{template "hm/callout" (dict "Kind" "info" "Title" "Reading the source" "Body" (printf "Now: %s. A large site can take several minutes." .Phase))}}
+{{if .Retry}}{{template "hm/callout" (dict "Kind" "info" "Title" "Retrying failed media" "Body" "Only the media files that failed are fetched again. Imported pages are left as they are.")}}
+{{else if .Scanning}}{{template "hm/callout" (dict "Kind" "info" "Title" "Reading the source" "Body" (printf "Now: %s. A large site can take several minutes." .Phase))}}
 {{else}}{{template "hm/progress" .Progress}}{{template "hm/tracker" .Tracker}}{{end}}
 </div>
 <details class="hm-import__log" open><summary>Activity</summary><pre class="hm-code" tabindex="0" id="import-log-text">{{range .Log}}{{.}}
 {{end}}</pre></details>
 </div>
 {{template "hm/foot"}}
-<span class="hm-muted hm-card__foot-note">Stopping keeps what was already imported; you can resume later.</span>
-{{template "hm/button" dict "Label" "Stop the import" "Variant" "danger" "Href" .CancelTo}}
+{{if .Retry}}<span class="hm-muted hm-card__foot-note">Stopping keeps the files already fetched; the others stay listed and you can retry them later.</span>
+{{template "hm/button" dict "Label" "Stop retrying" "Variant" "danger" "Href" .CancelTo}}
+{{else}}<span class="hm-muted hm-card__foot-note">Stopping keeps what was already imported; you can resume later.</span>
+{{template "hm/button" dict "Label" "Stop the import" "Variant" "danger" "Href" .CancelTo}}{{end}}
 {{template "hm/foot-end"}}
 {{end}}{{end}}

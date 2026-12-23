@@ -64,7 +64,7 @@ var settingsLive = map[string]bool{
 	"admin-address": true, "site-access": true, "versions": true, "api": true, "updates": true, "jobs": true, "hosting": true, "backups": true, "changes": true, "subscriptions": true, "deliveries": true, "email": true, "email-log": true,
 	"seo-general": true, "seo-titles": true, "seo-social": true, "seo-schema": true, "seo-kg": true, "seo-ai-files": true, "seo-robots": true, "seo-ads-txt": true, "seo-verification": true, "seo-sitemap": true, "seo-breadcrumbs": true, "seo-indexnow": true, "seo-404": true,
 	"privacy": true, "age-confirm": true, "tracking": true, "contact-button": true, "theme-strings": true,
-	"review": true, "public-api": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "search-replace": true,
+	"review": true, "media-limits": true, "public-api": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "search-replace": true,
 }
 
 // adminArea is a primary nav item with a secondary sidebar of sections and
@@ -139,6 +139,9 @@ var settingsRegistry = []settingsSectionDef{
 		{ID: "comments", Label: "Comments", Final: "/settings/comments", Cap: authz.ActionCommentSettingsRead},
 		{ID: "comment-blocklists", Label: "Blocklists", Final: "/settings/comments/blocklists", Cap: authz.ActionCommentBlocklistManage},
 		{ID: "commenters", Label: "Commenters", Final: "/settings/comments/commenters", Cap: authz.ActionCommentRead},
+	}},
+	{ID: "media", Label: "Media", Icon: "image", Desc: "Upload size limits for the media library and imports.", Group: "Publishing", Tabs: []settingsTabDef{
+		{ID: "media-limits", Label: "Upload limits", Final: mediaLimitsPath, Cap: authz.ActionSettingsManage},
 	}},
 	{ID: "kits", Label: "Kits", Icon: "puzzle", Desc: "Apply a ready-made site from the registry: plugins, a theme, content types, pages and a menu.", Group: "Publishing", Tabs: []settingsTabDef{
 		{ID: "kits", Label: "Kits", Final: "/settings/kits", Cap: authz.ActionKitApply},

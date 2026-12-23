@@ -114,3 +114,26 @@ func TestServeObjectPolicyNeverDowngradesAttachment(t *testing.T) {
 		})
 	}
 }
+
+func TestServeObjectHEICIsAllowListed(t *testing.T) {
+	heic := "\x00\x00\x00\x28ftypheic\x00\x00\x00\x00mif1MiHEMiPrmiafMiHBheic" + strings.Repeat("\x00", 64)
+	for name, st := range policyStores(t, "a/p.heic", heic) {
+		t.Run(name, func(t *testing.T) {
+			w := serveWith(&Server{}, st, "a/p.heic", http.MethodGet, nil, servePolicy{})
+			h := w.Header()
+			if w.Code != 200 || h.Get("Content-Type") != "image/heic" ||
+				h.Get("X-Content-Type-Options") != "nosniff" || h.Get("Content-Disposition") != "" {
+				t.Fatalf("heic: %d type %q nosniff %q disposition %q", w.Code,
+					h.Get("Content-Type"), h.Get("X-Content-Type-Options"), h.Get("Content-Disposition"))
+			}
+		})
+	}
+	for name, st := range policyStores(t, "a/p.heic", "<html><script>1</script></html>") {
+		t.Run(name+"/html", func(t *testing.T) {
+			h := serveWith(&Server{}, st, "a/p.heic", http.MethodGet, nil, servePolicy{}).Header()
+			if h.Get("Content-Type") != "application/octet-stream" || h.Get("Content-Disposition") != "attachment" {
+				t.Fatalf("html as heic: type %q disposition %q", h.Get("Content-Type"), h.Get("Content-Disposition"))
+			}
+		})
+	}
+}

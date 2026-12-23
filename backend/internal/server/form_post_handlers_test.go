@@ -78,7 +78,9 @@ func TestFormPost_Success(t *testing.T) {
 	rec := postForm(srv, "contact", url.Values{
 		"name": {"Ada"}, "tags": {"a", "b"}, "_redirect": {"/contact?x=1"}, "page_url": {"/contact"}, "hm_website": {""},
 	})
-	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/contact?submitted=1&x=1" {
+	// The form has a success page (After sending > Go to a page): a plain POST
+	// goes there, like hm.js.
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/thanks" {
 		t.Fatalf("got %d %q", rec.Code, rec.Header().Get("Location"))
 	}
 	if len(repo.subs) != 1 {
@@ -98,11 +100,23 @@ func TestFormPost_Success(t *testing.T) {
 	}
 }
 
+// A form that shows a message sends a plain POST back to its page with
+// ?submitted=1.
+func TestFormPost_SuccessMessageGoesBack(t *testing.T) {
+	t.Parallel()
+	srv, repo := newFormPostServer(t)
+	repo.forms["contact"].Settings.SuccessRedirectURL = ""
+	rec := postForm(srv, "contact", url.Values{"name": {"Ada"}, "_redirect": {"/contact?x=1"}})
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/contact?submitted=1&x=1" || len(repo.subs) != 1 {
+		t.Fatalf("got %d %q subs=%d", rec.Code, rec.Header().Get("Location"), len(repo.subs))
+	}
+}
+
 func TestFormPost_HoneypotStoresNothing(t *testing.T) {
 	t.Parallel()
 	srv, repo := newFormPostServer(t)
 	rec := postForm(srv, "contact", url.Values{"name": {"bot"}, "hm_website": {"http://spam"}, "_redirect": {"/c"}})
-	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/c?submitted=1" || len(repo.subs) != 0 {
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/thanks" || len(repo.subs) != 0 {
 		t.Fatalf("got %d %q subs=%d", rec.Code, rec.Header().Get("Location"), len(repo.subs))
 	}
 }
