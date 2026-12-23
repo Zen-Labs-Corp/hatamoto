@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the scan names Elementor only when a page uses it
+
+- **What.** The import scan said "Page builders: Elementor: each page is listed below with what happens to its layout" on any site where the Elementor plugin was switched on, even when no page was built with it and nothing was listed below. The line now names Elementor only when a page or post uses it; otherwise it says "None found".
+- **Compatibility.** Scan wording only. What the import does with Elementor pages is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

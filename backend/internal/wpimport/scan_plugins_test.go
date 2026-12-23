@@ -32,8 +32,9 @@ func TestScanOtherPluginsNamesWhatIsLost(t *testing.T) {
 			t.Errorf("%q is a raw REST namespace", p)
 		}
 	}
-	if !slices.Contains(r.PageBuilders, "Elementor") {
-		t.Errorf("PageBuilders = %q, want Elementor", r.PageBuilders)
+	// Elementor is on, but no item uses it: neither an other plugin nor a page builder.
+	if len(r.PageBuilders) != 0 {
+		t.Errorf("PageBuilders = %q, want none: no page uses a builder", r.PageBuilders)
 	}
 	if !strings.Contains(r.Summary(), "Unsupported plugins: The Events Calendar, WooCommerce, acme-bookings\n") {
 		t.Errorf("text report:\n%s", r.Summary())
