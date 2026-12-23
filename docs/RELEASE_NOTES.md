@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: pages print default robots, share title and share image
+
+- **What.** A page with no SEO fields now prints a robots meta (`index,follow,max-image-preview:large`), an `og:title` and `twitter:title` equal to its `<title>` (site name included), and an `og:image` and `twitter:image` from the site logo when the logo is not an SVG. The logo keeps the summary card.
+- **Compatibility.** Every public page changes on upgrade: a robots tag appears, `og:title` and `twitter:title` gain the site name, and pages without a share image show the site logo. An entry's own values and saved Settings > SEO values still win.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the upload size limits are a setting
 
 - **What.** **Settings > Media** sets the largest file for documents and images and for audio and video. Unset, `MEDIA_MAX_SIZE_MB` allows up to 100 MB and the default is 50 MB; a `MEDIA_MAX_SIZE_MB` you set is both the maximum and the default. `MEDIA_MAX_AV_MB` stays the audio and video maximum (300 MB). Audio and video are never limited below the document limit in force.
