@@ -39,6 +39,13 @@ func TestThemeURLWarnings(t *testing.T) {
 		}, themecsp.Hosts{}, nil},
 		"http is always blocked": {map[string]string{"layout.html": `<link rel="stylesheet" href="http://fonts.googleapis.com/css">`}, declared,
 			[]string{"layout.html: stylesheet http://fonts.googleapis.com/css is blocked by the page policy (style-src 'self'). Self-host it under assets/fonts/, or list its host in theme.json csp.styleHosts."}},
+		"control characters are escaped": {map[string]string{
+			"layout.html":         `<link rel="stylesheet" href="https://a.example.com/&#10;ok: theme kumo v9.9.9&#27;[2J">`,
+			"assets/css/a\nb.css": `@font-face{src:url(https://a.example.com/x.woff2)}`,
+		}, themecsp.Hosts{}, []string{
+			`"assets/css/a\nb.css": font URL https://a.example.com/x.woff2 is blocked by the page policy (font-src 'self'). Self-host the file under assets/fonts/, or list its host in theme.json csp.fontHosts.`,
+			`layout.html: stylesheet "https://a.example.com/\nok: theme kumo v9.9.9\x1b[2J" is blocked by the page policy (style-src 'self'). Self-host it under assets/fonts/, or list its host in theme.json csp.styleHosts.`,
+		}},
 		"sorted by name, de-duplicated": {map[string]string{
 			"layout.html":         `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">`,
 			"assets/css/site.css": `@font-face{src:url(https://fonts.gstatic.com/s/inter/v13/x.woff2)}`,

@@ -8,7 +8,9 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"hatamoto.dev/core/internal/themecsp"
 )
@@ -56,13 +58,22 @@ func themeURLWarnings(files map[string][]byte, h themecsp.Hosts) []string {
 			}
 		}
 		for _, u := range uniqueBlocked(fonts, h.Font) {
-			out = append(out, fmt.Sprintf("%s: font URL %s is blocked by the page policy (font-src 'self'). Self-host the file under assets/fonts/, or list its host in theme.json csp.fontHosts.", name, u))
+			out = append(out, fmt.Sprintf("%s: font URL %s is blocked by the page policy (font-src 'self'). Self-host the file under assets/fonts/, or list its host in theme.json csp.fontHosts.", printable(name), printable(u)))
 		}
 		for _, u := range uniqueBlocked(styles, h.Style) {
-			out = append(out, fmt.Sprintf("%s: stylesheet %s is blocked by the page policy (style-src 'self'). Self-host it under assets/fonts/, or list its host in theme.json csp.styleHosts.", name, u))
+			out = append(out, fmt.Sprintf("%s: stylesheet %s is blocked by the page policy (style-src 'self'). Self-host it under assets/fonts/, or list its host in theme.json csp.styleHosts.", printable(name), printable(u)))
 		}
 	}
 	return out
+}
+
+// printable returns s unchanged when every rune is printable, else s quoted
+// with escapes, so theme-controlled text cannot add lines or terminal codes.
+func printable(s string) string {
+	if strings.IndexFunc(s, func(r rune) bool { return !unicode.IsPrint(r) }) < 0 {
+		return s
+	}
+	return strconv.Quote(s)
 }
 
 // linkURL classifies a <link> tag: "font" (preload as=font), "style"
