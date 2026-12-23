@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -23,6 +24,7 @@ const liveHome = `<!doctype html><html><head>
 <meta name="msvalidate.01" content="b-code" />
 <script type="application/ld+json">{"@graph":[{"@type":"WebSite"},{"@type":"Organization","name":"Example Org","logo":{"@type":"ImageObject","url":"https://example.com/logo.png"},"sameAs":["https://example.com/p"]}]}</script>
 <script type="application/ld+json">{not json</script>
+<script src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>
 </head><body></body></html>`
 
 func TestSEOLiveReadsPublicPages(t *testing.T) {
@@ -33,7 +35,9 @@ func TestSEOLiveReadsPublicPages(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(liveHome)) })
 	mux.HandleFunc("/hello/", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`<html><head><title>Hello – Example Blog</title></head></html>`))
+		w.Write([]byte(`<html><head><title>Hello – Example Blog</title>
+<script src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ9"></script></head></html>`))
 	})
 	mux.HandleFunc("/broken/", func(w http.ResponseWriter, r *http.Request) { http.Error(w, "boom", 500) })
 	mux.HandleFunc("/category/x/", func(w http.ResponseWriter, r *http.Request) {
@@ -52,6 +56,9 @@ func TestSEOLiveReadsPublicPages(t *testing.T) {
 	live := readSEOLive(context.Background(), c, srv.URL+"/", srv.URL+"/hello/", srv.URL+"/category/x/")
 	if live.Plugin != "Rank Math" || live.SiteName != "Example Blog" || live.TwitterSite != "@example" {
 		t.Errorf("%+v", live)
+	}
+	if want := []AnalyticsTag{{"gtm", "GTM-ABC123"}, {"ga4", "G-ABC123XYZ9"}}; !live.HomeRead || !reflect.DeepEqual(live.Analytics, want) {
+		t.Errorf("analytics %v home read %v, want %v", live.Analytics, live.HomeRead, want)
 	}
 	if live.Verification["google"] != "g-code" || live.Verification["bing"] != "b-code" {
 		t.Errorf("verification %v", live.Verification)
