@@ -459,7 +459,7 @@ The second `theme pack` and `theme check` are what the registry builder uses: th
 an author zip (`--archive`, which needs its `--sha256`) or from an already packed `.hmp` (`--package`, re-read, its
 signature is not checked) instead of a directory. `--registry` requires a valid screenshot and refuses the
 name `default`, `--expect-name` refuses a theme with another name, and `--screenshot-out D` (with `--registry`)
-writes the image to `D/<name>.<ext>` and prints `screenshot: <file>`. `theme check` prints `ok: theme <name> v<version>`.
+writes the image to `D/<name>.<ext>` and prints `screenshot: <file>`. `theme check` may first print `warning:` lines for font or stylesheet URLs the page policy blocks, then prints `ok: theme <name> v<version>`. Warnings do not change the exit code.
 
 `package install` applies the same policy as the admin (trusted signer, or the
 owner's unsigned opt-in) and, for a plugin, grants only what `--grant` names;

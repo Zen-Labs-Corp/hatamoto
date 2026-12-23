@@ -268,8 +268,9 @@ func (d Directives) String() string {
 
 // ComposeRobots builds the content of the robots meta tag from the entry's
 // directives, the site defaults and whether the page is noindex by setting. It
-// returns "" when nothing differs from a page with no robots meta. A noindex
-// page keeps the historic "noindex,follow" (or "noindex,nofollow" when the
+// never returns "": an indexed page prints "index", then "follow" unless the
+// entry says nofollow, the extras, and max-image-preview:large when neither the
+// site nor the entry sets a preview. A noindex page keeps the historic "noindex,follow" (or "noindex,nofollow" when the
 // entry says so); the other directives only apply to indexed pages.
 func ComposeRobots(entry Directives, def *Robots, noindex bool) string {
 	if noindex || entry.NoIndex {
@@ -282,9 +283,9 @@ func ComposeRobots(entry Directives, def *Robots, noindex bool) string {
 	if def != nil {
 		d = *def
 	}
-	t := []string{"index"}
+	t := []string{"index", "follow"}
 	if entry.NoFollow {
-		t = append(t, "nofollow")
+		t[1] = "nofollow"
 	}
 	if entry.NoArchive || d.NoArchive {
 		t = append(t, "noarchive")
@@ -303,12 +304,10 @@ func ComposeRobots(entry Directives, def *Robots, noindex bool) string {
 	if entry.MaxImagePreview != "" {
 		img = entry.MaxImagePreview
 	}
-	if img != "" {
-		t = append(t, "max-image-preview:"+img)
+	if img == "" {
+		img = "large"
 	}
-	if len(t) == 1 {
-		return ""
-	}
+	t = append(t, "max-image-preview:"+img)
 	return strings.Join(t, ",")
 }
 

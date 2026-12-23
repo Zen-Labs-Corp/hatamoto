@@ -26,8 +26,9 @@ import (
 // ones. Browsers and a CDN may keep the old bytes until the one-day cache
 // revalidates.
 func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, filename string, size int64) (*Media, error) {
-	if size > int64(s.config.LargestMB())<<20 {
-		return nil, &FileTooLargeError{LimitMB: s.config.LargestMB()}
+	lim := s.Limits(ctx)
+	if size > int64(lim.LargestMB())<<20 {
+		return nil, &FileTooLargeError{LimitMB: lim.reportMBFor(filename)}
 	}
 	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
@@ -61,9 +62,9 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 	if !ExtensionMatchesMIME(filepath.Ext(m.Filename), sniffed) {
 		return nil, ErrReplaceKind
 	}
-	maxBytes := s.config.LimitBytesFor(sniffed)
+	maxBytes := lim.LimitBytesFor(sniffed)
 	if size > maxBytes {
-		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return nil, &FileTooLargeError{LimitMB: lim.LimitMBFor(sniffed)}
 	}
 	limit := maxBytes
 	if room >= 0 {
@@ -106,7 +107,7 @@ func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, fil
 		if limit < maxBytes {
 			return nil, ErrQuotaExceeded
 		}
-		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return nil, &FileTooLargeError{LimitMB: lim.LimitMBFor(sniffed)}
 	}
 
 	// The live copies are moved aside while the new ones are written (they
@@ -222,7 +223,7 @@ func (s *Service) replaceInStore(ctx context.Context, store BlobStore, m *Media,
 		if limit < maxBytes {
 			return nil, ErrQuotaExceeded
 		}
-		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return nil, &FileTooLargeError{LimitMB: int(maxBytes >> 20)}
 	}
 
 	nm := *m
