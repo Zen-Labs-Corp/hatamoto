@@ -473,7 +473,7 @@ func (r *Repository) ListRedirects(ctx context.Context, params RedirectListParam
 		SELECT id, source_path, target_url, status_code, hit_count, is_active, created_at, updated_at
 		FROM hatamoto_redirects
 		%s
-		ORDER BY created_at DESC
+		ORDER BY created_at DESC, id DESC
 		LIMIT $%d OFFSET $%d
 	`, whereClause, argIdx, argIdx+1)
 	args = append(args, params.PerPage, offset)
