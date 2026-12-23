@@ -297,3 +297,80 @@ func TestThemeCheckRefusesInvalidStrings(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestThemeCheckRefusesInvalidCSPHosts(t *testing.T) {
+	nine := `"a1.example.com","a2.example.com","a3.example.com","a4.example.com","a5.example.com","a6.example.com","a7.example.com","a8.example.com","a9.example.com"`
+	for name, c := range map[string]struct{ csp, want string }{
+		"scheme":     {`{"fontHosts":["http://fonts.example.com"]}`, "csp.fontHosts"},
+		"path":       {`{"fontHosts":["fonts.example.com/a"]}`, "csp.fontHosts"},
+		"port":       {`{"fontHosts":["fonts.example.com:8443"]}`, "csp.fontHosts"},
+		"ip":         {`{"fontHosts":["10.0.0.1"]}`, "csp.fontHosts"},
+		"wildcard":   {`{"fontHosts":["*.example.com"]}`, "csp.fontHosts"},
+		"nine":       {`{"fontHosts":[` + nine + `]}`, "csp.fontHosts"},
+		"non-string": {`{"fontHosts":[1]}`, "csp.fontHosts"},
+		"not a list": {`{"fontHosts":"fonts.example.com"}`, "csp.fontHosts"},
+		"duplicate":  {`{"fontHosts":["fonts.example.com","https://fonts.example.com"]}`, "csp.fontHosts"},
+		"style":      {`{"styleHosts":["http://fonts.example.com"]}`, "csp.styleHosts"},
+		"style dup":  {`{"styleHosts":["a.example.com","a.example.com"]}`, "csp.styleHosts"},
+		"style list": {`{"styleHosts":{}}`, "csp.styleHosts"},
+	} {
+		files := themeFiles(t, "bad", "", nil)
+		files["theme.json"] = `{"name":"bad","version":"1.0.0","csp":` + c.csp + `}`
+		dir := writeDir(t, files)
+		err := runThemeCheck([]string{dir}, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s check: err = %v, want it to contain %q", name, err, c.want)
+		}
+		out := filepath.Join(t.TempDir(), "x.hmp")
+		err = runPack(packages.KindTheme, []string{dir, "--expect-name", "bad", "--out", out}, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s pack: err = %v, want it to contain %q", name, err, c.want)
+		}
+		if _, err := os.Stat(out); err == nil {
+			t.Errorf("%s: the .hmp was written despite the refusal", name)
+		}
+	}
+	files := themeFiles(t, "good", "", nil)
+	files["theme.json"] = `{"name":"good","version":"1.0.0","csp":{"fontHosts":["fonts.gstatic.com"],"styleHosts":["https://fonts.googleapis.com"]}}`
+	if err := runThemeCheck([]string{writeDir(t, files)}, &bytes.Buffer{}); err != nil {
+		t.Errorf("valid hosts: %v", err)
+	}
+}
+
+func TestThemeCheckWarnsBlockedFontURLs(t *testing.T) {
+	const fontLine = "warning: " + "assets/css/site.css: font URL https://fonts.gstatic.com/s/inter/v13/x.woff2 is blocked by the page policy (font-src 'self'). Self-host the file under assets/fonts/, or list its host in theme.json csp.fontHosts.\n"
+	const styleLine = "warning: " + "layouts/base.html: stylesheet https://fonts.googleapis.com/css2?family=Inter is blocked by the page policy (style-src 'self'). Self-host it under assets/fonts/, or list its host in theme.json csp.styleHosts.\n"
+	build := func(manifest string) map[string]string {
+		files := themeFiles(t, "mytheme", "assets/shot.png", testPNG(t))
+		files["theme.json"] = manifest
+		files["assets/css/site.css"] = `@font-face{font-family:I;src:url(https://fonts.gstatic.com/s/inter/v13/x.woff2)}`
+		files["layouts/base.html"] = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">`
+		return files
+	}
+	var out bytes.Buffer
+	dir := writeDir(t, build(`{"name":"mytheme","version":"1.0.0"}`))
+	if err := runThemeCheck([]string{dir}, &out); err != nil {
+		t.Fatalf("warnings must not fail the check: %v", err)
+	}
+	if want := fontLine + styleLine + "ok: theme mytheme v1.0.0\n"; out.String() != want {
+		t.Errorf("output:\n%q\nwant:\n%q", out.String(), want)
+	}
+
+	declared := `{"name":"mytheme","version":"1.0.0","csp":{"fontHosts":["fonts.gstatic.com"],"styleHosts":["fonts.googleapis.com"]}}`
+	out.Reset()
+	if err := runThemeCheck([]string{writeDir(t, build(declared))}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := "ok: theme mytheme v1.0.0\n"; out.String() != want {
+		t.Errorf("declared hosts: output %q, want %q", out.String(), want)
+	}
+
+	withShot := `{"name":"mytheme","version":"1.0.0","screenshot":"assets/shot.png"}`
+	out.Reset()
+	if err := runThemeCheck([]string{writeDir(t, build(withShot)), "--registry", "--screenshot-out", t.TempDir()}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := fontLine + styleLine + "ok: theme mytheme v1.0.0\nscreenshot: mytheme.png\n"; out.String() != want {
+		t.Errorf("registry output:\n%q\nwant:\n%q", out.String(), want)
+	}
+}

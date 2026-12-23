@@ -265,3 +265,38 @@ func TestRenderPageSectionsAlone(t *testing.T) {
 		t.Fatalf("a hidden section did not trigger: %+v", out)
 	}
 }
+
+func TestPageFilterPagePlugin(t *testing.T) {
+	r := newCapaRig(t)
+	mustLoadSections(t, r, "capa", nil, "note")
+	pf := NewPageFilter(r.rt, r.engine)
+	if !pf.PagePlugin("capa") {
+		t.Error("capa registered render.page")
+	}
+	if pf.PagePlugin("other") {
+		t.Error("unknown plugin counted")
+	}
+	var nilPF *PageFilter
+	if nilPF.PagePlugin("capa") {
+		t.Error("nil filter")
+	}
+}
+
+// A loaded plugin that ships section types but registers no render.page
+// filter is not a page plugin.
+func TestPageFilterPagePluginLoadedWithoutRenderPage(t *testing.T) {
+	r := newCapaRig(t)
+	mustLoadSections(t, r, "capa", nil, "note")
+	st := r.rt.LoadWith(context.Background(), providerManifest("plain", "open", 1),
+		plugintest.Build(t, "accessprovider"), Assets{Sections: map[string]string{"plain_box": "<p>x</p>"}})
+	if !st.Loaded {
+		t.Fatalf("plain not loaded: %s", st.Error)
+	}
+	pf := NewPageFilter(r.rt, r.engine)
+	if pf.PagePlugin("plain") {
+		t.Error("a loaded plugin without render.page counted as a page plugin")
+	}
+	if !pf.PagePlugin("capa") {
+		t.Error("capa registered render.page")
+	}
+}

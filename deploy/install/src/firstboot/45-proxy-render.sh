@@ -8,7 +8,7 @@
 #   PX_IPV6         1|0, default 1: nginx also listens on [::]
 #   PXN_SSL_REJECT  1|0, default 1: the nginx 443 catch-all refuses the handshake
 #                   (needs nginx >= 1.19.4); 0 serves the _default certificate instead
-#   PX_BODY_MB      nginx request body limit in MiB, default fb_proxy_body_mb 10 (which assumes the default MEDIA_MAX_AV_MB)
+#   PX_BODY_MB      nginx request body limit in MiB, default fb_proxy_body_mb 10 (the 300 MB audio/video default sets the result, so the 10 only matters for a small MEDIA_MAX_AV_MB)
 PROXY_ACME_ROOT=/var/www/hatamoto-acme
 PXN_GZIP_TYPES="text/css text/javascript application/javascript application/json application/ld+json application/xml application/rss+xml application/atom+xml text/xsl text/plain image/svg+xml"
 # TLS 1.2 ciphers of deploy/proxy/{nginx,apache}/hatamoto.conf (TLS 1.3 suites are the library defaults).
@@ -18,7 +18,7 @@ PROXY_DEFAULT_CERT=_default # /etc/ssl/hatamoto/_default: throwaway pair of the 
 # fb_proxy_body_mb MEDIA_MB [AV_MB] prints the request body limit in MiB: the MCP upload of the
 # larger of the two caps (base64, plus 1 MiB) or the WordPress import (256 MiB), whichever is
 # larger, plus 5 MiB of room. Anything but a positive integer counts as the default (10 for
-# MEDIA_MB, 300 for AV_MB).
+# MEDIA_MB, a stand-in below the real 100 MB maximum that the AV default outweighs; 300 for AV_MB).
 fb_proxy_body_mb() {
   pbm_m="$1"
   case "$pbm_m" in "" | *[!0-9]* | 0) pbm_m=10 ;; esac

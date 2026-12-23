@@ -8,9 +8,9 @@ import (
 )
 
 // socialHead fills the Open Graph and X tags of h. The core tags keep the order
-// they always had; the optional ones from the Social settings follow. With no
-// saved social settings and no hand-written social text the result is exactly
-// the pre-social head.
+// they always had; the optional ones from the Social settings follow. The title
+// follows the final <title> (site name and Titles & meta template included)
+// unless a social title is set, and the site logo is the last image fallback.
 func socialHead(h *headView, v *PageView, rawTitle string) {
 	var so seo.Social
 	if v.SEO != nil {
@@ -18,7 +18,7 @@ func socialHead(h *headView, v *PageView, rawTitle string) {
 	}
 	social := !so.IsZero()
 
-	title := rawTitle
+	title := h.Title // the final <title>; rawTitle only feeds the social template
 	if v.Page.OGTitle != "" {
 		title = v.Page.OGTitle
 	} else if social {
@@ -34,6 +34,13 @@ func socialHead(h *headView, v *PageView, rawTitle string) {
 	if image == "" && social {
 		in := seoInput(v, rawTitle)
 		image = absURL(v.BaseURL, firstNonEmpty(seo.SocialImage(v.SEO, in), so.Image))
+	}
+
+	logoImage := false
+	if image == "" {
+		image = ShareLogo(v.BaseURL, v.Site.LogoURL)
+		logoImage = image != ""
+		h.logoImage = logoImage
 	}
 
 	image = encodeURIRef(image)
@@ -54,7 +61,7 @@ func socialHead(h *headView, v *PageView, rawTitle string) {
 	h.OG = appendMeta(h.OG, "og:url", h.Canonical)
 
 	card := "summary"
-	if image != "" && so.Card != "summary" {
+	if image != "" && !logoImage && so.Card != "summary" {
 		card = "summary_large_image"
 	}
 	h.Twitter = appendMeta(h.Twitter, "twitter:card", card)
@@ -141,4 +148,23 @@ func encodeURIRef(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// ShareLogo returns the site logo as an absolute share image, or "" when there
+// is none, it is an SVG (share scrapers reject it), or it is not a site path or
+// an http(s) address.
+func ShareLogo(base, logo string) string {
+	logo = strings.TrimSpace(logo)
+	p := strings.ToLower(logo)
+	if i := strings.IndexAny(p, "?#"); i >= 0 {
+		p = p[:i]
+	}
+	switch {
+	case logo == "", strings.HasSuffix(p, ".svg"):
+		return ""
+	case strings.HasPrefix(logo, "/") && !strings.HasPrefix(logo, "//"),
+		strings.HasPrefix(p, "https://"), strings.HasPrefix(p, "http://"):
+		return absURL(base, logo)
+	}
+	return ""
 }

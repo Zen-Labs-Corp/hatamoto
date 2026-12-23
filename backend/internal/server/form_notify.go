@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/mail"
+	"slices"
 	"strings"
 
 	"hatamoto.dev/core/internal/email"
@@ -12,7 +13,10 @@ import (
 // headed. Subject and ReplyTo are safe for a mail header; an empty value keeps
 // the mailer's default.
 type formNotification struct {
-	To      []string
+	To []string
+	// Bcc are the hidden-copy addresses not already in To; each gets a copy of
+	// its own, so neither side sees the other.
+	Bcc     []string
 	Subject string
 	ReplyTo string
 	// LogSubject is the subject template with its tokens unfilled; the email
@@ -32,6 +36,16 @@ func buildFormNotification(f *form.Form, data map[string]any, siteAddr string) f
 	}
 	if len(n.To) == 0 {
 		n.To = validAddresses([]string{siteAddr})
+	}
+	if len(n.To) > 0 {
+		seen := func(list []string, a string) bool {
+			return slices.ContainsFunc(list, func(b string) bool { return strings.EqualFold(a, b) })
+		}
+		for _, a := range validAddresses(strings.Split(f.Settings.NotifyBcc, ",")) {
+			if !seen(n.To, a) && !seen(n.Bcc, a) {
+				n.Bcc = append(n.Bcc, a)
+			}
+		}
 	}
 
 	if tpl := f.Settings.NotifySubject; tpl != "" {

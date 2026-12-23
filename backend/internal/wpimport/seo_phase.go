@@ -31,6 +31,7 @@ func (r *Runner) importSEO(ctx context.Context) error {
 		if xNote != "" {
 			r.res.SEO = &SEOResult{NotMapped: []string{xNote}}
 		}
+		r.res.Analytics = analyticsResult(nil)
 		return nil
 	}
 	res := &SEOResult{}
@@ -42,6 +43,7 @@ func (r *Runner) importSEO(ctx context.Context) error {
 		defer cancel()
 		live = r.readSEOLive(ctx)
 	}
+	r.res.Analytics = analyticsResult(live)
 	if live != nil {
 		res.Sources = append(res.Sources, "live")
 	}
@@ -69,6 +71,18 @@ func (r *Runner) importSEO(ctx context.Context) error {
 	r.seoExtras(ctx, r.opts.SEOFile, live, res)
 	if len(res.Applied)+len(res.Would)+len(res.NotMapped)+len(r.seoImages) == 0 {
 		r.res.SEO = nil
+	}
+	return nil
+}
+
+// analyticsResult is the report's analytics note: unchecked without a read of
+// the home page, nil when the pages were read and carry no tags.
+func analyticsResult(live *seoLive) *AnalyticsResult {
+	switch {
+	case live == nil || !live.HomeRead:
+		return &AnalyticsResult{Unchecked: true}
+	case len(live.Analytics) > 0:
+		return &AnalyticsResult{Tags: live.Analytics}
 	}
 	return nil
 }
@@ -216,12 +230,9 @@ func (r *Runner) sampleURLs() (post, archive string) {
 	return post, archive
 }
 
-// dropRobotsRules removes the rule lines for which drop reports true and
-// returns what is left plus the lines removed. Lines are grouped first (the
-// User-agent lines before a rule head that rule's group), and a group left
-// without any rule goes with its agents, so they never merge into the next
-// group. A group that had no rules to begin with is kept.
-func dropRobotsRules(lines []string, drop func(rule string) bool) (keep, dropped []string) {
+// robotsGroups splits robots.txt lines into groups: the User-agent lines
+// before a rule head that rule's group.
+func robotsGroups(lines []string) [][]string {
 	var groups [][]string
 	afterRule := true
 	for _, l := range lines {
@@ -236,7 +247,16 @@ func dropRobotsRules(lines []string, drop func(rule string) bool) (keep, dropped
 			afterRule = true
 		}
 	}
-	for _, g := range groups {
+	return groups
+}
+
+// dropRobotsRules removes the rule lines for which drop reports true and
+// returns what is left plus the lines removed. Lines are grouped first (the
+// User-agent lines before a rule head that rule's group), and a group left
+// without any rule goes with its agents, so they never merge into the next
+// group. A group that had no rules to begin with is kept.
+func dropRobotsRules(lines []string, drop func(rule string) bool) (keep, dropped []string) {
+	for _, g := range robotsGroups(lines) {
 		var kept []string
 		rules, removed := 0, 0
 		for _, l := range g {
