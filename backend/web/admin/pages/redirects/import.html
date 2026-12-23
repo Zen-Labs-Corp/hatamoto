@@ -1,0 +1,13 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title "Import redirects") "Description" "Add many redirects from a CSV file or pasted text." "CSRF" $.CSRF}}
+{{if eq .Step "form"}}{{template "hm/form-redirect-import" dict "CSRF" $.CSRF "Error" .Error "Foot" true}}
+{{else if eq .Step "preview"}}<p><strong>{{.Summary}}</strong></p>
+{{if .FileUsed}}<p class="hm-muted">You gave a file and pasted rows. The file was used.</p>{{end}}
+{{template "hm/table" .Table}}
+<form method="post" action="{{adminPath}}/settings/redirects/import/confirm" class="hm-cardform">{{template "hm/csrf" $}}<input type="hidden" name="rows" value="{{.Rows}}">
+{{template "hm/foot"}}{{template "hm/button" dict "Label" "Back" "Href" (print adminPath "/settings/redirects/import")}}{{if .Add}}{{template "hm/button" dict "Label" (printf "Add %d %s" .Add (cond (eq .Add 1) "redirect" "redirects")) "Variant" "primary" "Type" "submit"}}{{else}}{{template "hm/button" dict "Label" "Add 0 redirects" "Variant" "primary" "Type" "submit" "Attrs" (attrmap "disabled" "disabled")}}{{end}}{{template "hm/foot-end"}}
+</form>
+{{else}}{{template "hm/callout" dict "Kind" "success" "Body" .Summary}}
+{{if .Table.Rows}}{{template "hm/table" .Table}}{{end}}
+{{template "hm/button" dict "Label" "Back to redirect rules" "Variant" "primary" "Href" (print adminPath "/settings/redirects")}}
+{{end}}{{end}}{{end}}

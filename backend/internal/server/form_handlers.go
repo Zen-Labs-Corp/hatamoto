@@ -999,6 +999,15 @@ func (s *Server) sendFormSubmissionEmail(formObj *form.Form, submission *form.Fo
 				others = append(others, rcpt)
 			}
 		}
+		type sendTo struct {
+			to    []string
+			admin bool
+		}
+		sends := []sendTo{{admins, true}, {others, false}}
+		// A hidden copy is a message of its own, addressed to that one address.
+		for _, rcpt := range notice.Bcc {
+			sends = append(sends, sendTo{[]string{rcpt}, s.isAdminAccountEmail(ctx, rcpt)})
+		}
 		opts := email.FormNotifyOptions{Subject: notice.Subject, ReplyTo: notice.ReplyTo, LogSubject: notice.LogSubject}
 
 		// Only a recipient with an admin account gets the link to the
@@ -1007,11 +1016,12 @@ func (s *Server) sendFormSubmissionEmail(formObj *form.Form, submission *form.Fo
 		if !dropped {
 			adminData.AdminURL = s.adminPathValue() + "/forms/submissions/" + submission.ID.String()
 		}
-		for _, send := range []struct {
-			to   []string
-			data email.FormSubmissionData
-		}{{admins, adminData}, {others, emailData}} {
-			if err := s.emailService.SendFormSubmission(ctx, send.to, send.data, opts); err != nil {
+		for _, send := range sends {
+			data := emailData
+			if send.admin {
+				data = adminData
+			}
+			if err := s.emailService.SendFormSubmission(ctx, send.to, data, opts); err != nil {
 				s.logger.Error("failed to send form submission email",
 					slog.String("error", err.Error()),
 					slog.String("form_id", formObj.ID.String()),

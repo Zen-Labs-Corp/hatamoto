@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/net/html"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/seo"
 )
 
@@ -62,6 +63,8 @@ type Input struct {
 	// SchemaSlug picks the type's templates.
 	SEO                           *seo.Settings
 	SchemaSlug, SiteName, Tagline string
+	// LogoURL is the site logo, the share card image when nothing else is set.
+	LogoURL string
 
 	// Kind picks the template the preview resolves with; the zero value is
 	// KindSingle, an entry. A term sets KindTaxonomy with TermKind (the
@@ -361,7 +364,7 @@ func Build(in Input) Panel {
 	}
 
 	if in.Social {
-		p.Card = in.socialCard(checked, desc)
+		p.Card = in.socialCard(title, desc)
 	}
 
 	// Focus keyword.
@@ -610,8 +613,9 @@ func (in Input) ResolverInput() seo.Input {
 
 // socialCard resolves the share card the way the public head does: a
 // hand-written value wins, then the type or taxonomy social title template (not
-// site-suffixed), then the bare title; the image is the entry's, then the type's
-// default, then the site default. A relative image is shown on the site address.
+// site-suffixed), then the resolved page title; the image is the entry's, then
+// the type's default, the site default, then the site logo. A relative image is
+// shown on the site address.
 func (in Input) socialCard(title, desc string) socialCard {
 	c := socialCard{Show: true, Title: strings.TrimSpace(in.OGTitle), Description: strings.TrimSpace(in.OGDescription), Image: strings.TrimSpace(in.OGImage), Site: in.SiteName}
 	if in.SEO != nil && !in.SEO.Social.IsZero() {
@@ -631,6 +635,9 @@ func (in Input) socialCard(title, desc string) socialCard {
 	}
 	if c.Description == "" {
 		c.Description = desc
+	}
+	if c.Image == "" {
+		c.Image = render.ShareLogo(in.BaseURL, in.LogoURL)
 	}
 	if strings.HasPrefix(c.Image, "/") && !strings.HasPrefix(c.Image, "//") {
 		c.Image = strings.TrimRight(in.BaseURL, "/") + c.Image
