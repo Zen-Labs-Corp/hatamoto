@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -968,6 +969,36 @@ func TestImportOptionsShowTheDetectedPlugin(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("options page lacks %q", want)
 		}
+	}
+}
+
+func TestImportTypesPluginTypeUncheckedByDefault(t *testing.T) {
+	g, f, ids := importRig(t)
+	run := f.runs[ids["scanned"]]
+	rep := *run.Report
+	rep.CustomTypes = map[string]int{"portfolio": 2, "3d-flip-book": 12}
+	run.Report = &rep
+	run.Options.Types = nil
+	base := "/admin/settings/import/wordpress/" + ids["scanned"].String()
+	body := g.do("GET", base+"/options", "owner-token", nil, nil).Body.String()
+	tag := func(id string) string {
+		i := strings.Index(body, `id="`+id+`"`)
+		if i < 0 {
+			t.Fatalf("no input %s", id)
+		}
+		j := strings.Index(body[i:], ">")
+		return body[i : i+j]
+	}
+	if strings.Contains(tag("type-3d-flip-book"), "checked") {
+		t.Errorf("flip book starts checked: %s", tag("type-3d-flip-book"))
+	}
+	if !strings.Contains(tag("type-portfolio"), "checked") {
+		t.Errorf("portfolio starts unchecked: %s", tag("type-portfolio"))
+	}
+	// Ticking it posts the slug as any other type.
+	g.do("POST", base+"/start", "owner-token", url.Values{"types": {"post", "3d-flip-book"}}, nil)
+	if got := f.started[len(f.started)-1]; !slices.Contains(got.Types, "3d-flip-book") {
+		t.Errorf("ticked type lost: %+v", got)
 	}
 }
 

@@ -99,6 +99,9 @@ type Options struct {
 	Drafts bool     `json:"drafts"`
 	Media  bool     `json:"media"`
 	Menus  bool     `json:"menus"`
+	// WooPages imports the WooCommerce cart, checkout and account pages
+	// (omitzero: off, they are left out).
+	WooPages bool `json:"woo_pages,omitzero"`
 	// KeepPatterns keeps this site's URL patterns instead of copying
 	// WordPress's permalink structure (old URLs then redirect).
 	KeepPatterns bool `json:"keep_patterns"`
@@ -755,7 +758,7 @@ func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Optio
 			return
 		}
 	}
-	wpimport.Selection{Types: o.Types, Drafts: o.Drafts, Menus: o.Menus}.Apply(dump)
+	wpimport.Selection{Types: o.Types, Drafts: o.Drafts, Menus: o.Menus, WooPages: o.WooPages}.Apply(dump)
 	if err := wpimport.AdoptLegacyKey(ctx, m.cfg.Pool, dump); err != nil {
 		fail(err)
 		return

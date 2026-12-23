@@ -13,7 +13,7 @@ import (
 // that distinction when it is read back.
 
 func selection(o Options) wpimport.Selection {
-	return wpimport.Selection{Types: o.Types, Drafts: o.Drafts, Menus: o.Menus}
+	return wpimport.Selection{Types: o.Types, Drafts: o.Drafts, Menus: o.Menus, WooPages: o.WooPages}
 }
 
 func TestOptionsTypesNilMeansAll(t *testing.T) {
@@ -121,5 +121,19 @@ func TestStoredOptionsProbeKey(t *testing.T) {
 	var back Options
 	if err := jsonx.Unmarshal(b, &back, jsonx.StoredLoose); err != nil || !back.NoProbeRedirects {
 		t.Fatalf("key did not survive: %s -> %+v, %v", b, back, err)
+	}
+}
+
+func TestOptionsWooPagesStoredOnlyWhenOn(t *testing.T) {
+	b, err := jsonx.Marshal(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "woo_pages") {
+		t.Errorf("default options store woo_pages: %s", b)
+	}
+	var o Options
+	if err := jsonx.Unmarshal([]byte(`{"woo_pages":true}`), &o, jsonx.StoredLoose); err != nil || !o.WooPages {
+		t.Errorf("woo_pages read back %v, %v", o.WooPages, err)
 	}
 }

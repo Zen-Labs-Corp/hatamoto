@@ -858,11 +858,12 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		want[t] = true
 	}
 	all := o.Types == nil
+	// A plugin's own content type (wpimport.DefaultOffType) starts unchecked.
 	add := func(slug, label string, n int) {
 		if n == 0 {
 			return
 		}
-		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: all || want[slug]})
+		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: (all && !wpimport.DefaultOffType(slug)) || want[slug]})
 	}
 	add("post", "Posts", rep.Posts)
 	add("page", "Pages", rep.Pages)

@@ -204,12 +204,9 @@ func (r *Runner) sampleURLs() (post, archive string) {
 	return post, archive
 }
 
-// dropRobotsRules removes the rule lines for which drop reports true and
-// returns what is left plus the lines removed. Lines are grouped first (the
-// User-agent lines before a rule head that rule's group), and a group left
-// without any rule goes with its agents, so they never merge into the next
-// group. A group that had no rules to begin with is kept.
-func dropRobotsRules(lines []string, drop func(rule string) bool) (keep, dropped []string) {
+// robotsGroups splits robots.txt lines into groups: the User-agent lines
+// before a rule head that rule's group.
+func robotsGroups(lines []string) [][]string {
 	var groups [][]string
 	afterRule := true
 	for _, l := range lines {
@@ -224,7 +221,16 @@ func dropRobotsRules(lines []string, drop func(rule string) bool) (keep, dropped
 			afterRule = true
 		}
 	}
-	for _, g := range groups {
+	return groups
+}
+
+// dropRobotsRules removes the rule lines for which drop reports true and
+// returns what is left plus the lines removed. Lines are grouped first (the
+// User-agent lines before a rule head that rule's group), and a group left
+// without any rule goes with its agents, so they never merge into the next
+// group. A group that had no rules to begin with is kept.
+func dropRobotsRules(lines []string, drop func(rule string) bool) (keep, dropped []string) {
+	for _, g := range robotsGroups(lines) {
 		var kept []string
 		rules, removed := 0, 0
 		for _, l := range g {

@@ -44,6 +44,9 @@ type Dump struct {
 	// DiviParts holds the published headers and footers of Divi's Theme Builder
 	// (an export file only: the REST API does not list them).
 	DiviParts []Item `json:"divi_parts,omitempty"`
+	// WooPages are the WooCommerce cart, checkout and account pages, left out of
+	// Items by default (Selection.WooPages brings them back).
+	WooPages []Item `json:"woo_pages,omitempty"`
 	// CommentsDropped counts comments on items the import skips.
 	CommentsDropped int
 	// ACF holds the Advanced Custom Fields groups: read from the export's

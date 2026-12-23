@@ -241,7 +241,14 @@ func TestRobotsExtraKeepsGroupsApart(t *testing.T) {
 	t.Parallel()
 
 	wp := "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\n"
+	yoast := "# START YOAST BLOCK\n# ---------------------------\nUser-agent: *\nDisallow:\n\n# ---------------------------\n# END YOAST BLOCK\n"
 	cases := map[string]struct{ body, want string }{
+		"seo plugin allow-all block":    {wp + yoast, ""},
+		"seo plugin block with a rule":  {"# START YOAST BLOCK\nUser-agent: *\nDisallow: /private/\n# END YOAST BLOCK\n", "User-agent: *|Disallow: /private/"},
+		"empty disallow beside a rule":  {"User-agent: *\nDisallow:\nDisallow: /private/\n", "User-agent: *|Disallow:|Disallow: /private/"},
+		"block then GPTBot":             {yoast + "User-agent: GPTBot\nDisallow: /\n", "User-agent: GPTBot|Disallow: /"},
+		"named agent allow-all kept":    {"User-agent: Googlebot\nDisallow:\n", "User-agent: Googlebot|Disallow:"},
+		"owner comment kept":            {"# keep out\nUser-agent: X\nDisallow: /x/\n", "# keep out|User-agent: X|Disallow: /x/"},
 		"wordpress default then GPTBot": {wp + "User-agent: GPTBot\nDisallow: /\n", "User-agent: GPTBot|Disallow: /"},
 		"emptied Googlebot then GPTBot": {"User-agent: Googlebot\nDisallow: /wp-admin/\n\nUser-agent: GPTBot\nDisallow: /\n", "User-agent: GPTBot|Disallow: /"},
 		"grouped agents stay together":  {"User-agent: A\nUser-agent: B\nDisallow: /x/\n", "User-agent: A|User-agent: B|Disallow: /x/"},
