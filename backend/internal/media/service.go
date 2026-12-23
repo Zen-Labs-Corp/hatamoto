@@ -39,7 +39,10 @@ const legacyMediaTenantDir = "2e0b8f2a-0903-4817-a21f-ed8a69a1e6f3"
 type Config struct {
 	UploadDir string // Directory for storing uploaded files
 	BaseURL   string // Base URL for serving files (e.g., "/media")
-	MaxSizeMB int    // Maximum file size in MB (every type but audio and video)
+	MaxSizeMB int    // Host ceiling in MB for every type but audio and video
+	// DefaultSizeMB is the document limit with no owner value;
+	// 0 = min(DefaultDocMB, MaxSizeMB).
+	DefaultSizeMB int
 	// MaxAVSizeMB is the maximum size of an audio or video file in MB;
 	// 0 = same as MaxSizeMB.
 	MaxAVSizeMB int
@@ -73,7 +76,7 @@ func DefaultConfig() Config {
 	return Config{
 		UploadDir:   "./uploads",
 		BaseURL:     "/media",
-		MaxSizeMB:   10,
+		MaxSizeMB:   100,
 		MaxAVSizeMB: 300,
 		MaxPixels:   defaultMaxPixels,
 	}
@@ -82,7 +85,8 @@ func DefaultConfig() Config {
 // Service handles media operations.
 type Service struct {
 	repo   Repository
-	config Config
+	config Config // host ceilings; Limits(ctx) is the effective config
+	limits LimitSource
 	logger *slog.Logger
 	// changed runs after metadata was updated or a file deleted: rendered
 	// pages embed alt text, captions and image variants.
@@ -216,8 +220,9 @@ func (s *Service) Upload(ctx context.Context, userID *uuid.UUID, file io.Reader,
 func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io.Reader, filename, folder string, fileSize int64) (*Media, error) {
 	// Cheap reject before anything is read: no type may be larger than the
 	// largest limit. The per-kind limit applies once the type is sniffed.
-	if fileSize > int64(s.config.LargestMB())<<20 {
-		return nil, &FileTooLargeError{LimitMB: s.config.LargestMB()}
+	lim := s.Limits(ctx)
+	if fileSize > int64(lim.LargestMB())<<20 {
+		return nil, &FileTooLargeError{LimitMB: lim.reportMBFor(filename)}
 	}
 	folder, private, err := s.uploadFolder(ctx, folder)
 	if err != nil {
@@ -249,9 +254,9 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 	if !ExtensionMatchesMIME(filepath.Ext(filename), sniffed) {
 		return nil, ErrInvalidMimeType
 	}
-	maxBytes := s.config.LimitBytesFor(sniffed)
+	maxBytes := lim.LimitBytesFor(sniffed)
 	if fileSize > maxBytes {
-		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return nil, &FileTooLargeError{LimitMB: lim.LimitMBFor(sniffed)}
 	}
 	file, mimeType := io.Reader(br), sniffed
 	var cleaned []string
@@ -319,7 +324,7 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 	}
 	if written > maxBytes {
 		s.removeBlobDetachedFrom(ctx, store, storagePath)
-		return nil, &FileTooLargeError{LimitMB: s.config.LimitMBFor(sniffed)}
+		return nil, &FileTooLargeError{LimitMB: lim.LimitMBFor(sniffed)}
 	}
 	if remaining >= 0 && written > remaining {
 		s.removeBlobDetachedFrom(ctx, store, storagePath)

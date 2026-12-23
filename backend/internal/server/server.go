@@ -570,6 +570,9 @@ func (s *Server) setupDependencies() {
 	s.mediaStorage = mediaConfig.Store
 	s.mediaService = media.NewService(mediaRepo, mediaConfig, s.logger)
 	s.mediaService.SetAudit(s.auditFromCtx)
+	if s.siteConfig != nil {
+		s.mediaService.SetLimitSource(media.OverridesFrom(s.siteConfig.MediaLimits))
+	}
 	if s.cfg.Secret != "" {
 		s.pmSigner = pmlink.New(s.cfg.Secret)
 	}

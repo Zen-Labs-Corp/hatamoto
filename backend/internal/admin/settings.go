@@ -38,6 +38,7 @@ func (a *Admin) mountSettings(authed *httpx.Group) {
 	a.mountSiteAccessSettings(owner)
 	a.mountBrandingSettings(owner)
 	a.mountVersionRetentionSettings(owner)
+	a.mountMediaLimitsSettings(owner)
 	a.mountReviewSettings(owner)
 	a.mountPublicAPISettings(owner)
 	a.mountSpamSettings(owner)

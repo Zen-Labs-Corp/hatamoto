@@ -990,6 +990,8 @@ func (f *fakeMedia) Config() media.Config {
 	return media.Config{MaxSizeMB: 10, MaxAVSizeMB: 300, BaseURL: "/media"}
 }
 
+func (f *fakeMedia) Limits(context.Context) media.Config { return f.Config() }
+
 // fakeAuthors is the author picker's store: people, and a site organisation
 // name that resolves to the organisation byline.
 type fakeAuthors struct {

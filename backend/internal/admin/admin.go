@@ -308,6 +308,9 @@ type Deps struct {
 	// Versions and the rule on the versions panel; nil answers that page with
 	// 503 and the panel states the default.
 	VersionRetention VersionRetentionService
+	// MediaLimits is the owner's upload size limits behind Settings > Media;
+	// nil answers that page with 503.
+	MediaLimits MediaLimitsService
 	// Review is the review step for changes to published content: the switch
 	// behind Settings > Publishing > Entity models > Review and what the editors
 	// show about a change waiting for review. Nil answers that page with 503

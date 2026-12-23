@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the upload size limits are a setting
+
+- **What.** **Settings > Media** sets the largest file for documents and images and for audio and video. Unset, `MEDIA_MAX_SIZE_MB` allows up to 100 MB and the default is 50 MB; a `MEDIA_MAX_SIZE_MB` you set is both the maximum and the default. `MEDIA_MAX_AV_MB` stays the audio and video maximum (300 MB). Audio and video are never limited below the document limit in force.
+- **Compatibility.** An install without `MEDIA_MAX_SIZE_MB` goes from 10 MB to 50 MB for documents and images. A custom reverse proxy with a lower request body limit (nginx `client_max_body_size`, Apache `LimitRequestBody`) must be raised to match, or uploads over its limit fail at the proxy. The installer's own proxy config already allows it.
+- **Migration.** Adds the settings columns. **Rollback floor:** unchanged. An older binary ignores the saved limits.
+
 ## Next release: a WordPress re-import leaves what you deleted deleted
 
 - **What.** A re-import used to create again every page, post, custom post type and redirect you had deleted in Hatamoto since the last import. It now leaves them deleted and lists them in the report (`kept_deleted`). `--restore-deleted` (in the wizard: **Bring back items I deleted**) brings them back. A redirect you kept for a deleted page stays as you set it. Forms are still created again.

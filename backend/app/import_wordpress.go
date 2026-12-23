@@ -128,7 +128,7 @@ func runImportWordPress(ctx context.Context, db *database.DB, cfg *config.Config
 			return fmt.Errorf("read the server secret: %w", err)
 		}
 	}
-	deps := wpimport.NewDeps(db, wpimport.DepsConfig{MediaDir: mediaDirOr(cfg.Server.MediaUploadDir), MediaBaseURL: cfg.Server.MediaBaseURL, MediaMaxMB: cfg.Server.MediaMaxSizeMB, Store: mc.Store, Secret: secret}, logger)
+	deps := wpimport.NewDeps(db, wpimport.DepsConfig{MediaDir: mediaDirOr(cfg.Server.MediaUploadDir), MediaBaseURL: cfg.Server.MediaBaseURL, MediaMaxMB: cfg.Server.MediaMaxSizeMB, MediaMaxAVMB: cfg.Server.MediaMaxAVMB, Store: mc.Store, Secret: secret}, logger)
 	defer deps.Close()
 	return importWordPress(ctx, deps, f, out)
 }

@@ -185,6 +185,7 @@ GET /admin/settings/locales/business -> admin.(*Admin).handleBusiness-fm
 GET /admin/settings/locales/edit/{tag} -> admin.(*Admin).handleLocaleEdit-fm
 GET /admin/settings/locales/new -> admin.(*Admin).handleLocaleNew-fm
 GET /admin/settings/locales/remove/{tag} -> admin.(*Admin).handleLocaleRemoveConfirm-fm
+GET /admin/settings/media-limits -> admin.(*Admin).handleMediaLimits-fm
 GET /admin/settings/performance -> admin.(*Admin).handlePerformance-fm
 GET /admin/settings/performance/memory -> admin.(*Admin).handlePerformanceMemory-fm
 GET /admin/settings/privacy -> admin.(*Admin).handlePrivacy-fm
@@ -494,6 +495,7 @@ POST /admin/settings/locales/order -> admin.(*Admin).handleLocaleOrder-fm
 POST /admin/settings/locales/organisation -> admin.(*Admin).handleOrgAddressSave-fm
 POST /admin/settings/locales/remove/{tag} -> admin.(*Admin).handleLocaleRemove-fm
 POST /admin/settings/locales/update/{tag} -> admin.(*Admin).handleLocaleUpdate-fm
+POST /admin/settings/media-limits -> admin.(*Admin).handleMediaLimitsSave-fm
 POST /admin/settings/performance -> admin.(*Admin).handlePerformanceSave-fm
 POST /admin/settings/performance/clear -> admin.(*Admin).handlePerformanceClear-fm
 POST /admin/settings/performance/preload -> admin.(*Admin).handlePerformancePreload-fm
