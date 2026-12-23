@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan says "1 published comment is"
+
+- **What.** A site with one comment scanned with "1 published comments are not read over the site's address: to keep them, ...". It now says "1 published comment is not read ...: to keep it, ...".
+- **Compatibility.** Wording only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: old WordPress date archives, page numbers and feeds keep working
 
 - **What.** With the `legacy_wp_redirects` setting on, WordPress month and day archives (`/2025/03/`, `/2025/03/14/`) answered 404, and a day archive was sent to a post called `14`. They now go to the post archive, and so does a year archive (`/2025/`) unless a page or post has that slug. The page numbers and feeds WordPress adds to an archive or a post (`/category/news/page/2/`, `/blog/page/3/`, `/category/news/feed/`, `/some-post/feed/`) answer 301 to the archive or the post. Every target follows the trailing slash setting, so `/feed/` no longer takes two hops. See [The WordPress families](site/migrate-contribute/redirect-rules.md#the-wordpress-families).
