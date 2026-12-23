@@ -54,6 +54,12 @@ func TestRESTIndexGMTOffsetShapes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("load: %v", err)
 			}
+			if !d.NoAppPassword {
+				t.Error("read without an application password, but NoAppPassword is false")
+			}
+			if !scan(d, "rest", nil).NoAppPassword {
+				t.Error("the scan report does not say the application password was missing")
+			}
 			if d.Site.Title != "Site" || d.Site.Timezone != tc.want {
 				t.Errorf("site %q timezone %q, want %q", d.Site.Title, d.Site.Timezone, tc.want)
 			}

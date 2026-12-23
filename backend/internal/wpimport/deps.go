@@ -41,6 +41,7 @@ type DepsConfig struct {
 	MediaDir     string
 	MediaBaseURL string
 	MediaMaxMB   int
+	MediaMaxAVMB int // MEDIA_MAX_AV_MB; 0 = default
 	// Store holds the media bytes; nil = local disk under MediaDir.
 	Store media.BlobStore
 	// Secret is the server secret the comment hashes and sealed emails derive from.
@@ -69,20 +70,20 @@ func NewDeps(db *database.DB, cfg DepsConfig, logger *slog.Logger) *Deps {
 	if cfg.MediaBaseURL != "" {
 		mc.BaseURL = cfg.MediaBaseURL
 	}
-	if cfg.MediaMaxMB > 0 {
-		mc.MaxSizeMB = cfg.MediaMaxMB
-	}
+	mc.SetHostLimits(cfg.MediaMaxMB, cfg.MediaMaxAVMB)
 	mc.Store = cfg.Store
 	termRepo := taxonomy.NewPostgresRepository(db)
 	var comments *comment.Importer
 	if cfg.Secret != "" {
 		comments = comment.NewImporter(db, cfg.Secret)
 	}
+	mediaSvc := media.NewService(media.NewPostgresRepository(db), mc, logger)
+	mediaSvc.SetLimitSource(media.OverridesFrom(site.MediaLimits))
 	return &Deps{
 		Comments: comments,
 		Forms:    form.NewService(form.NewPostgresRepository(db), logger),
 		DB:       db, Entities: ents, SchemaRepo: schemaRepo,
-		Media:    media.NewService(media.NewPostgresRepository(db), mc, logger),
+		Media:    mediaSvc,
 		Taxonomy: taxonomy.NewService(termRepo, logger), TermRepo: termRepo,
 		Menus:  menu.NewService(menu.NewPostgresRepository(db), logger),
 		People: person.NewPoolStore(db.Pool()), Redirects: redirect.NewService(db, logger), Site: site, SEO: seo.NewStore(db.Pool()), Logger: logger,

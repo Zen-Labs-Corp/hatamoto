@@ -89,8 +89,12 @@ func excluded(p, adminPrefix string) bool {
 var assetPrefixes = []string{"/theme/assets", "/fonts", "/media"}
 
 // isAssetPath reports whether a URL path is a static file under one of the
-// asset directories.
+// asset directories or a plugin's /p/<name>/assets/ directory.
 func isAssetPath(p string) bool {
+	if rest, ok := strings.CutPrefix(p, "/p/"); ok {
+		name, after, _ := strings.Cut(rest, "/")
+		return name != "" && strings.HasPrefix(after, "assets/") && len(after) > len("assets/")
+	}
 	for _, x := range assetPrefixes {
 		if strings.HasPrefix(p, x+"/") {
 			return true

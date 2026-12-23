@@ -120,7 +120,8 @@ type MediaStore interface {
 	Folders(ctx context.Context) ([]media.FolderCount, error)
 	Replace(ctx context.Context, id uuid.UUID, file io.Reader, filename string, size int64) (*media.Media, error)
 	Usage(ctx context.Context, m *media.Media) ([]media.Usage, error)
-	Config() media.Config
+	Config() media.Config                    // host ceilings (transport body caps)
+	Limits(ctx context.Context) media.Config // effective limits for this request
 	// PrivateAvailable is nil when private folders can be used, else why not.
 	PrivateAvailable() error
 	// SetFolderPrivate turns a folder private (or public) and moves its files within budget.
