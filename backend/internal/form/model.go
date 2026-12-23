@@ -186,6 +186,9 @@ type FormSettings struct {
 	// NotifySubject is the notification subject; {{field_name}} tokens are
 	// filled from the submission.
 	NotifySubject string `json:"notify_subject,omitempty"`
+	// NotifyBcc lists addresses (comma-separated) that get a hidden copy of the
+	// notification: each is mailed its own copy, so no recipient sees another.
+	NotifyBcc string `json:"notify_bcc,omitempty"`
 	// NotifyReplyTo names an email field whose value becomes the Reply-To.
 	NotifyReplyTo       string `json:"notify_reply_to,omitempty"`
 	ConfirmationSubject string `json:"confirmation_subject,omitempty"`

@@ -133,7 +133,7 @@ One page per kind is fetched from the rendered site and must answer the expected
 | `kind "<k>": fetch failed: <err>` | The router returned an error. |
 | `kind "<k>": the seed has no <thing>` | The bundle cannot exercise a layout the theme ships (for example `author` without `people`). Use a bundle that has the data. |
 
-Other reasons name the step: `limit: ...` (a cap was hit), `export: ...`, `rebase: ...`, `link check: ...` (a stylesheet link or local address does not resolve in the folder) and `manifest: ...`.
+Other reasons name the step: `limit: ...` (a cap was hit), `export: ...`, `rebase: ...`, `link check: ...` (a stylesheet link or local address does not resolve in the folder; a `?query` or `#fragment` on the link is ignored) and `manifest: ...`.
 
 ## Ledger
 

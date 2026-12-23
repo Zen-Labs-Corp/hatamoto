@@ -239,5 +239,55 @@ func (s *Store) EditedEntities(ctx context.Context) (map[string]bool, error) {
 	return out, rows.Err()
 }
 
+// DeletedEntities returns the source ids of imported entities that no longer
+// exist: the owner deleted them in Hatamoto after an import. The id map keeps
+// the row (no foreign key), which is how a re-run knows.
+func (s *Store) DeletedEntities(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT m.source_id FROM hatamoto_import_map m
+		WHERE m.source = $1 AND m.kind = $2
+		  AND NOT EXISTS (SELECT 1 FROM hatamoto_entities e WHERE e.id = m.target_id)`, s.ref, KindEntity)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // stamp is the hash recorded for an entity row.
 func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+// AdoptLegacyKey keeps the import key of a multisite subsite that was imported
+// while exports were read under their network's address: when this site's own
+// address has no import runs yet, and the network address has runs of a site
+// with this site's title, the site stays keyed by the network address, so a
+// re-import updates the pages the earlier import made instead of adding a
+// second copy of each. The title check keeps an import of the network's main
+// site (same address, other content) from being taken for it.
+func AdoptLegacyKey(ctx context.Context, pool *pgxpool.Pool, d *Dump) error {
+	title := strings.TrimSpace(d.Site.Title)
+	if d.Site.NetworkURL == "" || d.Site.KeyURL != "" || title == "" {
+		return nil
+	}
+	var own, legacy bool
+	err := pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM hatamoto_import_runs WHERE source_ref = $1),
+		       EXISTS (SELECT 1 FROM hatamoto_import_runs WHERE source_ref = $2
+		               AND COALESCE(report->'report'->'site'->>'Title', report->'site'->>'Title') = $3)`,
+		NewStore(pool, d.Site.URL).Ref(), NewStore(pool, d.Site.NetworkURL).Ref(), title).Scan(&own, &legacy)
+	if err != nil {
+		return err
+	}
+	if !own && legacy {
+		d.Site.KeyURL = d.Site.NetworkURL
+	}
+	return nil
+}

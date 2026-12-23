@@ -124,7 +124,7 @@ func TestSpamCaptchaNativePost(t *testing.T) {
 		t.Fatalf("no token: %q stored %d", rec.Header().Get("Location"), len(repo.subs))
 	}
 	rec = postForm(srv, "contact", url.Values{"name": {"Ada"}, "_redirect": {"/c"}, "cf-turnstile-response": {"tok"}})
-	if rec.Header().Get("Location") != "/c?submitted=1" || len(repo.subs) != 1 {
+	if rec.Header().Get("Location") != "/thanks" || len(repo.subs) != 1 {
 		t.Fatalf("provider field: %q stored %d", rec.Header().Get("Location"), len(repo.subs))
 	}
 }
