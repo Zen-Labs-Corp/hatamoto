@@ -215,6 +215,60 @@ func (r *Runner) postsPage() *Item {
 
 var cptSlugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
+var archiveSlugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9/_-]*$`)
+
+// customTypeSettings is the URL settings of a custom type's schema. guessed is
+// the archive path set from an export file's item links ("" otherwise).
+func customTypeSettings(ct CustomType, slug string, items []Item, homePath string) (settings map[string]any, guessed string) {
+	settings = map[string]any{}
+	var sample *Item
+	for i := range items {
+		if it := &items[i]; it.Type == ct.Slug && it.Status == wpPublish && it.Link != "" {
+			sample = it
+			break
+		}
+	}
+	if sample != nil {
+		old := underHome(normPath(pathOf(sample.Link)), homePath)
+		if prefix, ok := strings.CutSuffix(old, "/"+sample.Slug); ok && sample.Slug != "" && sample.ParentID == "" {
+			if ct.Hierarchical {
+				settings["url_pattern"] = prefix + "/{path}"
+			} else {
+				settings["url_pattern"] = prefix + "/{slug}"
+			}
+			switch {
+			case prefix != "" && ct.HasArchive:
+				settings["archive_path"] = prefix
+			case prefix != "" && ct.ArchiveGuess && !pageAt(items, prefix, homePath):
+				settings["archive_path"] = prefix
+				guessed = prefix
+			}
+		} else if ct.Hierarchical {
+			settings["url_pattern"] = "/" + slug + "/{path}"
+		}
+	}
+	if _, ok := settings["url_pattern"]; !ok {
+		settings["url_pattern"] = "/" + slug + "/{slug}"
+		if ct.HasArchive {
+			settings["archive_path"] = "/" + slug
+		}
+	}
+	if ct.HasArchive && ct.ArchiveSlug != "" && archiveSlugRe.MatchString(ct.ArchiveSlug) {
+		settings["archive_path"] = "/" + ct.ArchiveSlug
+	}
+	return settings, guessed
+}
+
+// pageAt reports a published page whose old path is p.
+func pageAt(items []Item, p, homePath string) bool {
+	for _, it := range items {
+		if it.Type == "page" && it.Status == wpPublish && it.Link != "" && underHome(normPath(pathOf(it.Link)), homePath) == p {
+			return true
+		}
+	}
+	return false
+}
+
 // customSchema creates (or finds) the schema of a custom post type and aims
 // its URL pattern at the type's WordPress URLs.
 func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error) {
@@ -225,33 +279,10 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 	if slug == "post" || slug == "page" {
 		slug += "-type"
 	}
-	settings := map[string]any{}
-	var sample *Item
-	for i := range r.dump.Items {
-		if it := &r.dump.Items[i]; it.Type == ct.Slug && it.Status == wpPublish && it.Link != "" {
-			sample = it
-			break
-		}
-	}
-	if sample != nil {
-		old := underHome(normPath(pathOf(sample.Link)), r.dump.Site.HomePath)
-		if prefix, ok := strings.CutSuffix(old, "/"+sample.Slug); ok && sample.Slug != "" && sample.ParentID == "" {
-			if ct.Hierarchical {
-				settings["url_pattern"] = prefix + "/{path}"
-			} else {
-				settings["url_pattern"] = prefix + "/{slug}"
-			}
-			if prefix != "" && ct.HasArchive {
-				settings["archive_path"] = prefix
-			}
-		} else if ct.Hierarchical {
-			settings["url_pattern"] = "/" + slug + "/{path}"
-		}
-	}
-	if _, ok := settings["url_pattern"]; !ok {
-		settings["url_pattern"] = "/" + slug + "/{slug}"
-		if ct.HasArchive {
-			settings["archive_path"] = "/" + slug
+	settings, guessed := customTypeSettings(ct, slug, r.dump.Items, r.dump.Site.HomePath)
+	noteGuess := func() {
+		if guessed != "" {
+			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("custom post type %q: archive kept at %s (guessed from its item addresses; an export file does not say whether WordPress had one)", ct.Slug, guessed))
 		}
 	}
 	rawSettings, _ := jsonx.Marshal(settings)
@@ -266,6 +297,7 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 		if _, err := r.d.Entities.UpdateSchema(ctx, existing.ID, &entity.UpdateSchemaInput{Settings: &merged}); err != nil {
 			return "", err
 		}
+		noteGuess()
 		return slug, nil
 	} else if !isBuiltinGone(err) {
 		return "", err
@@ -286,6 +318,7 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 	if _, err := r.d.Entities.CreateSchema(ctx, &entity.CreateSchemaInput{Name: name, Slug: slug, Description: &desc, Schema: jsontext.Value(body), Settings: rawSettings}); err != nil {
 		return "", err
 	}
+	noteGuess()
 	return slug, nil
 }
 
