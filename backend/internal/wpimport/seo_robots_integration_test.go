@@ -98,7 +98,7 @@ func TestImportSEONoFollow_Integration(t *testing.T) {
 		d := seo.Directives{NoFollow: a.NoFollow}
 		return seo.ComposeRobots(d, nil, a.NoIndex)
 	}
-	for id, want := range map[string]string{"1": "noindex,nofollow", "2": "index,nofollow", "3": ""} {
+	for id, want := range map[string]string{"1": "noindex,nofollow", "2": "index,nofollow,max-image-preview:large", "3": "index,follow,max-image-preview:large"} {
 		if got := robots(id); got != want {
 			t.Errorf("page %s prints robots %q, want %q", id, got, want)
 		}

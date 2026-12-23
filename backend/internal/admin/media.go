@@ -199,7 +199,11 @@ type mediaTileView struct {
 
 // typeFilter is the library filter for a type tab or picker type.
 func typeFilter(kind, q, folder string) *media.ListMediaFilter {
-	return &media.ListMediaFilter{Search: q, MimeType: mimePrefix(kind), Audio: kind == "audio", Folder: folder}
+	f := &media.ListMediaFilter{Search: q, MimeType: mimePrefix(kind), Audio: kind == "audio", Folder: folder}
+	if kind == "image" {
+		f.ExcludeMimes = media.NotEmbeddableImageMIMEs
+	}
+	return f
 }
 
 type mediaListData struct {
@@ -410,7 +414,8 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	created := createdID(r)
-	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new" + folderQuery(folder), Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: ms.Config().MaxSizeMB,
+	lim := ms.Limits(r.Context())
+	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new" + folderQuery(folder), Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: lim.MaxSizeMB,
 		Upload: a.adminPath + "/media/upload"}
 	for _, f := range named {
 		if folder == "" || !strings.EqualFold(f.Name, folder) {
@@ -423,7 +428,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 			d.Actions = append([]ui.Button{{Label: "Folder settings", Icon: "settings", Href: a.adminPath + "/media/folder?name=" + url.QueryEscape(folderParamValue(f.Name))}}, d.Actions...)
 		}
 	}
-	d.MaxAVMB, d.UpDropMB = avLimits(ms.Config())
+	d.MaxAVMB, d.UpDropMB = avLimits(lim)
 	d.FolderTabs, d.Folder, d.Folders = folderTabs, folderParamValue(folder), folderOptions(named, "", "Move to")
 	d.UpFolders, d.UpCap, d.UpMaxFiles = folderOptions(named, cmp.Or(folder, media.RootFolder), ""), uploadRequestCap(d.MaxMB), maxUploadFiles
 	if view == "list" {
@@ -509,8 +514,9 @@ func (a *Admin) handleMediaNew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := a.NewView(w, r, "Upload files")
-	d := mediaListData{MaxMB: ms.Config().MaxSizeMB, Upload: a.adminPath + "/media/upload", UpMaxFiles: maxUploadFiles}
-	d.MaxAVMB, d.UpDropMB = avLimits(ms.Config())
+	lim := ms.Limits(r.Context())
+	d := mediaListData{MaxMB: lim.MaxSizeMB, Upload: a.adminPath + "/media/upload", UpMaxFiles: maxUploadFiles}
+	d.MaxAVMB, d.UpDropMB = avLimits(lim)
 	named, _, _ := a.mediaFolders(r.Context(), ms)
 	d.UpFolders, d.UpCap = folderOptions(named, cmp.Or(folderParam(r), media.RootFolder), ""), uploadRequestCap(d.MaxMB)
 	v.Data = d
@@ -679,7 +685,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			if !expectedUploadError(err) {
 				a.logger().Error("media upload failed", "err", err)
 			}
-			msg := uploadErrorText(h.Filename, err, ms.Config().MaxSizeMB)
+			msg := uploadErrorText(h.Filename, err, ms.Limits(r.Context()).MaxSizeMB)
 			problems = append(problems, msg)
 			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
@@ -1036,7 +1042,7 @@ func (a *Admin) handleMediaReplace(w http.ResponseWriter, r *http.Request) {
 		if !expectedUploadError(err) {
 			a.logger().Error("media replace failed", "err", err)
 		}
-		a.SetFlash(w, r, "error", uploadErrorText(h.Filename, err, ms.Config().MaxSizeMB))
+		a.SetFlash(w, r, "error", uploadErrorText(h.Filename, err, ms.Limits(r.Context()).MaxSizeMB))
 		Redirect(w, r, back)
 		return
 	}
@@ -1306,8 +1312,9 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 	}
 	named, _, _ := a.mediaFolders(r.Context(), ms)
 	named = slices.DeleteFunc(named, func(f media.FolderCount) bool { return f.Private }) // private folders are not offered
-	avMB, _ := avLimits(ms.Config())
-	d := pickerData{MaxAVMB: avMB, Type: typ, Q: q, Folders: folderOptions(named, folder, "All folders"), HasFolders: len(named) > 0, Total: res.Total, MaxMB: ms.Config().MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
+	lim := ms.Limits(r.Context())
+	avMB, _ := avLimits(lim)
+	d := pickerData{MaxAVMB: avMB, Type: typ, Q: q, Folders: folderOptions(named, folder, "All folders"), HasFolders: len(named) > 0, Total: res.Total, MaxMB: lim.MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
 	for _, m := range res.Items {
 		name := m.OriginalFilename
 		if name == "" {

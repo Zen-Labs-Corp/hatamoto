@@ -44,6 +44,9 @@ type Dump struct {
 	// DiviParts holds the published headers and footers of Divi's Theme Builder
 	// (an export file only: the REST API does not list them).
 	DiviParts []Item `json:"divi_parts,omitempty"`
+	// WooPages are the WooCommerce cart, checkout and account pages, left out of
+	// Items by default (Selection.WooPages brings them back).
+	WooPages []Item `json:"woo_pages,omitempty"`
 	// CommentsDropped counts comments on items the import skips.
 	CommentsDropped int
 	// ACF holds the Advanced Custom Fields groups: read from the export's
@@ -64,6 +67,10 @@ type Dump struct {
 	// the application password; nil when none were read. A redirects file
 	// given to the run replaces them.
 	SiteRedirects *RedirectsFile `json:"site_redirects,omitempty"`
+	// NoAppPassword is true when the site was read over REST without an
+	// application password: menus, drafts, private posts and settings are not
+	// readable then, and the scan says so before the import.
+	NoAppPassword bool `json:"no_app_password,omitempty"`
 	// Warnings are non-fatal problems met while reading.
 	Warnings []string
 }
@@ -85,6 +92,22 @@ type Site struct {
 	// Permalink is the WordPress structure, for example "/%year%/%monthnum%/%postname%/",
 	// inferred from the links of posts ("" when unknown).
 	Permalink string
+	// NetworkURL is the address of the multisite network a WXR export comes
+	// from (wp:base_site_url) when it is not the exported site's own (URL).
+	NetworkURL string
+	// KeyURL, when set, is the address the import keys and id map of this site
+	// use instead of URL: a subsite imported before its own address was read
+	// was keyed by its network's address, and keeps that key so a re-import
+	// updates what the earlier one created (AdoptLegacyKey).
+	KeyURL string
+}
+
+// Key is the address the import keys and the id map of the site are scoped by.
+func (s Site) Key() string {
+	if s.KeyURL != "" {
+		return s.KeyURL
+	}
+	return s.URL
 }
 
 // Author is a WordPress user shown as a byline.
@@ -255,4 +278,9 @@ type CustomType struct {
 	RESTBase     string
 	Hierarchical bool
 	HasArchive   bool
+	// ArchiveSlug is a REST has_archive given as a string: the archive's own slug.
+	ArchiveSlug string
+	// ArchiveGuess marks a type read from an export file, which does not say
+	// whether WordPress had an archive: customSchema guesses from item links.
+	ArchiveGuess bool
 }
