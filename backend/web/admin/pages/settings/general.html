@@ -15,8 +15,8 @@
 {{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Site name" "Value" .Ident.Site.Name "Required" true "Error" (index .Ident.SiteErrs "name")}}
 {{template "hm/field" dict "ID" "tagline" "Name" "tagline" "Label" "Tagline" "Value" .Ident.Tagline "Error" (index .Ident.SiteErrs "tagline")}}
 {{template "hm/pair-start"}}
-{{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .Ident.Site.URL "Help" "The public address, like https://example.com. Used in links and emails." "Error" (index .Ident.SiteErrs "url")}}
-{{template "hm/field" dict "ID" "domain" "Name" "domain" "Label" "Custom domain" "Value" .Ident.Domain "Help" "Optional, like www.example.com" "Error" (index .Ident.SiteErrs "domain")}}
+{{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .Ident.Site.URL "Help" (or .Ident.URLHelp "The public address, like https://example.com. Used in links and emails.") "Error" (index .Ident.SiteErrs "url")}}
+{{template "hm/field" dict "ID" "domain" "Name" "domain" "Label" "Custom domain" "Value" .Ident.Domain "Help" (or .Ident.DomainHelp "Optional, like www.example.com") "Error" (index .Ident.SiteErrs "domain")}}
 {{template "hm/pair-end"}}
 {{template "hm/pair-start"}}
 {{template "hm/field" dict "ID" "language" "Name" "language" "Label" "Language" "Control" "select" "Options" .Ident.Languages "Error" (index .Ident.SiteErrs "language")}}

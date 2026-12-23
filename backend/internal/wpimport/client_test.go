@@ -141,6 +141,41 @@ func TestDownloadEnforcesSizeCap(t *testing.T) {
 	}
 }
 
+func TestDownloadTooLargeIsTyped(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", strconv.Itoa(64<<20))
+	}))
+	defer srv.Close()
+	c, _ := NewClient(ClientOptions{URL: srv.URL, AllowPrivate: true, RatePerSec: 1000})
+	_, _, _, err := c.Download(context.Background(), srv.URL+"/brochure.pdf", t.TempDir(), 50<<20)
+	var te *TooLargeError
+	if !errors.As(err, &te) || te.SizeBytes != 64<<20 || te.LimitMB != 50 || te.Name != "brochure.pdf" {
+		t.Fatalf("err = %v", err)
+	}
+	// streamed overflow: no Content-Length
+	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.(http.Flusher).Flush()
+		fmt.Fprint(w, strings.Repeat("x", 3<<20))
+	}))
+	defer srv2.Close()
+	_, _, _, err = c.Download(context.Background(), srv2.URL+"/f.bin", t.TempDir(), 2<<20)
+	if !errors.As(err, &te) || te.SizeBytes != 0 || te.LimitMB != 2 {
+		t.Fatalf("streamed err = %v", err)
+	}
+}
+
+func TestDownloadUnderLargeCap(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, strings.Repeat("x", 25<<20))
+	}))
+	defer srv.Close()
+	c, _ := NewClient(ClientOptions{URL: srv.URL, AllowPrivate: true, RatePerSec: 1000})
+	_, size, _, err := c.Download(context.Background(), srv.URL+"/f.pdf", t.TempDir(), 300<<20)
+	if err != nil || size != 25<<20 {
+		t.Fatalf("%v %d", err, size)
+	}
+}
+
 // A file download asks for JPEG and PNG first, so an image plugin that
 // converts on the fly serves the file its name says; API calls keep JSON first.
 func TestDownloadAsksForTheOriginalImageType(t *testing.T) {

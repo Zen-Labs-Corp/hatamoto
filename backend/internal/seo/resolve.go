@@ -99,8 +99,8 @@ func Resolve(s *Settings, in Input) Result {
 	}
 
 	var r Result
-	if in.TitleSet && in.TitleExact {
-		r.Title = in.HandTitle
+	if in.TitleSet && (in.TitleExact || MentionsSite(in.HandTitle, v.SiteName)) {
+		r.Title = in.HandTitle // a hand title that names the site is used as written
 	} else if in.TitleSet {
 		r.Title = TitleWithSite(in.HandTitle, v.SiteName, sep)
 	} else {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -23,6 +24,7 @@ const liveHome = `<!doctype html><html><head>
 <meta name="msvalidate.01" content="b-code" />
 <script type="application/ld+json">{"@graph":[{"@type":"WebSite"},{"@type":"Organization","name":"Example Org","logo":{"@type":"ImageObject","url":"https://example.com/logo.png"},"sameAs":["https://example.com/p"]}]}</script>
 <script type="application/ld+json">{not json</script>
+<script src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>
 </head><body></body></html>`
 
 func TestSEOLiveReadsPublicPages(t *testing.T) {
@@ -33,7 +35,9 @@ func TestSEOLiveReadsPublicPages(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(liveHome)) })
 	mux.HandleFunc("/hello/", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`<html><head><title>Hello – Example Blog</title></head></html>`))
+		w.Write([]byte(`<html><head><title>Hello – Example Blog</title>
+<script src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ9"></script></head></html>`))
 	})
 	mux.HandleFunc("/broken/", func(w http.ResponseWriter, r *http.Request) { http.Error(w, "boom", 500) })
 	mux.HandleFunc("/category/x/", func(w http.ResponseWriter, r *http.Request) {
@@ -52,6 +56,9 @@ func TestSEOLiveReadsPublicPages(t *testing.T) {
 	live := readSEOLive(context.Background(), c, srv.URL+"/", srv.URL+"/hello/", srv.URL+"/category/x/")
 	if live.Plugin != "Rank Math" || live.SiteName != "Example Blog" || live.TwitterSite != "@example" {
 		t.Errorf("%+v", live)
+	}
+	if want := []AnalyticsTag{{"gtm", "GTM-ABC123"}, {"ga4", "G-ABC123XYZ9"}}; !live.HomeRead || !reflect.DeepEqual(live.Analytics, want) {
+		t.Errorf("analytics %v home read %v, want %v", live.Analytics, live.HomeRead, want)
 	}
 	if live.Verification["google"] != "g-code" || live.Verification["bing"] != "b-code" {
 		t.Errorf("verification %v", live.Verification)
@@ -241,7 +248,14 @@ func TestRobotsExtraKeepsGroupsApart(t *testing.T) {
 	t.Parallel()
 
 	wp := "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\n"
+	yoast := "# START YOAST BLOCK\n# ---------------------------\nUser-agent: *\nDisallow:\n\n# ---------------------------\n# END YOAST BLOCK\n"
 	cases := map[string]struct{ body, want string }{
+		"seo plugin allow-all block":    {wp + yoast, ""},
+		"seo plugin block with a rule":  {"# START YOAST BLOCK\nUser-agent: *\nDisallow: /private/\n# END YOAST BLOCK\n", "User-agent: *|Disallow: /private/"},
+		"empty disallow beside a rule":  {"User-agent: *\nDisallow:\nDisallow: /private/\n", "User-agent: *|Disallow:|Disallow: /private/"},
+		"block then GPTBot":             {yoast + "User-agent: GPTBot\nDisallow: /\n", "User-agent: GPTBot|Disallow: /"},
+		"named agent allow-all kept":    {"User-agent: Googlebot\nDisallow:\n", "User-agent: Googlebot|Disallow:"},
+		"owner comment kept":            {"# keep out\nUser-agent: X\nDisallow: /x/\n", "# keep out|User-agent: X|Disallow: /x/"},
 		"wordpress default then GPTBot": {wp + "User-agent: GPTBot\nDisallow: /\n", "User-agent: GPTBot|Disallow: /"},
 		"emptied Googlebot then GPTBot": {"User-agent: Googlebot\nDisallow: /wp-admin/\n\nUser-agent: GPTBot\nDisallow: /\n", "User-agent: GPTBot|Disallow: /"},
 		"grouped agents stay together":  {"User-agent: A\nUser-agent: B\nDisallow: /x/\n", "User-agent: A|User-agent: B|Disallow: /x/"},

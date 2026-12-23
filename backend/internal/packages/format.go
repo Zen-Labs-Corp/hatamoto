@@ -30,6 +30,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx/keynorm"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/plugmanifest"
+	"hatamoto.dev/core/internal/themecsp"
 	"hatamoto.dev/core/internal/themestrings"
 	"hatamoto.dev/sdk"
 )
@@ -124,6 +125,10 @@ type Package struct {
 	// StringsErr is why theme.json's "strings" is invalid (nil: valid or
 	// absent). Parse stays lenient like MenusErr; theme check and pack refuse on it.
 	StringsErr error
+	// CSPErr is why theme.json's "csp" font or style host lists are invalid
+	// (nil: valid or absent). Parse stays lenient like MenusErr; theme check
+	// and pack refuse on it.
+	CSPErr error
 
 	data []byte
 	zr   *zip.Reader
@@ -204,6 +209,8 @@ type ThemeMeta struct {
 	Menus jsontext.Value `json:"menus,omitzero"`
 	// Strings declares the theme's UI strings, see themestrings.ParseDecl.
 	Strings jsontext.Value `json:"strings,omitzero"`
+	// CSP holds the font and style hosts (and strictScripts), see themecsp.Parse.
+	CSP jsontext.Value `json:"csp,omitzero"`
 }
 
 // ThemeMeta decodes theme.json of a theme package.
@@ -532,6 +539,7 @@ func Parse(raw []byte, lim Limits) (*Package, error) {
 		}
 		_, p.MenusErr = menu.ParseDecl(m.Menus)
 		_, p.StringsErr = themestrings.ParseDecl(m.Strings)
+		_, p.CSPErr = themecsp.Parse(m.CSP)
 		p.Name, p.Version = m.Name, m.Version
 	case KindKit:
 		if hasWasm {

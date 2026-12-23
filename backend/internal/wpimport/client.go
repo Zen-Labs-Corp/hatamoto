@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	pathpkg "path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -451,9 +452,13 @@ func maxInt(a, b int) int {
 // Download fetches a file into a temp file inside dir, enforcing maxBytes, and
 // returns its path, size and sha256. The caller removes the file.
 func (c *Client) Download(ctx context.Context, rawURL, dir string, maxBytes int64) (path string, size int64, sum string, err error) {
+	name := rawURL
+	if u, perr := url.Parse(rawURL); perr == nil {
+		name = pathpkg.Base(u.Path)
+	}
 	err = c.attempt(ctx, rawURL, acceptMedia, func(resp *http.Response) error {
 		if resp.ContentLength > maxBytes {
-			return fmt.Errorf("%s is %d bytes, over the %d byte limit", rawURL, resp.ContentLength, maxBytes)
+			return &TooLargeError{Name: name, SizeBytes: resp.ContentLength, LimitMB: int(maxBytes >> 20)}
 		}
 		f, err := os.CreateTemp(dir, "wpimport-*")
 		if err != nil {
@@ -465,7 +470,7 @@ func (c *Client) Download(ctx context.Context, rawURL, dir string, maxBytes int6
 			err = cerr
 		}
 		if err == nil && n > maxBytes {
-			err = fmt.Errorf("%s is over the %d byte limit", rawURL, maxBytes)
+			err = &TooLargeError{Name: name, LimitMB: int(maxBytes >> 20)}
 		}
 		if err != nil {
 			os.Remove(f.Name())

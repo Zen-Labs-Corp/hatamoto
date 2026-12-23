@@ -19,7 +19,7 @@ func TestConfigFromServerLocalHasNoStore(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c.Store != nil || c.UploadDir != "/data/m" || c.BaseURL != "/m" || c.MaxSizeMB != 3 || c.MaxAVSizeMB != 7 {
+		if c.Store != nil || c.UploadDir != "/data/m" || c.BaseURL != "/m" || c.MaxSizeMB != 3 || c.DefaultSizeMB != 3 || c.MaxAVSizeMB != 7 {
 			t.Errorf("storage %q: config = %+v", storage, c)
 		}
 	}

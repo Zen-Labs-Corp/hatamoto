@@ -29,7 +29,10 @@ type seoLive struct {
 	HomeRobots  string
 	Noindex     map[string]bool
 	Discouraged bool // the source asks search engines to stay away (staging or "discourage" setting)
-	Warnings    []string
+	// Analytics are the GTM and GA4 ids the home page and the sample post load.
+	Analytics []AnalyticsTag
+	HomeRead  bool // the home page was fetched
+	Warnings  []string
 }
 
 // headSettings is the SEO-relevant content of one page's <head>.
@@ -174,6 +177,8 @@ func readSEOLive(ctx context.Context, c *Client, home string, postURL, archiveUR
 		return body, true
 	}
 	if body, ok := fetch(home); ok {
+		live.HomeRead = true
+		live.Analytics = scanAnalytics(body)
 		h := parseHeadSettings(body)
 		live.Plugin, live.SiteName, live.TwitterSite, live.HomeTitle = h.Plugin, h.SiteName, h.TwitterSite, h.Title
 		live.OrgName, live.OrgLogo, live.SameAs = h.OrgName, h.OrgLogo, h.SameAs
@@ -184,6 +189,7 @@ func readSEOLive(ctx context.Context, c *Client, home string, postURL, archiveUR
 		}
 	}
 	if body, ok := fetch(postURL); ok {
+		live.Analytics = mergeAnalytics(live.Analytics, scanAnalytics(body))
 		h := parseHeadSettings(body)
 		live.PostTitle = h.Title
 		if live.Plugin == "" {
@@ -269,17 +275,57 @@ func sameOrigin(u, base *url.URL) bool {
 
 func bareHost(h string) string { return strings.TrimPrefix(strings.ToLower(h), "www.") }
 
+// seoBlockMarker matches the comments an SEO plugin wraps its robots.txt block
+// in ("# START <PLUGIN> BLOCK" ... "# END <PLUGIN> BLOCK").
+var seoBlockMarker = regexp.MustCompile(`(?i)^#\s*(start|begin|end)\b.*\bblock\b`)
+
+// dropAllowAllGroups drops a group whose agents are all "*" and whose only
+// rules are empty Disallow lines: it allows everything, as the built-in group
+// does. A named agent's allow-all group and a mixed group are kept.
+func dropAllowAllGroups(lines []string) []string {
+	var keep []string
+	for _, g := range robotsGroups(lines) {
+		allowAll, rules := true, 0
+		for _, l := range g {
+			if strings.HasPrefix(l, "#") {
+				continue
+			}
+			k, v, _ := strings.Cut(l, ":")
+			k, v = strings.ToLower(strings.TrimSpace(k)), strings.TrimSpace(v)
+			switch {
+			case k == "user-agent":
+				allowAll = allowAll && v == "*"
+			case k == "disallow" && v == "":
+				rules++
+			default:
+				allowAll = false
+			}
+		}
+		if !(allowAll && rules > 0) {
+			keep = append(keep, g...)
+		}
+	}
+	return keep
+}
+
 // robotsExtra returns the non-default robots.txt lines, or nil when anything
 // other than plain crawl directives is present.
 func robotsExtra(body string) []string {
 	var out []string
+	inBlock := false
 	for _, raw := range strings.Split(body, "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" {
 			continue
 		}
 		if strings.HasPrefix(line, "#") {
-			out = append(out, line)
+			if m := seoBlockMarker.FindStringSubmatch(line); m != nil {
+				inBlock = !strings.EqualFold(m[1], "end")
+				continue
+			}
+			if !inBlock {
+				out = append(out, line)
+			}
 			continue
 		}
 		k, _, ok := strings.Cut(line, ":")
@@ -298,6 +344,7 @@ func robotsExtra(body string) []string {
 	kept, _ := dropRobotsRules(out, func(l string) bool {
 		return strings.Contains(l, "/wp-admin/") || strings.Contains(l, "admin-ajax")
 	})
+	kept = dropAllowAllGroups(kept)
 	for _, l := range kept {
 		if !strings.HasPrefix(l, "#") && !strings.HasPrefix(strings.ToLower(l), "user-agent") {
 			return kept
