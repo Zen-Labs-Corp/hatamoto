@@ -74,11 +74,12 @@ func (f *fakeStore) List404Entries(context.Context, NotFoundListParams) ([]*NotF
 func (f *fakeStore) ListRecent404Entries(context.Context, time.Time, int) ([]*NotFoundEntry, error) {
 	return nil, nil
 }
-func (f *fakeStore) Ignore404Entry(context.Context, uuid.UUID) error               { return nil }
-func (f *fakeStore) Delete404Entry(context.Context, uuid.UUID) error               { return nil }
-func (f *fakeStore) DeleteAll404Entries(context.Context) (int64, error)            { return 0, nil }
-func (f *fakeStore) Link404ToRedirect(context.Context, uuid.UUID, uuid.UUID) error { return nil }
-func (f *fakeStore) DeleteRedirect(context.Context, uuid.UUID) error               { return nil }
+func (f *fakeStore) Ignore404Entry(context.Context, uuid.UUID) error                 { return nil }
+func (f *fakeStore) Delete404Entry(context.Context, uuid.UUID) error                 { return nil }
+func (f *fakeStore) DeleteAll404Entries(context.Context) (int64, error)              { return 0, nil }
+func (f *fakeStore) Link404ToRedirect(context.Context, uuid.UUID, uuid.UUID) error   { return nil }
+func (f *fakeStore) DeleteRedirect(context.Context, uuid.UUID) error                 { return nil }
+func (f *fakeStore) ExistingSourcePaths(context.Context, []string) ([]string, error) { return nil, nil }
 func (f *fakeStore) ListRedirects(context.Context, RedirectListParams) ([]*Redirect, int, error) {
 	return nil, 0, nil
 }
