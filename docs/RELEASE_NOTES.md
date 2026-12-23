@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic audio, video and playlists come across from an export file
+
+- **What.** The classic editor's Add Media button writes `[audio]`, `[video]` and `[playlist]` shortcodes, and WordPress draws the players when it shows the page. An import from the site's address already kept them (an audio player, a "Play the video" link, a player per playlist track). An import from an export file removed them with their files and listed "shortcodes removed: audio, video". It now gives the same result as an import from the address, from the file each shortcode names and the files a playlist lists by id. A shortcode that names no file is removed and listed as before.
+- **Compatibility.** Imports from an export file only. A page with a video is listed for review ("video player replaced by a link to the file"), as from the address.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

@@ -216,6 +216,9 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	if caption {
 		res.ShortcodesConverted = append(res.ShortcodesConverted, "caption")
 	}
+	if raw && mediaSCRe().MatchString(s) {
+		s = mediaShortcodes(s, &o, &res)
+	}
 	slices.Sort(res.ShortcodesConverted)
 	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
 	if raw {
