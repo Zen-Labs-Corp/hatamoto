@@ -285,7 +285,7 @@ func TestSettingsNavGroups(t *testing.T) {
 	}
 	for g, want := range map[string]string{
 		"Site":       "general branding locales users access-security email privacy-tracking",
-		"Publishing": "entity-models seo redirects linking embeds comments kits",
+		"Publishing": "entity-models seo redirects linking embeds comments media kits",
 		"System":     "integrations performance updates jobs hosting backups-recovery tools",
 	} {
 		if got := strings.Join(members[g], " "); got != want {
@@ -398,8 +398,8 @@ func TestBrandingSectionIsOwnerOnly(t *testing.T) {
 func TestSettingsSectionCount(t *testing.T) {
 	t.Parallel()
 
-	if got := len(settingsFor("/admin", roleViewer("owner"))); got != 21 {
-		t.Errorf("owner Settings sections = %d, want 21", got)
+	if got := len(settingsFor("/admin", roleViewer("owner"))); got != 22 {
+		t.Errorf("owner Settings sections = %d, want 22", got)
 	}
 }
 
