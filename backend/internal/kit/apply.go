@@ -547,8 +547,13 @@ func applyPages(ctx context.Context, d Deps, pl *Plan, o ApplyOptions, res *Resu
 	return nil
 }
 
-// pageAttrs builds the page_doc attributes of a kit page (create and replace).
+// pageAttrs builds the page_doc attributes of a kit page (create and replace):
+// the kit's page_doc as written, else its blocks as a component doc.
 func pageAttrs(kp packages.KitPage) (jsontext.Value, error) {
+	if len(kp.PageDoc) != 0 {
+		b, err := jsonx.Marshal(map[string]jsontext.Value{"page_doc": kp.PageDoc})
+		return jsontext.Value(b), err
+	}
 	secs := make([]builder.Section, len(kp.Blocks))
 	for j, b := range kp.Blocks {
 		secs[j] = builder.Section{ID: fmt.Sprintf("%s-%d", b.Type, j+1), Type: b.Type, SortOrder: j + 1, Content: b.Props}
