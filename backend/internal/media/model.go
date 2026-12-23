@@ -75,6 +75,8 @@ type ListMediaFilter struct {
 	// Audio limits the list to the library's audio files: the types the
 	// upload sniffer gives an MP3, WAV, OGG or M4A.
 	Audio bool
+	// ExcludeMimes drops files of these exact types from the list.
+	ExcludeMimes []string
 	// IncludePrivate also lists files of private folders. The zero value
 	// leaves them out, so a caller that does not opt in never sees them.
 	IncludePrivate bool
@@ -119,6 +121,10 @@ func (m *Media) UnmarshalVariants(data []byte) error {
 	}
 	return jsonx.Unmarshal(data, &m.Variants, jsonx.StoredLoose)
 }
+
+// NotEmbeddableImageMIMEs are stored image types most browsers cannot render
+// and IsImage refuses: an image picker must not offer them.
+var NotEmbeddableImageMIMEs = []string{"image/heic", "image/heif", "image/avif"}
 
 // IsImage returns true if the media is an image based on mime type.
 func (m *Media) IsImage() bool {

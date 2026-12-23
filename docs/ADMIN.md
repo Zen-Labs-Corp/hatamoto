@@ -64,6 +64,10 @@ the no-JavaScript fallback), and, for owners, a **Spam protection** button to `<
 which keeps its own tabs. A form made from a template starts Paused. Media is one plain
 page with no secondary sidebar.
 
+**HEIC and HEIF.** The media library accepts HEIC/HEIF photos and stores them as uploaded: no
+resized copies and no preview in the admin, and the image picker does not offer them. A public
+HEIC keeps its location tags (only JPEG, PNG and WebP are stripped). Use JPEG for images shown on pages.
+
 **Private folders.** A media folder has a settings page (`<admin>/media/folder?name=`, owners only)
 with a **Private** switch. Files of a private folder are stored outside what `/media` serves, have
 no public address and are hidden from the picker, the REST media reads, sitemaps and exports.
@@ -145,7 +149,7 @@ newsletter opt-in.
 **File upload.** A `file` field takes one file from the visitor. In the designer's inspector
 (Advanced) **Allowed files** lists the extensions it accepts and **Largest file (MB)** its size
 limit (default 10, at most 25; saved as `validation.accept` and `validation.max_mb`). The accept
-list may only hold: pdf, png, jpg, jpeg, gif, webp, txt, csv, md, json, docx, xlsx, pptx, zip.
+list may only hold: pdf, png, jpg, jpeg, gif, webp, heic, heif, txt, csv, md, json, docx, xlsx, pptx, zip.
 Web-executable types (svg, html, js, xml) and programs (exe) cannot be allowed. The server checks
 the extension, the size and the file's real content (a `.pdf` that is really an executable or an
 HTML page is refused), and answers 400 with the field's message; nothing is stored on a refusal.

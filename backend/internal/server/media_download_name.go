@@ -29,10 +29,12 @@ const (
 )
 
 // docNameExts are the extensions whose public files carry a download name.
-// Images, video and audio are shown inline and never cost a lookup.
+// Web images, video and audio are shown inline and never cost a lookup; HEIC
+// and HEIF are listed because most browsers download them.
 var docNameExts = map[string]bool{
 	".pdf": true, ".doc": true, ".docx": true, ".xls": true, ".xlsx": true, ".ppt": true, ".pptx": true,
 	".odt": true, ".ods": true, ".odp": true, ".rtf": true, ".txt": true, ".csv": true, ".zip": true, ".epub": true,
+	".heic": true, ".heif": true,
 }
 
 // dbMediaName looks the name up by the public URL suffix, a prefix range scan

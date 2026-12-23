@@ -28,7 +28,7 @@ In this guide you design a form on the **Build** tab, check how it behaves with 
 
 6. Press **Save**, or Ctrl+S (Cmd+S). The bar shows "Saved" when it is done. Changing tab or pressing the back arrow saves first; if the save fails, the page stays where it is and shows why.
 
-A **File upload** field lets a visitor attach one file. In **Advanced** choose **Allowed files** (such as pdf, png, docx) and **Largest file (MB)**: 10 by default, 25 at most. Images, documents, text and zip files can be allowed; web pages, SVG and programs cannot. The server checks the real content as well as the name, so a renamed file is refused. Uploads are private: only signed-in owners and editors can download them, from the submission drawer, and they are deleted with their submission. The CSV and the emails show the file's name and size, not the file.
+A **File upload** field lets a visitor attach one file. In **Advanced** choose **Allowed files** (at least one; a file field with none cannot be saved), such as pdf, png, heic, heif or docx, and **Largest file (MB)**: 10 by default, 25 at most. Images (including iPhone photos in HEIC or HEIF), documents, text and zip files can be allowed; web pages, SVG and programs cannot. The server checks the real content as well as the name, so a renamed file is refused. Uploads are private: only signed-in owners and editors can download them, from the submission drawer, and they are deleted with their submission. The CSV and the emails show the file's name and size, not the file.
 
 ### Try it and set what happens next
 
