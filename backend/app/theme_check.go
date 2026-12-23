@@ -140,6 +140,9 @@ func checkTheme(files map[string][]byte, opts themeCheckOpts) (*packages.ThemeMe
 	if p.StringsErr != nil {
 		return nil, nil, fmt.Errorf("%s: %w", packages.ThemeManifest, p.StringsErr)
 	}
+	if p.CSPErr != nil {
+		return nil, nil, fmt.Errorf("%s: %w", packages.ThemeManifest, p.CSPErr)
+	}
 	var shot []byte
 	if opts.registry {
 		if p.ScreenshotErr != nil {

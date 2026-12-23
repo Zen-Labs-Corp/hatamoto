@@ -297,3 +297,42 @@ func TestThemeCheckRefusesInvalidStrings(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestThemeCheckRefusesInvalidCSPHosts(t *testing.T) {
+	nine := `"a1.example.com","a2.example.com","a3.example.com","a4.example.com","a5.example.com","a6.example.com","a7.example.com","a8.example.com","a9.example.com"`
+	for name, c := range map[string]struct{ csp, want string }{
+		"scheme":     {`{"fontHosts":["http://fonts.example.com"]}`, "csp.fontHosts"},
+		"path":       {`{"fontHosts":["fonts.example.com/a"]}`, "csp.fontHosts"},
+		"port":       {`{"fontHosts":["fonts.example.com:8443"]}`, "csp.fontHosts"},
+		"ip":         {`{"fontHosts":["10.0.0.1"]}`, "csp.fontHosts"},
+		"wildcard":   {`{"fontHosts":["*.example.com"]}`, "csp.fontHosts"},
+		"nine":       {`{"fontHosts":[` + nine + `]}`, "csp.fontHosts"},
+		"non-string": {`{"fontHosts":[1]}`, "csp.fontHosts"},
+		"not a list": {`{"fontHosts":"fonts.example.com"}`, "csp.fontHosts"},
+		"duplicate":  {`{"fontHosts":["fonts.example.com","https://fonts.example.com"]}`, "csp.fontHosts"},
+		"style":      {`{"styleHosts":["http://fonts.example.com"]}`, "csp.styleHosts"},
+		"style dup":  {`{"styleHosts":["a.example.com","a.example.com"]}`, "csp.styleHosts"},
+		"style list": {`{"styleHosts":{}}`, "csp.styleHosts"},
+	} {
+		files := themeFiles(t, "bad", "", nil)
+		files["theme.json"] = `{"name":"bad","version":"1.0.0","csp":` + c.csp + `}`
+		dir := writeDir(t, files)
+		err := runThemeCheck([]string{dir}, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s check: err = %v, want it to contain %q", name, err, c.want)
+		}
+		out := filepath.Join(t.TempDir(), "x.hmp")
+		err = runPack(packages.KindTheme, []string{dir, "--expect-name", "bad", "--out", out}, &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s pack: err = %v, want it to contain %q", name, err, c.want)
+		}
+		if _, err := os.Stat(out); err == nil {
+			t.Errorf("%s: the .hmp was written despite the refusal", name)
+		}
+	}
+	files := themeFiles(t, "good", "", nil)
+	files["theme.json"] = `{"name":"good","version":"1.0.0","csp":{"fontHosts":["fonts.gstatic.com"],"styleHosts":["https://fonts.googleapis.com"]}}`
+	if err := runThemeCheck([]string{writeDir(t, files)}, &bytes.Buffer{}); err != nil {
+		t.Errorf("valid hosts: %v", err)
+	}
+}
