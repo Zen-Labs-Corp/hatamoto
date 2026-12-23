@@ -1,8 +1,10 @@
 package kit
 
 import (
+	"context"
 	"encoding/json/jsontext"
 	"slices"
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/builder"
@@ -95,5 +97,36 @@ func TestApplyKeepsOwnerEditedPageDoc(t *testing.T) {
 	}
 	if !slices.Contains(res.Kept, "page 'event-one'") {
 		t.Errorf("kept = %v", res.Kept)
+	}
+}
+
+func homePageDoc(k *packages.Kit) {
+	k.Requires = append(k.Requires, "kit.page-doc")
+	k.Pages[0].Slug, k.Switches.Homepage = "home", "home"
+	k.Pages[0].Blocks, k.Pages[0].PageDoc = nil, jsontext.Value(acmeSlotsDoc)
+}
+
+func TestApplyPageDocHomepageCreated(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	if _, err := apply(t, f, kitPackage(t, homePageDoc), Accepts{Homepage: true}, &enabler{}); err != nil {
+		t.Fatal(err)
+	}
+	if secs, ok := builder.ToSections(storedDoc(t, f, "page/home")); !ok || len(secs) != 1 || secs[0].Type != "acme_slots" {
+		t.Errorf("home sections = %+v (v1=%v)", secs, ok)
+	}
+	if h, _ := f.Homepage(context.Background()); h == nil || f.wrote("set homepage") != 1 {
+		t.Errorf("homepage %+v writes %v", h, f.writes)
+	}
+}
+
+func TestApplyPageDocReplacesStarterHome(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.pages["page/home"] = f.home
+	if _, err := apply(t, f, kitPackage(t, homePageDoc), Accepts{}, &enabler{}); err != nil {
+		t.Fatal(err)
+	}
+	h, _ := f.Homepage(context.Background())
+	if h == nil || f.wrote("replace page home") != 1 || strings.Contains(string(h.Attributes), "Hello world") || !strings.Contains(string(h.Attributes), "acme_slots") {
+		t.Errorf("homepage %+v writes %v", h, f.writes)
 	}
 }
