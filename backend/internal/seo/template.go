@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Vars holds the values a template can use. Empty fields expand to nothing.
@@ -139,6 +141,38 @@ func HasSiteName(title, site string) bool {
 	}
 	return title == site || HasSiteSuffix(title, site) || StartsWithSite(title, site)
 }
+
+// MentionsSite reports whether a title written by hand already names the site:
+// HasSiteName, or the site name as whole words anywhere ("Bookkeeping - Example
+// Co Springfield"). Such a title is used as written, so the brand does not show
+// twice. Titles from templates keep the narrower HasSiteName.
+func MentionsSite(title, site string) bool {
+	return HasSiteName(title, site) || hasWords(strings.ToLower(strings.TrimSpace(title)), strings.ToLower(strings.TrimSpace(site)))
+}
+
+// hasWords reports whether s occurs in text with no letter or digit right
+// before or after it.
+func hasWords(text, s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; ; {
+		j := strings.Index(text[i:], s)
+		if j < 0 {
+			return false
+		}
+		start, end := i+j, i+j+len(s)
+		before, _ := utf8.DecodeLastRuneInString(text[:start])
+		after, _ := utf8.DecodeRuneInString(text[end:])
+		if (start == 0 || !wordRune(before)) && (end == len(text) || !wordRune(after)) {
+			return true
+		}
+		_, w := utf8.DecodeRuneInString(text[start:])
+		i = start + w
+	}
+}
+
+func wordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 // TitleWithSite appends " <sep> <site>" to a title. A title that already
 // carries the site name (see HasSiteName) is left as it is.

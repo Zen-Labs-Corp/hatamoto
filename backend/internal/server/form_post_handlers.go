@@ -76,7 +76,7 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 	// Honeypot: bots fill the hidden field. Answer as if it worked, store
 	// nothing. A form can switch the trap off.
 	if !formObj.Settings.HoneypotOff && post.Get(honeypotField) != "" {
-		http.Redirect(w, r, formPostRedirect(back, "submitted"), http.StatusSeeOther)
+		http.Redirect(w, r, formPostSuccess(formObj, back), http.StatusSeeOther)
 		return
 	}
 
@@ -95,7 +95,17 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, formPostRedirect(back, "form_error"), http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, formPostRedirect(back, "submitted"), http.StatusSeeOther)
+	http.Redirect(w, r, formPostSuccess(formObj, back), http.StatusSeeOther)
+}
+
+// formPostSuccess is where a plain POST goes after a successful send: the
+// form's success page when it has one (After sending > Go to a page, as hm.js
+// does), else back to the form's page with ?submitted=1 for the message.
+func formPostSuccess(f *form.Form, back string) string {
+	if u := f.Settings.SuccessRedirectURL; u != "" && form.ValidRedirectTarget(u) {
+		return u
+	}
+	return formPostRedirect(back, "submitted")
 }
 
 // formValues turns posted values into submission data: a single value stays a

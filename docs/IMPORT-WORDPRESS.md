@@ -39,6 +39,7 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--allow-private-hosts` | Allow a **source** on a private or loopback address. Off by default: the importer uses the same SSRF guard as plugin `http.fetch`. It lifts the guard for every URL the source names (media, sitemaps), so use it only for a site you control. |
 | `--no-permalinks` | Keep the post and page URL patterns instead of copying WordPress's; old URLs then redirect. |
 | `--keep-edited` | On a re-run, leave alone items you edited in Hatamoto since the last import. Without it they are overwritten and listed. |
+| `--restore-deleted` | On a re-run, create again the items and redirects you deleted in Hatamoto since the last import. Without it they stay deleted and are listed (`kept_deleted`). |
 | `--no-seo-live` | Do not read the old site's public pages for its global SEO settings (see [Global SEO settings](#global-seo-settings)). The settings file is read with `--seo-file`. |
 | `--seo-file FILE` | The SEO plugin's settings export (a Rank Math settings `.json`, a Yoast export or a TSF settings `.json`, up to 1 MiB), the same file as the wizard's settings file field. Read before anything else starts; an unreadable, oversized or unsupported file stops the command. Ignored with `--scan-only`. See [Global SEO settings](#global-seo-settings). |
 | `--redirects-file FILE` | A Redirection, Rank Math or Yoast Premium export (`.json` or `.csv`, up to 1 MiB, first 5000 rules) whose redirects are imported. The file is read before anything else starts; an unreadable or oversized file stops the command with a message. Ignored with `--scan-only`. See [Redirects from the old site](#redirects-from-the-old-site). |
@@ -121,9 +122,9 @@ counts the comments found and the pingbacks and trackbacks that will be skipped.
 | The posts page (Blog) | the post archive path and title, not a page |
 | Front page | the homepage. A WXR file has no front-page setting: the one published page whose link is the home URL (`wp:base_blog_url`) is taken |
 | Posts | `post` entities; categories as hierarchical terms, tags as terms and in `attributes.tags` |
-| Custom post types | a schema per type (created when missing) with the type's URL structure and archive. From a WXR file, on a site with pretty permalinks, a type whose published items have no URL of their own (they link as `?post_type=popup&p=12` or `?uncodeblock=footer`: popups, builder templates, theme parts) is not imported, and the report says so |
+| Custom post types | a schema per type (created when missing) with the type's URL structure and archive. From a WXR file, on a site with pretty permalinks, a type whose published items have no URL of their own (they link as `?post_type=popup&p=12` or `?uncodeblock=footer`: popups, builder templates, theme parts) is not imported, and the report says so. A WXR file does not say whether a type had an archive: a type whose published items all share an address prefix (`/books/<slug>/`) gets its archive there unless a page already uses that address, and the report lists each guessed archive. Over REST, `has_archive` decides, including a custom archive slug |
 | Authors | **people** (`person` entities): name, bio and, for an avatar on the site itself, the photo, with the WordPress slug. They are **not public** (no page, sitemap entry or linked byline) until the owner switches Public profile on; posts credit them through the byline. An existing person with that slug is used as it is, never overwritten |
-| Media library | media, downloaded through the SSRF guard (size cap = the media limit), deduplicated by content hash; every size (`-300x200`, `-scaled`) maps to the one original |
+| Media library | media, downloaded through the SSRF guard (size cap = the media limit), deduplicated by content hash; every size (`-300x200`, `-scaled`) maps to the one original. Files keep a random storage name; a document (PDF, Office, OpenDocument, text, CSV, ZIP, EPUB) is served with its original file name as the download name |
 | Body | `attributes.content`, sanitised by the rich-text policy |
 | SEO title, description, canonical, noindex, nofollow, social image | `meta_title`, `meta_title_exact`, `meta_description`, `canonical_url`, `no_index`, `seo.robots` (`nofollow`; when a page carries several robots tags, the strictest counts), `og_image`. `meta_title_exact` is set when the imported title is the whole page title: a WXR title template without a site-name variable, or a REST rendered title that does not contain the old site title. The page then prints that title as written, without the site name added. When the site name here is the old site title, only titles the owner wrote are stored: a title the new site prints by itself (the item's title template from the imported SEO settings, the home template on the front page, or the item title next to the site name) is not stored, and a title that ends with ` <separator> <old site name>` keeps the part before it, not exact, so the page follows later changes of the separator and the site name. A rendered title is only cut at the separator the new site uses, so it prints the same title after the import; a WXR title (expanded with ` - `) is cut at any separator. When the site name here differs (a site with content of its own, or the organization name from the SEO plugin), an imported title that carries the old site name is stored whole with `meta_title_exact`, so the move changes no title; one without it is stored as read and gets the site name added. `canonical_url` is written only when the canonical names another address: one on the old site keeps its path (`/services/lawn-mowing/`), so it names the new site after the domain moves, and one on another site is kept whole. |
 | Global SEO settings (title separator, home, archive and 404 titles, per-type title templates and noindex, social handle and card, verification tags, robots.txt extras, per-type sitemap exclusion, organization name, logo and profiles) | the site's SEO settings, the `post`/type schemas' sitemap setting and the site configuration. See "Global SEO settings" below. |
@@ -287,6 +288,8 @@ Content edited in Hatamoto after the import is overwritten by the next sync, so 
 The run report lists every such item (`overwritten_edits`); `--keep-edited` leaves them alone
 (`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left.
 
+A page, post, custom post type or import redirect an earlier run imported and you deleted here stays deleted on the next run and is listed (`kept_deleted`), with `--keep-edited` or without. `--restore-deleted` (in the wizard: **Bring back items I deleted**) creates it again. A new page whose WordPress parent you deleted is imported at the top level. Forms are not covered yet: a deleted form is created again, and so are deleted terms, media, menus and authors.
+
 `--resume` refuses a run that belongs to another source site.
 
 ## URL audit
@@ -306,6 +309,10 @@ Sources, both optional and combined:
   A read that fails is a warning, never an error. The `max-image-preview` and `max-snippet` values of the home
   page's robots tag (Yoast, Rank Math and All in One SEO print `max-image-preview:large, max-snippet:-1` on every
   indexed page) become the site's robots defaults; `max-video-preview` has no Hatamoto setting.
+  The same read lists the Google Tag Manager and Google Analytics 4 IDs that the home page and the post load.
+  They are not copied: the report names them and links to Settings > Tracking. With the live read off (`--no-seo-live`
+  or the wizard switch), or when the home page cannot be read, the report says the tags were not checked. A site
+  with none shows no line. `--json` carries them as `analytics`.
 - **Settings file** (the wizard's file field, or `--seo-file`): a Rank Math settings `.json`, a Yoast export, an All in One SEO or SEOPress
   settings `.json`, or a TSF settings `.json`; other formats are refused. Yoast shows its export as text, so the
   options page also takes the text pasted into **Or paste the settings text** (same parser, same cap; a file and a
@@ -427,6 +434,10 @@ without JavaScript:
    overwritten or kept, a **Comments** card (counts by status, commenters created, pingbacks skipped with their
    list, author URLs dropped, with a note that comments remain off), and the pages to review, each linking to its edit screen. **Re-sync** opens the Source
    step prefilled with the address and username (never the password).
+   A finished report with media failures has a **Retry failed media** button: it fetches only the files that failed
+   (for example after raising the limit in Settings > Media), maps them so a re-sync reuses them, leaves imported
+   pages, terms, menus and redirects alone, and updates the report. Alt text and captions of retried library files
+   are not restored.
 6. **Pick your look**: opens from the report's "Pick your look" button when the run read a design. It shows what
    was matched ("We matched your old site (Astra)": colours, fonts, header, footer and what was approximated)
    and up to four themes as cards: the Starter theme first and preselected ("Matches your old site"), then up to
