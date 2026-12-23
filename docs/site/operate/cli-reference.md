@@ -189,7 +189,7 @@ hatamoto import wordpress (--url URL [--user U --app-password P] | --wxr FILE) [
 
 `export` writes the whole site as a portable archive; `-` writes to standard output, and `--no-submissions` leaves out form submissions. `import` loads an archive into an empty database only, after which users need `user reset-password`. `import wordpress` reads a live WordPress site over its REST API, with an application password when one is needed (the `WP_APP_PASSWORD` environment variable can supply it), or a WXR export file. `--scan-only` reports without writing, `--resume RUN` continues an interrupted run, and `--audit-url URL` checks every old URL against a running Hatamoto site.
 
-Further flags of `import wordpress`: `--allow-private-hosts`, `--no-permalinks`, `--keep-edited`, `--json`, `--media-concurrency N` (default 4) and `--max-items N` (default limit 50000). See [WordPress import](../migrate-contribute/wordpress-import.md) and [Export and import](../migrate-contribute/export-import.md).
+Further flags of `import wordpress`: `--allow-private-hosts`, `--no-permalinks`, `--keep-edited`, `--restore-deleted`, `--json`, `--media-concurrency N` (default 4) and `--max-items N` (default limit 50000). See [WordPress import](../migrate-contribute/wordpress-import.md) and [Export and import](../migrate-contribute/export-import.md).
 
 ## Media and backups
 

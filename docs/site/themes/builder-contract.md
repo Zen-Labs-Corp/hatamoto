@@ -30,7 +30,7 @@ The `data-hm-field` path grammar is segments separated by `.`, where a segment i
 </section>
 ```
 
-In a theme you never write these by hand. The engine's `section` partial emits `<section {{hmsec .}}>`, and inside section templates you write `<h2 {{hmf "heading"}}>` or `{{hmf "faqs" $i "answer"}}`. `base.html` puts `data-hm-contract` on `<html>` and `{{hment .}}` on `<main>`.
+In a theme you never write these by hand. The engine's `section` partial emits `<section {{hmsec .}}>` (a theme can replace that element, see [Change the section wrapper](sections.md#change-the-section-wrapper)), and inside section templates you write `<h2 {{hmf "heading"}}>` or `{{hmf "faqs" $i "answer"}}`. `base.html` puts `data-hm-contract` on `<html>` and `{{hment .}}` on `<main>`.
 
 ### The trust rule
 

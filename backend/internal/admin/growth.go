@@ -56,6 +56,7 @@ type FormStore interface {
 // RedirectStore is redirect.Service as the redirect screens use it.
 type RedirectStore interface {
 	ListRedirects(ctx context.Context, p redirect.RedirectListParams) ([]*redirect.Redirect, int, error)
+	ExistingSourcePaths(ctx context.Context, paths []string) ([]string, error)
 	GetRedirect(ctx context.Context, id uuid.UUID) (*redirect.Redirect, error)
 	CreateRedirect(ctx context.Context, in *redirect.CreateRedirectInput) (*redirect.Redirect, error)
 	UpdateRedirect(ctx context.Context, id uuid.UUID, in *redirect.UpdateRedirectInput) (*redirect.Redirect, error)

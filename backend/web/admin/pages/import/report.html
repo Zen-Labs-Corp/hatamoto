@@ -13,10 +13,14 @@
 {{if .Res}}
 {{template "hm/stats" dict "Variant" "ticker" "Items" .Stats}}
 {{if .Errors}}{{template "hm/card-start" dict "Title" "Items that failed" "ID" "errors" "Heading" "h2"}}
-<div class="hm-table__scroll" role="region" aria-label="Items that failed" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items that failed to import, with the reason</caption>
+{{with .MediaLine}}<p>{{.}}</p>
+{{end}}<div class="hm-table__scroll" role="region" aria-label="Items that failed" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items that failed to import, with the reason</caption>
 <thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">What went wrong</th></tr></thead>
 <tbody>{{range .Errors}}<tr><th scope="row" class="hm-table__rowhead">{{.Item}}</th><td data-label="Kind">{{.Kind}}</td><td data-label="What went wrong">{{.Message}}</td></tr>
 {{end}}</tbody></table></div>{{if .MoreErrs}}<p class="hm-muted">And {{.MoreErrs}} more.</p>{{end}}
+{{if .RetryMedia}}<p class="hm-muted">Fetches only the media files that failed, for example after you raised the limit in Settings &gt; Media. Imported pages are left as they are; a re-sync links them to the files.</p>
+<form method="post" action="{{.ResumeTo}}">{{template "hm/csrf" $}}<input type="hidden" name="action" value="retry-media">
+{{template "hm/foot"}}{{template "hm/button" dict "Label" "Retry failed media" "Variant" "secondary" "Type" "submit"}}{{template "hm/foot-end"}}</form>{{end}}
 {{template "hm/card-end"}}{{end}}
 {{if .Warnings}}{{template "hm/card-start" dict "Title" "Warnings" "ID" "warnings" "Heading" "h2"}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" dict "Title" "URL audit" "ID" "audit" "Heading" "h2"}}
@@ -52,6 +56,11 @@
 {{else}}<p class="hm-muted">{{if .Existing}}Nothing would change.{{else}}No SEO settings were found to import.{{end}}</p>{{end}}
 {{if .NotMapped}}<h3>Not mapped</h3><ul>{{range .NotMapped}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <p class="hm-muted"><a href="{{.URL}}">Open Settings &gt; SEO</a></p>
+{{template "hm/card-end"}}{{end}}{{with .Analytics}}{{template "hm/card-start" dict "Title" "Analytics on the old site" "ID" "analytics" "Heading" "h2"}}
+{{if .Rows}}<dl class="hm-dl">{{range .Rows}}<dt>{{.Label}}</dt><dd><code>{{.ID}}</code></dd>{{end}}</dl>
+<p class="hm-muted">These tags were not carried over. Add them in Settings &gt; Tracking.</p>
+{{else}}<p class="hm-muted">The old site's pages were not read, so its tracking tags could not be checked. Check them in WordPress and add them in Settings &gt; Tracking.</p>{{end}}
+<p class="hm-muted"><a href="{{.URL}}">Open Settings &gt; Tracking</a></p>
 {{template "hm/card-end"}}{{end}}{{template "hm/card-start" dict "Title" "Pages to review" "ID" "low" "Heading" "h2"}}
 {{if .Low}}<p>These imported with some loss. Open each one to check it.</p>
 <div class="hm-table__scroll" role="region" aria-label="Pages to review" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Imported pages that need a review, with the reason</caption>

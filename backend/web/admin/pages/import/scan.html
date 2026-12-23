@@ -1,6 +1,7 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Scan report" "Description" (printf "What the old site at %s holds and what will not survive the move." .Rep.Site.URL) "CSRF" $.CSRF}}
-{{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
+{{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}{{if .Rep.NoAppPassword}}
+{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Menus will not be imported")}}The scan read the site without an application password, so WordPress did not show its menus, drafts, private posts or settings. To bring them across, create an application password in WordPress under Users, Profile, Application Passwords, then start the import again with it.{{template "hm/callout-end"}}{{end}}
 {{template "hm/card-start" dict "Title" .ModeTitle "ID" "mode" "Heading" "h2"}}
 <p>{{template "hm/badge" .ModeBadge}}</p>
 <p>{{.ModeText}}</p>

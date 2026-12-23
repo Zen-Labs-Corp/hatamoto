@@ -78,6 +78,8 @@ test("controlValue is the inverse of settingsPatch", () => {
   assert.equal(L.controlValue("store_off", s), false);
   assert.equal(L.controlValue("store_off", { store_submissions: false }), true); // the legacy key is not read
   assert.deepEqual(L.controlValue("notify_email", s), ["a@example.com", "b@example.com"]);
+  assert.deepEqual(L.controlValue("notify_bcc", { notify_bcc: "agency@example.com" }), ["agency@example.com"]);
+  assert.equal(L.settingsPatch("notify_bcc", L.joinRecipients([])), null);
   assert.equal(L.controlValue("notify_subject", {}), "");
 });
 

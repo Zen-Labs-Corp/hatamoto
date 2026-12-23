@@ -102,20 +102,26 @@ const (
 // assets/css/sections/*.css into one fingerprinted stylesheet, and returns the
 // JS entry point assets/js/hm.js. The CSS is minified (comments and the
 // whitespace that carries no meaning go; the hash is of the served bytes).
-// cssName is theme.<hash>.css.
+// cssName is theme.<hash>.css. A theme that opts out of the default theme's
+// CSS (NoDefaultCSS) gets only the stylesheets of its own layers: the chain
+// without its last layer, the embedded default theme (see layered).
 func buildBundle(t *Theme) (css []byte, js []byte, cssName string) {
-	if b, err := t.chain.ReadFile("assets/css/base.css"); err == nil {
+	styles := t.chain
+	if t.NoDefaultCSS && len(styles) > 1 {
+		styles = styles[:len(styles)-1]
+	}
+	if b, err := styles.ReadFile("assets/css/base.css"); err == nil {
 		css = append(css, b...)
 		css = append(css, '\n')
 	}
-	extra, _ := t.chain.Glob("assets/css/*.css")
-	sections, _ := t.chain.Glob("assets/css/sections/*.css")
+	extra, _ := styles.Glob("assets/css/*.css")
+	sections, _ := styles.Glob("assets/css/sections/*.css")
 	for _, names := range [][]string{extra, sections} {
 		for _, n := range names {
 			if n == "assets/css/base.css" {
 				continue
 			}
-			if b, err := t.chain.ReadFile(n); err == nil {
+			if b, err := styles.ReadFile(n); err == nil {
 				css = append(css, b...)
 				css = append(css, '\n')
 			}

@@ -38,6 +38,8 @@ var fileTypes = map[string]fileType{
 	"jpeg": {mimes: []string{"image/jpeg"}, kind: kindBinary, mime: "image/jpeg"},
 	"gif":  {mimes: []string{"image/gif"}, kind: kindBinary, mime: "image/gif"},
 	"webp": {mimes: []string{"image/webp"}, kind: kindBinary, mime: "image/webp"},
+	"heic": {mimes: []string{"image/heic", "image/heif"}, kind: kindBinary, mime: "image/heic"},
+	"heif": {mimes: []string{"image/heic", "image/heif"}, kind: kindBinary, mime: "image/heif"},
 	"zip":  {mimes: []string{"application/zip"}, kind: kindBinary, mime: "application/zip"},
 	"txt":  {kind: kindText, mime: "text/plain"},
 	"csv":  {kind: kindText, mime: "text/csv"},
@@ -58,7 +60,7 @@ func ValidAcceptExt(ext string) bool {
 // AcceptExts lists the allowed extensions in a stable order, for the designer
 // and for messages.
 func AcceptExts() []string {
-	return []string{"pdf", "png", "jpg", "jpeg", "gif", "webp", "txt", "csv", "md", "json", "docx", "xlsx", "pptx", "zip"}
+	return []string{"pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "txt", "csv", "md", "json", "docx", "xlsx", "pptx", "zip"}
 }
 
 // ErrFileType is returned by CheckUpload when the content does not match the

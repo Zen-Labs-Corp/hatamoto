@@ -32,6 +32,26 @@ func TestFilePath(t *testing.T) {
 	}
 }
 
+func TestIsAssetPath(t *testing.T) {
+	for p, want := range map[string]bool{
+		"/theme/assets/a.css":              true,
+		"/fonts/a.woff2":                   true,
+		"/media/x.png":                     true,
+		"/p/listings/assets/map.css":       true,
+		"/p/listings/assets/leaflet/l.css": true,
+		"/p/listings/assets/":              false,
+		"/p/listings/assetsfoo/x.css":      false,
+		"/p/listings/search":               false,
+		"/p//assets/x.css":                 false,
+		"/p/listings":                      false,
+		"/blog":                            false,
+	} {
+		if got := isAssetPath(p); got != want {
+			t.Errorf("isAssetPath(%q) = %v, want %v", p, got, want)
+		}
+	}
+}
+
 func TestExcluded(t *testing.T) {
 	const admin = "/k3x9-admin"
 	for p, want := range map[string]bool{
