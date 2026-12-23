@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: maps and players in an embed tag are reported when an import removes them
+
+- **What.** A WordPress page can show a map or a player in an `<embed>` or `<object>` tag; Spectra draws its Google map block that way. Page text keeps neither, so the import dropped them without a word, and a page that lost its map was not listed for review. They are now removed by the import itself and named on the page's line ("embeds removed: embed https://maps.google.com/maps?q=40%20Harbour%20Street..."), like an iframe from another site. A YouTube or Vimeo address in one becomes the usual player.
+- **Compatibility.** New imports. Pages with such a tag are listed for review where they were not before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: gallery links to attachment pages reach the picture
 
 - **What.** A classic WordPress gallery links each picture to its attachment page (`/gallery-chain/`) unless the owner chose otherwise, and an image block can do the same. Those pages are not imported, so after the move every such link ended on "page not found", and the old site check counted them as "not imported". The import now points the link at the imported picture, and the old attachment page address gets a redirect to it, which is what WordPress 6.4 and later does itself. A link written as `?attachment_id=40` is pointed at the picture too.
