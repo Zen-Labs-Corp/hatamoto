@@ -42,6 +42,19 @@ func TestServeMedia_DocumentKeepsOriginalName(t *testing.T) {
 	}
 }
 
+func TestServeMedia_HEICKeepsOriginalName(t *testing.T) {
+	dir := t.TempDir()
+	head := "\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic"
+	for _, rel := range []string{"a.heic", "b.heif"} {
+		os.WriteFile(filepath.Join(dir, rel), []byte(head), 0o644)
+		w := serveMediaNamed(t, dir, rel, func(context.Context, string) (string, error) { return "IMG_0412" + rel[1:], nil })
+		want := "inline; filename*=UTF-8''IMG_0412" + rel[1:]
+		if w.Code != 200 || w.Header().Get("Content-Disposition") != want {
+			t.Errorf("%s: code %d, disposition %q (want %q)", rel, w.Code, w.Header().Get("Content-Disposition"), want)
+		}
+	}
+}
+
 func TestServeMedia_ImageNeverLooksUpName(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "p.png"), []byte("\x89PNG\r\n\x1a\n"), 0o644)
