@@ -377,10 +377,11 @@ func widestOf(vs []ImageVariant) int {
 
 // pictureSources builds the <source> tags that go before an <img> inside a
 // <picture>: one per modern format that has copies, best format first. A
-// format whose widest copy is narrower than the widest fallback copy (up to
-// the largest resized copy, at least 1024 px so rows stored before the 1600
-// and 2400 px sizes render as before) is left out, so choosing it can never
-// give a smaller picture than the fallback would. "" means: no <picture>.
+// format whose widest copy is narrower than min(widest fallback copy, 1024 px)
+// is left out, so choosing it can never give a smaller picture than the
+// fallback would. Modern copies wider than 1024 px (1600, 2400) are listed when
+// present but not required: the upload-time AVIF budget can stop short of them,
+// and the source must survive that. "" means: no <picture>.
 func pictureSources(ds DataSource, src, sizes string) string {
 	src = imgSrc(src)
 	if ds == nil || !strings.HasPrefix(src, "/") && !strings.HasPrefix(src, "http") {
@@ -389,13 +390,7 @@ func pictureSources(ds DataSource, src, sizes string) string {
 	all := ds.ImageVariants(src)
 	fallback := variantsOfType(all, "")
 	widest := widestOf(fallback)
-	resized := 0 // widest resized copy: the widest fallback entry narrower than the original
-	for _, f := range fallback {
-		if f.Width < widest {
-			resized = max(resized, f.Width)
-		}
-	}
-	need := min(widest, max(1024, resized))
+	need := min(widest, 1024)
 	var b strings.Builder
 	for _, typ := range modernTypes {
 		vs := variantsOfType(all, typ)

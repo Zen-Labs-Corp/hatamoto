@@ -208,24 +208,21 @@ func TestPictureListsXLargeCopies(t *testing.T) {
 	}
 }
 
-func TestModernSourceStoppingAt1024IsLeftOutWhenXXLargeExists(t *testing.T) {
-	out := renderPicture(t, variantData{vs: concatVariants(jpgsXL, webps)}, picImageDoc(map[string]any{}), false)
-	if strings.Contains(out, "<source") {
-		t.Errorf("a source that tops out at 1024w must not shadow the 2400w fallback: %s", out)
+func TestModernSourceStoppingShortOfWidestCopyIsKept(t *testing.T) {
+	// The upload-time AVIF budget can run out before the 1600 or 2400 copy.
+	avifs := func(n int) []ImageVariant {
+		all := []ImageVariant{
+			{URL: "/media/a_medium.avif", Width: 300, Type: "image/avif"},
+			{URL: "/media/a_large.avif", Width: 1024, Type: "image/avif"},
+			{URL: "/media/a_xlarge.avif", Width: 1600, Type: "image/avif"},
+		}
+		return all[:n]
 	}
-}
-
-func TestModernSourceNeedsOnlyTheWidestResizedCopy(t *testing.T) {
-	// A 1700 px original has resized copies up to 1600.
-	fallback := []ImageVariant{
-		{URL: "/media/a_medium.jpg", Width: 300},
-		{URL: "/media/a_large.jpg", Width: 1024},
-		{URL: "/media/a_xlarge.jpg", Width: 1600},
-		{URL: "/media/a.jpg", Width: 1700},
-	}
-	out := renderPicture(t, variantData{vs: concatVariants(fallback, webpsXL[:3])}, picImageDoc(map[string]any{}), false)
-	if !strings.Contains(out, `<source type="image/webp"`) {
-		t.Errorf("expected a webp source: %s", out)
+	for name, n := range map[string]int{"stops at 1024": 2, "stops at 1600": 3} {
+		out := renderPicture(t, variantData{vs: concatVariants(jpgsXL, avifs(n))}, picImageDoc(map[string]any{}), false)
+		if !strings.Contains(out, `<source type="image/avif" srcset="/media/a_medium.avif 300w, /media/a_large.avif 1024w`) {
+			t.Errorf("%s: AVIF source lost: %s", name, out)
+		}
 	}
 }
 
