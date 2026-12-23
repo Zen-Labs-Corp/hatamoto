@@ -6,6 +6,32 @@
 - **Compatibility.** Imports over the site's address, for sitemaps named the way WordPress, Yoast, Rank Math, All in One SEO, SEOPress or Slim SEO name them.
 - **Migration.** None. **Rollback floor:** unchanged.
 
+## Next release: images get 1600 and 2400 px copies
+
+- **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
+- **Compatibility.** Existing images keep their copies and render as before until an owner presses **Rebuild copies** on the **Image formats** card in Media. Large uploads take longer and use more disk, more so with AVIF on.
+- **Plugins.** Private-file link sizes stay thumbnail, medium, large and original.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: pages print default robots, share title and share image
+
+- **What.** A page with no SEO fields now prints a robots meta (`index,follow,max-image-preview:large`), an `og:title` and `twitter:title` equal to its `<title>` (site name included), and an `og:image` and `twitter:image` from the site logo when the logo is not an SVG. The logo keeps the summary card.
+- **Compatibility.** Every public page changes on upgrade: a robots tag appears, `og:title` and `twitter:title` gain the site name, and pages without a share image show the site logo. An entry's own values and saved Settings > SEO values still win.
+- **Plugins.** A `render.head` tag with `name` `robots` replaces the default robots meta, and one with `property` `og:image` (or `name` `twitter:image`) replaces the logo share image. Robots and image values set on an entry or in Settings are not replaced.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the upload size limits are a setting
+
+- **What.** **Settings > Media** sets the largest file for documents and images and for audio and video. Unset, `MEDIA_MAX_SIZE_MB` allows up to 100 MB and the default is 50 MB; a `MEDIA_MAX_SIZE_MB` you set is both the maximum and the default. `MEDIA_MAX_AV_MB` stays the audio and video maximum (300 MB). Audio and video are never limited below the document limit in force.
+- **Compatibility.** An install without `MEDIA_MAX_SIZE_MB` goes from 10 MB to 50 MB for documents and images. A custom reverse proxy with a lower request body limit (nginx `client_max_body_size`, Apache `LimitRequestBody`) must be raised to match, or uploads over its limit fail at the proxy. The installer's own proxy config already allows it.
+- **Migration.** Adds the settings columns. **Rollback floor:** unchanged. An older binary ignores the saved limits.
+
+## Next release: a WordPress re-import leaves what you deleted deleted
+
+- **What.** A re-import used to create again every page, post, custom post type and redirect you had deleted in Hatamoto since the last import. It now leaves them deleted and lists them in the report (`kept_deleted`). `--restore-deleted` (in the wizard: **Bring back items I deleted**) brings them back. A redirect you kept for a deleted page stays as you set it. Forms are still created again.
+- **Compatibility.** A script that relied on a re-run restoring a deleted page now needs `--restore-deleted`. A stored import job reads back with the switch off.
+- **Migration.** None. **Rollback floor:** unchanged. An older binary ignores the new option and creates deleted items again.
+
 ## Next release: the email log keeps no form or private mail bodies
 
 - **What.** The email log no longer stores the body of a form notification, a form forward or a form confirmation: those mails hold what a visitor typed. A form confirmation also keeps only a masked address (`a***@e***.com`). A form notification whose subject is built from `{{field}}` tokens is logged with the tokens unfilled. A plugin can send `private: true` with `mail.send` (SDK 0.36.0, `sdk.MailSendArgs.Private`); the log then keeps no body and masks the recipients and any address in an error, and the entry still shows the time, the plugin, the status and the subject. The entry page says why a body is missing. The first daily purge after the upgrade clears form bodies and masks confirmation addresses in old rows. Older plugin mails age out with the body and entry periods. See [Set up email](site/operate/email.md#the-email-log).

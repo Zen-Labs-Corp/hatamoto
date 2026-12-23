@@ -24,18 +24,19 @@ import (
 )
 
 const importWordPressUsage = `usage: hatamoto import wordpress (--url URL [--user U --app-password P] | --wxr FILE) [--scan-only] [--resume RUN]
-                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--no-seo-live] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects]
-                                [--form-file FILE]... [--form-entries] [--no-forms] [--json]`
+                                [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--restore-deleted] [--no-seo-live] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects]
+                                [--form-file FILE]... [--form-entries] [--no-forms] [--woo-pages] [--json]`
 
 type wpFlags struct {
 	url, user, pass, wxr, resume, auditURL  string
 	scanOnly, allowPrivate, noPerma, asJSON bool
-	keepEdited, noSEOLive, noProbe          bool
+	keepEdited, restoreDeleted              bool
+	noSEOLive, noProbe                      bool
 	redirectsFile, seoFile                  string
 	redirects                               *wpimport.RedirectsFile // parsed redirectsFile
 	seo                                     *wpimport.SEOFile       // parsed seoFile
 	formFiles                               []string                // WPForms, Ninja Forms or Gravity Forms exports
-	formEntries, noForms                    bool
+	formEntries, noForms, wooPages          bool
 	mediaConc, maxItems                     int
 }
 
@@ -52,6 +53,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		fs.BoolVar(&f.allowPrivate, "allow-private-hosts", false, "allow a source on a private or loopback address")
 		fs.BoolVar(&f.noPerma, "no-permalinks", false, "keep the current URL patterns instead of the WordPress permalink structure")
 		fs.BoolVar(&f.keepEdited, "keep-edited", false, "on a re-run, leave items alone that were edited in Hatamoto since the last import (default: overwrite and list them)")
+		fs.BoolVar(&f.restoreDeleted, "restore-deleted", false, "on a re-run, create again the items and redirects you deleted in Hatamoto since the last import (default: leave them deleted and list them)")
 		fs.BoolVar(&f.noSEOLive, "no-seo-live", false, "do not read the SEO settings (verification tags, social handle, robots.txt) from the live site")
 		fs.StringVar(&f.seoFile, "seo-file", "", "SEO plugin settings export (Rank Math, All in One SEO, SEOPress or TSF .json, or Yoast export text, up to 1 MiB) whose settings are imported")
 		fs.StringVar(&f.redirectsFile, "redirects-file", "", "Redirection, Rank Math or Yoast Premium export (.json or .csv, up to 1 MiB, first 5000 rules) whose redirects are imported; replaces the Redirection rules read over REST")
@@ -62,6 +64,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		})
 		fs.BoolVar(&f.formEntries, "form-entries", false, "also import past form entries where the plugin's forms allow it")
 		fs.BoolVar(&f.noForms, "no-forms", false, "import no forms")
+		fs.BoolVar(&f.wooPages, "woo-pages", false, "also import the WooCommerce cart, checkout and account pages (default: leave them out)")
 		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON on standard output; progress goes to standard error")
 		fs.IntVar(&f.mediaConc, "media-concurrency", 4, "parallel media downloads")
 		fs.IntVar(&f.maxItems, "max-items", 0, "refuse sources with more items than this (default 50000)")
@@ -125,7 +128,7 @@ func runImportWordPress(ctx context.Context, db *database.DB, cfg *config.Config
 			return fmt.Errorf("read the server secret: %w", err)
 		}
 	}
-	deps := wpimport.NewDeps(db, wpimport.DepsConfig{MediaDir: mediaDirOr(cfg.Server.MediaUploadDir), MediaBaseURL: cfg.Server.MediaBaseURL, MediaMaxMB: cfg.Server.MediaMaxSizeMB, Store: mc.Store, Secret: secret}, logger)
+	deps := wpimport.NewDeps(db, wpimport.DepsConfig{MediaDir: mediaDirOr(cfg.Server.MediaUploadDir), MediaBaseURL: cfg.Server.MediaBaseURL, MediaMaxMB: cfg.Server.MediaMaxSizeMB, MediaMaxAVMB: cfg.Server.MediaMaxAVMB, Store: mc.Store, Secret: secret}, logger)
 	defer deps.Close()
 	return importWordPress(ctx, deps, f, out)
 }
@@ -214,6 +217,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 		return nil
 	}
 	fmt.Fprint(progress, report.Summary())
+	importSelection(f).Apply(dump)
 
 	runner, err := wpimport.NewRunner(deps, st, dump, runnerOptions(f, client, say))
 	if err != nil {
@@ -240,6 +244,14 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 	return nil
 }
 
+// importSelection is what the command imports: everything but the plugin
+// types the wizard offers unchecked, and the WooCommerce pages unless --woo-pages.
+func importSelection(f *wpFlags) wpimport.Selection {
+	s := wpimport.AllSelected()
+	s.WooPages = f.wooPages
+	return s
+}
+
 // jsonProgressOut takes the progress lines of an import run with --json, so
 // standard output carries only the JSON report and can be piped to a parser.
 // Tests replace it.
@@ -258,7 +270,7 @@ func progressOut(out io.Writer, asJSON bool) io.Writer {
 func runnerOptions(f *wpFlags, client *wpimport.Client, say func(phase, msg string)) wpimport.Options {
 	opts := wpimport.Options{
 		AllowPrivate: f.allowPrivate, Client: client, MediaConcurrency: f.mediaConc, NoPermalinks: f.noPerma,
-		KeepEdited: f.keepEdited, NoSEOLive: f.noSEOLive, SEOFile: f.seo, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
+		KeepEdited: f.keepEdited, RestoreDeleted: f.restoreDeleted, NoSEOLive: f.noSEOLive, SEOFile: f.seo, RedirectsFile: f.redirects, NoProbeRedirects: f.noProbe, Progress: say, Stored: storedOptions(f),
 		FormFiles: f.formFiles, FormEntries: f.formEntries, NoForms: f.noForms,
 	}
 	if f.auditURL != "" {
@@ -371,8 +383,19 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	for _, e := range r.KeptEdits {
 		fmt.Fprintf(out, "  kept edits of: %s\n", e)
 	}
+	for _, e := range r.KeptDeleted {
+		fmt.Fprintf(out, "  kept deleted: %s\n", e)
+	}
 	for _, w := range r.Warnings {
 		fmt.Fprintf(out, "  warning: %s\n", w)
+	}
+	if an := r.Analytics; an != nil {
+		if an.Unchecked {
+			fmt.Fprintln(out, "  analytics: not checked (the old site was not read); add its tags in Settings > Tracking")
+		}
+		for _, t := range an.Tags {
+			fmt.Fprintf(out, "  analytics: %s %s (not carried over; add it in Settings > Tracking)\n", wpimport.AnalyticsLabel(t.Kind), t.ID)
+		}
 	}
 	for _, u := range r.WPContentLeft {
 		fmt.Fprintf(out, "  wp-content URL left: %s\n", u)

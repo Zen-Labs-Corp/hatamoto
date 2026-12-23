@@ -196,6 +196,8 @@ type Filter struct {
 	// Input renders an <input type=Input> (for example "date") holding Value
 	// instead of a <select>.
 	Input, Value string
+	// ShowLabel shows a select's label beside it; by default it is visually hidden.
+	ShowLabel bool
 	// Control selects another popover control: "checkbox" renders Options as a
 	// group of checkboxes (Option.Selected is the checked state, repeated Name),
 	// "switch" a single switch posting Value when on and OffValue when off.

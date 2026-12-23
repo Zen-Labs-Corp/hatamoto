@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -36,6 +37,7 @@ type fakeImport struct {
 	redirectFiles []*wpimport.RedirectsFile
 	formUploads   [][]importjob.FormUpload
 	resumed       []*importjob.Source
+	retried       []uuid.UUID
 	cancels       int
 	err           error
 }
@@ -106,6 +108,16 @@ func (f *fakeImport) Cancel(context.Context, uuid.UUID, importjob.Actor) error {
 	defer f.mu.Unlock()
 	f.cancels++
 	return nil
+}
+
+func (f *fakeImport) RetryMedia(_ context.Context, id uuid.UUID, _ importjob.Actor) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return 0, f.err
+	}
+	f.retried = append(f.retried, id)
+	return 1, nil
 }
 
 func importReport(mode wpimport.SiteMode) *wpimport.Report {
@@ -246,6 +258,12 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 	// A scan that failed before its report is shown on the source step.
 	scanFailed := &importjob.Run{ID: uuid.MustParse("00000000-0000-4000-8000-00000000000e"), Status: importjob.StatusFailed, Kind: importjob.KindREST,
 		URL: "https://old.example.com", User: "admin", Started: f.runs[ids["done"]].Started, Error: "WordPress refused the application password.", Options: importjob.DefaultOptions()}
+	// A scan read without an application password: menus were not read.
+	noPassword := *f.runs[ids["scanned"]]
+	noPassword.ID = uuid.MustParse("00000000-0000-4000-8000-00000000000f")
+	noPasswordRep := *noPassword.Report
+	noPasswordRep.NoAppPassword = true
+	noPassword.Report = &noPasswordRep
 	pages := []struct{ name, path string }{
 		{"source", "/admin/settings/import/wordpress"},
 		{"source-resync", "/admin/settings/import/wordpress?from=" + ids["done"].String()},
@@ -264,6 +282,7 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		{"report-redirects", "/admin/settings/import/wordpress/" + redirDone.ID.String()},
 		{"report-menus", "/admin/settings/import/wordpress/" + menusDone.ID.String()},
 		{"source-scan-failed", "/admin/settings/import/wordpress/" + scanFailed.ID.String()},
+		{"scan-no-password", "/admin/settings/import/wordpress/" + noPassword.ID.String()},
 	}
 	for _, p := range pages {
 		if p.name == "report-existing" {
@@ -280,6 +299,9 @@ func TestImportWizardPagesGoldenAndA11y(t *testing.T) {
 		}
 		if p.name == "source-scan-failed" {
 			f.runs[scanFailed.ID] = scanFailed
+		}
+		if p.name == "scan-no-password" {
+			f.runs[noPassword.ID] = &noPassword
 		}
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
 		if rec.Code != 200 {
@@ -386,6 +408,34 @@ func TestImportReportLinks(t *testing.T) {
 	}
 }
 
+func TestImportReportAnalytics(t *testing.T) {
+	g, f, ids := importRig(t)
+	withAnalytics := func(a *wpimport.AnalyticsResult) uuid.UUID {
+		run := *f.runs[ids["done"]]
+		run.ID = uuid.New()
+		res := *run.Result
+		res.Analytics = a
+		run.Result = &res
+		f.runs[run.ID] = &run
+		return run.ID
+	}
+	get := func(id uuid.UUID) string {
+		return g.do("GET", "/admin/settings/import/wordpress/"+id.String(), "owner-token", nil, nil).Body.String()
+	}
+	found := get(withAnalytics(&wpimport.AnalyticsResult{Tags: []wpimport.AnalyticsTag{{Kind: "gtm", ID: "GTM-ABC123"}, {Kind: "ga4", ID: "G-ABC123XYZ9"}}}))
+	for _, want := range []string{`id="analytics"`, "Google Tag Manager", "GTM-ABC123", "Google Analytics 4", "G-ABC123XYZ9", `href="/admin/settings/tracking"`} {
+		if !strings.Contains(found, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	if body := get(withAnalytics(&wpimport.AnalyticsResult{Unchecked: true})); !strings.Contains(body, "could not be checked") || !strings.Contains(body, `href="/admin/settings/tracking"`) {
+		t.Error("unchecked run does not say the tags could not be checked")
+	}
+	if body := get(ids["done"]); strings.Contains(body, `id="analytics"`) {
+		t.Error("a run without analytics shows the card")
+	}
+}
+
 func TestImportIsOwnerOnlyAndNeedsAService(t *testing.T) {
 	g, _, ids := importRig(t)
 	for _, p := range []string{"/admin/settings/import/wordpress", "/admin/settings/import/wordpress/" + ids["done"].String(), "/admin/settings/import/wordpress/" + ids["scanned"].String() + "/options", "/admin/settings/import/wordpress/" + ids["done"].String() + "/look"} {
@@ -475,6 +525,12 @@ func TestImportStartOptions(t *testing.T) {
 		url.Values{"types": {"post"}, "forms": {"1"}, "form_entries": {"1"}}, nil)
 	if got := f.started[len(f.started)-1]; got.NoForms || !got.FormEntries || got.FormFiles != 0 {
 		t.Errorf("forms options %+v", got)
+	}
+	// Bring back items I deleted reaches the options.
+	g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token",
+		url.Values{"types": {"post"}, "restore_deleted": {"1"}}, nil)
+	if got := f.started[len(f.started)-1]; !got.RestoreDeleted {
+		t.Errorf("restore_deleted options %+v", got)
 	}
 	// Nothing chosen: the form comes back.
 	rec = g.do("POST", "/admin/settings/import/wordpress/"+ids["scanned"].String()+"/start", "owner-token", url.Values{"menus": {"1"}}, nil)
@@ -976,6 +1032,36 @@ func TestImportOptionsShowTheDetectedPlugin(t *testing.T) {
 	}
 }
 
+func TestImportTypesPluginTypeUncheckedByDefault(t *testing.T) {
+	g, f, ids := importRig(t)
+	run := f.runs[ids["scanned"]]
+	rep := *run.Report
+	rep.CustomTypes = map[string]int{"portfolio": 2, "3d-flip-book": 12}
+	run.Report = &rep
+	run.Options.Types = nil
+	base := "/admin/settings/import/wordpress/" + ids["scanned"].String()
+	body := g.do("GET", base+"/options", "owner-token", nil, nil).Body.String()
+	tag := func(id string) string {
+		i := strings.Index(body, `id="`+id+`"`)
+		if i < 0 {
+			t.Fatalf("no input %s", id)
+		}
+		j := strings.Index(body[i:], ">")
+		return body[i : i+j]
+	}
+	if strings.Contains(tag("type-3d-flip-book"), "checked") {
+		t.Errorf("flip book starts checked: %s", tag("type-3d-flip-book"))
+	}
+	if !strings.Contains(tag("type-portfolio"), "checked") {
+		t.Errorf("portfolio starts unchecked: %s", tag("type-portfolio"))
+	}
+	// Ticking it posts the slug as any other type.
+	g.do("POST", base+"/start", "owner-token", url.Values{"types": {"post", "3d-flip-book"}}, nil)
+	if got := f.started[len(f.started)-1]; !slices.Contains(got.Types, "3d-flip-book") {
+		t.Errorf("ticked type lost: %+v", got)
+	}
+}
+
 func TestImportOptionsFormsCard(t *testing.T) {
 	g, f, ids := importRig(t)
 	rep := *f.runs[ids["scanned"]].Report
@@ -1096,5 +1182,94 @@ func TestImportReportCountsRuleRedirects(t *testing.T) {
 	}
 	if !strings.Contains(body, `<dt class="hm-statcard__label">Redirects</dt><dd class="hm-statcard__value">2</dd>`) {
 		t.Error("Redirects tile does not count the rules")
+	}
+}
+
+func TestImportRetryFailedMedia(t *testing.T) {
+	g, f, ids := importRig(t)
+	runURL := "/admin/settings/import/wordpress/" + ids["done"].String()
+	post := func(token string) *httptest.ResponseRecorder {
+		return g.do("POST", runURL+"/resume", token, url.Values{"action": {"retry-media"}}, nil)
+	}
+	// What the redirect target shows: the flash the handler set.
+	landed := func(rec *httptest.ResponseRecorder) string {
+		t.Helper()
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != runURL {
+			t.Fatalf("POST: %d to %q", rec.Code, rec.Header().Get("Location"))
+		}
+		return g.do("GET", runURL, "", nil, map[string]string{"Cookie": "hatamoto_session=owner-token; " + flashPair(rec)}).Body.String()
+	}
+
+	body := landed(post("owner-token"))
+	if len(f.retried) != 1 || f.retried[0] != ids["done"] || len(f.resumed) != 0 {
+		t.Fatalf("retried %v, resumed %v", f.retried, f.resumed)
+	}
+	if !strings.Contains(body, "Retrying 1 failed media file. Imported pages are left as they are.") {
+		t.Errorf("no retry flash:\n%s", body)
+	}
+
+	f.err = importjob.ErrState
+	if body := landed(post("owner-token")); !strings.Contains(body, "already moved on") {
+		t.Errorf("no state flash:\n%s", body)
+	}
+	f.err = &importjob.ValidationError{Message: "No media files failed in this import."}
+	if body := landed(post("owner-token")); !strings.Contains(body, "No media files failed in this import.") {
+		t.Errorf("no validation flash:\n%s", body)
+	}
+	f.err = nil
+
+	if rec := post("editor-token"); rec.Code != http.StatusForbidden {
+		t.Errorf("editor retry: %d", rec.Code)
+	}
+	if len(f.retried) != 1 {
+		t.Errorf("retried %v", f.retried)
+	}
+
+	// A plain resume still resumes.
+	if rec := g.do("POST", "/admin/settings/import/wordpress/"+ids["failed"].String()+"/resume", "owner-token", url.Values{}, nil); rec.Code != http.StatusSeeOther || len(f.resumed) != 1 || len(f.retried) != 1 {
+		t.Errorf("resume: %d resumed %d retried %d", rec.Code, len(f.resumed), len(f.retried))
+	}
+}
+
+func TestImportRetryMediaPages(t *testing.T) {
+	g, f, ids := importRig(t)
+	get := func(id uuid.UUID) string {
+		t.Helper()
+		rec := g.do("GET", "/admin/settings/import/wordpress/"+id.String(), "owner-token", nil, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET: %d", rec.Code)
+		}
+		return rec.Body.String()
+	}
+	done := get(ids["done"])
+	for _, want := range []string{"Retry failed media", `name="action" value="retry-media"`, "Media: 30 imported, 1 not imported."} {
+		if !strings.Contains(done, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	// A run that stopped keeps the failed media in its table but offers no retry.
+	failed := *f.runs[ids["failed"]]
+	failed.Result = &wpimport.Result{RunID: failed.ID, Report: failed.Report, Errors: []wpimport.ItemError{{Kind: "media", ID: "9", Title: "https://old.example.com/a.pdf", Err: "HTTP 404"}}}
+	f.runs[failed.ID] = &failed
+	if body := get(ids["failed"]); strings.Contains(body, "Retry failed media") || strings.Contains(body, "Media: ") {
+		t.Error("a run that did not complete offers a retry")
+	}
+	// A retry in progress shows its own callout, not the import's steps.
+	retrying := *f.runs[ids["done"]]
+	retrying.ID = uuid.MustParse("00000000-0000-4000-8000-0000000000e1")
+	retrying.Status, retrying.Phase = importjob.StatusRunning, importjob.PhaseRetryMedia
+	f.runs[retrying.ID] = &retrying
+	body := get(retrying.ID)
+	if !strings.Contains(body, "Only the media files that failed are fetched again.") {
+		t.Errorf("no retry callout:\n%s", body)
+	}
+	if !strings.Contains(body, "Stop retrying") || strings.Contains(body, "Stop the import") || strings.Contains(body, "resume later") {
+		t.Errorf("the retry page offers to stop the import:\n%s", body)
+	}
+	if b := g.do("GET", "/admin/settings/import/wordpress/"+retrying.ID.String()+"/cancel", "owner-token", nil, nil).Body.String(); !strings.Contains(b, "Stop retrying?") {
+		t.Errorf("the retry confirm page says Stop the import:\n%s", b)
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
 	}
 }

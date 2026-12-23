@@ -66,6 +66,13 @@ func (h *renderHandlers) applyPageFilter(r *http.Request, path, basePath string,
 			sec = byID[b.ID] // a replaced block keeps the original's other fields
 		}
 		sec.ID, sec.Type, sec.Title, sec.Content, sec.SortOrder = b.ID, b.Type, b.Title, b.Content, i
+		// A section of a plugin's own type, from a plugin that shapes pages per
+		// visitor (render.page), only works on a live site: a cart, a checkout,
+		// a booking or an account panel, with or without a form.
+		sec.NeedsLive = false
+		if owner, ok := render.PluginSectionOwner(b.Type); ok && h.pageFilter.PagePlugin(owner) {
+			sec.NeedsLive = true
+		}
 		sections = append(sections, sec)
 	}
 	v.Sections = sections

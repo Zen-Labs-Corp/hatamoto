@@ -27,6 +27,10 @@ type settingsData struct {
 	FaviconURL string
 	Tagline    string
 	Domain     string
+	// URLHelp / DomainHelp replace the default field help when PUBLIC_BASE_URL
+	// pins the site address; "" keeps the default.
+	URLHelp    string
+	DomainHelp string
 }
 
 func (a *Admin) mountSettings(authed *httpx.Group) {
@@ -38,6 +42,7 @@ func (a *Admin) mountSettings(authed *httpx.Group) {
 	a.mountSiteAccessSettings(owner)
 	a.mountBrandingSettings(owner)
 	a.mountVersionRetentionSettings(owner)
+	a.mountMediaLimitsSettings(owner)
 	a.mountReviewSettings(owner)
 	a.mountPublicAPISettings(owner)
 	a.mountSpamSettings(owner)
