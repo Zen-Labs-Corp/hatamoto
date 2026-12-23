@@ -309,6 +309,10 @@ Sources, both optional and combined:
   A read that fails is a warning, never an error. The `max-image-preview` and `max-snippet` values of the home
   page's robots tag (Yoast, Rank Math and All in One SEO print `max-image-preview:large, max-snippet:-1` on every
   indexed page) become the site's robots defaults; `max-video-preview` has no Hatamoto setting.
+  The same read lists the Google Tag Manager and Google Analytics 4 IDs that the home page and the post load.
+  They are not copied: the report names them and links to Settings > Tracking. With the live read off (`--no-seo-live`
+  or the wizard switch), or when the home page cannot be read, the report says the tags were not checked. A site
+  with none shows no line. `--json` carries them as `analytics`.
 - **Settings file** (the wizard's file field, or `--seo-file`): a Rank Math settings `.json`, a Yoast export, an All in One SEO or SEOPress
   settings `.json`, or a TSF settings `.json`; other formats are refused. Yoast shows its export as text, so the
   options page also takes the text pasted into **Or paste the settings text** (same parser, same cap; a file and a
