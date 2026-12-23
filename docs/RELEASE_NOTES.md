@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: rebuilt Kadence and SiteOrigin buttons keep their alignment
+
+- **What.** From an export file, Kadence buttons and SiteOrigin button widgets are rebuilt from their saved settings. A row of Kadence buttons set to the centre or the right, and a SiteOrigin button set to the centre or the right, came out on the left. The rebuilt row now carries the alignment (Kadence's row alignment, SiteOrigin's Design > Align), which the theme already lays out as it does for WordPress's own Buttons block.
+- **Compatibility.** New imports from an export file only. Over the site's address these buttons arrive as the page rendered them, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: links in builder rich text follow a renamed page
 
 - **What.** A link to another page in a page body points at that page's current address: after a rename the page renders with the new one. Rich text blocks of a page made in the builder (an imported Elementor or Divi page, or text written in the builder's rich text block) kept the old address, which then reached the page only through the redirect the rename leaves behind, or not at all once that address belonged to another page. They now follow the rename the same way.
