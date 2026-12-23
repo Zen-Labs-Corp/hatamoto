@@ -49,9 +49,14 @@ type Converted struct {
 
 var (
 	blankLinesRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\n\s*\n(?:\s*\n)*`) })
-	commentRe    = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?s)<!--.*?-->`) })
-	captionRe    = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?s)\[caption[^\]]*\](.*?)\[/caption\]`) })
-	captionImg   = sync.OnceValue(func() *regexp.Regexp {
+	// commentRe matches every comment the HTML parser makes: the abrupt
+	// <!--> and <!--->, one closed by --> or --!>, and an unclosed one,
+	// which runs to the end of the body. A form the regexp misses would come
+	// back from the parser as <!---->, and text split by it would hide a
+	// shortcode until the stored HTML is converted again.
+	commentRe  = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?s)<!--(?:-?>|.*?--!?>|.*\z)`) })
+	captionRe  = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?s)\[caption[^\]]*\](.*?)\[/caption\]`) })
+	captionImg = sync.OnceValue(func() *regexp.Regexp {
 		return regexp.MustCompile(`(?s)^\s*(<a[^>]*>\s*<img[^>]*>\s*</a>|<img[^>]*>)\s*(.*?)\s*$`)
 	})
 	embedSCRe   = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?s)\[embed[^\]]*\](.*?)\[/embed\]`) })
@@ -165,6 +170,11 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		f(&o)
 	}
 	o.raw = raw
+	// The HTML parser drops a NUL from text, which would join the pieces
+	// around it ("[\x00et_pb_" into a Divi shortcode) after every shortcode
+	// pass has run. Show it the way texturize and wpautop do.
+	in = strings.ReplaceAll(in, "\x00", "\uFFFD")
+	orig := in
 	var res Converted
 	res.Builders = DetectBuilders(in)
 	if hasDivi5(in) {
@@ -209,7 +219,14 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	slices.Sort(res.ShortcodesConverted)
 	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
 	if raw {
-		s = autop(s)
+		if classicBody(orig, &res) {
+			if o.texturizeOK() {
+				s = texturize(s) // WordPress order: texturize, then autop
+			}
+			s = wpautop(s)
+		} else {
+			s = autop(s)
+		}
 	}
 	nodes, err := xhtml.ParseFragment(strings.NewReader(s), &xhtml.Node{Type: xhtml.ElementNode, DataAtom: atom.Body, Data: "body"})
 	if err != nil {
@@ -220,6 +237,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	for _, n := range nodes {
 		root.AppendChild(n)
 	}
+	dropComments(root)
 	cv := &converter{res: &res, shortcodes: shortcodes, forms: map[string]bool{}, opts: &o}
 	cv.walk(root)
 	cv.finish()
@@ -232,6 +250,31 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		res.HTML = blankLinesRe().ReplaceAllString(res.HTML, "\n")
 	}
 	return res
+}
+
+// dropComments removes the comments the parser made from markup commentRe
+// does not match ("<!>", "<?x>", "</ x>") and joins the text on both sides,
+// so a shortcode split by one is seen whole by the walk.
+func dropComments(n *xhtml.Node) {
+	for ch := n.FirstChild; ch != nil; {
+		next := ch.NextSibling
+		switch ch.Type {
+		case xhtml.CommentNode:
+			n.RemoveChild(ch)
+		case xhtml.TextNode:
+			for next != nil && (next.Type == xhtml.TextNode || next.Type == xhtml.CommentNode) {
+				if next.Type == xhtml.TextNode {
+					ch.Data += next.Data
+				}
+				after := next.NextSibling
+				n.RemoveChild(next)
+				next = after
+			}
+		default:
+			dropComments(ch)
+		}
+		ch = next
+	}
 }
 
 type converter struct {
@@ -263,6 +306,21 @@ func (c *converter) finish() {
 	}
 	sort.Strings(c.res.Shortcodes)
 	sort.Strings(c.res.Forms)
+}
+
+// imgAlignClass turns the old align="left|right|center" of an image into the
+// alignleft, alignright or aligncenter class WordPress themes style. The site
+// keeps no align attribute, so without the class an image floated in classic
+// content would stand inline.
+func imgAlignClass(n *xhtml.Node) {
+	v := strings.ToLower(strings.TrimSpace(attr(n, "align")))
+	delAttr(n, "align")
+	if v != "left" && v != "right" && v != "center" { // top, middle, ...: vertical only
+		return
+	}
+	if cls := "align" + v; !hasClassToken(n, cls) {
+		setAttr(n, "class", strings.TrimSpace(attr(n, "class")+" "+cls))
+	}
 }
 
 func attr(n *xhtml.Node, key string) string {
@@ -338,6 +396,26 @@ func (c *converter) walk(n *xhtml.Node) {
 	}
 }
 
+// badName handles the names the parser builds from broken markup such as
+// "<p[x": a "[" is never part of a real tag or attribute name, and the parser
+// lowercases names, so "<p[et_pB_" would come out holding a Divi shortcode.
+// Such attributes are dropped; such an element is replaced by its content.
+func (c *converter) badName(n *xhtml.Node) bool {
+	n.Attr = slices.DeleteFunc(n.Attr, func(a xhtml.Attribute) bool { return strings.ContainsRune(a.Key, '[') })
+	if !strings.ContainsRune(n.Data, '[') {
+		return false
+	}
+	c.walk(n)
+	for ch := n.FirstChild; ch != nil; {
+		next := ch.NextSibling
+		n.RemoveChild(ch)
+		n.Parent.InsertBefore(ch, n)
+		ch = next
+	}
+	n.Parent.RemoveChild(n)
+	return true
+}
+
 func (c *converter) visit(n *xhtml.Node) {
 	switch n.Type {
 	case xhtml.TextNode:
@@ -345,6 +423,9 @@ func (c *converter) visit(n *xhtml.Node) {
 		return
 	case xhtml.ElementNode:
 	default:
+		return
+	}
+	if c.badName(n) {
 		return
 	}
 	if c.form(n) {
@@ -379,6 +460,7 @@ func (c *converter) visit(n *xhtml.Node) {
 			return
 		}
 	case atom.Img:
+		imgAlignClass(n)
 		delAttr(n, "srcset", "sizes", "data-srcset", "data-sizes", "decoding", "fetchpriority")
 		if attr(n, "src") == "" || strings.HasPrefix(attr(n, "src"), "data:") {
 			if v := attr(n, "data-src"); v != "" {
@@ -544,12 +626,50 @@ func visitorForm(n *xhtml.Node) bool {
 	return fields > 0 && !kept
 }
 
-// text removes shortcodes from a text node and reports them.
+// text removes shortcodes from a text node and reports them. It runs until
+// nothing more comes out, since taking one out can close another
+// ("[/a[/a]]" leaves "[/a]"). The [form] shortcodes it writes stand as
+// NUL-delimited markers until then (Convert has turned every NUL of the body
+// into U+FFFD), so a later pass does not take them out again.
 func (c *converter) text(n *xhtml.Node) {
 	s := n.Data
 	if !strings.Contains(s, "[") {
 		return
 	}
+	var forms []string
+	out, changed := s, false
+	for {
+		next, did := c.stripShortcodes(out, &forms)
+		if !did {
+			break
+		}
+		out, changed = next, true
+	}
+	if !changed {
+		return
+	}
+	for i, f := range forms {
+		out = strings.Replace(out, formMarker(i), f, 1)
+	}
+	// Taking a shortcode out joins the text around it: "[e[x y]t_pb_" would
+	// become a Divi opener after the Divi pass has run. Defuse it the way
+	// that pass defuses a stray one.
+	out = strings.ReplaceAll(out, "[et_pb_", "(et_pb_")
+	n.Data = out
+	if strings.TrimSpace(out) == "" {
+		if p := n.Parent; p != nil && p.DataAtom == atom.P && p.FirstChild == n && p.LastChild == n {
+			c.drop = append(c.drop, p)
+		} else {
+			c.drop = append(c.drop, n)
+		}
+	}
+}
+
+func formMarker(i int) string { return "\x00form" + strconv.Itoa(i) + "\x00" }
+
+// stripShortcodes is one pass of text: each shortcode in s is removed, or
+// for a known form replaced by a marker whose [form] is appended to forms.
+func (c *converter) stripShortcodes(s string, forms *[]string) (string, bool) {
 	closing := map[string]bool{}
 	for _, m := range shortcodeRe().FindAllStringSubmatch(s, -1) {
 		if m[1] == "/" {
@@ -566,7 +686,8 @@ func (c *converter) text(n *xhtml.Node) {
 		changed = true
 		if ref, ok := shortcodeFormRef(name, attrs); ok && p[1] != "/" {
 			if slug := c.formSlug(ref); slug != "" {
-				return c.replaceForm(ref, slug)
+				*forms = append(*forms, c.replaceForm(ref, slug))
+				return formMarker(len(*forms) - 1)
 			}
 		}
 		c.shortcodes[name] = true
@@ -577,17 +698,7 @@ func (c *converter) text(n *xhtml.Node) {
 		}
 		return ""
 	})
-	if !changed {
-		return
-	}
-	n.Data = out
-	if strings.TrimSpace(out) == "" {
-		if p := n.Parent; p != nil && p.DataAtom == atom.P && p.FirstChild == n && p.LastChild == n {
-			c.drop = append(c.drop, p)
-		} else {
-			c.drop = append(c.drop, n)
-		}
-	}
+	return out, changed
 }
 
 // cf7ShortcodeID reads the form id or hash out of the attributes of a
@@ -761,6 +872,14 @@ func autop(s string) string {
 		out = append(out, "<p>"+strings.ReplaceAll(chunk, "\n", "<br>\n")+"</p>")
 	}
 	return strings.Join(out, "\n")
+}
+
+// classicBody reports a raw body written in the classic editor: no page
+// builder, no block editor markup and no rebuilt builder widgets. Only those
+// get WordPress's full wpautop; builder and block bodies keep autop.
+func classicBody(orig string, res *Converted) bool {
+	return len(res.Builders) == 0 && len(res.Rebuilt) == 0 && len(res.NotRebuilt) == 0 &&
+		!strings.Contains(orig, "<!-- wp:") && !strings.Contains(orig, "[vc_") && !strings.Contains(orig, "[et_pb_")
 }
 
 // String summarises the conversion for logs.

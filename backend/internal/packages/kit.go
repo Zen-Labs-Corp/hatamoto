@@ -120,9 +120,12 @@ type KitPage struct {
 	// Parent is the slug of an earlier page of this kit; the page is created
 	// under it. One level, same content type, and that content type must be a
 	// kit schema whose url_pattern has {path} or {parent}.
-	Parent   string     `json:"parent,omitempty"`
-	Blocks   []KitBlock `json:"blocks,omitzero"`
-	Homepage bool       `json:"homepage,omitzero"`
+	Parent string     `json:"parent,omitempty"`
+	Blocks []KitBlock `json:"blocks,omitzero"`
+	// PageDoc is a builder v2 document stored as the page's attributes.page_doc
+	// as written. Not with Blocks; the kit must require KitPageDocFeature.
+	PageDoc  jsontext.Value `json:"page_doc,omitzero"`
+	Homepage bool           `json:"homepage,omitzero"`
 }
 
 // KitBlock is one block of a kit page.
@@ -159,6 +162,10 @@ const KitAgeConfirmFeature = "site.age-confirm"
 // KitThemeSettingsFeature is the core feature a kit with theme_settings must
 // require.
 const KitThemeSettingsFeature = "kit.theme-settings"
+
+// KitPageDocFeature is the core feature a kit with pages[].page_doc must
+// require.
+const KitPageDocFeature = "kit.page-doc"
 
 // parseKit decodes kit.json strictly: an unknown key refuses the kit.
 func parseKit(b []byte) (*Kit, error) {

@@ -3,6 +3,8 @@ package media
 import (
 	"errors"
 	"testing"
+
+	"hatamoto.dev/core/internal/config"
 )
 
 func TestIsAudioVideoMIME(t *testing.T) {
@@ -55,5 +57,49 @@ func TestAVLimitNeverBelowGeneral(t *testing.T) {
 	c := Config{MaxSizeMB: 1000, MaxAVSizeMB: 300}
 	if c.LimitMBFor("video/mp4") != 1000 || c.LargestMB() != 1000 || c.LimitBytesFor("audio/mpeg") != 1000<<20 {
 		t.Errorf("limits = %d/%d", c.LimitMBFor("video/mp4"), c.LargestMB())
+	}
+}
+
+func host(size, av int) Config {
+	c := DefaultConfig()
+	c.SetHostLimits(size, av)
+	return c
+}
+
+func TestEffectiveLimits(t *testing.T) {
+	ptr := func(n int) *int { return &n }
+	for _, tc := range []struct {
+		name         string
+		c            Config
+		o            Overrides
+		doc, av, max int
+	}{
+		{"unset", host(0, 0), Overrides{}, 50, 300, 100},
+		{"env 10", host(10, 0), Overrides{}, 10, 300, 10},
+		{"env 80", host(80, 0), Overrides{}, 80, 300, 80},
+		{"owner above ceiling", host(0, 0), Overrides{DocMB: ptr(200)}, 100, 300, 100},
+		{"owner below default", host(0, 0), Overrides{DocMB: ptr(20), AVMB: ptr(120)}, 20, 120, 100},
+		{"av kept at documents", host(0, 0), Overrides{AVMB: ptr(20)}, 50, 50, 100},
+		{"explicit av below doc ceiling", host(0, 60), Overrides{}, 50, 60, 100},
+		{"explicit av below doc ceiling, owner av", host(0, 60), Overrides{AVMB: ptr(80)}, 50, 60, 100},
+		{"explicit av floored at owner doc", host(0, 60), Overrides{DocMB: ptr(70)}, 70, 70, 100},
+		{"av above ceiling", host(0, 0), Overrides{AVMB: ptr(900)}, 50, 300, 100},
+	} {
+		e := tc.c.Effective(tc.o)
+		if e.MaxSizeMB != tc.doc || e.LimitMBFor("video/mp4") != tc.av || tc.c.MaxSizeMB != tc.max {
+			t.Errorf("%s: doc=%d av=%d ceiling=%d; want %d/%d/%d", tc.name, e.MaxSizeMB, e.LimitMBFor("video/mp4"), tc.c.MaxSizeMB, tc.doc, tc.av, tc.max)
+		}
+	}
+	if got := ServerLimits(config.ServerConfig{MediaMaxSizeMB: 10}); got.MaxSizeMB != 10 || got.DefaultSizeMB != 10 {
+		t.Errorf("ServerLimits(10) = %d/%d", got.MaxSizeMB, got.DefaultSizeMB)
+	}
+}
+
+func TestCheapRejectNamesTheKindLimit(t *testing.T) {
+	c := host(50, 300).Effective(Overrides{})
+	for name, want := range map[string]int{"a.pdf": 50, "a.jpg": 50, "A.MP4": 300, "a.mp3": 300, "noext": 300} {
+		if got := c.reportMBFor(name); got != want {
+			t.Errorf("%s: %d, want %d", name, got, want)
+		}
 	}
 }

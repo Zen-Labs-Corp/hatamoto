@@ -56,7 +56,7 @@ func TestSEOLiveRobotsDefaults(t *testing.T) {
 	if s.Robots.MaxImagePreview != "large" || s.Robots.MaxSnippet == nil || *s.Robots.MaxSnippet != -1 {
 		t.Fatalf("robots = %+v", s.Robots)
 	}
-	if got := seo.ComposeRobots(seo.Directives{}, &s.Robots, false); got != "index,max-snippet:-1,max-image-preview:large" {
+	if got := seo.ComposeRobots(seo.Directives{}, &s.Robots, false); got != "index,follow,max-snippet:-1,max-image-preview:large" {
 		t.Errorf("an imported page prints %q", got)
 	}
 	// A site that discourages search engines keeps none of it.

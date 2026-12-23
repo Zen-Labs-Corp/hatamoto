@@ -702,7 +702,7 @@ func formView(f *form.Form, q url.Values) render.FormView {
 	sort.SliceStable(fields, func(i, j int) bool { return fields[i].Position < fields[j].Position })
 	v := render.FormView{
 		Slug: f.Slug, Name: f.Name,
-		SubmitLabel: f.Settings.SubmitButtonText, SuccessNotice: f.Settings.SuccessMessage,
+		SubmitLabel: f.Settings.SubmitButtonText, SuccessNotice: f.Settings.SuccessMessage, SuccessURL: f.Settings.SuccessRedirectURL,
 	}
 	idToName := make(map[string]string, len(fields))
 	for _, fld := range fields {

@@ -91,12 +91,13 @@ owner edits or deletes like any other.
 | `schemas[].name` | string | display name | required |
 | `schemas[].schema` | object | a JSON Schema object | required |
 | `schemas[].settings` | object | `url_pattern` and `comments` (see Rules) | none |
-| `pages` | array of `{slug, name, schema, parent, blocks, homepage}` | at most 32; each page document at most 64 KiB | none |
+| `pages` | array of `{slug, name, schema, parent, blocks, page_doc, homepage}` | at most 32; each page document at most 64 KiB | none |
 | `pages[].slug` | string | the page slug rule | required |
 | `pages[].name` | string | display name | required |
 | `pages[].schema` | string | the content type slug, normally `page` | `page` |
 | `pages[].parent` | string | slug of an earlier page of this kit; the page is created as its child. One level (the parent has no parent), same content type, not the homepage; the content type must be a kit schema whose `url_pattern` has `{path}` or `{parent}` (the built-in `page` type is kept as the site has it, `/{slug}`) | none |
 | `pages[].blocks` | array of `{type, props}` | within the 64 KiB page document | none |
+| `pages[].page_doc` | object | a builder document (v2, see BUILDER.md), stored as the page's `page_doc` as written; may hold plugin sections (components of a plugin's section type) and plugin widgets; not with `blocks`; at most 64 KiB; needs `kit.page-doc` in `requires` | none |
 | `pages[].homepage` | boolean | a request, needs the owner's tick | `false` |
 | `menus` | array of `{location, name, items}` | at most 24 items each | none |
 | `menus[].location` | string | a menu location of the active theme | required |
@@ -139,6 +140,17 @@ A form with one text field and a year of retention:
   when one of its form fields uses `prefill`; otherwise the kit is refused.
 - A kit with `theme_settings` must list `kit.theme-settings` in `requires`;
   otherwise the kit is refused.
+- A kit with a page that has `page_doc` must list `kit.page-doc` in `requires`;
+  otherwise the kit is refused.
+- A page has `blocks` or `page_doc`, not both.
+- An older Hatamoto refuses a kit with `page_doc` as an unknown key, which is why the kit must require `kit.page-doc`.
+- When `pages[].schema` names a kit content type, `page_doc` puts sections and
+  widgets on that entry's page. The theme's single layout renders the sections
+  or the page document.
+- Only the entries the kit creates get a `page_doc`. Entries the owner adds
+  later start empty.
+- A widget's island script still needs the owner's `builder.island` tick,
+  which a grant cannot give.
 - Page slugs are unique in the whole kit, also between a parent and its
   children.
 - A kit that uses `pages[].parent` is refused by an older Hatamoto with an
@@ -163,7 +175,7 @@ A form with one text field and a year of retention:
   only adds; it never changes what is already there.
 - `requires` lists core feature names. Core publishes the list of features it
   has; the names are `comment.identity`, `comment.policy`, `comment.rank`,
-  `comment.signin`, `content.access`, `forms.prefill`, `kit.forms`, `kit.theme-settings`,
+  `comment.signin`, `content.access`, `forms.prefill`, `kit.forms`, `kit.page-doc`, `kit.theme-settings`,
   `media.access`, `media.private`, `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`,
   `schema.feed` and `site.age-confirm`. If a required feature is missing, the apply is refused
   and the message names the missing features. A `switches.comment_policy` entry
@@ -178,6 +190,15 @@ A child page is declared after its parent:
 
 With a `nested` schema whose `url_pattern` is `/{path}`, the second page is
 served at `/shop/details`.
+
+A page of a kit content type can carry a builder document with a plugin section:
+
+```json
+{"slug": "first", "name": "First", "schema": "event",
+ "page_doc": {"v": 2, "nodes": [
+   {"id": "s1", "t": "container", "p": {"tag": "section", "v1": true}, "c": [
+     {"id": "k1", "t": "component", "p": {"type": "acme_slots", "content": {"n": 1}}}]}]}}
+```
 
 ## Ownership of a content type
 
@@ -311,7 +332,7 @@ turns on writes `comments.policy`.
 
 Core knows a fixed list of feature names a kit may put in `requires`:
 `comment.identity`, `comment.policy`, `comment.rank`, `comment.signin`,
-`content.access`, `forms.prefill`, `kit.forms`, `kit.theme-settings`, `media.access`, `media.private`,
+`content.access`, `forms.prefill`, `kit.forms`, `kit.page-doc`, `kit.theme-settings`, `media.access`, `media.private`,
 `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`, `schema.feed` and
 `site.age-confirm`. `kit.Features()` (package `internal/kit`)
 returns the ones this build has. This build has all of them. `content.access` means entries
@@ -324,7 +345,7 @@ level that `/media/` enforces through the same provider (SDK 0.32; see
 private: its files have no public address and are served only through expiring links that a
 plugin holding the `media.private` permission mints (SDK 0.32; see
 [Private media links](PLUGIN_API.md#private-media-links-sdk-032)). `kit.forms` means a kit's
-`forms[]` are created on apply, `kit.theme-settings` means a kit's `theme_settings` are stored on apply, and `forms.prefill` means a visible form field can start with a
+`forms[]` are created on apply, `kit.page-doc` means a kit page's `page_doc` is stored on apply, `kit.theme-settings` means a kit's `theme_settings` are stored on apply, and `forms.prefill` means a visible form field can start with a
 value from a query parameter of the page. `plugin.page-sections` means a plugin's `render.page`
 also runs on any page holding one of its own section types (SDK 0.32). `site.age-confirm` means
 the site can ask visitors to confirm their age before they see it (`switches.age_confirm`).

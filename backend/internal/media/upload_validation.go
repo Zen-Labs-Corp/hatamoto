@@ -2,6 +2,7 @@ package media
 
 import (
 	"bytes"
+	"encoding/binary"
 	"io"
 	"net/http"
 	"slices"
@@ -17,6 +18,8 @@ var mimeToExts = map[string][]string{
 	"image/gif":       {".gif"},
 	"image/webp":      {".webp"},
 	"image/avif":      {".avif"},
+	"image/heic":      {".heic", ".heif"}, // stored as-is: no copies, no preview (not IsImage)
+	"image/heif":      {".heif", ".heic"}, // a .heic may carry major brand mif1
 	svgMIME:           {".svg"},
 	"application/pdf": {".pdf"},
 	"video/mp4":       {".mp4", ".m4a"}, // an M4A sniffs as video/mp4 when a compatible brand starts with mp4
@@ -33,13 +36,54 @@ const svgMIME = "image/svg+xml"
 
 // SniffUpload is the one sniff of every upload path: an svg root element
 // (after a BOM, whitespace, an xml declaration and comments) is image/svg+xml,
-// anything else is http.DetectContentType. AVIF is not recognised here, so an
-// AVIF original is still refused.
+// then HEIC/HEIF by ftyp brand, anything else is http.DetectContentType. AVIF
+// is not recognised here, so an AVIF original is still refused.
 func SniffUpload(head []byte) string {
 	if hasSVGRoot(head) {
 		return svgMIME
 	}
+	if mt := sniffHEIF(head); mt != "" {
+		return mt
+	}
 	return http.DetectContentType(head)
+}
+
+var heicBrands = []string{"heic", "heix", "heim", "heis", "hevc", "hevx"}
+
+// sniffHEIF names an ISO-BMFF ftyp head whose brands are HEIF's: image/heic
+// when any brand is HEVC-coded, image/heif for mif1/msf1 alone. Any avif or
+// avis brand returns "" (AVIF originals stay refused), and so does any mp4*
+// brand (Go's sniffer keeps those as video/mp4).
+func sniffHEIF(head []byte) string {
+	if len(head) < 16 || string(head[4:8]) != "ftyp" {
+		return ""
+	}
+	end := min(int(binary.BigEndian.Uint32(head[:4])), len(head))
+	if end < 16 {
+		return ""
+	}
+	brands := []string{string(head[8:12])}
+	for i := 16; i+4 <= end; i += 4 {
+		brands = append(brands, string(head[i:i+4]))
+	}
+	heic, heif := false, false
+	for _, b := range brands {
+		switch {
+		case b == "avif" || b == "avis" || strings.HasPrefix(b, "mp4"):
+			return ""
+		case slices.Contains(heicBrands, b):
+			heic = true
+		case b == "mif1" || b == "msf1":
+			heif = true
+		}
+	}
+	switch {
+	case heic:
+		return "image/heic"
+	case heif:
+		return "image/heif"
+	}
+	return ""
 }
 
 // SniffContentType is SniffUpload plus AVIF, which Go does not know. It is for
@@ -119,6 +163,11 @@ func AllowedExtensionsForMIME(mimeType string) ([]string, bool) {
 // its leading dot, any case) belongs to, or "" when there is none.
 func MIMEForExtension(ext string) string {
 	ext = strings.ToLower(ext)
+	if len(ext) > 1 {
+		if mt := "image/" + ext[1:]; slices.Contains(mimeToExts[mt], ext) {
+			return mt
+		}
+	}
 	for mt, exts := range mimeToExts {
 		for _, e := range exts {
 			if e == ext {

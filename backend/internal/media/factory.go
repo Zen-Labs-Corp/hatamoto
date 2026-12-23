@@ -43,12 +43,7 @@ func ServerLimits(s config.ServerConfig) Config {
 	if s.MediaBaseURL != "" {
 		c.BaseURL = s.MediaBaseURL
 	}
-	if s.MediaMaxSizeMB > 0 {
-		c.MaxSizeMB = s.MediaMaxSizeMB
-	}
-	if s.MediaMaxAVMB > 0 {
-		c.MaxAVSizeMB = s.MediaMaxAVMB
-	}
+	c.SetHostLimits(s.MediaMaxSizeMB, s.MediaMaxAVMB)
 	return c
 }
 
