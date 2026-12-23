@@ -41,6 +41,12 @@ type RESTOptions struct {
 type RESTSource struct {
 	c    *Client
 	opts RESTOptions
+	// listed are the post types and taxonomies the REST API names, shown or
+	// skipped; a sitemap of any other type is one REST hides (hiddenTypes).
+	listed map[string]bool
+	// sitemaps maps each sub-sitemap of the old sitemap that was read to the
+	// addresses it lists.
+	sitemaps map[string][]string
 }
 
 // NewRESTSource builds the source; nothing is fetched yet.
@@ -420,6 +426,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		sort.Strings(names)
 		for _, n := range names {
 			t := types[n]
+			s.list(n)
 			has, archiveSlug := restHasArchive(t.HasArchive)
 			if n == "custom_css" && t.RESTBase != "" {
 				customCSSListed = true
@@ -450,6 +457,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		d.Warnings = append(d.Warnings, "could not list taxonomies, importing categories and tags only: "+err.Error())
 	} else {
 		for n, t := range taxes {
+			s.list(n)
 			if !skipTaxonomy(n) && t.RESTBase != "" {
 				taxBase[n] = t.RESTBase
 			}
@@ -653,6 +661,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
+	s.hiddenTypes(d)
 	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
@@ -1085,8 +1094,10 @@ func (s *RESTSource) sitemapURLs(ctx context.Context, d *Dump) []string {
 		}
 	}
 	for _, u := range candidates {
-		urls, err := s.readSitemap(ctx, u, 0, &sitemapBudget{maps: 200, urls: 200000})
+		b := &sitemapBudget{maps: 200, urls: 200000, read: map[string][]string{}}
+		urls, err := s.readSitemap(ctx, u, 0, b)
 		if err == nil && len(urls) > 0 {
+			s.sitemaps = b.read
 			return urls
 		}
 	}
@@ -1115,7 +1126,11 @@ func publishedLinks(items []Item) []string {
 	return out
 }
 
-type sitemapBudget struct{ maps, urls int }
+type sitemapBudget struct {
+	maps, urls int
+	// read maps each sitemap of addresses (not an index) to its addresses.
+	read map[string][]string
+}
 
 func cutPrefixFold(s, prefix string) (string, bool) {
 	if len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix) {
@@ -1139,6 +1154,9 @@ func (s *RESTSource) readSitemap(ctx context.Context, u string, depth int, b *si
 		return nil, err
 	}
 	b.urls -= len(locs)
+	if kind != "index" && b.read != nil {
+		b.read[u] = locs
+	}
 	if kind == "index" {
 		var all []string
 		for _, l := range locs {

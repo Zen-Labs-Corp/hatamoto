@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan names post types the REST API hides
+
+- **What.** A custom post type registered with "Show in REST API" off (CPT UI allows it) vanished from an import from the site's address: the scan said "100% import without changes", and the URL audit listed its old addresses as "answers 404" with no reason. The scan now reads the old sitemap's parts (`wp-sitemap-posts-testimonial-1.xml`, or an SEO plugin's `testimonial-sitemap.xml`), names each type the REST API does not show with its number of entries and an example address, and says an export file brings them. The audit gives those addresses that reason. See [What does not come across](site/migrate-contribute/wordpress-not-imported.md).
+- **Compatibility.** Imports from the site's address only; an export file already carries every type.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
