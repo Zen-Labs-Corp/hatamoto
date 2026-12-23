@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Spectra FAQs and image galleries come across from an export file
+
+- **What.** Spectra draws some of its blocks in PHP, so WordPress saves them as settings with no HTML. An import from an export file removed them without a word: an FAQ lost every question and answer, and an image gallery its pictures. The import now rebuilds FAQ items, image galleries and buttons from their settings and lists the page for a look ("rebuilt from their saved settings, check the look: Spectra FAQ item x2"). The Spectra blocks that cannot be rebuilt from the file (a Google map, a post grid, carousel or timeline, a category list, a table of contents, a Lottie animation, a form styler) are named on the page's line ("missing from the export file, add again by hand: Spectra Google map of 40 Harbour Street").
+- **Compatibility.** Imports from an export file only; an import from the site's address already reads the drawn page.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

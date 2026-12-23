@@ -13,7 +13,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
-// Two builders keep parts of a page only as settings, which the body of an
+// Some builders keep parts of a page only as settings, which the body of an
 // export file carries but no HTML shows:
 //   - Kadence Blocks renders its buttons (and a few other blocks) in PHP, so
 //     the block editor saves them as a comment with attributes and no HTML
@@ -22,6 +22,8 @@ import (
 //     with every widget that is not plain text as a shortcode holding the
 //     widget's settings as JSON: [siteorigin_widget class="..."]<input
 //     type="hidden" value="{...}" />[/siteorigin_widget].
+//   - Spectra draws its FAQ items, image galleries and post lists in PHP too
+//     (builder_stored_spectra.go).
 //
 // Over REST the import reads the rendered page, where these are HTML already.
 // From an export file, storedWidgets rebuilds the ones whose settings say
@@ -58,7 +60,7 @@ var kadenceNames = map[string]string{
 	"form": "form", "advanced-form": "form", "progress-bar": "progress bar",
 }
 
-// storedWidgets rebuilds Kadence buttons and SiteOrigin widgets of a raw body
+// storedWidgets rebuilds Kadence buttons, Spectra blocks and SiteOrigin widgets of a raw body
 // from their settings. rebuilt and lost name what was rebuilt and what was
 // not ("Kadence button", "SiteOrigin google map widget"), one entry each time.
 func storedWidgets(s string, o *convertOpts) (out string, rebuilt, lost []string) {
@@ -96,6 +98,9 @@ func storedWidgets(s string, o *convertOpts) (out string, rebuilt, lost []string
 			}
 			return m
 		})
+	}
+	if strings.Contains(s, "wp:uagb/") {
+		s = spectraBlocks(s, &rebuilt, &lost)
 	}
 	if strings.Contains(s, "[siteorigin_widget") {
 		s = soWidgetRe().ReplaceAllStringFunc(s, func(m string) string {
