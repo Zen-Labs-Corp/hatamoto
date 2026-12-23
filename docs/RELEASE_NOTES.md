@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: import warnings no longer paste the old site's error pages
+
+- **What.** When the old site answered a request of the WordPress import with an error, the warning in the scan and the report carried the whole answer: the JSON of a refused REST request (`{"code":"rest_user_cannot_view",...}`), or the HTML of the web server's 404 page. A warning now says in words what the old site did ("the old site refused to show ... (HTTP 401)", "has nothing at", "failed to answer"), and quotes only WordPress's own message or the title of an error page. An answer that is a web page where data was expected (a maintenance or sign-in page) is named as such. A site without a `robots.txt` no longer gets a warning about it, since there is nothing to carry over.
+- **Compatibility.** Wording only. The `--json` output carries the same warnings with the new text.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

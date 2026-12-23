@@ -14,8 +14,10 @@ import (
 	"net/url"
 	"os"
 	pathpkg "path"
+	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -81,15 +83,69 @@ type Client struct {
 	routeParam bool
 }
 
-// HTTPError is a non-2xx answer that is not worth retrying.
+// HTTPError is a non-2xx answer that is not worth retrying. Body is the start
+// of the answer, kept for callers that read WordPress's error from it.
 type HTTPError struct {
 	Status int
 	URL    string
 	Body   string
 }
 
+// Error says in words what the old site answered. The answer itself is not
+// repeated: it is often a whole HTML error page or a JSON object, which the
+// scan and the report showed as it was. Only WordPress's own message, or the
+// title of an error page, is quoted.
 func (e *HTTPError) Error() string {
-	return fmt.Sprintf("GET %s: HTTP %d %s", e.URL, e.Status, strings.TrimSpace(e.Body))
+	var what string
+	switch {
+	case e.Status == http.StatusUnauthorized || e.Status == http.StatusForbidden:
+		what = "the old site refused to show %s (HTTP %d)"
+	case e.Status == http.StatusNotFound || e.Status == http.StatusGone:
+		what = "the old site has nothing at %s (HTTP %d)"
+	case e.Status == http.StatusTooManyRequests:
+		what = "the old site asked the import to slow down at %s (HTTP %d)"
+	case e.Status >= 500:
+		what = "the old site failed to answer %s (HTTP %d, a server error)"
+	default:
+		what = "the old site did not answer %s (HTTP %d)"
+	}
+	msg := fmt.Sprintf(what, e.URL, e.Status)
+	if said := answerSays(e.Body); said != "" {
+		msg += fmt.Sprintf(": it said %q", said)
+	}
+	return msg
+}
+
+// answerSays is the readable part of an error answer: the message of a
+// WordPress REST error, or the title of an HTML page when it says more than
+// the status does; "" for anything else.
+func answerSays(body string) string {
+	body = strings.TrimSpace(body)
+	var wp struct {
+		Message string `json:"message"`
+	}
+	if strings.HasPrefix(body, "{") && jsonx.Unmarshal([]byte(body), &wp, remoteOpts) == nil {
+		return truncateRunes(stripTags(wp.Message), 200)
+	}
+	if m := htmlTitleRe().FindStringSubmatch(body); m != nil {
+		t := strings.Join(strings.Fields(stripTags(m[1])), " ")
+		if t != "" && !statusTitleRe().MatchString(t) {
+			return truncateRunes(t, 120)
+		}
+	}
+	return ""
+}
+
+var (
+	htmlTitleRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`) })
+	// statusTitleRe is a title that only repeats the status: "404 Not Found".
+	statusTitleRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\d{3}\b[\w\s.-]*$`) })
+)
+
+// looksLikeHTML reports whether an answer is a web page.
+func looksLikeHTML(body []byte) bool {
+	b := strings.ToLower(strings.TrimSpace(string(body[:min(len(body), 512)])))
+	return strings.HasPrefix(b, "<!doctype html") || strings.HasPrefix(b, "<html") || strings.Contains(b, "<head") || strings.Contains(b, "<body")
 }
 
 // NewClient validates the URL and builds the client.
@@ -306,7 +362,10 @@ func (c *Client) JSON(ctx context.Context, route string, q url.Values, out any) 
 		return nil, err
 	}
 	if err := jsonx.Unmarshal(body, out, remoteOpts); err != nil {
-		return nil, fmt.Errorf("GET %s: not JSON (%v): %.80q", route, err, body)
+		if looksLikeHTML(body) {
+			return nil, fmt.Errorf("the old site sent a web page instead of data for %s (often a maintenance, sign-in or security page)", route)
+		}
+		return nil, fmt.Errorf("the old site sent something that is not data for %s, so it could not be read", route)
 	}
 	return hdr, nil
 }
