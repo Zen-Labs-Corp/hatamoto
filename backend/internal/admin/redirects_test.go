@@ -605,6 +605,9 @@ func TestRedirectListPageSize(t *testing.T) {
 	if !strings.Contains(body, `name="per_page"`) || !strings.Contains(body, `<option value="100" selected`) {
 		t.Error("the rows-per-page select should offer the sizes with 100 selected")
 	}
+	if !strings.Contains(body, `<label class="hm-table__filterlabel" for="redirects-f0">Rows per page</label>`) {
+		t.Error("the rows-per-page select should have a visible Rows per page label")
+	}
 	if p2 := get("?per_page=100&page=2"); rows(p2) != 20 || !strings.Contains(p2, "per_page=100") {
 		t.Errorf("page 2 at 100 per page: %d rows, per_page kept = %v", rows(p2), strings.Contains(p2, "per_page=100"))
 	}

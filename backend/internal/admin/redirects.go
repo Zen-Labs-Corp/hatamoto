@@ -38,7 +38,7 @@ func redirectPageSizeOptions(size int) []ui.Option {
 	opts := make([]ui.Option, 0, len(redirectPageSizes))
 	for _, n := range redirectPageSizes {
 		v := strconv.Itoa(n)
-		opts = append(opts, ui.Option{Value: v, Label: v + " rows", Selected: n == size})
+		opts = append(opts, ui.Option{Value: v, Label: v, Selected: n == size})
 	}
 	return opts
 }
@@ -129,7 +129,7 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 		ID: "redirects", Caption: "Redirect rules", BaseURL: a.adminPath + "/settings/redirects", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "source", Label: "From"}, {Key: "target", Label: "To"}, {Key: "code", Label: "Type"}, {Key: "hits", Label: "Hits", Align: "right"}, {Key: "state", Label: "State"}},
 		Query:   q, SearchLabel: "Search redirects",
-		Filters: []ui.Filter{{Name: "per_page", Label: "Rows per page", Options: redirectPageSizeOptions(size)}},
+		Filters: []ui.Filter{{Name: "per_page", Label: "Rows per page", ShowLabel: true, Options: redirectPageSizeOptions(size)}},
 		Bulk:    []ui.BulkAction{{Label: "Turn on", Action: a.adminPath + "/settings/redirects/bulk", Value: "on"}, {Label: "Turn off", Action: a.adminPath + "/settings/redirects/bulk", Value: "off"}, {Label: "Delete", Action: a.adminPath + "/settings/redirects/bulk", Value: "delete", Danger: true}},
 		BulkURL: a.adminPath + "/settings/redirects/bulk",
 		Page:    ui.Pagination{Page: page, PerPage: size, Total: total, BaseURL: a.adminPath + "/settings/redirects", Query: query},
