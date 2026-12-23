@@ -202,6 +202,8 @@ type Manager struct {
 
 	// runFn is the import itself; tests replace it with a fake engine.
 	runFn func(ctx context.Context, id uuid.UUID, rec *record, o Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, actor Actor, host string, j *job)
+	// retryFn is the media retry; tests replace it.
+	retryFn func(ctx context.Context, id uuid.UUID, rec *record, prev *wpimport.Result, actor Actor, j *job)
 	// gap, when set, runs after a start has changed the run's status and
 	// before its job launches (tests use it to cancel in that window).
 	gap func()
@@ -246,6 +248,7 @@ func New(cfg Config) *Manager {
 	ctx, cancel := context.WithCancel(context.Background())
 	m := &Manager{cfg: cfg, ctx: ctx, cancel: cancel, jobs: map[uuid.UUID]*job{}}
 	m.runFn = m.runJob
+	m.retryFn = m.retryMediaJob
 	if cfg.Pool != nil && !cfg.NoSweepLoop {
 		m.wg.Add(1)
 		go m.sweepLoop()
