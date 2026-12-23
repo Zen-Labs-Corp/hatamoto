@@ -124,3 +124,24 @@ func TestWooCommercePagesLeftOutOverREST(t *testing.T) {
 		t.Errorf("warnings %q", w)
 	}
 }
+
+// On a plain-permalink site every address is "/?page_id=N": only the query
+// tells the set-aside page from the home page and the other pages.
+func TestWooPagesLeaveOnlyTheirOwnQueryURLOut(t *testing.T) {
+	t.Parallel()
+
+	page := func(id int, status, body string) Item {
+		return Item{ID: fmt.Sprint(id), Type: "page", Status: status, Title: "P", Content: body, Link: fmt.Sprintf("https://example.com/?page_id=%d", id)}
+	}
+	d := &Dump{
+		Items: []Item{page(7, wpPublish, "[woocommerce_cart]"), page(8, wpPublish, "<p>x</p>"), page(9, wpDraft, "[woocommerce_checkout]")},
+		OldURLs: []string{
+			"https://example.com/", "https://example.com/?page_id=7", "https://example.com/?page_id=8", "https://example.com/?page_id=9",
+		},
+	}
+	leaveOutByDefault(d)
+	want := []string{"https://example.com/", "https://example.com/?page_id=8", "https://example.com/?page_id=9"}
+	if !slices.Equal(d.OldURLs, want) {
+		t.Errorf("old URLs %v, want %v", d.OldURLs, want)
+	}
+}

@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 )
@@ -45,6 +46,16 @@ func wooSite(d *Dump) bool {
 	return slices.ContainsFunc(d.Items, func(it Item) bool { return it.Type == "page" && wooMarked(it) })
 }
 
+// urlKey compares addresses by path and query, so a plain-permalink page
+// (/?page_id=7) does not match the home page or another /?page_id=.
+func urlKey(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return link
+	}
+	return normPath(u.Path) + "?" + u.RawQuery
+}
+
 // leaveOutByDefault sets aside the WooCommerce cart, checkout and account pages
 // (restored by Selection.WooPages) and names the plugin types left out unless
 // chosen. Call it once OldURLs are known: the set-aside pages leave OldURLs too,
@@ -52,22 +63,22 @@ func wooSite(d *Dump) bool {
 func leaveOutByDefault(d *Dump) {
 	site := wooSite(d)
 	var titles []string
-	gone := map[string]bool{}
 	items := d.Items[:0]
 	for _, it := range d.Items {
 		if it.Type == "page" && (wooMarked(it) || site && wooPageSlugs[it.Slug]) {
 			d.WooPages = append(d.WooPages, it)
 			titles = append(titles, it.Title)
-			if it.Link != "" {
-				gone[normPath(pathOf(it.Link))] = true
-			}
 			continue
 		}
 		items = append(items, it)
 	}
 	d.Items = items
 	if len(titles) > 0 {
-		d.OldURLs = slices.DeleteFunc(d.OldURLs, func(u string) bool { return gone[normPath(pathOf(u))] })
+		gone := map[string]bool{}
+		for _, l := range publishedLinks(d.WooPages) {
+			gone[urlKey(l)] = true
+		}
+		d.OldURLs = slices.DeleteFunc(d.OldURLs, func(u string) bool { return gone[urlKey(u)] })
 		d.Warnings = append(d.Warnings, fmt.Sprintf("%s not imported: the shop's cart, checkout and account pages are left out by default (%s)",
 			plural(len(titles), "WooCommerce page", "WooCommerce pages"), strings.Join(titles, ", ")))
 	}
