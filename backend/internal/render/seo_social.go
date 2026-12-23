@@ -38,7 +38,7 @@ func socialHead(h *headView, v *PageView, rawTitle string) {
 
 	logoImage := false
 	if image == "" {
-		image = shareLogo(v.BaseURL, v.Site.LogoURL)
+		image = ShareLogo(v.BaseURL, v.Site.LogoURL)
 		logoImage = image != ""
 	}
 
@@ -149,10 +149,10 @@ func encodeURIRef(s string) string {
 	return b.String()
 }
 
-// shareLogo returns the site logo as an absolute share image, or "" when there
+// ShareLogo returns the site logo as an absolute share image, or "" when there
 // is none, it is an SVG (share scrapers reject it), or it is not a site path or
 // an http(s) address.
-func shareLogo(base, logo string) string {
+func ShareLogo(base, logo string) string {
 	logo = strings.TrimSpace(logo)
 	p := strings.ToLower(logo)
 	if i := strings.IndexAny(p, "?#"); i >= 0 {
