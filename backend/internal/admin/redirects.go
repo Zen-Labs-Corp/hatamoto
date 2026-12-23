@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -16,7 +17,31 @@ import (
 	"hatamoto.dev/core/internal/redirect"
 )
 
+// redirectSourceExists is the message for a source that already has a rule.
+const redirectSourceExists = "A redirect from this address already exists"
+
 const redirectsPerPage = 25
+
+// redirectPageSizes are the rules list's rows-per-page choices; 200 is the bulk action cap.
+var redirectPageSizes = []int{redirectsPerPage, 50, 100, 200}
+
+// redirectsPageSize reads ?per_page=, falling back to the default for anything off the list.
+func redirectsPageSize(r *http.Request) int {
+	n, err := strconv.Atoi(r.URL.Query().Get("per_page"))
+	if err != nil || !slices.Contains(redirectPageSizes, n) {
+		return redirectsPerPage
+	}
+	return n
+}
+
+func redirectPageSizeOptions(size int) []ui.Option {
+	opts := make([]ui.Option, 0, len(redirectPageSizes))
+	for _, n := range redirectPageSizes {
+		v := strconv.Itoa(n)
+		opts = append(opts, ui.Option{Value: v, Label: v, Selected: n == size})
+	}
+	return opts
+}
 
 func (a *Admin) mountRedirects(authed *httpx.Group) {
 	authed.HandleFunc("GET /settings/redirects", a.handleRedirects)
@@ -25,6 +50,10 @@ func (a *Admin) mountRedirects(authed *httpx.Group) {
 	authed.HandleFunc("GET /settings/redirects/404/{id}/delete", a.handle404DeleteForm)
 	authed.HandleFunc("POST /settings/redirects/404/{id}/delete", a.handle404Delete)
 	authed.HandleFunc("GET /settings/redirects/explain", a.handleRedirectExplain)
+	authed.HandleFunc("GET /settings/redirects/export.csv", a.handleRedirectsExport)
+	authed.HandleFunc("GET /settings/redirects/import", a.handleRedirectsImportForm)
+	authed.HandleFunc("POST /settings/redirects/import", a.handleRedirectsImportPreview)
+	authed.HandleFunc("POST /settings/redirects/import/confirm", a.handleRedirectsImportConfirm)
 	authed.HandleFunc("GET /settings/redirects/new", a.handleRedirectNew)
 	authed.HandleFunc("POST /settings/redirects", a.handleRedirectCreate)
 	authed.HandleFunc("POST /settings/redirects/bulk", a.handleRedirectsBulk)
@@ -82,7 +111,8 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	page := pageParam(r)
-	list, total, err := rs.ListRedirects(r.Context(), redirect.RedirectListParams{Search: q, Page: page, PerPage: redirectsPerPage})
+	size := redirectsPageSize(r)
+	list, total, err := rs.ListRedirects(r.Context(), redirect.RedirectListParams{Search: q, Page: page, PerPage: size})
 	if err != nil {
 		a.logger().Error("list redirects failed", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirects could not be loaded.")
@@ -92,13 +122,17 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if q != "" {
 		query.Set("q", q)
 	}
+	if size != redirectsPerPage {
+		query.Set("per_page", strconv.Itoa(size))
+	}
 	t := ui.Table{
 		ID: "redirects", Caption: "Redirect rules", BaseURL: a.adminPath + "/settings/redirects", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "source", Label: "From"}, {Key: "target", Label: "To"}, {Key: "code", Label: "Type"}, {Key: "hits", Label: "Hits", Align: "right"}, {Key: "state", Label: "State"}},
 		Query:   q, SearchLabel: "Search redirects",
+		Filters: []ui.Filter{{Name: "per_page", Label: "Rows per page", ShowLabel: true, Options: redirectPageSizeOptions(size)}},
 		Bulk:    []ui.BulkAction{{Label: "Turn on", Action: a.adminPath + "/settings/redirects/bulk", Value: "on"}, {Label: "Turn off", Action: a.adminPath + "/settings/redirects/bulk", Value: "off"}, {Label: "Delete", Action: a.adminPath + "/settings/redirects/bulk", Value: "delete", Danger: true}},
 		BulkURL: a.adminPath + "/settings/redirects/bulk",
-		Page:    ui.Pagination{Page: page, PerPage: redirectsPerPage, Total: total, BaseURL: a.adminPath + "/settings/redirects", Query: query},
+		Page:    ui.Pagination{Page: page, PerPage: size, Total: total, BaseURL: a.adminPath + "/settings/redirects", Query: query},
 		Empty:   ui.Empty{Icon: "corner-up-right", Title: "No redirects", Body: "A redirect sends visitors from an old address to a new one. Create one, or start from the 404 log.", Actions: []ui.Button{{Label: "New redirect", Href: a.adminPath + "/settings/redirects/new", Variant: "primary"}}},
 	}
 	t.CreatedID = createdID(r)
@@ -129,6 +163,10 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if page == 1 {
 		t.Rows = pinFirst(t.Rows, t.CreatedID)
 	}
+	exportURL := a.adminPath + "/settings/redirects/export.csv"
+	if q != "" {
+		exportURL += "?" + url.Values{"q": {q}}.Encode()
+	}
 	v := a.NewView(w, r, "Redirects")
 	host := ""
 	if a.deps.BaseURL != nil {
@@ -136,7 +174,11 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 			host = u.Host
 		}
 	}
-	v.Data = redirectsPage{Host: host, Tabs: a.redirectTabs(a.adminPath + "/settings/redirects"), Table: t, Codes: codeOptions(""), Actions: []ui.Button{{Label: "New redirect", Href: a.adminPath + "/settings/redirects/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-redirect"}}}}
+	v.Data = redirectsPage{Host: host, Tabs: a.redirectTabs(a.adminPath + "/settings/redirects"), Table: t, Codes: codeOptions(""), Actions: []ui.Button{
+		{Label: "Export CSV", Href: exportURL, Icon: "download"},
+		{Label: "Import", Href: a.adminPath + "/settings/redirects/import", Icon: "upload", Attrs: map[string]string{"data-hm-open": "import-redirects"}},
+		{Label: "New redirect", Href: a.adminPath + "/settings/redirects/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-redirect"}},
+	}}
 	a.Render(w, r, http.StatusOK, "redirects/list", v)
 }
 
@@ -531,7 +573,7 @@ func redirectErr(err error) (field, msg string, ok bool) {
 	case errors.Is(err, redirect.ErrExternalTarget):
 		return "target", "The public demo only redirects to a path on this site, such as /new-page.", true
 	case errors.Is(err, redirect.ErrDuplicateSourcePath):
-		return "source", "A redirect from this address already exists", true
+		return "source", redirectSourceExists, true
 	case errors.Is(err, redirect.ErrInvalidStatusCode):
 		return "code", "Choose a redirect type", true
 	}

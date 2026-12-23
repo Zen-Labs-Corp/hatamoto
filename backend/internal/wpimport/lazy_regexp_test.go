@@ -20,6 +20,8 @@ func TestLazyRegexpsCompile(t *testing.T) {
 		"ninjaTokenRe": ninjaTokenRe, "numericIDRe": numericIDRe, "shortcodeIDRe": shortcodeIDRe, "vcNextKeyRe": vcNextKeyRe,
 		"wpfFieldTagRe": wpfFieldTagRe, "wrapperIDRe": wrapperIDRe,
 		"vcKeyRe": vcKeyRe, "vcIframeSrcRe": vcIframeSrcRe, "vcRawPairRe": vcRawPairRe, "vcTagRe": vcTagRe, "vimeoRe": vimeoRe, "youtubeRe": youtubeRe,
+		"gtmLoaderRe": gtmLoaderRe, "gtmSnippetRe": gtmSnippetRe, "gtagLoaderRe": gtagLoaderRe, "gtagConfigRe": gtagConfigRe,
+		"apDoubleBrRe": apDoubleBrRe, "apBlockOpenRe": apBlockOpenRe, "apBlockCloseRe": apBlockCloseRe, "apHrRe": apHrRe, "apOptionRe": apOptionRe, "apOptionEndRe": apOptionEndRe, "apObjectOpenRe": apObjectOpenRe, "apObjectEndRe": apObjectEndRe, "apParamRe": apParamRe, "apMediaOpenRe": apMediaOpenRe, "apMediaEndRe": apMediaEndRe, "apSourceRe": apSourceRe, "apFigcapRe": apFigcapRe, "apFigcapEndRe": apFigcapEndRe, "apManyNLRe": apManyNLRe, "apSplitRe": apSplitRe, "apEmptyPRe": apEmptyPRe, "apPTextEndRe": apPTextEndRe, "apPBlockPRe": apPBlockPRe, "apPLiRe": apPLiRe, "apPQuoteRe": apPQuoteRe, "apPOpenRe": apPOpenRe, "apPCloseRe": apPCloseRe, "apBrTagRe": apBrTagRe, "apLineEndRe": apLineEndRe, "apBrAfterRe": apBrAfterRe, "apBrBeforeRe": apBrBeforeRe, "apLastPRe": apLastPRe, "txMulRe": txMulRe,
 	}
 	for name, get := range lazy {
 		if get() == nil {

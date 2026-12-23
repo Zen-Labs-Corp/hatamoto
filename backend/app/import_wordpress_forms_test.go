@@ -55,3 +55,19 @@ func TestCheckFormFile(t *testing.T) {
 		t.Error("missing file accepted")
 	}
 }
+
+func TestImportSelectionWooPages(t *testing.T) {
+	f, err := parseWPFlags([]string{"--wxr", "x.xml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if importSelection(f).WooPages {
+		t.Error("WooCommerce pages selected without --woo-pages")
+	}
+	if f, err = parseWPFlags([]string{"--wxr", "x.xml", "--woo-pages"}); err != nil {
+		t.Fatal(err)
+	}
+	if !importSelection(f).WooPages {
+		t.Error("--woo-pages did not select the WooCommerce pages")
+	}
+}

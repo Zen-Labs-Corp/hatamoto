@@ -432,6 +432,34 @@ func (r *Repository) DeleteRedirect(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// ExistingSourcePaths returns those of paths that already have a redirect rule.
+func (r *Repository) ExistingSourcePaths(ctx context.Context, paths []string) ([]string, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get connection: %w", err)
+	}
+	defer conn.Release()
+
+	rows, err := conn.Query(ctx, "SELECT source_path FROM hatamoto_redirects WHERE source_path = ANY($1)", paths)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query existing source paths: %w", err)
+	}
+	defer rows.Close()
+
+	var out []string
+	for rows.Next() {
+		var p string
+		if err := rows.Scan(&p); err != nil {
+			return nil, fmt.Errorf("failed to scan source path: %w", err)
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
 // ListRedirects returns paginated redirect rules.
 func (r *Repository) ListRedirects(ctx context.Context, params RedirectListParams) ([]*Redirect, int, error) {
 	conn, err := r.db.GetConn(ctx)
@@ -473,7 +501,7 @@ func (r *Repository) ListRedirects(ctx context.Context, params RedirectListParam
 		SELECT id, source_path, target_url, status_code, hit_count, is_active, created_at, updated_at
 		FROM hatamoto_redirects
 		%s
-		ORDER BY created_at DESC
+		ORDER BY created_at DESC, id DESC
 		LIMIT $%d OFFSET $%d
 	`, whereClause, argIdx, argIdx+1)
 	args = append(args, params.PerPage, offset)

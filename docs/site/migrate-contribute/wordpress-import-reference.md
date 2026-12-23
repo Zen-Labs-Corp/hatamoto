@@ -55,6 +55,7 @@ Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earli
 | `--allow-private-hosts` | switch | off | Allow a source on a private or loopback address. Off by default, because the importer uses the same guard against requests to internal addresses as the plugin `http.fetch` function. Use it only for a site you control. |
 | `--no-permalinks` | switch | off | Keep this site's URL patterns instead of copying the WordPress permalink structure. Old URLs then redirect. |
 | `--keep-edited` | switch | off | On a re-run, leave alone items you edited in Hatamoto since the last import, and list them as kept. |
+| `--restore-deleted` | switch | off | On a re-run, create again items and redirects you deleted in Hatamoto since the last import. Without it they stay deleted and are listed as kept deleted. |
 | `--no-seo-live` | switch | off | Do not read the old site's public pages for its SEO settings (verification tags, social handle, `robots.txt` lines, organization details). |
 | `--seo-file` | file | none | The SEO plugin's settings export, the same file as the wizard's **Plugin settings file**: a Rank Math, All in One SEO, SEOPress or TSF settings `.json`, or a Yoast export (the text of Yoast's export box saved as a file), up to 1 MiB. Read before anything else starts; an unreadable or unsupported file stops the command. Ignored with `--scan-only`. Not kept: pass it again with `--resume`. |
 | `--redirects-file` | file | none | A redirect export from the Redirection plugin, Rank Math or Yoast Premium (`.json` or `.csv`), or Rank Math's `.htaccess` export, up to 1 MiB, first 5000 rules, whose rules are imported. Ignored with `--scan-only`. |
@@ -196,6 +197,8 @@ Running the import again changes nothing that is already up to date. Each run is
 Forms and ACF fields are kept in the same map, by kind `form` (keyed by the WordPress post id) and `acf_field` (keyed by the ACF field key). A re-run creates no form and adds no field, and reports 0 changed. A form you deleted in Hatamoto is created again. A form you edited is never overwritten. A field you deleted is not added back.
 
 Content edited in Hatamoto after the import is overwritten by the next sync, so re-sync only before cutover. The report lists every overwritten item. With `--keep-edited` (in the wizard: **Keep my edits on re-import**) those items are left alone and listed as kept. An edited item whose page has a builder layout (a page changed in the page builder, or an Elementor or Divi layout edited here) is left alone and listed as kept either way: the page shows that layout in place of its body, so a new body under it would change nothing visible.
+
+A page, post or redirect an earlier run imported and you deleted in Hatamoto stays deleted on the next sync and is listed as kept deleted. With `--restore-deleted` (in the wizard: **Bring back items I deleted**) the sync creates it again.
 
 ## The URL audit
 

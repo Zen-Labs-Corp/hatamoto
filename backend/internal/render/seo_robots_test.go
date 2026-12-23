@@ -23,24 +23,24 @@ func TestHeadRobotsComposition(t *testing.T) {
 		view PageView
 		want string
 	}{
-		{"nothing saved", PageView{Kind: KindSingle, SchemaSlug: "post"}, ""},
+		{"nothing saved", PageView{Kind: KindSingle, SchemaSlug: "post"}, "index,follow,max-image-preview:large"},
 		{"nothing saved search", PageView{Kind: KindSearch, Page: PageMeta{NoIndex: true}}, "noindex,follow"},
-		{"zero settings", PageView{Kind: KindSingle, SchemaSlug: "post", SEO: settings(func(*seo.Settings) {})}, ""},
+		{"zero settings", PageView{Kind: KindSingle, SchemaSlug: "post", SEO: settings(func(*seo.Settings) {})}, "index,follow,max-image-preview:large"},
 		{"legacy noindex", PageView{Page: PageMeta{NoIndex: true, RobotsRaw: "noindex, follow"}}, "noindex,follow"},
-		{"entry extras", PageView{Page: PageMeta{RobotsRaw: "nofollow, max-snippet:50"}}, "index,nofollow,max-snippet:50"},
+		{"entry extras", PageView{Page: PageMeta{RobotsRaw: "nofollow, max-snippet:50"}}, "index,nofollow,max-snippet:50,max-image-preview:large"},
 		{"type noindex", PageView{Kind: KindSingle, SchemaSlug: "release", SEO: settings(func(s *seo.Settings) {
 			s.Index.NoIndexTypes = map[string]bool{"release": true}
 		})}, "noindex,follow"},
 		{"other type unaffected", PageView{Kind: KindSingle, SchemaSlug: "post", SEO: settings(func(s *seo.Settings) {
 			s.Index.NoIndexTypes = map[string]bool{"release": true}
-		})}, ""},
+		})}, "index,follow,max-image-preview:large"},
 		{"taxonomy switch", PageView{Kind: KindTaxonomy, Term: &TermView{Kind: "tag"}, SEO: settings(func(s *seo.Settings) {
 			s.Index.NoIndexTaxonomy = map[string]bool{"tag": true}
 		})}, "noindex,follow"},
 		{"global defaults", PageView{Kind: KindSingle, SEO: settings(func(s *seo.Settings) {
 			s.Robots = seo.Robots{MaxSnippet: intPtr(-1), NoArchive: true}
-		})}, "index,noarchive,max-snippet:-1"},
-		{"indexed search", PageView{Kind: KindSearch, SEO: settings(func(s *seo.Settings) { s.Index.IndexSearch = true })}, ""},
+		})}, "index,follow,noarchive,max-snippet:-1,max-image-preview:large"},
+		{"indexed search", PageView{Kind: KindSearch, SEO: settings(func(s *seo.Settings) { s.Index.IndexSearch = true })}, "index,follow,max-image-preview:large"},
 		{"preview wins", PageView{Preview: true, Page: PageMeta{RobotsRaw: "nofollow"}}, "noindex,follow"},
 	}
 	for _, c := range cases {
