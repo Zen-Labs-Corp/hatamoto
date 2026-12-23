@@ -441,6 +441,9 @@ func setMediaHeaders(w http.ResponseWriter, contentType, etag string, size int64
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 		w.Header().Set("Content-Security-Policy", "frame-ancestors 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+	} else if contentType == "image/heic" || contentType == "image/heif" {
+		// Stored as-is (no copies); only browsers that decode HEIC show it.
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 	}
 
 	// One day, then revalidate: a replaced file keeps its address, so the
