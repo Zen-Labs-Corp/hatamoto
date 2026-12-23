@@ -1146,10 +1146,11 @@ kind. Two switches, both off by default, add tags: "Add site name and locale tag
 "Mark posts as articles" (`og:type` article with `article:published_time` and
 `article:modified_time`, for posts only). `twitter:site`, `fb:app_id` and `article:publisher`
 appear only when filled. The share image of a page is its own social image, then its featured
-image, then the type's default image, then the site default; a default image is written as an
-absolute address. A social title template changes `og:title` and `twitter:title` only, never
-the `<title>`. The Social tab saves only its own keys, so saving Titles & meta keeps it and the
-other way round. With nothing saved the public head is unchanged.
+image, then the type's default image, then the site default, then the site logo (not an SVG);
+a default image is written as an absolute address. The logo keeps the summary card. A social title template changes `og:title` and `twitter:title` only, never
+the `<title>`. Without a social title, `og:title` and `twitter:title` are the page's `<title>`,
+site name included. The Social tab saves only its own keys, so saving Titles & meta keeps it and the
+other way round.
 
 An entry's SEO panel, on its Social tab, also takes a social title and a social description
 (attributes `og_title` and `og_description`). They win over the template and the meta
@@ -1199,6 +1200,9 @@ serve yet.
 
 Robots (`<admin>/settings/seo/robots`) sets the site-wide default robots directives (maximum
 snippet length, maximum image preview, no archive, no snippet) and extra lines for `/robots.txt`.
+With nothing set, an indexed page prints `index,follow,max-image-preview:large`; `nofollow` on the
+entry replaces `follow`, and a site or entry image preview replaces `large`. Noindex, preview and
+staging pages are unchanged.
 An entry's own `seo.robots` value wins over these defaults; it is stored token by token, so
 unknown directives survive a save. The panel's Advanced section (entity form and blog editor)
 edits nofollow, noarchive, nosnippet, the snippet length and the image preview next to noindex.

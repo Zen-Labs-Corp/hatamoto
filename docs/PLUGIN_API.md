@@ -526,6 +526,8 @@ Set `replace_site_graph` when your `jsonld` tags carry their own Organization/We
 ```
 `tags`, `attrs` and `jsonld` are optional; `jsonld` is only used for kind `jsonld`.
 
+Core prints a robots meta on every indexed page and an `og:image` from the site logo when nothing else sets one. A `meta` tag with `name` `robots` replaces the core robots default (not a robots value from the entry or Settings > SEO), and a `meta` tag with `property` `og:image` or `name` `twitter:image` replaces the logo image (not an entry or Settings > Social image), so the page carries one tag instead of two.
+
 #### SiteGraph
 Since SDK 0.16.0. The input describes the page (`path`, `language`, `schema_slug`, `entity_id` and, on a site with several public locales, `locale` and `segment`, as in [HeadContext](#headcontext)) and carries the `nodes` of the generic site graph: the Organization, the per-locale LocalBusiness (only on a site with several public locales, for a locale with an office) and the WebSite. Return the nodes; the host merges your answer into its own graph:
 - A node with the `@id` of a core node may add keys the core node does not have. It cannot change `@id` or `@type`, and it cannot remove or overwrite a key the core node already prints.

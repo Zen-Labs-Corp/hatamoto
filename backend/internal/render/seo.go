@@ -45,6 +45,10 @@ type headView struct {
 	Scripts []template.HTML
 	// Comment is an optional AI-crawler HTML comment.
 	Comment template.HTML
+
+	// defaultRobots and logoImage mark the two core fallbacks (the bare robots
+	// default and the site logo as share image) that plugin head tags replace.
+	defaultRobots, logoImage bool
 }
 
 // altLink is one <link rel="alternate" hreflang> entry.
@@ -117,6 +121,7 @@ func seoHeadWith(ctx context.Context, v *PageView, replaceSiteGraph bool, sg Sit
 		h.Robots = "noindex"
 	} else {
 		h.Robots = seo.ComposeRobots(seo.ParseDirectives(v.Page.RobotsRaw), robotsDefaults(v.SEO), v.Page.NoIndex || settingsNoIndex(v))
+		h.defaultRobots = strings.TrimSpace(v.Page.RobotsRaw) == "" && robotsDefaults(v.SEO) == nil && strings.HasPrefix(h.Robots, "index")
 	}
 
 	if p := v.Pagination; p != nil {
@@ -599,7 +604,7 @@ func applySEOTemplates(h *headView, v *PageView, rawTitle string) {
 // title template. The site name alone, and titles that already end with it
 // after a separator (" | ", " - ", " – ", " — ", " · ", " : "; imported SEO
 // titles carry the old site's template), and titles that start with it, are
-// left as they are. Open Graph and Twitter titles use the bare title.
+// left as they are.
 func titleWithSite(title, site string) string {
 	site = strings.TrimSpace(site)
 	if site == "" || title == site || seo.StartsWithSite(title, site) {

@@ -131,7 +131,7 @@ func TestSEOCanonicalRobotsAndTwitter(t *testing.T) {
 	if h.Canonical != "https://x.io/p" {
 		t.Fatalf("canonical %q", h.Canonical)
 	}
-	if h.Robots != "" {
+	if h.Robots != "index,follow,max-image-preview:large" {
 		t.Fatalf("robots %q", h.Robots)
 	}
 	if h.Twitter[0] != (metaPair{"twitter:card", "summary"}) {
