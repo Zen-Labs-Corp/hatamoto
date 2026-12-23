@@ -5,7 +5,7 @@ import "slices"
 // Selection narrows a Dump to what the owner chose to import.
 type Selection struct {
 	// Types lists the post types to import ("post", "page", a custom type);
-	// nil means all of them.
+	// nil means every type except those DefaultOffType names.
 	Types []string
 	// Drafts includes drafts, pending, private and password-protected items
 	// (imported as drafts). Off, they are left out.
@@ -17,14 +17,16 @@ type Selection struct {
 	WooPages bool
 }
 
-// AllSelected imports everything the source has.
+// AllSelected imports every type except the default-off plugin types, with
+// drafts and menus, and without the WooCommerce pages (set WooPages for them).
 func AllSelected() Selection { return Selection{Drafts: true, Menus: true} }
 
 // Apply removes what the selection leaves out of d. It never changes the
-// site-level data, authors, terms or the list of old URLs: the audit still
-// asks for every old URL, so what was left out shows up as not covered.
-// A type DefaultOffType names is left out when Types is nil, and the custom
-// types left out get no content type.
+// site-level data, authors or terms. The list of old URLs keeps what was left
+// out, so the audit shows it as not covered; the one change is that WooPages
+// adds the published links of the pages it brings back. A type DefaultOffType
+// names is left out when Types is nil, and the custom types left out get no
+// content type.
 func (s Selection) Apply(d *Dump) {
 	if s.WooPages && len(d.WooPages) > 0 {
 		d.Items = append(d.Items, d.WooPages...)
