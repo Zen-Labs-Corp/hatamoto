@@ -1591,7 +1591,11 @@ func (s *RESTSource) leftBehind(ctx context.Context, d *Dump, acfItems int) {
 	var none []struct{}
 	if hdr, err := s.c.JSON(ctx, "/wp/v2/comments", url.Values{"per_page": {"1"}, "_fields": {"id"}}, &none); err == nil {
 		if n, _ := strconv.Atoi(hdr.Get("X-WP-Total")); n > 0 {
-			d.Warnings = append(d.Warnings, fmt.Sprintf("%d published comments are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)", n))
+			what, them := plural(n, "published comment is", "published comments are"), "them"
+			if n == 1 {
+				them = "it"
+			}
+			d.Warnings = append(d.Warnings, fmt.Sprintf("%s not read over the site's address: to keep %s, import an export file instead (in WordPress: Tools > Export > All content)", what, them))
 		}
 	}
 	acf := acfItems > 0

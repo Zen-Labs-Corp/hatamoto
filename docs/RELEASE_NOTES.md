@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress scan says "1 published comment is"
+
+- **What.** A site with one comment scanned with "1 published comments are not read over the site's address: to keep them, ...". It now says "1 published comment is not read ...: to keep it, ...".
+- **Compatibility.** Wording only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
