@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor columns keep their widths
+
+- **What.** Elementor columns came out equal in width in two cases. Over the site's address every row did: a 66/33 section became 50/50, and so did a row of containers set to 70% and 30%. From either source, a column whose width the owner dragged by hand got the section's default split instead. The import now reads the split from the column's class, the dragged widths and container widths from the page's own Elementor stylesheet over the site's address, and the dragged width (`_inline_size`) from an export file. The builder's columns take widths in twelfths, so 70/30 becomes 2fr 1fr (67/33).
+- **Compatibility.** New imports only. Phones still show one column.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

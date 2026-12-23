@@ -289,7 +289,10 @@ func columnsGTC(cols []elElement) string {
 	sizes := make([]float64, len(cols))
 	total := 0.0
 	for i, c := range cols {
-		s := setNum(c.Settings, "_column_size")
+		s := setNum(c.Settings, "_inline_size") // a width the owner dragged
+		if s <= 0 {
+			s = setNum(c.Settings, "_column_size")
+		}
 		if s <= 0 {
 			s = setNum(setObj(c.Settings, "width"), "size")
 		}
@@ -1080,6 +1083,8 @@ func setNum(set map[string]any, key string) float64 {
 	switch v := set[key].(type) {
 	case float64:
 		return v
+	case int: // settings read from a rendered page (elementor-col-66)
+		return float64(v)
 	case string:
 		f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
 		if err == nil {
