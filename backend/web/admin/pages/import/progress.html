@@ -13,7 +13,9 @@
 {{end}}</pre></details>
 </div>
 {{template "hm/foot"}}
-<span class="hm-muted hm-card__foot-note">Stopping keeps what was already imported; you can resume later.</span>
-{{template "hm/button" dict "Label" "Stop the import" "Variant" "danger" "Href" .CancelTo}}
+{{if .Retry}}<span class="hm-muted hm-card__foot-note">Stopping keeps the files already fetched; the others stay listed and you can retry them later.</span>
+{{template "hm/button" dict "Label" "Stop retrying" "Variant" "danger" "Href" .CancelTo}}
+{{else}}<span class="hm-muted hm-card__foot-note">Stopping keeps what was already imported; you can resume later.</span>
+{{template "hm/button" dict "Label" "Stop the import" "Variant" "danger" "Href" .CancelTo}}{{end}}
 {{template "hm/foot-end"}}
 {{end}}{{end}}

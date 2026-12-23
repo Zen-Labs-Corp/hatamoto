@@ -1228,8 +1228,12 @@ func (a *Admin) handleImportCancelForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
-		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true})
+	c := confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
+		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true}
+	if run.Phase == importjob.PhaseRetryMedia {
+		c.Title, c.Message, c.Label = "Stop retrying?", "The files already fetched stay. The others stay listed and you can retry them later.", "Stop retrying"
+	}
+	a.renderConfirm(w, r, c)
 }
 
 func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
@@ -1242,7 +1246,11 @@ func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
 	if a.importActionFailed(w, r, id, svc.Cancel(r.Context(), id, importActor(r))) {
 		return
 	}
-	a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+	if run.Phase == importjob.PhaseRetryMedia {
+		a.SetFlash(w, r, "info", "Stopping the retry. The files already fetched stay; the others stay listed.")
+	} else {
+		a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+	}
 	http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 }
 

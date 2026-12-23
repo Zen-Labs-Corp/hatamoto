@@ -1242,6 +1242,12 @@ func TestImportRetryMediaPages(t *testing.T) {
 	if !strings.Contains(body, "Only the media files that failed are fetched again.") {
 		t.Errorf("no retry callout:\n%s", body)
 	}
+	if !strings.Contains(body, "Stop retrying") || strings.Contains(body, "Stop the import") || strings.Contains(body, "resume later") {
+		t.Errorf("the retry page offers to stop the import:\n%s", body)
+	}
+	if b := g.do("GET", "/admin/settings/import/wordpress/"+retrying.ID.String()+"/cancel", "owner-token", nil, nil).Body.String(); !strings.Contains(b, "Stop retrying?") {
+		t.Errorf("the retry confirm page says Stop the import:\n%s", b)
+	}
 	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %v", issues)
 	}
