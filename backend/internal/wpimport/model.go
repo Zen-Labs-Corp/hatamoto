@@ -278,4 +278,9 @@ type CustomType struct {
 	RESTBase     string
 	Hierarchical bool
 	HasArchive   bool
+	// ArchiveSlug is a REST has_archive given as a string: the archive's own slug.
+	ArchiveSlug string
+	// ArchiveGuess marks a type read from an export file, which does not say
+	// whether WordPress had an archive: customSchema guesses from item links.
+	ArchiveGuess bool
 }
