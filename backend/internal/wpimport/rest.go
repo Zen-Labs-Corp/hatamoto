@@ -652,6 +652,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
+	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	return d, nil

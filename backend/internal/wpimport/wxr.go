@@ -685,6 +685,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	dropUnroutedTypes(d)
 	detectFromMeta(d)
 	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
+	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
 	if d.Site.URL == "" {
