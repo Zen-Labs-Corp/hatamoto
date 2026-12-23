@@ -553,6 +553,17 @@
         }
       ],
       "halted": false
+    },
+    {
+      "version": "v1.5.10",
+      "record_sig": "d7effd9870698586:1LB59F7TjSj+t/1YD3zhm31KOyg8C2YkcwywhPkkt/4wuuhoNeD18DVj7fIv5Xn7VQvEzpyO9txu+KDEQqlYDw==",
+      "ramp": [
+        {
+          "from": "2026-12-23T02:11:00Z",
+          "pct": 100
+        }
+      ],
+      "halted": false
     }
   ],
   "yanked": []
