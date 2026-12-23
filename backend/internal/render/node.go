@@ -353,7 +353,8 @@ func (e *Engine) docBlocks(c *compiled, v *PageView) ([]preparedSection, builder
 		blocks = append(blocks, preparedSection{
 			Section: Section{ID: n.ID},
 			Comment: nativeSentinel,
-			Native:  template.HTML(b.String()), // #nosec G203 -- built from escaped values
+			// Internal links in rich text follow a renamed page, as in a page body.
+			Native: template.HTML(RewriteEntityLinks(b.String(), v.EntityLinks)), // #nosec G203 -- built from escaped values, only href replaced with a registry path
 		})
 	}
 	bc.compilePresets(v.Site.Design)

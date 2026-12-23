@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: links in builder rich text follow a renamed page
+
+- **What.** A link to another page in a page body points at that page's current address: after a rename the page renders with the new one. Rich text blocks of a page made in the builder (an imported Elementor or Divi page, or text written in the builder's rich text block) kept the old address, which then reached the page only through the redirect the rename leaves behind, or not at all once that address belonged to another page. They now follow the rename the same way.
+- **Compatibility.** Rendering only; nothing stored changes. Builder buttons, linked images and linked boxes hold an address typed in the inspector, not a page, so they still point at the old address and reach the page through the redirect.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Elementor icon lists keep their links and icons
 
 - **What.** An Elementor icon list became a plain bulleted list: links on its items (a phone number, an email address, another page) were dropped, and so were the icons. A list with a link on any item now comes across as a bulleted list in rich text whose items keep their links; links to pages of the old site point at the imported pages. A list without links keeps its icon when every item shows the same one and the builder's list has a match for it (a tick, an arrow, a clock, an envelope and others). The page's line in the report says how many icon lists show plain bullets instead of their icons, as the builder's list holds one icon per list and none next to links.
