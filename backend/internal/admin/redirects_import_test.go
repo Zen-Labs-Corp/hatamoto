@@ -307,3 +307,19 @@ func TestRedirectImportInvalidatesAfterRequestCancelled(t *testing.T) {
 		t.Errorf("invalidated %d times, cancelled ctx = %v; want once on a live context", invalidated, cancelled)
 	}
 }
+
+// The Row column holds a line number, so it is the narrow numeric column and
+// From takes the slack, not the first column.
+func TestRedirectImportRowColumnIsNarrow(t *testing.T) {
+	t.Parallel()
+
+	g, _ := newRedirectRig(t)
+	rec := postImport(g, "/admin/settings/redirects/import", "owner-token", nil, importPart{"_csrf", "", csrfValue}, importPart{"file", "rules.csv", "from,to,code\n/a,/b,301\n"})
+	if rec.Code != 200 {
+		t.Fatalf("preview = %d", rec.Code)
+	}
+	row := importTableRow(rec.Body.String(), 2)
+	if !strings.Contains(row, `hm-table__rowhead hm-col-num`) || !strings.Contains(row, `data-label="From"`) || !strings.Contains(row, `hm-col-title">/a<`) {
+		t.Errorf("preview row = %q, want Row numeric and From the title column", row)
+	}
+}

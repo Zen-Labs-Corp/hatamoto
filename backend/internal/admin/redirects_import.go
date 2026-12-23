@@ -83,7 +83,7 @@ func (a *Admin) handleRedirectsImportPreview(w http.ResponseWriter, r *http.Requ
 	add := 0
 	t := ui.Table{
 		ID: "import-preview", Caption: "Import preview. Row is the line in the file; a header is line 1.", BaseURL: a.adminPath + "/settings/redirects/import",
-		Columns: []ui.Col{{Key: "row", Label: "Row"}, {Key: "from", Label: "From"}, {Key: "to", Label: "To"}, {Key: "code", Label: "Type"}, {Key: "result", Label: "Result"}},
+		Columns: []ui.Col{{Key: "row", Label: "Row", Role: "num"}, {Key: "from", Label: "From", Role: "title"}, {Key: "to", Label: "To"}, {Key: "code", Label: "Type"}, {Key: "result", Label: "Result"}},
 	}
 	for _, row := range rows {
 		result := "Will add"
@@ -162,7 +162,7 @@ func (a *Admin) handleRedirectsImportConfirm(w http.ResponseWriter, r *http.Requ
 	added := 0
 	t := ui.Table{
 		ID: "import-result", Caption: "Skipped rows. Row is the line in the file; a header is line 1.", BaseURL: a.adminPath + "/settings/redirects/import",
-		Columns: []ui.Col{{Key: "row", Label: "Row"}, {Key: "from", Label: "From"}, {Key: "result", Label: "Result"}},
+		Columns: []ui.Col{{Key: "row", Label: "Row", Role: "num"}, {Key: "from", Label: "From", Role: "title"}, {Key: "result", Label: "Result"}},
 	}
 	for _, row := range rows {
 		if row.Problem == "" {
