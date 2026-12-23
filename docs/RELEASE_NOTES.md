@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the scan names Elementor only when a page uses it
+
+- **What.** The import scan said "Page builders: Elementor: each page is listed below with what happens to its layout" on any site where the Elementor plugin was switched on, even when no page was built with it and nothing was listed below. The line now names Elementor only when a page or post uses it; otherwise it says "None found".
+- **Compatibility.** Scan wording only. What the import does with Elementor pages is unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Contact Form 7's "sent" message comes across, and the report names Mail (2)
 
 - **What.** After an imported Contact Form 7 form was sent, visitors saw Hatamoto's generic "Thank you for your submission!" instead of the message the form showed in WordPress (Messages tab, "Sender's message was sent successfully"). The import now makes that message the form's success message, over the site's address and from an export file. Its text is kept and any markup dropped, as for the other form plugins. Mail (2), the receipt Contact Form 7 can send the visitor, also stopped with no word in the report. The form's report line now says that Mail (2) was not carried and that **Email the visitor a copy** in the form's settings sends a receipt. The receipt is not switched on for the owner: Hatamoto's receipt has its own text, not the Mail (2) body.
