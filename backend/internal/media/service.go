@@ -759,8 +759,14 @@ const (
 // not fit are left to the rebuild job.
 const defaultAVIFBudget = 10 * time.Second
 
-// variantOrder is the order copies are made in.
-var variantOrder = []string{"thumbnail", "medium", "large"}
+// variantOrder is the order copies are made in: smallest first, so the AVIF
+// budget and a full quota leave the largest copies to the rebuild job.
+var variantOrder = []string{"thumbnail", "medium", "large", "xlarge", "xxlarge"}
+
+// publicOnlySizes are made for public files only: they exist for srcset,
+// which a private file (no URL) never gets, and private links offer
+// thumbnail, medium, large and original only.
+var publicOnlySizes = map[string]bool{"xlarge": true, "xxlarge": true}
 
 // createVariants generates the resized copies of an image on upload. AVIF
 // copies stop once the per-upload time budget is spent.
@@ -773,8 +779,9 @@ func (s *Service) createVariants(ctx context.Context, m *Media, sourcePath strin
 }
 
 // buildVariants writes every copy of the image at sourcePath: the
-// original-format copies (thumbnail, medium, large) and, for each modern
-// format, a copy of medium and large that is kept only when it is smaller.
+// original-format copies (thumbnail, medium, large, and xlarge/xxlarge for
+// public files) and, for each modern format, a copy of every size but the
+// thumbnail that is kept only when it is smaller.
 // An image of at most 1024 px has no large copy, so it gets a full-size
 // modern copy instead. avifBudget <= 0 means no time limit.
 func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string, avifBudget time.Duration) ([]ImageVariant, error) {
@@ -897,6 +904,9 @@ func (s *Service) buildVariants(ctx context.Context, m *Media, sourcePath string
 
 	hasLarge := false
 	for _, sizeName := range variantOrder {
+		if m.Private && publicOnlySizes[sizeName] {
+			continue
+		}
 		sizeConfig := VariantSizes[sizeName]
 		// Skip if source is smaller than variant
 		if srcWidth <= sizeConfig.MaxWidth && srcHeight <= sizeConfig.MaxHeight && !sizeConfig.Crop {

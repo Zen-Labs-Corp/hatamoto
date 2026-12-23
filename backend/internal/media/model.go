@@ -56,7 +56,8 @@ func (v ImageVariant) MIME(orig string) string {
 	return v.Format
 }
 
-// VariantSizes defines the standard image variant sizes.
+// VariantSizes defines the standard image variant sizes. xlarge and xxlarge
+// exist for srcset on wide and high-density screens; older rows lack them.
 var VariantSizes = map[string]struct {
 	MaxWidth  int
 	MaxHeight int
@@ -65,6 +66,8 @@ var VariantSizes = map[string]struct {
 	"thumbnail": {MaxWidth: 150, MaxHeight: 150, Crop: true},
 	"medium":    {MaxWidth: 300, MaxHeight: 300, Crop: false},
 	"large":     {MaxWidth: 1024, MaxHeight: 1024, Crop: false},
+	"xlarge":    {MaxWidth: 1600, MaxHeight: 1600, Crop: false},
+	"xxlarge":   {MaxWidth: 2400, MaxHeight: 2400, Crop: false},
 }
 
 // ListMediaFilter contains filter options for listing media.

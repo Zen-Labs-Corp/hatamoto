@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: images get 1600 and 2400 px copies
+
+- **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
+- **Compatibility.** Existing images keep their copies and render as before until an owner presses **Rebuild copies** on the **Image formats** card in Media. Large uploads take longer and use more disk, more so with AVIF on.
+- **Plugins.** Private-file link sizes stay thumbnail, medium, large and original.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: pages print default robots, share title and share image
 
 - **What.** A page with no SEO fields now prints a robots meta (`index,follow,max-image-preview:large`), an `og:title` and `twitter:title` equal to its `<title>` (site name included), and an `og:image` and `twitter:image` from the site logo when the logo is not an SVG. The logo keeps the summary card.

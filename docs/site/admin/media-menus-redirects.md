@@ -25,11 +25,11 @@ In this guide you do four everyday jobs that affect the whole site: upload an im
 
 ### Modern image formats and rebuilding
 
-When you upload a JPEG, PNG or WebP image, Hatamoto also makes WebP copies of its medium and large sizes, and AVIF copies where they are smaller. A copy is kept only when it is smaller than the copy in the original format. Pages send these copies in a `<picture>` element, so browsers that support them use them and all others get the original format. The copies of a WebP upload are real `.webp` files.
+When you upload a JPEG, PNG or WebP image, Hatamoto also makes resized copies at 300, 1024, 1600 and 2400 px, only for the sizes smaller than the original (private images get 300 and 1024 only). It makes WebP copies of them too, and AVIF copies where they are smaller. A copy is kept only when it is smaller than the copy in the original format. Pages send these copies in a `<picture>` element, so browsers that support them use them and all others get the original format. The copies of a WebP upload are real `.webp` files.
 
 1. Open **Media**. The **Image formats** card (owners only) has a switch for WebP copies and one for AVIF copies. Save after you change them.
 
-2. Press **Rebuild copies** to apply the settings to images you uploaded earlier. The rebuild replaces the existing resized copies of every image. It runs in the background, so you can leave the page; reload the page to see progress. If the server restarts, the rebuild continues where it stopped.
+2. Press **Rebuild copies** to apply the settings to images you uploaded earlier. The rebuild replaces the existing resized copies of every image. Images uploaded before the 1600 and 2400 px sizes existed get them when you press **Rebuild copies**; until then their pages use the copies they have. It runs in the background, so you can leave the page; reload the page to see progress. If the server restarts, the rebuild continues where it stopped.
 
 3. Images that cannot be processed are skipped and listed on the card, up to 20 of them.
 
