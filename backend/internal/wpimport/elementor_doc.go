@@ -61,7 +61,8 @@ var elBlockClosers = []string{"</p>", "</div>", "</ul>", "</ol>", "</li>", "</ta
 // elementorLayout maps a parsed Elementor tree to a doc. route is RouteJSON or RouteHTML.
 func elementorLayout(els []elElement, route string, postID string, env layoutEnv) layoutResult {
 	m := &elMapper{env: env, ids: &layoutIDs{}, postID: postID}
-	nodes := m.elements(elShown(els), 1)
+	shown := elShown(els)
+	nodes := m.elements(shown, 1)
 	nodes = append(nodes, m.flushOverflow()...)
 	res := layoutResult{Builder: "Elementor", Route: route, Mapped: m.mapped, Dropped: m.dropped}
 	if m.missing > 0 {
@@ -76,6 +77,9 @@ func elementorLayout(els []elElement, route string, postID string, env layoutEnv
 		note = strings.Join(m.notes, "; ")
 	}
 	res.Doc, res.Note = doc, note
+	if doc != nil {
+		res.DeviceOnly = elDeviceOnly(shown)
+	}
 	return res
 }
 

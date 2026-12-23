@@ -1,0 +1,1 @@
+{{define "section"}}{{if .Comment}}{{.CommentHTML}}{{else}}<div class="content-area" {{hmsec .}}>{{template "section-dispatch" .}}</div>{{end}}{{end}}

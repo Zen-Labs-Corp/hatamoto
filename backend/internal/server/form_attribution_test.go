@@ -24,7 +24,7 @@ func TestFormAttribution_HTMLPostStoresAndStrips(t *testing.T) {
 	t.Parallel()
 	srv, repo := newFormPostServer(t)
 	rec := postForm(srv, "contact", url.Values{"name": {"Ada"}, "hm_attr": {testAttr}, "_redirect": {"/c"}})
-	if rec.Header().Get("Location") != "/c?submitted=1" || len(repo.subs) != 1 {
+	if rec.Header().Get("Location") != "/thanks" || len(repo.subs) != 1 {
 		t.Fatalf("got %q subs=%d", rec.Header().Get("Location"), len(repo.subs))
 	}
 	got := repo.subs[0]
@@ -71,7 +71,7 @@ func TestFormAttribution_MissingOrGarbledNeverRejects(t *testing.T) {
 		if attr != "" {
 			v.Set("hm_attr", attr)
 		}
-		if rec := postForm(srv, "contact", v); rec.Header().Get("Location") != "/c?submitted=1" {
+		if rec := postForm(srv, "contact", v); rec.Header().Get("Location") != "/thanks" {
 			t.Errorf("html %.20q: location %q", attr, rec.Header().Get("Location"))
 		}
 		body := `{"name":"Ada"}`

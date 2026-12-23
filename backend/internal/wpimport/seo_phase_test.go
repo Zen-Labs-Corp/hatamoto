@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -166,5 +167,35 @@ func TestCustomCSSValueEscapesHTML(t *testing.T) {
 	want := `"a\u003eb{content:\"\u003c/style\u003e\u0026\"}"`
 	if got != want {
 		t.Errorf("customCSSValue = %s, want %s", got, want)
+	}
+}
+
+func TestAnalyticsResult(t *testing.T) {
+	t.Parallel()
+	tag := AnalyticsTag{"gtm", "GTM-ABC123"}
+	tests := []struct {
+		name string
+		live *seoLive
+		want *AnalyticsResult
+	}{
+		{"no live read", nil, &AnalyticsResult{Unchecked: true}},
+		{"home not fetched", &seoLive{Analytics: []AnalyticsTag{tag}}, &AnalyticsResult{Unchecked: true}},
+		{"read, no tags", &seoLive{HomeRead: true}, nil},
+		{"read, tags", &seoLive{HomeRead: true, Analytics: []AnalyticsTag{tag}}, &AnalyticsResult{Tags: []AnalyticsTag{tag}}},
+	}
+	for _, tt := range tests {
+		if got := analyticsResult(tt.live); !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("%s: got %+v, want %+v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestSEOPhaseWithoutLiveReadMarksAnalyticsUnchecked(t *testing.T) {
+	r := seoTestRunner(t, "http://127.0.0.1:1", Options{NoSEOLive: true})
+	if err := r.importSEO(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if a := r.res.Analytics; a == nil || !a.Unchecked {
+		t.Errorf("analytics = %+v, want unchecked", a)
 	}
 }
