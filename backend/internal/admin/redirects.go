@@ -48,6 +48,9 @@ func (a *Admin) mountRedirects(authed *httpx.Group) {
 	authed.HandleFunc("POST /settings/redirects/404/{id}/delete", a.handle404Delete)
 	authed.HandleFunc("GET /settings/redirects/explain", a.handleRedirectExplain)
 	authed.HandleFunc("GET /settings/redirects/export.csv", a.handleRedirectsExport)
+	authed.HandleFunc("GET /settings/redirects/import", a.handleRedirectsImportForm)
+	authed.HandleFunc("POST /settings/redirects/import", a.handleRedirectsImportPreview)
+	authed.HandleFunc("POST /settings/redirects/import/confirm", a.handleRedirectsImportConfirm)
 	authed.HandleFunc("GET /settings/redirects/new", a.handleRedirectNew)
 	authed.HandleFunc("POST /settings/redirects", a.handleRedirectCreate)
 	authed.HandleFunc("POST /settings/redirects/bulk", a.handleRedirectsBulk)
@@ -170,6 +173,7 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	}
 	v.Data = redirectsPage{Host: host, Tabs: a.redirectTabs(a.adminPath + "/settings/redirects"), Table: t, Codes: codeOptions(""), Actions: []ui.Button{
 		{Label: "Export CSV", Href: exportURL, Icon: "download"},
+		{Label: "Import", Href: a.adminPath + "/settings/redirects/import", Icon: "upload", Attrs: map[string]string{"data-hm-open": "import-redirects"}},
 		{Label: "New redirect", Href: a.adminPath + "/settings/redirects/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-redirect"}},
 	}}
 	a.Render(w, r, http.StatusOK, "redirects/list", v)
