@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old WordPress date archives, page numbers and feeds keep working
+
+- **What.** With the `legacy_wp_redirects` setting on, WordPress month and day archives (`/2025/03/`, `/2025/03/14/`) answered 404, and a day archive was sent to a post called `14`. They now go to the post archive, and so does a year archive (`/2025/`) unless a page or post has that slug. The page numbers and feeds WordPress adds to an archive or a post (`/category/news/page/2/`, `/blog/page/3/`, `/category/news/feed/`, `/some-post/feed/`) answer 301 to the archive or the post. Every target follows the trailing slash setting, so `/feed/` no longer takes two hops. See [The WordPress families](site/migrate-contribute/redirect-rules.md#the-wordpress-families).
+- **Compatibility.** Only sites with `legacy_wp_redirects` on, which is off by default. An address that ends in `/page/<number>` or `/feed` now redirects there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: old WordPress addresses are forwarded after a move, with a switch in the admin
 
 - **What.** The built-in WordPress redirects (`legacy_wp_redirects`: old feeds, page numbers and dated addresses) could only be turned on with an API call and a session token, so after a move `/feed/` and `/page/2/` answered 404. The first WordPress import into an empty site now turns them on and says so in the report. Settings > General > URLs has a **Forward old WordPress addresses** switch to turn them on or off. A re-sync leaves the switch as the owner set it; an import into a site with content of its own never changes it and says where it is. See [The WordPress families](site/migrate-contribute/redirect-rules.md#the-wordpress-families).

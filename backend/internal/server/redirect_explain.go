@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -21,14 +22,29 @@ func (s *Server) buildRedirectChain() *redirect.Chain {
 }
 
 // wpProvider is the legacy WordPress redirect provider, targeting the site's
-// own post archive and post URLs.
+// own post archive and post URLs in their public form, so a visitor makes one
+// hop even with the trailing slash on.
 func (s *Server) wpProvider() *redirect.WPPatternsProvider {
 	return redirect.NewWPPatternsProvider(s.legacyWPRedirects).WithTargets(func(ctx context.Context) redirect.PostTargets {
 		snap := s.urlSnapshot(ctx)
-		t := redirect.PostTargets{Archive: snap.PostArchivePath()}
+		t := redirect.PostTargets{Archive: snap.PostArchivePath(), Public: snap.Public, Taken: s.pageTaken}
 		t.Post = func(slug string) string { return snap.PostPath(slug) }
 		return t
 	})
+}
+
+// pageTaken reports whether a published entry may answer at a one-segment
+// path such as /2020, so a WordPress year archive never hides a page of that
+// name. A lookup error counts as taken.
+func (s *Server) pageTaken(ctx context.Context, path string) bool {
+	if s.db == nil {
+		return true
+	}
+	ent, err := entity.NewPostgresPublicRepository(s.db).GetPublishedBySlug(ctx, strings.Trim(path, "/"))
+	if errors.Is(err, entity.ErrEntityNotFound) {
+		return false
+	}
+	return err != nil || ent != nil
 }
 
 // lookupDBRule reads the admin-managed rules through the existing cache.
