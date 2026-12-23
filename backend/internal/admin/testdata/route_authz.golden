@@ -195,6 +195,7 @@ GET /admin/settings/redirects anon=303 editor=503 owner=503
 GET /admin/settings/redirects/404 anon=303 editor=503 owner=503
 GET /admin/settings/redirects/404/{id}/delete anon=303 editor=404 owner=404
 GET /admin/settings/redirects/explain anon=303 editor=200 owner=200
+GET /admin/settings/redirects/export.csv anon=303 editor=503 owner=503
 GET /admin/settings/redirects/new anon=303 editor=503 owner=503
 GET /admin/settings/redirects/{id}/delete anon=303 editor=503 owner=503
 GET /admin/settings/redirects/{id}/edit anon=303 editor=503 owner=503

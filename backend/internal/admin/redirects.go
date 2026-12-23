@@ -47,6 +47,7 @@ func (a *Admin) mountRedirects(authed *httpx.Group) {
 	authed.HandleFunc("GET /settings/redirects/404/{id}/delete", a.handle404DeleteForm)
 	authed.HandleFunc("POST /settings/redirects/404/{id}/delete", a.handle404Delete)
 	authed.HandleFunc("GET /settings/redirects/explain", a.handleRedirectExplain)
+	authed.HandleFunc("GET /settings/redirects/export.csv", a.handleRedirectsExport)
 	authed.HandleFunc("GET /settings/redirects/new", a.handleRedirectNew)
 	authed.HandleFunc("POST /settings/redirects", a.handleRedirectCreate)
 	authed.HandleFunc("POST /settings/redirects/bulk", a.handleRedirectsBulk)
@@ -156,6 +157,10 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if page == 1 {
 		t.Rows = pinFirst(t.Rows, t.CreatedID)
 	}
+	exportURL := a.adminPath + "/settings/redirects/export.csv"
+	if q != "" {
+		exportURL += "?" + url.Values{"q": {q}}.Encode()
+	}
 	v := a.NewView(w, r, "Redirects")
 	host := ""
 	if a.deps.BaseURL != nil {
@@ -163,7 +168,10 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 			host = u.Host
 		}
 	}
-	v.Data = redirectsPage{Host: host, Tabs: a.redirectTabs(a.adminPath + "/settings/redirects"), Table: t, Codes: codeOptions(""), Actions: []ui.Button{{Label: "New redirect", Href: a.adminPath + "/settings/redirects/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-redirect"}}}}
+	v.Data = redirectsPage{Host: host, Tabs: a.redirectTabs(a.adminPath + "/settings/redirects"), Table: t, Codes: codeOptions(""), Actions: []ui.Button{
+		{Label: "Export CSV", Href: exportURL, Icon: "download"},
+		{Label: "New redirect", Href: a.adminPath + "/settings/redirects/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-redirect"}},
+	}}
 	a.Render(w, r, http.StatusOK, "redirects/list", v)
 }
 
