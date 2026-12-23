@@ -32,6 +32,10 @@ func TestCheckUpload(t *testing.T) {
 	jpg := append([]byte("\xff\xd8\xff\xe0\x00\x10JFIF"), make([]byte, 32)...)
 	gif := []byte("GIF89a\x01\x00\x01\x00\x00\x00\x00;")
 	webp := append([]byte("RIFF\x24\x00\x00\x00WEBPVP8 "), make([]byte, 32)...)
+	iphone := append([]byte("\x00\x00\x00\x28ftypheic\x00\x00\x00\x00mif1MiHEMiPrmiafMiHBheic"), make([]byte, 32)...)
+	samsung := append([]byte("\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00mif1heic"), make([]byte, 32)...)
+	mif1 := append([]byte("\x00\x00\x00\x14ftypmif1\x00\x00\x00\x00mif1"), make([]byte, 32)...)
+	avif := append([]byte("\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avifmif1miaf"), make([]byte, 32)...)
 	exe := append([]byte("MZ\x90\x00"), make([]byte, 64)...)
 	html := []byte("<!DOCTYPE html><html><script>alert(1)</script></html>")
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>`)
@@ -47,6 +51,9 @@ func TestCheckUpload(t *testing.T) {
 		{"jpeg", "jpeg", jpg, "image/jpeg"},
 		{"gif", "gif", gif, "image/gif"},
 		{"webp", "webp", webp, "image/webp"},
+		{"heic", "heic", iphone, "image/heic"},
+		{"heif", "heif", mif1, "image/heif"},
+		{"heic samsung", "heic", samsung, "image/heic"},
 		{"txt", "txt", []byte("hello\nworld"), "text/plain"},
 		{"csv", "csv", []byte("a,b\n1,2\n"), "text/csv"},
 		{"json", "json", []byte(`{"a":1}`), "application/json"},
@@ -61,6 +68,10 @@ func TestCheckUpload(t *testing.T) {
 		{"html as png", "png", html, ""},
 		{"html as txt", "txt", html, ""},
 		{"svg as txt", "txt", svg, ""},
+		{"html as heic", "heic", html, ""},
+		{"exe as heic", "heic", exe, ""},
+		{"png as heic", "heic", png, ""},
+		{"avif as heif", "heif", avif, ""},
 		{"png as pdf", "pdf", png, ""},
 		{"pdf as png", "png", pdf, ""},
 		{"nul in text", "txt", append([]byte("hello"), 0, 'x'), ""},
@@ -101,6 +112,9 @@ func TestAcceptTable(t *testing.T) {
 		if !ValidAcceptExt(e) || e != strings.ToLower(e) {
 			t.Errorf("bad ext %q", e)
 		}
+	}
+	if !ValidAcceptExt("heic") || !ValidAcceptExt("heif") {
+		t.Error("heic and heif must be allowed")
 	}
 	for _, banned := range []string{"svg", "html", "htm", "xml", "js", "exe", "xhtml", "php"} {
 		if ValidAcceptExt(banned) {

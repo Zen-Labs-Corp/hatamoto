@@ -16,6 +16,7 @@ const ContractVersion = "1"
 //	<section data-hm-section="{section.id}" data-hm-type="{type}">
 //	any editable text element: data-hm-field="{canonical json path}"
 //	<main data-hm-entity="{entity id}">
+//	data-hm-needs-live on a section that only works on a live site
 //
 // Values are attribute-escaped; templates never build markers by hand.
 
@@ -37,6 +38,9 @@ func sectionMarker(v any) template.HTMLAttr {
 	if sectionAnchorOK(s.ID) {
 		// A readable section id doubles as an in-page anchor (/#quickstart).
 		attr = `id="` + s.ID + `" ` + attr
+	}
+	if s.NeedsLive {
+		attr += ` data-hm-needs-live`
 	}
 	return template.HTMLAttr(attr) // #nosec G203 -- values escaped or validated
 }

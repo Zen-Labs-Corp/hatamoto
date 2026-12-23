@@ -59,8 +59,8 @@ func TestSEOTemplateTitleAndDescription(t *testing.T) {
 		t.Fatalf("description %q", h.Description)
 	}
 	for _, m := range h.OG {
-		if m.Key == "og:title" && m.Content != "Install" {
-			t.Fatalf("og:title %q must stay bare", m.Content)
+		if m.Key == "og:title" && m.Content != "Install | Docs" {
+			t.Fatalf("og:title %q must follow <title>", m.Content)
 		}
 	}
 }

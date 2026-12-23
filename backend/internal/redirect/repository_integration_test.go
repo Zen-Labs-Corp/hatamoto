@@ -232,3 +232,49 @@ func TestCreateRedirect_TagAndInactive_Integration(t *testing.T) {
 		t.Error("owner row was retired")
 	}
 }
+
+// Rules written in one transaction share created_at; paging must still see
+// every rule once (the export pages through ListRedirects).
+func TestListRedirects_TiedCreatedAtPagesOnce_Integration(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set, skipping integration test")
+	}
+	ctx := context.Background()
+	db, err := database.New(ctx, config.DatabaseConfig{URL: dsn, MaxConnections: 4, MinConnections: 1,
+		MaxConnLifetime: time.Minute, MaxConnIdleTime: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	clean := func() {
+		_, _ = db.Pool().Exec(ctx, `DELETE FROM hatamoto_redirects WHERE source_path LIKE '/tied-%'`)
+	}
+	clean()
+	t.Cleanup(clean)
+	const n = 60
+	if _, err := db.Pool().Exec(ctx, `
+		INSERT INTO hatamoto_redirects (source_path, target_url, status_code, created_at)
+		SELECT '/tied-' || g, '/t', 301, '2024-01-01T00:00:00Z' FROM generate_series(1, $1) g`, n); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewRepository(db)
+	seen := map[string]int{}
+	for page := 1; page <= n; page++ {
+		rows, _, err := repo.ListRedirects(ctx, RedirectListParams{Search: "/tied-", Page: page, PerPage: 7})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range rows {
+			seen[r.SourcePath]++
+		}
+	}
+	if len(seen) != n {
+		t.Errorf("paging saw %d distinct rules, want %d", len(seen), n)
+	}
+	for p, c := range seen {
+		if c != 1 {
+			t.Errorf("%s listed %d times", p, c)
+		}
+	}
+}

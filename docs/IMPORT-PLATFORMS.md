@@ -61,7 +61,7 @@ Every absolute `http(s)` image in a post body, every feature image and every aut
 
 ### Audio
 
-By default the entries keep the original addresses of their audio files. Choose **Copy into the media library** and each file is fetched once through the same safe fetcher as images, and identical files are stored once. The size limit is the media upload size (`MEDIA_MAX_SIZE_MB`). A file over the limit, a failed download, and a file the library does not recognise (for example an MP3 without an ID3 tag) keep their address and are listed on the report under "Audio kept at its address". The scan page shows how many items have audio and the total size the feed declares; those are the feed's numbers and are not checked.
+By default the entries keep the original addresses of their audio files. Choose **Copy into the media library** and each file is fetched once through the same safe fetcher as images, and identical files are stored once. Audio is copied under the audio and video limit (Settings > Media; at most `MEDIA_MAX_AV_MB`). A file over the limit, a failed download, and a file the library does not recognise (for example an MP3 without an ID3 tag) keep their address and are listed on the report, with the file size, the limit and where to change it (Settings > Media), under "Audio kept at its address". The scan page shows how many items have audio and the total size the feed declares; those are the feed's numbers and are not checked.
 
 ## Redirects
 
