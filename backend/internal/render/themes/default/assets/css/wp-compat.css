@@ -157,7 +157,8 @@
 .has-vivid-red-background-color, .has-red-background-color { background-color: #cf2e2e; }
 .has-vivid-green-cyan-background-color, .has-green-background-color { background-color: #00a96e; }
 .has-vivid-cyan-blue-background-color, .has-blue-background-color { background-color: #0693e3; }
-.has-background:not(.has-text-color) { color: var(--hm-sumi); }
+/* A block's own background keeps its colour in dark mode, so its text keeps the light-mode ink too. */
+.has-background:not(.has-text-color) { color: #141417; }
 .has-black-background-color, .has-vivid-red-background-color, .has-vivid-cyan-blue-background-color { color: #fff; }
 .has-small-font-size { font-size: 0.8125em; }
 .has-medium-font-size { font-size: 1.125em; }

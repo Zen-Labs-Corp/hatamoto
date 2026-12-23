@@ -161,8 +161,9 @@ var (
 )
 
 // newRichTextPolicy builds a bluemonday policy that matches the frontend
-// DOMPurify allowlist (lib/sanitize.ts): the same tag set, no `style`
-// attribute, and iframe `src` restricted to the embed host allowlist. This is the
+// DOMPurify allowlist (lib/sanitize.ts): the same tag set, a `style`
+// attribute that keeps only a literal text or background colour, and iframe
+// `src` restricted to the embed host allowlist. This is the
 // server-side defense-in-depth applied at the write boundary so malicious HTML
 // never reaches storage even if it bypassed the client.
 func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
@@ -191,6 +192,13 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	// class is used throughout (prose, entity-link, embed wrappers).
 	p.AllowAttrs("class").Globally()
 
+	// A colour picked with a custom picker (WordPress's block editor and the
+	// classic editor write style="background-color:#f4ead8;color:#2f4a3a").
+	// Only these two properties with a literal colour are kept; every other
+	// declaration of a style attribute is dropped, and an attribute left with
+	// none goes too.
+	p.AllowStyles("color", "background-color").Matching(richColourRE()).Globally()
+
 	// Links. Relative (internal) and standard schemes only; no javascript:.
 	p.AllowAttrs("href", "target", "rel", "title").OnElements("a")
 	// v2 linker bridge attributes.
@@ -210,6 +218,21 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 
 	return p
 }
+
+// richColourRE matches the colour values rich text keeps in a style attribute
+// (bluemonday lower-cases the value first): #rgb, #rgba, #rrggbb, #rrggbbaa,
+// and rgb(), rgba(), hsl() and hsla() with plain numbers, in comma or space
+// syntax. No names, var(), url() or any other function.
+var richColourRE = sync.OnceValue(func() *regexp.Regexp {
+	n := `\d{1,3}(?:\.\d{1,4})?%?`
+	h := `\d{1,3}(?:\.\d{1,4})?(?:deg)?`
+	a := `(?:0|1|0?\.\d{1,4}|\d{1,3}%)`
+	return regexp.MustCompile(`^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})` +
+		`|rgba?\(\s*` + n + `\s*,\s*` + n + `\s*,\s*` + n + `\s*(?:,\s*` + a + `\s*)?\)` +
+		`|rgba?\(\s*` + n + `\s+` + n + `\s+` + n + `\s*(?:/\s*` + a + `\s*)?\)` +
+		`|hsla?\(\s*` + h + `\s*,\s*` + n + `\s*,\s*` + n + `\s*(?:,\s*` + a + `\s*)?\)` +
+		`|hsla?\(\s*` + h + `\s+` + n + `\s+` + n + `\s*(?:/\s*` + a + `\s*)?\))$`)
+})
 
 var (
 	inlinePolicy     *bluemonday.Policy

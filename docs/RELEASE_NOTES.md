@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: colours picked with a custom colour picker stay
+
+- **What.** A WordPress group, pattern or paragraph coloured with the block editor's custom picker, and text coloured in the classic editor, lost its colour on import: the colour is an inline `style`, and page text dropped every `style` attribute. Page text now keeps `color` and `background-color` when the value is a plain colour (`#f4ead8`, `rgb()`, `rgba()`, `hsl()`, `hsla()`). Everything else in a `style` attribute is still dropped: other properties, colour names, `var()`, `url()` and gradients. This applies to page bodies, rich text blocks in the builder and rich text fields, whoever writes them. In dark mode, text on a block with its own background keeps the light-mode ink, as the background keeps its colour.
+- **Compatibility.** Content saved before the upgrade has no style attributes left, so it looks the same; import the WordPress site again (or re-sync) to bring the colours back. The theme stylesheet changes in one rule, so its cache-busting name changes.
+- **Migration.** None. **Rollback floor:** unchanged. An older binary drops the colours again when it renders or saves the text.
+
 ## Next release: classic audio, video and playlists come across from an export file
 
 - **What.** The classic editor's Add Media button writes `[audio]`, `[video]` and `[playlist]` shortcodes, and WordPress draws the players when it shows the page. An import from the site's address already kept them (an audio player, a "Play the video" link, a player per playlist track). An import from an export file removed them with their files and listed "shortcodes removed: audio, video". It now gives the same result as an import from the address, from the file each shortcode names and the files a playlist lists by id. A shortcode that names no file is removed and listed as before.
