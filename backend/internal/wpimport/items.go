@@ -276,7 +276,9 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		}
 	}
 	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.NoFollow || s.OGImage != "" || s.Canonical != "" {
-		putSEOTitle(attrs, s)
+		defaults, sep, renamed := r.titleDefaults(ctx, it)
+		title, exact := ownTitle(s, it.Title, r.dump.Site.Title, sep, renamed, defaults)
+		putSEOTitle(attrs, SEO{Title: title, TitleExact: exact})
 		if s.Description != "" {
 			attrs["meta_description"] = s.Description
 		}
