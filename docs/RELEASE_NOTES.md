@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the scan suggests the export file for Elementor pages
+
+- **What.** Over the site's address the import reads an Elementor page as the site shows it, so part of its layout is lost: a section's background picture, colours and sizes. The export file holds Elementor's own layout, which comes across in full. The wizard recommends the site's address, and nothing told the owner of an Elementor site to choose the file. The scan of the site's address now warns when it finds Elementor pages, names how many, and gives the steps: in WordPress, Tools > Export, All content, Download Export File, then "From an export file" on the first step of the import. The import guide says the same under "Before you start".
+- **Compatibility.** Scan text only; the import itself does not change.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
