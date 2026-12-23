@@ -1,5 +1,15 @@
 # Release notes
 
+## Next release: the WordPress re-sync screens say it is a re-sync
+
+- **What.** The screens of a WordPress re-sync spoke as if the import ran for the first time, or as if the owner used the command line:
+  - The source step now says the application password has to be entered again (it is not kept after an import), or for a file import that a fresh export file is needed.
+  - The scan says **This is a re-sync of your earlier import** instead of "This site is empty", and the report says the run updated the earlier import instead of "Target site was empty when the import began".
+  - The line about items edited here names the **Keep my edits on re-import** switch (and `--keep-edited`) instead of the JSON keys `overwritten_edits` and `kept_edits`, and counts one item as one.
+  - The wp-content addresses left in the text are listed under the title of their page, with a link to edit it, instead of the page's id.
+- **Compatibility.** The command's JSON keeps `wp_content_left` as it was ("<entity id>: <address>") and adds `wp_content_left_in` (entity id, title and address of each) and `imported_items` in the scan report. A report of an earlier run shows its wp-content lines as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the chosen homepage shows under every theme
 
 - **What.** A page chosen as the homepage in Settings > General is what `/` shows, also under a theme whose home layout lists the latest posts. Such blog themes showed their own front page at `/`, so the chosen page was nowhere on the site. This was the common case after a WordPress import of a site with a static front page, where two of the four looks offered in **Pick your look** hid the imported home page. When the theme's home layout leaves the page out, `/` now renders the page with the theme's page layouts, as WordPress does for "Your homepage displays: A static page". The engine tells by running the home layout once with and once without the page's content, per theme version and theme settings. See [Layout and template hierarchy](site/themes/layout.md#template-hierarchy).

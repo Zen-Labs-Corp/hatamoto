@@ -3,7 +3,7 @@
 {{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}{{if .Rep.NoAppPassword}}
 {{template "hm/callout-start" (dict "Kind" "warning" "Title" "Menus will not be imported")}}The scan read the site without an application password, so WordPress did not show its menus, drafts, private posts or settings. To bring them across, create an application password in WordPress under Users, Profile, Application Passwords, then start the import again with it.{{template "hm/callout-end"}}{{end}}
 {{template "hm/card-start" dict "Title" .ModeTitle "ID" "mode" "Heading" "h2"}}
-<p>{{template "hm/badge" (dict "Label" (cond .Existing "Site with content" "Empty site") "Kind" (cond .Existing "warning" "success"))}}</p>
+<p>{{template "hm/badge" .ModeBadge}}</p>
 <p>{{.ModeText}}</p>
 {{if .Rep.ModeNote}}<p class="hm-muted">{{.Rep.ModeNote}}</p>{{end}}
 {{template "hm/card-end"}}
