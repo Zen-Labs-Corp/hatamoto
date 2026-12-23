@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: custom taxonomy archives keep their WordPress address
+
+- **What.** A custom taxonomy's archives moved, behind a redirect, to an address named after the taxonomy: WooCommerce's `/product-category/bikes/` became `/product_cat/bikes/`, and a CPT UI taxonomy at `/region/coast/` became `/ride_region/coast/`. An import from the site's address now names the term kind after the base WordPress uses, so the archives keep their address and need no redirect. A base that is not one segment, is too long for a kind, is an address the site uses itself or belongs to another kind keeps the old naming, with redirects. An export file holds no term addresses, so there WooCommerce's product categories and tags take the bases WooCommerce ships with (`/product-category/`, `/product-tag/`); before, their old addresses answered 404 with no redirect. A taxonomy whose name cannot be a kind gives one warning instead of one per term. See [the import reference](site/migrate-contribute/wordpress-import-reference.md).
+- **Compatibility.** New imports from the site's address. Terms an earlier import created keep their kind and addresses on a re-run. SEO title templates and noindex settings of a taxonomy follow the new kind.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the WordPress scan names post types the REST API hides
 
 - **What.** A custom post type registered with "Show in REST API" off (CPT UI allows it) vanished from an import from the site's address: the scan said "100% import without changes", and the URL audit listed its old addresses as "answers 404" with no reason. The scan now reads the old sitemap's parts (`wp-sitemap-posts-testimonial-1.xml`, or an SEO plugin's `testimonial-sitemap.xml`), names each type the REST API does not show with its number of entries and an example address, and says an export file brings them. The audit gives those addresses that reason. See [What does not come across](site/migrate-contribute/wordpress-not-imported.md).
