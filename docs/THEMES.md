@@ -1495,6 +1495,22 @@ the key keeps the previous policy byte for byte. There is no nonce: public HTML 
 a per-request nonce would go stale. `style-src` still allows `'unsafe-inline'` (tokens, builder CSS, `style=` in
 content). The admin preview and canvas responses keep the previous policy (the canvas bridge is an inline script).
 
+### Font and style hosts (`csp.fontHosts`, `csp.styleHosts`)
+
+`theme.json` may list the hosts its pages load web fonts and stylesheets from:
+`"csp": {"fontHosts": ["fonts.gstatic.com"], "styleHosts": ["fonts.googleapis.com"]}`.
+Public pages of the theme then send `font-src 'self' https://fonts.gstatic.com` and
+`style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`. Nothing else changes, and a theme
+without the keys keeps the previous policy byte for byte. An entry is a host name or `https://` plus
+a host name, with no path, port, IP address or wildcard, and each list holds at most 8. `theme check`
+and `theme pack` refuse a malformed list; an installed theme drops invalid entries. The keys apply to
+public pages and to the access, comment sign-in and confirmation notices. The admin preview and canvas
+ignore them.
+
+`theme check` prints a `warning:` line for every `@font-face` URL, `@import`, `<link rel="stylesheet">`
+or `<link rel="preload" as="font">` on a host the policy would block, and still passes. Self-hosting the
+files under `assets/fonts/` needs no key and avoids a third-party request.
+
 ### Link prefetch (`prefetch`)
 
 Public pages carry one `<script type="speculationrules">` block before `</head>`. It asks the browser to prefetch
