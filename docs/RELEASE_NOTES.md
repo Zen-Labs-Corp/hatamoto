@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: colours picked with a custom colour picker stay
+
+- **What.** A WordPress group, pattern or paragraph coloured with the block editor's custom picker, and text coloured in the classic editor, lost its colour on import: the colour is an inline `style`, and page text dropped every `style` attribute. Page text now keeps `color` and `background-color` when the value is a plain colour (`#f4ead8`, `rgb()`, `rgba()`, `hsl()`, `hsla()`). Everything else in a `style` attribute is still dropped: other properties, colour names, `var()`, `url()` and gradients. This applies to page bodies, rich text blocks in the builder and rich text fields, whoever writes them. In dark mode, text on a block with its own background keeps the light-mode ink, as the background keeps its colour.
+- **Compatibility.** Content saved before the upgrade has no style attributes left, so it looks the same; import the WordPress site again (or re-sync) to bring the colours back. The theme stylesheet changes in one rule, so its cache-busting name changes.
+- **Migration.** None. **Rollback floor:** unchanged. An older binary drops the colours again when it renders or saves the text.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
