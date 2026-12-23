@@ -354,7 +354,10 @@ canonical, noindex and social image come from a WXR file (`_genesis_*` and `_soc
 title gets the site name added unless the editor ticked "Remove the site title". Sites with plain permalinks (`?p=12`) import, and their
 old `?p=` and `?page_id=` URLs are forwarded by the server: a redirect rule matches the path only, so `/` with one
 of those keys answers a 301 to the entity the import's id map (`hatamoto_import_map`, kind `entity`) names for that
-WordPress id. Other query URLs (`?cat=`, `?tag=`, `?m=`) show the home page. The scan says so
+WordPress id. `?cat=` and `?tag_id=` answer a 301 to the archive of the term the map's kind `term_id` names for the
+category or tag id (`category:3`), and `?tag=` and `?category_name=` to the term of kind `term` with that slug
+(`post_tag:news`). On plain permalinks the importer does not record a term's or author's old link (`/?cat=3`) as
+the archive's old path, which is `/`. Other query URLs (`?m=`, `?author=`) show the home page. The scan says so
 (`Report.PlainPermalinks`), the sitemap is read from `?sitemap=index`, and the audit fails a query address that
 answers 200. Without a sitemap, the REST source audits the links of the published items, as the WXR source does.
 

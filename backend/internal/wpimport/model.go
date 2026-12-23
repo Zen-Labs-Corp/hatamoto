@@ -128,6 +128,7 @@ type Term struct {
 	Description string
 	ParentSlug  string
 	Link        string
+	ID          string // WordPress term id, "" when the source does not say
 }
 
 // Media is an attachment of the media library.

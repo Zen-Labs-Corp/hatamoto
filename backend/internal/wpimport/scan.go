@@ -60,7 +60,8 @@ type Report struct {
 	TrailingSlash bool `json:"trailing_slash,omitempty"`
 	// PlainPermalinks is true when the published items' addresses are WordPress's
 	// plain ones (?p=12, ?page_id=7). A redirect rule matches the path only; the
-	// site forwards those two by the WordPress id in the import's id map.
+	// site forwards those, and the ?cat= and ?tag= archives, by the WordPress
+	// id in the import's id map.
 	PlainPermalinks bool `json:"plain_permalinks,omitempty"`
 
 	SEOPlugin    string         `json:"seo_plugin,omitempty"`
@@ -448,7 +449,7 @@ func (r *Report) Summary() string {
 		fmt.Fprintf(&b, "Permalinks: %s (%s)\n", r.Permalink, kept)
 	}
 	if r.PlainPermalinks {
-		b.WriteString("Permalinks: plain (?p=12): old ?p= and ?page_id= addresses forward to the new pages\n")
+		b.WriteString("Permalinks: plain (?p=12): old ?p=, ?page_id=, ?cat= and ?tag= addresses forward to the new pages and archives\n")
 	}
 	if r.TrailingSlash {
 		b.WriteString("Trailing slash: on (WordPress permalinks end in /)\n")
@@ -569,7 +570,7 @@ func formSources(d *Dump, detected map[string]bool) []FormSource {
 }
 
 // plainPermalinksWarning is the scan line for a site on plain permalinks.
-const plainPermalinksWarning = "plain permalinks (?p=12): pages and posts get this site's addresses, and their old ?p= and ?page_id= addresses answer with a 301 to the new page; other query addresses (?cat=, ?tag=, ?m=) show the home page, and the URL audit lists every old address that does not reach its page"
+const plainPermalinksWarning = "plain permalinks (?p=12): pages, posts, categories and tags get this site's addresses, and their old ?p=, ?page_id=, ?cat= and ?tag= addresses answer with a 301 to the new page or archive; other query addresses (?m=, ?author=) show the home page, and the URL audit lists every old address that does not reach its page"
 
 // plainPermalinks reports whether the published posts and pages are linked by
 // WordPress's plain addresses (?p=12, ?page_id=7) rather than by a path.

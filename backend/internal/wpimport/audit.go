@@ -165,10 +165,11 @@ func Audit(ctx context.Context, siteURL string, oldURLs []string, p Prober) *Aud
 		case err != nil:
 			fail(0, "", err.Error())
 		case status == http.StatusOK && wpQueryAddress(raw):
-			// A redirect rule matches the path only: the site forwards the ?p=
-			// and ?page_id= addresses of imported items by their WordPress id,
-			// and any other WordPress query address is the page at /.
-			fail(status, "", "shows the page at "+u.Path+", not the old page: only the ?p= and ?page_id= addresses of imported posts and pages are forwarded")
+			// A redirect rule matches the path only: the site forwards the ?p=,
+			// ?page_id=, ?cat= and ?tag= addresses of imported items and terms
+			// by their WordPress id, and any other WordPress query address is
+			// the page at /.
+			fail(status, "", "shows the page at "+u.Path+", not the old page: only the ?p=, ?page_id=, ?cat= and ?tag= addresses of imported posts, pages, categories and tags are forwarded")
 		case status == http.StatusOK:
 			res.OK++
 		case status == http.StatusMovedPermanently || status == http.StatusPermanentRedirect:
