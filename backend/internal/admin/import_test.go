@@ -1209,3 +1209,40 @@ func TestImportRetryFailedMedia(t *testing.T) {
 		t.Errorf("resume: %d resumed %d retried %d", rec.Code, len(f.resumed), len(f.retried))
 	}
 }
+
+func TestImportRetryMediaPages(t *testing.T) {
+	g, f, ids := importRig(t)
+	get := func(id uuid.UUID) string {
+		t.Helper()
+		rec := g.do("GET", "/admin/settings/import/wordpress/"+id.String(), "owner-token", nil, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET: %d", rec.Code)
+		}
+		return rec.Body.String()
+	}
+	done := get(ids["done"])
+	for _, want := range []string{"Retry failed media", `name="action" value="retry-media"`, "Media: 30 imported, 1 not imported."} {
+		if !strings.Contains(done, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	// A run that stopped keeps the failed media in its table but offers no retry.
+	failed := *f.runs[ids["failed"]]
+	failed.Result = &wpimport.Result{RunID: failed.ID, Report: failed.Report, Errors: []wpimport.ItemError{{Kind: "media", ID: "9", Title: "https://old.example.com/a.pdf", Err: "HTTP 404"}}}
+	f.runs[failed.ID] = &failed
+	if body := get(ids["failed"]); strings.Contains(body, "Retry failed media") || strings.Contains(body, "Media: ") {
+		t.Error("a run that did not complete offers a retry")
+	}
+	// A retry in progress shows its own callout, not the import's steps.
+	retrying := *f.runs[ids["done"]]
+	retrying.ID = uuid.MustParse("00000000-0000-4000-8000-0000000000e1")
+	retrying.Status, retrying.Phase = importjob.StatusRunning, importjob.PhaseRetryMedia
+	f.runs[retrying.ID] = &retrying
+	body := get(retrying.ID)
+	if !strings.Contains(body, "Only the media files that failed are fetched again.") {
+		t.Errorf("no retry callout:\n%s", body)
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
+}
