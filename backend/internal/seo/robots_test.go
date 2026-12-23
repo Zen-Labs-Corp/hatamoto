@@ -33,16 +33,17 @@ func TestComposeRobots(t *testing.T) {
 		noindex bool
 		want    string
 	}{
-		{"nothing saved", "", nil, false, ""},
-		{"zero defaults", "", &Robots{}, false, ""},
+		{"nothing saved", "", nil, false, "index,follow,max-image-preview:large"},
+		{"zero defaults", "", &Robots{}, false, "index,follow,max-image-preview:large"},
+		{"site preview wins", "", &Robots{MaxImagePreview: "standard"}, false, "index,follow,max-image-preview:standard"},
 		{"setting noindex", "", nil, true, "noindex,follow"},
 		{"legacy noindex, follow", "noindex, follow", nil, false, "noindex,follow"},
 		{"entry noindex nofollow", "noindex, nofollow", nil, false, "noindex,nofollow"},
-		{"entry extras", "nofollow, max-snippet:50", nil, false, "index,nofollow,max-snippet:50"},
-		{"defaults only", "", def, false, "index,noarchive,max-image-preview:large"},
-		{"entry overrides default", "max-image-preview:none, nosnippet", def, false, "index,noarchive,nosnippet,max-image-preview:none"},
+		{"entry extras", "nofollow, max-snippet:50", nil, false, "index,nofollow,max-snippet:50,max-image-preview:large"},
+		{"defaults only", "", def, false, "index,follow,noarchive,max-image-preview:large"},
+		{"entry overrides default", "max-image-preview:none, nosnippet", def, false, "index,follow,noarchive,nosnippet,max-image-preview:none"},
 		{"noindex ignores defaults", "", def, true, "noindex,follow"},
-		{"max-snippet zero", "max-snippet:0", nil, false, "index,max-snippet:0"},
+		{"max-snippet zero", "max-snippet:0", nil, false, "index,follow,max-snippet:0,max-image-preview:large"},
 	}
 	for _, c := range cases {
 		if got := ComposeRobots(ParseDirectives(c.entry), c.def, c.noindex); got != c.want {

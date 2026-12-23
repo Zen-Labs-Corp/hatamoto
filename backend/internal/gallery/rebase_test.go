@@ -128,6 +128,21 @@ func TestCheckLinks_FlagsMissingStylesheet(t *testing.T) {
 	}
 }
 
+func TestCheckLinks_IgnoresVersionQueryOnPluginAssets(t *testing.T) {
+	dir := writeTree(t, map[string]string{
+		"index.html": `<link rel="stylesheet" href="/t/fixture-ok/p/listings/assets/map.css?v=0.6.0">` +
+			`<link rel="stylesheet" href="/t/fixture-ok/p/listings/assets/gone.css?v=0.6.0">`,
+		"p/listings/assets/map.css": ".a{}",
+	})
+	errs, _, err := CheckLinks(dir, testPrefix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(errs) != 1 || !strings.Contains(errs[0], "gone.css") {
+		t.Errorf("errs = %q, want only gone.css", errs)
+	}
+}
+
 func TestCheckLinks_CleanBuild(t *testing.T) {
 	dir := writeTree(t, map[string]string{
 		"index.html":          `<link rel="stylesheet" href="/t/fixture-ok/theme/assets/ok.css"><a href="/t/fixture-ok/">h</a>`,

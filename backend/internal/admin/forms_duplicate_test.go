@@ -74,3 +74,43 @@ func TestFormDuplicateNameCapAndUnknown(t *testing.T) {
 		t.Errorf("unknown: %d", rec.Code)
 	}
 }
+
+// The copy can be given its own identifier; an invalid or taken one duplicates
+// nothing and says why.
+func TestFormDuplicateWithIdentifier(t *testing.T) {
+	t.Parallel()
+
+	g, ff, _ := newFormRig(t)
+	fm := ff.addForm("Contact", contactFields...)
+	post := func(slug string) *httptest.ResponseRecorder {
+		return g.do("POST", "/admin/forms/design/"+fm.ID.String()+"/duplicate", "owner-token", url.Values{"slug": {slug}}, nil)
+	}
+	page := g.do("GET", "/admin/forms/design/"+fm.ID.String()+"/settings", "owner-token", nil, nil).Body.String()
+	for _, want := range []string{`id="fs-duplicate"`, `name="slug"`, `placeholder="copy-of-` + fm.Slug + `"`, `form="fs-duplicate"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("settings tab lacks %s", want)
+		}
+	}
+	if rec := post("quote-request"); rec.Code != http.StatusSeeOther {
+		t.Fatalf("duplicate: %d %s", rec.Code, rec.Body.String())
+	}
+	var cp *form.Form
+	for _, f := range ff.forms {
+		if f.ID != fm.ID {
+			cp = f
+		}
+	}
+	if cp == nil || cp.Slug != "quote-request" {
+		t.Fatalf("copy: %+v", cp)
+	}
+	settings := "/admin/forms/design/" + fm.ID.String() + "/settings"
+	for _, slug := range []string{"quote-request", "Quote Request", "a_b", strings.Repeat("a", 91)} {
+		rec := post(slug)
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != settings {
+			t.Errorf("%q: %d %q, want back to the settings tab", slug, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+	if len(ff.forms) != 2 {
+		t.Errorf("%d forms, want 2: a refused identifier must not make a copy", len(ff.forms))
+	}
+}

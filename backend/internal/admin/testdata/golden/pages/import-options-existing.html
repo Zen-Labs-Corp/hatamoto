@@ -90,6 +90,7 @@
 <li><a class="hm-subnav__link" href="/admin/settings/linking"><span>Internal linking</span></a></li>
 <li><a class="hm-subnav__link" href="/admin/settings/embeds"><span>Embeds</span></a></li>
 <li><a class="hm-subnav__link" href="/admin/settings/comments"><span>Comments</span></a></li>
+<li><a class="hm-subnav__link" href="/admin/settings/media-limits"><span>Media</span></a></li>
 <li><a class="hm-subnav__link" href="/admin/settings/kits"><span>Kits</span></a></li>
 <li class="hm-subnav__group" role="presentation">System</li>
 <li><a class="hm-subnav__link" href="/admin/settings/api-keys"><span>Integrations</span></a></li>
@@ -207,6 +208,10 @@
 <div class="hm-field">
 <label class="hm-field__check hm-switch" for="keep_edited"><input class="hm-field__box" type="checkbox" role="switch" id="keep_edited" name="keep_edited" value="1" aria-describedby="keep_edited-help"><span>Keep my edits on re-import</span></label>
 <p class="hm-field__help" id="keep_edited-help">Pages you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them; a page you changed in the page builder is left alone either way.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="restore_deleted"><input class="hm-field__box" type="checkbox" role="switch" id="restore_deleted" name="restore_deleted" value="1" aria-describedby="restore_deleted-help"><span>Bring back items I deleted</span></label>
+<p class="hm-field__help" id="restore_deleted-help">Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again.</p>
 </div>
 </div></section>
 <footer class="hm-card__foot hm-card__foot--plain"><a class="hm-btn hm-btn--ghost" href="/admin/settings/import/wordpress/00000000-0000-4000-8000-000000000006"><span>Back to the scan report</span></a><button type="submit" class="hm-btn hm-btn--primary"><span>Start the import</span></button></footer>

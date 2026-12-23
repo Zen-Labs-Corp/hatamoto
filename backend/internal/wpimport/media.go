@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -149,7 +150,8 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 			}
 		}
 	}
-	if err := r.st.Put(ctx, r.run.ID, KindMedia, src.ID, m.ID, sum); err != nil {
+	// A stop after the upload still records the file, so a retry does not store a second copy.
+	if err := r.st.Put(context.WithoutCancel(ctx), r.run.ID, KindMedia, src.ID, m.ID, sum); err != nil {
 		return nil, false, err
 	}
 	return m, reused, nil
@@ -157,7 +159,7 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 
 // download fetches rawURL and stores it unless the same bytes were imported before.
 func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*media.Media, bool, string, error) {
-	maxBytes := int64(r.d.Media.Config().MaxSizeMB) << 20
+	maxBytes := int64(r.d.Media.Limits(ctx).LargestMB()) << 20
 	tmp, size, sum, err := r.client.Download(ctx, rawURL, r.opts.WorkDir, maxBytes)
 	if err != nil {
 		return nil, false, "", err
@@ -192,6 +194,10 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 	}
 	name = nameForBytes(name, media.SniffUpload(head[:n]))
 	m, err := r.d.Media.Upload(ctx, r.opts.Actor, f, name, mime, size)
+	var fe *media.FileTooLargeError
+	if errors.As(err, &fe) {
+		return nil, false, "", &TooLargeError{Name: name, SizeBytes: size, LimitMB: fe.LimitMB}
+	}
 	if err != nil {
 		return nil, false, "", fmt.Errorf("%s: %w", name, err)
 	}
