@@ -34,21 +34,42 @@ func TestSocialHeadImagesAndCard(t *testing.T) {
 		name     string
 		page     PageMeta
 		mut      func(*seo.Social)
+		logo     string
 		wantImg  string
 		wantCard string
 	}{
-		{"site default is absolute and large (A1)", PageMeta{Name: "N"}, site, "https://x.io/site.png", "summary_large_image"},
-		{"type default beats site default", PageMeta{Name: "N"}, typed, "https://x.io/type.png", "summary_large_image"},
-		{"entry image beats type default, made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, typed, "https://x.io/own.png", "summary_large_image"},
-		{"absolute entry image kept", PageMeta{Name: "N", OGImage: "https://cdn.example/own.png"}, typed, "https://cdn.example/own.png", "summary_large_image"},
-		{"entry image without social settings made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, func(*seo.Social) {}, "https://x.io/own.png", "summary_large_image"},
-		{"card summary forced", PageMeta{Name: "N"}, summary, "https://x.io/site.png", "summary"},
-		{"no image no card upgrade", PageMeta{Name: "N"}, func(s *seo.Social) { s.SiteTags = true }, "", "summary"},
+		{"site default is absolute and large (A1)", PageMeta{Name: "N"}, site, "", "https://x.io/site.png", "summary_large_image"},
+		{"type default beats site default", PageMeta{Name: "N"}, typed, "", "https://x.io/type.png", "summary_large_image"},
+		{"entry image beats type default, made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, typed, "", "https://x.io/own.png", "summary_large_image"},
+		{"absolute entry image kept", PageMeta{Name: "N", OGImage: "https://cdn.example/own.png"}, typed, "", "https://cdn.example/own.png", "summary_large_image"},
+		{"entry image without social settings made absolute", PageMeta{Name: "N", OGImage: "/own.png"}, func(*seo.Social) {}, "", "https://x.io/own.png", "summary_large_image"},
+		{"card summary forced", PageMeta{Name: "N"}, summary, "", "https://x.io/site.png", "summary"},
+		{"no image no card upgrade", PageMeta{Name: "N"}, func(s *seo.Social) { s.SiteTags = true }, "", "", "summary"},
 	}
+	cases = append(cases, []struct {
+		name     string
+		page     PageMeta
+		mut      func(*seo.Social)
+		logo     string
+		wantImg  string
+		wantCard string
+	}{
+		{"logo is the last fallback, card stays summary", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/logo.png", "https://x.io/media/logo.png", "summary"},
+		{"entry image beats logo", PageMeta{Name: "N", OGImage: "/own.png"}, func(*seo.Social) {}, "/media/logo.png", "https://x.io/own.png", "summary_large_image"},
+		{"site image beats logo", PageMeta{Name: "N"}, site, "/media/logo.png", "https://x.io/site.png", "summary_large_image"},
+		{"svg logo skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/logo.SVG", "", "summary"},
+		{"svg logo with query skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/logo.svg?v=2", "", "summary"},
+		{"script logo skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "javascript:alert(1)", "", "summary"},
+		{"protocol-relative logo skipped", PageMeta{Name: "N"}, func(*seo.Social) {}, "//cdn.example/logo.png", "", "summary"},
+		{"logo is encoded", PageMeta{Name: "N"}, func(*seo.Social) {}, "/media/my logo.png", "https://x.io/media/my%20logo.png", "summary"},
+		{"no logo", PageMeta{Name: "N"}, func(*seo.Social) {}, "", "", "summary"},
+	}...)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			h := seoHead(seoView(tc.page, socialSettings(tc.mut)), false)
+			v := seoView(tc.page, socialSettings(tc.mut))
+			v.Site.LogoURL = tc.logo
+			h := seoHead(v, false)
 			img, _ := metaValue(h.OG, "og:image")
 			if img != tc.wantImg {
 				t.Errorf("og:image %q, want %q", img, tc.wantImg)
@@ -79,6 +100,22 @@ func TestSocialHeadTitleAndDescription(t *testing.T) {
 	}
 	if got, _ := metaValue(h.Twitter, "twitter:title"); got != "Install | Docs" {
 		t.Errorf("twitter:title %q", got)
+	}
+
+	// With no social title, og:title is the final <title>, and is not doubled.
+	def0 := seo.Defaults()
+	for _, name := range []string{"Home", "Home | Site"} {
+		v := seoView(PageMeta{Name: name, Title: name}, &def0)
+		h := seoHead(v, false)
+		if h.Title != "Home | Site" {
+			t.Fatalf("<title> %q", h.Title)
+		}
+		if got, _ := metaValue(h.OG, "og:title"); got != h.Title {
+			t.Errorf("og:title %q, want %q", got, h.Title)
+		}
+		if got, _ := metaValue(h.Twitter, "twitter:title"); got != h.Title {
+			t.Errorf("twitter:title %q, want %q", got, h.Title)
+		}
 	}
 
 	// A hand-written social title and description win (A3).

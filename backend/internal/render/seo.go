@@ -599,7 +599,7 @@ func applySEOTemplates(h *headView, v *PageView, rawTitle string) {
 // title template. The site name alone, and titles that already end with it
 // after a separator (" | ", " - ", " – ", " — ", " · ", " : "; imported SEO
 // titles carry the old site's template), and titles that start with it, are
-// left as they are. Open Graph and Twitter titles use the bare title.
+// left as they are.
 func titleWithSite(title, site string) string {
 	site = strings.TrimSpace(site)
 	if site == "" || title == site || seo.StartsWithSite(title, site) {
