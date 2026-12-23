@@ -66,6 +66,9 @@ site only).
 - `ads.txt` and `app-ads.txt` when they are not empty, the root icons, and the
   IndexNow key file when it is on.
 - Theme files and fonts.
+- Plugin asset files under `p/<plugin>/assets/` (stylesheets, scripts and what they
+  reference). A query on their links (such as a cache-busting `?v=`) is dropped: the file is
+  written once at the plain path.
 - Media files and variants that a fetched page, stylesheet or sitemap refers
   to.
 
@@ -675,6 +678,12 @@ adds a notice to the page HTML:
   that has no `<form>` and still needs a live site, such as a cart. Widget-pack
   output cannot set it: pack markup is sanitized and `data-hm-*` attributes are
   dropped. Put it on a block element.
+- Core sets `data-hm-needs-live` on a section whose type belongs to a plugin
+  that registers `render.page`, once the `render.page` chain ran on the page.
+  The chain can run because of another plugin, so such a section may get the
+  notice on a page outside its own plugin's scope.
+  A cart, checkout, booking or account panel placed that way gets the notice
+  even with no form, such as an empty cart.
 - Search forms, comment forms and forms outside `<main>` (header and footer)
   get no notice.
 - The search page is exported, without a query, and starts with the line
