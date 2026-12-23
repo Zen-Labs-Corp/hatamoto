@@ -60,13 +60,14 @@ func TestAVLimitNeverBelowGeneral(t *testing.T) {
 	}
 }
 
+func host(size, av int) Config {
+	c := DefaultConfig()
+	c.SetHostLimits(size, av)
+	return c
+}
+
 func TestEffectiveLimits(t *testing.T) {
 	ptr := func(n int) *int { return &n }
-	host := func(size, av int) Config {
-		c := DefaultConfig()
-		c.SetHostLimits(size, av)
-		return c
-	}
 	for _, tc := range []struct {
 		name         string
 		c            Config
@@ -91,5 +92,14 @@ func TestEffectiveLimits(t *testing.T) {
 	}
 	if got := ServerLimits(config.ServerConfig{MediaMaxSizeMB: 10}); got.MaxSizeMB != 10 || got.DefaultSizeMB != 10 {
 		t.Errorf("ServerLimits(10) = %d/%d", got.MaxSizeMB, got.DefaultSizeMB)
+	}
+}
+
+func TestCheapRejectNamesTheKindLimit(t *testing.T) {
+	c := host(50, 300).Effective(Overrides{})
+	for name, want := range map[string]int{"a.pdf": 50, "a.jpg": 50, "A.MP4": 300, "a.mp3": 300, "noext": 300} {
+		if got := c.reportMBFor(name); got != want {
+			t.Errorf("%s: %d, want %d", name, got, want)
+		}
 	}
 }

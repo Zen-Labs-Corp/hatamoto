@@ -2,6 +2,8 @@ package media
 
 import (
 	"context"
+	"mime"
+	"path/filepath"
 	"strings"
 )
 
@@ -21,6 +23,15 @@ func (c Config) LimitMBFor(sniffed string) int {
 		return c.avMB()
 	}
 	return c.MaxSizeMB
+}
+
+// reportMBFor is the limit to name when a file is refused before it is read:
+// the one for the type its extension suggests, else the largest.
+func (c Config) reportMBFor(filename string) int {
+	if m := mime.TypeByExtension(strings.ToLower(filepath.Ext(filename))); m != "" {
+		return c.LimitMBFor(m)
+	}
+	return c.LargestMB()
 }
 
 // LimitBytesFor is LimitMBFor in bytes.

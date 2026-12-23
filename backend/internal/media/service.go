@@ -222,7 +222,7 @@ func (s *Service) UploadInFolder(ctx context.Context, userID *uuid.UUID, file io
 	// largest limit. The per-kind limit applies once the type is sniffed.
 	lim := s.Limits(ctx)
 	if fileSize > int64(lim.LargestMB())<<20 {
-		return nil, &FileTooLargeError{LimitMB: lim.LargestMB()}
+		return nil, &FileTooLargeError{LimitMB: lim.reportMBFor(filename)}
 	}
 	folder, private, err := s.uploadFolder(ctx, folder)
 	if err != nil {

@@ -28,7 +28,7 @@ import (
 func (s *Service) Replace(ctx context.Context, id uuid.UUID, file io.Reader, filename string, size int64) (*Media, error) {
 	lim := s.Limits(ctx)
 	if size > int64(lim.LargestMB())<<20 {
-		return nil, &FileTooLargeError{LimitMB: lim.LargestMB()}
+		return nil, &FileTooLargeError{LimitMB: lim.reportMBFor(filename)}
 	}
 	defer s.idLocks.lock(id)()
 	m, err := s.repo.GetByID(ctx, id)
