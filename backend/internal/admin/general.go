@@ -4,6 +4,8 @@ import (
 	"html"
 	"html/template"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"hatamoto.dev/core/internal/admin/ui"
 )
@@ -25,6 +27,24 @@ type generalData struct {
 	IdentNote template.HTML
 }
 
+// pinnedBaseURL is the environment-pinned site address for display: scheme,
+// host and path only (userinfo, query and fragment dropped so no credential is
+// echoed); "" when not pinned.
+func (a *Admin) pinnedBaseURL() string {
+	if a.deps.PinnedBaseURL == nil {
+		return ""
+	}
+	v := a.deps.PinnedBaseURL()
+	if v == "" {
+		return ""
+	}
+	if u, err := url.Parse(v); err == nil && u.Host != "" {
+		u.User, u.RawQuery, u.Fragment = nil, "", ""
+		return strings.TrimRight(u.String(), "/")
+	}
+	return v
+}
+
 func (a *Admin) handleGeneral(w http.ResponseWriter, r *http.Request) {
 	a.renderGeneral(w, r, http.StatusOK, generalData{})
 }
@@ -41,6 +61,14 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 		d := settingsData{Site: siteFormFrom(cfg), LogoURL: cfg.LogoURL, FaviconURL: cfg.FaviconURL, Tagline: cfg.Tagline, Domain: cfg.CustomDomain}
 		d.Languages, d.Timezones = languageOptions(d.Site.Language), timezoneOptions(d.Site.Timezone)
 		g.Ident = &d
+	}
+	if pin := a.pinnedBaseURL(); pin != "" {
+		help := "Set by the server environment (PUBLIC_BASE_URL: " + pin + ")."
+		if saved := strings.TrimRight(strings.TrimSpace(cfg.PublicBaseURL), "/"); saved != "" && saved != pin {
+			help += " Your saved address is kept but not used."
+		}
+		g.Ident.URLHelp = help
+		g.Ident.DomainHelp = "Stored only. The server's domain and certificate are set up by whoever runs the server."
 	}
 	if g.Notify == nil {
 		g.Notify = &notifyData{Value: cfg.NotificationEmail}

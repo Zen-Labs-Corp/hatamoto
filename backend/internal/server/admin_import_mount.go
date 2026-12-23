@@ -21,9 +21,13 @@ import (
 func (s *Server) newImportManager() *importjob.Manager {
 	mc, _ := media.ConfigFromServer(s.cfg.Server, os.Getenv, s.logger) // invalid config: Store fails every call
 	deps := wpimport.NewDeps(s.db, wpimport.DepsConfig{
-		MediaDir: mediaDirOr(s.cfg.Server.MediaUploadDir), MediaBaseURL: s.cfg.Server.MediaBaseURL, MediaMaxMB: s.cfg.Server.MediaMaxSizeMB,
+		MediaDir: mediaDirOr(s.cfg.Server.MediaUploadDir), MediaBaseURL: s.cfg.Server.MediaBaseURL, MediaMaxMB: s.cfg.Server.MediaMaxSizeMB, MediaMaxAVMB: s.cfg.Server.MediaMaxAVMB,
 		Store: mc.Store, Secret: s.cfg.Secret,
 	}, s.logger)
+	// The server's store is the one a save invalidates; the import's own would lag 60 s.
+	if s.siteConfig != nil {
+		deps.Media.SetLimitSource(media.OverridesFrom(s.siteConfig.MediaLimits))
+	}
 	return importjob.New(importjob.Config{
 		Pool: s.db.Pool(), Sessions: s.db.Direct(), Deps: deps, Key: importjob.DeriveKey(s.cfg.Secret), Logger: s.logger, AdminPath: s.adminPathValue,
 		Handler: func() http.Handler { return s.router },

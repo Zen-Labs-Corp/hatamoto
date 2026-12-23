@@ -21,6 +21,7 @@ import (
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/mailsettings"
+	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/oidcsignin"
 	"hatamoto.dev/core/internal/overview"
 	"hatamoto.dev/core/internal/person"
@@ -123,6 +124,7 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.Mailer = s.emailService
 	}
 	d.BaseURL = s.configuredBaseURL
+	d.PinnedBaseURL = s.pinnedBaseURL
 	d.CookieSecure = s.cfg.AdminCookieSecure
 	d.Invalidate = s.invalidateSiteSettings
 	d.RobotsPreview = s.robotsPreview
@@ -152,6 +154,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.PageCache = s.pageCache
 		d.SiteAccess = siteAccessAdmin{site: s.siteConfig, purge: s.purgeRendered}
 		d.VersionRetention = versionRetentionAdmin{site: s.siteConfig}
+		if s.mediaService != nil {
+			d.MediaLimits = mediaLimitsAdmin{site: s.siteConfig, media: s.mediaService}
+		}
 		if s.reviewFlow != nil {
 			d.Review = reviewAdmin{flow: s.reviewFlow, engine: s.changesets, site: s.siteConfig}
 		}
@@ -478,6 +483,33 @@ func (a versionRetentionAdmin) Keep(ctx context.Context) (int, error) {
 
 func (a versionRetentionAdmin) SetKeep(ctx context.Context, n int) error {
 	return a.site.SetEntityVersionsKeep(ctx, n)
+}
+
+// mediaLimitsAdmin is the admin's view of the upload size limits: the owner's
+// saved values from the site config, the defaults and the host maximums from
+// the media service. The limits are not public, so a save does not touch the
+// page cache.
+type mediaLimitsAdmin struct {
+	site  *siteconfig.Store
+	media *media.Service
+}
+
+func (a mediaLimitsAdmin) MediaLimits(ctx context.Context) (admin.MediaLimits, error) {
+	doc, av, err := a.site.MediaLimits(ctx)
+	if err != nil {
+		return admin.MediaLimits{}, err
+	}
+	ceil := a.media.Config()
+	def := ceil.Effective(media.Overrides{})
+	return admin.MediaLimits{
+		DocMB: doc, AVMB: av,
+		DocDefaultMB: def.MaxSizeMB, AVDefaultMB: def.AVMaxMB(),
+		DocMaxMB: ceil.MaxSizeMB, AVMaxMB: ceil.MaxAVSizeMB,
+	}, nil
+}
+
+func (a mediaLimitsAdmin) SetMediaLimits(ctx context.Context, doc, av *int) error {
+	return a.site.SetMediaLimits(ctx, doc, av)
 }
 
 // auditRetentionAdmin is the admin's view of how long audit entries are kept.

@@ -482,7 +482,7 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 	if rep.Audio > 0 && !d.NoTypes {
 		copyText := "Copies about " + humanSize(rep.AudioBytes) + " as declared by the feed."
 		if m := a.deps.Content.Media; m != nil {
-			copyText += fmt.Sprintf(" Files over %d MB stay linked.", m.Config().MaxSizeMB)
+			copyText += fmt.Sprintf(" Files over %d MB stay linked.", m.Limits(r.Context()).LimitMBFor("audio/mpeg"))
 		}
 		d.AudioOptions = []ui.RadioCardItem{
 			{Value: "keep", Title: "Keep the original addresses", Description: "The audio stays where it is; entries point to it.", Checked: !form.CopyAudio},

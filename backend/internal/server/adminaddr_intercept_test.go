@@ -103,6 +103,24 @@ func TestInterceptWellKnown(t *testing.T) {
 	}
 }
 
+// An owner's redirect rule from a probe path (an old WordPress upload address)
+// lets the request through to the redirect; probes without a rule are refused.
+func TestInterceptLetsARuledProbePathThrough(t *testing.T) {
+	h := newHarness(testPrefix, 0)
+	h.deps.ruled = func(_ context.Context, p string) bool { return p == "/wp-content/uploads/2020/01/brochure.pdf" }
+	h.handler = interceptMiddleware(h.deps)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, bodyNext)
+	}))
+	if code, body := h.get("/wp-content/uploads/2020/01/brochure.pdf"); code != 200 || body != bodyNext {
+		t.Errorf("ruled path = %d %q, want it passed on", code, body)
+	}
+	for _, p := range []string{"/wp-content/uploads/2020/01/other.pdf", "/wp-login.php", "/.env"} {
+		if code, body := h.get(p); code != 404 || body != bodyRefused {
+			t.Errorf("%s = %d %q, want refused", p, code, body)
+		}
+	}
+}
+
 func TestInterceptOldAddressAndAuth(t *testing.T) {
 	h := newHarness(testPrefix, 0)
 	for _, p := range []string{"/admin", "/admin/", "/admin/login", "/admin/settings", "/auth/x", "/auth"} {
