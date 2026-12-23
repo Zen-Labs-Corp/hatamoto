@@ -179,6 +179,8 @@ type Item struct {
 	// ShopRole is the WooCommerce page this item is: shop, cart, checkout,
 	// myaccount or order_tracking (see shop.go); "" for any other item.
 	ShopRole string
+	// Sticky is a post WordPress pinned to the top of the blog.
+	Sticky   bool
 	Lang     string // language tag as the source gave it (WPML or Polylang); empty when it gave none
 	SEO      SEO
 	Meta     map[string]string

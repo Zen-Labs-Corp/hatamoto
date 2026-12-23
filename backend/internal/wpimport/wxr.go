@@ -634,7 +634,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			Content: f["content"], Raw: f["content"], Excerpt: f["excerpt"], Link: f["link"],
 			Date: parseWXRTime(f["post_date_gmt"]), Modified: parseWXRTime(f["post_modified_gmt"]),
 			AuthorKey: f["creator"], Protected: f["post_password"] != "", Meta: map[string]string{},
-			Lang: itemLang(w.meta, polylang),
+			Lang: itemLang(w.meta, polylang), Sticky: typ == "post" && f["is_sticky"] == "1",
 		}
 		if p := f["post_parent"]; p != "" && p != "0" {
 			it.ParentID = p
@@ -690,6 +690,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	expandSyncedPatterns(d, patterns)
 	dropUnroutedTypes(d)
 	markShop(d, nil)
+	noteSticky(d)
 	detectFromMeta(d)
 	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
 	leaveOutByDefault(d)

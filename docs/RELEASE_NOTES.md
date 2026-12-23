@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import names sticky posts
+
+- **What.** A post WordPress pinned to the top of the blog (a sticky post) lost its pin on import, and nothing said so. Hatamoto has no pinned or featured posts, so the post still comes across as an ordinary post, listed by its date; the scan and the report now name the sticky posts and say this, and the flag is kept in the post's import metadata. Both an import from the site's address and one from an export file read it. See [What does not come across](site/migrate-contribute/wordpress-not-imported.md).
+- **Compatibility.** Imports only; nothing changes on the site.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WooCommerce import keeps the shop address, drops dead menu links and says what stays behind
 
 - **What.** The cart, checkout and My account pages were already left out by default. The import now also finds them under another name or address, from WooCommerce's own page settings (read with an administrator's application password), and leaves out the menu items that linked them, with a warning: those were links to a page that answers 404. The shop page is a draft, so its address lists the products, and a menu item for it links there. When WordPress showed the shop page on the front, the site keeps its own home page and the report says why. An order tracking page is a draft. The scan has a **Shop** line, also in the report and the command line summary, that says shop functions do not come across, which pages are left out, and that products come across as pages without prices or an Add to cart button; products count as small losses instead of "without changes". From an export file, WooCommerce's bookkeeping taxonomies (`product_type`, `product_visibility`, `product_shipping_class`) are no longer imported: they made public archives such as `/product_type/simple/`. Part of #826.
