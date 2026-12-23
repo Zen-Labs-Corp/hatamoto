@@ -76,7 +76,11 @@ func (a *Admin) handleMediaLimitsSave(w http.ResponseWriter, r *http.Request) {
 	avRaw := strings.TrimSpace(r.PostFormValue("av_mb"))
 	doc, docErr := parseMediaLimit(docRaw, cur.DocMaxMB, cur.DocDefaultMB)
 	av, avErr := parseMediaLimit(avRaw, cur.AVMaxMB, cur.AVDefaultMB)
-	if docErr == "" && avErr == "" && doc != nil && av != nil && *av < *doc {
+	docEffective := cur.DocDefaultMB
+	if doc != nil {
+		docEffective = *doc
+	}
+	if docErr == "" && avErr == "" && av != nil && *av < docEffective {
 		avErr = "Audio and video cannot be lower than documents and images."
 	}
 	if docErr != "" || avErr != "" {

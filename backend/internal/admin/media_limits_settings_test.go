@@ -102,6 +102,7 @@ func TestMediaLimitsValidation(t *testing.T) {
 		{"text", url.Values{"documents_mb": {"abc"}}, "Enter a whole number from 1 to 100"},
 		{"av above the host maximum", url.Values{"av_mb": {"301"}}, "Enter a whole number from 1 to 300"},
 		{"av below documents", url.Values{"documents_mb": {"80"}, "av_mb": {"20"}}, "Audio and video cannot be lower than documents and images."},
+		{"av below the default documents", url.Values{"av_mb": {"20"}}, "Audio and video cannot be lower than documents and images."},
 	}
 	for _, c := range cases {
 		svc := newFakeMediaLimits()
