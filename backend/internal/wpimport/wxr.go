@@ -651,7 +651,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		it.Comments = commentsFromWXR(w.comments, it.Date)
 		d.Items = append(d.Items, it)
 		if typ != "post" && typ != "page" && !hasCustomType(d.Detect.CustomTypes, typ) {
-			d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: typ, Name: typ})
+			d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: typ, Name: typ, ArchiveGuess: true})
 		}
 	}
 	if w := fillElementorTemplates(d.Items, library); w != "" {
