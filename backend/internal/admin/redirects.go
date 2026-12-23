@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -17,6 +18,27 @@ import (
 )
 
 const redirectsPerPage = 25
+
+// redirectPageSizes are the rules list's rows-per-page choices; 200 is the bulk action cap.
+var redirectPageSizes = []int{redirectsPerPage, 50, 100, 200}
+
+// redirectsPageSize reads ?per_page=, falling back to the default for anything off the list.
+func redirectsPageSize(r *http.Request) int {
+	n, err := strconv.Atoi(r.URL.Query().Get("per_page"))
+	if err != nil || !slices.Contains(redirectPageSizes, n) {
+		return redirectsPerPage
+	}
+	return n
+}
+
+func redirectPageSizeOptions(size int) []ui.Option {
+	opts := make([]ui.Option, 0, len(redirectPageSizes))
+	for _, n := range redirectPageSizes {
+		v := strconv.Itoa(n)
+		opts = append(opts, ui.Option{Value: v, Label: v + " rows", Selected: n == size})
+	}
+	return opts
+}
 
 func (a *Admin) mountRedirects(authed *httpx.Group) {
 	authed.HandleFunc("GET /settings/redirects", a.handleRedirects)
@@ -82,7 +104,8 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	page := pageParam(r)
-	list, total, err := rs.ListRedirects(r.Context(), redirect.RedirectListParams{Search: q, Page: page, PerPage: redirectsPerPage})
+	size := redirectsPageSize(r)
+	list, total, err := rs.ListRedirects(r.Context(), redirect.RedirectListParams{Search: q, Page: page, PerPage: size})
 	if err != nil {
 		a.logger().Error("list redirects failed", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirects could not be loaded.")
@@ -92,13 +115,17 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if q != "" {
 		query.Set("q", q)
 	}
+	if size != redirectsPerPage {
+		query.Set("per_page", strconv.Itoa(size))
+	}
 	t := ui.Table{
 		ID: "redirects", Caption: "Redirect rules", BaseURL: a.adminPath + "/settings/redirects", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "source", Label: "From"}, {Key: "target", Label: "To"}, {Key: "code", Label: "Type"}, {Key: "hits", Label: "Hits", Align: "right"}, {Key: "state", Label: "State"}},
 		Query:   q, SearchLabel: "Search redirects",
+		Filters: []ui.Filter{{Name: "per_page", Label: "Rows per page", Options: redirectPageSizeOptions(size)}},
 		Bulk:    []ui.BulkAction{{Label: "Turn on", Action: a.adminPath + "/settings/redirects/bulk", Value: "on"}, {Label: "Turn off", Action: a.adminPath + "/settings/redirects/bulk", Value: "off"}, {Label: "Delete", Action: a.adminPath + "/settings/redirects/bulk", Value: "delete", Danger: true}},
 		BulkURL: a.adminPath + "/settings/redirects/bulk",
-		Page:    ui.Pagination{Page: page, PerPage: redirectsPerPage, Total: total, BaseURL: a.adminPath + "/settings/redirects", Query: query},
+		Page:    ui.Pagination{Page: page, PerPage: size, Total: total, BaseURL: a.adminPath + "/settings/redirects", Query: query},
 		Empty:   ui.Empty{Icon: "corner-up-right", Title: "No redirects", Body: "A redirect sends visitors from an old address to a new one. Create one, or start from the 404 log.", Actions: []ui.Button{{Label: "New redirect", Href: a.adminPath + "/settings/redirects/new", Variant: "primary"}}},
 	}
 	t.CreatedID = createdID(r)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -47,7 +48,13 @@ func (f *fakeRedirects) ListRedirects(_ context.Context, p redirect.RedirectList
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].SourcePath < out[j].SourcePath })
-	return out, len(out), nil
+	total := len(out)
+	perPage := p.PerPage
+	if perPage <= 0 {
+		perPage = 50
+	}
+	lo := min((max(p.Page, 1)-1)*perPage, total)
+	return out[lo:min(lo+perPage, total)], total, nil
 }
 func (f *fakeRedirects) GetRedirect(_ context.Context, id uuid.UUID) (*redirect.Redirect, error) {
 	if rd, ok := f.rules[id]; ok {
@@ -69,6 +76,7 @@ func (f *fakeRedirects) CreateRedirect(_ context.Context, in *redirect.CreateRed
 		}
 	}
 	rd := f.add(in.SourcePath, in.TargetURL, in.StatusCode)
+	rd.IsActive = !in.Inactive
 	if in.NotFoundLogID != nil {
 		f.linked[*in.NotFoundLogID] = rd.ID
 		if e, ok := f.log[*in.NotFoundLogID]; ok {
@@ -558,5 +566,60 @@ func TestNotFoundLogVisitorFilter(t *testing.T) {
 	}
 	if issues := a11y.Check(bots, a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %v", issues)
+	}
+}
+
+func TestRedirectListPageSize(t *testing.T) {
+	t.Parallel()
+
+	g, fr := newRedirectRig(t)
+	for i := range 120 {
+		fr.add(fmt.Sprintf("/old-%03d", i), fmt.Sprintf("/new-%03d", i), 301)
+	}
+	get := func(query string) string {
+		t.Helper()
+		rec := g.do("GET", "/admin/settings/redirects"+query, "owner-token", nil, nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET %s: %d", query, rec.Code)
+		}
+		return rec.Body.String()
+	}
+	rows := func(body string) int { return strings.Count(body, `id="row-`) }
+
+	body := get("?per_page=100")
+	if n := rows(body); n != 100 {
+		t.Errorf("per_page=100 shows %d rows", n)
+	}
+	if !strings.Contains(body, `name="per_page"`) || !strings.Contains(body, `<option value="100" selected`) {
+		t.Error("the rows-per-page select should offer the sizes with 100 selected")
+	}
+	if p2 := get("?per_page=100&page=2"); rows(p2) != 20 || !strings.Contains(p2, "per_page=100") {
+		t.Errorf("page 2 at 100 per page: %d rows, per_page kept = %v", rows(p2), strings.Contains(p2, "per_page=100"))
+	}
+	for _, q := range []string{"", "?per_page=999999", "?per_page=abc", "?per_page=-5", "?per_page=0"} {
+		b := get(q)
+		if n := rows(b); n != 25 {
+			t.Errorf("GET %q shows %d rows, want 25", q, n)
+		}
+		if strings.Contains(b, "per_page=25") {
+			t.Errorf("GET %q: the default size should not be in page links", q)
+		}
+	}
+	if b := get("?per_page=50&q=old-0"); rows(b) != 50 || !strings.Contains(b, "q=old-0") {
+		t.Errorf("per_page with a search: %d rows", rows(b))
+	}
+	if m := slices.Max(redirectPageSizes); m > 200 {
+		t.Errorf("largest page size %d exceeds the bulk cap of 200", m)
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
+
+	for i := range 30 {
+		fr.addLog(fmt.Sprintf("/missing-%02d", i), 1)
+	}
+	rec := g.do("GET", "/admin/settings/redirects/404?per_page=100", "owner-token", nil, nil)
+	if n := strings.Count(rec.Body.String(), `id="row-`); n != 25 {
+		t.Errorf("404 log shows %d rows with per_page=100, want its own 25", n)
 	}
 }
