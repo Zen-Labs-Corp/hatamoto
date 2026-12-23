@@ -122,7 +122,38 @@ func buildHeadViewWith(ctx context.Context, v *PageView, f HeadFilter, sg SiteGr
 	verificationHead(&h, v)
 	h.Scripts = append(h.Scripts, ldScripts...)
 	h.Ext = append(h.Ext, dropDuplicateAlternates(extTags, h.Alt)...)
+	dropShadowedDefaults(&h, extTags)
 	return h
+}
+
+// dropShadowedDefaults removes the two core fallbacks a plugin tag already
+// covers: the bare robots default when the plugin prints a robots meta, and the
+// logo share image when it prints og:image or twitter:image. A robots or image
+// value from the entry or the site settings is never dropped.
+func dropShadowedDefaults(h *headView, tags []extTag) {
+	for _, t := range tags {
+		if t.Kind != "meta" {
+			continue
+		}
+		switch {
+		case h.defaultRobots && strings.EqualFold(t.Name, "robots"):
+			h.Robots, h.defaultRobots = "", false
+		case h.logoImage && (t.Property == "og:image" || t.Name == "twitter:image"):
+			h.OG = dropMeta(h.OG, "og:image")
+			h.Twitter = dropMeta(h.Twitter, "twitter:image")
+			h.logoImage = false
+		}
+	}
+}
+
+func dropMeta(list []metaPair, key string) []metaPair {
+	out := list[:0:0]
+	for _, m := range list {
+		if m.Key != key {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 // dropDuplicateAlternates removes plugin rel=alternate hreflang links the host

@@ -762,7 +762,7 @@ func (v *seoService) Analyze(ctx context.Context, id uuid.UUID) (seosvc.Panel, e
 	if set, err := v.backend.Get(ctx); err == nil {
 		in.SEO, in.SchemaSlug = &set, e.Schema.Slug
 		if cfg, err := s.siteConfig.Get(ctx); err == nil && cfg != nil {
-			in.SiteName, in.Tagline = cfg.CompanyName, cfg.Tagline
+			in.SiteName, in.Tagline, in.LogoURL = cfg.CompanyName, cfg.Tagline, cfg.LogoURL
 		}
 	}
 	in.Home = s.isHomepage(ctx, e.ID)

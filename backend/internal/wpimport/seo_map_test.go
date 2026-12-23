@@ -234,3 +234,15 @@ func TestDefaultAdminRobotsFilterDropsEmptiedGroup(t *testing.T) {
 		t.Errorf("robots = %q", got)
 	}
 }
+
+func TestRobotsTxtOptionDropsSEOPluginBlock(t *testing.T) {
+	t.Parallel()
+
+	block := "# START YOAST BLOCK\n# ---\nUser-agent: *\nDisallow:\n# ---\n# END YOAST BLOCK\n"
+	p := buildSEOPlan(&SEOFile{Plugin: "rankmath", Values: map[string]any{"robots_txt_content": block}}, nil, testSchemaOf, "")
+	for _, f := range p.Fields {
+		if f.Key == "robots.extra" {
+			t.Fatalf("robots.extra planned from an SEO plugin block only: %+v", f)
+		}
+	}
+}

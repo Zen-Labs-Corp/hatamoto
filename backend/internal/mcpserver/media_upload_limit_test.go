@@ -21,6 +21,11 @@ func (createOnlyRepo) Create(context.Context, *media.Media) error { return nil }
 func callMediaUpload(t *testing.T, size int) (*mcp.CallToolResult, string) {
 	t.Helper()
 	svc := media.NewService(createOnlyRepo{}, media.Config{UploadDir: t.TempDir(), MaxSizeMB: 1, MaxAVSizeMB: 300}, slog.Default())
+	return callMediaUploadOn(t, svc, size)
+}
+
+func callMediaUploadOn(t *testing.T, svc *media.Service, size int) (*mcp.CallToolResult, string) {
+	t.Helper()
 	ts := newTestServer(t, []hmauth.APIKeyScope{hmauth.ScopeWriteMedia}, Deps{Media: svc})
 	c := mcp.NewClient(&mcp.Implementation{Name: "t", Version: "1"}, nil)
 	sess, err := c.Connect(context.Background(), &mcp.StreamableClientTransport{
@@ -53,5 +58,17 @@ func TestMCPMediaUploadSmallAVAccepted(t *testing.T) {
 	res, text := callMediaUpload(t, 100<<10)
 	if res.IsError {
 		t.Errorf("a small mp3 was refused: %q", text)
+	}
+}
+
+// The per-call limit is the owner's value, below the host ceiling that sizes
+// the transport.
+func TestMCPMediaUploadRefusesOverEffectiveLimit(t *testing.T) {
+	svc := media.NewService(createOnlyRepo{}, media.Config{UploadDir: t.TempDir(), MaxSizeMB: 5, MaxAVSizeMB: 300}, slog.Default())
+	one := 1
+	svc.SetLimitSource(func(context.Context) (media.Overrides, error) { return media.Overrides{DocMB: &one}, nil })
+	res, text := callMediaUploadOn(t, svc, 2<<20)
+	if !res.IsError || !strings.Contains(text, "limit 1 MB") {
+		t.Errorf("isError=%v %q, want a refusal naming the effective limit 1 MB", res.IsError, text)
 	}
 }

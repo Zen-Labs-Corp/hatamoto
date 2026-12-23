@@ -99,11 +99,17 @@ type Options struct {
 	Drafts bool     `json:"drafts"`
 	Media  bool     `json:"media"`
 	Menus  bool     `json:"menus"`
+	// WooPages imports the WooCommerce cart, checkout and account pages
+	// (omitzero: off, they are left out).
+	WooPages bool `json:"woo_pages,omitzero"`
 	// KeepPatterns keeps this site's URL patterns instead of copying
 	// WordPress's permalink structure (old URLs then redirect).
 	KeepPatterns bool `json:"keep_patterns"`
 	// KeepEdited leaves items alone that were edited here since the last import.
 	KeepEdited bool `json:"keep_edited"`
+	// RestoreDeleted creates again the items and redirects deleted here since
+	// the last import (omitzero: older stored runs read back false).
+	RestoreDeleted bool `json:"restore_deleted,omitzero"`
 	// NoSEOLive skips reading the old site's SEO settings from its pages
 	// (inverted so older stored options keep the read on).
 	NoSEOLive bool `json:"no_seo_live"`
@@ -196,6 +202,8 @@ type Manager struct {
 
 	// runFn is the import itself; tests replace it with a fake engine.
 	runFn func(ctx context.Context, id uuid.UUID, rec *record, o Options, seo *wpimport.SEOFile, rules *wpimport.RedirectsFile, actor Actor, host string, j *job)
+	// retryFn is the media retry; tests replace it.
+	retryFn func(ctx context.Context, id uuid.UUID, rec *record, prev *wpimport.Result, actor Actor, j *job)
 	// gap, when set, runs after a start has changed the run's status and
 	// before its job launches (tests use it to cancel in that window).
 	gap func()
@@ -214,6 +222,9 @@ type job struct {
 	canceled bool
 	// scan is a job that reads the source (its row says "scanning").
 	scan bool
+	// retry is a job that must not settle its run: the run is completed and the
+	// job puts it back as it was, even when it never got to start.
+	retry bool
 }
 
 // cached keeps the last scanned source in memory so starting the import does
@@ -240,6 +251,7 @@ func New(cfg Config) *Manager {
 	ctx, cancel := context.WithCancel(context.Background())
 	m := &Manager{cfg: cfg, ctx: ctx, cancel: cancel, jobs: map[uuid.UUID]*job{}}
 	m.runFn = m.runJob
+	m.retryFn = m.retryMediaJob
 	if cfg.Pool != nil && !cfg.NoSweepLoop {
 		m.wg.Add(1)
 		go m.sweepLoop()
@@ -503,7 +515,7 @@ func (m *Manager) launch(id uuid.UUID, j *job, fn func(context.Context, *job)) {
 				m.finishFailed(context.WithoutCancel(j.ctx), id, fmt.Errorf("the import stopped unexpectedly: %v", p))
 			}
 		}()
-		if err := j.ctx.Err(); err != nil {
+		if err := j.ctx.Err(); err != nil && !j.retry {
 			m.settle(id, j, err)
 			return
 		}
@@ -604,10 +616,13 @@ func (m *Manager) scanJob(ctx context.Context, id uuid.UUID, j *job) {
 	_, _ = m.cfg.Pool.Exec(ctx, `UPDATE hatamoto_import_runs SET phase = 'read' WHERE id = $1`, id)
 	dump, client, err := m.load(ctx, id, rec.st, j)
 	if err == nil {
+		err = wpimport.AdoptLegacyKey(ctx, m.cfg.Pool, dump)
+	}
+	if err == nil {
 		var state *wpimport.SiteState
-		store := wpimport.NewStore(m.cfg.Pool, dump.Site.URL)
+		store := wpimport.NewStore(m.cfg.Pool, dump.Site.Key())
 		report := wpimport.Scan(dump, dump.Site.URL)
-		if state, err = wpimport.InspectSite(ctx, m.cfg.Pool, wpimport.KeyPrefix(dump.Site.URL)); err == nil {
+		if state, err = wpimport.InspectSite(ctx, m.cfg.Pool, wpimport.KeyPrefix(dump.Site.Key())); err == nil {
 			report.ApplySiteState(state)
 			var raw []byte
 			raw, _ = jsonx.Marshal(report)
@@ -749,14 +764,18 @@ func (m *Manager) runJob(ctx context.Context, id uuid.UUID, rec *record, o Optio
 			return
 		}
 	}
-	wpimport.Selection{Types: o.Types, Drafts: o.Drafts, Menus: o.Menus}.Apply(dump)
-	store := wpimport.NewStore(m.cfg.Pool, dump.Site.URL)
+	wpimport.Selection{Types: o.Types, Drafts: o.Drafts, Menus: o.Menus, WooPages: o.WooPages}.Apply(dump)
+	if err := wpimport.AdoptLegacyKey(ctx, m.cfg.Pool, dump); err != nil {
+		fail(err)
+		return
+	}
+	store := wpimport.NewStore(m.cfg.Pool, dump.Site.Key())
 	if store.Ref() != rec.sourceRef {
 		fail(fmt.Errorf("the source now identifies as %s, not %s: start again from the first step", store.Ref(), rec.sourceRef))
 		return
 	}
 	opts := wpimport.Options{
-		Actor: &actor.ID, AllowPrivate: m.AllowPrivate, Client: client, NoPermalinks: o.KeepPatterns, KeepEdited: o.KeepEdited,
+		Actor: &actor.ID, AllowPrivate: m.AllowPrivate, Client: client, NoPermalinks: o.KeepPatterns, KeepEdited: o.KeepEdited, RestoreDeleted: o.RestoreDeleted,
 		SkipMedia: !o.Media, NoSEOLive: o.NoSEOLive, SEOFile: seo, RedirectsFile: rules, NoProbeRedirects: o.NoProbeRedirects, FormFiles: m.formFilePaths(id), FormEntries: o.FormEntries, NoForms: o.NoForms, Progress: j.say, Purge: m.cfg.Purge, Stored: map[string]any{"kind": rec.st.Kind, "url": rec.st.URL, "user": rec.st.User, "wizard": o},
 	}
 	if m.cfg.AdminPath != nil {

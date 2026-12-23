@@ -359,3 +359,28 @@ func TestDefaultThemeCSSMinifyKeepsRules(t *testing.T) {
 		}
 	}
 }
+
+// A theme with "defaultCSS": false gets only its own stylesheets in the bundle;
+// without it the default theme's (wp-compat.css, sections/*.css) follow its own.
+func TestBundleDefaultCSSOptOut(t *testing.T) {
+	t.Parallel()
+	own := func(manifest string) *Theme {
+		th, err := LoadTheme(layered([]fs.FS{fstest.MapFS{
+			"theme.json":                   {Data: []byte(manifest)},
+			"assets/css/base.css":          {Data: []byte(".own-base{color:red}")},
+			"assets/css/sections/hero.css": {Data: []byte(".own-hero{margin:0}")},
+		}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return th
+	}
+	css, _, _ := buildBundle(own(`{"name":"own","defaultCSS":false}`))
+	if string(css) != ".own-base{color:red}.own-hero{margin:0}" {
+		t.Errorf("opted out: bundle %q, want the theme's own CSS only", css)
+	}
+	css, _, _ = buildBundle(own(`{"name":"own"}`))
+	if !strings.HasPrefix(string(css), ".own-base{color:red}") || !strings.Contains(string(css), ".wp-block-image") {
+		t.Errorf("default: the default theme's CSS must follow the theme's own (%d bytes)", len(css))
+	}
+}
