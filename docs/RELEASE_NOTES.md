@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported forms keep their captcha switched on
+
+- **What.** A form that had a captcha in WordPress came across without a spam check. Contact Form 7's reCAPTCHA or Turnstile integration, which guards every form of the site, was dropped with no word in the report; the other form plugins only said "turn on captcha for this form". The import now switches the form's spam check on. For Contact Form 7 it finds the integration on the site's home page when it reads the site's address, and a `[turnstile]`, `[recaptcha]` or Really Simple CAPTCHA tag in a form counts too; a WPForms form's "Enable CAPTCHA" setting counts as well. The captcha keys cannot come across, since they live in the plugin's settings: the scan's Forms row and the form's report line say to set them under Forms > Spam protection. Until keys are set the form takes submissions unchecked, and the form's settings and Spam protection say keys are missing.
+- **Compatibility.** New imports only. A form an earlier import created keeps its settings; a re-sync does not change imported forms. On a site that already has captcha keys, the imported forms ask visitors for the check straight away.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress re-sync keeps the site settings you changed
 
 - **What.** A re-sync of a WordPress import put the WordPress tagline back over one the owner had changed here, and did the same to the home page, the trailing slash setting, the Additional CSS and the global SEO settings, with no line in the report. The import now records what it left in each site setting it writes. A re-sync refreshes a setting only while it still holds that value; a setting changed here stays, and the report lists it under **Settings changed here** by its admin name, with the value here and the one WordPress has (`kept_settings` in the command's JSON). Settings nobody changed still follow WordPress. Resuming an interrupted first import sets everything up as before. See [WordPress import reference](site/migrate-contribute/wordpress-import-reference.md#re-runs-and-re-sync).

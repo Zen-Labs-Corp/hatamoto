@@ -350,7 +350,7 @@ func (b *gfBuilder) field(gf gfField) {
 		b.composite(gf, f)
 		return
 	case "captcha":
-		b.note("had a captcha: turn on captcha for this form")
+		markCaptcha(&b.m)
 		return
 	case "honeypot":
 		return
