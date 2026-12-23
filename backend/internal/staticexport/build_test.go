@@ -370,6 +370,35 @@ func TestBuild_AssetCacheBusterExportedByPath(t *testing.T) {
 	}
 }
 
+func TestBuild_PluginAssetsWithVersionQuery(t *testing.T) {
+	f := newFake("/admin", "/", "/a", "/b")
+	const css = "/p/listings/assets/leaflet/leaflet.css"
+	head := `<link rel="stylesheet" href="` + css + `?v=0.6.0">`
+	f.html("/", head+`<a href="/a">a</a><a href="/b">b</a>`)
+	f.html("/a", head+`<link rel="stylesheet" href="/p/listings/assets/map.css?v=0.6.0">`)
+	f.html("/b", head+`<link rel="stylesheet" href="/p/listings/assets/map.css">`+
+		`<a href="/p/listings/search?v=1">s</a><a href="/blog?utm=x">u</a><a href="/blog?page=2">n</a>`)
+	f.put(css, "text/css", `.m{background:url(images/x.png)}`)
+	f.put("/p/listings/assets/leaflet/images/x.png", "image/png", "png")
+	f.put("/p/listings/assets/map.css", "text/css", ".a{}")
+	m, rep, _, err := build(t, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustHave(t, m, "p/listings/assets/leaflet/leaflet.css", "p/listings/assets/leaflet/images/x.png", "p/listings/assets/map.css")
+	for _, p := range []string{css, "/p/listings/assets/map.css"} {
+		if f.counts[p] != 1 {
+			t.Errorf("%s fetched %d times, want 1", p, f.counts[p])
+		}
+		if f.called(p + "?v=0.6.0") {
+			t.Errorf("%s fetched with its query", p)
+		}
+	}
+	if rep.Skipped != 1 || !f.called("/blog?page=2") || f.called("/p/listings/search?v=1") || f.called("/blog?utm=x") {
+		t.Errorf("skipped = %d (want 1: utm; the excluded search route drops silently), warnings %v", rep.Skipped, rep.Warnings)
+	}
+}
+
 func TestBuild_RedirectStubsAndLines(t *testing.T) {
 	f := newFake("/admin", "/")
 	f.html("/", `<a href="/old">o</a>`)
