@@ -23,6 +23,11 @@
 {{template "hm/taginput" (dict "ID" "fs-notify" "Key" "notify_email" "Label" "Add a recipient" "Placeholder" "name@company.com" "Hint" "Enter or comma after each address. Empty uses the address in Settings > Email.")}}
 <p class="hm-field__error" data-hm-fs-err="settings.notify_email" hidden></p>
 </div>
+<div class="hm-field">
+<span class="hm-field__label" id="fs-bcc-label">Hidden copy to</span>
+{{template "hm/taginput" (dict "ID" "fs-bcc" "Key" "notify_bcc" "Label" "Add a hidden recipient" "Placeholder" "name@agency.com" "Hint" "Each gets a copy of their own: no one else sees these addresses, and they do not see the others.")}}
+<p class="hm-field__error" data-hm-fs-err="settings.notify_bcc" hidden></p>
+</div>
 {{template "hm/field" (dict "ID" "fs-notify-subject" "Name" "notify_subject" "Label" "Subject" "Placeholder" "New enquiry" "Help" "Click a field to put its answer in the subject." "Attrs" (attrmap "data-hm-fs" "notify_subject" "maxlength" "200" "autocomplete" "off"))}}
 <p class="hm-field__help" data-hm-fs-subject-preview hidden></p>
 {{if .Tokens}}<div class="hm-fs__tokens" role="group" aria-label="Fields to put in the subject">{{range .Tokens}}{{template "hm/button" (dict "Label" . "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-fs-token" (printf "{{%s}}" .) "data-hm-fs-target" "fs-notify-subject"))}}{{end}}</div>{{end}}
@@ -72,8 +77,11 @@
 {{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" (dict "ID" "fs-danger" "Title" "Danger zone")}}
 <p class="hm-muted">Duplicate makes a paused copy with the same fields and settings. Archive takes the form out of use and keeps its submissions. Delete removes the form and all its submissions.</p>
+<form method="post" action="{{adminPath}}/forms/design/{{.ID}}/duplicate" id="fs-duplicate">{{template "hm/csrf" $}}
+{{template "hm/field" (dict "ID" "fs-duplicate-slug" "Name" "slug" "Label" "Identifier of the copy" "Placeholder" (printf "copy-of-%s" .Slug) "Help" "Optional. Themes and the [form] shortcode find the copy by it. Left empty, one is made from the name." "Attrs" (attrmap "maxlength" "90" "autocomplete" "off" "pattern" "[a-z0-9]+(-[a-z0-9]+)*"))}}
+</form>
 {{template "hm/card-foot"}}
-<form method="post" action="{{adminPath}}/forms/design/{{.ID}}/duplicate">{{template "hm/csrf" $}}{{template "hm/button" (dict "Label" "Duplicate form" "Type" "submit")}}</form>
+{{template "hm/button" (dict "Label" "Duplicate form" "Type" "submit" "Attrs" (attrmap "form" "fs-duplicate"))}}
 {{template "hm/button" (dict "Label" "Archive" "Attrs" (attrmap "data-hm-fs-archive" ""))}}
 {{template "hm/button" (dict "Label" "Delete form" "Variant" "danger-text" "Icon" "trash" "Href" (printf "%s/forms/delete/%s" adminPath .ID))}}
 {{template "hm/card-foot-end"}}

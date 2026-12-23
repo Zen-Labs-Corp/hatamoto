@@ -64,6 +64,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
    - **wp-content addresses left in the text**: links to old WordPress files. This list should be empty.
 2. Open each page under **Pages to review** and fix it in the editor.
+3. If media files were not imported (for example too large), raise the limit in **Settings > Media**, then select **Retry failed media** on the report. Pages that used those files link to them after a **Re-sync from the old site**.
 
 ### Pick your look
 

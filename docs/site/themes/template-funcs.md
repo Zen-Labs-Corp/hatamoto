@@ -12,9 +12,9 @@ Every function here is generic (nothing in it knows a site, a language or a sche
 
 ## Markers
 
-Never write `data-hm-*` attributes by hand. The `section` partial already adds `<section {{hmsec .}}>`, so section templates do not repeat it.
+Never write `data-hm-*` attributes by hand. The `section` partial already adds `<section {{hmsec .}}>`, so section templates do not repeat it. A theme that ships its own `section` partial puts `{{hmsec .}}` on its own element (see [Change the section wrapper](sections.md#change-the-section-wrapper)).
 
-- `hmsec .` prints `data-hm-section` and `data-hm-type`.
+- `hmsec .` prints `data-hm-section` and `data-hm-type`, an `id` with the section id when that id is a short slug (so `/#quickstart` scrolls to it), and `data-hm-needs-live` for a section that only works on a live site (one a plugin placed).
 - `hmf "heading"` prints `data-hm-field="heading"`. Path segments are joined with dots, so `{{hmf "faqs" $i "answer"}}` gives `faqs.2.answer`.
 - `hment id` prints `data-hm-entity` and is used on `<main>` in `base.html`.
 
@@ -24,7 +24,7 @@ See [Builder contract](builder-contract.md) for what the editor does with them.
 
 `cta`, `safeurl` and `safeHref` are the same function: they validate an href and allow only `http`, `https`, `mailto`, `tel`, `sms` and relative targets. Anything else becomes `#`. `telHref` builds a `tel:` link, keeping digits and a leading `+`. A `mailto:` link from these functions is encoded after the page is rendered (see [Email protection](engine-details.md#email-protection)), so a theme must not compare the rendered HTML against the literal address.
 
-`imgsrc` allows http, https, relative and raster `data:` image URLs and returns `""` otherwise. `embedAllowed` reports whether an iframe address is on the allowed list, and additionally accepts Google Maps and OpenStreetMap embeds. `srcset .Entity.Image` returns `"/media/a_medium.jpg 300w, ..."` built from the resized copies of a stored media file (the square thumbnail is skipped). It returns `""` for remote URLs and for files with no copies. It lists only copies in the original format. `picturesources .Entity.Image "100vw"` (the second argument is the `sizes` attribute) returns the `<source>` elements (AVIF, then WebP) for the same file, or `""` when there are none; put it inside `<picture>` before the `<img>`: `<picture>{{picturesources .Entity.Image "100vw"}}<img src="..." srcset="{{srcset .Entity.Image}}" sizes="100vw"></picture>`.
+`imgsrc` allows http, https, relative and raster `data:` image URLs and returns `""` otherwise. `embedAllowed` reports whether an iframe address is on the allowed list, and additionally accepts Google Maps and OpenStreetMap embeds. `srcset .Entity.Image` returns `"/media/a_medium.jpg 300w, ..., /media/a.jpg 3000w"` built from the 300, 1024, 1600 and 2400 px copies of a stored media file that are narrower than the original, then the original (the square thumbnail is skipped). It returns `""` for remote URLs and for files with no copies. It lists only copies in the original format. `picturesources .Entity.Image "100vw"` (the second argument is the `sizes` attribute) returns the `<source>` elements (AVIF, then WebP) for the same file, or `""` when there are none; put it inside `<picture>` before the `<img>`: `<picture>{{picturesources .Entity.Image "100vw"}}<img src="..." srcset="{{srcset .Entity.Image}}" sizes="100vw"></picture>`.
 
 `asset "js/site.js"` returns the address of a file under the theme's `assets/` folder with its content version attached, for example `/theme/assets/js/site.js?v=0123456789ab`. Use it for scripts, images and fonts a layout or partial links by hand: a request that carries the file's current version is cached for a year (`immutable`), and the address changes as soon as the file does. A name that matches no file comes back without the version.
 
