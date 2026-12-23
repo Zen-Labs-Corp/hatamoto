@@ -15,22 +15,19 @@ import (
 func TestShopRoleOf(t *testing.T) {
 	for name, tc := range map[string]struct {
 		it   Item
-		woo  bool
 		want string
 	}{
-		"cart block, raw":           {Item{Raw: "<!-- wp:paragraph --><p>Free fitting.</p><!-- /wp:paragraph -->\n<!-- wp:woocommerce/cart -->\n<div class=\"wp-block-woocommerce-cart\"><!-- wp:woocommerce/checkout-fields-block /--></div>"}, true, shopRoleCart},
-		"checkout block, rendered":  {Item{Content: `<div data-block-name="woocommerce/checkout" class="wp-block-woocommerce-checkout alignwide">`}, true, shopRoleCheckout},
-		"cart shortcode":            {Item{Content: "<p>[woocommerce_cart]</p>"}, false, shopRoleCart},
-		"account shortcode":         {Item{Raw: "<!-- wp:shortcode -->[woocommerce_my_account]<!-- /wp:shortcode -->"}, true, shopRoleAccount},
-		"order tracking":            {Item{Raw: "[woocommerce_order_tracking]"}, true, shopRoleTracking},
-		"classic shortcode block":   {Item{Raw: `<!-- wp:woocommerce/classic-shortcode {"shortcode":"checkout"} /-->`}, true, shopRoleCheckout},
-		"classic cart, rendered":    {Item{Content: `<div class="woocommerce"><form class="woocommerce-cart-form" action="/cart/">`}, true, shopRoleCart},
-		"account over REST":         {Item{Content: `<div class="woocommerce"></div>`}, true, shopRoleAccount},
-		"empty box, no WooCommerce": {Item{Content: `<div class="woocommerce"></div>`}, false, ""},
-		"empty box with raw text":   {Item{Content: `<div class="woocommerce"></div>`, Raw: "<p>hi</p>"}, true, ""},
-		"ordinary page":             {Item{Content: "<p>Buy a bike in the shop.</p>", Raw: "<p>Buy a bike in the shop.</p>"}, true, ""},
+		"cart block, raw":          {Item{Raw: "<!-- wp:paragraph --><p>Free fitting.</p><!-- /wp:paragraph -->\n<!-- wp:woocommerce/cart -->\n<div class=\"wp-block-woocommerce-cart\"><!-- wp:woocommerce/checkout-fields-block /--></div>"}, shopRoleCart},
+		"checkout block, rendered": {Item{Content: `<div data-block-name="woocommerce/checkout" class="wp-block-woocommerce-checkout alignwide">`}, shopRoleCheckout},
+		"cart shortcode":           {Item{Content: "<p>[woocommerce_cart]</p>"}, shopRoleCart},
+		"account shortcode":        {Item{Raw: "<!-- wp:shortcode -->[woocommerce_my_account]<!-- /wp:shortcode -->"}, shopRoleAccount},
+		"order tracking":           {Item{Raw: "[woocommerce_order_tracking]"}, shopRoleTracking},
+		"classic shortcode block":  {Item{Raw: `<!-- wp:woocommerce/classic-shortcode {"shortcode":"checkout"} /-->`}, shopRoleCheckout},
+		"classic cart, rendered":   {Item{Content: `<div class="woocommerce"><form class="woocommerce-cart-form" action="/cart/">`}, shopRoleCart},
+		"empty WooCommerce box (any shop shortcode over REST)": {Item{Content: `<div class="woocommerce"></div>`}, ""},
+		"ordinary page": {Item{Content: "<p>Buy a bike in the shop.</p>", Raw: "<p>Buy a bike in the shop.</p>"}, ""},
 	} {
-		if got := shopRoleOf(&tc.it, tc.woo); got != tc.want {
+		if got := shopRoleOf(&tc.it); got != tc.want {
 			t.Errorf("%s: %q, want %q", name, got, tc.want)
 		}
 	}
@@ -40,7 +37,7 @@ func TestShopRoleOf(t *testing.T) {
 func shopDump() *Dump {
 	return &Dump{Site: Site{URL: "https://shop.example"},
 		Detect: Detection{Namespaces: []string{"wp/v2", "wc/v3", "wc/store/v1"},
-			CustomTypes: []CustomType{{Slug: "product", Name: "Products", RESTBase: "product", HasArchive: true, ArchivePath: "/shop"}}},
+			CustomTypes: []CustomType{{Slug: "product", Name: "Products", RESTBase: "product", HasArchive: true, ArchiveSlug: "shop"}}},
 		Items: []Item{
 			{ID: "35", Type: "page", Status: wpPublish, Slug: "shop", Title: "Shop", Link: "https://shop.example/shop/"},
 			{ID: "36", Type: "page", Status: wpPublish, Slug: "cart", Title: "Cart", Link: "https://shop.example/cart/",
@@ -55,12 +52,14 @@ func shopDump() *Dump {
 
 // The scan of a WooCommerce site said "100% import without changes" and named
 // no shop. It now says plainly that shop functions do not come across, counts
-// the products as small losses and lists the shop pages, which become drafts.
+// the products as small losses, says which pages are left out and lists the
+// shop page, which becomes a draft.
 func TestScanSaysShopFunctionsDoNotComeAcross(t *testing.T) {
 	d := shopDump()
 	markShop(d, nil)
+	leaveOutByDefault(d)
 	roles := map[string]string{}
-	for _, it := range d.Items {
+	for _, it := range append(slices.Clone(d.Items), d.WooPages...) {
 		roles[it.Slug] = it.ShopRole
 	}
 	if want := map[string]string{"shop": shopRoleShop, "cart": shopRoleCart, "checkout": shopRoleCheckout, "my-account": shopRoleAccount, "about": "", "road-105": "", "sealant": ""}; fmt.Sprint(roles) != fmt.Sprint(want) {
@@ -68,26 +67,25 @@ func TestScanSaysShopFunctionsDoNotComeAcross(t *testing.T) {
 	}
 	rep := Scan(d, "test")
 	for _, want := range []string{"WooCommerce: shop functions do not come across, as Hatamoto has no shop.", "2 products come across as pages", "without prices or an Add to cart button.",
-		"The shop, cart, checkout and My account pages are imported as drafts."} {
+		"The cart, checkout and My account pages are left out.", "The shop page is imported as a draft."} {
 		if !strings.Contains(rep.Shop, want) {
 			t.Errorf("shop line %q lacks %q", rep.Shop, want)
 		}
 	}
-	if rep.Fidelity.Percent == 100 || rep.Fidelity.High != 1 || rep.Fidelity.Medium != 6 {
-		t.Errorf("fidelity %+v, want 1 without changes and 6 small losses", rep.Fidelity)
+	if rep.Fidelity.Percent == 100 || rep.Fidelity.High != 1 || rep.Fidelity.Medium != 3 {
+		t.Errorf("fidelity %+v, want 1 without changes and 3 small losses", rep.Fidelity)
 	}
 	var reviewed []string
 	for _, n := range rep.LowFidelity {
 		reviewed = append(reviewed, n.Title+": "+n.Reason)
 	}
-	for _, want := range []string{"Cart: WooCommerce cart page: imported as a draft, it does not work without the shop",
-		"Shop: WooCommerce shop page: imported as a draft; /shop lists the products instead"} {
+	for _, want := range []string{"Shop: WooCommerce shop page: imported as a draft; /shop lists the products instead"} {
 		if !slices.Contains(reviewed, want) {
 			t.Errorf("pages to review %q lack %q", reviewed, want)
 		}
 	}
-	if len(reviewed) != 4 {
-		t.Errorf("pages to review %q: want the four shop pages, not every product", reviewed)
+	if len(reviewed) != 1 {
+		t.Errorf("pages to review %q: want the shop page, not every product", reviewed)
 	}
 	if slices.Contains(rep.UnsupportedPlugins, "WooCommerce") {
 		t.Errorf("WooCommerce is still listed as a plugin that is not imported: %v", rep.UnsupportedPlugins)
@@ -147,8 +145,11 @@ func TestRESTReadsShopPagesFromSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	roles := map[string]string{}
-	for _, it := range d.Items {
+	for _, it := range append(slices.Clone(d.Items), d.WooPages...) {
 		roles[it.Slug] = it.ShopRole
+	}
+	if len(d.WooPages) != 1 || d.WooPages[0].Slug != "basket" {
+		t.Errorf("left out %v, want the cart page with a slug of its own", d.WooPages)
 	}
 	if roles["basket"] != shopRoleCart || roles["shop"] != shopRoleShop || roles["about"] != "" || roles["bike"] != "" {
 		t.Errorf("roles %v", roles)
@@ -156,7 +157,7 @@ func TestRESTReadsShopPagesFromSettings(t *testing.T) {
 	if d.Detect.Shop != "WooCommerce" {
 		t.Errorf("shop %q", d.Detect.Shop)
 	}
-	if ct := d.Detect.CustomTypes; len(ct) != 1 || ct[0].ArchivePath != "/shop" || !ct[0].HasArchive {
+	if ct := d.Detect.CustomTypes; len(ct) != 1 || ct[0].ArchiveSlug != "shop" || !ct[0].HasArchive {
 		t.Errorf("product type %+v, want its archive at /shop", ct)
 	}
 }
@@ -186,6 +187,7 @@ func TestWXRSkipsWooCommerceBookkeepingTaxonomies(t *testing.T) {
 			t.Errorf("term of %s imported", term.Taxonomy)
 		}
 	}
+	Selection{WooPages: true}.Apply(d)
 	for _, it := range d.Items {
 		for _, ref := range it.Terms {
 			if ref.Taxonomy != "product_cat" {
@@ -203,5 +205,23 @@ func TestWXRSkipsWooCommerceBookkeepingTaxonomies(t *testing.T) {
 	a.explainShopPages(shopPaths(d))
 	if got := a.Failures[0].Reason; got != "WooCommerce cart page: imported as a draft, Hatamoto has no shop" {
 		t.Errorf("audit reason %q", got)
+	}
+}
+
+// A menu item for a WooCommerce page that is left out would be a dead link:
+// it is left out too, with a warning. Other items stay.
+func TestMenuLeavesOutItemsOfLeftOutShopPages(t *testing.T) {
+	d := shopDump()
+	markShop(d, nil)
+	leaveOutByDefault(d)
+	r := &Runner{dump: d, res: &Result{}, infos: map[string]*entInfo{}, hosts: map[string]bool{"shop.example": true}}
+	if ri, ok := r.menuItem(context.Background(), MenuItem{ID: "1", Type: "post_type", ObjectID: "36", URL: "https://shop.example/cart/"}); ok {
+		t.Errorf("menu item for the cart page kept: %+v", ri)
+	}
+	if got := strings.Join(r.res.Warnings, "\n"); got != `menu item "Cart" left out: it links a WooCommerce page that is not imported` {
+		t.Errorf("warnings %q", got)
+	}
+	if _, ok := r.menuItem(context.Background(), MenuItem{ID: "2", Title: "Blog", Type: "custom", URL: "https://shop.example/blog/"}); !ok {
+		t.Error("an ordinary menu item was left out")
 	}
 }

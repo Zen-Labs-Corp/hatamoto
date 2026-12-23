@@ -17,9 +17,9 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
-// The WooCommerce cart, checkout and account pages were imported as published
-// pages: frozen copies of an empty cart with prices and dead buttons, in the
-// sitemap. They are drafts now, the owner's own text on them kept. The shop
+// The WooCommerce cart, checkout and account pages, brought back with
+// Selection.WooPages, are drafts with the owner's own text kept: published they
+// were frozen copies of an empty cart with prices and dead buttons. The shop
 // page gives its address to the product archive, a menu item for it links the
 // products, and menu items for the other shop pages are left out.
 func TestWooCommercePagesImportAsDrafts_Integration(t *testing.T) {
@@ -54,13 +54,13 @@ func TestWooCommercePagesImportAsDrafts_Integration(t *testing.T) {
 		dump.Items[i].Slug = "woo-" + dump.Items[i].Slug
 		dump.Items[i].Link = strings.Replace(dump.Items[i].Link, "/"+strings.TrimPrefix(dump.Items[i].Slug, "woo-")+"/", "/"+dump.Items[i].Slug+"/", 1)
 	}
-	dump.Detect.CustomTypes[0].ArchivePath = "/woo-shop"
+	dump.Detect.CustomTypes[0].ArchiveSlug = "woo-shop"
 	dump.Menus = []Menu{{ID: "900", Name: "Main", Slug: "woo-test-main", Items: []MenuItem{
 		{ID: "901", Title: "", Type: "post_type", Object: "page", ObjectID: "35", URL: "https://" + host + "/woo-shop/", Order: 1},
 		{ID: "902", Title: "Basket", Type: "post_type", Object: "page", ObjectID: "36", URL: "https://" + host + "/woo-cart/", Order: 2},
 		{ID: "903", Title: "", Type: "post_type", Object: "page", ObjectID: "13", URL: "https://" + host + "/woo-about/", Order: 3},
 	}}}
-	markShop(dump, nil)
+	markShop(dump, map[string]string{"38": shopRoleAccount})
 	r, err := NewRunner(d, NewStore(pool, "https://"+host), dump, Options{})
 	if err != nil {
 		t.Fatal(err)

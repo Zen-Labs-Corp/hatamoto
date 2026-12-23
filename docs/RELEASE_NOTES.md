@@ -1,10 +1,36 @@
 # Release notes
 
-## Next release: WooCommerce pages import as drafts, and the scan says shop functions do not come across
+## Next release: a WooCommerce import keeps the shop address, drops dead menu links and says what stays behind
 
-- **What.** A WooCommerce site scanned as "100% import without changes". Its cart, checkout and My account pages came across as published pages, frozen copies of an empty cart with prices and dead "Add to cart" buttons, listed in the sitemap, and the shop page was an empty page. These pages (and order tracking) are now found by WooCommerce's page settings or by their shortcode or block and imported as drafts, so text the owner wrote on them is kept and nothing broken is public; they are listed under **Pages to review**. The shop page's address now lists the products, which was the product archive WordPress named (`has_archive`), and a menu item for it links there; menu items for the other shop pages are left out with a warning. The scan has a **Shop** line, also in the report and the command line summary, that says shop functions do not come across, that orders, customers, coupons, payments and stock stay in WordPress, and that products come across as pages without prices or an Add to cart button. Products count as small losses. When WordPress showed the shop page on the front, the site keeps its own home page and the report says why. The URL audit gives the old shop page addresses their reason instead of a bare "answers 404". From an export file, WooCommerce's bookkeeping taxonomies (`product_type`, `product_visibility`, `product_shipping_class`) are no longer imported: they made public archives such as `/product_type/simple/` and one warning per term. Part of #826.
-- **Compatibility.** Imports only. A re-sync of an earlier import turns its published cart, checkout and account pages into drafts. A custom type that names its archive address in WordPress gets that address.
+- **What.** The cart, checkout and My account pages were already left out by default. The import now also finds them under another name or address, from WooCommerce's own page settings (read with an administrator's application password), and leaves out the menu items that linked them, with a warning: those were links to a page that answers 404. The shop page is a draft, so its address lists the products, and a menu item for it links there. When WordPress showed the shop page on the front, the site keeps its own home page and the report says why. An order tracking page is a draft. The scan has a **Shop** line, also in the report and the command line summary, that says shop functions do not come across, which pages are left out, and that products come across as pages without prices or an Add to cart button; products count as small losses instead of "without changes". From an export file, WooCommerce's bookkeeping taxonomies (`product_type`, `product_visibility`, `product_shipping_class`) are no longer imported: they made public archives such as `/product_type/simple/`. Part of #826.
+- **Compatibility.** Imports only. With `--woo-pages` the cart, checkout and account pages come back as drafts, not published.
 - **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: images get 1600 and 2400 px copies
+
+- **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
+- **Compatibility.** Existing images keep their copies and render as before until an owner presses **Rebuild copies** on the **Image formats** card in Media. Large uploads take longer and use more disk, more so with AVIF on.
+- **Plugins.** Private-file link sizes stay thumbnail, medium, large and original.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: pages print default robots, share title and share image
+
+- **What.** A page with no SEO fields now prints a robots meta (`index,follow,max-image-preview:large`), an `og:title` and `twitter:title` equal to its `<title>` (site name included), and an `og:image` and `twitter:image` from the site logo when the logo is not an SVG. The logo keeps the summary card.
+- **Compatibility.** Every public page changes on upgrade: a robots tag appears, `og:title` and `twitter:title` gain the site name, and pages without a share image show the site logo. An entry's own values and saved Settings > SEO values still win.
+- **Plugins.** A `render.head` tag with `name` `robots` replaces the default robots meta, and one with `property` `og:image` (or `name` `twitter:image`) replaces the logo share image. Robots and image values set on an entry or in Settings are not replaced.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the upload size limits are a setting
+
+- **What.** **Settings > Media** sets the largest file for documents and images and for audio and video. Unset, `MEDIA_MAX_SIZE_MB` allows up to 100 MB and the default is 50 MB; a `MEDIA_MAX_SIZE_MB` you set is both the maximum and the default. `MEDIA_MAX_AV_MB` stays the audio and video maximum (300 MB). Audio and video are never limited below the document limit in force.
+- **Compatibility.** An install without `MEDIA_MAX_SIZE_MB` goes from 10 MB to 50 MB for documents and images. A custom reverse proxy with a lower request body limit (nginx `client_max_body_size`, Apache `LimitRequestBody`) must be raised to match, or uploads over its limit fail at the proxy. The installer's own proxy config already allows it.
+- **Migration.** Adds the settings columns. **Rollback floor:** unchanged. An older binary ignores the saved limits.
+
+## Next release: a WordPress re-import leaves what you deleted deleted
+
+- **What.** A re-import used to create again every page, post, custom post type and redirect you had deleted in Hatamoto since the last import. It now leaves them deleted and lists them in the report (`kept_deleted`). `--restore-deleted` (in the wizard: **Bring back items I deleted**) brings them back. A redirect you kept for a deleted page stays as you set it. Forms are still created again.
+- **Compatibility.** A script that relied on a re-run restoring a deleted page now needs `--restore-deleted`. A stored import job reads back with the switch off.
+- **Migration.** None. **Rollback floor:** unchanged. An older binary ignores the new option and creates deleted items again.
 
 ## Next release: the email log keeps no form or private mail bodies
 

@@ -78,6 +78,8 @@ type RedirectsFile struct {
 	UnknownShape int
 	// OverLimit counts usable rules dropped after the first MaxRedirectRules.
 	OverLimit int
+	// keepWildcards lets * sources through (the Redirects screen; the store validates them).
+	keepWildcards bool
 }
 
 // RedirectsFromRedirectionREST builds the rules from the items and groups the
@@ -139,6 +141,7 @@ type rawRedirect struct {
 	code           int
 	matchType      string
 	unknown        bool // the row fits no documented shape
+	line           int  // 1-based line in the file; set by the Redirects screen reader only
 }
 
 func (f *RedirectsFile) add(raw rawRedirect, seen map[string]bool) {
@@ -173,7 +176,7 @@ func (f *RedirectsFile) add(raw rawRedirect, seen map[string]bool) {
 	case strings.Contains(raw.source, "?"):
 		skip(SkipQuery)
 		return
-	case strings.Contains(raw.source, "*"):
+	case strings.Contains(raw.source, "*") && !f.keepWildcards:
 		skip(SkipWildcard)
 		return
 	case !safeRedirectSource(raw.source):

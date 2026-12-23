@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -12,13 +13,11 @@ import (
 
 // WooCommerce keeps its shop on pages of the site: the shop (the product
 // archive), the cart, the checkout, the customer account and order tracking.
-// Their text is a shortcode or a block that only WooCommerce can run. Imported
-// as published pages they became frozen copies of an empty cart with prices
-// and dead "Add to cart" buttons, listed in the sitemap, and the scan called
-// them "without changes". Hatamoto has no shop: these pages are imported as
-// drafts, so the owner's own text on them is kept but nothing broken is
-// public, and the scan and the report say that shop functions do not come
-// across.
+// Hatamoto has no shop. The cart, checkout and account pages are left out by
+// default (leaveOutByDefault); the shop page and order tracking, and those
+// three when Selection.WooPages brings them back, are imported as drafts, so
+// nothing broken is public. The scan and the report say that shop functions do
+// not come across.
 
 // Shop page roles.
 const (
@@ -54,15 +53,10 @@ var (
 	shopRenderedRe = sync.OnceValue(func() *regexp.Regexp {
 		return regexp.MustCompile(`data-block-name="woocommerce/(cart|checkout)"|class="[^"]*\bwp-block-woocommerce-(cart|checkout)\b|class="[^"]*\bwoocommerce-(cart-form|checkout|MyAccount-navigation|form-login|form-track-order)\b`)
 	})
-	// shopEmptyRe is what the account shortcode renders over REST, outside
-	// the page WordPress serves: an empty WooCommerce box.
-	shopEmptyRe = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`^\s*<div class="woocommerce">\s*</div>\s*$`)
-	})
 )
 
 // shopRoleOf reads the WooCommerce role of a page from its body; "" for none.
-func shopRoleOf(it *Item, woo bool) string {
+func shopRoleOf(it *Item) string {
 	norm := func(s string) string {
 		switch s {
 		case "my_account", "form-login", "MyAccount-navigation":
@@ -81,9 +75,6 @@ func shopRoleOf(it *Item, woo bool) string {
 	}
 	if m := shopRenderedRe().FindStringSubmatch(it.Content); m != nil {
 		return norm(firstNonEmpty(m[1:]...))
-	}
-	if woo && it.Raw == "" && shopEmptyRe().MatchString(it.Content) {
-		return shopRoleAccount
 	}
 	return ""
 }
@@ -126,13 +117,10 @@ func (s *RESTSource) shopPageIDs(ctx context.Context, d *Dump) map[string]string
 // plugin itself.
 func markShop(d *Dump, ids map[string]string) {
 	woo := hasNamespacePrefix(d.Detect.Namespaces, "wc/") || hasNamespacePrefix(d.Detect.Namespaces, "woocommerce")
-	archive := ""
 	for _, ct := range d.Detect.CustomTypes {
-		if ct.Slug == "product" {
-			woo = true
-			archive = ct.ArchivePath
-		}
+		woo = woo || ct.Slug == "product"
 	}
+	archive := productArchive(d)
 	found := 0
 	for i := range d.Items {
 		it := &d.Items[i]
@@ -141,7 +129,7 @@ func markShop(d *Dump, ids map[string]string) {
 		}
 		role := ids[it.ID]
 		if role == "" {
-			role = shopRoleOf(it, woo)
+			role = shopRoleOf(it)
 		}
 		if role == "" && archive != "" && it.Link != "" && normPath(underHome(normPath(pathOf(it.Link)), d.Site.HomePath)) == archive {
 			role = shopRoleShop // the page WooCommerce shows its products on
@@ -170,18 +158,6 @@ func shopLine(d *Dump, products int) string {
 	if d.Detect.Shop == "" {
 		return ""
 	}
-	var pages []string
-	seen := map[string]bool{}
-	for _, it := range d.Items {
-		if it.ShopRole != "" && it.Status != wpTrash && !seen[it.ShopRole] {
-			seen[it.ShopRole] = true
-			pages = append(pages, it.ShopRole)
-		}
-	}
-	sort.Slice(pages, func(i, j int) bool { return shopRoleOrder(pages[i]) < shopRoleOrder(pages[j]) })
-	for i, p := range pages {
-		pages[i] = strings.TrimSuffix(shopRoleLabel[p], " page")
-	}
 	parts := []string{d.Detect.Shop + ": shop functions do not come across, as Hatamoto has no shop.", "Orders, customers, coupons, payments, stock and product variations stay in WordPress."}
 	switch {
 	case products == 1:
@@ -189,10 +165,49 @@ func shopLine(d *Dump, products int) string {
 	case products > 1:
 		parts = append(parts, fmt.Sprintf("%d products come across as pages with their text, pictures and categories, without prices or an Add to cart button.", products))
 	}
-	if len(pages) > 0 {
-		parts = append(parts, "The "+joinAnd(pages)+" "+pluralWord(len(pages), "page is", "pages are")+" imported as drafts.")
+	if out := shopPageNames(d.WooPages); len(out) > 0 {
+		parts = append(parts, "The "+joinAnd(out)+" "+pluralWord(len(out), "page is", "pages are")+" left out.")
+	}
+	if drafts := shopPageNames(d.Items); len(drafts) > 0 {
+		parts = append(parts, "The "+joinAnd(drafts)+" "+pluralWord(len(drafts), "page is imported as a draft.", "pages are imported as drafts."))
 	}
 	return strings.Join(parts, " ")
+}
+
+// shopPageNames names the roles of the shop pages among items, in shop order.
+func shopPageNames(items []Item) []string {
+	var roles []string
+	for _, it := range items {
+		if it.ShopRole != "" && it.Status != wpTrash && !slices.Contains(roles, it.ShopRole) {
+			roles = append(roles, it.ShopRole)
+		}
+	}
+	sort.Slice(roles, func(i, j int) bool { return shopRoleOrder(roles[i]) < shopRoleOrder(roles[j]) })
+	for i, role := range roles {
+		roles[i] = strings.TrimSuffix(shopRoleLabel[role], " page")
+	}
+	return roles
+}
+
+// shopSlugRole is the role of a page left out by its standard address.
+var shopSlugRole = map[string]string{"cart": shopRoleCart, "checkout": shopRoleCheckout, "my-account": shopRoleAccount}
+
+// shopSystemPage reports the pages that do nothing without the shop and are
+// left out by default.
+func shopSystemPage(role string) bool {
+	return role == shopRoleCart || role == shopRoleCheckout || role == shopRoleAccount
+}
+
+// leftOutShopPage finds a page that leaveOutByDefault set aside.
+func leftOutShopPage(d *Dump, id string) (Item, bool) {
+	if d == nil {
+		return Item{}, false
+	}
+	i := slices.IndexFunc(d.WooPages, func(it Item) bool { return it.ID == id })
+	if i < 0 {
+		return Item{}, false
+	}
+	return d.WooPages[i], true
 }
 
 func shopRoleOrder(role string) int {
@@ -228,8 +243,8 @@ func shopProducts(d *Dump) int {
 // productArchive is the archive address of the products, "" when none.
 func productArchive(d *Dump) string {
 	for _, ct := range d.Detect.CustomTypes {
-		if ct.Slug == "product" {
-			return ct.ArchivePath
+		if ct.Slug == "product" && ct.HasArchive && archiveSlugRe.MatchString(ct.ArchiveSlug) {
+			return "/" + ct.ArchiveSlug
 		}
 	}
 	return ""

@@ -38,7 +38,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
    - How many posts, pages, drafts, images, categories, tags, authors and menus it found.
    - Your WordPress **permalink** structure, the rule WordPress uses to build post addresses, and whether Hatamoto can use the same rule.
    - Plugins it noticed, such as an SEO plugin, a page builder, a form plugin or a multilingual plugin.
-   - A **Shop** line for a WooCommerce site. Shop functions do not come across: products become pages without prices or an Add to cart button, and the shop, cart, checkout and My account pages are imported as drafts.
+   - A **Shop** line for a WooCommerce site. Shop functions do not come across: products become pages without prices or an Add to cart button, the cart, checkout and My account pages are left out, and the shop page is imported as a draft.
    - **Expected fidelity**: the share of items that come across without loss, and each item that does not, with the reason.
    - A warning if the site is in several languages. Every language is imported and tagged with its own locale. Imported items in a language that is not a public locale of your site stay off the public site, and the import never adds locales itself.
 
@@ -63,6 +63,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
    - **wp-content addresses left in the text**: links to old WordPress files. This list should be empty.
 2. Open each page under **Pages to review** and fix it in the editor.
+3. If media files were not imported (for example too large), raise the limit in **Settings > Media**, then select **Retry failed media** on the report. Pages that used those files link to them after a **Re-sync from the old site**.
 
 ### Pick your look
 

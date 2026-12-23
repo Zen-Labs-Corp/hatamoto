@@ -152,7 +152,7 @@ func TestImportRun_FeedAudioOverLimitStaysLinked(t *testing.T) {
 	itemSchema(t, e)
 	client, hits := audioStandIn(t)
 	exp := readFixtureFeed(t, "audio.xml")
-	over := int64(e.d.Media.Config().MaxSizeMB)<<20 + 1
+	over := e.d.Media.Limits(context.Background()).LimitBytesFor("audio/mpeg") + 1
 	exp.Posts[1].Fields[FieldAudioLength] = strconv.FormatInt(over, 10)
 
 	res := e.run(t, exp, feedOptions(client, true))
