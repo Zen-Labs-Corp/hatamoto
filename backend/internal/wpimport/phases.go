@@ -34,32 +34,58 @@ func (r *Runner) importSettings(ctx context.Context) error {
 	if _, err := r.d.DB.Pool().Exec(ctx, `INSERT INTO hatamoto_site_config (company_name) VALUES ($1) ON CONFLICT (id) DO NOTHING`, firstNonEmpty(s.Title, "Site")); err != nil {
 		return fmt.Errorf("site config row: %w", err)
 	}
+	r.d.Site.Invalidate()
+	cur, err := r.d.Site.Get(ctx)
+	if err != nil {
+		// A site setting must not stop the content import.
+		r.res.Warnings = append(r.res.Warnings, "site settings not fully imported: "+err.Error())
+		return nil
+	}
+	lang, langErr := entity.NormalizeLocale(s.Language)
+	if langErr != nil {
+		lang = ""
+	}
+	// A setting changed here since the import last wrote it is left alone
+	// (settingOpen); the others take the WordPress value, or keep theirs
+	// when WordPress has none.
+	fields := []struct {
+		key, name, want string
+		have            func(*siteconfig.Config) string
+		set             func(*siteconfig.UpdateInput, *string)
+	}{
+		{"site.name", "Site name (Settings > General)", s.Title, func(c *siteconfig.Config) string { return c.CompanyName },
+			func(in *siteconfig.UpdateInput, v *string) { in.CompanyName = v }},
+		{"site.tagline", "Tagline (Settings > General)", s.Tagline, func(c *siteconfig.Config) string { return c.Tagline },
+			func(in *siteconfig.UpdateInput, v *string) { in.Tagline = v }},
+		{"site.timezone", "Time zone (Settings > General)", s.Timezone, func(c *siteconfig.Config) string { return c.Timezone },
+			func(in *siteconfig.UpdateInput, v *string) { in.Timezone = v }},
+		{"site.language", "Language (Settings > General)", lang, func(c *siteconfig.Config) string { return c.Language },
+			func(in *siteconfig.UpdateInput, v *string) { in.Language = v }},
+	}
 	in := siteconfig.UpdateInput{}
-	if s.Title != "" {
-		in.CompanyName = &s.Title
+	var open []int
+	for i, f := range fields {
+		if f.want != "" && !r.settingOpen(f.key, f.name, f.have(cur), f.want) {
+			continue
+		}
+		if f.want != "" {
+			f.set(&in, &fields[i].want)
+		}
+		open = append(open, i)
 	}
-	if s.Tagline != "" {
-		in.Tagline = &s.Tagline
-	}
-	if s.Timezone != "" {
-		in.Timezone = &s.Timezone
-	}
-	if lang, err := entity.NormalizeLocale(s.Language); err == nil {
-		in.Language = &lang
-	}
-	legacyOn := false
-	if cur, err := r.d.Site.Get(ctx); err == nil {
-		legacyOn = cur.LegacyWPRedirects
-	}
-	turnOn, legacyLine := legacyWPDecision(r.state.Mode, r.res.RunNumber <= 1, legacyOn)
+	turnOn, legacyLine := legacyWPDecision(r.state.Mode, r.res.RunNumber <= 1, cur.LegacyWPRedirects)
 	if turnOn {
 		in.LegacyWPRedirects = &turnOn
 	}
-	if _, err := r.d.Site.Update(ctx, in); err != nil {
-		// A site setting must not stop the content import.
+	if after, err := r.d.Site.Update(ctx, in); err != nil {
 		r.res.Warnings = append(r.res.Warnings, "site settings not fully imported: "+err.Error())
-	} else if legacyLine != "" {
-		r.res.Warnings = append(r.res.Warnings, legacyLine)
+	} else {
+		for _, i := range open {
+			r.settingSet(ctx, fields[i].key, fields[i].have(after))
+		}
+		if legacyLine != "" {
+			r.res.Warnings = append(r.res.Warnings, legacyLine)
+		}
 	}
 	r.importCustomCSS(ctx)
 	return nil
@@ -126,8 +152,12 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 		// Each key is checked on its own with the rule of the schema service:
 		// the values come from the remote site, and one bad value must not
 		// take the others (or, at load time, the whole schema) down with it.
+		// A key changed here since the import last wrote it is left alone.
 		good := map[string]any{}
 		for _, k := range sortedKeys(set) {
+			if !r.settingOpen(schemaSettingKey(slug, k), schemaSettingName(sc.Name, k), schemaSetting(sc.Settings, k), fmt.Sprint(set[k])) {
+				continue
+			}
 			cand := map[string]any{k: set[k]}
 			for gk, gv := range good {
 				cand[gk] = gv
@@ -156,18 +186,13 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 			return err
 		}
 		delete(r.schemas, slug)
+		for k, v := range good {
+			r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
+		}
 		return nil
 	}
 	r.schemaOf["post"], r.schemaOf["page"] = "post", "page"
-	turnOn, line := trailingSlashDecision(r.state.Mode, r.opts.NoPermalinks, r.dump.Site.Permalink)
-	if turnOn && r.d.Site != nil {
-		if err := r.d.Site.SetTrailingSlash(ctx, true); err != nil {
-			line = "trailing slash not set: " + err.Error()
-		}
-	}
-	if line != "" && (!turnOn || r.d.Site != nil) {
-		r.res.Warnings = append(r.res.Warnings, line)
-	}
+	r.applyTrailingSlash(ctx)
 	switch {
 	case r.opts.NoPermalinks:
 	case r.state.Mode == ModeExisting:
@@ -204,6 +229,32 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 	}
 	r.d.Entities.URLRegistry().Invalidate()
 	return nil
+}
+
+// applyTrailingSlash turns the trailing slash setting on when the WordPress
+// permalinks end in "/" (an empty site only), unless it was turned off here
+// after an earlier run turned it on, and reports the outcome.
+func (r *Runner) applyTrailingSlash(ctx context.Context) {
+	turnOn, line := trailingSlashDecision(r.state.Mode, r.opts.NoPermalinks, r.dump.Site.Permalink)
+	if turnOn && r.d.Site != nil {
+		have := false
+		if cfg, err := r.d.Site.Get(ctx); err == nil {
+			have = cfg.TrailingSlash()
+		}
+		switch {
+		case !r.settingOpen(settingSlash, "Trailing slash (Settings > General > URLs)", onOff(have), onOff(true)):
+			line = "" // listed with the settings kept
+		default:
+			if err := r.d.Site.SetTrailingSlash(ctx, true); err != nil {
+				line = "trailing slash not set: " + err.Error()
+				break
+			}
+			r.settingSet(ctx, settingSlash, onOff(true))
+		}
+	}
+	if line != "" && (!turnOn || r.d.Site != nil) {
+		r.res.Warnings = append(r.res.Warnings, line)
+	}
 }
 
 func truncateRunes(s string, n int) string {
@@ -317,12 +368,23 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 		if existing.IsBuiltin || r.state.Mode == ModeExisting {
 			return slug, nil // never change the patterns of a schema that exists on a site with content
 		}
+		for _, k := range sortedKeys(settings) {
+			if !r.settingOpen(schemaSettingKey(slug, k), schemaSettingName(existing.Name, k), schemaSetting(existing.Settings, k), fmt.Sprint(settings[k])) {
+				delete(settings, k)
+			}
+		}
+		if len(settings) == 0 {
+			return slug, nil
+		}
 		merged, err := settingsPatch(existing.Settings, settings)
 		if err != nil {
 			return "", err
 		}
 		if _, err := r.d.Entities.UpdateSchema(ctx, existing.ID, &entity.UpdateSchemaInput{Settings: &merged}); err != nil {
 			return "", err
+		}
+		for k, v := range settings {
+			r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
 		}
 		noteGuess()
 		return slug, nil
@@ -344,6 +406,9 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 	desc := "Imported from WordPress"
 	if _, err := r.d.Entities.CreateSchema(ctx, &entity.CreateSchemaInput{Name: name, Slug: slug, Description: &desc, Schema: jsontext.Value(body), Settings: rawSettings}); err != nil {
 		return "", err
+	}
+	for k, v := range settings {
+		r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
 	}
 	noteGuess()
 	return slug, nil
@@ -988,10 +1053,21 @@ func (r *Runner) finish(ctx context.Context) error {
 			r.res.Warnings = append(r.res.Warnings, frontShopLine(info.item.ShopRole, productArchive(r.dump)))
 		} else if ok && info.ent != nil {
 			id := info.ent.ID
-			if _, err := r.d.Site.Update(ctx, siteconfig.UpdateInput{HomepageEntityID: &id}); err != nil {
-				r.res.Warnings = append(r.res.Warnings, "home page not set: "+err.Error())
+			have := uuid.Nil
+			if cfg, err := r.d.Site.Get(ctx); err == nil {
+				have = cfg.HomepageEntityID
+			}
+			if have == id || r.homepageOpen(ctx, have, id, info.ent.Name) {
+				if _, err := r.d.Site.Update(ctx, siteconfig.UpdateInput{HomepageEntityID: &id}); err != nil {
+					r.res.Warnings = append(r.res.Warnings, "home page not set: "+err.Error())
+				} else {
+					r.settingSet(ctx, settingHomepage, id.String())
+				}
 			}
 		}
+	}
+	if w := keptSettingsWarning(r.res.KeptSettings); w != "" {
+		r.res.Warnings = append(r.res.Warnings, w)
 	}
 	r.d.Entities.URLRegistry().Invalidate()
 	if r.opts.Purge != nil {

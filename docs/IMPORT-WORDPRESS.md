@@ -288,6 +288,14 @@ Content edited in Hatamoto after the import is overwritten by the next sync, so 
 The run report lists every such item (`overwritten_edits`); `--keep-edited` leaves them alone
 (`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left.
 
+Site settings follow a stricter rule. On an empty site the import writes the site name, tagline, time zone,
+language, home page, trailing slash, Additional CSS, logo and favicon, the global SEO settings and the URL
+settings of the content types, and records a fingerprint of each value it left (kind `setting`, keyed by the
+setting, for example `site.tagline` or `seo.separator`). A re-run refreshes a setting only while it still holds
+that value. One changed here is left alone, with or without `--keep-edited`, and listed in `kept_settings` (admin
+name, value here, value in WordPress). The first import of a source, a resumed first import included, writes them
+all; a source imported before the records existed keeps every setting that differs from WordPress on its next run.
+
 A page, post, custom post type or import redirect an earlier run imported and you deleted here stays deleted on the next run and is listed (`kept_deleted`), with `--keep-edited` or without. `--restore-deleted` (in the wizard: **Bring back items I deleted**) creates it again. A new page whose WordPress parent you deleted is imported at the top level. Forms are not covered yet: a deleted form is created again, and so are deleted terms, media, menus and authors.
 
 `--resume` refuses a run that belongs to another source site.

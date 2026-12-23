@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress re-sync keeps the site settings you changed
+
+- **What.** A re-sync of a WordPress import put the WordPress tagline back over one the owner had changed here, and did the same to the home page, the trailing slash setting, the Additional CSS and the global SEO settings, with no line in the report. The import now records what it left in each site setting it writes. A re-sync refreshes a setting only while it still holds that value; a setting changed here stays, and the report lists it under **Settings changed here** by its admin name, with the value here and the one WordPress has (`kept_settings` in the command's JSON). Settings nobody changed still follow WordPress. Resuming an interrupted first import sets everything up as before. See [WordPress import reference](site/migrate-contribute/wordpress-import-reference.md#re-runs-and-re-sync).
+- **Compatibility.** For a site imported before this release the import has no record yet: its first re-sync keeps every setting that differs from WordPress and lists it, and records the ones that match. Change a listed setting by hand to take the WordPress value. A site with content of its own is unchanged: the import never writes its settings.
+- **Migration.** None: the records are rows of the existing import map (`kind = 'setting'`). **Rollback floor:** unchanged. An older binary ignores those rows and overwrites the settings on a re-sync, as before.
+
 ## Next release: the WordPress import names sticky posts
 
 - **What.** A post WordPress pinned to the top of the blog (a sticky post) lost its pin on import, and nothing said so. Hatamoto has no pinned or featured posts, so the post still comes across as an ordinary post, listed by its date; the scan and the report now name the sticky posts and say this, and the flag is kept in the post's import metadata. Both an import from the site's address and one from an export file read it. See [What does not come across](site/migrate-contribute/wordpress-not-imported.md).

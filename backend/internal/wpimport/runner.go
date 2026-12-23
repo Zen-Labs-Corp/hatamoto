@@ -128,6 +128,9 @@ type Result struct {
 	// last import, which a re-run overwrote or (with KeepEdited) left alone.
 	OverwrittenEdits []string `json:"overwritten_edits,omitempty"`
 	KeptEdits        []string `json:"kept_edits,omitempty"`
+	// KeptSettings lists the site settings changed here since the import last
+	// wrote them, which a re-sync left alone (see KindSetting).
+	KeptSettings []KeptSetting `json:"kept_settings,omitempty"`
 	// KeptDeleted lists the items and redirects an earlier run imported and the
 	// owner deleted since, left out (without RestoreDeleted).
 	KeptDeleted []string `json:"kept_deleted,omitempty"`
@@ -288,6 +291,12 @@ type Runner struct {
 	titleSet      seo.Settings
 	titleSiteName string
 	titleSetOnce  sync.Once
+	// settingPrints are the fingerprints of the site settings earlier runs of
+	// this source left in place, by setting key; firstImport is true when no
+	// other run of the source completed. Both are set by loadSettingPrints; a
+	// nil map lets every setting be written (tests that run one phase).
+	settingPrints map[string]string
+	firstImport   bool
 }
 
 // NewRunner prepares a run over dump.
@@ -393,6 +402,11 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 	}
 	r.res.SiteMode = r.state.Mode
 	r.res.Report.ApplySiteState(r.state)
+	if r.state.Mode == ModeEmpty {
+		if err = r.loadSettingPrints(ctx); err != nil {
+			return r.res, err
+		}
+	}
 	r.say("inspect", "target site is %s (%d existing items, %d starter)", r.state.Mode, r.state.Existing, r.state.Starter)
 	r.postsPageLive(ctx)
 

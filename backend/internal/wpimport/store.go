@@ -207,6 +207,31 @@ func (s *Store) All(ctx context.Context, kind string) (map[string]uuid.UUID, err
 	return out, rows.Err()
 }
 
+// Hashes returns the stored hash of every mapping of a kind (source id to hash).
+func (s *Store) Hashes(ctx context.Context, kind string) (map[string]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT source_id, hash FROM hatamoto_import_map WHERE source = $1 AND kind = $2`, s.ref, kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, h string
+		if err := rows.Scan(&k, &h); err != nil {
+			return nil, err
+		}
+		out[k] = h
+	}
+	return out, rows.Err()
+}
+
+// OtherCompletedRuns counts the completed runs of this source other than id.
+func (s *Store) OtherCompletedRuns(ctx context.Context, id uuid.UUID) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_import_runs WHERE source_ref = $1 AND status = $2 AND id <> $3`, s.ref, RunCompleted, id).Scan(&n)
+	return n, err
+}
+
 // Delete forgets a mapping.
 func (s *Store) Delete(ctx context.Context, kind, sourceID string) error {
 	_, err := s.pool.Exec(ctx, `DELETE FROM hatamoto_import_map WHERE source = $1 AND kind = $2 AND source_id = $3`, s.ref, kind, sourceID)
