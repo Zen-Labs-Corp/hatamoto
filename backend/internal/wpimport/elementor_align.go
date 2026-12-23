@@ -292,7 +292,7 @@ func applyElementorCSS(els []elElement, css string) {
 			switch {
 			case e.ElType == "container" && (strings.Contains(d, "--flex-direction:row;") || strings.HasSuffix(d, "--flex-direction:row")):
 				e.Settings["flex_direction"] = "row"
-			case e.ElType == "widget" && (e.WidgetType == "heading" || e.WidgetType == "text-editor"):
+			case e.ElType == "widget" && (e.WidgetType == "heading" || e.WidgetType == "text-editor" || e.WidgetType == "image"):
 				if v := cssValue(d, "text-align"); elTextAlign(v) != "" && setStr(e.Settings, "align") == "" {
 					e.Settings["align"] = v
 				}

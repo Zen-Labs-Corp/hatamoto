@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor pictures keep the size the owner chose
+
+- **What.** An Elementor image set to a smaller size than its column (Thumbnail, Medium, a custom size) filled the whole column after the import: a 300 pixel Medium picture became 380 pixels wide in a three-column row. It now keeps that width, at most: 150 pixels for Thumbnail, 300 for Medium, 768 for Medium Large, 1024 for Large, the custom width for a custom size. Over the site's address the width is the one the page showed. As in Elementor, the picture sits in the middle of its column unless it was aligned left or right. On phones it still shrinks to the screen.
+- **Compatibility.** New imports only. A full-size picture fills its column as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: rebuilt Kadence and SiteOrigin buttons keep their alignment
 
 - **What.** From an export file, Kadence buttons and SiteOrigin button widgets are rebuilt from their saved settings. A row of Kadence buttons set to the centre or the right, and a SiteOrigin button set to the centre or the right, came out on the left. The rebuilt row now carries the alignment (Kadence's row alignment, SiteOrigin's Design > Align), which the theme already lays out as it does for WordPress's own Buttons block.
