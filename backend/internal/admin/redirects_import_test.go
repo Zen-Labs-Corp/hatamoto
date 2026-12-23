@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"hatamoto.dev/core/internal/admin/a11y"
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 type importPart struct{ field, name, value string } // name set = a file part
@@ -262,5 +263,18 @@ func TestRedirectImportRefusals(t *testing.T) {
 		default:
 			t.Errorf("unexpected rule %q", rd.SourcePath)
 		}
+	}
+}
+
+func TestPlanRedirectImportCapsSkippedRows(t *testing.T) {
+	rows, more, refusal := planRedirectImport("/a,/b\n"+strings.Repeat("junk\n", 20000), "example.test")
+	if refusal != "" {
+		t.Fatalf("refusal = %q", refusal)
+	}
+	if len(rows) != 1+wpimport.MaxRedirectFailures || more != 20000-wpimport.MaxRedirectFailures {
+		t.Errorf("rows %d, more %d", len(rows), more)
+	}
+	if got := andMore(more); !strings.Contains(got, "And 19500 more") {
+		t.Errorf("andMore = %q", got)
 	}
 }

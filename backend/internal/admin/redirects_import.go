@@ -65,8 +65,9 @@ func (a *Admin) handleRedirectsImportPreview(w http.ResponseWriter, r *http.Requ
 	}
 	text, fileUsed, refusal := readRedirectImport(r)
 	var rows []importRow
+	more := 0
 	if refusal == "" {
-		rows, refusal = planRedirectImport(text, a.siteHost(r))
+		rows, more, refusal = planRedirectImport(text, a.siteHost(r))
 	}
 	if refusal != "" {
 		a.renderRedirectImport(w, r, http.StatusUnprocessableEntity, redirectImportPage{Step: "form", Error: refusal})
@@ -96,7 +97,7 @@ func (a *Admin) handleRedirectsImportPreview(w http.ResponseWriter, r *http.Requ
 	}
 	a.renderRedirectImport(w, r, http.StatusOK, redirectImportPage{
 		Step: "preview", Rows: text, FileUsed: fileUsed, Add: add, Table: t,
-		Summary: fmt.Sprintf("%d will be added, %d will be skipped", add, len(rows)-add),
+		Summary: fmt.Sprintf("%d will be added, %d will be skipped", add, len(rows)-add+more) + andMore(more),
 	})
 }
 
@@ -116,8 +117,9 @@ func (a *Admin) handleRedirectsImportConfirm(w http.ResponseWriter, r *http.Requ
 		refusal = redirectsImportEmpty
 	}
 	var rows []importRow
+	more := 0
 	if refusal == "" {
-		rows, refusal = planRedirectImport(text, a.siteHost(r))
+		rows, more, refusal = planRedirectImport(text, a.siteHost(r))
 	}
 	if refusal != "" {
 		a.renderRedirectImport(w, r, http.StatusUnprocessableEntity, redirectImportPage{Step: "form", Error: refusal})
@@ -160,7 +162,7 @@ func (a *Admin) handleRedirectsImportConfirm(w http.ResponseWriter, r *http.Requ
 	}
 	a.renderRedirectImport(w, r, http.StatusOK, redirectImportPage{
 		Step: "result", Table: t, Add: added,
-		Summary: fmt.Sprintf("%d redirects added, %d skipped.", added, len(t.Rows)),
+		Summary: fmt.Sprintf("%d redirects added, %d skipped.", added, len(t.Rows)+more) + andMore(more),
 	})
 }
 
@@ -208,18 +210,18 @@ func readRedirectImport(r *http.Request) (text string, fileUsed bool, refusal st
 
 // planRedirectImport parses the text and gives every line its verdict, with
 // the same checks as the New redirect form.
-func planRedirectImport(text, host string) ([]importRow, string) {
+func planRedirectImport(text, host string) (rows []importRow, more int, refusal string) {
 	parsed, err := wpimport.ParseRedirectsCSV(strings.NewReader(text))
 	if err != nil {
-		return nil, redirectsImportRefused
+		return nil, 0, redirectsImportRefused
 	}
 	if parsed.OverLimit > 0 {
-		return nil, redirectsImportTooMany
+		return nil, 0, redirectsImportTooMany
 	}
 	if len(parsed.Rows) == 0 {
-		return nil, redirectsImportEmpty
+		return nil, 0, redirectsImportEmpty
 	}
-	rows := make([]importRow, 0, len(parsed.Rows))
+	rows = make([]importRow, 0, len(parsed.Rows))
 	for _, p := range parsed.Rows {
 		row := importRow{Line: p.Line, Source: p.Rule.Source, Target: p.Rule.Target, Code: p.Rule.Code, Enabled: p.Rule.Enabled}
 		switch p.Reason {
@@ -233,7 +235,7 @@ func planRedirectImport(text, host string) ([]importRow, string) {
 		}
 		rows = append(rows, row)
 	}
-	return rows, ""
+	return rows, parsed.MoreSkipped, ""
 }
 
 func importSkipSentence(reason string) string {
@@ -275,4 +277,12 @@ func importRowProblem(rule wpimport.RedirectRule, host string) string {
 		return "Cannot be imported"
 	}
 	return ""
+}
+
+// andMore says how many skipped lines the table leaves out.
+func andMore(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" The first %d are listed. And %d more are not.", wpimport.MaxRedirectFailures, n)
 }

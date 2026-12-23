@@ -136,3 +136,11 @@ func TestParseRedirectsCSVSkipsNonPlainRedirectionRows(t *testing.T) {
 		}
 	}
 }
+
+func TestParseRedirectsCSVCapsSkippedRows(t *testing.T) {
+	junk := 20000
+	got := parseScreen(t, "/a,/b\n"+strings.Repeat("junk\n", junk))
+	if len(got.Rows) != 1+MaxRedirectFailures || got.MoreSkipped != junk-MaxRedirectFailures {
+		t.Errorf("rows %d, more %d; want %d and %d", len(got.Rows), got.MoreSkipped, 1+MaxRedirectFailures, junk-MaxRedirectFailures)
+	}
+}

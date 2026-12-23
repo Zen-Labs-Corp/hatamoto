@@ -23,9 +23,14 @@ type RedirectRow struct {
 
 // RedirectRows is the parsed text of a screen import, one entry per line.
 type RedirectRows struct {
-	Rows      []RedirectRow
-	OverLimit int // usable rules past MaxRedirectRules
+	Rows        []RedirectRow
+	OverLimit   int // usable rules past MaxRedirectRules
+	MoreSkipped int // skipped lines past MaxRedirectFailures, not kept in Rows
 }
+
+// MaxRedirectFailures caps the skipped lines a screen import keeps, so a file
+// of junk cannot grow the preview without bound.
+const MaxRedirectFailures = 500
 
 // ParseRedirectsCSV reads the CSV file or pasted rows of the Redirects screen:
 // columns source|from, target|to, code (optional, 301), enabled (optional) and
@@ -49,6 +54,7 @@ func ParseRedirectsCSV(r io.Reader) (*RedirectRows, error) {
 	f := &RedirectsFile{keepWildcards: true}
 	seen := map[string]bool{}
 	out := &RedirectRows{}
+	failures := 0
 	for _, raw := range raws {
 		nr, ns, no := len(f.Rules), len(f.Skipped), f.OverLimit
 		f.add(raw, seen)
@@ -59,6 +65,11 @@ func ParseRedirectsCSV(r io.Reader) (*RedirectRows, error) {
 			row.Rule.Source = screenPath(row.Rule.Source)
 		case len(f.Skipped) > ns:
 			row.Reason = f.Skipped[ns].Reason
+			f.Skipped = f.Skipped[:0]
+			if failures++; failures > MaxRedirectFailures {
+				out.MoreSkipped++
+				continue
+			}
 		case f.OverLimit > no:
 			out.OverLimit = f.OverLimit
 			continue
