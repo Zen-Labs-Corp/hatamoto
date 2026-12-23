@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Contact Form 7's "sent" message comes across, and the report names Mail (2)
+
+- **What.** After an imported Contact Form 7 form was sent, visitors saw Hatamoto's generic "Thank you for your submission!" instead of the message the form showed in WordPress (Messages tab, "Sender's message was sent successfully"). The import now makes that message the form's success message, over the site's address and from an export file. Its text is kept and any markup dropped, as for the other form plugins. Mail (2), the receipt Contact Form 7 can send the visitor, also stopped with no word in the report. The form's report line now says that Mail (2) was not carried and that **Email the visitor a copy** in the form's settings sends a receipt. The receipt is not switched on for the owner: Hatamoto's receipt has its own text, not the Mail (2) body.
+- **Compatibility.** New imports only. A form an earlier import created keeps its message; a re-sync does not change imported forms. A form whose Mail (2) is off reads as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: form mail shows the time in the site's time zone
 
 - **What.** A form notification and a forwarded submission said when the form was sent in UTC ("Submitted: December 18, 2026 at 1:10 AM UTC"), whatever time zone the site was set to. They now show the site's own time and zone ("December 18, 2026 at 12:10 PM AEDT" on a site set to Sydney), in the HTML and the plain text part. A site with no time zone set keeps UTC.

@@ -147,6 +147,72 @@ func TestCF7ListFromREST(t *testing.T) {
 	}
 }
 
+// The message a Contact Form 7 form shows once it has sent becomes the form's
+// success message, over REST and from an export file; a form without one keeps
+// Hatamoto's default.
+func TestCF7SentMessageCarried(t *testing.T) {
+	const sent = "Thanks, we will call you back within a day."
+	rest, err := cf7FromREST([]byte(`{"id":"3","title":"Ask","properties":{"form":"[text your-name]",
+		"messages":{"mail_sent_ok":"Thanks, we will call you back <strong>within a day</strong>.","mail_sent_ng":"Something went wrong."}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wxr := cf7FromWXR(wxrItem{
+		fields: map[string]string{"post_id": "300", "post_name": "ask", "title": "Ask"},
+		meta: map[string]string{
+			"_form":     "[text your-name]",
+			"_messages": `a:2:{s:12:"mail_sent_ok";s:43:"Thanks, we will call you back within a day.";s:12:"mail_sent_ng";s:21:"Something went wrong.";}`,
+		},
+	})
+	for name, f := range map[string]CF7Form{"rest": rest, "wxr": wxr} {
+		if got := cf7SourceForm(f, ViaREST).Mapped.Settings.SuccessMessage; got != sent {
+			t.Errorf("%s: success message = %q, want %q", name, got, sent)
+		}
+	}
+	none, err := cf7FromREST([]byte(`{"id":"4","properties":{"form":"[text a]","messages":[]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cf7SourceForm(none, ViaREST).Mapped.Settings.SuccessMessage; got != "" {
+		t.Errorf("no messages: success message = %q, want the default", got)
+	}
+}
+
+// A form whose Mail (2) is on (a receipt to the visitor) says on its report
+// line that the receipt is not carried, over REST and from an export file. A
+// Mail (2) left off says nothing.
+func TestCF7Mail2Reported(t *testing.T) {
+	mail2 := func(active string) string {
+		return `{"id":"3","title":"Ask","properties":{"form":"[text your-name] [email* your-email]","mail":{"recipient":"office@example.test","subject":"Question"},
+			"mail_2":{"active":` + active + `,"recipient":"[your-email]","subject":"Thanks, [your-name]","body":"We reply within two days."}}}`
+	}
+	wxr := func(active string) CF7Form {
+		return cf7FromWXR(wxrItem{
+			fields: map[string]string{"post_id": "300", "post_name": "ask", "title": "Ask"},
+			meta: map[string]string{
+				"_form":   "[text your-name] [email* your-email]",
+				"_mail":   `a:2:{s:9:"recipient";s:18:"office@example.test";s:7:"subject";s:8:"Question";}`,
+				"_mail_2": `a:2:{s:6:"active";` + active + `s:9:"recipient";s:12:"[your-email]";}`,
+			},
+		})
+	}
+	for name, c := range map[string]struct {
+		f    func() CF7Form
+		want bool
+	}{
+		"rest on":     {func() CF7Form { f, _ := cf7FromREST([]byte(mail2("true"))); return f }, true},
+		"rest number": {func() CF7Form { f, _ := cf7FromREST([]byte(mail2("1"))); return f }, true},
+		"rest off":    {func() CF7Form { f, _ := cf7FromREST([]byte(mail2("false"))); return f }, false},
+		"wxr on":      {func() CF7Form { return wxr(`b:1;`) }, true},
+		"wxr off":     {func() CF7Form { return wxr(`b:0;`) }, false},
+	} {
+		notes := strings.Join(cf7SourceForm(c.f(), ViaREST).Mapped.Notes, "|")
+		if got := strings.Contains(notes, "Mail (2) to the visitor not carried"); got != c.want {
+			t.Errorf("%s: notes %q, want the Mail (2) note %v", name, notes, c.want)
+		}
+	}
+}
+
 func TestCF7FromWXRMail(t *testing.T) {
 	w := wxrItem{
 		fields: map[string]string{"post_id": "300", "post_name": "contact", "title": "Contact"},
