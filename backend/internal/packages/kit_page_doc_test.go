@@ -21,6 +21,8 @@ func TestKitPageDocRules(t *testing.T) {
 		{"array", kitWith("," + feat + page(`,"page_doc":[]`)), "JSON object", false},
 		{"bad version", kitWith("," + feat + page(`,"page_doc":{"v":9}`)), "pages[0].page_doc", false},
 		{"too big", kitWith("," + feat + page(`,"page_doc":`+big)), "at most", false},
+		{"duplicate anchor", kitWith("," + feat + page(`,"page_doc":{"v":2,"nodes":[{"id":"a1","t":"container","p":{"tag":"section","v1":true,"anchor":"dup"}},{"id":"a2","t":"container","p":{"tag":"section","v1":true,"anchor":"dup"}}]}`)), "pages[0].page_doc", false},
+		{"slot", kitWith("," + feat + page(`,"page_doc":{"v":2,"nodes":[{"id":"s1","t":"slot","p":{}}]}`)), "pages[0].page_doc", false},
 		{"null is absent", kitWith("," + page(`,"page_doc":null`)), "", true},
 	}
 	for _, c := range cases {

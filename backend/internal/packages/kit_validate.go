@@ -253,8 +253,15 @@ func (k *Kit) validatePages(nested map[string]bool) (map[string]bool, error) {
 			if len(p.PageDoc) > MaxKitPageBytes {
 				return nil, refuse("%s: the page document is %d bytes, at most %d", f, len(p.PageDoc), MaxKitPageBytes)
 			}
-			if _, err := builder.Parse(p.PageDoc); err != nil {
+			d, err := builder.Parse(p.PageDoc)
+			if err != nil {
 				return nil, refuse("%s.page_doc: %v", f, err)
+			}
+			if err := d.CheckSettings(); err != nil {
+				return nil, refuse("%s.page_doc: %v", f, err)
+			}
+			if builder.SlotCount(d) > 0 {
+				return nil, refuse("%s.page_doc: a page cannot hold a slot", f)
 			}
 		} else {
 			p.PageDoc = nil // null is the same as absent
