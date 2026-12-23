@@ -17,6 +17,9 @@ import (
 	"hatamoto.dev/core/internal/redirect"
 )
 
+// redirectSourceExists is the message for a source that already has a rule.
+const redirectSourceExists = "A redirect from this address already exists"
+
 const redirectsPerPage = 25
 
 // redirectPageSizes are the rules list's rows-per-page choices; 200 is the bulk action cap.
@@ -570,7 +573,7 @@ func redirectErr(err error) (field, msg string, ok bool) {
 	case errors.Is(err, redirect.ErrExternalTarget):
 		return "target", "The public demo only redirects to a path on this site, such as /new-page.", true
 	case errors.Is(err, redirect.ErrDuplicateSourcePath):
-		return "source", "A redirect from this address already exists", true
+		return "source", redirectSourceExists, true
 	case errors.Is(err, redirect.ErrInvalidStatusCode):
 		return "code", "Choose a redirect type", true
 	}

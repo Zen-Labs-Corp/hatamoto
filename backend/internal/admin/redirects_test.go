@@ -109,6 +109,18 @@ func (f *fakeRedirects) UpdateRedirect(_ context.Context, id uuid.UUID, in *redi
 	}
 	return rd, nil
 }
+func (f *fakeRedirects) ExistingSourcePaths(_ context.Context, paths []string) ([]string, error) {
+	var out []string
+	for _, p := range paths {
+		for _, rd := range f.rules {
+			if rd.SourcePath == p {
+				out = append(out, p)
+				break
+			}
+		}
+	}
+	return out, nil
+}
 func (f *fakeRedirects) DeleteRedirect(_ context.Context, id uuid.UUID) error {
 	if _, ok := f.rules[id]; !ok {
 		return redirect.ErrRedirectNotFound

@@ -87,10 +87,13 @@ func TestRedirectImportPreviewThenConfirm(t *testing.T) {
 			t.Errorf("line %d: %q, want %q", line, row, reason)
 		}
 	}
-	if got := strings.Count(preview, "Will add"); got != 45 { // 44 valid + the stored source, which only the store knows
-		t.Errorf("%d rows will be added in the preview, want 45", got)
+	if row := importTableRow(preview, 47); !strings.Contains(row, "Skipped: A redirect from this address already exists") {
+		t.Errorf("line 47 (stored source) = %q, want it skipped as already existing", row)
 	}
-	if !strings.Contains(preview, "45 will be added, 5 will be skipped") || !strings.Contains(preview, "Add 45 redirects") {
+	if got := strings.Count(preview, "Will add"); got != 44 {
+		t.Errorf("%d rows will be added in the preview, want 44", got)
+	}
+	if !strings.Contains(preview, "44 will be added, 6 will be skipped") || !strings.Contains(preview, "Add 44 redirects") {
 		t.Error("the preview summary or the confirm button is wrong")
 	}
 	if issues := a11y.Check(preview, a11y.Options{Page: true}); len(issues) > 0 {

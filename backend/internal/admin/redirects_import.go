@@ -61,7 +61,8 @@ func (a *Admin) renderRedirectImport(w http.ResponseWriter, r *http.Request, sta
 // handleRedirectsImportPreview parses the file or pasted rows and shows what
 // would happen. Nothing is stored.
 func (a *Admin) handleRedirectsImportPreview(w http.ResponseWriter, r *http.Request) {
-	if _, ok := a.redirectStore(w, r); !ok {
+	rs, ok := a.redirectStore(w, r)
+	if !ok {
 		return
 	}
 	text, fileUsed, refusal := readRedirectImport(r)
@@ -72,6 +73,11 @@ func (a *Admin) handleRedirectsImportPreview(w http.ResponseWriter, r *http.Requ
 	}
 	if refusal != "" {
 		a.renderRedirectImport(w, r, http.StatusUnprocessableEntity, redirectImportPage{Step: "form", Error: refusal})
+		return
+	}
+	if err := markExistingSources(r.Context(), rs, rows); err != nil {
+		a.logger().Error("import preview lookup failed", "err", err)
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The existing redirects could not be checked.")
 		return
 	}
 	add := 0
@@ -100,6 +106,32 @@ func (a *Admin) handleRedirectsImportPreview(w http.ResponseWriter, r *http.Requ
 		Step: "preview", Rows: text, FileUsed: fileUsed, Add: add, Table: t,
 		Summary: fmt.Sprintf("%d will be added, %d will be skipped", add, len(rows)-add+more) + andMore(more),
 	})
+}
+
+// markExistingSources flags the rows still to be added whose source already has
+// a rule, with one lookup of all their sources. The confirm step checks each
+// row again as it stores it.
+func markExistingSources(ctx context.Context, rs RedirectStore, rows []importRow) error {
+	var sources []string
+	for _, row := range rows {
+		if row.Problem == "" {
+			sources = append(sources, row.Source)
+		}
+	}
+	existing, err := rs.ExistingSourcePaths(ctx, sources)
+	if err != nil {
+		return err
+	}
+	have := make(map[string]bool, len(existing))
+	for _, p := range existing {
+		have[p] = true
+	}
+	for i := range rows {
+		if rows[i].Problem == "" && have[rows[i].Source] {
+			rows[i].Problem = redirectSourceExists
+		}
+	}
+	return nil
 }
 
 // handleRedirectsImportConfirm re-reads the text the preview carried (the

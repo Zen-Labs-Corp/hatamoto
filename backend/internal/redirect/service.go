@@ -54,6 +54,7 @@ type Store interface {
 	UpdateRedirect(ctx context.Context, id uuid.UUID, input *UpdateRedirectInput) (*Redirect, error)
 	DeleteRedirect(ctx context.Context, id uuid.UUID) error
 	ListRedirects(ctx context.Context, params RedirectListParams) ([]*Redirect, int, error)
+	ExistingSourcePaths(ctx context.Context, paths []string) ([]string, error)
 	GetActiveRedirects(ctx context.Context) ([]*Redirect, error)
 	AddRedirectHits(ctx context.Context, id uuid.UUID, n int) error
 }
@@ -349,6 +350,12 @@ func (s *Service) DeleteRedirect(ctx context.Context, id uuid.UUID) error {
 // ListRedirects returns paginated redirects.
 func (s *Service) ListRedirects(ctx context.Context, params RedirectListParams) ([]*Redirect, int, error) {
 	return s.repo.ListRedirects(ctx, params)
+}
+
+// ExistingSourcePaths returns the given source paths that already have a rule,
+// in one query.
+func (s *Service) ExistingSourcePaths(ctx context.Context, paths []string) ([]string, error) {
+	return s.repo.ExistingSourcePaths(ctx, paths)
 }
 
 // ── Redirect Lookup (used by public handlers) ────────────────────────────────
