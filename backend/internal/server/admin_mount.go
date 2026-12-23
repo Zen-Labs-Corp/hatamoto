@@ -503,7 +503,7 @@ func (a mediaLimitsAdmin) MediaLimits(ctx context.Context) (admin.MediaLimits, e
 	return admin.MediaLimits{
 		DocMB: doc, AVMB: av,
 		DocDefaultMB: def.MaxSizeMB, AVDefaultMB: def.AVMaxMB(),
-		DocMaxMB: ceil.MaxSizeMB, AVMaxMB: ceil.AVMaxMB(),
+		DocMaxMB: ceil.MaxSizeMB, AVMaxMB: ceil.MaxAVSizeMB,
 	}, nil
 }
 

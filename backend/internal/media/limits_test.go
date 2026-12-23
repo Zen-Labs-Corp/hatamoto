@@ -79,6 +79,9 @@ func TestEffectiveLimits(t *testing.T) {
 		{"owner above ceiling", host(0, 0), Overrides{DocMB: ptr(200)}, 100, 300, 100},
 		{"owner below default", host(0, 0), Overrides{DocMB: ptr(20), AVMB: ptr(120)}, 20, 120, 100},
 		{"av kept at documents", host(0, 0), Overrides{AVMB: ptr(20)}, 50, 50, 100},
+		{"explicit av below doc ceiling", host(0, 60), Overrides{}, 50, 60, 100},
+		{"explicit av below doc ceiling, owner av", host(0, 60), Overrides{AVMB: ptr(80)}, 50, 60, 100},
+		{"explicit av floored at owner doc", host(0, 60), Overrides{DocMB: ptr(70)}, 70, 70, 100},
 		{"av above ceiling", host(0, 0), Overrides{AVMB: ptr(900)}, 50, 300, 100},
 	} {
 		e := tc.c.Effective(tc.o)

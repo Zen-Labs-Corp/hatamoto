@@ -53,10 +53,13 @@ func (c Config) Effective(o Overrides) Config {
 	if o.DocMB != nil && *o.DocMB > 0 {
 		e.MaxSizeMB = min(*o.DocMB, c.MaxSizeMB)
 	}
-	e.MaxAVSizeMB = c.avMB()
+	// The audio/video limit follows its own host maximum and is floored at
+	// the effective document limit, not at the document ceiling.
+	e.MaxAVSizeMB = c.MaxAVSizeMB
 	if o.AVMB != nil && *o.AVMB > 0 {
-		e.MaxAVSizeMB = min(*o.AVMB, c.avMB())
+		e.MaxAVSizeMB = min(*o.AVMB, c.MaxAVSizeMB)
 	}
+	e.MaxAVSizeMB = max(e.MaxAVSizeMB, e.MaxSizeMB)
 	return e
 }
 
