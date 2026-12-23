@@ -250,6 +250,10 @@ type Deps struct {
 	// (PUBLIC_BASE_URL, else the Site address setting); "" when none is set.
 	// Emailed links use only this, never the request's headers.
 	BaseURL func(*http.Request) string
+	// PinnedBaseURL returns PUBLIC_BASE_URL when the server environment pins
+	// the site address (it then wins over the saved Site address); "" or nil
+	// when not.
+	PinnedBaseURL func() string
 	// CookieSecure is ADMIN_COOKIE_SECURE: a floor for the Secure cookie
 	// attribute (TLS seen on the request also turns it on).
 	CookieSecure bool
@@ -308,6 +312,9 @@ type Deps struct {
 	// Versions and the rule on the versions panel; nil answers that page with
 	// 503 and the panel states the default.
 	VersionRetention VersionRetentionService
+	// MediaLimits is the owner's upload size limits behind Settings > Media;
+	// nil answers that page with 503.
+	MediaLimits MediaLimitsService
 	// Review is the review step for changes to published content: the switch
 	// behind Settings > Publishing > Entity models > Review and what the editors
 	// show about a change waiting for review. Nil answers that page with 503

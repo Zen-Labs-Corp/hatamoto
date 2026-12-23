@@ -186,6 +186,7 @@ GET /admin/settings/locales/business anon=303 read-only=403 author=403 contribut
 GET /admin/settings/locales/edit/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/locales/new anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/locales/remove/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/settings/media-limits anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/performance anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/performance/memory anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/privacy anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -195,6 +196,8 @@ GET /admin/settings/redirects anon=303 read-only=503 author=503 contributor=503 
 GET /admin/settings/redirects/404 anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/settings/redirects/404/{id}/delete anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/settings/redirects/explain anon=303 read-only=200 author=200 contributor=200 reviewer=200
+GET /admin/settings/redirects/export.csv anon=303 read-only=503 author=503 contributor=503 reviewer=503
+GET /admin/settings/redirects/import anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/settings/redirects/new anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/settings/redirects/{id}/delete anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/settings/redirects/{id}/edit anon=303 read-only=503 author=503 contributor=503 reviewer=503
@@ -496,6 +499,7 @@ POST /admin/settings/locales/order anon=303 read-only=403 author=403 contributor
 POST /admin/settings/locales/organisation anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/locales/remove/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/locales/update/{tag} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/media-limits anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/performance anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/performance/clear anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/performance/preload anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -506,6 +510,8 @@ POST /admin/settings/redirects anon=303 read-only=403 author=403 contributor=403
 POST /admin/settings/redirects/404/{id}/delete anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/redirects/404/{id}/ignore anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/redirects/bulk anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/redirects/import anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/redirects/import/confirm anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/redirects/{id}/delete anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/redirects/{id}/edit anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/redirects/{id}/toggle anon=303 read-only=403 author=403 contributor=403 reviewer=403

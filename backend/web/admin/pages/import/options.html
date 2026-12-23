@@ -46,6 +46,7 @@
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Re-import" "ID" "opt-reimport" "Heading" "h2"}}
 {{template "hm/field" dict "ID" "keep_edited" "Name" "keep_edited" "Label" "Keep my edits on re-import" "Control" "switch" "Value" "1" "Checked" .Edited "Help" "Pages you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them; a page you changed in the page builder is left alone either way."}}
+{{template "hm/field" dict "ID" "restore_deleted" "Name" "restore_deleted" "Label" "Bring back items I deleted" "Control" "switch" "Value" "1" "Checked" .Restore "Help" "Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again."}}
 {{template "hm/card-end"}}
 {{template "hm/foot"}}{{template "hm/button" dict "Label" "Back to the scan report" "Variant" "ghost" "Href" .Back}}{{template "hm/button" dict "Label" "Start the import" "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>

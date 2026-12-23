@@ -151,6 +151,7 @@ type convertOpts struct {
 	diviNonce string
 	// post is the WordPress id of the body's post (WithPost).
 	post string
+	lang string // site language for texturize (WithSiteLanguage)
 }
 
 // vcBreak is the block boundary written where a container tag was removed.

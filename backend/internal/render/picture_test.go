@@ -182,3 +182,55 @@ func TestDefaultThemeBlogPartialUsesPicture(t *testing.T) {
 		}
 	}
 }
+
+var (
+	jpgsXL = []ImageVariant{
+		{URL: "/media/a_medium.jpg", Width: 300},
+		{URL: "/media/a_large.jpg", Width: 1024},
+		{URL: "/media/a_xlarge.jpg", Width: 1600},
+		{URL: "/media/a_xxlarge.jpg", Width: 2400},
+		{URL: "/media/a.jpg", Width: 3000},
+	}
+	webpsXL = []ImageVariant{
+		{URL: "/media/a_medium.webp", Width: 300, Type: "image/webp"},
+		{URL: "/media/a_large.webp", Width: 1024, Type: "image/webp"},
+		{URL: "/media/a_xlarge.webp", Width: 1600, Type: "image/webp"},
+		{URL: "/media/a_xxlarge.webp", Width: 2400, Type: "image/webp"},
+	}
+)
+
+func TestPictureListsXLargeCopies(t *testing.T) {
+	out := renderPicture(t, variantData{vs: concatVariants(jpgsXL, webpsXL)}, picImageDoc(map[string]any{}), false)
+	webp := `<source type="image/webp" srcset="/media/a_medium.webp 300w, /media/a_large.webp 1024w, /media/a_xlarge.webp 1600w, /media/a_xxlarge.webp 2400w, /media/a.jpg 3000w"`
+	img := `srcset="/media/a_medium.jpg 300w, /media/a_large.jpg 1024w, /media/a_xlarge.jpg 1600w, /media/a_xxlarge.jpg 2400w, /media/a.jpg 3000w"`
+	if !strings.Contains(out, webp) || !strings.Contains(out, img) {
+		t.Fatalf("picture markup wrong: %s", out)
+	}
+}
+
+func TestModernSourceStoppingShortOfWidestCopyIsKept(t *testing.T) {
+	// The upload-time AVIF budget can run out before the 1600 or 2400 copy.
+	avifs := func(n int) []ImageVariant {
+		all := []ImageVariant{
+			{URL: "/media/a_medium.avif", Width: 300, Type: "image/avif"},
+			{URL: "/media/a_large.avif", Width: 1024, Type: "image/avif"},
+			{URL: "/media/a_xlarge.avif", Width: 1600, Type: "image/avif"},
+		}
+		return all[:n]
+	}
+	for name, n := range map[string]int{"stops at 1024": 2, "stops at 1600": 3} {
+		out := renderPicture(t, variantData{vs: concatVariants(jpgsXL, avifs(n))}, picImageDoc(map[string]any{}), false)
+		if !strings.Contains(out, `<source type="image/avif" srcset="/media/a_medium.avif 300w, /media/a_large.avif 1024w`) {
+			t.Errorf("%s: AVIF source lost: %s", name, out)
+		}
+	}
+}
+
+func TestSrcsetKeepsOriginalWithAllSizes(t *testing.T) {
+	out := renderPicture(t, variantData{vs: jpgsXL}, picImageDoc(map[string]any{}), false)
+	_, rest, _ := strings.Cut(out, ` srcset="`)
+	srcset, _, _ := strings.Cut(rest, `"`)
+	if !strings.HasSuffix(srcset, "/media/a.jpg 3000w") || strings.Count(srcset, ", ")+1 != len(jpgsXL) {
+		t.Errorf("srcset must list all %d entries and end with the original: %s", len(jpgsXL), out)
+	}
+}

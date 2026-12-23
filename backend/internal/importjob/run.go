@@ -55,7 +55,14 @@ func (r *record) hasReport() bool { return len(r.report) > 2 }
 
 // effective is the status the wizard shows: a run that says it is running but
 // has no job in this process was interrupted by a restart.
+//
+// A retry of failed media keeps the run completed in the database (only the
+// phase says "media-retry"), so a crash cannot turn a finished import into an
+// interrupted one: it shows as running only while this process has the job.
 func (r *record) effective(active bool) string {
+	if r.status == StatusCompleted && r.phase == PhaseRetryMedia && active {
+		return StatusRunning
+	}
 	if (r.status == StatusRunning || r.status == StatusScanning) && !active {
 		return StatusInterrupted
 	}
@@ -162,8 +169,11 @@ func (m *Manager) view(rec *record, j *job) *Run {
 	if j != nil {
 		run.Progress = j.tail()
 	}
+	if rec.status == StatusCompleted && rec.phase == PhaseRetryMedia && j == nil {
+		run.Phase = settledPhase(rec) // a retry the server never finished
+	}
 	for i, p := range PhasesFor(rec.source) {
-		if p == rec.phase {
+		if p == run.Phase {
 			run.PhaseIndex = i + 1
 		}
 	}
