@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -158,7 +159,7 @@ func (a *Admin) handleRedirectsImportConfirm(w http.ResponseWriter, r *http.Requ
 		}
 	}
 	if added > 0 {
-		a.invalidate(ctx)
+		a.invalidate(context.WithoutCancel(ctx)) // the rules are saved even if the client left
 	}
 	a.renderRedirectImport(w, r, http.StatusOK, redirectImportPage{
 		Step: "result", Table: t, Add: added,

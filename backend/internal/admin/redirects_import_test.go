@@ -278,3 +278,29 @@ func TestPlanRedirectImportCapsSkippedRows(t *testing.T) {
 		t.Errorf("andMore = %q", got)
 	}
 }
+
+// The request stops after the first rule is saved: the batch invalidate still
+// runs, and on a context that is not cancelled.
+func TestRedirectImportInvalidatesAfterRequestCancelled(t *testing.T) {
+	t.Parallel()
+
+	g, fr := newRedirectRig(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	g.a.deps.Audit = func(context.Context, AuditEvent) { cancel() }
+	invalidated, cancelled := 0, false
+	g.a.deps.Invalidate = func(c context.Context) { invalidated++; cancelled = c.Err() != nil }
+
+	req := httptest.NewRequest("POST", "/admin/settings/redirects/import/confirm", strings.NewReader(url.Values{"rows": {"/a,/b\n/c,/d\n"}}.Encode())).WithContext(ctx)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", nil)
+	g.h.ServeHTTP(httptest.NewRecorder(), req)
+
+	if len(fr.rules) != 1 {
+		t.Fatalf("%d rules stored, want 1 before the cancel", len(fr.rules))
+	}
+	if invalidated != 1 || cancelled {
+		t.Errorf("invalidated %d times, cancelled ctx = %v; want once on a live context", invalidated, cancelled)
+	}
+}
