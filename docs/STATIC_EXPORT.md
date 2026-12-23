@@ -678,6 +678,12 @@ adds a notice to the page HTML:
   that has no `<form>` and still needs a live site, such as a cart. Widget-pack
   output cannot set it: pack markup is sanitized and `data-hm-*` attributes are
   dropped. Put it on a block element.
+- Core sets `data-hm-needs-live` on a section whose type belongs to a plugin
+  that registers `render.page`, once the `render.page` chain ran on the page.
+  The chain can run because of another plugin, so such a section may get the
+  notice on a page outside its own plugin's scope.
+  A cart, checkout, booking or account panel placed that way gets the notice
+  even with no form, such as an empty cart.
 - Search forms, comment forms and forms outside `<main>` (header and footer)
   get no notice.
 - The search page is exported, without a query, and starts with the line
