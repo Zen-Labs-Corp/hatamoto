@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: button labels sit in the middle of the button
+
+- **What.** On a page made in the builder, a button's label sat at the top edge of the pill, with empty space below it. The theme centres the label with `display: inline-flex`, and the builder's own stylesheet, which loads after the theme, set buttons back to `inline-block`. Buttons keep `inline-block` (the Display setting offers no inline-flex), and the builder now centres the label with `align-content: center`, so it sits in the middle whatever height a theme gives its buttons. A button made wider than its label, for example one stretched across a column, also centres the label across.
+- **Compatibility.** CSS only, on every builder page and in the builder canvas. A label alignment set on a button in the builder still wins. Browsers from before 2024 ignore `align-content` on a button and show it as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: classic WordPress galleries are laid out as a grid
 
 - **What.** A gallery made in WordPress's classic editor (`[gallery]`) comes across from the site's address as the markup WordPress draws: a `gallery` box of `gallery-item` figures with its column count in a class. The default theme had no rules for it, so the pictures stood one under the other down the page. It is now a grid with the gallery's own number of columns, two columns on a phone, and thumbnail galleries show square pictures as they did in WordPress. Captions sit under their picture.
