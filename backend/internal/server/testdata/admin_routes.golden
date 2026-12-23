@@ -194,6 +194,8 @@ GET /admin/settings/redirects -> admin.(*Admin).handleRedirects-fm
 GET /admin/settings/redirects/404 -> admin.(*Admin).handleNotFoundLog-fm
 GET /admin/settings/redirects/404/{id}/delete -> admin.(*Admin).handle404DeleteForm-fm
 GET /admin/settings/redirects/explain -> admin.(*Admin).handleRedirectExplain-fm
+GET /admin/settings/redirects/export.csv -> admin.(*Admin).handleRedirectsExport-fm
+GET /admin/settings/redirects/import -> admin.(*Admin).handleRedirectsImportForm-fm
 GET /admin/settings/redirects/new -> admin.(*Admin).handleRedirectNew-fm
 GET /admin/settings/redirects/{id}/delete -> admin.(*Admin).handleRedirectDeleteForm-fm
 GET /admin/settings/redirects/{id}/edit -> admin.(*Admin).handleRedirectEdit-fm
@@ -502,6 +504,8 @@ POST /admin/settings/redirects -> admin.(*Admin).handleRedirectCreate-fm
 POST /admin/settings/redirects/404/{id}/delete -> admin.(*Admin).handle404Delete-fm
 POST /admin/settings/redirects/404/{id}/ignore -> admin.(*Admin).handle404Ignore-fm
 POST /admin/settings/redirects/bulk -> admin.(*Admin).handleRedirectsBulk-fm
+POST /admin/settings/redirects/import -> admin.(*Admin).handleRedirectsImportPreview-fm
+POST /admin/settings/redirects/import/confirm -> admin.(*Admin).handleRedirectsImportConfirm-fm
 POST /admin/settings/redirects/{id}/delete -> admin.(*Admin).handleRedirectDelete-fm
 POST /admin/settings/redirects/{id}/edit -> admin.(*Admin).handleRedirectSave-fm
 POST /admin/settings/redirects/{id}/toggle -> admin.(*Admin).handleRedirectToggle-fm
