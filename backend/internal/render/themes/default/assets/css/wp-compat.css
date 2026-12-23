@@ -19,6 +19,25 @@
 .wp-block-image figcaption, figure.wp-caption figcaption, .wp-element-caption, .wp-caption-text { margin-top: 0.6em; font-size: 0.8125rem; color: var(--hm-label); text-align: center; }
 .wp-block-gallery { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; padding: 0; margin: 1.75em 0; }
 .wp-block-gallery .wp-block-image { flex: 1 1 12rem; margin: 0; }
+/* The classic editor's [gallery] as WordPress draws it: a grid of its
+   gallery-columns-N, two columns on a phone. Thumbnails (the default size) are
+   square crops in WordPress, and the import keeps the original picture, so it
+   is cropped to a square here. A theme without HTML5 support puts a clearing
+   <br> after each row, which a grid does not need. */
+.hm-entry .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.75em 0; }
+.hm-entry .gallery-columns-1 { grid-template-columns: minmax(0, 1fr); }
+.hm-entry .gallery-columns-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-7, .hm-entry .gallery-columns-8, .hm-entry .gallery-columns-9 { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
+.hm-entry .gallery > br { display: none; }
+.hm-entry .gallery-item { margin: 0; }
+.hm-entry .gallery-icon { margin: 0; padding: 0; }
+.hm-entry .gallery-icon img { display: block; width: 100%; height: auto; }
+.hm-entry .gallery-size-thumbnail .gallery-icon img { aspect-ratio: 1; object-fit: cover; }
+.hm-entry .gallery-caption { margin-top: 0.5em; font-size: 0.8125rem; color: var(--hm-label); text-align: center; }
+@media (max-width: 600px) { .hm-entry .gallery:not(.gallery-columns-1) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Quote */
 .wp-block-quote { margin: 1.75em 0; padding: 0.25em 0 0.25em 1.25em; border-left: 3px solid var(--hm-primary); color: var(--hm-hai); font-size: 1.125em; }

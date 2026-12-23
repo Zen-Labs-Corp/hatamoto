@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: classic WordPress galleries are laid out as a grid
+
+- **What.** A gallery made in WordPress's classic editor (`[gallery]`) comes across from the site's address as the markup WordPress draws: a `gallery` box of `gallery-item` figures with its column count in a class. The default theme had no rules for it, so the pictures stood one under the other down the page. It is now a grid with the gallery's own number of columns, two columns on a phone, and thumbnail galleries show square pictures as they did in WordPress. Captions sit under their picture.
+- **Compatibility.** CSS only, in the default theme's WordPress styles. Pages that hold a classic gallery look different (as they did in WordPress); nothing else changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: import warnings no longer paste the old site's error pages
 
 - **What.** When the old site answered a request of the WordPress import with an error, the warning in the scan and the report carried the whole answer: the JSON of a refused REST request (`{"code":"rest_user_cannot_view",...}`), or the HTML of the web server's 404 page. A warning now says in words what the old site did ("the old site refused to show ... (HTTP 401)", "has nothing at", "failed to answer"), and quotes only WordPress's own message or the title of an error page. An answer that is a web page where data was expected (a maintenance or sign-in page) is named as such. A site without a `robots.txt` no longer gets a warning about it, since there is nothing to carry over.
