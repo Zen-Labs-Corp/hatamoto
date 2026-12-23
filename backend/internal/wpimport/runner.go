@@ -210,6 +210,9 @@ type Runner struct {
 	authorIDs map[string]uuid.UUID
 	termIDs   map[string]uuid.UUID
 	schemaOf  map[string]string // post type -> schema slug
+	// kinds maps a custom taxonomy to the term kind that keeps its WordPress
+	// archive address (taxonomyKinds); one missing here is named after itself.
+	kinds map[string]string
 	// pubSlugs is, per schema, the slugs published items hold in WordPress and
 	// the source id that holds each; built on first use by itemSlug.
 	pubSlugs map[string]map[string]string
@@ -307,6 +310,7 @@ func NewRunner(d *Deps, st *Store, dump *Dump, opts Options) (*Runner, error) {
 		schemaOf: map[string]string{}, infos: map[string]*entInfo{}, byID: map[uuid.UUID]*entity.Entity{},
 		oldPaths: map[string]*entInfo{}, termPaths: map[string]string{}, hiddenAuthors: map[string]string{}, schemas: map[string]*entity.EntitySchema{}}
 	r.mediaByID = MediaByID(dump.Media)
+	r.kinds = taxonomyKinds(dump)
 	if setAside != "" {
 		r.res.Warnings = append(r.res.Warnings, setAside)
 	}
