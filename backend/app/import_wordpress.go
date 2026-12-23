@@ -25,7 +25,7 @@ import (
 
 const importWordPressUsage = `usage: hatamoto import wordpress (--url URL [--user U --app-password P] | --wxr FILE) [--scan-only] [--resume RUN]
                                 [--audit-url URL] [--allow-private-hosts] [--no-permalinks] [--keep-edited] [--restore-deleted] [--no-seo-live] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects]
-                                [--form-file FILE]... [--form-entries] [--no-forms] [--json]`
+                                [--form-file FILE]... [--form-entries] [--no-forms] [--woo-pages] [--json]`
 
 type wpFlags struct {
 	url, user, pass, wxr, resume, auditURL  string
@@ -36,7 +36,7 @@ type wpFlags struct {
 	redirects                               *wpimport.RedirectsFile // parsed redirectsFile
 	seo                                     *wpimport.SEOFile       // parsed seoFile
 	formFiles                               []string                // WPForms, Ninja Forms or Gravity Forms exports
-	formEntries, noForms                    bool
+	formEntries, noForms, wooPages          bool
 	mediaConc, maxItems                     int
 }
 
@@ -64,6 +64,7 @@ func parseWPFlags(args []string) (*wpFlags, error) {
 		})
 		fs.BoolVar(&f.formEntries, "form-entries", false, "also import past form entries where the plugin's forms allow it")
 		fs.BoolVar(&f.noForms, "no-forms", false, "import no forms")
+		fs.BoolVar(&f.wooPages, "woo-pages", false, "also import the WooCommerce cart, checkout and account pages (default: leave them out)")
 		fs.BoolVar(&f.asJSON, "json", false, "print the final report as JSON on standard output; progress goes to standard error")
 		fs.IntVar(&f.mediaConc, "media-concurrency", 4, "parallel media downloads")
 		fs.IntVar(&f.maxItems, "max-items", 0, "refuse sources with more items than this (default 50000)")
@@ -216,7 +217,7 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 		return nil
 	}
 	fmt.Fprint(progress, report.Summary())
-	wpimport.AllSelected().Apply(dump) // leaves out the plugin types offered unchecked in the wizard
+	importSelection(f).Apply(dump)
 
 	runner, err := wpimport.NewRunner(deps, st, dump, runnerOptions(f, client, say))
 	if err != nil {
@@ -241,6 +242,14 @@ func importWordPress(ctx context.Context, deps *wpimport.Deps, f *wpFlags, out i
 		return fmt.Errorf("import finished with %d problems (run %s): see the report above", problems, res.RunID)
 	}
 	return nil
+}
+
+// importSelection is what the command imports: everything but the plugin
+// types the wizard offers unchecked, and the WooCommerce pages unless --woo-pages.
+func importSelection(f *wpFlags) wpimport.Selection {
+	s := wpimport.AllSelected()
+	s.WooPages = f.wooPages
+	return s
 }
 
 // jsonProgressOut takes the progress lines of an import run with --json, so
