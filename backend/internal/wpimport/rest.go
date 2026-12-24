@@ -683,6 +683,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	markShop(d, s.shopPageIDs(ctx, d))
 	s.elementorPostCSS(ctx, d)
 	s.notePatterns(ctx, d)
+	s.widgetsLeft(ctx, d)
 	s.loadSEO(ctx, d)
 	readPalette(ctx, s.c, d)
 	s.loadMenus(ctx, d)

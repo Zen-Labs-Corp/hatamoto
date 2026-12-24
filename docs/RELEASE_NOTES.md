@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress import names the widgets it leaves behind
+
+- **What.** The scan and the report of a WordPress import now say which sidebar and footer widgets are not imported. With an application password they name each widget by area. Without one, they name the widgets that show on the old site's home page and on one post. For an export file they say that widgets are not in the file.
+- **Compatibility.** Nothing else about an import changes. A scan by address makes up to two more requests to the old site.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress import keeps the colours of the old theme's palette
 
 - **What.** Blocks coloured from the WordPress theme's palette (text, background, border and gradient) keep their colours. The import reads the values from the old site's home page, then from the global styles, and writes one rule for each colour in use into Theme > Additional CSS, in a marked block. WordPress's own default colours get their WordPress values. Coloured words inside a line keep their colour too. Items that use a colour the import could not find are counted and listed under the items to review, with the name of the colour.

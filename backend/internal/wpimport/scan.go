@@ -402,6 +402,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 	if r.PlainPermalinks {
 		r.Warnings = append(r.Warnings, plainPermalinksWarning)
 	}
+	r.Warnings = append(r.Warnings, fileWarnings(d)...)
 	total := r.Fidelity.High + r.Fidelity.Medium + r.Fidelity.Low
 	if total > 0 {
 		r.Fidelity.Percent = r.Fidelity.High * 100 / total

@@ -422,6 +422,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		}
 	}
 	r.say("inspect", "target site is %s (%d existing items, %d starter)", r.state.Mode, r.state.Existing, r.state.Starter)
+	r.res.Warnings = append(r.res.Warnings, fileWarnings(r.dump)...)
 	r.postsPageLive(ctx)
 
 	steps := []struct {
