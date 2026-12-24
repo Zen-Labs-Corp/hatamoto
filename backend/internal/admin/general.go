@@ -68,7 +68,6 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 			help += " Your saved address is kept but not used."
 		}
 		g.Ident.URLHelp = help
-		g.Ident.DomainHelp = "Stored only. The server's domain and certificate are set up by whoever runs the server."
 	}
 	if g.Notify == nil {
 		g.Notify = &notifyData{Value: cfg.NotificationEmail}
