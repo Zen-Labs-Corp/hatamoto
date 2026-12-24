@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: plugin errors meant for administrators are not imported
+
+- **What.** The WordPress import signs in as an administrator, and two plugins (Instagram Feed and Custom Facebook Feed by Smash Balloon) print error messages into a page that only administrators see. Those messages were published as part of the page. They are now left out, and the scan names the pages they were on.
+- **Compatibility.** Pages imported earlier keep the message until you import again or remove it in the editor.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: pages at /media/ open, and imported pages leave the server's own addresses
 
 - **What.** A page called Media, and pages under it such as `/media/press`, now open; before, the file route answered them with a JSON error. A stored file still wins, and uploads are served as before. A WordPress import gives a page at an address the server keeps (`/api`, `/admin`, `/auth`, `/plugin-ui`, and without the trailing slash `/health`, `/ready`, `/mcp` and addresses directly under `/preview` and `/fonts`) a free one such as `/api-page`. The scan and the report name the old and the new address.

@@ -342,6 +342,11 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			level = max(level, 1)
 			reasons = append(reasons, "gallery pictures not in the export file, add them by hand: "+listCapped(c.GalleryMissing, maxListedMissing))
 		}
+		if len(it.AdminNotices) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "left out an error message that only administrators of the old site could see, from "+
+				strings.Join(it.AdminNotices, ", ")+": check whether this page still needs the feed")
+		}
 		if len(c.MediaLinked) > 0 {
 			level = max(level, 1)
 			reasons = append(reasons, "video player replaced by a link to the file: "+strings.Join(c.MediaLinked, ", "))

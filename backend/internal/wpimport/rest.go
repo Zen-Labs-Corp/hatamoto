@@ -626,6 +626,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				if it.Protected && p.Content.Raw != "" {
 					it.Content = p.Content.Raw // the rendered body of a protected post is the password form
 				}
+				it.Content, it.AdminNotices = cutAdminNotices(it.Content)
 				if p.Parent != 0 {
 					it.ParentID = strconv.Itoa(p.Parent)
 				}

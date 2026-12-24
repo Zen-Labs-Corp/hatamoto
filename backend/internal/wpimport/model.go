@@ -212,6 +212,9 @@ type Item struct {
 	// ElementorCSS is the page's own Elementor stylesheet (REST source), which
 	// holds the flex direction and alignment the rendered markup leaves out.
 	ElementorCSS string `json:"-"`
+	// AdminNotices names the plugins whose message for administrators was cut
+	// from Content.
+	AdminNotices []string `json:"-"`
 }
 
 // Comment is a WordPress comment. There is no author URL field on purpose:
