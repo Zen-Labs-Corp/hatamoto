@@ -211,6 +211,36 @@ func TestAuthOrAPIKeyForms(t *testing.T) {
 	}
 }
 
+func TestAuthOrAPIKeyRedirects(t *testing.T) {
+	h := newKeyHarness(t, true, map[string]*auth.APIKey{
+		"read":  testKey(auth.ScopeReadEntities),
+		"entw":  testKey(auth.ScopeWriteEntities),
+		"redir": testKey(auth.ScopeWriteRedirects),
+		"menus": testKey(auth.ScopeWriteMenus),
+		"all":   testKey(auth.ScopeAll),
+	})
+	const id = "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"
+	readers := map[string]int{"read": 200, "entw": 200, "all": 200, "redir": 403, "menus": 403}
+	writers := map[string]int{"redir": 200, "all": 200, "read": 403, "entw": 403, "menus": 403}
+	for _, c := range []struct {
+		method, path string
+		want         map[string]int
+	}{
+		{"GET", "/api/v1/redirects", readers},
+		{"GET", "/api/v1/redirects/", readers},
+		{"GET", "/api/v1/redirects/explain", readers},
+		{"POST", "/api/v1/redirects/", writers},
+		{"PUT", "/api/v1/redirects/" + id, writers},
+		{"DELETE", "/api/v1/redirects/" + id, writers},
+	} {
+		for name, want := range c.want {
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != want {
+				t.Errorf("%s %s with %s key: got %d want %d", c.method, c.path, name, rec.Code, want)
+			}
+		}
+	}
+}
+
 func TestAuthOrAPIKeyFormsRejectsNonUUID(t *testing.T) {
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{
 		"read": testKey(auth.ScopeReadForms),
@@ -241,11 +271,17 @@ func TestDeniedRoutes(t *testing.T) {
 		{"GET", "/api/v1/media/abc"},
 		{"PUT", "/api/v1/media/abc"},
 		{"DELETE", "/api/v1/media/abc"},
-		// the write:menus/redirects/terms scopes are MCP-only
+		// the write:menus/terms scopes are not on the REST allow-list yet
 		{"PUT", "/api/v1/menus/x"},
 		{"POST", "/api/v1/menus"},
-		{"POST", "/api/v1/redirects"},
+		// redirects: list/explain/create/update/delete only, UUID ids
+		{"GET", "/api/v1/redirects/x"},
+		{"PUT", "/api/v1/redirects/x"},
 		{"DELETE", "/api/v1/redirects/x"},
+		{"PATCH", "/api/v1/redirects/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"},
+		{"GET", "/api/v1/redirects/explain/extra"},
+		{"POST", "/api/v1/redirects/import"},
+		{"GET", "/api/v1/redirects/../users"},
 		{"POST", "/api/v1/terms"},
 		{"DELETE", "/api/v1/entities/x"},
 		{"GET", "/api/v1/entities/x/../users"},
@@ -511,6 +547,11 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"GET ^/api/v1/forms/?$":                            auth.ScopeReadForms,
 		"GET ^/api/v1/forms/" + formID + "/?$":             auth.ScopeReadForms,
 		"GET ^/api/v1/forms/" + formID + "/submissions/?$": auth.ScopeReadForms,
+		"GET ^/api/v1/redirects/?$":                        auth.ScopeReadEntities,
+		"GET ^/api/v1/redirects/explain/?$":                auth.ScopeReadEntities,
+		"POST ^/api/v1/redirects/?$":                       auth.ScopeWriteRedirects,
+		"PUT ^/api/v1/redirects/" + formID + "/?$":         auth.ScopeWriteRedirects,
+		"DELETE ^/api/v1/redirects/" + formID + "/?$":      auth.ScopeWriteRedirects,
 	}
 	if len(keyRoutes) != len(wantScope) {
 		t.Fatalf("%d allow-list rows, %d pinned scopes", len(keyRoutes), len(wantScope))
