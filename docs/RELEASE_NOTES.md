@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: more SEO values come from a WordPress export file
+
+- **What.** From an export file: a page whose only Rank Math or SEOPress value is a canonical address keeps it, Slim SEO's titles, descriptions, canonical addresses and noindex are read, and the #tags in All in One SEO titles are filled in instead of being printed. All in One SEO keeps canonical addresses and noindex out of the export file: the scan now says so, because a hidden page would be open to search engines. With All in One SEO's settings file, a site no longer gets the name "#site_title".
+- **Compatibility.** New imports and re-syncs only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

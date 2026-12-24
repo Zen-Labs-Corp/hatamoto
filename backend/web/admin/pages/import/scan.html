@@ -19,7 +19,7 @@
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Plugins and builders" "ID" "plugins" "Heading" "h2"}}
 <dl class="hm-dl">
-<dt>SEO plugin</dt><dd>{{if .SEO}}{{.SEO}}: titles, descriptions, canonical addresses and noindex are imported{{else}}None found{{end}}</dd>
+<dt>SEO plugin</dt><dd>{{if .SEO}}{{.SEO}}: titles{{if .SEOTitlesOnly}} and descriptions are imported, canonical addresses and noindex are not (see below){{else}}, descriptions, canonical addresses and noindex are imported{{end}}{{else}}None found{{end}}</dd>
 <dt>Page builders</dt><dd>{{if .Rep.PageBuilders}}{{join .Rep.PageBuilders ", "}}: each page is listed below with what happens to its layout{{else}}None found{{end}}</dd>
 <dt>Forms</dt><dd>{{if or .FormSources .OtherForms}}{{range $i, $f := .FormSources}}{{if $i}}; {{end}}{{$f.Plugin}}{{if $f.Count}} ({{$f.Count}}){{end}}: {{$f.How}}{{end}}{{if .OtherForms}}{{if .FormSources}}; {{end}}{{join .OtherForms ", "}}: form markup is removed; recreate each form under Forms{{end}}{{if .FormSources}}. Forms are imported on the next step; add export files there for the plugins that need one{{end}}{{else}}None found{{end}}</dd>
 <dt>Languages</dt><dd>{{if .Rep.Multilingual}}{{join .Rep.Multilingual ", "}}: every language is imported and tagged. Only the site language{{if .Rep.DefaultLang}} ({{.Rep.DefaultLang}}){{end}} is public until you add the others under Settings &gt; Locales{{else}}One language{{end}}</dd>
