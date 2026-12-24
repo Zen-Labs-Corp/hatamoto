@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: an export of posts alone keeps its categories and tags
+
+- **What.** A WordPress export file made with **Tools > Export > Posts** lists categories and tags only on each post. The import dropped all of them without a word. They are now read from the posts, and the scan says that descriptions and parent categories need an export of **All content**. An export file also gave no redirect for the archive of a category or tag whose name is not in Latin letters (`/category/νεα/`), because its address changes on import; it does now.
+- **Compatibility.** WordPress export files only. The old address of an archive is taken to be `/category/...` or `/tag/...`; a site that used other words needs a redirect rule.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
