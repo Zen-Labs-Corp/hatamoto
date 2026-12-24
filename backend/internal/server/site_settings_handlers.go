@@ -492,19 +492,33 @@ func extractPrimary(merged map[string]jsontext.Value) *string {
 	return primary
 }
 
-// restSettingsAudit records a settings save made over the JSON API as the
-// signed-in caller (the settings routes are owner only).
-func (s *Server) restSettingsAudit(r *http.Request, action, target string, detail map[string]any) {
-	claims, ok := middleware.GetClaims(r.Context())
-	if !ok {
-		return
-	}
+// restSettingsAuditEvent builds the audit event of a REST settings save: an API
+// key is recorded as the key (kind api_key, key id), a session as the user.
+func restSettingsAuditEvent(r *http.Request, action, target string, detail map[string]any) (admin.AuditEvent, bool) {
 	detail["via"] = "api"
-	s.adminAudit(r.Context(), admin.AuditEvent{
-		ActorID: claims.UserID.String(), Actor: claims.Email,
+	e := admin.AuditEvent{
 		Action: action, Target: target, Detail: detail,
 		IP: middleware.GetClientIP(r), UserAgent: r.UserAgent(), RequestID: r.Header.Get("X-Request-ID"),
-	})
+	}
+	if a, ok := restAuditActor(r); ok && a.KeyID != "" {
+		e.ActorID, e.Actor, e.ActorKind, e.KeyID = a.ID, a.Name, a.Kind, a.KeyID
+		return e, true
+	}
+	claims, ok := middleware.GetClaims(r.Context())
+	if !ok {
+		return admin.AuditEvent{}, false
+	}
+	e.ActorID, e.Actor = claims.UserID.String(), claims.Email
+	return e, true
+}
+
+// restSettingsAudit records a settings save made over the JSON API as the
+// caller: the API key when one authenticated the request, else the signed-in
+// user (the settings routes are owner only).
+func (s *Server) restSettingsAudit(r *http.Request, action, target string, detail map[string]any) {
+	if e, ok := restSettingsAuditEvent(r, action, target, detail); ok {
+		s.adminAudit(r.Context(), e)
+	}
 }
 
 // restSettingsAuditPatchKeys lists, sorted, the JSON names of the fields a
