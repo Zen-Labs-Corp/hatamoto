@@ -98,7 +98,7 @@ func TestCommentsScopes(t *testing.T) {
 
 // Owner-only scopes follow the creator's current role, also through "*".
 func TestAPIKeyOwnerOnlyScopes(t *testing.T) {
-	ownerOnly := []APIKeyScope{ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms}
+	ownerOnly := []APIKeyScope{ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms, ScopeWriteForms}
 	granted := func(held, want APIKeyScope) bool {
 		if held == ScopeAll || held == want {
 			return true
@@ -119,6 +119,27 @@ func TestAPIKeyOwnerOnlyScopes(t *testing.T) {
 	for _, sc := range []APIKeyScope{ScopeReadForms, ScopeWriteEntities} {
 		if !editor.HasScope(sc) {
 			t.Errorf("* held by an editor creator must still grant %s", sc)
+		}
+	}
+}
+
+// write:forms never reads submissions: it does not imply read:forms.
+func TestWriteFormsDoesNotReadSubmissions(t *testing.T) {
+	k := &APIKey{Scopes: []APIKeyScope{ScopeWriteForms}, CreatorRole: "owner"}
+	if !k.HasScope(ScopeWriteForms) {
+		t.Error("write:forms key must hold write:forms")
+	}
+	if k.HasScope(ScopeReadForms) {
+		t.Error("write:forms must not imply read:forms")
+	}
+	seo := &APIKey{Scopes: []APIKeyScope{ScopeWriteSEO}, CreatorRole: "owner"}
+	if !seo.HasScope(ScopeReadSEO) {
+		t.Error("write:seo must still imply read:seo")
+	}
+	all := &APIKey{Scopes: []APIKeyScope{ScopeAll}, CreatorRole: "owner"}
+	for _, sc := range []APIKeyScope{ScopeReadForms, ScopeWriteForms} {
+		if !all.HasScope(sc) {
+			t.Errorf("owner * must grant %s", sc)
 		}
 	}
 }

@@ -55,7 +55,7 @@ var want = map[authz.Action]struct {
 	"entity.unpublish":                {true, "write:entities"},
 	"entity.update":                   {true, "write:entities"},
 	"entity.version.restore":          {true, "write:entities"},
-	"form.manage":                     {true, ""},
+	"form.manage":                     {true, "write:forms"},
 	"form.read":                       {true, "read:forms"},
 	"form.settings.manage":            {false, ""},
 	"form.submission.manage":          {true, ""},
@@ -153,6 +153,7 @@ var wantOrScope = map[authz.Action]string{
 	"menu.read":     "write:menus",
 	"redirect.read": "write:redirects",
 	"term.read":     "write:terms",
+	"form.read":     "write:forms",
 }
 
 func TestDefaultKeys(t *testing.T) {
@@ -212,6 +213,15 @@ func TestWriteScopeListsOwnResource(t *testing.T) {
 		{"editor", "write:terms", authz.ActionTermRead, false},
 		{"owner", "write:terms", authz.ActionMenuRead, false},
 		{"owner", "write:terms", authz.ActionSchemaRead, false},
+		{"owner", "write:forms", authz.ActionFormRead, true},
+		{"editor", "write:forms", authz.ActionFormRead, false},
+		{"owner", "write:forms", authz.ActionFormSubmissionRead, false},
+		{"owner", "write:forms", authz.ActionFormSubmissionManage, false},
+		{"owner", "write:forms", authz.ActionFormManage, true},
+		{"editor", "write:forms", authz.ActionFormManage, false},
+		{"editor", "*", authz.ActionFormManage, false},
+		{"owner", "*", authz.ActionFormManage, true},
+		{"owner", "write:forms", authz.ActionMenuRead, false},
 	} {
 		if got := can(c.creator, c.scope, c.a); got != c.want {
 			t.Errorf("%s key %s %s: got %v, want %v", c.creator, c.scope, c.a, got, c.want)
