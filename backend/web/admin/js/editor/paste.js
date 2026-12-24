@@ -20,6 +20,8 @@ const ATTRS = {
   td: ["colspan", "rowspan"],
   th: ["colspan", "rowspan"],
 };
+/** How the editor puts its own kept blocks on the clipboard (htmlblocks.js, keephtml.js): cut and paste keeps them. */
+const KEPT_BLOCK = new Set(["data-raw-html", "data-raw-container", "data-raw-text", "data-raw-inline", "data-open", "data-close"]);
 
 const safeHref = (v) => /^(https?:|mailto:|tel:|sms:|\/(?!\/)|#)/i.test(v.trim()) || !/^[a-z][a-z0-9+.-]*:/i.test(v.trim());
 const safeSrc = (v) => /^https?:\/\//i.test(v.trim()) || /^\/(?!\/)/.test(v.trim());
@@ -103,6 +105,7 @@ function clean(node, doc, verbatim) {
       continue;
     }
     for (const a of Array.from(child.attributes)) {
+      if (!verbatim && KEPT_BLOCK.has(a.name)) continue;
       const ok = (a.name === "class" && verbatim || (ATTRS[tag] ?? []).includes(a.name)) && (a.name !== "href" || safeHref(a.value)) && (a.name !== "src" || safeSrc(a.value));
       if (!ok) child.removeAttribute(a.name);
     }
@@ -124,7 +127,7 @@ function retag(el, tag) {
 
 /** Collapses what clean-up leaves behind: empty spans, runs of spaces, empty paragraphs. */
 function tidy(body) {
-  for (const el of Array.from(body.querySelectorAll("span"))) el.replaceWith(...Array.from(el.childNodes));
+  for (const el of Array.from(body.querySelectorAll("span:not([data-raw-inline])"))) el.replaceWith(...Array.from(el.childNodes));
   for (const el of Array.from(body.querySelectorAll("strong, em, u, s, b, i"))) {
     if (!el.textContent.trim() && !el.querySelector("img, br")) el.remove();
   }

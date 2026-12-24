@@ -286,6 +286,11 @@
 - **What.** The default theme writes `dir="rtl"` on the page when the site language is written from right to left (Arabic, Hebrew, Persian, Urdu and others). Before, such a site, for example one imported from WordPress, had its text on the left and the full stop at the wrong end of the sentence.
 - **Compatibility.** Pages in other languages are byte for byte the same. Themes can use the new template function `textDir` with `.Site.Language`; a theme with a layout of its own is not changed.
 - **Migration.** None. **Rollback floor:** unchanged.
+## Next release: editing an imported post keeps its layout
+
+- **What.** Typing in the body of a post or page imported from WordPress flattened its layout: columns, covers and other wrappers went, and so did gallery pictures and audio players. The blog editor, the builder's **Body** box and the other rich text fields now keep every element you do not touch. Text inside a wrapper is edited in place, in a dashed frame; what cannot be edited as text is one block with an **Edit HTML** button. Classes and ids of paragraphs, headings and lists are kept too. A gallery made in the blog editor no longer turns into one picture when the post is opened again.
+- **Compatibility.** A body without such markup is edited and saved as before. A body that an earlier version already flattened is not repaired: restore it from **Versions**.
+- **Migration.** None. **Rollback floor:** unchanged. An older binary flattens such a body again when it is edited.
 
 ## Next release: images get 1600 and 2400 px copies
 

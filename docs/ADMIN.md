@@ -592,6 +592,13 @@ keyword, SEO title and description, canonical, social image, noindex, include in
   provider's player address (`editor/embed.js`; the server's `iframeSrcAllowlist` is the
   authority). The html block's source is cleaned to the sanitiser's tag set and shown as
   source, never rendered in the admin.
+* **Imported markup is kept.** `editor/keephtml.js` reads a stored body for `mountRichText` block by
+  block and compares what the schema would write with the source. A block that loses nothing
+  parses as usual (class and id are kept on paragraphs, headings and lists). A wrapper (div,
+  figure, details, `h1`, ...) becomes a `RawContainer` whose text is edited in place, a table with
+  a header group, classes or a caption keeps its own markup, and anything else is one `RawHtml` block or, inside
+  a line, a `rawInline`. Read the value with the controller's `getHTML()`, never
+  `editor.getHTML()`. Browser check: `scripts/admin-qa/editor-keeps-html.mjs`.
 * **Long-form blocks.** The sanitiser also keeps: footnote markers `sup.hm-fn-ref >
   a#fnref-N` with the list `ol.hm-footnotes > li#fn-N` and back links `a.hm-fn-back`; pull
   quote `blockquote.hm-pullquote`; gallery `figure.hm-gallery.hm-gallery--2..4 > figure >

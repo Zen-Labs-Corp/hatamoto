@@ -17,10 +17,10 @@
       "cap": 113703
     },
     "editor_js_total_gzip": {
-      "value": 327374,
+      "value": 334906,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 328398
+      "cap": 335930
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,14 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "Insert tab hint, layout insert placement and the post-insert reveal grow the editor first paint",
-      "date": "2026-12-03"
-    },
-    {
-      "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
-      "date": "2026-12-03"
-    },
     {
       "reason": "Insert tab review fixes (focus guard on the post-insert edit, reduced-motion reveal, padding wake): editor_js_first_gzip 111145 -> 111336, cap 111285 -> 111476 (140 B headroom kept); editor_js_total_gzip 306308 -> 306577, canvas_host_gzip 9106 -> 9169, measured",
       "date": "2026-12-03"
@@ -131,6 +123,10 @@
     {
       "reason": "editor images and asks: one modal popover for link, embed, footnote and alt text, alt text asked right after an image goes in, picker upload inserts at once (editor_js_total_gzip 324226 -> 327374, cap 325250 -> 328398, 1 KiB headroom kept, measured)",
       "date": "2026-12-18"
+    },
+    {
+      "reason": "The rich text editor keeps imported layout markup (editor/keephtml, in the lazy Tiptap kit): editor_js_total_gzip 327374 -> 334906, cap 328398 -> 335930",
+      "date": "2026-12-24"
     }
   ]
 }

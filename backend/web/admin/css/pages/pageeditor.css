@@ -168,6 +168,7 @@
 .hm-ed__rawpreview { overflow: auto; }
 .hm-ed__rawsrc { width: 100%; min-height: 7rem; font-family: var(--font-mono); font-size: var(--text-xs); }
 .hm-ed__container { margin: var(--space-2) 0; padding: var(--space-2); border: 1px dashed var(--border-control); }
+.hm-ed__inline img { display: inline-block; max-width: 100%; height: auto; max-height: 12rem; vertical-align: middle; }
 .hm-ed__tag { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); user-select: none; }
 .hm-ed__preview { width: 100%; min-height: 20rem; border: 1px solid var(--border); background: #fff; }
 .hm-ed__fields { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
