@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -163,7 +165,7 @@ func TestUpdateFolderMovesBetweenStores(t *testing.T) {
 		t.Fatalf("private dir holds %d files", n)
 	}
 	out := "/"
-	got, err = svc.Update(bg, m.ID, &UpdateMediaInput{Folder: &out})
+	got, err = svc.Update(bg, m.ID, &UpdateMediaInput{Folder: &out, MakePublic: true})
 	if err != nil || got.Private || got.PublicURL == nil {
 		t.Fatalf("after move out = %+v %v", got, err)
 	}
@@ -433,5 +435,89 @@ func TestSupersededFlipStopsMoving(t *testing.T) {
 	res, err := svc.SetFolderPrivate(bg, "Gallery", true, nil, time.Minute)
 	if err != nil || res.Moved != 1 {
 		t.Fatalf("res = %+v, err = %v; want the loop to stop after the flag changed", res, err)
+	}
+}
+
+// publicStatus asks the public /media route (a file server over the public
+// store) for a file's address.
+func publicStatus(t *testing.T, uploads string, m *Media) int {
+	t.Helper()
+	if m.PublicURL == nil {
+		return http.StatusNotFound // a private file has no public address at all
+	}
+	rec := httptest.NewRecorder()
+	http.StripPrefix("/media/", http.FileServer(http.Dir(uploads))).ServeHTTP(rec, httptest.NewRequest("GET", *m.PublicURL, nil))
+	return rec.Code
+}
+
+// A move out of a private folder keeps the file private until the owner
+// confirms; a move into a private folder takes a public file private.
+func TestUpdateMoveKeepsPrivateFilesPrivateUntilConfirmed(t *testing.T) {
+	svc, repo, uploads, priv := newPrivateService(t)
+	bg := context.Background()
+	if err := repo.SetFolderPrivate(bg, "/Vault", true, nil); err != nil {
+		t.Fatal(err)
+	}
+	a, b := uploadInto(t, svc, "Vault"), uploadInto(t, svc, "Vault")
+	if !a.Private || !b.Private {
+		t.Fatal("uploads into a private folder are public")
+	}
+	privFiles := len(filesUnder(t, priv))
+
+	for _, dest := range []string{"Open", "/", ""} {
+		for _, m := range []*Media{a, b} {
+			if _, err := svc.Update(bg, m.ID, &UpdateMediaInput{Folder: &dest}); !errors.Is(err, ErrMakePublicRequired) {
+				t.Fatalf("move to %q = %v, want ErrMakePublicRequired", dest, err)
+			}
+		}
+	}
+	for _, m := range []*Media{a, b} {
+		got := repo.items[m.ID]
+		if !got.Private || got.PublicURL != nil || got.Folder != "/Vault" {
+			t.Fatalf("after a refused move: private %v url %v folder %s", got.Private, got.PublicURL, got.Folder)
+		}
+		if publicStatus(t, uploads, got) == http.StatusOK {
+			t.Fatal("a private file answers on its public URL")
+		}
+	}
+	if n := len(filesUnder(t, uploads)); n != 0 {
+		t.Errorf("%d files leaked into the public store", n)
+	}
+	if n := len(filesUnder(t, priv)); n != privFiles {
+		t.Errorf("private store holds %d files, want %d", n, privFiles)
+	}
+
+	// A move inside private folders keeps the file private without a confirm.
+	if err := repo.SetFolderPrivate(bg, "/Vault2", true, nil); err != nil {
+		t.Fatal(err)
+	}
+	vault2 := "Vault2"
+	if m, err := svc.Update(bg, a.ID, &UpdateMediaInput{Folder: &vault2}); err != nil || !m.Private {
+		t.Fatalf("private to private: %v %+v", err, m)
+	}
+
+	// Confirmed: the file goes public, and only then answers on its URL.
+	open := "Open"
+	m, err := svc.Update(bg, b.ID, &UpdateMediaInput{Folder: &open, MakePublic: true})
+	if err != nil || m.Private || m.Folder != "/Open" {
+		t.Fatalf("confirmed move: %v %+v", err, m)
+	}
+	if got := publicStatus(t, uploads, repo.items[b.ID]); got != http.StatusOK {
+		t.Errorf("public URL after the confirmed move = %d, want 200", got)
+	}
+
+	// Public to private: the file leaves the public store, its URL is gone.
+	old := *repo.items[b.ID].PublicURL
+	m, err = svc.Update(bg, b.ID, &UpdateMediaInput{Folder: &vault2})
+	if err != nil || !m.Private || m.PublicURL != nil {
+		t.Fatalf("into a private folder: %v %+v", err, m)
+	}
+	rec := httptest.NewRecorder()
+	http.StripPrefix("/media/", http.FileServer(http.Dir(uploads))).ServeHTTP(rec, httptest.NewRequest("GET", old, nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("the old public URL answers %d, want 404", rec.Code)
+	}
+	if n := len(filesUnder(t, uploads)); n != 0 {
+		t.Errorf("%d files stay in the public store", n)
 	}
 }

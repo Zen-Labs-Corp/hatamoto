@@ -114,3 +114,31 @@ func TestShortcodeSanitiserStillStripsScripts(t *testing.T) {
 		t.Errorf("script survived: %s", got)
 	}
 }
+
+func TestShortcodePageDocContentComponent(t *testing.T) {
+	v := shortcodeView()
+	d := builder.FromSections([]builder.Section{{ID: "c", Type: "content", Content: map[string]any{"body": shortcodeText}}})
+	if _, ok := builder.V1Shaped(d.Nodes[0]); !ok {
+		t.Fatal("fixture is not v1-shaped")
+	}
+	assertFormExpanded(t, renderDocView(t, v, d, false))
+	if !v.formIsland {
+		t.Error("form island not requested")
+	}
+}
+
+func TestShortcodePageDocContentNoShortcodeUnchanged(t *testing.T) {
+	d := builder.FromSections([]builder.Section{{ID: "c", Type: "content", Content: map[string]any{"body": "<p>Plain [not a call</p>"}}})
+	out := renderDocView(t, shortcodeView(), d, false)
+	if !strings.Contains(out, "<p>Plain [not a call</p>") || strings.Contains(out, "<form") {
+		t.Errorf("plain body changed:\n%s", out)
+	}
+}
+
+func TestShortcodePageDocContentStillSanitised(t *testing.T) {
+	d := builder.FromSections([]builder.Section{{ID: "c", Type: "content", Content: map[string]any{"body": `<p>x</p><script>alert(1)</script><p>[form slug="contact"]</p>`}}})
+	out := renderDocView(t, shortcodeView(), d, false)
+	if strings.Contains(out, "alert(1)") || strings.Contains(out, "<script>alert") {
+		t.Errorf("script survived:\n%s", out)
+	}
+}

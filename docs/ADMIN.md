@@ -78,6 +78,12 @@ it off moves the files back under new public addresses. A media item in a privat
 signed link. A plugin needs `media.private` to share these files by link. Private folders are
 unavailable on object storage with an empty media prefix; the settings page says so.
 
+Moving a single file out of a private folder into a public or new folder does not publish it
+by itself. The admin shows a confirm step first, and until you confirm the file stays private.
+Over the REST API, `PUT /api/v1/media/{id}` answers 409 with the code `make_public_required`
+until the body carries `"make_public": true`. A bulk move confirms only the private files and
+moves the others at once; the confirm page also reports how many files were skipped or failed.
+
 **Share tab.** `<admin>/forms/design/{id}/share` lists where the form is used (pages with the form
 element or a `[form slug="..."]` shortcode, with views, submissions and conversion per page over
 30 days; a theme part or block is named by its area, with no path), and gives the shortcode, the

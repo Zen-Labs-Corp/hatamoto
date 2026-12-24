@@ -439,11 +439,30 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Media, error) {
 	return s.repo.GetByID(ctx, id)
 }
 
+// Page sizes of List: the default, and the most one call returns. List clamps
+// with ClampListLimit, and the plugin host uses the same function so its page
+// size matches. A page never holds fewer rows than asked for, so paging by
+// limit skips none.
+const (
+	DefaultListLimit = 50
+	MaxListLimit     = 200
+)
+
+// ClampListLimit returns n as a page size: the default when n is not
+// positive, MaxListLimit when n is larger.
+func ClampListLimit(n int) int {
+	switch {
+	case n <= 0:
+		return DefaultListLimit
+	case n > MaxListLimit:
+		return MaxListLimit
+	}
+	return n
+}
+
 // List retrieves media records with filtering and pagination.
 func (s *Service) List(ctx context.Context, filter *ListMediaFilter, limit, offset int) (*PagedResult, error) {
-	if limit <= 0 || limit > 100 {
-		limit = 50
-	}
+	limit = ClampListLimit(limit)
 	if offset < 0 {
 		offset = 0
 	}
@@ -484,6 +503,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaIn
 		target, err := s.folderPrivate(ctx, folder)
 		if err != nil {
 			return nil, err
+		}
+		if m.Private && !target && !input.MakePublic {
+			return nil, ErrMakePublicRequired
 		}
 		wasPrivate := m.Private
 		if err := s.moveFile(ctx, m, target); err != nil {

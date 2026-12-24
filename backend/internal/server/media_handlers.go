@@ -200,11 +200,19 @@ func (s *Server) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var input media.UpdateMediaInput
-	if err := parseJSON(r, &input); err != nil {
+	// make_public is the API's explicit confirmation for moving a private
+	// file into a public folder. It is read here and not on UpdateMediaInput,
+	// so no other caller of the service can set it from JSON.
+	var body struct {
+		media.UpdateMediaInput
+		MakePublic bool `json:"make_public"`
+	}
+	if err := parseJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	input := body.UpdateMediaInput
+	input.MakePublic = body.MakePublic
 
 	if !s.canChangeMedia(w, r, id, authz.ActionMediaUpdate) {
 		return
@@ -212,6 +220,10 @@ func (s *Server) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 
 	m, err := s.mediaService.Update(r.Context(), id, &input)
 	if err != nil {
+		if errors.Is(err, media.ErrMakePublicRequired) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "make_public_required"})
+			return
+		}
 		if errors.Is(err, media.ErrInvalidFolder) {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
