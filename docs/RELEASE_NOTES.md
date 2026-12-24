@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the shade over an imported cover picture shows again
+
+- **What.** Current WordPress writes the shade of a Cover block before its picture. The default theme then painted the picture over the shade, so white text on a light picture could not be read.
+- **Compatibility.** Covers with the older order look as before. The default theme's stylesheet changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: MP3 files without an ID3 tag are accepted
 
 - **What.** An MP3 that starts with sound instead of an ID3 tag was refused as "not a real .mp3 file", on upload and in an import. It is now recognised by its audio frames.
