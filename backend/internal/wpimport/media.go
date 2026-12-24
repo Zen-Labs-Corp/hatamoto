@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/internal/media"
 )
 
@@ -134,7 +136,7 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 	} else if ok {
 		if m, err := r.d.Media.Get(ctx, id); err == nil {
 			r.media.add(src, m)
-			return m, true, nil
+			return m, true, r.putOldFile(ctx, src.URL, m.ID, "")
 		}
 	}
 	m, reused, sum, err := r.download(ctx, src.URL, src.Mime, src.Title)
@@ -155,8 +157,22 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 	if err := r.st.Put(context.WithoutCancel(ctx), r.run.ID, KindMedia, src.ID, m.ID, sum); err != nil {
 		return nil, false, err
 	}
-	return m, reused, nil
+	return m, reused, r.putOldFile(ctx, src.URL, m.ID, sum)
 }
+
+// putOldFile records which library file an old wp-content/uploads address
+// became, so the site can forward that address (see OldFileSourceID).
+func (r *Runner) putOldFile(ctx context.Context, raw string, id uuid.UUID, sum string) error {
+	u, err := url.Parse(raw)
+	if err != nil || !strings.Contains(u.Path, "/wp-content/uploads/") {
+		return nil
+	}
+	return r.st.Put(context.WithoutCancel(ctx), r.run.ID, KindMedia, OldFileSourceID(u.Path), id, sum)
+}
+
+// OldFileSourceID is the id map key of an old file address: every size of a
+// picture has the key of its original.
+func OldFileSourceID(path string) string { return "file:" + mediaKey(&url.URL{Path: path}) }
 
 // download fetches rawURL and stores it unless the same bytes were imported before.
 func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*media.Media, bool, string, error) {
@@ -227,10 +243,10 @@ func (r *Runner) resolveMedia(ctx context.Context) func(u *url.URL) (string, boo
 			abs.Scheme, abs.Host = base.Scheme, base.Host
 		}
 		// The original, not a "-300x200" size: sizes exist only on the old server.
-		m, _, _, err := r.download(ctx, abs.String(), "", "")
+		m, _, sum, err := r.download(ctx, abs.String(), "", "")
 		if err != nil {
 			if orig := originalURL(&abs); orig != abs.String() {
-				m, _, _, err = r.download(ctx, orig, "", "")
+				m, _, sum, err = r.download(ctx, orig, "", "")
 			}
 		}
 		if err != nil {
@@ -240,6 +256,9 @@ func (r *Runner) resolveMedia(ctx context.Context) func(u *url.URL) (string, boo
 		}
 		r.media.addKey(key, m)
 		r.res.MediaImported++
+		if err := r.putOldFile(ctx, abs.String(), m.ID, sum); err != nil {
+			r.res.Warnings = append(r.res.Warnings, "old file address not recorded: "+err.Error())
+		}
 		if m.PublicURL == nil {
 			return "", false
 		}

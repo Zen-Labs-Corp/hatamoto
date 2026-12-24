@@ -234,6 +234,10 @@
 
 - **What.** **Keep my edits on re-import** (`--keep-edited`) covered pages and posts only: a re-sync put every menu back to the WordPress version and did not say so. A menu changed in Hatamoto since the last import is now left as it is with the option on. With it off the menu is overwritten as before, and the report lists it under **Edits made here**.
 - **Compatibility.** Re-syncs only. The import remembers how it left each menu from its next run on, so changes made before that run are not recognised the first time.
+## Next release: old WordPress picture and file addresses keep working
+
+- **What.** After a move from WordPress, `/wp-content/uploads/2025/03/photo.jpg` answered 404 although the file was in the media library, so links from image search, other sites and old emails to pictures and PDFs broke. Those addresses now forward (301) to the imported file. A generated size (`photo-300x200.jpg`, `photo-scaled.jpg`) forwards to the original. A redirect rule of your own for the same address still comes first.
+- **Compatibility.** Files imported before this release forward after the next re-sync. Addresses no import brought, and private files, answer 404 as before.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies

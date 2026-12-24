@@ -146,6 +146,8 @@ While it is on, these old WordPress address shapes answer 301:
 | `/<address>/feed`, also `/feed/rss2`, `/feed/atom`, `/feed/rss` and `/feed/rdf` (feeds of a category, a post or an author) | `/<address>` |
 | `/wp-json`, `/wp-admin`, `/wp-content`, `/wp-login.php` and anything below them | The post archive |
 
+The old address of a file the WordPress import brought in (`/wp-content/uploads/2025/03/photo.jpg`, or a size of it such as `photo-300x200.jpg`) answers 301 to the file in the media library, whether the setting is on or off. A rule of your own for that address comes first. Every other address under `/wp-content/`, and `/wp-json`, `/wp-admin` and `/wp-login.php` with anything below them, answers 404: scanners ask for those all day.
+
 The post archive and post addresses come from the `post` content type's URL settings (`/blog` and `/blog/<slug>` when nothing else is set), and every target follows the trailing slash setting, so a visitor makes one hop. Hatamoto has no date archives and numbers the pages of an archive with `?page=`, so a WordPress page number lands on the first page. These rules run before pages are looked up, which is why a lone year only redirects when no page or post has that slug. Author, category and tag archives themselves are not part of this list: they are ordinary routes of the site. Leave the setting off on a site that never ran WordPress, where these paths should answer 404. The WordPress import writes explicit 301 rows wherever the new URL differs, so this switch is a safety net for the long tail of old links, not a replacement for the audit.
 
 ## Old admin addresses
