@@ -2,7 +2,7 @@
 
 ## Next release: a second WordPress import keeps old addresses and category edits
 
-- **What.** An import of a part of a site (only the pages, say) removed the redirects of everything it did not hold, so old post addresses answered 404. They now stay; a redirect is removed only when a page here answers at its path. When a post or a category was renamed here and an import restored the WordPress name, the redirect of the rename sent visitors to an address that no longer exists: it is now retired. **Keep my edits** also covers a category's name, address and description, and the report lists categories that were edited or deleted here, instead of overwriting them without a word or reporting "term not found".
+- **What.** An import of a part of a site (only the pages, say) removed the redirects of everything it did not hold, so old post addresses answered 404. They now stay; a redirect is removed only when a page here answers at its path, or when the import holds the item and its old address changed. When a post or a category was renamed here and an import restored the WordPress name, the redirect of the rename sent visitors to an address that no longer exists: it is now retired. **Keep my edits** also covers a category's name, address and description, and the report lists categories that were edited or deleted here, instead of overwriting them without a word or reporting "term not found".
 - **Compatibility.** Edits of categories are recognised from the second import after this release on, because the import has to note their state first.
 - **Migration.** None. **Rollback floor:** unchanged.
 

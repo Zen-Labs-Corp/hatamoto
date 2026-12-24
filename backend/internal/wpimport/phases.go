@@ -988,17 +988,28 @@ func (r *Runner) importedPaths(answers map[string]bool) []string {
 	return out
 }
 
-// removeStaleRedirects removes the redirects of earlier runs that stand in front
-// of a path the site answers, or that a redirect rule replaced. The others stay
-// when this run does not hold their item: it may be an import of the pages only.
+// removeStaleRedirects removes the redirects of earlier runs that this run does
+// not want: those in front of a path the site answers, those a redirect rule
+// replaced, and those to an item or term of this run, whose address on the old
+// site changed. A redirect to anything else stays: this may be an import of the
+// pages only, which says nothing about the posts.
 func (r *Runner) removeStaleRedirects(ctx context.Context, want, answers map[string]bool) error {
 	owned, err := r.st.All(ctx, KindRedirect)
 	if err != nil {
 		return err
 	}
+	mine := map[string]bool{}
+	for _, p := range r.importedPaths(answers) {
+		mine[p] = true
+	}
 	for from, id := range owned {
-		if want[from] || !answers[from] && r.heldPaths[from] == "" {
+		if want[from] {
 			continue
+		}
+		if !answers[from] && r.heldPaths[from] == "" {
+			if rd, err := r.d.Redirects.GetRedirect(ctx, id); err == nil && !mine[normPath(pathOf(rd.TargetURL))] {
+				continue
+			}
 		}
 		if err := r.d.Redirects.DeleteRedirect(ctx, id); err != nil && !errors.Is(err, redirect.ErrRedirectNotFound) {
 			r.res.Errors = append(r.res.Errors, ItemError{Kind: "redirect", ID: from, Err: "stale redirect not removed: " + err.Error()})
