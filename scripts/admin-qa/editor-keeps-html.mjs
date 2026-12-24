@@ -125,6 +125,43 @@ await check("undo, the slash menu and the bubble menu work inside a wrapper", as
   assert.match(await p.locator("[data-hm-be-count], .hm-be__count").first().innerText().catch(() => "1 words"), /[1-9]\d* words/);
 });
 
+await check("list spacing and phone links stay when a word is typed", async () => {
+  const stored = await store(
+    '<ul><li>Boats<ul><li>Red</li></ul></li><li><p>Guides</p></li></ul><p><a href="tel:+6135550100">Call</a></p><p>End</p>',
+  );
+  await endOf("End");
+  await p.keyboard.type("!");
+  const got = await update();
+  await same(got, stored.replace("<p>End</p>", "<p>End!</p>"));
+  assert.match(got, /<li>Boats<ul><li>Red<\/li><\/ul><\/li><li><p>Guides<\/p><\/li>/);
+  // A new line of a list looks like its neighbours.
+  await endOf("Red");
+  await p.keyboard.press("Enter");
+  await p.keyboard.type("Blue");
+  assert.match(await content(), /<li>Red<\/li><li>Blue<\/li>/);
+});
+
+await check("the kit keeps the colours the owner picked", async () => {
+  await open();
+  const html =
+    '<p class="has-text-color" style="color: rgb(193, 80, 28);">Orange <span style="background-color: rgb(255, 238, 170);">note</span></p><h2 style="color: rgb(47, 74, 58);">Green</h2>' +
+    '<div class="wp-block-button"><a class="wp-element-button" href="/hire/" style="background-color: rgb(47, 122, 74);">Hire</a></div>';
+  const got = await p.evaluate(async (body) => {
+    const { mountRichText } = await import("@hm/editor/kit");
+    const ta = document.createElement("textarea");
+    ta.value = body;
+    document.body.append(ta);
+    const ctl = mountRichText(ta, { label: "Body" });
+    ctl.editor.commands.insertContentAt(ctl.editor.state.doc.content.size, { type: "paragraph", content: [{ type: "text", text: "Added" }] });
+    const raw = ta.parentElement.querySelectorAll(".hm-ed__raw").length;
+    ctl.destroy();
+    ta.remove();
+    return [ta.value, raw];
+  }, html);
+  const plain = (s) => s.replace(/;"/g, '"');
+  assert.deepEqual([plain(got[0]), got[1]], [plain(`${html}<p>Added</p>`), 0]);
+});
+
 await check("a kept block survives cut and paste", async () => {
   const stored = await store('<p>First</p><figure class="wp-block-audio"><audio controls="" src="/media/hello.mp3"></audio></figure><p>Last</p>');
   await p.locator(".hm-ed__rawhead span").first().click();
@@ -143,7 +180,7 @@ await check("an ordinary body gets no new blocks and is written as before", asyn
   await p.keyboard.type("!");
   assert.equal(
     await content(),
-    '<h2>Title</h2><p>One <strong>bold</strong> and <a href="/x/"><strong>link</strong></a></p><ul><li><p>a</p></li><li><p>b</p></li></ul><p>Plain line</p><img src="/media/one.jpg" alt="Tulips"><table class="tiptap-table" style="min-width: 25px;"><colgroup><col style="min-width: 25px;"></colgroup><tbody><tr><td colspan="1" rowspan="1"><p>x</p></td></tr></tbody></table><p>End!</p>',
+    '<h2>Title</h2><p>One <strong>bold</strong> and <a href="/x/"><strong>link</strong></a></p><ul><li>a</li><li>b</li></ul><p>Plain line</p><img src="/media/one.jpg" alt="Tulips"><table class="tiptap-table" style="min-width: 25px;"><colgroup><col style="min-width: 25px;"></colgroup><tbody><tr><td colspan="1" rowspan="1"><p>x</p></td></tr></tbody></table><p>End!</p>',
   );
 });
 
