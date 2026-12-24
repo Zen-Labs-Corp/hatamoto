@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported product cards lose their prices and dead cart buttons
+
+- **What.** An import from a WordPress address read WooCommerce product blocks and shortcodes as they looked that day, often on the home page: prices that go stale and **Add to cart** buttons with no shop behind them. Prices, sale badges, ratings, stock and cart buttons are now taken out. The picture, the name and the link of each product stay, the default theme lays them out as a grid, and the scan and the report list the page under **Pages to review**.
+- **Compatibility.** Prices in the owner's own text and tables are not touched. Pages imported before keep what they have: import again to clean them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a second WordPress import keeps the categories you chose and the redirects you changed
 
 - **What.** A re-import reset the categories and tags chosen here for a post, and the target of an imported redirect that was changed here, also with **Keep my edits on re-import**, and the report did not say so. With that option on they now stay. Without it they are replaced as before, and the report lists each one under **Edits made here**. What changed in WordPress still comes across when nothing was changed here.
