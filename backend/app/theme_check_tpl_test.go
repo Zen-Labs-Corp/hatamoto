@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -51,6 +52,8 @@ func TestThemeTemplateWarnings(t *testing.T) {
 			"assigned":        {map[string]string{"sections/a.html": `{{$r = query (dict)}}{{range $i, $x := $r}}{{end}}`}, []string{"sections/a.html:1: " + rangeHead + "Use `range $r.Items`."}},
 			"trim":            {map[string]string{"a.html": `{{$r := query (dict)}}{{- range $r -}}{{end}}`}, []string{"a.html:1: " + rangeHead + "Use `range $r.Items`."}},
 			"direct":          {map[string]string{"a.html": `{{range query (dict "schema" "x")}}{{end}}`}, []string{"a.html:1: " + rangeHead + "Assign it first: `{{$r := query ...}}{{range $r.Items}}`."}},
+			"per define":      {map[string]string{"a.html": `{{define "a"}}{{$i := query (dict)}}{{end}}{{define "b"}}{{$i := .Content.items}}{{range $i}}{{end}}{{end}}`}, nil},
+			"reassigned":      {map[string]string{"a.html": `{{$r := query (dict)}}{{$r = $r.Items}}{{range $r}}{{end}}`}, nil},
 			"paren items":     {map[string]string{"a.html": `{{range (query (dict "schema" "x")).Items}}{{end}}`}, nil},
 			"paren items var": {map[string]string{"a.html": `{{range $i, $x := (query (dict)).Items}}{{end}}`}, nil},
 			"items":           {map[string]string{"a.html": `{{$r := query (dict)}}{{range $r.Items}}{{end}}`}, nil},
@@ -68,10 +71,12 @@ func TestThemeTemplateWarnings(t *testing.T) {
 			"open and close": {map[string]string{"sections/h.html": "<{{$tag}}>x</{{$tag}}>"}, []string{
 				"sections/h.html:1: dynamic tag name `<{{$tag}}>`" + dynTail,
 				"sections/h.html:1: dynamic tag name `</{{$tag}}>`" + dynTail}},
-			"field close": {map[string]string{"a.html": "<div>\n</{{.Content.tag}}>"}, []string{"a.html:2: dynamic tag name `</{{.Content.tag}}>`" + dynTail}},
-			"less than":   {map[string]string{"a.html": "<p>Only < {{.Content.n}} left</p>\n<script>if (n <\n{{.Max}}) {}</script>"}, nil},
-			"static tag":  {map[string]string{"a.html": `<h2>{{.Title}}</h2>`}, nil},
-			"attribute":   {map[string]string{"a.html": `<a href="{{.URL}}" class="{{.C}}">x</a>`}, nil},
+			"field close":  {map[string]string{"a.html": "<div>\n</{{.Content.tag}}>"}, []string{"a.html:2: dynamic tag name `</{{.Content.tag}}>`" + dynTail}},
+			"less than":    {map[string]string{"a.html": "<p>Only < {{.Content.n}} left</p>\n<script>if (n <\n{{.Max}}) {}</script>"}, nil},
+			"comment":      {map[string]string{"a.html": "{{/* use <{{$tag}}> no;\n{{.Page.Slug}} */}}"}, nil},
+			"long snippet": {map[string]string{"a.html": "<{{" + strings.Repeat("x", 100)}, []string{"a.html:1: dynamic tag name `<{{" + strings.Repeat("x", 57) + "...`" + dynTail}},
+			"static tag":   {map[string]string{"a.html": `<h2>{{.Title}}</h2>`}, nil},
+			"attribute":    {map[string]string{"a.html": `<a href="{{.URL}}" class="{{.C}}">x</a>`}, nil},
 		} {
 			t.Run(name, func(t *testing.T) { runTplCase(t, c.files, c.want) })
 		}
@@ -99,6 +104,9 @@ func TestThemeTemplateWarnings(t *testing.T) {
 		}{
 			"schema key escapes": {map[string]string{"sections/hero.html": `{{define "section-hero"}}{{.Content.q}}{{end}}`, "schemas/hero.json": `{"properties":{"z\nok: theme X v9":{}}}`},
 				[]string{`sections/hero.html:1: .Content.q is not a field of schemas/hero.json; it renders nothing. Known: "z\nok: theme X v9".`}},
+			"block dollar": {map[string]string{"sections/hero.html": `{{define "section-hero"}}{{block "card" .Content.cta}}{{$.label}}{{.x}}{{end}}{{end}}`, "schemas/hero.json": schema}, nil},
+			"multiline keywords": {map[string]string{"sections/hero.html": "{{define \"section-hero\"}}{{range\n  .Content.cta}}{{.Name}}{{end}}{{if\t.Title}}{{else  with .Content.cta}}{{.Name}}{{end}}{{-\nrange .Content.cta}}{{.Name}}{{end}}{{.Page.Slug}}{{end}}", "schemas/hero.json": schema},
+				[]string{"sections/hero.html:3: .Page.Slug is not a field of a section's .Page. Known: " + pageKnown + "."}},
 			"with schema": {map[string]string{"sections/hero.html": tpl, "schemas/hero.json": schema},
 				[]string{fmt.Sprintf(subtitel, 2), fmt.Sprintf(slug, 3), yyy}},
 			"no schema": {map[string]string{"sections/hero.html": tpl},

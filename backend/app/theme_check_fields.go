@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
 
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/render"
@@ -21,7 +22,8 @@ var (
 const (
 	frameSec    = "sec"    // the section's own define
 	frameOther  = "other"  // any other define
-	frameRebind = "rebind" // range, with, block: the dot changes
+	frameRebind = "rebind" // range, with: the dot changes
+	frameBlock  = "block"  // block: the dot and $ change
 	frameIf     = "if"
 )
 
@@ -54,11 +56,12 @@ func fieldWarnings(name, src string, files map[string][]byte) []lineWarn {
 	for _, loc := range actionRe.FindAllStringSubmatchIndex(src, -1) {
 		act := actionText(src[loc[2]:loc[3]])
 		line := lines.at(loc[0])
-		word, rest, _ := strings.Cut(act, " ")
+		word, rest := firstWord(act)
 		if slices.Contains(stack, frameSec) && !slices.Contains(stack, frameOther) {
-			rebound := slices.Contains(stack, frameRebind)
+			inBlock := slices.Contains(stack, frameBlock)
+			rebound := inBlock || slices.Contains(stack, frameRebind)
 			for _, ref := range fieldRefRe.FindAllStringSubmatch(stringLitRe.ReplaceAllString(act, `""`), -1) {
-				if ref[1] != "" && ref[1] != "$" || ref[1] == "" && rebound {
+				if ref[1] != "" && ref[1] != "$" || ref[1] == "$" && inBlock || ref[1] == "" && rebound {
 					continue
 				}
 				segs := strings.Split(ref[2][1:], ".")
@@ -79,12 +82,14 @@ func fieldWarnings(name, src string, files map[string][]byte) []lineWarn {
 			} else {
 				stack = append(stack, frameOther)
 			}
-		case "range", "with", "block":
+		case "range", "with":
 			stack = append(stack, frameRebind)
+		case "block":
+			stack = append(stack, frameBlock)
 		case "if":
 			stack = append(stack, frameIf)
 		case "else":
-			if strings.HasPrefix(rest, "with") && len(stack) > 0 {
+			if w, _ := firstWord(rest); w == "with" && len(stack) > 0 && stack[len(stack)-1] != frameBlock {
 				stack[len(stack)-1] = frameRebind
 			}
 		case "end":
@@ -121,4 +126,14 @@ func schemaKeys(raw []byte) (accept map[string]bool, known []string, ok bool) {
 		known[i] = printable(k)
 	}
 	return accept, known, true
+}
+
+// firstWord splits an action into its keyword (up to whitespace or "(") and
+// the rest.
+func firstWord(act string) (word, rest string) {
+	i := strings.IndexFunc(act, func(r rune) bool { return r == '(' || unicode.IsSpace(r) })
+	if i < 0 {
+		return act, ""
+	}
+	return act[:i], strings.TrimSpace(act[i:])
 }

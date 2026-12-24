@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // lineWarn is one finding in a file; line 0 means the whole file.
@@ -20,8 +22,13 @@ var (
 	actionRe     = regexp.MustCompile(`(?s)\{\{(.*?)\}\}`)
 	rangeVarRe   = regexp.MustCompile(`^range\s+(?:\$\w+\s*(?:,\s*\$\w+\s*)?:=\s*)?\$(\w+)$`)
 	rangeQueryRe = regexp.MustCompile(`^range\s+(?:\$\w+\s*(?:,\s*\$\w+\s*)?:=\s*)?query\b`)
+	commentRe    = regexp.MustCompile(`(?s)\{\{-?\s*/\*.*?\*/\s*-?\}\}`)
+	assignRe     = regexp.MustCompile(`^\$(\w+)\s*:?=`)
 	dynTagRe     = regexp.MustCompile(`</?\{\{`)
 )
+
+// maxSnippet caps the template text quoted in a warning.
+const maxSnippet = 60
 
 const queryShape = "a query returns {Items, Total, Page, Pages, Limit}"
 
@@ -48,7 +55,7 @@ func themeTemplateWarnings(files map[string][]byte) []string {
 		case ".css":
 			ws = strayCSSWarnings(name, htmlSrc)
 		case ".html":
-			src := string(files[name])
+			src := stripComments(string(files[name]))
 			ws = append(ws, rangeQueryWarnings(src)...)
 			ws = append(ws, dynamicTagWarnings(src)...)
 			ws = append(ws, fieldWarnings(name, src, files)...)
@@ -102,14 +109,19 @@ func linksAsset(src, name string) bool {
 // from query, or query itself) instead of its .Items.
 func rangeQueryWarnings(src string) []lineWarn {
 	vars := map[string]bool{}
-	for _, m := range queryVarRe.FindAllStringSubmatch(src, -1) {
-		vars[m[1]] = true
-	}
 	var out []lineWarn
 	lines := newLineIndex(src)
 	for _, loc := range actionRe.FindAllStringSubmatchIndex(src, -1) {
 		act := actionText(src[loc[2]:loc[3]])
 		line := lines.at(loc[0])
+		if strings.HasPrefix(act, "define ") {
+			vars = map[string]bool{}
+		}
+		if m := queryVarRe.FindStringSubmatch(act); m != nil {
+			vars[m[1]] = true
+		} else if m := assignRe.FindStringSubmatch(act); m != nil {
+			delete(vars, m[1])
+		}
 		if m := rangeVarRe.FindStringSubmatch(act); m != nil && vars[m[1]] {
 			out = append(out, lineWarn{line, fmt.Sprintf("range over a query result; %s. Use `range $%s.Items`.", queryShape, m[1])})
 		} else if rangeQueryRe.MatchString(act) {
@@ -133,7 +145,15 @@ func dynamicTagWarnings(src string) []lineWarn {
 		if end < len(src) && src[end] == '>' {
 			end++
 		}
-		w := lineWarn{lines.at(loc[0]), fmt.Sprintf("dynamic tag name `%s` is escaped as text, not rendered as an element. Use `{{heading $level .Content.title}}`.", printable(src[loc[0]:end]))}
+		snip := src[loc[0]:end]
+		if len(snip) > maxSnippet {
+			cut := maxSnippet
+			for cut > 0 && !utf8.RuneStart(snip[cut]) {
+				cut--
+			}
+			snip = snip[:cut] + "..."
+		}
+		w := lineWarn{lines.at(loc[0]), fmt.Sprintf("dynamic tag name `%s` is escaped as text, not rendered as an element. Use `{{heading $level .Content.title}}`.", printable(snip))}
 		if !seen[w] {
 			seen[w] = true
 			out = append(out, w)
@@ -158,14 +178,32 @@ func newLineIndex(src string) lineIndex {
 // at returns the 1-based line of byte offset off.
 func (nl lineIndex) at(off int) int { return sort.SearchInts(nl, off) + 1 }
 
+// stripComments blanks out {{/* ... */}} comments, keeping offsets and
+// newlines, so a `{{` inside a comment is not scanned as an action.
+func stripComments(src string) string {
+	return commentRe.ReplaceAllStringFunc(src, func(c string) string {
+		b := []byte(c)
+		for i := range b {
+			if b[i] != '\n' {
+				b[i] = ' '
+			}
+		}
+		return string(b)
+	})
+}
+
 // actionText returns the body of a {{...}} action without trim markers and
 // surrounding space; a comment gives "".
 func actionText(raw string) string {
 	s := strings.TrimSpace(raw)
-	if strings.HasPrefix(s, "/*") || strings.HasPrefix(s, "- /*") {
+	if t, ok := strings.CutPrefix(s, "-"); ok && t != s && (t == "" || unicode.IsSpace(rune(t[0]))) {
+		s = strings.TrimSpace(t)
+	}
+	if strings.HasPrefix(s, "/*") {
 		return ""
 	}
-	s = strings.TrimPrefix(s, "- ")
-	s = strings.TrimSuffix(s, " -")
+	if t, ok := strings.CutSuffix(s, "-"); ok && t != "" && unicode.IsSpace(rune(t[len(t)-1])) {
+		s = t
+	}
 	return strings.TrimSpace(s)
 }
