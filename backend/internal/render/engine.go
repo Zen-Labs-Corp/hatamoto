@@ -182,7 +182,8 @@ type compiled struct {
 	// layerSrc holds each layout's source, read at compile time so a later
 	// rewrite of the layer's files cannot change a lazily built layout.
 	layerSrc map[layoutKey]string
-	// readsForms: some base, partial or layout source mentions .Forms, so
+	// readsForms: some base, partial, layout or section (other than
+	// contact_form) source mentions .Forms, so
 	// entity pages need the form map; false skips that query.
 	readsForms bool
 	// layouts is immutable after compileChain; each slot builds once.
@@ -534,6 +535,12 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 				skipSection(typ, err.Error())
 				continue
 			}
+		}
+		// A section that reads .Page.Forms needs the form map too. contact_form
+		// is left out: the server loads its form by slug, and counting it would
+		// switch the query on for every theme (the embedded default ships it).
+		if typ != "contact_form" {
+			readsForms = readsForms || mentionsForms(th.Sections[typ].Template)
 		}
 		kw := "else if"
 		if first {
@@ -956,7 +963,7 @@ func (e *Engine) gateMarkup(c *compiled, tmpl *template.Template, v *PageView, s
 // template reads: entity links resolved, form/submit state, theme settings.
 func finishBlock(p *preparedSection, v *PageView, settings map[string]any, strs map[string]string) {
 	p.Content, _ = rewriteLinksIn(p.Content, v.EntityLinks).(map[string]any)
-	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Links: v.LocaleLinks()}
+	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Links: v.LocaleLinks(), Site: &v.Site, Kind: pageKind(v)}
 	p.Settings = settings
 }
 
@@ -1010,6 +1017,18 @@ func (e *Engine) isolateSections(ctx context.Context, t *template.Template, bloc
 	}
 }
 
+// pageKind is v.Kind, or KindSingle for an entity page (EntityID set) and
+// KindPage otherwise when v.Kind is empty.
+func pageKind(v *PageView) string {
+	if v.Kind != "" {
+		return v.Kind
+	}
+	if v.EntityID != "" {
+		return KindSingle
+	}
+	return KindPage
+}
+
 // RenderPage renders the layout the template hierarchy picks for v (see
 // layoutCandidates). A view with no Kind is a single page when it has an
 // entity (v.EntityID set) and a plain page otherwise.
@@ -1020,13 +1039,7 @@ func (e *Engine) isolateSections(ctx context.Context, t *template.Template, bloc
 // as WordPress does for "Your homepage displays: A static page".
 func (e *Engine) RenderPage(w io.Writer, v *PageView) error {
 	c := e.current()
-	kind := v.Kind
-	if kind == "" {
-		kind = KindPage
-		if v.EntityID != "" {
-			kind = KindSingle
-		}
-	}
+	kind := pageKind(v)
 	if kind == KindHome && v.ChosenHome && hasPageContent(v) && !e.homeShowsPage(c, v) {
 		kind, v.Kind = KindSingle, KindSingle
 	}
