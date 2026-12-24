@@ -547,6 +547,7 @@ type importScanData struct {
 	Permalink           string
 	Detected            []countRow // unused label/value pairs are rendered by name below
 	SEO                 string
+	SEOTitlesOnly       bool // the source holds no canonical and noindex
 	Shortcodes          []countRow
 	ShortcodesConverted []countRow // shortcodes the import turns into blocks, by name
 	FormSources         []formSourceView
@@ -650,7 +651,7 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		return
 	}
 	d := importScanData{Steps: importStepList(1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
-		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
+		SEO: seoName(rep.SEOPlugin), SEOTitlesOnly: rep.SEOTitlesOnly, OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
 	if d.Existing {
 		d.ModeTitle = "This site already has content"
 	} else {

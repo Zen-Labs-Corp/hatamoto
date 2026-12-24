@@ -63,13 +63,15 @@ type Report struct {
 	// site forwards those two by the WordPress id in the import's id map.
 	PlainPermalinks bool `json:"plain_permalinks,omitempty"`
 
-	SEOPlugin    string         `json:"seo_plugin,omitempty"`
-	PageBuilders []string       `json:"page_builders,omitempty"`
-	Forms        []string       `json:"forms,omitempty"`
-	Multilingual []string       `json:"multilingual,omitempty"`
-	DefaultLang  string         `json:"default_language,omitempty"`
-	Languages    map[string]int `json:"languages,omitempty"`
-	Shortcodes   map[string]int `json:"shortcodes,omitempty"` // removed from bodies
+	SEOPlugin string `json:"seo_plugin,omitempty"`
+	// SEOTitlesOnly: the source holds the plugin's titles and descriptions, not its canonical and noindex.
+	SEOTitlesOnly bool           `json:"seo_titles_only,omitzero"`
+	PageBuilders  []string       `json:"page_builders,omitempty"`
+	Forms         []string       `json:"forms,omitempty"`
+	Multilingual  []string       `json:"multilingual,omitempty"`
+	DefaultLang   string         `json:"default_language,omitempty"`
+	Languages     map[string]int `json:"languages,omitempty"`
+	Shortcodes    map[string]int `json:"shortcodes,omitempty"` // removed from bodies
 	// ShortcodesConverted counts the items per shortcode the import turns into HTML.
 	ShortcodesConverted map[string]int `json:"shortcodes_converted,omitempty"`
 	// FormsImported counts the Contact Form 7 shortcodes whose form is in the
@@ -139,7 +141,7 @@ type runForms struct {
 // imported, not with the forms of the Dump.
 func scan(d *Dump, source string, run *runForms) *Report {
 	r := &Report{Source: source, Site: d.Site, Media: len(d.Media), Terms: len(d.Terms), Authors: len(d.Authors),
-		Menus: len(d.Menus), OldURLs: len(d.OldURLs), Permalink: d.Site.Permalink, SEOPlugin: d.Detect.SEOPlugin,
+		Menus: len(d.Menus), OldURLs: len(d.OldURLs), Permalink: d.Site.Permalink, SEOPlugin: d.Detect.SEOPlugin, SEOTitlesOnly: d.RawBodies && d.Detect.SEOPlugin == "aioseo",
 		Multilingual: append([]string(nil), d.Detect.Multilingual...), DefaultLang: d.Detect.DefaultLang,
 		Languages:    languageCounts(d.Items, d.Site.Language),
 		PageBuilders: append([]string(nil), d.Detect.PageBuilders...), Shortcodes: map[string]int{},
