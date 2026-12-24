@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 )
@@ -65,6 +66,42 @@ func TestThemeTemplateWarnings(t *testing.T) {
 			"field close": {map[string]string{"a.html": "<div>\n</{{.Content.tag}}>"}, []string{"a.html:2: dynamic tag name `</{{.Content.tag}}>`" + dynTail}},
 			"static tag":  {map[string]string{"a.html": `<h2>{{.Title}}</h2>`}, nil},
 			"attribute":   {map[string]string{"a.html": `<a href="{{.URL}}" class="{{.C}}">x</a>`}, nil},
+		} {
+			t.Run(name, func(t *testing.T) { runTplCase(t, c.files, c.want) })
+		}
+	})
+	t.Run("unknown_field", func(t *testing.T) {
+		const (
+			schema    = `{"properties":{"heading":{"x-hm-alias":["headline"]},"subtitle":{},"cta":{}}}`
+			pageKnown = "Forms, Path, Submitted, FormError, PageNum, Params, Strings, Links, Site, Kind"
+			subtitel  = "sections/hero.html:%d: .Content.subtitel is not a field of schemas/hero.json; it renders nothing. Known: cta, heading, subtitle."
+			slug      = "sections/hero.html:%d: .Page.Slug is not a field of a section's .Page. Known: " + pageKnown + "."
+		)
+		tpl := `{{define "section-hero"}}
+{{.Content.subtitel}}
+{{.Page.Slug}}
+{{.Content.headline}} {{.Content.heading}} {{.Page.Site.Nav}} {{.Page.Kind}} {{.Title}} {{.Settings.x}}
+{{range .Content.cta}}{{.Content.zzz}}{{end}}
+{{range .Content.cta}}{{$.Content.yyy}}{{end}}
+{{$c := .Content}}{{$c.nope}}
+{{define "helper"}}{{.Nope}}{{end}}
+{{end}}`
+		yyy := "sections/hero.html:6: .Content.yyy is not a field of schemas/hero.json; it renders nothing. Known: cta, heading, subtitle."
+		for name, c := range map[string]struct {
+			files map[string]string
+			want  []string
+		}{
+			"with schema": {map[string]string{"sections/hero.html": tpl, "schemas/hero.json": schema},
+				[]string{fmt.Sprintf(subtitel, 2), fmt.Sprintf(slug, 3), yyy}},
+			"no schema": {map[string]string{"sections/hero.html": tpl},
+				[]string{fmt.Sprintf(slug, 3)}},
+			"no properties": {map[string]string{"sections/hero.html": tpl, "schemas/hero.json": `{"type":"object"}`},
+				[]string{fmt.Sprintf(slug, 3)}},
+			"top-level": {map[string]string{"sections/hero.html": `{{define "section-hero"}}{{.Slug}}{{end}}`},
+				[]string{"sections/hero.html:1: .Slug is not a field of a section's dot; it fails the render. Known: Section, ID, Type, Title, Content, IsVisible, SortOrder, NeedsLive, Comment, Page, Settings, Native, CommentHTML."}},
+			"other file":       {map[string]string{"layouts/x.html": `{{.Page.Slug}}`, "sections/a/b.html": `{{define "section-b"}}{{.Page.Slug}}{{end}}`}, nil},
+			"outside define":   {map[string]string{"sections/hero.html": `{{.Page.Slug}}`}, nil},
+			"trim and strings": {map[string]string{"sections/hero.html": `{{- define "section-hero" -}}{{- "a.Page.Slug" -}}{{- end -}}`}, nil},
 		} {
 			t.Run(name, func(t *testing.T) { runTplCase(t, c.files, c.want) })
 		}

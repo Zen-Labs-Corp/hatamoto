@@ -51,6 +51,7 @@ func themeTemplateWarnings(files map[string][]byte) []string {
 			src := string(files[name])
 			ws = append(ws, rangeQueryWarnings(src)...)
 			ws = append(ws, dynamicTagWarnings(src)...)
+			ws = append(ws, fieldWarnings(name, src, files)...)
 		}
 		sort.SliceStable(ws, func(i, j int) bool { return ws[i].line < ws[j].line })
 		for _, w := range ws {
