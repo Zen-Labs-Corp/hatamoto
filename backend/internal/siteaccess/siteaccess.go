@@ -1,6 +1,6 @@
 // Package siteaccess holds the pure parts of the site access gate: the modes,
 // which paths the gate never touches, and the signed visitor cookie. It
-// imports nothing from the rest of the app.
+// imports nothing from the rest of the app but the URL rules of urlpattern.
 package siteaccess
 
 import (
@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // Mode is how the public site answers visitors.
@@ -114,6 +116,9 @@ func Bypass(path string) bool {
 	}
 	if bypassExact[path] || strings.HasPrefix(path, "/api/v1/") {
 		return true
+	}
+	if urlpattern.MediaPagePath(path) {
+		return false // a page under /media, not a file: it follows the mode
 	}
 	for _, p := range bypassPrefixes {
 		if strings.HasPrefix(path, p) {

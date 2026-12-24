@@ -6,6 +6,8 @@ import (
 	"path"
 	"strconv"
 	"strings"
+
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // KnowledgeGraphPath is the one API URL that is exported: llms.txt links it.
@@ -91,6 +93,9 @@ var assetPrefixes = []string{"/theme/assets", "/fonts", "/media"}
 // isAssetPath reports whether a URL path is a static file under one of the
 // asset directories or a plugin's /p/<name>/assets/ directory.
 func isAssetPath(p string) bool {
+	if urlpattern.MediaPagePath(p) {
+		return false // a page called Media, or one under it
+	}
 	if rest, ok := strings.CutPrefix(p, "/p/"); ok {
 		name, after, _ := strings.Cut(rest, "/")
 		return name != "" && strings.HasPrefix(after, "assets/") && len(after) > len("assets/")

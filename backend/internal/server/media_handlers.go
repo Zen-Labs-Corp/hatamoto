@@ -271,6 +271,10 @@ func (s *Server) handleMediaDelete(w http.ResponseWriter, r *http.Request) {
 // Serves uploaded media files to authenticated or public requests.
 func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 	filePath := r.PathValue("rest")
+	if s.mediaPageAt(r, strings.TrimSuffix(filePath, "/")) {
+		s.mediaPage.ServeHTTP(w, r)
+		return
+	}
 	if filePath == "" {
 		writeError(w, http.StatusBadRequest, "missing file path")
 		return
