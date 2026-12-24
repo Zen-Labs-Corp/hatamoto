@@ -67,6 +67,8 @@ type Dump struct {
 	// the application password; nil when none were read. A redirects file
 	// given to the run replaces them.
 	SiteRedirects *RedirectsFile `json:"site_redirects,omitempty"`
+	// offTypes are the types leaveOutByDefault found items of.
+	offTypes []string
 	// NoAppPassword is true when the site was read over REST without an
 	// application password: menus, drafts, private posts and settings are not
 	// readable then, and the scan says so before the import.
@@ -259,15 +261,17 @@ type MenuItem struct {
 
 // Detection is what the scan found about the old site's plugins.
 type Detection struct {
-	SEOPlugin     string
-	PageBuilders  []string
-	Forms         []string
-	Multilingual  []string
-	DefaultLang   string
-	OtherPlugins  []string // REST namespaces or plugin markers nothing maps
-	Shortcodes    map[string]int
-	Namespaces    []string
-	CustomTypes   []CustomType
+	SEOPlugin    string
+	PageBuilders []string
+	Forms        []string
+	Multilingual []string
+	DefaultLang  string
+	OtherPlugins []string // REST namespaces or plugin markers nothing maps
+	Shortcodes   map[string]int
+	Namespaces   []string
+	CustomTypes  []CustomType
+	// NoPageTypes are the custom types WordPress has no public page for.
+	NoPageTypes   []string
 	PermalinkNote string
 }
 
