@@ -123,19 +123,39 @@ Of the routes that need sign-in, a key reaches only these; any other answers `40
 | `GET /api/v1/forms/` | `read:forms` |
 | `GET /api/v1/forms/{id}` | `read:forms` |
 | `GET /api/v1/forms/{id}/submissions` | `read:forms` |
-| `GET /api/v1/redirects/` | `read:entities` |
-| `GET /api/v1/redirects/explain` | `read:entities` |
+| `GET /api/v1/redirects/` | `read:entities` or `write:redirects` |
+| `GET /api/v1/redirects/explain` | `read:entities` or `write:redirects` |
 | `POST /api/v1/redirects/` | `write:redirects` |
 | `PUT /api/v1/redirects/{id}` | `write:redirects` |
 | `DELETE /api/v1/redirects/{id}` | `write:redirects` |
+| `GET /api/v1/menus/` | `read:entities` or `write:menus` |
+| `GET /api/v1/menus/{id}` | `read:entities` or `write:menus` |
+| `POST /api/v1/menus/` | `write:menus` |
+| `PUT /api/v1/menus/{id}` | `write:menus` |
+| `DELETE /api/v1/menus/{id}` | `write:menus` |
+| `POST /api/v1/menus/{id}/items` | `write:menus` |
+| `PUT /api/v1/menus/{id}/items` | `write:menus` |
+| `PUT /api/v1/menus/{id}/items/{itemId}` | `write:menus` |
+| `DELETE /api/v1/menus/{id}/items/{itemId}` | `write:menus` |
+| `POST /api/v1/menus/{id}/items/reorder` | `write:menus` |
 
-`write:X` includes `read:X`; `*` includes all (owner-only scopes need an owner creator). Redirect ids are UUIDs. This example creates a redirect:
+`write:X` includes `read:X`; `*` includes all (owner-only scopes need an owner creator). Redirect, menu and menu item ids are UUIDs. This example creates a redirect:
 
 ```bash
 curl -X POST -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
   -d '{"source_path":"/old-contact","target_url":"/contact","status_code":301}' \
   https://example.com/api/v1/redirects/
 ```
+
+This example replaces every item of a menu:
+
+```bash
+curl -X PUT -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
+  -d '{"items":[{"key":"a","label":"About","link_type":"custom","url":"/about"},{"parent_key":"a","label":"Team","link_type":"custom","url":"/team"}]}' \
+  https://example.com/api/v1/menus/<menu-id>/items
+```
+
+The list replaces every item in one transaction, a parent comes before its children, and a bad item changes nothing.
 
 ### Edit safely when several programs write
 
