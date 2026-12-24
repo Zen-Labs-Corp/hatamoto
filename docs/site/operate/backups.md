@@ -27,6 +27,49 @@ hatamoto backup restore 20261025T101500Z-manual --admin-url postgres://postgres@
 
 Give `--admin-url` without a password and export `PGPASSWORD` (or use a `~/.pgpass` entry) so the admin password stays out of the process list and shell history. `PGPASSWORD` also overrides `~/.pgpass` for the app role, so if `DATABASE_URL` has no password, use `~/.pgpass` entries for both roles instead. The id comes from `hatamoto backup list`; a path to a `.tar` or `.tar.age` works too. For an encrypted `.tar.age` backup, add `--identity key.txt` (the private key file), or `--passphrase-stdin` to read the passphrase from standard input, or type the passphrase at the prompt on a terminal. A wrong key stops the restore before the database is touched. The command refuses, and writes nothing, when `--admin-url` is missing, cannot connect, is neither a superuser nor a role with `CREATEROLE` and `CREATEDB` (with `CREATE` on the target database) or reaches another cluster, when `DATABASE_URL` (`DATABASE_DIRECT_URL` when set) names no role or database or carries a list of hosts, `service`, `servicefile` or a query parameter with no libpq environment variable (such as `search_path` or `sslpassword`; `sslmode`, `sslrootcert`, `sslcert`, `sslkey`, `connect_timeout`, `application_name`, `options`, `target_session_attrs`, `require_auth`, `sslnegotiation`, `min_protocol_version`, `max_protocol_version`, `passfile` and the like are passed on, and the pgx-only `pool_*`, `default_query_exec_mode` and cache settings are dropped; a `user` or `dbname` query parameter wins over the URL's user and path), when `--config-out` is not an absolute path in an existing directory, when `PGSERVICE`, `PGSERVICEFILE` or `PGHOSTADDR` is set in the environment (unset them first), when the version differs, when the PostgreSQL major version of the server or of `psql` and `pg_restore` differs from the backup's, when the update signing keys built into the binary differ, when the target database or the media directory is not empty, or when a different `secrets.env` is already in place. It writes the saved config file only where you say: pass `--config-out <absolute path>` (its directory must exist). Without the flag it prints the path recorded in the backup as a hint and writes nothing, and it never overwrites a file. If a step fails, drop and recreate the empty database and empty the media directory before you run it again. Restore into a cluster that no longer holds the original site's plugin roles.
 
+### Restore with Docker
+
+This moves a site from one Docker setup to another, for example to a new server. It uses the compose file from [Install with Docker](../getting-started/install-docker.md). Use the **same Hatamoto version** on both sides.
+
+> [!WARNING]
+> Restore before the new Hatamoto starts for the first time. Once it has started, its database and its secrets are no longer empty and the restore refuses to run.
+
+1. On the old server, make a backup and note the path it prints:
+
+   ```bash
+   docker compose exec hatamoto hatamoto backup create
+   ```
+
+2. Copy the file out of the container, using the name from that path, and take it to the folder on the new server that holds your `docker-compose.yml`:
+
+   ```bash
+   docker compose cp hatamoto:/data/backups/20261025T101500Z-manual.tar backup.tar
+   ```
+
+3. On the new server, start only the database, and let the container read the file:
+
+   ```bash
+   docker compose up -d db
+   chmod 644 backup.tar
+   ```
+
+4. Check the backup first. This writes nothing:
+
+   ```bash
+   docker compose run --rm -e PGPASSWORD=hatamoto -v ./backup.tar:/backup.tar:ro hatamoto \
+     backup restore /backup.tar --admin-url postgres://hatamoto@db:5432/postgres --dry-run
+   ```
+
+   `PGPASSWORD` is the `POSTGRES_PASSWORD` of your compose file. The last line reads `dry run: nothing written`.
+
+5. Run the same command without `--dry-run`. It ends with `restore complete`. It also prints a warning that the backup holds no config: that is right here, as your settings are in the compose file.
+
+6. Start Hatamoto with `docker compose up -d`. Sign in at the same admin address and with the same password as before.
+
+7. The backup holds your database and your server secret. Delete `backup.tar`, or move it somewhere private.
+
+If step 5 stops part way, or Hatamoto has already started here, the new setup is not empty any more. If it holds nothing you need, `docker compose down -v` removes its volumes **with everything in them**; then begin again at step 3.
+
 ## Copy backups off the server
 
 Settings > Backups & recovery > Backups has an Off-site copy card for owners. Point it at an S3-compatible bucket (Amazon S3, Cloudflare R2, Backblaze, MinIO or similar), choose a daily or weekly time in UTC, and each scheduled backup is uploaded (the provider checks each part's SHA-256 on receipt, and the size and recorded checksum are read back), and the oldest copies beyond the number you keep are removed. "Back up and upload now" does one on demand, and the dashboard health card shows when the last upload failed or is late. The secret key is stored sealed and never shown again. Set a key under Backup encryption first (below): the bucket then only receives `.tar.age` copies. Still use a private bucket and an access key that can only write to it, because the backup holds your database and `secrets.env`.
