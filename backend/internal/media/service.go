@@ -495,6 +495,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaIn
 		if err != nil {
 			return nil, err
 		}
+		if m.Private && !target && !input.MakePublic {
+			return nil, ErrMakePublicRequired
+		}
 		wasPrivate := m.Private
 		if err := s.moveFile(ctx, m, target); err != nil {
 			return nil, err

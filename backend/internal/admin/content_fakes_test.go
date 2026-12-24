@@ -924,6 +924,15 @@ func (f *fakeMedia) Update(_ context.Context, id uuid.UUID, in *media.UpdateMedi
 				if err != nil {
 					return nil, err
 				}
+				if m.Private && !f.privFolders[folder] {
+					// Like Service.Update: a private file becomes public only on request.
+					if !in.MakePublic {
+						return nil, media.ErrMakePublicRequired
+					}
+					m.Private = false
+				} else if !m.Private && f.privFolders[folder] {
+					m.Private = true
+				}
 				m.Folder = folder
 			}
 			if in.AltText != nil {

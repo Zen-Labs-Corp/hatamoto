@@ -929,7 +929,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "Alt text can be up to 500 characters, the caption up to 2000 and the credit up to 500.", "")
 		return
 	}
-	in := &media.UpdateMediaInput{AltText: &alt, Caption: &caption, Credit: &credit}
+	in := &media.UpdateMediaInput{AltText: &alt, Caption: &caption, Credit: &credit, MakePublic: r.PostFormValue("make_public") == "1"}
 	if want, ok := chosenFolder(r); ok {
 		// Posting the file's own folder back is no move, even when the stored
 		// value is a legacy one that would not pass today's naming rules.
@@ -979,6 +979,11 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, media.ErrInvalidFolder) {
 			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", err.Error())
+			return
+		}
+		if errors.Is(err, media.ErrMakePublicRequired) {
+			a.renderMakePublicConfirm(w, r, 1, *in.Folder, a.adminPath+"/media/"+m.ID.String(), []string{m.ID.String()},
+				[]string{"alt_text", "caption", "credit", "_access", "access_level", "access_tiers"}, 0)
 			return
 		}
 		a.serverError(w, r, "The file could not be saved", err)
@@ -1152,7 +1157,9 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 	}
 	// The service checks the name; a stored legacy folder is accepted as it is.
 	folder := want
+	makePublic := r.PostFormValue("make_public") == "1"
 	done, failed, skipped := 0, 0, 0
+	var needConfirm []string // private files that would become public
 	for _, raw := range ids {
 		id, err := uuid.Parse(raw)
 		if err == nil {
@@ -1161,9 +1168,13 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 				continue
 			}
 			var m *media.Media
-			if m, err = ms.Update(r.Context(), id, &media.UpdateMediaInput{Folder: &want}); err == nil && m != nil {
+			if m, err = ms.Update(r.Context(), id, &media.UpdateMediaInput{Folder: &want, MakePublic: makePublic}); err == nil && m != nil {
 				folder = m.Folder
 			}
+		}
+		if errors.Is(err, media.ErrMakePublicRequired) {
+			needConfirm = append(needConfirm, raw)
+			continue
 		}
 		if errors.Is(err, media.ErrInvalidFolder) {
 			a.SetFlash(w, r, "error", err.Error())
@@ -1179,6 +1190,10 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 	if done > 0 {
 		a.audit(r, "media.move", "media", map[string]any{"count": done, "folder": folder})
 	}
+	if len(needConfirm) > 0 {
+		a.renderMakePublicConfirm(w, r, len(needConfirm), want, back, needConfirm, nil, done)
+		return
+	}
 	msg := fmt.Sprintf("Moved %d %s to %s.", done, plural(done, "file", "files"), folderLabel(folder))
 	msg += skippedMediaNote(skipped)
 	if failed > 0 {
@@ -1189,6 +1204,38 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 		a.SetFlash(w, r, "success", msg)
 	}
 	Redirect(w, r, back)
+}
+
+// renderMakePublicConfirm is the step before private files move to a public
+// folder: how many become public. Posting it again carries make_public=1, the
+// owner's yes; the files stay private until then. keep names the posted form
+// fields (besides the folder) the confirmed request needs; the page posts to
+// the bulk route for several files, to the file's own page for one.
+func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, n int, folder, back string, ids, keep []string, moved int) {
+	post, hidden := a.adminPath+"/media/bulk", []hiddenField{{"action", "move"}, {"back", back}}
+	for _, id := range ids {
+		hidden = append(hidden, hiddenField{"id", id})
+	}
+	if len(keep) > 0 { // the detail form
+		post = back
+		hidden = nil
+	}
+	hidden = append(hidden, hiddenField{"make_public", "1"})
+	for _, f := range append([]string{"folder", "new_folder"}, keep...) {
+		for _, v := range r.PostForm[f] {
+			hidden = append(hidden, hiddenField{f, v})
+		}
+	}
+	files := plural(n, "private file", "private files")
+	msg := fmt.Sprintf("%d %s would move to %s and become public: %s a public address anyone can open. Cancel keeps %s private where %s.",
+		n, files, folderLabel(folder), plural(n, "it gets", "they get"), plural(n, "it", "them"), plural(n, "it is", "they are"))
+	if moved > 0 {
+		msg = fmt.Sprintf("Moved %d %s. ", moved, plural(moved, "file", "files")) + msg
+	}
+	a.renderConfirm(w, r, confirmData{
+		Title: fmt.Sprintf("Make %d %s public?", n, plural(n, "file", "files")), Message: msg,
+		Post: post, Label: "Make public and move", Back: back, Hidden: hidden,
+	})
 }
 
 // handleMediaBulk deletes or moves the ticked files. The first request answers a
