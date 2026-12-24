@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a long menu takes a second line instead of leaving the page
+
+- **What.** In the default theme a main menu with many items, common after a WordPress import, ran past the edge of the header on tablets and laptops: the last items could not be reached and the page scrolled sideways. The items now wrap onto a second line and the header grows with them. A jump link to a heading in the text now stops below the fixed header instead of hiding the heading under it.
+- **Compatibility.** The default theme from 768 px up. A menu that fits on one line looks as before. The phone menu is unchanged. Themes with their own header styles are not affected.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

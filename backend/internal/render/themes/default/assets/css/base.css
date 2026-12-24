@@ -132,6 +132,8 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
    uploaded logo would print at its natural size without this. */
 .hm-logo img { display: block; height: 1.75rem; width: auto; max-width: 12rem; object-fit: contain; object-position: left center; }
 .hm-nav-wrap { margin-left: auto; }
+/* The target of a jump link stops below the sticky header, not under it. */
+.hm-prose [id] { scroll-margin-top: 5rem; }
 .hm-nav { position: relative; font-size: 0.875rem; }
 .hm-nav__toggle { cursor: pointer; list-style: none; padding: 0.4rem 0.2rem; font-weight: 500; color: var(--hm-hai); }
 .hm-nav__toggle::-webkit-details-marker { display: none; }
@@ -157,8 +159,11 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
   .hm-nav::details-content { content-visibility: visible; display: contents; } /* no-JS: list shows without [open] */
   .hm-nav > .hm-nav__list { display: flex; }
   .hm-nav > .hm-nav__list {
-    position: static; border: 0; padding: 0; min-width: 0; background: transparent; gap: 1.75rem; align-items: center;
+    position: static; border: 0; padding: 0; min-width: 0; background: transparent; gap: 0.25rem 1.75rem; align-items: center;
+    flex-wrap: wrap; justify-content: flex-end;
   }
+  .hm-header__inner { height: auto; min-height: 4rem; } /* a long menu takes a second line */
+  .hm-nav-wrap { min-width: 0; }
   .hm-header__cta { min-height: 2.125rem; padding: 0 0.9rem; font-size: 0.8125rem; }
   .hm-nav__list > li { position: relative; }
   .hm-nav__sub {
