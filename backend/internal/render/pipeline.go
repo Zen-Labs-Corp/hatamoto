@@ -45,6 +45,11 @@ type sectionPage struct {
 	Strings map[string]string
 	// Links are the locale link rule inputs the localeURL func reads.
 	Links LocaleLinks
+	// Site is the page's site details, menu included (the layouts' .Site).
+	// Read-only: slices share the page's backing arrays.
+	Site SiteView
+	// Kind is the resolved page kind (see pageKind), as the layout sees it.
+	Kind string
 }
 
 // CommentHTML returns the unknown-type marker as an HTML comment. Comment is
