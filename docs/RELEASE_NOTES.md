@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: plugin errors meant for administrators are not imported
+
+- **What.** The WordPress import signs in as an administrator, and two plugins (Instagram Feed and Custom Facebook Feed by Smash Balloon) print error messages into a page that only administrators see. Those messages were published as part of the page. They are now left out, and the scan names the pages they were on.
+- **Compatibility.** Pages imported earlier keep the message until you import again or remove it in the editor.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
