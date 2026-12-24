@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/render"
 )
 
 func testPNG(t *testing.T) []byte {
@@ -372,5 +374,53 @@ func TestThemeCheckWarnsBlockedFontURLs(t *testing.T) {
 	}
 	if want := fontLine + styleLine + "ok: theme mytheme v1.0.0\nscreenshot: mytheme.png\n"; out.String() != want {
 		t.Errorf("registry output:\n%q\nwant:\n%q", out.String(), want)
+	}
+}
+
+// themeMistakes is a theme with one of each silent template mistake.
+func themeMistakes(t *testing.T) map[string]string {
+	files := themeFiles(t, "mytheme", "", nil)
+	files["assets/site.css"] = "a{}"
+	files["assets/css/x/y.css"] = "a{}"
+	files["schemas/hero.json"] = `{"properties":{"heading":{},"subtitle":{},"cta":{}}}`
+	files["sections/posts.html"] = "{{define \"section-posts\"}}\n{{$r := query (dict \"schema\" \"post\")}}\n{{range $r}}{{.Title}}{{end}}\n{{end}}"
+	files["sections/hero.html"] = "{{define \"section-hero\"}}\n<{{$tag}}>{{.Content.heading}}</{{$tag}}>\n{{.Content.subtitel}}\n{{.Page.Slug}}\n{{end}}"
+	return files
+}
+
+func TestThemeCheckWarnings(t *testing.T) {
+	var out bytes.Buffer
+	if err := runThemeCheck([]string{writeDir(t, themeMistakes(t))}, &out); err != nil {
+		t.Fatalf("warnings must not fail the check: %v", err)
+	}
+	const dyn = " is escaped as text, not rendered as an element. Use `{{heading $level .Content.title}}`.\n"
+	want := "warning: assets/css/x/y.css: not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/.\n" +
+		"warning: assets/site.css: not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/.\n" +
+		"warning: sections/hero.html:2: dynamic tag name `<{{$tag}}>`" + dyn +
+		"warning: sections/hero.html:2: dynamic tag name `</{{$tag}}>`" + dyn +
+		"warning: sections/hero.html:3: .Content.subtitel is not a field of schemas/hero.json; it renders nothing. Known: cta, heading, subtitle.\n" +
+		"warning: sections/hero.html:4: .Page.Slug is not a field of a section's .Page. Known: Forms, Path, Submitted, FormError, PageNum, Params, Strings, Links, Site, Kind.\n" +
+		"warning: sections/posts.html:3: range over a query result; a query returns {Items, Total, Page, Pages, Limit}. Use `range $r.Items`.\n" +
+		"ok: theme mytheme v1.0.0\n"
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+func TestThemeTemplateWarningsDefaultTheme(t *testing.T) {
+	files := map[string][]byte{}
+	err := fs.WalkDir(render.DefaultFS(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(render.DefaultFS(), p)
+		files[p] = b
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := themeTemplateWarnings(files); got != nil {
+		t.Errorf("the default theme must be clean, got:\n%s", strings.Join(got, "\n"))
 	}
 }
