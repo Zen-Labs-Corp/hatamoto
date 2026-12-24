@@ -82,7 +82,7 @@ To show a value that changes often, such as a price, have the plugin keep it in 
 
 **`hlrich v`** highlights code blocks in rich text for a theme that owns the markup. A `template.HTML` value is highlighted as it is; a string is sanitised with the rich-text policy first. Inside `pre > code` with a `language-x` class it wraps keywords, strings, comments, numbers and function calls in `<span class="hm-tok hm-tok--k|s|c|n|f">`, and every piece of code text is HTML-escaped again. Only plain-text code is touched, a block over 64 KB stays as it was, and so does any block that would take one entry body (one `hlrich` call) past 256 KB of highlighted output, and anything that is not a string or `template.HTML` gives an empty string. The `code.highlight` key in `theme.json` does the same for entry bodies.
 
-**`heading level text`** returns `text` as an `<hN>` element, for example `heading 2 .Content.title` gives `<h2>Title</h2>`. The level is clamped to 1-6 and the text is HTML-escaped, so the only markup is the fixed tag. Use it for a heading level held in a variable, because `<{{$tag}}>` is escaped into text by `html/template`. It is for element context only.
+**`heading level text`** returns `text` as an `<hN>` element, for example `heading 2 .Content.title` gives `<h2>Title</h2>`. The level is clamped to 1-6 and the text is HTML-escaped, so the only markup is the fixed tag. A rich-text value (`template.HTML`) is reduced to plain text first. The output has no attributes, so the canvas shows no inline-edit marker for it. Use it for a heading level held in a variable, because `<{{$tag}}>` is escaped into text by `html/template`. It is for element context only.
 
 ## Navigation helpers
 

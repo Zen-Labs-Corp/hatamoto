@@ -388,7 +388,10 @@ trusted markup except `sanitisedHTML`, `sanitisedSectionHTML`, `hl`, `hlrich` an
 **`heading level text`** returns `text` as an `<hN>` element: `heading 2 .Content.title`
 gives `<h2>Title</h2>`. The level is clamped to 1-6 (a missing or non-numeric level
 is 1), the text is HTML-escaped, and a value that is not a string gives an empty
-heading. The only markup is the fixed tag, with no attributes. Use it for a heading
+heading. A rich-text value (`template.HTML`, as a `richtext` or `html` field gives) is
+reduced to plain text first. The only markup is the fixed tag, with no attributes, so
+the canvas shows no inline-edit marker for it; write the tag by hand when a heading
+must be editable in place. Use it for a heading
 level that comes from a variable or a field, instead of `<{{$tag}}>` (which
 `html/template` escapes into visible text) or an `if`/`else` chain. It is for element
 context only; inside an attribute `html/template` strips the tags.

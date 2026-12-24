@@ -186,8 +186,13 @@ func percent(a, b any) int {
 
 // headingFn returns text as an <hN> element: level (any number form toInt
 // takes) is clamped to 1-6 and the text is escaped, so the only markup is
-// the fixed tag. For heading levels a template cannot build with <{{$tag}}>.
+// the fixed tag. A template.HTML text (a richtext field) is reduced to its
+// plain text first, so its markup does not show as visible tags. For heading levels a template cannot build with <{{$tag}}>.
 func headingFn(level, text any) template.HTML {
 	tag := "h" + strconv.Itoa(min(max(toInt(level), 1), 6))
-	return template.HTML("<" + tag + ">" + html.EscapeString(strVal(text)) + "</" + tag + ">") // #nosec G203 -- fixed tag, escaped text
+	str := strVal(text)
+	if _, ok := text.(template.HTML); ok {
+		str = plainTextFn(str)
+	}
+	return template.HTML("<" + tag + ">" + html.EscapeString(str) + "</" + tag + ">") // #nosec G203 -- fixed tag, escaped text
 }

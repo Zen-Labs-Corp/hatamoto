@@ -165,6 +165,7 @@ func TestHeadingFunc(t *testing.T) {
 		{"string level", "3", "Title", "<h3>Title</h3>"},
 		{"float level", 2.9, "Title", "<h2>Title</h2>"},
 		{"escaped", 2, "<b>&x", "<h2>&lt;b&gt;&amp;x</h2>"},
+		{"rich text", 2, template.HTML("<p>Hello <em>big</em> &amp; <b>world</b></p>"), "<h2>Hello big &amp; world</h2>"},
 		{"non-string text", 2, map[string]any{"a": 1}, "<h2></h2>"},
 	}
 	for _, tc := range tests {
