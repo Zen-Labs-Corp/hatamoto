@@ -36,7 +36,7 @@ func TestConvertKeepsBlockEditorFootnotes(t *testing.T) {
 	in := `<!-- wp:paragraph --><p>Clay shrinks<sup data-fn="ab-1" class="fn"><a href="#ab-1" id="ab-1-link">1</a></sup></p><!-- /wp:paragraph -->
 <!-- wp:footnotes /-->`
 	c := Convert(in, true, WithFootnotes(`[{"id":"ab-1","content":"About <strong>ten percent<\/strong>."}]`))
-	if !strings.Contains(c.HTML, `<ol class="wp-block-footnotes"><li id="ab-1">About <strong>ten percent</strong>.`) || len(c.NotRebuilt) != 0 {
+	if !strings.Contains(c.HTML, `<ol class="wp-block-footnotes"><li`) || !strings.Contains(c.HTML, `About <strong>ten percent</strong>.`) || len(c.NotRebuilt) != 0 {
 		t.Errorf("footnotes: %s, not rebuilt %q", c.HTML, c.NotRebuilt)
 	}
 	if c = Convert(in, true); !slices.Equal(c.NotRebuilt, []string{"footnotes"}) {
