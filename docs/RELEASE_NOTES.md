@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the date of an imported latest posts list has its own line
+
+- **What.** An import over the old site's address wrote the dates of a latest posts or latest comments block right against the title ("The last pour of the yearDecember 20, 2026"). They now stand on a line of their own, as in WordPress.
+- **Compatibility.** Pages imported before keep what they have: import again to change them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported product cards lose their prices and dead cart buttons
 
 - **What.** An import from a WordPress address read WooCommerce product blocks and shortcodes as they looked that day, often on the home page: prices that go stale and **Add to cart** buttons with no shop behind them. Prices, sale badges, ratings, stock and cart buttons are now taken out. The picture, the name and the link of each product stay, the default theme lays them out as a grid, and the scan and the report list the page under **Pages to review**.

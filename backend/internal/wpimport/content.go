@@ -251,6 +251,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	}
 	dropComments(root)
 	res.ShopParts = dropShopParts(root, false)
+	latestDates(root)
 	cv := &converter{res: &res, shortcodes: shortcodes, forms: map[string]bool{}, opts: &o}
 	cv.walk(root)
 	cv.finish()
