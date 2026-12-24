@@ -24,4 +24,7 @@ func TestParseWXRWrongFiles(t *testing.T) {
 	if _, err := ParseWXR(strings.NewReader(head+site+`</channel></rss>`), WXROptions{}); err != nil {
 		t.Errorf("an export with nothing in it: %v", err)
 	}
+	if _, err := ParseWXR(strings.NewReader(head+`<wp:wxr_version>1.2</wp:wxr_version></channel></rss>`), WXROptions{}); err != nil {
+		t.Errorf("an export without a site address: %v", err)
+	}
 }

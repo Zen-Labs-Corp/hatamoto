@@ -207,7 +207,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	termByID := map[string]TermRef{}
 	var navNames = map[string]string{}
 	var raw []wxrItem
-	sawChannel := false
+	sawChannel, sawExport := false, false // sawExport: an element of WordPress's export format, which a feed has none of
 	for {
 		tok, err := dec.Token()
 		if errors.Is(err, io.EOF) {
@@ -220,6 +220,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 		if !ok {
 			continue
 		}
+		sawExport = sawExport || st.Name.Space == "wp" || strings.Contains(st.Name.Space, "wordpress.org/export/")
 		switch st.Name.Local {
 		case "channel":
 			sawChannel = true
@@ -289,7 +290,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	if !sawChannel {
 		return nil, errors.New("not a WordPress export (WXR): no <channel> found")
 	}
-	if d.Site.URL == "" && home == "" && !slices.ContainsFunc(raw, func(it wxrItem) bool { return it.fields["post_type"] != "" }) {
+	if !sawExport && !slices.ContainsFunc(raw, func(it wxrItem) bool { return it.fields["post_type"] != "" }) {
 		return nil, errors.New("this is an RSS feed, not a WordPress export: a feed holds only the newest posts. Make the export file in WordPress under Tools > Export")
 	}
 	d.Site.Language = lang
