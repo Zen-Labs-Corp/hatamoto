@@ -685,9 +685,30 @@ func (r *Runner) importMenus(ctx context.Context) error {
 }
 
 func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []string, n int, held string, err error) {
-	id, ok, err := r.st.Lookup(ctx, KindMenu, m.ID)
+	id, print, ok, err := r.st.LookupWithHash(ctx, KindMenu, m.ID)
 	if err != nil {
 		return nil, 0, "", err
+	}
+	if ok && print != "" {
+		// A menu changed here since the import last wrote it is an edit like
+		// any other: kept with KeepEdited, else overwritten and listed.
+		cur, err := r.d.Menus.GetMenuWithItems(ctx, id)
+		if err != nil && !errors.Is(err, menu.ErrMenuNotFound) {
+			return nil, 0, "", err
+		}
+		if err == nil && menuPrint(cur) != print {
+			label := fmt.Sprintf("menu %q", cur.Name)
+			if r.opts.KeepEdited {
+				r.res.KeptEdits = append(r.res.KeptEdits, label)
+				r.res.Warnings = append(r.res.Warnings, label+" was changed here since the last import and was left as it is")
+				if cur.Location != nil {
+					held = *cur.Location
+				}
+				return nil, countMenuItems(cur.Items), held, nil
+			}
+			r.res.OverwrittenEdits = append(r.res.OverwrittenEdits, label)
+			r.res.Warnings = append(r.res.Warnings, label+" was changed here since the last import and was overwritten with the WordPress version")
+		}
 	}
 	if !ok {
 		slug := strings.Trim(cptSlugRe.ReplaceAllString(strings.ToLower(m.Slug), "-"), "-")
@@ -725,6 +746,13 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []
 	}
 	if loc == "" && mm != nil && mm.Location != nil {
 		held = *mm.Location
+	}
+	written, err := r.d.Menus.GetMenuWithItems(ctx, id)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	if err := r.st.Put(ctx, r.run.ID, KindMenu, m.ID, id, menuPrint(written)); err != nil {
+		return nil, 0, "", err
 	}
 	return removed, len(items), held, nil
 }

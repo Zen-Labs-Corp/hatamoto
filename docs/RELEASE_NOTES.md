@@ -230,6 +230,10 @@
 
 - **What.** With Site access on **Coming soon**, every address answers 200 with the coming soon page, so the WordPress and platform import wizards reported every old address as fine, whatever was missing. With **Maintenance** or **Password** every address failed. The wizard's audit now checks the pages behind the notice. Visitors still see the notice.
 - **Compatibility.** Import reports only. `hatamoto import wordpress --audit-url` checks a running site from outside and still sees the notice: open the site or use the wizard.
+## Next release: a WordPress re-sync keeps the menu changes you made
+
+- **What.** **Keep my edits on re-import** (`--keep-edited`) covered pages and posts only: a re-sync put every menu back to the WordPress version and did not say so. A menu changed in Hatamoto since the last import is now left as it is with the option on. With it off the menu is overwritten as before, and the report lists it under **Edits made here**.
+- **Compatibility.** Re-syncs only. The import remembers how it left each menu from its next run on, so changes made before that run are not recognised the first time.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies
