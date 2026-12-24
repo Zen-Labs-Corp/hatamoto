@@ -77,6 +77,7 @@ func itemStatus(it *Item) entity.EntityStatus {
 // internal links to imported entities (the second pass).
 func (r *Runner) body(ctx context.Context, it *Item, withEntities bool) (string, Converted, RewriteStats) {
 	out, conv, st := r.bodyOf(ctx, it.Content, withEntities, WithPanels(it.Meta[siteOriginPanelsKey]), WithPost(it.ID))
+	out, conv, st := r.bodyOf(ctx, it.Content, withEntities, WithPanels(it.Meta[siteOriginPanelsKey]), WithFootnotes(it.Meta[footnotesKey]))
 	if !withEntities {
 		r.countFormRefs(conv)
 		r.recordDeviceRows(it, conv)

@@ -253,6 +253,12 @@
 - **Compatibility.** An `id` that holds spaces or symbols is still removed, and so is an `id` on any other element except footnotes. Pages imported before this release get their anchors back with a re-sync.
 - **Migration.** None. **Rollback floor:** unchanged. An older version removes these ids again when a page is saved.
 
+## Next release: an export file import names the blocks it cannot bring
+
+- **What.** WordPress draws some blocks anew on every visit (latest posts, a search box, a query loop, most plugin blocks), so an export file holds no content for them. An import dropped them without a word and left headings with nothing under them. The scan report now lists them per page under **Pages to review**. Social icons come across as links, and the block editor's footnotes keep their text. A shortcode without settings, such as `[instagram-feed]`, no longer shows as typed: it is removed and listed like the others. The text `ngg_shortcode_1_placeholder` no longer appears where a NextGEN gallery was.
+- **Compatibility.** WordPress imports only. A word in square brackets such as `[sic]` still stays, unless it is alone in a Shortcode block.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
