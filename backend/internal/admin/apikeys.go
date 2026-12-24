@@ -42,7 +42,7 @@ var scopeHelp = map[string]string{
 	"write:media":        "Upload files to the media library, over the REST API or MCP. Includes listing. Cannot delete.",
 	"write:menus":        "Create, change and delete navigation menus and their items, over the REST API or MCP. Includes listing menus.",
 	"write:redirects":    "Create, change and delete redirects, over the REST API or MCP. Includes listing redirects.",
-	"write:terms":        "Create and change taxonomy terms.",
+	"write:terms":        "Create, change and delete taxonomy terms, over the REST API or MCP. Includes listing terms. Owner-created keys only.",
 	"read:seo":           "Read every Settings > SEO value, the 404 log, previews and analysis.",
 	"write:seo":          "Change Settings > SEO values and the AI-crawler policy. Includes reading.",
 	"read:forms":         "Read forms and their submissions. Submissions contain visitors' personal data: their answers, IP address, browser, and the page and referrer they came from. Keys with * can read them too.",

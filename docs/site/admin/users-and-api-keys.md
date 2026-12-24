@@ -138,8 +138,14 @@ Of the routes that need sign-in, a key reaches only these; any other answers `40
 | `PUT /api/v1/menus/{id}/items/{itemId}` | `write:menus` |
 | `DELETE /api/v1/menus/{id}/items/{itemId}` | `write:menus` |
 | `POST /api/v1/menus/{id}/items/reorder` | `write:menus` |
+| `GET /api/v1/terms/` | `read:entities` or `write:terms` |
+| `POST /api/v1/terms/` | `write:terms` |
+| `PUT /api/v1/terms/{id}` | `write:terms` |
+| `DELETE /api/v1/terms/{id}` | `write:terms` |
+| `GET /api/v1/schemas/` | `read:entities` |
+| `GET /api/v1/schemas/{id}` | `read:entities` |
 
-`write:X` includes `read:X`; `*` includes all (owner-only scopes need an owner creator). Redirect, menu and menu item ids are UUIDs. This example creates a redirect:
+`write:X` includes `read:X`; `*` includes all (owner-only scopes need an owner creator). Redirect, menu, menu item, term and schema ids are UUIDs. Schema writes and `/api/v1/entities/{id}/terms` stay closed to keys. This example creates a redirect:
 
 ```bash
 curl -X POST -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \

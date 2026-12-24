@@ -108,9 +108,10 @@ func (s *Server) mountCoreProtectedRoutes(r *httpx.Group) {
 	// 500 published pages would corrupt the entire site. Phase 3
 	// shipped a visual builder that makes this surface load-
 	// bearing for the threat model, so the sub-router is gated
-	// at the same level as /tenant and /users.
+	// at the same level as /tenant and /users. API keys may only read
+	// (read:entities); writes stay owner-session only.
 	{
-		r := r.Group("/schemas", middleware.RequireCan(authz.ActionSchemaManage))
+		r := r.Group("/schemas", middleware.RequireCanOrKeyScope(authz.ActionSchemaManage, authz.ActionSchemaRead, authz.ActionSchemaManage))
 		r.HandleFunc("GET /", s.handleListSchemas)
 		r.HandleFunc("POST /", s.handleCreateSchema)
 		r.HandleFunc("GET /{id}", s.handleGetSchema)
@@ -276,10 +277,11 @@ func (s *Server) mountCoreProtectedRoutes(r *httpx.Group) {
 	// Taxonomy admin endpoints (Phase 2). Owner-only — the term
 	// catalog is shared across every editor, so a stray editor
 	// shouldn't be able to delete a term that's attached to
-	// hundreds of public-facing pages.
+	// hundreds of public-facing pages. API keys list with read:entities or
+	// write:terms and write with write:terms (owner-created keys).
 	if s.taxonomyHandlers != nil {
 		{
-			r := r.Group("/terms", middleware.RequireCan(authz.ActionTermManage), s.auditActorMiddleware)
+			r := r.Group("/terms", middleware.RequireCanOrKeyScope(authz.ActionTermManage, authz.ActionTermRead, authz.ActionTermManage), s.auditActorMiddleware)
 			r.HandleFunc("GET /", s.taxonomyHandlers.ListTerms)
 			r.HandleFunc("POST /", s.taxonomyHandlers.CreateTerm)
 			r.HandleFunc("PUT /{id}", s.taxonomyHandlers.UpdateTerm)
