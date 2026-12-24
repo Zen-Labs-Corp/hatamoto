@@ -103,8 +103,16 @@ func (p *WPPatternsProvider) Resolve(ctx context.Context, path string) (*Match, 
 	if parts[0] == "page" && len(parts) > 1 && reNumeric.MatchString(parts[1]) {
 		return blog("wp-root-pagination")
 	}
-	// 2. /feed and /comments/feed
-	if parts[0] == "feed" || (parts[0] == "comments" && len(parts) > 1 && parts[1] == "feed") {
+	// 2. the site feed goes to the site's own feed, so readers and podcast apps
+	// that subscribed to it keep getting posts; there is no comments feed
+	if parts[0] == "feed" {
+		target := "/feed.xml"
+		if len(parts) > 1 && parts[1] == "atom" {
+			target = "/atom.xml"
+		}
+		return &Match{Target: target, Status: 301, Rule: "wp-feed"}, "exact"
+	}
+	if parts[0] == "comments" && len(parts) > 1 && parts[1] == "feed" {
 		return blog("wp-feed")
 	}
 	// 3. stray wp-* directories

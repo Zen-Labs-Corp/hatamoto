@@ -10,7 +10,9 @@ func TestWPPatterns(t *testing.T) {
 		"/page/2":                     "/blog",
 		"/2020/05/hello-world":        "/blog/hello-world",
 		"/2020/05/17/hello-world":     "/blog/hello-world",
-		"/feed":                       "/blog",
+		"/feed":                       "/feed.xml",
+		"/feed/rss2":                  "/feed.xml",
+		"/feed/atom/":                 "/atom.xml",
 		"/comments/feed":              "/blog",
 		"/wp-json/wp/v2/posts":        "/blog",
 		"/wp-admin":                   "/blog",
@@ -42,7 +44,7 @@ func TestWPPatternsUseConfiguredTargets(t *testing.T) {
 	p := NewWPPatternsProvider(nil).WithTargets(func(context.Context) PostTargets {
 		return PostTargets{Archive: "/post", Post: func(s string) string { return "/post/" + s }}
 	})
-	for path, want := range map[string]string{"/2020/05/old-post": "/post/old-post", "/feed": "/post"} {
+	for path, want := range map[string]string{"/2020/05/old-post": "/post/old-post", "/feed": "/feed.xml", "/comments/feed": "/post"} {
 		if m, _ := p.Resolve(context.Background(), path); m == nil || m.Target != want {
 			t.Errorf("%s: got %+v, want %s", path, m, want)
 		}
@@ -148,7 +150,8 @@ func TestWPPatternsPublicTargets(t *testing.T) {
 			Public: func(s string) string { return s + "/" }}
 	})
 	for path, want := range map[string]string{
-		"/feed/":                  "/journal/",
+		"/feed/":                  "/feed.xml",
+		"/comments/feed/":         "/journal/",
 		"/2025/03/":               "/journal/",
 		"/2025/03/a-post/":        "/a-post/",
 		"/category/rides/page/2/": "/category/rides/",
