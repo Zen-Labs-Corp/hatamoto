@@ -95,6 +95,8 @@ type Report struct {
 	// CustomCSS says what happens to the old site's custom CSS: found, then
 	// imported or refused once the run has applied it.
 	CustomCSS string `json:"custom_css,omitempty"`
+	// ThemeColours says what became of the old theme's palette colours.
+	ThemeColours string `json:"theme_colours,omitempty"`
 }
 
 // mapped namespaces are handled (or reported) by name; they are not "unsupported".
@@ -196,6 +198,8 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			}
 		}
 	}
+	paletteNote, w := paletteNotes(d)
+	r.Warnings = append(r.Warnings, nonEmpty(w)...)
 	mediaByID := MediaByID(d.Media)
 	for _, it := range d.Items {
 		if it.Status == wpTrash || it.Status == "auto-draft" {
@@ -318,6 +322,10 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		if len(c.MediaLinked) > 0 {
 			level = max(level, 1)
 			reasons = append(reasons, "video player replaced by a link to the file: "+strings.Join(c.MediaLinked, ", "))
+		}
+		if note := paletteNote(it); note != "" {
+			level = max(level, 1)
+			reasons = append(reasons, note)
 		}
 		if it.Status == wpPrivate || it.Protected {
 			level = max(level, 1)
@@ -481,6 +489,9 @@ func (r *Report) Summary() string {
 	fmt.Fprintf(&b, "Embeds kept: %d\n", r.Embeds)
 	if r.CustomCSS != "" {
 		fmt.Fprintf(&b, "Custom CSS: %s\n", r.CustomCSS)
+	}
+	if r.ThemeColours != "" {
+		fmt.Fprintf(&b, "Theme colours: %s\n", r.ThemeColours)
 	}
 	fmt.Fprintf(&b, "Expected fidelity: %d%% of items import without loss (%d high, %d medium, %d low)\n", r.Fidelity.Percent, r.Fidelity.High, r.Fidelity.Medium, r.Fidelity.Low)
 	for _, n := range r.LowFidelity {

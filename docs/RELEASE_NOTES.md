@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress import keeps the colours of the old theme's palette
+
+- **What.** Blocks coloured from the WordPress theme's palette (text, background, border and gradient) keep their colours. The import reads the values from the old site's home page, then from the global styles, and writes one rule for each colour in use into Theme > Additional CSS, in a marked block. WordPress's own default colours get their WordPress values. Coloured words inside a line keep their colour too. Items that use a colour the import could not find are counted and listed under the items to review, with the name of the colour.
+- **Compatibility.** Sites that are already imported change only when the import is run again. A new run replaces the marked block unless someone edited it; then it stays as it is and the report says so. A site with content of its own keeps its Additional CSS, and the report says that the colours were not set. An import from an export file reads the colours from the old site, so keep that site online until the import is done.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

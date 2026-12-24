@@ -360,6 +360,7 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		r.res.RunNumber = n
 	}
 	r.res.Warnings = append(r.res.Warnings, r.dump.Warnings...)
+	r.paletteLive(ctx)
 	r.res.Report = Scan(r.dump, r.st.ref)
 	defer func() {
 		status := RunCompleted
