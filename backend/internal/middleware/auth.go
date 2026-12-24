@@ -162,6 +162,35 @@ func RequireOwnerOrKeyScope(read, write authz.Action) func(http.Handler) http.Ha
 	}
 }
 
+// RequireCanOrKeyScope gates a group for sessions exactly as RequireCan(session)
+// and for API keys with read (GET/HEAD) or write (any other method). It opens an
+// owner-only group to scoped keys without changing what any session may reach.
+func RequireCanOrKeyScope(session, read, write authz.Action) func(http.Handler) http.Handler {
+	tag := fmt.Sprint("role", defaultRoles(session)) // same trace as RequireCan
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			trace(r, tag)
+			subj, status := requestSubject(r.Context())
+			if status != 0 {
+				deny(w, status)
+				return
+			}
+			act := session
+			if _, isKey := GetAPIKey(r.Context()); isKey {
+				act = write
+				if r.Method == http.MethodGet || r.Method == http.MethodHead {
+					act = read
+				}
+			}
+			if !allowed(r, subj, act) {
+				deny(w, http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 // GetUserID extracts user ID from context (shorthand).
 func GetUserID(ctx context.Context) (uuid.UUID, bool) {
 	claims, ok := GetClaims(ctx)
