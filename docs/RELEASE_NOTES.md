@@ -2,8 +2,8 @@
 
 ## Next release: editing an imported post keeps its layout
 
-- **What.** Typing in the body of a post or page imported from WordPress flattened its layout: columns, covers and other wrappers went, and so did gallery pictures and audio players. The blog editor, the builder's **Body** box and the other rich text fields now keep every element you do not touch. Text inside a wrapper is edited in place, in a dashed frame; what cannot be edited as text is one block with an **Edit HTML** button. Classes and ids of paragraphs, headings and lists are kept too. A gallery made in the blog editor no longer turns into one picture when the post is opened again.
-- **Compatibility.** A body without such markup is edited and saved as before. A body that an earlier version already flattened is not repaired: restore it from **Versions**.
+- **What.** Typing in the body of a post or page imported from WordPress flattened its layout: columns, covers and other wrappers went, and so did gallery pictures and audio players. The blog editor, the builder's **Body** box and the other rich text fields now keep every element you do not touch. Text inside a wrapper is edited in place, in a dashed frame; what cannot be edited as text is one block with an **Edit HTML** button. Classes, ids and colours of paragraphs, headings, lists and links are kept too, and a list item gets no extra paragraph, which made lists wider. A phone or mail link no longer opens a new tab after an edit. A gallery made in the blog editor no longer turns into one picture when the post is opened again.
+- **Compatibility.** A body without such markup is edited and saved as before, apart from list items: their text is saved without a paragraph around it. A body that an earlier version already flattened is not repaired: restore it from **Versions**.
 - **Migration.** None. **Rollback floor:** unchanged. An older binary flattens such a body again when it is edited.
 
 ## Next release: images get 1600 and 2400 px copies

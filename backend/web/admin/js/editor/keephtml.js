@@ -30,6 +30,12 @@ const fragmentOf = (html) => {
 // ---- nodes ---------------------------------------------------------------------------
 
 const KEPT = { paragraph: ["class", "id"], heading: ["class", "id"], bulletList: ["class", "id"], orderedList: ["class", "id"], listItem: ["class", "id"], blockquote: ["class", "id"], codeBlock: ["class", "id"], horizontalRule: ["class", "id"], image: ["class", "id", "loading"], link: ["id", "title"] };
+for (const names of Object.values(KEPT)) names.push("style");
+/** Set on a list item whose text had no paragraph of its own; toFragment takes the editor's paragraph out again. */
+const BARE = "data-keep-bare";
+
+/** The colours of a style attribute, the only part of one the site stores. */
+const coloursOf = (el) => ["color", "background-color"].map((p) => [p, el.style?.getPropertyValue(p)]).filter(([, v]) => v).map((d) => d.join(": ")).join("; ");
 
 /** Attributes of stored blocks. They are read from data-keep-* (set by prepare), so pasted markup brings none, and Enter does not copy them. */
 const KeepAttrs = Extension.create({
@@ -38,7 +44,7 @@ const KeepAttrs = Extension.create({
     return Object.entries(KEPT).map(([type, names]) => ({
       types: [type],
       attributes: Object.fromEntries(
-        names.map((name) => [name, { default: null, keepOnSplit: false, parseHTML: (el) => el.getAttribute(`data-keep-${name}`), renderHTML: (attrs) => (attrs[name] ? { [name]: attrs[name] } : {}) }]),
+        [...names, ...(type === "listItem" ? ["bare"] : [])].map((name) => [name === "bare" ? BARE : name, name === "bare" ? { default: null, parseHTML: (el) => el.getAttribute(BARE), renderHTML: (attrs) => (attrs[BARE] ? { [BARE]: "1" } : {}) } : { default: null, keepOnSplit: false, parseHTML: (el) => el.getAttribute(`data-keep-${name}`), renderHTML: (attrs) => (attrs[name] ? { [name]: attrs[name] } : {}) }]),
       ),
     }));
   },
@@ -49,7 +55,7 @@ const KeptSpan = Mark.create({
   name: "keptSpan",
   priority: 900,
   excludes: "",
-  addAttributes: () => ({ class: { default: null }, id: { default: null } }),
+  addAttributes: () => ({ class: { default: null }, id: { default: null }, style: { default: null, parseHTML: (el) => el.getAttribute("data-keep-style") } }),
   parseHTML: () => [{ tag: "span[data-keep-span]" }],
   renderHTML: ({ HTMLAttributes }) => ["span", HTMLAttributes, 0],
 });
@@ -168,6 +174,11 @@ function toFragment(content, schema) {
   }
   const out = s.serializeFragment(content, { document: inertDocument() });
   for (const el of out.querySelectorAll(LOOSE)) el.replaceWith(...el.childNodes);
+  for (const li of out.querySelectorAll(`[${BARE}]`)) {
+    li.removeAttribute(BARE);
+    const [p, ...more] = li.children;
+    if (p?.localName === "p" && !p.attributes.length && !more.some((c) => c.localName === "p")) p.replaceWith(...p.childNodes);
+  }
   return out;
 }
 
@@ -197,11 +208,16 @@ export function richToHtml(doc) {
 const RENAMED = { b: "strong", i: "em", del: "s", strike: "s" };
 const tagOf = (el) => RENAMED[el.localName] ?? el.localName;
 
-/** The attributes that matter, as one string. Left out: what the editor adds or the sanitiser removes. */
+/** The attributes that matter, as one string. Left out: what the editor adds or the sanitiser removes. Of a style, its colours count. */
 function attrsOf(el) {
   const out = [];
   for (const { name, value } of el.attributes) {
-    if (name === "style" || name === "rel" || name === "target") continue;
+    if (name === "rel" || name === "target" || name === BARE) continue;
+    if (name === "style") {
+      const c = coloursOf(el);
+      if (c) out.push(`style=${c}`);
+      continue;
+    }
     if (name === "class") {
       const c = value.split(/\s+/).filter((x) => x && x !== "entity-link" && x !== "tiptap-table");
       if (c.length) out.push(`class=${c.sort().join(" ")}`);
@@ -301,7 +317,10 @@ function prepare(box, ctx, strict) {
       else if (tag === "sup" && ctx.schema.nodes.footnoteRef && el.matches(".hm-fn-ref")) continue;
       else if (!MARKS.has(tag) || (tag === "a" && !el.hasAttribute("href")) || (attrsOf(el) && !solid(el.textContent) && !el.querySelector("img")) || (strict && !parseInline([el], ctx, false))) atom(el);
       else {
-        if (tag === "span" && attrsOf(el)) el.setAttribute("data-keep-span", "");
+        if (tag === "span" && attrsOf(el)) {
+          el.setAttribute("data-keep-span", "");
+          if (coloursOf(el)) el.setAttribute("data-keep-style", coloursOf(el));
+        }
         walk(el, true);
       }
     }
@@ -309,6 +328,8 @@ function prepare(box, ctx, strict) {
   walk(box, box.hasAttribute("data-text"));
   for (const el of box.querySelectorAll("p,h2,h3,h4,ul,ol,li,blockquote,pre,hr,img,a")) {
     for (const name of ["class", "id", "title", "loading"]) if (el.getAttribute(name)) el.setAttribute(`data-keep-${name}`, el.getAttribute(name));
+    if (coloursOf(el)) el.setAttribute("data-keep-style", coloursOf(el));
+    if (el.localName === "li" && !el.querySelector(":scope > p")) el.setAttribute(BARE, "1");
   }
 }
 
