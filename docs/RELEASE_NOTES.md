@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: API keys manage forms over REST
+
+- **What.** New owner-only scope `write:forms`: a key can create, update (including notification settings) and delete forms over REST (`POST /api/v1/forms/`, `PUT` and `DELETE /api/v1/forms/{id}`). It also lists and reads forms (`GET /api/v1/forms/`, `/{id}`). It does not grant `read:forms`, so a `write:forms` key cannot list or open stored submissions over the API. It can still change where future submissions go (notify email, Bcc), stop storing them or shorten retention, and deleting a form deletes its submissions, so give it only to programs you trust with your form data.
+- **Compatibility.** Owner-created `*` keys gain form create, update and delete over REST. Keys created by an editor do not, including `*`. Deleting a form also deletes its submissions. Sessions behave as before.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged. An older release rejects `write:forms` as an unknown scope when a key is created or changed.
+
 ## Next release: API keys manage terms and read schemas over REST
 
 - **What.** A key with `write:terms` can now create, update and delete terms over REST (`POST /api/v1/terms/`, `PUT` and `DELETE /api/v1/terms/{id}`). Listing terms (`GET /api/v1/terms/`) works with `read:entities` or `write:terms`, and `GET /api/v1/schemas/` and `/{id}` work with `read:entities`. A `write:terms` key can now also list terms, including MCP `terms_list`.

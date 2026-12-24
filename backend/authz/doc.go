@@ -26,9 +26,9 @@
 //   - An API key acts within what its creator's role may do: it may act only
 //     for an action that has a key scope, only when the key holds that scope,
 //     and only if the creator's role is allowed the action (so a key made by a
-//     read-only user can read but never write). A write scope implies the matching read scope, "*"
-//     implies every scope, and the owner-only scopes (read:seo, write:seo,
-//     write:terms) need an owner as the creator, also through "*".
+//     read-only user can read but never write). A write scope implies the matching read scope (except that
+//     write:forms does not imply read:forms), "*" implies every scope, and the
+//     owner-only scopes (read:seo, write:seo, write:terms, write:forms) need an owner as the creator, also through "*".
 //   - Owners and editors ignore the object; the author, contributor and
 //     reviewer roles decide some actions from CreatedBy and Status.
 //   - An action outside the catalogue is denied with ErrUnknownAction.

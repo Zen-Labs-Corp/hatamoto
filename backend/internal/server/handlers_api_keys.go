@@ -233,6 +233,7 @@ func (s *Server) handleGetAPIKeyScopes(w http.ResponseWriter, r *http.Request) {
 		auth.ScopeReadSEO:          "Read Settings > SEO values, the AI-crawler policy and the 404 log",
 		auth.ScopeWriteSEO:         "Change Settings > SEO values and the AI-crawler policy (includes read)",
 		auth.ScopeReadForms:        "Read forms and their submissions (contains personal data)",
+		auth.ScopeWriteForms:       "Create, change and delete forms and their notification settings (includes listing forms; cannot list or open submissions, but can redirect, stop storing or delete them; owner-created keys only)",
 		auth.ScopeReadComments:     "Read comments and the moderation queue",
 		auth.ScopeWriteComments:    "Moderate and reply to comments",
 		auth.ScopeAll:              "Full access to all resources",

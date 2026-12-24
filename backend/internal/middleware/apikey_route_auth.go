@@ -68,10 +68,15 @@ var (
 		// Media: list and upload only; per-item routes stay closed.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/media/?$`), authz.ActionMediaRead},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/media/upload/?$`), authz.ActionMediaUpload},
-		// Forms: read-only. Single submissions and every write stay closed.
+		// Forms: list and get read (read:forms or write:forms); create, update and
+		// delete need write:forms (owner-created keys only). Submissions: list with
+		// read:forms only; single submissions and every submission write stay closed.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/submissions/?$`), authz.ActionFormSubmissionRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/forms/?$`), authz.ActionFormManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormManage},
 		// Redirects: list and explain read (read:entities or write:redirects, as
 		// MCP redirects_list); create, update and delete need write:redirects.
 		// Ids are UUIDs.

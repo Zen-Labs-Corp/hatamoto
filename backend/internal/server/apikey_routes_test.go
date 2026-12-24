@@ -105,6 +105,9 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"GET /api/v1/forms/":                           true, // read:forms
 		"GET /api/v1/forms/{id}":                       true, // read:forms
 		"GET /api/v1/forms/{id}/submissions":           true, // read:forms
+		"POST /api/v1/forms/":                          true, // write:forms (owner-created)
+		"PUT /api/v1/forms/{id}":                       true,
+		"DELETE /api/v1/forms/{id}":                    true,
 		"GET /api/v1/redirects/":                       true, // read:entities
 		"GET /api/v1/redirects/explain":                true, // read:entities
 		"POST /api/v1/redirects/":                      true, // write:redirects

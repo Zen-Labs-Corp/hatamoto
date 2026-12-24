@@ -59,8 +59,8 @@ var table = map[Action]rule{
 	ActionEntityUnpublish:              {editor: true, scope: "write:entities"},
 	ActionEntityUpdate:                 {editor: true, scope: "write:entities"},
 	ActionEntityVersionRestore:         {editor: true, scope: "write:entities"},
-	ActionFormManage:                   {editor: true, scope: ""},
-	ActionFormRead:                     {editor: true, scope: "read:forms"},
+	ActionFormManage:                   {editor: true, scope: "write:forms"},
+	ActionFormRead:                     {editor: true, scope: "read:forms", orScope: "write:forms"},
 	ActionFormSettingsManage:           {editor: false, scope: ""},
 	ActionFormSubmissionManage:         {editor: true, scope: ""},
 	ActionFormSubmissionRead:           {editor: true, scope: "read:forms"},
@@ -113,17 +113,21 @@ var knownScopes = []string{
 	"read:entities", "write:entities", "read:citations", "read:reports", "write:reports",
 	"read:query_suites", "write:query_suites", "write:media", "read:media", "write:menus",
 	"write:redirects", "write:terms", "read:seo", "write:seo", "read:forms",
-	"read:comments", "write:comments",
+	"write:forms", "read:comments", "write:comments",
 }
 
 // ownerOnlyScope reports scopes a key holds only while its creator is an owner.
 func ownerOnlyScope(s string) bool {
 	switch s {
-	case "read:seo", "write:seo", "write:terms":
+	case "read:seo", "write:seo", "write:terms", "write:forms":
 		return true
 	}
 	return false
 }
+
+// writeImpliesRead reports whether write:X also grants the read scope passed.
+// write:forms does not grant read:forms: submissions hold visitors' personal data.
+func writeImpliesRead(read string) bool { return read != "read:forms" }
 
 // hasScope reports whether a key with the held scopes and creator role has
 // need: exact match or "*", and write:X implies read:X. Owner-only scopes are
@@ -135,7 +139,7 @@ func hasScope(held []string, creatorRole, need string) bool {
 	write, isRead := strings.CutPrefix(need, "read:")
 	write = "write:" + write
 	for _, s := range held {
-		if s == "*" || s == need || (isRead && s == write) {
+		if s == "*" || s == need || (isRead && writeImpliesRead(need) && s == write) {
 			return true
 		}
 	}
