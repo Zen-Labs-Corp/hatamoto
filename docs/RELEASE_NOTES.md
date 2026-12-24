@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: an export file import finds the blog page of a site with many plugins
+
+- **What.** An export file does not say which page shows the posts, so the import asks the old site. On a site with large plugins such as WooCommerce the answer was over the size limit, the import went on without a word, and the blog page arrived empty. The import now asks for the few values it needs, copies the time zone from the same answer, and says so in the report when the site does not answer.
+- **Compatibility.** A first import from a file now sets the site's time zone, as an import over the site's address does.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Elementor columns keep their widths
 
 - **What.** Elementor columns came out equal in width in two cases. Over the site's address every row did: a 66/33 section became 50/50, and so did a row of containers set to 70% and 30%. From either source, a column whose width the owner dragged by hand got the section's default split instead. The import now reads the split from the column's class, the dragged widths and container widths from the page's own Elementor stylesheet over the site's address, and the dragged width (`_inline_size`) from an export file. The builder's columns take widths in twelfths, so 70/30 becomes 2fr 1fr (67/33).

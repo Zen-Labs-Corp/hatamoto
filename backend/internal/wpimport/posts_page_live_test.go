@@ -15,7 +15,12 @@ func postsPageSite(t *testing.T, slug string, index bool) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
 		switch {
 		case q.URL.Path == "/wp-json/" && index:
-			fmt.Fprint(w, `{"name":"Old","show_on_front":"page","page_on_front":2,"page_for_posts":5}`)
+			// A site with large plugins lists megabytes of routes unless asked for fields.
+			routes := strings.Repeat("x", 17<<20)
+			if q.URL.Query().Get("_fields") != "" {
+				routes = ""
+			}
+			fmt.Fprintf(w, `{"name":"Old","show_on_front":"page","page_on_front":2,"page_for_posts":5,"timezone_string":"Australia/Hobart","routes":%q}`, routes)
 		case q.URL.Path == "/wp-json/wp/v2/pages/5":
 			fmt.Fprintf(w, `{"slug":%q}`, slug)
 		default:
@@ -72,6 +77,13 @@ func TestPostsPageFromTheLiveSite(t *testing.T) {
 			}
 			if r.dump.Site.ShowOnFront != "page" || r.dump.Site.FrontPageID != 2 {
 				t.Errorf("front page = %q %d, want page 2", r.dump.Site.ShowOnFront, r.dump.Site.FrontPageID)
+			}
+			wantZone, wantWarnings := "Australia/Hobart", 0
+			if !tc.index {
+				wantZone, wantWarnings = "", 1
+			}
+			if r.dump.Site.Timezone != wantZone || len(r.res.Warnings) != wantWarnings {
+				t.Errorf("time zone %q, warnings %q", r.dump.Site.Timezone, r.res.Warnings)
 			}
 			if tc.want != 0 {
 				if pp := r.postsPage(); pp == nil || pp.Slug != "news" {
