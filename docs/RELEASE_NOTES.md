@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: links to a section of a page work after a WordPress import
+
+- **What.** "Jump to" links, tables of contents, footnotes and buttons to a `#section` did nothing after an import, because the heading ids they point at were removed from the text, and a link to a section of another page lost its `#section` when the page was shown. Rich text now keeps an `id` on headings, `div`, `span`, `figure` and `table`, and links to other pages keep their `#section`.
+- **Compatibility.** An `id` that holds spaces or symbols is still removed, and so is an `id` on any other element except footnotes. Pages imported before this release get their anchors back with a re-sync.
+- **Migration.** None. **Rollback floor:** unchanged. An older version removes these ids again when a page is saved.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
