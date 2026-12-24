@@ -514,7 +514,7 @@ func (r *Runner) listGoneAtSource(ctx context.Context) error {
 		}
 	}
 	if n := len(r.res.GoneAtSource); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items of an earlier import are not in WordPress any more but still public here (see gone_at_source; the import never deletes)", n))
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items of an earlier import are not in WordPress any more but still public here. The report lists them under Not in WordPress any more; the import never deletes", n))
 	}
 	return nil
 }
