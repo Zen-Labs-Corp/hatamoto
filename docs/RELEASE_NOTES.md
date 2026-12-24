@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the date of an imported latest posts list has its own line
+
+- **What.** An import over the old site's address wrote the dates of a latest posts or latest comments block right against the title ("The last pour of the yearDecember 20, 2026"). They now stand on a line of their own, as in WordPress.
+- **Compatibility.** Pages imported before keep what they have: import again to change them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
