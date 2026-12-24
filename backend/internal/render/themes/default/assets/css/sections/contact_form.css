@@ -17,7 +17,7 @@
 .hm-form__error { padding: 0.75rem 1rem; border-radius: var(--hm-radius-md); border: 1px solid var(--ht-line); }
 .hm-form__success { padding: 0.75rem 1rem; border-radius: var(--hm-radius-md); background: var(--ht-surface-2); border: 1px solid var(--ht-line); }
 /* Honeypot: off-screen, not display:none, so naive bots still fill it. */
-.hm-form__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.hm-form__hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 48rem) { .hm-contact-form--split { grid-template-columns: 1fr; } }
 .hm-form__field[hidden], .hm-form__error[hidden] { display: none; }
 .hm-form:has(.hm-form__field--half, .hm-form__field--third) { grid-template-columns: repeat(6, 1fr); }
