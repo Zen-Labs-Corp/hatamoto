@@ -975,11 +975,14 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 	if id, ok, err := r.st.Lookup(ctx, KindRedirect, from); err != nil {
 		return err
 	} else if ok {
+		if kept, err := r.keepRedirect(ctx, id, from, to); kept || err != nil {
+			return err
+		}
 		status := 301
-		_, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status})
+		rd, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status})
 		switch {
 		case err == nil:
-			return nil
+			return r.st.Put(ctx, r.run.ID, KindRedirect, from, id, ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive))
 		case !errors.Is(err, redirect.ErrRedirectNotFound):
 			return err
 		case !r.opts.RestoreDeleted:
@@ -995,7 +998,7 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 		return err
 	}
 	r.res.Redirects++
-	return r.st.Put(ctx, r.run.ID, KindRedirect, from, rd.ID, "")
+	return r.st.Put(ctx, r.run.ID, KindRedirect, from, rd.ID, ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive))
 }
 
 // livePaths maps the public path of every published entity to its id.
@@ -1040,6 +1043,7 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	for old := range r.deletedPaths {
 		want[old] = true // the owner's redirect for a deleted page stays as it is
 	}
+	r.wantChangedRedirects(want, live)
 	redirectTo := func(old, to, title string, self uuid.UUID) {
 		if r.heldPaths[old] != "" {
 			return // a redirect rule answers here and wins; its stale row is pruned below
@@ -1118,7 +1122,7 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	if n := len(r.res.KeptDeleted); n > 0 {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items you deleted in Hatamoto after an earlier import were not brought back", n))
 	}
-	return nil
+	return r.listReplacedRedirects(ctx)
 }
 
 // answeringPaths is every path the site answers itself: the published entities,

@@ -76,7 +76,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
 
 1. If the old site changes before you switch over, open the finished report and select **Re-sync from the old site**. The address and username of the last import are filled in. Enter the application password again: it is not kept after an import. The scan report then says **This is a re-sync of your earlier import**.
 2. A re-sync updates what it imported earlier and never makes duplicates. It never deletes: posts and pages you removed in WordPress since are listed in the report under **Not in WordPress any more**, for you to delete here.
-3. It overwrites pages, categories and menus you edited in Hatamoto since the import, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The report lists what it overwrote and what it left alone under **Edits made here**.
+3. It overwrites pages, categories and menus you edited in Hatamoto since the import, the categories and tags you chose for a post, and imported redirects you changed, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The report lists what it overwrote and what it left alone under **Edits made here**.
 4. Re-sync only before you switch your domain over.
 
 ## Check it worked

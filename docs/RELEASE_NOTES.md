@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a second WordPress import keeps the categories you chose and the redirects you changed
+
+- **What.** A re-import reset the categories and tags chosen here for a post, and the target of an imported redirect that was changed here, also with **Keep my edits on re-import**, and the report did not say so. With that option on they now stay. Without it they are replaced as before, and the report lists each one under **Edits made here**. What changed in WordPress still comes across when nothing was changed here.
+- **Compatibility.** Changes are recognised from the second import after this update on: the first one records what it writes. An imported redirect that was switched off stays off, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: events keep their dates on the move from WordPress
 
 - **What.** An import reads the details of events made with The Events Calendar. The date, the time, the place and the cost are written at the top of each event's text, and the date is its excerpt when it had none, so a list of events shows it. Over the site's address the events that are over come too: WordPress hides them from its REST API, and they were missing without a word. The list of events answers at `/events/` as before. The scan and the report say what comes across, and name events without a readable date.

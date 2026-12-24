@@ -286,7 +286,8 @@ site's host **and path**, so two WordPress sub-sites on one host stay apart.
 
 Content edited in Hatamoto after the import is overwritten by the next sync, so re-sync only before cutover.
 The run report lists every such item (`overwritten_edits`); `--keep-edited` leaves them alone
-(`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left.
+(`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left. Categories and tags chosen for an item, and imported redirects changed here, are
+compared with what the last import wrote (the hash of the `entity_terms` and `redirect` rows) and treated the same way.
 
 Site settings follow a stricter rule. On an empty site the import writes the site name, tagline, time zone,
 language, home page, trailing slash, Additional CSS, logo and favicon, the global SEO settings and the URL

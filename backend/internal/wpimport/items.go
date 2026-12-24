@@ -665,7 +665,8 @@ func (r *Runner) record(ctx context.Context, it *Item, ir entity.ImportItemResul
 	r.assignTerms(ctx, it, ent)
 }
 
-// assignTerms replaces the entity's terms with the item's categories and custom terms.
+// assignTerms replaces the entity's terms with the item's categories and custom
+// terms, unless the owner chose others and they are to be kept.
 func (r *Runner) assignTerms(ctx context.Context, it *Item, ent *entity.Entity) {
 	var ids []uuid.UUID
 	for _, t := range it.Terms {
@@ -676,8 +677,15 @@ func (r *Runner) assignTerms(ctx context.Context, it *Item, ent *entity.Entity) 
 	if len(ids) > 64 {
 		ids = ids[:64]
 	}
+	if r.keepTerms(it, ids) {
+		return
+	}
 	if err := r.d.Taxonomy.ReplaceEntityTerms(ctx, ent.ID, ids); err != nil {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("terms of %q: %v", it.Title, err))
+		return
+	}
+	if err := r.st.Put(ctx, r.run.ID, KindEntityTerms, it.ID, ent.ID, termsHash(ids)); err != nil {
+		r.res.Warnings = append(r.res.Warnings, "id map: "+err.Error())
 	}
 }
 
