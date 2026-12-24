@@ -29,7 +29,7 @@ func TestScanElementorClassification(t *testing.T) {
 	}
 	for id, want := range map[string]string{
 		"1": "Elementor: layout kept as a builder layout",
-		"2": "Elementor: layout approximated from the rendered page",
+		"2": "Elementor: layout rebuilt from the finished page, compare it with the old one",
 		"3": "Elementor: text kept as clean HTML (no builder on this type)",
 		"5": deviceRowsReason,
 	} {

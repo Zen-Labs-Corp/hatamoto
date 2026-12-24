@@ -86,6 +86,8 @@ type ItemError struct {
 	ID    string `json:"id,omitempty"`
 	Title string `json:"title,omitempty"`
 	Err   string `json:"error"`
+	// Unreachable: the old site did not answer (see mediaError).
+	Unreachable bool `json:"unreachable,omitzero"`
 }
 
 // Result is what a run did.

@@ -194,6 +194,9 @@ func importTrend(rows []importRunRow, runs []importjob.Run) ui.Tracker {
 		switch runs[i].Status {
 		case importjob.StatusCompleted:
 			kind = "success"
+			if runs[i].Incomplete {
+				kind = "warning"
+			}
 		case importjob.StatusFailed:
 			kind = "danger"
 		case importjob.StatusCanceled, importjob.StatusInterrupted:
@@ -274,6 +277,15 @@ func (a *Admin) renderFailedScan(w http.ResponseWriter, r *http.Request, svc Imp
 	a.renderImportSource(w, r, svc, http.StatusOK, importSourceData{Kind: run.Kind, URL: run.URL, User: run.User, Failed: f})
 }
 
+// importRunBadge is importStatusBadge that tells an import with files missing
+// because the old site did not answer from a complete one.
+func importRunBadge(run *importjob.Run) ui.Badge {
+	if run.Status == importjob.StatusCompleted && run.Incomplete {
+		return ui.Badge{Label: "Incomplete", Kind: "warning"}
+	}
+	return importStatusBadge(run.Status)
+}
+
 func importStatusBadge(status string) ui.Badge {
 	switch status {
 	case importjob.StatusCompleted:
@@ -309,7 +321,7 @@ func (a *Admin) renderImportSource(w http.ResponseWriter, r *http.Request, svc I
 	}
 	if runs, err := svc.Recent(r.Context(), 10); err == nil {
 		for _, run := range runs {
-			d.Recent = append(d.Recent, importRunRow{Href: a.runURL(run.ID), Source: runSource(run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(run.Status)})
+			d.Recent = append(d.Recent, importRunRow{Href: a.runURL(run.ID), Source: runSource(run), Started: fmtDateTime(run.Started.UTC()), Status: importRunBadge(&run)})
 		}
 		d.Trend = importTrend(d.Recent, runs)
 		if len(runs) > 0 && d.Failed == nil {
@@ -1317,6 +1329,7 @@ type importReportData struct {
 	// (a completed run only); MediaLine is the one-line media summary above them.
 	RetryMedia int
 	MediaLine  string
+	NoAnswer   string // files missing because the old site did not answer, in words
 }
 
 // seoReportView is the "SEO settings" card: Applied on a new site, Would on
@@ -1358,7 +1371,7 @@ type commentsReportView struct {
 func newCommentsReportView(c *wpimport.CommentsResult) *commentsReportView {
 	v := &commentsReportView{Off: !c.Enabled, Rows: []commentsRow{
 		{"Comments imported", c.Imported, ""}, {"Approved", c.Approved, ""}, {"Waiting for review", c.Pending, ""}, {"Spam", c.Spam, ""}, {"Trash", c.Trash, ""},
-		{"Commenters created", c.CommentersCreated, "(trust capped at known)"}, {"Pingbacks and trackbacks skipped", c.PingsTotal, ""},
+		{"Commenters created", c.CommentersCreated, "(marked as known at most, never as trusted)"}, {"Pingbacks and trackbacks skipped", c.PingsTotal, ""},
 		{"Skipped without an email address", c.SkippedNoEmail, ""}, {"Skipped (page not imported)", c.SkippedNoPost, ""},
 		{"Skipped (empty or too long)", c.SkippedBody, ""}, {"Moved to the top level", c.Reparented, ""},
 		{"Author website addresses dropped", c.URLsDropped, "(not stored)"}}}
@@ -1438,7 +1451,7 @@ func sitePath(p string) string {
 }
 
 func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
-	d := importReportData{Steps: importStepList(4), Run: run, Res: run.Result, Badge: importStatusBadge(run.Status),
+	d := importReportData{Steps: importStepList(4), Run: run, Res: run.Result, Badge: importRunBadge(run),
 		ResyncURL: a.adminPath + importBase + "?from=" + run.ID.String(), ResumeTo: a.runURL(run.ID) + "/resume"}
 	d.Failed = run.Status != importjob.StatusCompleted
 	d.Resumable = d.Failed
@@ -1461,6 +1474,9 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			if n := len(wpimport.FailedMedia(res)); n > 0 {
 				d.RetryMedia = n
 				d.MediaLine = fmt.Sprintf("Media: %d imported, %d not imported.", res.MediaImported+res.MediaReused, n)
+			}
+			if n := res.Unreachable(); n > 0 {
+				d.NoAnswer = fmtNum(int64(n)) + " " + plural(n, "file is", "files are")
 			}
 		}
 		if res.MediaRetried > 0 {

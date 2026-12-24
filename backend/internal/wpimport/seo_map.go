@@ -162,6 +162,9 @@ func pluginKey(name string) string {
 type seoBuilder struct {
 	plan seoPlan
 	seen map[string]bool
+	// lossy maps a plugin variable that renders differently here to its line in
+	// plan.Notes.
+	lossy map[string]int
 }
 
 func (b *seoBuilder) add(f seoField) {
@@ -198,6 +201,20 @@ func yesNo(v bool) string {
 	return "No"
 }
 
+// differs notes that tok is filled in differently here, on one line per token
+// that names every template it is used in.
+func (b *seoBuilder) differs(tok, label string) {
+	if i, ok := b.lossy[tok]; ok {
+		b.plan.Notes[i] += ", " + label
+		return
+	}
+	if b.lossy == nil {
+		b.lossy = map[string]int{}
+	}
+	b.lossy[tok] = len(b.plan.Notes)
+	b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("%s can show something slightly different here than in WordPress. Look at these in Settings > SEO: %s", tok, label))
+}
+
 // template translates a plugin template and adds the field when something is left.
 func (b *seoBuilder) template(plugin, key, label, path, tpl string, get func(seo.Settings) string, set func(*seo.Settings, string)) {
 	if strings.TrimSpace(tpl) == "" { // empty means "use the default"
@@ -208,7 +225,7 @@ func (b *seoBuilder) template(plugin, key, label, path, tpl string, get func(seo
 		b.notMapped(fmt.Sprintf("%s in %s", tok, label))
 	}
 	for _, tok := range lossy {
-		b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("%s in %s is approximated", tok, label))
+		b.differs(tok, label)
 	}
 	if out == "" {
 		return

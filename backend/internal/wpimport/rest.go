@@ -234,6 +234,13 @@ func refusedError(err error, authed bool) error {
 	if !errors.As(err, &he) || (he.Status != http.StatusUnauthorized && he.Status != http.StatusForbidden) {
 		return nil
 	}
+	if he.Status == http.StatusUnauthorized && !strings.HasPrefix(strings.TrimSpace(he.Body), "{") {
+		// WordPress and its plugins answer the REST API in JSON; a web page
+		// comes from the web server, which asks for a password of its own.
+		return fmt.Errorf("WordPress could not be read: the old site asks for a password in front of the whole site (HTTP %d). "+
+			"This is the password a host or a staging copy asks every visitor for, not your WordPress password. "+
+			"Switch it off while you import, and on again afterwards. An export file does not help here: the pictures are fetched from the site too", he.Status)
+	}
 	said := ""
 	var body struct {
 		Code    string `json:"code"`

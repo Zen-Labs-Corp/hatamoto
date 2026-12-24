@@ -367,6 +367,9 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	fmt.Fprintf(out, "  items: %d created, %d updated, %d failed\n", r.Created, r.Updated, r.Failed)
 	fmt.Fprintf(out, "  terms %d, authors %d, menus %d, redirects %d\n", r.Terms, r.Authors, r.Menus, r.Redirects)
 	fmt.Fprintf(out, "  media: %d imported, %d reused, %d failed; %d links rewritten, %d media URLs rewritten\n", r.MediaImported, r.MediaReused, r.MediaFailed, r.LinksRewritten, r.MediaRewritten)
+	if n := r.Unreachable(); n > 0 {
+		fmt.Fprintf(out, "  INCOMPLETE: %d files are missing because the old site did not answer. Check that it is online, then run the same command again\n", n)
+	}
 	for _, e := range r.Errors {
 		fmt.Fprintf(out, "  error: %s %s %q: %s\n", e.Kind, e.ID, e.Title, e.Err)
 	}
