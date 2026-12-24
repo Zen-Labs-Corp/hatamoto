@@ -53,7 +53,7 @@ export const Gallery = Node.create({
   parseHTML: () => [
     {
       tag: `figure.${CLASSES.gallery}`,
-      priority: 60,
+      priority: 61, // before the captioned image, which takes any figure with a picture
       getAttrs: (el) => ({
         columns: clampColumns((String(el.className).match(/hm-gallery--(\d)/) || [])[1]),
         images: [...el.querySelectorAll(":scope > figure")]

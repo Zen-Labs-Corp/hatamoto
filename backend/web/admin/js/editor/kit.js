@@ -7,7 +7,7 @@
 // the form posts, is hidden while the editor is mounted and is shown again on
 // destroy(). Without JavaScript the textarea is simply the editor.
 import { Editor, getSchema, getMarkRange } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import Image from "@tiptap/extension-image";
 import { createEditorExtensions, normalizeEmpty } from "@hm/editor/extensions";
@@ -17,6 +17,7 @@ import {
   RawContainerWithView, RawHtmlWithView, RawContainer, RawHtml, createHtmlBlockSchemaExtensions, createConvertContext,
   docToHtml, htmlToDoc, normalizeHtml, getHtmlBlocks,
 } from "@hm/editor/htmlblocks";
+import { createKeepContext, keepExtensions, richToDoc, richToHtml } from "@hm/editor/keephtml";
 
 let uid = 0;
 const nextId = (p) => `${p}-${++uid}`;
@@ -466,6 +467,8 @@ function richSpecs(editor, { askLink, askImage, withImage }) {
  * image (replaces the Image extension: the blog editor's captioned image),
  * bar ("hidden": the toolbar stays mounted but is not shown until setBar(true); its
  * buttons are still clicked by code such as Ctrl+K and the slash commands)}.
+ * Markup the schema has no node for is kept (keephtml.js), so read the value with getHTML()
+ * here, not editor.getHTML(), and replace it with setHTML().
  * Returns {editor, element, getHTML, setHTML, focus, setBar, destroy}.
  */
 export function mountRichText(textarea, opts = {}) {
@@ -475,6 +478,22 @@ export function mountRichText(textarea, opts = {}) {
   const label = opts.label || textarea.labels?.[0]?.textContent?.trim() || "Rich text";
   let lastEmitted = normalizeEmpty(textarea.value);
   let editor;
+  const extensions = [...createEditorExtensions({ placeholder: opts.placeholder ?? "", siteHosts: opts.siteHosts ?? [], image: opts.image ?? DescribedImage }), ...keepExtensions(), ...(opts.extensions ?? [])];
+  const ctx = createKeepContext(extensions);
+  const read = () => normalizeEmpty(richToHtml(editor.state.doc));
+  // What the untouched document reads as: a transaction that changes nothing must not write.
+  let untouched = null;
+  let settling = true;
+  // A document that starts with a picture or a kept block starts with that block selected, and the
+  // first key would replace it: put the caret in the first text instead.
+  const settle = () => {
+    settling = true;
+    const { doc, selection, tr } = editor.state;
+    const caret = selection.node && Selection.findFrom(doc.resolve(0), 1, true);
+    if (caret) editor.view.dispatch(tr.setSelection(caret).setMeta("addToHistory", false));
+    untouched = read();
+    settling = false;
+  };
   let link;
   // Image flow: pick from the library and insert it at the caret with the description saved in
   // the library. Nothing is asked: clicking the picture offers its alt text (and caption).
@@ -487,19 +506,22 @@ export function mountRichText(textarea, opts = {}) {
   editor = new Editor({
     injectCSS: false,
     element: content,
-    extensions: [...createEditorExtensions({ placeholder: opts.placeholder ?? "", siteHosts: opts.siteHosts ?? [], image: opts.image ?? DescribedImage }), ...(opts.extensions ?? [])],
-    content: textarea.value,
+    extensions,
+    content: richToDoc(textarea.value, ctx),
     editorProps: { attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label, class: "prose" } },
     onTransaction: () => bar.current?.refresh(editor),
-    onUpdate: ({ editor: ed }) => {
-      const html = normalizeEmpty(ed.getHTML());
-      if (html === lastEmitted) return;
+    onUpdate: () => {
+      if (settling) return;
+      const html = read();
+      if (html === lastEmitted || html === untouched || html === `${untouched}<p></p>`) return; // the editor adds the empty last paragraph itself
       lastEmitted = html;
+      untouched = null;
       textarea.value = html;
       emitInput(textarea);
       opts.onChange?.(html);
     },
   });
+  settle();
   link = linkPopover(editor);
   const specs = richSpecs(editor, {
     askLink,
@@ -515,16 +537,21 @@ export function mountRichText(textarea, opts = {}) {
   return {
     editor,
     element: wrap,
-    getHTML: () => normalizeEmpty(editor.getHTML()),
-    /** Pushes an external value in without echoing it back out. */
-    setHTML(html) {
+    getHTML: read,
+    /** Pushes an external value in without echoing it back out. edit: it is the writer's own change, so it is written and can be undone. */
+    setHTML(html, { edit = false } = {}) {
       const next = normalizeEmpty(html ?? "");
-      if (next === lastEmitted || next === normalizeEmpty(editor.getHTML())) {
+      if (edit) {
+        editor.commands.setContent(richToDoc(next, ctx), { emitUpdate: true });
+        return;
+      }
+      if (next === lastEmitted || next === read()) {
         lastEmitted = next;
         return;
       }
       lastEmitted = next;
-      editor.chain().setMeta("addToHistory", false).setContent(html ?? "", { emitUpdate: false }).run();
+      editor.chain().setMeta("addToHistory", false).setContent(richToDoc(next, ctx), { emitUpdate: false }).run();
+      settle();
     },
     focus: () => editor.commands.focus(),
     /** Inserts an image at the caret (alt text from the library). */

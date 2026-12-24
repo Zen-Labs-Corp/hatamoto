@@ -801,7 +801,7 @@ export class BlogEditor {
       const top = document.scrollingElement?.scrollTop ?? 0;
       const ed = this.ed.editor;
       const at = ed.state.selection.from;
-      ed.chain().setContent(res.html, { emitUpdate: true }).run();
+      this.ed.setHTML(res.html, { edit: true });
       ed.commands.setTextSelection(Math.min(at, ed.state.doc.content.size - 1));
       if (document.scrollingElement) document.scrollingElement.scrollTop = top;
       li.dataset.done = "";

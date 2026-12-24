@@ -357,11 +357,11 @@ export function rawHtmlView() {
   };
 }
 
-/** Dashed frame around a wrapper element whose children are edited as blocks. */
-export function rawContainerView() {
+/** Dashed frame around a wrapper element whose children are edited as blocks. nameOf(open tag) is its label. */
+export function rawContainerView(nameOf = tagLabel) {
   return ({ node }) => {
     const dom = el("div", { class: "hm-ed__container" });
-    const label = el("div", { class: "hm-ed__tag", contenteditable: "false", text: tagLabel(String(node.attrs.open ?? "")) });
+    const label = el("div", { class: "hm-ed__tag", contenteditable: "false", text: nameOf(String(node.attrs.open ?? "")) });
     const contentDOM = el("div");
     dom.append(label, contentDOM);
     return { dom, contentDOM };
