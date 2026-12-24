@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: links in builder rich text follow a renamed page
+
+- **What.** A link to another page in a page body points at that page's current address: after a rename the page renders with the new one. Rich text blocks of a page made in the builder (an imported Elementor or Divi page, or text written in the builder's rich text block) kept the old address, which then reached the page only through the redirect the rename leaves behind, or not at all once that address belonged to another page. They now follow the rename the same way.
+- **Compatibility.** Rendering only; nothing stored changes. Builder buttons, linked images and linked boxes hold an address typed in the inspector, not a page, so they still point at the old address and reach the page through the redirect.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
