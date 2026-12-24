@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/middleware"
+	"hatamoto.dev/core/internal/taxonomy"
 )
 
 type routeKeyValidator struct{ key *auth.APIKey }
@@ -35,7 +36,7 @@ var paramRe = regexp.MustCompile(`\{[^}$]*\}`)
 func protectedRoutes(t *testing.T) [][2]string {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	s := &Server{logger: logger}
+	s := &Server{logger: logger, taxonomyHandlers: &taxonomy.Handlers{}}
 	mux := http.NewServeMux()
 	inner := httpx.NewGroup(mux, "")
 	{
@@ -119,6 +120,12 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"PUT /api/v1/menus/{id}/items/{itemId}":        true,
 		"DELETE /api/v1/menus/{id}/items/{itemId}":     true,
 		"POST /api/v1/menus/{id}/items/reorder":        true,
+		"GET /api/v1/terms/":                           true, // read:entities or write:terms
+		"POST /api/v1/terms/":                          true, // write:terms (owner-created)
+		"PUT /api/v1/terms/{id}":                       true,
+		"DELETE /api/v1/terms/{id}":                    true,
+		"GET /api/v1/schemas/":                         true, // read:entities; schema writes stay closed
+		"GET /api/v1/schemas/{id}":                     true,
 	}
 
 	seen := map[string]bool{}

@@ -1,7 +1,7 @@
 # Every authorization gate in core and the catalogue action(s) it maps to.
 # Checked by coverage_test.go: every action exists, every catalogue action is
 # cited, every file exists, and each file has one "group" row per
-# RequireRole( / RequireCan( / RequireOwnerOrKeyScope( line in internal/admin and
+# RequireRole( / RequireCan( / RequireOwnerOrKeyScope( / RequireCanOrKeyScope( line in internal/admin and
 # internal/server (a new gate needs a row, and an action if none fits).
 #
 # <backend-relative path> group|inline|flag|other <action>[,<action>...] [roles=<owner|owner,editor>] [n=<count>]   # <note, with line numbers as hints>
@@ -69,12 +69,12 @@ internal/server/seo_settings_handlers.go group settings.seo.read,settings.seo.wr
 internal/server/server_core.go group cache.flush roles=owner  # :55
 internal/server/server_core.go group user.manage roles=owner  # :72
 internal/server/server_core.go group plugin.manage,plugin.grant roles=owner  # :83
-internal/server/server_core.go group schema.manage roles=owner  # :102
+internal/server/server_core.go group schema.manage roles=owner  # :114 owner session, or key read (schema.read)
 internal/server/server_core.go group apikey.manage roles=owner  # :181
 internal/server/server_core.go group form.submission.read roles=owner,editor  # :176 GET /forms/{id}/submissions, /{submissionId}
 internal/server/server_core.go group robots.policy.write roles=owner  # :248
 internal/server/server_core.go group author.manage roles=owner,editor  # :253
-internal/server/server_core.go group term.manage roles=owner  # :267
+internal/server/server_core.go group term.manage roles=owner  # :284 owner session, or key scope (term.read / term.manage)
 internal/server/server_core.go group entity.terms.update roles=owner,editor  # :278
 internal/server/site_settings_handlers.go group settings.manage,theme.manage roles=owner  # :140
 
