@@ -97,6 +97,7 @@ func storedWidgets(s string, o *convertOpts) (out string, rebuilt, lost []string
 			return m
 		})
 	}
+	s = liveBlocks(s, o, &rebuilt, &lost)
 	if strings.Contains(s, "[siteorigin_widget") {
 		s = soWidgetRe().ReplaceAllStringFunc(s, func(m string) string {
 			p := soWidgetRe().FindStringSubmatch(m)
