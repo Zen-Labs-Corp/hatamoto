@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import wizard keeps page addresses for every permalink setting
+
+- **What.** For a WordPress site whose post addresses hold a number, a category or an author, or that uses plain links, the wizard preselected **Keep this site's URL patterns**. That also moved every page below another page to the top level and left the blog page at a 404 while the menu still linked to it. The WordPress structure is now the preselected choice, as it is on the command line, and the text says what moves.
+- **Compatibility.** Only the preselected option changes. A site with content of its own keeps its patterns as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
