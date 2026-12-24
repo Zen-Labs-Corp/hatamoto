@@ -197,7 +197,9 @@ func (r *Runner) readSEOLive(ctx context.Context) *seoLive {
 	return live
 }
 
-// sampleURLs picks one published post and one term archive of the source site.
+// sampleURLs picks one published post and the page that lists the posts. The
+// "noindex archives" setting covers that page and the archives of the content
+// types. A category's own noindex says nothing about it (see loadTermSEO).
 func (r *Runner) sampleURLs() (post, archive string) {
 	onSite := func(link string) bool {
 		u, err := url.Parse(link)
@@ -209,11 +211,8 @@ func (r *Runner) sampleURLs() (post, archive string) {
 			break
 		}
 	}
-	for _, t := range r.dump.Terms {
-		if t.Link != "" && onSite(t.Link) {
-			archive = t.Link
-			break
-		}
+	if pp := r.postsPage(); pp != nil && onSite(pp.Link) {
+		archive = pp.Link
 	}
 	return post, archive
 }
