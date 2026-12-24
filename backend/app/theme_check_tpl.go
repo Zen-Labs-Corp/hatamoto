@@ -55,7 +55,7 @@ func themeTemplateWarnings(files map[string][]byte) []string {
 		case ".css":
 			ws = strayCSSWarnings(name, htmlSrc)
 		case ".html":
-			src := stripComments(string(files[name]))
+			src := blankTemplateComments(string(files[name]))
 			ws = append(ws, rangeQueryWarnings(src)...)
 			ws = append(ws, dynamicTagWarnings(src)...)
 			ws = append(ws, fieldWarnings(name, src, files)...)
@@ -178,9 +178,9 @@ func newLineIndex(src string) lineIndex {
 // at returns the 1-based line of byte offset off.
 func (nl lineIndex) at(off int) int { return sort.SearchInts(nl, off) + 1 }
 
-// stripComments blanks out {{/* ... */}} comments, keeping offsets and
+// blankTemplateComments blanks out {{/* ... */}} comments, keeping offsets and
 // newlines, so a `{{` inside a comment is not scanned as an action.
-func stripComments(src string) string {
+func blankTemplateComments(src string) string {
 	return commentRe.ReplaceAllStringFunc(src, func(c string) string {
 		b := []byte(c)
 		for i := range b {
