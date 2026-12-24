@@ -647,6 +647,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	s.elementorPostCSS(ctx, d)
 	s.notePatterns(ctx, d)
 	s.loadSEO(ctx, d)
+	readPalette(ctx, s.c, d)
 	s.loadMenus(ctx, d)
 	if s.c.Authed() {
 		s.loadNavigation(ctx, d)

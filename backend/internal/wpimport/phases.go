@@ -51,7 +51,7 @@ func (r *Runner) importSettings(ctx context.Context) error {
 		// A site setting must not stop the content import.
 		r.res.Warnings = append(r.res.Warnings, "site settings not fully imported: "+err.Error())
 	}
-	r.importCustomCSS(ctx)
+	r.importStyles(ctx)
 	return nil
 }
 
@@ -74,6 +74,7 @@ func (r *Runner) reportSettingDiffs(ctx context.Context) error {
 		r.setCustomCSSStatus(note)
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("site settings kept: WordPress has custom CSS (%s), %s", cssSize(css), note))
 	}
+	r.reportPaletteKept(render.AdditionalCSS(cur.ThemeExtra))
 	for _, d := range []struct{ name, wp, have string }{
 		{"site title", s.Title, cur.CompanyName}, {"tagline", s.Tagline, cur.Tagline},
 		{"time zone", s.Timezone, cur.Timezone}, {"language", s.Language, cur.Language},
