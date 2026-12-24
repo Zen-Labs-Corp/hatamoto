@@ -48,7 +48,9 @@ type sectionPage struct {
 	// Site is the page's site details, menu included (the layouts' .Site).
 	// Read-only: slices share the page's backing arrays.
 	Site SiteView
-	// Kind is the resolved page kind (see pageKind), as the layout sees it.
+	// Kind is the resolved page kind (see pageKind): an empty view kind
+	// becomes single for an entry, page otherwise. It can differ from a
+	// layout's raw .Kind on views without a kind.
 	Kind string
 }
 

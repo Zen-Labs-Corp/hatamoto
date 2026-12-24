@@ -14,7 +14,7 @@ A section template must define `section-<type>`, where `<type>` matches `[a-z][a
 | --- | --- |
 | `.Content` | the section's `content` map, sanitised, with `x-hm-alias` names mapped to canonical names |
 | `.ID`, `.Type`, `.Title` | stored section identity |
-| `.Page` | page context: `.Forms` (form definitions by slug), `.Path`, `.Submitted`, `.FormError`, `.PageNum`, `.Params`, `.Strings`, `.Links`, `.Site` (the site details layouts read as `.Site`, menu in `.Site.Nav`), `.Kind` (the page kind: `page`, `single`, `archive`, ...; an empty kind is resolved like the layout does) |
+| `.Page` | page context: `.Forms` (form definitions by slug), `.Path`, `.Submitted`, `.FormError`, `.PageNum`, `.Params`, `.Strings`, `.Links`, `.Site` (the site details layouts read as `.Site`, menu in `.Site.Nav`), `.Kind` (the resolved page kind: `single`, `home`, `archive`, `taxonomy`, `author`, `search`, `notfound` or `page`; a view without a kind resolves to `single` for an entry and `page` otherwise, so it can differ from a layout's raw `.Kind` there) |
 | `.Settings` | the active theme's settings, the same map layouts read |
 
 A breadcrumb or title band can be a section: read `{{.Page.Site.Name}}` or `{{range .Page.Site.Nav}}`. The access notice shows no menu, so `.Page.Site.Nav` is empty there.
