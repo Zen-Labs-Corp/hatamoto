@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{default "en" .Site.Language}}" data-hm-contract="1"{{if .Preview}} data-hm-preview="true"{{end}}>
+<html lang="{{default "en" .Site.Language}}"{{with textDir .Site.Language}} dir="{{.}}"{{end}} data-hm-contract="1"{{if .Preview}} data-hm-preview="true"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
