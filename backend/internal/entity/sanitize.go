@@ -153,9 +153,12 @@ func IframeSrcAllowed(src string) bool {
 	return currentEmbed().re.MatchString(strings.TrimSpace(src))
 }
 
-// Long-form block ids: footnote markers and notes only, never a global id.
+// Long-form block ids: footnote markers and notes on links and list items.
+// Headings and plain wrappers also keep an anchor, the target of an in-page
+// link or a table of contents: letters and digits of any script, no spaces.
 var (
 	footnoteIDRE   = regexp.MustCompile(`^fn(ref)?-\d{1,4}$`)
+	anchorIDRE     = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.:-]{0,127}$`)
 	audioControlRE = regexp.MustCompile(`^(controls)?$`)
 	audioPreloadRE = regexp.MustCompile(`^(none|metadata|auto)$`)
 )
@@ -185,6 +188,7 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	// Long-form blocks: footnote markers, footnote ids, the audio player.
 	p.AllowElements("sup", "audio")
 	p.AllowAttrs("id").Matching(footnoteIDRE).OnElements("a", "li")
+	p.AllowAttrs("id").Matching(anchorIDRE).OnElements("h1", "h2", "h3", "h4", "h5", "h6", "div", "span", "figure", "table")
 	p.AllowAttrs("controls").Matching(audioControlRE).OnElements("audio")
 	p.AllowAttrs("preload").Matching(audioPreloadRE).OnElements("audio")
 	p.AllowAttrs("src").OnElements("audio")
@@ -233,6 +237,8 @@ var richColourRE = sync.OnceValue(func() *regexp.Regexp {
 		`|hsla?\(\s*` + h + `\s*,\s*` + n + `\s*,\s*` + n + `\s*(?:,\s*` + a + `\s*)?\)` +
 		`|hsla?\(\s*` + h + `\s+` + n + `\s+` + n + `\s*(?:/\s*` + a + `\s*)?\))$`)
 })
+// AnchorID reports whether the rich-text sanitiser keeps id as an anchor.
+func AnchorID(id string) bool { return anchorIDRE.MatchString(id) }
 
 var (
 	inlinePolicy     *bluemonday.Policy

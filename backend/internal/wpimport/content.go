@@ -250,6 +250,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	cv := &converter{res: &res, shortcodes: shortcodes, forms: map[string]bool{}, opts: &o}
 	cv.walk(root)
 	cv.finish()
+	keepAnchors(root)
 	var b strings.Builder
 	for c := root.FirstChild; c != nil; c = c.NextSibling {
 		_ = xhtml.Render(&b, c)

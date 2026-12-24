@@ -247,6 +247,11 @@
 - **What.** An import from the site's address stopped with "The scan did not finish" on a site with Popup Maker, or any plugin that serves a content type under its own REST address. Such types are now read where the plugin serves them, and a plugin type that cannot be read is left out with a line in the scan report. Records that WordPress shows no page for (galleries, venues, membership forms) became public pages and sitemap entries. They are now left out unless you choose them under **What to import**. Settings of Ultimate Member, Popup Maker and Easy Accordion are never offered.
 - **Compatibility.** WordPress imports only. Finding the types without a public page needs the application password; without one, or from an export file, only the known plugins are recognised. Pages an earlier import made are not removed.
 - **Migration.** None. **Rollback floor:** unchanged.
+## Next release: links to a section of a page work after a WordPress import
+
+- **What.** "Jump to" links, tables of contents, footnotes and buttons to a `#section` did nothing after an import, because the heading ids they point at were removed from the text, and a link to a section of another page lost its `#section` when the page was shown. Rich text now keeps an `id` on headings, `div`, `span`, `figure` and `table`, and links to other pages keep their `#section`.
+- **Compatibility.** An `id` that holds spaces or symbols is still removed, and so is an `id` on any other element except footnotes. Pages imported before this release get their anchors back with a re-sync.
+- **Migration.** None. **Rollback floor:** unchanged. An older version removes these ids again when a page is saved.
 
 ## Next release: images get 1600 and 2400 px copies
 
