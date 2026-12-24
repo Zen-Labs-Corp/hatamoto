@@ -49,3 +49,24 @@ func TestPlanItemsNil(t *testing.T) {
 		t.Errorf("got (%v, %#v, %v)", plan, warnings, err)
 	}
 }
+
+func TestPlanItemsRejectsTooLongValues(t *testing.T) {
+	long := func(n int) string { return strings.Repeat("é", n) }
+	for name, c := range map[string]struct {
+		it   ItemInput
+		want string
+	}{
+		"label":       {ItemInput{Label: long(101), LinkType: LinkTypeNone}, "items[0]: label"},
+		"url":         {ItemInput{Label: "A", LinkType: LinkTypeCustom, URL: "/" + long(500)}, "items[0]: url"},
+		"schema_slug": {ItemInput{Label: "A", LinkType: LinkTypeArchive, SchemaSlug: long(101)}, "items[0]: schema_slug"},
+	} {
+		_, _, err := PlanItems([]ItemInput{c.it})
+		var ie *ItemError
+		if !errors.As(err, &ie) || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want *ItemError naming %q", name, err, c.want)
+		}
+	}
+	if _, _, err := PlanItems([]ItemInput{{Label: long(100), LinkType: LinkTypeCustom, URL: "/" + long(499)}}); err != nil {
+		t.Errorf("values at the limit rejected: %v", err)
+	}
+}

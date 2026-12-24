@@ -3,6 +3,7 @@ package menu
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -46,6 +47,15 @@ func PlanItems(items []ItemInput) ([]ReplaceItem, []string, error) {
 		p := ReplaceItem{Label: it.Label, LinkType: it.LinkType, OpenInNewTab: it.OpenInNewTab, Parent: -1}
 		if strings.TrimSpace(it.Label) == "" {
 			return nil, nil, itemErr("items[%d]: label is required", i)
+		}
+		if utf8.RuneCountInString(it.Label) > maxLabelLen {
+			return nil, nil, itemErr("items[%d]: label must be at most %d characters", i, maxLabelLen)
+		}
+		if utf8.RuneCountInString(it.URL) > maxItemURLLen {
+			return nil, nil, itemErr("items[%d]: url must be at most %d characters", i, maxItemURLLen)
+		}
+		if utf8.RuneCountInString(it.SchemaSlug) > MaxSlugLen {
+			return nil, nil, itemErr("items[%d]: schema_slug must be at most %d characters", i, MaxSlugLen)
 		}
 		if !ValidLinkType(it.LinkType) {
 			return nil, nil, itemErr("items[%d]: link_type must be entity, external, archive, custom or none", i)

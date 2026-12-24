@@ -105,3 +105,11 @@ func TestReplaceMenuItemsErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestReplaceMenuItemsTooLongLabelIs400(t *testing.T) {
+	stub := &replaceStub{}
+	rec := putItems(t, stub, replaceMenuID, `{"items":[{"label":"`+strings.Repeat("a", 101)+`","link_type":"none"}]}`)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "items[0]: label") || stub.calls != 0 {
+		t.Fatalf("got %d %s, calls %d", rec.Code, rec.Body, stub.calls)
+	}
+}

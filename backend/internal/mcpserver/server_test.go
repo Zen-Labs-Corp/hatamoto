@@ -226,6 +226,15 @@ func TestMenusCreate(t *testing.T) {
 	if !isErr || !strings.Contains(text, "name is required") {
 		t.Errorf("empty name = %q, isErr %v", text, isErr)
 	}
+	for field, in := range map[string]map[string]any{
+		"name": {"name": strings.Repeat("n", 101)},
+		"slug": {"name": "ok", "slug": strings.Repeat("s", 101)},
+	} {
+		text, isErr = call(t, sess, "menus_create", in)
+		if !isErr || !strings.Contains(text, field+" must be at most 100 characters") {
+			t.Errorf("long %s = %q, isErr %v", field, text, isErr)
+		}
+	}
 }
 
 type createTerms struct{ taxonomy.Repository }

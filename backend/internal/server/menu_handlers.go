@@ -337,7 +337,12 @@ func (s *Server) handleReplaceMenuItems(w http.ResponseWriter, r *http.Request) 
 	}
 	plan, warnings, err := menu.PlanItems(in.Items)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+		if ie := (*menu.ItemError)(nil); errors.As(err, &ie) {
+			writeError(w, http.StatusBadRequest, ie.Error())
+			return
+		}
+		s.logger.Error("failed to plan menu items", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to replace menu items")
 		return
 	}
 	m, err := s.menuService.ReplaceMenu(r.Context(), id, nil, plan)

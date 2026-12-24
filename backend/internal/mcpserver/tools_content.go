@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -583,6 +584,12 @@ func (s *Server) registerMenus() {
 		func(ctx context.Context, _ *hmauth.APIKey, in createIn) (any, error) {
 			if strings.TrimSpace(in.Name) == "" {
 				return nil, userErr("name is required")
+			}
+			if utf8.RuneCountInString(in.Name) > menu.MaxNameLen {
+				return nil, userErr("name must be at most %d characters", menu.MaxNameLen)
+			}
+			if utf8.RuneCountInString(in.Slug) > menu.MaxSlugLen {
+				return nil, userErr("slug must be at most %d characters", menu.MaxSlugLen)
 			}
 			inp := &menu.CreateMenuInput{Name: in.Name, Slug: in.Slug}
 			if in.Location != "" {
