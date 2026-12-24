@@ -897,7 +897,7 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		return err
 	}
 	if n := len(r.res.KeptDeleted); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items you deleted in Hatamoto after an earlier import were not brought back (see kept_deleted)", n))
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items you deleted in Hatamoto after an earlier import were not brought back", n))
 	}
 	return nil
 }

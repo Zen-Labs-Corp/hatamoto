@@ -236,6 +236,24 @@ func (s *Store) EditedEntities(ctx context.Context) (map[string]bool, error) {
 	return out, rows.Err()
 }
 
+// PublishedEntity is an imported entity that is public now.
+type PublishedEntity struct{ SourceID, Schema, Name string }
+
+// PublishedEntities returns the imported entities of this source that are
+// published, by name.
+func (s *Store) PublishedEntities(ctx context.Context) ([]PublishedEntity, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT m.source_id, c.slug, e.name FROM hatamoto_import_map m
+		JOIN hatamoto_entities e ON e.id = m.target_id
+		JOIN hatamoto_entity_schemas c ON c.id = e.schema_id
+		WHERE m.source = $1 AND m.kind = $2 AND e.status = 'published' AND e.variant_key IS NULL
+		ORDER BY e.name, m.source_id`, s.ref, KindEntity)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[PublishedEntity])
+}
+
 // DeletedEntities returns the source ids of imported entities that no longer
 // exist: the owner deleted them in Hatamoto after an import. The id map keeps
 // the row (no foreign key), which is how a re-run knows.

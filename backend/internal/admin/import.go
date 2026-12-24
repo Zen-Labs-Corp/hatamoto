@@ -1285,6 +1285,8 @@ type importReportData struct {
 	Warnings  []string
 	Conflicts []linkRow
 	Edits     []editGroup // the overwritten edits, the kept ones, then the kept deletions
+	// Gone are items of an earlier import that WordPress no longer has.
+	Gone      []string
 	Left      []string
 	Redirects []linkRow
 	// RuleRedirects counts the redirect rules the run added; they are listed
@@ -1491,6 +1493,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		if len(res.KeptDeleted) > 0 {
 			d.Edits = append(d.Edits, editGroup{Note: "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:", Items: res.KeptDeleted})
 		}
+		d.Gone = res.GoneAtSource
 		d.Left = res.WPContentLeft
 		d.Audit = res.Audit
 		if au := res.Audit; au != nil {

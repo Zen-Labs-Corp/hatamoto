@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a re-sync names what was deleted in WordPress
+
+- **What.** A post or page deleted or unpublished in WordPress after the first import stayed public in Hatamoto, and a re-sync did not say so. The import still never deletes, but its report now lists these items, in the card **Not in WordPress any more**, so you can remove them yourself.
+- **Compatibility.** Only content types the new import read are compared: an export file with posts only says nothing about pages. The result of a run has a new field, `gone_at_source`.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
