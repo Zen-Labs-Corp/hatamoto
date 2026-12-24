@@ -44,11 +44,13 @@ func TestEntityFormsSkippedWhenLayoutIgnoresForms(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	for _, tc := range []struct {
-		name, layout string
-		wantCalls    int
+		name, layout, section string
+		wantCalls             int
 	}{
-		{"unused", `{{define "content"}}plain{{end}}`, 0},
-		{"used", `{{define "content"}}{{with index .Forms "x"}}{{.Name}}{{end}}{{end}}`, 1},
+		{"unused", `{{define "content"}}plain{{end}}`, "", 0},
+		{"used", `{{define "content"}}{{with index .Forms "x"}}{{.Name}}{{end}}{{end}}`, "", 1},
+		{"section", `{{define "content"}}plain{{end}}`,
+			`{{define "section-signup"}}{{with index .Page.Forms "x"}}{{.Name}}{{end}}{{end}}`, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
@@ -58,6 +60,9 @@ func TestEntityFormsSkippedWhenLayoutIgnoresForms(t *testing.T) {
 			layer := fstest.MapFS{
 				"theme.json":                   {Data: []byte(`{"name":"ef","version":"1"}`)},
 				"layouts/single-property.html": {Data: []byte(tc.layout)},
+			}
+			if tc.section != "" {
+				layer["sections/signup.html"] = &fstest.MapFile{Data: []byte(tc.section)}
 			}
 			engine, err := render.New(render.Options{Layers: []fs.FS{layer}})
 			if err != nil {

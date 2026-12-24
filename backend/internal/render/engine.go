@@ -182,7 +182,8 @@ type compiled struct {
 	// layerSrc holds each layout's source, read at compile time so a later
 	// rewrite of the layer's files cannot change a lazily built layout.
 	layerSrc map[layoutKey]string
-	// readsForms: some base, partial or layout source mentions .Forms, so
+	// readsForms: some base, partial, layout or section (other than
+	// contact_form) source mentions .Forms, so
 	// entity pages need the form map; false skips that query.
 	readsForms bool
 	// layouts is immutable after compileChain; each slot builds once.
@@ -532,6 +533,12 @@ func (e *Engine) compileChain(chain Chain, ds DataSource, record bool) (*compile
 				skipSection(typ, err.Error())
 				continue
 			}
+		}
+		// A section that reads .Page.Forms needs the form map too. contact_form
+		// is left out: the server loads its form by slug, and counting it would
+		// switch the query on for every theme (the embedded default ships it).
+		if typ != "contact_form" {
+			readsForms = readsForms || mentionsForms(th.Sections[typ].Template)
 		}
 		kw := "else if"
 		if first {
