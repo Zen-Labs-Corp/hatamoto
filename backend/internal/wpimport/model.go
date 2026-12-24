@@ -49,6 +49,10 @@ type Dump struct {
 	CustomCSS string
 	// CustomCSSNote says why none was read, when the source cannot tell.
 	CustomCSSNote string
+	// Palette holds the colours of the old theme's palette, which its block
+	// classes name (readPalette); PaletteRead is true once the source was asked.
+	Palette     *Palette `json:"palette,omitempty"`
+	PaletteRead bool     `json:"palette_read,omitempty"`
 	// DiviParts holds the published headers and footers of Divi's Theme Builder
 	// (an export file only: the REST API does not list them).
 	DiviParts []Item `json:"divi_parts,omitempty"`

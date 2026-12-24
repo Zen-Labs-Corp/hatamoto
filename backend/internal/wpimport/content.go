@@ -194,7 +194,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		in, res.Rebuilt, res.NotRebuilt = storedWidgets(in, &o)
 		in = blockLayoutClasses(in)
 	}
-	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
+	s := commentRe().ReplaceAllString(formBlocksToShortcodes(inlineColours(in)), "")
 	shortcodes := map[string]bool{}
 	if strings.Contains(s, "[vc_") {
 		s = wpbakery(s, &o, &res, shortcodes)

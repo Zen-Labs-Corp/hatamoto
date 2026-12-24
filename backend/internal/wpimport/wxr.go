@@ -504,7 +504,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	seen := map[string]bool{}
 	patterns := map[string]wxrPattern{}
 	polylangItems := false
-	cssModified := ""
+	cssModified, stylesModified := "", ""
 	formData := map[string]int{}
 	diviLayouts := map[string]int{} // published Divi Theme Builder layouts, by type
 	var acfGroups, acfFields []wxrItem
@@ -623,6 +623,14 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			if status == wpPublish && slices.Contains(w.terms, TermRef{"wp_template_part_area", "header"}) && (hdrSlug != "header" || f["post_name"] == "header") {
 				if h := headerNavigation(f["content"]); h.Found && (!hdr.Found || f["post_name"] == "header") {
 					hdr, hdrSlug = h, f["post_name"]
+				}
+			}
+			continue
+		case typ == "wp_global_styles":
+			// Colours the owner added in the Site Editor; the newest item wins.
+			if m := f["post_modified_gmt"]; status == wpPublish && m >= stylesModified {
+				if p := paletteFromStyles([]byte(f["content"])); !p.empty() {
+					stylesModified, d.Palette = m, p
 				}
 			}
 			continue
