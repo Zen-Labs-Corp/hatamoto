@@ -120,9 +120,12 @@ Of the routes that need sign-in, a key reaches only these; any other answers `40
 | `PATCH /api/v1/settings/seo` | `write:seo` |
 | `GET /api/v1/media/` | `read:media` |
 | `POST /api/v1/media/upload` | `write:media` |
-| `GET /api/v1/forms/` | `read:forms` |
-| `GET /api/v1/forms/{id}` | `read:forms` |
+| `GET /api/v1/forms/` | `read:forms` or `write:forms` |
+| `GET /api/v1/forms/{id}` | `read:forms` or `write:forms` |
 | `GET /api/v1/forms/{id}/submissions` | `read:forms` |
+| `POST /api/v1/forms/` | `write:forms` |
+| `PUT /api/v1/forms/{id}` | `write:forms` |
+| `DELETE /api/v1/forms/{id}` | `write:forms` |
 | `GET /api/v1/redirects/` | `read:entities` or `write:redirects` |
 | `GET /api/v1/redirects/explain` | `read:entities` or `write:redirects` |
 | `POST /api/v1/redirects/` | `write:redirects` |
@@ -145,7 +148,7 @@ Of the routes that need sign-in, a key reaches only these; any other answers `40
 | `GET /api/v1/schemas/` | `read:entities` |
 | `GET /api/v1/schemas/{id}` | `read:entities` |
 
-`write:X` includes `read:X`; `*` includes all (owner-only scopes need an owner creator). Redirect, menu, menu item, term and schema ids are UUIDs. Schema writes and `/api/v1/entities/{id}/terms` stay closed to keys. This example creates a redirect:
+`write:X` includes `read:X`, except that `write:forms` does not include `read:forms`; `*` includes all (owner-only scopes need an owner creator). Form, redirect, menu, menu item, term and schema ids are UUIDs. Schema writes and `/api/v1/entities/{id}/terms` stay closed to keys. Form submissions stay read-only for keys (`read:forms`); deleting a form also deletes its submissions. This example creates a redirect:
 
 ```bash
 curl -X POST -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
