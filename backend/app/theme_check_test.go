@@ -394,8 +394,8 @@ func TestThemeCheckWarnings(t *testing.T) {
 		t.Fatalf("warnings must not fail the check: %v", err)
 	}
 	const dyn = " is escaped as text, not rendered as an element. Use `{{heading $level .Content.title}}`.\n"
-	want := "warning: assets/css/x/y.css: not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/.\n" +
-		"warning: assets/site.css: not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/.\n" +
+	want := "warning: assets/css/x/y.css: not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/ to bundle it, or link it with {{asset ...}}.\n" +
+		"warning: assets/site.css: not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/ to bundle it, or link it with {{asset ...}}.\n" +
 		"warning: sections/hero.html:2: dynamic tag name `<{{$tag}}>`" + dyn +
 		"warning: sections/hero.html:2: dynamic tag name `</{{$tag}}>`" + dyn +
 		"warning: sections/hero.html:3: .Content.subtitel is not a field of schemas/hero.json; it renders nothing. Known: cta, heading, subtitle.\n" +

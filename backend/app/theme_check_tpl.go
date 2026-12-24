@@ -19,7 +19,7 @@ var (
 	queryVarRe   = regexp.MustCompile(`\$(\w+)\s*:?=\s*query\b`)
 	actionRe     = regexp.MustCompile(`(?s)\{\{(.*?)\}\}`)
 	rangeVarRe   = regexp.MustCompile(`^range\s+(?:\$\w+\s*(?:,\s*\$\w+\s*)?:=\s*)?\$(\w+)$`)
-	rangeQueryRe = regexp.MustCompile(`^range\s+(?:\$\w+\s*(?:,\s*\$\w+\s*)?:=\s*)?\(?\s*query\b`)
+	rangeQueryRe = regexp.MustCompile(`^range\s+(?:\$\w+\s*(?:,\s*\$\w+\s*)?:=\s*)?query\b`)
 	dynTagRe     = regexp.MustCompile(`<\s*/?\s*\{\{`)
 )
 
@@ -67,19 +67,35 @@ func themeTemplateWarnings(files map[string][]byte) []string {
 
 // strayCSSWarnings flags a stylesheet the bundler does not pick up. A file
 // under assets/ is served as a static asset, so it is fine when some
-// template links it by its path.
+// template links it by its full path or by its asset-relative name
+// (`{{asset "vendor/x.css"}}`).
 func strayCSSWarnings(name string, htmlSrc []string) []lineWarn {
 	if bundledCSSRe.MatchString(name) {
 		return nil
 	}
 	if strings.HasPrefix(name, "assets/") {
 		for _, src := range htmlSrc {
-			if strings.Contains(src, name) {
+			if linksAsset(src, name) {
 				return nil
 			}
 		}
 	}
-	return []lineWarn{{0, "not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/."}}
+	return []lineWarn{{0, "not bundled; only assets/css/*.css and assets/css/sections/*.css are. Move it to assets/css/ to bundle it, or link it with {{asset ...}}."}}
+}
+
+// linksAsset reports whether src mentions the file name (under assets/) by
+// its full path or as a quoted asset name without the assets/ prefix.
+func linksAsset(src, name string) bool {
+	if strings.Contains(src, name) {
+		return true
+	}
+	rel := strings.TrimPrefix(name, "assets/")
+	for _, q := range []string{`"`, "`", "'"} {
+		if strings.Contains(src, q+rel+q) || strings.Contains(src, q+"/"+rel+q) {
+			return true
+		}
+	}
+	return false
 }
 
 // rangeQueryWarnings flags `range` over a query result (a variable assigned
