@@ -598,7 +598,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		}
 		for _, pt := range pts {
 			route := "/" + pt.ns + "/" + pt.base
-			err := s.c.Paged(ctx, route, q, s.opts.MaxItems-seen, func(raw jsontext.Value) error {
+			add := func(raw jsontext.Value) error {
 				var p restPost
 				if err := jsonx.Unmarshal(raw, &p, remoteOpts); err != nil {
 					return err
@@ -657,7 +657,11 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				}
 				d.Items = append(d.Items, it)
 				return nil
-			})
+			}
+			err := s.c.Paged(ctx, route, q, s.opts.MaxItems-seen, add)
+			if err == nil && pt.slug == eventType {
+				s.loadEvents(ctx, d, pt.base, q, add)
+			}
 			if err != nil {
 				if ctx.Err() == nil && pluginTypeUnreadable(pt.slug, pt.ns, err) {
 					d.Warnings = append(d.Warnings, fmt.Sprintf("The content type %q could not be read and is left out: %s. It belongs to a plugin; the rest of the site is not affected.", pt.slug, shortError(err)))
@@ -689,6 +693,8 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	s.hiddenTypes(d)
 	noteSticky(d)
 	d.LeftOutURLs = formPluginURLs(s.sitemaps)
+	s.eventArchive(ctx, d)
+	placeEvents(d)
 	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)

@@ -11,7 +11,9 @@ import (
 // (flip books and the like) rather than pages of the site. The scan lists them
 // but they are not imported unless chosen (see formPluginType for types never
 // offered).
-var defaultOffTypes = map[string]bool{"3d-flip-book": true, "envira": true, "popup": true, "sp_easy_accordion": true}
+// The venues and organizers of The Events Calendar have no page of their own in
+// the free plugin; the text of each event names its place.
+var defaultOffTypes = map[string]bool{"3d-flip-book": true, "envira": true, "popup": true, "sp_easy_accordion": true, eventVenueType: true, eventOrganizerType: true, "tec_calendar_embed": true}
 
 // DefaultOffType reports whether a post type is known to be offered unchecked
 // and left out when the import names no types. Report.OffTypes has the full
@@ -89,7 +91,7 @@ func leaveOutByDefault(d *Dump) {
 	}
 	count := map[string]int{}
 	for _, it := range d.Items {
-		if d.offByDefault(it.Type) {
+		if d.offByDefault(it.Type) && it.Type != eventVenueType && it.Type != eventOrganizerType { // placeEvents names those
 			count[it.Type]++
 		}
 	}

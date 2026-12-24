@@ -203,6 +203,8 @@ type Item struct {
 	Comments []Comment
 	// CommentsClosed is true when WordPress takes no new comments on the item.
 	CommentsClosed bool
+	// Event holds the date, place and cost of an event of The Events Calendar.
+	Event *EventInfo `json:",omitempty"`
 	// ElementorCSS is the page's own Elementor stylesheet (REST source), which
 	// holds the flex direction and alignment the rendered markup leaves out.
 	ElementorCSS string `json:"-"`
