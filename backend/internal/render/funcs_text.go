@@ -2,8 +2,10 @@ package render
 
 import (
 	"html"
+	"html/template"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -180,4 +182,12 @@ func percent(a, b any) int {
 		q--
 	}
 	return int(q)
+}
+
+// headingFn returns text as an <hN> element: level (any number form toInt
+// takes) is clamped to 1-6 and the text is escaped, so the only markup is
+// the fixed tag. For heading levels a template cannot build with <{{$tag}}>.
+func headingFn(level, text any) template.HTML {
+	tag := "h" + strconv.Itoa(min(max(toInt(level), 1), 6))
+	return template.HTML("<" + tag + ">" + html.EscapeString(strVal(text)) + "</" + tag + ">") // #nosec G203 -- fixed tag, escaped text
 }

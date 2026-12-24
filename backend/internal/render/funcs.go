@@ -66,7 +66,8 @@ var nowFunc = time.Now
 
 // baseFuncs returns the template funcs available to every theme template.
 // None of them returns template.HTML/JS/URL from untrusted input; marker
-// helpers return template.HTMLAttr built from escaped values only.
+// helpers return template.HTMLAttr built from escaped values only, and
+// heading returns template.HTML built from a fixed tag and escaped text.
 func baseFuncs() template.FuncMap {
 	fm := template.FuncMap{
 		"hmsec":                sectionMarker,
@@ -86,6 +87,7 @@ func baseFuncs() template.FuncMap {
 		"default":              defaultVal,
 		"hasPrefix":            strings.HasPrefix,
 		"hl":                   highlight,
+		"heading":              headingFn,
 		"year":                 func() int { return nowFunc().Year() },
 		"sanitisedHTML":        sanitisedHTML,
 		"sanitisedSectionHTML": sanitisedSectionHTML,
