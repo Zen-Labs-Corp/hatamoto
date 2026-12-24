@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor headings and text keep their colour
+
+- **What.** The colour an owner gave an Elementor heading or text widget was dropped on import from an export file. The usual case is white text over a section's photo, which came out in the theme's dark text colour, hard to read on the photo. The colour now comes across: a global colour of the site (primary, accent, text) as the matching theme colour, any other as the colour itself.
+- **Compatibility.** New imports from an export file. Over the site's address the colour sits in the page's stylesheet and is not read yet.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
