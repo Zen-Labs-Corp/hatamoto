@@ -135,10 +135,16 @@ While it is on, these old WordPress address shapes answer 301:
 |---|---|
 | `/page/N` (root pagination) | The post archive |
 | `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address |
-| `/feed` and `/comments/feed` | The post archive |
+| `/YYYY/MM` and `/YYYY/MM/DD` (month and day archives) | The post archive |
+| `/YYYY` (year archive) | The post archive, unless a published page or post has that slug |
+| `/feed`, also `/feed/rss2`, `/feed/rss` and `/feed/rdf` | The site's feed, `/feed.xml` |
+| `/feed/atom` | The site's Atom feed, `/atom.xml` |
+| `/comments/feed` | The post archive |
+| `/<address>/page/N` (page numbers of any archive, such as `/category/news/page/2`) | `/<address>`, the first page |
+| `/<address>/feed`, also `/feed/rss2`, `/feed/atom`, `/feed/rss` and `/feed/rdf` (feeds of a category, a post or an author) | `/<address>` |
 | `/wp-json`, `/wp-admin`, `/wp-content`, `/wp-login.php` and anything below them | The post archive |
 
-The post archive and post addresses come from the `post` content type's URL settings (`/blog` and `/blog/<slug>` when nothing else is set). Author, category and tag archives are not part of this list: they are ordinary routes of the site. Leave the setting off on a site that never ran WordPress, where these paths should answer 404. The WordPress import writes explicit 301 rows wherever the new URL differs, so this switch is a safety net for the long tail of old links, not a replacement for the audit.
+The post archive and post addresses come from the `post` content type's URL settings (`/blog` and `/blog/<slug>` when nothing else is set), and every target follows the trailing slash setting, so a visitor makes one hop. Hatamoto has no date archives and numbers the pages of an archive with `?page=`, so a WordPress page number lands on the first page. These rules run before pages are looked up, which is why a lone year only redirects when no page or post has that slug. Author, category and tag archives themselves are not part of this list: they are ordinary routes of the site. Leave the setting off on a site that never ran WordPress, where these paths should answer 404. The WordPress import writes explicit 301 rows wherever the new URL differs, so this switch is a safety net for the long tail of old links, not a replacement for the audit.
 
 ## Old admin addresses
 

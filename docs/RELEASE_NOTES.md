@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old WordPress date archives, page numbers and feeds keep working
+
+- **What.** With the `legacy_wp_redirects` setting on, WordPress month and day archives (`/2025/03/`, `/2025/03/14/`) answered 404, and a day archive was sent to a post called `14`. They now go to the post archive, and so does a year archive (`/2025/`) unless a page or post has that slug. The page numbers and feeds WordPress adds to an archive or a post (`/category/news/page/2/`, `/blog/page/3/`, `/category/news/feed/`, `/some-post/feed/`) answer 301 to the archive or the post. The site feed (`/feed/`) goes to `/feed.xml` and `/feed/atom/` to `/atom.xml`, not to the post archive, so people who subscribed keep getting new posts. Every page target follows the trailing slash setting, so no old address takes two hops. See [The WordPress families](site/migrate-contribute/redirect-rules.md#the-wordpress-families).
+- **Compatibility.** Only sites with `legacy_wp_redirects` on, which is off by default. An address that ends in `/page/<number>` or `/feed` now redirects there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
