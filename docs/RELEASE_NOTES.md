@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress import keeps the SEO values of categories
+
+- **What.** An import over the site's address reads the search title, the description and noindex that the owner gave a category, a tag or another term, and stores them on the term. Before, they were lost, and hidden categories opened to search engines. One hidden category also hid the whole blog page: the import took it for a rule about all archives. That setting now follows the page that lists the posts.
+- **Compatibility.** A term that has SEO values here keeps them on a re-sync. A site imported before with **Noindex: archives** set by mistake keeps it: turn it off in Settings > SEO. An export file does not hold these values.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
