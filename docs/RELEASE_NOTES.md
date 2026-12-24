@@ -257,6 +257,10 @@
 
 - **What.** WordPress draws some blocks anew on every visit (latest posts, a search box, a query loop, most plugin blocks), so an export file holds no content for them. An import dropped them without a word and left headings with nothing under them. The scan report now lists them per page under **Pages to review**. Social icons come across as links, and the block editor's footnotes keep their text. A shortcode without settings, such as `[instagram-feed]`, no longer shows as typed: it is removed and listed like the others. The text `ngg_shortcode_1_placeholder` no longer appears where a NextGEN gallery was.
 - **Compatibility.** WordPress imports only. A word in square brackets such as `[sic]` still stays, unless it is alone in a Shortcode block.
+## Next release: a long menu takes a second line instead of leaving the page
+
+- **What.** In the default theme a main menu with many items, common after a WordPress import, ran past the edge of the header on tablets and laptops: the last items could not be reached and the page scrolled sideways. The items now wrap onto a second line and the header grows with them. A jump link to a heading in the text now stops below the fixed header instead of hiding the heading under it.
+- **Compatibility.** The default theme from 768 px up. A menu that fits on one line looks as before. The phone menu is unchanged. Themes with their own header styles are not affected.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies
