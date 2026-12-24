@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: API keys change site settings over REST
+
+- **What.** New owner-only scope `write:settings`: a key can read and change the site settings (`GET` and `PATCH /api/v1/settings/site/`, including `favicon_url`) and the theme design tokens (`GET` and `PUT /api/v1/settings/site/theme`). There is no read-only settings scope. Settings saves made with a key are audited as the key.
+- **Compatibility.** Owner-created `*` keys gain site-settings read and change over REST, including the domain and the notification email. Keys created by an editor do not, including `*`. Sessions behave as before.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged. An older release rejects `write:settings` as an unknown scope when a key is created or changed.
+
 ## Next release: API keys manage forms over REST
 
 - **What.** New owner-only scope `write:forms`: a key can create, update (including notification settings) and delete forms over REST (`POST /api/v1/forms/`, `PUT` and `DELETE /api/v1/forms/{id}`). It also lists and reads forms (`GET /api/v1/forms/`, `/{id}`). It does not grant `read:forms`, so a `write:forms` key cannot list or open stored submissions over the API. It can still change where future submissions go (notify email, Bcc), stop storing them or shorten retention, and deleting a form deletes its submissions, so give it only to programs you trust with your form data.

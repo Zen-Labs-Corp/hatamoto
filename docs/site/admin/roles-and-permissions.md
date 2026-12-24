@@ -102,7 +102,7 @@ Because the role is read each time the key is used, demoting the creator narrows
 
 By default only owners can create keys, so in practice keys carry an owner's role. Some points to know:
 
-- The scopes `read:seo`, `write:seo`, `write:terms` and `write:forms` work only when the creator is an owner, even if the key holds `*`.
+- The scopes `read:seo`, `write:seo`, `write:terms`, `write:forms` and `write:settings` work only when the creator is an owner, even if the key holds `*`.
 - Some actions have no scope, so no key can do them whatever its creator is: managing users, settings other than SEO (see `write:seo` above), plugins, themes, keys and webhooks, deleting, exporting and sharing entries, and deciding a review. A key never approves a change.
 - With Review on, a key's publishing follows its creator's role. Keys made by an owner or reviewer publish directly. Keys made by an editor, author or contributor are held. [Edit your site with AI safely](../ai-seo/edit-your-site-with-ai-safely.md) shows how to use this.
 
