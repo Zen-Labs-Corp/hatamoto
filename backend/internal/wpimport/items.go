@@ -389,6 +389,7 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 			ii.ParentKey = r.key(it.ParentID)
 		}
 	}
+	ii.Slug = r.slugOffServerPaths(ctx, it, ii, site)
 	if id, ok := r.authorIDs[it.AuthorKey]; ok {
 		ii.BylinePersonID = &id
 	}

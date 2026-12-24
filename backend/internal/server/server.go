@@ -346,6 +346,10 @@ type Server struct {
 	mediaAccess    *media.AccessIndex
 	pageCache      *pageCacheService
 
+	// mediaPage serves a page whose address is under /media (see media_page.go);
+	// nil without the rendered site.
+	mediaPage http.Handler
+
 	// staticTrigger turns content changes into debounced static exports. Nil
 	// unless static export is wired (worker process); every call is nil-safe.
 	staticTrigger *statictrigger.Trigger

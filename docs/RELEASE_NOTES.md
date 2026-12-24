@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: pages at /media/ open, and imported pages leave the server's own addresses
+
+- **What.** A page called Media, and pages under it such as `/media/press`, now open; before, the file route answered them with a JSON error. A stored file still wins, and uploads are served as before. A WordPress import gives a page at an address the server keeps (`/api`, `/admin`, `/auth`, `/plugin-ui`, and without the trailing slash `/health`, `/ready`, `/mcp` and addresses directly under `/preview` and `/fonts`) a free one such as `/api-page`. The scan and the report name the old and the new address.
+- **Compatibility.** A missing address under `/media/` that has the shape of a page answers with the site's 404 page, not JSON, and asks for the site password or age check when one is on. So does a file without an extension that was put in the media storage by hand. A repeated import moves pages an earlier import left at such an address. `import wordpress` exits non-zero when it lists one, as for any old address it cannot redirect.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress import names the widgets it leaves behind
 
 - **What.** The scan and the report of a WordPress import now say which sidebar and footer widgets are not imported. With an application password they name each widget by area. Without one, they name the widgets that show on the old site's home page and on one post. For an export file they say that widgets are not in the file.

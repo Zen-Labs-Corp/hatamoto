@@ -14,7 +14,7 @@ import (
 // Go-served installs these never reach the Next.js middleware that normally
 // feeds the agent-hit ingest, so the in-process writer is used directly. The
 // hit is recorded after the handler ran with its real status, byte count and
-// duration. /api and /media paths are not pages and are not recorded.
+// duration. /api paths and the files under /media are not pages and are not recorded.
 func (s *Server) agentCaptureMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		middleware.Trace(r, "capture")

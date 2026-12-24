@@ -1049,6 +1049,10 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 		if r.heldPaths[old] != "" {
 			return // a redirect rule answers here and wins; its stale row is pruned below
 		}
+		if c, ok := r.serverPathConflict(old, to); ok {
+			r.res.URLConflicts = append(r.res.URLConflicts, c)
+			return
+		}
 		if owner, ok := live[old]; ok && owner != self {
 			r.res.URLConflicts = append(r.res.URLConflicts, URLConflict{URL: old, Target: to, Reason: "an existing page answers at this URL, so no redirect was made; the imported content lives at " + to})
 			return
@@ -1082,7 +1086,13 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 			continue
 		}
 		old := normPath(pathOf(it.Link))
-		if old == "/" || info.newPath == "" || old == normPath(info.newPath) {
+		if old == "/" || info.newPath == "" {
+			continue
+		}
+		if old == normPath(info.newPath) {
+			if c, ok := r.serverPathConflict(old, info.newPath); ok {
+				r.res.URLConflicts = append(r.res.URLConflicts, c)
+			}
 			continue
 		}
 		redirectTo(old, info.newPath, it.Title, info.ent.ID)

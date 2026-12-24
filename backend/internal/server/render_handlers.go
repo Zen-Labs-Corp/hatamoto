@@ -465,6 +465,9 @@ func (h *renderHandlers) handleRenderCatchAll(w http.ResponseWriter, r *http.Req
 }
 
 func isReservedPath(path string) bool {
+	if urlpattern.MediaPagePath(path) {
+		return false // a page called Media, or one under it
+	}
 	for _, p := range []string{"/api", "/media"} {
 		if path == p || strings.HasPrefix(path, p+"/") {
 			return true
