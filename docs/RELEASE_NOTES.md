@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: events keep their dates on the move from WordPress
+
+- **What.** An import reads the details of events made with The Events Calendar. The date, the time, the place and the cost are written at the top of each event's text, and the date is its excerpt when it had none, so a list of events shows it. Over the site's address the events that are over come too: WordPress hides them from its REST API, and they were missing without a word. The list of events answers at `/events/` as before. The scan and the report say what comes across, and name events without a readable date.
+- **Compatibility.** The venues and organizers of the plugin start unchecked in the import options, like other plugin content: they had no page in WordPress and became public pages here. A second import writes the details into events of an earlier one, except those you edited with **Keep my edits** on.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

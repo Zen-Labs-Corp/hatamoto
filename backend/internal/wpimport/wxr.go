@@ -682,9 +682,11 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		d.Warnings = append(d.Warnings, fmt.Sprintf("%s in the file left out: entries are not pages", plural(n, "form entry", "form entries")))
 	}
 	expandSyncedPatterns(d, patterns)
+	wxrEvents(d)
 	dropUnroutedTypes(d)
 	detectFromMeta(d)
 	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
+	placeEvents(d)
 	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)

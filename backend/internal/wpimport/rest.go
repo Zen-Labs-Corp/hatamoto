@@ -572,7 +572,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		}
 		for _, pt := range pts {
 			route := "/wp/v2/" + pt.base
-			err := s.c.Paged(ctx, route, q, s.opts.MaxItems-seen, func(raw jsontext.Value) error {
+			add := func(raw jsontext.Value) error {
 				var p restPost
 				if err := jsonx.Unmarshal(raw, &p, remoteOpts); err != nil {
 					return err
@@ -629,7 +629,11 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				}
 				d.Items = append(d.Items, it)
 				return nil
-			})
+			}
+			err := s.c.Paged(ctx, route, q, s.opts.MaxItems-seen, add)
+			if err == nil && pt.slug == eventType {
+				s.loadEvents(ctx, d, pt.base, q, add)
+			}
 			if err != nil {
 				if rerr := refusedError(err, s.c.Authed()); rerr != nil {
 					return nil, rerr
@@ -653,6 +657,8 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
+	s.eventArchive(ctx, d)
+	placeEvents(d)
 	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
