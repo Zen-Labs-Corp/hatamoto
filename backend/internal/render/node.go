@@ -307,9 +307,9 @@ func nodeHidden(n *builder.Node) bool {
 }
 
 // docBlocks turns the top-level nodes of v.Doc into the blocks the layout
+// iterates. v1-shaped nodes go through the section path with the page view (as v1
 // sections do: shortcodes, locale links; byte-identical otherwise); anything
 // else is rendered natively and bypasses the section wrapper.
-// to v1); anything else is rendered natively and bypasses the section wrapper.
 func (e *Engine) docBlocks(c *compiled, v *PageView) ([]preparedSection, builderCSS) {
 	canvas := v.Canvas
 	bc := newBuilderCSS(c, v, canvas)
