@@ -37,7 +37,7 @@ func keyRoutePattern(p string) *regexp.Regexp { return regexp.MustCompile(p) }
 var (
 	entityPath = keyRoutePattern(`^/api/v1/entities/[^/]+/?$`)
 
-	// formID matches a UUID (forms, redirects, menus), so literal siblings such as
+	// formID matches a UUID (forms, redirects, menus, terms, schemas), so literal siblings such as
 	// /forms/export never reach a key.
 	formID = `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`
 
@@ -93,6 +93,15 @@ var (
 		{http.MethodPut, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/` + formID + `/?$`), authz.ActionMenuManage},
 		{http.MethodDelete, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/` + formID + `/?$`), authz.ActionMenuManage},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/reorder/?$`), authz.ActionMenuManage},
+		// Terms: list reads (read:entities or write:terms); create, update and
+		// delete need write:terms (owner-created keys only). Ids are UUIDs.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/terms/?$`), authz.ActionTermRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/terms/?$`), authz.ActionTermManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/terms/` + formID + `/?$`), authz.ActionTermManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/terms/` + formID + `/?$`), authz.ActionTermManage},
+		// Schemas: read only (read:entities). Schema writes stay owner-session only.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/schemas/?$`), authz.ActionSchemaRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/schemas/` + formID + `/?$`), authz.ActionSchemaRead},
 	}
 )
 

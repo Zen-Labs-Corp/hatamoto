@@ -278,6 +278,44 @@ func TestAuthOrAPIKeyMenus(t *testing.T) {
 	}
 }
 
+func TestAuthOrAPIKeyTermsSchemas(t *testing.T) {
+	owner := func(scope auth.APIKeyScope) *auth.APIKey {
+		k := testKey(scope)
+		k.CreatorRole = "owner"
+		return k
+	}
+	h := newKeyHarness(t, true, map[string]*auth.APIKey{
+		"read":    owner(auth.ScopeReadEntities),
+		"readEd":  testKey(auth.ScopeReadEntities),
+		"terms":   owner(auth.ScopeWriteTerms),
+		"termsEd": testKey(auth.ScopeWriteTerms),
+		"allEd":   testKey(auth.ScopeAll),
+		"menus":   owner(auth.ScopeWriteMenus),
+	})
+	const id = "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"
+	termsRead := map[string]int{"read": 200, "readEd": 200, "terms": 200, "allEd": 200, "termsEd": 403, "menus": 403}
+	termsWrite := map[string]int{"terms": 200, "read": 403, "readEd": 403, "termsEd": 403, "allEd": 403, "menus": 403}
+	schemasRead := map[string]int{"read": 200, "readEd": 200, "allEd": 200, "menus": 403}
+	for _, c := range []struct {
+		method, path string
+		want         map[string]int
+	}{
+		{"GET", "/api/v1/terms", termsRead},
+		{"GET", "/api/v1/terms/", termsRead},
+		{"POST", "/api/v1/terms/", termsWrite},
+		{"PUT", "/api/v1/terms/" + id, termsWrite},
+		{"DELETE", "/api/v1/terms/" + id, termsWrite},
+		{"GET", "/api/v1/schemas", schemasRead},
+		{"GET", "/api/v1/schemas/" + id, schemasRead},
+	} {
+		for name, want := range c.want {
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != want {
+				t.Errorf("%s %s with %s key: got %d want %d", c.method, c.path, name, rec.Code, want)
+			}
+		}
+	}
+}
+
 func TestAuthOrAPIKeyFormsRejectsNonUUID(t *testing.T) {
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{
 		"read": testKey(auth.ScopeReadForms),
@@ -308,7 +346,6 @@ func TestDeniedRoutes(t *testing.T) {
 		{"GET", "/api/v1/media/abc"},
 		{"PUT", "/api/v1/media/abc"},
 		{"DELETE", "/api/v1/media/abc"},
-		// write:terms is not on the REST allow-list yet
 		// menus: UUID ids only
 		{"GET", "/api/v1/menus/x"},
 		{"PUT", "/api/v1/menus/x"},
@@ -329,7 +366,22 @@ func TestDeniedRoutes(t *testing.T) {
 		{"GET", "/api/v1/redirects/explain/extra"},
 		{"POST", "/api/v1/redirects/import"},
 		{"GET", "/api/v1/redirects/../users"},
-		{"POST", "/api/v1/terms"},
+		// terms and schemas: UUID ids only, schema writes closed
+		{"GET", "/api/v1/terms/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"},
+		{"PUT", "/api/v1/terms/x"},
+		{"DELETE", "/api/v1/terms/x"},
+		{"PATCH", "/api/v1/terms/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"},
+		{"PUT", "/api/v1/terms/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/extra"},
+		{"GET", "/api/v1/terms/../users"},
+		{"GET", "/api/v1/schemas/x"},
+		{"POST", "/api/v1/schemas"},
+		{"PUT", "/api/v1/schemas/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"},
+		{"PATCH", "/api/v1/schemas/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"},
+		{"DELETE", "/api/v1/schemas/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"},
+		{"POST", "/api/v1/schemas/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/impact"},
+		// entity terms stay closed to keys
+		{"GET", "/api/v1/entities/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/terms"},
+		{"PUT", "/api/v1/entities/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/terms"},
 		{"DELETE", "/api/v1/entities/x"},
 		{"GET", "/api/v1/entities/x/../users"},
 		{"GET", "/api/v1/entities/x/%2e%2e/users"},
@@ -609,6 +661,12 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"PUT ^/api/v1/menus/" + formID + "/items/" + formID + "/?$":    auth.ScopeWriteMenus,
 		"DELETE ^/api/v1/menus/" + formID + "/items/" + formID + "/?$": auth.ScopeWriteMenus,
 		"POST ^/api/v1/menus/" + formID + "/items/reorder/?$":          auth.ScopeWriteMenus,
+		"GET ^/api/v1/terms/?$":                                        auth.ScopeReadEntities,
+		"POST ^/api/v1/terms/?$":                                       auth.ScopeWriteTerms,
+		"PUT ^/api/v1/terms/" + formID + "/?$":                         auth.ScopeWriteTerms,
+		"DELETE ^/api/v1/terms/" + formID + "/?$":                      auth.ScopeWriteTerms,
+		"GET ^/api/v1/schemas/?$":                                      auth.ScopeReadEntities,
+		"GET ^/api/v1/schemas/" + formID + "/?$":                       auth.ScopeReadEntities,
 	}
 	if len(keyRoutes) != len(wantScope) {
 		t.Fatalf("%d allow-list rows, %d pinned scopes", len(keyRoutes), len(wantScope))
