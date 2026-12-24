@@ -454,3 +454,28 @@ func TestPublicErrorKeepsMediaRefusalReasons(t *testing.T) {
 		}
 	}
 }
+
+// A second menu for a held location does not take it over; the tool says so.
+func TestMenusCreateDescriptionWarnsAboutHeldLocation(t *testing.T) {
+	ts := newTestServer(t, []hmauth.APIKeyScope{hmauth.ScopeAll}, Deps{})
+	c := mcp.NewClient(&mcp.Implementation{Name: "t", Version: "1"}, nil)
+	sess, err := c.Connect(context.Background(), &mcp.StreamableClientTransport{
+		Endpoint: ts.URL, HTTPClient: &http.Client{Transport: bearerRT{"good"}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+	list, err := sess.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range list.Tools {
+		if tool.Name == "menus_create" {
+			if !strings.Contains(tool.Description, "older one keeps it") {
+				t.Errorf("description = %q, want the held-location caveat", tool.Description)
+			}
+			return
+		}
+	}
+	t.Error("menus_create not listed")
+}

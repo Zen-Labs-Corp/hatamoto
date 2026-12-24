@@ -580,7 +580,7 @@ func (s *Server) registerMenus() {
 		Slug     string `json:"slug,omitempty" jsonschema:"made from name when empty"`
 		Location string `json:"location,omitempty" jsonschema:"header, footer or sidebar"`
 	}
-	register(s, toolSpec{name: "menus_create", description: "Create an empty menu; add its items with menus_update.", scope: hmauth.ScopeWriteMenus, action: authz.ActionMenuManage, write: true},
+	register(s, toolSpec{name: "menus_create", description: "Create an empty menu; add its items with menus_update. If another menu already holds the location, the older one keeps it and keeps rendering until it is moved in the admin; this menu does not take it over.", scope: hmauth.ScopeWriteMenus, action: authz.ActionMenuManage, write: true},
 		func(ctx context.Context, _ *hmauth.APIKey, in createIn) (any, error) {
 			if strings.TrimSpace(in.Name) == "" {
 				return nil, userErr("name is required")
