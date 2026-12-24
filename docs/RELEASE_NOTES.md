@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import says what is wrong with an export file
+
+- **What.** A WordPress export file that was cut short while downloading was refused as "not a WordPress export (WXR)" with an XML error. The import now says the file is cut short, where it ends, and to download it again. A ZIP or GZIP file gets the advice to unpack it. The site's RSS feed, saved by mistake in place of the export, ended on the error page "Scan report missing"; it is now named for what it is.
+- **Compatibility.** Messages only. The same files are refused as before, except an RSS feed, which was accepted and then failed.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

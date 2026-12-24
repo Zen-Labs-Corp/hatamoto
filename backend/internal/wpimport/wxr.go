@@ -1,6 +1,8 @@
 package wpimport
 
 import (
+	"bufio"
+	"bytes"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -148,6 +150,12 @@ func wxrError(err error, o WXROptions, item string) error {
 	if errors.Is(err, ErrTooLarge) {
 		return fmt.Errorf("%w (%d MB): split the export or raise the limit", ErrTooLarge, o.MaxBytes>>20)
 	}
+	if se, ok := errors.AsType[*xml.SyntaxError](err); ok && strings.Contains(se.Msg, "unexpected EOF") {
+		if item != "" {
+			item = " in the middle of " + item
+		}
+		return fmt.Errorf("the export file is cut short: it ends%s (line %d). The download or upload was interrupted: export and download it again", item, se.Line)
+	}
 	if item != "" {
 		return fmt.Errorf("not a WordPress export (WXR): %s: %w", item, err)
 	}
@@ -188,14 +196,18 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	if o.MaxElements <= 0 {
 		o.MaxElements = DefaultMaxWXRElements
 	}
-	dec := &wxrDecoder{Decoder: xml.NewDecoder(&xmlCharFilter{r: &capReader{r: r, n: o.MaxBytes}}), maxElems: o.MaxElements}
+	br := bufio.NewReader(r)
+	if head, _ := br.Peek(4); bytes.HasPrefix(head, []byte("PK\x03\x04")) || bytes.HasPrefix(head, []byte{0x1f, 0x8b}) {
+		return nil, errors.New("this is a compressed file (ZIP or GZIP): unpack it first and choose the .xml file inside")
+	}
+	dec := &wxrDecoder{Decoder: xml.NewDecoder(&xmlCharFilter{r: &capReader{r: br, n: o.MaxBytes}}), maxElems: o.MaxElements}
 	dec.Strict = false
 	d := &Dump{RawBodies: true}
 	var lang, home string
 	termByID := map[string]TermRef{}
 	var navNames = map[string]string{}
 	var raw []wxrItem
-	sawChannel := false
+	sawChannel, sawExport := false, false // sawExport: an element of WordPress's export format, which a feed has none of
 	for {
 		tok, err := dec.Token()
 		if errors.Is(err, io.EOF) {
@@ -208,6 +220,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 		if !ok {
 			continue
 		}
+		sawExport = sawExport || st.Name.Space == "wp" || strings.Contains(st.Name.Space, "wordpress.org/export/")
 		switch st.Name.Local {
 		case "channel":
 			sawChannel = true
@@ -276,6 +289,9 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	}
 	if !sawChannel {
 		return nil, errors.New("not a WordPress export (WXR): no <channel> found")
+	}
+	if !sawExport && !slices.ContainsFunc(raw, func(it wxrItem) bool { return it.fields["post_type"] != "" }) {
+		return nil, errors.New("this is an RSS feed, not a WordPress export: a feed holds only the newest posts. Make the export file in WordPress under Tools > Export")
 	}
 	d.Site.Language = lang
 	// wp:base_blog_url is the exported site's address. wp:base_site_url is the
