@@ -100,6 +100,10 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"POST /api/v1/linking/insert":                  true, // wrap one anchor (write:entities)
 		"GET /api/v1/settings/seo/":                    true, // read:seo
 		"PATCH /api/v1/settings/seo/":                  true, // write:seo
+		"GET /api/v1/settings/site/":                   true, // write:settings (owner-created)
+		"PATCH /api/v1/settings/site/":                 true,
+		"GET /api/v1/settings/site/theme":              true,
+		"PUT /api/v1/settings/site/theme":              true,
 		"GET /api/v1/media/":                           true, // read:media
 		"POST /api/v1/media/upload":                    true, // write:media
 		"GET /api/v1/forms/":                           true, // read:forms
