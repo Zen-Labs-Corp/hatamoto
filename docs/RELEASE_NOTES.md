@@ -3,7 +3,7 @@
 ## Next release: API keys manage redirects over REST
 
 - **What.** A key with `write:redirects` can now create, update and delete redirects over REST (`POST /api/v1/redirects/`, `PUT` and `DELETE /api/v1/redirects/{id}`). Listing redirects and the explain route (`GET /api/v1/redirects/`, `GET /api/v1/redirects/explain`) work with `read:entities`.
-- **Compatibility.** Existing keys with `write:redirects` or `*` now reach these REST routes; sessions behave as before.
+- **Compatibility.** Existing keys with `write:redirects` or `*` can now manage redirects over REST, and keys with `read:entities` or `write:entities` can list them; sessions behave as before.
 - **Plugins.** None.
 - **Migration.** None. **Rollback floor:** unchanged.
 

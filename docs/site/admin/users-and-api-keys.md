@@ -99,13 +99,14 @@ A wrong field answers `422` with a `fields` list that names each one. **Read SEO
 
 ### Routes a key can reach
 
-A key reaches only these REST routes; anything else answers `403 {"error":"forbidden"}`, whatever its scopes.
+Of the routes that need sign-in, a key reaches only these; any other answers `403 {"error":"forbidden"}`, whatever its scopes.
 
 | Method and path | Scope |
 |---|---|
 | `GET /api/v1/entities/` | `read:entities` |
 | `GET /api/v1/entities/{id}` | `read:entities` |
-| `GET /api/v1/entities/{id}/versions and /versions/{version}` | `read:entities` |
+| `GET /api/v1/entities/{id}/versions` | `read:entities` |
+| `GET /api/v1/entities/{id}/versions/{version}` | `read:entities` |
 | `GET /api/v1/render/theme` | `read:entities` |
 | `POST /api/v1/render/preview` | `read:entities` |
 | `POST /api/v1/entities/` | `write:entities` |
