@@ -954,7 +954,7 @@ func (e *Engine) gateMarkup(c *compiled, tmpl *template.Template, v *PageView, s
 // template reads: entity links resolved, form/submit state, theme settings.
 func finishBlock(p *preparedSection, v *PageView, settings map[string]any, strs map[string]string) {
 	p.Content, _ = rewriteLinksIn(p.Content, v.EntityLinks).(map[string]any)
-	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Links: v.LocaleLinks(), Site: v.Site, Kind: pageKind(v)}
+	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Links: v.LocaleLinks(), Site: &v.Site, Kind: pageKind(v)}
 	p.Settings = settings
 }
 
