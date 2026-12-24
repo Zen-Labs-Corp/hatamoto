@@ -1389,11 +1389,16 @@ func (m *Manager) declLocations(theme string, manifest jsontext.Value) []menu.De
 	return locs
 }
 
-// newDeclLocations is the locations of next that prev did not declare.
+// newDeclLocations is the locations of next that an update seeds: those prev
+// did not declare, and those prev declared without default items that next now
+// ships defaults for. A location prev already gave defaults is left out, so a
+// menu the owner deleted is not brought back by an update. Seeding never
+// touches a location a menu already holds.
 func newDeclLocations(prev, next []menu.DeclLocation) []menu.DeclLocation {
 	var out []menu.DeclLocation
 	for _, l := range next {
-		if !slices.ContainsFunc(prev, func(p menu.DeclLocation) bool { return p.Name == l.Name }) {
+		i := slices.IndexFunc(prev, func(p menu.DeclLocation) bool { return p.Name == l.Name })
+		if i < 0 || (len(prev[i].Default) == 0 && len(l.Default) > 0) {
 			out = append(out, l)
 		}
 	}
