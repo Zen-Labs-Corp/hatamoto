@@ -231,3 +231,67 @@ func TestMediaDetailMoveIntoALegacyFolder(t *testing.T) {
 		t.Fatalf("bad folder: %d folder %q", rec.Code, c.media.files[0].Folder)
 	}
 }
+
+// A private file moved to a public or new folder stays private until the
+// owner confirms; the confirm page says how many change.
+func TestMediaBulkMoveKeepsPrivateFilesPrivateUntilConfirmed(t *testing.T) {
+	t.Parallel()
+	c, log := newMediaRig(t)
+	c.media.privFolders = map[string]bool{"/Vault": true}
+	for _, i := range []int{51, 52} {
+		m := c.media.files[i-51]
+		m.Private, m.Folder = true, "/Vault"
+	}
+	ids := []string{fid(51).String(), fid(52).String(), fid(53).String()}
+
+	rec := c.post("/admin/media/bulk", url.Values{"action": {"move"}, "new_folder": {"Open"}, "id": ids, "back": {"/admin/media"}})
+	if rec.Code != 200 {
+		t.Fatalf("move: %d, want the confirm page", rec.Code)
+	}
+	has(t, rec.Body.String(), "Make 2 files public?", "2 private files would move to Open and become public", `name="make_public" value="1"`)
+	for _, m := range c.media.files[:2] {
+		if !m.Private || m.Folder != "/Vault" {
+			t.Fatalf("%s moved before the owner confirmed: private %v folder %s", m.ID, m.Private, m.Folder)
+		}
+	}
+	if log.find("media.move") == nil {
+		t.Error("the public file that did move is not audited")
+	}
+
+	// Declining (Cancel is a link) leaves them; confirming moves and publishes.
+	rec = c.post("/admin/media/bulk", url.Values{"action": {"move"}, "new_folder": {"Open"}, "make_public": {"1"}, "id": ids[:2], "back": {"/admin/media"}})
+	if rec.Code != 303 {
+		t.Fatalf("confirmed move: %d", rec.Code)
+	}
+	for _, m := range c.media.files[:2] {
+		if m.Private || m.Folder != "/Open" {
+			t.Errorf("%s after confirm: private %v folder %s", m.ID, m.Private, m.Folder)
+		}
+	}
+}
+
+func TestMediaDetailMovePrivateFileNeedsConfirmAndPublicToPrivateMoves(t *testing.T) {
+	t.Parallel()
+	c, _ := newMediaRig(t)
+	c.media.privFolders = map[string]bool{"/Vault": true}
+	m := c.media.files[0]
+	m.Private, m.Folder = true, "/Vault"
+	target := "/admin/media/" + fid(51).String()
+
+	rec := c.post(target, url.Values{"alt_text": {"x"}, "new_folder": {"Open"}})
+	if rec.Code != 200 {
+		t.Fatalf("move: %d, want the confirm page", rec.Code)
+	}
+	has(t, rec.Body.String(), "Make 1 file public?", `name="make_public" value="1"`, `name="new_folder" value="Open"`, `name="alt_text" value="x"`)
+	if !m.Private {
+		t.Fatal("the file went public before the confirm")
+	}
+	if rec = c.post(target, url.Values{"alt_text": {"x"}, "new_folder": {"Open"}, "make_public": {"1"}}); rec.Code != 303 || m.Private {
+		t.Fatalf("confirmed: %d private %v", rec.Code, m.Private)
+	}
+
+	// The other direction needs no confirm: a public file moved into a private folder goes private.
+	if rec = c.post(target, url.Values{"alt_text": {"x"}, "folder": {"/Vault"}}); rec.Code != 303 || !m.Private {
+		t.Fatalf("into a private folder: %d private %v", rec.Code, m.Private)
+	}
+}

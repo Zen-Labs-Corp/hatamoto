@@ -103,6 +103,9 @@ type UpdateMediaInput struct {
 	Caption *string `json:"caption,omitempty"`
 	Credit  *string `json:"credit,omitempty"`
 	Folder  *string `json:"folder,omitempty"`
+	// MakePublic confirms that a private file may move to a public folder
+	// and so get a public address. Without it such a move is refused.
+	MakePublic bool `json:"-"`
 }
 
 // PagedResult represents a paginated result set.

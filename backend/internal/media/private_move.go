@@ -13,6 +13,10 @@ import (
 	"github.com/google/uuid"
 )
 
+// ErrMakePublicRequired is returned when a private file would move to a public
+// folder: it stays private unless the owner confirms that it becomes public.
+var ErrMakePublicRequired = errors.New("media: this private file would become public; confirm to make it public")
+
 // MoveResult is the outcome of SetFolderPrivate: files moved, files that
 // failed (they keep their old location and can be retried) and files not
 // attempted because the time budget ran out.
