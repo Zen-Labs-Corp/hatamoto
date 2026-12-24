@@ -32,6 +32,8 @@ type Converted struct {
 	// MediaLinked names the video files whose WordPress player became a link
 	// (the sanitiser keeps no <video>).
 	MediaLinked []string
+	// ShopParts is set when WooCommerce prices, ratings or cart buttons were taken out.
+	ShopParts bool
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
@@ -238,6 +240,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		root.AppendChild(n)
 	}
 	dropComments(root)
+	res.ShopParts = dropShopParts(root, false)
 	cv := &converter{res: &res, shortcodes: shortcodes, forms: map[string]bool{}, opts: &o}
 	cv.walk(root)
 	cv.finish()

@@ -1,0 +1,115 @@
+<div data-wp-context="{&quot;notices&quot;:[],&quot;hideNextPreviousButtons&quot;:false,&quot;isDisabledPrevious&quot;:true,&quot;isDisabledNext&quot;:false,&quot;ariaLabelPrevious&quot;:&quot;Previous products&quot;,&quot;ariaLabelNext&quot;:&quot;Next products&quot;,&quot;collection&quot;:&quot;woocommerce\/product-collection\/new-arrivals&quot;}" data-wp-init="callbacks.onRender" data-wp-interactive="woocommerce/product-collection" data-wp-router-region="wc-product-collection-1" data-block-name="woocommerce/product-collection" data-collection="woocommerce/product-collection/new-arrivals" data-display-layout="{&quot;type&quot;:&quot;flex&quot;,&quot;columns&quot;:2}" data-query-id="1" data-query="{&quot;perPage&quot;:2,&quot;pages&quot;:0,&quot;offset&quot;:0,&quot;postType&quot;:&quot;product&quot;,&quot;order&quot;:&quot;asc&quot;,&quot;orderBy&quot;:&quot;title&quot;,&quot;search&quot;:&quot;&quot;,&quot;exclude&quot;:[],&quot;inherit&quot;:false,&quot;taxQuery&quot;:[],&quot;isProductCollectionBlock&quot;:true,&quot;woocommerceOnSale&quot;:false,&quot;woocommerceStockStatus&quot;:[&quot;instock&quot;],&quot;woocommerceAttributes&quot;:[],&quot;woocommerceHandPickedProducts&quot;:[]}" data-tag-name="div" class="wp-block-woocommerce-product-collection is-layout-flow wp-block-woocommerce-product-collection-is-layout-flow">		<div data-wp-interactive="woocommerce/store-notices" class="wc-block-components-notices alignwide">
+			<template data-wp-each--notice="state.notices" data-wp-each-key="context.notice.id">
+				<div
+					class="wc-block-components-notice-banner"
+					data-wp-init="callbacks.scrollIntoView"
+					data-wp-class--is-error="state.isError"
+					data-wp-class--is-success="state.isSuccess"
+					data-wp-class--is-info="state.isInfo"
+					data-wp-class--is-dismissible="context.notice.dismissible"
+					data-wp-bind--role="state.role"
+					data-wp-watch="callbacks.injectIcon"
+				>
+					<div class="wc-block-components-notice-banner__content">
+						<span data-wp-init="callbacks.renderNoticeContent" aria-live="assertive" aria-atomic="true"></span>
+					</div>
+					<button
+						data-wp-bind--hidden="!context.notice.dismissible"
+						class="wc-block-components-button wp-element-button wc-block-components-notice-banner__dismiss contained"
+						aria-label="Dismiss this notice"
+						data-wp-on--click="actions.removeNotice"
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+							<path d="M13 11.8l6.1-6.3-1-1-6.1 6.2-6.1-6.2-1 1 6.1 6.3-6.5 6.7 1 1 6.5-6.6 6.5 6.6 1-1z" />
+						</svg>
+					</button>
+				</div>
+			</template>
+		</div>
+		<ul data-block-name="woocommerce/product-template" class="is-flex-container columns-2 wc-block-product-template wp-block-woocommerce-product-template is-layout-flow wp-block-woocommerce-product-template-is-layout-flow" data-wp-on--scroll="actions.watchScroll" data-wp-init="callbacks.initResizeObserver"><li class="wc-block-product post-102 product type-product status-publish has-post-thumbnail product_cat-pillars first instock shipping-taxable purchasable product-type-simple"
+					
+				data-wp-interactive="woocommerce/product-collection"
+				data-wp-context='woocommerce/products::{"productId":102,"variationId":null}'
+				data-wp-key="product-item-102"
+			
+				>
+					<div data-block-name="woocommerce/product-image" data-image-sizing="thumbnail" data-is-descendent-of-query-loop="true" class="wc-block-components-product-image wc-block-grid__product-image wc-block-components-product-image--aspect-ratio-1-1 wp-block-woocommerce-product-image"><a href="https://shop.example.test/product/beeswax-pillar/" data-wp-on--click="woocommerce/product-collection::actions.viewProduct"><img decoding="async" width="980" height="700" src="https://shop.example.test/wp-content/uploads/2025/02/pillar-set-1024x731.jpg" class="attachment-large size-large" alt="Pillar set" data-testid="product-image" data-image-id="30" style="object-fit:cover;aspect-ratio:1/1;" loading="lazy" /><div class="wc-block-components-product-image__inner-container" style=""></div></a></div><h3 class="wp-block-post-title"><a href="https://shop.example.test/product/beeswax-pillar/" target="_self" >Beeswax pillar</a></h3><div data-block-name="woocommerce/product-price" data-is-descendent-of-query-loop="true" class="wp-block-woocommerce-product-price" ><div class="wc-block-components-product-price wc-block-grid__product-price " style="" >
+					<span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol" translate="no" dir="auto">&#36;</span>24.00</bdi></span>
+				</div></div><div data-block-name="woocommerce/product-button" data-is-descendent-of-query-loop="true" class="wp-block-button wc-block-components-product-button align- wp-block-woocommerce-product-button"
+					
+			data-wp-interactive="woocommerce/product-button"
+		
+					data-wp-context='{"quantityToAdd":1,"addToCartText":"Add to cart","tempQuantity":0,"animationStatus":"IDLE","inTheCartText":"### in cart","noticeId":"","hasPressedButton":false,"addToCartAriaLabel":"Add to cart: \u201cBeeswax pillar\u201d","inTheCartAriaLabel":"###, Add to cart: \u201cBeeswax pillar\u201d"}'
+				>
+					<button
+						class="wp-block-button__link wp-element-button wc-block-components-product-button__button add_to_cart_button ajax_add_to_cart product_type_simple wc-interactive"
+						style=""
+						type="button" data-product_id="102" data-product_sku="CC5581" aria-label="Add to cart: “Beeswax pillar”"
+						data-wp-on--click="actions.addCartItem" data-wp-bind--aria-label="state.addToCartAriaLabel"
+					>
+					<span 
+			data-wp-text="state.addToCartText"
+			data-wp-class--wc-block-slide-in="state.slideInAnimation"
+			data-wp-class--wc-block-slide-out="state.slideOutAnimation"
+			data-wp-on--animationend="actions.handleAnimationEnd"
+			data-wp-watch="callbacks.startAnimation"
+			data-wp-run="callbacks.syncTempQuantityOnLoad"
+		>Add to cart</span>
+					</button>
+					<span
+				hidden
+				data-wp-bind--hidden="!state.displayViewCart"
+			>
+				<a
+					href="https://shop.example.test/cart/"
+					class="added_to_cart wc_forward"
+					title="View cart"
+				>
+					View cart
+				</a>
+			</span>
+				</div>
+				</li><li class="wc-block-product post-103 product type-product status-publish has-post-thumbnail product_cat-tins  instock shipping-taxable purchasable product-type-simple"
+					
+				data-wp-interactive="woocommerce/product-collection"
+				data-wp-context='woocommerce/products::{"productId":103,"variationId":null}'
+				data-wp-key="product-item-103"
+			
+				>
+					<div data-block-name="woocommerce/product-image" data-image-sizing="thumbnail" data-is-descendent-of-query-loop="true" class="wc-block-components-product-image wc-block-grid__product-image wc-block-components-product-image--aspect-ratio-1-1 wp-block-woocommerce-product-image"><a href="https://shop.example.test/product/cedar-smoke-tin/" data-wp-on--click="woocommerce/product-collection::actions.viewProduct"><img decoding="async" width="980" height="700" src="https://shop.example.test/wp-content/uploads/2025/02/tin-row-1024x731.jpg" class="attachment-large size-large" alt="Tin row" data-testid="product-image" data-image-id="37" style="object-fit:cover;aspect-ratio:1/1;" loading="lazy" /><div class="wc-block-components-product-image__inner-container" style=""></div></a></div><h3 class="wp-block-post-title"><a href="https://shop.example.test/product/cedar-smoke-tin/" target="_self" >Cedar smoke tin</a></h3><div data-block-name="woocommerce/product-price" data-is-descendent-of-query-loop="true" class="wp-block-woocommerce-product-price" ><div class="wc-block-components-product-price wc-block-grid__product-price " style="" >
+					<span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol" translate="no" dir="auto">&#36;</span>18.00</bdi></span>
+				</div></div><div data-block-name="woocommerce/product-button" data-is-descendent-of-query-loop="true" class="wp-block-button wc-block-components-product-button align- wp-block-woocommerce-product-button"
+					
+			data-wp-interactive="woocommerce/product-button"
+		
+					data-wp-context='{"quantityToAdd":1,"addToCartText":"Add to cart","tempQuantity":0,"animationStatus":"IDLE","inTheCartText":"### in cart","noticeId":"","hasPressedButton":false,"addToCartAriaLabel":"Add to cart: \u201cCedar smoke tin\u201d","inTheCartAriaLabel":"###, Add to cart: \u201cCedar smoke tin\u201d"}'
+				>
+					<button
+						class="wp-block-button__link wp-element-button wc-block-components-product-button__button add_to_cart_button ajax_add_to_cart product_type_simple wc-interactive"
+						style=""
+						type="button" data-product_id="103" data-product_sku="4F7929" aria-label="Add to cart: “Cedar smoke tin”"
+						data-wp-on--click="actions.addCartItem" data-wp-bind--aria-label="state.addToCartAriaLabel"
+					>
+					<span 
+			data-wp-text="state.addToCartText"
+			data-wp-class--wc-block-slide-in="state.slideInAnimation"
+			data-wp-class--wc-block-slide-out="state.slideOutAnimation"
+			data-wp-on--animationend="actions.handleAnimationEnd"
+			data-wp-watch="callbacks.startAnimation"
+			data-wp-run="callbacks.syncTempQuantityOnLoad"
+		>Add to cart</span>
+					</button>
+					<span
+				hidden
+				data-wp-bind--hidden="!state.displayViewCart"
+			>
+				<a
+					href="https://shop.example.test/cart/"
+					class="added_to_cart wc_forward"
+					title="View cart"
+				>
+					View cart
+				</a>
+			</span>
+				</div>
+				</li></ul></div>

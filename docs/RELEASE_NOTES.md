@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported product cards lose their prices and dead cart buttons
+
+- **What.** An import from a WordPress address read WooCommerce product blocks and shortcodes as they looked that day, often on the home page: prices that go stale and **Add to cart** buttons with no shop behind them. Prices, sale badges, ratings, stock and cart buttons are now taken out. The picture, the name and the link of each product stay, the default theme lays them out as a grid, and the scan and the report list the page under **Pages to review**.
+- **Compatibility.** Prices in the owner's own text and tables are not touched. Pages imported before keep what they have: import again to clean them.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

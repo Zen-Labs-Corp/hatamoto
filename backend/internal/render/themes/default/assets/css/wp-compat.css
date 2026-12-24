@@ -70,6 +70,12 @@
 .is-layout-flex.is-vertical.is-content-justification-center { align-items: center; }
 .is-layout-flex.is-vertical.is-content-justification-right { align-items: flex-end; }
 
+/* WooCommerce product cards: picture and name, no price or cart button */
+.hm-entry ul.wc-block-grid__products, .hm-entry ul.wc-block-product-template, .hm-entry ul.products { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 1.5rem 1.25rem; list-style: none; padding: 0; margin: 1.75em 0; }
+.hm-entry .wc-block-grid__product, .hm-entry .wc-block-product, .hm-entry ul.products > li { margin: 0; text-align: center; }
+.hm-entry .wc-block-grid__product img, .hm-entry .wc-block-product img, .hm-entry ul.products img { display: block; width: 100%; height: auto; margin: 0 0 0.6em; }
+.wc-block-grid__product-title, .wc-block-product .wp-block-post-title, .woocommerce-loop-product__title, .woocommerce-loop-category__title { margin: 0; font-size: 1rem; }
+
 /* Embeds: responsive 16:9 by default */
 .wp-block-embed { margin: 1.75em 0; }
 .wp-block-embed__wrapper { position: relative; }
