@@ -118,7 +118,7 @@ func mediaExt(m *media.Media) string {
 }
 
 const (
-	storageScanPage = 100  // media.Service.List clamps a page to 100
+	storageScanPage = 100  // within media.MaxListLimit
 	storageScanCap  = 2000 // files counted for the storage bar
 )
 

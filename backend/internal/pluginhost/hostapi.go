@@ -1528,7 +1528,7 @@ func fnMediaList(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (a
 	}
 	res, err := a.svc.Media.List(ctx, &media.ListMediaFilter{Search: args.Search, Folder: args.Folder, MimeType: args.MimeType,
 		IncludePrivate: a.seesPrivateMedia(ctx, e.plugin)},
-		clamp(args.Limit, 50, 200), max(args.Offset, 0))
+		media.ClampListLimit(args.Limit), max(args.Offset, 0))
 	if err != nil {
 		return nil, err
 	}
