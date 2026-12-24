@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the address check of a command line import asks twice
+
+- **What.** `hatamoto import` with `--audit-url` reported addresses as "answers 404" that forward correctly a minute later: a running site reads new redirects once a minute, and the check asked before that. Addresses that fail are now asked for once more after 65 seconds, and only those that still fail are reported.
+- **Compatibility.** A run with failed addresses takes about a minute longer. The check in the import wizard is as before, as it never had this problem.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: plugin errors meant for administrators are not imported
 
 - **What.** The WordPress import signs in as an administrator, and two plugins (Instagram Feed and Custom Facebook Feed by Smash Balloon) print error messages into a page that only administrators see. Those messages were published as part of the page. They are now left out, and the scan names the pages they were on.

@@ -276,7 +276,8 @@ func runnerOptions(f *wpFlags, client *wpimport.Client, say func(phase, msg stri
 	if f.auditURL != "" {
 		// The audit target is the operator's own new site: trusted, unlike the
 		// source, so --allow-private-hosts does not decide whether it may be local.
-		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second})}
+		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second}),
+			Again: wpimport.WaitForRedirects(func(msg string) { say("audit", msg) })}
 	}
 	return opts
 }

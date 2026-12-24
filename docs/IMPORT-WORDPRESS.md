@@ -35,7 +35,7 @@ hatamoto import wordpress --url https://old.example.com --user admin --resume <r
 | `--wxr FILE` | WXR source: read as a stream, but the parsed items are kept in memory until the import starts, so memory grows with the content. Refuses files over 512 MB, over 50 000 items, nested deeper than 64 levels or with more than 20 million elements. |
 | `--scan-only` | Print the scan report and stop. |
 | `--resume RUN` | Run again under an earlier run's id; `--url`/`--user` default to what that run used. |
-| `--audit-url URL` | A running Hatamoto site to check every old URL against. Without it the audit is skipped (a running server clears its page cache within seconds of the import, so the pages are not stale). The audit target is your own site and may be local; the flag below does not apply to it. |
+| `--audit-url URL` | A running Hatamoto site to check every old URL against. Without it the audit is skipped (a running server clears its page cache within seconds of the import, so the pages are not stale). A running site reads new redirects once a minute, so addresses that fail are asked for once more after 65 seconds. The audit target is your own site and may be local; the flag below does not apply to it. |
 | `--allow-private-hosts` | Allow a **source** on a private or loopback address. Off by default: the importer uses the same SSRF guard as plugin `http.fetch`. It lifts the guard for every URL the source names (media, sitemaps), so use it only for a site you control. |
 | `--no-permalinks` | Keep the post and page URL patterns instead of copying WordPress's; old URLs then redirect. |
 | `--keep-edited` | On a re-run, leave alone items you edited in Hatamoto since the last import. Without it they are overwritten and listed. |
