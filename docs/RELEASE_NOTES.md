@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported forms show the consent sentence, and a prompt is not an answer
+
+- **What.** The sentence next to a consent box of a WPForms, Gravity Forms or Elementor form was kept in the form but never shown: the visitor saw one word such as "Consent". It is now the box's label, or the text under it when it is over 200 characters. In a Contact Form 7 dropdown with `first_as_label`, the first line ("Choose one") is now a prompt that cannot be sent.
+- **Compatibility.** New imports only. Forms imported before keep their labels: edit them in Forms, or import again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a second WordPress import keeps old addresses and category edits
 
 - **What.** An import of a part of a site (only the pages, say) removed the redirects of everything it did not hold, so old post addresses answered 404. They now stay; a redirect is removed only when a page here answers at its path. When a post or a category was renamed here and an import restored the WordPress name, the redirect of the rename sent visitors to an address that no longer exists: it is now retired. **Keep my edits** also covers a category's name, address and description, and the report lists categories that were edited or deleted here, instead of overwriting them without a word or reporting "term not found".

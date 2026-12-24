@@ -363,6 +363,7 @@ func (b *gfBuilder) field(gf gfField) {
 		return
 	}
 	f.Name = uniqueFieldName(f.Label, b.taken)
+	consentWording(&f)
 	if idx := b.add(gf, f); idx >= 0 {
 		b.register(string(gf.ID), idx)
 	} else {

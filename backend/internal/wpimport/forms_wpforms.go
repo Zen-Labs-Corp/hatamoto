@@ -245,6 +245,7 @@ func (b *wpfBuilder) add(wf wpfField, f form.FormField) int {
 		b.m.Dropped = append(b.m.Dropped, wpfDropped(wf)+" (too many fields)")
 		return -1
 	}
+	consentWording(&f) // after the name is made, which stays the label's
 	if len([]rune(f.Label)) > 200 {
 		f.Label = string([]rune(f.Label)[:200])
 	}
