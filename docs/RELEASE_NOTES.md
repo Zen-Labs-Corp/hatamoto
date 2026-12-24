@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor's Basic Gallery and the links of its boxes are imported
+
+- **What.** From an export file, the pictures of an Elementor **Basic Gallery** were left out and the report counted the gallery as imported. They now arrive. A picture box or an icon box with a link and no button (a phone number, for example) keeps the link on its picture and its title. A picture keeps the caption typed in Elementor.
+- **Compatibility.** New imports and re-syncs only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
