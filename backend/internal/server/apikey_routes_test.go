@@ -104,6 +104,11 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"GET /api/v1/forms/":                           true, // read:forms
 		"GET /api/v1/forms/{id}":                       true, // read:forms
 		"GET /api/v1/forms/{id}/submissions":           true, // read:forms
+		"GET /api/v1/redirects/":                       true, // read:entities
+		"GET /api/v1/redirects/explain":                true, // read:entities
+		"POST /api/v1/redirects/":                      true, // write:redirects
+		"PUT /api/v1/redirects/{id}":                   true, // write:redirects
+		"DELETE /api/v1/redirects/{id}":                true, // write:redirects
 	}
 
 	seen := map[string]bool{}

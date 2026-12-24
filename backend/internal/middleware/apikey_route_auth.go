@@ -37,8 +37,8 @@ func keyRoutePattern(p string) *regexp.Regexp { return regexp.MustCompile(p) }
 var (
 	entityPath = keyRoutePattern(`^/api/v1/entities/[^/]+/?$`)
 
-	// formID matches a form UUID, so literal siblings such as /forms/export
-	// never reach a key.
+	// formID matches a UUID (forms, redirects), so literal siblings such as
+	// /forms/export never reach a key.
 	formID = `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`
 
 	// keyRoutes is the complete, fail-closed list of routes an API key may
@@ -72,6 +72,13 @@ var (
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/submissions/?$`), authz.ActionFormSubmissionRead},
+		// Redirects: list and explain read (read:entities, as MCP redirects_list);
+		// create, update and delete need write:redirects. Ids are UUIDs.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/redirects/?$`), authz.ActionRedirectRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/redirects/explain/?$`), authz.ActionRedirectRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/redirects/?$`), authz.ActionRedirectManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/redirects/` + formID + `/?$`), authz.ActionRedirectManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/redirects/` + formID + `/?$`), authz.ActionRedirectManage},
 	}
 )
 

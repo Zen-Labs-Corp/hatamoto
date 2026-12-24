@@ -41,7 +41,7 @@ var scopeHelp = map[string]string{
 	"read:media":         "List files in the media library.",
 	"write:media":        "Upload files to the media library, over the REST API or MCP. Includes listing. Cannot delete.",
 	"write:menus":        "Change navigation menus.",
-	"write:redirects":    "Create and change redirects.",
+	"write:redirects":    "Create, change and delete redirects, over the REST API or MCP. Listing them needs Read entities.",
 	"write:terms":        "Create and change taxonomy terms.",
 	"read:seo":           "Read every Settings > SEO value, the 404 log, previews and analysis.",
 	"write:seo":          "Change Settings > SEO values and the AI-crawler policy. Includes reading.",

@@ -97,6 +97,46 @@ curl -X PATCH -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
 
 A wrong field answers `422` with a `fields` list that names each one. **Read SEO settings** is enough for `GET` on the same address.
 
+### Routes a key can reach
+
+Of the routes that need sign-in, a key reaches only these; any other answers `403 {"error":"forbidden"}`, whatever its scopes.
+
+| Method and path | Scope |
+|---|---|
+| `GET /api/v1/entities/` | `read:entities` |
+| `GET /api/v1/entities/{id}` | `read:entities` |
+| `GET /api/v1/entities/{id}/versions` | `read:entities` |
+| `GET /api/v1/entities/{id}/versions/{version}` | `read:entities` |
+| `GET /api/v1/render/theme` | `read:entities` |
+| `POST /api/v1/render/preview` | `read:entities` |
+| `POST /api/v1/entities/` | `write:entities` |
+| `PUT /api/v1/entities/{id}` | `write:entities` |
+| `PATCH /api/v1/entities/{id}` | `write:entities` |
+| `PATCH /api/v1/entities/{id}/status` | `write:entities` |
+| `POST /api/v1/entities/{id}/restore/{version}` | `write:entities` |
+| `POST /api/v1/linking/suggest/{entity_id}` | `read:entities` |
+| `POST /api/v1/linking/insert` | `write:entities` |
+| `GET /api/v1/settings/seo` | `read:seo` |
+| `PATCH /api/v1/settings/seo` | `write:seo` |
+| `GET /api/v1/media/` | `read:media` |
+| `POST /api/v1/media/upload` | `write:media` |
+| `GET /api/v1/forms/` | `read:forms` |
+| `GET /api/v1/forms/{id}` | `read:forms` |
+| `GET /api/v1/forms/{id}/submissions` | `read:forms` |
+| `GET /api/v1/redirects/` | `read:entities` |
+| `GET /api/v1/redirects/explain` | `read:entities` |
+| `POST /api/v1/redirects/` | `write:redirects` |
+| `PUT /api/v1/redirects/{id}` | `write:redirects` |
+| `DELETE /api/v1/redirects/{id}` | `write:redirects` |
+
+`write:X` includes `read:X`; `*` includes all (owner-only scopes need an owner creator). Redirect ids are UUIDs. This example creates a redirect:
+
+```bash
+curl -X POST -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
+  -d '{"source_path":"/old-contact","target_url":"/contact","status_code":301}' \
+  https://example.com/api/v1/redirects/
+```
+
 ### Edit safely when several programs write
 
 Every entity has a version that counts the versions of its content (its `attributes`). `GET /api/v1/entities/{id}` and every successful update, status change and restore return it as the `ETag` header, a strong tag such as `"9"` (creating an entry sets none). Send it back as `If-Match` and the change is applied only if nobody changed the entry in between:
