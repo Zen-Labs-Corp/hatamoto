@@ -60,18 +60,17 @@ func (s *RESTSource) loadTermSEO(ctx context.Context, d *Dump, plugin string) {
 
 // ownTermSEO sets Term.SEO from the heads of the term pages. A page prints a
 // title either way, so a value counts as the owner's only when it is not what
-// the plugin's template makes: a title shape that other terms of the taxonomy
-// share, a description that is the term's own, the site's tagline or shared.
+// the plugin's template makes: a title shape that other terms share, a description that is the term's own, the site's tagline or shared.
 func ownTermSEO(d *Dump, heads []SEO) {
 	shape := func(i int) string {
-		return d.Terms[i].Taxonomy + "\x00" + strings.ReplaceAll(heads[i].Title, d.Terms[i].Name, "\x00")
+		return strings.ReplaceAll(heads[i].Title, d.Terms[i].Name, "\x00")
 	}
-	shapes, descs, inTax := map[string]int{}, map[string]int{}, map[string]int{}
+	shapes, descs, read := map[string]int{}, map[string]int{}, 0
 	for i, h := range heads {
 		if h.Title != "" {
 			shapes[shape(i)]++
 			descs[h.Description]++
-			inTax[d.Terms[i].Taxonomy]++
+			read++
 		}
 	}
 	for i, h := range heads {
@@ -85,9 +84,9 @@ func ownTermSEO(d *Dump, heads []SEO) {
 			continue // the same page for several terms, as a coming soon page is
 		}
 		var own taxonomy.TermSEO
-		// The only term of a taxonomy has nothing to compare with: its name in
-		// the title reads as the template.
-		if !shared && (!named || inTax[t.Taxonomy] > 1) {
+		// A single term has nothing to compare with: its name in the title reads
+		// as the template.
+		if !shared && (!named || read > 1) {
 			own.MetaTitle = h.Title
 			own.MetaTitle = withoutSiteName(h.Title, d.Site.Title)
 			if own.MetaTitle == t.Name {
