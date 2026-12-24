@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress import keeps the SEO values of categories
+
+- **What.** An import over the site's address reads the search title, the description and noindex that the owner gave a category, a tag or another term, and stores them on the term. Before, they were lost, and hidden categories opened to search engines. One hidden category also hid the whole blog page: the import took it for a rule about all archives. That setting now follows the page that lists the posts.
+- **Compatibility.** A term that has SEO values here keeps them on a re-sync. A site imported before with **Noindex: archives** set by mistake keeps it: turn it off in Settings > SEO. An export file does not hold these values.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: more SEO values come from a WordPress export file
 
 - **What.** From an export file: a page whose only Rank Math or SEOPress value is a canonical address keeps it, Slim SEO's titles, descriptions, canonical addresses and noindex are read, and the #tags in All in One SEO titles are filled in instead of being printed. All in One SEO keeps canonical addresses and noindex out of the export file: the scan now says so, because a hidden page would be open to search engines. With All in One SEO's settings file, a site no longer gets the name "#site_title".

@@ -831,6 +831,7 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 			"Switch it off in WordPress and scan again to bring their titles and descriptions over.", closed))
 		failed -= closed
 	}
+	s.loadTermSEO(ctx, d, plugin)
 	if failed > 0 {
 		d.Warnings = append(d.Warnings, fmt.Sprintf("SEO data could not be read for %d items", failed))
 	}

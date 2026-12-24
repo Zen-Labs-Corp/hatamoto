@@ -4,7 +4,11 @@
 // See docs/IMPORT-WORDPRESS.md.
 package wpimport
 
-import "time"
+import (
+	"time"
+
+	"hatamoto.dev/core/internal/taxonomy"
+)
 
 // SourceName is the import source label stored in runs, the id map and entity metadata.
 const SourceName = "wordpress"
@@ -139,6 +143,8 @@ type Term struct {
 	ParentSlug  string
 	Link        string
 	ID          string // WordPress term id, "" when the source does not say
+	// SEO holds the values the owner gave the term's page, nil when there are none.
+	SEO *taxonomy.TermSEO
 }
 
 // Media is an attachment of the media library.

@@ -596,7 +596,7 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 		return err
 	}
 	var term *taxonomy.Term
-	kept := false
+	kept, own := false, false
 	if ok {
 		label := fmt.Sprintf("%s %q", kind, t.Name)
 		now, gerr := r.d.Taxonomy.GetTerm(ctx, id)
@@ -625,7 +625,7 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 			// A term of that name exists already (a re-run without the map): adopt it.
 			if existing, gerr := r.d.Taxonomy.GetTermBySlug(ctx, kind, slug); gerr == nil {
 				if r.state.Mode == ModeExisting {
-					term, err = existing, nil // the site's own term: used as is
+					term, err, own = existing, nil, true // the site's own term: used as is
 				} else {
 					desc := t.Description
 					term, err = r.d.Taxonomy.UpdateTerm(ctx, taxonomy.UpdateTermInput{ID: existing.ID, Name: t.Name, Slug: slug, Description: &desc, ParentID: parent, ClearParent: parent == nil})
@@ -635,6 +635,9 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 	}
 	if err != nil {
 		return err
+	}
+	if !own && !kept {
+		r.setTermSEO(ctx, t, term)
 	}
 	r.termIDs[k] = term.ID
 	r.res.Terms++
