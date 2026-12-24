@@ -582,10 +582,20 @@ func (s *URLSnapshot) PostArchivePath() string {
 	return defaultPostArchive
 }
 
-// PostPath is the canonical path of the post with the given slug.
+// HasPostArchive reports whether a page lists the posts at PostArchivePath: a
+// post type with a URL pattern of its own has one only when it is set.
+func (s *URLSnapshot) HasPostArchive() bool {
+	c := s.postConfig()
+	return c != nil && c.ArchivePath != ""
+}
+
+// PostPath is the canonical path of the post with the given slug, "" when the
+// posts' URL pattern needs more than the slug (a date or a category).
 func (s *URLSnapshot) PostPath(slug string) string {
 	if c := s.postConfig(); c != nil {
-		if loc, found, err := s.Locate(c.SchemaSlug, nil, urlpattern.Vars{Slug: slug}); err == nil && found {
+		if loc, found, err := s.Locate(c.SchemaSlug, nil, urlpattern.Vars{Slug: slug}); err != nil {
+			return ""
+		} else if found {
 			return loc.Path
 		}
 	}

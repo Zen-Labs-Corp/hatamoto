@@ -25,7 +25,10 @@ func (s *Server) buildRedirectChain() *redirect.Chain {
 func (s *Server) wpProvider() *redirect.WPPatternsProvider {
 	return redirect.NewWPPatternsProvider(s.legacyWPRedirects).WithTargets(func(ctx context.Context) redirect.PostTargets {
 		snap := s.urlSnapshot(ctx)
-		t := redirect.PostTargets{Archive: snap.PostArchivePath()}
+		var t redirect.PostTargets
+		if snap.HasPostArchive() {
+			t.Archive = snap.PostArchivePath()
+		}
 		t.Post = func(slug string) string { return snap.PostPath(slug) }
 		return t
 	})

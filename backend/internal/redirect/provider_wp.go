@@ -43,7 +43,8 @@ type WPPatternsProvider struct {
 }
 
 // PostTargets are where legacy WordPress URLs land: the post archive path and
-// a function giving a post's canonical path.
+// a function giving a post's canonical path, "" when the slug alone does not
+// say it (dated post URLs).
 type PostTargets struct {
 	Archive string
 	Post    func(slug string) string
@@ -74,11 +75,14 @@ func (p *WPPatternsProvider) Resolve(ctx context.Context, path string) (*Match, 
 	}
 	t := PostTargets{Archive: "/blog", Post: func(slug string) string { return "/blog/" + slug }}
 	if p.targets != nil {
-		if got := p.targets(ctx); got.Archive != "" && got.Post != nil {
+		if got := p.targets(ctx); got.Post != nil {
 			t = got
 		}
 	}
 	blog := func(rule string) (*Match, string) {
+		if t.Archive == "" { // no page lists the posts: a plain 404 beats a redirect to one
+			return nil, ""
+		}
 		return &Match{Target: t.Archive, Status: 301, Rule: rule}, "exact"
 	}
 
@@ -93,6 +97,10 @@ func (p *WPPatternsProvider) Resolve(ctx context.Context, path string) (*Match, 
 			slug = parts[2]
 		} else if len(parts) >= 4 && reMonthDay.MatchString(parts[2]) {
 			slug = parts[3]
+		}
+		// The site kept its dated permalinks: this is the post's own address.
+		if slug != "" && t.Post(slug) == "" {
+			slug = ""
 		}
 		if slug != "" {
 			return &Match{Target: t.Post(slug), Status: 301, Rule: "wp-dated-permalink"}, "exact"

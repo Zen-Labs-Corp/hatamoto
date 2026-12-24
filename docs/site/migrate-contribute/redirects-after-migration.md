@@ -52,7 +52,7 @@ Sometimes a whole part of the old site moved, such as everything under `/old-blo
 
 ### For a site that came from WordPress
 
-1. Old WordPress sites often have dated post addresses such as `/2024/05/hello`, feed addresses such as `/feed`, and `/page/2` style pages. Hatamoto can forward these families for you with the **legacy WordPress redirects** setting. It is off by default and has no switch in the admin: an owner turns it on with one command, shown on the [Redirect rules](redirect-rules.md) page together with the exact list of what it forwards.
+1. Old WordPress sites often have dated post addresses such as `/2024/05/hello`, feed addresses such as `/feed`, and `/page/2` style pages. Hatamoto can forward these families for you with the **legacy WordPress redirects** setting. The first import into an empty site turns it on. To change it, use **Forward old WordPress addresses** in Settings > General > URLs. The [Redirect rules](redirect-rules.md) page has the exact list of what it forwards.
 
 ## Check it worked
 
