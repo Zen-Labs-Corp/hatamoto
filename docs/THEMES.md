@@ -108,7 +108,8 @@ A section template receives the prepared section as dot:
 Template funcs available to every theme: `hmsec`, `hmf`, `hment` (markers),
 `cta`/`safeurl`/`safeHref` (validated hrefs; `http`, `https`, `mailto`, `tel`,
 `sms` and relative only), `telHref`, `imgsrc`, `embedAllowed`, `dict`, `list`,
-`seq`, `join`, `default`, `hasPrefix`, `year`, plus `sanitisedHTML`,
+`seq`, `join`, `default`, `hasPrefix`, `year`, `textDir` ("rtl" for a language
+written from right to left, else empty), plus `sanitisedHTML`,
 `formatDate` and `readingTime` (see
 [Per-schema layouts and entity data](#per-schema-layouts-and-entity-data)),
 the arithmetic, string and JSON funcs, `sanitisedSectionHTML`, `pageNum`, `queryParam`,
@@ -677,12 +678,14 @@ The engine picks the first layout that exists, trying the candidates in order:
 | View | Candidates |
 | --- | --- |
 | entity page | `single-<schema>` → `single` → `page` (a `doc` entity uses `single-doc`) |
-| homepage | `home` → `page` |
+| homepage | `home` → `page`; the page chosen as the homepage, when `home` leaves it out: `single-page` → `single` → `page` (see below) |
 | schema archive (`/blog`) | `archive-<schema>` → `archive` → `page` |
 | term archive (`/category/x`, `/tag/x`, `/genre/x/y`) | `taxonomy-<kind>` (`category`, `tag` or a custom kind) → `taxonomy` → `page` |
 | author (`/author/x`) | `author` → `page` |
 | search (`/search?q=`, optional `&type=<schema slug>`) | `search` → `page` |
 | not found / error | `404` / `error` |
+
+When a page is chosen as the homepage (Settings > General, or a WordPress import of a site with a static front page) and has a body or sections, `/` shows that page whatever the theme. The engine runs the `content` block of the theme's `home` layout with and without a page body and a section; when the output is the same, the layout leaves the page out (a blog front page), and `/` renders through the entity page candidates with `.Kind` `single`. The answer is cached per theme version and theme settings. A `home` layout that prints the page (`{{template "page-body" .}}`, `.Body` or `.Blocks`), always or under one of its settings, keeps `/`.
 
 The default theme ships `archive-release.html`, a changelog layout for a schema
 with slug `release` and an `archive_path`. It lists entries inline (not the

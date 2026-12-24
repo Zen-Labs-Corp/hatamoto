@@ -41,6 +41,12 @@ type RESTOptions struct {
 type RESTSource struct {
 	c    *Client
 	opts RESTOptions
+	// listed are the post types and taxonomies the REST API names, shown or
+	// skipped; a sitemap of any other type is one REST hides (hiddenTypes).
+	listed map[string]bool
+	// sitemaps maps each sub-sitemap of the old sitemap that was read to the
+	// addresses it lists.
+	sitemaps map[string][]string
 }
 
 // NewRESTSource builds the source; nothing is fetched yet.
@@ -89,21 +95,30 @@ func skipType(name string) bool {
 		"user_request", "elementor_library", "wpcf7_contact_form", "wpforms", "shop_order", "shop_coupon":
 		return true
 	}
-	return formPluginType[name] || diviInternalType[name]
+	return formPluginType[name] != "" || diviInternalType[name]
 }
 
 // formPluginType are the post types in which form plugins keep their forms,
-// settings and entries. They are no pages: imported as content they became
-// public pages of form settings ("Email Notification" with the notification's
-// JSON) or of people's entries, and the scan offered them as content types.
-var formPluginType = map[string]bool{
-	"everest_form": true, "forminator_forms": true, "metform-form": true, "metform-entry": true,
-	"mc4wp-form": true, "nf_sub": true, "frm_form_actions": true, "frm_styles": true, "kadence_form": true,
+// settings and entries, with what one record is. They are no pages: imported
+// as content they became public pages of form settings ("Email Notification"
+// with the notification's JSON) or of people's entries, and the scan offered
+// them as content types.
+var formPluginType = map[string]string{
+	"everest_form": "Everest Forms form", "forminator_forms": "Forminator form",
+	"metform-form": "MetForm form", "metform-entry": "MetForm entry", "mc4wp-form": "MC4WP form",
+	"nf_sub": "Ninja Forms entry", "frm_form_actions": "Formidable form action", "frm_styles": "Formidable style",
+	"kadence_form": "Kadence Blocks form",
+	"um_form":      "Ultimate Member form", "um_directory": "Ultimate Member directory", "popup_theme": "Popup Maker theme",
+	"pum_cta": "Popup Maker call to action", "sp_eap_template": "Easy Accordion template",
 }
 
 func skipTaxonomy(name string) bool {
 	switch name {
-	case "nav_menu", "link_category", "post_format", "wp_theme", "wp_template_part_area", "wp_pattern_category", "language", "post_translations", "term_language", "term_translations":
+	case "nav_menu", "link_category", "post_format", "wp_theme", "wp_template_part_area", "wp_pattern_category", "language", "post_translations", "term_language", "term_translations",
+		// WooCommerce's own bookkeeping, never public: a product's kind
+		// (simple, variable), its catalogue visibility and its shipping class.
+		// From an export file they became public archives such as /product_type/simple/.
+		"product_type", "product_visibility", "product_shipping_class":
 		return true
 	}
 	return false
@@ -130,7 +145,9 @@ type restPost struct {
 	FeaturedMedia int         `json:"featured_media"`
 	Parent        int         `json:"parent"`
 	MenuOrder     int         `json:"menu_order"`
+	CommentStatus string      `json:"comment_status"`
 	Lang          string      `json:"lang"`
+	Sticky        bool        `json:"sticky"`
 	Yoast         *yoastHead  `json:"yoast_head_json"`
 }
 
@@ -151,7 +168,13 @@ type yoastHead struct {
 	OGImage []struct {
 		URL string `json:"url"`
 	} `json:"og_image"`
-	OGTitle string `json:"og_title"`
+	OGTitle       string `json:"og_title"`
+	OGDescription string `json:"og_description"`
+	// Yoast sends the X (Twitter) values only when the owner set them, or
+	// when they differ from the social ones.
+	TwitterTitle       string `json:"twitter_title"`
+	TwitterDescription string `json:"twitter_description"`
+	TwitterImage       string `json:"twitter_image"`
 }
 
 func wpTime(s string) time.Time {
@@ -180,7 +203,7 @@ func (n *wpNumber) UnmarshalJSON(b []byte) error {
 }
 
 // mediaFields is what the importer reads of an attachment.
-const mediaFields = "id,date_gmt,source_url,mime_type,alt_text,title,caption,media_details"
+const mediaFields = "id,date_gmt,source_url,mime_type,alt_text,title,caption,link,media_details"
 
 // mediaOneByOne reads a media page the site failed to serve item by item. A
 // plugin can make WordPress fail on one attachment's media_details (seen on SVG
@@ -233,6 +256,13 @@ func refusedError(err error, authed bool) error {
 	var he *HTTPError
 	if !errors.As(err, &he) || (he.Status != http.StatusUnauthorized && he.Status != http.StatusForbidden) {
 		return nil
+	}
+	if he.Status == http.StatusUnauthorized && !strings.HasPrefix(strings.TrimSpace(he.Body), "{") {
+		// WordPress and its plugins answer the REST API in JSON; a web page
+		// comes from the web server, which asks for a password of its own.
+		return fmt.Errorf("WordPress could not be read: the old site asks for a password in front of the whole site (HTTP %d). "+
+			"This is the password a host or a staging copy asks every visitor for, not your WordPress password. "+
+			"Switch it off while you import, and on again afterwards. An export file does not help here: the pictures are fetched from the site too", he.Status)
 	}
 	said := ""
 	var body struct {
@@ -321,12 +351,8 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		}
 	}
 	home := strings.TrimRight(firstNonEmpty(idx.Home, idx.URL, s.c.Base.String()), "/")
-	d.Site = Site{URL: home, Title: html.UnescapeString(idx.Name), Tagline: html.UnescapeString(idx.Desc), Timezone: idx.Timezone}
+	d.Site = Site{URL: home, Title: html.UnescapeString(idx.Name), Tagline: html.UnescapeString(idx.Desc), Timezone: siteTimezone(idx.Timezone, idx.GMTOffset)}
 	d.Site.HomePath = homePathOf(home)
-	if off := float64(idx.GMTOffset); d.Site.Timezone == "" && off == float64(int(off)) && off != 0 {
-		// A fixed offset: Etc/GMT zones count the other way round (UTC+2 is Etc/GMT-2).
-		d.Site.Timezone = fmt.Sprintf("Etc/GMT%+d", -int(off))
-	}
 	d.Detect.Namespaces = idx.Namespaces
 	say(fmt.Sprintf("connected to %s (%s)", d.Site.URL, d.Site.Title))
 
@@ -403,15 +429,17 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		Name         string `json:"name"`
 		Slug         string `json:"slug"`
 		RESTBase     string `json:"rest_base"`
+		RESTNS       string `json:"rest_namespace"`
 		Hierarchical bool   `json:"hierarchical"`
 		HasArchive   any    `json:"has_archive"`
 	}
-	type typeRef struct{ slug, base string }
+	// ns is the route's namespace: a plugin may serve its type under its own.
+	type typeRef struct{ slug, base, ns string }
 	var pts []typeRef
 	customCSSListed := false
 	if _, err := s.c.JSON(ctx, "/wp/v2/types", nil, &types); err != nil {
 		d.Warnings = append(d.Warnings, "could not list content types, importing posts and pages only: "+err.Error())
-		pts = []typeRef{{"post", "posts"}, {"page", "pages"}}
+		pts = []typeRef{{"post", "posts", wpV2}, {"page", "pages", wpV2}}
 	} else {
 		names := make([]string, 0, len(types))
 		for n := range types {
@@ -420,6 +448,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		sort.Strings(names)
 		for _, n := range names {
 			t := types[n]
+			s.list(n)
 			has, archiveSlug := restHasArchive(t.HasArchive)
 			if n == "custom_css" && t.RESTBase != "" {
 				customCSSListed = true
@@ -428,12 +457,14 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			if skipType(n) || t.RESTBase == "" {
 				continue
 			}
-			pts = append(pts, typeRef{n, t.RESTBase})
+			pts = append(pts, typeRef{n, t.RESTBase, firstNonEmpty(strings.Trim(t.RESTNS, "/"), wpV2)})
 			if n != "post" && n != "page" {
 				d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: n, Name: t.Name, RESTBase: t.RESTBase, Hierarchical: t.Hierarchical, HasArchive: has, ArchiveSlug: archiveSlug})
 			}
 		}
 	}
+
+	s.typesWithoutPages(ctx, d)
 
 	if d.CustomCSS == "" && !customCSSListed {
 		d.CustomCSSNote = "not available through the REST API; import a WXR export to bring it across"
@@ -450,6 +481,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		d.Warnings = append(d.Warnings, "could not list taxonomies, importing categories and tags only: "+err.Error())
 	} else {
 		for n, t := range taxes {
+			s.list(n)
 			if !skipTaxonomy(n) && t.RESTBase != "" {
 				taxBase[n] = t.RESTBase
 			}
@@ -491,7 +523,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			if t.Parent != 0 {
 				parent = termByID[tax][t.Parent].slug
 			}
-			d.Terms = append(d.Terms, Term{Taxonomy: tax, Slug: t.Slug, Name: html.UnescapeString(t.Name), Description: html.UnescapeString(t.Description), ParentSlug: parent, Link: t.Link})
+			d.Terms = append(d.Terms, Term{Taxonomy: tax, Slug: t.Slug, Name: html.UnescapeString(t.Name), Description: html.UnescapeString(t.Description), ParentSlug: parent, Link: t.Link, ID: strconv.Itoa(t.ID)})
 		}
 	}
 	say(fmt.Sprintf("read %d terms", len(d.Terms)))
@@ -530,6 +562,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			Alt     string   `json:"alt_text"`
 			Title   rendered `json:"title"`
 			Caption rendered `json:"caption"`
+			Link    string   `json:"link"`
 			Details struct {
 				Sizes map[string]struct {
 					URL string `json:"source_url"`
@@ -540,7 +573,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			return err
 		}
 		med := Media{ID: strconv.Itoa(m.ID), URL: m.Src, Mime: m.Mime, Alt: m.Alt, Title: html.UnescapeString(m.Title.Rendered),
-			Caption: stripTags(m.Caption.Rendered), Date: wpTime(m.DateGMT)}
+			Caption: stripTags(m.Caption.Rendered), Date: wpTime(m.DateGMT), Link: m.Link}
 		for _, sz := range m.Details.Sizes {
 			if sz.URL != "" && sz.URL != m.Src {
 				med.Sizes = append(med.Sizes, sz.URL)
@@ -571,8 +604,8 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			q.Set("lang", lang)
 		}
 		for _, pt := range pts {
-			route := "/wp/v2/" + pt.base
-			err := s.c.Paged(ctx, route, q, s.opts.MaxItems-seen, func(raw jsontext.Value) error {
+			route := "/" + pt.ns + "/" + pt.base
+			add := func(raw jsontext.Value) error {
 				var p restPost
 				if err := jsonx.Unmarshal(raw, &p, remoteOpts); err != nil {
 					return err
@@ -595,14 +628,17 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 					Date: wpTime(p.DateGMT), Modified: wpTime(p.ModifiedGMT),
 					Protected: p.Content.Protected || p.Password != "",
 					Lang:      p.Lang, // empty (untranslated type): the site default, not the pass language
+					Sticky:    p.Sticky,
 				}
 				if it.Protected && p.Content.Raw != "" {
 					it.Content = p.Content.Raw // the rendered body of a protected post is the password form
 				}
+				it.Content, it.AdminNotices = cutAdminNotices(it.Content)
 				if p.Parent != 0 {
 					it.ParentID = strconv.Itoa(p.Parent)
 				}
 				it.MenuOrder = p.MenuOrder
+				it.CommentsClosed = p.CommentStatus == "closed"
 				if p.FeaturedMedia != 0 {
 					it.FeaturedMedia = strconv.Itoa(p.FeaturedMedia)
 				}
@@ -629,8 +665,16 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				}
 				d.Items = append(d.Items, it)
 				return nil
-			})
+			}
+			err := s.c.Paged(ctx, route, q, s.opts.MaxItems-seen, add)
+			if err == nil && pt.slug == eventType {
+				s.loadEvents(ctx, d, pt.base, q, add)
+			}
 			if err != nil {
+				if ctx.Err() == nil && pluginTypeUnreadable(pt.slug, pt.ns, err) {
+					d.Warnings = append(d.Warnings, fmt.Sprintf("The content type %q could not be read and is left out: %s. It belongs to a plugin; the rest of the site is not affected.", pt.slug, shortError(err)))
+					continue
+				}
 				if rerr := refusedError(err, s.c.Authed()); rerr != nil {
 					return nil, rerr
 				}
@@ -644,15 +688,23 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		say(fmt.Sprintf("Polylang sent no item languages: %d items tagged from their addresses", n))
 	}
 	s.leftBehind(ctx, d, acfItems)
+	markShop(d, s.shopPageIDs(ctx, d))
 	s.elementorPostCSS(ctx, d)
 	s.notePatterns(ctx, d)
+	s.widgetsLeft(ctx, d)
 	s.loadSEO(ctx, d)
+	readPalette(ctx, s.c, d)
 	s.loadMenus(ctx, d)
 	if s.c.Authed() {
 		s.loadNavigation(ctx, d)
 	}
 	d.OldURLs = s.sitemapURLs(ctx, d)
 	say(fmt.Sprintf("old sitemap lists %d URLs", len(d.OldURLs)))
+	s.hiddenTypes(d)
+	noteSticky(d)
+	d.LeftOutURLs = formPluginURLs(s.sitemaps)
+	s.eventArchive(ctx, d)
+	placeEvents(d)
 	leaveOutByDefault(d)
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
@@ -703,9 +755,11 @@ func seoFromYoast(y *yoastHead) SEO {
 	if len(y.OGImage) > 0 {
 		out.OGImage = y.OGImage[0].URL
 	}
-	// Only the title: Yoast fills og_description from the excerpt as often as
-	// from the meta description, so a custom one cannot be told apart.
 	out.OGTitle = html.UnescapeString(y.OGTitle)
+	out.OGDescription = ownSocialDescription(html.UnescapeString(y.OGDescription), out.Description)
+	out.XTitle = apartFrom(html.UnescapeString(y.TwitterTitle), out.OGTitle)
+	out.XDescription = apartFrom(html.UnescapeString(y.TwitterDescription), html.UnescapeString(y.OGDescription))
+	out.XImage = apartFrom(y.TwitterImage, out.OGImage)
 	return out
 }
 
@@ -749,7 +803,7 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 	sem := make(chan struct{}, s.opts.Concurrency)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
-	failed := 0
+	failed, closed := 0, 0
 	for i := range d.Items {
 		it := &d.Items[i]
 		if it.Status == wpTrash {
@@ -771,6 +825,9 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 			defer mu.Unlock()
 			if err != nil {
 				failed++
+				if he, ok := errors.AsType[*HTTPError](err); ok && he.Status == http.StatusServiceUnavailable {
+					closed++
+				}
 				return
 			}
 			if seo.Title != "" || seo.Description != "" || seo.NoIndex || seo.NoFollow {
@@ -779,7 +836,18 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 		}()
 	}
 	wg.Wait()
+	if plugin != "yoast" {
+		if w := dropHoldingPageSEO(d); w != "" {
+			d.Warnings = append(d.Warnings, w)
+		}
+	}
 	markRenderedTitles(d)
+	if closed > 0 {
+		d.Warnings = append(d.Warnings, fmt.Sprintf("SEO data could not be read for %d items: the site answered 503, as a maintenance mode does. "+
+			"Switch it off in WordPress and scan again to bring their titles and descriptions over.", closed))
+		failed -= closed
+	}
+	s.loadTermSEO(ctx, d, plugin)
 	if failed > 0 {
 		d.Warnings = append(d.Warnings, fmt.Sprintf("SEO data could not be read for %d items", failed))
 	}
@@ -832,8 +900,18 @@ func ParseHead(page, source string) SEO {
 	if m := titleRe().FindStringSubmatch(page); m != nil {
 		out.Title = strings.TrimSpace(html.UnescapeString(m[1]))
 	}
+	// The X (Twitter) tags, and og:description to tell them from: plugins print
+	// the social values there unless the owner set X ones apart.
+	x := map[string]string{}
+	ogDescription := ""
 	for _, tag := range metaTagRe().FindAllString(page, -1) {
 		a := attrsOf(tag)
+		if k := strings.ToLower(firstNonEmpty(a["name"], a["property"])); strings.HasPrefix(k, "twitter:") && x[k] == "" {
+			x[k] = strings.TrimSpace(a["content"])
+		}
+		if a["property"] == "og:description" && ogDescription == "" {
+			ogDescription = a["content"]
+		}
 		switch strings.ToLower(a["name"]) {
 		case "description":
 			out.Description = a["content"]
@@ -847,8 +925,6 @@ func ParseHead(page, source string) SEO {
 		if a["property"] == "og:image" && out.OGImage == "" {
 			out.OGImage = a["content"]
 		}
-		// The title only, as for Yoast: plugins print an excerpt as the default
-		// og:description, which cannot be told from a custom one.
 		if a["property"] == "og:title" && out.OGTitle == "" {
 			out.OGTitle = strings.TrimSpace(a["content"])
 		}
@@ -858,6 +934,10 @@ func ParseHead(page, source string) SEO {
 			out.Canonical = attrsOf(tag)["href"]
 		}
 	}
+	out.OGDescription = ownSocialDescription(ogDescription, out.Description)
+	out.XTitle = apartFrom(x["twitter:title"], out.OGTitle)
+	out.XDescription = apartFrom(x["twitter:description"], ogDescription)
+	out.XImage = apartFrom(x["twitter:image"], out.OGImage)
 	return out
 }
 
@@ -1085,8 +1165,10 @@ func (s *RESTSource) sitemapURLs(ctx context.Context, d *Dump) []string {
 		}
 	}
 	for _, u := range candidates {
-		urls, err := s.readSitemap(ctx, u, 0, &sitemapBudget{maps: 200, urls: 200000})
+		b := &sitemapBudget{maps: 200, urls: 200000, read: map[string][]string{}}
+		urls, err := s.readSitemap(ctx, u, 0, b)
 		if err == nil && len(urls) > 0 {
+			s.sitemaps = b.read
 			return urls
 		}
 	}
@@ -1115,7 +1197,11 @@ func publishedLinks(items []Item) []string {
 	return out
 }
 
-type sitemapBudget struct{ maps, urls int }
+type sitemapBudget struct {
+	maps, urls int
+	// read maps each sitemap of addresses (not an index) to its addresses.
+	read map[string][]string
+}
 
 func cutPrefixFold(s, prefix string) (string, bool) {
 	if len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix) {
@@ -1139,6 +1225,9 @@ func (s *RESTSource) readSitemap(ctx context.Context, u string, depth int, b *si
 		return nil, err
 	}
 	b.urls -= len(locs)
+	if kind != "index" && b.read != nil {
+		b.read[u] = locs
+	}
 	if kind == "index" {
 		var all []string
 		for _, l := range locs {
@@ -1591,7 +1680,11 @@ func (s *RESTSource) leftBehind(ctx context.Context, d *Dump, acfItems int) {
 	var none []struct{}
 	if hdr, err := s.c.JSON(ctx, "/wp/v2/comments", url.Values{"per_page": {"1"}, "_fields": {"id"}}, &none); err == nil {
 		if n, _ := strconv.Atoi(hdr.Get("X-WP-Total")); n > 0 {
-			d.Warnings = append(d.Warnings, fmt.Sprintf("%d published comments are not read over the site's address: to keep them, import an export file instead (in WordPress: Tools > Export > All content)", n))
+			what, them := plural(n, "published comment is", "published comments are"), "them"
+			if n == 1 {
+				them = "it"
+			}
+			d.Warnings = append(d.Warnings, fmt.Sprintf("%s not read over the site's address: to keep %s, import an export file instead (in WordPress: Tools > Export > All content)", what, them))
 		}
 	}
 	acf := acfItems > 0

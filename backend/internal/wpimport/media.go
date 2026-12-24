@@ -1,6 +1,7 @@
 package wpimport
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/media"
 )
@@ -111,7 +114,7 @@ func (r *Runner) importMedia(ctx context.Context) {
 			switch {
 			case err != nil:
 				r.res.MediaFailed++
-				r.res.Errors = append(r.res.Errors, ItemError{Kind: "media", ID: m.ID, Title: m.URL, Err: err.Error()})
+				r.res.Errors = append(r.res.Errors, mediaError(m.ID, m.URL, err))
 				if u, perr := url.Parse(m.URL); perr == nil {
 					r.media.failure(mediaKey(u), err)
 				}
@@ -133,7 +136,7 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 	} else if ok {
 		if m, err := r.d.Media.Get(ctx, id); err == nil {
 			r.media.add(src, m)
-			return m, true, nil
+			return m, true, r.putOldFile(ctx, src.URL, m.ID, "")
 		}
 	}
 	m, reused, sum, err := r.download(ctx, src.URL, src.Mime, src.Title)
@@ -154,8 +157,22 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 	if err := r.st.Put(context.WithoutCancel(ctx), r.run.ID, KindMedia, src.ID, m.ID, sum); err != nil {
 		return nil, false, err
 	}
-	return m, reused, nil
+	return m, reused, r.putOldFile(ctx, src.URL, m.ID, sum)
 }
+
+// putOldFile records which library file an old wp-content/uploads address
+// became, so the site can forward that address (see OldFileSourceID).
+func (r *Runner) putOldFile(ctx context.Context, raw string, id uuid.UUID, sum string) error {
+	u, err := url.Parse(raw)
+	if err != nil || !strings.Contains(u.Path, "/wp-content/uploads/") {
+		return nil
+	}
+	return r.st.Put(context.WithoutCancel(ctx), r.run.ID, KindMedia, OldFileSourceID(u.Path), id, sum)
+}
+
+// OldFileSourceID is the id map key of an old file address: every size of a
+// picture has the key of its original.
+func OldFileSourceID(path string) string { return "file:" + mediaKey(&url.URL{Path: path}) }
 
 // download fetches rawURL and stores it unless the same bytes were imported before.
 func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*media.Media, bool, string, error) {
@@ -199,7 +216,7 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 		return nil, false, "", &TooLargeError{Name: name, SizeBytes: size, LimitMB: fe.LimitMB}
 	}
 	if err != nil {
-		return nil, false, "", fmt.Errorf("%s: %w", name, err)
+		return nil, false, "", refusedFileError(name, err)
 	}
 	r.hashes[sum] = m
 	return m, false, sum, nil
@@ -226,19 +243,22 @@ func (r *Runner) resolveMedia(ctx context.Context) func(u *url.URL) (string, boo
 			abs.Scheme, abs.Host = base.Scheme, base.Host
 		}
 		// The original, not a "-300x200" size: sizes exist only on the old server.
-		m, _, _, err := r.download(ctx, abs.String(), "", "")
+		m, _, sum, err := r.download(ctx, abs.String(), "", "")
 		if err != nil {
 			if orig := originalURL(&abs); orig != abs.String() {
-				m, _, _, err = r.download(ctx, orig, "", "")
+				m, _, sum, err = r.download(ctx, orig, "", "")
 			}
 		}
 		if err != nil {
 			r.media.failure(key, err)
-			r.res.Errors = append(r.res.Errors, ItemError{Kind: "media", Title: abs.String(), Err: err.Error()})
+			r.res.Errors = append(r.res.Errors, mediaError("", abs.String(), err))
 			return "", false
 		}
 		r.media.addKey(key, m)
 		r.res.MediaImported++
+		if err := r.putOldFile(ctx, abs.String(), m.ID, sum); err != nil {
+			r.res.Warnings = append(r.res.Warnings, "old file address not recorded: "+err.Error())
+		}
 		if m.PublicURL == nil {
 			return "", false
 		}
@@ -269,4 +289,19 @@ func nameForBytes(name, sniffed string) string {
 		return name
 	}
 	return strings.TrimSuffix(name, ext) + exts[0]
+}
+
+// refusedFileError words a file the media library would not take for the
+// report: which kind of file, and that its links are now plain text (the
+// rewrite unlinks them), instead of "invalid mime type".
+func refusedFileError(name string, err error) error {
+	if !errors.Is(err, media.ErrInvalidMimeType) {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	ext := strings.ToLower(path.Ext(name))
+	if ext == "" || media.MIMEForExtension(ext) == "" {
+		return fmt.Errorf("%s: the media library does not take %s files, so the file was not copied and links to it are now plain text. "+
+			"Save it as a PDF or in a current Office format (.docx, .xlsx, .pptx), upload it under Media and link it again", name, cmp.Or(ext, "these"))
+	}
+	return fmt.Errorf("%s: the file is not a real %s file (the old site may have sent an error page in its place), so it was not copied and links to it are now plain text", name, ext)
 }

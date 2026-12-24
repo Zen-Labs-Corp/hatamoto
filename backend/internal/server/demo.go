@@ -16,6 +16,7 @@ import (
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/middleware"
+	"hatamoto.dev/core/internal/urlpattern"
 )
 
 // demoBannerHTML is the small fixed strip public pages carry in demo mode:
@@ -40,7 +41,7 @@ func (s *Server) demoAPIGuard(next http.Handler) http.Handler {
 func demoBanner(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if r.Method != http.MethodGet || p == defaultAdminPrefix || strings.HasPrefix(p, defaultAdminPrefix+"/") || strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/p/") || strings.HasPrefix(p, "/media/") {
+		if r.Method != http.MethodGet || p == defaultAdminPrefix || strings.HasPrefix(p, defaultAdminPrefix+"/") || strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/p/") || strings.HasPrefix(p, "/media/") && !urlpattern.MediaPagePath(p) {
 			next.ServeHTTP(w, r)
 			return
 		}

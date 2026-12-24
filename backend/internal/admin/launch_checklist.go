@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -54,6 +56,14 @@ type launchState struct {
 
 	SEOKnown bool
 	Verified bool
+
+	AddressKnown bool
+	Address      string // the site address in use, "" when none is set
+	// AddressPinned: PUBLIC_BASE_URL sets it, so Settings cannot change it.
+	AddressPinned bool
+	AdminHost     string // the host the admin was opened on, "" when it says nothing
+
+	Access siteaccess.Mode // the site access mode, "" when not known
 }
 
 // launchItem is one row of the launch checklist.
@@ -161,10 +171,16 @@ func launchItems(adminPath string, s launchState) []launchItem {
 		}
 		add(it)
 	}
+	if s.AddressKnown {
+		add(launchAddress(adminPath, s))
+	}
 	if s.SEOKnown {
 		it := launchItem{Group: launchGroupRun, Title: "Search engines", State: launchDone,
 			Detail: "Sitemap and robots.txt are live."}
-		if !s.Verified {
+		if held := launchAccess(s.Access); held != "" {
+			it.State, it.Detail = launchTodo, held
+			it.Action = launchButton(it.State, "Open the site", adminPath+siteAccessPath)
+		} else if !s.Verified {
 			it.Note = "Search Console not verified."
 			it.Action = launchButton(it.State, "Verify", adminPath+seoVerificationPath)
 		}
@@ -273,6 +289,22 @@ func (a *Admin) launchReads() []launchRead {
 			return func(s *launchState) { s.TwoFAKnown, s.TwoFARequired = true, p != siteconfig.TwoFactorOptional }, nil
 		}})
 	}
+	if d.BaseURL != nil {
+		rs = append(rs, launchRead{"site address", a.launchAddressRead})
+	}
+	if d.SiteAccess != nil {
+		rs = append(rs, launchRead{"site access", func(ctx context.Context) (func(*launchState), error) {
+			set, err := d.SiteAccess.Get(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return func(s *launchState) {
+				if set.On() {
+					s.Access = set.Mode
+				}
+			}, nil
+		}})
+	}
 	if d.SEO != nil {
 		rs = append(rs, launchRead{"seo", func(ctx context.Context) (func(*launchState), error) {
 			c, err := d.SEO.Get(ctx)
@@ -283,6 +315,23 @@ func (a *Admin) launchReads() []launchRead {
 		}})
 	}
 	return rs
+}
+
+// launchAddressRead reads the site address in use and where the admin was opened.
+func (a *Admin) launchAddressRead(ctx context.Context) (func(*launchState), error) {
+	host, _ := ctx.Value(adminHostKey{}).(string)
+	pinned := a.pinnedBaseURL()
+	address := pinned
+	if address == "" && a.deps.Site != nil {
+		cfg, err := a.deps.Site.Get(ctx)
+		if err != nil {
+			return nil, err
+		}
+		address = strings.TrimRight(strings.TrimSpace(cfg.PublicBaseURL), "/")
+	}
+	return func(s *launchState) {
+		s.AddressKnown, s.Address, s.AddressPinned, s.AdminHost = true, address, pinned != "", host
+	}, nil
 }
 
 // launchHome reads whether the first-boot home page was replaced. It checks the

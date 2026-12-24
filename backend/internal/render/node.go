@@ -16,10 +16,17 @@ import (
 
 // BaseCSS is the builder's own stylesheet for containers and core widgets.
 // Defaults only; every StyleSpec property overrides through .hm-n-<id>.
+//
+// A button stays display:inline-block (the "display" setting has no
+// inline-flex), and this sheet loads after the theme's, so a theme's
+// .hm-btn{display:inline-flex;align-items:center} no longer centres its text.
+// align-content:center does that for a block container of any height (a
+// theme's min-height pill included), and text-align:center for a button that
+// is wider than its text.
 const BaseCSS = `.hm-c{display:flex;flex-direction:column;box-sizing:border-box;min-width:0}` +
 	`.hm-c--grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}` +
 	`.hm-c--page{max-width:var(--hm-container,72rem);margin-inline:auto;padding-inline:var(--hm-space-4,1rem)}` +
-	`.hm-w-btn{display:inline-block;align-self:flex-start}` +
+	`.hm-w-btn{display:inline-block;align-self:flex-start;align-content:center;text-align:center}` +
 	`.hm-w-img{max-width:100%;height:auto;display:block}` +
 	`picture{display:contents}picture>source{display:none}` +
 	`.hm-w-spacer{height:var(--hm-space-8,2rem)}` +
@@ -347,7 +354,8 @@ func (e *Engine) docBlocks(c *compiled, v *PageView) ([]preparedSection, builder
 		blocks = append(blocks, preparedSection{
 			Section: Section{ID: n.ID},
 			Comment: nativeSentinel,
-			Native:  template.HTML(b.String()), // #nosec G203 -- built from escaped values
+			// Internal links in rich text follow a renamed page, as in a page body.
+			Native: template.HTML(RewriteEntityLinks(b.String(), v.EntityLinks)), // #nosec G203 -- built from escaped values, only href replaced with a registry path
 		})
 	}
 	bc.compilePresets(v.Site.Design)

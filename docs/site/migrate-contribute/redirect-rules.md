@@ -118,7 +118,7 @@ The [WordPress import](wordpress-import-reference.md) writes rows of its own for
 
 ## The WordPress families
 
-`legacy_wp_redirects` is a site setting, read and written by owners through `GET` and `PATCH /api/v1/settings/site`. Its default is **off**, and it has no switch in the admin. Turn it on for a site imported from WordPress:
+`legacy_wp_redirects` is a site setting. Its default is **off**. The first WordPress import into an empty site turns it on and says so in its report; a later import leaves it as you set it, and an import into a site with content of its own never changes it. To turn it on or off yourself, use **Forward old WordPress addresses** in Settings > General > URLs. Owners can also read and write it through `GET` and `PATCH /api/v1/settings/site`:
 
 ```bash
 curl -X PATCH https://example.com/api/v1/settings/site \
@@ -134,11 +134,18 @@ While it is on, these old WordPress address shapes answer 301:
 | Old address | Goes to |
 |---|---|
 | `/page/N` (root pagination) | The post archive |
-| `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address |
-| `/feed` and `/comments/feed` | The post archive |
-| `/wp-json`, `/wp-admin`, `/wp-content`, `/wp-login.php` and anything below them | The post archive |
+| `/YYYY/MM` and `/YYYY/MM/DD` (month and day archives) | The post archive |
+| `/YYYY` (year archive) | The post archive, unless a published page or post has that slug |
+| `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address. Not forwarded when your posts use dated addresses themselves |
+| `/feed`, also `/feed/rss2`, `/feed/rss` and `/feed/rdf` | The site's feed, `/feed.xml` |
+| `/feed/atom` | The site's Atom feed, `/atom.xml` |
+| `/comments/feed` | The post archive |
+| `/<address>/page/N` (page numbers of any archive, such as `/category/news/page/2`) | `/<address>`, the first page |
+| `/<address>/feed`, also `/feed/rss2`, `/feed/atom`, `/feed/rss` and `/feed/rdf` (feeds of a category, a post or an author) | `/<address>` |
 
-The post archive and post addresses come from the `post` content type's URL settings (`/blog` and `/blog/<slug>` when nothing else is set). Author, category and tag archives are not part of this list: they are ordinary routes of the site. Leave the setting off on a site that never ran WordPress, where these paths should answer 404. The WordPress import writes explicit 301 rows wherever the new URL differs, so this switch is a safety net for the long tail of old links, not a replacement for the audit.
+The old address of a file the WordPress import brought in (`/wp-content/uploads/2025/03/photo.jpg`, or a size of it such as `photo-300x200.jpg`) answers 301 to the file in the media library, whether the setting is on or off. A rule of your own for that address comes first. Every other address under `/wp-content/`, and `/wp-json`, `/wp-admin` and `/wp-login.php` with anything below them, answers 404: scanners ask for those all day.
+
+The post archive and post addresses come from the `post` content type's URL settings (`/blog` and `/blog/<slug>` when nothing else is set). When no page lists the posts, the shapes that lead to the post archive are not forwarded. Every target follows the trailing slash setting, so a visitor makes one hop. Hatamoto has no date archives and numbers the pages of an archive with `?page=`, so a WordPress page number lands on the first page. These rules run before pages are looked up, which is why a lone year only redirects when no page or post has that slug. Author, category and tag archives themselves are not part of this list: they are ordinary routes of the site. Leave the setting off on a site that never ran WordPress, where these paths should answer 404. The WordPress import writes explicit 301 rows wherever the new URL differs, so this switch is a safety net for the long tail of old links, not a replacement for the audit.
 
 ## Old admin addresses
 

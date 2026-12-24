@@ -234,6 +234,11 @@ func cf7AddTag(res *CF7Mapped, t cf7Tag, label, inner string, taken map[string]b
 		res.Conditional = true
 		res.Dropped = append(res.Dropped, cf7Dropped(t))
 		return
+	case "turnstile", "recaptcha", "captchac", "captchar":
+		// Turnstile, the old reCAPTCHA tag and Really Simple CAPTCHA's
+		// image and answer: the form had a captcha.
+		markCaptcha(res)
+		return
 	case "text", "email", "url", "number", "range", "date", "textarea", "tel":
 		f.Type = map[string]string{"tel": form.FieldTypePhone, "range": form.FieldTypeNumber}[t.typ]
 		if f.Type == "" {
@@ -249,6 +254,9 @@ func cf7AddTag(res *CF7Mapped, t cf7Tag, label, inner string, taken map[string]b
 	case "select", "radio", "checkbox":
 		f.Type = t.typ
 		f.Options = cf7Options(t.values)
+		if t.typ == "select" && t.flags["first_as_label"] && len(f.Options) > 0 {
+			f.Placeholder, f.Options = html.UnescapeString(f.Options[0].Label), f.Options[1:] // a prompt, not an answer
+		}
 	case "file":
 		f.Type = form.FieldTypeFile
 		f.Validation = &form.FieldValidation{Accept: cf7Accept(t.opts["filetypes"]), MaxMB: cf7MaxMB(t.opts["limit"])}

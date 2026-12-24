@@ -143,12 +143,12 @@
 <div class="hm-field">
 <label class="hm-field__label" for="url">Site address</label>
 <input class="hm-field__control" type="url" id="url" name="url" aria-describedby="url-help">
-<p class="hm-field__help" id="url-help">The public address, like https://example.com. Used in links and emails.</p>
+<p class="hm-field__help" id="url-help">The public address, like https://example.com. Used in links, emails, the sitemap and what search engines are told. Change it when you move to your real domain.</p>
 </div>
 <div class="hm-field">
 <label class="hm-field__label" for="domain">Custom domain</label>
 <input class="hm-field__control" type="text" id="domain" name="domain" aria-describedby="domain-help">
-<p class="hm-field__help" id="domain-help">Optional, like www.example.com</p>
+<p class="hm-field__help" id="domain-help">A note for yourself, like www.example.com. It does not connect a domain: point DNS at the server and set the Site address above.</p>
 </div>
 </div>
 <div class="hm-pair">
@@ -209,6 +209,10 @@
 <label class="hm-radiocard" for="trailing_slash-1"><input class="hm-radiocard__input" type="radio" id="trailing_slash-1" name="trailing_slash" value="on"><span class="hm-radiocard__body"><span class="hm-radiocard__title">Slash</span><span class="hm-muted">/about/. The address without the slash answers with a 301 to it, query string kept.</span></span></label>
 </fieldset>
 
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="legacy-wp-redirects"><input class="hm-field__box" type="checkbox" role="switch" id="legacy-wp-redirects" name="legacy_wp_redirects" value="on" aria-describedby="legacy-wp-redirects-help"><span>Forward old WordPress addresses</span></label><input type="hidden" name="legacy_wp_redirects" value="off">
+<p class="hm-field__help" id="legacy-wp-redirects-help">For a site moved from WordPress. Old feeds, page numbers and dated addresses (/feed/, /page/2/, /2025/03/a-post/) answer with a 301 to the matching page here. Leave it off on a site that never ran WordPress.</p>
+</div>
 </div><footer class="hm-card__foot">
 <button type="submit" class="hm-btn hm-btn--primary"><span>Save URLs</span></button>
 </footer></section>

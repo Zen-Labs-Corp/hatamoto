@@ -117,6 +117,9 @@ type wpfSettings struct {
 	NotificationEnable *jsonBool                 `json:"notification_enable"`
 	Notifications      jsonList[wpfNotification] `json:"notifications"`
 	Confirmations      jsonList[wpfConfirmation] `json:"confirmations"`
+	// Recaptcha is the form's "Enable CAPTCHA" switch: the site's captcha
+	// (WPForms > Settings > CAPTCHA) guards the form.
+	Recaptcha jsonBool `json:"recaptcha"`
 }
 
 // wpfForm is a WPForms form as an export file or a wpforms post holds it.
@@ -178,6 +181,9 @@ func MapWPForms(f wpfForm) MappedForm {
 	}
 	b.notification(f.Settings)
 	b.confirmation(f.Settings)
+	if f.Settings.Recaptcha {
+		markCaptcha(&b.m)
+	}
 	validateMapped(&b.m)
 	validateMapped(&b.m) // a dropped field may have been the target of a rule
 	if b.seen > 0 && b.m.Rules == 0 {
@@ -239,6 +245,7 @@ func (b *wpfBuilder) add(wf wpfField, f form.FormField) int {
 		b.m.Dropped = append(b.m.Dropped, wpfDropped(wf)+" (too many fields)")
 		return -1
 	}
+	consentWording(&f) // after the name is made, which stays the label's
 	if len([]rune(f.Label)) > 200 {
 		f.Label = string([]rune(f.Label)[:200])
 	}
@@ -334,7 +341,7 @@ func (b *wpfBuilder) field(wf wpfField) {
 		b.name(wf, f)
 		return
 	case "captcha", "hcaptcha", "turnstile", "recaptcha":
-		b.note("had a captcha: turn on captcha for this form")
+		markCaptcha(&b.m)
 		return
 	case "pagebreak":
 		b.m.Dropped = append(b.m.Dropped, "multi-page")

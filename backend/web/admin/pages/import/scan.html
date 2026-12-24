@@ -3,7 +3,7 @@
 {{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}{{if .Rep.NoAppPassword}}
 {{template "hm/callout-start" (dict "Kind" "warning" "Title" "Menus will not be imported")}}The scan read the site without an application password, so WordPress did not show its menus, drafts, private posts or settings. To bring them across, create an application password in WordPress under Users, Profile, Application Passwords, then start the import again with it.{{template "hm/callout-end"}}{{end}}
 {{template "hm/card-start" dict "Title" .ModeTitle "ID" "mode" "Heading" "h2"}}
-<p>{{template "hm/badge" (dict "Label" (cond .Existing "Site with content" "Empty site") "Kind" (cond .Existing "warning" "success"))}}</p>
+<p>{{template "hm/badge" .ModeBadge}}</p>
 <p>{{.ModeText}}</p>
 {{if .Rep.ModeNote}}<p class="hm-muted">{{.Rep.ModeNote}}</p>{{end}}
 {{template "hm/card-end"}}
@@ -14,16 +14,17 @@
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Addresses" "ID" "permalinks" "Heading" "h2"}}
 <dl class="hm-dl"><dt>WordPress permalinks</dt><dd>{{if .Rep.Permalink}}<code>{{.Rep.Permalink}}</code>{{else if .Rep.PlainPermalinks}}Plain (<code>?p=12</code>){{else}}Plain (<code>?p=12</code>) or not detected{{end}}</dd>
-<dt>As a URL pattern here</dt><dd>{{if .Rep.PermalinkPattern}}<code>{{.Rep.PermalinkPattern}}</code>{{else if .Rep.PlainPermalinks}}None: pages and posts get this site's addresses, and their old <code>?p=</code> and <code>?page_id=</code> addresses forward to them{{else}}Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect{{end}}</dd>{{if .Rep.TrailingSlash}}
+<dt>As a URL pattern here</dt><dd>{{if .Rep.PermalinkPattern}}<code>{{.Rep.PermalinkPattern}}</code>{{else if .Rep.PlainPermalinks}}None: pages, posts, categories and tags get this site's addresses, and their old <code>?p=</code>, <code>?page_id=</code>, <code>?cat=</code> and <code>?tag=</code> addresses forward to them{{else}}Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect{{end}}</dd>{{if .Rep.TrailingSlash}}
 <dt>Trailing slash</dt><dd>On: your WordPress permalinks end in <code>/</code>, so the import turns the setting on and URLs keep it</dd>{{end}}</dl>
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "Plugins and builders" "ID" "plugins" "Heading" "h2"}}
 <dl class="hm-dl">
-<dt>SEO plugin</dt><dd>{{if .SEO}}{{.SEO}}: titles, descriptions, canonical addresses and noindex are imported{{else}}None found{{end}}</dd>
+<dt>SEO plugin</dt><dd>{{if .SEO}}{{.SEO}}: titles{{if .SEOTitlesOnly}} and descriptions are imported, canonical addresses and noindex are not (see below){{else}}, descriptions, canonical addresses and noindex are imported{{end}}{{else}}None found{{end}}</dd>
 <dt>Page builders</dt><dd>{{if .Rep.PageBuilders}}{{join .Rep.PageBuilders ", "}}: each page is listed below with what happens to its layout{{else}}None found{{end}}</dd>
 <dt>Forms</dt><dd>{{if or .FormSources .OtherForms}}{{range $i, $f := .FormSources}}{{if $i}}; {{end}}{{$f.Plugin}}{{if $f.Count}} ({{$f.Count}}){{end}}: {{$f.How}}{{end}}{{if .OtherForms}}{{if .FormSources}}; {{end}}{{join .OtherForms ", "}}: form markup is removed; recreate each form under Forms{{end}}{{if .FormSources}}. Forms are imported on the next step; add export files there for the plugins that need one{{end}}{{else}}None found{{end}}</dd>
 <dt>Languages</dt><dd>{{if .Rep.Multilingual}}{{join .Rep.Multilingual ", "}}: every language is imported and tagged. Only the site language{{if .Rep.DefaultLang}} ({{.Rep.DefaultLang}}){{end}} is public until you add the others under Settings &gt; Locales{{else}}One language{{end}}</dd>
 {{with .Rep.Redirection}}<dt>Redirects</dt><dd>Redirection: {{.}}</dd>
+{{end}}{{with .Rep.Shop}}<dt>Shop</dt><dd>{{.}}</dd>
 {{end}}<dt>Other plugins</dt><dd>{{if .Rep.UnsupportedPlugins}}{{join .Rep.UnsupportedPlugins ", "}}: not imported{{else}}None found{{end}}</dd>
 <dt>Shortcodes converted</dt><dd>{{if .ShortcodesConverted}}<ul class="hm-badgelist">{{range .ShortcodesConverted}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul><p class="hm-muted">These become blocks on import.</p>{{else}}None{{end}}</dd>
 <dt>Shortcodes left in text</dt><dd>{{if .Shortcodes}}<ul class="hm-badgelist">{{range .Shortcodes}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul>{{else}}None{{end}}</dd>

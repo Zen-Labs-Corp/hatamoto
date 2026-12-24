@@ -271,6 +271,10 @@ func (s *Server) handleMediaDelete(w http.ResponseWriter, r *http.Request) {
 // Serves uploaded media files to authenticated or public requests.
 func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 	filePath := r.PathValue("rest")
+	if s.mediaPageAt(r, strings.TrimSuffix(filePath, "/")) {
+		s.mediaPage.ServeHTTP(w, r)
+		return
+	}
 	if filePath == "" {
 		writeError(w, http.StatusBadRequest, "missing file path")
 		return
@@ -420,7 +424,7 @@ func (s *Server) serveObject(w http.ResponseWriter, r *http.Request, store media
 func (s *Server) serveOpened(w http.ResponseWriter, r *http.Request, file io.ReadSeeker, info media.ObjectInfo, p servePolicy) {
 	buffer := make([]byte, media.SniffLen)
 	n, _ := file.Read(buffer)
-	contentType := media.SniffContentType(buffer[:n])
+	contentType := media.ServedType(media.SniffContentType(buffer[:n]), info.Key)
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to access file")
 		return
@@ -438,7 +442,13 @@ func (s *Server) serveOpened(w http.ResponseWriter, r *http.Request, file io.Rea
 // disk (an .html planted by an old import, say) is a download the browser
 // cannot run in the site's origin.
 func setMediaHeaders(w http.ResponseWriter, contentType, etag string, size int64) {
-	if _, ok := media.AllowedExtensionsForMIME(contentType); !ok {
+	if media.IsDownloadType(contentType) {
+		// An archive or an Office document: always a download, under its own
+		// type, and nothing in it may run in the site's origin.
+		w.Header().Set("Content-Disposition", "attachment")
+		w.Header().Set("Content-Security-Policy", "sandbox")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+	} else if _, ok := media.AllowedExtensionsForMIME(contentType); !ok {
 		contentType = "application/octet-stream"
 		w.Header().Set("Content-Disposition", "attachment")
 		w.Header().Set("Content-Security-Policy", "sandbox")
@@ -533,7 +543,7 @@ func (s *Server) serveRanged(w http.ResponseWriter, r *http.Request, src rangedS
 	name := filepath.Base(rel)
 
 	if r.Method == http.MethodHead {
-		setMediaHeaders(w, media.MIMEForExtension(filepath.Ext(name)), info.ETag, info.Size)
+		setMediaHeaders(w, media.ServedType(media.MIMEForExtension(filepath.Ext(name)), name), info.ETag, info.Size)
 		w.Header().Set("Accept-Ranges", "bytes")
 		p.apply(w, true)
 		w.WriteHeader(http.StatusOK)
@@ -623,7 +633,7 @@ func (s *Server) serveRanged(w http.ResponseWriter, r *http.Request, src rangedS
 		length = rg.End - rg.Start + 1
 		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", rg.Start, rg.End, got.Size))
 	}
-	setMediaHeaders(w, media.SniffContentType(head), got.ETag, length)
+	setMediaHeaders(w, media.ServedType(media.SniffContentType(head), name), got.ETag, length)
 	p.apply(w, true)
 	w.Header().Set("Accept-Ranges", "bytes")
 	if rg.Partial {

@@ -310,7 +310,7 @@ func TestSanitisedSectionHTML(t *testing.T) {
 			t.Errorf("section policy kept %s: %s", bad, section)
 		}
 	}
-	if strings.Contains(rich, `id="b"`) || strings.Contains(rich, "style=") {
+	if strings.Contains(rich, "data-x") || strings.Contains(rich, "aria-label") || strings.Contains(rich, "style=") {
 		t.Errorf("rich-text policy must stay stricter: %s", rich)
 	}
 	if !strings.HasSuffix(b.String(), "|") {

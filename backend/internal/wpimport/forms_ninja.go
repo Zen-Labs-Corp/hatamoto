@@ -240,7 +240,7 @@ func MapNinja(f nfForm) MappedForm {
 		m.Notes = append(m.Notes, fmt.Sprintf("%d conditional rules not carried", conditions))
 	}
 	if captcha {
-		m.Notes = append(m.Notes, "had a captcha: turn on captcha for this form")
+		markCaptcha(&m)
 	}
 	ninjaActions(&m, f.Actions, byKey, emailKeys)
 	validateMapped(&m)

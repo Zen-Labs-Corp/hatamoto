@@ -18,6 +18,9 @@ func (a *Admin) mountURLSettings(owner *httpx.Group) {
 type urlsData struct {
 	Cards []ui.RadioCardItem
 	Error string
+	// LegacyWP is the "Forward old WordPress addresses" switch (the
+	// legacy_wp_redirects site setting).
+	LegacyWP bool
 }
 
 // urlsCards are the two address forms, the saved one checked.
@@ -38,10 +41,29 @@ func (a *Admin) handleURLsSave(w http.ResponseWriter, r *http.Request) {
 		a.renderGeneral(w, r, http.StatusUnprocessableEntity, generalData{URLs: &urlsData{Error: "Choose No slash or Slash."}})
 		return
 	}
+	// The switch posts "on" or "off"; a form without it leaves the setting alone.
+	var legacy *bool
+	switch r.PostFormValue("legacy_wp_redirects") {
+	case "on":
+		v := true
+		legacy = &v
+	case "off":
+		v := false
+		legacy = &v
+	}
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
+	}
+	var changed []string
+	if legacy != nil && cfg.LegacyWPRedirects != *legacy {
+		if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{LegacyWPRedirects: legacy}); err != nil {
+			a.logger().Error("save url settings failed", "err", err)
+			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The URL settings could not be saved.")
+			return
+		}
+		changed = append(changed, "legacy_wp_redirects")
 	}
 	if cfg.TrailingSlash() != on {
 		raw := jsontext.Value("false")
@@ -53,8 +75,11 @@ func (a *Admin) handleURLsSave(w http.ResponseWriter, r *http.Request) {
 			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The URL settings could not be saved.")
 			return
 		}
+		changed = append(changed, "trailing_slash")
+	}
+	if len(changed) > 0 {
 		a.invalidate(r.Context())
-		a.audit(r, AuditSettingsUpdated, "urls", map[string]any{"changed": []string{"trailing_slash"}})
+		a.audit(r, AuditSettingsUpdated, "urls", map[string]any{"changed": changed})
 	}
 	a.SetFlash(w, r, "success", "URL settings saved.")
 	http.Redirect(w, r, a.adminPath+"/settings/general#urls", http.StatusSeeOther)

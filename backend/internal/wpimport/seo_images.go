@@ -66,6 +66,9 @@ func (r *Runner) seoShareImage(ctx context.Context, res *SEOResult, img seoImage
 		}
 		return
 	}
+	if !r.settingOpen(seoSettingKey(img.Key), img.Label+" (Settings > SEO)", cur.Social.Image, u) {
+		return
+	}
 	next := cur.Clone()
 	next.Social.Image = u
 	for _, e := range next.Validate() {
@@ -78,6 +81,7 @@ func (r *Runner) seoShareImage(ctx context.Context, res *SEOResult, img seoImage
 		r.warn("SEO share image not imported: " + err.Error())
 		return
 	}
+	r.settingSet(ctx, seoSettingKey(img.Key), u)
 	res.Applied = append(res.Applied, SEORow{Key: img.Key, Label: img.Label, Value: u})
 }
 
@@ -95,12 +99,13 @@ func (r *Runner) seoLogo(ctx context.Context, res *SEOResult, img seoImage, u st
 		}
 		return
 	}
-	if cur.LogoURL != "" {
+	if !r.logoOpen(ctx, settingLogo, "Logo (Settings > General)", cur.LogoURL, u) {
 		return
 	}
 	if _, err := r.d.Site.Update(ctx, siteconfig.UpdateInput{LogoURL: &u}); err != nil {
 		res.NotMapped = append(res.NotMapped, img.Label+": "+err.Error())
 		return
 	}
+	r.settingSet(ctx, settingLogo, u)
 	res.Applied = append(res.Applied, SEORow{Key: img.Key, Label: img.Label, Value: u})
 }

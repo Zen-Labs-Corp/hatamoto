@@ -88,7 +88,7 @@ Go's `ServeMux` chooses the most specific pattern. Fixed routes (`/health`, `/re
 
 Because `ServeMux` wildcards cover whole path segments, a child sitemap such as `sitemap-posts.xml` cannot be written as its own pattern. The single-segment route `GET /{file}` checks whether the name is a sitemap child and sends it to the sitemap handler; any other name continues to the page handler.
 
-Anything under `/api` or `/media` that no route claims is not a page: the catch-all answers it with the JSON 404 rather than a themed HTML page.
+Anything under `/api` that no route claims is not a page: the catch-all answers it with the JSON 404 rather than a themed HTML page. `/media` is shared: a stored file always wins, and an address with the shape of a page (`/media`, `/media/press`: lower-case letters, digits and hyphens, no dot, and not the UUID folder of an upload) goes to the page routes when no file is stored there. Such a page follows the site password and the age check, which files under `/media/` do not. Any other address under `/media/` keeps its JSON error.
 
 ### 3. Capture and cache
 

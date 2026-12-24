@@ -16,6 +16,8 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
   - Or an **export file** from WordPress: **Tools > Export > All content**. The wizard accepts files up to 256 MB. Images are then downloaded from the addresses inside the file, so the old site must stay online.
 
   WordPress offers application passwords only on a site served over HTTPS, and some security plugins switch them off. If yours are not available, use the export file.
+
+  If your pages are built with **Elementor**, use the export file. Over the site's address the import reads each Elementor page as the site shows it, and part of the layout is lost: section background pictures, colours and sizes. The export file holds Elementor's own layout. The scan of the site's address says so when it finds Elementor pages.
 - If the old site keeps redirects in the **Redirection** plugin and you scan without an administrator's application password, download them first: in WordPress open **Tools > Redirection > Export**, select **Include in export** on **Redirects**, choose the **JSON** format and select **Download**. With the password the import reads them from the site. A redirect export from Rank Math or Yoast Premium works too.
 - Optionally, your SEO plugin's settings export, so its title templates, social settings and verification codes come across in full. Where to find it:
   - **Rank Math**: **Rank Math SEO > Status & Tools > Import & Export > Export Settings**. This one file also carries the redirections of Rank Math's Redirections module, so you need no separate redirects file.
@@ -38,6 +40,7 @@ In this guide you copy a WordPress site into Hatamoto with the import wizard in 
    - How many posts, pages, drafts, images, categories, tags, authors and menus it found.
    - Your WordPress **permalink** structure, the rule WordPress uses to build post addresses, and whether Hatamoto can use the same rule.
    - Plugins it noticed, such as an SEO plugin, a page builder, a form plugin or a multilingual plugin.
+   - A **Shop** line for a WooCommerce site. Shop functions do not come across: products become pages without prices or an Add to cart button, the cart, checkout and My account pages are left out, and the shop page is imported as a draft.
    - **Expected fidelity**: the share of items that come across without loss, and each item that does not, with the reason.
    - A warning if the site is in several languages. Every language is imported and tagged with its own locale. Imported items in a language that is not a public locale of your site stay off the public site, and the import never adds locales itself.
 
@@ -59,10 +62,11 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
    - **Items that failed**, with the reason.
    - **Pages to review**: pages that came across with some loss, for example a page built with a page builder plugin, whose text is kept but whose layout is not. Each links to its edit screen. A page whose form was imported and put back is not listed. A page that lost a form reads "form removed" when the form could not be imported, so you build it again under **Forms**, or "form not placed" when the form was imported but could not be matched to the page: then put the `[form slug="..."]` it names on the page instead of building a second copy.
    - **Redirects created**: the forwards from old addresses to new ones.
+   - **Old addresses that could not be redirected**: each with the reason. A page WordPress had at `/api/` or `/admin/` is at `/api-page/` or `/admin-page/` here, because the server keeps those addresses for itself. Change links to the old address on other sites.
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
-   - **wp-content addresses left in the text**: links to old WordPress files. This list should be empty.
+   - **wp-content addresses left in the text**: links to old WordPress files, each under the title of its page with a link to edit it. This list should be empty.
 2. Open each page under **Pages to review** and fix it in the editor.
-3. If media files were not imported (for example too large), raise the limit in **Settings > Media**, then select **Retry failed media** on the report. Pages that used those files link to them after a **Re-sync from the old site**.
+3. If media files were not imported (for example too large), raise the limit in **Settings > Media**, then select **Retry failed media** on the report. Pages that used those files link to them after a **Re-sync from the old site**. A report marked **Incomplete** means the old site stopped answering during the import: check that it opens in your browser, then do these two steps in the same order.
 
 ### Pick your look
 
@@ -71,14 +75,19 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
 
 ### Pick up later changes
 
-1. If the old site changes before you switch over, open the finished report and select **Re-sync from the old site**. A re-sync updates what it imported earlier and never makes duplicates. It overwrites pages you edited in Hatamoto since the import, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The report lists, under **Edits made here**, the pages it overwrote and the pages it left alone. Re-sync only before you switch your domain over.
+1. If the old site changes before you switch over, open the finished report and select **Re-sync from the old site**. The address and username of the last import are filled in. Enter the application password again: it is not kept after an import. The scan report then says **This is a re-sync of your earlier import**.
+2. A re-sync updates what it imported earlier and never makes duplicates. It never deletes: posts and pages you removed in WordPress since are listed in the report under **Not in WordPress any more**, for you to delete here.
+3. It overwrites pages, categories and menus you edited in Hatamoto since the import, the categories and tags you chose for a post, and imported redirects you changed, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The report lists what it overwrote and what it left alone under **Edits made here**.
+4. Re-sync only before you switch your domain over.
 
 ## Check it worked
 
-Open the **URL audit** part of the report. Every old address should be listed as passing: it answers directly, or forwards once with a 301 to a page that answers. Then visit a few old addresses on the new site in your browser and see the right page.
+Open the **URL audit** part of the report. Every old address should be listed as passing: it answers directly, or forwards once with a 301 to a page that answers. Addresses listed as left out on purpose belong to a form plugin's own records, which are not pages; they need nothing from you. Then visit a few old addresses on the new site in your browser and see the right page.
 
 If the audit lists failures, open each one. A common cause is an address the import could not map, such as an old category page you removed. Add a redirect for it as shown in [Keep old links working after a move](redirects-after-migration.md).
 
 If the scan says WordPress refused the import, a security plugin on the old site guards its REST API, the part of WordPress the import reads. Without an application password, fill one in and scan again. If it refuses even with one, switch the plugin's REST API setting off while you import (in All-In-One Security it is called "Disallow unauthorized REST requests"), or use an export file instead.
+
+If the scan says the old site asks for a password in front of the whole site, your host or a staging copy protects it with a password of its own, which is not your WordPress password. Switch it off while you import, and on again afterwards. An export file does not get around it, because the pictures are fetched from the old site too.
 
 If the scan fails to reach a site on your own network, such as a test copy at a private address, the wizard cannot read it. An administrator can run the same import from the server's command line with `--allow-private-hosts`; see the [WordPress import reference](wordpress-import-reference.md).

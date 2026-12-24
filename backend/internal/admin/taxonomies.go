@@ -123,12 +123,13 @@ func termFormOptions(nodes []termNode, kinds []string, kind string, f termForm) 
 	return f
 }
 
-// kindLabel is a term kind as a tab label: "category" reads "Categories", "tag" reads "Tags".
+// kindLabel is a term kind as a tab label: "category" reads "Categories",
+// "product-category" reads "Product categories".
 func kindLabel(kind string) string {
 	if kind == "" {
 		return kind
 	}
-	title := strings.ToUpper(kind[:1]) + kind[1:]
+	title := strings.ToUpper(kind[:1]) + strings.ReplaceAll(kind[1:], "-", " ")
 	switch {
 	case len(kind) > 1 && strings.HasSuffix(kind, "y") && !strings.ContainsRune("aeiou", rune(kind[len(kind)-2])):
 		return title[:len(title)-1] + "ies"

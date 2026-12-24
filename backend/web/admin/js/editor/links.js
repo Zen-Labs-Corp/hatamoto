@@ -94,7 +94,7 @@ export function siteLinkAttrs(attrs, siteHosts = [], origin) {
     const keep = tokens.filter((t) => !SEO_TOKENS.has(t.toLowerCase()));
     out.rel = keep.length ? keep.join(" ") : null;
     if (out.target === "_blank") out.target = null;
-  } else if (out.href) {
+  } else if (out.href && !/^(tel|mailto|sms):/i.test(out.href)) { // a phone number opens an app, not a page
     const set = new Set(tokens);
     set.add("noopener");
     set.add("noreferrer");

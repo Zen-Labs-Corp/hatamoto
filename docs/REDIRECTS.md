@@ -13,8 +13,11 @@ WordPress families below.
 1. Exact `source_path` (retried with the trailing slash toggled).
 2. Wildcard rules (below), most specific first.
 3. When `legacy_wp_redirects` is on: the WordPress families (dated permalinks
-   `/YYYY/MM/slug`, `/author/*`, `/category/*`, `/tag/*`, `/page/N`, `/feed`,
-   stray `wp-*` paths) redirect to the blog archive or post.
+   `/YYYY/MM/slug`, date archives `/YYYY/MM` and `/YYYY/MM/DD`, a year
+   `/YYYY` no page or post has as its slug, `/page/N`, `/feed`, a trailing
+   `/page/N` or `/feed` on any other address, stray `wp-*` paths) redirect to
+   the blog archive, the post, or the address without the page number or feed;
+   `/feed` itself goes to `/feed.xml` (`/feed/atom` to `/atom.xml`).
 
 Matching is case-sensitive. `redirects/explain` shows every step for a path.
 

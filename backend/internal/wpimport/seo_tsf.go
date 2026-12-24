@@ -19,5 +19,9 @@ func seoFromTSFMeta(meta map[string]string) SEO {
 		return SEO{}
 	}
 	s.TitleExact = s.Title != "" && meta["_tsf_title_no_blogname"] == "1"
+	// The SEO Framework has an X (Twitter) title and description of its own,
+	// and no X image.
+	s.XTitle = apartFrom(meta["_twitter_title"], meta["_open_graph_title"])
+	s.XDescription = apartFrom(meta["_twitter_description"], meta["_open_graph_description"])
 	return s
 }

@@ -19,6 +19,25 @@
 .wp-block-image figcaption, figure.wp-caption figcaption, .wp-element-caption, .wp-caption-text { margin-top: 0.6em; font-size: 0.8125rem; color: var(--hm-label); text-align: center; }
 .wp-block-gallery { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; padding: 0; margin: 1.75em 0; }
 .wp-block-gallery .wp-block-image { flex: 1 1 12rem; margin: 0; }
+/* The classic editor's [gallery] as WordPress draws it: a grid of its
+   gallery-columns-N, two columns on a phone. Thumbnails (the default size) are
+   square crops in WordPress, and the import keeps the original picture, so it
+   is cropped to a square here. A theme without HTML5 support puts a clearing
+   <br> after each row, which a grid does not need. */
+.hm-entry .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.75em 0; }
+.hm-entry .gallery-columns-1 { grid-template-columns: minmax(0, 1fr); }
+.hm-entry .gallery-columns-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.hm-entry .gallery-columns-7, .hm-entry .gallery-columns-8, .hm-entry .gallery-columns-9 { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
+.hm-entry .gallery > br { display: none; }
+.hm-entry .gallery-item { margin: 0; }
+.hm-entry .gallery-icon { margin: 0; padding: 0; }
+.hm-entry .gallery-icon img { display: block; width: 100%; height: auto; }
+.hm-entry .gallery-size-thumbnail .gallery-icon img { aspect-ratio: 1; object-fit: cover; }
+.hm-entry .gallery-caption { margin-top: 0.5em; font-size: 0.8125rem; color: var(--hm-label); text-align: center; }
+@media (max-width: 600px) { .hm-entry .gallery:not(.gallery-columns-1) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Quote */
 .wp-block-quote { margin: 1.75em 0; padding: 0.25em 0 0.25em 1.25em; border-left: 3px solid var(--hm-primary); color: var(--hm-hai); font-size: 1.125em; }
@@ -70,6 +89,12 @@
 .is-layout-flex.is-vertical.is-content-justification-center { align-items: center; }
 .is-layout-flex.is-vertical.is-content-justification-right { align-items: flex-end; }
 
+/* WooCommerce product cards: picture and name, no price or cart button */
+.hm-entry ul.wc-block-grid__products, .hm-entry ul.wc-block-product-template, .hm-entry ul.products { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 1.5rem 1.25rem; list-style: none; padding: 0; margin: 1.75em 0; }
+.hm-entry .wc-block-grid__product, .hm-entry .wc-block-product, .hm-entry ul.products > li { margin: 0; text-align: center; }
+.hm-entry .wc-block-grid__product img, .hm-entry .wc-block-product img, .hm-entry ul.products img { display: block; width: 100%; height: auto; margin: 0 0 0.6em; }
+.wc-block-grid__product-title, .wc-block-product .wp-block-post-title, .woocommerce-loop-product__title, .woocommerce-loop-category__title { margin: 0; font-size: 1rem; }
+
 /* Embeds: responsive 16:9 by default */
 .wp-block-embed { margin: 1.75em 0; }
 .wp-block-embed__wrapper { position: relative; }
@@ -89,7 +114,7 @@
 .wp-block-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .wp-block-cover__inner-container { position: relative; z-index: 1; width: 100%; }
 /* The tint: black at half strength unless the block names a colour or strength. */
-.wp-block-cover__background { position: absolute; inset: 0; opacity: 0.5; }
+.wp-block-cover__background { position: absolute; inset: 0; z-index: 1; opacity: 0.5; }
 .wp-block-cover__background:not([class*="-background-color"]) { background-color: #000; }
 .wp-block-cover__background.has-background-dim-0 { opacity: 0; }
 .wp-block-cover__background.has-background-dim-10 { opacity: 0.1; }
@@ -138,7 +163,8 @@
 .has-vivid-red-background-color, .has-red-background-color { background-color: #cf2e2e; }
 .has-vivid-green-cyan-background-color, .has-green-background-color { background-color: #00a96e; }
 .has-vivid-cyan-blue-background-color, .has-blue-background-color { background-color: #0693e3; }
-.has-background:not(.has-text-color) { color: var(--hm-sumi); }
+/* A block's own background keeps its colour in dark mode, so its text keeps the light-mode ink too. */
+.has-background:not(.has-text-color) { color: #141417; }
 .has-black-background-color, .has-vivid-red-background-color, .has-vivid-cyan-blue-background-color { color: #fff; }
 .has-small-font-size { font-size: 0.8125em; }
 .has-medium-font-size { font-size: 1.125em; }

@@ -82,7 +82,7 @@ func builderSection(b *BuilderResult) ReportSection {
 		sec.Lines = append(sec.Lines, builderPageLine(p))
 	}
 	if html {
-		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: "* rendered HTML only (REST, no _elementor_data): layout approximated"})
+		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: "* rebuilt from the finished page, because the site does not hand over its Elementor settings: spacing and columns can differ, so compare these pages with the old ones. An import from an export file has the exact settings"})
 	}
 	if b.PlainItems > 0 {
 		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Detail: fmt.Sprintf("Posts (no builder on type): %d, text kept as clean HTML", b.PlainItems)})

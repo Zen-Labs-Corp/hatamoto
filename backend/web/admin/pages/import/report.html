@@ -1,7 +1,7 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" .Title "Description" (printf "%s" .Run.URL) "CSRF" $.CSRF}}
 {{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
-<p>{{template "hm/badge" .Badge}}{{if .SiteMode}} <span class="hm-muted">Target site was {{if eq .SiteMode "existing"}}a site with content{{else}}empty{{end}} when the import began.</span>{{end}}</p>
+<p>{{template "hm/badge" .Badge}}{{with .ModeLine}} <span class="hm-muted">{{.}}</span>{{end}}</p>
 {{if .Failed}}{{if .Run.Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Run.Error "Inline" true)}}{{end}}
 {{if eq .Run.Status "interrupted"}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Import interrupted")}}The server restarted while this import was running. What was imported stays; resuming skips finished work.{{template "hm/callout-end"}}{{end}}
 <form method="post" action="{{.ResumeTo}}" enctype="multipart/form-data" class="hm-stack">
@@ -10,7 +10,7 @@
 {{else}}{{template "hm/field" dict "ID" "password" "Name" "password" "Label" "Application password" "Type" "password" "Required" true "Help" "The stored password is gone. Enter it again; it is not shown or kept beyond this import." "Attrs" (attrmap "autocomplete" "off")}}{{end}}{{end}}
 {{template "hm/foot"}}{{template "hm/button" dict "Label" "Start over" "Variant" "ghost" "Href" (adminPath "settings" "import" "wordpress")}}{{template "hm/button" dict "Label" (cond (ne .Run.Report nil) "Resume the import" "Scan again") "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>{{end}}
-{{if .Res}}
+{{if .Res}}{{with .NoAnswer}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "This import is incomplete")}}The old site stopped answering, so {{.}} missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press <strong>Retry failed media</strong> below, and after that <strong>Re-sync from the old site</strong>, which puts the files back into the pages. Keep the old site online until both are done.{{template "hm/callout-end"}}{{end}}
 {{template "hm/stats" dict "Variant" "ticker" "Items" .Stats}}
 {{if .Errors}}{{template "hm/card-start" dict "Title" "Items that failed" "ID" "errors" "Heading" "h2"}}
 {{with .MediaLine}}<p>{{.}}</p>
@@ -29,20 +29,26 @@
 <thead><tr><th scope="col">Old address</th><th scope="col">Problem</th></tr></thead>
 <tbody>{{range .AuditBad}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Problem">{{.Note}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
-{{if .AuditHidden}}<h3>Author pages hidden until the person is public</h3><p class="hm-muted">These old author addresses answer "not found" on purpose. Make the person public under People, then run the import again to redirect them.</p><ul>{{range .AuditHidden}}<li>{{.Path}}</li>{{end}}</ul>{{end}}{{else}}<p class="hm-muted">The audit did not run{{if .Failed}}: the import did not finish{{end}}.</p>{{end}}
-{{if .Conflicts}}<h3>Addresses a live page already answers</h3><div class="hm-table__scroll" role="region" aria-label="Addresses a live page already answers" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Old addresses that could not be redirected</caption>
+{{if .AuditHidden}}<h3>Author pages hidden until the person is public</h3><p class="hm-muted">These old author addresses answer "not found" on purpose. Make the person public under People, then run the import again to redirect them.</p><ul>{{range .AuditHidden}}<li>{{.Path}}</li>{{end}}</ul>{{end}}{{if .AuditLeftOut}}<h3>Addresses left out on purpose</h3><p class="hm-muted">The old sitemap listed these records of a form plugin. They are not pages, so the import leaves them out and they answer "not found".</p><ul>{{range .AuditLeftOut}}<li>{{.Path}} <span class="hm-muted">{{.Note}}</span></li>{{end}}</ul>{{end}}{{else}}<p class="hm-muted">The audit did not run{{if .Failed}}: the import did not finish{{end}}.</p>{{end}}
+{{if .Conflicts}}<h3>Old addresses that could not be redirected</h3><div class="hm-table__scroll" role="region" aria-label="Old addresses that could not be redirected" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Old addresses that could not be redirected</caption>
 <thead><tr><th scope="col">Old address</th><th scope="col">Why</th></tr></thead>
 <tbody>{{range .Conflicts}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Why">{{.Note}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
 {{template "hm/card-end"}}
-{{if .Edits}}{{template "hm/card-start" dict "Title" "Edits made here" "ID" "edits" "Heading" "h2"}}{{range .Edits}}<p>{{.Note}}</p><ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>{{end}}{{template "hm/card-end"}}{{end}}
-{{if .Left}}{{template "hm/card-start" dict "Title" "wp-content addresses left in the text" "ID" "left" "Heading" "h2"}}<p>These should not exist. Edit the pages that contain them.</p><ul>{{range .Left}}<li><code>{{.}}</code></li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{if .Edits}}{{template "hm/card-start" dict "Title" "Edits made here" "ID" "edits" "Heading" "h2"}}{{range .Edits}}<p>{{.Note}}</p><ul>{{range .Items}}<li>{{.}}</li>{{end}}</ul>{{end}}{{template "hm/card-end"}}{{end}}{{with .Kept}}
+{{template "hm/card-start" dict "Title" "Settings changed here" "ID" "kept-settings" "Heading" "h2"}}<p>These site settings were changed here after the last import, so this run left them as they are. To use the WordPress value, change the setting by hand.</p>
+<div class="hm-table__scroll" role="region" aria-label="Settings changed here" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Site settings this run left as they are, with the value here and in WordPress</caption>
+<thead><tr><th scope="col">Setting</th><th scope="col">Here</th><th scope="col">In WordPress</th></tr></thead>
+<tbody>{{range .}}<tr><th scope="row" class="hm-table__rowhead">{{.Name}}</th><td data-label="Here">{{.Here}}</td><td data-label="In WordPress">{{.WordPress}}</td></tr>
+{{end}}</tbody></table></div>{{template "hm/card-end"}}{{end}}
+{{if .Left}}{{template "hm/card-start" dict "Title" "wp-content addresses left in the text" "ID" "left" "Heading" "h2"}}<p>These should not exist. Edit the pages that contain them.</p><ul>{{range .Left}}<li>{{if .Edit}}<a href="{{.Edit}}">{{.Title}}</a>: {{end}}<code>{{.URL}}</code></li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{if .Gone}}{{template "hm/card-start" dict "Title" "Not in WordPress any more" "ID" "gone" "Heading" "h2"}}<p>These came with an earlier import and were not in what this one read. The import never deletes, so they are still public here. Delete or unpublish the ones you removed in WordPress.</p><ul>{{range .Gone}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/card-start" dict "Title" "Redirects created" "ID" "redirects" "Heading" "h2"}}
 {{if .Redirects}}<div class="hm-table__scroll" role="region" aria-label="Redirects created" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Redirects this import created or confirmed</caption>
 <thead><tr><th scope="col">From</th><th scope="col">Redirect</th></tr></thead>
 <tbody>{{range .Redirects}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Redirect">{{.Note}}</td></tr>
 {{end}}</tbody></table></div><p class="hm-muted"><a href="{{adminPath}}/settings/redirects">Manage all redirects</a></p>
-{{else if .RuleRedirects}}<p class="hm-muted">No moved address needed one. The redirect rules this import added ({{.RuleRedirects}}) are listed under Redirects below.</p>{{else if .PlainPermalinks}}<p class="hm-muted">No redirect rules: the old <code>?p=</code> and <code>?page_id=</code> addresses forward to their new pages by their WordPress id. The URL audit checks them.</p>{{else}}<p class="hm-muted">None were needed: the old addresses are served as they are.</p>{{end}}
+{{else if .RuleRedirects}}<p class="hm-muted">No moved address needed one. The redirect rules this import added ({{.RuleRedirects}}) are listed under Redirects below.</p>{{else if .PlainPermalinks}}<p class="hm-muted">No redirect rules: the old <code>?p=</code>, <code>?page_id=</code>, <code>?cat=</code> and <code>?tag=</code> addresses forward to their new pages and archives by their WordPress id. The URL audit checks them.</p>{{else}}<p class="hm-muted">None were needed: the old addresses are served as they are.</p>{{end}}
 {{template "hm/card-end"}}
 {{with .SEO}}{{template "hm/card-start" dict "Title" "SEO settings" "ID" "seo" "Heading" "h2"}}
 {{if .Would}}<div class="hm-table__scroll" role="region" aria-label="SEO settings that would change" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">SEO settings that would change, as they are here and in WordPress</caption>

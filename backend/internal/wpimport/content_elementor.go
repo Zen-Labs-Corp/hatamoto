@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 
 	xhtml "golang.org/x/net/html"
@@ -405,6 +406,16 @@ func elWidgetSettings(el *elElement, w *xhtml.Node) {
 			return
 		}
 		set["image"] = map[string]any{"url": attr(img, "src"), "alt": attr(img, "alt")}
+		// A smaller size than the full file (attachment-medium size-medium)
+		// shows at the width the page rendered it.
+		for _, c := range strings.Fields(attr(img, "class")) {
+			if size, ok := strings.CutPrefix(c, "size-"); ok && size != "full" {
+				set["image_size"] = size
+				if w, err := strconv.Atoi(attr(img, "width")); err == nil && w > 0 {
+					set["_rendered_width"] = float64(w)
+				}
+			}
+		}
 	case "button":
 		a := elFind(body, func(c *xhtml.Node) bool { return c.DataAtom == atom.A })
 		if a == nil {
@@ -416,7 +427,21 @@ func elWidgetSettings(el *elElement, w *xhtml.Node) {
 	case "icon-list":
 		var items []any
 		for _, li := range elFindAll(body, func(c *xhtml.Node) bool { return c.DataAtom == atom.Li }) {
-			items = append(items, map[string]any{"text": elText(li)})
+			it := map[string]any{"text": elText(li)}
+			if t := elFindClass(li, "elementor-icon-list-text"); t != nil {
+				it["text"] = elText(t)
+			}
+			if a := elFind(li, func(c *xhtml.Node) bool { return c.DataAtom == atom.A }); a != nil && attr(a, "href") != "" {
+				link := map[string]any{"url": attr(a, "href")}
+				if attr(a, "target") == "_blank" {
+					link["is_external"] = "on"
+				}
+				it["link"] = link
+			}
+			if v := elRenderedIcon(li); v != "" {
+				it["selected_icon"] = map[string]any{"value": v}
+			}
+			items = append(items, it)
 		}
 		if items == nil {
 			html()
@@ -460,6 +485,30 @@ func elWidgetSettings(el *elElement, w *xhtml.Node) {
 	default:
 		html()
 	}
+}
+
+// elRenderedIcon reads the Font Awesome icon of a rendered icon list item: an
+// inline <svg class="e-font-icon-svg e-fas-check"> or a font <i class="fas fa-check">.
+// An uploaded SVG or picture gives "svg", which matches no icon.
+func elRenderedIcon(li *xhtml.Node) string {
+	box := elFindClass(li, "elementor-icon-list-icon")
+	if box == nil {
+		return ""
+	}
+	if i := elFind(box, func(c *xhtml.Node) bool { return c.DataAtom == atom.I }); i != nil {
+		return attr(i, "class")
+	}
+	if s := elFind(box, func(c *xhtml.Node) bool { return c.Data == "svg" || c.DataAtom == atom.Img }); s != nil {
+		for _, c := range strings.Fields(attr(s, "class")) {
+			for _, lib := range []string{"e-fas-", "e-far-", "e-fab-"} {
+				if name, ok := strings.CutPrefix(c, lib); ok && name != "" {
+					return "fa-" + name
+				}
+			}
+		}
+		return "svg"
+	}
+	return ""
 }
 
 // elVideoURL reads the video address from the iframe or the widget's data-settings.

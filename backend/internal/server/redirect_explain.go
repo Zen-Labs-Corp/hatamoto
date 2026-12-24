@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -15,20 +16,39 @@ import (
 func (s *Server) buildRedirectChain() *redirect.Chain {
 	return redirect.NewChain(
 		redirect.NewDBRulesProvider(s.lookupDBRule).WithPatterns(s.lookupDBPattern),
+		wordpressFiles{s},
 		s.wpProvider(),
 		redirect.NewBareSlugToBlogProvider(s.lookupBlogSlug),
 	)
 }
 
 // wpProvider is the legacy WordPress redirect provider, targeting the site's
-// own post archive and post URLs.
+// own post archive and post URLs in their public form, so a visitor makes one
+// hop even with the trailing slash on.
 func (s *Server) wpProvider() *redirect.WPPatternsProvider {
 	return redirect.NewWPPatternsProvider(s.legacyWPRedirects).WithTargets(func(ctx context.Context) redirect.PostTargets {
 		snap := s.urlSnapshot(ctx)
-		t := redirect.PostTargets{Archive: snap.PostArchivePath()}
+		t := redirect.PostTargets{Public: snap.Public, Taken: s.pageTaken}
+		if snap.HasPostArchive() {
+			t.Archive = snap.PostArchivePath()
+		}
 		t.Post = func(slug string) string { return snap.PostPath(slug) }
 		return t
 	})
+}
+
+// pageTaken reports whether a published entry may answer at a one-segment
+// path such as /2020, so a WordPress year archive never hides a page of that
+// name. A lookup error counts as taken.
+func (s *Server) pageTaken(ctx context.Context, path string) bool {
+	if s.db == nil {
+		return true
+	}
+	ent, err := entity.NewPostgresPublicRepository(s.db).GetPublishedBySlug(ctx, strings.Trim(path, "/"))
+	if errors.Is(err, entity.ErrEntityNotFound) {
+		return false
+	}
+	return err != nil || ent != nil
 }
 
 // lookupDBRule reads the admin-managed rules through the existing cache.
@@ -79,7 +99,8 @@ func (s *Server) legacyWPRedirects(ctx context.Context) bool {
 
 // matchRedirect is the redirect lookup of the public site: an exact rule, then
 // the wildcard rules, then (when legacy_wp_redirects is on) the built-in
-// WordPress URL families. The first hit wins.
+// WordPress URL families. The old address of an imported WordPress file comes
+// before those. The first hit wins.
 func (s *Server) matchRedirect(ctx context.Context, path string) *redirect.Redirect {
 	if s.redirectService == nil {
 		return nil
@@ -91,6 +112,10 @@ func (s *Server) matchRedirect(ctx context.Context, path string) *redirect.Redir
 	}
 	if rd := s.redirectService.CheckRedirectPattern(ctx, path); rd != nil {
 		return safeRedirect(rd)
+	}
+	if t := s.wordpressFileTarget(ctx, path); t != "" {
+		// The target is the media service's own address, on this site or its file host.
+		return safeRedirect(&redirect.Redirect{SourcePath: path, TargetURL: t, StatusCode: 301})
 	}
 	if m, _ := s.wpProvider().Resolve(ctx, path); m != nil {
 		return safeRedirect(&redirect.Redirect{SourcePath: path, TargetURL: m.Target, StatusCode: m.Status})

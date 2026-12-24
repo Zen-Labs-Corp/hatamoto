@@ -32,6 +32,8 @@ type Converted struct {
 	// MediaLinked names the video files whose WordPress player became a link
 	// (the sanitiser keeps no <video>).
 	MediaLinked []string
+	// ShopParts is set when WooCommerce prices, ratings or cart buttons were taken out.
+	ShopParts bool
 
 	WPBakery      int      // WPBakery shortcodes converted or unwrapped (layout only lost)
 	MissingImages []string // WPBakery image ids with no media in the source (sorted)
@@ -45,6 +47,9 @@ type Converted struct {
 	// settings could not rebuild, which are missing ("SiteOrigin Google map widget").
 	Rebuilt    []string
 	NotRebuilt []string
+	// GalleryMissing lists the ids of [gallery] pictures the export file does
+	// not hold, so the rebuilt gallery lacks them.
+	GalleryMissing []string
 }
 
 var (
@@ -185,10 +190,11 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		in = elementorUnwrap(in)
 	}
 	if raw {
+		shortcodeBlocks(in, &o)
 		in, res.Rebuilt, res.NotRebuilt = storedWidgets(in, &o)
 		in = blockLayoutClasses(in)
 	}
-	s := commentRe().ReplaceAllString(formBlocksToShortcodes(in), "")
+	s := commentRe().ReplaceAllString(formBlocksToShortcodes(inlineColours(in)), "")
 	shortcodes := map[string]bool{}
 	if strings.Contains(s, "[vc_") {
 		s = wpbakery(s, &o, &res, shortcodes)
@@ -216,6 +222,12 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 	if caption {
 		res.ShortcodesConverted = append(res.ShortcodesConverted, "caption")
 	}
+	if raw && strings.Contains(s, "[gallery") {
+		s = galleries(s, &o, &res)
+	}
+	if raw && mediaSCRe().MatchString(s) {
+		s = mediaShortcodes(s, &o, &res)
+	}
 	slices.Sort(res.ShortcodesConverted)
 	res.ShortcodesConverted = slices.Compact(res.ShortcodesConverted)
 	if raw {
@@ -238,9 +250,12 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		root.AppendChild(n)
 	}
 	dropComments(root)
+	res.ShopParts = dropShopParts(root, false)
+	latestDates(root)
 	cv := &converter{res: &res, shortcodes: shortcodes, forms: map[string]bool{}, opts: &o}
 	cv.walk(root)
 	cv.finish()
+	keepAnchors(root)
 	var b strings.Builder
 	for c := root.FirstChild; c != nil; c = c.NextSibling {
 		_ = xhtml.Render(&b, c)
@@ -445,6 +460,13 @@ func (c *converter) visit(n *xhtml.Node) {
 	case atom.Iframe:
 		c.iframe(n)
 		return
+	case atom.Embed, atom.Object:
+		// A player or map in an <embed> or <object> (Spectra draws its Google map
+		// so): the page text never keeps one, so it went without a word. It is
+		// removed and reported like any other embed; a YouTube or Vimeo address
+		// becomes the player the sanitiser keeps.
+		c.embedTag(n)
+		return
 	case atom.Audio:
 		c.audio(n)
 		return
@@ -626,6 +648,16 @@ func visitorForm(n *xhtml.Node) bool {
 // into U+FFFD), so a later pass does not take them out again.
 func (c *converter) text(n *xhtml.Node) {
 	s := n.Data
+	if strings.Contains(s, "ngg_shortcode_") {
+		if out := nggPlaceholderRe().ReplaceAllString(s, ""); out != s {
+			c.shortcodes["ngg"] = true
+			s, n.Data = out, out
+			if strings.TrimSpace(out) == "" {
+				c.drop = append(c.drop, n)
+				return
+			}
+		}
+	}
 	if !strings.Contains(s, "[") {
 		return
 	}
@@ -673,8 +705,9 @@ func (c *converter) stripShortcodes(s string, forms *[]string) (string, bool) {
 	out := shortcodeRe().ReplaceAllStringFunc(s, func(m string) string {
 		p := shortcodeRe().FindStringSubmatch(m)
 		name, attrs := p[2], strings.TrimSpace(p[3])
-		if p[1] != "/" && attrs == "" && !closing[name] && !knownShortcodes[name] {
-			return m // "[sic]", "[1]": not a shortcode
+		if p[1] != "/" && attrs == "" && !closing[name] && !knownShortcodes[name] && !c.opts.bare[name] &&
+			!strings.Contains(name, "_") && !(strings.Contains(name, "-") && strings.TrimSpace(s) == m) {
+			return m // "[sic]", "[1]", "the [so-called] expert": not a shortcode
 		}
 		changed = true
 		if ref, ok := shortcodeFormRef(name, attrs); ok && p[1] != "/" {
@@ -730,6 +763,21 @@ func (c *converter) iframe(n *xhtml.Node) {
 		return
 	}
 	c.res.Dropped = append(c.res.Dropped, "iframe "+src)
+	c.drop = append(c.drop, n)
+}
+
+// embedTag handles an <embed> or <object>: a YouTube or Vimeo address becomes
+// the iframe player, anything else is removed and named in Dropped.
+func (c *converter) embedTag(n *xhtml.Node) {
+	src := strings.TrimSpace(firstNonEmpty(attr(n, "src"), attr(n, "data")))
+	if e := embedIframe(src); e != nil {
+		c.replaceWithEmbed(n, e)
+		return
+	}
+	if src == "" {
+		src = "(no address)"
+	}
+	c.res.Dropped = append(c.res.Dropped, n.Data+" "+src)
 	c.drop = append(c.drop, n)
 }
 

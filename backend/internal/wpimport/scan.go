@@ -33,23 +33,28 @@ type Report struct {
 	Source string `json:"source"`
 	Site   Site   `json:"site"`
 
-	Posts        int            `json:"posts"`
-	Pages        int            `json:"pages"`
-	CustomTypes  map[string]int `json:"custom_types,omitempty"`
-	Drafts       int            `json:"drafts"`
-	Private      int            `json:"private"`
-	Media        int            `json:"media"`
-	Terms        int            `json:"terms"`
-	Authors      int            `json:"authors"`
-	Menus        int            `json:"menus"`
-	OldURLs      int            `json:"old_urls"`
-	Comments     int            `json:"comments,omitzero"`      // comments and replies on imported items
-	CommentPings int            `json:"comment_pings,omitzero"` // pingbacks and trackbacks (never imported)
+	Posts       int            `json:"posts"`
+	Pages       int            `json:"pages"`
+	CustomTypes map[string]int `json:"custom_types,omitempty"`
+	// OffTypes are the custom types left out unless chosen.
+	OffTypes     []string `json:"off_types,omitempty"`
+	Drafts       int      `json:"drafts"`
+	Private      int      `json:"private"`
+	Media        int      `json:"media"`
+	Terms        int      `json:"terms"`
+	Authors      int      `json:"authors"`
+	Menus        int      `json:"menus"`
+	OldURLs      int      `json:"old_urls"`
+	Comments     int      `json:"comments,omitzero"`      // comments and replies on imported items
+	CommentPings int      `json:"comment_pings,omitzero"` // pingbacks and trackbacks (never imported)
 
 	// SiteMode is "empty" or "existing" (see InspectSite); set by ApplySiteState.
 	SiteMode        SiteMode `json:"site_mode,omitempty"`
 	ExistingContent int      `json:"existing_content,omitzero"`
-	ModeNote        string   `json:"mode_note,omitempty"`
+	// ImportedItems counts what earlier runs imported from this source: more
+	// than none makes the run a re-sync (set by ApplySiteState).
+	ImportedItems int    `json:"imported_items,omitzero"`
+	ModeNote      string `json:"mode_note,omitempty"`
 
 	Permalink        string `json:"permalink"`
 	PermalinkPattern string `json:"permalink_pattern,omitempty"`
@@ -60,16 +65,19 @@ type Report struct {
 	TrailingSlash bool `json:"trailing_slash,omitempty"`
 	// PlainPermalinks is true when the published items' addresses are WordPress's
 	// plain ones (?p=12, ?page_id=7). A redirect rule matches the path only; the
-	// site forwards those two by the WordPress id in the import's id map.
+	// site forwards those, and the ?cat= and ?tag= archives, by the WordPress
+	// id in the import's id map.
 	PlainPermalinks bool `json:"plain_permalinks,omitempty"`
 
-	SEOPlugin    string         `json:"seo_plugin,omitempty"`
-	PageBuilders []string       `json:"page_builders,omitempty"`
-	Forms        []string       `json:"forms,omitempty"`
-	Multilingual []string       `json:"multilingual,omitempty"`
-	DefaultLang  string         `json:"default_language,omitempty"`
-	Languages    map[string]int `json:"languages,omitempty"`
-	Shortcodes   map[string]int `json:"shortcodes,omitempty"` // removed from bodies
+	SEOPlugin string `json:"seo_plugin,omitempty"`
+	// SEOTitlesOnly: the source holds the plugin's titles and descriptions, not its canonical and noindex.
+	SEOTitlesOnly bool           `json:"seo_titles_only,omitzero"`
+	PageBuilders  []string       `json:"page_builders,omitempty"`
+	Forms         []string       `json:"forms,omitempty"`
+	Multilingual  []string       `json:"multilingual,omitempty"`
+	DefaultLang   string         `json:"default_language,omitempty"`
+	Languages     map[string]int `json:"languages,omitempty"`
+	Shortcodes    map[string]int `json:"shortcodes,omitempty"` // removed from bodies
 	// ShortcodesConverted counts the items per shortcode the import turns into HTML.
 	ShortcodesConverted map[string]int `json:"shortcodes_converted,omitempty"`
 	// FormsImported counts the Contact Form 7 shortcodes whose form is in the
@@ -79,6 +87,10 @@ type Report struct {
 	// are not imported (see namespacePlugin); helpers that hold no content are
 	// left out.
 	UnsupportedPlugins []string `json:"unsupported_plugins,omitempty"`
+	// Shop says what happens to the old site's shop (WooCommerce): its
+	// functions do not come across, products become pages, its pages drafts.
+	// "" for a site without one.
+	Shop string `json:"shop,omitempty"`
 	// Redirection says what happens to the Redirection plugin's rules: read
 	// over REST and imported, or the export file is needed. "" when the site
 	// does not run the plugin.
@@ -95,6 +107,8 @@ type Report struct {
 	// CustomCSS says what happens to the old site's custom CSS: found, then
 	// imported or refused once the run has applied it.
 	CustomCSS string `json:"custom_css,omitempty"`
+	// ThemeColours says what became of the old theme's palette colours.
+	ThemeColours string `json:"theme_colours,omitempty"`
 }
 
 // mapped namespaces are handled (or reported) by name; they are not "unsupported".
@@ -139,12 +153,12 @@ type runForms struct {
 // imported, not with the forms of the Dump.
 func scan(d *Dump, source string, run *runForms) *Report {
 	r := &Report{Source: source, Site: d.Site, Media: len(d.Media), Terms: len(d.Terms), Authors: len(d.Authors),
-		Menus: len(d.Menus), OldURLs: len(d.OldURLs), Permalink: d.Site.Permalink, SEOPlugin: d.Detect.SEOPlugin,
+		Menus: len(d.Menus), OldURLs: len(d.OldURLs), Permalink: d.Site.Permalink, SEOPlugin: d.Detect.SEOPlugin, SEOTitlesOnly: d.RawBodies && d.Detect.SEOPlugin == "aioseo",
 		Multilingual: append([]string(nil), d.Detect.Multilingual...), DefaultLang: d.Detect.DefaultLang,
 		Languages:    languageCounts(d.Items, d.Site.Language),
 		PageBuilders: append([]string(nil), d.Detect.PageBuilders...), Shortcodes: map[string]int{},
 		ShortcodesConverted: map[string]int{},
-		Warnings:            append([]string(nil), d.Warnings...), CustomTypes: map[string]int{},
+		Warnings:            append([]string(nil), d.Warnings...), CustomTypes: map[string]int{}, OffTypes: d.offTypes,
 		NoAppPassword: d.NoAppPassword}
 	if strings.TrimSpace(d.CustomCSS) != "" {
 		r.CustomCSS = "found (" + cssSize(d.CustomCSS) + ")"
@@ -157,6 +171,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 	r.TrailingSlash = PermalinkTrailingSlash(d.Site.Permalink)
 	r.PlainPermalinks = d.Site.Permalink == "" && plainPermalinks(d.Items)
 	var forms []string
+	approximated := 0 // Elementor pages read from their rendered HTML
 	slugs := map[string]string{}
 	var sources []SourceForm
 	for _, f := range d.CF7 {
@@ -184,11 +199,12 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		case mapped && formPlugins[name]:
 			// reported in FormSources; only a shortcode with no form is "removed"
 			detected[name] = true
-		case mapped && name == "Elementor":
-			r.PageBuilders = appendUnique(r.PageBuilders, name)
 		case mapped && name == "Redirection":
 			r.Redirection = redirectionNote(d.SiteRedirects)
 		case mapped:
+			// Elementor among them: the plugin being on says nothing about
+			// the pages, so the Page builders line names it only when an item
+			// below uses it.
 		case coreNamespaces[ns]:
 		default:
 			if name, shown := namespacePlugin(ns); shown {
@@ -196,7 +212,11 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			}
 		}
 	}
+	paletteNote, w := paletteNotes(d)
+	r.Warnings = append(r.Warnings, nonEmpty(w)...)
 	mediaByID := MediaByID(d.Media)
+	r.Shop = shopLine(d, shopProducts(d))
+	archive := productArchive(d)
 	for _, it := range d.Items {
 		if it.Status == wpTrash || it.Status == "auto-draft" {
 			continue
@@ -226,7 +246,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 				r.CommentPings++
 			}
 		}
-		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]))
+		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]), WithPost(it.ID), WithFootnotes(it.Meta[footnotesKey]))
 		if it.Raw != "" && it.Raw != it.Content {
 			// Over REST some builders render a stripped copy without their markers
 			// (Beaver Builder outside the main loop); the raw body still names them.
@@ -268,6 +288,9 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			r.PageBuilders = appendUnique(r.PageBuilders, lr.Builder)
 			level = 1
 			reasons = append(reasons, elementorReason(it, lr))
+			if it.Type == "page" && lr.Route == RouteHTML {
+				approximated++
+			}
 			if lr.Doc != nil && lr.DeviceOnly > 0 {
 				reasons = appendUnique(reasons, deviceRowsReason)
 			}
@@ -315,12 +338,40 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			level = max(level, 1)
 			reasons = append(reasons, "embeds removed: "+strings.Join(c.Dropped, ", "))
 		}
+		if len(c.GalleryMissing) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "gallery pictures not in the export file, add them by hand: "+listCapped(c.GalleryMissing, maxListedMissing))
+		}
+		if len(it.AdminNotices) > 0 {
+			level = max(level, 1)
+			reasons = append(reasons, "left out an error message that only administrators of the old site could see, from "+
+				strings.Join(it.AdminNotices, ", ")+": check whether this page still needs the feed")
+		}
 		if len(c.MediaLinked) > 0 {
 			level = max(level, 1)
 			reasons = append(reasons, "video player replaced by a link to the file: "+strings.Join(c.MediaLinked, ", "))
 		}
-		if it.Status == wpPrivate || it.Protected {
+		if c.ShopParts {
 			level = max(level, 1)
+			reasons = append(reasons, shopPartsReason)
+		}
+		if note := paletteNote(it); note != "" {
+			level = max(level, 1)
+			reasons = append(reasons, note)
+		}
+		if it.Status == wpPrivate {
+			level = max(level, 1)
+			reasons = append(reasons, "was private in WordPress: imported as a draft. Publishing it shows it to everyone")
+		}
+		if it.Protected {
+			level = max(level, 1)
+			reasons = append(reasons, "had a password in WordPress: imported as a draft, without the password. Publishing it shows it to everyone")
+		}
+		if it.ShopRole != "" {
+			level = max(level, 1)
+			reasons = append(reasons, shopNote(it, archive))
+		} else if it.Type == "product" && d.Detect.Shop != "" {
+			level = max(level, 1) // no price or Add to cart: the Shop line says so once for all products
 		}
 		switch level {
 		case 0:
@@ -334,12 +385,17 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			r.LowFidelity = append(r.LowFidelity, note(it, strings.Join(reasons, "; ")))
 		}
 	}
+	if approximated > 0 {
+		r.Warnings = append(r.Warnings, elementorExportAdvice(approximated))
+	}
 	r.Forms = forms
 	sort.Strings(r.Forms)
 	r.FormSources = formSources(d, detected)
 	sort.Strings(r.PageBuilders)
 	// A form plugin named on the Forms line is not listed twice.
-	r.UnsupportedPlugins = slices.DeleteFunc(r.UnsupportedPlugins, func(p string) bool { return slices.Contains(r.Forms, p) })
+	r.UnsupportedPlugins = slices.DeleteFunc(r.UnsupportedPlugins, func(p string) bool {
+		return slices.Contains(r.Forms, p) || r.Shop != "" && p == d.Detect.Shop // the Shop line names it
+	})
 	sort.Strings(r.UnsupportedPlugins)
 	if len(r.Languages) > 0 {
 		var parts []string
@@ -355,6 +411,10 @@ func scan(d *Dump, source string, run *runForms) *Report {
 	}
 	if r.PlainPermalinks {
 		r.Warnings = append(r.Warnings, plainPermalinksWarning)
+	}
+	r.Warnings = append(r.Warnings, fileWarnings(d)...)
+	if w := serverPathsWarning(d); w != "" {
+		r.Warnings = append(r.Warnings, w)
 	}
 	total := r.Fidelity.High + r.Fidelity.Medium + r.Fidelity.Low
 	if total > 0 {
@@ -388,6 +448,19 @@ const deviceRowsReason = "rows shown on one device only (kept, hidden by device)
 // diviReason is the note of an item whose Divi layout is converted on builder pages.
 const diviReason = "Divi: layout converted on builder pages, text kept"
 
+// elementorExportAdvice is the scan warning for Elementor pages read over the
+// site's address: the rendered page holds less of the layout than Elementor's
+// own data, which only an export file carries.
+func elementorExportAdvice(n int) string {
+	pages := "1 Elementor page is"
+	if n > 1 {
+		pages = strconv.Itoa(n) + " Elementor pages are"
+	}
+	return pages + " read from how the site shows them, so their layout is approximated: section background pictures, colours and sizes can be lost. " +
+		"For the layout as Elementor saved it, import an export file instead: in WordPress go to Tools > Export, choose All content, click Download Export File, " +
+		`then choose "From an export file" on the first step here and pick that file`
+}
+
 // elementorReason is the note of an item whose Elementor layout was read.
 func elementorReason(it Item, lr layoutResult) string {
 	switch {
@@ -396,7 +469,7 @@ func elementorReason(it Item, lr layoutResult) string {
 	case lr.Route == RouteJSON:
 		return "Elementor: layout kept as a builder layout"
 	}
-	return "Elementor: layout approximated from the rendered page"
+	return "Elementor: layout rebuilt from the finished page, compare it with the old one"
 }
 
 // formReasons words the forms a body lost. When the run imported a form of
@@ -448,7 +521,7 @@ func (r *Report) Summary() string {
 		fmt.Fprintf(&b, "Permalinks: %s (%s)\n", r.Permalink, kept)
 	}
 	if r.PlainPermalinks {
-		b.WriteString("Permalinks: plain (?p=12): old ?p= and ?page_id= addresses forward to the new pages\n")
+		b.WriteString("Permalinks: plain (?p=12): old ?p=, ?page_id=, ?cat= and ?tag= addresses forward to the new pages and archives\n")
 	}
 	if r.TrailingSlash {
 		b.WriteString("Trailing slash: on (WordPress permalinks end in /)\n")
@@ -468,6 +541,9 @@ func (r *Report) Summary() string {
 	if r.Redirection != "" {
 		fmt.Fprintf(&b, "Redirection: %s\n", r.Redirection)
 	}
+	if r.Shop != "" {
+		fmt.Fprintf(&b, "Shop: %s\n", r.Shop)
+	}
 	list("Unsupported plugins", r.UnsupportedPlugins)
 	counts := func(label string, m map[string]int) {
 		var parts []string
@@ -482,11 +558,11 @@ func (r *Report) Summary() string {
 	if r.CustomCSS != "" {
 		fmt.Fprintf(&b, "Custom CSS: %s\n", r.CustomCSS)
 	}
+	if r.ThemeColours != "" {
+		fmt.Fprintf(&b, "Theme colours: %s\n", r.ThemeColours)
+	}
 	fmt.Fprintf(&b, "Expected fidelity: %d%% of items import without loss (%d high, %d medium, %d low)\n", r.Fidelity.Percent, r.Fidelity.High, r.Fidelity.Medium, r.Fidelity.Low)
 	for _, n := range r.LowFidelity {
-		fmt.Fprintf(&b, "  - %s %q: %s\n", n.Type, n.Title, n.Reason)
-	}
-	for _, n := range r.MembersOnly {
 		fmt.Fprintf(&b, "  - %s %q: %s\n", n.Type, n.Title, n.Reason)
 	}
 	for _, w := range r.Warnings {
@@ -519,6 +595,9 @@ type FormSource struct {
 	Count int `json:"count"`
 	// Via is one of the Via constants.
 	Via string `json:"via"`
+	// Captcha counts the forms that had a captcha: the import switches their
+	// spam check on, and it needs the site's captcha keys.
+	Captcha int `json:"captcha,omitzero"`
 }
 
 // formSources lists the form plugins of the source with how each is read. A
@@ -529,17 +608,21 @@ type FormSource struct {
 func formSources(d *Dump, detected map[string]bool) []FormSource {
 	inDump := map[string]int{}
 	via := map[string]string{}
-	add := func(plugin, v string) {
-		inDump[plugin]++
-		if via[plugin] == "" || v == ViaREST {
-			via[plugin] = v
+	captcha := map[string]int{}
+	add := func(sf SourceForm) {
+		inDump[sf.Plugin]++
+		if via[sf.Plugin] == "" || sf.Via == ViaREST {
+			via[sf.Plugin] = sf.Via
+		}
+		if sf.Mapped.Settings.EnableCaptcha {
+			captcha[sf.Plugin]++
 		}
 	}
-	for range d.CF7 {
-		add(PluginCF7, ViaWXR)
+	for _, f := range d.CF7 {
+		add(cf7SourceForm(f, ViaWXR))
 	}
 	for _, sf := range d.Forms {
-		add(sf.Plugin, sf.Via)
+		add(sf)
 	}
 	refs := map[string]map[string]bool{}
 	for _, it := range d.Items {
@@ -559,7 +642,7 @@ func formSources(d *Dump, detected map[string]bool) []FormSource {
 		if inDump[plugin] == 0 && len(refs[plugin]) == 0 && !detected[name] && !slices.Contains(d.FormNeedsExport, plugin) {
 			continue
 		}
-		fs := FormSource{Plugin: plugin, Count: inDump[plugin], Via: via[plugin]}
+		fs := FormSource{Plugin: plugin, Count: inDump[plugin], Via: via[plugin], Captcha: captcha[plugin]}
 		if fs.Count == 0 {
 			fs.Count, fs.Via = len(refs[plugin]), ViaExport
 		}
@@ -569,7 +652,7 @@ func formSources(d *Dump, detected map[string]bool) []FormSource {
 }
 
 // plainPermalinksWarning is the scan line for a site on plain permalinks.
-const plainPermalinksWarning = "plain permalinks (?p=12): pages and posts get this site's addresses, and their old ?p= and ?page_id= addresses answer with a 301 to the new page; other query addresses (?cat=, ?tag=, ?m=) show the home page, and the URL audit lists every old address that does not reach its page"
+const plainPermalinksWarning = "plain permalinks (?p=12): pages, posts, categories and tags get this site's addresses, and their old ?p=, ?page_id=, ?cat= and ?tag= addresses answer with a 301 to the new page or archive; other query addresses (?m=, ?author=) show the home page, and the URL audit lists every old address that does not reach its page"
 
 // plainPermalinks reports whether the published posts and pages are linked by
 // WordPress's plain addresses (?p=12, ?page_id=7) rather than by a path.

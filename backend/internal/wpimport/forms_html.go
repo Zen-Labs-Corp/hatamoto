@@ -426,6 +426,7 @@ func (h *htmlForm) field(g *htmlGroup, wrap *xhtml.Node, plugin string, taken ma
 	}
 	f.Name = uniqueFieldName(nameSrc, taken)
 	f.Label = firstNonEmpty(label, f.Name)
+	consentWording(&f)
 	if utf8.RuneCountInString(f.Label) > 200 {
 		f.Label = string([]rune(f.Label)[:200])
 	}

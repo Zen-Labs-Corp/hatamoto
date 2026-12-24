@@ -199,6 +199,8 @@ type compiled struct {
 	// legacyBeacon: the theme's own hm.js still posts the old pageview beacon, so
 	// the core hm-track.js tag is skipped (one sender, no double count).
 	legacyBeacon bool
+	// homeShows caches homeShowsPage per theme settings (*map[string]any).
+	homeShows sync.Map
 }
 
 // layoutEntry is one built layout: a clone of the base set plus the part slot
@@ -1030,13 +1032,109 @@ func pageKind(v *PageView) string {
 // RenderPage renders the layout the template hierarchy picks for v (see
 // layoutCandidates). A view with no Kind is a single page when it has an
 // entity (v.EntityID set) and a plain page otherwise.
+//
+// The homepage the owner chose (v.ChosenHome) is shown at "/" whatever the
+// theme: when the theme's home layout leaves that page out (a blog theme that
+// lists the latest posts there), the page renders like any other page instead,
+// as WordPress does for "Your homepage displays: A static page".
 func (e *Engine) RenderPage(w io.Writer, v *PageView) error {
+	c := e.current()
 	kind := pageKind(v)
+	if kind == KindHome && v.ChosenHome && hasPageContent(v) && !e.homeShowsPage(c, v) {
+		kind, v.Kind = KindSingle, KindSingle
+	}
 	key := v.SchemaSlug
 	if kind == KindTaxonomy && v.Term != nil {
 		key = v.Term.Kind
 	}
-	return e.execute(w, layoutCandidates(kind, key), v, http.StatusOK)
+	return e.executeWith(c, w, layoutCandidates(kind, key), v, http.StatusOK)
+}
+
+// hasPageContent reports whether the page of v has a body or sections to show.
+func hasPageContent(v *PageView) bool {
+	if v.Doc != nil && len(v.Doc.Nodes) > 0 || len(v.Sections) > 0 {
+		return true
+	}
+	return strings.TrimSpace(strVal(v.Attrs["content"])) != ""
+}
+
+// homeShowsPage reports whether the home layout of c shows the page it is
+// given: whether the output of its content block changes when the page has a
+// body, or a section. A home layout that lists posts in place of the page does
+// not; one that prints the page (the default theme's, or one that does so only
+// when a theme setting says) does. A layout that fails, or whose output differs
+// between two runs for another reason, counts as showing the page, so the
+// theme's home layout is kept. The answer is kept per theme version (c) and
+// theme settings.
+func (e *Engine) homeShowsPage(c *compiled, v *PageView) bool {
+	settings := e.settings.Load()
+	if got, ok := c.homeShows.Load(settings); ok {
+		return got.(bool)
+	}
+	shows := e.probeHome(c, v, *settings)
+	c.homeShows.Store(settings, shows)
+	return shows
+}
+
+// homeProbe is the body and section the probe gives the page.
+const homeProbe = "hm-home-probe"
+
+func (e *Engine) probeHome(c *compiled, v *PageView, settings map[string]any) bool {
+	var key layoutKey
+	found := false
+	for layer := 0; layer < c.layers && !found; layer++ {
+		for _, name := range layoutCandidates(KindHome, "") {
+			if _, ok := c.layouts[layoutKey{layer, name}]; ok {
+				key, found = layoutKey{layer, name}, true
+				break
+			}
+		}
+	}
+	if !found || key.name != "home" {
+		return true // the page layout prints the page
+	}
+	le, _, err := c.layout(key)
+	if err != nil || le == nil {
+		return true
+	}
+	f := enterRangeFunnel()
+	defer f.exit()
+	strs := resolveStrings(c.theme.Strings, v.StringOverrides)
+	run := func(body template.HTML, blocks []preparedSection) (string, bool) {
+		f.reset()
+		pv := *v
+		pv.strs, pv.anchors = strs, newAnchorSet()
+		d := &pageData{PageView: pv, Settings: settings, Strings: strs, Body: body, Blocks: blocks}
+		if d.Related == nil {
+			d.Related = func(int) []RelatedItem { return nil }
+		}
+		if d.Series == nil {
+			d.Series = func() *SeriesView { return nil }
+		}
+		if d.PostsByAuthor == nil {
+			d.PostsByAuthor = func(_, page int) PostsPage { return PostsPage{Page: max(page, 1), Pages: 1} }
+		}
+		if d.PageNum < 1 {
+			d.PageNum = 1
+		}
+		var buf bytes.Buffer
+		if err := safeExecute(&buf, le.tmpl, "content", d); err != nil {
+			return "", false
+		}
+		return buf.String(), true
+	}
+	none, ok := run("", nil)
+	if !ok {
+		return true
+	}
+	if out, ok := run(template.HTML("<p>"+homeProbe+"</p>"), nil); !ok || out != none { // #nosec G203 -- constant markup
+		return true
+	}
+	block := preparedSection{Section: Section{ID: homeProbe, Type: homeProbe}, Comment: nativeSentinel, Native: template.HTML("<div>" + homeProbe + "</div>"), Settings: settings} // #nosec G203 -- constant markup
+	if out, ok := run("", []preparedSection{block}); !ok || out != none {
+		return true
+	}
+	return false
 }
 
 // RenderNotFound renders layouts/404.html (noindex, no sections).

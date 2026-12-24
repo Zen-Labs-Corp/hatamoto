@@ -4,7 +4,11 @@
 // See docs/IMPORT-WORDPRESS.md.
 package wpimport
 
-import "time"
+import (
+	"time"
+
+	"hatamoto.dev/core/internal/taxonomy"
+)
 
 // SourceName is the import source label stored in runs, the id map and entity metadata.
 const SourceName = "wordpress"
@@ -31,6 +35,10 @@ type Dump struct {
 	// OldURLs are the public URLs the old site lists in its sitemap (REST), or
 	// the links of its published items (WXR); the audit checks each.
 	OldURLs []string
+	// LeftOutURLs maps the old paths (normPath) of records the import leaves
+	// out on purpose to what they are ("MetForm form"): a form plugin's own
+	// post type listed in the old sitemap. The audit reports them apart.
+	LeftOutURLs map[string]string `json:"-"`
 	// Detect holds what the scan found out about plugins and builders.
 	Detect Detection
 	// RawBodies is true when item bodies are as typed (WXR): block comments,
@@ -41,6 +49,10 @@ type Dump struct {
 	CustomCSS string
 	// CustomCSSNote says why none was read, when the source cannot tell.
 	CustomCSSNote string
+	// Palette holds the colours of the old theme's palette, which its block
+	// classes name (readPalette); PaletteRead is true once the source was asked.
+	Palette     *Palette `json:"palette,omitempty"`
+	PaletteRead bool     `json:"palette_read,omitempty"`
 	// DiviParts holds the published headers and footers of Divi's Theme Builder
 	// (an export file only: the REST API does not list them).
 	DiviParts []Item `json:"divi_parts,omitempty"`
@@ -67,6 +79,12 @@ type Dump struct {
 	// the application password; nil when none were read. A redirects file
 	// given to the run replaces them.
 	SiteRedirects *RedirectsFile `json:"site_redirects,omitempty"`
+	// HiddenTypeURLs maps the old addresses of post types the REST API does
+	// not show (their entries are in the sitemap only) to the type, so the
+	// URL audit can say why they answer 404.
+	HiddenTypeURLs map[string]string `json:"-"`
+	// offTypes are the types leaveOutByDefault found items of.
+	offTypes []string
 	// NoAppPassword is true when the site was read over REST without an
 	// application password: menus, drafts, private posts and settings are not
 	// readable then, and the scan says so before the import.
@@ -128,6 +146,9 @@ type Term struct {
 	Description string
 	ParentSlug  string
 	Link        string
+	ID          string // WordPress term id, "" when the source does not say
+	// SEO holds the values the owner gave the term's page, nil when there are none.
+	SEO *taxonomy.TermSEO
 }
 
 // Media is an attachment of the media library.
@@ -140,6 +161,13 @@ type Media struct {
 	Alt     string
 	Caption string
 	Date    time.Time
+	// Parent and MenuOrder are the post the file is attached to and its place
+	// among that post's files: a [gallery] without ids shows those (export file only).
+	Parent    string
+	MenuOrder int
+	// Link is the attachment page of the file (http://old/gallery-chain/), where
+	// a classic gallery links each image by default.
+	Link string
 }
 
 // TermRef points at a term of an item.
@@ -155,7 +183,8 @@ type Item struct {
 	Content  string // HTML as the reader sees it (REST) or raw (WXR)
 	Raw      string // raw content with block comments and shortcodes, when known
 	Excerpt  string
-	Link     string // old public URL
+	Link     string   // old public URL
+	OldSlugs []string // slugs it had before, which WordPress still forwards (export file)
 	Date     time.Time
 	Modified time.Time
 	ParentID string
@@ -166,14 +195,26 @@ type Item struct {
 	// FeaturedMedia is a Media.ID.
 	FeaturedMedia string
 	Terms         []TermRef
-	Protected     bool   // password protected
-	Lang          string // language tag as the source gave it (WPML or Polylang); empty when it gave none
-	SEO           SEO
-	Meta          map[string]string
-	Comments      []Comment
+	Protected     bool // password protected
+	// ShopRole is the WooCommerce page this item is: shop, cart, checkout,
+	// myaccount or order_tracking (see shop.go); "" for any other item.
+	ShopRole string
+	// Sticky is a post WordPress pinned to the top of the blog.
+	Sticky   bool
+	Lang     string // language tag as the source gave it (WPML or Polylang); empty when it gave none
+	SEO      SEO
+	Meta     map[string]string
+	Comments []Comment
+	// CommentsClosed is true when WordPress takes no new comments on the item.
+	CommentsClosed bool
+	// Event holds the date, place and cost of an event of The Events Calendar.
+	Event *EventInfo `json:",omitempty"`
 	// ElementorCSS is the page's own Elementor stylesheet (REST source), which
 	// holds the flex direction and alignment the rendered markup leaves out.
 	ElementorCSS string `json:"-"`
+	// AdminNotices names the plugins whose message for administrators was cut
+	// from Content.
+	AdminNotices []string `json:"-"`
 }
 
 // Comment is a WordPress comment. There is no author URL field on purpose:
@@ -202,9 +243,17 @@ type SEO struct {
 	OGTitle       string
 	OGDescription string
 	NoIndex       bool
-	NoFollow      bool   // the page asks search engines not to follow its links
-	TitleExact    bool   // the title is the whole <title>: it carried no site-name token
+	NoFollow      bool // the page asks search engines not to follow its links
+	TitleExact    bool // the title is the whole <title>: it carried no site-name token
+	// TitleRendered: Title is the <title> the old site printed (REST), not
+	// the value the owner typed, so it may be the plugin's default.
+	TitleRendered bool
 	Source        string // yoast, rankmath, seopress, aioseo, tsf, html
+
+	// XTitle, XDescription and XImage are what the owner set for X (Twitter)
+	// apart from the social ones; "" where X shows those. Hatamoto has one
+	// set for every network, so the report names the items that had them.
+	XTitle, XDescription, XImage string
 }
 
 // Menu is a navigation menu.
@@ -259,16 +308,20 @@ type MenuItem struct {
 
 // Detection is what the scan found about the old site's plugins.
 type Detection struct {
-	SEOPlugin     string
-	PageBuilders  []string
-	Forms         []string
-	Multilingual  []string
-	DefaultLang   string
-	OtherPlugins  []string // REST namespaces or plugin markers nothing maps
-	Shortcodes    map[string]int
-	Namespaces    []string
-	CustomTypes   []CustomType
+	SEOPlugin    string
+	PageBuilders []string
+	Forms        []string
+	Multilingual []string
+	DefaultLang  string
+	OtherPlugins []string // REST namespaces or plugin markers nothing maps
+	Shortcodes   map[string]int
+	Namespaces   []string
+	CustomTypes  []CustomType
+	// NoPageTypes are the custom types WordPress has no public page for.
+	NoPageTypes   []string
 	PermalinkNote string
+	// Shop names the shop plugin of the site ("WooCommerce"); "" for none.
+	Shop string
 }
 
 // CustomType is a public custom post type of the source.

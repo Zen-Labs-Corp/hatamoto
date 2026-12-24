@@ -21,7 +21,16 @@ const (
 // site with content nothing is written: the rows go to SEOResult.Would. The
 // phase never fails the import: every problem is a warning.
 func (r *Runner) importSEO(ctx context.Context) error {
+	// The items' own X (Twitter) values come with the items, whatever the
+	// settings sources are.
+	xNote := ""
+	if r.dump != nil {
+		xNote = xCardNote(r.dump.Items)
+	}
 	if r.opts.SEOFile == nil && r.opts.NoSEOLive {
+		if xNote != "" {
+			r.res.SEO = &SEOResult{NotMapped: []string{xNote}}
+		}
 		r.res.Analytics = analyticsResult(nil)
 		return nil
 	}
@@ -42,7 +51,7 @@ func (r *Runner) importSEO(ctx context.Context) error {
 		res.Sources = append(res.Sources, "file:"+f.Plugin)
 	}
 
-	plan := buildSEOPlan(r.opts.SEOFile, live, r.slugOf, r.dump.Detect.SEOPlugin)
+	plan := buildSEOPlanKinds(r.opts.SEOFile, live, r.slugOf, r.kindOf, r.dump.Detect.SEOPlugin)
 	// The wizard's live read covers the old sitemap too.
 	if !r.opts.NoSEOLive && oldSitemapListsTerms(r.dump) {
 		plan.Fields = append(plan.Fields, termSitemapField())
@@ -50,6 +59,9 @@ func (r *Runner) importSEO(ctx context.Context) error {
 	res.Plugin = plan.Plugin
 	res.NotMapped = append(res.NotMapped, plan.NotMapped...)
 	res.NotMapped = append(res.NotMapped, plan.Notes...)
+	if xNote != "" {
+		res.NotMapped = append(res.NotMapped, xNote)
+	}
 	plan.Fields = r.dropSourceUploads(plan.Fields, res)
 	plan.Fields = r.dropAdminRobotsLines(plan.Fields, res)
 
@@ -140,6 +152,19 @@ func (r *Runner) applySEOPlan(ctx context.Context, res *SEOResult, plan seoPlan)
 		_, res.Would = seoRows(cur, kept)
 		return
 	}
+	// A setting changed here since the import last wrote it is left alone.
+	open := kept[:0:0]
+	for _, f := range kept {
+		next := cur.Clone()
+		f.Apply(&next)
+		if r.settingOpen(seoSettingKey(f.Key), f.Label+" (Settings > SEO)", f.Show(cur), f.Show(next)) {
+			open = append(open, f)
+		}
+	}
+	kept = open
+	if len(kept) == 0 {
+		return
+	}
 	if err := r.d.SEO.Merge(ctx, func(s *seo.Settings) {
 		for _, f := range kept {
 			f.Apply(s)
@@ -149,7 +174,16 @@ func (r *Runner) applySEOPlan(ctx context.Context, res *SEOResult, plan seoPlan)
 		return
 	}
 	res.Applied, _ = seoRows(cur, kept)
+	// Record what was stored, as the next run will read it.
+	if stored, err := r.d.SEO.Get(ctx); err == nil {
+		for _, f := range kept {
+			r.settingSet(ctx, seoSettingKey(f.Key), f.Show(stored))
+		}
+	}
 }
+
+// seoSettingKey is the setting key of one SEO setting (see KindSetting).
+func seoSettingKey(key string) string { return "seo." + key }
 
 // seoRows describes what kept would do to cur: applied has every field, would
 // only those whose value differs from the current one.
@@ -197,7 +231,9 @@ func (r *Runner) readSEOLive(ctx context.Context) *seoLive {
 	return live
 }
 
-// sampleURLs picks one published post and one term archive of the source site.
+// sampleURLs picks one published post and the page that lists the posts. The
+// "noindex archives" setting covers that page and the archives of the content
+// types. A category's own noindex says nothing about it (see loadTermSEO).
 func (r *Runner) sampleURLs() (post, archive string) {
 	onSite := func(link string) bool {
 		u, err := url.Parse(link)
@@ -209,11 +245,8 @@ func (r *Runner) sampleURLs() (post, archive string) {
 			break
 		}
 	}
-	for _, t := range r.dump.Terms {
-		if t.Link != "" && onSite(t.Link) {
-			archive = t.Link
-			break
-		}
+	if pp := r.postsPage(); pp != nil && onSite(pp.Link) {
+		archive = pp.Link
 	}
 	return post, archive
 }

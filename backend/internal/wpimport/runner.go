@@ -13,6 +13,7 @@ import (
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/media"
+	"hatamoto.dev/core/internal/seo"
 )
 
 // Options configures a run.
@@ -86,6 +87,8 @@ type ItemError struct {
 	ID    string `json:"id,omitempty"`
 	Title string `json:"title,omitempty"`
 	Err   string `json:"error"`
+	// Unreachable: the old site did not answer (see mediaError).
+	Unreachable bool `json:"unreachable,omitzero"`
 }
 
 // Result is what a run did.
@@ -112,11 +115,14 @@ type Result struct {
 	// WPContentLeft lists wp-content URLs still present in imported content;
 	// the importer's promise is that it is empty.
 	WPContentLeft []string `json:"wp_content_left,omitempty"`
+	// WPContentLeftIn is the same list with the title of each item, for the
+	// report (nil for runs stored before it existed).
+	WPContentLeftIn []LeftURL `json:"wp_content_left_in,omitempty"`
 
 	// SiteMode is how the target was treated: "empty" or "existing".
 	SiteMode SiteMode `json:"site_mode"`
 	// URLConflicts are old URLs that could not be redirected because a live
-	// page or a redirect of the owner already answers there.
+	// page, a redirect of the owner or the server itself already answers there.
 	URLConflicts []URLConflict `json:"url_conflicts,omitempty"`
 	// RedirectsRemoved counts redirects of an earlier run that are no longer needed.
 	RedirectsRemoved int `json:"redirects_removed,omitzero"`
@@ -124,9 +130,15 @@ type Result struct {
 	// last import, which a re-run overwrote or (with KeepEdited) left alone.
 	OverwrittenEdits []string `json:"overwritten_edits,omitempty"`
 	KeptEdits        []string `json:"kept_edits,omitempty"`
+	// KeptSettings lists the site settings changed here since the import last
+	// wrote them, which a re-sync left alone (see KindSetting).
+	KeptSettings []KeptSetting `json:"kept_settings,omitempty"`
 	// KeptDeleted lists the items and redirects an earlier run imported and the
 	// owner deleted since, left out (without RestoreDeleted).
 	KeptDeleted []string `json:"kept_deleted,omitempty"`
+	// GoneAtSource lists published items of an earlier run that this source no
+	// longer has: deleted or unpublished in WordPress, still live here.
+	GoneAtSource []string `json:"gone_at_source,omitempty"`
 
 	Audit    *AuditResult `json:"audit,omitempty"`
 	Errors   []ItemError  `json:"errors,omitempty"`
@@ -210,6 +222,9 @@ type Runner struct {
 	authorIDs map[string]uuid.UUID
 	termIDs   map[string]uuid.UUID
 	schemaOf  map[string]string // post type -> schema slug
+	// kinds maps a custom taxonomy to the term kind that keeps its WordPress
+	// archive address (taxonomyKinds); one missing here is named after itself.
+	kinds map[string]string
 	// pubSlugs is, per schema, the slugs published items hold in WordPress and
 	// the source id that holds each; built on first use by itemSlug.
 	pubSlugs map[string]map[string]string
@@ -227,6 +242,7 @@ type Runner struct {
 	infos         map[string]*entInfo
 	byID          map[uuid.UUID]*entity.Entity
 	oldPaths      map[string]*entInfo // normalised old path -> info
+	children      map[string][]string // parent id -> child slugs (slugOffServerPaths)
 	termPaths     map[string]string   // old term/author path -> new path
 	hiddenAuthors map[string]string   // old author path of a non-public person -> person name
 	schemas       map[string]*entity.EntitySchema
@@ -245,6 +261,10 @@ type Runner struct {
 	mem map[string]map[string]uuid.UUID
 	// edited holds the ids edited since the last import (importContent).
 	edited map[string]bool
+	// chosenTerms and changedRedirects are the owner's changes around imported
+	// items since the last import (loadOwnerChoices).
+	chosenTerms      map[string][]uuid.UUID
+	changedRedirects map[string]bool
 	// adoptedHome is the id of the front page that took over the untouched
 	// starter home page (adoptStarterHome); it counts as created.
 	adoptedHome string
@@ -260,6 +280,11 @@ type Runner struct {
 	keptDrafts map[string]string
 	// keptStatus is the status each kept draft had before it was held.
 	keptStatus map[string]entity.EntityStatus
+	// attachPages maps the old attachment page path of each library file to
+	// its source id; attachLinked holds the ones the content links to, with the
+	// imported file each now points at (attachmentFile).
+	attachPages  map[string]string
+	attachLinked map[string]attachTarget
 	// unresolvedLinks/unresolvedOrder are the internal link paths that resolved
 	// to nothing (rewriteLinks); the probe step asks the old site about them.
 	unresolvedLinks map[string]string
@@ -276,6 +301,17 @@ type Runner struct {
 	// slashRead is true once builder layouts have read slash (they are built
 	// before the redirects step).
 	slashRead bool
+	// titleSet is the SEO settings after the SEO step, read once for the
+	// default titles (titleDefaults), with the site name.
+	titleSet      seo.Settings
+	titleSiteName string
+	titleSetOnce  sync.Once
+	// settingPrints are the fingerprints of the site settings earlier runs of
+	// this source left in place, by setting key; firstImport is true when no
+	// other run of the source completed. Both are set by loadSettingPrints; a
+	// nil map lets every setting be written (tests that run one phase).
+	settingPrints map[string]string
+	firstImport   bool
 }
 
 // NewRunner prepares a run over dump.
@@ -307,6 +343,8 @@ func NewRunner(d *Deps, st *Store, dump *Dump, opts Options) (*Runner, error) {
 		schemaOf: map[string]string{}, infos: map[string]*entInfo{}, byID: map[uuid.UUID]*entity.Entity{},
 		oldPaths: map[string]*entInfo{}, termPaths: map[string]string{}, hiddenAuthors: map[string]string{}, schemas: map[string]*entity.EntitySchema{}}
 	r.mediaByID = MediaByID(dump.Media)
+	r.kinds = taxonomyKinds(dump)
+	r.attachPages = attachmentPages(dump.Media)
 	if setAside != "" {
 		r.res.Warnings = append(r.res.Warnings, setAside)
 	}
@@ -360,7 +398,11 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		r.res.RunNumber = n
 	}
 	r.res.Warnings = append(r.res.Warnings, r.dump.Warnings...)
+	r.paletteLive(ctx)
 	r.res.Report = Scan(r.dump, r.st.ref)
+	if line := r.res.Report.Shop; line != "" {
+		r.res.Warnings = append(r.res.Warnings, line)
+	}
 	defer func() {
 		status := RunCompleted
 		if err != nil {
@@ -377,7 +419,13 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 	}
 	r.res.SiteMode = r.state.Mode
 	r.res.Report.ApplySiteState(r.state)
+	if r.state.Mode == ModeEmpty {
+		if err = r.loadSettingPrints(ctx); err != nil {
+			return r.res, err
+		}
+	}
 	r.say("inspect", "target site is %s (%d existing items, %d starter)", r.state.Mode, r.state.Existing, r.state.Starter)
+	r.res.Warnings = append(r.res.Warnings, fileWarnings(r.dump)...)
 	r.postsPageLive(ctx)
 
 	steps := []struct {
@@ -414,11 +462,14 @@ func (r *Runner) Run(ctx context.Context, resume uuid.UUID) (res *Result, err er
 		r.phase(ctx, "audit")
 		r.res.Audit = Audit(ctx, r.dump.Site.URL, r.dump.OldURLs, r.opts.Audit)
 		r.res.Audit.hideAuthors(r.hiddenAuthors)
+		r.res.Audit.explainHiddenTypes(r.dump.HiddenTypeURLs)
+		r.res.Audit.explainShopPages(shopPaths(r.dump))
+		r.res.Audit.leaveOut(r.dump.LeftOutURLs)
 		for _, c := range r.res.URLConflicts {
 			r.res.Audit.Unresolved = append(r.res.Audit.Unresolved, AuditFailure{URL: c.URL, Status: 200, Reason: c.Reason})
 		}
-		r.say("audit", "%d URLs checked: %d ok, %d redirected, %d failed, %d author pages hidden until their people are public",
-			r.res.Audit.Checked, r.res.Audit.OK, r.res.Audit.Redirected, len(r.res.Audit.Failures), len(r.res.Audit.Hidden))
+		r.say("audit", "%d URLs checked: %d ok, %d redirected, %d failed, %d author pages hidden until their people are public, %d form plugin records left out",
+			r.res.Audit.Checked, r.res.Audit.OK, r.res.Audit.Redirected, len(r.res.Audit.Failures), len(r.res.Audit.Hidden), len(r.res.Audit.LeftOut))
 	}
 	return r.res, nil
 }
