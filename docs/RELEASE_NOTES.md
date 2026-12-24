@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the WordPress import asks again when a connection breaks
+
+- **What.** A connection to the old site that broke in the middle of an answer was not retried. A cut in the list of categories left the site without categories, and a cut in the list of posts stopped the scan with "unexpected EOF". Such an answer is now asked for again, up to four times, like any other network error; files too. A site in maintenance mode that asks to be left alone for more than five minutes (503 with `Retry-After`) is no longer waited for at every address, which made a scan of seconds take minutes.
+- **Compatibility.** WordPress imports only. A timeout while reading is still not retried.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
