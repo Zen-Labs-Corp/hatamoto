@@ -15,9 +15,10 @@ func ValidCustomDomain(s string) bool {
 
 // ValidNotificationEmail reports whether s is acceptable as the notification
 // email: empty (clears it), or one address with an @ and no space, angle
-// bracket or control character (so no line break can reach a mail header).
+// bracket, list separator (, or ;) or control character (so no line break can
+// reach a mail header).
 func ValidNotificationEmail(s string) bool {
-	return s == "" || strings.Contains(s, "@") && !strings.ContainsAny(s, " <>") && !hasControl(s)
+	return s == "" || strings.Contains(s, "@") && !strings.ContainsAny(s, " <>,;") && !hasControl(s)
 }
 
 func hasControl(s string) bool {

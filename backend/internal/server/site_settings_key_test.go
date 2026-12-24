@@ -23,10 +23,18 @@ import (
 type faviconSiteStore struct {
 	fakeSiteStore
 	updates int
+	domain  string // last custom_domain and notification_email stored
+	email   string
 }
 
 func (f *faviconSiteStore) Update(ctx context.Context, in siteconfig.UpdateInput) (*siteconfig.Config, error) {
 	f.updates++
+	if in.CustomDomain != nil {
+		f.domain = *in.CustomDomain
+	}
+	if in.NotificationEmail != nil {
+		f.email = *in.NotificationEmail
+	}
 	if in.FaviconURL != nil {
 		f.cfg.FaviconURL = *in.FaviconURL
 	}
@@ -171,9 +179,10 @@ func TestSiteSettings_PatchRejectsBadDomainAndEmail(t *testing.T) {
 	for name, body := range map[string]string{
 		"email line break":  `{"notification_email":"a@b.c\r\nBcc: x@y.z"}`,
 		"email no at":       `{"notification_email":"nobody"}`,
+		"email comma list":  `{"notification_email":"a@example.com,b@example.com"}`,
 		"domain with path":  `{"custom_domain":"example.com/x"}`,
 		"domain with tag":   `{"custom_domain":"<script>.example.com"}`,
-		"domain line break": `{"custom_domain":"example.com\n"}`,
+		"domain line break": `{"custom_domain":"exam\nple.com"}`,
 	} {
 		rec := doSiteKey(h, http.MethodPatch, "/api/v1/settings/site/", "ws", body)
 		if rec.Code != http.StatusBadRequest {
@@ -183,6 +192,10 @@ func TestSiteSettings_PatchRejectsBadDomainAndEmail(t *testing.T) {
 	testutil.Equal(t, 0, store.updates)
 	rec := doSiteKey(h, http.MethodPatch, "/api/v1/settings/site/", "ws", `{"custom_domain":"www.example.com","notification_email":"owner@example.com"}`)
 	testutil.Equal(t, http.StatusOK, rec.Code)
+	rec = doSiteKey(h, http.MethodPatch, "/api/v1/settings/site/", "ws", `{"custom_domain":" www.example.com ","notification_email":" a@example.com "}`)
+	testutil.Equal(t, http.StatusOK, rec.Code)
+	testutil.Equal(t, "www.example.com", store.domain)
+	testutil.Equal(t, "a@example.com", store.email)
 	rec = doSiteKey(h, http.MethodPatch, "/api/v1/settings/site/", "ws", `{"custom_domain":"","notification_email":""}`)
 	testutil.Equal(t, http.StatusOK, rec.Code)
 }
