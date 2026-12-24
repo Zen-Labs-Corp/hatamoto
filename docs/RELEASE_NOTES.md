@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor pictures keep the size the owner chose
+
+- **What.** An Elementor image set to a smaller size than its column (Thumbnail, Medium, a custom size) filled the whole column after the import: a 300 pixel Medium picture became 380 pixels wide in a three-column row. It now keeps that width, at most: 150 pixels for Thumbnail, 300 for Medium, 768 for Medium Large, 1024 for Large, the custom width for a custom size. Over the site's address the width is the one the page showed. As in Elementor, the picture sits in the middle of its column unless it was aligned left or right. On phones it still shrinks to the screen.
+- **Compatibility.** New imports only. A full-size picture fills its column as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

@@ -2,6 +2,7 @@ package wpimport
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 
 	xhtml "golang.org/x/net/html"
@@ -405,6 +406,16 @@ func elWidgetSettings(el *elElement, w *xhtml.Node) {
 			return
 		}
 		set["image"] = map[string]any{"url": attr(img, "src"), "alt": attr(img, "alt")}
+		// A smaller size than the full file (attachment-medium size-medium)
+		// shows at the width the page rendered it.
+		for _, c := range strings.Fields(attr(img, "class")) {
+			if size, ok := strings.CutPrefix(c, "size-"); ok && size != "full" {
+				set["image_size"] = size
+				if w, err := strconv.Atoi(attr(img, "width")); err == nil && w > 0 {
+					set["_rendered_width"] = float64(w)
+				}
+			}
+		}
 	case "button":
 		a := elFind(body, func(c *xhtml.Node) bool { return c.DataAtom == atom.A })
 		if a == nil {
