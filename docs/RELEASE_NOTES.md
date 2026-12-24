@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: API keys manage terms and read schemas over REST
+
+- **What.** A key with `write:terms` can now create, update and delete terms over REST (`POST /api/v1/terms/`, `PUT` and `DELETE /api/v1/terms/{id}`). Listing terms (`GET /api/v1/terms/`) works with `read:entities` or `write:terms`, and `GET /api/v1/schemas/` and `/{id}` work with `read:entities`. A `write:terms` key can now also list terms, including MCP `terms_list`.
+- **Compatibility.** Existing `read:entities`, `write:entities` and `*` keys can list terms and read schemas over REST. Owner-created `write:terms` and `*` keys gain term writes over REST. Sessions behave as before: editors still cannot use `/api/v1/terms` or `/api/v1/schemas`.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: API keys manage menus over REST
 
 - **What.** A key with `write:menus` can now create, update and delete menus and their items over REST (`POST /api/v1/menus/`, `PUT` and `DELETE /api/v1/menus/{id}`, the item routes under `/api/v1/menus/{id}/items`). The new `PUT /api/v1/menus/{id}/items` replaces every item of a menu in one call, with the same checks and `warnings` as MCP `menus_update`. MCP gains `menus_create`. A key with `write:menus` or `write:redirects` can now also list menus or redirects.
