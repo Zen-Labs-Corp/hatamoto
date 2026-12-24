@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the first click in a long text no longer moves the page
+
+- **What.** In a content form, the first click into a text longer than the screen scrolled the page by up to 490 pixels. The cursor then ended somewhere else, and typing could replace a picture. The scroll is meant for small fields hidden behind the save bar; a click into a text editor no longer triggers it.
+- **Compatibility.** Fields reached with the keyboard still scroll clear of the save bar.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress import keeps comments closed where they were closed
 
 - **What.** Turning comments on after a WordPress import put a comment form on every imported page. An item that takes no comments in WordPress now arrives with its own setting: **closed** when it shows comments, **hidden** when it has none. This works from an export file and over the site's address.
