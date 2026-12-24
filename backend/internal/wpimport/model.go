@@ -75,6 +75,8 @@ type Dump struct {
 	// not show (their entries are in the sitemap only) to the type, so the
 	// URL audit can say why they answer 404.
 	HiddenTypeURLs map[string]string `json:"-"`
+	// offTypes are the types leaveOutByDefault found items of.
+	offTypes []string
 	// NoAppPassword is true when the site was read over REST without an
 	// application password: menus, drafts, private posts and settings are not
 	// readable then, and the scan says so before the import.
@@ -288,15 +290,17 @@ type MenuItem struct {
 
 // Detection is what the scan found about the old site's plugins.
 type Detection struct {
-	SEOPlugin     string
-	PageBuilders  []string
-	Forms         []string
-	Multilingual  []string
-	DefaultLang   string
-	OtherPlugins  []string // REST namespaces or plugin markers nothing maps
-	Shortcodes    map[string]int
-	Namespaces    []string
-	CustomTypes   []CustomType
+	SEOPlugin    string
+	PageBuilders []string
+	Forms        []string
+	Multilingual []string
+	DefaultLang  string
+	OtherPlugins []string // REST namespaces or plugin markers nothing maps
+	Shortcodes   map[string]int
+	Namespaces   []string
+	CustomTypes  []CustomType
+	// NoPageTypes are the custom types WordPress has no public page for.
+	NoPageTypes   []string
 	PermalinkNote string
 	// Shop names the shop plugin of the site ("WooCommerce"); "" for none.
 	Shop string

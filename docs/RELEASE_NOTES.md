@@ -242,6 +242,10 @@
 
 - **What.** A site moved to its real domain kept naming its test address in canonical tags, the sitemap, feeds and emails until someone changed **Settings > General > Site address**, and nothing said so. The launch checklist on the Overview has a **Site address** row that warns when the saved address is not the one you opened the admin on. Its **Search engines** row no longer reads as done while Site access keeps search engines out. The help under **Custom domain** says that the field does not connect a domain. The [move guide](site/migrate-contribute/move-your-site.md) lists every step of the switch.
 - **Compatibility.** Overview, field help and docs only. The `www` form of the domain counts as the same address. Opening the admin by IP address or on localhost warns about nothing.
+## Next release: a plugin's own content type no longer stops a WordPress import
+
+- **What.** An import from the site's address stopped with "The scan did not finish" on a site with Popup Maker, or any plugin that serves a content type under its own REST address. Such types are now read where the plugin serves them, and a plugin type that cannot be read is left out with a line in the scan report. Records that WordPress shows no page for (galleries, venues, membership forms) became public pages and sitemap entries. They are now left out unless you choose them under **What to import**. Settings of Ultimate Member, Popup Maker and Easy Accordion are never offered.
+- **Compatibility.** WordPress imports only. Finding the types without a public page needs the application password; without one, or from an export file, only the known plugins are recognised. Pages an earlier import made are not removed.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies

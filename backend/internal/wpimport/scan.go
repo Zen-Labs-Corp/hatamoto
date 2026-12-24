@@ -33,18 +33,20 @@ type Report struct {
 	Source string `json:"source"`
 	Site   Site   `json:"site"`
 
-	Posts        int            `json:"posts"`
-	Pages        int            `json:"pages"`
-	CustomTypes  map[string]int `json:"custom_types,omitempty"`
-	Drafts       int            `json:"drafts"`
-	Private      int            `json:"private"`
-	Media        int            `json:"media"`
-	Terms        int            `json:"terms"`
-	Authors      int            `json:"authors"`
-	Menus        int            `json:"menus"`
-	OldURLs      int            `json:"old_urls"`
-	Comments     int            `json:"comments,omitzero"`      // comments and replies on imported items
-	CommentPings int            `json:"comment_pings,omitzero"` // pingbacks and trackbacks (never imported)
+	Posts       int            `json:"posts"`
+	Pages       int            `json:"pages"`
+	CustomTypes map[string]int `json:"custom_types,omitempty"`
+	// OffTypes are the custom types left out unless chosen.
+	OffTypes     []string `json:"off_types,omitempty"`
+	Drafts       int      `json:"drafts"`
+	Private      int      `json:"private"`
+	Media        int      `json:"media"`
+	Terms        int      `json:"terms"`
+	Authors      int      `json:"authors"`
+	Menus        int      `json:"menus"`
+	OldURLs      int      `json:"old_urls"`
+	Comments     int      `json:"comments,omitzero"`      // comments and replies on imported items
+	CommentPings int      `json:"comment_pings,omitzero"` // pingbacks and trackbacks (never imported)
 
 	// SiteMode is "empty" or "existing" (see InspectSite); set by ApplySiteState.
 	SiteMode        SiteMode `json:"site_mode,omitempty"`
@@ -152,7 +154,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 		Languages:    languageCounts(d.Items, d.Site.Language),
 		PageBuilders: append([]string(nil), d.Detect.PageBuilders...), Shortcodes: map[string]int{},
 		ShortcodesConverted: map[string]int{},
-		Warnings:            append([]string(nil), d.Warnings...), CustomTypes: map[string]int{},
+		Warnings:            append([]string(nil), d.Warnings...), CustomTypes: map[string]int{}, OffTypes: d.offTypes,
 		NoAppPassword: d.NoAppPassword}
 	if strings.TrimSpace(d.CustomCSS) != "" {
 		r.CustomCSS = "found (" + cssSize(d.CustomCSS) + ")"
