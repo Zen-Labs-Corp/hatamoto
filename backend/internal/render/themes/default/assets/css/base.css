@@ -100,10 +100,10 @@ picture > source { display: none; }
 .hm-container { width: 100%; max-width: var(--hm-container); margin: 0 auto; padding: 0 1.5rem; }
 
 .hm-skip {
-  position: absolute; left: -999px; top: 0; z-index: 100;
+  position: absolute; inset-inline-start: -999px; top: 0; z-index: 100;
   background: var(--ht-fg); color: var(--hm-bg); padding: 0.5rem 1rem;
 }
-.hm-skip:focus { left: 0.5rem; top: 0.5rem; }
+.hm-skip:focus { inset-inline-start: 0.5rem; top: 0.5rem; }
 main { flex: 1 0 auto; }
 main:focus { outline: none; } /* focus target of the skip link, not a control */
 .hm-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
