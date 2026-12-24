@@ -98,7 +98,7 @@ func TestCommentsScopes(t *testing.T) {
 
 // Owner-only scopes follow the creator's current role, also through "*".
 func TestAPIKeyOwnerOnlyScopes(t *testing.T) {
-	ownerOnly := []APIKeyScope{ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms, ScopeWriteForms}
+	ownerOnly := []APIKeyScope{ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms, ScopeWriteForms, ScopeWriteSettings}
 	granted := func(held, want APIKeyScope) bool {
 		if held == ScopeAll || held == want {
 			return true
