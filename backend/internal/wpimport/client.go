@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -236,11 +237,21 @@ func (c *Client) attempt(ctx context.Context, rawURL, accept string, read func(*
 			defer resp.Body.Close()
 			switch {
 			case resp.StatusCode >= 200 && resp.StatusCode < 300:
+				body := &cutReader{ReadCloser: resp.Body}
+				resp.Body = body
 				last = read(resp)
 				if last == nil {
 					return
 				}
+				if body.cut && ctx.Err() == nil {
+					return // the connection broke mid-answer: ask again
+				}
 				last = &permanent{last}
+			case resp.StatusCode == http.StatusServiceUnavailable && askedWait(resp) > maxAskedWait:
+				// Closed for maintenance, not busy: asking again in half a minute
+				// gets the same answer, once for every address of the site.
+				snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
+				last = &permanent{&HTTPError{resp.StatusCode, rawURL, string(snippet)}}
 			case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500:
 				snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
 				last = &retryable{status: resp.StatusCode, after: retryAfter(resp), err: &HTTPError{resp.StatusCode, rawURL, string(snippet)}}
@@ -276,12 +287,36 @@ type retryable struct {
 
 func (r *retryable) Error() string { return r.err.Error() }
 
-func retryAfter(resp *http.Response) time.Duration {
-	v := resp.Header.Get("Retry-After")
-	if n, err := strconv.Atoi(v); err == nil && n > 0 {
-		return min(time.Duration(n)*time.Second, 30*time.Second)
+// maxAskedWait is the longest Retry-After of a 503 that is worth waiting for.
+const maxAskedWait = 5 * time.Minute
+
+// askedWait is the wait a Retry-After header in seconds asks for.
+func askedWait(resp *http.Response) time.Duration {
+	n, err := strconv.Atoi(resp.Header.Get("Retry-After"))
+	if err != nil || n <= 0 {
+		return 0
 	}
-	return 0
+	return time.Duration(min(n, 1<<20)) * time.Second
+}
+
+func retryAfter(resp *http.Response) time.Duration {
+	return min(askedWait(resp), 30*time.Second)
+}
+
+// cutReader notes that reading the answer failed because the connection broke.
+// A timeout is not one: a file too slow for the limit stays too slow.
+type cutReader struct {
+	io.ReadCloser
+	cut bool
+}
+
+func (c *cutReader) Read(p []byte) (int, error) {
+	n, err := c.ReadCloser.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		ne, ok := errors.AsType[net.Error](err)
+		c.cut = !ok || !ne.Timeout()
+	}
+	return n, err
 }
 
 // backoff is 0.5s, 1s, 2s, ... with jitter, or the server's Retry-After.
