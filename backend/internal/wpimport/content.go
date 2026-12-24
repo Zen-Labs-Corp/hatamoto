@@ -238,6 +238,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		root.AppendChild(n)
 	}
 	dropComments(root)
+	latestDates(root)
 	cv := &converter{res: &res, shortcodes: shortcodes, forms: map[string]bool{}, opts: &o}
 	cv.walk(root)
 	cv.finish()
