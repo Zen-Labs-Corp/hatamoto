@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the first click in a long text no longer moves the page
+
+- **What.** In a content form, the first click into a text longer than the screen scrolled the page by up to 490 pixels. The cursor then ended somewhere else, and typing could replace a picture. The scroll is meant for small fields hidden behind the save bar; a click into a text editor no longer triggers it.
+- **Compatibility.** Fields reached with the keyboard still scroll clear of the save bar.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

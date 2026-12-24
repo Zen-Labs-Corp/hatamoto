@@ -421,8 +421,13 @@ window.addEventListener("pageshow", (evt) => { if (evt.persisted) clearBusy(); }
 
 // A focused control must never sit under the sticky save bar. Browsers treat a
 // partly visible element as in view and do not scroll, so scroll by the overlap.
+// Not after a click into a text editor: the page would move under the pointer, and
+// the words typed next would land on whatever is there then.
+let pressedAt = -Infinity;
+document.addEventListener("mousedown", (evt) => { pressedAt = evt.timeStamp; }, true);
 document.addEventListener("focusin", (evt) => {
   const el = evt.target;
+  if (el.isContentEditable && evt.timeStamp - pressedAt < 500) return;
   const bar = document.querySelector(".hm-savebar");
   if (!bar || !(el instanceof Element) || bar.contains(el)) return;
   const r = el.getBoundingClientRect();
