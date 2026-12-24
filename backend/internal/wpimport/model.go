@@ -194,6 +194,8 @@ type Item struct {
 	SEO      SEO
 	Meta     map[string]string
 	Comments []Comment
+	// CommentsClosed is true when WordPress takes no new comments on the item.
+	CommentsClosed bool
 	// ElementorCSS is the page's own Elementor stylesheet (REST source), which
 	// holds the flex direction and alignment the rendered markup leaves out.
 	ElementorCSS string `json:"-"`

@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress import keeps comments closed where they were closed
+
+- **What.** Turning comments on after a WordPress import put a comment form on every imported page. An item that takes no comments in WordPress now arrives with its own setting: **closed** when it shows comments, **hidden** when it has none. This works from an export file and over the site's address.
+- **Compatibility.** An item that already has a comment setting keeps it, also on a re-sync.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the shade over an imported cover picture shows again
 
 - **What.** Current WordPress writes the shade of a Cover block before its picture. The default theme then painted the picture over the shade, so white text on a light picture could not be read.

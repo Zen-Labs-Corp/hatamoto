@@ -145,6 +145,7 @@ type restPost struct {
 	FeaturedMedia int         `json:"featured_media"`
 	Parent        int         `json:"parent"`
 	MenuOrder     int         `json:"menu_order"`
+	CommentStatus string      `json:"comment_status"`
 	Lang          string      `json:"lang"`
 	Sticky        bool        `json:"sticky"`
 	Yoast         *yoastHead  `json:"yoast_head_json"`
@@ -629,6 +630,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 					it.ParentID = strconv.Itoa(p.Parent)
 				}
 				it.MenuOrder = p.MenuOrder
+				it.CommentsClosed = p.CommentStatus == "closed"
 				if p.FeaturedMedia != 0 {
 					it.FeaturedMedia = strconv.Itoa(p.FeaturedMedia)
 				}
