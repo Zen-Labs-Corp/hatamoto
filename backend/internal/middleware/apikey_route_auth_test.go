@@ -196,6 +196,44 @@ func TestAuthOrAPIKeySiteSettings(t *testing.T) {
 	}
 }
 
+func TestAuthOrAPIKeyTrackingSiteAccess(t *testing.T) {
+	ownerKey := func(scope auth.APIKeyScope) *auth.APIKey {
+		k := testKey(scope)
+		k.CreatorRole = "owner"
+		return k
+	}
+	keys := map[string]*auth.APIKey{
+		"ws":    ownerKey(auth.ScopeWriteSettings),
+		"all":   ownerKey(auth.ScopeAll),
+		"seo":   ownerKey(auth.ScopeWriteSEO),
+		"forms": ownerKey(auth.ScopeWriteForms),
+		"ent":   ownerKey(auth.ScopeReadEntities),
+		"wsEd":  testKey(auth.ScopeWriteSettings),
+		"allEd": testKey(auth.ScopeAll),
+	}
+	h := newKeyHarness(t, true, keys)
+	for _, c := range []struct{ method, path string }{
+		{"GET", "/api/v1/settings/tracking"},
+		{"GET", "/api/v1/settings/tracking/"},
+		{"PUT", "/api/v1/settings/tracking"},
+		{"PUT", "/api/v1/settings/tracking/"},
+		{"GET", "/api/v1/settings/site-access"},
+		{"GET", "/api/v1/settings/site-access/"},
+		{"PUT", "/api/v1/settings/site-access"},
+		{"PUT", "/api/v1/settings/site-access/"},
+	} {
+		for name := range keys {
+			wantCode := http.StatusForbidden
+			if name == "ws" || name == "all" {
+				wantCode = http.StatusOK
+			}
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != wantCode {
+				t.Errorf("%s %s with %s key: got %d want %d", c.method, c.path, name, rec.Code, wantCode)
+			}
+		}
+	}
+}
+
 func TestAuthOrAPIKeyMedia(t *testing.T) {
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{
 		"read":  testKey(auth.ScopeReadMedia),
@@ -477,7 +515,7 @@ func TestDeniedRoutes(t *testing.T) {
 		{"PATCH", "/api/v1/settings/seo/extra"},
 		{"GET", "/api/v1/settings/seo/../site"},
 		{"GET", "/api/v1/settings/seo%2Fx"},
-		// settings/site: GET/PATCH site, GET/PUT theme only, exact paths; tracking and site-access closed
+		// settings/site, tracking, site-access: exact paths and listed methods only
 		{"PUT", "/api/v1/settings/site"},
 		{"POST", "/api/v1/settings/site"},
 		{"DELETE", "/api/v1/settings/site"},
@@ -488,10 +526,17 @@ func TestDeniedRoutes(t *testing.T) {
 		{"GET", "/api/v1/settings/site/theme/x"},
 		{"GET", "/api/v1/settings/site/../seo"},
 		{"GET", "/api/v1/settings/site%2Ftheme"},
-		{"GET", "/api/v1/settings/site-access"},
-		{"PUT", "/api/v1/settings/site-access"},
-		{"GET", "/api/v1/settings/tracking"},
-		{"PUT", "/api/v1/settings/tracking"},
+		{"POST", "/api/v1/settings/tracking"},
+		{"PATCH", "/api/v1/settings/tracking"},
+		{"DELETE", "/api/v1/settings/tracking"},
+		{"POST", "/api/v1/settings/site-access"},
+		{"PATCH", "/api/v1/settings/site-access"},
+		{"DELETE", "/api/v1/settings/site-access"},
+		{"POST", "/api/v1/settings/tracking/notice"},
+		{"GET", "/api/v1/settings/tracking/tags/ga4"},
+		{"GET", "/api/v1/settings/site-access/x"},
+		{"GET", "/api/v1/settings/site-access/../tracking"},
+		{"GET", "/api/v1/settings/site%2Daccess"},
 		// forms: GET list/one/submissions, POST list, PUT/DELETE one; UUID ids; submissions read-only
 		{"PUT", "/api/v1/forms"},
 		{"DELETE", "/api/v1/forms"},
@@ -730,6 +775,10 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"PATCH ^/api/v1/settings/site/?$":                              auth.ScopeWriteSettings,
 		"GET ^/api/v1/settings/site/theme/?$":                          auth.ScopeWriteSettings,
 		"PUT ^/api/v1/settings/site/theme/?$":                          auth.ScopeWriteSettings,
+		"GET ^/api/v1/settings/tracking/?$":                            auth.ScopeWriteSettings,
+		"PUT ^/api/v1/settings/tracking/?$":                            auth.ScopeWriteSettings,
+		"GET ^/api/v1/settings/site-access/?$":                         auth.ScopeWriteSettings,
+		"PUT ^/api/v1/settings/site-access/?$":                         auth.ScopeWriteSettings,
 		"GET ^/api/v1/media/?$":                                        auth.ScopeReadMedia,
 		"POST ^/api/v1/media/upload/?$":                                auth.ScopeWriteMedia,
 		"GET ^/api/v1/forms/?$":                                        auth.ScopeReadForms,
