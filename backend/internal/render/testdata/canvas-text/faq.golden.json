@@ -135,12 +135,12 @@
     {
       "index": 0,
       "expect": "Consequat",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
           "tag": "span",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 1,
@@ -272,7 +272,7 @@
     {
       "index": 13,
       "expect": "Tempor, Occaecat, Consectetur Non, Commodo, Aliquip irure, Labore Non est consectetur. Ut cupidatat in est irure proident elit laborum, velit minim qui dolore labore aute et ipsum officia.",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -342,7 +342,7 @@
         {
           "index": 13,
           "tag": "p",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 14,
@@ -409,7 +409,7 @@
     {
       "index": 25,
       "expect": " amet officia non dolor-aute.",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -539,7 +539,7 @@
         {
           "index": 25,
           "tag": "p",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         }
       ]
     }

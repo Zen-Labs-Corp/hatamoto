@@ -123,7 +123,7 @@
     {
       "index": 24,
       "tag": "p",
-      "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est \u0026 Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
+      "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est & Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
     },
     {
       "index": 25,
@@ -155,12 +155,12 @@
     {
       "index": 0,
       "expect": "Consectetur Est",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
           "tag": "span",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 1,
@@ -280,7 +280,7 @@
         {
           "index": 24,
           "tag": "p",
-          "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est \u0026 Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
+          "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est & Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
         },
         {
           "index": 25,
@@ -312,7 +312,7 @@
     {
       "index": 15,
       "expect": " Sint dolor sit laboris deserunt cupidatat ad sit velit adipiscing id pariatur incididunt proident ad pariatur.",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -392,7 +392,7 @@
         {
           "index": 15,
           "tag": "p",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 16,
@@ -437,7 +437,7 @@
         {
           "index": 24,
           "tag": "p",
-          "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est \u0026 Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
+          "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est & Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
         },
         {
           "index": 25,
@@ -469,7 +469,7 @@
     {
       "index": 29,
       "expect": "Magna-elit pariatur. Ullamco ex 2 eiusmod.",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -594,7 +594,7 @@
         {
           "index": 24,
           "tag": "p",
-          "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est \u0026 Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
+          "text": "In sit Nisi Amet, ut Consequat reprehenderit Aliqua Est & Labore Consectetur Sit fugiat nisi sed esse sit non magna occaecat voluptate."
         },
         {
           "index": 25,
@@ -619,7 +619,7 @@
         {
           "index": 29,
           "tag": "p",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         }
       ]
     }

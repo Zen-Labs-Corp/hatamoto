@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the shade over an imported cover picture shows again
+
+- **What.** Current WordPress writes the shade of a Cover block before its picture. The default theme then painted the picture over the shade, so white text on a light picture could not be read.
+- **Compatibility.** Covers with the older order look as before. The default theme's stylesheet changes.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
