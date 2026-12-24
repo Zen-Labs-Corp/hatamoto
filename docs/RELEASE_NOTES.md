@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a second WordPress import keeps the categories you chose and the redirects you changed
+
+- **What.** A re-import reset the categories and tags chosen here for a post, and the target of an imported redirect that was changed here, also with **Keep my edits on re-import**, and the report did not say so. With that option on they now stay. Without it they are replaced as before, and the report lists each one under **Edits made here**. What changed in WordPress still comes across when nothing was changed here.
+- **Compatibility.** Changes are recognised from the second import after this update on: the first one records what it writes. An imported redirect that was switched off stays off, as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
