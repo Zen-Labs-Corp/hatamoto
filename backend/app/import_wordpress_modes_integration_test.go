@@ -435,6 +435,9 @@ func TestWordPressImportNamesItemsGoneAtSource_Integration(t *testing.T) {
 	d.Items = d.Items[:1] // an export of posts only says nothing about pages
 	if res = r.run(d, false); !slices.Equal(res.GoneAtSource, []string{`post "Other" (11)`}) {
 		t.Errorf("posts only: gone = %q", res.GoneAtSource)
+	}
+}
+
 // A site moved with one export file for the pages and one for the posts ends up
 // with the settings of both, whichever comes first, and what the owner changed
 // in between stays.
