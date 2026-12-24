@@ -226,6 +226,12 @@
 - **Compatibility.** The forwarding needs the WordPress term ids, which imports record from this release on. Run the import again (re-sync) to forward the `?cat=` and `?tag_id=` addresses of a site imported before. `?tag=` and `?category_name=` forward without a re-run. Home-page links already rewritten to an archive are corrected by the same re-run, on pages not edited since. Date and author query addresses (`?m=`, `?author=`) still show the home page.
 - **Migration.** None. The id map gains rows of kind `term_id`. **Rollback floor:** unchanged. An older binary ignores those rows.
 
+## Next release: the import's URL audit sees through a coming soon page
+
+- **What.** With Site access on **Coming soon**, every address answers 200 with the coming soon page, so the WordPress and platform import wizards reported every old address as fine, whatever was missing. With **Maintenance** or **Password** every address failed. The wizard's audit now checks the pages behind the notice. Visitors still see the notice.
+- **Compatibility.** Import reports only. `hatamoto import wordpress --audit-url` checks a running site from outside and still sees the notice: open the site or use the wizard.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

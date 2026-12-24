@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 type gateFixture struct {
@@ -454,5 +455,30 @@ func TestSiteAccessGatePluginFallthrough(t *testing.T) {
 		if w := x.do("GET", p, ""); x.reach != before+1 {
 			t.Errorf("GET %s: %d, did not reach the site (gate answered)", p, w.Code)
 		}
+	}
+}
+
+// An import's URL audit sees the pages behind the notice, so a missing page is
+// a 404 to it and not the notice's own status. A visitor cannot ask for that.
+func TestSiteAccessGateLetsURLAuditThrough(t *testing.T) {
+	x := newGateFixture(t)
+	x.gate = &siteAccessGate{settings: x.gate.settings, signedIn: x.gate.signedIn, pages: x.gate.pages, now: x.gate.now}
+	site := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/about" {
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	p := wpimport.HandlerProber{Handler: x.gate.wrap(site), Host: "new.example.test"}
+	for _, mode := range []siteaccess.Mode{siteaccess.ModeComingSoon, siteaccess.ModeMaintenance, siteaccess.ModePassword} {
+		x.set.Mode = mode
+		for path, want := range map[string]int{"/about": http.StatusOK, "/gone": http.StatusNotFound} {
+			if code, _, err := p.Probe(context.Background(), path); err != nil || code != want {
+				t.Errorf("%s: audit of %s = %d, %v; want %d", mode, path, code, err, want)
+			}
+		}
+	}
+	x.set.Mode = siteaccess.ModeMaintenance
+	if w := x.do("GET", "/about", ""); w.Code != http.StatusServiceUnavailable {
+		t.Errorf("visitor got %d, want the maintenance page", w.Code)
 	}
 }

@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+
+	"hatamoto.dev/core/internal/siteaccess"
 )
 
 // Prober asks the new site for a path without following redirects.
@@ -37,13 +39,14 @@ func (p HandlerProber) Hosts() []string {
 	return []string{p.Host}
 }
 
-// Probe implements Prober.
+// Probe implements Prober. It sees the site as it will be once open, also while
+// visitors get a coming soon, maintenance or password page.
 func (p HandlerProber) Probe(ctx context.Context, path string) (int, string, error) {
 	host := p.Host
 	if host == "" {
 		host = "example.test"
 	}
-	req := httptest.NewRequest(http.MethodGet, "http://"+host+path, nil).WithContext(ctx)
+	req := httptest.NewRequest(http.MethodGet, "http://"+host+path, nil).WithContext(siteaccess.WithAudit(ctx))
 	rec := httptest.NewRecorder()
 	p.Handler.ServeHTTP(rec, req)
 	return rec.Code, rec.Header().Get("Location"), nil
