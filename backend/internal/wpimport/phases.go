@@ -2,6 +2,8 @@ package wpimport
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
@@ -589,12 +591,31 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 		}
 	}
 	slug := termSlug(t)
-	id, ok, err := r.st.Lookup(ctx, KindTerm, k)
+	id, hash, ok, err := r.st.LookupWithHash(ctx, KindTerm, k)
 	if err != nil {
 		return err
 	}
 	var term *taxonomy.Term
+	kept := false
 	if ok {
+		label := fmt.Sprintf("%s %q", kind, t.Name)
+		now, gerr := r.d.Taxonomy.GetTerm(ctx, id)
+		switch {
+		case gerr == nil && hash != "" && termHash(now) != hash && r.opts.KeepEdited:
+			r.res.KeptEdits = append(r.res.KeptEdits, label)
+			term, kept = now, true
+		case gerr == nil && hash != "" && termHash(now) != hash:
+			r.res.OverwrittenEdits = append(r.res.OverwrittenEdits, label)
+		case errors.Is(gerr, taxonomy.ErrTermNotFound) && !r.opts.RestoreDeleted:
+			r.res.KeptDeleted = append(r.res.KeptDeleted, label)
+			return nil // the id map row stays: the next run still knows
+		case errors.Is(gerr, taxonomy.ErrTermNotFound):
+			ok = false // created again below; Put repoints the row
+		}
+	}
+	if kept {
+		// As the owner left it.
+	} else if ok {
 		desc := t.Description
 		in := taxonomy.UpdateTermInput{ID: id, Name: t.Name, Slug: slug, Description: &desc, ParentID: parent, ClearParent: parent == nil}
 		term, err = r.d.Taxonomy.UpdateTerm(ctx, in)
@@ -617,7 +638,10 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 	}
 	r.termIDs[k] = term.ID
 	r.res.Terms++
-	if err := r.st.Put(ctx, r.run.ID, KindTerm, k, term.ID, ""); err != nil {
+	if !kept {
+		hash = termHash(term)
+	}
+	if err := r.st.Put(ctx, r.run.ID, KindTerm, k, term.ID, hash); err != nil {
 		return err
 	}
 	if t.ID != "" {
@@ -643,6 +667,17 @@ func (r *Runner) mapOldArchive(link, to string) {
 	if p := normPath(pathOf(link)); p != "/" && !wpQueryAddress(link) {
 		r.termPaths[p] = to
 	}
+}
+
+// termHash is the state of a term as an import left it. A term that has another
+// one on the next run was edited here in between.
+func termHash(t *taxonomy.Term) string {
+	parent := ""
+	if t.ParentID != nil {
+		parent = t.ParentID.String()
+	}
+	sum := sha256.Sum256([]byte(strings.Join([]string{t.Name, t.Slug, t.Description, parent}, "\x00")))
+	return hex.EncodeToString(sum[:8])
 }
 
 // importMenus replaces each menu's items with the WordPress menu. Locations
@@ -964,12 +999,21 @@ func (r *Runner) livePaths(ctx context.Context) (map[string]uuid.UUID, error) {
 
 // importRedirects writes a 301 for every old URL whose new URL differs, unless
 // a live page answers at the old URL (live pages always win: the clash is
-// reported instead). Redirects of an earlier run that are no longer wanted are
-// removed, so a re-sync cannot leave one in front of a live page.
+// reported instead). A redirect of an earlier run is removed when a live page
+// now answers at its path.
 func (r *Runner) importRedirects(ctx context.Context) error {
 	r.loadSlash(ctx)
 	live, err := r.livePaths(ctx)
 	if err != nil {
+		return err
+	}
+	answers, err := r.answeringPaths(ctx, live)
+	if err != nil {
+		return err
+	}
+	// The owner may have renamed an item that this run named back: the redirect
+	// of that rename would send visitors away from the item.
+	if err := r.d.Redirects.RetireEntityMoves(ctx, r.importedPaths(answers)); err != nil {
 		return err
 	}
 	want := map[string]bool{}
@@ -1048,7 +1092,7 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 			}
 		}
 	}
-	if err := r.removeStaleRedirects(ctx, want); err != nil {
+	if err := r.removeStaleRedirects(ctx, want, answers); err != nil {
 		return err
 	}
 	if n := len(r.res.KeptDeleted); n > 0 {
@@ -1057,13 +1101,58 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	return nil
 }
 
-func (r *Runner) removeStaleRedirects(ctx context.Context, want map[string]bool) error {
+// answeringPaths is every path the site answers itself: the published entities,
+// the terms of this run and the archives.
+func (r *Runner) answeringPaths(ctx context.Context, live map[string]uuid.UUID) (map[string]bool, error) {
+	snap, err := r.d.Entities.URLRegistry().Snapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{"/": true, normPath(snap.PostArchivePath()): true}
+	for p := range live {
+		out[p] = true
+	}
+	for _, p := range r.termPaths {
+		out[normPath(p)] = true
+	}
+	for _, c := range snap.Configs() {
+		if c.ArchivePath != "" {
+			out[normPath(c.ArchivePath)] = true
+		}
+	}
+	return out, nil
+}
+
+// importedPaths is the public path of each item and term of this run that
+// answers, without those a redirect rule takes.
+func (r *Runner) importedPaths(answers map[string]bool) []string {
+	var out []string
+	add := func(p string) {
+		if p = normPath(p); p != "/" && answers[p] && r.heldPaths[p] == "" {
+			out = append(out, p)
+		}
+	}
+	for _, info := range r.infos {
+		if info.ent != nil && info.newPath != "" {
+			add(info.newPath)
+		}
+	}
+	for _, p := range r.termPaths {
+		add(p)
+	}
+	return out
+}
+
+// removeStaleRedirects removes the redirects of earlier runs that stand in front
+// of a path the site answers, or that a redirect rule replaced. The others stay
+// when this run does not hold their item: it may be an import of the pages only.
+func (r *Runner) removeStaleRedirects(ctx context.Context, want, answers map[string]bool) error {
 	owned, err := r.st.All(ctx, KindRedirect)
 	if err != nil {
 		return err
 	}
 	for from, id := range owned {
-		if want[from] {
+		if want[from] || !answers[from] && r.heldPaths[from] == "" {
 			continue
 		}
 		if err := r.d.Redirects.DeleteRedirect(ctx, id); err != nil && !errors.Is(err, redirect.ErrRedirectNotFound) {
