@@ -191,21 +191,42 @@ func TestAuthOrAPIKeyMedia(t *testing.T) {
 }
 
 func TestAuthOrAPIKeyForms(t *testing.T) {
+	owner := func(scope auth.APIKeyScope) *auth.APIKey {
+		k := testKey(scope)
+		k.CreatorRole = "owner"
+		return k
+	}
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{
-		"read":  testKey(auth.ScopeReadForms),
-		"all":   testKey(auth.ScopeAll),
-		"other": testKey(auth.ScopeReadMedia),
+		"read":   testKey(auth.ScopeReadForms),
+		"all":    testKey(auth.ScopeAll),
+		"allOwn": owner(auth.ScopeAll),
+		"fw":     owner(auth.ScopeWriteForms),
+		"fwEd":   testKey(auth.ScopeWriteForms),
+		"other":  testKey(auth.ScopeReadMedia),
+		"terms":  owner(auth.ScopeWriteTerms),
 	})
 	const id = "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"
-	for _, path := range []string{
-		"/api/v1/forms", "/api/v1/forms/", "/api/v1/forms/" + id, "/api/v1/forms/" + id + "/",
-		"/api/v1/forms/" + id + "/submissions", "/api/v1/forms/" + id + "/submissions/",
+	formsRead := map[string]int{"read": 200, "all": 200, "allOwn": 200, "fw": 200, "fwEd": 403, "other": 403, "terms": 403}
+	subsRead := map[string]int{"read": 200, "all": 200, "allOwn": 200, "fw": 403, "fwEd": 403, "other": 403, "terms": 403}
+	formsWrite := map[string]int{"fw": 200, "allOwn": 200, "read": 403, "all": 403, "fwEd": 403, "other": 403, "terms": 403}
+	for _, c := range []struct {
+		method, path string
+		want         map[string]int
+	}{
+		{"GET", "/api/v1/forms", formsRead},
+		{"GET", "/api/v1/forms/", formsRead},
+		{"GET", "/api/v1/forms/" + id, formsRead},
+		{"GET", "/api/v1/forms/" + id + "/", formsRead},
+		{"GET", "/api/v1/forms/" + id + "/submissions", subsRead},
+		{"GET", "/api/v1/forms/" + id + "/submissions/", subsRead},
+		{"POST", "/api/v1/forms", formsWrite},
+		{"POST", "/api/v1/forms/", formsWrite},
+		{"PUT", "/api/v1/forms/" + id, formsWrite},
+		{"DELETE", "/api/v1/forms/" + id, formsWrite},
 	} {
-		for name, want := range map[string]int{
-			"read": http.StatusOK, "all": http.StatusOK, "other": http.StatusForbidden,
-		} {
-			if rec := do(h.handler, "GET", path, name); rec.Code != want {
-				t.Errorf("GET %s with %s key: got %d want %d", path, name, rec.Code, want)
+		for name, want := range c.want {
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != want {
+				t.Errorf("%s %s with %s key: got %d want %d", c.method, c.path, name, rec.Code, want)
 			}
 		}
 	}
@@ -317,17 +338,24 @@ func TestAuthOrAPIKeyTermsSchemas(t *testing.T) {
 }
 
 func TestAuthOrAPIKeyFormsRejectsNonUUID(t *testing.T) {
+	fw := testKey(auth.ScopeWriteForms)
+	fw.CreatorRole = "owner"
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{
 		"read": testKey(auth.ScopeReadForms),
 		"all":  testKey(auth.ScopeAll),
+		"fw":   fw,
 	})
-	for _, path := range []string{
-		"/api/v1/forms/export", "/api/v1/forms/not-a-uuid/submissions", "/api/v1/forms/x",
-		"/api/v1/forms/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d9/submissions",
+	for _, c := range []struct{ method, path string }{
+		{"GET", "/api/v1/forms/export"},
+		{"GET", "/api/v1/forms/not-a-uuid/submissions"},
+		{"GET", "/api/v1/forms/x"},
+		{"GET", "/api/v1/forms/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d9/submissions"},
+		{"PUT", "/api/v1/forms/x"},
+		{"DELETE", "/api/v1/forms/export"},
 	} {
-		for _, name := range []string{"read", "all"} {
-			if rec := do(h.handler, "GET", path, name); rec.Code != http.StatusForbidden {
-				t.Errorf("GET %s with %s key: got %d want 403", path, name, rec.Code)
+		for _, name := range []string{"read", "all", "fw"} {
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != http.StatusForbidden {
+				t.Errorf("%s %s with %s key: got %d want 403", c.method, c.path, name, rec.Code)
 			}
 		}
 	}
@@ -335,6 +363,7 @@ func TestAuthOrAPIKeyFormsRejectsNonUUID(t *testing.T) {
 
 func TestDeniedRoutes(t *testing.T) {
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{"all": testKey(auth.ScopeAll)})
+	const u = "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"
 	denied := []struct{ method, path string }{
 		{"GET", "/api/v1/users"},
 		{"GET", "/api/v1/settings"},
@@ -415,8 +444,7 @@ func TestDeniedRoutes(t *testing.T) {
 		{"GET", "/api/v1/settings/seo%2Fx"},
 		{"GET", "/api/v1/settings/site"},
 		{"PATCH", "/api/v1/settings/site"},
-		// forms: GET list/one/submissions only
-		{"POST", "/api/v1/forms"},
+		// forms: GET list/one/submissions, POST list, PUT/DELETE one; UUID ids; submissions read-only
 		{"PUT", "/api/v1/forms"},
 		{"DELETE", "/api/v1/forms"},
 		{"POST", "/api/v1/forms/x"},
@@ -427,6 +455,15 @@ func TestDeniedRoutes(t *testing.T) {
 		{"DELETE", "/api/v1/forms/x/submissions/y"},
 		{"POST", "/api/v1/forms/x/submissions/y/email"},
 		{"GET", "/api/v1/forms/x/submissions/y/extra"},
+		{"POST", "/api/v1/forms/" + u},
+		{"PATCH", "/api/v1/forms/" + u},
+		{"PUT", "/api/v1/forms/" + u + "/extra"},
+		{"GET", "/api/v1/forms/" + u + "/submissions/" + u},
+		{"PATCH", "/api/v1/forms/" + u + "/submissions/" + u},
+		{"DELETE", "/api/v1/forms/" + u + "/submissions/" + u},
+		{"POST", "/api/v1/forms/" + u + "/submissions/" + u + "/email"},
+		{"PUT", "/api/v1/forms/" + u + "/submissions"},
+		{"DELETE", "/api/v1/forms/" + u + "/submissions"},
 		{"GET", "/api/v1/forms/x%2Fy"},
 		{"GET", "/api/v1/forms/../users"},
 	}
@@ -646,6 +683,9 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"GET ^/api/v1/forms/?$":                                        auth.ScopeReadForms,
 		"GET ^/api/v1/forms/" + formID + "/?$":                         auth.ScopeReadForms,
 		"GET ^/api/v1/forms/" + formID + "/submissions/?$":             auth.ScopeReadForms,
+		"POST ^/api/v1/forms/?$":                                       auth.ScopeWriteForms,
+		"PUT ^/api/v1/forms/" + formID + "/?$":                         auth.ScopeWriteForms,
+		"DELETE ^/api/v1/forms/" + formID + "/?$":                      auth.ScopeWriteForms,
 		"GET ^/api/v1/redirects/?$":                                    auth.ScopeReadEntities,
 		"GET ^/api/v1/redirects/explain/?$":                            auth.ScopeReadEntities,
 		"POST ^/api/v1/redirects/?$":                                   auth.ScopeWriteRedirects,
