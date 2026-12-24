@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: pages in Arabic, Hebrew and other right-to-left languages read from the right
+
+- **What.** The default theme writes `dir="rtl"` on the page when the site language is written from right to left (Arabic, Hebrew, Persian, Urdu and others). Before, such a site, for example one imported from WordPress, had its text on the left and the full stop at the wrong end of the sentence.
+- **Compatibility.** Pages in other languages are byte for byte the same. Themes can use the new template function `textDir` with `.Site.Language`; a theme with a layout of its own is not changed.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

@@ -108,7 +108,8 @@ A section template receives the prepared section as dot:
 Template funcs available to every theme: `hmsec`, `hmf`, `hment` (markers),
 `cta`/`safeurl`/`safeHref` (validated hrefs; `http`, `https`, `mailto`, `tel`,
 `sms` and relative only), `telHref`, `imgsrc`, `embedAllowed`, `dict`, `list`,
-`seq`, `join`, `default`, `hasPrefix`, `year`, plus `sanitisedHTML`,
+`seq`, `join`, `default`, `hasPrefix`, `year`, `textDir` ("rtl" for a language
+written from right to left, else empty), plus `sanitisedHTML`,
 `formatDate` and `readingTime` (see
 [Per-schema layouts and entity data](#per-schema-layouts-and-entity-data)),
 the arithmetic, string and JSON funcs, `sanitisedSectionHTML`, `pageNum`, `queryParam`,
