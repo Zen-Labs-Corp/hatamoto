@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: an export file import finds the blog page of a site with many plugins
+
+- **What.** An export file does not say which page shows the posts, so the import asks the old site. On a site with large plugins such as WooCommerce the answer was over the size limit, the import went on without a word, and the blog page arrived empty. The import now asks for the few values it needs, copies the time zone from the same answer, and says so in the report when the site does not answer.
+- **Compatibility.** A first import from a file now sets the site's time zone, as an import over the site's address does.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
