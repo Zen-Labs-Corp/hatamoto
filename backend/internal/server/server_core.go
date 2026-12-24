@@ -157,6 +157,7 @@ func (s *Server) mountCoreProtectedRoutes(r *httpx.Group) {
 		r.HandleFunc("PUT /{id}", s.handleUpdateMenu)
 		r.HandleFunc("DELETE /{id}", s.handleDeleteMenu)
 		r.HandleFunc("POST /{id}/items", s.handleCreateMenuItem)
+		r.HandleFunc("PUT /{id}/items", s.handleReplaceMenuItems)
 		r.HandleFunc("PUT /{id}/items/{itemId}", s.handleUpdateMenuItem)
 		r.HandleFunc("DELETE /{id}/items/{itemId}", s.handleDeleteMenuItem)
 		r.HandleFunc("POST /{id}/items/reorder", s.handleReorderMenuItems)

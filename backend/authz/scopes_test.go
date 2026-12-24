@@ -1,6 +1,7 @@
 package authz_test
 
 import (
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/authz"
@@ -46,6 +47,11 @@ func TestTableScopesAreValid(t *testing.T) {
 	for _, a := range authz.Actions() {
 		if s := authz.TableScopeForTest(a); s != "" && !valid[s] {
 			t.Errorf("%s requires unknown scope %q", a, s)
+		}
+		if o := authz.TableOrScopeForTest(a); o != "" {
+			if !valid[o] || !strings.HasPrefix(o, "write:") || !strings.HasSuffix(string(a), ".read") {
+				t.Errorf("%s has invalid orScope %q", a, o)
+			}
 		}
 	}
 }

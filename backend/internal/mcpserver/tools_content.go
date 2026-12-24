@@ -6,11 +6,10 @@ import (
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"errors"
-	"fmt"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -547,20 +546,7 @@ func termError(err error) error {
 	return err
 }
 
-type menuItemIn struct {
-	Key          string `json:"key,omitempty" jsonschema:"optional id for the item, needed only when another item names it in parent_key"`
-	ParentKey    string `json:"parent_key,omitempty" jsonschema:"key of a parent listed EARLIER in items"`
-	Label        string `json:"label"`
-	LinkType     string `json:"link_type" jsonschema:"entity, external, archive, custom or none (plain text, no link)"`
-	EntityID     string `json:"entity_id,omitempty" jsonschema:"for link_type entity; an item without a target renders as plain text"`
-	URL          string `json:"url,omitempty" jsonschema:"for external and custom links"`
-	SchemaSlug   string `json:"schema_slug,omitempty" jsonschema:"for archive links"`
-	OpenInNewTab bool   `json:"open_in_new_tab,omitzero"`
-	CSSClasses   string `json:"css_classes,omitempty" jsonschema:"space separated CSS classes for the item, at most 10"`
-	// Attrs holds preset ids the theme declares (style, color, badge, icon),
-	// show_on (all, desktop or mobile) and the HTML id, title, aria_label and rel.
-	Attrs *menu.MenuItemAttrs `json:"attrs,omitempty"`
-}
+type menuItemIn = menu.ItemInput
 
 // menuUpdateOut is the menus_update result: the menu fields stay at the top
 // level (embedding keeps the JSON flat) plus warnings, always present.
@@ -587,6 +573,33 @@ func (s *Server) registerMenus() {
 				return nil, err
 			}
 			return s.d.Menus.GetMenuWithItems(ctx, m.ID)
+		})
+	type createIn struct {
+		Name     string `json:"name"`
+		Slug     string `json:"slug,omitempty" jsonschema:"made from name when empty"`
+		Location string `json:"location,omitempty" jsonschema:"header, footer or sidebar"`
+	}
+	register(s, toolSpec{name: "menus_create", description: "Create an empty menu; add its items with menus_update. If another menu already holds the location, the older one keeps it and keeps rendering until it is moved in the admin; this menu does not take it over.", scope: hmauth.ScopeWriteMenus, action: authz.ActionMenuManage, write: true},
+		func(ctx context.Context, _ *hmauth.APIKey, in createIn) (any, error) {
+			if strings.TrimSpace(in.Name) == "" {
+				return nil, userErr("name is required")
+			}
+			if utf8.RuneCountInString(in.Name) > menu.MaxNameLen {
+				return nil, userErr("name must be at most %d characters", menu.MaxNameLen)
+			}
+			if utf8.RuneCountInString(in.Slug) > menu.MaxSlugLen {
+				return nil, userErr("slug must be at most %d characters", menu.MaxSlugLen)
+			}
+			inp := &menu.CreateMenuInput{Name: in.Name, Slug: in.Slug}
+			if in.Location != "" {
+				inp.Location = &in.Location
+			}
+			m, err := s.d.Menus.CreateMenu(ctx, inp)
+			if err != nil {
+				return nil, err
+			}
+			s.d.Changed(ctx)
+			return m, nil
 		})
 	type updateIn struct {
 		ID       string       `json:"id"`
@@ -636,84 +649,13 @@ func (s *Server) findMenu(ctx context.Context, id, slug, location string) (*menu
 	return nil, userErr("give one of id, slug or location")
 }
 
-// planMenuItems validates the whole list before the menu is touched. A nil
-// list stays nil (items are left alone). The warnings name items that are
-// accepted but render as plain text because they have no target; the slice is
-// never nil.
+// planMenuItems turns menu.PlanItems mistakes into client-safe tool errors.
 func planMenuItems(items []menuItemIn) ([]menu.ReplaceItem, []string, error) {
-	warnings := []string{}
-	if items == nil {
-		return nil, warnings, nil
+	plan, warnings, err := menu.PlanItems(items)
+	if ie := (*menu.ItemError)(nil); errors.As(err, &ie) {
+		return nil, nil, userErr("%s", ie.Error())
 	}
-	index := map[string]int{}
-	out := make([]menu.ReplaceItem, 0, len(items))
-	for i, it := range items {
-		p := menu.ReplaceItem{Label: it.Label, LinkType: it.LinkType, OpenInNewTab: it.OpenInNewTab, Parent: -1}
-		if strings.TrimSpace(it.Label) == "" {
-			return nil, nil, userErr("items[%d]: label is required", i)
-		}
-		if !menu.ValidLinkType(it.LinkType) {
-			return nil, nil, userErr("items[%d]: link_type must be entity, external, archive, custom or none", i)
-		}
-		if it.EntityID != "" {
-			id, err := parseID("items["+itoa(i)+"].entity_id", it.EntityID)
-			if err != nil {
-				return nil, nil, err
-			}
-			p.EntityID = &id
-		}
-		if it.LinkType == menu.LinkTypeExternal && it.URL == "" {
-			return nil, nil, userErr("items[%d]: external links need url", i)
-		}
-		if menuItemMissingTarget(it) {
-			warnings = append(warnings, fmt.Sprintf("items[%d] %q: no target, it renders as plain text", i, it.Label))
-		}
-		if it.Attrs != nil {
-			if err := it.Attrs.Validate(); err != nil {
-				return nil, nil, userErr("items[%d]: %v", i, err)
-			}
-			p.Attrs = it.Attrs.Normalize()
-		}
-		if it.CSSClasses != "" {
-			classes, err := menu.ValidateCSSClasses(it.CSSClasses)
-			if err != nil {
-				return nil, nil, userErr("items[%d]: %v", i, err)
-			}
-			p.CSSClasses = &classes
-		}
-		if it.URL != "" {
-			p.URL = &it.URL
-		}
-		if it.SchemaSlug != "" {
-			p.SchemaSlug = &it.SchemaSlug
-		}
-		if it.ParentKey != "" {
-			parent, ok := index[it.ParentKey]
-			if !ok {
-				return nil, nil, userErr("items[%d]: parent_key %q must be the key of an earlier item", i, it.ParentKey)
-			}
-			p.Parent = parent
-		}
-		if it.Key != "" {
-			index[it.Key] = i
-		}
-		out = append(out, p)
-	}
-	return out, warnings, nil
-}
-
-// menuItemMissingTarget reports a link type that needs a target the item lacks.
-// External links without a url are rejected earlier; "none" is never flagged.
-func menuItemMissingTarget(it menuItemIn) bool {
-	switch it.LinkType {
-	case menu.LinkTypeEntity:
-		return it.EntityID == ""
-	case menu.LinkTypeArchive:
-		return it.SchemaSlug == "" && it.URL == ""
-	case menu.LinkTypeCustom:
-		return it.URL == ""
-	}
-	return false
+	return plan, warnings, err
 }
 
 func (s *Server) registerRedirects() {
@@ -765,5 +707,3 @@ func (s *Server) registerRedirects() {
 }
 
 type mediaUpdate = media.UpdateMediaInput
-
-func itoa(i int) string { return strconv.Itoa(i) }

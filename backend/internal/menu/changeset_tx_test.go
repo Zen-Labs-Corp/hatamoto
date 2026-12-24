@@ -107,10 +107,10 @@ func TestChangesetTxSlugClashGetsSuffix(t *testing.T) {
 		t.Fatalf("slugs %q %q %q", a.Slug, b.Slug, c.Slug)
 	}
 	// A slug at the column limit still gets a suffix within it.
-	long := strings.Repeat("x", maxMenuSlugLen-len(base)) + base
+	long := strings.Repeat("x", MaxSlugLen-len(base)) + base
 	l1 := f.apply(t, MenuOp{Name: "L1", Slug: long})
 	l2 := f.apply(t, MenuOp{Name: "L2", Slug: long})
-	if len(l1.Slug) != maxMenuSlugLen || len(l2.Slug) > maxMenuSlugLen || l1.Slug == l2.Slug {
+	if len(l1.Slug) != MaxSlugLen || len(l2.Slug) > MaxSlugLen || l1.Slug == l2.Slug {
 		t.Fatalf("long slugs %q %q", l1.Slug, l2.Slug)
 	}
 }

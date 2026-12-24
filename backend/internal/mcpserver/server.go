@@ -339,7 +339,7 @@ func publicError(l *slog.Logger, tool string, err error) error {
 		errors.Is(err, entity.ErrAuthorNotFound), errors.Is(err, entity.ErrHasChildren),
 		errors.Is(err, entity.ErrRejectedByPlugin), errors.Is(err, entity.ErrInvalidStatus),
 		errors.Is(err, entity.ErrInvalidDoc), errors.Is(err, entity.ErrPageSectionsRemoved),
-		errors.Is(err, menu.ErrMenuNotFound), errors.Is(err, menu.ErrEntityMissing), errors.Is(err, menu.ErrInvalidLocation), errors.Is(err, menu.ErrInvalidLinkType),
+		errors.Is(err, menu.ErrMenuNotFound), errors.Is(err, menu.ErrEntityMissing), errors.Is(err, menu.ErrInvalidLocation), errors.Is(err, menu.ErrInvalidLinkType), errors.Is(err, menu.ErrSlugAlreadyExists),
 		errors.Is(err, redirect.ErrRedirectNotFound), errors.Is(err, redirect.ErrDuplicateSourcePath),
 		errors.Is(err, redirect.ErrInvalidStatusCode), errors.Is(err, redirect.ErrInvalidPattern), errors.Is(err, redirect.ErrUnsafePattern),
 		errors.Is(err, media.ErrFileTooLarge), errors.Is(err, media.ErrImageTooLarge), errors.Is(err, media.ErrInvalidMimeType),

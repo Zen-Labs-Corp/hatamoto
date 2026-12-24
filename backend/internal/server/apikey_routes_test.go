@@ -109,6 +109,16 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"POST /api/v1/redirects/":                      true, // write:redirects
 		"PUT /api/v1/redirects/{id}":                   true, // write:redirects
 		"DELETE /api/v1/redirects/{id}":                true, // write:redirects
+		"GET /api/v1/menus/":                           true, // read:entities or write:menus
+		"GET /api/v1/menus/{id}":                       true, // read:entities or write:menus
+		"POST /api/v1/menus/":                          true, // write:menus
+		"PUT /api/v1/menus/{id}":                       true,
+		"DELETE /api/v1/menus/{id}":                    true,
+		"POST /api/v1/menus/{id}/items":                true,
+		"PUT /api/v1/menus/{id}/items":                 true,
+		"PUT /api/v1/menus/{id}/items/{itemId}":        true,
+		"DELETE /api/v1/menus/{id}/items/{itemId}":     true,
+		"POST /api/v1/menus/{id}/items/reorder":        true,
 	}
 
 	seen := map[string]bool{}

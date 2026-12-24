@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: API keys manage menus over REST
+
+- **What.** A key with `write:menus` can now create, update and delete menus and their items over REST (`POST /api/v1/menus/`, `PUT` and `DELETE /api/v1/menus/{id}`, the item routes under `/api/v1/menus/{id}/items`). The new `PUT /api/v1/menus/{id}/items` replaces every item of a menu in one call, with the same checks and `warnings` as MCP `menus_update`. MCP gains `menus_create`. A key with `write:menus` or `write:redirects` can now also list menus or redirects.
+- **Compatibility.** Existing keys with `write:menus`, `write:redirects` or `*` gain these routes and lists; keys with `read:entities` or `write:entities` can list menus over REST. Sessions behave as before, and the new route also works for editor sessions.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: API keys manage redirects over REST
 
 - **What.** A key with `write:redirects` can now create, update and delete redirects over REST (`POST /api/v1/redirects/`, `PUT` and `DELETE /api/v1/redirects/{id}`). Listing redirects and the explain route (`GET /api/v1/redirects/`, `GET /api/v1/redirects/explain`) work with `read:entities`.
