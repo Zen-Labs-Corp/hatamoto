@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: a WordPress import says plainly what is missing
+
+- **What.** When the old site stops answering during an import, the report and the list of earlier imports now say **Incomplete** instead of **Completed**, with the number of missing files, the reason in words and what to do. Before, there was a green badge above a list of network errors.
+- **What.** Private pages and pages with a password are named in the scan and the report, with a link to the draft. A site behind a password of the host or a staging copy gets advice that fits, no longer the advice for a security plugin. A scan of an export file says that the SEO values of categories and tags do not come with it. Notes such as "%%page%% in Title template: post is approximated" are now sentences, one per variable.
+- **Compatibility.** Reports of earlier imports keep their old text and badge. In `--json` output a failed file has `"unreachable": true` when the old site did not answer.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
