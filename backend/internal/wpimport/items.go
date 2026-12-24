@@ -469,6 +469,9 @@ func (r *Runner) importContent(ctx context.Context) error {
 	if err := flush(); err != nil {
 		return err
 	}
+	if err := r.listGoneAtSource(ctx); err != nil {
+		return err
+	}
 	if w := renamedWarning(r.renamed); w != "" {
 		r.res.Warnings = append(r.res.Warnings, w)
 	}
@@ -480,6 +483,38 @@ func (r *Runner) importContent(ctx context.Context) error {
 	}
 	if r.orphans > 0 {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items were imported without their parent page, which you deleted here after an earlier import", r.orphans))
+	}
+	return nil
+}
+
+// listGoneAtSource notes the published items of an earlier run that the source
+// no longer has. The import never deletes, so without this list a post deleted
+// in WordPress stays public with nobody told. Only content types this source
+// brought items of are compared: an export of posts alone says nothing about
+// pages.
+func (r *Runner) listGoneAtSource(ctx context.Context) error {
+	seen, schemas := map[string]bool{}, map[string]bool{}
+	for i := range r.dump.Items {
+		it := &r.dump.Items[i]
+		if it.Status == wpTrash {
+			continue
+		}
+		seen[it.ID] = true
+		if slug, ok := r.schemaOf[it.Type]; ok {
+			schemas[slug] = true
+		}
+	}
+	live, err := r.st.PublishedEntities(ctx)
+	if err != nil {
+		return err
+	}
+	for _, e := range live {
+		if !seen[e.SourceID] && schemas[e.Schema] {
+			r.res.GoneAtSource = append(r.res.GoneAtSource, fmt.Sprintf("%s %q (%s)", e.Schema, e.Name, e.SourceID))
+		}
+	}
+	if n := len(r.res.GoneAtSource); n > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items of an earlier import are not in WordPress any more but still public here (see gone_at_source; the import never deletes)", n))
 	}
 	return nil
 }
