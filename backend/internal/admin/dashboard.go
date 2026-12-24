@@ -218,6 +218,6 @@ func (a *Admin) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), dashTimeout)
 	defer cancel()
 	v := a.NewView(w, r, "Overview")
-	v.Data = a.buildGarden(ctx, v.viewer(), userFrom(ctx), r.URL.Query().Get("view"))
+	v.Data = a.buildGarden(withAdminHost(ctx, r), v.viewer(), userFrom(ctx), r.URL.Query().Get("view"))
 	a.Render(w, r, http.StatusOK, "dashboard/index", v)
 }

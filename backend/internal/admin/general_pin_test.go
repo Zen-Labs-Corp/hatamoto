@@ -26,7 +26,7 @@ func TestGeneralAddressPinned(t *testing.T) {
 	for _, want := range []string{
 		"Set by the server environment (PUBLIC_BASE_URL: https://site.example.net).",
 		"Your saved address is kept but not used.",
-		"Stored only. The server&#39;s domain and certificate are set up by whoever runs the server.",
+		"It does not connect a domain: point DNS at the server and set the Site address above.",
 		`id="url-help"`, `id="domain-help"`,
 	} {
 		if !strings.Contains(body, want) {

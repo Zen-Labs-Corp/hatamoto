@@ -238,6 +238,10 @@
 
 - **What.** After a move from WordPress, `/wp-content/uploads/2025/03/photo.jpg` answered 404 although the file was in the media library, so links from image search, other sites and old emails to pictures and PDFs broke. Those addresses now forward (301) to the imported file. A generated size (`photo-300x200.jpg`, `photo-scaled.jpg`) forwards to the original. A redirect rule of your own for the same address still comes first.
 - **Compatibility.** Files imported before this release forward after the next re-sync. Addresses no import brought, and private files, answer 404 as before.
+## Next release: help with the last step of a move, the site address
+
+- **What.** A site moved to its real domain kept naming its test address in canonical tags, the sitemap, feeds and emails until someone changed **Settings > General > Site address**, and nothing said so. The launch checklist on the Overview has a **Site address** row that warns when the saved address is not the one you opened the admin on. Its **Search engines** row no longer reads as done while Site access keeps search engines out. The help under **Custom domain** says that the field does not connect a domain. The [move guide](site/migrate-contribute/move-your-site.md) lists every step of the switch.
+- **Compatibility.** Overview, field help and docs only. The `www` form of the domain counts as the same address. Opening the admin by IP address or on localhost warns about nothing.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies
