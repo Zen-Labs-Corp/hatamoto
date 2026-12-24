@@ -1,6 +1,7 @@
 package render
 
 import (
+	"bytes"
 	"html/template"
 	"testing"
 )
@@ -147,5 +148,40 @@ func TestPercent(t *testing.T) {
 		if got := percent(tc.a, tc.b); got != tc.want {
 			t.Errorf("percent(%v, %v) = %d, want %d", tc.a, tc.b, got, tc.want)
 		}
+	}
+}
+
+func TestHeadingFunc(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name  string
+		level any
+		text  any
+		want  string
+	}{
+		{"plain", 2, "Title", "<h2>Title</h2>"},
+		{"zero is h1", 0, "Title", "<h1>Title</h1>"},
+		{"nine is h6", 9, "Title", "<h6>Title</h6>"},
+		{"string level", "3", "Title", "<h3>Title</h3>"},
+		{"float level", 2.9, "Title", "<h2>Title</h2>"},
+		{"escaped", 2, "<b>&x", "<h2>&lt;b&gt;&amp;x</h2>"},
+		{"rich text", 2, template.HTML("<p>Hello <em>big</em> &amp; <b>world</b></p>"), "<h2>Hello big &amp; world</h2>"},
+		{"non-string text", 2, map[string]any{"a": 1}, "<h2></h2>"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tpl, err := template.New("t").Funcs(baseFuncs()).Parse("{{heading .L .T}}")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var b bytes.Buffer
+			if err := tpl.Execute(&b, map[string]any{"L": tc.level, "T": tc.text}); err != nil {
+				t.Fatal(err)
+			}
+			if b.String() != tc.want {
+				t.Fatalf("got %s, want %s", b.String(), tc.want)
+			}
+		})
 	}
 }

@@ -108,7 +108,7 @@ A section template receives the prepared section as dot:
 Template funcs available to every theme: `hmsec`, `hmf`, `hment` (markers),
 `cta`/`safeurl`/`safeHref` (validated hrefs; `http`, `https`, `mailto`, `tel`,
 `sms` and relative only), `telHref`, `imgsrc`, `embedAllowed`, `dict`, `list`,
-`seq`, `join`, `default`, `hasPrefix`, `year`, plus `sanitisedHTML`,
+`seq`, `join`, `default`, `hasPrefix`, `year`, `heading`, plus `sanitisedHTML`,
 `formatDate` and `readingTime` (see
 [Per-schema layouts and entity data](#per-schema-layouts-and-entity-data)),
 the arithmetic, string and JSON funcs, `sanitisedSectionHTML`, `pageNum`, `queryParam`,
@@ -382,8 +382,19 @@ a delete form (posted to `.DeleteAction`).
 
 Every func is generic (nothing here knows a site, a language or a schema) and
 fail-open: bad input gives a zero value, never a failed render. None returns
-trusted markup except `sanitisedHTML`, `sanitisedSectionHTML`, `hl` and `hlrich`,
-so `html/template` escapes every other result.
+trusted markup except `sanitisedHTML`, `sanitisedSectionHTML`, `hl`, `hlrich` and
+`heading`, so `html/template` escapes every other result.
+
+**`heading level text`** returns `text` as an `<hN>` element: `heading 2 .Content.title`
+gives `<h2>Title</h2>`. The level is clamped to 1-6 (a missing or non-numeric level
+is 1), the text is HTML-escaped, and a value that is not a string gives an empty
+heading. A rich-text value (`template.HTML`, as a `richtext` or `html` field gives) is
+reduced to plain text first. The only markup is the fixed tag, with no attributes, so
+the canvas shows no inline-edit marker for it; write the tag by hand when a heading
+must be editable in place. Use it for a heading
+level that comes from a variable or a field, instead of `<{{$tag}}>` (which
+`html/template` escapes into visible text) or an `if`/`else` chain. It is for element
+context only; inside an attribute `html/template` strips the tags.
 
 **Arithmetic** (integers; arguments may be ints, floats (truncated) or numeric
 strings, anything else counts as 0; operands are clamped to about ±2·10⁹ so a
@@ -1038,7 +1049,9 @@ CSS is bundled: `assets/css/base.css`, the other `assets/css/*.css` files
 (such as `blog.css` and `docs.css`, sorted) plus `assets/css/sections/*.css`
 (sorted) become one fingerprinted file `/theme/assets/theme.<hash>.css`
 (immutable cache). `assets/js/hm.js` is served at `/theme/assets/hm.js`. Other
-files under `assets/` are served from `/theme/assets/...`.
+files under `assets/` are served from `/theme/assets/...`. A `.css` file anywhere
+else (`assets/site.css`, `assets/css/extra/a.css`, a top-level `styles/`) is not
+bundled; `theme check` warns about it unless a template links it by its path.
 
 The default theme's stylesheets are part of the lookup chain, so they are
 bundled after a theme's own. `"defaultCSS": false` in `theme.json` builds the
@@ -1700,6 +1713,18 @@ strictly. Check a theme directory with:
 hatamoto theme check ./my-theme               # the same checks as pack, writes nothing, needs no key
 hatamoto theme check ./my-theme --registry    # also the registry rules: a valid screenshot is required, "default" is refused
 ```
+
+`theme check` also prints a `warning:` line (the exit code stays 0) for four template
+mistakes that otherwise render wrong without an error:
+
+- a `.css` file that is not bundled, unless a template links it by its path;
+- `range` over a `query` result (`{{range $r}}` or `{{range query ...}}`): a query returns `{Items, Total, Page, Pages, Limit}`, so range over `$r.Items`;
+- a dynamic tag name such as `<{{$tag}}>`, which `html/template` escapes into text: use `{{heading $level .Content.title}}`;
+- in `sections/<type>.html`, a `.Content.<key>` that is neither a property nor an `x-hm-alias` of `schemas/<type>.json` (skipped when the section has no schema or the schema has no properties), a `.Page.<Field>` that a section's `.Page` does not have, or a dot field the section does not have.
+
+These are advisory. The check is a text scan, not a template parser: in a section it reads only the
+section's own dot, so a bare `.X` inside `range`, `with` or `block` or in another `define` is not
+checked, and it does not follow variables such as `{{$c := .Content}}{{$c.key}}`.
 
 To publish a theme, see [THEMES_WRITE_AND_SUBMIT.md](THEMES_WRITE_AND_SUBMIT.md#part-2-publish-your-theme).
 
