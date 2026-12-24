@@ -20,7 +20,7 @@ var (
 	actionRe     = regexp.MustCompile(`(?s)\{\{(.*?)\}\}`)
 	rangeVarRe   = regexp.MustCompile(`^range\s+(?:\$\w+\s*(?:,\s*\$\w+\s*)?:=\s*)?\$(\w+)$`)
 	rangeQueryRe = regexp.MustCompile(`^range\s+(?:\$\w+\s*(?:,\s*\$\w+\s*)?:=\s*)?query\b`)
-	dynTagRe     = regexp.MustCompile(`<\s*/?\s*\{\{`)
+	dynTagRe     = regexp.MustCompile(`</?\{\{`)
 )
 
 const queryShape = "a query returns {Items, Total, Page, Pages, Limit}"
@@ -106,9 +106,10 @@ func rangeQueryWarnings(src string) []lineWarn {
 		vars[m[1]] = true
 	}
 	var out []lineWarn
+	lines := newLineIndex(src)
 	for _, loc := range actionRe.FindAllStringSubmatchIndex(src, -1) {
 		act := actionText(src[loc[2]:loc[3]])
-		line := lineAt(src, loc[0])
+		line := lines.at(loc[0])
 		if m := rangeVarRe.FindStringSubmatch(act); m != nil && vars[m[1]] {
 			out = append(out, lineWarn{line, fmt.Sprintf("range over a query result; %s. Use `range $%s.Items`.", queryShape, m[1])})
 		} else if rangeQueryRe.MatchString(act) {
@@ -123,6 +124,7 @@ func rangeQueryWarnings(src string) []lineWarn {
 func dynamicTagWarnings(src string) []lineWarn {
 	var out []lineWarn
 	seen := map[lineWarn]bool{}
+	lines := newLineIndex(src)
 	for _, loc := range dynTagRe.FindAllStringIndex(src, -1) {
 		end := len(src)
 		if i := strings.Index(src[loc[1]:], "}}"); i >= 0 {
@@ -131,7 +133,7 @@ func dynamicTagWarnings(src string) []lineWarn {
 		if end < len(src) && src[end] == '>' {
 			end++
 		}
-		w := lineWarn{lineAt(src, loc[0]), fmt.Sprintf("dynamic tag name `%s` is escaped as text, not rendered as an element. Use `{{heading $level .Content.title}}`.", printable(src[loc[0]:end]))}
+		w := lineWarn{lines.at(loc[0]), fmt.Sprintf("dynamic tag name `%s` is escaped as text, not rendered as an element. Use `{{heading $level .Content.title}}`.", printable(src[loc[0]:end]))}
 		if !seen[w] {
 			seen[w] = true
 			out = append(out, w)
@@ -140,8 +142,21 @@ func dynamicTagWarnings(src string) []lineWarn {
 	return out
 }
 
-// lineAt returns the 1-based line of byte offset off in src.
-func lineAt(src string, off int) int { return strings.Count(src[:off], "\n") + 1 }
+// lineIndex holds the byte offsets of the newlines of one file.
+type lineIndex []int
+
+func newLineIndex(src string) lineIndex {
+	var nl lineIndex
+	for i := 0; i < len(src); i++ {
+		if src[i] == '\n' {
+			nl = append(nl, i)
+		}
+	}
+	return nl
+}
+
+// at returns the 1-based line of byte offset off.
+func (nl lineIndex) at(off int) int { return sort.SearchInts(nl, off) + 1 }
 
 // actionText returns the body of a {{...}} action without trim markers and
 // surrounding space; a comment gives "".

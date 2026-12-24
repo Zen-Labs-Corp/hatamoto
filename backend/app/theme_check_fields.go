@@ -37,6 +37,7 @@ func fieldWarnings(name, src string, files map[string][]byte) []lineWarn {
 		return nil
 	}
 	typ := m[1]
+	ptyp := printable(typ)
 	accept, known, haveSchema := schemaKeys(files["schemas/"+typ+".json"])
 	dotFields, pageFields := render.SectionDotFields(), render.SectionPageFields()
 	var out []lineWarn
@@ -49,9 +50,10 @@ func fieldWarnings(name, src string, files map[string][]byte) []lineWarn {
 		}
 	}
 	var stack []string
+	lines := newLineIndex(src)
 	for _, loc := range actionRe.FindAllStringSubmatchIndex(src, -1) {
 		act := actionText(src[loc[2]:loc[3]])
-		line := lineAt(src, loc[0])
+		line := lines.at(loc[0])
 		word, rest, _ := strings.Cut(act, " ")
 		if slices.Contains(stack, frameSec) && !slices.Contains(stack, frameOther) {
 			rebound := slices.Contains(stack, frameRebind)
@@ -66,7 +68,7 @@ func fieldWarnings(name, src string, files map[string][]byte) []lineWarn {
 				case segs[0] == "Page" && len(segs) > 1 && !slices.Contains(pageFields, segs[1]):
 					add(line, fmt.Sprintf(".Page.%s is not a field of a section's .Page. Known: %s.", segs[1], strings.Join(pageFields, ", ")))
 				case segs[0] == "Content" && len(segs) > 1 && haveSchema && !accept[segs[1]]:
-					add(line, fmt.Sprintf(".Content.%s is not a field of schemas/%s.json; it renders nothing. Known: %s.", segs[1], typ, strings.Join(known, ", ")))
+					add(line, fmt.Sprintf(".Content.%s is not a field of schemas/%s.json; it renders nothing. Known: %s.", printable(segs[1]), ptyp, strings.Join(known, ", ")))
 				}
 			}
 		}
@@ -115,5 +117,8 @@ func schemaKeys(raw []byte) (accept map[string]bool, known []string, ok bool) {
 		}
 	}
 	sort.Strings(known)
+	for i, k := range known {
+		known[i] = printable(k)
+	}
 	return accept, known, true
 }

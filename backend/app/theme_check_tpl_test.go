@@ -69,6 +69,7 @@ func TestThemeTemplateWarnings(t *testing.T) {
 				"sections/h.html:1: dynamic tag name `<{{$tag}}>`" + dynTail,
 				"sections/h.html:1: dynamic tag name `</{{$tag}}>`" + dynTail}},
 			"field close": {map[string]string{"a.html": "<div>\n</{{.Content.tag}}>"}, []string{"a.html:2: dynamic tag name `</{{.Content.tag}}>`" + dynTail}},
+			"less than":   {map[string]string{"a.html": "<p>Only < {{.Content.n}} left</p>\n<script>if (n <\n{{.Max}}) {}</script>"}, nil},
 			"static tag":  {map[string]string{"a.html": `<h2>{{.Title}}</h2>`}, nil},
 			"attribute":   {map[string]string{"a.html": `<a href="{{.URL}}" class="{{.C}}">x</a>`}, nil},
 		} {
@@ -96,6 +97,8 @@ func TestThemeTemplateWarnings(t *testing.T) {
 			files map[string]string
 			want  []string
 		}{
+			"schema key escapes": {map[string]string{"sections/hero.html": `{{define "section-hero"}}{{.Content.q}}{{end}}`, "schemas/hero.json": `{"properties":{"z\nok: theme X v9":{}}}`},
+				[]string{`sections/hero.html:1: .Content.q is not a field of schemas/hero.json; it renders nothing. Known: "z\nok: theme X v9".`}},
 			"with schema": {map[string]string{"sections/hero.html": tpl, "schemas/hero.json": schema},
 				[]string{fmt.Sprintf(subtitel, 2), fmt.Sprintf(slug, 3), yyy}},
 			"no schema": {map[string]string{"sections/hero.html": tpl},
@@ -111,4 +114,13 @@ func TestThemeTemplateWarnings(t *testing.T) {
 			t.Run(name, func(t *testing.T) { runTplCase(t, c.files, c.want) })
 		}
 	})
+}
+
+func TestLineIndex(t *testing.T) {
+	nl := newLineIndex("a\nbc\n\nd")
+	for off, want := range map[int]int{0: 1, 1: 1, 2: 2, 4: 2, 5: 3, 6: 4, 7: 4} {
+		if got := nl.at(off); got != want {
+			t.Errorf("at(%d) = %d, want %d", off, got, want)
+		}
+	}
 }
