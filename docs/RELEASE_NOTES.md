@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: old WordPress picture and file addresses keep working
+
+- **What.** After a move from WordPress, `/wp-content/uploads/2025/03/photo.jpg` answered 404 although the file was in the media library, so links from image search, other sites and old emails to pictures and PDFs broke. Those addresses now forward (301) to the imported file. A generated size (`photo-300x200.jpg`, `photo-scaled.jpg`) forwards to the original. A redirect rule of your own for the same address still comes first.
+- **Compatibility.** Files imported before this release forward after the next re-sync. Addresses no import brought, and private files, answer 404 as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

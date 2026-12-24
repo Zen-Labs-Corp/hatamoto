@@ -15,6 +15,7 @@ import (
 func (s *Server) buildRedirectChain() *redirect.Chain {
 	return redirect.NewChain(
 		redirect.NewDBRulesProvider(s.lookupDBRule).WithPatterns(s.lookupDBPattern),
+		wordpressFiles{s},
 		s.wpProvider(),
 		redirect.NewBareSlugToBlogProvider(s.lookupBlogSlug),
 	)
@@ -79,7 +80,8 @@ func (s *Server) legacyWPRedirects(ctx context.Context) bool {
 
 // matchRedirect is the redirect lookup of the public site: an exact rule, then
 // the wildcard rules, then (when legacy_wp_redirects is on) the built-in
-// WordPress URL families. The first hit wins.
+// WordPress URL families. The old address of an imported WordPress file comes
+// before those. The first hit wins.
 func (s *Server) matchRedirect(ctx context.Context, path string) *redirect.Redirect {
 	if s.redirectService == nil {
 		return nil
@@ -91,6 +93,10 @@ func (s *Server) matchRedirect(ctx context.Context, path string) *redirect.Redir
 	}
 	if rd := s.redirectService.CheckRedirectPattern(ctx, path); rd != nil {
 		return safeRedirect(rd)
+	}
+	if t := s.wordpressFileTarget(ctx, path); t != "" {
+		// The target is the media service's own address, on this site or its file host.
+		return safeRedirect(&redirect.Redirect{SourcePath: path, TargetURL: t, StatusCode: 301})
 	}
 	if m, _ := s.wpProvider().Resolve(ctx, path); m != nil {
 		return safeRedirect(&redirect.Redirect{SourcePath: path, TargetURL: m.Target, StatusCode: m.Status})

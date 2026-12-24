@@ -12,6 +12,7 @@ import (
 // existing ones without renumbering. See plans/redirect-consolidation-plan.md.
 const (
 	PriorityDBRules        = 100
+	PriorityWPFiles        = 150
 	PriorityWPPatterns     = 200
 	PriorityBareSlugToBlog = 500
 )

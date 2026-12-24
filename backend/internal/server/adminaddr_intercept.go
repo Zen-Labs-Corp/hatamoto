@@ -494,7 +494,9 @@ func (s *Server) newInterceptDeps() interceptDeps {
 	}
 	if s.redirectService != nil {
 		// Peek counts no hit: the redirect itself is counted when it fires.
-		d.ruled = func(ctx context.Context, p string) bool { return s.redirectService.Peek(ctx, p) != nil }
+		d.ruled = func(ctx context.Context, p string) bool {
+			return s.redirectService.Peek(ctx, p) != nil || s.wordpressFileTarget(ctx, p) != ""
+		}
 	}
 	if s.cfg != nil {
 		d.throttle = newNFThrottle(s.cfg.Admin.NotFoundPerMin, s.cfg.Admin.NotFoundBlock)
