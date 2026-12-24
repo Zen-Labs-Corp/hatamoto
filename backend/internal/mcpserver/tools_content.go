@@ -574,6 +574,27 @@ func (s *Server) registerMenus() {
 			}
 			return s.d.Menus.GetMenuWithItems(ctx, m.ID)
 		})
+	type createIn struct {
+		Name     string `json:"name"`
+		Slug     string `json:"slug,omitempty" jsonschema:"made from name when empty"`
+		Location string `json:"location,omitempty" jsonschema:"header, footer or sidebar"`
+	}
+	register(s, toolSpec{name: "menus_create", description: "Create an empty menu; add its items with menus_update.", scope: hmauth.ScopeWriteMenus, action: authz.ActionMenuManage, write: true},
+		func(ctx context.Context, _ *hmauth.APIKey, in createIn) (any, error) {
+			if strings.TrimSpace(in.Name) == "" {
+				return nil, userErr("name is required")
+			}
+			inp := &menu.CreateMenuInput{Name: in.Name, Slug: in.Slug}
+			if in.Location != "" {
+				inp.Location = &in.Location
+			}
+			m, err := s.d.Menus.CreateMenu(ctx, inp)
+			if err != nil {
+				return nil, err
+			}
+			s.d.Changed(ctx)
+			return m, nil
+		})
 	type updateIn struct {
 		ID       string       `json:"id"`
 		Name     string       `json:"name,omitempty"`

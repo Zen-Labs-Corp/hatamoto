@@ -151,6 +151,7 @@ func TestSiteWriteScopesAreSeparate(t *testing.T) {
 	}{
 		"media_upload":     {hmauth.ScopeWriteMedia, map[string]any{"filename": "a.png", "data_base64": "AA=="}},
 		"terms_create":     {hmauth.ScopeWriteTerms, map[string]any{"kind": "tag", "name": "x"}},
+		"menus_create":     {hmauth.ScopeWriteMenus, map[string]any{"name": "x"}},
 		"menus_update":     {hmauth.ScopeWriteMenus, map[string]any{"id": uuid.NewString()}},
 		"redirects_create": {hmauth.ScopeWriteRedirects, map[string]any{"source_path": "/a", "target_url": "/b"}},
 		"redirects_delete": {hmauth.ScopeWriteRedirects, map[string]any{"id": uuid.NewString()}},
@@ -194,6 +195,36 @@ func TestSiteWriteScopesAreSeparate(t *testing.T) {
 			t.Errorf("%s with every scope but %s: isError=%v %q", name, tc.scope, res.IsError, text)
 		}
 		sess.Close()
+	}
+}
+
+// menuCreateRepo implements only CreateMenu; slug "taken" already exists.
+type menuCreateRepo struct{ menu.Repository }
+
+func (menuCreateRepo) CreateMenu(_ context.Context, in *menu.CreateMenuInput) (*menu.Menu, error) {
+	if in.Slug == "taken" {
+		return nil, menu.ErrSlugAlreadyExists
+	}
+	return &menu.Menu{ID: uuid.New(), Name: in.Name, Slug: in.Slug}, nil
+}
+
+func TestMenusCreate(t *testing.T) {
+	d := Deps{
+		Menus:   menu.NewService(menuCreateRepo{}, slog.New(slog.NewTextHandler(io.Discard, nil))),
+		Changed: func(context.Context) {},
+	}
+	sess := session(t, newTestServer(t, []hmauth.APIKeyScope{hmauth.ScopeWriteMenus}, d))
+	text, isErr := call(t, sess, "menus_create", map[string]any{"name": "Footer links", "slug": "footer-links"})
+	if isErr || !strings.Contains(text, `"slug":"footer-links"`) || !strings.Contains(text, `"id"`) {
+		t.Errorf("create = %q, isErr %v", text, isErr)
+	}
+	text, isErr = call(t, sess, "menus_create", map[string]any{"name": "Dup", "slug": "taken"})
+	if !isErr || !strings.Contains(text, "menu slug already exists") {
+		t.Errorf("duplicate = %q, isErr %v; want the readable slug error", text, isErr)
+	}
+	text, isErr = call(t, sess, "menus_create", map[string]any{"name": " "})
+	if !isErr || !strings.Contains(text, "name is required") {
+		t.Errorf("empty name = %q, isErr %v", text, isErr)
 	}
 }
 
@@ -249,7 +280,7 @@ func TestDestructiveAnnotations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]bool{"redirects_delete": true, "menus_update": true, "entities_update": true, "entities_unpublish": true, "entities_restore": true,
+	want := map[string]bool{"redirects_delete": true, "menus_update": true, "menus_create": false, "entities_update": true, "entities_unpublish": true, "entities_restore": true,
 		"entities_versions": false, "entities_version_get": false,
 		"entities_create": false, "entities_duplicate": false, "entities_reorder": false, "terms_reorder": false, "entities_publish": false, "media_upload": false, "terms_create": false, "redirects_create": false,
 		"seo_update": false, "seo_get": false,
