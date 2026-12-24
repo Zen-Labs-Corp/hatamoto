@@ -314,3 +314,50 @@ func (s *Server) handleReorderMenuItems(w http.ResponseWriter, r *http.Request) 
 
 	writeJSON(w, http.StatusOK, m)
 }
+
+// handleReplaceMenuItems replaces every item of a menu in one transaction
+// (the REST form of MCP menus_update with items). The menu's name and
+// location stay as they are.
+func (s *Server) handleReplaceMenuItems(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid menu ID")
+		return
+	}
+	var in struct {
+		Items []menu.ItemInput `json:"items"`
+	}
+	if err := parseJSON(r, &in); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if in.Items == nil {
+		writeError(w, http.StatusBadRequest, "items is required")
+		return
+	}
+	plan, warnings, err := menu.PlanItems(in.Items)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	m, err := s.menuService.ReplaceMenu(r.Context(), id, nil, plan)
+	if err != nil {
+		switch {
+		case errors.Is(err, menu.ErrMenuNotFound):
+			writeError(w, http.StatusNotFound, "menu not found")
+		case errors.Is(err, menu.ErrInvalidLinkType):
+			writeError(w, http.StatusBadRequest, "invalid link type")
+		case errors.Is(err, menu.ErrInvalidAttrs), errors.Is(err, menu.ErrEntityMissing):
+			writeError(w, http.StatusBadRequest, err.Error())
+		default:
+			s.logger.Error("failed to replace menu items", "error", err)
+			writeError(w, http.StatusInternalServerError, "failed to replace menu items")
+		}
+		return
+	}
+	s.invalidateRendered(r.Context())
+	writeJSON(w, http.StatusOK, struct {
+		*menu.Menu
+		Warnings []string `json:"warnings"`
+	}{m, warnings})
+}
