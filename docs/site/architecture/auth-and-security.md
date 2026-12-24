@@ -62,7 +62,7 @@ API keys are created in the admin (Settings) or with `hatamoto apikey create`. A
 
 `read:comments` and `write:comments` unlock the comment moderation tools over MCP only (no REST route); they are not owner-only, so a key created by an editor can hold them, and `write:comments` implies `read:comments`. The tools never return a commenter's email, hashes, IP address or user agent.
 
-`read:forms` unlocks only `GET /api/v1/forms`, `GET /api/v1/forms/{id}` and `GET /api/v1/forms/{id}/submissions`, read only. Submissions contain visitors' personal data (answers, IP address, browser, and the page and referrer they came from), and `*` keys can read them too. A `write:forms` key never reads submissions, but deleting a form deletes its submissions.
+`read:forms` unlocks only `GET /api/v1/forms`, `GET /api/v1/forms/{id}` and `GET /api/v1/forms/{id}/submissions`, read only. Submissions contain visitors' personal data (answers, IP address, browser, and the page and referrer they came from), and `*` keys can read them too. A `write:forms` key cannot list or open stored submissions, but changing a form's settings can send future submissions to another address (notify email, Bcc), stop storing them or shorten retention, and deleting a form deletes its submissions. Give it only to programs you trust with your form data.
 
 Two further limits apply to every key:
 
