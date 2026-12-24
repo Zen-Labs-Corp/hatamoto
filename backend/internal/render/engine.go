@@ -1031,8 +1031,9 @@ func pageKind(v *PageView) string {
 // lists the latest posts there), the page renders like any other page instead,
 // as WordPress does for "Your homepage displays: A static page".
 func (e *Engine) RenderPage(w io.Writer, v *PageView) error {
+	c := e.current()
 	kind := pageKind(v)
-	if kind == KindHome && v.ChosenHome && hasPageContent(v) && !e.homeShowsPage(e.current(), v) {
+	if kind == KindHome && v.ChosenHome && hasPageContent(v) && !e.homeShowsPage(c, v) {
 		kind, v.Kind = KindSingle, KindSingle
 	}
 	key := v.SchemaSlug
