@@ -142,7 +142,12 @@ type convertOpts struct {
 	// panels are the widgets of the item's SiteOrigin layout by their panel
 	// index (WithPanels).
 	panels map[int]map[string]any
-	raw    bool // the body is raw (paragraphs not wrapped yet)
+	// footnotes is the list of the item's footnotes as HTML (WithFootnotes).
+	footnotes string
+	// bare are shortcode names seen in a Shortcode block: a shortcode without
+	// attributes that is no word in brackets.
+	bare map[string]bool
+	raw  bool // the body is raw (paragraphs not wrapped yet)
 	// forms maps an id-map key ("cf7:7", "gf:3") to the slug of the imported
 	// form; Contact Form 7 also by its bare id or hash.
 	forms map[string]string

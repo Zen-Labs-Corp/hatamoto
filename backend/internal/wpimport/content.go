@@ -185,6 +185,7 @@ func Convert(in string, raw bool, opts ...ConvertOption) Converted {
 		in = elementorUnwrap(in)
 	}
 	if raw {
+		shortcodeBlocks(in, &o)
 		in, res.Rebuilt, res.NotRebuilt = storedWidgets(in, &o)
 		in = blockLayoutClasses(in)
 	}
@@ -626,6 +627,16 @@ func visitorForm(n *xhtml.Node) bool {
 // into U+FFFD), so a later pass does not take them out again.
 func (c *converter) text(n *xhtml.Node) {
 	s := n.Data
+	if strings.Contains(s, "ngg_shortcode_") {
+		if out := nggPlaceholderRe().ReplaceAllString(s, ""); out != s {
+			c.shortcodes["ngg"] = true
+			s, n.Data = out, out
+			if strings.TrimSpace(out) == "" {
+				c.drop = append(c.drop, n)
+				return
+			}
+		}
+	}
 	if !strings.Contains(s, "[") {
 		return
 	}
@@ -673,8 +684,9 @@ func (c *converter) stripShortcodes(s string, forms *[]string) (string, bool) {
 	out := shortcodeRe().ReplaceAllStringFunc(s, func(m string) string {
 		p := shortcodeRe().FindStringSubmatch(m)
 		name, attrs := p[2], strings.TrimSpace(p[3])
-		if p[1] != "/" && attrs == "" && !closing[name] && !knownShortcodes[name] {
-			return m // "[sic]", "[1]": not a shortcode
+		if p[1] != "/" && attrs == "" && !closing[name] && !knownShortcodes[name] && !c.opts.bare[name] &&
+			!strings.Contains(name, "_") && !(strings.Contains(name, "-") && strings.TrimSpace(s) == m) {
+			return m // "[sic]", "[1]", "the [so-called] expert": not a shortcode
 		}
 		changed = true
 		if ref, ok := shortcodeFormRef(name, attrs); ok && p[1] != "/" {
