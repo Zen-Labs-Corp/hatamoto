@@ -286,7 +286,8 @@ site's host **and path**, so two WordPress sub-sites on one host stay apart.
 
 Content edited in Hatamoto after the import is overwritten by the next sync, so re-sync only before cutover.
 The run report lists every such item (`overwritten_edits`); `--keep-edited` leaves them alone
-(`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left.
+(`kept_edits`). An edit is detected by comparing the entity's `updated_at` with the one the importer left. Categories and tags chosen for an item, and imported redirects changed here, are
+compared with what the last import wrote (the hash of the `entity_terms` and `redirect` rows) and treated the same way.
 
 A page, post, custom post type or import redirect an earlier run imported and you deleted here stays deleted on the next run and is listed (`kept_deleted`), with `--keep-edited` or without. `--restore-deleted` (in the wizard: **Bring back items I deleted**) creates it again. A new page whose WordPress parent you deleted is imported at the top level. Forms are not covered yet: a deleted form is created again, and so are deleted terms, media, menus and authors.
 

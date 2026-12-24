@@ -245,6 +245,10 @@ type Runner struct {
 	mem map[string]map[string]uuid.UUID
 	// edited holds the ids edited since the last import (importContent).
 	edited map[string]bool
+	// chosenTerms and changedRedirects are the owner's changes around imported
+	// items since the last import (loadOwnerChoices).
+	chosenTerms      map[string][]uuid.UUID
+	changedRedirects map[string]bool
 	// adoptedHome is the id of the front page that took over the untouched
 	// starter home page (adoptStarterHome); it counts as created.
 	adoptedHome string

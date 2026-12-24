@@ -71,7 +71,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
 
 ### Pick up later changes
 
-1. If the old site changes before you switch over, open the finished report and select **Re-sync from the old site**. A re-sync updates what it imported earlier and never makes duplicates. It overwrites pages you edited in Hatamoto since the import, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The report lists, under **Edits made here**, the pages it overwrote and the pages it left alone. Re-sync only before you switch your domain over.
+1. If the old site changes before you switch over, open the finished report and select **Re-sync from the old site**. A re-sync updates what it imported earlier and never makes duplicates. It overwrites pages you edited in Hatamoto since the import, unless you switch on **Keep my edits on re-import**. A page you changed in the page builder is left alone either way, because the builder layout is what the page shows: make its WordPress changes by hand. The same goes for the categories and tags you chose for a post and for imported redirects you changed. The report lists, under **Edits made here**, what it overwrote and what it left alone. Re-sync only before you switch your domain over.
 
 ## Check it worked
 

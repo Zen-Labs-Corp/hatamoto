@@ -197,6 +197,8 @@ Forms and ACF fields are kept in the same map, by kind `form` (keyed by the Word
 
 Content edited in Hatamoto after the import is overwritten by the next sync, so re-sync only before cutover. The report lists every overwritten item. With `--keep-edited` (in the wizard: **Keep my edits on re-import**) those items are left alone and listed as kept. An edited item whose page has a builder layout (a page changed in the page builder, or an Elementor or Divi layout edited here) is left alone and listed as kept either way: the page shows that layout in place of its body, so a new body under it would change nothing visible.
 
+The categories and tags of an item (kind `entity_terms`) and the target of an imported redirect are compared with what the last import wrote. If you changed them, `--keep-edited` keeps them; without it they are replaced and listed. A redirect that a published page now answers for is removed either way, and one you switched off stays off.
+
 A page, post or redirect an earlier run imported and you deleted in Hatamoto stays deleted on the next sync and is listed as kept deleted. With `--restore-deleted` (in the wizard: **Bring back items I deleted**) the sync creates it again.
 
 ## The URL audit
