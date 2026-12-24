@@ -225,7 +225,7 @@ func TestSEOImportLossyTranslationIsListed_Integration(t *testing.T) {
 	if err := r.importSEO(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(strings.Join(r.res.SEO.NotMapped, "\n"), "is approximated") {
+	if !strings.Contains(strings.Join(r.res.SEO.NotMapped, "\n"), "%page% can show something slightly different here") {
 		t.Errorf("not mapped = %v", r.res.SEO.NotMapped)
 	}
 }
