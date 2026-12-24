@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the address check of a command line import asks twice
+
+- **What.** `hatamoto import` with `--audit-url` reported addresses as "answers 404" that forward correctly a minute later: a running site reads new redirects once a minute, and the check asked before that. Addresses that fail are now asked for once more after 65 seconds, and only those that still fail are reported.
+- **Compatibility.** A run with failed addresses takes about a minute longer. The check in the import wizard is as before, as it never had this problem.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

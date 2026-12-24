@@ -51,7 +51,7 @@ Exactly one of `--url` and `--wxr` is required, unless `--resume` names an earli
 | `--wxr` | file | none | WXR source file. Cannot be combined with `--url`. |
 | `--scan-only` | switch | off | Print the scan report, store a run record and stop. |
 | `--resume` | run id | none | Run again under an earlier run id; finished work is not repeated. `--url` and `--user` default to what that run used. A run that read a file needs `--wxr` again. |
-| `--audit-url` | URL | none | A running Hatamoto site to check every old URL against. Without it the audit is skipped. The audit target may be a private or loopback address. |
+| `--audit-url` | URL | none | A running Hatamoto site to check every old URL against. Without it the audit is skipped. Addresses that fail are asked for once more after 65 seconds, because a running site reads new redirects once a minute. The audit target may be a private or loopback address. |
 | `--allow-private-hosts` | switch | off | Allow a source on a private or loopback address. Off by default, because the importer uses the same guard against requests to internal addresses as the plugin `http.fetch` function. Use it only for a site you control. |
 | `--no-permalinks` | switch | off | Keep this site's URL patterns instead of copying the WordPress permalink structure. Old URLs then redirect. |
 | `--keep-edited` | switch | off | On a re-run, leave alone items you edited in Hatamoto since the last import, and list them as kept. |
