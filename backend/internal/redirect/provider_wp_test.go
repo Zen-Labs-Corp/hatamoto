@@ -60,6 +60,21 @@ func TestWPPatternsDeclineSiteSpecificPaths(t *testing.T) {
 	}
 }
 
+// Without a page that lists the posts there is nowhere to send these to.
+func TestWPPatternsWithoutPostArchive(t *testing.T) {
+	p := NewWPPatternsProvider(nil).WithTargets(func(context.Context) PostTargets {
+		return PostTargets{Post: func(s string) string { return "/" + s }}
+	})
+	for _, path := range []string{"/page/2", "/comments/feed", "/wp-content/x"} {
+		if m, _ := p.Resolve(context.Background(), path); m != nil {
+			t.Errorf("%s: got %+v, want no redirect", path, m)
+		}
+	}
+	if m, _ := p.Resolve(context.Background(), "/2020/05/old-post"); m == nil || m.Target != "/old-post" {
+		t.Errorf("a dated post address: got %+v, want /old-post", m)
+	}
+}
+
 func TestWPPatternsGatedBySetting(t *testing.T) {
 	off := NewWPPatternsProvider(func(context.Context) bool { return false })
 	if m, _ := off.Resolve(context.Background(), "/feed"); m != nil {

@@ -85,7 +85,7 @@ func (p *WPPatternsProvider) Resolve(ctx context.Context, path string) (*Match, 
 	}
 	t := PostTargets{Archive: "/blog", Post: func(slug string) string { return "/blog/" + slug }}
 	if p.targets != nil {
-		if got := p.targets(ctx); got.Archive != "" && got.Post != nil {
+		if got := p.targets(ctx); got.Post != nil {
 			t = got
 		}
 	}
@@ -98,7 +98,12 @@ func (p *WPPatternsProvider) Resolve(ctx context.Context, path string) (*Match, 
 	to := func(target, rule string) (*Match, string) {
 		return &Match{Target: public(target), Status: 301, Rule: rule}, "exact"
 	}
-	blog := func(rule string) (*Match, string) { return to(t.Archive, rule) }
+	blog := func(rule string) (*Match, string) {
+		if t.Archive == "" { // no page lists the posts: a plain 404 beats a redirect to one
+			return nil, ""
+		}
+		return to(t.Archive, rule)
+	}
 
 	// 1. WordPress root pagination /page/N
 	if parts[0] == "page" && len(parts) > 1 && reNumeric.MatchString(parts[1]) {
