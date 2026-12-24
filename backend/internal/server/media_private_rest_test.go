@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/auth"
+	"hatamoto.dev/core/internal/middleware"
+
 	"github.com/google/uuid"
 )
 
@@ -53,5 +56,40 @@ func TestPrivateMediaHiddenOnREST(t *testing.T) {
 	}
 	if len(found) != 1 || found[0].ID != pub.ID {
 		t.Errorf("logo search found %d items, want only the public one", len(found))
+	}
+}
+
+// A private file moves to a public folder over the API only with
+// make_public: true; until then the call answers 409 and the file stays private.
+func TestRESTMediaUpdateMakePublicConfirm(t *testing.T) {
+	w := newPMWorld(t, nil)
+	priv := w.upload(t, "Secret", "vault.png")
+
+	put := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPut, "/x", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.SetPathValue("id", priv.ID.String())
+		ctx := middleware.ContextWithClaims(req.Context(), &auth.Claims{UserID: uuid.New(), Role: "owner"})
+		rec := httptest.NewRecorder()
+		w.s.handleMediaUpdate(rec, req.WithContext(ctx))
+		return rec
+	}
+
+	rec := put(`{"folder":"/Open"}`)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), `"code":"make_public_required"`) {
+		t.Fatalf("without make_public = %d %s", rec.Code, rec.Body.String())
+	}
+	if m, err := w.s.mediaService.Get(context.Background(), priv.ID); err != nil || !m.Private {
+		t.Fatalf("file after refusal: private=%v err=%v", m != nil && m.Private, err)
+	}
+	if rec := put(`{"folder":"/Open","make_public":false}`); rec.Code != http.StatusConflict {
+		t.Errorf("make_public false = %d", rec.Code)
+	}
+
+	if rec := put(`{"folder":"/Open","make_public":true}`); rec.Code != http.StatusOK {
+		t.Fatalf("with make_public = %d %s", rec.Code, rec.Body.String())
+	}
+	if m, err := w.s.mediaService.Get(context.Background(), priv.ID); err != nil || m.Private {
+		t.Errorf("file after confirm: private=%v err=%v", m != nil && m.Private, err)
 	}
 }

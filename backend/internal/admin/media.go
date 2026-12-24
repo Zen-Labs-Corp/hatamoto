@@ -983,7 +983,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, media.ErrMakePublicRequired) {
 			a.renderMakePublicConfirm(w, r, 1, *in.Folder, a.adminPath+"/media/"+m.ID.String(), []string{m.ID.String()},
-				[]string{"alt_text", "caption", "credit", "_access", "access_level", "access_tiers"}, 0)
+				[]string{"alt_text", "caption", "credit", "_access", "access_level", "access_tiers"}, 0, 0, 0)
 			return
 		}
 		a.serverError(w, r, "The file could not be saved", err)
@@ -1191,7 +1191,7 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 		a.audit(r, "media.move", "media", map[string]any{"count": done, "folder": folder})
 	}
 	if len(needConfirm) > 0 {
-		a.renderMakePublicConfirm(w, r, len(needConfirm), want, back, needConfirm, nil, done)
+		a.renderMakePublicConfirm(w, r, len(needConfirm), want, back, needConfirm, nil, done, skipped, failed)
 		return
 	}
 	msg := fmt.Sprintf("Moved %d %s to %s.", done, plural(done, "file", "files"), folderLabel(folder))
@@ -1211,7 +1211,7 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 // owner's yes; the files stay private until then. keep names the posted form
 // fields (besides the folder) the confirmed request needs; the page posts to
 // the bulk route for several files, to the file's own page for one.
-func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, n int, folder, back string, ids, keep []string, moved int) {
+func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, n int, folder, back string, ids, keep []string, moved, skipped, failed int) {
 	post, hidden := a.adminPath+"/media/bulk", []hiddenField{{"action", "move"}, {"back", back}}
 	for _, id := range ids {
 		hidden = append(hidden, hiddenField{"id", id})
@@ -1232,9 +1232,13 @@ func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, 
 	if moved > 0 {
 		msg = fmt.Sprintf("Moved %d %s. ", moved, plural(moved, "file", "files")) + msg
 	}
+	msg += skippedMediaNote(skipped)
+	if failed > 0 {
+		msg += fmt.Sprintf(" %d could not be moved.", failed)
+	}
 	a.renderConfirm(w, r, confirmData{
 		Title: fmt.Sprintf("Make %d %s public?", n, plural(n, "file", "files")), Message: msg,
-		Post: post, Label: "Make public and move", Back: back, Hidden: hidden,
+		Post: post, Danger: true, Label: "Make public and move", Back: back, Hidden: hidden,
 	})
 }
 

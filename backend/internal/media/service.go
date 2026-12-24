@@ -431,9 +431,10 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Media, error) {
 	return s.repo.GetByID(ctx, id)
 }
 
-// Page sizes of List: the default, and the most one call returns. Every caller
-// (admin, API, plugin host) clamps with ClampListLimit, so a page never holds
-// fewer rows than the caller asked for and paging by limit skips none.
+// Page sizes of List: the default, and the most one call returns. List clamps
+// with ClampListLimit, and the plugin host uses the same function so its page
+// size matches. A page never holds fewer rows than asked for, so paging by
+// limit skips none.
 const (
 	DefaultListLimit = 50
 	MaxListLimit     = 200
