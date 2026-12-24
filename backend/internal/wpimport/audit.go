@@ -53,6 +53,9 @@ func (p HandlerProber) Probe(ctx context.Context, path string) (int, string, err
 type HTTPProber struct {
 	Base   string
 	Client *http.Client
+	// Again is called with the number of failed addresses after the first pass,
+	// and those are asked for once more when it returns nil. Nil: one pass.
+	Again func(ctx context.Context, failed int) error
 }
 
 // Hosts implements HostedProber.
@@ -190,6 +193,7 @@ func Audit(ctx context.Context, siteURL string, oldURLs []string, p Prober) *Aud
 			fail(status, loc, fmt.Sprintf("answers %d", status))
 		}
 	}
+	res.askAgain(ctx, siteURL, p)
 	return res
 }
 
