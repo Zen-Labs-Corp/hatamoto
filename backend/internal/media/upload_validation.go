@@ -45,7 +45,47 @@ func SniffUpload(head []byte) string {
 	if mt := sniffHEIF(head); mt != "" {
 		return mt
 	}
-	return http.DetectContentType(head)
+	mt := http.DetectContentType(head)
+	if mt == "application/octet-stream" && isMP3Frames(head) {
+		return "audio/mpeg"
+	}
+	return mt
+}
+
+// isMP3Frames reports whether head starts with MPEG audio layer III frames.
+// http.DetectContentType knows an MP3 by its ID3 tag only, which many encoders
+// leave out. One frame header is 11 set bits and a few fields, too little to
+// tell by, so a second header must follow exactly where the first frame ends.
+// Frames too long for head (over about 1 KB) are not recognised.
+func isMP3Frames(head []byte) bool {
+	n := mp3FrameLen(head)
+	return n > 0 && n+4 <= len(head) && mp3FrameLen(head[n:]) > 0 && head[n+1] == head[1]
+}
+
+// mp3FrameLen is the length in bytes of the layer III frame that starts b, 0
+// when b does not start with a valid header.
+func mp3FrameLen(b []byte) int {
+	if len(b) < 4 || b[0] != 0xff || b[1]&0xe0 != 0xe0 || b[1]>>1&3 != 1 {
+		return 0
+	}
+	rates := [4]int{11025, 0, 22050, 44100} // MPEG 2.5, reserved, 2, 1
+	version, bitrate, rate := b[1]>>3&3, b[2]>>4, b[2]>>2&3
+	if version == 1 || bitrate == 0 || bitrate == 15 || rate == 3 {
+		return 0
+	}
+	hz := rates[version]
+	switch rate {
+	case 1:
+		hz = hz * 48000 / 44100
+	case 2:
+		hz = hz * 32000 / 44100
+	}
+	kbps := [15]int{0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160}[bitrate]
+	samples := 72
+	if version == 3 {
+		kbps, samples = [15]int{0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320}[bitrate], 144
+	}
+	return samples*kbps*1000/hz + int(b[2]>>1&1)
 }
 
 var heicBrands = []string{"heic", "heix", "heim", "heis", "hevc", "hevx"}

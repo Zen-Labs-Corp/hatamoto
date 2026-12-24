@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: MP3 files without an ID3 tag are accepted
+
+- **What.** An MP3 that starts with sound instead of an ID3 tag was refused as "not a real .mp3 file", on upload and in an import. It is now recognised by its audio frames.
+- **Compatibility.** Nothing that was accepted before is refused.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
