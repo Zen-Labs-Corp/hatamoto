@@ -114,6 +114,7 @@ PUT /api/v1/forms/{id} anon=401:invalid_token read-only=403:forbidden author=403
 PUT /api/v1/linking/rules/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/media/{id} anon=401:invalid_token read-only=403:forbidden author=400:invalid_request_body contributor=400:invalid_request_body reviewer=400:invalid_request_body
 PUT /api/v1/menus/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+PUT /api/v1/menus/{id}/items anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/menus/{id}/items/{itemId} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/p/{plugin}/{rest...} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/plugins/{name}/settings anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden

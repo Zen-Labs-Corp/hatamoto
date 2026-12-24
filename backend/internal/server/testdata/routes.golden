@@ -156,6 +156,7 @@ PUT /api/v1/forms/{id} -> (*Server).handleUpdateForm-fm
 PUT /api/v1/linking/rules/{id} -> (*Server).handleUpdateLinkRule-fm
 PUT /api/v1/media/{id} -> (*Server).handleMediaUpdate-fm
 PUT /api/v1/menus/{id} -> (*Server).handleUpdateMenu-fm
+PUT /api/v1/menus/{id}/items -> (*Server).handleReplaceMenuItems-fm
 PUT /api/v1/menus/{id}/items/{itemId} -> (*Server).handleUpdateMenuItem-fm
 PUT /api/v1/p/{plugin}/{rest...} -> (*Server).handlePluginAdminRoute-fm
 PUT /api/v1/plugins/{name}/settings -> (*Server).handlePutPluginSettings-fm
