@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: more SEO values come from a WordPress export file
+
+- **What.** From an export file: a page whose only Rank Math or SEOPress value is a canonical address keeps it, Slim SEO's titles, descriptions, canonical addresses and noindex are read, and the #tags in All in One SEO titles are filled in instead of being printed. All in One SEO keeps canonical addresses and noindex out of the export file: the scan now says so, because a hidden page would be open to search engines. With All in One SEO's settings file, a site no longer gets the name "#site_title".
+- **Compatibility.** New imports and re-syncs only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: imported forms show the consent sentence, and a prompt is not an answer
 
 - **What.** The sentence next to a consent box of a WPForms, Gravity Forms or Elementor form was kept in the form but never shown: the visitor saw one word such as "Consent". It is now the box's label, or the text under it when it is over 200 characters. In a Contact Form 7 dropdown with `first_as_label`, the first line ("Choose one") is now a prompt that cannot be sent.

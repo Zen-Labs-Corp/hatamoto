@@ -849,6 +849,9 @@ func detectFromMeta(d *Dump) {
 		d.Detect.SEOPlugin = "seopress"
 	case has("_aioseo_"):
 		d.Detect.SEOPlugin = "aioseo"
+		d.Warnings = append(d.Warnings, aioseoFileNote)
+	case has("slim_seo"):
+		d.Detect.SEOPlugin = "slimseo"
 	case has("_genesis_"), has("_tsf_"):
 		d.Detect.SEOPlugin = "tsf"
 	}
@@ -908,20 +911,29 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	case meta["_yoast_wpseo_title"] != "" || meta["_yoast_wpseo_metadesc"] != "" || meta["_yoast_wpseo_canonical"] != "" || meta["_yoast_wpseo_meta-robots-noindex"] != "" || meta["_yoast_wpseo_meta-robots-nofollow"] != "":
 		s = SEO{Source: "yoast", Title: meta["_yoast_wpseo_title"], Description: meta["_yoast_wpseo_metadesc"], Canonical: meta["_yoast_wpseo_canonical"],
 			NoIndex: meta["_yoast_wpseo_meta-robots-noindex"] == "1", NoFollow: meta["_yoast_wpseo_meta-robots-nofollow"] == "1", OGImage: meta["_yoast_wpseo_opengraph-image"]}
-	case meta["rank_math_title"] != "" || meta["rank_math_description"] != "" || meta["rank_math_robots"] != "":
+	case meta["rank_math_title"] != "" || meta["rank_math_description"] != "" || meta["rank_math_robots"] != "" || meta["rank_math_canonical_url"] != "":
 		s = SEO{Source: "rankmath", Title: meta["rank_math_title"], Description: meta["rank_math_description"], Canonical: meta["rank_math_canonical_url"],
 			NoIndex: phpStrRe.MatchString(meta["rank_math_robots"]), NoFollow: phpNofollowRe.MatchString(meta["rank_math_robots"]), OGImage: meta["rank_math_facebook_image"]}
-	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "" || meta["_seopress_robots_follow"] != "":
+	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "" || meta["_seopress_robots_follow"] != "" || meta["_seopress_robots_canonical"] != "":
 		s = SEO{Source: "seopress", Title: meta["_seopress_titles_title"], Description: meta["_seopress_titles_desc"], Canonical: meta["_seopress_robots_canonical"],
 			NoIndex: meta["_seopress_robots_index"] == "yes", NoFollow: meta["_seopress_robots_follow"] == "yes", OGImage: meta["_seopress_social_fb_img"]}
 	case meta["_aioseo_title"] != "" || meta["_aioseo_description"] != "":
 		s = SEO{Source: "aioseo", Title: meta["_aioseo_title"], Description: meta["_aioseo_description"]}
+	case meta["slim_seo"] != "":
+		s = slimSEOFromMeta(meta["slim_seo"])
 	default:
 		// The SEO Framework, or no SEO plugin values (the zero SEO). TSF titles
 		// take no variables, so nothing below applies to them.
 		return seoFromTSFMeta(meta)
 	}
 	rawTitle := s.Title
+	switch s.Source {
+	case "aioseo":
+		s.Title, s.Description = aioseoTemplate(s.Title), aioseoTemplate(s.Description)
+	case "slimseo":
+		s.Title, s.Description = slimSEOTemplate(s.Title), slimSEOTemplate(s.Description)
+		rawTitle = s.Title
+	}
 	s.Title = expandTemplate(s.Title, site, it)
 	// An AIOSEO #tag is not expanded here, so such a title is not the final text.
 	s.TitleExact = s.Title != "" && !titleHasSiteToken(rawTitle) && !(s.Source == "aioseo" && aioseoTagRe.MatchString(rawTitle))
