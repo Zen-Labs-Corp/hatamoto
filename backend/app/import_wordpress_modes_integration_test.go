@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json/jsontext"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -412,5 +413,24 @@ func TestWordPressResyncSaysWhatItIs_Integration(t *testing.T) {
 	if edits == "" || strings.Contains(edits, "overwritten_edits") || !strings.Contains(edits, "1 item you edited here since the last import was overwritten") ||
 		!strings.Contains(edits, "Keep my edits on re-import") {
 		t.Errorf("edits line %q, want one in the owner's words that names the wizard switch", edits)
+// What was deleted in WordPress between two imports stays, and the report says so.
+func TestWordPressImportNamesItemsGoneAtSource_Integration(t *testing.T) {
+	r := newWPRig(t, modesSite)
+	if res := r.run(modesDump(), false); len(res.GoneAtSource) != 0 {
+		t.Fatalf("first import: %q", res.GoneAtSource)
+	}
+	d := modesDump()
+	d.Items = append(d.Items[:1:1], d.Items[2:]...) // the post "Other" is gone
+	d.Items[2].Status = "trash"                     // the page "Team" is in the bin
+	res := r.run(d, false)
+	if want := []string{`post "Other" (11)`, `page "Team" (21)`}; !slices.Equal(res.GoneAtSource, want) {
+		t.Errorf("gone = %q, want %q", res.GoneAtSource, want)
+	}
+	if got := r.str(`SELECT status FROM hatamoto_entities WHERE slug='other'`); got != "published" {
+		t.Errorf("other is %s: the import must not touch it", got)
+	}
+	d.Items = d.Items[:1] // an export of posts only says nothing about pages
+	if res = r.run(d, false); !slices.Equal(res.GoneAtSource, []string{`post "Other" (11)`}) {
+		t.Errorf("posts only: gone = %q", res.GoneAtSource)
 	}
 }

@@ -261,6 +261,10 @@
 
 - **What.** In the default theme a main menu with many items, common after a WordPress import, ran past the edge of the header on tablets and laptops: the last items could not be reached and the page scrolled sideways. The items now wrap onto a second line and the header grows with them. A jump link to a heading in the text now stops below the fixed header instead of hiding the heading under it.
 - **Compatibility.** The default theme from 768 px up. A menu that fits on one line looks as before. The phone menu is unchanged. Themes with their own header styles are not affected.
+## Next release: a re-sync names what was deleted in WordPress
+
+- **What.** A post or page deleted or unpublished in WordPress after the first import stayed public in Hatamoto, and a re-sync did not say so. The import still never deletes, but its report now lists these items, in the card **Not in WordPress any more**, so you can remove them yourself.
+- **Compatibility.** Only content types the new import read are compared: an export file with posts only says nothing about pages. The result of a run has a new field, `gone_at_source`.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies

@@ -386,6 +386,9 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	for _, e := range r.KeptDeleted {
 		fmt.Fprintf(out, "  kept deleted: %s\n", e)
 	}
+	for _, e := range r.GoneAtSource {
+		fmt.Fprintf(out, "  not in WordPress any more, still public here: %s\n", e)
+	}
 	for _, w := range r.Warnings {
 		fmt.Fprintf(out, "  warning: %s\n", w)
 	}

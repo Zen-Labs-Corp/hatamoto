@@ -78,3 +78,20 @@ func TestImportReportListsKeptDeleted(t *testing.T) {
 		}
 	}
 }
+
+// Items WordPress no longer has are named in a card of their own.
+func TestImportReportListsItemsGoneInWordPress(t *testing.T) {
+	g, f, ids := importRig(t)
+	run := f.runs[ids["done"]]
+	path := "/admin/settings/import/wordpress/" + ids["done"].String()
+	if body := g.do("GET", path, "owner-token", nil, nil).Body.String(); strings.Contains(body, `id="gone"`) {
+		t.Error("the card shows with nothing to list")
+	}
+	res := *run.Result
+	res.GoneAtSource = []string{`post "Summer sale" (12)`}
+	run.Result = &res
+	_, card, ok := strings.Cut(g.do("GET", path, "owner-token", nil, nil).Body.String(), `id="gone"`)
+	if card, _, _ = strings.Cut(card, "</section>"); !ok || !strings.Contains(card, "Summer sale") || !strings.Contains(card, "still public here") {
+		t.Errorf("no card for items gone in WordPress: %q", card)
+	}
+}

@@ -1355,6 +1355,9 @@ type importReportData struct {
 	// Kept are the site settings changed here that a re-sync left alone.
 	Kept      []wpimport.KeptSetting
 	Left      []leftRow
+	// Gone are items of an earlier import that WordPress no longer has.
+	Gone      []string
+	Left      []string
 	Redirects []linkRow
 	// RuleRedirects counts the redirect rules the run added; they are listed
 	// in their own section, not under Redirects.
@@ -1585,6 +1588,8 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 				d.Left = append(d.Left, leftRow{URL: l})
 			}
 		}
+		d.Gone = res.GoneAtSource
+		d.Left = res.WPContentLeft
 		d.Audit = res.Audit
 		if au := res.Audit; au != nil {
 			for _, f := range append(append([]wpimport.AuditFailure(nil), au.Failures...), au.Unresolved...) {

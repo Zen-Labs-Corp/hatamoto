@@ -134,6 +134,9 @@ type Result struct {
 	// KeptDeleted lists the items and redirects an earlier run imported and the
 	// owner deleted since, left out (without RestoreDeleted).
 	KeptDeleted []string `json:"kept_deleted,omitempty"`
+	// GoneAtSource lists published items of an earlier run that this source no
+	// longer has: deleted or unpublished in WordPress, still live here.
+	GoneAtSource []string `json:"gone_at_source,omitempty"`
 
 	Audit    *AuditResult `json:"audit,omitempty"`
 	Errors   []ItemError  `json:"errors,omitempty"`
