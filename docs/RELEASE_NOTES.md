@@ -265,6 +265,10 @@
 
 - **What.** A post or page deleted or unpublished in WordPress after the first import stayed public in Hatamoto, and a re-sync did not say so. The import still never deletes, but its report now lists these items, in the card **Not in WordPress any more**, so you can remove them yourself.
 - **Compatibility.** Only content types the new import read are compared: an export file with posts only says nothing about pages. The result of a run has a new field, `gone_at_source`.
+## Next release: a coming soon page no longer becomes the SEO data of every page
+
+- **What.** For most SEO plugins the WordPress import reads titles, descriptions and robots settings from the public pages. A site with a coming soon or maintenance plugin switched on answers every address with the same page, so every imported post took that page's title, and its `noindex` where it had one. The import now recognises a page that at least half of the addresses share, leaves its SEO data out and says so in the scan, with the advice to switch the plugin off and scan again. A site that answers 503 gets the same advice.
+- **Compatibility.** WordPress imports from a site's address only. Yoast SEO is read another way and was not affected. A page imported with a wrong title before is corrected by a re-sync.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies

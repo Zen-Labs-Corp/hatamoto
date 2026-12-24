@@ -789,7 +789,7 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 	sem := make(chan struct{}, s.opts.Concurrency)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
-	failed := 0
+	failed, closed := 0, 0
 	for i := range d.Items {
 		it := &d.Items[i]
 		if it.Status == wpTrash {
@@ -811,6 +811,9 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 			defer mu.Unlock()
 			if err != nil {
 				failed++
+				if he, ok := errors.AsType[*HTTPError](err); ok && he.Status == http.StatusServiceUnavailable {
+					closed++
+				}
 				return
 			}
 			if seo.Title != "" || seo.Description != "" || seo.NoIndex || seo.NoFollow {
@@ -819,7 +822,17 @@ func (s *RESTSource) loadSEO(ctx context.Context, d *Dump) {
 		}()
 	}
 	wg.Wait()
+	if plugin != "yoast" {
+		if w := dropHoldingPageSEO(d); w != "" {
+			d.Warnings = append(d.Warnings, w)
+		}
+	}
 	markRenderedTitles(d)
+	if closed > 0 {
+		d.Warnings = append(d.Warnings, fmt.Sprintf("SEO data could not be read for %d items: the site answered 503, as a maintenance mode does. "+
+			"Switch it off in WordPress and scan again to bring their titles and descriptions over.", closed))
+		failed -= closed
+	}
 	if failed > 0 {
 		d.Warnings = append(d.Warnings, fmt.Sprintf("SEO data could not be read for %d items", failed))
 	}
