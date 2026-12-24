@@ -955,9 +955,15 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		label = fmt.Sprintf("Forms (%d)", forms)
 	}
 	d.Types = append(d.Types, optionRow{ID: "opt-forms-on", Name: "forms", Label: label, Value: "1", Checked: !o.NoForms})
-	keep := o.KeepPatterns || existing || rep.PermalinkPattern == ""
+	keep := o.KeepPatterns || existing
+	same := "Most old addresses keep working as they are."
+	if rep.PermalinkPattern == "" {
+		// Post ids, categories and authors cannot be part of a pattern, but the
+		// pages and the page that lists the posts still keep their addresses.
+		same = "Pages and the blog page keep their addresses. Posts move, and their old addresses redirect."
+	}
 	d.Patterns = []ui.RadioCardItem{
-		{Value: "wordpress", Title: "Use the WordPress URL structure", Description: "Most old addresses keep working as they are.", Checked: !keep},
+		{Value: "wordpress", Title: "Use the WordPress URL structure", Description: same, Checked: !keep},
 		{Value: "keep", Title: "Keep this site's URL patterns", Description: "Every moved address gets a 301 redirect.", Checked: keep},
 	}
 	v := a.NewView(w, r, "Import options")

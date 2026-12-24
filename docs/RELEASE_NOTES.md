@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the import wizard keeps page addresses for every permalink setting
+
+- **What.** For a WordPress site whose post addresses hold a number, a category or an author, or that uses plain links, the wizard preselected **Keep this site's URL patterns**. That also moved every page below another page to the top level and left the blog page at a 404 while the menu still linked to it. The WordPress structure is now the preselected choice, as it is on the command line, and the text says what moves.
+- **Compatibility.** Only the preselected option changes. A site with content of its own keeps its patterns as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the first click in a long text no longer moves the page
 
 - **What.** In a content form, the first click into a text longer than the screen scrolled the page by up to 490 pixels. The cursor then ended somewhere else, and typing could replace a picture. The scroll is meant for small fields hidden behind the save bar; a click into a text editor no longer triggers it.

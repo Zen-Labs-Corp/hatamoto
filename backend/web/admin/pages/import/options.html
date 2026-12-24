@@ -27,7 +27,7 @@
 {{if .Existing}}{{template "hm/callout-start" (dict "Kind" "info")}}This site already has content, so its URL patterns stay as they are and every old address that moves gets a 301 redirect.{{template "hm/callout-end"}}
 <input type="hidden" name="patterns" value="keep">
 {{else}}{{template "hm/radiocard" (dict "Legend" "URL structure" "Name" "patterns" "Cols" 2 "Items" .Patterns)}}
-<p class="hm-field__help">{{cond (ne .Pattern "") (printf "WordPress permalinks become the pattern %s." .Pattern) "WordPress permalinks cannot be copied as a pattern, so every old address redirects."}}</p>{{end}}
+<p class="hm-field__help">{{cond (ne .Pattern "") (printf "WordPress permalinks become the pattern %s." .Pattern) "The addresses of the WordPress posts cannot be copied as a pattern, so posts get new ones and the old ones redirect."}}</p>{{end}}
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "Title" "SEO settings" "ID" "opt-seo" "Heading" "h2"}}
 {{if .Existing}}{{template "hm/callout-start" (dict "Kind" "info")}}This site already has content. SEO settings are listed in the report, nothing is changed.{{template "hm/callout-end"}}{{end}}
