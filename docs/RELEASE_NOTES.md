@@ -281,6 +281,10 @@
 
 - **What.** A WordPress export file that was cut short while downloading was refused as "not a WordPress export (WXR)" with an XML error. The import now says the file is cut short, where it ends, and to download it again. A ZIP or GZIP file gets the advice to unpack it. The site's RSS feed, saved by mistake in place of the export, ended on the error page "Scan report missing"; it is now named for what it is.
 - **Compatibility.** Messages only. The same files are refused as before, except an RSS feed, which was accepted and then failed.
+## Next release: pages in Arabic, Hebrew and other right-to-left languages read from the right
+
+- **What.** The default theme writes `dir="rtl"` on the page when the site language is written from right to left (Arabic, Hebrew, Persian, Urdu and others). Before, such a site, for example one imported from WordPress, had its text on the left and the full stop at the wrong end of the sentence.
+- **Compatibility.** Pages in other languages are byte for byte the same. Themes can use the new template function `textDir` with `.Site.Language`; a theme with a layout of its own is not changed.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies

@@ -84,6 +84,7 @@ func baseFuncs() template.FuncMap {
 		"seq":                  seq,
 		"join":                 join,
 		"default":              defaultVal,
+		"textDir":              textDir,
 		"hasPrefix":            strings.HasPrefix,
 		"hl":                   highlight,
 		"year":                 func() int { return nowFunc().Year() },
