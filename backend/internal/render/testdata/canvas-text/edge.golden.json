@@ -23,7 +23,7 @@
     {
       "index": 4,
       "tag": "p",
-      "text": " tail \u0026 \u003ctag\u003e 'q'"
+      "text": " tail & <tag> 'q'"
     },
     {
       "index": 5,
@@ -75,12 +75,12 @@
     {
       "index": 0,
       "expect": "Lead text at root\n",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
           "tag": "div",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 1,
@@ -100,7 +100,7 @@
         {
           "index": 4,
           "tag": "p",
-          "text": " tail \u0026 \u003ctag\u003e 'q'"
+          "text": " tail & <tag> 'q'"
         },
         {
           "index": 5,
@@ -152,7 +152,7 @@
     {
       "index": 7,
       "expect": "line one",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -177,7 +177,7 @@
         {
           "index": 4,
           "tag": "p",
-          "text": " tail \u0026 \u003ctag\u003e 'q'"
+          "text": " tail & <tag> 'q'"
         },
         {
           "index": 5,
@@ -192,7 +192,7 @@
         {
           "index": 7,
           "tag": "p",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 8,
@@ -229,7 +229,7 @@
     {
       "index": 13,
       "expect": "日本語のテキスト 😀 emoji",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -254,7 +254,7 @@
         {
           "index": 4,
           "tag": "p",
-          "text": " tail \u0026 \u003ctag\u003e 'q'"
+          "text": " tail & <tag> 'q'"
         },
         {
           "index": 5,
@@ -299,7 +299,7 @@
         {
           "index": 13,
           "tag": "p",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         }
       ]
     }
