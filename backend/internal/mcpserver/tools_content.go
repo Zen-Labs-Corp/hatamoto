@@ -7,7 +7,6 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -708,5 +707,3 @@ func (s *Server) registerRedirects() {
 }
 
 type mediaUpdate = media.UpdateMediaInput
-
-func itoa(i int) string { return strconv.Itoa(i) }
