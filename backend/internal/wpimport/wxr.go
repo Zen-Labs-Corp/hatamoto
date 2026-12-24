@@ -169,6 +169,7 @@ func itemLabel(n int, it wxrItem) string {
 type wxrItem struct {
 	fields map[string]string
 	terms  []TermRef
+	names  []string // the names of terms, in the same order
 	meta   map[string]string
 	nav    string // nav_menu slug
 	// comments are the flat wp:comment children; comment_author_url is dropped in buildFromWXR.
@@ -398,6 +399,7 @@ func readItem(dec *wxrDecoder, start xml.StartElement) (wxrItem, error) {
 				case "":
 				default:
 					it.terms = append(it.terms, TermRef{domain, nice})
+					it.names = append(it.names, name)
 				}
 			case "postmeta":
 				f, err := flat(dec, t)
@@ -476,6 +478,7 @@ func commentsFromWXR(raw []map[string]string, postDate time.Time) []Comment {
 
 func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames map[string]string) {
 	library := elTemplates{} // Elementor's saved templates
+	terms := newItemTerms(d.Terms)
 	menus := map[string]*Menu{}
 	var menuOrder []string
 	seen := map[string]bool{}
@@ -643,9 +646,10 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		if th := w.meta["_thumbnail_id"]; th != "" {
 			it.FeaturedMedia = th
 		}
-		for _, t := range w.terms {
+		for i, t := range w.terms {
 			if t.Taxonomy != "language" && !skipTaxonomy(t.Taxonomy) {
 				it.Terms = append(it.Terms, t)
+				terms.add(t, w.names[i])
 			}
 		}
 		for k, v := range w.meta {
@@ -694,8 +698,13 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 	detectFromMeta(d)
 	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
 	leaveOutByDefault(d)
+	if len(terms.added) > 0 {
+		d.Terms = append(d.Terms, terms.added...)
+		d.Warnings = append(d.Warnings, terms.warning())
+	}
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
+	setTermLinks(d)
 	if d.Site.URL == "" {
 		for _, it := range d.Items {
 			if u := originOf(it.Link); u != "" {

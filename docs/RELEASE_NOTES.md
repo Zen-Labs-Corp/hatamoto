@@ -273,6 +273,10 @@
 
 - **What.** A connection to the old site that broke in the middle of an answer was not retried. A cut in the list of categories left the site without categories, and a cut in the list of posts stopped the scan with "unexpected EOF". Such an answer is now asked for again, up to four times, like any other network error; files too. A site in maintenance mode that asks to be left alone for more than five minutes (503 with `Retry-After`) is no longer waited for at every address, which made a scan of seconds take minutes.
 - **Compatibility.** WordPress imports only. A timeout while reading is still not retried.
+## Next release: an export of posts alone keeps its categories and tags
+
+- **What.** A WordPress export file made with **Tools > Export > Posts** lists categories and tags only on each post. The import dropped all of them without a word. They are now read from the posts, and the scan says that descriptions and parent categories need an export of **All content**. An export file also gave no redirect for the archive of a category or tag whose name is not in Latin letters (`/category/νεα/`), because its address changes on import; it does now.
+- **Compatibility.** WordPress export files only. The old address of an archive is taken to be `/category/...` or `/tag/...`; a site that used other words needs a redirect rule.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies
