@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: addresses that WordPress still forwards after a rename keep working
+
+- **What.** WordPress remembers the earlier addresses of a renamed post and forwards them. An import from an export file now makes a redirect for each of them. Before, they answered 404 and nothing said so.
+- **Compatibility.** A page that answers at such an address here wins, and so does a redirect of your own. An import over the site's address cannot read the earlier names: WordPress does not offer them there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
