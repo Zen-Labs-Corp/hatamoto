@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress import keeps comments closed where they were closed
+
+- **What.** Turning comments on after a WordPress import put a comment form on every imported page. An item that takes no comments in WordPress now arrives with its own setting: **closed** when it shows comments, **hidden** when it has none. This works from an export file and over the site's address.
+- **Compatibility.** An item that already has a comment setting keeps it, also on a re-sync.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

@@ -649,6 +649,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		}
 		it.SEO = seoFromMeta(w.meta, d.Site, it)
 		it.Comments = commentsFromWXR(w.comments, it.Date)
+		it.CommentsClosed = f["comment_status"] == "closed"
 		d.Items = append(d.Items, it)
 		if typ != "post" && typ != "page" && !hasCustomType(d.Detect.CustomTypes, typ) {
 			d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: typ, Name: typ, ArchiveGuess: true})
