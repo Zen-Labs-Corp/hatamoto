@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: Elementor's Basic Gallery and the links of its boxes are imported
+
+- **What.** From an export file, the pictures of an Elementor **Basic Gallery** were left out and the report counted the gallery as imported. They now arrive. A picture box or an icon box with a link and no button (a phone number, for example) keeps the link on its picture and its title. A picture keeps the caption typed in Elementor.
+- **Compatibility.** New imports and re-syncs only.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress import keeps the SEO values of categories
 
 - **What.** An import over the site's address reads the search title, the description and noindex that the owner gave a category, a tag or another term, and stores them on the term. Before, they were lost, and hidden categories opened to search engines. One hidden category also hid the whole blog page: the import took it for a rule about all archives. That setting now follows the page that lists the posts.

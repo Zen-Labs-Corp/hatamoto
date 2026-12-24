@@ -26,11 +26,12 @@ const (
 	elMaxTabLabel  = 100   // tabpanel label
 	elMaxStatValue = 40    // stat value
 	elMaxStatAffix = 20    // stat prefix/suffix
-	elMaxHref      = 2048  // href/src
-	elMaxSlug      = 100   // form slug
-	elMaxColumns   = 6     // columns kind takes 2..6
-	elFrTotal      = 12    // gtc fr values are 1..12: column sizes are scaled to this total
-	elDefaultSpace = 50    // Elementor's default spacer height, px
+	elMaxCaption   = 300
+	elMaxHref      = 2048 // href/src
+	elMaxSlug      = 100  // form slug
+	elMaxColumns   = 6    // columns kind takes 2..6
+	elFrTotal      = 12   // gtc fr values are 1..12: column sizes are scaled to this total
+	elDefaultSpace = 50   // Elementor's default spacer height, px
 	// elNodeReserve is left under layoutMaxNodes when the budget counts as spent: open
 	// ancestors, the rest of a composite widget and the overflow richtext are added after.
 	elNodeReserve = 40
@@ -445,6 +446,9 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 		if st := elImageBox(s); st != nil && len(nodes) == 1 {
 			nodes[0].S = st
 		}
+		if c := html.UnescapeString(strings.TrimSpace(stripTags(setStr(s, "caption")))); setStr(s, "caption_source") == "custom" && c != "" && !over(c, elMaxCaption) && len(nodes) == 1 {
+			nodes[0].P["caption"] = c
+		}
 	case "button":
 		nodes = m.button(id, setStr(s, "text"), setObj(s, "link"))
 		if st := alignStyle(s, "as", elSelfAlign); st != nil && len(nodes) == 1 {
@@ -482,9 +486,9 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 	case "call-to-action":
 		nodes, ok = m.card(id, s, depth, "title", "description", "", setObj(s, "link"), setStr(s, "button"))
 	case "icon-box":
-		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "", nil, "")
+		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "", setObj(s, "link"), "")
 	case "image-box":
-		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "image", nil, "")
+		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "image", setObj(s, "link"), "")
 	case "counter":
 		nodes, ok = m.counter(id, s)
 	case "form":
@@ -1014,7 +1018,14 @@ func (m *elMapper) gallery(id string, s map[string]any, depth int) ([]*builder.N
 	if !fits(depth, 2) {
 		return nil, false
 	}
-	return m.pictures(id, setList(s, "gallery"), nil, depth)
+	list := setList(s, "wp_gallery") // Elementor's own Basic Gallery
+	if len(list) == 0 {
+		list = setList(s, "gallery")
+	}
+	if len(list) == 0 {
+		return nil, false // not mapped: the report names the widget
+	}
+	return m.pictures(id, list, nil, depth)
 }
 
 // pictures is a gallery of the pictures in list; st sets its columns.
@@ -1137,11 +1148,20 @@ func (m *elMapper) card(id string, s map[string]any, depth int, titleKey, descKe
 	if !fits(depth, 2) {
 		return nil, false
 	}
+	box := "" // the link of a box without a button is on its picture and its title
+	if buttonText == "" {
+		box = setStr(link, "url")
+	}
 	var kids []*builder.Node
 	if imageKey != "" {
-		kids = append(kids, m.imageNode(m.sub(id, "m"), setObj(s, imageKey), "")...)
+		kids = append(kids, m.imageNode(m.sub(id, "m"), setObj(s, imageKey), box)...)
 	}
 	if t := setStr(s, titleKey); t != "" {
+		if h := m.href(box); h != "" && !strings.Contains(t, "<") {
+			if linked := `<a href="` + html.EscapeString(h) + `">` + html.EscapeString(html.UnescapeString(t)) + `</a>`; !over(linked, elMaxHeading) {
+				t = linked
+			}
+		}
 		if over(t, elMaxHeading) {
 			kids = append(kids, m.rich("<h3>"+html.EscapeString(t)+"</h3>", m.sub(id, "h"))...)
 		} else {
