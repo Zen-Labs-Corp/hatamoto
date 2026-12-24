@@ -149,6 +149,40 @@ func (r *Runner) settingSet(ctx context.Context, key, value string) {
 	}
 }
 
+// recordUntouchedSettings notes, at the end of the first import into an empty
+// site, the address and home page settings this source had nothing to say about
+// and that therefore hold their value of before. A site is often moved with
+// two export files: the pages file knows no post addresses and the posts file
+// no home page. Without the note the second file's settings would count as
+// changed here.
+func (r *Runner) recordUntouchedSettings(ctx context.Context) {
+	if !r.firstImport || r.settingPrints == nil || r.state.Mode == ModeExisting {
+		return
+	}
+	note := func(key, current string) {
+		if _, ok := r.settingPrints[key]; !ok {
+			r.settingSet(ctx, key, current)
+		}
+	}
+	for _, slug := range []string{"post", "page"} {
+		sc, err := r.schema(ctx, slug)
+		if err != nil {
+			continue
+		}
+		for _, k := range []string{"url_pattern", "archive_path", "archive_title"} {
+			note(schemaSettingKey(slug, k), schemaSetting(sc.Settings, k))
+		}
+	}
+	if cfg, err := r.d.Site.Get(ctx); err == nil {
+		home := ""
+		if cfg.HomepageEntityID != uuid.Nil {
+			home = cfg.HomepageEntityID.String()
+		}
+		note(settingHomepage, home)
+		note(settingSlash, onOff(cfg.TrailingSlash()))
+	}
+}
+
 // logoOpen is settingOpen for an image the import only sets where the site has
 // none (the logo, the site icon): the old site's file never replaces one, and
 // an image removed here after the import set it is not put back. An image that

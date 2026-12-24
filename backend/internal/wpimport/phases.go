@@ -1099,6 +1099,7 @@ func (r *Runner) finish(ctx context.Context) error {
 			}
 		}
 	}
+	r.recordUntouchedSettings(ctx)
 	if w := keptSettingsWarning(r.res.KeptSettings); w != "" {
 		r.res.Warnings = append(r.res.Warnings, w)
 	}

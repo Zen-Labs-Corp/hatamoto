@@ -435,5 +435,39 @@ func TestWordPressImportNamesItemsGoneAtSource_Integration(t *testing.T) {
 	d.Items = d.Items[:1] // an export of posts only says nothing about pages
 	if res = r.run(d, false); !slices.Equal(res.GoneAtSource, []string{`post "Other" (11)`}) {
 		t.Errorf("posts only: gone = %q", res.GoneAtSource)
+// A site moved with one export file for the pages and one for the posts ends up
+// with the settings of both, whichever comes first, and what the owner changed
+// in between stays.
+func TestWordPressImportSplitExports_Integration(t *testing.T) {
+	part := func(typ string) *wpimport.Dump {
+		d := modesDump()
+		d.Items = slices.DeleteFunc(d.Items, func(it wpimport.Item) bool { return it.Type != typ })
+		d.OldURLs = nil
+		if typ == "page" {
+			d.Site.Permalink, d.Site.ShowOnFront, d.Site.FrontPageID = "", "page", 21
+		}
+		return d
+	}
+	const pattern = `SELECT coalesce(settings->>'url_pattern', '') FROM hatamoto_entity_schemas WHERE slug='post'`
+	const home = `SELECT coalesce((SELECT e.name FROM hatamoto_entities e WHERE e.id = c.homepage_entity_id), '') FROM hatamoto_site_config c`
+	for _, order := range [][2]string{{"page", "post"}, {"post", "page"}} {
+		r := newWPRig(t, modesSite)
+		r.run(part(order[0]), false)
+		res := r.run(part(order[1]), false)
+		if got := r.str(pattern); got != "/{year}/{month}/{slug}" {
+			t.Errorf("%v: post pattern %q, want the WordPress one; kept %+v", order, got, res.KeptSettings)
+		}
+		if got := r.str(home); got != "Team" {
+			t.Errorf("%v: home page %q, want Team; kept %+v", order, got, res.KeptSettings)
+		}
+	}
+	r := newWPRig(t, modesSite)
+	r.run(part("page"), false)
+	if _, err := r.db.Pool().Exec(r.ctx, `UPDATE hatamoto_entity_schemas SET settings = settings || '{"url_pattern":"/stories/{slug}"}' WHERE slug='post'`); err != nil {
+		t.Fatal(err)
+	}
+	r.deps.Entities.URLRegistry().Invalidate()
+	if res := r.run(part("post"), false); r.str(pattern) != "/stories/{slug}" || len(res.KeptSettings) == 0 {
+		t.Errorf("the owner's pattern became %q, kept %+v", r.str(pattern), res.KeptSettings)
 	}
 }
