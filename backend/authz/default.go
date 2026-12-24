@@ -99,7 +99,7 @@ var table = map[Action]rule{
 	ActionSiteReceiveOwnerMail:         {editor: false, scope: ""},
 	ActionSiteWrite:                    {editor: true, scope: ""},
 	ActionTermManage:                   {editor: false, scope: "write:terms"},
-	ActionTermRead:                     {editor: true, scope: "read:entities"},
+	ActionTermRead:                     {editor: true, scope: "read:entities", orScope: "write:terms"},
 	ActionThemeManage:                  {editor: false, scope: ""},
 	ActionThemePreview:                 {editor: true, scope: ""},
 	ActionUserDelete:                   {editor: false, scope: ""},

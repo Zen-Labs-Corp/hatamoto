@@ -152,6 +152,7 @@ func TestDefaultSessions(t *testing.T) {
 var wantOrScope = map[authz.Action]string{
 	"menu.read":     "write:menus",
 	"redirect.read": "write:redirects",
+	"term.read":     "write:terms",
 }
 
 func TestDefaultKeys(t *testing.T) {
@@ -207,6 +208,10 @@ func TestWriteScopeListsOwnResource(t *testing.T) {
 		{"editor", "write:menus", authz.ActionTermRead, false},
 		{"editor", "write:menus", authz.ActionSchemaRead, false},
 		{"author", "write:menus", authz.ActionMenuManage, false},
+		{"owner", "write:terms", authz.ActionTermRead, true},
+		{"editor", "write:terms", authz.ActionTermRead, false},
+		{"owner", "write:terms", authz.ActionMenuRead, false},
+		{"owner", "write:terms", authz.ActionSchemaRead, false},
 	} {
 		if got := can(c.creator, c.scope, c.a); got != c.want {
 			t.Errorf("%s key %s %s: got %v, want %v", c.creator, c.scope, c.a, got, c.want)
