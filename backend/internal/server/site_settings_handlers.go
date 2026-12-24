@@ -261,6 +261,14 @@ func (h *siteSettingsHandlers) handlePatch(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid favicon_url: must be an http(s), relative or protocol-relative URL")
 		return
 	}
+	if in.CustomDomain != nil && !siteconfig.ValidCustomDomain(*in.CustomDomain) {
+		writeError(w, http.StatusBadRequest, "invalid custom_domain: use a bare domain such as www.example.com")
+		return
+	}
+	if in.NotificationEmail != nil && !siteconfig.ValidNotificationEmail(*in.NotificationEmail) {
+		writeError(w, http.StatusBadRequest, "invalid notification_email: use one email address")
+		return
+	}
 	if in.PrimaryColor != nil && !validColor(*in.PrimaryColor) {
 		writeError(w, http.StatusBadRequest, "invalid primary_color")
 		return

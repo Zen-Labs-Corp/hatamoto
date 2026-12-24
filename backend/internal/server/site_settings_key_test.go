@@ -163,3 +163,26 @@ func TestRestSettingsAuditEventSession(t *testing.T) {
 	testutil.Equal(t, "owner@example.com", got.Actor)
 	testutil.Equal(t, uid.String(), got.ActorID)
 }
+
+func TestSiteSettings_PatchRejectsBadDomainAndEmail(t *testing.T) {
+	keys := map[string]*auth.APIKey{"ws": seoKey("ws", auth.ScopeWriteSettings)}
+	store := &faviconSiteStore{}
+	h := siteKeyRouter("", store, keys, nil)
+	for name, body := range map[string]string{
+		"email line break":  `{"notification_email":"a@b.c\r\nBcc: x@y.z"}`,
+		"email no at":       `{"notification_email":"nobody"}`,
+		"domain with path":  `{"custom_domain":"example.com/x"}`,
+		"domain with tag":   `{"custom_domain":"<script>.example.com"}`,
+		"domain line break": `{"custom_domain":"example.com\n"}`,
+	} {
+		rec := doSiteKey(h, http.MethodPatch, "/api/v1/settings/site/", "ws", body)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: status %d, want 400: %s", name, rec.Code, rec.Body)
+		}
+	}
+	testutil.Equal(t, 0, store.updates)
+	rec := doSiteKey(h, http.MethodPatch, "/api/v1/settings/site/", "ws", `{"custom_domain":"www.example.com","notification_email":"owner@example.com"}`)
+	testutil.Equal(t, http.StatusOK, rec.Code)
+	rec = doSiteKey(h, http.MethodPatch, "/api/v1/settings/site/", "ws", `{"custom_domain":"","notification_email":""}`)
+	testutil.Equal(t, http.StatusOK, rec.Code)
+}
