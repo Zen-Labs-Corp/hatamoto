@@ -49,8 +49,7 @@ func applyRetry(prev *Result, outs []retryOutcome) *Result {
 			continue
 		}
 		if o.err != nil {
-			e.Err = o.err.Error()
-			res.Errors = append(res.Errors, e)
+			res.Errors = append(res.Errors, mediaError(e.ID, e.Title, o.err))
 			continue
 		}
 		if o.library && res.MediaFailed > 0 {

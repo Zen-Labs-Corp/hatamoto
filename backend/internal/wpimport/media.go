@@ -114,7 +114,7 @@ func (r *Runner) importMedia(ctx context.Context) {
 			switch {
 			case err != nil:
 				r.res.MediaFailed++
-				r.res.Errors = append(r.res.Errors, ItemError{Kind: "media", ID: m.ID, Title: m.URL, Err: err.Error()})
+				r.res.Errors = append(r.res.Errors, mediaError(m.ID, m.URL, err))
 				if u, perr := url.Parse(m.URL); perr == nil {
 					r.media.failure(mediaKey(u), err)
 				}
@@ -251,7 +251,7 @@ func (r *Runner) resolveMedia(ctx context.Context) func(u *url.URL) (string, boo
 		}
 		if err != nil {
 			r.media.failure(key, err)
-			r.res.Errors = append(r.res.Errors, ItemError{Kind: "media", Title: abs.String(), Err: err.Error()})
+			r.res.Errors = append(r.res.Errors, mediaError("", abs.String(), err))
 			return "", false
 		}
 		r.media.addKey(key, m)

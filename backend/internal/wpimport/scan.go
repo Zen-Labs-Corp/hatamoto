@@ -359,8 +359,13 @@ func scan(d *Dump, source string, run *runForms) *Report {
 			level = max(level, 1)
 			reasons = append(reasons, note)
 		}
-		if it.Status == wpPrivate || it.Protected {
+		if it.Status == wpPrivate {
 			level = max(level, 1)
+			reasons = append(reasons, "was private in WordPress: imported as a draft. Publishing it shows it to everyone")
+		}
+		if it.Protected {
+			level = max(level, 1)
+			reasons = append(reasons, "had a password in WordPress: imported as a draft, without the password. Publishing it shows it to everyone")
 		}
 		if it.ShopRole != "" {
 			level = max(level, 1)
@@ -464,7 +469,7 @@ func elementorReason(it Item, lr layoutResult) string {
 	case lr.Route == RouteJSON:
 		return "Elementor: layout kept as a builder layout"
 	}
-	return "Elementor: layout approximated from the rendered page"
+	return "Elementor: layout rebuilt from the finished page, compare it with the old one"
 }
 
 // formReasons words the forms a body lost. When the run imported a form of
@@ -558,9 +563,6 @@ func (r *Report) Summary() string {
 	}
 	fmt.Fprintf(&b, "Expected fidelity: %d%% of items import without loss (%d high, %d medium, %d low)\n", r.Fidelity.Percent, r.Fidelity.High, r.Fidelity.Medium, r.Fidelity.Low)
 	for _, n := range r.LowFidelity {
-		fmt.Fprintf(&b, "  - %s %q: %s\n", n.Type, n.Title, n.Reason)
-	}
-	for _, n := range r.MembersOnly {
 		fmt.Fprintf(&b, "  - %s %q: %s\n", n.Type, n.Title, n.Reason)
 	}
 	for _, w := range r.Warnings {

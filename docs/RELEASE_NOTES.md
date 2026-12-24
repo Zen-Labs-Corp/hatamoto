@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: a WordPress import says plainly what is missing
+
+- **What.** When the old site stops answering during an import, the report and the list of earlier imports now say **Incomplete** instead of **Completed**, with the number of missing files, the reason in words and what to do. Before, there was a green badge above a list of network errors.
+- **What.** Private pages and pages with a password are named in the scan and the report, with a link to the draft. A site behind a password of the host or a staging copy gets advice that fits, no longer the advice for a security plugin. A scan of an export file says that the SEO values of categories and tags do not come with it. Notes such as "%%page%% in Title template: post is approximated" are now sentences, one per variable.
+- **Compatibility.** Reports of earlier imports keep their old text and badge. In `--json` output a failed file has `"unreachable": true` when the old site did not answer.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: guides that match the screens, and Hobart as a time zone
 
 - **What.** The backup guide shows how to restore with Docker. The first-run guide names the **Finish setup** button, and the redirect guide the **Save redirect** button. Australia/Hobart is in the list of time zones.

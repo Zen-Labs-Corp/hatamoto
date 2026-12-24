@@ -66,7 +66,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
    - **wp-content addresses left in the text**: links to old WordPress files, each under the title of its page with a link to edit it. This list should be empty.
 2. Open each page under **Pages to review** and fix it in the editor.
-3. If media files were not imported (for example too large), raise the limit in **Settings > Media**, then select **Retry failed media** on the report. Pages that used those files link to them after a **Re-sync from the old site**.
+3. If media files were not imported (for example too large), raise the limit in **Settings > Media**, then select **Retry failed media** on the report. Pages that used those files link to them after a **Re-sync from the old site**. A report marked **Incomplete** means the old site stopped answering during the import: check that it opens in your browser, then do these two steps in the same order.
 
 ### Pick your look
 
@@ -87,5 +87,7 @@ Open the **URL audit** part of the report. Every old address should be listed as
 If the audit lists failures, open each one. A common cause is an address the import could not map, such as an old category page you removed. Add a redirect for it as shown in [Keep old links working after a move](redirects-after-migration.md).
 
 If the scan says WordPress refused the import, a security plugin on the old site guards its REST API, the part of WordPress the import reads. Without an application password, fill one in and scan again. If it refuses even with one, switch the plugin's REST API setting off while you import (in All-In-One Security it is called "Disallow unauthorized REST requests"), or use an export file instead.
+
+If the scan says the old site asks for a password in front of the whole site, your host or a staging copy protects it with a password of its own, which is not your WordPress password. Switch it off while you import, and on again afterwards. An export file does not get around it, because the pictures are fetched from the old site too.
 
 If the scan fails to reach a site on your own network, such as a test copy at a private address, the wizard cannot read it. An administrator can run the same import from the server's command line with `--allow-private-hosts`; see the [WordPress import reference](wordpress-import-reference.md).

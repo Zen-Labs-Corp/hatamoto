@@ -10,7 +10,7 @@
 {{else}}{{template "hm/field" dict "ID" "password" "Name" "password" "Label" "Application password" "Type" "password" "Required" true "Help" "The stored password is gone. Enter it again; it is not shown or kept beyond this import." "Attrs" (attrmap "autocomplete" "off")}}{{end}}{{end}}
 {{template "hm/foot"}}{{template "hm/button" dict "Label" "Start over" "Variant" "ghost" "Href" (adminPath "settings" "import" "wordpress")}}{{template "hm/button" dict "Label" (cond (ne .Run.Report nil) "Resume the import" "Scan again") "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>{{end}}
-{{if .Res}}
+{{if .Res}}{{with .NoAnswer}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "This import is incomplete")}}The old site stopped answering, so {{.}} missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press <strong>Retry failed media</strong> below, and after that <strong>Re-sync from the old site</strong>, which puts the files back into the pages. Keep the old site online until both are done.{{template "hm/callout-end"}}{{end}}
 {{template "hm/stats" dict "Variant" "ticker" "Items" .Stats}}
 {{if .Errors}}{{template "hm/card-start" dict "Title" "Items that failed" "ID" "errors" "Heading" "h2"}}
 {{with .MediaLine}}<p>{{.}}</p>

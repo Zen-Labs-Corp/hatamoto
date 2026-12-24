@@ -865,6 +865,10 @@ func detectFromMeta(d *Dump) {
 	case has("_genesis_"), has("_tsf_"):
 		d.Detect.SEOPlugin = "tsf"
 	}
+	if d.Detect.SEOPlugin != "" && d.RawBodies && slices.ContainsFunc(d.Terms, func(t Term) bool { return t.Taxonomy != "nav_menu" }) {
+		d.Warnings = append(d.Warnings, "an import from an export file does not bring the search titles, descriptions and noindex settings of categories and tags: "+
+			"look them up in your SEO plugin and enter them again on each category and tag here")
+	}
 	if has("_elementor_") {
 		d.Detect.PageBuilders = appendUnique(d.Detect.PageBuilders, "Elementor")
 	}
