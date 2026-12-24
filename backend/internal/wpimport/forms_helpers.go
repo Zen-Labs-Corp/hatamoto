@@ -113,6 +113,22 @@ func loneChoice(f *form.FormField, labelled bool) {
 	f.Options = nil
 }
 
+// consentWording makes the sentence next to a consent box the field's label:
+// the label is all a visitor sees. A sentence too long for one goes under the box.
+func consentWording(f *form.FormField) {
+	own := strings.TrimSpace(stripTags(f.Text))
+	switch {
+	case f.Type != form.FieldTypeConsent || own == "":
+	case utf8.RuneCountInString(own) <= maxFormLabel:
+		f.Label = own
+	case f.HelpText == "":
+		f.HelpText = own
+	}
+}
+
+// maxFormLabel is the longest field label, in characters.
+const maxFormLabel = 200
+
 func applyNotification(m *MappedForm, n notification) {
 	var to []string
 	for _, a := range n.To {

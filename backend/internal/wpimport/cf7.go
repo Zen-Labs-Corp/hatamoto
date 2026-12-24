@@ -249,6 +249,9 @@ func cf7AddTag(res *CF7Mapped, t cf7Tag, label, inner string, taken map[string]b
 	case "select", "radio", "checkbox":
 		f.Type = t.typ
 		f.Options = cf7Options(t.values)
+		if t.typ == "select" && t.flags["first_as_label"] && len(f.Options) > 0 {
+			f.Placeholder, f.Options = html.UnescapeString(f.Options[0].Label), f.Options[1:] // a prompt, not an answer
+		}
 	case "file":
 		f.Type = form.FieldTypeFile
 		f.Validation = &form.FieldValidation{Accept: cf7Accept(t.opts["filetypes"]), MaxMB: cf7MaxMB(t.opts["limit"])}

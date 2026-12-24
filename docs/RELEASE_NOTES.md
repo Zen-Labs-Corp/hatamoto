@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: imported forms show the consent sentence, and a prompt is not an answer
+
+- **What.** The sentence next to a consent box of a WPForms, Gravity Forms or Elementor form was kept in the form but never shown: the visitor saw one word such as "Consent". It is now the box's label, or the text under it when it is over 200 characters. In a Contact Form 7 dropdown with `first_as_label`, the first line ("Choose one") is now a prompt that cannot be sent.
+- **Compatibility.** New imports only. Forms imported before keep their labels: edit them in Forms, or import again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.
