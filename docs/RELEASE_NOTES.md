@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: addresses that WordPress still forwards after a rename keep working
+
+- **What.** WordPress remembers the earlier addresses of a renamed post and forwards them. An import from an export file now makes a redirect for each of them. Before, they answered 404 and nothing said so.
+- **Compatibility.** A page that answers at such an address here wins, and so does a redirect of your own. An import over the site's address cannot read the earlier names: WordPress does not offer them there.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the import wizard keeps page addresses for every permalink setting
 
 - **What.** For a WordPress site whose post addresses hold a number, a category or an author, or that uses plain links, the wizard preselected **Keep this site's URL patterns**. That also moved every page below another page to the top level and left the blog page at a 404 while the menu still linked to it. The WordPress structure is now the preselected choice, as it is on the command line, and the text says what moves.

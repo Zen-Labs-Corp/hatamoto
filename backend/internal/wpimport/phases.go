@@ -1031,6 +1031,11 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	for _, old := range sortedKeys(r.attachLinked) {
 		redirectTo(old, r.attachLinked[old].file, r.attachLinked[old].title, uuid.Nil)
 	}
+	for _, o := range r.oldSlugPaths(site, live) {
+		if !want[o.old] {
+			redirectTo(o.old, o.info.newPath, o.info.item.Title, o.info.ent.ID)
+		}
+	}
 	if home := r.dump.Site.HomePath; home != "" {
 		// The old home page of a WordPress that lived in a directory (/wp/):
 		// the site's home page is at / here.

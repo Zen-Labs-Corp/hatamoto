@@ -182,6 +182,7 @@ type wxrItem struct {
 	nav    string // nav_menu slug
 	// comments are the flat wp:comment children; comment_author_url is dropped in buildFromWXR.
 	comments []map[string]string
+	oldSlugs []string // _wp_old_slug, one row per rename
 }
 
 // ParseWXR reads a WordPress export as a stream and returns the Dump. The file
@@ -424,6 +425,9 @@ func readItem(dec *wxrDecoder, start xml.StartElement) (wxrItem, error) {
 				}
 				if k := f["meta_key"]; k != "" {
 					it.meta[k] = f["meta_value"]
+					if k == "_wp_old_slug" { // one row per rename
+						it.oldSlugs = append(it.oldSlugs, f["meta_value"])
+					}
 				}
 			case "comment":
 				f, err := flat(dec, t)
@@ -674,6 +678,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 		}
 		it.SEO = seoFromMeta(w.meta, d.Site, it)
+		it.OldSlugs = w.oldSlugs
 		it.Comments = commentsFromWXR(w.comments, it.Date)
 		it.CommentsClosed = f["comment_status"] == "closed"
 		d.Items = append(d.Items, it)

@@ -173,7 +173,8 @@ type Item struct {
 	Content  string // HTML as the reader sees it (REST) or raw (WXR)
 	Raw      string // raw content with block comments and shortcodes, when known
 	Excerpt  string
-	Link     string // old public URL
+	Link     string   // old public URL
+	OldSlugs []string // slugs it had before, which WordPress still forwards (export file)
 	Date     time.Time
 	Modified time.Time
 	ParentID string
