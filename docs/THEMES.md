@@ -148,7 +148,7 @@ never to build a path.
 | `.Related` | `func(limit int) []RelatedItem`, see below |
 | `.Series` | `func() *SeriesView`, see Series below |
 | `.PostsByAuthor` | `func(limit, page int) PostsPage`, see Posts by author below |
-| `.Forms` | `map[string]FormView` by form slug: every active form (inactive and archived forms are absent), so a layout can embed one without a contact_form section, e.g. `{{with index .Forms "listing-enquiry"}}...{{end}}`. Same shape as section `.Page.Forms` |
+| `.Forms` | `map[string]FormView` by form slug: every active form (inactive and archived forms are absent), so a layout can embed one without a contact_form section, e.g. `{{with index .Forms "listing-enquiry"}}...{{end}}`. Same shape as section `.Page.Forms`. Forms load only when a base, partial, layout or theme section (other than contact_form, which loads its own form) mentions `.Forms`; a section that reads `.Page.Forms` gets the same map |
 | `.PageNum` | `int`: the request's `?page=N`, 1 when absent or not a positive integer, clamped to 1..1000 |
 | `.Comments` | `*CommentThread`: the public thread of this entity; nil when comments are off, hidden or in a preview, and the theme then prints nothing. See [Comments](#comments) |
 | `.CommentCount` | `int`: approved comments on this entity |
