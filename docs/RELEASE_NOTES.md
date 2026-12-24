@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the chosen homepage shows under every theme
+
+- **What.** A page chosen as the homepage in Settings > General is what `/` shows, also under a theme whose home layout lists the latest posts. Such blog themes showed their own front page at `/`, so the chosen page was nowhere on the site. This was the common case after a WordPress import of a site with a static front page, where two of the four looks offered in **Pick your look** hid the imported home page. When the theme's home layout leaves the page out, `/` now renders the page with the theme's page layouts, as WordPress does for "Your homepage displays: A static page". The engine tells by running the home layout once with and once without the page's content, per theme version and theme settings. See [Layout and template hierarchy](site/themes/layout.md#template-hierarchy).
+- **Compatibility.** Only sites with a chosen homepage that has content, under a theme whose `home` layout does not print the page, change. Their `/` shows the chosen page instead of the theme's list of posts, with `.Kind` `single`. A theme that wants its home layout kept prints the page there (`{{template "page-body" .}}`); a theme setting that prints it, such as a "show the page's sections" switch, keeps it while on. Sites without a chosen homepage, and the built-in theme, are unchanged.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

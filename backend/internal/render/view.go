@@ -171,6 +171,11 @@ type PageView struct {
 	AICrawlerComment string
 	EntityID         string
 	SchemaSlug       string
+	// ChosenHome marks the home view of the page chosen as the homepage in
+	// Settings > General (a WordPress import of a site with a static front
+	// page sets it too). The server sets it; RenderPage then shows that page
+	// at "/" even when the theme's home layout lists posts instead.
+	ChosenHome bool
 	// Attrs is a read-only copy of the entity's attributes (page_sections
 	// omitted; it is in Sections). Numbers are float64. Entity pages only. Treat strings as
 	// plain text: html/template escapes them; use sanitisedHTML for rich text.

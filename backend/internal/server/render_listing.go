@@ -231,6 +231,11 @@ func (s *Server) fillEntity(ctx context.Context, v *render.PageView, e *entity.E
 	v.Kind = render.KindSingle
 	if kind == resolveKindHome {
 		v.Kind = render.KindHome
+		// The page chosen as the homepage is shown at "/" whatever the theme's
+		// home layout prints (render.PageView.ChosenHome).
+		if id, ok := s.homepageID(ctx); ok && id != uuid.Nil && id == e.ID {
+			v.ChosenHome = true
+		}
 	}
 	links := s.newNavLinks(ctx)
 	repo := entity.NewPostgresPublicRepository(s.db)
