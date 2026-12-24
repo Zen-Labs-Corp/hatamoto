@@ -954,7 +954,7 @@ func (e *Engine) gateMarkup(c *compiled, tmpl *template.Template, v *PageView, s
 // template reads: entity links resolved, form/submit state, theme settings.
 func finishBlock(p *preparedSection, v *PageView, settings map[string]any, strs map[string]string) {
 	p.Content, _ = rewriteLinksIn(p.Content, v.EntityLinks).(map[string]any)
-	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Links: v.LocaleLinks()}
+	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Links: v.LocaleLinks(), Site: &v.Site, Kind: pageKind(v)}
 	p.Settings = settings
 }
 
@@ -1008,17 +1008,23 @@ func (e *Engine) isolateSections(ctx context.Context, t *template.Template, bloc
 	}
 }
 
+// pageKind is v.Kind, or KindSingle for an entity page (EntityID set) and
+// KindPage otherwise when v.Kind is empty.
+func pageKind(v *PageView) string {
+	if v.Kind != "" {
+		return v.Kind
+	}
+	if v.EntityID != "" {
+		return KindSingle
+	}
+	return KindPage
+}
+
 // RenderPage renders the layout the template hierarchy picks for v (see
 // layoutCandidates). A view with no Kind is a single page when it has an
 // entity (v.EntityID set) and a plain page otherwise.
 func (e *Engine) RenderPage(w io.Writer, v *PageView) error {
-	kind := v.Kind
-	if kind == "" {
-		kind = KindPage
-		if v.EntityID != "" {
-			kind = KindSingle
-		}
-	}
+	kind := pageKind(v)
 	key := v.SchemaSlug
 	if kind == KindTaxonomy && v.Term != nil {
 		key = v.Term.Kind
