@@ -155,6 +155,14 @@ func TestWPPatternsPublicTargets(t *testing.T) {
 	} {
 		if m, _ := p.Resolve(context.Background(), path); m == nil || m.Target != want {
 			t.Errorf("%s: got %+v, want %s", path, m, want)
+// A site that kept its dated permalinks has its posts at these very addresses.
+func TestWPPatternsLeaveDatedPostsAlone(t *testing.T) {
+	p := NewWPPatternsProvider(nil).WithTargets(func(context.Context) PostTargets {
+		return PostTargets{Archive: "/blog", Post: func(string) string { return "" }}
+	})
+	for _, path := range []string{"/2020/05/hello-world", "/2020/05/17/hello-world"} {
+		if m, _ := p.Resolve(context.Background(), path); m != nil {
+			t.Errorf("%s: the post's own address, got %+v", path, m)
 		}
 	}
 }

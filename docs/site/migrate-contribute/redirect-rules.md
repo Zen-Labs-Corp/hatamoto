@@ -137,6 +137,7 @@ While it is on, these old WordPress address shapes answer 301:
 | `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address |
 | `/YYYY/MM` and `/YYYY/MM/DD` (month and day archives) | The post archive |
 | `/YYYY` (year archive) | The post archive, unless a published page or post has that slug |
+| `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address. Not forwarded when your posts use dated addresses themselves |
 | `/feed` and `/comments/feed` | The post archive |
 | `/<address>/page/N` (page numbers of any archive, such as `/category/news/page/2`) | `/<address>`, the first page |
 | `/<address>/feed`, also `/feed/rss2`, `/feed/atom`, `/feed/rss` and `/feed/rdf` (feeds of a category, a post or an author) | `/<address>` |
