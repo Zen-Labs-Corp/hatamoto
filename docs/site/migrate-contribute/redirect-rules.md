@@ -134,7 +134,7 @@ While it is on, these old WordPress address shapes answer 301:
 | Old address | Goes to |
 |---|---|
 | `/page/N` (root pagination) | The post archive |
-| `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address |
+| `/YYYY/MM/slug` and `/YYYY/MM/DD/slug` (dated permalinks) | The post with that slug, at its current address. Not forwarded when your posts use dated addresses themselves |
 | `/feed` and `/comments/feed` | The post archive |
 | `/wp-json`, `/wp-admin`, `/wp-content`, `/wp-login.php` and anything below them | The post archive |
 

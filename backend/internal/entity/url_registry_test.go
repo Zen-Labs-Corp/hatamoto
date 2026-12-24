@@ -521,3 +521,19 @@ func TestURLRoutingIgnoresFeed(t *testing.T) {
 		t.Error("feed must not count as a URL routing change")
 	}
 }
+
+// The post path is empty when the URL pattern needs more than the slug.
+func TestURLSnapshot_PostPath(t *testing.T) {
+	for pattern, want := range map[string]string{
+		"/news/{slug}":           "/news/hello",
+		"/{year}/{month}/{slug}": "",
+	} {
+		snap, err := BuildURLSnapshot([]*EntitySchema{schemaWith("post", `{"url_pattern":"`+pattern+`"}`)}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := snap.PostPath("hello"); got != want {
+			t.Errorf("%s: %q, want %q", pattern, got, want)
+		}
+	}
+}
