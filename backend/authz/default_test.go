@@ -148,6 +148,12 @@ func TestDefaultSessions(t *testing.T) {
 	}
 }
 
+// wantOrScope lists the read actions a resource's write scope also passes.
+var wantOrScope = map[authz.Action]string{
+	"menu.read":     "write:menus",
+	"redirect.read": "write:redirects",
+}
+
 func TestDefaultKeys(t *testing.T) {
 	ctx := context.Background()
 	d := authz.Default()
@@ -156,6 +162,9 @@ func TestDefaultKeys(t *testing.T) {
 		held = append(held, []auth.APIKeyScope{s})
 	}
 	for a, w := range want {
+		if got := authz.TableOrScopeForTest(a); got != wantOrScope[a] {
+			t.Errorf("%s orScope = %q, want %q", a, got, wantOrScope[a])
+		}
 		for _, h := range held {
 			for _, creator := range []string{"owner", "editor", ""} {
 				strs := make([]string, len(h))
@@ -163,14 +172,44 @@ func TestDefaultKeys(t *testing.T) {
 					strs[i] = string(s)
 				}
 				key := &auth.APIKey{Scopes: h, CreatorRole: creator}
+				or := wantOrScope[a]
 				exp := (creator == "owner" || creator == "editor" && w.editor) && w.scope != "" &&
-					key.HasScope(auth.APIKeyScope(w.scope))
+					(key.HasScope(auth.APIKeyScope(w.scope)) || or != "" && key.HasScope(auth.APIKeyScope(or)))
 				s := authz.Subject{UserID: "u", KeyID: "k", Scopes: strs, CreatorRole: creator}
 				got, err := d.Can(ctx, s, a, authz.Object{})
 				if err != nil || got != exp {
 					t.Errorf("%s scopes=%v creator=%q: got (%v, %v), want %v", a, strs, creator, got, err, exp)
 				}
 			}
+		}
+	}
+}
+
+func TestWriteScopeListsOwnResource(t *testing.T) {
+	d := authz.Default()
+	can := func(creator, scope string, a authz.Action) bool {
+		s := authz.Subject{UserID: "u", KeyID: "k", Scopes: []string{scope}, CreatorRole: creator}
+		ok, err := d.Can(context.Background(), s, a, authz.Object{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	for _, c := range []struct {
+		creator, scope string
+		a              authz.Action
+		want           bool
+	}{
+		{"editor", "write:menus", authz.ActionMenuRead, true},
+		{"editor", "write:menus", authz.ActionRedirectRead, false},
+		{"editor", "write:redirects", authz.ActionRedirectRead, true},
+		{"editor", "write:redirects", authz.ActionMenuRead, false},
+		{"editor", "write:menus", authz.ActionTermRead, false},
+		{"editor", "write:menus", authz.ActionSchemaRead, false},
+		{"author", "write:menus", authz.ActionMenuManage, false},
+	} {
+		if got := can(c.creator, c.scope, c.a); got != c.want {
+			t.Errorf("%s key %s %s: got %v, want %v", c.creator, c.scope, c.a, got, c.want)
 		}
 	}
 }

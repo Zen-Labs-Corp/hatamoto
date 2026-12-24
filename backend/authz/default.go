@@ -11,6 +11,9 @@ import (
 type rule struct {
 	editor bool
 	scope  string
+	// orScope also passes a key: the write scope of the resource a read action
+	// lists, so a write-only key can find the ids it may change. "" = none.
+	orScope string
 }
 
 // table is the default policy, one entry per catalogue action.
@@ -72,7 +75,7 @@ var table = map[Action]rule{
 	ActionMediaUpdate:                  {editor: true, scope: ""},
 	ActionMediaUpload:                  {editor: true, scope: "write:media"},
 	ActionMenuManage:                   {editor: true, scope: "write:menus"},
-	ActionMenuRead:                     {editor: true, scope: "read:entities"},
+	ActionMenuRead:                     {editor: true, scope: "read:entities", orScope: "write:menus"},
 	ActionPersonManage:                 {editor: true, scope: ""},
 	ActionPluginChangesetReview:        {editor: false, scope: ""},
 	ActionPluginGrant:                  {editor: false, scope: ""},
@@ -83,7 +86,7 @@ var table = map[Action]rule{
 	ActionPluginView:                   {editor: true, scope: ""},
 	ActionProfileUpdate:                {editor: true, scope: ""},
 	ActionRedirectManage:               {editor: true, scope: "write:redirects"},
-	ActionRedirectRead:                 {editor: true, scope: "read:entities"},
+	ActionRedirectRead:                 {editor: true, scope: "read:entities", orScope: "write:redirects"},
 	ActionRenderPreview:                {editor: true, scope: "read:entities"},
 	ActionRobotsPolicyWrite:            {editor: false, scope: ""},
 	ActionSchemaManage:                 {editor: false, scope: ""},
@@ -241,7 +244,9 @@ func (defaultAuthorizer) Can(_ context.Context, s Subject, a Action, o Object) (
 		// A valid key always has a creator (all three key entry points reject
 		// one without), so UserID is required here as well.
 		creatorOK := s.UserID != "" && roleAllows(s.CreatorRole, a, r, s, o)
-		return creatorOK && r.scope != "" && hasScope(s.Scopes, s.CreatorRole, r.scope), nil
+		held := hasScope(s.Scopes, s.CreatorRole, r.scope) ||
+			r.orScope != "" && hasScope(s.Scopes, s.CreatorRole, r.orScope)
+		return creatorOK && r.scope != "" && held, nil
 	}
 	if s.UserID == "" {
 		return false, nil
