@@ -1,5 +1,10 @@
 # Release notes
 
+## Next release: guides that match the screens, and Hobart as a time zone
+
+- **What.** The backup guide shows how to restore with Docker. The first-run guide names the **Finish setup** button, and the redirect guide the **Save redirect** button. Australia/Hobart is in the list of time zones.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: the address check of a command line import asks twice
 
 - **What.** `hatamoto import` with `--audit-url` reported addresses as "answers 404" that forward correctly a minute later: a running site reads new redirects once a minute, and the check asked before that. Addresses that fail are now asked for once more after 65 seconds, and only those that still fail are reported.

@@ -47,7 +47,7 @@ Sometimes a whole part of the old site moved, such as everything under `/old-blo
 ### Catch what you missed
 
 1. After you switch your domain over, open the **404 log** tab (`<admin>/settings/redirects/404`) every few days. It lists addresses visitors asked for that do not exist, with how often and where they came from.
-2. For each address that should lead somewhere, select **Create redirect** on its row. The **From** field is filled in for you; add the **To** address and save.
+2. For each address that should lead somewhere, select **Create redirect** on its row. The **From** field is filled in for you; add the **To** address and select **Save redirect**.
 3. For addresses that should stay missing, such as old login pages that robots try, select **Ignore**.
 
 ### For a site that came from WordPress
