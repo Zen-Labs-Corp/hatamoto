@@ -68,7 +68,7 @@
     {
       "index": 13,
       "tag": "h4",
-      "text": "Sit \u0026 Non"
+      "text": "Sit & Non"
     },
     {
       "index": 14,
@@ -90,12 +90,12 @@
     {
       "index": 0,
       "expect": "Laborum",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
           "tag": "span",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 1,
@@ -160,7 +160,7 @@
         {
           "index": 13,
           "tag": "h4",
-          "text": "Sit \u0026 Non"
+          "text": "Sit & Non"
         },
         {
           "index": 14,
@@ -182,7 +182,7 @@
     {
       "index": 8,
       "expect": "Cupidatat Est",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -227,7 +227,7 @@
         {
           "index": 8,
           "tag": "a",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 9,
@@ -252,7 +252,7 @@
         {
           "index": 13,
           "tag": "h4",
-          "text": "Sit \u0026 Non"
+          "text": "Sit & Non"
         },
         {
           "index": 14,
@@ -274,7 +274,7 @@
     {
       "index": 16,
       "expect": "Voluptate",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -344,7 +344,7 @@
         {
           "index": 13,
           "tag": "h4",
-          "text": "Sit \u0026 Non"
+          "text": "Sit & Non"
         },
         {
           "index": 14,
@@ -359,7 +359,7 @@
         {
           "index": 16,
           "tag": "a",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         }
       ]
     }

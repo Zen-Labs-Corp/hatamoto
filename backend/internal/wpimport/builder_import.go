@@ -105,7 +105,9 @@ func (r *Runner) layoutAttrs(ctx context.Context, it *Item, attrs map[string]any
 		formSlug: func(key string) (string, bool) { s, ok := r.formSlugs[key]; return s, ok },
 		palette:  r.layoutPalette(),
 	}
-	res, ok := buildLayout(it, builders, env)
+	page := *it
+	page.Content = withoutShopParts(it.Content)
+	res, ok := buildLayout(&page, builders, env)
 	if !ok {
 		return false
 	}
