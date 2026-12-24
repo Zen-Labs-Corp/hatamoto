@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -866,12 +867,13 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		want[t] = true
 	}
 	all := o.Types == nil
-	// A plugin's own content type (wpimport.DefaultOffType) starts unchecked.
+	// A plugin's own content type starts unchecked.
+	off := func(slug string) bool { return wpimport.DefaultOffType(slug) || slices.Contains(rep.OffTypes, slug) }
 	add := func(slug, label string, n int) {
 		if n == 0 {
 			return
 		}
-		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: (all && !wpimport.DefaultOffType(slug)) || want[slug]})
+		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: (all && !off(slug)) || want[slug]})
 	}
 	add("post", "Posts", rep.Posts)
 	add("page", "Pages", rep.Pages)

@@ -1015,7 +1015,8 @@ func TestImportTypesPluginTypeUncheckedByDefault(t *testing.T) {
 	g, f, ids := importRig(t)
 	run := f.runs[ids["scanned"]]
 	rep := *run.Report
-	rep.CustomTypes = map[string]int{"portfolio": 2, "3d-flip-book": 12}
+	rep.CustomTypes = map[string]int{"portfolio": 2, "3d-flip-book": 12, "venue": 3}
+	rep.OffTypes = []string{"venue"}
 	run.Report = &rep
 	run.Options.Types = nil
 	base := "/admin/settings/import/wordpress/" + ids["scanned"].String()

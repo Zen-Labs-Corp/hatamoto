@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a plugin's own content type no longer stops a WordPress import
+
+- **What.** An import from the site's address stopped with "The scan did not finish" on a site with Popup Maker, or any plugin that serves a content type under its own REST address. Such types are now read where the plugin serves them, and a plugin type that cannot be read is left out with a line in the scan report. Records that WordPress shows no page for (galleries, venues, membership forms) became public pages and sitemap entries. They are now left out unless you choose them under **What to import**. Settings of Ultimate Member, Popup Maker and Easy Accordion are never offered.
+- **Compatibility.** WordPress imports only. Finding the types without a public page needs the application password; without one, or from an export file, only the known plugins are recognised. Pages an earlier import made are not removed.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

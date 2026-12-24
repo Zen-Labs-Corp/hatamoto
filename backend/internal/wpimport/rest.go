@@ -99,6 +99,7 @@ func skipType(name string) bool {
 var formPluginType = map[string]bool{
 	"everest_form": true, "forminator_forms": true, "metform-form": true, "metform-entry": true,
 	"mc4wp-form": true, "nf_sub": true, "frm_form_actions": true, "frm_styles": true, "kadence_form": true,
+	"um_form": true, "um_directory": true, "popup_theme": true, "pum_cta": true, "sp_eap_template": true,
 }
 
 func skipTaxonomy(name string) bool {
@@ -403,15 +404,17 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 		Name         string `json:"name"`
 		Slug         string `json:"slug"`
 		RESTBase     string `json:"rest_base"`
+		RESTNS       string `json:"rest_namespace"`
 		Hierarchical bool   `json:"hierarchical"`
 		HasArchive   any    `json:"has_archive"`
 	}
-	type typeRef struct{ slug, base string }
+	// ns is the route's namespace: a plugin may serve its type under its own.
+	type typeRef struct{ slug, base, ns string }
 	var pts []typeRef
 	customCSSListed := false
 	if _, err := s.c.JSON(ctx, "/wp/v2/types", nil, &types); err != nil {
 		d.Warnings = append(d.Warnings, "could not list content types, importing posts and pages only: "+err.Error())
-		pts = []typeRef{{"post", "posts"}, {"page", "pages"}}
+		pts = []typeRef{{"post", "posts", wpV2}, {"page", "pages", wpV2}}
 	} else {
 		names := make([]string, 0, len(types))
 		for n := range types {
@@ -428,12 +431,14 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			if skipType(n) || t.RESTBase == "" {
 				continue
 			}
-			pts = append(pts, typeRef{n, t.RESTBase})
+			pts = append(pts, typeRef{n, t.RESTBase, firstNonEmpty(strings.Trim(t.RESTNS, "/"), wpV2)})
 			if n != "post" && n != "page" {
 				d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: n, Name: t.Name, RESTBase: t.RESTBase, Hierarchical: t.Hierarchical, HasArchive: has, ArchiveSlug: archiveSlug})
 			}
 		}
 	}
+
+	s.typesWithoutPages(ctx, d)
 
 	if d.CustomCSS == "" && !customCSSListed {
 		d.CustomCSSNote = "not available through the REST API; import a WXR export to bring it across"
@@ -571,7 +576,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 			q.Set("lang", lang)
 		}
 		for _, pt := range pts {
-			route := "/wp/v2/" + pt.base
+			route := "/" + pt.ns + "/" + pt.base
 			err := s.c.Paged(ctx, route, q, s.opts.MaxItems-seen, func(raw jsontext.Value) error {
 				var p restPost
 				if err := jsonx.Unmarshal(raw, &p, remoteOpts); err != nil {
@@ -631,6 +636,10 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 				return nil
 			})
 			if err != nil {
+				if ctx.Err() == nil && pluginTypeUnreadable(pt.slug, pt.ns, err) {
+					d.Warnings = append(d.Warnings, fmt.Sprintf("The content type %q could not be read and is left out: %s. It belongs to a plugin; the rest of the site is not affected.", pt.slug, shortError(err)))
+					continue
+				}
 				if rerr := refusedError(err, s.c.Authed()); rerr != nil {
 					return nil, rerr
 				}

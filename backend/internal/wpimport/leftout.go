@@ -11,10 +11,11 @@ import (
 // (flip books and the like) rather than pages of the site. The scan lists them
 // but they are not imported unless chosen (see formPluginType for types never
 // offered).
-var defaultOffTypes = map[string]bool{"3d-flip-book": true}
+var defaultOffTypes = map[string]bool{"3d-flip-book": true, "envira": true, "popup": true, "sp_easy_accordion": true}
 
-// DefaultOffType reports whether a post type is offered unchecked and left out
-// when the import names no types.
+// DefaultOffType reports whether a post type is known to be offered unchecked
+// and left out when the import names no types. Report.OffTypes has the full
+// list of one site.
 func DefaultOffType(slug string) bool { return defaultOffTypes[slug] }
 
 var wooPageSlugs = map[string]bool{"cart": true, "checkout": true, "my-account": true}
@@ -84,11 +85,12 @@ func leaveOutByDefault(d *Dump) {
 	}
 	count := map[string]int{}
 	for _, it := range d.Items {
-		if defaultOffTypes[it.Type] {
+		if d.offByDefault(it.Type) {
 			count[it.Type]++
 		}
 	}
 	for _, t := range sortedKeys(count) {
+		d.offTypes = append(d.offTypes, t)
 		d.Warnings = append(d.Warnings, fmt.Sprintf("%d %s items not imported unless chosen in the import options: plugin content, not pages", count[t], t))
 	}
 }
