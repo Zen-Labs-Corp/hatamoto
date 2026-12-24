@@ -59,6 +59,7 @@ You can leave the wizard after the scan. When you open **Settings > Tools > Word
    - **Items that failed**, with the reason.
    - **Pages to review**: pages that came across with some loss, for example a page built with a page builder plugin, whose text is kept but whose layout is not. Each links to its edit screen. A page whose form was imported and put back is not listed. A page that lost a form reads "form removed" when the form could not be imported, so you build it again under **Forms**, or "form not placed" when the form was imported but could not be matched to the page: then put the `[form slug="..."]` it names on the page instead of building a second copy.
    - **Redirects created**: the forwards from old addresses to new ones.
+   - **Old addresses that could not be redirected**: each with the reason. A page WordPress had at `/api/` or `/admin/` is at `/api-page/` or `/admin-page/` here, because the server keeps those addresses for itself. Change links to the old address on other sites.
    - **URL audit**: every old address the import checked on this site, and those that do not lead to a page.
    - **wp-content addresses left in the text**: links to old WordPress files. This list should be empty.
 2. Open each page under **Pages to review** and fix it in the editor.

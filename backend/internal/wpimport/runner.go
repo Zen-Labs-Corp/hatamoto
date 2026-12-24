@@ -116,7 +116,7 @@ type Result struct {
 	// SiteMode is how the target was treated: "empty" or "existing".
 	SiteMode SiteMode `json:"site_mode"`
 	// URLConflicts are old URLs that could not be redirected because a live
-	// page or a redirect of the owner already answers there.
+	// page, a redirect of the owner or the server itself already answers there.
 	URLConflicts []URLConflict `json:"url_conflicts,omitempty"`
 	// RedirectsRemoved counts redirects of an earlier run that are no longer needed.
 	RedirectsRemoved int `json:"redirects_removed,omitzero"`
@@ -227,6 +227,7 @@ type Runner struct {
 	infos         map[string]*entInfo
 	byID          map[uuid.UUID]*entity.Entity
 	oldPaths      map[string]*entInfo // normalised old path -> info
+	children      map[string][]string // parent id -> child slugs (slugOffServerPaths)
 	termPaths     map[string]string   // old term/author path -> new path
 	hiddenAuthors map[string]string   // old author path of a non-public person -> person name
 	schemas       map[string]*entity.EntitySchema
