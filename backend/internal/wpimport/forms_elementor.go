@@ -117,7 +117,8 @@ func elementorField(m *MappedForm, taken map[string]bool, ef map[string]any) {
 		}
 	case "acceptance":
 		f.Type = form.FieldTypeConsent
-		f.Text = f.Label
+		f.Text = firstNonEmpty(settingString(ef, "acceptance_text"), f.Label)
+		consentWording(&f)
 		f.Placeholder = ""
 	case "hidden":
 		f.Type = form.FieldTypeHidden
