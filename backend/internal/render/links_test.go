@@ -85,3 +85,17 @@ func TestRenderRewritesEntityLinksInSectionsAndBody(t *testing.T) {
 		t.Errorf("fresh href missing:\n%s", out)
 	}
 }
+
+// A link to a section of another page keeps its #fragment when the page moved.
+func TestRewriteEntityLinksKeepsFragment(t *testing.T) {
+	hrefs := map[string]string{"a": "/new"}
+	for in, want := range map[string]string{
+		`<a data-entity-id="a" href="/old#prices">x</a>`: `<a data-entity-id="a" href="/new#prices">x</a>`,
+		`<a data-entity-id="a" href="#prices">x</a>`:     `<a data-entity-id="a" href="/new#prices">x</a>`,
+		`<a data-entity-id="a" href="/old#">x</a>`:       `<a data-entity-id="a" href="/new">x</a>`,
+	} {
+		if got := RewriteEntityLinks(in, hrefs); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
+	}
+}
