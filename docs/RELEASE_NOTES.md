@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: MP3 files without an ID3 tag are accepted
+
+- **What.** An MP3 that starts with sound instead of an ID3 tag was refused as "not a real .mp3 file", on upload and in an import. It is now recognised by its audio frames.
+- **Compatibility.** Nothing that was accepted before is refused.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: an export file import finds the blog page of a site with many plugins
 
 - **What.** An export file does not say which page shows the posts, so the import asks the old site. On a site with large plugins such as WooCommerce the answer was over the size limit, the import went on without a word, and the blog page arrived empty. The import now asks for the few values it needs, copies the time zone from the same answer, and says so in the report when the site does not answer.
