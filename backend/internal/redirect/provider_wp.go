@@ -75,11 +75,14 @@ func (p *WPPatternsProvider) Resolve(ctx context.Context, path string) (*Match, 
 	}
 	t := PostTargets{Archive: "/blog", Post: func(slug string) string { return "/blog/" + slug }}
 	if p.targets != nil {
-		if got := p.targets(ctx); got.Archive != "" && got.Post != nil {
+		if got := p.targets(ctx); got.Post != nil {
 			t = got
 		}
 	}
 	blog := func(rule string) (*Match, string) {
+		if t.Archive == "" { // no page lists the posts: a plain 404 beats a redirect to one
+			return nil, ""
+		}
 		return &Match{Target: t.Archive, Status: 301, Rule: rule}, "exact"
 	}
 

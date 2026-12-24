@@ -537,3 +537,19 @@ func TestURLSnapshot_PostPath(t *testing.T) {
 		}
 	}
 }
+
+func TestURLSnapshot_HasPostArchive(t *testing.T) {
+	for settings, want := range map[string]bool{
+		`{}`: true, // the built-in /blog
+		`{"url_pattern":"/{year}/{month}/{slug}"}`:            false,
+		`{"url_pattern":"/{slug}","archive_path":"/journal"}`: true,
+	} {
+		snap, err := BuildURLSnapshot([]*EntitySchema{schemaWith("post", settings)}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := snap.HasPostArchive(); got != want {
+			t.Errorf("%s: %v, want %v", settings, got, want)
+		}
+	}
+}
