@@ -240,8 +240,7 @@ func scan(d *Dump, source string, run *runForms) *Report {
 				r.CommentPings++
 			}
 		}
-		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]), WithPost(it.ID))
-		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]), WithFootnotes(it.Meta[footnotesKey]))
+		c := Convert(it.Content, d.RawBodies, WithMedia(mediaByID), WithForms(slugs), WithPanels(it.Meta[siteOriginPanelsKey]), WithPost(it.ID), WithFootnotes(it.Meta[footnotesKey]))
 		if it.Raw != "" && it.Raw != it.Content {
 			// Over REST some builders render a stripped copy without their markers
 			// (Beaver Builder outside the main loop); the raw body still names them.

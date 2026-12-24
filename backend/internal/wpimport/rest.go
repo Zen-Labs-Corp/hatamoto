@@ -108,7 +108,7 @@ var formPluginType = map[string]string{
 	"metform-form": "MetForm form", "metform-entry": "MetForm entry", "mc4wp-form": "MC4WP form",
 	"nf_sub": "Ninja Forms entry", "frm_form_actions": "Formidable form action", "frm_styles": "Formidable style",
 	"kadence_form": "Kadence Blocks form",
-	"um_form": "Ultimate Member form", "um_directory": "Ultimate Member directory", "popup_theme": "Popup Maker theme",
+	"um_form":      "Ultimate Member form", "um_directory": "Ultimate Member directory", "popup_theme": "Popup Maker theme",
 	"pum_cta": "Popup Maker call to action", "sp_eap_template": "Easy Accordion template",
 }
 

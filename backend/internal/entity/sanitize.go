@@ -237,6 +237,7 @@ var richColourRE = sync.OnceValue(func() *regexp.Regexp {
 		`|hsla?\(\s*` + h + `\s*,\s*` + n + `\s*,\s*` + n + `\s*(?:,\s*` + a + `\s*)?\)` +
 		`|hsla?\(\s*` + h + `\s+` + n + `\s+` + n + `\s*(?:/\s*` + a + `\s*)?\))$`)
 })
+
 // AnchorID reports whether the rich-text sanitiser keeps id as an anchor.
 func AnchorID(id string) bool { return anchorIDRE.MatchString(id) }
 

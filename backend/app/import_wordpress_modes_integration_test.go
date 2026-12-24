@@ -413,6 +413,9 @@ func TestWordPressResyncSaysWhatItIs_Integration(t *testing.T) {
 	if edits == "" || strings.Contains(edits, "overwritten_edits") || !strings.Contains(edits, "1 item you edited here since the last import was overwritten") ||
 		!strings.Contains(edits, "Keep my edits on re-import") {
 		t.Errorf("edits line %q, want one in the owner's words that names the wizard switch", edits)
+	}
+}
+
 // What was deleted in WordPress between two imports stays, and the report says so.
 func TestWordPressImportNamesItemsGoneAtSource_Integration(t *testing.T) {
 	r := newWPRig(t, modesSite)

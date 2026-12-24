@@ -158,6 +158,10 @@ func TestWPPatternsPublicTargets(t *testing.T) {
 	} {
 		if m, _ := p.Resolve(context.Background(), path); m == nil || m.Target != want {
 			t.Errorf("%s: got %+v, want %s", path, m, want)
+		}
+	}
+}
+
 // A site that kept its dated permalinks has its posts at these very addresses.
 func TestWPPatternsLeaveDatedPostsAlone(t *testing.T) {
 	p := NewWPPatternsProvider(nil).WithTargets(func(context.Context) PostTargets {
