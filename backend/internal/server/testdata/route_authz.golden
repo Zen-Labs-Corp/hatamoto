@@ -58,8 +58,8 @@ GET /api/v1/schemas/{$} anon=401:invalid_token editor=403:forbidden owner=reache
 GET /api/v1/schemas/{id} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=reached key-all-ed=reached key-all-own=reached
 GET /api/v1/section-templates/{$} anon=401:invalid_token editor=reached owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 GET /api/v1/settings/seo/{$} anon=401:invalid_token editor=403:forbidden owner=503:seo_settings_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:seo_settings_are_not_available
-GET /api/v1/settings/site/theme anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
-GET /api/v1/settings/site/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
+GET /api/v1/settings/site/theme anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=reached
+GET /api/v1/settings/site/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=reached
 GET /api/v1/terms/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=reached key-all-ed=reached key-all-own=reached
 GET /api/v1/users/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 GET /api/v1/users/{id} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
@@ -72,7 +72,7 @@ PATCH /api/v1/me anon=401:invalid_token editor=400:invalid_request_body owner=40
 PATCH /api/v1/p/{plugin}/{rest...} anon=401:invalid_token editor=404:not_found owner=404:not_found key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 PATCH /api/v1/schemas/{id} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 PATCH /api/v1/settings/seo/{$} anon=401:invalid_token editor=403:forbidden owner=503:seo_settings_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:seo_settings_are_not_available
-PATCH /api/v1/settings/site/{$} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
+PATCH /api/v1/settings/site/{$} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=400:invalid_request_body
 PATCH /api/v1/users/{id} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 POST /api/v1/404-log/{id}/ignore anon=401:invalid_token editor=reached owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 POST /api/v1/api-keys/{$} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
@@ -120,5 +120,5 @@ PUT /api/v1/p/{plugin}/{rest...} anon=401:invalid_token editor=404:not_found own
 PUT /api/v1/plugins/{name}/settings anon=401:invalid_token editor=403:forbidden owner=404:plugin_has_no_settings key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 PUT /api/v1/redirects/{id} anon=401:invalid_token editor=400:invalid_request_body owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=400:invalid_request_body key-all-own=400:invalid_request_body
 PUT /api/v1/schemas/{id} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
-PUT /api/v1/settings/site/theme anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
+PUT /api/v1/settings/site/theme anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=400:invalid_request_body
 PUT /api/v1/terms/{id} anon=401:invalid_token editor=403:forbidden owner=400:invalid_payload key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=400:invalid_payload

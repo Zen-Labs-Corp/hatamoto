@@ -118,6 +118,10 @@ Of the routes that need sign-in, a key reaches only these; any other answers `40
 | `POST /api/v1/linking/insert` | `write:entities` |
 | `GET /api/v1/settings/seo` | `read:seo` |
 | `PATCH /api/v1/settings/seo` | `write:seo` |
+| `GET /api/v1/settings/site` | `write:settings` |
+| `PATCH /api/v1/settings/site` | `write:settings` |
+| `GET /api/v1/settings/site/theme` | `write:settings` |
+| `PUT /api/v1/settings/site/theme` | `write:settings` |
 | `GET /api/v1/media/` | `read:media` |
 | `POST /api/v1/media/upload` | `write:media` |
 | `GET /api/v1/forms/` | `read:forms` or `write:forms` |
@@ -148,7 +152,7 @@ Of the routes that need sign-in, a key reaches only these; any other answers `40
 | `GET /api/v1/schemas/` | `read:entities` |
 | `GET /api/v1/schemas/{id}` | `read:entities` |
 
-`write:X` includes `read:X`, except that `write:forms` does not include `read:forms`; `*` includes all (owner-only scopes need an owner creator). Form, redirect, menu, menu item, term and schema ids are UUIDs. Schema writes and `/api/v1/entities/{id}/terms` stay closed to keys. Form submissions stay read-only for keys (`read:forms`); deleting a form also deletes its submissions. This example creates a redirect:
+`write:X` includes `read:X`, except that `write:forms` does not include `read:forms`; `*` includes all (owner-only scopes need an owner creator). `write:settings` also reads the site settings; there is no read-only settings scope. It does not include Settings > SEO. Form, redirect, menu, menu item, term and schema ids are UUIDs. Schema writes and `/api/v1/entities/{id}/terms` stay closed to keys. Form submissions stay read-only for keys (`read:forms`); deleting a form also deletes its submissions. This example creates a redirect:
 
 ```bash
 curl -X POST -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \

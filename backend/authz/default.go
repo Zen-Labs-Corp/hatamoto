@@ -92,7 +92,7 @@ var table = map[Action]rule{
 	ActionSchemaManage:                 {editor: false, scope: ""},
 	ActionSchemaRead:                   {editor: true, scope: "read:entities"},
 	ActionSectionTemplateManage:        {editor: true, scope: ""},
-	ActionSettingsManage:               {editor: false, scope: ""},
+	ActionSettingsManage:               {editor: false, scope: "write:settings"},
 	ActionSettingsSEORead:              {editor: false, scope: "read:seo"},
 	ActionSettingsSEOWrite:             {editor: false, scope: "write:seo"},
 	ActionSetupRun:                     {editor: false, scope: ""},
@@ -113,13 +113,13 @@ var knownScopes = []string{
 	"read:entities", "write:entities", "read:citations", "read:reports", "write:reports",
 	"read:query_suites", "write:query_suites", "write:media", "read:media", "write:menus",
 	"write:redirects", "write:terms", "read:seo", "write:seo", "read:forms",
-	"write:forms", "read:comments", "write:comments",
+	"write:forms", "write:settings", "read:comments", "write:comments",
 }
 
 // ownerOnlyScope reports scopes a key holds only while its creator is an owner.
 func ownerOnlyScope(s string) bool {
 	switch s {
-	case "read:seo", "write:seo", "write:terms", "write:forms":
+	case "read:seo", "write:seo", "write:terms", "write:forms", "write:settings":
 		return true
 	}
 	return false

@@ -190,14 +190,17 @@
 <label class="hm-field__check" for="scope-15"><input class="hm-field__box" type="checkbox" id="scope-15" name="scopes" value="write:forms" aria-describedby="scope-15-help"><span>Write forms</span><code class="hm-field__code">write:forms</code></label>
 <p class="hm-field__help" id="scope-15-help">Create, change and delete forms and their notification settings over the REST API. Includes listing forms. Cannot list or open submissions, but it can redirect future ones (notify email, Bcc), stop storing them or shorten retention, and deleting a form deletes its submissions. Give it only to programs you trust with your form data. Owner-created keys only.</p>
 </div><div class="hm-field">
-<label class="hm-field__check" for="scope-16"><input class="hm-field__box" type="checkbox" id="scope-16" name="scopes" value="read:comments" aria-describedby="scope-16-help"><span>Read comments</span><code class="hm-field__code">read:comments</code></label>
-<p class="hm-field__help" id="scope-16-help">List comments in the moderation queue, with why each was held. Shows commenter names and comment text, never email addresses. Keys with * can do it too.</p>
+<label class="hm-field__check" for="scope-16"><input class="hm-field__box" type="checkbox" id="scope-16" name="scopes" value="write:settings" aria-describedby="scope-16-help"><span>Write settings</span><code class="hm-field__code">write:settings</code></label>
+<p class="hm-field__help" id="scope-16-help">Read and change the site settings over the REST API: name, logo, favicon, colour, domain, notification email, time zone, languages, homepage and business details, and the theme design tokens. The notification email is also where form submissions go for forms without their own notification address, so this scope can redirect future submissions; it can also change the site&#39;s address and the public-routing fields (visitor_entry, sitemap_naming, legacy_wp_redirects). Does not include Settings &gt; SEO. Owner-created keys only.</p>
 </div><div class="hm-field">
-<label class="hm-field__check" for="scope-17"><input class="hm-field__box" type="checkbox" id="scope-17" name="scopes" value="write:comments" aria-describedby="scope-17-help"><span>Write comments</span><code class="hm-field__code">write:comments</code></label>
-<p class="hm-field__help" id="scope-17-help">Approve comments, mark them as spam, and reply as the key&#39;s creator. Includes read:comments.</p>
+<label class="hm-field__check" for="scope-17"><input class="hm-field__box" type="checkbox" id="scope-17" name="scopes" value="read:comments" aria-describedby="scope-17-help"><span>Read comments</span><code class="hm-field__code">read:comments</code></label>
+<p class="hm-field__help" id="scope-17-help">List comments in the moderation queue, with why each was held. Shows commenter names and comment text, never email addresses. Keys with * can do it too.</p>
 </div><div class="hm-field">
-<label class="hm-field__check" for="scope-18"><input class="hm-field__box" type="checkbox" id="scope-18" name="scopes" value="*" aria-describedby="scope-18-help"><span>Everything (full access)</span><code class="hm-field__code">*</code></label>
-<p class="hm-field__help" id="scope-18-help">Everything above, and anything added later. Give it only to keys you fully trust.</p>
+<label class="hm-field__check" for="scope-18"><input class="hm-field__box" type="checkbox" id="scope-18" name="scopes" value="write:comments" aria-describedby="scope-18-help"><span>Write comments</span><code class="hm-field__code">write:comments</code></label>
+<p class="hm-field__help" id="scope-18-help">Approve comments, mark them as spam, and reply as the key&#39;s creator. Includes read:comments.</p>
+</div><div class="hm-field">
+<label class="hm-field__check" for="scope-19"><input class="hm-field__box" type="checkbox" id="scope-19" name="scopes" value="*" aria-describedby="scope-19-help"><span>Everything (full access)</span><code class="hm-field__code">*</code></label>
+<p class="hm-field__help" id="scope-19-help">Everything above, and anything added later. Give it only to keys you fully trust.</p>
 </div>
 </fieldset></div>
 <div class="hm-field">
