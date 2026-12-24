@@ -277,6 +277,10 @@
 
 - **What.** A WordPress export file made with **Tools > Export > Posts** lists categories and tags only on each post. The import dropped all of them without a word. They are now read from the posts, and the scan says that descriptions and parent categories need an export of **All content**. An export file also gave no redirect for the archive of a category or tag whose name is not in Latin letters (`/category/νεα/`), because its address changes on import; it does now.
 - **Compatibility.** WordPress export files only. The old address of an archive is taken to be `/category/...` or `/tag/...`; a site that used other words needs a redirect rule.
+## Next release: the import says what is wrong with an export file
+
+- **What.** A WordPress export file that was cut short while downloading was refused as "not a WordPress export (WXR)" with an XML error. The import now says the file is cut short, where it ends, and to download it again. A ZIP or GZIP file gets the advice to unpack it. The site's RSS feed, saved by mistake in place of the export, ended on the error page "Scan report missing"; it is now named for what it is.
+- **Compatibility.** Messages only. The same files are refused as before, except an RSS feed, which was accepted and then failed.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies
