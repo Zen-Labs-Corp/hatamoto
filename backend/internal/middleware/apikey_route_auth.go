@@ -37,7 +37,7 @@ func keyRoutePattern(p string) *regexp.Regexp { return regexp.MustCompile(p) }
 var (
 	entityPath = keyRoutePattern(`^/api/v1/entities/[^/]+/?$`)
 
-	// formID matches a UUID (forms, redirects), so literal siblings such as
+	// formID matches a UUID (forms, redirects, menus), so literal siblings such as
 	// /forms/export never reach a key.
 	formID = `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`
 
@@ -72,13 +72,27 @@ var (
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/submissions/?$`), authz.ActionFormSubmissionRead},
-		// Redirects: list and explain read (read:entities, as MCP redirects_list);
-		// create, update and delete need write:redirects. Ids are UUIDs.
+		// Redirects: list and explain read (read:entities or write:redirects, as
+		// MCP redirects_list); create, update and delete need write:redirects.
+		// Ids are UUIDs.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/redirects/?$`), authz.ActionRedirectRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/redirects/explain/?$`), authz.ActionRedirectRead},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/redirects/?$`), authz.ActionRedirectManage},
 		{http.MethodPut, keyRoutePattern(`^/api/v1/redirects/` + formID + `/?$`), authz.ActionRedirectManage},
 		{http.MethodDelete, keyRoutePattern(`^/api/v1/redirects/` + formID + `/?$`), authz.ActionRedirectManage},
+		// Menus: list and get read (read:entities or write:menus); every write,
+		// including PUT /menus/{id}/items (replace all), needs write:menus. Ids
+		// are UUIDs.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/menus/?$`), authz.ActionMenuRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/menus/` + formID + `/?$`), authz.ActionMenuRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/menus/?$`), authz.ActionMenuManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/menus/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/menus/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/?$`), authz.ActionMenuManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/?$`), authz.ActionMenuManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/reorder/?$`), authz.ActionMenuManage},
 	}
 )
 

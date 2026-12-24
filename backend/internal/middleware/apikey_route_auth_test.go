@@ -220,7 +220,7 @@ func TestAuthOrAPIKeyRedirects(t *testing.T) {
 		"all":   testKey(auth.ScopeAll),
 	})
 	const id = "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"
-	readers := map[string]int{"read": 200, "entw": 200, "all": 200, "redir": 403, "menus": 403}
+	readers := map[string]int{"read": 200, "entw": 200, "all": 200, "redir": 200, "menus": 403}
 	writers := map[string]int{"redir": 200, "all": 200, "read": 403, "entw": 403, "menus": 403}
 	for _, c := range []struct {
 		method, path string
@@ -232,6 +232,43 @@ func TestAuthOrAPIKeyRedirects(t *testing.T) {
 		{"POST", "/api/v1/redirects/", writers},
 		{"PUT", "/api/v1/redirects/" + id, writers},
 		{"DELETE", "/api/v1/redirects/" + id, writers},
+	} {
+		for name, want := range c.want {
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != want {
+				t.Errorf("%s %s with %s key: got %d want %d", c.method, c.path, name, rec.Code, want)
+			}
+		}
+	}
+}
+
+func TestAuthOrAPIKeyMenus(t *testing.T) {
+	h := newKeyHarness(t, true, map[string]*auth.APIKey{
+		"read":  testKey(auth.ScopeReadEntities),
+		"entw":  testKey(auth.ScopeWriteEntities),
+		"menus": testKey(auth.ScopeWriteMenus),
+		"redir": testKey(auth.ScopeWriteRedirects),
+		"all":   testKey(auth.ScopeAll),
+	})
+	const id = "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"
+	const base = "/api/v1/menus/"
+	readers := map[string]int{"read": 200, "entw": 200, "menus": 200, "all": 200, "redir": 403}
+	writers := map[string]int{"menus": 200, "all": 200, "read": 403, "entw": 403, "redir": 403}
+	for _, c := range []struct {
+		method, path string
+		want         map[string]int
+	}{
+		{"GET", "/api/v1/menus", readers},
+		{"GET", base, readers},
+		{"GET", base + id, readers},
+		{"POST", base, writers},
+		{"POST", "/api/v1/menus", writers},
+		{"PUT", base + id, writers},
+		{"DELETE", base + id, writers},
+		{"POST", base + id + "/items", writers},
+		{"PUT", base + id + "/items", writers},
+		{"PUT", base + id + "/items/" + id, writers},
+		{"DELETE", base + id + "/items/" + id, writers},
+		{"POST", base + id + "/items/reorder", writers},
 	} {
 		for name, want := range c.want {
 			if rec := do(h.handler, c.method, c.path, name); rec.Code != want {
@@ -271,9 +308,19 @@ func TestDeniedRoutes(t *testing.T) {
 		{"GET", "/api/v1/media/abc"},
 		{"PUT", "/api/v1/media/abc"},
 		{"DELETE", "/api/v1/media/abc"},
-		// the write:menus/terms scopes are not on the REST allow-list yet
+		// write:terms is not on the REST allow-list yet
+		// menus: UUID ids only
+		{"GET", "/api/v1/menus/x"},
 		{"PUT", "/api/v1/menus/x"},
-		{"POST", "/api/v1/menus"},
+		{"DELETE", "/api/v1/menus/x"},
+		{"PATCH", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90"},
+		{"PUT", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/items/reorder"},
+		{"DELETE", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/items"},
+		{"GET", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/items"},
+		{"PUT", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/items/x"},
+		{"POST", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/items/reorder/extra"},
+		{"GET", "/api/v1/menus/../users"},
+		{"GET", "/api/v1/menus/x%2Fy"},
 		// redirects: list/explain/create/update/delete only, UUID ids
 		{"GET", "/api/v1/redirects/x"},
 		{"PUT", "/api/v1/redirects/x"},
@@ -528,30 +575,40 @@ func TestAPIKeyCreatorActDenied(t *testing.T) {
 // exactly that scope and refuse one without scopes.
 func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 	wantScope := map[string]auth.APIKeyScope{
-		"GET ^/api/v1/entities/?$":                         auth.ScopeReadEntities,
-		"GET ^/api/v1/entities/[^/]+/?$":                   auth.ScopeReadEntities,
-		"GET ^/api/v1/entities/[^/]+/versions(/[^/]+)?/?$": auth.ScopeReadEntities,
-		"GET ^/api/v1/render/theme/?$":                     auth.ScopeReadEntities,
-		"POST ^/api/v1/render/preview/?$":                  auth.ScopeReadEntities,
-		"POST ^/api/v1/entities/?$":                        auth.ScopeWriteEntities,
-		"PATCH ^/api/v1/entities/[^/]+/status/?$":          auth.ScopeWriteEntities,
-		"PUT ^/api/v1/entities/[^/]+/?$":                   auth.ScopeWriteEntities,
-		"PATCH ^/api/v1/entities/[^/]+/?$":                 auth.ScopeWriteEntities,
-		"POST ^/api/v1/entities/[^/]+/restore/[^/]+/?$":    auth.ScopeWriteEntities,
-		"POST ^/api/v1/linking/suggest/[^/]+/?$":           auth.ScopeReadEntities,
-		"POST ^/api/v1/linking/insert/?$":                  auth.ScopeWriteEntities,
-		"GET ^/api/v1/settings/seo/?$":                     auth.ScopeReadSEO,
-		"PATCH ^/api/v1/settings/seo/?$":                   auth.ScopeWriteSEO,
-		"GET ^/api/v1/media/?$":                            auth.ScopeReadMedia,
-		"POST ^/api/v1/media/upload/?$":                    auth.ScopeWriteMedia,
-		"GET ^/api/v1/forms/?$":                            auth.ScopeReadForms,
-		"GET ^/api/v1/forms/" + formID + "/?$":             auth.ScopeReadForms,
-		"GET ^/api/v1/forms/" + formID + "/submissions/?$": auth.ScopeReadForms,
-		"GET ^/api/v1/redirects/?$":                        auth.ScopeReadEntities,
-		"GET ^/api/v1/redirects/explain/?$":                auth.ScopeReadEntities,
-		"POST ^/api/v1/redirects/?$":                       auth.ScopeWriteRedirects,
-		"PUT ^/api/v1/redirects/" + formID + "/?$":         auth.ScopeWriteRedirects,
-		"DELETE ^/api/v1/redirects/" + formID + "/?$":      auth.ScopeWriteRedirects,
+		"GET ^/api/v1/entities/?$":                                     auth.ScopeReadEntities,
+		"GET ^/api/v1/entities/[^/]+/?$":                               auth.ScopeReadEntities,
+		"GET ^/api/v1/entities/[^/]+/versions(/[^/]+)?/?$":             auth.ScopeReadEntities,
+		"GET ^/api/v1/render/theme/?$":                                 auth.ScopeReadEntities,
+		"POST ^/api/v1/render/preview/?$":                              auth.ScopeReadEntities,
+		"POST ^/api/v1/entities/?$":                                    auth.ScopeWriteEntities,
+		"PATCH ^/api/v1/entities/[^/]+/status/?$":                      auth.ScopeWriteEntities,
+		"PUT ^/api/v1/entities/[^/]+/?$":                               auth.ScopeWriteEntities,
+		"PATCH ^/api/v1/entities/[^/]+/?$":                             auth.ScopeWriteEntities,
+		"POST ^/api/v1/entities/[^/]+/restore/[^/]+/?$":                auth.ScopeWriteEntities,
+		"POST ^/api/v1/linking/suggest/[^/]+/?$":                       auth.ScopeReadEntities,
+		"POST ^/api/v1/linking/insert/?$":                              auth.ScopeWriteEntities,
+		"GET ^/api/v1/settings/seo/?$":                                 auth.ScopeReadSEO,
+		"PATCH ^/api/v1/settings/seo/?$":                               auth.ScopeWriteSEO,
+		"GET ^/api/v1/media/?$":                                        auth.ScopeReadMedia,
+		"POST ^/api/v1/media/upload/?$":                                auth.ScopeWriteMedia,
+		"GET ^/api/v1/forms/?$":                                        auth.ScopeReadForms,
+		"GET ^/api/v1/forms/" + formID + "/?$":                         auth.ScopeReadForms,
+		"GET ^/api/v1/forms/" + formID + "/submissions/?$":             auth.ScopeReadForms,
+		"GET ^/api/v1/redirects/?$":                                    auth.ScopeReadEntities,
+		"GET ^/api/v1/redirects/explain/?$":                            auth.ScopeReadEntities,
+		"POST ^/api/v1/redirects/?$":                                   auth.ScopeWriteRedirects,
+		"PUT ^/api/v1/redirects/" + formID + "/?$":                     auth.ScopeWriteRedirects,
+		"DELETE ^/api/v1/redirects/" + formID + "/?$":                  auth.ScopeWriteRedirects,
+		"GET ^/api/v1/menus/?$":                                        auth.ScopeReadEntities,
+		"GET ^/api/v1/menus/" + formID + "/?$":                         auth.ScopeReadEntities,
+		"POST ^/api/v1/menus/?$":                                       auth.ScopeWriteMenus,
+		"PUT ^/api/v1/menus/" + formID + "/?$":                         auth.ScopeWriteMenus,
+		"DELETE ^/api/v1/menus/" + formID + "/?$":                      auth.ScopeWriteMenus,
+		"POST ^/api/v1/menus/" + formID + "/items/?$":                  auth.ScopeWriteMenus,
+		"PUT ^/api/v1/menus/" + formID + "/items/?$":                   auth.ScopeWriteMenus,
+		"PUT ^/api/v1/menus/" + formID + "/items/" + formID + "/?$":    auth.ScopeWriteMenus,
+		"DELETE ^/api/v1/menus/" + formID + "/items/" + formID + "/?$": auth.ScopeWriteMenus,
+		"POST ^/api/v1/menus/" + formID + "/items/reorder/?$":          auth.ScopeWriteMenus,
 	}
 	if len(keyRoutes) != len(wantScope) {
 		t.Fatalf("%d allow-list rows, %d pinned scopes", len(keyRoutes), len(wantScope))
