@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: a WordPress import names the widgets it leaves behind
+
+- **What.** The scan and the report of a WordPress import now say which sidebar and footer widgets are not imported. With an application password they name each widget by area. Without one, they name the widgets that show on the old site's home page and on one post. For an export file they say that widgets are not in the file.
+- **Compatibility.** Nothing else about an import changes. A scan by address makes up to two more requests to the old site.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: images get 1600 and 2400 px copies
 
 - **What.** An image wider than 1024 px now also gets resized copies at 1600 and 2400 px, each made only when the original is larger, with WebP and AVIF copies where those are smaller. `srcset` and `<picture>` list them, so wide and high-density screens stop loading the original.

@@ -646,6 +646,7 @@ func (s *RESTSource) Load(ctx context.Context) (*Dump, error) {
 	s.leftBehind(ctx, d, acfItems)
 	s.elementorPostCSS(ctx, d)
 	s.notePatterns(ctx, d)
+	s.widgetsLeft(ctx, d)
 	s.loadSEO(ctx, d)
 	s.loadMenus(ctx, d)
 	if s.c.Authed() {
