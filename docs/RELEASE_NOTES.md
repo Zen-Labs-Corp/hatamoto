@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: the blog link stays in the menu after an import from an export file
+
+- **What.** A menu item that links to the page listing the posts, and shows that page's own title, arrived without a name and without a link: a gap in the header. It now has the page's title and links to the blog here.
+- **Compatibility.** New imports and re-syncs only. For an earlier import, edit the item in Menus or import again.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: Elementor's Basic Gallery and the links of its boxes are imported
 
 - **What.** From an export file, the pictures of an Elementor **Basic Gallery** were left out and the report counted the gallery as imported. They now arrive. A picture box or an icon box with a link and no button (a phone number, for example) keeps the link on its picture and its title. A picture keeps the caption typed in Elementor.
