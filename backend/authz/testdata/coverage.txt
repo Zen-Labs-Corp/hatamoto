@@ -71,11 +71,11 @@ internal/server/server_core.go group user.manage roles=owner  # :72
 internal/server/server_core.go group plugin.manage,plugin.grant roles=owner  # :83
 internal/server/server_core.go group schema.manage roles=owner  # :114 owner session, or key read (schema.read)
 internal/server/server_core.go group apikey.manage roles=owner  # :181
-internal/server/server_core.go group form.submission.read roles=owner,editor  # :176 GET /forms/{id}/submissions, /{submissionId}
+internal/server/server_core.go group form.submission.read roles=owner,editor  # :187 GET /forms/{id}/submissions, /{submissionId}
 internal/server/server_core.go group robots.policy.write roles=owner  # :248
 internal/server/server_core.go group author.manage roles=owner,editor  # :253
 internal/server/server_core.go group term.manage roles=owner  # :284 owner session, or key scope (term.read / term.manage)
-internal/server/server_core.go group entity.terms.update roles=owner,editor  # :278
+internal/server/server_core.go group entity.terms.update roles=owner,editor  # :295
 internal/server/site_settings_handlers.go group settings.manage,theme.manage roles=owner  # :140
 
 # --- inline gates in admin handlers ---
@@ -119,7 +119,7 @@ internal/admin/versions_nodes.go inline entity.version.restore roles=owner,edito
 # --- editor-allowed routes with no role gate (default: any signed-in user) ---
 internal/admin/forms.go inline form.manage,form.submission.manage roles=owner,editor  # POST /forms, PUT definition, delete; submission status, email, bulk, delete, export
 internal/admin/forms_tabs.go inline form.manage roles=owner,editor  # :36 duplicate
-internal/server/server_core.go inline form.manage,form.submission.manage,section_template.manage,link.rule.manage,redirect.manage roles=owner,editor  # /forms, /section-templates, /linking/rules, /404-log writes
+internal/server/server_core.go inline form.manage,form.submission.manage,section_template.manage,link.rule.manage,redirect.manage roles=owner,editor  # /forms, /section-templates, /linking/rules, /404-log writes; keys: write:forms on form create/update/delete (keyRoutes)
 
 # --- capability flags (what a screen shows; no 403) ---
 internal/admin/analytics_agent.go flag robots.policy.write roles=owner  # :132
