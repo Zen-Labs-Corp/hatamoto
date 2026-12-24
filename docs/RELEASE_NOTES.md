@@ -269,6 +269,10 @@
 
 - **What.** For most SEO plugins the WordPress import reads titles, descriptions and robots settings from the public pages. A site with a coming soon or maintenance plugin switched on answers every address with the same page, so every imported post took that page's title, and its `noindex` where it had one. The import now recognises a page that at least half of the addresses share, leaves its SEO data out and says so in the scan, with the advice to switch the plugin off and scan again. A site that answers 503 gets the same advice.
 - **Compatibility.** WordPress imports from a site's address only. Yoast SEO is read another way and was not affected. A page imported with a wrong title before is corrected by a re-sync.
+## Next release: the WordPress import asks again when a connection breaks
+
+- **What.** A connection to the old site that broke in the middle of an answer was not retried. A cut in the list of categories left the site without categories, and a cut in the list of posts stopped the scan with "unexpected EOF". Such an answer is now asked for again, up to four times, like any other network error; files too. A site in maintenance mode that asks to be left alone for more than five minutes (503 with `Retry-After`) is no longer waited for at every address, which made a scan of seconds take minutes.
+- **Compatibility.** WordPress imports only. A timeout while reading is still not retried.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies
