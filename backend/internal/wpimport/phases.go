@@ -200,8 +200,18 @@ func truncateRunes(s string, n int) string {
 	return strings.TrimSpace(s)
 }
 
+// postArchivePath is where this site lists its posts.
+func (r *Runner) postArchivePath(ctx context.Context) string {
+	if r.d != nil && r.d.Entities != nil {
+		if snap, err := r.d.Entities.URLRegistry().Snapshot(ctx); err == nil {
+			return snap.PostArchivePath()
+		}
+	}
+	return "/blog"
+}
+
 func (r *Runner) postsPage() *Item {
-	if r.dump.Site.PostsPageID == 0 {
+	if r.dump == nil || r.dump.Site.PostsPageID == 0 {
 		return nil
 	}
 	id := fmt.Sprint(r.dump.Site.PostsPageID)
@@ -682,6 +692,13 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 	// A menu item WordPress shows with its target's title has an empty title of
 	// its own (the usual case for pages and terms): the label is that title.
 	ri := menu.ReplaceItem{Label: strings.TrimSpace(it.Title), OpenInNewTab: it.NewTab}
+	if pp := r.postsPage(); pp != nil && it.Type == "post_type" && it.ObjectID == pp.ID {
+		// The page that lists the posts is the post archive here, not a page.
+		path := r.postArchivePath(ctx)
+		ri.Label = firstNonEmpty(ri.Label, strings.TrimSpace(pp.Title), "Blog")
+		ri.URL, ri.LinkType = &path, menu.LinkTypeCustom
+		return ri, true
+	}
 	if it.Type == "post_type" {
 		if r.deleted[it.ObjectID] {
 			r.menuDeleted++
