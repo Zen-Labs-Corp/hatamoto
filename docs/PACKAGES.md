@@ -395,6 +395,9 @@ update (offered when the registry has a newer version), upload a `.hmp`.
 - **Turn off** unloads a plugin but keeps its package, grants and data.
 - A **theme** asks for no permissions and stays inactive until activated
   (see THEMES.md).
+- The REST routes `POST /api/v1/themes/upload` and `POST /api/v1/themes/install`
+  (`write:themes`, owner-created keys only) apply the same install policy and
+  accept themes only; plugins and kits are refused.
 
 A package installed by the CLI (or by another replica) is picked up by running
 servers within about five seconds (one second outside production).

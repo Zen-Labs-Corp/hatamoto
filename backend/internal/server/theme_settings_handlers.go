@@ -165,7 +165,13 @@ func (h *themeSettingsHandlers) handlePutSettings(w http.ResponseWriter, r *http
 	if merged == nil {
 		merged = map[string]any{}
 	}
-	maps.Copy(merged, body.Values)
+	for k, v := range body.Values {
+		if v == nil {
+			delete(merged, k) // null removes the stored value; the schema default applies again
+			continue
+		}
+		merged[k] = v
+	}
 	fields, err := m.SaveThemeSettings(r.Context(), name, merged)
 	if err != nil {
 		h.logger.Error("save theme settings failed", "theme", name, "err", err)
@@ -179,8 +185,13 @@ func (h *themeSettingsHandlers) handlePutSettings(w http.ResponseWriter, r *http
 	h.invalidate(r.Context())
 	changed := []string{}
 	for k, v := range merged {
-		if !reflect.DeepEqual(v, prev[k]) {
+		if pv, had := prev[k]; !had || !reflect.DeepEqual(v, pv) {
 			changed = append(changed, k)
+		}
+	}
+	for k := range prev {
+		if _, kept := merged[k]; !kept {
+			changed = append(changed, k) // removed
 		}
 	}
 	slices.Sort(changed)

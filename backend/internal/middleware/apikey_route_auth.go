@@ -80,12 +80,15 @@ var (
 		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/tracking/?$`), authz.ActionSettingsManage},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
 		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
-		// Themes: list installed themes and read and change a theme's settings
-		// values; write:themes (owner-created keys only). No install, upload or
-		// activate rows.
+		// Themes: list installed themes, read and change a theme's settings
+		// values, upload or install (registry, by name) a theme and activate one;
+		// write:themes (owner-created keys only). Uninstall is not here.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/themes/?$`), authz.ActionThemeManage},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/themes/` + themeName + `/settings/?$`), authz.ActionThemeManage},
 		{http.MethodPut, keyRoutePattern(`^/api/v1/themes/` + themeName + `/settings/?$`), authz.ActionThemeManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/themes/upload/?$`), authz.ActionThemeManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/themes/install/?$`), authz.ActionThemeManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/themes/` + themeName + `/activate/?$`), authz.ActionThemeManage},
 		// Media: list and upload only; per-item routes stay closed.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/media/?$`), authz.ActionMediaRead},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/media/upload/?$`), authz.ActionMediaUpload},

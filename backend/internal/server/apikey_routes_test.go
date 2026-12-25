@@ -111,6 +111,9 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"GET /api/v1/themes/":                          true, // write:themes (owner-created)
 		"GET /api/v1/themes/{name}/settings":           true,
 		"PUT /api/v1/themes/{name}/settings":           true,
+		"POST /api/v1/themes/upload":                   true,
+		"POST /api/v1/themes/install":                  true,
+		"POST /api/v1/themes/{name}/activate":          true,
 		"GET /api/v1/media/":                           true, // read:media
 		"POST /api/v1/media/upload":                    true, // write:media
 		"GET /api/v1/forms/":                           true, // read:forms

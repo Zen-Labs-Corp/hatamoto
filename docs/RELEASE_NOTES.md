@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: API keys install and activate themes over REST
+
+- **What.** `write:themes` now also unlocks `POST /api/v1/themes/upload` (a raw signed `.hmp`, `application/octet-stream`), `POST /api/v1/themes/install` (`{"name": "<theme>"}` from the registry) and `POST /api/v1/themes/{name}/activate`, with the same signature and confirmation rules as the admin. A replace that needs confirmation answers 409 until sent again with `?confirm=true`; an activation that would lose section types answers 409 until sent with `{"force":true}`. Changes are audited as the key, with `via: api`. In `PUT /api/v1/themes/{name}/settings` a `null` value now removes the stored value.
+- **Compatibility.** Owner-created `*` keys gain theme install and activate. Keys created by an editor do not. Package audit rows made over REST now carry the key id; admin and command-line rows are unchanged.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: API keys read and change theme settings over REST
 
 - **What.** New owner-only scope `write:themes`: `GET /api/v1/themes/` lists the installed themes, and `GET` and `PUT /api/v1/themes/{name}/settings` read and change a theme's setting values. `PUT` merges the sent keys and validates them against the theme's settings schema; saves made with a key are audited as the key.
