@@ -48,6 +48,7 @@ GET /admin/entities/{id}/builder/seo -> admin.(*Admin).handleBuilderSEO-fm
 GET /admin/entities/{id}/builder/translations -> admin.(*Admin).handleBuilderTranslations-fm
 GET /admin/entities/{id}/delete -> admin.(*Admin).handleEntityDeleteConfirm-fm
 GET /admin/entities/{id}/edit -> admin.(*Admin).handleEntityEditor-fm
+GET /admin/entities/{id}/edit/crawler-sheet -> admin.(*Admin).handleCrawlerSheet-fm
 GET /admin/entities/{id}/edit/preview/{token} -> admin.(*Admin).handlePreviewFrame-fm
 GET /admin/entities/{id}/share -> admin.(*Admin).handleShare-fm
 GET /admin/entities/{id}/translations -> admin.(*Admin).handleTranslations-fm

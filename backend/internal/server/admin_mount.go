@@ -189,6 +189,7 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.SiteGraph = s.siteGraphPreview
 	}
 	d.AIFiles = s.aiFilesStatus
+	d.CrawlerSheet = s.crawlerSheetPreview
 	if s.backups != nil {
 		d.Backups = s.backups
 	}
