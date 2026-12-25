@@ -17,15 +17,18 @@ const (
 	MaxAISummaryRunes = 300
 )
 
-// AIFiles drives /llms.txt and /llms-full.txt. The zero value is the default:
-// both files on. Switches are stored inverted so documents saved before this
-// key existed keep both files published.
+// AIFiles drives /llms.txt and /llms-full.txt, and whether AI crawlers get the
+// crawler version of switched posts. The zero value is the default: both files
+// on. The file switches are stored inverted so documents saved before this key
+// existed keep both files published. CrawlerVersions is not inverted: the zero
+// value (absent) is off, so nothing changes until an owner turns it on.
 type AIFiles struct {
-	LLMsOff   bool   `json:"llms_off,omitzero"`
-	FullOff   bool   `json:"full_off,omitzero"`
-	Summary   string `json:"summary,omitzero"`
-	Posts     int    `json:"posts,omitzero"`       // 0 = DefaultAIPosts
-	FullCapKB int    `json:"full_cap_kb,omitzero"` // 0 = DefaultFullCapKB
+	LLMsOff         bool   `json:"llms_off,omitzero"`
+	FullOff         bool   `json:"full_off,omitzero"`
+	Summary         string `json:"summary,omitzero"`
+	Posts           int    `json:"posts,omitzero"`            // 0 = DefaultAIPosts
+	FullCapKB       int    `json:"full_cap_kb,omitzero"`      // 0 = DefaultFullCapKB
+	CrawlerVersions bool   `json:"crawler_versions,omitzero"` // serve the fact sheet of switched posts to AI crawlers
 }
 
 // IsZero reports whether no AI files setting is saved.
