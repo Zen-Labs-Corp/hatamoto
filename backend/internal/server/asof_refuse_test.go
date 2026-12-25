@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,6 +35,7 @@ func TestAsOfRefuse(t *testing.T) {
 		"comment edit":   s.handleCommentEdit,
 		"comment delete": s.handleCommentDelete,
 		"comment form":   s.handleCommentFormLive,
+		"login":          s.handleLogin,
 	}
 	do := func(h http.HandlerFunc, cs ...*http.Cookie) (code int) {
 		r := httptest.NewRequest(http.MethodPost, "/-/x", nil)
@@ -65,6 +67,15 @@ func TestAsOfRefuse(t *testing.T) {
 		if got := do(h, cookie(owner), sess("editor")); got == http.StatusConflict {
 			t.Errorf("%s: another user's cookie was refused", name)
 		}
+	}
+
+	lr := httptest.NewRequest(http.MethodPost, "/api/login", nil)
+	lr.AddCookie(cookie(owner))
+	lr.AddCookie(sess("owner"))
+	lw := httptest.NewRecorder()
+	s.handleLogin(lw, lr)
+	if ct := lw.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Errorf("login 409 Content-Type = %q, want JSON", ct)
 	}
 
 	var nilServer = &Server{}
