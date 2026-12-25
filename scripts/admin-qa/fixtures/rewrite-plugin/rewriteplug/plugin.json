@@ -1,0 +1,9 @@
+{
+  "name": "rewriteplug",
+  "version": "0.1.0",
+  "sdk": "^0.37",
+  "description": "QA fixture: a rewrite provider for the Answers page. Use it through run-local.sh, which builds its plugin.wasm.",
+  "rewrite_provider": true,
+  "permissions": ["answers.rewrite"],
+  "config": { "mode": "echo" }
+}
