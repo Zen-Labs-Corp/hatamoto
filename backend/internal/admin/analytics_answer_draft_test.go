@@ -1,9 +1,11 @@
 package admin
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -28,6 +30,7 @@ type fakeDrafter struct {
 	rewrites                    []sdk.RewriteText
 	rewriteErr, stageErr        error
 	locked                      bool
+	stageDeadline               time.Time
 	inputs                      []sdk.AnswersRewriteValue
 	staged                      []string // the staged bodies
 	opens, rewriteCalls, stages int
@@ -53,10 +56,11 @@ func (f *fakeDrafter) Rewrite(_ context.Context, _ string, in sdk.AnswersRewrite
 	return f.rewrites, f.rewriteErr
 }
 
-func (f *fakeDrafter) StageDraft(_ context.Context, _ string, _ *entity.Entity, _, body string) (int64, error) {
+func (f *fakeDrafter) StageDraft(ctx context.Context, _ string, _ *entity.Entity, _, body string) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.stages++
+	f.stageDeadline, _ = ctx.Deadline()
 	f.staged = append(f.staged, body)
 	return 7, f.stageErr
 }
@@ -338,7 +342,7 @@ func TestAnswerDraftPost(t *testing.T) {
 		}{
 			{ErrAnswerDraftOpen, "open", "“rw” already has a suggestion waiting for review on this page. No draft was made."},
 			{ErrAnswerDraftOwn, "own", "“rw” made this page, so it does not suggest edits to it. No draft was made."},
-			{errors.New("db down"), "failed", "The rewrite plugin did not answer. No draft was made."},
+			{errors.New("db down"), "stage-failed", "The rewrite plugin answered, but the draft could not be saved. No draft was made."},
 		} {
 			d := one()
 			d.stageErr = tc.err
@@ -351,6 +355,22 @@ func TestAnswerDraftPost(t *testing.T) {
 			if len(*events) != 1 || (*events)[0].Detail["result"] != tc.word {
 				t.Errorf("stage %v: audit %+v", tc.err, *events)
 			}
+		}
+	})
+
+	t.Run("staging failure is logged and has its own budget", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		d.stageErr = errors.New("db down")
+		g := draftRig(t, d, answersBody)
+		var logs bytes.Buffer
+		g.a.deps.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+		draftPost(g, "owner-token", sum, answerIDs()[0])
+		if out := logs.String(); !strings.Contains(out, "answers: draft staging failed") || !strings.Contains(out, "db down") {
+			t.Errorf("log = %q", out)
+		}
+		if left := time.Until(d.stageDeadline); left <= 0 || left > answerStageBudget {
+			t.Errorf("staging deadline in %v, want within %v", left, answerStageBudget)
 		}
 	})
 

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/logutil"
 	"hatamoto.dev/core/internal/seopanel"
 	"hatamoto.dev/sdk"
 )
@@ -17,6 +18,10 @@ import (
 // answerDraftWindow is how long one press may take: the plugin's longest allowed
 // call plus the host's own work (ADR 0019 s4).
 const answerDraftWindow = time.Duration(sdk.MaxRewriteTimeoutMS)*time.Millisecond + 7*time.Second
+
+// answerStageBudget is the time staging gets once the plugin has answered. It
+// does not depend on how long the plugin took.
+const answerStageBudget = 5 * time.Second
 
 // answerDraftOutcome is how one press ended: the audit word and the flash.
 type answerDraftOutcome struct{ result, kind, message string }
@@ -137,8 +142,14 @@ func (a *Admin) answerDraftRun(w http.ResponseWriter, r *http.Request, drafter A
 	if str(attrsMap(e.Attributes), attr) == "" {
 		attr = "body"
 	}
-	if _, err := drafter.StageDraft(ctx, plugin, e, attr, newBody); err != nil {
-		return answerDraftFlash(err, title)
+	stageCtx, stageCancel := context.WithTimeout(r.Context(), answerStageBudget)
+	defer stageCancel()
+	if _, err := drafter.StageDraft(stageCtx, plugin, e, attr, newBody); err != nil {
+		if errors.Is(err, ErrAnswerDraftOpen) || errors.Is(err, ErrAnswerDraftOwn) {
+			return answerDraftFlash(err, title)
+		}
+		a.logger().Warn("answers: draft staging failed", "entity", e.ID.String(), "plugin", plugin, "err", logutil.Line(err.Error()))
+		return answerDraftOutcome{"stage-failed", "error", "The rewrite plugin answered, but the draft could not be saved. No draft was made."}
 	}
 	return answerDraftOutcome{"staged", "success", "Draft ready: " + strconv.Itoa(*applied) + " of " + strconv.Itoa(skipped) + " skipped sentences rewritten, " + strconv.Itoa(skipped-*applied) + " left as it was."}
 }
