@@ -813,3 +813,71 @@ func TestBlogEditorRefusesTitleExactWithoutTitle(t *testing.T) {
 	}
 	has(t, rec.Body.String(), "needs an SEO title; it was not saved.", "seo_title_exact-error")
 }
+
+func TestBlogEditorCrawlerVersionRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	r := newBlogRig(t)
+	crawlerVersion := func() (any, bool) {
+		seo, _ := r.attrs()["seo"].(map[string]any)
+		v, ok := seo["crawler_version"]
+		return v, ok
+	}
+	save := func(f url.Values) {
+		t.Helper()
+		f.Set("_op", "save")
+		if rec := r.post(r.path(), f); rec.Code != 303 {
+			t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+		}
+	}
+
+	f := r.form(t)
+	f.Set("seo_keyword", "go servers")
+	f.Set("_seo_crawler", "1")
+	f.Set("seo_crawler", "true")
+	save(f)
+	got := r.attrs()
+	seo, _ := got["seo"].(map[string]any)
+	if v, _ := crawlerVersion(); v != true || got["keep_me"] != float64(1) || seo["focus_keyword"] != "go servers" {
+		t.Errorf("switch on: %v", got)
+	}
+
+	// A save without the marker (a script, an older form) keeps the stored value.
+	f = r.form(t)
+	f.Del("_seo_crawler")
+	f.Del("seo_crawler")
+	save(f)
+	if v, _ := crawlerVersion(); v != true {
+		t.Errorf("no marker wiped the value: %v", r.attrs())
+	}
+
+	// The marker with no box switches it off and removes the key.
+	f = r.form(t)
+	f.Set("_seo_crawler", "1")
+	f.Del("seo_crawler")
+	save(f)
+	if _, ok := crawlerVersion(); ok {
+		t.Errorf("switch off left the key: %v", r.attrs())
+	}
+	if seo, _ := r.attrs()["seo"].(map[string]any); seo["focus_keyword"] != "go servers" || r.attrs()["keep_me"] != float64(1) {
+		t.Errorf("switch off lost other keys: %v", r.attrs())
+	}
+}
+
+func TestBlogBodyFromCrawlerVersion(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		seo  string
+		want bool
+	}{
+		"absent": {`{}`, false},
+		"false":  {`{"crawler_version":false}`, false},
+		"string": {`{"crawler_version":"true"}`, false},
+		"true":   {`{"crawler_version":true}`, true},
+	} {
+		if got := blogBodyFrom(attrsMap([]byte(`{"seo":` + tc.seo + `}`))).CrawlerVersion; got != tc.want {
+			t.Errorf("%s: got %v, want %v", name, got, tc.want)
+		}
+	}
+}
