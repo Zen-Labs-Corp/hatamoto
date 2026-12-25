@@ -102,8 +102,8 @@ Because the role is read each time the key is used, demoting the creator narrows
 
 By default only owners can create keys, so in practice keys carry an owner's role. Some points to know:
 
-- The scopes `read:seo`, `write:seo`, `write:terms`, `write:forms` and `write:settings` work only when the creator is an owner, even if the key holds `*`.
-- Some actions have no scope, so no key can do them whatever its creator is: managing users, settings that `write:settings` and `write:seo` do not cover (such as email, cookie consent and the age gate), plugins, themes other than the site theme design tokens (`PUT /api/v1/settings/site/theme` refuses every other key), keys and webhooks, deleting, exporting and sharing entries, and deciding a review. A key never approves a change.
+- The scopes `read:seo`, `write:seo`, `write:terms`, `write:forms`, `write:settings` and `write:themes` work only when the creator is an owner, even if the key holds `*`.
+- Some actions have no scope, so no key can do them whatever its creator is: managing users, settings that `write:settings` and `write:seo` do not cover (such as email, cookie consent and the age gate), plugins, installing, activating and removing themes (a key can only list themes and change their setting values, with `write:themes`; `PUT /api/v1/settings/site/theme` refuses every other key), keys and webhooks, deleting, exporting and sharing entries, and deciding a review. A key never approves a change.
 - With Review on, a key's publishing follows its creator's role. Keys made by an owner or reviewer publish directly. Keys made by an editor, author or contributor are held. [Edit your site with AI safely](../ai-seo/edit-your-site-with-ai-safely.md) shows how to use this.
 
 For the list of scopes and the command line, see the [Settings reference](settings-users-email.md).

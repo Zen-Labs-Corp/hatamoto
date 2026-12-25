@@ -23,7 +23,7 @@ run with `-tags=integration`; the others run with plain `go test`.
 | Visitors | Read public pages, submit public forms (including a file on a form that has a file field) | Everything else |
 | Reverse proxies | Tell the server the client address, only when listed in `HATAMOTO_TRUSTED_PROXIES` (loopback by default) | Anything from an unlisted address |
 
-The SEO, terms, forms-write and settings key scopes (`read:seo`, `write:seo`, `write:terms`, `write:forms`, `write:settings`) work only while the key's creator is an owner, also through `*`. Keys minted with `hatamoto apikey create --as <editor>` do not get them.
+The SEO, terms, forms-write and settings key scopes (`read:seo`, `write:seo`, `write:terms`, `write:forms`, `write:settings`, `write:themes`) work only while the key's creator is an owner, also through `*`. Keys minted with `hatamoto apikey create --as <editor>` do not get them.
 
 The default role for accounts created by single sign-on may be any of the six built-in roles, so an owner can have new sign-ins start as Read-only.
 
