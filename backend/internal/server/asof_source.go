@@ -158,10 +158,8 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 			if err != nil {
 				return nil, err
 			}
-			if years != nil {
-				if floor := time.Now().UTC().AddDate(-*years, 0, 0); floor.After(start) {
-					start = floor
-				}
+			if floor, capped := history.RetentionFloor(time.Now(), years); capped && floor.After(start) {
+				start = floor
 			}
 		}
 	}

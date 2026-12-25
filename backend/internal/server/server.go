@@ -181,13 +181,17 @@ type Server struct {
 	// publicContentAPIOn overrides the public content API switch read; a
 	// test seam (nil in production).
 	publicContentAPIOn func(context.Context) bool
-	seoLogOnce         sync.Once
-	indexNow           *indexnow.Runner // nil in demo mode
-	indexNowBaseWarn   sync.Once
-	purge              *cdnpurge.Runner // nil when no purge target is set, and in demo mode
-	purgeBaseWarn      sync.Once
-	spamVerifier       *spam.HTTPVerifier
-	emailService       *email.Service
+	// publicContentAsOfOn overrides the ?as_of switch read; a test seam.
+	publicContentAsOfOn func(context.Context) bool
+	// publicAsOfSources caches the sources behind the public API's ?as_of.
+	publicAsOfSources *asOfCache
+	seoLogOnce        sync.Once
+	indexNow          *indexnow.Runner // nil in demo mode
+	indexNowBaseWarn  sync.Once
+	purge             *cdnpurge.Runner // nil when no purge target is set, and in demo mode
+	purgeBaseWarn     sync.Once
+	spamVerifier      *spam.HTTPVerifier
+	emailService      *email.Service
 	// comments is the comment store (nil without a database or server secret).
 	comments *comment.Service
 	// commentIdentity confirms commenter emails and signs hm_c (nil = confirm route 404s).
@@ -406,11 +410,12 @@ func New(cfg *config.Config, db *database.DB, logger *slog.Logger) *Server {
 	applyTrustedCDN(cfg, db, logger)
 
 	s := &Server{
-		cfg:    cfg,
-		db:     db,
-		mux:    http.NewServeMux(),
-		logger: logger,
-		idle:   newIdleGate(cfg),
+		cfg:               cfg,
+		publicAsOfSources: &asOfCache{now: time.Now},
+		db:                db,
+		mux:               http.NewServeMux(),
+		logger:            logger,
+		idle:              newIdleGate(cfg),
 	}
 	s.compressOn.Store(true)
 	c := llmsFlightCap(cfg.Database.LLMsAcquireTimeout)
