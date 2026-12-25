@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -131,8 +132,8 @@ func (d *PluginDB) begin(ctx context.Context, plugin string) (pgx.Tx, error) {
 		return nil, err
 	}
 	opts := pgx.TxOptions{}
-	if _, inRun := RunFrom(ctx); inRun {
-		opts.AccessMode = pgx.ReadOnly // a run never writes plugin storage
+	if _, inRun := RunFrom(ctx); inRun || contentsource.ReadOnly(ctx) {
+		opts.AccessMode = pgx.ReadOnly // a run or a view of the past never writes plugin storage
 	}
 	tx, err := pool.BeginTx(ctx, opts)
 	if err != nil {
