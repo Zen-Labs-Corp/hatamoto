@@ -71,6 +71,7 @@ func TestGrowthPageGoldens(t *testing.T) {
 		d.Growth.Packages = pk
 		d.Growth.Menus, d.Growth.Forms, d.Growth.Agents, d.Growth.Linking, d.Growth.Plugins = fm, ff, stats, fl, fp
 		d.Growth.Referrals = fakeReferrals{}
+		d.Content.Entities = seedAnswerEntities(t)
 		d.Growth.Traffic = &fakeTraffic{from: time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)}
 		d.Growth.Conversions = &fakeConversions{}
 		d.Growth.Explain = fakeExplainer{answers: map[string]URLExplanation{"/old": {Redirects: &redirect.Answer{Path: "/old", Normalised: "/old", MatchedBy: "db_rules",
@@ -89,6 +90,7 @@ func TestGrowthPageGoldens(t *testing.T) {
 		{"analytics-conversions", "/admin/analytics/conversions?from=2026-01-01&to=2026-01-03"},
 		{"analytics-google", "/admin/analytics/google?from=2026-01-01&to=2026-01-03"},
 		{"analytics-content", "/admin/analytics/content?from=2026-01-01&to=2026-01-03"},
+		{"analytics-answers", "/admin/analytics/answers?from=2026-01-01&to=2026-01-03"},
 		{"analytics-referrals", "/admin/analytics/referrals?from=2026-01-01&to=2026-01-03"},
 		{"analytics-health", "/admin/analytics/health?from=2026-01-01&to=2026-01-03"},
 		{"analytics-agent", "/admin/analytics/agents/gptbot?from=2026-01-01&to=2026-01-03"},
