@@ -75,6 +75,9 @@ func TestHistoryPage(t *testing.T) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
+	if !strings.Contains(body, `aria-label="View site here, `) {
+		t.Error("row button's accessible name must start with its visible text (View site here)")
+	}
 	if a, b := strings.Index(body, "About us"), strings.Index(body, "Contact"); a > b {
 		t.Error("rows are not newest first")
 	}
