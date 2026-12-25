@@ -59,6 +59,9 @@ const (
 	// Site settings (Settings > General and the theme design tokens): owner-created
 	// keys only. There is no read:settings; write:settings also reads them.
 	ScopeWriteSettings APIKeyScope = "write:settings"
+	// Themes (list installed themes, read and change theme setting values):
+	// owner-created keys only. There is no read:themes; write:themes also reads.
+	ScopeWriteThemes APIKeyScope = "write:themes"
 	// Comments moderation (commenter names and comment text; never email/IP through keys).
 	// write:comments implies read:comments.
 	ScopeReadComments  APIKeyScope = "read:comments"
@@ -86,6 +89,7 @@ func ValidScopes() []APIKeyScope {
 		ScopeReadForms,
 		ScopeWriteForms,
 		ScopeWriteSettings,
+		ScopeWriteThemes,
 		ScopeReadComments,
 		ScopeWriteComments,
 		ScopeAll,
@@ -565,7 +569,7 @@ func (s *APIKeyService) RecordUsage(ctx context.Context, keyID uuid.UUID, ipAddr
 // admin. A key holds them only while its creator is an owner.
 func OwnerOnlyScope(s APIKeyScope) bool {
 	switch s {
-	case ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms, ScopeWriteForms, ScopeWriteSettings:
+	case ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms, ScopeWriteForms, ScopeWriteSettings, ScopeWriteThemes:
 		return true
 	}
 	return false
