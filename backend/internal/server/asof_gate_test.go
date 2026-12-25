@@ -162,6 +162,13 @@ func TestAsOfEntry(t *testing.T) {
 	if w := do(asOfEntryPath+"?when="+at+"&next=https://evil.test/", "owner"); w.Header().Get("Location") != "/" {
 		t.Errorf("open redirect: %q", w.Header().Get("Location"))
 	}
+	// A time outside the UnixNano range is clamped, not wrapped into a future time.
+	w = do(asOfEntryPath+"?when=0001-01-01T00:00:00Z", "owner")
+	if cs := w.Result().Cookies(); w.Code != http.StatusSeeOther || len(cs) != 1 {
+		t.Fatalf("year 1 = %d %v", w.Code, cs)
+	} else if got, _, ok := g.parse(cs[0].Value); !ok || !got.Equal(time.Unix(0, 0)) {
+		t.Errorf("year 1 parsed as %v %v, want the epoch", got, ok)
+	}
 	future := asOfTestNow.Add(time.Hour).Format(time.RFC3339)
 	if w := do(asOfEntryPath+"?when="+future, "owner"); w.Code != http.StatusBadRequest {
 		t.Errorf("future = %d, want 400", w.Code)

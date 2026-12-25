@@ -25,6 +25,9 @@ const (
 	asOfParam     = "when" // ?when=<RFC 3339 time>|off
 )
 
+// asOfEarliest is the earliest time the cookie carries; it is far inside the range of UnixNano.
+var asOfEarliest = time.Unix(0, 0).UTC()
+
 // asOfGate decides whether a request renders the site as of a past time: a signed,
 // short-lived cookie naming the time and the user, plus a live owner or superadmin session.
 type asOfGate struct {
@@ -175,7 +178,12 @@ func (s *Server) handleAsOfEntry(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "when must be a past time in RFC 3339 format", http.StatusBadRequest)
 			return
 		}
-		c.Value = g.sign(at.UTC(), claims.UserID, now.Add(asOfTTL))
+		// UnixNano wraps outside 1678-2262, and history starts later than 1970 anyway.
+		at = at.UTC()
+		if at.Before(asOfEarliest) {
+			at = asOfEarliest
+		}
+		c.Value = g.sign(at, claims.UserID, now.Add(asOfTTL))
 		c.MaxAge = int(asOfTTL.Seconds())
 	}
 	http.SetCookie(w, c)
