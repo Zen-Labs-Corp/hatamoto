@@ -160,8 +160,11 @@ func TestAnswersPage(t *testing.T) {
 		if n != 25 || !strings.Contains(body, "apage=2") {
 			t.Errorf("page 1: %d rows, apage link %v", n, strings.Contains(body, "apage=2"))
 		}
-		if strings.Contains(body, "?page=") || strings.Contains(body, "&amp;page=") {
-			t.Error("pager uses the page param")
+		// Row links carry ?page=<id>; the pager links must not.
+		for _, href := range regexp.MustCompile(`href="([^"]*apage=[^"]*)"`).FindAllStringSubmatch(body, -1) {
+			if strings.Contains(href[1], "?page=") || strings.Contains(href[1], "&amp;page=") {
+				t.Errorf("pager link uses the page param: %s", href[1])
+			}
 		}
 		if n, _ := count("/admin/analytics/answers?apage=2"); n != 5 {
 			t.Errorf("page 2: %d rows, want 5", n)

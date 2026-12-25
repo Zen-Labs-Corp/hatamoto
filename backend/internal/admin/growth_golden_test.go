@@ -91,6 +91,7 @@ func TestGrowthPageGoldens(t *testing.T) {
 		{"analytics-google", "/admin/analytics/google?from=2026-01-01&to=2026-01-03"},
 		{"analytics-content", "/admin/analytics/content?from=2026-01-01&to=2026-01-03"},
 		{"analytics-answers", "/admin/analytics/answers?from=2026-01-01&to=2026-01-03"},
+		{"analytics-answer", "/admin/analytics/answers?page=00000000-0000-4000-8000-0000000000a1"},
 		{"analytics-referrals", "/admin/analytics/referrals?from=2026-01-01&to=2026-01-03"},
 		{"analytics-health", "/admin/analytics/health?from=2026-01-01&to=2026-01-03"},
 		{"analytics-agent", "/admin/analytics/agents/gptbot?from=2026-01-01&to=2026-01-03"},

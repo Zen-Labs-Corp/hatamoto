@@ -75,6 +75,7 @@ export const screens = [
   { name: "analytics-google", path: "/admin/analytics/google", mock: null, roles: OE, primary: true },
   { name: "analytics-content", path: "/admin/analytics/content", mock: null, roles: OE, primary: true },
   { name: "analytics-answers", path: "/admin/analytics/answers", mock: null, roles: OE, primary: true },
+  { name: "analytics-answer-page", path: "/admin/analytics/answers?page={post}", mock: null, roles: OE },
   { name: "analytics-referrals", path: "/admin/analytics/referrals", legacy: "/admin/analytics/pageviews", mock: null, roles: OE, primary: true },
   { name: "analytics-health", path: "/admin/analytics/health", mock: null, roles: OE, primary: true },
   // Populated only with QA_SEED_ANALYTICS=1; without rows the page still answers 200 with empty cards.

@@ -42,6 +42,9 @@ type fakeAgentStats struct {
 	// answers is what TopPublishedPages answers, paged (answerRows when nil); answersErr fails it.
 	answers    []agents.PageRow
 	answersErr error
+	// fetch7d and fetch30d are what EntityAIFetches answers; fetchErr fails it.
+	fetch7d, fetch30d int64
+	fetchErr          error
 	// lastRange is the range Overview was last asked for.
 	lastRange agents.Range
 	// prev is what Overview answers for a range ending on prevTo (the previous period).
@@ -196,6 +199,9 @@ func (f *fakeAgentStats) TopPublishedPages(_ context.Context, _ agents.Range, p 
 		return []agents.PageRow{}, len(all), nil
 	}
 	return all[p.Offset:min(p.Offset+p.Limit, len(all))], len(all), nil
+}
+func (f *fakeAgentStats) EntityAIFetches(context.Context, uuid.UUID, time.Time) (int64, int64, error) {
+	return f.fetch7d, f.fetch30d, f.fetchErr
 }
 func (f *fakeAgentStats) FetchesBySchema(context.Context, agents.Range) ([]agents.SeriesPoint, error) {
 	return []agents.SeriesPoint{{Day: day(-1), Key: "blog-post", Hits: 5}, {Day: day(0), Key: "blog-post", Hits: 3}, {Day: day(0), Key: "", Hits: 2}}, nil

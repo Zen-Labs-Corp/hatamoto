@@ -330,7 +330,7 @@ the page is, or only how the same data is shown?
 
 | Choice | Row | Why |
 |---|---|---|
-| AI analytics: Overview, Traffic, Conversions, Content, Crawlers, Google, Referrals, Health | sub-sidebar (`hm/areanav`), not tabs | eight sections of one area, like Settings and Theme |
+| AI analytics: Overview, Traffic, Conversions, Content, Answers, Crawlers, Google, Referrals, Health | sub-sidebar (`hm/areanav`), not tabs | nine sections of one area, like Settings and Theme |
 | Group the chart: By operator, By purpose | pills | the same chart regrouped |
 | Date range | date picker in the page header; `ui.DateRange.Compare` adds a "Compare to previous period" switch inside it | one control for presets, custom ranges and the comparison |
 | Media: Grid, List | pills | the same files, another layout |
@@ -338,7 +338,7 @@ the page is, or only how the same data is shown?
 | Taxonomies: one tab per kind | tabs, level 2 under Entity models | a different set of terms |
 
 **AI analytics is an area, not a tab row.** Like Settings and Theme it has its own secondary sidebar
-(`hm/areanav`, a select on phones) with eight sections: Overview, Traffic, Conversions, Content, Crawlers, Google, Referrals and Health.
+(`hm/areanav`, a select on phones) with nine sections: Overview, Traffic, Conversions, Content, Answers, Crawlers, Google, Referrals and Health.
 The agent page (`<admin>/analytics/agents/{id}`) keeps Crawlers current. Add a section by registering it in
 `analyticsRegistry` (`settings_nav.go`), never by putting a tab row in the page.
 
