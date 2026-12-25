@@ -22,6 +22,9 @@ import (
 type AnswerDrafter interface {
 	// Source names the one rewrite plugin; plugin is valid only when n == 1.
 	Source() (plugin string, n int)
+	// Ungranted names an installed rewrite plugin that has not been granted
+	// answers.rewrite yet, "" for none.
+	Ungranted() string
 	// OpenDraft is the plugin's open suggestion on the entry, if any.
 	OpenDraft(ctx context.Context, plugin string, entry uuid.UUID) (AnswerOpenDraft, bool, error)
 	// Rewrite asks the plugin for better wording. Its errors are the ErrAnswerRewrite* values.
@@ -122,6 +125,11 @@ func (a *Admin) answerDraftView(ctx context.Context, e *entity.Entity, qa seopan
 	switch {
 	case n == 0:
 		v.Line = "Better wording needs a rewrite plugin. Install one under Plugins."
+		if drafter != nil {
+			if name := drafter.Ungranted(); name != "" {
+				v.Line = "“" + a.pluginTitle(name) + "” can give better wording once it is allowed to. Turn on answers.rewrite on its Permissions tab under Plugins."
+			}
+		}
 		return v
 	case n > 1:
 		v.Line = "More than one plugin offers better wording, so Make a draft is off. Keep one under Plugins."

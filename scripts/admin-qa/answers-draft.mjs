@@ -52,8 +52,9 @@ await check("without the grant the card shows the hint and no button", async () 
   await p.goto(answerURL, { waitUntil: "load" });
   ok(await p.locator("#w-an-fix").isVisible(), "no Fixes card");
   ok((await button("Make a draft").count()) === 0, "a Make a draft button is offered");
-  // With the fixture installed but not granted, it offers nothing yet: the same hint.
-  ok(/Better wording needs a rewrite plugin/.test(await p.locator("#w-an-fix").textContent()), "no hint");
+  // With the fixture installed but not granted, it offers nothing yet and names the permission.
+  const hint = withProvider ? /Turn on answers\.rewrite on its Permissions tab/ : /Better wording needs a rewrite plugin/;
+  ok(hint.test(await p.locator("#w-an-fix").textContent()), "no hint");
   await shot("1-no-plugin");
 });
 

@@ -42,6 +42,8 @@ func (f *fakeRewriteRuntime) RewriteSource() (pluginhost.RewriteSourceInfo, int)
 	return pluginhost.RewriteSourceInfo{Plugin: f.plugin}, f.n
 }
 
+func (f *fakeRewriteRuntime) RewriteUngranted() string { return "" }
+
 func (f *fakeRewriteRuntime) Rewrite(ctx context.Context, _ string, in sdk.AnswersRewriteValue) ([]sdk.RewriteText, error) {
 	f.called++
 	f.lastIn, f.lastCtx = in, ctx

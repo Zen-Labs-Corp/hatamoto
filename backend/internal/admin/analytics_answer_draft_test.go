@@ -31,6 +31,7 @@ type fakeDrafter struct {
 	rewrites                    []sdk.RewriteText
 	rewriteErr, stageErr        error
 	locked                      bool
+	ungranted                   string // an installed provider without the grant
 	stageDeadline               time.Time
 	onRewrite                   func() // runs inside Rewrite, before it answers
 	rewriteCtxErr, stageCtxErr  error
@@ -40,6 +41,8 @@ type fakeDrafter struct {
 }
 
 func (f *fakeDrafter) Source() (string, int) { return f.plugin, f.n }
+
+func (f *fakeDrafter) Ungranted() string { return f.ungranted }
 
 func (f *fakeDrafter) OpenDraft(context.Context, string, uuid.UUID) (AnswerOpenDraft, bool, error) {
 	f.mu.Lock()
@@ -122,6 +125,14 @@ func TestAnswerDraftStates(t *testing.T) {
 			if !strings.Contains(card, hint) || strings.Contains(card, "Make a draft") || !strings.Contains(card, "Edit this page") {
 				t.Errorf("%s: card = %s", name, card)
 			}
+		}
+	})
+
+	t.Run("installed-not-granted", func(t *testing.T) {
+		t.Parallel()
+		card := get(draftRig(t, &fakeDrafter{ungranted: "rw"}, answersBody), "owner-token")
+		if !strings.Contains(card, "“rw” can give better wording once it is allowed to. Turn on answers.rewrite on its Permissions tab under Plugins.") || strings.Contains(card, "Install one") || strings.Contains(card, ">Make a draft<") {
+			t.Errorf("card = %s", card)
 		}
 	})
 

@@ -49,6 +49,20 @@ func (r *Runtime) RewriteSource() (info RewriteSourceInfo, n int) {
 	return info, n
 }
 
+// RewriteUngranted names a loaded rewrite provider whose answers.rewrite filter
+// is not registered, which is the state before the owner grants the permission.
+// It is "" when there is none.
+func (r *Runtime) RewriteUngranted() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, s := range r.statuses {
+		if s.Loaded && s.Manifest.RewriteProvider && !slices.Contains(s.Hooks, sdk.AnswersRewriteF.Name) {
+			return s.Name
+		}
+	}
+	return ""
+}
+
 // Rewrite asks the plugin named plugin, the one the user was shown, for better
 // wording of in.Sentences. It calls only that plugin's filter, never the engine
 // chain, and only while it is still the single rewrite provider: otherwise it

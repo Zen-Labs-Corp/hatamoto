@@ -53,8 +53,15 @@ func TestAnswersRewrite_Gating(t *testing.T) {
 		if _, n := r.rt.RewriteSource(); n != 0 {
 			t.Fatalf("RewriteSource n = %d, want 0", n)
 		}
+		if got := r.rt.RewriteUngranted(); got != "rewriter" {
+			t.Fatalf("RewriteUngranted = %q, want rewriter", got)
+		}
 		if _, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
 			t.Fatalf("err = %v, want ErrNoRewriteSource", err)
+		}
+		r.grantTo(t, "rewriter", sdk.PermAnswersRewrite)
+		if got := r.rt.RewriteUngranted(); got != "" {
+			t.Fatalf("RewriteUngranted after the grant = %q, want none", got)
 		}
 	})
 	t.Run("not a provider", func(t *testing.T) {

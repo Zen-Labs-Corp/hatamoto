@@ -20,6 +20,7 @@ import (
 // rewriteRuntime is the part of the plugin runtime the Answers draft needs.
 type rewriteRuntime interface {
 	RewriteSource() (pluginhost.RewriteSourceInfo, int)
+	RewriteUngranted() string
 	Rewrite(ctx context.Context, plugin string, in sdk.AnswersRewriteValue) ([]sdk.RewriteText, error)
 }
 
@@ -43,6 +44,8 @@ func (d *answerDrafts) Source() (string, int) {
 	info, n := d.rt.RewriteSource()
 	return info.Plugin, n
 }
+
+func (d *answerDrafts) Ungranted() string { return d.rt.RewriteUngranted() }
 
 func (d *answerDrafts) OpenDraft(ctx context.Context, plugin string, entry uuid.UUID) (admin.AnswerOpenDraft, bool, error) {
 	id, expires, ok, err := d.eng.OpenSuggestion(ctx, plugin, entry.String())
