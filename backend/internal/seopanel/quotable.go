@@ -39,8 +39,8 @@ var quoteRules = struct {
 		"January", "February", "March", "April", "May", "June", "July",
 		"August", "September", "October", "November", "December",
 	},
-	Abbrev:          []string{"e.g.", "i.e.", "mr.", "mrs.", "ms.", "dr.", "vs.", "st.", "no.", "approx."},
-	FinalAbbrev:     []string{"etc.", "a.m.", "p.m.", "u.s."},
+	Abbrev:          []string{"e.g.", "i.e.", "mr.", "mrs.", "ms.", "dr.", "vs.", "st.", "no.", "approx.", "u.s.", "a.m.", "p.m."},
+	FinalAbbrev:     []string{"etc."},
 	DefinitionVerbs: []string{"is a", "is an", "is the", "are a", "are the", "means"},
 	NotSubjects: []string{
 		"it", "this", "that", "there", "these", "those", "he", "she", "they",
@@ -83,8 +83,8 @@ func ScoreSentences(text string) []Sentence {
 // brackets) followed by whitespace or the end of the text. A dot after an
 // abbreviation or a single-letter initial ends a sentence by these rules:
 //   - the next word starts with a lowercase letter: never;
-//   - Abbrev ("Dr.", "e.g.", "no."): never;
-//   - FinalAbbrev ("etc.", "a.m."): when the next word is capitalised;
+//   - Abbrev ("Dr.", "e.g.", "no.", "U.S.", "a.m."): never;
+//   - FinalAbbrev ("etc."): when the next word is capitalised;
 //   - an initial ("J."): when the next word is capitalised and the word
 //     before the initial is lowercase ("choose plan B. Next", but not
 //     "John F. Kennedy" or "Dr. J. Smith").
