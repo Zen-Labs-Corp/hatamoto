@@ -47,6 +47,7 @@ func TestThemesREST_InstallActivate(t *testing.T) {
 	t.Setenv("DATABASE_URL", dsn)
 	t.Setenv("ENVIRONMENT", "development")
 	t.Setenv("HATAMOTO_REGISTRY_URL", "off")
+	t.Setenv("HATAMOTO_DEVELOPER_REGISTRY_URL", "off")
 	t.Setenv("HATAMOTO_TRUSTED_KEYS", trusted.Public)
 	cfg, err := config.Load()
 	if err != nil {
@@ -123,6 +124,7 @@ func TestThemesREST_InstallActivate(t *testing.T) {
 		_ = jsonx.Unmarshal(raw, &out, jsonx.Stored)
 		return resp.StatusCode, out
 	}
+	msg := func(body map[string]any) string { s, _ := body["error"].(string); return s }
 	upload := func(path string, raw []byte) (int, map[string]any) {
 		return do(themeKey.PlainKey, "/api/v1/themes/upload"+path, "application/octet-stream", raw)
 	}
@@ -137,7 +139,7 @@ func TestThemesREST_InstallActivate(t *testing.T) {
 		t.Fatalf("signed upload: %d %v", code, body)
 	}
 	// 2. Another signer is refused and nothing changes.
-	if code, body := upload("", pack("kumo", "1.2.0", &other)); code != 422 || body["error"] == "" {
+	if code, body := upload("", pack("kumo", "1.2.0", &other)); code != 422 || msg(body) == "" {
 		t.Fatalf("untrusted signer: %d %v", code, body)
 	}
 	if v := stored("kumo"); v != "1.1.0" {
@@ -164,8 +166,8 @@ func TestThemesREST_InstallActivate(t *testing.T) {
 	if got := srv.packages.ActiveTheme(); got != "kumo" {
 		t.Fatalf("active theme = %q", got)
 	}
-	// 6. The registry is off, so it lists nothing: no other way in.
-	if code, body := do(themeKey.PlainKey, "/api/v1/themes/install", "application/json", []byte(`{"name":"other"}`)); code != 404 {
+	// 6. Both registries are off: no other way in.
+	if code, body := do(themeKey.PlainKey, "/api/v1/themes/install", "application/json", []byte(`{"name":"other"}`)); code != 422 || msg(body) == "" {
 		t.Fatalf("registry install: %d %v", code, body)
 	}
 	// 7. Every change is audited as the key.
