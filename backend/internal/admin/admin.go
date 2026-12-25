@@ -610,6 +610,9 @@ func New(d Deps) (*Admin, error) {
 			return a.url("plugins", url.PathEscape(a.firstUIPlugin(v.Role)), "app")
 		}
 	})
+	if d.History != nil {
+		d.Nav.update("history", func(it *NavItem) { it.Visible = nil })
+	}
 	a.wireNavCounts()
 	if d.Dir != "" {
 		a.adminFS = os.DirFS(d.Dir)

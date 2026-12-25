@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -226,5 +227,35 @@ func TestAnalyticsSubNavOrder(t *testing.T) {
 	want := []string{"ai-overview", "ai-traffic", "ai-conversions", "ai-content", "ai-answers", "ai-crawlers", "ai-google", "ai-referrals", "ai-health"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("analytics sub-nav = %v, want %v", got, want)
+	}
+}
+
+func TestNavHistoryShownWhenWired(t *testing.T) {
+	t.Parallel()
+
+	n := DefaultNav()
+	if got := n.For(roleViewer("owner"), "/admin"); slices.Contains(labels(got), "History") {
+		t.Fatalf("History shown without a reader: %v", labels(got))
+	}
+	n.update("history", func(it *NavItem) { it.Visible = nil })
+	owner := labels(n.For(roleViewer("owner"), "/admin/entities"))
+	if want := []string{"Overview", "Content", "Media", "Forms", "Analytics", "History", "Plugins", "Theme", "Settings"}; !eq(owner, want) {
+		t.Errorf("owner nav %v, want %v", owner, want)
+	}
+	if got := labels(n.For(roleViewer("editor"), "/admin/entities")); slices.Contains(got, "History") {
+		t.Errorf("editor sees History: %v", got)
+	}
+
+	// Through New: the sidebar link follows Deps.History.
+	const link = `href="/admin/history"`
+	wired := newHistoryRig(t, &fakeHistory{}, false)
+	if body := wired.do("GET", "/admin/history", "owner-token", nil, nil).Body.String(); !strings.Contains(body, link) {
+		t.Error("owner sidebar lacks History when Deps.History is set")
+	}
+	if body := wired.do("GET", "/admin/entities", "editor-token", nil, nil).Body.String(); strings.Contains(body, link) {
+		t.Error("editor sidebar shows History")
+	}
+	if body := newRig(t).do("GET", "/admin/entities", "owner-token", nil, nil).Body.String(); strings.Contains(body, link) {
+		t.Error("sidebar shows History without a reader")
 	}
 }
