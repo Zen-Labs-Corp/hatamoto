@@ -25,6 +25,8 @@ run with `-tags=integration`; the others run with plain `go test`.
 
 The SEO, terms, forms-write and settings key scopes (`read:seo`, `write:seo`, `write:terms`, `write:forms`, `write:settings`, `write:themes`) work only while the key's creator is an owner, also through `*`. Keys minted with `hatamoto apikey create --as <editor>` do not get them.
 
+`write:themes` can install signed themes and switch the live theme. A theme runs templates on every public page and may print a setting value as raw HTML, so this scope equals control of the markup of your public pages. Uninstalling a theme, the unsigned opt-in and developer mode stay password-gated in the admin.
+
 The default role for accounts created by single sign-on may be any of the six built-in roles, so an owner can have new sign-ins start as Read-only.
 
 ## Guarantees and the tests that enforce them
