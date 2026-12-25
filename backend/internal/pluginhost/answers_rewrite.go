@@ -1,0 +1,172 @@
+package pluginhost
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+
+	"hatamoto.dev/sdk"
+)
+
+// RewriteCallBudget bounds one Rewrite call as a whole: the slot wait (2 s) and
+// a cold start (5 s) on top of the largest hook timeout (45 s). A caller that
+// sets its own deadline should allow at least this long.
+const RewriteCallBudget = time.Duration(sdk.MaxRewriteTimeoutMS)*time.Millisecond + 7*time.Second
+
+var (
+	// ErrNoRewriteSource means there is not exactly one rewrite provider.
+	ErrNoRewriteSource = errors.New("answers.rewrite: no single rewrite provider")
+	// ErrRewriteFailed means the provider did not give a usable answer.
+	ErrRewriteFailed = errors.New("answers.rewrite: the rewrite plugin did not answer")
+	// ErrRewriteInput means the sentences are outside the limits.
+	ErrRewriteInput = errors.New("answers.rewrite: input outside the limits")
+)
+
+// RewriteSourceInfo identifies the site's rewrite provider.
+type RewriteSourceInfo struct {
+	Plugin string // manifest name
+	SDK    string // manifest sdk range
+}
+
+// RewriteSource returns the rewrite provider and how many loaded plugins
+// qualify: rewrite_provider set and the answers.rewrite filter registered,
+// which needs the permission grant and the export. info is valid only when
+// n == 1; with two, there is no source.
+func (r *Runtime) RewriteSource() (info RewriteSourceInfo, n int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, s := range r.statuses {
+		if s.Loaded && s.Manifest.RewriteProvider && slices.Contains(s.Hooks, sdk.AnswersRewriteF.Name) {
+			info = RewriteSourceInfo{Plugin: s.Name, SDK: s.Manifest.SDK}
+			n++
+		}
+	}
+	return info, n
+}
+
+// Rewrite asks the single rewrite provider for better wording of in.Sentences.
+// It fails closed: an error, trap, timeout, open breaker, malformed, empty or
+// oversize answer is ErrRewriteFailed and no rewrites. Without exactly one
+// provider it is ErrNoRewriteSource, and input outside the limits is
+// ErrRewriteInput; neither calls a plugin. The texts returned are cleaned
+// plain text, not escaped: whoever inserts them escapes them.
+func (r *Runtime) Rewrite(ctx context.Context, in sdk.AnswersRewriteValue) (out []sdk.RewriteText, err error) {
+	if !validRewriteInput(in) {
+		return nil, ErrRewriteInput
+	}
+	info, n := r.RewriteSource()
+	if n != 1 || r.engine.FilterCount(sdk.AnswersRewriteF.Name) != 1 {
+		return nil, ErrNoRewriteSource
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			r.log.Error("answers.rewrite: panicked", "plugin", info.Plugin, "hook", sdk.AnswersRewriteF.Name, "panic", p)
+			out, err = nil, fmt.Errorf("%w: panic", ErrRewriteFailed)
+		}
+	}()
+	ctx, cancel := context.WithTimeout(ctx, RewriteCallBudget)
+	defer cancel()
+	in.Rewrites = nil
+	res, err := r.engine.ApplyClosed(ctx, sdk.AnswersRewriteF.Name, in)
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		r.log.Warn("answers.rewrite: failed", "plugin", info.Plugin, "hook", sdk.AnswersRewriteF.Name, "error", err)
+		return nil, fmt.Errorf("%w: %v", ErrRewriteFailed, err)
+	}
+	got, ok := res.(sdk.AnswersRewriteValue)
+	if !ok || len(got.Rewrites) == 0 {
+		return nil, fmt.Errorf("%w: no rewrites", ErrRewriteFailed)
+	}
+	return got.Rewrites, nil
+}
+
+// validRewriteInput reports whether in is within the sdk.MaxRewrite* limits
+// with non-empty, unique ids.
+func validRewriteInput(in sdk.AnswersRewriteValue) bool {
+	if n := len(in.Sentences); n < 1 || n > sdk.MaxRewriteSentences {
+		return false
+	}
+	seen := make(map[string]bool, len(in.Sentences))
+	for _, s := range in.Sentences {
+		if s.ID == "" || seen[s.ID] || len(s.Text) < 1 || len(s.Text) > sdk.MaxRewriteSentenceBytes {
+			return false
+		}
+		seen[s.ID] = true
+	}
+	return true
+}
+
+// answersRewriteFilter is the answers.rewrite adapter for the provider. The
+// plugin sees only the locale and the sentences; from its answer only rewrites
+// for a sent id are taken (the first per id), cleaned to plain text. A rewrite
+// over sdk.MaxRewriteTextBytes, or an answer without a usable rewrite, is an
+// error. It is wired in register and not through hookFilter, so a failure never
+// marks a page degraded.
+func (r *Runtime) answersRewriteFilter(m sdk.Manifest, generic func(context.Context, any) (any, error)) func(context.Context, any) (any, error) {
+	return func(ctx context.Context, v any) (any, error) {
+		in, ok := v.(sdk.AnswersRewriteValue)
+		if !ok {
+			return v, fmt.Errorf("answers.rewrite: payload %T", v)
+		}
+		send := sdk.AnswersRewriteValue{Locale: in.Locale, Sentences: make([]sdk.RewriteSentence, len(in.Sentences))}
+		for i, s := range in.Sentences {
+			send.Sentences[i] = sdk.RewriteSentence{ID: s.ID, Text: s.Text, Reason: s.Reason, Phrase: s.Phrase}
+		}
+		res, err := generic(ctx, send)
+		if err != nil {
+			return v, err
+		}
+		got, ok := res.(sdk.AnswersRewriteValue)
+		if !ok {
+			return v, fmt.Errorf("answers.rewrite: %s returned %T", m.Name, res)
+		}
+		first := make(map[string]string, len(got.Rewrites))
+		for _, rw := range got.Rewrites {
+			if len(rw.Text) > sdk.MaxRewriteTextBytes {
+				return v, fmt.Errorf("answers.rewrite: %s returned a rewrite over %d bytes", m.Name, sdk.MaxRewriteTextBytes)
+			}
+			if _, dup := first[rw.ID]; !dup {
+				first[rw.ID] = rw.Text
+			}
+		}
+		var kept []sdk.RewriteText
+		for _, s := range send.Sentences {
+			raw, ok := first[s.ID]
+			if !ok {
+				continue
+			}
+			text := cleanRewriteText(raw)
+			if text == "" || text == s.Text || text == cleanRewriteText(s.Text) {
+				continue
+			}
+			kept = append(kept, sdk.RewriteText{ID: s.ID, Text: text})
+		}
+		if len(kept) == 0 {
+			return v, fmt.Errorf("answers.rewrite: %s returned no usable rewrite", m.Name)
+		}
+		in.Rewrites = kept
+		return in, nil
+	}
+}
+
+// cleanRewriteText makes s valid UTF-8 plain text on one line: control
+// characters are dropped (line breaks and tabs count as spaces) and runs of
+// whitespace collapse to one space. Markup is left as it is.
+func cleanRewriteText(s string) string {
+	s = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case unicode.IsControl(r):
+			return -1
+		}
+		return r
+	}, strings.ToValidUTF8(s, ""))
+	return strings.Join(strings.Fields(s), " ")
+}
