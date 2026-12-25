@@ -21,6 +21,7 @@ var sectionCopy = map[string]struct{ Title, Lede string }{
 	"ai-conversions": {"What turns into leads?", conversionsLede},
 	"ai-crawlers":    {"Who is reading your site?", ""},
 	"ai-content":     {"What are they reading?", ""},
+	"ai-answers":     {"What will they quote?", answersLede},
 	"ai-google":      {"What is Google doing?", googleLede},
 	"ai-referrals":   {"What comes back?", "Visits from people who clicked a link inside an AI assistant. Counted per day; no visitors are tracked."},
 	"ai-health":      {"Is it running cleanly?", "Whether crawlers are who they say they are and whether your site answers them cleanly."},

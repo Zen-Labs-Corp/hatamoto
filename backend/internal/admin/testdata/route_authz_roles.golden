@@ -6,6 +6,7 @@ GET /admin/accept anon=200 read-only=200 author=200 contributor=200 reviewer=200
 GET /admin/analytics anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/analytics/agents/robots anon=303 read-only=301 author=301 contributor=301 reviewer=301
 GET /admin/analytics/agents/{id} anon=303 read-only=503 author=503 contributor=503 reviewer=503
+GET /admin/analytics/answers anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/analytics/content anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/analytics/conversions anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/analytics/conversions/export.csv anon=303 read-only=403 author=403 contributor=403 reviewer=403
