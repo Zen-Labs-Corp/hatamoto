@@ -3,6 +3,8 @@ package wasmhost
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -97,5 +99,56 @@ func TestCloseGraceFor(t *testing.T) {
 	}
 	if got := closeGraceFor(sdk.Manifest{}); got != 10*time.Second {
 		t.Errorf("plain plugin: %s", got)
+	}
+}
+
+// A guest waiting in a host function that honours the call context (as
+// http.fetch does) is released by the cancel: Unload returns within the grace
+// although the upstream server is still sleeping.
+func TestUnloadCancelsSlowHTTPHostCall(t *testing.T) {
+	defer func(g time.Duration) { closeGrace = g }(closeGrace)
+	closeGrace = 300 * time.Millisecond
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer srv.Close()
+	defer close(release)
+
+	h := newHost(t)
+	h.SetHostCall(func(ctx context.Context, _ string, _ []byte) []byte {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL, nil)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return []byte("cancelled")
+		}
+		resp.Body.Close()
+		return []byte("done")
+	})
+	m := manifest("slowhttp", sdk.Limits{HookTimeoutsMS: timeouts(40000, "host_call")})
+	m.RewriteProvider = true
+	if err := h.load(context.Background(), m, hostileWasm); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = call(h, "slowhttp", "host_call", "x")
+	}()
+	time.Sleep(200 * time.Millisecond) // the guest waits for the server
+
+	start := time.Now()
+	h.Unload(context.Background(), "slowhttp")
+	t.Logf("unload took %s", time.Since(start))
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("Unload took %s with a slow HTTP host call in flight", d)
+	}
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("the in-flight call did not return")
 	}
 }
