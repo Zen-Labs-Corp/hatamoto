@@ -79,6 +79,7 @@ internal/server/server_core.go group entity.terms.update roles=owner,editor  # :
 internal/server/site_settings_handlers.go group settings.manage,theme.manage roles=owner  # :147; keys: write:settings via keyRoutes
 internal/server/tracking_access_settings_handlers.go group settings.manage roles=owner  # :45 tracking; keys: write:settings via keyRoutes
 internal/server/tracking_access_settings_handlers.go group settings.manage roles=owner  # :50 site-access; keys: write:settings via keyRoutes
+internal/server/theme_settings_handlers.go group theme.manage roles=owner  # :48; keys: write:themes via keyRoutes
 
 # --- inline gates in admin handlers ---
 internal/admin/analytics_traffic_settings.go inline analytics.settings.manage roles=owner  # :11

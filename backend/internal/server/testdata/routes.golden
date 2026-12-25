@@ -76,6 +76,8 @@ GET /api/v1/settings/site/ -> (*siteSettingsHandlers).handleGet-fm
 GET /api/v1/settings/site/theme -> (*siteSettingsHandlers).handleGetTheme-fm
 GET /api/v1/settings/tracking/ -> (*trackingAccessHandlers).handleGetTracking-fm
 GET /api/v1/terms/ -> hatamoto.dev/core/internal/taxonomy.(*Handlers).ListTerms-fm
+GET /api/v1/themes/ -> (*themeSettingsHandlers).handleList-fm
+GET /api/v1/themes/{name}/settings -> (*themeSettingsHandlers).handleGetSettings-fm
 GET /api/v1/users/ -> (*Server).handleListUsers-fm
 GET /api/v1/users/{id} -> (*Server).handleGetUser-fm
 GET /f/{slug} -> (*Server).handleFormPage-fm
@@ -168,4 +170,5 @@ PUT /api/v1/settings/site-access/ -> (*trackingAccessHandlers).handlePutSiteAcce
 PUT /api/v1/settings/site/theme -> (*siteSettingsHandlers).handlePutTheme-fm
 PUT /api/v1/settings/tracking/ -> (*trackingAccessHandlers).handlePutTracking-fm
 PUT /api/v1/terms/{id} -> hatamoto.dev/core/internal/taxonomy.(*Handlers).UpdateTerm-fm
+PUT /api/v1/themes/{name}/settings -> (*themeSettingsHandlers).handlePutSettings-fm
 PUT /p/{plugin}/{rest...} -> (*Server).handlePluginPublicRoute-fm

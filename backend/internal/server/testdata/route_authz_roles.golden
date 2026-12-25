@@ -63,6 +63,8 @@ GET /api/v1/settings/site/theme anon=401:invalid_token read-only=403:forbidden a
 GET /api/v1/settings/site/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/settings/tracking/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/terms/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+GET /api/v1/themes/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+GET /api/v1/themes/{name}/settings anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/users/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/users/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PATCH /api/v1/api-keys/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
@@ -126,3 +128,4 @@ PUT /api/v1/settings/site-access/{$} anon=401:invalid_token read-only=403:forbid
 PUT /api/v1/settings/site/theme anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/settings/tracking/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/terms/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+PUT /api/v1/themes/{name}/settings anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
