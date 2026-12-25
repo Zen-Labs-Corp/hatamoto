@@ -178,7 +178,10 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 		t.Rows = append(t.Rows, row)
 	}
 
-	older, startsOn := "", ""
+	older, startsOn, newest := "", "", ""
+	if tq.Before != nil {
+		newest = href()
+	}
 	if page.Next != nil {
 		p := url.Values{}
 		for k, v := range params {
@@ -194,7 +197,8 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 	v.Data = struct {
 		Table    ui.Table
 		Older    string
+		Newest   string
 		StartsOn string
-	}{t, older, startsOn}
+	}{t, older, newest, startsOn}
 	a.Render(w, r, http.StatusOK, historyPage, v)
 }

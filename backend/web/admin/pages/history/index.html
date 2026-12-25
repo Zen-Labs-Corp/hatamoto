@@ -1,6 +1,6 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "History" "Description" "Every published change to the site, newest first. Open the site as it was at any of them."}}
 {{template "hm/table" .Table}}
-<div id="history-older">{{with .Older}}{{template "hm/button" (dict "Label" "Older" "Href" .)}}{{end}}
+<div id="history-older">{{with .Newest}}{{template "hm/button" (dict "Label" "Newest" "Variant" "ghost" "Href" .)}}{{end}}{{with .Older}}{{template "hm/button" (dict "Label" "Older" "Href" .)}}{{end}}
 {{with .StartsOn}}<p class="hm-muted">History starts on {{.}}. Earlier changes were not recorded.</p>{{end}}</div>
 {{end}}{{end}}

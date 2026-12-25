@@ -84,6 +84,9 @@ func TestHistoryPage(t *testing.T) {
 	if a, b := strings.Index(body, "About us"), strings.Index(body, "Contact"); a > b {
 		t.Error("rows are not newest first")
 	}
+	if strings.Contains(body, ">Newest<") {
+		t.Error("Newest shown on the first page")
+	}
 	if h.last.Limit != 50 || len(h.last.Kinds) != 0 {
 		t.Errorf("query = %+v", h.last)
 	}
@@ -141,6 +144,9 @@ func TestHistoryPageFilters(t *testing.T) {
 	}
 	if !strings.Contains(body, "kind=menus") {
 		t.Error("Older link drops the kind filter")
+	}
+	if !strings.Contains(body, `>Newest<`) || !strings.Contains(body, `href="/admin/history?from=2026-02-01&amp;kind=menus&amp;to=2026-03-05"`) {
+		t.Error("Newest link missing or not back to the first page with the filters")
 	}
 	if strings.Contains(body, "History starts on") {
 		t.Error("starts-on line shown before the last page")
