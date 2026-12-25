@@ -158,11 +158,15 @@ func TestCrawlerSheet_SingleLineFields(t *testing.T) {
 }
 
 // A long description with no body is the summary only, not printed again as a fact.
-func TestCrawlerSheet_LongDescriptionNotRepeated(t *testing.T) {
+func TestCrawlerSheet_FactsBodyAlwaysPresent(t *testing.T) {
 	t.Parallel()
-	desc := strings.Repeat("word ", 80)
-	got := crawlerSheet(sheetEntity(`{"description":"`+desc+`"}`, nil, time.Time{}), "https://x.io", sheetFacts{}, nil)
-	if strings.Contains(got, "## Facts") {
-		t.Errorf("description repeated as facts: %q", got)
+	for name, attrs := range map[string]string{
+		"empty description":   `{"content":"<p>Hello world body. More detail follows.</p>"}`,
+		"body starts as desc": `{"description":"Hello world","content":"<p>Hello world body.</p>"}`,
+	} {
+		got := crawlerSheet(sheetEntity(attrs, nil, time.Time{}), "https://x.io", sheetFacts{}, nil)
+		if !strings.Contains(got, "## Facts") || !strings.Contains(got, "Hello world body.") {
+			t.Errorf("%s: facts body missing: %q", name, got)
+		}
 	}
 }

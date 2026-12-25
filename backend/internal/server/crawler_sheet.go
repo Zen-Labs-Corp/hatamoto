@@ -54,7 +54,7 @@ func crawlerSheet(e *entity.Entity, base string, f sheetFacts, resolve llmstxt.R
 	if d.desc != "" {
 		line("Summary: " + d.desc)
 	}
-	if body := strings.TrimSpace(llmsBody(e, base, resolve)); body != "" && !strings.HasPrefix(body, strings.TrimSuffix(d.desc, "…")) {
+	if body := strings.TrimSpace(llmsBody(e, base, resolve)); body != "" && body != d.desc {
 		line("")
 		line("## Facts")
 		line("")
