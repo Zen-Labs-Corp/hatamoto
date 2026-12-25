@@ -1,8 +1,17 @@
 package admin
 
 import (
+	"context"
+	"errors"
+	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
+	"github.com/google/uuid"
+	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/seopanel"
 )
 
@@ -21,6 +30,18 @@ type answerSentence struct {
 
 // answerPara is one paragraph of the page text.
 type answerPara struct{ Sentences []answerSentence }
+
+// answerDetail is the body of the Answers page detail.
+type answerDetail struct {
+	Name, Path string
+	Stats      []ui.Stat // 30d fetches, 7d fetches, quotable facts
+	State      string    // "" scored, "english", "blocks", "notext"
+	Note       string    // the sentence shown for State, and "Not published: ..." for drafts
+	Paras      []answerPara
+	Fixes      []string
+	EditHref   string // "" when the viewer cannot edit
+	Back       string
+}
 
 // answerParas groups the scored sentences by source paragraph, in body order.
 func answerParas(qa seopanel.Quotability) []answerPara {
@@ -125,6 +146,110 @@ func answerFixes(qa seopanel.Quotability, body string) []string {
 	}
 	if len(out) > maxAnswerFixes {
 		out = out[:maxAnswerFixes]
+	}
+	return out
+}
+
+// answersPageSelect serves the page detail (?page=<entity id>) of the Answers
+// section and the list otherwise.
+func (a *Admin) answersPageSelect(list http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("page") {
+			a.handleAnswerPage(w, r)
+			return
+		}
+		list(w, r)
+	}
+}
+
+// handleAnswerPage shows one page's text sentence by sentence, with the fixes
+// and the AI fetch counts. A page the viewer may not read is a 404.
+func (a *Admin) handleAnswerPage(w http.ResponseWriter, r *http.Request) {
+	ctx, q := r.Context(), r.URL.Query()
+	stats, ok := a.agentStats()
+	store := a.deps.Content.Entities
+	if !ok || store == nil {
+		a.unavailable(w, r, "Analytics")
+		return
+	}
+	back := sectionHref(a.adminPath+"/analytics/answers", q)
+	id, err := uuid.Parse(q.Get("page"))
+	if err != nil {
+		a.notFound(w, r, "Page", back, "Back to Answers")
+		return
+	}
+	e, err := store.GetEntity(ctx, id)
+	switch {
+	case errors.Is(err, entity.ErrEntityNotFound) || (err == nil && (e == nil || !a.canEntity(ctx, authz.ActionEntityRead, e))):
+		a.notFound(w, r, "Page", back, "Back to Answers")
+		return
+	case err != nil:
+		a.serverError(w, r, "answers: page read failed", err)
+		return
+	}
+	d7, d30, ferr := stats.EntityAIFetches(ctx, id, time.Now().UTC().Truncate(24*time.Hour))
+	body := a.answerDetail(ctx, e, d7, d30, ferr)
+	body.Back = back
+	v := a.NewView(w, r, body.Name)
+	v.Crumbs = a.areaCrumbs("ai-answers", Crumb{Label: body.Name})
+	for i, c := range v.Crumbs {
+		if c.Href == a.adminPath+"/analytics/answers" { // back to the list keeps the range
+			v.Crumbs[i].Href = back
+		}
+	}
+	v.AreaCarry = analyticsViewCarry(q)
+	v.Data = &sectionPage{Title: body.Name, Lede: body.lede(), Body: body}
+	a.Render(w, r, http.StatusOK, "analytics/answer", v)
+}
+
+func (d *answerDetail) lede() string {
+	return d.Path + ". Each sentence is marked as likely quoted or likely skipped. A rule-based estimate for English text, not a prediction of what an AI tool will quote."
+}
+
+// answerDetail scores one page and gathers what the detail shows. A fetch
+// count error shows "Not available" and leaves the rest of the page intact.
+func (a *Admin) answerDetail(ctx context.Context, e *entity.Entity, d7, d30 int64, ferr error) *answerDetail {
+	out := &answerDetail{Name: e.Name, Path: "/" + e.Slug}
+	var sc *entity.EntitySchema
+	if store := a.deps.Content.Entities; store != nil {
+		var err error
+		if sc, err = store.GetSchema(ctx, e.SchemaID); err != nil {
+			a.logger().Warn("answers: schema read failed", "entity", e.ID.String(), "err", err)
+			sc = nil
+		}
+	}
+	if pp := a.deps.Content.PublicPath; pp != nil {
+		e.Schema = sc
+		if p := pp(ctx, e); p != "" {
+			out.Path = p
+		}
+	}
+	fetch30, fetch7 := fmtNum(d30), fmtNum(d7)
+	if ferr != nil {
+		a.logger().Warn("answers: fetch counts failed", "entity", e.ID.String(), "err", ferr)
+		fetch30, fetch7 = "Not available", "Not available"
+	}
+	facts := ui.Stat{Label: "Quotable facts", Value: "Not scored"}
+	body, blocks := entityBody(e)
+	qa := seopanel.PageQuotability(body, e.Locale)
+	switch {
+	case blocks:
+		out.State, out.Note = "blocks", "Built with blocks: this page is not scored yet."
+	case !qa.Supported:
+		out.State, out.Note = "english", "Quotability is checked for English text only."
+	case !qa.HasText():
+		out.State, out.Note = "notext", "This page has no paragraph text to score."
+	default:
+		out.Paras, out.Fixes = answerParas(qa), answerFixes(qa, body)
+		pct, _ := qa.Percent()
+		facts = ui.Stat{Label: "Quotable facts", Value: strconv.Itoa(qa.Quotable) + " of " + strconv.Itoa(qa.Total), Note: strconv.Itoa(pct) + "%"}
+	}
+	if e.Status != entity.StatusPublished {
+		out.Note = strings.TrimSpace("Not published: AI agents cannot fetch this page. " + out.Note)
+	}
+	out.Stats = []ui.Stat{{Label: "AI fetches, last 30 days", Value: fetch30}, {Label: "AI fetches, last 7 days", Value: fetch7}, facts}
+	if a.canEntity(ctx, authz.ActionEntityUpdate, e) {
+		out.EditHref = a.entityEditHref(usesVisualEditor(sc, e), e.ID.String())
 	}
 	return out
 }

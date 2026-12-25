@@ -1,0 +1,19 @@
+{{template "layouts/shell" .}}
+{{define "modules"}}@hm/aia{{end}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" .Title "Description" .Lede "CSRF" $.CSRF}}
+{{if .Err}}{{template "hm/flash" (dict "Kind" "error" "Message" .Err "Inline" true)}}{{end}}
+{{with .Body}}<div class="hm-stack">
+<h2 class="hm-visually-hidden">Key figures</h2>
+{{template "hm/stats" (dict "Variant" "strip" "Items" .Stats)}}
+<div class="hm-grid2">
+{{template "hm/card-start" (dict "ID" "w-an-text" "Title" "Your text" "Description" "Each sentence as an AI answer tool might see it." "Heading" "h3")}}
+{{with .Note}}<p class="hm-aia-small hm-aia-note hm-aia-lead">{{.}}</p>{{end}}
+{{range .Paras}}<p>{{range .Sentences}}{{template "hm/badge" (dict "Kind" .Kind "Label" .Label)}} {{.Text}} <span class="hm-aia-small">{{.Why}}</span> {{end}}</p>{{end}}
+{{if .Paras}}<p class="hm-aia-small hm-aia-note">Key: {{template "hm/badge" (dict "Kind" "success" "Label" "Likely quoted")}} has a concrete fact; {{template "hm/badge" (dict "Kind" "warning" "Label" "Likely skipped")}} is vague, too short, too long or states no fact.</p>{{end}}
+{{template "hm/card-end"}}
+{{template "hm/card-start" (dict "ID" "w-an-fix" "Title" "Fixes" "Description" "Rule-based suggestions. Edit the page, then watch AI fetches change." "Heading" "h3")}}
+{{if .State}}{{template "hm/empty" (dict "Title" "Not scored." "Compact" true)}}{{else if .Fixes}}<ol>{{range .Fixes}}<li>{{.}}</li>{{end}}</ol>{{else}}{{template "hm/empty" (dict "Title" "Nothing to fix: every sentence states a concrete fact." "Compact" true)}}{{end}}
+{{with .EditHref}}{{template "hm/button" (dict "Label" "Edit this page" "Href" . "Variant" "primary")}}{{end}}
+{{template "hm/card-end"}}
+</div></div>{{end}}
+{{end}}{{end}}

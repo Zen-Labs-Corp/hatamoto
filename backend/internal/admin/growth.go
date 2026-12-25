@@ -126,6 +126,8 @@ type AgentStats interface {
 	PublishedPages(ctx context.Context) (int, error)
 	// TopPublishedPages is TopPages for published entities only, one row per entity.
 	TopPublishedPages(ctx context.Context, rg agents.Range, p agents.Page) ([]agents.PageRow, int, error)
+	// EntityAIFetches counts one entity's served AI fetches over the last 7 and 30 days (the population of TopPublishedPages).
+	EntityAIFetches(ctx context.Context, entityID uuid.UUID, today time.Time) (d7, d30 int64, err error)
 	FetchesBySchema(ctx context.Context, rg agents.Range) ([]agents.SeriesPoint, error)
 	HealthSeries(ctx context.Context, rg agents.Range) ([]agents.HealthDay, error)
 	NeverFetchedBySchema(ctx context.Context) ([]agents.SchemaCount, error)

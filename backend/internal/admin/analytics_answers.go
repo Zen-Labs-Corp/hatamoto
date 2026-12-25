@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/agents"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/seopanel"
 )
 
@@ -53,7 +54,13 @@ func (a *Admin) buildAnswers(ctx context.Context, q url.Values, rg agents.Range,
 		if r.EntityName != nil && *r.EntityName != "" {
 			name = *r.EntityName
 		}
-		cells := []ui.AiaCell{{Text: name, Mono: r.Path}, {Text: fmtNum(r.Hits)}}
+		cell := ui.AiaCell{Text: name, Mono: r.Path}
+		if r.EntityID != nil {
+			c := analyticsViewCarry(q)
+			c.Set("page", r.EntityID.String())
+			cell.Href = a.adminPath + "/analytics/answers?" + c.Encode()
+		}
+		cells := []ui.AiaCell{cell, {Text: fmtNum(r.Hits)}}
 		p.Rows.Rows = append(p.Rows.Rows, append(cells, a.quotableCells(ctx, r.EntityID)...))
 	}
 	return p, nil
@@ -73,12 +80,8 @@ func (a *Admin) quotableCells(ctx context.Context, id *uuid.UUID) []ui.AiaCell {
 		a.logger().Warn("answers: entity read failed", "entity", id.String(), "err", err)
 		return notChecked
 	}
-	attrs := attrsMap(e.Attributes)
-	body := str(attrs, "content")
-	if body == "" {
-		body = str(attrs, "body")
-	}
-	if body == "" && hasBlocks(attrs) {
+	body, blocks := entityBody(e)
+	if blocks {
 		return []ui.AiaCell{{Text: "Built with blocks", Muted: true}, notScored}
 	}
 	qa := seopanel.PageQuotability(body, e.Locale)
@@ -90,6 +93,17 @@ func (a *Admin) quotableCells(ctx context.Context, id *uuid.UUID) []ui.AiaCell {
 		return []ui.AiaCell{{Text: "No text", Muted: true}, notScored}
 	}
 	return []ui.AiaCell{{Text: strconv.Itoa(qa.Quotable) + " of " + strconv.Itoa(qa.Total)}, {Text: strconv.Itoa(pct) + "%"}}
+}
+
+// entityBody is the HTML body of a page; blocks is true when the text lives
+// in the page builder instead (nothing to score).
+func entityBody(e *entity.Entity) (body string, blocks bool) {
+	attrs := attrsMap(e.Attributes)
+	body = str(attrs, "content")
+	if body == "" {
+		body = str(attrs, "body")
+	}
+	return body, body == "" && hasBlocks(attrs)
 }
 
 // hasBlocks reports whether the body lives in the page builder (page_doc or
