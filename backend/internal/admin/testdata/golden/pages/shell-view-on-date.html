@@ -75,8 +75,7 @@
 <div class="hm-shell__main">
 <div class="hm-topbar"><button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="Toggle sidebar" aria-controls="hm-sidebar" aria-expanded="true" data-hm-sidebar-toggle="" hidden=""><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button><span class="hm-topbar__sep" aria-hidden="true"></span><nav class="hm-topbar__crumbs" aria-label="Breadcrumb"><ol><li><a href="/admin">Home</a></li><li aria-current="page">Your profile</li></ol></nav><div class="hm-topbar__actions">
 <button type="button" class="hm-btn hm-btn--ghost hm-btn--sm" aria-expanded="false" aria-haspopup="dialog" popovertarget="hm-viewondate"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>View site on a date</span></button>
-<div class="hm-popover-panel" popover id="hm-viewondate" role="dialog" aria-labelledby="hm-viewondate-title">
-<form method="get" action="/admin/history/view" target="_blank" rel="noopener">
+<form class="hm-popover-panel" popover id="hm-viewondate" role="dialog" aria-labelledby="hm-viewondate-title" method="get" action="/admin/history/view" target="_blank" rel="noopener">
 <header><h2 id="hm-viewondate-title">View the public site as it was on</h2></header>
 <div class="hm-popover-panel__body">
 <div class="hm-field">
@@ -90,7 +89,7 @@
 </div>
 </div>
 <footer><button type="button" class="hm-btn hm-btn--secondary" popovertarget="hm-viewondate" popovertargetaction="hide"><span>Cancel</span></button><button type="submit" class="hm-btn hm-btn--primary"><span>Open in new tab</span></button></footer>
-</form></div></div></div>
+</form></div></div>
 <main id="hm-main" class="hm-content">
 <div class="hm-page" data-width="narrow">
 
