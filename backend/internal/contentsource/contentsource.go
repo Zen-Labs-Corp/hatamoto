@@ -75,7 +75,7 @@ func shadow(s Source, sql string) string {
 	if len(named) == 0 {
 		return sql
 	}
-	body := strings.TrimLeft(sql, " \t\r\n")
+	body := skipBlankAndComments(sql)
 	if isWrite(body) {
 		warnWrite.Do(func() { slog.Warn("contentsource: write statement is not shadowed") })
 		return sql
@@ -90,13 +90,52 @@ func shadow(s Source, sql string) string {
 		return sql
 	}
 	ours := strings.Join(ctes, ", ")
-	switch {
-	case hasPrefixFold(body, "WITH RECURSIVE "):
-		return "WITH RECURSIVE " + ours + ", " + body[len("WITH RECURSIVE "):]
-	case hasPrefixFold(body, "WITH "):
-		return "WITH " + ours + ", " + body[len("WITH "):]
+	if rest, ok := cutKeyword(body, "WITH"); ok {
+		if after, ok := cutKeyword(rest, "RECURSIVE"); ok {
+			return "WITH RECURSIVE " + ours + ", " + after
+		}
+		return "WITH " + ours + ", " + rest
 	}
 	return "WITH " + ours + " " + body
+}
+
+// cutKeyword returns s without a leading keyword and the whitespace or comments after it.
+// The keyword must be followed by whitespace or a comment.
+func cutKeyword(s, kw string) (string, bool) {
+	if !hasPrefixFold(s, kw) {
+		return "", false
+	}
+	rest := s[len(kw):]
+	after := skipBlankAndComments(rest)
+	if len(after) == len(rest) {
+		return "", false
+	}
+	return after, true
+}
+
+// skipBlankAndComments drops leading whitespace, "-- line" and "/* block */" comments.
+func skipBlankAndComments(s string) string {
+	for {
+		t := strings.TrimLeft(s, " \t\r\n\f\v")
+		switch {
+		case strings.HasPrefix(t, "--"):
+			i := strings.IndexByte(t, '\n')
+			if i < 0 {
+				return ""
+			}
+			t = t[i+1:]
+		case strings.HasPrefix(t, "/*"):
+			i := strings.Index(t[2:], "*/")
+			if i < 0 {
+				return t
+			}
+			t = t[i+4:]
+		}
+		if len(t) == len(s) {
+			return t
+		}
+		s = t
+	}
 }
 
 func isWrite(body string) bool {
