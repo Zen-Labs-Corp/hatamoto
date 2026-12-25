@@ -142,12 +142,15 @@ type EntityVersion struct {
 }
 
 // Version history retention. The daily prune keeps the newest versions per
-// entity (an owner setting) and every version that was live recently.
+// entity (an owner setting); a version that was ever live is kept as well,
+// unless the owner's history cap says otherwise.
 const (
 	VersionKeepDefault = 50
 	VersionKeepMin     = 10
 	VersionKeepMax     = 500
-	VersionLiveWindow  = 30 * 24 * time.Hour
+	// VersionLiveWindow is the admin "Live" badge window (display only); it is
+	// no longer a prune rule.
+	VersionLiveWindow = 30 * 24 * time.Hour
 )
 
 // CreateSchemaInput represents input for creating a new entity schema.

@@ -252,7 +252,7 @@ func TestBlogAutosaveCoalescesVersions(t *testing.T) {
 	}
 
 	// pruning keeps the explicit version when the autosaves would exceed the limit
-	if _, err := entity.NewPostgresEntityRepository(p.db).PruneVersions(database.WithSuperadmin(ctx), 1); err != nil {
+	if _, err := entity.NewPostgresEntityRepository(p.db).PruneVersions(database.WithSuperadmin(ctx), 1, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	if _, explicit := versions(); explicit != 1 {

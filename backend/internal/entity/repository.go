@@ -57,7 +57,7 @@ type EntityRepository interface {
 
 	// Version operations
 	CreateVersion(ctx context.Context, entityID uuid.UUID, version int, attributes jsontext.Value, changedBy *uuid.UUID, changeSummary *string) (*EntityVersion, error)
-	PruneVersions(ctx context.Context, keep int) (int64, error)
+	PruneVersions(ctx context.Context, keep int, liveBefore time.Time) (int64, error)
 	GetVersion(ctx context.Context, entityID uuid.UUID, version int) (*EntityVersion, error)
 	ListVersions(ctx context.Context, entityID uuid.UUID, limit int) ([]*EntityVersion, error)
 	// ListVersionsPage returns stored versions newest first WITHOUT attributes, and the total count.
@@ -1347,10 +1347,11 @@ func liveAtExprFor(param string) string {
 }
 
 // PruneVersions coalesces identical-consecutive versions and then keeps only the
-// newest `keep` versions per entity. A version that was live within
-// VersionLiveWindow is never removed and does not count against `keep`.
-// Returns the number of rows deleted.
-func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) (int64, error) {
+// newest `keep` versions per entity. A version that was ever live is never
+// removed and does not count against `keep`, unless liveBefore is set and the
+// version stopped being live before it (the owner's history cap): such a
+// version is pruned like any other. Returns the number of rows deleted.
+func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int, liveBefore time.Time) (int64, error) {
 	if keep <= 0 {
 		keep = VersionKeepDefault
 	}
@@ -1360,8 +1361,11 @@ func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) 
 	}
 	defer conn.Release()
 
-	const protected = `(live_at IS NOT NULL AND live_at > now() - make_interval(secs => $1))`
-	window := VersionLiveWindow.Seconds()
+	const protected = `(live_at IS NOT NULL AND ($1::timestamptz IS NULL OR live_at >= $1))`
+	var cutoff any // nil = protected forever
+	if !liveBefore.IsZero() {
+		cutoff = liveBefore
+	}
 
 	var total int64
 	// 1. Coalesce: within a run of identical-consecutive versions keep the
@@ -1374,7 +1378,7 @@ func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) 
 			SELECT id, (attributes = LEAD(attributes) OVER (PARTITION BY entity_id ORDER BY version)) AS dup
 			FROM hatamoto_entity_versions
 		) d
-		WHERE v.id = d.id AND d.dup AND NOT `+protected, window)
+		WHERE v.id = d.id AND d.dup AND NOT `+protected, cutoff)
 	if err != nil {
 		return total, fmt.Errorf("coalesce versions: %w", err)
 	}
@@ -1392,7 +1396,7 @@ func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) 
 				FROM hatamoto_entity_versions
 				WHERE NOT `+protected+`
 			) t WHERE t.rn > $2
-		)`, window, keep, AutosaveSummary)
+		)`, cutoff, keep, AutosaveSummary)
 	if err != nil {
 		return total, fmt.Errorf("prune versions: %w", err)
 	}

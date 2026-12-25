@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
 )
 
 // EntityVersionWorker coalesces identical-consecutive entity versions and keeps
-// the newest N per entity (never a version live in the last 30 days), so hatamoto_entity_versions stays bounded.
+// the newest N per entity (a version that was ever live is kept unless the owner's history cap applies), so hatamoto_entity_versions stays bounded.
 type EntityVersionWorker struct {
 	repo   entity.EntityRepository
 	keep   func(context.Context) (int, error)
@@ -44,7 +45,7 @@ func (w *EntityVersionWorker) Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("read version history limit: %w", err)
 	}
-	n, err := w.repo.PruneVersions(database.WithSuperadmin(ctx), keep)
+	n, err := w.repo.PruneVersions(database.WithSuperadmin(ctx), keep, time.Time{})
 	if err != nil {
 		return fmt.Errorf("prune entity versions: %w", err)
 	}

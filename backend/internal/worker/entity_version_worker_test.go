@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"testing"
+	"time"
 
 	"hatamoto.dev/core/internal/entity"
 )
@@ -16,7 +17,7 @@ type keepRecorder struct {
 	calls int
 }
 
-func (r *keepRecorder) PruneVersions(_ context.Context, keep int) (int64, error) {
+func (r *keepRecorder) PruneVersions(_ context.Context, keep int, _ time.Time) (int64, error) {
 	r.keep = keep
 	r.calls++
 	return 0, nil
