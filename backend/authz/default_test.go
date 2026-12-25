@@ -60,7 +60,7 @@ var want = map[authz.Action]struct {
 	"form.settings.manage":            {false, ""},
 	"form.submission.manage":          {true, ""},
 	"form.submission.read":            {true, "read:forms"},
-	"history.read":                    {false, "read:entities"},
+	"history.read":                    {false, "write:settings"},
 	"import.run":                      {false, ""},
 	"kit.apply":                       {false, ""},
 	"link.insert":                     {true, "write:entities"},

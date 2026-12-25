@@ -161,7 +161,8 @@ func TestAuthOrAPIKeySEOSettings(t *testing.T) {
 	}
 }
 
-// History is owner-only: an owner-created key needs read:entities, an editor-created key
+// History is owner-only: an owner-created key needs write:settings (snapshots hold
+// settings that the settings routes gate; read:entities is not enough), an editor-created key
 // never passes, and only GET on the three shapes is listed.
 func TestAuthOrAPIKeyHistory(t *testing.T) {
 	ownerKey := func(scope auth.APIKeyScope) *auth.APIKey {
@@ -170,15 +171,16 @@ func TestAuthOrAPIKeyHistory(t *testing.T) {
 		return k
 	}
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{
-		"read":    ownerKey(auth.ScopeReadEntities),
-		"all":     ownerKey(auth.ScopeAll),
-		"menus":   ownerKey(auth.ScopeWriteMenus),
-		"editor":  testKey(auth.ScopeReadEntities),
-		"editAll": testKey(auth.ScopeAll),
+		"settings": ownerKey(auth.ScopeWriteSettings),
+		"read":     ownerKey(auth.ScopeReadEntities),
+		"all":      ownerKey(auth.ScopeAll),
+		"menus":    ownerKey(auth.ScopeWriteMenus),
+		"editor":   testKey(auth.ScopeReadEntities),
+		"editAll":  testKey(auth.ScopeAll),
 	})
 	allowed := []string{"/api/v1/history", "/api/v1/history/", "/api/v1/history/menu/x", "/api/v1/history/theme_active/site/", "/api/v1/timeline", "/api/v1/timeline/"}
 	for _, p := range allowed {
-		for name, want := range map[string]bool{"read": true, "all": true, "menus": false, "editor": false, "editAll": false} {
+		for name, want := range map[string]bool{"settings": true, "read": false, "all": true, "menus": false, "editor": false, "editAll": false} {
 			wantCode := http.StatusForbidden
 			if want {
 				wantCode = http.StatusOK
@@ -942,9 +944,9 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"PUT ^/api/v1/terms/" + formID + "/?$":                         auth.ScopeWriteTerms,
 		"DELETE ^/api/v1/terms/" + formID + "/?$":                      auth.ScopeWriteTerms,
 		"GET ^/api/v1/schemas/?$":                                      auth.ScopeReadEntities,
-		"GET ^/api/v1/history/?$":                                      auth.ScopeReadEntities,
-		"GET ^/api/v1/history/[a-z_]+/[^/]+/?$":                        auth.ScopeReadEntities,
-		"GET ^/api/v1/timeline/?$":                                     auth.ScopeReadEntities,
+		"GET ^/api/v1/history/?$":                                      auth.ScopeWriteSettings,
+		"GET ^/api/v1/history/[a-z_]+/[^/]+/?$":                        auth.ScopeWriteSettings,
+		"GET ^/api/v1/timeline/?$":                                     auth.ScopeWriteSettings,
 		"GET ^/api/v1/schemas/" + formID + "/?$":                       auth.ScopeReadEntities,
 	}
 	if len(keyRoutes) != len(wantScope) {

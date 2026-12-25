@@ -59,11 +59,12 @@ func historyAPIMux(f historyReader) http.Handler {
 		s.historyAPI = f
 	}
 	keys := matrixKeys{
-		"owner-read":    matrixKey("owner", auth.ScopeReadEntities),
-		"owner-menus":   matrixKey("owner", auth.ScopeWriteMenus),
-		"editor-all":    matrixKey("editor", auth.ScopeAll),
-		"editor-read":   matrixKey("editor", auth.ScopeReadEntities),
-		"owner-all-key": matrixKey("owner", auth.ScopeAll),
+		"owner-read":     matrixKey("owner", auth.ScopeReadEntities),
+		"owner-settings": matrixKey("owner", auth.ScopeWriteSettings),
+		"owner-menus":    matrixKey("owner", auth.ScopeWriteMenus),
+		"editor-all":     matrixKey("editor", auth.ScopeAll),
+		"editor-read":    matrixKey("editor", auth.ScopeReadEntities),
+		"owner-all-key":  matrixKey("owner", auth.ScopeAll),
 	}
 	session := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -133,7 +134,8 @@ func TestHistoryAPIKeysAndRoles(t *testing.T) {
 		want int
 	}{
 		{"owner session", []string{"X-Test-Role", "owner"}, 200},
-		{"owner key read:entities", []string{"X-API-Key", "owner-read"}, 200},
+		{"owner key write:settings", []string{"X-API-Key", "owner-settings"}, 200},
+		{"owner key read:entities only", []string{"X-API-Key", "owner-read"}, 403},
 		{"owner key *", []string{"X-API-Key", "owner-all-key"}, 200},
 		{"editor session", []string{"X-Test-Role", "editor"}, 403},
 		{"editor key *", []string{"X-API-Key", "editor-all"}, 403},

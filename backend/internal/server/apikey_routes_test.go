@@ -89,7 +89,7 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"GET /api/v1/entities/{id}":                    true,
 		"GET /api/v1/entities/{id}/versions":           true,
 		"GET /api/v1/entities/{id}/versions/{version}": true,
-		"GET /api/v1/history":                          true, // read:entities (owner-created)
+		"GET /api/v1/history":                          true, // write:settings (owner-created)
 		"GET /api/v1/history/{kind}/{id}":              true,
 		"GET /api/v1/timeline":                         true,
 		"GET /api/v1/render/theme":                     true,

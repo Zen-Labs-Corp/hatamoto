@@ -65,7 +65,7 @@ internal/admin/themes.go group theme.preview roles=owner,editor  # :48
 internal/admin/users.go group user.manage,user.delete roles=owner  # :145
 
 # --- server (REST /api/v1): RequireRole and RequireOwnerOrKeyScope groups ---
-internal/server/history_api.go group history.read roles=owner  # :29 /history, /timeline (owner session, or owner key with read:entities)
+internal/server/history_api.go group history.read roles=owner  # :29 /history, /timeline (owner session, or owner key with write:settings)
 internal/server/render_hooks.go group render.preview roles=owner,editor  # :307
 internal/server/seo_settings_handlers.go group settings.seo.read,settings.seo.write roles=owner  # :24 owner, or key scope
 internal/server/server_core.go group cache.flush roles=owner  # :55
