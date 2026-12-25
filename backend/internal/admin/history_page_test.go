@@ -78,6 +78,9 @@ func TestHistoryPage(t *testing.T) {
 	if !strings.Contains(body, `aria-label="View site here, `) {
 		t.Error("row button's accessible name must start with its visible text (View site here)")
 	}
+	if _, wrap, ok := strings.Cut(body, `id="history-older"`); !ok || !strings.Contains(wrap[:strings.Index(wrap, "</div>")], "History starts on") {
+		t.Error("the starts-on note must sit inside #history-older, which filter swaps refresh out of band")
+	}
 	if a, b := strings.Index(body, "About us"), strings.Index(body, "Contact"); a > b {
 		t.Error("rows are not newest first")
 	}
