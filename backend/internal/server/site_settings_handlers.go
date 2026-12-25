@@ -261,6 +261,15 @@ func (h *siteSettingsHandlers) handlePatch(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid favicon_url: must be an http(s), relative or protocol-relative URL")
 		return
 	}
+	// Trim as the admin form does, so " www.example.com" is the same value on both.
+	if in.CustomDomain != nil {
+		v := strings.TrimSpace(*in.CustomDomain)
+		in.CustomDomain = &v
+	}
+	if in.NotificationEmail != nil {
+		v := strings.TrimSpace(*in.NotificationEmail)
+		in.NotificationEmail = &v
+	}
 	if in.CustomDomain != nil && !siteconfig.ValidCustomDomain(*in.CustomDomain) {
 		writeError(w, http.StatusBadRequest, "invalid custom_domain: use a bare domain such as www.example.com")
 		return

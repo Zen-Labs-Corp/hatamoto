@@ -58,8 +58,10 @@ GET /api/v1/schemas/{$} anon=401:invalid_token read-only=403:forbidden author=40
 GET /api/v1/schemas/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/section-templates/{$} anon=401:invalid_token read-only=reached author=reached contributor=reached reviewer=reached
 GET /api/v1/settings/seo/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+GET /api/v1/settings/site-access/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/settings/site/theme anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/settings/site/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+GET /api/v1/settings/tracking/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/terms/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/users/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 GET /api/v1/users/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
@@ -120,5 +122,7 @@ PUT /api/v1/p/{plugin}/{rest...} anon=401:invalid_token read-only=403:forbidden 
 PUT /api/v1/plugins/{name}/settings anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/redirects/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/schemas/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+PUT /api/v1/settings/site-access/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/settings/site/theme anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
+PUT /api/v1/settings/tracking/{$} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden
 PUT /api/v1/terms/{id} anon=401:invalid_token read-only=403:forbidden author=403:forbidden contributor=403:forbidden reviewer=403:forbidden

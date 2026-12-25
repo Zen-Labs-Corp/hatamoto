@@ -4,7 +4,9 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 
 	"hatamoto.dev/core/internal/builder"
@@ -48,10 +50,22 @@ func validSiteURL(v string) bool {
 	return false
 }
 
-// validateThemePayload checks the known theme keys of a PUT body. Unknown
-// keys pass through untouched (they are merged, not rendered as CSS), except
-// socialLinks whose values are URLs.
+// themePayloadKeys are the top-level keys a theme PUT may send. Other keys of
+// theme_extra (ageGate, protectEmail, additional CSS, embeds and so on) belong
+// to their own admin pages and validators, so this route refuses them.
+var themePayloadKeys = map[string]bool{
+	"colors": true, "typography": true, "borderRadius": true,
+	"headerCta": true, "socialLinks": true, "builder": true,
+}
+
+// validateThemePayload rejects keys outside themePayloadKeys and checks the
+// values of the rest.
 func validateThemePayload(sent map[string]jsontext.Value) error {
+	for _, key := range slices.Sorted(maps.Keys(sent)) {
+		if !themePayloadKeys[key] {
+			return fmt.Errorf("%q is not a theme design key", key)
+		}
+	}
 	var t siteconfig.ThemeConfig
 	for _, key := range []string{"colors", "typography", "borderRadius", "headerCta"} {
 		raw, ok := sent[key]

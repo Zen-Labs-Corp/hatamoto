@@ -176,6 +176,29 @@ func TestSiteSettings_ThemePutMergesStoredKeys(t *testing.T) {
 	}
 }
 
+func TestSiteSettings_ThemePutRejectsNonDesignKeys(t *testing.T) {
+	stored := `{"ageGate":{"enabled":true},"protectEmail":true}`
+	store := &fakeSiteStore{cfg: siteconfig.Config{ThemeExtra: []byte(stored)}}
+	var inv int
+	h := siteSettingsRouter("owner", store, &inv)
+
+	for _, body := range []string{
+		`{"ageGate":{"enabled":false}}`,
+		`{"colors":{"text":"blue"},"protectEmail":false}`,
+	} {
+		rec := doSite(h, http.MethodPut, "/settings/site/theme", body)
+		testutil.Equal(t, http.StatusBadRequest, rec.Code, body)
+		testutil.Equal(t, stored, string(store.cfg.ThemeExtra), body)
+	}
+	if rec := doSite(h, http.MethodPut, "/settings/site/theme", `{"ageGate":{}}`); !strings.Contains(rec.Body.String(), "ageGate") {
+		t.Errorf("error does not name the key: %s", rec.Body)
+	}
+	testutil.Equal(t, http.StatusOK, doSite(h, http.MethodPut, "/settings/site/theme", `{"colors":{"text":"blue"}}`).Code)
+	if got := string(store.cfg.ThemeExtra); !strings.Contains(got, "ageGate") || !strings.Contains(got, "blue") {
+		t.Errorf("design PUT lost keys: %s", got)
+	}
+}
+
 func TestSiteSettings_ThemeViewMatchesRenderer(t *testing.T) {
 	store := &fakeSiteStore{cfg: siteconfig.Config{PrimaryColor: "#cc0000", ThemeExtra: []byte(`{}`)}}
 	var inv int

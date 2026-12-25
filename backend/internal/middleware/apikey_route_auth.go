@@ -65,13 +65,17 @@ var (
 		// Settings > SEO: read and partial update only.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/seo/?$`), authz.ActionSettingsSEORead},
 		{http.MethodPatch, keyRoutePattern(`^/api/v1/settings/seo/?$`), authz.ActionSettingsSEOWrite},
-		// Settings > General (site settings and theme design tokens): read and change
-		// need write:settings (owner-created keys only); there is no read-only settings
-		// scope. Tracking and site access have no REST route yet.
+		// Settings > General (site settings and theme design tokens), Tracking and Site
+		// access: read and change need write:settings (owner-created keys only); there is
+		// no read-only settings scope.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site/?$`), authz.ActionSettingsManage},
 		{http.MethodPatch, keyRoutePattern(`^/api/v1/settings/site/?$`), authz.ActionSettingsManage},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site/theme/?$`), authz.ActionSettingsManage},
 		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/site/theme/?$`), authz.ActionSettingsManage},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/tracking/?$`), authz.ActionSettingsManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/tracking/?$`), authz.ActionSettingsManage},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
 		// Media: list and upload only; per-item routes stay closed.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/media/?$`), authz.ActionMediaRead},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/media/upload/?$`), authz.ActionMediaUpload},

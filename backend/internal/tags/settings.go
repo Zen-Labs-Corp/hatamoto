@@ -275,3 +275,22 @@ func uniq(in []string) []string {
 	}
 	return out
 }
+
+// Diff names, by vendor id only, what a save turned on, turned off and changed
+// (an id, second id or a switch edited on a vendor that is on before and after).
+// The admin page and the REST API audit saves with it.
+func Diff(before, after Settings) (enabled, disabled, changed []string) {
+	enabled, disabled, changed = []string{}, []string{}, []string{}
+	for _, v := range All() {
+		b, a := before.Vendors[v.ID], after.Vendors[v.ID]
+		switch {
+		case a.Enabled && !b.Enabled:
+			enabled = append(enabled, v.ID)
+		case !a.Enabled && b.Enabled:
+			disabled = append(disabled, v.ID)
+		case a.Enabled && (a.ID != b.ID || a.Aux != b.Aux || a.ViaGTM != b.ViaGTM || a.CustomHTML != b.CustomHTML || a.CustomJS != b.CustomJS):
+			changed = append(changed, v.ID)
+		}
+	}
+	return enabled, disabled, changed
+}

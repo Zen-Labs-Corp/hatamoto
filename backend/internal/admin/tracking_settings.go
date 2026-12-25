@@ -309,19 +309,7 @@ func (a *Admin) handleTrackingNotice(w http.ResponseWriter, r *http.Request) {
 // trackingDiff names, by vendor id only, what a save turned on, turned off and
 // changed (an id, second id or a switch edited on a vendor that is on before and after).
 func trackingDiff(before, after tags.Settings) (enabled, disabled, changed []string) {
-	enabled, disabled, changed = []string{}, []string{}, []string{}
-	for _, v := range tags.All() {
-		b, a := before.Vendors[v.ID], after.Vendors[v.ID]
-		switch {
-		case a.Enabled && !b.Enabled:
-			enabled = append(enabled, v.ID)
-		case !a.Enabled && b.Enabled:
-			disabled = append(disabled, v.ID)
-		case a.Enabled && (a.ID != b.ID || a.Aux != b.Aux || a.ViaGTM != b.ViaGTM || a.CustomHTML != b.CustomHTML || a.CustomJS != b.CustomJS):
-			changed = append(changed, v.ID)
-		}
-	}
-	return enabled, disabled, changed
+	return tags.Diff(before, after)
 }
 
 // trackingFieldID is the id of the control that carries a validation field:
