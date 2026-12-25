@@ -264,6 +264,9 @@ screens.push(
   // The filtered page and the owner-only retention form (a separate page: no POST form beside the table, UI-10).
   { name: "audit-log-filtered", path: "/admin/audit?source=admin&q=a", mock: null, roles: O, expect: ".hm-table" },
   { name: "audit-log-retention", path: "/admin/audit/retention", mock: null, roles: O, expect: "form" },
+  // Owner-only, read-only timeline of published changes (no create action, so no UI-D10 primary).
+  { name: "history", path: "/admin/history", mock: null, roles: O, expect: ".hm-table" },
+  { name: "history-filtered", path: "/admin/history?kind=menus", mock: null, roles: O, expect: ".hm-table" },
 );
 
 import { role } from "./lib.mjs";
