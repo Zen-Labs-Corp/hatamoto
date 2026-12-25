@@ -66,6 +66,7 @@ type Sentence struct {
 	Quotable bool
 	Reason   string // one of the Reason* codes
 	Phrase   string // the vague phrase that matched, "" otherwise
+	Para     int    // index of the source paragraph, counted over paragraphs with text
 }
 
 // ScoreSentences splits plain text into sentences and scores each one. The
@@ -299,8 +300,9 @@ func PageQuotability(bodyHTML, locale string) Quotability {
 		return Quotability{}
 	}
 	q := Quotability{Supported: true}
-	for _, p := range scanBody(bodyHTML, "", true).Paragraphs {
+	for i, p := range scanBody(bodyHTML, "", true).Paragraphs {
 		for _, s := range ScoreSentences(p) {
+			s.Para = i
 			q.Sentences = append(q.Sentences, s)
 			q.Total++
 			if s.Quotable {

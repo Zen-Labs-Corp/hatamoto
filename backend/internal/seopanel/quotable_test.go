@@ -133,6 +133,9 @@ func TestPageQuotability(t *testing.T) {
 	if !q.Supported || q.Quotable != 2 || q.Total != 3 || len(q.Sentences) != 3 {
 		t.Fatalf("got %+v", q)
 	}
+	if got := []int{q.Sentences[0].Para, q.Sentences[1].Para, q.Sentences[2].Para}; !slices.Equal(got, []int{0, 0, 1}) {
+		t.Errorf("Para = %v, want [0 0 1]", got)
+	}
 	if pct, ok := q.Percent(); !ok || pct != 67 {
 		t.Errorf("Percent = %d, %v; want 67, true", pct, ok)
 	}
