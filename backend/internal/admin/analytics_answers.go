@@ -78,6 +78,9 @@ func (a *Admin) quotableCells(ctx context.Context, id *uuid.UUID) []ui.AiaCell {
 	if body == "" {
 		body = str(attrs, "body")
 	}
+	if body == "" && hasBlocks(attrs) {
+		return []ui.AiaCell{{Text: "Built with blocks", Muted: true}, notScored}
+	}
 	qa := seopanel.PageQuotability(body, e.Locale)
 	if !qa.Supported {
 		return []ui.AiaCell{{Text: "English only", Muted: true}, notScored}
@@ -87,4 +90,29 @@ func (a *Admin) quotableCells(ctx context.Context, id *uuid.UUID) []ui.AiaCell {
 		return []ui.AiaCell{{Text: "No text", Muted: true}, notScored}
 	}
 	return []ui.AiaCell{{Text: strconv.Itoa(qa.Quotable) + " of " + strconv.Itoa(qa.Total)}, {Text: strconv.Itoa(pct) + "%"}}
+}
+
+// hasBlocks reports whether the body lives in the page builder (page_doc or
+// page_sections), which this screen does not read yet.
+func hasBlocks(attrs map[string]any) bool {
+	for _, k := range []string{"page_doc", "page_sections"} {
+		switch v := attrs[k].(type) {
+		case nil:
+		case string:
+			if v != "" {
+				return true
+			}
+		case []any:
+			if len(v) > 0 {
+				return true
+			}
+		case map[string]any:
+			if len(v) > 0 {
+				return true
+			}
+		default:
+			return true
+		}
+	}
+	return false
 }

@@ -100,6 +100,24 @@ func TestAnswersPage(t *testing.T) {
 		}
 	})
 
+	t.Run("page builder body", func(t *testing.T) {
+		t.Parallel()
+		ents := newFakeEntities()
+		schema := ents.addSchema(1, "Page", "page", `{"type":"object"}`, `{}`, false)
+		id := answerIDs()[0]
+		e := ents.addEntity(1, schema, "Entity 1", "e1", entity.StatusPublished, `{"page_doc":{"blocks":[{"type":"hero"}]}}`, t0)
+		delete(ents.ents, e.ID)
+		e.ID, e.Locale = id, "en"
+		ents.ents[e.ID] = e
+		rows := []agents.PageRow{{Path: "/home", EntityID: &id, Hits: 7, LastDay: day(-1)}}
+		g := answersRig(t, &fakeAgentStats{answers: rows}, ents)
+		rec := g.do("GET", "/admin/analytics/answers", "owner-token", nil, nil)
+		card := cardOf(t, rec.Body.String(), "w-an-list")
+		if !strings.Contains(card, "Built with blocks") || strings.Contains(card, "No text") {
+			t.Errorf("builder page must read %q, not %q: %s", "Built with blocks", "No text", card)
+		}
+	})
+
 	t.Run("empty", func(t *testing.T) {
 		t.Parallel()
 		g := answersRig(t, &fakeAgentStats{answers: []agents.PageRow{}}, seedAnswerEntities(t))
