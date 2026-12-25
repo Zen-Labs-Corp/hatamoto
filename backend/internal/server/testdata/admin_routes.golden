@@ -297,6 +297,7 @@ GET /admin/{$} -> admin.(*Admin).handleHome-fm
 GET /admin/{rest...} -> admin.secureHeaders.func1
 PATCH /admin/{rest...} -> admin.secureHeaders.func1
 POST /admin/accept -> admin.(*Admin).handleAccept-fm
+POST /admin/analytics/answers/draft -> admin.(*Admin).handleAnswerDraft-fm
 POST /admin/analytics/crawlers/robots -> admin.(*Admin).handleRobotsSave-fm
 POST /admin/analytics/traffic/settings -> admin.(*Admin).handleTrafficSettings-fm
 POST /admin/builder/blocks/{id}/detach -> admin.(*Admin).handleBlockDetach-fm
