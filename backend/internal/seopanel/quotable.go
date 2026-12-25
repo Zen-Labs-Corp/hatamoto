@@ -99,7 +99,7 @@ func splitSentences(text string) []string {
 			i = end - 1
 			continue
 		}
-		if rs[i] == '.' && end == i+1 && endsWithAbbrev(string(rs[start:end])) {
+		if rs[i] == '.' && end == i+1 && endsWithAbbrev(rs[start:end]) {
 			continue
 		}
 		add(string(rs[start:end]))
@@ -110,14 +110,15 @@ func splitSentences(text string) []string {
 	return out
 }
 
-// endsWithAbbrev reports whether the last token of s is an abbreviation or an
-// initial ("J.").
-func endsWithAbbrev(s string) bool {
-	f := strings.Fields(s)
-	if len(f) == 0 {
-		return false
+// endsWithAbbrev reports whether the last token of rs is an abbreviation or an
+// initial ("J."). It scans back from the end to the previous space, so the cost
+// is the length of that token, not of the sentence so far.
+func endsWithAbbrev(rs []rune) bool {
+	i := len(rs)
+	for i > 0 && !unicode.IsSpace(rs[i-1]) {
+		i--
 	}
-	tok := strings.TrimLeft(f[len(f)-1], `("'“‘[`)
+	tok := strings.TrimLeft(string(rs[i:]), `("'“‘[`)
 	if slices.Contains(quoteRules.Abbrev, strings.ToLower(tok)) {
 		return true
 	}

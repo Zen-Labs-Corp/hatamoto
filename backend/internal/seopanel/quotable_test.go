@@ -1,6 +1,10 @@
 package seopanel
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestScoreSentences(t *testing.T) {
 	t.Parallel()
@@ -55,6 +59,17 @@ func TestScoreSentences(t *testing.T) {
 		got := ScoreSentences("Dr. Smith wrote this guide, e.g. the intro part. It has 3 steps here today.")
 		if len(got) != 2 {
 			t.Fatalf("got %d sentences, want 2: %+v", len(got), got)
+		}
+	})
+	t.Run("initial-dense text is linear", func(t *testing.T) {
+		t.Parallel()
+		start := time.Now()
+		got := ScoreSentences(strings.Repeat("a. ", 200000))
+		if d := time.Since(start); d > 2*time.Second {
+			t.Errorf("took %v for 200000 initials, want linear time", d)
+		}
+		if len(got) != 1 {
+			t.Errorf("got %d sentences, want 1", len(got))
 		}
 	})
 	t.Run("decimals do not split", func(t *testing.T) {
