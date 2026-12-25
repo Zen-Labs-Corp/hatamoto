@@ -412,6 +412,12 @@ type Deps struct {
 	// AuditLog reads the audit log back; nil leaves the Audit log page
 	// unmounted. Set it only when non-nil.
 	AuditLog AuditReader
+	// History is the site history behind the History page; nil hides the page
+	// and its sidebar item.
+	History HistoryReader
+	// AsOfLink is the public address that opens the site as it was at at, then
+	// next; nil hides "View site on a date" and the "View site here" buttons.
+	AsOfLink func(at time.Time, next string) string
 	// AuditRetention saves how long audit entries are kept; nil hides the
 	// link and the retention page answers unavailable.
 	AuditRetention AuditRetentionService
@@ -688,6 +694,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountImport(authed)
 	a.mountPageEditor(content, public)
 	a.mountChangesets(authed, public)
+	a.mountHistory(authed)
 }
 
 // fallback serves unowned /admin paths: a session-gated 404 page.
