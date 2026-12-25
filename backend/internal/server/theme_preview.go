@@ -173,7 +173,18 @@ func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*re
 		if eng, err := src.engineFor(); err == nil {
 			hp := *h
 			hp.engine, hp.uncached, hp.log404, hp.asOfReq = eng, true, nil, src
-			return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), src)), false
+			ctx := contentsource.With(r.Context(), src)
+			if src.themeInfo != nil {
+				info := *src.themeInfo // a copy per request: the retry writes Fallback
+				ctx = withAsOfTheme(ctx, &info)
+			}
+			if src.old {
+				hp.asOfFallback = src.todayEngine
+				if hp.buildView != nil {
+					hp.buildView = inPreviewTheme(h.buildView, eng.ThemeName())
+				}
+			}
+			return &hp, newAsOfWriter(w), r.WithContext(ctx), false
 		} else if h.logger != nil {
 			h.logger.Warn("as-of: engine unavailable", "error", err)
 		}
@@ -193,14 +204,23 @@ func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*re
 	return &hp, w, r, false
 }
 
-// overrideAssets makes the active engine serve the preview theme's assets to
-// requests carrying a preview cookie (its stylesheet is fingerprinted per theme).
-func overrideAssets(p *themePreview, active *render.Engine) {
-	if p == nil {
+// overrideAssets makes the active engine serve another theme's assets: the as-of
+// view's theme for a verified past-date request, else the preview theme's for
+// requests carrying a preview cookie (the stylesheet is fingerprinted per theme).
+func overrideAssets(p *themePreview, g *asOfGate, active *render.Engine) {
+	if p == nil && g == nil {
 		return
 	}
 	active.OverrideAssets(func(r *http.Request) http.Handler {
-		eng := p.engine(r)
+		var eng *render.Engine
+		if g != nil && asOfPresent(r) {
+			if src, ok := g.requestSource(r); ok {
+				eng, _ = src.engineFor()
+			}
+		}
+		if eng == nil && p != nil {
+			eng = p.engine(r)
+		}
 		if eng == nil {
 			return nil
 		}

@@ -22,7 +22,6 @@ import (
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/logutil"
 	"hatamoto.dev/core/internal/middleware"
-	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/render"
@@ -150,9 +149,10 @@ type renderHandlers struct {
 	// asOfTheme (optional) resolves the theme of a past date (packages.Manager.AsOfTheme).
 	// Called only for as-of requests.
 	asOfTheme func(context.Context, time.Time) packages.AsOfTheme
-	// asOfFallback is today's engine on an as-of copy whose engine is an old theme version:
-	// a page that fails to render is rendered again with it. nil on live handlers.
-	asOfFallback pageRenderer
+	// asOfFallback returns today's engine, built for the past date, on an as-of copy whose
+	// engine is an old theme version: a page that fails to render is rendered again with it.
+	// nil on live handlers.
+	asOfFallback func() (pageRenderer, error)
 	// runtime carries the live cache on/off and lifetime; nil means enabled with cacheTTL.
 	runtime *pageCacheRuntime
 	// cspExtras are the origins (captcha provider, enabled tag vendors) the CSP
@@ -247,9 +247,6 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 	}
 	if s.renderData != nil {
 		h.dataFailures = s.renderData.Failures
-	}
-	if s.packages != nil {
-		h.asOfTheme = s.packages.AsOfTheme
 	}
 	if pageCache != nil {
 		h.cache = pageCache
@@ -735,10 +732,12 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// sandboxed must not carry frames (a sandboxed PDF viewer is blocked).
 	v.NoFrames = h.communityScripts != nil && h.communityScripts() // such pages get sandboxCSP
 	if err := h.engine.RenderPage(&buf, v); err != nil {
-		h.countRenderFailure()
-		h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", path)
-		h.writeError(w, r, http.StatusInternalServerError, v)
-		return
+		if !h.renderAsOfFallback(r.Context(), &buf, v, err) {
+			h.countRenderFailure()
+			h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", path)
+			h.writeError(w, r, http.StatusInternalServerError, v)
+			return
+		}
 	}
 	if ag != nil {
 		out := h.injectAgeGate(r, v, buf.Bytes())

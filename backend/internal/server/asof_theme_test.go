@@ -5,12 +5,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
-	"net/http"
 	"strings"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/render"
@@ -29,72 +28,55 @@ func newTestEngine(t *testing.T, layers ...fstest.MapFS) *render.Engine {
 	return e
 }
 
-func asOfHandlers(resolve func(context.Context, time.Time) packages.AsOfTheme, live pageRenderer) *renderHandlers {
+func asOfHandlers(fallback func() (pageRenderer, error), live pageRenderer) *renderHandlers {
 	return &renderHandlers{
-		engine:    live,
-		logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
-		asOfTheme: resolve,
-		buildView: func(context.Context, *http.Request, *routeResult) (*render.PageView, error) { return nil, nil },
+		engine:       live,
+		logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+		asOfFallback: fallback,
 	}
 }
 
-func TestApplyAsOfThemeSwapsEngine(t *testing.T) {
-	live, old := newTestEngine(t), newTestEngine(t)
-	h := asOfHandlers(func(context.Context, time.Time) packages.AsOfTheme {
-		return packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Engine: old}
-	}, live)
-	hp := *h
-	ctx := h.applyAsOfTheme(context.Background(), &hp, time.Now())
-	if hp.engine != pageRenderer(old) || hp.asOfFallback != pageRenderer(live) {
-		t.Fatalf("copy engine %v fallback %v", hp.engine, hp.asOfFallback)
+func TestAsOfThemeFromHistory(t *testing.T) {
+	today := func() (asOfTheme, error) {
+		return asOfTheme{Layers: []fs.FS{fstest.MapFS{}}, Key: "today"}, nil
 	}
-	if h.engine != pageRenderer(live) || h.asOfFallback != nil {
-		t.Fatal("the shared handlers were changed")
-	}
-	if info := asOfThemeFrom(ctx); info == nil || info.Name != "kiri" || info.Version != "1.4.0" || info.Fallback != "" {
-		t.Fatalf("info %+v", info)
-	}
-}
-
-func TestApplyAsOfThemeViewBuilderUsesOldThemeStrings(t *testing.T) {
 	old := newTestEngine(t)
-	h := asOfHandlers(func(context.Context, time.Time) packages.AsOfTheme {
-		return packages.AsOfTheme{Name: "kiri", Engine: old}
-	}, newTestEngine(t))
-	var seen string
-	h.buildView = func(ctx context.Context, _ *http.Request, _ *routeResult) (*render.PageView, error) {
-		seen = stringsTheme(ctx, "active")
-		return nil, nil
+	layers := []fs.FS{fstest.MapFS{"old": &fstest.MapFile{}}}
+	cases := []struct {
+		name      string
+		in        packages.AsOfTheme
+		wantKey   string
+		wantNote  string
+		wantOld   bool
+		wantInfo  bool
+		ownLayers bool
+	}{
+		{"old engine", packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Engine: old, Layers: layers, Settings: map[string]any{"a": 1}, Key: "kiri@x#y"},
+			"v|kiri@x#y", "Theme: kiri 1.4.0 (as it was then)", true, true, true},
+		{"same as live", packages.AsOfTheme{Name: "kiri", Version: "1.0.0"},
+			"today", "Theme: kiri 1.0.0 (as it was then)", false, true, false},
+		{"invalid", packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Fallback: packages.FallbackInvalid, Err: errors.New("x")},
+			"today|invalid", "Shown in today's theme: kiri 1.4.0 could not be loaded by this version of Hatamoto.", false, true, false},
+		{"nothing recorded", packages.AsOfTheme{Err: errors.New("none")},
+			"today", "", false, false, false},
 	}
-	hp := *h
-	h.applyAsOfTheme(context.Background(), &hp, time.Now())
-	_, _ = hp.buildView(context.Background(), nil, nil)
-	if seen != old.ThemeName() {
-		t.Errorf("strings theme = %q, want %q", seen, old.ThemeName())
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := asOfThemeFromHistory(c.in, today)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Key != c.wantKey || got.Note != c.wantNote || got.Old != c.wantOld || (got.Info != nil) != c.wantInfo {
+				t.Fatalf("got key %q note %q old %v info %v", got.Key, got.Note, got.Old, got.Info)
+			}
+			if c.ownLayers && (len(got.Layers) != 1 || got.Settings["a"] != 1) {
+				t.Fatalf("not the old version's inputs: %v %v", got.Layers, got.Settings)
+			}
+		})
 	}
-}
-
-func TestApplyAsOfThemeFallbackKeepsEngine(t *testing.T) {
-	live := newTestEngine(t)
-	h := asOfHandlers(func(context.Context, time.Time) packages.AsOfTheme {
-		return packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Fallback: packages.FallbackRevoked, Err: errors.New("detail")}
-	}, live)
-	hp := *h
-	ctx := h.applyAsOfTheme(context.Background(), &hp, time.Now())
-	if hp.engine != pageRenderer(live) || hp.asOfFallback != nil {
-		t.Fatal("a fallback must keep today's engine")
-	}
-	if info := asOfThemeFrom(ctx); info == nil || info.Fallback != packages.FallbackRevoked {
-		t.Fatalf("info %+v", info)
-	}
-}
-
-func TestApplyAsOfThemeWithoutResolver(t *testing.T) {
-	h := asOfHandlers(nil, newTestEngine(t))
-	hp := *h
-	ctx := context.Background()
-	if got := h.applyAsOfTheme(ctx, &hp, time.Now()); got != ctx || asOfThemeFrom(got) != nil {
-		t.Fatal("without a resolver the context must be unchanged")
+	boom := errors.New("boom")
+	if _, err := asOfThemeFromHistory(packages.AsOfTheme{Name: "kiri"}, func() (asOfTheme, error) { return asOfTheme{}, boom }); !errors.Is(err, boom) {
+		t.Fatalf("err %v", err)
 	}
 }
 
@@ -120,26 +102,28 @@ func TestAsOfThemeLine(t *testing.T) {
 }
 
 func TestRenderAsOfFallback(t *testing.T) {
-	broken := newTestEngine(t)
 	live := newTestEngine(t)
-	h := asOfHandlers(func(context.Context, time.Time) packages.AsOfTheme {
-		return packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Engine: broken}
-	}, live)
-	hp := *h
-	ctx := h.applyAsOfTheme(context.Background(), &hp, time.Now())
+	today := newTestEngine(t)
+	h := asOfHandlers(func() (pageRenderer, error) { return today, nil }, live)
+	info := &asOfThemeInfo{Name: "kiri", Version: "1.4.0"}
+	ctx := withAsOfTheme(context.Background(), info)
 	v := &render.PageView{BaseURL: "https://example.test", Path: "/", Site: render.SiteView{Name: "T", Language: "en"}, Page: render.PageMeta{Name: "T", Title: "T"}}
 
 	buf := bytes.NewBufferString("partial output of the old theme")
-	if !hp.renderAsOfFallback(ctx, buf, v, errors.New("boom")) {
+	if !h.renderAsOfFallback(ctx, buf, v, errors.New("boom")) {
 		t.Fatal("fallback did not render")
 	}
 	if strings.Contains(buf.String(), "partial output") || !strings.Contains(buf.String(), "<html") {
 		t.Fatalf("buffer not reset and re-rendered: %q", buf.String())
 	}
-	if got := asOfThemeFrom(ctx).Fallback; got != packages.FallbackRender {
-		t.Fatalf("fallback = %q", got)
+	if info.Fallback != packages.FallbackRender {
+		t.Fatalf("fallback = %q", info.Fallback)
 	}
-	if h.renderAsOfFallback(context.Background(), &bytes.Buffer{}, v, errors.New("boom")) {
+	if asOfHandlers(nil, live).renderAsOfFallback(ctx, &bytes.Buffer{}, v, errors.New("boom")) {
 		t.Fatal("a live handler must not fall back")
+	}
+	failing := asOfHandlers(func() (pageRenderer, error) { return nil, errors.New("no engine") }, live)
+	if failing.renderAsOfFallback(withAsOfTheme(context.Background(), &asOfThemeInfo{}), &bytes.Buffer{}, v, errors.New("boom")) {
+		t.Fatal("an unavailable fallback engine must report false")
 	}
 }

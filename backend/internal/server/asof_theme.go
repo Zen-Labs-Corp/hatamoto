@@ -21,29 +21,45 @@ func withAsOfTheme(ctx context.Context, info *asOfThemeInfo) context.Context {
 	return context.WithValue(ctx, asOfThemeKey{}, info)
 }
 
-// asOfThemeFrom is the info applyAsOfTheme stored; nil on live requests.
+// asOfThemeFrom is the info forRequest stored; nil on live requests.
 func asOfThemeFrom(ctx context.Context) *asOfThemeInfo {
 	info, _ := ctx.Value(asOfThemeKey{}).(*asOfThemeInfo)
 	return info
 }
 
-// applyAsOfTheme points hp (this request's own copy of h) at the theme active
-// at at and returns a ctx carrying the notice info. Live handlers never call it.
-func (h *renderHandlers) applyAsOfTheme(ctx context.Context, hp *renderHandlers, at time.Time) context.Context {
-	if h.asOfTheme == nil {
-		return ctx
-	}
-	t := h.asOfTheme(ctx, at)
-	if t.Err != nil {
-		h.logger.WarnContext(ctx, "as-of: theme", "theme", t.Name, "version", t.Version, "fallback", t.Fallback, "error", t.Err)
-	}
+// asOfThemeFromHistory maps the resolved theme of a past date to what an as-of source
+// is built from. today supplies today's theme when the old one cannot be used.
+func asOfThemeFromHistory(t packages.AsOfTheme, today func() (asOfTheme, error)) (asOfTheme, error) {
+	info := asOfThemeInfo{Name: t.Name, Version: t.Version, Fallback: t.Fallback}
 	if t.Engine != nil {
-		hp.asOfFallback, hp.engine = hp.engine, t.Engine
-		if hp.buildView != nil {
-			hp.buildView = inPreviewTheme(hp.buildView, t.Engine.ThemeName())
-		}
+		return asOfTheme{Layers: t.Layers, Settings: t.Settings, Key: "v|" + t.Key,
+			Note: asOfThemeLine(&info), Info: &info, Old: true}, nil
 	}
-	return withAsOfTheme(ctx, &asOfThemeInfo{Name: t.Name, Version: t.Version, Fallback: t.Fallback})
+	th, err := today()
+	if err != nil {
+		return th, err
+	}
+	if t.Err != nil && t.Name == "" && t.Fallback == "" {
+		return th, nil // nothing recorded: today's theme, no line
+	}
+	if t.Fallback != "" {
+		th.Key += "|" + t.Fallback
+	}
+	th.Note, th.Info = asOfThemeLine(&info), &info
+	return th, nil
+}
+
+// historyThemeAt is the as-of gate's theme hook: the theme version that was active at at,
+// or today's theme with the reason. Only the as-of path calls it.
+func (s *Server) historyThemeAt(ctx context.Context, at time.Time) (asOfTheme, error) {
+	if s.packages == nil || s.packages.History == nil {
+		return s.defaultThemeAt(ctx, at)
+	}
+	t := s.packages.AsOfTheme(ctx, at)
+	if t.Err != nil {
+		s.logger.WarnContext(ctx, "as-of: theme", "theme", t.Name, "version", t.Version, "fallback", t.Fallback, "error", t.Err)
+	}
+	return asOfThemeFromHistory(t, func() (asOfTheme, error) { return s.defaultThemeAt(ctx, at) })
 }
 
 // renderAsOfFallback renders v again with today's engine after the old theme
@@ -57,8 +73,12 @@ func (h *renderHandlers) renderAsOfFallback(ctx context.Context, buf *bytes.Buff
 	if info == nil {
 		return false
 	}
-	buf.Reset()
-	if ferr := h.asOfFallback.RenderPage(buf, v); ferr != nil {
+	eng, ferr := h.asOfFallback()
+	if ferr == nil {
+		buf.Reset()
+		ferr = eng.RenderPage(buf, v)
+	}
+	if ferr != nil {
 		buf.Reset()
 		return false
 	}

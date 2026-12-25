@@ -44,6 +44,13 @@ type AsOfTheme struct {
 	Fallback string
 	// Err is the detail for the log, never shown.
 	Err error
+	// Layers and Settings are what Engine was built from, for a caller that builds
+	// its own engine (the history-aware data source). Settings is shared and
+	// read-only. Key identifies Name, SHA256 and the stored settings. All three
+	// are set only with Engine.
+	Layers   []fs.FS
+	Settings map[string]any
+	Key      string
 }
 
 // AsOfTheme resolves the theme package, version and settings that were active
@@ -73,12 +80,16 @@ func (m *Manager) AsOfTheme(ctx context.Context, at time.Time) AsOfTheme {
 	if m.sameAsLive(ctx, name, sha, stored) {
 		return out
 	}
-	res := m.asOf.get(asOfKey(name, sha, stored), func() asOfResult {
+	key := asOfKey(name, sha, stored)
+	res := m.asOf.get(key, func() asOfResult {
 		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfBuildTimeout)
 		defer cancel()
 		return m.buildAsOf(bctx, name, sha, stored)
 	})
 	out.Engine, out.Fallback, out.Err = res.eng, res.fallback, res.err
+	if res.eng != nil {
+		out.Layers, out.Settings, out.Key = res.layers, res.settings, key
+	}
 	return out
 }
 
@@ -115,7 +126,7 @@ func (m *Manager) buildAsOf(ctx context.Context, name, sha string, stored jsonte
 	if err != nil {
 		return asOfResult{fallback: FallbackInvalid, err: err}
 	}
-	return asOfResult{eng: eng}
+	return asOfResult{eng: eng, layers: layers, settings: settings}
 }
 
 // versionTrust says why a kept version must not be loaded: "" when it may be.

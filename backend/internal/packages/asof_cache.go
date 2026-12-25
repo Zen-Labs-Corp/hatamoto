@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json/jsontext"
+	"io/fs"
 	"sync"
 	"time"
 
@@ -23,6 +24,8 @@ type asOfResult struct {
 	eng      *render.Engine // nil with fallback set
 	fallback string         // the reason when eng is nil
 	err      error          // detail for logs
+	layers   []fs.FS        // what eng was built from (nil for the built-in theme)
+	settings map[string]any // shared, read-only
 }
 
 type asOfEntry struct {
