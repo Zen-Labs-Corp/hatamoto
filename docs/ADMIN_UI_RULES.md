@@ -406,7 +406,7 @@ something that just happened is a toast or an inline flash, never a callout.
 
 ### Smaller component notes
 
-Partial: `hm/stat`, `hm/empty`, `hm/steps`, `hm/table`, `hm/rowmenu`, `hm/rowbutton`  
+Partial: `hm/stat`, `hm/empty`, `hm/steps`, `hm/table`, `hm/rowmenu`, `hm/rowbutton`, `hm/viewondate`  
 Contract: not in components.json yet  
 Rules: UI-D3
 
@@ -432,6 +432,12 @@ Rules: UI-D3
   Group header rows are `tr.hm-table__group`. Under 640px rows stack as cards and each cell shows its
   column label (`data-label`); the header strip stays only when it holds select-all or a sort link. A cell can carry an inline `Bar` or `Spark`.
   A row's primary action may be a visible button: set `ui.Action{Button: true}`. It is link-only, `Href` is required (a missing one fails the render), and `AriaLabel` is required when the label repeats across rows. `Danger` renders the `danger-text` variant. Everything else stays in the row menu.
+- **Open in a new tab** (`ui.Action{OpenNew: true}`, `hm/rowbutton`): the link gets `target="_blank"` and
+  `rel="noopener"`. Its `AriaLabel` starts with the visible label (Label in Name) and ends with "(opens in a new tab)".
+- **View site on a date** (`hm/viewondate`): the owner's top-bar control. A button opens a native popover
+  (`popovertarget`, `aria-expanded="false"` from the start) with a required Date and an optional Time, Cancel
+  before the primary "Open in new tab"; the GET form opens the public site as it was then. It needs no script.
+  The History page (`/history`) lists published changes with the same "View site here" row button.
 - **Menus** track `aria-expanded` on their opener and Tab leaves an open menu.
   `hm/searchselect` supports Home and End and announces the result count.
 
