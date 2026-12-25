@@ -218,6 +218,10 @@ func TestAuthOrAPIKeyThemes(t *testing.T) {
 		{"GET", "/api/v1/themes/kumo/settings"},
 		{"PUT", "/api/v1/themes/kumo/settings"},
 		{"GET", "/api/v1/themes/kumo/settings/"},
+		{"POST", "/api/v1/themes/upload"},
+		{"POST", "/api/v1/themes/install"},
+		{"POST", "/api/v1/themes/kumo/activate"},
+		{"POST", "/api/v1/themes/default/activate"},
 	} {
 		for name := range keys {
 			wantCode := http.StatusForbidden
@@ -230,11 +234,16 @@ func TestAuthOrAPIKeyThemes(t *testing.T) {
 		}
 	}
 	for _, c := range []struct{ method, path string }{
-		{"POST", "/api/v1/themes/upload"},
-		{"POST", "/api/v1/themes/kumo/activate"},
 		{"DELETE", "/api/v1/themes/kumo/settings"},
 		{"GET", "/api/v1/themes/Kumo/settings"},
 		{"GET", "/api/v1/themes/a/b/settings"},
+		{"POST", "/api/v1/themes/fetch"},
+		{"POST", "/api/v1/themes/kumo/uninstall"},
+		{"DELETE", "/api/v1/themes/kumo"},
+		{"PUT", "/api/v1/themes/upload"},
+		{"POST", "/api/v1/themes/Kumo/activate"},
+		{"POST", "/api/v1/themes/a/b/activate"},
+		{"GET", "/api/v1/themes/upload"},
 	} {
 		for _, name := range []string{"wt", "all"} {
 			if rec := do(h.handler, c.method, c.path, name); rec.Code != http.StatusForbidden {
@@ -770,12 +779,20 @@ func TestAuthOrAPIKeyOwnerOnlyScopeNeedsOwnerCreator(t *testing.T) {
 				k.CreatorRole = role
 				h := newKeyHarness(t, true, map[string]*auth.APIKey{"k": k})
 				rec := do(h.handler, "GET", "/api/v1/themes/", "k")
+				act := do(h.handler, "POST", "/api/v1/themes/kumo/activate", "k")
 				if role == "owner" {
+					if act.Code == http.StatusForbidden {
+						t.Errorf("owner creator refused activate (403)")
+					}
 					if rec.Code == http.StatusForbidden {
 						t.Errorf("owner creator refused (403)")
 					}
-				} else if rec.Code != http.StatusForbidden || strings.TrimSpace(rec.Body.String()) != `{"error":"forbidden"}` {
-					t.Errorf("got %d %q, want 403 forbidden", rec.Code, rec.Body.String())
+				} else {
+					for _, r := range []*httptest.ResponseRecorder{rec, act} {
+						if r.Code != http.StatusForbidden || strings.TrimSpace(r.Body.String()) != `{"error":"forbidden"}` {
+							t.Errorf("got %d %q, want 403 forbidden", r.Code, r.Body.String())
+						}
+					}
 				}
 			})
 		}
@@ -847,6 +864,9 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"GET ^/api/v1/themes/?$":                                       auth.ScopeWriteThemes,
 		"GET ^/api/v1/themes/" + themeName + "/settings/?$":            auth.ScopeWriteThemes,
 		"PUT ^/api/v1/themes/" + themeName + "/settings/?$":            auth.ScopeWriteThemes,
+		"POST ^/api/v1/themes/upload/?$":                               auth.ScopeWriteThemes,
+		"POST ^/api/v1/themes/install/?$":                              auth.ScopeWriteThemes,
+		"POST ^/api/v1/themes/" + themeName + "/activate/?$":           auth.ScopeWriteThemes,
 		"GET ^/api/v1/media/?$":                                        auth.ScopeReadMedia,
 		"POST ^/api/v1/media/upload/?$":                                auth.ScopeWriteMedia,
 		"GET ^/api/v1/forms/?$":                                        auth.ScopeReadForms,
