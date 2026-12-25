@@ -734,7 +734,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	if err := h.engine.RenderPage(&buf, v); err != nil {
 		if !h.renderAsOfFallback(r.Context(), &buf, v, err) {
 			h.countRenderFailure()
-			h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", path)
+			h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", logSafe(path))
 			h.writeError(w, r, http.StatusInternalServerError, v)
 			return
 		}
@@ -1314,4 +1314,10 @@ func (s *Server) urlSnapshotOrErr(ctx context.Context) (*entity.URLSnapshot, err
 		return nil, errNoEntityService
 	}
 	return s.entityService.URLRegistry().Snapshot(ctx)
+}
+
+// logSafe strips line breaks from a request value so it cannot forge log lines.
+func logSafe(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
 }
