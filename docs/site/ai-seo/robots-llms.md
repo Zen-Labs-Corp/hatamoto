@@ -161,13 +161,13 @@ CONTACT=ads@example.com
 |---|---|---|---|
 | **Ask search engines not to list this page** (generic editor, **Advanced** tab of the **SEO** panel) or **this post** (post editor, **Advanced** tab of the **SEO and AEO** panel) | `attributes.no_index` | off | Left out of the sitemap, site search and the RSS and Atom feeds. The page head carries `noindex,follow`. |
 | **Include in /llms.txt** (post editor, **SEO and AEO** tab) | `attributes.seo.include_in_llms_txt` | on | Off removes the entity from `llms.txt`, from the knowledge-graph feed and from the AI crawler comment. |
-| **Crawler version** (post editor, **Advanced** tab of the **SEO and AEO** panel) | `attributes.seo.crawler_version` | off | Marks the post for a plain Markdown fact sheet built from its title, address, dates, author, summary and body. **Preview the crawler version** opens that sheet in a new tab. The switch alone does not change what visitors or crawlers receive. |
+| **Crawler version** (post editor, **Advanced** tab of the **SEO and AEO** panel) | `attributes.seo.crawler_version` | off | With **Serve crawler versions** on (AI files tab), AI crawlers that request the post get a plain Markdown fact sheet built from its title, address, dates, author, summary and body. People and search engines get the page. **Preview the crawler version** opens the same sheet in a new tab. |
 
 Other values have the same no-index effect: `attributes.seo.robots` containing `noindex`, or `metadata.no_index` set to true. The page head follows the two attribute values; the sitemap, search and feed listings also follow `metadata.no_index`. Switching **Ask search engines not to list** off also removes `noindex` from `attributes.seo.robots`, keeping its other directives.
 
 The **Include in /llms.txt** switch exists only in the post editor. For other content types, set `attributes.seo.include_in_llms_txt` to `false` through the API or the MCP tool `entities_update`. A missing or unreadable value counts as included.
 
-The **Crawler version** switch is also post-editor only. A missing or non-true value counts as off. The **Preview the crawler version** link shows after you save with the switch on, and it opens the sheet as plain text in a new tab. Search engines always get the normal page.
+The **Crawler version** switch is also post-editor only. A missing or non-true value counts as off. The **Preview the crawler version** link shows after you save with the switch on, and it opens the sheet as plain text in a new tab. See [Crawler versions](#crawler-versions) for who receives the sheet.
 
 Pages shown in preview always carry `noindex,follow`, so a draft preview cannot be indexed by accident.
 
@@ -281,8 +281,21 @@ Settings > SEO > **AI files** (owners only) is the card **Files for AI tools**:
 | **Publish llms-full.txt** | On by default. Off answers `/llms-full.txt` with 404, removes it from the static export and from the Optional list of `llms.txt`. |
 | **Summary override** | Up to 300 characters. Empty uses the site tagline, then the business profile description. |
 | **Posts listed in llms.txt** | The newest posts per locale, 1 to 200, 20 by default. |
+| **Serve crawler versions** | Off by default. On: AI crawlers get the fact sheet of posts with **Crawler version** on. |
 
-The card also shows a **Files** table with each file's last update time (and the size of `llms-full.txt`) and **Recently changed**, the five newest changes to pages, people and the summary. The same settings are the `ai_files` section of `GET|PATCH /api/v1/settings/seo`: `llms_off`, `full_off`, `summary`, `posts` and `full_cap_kb`. See [MCP server](mcp.md#tools).
+The card also shows a **Files** table with each file's last update time (and the size of `llms-full.txt`) and **Recently changed**, the five newest changes to pages, people and the summary. The same settings are the `ai_files` section of `GET|PATCH /api/v1/settings/seo`: `llms_off`, `full_off`, `summary`, `posts`, `full_cap_kb` and `crawler_versions`. See [MCP server](mcp.md#tools).
+
+## Crawler versions
+
+With **Serve crawler versions** on and a post's **Crawler version** switch on, AI crawlers get a short Markdown fact sheet instead of the page.
+
+- Who gets it: a GET or HEAD request whose User-Agent matches a known agent with an AI purpose (training, AI search, user fetch or other AI) in the built-in crawler list. Search engines, social previews, unknown agents and empty User-Agents always get the page.
+- Not verified: matching uses the User-Agent only, so a spoofed agent can read the sheet. It holds the same public facts as the page. A members-only post gives its teaser, as in `llms-full.txt`.
+- Response: `text/markdown; charset=utf-8`, with `Cache-Control: private, no-cache` and `Vary: User-Agent`.
+- Caching: the page of a switched post also carries `Vary: User-Agent`, and the sheet is never stored in the page cache.
+- Not served: with a query string, in a preview, to a signed-in member session, behind the age check, or on static hosting.
+
+To check it, run `curl -A "GPTBot/1.1" -i https://example.com/<post>`. The response shows `text/markdown`. Run `curl -i` without `-A` and you get the page.
 
 ## The AI crawler comment
 
