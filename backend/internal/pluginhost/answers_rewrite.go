@@ -48,35 +48,38 @@ func (r *Runtime) RewriteSource() (info RewriteSourceInfo, n int) {
 	return info, n
 }
 
-// Rewrite asks the single rewrite provider for better wording of in.Sentences.
-// It fails closed: an error, trap, timeout, open breaker, malformed, empty or
-// oversize answer is ErrRewriteFailed and no rewrites. Without exactly one
-// provider it is ErrNoRewriteSource, and input outside the limits is
-// ErrRewriteInput; neither calls a plugin. The texts returned are cleaned
-// plain text, not escaped: whoever inserts them escapes them.
-func (r *Runtime) Rewrite(ctx context.Context, in sdk.AnswersRewriteValue) (out []sdk.RewriteText, err error) {
+// Rewrite asks the plugin named plugin, the one the user was shown, for better
+// wording of in.Sentences. It calls only that plugin's filter, never the engine
+// chain, and only while it is still the single rewrite provider: otherwise it
+// is ErrNoRewriteSource and nothing is called. It fails closed: an error, trap,
+// timeout, open breaker, malformed, empty or oversize answer is
+// ErrRewriteFailed and no rewrites. Input outside the limits is
+// ErrRewriteInput and calls no plugin. The texts returned are cleaned plain
+// text, not escaped: whoever inserts them escapes them.
+func (r *Runtime) Rewrite(ctx context.Context, plugin string, in sdk.AnswersRewriteValue) (out []sdk.RewriteText, err error) {
 	if !validRewriteInput(in) {
 		return nil, ErrRewriteInput
 	}
 	info, n := r.RewriteSource()
-	if n != 1 || r.engine.FilterCount(sdk.AnswersRewriteF.Name) != 1 {
+	if n != 1 || info.Plugin != plugin || r.engine.FilterCount(sdk.AnswersRewriteF.Name) != 1 {
 		return nil, ErrNoRewriteSource
 	}
 	defer func() {
 		if p := recover(); p != nil {
-			r.log.Error("answers.rewrite: panicked", "plugin", info.Plugin, "hook", sdk.AnswersRewriteF.Name, "panic", p)
+			r.log.Error("answers.rewrite: panicked", "plugin", plugin, "hook", sdk.AnswersRewriteF.Name, "panic", p)
 			out, err = nil, fmt.Errorf("%w: panic", ErrRewriteFailed)
 		}
 	}()
 	ctx, cancel := context.WithTimeout(ctx, RewriteCallBudget)
 	defer cancel()
 	in.Rewrites = nil
-	res, err := r.engine.ApplyClosed(ctx, sdk.AnswersRewriteF.Name, in)
+	call := r.answersRewriteFilter(sdk.Manifest{Name: plugin}, r.filter(plugin, sdk.AnswersRewriteF.Export()))
+	res, err := call(ctx, in)
 	if err == nil {
 		err = ctx.Err()
 	}
 	if err != nil {
-		r.log.Warn("answers.rewrite: failed", "plugin", info.Plugin, "hook", sdk.AnswersRewriteF.Name, "error", err)
+		r.log.Warn("answers.rewrite: failed", "plugin", plugin, "hook", sdk.AnswersRewriteF.Name, "error", err)
 		return nil, fmt.Errorf("%w: %v", ErrRewriteFailed, err)
 	}
 	got, ok := res.(sdk.AnswersRewriteValue)

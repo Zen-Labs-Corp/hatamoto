@@ -51,7 +51,7 @@ func TestAnswersRewrite_Gating(t *testing.T) {
 		if _, n := r.rt.RewriteSource(); n != 0 {
 			t.Fatalf("RewriteSource n = %d, want 0", n)
 		}
-		if _, err := r.rt.Rewrite(context.Background(), rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
+		if _, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
 			t.Fatalf("err = %v, want ErrNoRewriteSource", err)
 		}
 	})
@@ -64,7 +64,7 @@ func TestAnswersRewrite_Gating(t *testing.T) {
 		if _, n := r.rt.RewriteSource(); n != 0 {
 			t.Fatalf("RewriteSource n = %d, want 0", n)
 		}
-		if _, err := r.rt.Rewrite(context.Background(), rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
+		if _, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
 			t.Fatalf("err = %v, want ErrNoRewriteSource", err)
 		}
 		if d := time.Since(start); d > 3*time.Second {
@@ -78,7 +78,7 @@ func TestAnswersRewrite_Gating(t *testing.T) {
 		if n != 1 || info.Plugin != "rewriter" || info.SDK != "^0.37" {
 			t.Fatalf("RewriteSource = %+v, %d", info, n)
 		}
-		got, err := r.rt.Rewrite(context.Background(), rewriteIn)
+		got, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,11 +97,31 @@ func TestAnswersRewrite_TwoProviders(t *testing.T) {
 		t.Fatalf("RewriteSource n = %d, want 2", n)
 	}
 	start := time.Now()
-	if _, err := r.rt.Rewrite(context.Background(), rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
-		t.Fatalf("err = %v, want ErrNoRewriteSource", err)
+	for _, name := range []string{"rewriter-a", "rewriter-b"} {
+		if _, err := r.rt.Rewrite(context.Background(), name, rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
+			t.Fatalf("%s: err = %v, want ErrNoRewriteSource", name, err)
+		}
 	}
 	if d := time.Since(start); d > 3*time.Second {
 		t.Fatalf("took %v: a plugin was called", d)
+	}
+}
+
+// The page named rewriter-a; by the press only rewriter-b is the provider. The
+// press must not send the sentences to b.
+func TestAnswersRewrite_NamedPluginOnly(t *testing.T) {
+	r := newCommentRig(t)
+	r.loadRewrite(t, rewriteManifest("rewriter-a", "busy", 0), false)
+	r.loadRewrite(t, rewriteManifest("rewriter-b", "busy", 0), true)
+	if info, n := r.rt.RewriteSource(); n != 1 || info.Plugin != "rewriter-b" {
+		t.Fatalf("RewriteSource = %+v, %d", info, n)
+	}
+	start := time.Now()
+	if _, err := r.rt.Rewrite(context.Background(), "rewriter-a", rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
+		t.Fatalf("err = %v, want ErrNoRewriteSource", err)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("took %v: rewriter-b was called", d)
 	}
 }
 
@@ -122,7 +142,7 @@ func TestAnswersRewrite_FailClosed(t *testing.T) {
 			m := rewriteManifest("rewriter", tc.mode, tc.timeoutMS)
 			m.Config["busy_ms"] = "3000"
 			r.loadRewrite(t, m, true)
-			got, err := r.rt.Rewrite(context.Background(), rewriteIn)
+			got, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn)
 			if !errors.Is(err, ErrRewriteFailed) || got != nil {
 				t.Fatalf("Rewrite = %+v, %v; want ErrRewriteFailed and no rewrites", got, err)
 			}
@@ -136,7 +156,7 @@ func TestAnswersRewrite_FailClosed(t *testing.T) {
 		r := newCommentRig(t)
 		r.loadRewrite(t, rewriteManifest("rewriter", "trap", 0), true)
 		for range 4 {
-			got, err := r.rt.Rewrite(context.Background(), rewriteIn)
+			got, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn)
 			if !errors.Is(err, ErrRewriteFailed) || got != nil {
 				t.Fatalf("Rewrite = %+v, %v; want ErrRewriteFailed and no rewrites", got, err)
 			}
@@ -168,7 +188,7 @@ func TestAnswersRewrite_InputLimits(t *testing.T) {
 			r := newCommentRig(t)
 			r.loadRewrite(t, rewriteManifest("rewriter", "busy", 0), true)
 			start := time.Now()
-			_, err := r.rt.Rewrite(context.Background(), sdk.AnswersRewriteValue{Locale: "en", Sentences: sentences})
+			_, err := r.rt.Rewrite(context.Background(), "rewriter", sdk.AnswersRewriteValue{Locale: "en", Sentences: sentences})
 			if !errors.Is(err, ErrRewriteInput) {
 				t.Fatalf("err = %v, want ErrRewriteInput", err)
 			}
@@ -268,7 +288,7 @@ func TestAnswersRewrite_Noisy(t *testing.T) {
 	in := sdk.AnswersRewriteValue{Locale: "fr-FR", Sentences: []sdk.RewriteSentence{
 		{ID: "a", Text: "One."}, {ID: "b", Text: "Two."}, {ID: "c", Text: "Three."}, {ID: "d", Text: "Four."},
 	}}
-	got, err := r.rt.Rewrite(context.Background(), in)
+	got, err := r.rt.Rewrite(context.Background(), "rewriter", in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +309,7 @@ func TestAnswersRewrite_LongTimeout(t *testing.T) {
 	m := rewriteManifest("rewriter", "busy", 15000)
 	m.Config["busy_ms"] = "12000"
 	r.loadRewrite(t, m, true)
-	got, err := r.rt.Rewrite(context.Background(), rewriteIn)
+	got, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn)
 	if err != nil {
 		t.Fatal(err)
 	}
