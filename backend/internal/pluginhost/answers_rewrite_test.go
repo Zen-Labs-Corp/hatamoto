@@ -392,6 +392,8 @@ func TestCleanRewriteTextDropsFormatChars(t *testing.T) {
 		{"zero width space", "a\u200Bb", "ab"},
 		{"isolate", "a\u2066b\u2069", "ab"},
 		{"bom", "\uFEFFab", "ab"},
+		{"zwnj kept", "می\u200Cخواهم", "می\u200Cخواهم"},
+		{"zwj kept", "👩\u200D💻", "👩\u200D💻"},
 		{"plain kept", "Don\u2019t panic, café", "Don\u2019t panic, café"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

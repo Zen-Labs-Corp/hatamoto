@@ -201,13 +201,16 @@ func (r *Runtime) answersRewriteFilter(m sdk.Manifest, generic func(context.Cont
 
 // cleanRewriteText makes s valid UTF-8 plain text on one line: control
 // and format characters (bidi controls, zero-width) are dropped (line breaks
-// and tabs count as spaces) and runs of whitespace collapse to one space.
-// Markup is left as it is.
+// and tabs count as spaces) and runs of whitespace collapse to one space. The
+// zero-width non-joiner and joiner stay: spelling in Persian and Indic scripts
+// and emoji sequences need them. Markup is left as it is.
 func cleanRewriteText(s string) string {
 	s = strings.Map(func(r rune) rune {
 		switch {
 		case unicode.IsSpace(r):
 			return ' '
+		case r == '\u200C' || r == '\u200D':
+			return r
 		case unicode.IsControl(r), unicode.Is(unicode.Cf, r):
 			return -1
 		}
