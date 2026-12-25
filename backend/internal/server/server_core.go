@@ -73,6 +73,8 @@ func (s *Server) mountCoreProtectedRoutes(r *httpx.Group) {
 	// Site settings: name, branding, homepage, notifications, theme (owner only).
 	// Interim until the Go-rendered settings UI (ROADMAP v1-10).
 	s.mountSiteSettingsRoutes(r)
+	// Themes: list and settings values (owner, or an owner-created write:themes key).
+	s.mountThemeRoutes(r)
 	// Tracking and site access (owner, or an owner-created write:settings key).
 	s.mountTrackingAccessSettingsRoutes(r)
 

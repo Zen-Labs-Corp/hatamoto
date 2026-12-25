@@ -573,7 +573,7 @@ func (p *packageAdmin) Themes(ctx context.Context) ([]admin.ThemeInfo, error) {
 		out = append(out, admin.ThemeInfo{
 			Name: r.Name, Version: r.Version, Description: meta.Description, Active: r.Name == active,
 			Signed: r.Signed(), Signer: r.SignerKeyID, Source: string(r.Source),
-			HasSettings: len(meta.SettingsSchema) > 0 && string(meta.SettingsSchema) != "null",
+			HasSettings: themeHasSettings(r.Manifest),
 			Update:      p.updateFor(ctx, packages.KindTheme, r.Name, r.Version),
 			Blocked:     p.mgr().Blocked(packages.KindTheme, r.Name),
 			Revoked:     r.DisabledReason,
@@ -615,12 +615,24 @@ func (p *packageAdmin) SaveThemeSettings(ctx context.Context, theme string, valu
 	if err != nil || len(fields) == 0 {
 		return nil, err
 	}
+	return themeFieldErrors(fields), nil
+}
+
+// themeHasSettings reports whether a theme manifest declares a settings_schema.
+func themeHasSettings(manifest jsontext.Value) bool {
+	var meta packages.ThemeMeta
+	_ = jsonx.Unmarshal(manifest, &meta, jsonx.StoredLoose)
+	return len(meta.SettingsSchema) > 0 && string(meta.SettingsSchema) != "null"
+}
+
+// themeFieldErrors maps schema problems to dotted field paths.
+func themeFieldErrors(fields []pluginhost.FieldError) schemaform.Errors {
 	errs := schemaform.Errors{}
 	for _, f := range fields {
 		path := strings.ReplaceAll(strings.Trim(f.Path, "/"), "/", ".")
 		errs[path] = append(errs[path], f.Message)
 	}
-	return errs, nil
+	return errs
 }
 
 func (p *packageAdmin) PreviewURL(theme string) string {
