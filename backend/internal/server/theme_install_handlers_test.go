@@ -30,6 +30,7 @@ type fakeInstaller struct {
 	activated               []activation
 	installErr, activateErr error
 	active                  string
+	noRegistry              bool
 }
 
 func (f *fakeInstaller) Install(_ context.Context, _ []byte, req packages.InstallRequest) (*packages.Installed, error) {
@@ -59,6 +60,8 @@ func (f *fakeInstaller) Activate(_ context.Context, name string, force bool) err
 }
 
 func (f *fakeInstaller) ActiveTheme() string { return f.active }
+
+func (f *fakeInstaller) RegistryConfigured() bool { return !f.noRegistry }
 
 // installRouter mounts the install routes behind the server's key-or-session
 // auth. A nil m models a server without a package manager.
@@ -237,6 +240,14 @@ func TestThemeInstallREST_Registry(t *testing.T) {
 	m.installErr = fmt.Errorf("%w: kumo", packages.ErrNotListed)
 	if rec := doTheme(h, "POST", "/api/v1/themes/install", "k", `{"name":"kumo"}`); rec.Code != 404 {
 		t.Fatalf("not listed: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestThemeInstallREST_RegistryOff(t *testing.T) {
+	m := &fakeInstaller{noRegistry: true}
+	rec := doTheme(installRouter("", m, ownerKeys()), "POST", "/api/v1/themes/install", "k", `{"name":"kumo"}`)
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "No registry is set up.") || len(m.registry) != 0 {
+		t.Fatalf("registry off: %d %s %v", rec.Code, rec.Body, m.registry)
 	}
 }
 

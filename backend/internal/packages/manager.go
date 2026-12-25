@@ -964,6 +964,9 @@ func CheckDeveloperPin(prev Row, p *Package, developerKey string) error {
 // lists.
 var ErrNotListed = errors.New("package not listed")
 
+// RegistryConfigured reports whether a main registry is set up.
+func (m *Manager) RegistryConfigured() bool { return m.Registry != nil }
+
 // FetchFromRegistry downloads kind/name from the registry, checked against the
 // hash the signed index lists and against the name it was listed under (a
 // registry that serves another package under a listed name is lying).

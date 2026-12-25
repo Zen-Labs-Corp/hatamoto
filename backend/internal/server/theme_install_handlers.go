@@ -28,6 +28,7 @@ type themeInstaller interface {
 	InstallFromRegistry(ctx context.Context, kind packages.Kind, name string, req packages.InstallRequest) (*packages.Installed, error)
 	Activate(ctx context.Context, name string, force bool) error
 	ActiveTheme() string
+	RegistryConfigured() bool
 }
 
 // themeInstallHandlers upload, install (from the registry, by name) and
@@ -201,6 +202,10 @@ func (h *themeInstallHandlers) handleInstall(w http.ResponseWriter, r *http.Requ
 	}
 	if !sdk.NamePattern.MatchString(body.Name) {
 		writeError(w, http.StatusBadRequest, "invalid theme name")
+		return
+	}
+	if !m.RegistryConfigured() { // as the admin: no fetch from the developer index either
+		writeError(w, http.StatusUnprocessableEntity, "No registry is set up.")
 		return
 	}
 	inst, err := m.InstallFromRegistry(restPackageCtx(r), packages.KindTheme, body.Name, packages.InstallRequest{Confirm: confirm})
