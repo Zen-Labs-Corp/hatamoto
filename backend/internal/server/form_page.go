@@ -25,7 +25,7 @@ func (s *Server) handleFormPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	h, done := h.forRequest(w, r)
+	h, w, r, done := h.forRequest(w, r)
 	if done {
 		return
 	}

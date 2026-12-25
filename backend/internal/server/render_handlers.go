@@ -141,6 +141,10 @@ type renderHandlers struct {
 	// owner or editor; such responses are never cached (uncached).
 	preview  *themePreview
 	uncached bool
+	// asOfGate decides whether a request renders the past; nil disables it.
+	asOfGate *asOfGate
+	// asOfReq is set only on the per-request copy that renders the past.
+	asOfReq *asOfSource
 	// runtime carries the live cache on/off and lifetime; nil means enabled with cacheTTL.
 	runtime *pageCacheRuntime
 	// cspExtras are the origins (captcha provider, enabled tag vendors) the CSP
@@ -210,6 +214,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		pageFilter:    pluginhost.NewPageFilter(s.plugins, s.hooks),
 		renderFailed:  func() { s.healthSink().RenderError() },
 		preview:       s.preview,
+		asOfGate:      s.asOf,
 		runtime:       s.pageRuntime,
 		slot:          s.commentSlot,
 		commentBypass: s.commentBypass,
@@ -289,7 +294,7 @@ func withoutAccept(r *http.Request) *http.Request {
 
 // handleRenderHome serves "/" from the homepage.
 func (h *renderHandlers) handleRenderHome(w http.ResponseWriter, r *http.Request) {
-	h, done := h.forRequest(w, r)
+	h, w, r, done := h.forRequest(w, r)
 	if done {
 		return
 	}
@@ -426,7 +431,7 @@ func homeRoute(page *PublicPageResponse, outcome pageOutcome, err error) (*route
 // handleRenderCatchAll serves every other public path. API and media paths are
 // not pages: they keep the JSON 404 they always had.
 func (h *renderHandlers) handleRenderCatchAll(w http.ResponseWriter, r *http.Request) {
-	h, done := h.forRequest(w, r)
+	h, w, r, done := h.forRequest(w, r)
 	if done {
 		return
 	}
@@ -1144,6 +1149,9 @@ func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request
 		if out, ok := fillAgeCountry(body, ag.Country); ok {
 			body, packed = out, nil
 		}
+	}
+	if h.asOfReq != nil {
+		body, packed = h.asOfReq.decorate(r, body), nil
 	}
 	hd := w.Header()
 	h.setPageHeaders(hd, r, body, p)

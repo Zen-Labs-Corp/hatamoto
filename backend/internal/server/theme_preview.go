@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/render"
@@ -147,22 +148,35 @@ func (p *themePreview) start(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// forRequest answers a preview start, or returns the handlers to use for r:
-// h itself, or a copy that renders with the preview engine and never caches.
-func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*renderHandlers, bool) {
+// forRequest answers a preview start, or returns the handlers, writer and request to use
+// for r: the originals, or copies that render with another engine and never cache (an
+// as-of view of the past, or a theme preview; as-of wins).
+func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*renderHandlers, http.ResponseWriter, *http.Request, bool) {
+	if h.asOfReq != nil || contentsource.From(r.Context()) != nil {
+		return h, w, r, false // already as-of (handleFormPage -> catch-all)
+	}
+	if src, ok := h.asOfGate.requestSource(r); ok {
+		if eng, err := src.engineFor(); err == nil {
+			hp := *h
+			hp.engine, hp.uncached, hp.log404, hp.asOfReq = eng, true, nil, src
+			return &hp, &asOfWriter{ResponseWriter: w}, r.WithContext(contentsource.With(r.Context(), src)), false
+		} else if h.logger != nil {
+			h.logger.Warn("as-of: engine unavailable", "error", err)
+		}
+	}
 	if h.preview.start(w, r) {
-		return nil, true
+		return nil, w, r, true
 	}
 	eng := h.preview.engine(r)
 	if eng == nil {
-		return h, false
+		return h, w, r, false
 	}
 	hp := *h
 	hp.engine, hp.uncached = eng, true
 	if h.buildView != nil {
 		hp.buildView = inPreviewTheme(h.buildView, eng.ThemeName())
 	}
-	return &hp, false
+	return &hp, w, r, false
 }
 
 // overrideAssets makes the active engine serve the preview theme's assets to

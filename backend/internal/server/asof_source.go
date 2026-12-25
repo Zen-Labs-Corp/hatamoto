@@ -36,7 +36,8 @@ type asOfSource struct {
 	start     time.Time // history start; zero when unknown
 	rels      map[string]string
 	tables    []string
-	themeNote string // why the theme differs from the one active then, "" normally
+	location  *time.Location // the site time zone for the notice; nil is UTC
+	themeNote string         // why the theme differs from the one active then, "" normally
 
 	mu   sync.Mutex
 	memo map[string]any
@@ -156,6 +157,13 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 	}
 	a := newAsOfSource(requested, start)
 	a.themeNote = th.Note
+	if s.siteConfig != nil {
+		if cfg := s.siteConfig.Cached(); cfg != nil && cfg.Timezone != "" {
+			if loc, err := time.LoadLocation(cfg.Timezone); err == nil {
+				a.location = loc
+			}
+		}
+	}
 	a.buildEngine = func(a *asOfSource) (*render.Engine, error) {
 		eng, err := s.newAsOfEngine(a, th.Layers, th.Settings)
 		if err != nil && th.Layers != nil {
