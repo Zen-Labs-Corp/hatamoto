@@ -126,8 +126,8 @@ func TestCrawlerServeSwitchedPaths(t *testing.T) {
 		t.Fatal("set reset before the cap")
 	}
 	c.remember("/over", true)
-	if c.isSwitched("/p0") || !c.isSwitched("/over") {
-		t.Fatal("set not reset at the cap")
+	if !c.isSwitched("/p0") || c.isSwitched("/over") {
+		t.Fatal("set not kept as is at the cap")
 	}
 }
 
