@@ -274,6 +274,7 @@ func (p *privateWriter) WriteHeader(code int) {
 	}
 	p.wrote = true
 	p.ResponseWriter.Header().Set("Cache-Control", cachePrivate)
+	p.ResponseWriter.Header().Set("X-Content-Type-Options", "nosniff")
 	p.ResponseWriter.WriteHeader(code)
 }
 
