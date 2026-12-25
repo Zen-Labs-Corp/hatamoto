@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"strings"
@@ -187,4 +188,31 @@ func TestAnswerPage(t *testing.T) {
 			t.Errorf("a11y: %v", issues)
 		}
 	})
+}
+
+// answerSchemaFreeStore fails every schema read: the detail must use the
+// schema GetEntity already joined, not read it again.
+type answerSchemaFreeStore struct{ *fakeEntities }
+
+func (answerSchemaFreeStore) GetSchema(context.Context, uuid.UUID) (*entity.EntitySchema, error) {
+	return nil, http.ErrAbortHandler
+}
+
+func TestAnswerPageKeepsLoadedSchema(t *testing.T) {
+	t.Parallel()
+	var gotSlug string
+	g := newRig(t, func(d *Deps) {
+		d.Growth.Agents, d.Growth.Referrals = &fakeAgentStats{}, fakeReferrals{}
+		d.Content.Entities = answerSchemaFreeStore{seedAnswerEntities(t)}
+		d.Content.PublicPath = func(_ context.Context, e *entity.Entity) string {
+			if e.Schema != nil {
+				gotSlug = e.Schema.Slug
+			}
+			return "/p/" + e.Slug
+		}
+	})
+	rec := g.do("GET", answerPageURL(""), "owner-token", nil, nil)
+	if rec.Code != 200 || gotSlug != "page" {
+		t.Errorf("status %d, schema slug seen by PublicPath %q, want page", rec.Code, gotSlug)
+	}
 }

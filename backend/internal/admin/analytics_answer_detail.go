@@ -210,16 +210,18 @@ func (d *answerDetail) lede() string {
 // count error shows "Not available" and leaves the rest of the page intact.
 func (a *Admin) answerDetail(ctx context.Context, e *entity.Entity, d7, d30 int64, ferr error) *answerDetail {
 	out := &answerDetail{Name: e.Name, Path: "/" + e.Slug}
-	var sc *entity.EntitySchema
-	if store := a.deps.Content.Entities; store != nil {
-		var err error
-		if sc, err = store.GetSchema(ctx, e.SchemaID); err != nil {
-			a.logger().Warn("answers: schema read failed", "entity", e.ID.String(), "err", err)
-			sc = nil
+	sc := e.Schema // GetEntity joined it
+	if sc == nil {
+		if store := a.deps.Content.Entities; store != nil {
+			var err error
+			if sc, err = store.GetSchema(ctx, e.SchemaID); err != nil {
+				a.logger().Warn("answers: schema read failed", "entity", e.ID.String(), "err", err)
+				sc = nil
+			}
 		}
+		e.Schema = sc
 	}
 	if pp := a.deps.Content.PublicPath; pp != nil {
-		e.Schema = sc
 		if p := pp(ctx, e); p != "" {
 			out.Path = p
 		}
