@@ -85,6 +85,7 @@ var doctorRegistry = map[string]colCheck{
 	"hatamoto_entity_versions.attributes":          opaque,
 	"hatamoto_form_submissions.data":               opaque,
 	"hatamoto_form_submissions.metadata":           {decode: decodeAs[form.SubmissionMetadata]()},
+	"hatamoto_history.snapshot":                    opaque, // a per-kind row snapshot written by the history triggers: no Go type
 	"hatamoto_import_runs.options":                 opaque,
 	"hatamoto_import_runs.report":                  opaque,
 	"hatamoto_locale_conversion_rows.before_attrs": opaque,
