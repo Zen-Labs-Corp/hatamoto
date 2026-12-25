@@ -339,6 +339,7 @@ func TestAreaLocateAnalytics(t *testing.T) {
 		"/admin/analytics/conversions":     "ai-conversions",
 		"/admin/analytics/crawlers":        "ai-crawlers",
 		"/admin/analytics/content":         "ai-content",
+		"/admin/analytics/answers":         "ai-answers",
 		"/admin/analytics/referrals":       "ai-referrals",
 		"/admin/analytics/health":          "ai-health",
 		"/admin/analytics/agents/gptbot":   "ai-crawlers",
@@ -358,7 +359,7 @@ func TestAreaNavAppendsTheCarry(t *testing.T) {
 
 	v := &View{Section: "ai-health", User: &CurrentUser{ID: "u-editor", Role: "editor"}, AreaCarry: url.Values{"from": {"2026-01-01"}, "compare": {"1"}}}
 	nav := v.AreaNav()
-	if len(nav) != 8 {
+	if len(nav) != 9 {
 		t.Fatalf("%d sections", len(nav))
 	}
 	for _, s := range nav {

@@ -60,7 +60,7 @@ var settingsLive = map[string]bool{
 	"redirects": true, "linking": true, "embeds": true, "comments": true, "kits": true, "comment-blocklists": true, "commenters": true, "templates": true,
 	"themes": true, "blocks": true, "colours": true, "fonts": true, "additional-css": true, "design-system": true, "presets": true, "parts": true,
 	"import": true, "general": true, "branding": true, "export": true, "performance": true, "memory": true,
-	"ai-overview": true, "ai-traffic": true, "ai-conversions": true, "ai-crawlers": true, "ai-google": true, "ai-content": true, "ai-referrals": true, "ai-health": true,
+	"ai-overview": true, "ai-traffic": true, "ai-conversions": true, "ai-crawlers": true, "ai-google": true, "ai-content": true, "ai-answers": true, "ai-referrals": true, "ai-health": true,
 	"admin-address": true, "site-access": true, "versions": true, "api": true, "updates": true, "jobs": true, "hosting": true, "backups": true, "changes": true, "subscriptions": true, "deliveries": true, "email": true, "email-log": true,
 	"seo-general": true, "seo-titles": true, "seo-social": true, "seo-schema": true, "seo-kg": true, "seo-ai-files": true, "seo-robots": true, "seo-ads-txt": true, "seo-verification": true, "seo-sitemap": true, "seo-breadcrumbs": true, "seo-indexnow": true, "seo-404": true,
 	"privacy": true, "age-confirm": true, "tracking": true, "contact-button": true, "theme-strings": true,
@@ -236,6 +236,9 @@ var analyticsRegistry = []settingsSectionDef{
 	}},
 	{ID: "ai-content", Label: "Content", Icon: "file-text", Desc: "What are they reading?", Tabs: []settingsTabDef{
 		{ID: "ai-content", Label: "Content", Final: "/analytics/content"},
+	}},
+	{ID: "ai-answers", Label: "Answers", Icon: "quote", Desc: "What will they quote?", Tabs: []settingsTabDef{
+		{ID: "ai-answers", Label: "Answers", Final: "/analytics/answers"},
 	}},
 	{ID: "ai-crawlers", Label: "Crawlers", Icon: "bot", Desc: "Who is reading your site?", Tabs: []settingsTabDef{
 		{ID: "ai-crawlers", Label: "Crawlers", Final: "/analytics/crawlers"},
