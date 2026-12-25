@@ -137,6 +137,8 @@ type FileRefs func(ctx context.Context, mediaID string, keys []string) (bool, er
 // removes them as before.
 func (s *Service) SetFileRefs(f FileRefs) { s.fileRefs = f }
 
+const keepFilesTimeout = 5 * time.Second
+
 // keepFiles reports whether m's files must stay because kept history refers
 // to them. An error keeps them (a lost file cannot come back) and is logged.
 func (s *Service) keepFiles(ctx context.Context, m *Media) bool {
@@ -147,6 +149,10 @@ func (s *Service) keepFiles(ctx context.Context, m *Media) bool {
 	for _, v := range m.Variants {
 		keys = append(keys, v.Path)
 	}
+	// Cleanup runs on failure paths whose ctx may be cancelled; a cancelled
+	// query would keep files nothing refers to.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), keepFilesTimeout)
+	defer cancel()
 	ok, err := s.fileRefs(ctx, m.ID.String(), keys)
 	if err != nil {
 		s.logger.Warn("media file reference check failed; keeping files", slog.String("id", m.ID.String()), slog.String("error", err.Error()))
