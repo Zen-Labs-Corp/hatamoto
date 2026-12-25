@@ -1,0 +1,217 @@
+package seopanel
+
+import (
+	"slices"
+	"strings"
+	"unicode"
+)
+
+// quoteRules holds every threshold and phrase list of the quotability score.
+// The score is a rule-based estimate, not a prediction of what any product
+// will quote.
+var quoteRules = struct {
+	MinWords, MaxWords int
+	// Vague are whole-word, case-insensitive words and phrases that make a
+	// sentence unquotable.
+	Vague []string
+	// Months are capitalised month names that mark a date.
+	Months []string
+	// Abbrev are tokens whose trailing dot does not end a sentence.
+	Abbrev []string
+	// DefinitionVerbs follow the subject of a definition ("X is a Y").
+	DefinitionVerbs []string
+}{
+	MinWords: 6,
+	MaxWords: 35,
+	Vague: []string{
+		"very", "really", "many", "great", "best", "amazing", "world-class",
+		"leading", "innovative", "solutions", "cutting-edge", "state-of-the-art",
+		"high quality", "top-notch", "popular", "a lot of", "lots of",
+		"various", "numerous",
+	},
+	Months: []string{
+		"January", "February", "March", "April", "May", "June", "July",
+		"August", "September", "October", "November", "December",
+	},
+	Abbrev:          []string{"e.g.", "i.e.", "etc.", "mr.", "mrs.", "ms.", "dr.", "vs.", "st."},
+	DefinitionVerbs: []string{"is a", "is an", "is the", "are a", "are the", "means"},
+}
+
+// Reason codes of a scored sentence. The strings are stable.
+const (
+	ReasonNumber     = "number"
+	ReasonDate       = "date"
+	ReasonNamed      = "named"
+	ReasonDefinition = "definition"
+	ReasonVague      = "vague"
+	ReasonTooShort   = "too-short"
+	ReasonTooLong    = "too-long"
+	ReasonNoFact     = "no-fact"
+)
+
+// Sentence is one scored sentence.
+type Sentence struct {
+	Text     string
+	Quotable bool
+	Reason   string // one of the Reason* codes
+	Phrase   string // the vague phrase that matched, "" otherwise
+}
+
+// ScoreSentences splits plain text into sentences and scores each one. The
+// result is an estimate of how quotable a sentence is. Empty text gives nil.
+func ScoreSentences(text string) []Sentence {
+	var out []Sentence
+	for _, s := range splitSentences(text) {
+		out = append(out, classify(s))
+	}
+	return out
+}
+
+// splitSentences splits after ".", "!" and "?" (plus closing quotes and
+// brackets) followed by whitespace or the end of the text. Known
+// abbreviations and single-letter initials do not end a sentence. Fragments
+// under two words are dropped.
+func splitSentences(text string) []string {
+	var out []string
+	add := func(s string) {
+		if s = strings.TrimSpace(s); countWords(s) >= 2 {
+			out = append(out, s)
+		}
+	}
+	rs := []rune(text)
+	start := 0
+	for i := 0; i < len(rs); i++ {
+		if rs[i] != '.' && rs[i] != '!' && rs[i] != '?' {
+			continue
+		}
+		end := i + 1
+		for end < len(rs) && strings.ContainsRune(`.!?"')]”’`, rs[end]) {
+			end++
+		}
+		if end < len(rs) && !unicode.IsSpace(rs[end]) {
+			i = end - 1
+			continue
+		}
+		if rs[i] == '.' && end == i+1 && endsWithAbbrev(string(rs[start:end])) {
+			continue
+		}
+		add(string(rs[start:end]))
+		start = end
+		i = end - 1
+	}
+	add(string(rs[start:]))
+	return out
+}
+
+// endsWithAbbrev reports whether the last token of s is an abbreviation or an
+// initial ("J.").
+func endsWithAbbrev(s string) bool {
+	f := strings.Fields(s)
+	if len(f) == 0 {
+		return false
+	}
+	tok := strings.TrimLeft(f[len(f)-1], `("'“‘[`)
+	if slices.Contains(quoteRules.Abbrev, strings.ToLower(tok)) {
+		return true
+	}
+	r := []rune(tok)
+	return len(r) == 2 && unicode.IsLetter(r[0]) && r[1] == '.'
+}
+
+// tokens lowercases s and splits it on runs of characters that are not
+// letters, digits or hyphens.
+func tokens(s string) []string {
+	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-'
+	})
+}
+
+// findPhrase returns the index in toks where the space-separated phrase
+// starts, or -1.
+func findPhrase(toks []string, phrase string) int {
+	p := strings.Fields(phrase)
+	for i := 0; i+len(p) <= len(toks); i++ {
+		if slices.Equal(toks[i:i+len(p)], p) {
+			return i
+		}
+	}
+	return -1
+}
+
+// classify scores one sentence. The first matching rule wins: vague,
+// too-short, too-long, date, number, definition, named, no-fact.
+func classify(s string) Sentence {
+	res := Sentence{Text: s}
+	toks := tokens(s)
+	for _, v := range quoteRules.Vague {
+		if findPhrase(toks, v) >= 0 {
+			res.Reason, res.Phrase = ReasonVague, v
+			return res
+		}
+	}
+	words := strings.Fields(s)
+	switch n := len(words); {
+	case n < quoteRules.MinWords:
+		res.Reason = ReasonTooShort
+		return res
+	case n > quoteRules.MaxWords:
+		res.Reason = ReasonTooLong
+		return res
+	}
+	switch {
+	case hasDate(words, toks):
+		res.Reason = ReasonDate
+	case strings.ContainsFunc(s, unicode.IsDigit):
+		res.Reason = ReasonNumber
+	case hasDefinition(toks):
+		res.Reason = ReasonDefinition
+	case hasNamed(words):
+		res.Reason = ReasonNamed
+	default:
+		res.Reason = ReasonNoFact
+		return res
+	}
+	res.Quotable = true
+	return res
+}
+
+// hasDate reports a month name after the first word or a year from 1000 to 2999.
+func hasDate(words, toks []string) bool {
+	for i, w := range words {
+		if i > 0 && slices.Contains(quoteRules.Months, strings.TrimFunc(w, notLetter)) {
+			return true
+		}
+	}
+	for _, t := range toks {
+		if len(t) == 4 && (t[0] == '1' || t[0] == '2') && strings.Trim(t, "0123456789") == "" {
+			return true
+		}
+	}
+	return false
+}
+
+// hasDefinition reports a definition verb after a subject of one to six words.
+func hasDefinition(toks []string) bool {
+	for _, v := range quoteRules.DefinitionVerbs {
+		if i := findPhrase(toks, v); i >= 1 && i <= 6 {
+			return true
+		}
+	}
+	return false
+}
+
+// hasNamed reports a capitalised word after the first word, other than "I".
+func hasNamed(words []string) bool {
+	for i, w := range words {
+		w = strings.TrimFunc(w, notLetter)
+		if i == 0 || w == "" || w == "I" || strings.HasPrefix(w, "I'") {
+			continue
+		}
+		if unicode.IsUpper([]rune(w)[0]) {
+			return true
+		}
+	}
+	return false
+}
+
+func notLetter(r rune) bool { return !unicode.IsLetter(r) }
