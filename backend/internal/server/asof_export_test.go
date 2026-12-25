@@ -95,3 +95,16 @@ func TestBeforeRetention(t *testing.T) {
 		t.Error("nil retention keeps everything")
 	}
 }
+
+func TestIsGeneratedSiteFile(t *testing.T) {
+	for _, p := range []string{"/robots.txt", "/sitemap.xml", "/sitemap-page.xml", "/llms.txt", "/feed.xml"} {
+		if !isGeneratedSiteFile(p) {
+			t.Errorf("%s is a generated file", p)
+		}
+	}
+	for _, p := range []string{"/", "/pricing", "/sitemap", "/sitemap-guide"} {
+		if isGeneratedSiteFile(p) {
+			t.Errorf("%s is a page", p)
+		}
+	}
+}

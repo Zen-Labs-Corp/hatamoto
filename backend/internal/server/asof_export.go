@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"strings"
 	"time"
 
 	"hatamoto.dev/core/internal/contentsource"
@@ -90,7 +92,22 @@ type asOfExportSource struct {
 }
 
 func (e *asOfExportSource) Fetch(ctx context.Context, path string, body io.Writer) (staticexport.Response, error) {
+	if isGeneratedSiteFile(path) {
+		// Not a page: a link to it from a page is reported as broken and nothing is written.
+		return staticexport.Response{Status: http.StatusNotFound, Header: http.Header{}}, nil
+	}
 	return e.staticSource.Fetch(context.WithValue(ctx, exportAsOfKey{}, e.src), path, body)
+}
+
+// isGeneratedSiteFile reports the files the site generates for crawlers and readers (robots,
+// sitemaps, llms, feeds, ads): they describe today's site, so a past render has none.
+func isGeneratedSiteFile(path string) bool {
+	switch path {
+	case "/robots.txt", "/sitemap.xml", "/sitemap.xsl", "/llms.txt", "/llms-full.txt",
+		"/feed.xml", "/atom.xml", "/ads.txt", "/app-ads.txt":
+		return true
+	}
+	return strings.HasPrefix(path, "/sitemap-") && strings.HasSuffix(path, ".xml")
 }
 
 // Seeds lists the pages of the sitemap set as of the time, the home page and the root
