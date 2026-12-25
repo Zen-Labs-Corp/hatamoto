@@ -9,7 +9,9 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/pluginhost/plugintest"
+	"hatamoto.dev/core/internal/wasmhost"
 	"hatamoto.dev/sdk"
 )
 
@@ -134,6 +136,10 @@ func TestAnswersRewrite_FailClosed(t *testing.T) {
 		{"trap", "trap", 0},
 		{"empty", "empty", 0},
 		{"oversize", "oversize", 0},
+		{"not json", "raw-text", 0},
+		{"wrong type", "raw-type", 0},
+		{"too many elements", "raw-many", 0},
+		{"too deep", "raw-deep", 0},
 		{"timeout", "busy", 1000},
 	}
 	for _, tc := range cases {
@@ -155,14 +161,25 @@ func TestAnswersRewrite_FailClosed(t *testing.T) {
 	t.Run("breaker", func(t *testing.T) {
 		r := newCommentRig(t)
 		r.loadRewrite(t, rewriteManifest("rewriter", "trap", 0), true)
-		for range 4 {
+		// A trapping guest is called (and fails as a plugin error) until the
+		// breaker opens; from then on the call fails with ErrCircuitOpen
+		// without running the guest.
+		opened := false
+		for i := range 8 {
 			got, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn)
 			if !errors.Is(err, ErrRewriteFailed) || got != nil {
 				t.Fatalf("Rewrite = %+v, %v; want ErrRewriteFailed and no rewrites", got, err)
 			}
+			if errors.Is(err, wasmhost.ErrCircuitOpen) {
+				if i == 0 {
+					t.Fatal("the breaker was open before any failure")
+				}
+				opened = true
+				break
+			}
 		}
-		if !strings.Contains(r.logs.String(), "disabled after repeated failures") {
-			t.Fatalf("breaker did not open:\n%s", r.logs.String())
+		if !opened {
+			t.Fatalf("the breaker never opened:\n%s", r.logs.String())
 		}
 		if strings.Contains(r.logs.String(), rewriteSentence) {
 			t.Fatalf("the sentence was logged:\n%s", r.logs.String())
@@ -335,5 +352,29 @@ func TestAnswersRewrite_LongTimeout(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].ID != "s1" {
 		t.Fatalf("rewrites = %+v", got)
+	}
+}
+
+// Malformed provider output is refused by decodeOutput itself, before the
+// wrapper sees a value.
+func TestDecodeOutput_AnswersRewriteMalformed(t *testing.T) {
+	in, err := jsonx.MarshalPinned(rewriteIn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	many := `{"rewrites":[` + strings.TrimSuffix(strings.Repeat(`{"id":"s1","text":"A."},`, 65), ",") + `]}`
+	for name, out := range map[string]string{
+		"not json":          "rewrites: not json",
+		"wrong type":        `{"rewrites":"x"}`,
+		"too many elements": many,
+		"too deep":          `{"rewrites":[[[[[[]]]]]]}`,
+	} {
+		if _, err := decodeOutput(rewriteIn, in, []byte(out)); err == nil {
+			t.Errorf("%s: decodeOutput accepted %.40q", name, out)
+		}
+	}
+	good := `{"rewrites":[{"id":"s1","text":"A."}]}`
+	if _, err := decodeOutput(rewriteIn, in, []byte(good)); err != nil {
+		t.Errorf("a good answer was refused: %v", err)
 	}
 }

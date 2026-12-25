@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/extism/go-pdk"
 	"hatamoto.dev/sdk"
 	"hatamoto.dev/sdk/guest"
 )
@@ -73,5 +74,25 @@ func noisy(v *sdk.AnswersRewriteValue) {
 	}
 }
 
+// filterAnswersRewrite answers the raw-* modes with output the typed handler
+// cannot produce; every other mode goes through guest.Run.
+//
 //go:wasmexport filter_answers_rewrite
-func filterAnswersRewrite() int32 { return guest.Run(sdk.AnswersRewriteF.Export()) }
+func filterAnswersRewrite() int32 {
+	mode, _ := guest.Config("mode")
+	switch mode {
+	case "raw-text":
+		pdk.OutputString("rewrites: not json")
+		return 0
+	case "raw-type":
+		pdk.OutputString(`{"rewrites":"x"}`)
+		return 0
+	case "raw-many": // more array elements than the shape check allows
+		pdk.OutputString(`{"rewrites":[` + strings.TrimSuffix(strings.Repeat(`{"id":"s1","text":"A."},`, 65), ",") + `]}`)
+		return 0
+	case "raw-deep":
+		pdk.OutputString(`{"rewrites":[[[[[[]]]]]]}`)
+		return 0
+	}
+	return guest.Run(sdk.AnswersRewriteF.Export())
+}

@@ -80,9 +80,9 @@ func (r *Runtime) Rewrite(ctx context.Context, plugin string, in sdk.AnswersRewr
 		err = ctx.Err()
 	}
 	if err != nil {
-		class := rewriteFailureClass(err)
+		class, cause := rewriteFailureClass(err)
 		r.log.Warn("answers.rewrite: failed", "plugin", plugin, "hook", sdk.AnswersRewriteF.Name, "class", class)
-		return nil, fmt.Errorf("%w: %s", ErrRewriteFailed, class)
+		return nil, fmt.Errorf("%w: %w", ErrRewriteFailed, cause)
 	}
 	got, ok := res.(sdk.AnswersRewriteValue)
 	if !ok || len(got.Rewrites) == 0 {
@@ -91,23 +91,29 @@ func (r *Runtime) Rewrite(ctx context.Context, plugin string, in sdk.AnswersRewr
 	return got.Rewrites, nil
 }
 
-// rewriteFailureClass names why a call failed in a fixed word. A plugin's own
-// error text can carry the sentences it was sent (an upstream API echoing its
-// input), so the text itself never reaches a log or a returned error.
-func rewriteFailureClass(err error) string {
+// errRewritePlugin is the cause of every failure that has no class of its own.
+var errRewritePlugin = errors.New("plugin failed")
+
+// rewriteFailureClass names why a call failed in a fixed word and as a
+// sentinel callers can test with errors.Is (wasmhost.ErrCircuitOpen,
+// wasmhost.ErrSaturated, context.Canceled, context.DeadlineExceeded,
+// wasmhost.ErrOutputTooLarge). A plugin's own error text can carry the
+// sentences it was sent (an upstream API echoing its input), so the text
+// itself never reaches a log or a returned error.
+func rewriteFailureClass(err error) (class string, cause error) {
 	switch {
 	case errors.Is(err, wasmhost.ErrCircuitOpen):
-		return "circuit open"
+		return "circuit open", wasmhost.ErrCircuitOpen
 	case errors.Is(err, wasmhost.ErrSaturated):
-		return "saturated"
+		return "saturated", wasmhost.ErrSaturated
 	case errors.Is(err, context.Canceled):
-		return "canceled"
+		return "canceled", context.Canceled
 	case errors.Is(err, context.DeadlineExceeded):
-		return "timeout"
+		return "timeout", context.DeadlineExceeded
 	case errors.Is(err, wasmhost.ErrOutputTooLarge):
-		return "output too large"
+		return "output too large", wasmhost.ErrOutputTooLarge
 	}
-	return "plugin failed"
+	return "plugin failed", errRewritePlugin
 }
 
 // validRewriteInput reports whether in is within the sdk.MaxRewrite* limits
