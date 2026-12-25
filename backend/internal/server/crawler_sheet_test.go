@@ -1,13 +1,13 @@
 package server
 
 import (
-	"encoding/json"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 func sheetEntity(attrs string, pub *time.Time, upd time.Time) *entity.Entity {
@@ -115,7 +115,7 @@ func TestCrawlerSheetPreview_SourceMatchesPageCanonical(t *testing.T) {
 		{"protocol-relative", "//evil.io/a", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			attrs, _ := json.Marshal(map[string]string{"canonical_url": c.canonical})
+			attrs, _ := jsonx.Marshal(map[string]string{"canonical_url": c.canonical})
 			r := httptest.NewRequest("GET", "https://x.io/admin", nil)
 			got, err := s.crawlerSheetPreview(r, sheetEntity(string(attrs), nil, time.Time{}))
 			if err != nil {
