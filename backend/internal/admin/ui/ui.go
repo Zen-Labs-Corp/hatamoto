@@ -112,7 +112,10 @@ type Action struct {
 	Danger bool
 	// Hint is a second, muted line under the label of a pageheader overflow item.
 	Hint   string
-	NewTab bool // open Href in a new tab (a link menu item or a Button link action)
+	NewTab bool // open Href in a new tab (a link menu item only)
+	// OpenNew opens Href of a Button link action in a new tab (NewTab is for
+	// menu items; a Button action ignores it).
+	OpenNew bool
 	// Open is the id of a dialog the link opens with JavaScript; Href stays the
 	// no-JS page (a link menu item only).
 	Open   string

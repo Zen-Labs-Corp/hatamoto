@@ -8,16 +8,17 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 )
 
-// A Button link action with NewTab opens in a new tab and cannot reach back
-// into the admin window; one without NewTab stays in the tab.
-func TestRowButtonNewTab(t *testing.T) {
+// A Button link action with OpenNew opens in a new tab and cannot reach back
+// into the admin window; one without OpenNew stays in the tab.
+func TestRowButtonOpenNew(t *testing.T) {
 	t.Parallel()
 
 	a := newPartialAdmin(t)
 	tb := fixtureTable()
 	tb.Rows[0].Actions = []ui.Action{
-		{Label: "View", Href: "/x", Button: true, NewTab: true, AriaLabel: "View Jo Ng"},
+		{Label: "View", Href: "/x", Button: true, OpenNew: true, AriaLabel: "View Jo Ng"},
 		{Label: "Open", Href: "/y", Button: true},
+		{Label: "Legacy", Href: "/z", Button: true, NewTab: true},
 	}
 	out, err := a.RenderPartial("hm/table", tb)
 	if err != nil {
@@ -30,11 +31,17 @@ func TestRowButtonNewTab(t *testing.T) {
 	view := s[strings.Index(s, `href="/x"`):]
 	view = view[:strings.Index(view, "</a>")]
 	if !strings.Contains(view, `target="_blank"`) || !strings.Contains(view, `rel="noopener"`) {
-		t.Errorf("NewTab button lacks target/rel: %s", view)
+		t.Errorf("OpenNew button lacks target/rel: %s", view)
 	}
 	open := s[strings.Index(s, `href="/y"`):]
 	open = open[:strings.Index(open, "</a>")]
 	if strings.Contains(open, "target=") {
 		t.Errorf("plain button opens a new tab: %s", open)
+	}
+	// NewTab stays a menu-item flag: a Button action ignores it.
+	legacy := s[strings.Index(s, `href="/z"`):]
+	legacy = legacy[:strings.Index(legacy, "</a>")]
+	if strings.Contains(legacy, "target=") {
+		t.Errorf("NewTab opens a Button action in a new tab: %s", legacy)
 	}
 }
