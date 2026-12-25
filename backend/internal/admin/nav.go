@@ -205,7 +205,7 @@ func contains(ss []string, s string) bool {
 }
 
 // defaultNav registers the core sidebar under prefix: Overview, then Site
-// (Content, Media, Forms, Comments, Analytics) and Customize (Plugins, Theme, Settings). Theme and
+// (Content, Media, Forms, Comments, Analytics, History) and Customize (Plugins, Theme, Settings). Theme and
 // Settings carry a secondary sidebar of their own (see adminArea).
 func defaultNav(prefix string) *Nav {
 	n := &Nav{}
@@ -219,6 +219,8 @@ func defaultNav(prefix string) *Nav {
 		// Hidden until wireNavCounts finds a comment service in use (Visible reads a cached count only).
 		{ID: "comments", Label: "Comments", Group: "Site", Href: prefix + "/comments", Icon: "quote", Prefixes: []string{prefix + "/comments"}, Visible: func(viewer) bool { return false }},
 		{ID: "analytics", Label: "Analytics", Group: "Site", Href: prefix + "/analytics", Icon: "analytics", Prefixes: []string{prefix + "/analytics"}},
+		// Hidden until New finds a history reader (Deps.History); Cap then keeps it to those who may read the audit log.
+		{ID: "history", Label: "History", Group: "Site", Href: prefix + "/history", Icon: "clock", Cap: authz.ActionAuditRead, Prefixes: []string{prefix + "/history"}, Visible: func(viewer) bool { return false }},
 		{ID: pluginsID, Label: "Plugins", Group: "Customize", Href: prefix + "/plugins", Icon: "puzzle", Cap: authz.ActionPluginManage, Prefixes: []string{prefix + "/plugins"}},
 		{ID: "theme", Label: "Theme", Group: "Customize", Href: prefix + "/theme", Icon: "palette", Visible: func(v viewer) bool { return len(themeFor(prefix, v)) > 0 }, Prefixes: []string{prefix + "/theme"}},
 		{ID: "settings", Label: "Settings", Group: "Customize", Href: prefix + "/settings", Icon: "settings", Visible: func(v viewer) bool { return len(settingsFor(prefix, v)) > 0 }, Prefixes: []string{prefix + "/settings"}},

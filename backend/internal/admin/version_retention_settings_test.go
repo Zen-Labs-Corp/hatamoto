@@ -10,8 +10,17 @@ import (
 )
 
 type fakeVersionRetention struct {
-	keep  int
-	saved []int
+	keep       int
+	saved      []int
+	years      *int
+	yearsSaved []*int
+}
+
+func (f *fakeVersionRetention) HistoryYears(context.Context) (*int, error) { return f.years, nil }
+func (f *fakeVersionRetention) SetHistoryYears(_ context.Context, y *int) error {
+	f.yearsSaved = append(f.yearsSaved, y)
+	f.years = y
+	return nil
 }
 
 func (f *fakeVersionRetention) Keep(context.Context) (int, error) { return f.keep, nil }
@@ -42,12 +51,84 @@ func TestVersionRetentionPage(t *testing.T) {
 	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %v", issues)
 	}
-	for _, want := range []string{`value="50"`, `min="10"`, `max="500"`, "last 30 days"} {
+	for _, want := range []string{`value="50"`, `min="10"`, `max="500"`, `name="history"`, `name="years"`, `min="1"`, `max="100"`, "Keep published history", "Draft versions to keep per item"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
+	if !strings.Contains(body, `value="forever" checked`) || strings.Contains(body, `value="years" checked`) {
+		t.Error("Forever is not the default choice")
+	}
+	if strings.Contains(body, "30 days") {
+		t.Error("page still says 30 days")
+	}
 	compareGolden(t, "pages/settings-versions.html", normalizePage(body))
+}
+
+func TestVersionRetentionHistoryYears(t *testing.T) {
+	t.Parallel()
+
+	svc := &fakeVersionRetention{keep: 50}
+	p := newVersionRetentionRig(t, svc)
+	rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}, "history": {"years"}, "years": {"5"}}, nil)
+	if rec.Code != 303 {
+		t.Fatalf("save = %d", rec.Code)
+	}
+	if len(svc.yearsSaved) != 1 || svc.yearsSaved[0] == nil || *svc.yearsSaved[0] != 5 || len(svc.saved) != 0 {
+		t.Fatalf("saved years %v, keep %v", svc.yearsSaved, svc.saved)
+	}
+	if len(p.events) != 1 || p.events[0].Action != "history.retention" || p.events[0].Detail["old"] != "forever" || p.events[0].Detail["new"] != 5 {
+		t.Fatalf("audit = %+v", p.events)
+	}
+	body := p.do("GET", versionRetentionURL, "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `value="years" checked`) || !strings.Contains(body, `value="5"`) {
+		t.Error("the saved cap is not shown again")
+	}
+
+	// Back to forever; the years field is ignored.
+	if rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}, "history": {"forever"}, "years": {"junk"}}, nil); rec.Code != 303 {
+		t.Fatalf("forever save = %d", rec.Code)
+	}
+	if svc.years != nil || len(p.events) != 2 || p.events[1].Detail["new"] != "forever" || p.events[1].Detail["old"] != 5 {
+		t.Fatalf("years %v, audit %+v", svc.years, p.events)
+	}
+	// A form without the history field keeps a stored cap.
+	svc.years = ptr(5)
+	n := len(svc.yearsSaved)
+	if rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}}, nil); rec.Code != 303 {
+		t.Fatalf("keep-only save = %d", rec.Code)
+	}
+	if len(svc.yearsSaved) != n || svc.years == nil || *svc.years != 5 {
+		t.Fatalf("a post without history reset the cap: %v saved %v", svc.years, svc.yearsSaved)
+	}
+	svc.years = nil
+	// Unchanged: nothing saved, nothing audited.
+	p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}, "history": {"forever"}}, nil)
+	if len(svc.yearsSaved) != 2 || len(p.events) != 2 {
+		t.Errorf("an unchanged cap was saved or audited: %v %d", svc.yearsSaved, len(p.events))
+	}
+}
+
+func TestVersionRetentionHistoryYearsValidation(t *testing.T) {
+	t.Parallel()
+
+	for _, y := range []string{"0", "101", "abc", ""} {
+		svc := &fakeVersionRetention{keep: 50}
+		p := newVersionRetentionRig(t, svc)
+		rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"80"}, "history": {"years"}, "years": {y}}, nil)
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), "Enter a number of years from 1 to 100.") {
+			t.Errorf("%q: %d, want a field error", y, rec.Code)
+		}
+		if len(svc.saved) != 0 || len(svc.yearsSaved) != 0 || len(p.events) != 0 {
+			t.Errorf("%q: an invalid form was partly saved", y)
+		}
+	}
+	// Both fields wrong: both messages.
+	p := newVersionRetentionRig(t, &fakeVersionRetention{keep: 50})
+	body := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"1"}, "history": {"years"}, "years": {"0"}}, nil).Body.String()
+	if !strings.Contains(body, "Enter a number from 10 to 500.") || !strings.Contains(body, "Enter a number of years from 1 to 100.") {
+		t.Error("summary lacks one of the errors")
+	}
 }
 
 func TestVersionRetentionSave(t *testing.T) {

@@ -119,3 +119,20 @@ func TestAsOfRequestSource(t *testing.T) {
 		t.Error("nil gate returned a source")
 	}
 }
+
+func TestClampPrev(t *testing.T) {
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	before, after := start.Add(-time.Hour), start.Add(time.Hour)
+	if got := clampPrev(&before, start); got != nil {
+		t.Errorf("prev before start kept: %v", got)
+	}
+	if got := clampPrev(&after, start); got != &after {
+		t.Errorf("prev after start dropped: %v", got)
+	}
+	if got := clampPrev(&before, time.Time{}); got != &before {
+		t.Errorf("prev with unknown start dropped: %v", got)
+	}
+	if got := clampPrev(nil, start); got != nil {
+		t.Errorf("nil prev: %v", got)
+	}
+}

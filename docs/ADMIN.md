@@ -1072,6 +1072,22 @@ version ("Hatamoto v1.4.2", or "dev build" for an unstamped or between-tags buil
 hatamoto.dev. Update status lives on Settings > Updates and in the update banner; see
 `ADMIN_UI_RULES.md`.
 
+### History
+
+`GET <admin>/history` (owners only, like the Audit log) lists the published changes to the site, newest first,
+50 a page, with kind and date filters. A change is a set of edits made together by the same person. Each row
+has **View site here**, which opens the public site as it was at that moment in a new tab. A note on the page
+says where history starts: nothing earlier is recorded.
+
+Owners also get **View site on a date** in the top bar. Pick a date and, optionally, a time (in the site time
+zone); the site opens in a new tab as it was then. A past-view bar at the top of every page shows the moment,
+steps to the **Previous change** and **Next change**, and has **Back to today**. The view is read-only: forms and
+comments are off, search shows today's results, and the pages are not indexed. It lasts a short while, kept in a
+signed short-lived cookie, and **Back to today** ends it.
+
+How long published history is kept is set in Settings > Backups & recovery > Versions: **Keep published history**
+Forever or For N years. Draft versions of an item are kept separately by the draft rule on the same page.
+
 ## Settings, users and email
 
 Users and settings are owner-only (editors have `<admin>/profile`). The six built-in roles are

@@ -64,7 +64,9 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	if s.pageRuntime == nil {
 		s.pageRuntime = newPageCacheRuntime()
 	}
-	s.asOf = s.newAsOfGate()
+	if s.asOf == nil {
+		s.asOf = s.newAsOfGate()
+	}
 	h := s.newRenderHandlers(s.renderEngine, s.infra.Cache)
 	s.renderHandlers = h
 	overrideAssets(h.preview, s.renderEngine)

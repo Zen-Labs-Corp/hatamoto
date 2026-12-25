@@ -120,6 +120,10 @@ var embedded struct {
 // Crumb is one breadcrumb.
 type Crumb = ui.Crumb
 
+// ViewOnDate is the top bar's "View site on a date" control: the form's action
+// and the site's time zone name for the help text.
+type ViewOnDate struct{ Action, Zone string }
+
 // View is the root template data of every page. Partials never read it
 // implicitly: they take explicit dict arguments.
 type View struct {
@@ -132,6 +136,8 @@ type View struct {
 	// (a meta refresh, which the content security policy does not govern).
 	ContinueTo string
 	Crumbs     []Crumb
+	// ViewOnDate is the top bar's "View site on a date" control; nil hides it.
+	ViewOnDate *ViewOnDate
 	SiteName   string
 	// Brand is the admin branding (name, logo, accent, managed-by line); its
 	// Name is SiteName.
@@ -588,6 +594,13 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 			v.SetupPending = cfg.SetupCompletedAt == nil
 			v.NoSiteAddress = cfg.SetupCompletedAt != nil && a.deps.BaseURL != nil && a.siteAddress(r) == ""
 		}
+	}
+	if a.deps.AsOfLink != nil && v.viewer().Can(authz.ActionAuditRead) {
+		zone := "UTC"
+		if cfg != nil && cfg.Timezone != "" {
+			zone = cfg.Timezone
+		}
+		v.ViewOnDate = &ViewOnDate{Action: a.adminPath + historyRel + "/view", Zone: zone}
 	}
 	v.Brand = brandFrom(cfg, v.SiteName, string(as.Tokens))
 	v.SiteName = v.Brand.Name

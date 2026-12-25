@@ -117,11 +117,25 @@
 <form method="post" action="/admin/settings/versions" class="hm-cardform">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
 <section class="hm-card" id="versions-card" aria-labelledby="versions-card-title">
-<div class="hm-card__head"><h2 class="hm-card__title" id="versions-card-title">Version history</h2><p class="hm-muted">Every save keeps the earlier state of an item so you can compare and restore it. Versions that were live in the last 30 days are always kept. Older ones are removed daily once an item has more than the limit.</p></div>
+<div class="hm-card__head"><h2 class="hm-card__title" id="versions-card-title">Version history</h2><p class="hm-muted">Every save keeps the earlier state of an item so you can compare and restore it. Versions that were live are kept as long as published history is kept; other draft versions beyond the limit are removed daily.</p></div>
 <div class="hm-card__body"><div class="hm-setlist">
 <div class="hm-setrow">
 <div class="hm-setrow__text"><div class="hm-field">
-<label class="hm-field__label" for="keep">Versions to keep per item <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
+<fieldset id="history" class="hm-field__group" aria-describedby="history-help"><legend class="hm-field__label">Keep published history</legend>
+<label class="hm-field__check" for="history-0"><input class="hm-field__box" type="radio" id="history-0" name="history" value="forever" checked><span>Forever</span></label>
+<label class="hm-field__check" for="history-1"><input class="hm-field__box" type="radio" id="history-1" name="history" value="years"><span>For a number of years</span></label>
+</fieldset>
+<p class="hm-field__help" id="history-help">Older published versions are removed daily once they pass the limit.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__label" for="years">Years</label>
+<input class="hm-field__control" type="number" id="years" name="years" aria-describedby="years-help" inputmode="numeric" max="100" min="1">
+<p class="hm-field__help" id="years-help">1 to 100. Used with &#34;For a number of years&#34;.</p>
+</div></div>
+</div>
+<div class="hm-setrow">
+<div class="hm-setrow__text"><div class="hm-field">
+<label class="hm-field__label" for="keep">Draft versions to keep per item <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
 <input class="hm-field__control" type="number" id="keep" name="keep" value="50" required aria-describedby="keep-help" inputmode="numeric" max="500" min="10">
 <p class="hm-field__help" id="keep-help">10 to 500</p>
 </div></div>
