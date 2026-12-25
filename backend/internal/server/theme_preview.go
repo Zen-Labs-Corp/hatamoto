@@ -152,6 +152,20 @@ func (p *themePreview) start(w http.ResponseWriter, r *http.Request) bool {
 // for r: the originals, or copies that render with another engine and never cache (an
 // as-of view of the past, or a theme preview; as-of wins).
 func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*renderHandlers, http.ResponseWriter, *http.Request, bool) {
+	if h.asOfReq == nil {
+		if src := exportAsOfFrom(r.Context()); src != nil {
+			// A CLI render: the source goes on the context here, not before, because
+			// contentsource.From below would skip the engine.
+			eng, err := src.engineFor()
+			if err != nil {
+				http.Error(w, "as-of render unavailable", http.StatusInternalServerError)
+				return nil, w, r, true
+			}
+			hp := *h
+			hp.engine, hp.uncached, hp.log404, hp.asOfReq, hp.asOfPlain = eng, true, nil, src, true
+			return &hp, &asOfWriter{ResponseWriter: w}, r.WithContext(contentsource.With(r.Context(), src)), false
+		}
+	}
 	if h.asOfReq != nil || contentsource.From(r.Context()) != nil {
 		return h, w, r, false // already as-of (handleFormPage -> catch-all)
 	}

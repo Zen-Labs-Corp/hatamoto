@@ -144,7 +144,8 @@ type renderHandlers struct {
 	// asOfGate decides whether a request renders the past; nil disables it.
 	asOfGate *asOfGate
 	// asOfReq is set only on the per-request copy that renders the past.
-	asOfReq *asOfSource
+	asOfReq   *asOfSource
+	asOfPlain bool // CLI render: past page without the notice
 	// runtime carries the live cache on/off and lifetime; nil means enabled with cacheTTL.
 	runtime *pageCacheRuntime
 	// cspExtras are the origins (captcha provider, enabled tag vendors) the CSP
@@ -1150,7 +1151,7 @@ func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request
 			body, packed = out, nil
 		}
 	}
-	if h.asOfReq != nil {
+	if h.asOfReq != nil && !h.asOfPlain {
 		body, packed = h.asOfReq.decorate(r, body), nil
 	}
 	hd := w.Header()
