@@ -25,10 +25,14 @@ var ErrUnknownKind = errors.New("history: unknown kind")
 // ListQuery filters the raw history, newest first.
 type ListQuery struct {
 	Kind     Kind      // "" = every kind
+	Kinds    []Kind    // when Kind is "": restrict to these kinds; nil = every kind, empty = none
 	ObjectID string    // needs Kind
 	From, To time.Time // zero = open; on valid_from: From <= valid_from < To
-	Cursor   string    // opaque, from ListPage.Next
-	Limit    int       // default 50, max 200
+	// Floor hides states that ended before it (valid_to < Floor), exactly the rows
+	// Prune(Floor) deletes; zero = no floor. Still-current states are always listed.
+	Floor  time.Time
+	Cursor string // opaque, from ListPage.Next
+	Limit  int    // default 50, max 200
 }
 
 // ListPage is one page of versions without snapshots; Next is "" on the last page.
@@ -78,6 +82,16 @@ func (s *Store) List(ctx context.Context, q ListQuery) (ListPage, error) {
 	if q.ObjectID != "" && q.Kind == "" {
 		return ListPage{}, errors.New("history: object id needs a kind")
 	}
+	var kinds []string
+	for _, k := range q.Kinds {
+		if !k.Valid() {
+			return ListPage{}, ErrUnknownKind
+		}
+		kinds = append(kinds, string(k))
+	}
+	if q.Kinds != nil && len(kinds) == 0 {
+		return ListPage{}, nil
+	}
 	limit := listLimit(q.Limit)
 	var after *listCursor
 	if q.Cursor != "" {
@@ -105,8 +119,10 @@ func (s *Store) List(ctx context.Context, q ListQuery) (ListPage, error) {
 		  AND ($3::timestamptz IS NULL OR valid_from >= $3)
 		  AND ($4::timestamptz IS NULL OR valid_from < $4)
 		  AND ($5::timestamptz IS NULL OR (valid_from, id) < ($5, $6))
-		ORDER BY valid_from DESC, id DESC LIMIT $7`,
-		string(q.Kind), q.ObjectID, nullTime(q.From), nullTime(q.To), cAt, cID, limit+1)
+		  AND ($7::text[] IS NULL OR kind = ANY($7))
+		  AND ($8::timestamptz IS NULL OR valid_to IS NULL OR valid_to >= $8)
+		ORDER BY valid_from DESC, id DESC LIMIT $9`,
+		string(q.Kind), q.ObjectID, nullTime(q.From), nullTime(q.To), cAt, cID, kinds, nullTime(q.Floor), limit+1)
 	if err != nil {
 		return ListPage{}, fmt.Errorf("history list: %w", err)
 	}
