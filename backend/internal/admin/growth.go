@@ -124,6 +124,8 @@ type AgentStats interface {
 	FirstCrawls(ctx context.Context, rg agents.Range, p agents.Page) ([]agents.FirstCrawlRow, int, error)
 	FirstCrawlAggregates(ctx context.Context, rg agents.Range) (agents.FirstCrawlAgg, error)
 	PublishedPages(ctx context.Context) (int, error)
+	// TopPublishedPages is TopPages for published entities only, one row per entity.
+	TopPublishedPages(ctx context.Context, rg agents.Range, p agents.Page) ([]agents.PageRow, int, error)
 	FetchesBySchema(ctx context.Context, rg agents.Range) ([]agents.SeriesPoint, error)
 	HealthSeries(ctx context.Context, rg agents.Range) ([]agents.HealthDay, error)
 	NeverFetchedBySchema(ctx context.Context) ([]agents.SchemaCount, error)
