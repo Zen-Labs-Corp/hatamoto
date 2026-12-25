@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/logutil"
 )
@@ -368,7 +369,9 @@ func WithoutCounting(ctx context.Context) context.Context {
 	return context.WithValue(ctx, uncountedKey{}, true)
 }
 
-func uncounted(ctx context.Context) bool { return ctx.Value(uncountedKey{}) != nil }
+func uncounted(ctx context.Context) bool {
+	return ctx.Value(uncountedKey{}) != nil || contentsource.ReadOnly(ctx)
+}
 
 // IsUncounted reports whether ctx came from WithoutCounting.
 func IsUncounted(ctx context.Context) bool { return uncounted(ctx) }
@@ -440,6 +443,21 @@ func (s *Service) CheckRedirectPattern(ctx context.Context, path string) *Redire
 
 // getTenantCache returns cached redirects, refreshing if stale.
 func (s *Service) getTenantCache(ctx context.Context) *tenantCache {
+	if src := contentsource.From(ctx); src != nil {
+		// A content source has its own rules, never the process cache.
+		v, err := src.Memo("redirect.rules", func() (any, error) {
+			rs, err := s.repo.GetActiveRedirects(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return s.buildTenantCache(rs), nil
+		})
+		if err != nil {
+			s.logger.Error("failed to load redirects for content source", slog.String("error", err.Error()))
+			return nil
+		}
+		return v.(*tenantCache)
+	}
 	s.mu.RLock()
 	tc := s.cache
 	if tc != nil && time.Since(tc.loadedAt) < cacheTTL {
@@ -458,6 +476,15 @@ func (s *Service) getTenantCache(ctx context.Context) *tenantCache {
 		return s.cache
 	}
 
+	tc = s.buildTenantCache(redirects)
+	s.mu.Lock()
+	s.cache = tc
+	s.mu.Unlock()
+	return tc
+}
+
+// buildTenantCache turns active redirects into the lookup tables.
+func (s *Service) buildTenantCache(redirects []*Redirect) *tenantCache {
 	m := make(map[string]*Redirect, len(redirects))
 	var rules []*Redirect
 	skipped := 0
@@ -482,11 +509,7 @@ func (s *Service) getTenantCache(ctx context.Context) *tenantCache {
 		patterns[i] = newPatternRule(rd)
 	}
 
-	tc = &tenantCache{redirects: m, patterns: patterns, loadedAt: time.Now()}
-	s.mu.Lock()
-	s.cache = tc
-	s.mu.Unlock()
-	return tc
+	return &tenantCache{redirects: m, patterns: patterns, loadedAt: time.Now()}
 }
 
 // warnInvalidOnce logs an invalid DB rule by id the first time it is seen.

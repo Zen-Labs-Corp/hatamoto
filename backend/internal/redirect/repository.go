@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"hatamoto.dev/core/internal/agents"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 )
 
@@ -543,7 +544,7 @@ func (r *Repository) GetActiveRedirects(ctx context.Context) ([]*Redirect, error
 		ORDER BY source_path
 	`
 
-	rows, err := conn.Query(ctx, query)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query))
 	if err != nil {
 		return nil, fmt.Errorf("failed to query active redirects: %w", err)
 	}
