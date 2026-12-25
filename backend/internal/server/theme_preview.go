@@ -5,6 +5,8 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"html"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -262,6 +264,9 @@ func privateAssets(h http.Handler, today func() http.Handler) http.Handler {
 type privateWriter struct {
 	http.ResponseWriter
 	hold404, held, wrote bool
+	// escape is set when the handler answered with HTML (an error page or a
+	// redirect link echoing the request path); assets are never HTML.
+	escape bool
 }
 
 func (p *privateWriter) WriteHeader(code int) {
@@ -275,6 +280,11 @@ func (p *privateWriter) WriteHeader(code int) {
 	p.wrote = true
 	p.ResponseWriter.Header().Set("Cache-Control", cachePrivate)
 	p.ResponseWriter.Header().Set("X-Content-Type-Options", "nosniff")
+	if strings.HasPrefix(strings.ToLower(p.ResponseWriter.Header().Get("Content-Type")), "text/html") {
+		p.escape = true
+		p.ResponseWriter.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		p.ResponseWriter.Header().Del("Content-Length")
+	}
 	p.ResponseWriter.WriteHeader(code)
 }
 
@@ -284,6 +294,12 @@ func (p *privateWriter) Write(b []byte) (int, error) {
 	}
 	if !p.wrote {
 		p.WriteHeader(http.StatusOK)
+	}
+	if p.escape {
+		if _, err := io.WriteString(p.ResponseWriter, html.EscapeString(string(b))); err != nil {
+			return 0, err
+		}
+		return len(b), nil
 	}
 	return p.ResponseWriter.Write(b)
 }
