@@ -120,12 +120,12 @@ var embedded struct {
 // Crumb is one breadcrumb.
 type Crumb = ui.Crumb
 
-// View is the root template data of every page. Partials never read it
-// implicitly: they take explicit dict arguments.
 // ViewOnDate is the top bar's "View site on a date" control: the form's action
 // and the site's time zone name for the help text.
 type ViewOnDate struct{ Action, Zone string }
 
+// View is the root template data of every page. Partials never read it
+// implicitly: they take explicit dict arguments.
 type View struct {
 	// areas is the area set of the Admin that built the view; nil means the shared one.
 	areas []*adminArea
