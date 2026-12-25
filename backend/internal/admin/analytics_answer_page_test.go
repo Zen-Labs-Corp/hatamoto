@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/a11y"
+	"hatamoto.dev/core/internal/authztest"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/user"
@@ -225,5 +227,24 @@ func TestAnswerPageNameFallsBackToPath(t *testing.T) {
 	rec := g.do("GET", answerPageURL(""), "owner-token", nil, nil)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<h1>/e1</h1>") {
 		t.Errorf("status %d, heading is not the path", rec.Code)
+	}
+}
+
+// A page the viewer may not read is the shared 404 and never shows its text.
+// The authorizer is process-wide, so this test is not parallel.
+func TestAnswerPageReadRefused(t *testing.T) {
+	ents := seedAnswerEntities(t)
+	ents.ents[answerIDs()[0]].Status = entity.StatusDraft
+	g := answersRig(t, &fakeAgentStats{}, ents)
+	authztest.Use(t, authztest.Func(func(ctx context.Context, s authz.Subject, a authz.Action, o authz.Object) (bool, error) {
+		if a == authz.ActionEntityRead && o.Status == string(entity.StatusDraft) {
+			return false, nil
+		}
+		return authz.Default().Can(ctx, s, a, o)
+	}))
+	rec := g.do("GET", answerPageURL(""), "owner-token", nil, nil)
+	body := rec.Body.String()
+	if rec.Code != http.StatusNotFound || !strings.Contains(body, "Back to Answers") || strings.Contains(body, "We opened in 2014") {
+		t.Errorf("status %d, body leaks or lacks the 404 page", rec.Code)
 	}
 }
