@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -23,13 +24,13 @@ func fakeAIFilesStatus(context.Context) (AIFilesStatus, error) {
 func TestSEOAIFilesSave(t *testing.T) {
 	s := newSEORig(t, newFakeSEO())
 	s.svc.set.Home = "%sitename%"
-	form := url.Values{"ai_llms": {"true"}, "ai_full": {"false"}, "ai_summary": {"  Acme Studio builds sites.  "}, "ai_posts": {"5"}}
+	form := url.Values{"ai_llms": {"true"}, "ai_full": {"false"}, "ai_crawler": {"true"}, "ai_summary": {"  Acme Studio builds sites.  "}, "ai_posts": {"5"}}
 	rec := s.do("POST", "/admin/settings/seo/ai-files", "owner-token", form, nil)
 	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/settings/seo/ai-files" {
 		t.Fatalf("save = %d %s: %s", rec.Code, rec.Header().Get("Location"), rec.Body)
 	}
 	got := s.svc.set.AIFiles
-	if got.LLMsOff || !got.FullOff || got.Summary != "Acme Studio builds sites." || got.Posts != 5 {
+	if got.LLMsOff || !got.FullOff || got.Summary != "Acme Studio builds sites." || got.Posts != 5 || !got.CrawlerVersions {
 		t.Fatalf("ai files = %+v", got)
 	}
 	if s.svc.set.Home != "%sitename%" {
@@ -43,16 +44,28 @@ func TestSEOAIFilesSave(t *testing.T) {
 	}
 }
 
+func TestSEOAIFilesCrawlerVersionsOff(t *testing.T) {
+	s := newSEORig(t, newFakeSEO())
+	s.svc.set.AIFiles.CrawlerVersions = true
+	if rec := s.do("POST", "/admin/settings/seo/ai-files", "owner-token", url.Values{"ai_crawler": {"false"}}, nil); rec.Code != 303 {
+		t.Fatalf("save = %d: %s", rec.Code, rec.Body)
+	}
+	if s.svc.set.AIFiles.CrawlerVersions {
+		t.Errorf("ai files = %+v, want crawler versions off", s.svc.set.AIFiles)
+	}
+}
+
 func TestSEOAIFilesKeepsUnpostedAndDefaults(t *testing.T) {
 	s := newSEORig(t, newFakeSEO())
 	s.svc.set.AIFiles.FullOff = true
 	s.svc.set.AIFiles.FullCapKB = 128
 	s.svc.set.AIFiles.Posts = 7
+	s.svc.set.AIFiles.CrawlerVersions = true
 	if rec := s.do("POST", "/admin/settings/seo/ai-files", "owner-token", url.Values{"ai_posts": {"20"}}, nil); rec.Code != 303 {
 		t.Fatalf("save = %d: %s", rec.Code, rec.Body)
 	}
 	got := s.svc.set.AIFiles
-	if !got.FullOff || got.FullCapKB != 128 || got.Posts != 0 {
+	if !got.FullOff || !got.CrawlerVersions || got.FullCapKB != 128 || got.Posts != 0 {
 		t.Errorf("ai files = %+v, want the default posts stored as 0 and the rest kept", got)
 	}
 }
@@ -96,12 +109,15 @@ func TestSEOAIFilesPageLists(t *testing.T) {
 	s := newSEORig(t, newFakeSEO())
 	body := s.get(t, "/admin/settings/seo/ai-files")
 	for _, want := range []string{
-		`name="ai_llms"`, `name="ai_full"`, `name="ai_summary"`, `name="ai_posts"`, `value="20"`,
+		`name="ai_llms"`, `name="ai_full"`, `name="ai_summary"`, `name="ai_posts"`, `name="ai_crawler"`, `value="20"`,
 		`href="/llms.txt"`, "Not built yet", "No changes recorded yet",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
+	}
+	if regexp.MustCompile(`<input[^>]*name="ai_crawler"[^>]*checked`).MatchString(body) {
+		t.Errorf("crawler versions switch is on by default")
 	}
 }
 
