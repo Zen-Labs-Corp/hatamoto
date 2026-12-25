@@ -2,6 +2,10 @@
 
 Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current contract is [PLUGIN_API.md](PLUGIN_API.md); the compatibility promises are in [STABILITY.md](../STABILITY.md). Minor versions are additive unless an entry says otherwise; before 1.0 a breaking change bumps the minor.
 
+## 0.37.0
+
+New: the `answers.rewrite` filter (`sdk.AnswersRewriteF`, value `sdk.AnswersRewriteValue` with `sdk.RewriteSentence` in and `sdk.RewriteText` out), the permission `answers.rewrite` (`sdk.PermAnswersRewrite`) and the manifest field `rewrite_provider` (`sdk.Manifest.RewriteProvider`). They let one plugin offer better wording for the sentences an editor sends from the Answers page. The host sends at most 20 sentences of at most 600 bytes and takes back plain-text rewrites of at most 1200 bytes each, by sentence id. The hook timeout key `answers.rewrite` has its own range, 1 to 45000 ms, default 20000; every other key stays at 10000. The filter fails closed: any error, trap, timeout, open breaker or malformed answer gives no rewrite. Only one plugin may provide it: with two qualifying plugins the host has no source. A manifest that uses the field, the permission or the key and admits an older version is refused, so a plugin that relies on them declares `^0.37`. The host reports `0.37.0` (see [ADR 0019](adr/0019-answers-rewrite-hook.md)).
+
 ## 0.36.0
 
 New: the optional `private` member of `mail.send` (`sdk.MailSendArgs.Private`). With it the site's email log keeps no body for that mail and masks the recipients; the entry still shows the time, the plugin, the status and the subject. An older host refuses the unknown member, so a plugin that sends it declares `^0.36`. The host reports `0.36.0` (see [PLUGIN_API.md](PLUGIN_API.md)).

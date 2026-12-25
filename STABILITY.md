@@ -13,7 +13,7 @@ the name is given. Where it is project policy only, the text says so. Paths in c
 |---|---|---|
 | Product (the `hatamoto` binary) | `vX.Y.Z`, git tag `vX.Y.Z` | `v1.1.0` |
 | Go module for the product source | `hatamoto.dev/core`, git tag `backend/vX.Y.Z`, created by `scripts/tag-release.sh` | follows the product |
-| Plugin SDK (`hatamoto.dev/sdk`) | semantic, git tag `vA.B.C` in the public `Zen-Labs-Corp/hatamoto-sdk` repository, exported from this repository by `scripts/publish-sdk.sh` | `0.36.0` |
+| Plugin SDK (`hatamoto.dev/sdk`) | semantic, git tag `vA.B.C` in the public `Zen-Labs-Corp/hatamoto-sdk` repository, exported from this repository by `scripts/publish-sdk.sh` | `0.37.0` |
 | Plugin manifest | the `sdk` range in `plugin.json` | follows the SDK |
 | Theme contract | `data-hm-contract` on `<html>` | `1` |
 | HTTP API | `/api/v1` path prefix | `v1` |
@@ -71,6 +71,8 @@ The 0.24.0 bump is additive over 0.23: the `page_paths` manifest field (at most 
 The 0.25.0 bump is additive over 0.24: the `comments.read` permission (a new permission for a new capability, not a warning permission), the `comment.created`, `comment.approved`, `comment.spam` and `comment.deleted` actions with the `CommentEvent` type, the `comment.check` filter with the `CommentCheck` type and `CommentCheckMaxScore`, and the `comments.thread` and `comments.counts` host functions with `CommentItem`, `CommentThread` and `CommentCounts`. Nothing is delivered or registered without the grant, so existing plugins are unaffected. A comment event carries no email, hash, IP address, user agent, spam score or raw body. `comment.check` receives `body`, `link_domains` and `body_hash` and may only add to the spam score: `score` is 0 to 100 (negative counts as 0), the host maps the sum onto its own scale, and any failure holds the comment for moderation. A plugin that asks for `comments.read` declares `^0.25`, because an older host refuses the unknown permission name. There is no write function for comments.
 
 The 0.26.0 bump is additive over 0.25: the `license` manifest field (`""` or `"commercial"`; a new install refuses any other value, while an installed plugin that carries one, even a non-string, keeps loading as a normal plugin), the `License` type and the `LicenseCommercial` constant. Existing plugins are unaffected. A host whose edition registered a plugin key installs and loads a commercial plugin only when the key signed it and the edition entitles it by plugin name; the trusted keys, the unsigned opt-in, the developer index and the plugin directory never admit one, and any failure refuses the plugin. A host older than 0.26 ignores the field, so a commercial plugin declares `^0.26` or later and install refuses a range that admits an older host.
+
+The 0.37.0 bump is additive over 0.36: the `answers.rewrite` filter, the permission `answers.rewrite` and the manifest field `rewrite_provider`, which let one plugin offer better wording for the sentences an editor sends from the Answers page. Its hook timeout key has its own range, 1 to 45000 ms. A plugin that relies on them declares `^0.37`; a host below 0.37 ignores the field, and a manifest that uses them and admits an older version is refused. Existing plugins are unaffected.
 
 The 0.36.0 bump is additive over 0.35: the optional `private` member of `mail.send` (`sdk.MailSendArgs.Private`), which keeps the body out of the site's email log and masks the recipients there. A plugin that sends it declares `^0.36`; a host below 0.36 refuses the unknown member. Existing plugins are unaffected.
 
@@ -153,8 +155,8 @@ The `sdk` range in `plugin.json` is the handshake between a plugin and a host. A
 SDK version (`sdk.Version`) and every version in `sdk.CompatibleWith`, and refuses a plugin whose range
 matches none of them.
 
-- Every 0.x SDK minor from 0.5 stays served until SDK 1.0. Today `Version` is `0.36.0` and
-  `CompatibleWith` is `0.5.0` to `0.35.0`. Dropping an entry is a breaking change and is announced like
+- Every 0.x SDK minor from 0.5 stays served until SDK 1.0. Today `Version` is `0.37.0` and
+  `CompatibleWith` is `0.5.0` to `0.36.0`. Dropping an entry is a breaking change and is announced like
   any other.
 - A newer host serves older ranges. An older host refuses a newer range: a host that serves 0.22 refuses
   a plugin that declares `^0.23`. Declare the oldest range your plugin needs.
