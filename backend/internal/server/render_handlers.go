@@ -22,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/logutil"
 	"hatamoto.dev/core/internal/middleware"
+	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/render"
@@ -146,6 +147,12 @@ type renderHandlers struct {
 	// asOfReq is set only on the per-request copy that renders the past.
 	asOfReq   *asOfSource
 	asOfPlain bool // CLI render: past page without the notice
+	// asOfTheme (optional) resolves the theme of a past date (packages.Manager.AsOfTheme).
+	// Called only for as-of requests.
+	asOfTheme func(context.Context, time.Time) packages.AsOfTheme
+	// asOfFallback is today's engine on an as-of copy whose engine is an old theme version:
+	// a page that fails to render is rendered again with it. nil on live handlers.
+	asOfFallback pageRenderer
 	// runtime carries the live cache on/off and lifetime; nil means enabled with cacheTTL.
 	runtime *pageCacheRuntime
 	// cspExtras are the origins (captcha provider, enabled tag vendors) the CSP
@@ -240,6 +247,9 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 	}
 	if s.renderData != nil {
 		h.dataFailures = s.renderData.Failures
+	}
+	if s.packages != nil {
+		h.asOfTheme = s.packages.AsOfTheme
 	}
 	if pageCache != nil {
 		h.cache = pageCache
