@@ -104,6 +104,7 @@ form.hm-stack { max-width: 46rem; }
 .hm-topbar__crumbs a:hover { color: var(--color-sumi); text-decoration: underline; }
 .hm-topbar__crumbs a:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .hm-topbar__crumbs [aria-current] { color: var(--color-sumi); font-weight: var(--weight-medium); }
+.hm-topbar__actions { margin-left: auto; display: flex; align-items: center; }
 /* Only where the toggle exists: a stored "collapsed" must not hide the phone top bar after a rotate. */
 @media (min-width: 769px) {
   .hm-shell[data-sidebar="collapsed"] { grid-template-columns: minmax(0, 1fr); }
