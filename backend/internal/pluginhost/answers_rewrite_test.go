@@ -378,3 +378,19 @@ func TestDecodeOutput_AnswersRewriteMalformed(t *testing.T) {
 		t.Errorf("a good answer was refused: %v", err)
 	}
 }
+
+func TestCleanRewriteTextDropsFormatChars(t *testing.T) {
+	for _, tc := range []struct{ name, in, want string }{
+		{"rtl override", "a\u202Eb", "ab"},
+		{"zero width space", "a\u200Bb", "ab"},
+		{"isolate", "a\u2066b\u2069", "ab"},
+		{"bom", "\uFEFFab", "ab"},
+		{"plain kept", "Don\u2019t panic, café", "Don\u2019t panic, café"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cleanRewriteText(tc.in); got != tc.want {
+				t.Fatalf("cleanRewriteText(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}

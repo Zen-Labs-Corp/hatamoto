@@ -186,14 +186,15 @@ func (r *Runtime) answersRewriteFilter(m sdk.Manifest, generic func(context.Cont
 }
 
 // cleanRewriteText makes s valid UTF-8 plain text on one line: control
-// characters are dropped (line breaks and tabs count as spaces) and runs of
-// whitespace collapse to one space. Markup is left as it is.
+// and format characters (bidi controls, zero-width) are dropped (line breaks
+// and tabs count as spaces) and runs of whitespace collapse to one space.
+// Markup is left as it is.
 func cleanRewriteText(s string) string {
 	s = strings.Map(func(r rune) rune {
 		switch {
 		case unicode.IsSpace(r):
 			return ' '
-		case unicode.IsControl(r):
+		case unicode.IsControl(r), unicode.Is(unicode.Cf, r):
 			return -1
 		}
 		return r
