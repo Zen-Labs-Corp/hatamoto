@@ -161,10 +161,13 @@ CONTACT=ads@example.com
 |---|---|---|---|
 | **Ask search engines not to list this page** (generic editor, **Advanced** tab of the **SEO** panel) or **this post** (post editor, **Advanced** tab of the **SEO and AEO** panel) | `attributes.no_index` | off | Left out of the sitemap, site search and the RSS and Atom feeds. The page head carries `noindex,follow`. |
 | **Include in /llms.txt** (post editor, **SEO and AEO** tab) | `attributes.seo.include_in_llms_txt` | on | Off removes the entity from `llms.txt`, from the knowledge-graph feed and from the AI crawler comment. |
+| **Crawler version** (post editor, **Advanced** tab of the **SEO and AEO** panel) | `attributes.seo.crawler_version` | off | Marks the post for a plain Markdown fact sheet built from its title, address, dates, author, summary and body. **Preview the crawler version** opens that sheet in a new tab. The switch alone does not change what visitors or crawlers receive. |
 
 Other values have the same no-index effect: `attributes.seo.robots` containing `noindex`, or `metadata.no_index` set to true. The page head follows the two attribute values; the sitemap, search and feed listings also follow `metadata.no_index`. Switching **Ask search engines not to list** off also removes `noindex` from `attributes.seo.robots`, keeping its other directives.
 
 The **Include in /llms.txt** switch exists only in the post editor. For other content types, set `attributes.seo.include_in_llms_txt` to `false` through the API or the MCP tool `entities_update`. A missing or unreadable value counts as included.
+
+The **Crawler version** switch is also post-editor only. A missing or non-true value counts as off. The **Preview the crawler version** link shows after you save with the switch on, and it opens the sheet as plain text in a new tab. Search engines always get the normal page.
 
 Pages shown in preview always carry `noindex,follow`, so a draft preview cannot be indexed by accident.
 

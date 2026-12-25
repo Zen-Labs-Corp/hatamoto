@@ -193,6 +193,8 @@ type blogData struct {
 	*entityForm
 	Content, Excerpt, Featured, Keyword string
 	InLLMs                              bool
+	CrawlerVersion                      bool   // the switch as posted or stored
+	CrawlerPreview                      string // the preview link; "" unless the stored version is on and the builder is wired
 	Panel                               seoPanel
 	SlugAuto                            bool
 	Published, CanPreview               bool
@@ -296,7 +298,7 @@ type asideTab struct {
 // blogBody is what the writing view owns in the attributes.
 type blogBody struct {
 	Content, Excerpt, Featured, Keyword string
-	InLLMs                              bool
+	InLLMs, CrawlerVersion              bool
 }
 
 func blogBodyFrom(attrs map[string]any) blogBody {
@@ -305,7 +307,8 @@ func blogBodyFrom(attrs map[string]any) blogBody {
 	if v, ok := seo["include_in_llms_txt"].(bool); ok {
 		in = v
 	}
-	return blogBody{Content: str(attrs, "content"), Excerpt: str(attrs, "excerpt"), Featured: str(attrs, "featured_image"), Keyword: str(seo, "focus_keyword"), InLLMs: in}
+	cv, _ := seo["crawler_version"].(bool) // anything but JSON true is off (entity.CrawlerVersionOn)
+	return blogBody{Content: str(attrs, "content"), Excerpt: str(attrs, "excerpt"), Featured: str(attrs, "featured_image"), Keyword: str(seo, "focus_keyword"), InLLMs: in, CrawlerVersion: cv}
 }
 
 // mergeBlog writes the body fields into attrs; empty optional values are removed.
@@ -342,7 +345,8 @@ func mergeFocusKeyword(attrs map[string]any, kw string) {
 	}
 }
 
-// mergeSEO writes the focus keyword and the llms.txt choice into attributes.seo.
+// mergeSEO writes the focus keyword, the llms.txt choice and the crawler
+// version into attributes.seo.
 func (b blogBody) mergeSEO(attrs map[string]any) {
 	mergeFocusKeyword(attrs, b.Keyword)
 	seo, _ := attrs["seo"].(map[string]any)
@@ -353,6 +357,11 @@ func (b blogBody) mergeSEO(attrs map[string]any) {
 		delete(seo, "include_in_llms_txt") // listed unless switched off
 	} else {
 		seo["include_in_llms_txt"] = false
+	}
+	if b.CrawlerVersion {
+		seo["crawler_version"] = true
+	} else {
+		delete(seo, "crawler_version") // off is the default: absent
 	}
 	if len(seo) == 0 {
 		delete(attrs, "seo")
@@ -390,6 +399,9 @@ func (a *Admin) readBlogForm(r *http.Request, prev map[string]any) (*posted, blo
 	field("seo_keyword", &b.Keyword)
 	if r.PostFormValue("_seo_llms") == "1" { // the form's marker: an unticked box sends nothing
 		b.InLLMs = r.PostFormValue("seo_llms") == "true"
+	}
+	if r.PostFormValue("_seo_crawler") == "1" { // the panel's marker: an unticked switch sends nothing
+		b.CrawlerVersion = r.PostFormValue("seo_crawler") == "true"
 	}
 	b.mergeBlog(p.attrs)
 	b.mergeSEO(p.attrs)
@@ -573,6 +585,10 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	f.ShowParent = false
 	d := &blogData{entityForm: f, Content: b.Content, Excerpt: b.Excerpt, Featured: b.Featured, Keyword: b.Keyword, InLLMs: b.InLLMs,
 		Published: e.Status == entity.StatusPublished, CanPreview: a.deps.Content.Preview != nil}
+	d.CrawlerVersion = b.CrawlerVersion
+	if entity.CrawlerVersionOn(e.Attributes) && a.deps.CrawlerSheet != nil {
+		d.CrawlerPreview = a.adminPath + "/entities/" + f.ID + "/edit/crawler-sheet"
+	}
 	// Validation errors on attributes this view has no field for.
 	paths := make([]string, 0, len(p.errs))
 	for path := range p.errs {
