@@ -75,6 +75,8 @@ func (s *Server) mountCoreProtectedRoutes(r *httpx.Group) {
 	s.mountSiteSettingsRoutes(r)
 	// Themes: list and settings values (owner, or an owner-created write:themes key).
 	s.mountThemeRoutes(r)
+	// Themes: upload, registry install and activate (owner, or an owner-created write:themes key).
+	s.mountThemeInstallRoutes(r)
 	// Tracking and site access (owner, or an owner-created write:settings key).
 	s.mountTrackingAccessSettingsRoutes(r)
 
