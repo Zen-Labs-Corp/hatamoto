@@ -49,6 +49,7 @@ GET /admin/entities/{id}/builder/seo anon=303 read-only=404 author=404 contribut
 GET /admin/entities/{id}/builder/translations anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/entities/{id}/delete anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/entities/{id}/edit anon=303 read-only=404 author=404 contributor=404 reviewer=404
+GET /admin/entities/{id}/edit/crawler-sheet anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/entities/{id}/edit/preview/{token} anon=404 read-only=404 author=404 contributor=404 reviewer=404
 GET /admin/entities/{id}/share anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/entities/{id}/translations anon=303 read-only=404 author=404 contributor=404 reviewer=404
