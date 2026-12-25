@@ -121,6 +121,7 @@ var auditLabels = map[string]string{
 	"api_key.revoked":              "API key revoked",
 	"api_key.regenerated":          "API key regenerated",
 	"api_key.deleted":              "API key deleted",
+	"history.retention":            "History retention changed",
 	"settings.updated":             "Settings saved",
 	"package.grants":               "Plugin permissions changed",
 	"webhook.created":              "Webhook added",

@@ -48,9 +48,13 @@ func (a *Admin) handleVersions(w http.ResponseWriter, r *http.Request) {
 	loc := a.siteLocation(r.Context())
 	id := e.ID.String()
 	keep := entity.VersionKeepDefault
+	var years *int
 	if a.deps.VersionRetention != nil {
 		if n, err := a.deps.VersionRetention.Keep(r.Context()); err == nil {
 			keep = n
+		}
+		if y, err := a.deps.VersionRetention.HistoryYears(r.Context()); err == nil {
+			years = y
 		}
 	}
 	names := map[uuid.UUID]string{}
@@ -75,7 +79,7 @@ func (a *Admin) handleVersions(w http.ResponseWriter, r *http.Request) {
 		back = ui.Button{Label: "Back to editor", Href: a.adminPath + "/entities/" + id + "/edit"}
 	}
 	d := versionsData{Name: e.Name, ID: id, Tabs: a.entityTabsFor(r.Context(), e, "versions"), Count: len(vs), Actions: []ui.Button{back},
-		Rule: fmt.Sprintf("Keeps the last %d versions of each item, and every version that was live in the last 30 days. Older ones are removed daily.", keep)}
+		Rule: versionsRule(keep, years)}
 	if a.can(r.Context(), authz.ActionSettingsManage) && a.deps.VersionRetention != nil {
 		d.SettingsHref = a.adminPath + versionRetentionPath
 	}
@@ -401,4 +405,17 @@ func (a *Admin) handleVersionView(w http.ResponseWriter, r *http.Request) {
 // entity itself, then tail.
 func (a *Admin) entityCrumbs(name, id string, tail ...Crumb) []Crumb {
 	return append([]Crumb{{Label: "Content", Href: a.adminPath + "/entities"}, {Label: name, Href: a.adminPath + "/entities/" + id}}, tail...)
+}
+
+// versionsRule states what the daily prune keeps: the last keep versions of an
+// item, and every version that was live for as long as published history is kept.
+func versionsRule(keep int, years *int) string {
+	live := "forever"
+	if years != nil {
+		live = fmt.Sprintf("for %d years", *years)
+		if *years == 1 {
+			live = "for 1 year"
+		}
+	}
+	return fmt.Sprintf("Keeps the last %d unpublished versions of each item. Versions that were live are kept %s.", keep, live)
 }
