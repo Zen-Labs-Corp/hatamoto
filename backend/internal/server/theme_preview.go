@@ -159,7 +159,7 @@ func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*re
 		if eng, err := src.engineFor(); err == nil {
 			hp := *h
 			hp.engine, hp.uncached, hp.log404, hp.asOfReq = eng, true, nil, src
-			return &hp, &asOfWriter{ResponseWriter: w}, r.WithContext(contentsource.With(r.Context(), src)), false
+			return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), src)), false
 		} else if h.logger != nil {
 			h.logger.Warn("as-of: engine unavailable", "error", err)
 		}

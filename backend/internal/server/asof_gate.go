@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -196,16 +195,9 @@ func (s *Server) handleAsOfEntry(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, c)
 	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, localRedirectTarget(q.Get("next")), http.StatusSeeOther)
-}
-
-// localRedirectTarget rebuilds a same-site target from the parsed path and query of next,
-// so the redirect location never carries the raw request string and always starts
-// with a single "/".
-func localRedirectTarget(next string) string {
-	u, err := url.Parse(safeLocalPath(next))
-	if err != nil {
-		return "/"
+	next := safeLocalPath(q.Get("next"))
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") {
+		next = "/"
 	}
-	return "/" + strings.TrimLeft(u.EscapedPath(), "/\\") + queryOf(u)
+	http.Redirect(w, r, next, http.StatusSeeOther)
 }

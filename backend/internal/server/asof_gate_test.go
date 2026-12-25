@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -162,6 +163,11 @@ func TestAsOfEntry(t *testing.T) {
 	if w := do(asOfEntryPath+"?when="+at+"&next=https://evil.test/", "owner"); w.Header().Get("Location") != "/" {
 		t.Errorf("open redirect: %q", w.Header().Get("Location"))
 	}
+	for next, want := range map[string]string{"//evil.test": "/", "/\\evil.test": "/", "": "/", "/news/?a=1": "/news/?a=1"} {
+		if w := do(asOfEntryPath+"?when=off&next="+url.QueryEscape(next), "owner"); w.Header().Get("Location") != want {
+			t.Errorf("next %q -> %q, want %q", next, w.Header().Get("Location"), want)
+		}
+	}
 	// A time outside the UnixNano range is clamped, not wrapped into a future time.
 	w = do(asOfEntryPath+"?when=0001-01-01T00:00:00Z", "owner")
 	if cs := w.Result().Cookies(); w.Code != http.StatusSeeOther || len(cs) != 1 {
@@ -181,20 +187,5 @@ func TestAsOfEntry(t *testing.T) {
 	cs = w.Result().Cookies()
 	if w.Code != http.StatusSeeOther || len(cs) != 1 || cs[0].MaxAge != -1 || cs[0].Value != "" {
 		t.Errorf("off = %d %+v", w.Code, cs)
-	}
-}
-
-func TestLocalRedirectTarget(t *testing.T) {
-	for in, want := range map[string]string{
-		"/news/?a=1":         "/news/?a=1",
-		"/":                  "/",
-		"":                   "/",
-		"//evil.test":        "/",
-		"/\\evil.test":       "/",
-		"https://evil.test/": "/",
-	} {
-		if got := localRedirectTarget(in); got != want {
-			t.Errorf("localRedirectTarget(%q) = %q, want %q", in, got, want)
-		}
 	}
 }

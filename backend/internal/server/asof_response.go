@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -16,12 +17,26 @@ type asOfWriter struct {
 	wrote bool
 }
 
+// newAsOfWriter wraps w with the private-response headers already set, so a body written
+// without an explicit WriteHeader is covered too and Write needs no override.
+func newAsOfWriter(w http.ResponseWriter) *asOfWriter {
+	privateHeaders(w.Header())
+	return &asOfWriter{ResponseWriter: w}
+}
+
+// privateHeaders marks a response as private to this browser; WriteHeader repeats it so
+// a handler's own Cache-Control cannot win.
+func privateHeaders(hd http.Header) {
+	hd.Set("Cache-Control", "no-store")
+	hd.Set("X-Robots-Tag", "noindex")
+	if !slices.Contains(hd.Values("Vary"), "Cookie") {
+		hd.Add("Vary", "Cookie")
+	}
+}
+
 func (w *asOfWriter) WriteHeader(code int) {
 	if !w.wrote {
-		hd := w.Header()
-		hd.Set("Cache-Control", "no-store")
-		hd.Set("X-Robots-Tag", "noindex")
-		hd.Add("Vary", "Cookie")
+		privateHeaders(w.Header())
 		switch code {
 		case http.StatusMovedPermanently:
 			code = http.StatusFound
@@ -31,13 +46,6 @@ func (w *asOfWriter) WriteHeader(code int) {
 	}
 	w.wrote = true
 	w.ResponseWriter.WriteHeader(code)
-}
-
-func (w *asOfWriter) Write(b []byte) (int, error) {
-	if !w.wrote {
-		w.WriteHeader(http.StatusOK)
-	}
-	return w.ResponseWriter.Write(b)
 }
 
 func (w *asOfWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }

@@ -17,7 +17,7 @@ import (
 func TestAsOfWriter(t *testing.T) {
 	for code, want := range map[int]int{301: 302, 308: 307, 302: 302, 200: 200, 404: 404} {
 		rec := httptest.NewRecorder()
-		w := &asOfWriter{ResponseWriter: rec}
+		w := newAsOfWriter(rec)
 		w.WriteHeader(code)
 		hd := rec.Header()
 		if rec.Code != want || hd.Get("Cache-Control") != "no-store" || hd.Get("X-Robots-Tag") != "noindex" || hd.Get("Vary") != "Cookie" {
@@ -25,7 +25,7 @@ func TestAsOfWriter(t *testing.T) {
 		}
 	}
 	rec := httptest.NewRecorder()
-	w := &asOfWriter{ResponseWriter: rec}
+	w := newAsOfWriter(rec)
 	if _, err := w.Write([]byte("x")); err != nil || rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("implicit header: %d %v", rec.Code, rec.Header())
 	}
