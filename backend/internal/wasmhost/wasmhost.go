@@ -61,6 +61,17 @@ const (
 	maxTableEntries = 1 << 20
 )
 
+// callBackstopMS is the Extism timeout every call of the plugin is bounded by,
+// on top of its hook's own, shorter deadline (see Call). A rewrite provider's
+// answers.rewrite timeout may reach sdk.MaxRewriteTimeoutMS (ADR 0019); every
+// other plugin keeps sdk.MaxTimeoutMS.
+func callBackstopMS(m sdk.Manifest) uint64 {
+	if m.RewriteProvider {
+		return sdk.MaxRewriteTimeoutMS
+	}
+	return sdk.MaxTimeoutMS
+}
+
 // slotWait is how long a call to export with the given hook timeout may wait
 // for a free slot. Request-path exports (filters and template funcs) wait
 // minSlotWait at most, however long their own timeout is: a page that calls
@@ -183,6 +194,11 @@ type plugin struct {
 
 	mu     sync.RWMutex // RLock per call; Lock to close
 	closed bool
+
+	// closing ends closeGraceFor after close starts: it cancels the calls still
+	// in flight, so close does not wait out a long hook timeout.
+	closing       context.Context
+	cancelClosing context.CancelFunc
 
 	discarded atomic.Int64
 
@@ -396,8 +412,9 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 		AllowedPaths: nil, // no filesystem
 		// Extism enables its deadline checks (CloseOnContextDone) when this
 		// is non-zero and bounds every call by it; each call also gets its
-		// hook's own, shorter, deadline (see Call).
-		Timeout: sdk.MaxTimeoutMS,
+		// hook's own, shorter, deadline (see Call). A rewrite provider gets a
+		// longer backstop (callBackstopMS).
+		Timeout: callBackstopMS(m),
 	}
 	funcs := []extism.HostFunction{h.hostFunction(m.Name, h.log.With(slog.String("plugin", m.Name)))}
 	compiled, err := extism.NewCompiledPlugin(ctx, manifest, extism.PluginConfig{
@@ -411,13 +428,16 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 	if err != nil {
 		return fmt.Errorf("wasmhost: compile %s: %w", m.Name, err)
 	}
+	closing, cancelClosing := context.WithCancel(context.Background())
 	p := &plugin{
-		manifest:  m,
-		compiled:  compiled,
-		slots:     make(chan struct{}, m.Limits.MaxInstances),
-		log:       h.log.With(slog.String("plugin", m.Name)),
-		wasmBytes: int64(len(wasm)),
-		now:       h.now,
+		closing:       closing,
+		cancelClosing: cancelClosing,
+		manifest:      m,
+		compiled:      compiled,
+		slots:         make(chan struct{}, m.Limits.MaxInstances),
+		log:           h.log.With(slog.String("plugin", m.Name)),
+		wasmBytes:     int64(len(wasm)),
+		now:           h.now,
 	}
 	// A wasm start section runs during instantiation: bound it like a cold
 	// start in Call.
@@ -448,7 +468,8 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 	return nil
 }
 
-// Unload removes the plugin and frees its runtime once in-flight calls end.
+// Unload removes the plugin and frees its runtime. Calls in flight get
+// closeGraceFor to finish, then are cancelled.
 func (h *Host) Unload(ctx context.Context, name string) bool {
 	h.mu.Lock()
 	old := *h.reg.Load()
@@ -613,8 +634,26 @@ func (h *Host) HasExport(name, export string) bool {
 	return inst.FunctionExists(export)
 }
 
+// closeGrace is how long close lets the calls of a rewrite provider finish
+// before it cancels them: a short call is never cut, the provider's long
+// backstop is not waited out. Every other plugin gets its call backstop (see
+// closeGraceFor), so a reload or unload never cuts a call that its own
+// timeouts would let finish.
+var closeGrace = 2 * time.Second
+
+// closeGraceFor is the grace close gives the calls of a plugin in flight.
+func closeGraceFor(m sdk.Manifest) time.Duration {
+	if m.RewriteProvider {
+		return closeGrace
+	}
+	return time.Duration(callBackstopMS(m)) * time.Millisecond
+}
+
+// close frees the plugin once its calls in flight have returned, cancelling
+// those still running after closeGraceFor.
 func (p *plugin) close(ctx context.Context) {
-	p.mu.Lock() // waits for in-flight calls, each bounded by the timeout
+	defer time.AfterFunc(closeGraceFor(p.manifest), p.cancelClosing).Stop()
+	p.mu.Lock() // waits for the calls in flight to return
 	defer p.mu.Unlock()
 	p.closed = true
 	p.pmu.Lock()
@@ -734,6 +773,10 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		return nil, err
 	}
 	defer p.mu.RUnlock()
+	// A close of this plugin cancels the call, as a caller that went away.
+	ctx, cancelCaller := context.WithCancel(ctx)
+	defer cancelCaller()
+	defer context.AfterFunc(p.closing, cancelCaller)()
 	if !p.allow(export) {
 		return nil, fmt.Errorf("%w: %s.%s", ErrCircuitOpen, name, export)
 	}

@@ -36,7 +36,10 @@ var (
 	// access.visitor: a few declared cookies, a level, tiers and an identity.
 	visitorShape = shape{maxElems: 64, maxTokens: 2_000, maxDepth: 4}
 	// access.gate: declared cookies, up to 8 plans of up to 12 features.
-	gateShape    = shape{maxElems: 16, maxTokens: 4_000, maxDepth: 5}
+	gateShape = shape{maxElems: 16, maxTokens: 4_000, maxDepth: 5}
+	// answers.rewrite: the echoed sentences and up to 20 rewrites, about 36 KB
+	// at the limits; arrays stay under 64 elements.
+	rewriteShape = shape{maxElems: 64, maxTokens: 4_000, maxDepth: 4}
 	defaultShape = shape{maxElems: 10_000, maxTokens: 200_000, maxDepth: 32}
 )
 
@@ -58,6 +61,8 @@ func shapeOf(v any) shape {
 		return visitorShape
 	case sdk.AccessGateValue:
 		return gateShape
+	case sdk.AnswersRewriteValue:
+		return rewriteShape
 	}
 	return defaultShape
 }

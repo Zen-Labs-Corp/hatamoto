@@ -16,13 +16,14 @@ type Text struct {
 }
 
 var texts = map[string]Text{
-	sdk.PermEntitiesRead:  {Help: "Read pages, posts and other content"},
-	sdk.PermTermsRead:     {Help: "Read categories and tags"},
-	sdk.PermMenusRead:     {Help: "Read menus"},
-	sdk.PermMediaRead:     {Help: "Read the media library"},
-	sdk.PermRedirectsRead: {Help: "Read redirects"},
-	sdk.PermFormsRead:     {Help: "Hear about form submissions"},
-	sdk.PermCommentsRead:  {Help: "Read approved comments, hear about new, approved, spam and deleted comments, add to the spam score of new comments and see a pseudonymous key for each commenter"},
+	sdk.PermEntitiesRead:   {Help: "Read pages, posts and other content"},
+	sdk.PermTermsRead:      {Help: "Read categories and tags"},
+	sdk.PermMenusRead:      {Help: "Read menus"},
+	sdk.PermMediaRead:      {Help: "Read the media library"},
+	sdk.PermRedirectsRead:  {Help: "Read redirects"},
+	sdk.PermFormsRead:      {Help: "Hear about form submissions"},
+	sdk.PermCommentsRead:   {Help: "Read approved comments, hear about new, approved, spam and deleted comments, add to the spam score of new comments and see a pseudonymous key for each commenter"},
+	sdk.PermAnswersRewrite: {Help: "Offers better wording for the sentences an editor sends it from the Answers page, one page at a time and only when someone presses Make a draft. The result is a suggestion you review; it never sees the rest of the page."},
 	sdk.PermClientKey: {
 		Help:  "Sees a pseudonymous key for each visitor's address and network on its pages and routes (not the address itself). The key is stable, so the plugin can recognise a returning visitor and block a network. It is personal data: your privacy notice should say so.",
 		Short: "Pseudonymous visitor keys.", Warn: true,

@@ -37,6 +37,7 @@ A plugin handles a hook by exporting a function named after it: replace `.` with
 | `comment.spam` | action (needs `comments.read`) | `on_comment_spam` | CommentEvent | none |
 | `comment.deleted` | action (needs `comments.read`) | `on_comment_deleted` | CommentEvent (ids and `status` only) | none |
 | `comment.check` | filter (needs `comments.read`) | `filter_comment_check` | CommentCheck | CommentCheck (`score`, `reasons` only) |
+| `answers.rewrite` | filter (needs `answers.rewrite` and `rewrite_provider`) | `filter_answers_rewrite` | AnswersRewriteValue (`locale`, `sentences`) | AnswersRewriteValue (`rewrites` only) |
 
 The Go tokens are `sdk.EntityCreated`, `sdk.EntityUpdated`, `sdk.EntityPublished`, `sdk.EntityDeleted`, `sdk.ImportCompleted`, `sdk.AgentHit`, `sdk.AgentFirstCrawl`, `sdk.FormSubmitted`, `sdk.JSONLDEnrich`, `sdk.SitemapURLsF`, `sdk.RenderHead`, `sdk.RenderPage`, `sdk.EntityBeforeSave` and `sdk.BuilderData`. The host registers a handler for every hook whose export exists and ignores the rest, so handle only what you need.
 
@@ -48,7 +49,7 @@ The Go tokens are `sdk.EntityCreated`, `sdk.EntityUpdated`, `sdk.EntityPublished
 
 ## Failure handling
 
-The one filter that fails closed is `comment.check`, described under [Comment hooks](#comment-hooks); every other filter follows the rule below.
+`comment.check`, described under [Comment hooks](#comment-hooks), and `answers.rewrite`, described under [answers.rewrite](#answers-rewrite), fail closed; every other filter follows the rule below.
 
 A filter that returns non-zero, traps, runs out of memory, exceeds its timeout or returns output that does not decode leaves the value as it was before that plugin. It is logged, the request goes on and the other plugins still run. An empty output from a filter means "unchanged". The instance that failed is discarded, while a guest that only reports an ordinary error (an error message plus non-zero status, no trap) keeps its instance.
 
@@ -196,6 +197,10 @@ Answers the data-source requests that one page render collected for the page bui
 A `value` source answers with `value` (one string); an `items` source answers with `items`, each with optional `title`, `url`, `excerpt`, `image`, `category`, `author`, `author_url`, `published_at` and an `attrs` map. A non-empty `error` marks one request as failed, and it renders empty. URLs and images go through the server's usual URL checks.
 
 The server sends at most two batched calls per render (the page, then once more for sources only the theme's parts name). Caps, where a broken cap drops the whole result: 16 requests per render, 48 items per result, strings of at most 2048 bytes of valid UTF-8, 16 `attrs` keys per item, and output of at most 64 elements per array and depth 6. The default timeout is 250 ms (override with `limits.hook_timeouts_ms["builder.data"]`, up to 10 seconds) inside a 500 ms budget for the whole batch. A failure leaves the affected values empty and keeps that page out of the page cache. The repository's `examples/plugins/datasource-demo` is a working example.
+
+### answers.rewrite
+
+Offers better wording for the sentences an editor sends from the Answers page (SDK 0.37: declare `"sdk": "^0.37"`). Only the plugin whose manifest sets `rewrite_provider` and that holds the `answers.rewrite` permission is asked, and if two plugins qualify, none is. The plugin receives the `locale` and up to 20 `sentences` (`id`, `text` of at most 600 bytes, `reason` and `phrase`), and answers with `rewrites`, a list of `{ "id", "text" }` of at most 1200 bytes each. Core keeps only rewrites for ids it sent, cleans them to plain text and escapes them when it inserts them, so a rewrite never adds markup. The default timeout is 20 seconds, up to 45 seconds with `limits.hook_timeouts_ms["answers.rewrite"]`. Any failure gives no rewrites, and the Answers page uses a good answer to stage a suggested edit for review.
 
 ## Events between plugins
 
