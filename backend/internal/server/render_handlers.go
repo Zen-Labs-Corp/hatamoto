@@ -239,6 +239,9 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 			},
 			match: agents.Default().Match,
 			build: s.crawlerSheetPreview,
+			noIndexType: func(ctx context.Context, slug string) bool {
+				return s.seoSettings(ctx).NoIndexType(slug)
+			},
 		},
 	}
 	// Demo pages get their banner from a middleware that rewrites the body, so
@@ -694,7 +697,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		if pageN == 0 {
 			h.crawler.remember(path, true)
 		}
-		if cv.ai && q == "" && fallback == "" && !filtered && !uncached && ag == nil && h.asOfReq == nil {
+		if cv.ai && q == "" && fallback == "" && !filtered && !uncached && ag == nil && h.asOfReq == nil && !h.crawler.withheld(r.Context(), rr.Page) {
 			md, err := h.crawler.build(r, rr.Page.Entity)
 			if err == nil {
 				writeCrawlerSheet(w, r, md) // never stored

@@ -8,6 +8,8 @@ import (
 
 	"hatamoto.dev/core/internal/agents"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/statichost"
 )
 
@@ -18,6 +20,8 @@ type crawlerServe struct {
 	on    func(ctx context.Context) bool
 	match func(ua string) *agents.Agent
 	build func(r *http.Request, e *entity.Entity) (string, error)
+	// noIndexType reports a content type saved as noindex; nil means none is.
+	noIndexType func(ctx context.Context, schemaSlug string) bool
 
 	mu       sync.RWMutex
 	switched map[string]struct{} // paths whose last render was a switched post
@@ -48,6 +52,25 @@ func (c *crawlerServe) classify(r *http.Request, hosting *statichost.Holder) cra
 // switchedPost reports a post whose Crawler version switch is on.
 func switchedPost(e *entity.Entity) bool {
 	return e != nil && entity.IsPostEditorSchema(e.Schema) && entity.CrawlerVersionOn(e.Attributes)
+}
+
+// withheld reports a page whose robots say noindex or nosnippet: the head's
+// decision plus the type-level switch (as llms-full.txt leaves such pages out).
+func (c *crawlerServe) withheld(ctx context.Context, p *PublicPageResponse) bool {
+	e := p.Entity
+	if p.Meta.NoIndex || seo.EntryNoIndex(e.Metadata, e.Attributes) {
+		return true
+	}
+	if c.noIndexType != nil && e.Schema != nil && c.noIndexType(ctx, e.Schema.Slug) {
+		return true
+	}
+	var a struct {
+		SEO struct {
+			Robots string `json:"robots"`
+		} `json:"seo"`
+	}
+	return len(e.Attributes) > 0 && jsonx.Unmarshal(e.Attributes, &a, jsonx.StoredLoose) == nil &&
+		seo.ParseDirectives(a.SEO.Robots).NoSnippet
 }
 
 func (c *crawlerServe) isSwitched(path string) bool {

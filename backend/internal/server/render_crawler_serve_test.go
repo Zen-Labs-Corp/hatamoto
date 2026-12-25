@@ -201,3 +201,30 @@ func TestCrawlerSettingOffIsByteIdentical(t *testing.T) {
 		t.Errorf("cache sets differ: %v vs %v", with.cache.sets, without.cache.sets)
 	}
 }
+
+// A page that resolves to noindex (or nosnippet) never gets the sheet.
+func TestCrawlerSheetNotServedToNoIndexPages(t *testing.T) {
+	for name, attrs := range map[string]string{
+		"no_index":  `{"page_sections":[],"no_index":true,"seo":{"crawler_version":true}}`,
+		"noindex":   `{"page_sections":[],"seo":{"crawler_version":true,"robots":"noindex,follow"}}`,
+		"nosnippet": `{"page_sections":[],"seo":{"crawler_version":true,"robots":"index, nosnippet"}}`,
+		"type":      `{"page_sections":[],"seo":{"crawler_version":true}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			on := true
+			f := newRenderFixture(t)
+			f.withCrawler(&on)
+			if name == "type" {
+				f.h.crawler.noIndexType = func(_ context.Context, slug string) bool { return slug == "post" }
+			}
+			p := &PublicPageResponse{
+				Entity: &entity.Entity{ID: uuid.New(), Name: "Facts", Schema: &entity.EntitySchema{Slug: "post"}, Attributes: jsontext.Value(attrs)},
+				Meta:   PageMeta{Title: "Facts"},
+			}
+			f.next = func() (*routeResult, pageOutcome, error) {
+				return &routeResult{Page: p, Kind: resolveKindEntity}, pageOutcome{Status: 200}, nil
+			}
+			assertPage(t, "GPTBot", f.crawlerGet("GET", "/p", uaGPT))
+		})
+	}
+}
