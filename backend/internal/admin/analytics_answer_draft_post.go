@@ -83,7 +83,10 @@ func (a *Admin) handleAnswerDraft(w http.ResponseWriter, r *http.Request) {
 // answerDraftRun is one press after the source and the lock are settled. It
 // reports how many sentences it sent and how many rewrites it placed.
 func (a *Admin) answerDraftRun(w http.ResponseWriter, r *http.Request, drafter AnswerDrafter, plugin, title string, e *entity.Entity, sent, applied *int) answerDraftOutcome {
-	ctx, cancel := context.WithTimeout(r.Context(), answerDraftWindow)
+	// A press that was accepted finishes even if the browser leaves (a second
+	// click or a proxy abort would otherwise cancel a plugin call already paid for).
+	detached := context.WithoutCancel(r.Context())
+	ctx, cancel := context.WithTimeout(detached, answerDraftWindow)
 	defer cancel()
 	changed := answerDraftOutcome{"changed", "error", "The page changed since you opened it. Check the sentences and press again."}
 
@@ -142,7 +145,7 @@ func (a *Admin) answerDraftRun(w http.ResponseWriter, r *http.Request, drafter A
 	if str(attrsMap(e.Attributes), attr) == "" {
 		attr = "body"
 	}
-	stageCtx, stageCancel := context.WithTimeout(r.Context(), answerStageBudget)
+	stageCtx, stageCancel := context.WithTimeout(detached, answerStageBudget)
 	defer stageCancel()
 	if _, err := drafter.StageDraft(stageCtx, plugin, e, attr, newBody); err != nil {
 		if errors.Is(err, ErrAnswerDraftOpen) || errors.Is(err, ErrAnswerDraftOwn) {

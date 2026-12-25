@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -31,6 +32,8 @@ type fakeDrafter struct {
 	rewriteErr, stageErr        error
 	locked                      bool
 	stageDeadline               time.Time
+	onRewrite                   func() // runs inside Rewrite, before it answers
+	rewriteCtxErr, stageCtxErr  error
 	inputs                      []sdk.AnswersRewriteValue
 	staged                      []string // the staged bodies
 	opens, rewriteCalls, stages int
@@ -48,9 +51,13 @@ func (f *fakeDrafter) OpenDraft(context.Context, string, uuid.UUID) (AnswerOpenD
 	return *f.open, true, f.openErr
 }
 
-func (f *fakeDrafter) Rewrite(_ context.Context, _ string, in sdk.AnswersRewriteValue) ([]sdk.RewriteText, error) {
+func (f *fakeDrafter) Rewrite(ctx context.Context, _ string, in sdk.AnswersRewriteValue) ([]sdk.RewriteText, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.onRewrite != nil {
+		f.onRewrite()
+	}
+	f.rewriteCtxErr = ctx.Err()
 	f.rewriteCalls++
 	f.inputs = append(f.inputs, in)
 	return f.rewrites, f.rewriteErr
@@ -61,6 +68,7 @@ func (f *fakeDrafter) StageDraft(ctx context.Context, _ string, _ *entity.Entity
 	defer f.mu.Unlock()
 	f.stages++
 	f.stageDeadline, _ = ctx.Deadline()
+	f.stageCtxErr = ctx.Err()
 	f.staged = append(f.staged, body)
 	return 7, f.stageErr
 }
@@ -371,6 +379,26 @@ func TestAnswerDraftPost(t *testing.T) {
 		}
 		if left := time.Until(d.stageDeadline); left <= 0 || left > answerStageBudget {
 			t.Errorf("staging deadline in %v, want within %v", left, answerStageBudget)
+		}
+	})
+
+	t.Run("a press finishes when the browser leaves", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		reqCtx, leave := context.WithCancel(context.Background())
+		defer leave()
+		d.onRewrite = leave // the browser goes away during the plugin call
+		g := draftRig(t, d, answersBody)
+		req := httptest.NewRequest("POST", "/admin/analytics/answers/draft", strings.NewReader(url.Values{"page": {answerIDs()[0].String()}, "sum": {sum}}.Encode())).WithContext(reqCtx)
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+		g.addFetchMeta(req, "owner-token", nil)
+		g.h.ServeHTTP(httptest.NewRecorder(), req)
+		if d.rewriteCtxErr != nil || d.stageCtxErr != nil {
+			t.Errorf("rewrite ctx %v, stage ctx %v: want both alive", d.rewriteCtxErr, d.stageCtxErr)
+		}
+		if _, s := d.calls(); s != 1 {
+			t.Errorf("%d stages, want 1", s)
 		}
 	})
 
