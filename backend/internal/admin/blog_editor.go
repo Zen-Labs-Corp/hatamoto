@@ -46,6 +46,7 @@ func (a *Admin) mountBlogEditor(authed *httpx.Group) {
 	authed.HandleFunc("POST /entities/{id}/edit/links/insert", a.handleBlogLinkInsert)
 	authed.HandleFunc("POST /entities/{id}/edit/recovery", a.handleBlogRecoveryPut)
 	authed.HandleFunc("POST /entities/{id}/edit/recovery/discard", a.handleBlogRecoveryDiscard)
+	authed.HandleFunc("GET /entities/{id}/edit/crawler-sheet", a.handleCrawlerSheet)
 }
 
 // maxLiveContent bounds the live html the link endpoints accept.

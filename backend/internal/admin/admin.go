@@ -27,6 +27,7 @@ import (
 	"hatamoto.dev/core/internal/authstate"
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/email"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/frameticket"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/localeconv"
@@ -352,6 +353,10 @@ type Deps struct {
 	// AIFiles returns the built state of /llms.txt and /llms-full.txt for the
 	// AI files tab; nil shows both as "Not built yet".
 	AIFiles func(ctx context.Context) (AIFilesStatus, error)
+	// CrawlerSheet builds the crawler version (Markdown fact sheet) of an
+	// entry exactly as the public site would serve it; nil answers the
+	// preview with 404.
+	CrawlerSheet func(r *http.Request, e *entity.Entity) (string, error)
 	// EmailSettings is the SMTP configuration behind Settings > Email and the
 	// setup wizard's Email step; nil answers those pages with 503.
 	EmailSettings EmailSettingsService
