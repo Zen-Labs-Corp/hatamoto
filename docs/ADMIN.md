@@ -1203,7 +1203,7 @@ Business details; SEO > General for the kind of organisation; General holds only
 AI files (`<admin>/settings/seo/ai-files`) is the card "Files for AI tools". It has a switch for
 `llms.txt` and one for `llms-full.txt` (both on by default; off answers 404), a summary override
 (up to 300 characters; empty uses the site tagline, then the business profile description) and
-the number of posts listed in `llms.txt` (default 20, at most 200). A fourth switch, Serve
+the number of posts listed in `llms.txt` (default 20, at most 200). A third switch, Serve
 crawler versions (off by default), lets AI crawlers receive a plain Markdown fact sheet of posts
 whose Crawler version switch is on. Below, a Files table shows
 when each file was last updated, with the size of `llms-full.txt` and a View link, and "Recently

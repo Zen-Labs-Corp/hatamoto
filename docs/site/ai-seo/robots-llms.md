@@ -293,7 +293,7 @@ With **Serve crawler versions** on and a post's **Crawler version** switch on, A
 - Not verified: matching uses the User-Agent only, so a spoofed agent can read the sheet. It holds the same public facts as the page. A members-only post gives its teaser, as in `llms-full.txt`.
 - Response: `text/markdown; charset=utf-8`, with `Cache-Control: private, no-cache` and `Vary: User-Agent`.
 - Caching: the page of a switched post also carries `Vary: User-Agent`, and the sheet is never stored in the page cache.
-- Not served: for a page set to no-index or no-snippet, or whose content type is hidden from search engines (the same pages `llms-full.txt` leaves out), with a query string, in a preview, to a signed-in member session, behind the age check, or on static hosting.
+- Not served: for a page set to no-index or no-snippet, or whose content type is hidden from search engines (the same pages `llms-full.txt` leaves out), with a query string other than tracking parameters, in a preview, to a signed-in member session, behind the age check, or on static hosting.
 
 To check it, run `curl -A "GPTBot/1.1" -i https://example.com/<post>`. The response shows `text/markdown`. Run `curl -i` without `-A` and you get the page.
 
