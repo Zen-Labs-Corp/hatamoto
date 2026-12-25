@@ -362,6 +362,24 @@ func (r *StatsRepository) TopPublishedPages(ctx context.Context, rg Range, p Pag
 	return out, total, rows.Err()
 }
 
+// EntityAIFetches counts the served AI fetches of one entity over the last 7
+// and 30 days ending today (UTC), with the population of TopPublishedPages.
+func (r *StatsRepository) EntityAIFetches(ctx context.Context, entityID uuid.UUID, today time.Time) (d7, d30 int64, err error) {
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return 0, 0, fmt.Errorf("get connection: %w", err)
+	}
+	defer conn.Release()
+	if err := conn.QueryRow(ctx, `
+		SELECT COALESCE(SUM(hits) FILTER (WHERE day >= $2), 0), COALESCE(SUM(hits), 0)
+		FROM hatamoto_agent_daily
+		WHERE entity_id = $1 AND purpose = ANY($4) AND status < 400 AND day BETWEEN $3 AND $5`,
+		entityID, today.AddDate(0, 0, -6), today.AddDate(0, 0, -29), aiPurposes, today).Scan(&d7, &d30); err != nil {
+		return 0, 0, fmt.Errorf("entity ai fetches: %w", err)
+	}
+	return d7, d30, nil
+}
+
 // Variant rows are plugin-owned and share the base slug; hits resolve to the
 // base entity, so a variant can never be fetched (same filter as public/sitemap).
 const publishedFilter = `e.status = 'published' AND e.variant_key IS NULL`

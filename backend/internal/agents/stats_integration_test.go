@@ -159,6 +159,35 @@ func TestStatsRepository_Integration(t *testing.T) {
 		}
 	})
 
+	t.Run("entity ai fetches", func(t *testing.T) {
+		d7, d30, err := repo.EntityAIFetches(ctx, entityID, today)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The fixture's 10 rollup hits are 2 days old; the 99 hits 200 days ago stay out.
+		top, _, err := repo.TopPublishedPages(ctx, rg, Page{Limit: 500})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var listed int64 = -1
+		for _, p := range top {
+			if p.EntityID != nil && *p.EntityID == entityID {
+				listed = p.Hits
+			}
+		}
+		if d30 != listed || d30 != 10 || d7 != 10 {
+			t.Errorf("d7=%d d30=%d, want 10/10 equal to published pages hits %d", d7, d30, listed)
+		}
+		d7, d30, err = repo.EntityAIFetches(ctx, entityID, today.AddDate(0, 0, 5))
+		if err != nil || d7 != 0 || d30 != 10 {
+			t.Errorf("shifted window d7=%d d30=%d err=%v, want 0/10", d7, d30, err)
+		}
+		d7, d30, err = repo.EntityAIFetches(ctx, uuid.New(), today)
+		if err != nil || d7 != 0 || d30 != 0 {
+			t.Errorf("unknown entity d7=%d d30=%d err=%v", d7, d30, err)
+		}
+	})
+
 	t.Run("pages", func(t *testing.T) {
 		top, total, err := repo.TopPages(ctx, rg, Page{Limit: 500})
 		if err != nil || total == 0 {
