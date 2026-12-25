@@ -417,5 +417,5 @@ func versionsRule(keep int, years *int) string {
 			live = "for 1 year"
 		}
 	}
-	return fmt.Sprintf("Keeps the last %d unpublished versions of each item. Versions that were live are kept %s.", keep, live)
+	return fmt.Sprintf("Keeps the last %d draft versions of each item. Versions that were live are kept %s.", keep, live)
 }

@@ -18,7 +18,7 @@ func TestVersionsPanelRule(t *testing.T) {
 		c := newContentRigWith(t, func(d *Deps) { d.VersionRetention = svc })
 		eid := fid(11).String()
 		path := "/admin/entities/" + eid + "/versions"
-		rule := "Keeps the last " + strconv.Itoa(keep) + " unpublished versions of each item. Versions that were live are kept forever."
+		rule := "Keeps the last " + strconv.Itoa(keep) + " draft versions of each item. Versions that were live are kept forever."
 
 		owner := c.get(t, "owner-token", path, "")
 		if !strings.Contains(owner, rule) {
@@ -43,7 +43,7 @@ func TestVersionsPanelRuleDefault(t *testing.T) {
 
 	c := newContentRig(t)
 	body := c.get(t, "owner-token", "/admin/entities/"+fid(11).String()+"/versions", "")
-	if !strings.Contains(body, "Keeps the last 50 unpublished versions") || strings.Contains(body, `/settings/versions`) {
+	if !strings.Contains(body, "Keeps the last 50 draft versions") || strings.Contains(body, `/settings/versions`) {
 		t.Error("the default rule or link is wrong")
 	}
 }
@@ -79,7 +79,7 @@ func TestVersionsRule(t *testing.T) {
 		{ptr(1), "Versions that were live are kept for 1 year."},
 		{ptr(7), "Versions that were live are kept for 7 years."},
 	} {
-		if got := versionsRule(50, c.years); !strings.HasSuffix(got, c.want) || !strings.Contains(got, "last 50 unpublished versions") {
+		if got := versionsRule(50, c.years); !strings.HasSuffix(got, c.want) || !strings.Contains(got, "last 50 draft versions") {
 			t.Errorf("versionsRule(50, %v) = %q", c.years, got)
 		}
 	}
