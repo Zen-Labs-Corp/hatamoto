@@ -321,6 +321,47 @@ func (r *StatsRepository) TopPages(ctx context.Context, rg Range, p Page) ([]Pag
 	return out, total, rows.Err()
 }
 
+// TopPublishedPages ranks published entities (no variants) by served AI
+// fetches in the range, one row per entity; Path is the entity's most recent
+// fetched path. Paths without an entity are left out (TopPages has them).
+func (r *StatsRepository) TopPublishedPages(ctx context.Context, rg Range, p Page) ([]PageRow, int, error) {
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("get connection: %w", err)
+	}
+	defer conn.Release()
+	const where = `FROM hatamoto_agent_daily d
+		JOIN hatamoto_entities e ON e.id = d.entity_id
+		LEFT JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
+		WHERE d.day BETWEEN $1 AND $2 AND d.purpose = ANY($3) AND d.status < 400 AND ` + publishedFilter
+	var total int
+	if err := conn.QueryRow(ctx, `SELECT COUNT(DISTINCT e.id) `+where,
+		rg.From, rg.To, aiPurposes).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("top published pages count: %w", err)
+	}
+	rows, err := conn.Query(ctx, `
+		SELECT (array_agg(d.path ORDER BY d.day DESC, d.path))[1], e.id, e.name,
+			SUM(d.hits), COUNT(DISTINCT d.agent_id), MAX(d.day), s.slug `+where+`
+		GROUP BY e.id, s.id
+		ORDER BY SUM(d.hits) DESC, e.id
+		LIMIT $4 OFFSET $5`, rg.From, rg.To, aiPurposes, p.Limit, p.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("top published pages: %w", err)
+	}
+	defer rows.Close()
+	out := []PageRow{}
+	for rows.Next() {
+		var pr PageRow
+		var last time.Time
+		if err := rows.Scan(&pr.Path, &pr.EntityID, &pr.EntityName, &pr.Hits, &pr.Agents, &last, &pr.SchemaSlug); err != nil {
+			return nil, 0, err
+		}
+		pr.LastDay = last.Format(dayFmt)
+		out = append(out, pr)
+	}
+	return out, total, rows.Err()
+}
+
 // Variant rows are plugin-owned and share the base slug; hits resolve to the
 // base entity, so a variant can never be fetched (same filter as public/sitemap).
 const publishedFilter = `e.status = 'published' AND e.variant_key IS NULL`
