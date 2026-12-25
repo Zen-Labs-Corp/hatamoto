@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -59,12 +60,13 @@ func historyAPIMux(f historyReader) http.Handler {
 		s.historyAPI = f
 	}
 	keys := matrixKeys{
-		"owner-read":     matrixKey("owner", auth.ScopeReadEntities),
-		"owner-settings": matrixKey("owner", auth.ScopeWriteSettings),
-		"owner-menus":    matrixKey("owner", auth.ScopeWriteMenus),
-		"editor-all":     matrixKey("editor", auth.ScopeAll),
-		"editor-read":    matrixKey("editor", auth.ScopeReadEntities),
-		"owner-all-key":  matrixKey("owner", auth.ScopeAll),
+		"owner-read":            matrixKey("owner", auth.ScopeReadEntities),
+		"owner-settings":        matrixKey("owner", auth.ScopeWriteSettings),
+		"owner-menus":           matrixKey("owner", auth.ScopeWriteMenus),
+		"owner-settings-themes": matrixKey("owner", auth.ScopeWriteSettings, auth.ScopeWriteThemes),
+		"editor-all":            matrixKey("editor", auth.ScopeAll),
+		"editor-read":           matrixKey("editor", auth.ScopeReadEntities),
+		"owner-all-key":         matrixKey("owner", auth.ScopeAll),
 	}
 	session := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -157,6 +159,83 @@ func TestHistoryKindActionsCoverEveryKind(t *testing.T) {
 		if _, ok := historyKindAction[k]; !ok {
 			t.Errorf("history kind %q has no entry in historyKindAction", k)
 		}
+	}
+}
+
+func TestHistoryAPIThemeKindsNeedWriteThemes(t *testing.T) {
+	f := &fakeHistory{version: &history.Version{ID: 1, Kind: history.KindThemeSettings, ObjectID: "aurora", Op: "update", Snapshot: jsontext.Value(`{"accent":"#123"}`)}}
+	h := historyAPIMux(f)
+	settings := []string{"X-API-Key", "owner-settings"}
+	themes := []string{"X-API-Key", "owner-settings-themes"}
+	for _, p := range []string{
+		"/api/v1/history/theme_settings/aurora",
+		"/api/v1/history/theme_active/site",
+		"/api/v1/history?kind=theme_settings",
+		"/api/v1/history?kind=theme_active",
+		"/api/v1/timeline?kind=theme_settings",
+		"/api/v1/timeline?kind=site_config&kind=theme_active",
+	} {
+		if rec := historyGet(h, p, settings...); rec.Code != 403 {
+			t.Errorf("write:settings GET %s = %d, want 403", p, rec.Code)
+		}
+		if rec := historyGet(h, p, themes...); rec.Code != 200 {
+			t.Errorf("write:settings+write:themes GET %s = %d, want 200", p, rec.Code)
+		}
+	}
+
+	// The allowed caller gets the snapshot, same shape as before.
+	rec := historyGet(h, "/api/v1/history/theme_settings/aurora", themes...)
+	var body struct {
+		Data struct {
+			Snapshot jsontext.Value `json:"snapshot"`
+		} `json:"data"`
+	}
+	if err := jsonx.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body.Data.Snapshot), `"accent"`) {
+		t.Errorf("body = %s", rec.Body)
+	}
+
+	// Unfiltered list and timeline ask the store only for readable kinds.
+	themeKinds := []history.Kind{history.KindThemeSettings, history.KindThemeActive}
+	for _, c := range []struct {
+		path string
+		got  func() []history.Kind
+	}{
+		{"/api/v1/history", func() []history.Kind { return f.list.Kinds }},
+		{"/api/v1/timeline", func() []history.Kind { return f.timeline.Kinds }},
+	} {
+		if rec := historyGet(h, c.path, settings...); rec.Code != 200 {
+			t.Fatalf("write:settings GET %s = %d", c.path, rec.Code)
+		}
+		kinds := c.got()
+		if !slices.Contains(kinds, history.KindSiteConfig) {
+			t.Errorf("%s write:settings kinds = %v, want site_config in it", c.path, kinds)
+		}
+		for _, k := range themeKinds {
+			if slices.Contains(kinds, k) {
+				t.Errorf("%s write:settings kinds = %v, must omit %s", c.path, kinds, k)
+			}
+		}
+
+		historyGet(h, c.path, themes...)
+		kinds = c.got()
+		for _, k := range themeKinds {
+			if !slices.Contains(kinds, k) {
+				t.Errorf("%s write:settings+write:themes kinds = %v, want %s", c.path, kinds, k)
+			}
+		}
+	}
+
+	// Owner session and owner * key: no restriction.
+	historyGet(h, "/api/v1/history", "X-Test-Role", "owner")
+	if f.list.Kinds != nil {
+		t.Errorf("owner session list kinds = %v, want nil", f.list.Kinds)
+	}
+	historyGet(h, "/api/v1/timeline", "X-API-Key", "owner-all-key")
+	if f.timeline.Kinds != nil {
+		t.Errorf("owner * key timeline kinds = %v, want nil", f.timeline.Kinds)
 	}
 }
 
