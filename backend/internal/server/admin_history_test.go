@@ -33,6 +33,9 @@ func TestAsOfLinkRoundTrips(t *testing.T) {
 	if q.Get("next") != next {
 		t.Fatalf("next = %q", q.Get("next"))
 	}
+	if s.asOfLink(at, next) != asOfStep(at, next) {
+		t.Fatal("the admin link and the bar's step link must share one URL format")
+	}
 }
 
 func TestAsOfLinkOpensEntryForOwner(t *testing.T) {
