@@ -27,8 +27,9 @@ type crawlerServe struct {
 	switched map[string]struct{} // paths whose last render was a switched post
 }
 
-// maxSwitchedPaths bounds the path set; at the cap the set is reset, which only
-// costs a render per path (never a wrong body).
+// maxSwitchedPaths bounds the path set. At the cap new paths are not added, so
+// the tracked ones stay coherent with the cache; an untracked switched page
+// keeps no Vary: User-Agent and no sheet until its cache entry is purged or expires.
 const maxSwitchedPaths = 10000
 
 type crawlerReq struct {
@@ -93,7 +94,10 @@ func (c *crawlerServe) remember(path string, sw bool) {
 		delete(c.switched, path)
 		return
 	}
-	if c.switched == nil || len(c.switched) >= maxSwitchedPaths {
+	if _, ok := c.switched[path]; !ok && len(c.switched) >= maxSwitchedPaths {
+		return
+	}
+	if c.switched == nil {
 		c.switched = make(map[string]struct{})
 	}
 	c.switched[path] = struct{}{}

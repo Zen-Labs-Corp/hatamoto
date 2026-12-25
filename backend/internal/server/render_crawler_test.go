@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 
 	"hatamoto.dev/core/internal/agents"
@@ -157,5 +158,25 @@ func TestWriteCrawlerSheet(t *testing.T) {
 		if w.Body.String() != wantBody || res.StatusCode != 200 {
 			t.Errorf("%s status %d body %q", method, res.StatusCode, w.Body.String())
 		}
+	}
+}
+
+func TestCrawlerRememberStopsAddingAtTheCap(t *testing.T) {
+	c := &crawlerServe{}
+	for i := range maxSwitchedPaths {
+		c.remember("/p"+strconv.Itoa(i), true)
+	}
+	c.remember("/new", true)
+	if c.isSwitched("/new") {
+		t.Error("a path was added past the cap")
+	}
+	if !c.isSwitched("/p0") || len(c.switched) != maxSwitchedPaths {
+		t.Errorf("the tracked paths were dropped (%d left)", len(c.switched))
+	}
+	c.remember("/p0", true) // a tracked path stays tracked
+	c.remember("/p1", false)
+	c.remember("/new", true)
+	if !c.isSwitched("/new") || c.isSwitched("/p1") {
+		t.Error("a freed slot was not reused")
 	}
 }
