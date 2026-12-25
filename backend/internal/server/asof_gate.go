@@ -1,9 +1,11 @@
 package server
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -30,6 +32,11 @@ type asOfGate struct {
 	validate middleware.SessionValidator
 	secure   func(*http.Request) bool
 	now      func() time.Time
+
+	sources *asOfCache // sources by time and theme
+	themeAt func(ctx context.Context, at time.Time) (asOfTheme, error)
+	build   func(ctx context.Context, at time.Time, th asOfTheme) (*asOfSource, error)
+	logger  *slog.Logger
 }
 
 // newAsOfGate returns nil when there is no secret to sign with or no way to check a session.
@@ -47,6 +54,12 @@ func (s *Server) newAsOfGate() *asOfGate {
 		validate: validate,
 		secure:   tp.cookieSecure,
 		now:      time.Now,
+		sources:  &asOfCache{now: time.Now},
+		themeAt:  s.defaultThemeAt,
+		build: func(ctx context.Context, at time.Time, th asOfTheme) (*asOfSource, error) {
+			return s.asOfSourceFor(ctx, at, th)
+		},
+		logger: s.logger,
 	}
 }
 
