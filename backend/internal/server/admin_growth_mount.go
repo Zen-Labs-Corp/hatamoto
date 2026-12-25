@@ -66,7 +66,7 @@ func (s *Server) adminGrowth() admin.GrowthDeps {
 	if s.changesets != nil {
 		g.Changesets = s.changesets
 		g.ChangesetPreview = s
-		if s.plugins != nil { // never a typed nil in the interface
+		if s.plugins != nil && s.entityService != nil { // never a typed nil in the interface
 			g.AnswerDrafts = &answerDrafts{rt: s.plugins, eng: s.changesets, schemas: s.entityService, log: s.logger}
 		}
 	}
