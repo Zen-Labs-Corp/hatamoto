@@ -127,7 +127,7 @@ func TestHistoryAPIListOwnerSession(t *testing.T) {
 func TestHistoryAPIKeysAndRoles(t *testing.T) {
 	f := &fakeHistory{version: &history.Version{Kind: history.KindMenu, ObjectID: "x", Snapshot: jsontext.Value(`{}`)}}
 	h := historyAPIMux(f)
-	paths := []string{"/api/v1/history", "/api/v1/history/menu/x", "/api/v1/timeline"}
+	paths := []string{"/api/v1/history", "/api/v1/history/site_config/site", "/api/v1/timeline"}
 	cases := []struct {
 		name string
 		hdr  []string
@@ -148,6 +148,14 @@ func TestHistoryAPIKeysAndRoles(t *testing.T) {
 			if rec := historyGet(h, p, c.hdr...); rec.Code != c.want {
 				t.Errorf("%s GET %s: %d, want %d", c.name, p, rec.Code, c.want)
 			}
+		}
+	}
+}
+
+func TestHistoryKindActionsCoverEveryKind(t *testing.T) {
+	for _, k := range history.Kinds() {
+		if _, ok := historyKindAction[k]; !ok {
+			t.Errorf("history kind %q has no entry in historyKindAction", k)
 		}
 	}
 }
@@ -279,7 +287,7 @@ func TestHistoryAPITimeline(t *testing.T) {
 
 func TestHistoryAPIUnavailable(t *testing.T) {
 	h := historyAPIMux(nil)
-	for _, p := range []string{"/api/v1/history", "/api/v1/history/menu/x", "/api/v1/timeline"} {
+	for _, p := range []string{"/api/v1/history", "/api/v1/history/site_config/site", "/api/v1/timeline"} {
 		if rec := historyGet(h, p, "X-Test-Role", "owner"); rec.Code != http.StatusServiceUnavailable {
 			t.Errorf("GET %s: %d, want 503", p, rec.Code)
 		}

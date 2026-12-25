@@ -24,7 +24,8 @@ type historyReader interface {
 }
 
 // mountHistoryAPIRoutes mounts the read-only history API: raw versions, one object as of a
-// time, and the site timeline. Owner sessions, and owner-created keys with read:entities.
+// time, and the site timeline. Owner sessions, and owner-created keys with write:settings; each
+// kind is further limited to callers that may read it on its live route (historyKindAction).
 func (s *Server) mountHistoryAPIRoutes(r *httpx.Group) {
 	r = r.Group("", middleware.RequireCan(authz.ActionHistoryRead))
 	r.HandleFunc("GET /history", s.handleHistoryList)
@@ -56,6 +57,42 @@ type historyChangeDTO struct {
 
 type historyMeta struct {
 	NextCursor *string `json:"next_cursor"`
+}
+
+// historyKindAction is the action the live API route of each kind needs; a history read of a
+// kind needs the same, so history never shows more than the live routes. A kind missing here is
+// unreadable (fail closed).
+var historyKindAction = map[history.Kind]authz.Action{
+	history.KindMenu:            authz.ActionMenuRead,
+	history.KindMenuItem:        authz.ActionMenuRead,
+	history.KindTerm:            authz.ActionTermRead,
+	history.KindRedirect:        authz.ActionRedirectRead,
+	history.KindSiteConfig:      authz.ActionSettingsManage,
+	history.KindThemeSettings:   authz.ActionThemeManage,
+	history.KindThemeActive:     authz.ActionThemeManage,
+	history.KindEntitySchema:    authz.ActionSchemaRead,
+	history.KindMediaMeta:       authz.ActionMediaRead,
+	history.KindEntityPublished: authz.ActionEntityRead,
+}
+
+func canReadKind(ctx context.Context, k history.Kind) bool {
+	act, ok := historyKindAction[k]
+	return ok && middleware.Can(ctx, act, authz.Object{})
+}
+
+// readableKinds is nil when the caller reads every kind (no restriction), else the kinds it may read.
+func readableKinds(ctx context.Context) []history.Kind {
+	all := history.Kinds()
+	out := make([]history.Kind, 0, len(all))
+	for _, k := range all {
+		if canReadKind(ctx, k) {
+			out = append(out, k)
+		}
+	}
+	if len(out) == len(all) {
+		return nil
+	}
+	return out
 }
 
 func toHistoryVersionDTO(v history.Version, withSnapshot bool) historyVersionDTO {
@@ -120,6 +157,15 @@ func (s *Server) handleHistoryList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if lq.Kind != "" {
+		if !canReadKind(r.Context(), lq.Kind) {
+			writeError(w, http.StatusForbidden, "forbidden")
+			return
+		}
+	} else {
+		lq.Kinds = readableKinds(r.Context())
+	}
+
 	page, err := s.historyAPI.List(r.Context(), lq)
 	switch {
 	case errors.Is(err, history.ErrBadCursor):
@@ -148,6 +194,10 @@ func (s *Server) handleHistoryAsOf(w http.ResponseWriter, r *http.Request) {
 	kind := history.Kind(r.PathValue("kind"))
 	if !kind.Valid() {
 		writeError(w, http.StatusBadRequest, "unknown kind")
+		return
+	}
+	if !canReadKind(r.Context(), kind) {
+		writeError(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	now := time.Now().UTC()
@@ -209,11 +259,26 @@ func (s *Server) handleTimeline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page, err := s.historyAPI.Timeline(r.Context(), tq)
-	if err != nil {
-		s.logger.Error("history timeline failed", "error", err)
-		writeError(w, http.StatusInternalServerError, "failed to read history")
-		return
+	if len(tq.Kinds) > 0 {
+		for _, k := range tq.Kinds {
+			if !canReadKind(r.Context(), k) {
+				writeError(w, http.StatusForbidden, "forbidden")
+				return
+			}
+		}
+	} else {
+		tq.Kinds = readableKinds(r.Context())
+	}
+
+	// An empty Kinds means every kind to the store, so "no readable kind" never reaches it.
+	var page history.TimelinePage
+	if tq.Kinds == nil || len(tq.Kinds) > 0 {
+		var err error
+		if page, err = s.historyAPI.Timeline(r.Context(), tq); err != nil {
+			s.logger.Error("history timeline failed", "error", err)
+			writeError(w, http.StatusInternalServerError, "failed to read history")
+			return
+		}
 	}
 	data := make([]historyChangeDTO, 0, len(page.Changes))
 	for _, c := range page.Changes {
