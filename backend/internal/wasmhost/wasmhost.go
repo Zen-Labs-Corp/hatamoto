@@ -61,6 +61,17 @@ const (
 	maxTableEntries = 1 << 20
 )
 
+// callBackstopMS is the Extism timeout every call of the plugin is bounded by,
+// on top of its hook's own, shorter deadline (see Call). A rewrite provider's
+// answers.rewrite timeout may reach sdk.MaxRewriteTimeoutMS (ADR 0019); every
+// other plugin keeps sdk.MaxTimeoutMS.
+func callBackstopMS(m sdk.Manifest) uint64 {
+	if m.RewriteProvider {
+		return sdk.MaxRewriteTimeoutMS
+	}
+	return sdk.MaxTimeoutMS
+}
+
 // slotWait is how long a call to export with the given hook timeout may wait
 // for a free slot. Request-path exports (filters and template funcs) wait
 // minSlotWait at most, however long their own timeout is: a page that calls
@@ -396,8 +407,9 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 		AllowedPaths: nil, // no filesystem
 		// Extism enables its deadline checks (CloseOnContextDone) when this
 		// is non-zero and bounds every call by it; each call also gets its
-		// hook's own, shorter, deadline (see Call).
-		Timeout: sdk.MaxTimeoutMS,
+		// hook's own, shorter, deadline (see Call). A rewrite provider gets a
+		// longer backstop (callBackstopMS).
+		Timeout: callBackstopMS(m),
 	}
 	funcs := []extism.HostFunction{h.hostFunction(m.Name, h.log.With(slog.String("plugin", m.Name)))}
 	compiled, err := extism.NewCompiledPlugin(ctx, manifest, extism.PluginConfig{
