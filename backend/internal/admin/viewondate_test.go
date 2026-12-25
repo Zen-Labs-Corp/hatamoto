@@ -22,7 +22,7 @@ func TestViewOnDateControl(t *testing.T) {
 		t.Errorf("a11y: %v", issues)
 	}
 	for _, want := range []string{
-		"View site on a date", `popovertarget="hm-viewondate"`, `action="/admin/history/view"`,
+		"View site on a date", `popovertarget="hm-viewondate"`, `aria-expanded="false"`, `action="/admin/history/view"`,
 		`target="_blank"`, `name="date"`, `name="time"`, "Times are in Europe/Paris.", "Open in new tab",
 	} {
 		if !strings.Contains(body, want) {

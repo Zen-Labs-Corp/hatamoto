@@ -1,7 +1,7 @@
 {{/* hm/viewondate: the top bar's "View site on a date" control (Data: Action, Zone). A button opens a native popover
      with a date and an optional time; the GET form opens the public site as it was then in a new tab. No script. */}}
 {{define "hm/viewondate"}}<div class="hm-topbar__actions">
-{{template "hm/button" (dict "Label" "View site on a date" "Size" "sm" "Variant" "ghost" "Icon" "clock" "Attrs" (attrmap "popovertarget" "hm-viewondate" "aria-haspopup" "dialog"))}}
+{{template "hm/button" (dict "Label" "View site on a date" "Size" "sm" "Variant" "ghost" "Icon" "clock" "Attrs" (attrmap "popovertarget" "hm-viewondate" "aria-haspopup" "dialog" "aria-expanded" "false"))}}
 <div class="hm-popover-panel" popover id="hm-viewondate" role="dialog" aria-labelledby="hm-viewondate-title">
 <form method="get" action="{{.Action}}" target="_blank" rel="noopener">
 <header><h2 id="hm-viewondate-title">View the public site as it was on</h2></header>
