@@ -68,17 +68,16 @@ func (a *asOfSource) decorate(r *http.Request, body []byte) []byte {
 	if bodyAt == nil {
 		return body
 	}
-	esc := html.EscapeString
 	var b strings.Builder
 	b.WriteString(`<div class="hm-asof-bar" role="region" aria-label="Past view">`)
-	b.WriteString(`<p>Viewing the site as it was on <strong>` + esc(a.requested.In(loc).Format("2 Jan 2006, 15:04")) + ` (` + esc(loc.String()) + `)</strong>. `)
+	b.WriteString(`<p>Viewing the site as it was on <strong>` + html.EscapeString(a.requested.In(loc).Format("2 Jan 2006, 15:04")) + ` (` + html.EscapeString(loc.String()) + `)</strong>. `)
 	back := asOfEntryPath + "?" + asOfParam + "=off&next=" + url.QueryEscape(r.URL.RequestURI())
-	b.WriteString(`<a href="` + esc(back) + `">Back to today</a></p>`)
+	b.WriteString(`<a href="` + html.EscapeString(back) + `">Back to today</a></p>`)
 	if a.at.After(a.requested) {
-		b.WriteString(`<p>History starts on ` + esc(a.at.In(loc).Format("2 Jan 2006")) + `; showing the earliest recorded state.</p>`)
+		b.WriteString(`<p>History starts on ` + html.EscapeString(a.at.In(loc).Format("2 Jan 2006")) + `; showing the earliest recorded state.</p>`)
 	}
 	if a.themeNote != "" {
-		b.WriteString(`<p>` + esc(a.themeNote) + `</p>`)
+		b.WriteString(`<p>` + html.EscapeString(a.themeNote) + `</p>`)
 	}
 	if strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/search") {
 		b.WriteString(`<p>Search shows today's results.</p>`)

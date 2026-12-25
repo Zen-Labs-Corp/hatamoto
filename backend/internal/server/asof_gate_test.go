@@ -183,3 +183,18 @@ func TestAsOfEntry(t *testing.T) {
 		t.Errorf("off = %d %+v", w.Code, cs)
 	}
 }
+
+func TestLocalRedirectTarget(t *testing.T) {
+	for in, want := range map[string]string{
+		"/news/?a=1":         "/news/?a=1",
+		"/":                  "/",
+		"":                   "/",
+		"//evil.test":        "/",
+		"/\\evil.test":       "/",
+		"https://evil.test/": "/",
+	} {
+		if got := localRedirectTarget(in); got != want {
+			t.Errorf("localRedirectTarget(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
