@@ -110,6 +110,8 @@ curl -si 'https://example.com/api/v1/public/content/page/pricing?as_of=2026-03-1
 
 The visibility rule is applied at that time. A page that was a draft then, or was already noindex or opted out of `llms.txt`, is not listed, even if it is public today. An entry that did not exist yet answers `404`.
 
+The rule looks at the past, not at today. A page that was public at that time is served again by `as_of`, even if you have since unpublished it, opted it out or deleted it, for as long as its history is kept. Anyone can read it while this switch is on. If content must disappear for good, turn the switch off or shorten the history retention.
+
 Some data has no history, so it shows today's values: authors, the terms an entry is assigned to and the SEO settings.
 
 Past answers use the same `Cache-Control` and `ETag` as live ones, and the same rate limit.
