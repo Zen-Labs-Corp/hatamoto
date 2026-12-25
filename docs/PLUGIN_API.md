@@ -180,13 +180,13 @@ still navigate itself once, so a plugin UI can leak what it can read (what the
 bridge returned to it) through that navigation; the CSP cannot stop it. Install
 only plugins you trust with what their page can see.
 
-The contract is the Go module `hatamoto.dev/sdk` (version `0.36.0`; plugins built for `^0.5` to `^0.35` still load, unless they request a removed write permission):
+The contract is the Go module `hatamoto.dev/sdk` (version `0.37.0`; plugins built for `^0.5` to `^0.36` still load, unless they request a removed write permission):
 hook names, payload types and the manifest. Its subpackage `sdk/guest` is the
 Go guest layer. Any language with an [Extism PDK](https://extism.org/docs/concepts/pdk)
 can write a plugin from this document alone.
 
 ```sh
-go get hatamoto.dev/sdk@v0.36.0
+go get hatamoto.dev/sdk@v0.37.0
 ```
 
 SDK 0.19.0 ships with Hatamoto `v1.1.0`, which serves every range back to `^0.5`. Declare the oldest range your plugin needs, so it also loads on older servers. The `site.scripts` permission belongs to SDK 0.12.0, but the range you declare does not gate it: hosts from v0.30.0 accept it under any range and enforce it, older hosts reject it as unknown.
@@ -359,6 +359,8 @@ stay fail open. The filter also runs for an update dry run (`dry_run`): it recei
 `comment.check` is the second deliberate exception, and it fails closed in the other direction: it runs on a comment a visitor is submitting, and any error, trap, timeout, `hatamoto:reject:` answer, busy plugin or open circuit breaker **holds the comment for moderation** (it is not lost and not published). All plugins share one budget of 500 ms for the whole chain, and each call also has the plugin's own hook timeout (default 250 ms, `limits.hook_timeouts_ms["comment.check"]`). A cold plugin instance may not start within the budget, so the first comment after a restart can be held. The filter is registered only while the plugin holds `comments.read`.
 
 `comment.draft` (SDK 0.27) is the third deliberate exception and fails closed too: any error, trap or timeout **rejects the draft** with the public message "Sign-in name unavailable, try again". A `reject` answer is shown to the visitor as it is, at most 200 bytes. The filter is called only for a content type with the community policy on and the author name locked, and is registered only while the plugin holds `comments.read`.
+
+`answers.rewrite` (SDK 0.37) is another fail-closed filter: any error, trap, timeout, empty or oversize answer, malformed output, busy plugin or open circuit breaker gives no rewrites, and the caller shows a short message instead of a suggestion. See [Rewrite provider](#rewrite-provider-sdk-037).
 
 ### Payload schemas
 
@@ -588,7 +590,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 |---|---|
 | `name` | `^[a-z][a-z0-9-]{1,39}$`; equals the directory name. `browse`, `security`, `webhooks`, `gtm` and `google-analytics` are reserved: a new install under them is refused (the admin serves `/plugins/browse` and `/plugins/security`), while a plugin already installed as `browse` or `security` can still be updated and uninstalled, and one already installed as `webhooks`, `gtm` or `google-analytics` can only be uninstalled |
 | `version` | the plugin's own semver |
-| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.36.0 and also serves `^0.5` to `^0.35` plugins |
+| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.37.0 and also serves `^0.5` to `^0.36` plugins |
 | `license` | `""` (default) or `"commercial"` (SDK 0.26). A commercial plugin installs and runs only on a host whose edition registered a plugin key (`edition.RegisterPluginKey`), is signed by that key and is entitled (`edition.PluginEntitled`). Declare `"sdk": "^0.26"` or later: an older host ignores the field, so install refuses a range that admits one. A new install refuses any other value (`"Commercial"`, `"MIT"`, an object); a plugin already installed with one keeps loading as a normal plugin, because only the exact string `"commercial"` has meaning when a manifest is loaded |
 | `description` | optional |
 | `config` | string map readable in the guest (`pdk.GetConfig`) |
@@ -599,6 +601,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 | `cookies` | cookie names `render.page` and the plugin's public routes may read and set (at most 8; `[A-Za-z0-9_-]`) |
 | `access_provider` | boolean (SDK 0.31), default false. Marks the plugin as the site's access provider, the one plugin that answers the `access.check` filter. One per site: a second install or enable is refused. See [Access provider](#access-provider-sdk-031) |
 | `shares_identity` | boolean (SDK 0.34, declare `^0.34`), default false. Valid only with `access_provider`. Lets a plugin that holds `access.identity` get a per-plugin subject and the visitor's verified email from `access.visitor`. Shown on the plugin's page. Refused at load without `access_provider`, or when the `sdk` range admits 0.31. See [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032) |
+| `rewrite_provider` | boolean (SDK 0.37, declare `^0.37`), default false. Marks the plugin as the site's source of better wording for the Answers page. It needs the `answers.rewrite` permission. Refused at load without the permission, or when the `sdk` range admits 0.36. See [Rewrite provider](#rewrite-provider-sdk-037) |
 | `redirect_paths` | exact public paths the `request.redirect` filter is called for, at most 16 (SDK 0.22; the plugin must declare `"sdk": "^0.22"`); see [request.redirect](#requestredirect). Paths are matched against the decoded request path, so declare them decoded: a `%` is refused. The host refuses paths it serves itself and a path another plugin already declares |
 | `redirect_hosts` | exact https hosts a public route may send visitors to with a `Location` header, at most 4 (SDK 0.32; the plugin must declare `"sdk": "^0.32"`); see [Routes](#routes). Each is a lowercase host of at least two labels, with no scheme, port, path, wildcard or IP address, no duplicate, and must also be listed in `allowed_hosts` by exact name (a `*` there does not count). The install prompt shows them as "Sends visitors to other sites" and an update that adds one asks for confirmation again |
 | `page_paths` | exact public paths the `render.page` filter is called for and that stay uncached, at most 16 (SDK 0.24; no trailing slash except `/`; otherwise the shape rules of `redirect_paths`; the host refuses core paths and duplicates within the manifest; several plugins may declare the same path). Request paths, not pages: locale or alternate URLs are not covered. An older host ignores it and calls the filter on every page, so the filter must check `p.Path` itself unless you declare `^0.24` |
@@ -658,6 +661,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `comments.identity` | `comments.identity.ensure`, `comments.identity.revoke`, and the `commenter_session` field of a public route response (SDK 0.29, declare `^0.29`). A warning permission: the plugin decides who may comment as which commenter, with no email involved. The manifest must also ask for `comments.read` and declare `entity_schema` (which needs `entities.write.own`), else it is refused at load. Same writes limiter as `entities.write.own` (60 per minute per plugin, burst 20, fixed, one token per call); audit action `plugin.comment.identity` (`ensure`, `link` and `revoke` are the recorded events, in `detail.fn`; the raw account is never logged or audited). An update that newly asks for it needs the owner's confirmation and clears the plugin's grants |
 | `data.seal` | `data.seal`, `data.open` (SDK 0.30, declare `^0.30`). Not a warning permission. It has no manifest dependencies. |
 | `events.personal` | no host function (SDK 0.35, declare `^0.35`). A warning permission: the plugin receives the `x-personal` properties of the events it subscribes to. Requires `subscribes`; an update that newly asks for it needs confirmation. |
+| `answers.rewrite` | no host function (SDK 0.37, declare `^0.37`). Not a warning permission. Registers the `answers.rewrite` filter, and only for the plugin that sets `rewrite_provider`. See [Rewrite provider](#rewrite-provider-sdk-037) |
 
 ## Host functions
 
@@ -912,6 +916,33 @@ SDK 0.32.0 defines the field and the functions; declare `"sdk": "^0.32"`. A mani
 - `not_owned` when the entry's content type is not listed in the run's `suggests`.
 - `not_found` for an entry that does not exist, or that is not published: a run reads only published entries.
 - `capability_denied` without the `entities.read` grant, and `phase_denied` outside a run, or for `changeset.entity.suggest` in the fetch phase.
+
+### Rewrite provider (SDK 0.37)
+
+A plugin can offer better wording for the sentences an editor sends from the Answers page. It is the site's rewrite provider when its manifest sets `rewrite_provider` and it holds the `answers.rewrite` permission. The Answers page uses the answer to stage a suggested edit that a person reviews; nothing is published by the call.
+
+The hook is the filter `answers.rewrite` (`sdk.AnswersRewriteF`, export `filter_answers_rewrite`, value type `sdk.AnswersRewriteValue`). It is registered only for the plugin that sets `rewrite_provider`, and only while the permission is granted. The plugin receives:
+
+```json
+{"locale": "en", "sentences": [{"id": "s3", "text": "Many customers use it.", "reason": "vague", "phrase": "many"}]}
+```
+
+and answers with:
+
+```json
+{"rewrites": [{"id": "s3", "text": "1,200 customers used it in 2025."}]}
+```
+
+The plugin sees only `locale` and `sentences` (`id`, `text`, `reason` and the optional `phrase`). It never sees the rest of the page. Core takes back only `rewrites`, and ignores every other member of the answer.
+
+- Limits: 1 to 20 sentences per call, each 1 to 600 bytes, with unique ids. Each rewrite is at most 1200 bytes. Input outside the limits is refused before any plugin call. An answer with one rewrite over 1200 bytes is refused whole.
+- Cleaning: rewrites for ids core did not send are dropped, and for a repeated id the first one counts. The text is made valid UTF-8, control characters are dropped and runs of whitespace become one space. A rewrite that is empty after that, or equal to its sentence, is dropped. Rewrites are plain text: core does not strip markup here, it escapes the text when it inserts it, so a rewrite can never add markup or links.
+- Timeout: the default is 20000 ms, set with `limits.hook_timeouts_ms["answers.rewrite"]` from 1 to 45000. The wasm host bounds every call of a rewrite provider by 45000 ms; every other plugin keeps its 10000 ms bound. One call can also wait for a free instance (2 s) and a cold start (5 s) first.
+- Fail closed: an error, trap, timeout, empty answer, an answer with no usable rewrite, malformed output, busy plugin or open circuit breaker gives no rewrites. Core never returns part of an answer together with an error.
+- One provider: if two enabled plugins qualify, there is no source and no call is made.
+- Logs: core logs the plugin name, the hook and the error, never the sentences or the rewrites.
+
+SDK 0.37.0 defines the filter, the permission and the field; declare `"sdk": "^0.37"`. A manifest that sets `rewrite_provider`, asks for `answers.rewrite` or names `answers.rewrite` in `hook_timeouts_ms`, and also allows SDK 0.36 is refused at load. An older host refuses the unknown field, permission or hook key. The decision is recorded in [ADR 0019](adr/0019-answers-rewrite-hook.md).
 
 ### Private media links (SDK 0.32)
 
@@ -1276,7 +1307,7 @@ When the owner turns on the cookie banner (Settings > Privacy & tracking > Cooki
 | Limit | Default | Range | Notes |
 |---|---|---|---|
 | `limits.memory_pages` | 256 (16 MiB) | 64 to 1024 | cap on each linear memory, in 64 KiB pages. A standard Go guest needs 64 (4 MiB) to start. The host module and the guest each get the cap, so one instance can use up to about 2x `memory_pages` (the guest module plus Extism's kernel module). The host's default allocator also holds the old and the new buffer while a memory grows, so the host heap can briefly reach twice that; `TestMemoryCeilingIsTwiceMaxPages` and `TestConcurrentMemoryBombsBounded` pin both bounds |
-| `limits.hook_timeouts_ms` | filters and template funcs 250, everything else 10000 | each value 1 to 10000 | a map of hook to milliseconds, per hook call, always enforced (a cancelled request context also stops the guest). The timeout covers the guest's run only: waiting for a free instance slot and starting a cold instance are bounded separately (below) and never count against it. Keys: a hook name (`render.page`, `entity.published`, ...), `http_handle`, `on_cron_<job>` or `func_<name>`; an unknown key is refused. **A timeout of 0 is refused at load** (a guest without a deadline cannot be stopped), so omit a hook to get its default. The default is 250 ms for filters (they run on the request path) and 10 s for actions, cron jobs and routes |
+| `limits.hook_timeouts_ms` | filters and template funcs 250 (`answers.rewrite` 20000), everything else 10000 | each value 1 to 10000; `answers.rewrite` 1 to 45000 | a map of hook to milliseconds, per hook call, always enforced (a cancelled request context also stops the guest). The timeout covers the guest's run only: waiting for a free instance slot and starting a cold instance are bounded separately (below) and never count against it. Keys: a hook name (`render.page`, `entity.published`, ...), `http_handle`, `on_cron_<job>` or `func_<name>`; an unknown key is refused. **A timeout of 0 is refused at load** (a guest without a deadline cannot be stopped), so omit a hook to get its default. The default is 250 ms for filters (they run on the request path) and 10 s for actions, cron jobs and routes |
 | `limits.max_instances` | 4 | 1 to 16 | concurrent calls of the plugin and so live instances. Callers beyond it wait for a slot until their own deadline or the slot-wait cap, whichever is first: 2 s for filters and template funcs, `max(2 s, the hook's timeout)` for actions, routes and cron, then fail (`saturated`, fail open) without touching any instance; a cold instance may take at most 5 s to start. Worst case for one call without a caller deadline: slot wait + 5 s + the hook's timeout (a filter with the 250 ms default: 2 s + 5 s + 250 ms; a func with a 8 s timeout: 2 s + 5 s + 8 s; an action: 10 s + 5 s + 10 s), so queueing is always bounded. Calls made with a caller deadline (`render.head`, `jsonld.enrich`, `sitemap.urls`) share that deadline with the slot wait and the cold start; if it cuts the guest short before the hook's own timeout, the instance is discarded, and the circuit breaker is charged unless the guest ran for less time than the call spent waiting for its slot and instance (then the wait, not the guest, ate the budget). A guest that hangs with the time to itself is always charged, whatever timeout it declares. A caller that goes away (the client disconnects and the request is cancelled) is not charged, since it says nothing about the guest, but the instance is still discarded; a caller deadline and the hook's own timeout are charged as described above. A reload or unload waits for in-flight calls, so it can be delayed by the same worst case, and while it waits new calls to that plugin queue behind it. Worst-case memory: `max_instances x memory_pages x 64 KiB x 2` |
 | `limits.max_output_bytes` | 1 MiB | up to 4 MiB | largest output of one call; larger output fails the call and discards the instance |
 

@@ -50,6 +50,7 @@ A manifest that uses most fields:
 | `cron` | no | Scheduled calls, at most 16. |
 | `redirect_paths` | no | Exact public paths the `request.redirect` filter is called for, at most 16 (SDK 0.22; declare `^0.22`, see [The sdk range](#the-sdk-range)). Paths are matched decoded: declare `/café`, not `/caf%C3%A9` (a `%` is refused). |
 | `shares_identity` | no | Boolean, only with `access_provider` (SDK 0.32; declare `^0.32`). Lets plugins that hold `access.identity` get a per-plugin subject and the visitor's verified email through `access.visitor`. |
+| `rewrite_provider` | no | Boolean, needs the `answers.rewrite` permission (SDK 0.37; declare `^0.37`). Marks the plugin as the site's source of better wording for the Answers page. |
 | `page_paths` | no | Exact public paths the `render.page` filter is called for and that stay uncached, at most 16 (SDK 0.24; optional range bump, see [The sdk range](#the-sdk-range)). No trailing slash (except `/`); the request path is matched after the trailing slash is dropped. Otherwise the rules of `redirect_paths`; core paths are refused. Request paths, not pages: a locale-prefixed or alternate URL of the same content is not covered and is page-cached. |
 | `page_query` | no | Query keys `render.page` reads, at most 16 (SDK 0.27; declare `^0.27`). Keys are `[A-Za-z0-9_-]`, 1 to 64 bytes. The host passes the first value of each declared key; a value over 256 bytes is dropped. |
 | `page_path_prefixes` | no | Path prefixes `render.page` is called for and that stay uncached, at most 8 (SDK 0.27; declare `^0.27`). Each starts and ends with `/`; `/` and core paths are refused. `/item/` matches `/item/<x>`, not `/item`. A plugin declaring only prefixes is not called on other pages; a 404 under a prefix renders afresh and does not call the plugin, unless the plugin declares `page_path_fallback`. |
@@ -101,7 +102,7 @@ settings  log  mail.send  http.fetch  http.fetch.any  kv  db
 builder.data  builder.island  site.scripts
 entities.filter
 client.key  entities.write.own  comments.moderate  comments.identity
-data.seal  events.personal
+data.seal  events.personal  answers.rewrite
 access.read  access.identity
 ```
 
@@ -175,7 +176,7 @@ A manifest that breaks a rule, or puts `params` on a `value` source, is refused 
 | Field | Default | Allowed | Meaning |
 |---|---|---|---|
 | `memory_pages` | 256 (16 MiB) | 64 to 1024 | Cap on each wasm linear memory, in 64 KiB pages. A standard Go guest needs 64 to start. |
-| `hook_timeouts_ms` | 250 for filters and template funcs, 10000 for everything else | each value 1 to 10000 | Milliseconds per call, keyed by hook name, `http_handle`, `on_cron_<job>` or `func_<name>`. |
+| `hook_timeouts_ms` | 250 for filters and template funcs (20000 for `answers.rewrite`), 10000 for everything else | each value 1 to 10000 (`answers.rewrite`: 1 to 45000) | Milliseconds per call, keyed by hook name, `http_handle`, `on_cron_<job>` or `func_<name>`. |
 | `max_instances` | 4 | 1 to 16 | Concurrent calls and so live instances. |
 | `max_output_bytes` | 1 MiB | up to 4 MiB | Largest output of one call. |
 
@@ -222,6 +223,7 @@ Older plugins keep working, with these changes to be aware of:
 - **0.18 (additive over 0.17):** `request_headers` and `csp` in `plugin.json`, declared cookies on public routes, `translation_of` on `changeset.entity.upsert`, `caption` and `credit` on `changeset.media.attach`, `changeset.media.alt`, public content reads in the run fetch phase, and content types shipped as `schemas/<name>.json`.
 - **0.29:** `comments.identity` permission, the `comments.identity.ensure` and `comments.identity.revoke` host functions and the `commenter_session` route response field. Purely additive; an older host refuses the permission.
 - 0.35: the `emits` and `subscribes` fields, the `events.emit` host function and the `events.personal` permission. Purely additive; a manifest that uses them and admits 0.34 is refused, so declare `^0.35`.
+- 0.37: the `answers.rewrite` filter, the `answers.rewrite` permission and the `rewrite_provider` field. Purely additive; a manifest that uses them and admits 0.36 is refused, so declare `^0.37`.
 - **0.30:** the `data.seal` permission and the `data.seal` and `data.open` host functions. Purely additive; an older host refuses the permission.
 - **0.28:** `standing_approval.create.link_fields`: up to 8 plain `format: uri` keys that may each hold one `https://` link in an automatic create. Purely additive; an older host ignores the field and such creates wait for review.
 - **0.27:** `page_query` and `page_path_prefixes`: `render.page` gets the first value of each declared query key and is called, uncached, under the declared path prefixes. Purely additive; an older host ignores both fields.
