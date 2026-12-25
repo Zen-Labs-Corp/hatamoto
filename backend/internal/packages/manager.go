@@ -232,6 +232,10 @@ type Options struct {
 	Engine  ThemeEngine
 	// NewPreview builds a second engine for previewing an installed theme.
 	NewPreview func(layers []fs.FS, settings map[string]any) (*render.Engine, error)
+	// History reads past states (theme_active, theme_settings) for as-of
+	// rendering. nil: as-of requests render with today's theme. *history.Store
+	// satisfies it.
+	History ThemeHistory
 	// Idle stretches Run's polling to the shared idle beat while the install is
 	// idle. nil: a plain timer.
 	Idle *idle.Gate
@@ -274,6 +278,7 @@ type Manager struct {
 	loaded     map[string]loadedPlugin
 	theme      appliedTheme
 	preview    map[string]previewEntry
+	asOf       asOfCache // as-of engines (asof_cache.go)
 	// blocked maps kind/name to why an installed package is not loaded (dev
 	// package in production, signer no longer trusted); rebuilt on reconcile.
 	blocked map[string]string

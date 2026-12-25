@@ -1,0 +1,231 @@
+package server
+
+import (
+	"context"
+	"encoding/json/jsontext"
+	"errors"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/middleware"
+)
+
+// historyReader is what the history API reads; *history.Store in production.
+type historyReader interface {
+	List(ctx context.Context, q history.ListQuery) (history.ListPage, error)
+	AsOf(ctx context.Context, k history.Kind, objectID string, at time.Time) (*history.Version, error)
+	Timeline(ctx context.Context, q history.TimelineQuery) (history.TimelinePage, error)
+}
+
+// mountHistoryAPIRoutes mounts the read-only history API: raw versions, one object as of a
+// time, and the site timeline. Owner sessions, and owner-created keys with read:entities.
+func (s *Server) mountHistoryAPIRoutes(r *httpx.Group) {
+	r = r.Group("", middleware.RequireCan(authz.ActionHistoryRead))
+	r.HandleFunc("GET /history", s.handleHistoryList)
+	r.HandleFunc("GET /history/{kind}/{id}", s.handleHistoryAsOf)
+	r.HandleFunc("GET /timeline", s.handleTimeline)
+}
+
+type historyVersionDTO struct {
+	ID        int64          `json:"id"`
+	Kind      string         `json:"kind"`
+	ObjectID  string         `json:"object_id"`
+	Op        string         `json:"op"`
+	ValidFrom time.Time      `json:"valid_from"`
+	ValidTo   *time.Time     `json:"valid_to"`
+	ChangedBy *uuid.UUID     `json:"changed_by"`
+	EndedBy   *uuid.UUID     `json:"ended_by"`
+	Snapshot  jsontext.Value `json:"snapshot,omitempty"`
+}
+
+type historyChangeDTO struct {
+	Kind     string     `json:"kind"`
+	Verb     string     `json:"verb"`
+	At       time.Time  `json:"at,omitzero"`
+	Label    string     `json:"label"`
+	ObjectID string     `json:"object_id"`
+	Count    int        `json:"count"`
+	Actor    *uuid.UUID `json:"actor"`
+}
+
+type historyMeta struct {
+	NextCursor *string `json:"next_cursor"`
+}
+
+func toHistoryVersionDTO(v history.Version, withSnapshot bool) historyVersionDTO {
+	d := historyVersionDTO{
+		ID: v.ID, Kind: string(v.Kind), ObjectID: v.ObjectID, Op: v.Op,
+		ValidFrom: v.ValidFrom, ValidTo: v.ValidTo, ChangedBy: v.ChangedBy, EndedBy: v.EndedBy,
+	}
+	if withSnapshot {
+		d.Snapshot = v.Snapshot
+	}
+	return d
+}
+
+// historyAvailable answers 503 and returns false when no history reader is wired.
+func (s *Server) historyAvailable(w http.ResponseWriter) bool {
+	if s.historyAPI == nil {
+		writeError(w, http.StatusServiceUnavailable, "history is not available")
+		return false
+	}
+	return true
+}
+
+// historyTimeParam reads an optional RFC 3339 query parameter; ok is false after a 400.
+func historyTimeParam(w http.ResponseWriter, q url.Values, name string) (t time.Time, ok bool) {
+	v := q.Get(name)
+	if v == "" {
+		return time.Time{}, true
+	}
+	t, err := time.Parse(time.RFC3339, v)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, name+" must be RFC 3339")
+		return time.Time{}, false
+	}
+	return t.UTC(), true
+}
+
+func (s *Server) handleHistoryList(w http.ResponseWriter, r *http.Request) {
+	if !s.historyAvailable(w) {
+		return
+	}
+	q := r.URL.Query()
+	lq := history.ListQuery{Kind: history.Kind(q.Get("kind")), ObjectID: q.Get("object_id"), Cursor: q.Get("cursor")}
+	if lq.Kind != "" && !lq.Kind.Valid() {
+		writeError(w, http.StatusBadRequest, "unknown kind")
+		return
+	}
+	if lq.ObjectID != "" && lq.Kind == "" {
+		writeError(w, http.StatusBadRequest, "object_id needs kind")
+		return
+	}
+	var ok bool
+	if lq.From, ok = historyTimeParam(w, q, "from"); !ok {
+		return
+	}
+	if lq.To, ok = historyTimeParam(w, q, "to"); !ok {
+		return
+	}
+	pp := httpx.NewPaging(q, 200)
+	lq.Limit = pp.Size("limit", "per_page", 50)
+	if pp.Err() != nil {
+		writeError(w, http.StatusBadRequest, pp.Err().Error())
+		return
+	}
+
+	page, err := s.historyAPI.List(r.Context(), lq)
+	switch {
+	case errors.Is(err, history.ErrBadCursor):
+		writeError(w, http.StatusBadRequest, "invalid cursor")
+		return
+	case err != nil:
+		s.logger.Error("history list failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to read history")
+		return
+	}
+	data := make([]historyVersionDTO, 0, len(page.Versions))
+	for _, v := range page.Versions {
+		data = append(data, toHistoryVersionDTO(v, false))
+	}
+	meta := historyMeta{}
+	if page.Next != "" {
+		meta.NextCursor = &page.Next
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": data, "meta": meta})
+}
+
+func (s *Server) handleHistoryAsOf(w http.ResponseWriter, r *http.Request) {
+	if !s.historyAvailable(w) {
+		return
+	}
+	kind := history.Kind(r.PathValue("kind"))
+	if !kind.Valid() {
+		writeError(w, http.StatusBadRequest, "unknown kind")
+		return
+	}
+	now := time.Now().UTC()
+	at := now
+	if v := r.URL.Query().Get("as_of"); v != "" {
+		var err error
+		if at, err = history.ParseAsOf(v, s.siteLocation(r.Context())); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if at.After(now) {
+			writeError(w, http.StatusBadRequest, "as_of must not be in the future")
+			return
+		}
+	}
+	v, err := s.historyAPI.AsOf(r.Context(), kind, r.PathValue("id"), at)
+	switch {
+	case errors.Is(err, history.ErrNotFound):
+		writeError(w, http.StatusNotFound, "no state at that time")
+		return
+	case err != nil:
+		s.logger.Error("history as-of failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to read history")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": toHistoryVersionDTO(*v, true)})
+}
+
+func (s *Server) handleTimeline(w http.ResponseWriter, r *http.Request) {
+	if !s.historyAvailable(w) {
+		return
+	}
+	q := r.URL.Query()
+	tq := history.TimelineQuery{}
+	for _, k := range q["kind"] {
+		if !history.Kind(k).Valid() {
+			writeError(w, http.StatusBadRequest, "unknown kind")
+			return
+		}
+		tq.Kinds = append(tq.Kinds, history.Kind(k))
+	}
+	if v := q.Get("before"); v != "" {
+		if tq.Before = history.DecodeCursor(v); tq.Before == nil {
+			writeError(w, http.StatusBadRequest, "invalid cursor")
+			return
+		}
+	}
+	var ok bool
+	if tq.From, ok = historyTimeParam(w, q, "from"); !ok {
+		return
+	}
+	if tq.To, ok = historyTimeParam(w, q, "to"); !ok {
+		return
+	}
+	pp := httpx.NewPaging(q, 200)
+	tq.Limit = pp.Size("limit", "per_page", 50)
+	if pp.Err() != nil {
+		writeError(w, http.StatusBadRequest, pp.Err().Error())
+		return
+	}
+
+	page, err := s.historyAPI.Timeline(r.Context(), tq)
+	if err != nil {
+		s.logger.Error("history timeline failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to read history")
+		return
+	}
+	data := make([]historyChangeDTO, 0, len(page.Changes))
+	for _, c := range page.Changes {
+		data = append(data, historyChangeDTO{
+			Kind: string(c.Kind), Verb: string(c.Verb), At: c.At, Label: c.Label,
+			ObjectID: c.ObjectID, Count: c.Count, Actor: c.Actor,
+		})
+	}
+	meta := historyMeta{}
+	if page.Next != nil {
+		next := page.Next.Encode()
+		meta.NextCursor = &next
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": data, "meta": meta})
+}

@@ -60,6 +60,9 @@ func (s *Server) mountCoreProtectedRoutes(r *httpx.Group) {
 	// Every other route: a user who may not change the site changes nothing.
 	r = r.Group("", middleware.WriteGuard)
 
+	// History API (read-only; owner sessions and owner-created keys).
+	s.mountHistoryAPIRoutes(r)
+
 	// Cache management (owner only). Flushing the cache is a tenant-wide,
 	// potentially disruptive operation; gate it behind owner like /tenant.
 	{

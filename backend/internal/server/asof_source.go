@@ -26,6 +26,8 @@ type asOfTheme struct {
 	Settings map[string]any
 	Key      string
 	Note     string
+	Info     *asOfThemeInfo // the theme for the notice; nil without a theme history
+	Old      bool           // Layers are an old version: a failing page is retried in today's theme
 }
 
 // asOfSource is the content state of the site as of one past time. It implements
@@ -39,6 +41,8 @@ type asOfSource struct {
 	tables     []string
 	location   *time.Location // the site time zone for the notice; nil is UTC
 	themeNote  string         // why the theme differs from the one active then, "" normally
+	themeInfo  *asOfThemeInfo // the theme for the notice; nil without a theme history
+	old        bool           // the engine is an old theme version
 
 	mu   sync.Mutex
 	memo map[string]any
@@ -47,6 +51,11 @@ type asOfSource struct {
 	engine      *render.Engine
 	engErr      error
 	buildEngine func(a *asOfSource) (*render.Engine, error)
+
+	todayOnce  sync.Once
+	today      *render.Engine
+	todayErr   error
+	buildToday func(a *asOfSource) (*render.Engine, error)
 }
 
 // newAsOfSource builds the source for requested; a time before start shows start.
@@ -141,6 +150,22 @@ func clampPrev(prev *time.Time, start time.Time) *time.Time {
 	return prev
 }
 
+// todayEngine is today's theme over this source's content, built on first use: the
+// retry of a page that failed in an old theme version.
+func (a *asOfSource) todayEngine() (pageRenderer, error) {
+	a.todayOnce.Do(func() {
+		if a.buildToday == nil {
+			a.todayErr = fmt.Errorf("as-of source has no fallback engine builder")
+			return
+		}
+		a.today, a.todayErr = a.buildToday(a)
+	})
+	if a.todayErr != nil {
+		return nil, a.todayErr
+	}
+	return a.today, nil
+}
+
 // asOfSourceFor builds the source for requested: it reads where history starts (capped by
 // the owner's retention) and prepares the engine builder for theme th.
 func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOfTheme) (*asOfSource, error) {
@@ -158,10 +183,8 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 			if err != nil {
 				return nil, err
 			}
-			if years != nil {
-				if floor := time.Now().UTC().AddDate(-*years, 0, 0); floor.After(start) {
-					start = floor
-				}
+			if floor, capped := history.RetentionFloor(time.Now(), years); capped && floor.After(start) {
+				start = floor
 			}
 		}
 	}
@@ -175,7 +198,7 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 			a.prev, a.next = clampPrev(prev, start), next
 		}
 	}
-	a.themeNote = th.Note
+	a.themeNote, a.themeInfo, a.old = th.Note, th.Info, th.Old
 	if s.siteConfig != nil {
 		if cfg := s.siteConfig.Cached(); cfg != nil && cfg.Timezone != "" {
 			if loc, err := time.LoadLocation(cfg.Timezone); err == nil {
@@ -188,9 +211,18 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 		if err != nil && th.Layers != nil {
 			s.logger.Warn("as-of: theme engine failed, using the built-in theme", "error", err)
 			a.themeNote = "Shown with the built-in theme: the theme could not be loaded."
+			a.old, a.themeInfo = false, nil
 			eng, err = s.newAsOfEngine(a, nil, nil)
 		}
 		return eng, err
+	}
+	a.buildToday = func(a *asOfSource) (*render.Engine, error) {
+		bctx := context.WithoutCancel(ctx) // the source outlives this request
+		th2, err := s.defaultThemeAt(bctx, a.at)
+		if err != nil {
+			return nil, err
+		}
+		return s.newAsOfEngine(a, th2.Layers, th2.Settings)
 	}
 	return a, nil
 }

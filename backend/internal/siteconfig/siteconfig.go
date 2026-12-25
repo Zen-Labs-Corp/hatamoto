@@ -83,6 +83,9 @@ type Config struct {
 	// PublicContentAPI is the switch for the read-only JSON content API under
 	// /api/v1/public/content and /terms/{kind}; off answers 404.
 	PublicContentAPI bool
+	// PublicContentAPIAsOf lets the public content API answer ?as_of (Settings > Integrations).
+	// Off by default.
+	PublicContentAPIAsOf bool
 	// EntityVersionsKeep is how many earlier versions of each item the daily
 	// prune keeps (10 to 500).
 	EntityVersionsKeep int
@@ -877,6 +880,24 @@ func (s *Store) SetPublicContentAPI(ctx context.Context, on bool) error {
 	return nil
 }
 
+// SetPublicContentAPIAsOf switches ?as_of on the public content API and drops the
+// cached settings.
+func (s *Store) SetPublicContentAPIAsOf(ctx context.Context, on bool) error {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := conn.Exec(ctx, `
+		UPDATE hatamoto_site_config SET public_content_api_as_of = $1, updated_at = NOW()
+		WHERE id = TRUE`, on); err != nil {
+		return fmt.Errorf("set public content api as_of: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
 // ReviewEnabled reads the switch from the database, bypassing the 60 s cache:
 // the review gate must not let a change through on a server whose cache is
 // stale. When the read fails, a fresh cached copy that says off answers off, so
@@ -1031,7 +1052,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		       admin_brand_name, admin_logo_url, admin_accent,
 		       admin_managed_by_text, admin_managed_by_url,
 		       visitor_entry, favicon_url, review_enabled, csp_enforce,
-		       public_content_api, media_max_doc_mb, media_max_av_mb
+		       public_content_api, public_content_api_as_of, media_max_doc_mb, media_max_av_mb
 		FROM hatamoto_site_config
 		WHERE id = TRUE
 		LIMIT 1
@@ -1052,7 +1073,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		&cfg.AdminBrand.Name, &cfg.AdminBrand.LogoURL, &cfg.AdminBrand.Accent,
 		&cfg.AdminBrand.ManagedText, &cfg.AdminBrand.ManagedURL,
 		&visitorEntry, &cfg.FaviconURL, &cfg.ReviewEnabled, &cspEnforce,
-		&cfg.PublicContentAPI, &mediaDocMB, &mediaAVMB,
+		&cfg.PublicContentAPI, &cfg.PublicContentAPIAsOf, &mediaDocMB, &mediaAVMB,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotConfigured

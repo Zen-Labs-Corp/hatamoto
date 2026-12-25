@@ -145,7 +145,12 @@ type renderHandlers struct {
 	// asOfGate decides whether a request renders the past; nil disables it.
 	asOfGate *asOfGate
 	// asOfReq is set only on the per-request copy that renders the past.
-	asOfReq *asOfSource
+	asOfReq   *asOfSource
+	asOfPlain bool // CLI render: past page without the notice
+	// asOfFallback returns today's engine, built for the past date, on an as-of copy whose
+	// engine is an old theme version: a page that fails to render is rendered again with it.
+	// nil on live handlers.
+	asOfFallback func() (pageRenderer, error)
 	// runtime carries the live cache on/off and lifetime; nil means enabled with cacheTTL.
 	runtime *pageCacheRuntime
 	// cspExtras are the origins (captcha provider, enabled tag vendors) the CSP
@@ -767,10 +772,12 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// sandboxed must not carry frames (a sandboxed PDF viewer is blocked).
 	v.NoFrames = h.communityScripts != nil && h.communityScripts() // such pages get sandboxCSP
 	if err := h.engine.RenderPage(&buf, v); err != nil {
-		h.countRenderFailure()
-		h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", path)
-		h.writeError(w, r, http.StatusInternalServerError, v)
-		return
+		if !h.renderAsOfFallback(r.Context(), &buf, v, err) {
+			h.countRenderFailure()
+			h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", logSafe(path))
+			h.writeError(w, r, http.StatusInternalServerError, v)
+			return
+		}
 	}
 	if ag != nil {
 		out := h.injectAgeGate(r, v, buf.Bytes())
@@ -1197,7 +1204,7 @@ func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request
 			body, packed = out, nil
 		}
 	}
-	if h.asOfReq != nil {
+	if h.asOfReq != nil && !h.asOfPlain {
 		body, packed = h.asOfReq.decorate(r, body), nil
 	}
 	hd := w.Header()
@@ -1354,4 +1361,10 @@ func (s *Server) urlSnapshotOrErr(ctx context.Context) (*entity.URLSnapshot, err
 		return nil, errNoEntityService
 	}
 	return s.entityService.URLRegistry().Snapshot(ctx)
+}
+
+// logSafe strips line breaks from a request value so it cannot forge log lines.
+func logSafe(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
 }

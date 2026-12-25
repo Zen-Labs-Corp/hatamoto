@@ -38,6 +38,8 @@ GET /api/v1/forms/{$} anon=401:invalid_token editor=reached owner=reached key-re
 GET /api/v1/forms/{id} anon=401:invalid_token editor=reached owner=reached key-read-ed=403:forbidden key-all-ed=reached key-all-own=reached
 GET /api/v1/forms/{id}/submissions anon=401:invalid_token editor=reached owner=reached key-read-ed=403:forbidden key-all-ed=reached key-all-own=reached
 GET /api/v1/forms/{id}/submissions/{submissionId} anon=401:invalid_token editor=reached owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
+GET /api/v1/history anon=401:invalid_token editor=403:forbidden owner=503:history_is_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:history_is_not_available
+GET /api/v1/history/{kind}/{id} anon=401:invalid_token editor=403:forbidden owner=503:history_is_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:history_is_not_available
 GET /api/v1/linking/equity anon=401:invalid_token editor=reached owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 GET /api/v1/linking/inbound/{id} anon=401:invalid_token editor=reached owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 GET /api/v1/linking/resolve anon=401:invalid_token editor=400:entity_id_is_required owner=400:entity_id_is_required key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
@@ -65,6 +67,7 @@ GET /api/v1/settings/tracking/{$} anon=401:invalid_token editor=403:forbidden ow
 GET /api/v1/terms/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=reached key-all-ed=reached key-all-own=reached
 GET /api/v1/themes/{$} anon=401:invalid_token editor=403:forbidden owner=503:theme_packages_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:theme_packages_are_not_available
 GET /api/v1/themes/{name}/settings anon=401:invalid_token editor=403:forbidden owner=503:theme_packages_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:theme_packages_are_not_available
+GET /api/v1/timeline anon=401:invalid_token editor=403:forbidden owner=503:history_is_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:history_is_not_available
 GET /api/v1/users/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 GET /api/v1/users/{id} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 PATCH /api/v1/api-keys/{id} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden

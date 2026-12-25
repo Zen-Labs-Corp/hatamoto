@@ -419,8 +419,14 @@ what happens to its data:
 **Uninstall never changes core data**: pages, posts, media, terms, menus,
 redirects, forms, users and the site settings are not touched. This is covered
 by a test that checksums every core table before an install and after an
-uninstall with a data drop. A theme's uninstall removes the package and its
-settings and nothing else; the active theme cannot be uninstalled.
+uninstall with a data drop. A theme's uninstall removes the theme from the
+list and deletes its current settings, and nothing else; the active theme
+cannot be uninstalled. Every version of a theme that was ever installed stays
+in the database (table `hatamoto_package_versions`), together with the theme's
+settings history, so past dates still render with it (see
+[Past dates](THEMES.md#past-dates)). Nothing removes kept versions yet, so
+storage grows by one archive per installed theme version. Installing the same
+archive again works as before.
 
 ## Configuration
 

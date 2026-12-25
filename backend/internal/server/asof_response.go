@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"hatamoto.dev/core/internal/packages"
 )
 
 // asOfWriter makes every as-of response private to this browser and invisible to crawlers;
@@ -105,8 +107,12 @@ func (a *asOfSource) decorate(r *http.Request, body []byte) []byte {
 	if a.at.After(a.requested) {
 		b.WriteString(`<p>History starts on ` + html.EscapeString(a.at.In(loc).Format("2 Jan 2006")) + `; showing the earliest recorded state.</p>`)
 	}
-	if a.themeNote != "" {
-		b.WriteString(`<p>` + html.EscapeString(a.themeNote) + `</p>`)
+	note := a.themeNote
+	if info := asOfThemeFrom(r.Context()); info != nil && info.Fallback == packages.FallbackRender {
+		note = asOfThemeLine(info)
+	}
+	if note != "" {
+		b.WriteString(`<p>` + html.EscapeString(note) + `</p>`)
 	}
 	if strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/search") {
 		b.WriteString(`<p>Search shows today's results.</p>`)

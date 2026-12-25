@@ -59,7 +59,7 @@ func (s *Server) newAsOfGate() *asOfGate {
 		secure:   tp.cookieSecure,
 		now:      time.Now,
 		sources:  &asOfCache{now: time.Now},
-		themeAt:  s.defaultThemeAt,
+		themeAt:  s.historyThemeAt,
 		build: func(ctx context.Context, at time.Time, th asOfTheme) (*asOfSource, error) {
 			return s.asOfSourceFor(ctx, at, th)
 		},

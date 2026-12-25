@@ -1090,6 +1090,28 @@ An empty colour means the theme's own default. Fonts are the theme's to bundle (
 core maps any font it finds on the old site to the nearest name in this list and reports the ones it had to
 approximate. The logo and site icon are not theme settings: they go to the site settings.
 
+## Past dates
+
+Viewing the site on a past date renders it with the theme version and the theme
+settings that were active then, in a separate engine; today's engine is never
+changed for it. Every installed theme version is kept (see
+[Uninstall and your data](PACKAGES.md#uninstall-and-your-data)), also after the
+theme is uninstalled. The page carries a notice naming the theme and its
+version.
+
+When the old version cannot be used, the page is shown in today's theme and the
+notice says why:
+
+| Reason | Meaning |
+|---|---|
+| revoked | the version or its developer was revoked |
+| not trusted | its signer is no longer trusted, or developer packages are off |
+| not kept | the version was installed before versions were kept |
+| cannot be loaded | it does not parse or compile in this release, or a page fails to render with it |
+
+Limits: plugins always run today's code, and the theme's string overrides and
+any plugin output are today's, so a past page is not always pixel-exact.
+
 ## Page cache
 
 Rendered public pages (and archives, feeds and sitemaps) are kept in an
