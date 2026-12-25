@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -12,6 +11,7 @@ import (
 
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/tags"
@@ -98,15 +98,17 @@ func TestTrackingREST_GetShape(t *testing.T) {
 	f.tracking.set.NoticeDismissed = true
 	code, body := f.do(http.MethodGet, trackingPath, "")
 	testutil.Equal(t, 200, code)
-	var m map[string]json.RawMessage
-	testutil.NoError(t, json.Unmarshal([]byte(body), &m))
+	var m map[string]any
+	testutil.NoError(t, jsonx.Unmarshal([]byte(body), &m, jsonx.Stored))
 	for _, k := range []string{"exclude_signed_in", "vendors", "extra_hosts"} {
 		if _, ok := m[k]; !ok {
 			t.Errorf("missing %q: %s", k, body)
 		}
 	}
 	testutil.Equal(t, 3, len(m))
-	testutil.Equal(t, "[]", string(m["extra_hosts"]))
+	if hosts, ok := m["extra_hosts"].([]any); !ok || len(hosts) != 0 {
+		t.Errorf("extra_hosts = %#v, want []", m["extra_hosts"])
+	}
 }
 
 func TestTrackingREST_PutMergesAndAudits(t *testing.T) {
@@ -162,7 +164,7 @@ func TestTrackingREST_PutRejects(t *testing.T) {
 			code, body := f.do(http.MethodPut, trackingPath, tc.body)
 			testutil.Equal(t, 400, code)
 			var resp settingsValidationBody
-			testutil.NoError(t, json.Unmarshal([]byte(body), &resp))
+			testutil.NoError(t, jsonx.Unmarshal([]byte(body), &resp, jsonx.Stored))
 			testutil.Equal(t, "invalid tracking settings", resp.Error)
 			if len(resp.Errors) == 0 || resp.Errors[0].Field != tc.field {
 				t.Errorf("errors = %+v, want field %q", resp.Errors, tc.field)
@@ -191,7 +193,7 @@ func TestSiteAccessREST_GetNeverShowsPassword(t *testing.T) {
 		}
 	}
 	var m map[string]any
-	testutil.NoError(t, json.Unmarshal([]byte(body), &m))
+	testutil.NoError(t, jsonx.Unmarshal([]byte(body), &m, jsonx.Stored))
 	testutil.Equal(t, 5, len(m))
 	testutil.Equal(t, true, m["has_password"])
 	testutil.Equal(t, "open", m["mode"])
@@ -238,7 +240,7 @@ func TestSiteAccessREST_PutRejects(t *testing.T) {
 			code, body := f.do(http.MethodPut, siteAccessPath, tc.body)
 			testutil.Equal(t, 400, code)
 			var resp settingsValidationBody
-			testutil.NoError(t, json.Unmarshal([]byte(body), &resp))
+			testutil.NoError(t, jsonx.Unmarshal([]byte(body), &resp, jsonx.Stored))
 			testutil.Equal(t, "invalid site access settings", resp.Error)
 			if len(resp.Errors) == 0 || resp.Errors[0].Field != tc.field {
 				t.Errorf("errors = %+v, want field %q", resp.Errors, tc.field)
