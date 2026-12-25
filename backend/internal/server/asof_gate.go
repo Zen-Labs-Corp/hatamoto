@@ -46,7 +46,7 @@ type asOfGate struct {
 func (s *Server) newAsOfGate() *asOfGate {
 	validate := s.validateSession
 	if validate == nil && s.authService != nil {
-		validate = s.authService.ValidateBearerSession
+		validate = s.authService.ValidateSession // admin kind only, like the other cookie checks
 	}
 	if s.cfg.Secret == "" || validate == nil {
 		return nil
