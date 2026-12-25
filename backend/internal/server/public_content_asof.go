@@ -35,7 +35,9 @@ func (s *Server) publicContentAsOfEnabled(ctx context.Context) bool {
 // requested one, or where history starts when that is later).
 func (s *Server) publicAsOf(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.Contains(r.URL.RawQuery, publicAsOfParam) {
+		// An encoded name (as%5Fof, %61s_of) needs a "%", so a query with neither is skipped
+		// without parsing; the decoded map below decides everything else.
+		if raw := r.URL.RawQuery; !strings.Contains(raw, publicAsOfParam) && !strings.Contains(raw, "%") {
 			next.ServeHTTP(w, r)
 			return
 		}
