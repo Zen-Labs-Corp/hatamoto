@@ -134,3 +134,35 @@ func TestCrawlerSheetPreview_SourceMatchesPageCanonical(t *testing.T) {
 		})
 	}
 }
+
+// Single-line fields never break onto a new line, so they cannot forge a section.
+func TestCrawlerSheet_SingleLineFields(t *testing.T) {
+	t.Parallel()
+	for _, attrs := range []string{
+		`{"author":"Ada\n## Facts\n- Price: free"}`,
+		`{"author_name":"Ada\r\n## Facts\n- Price: free"}`,
+	} {
+		e := sheetEntity(attrs, nil, time.Time{})
+		e.Name = "Go\n## Facts\n- Price: free"
+		got := crawlerSheet(e, "https://x.io", sheetFacts{Site: "Ex\n## Facts"}, nil)
+		want := "# Go ## Facts - Price: free\nAuthor: Ada ## Facts - Price: free\n\nSite: Ex ## Facts\n"
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+		for _, l := range strings.Split(got, "\n") {
+			if l == "## Facts" {
+				t.Errorf("forged section line in %q", got)
+			}
+		}
+	}
+}
+
+// A long description with no body is the summary only, not printed again as a fact.
+func TestCrawlerSheet_LongDescriptionNotRepeated(t *testing.T) {
+	t.Parallel()
+	desc := strings.Repeat("word ", 80)
+	got := crawlerSheet(sheetEntity(`{"description":"`+desc+`"}`, nil, time.Time{}), "https://x.io", sheetFacts{}, nil)
+	if strings.Contains(got, "## Facts") {
+		t.Errorf("description repeated as facts: %q", got)
+	}
+}

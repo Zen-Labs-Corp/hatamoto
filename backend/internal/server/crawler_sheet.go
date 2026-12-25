@@ -20,7 +20,7 @@ type sheetFacts struct {
 // author, summary, then the body as llms-full.txt has it. Pure and deterministic.
 func crawlerSheet(e *entity.Entity, base string, f sheetFacts, resolve llmstxt.RefResolver) string {
 	d := describeEntity(e, resolve)
-	title := d.name
+	title := llmstxt.OneLine(d.name, 0)
 	if title == "" {
 		title = e.Slug
 	}
@@ -44,9 +44,9 @@ func crawlerSheet(e *entity.Entity, base string, f sheetFacts, resolve llmstxt.R
 		line(strings.Join(dates, "   "))
 	}
 	attrs := entityAttrs(e)
-	author := strings.TrimSpace(strAttr(attrs, "author"))
+	author := llmstxt.OneLine(strAttr(attrs, "author"), 0)
 	if author == "" {
-		author = strings.TrimSpace(strAttr(attrs, "author_name"))
+		author = llmstxt.OneLine(strAttr(attrs, "author_name"), 0)
 	}
 	if author != "" {
 		line("Author: " + author)
@@ -54,15 +54,15 @@ func crawlerSheet(e *entity.Entity, base string, f sheetFacts, resolve llmstxt.R
 	if d.desc != "" {
 		line("Summary: " + d.desc)
 	}
-	if body := strings.TrimSpace(llmsBody(e, base, resolve)); body != "" && body != d.desc {
+	if body := strings.TrimSpace(llmsBody(e, base, resolve)); body != "" && !strings.HasPrefix(body, strings.TrimSuffix(d.desc, "…")) {
 		line("")
 		line("## Facts")
 		line("")
 		line(body)
 	}
 	var foot []string
-	if f.Site != "" {
-		foot = append(foot, "Site: "+f.Site)
+	if site := llmstxt.OneLine(f.Site, 0); site != "" {
+		foot = append(foot, "Site: "+site)
 	}
 	if f.LLMsURL != "" {
 		foot = append(foot, "llms.txt: "+f.LLMsURL)
