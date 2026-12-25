@@ -942,7 +942,7 @@ The plugin sees only `locale` and `sentences` (`id`, `text`, `reason` and the op
 - One provider: if two enabled plugins qualify, there is no source and no call is made.
 - Logs: core logs the plugin name, the hook and the error, never the sentences or the rewrites.
 
-SDK 0.37.0 defines the filter, the permission and the field; declare `"sdk": "^0.37"`. A manifest that sets `rewrite_provider`, asks for `answers.rewrite` or names `answers.rewrite` in `hook_timeouts_ms`, and also allows SDK 0.36 is refused at load. An older host refuses the unknown field, permission or hook key. The decision is recorded in [ADR 0019](adr/0019-answers-rewrite-hook.md).
+SDK 0.37.0 defines the filter, the permission and the field; declare `"sdk": "^0.37"`. A manifest that sets `rewrite_provider`, asks for `answers.rewrite` or names `answers.rewrite` in `hook_timeouts_ms`, and also allows SDK 0.36 is refused at load. An older host ignores the unknown `rewrite_provider` field (manifests are decoded leniently) and refuses the unknown permission and hook key. The decision is recorded in [ADR 0019](adr/0019-answers-rewrite-hook.md).
 
 ### Private media links (SDK 0.32)
 
