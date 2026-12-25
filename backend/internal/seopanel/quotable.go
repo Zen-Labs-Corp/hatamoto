@@ -16,8 +16,11 @@ var quoteRules = struct {
 	Vague []string
 	// Months are capitalised month names that mark a date.
 	Months []string
-	// Abbrev are tokens whose trailing dot does not end a sentence.
+	// Abbrev are tokens whose trailing dot never ends a sentence.
 	Abbrev []string
+	// FinalAbbrev are tokens whose trailing dot ends a sentence only when the
+	// next word is capitalised ("... pears, etc. Then we ...").
+	FinalAbbrev []string
 	// DefinitionVerbs follow the subject of a definition ("X is a Y").
 	DefinitionVerbs []string
 	// NotSubjects are pronouns and dummy subjects: a sentence that starts with
@@ -36,7 +39,8 @@ var quoteRules = struct {
 		"January", "February", "March", "April", "May", "June", "July",
 		"August", "September", "October", "November", "December",
 	},
-	Abbrev:          []string{"e.g.", "i.e.", "etc.", "mr.", "mrs.", "ms.", "dr.", "vs.", "st."},
+	Abbrev:          []string{"e.g.", "i.e.", "mr.", "mrs.", "ms.", "dr.", "vs.", "st.", "no.", "approx."},
+	FinalAbbrev:     []string{"etc.", "a.m.", "p.m.", "u.s."},
 	DefinitionVerbs: []string{"is a", "is an", "is the", "are a", "are the", "means"},
 	NotSubjects: []string{
 		"it", "this", "that", "there", "these", "those", "he", "she", "they",
@@ -75,9 +79,16 @@ func ScoreSentences(text string) []Sentence {
 }
 
 // splitSentences splits after ".", "!" and "?" (plus closing quotes and
-// brackets) followed by whitespace or the end of the text. Known
-// abbreviations and single-letter initials do not end a sentence. Fragments
-// under two words are dropped.
+// brackets) followed by whitespace or the end of the text. A dot after an
+// abbreviation or a single-letter initial ends a sentence by these rules:
+//   - the next word starts with a lowercase letter: never;
+//   - Abbrev ("Dr.", "e.g.", "no."): never;
+//   - FinalAbbrev ("etc.", "a.m."): when the next word is capitalised;
+//   - an initial ("J."): when the next word is capitalised and the word
+//     before the initial is lowercase ("choose plan B. Next", but not
+//     "John F. Kennedy" or "Dr. J. Smith").
+//
+// Fragments under two words are dropped.
 func splitSentences(text string) []string {
 	var out []string
 	add := func(s string) {
@@ -99,7 +110,7 @@ func splitSentences(text string) []string {
 			i = end - 1
 			continue
 		}
-		if rs[i] == '.' && end == i+1 && endsWithAbbrev(rs[start:end]) {
+		if rs[i] == '.' && end == i+1 && !dotEndsSentence(rs[start:end], rs[end:]) {
 			continue
 		}
 		add(string(rs[start:end]))
@@ -110,20 +121,43 @@ func splitSentences(text string) []string {
 	return out
 }
 
-// endsWithAbbrev reports whether the last token of rs is an abbreviation or an
-// initial ("J."). It scans back from the end to the previous space, so the cost
-// is the length of that token, not of the sentence so far.
-func endsWithAbbrev(rs []rune) bool {
+// lastToken returns the last space-separated token of rs, without leading
+// opening quotes or brackets, and the index where the token starts. It scans
+// back from the end, so the cost is the token length, not that of rs.
+func lastToken(rs []rune) (string, int) {
 	i := len(rs)
 	for i > 0 && !unicode.IsSpace(rs[i-1]) {
 		i--
 	}
-	tok := strings.TrimLeft(string(rs[i:]), `("'“‘[`)
-	if slices.Contains(quoteRules.Abbrev, strings.ToLower(tok)) {
+	return strings.TrimLeft(string(rs[i:]), `("'“‘[`), i
+}
+
+// dotEndsSentence decides whether the "." that ends prefix ends a sentence;
+// rest is the text after it. See splitSentences for the rules.
+func dotEndsSentence(prefix, rest []rune) bool {
+	tok, at := lastToken(prefix)
+	low := strings.ToLower(tok)
+	never := slices.Contains(quoteRules.Abbrev, low)
+	final := slices.Contains(quoteRules.FinalAbbrev, low)
+	r := []rune(tok)
+	initial := len(r) == 2 && unicode.IsLetter(r[0]) && r[1] == '.'
+	if !never && !final && !initial {
 		return true
 	}
-	r := []rune(tok)
-	return len(r) == 2 && unicode.IsLetter(r[0]) && r[1] == '.'
+	next := slices.IndexFunc(rest, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) })
+	if next < 0 {
+		return true
+	}
+	upper := unicode.IsUpper(rest[next])
+	switch {
+	case unicode.IsLower(rest[next]), never:
+		return false
+	case final:
+		return upper
+	}
+	before, _ := lastToken([]rune(strings.TrimRightFunc(string(prefix[:at]), unicode.IsSpace)))
+	b := []rune(before)
+	return upper && len(b) > 0 && unicode.IsLower(b[0])
 }
 
 // tokens lowercases s and splits it on runs of characters that are not

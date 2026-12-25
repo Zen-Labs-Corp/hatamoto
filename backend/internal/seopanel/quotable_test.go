@@ -1,6 +1,7 @@
 package seopanel
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -57,8 +58,38 @@ func TestScoreSentences(t *testing.T) {
 	t.Run("abbreviations do not split", func(t *testing.T) {
 		t.Parallel()
 		got := ScoreSentences("Dr. Smith wrote this guide, e.g. the intro part. It has 3 steps here today.")
-		if len(got) != 2 {
-			t.Fatalf("got %d sentences, want 2: %+v", len(got), got)
+		if len(got) != 2 || got[0].Text != "Dr. Smith wrote this guide, e.g. the intro part." {
+			t.Fatalf("got %+v, want 2 sentences", got)
+		}
+	})
+	t.Run("split rules", func(t *testing.T) {
+		t.Parallel()
+		for _, tt := range []struct {
+			name, text string
+			want       []string
+		}{
+			{"a.m. and p.m.", "We open at 9 a.m. on weekdays and close at 6 p.m. on Fridays.",
+				[]string{"We open at 9 a.m. on weekdays and close at 6 p.m. on Fridays."}},
+			{"U.S.", "The U.S. economy grew by three percent last year.",
+				[]string{"The U.S. economy grew by three percent last year."}},
+			{"no.", "See no. 5 on the list for more details.",
+				[]string{"See no. 5 on the list for more details."}},
+			{"etc. ends a sentence", "She bought apples, pears, etc. Then we went home to rest.",
+				[]string{"She bought apples, pears, etc.", "Then we went home to rest."}},
+			{"initial ends a sentence", "Choose plan B. Next we set the date for it.",
+				[]string{"Choose plan B.", "Next we set the date for it."}},
+			{"initial in a name", "Dr. J. Smith wrote this guide for new users.",
+				[]string{"Dr. J. Smith wrote this guide for new users."}},
+			{"middle initial", "John F. Kennedy gave that speech in the city.",
+				[]string{"John F. Kennedy gave that speech in the city."}},
+		} {
+			var got []string
+			for _, s := range ScoreSentences(tt.text) {
+				got = append(got, s.Text)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+			}
 		}
 	})
 	t.Run("initial-dense text is linear", func(t *testing.T) {
