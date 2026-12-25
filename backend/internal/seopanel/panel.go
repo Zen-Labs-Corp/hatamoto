@@ -154,10 +154,27 @@ func attrOf(n *html.Node, key string) string {
 	return ""
 }
 
-func textOf(n *html.Node) string {
+// skippedElement reports an element whose content is not body text: page
+// chrome, code and inert markup.
+func skippedElement(n *html.Node) bool {
+	if n.Type != html.ElementNode {
+		return false
+	}
+	switch n.Data {
+	case "nav", "script", "style", "noscript", "template":
+		return true
+	}
+	return false
+}
+
+// textOf returns the text of n. It leaves out skippedElement subtrees when skip is set.
+func textOf(n *html.Node, skip bool) string {
 	var b strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
+		if skip && skippedElement(n) {
+			return
+		}
 		if n.Type == html.TextNode {
 			b.WriteString(n.Data)
 		}
@@ -178,18 +195,29 @@ func textOf(n *html.Node) string {
 // analyzeBody reads the body HTML. siteHost is the host that makes an absolute
 // link internal.
 func analyzeBody(content, siteHost string) docStats {
+	return scanBody(content, siteHost, false)
+}
+
+// scanBody is analyzeBody. With skipChrome set, nav, script, style, noscript
+// and template subtrees are ignored; the SEO checks do not set it, so their
+// counts (links, images) still include navigation.
+func scanBody(content, siteHost string, skipChrome bool) docStats {
 	var st docStats
+	text := func(n *html.Node) string { return textOf(n, skipChrome) }
 	root, err := html.Parse(strings.NewReader(content))
 	if err != nil {
 		return st
 	}
-	st.Text = textOf(root)
+	st.Text = text(root)
 	st.Words = countWords(st.Text)
 	st.FAQ = len(entity.ExtractFAQItems(content))
 	pendingHeading := -1
 	inFAQ := false // a FAQ block's questions and answers are not outline headings or body paragraphs
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
+		if skipChrome && skippedElement(n) {
+			return
+		}
 		if n.Type == html.ElementNode && n.Data == "div" && strings.Contains(" "+attrOf(n, "class")+" ", " faq ") && !inFAQ {
 			inFAQ = true
 			defer func() { inFAQ = false }()
@@ -197,11 +225,11 @@ func analyzeBody(content, siteHost string) docStats {
 		if n.Type == html.ElementNode && !inFAQ {
 			switch n.Data {
 			case "h1", "h2", "h3", "h4", "h5", "h6":
-				st.Headings = append(st.Headings, heading{Level: int(n.Data[1] - '0'), Text: textOf(n)})
+				st.Headings = append(st.Headings, heading{Level: int(n.Data[1] - '0'), Text: text(n)})
 				st.AfterHeading = append(st.AfterHeading, "")
 				pendingHeading = len(st.Headings) - 1
 			case "p":
-				if t := textOf(n); t != "" {
+				if t := text(n); t != "" {
 					st.Paragraphs = append(st.Paragraphs, t)
 					if pendingHeading >= 0 {
 						st.AfterHeading[pendingHeading] = t
