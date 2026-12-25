@@ -278,3 +278,32 @@ func TestHistoryDownUp(t *testing.T) {
 		t.Fatalf("up again: %v", err)
 	}
 }
+
+// The definer functions are closed to PUBLIC by the migrations themselves, not
+// by default privileges that only cover the role which set them.
+func TestHistoryFunctionsNotExecutableByPublic(t *testing.T) {
+	ctx := context.Background()
+	db, _ := scratchDB(t)
+	p := provider(t, db)
+	if _, err := p.UpTo(ctx, historyStoreVersion-1); err != nil {
+		t.Fatalf("up to previous: %v", err)
+	}
+	mustExec(t, db, `ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO PUBLIC`)
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	rows, err := db.QueryContext(ctx, `SELECT proname FROM pg_proc
+		WHERE proname LIKE 'hatamoto_history%' AND pronamespace = 'public'::regnamespace
+		AND has_function_privilege('public', oid, 'EXECUTE')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		t.Errorf("%s is executable by PUBLIC", name)
+	}
+}

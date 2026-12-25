@@ -141,6 +141,10 @@ END;
 $$;
 -- +goose StatementEnd
 
+-- Default privileges are not enough: they cover only functions created by the
+-- role that set them. A definer function must never be callable by PUBLIC.
+REVOKE ALL ON FUNCTION hatamoto_history_record(text, text, jsonb, uuid), hatamoto_history_row(), hatamoto_history_actor() FROM PUBLIC;
+
 -- +goose Down
 DROP FUNCTION hatamoto_history_row();
 DROP FUNCTION hatamoto_history_record(text, text, jsonb, uuid);

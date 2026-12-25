@@ -94,6 +94,8 @@ FROM hatamoto_package_config c
 LEFT JOIN hatamoto_packages p ON p.kind = 'theme' AND p.name = c.active_theme
 WHERE c.singleton;
 
+REVOKE ALL ON FUNCTION hatamoto_history_entity(), hatamoto_history_theme_active() FROM PUBLIC;
+
 -- +goose Down
 DROP TRIGGER trg_history_theme_active_pkg ON hatamoto_packages;
 DROP TRIGGER trg_history_theme_active_cfg ON hatamoto_package_config;
