@@ -100,6 +100,8 @@ const (
 	ActionFormSubmissionManage Action = "form.submission.manage"
 	// ActionFormSubmissionRead is the "form.submission.read" action.
 	ActionFormSubmissionRead Action = "form.submission.read"
+	// ActionHistoryRead is the "history.read" action: read the site's recorded history (admin API).
+	ActionHistoryRead Action = "history.read"
 	// ActionImportRun is the "import.run" action.
 	ActionImportRun Action = "import.run"
 	// ActionKitApply is the "kit.apply" action: apply a site kit (owner only).

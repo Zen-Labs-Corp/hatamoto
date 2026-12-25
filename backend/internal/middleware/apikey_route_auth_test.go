@@ -161,6 +161,46 @@ func TestAuthOrAPIKeySEOSettings(t *testing.T) {
 	}
 }
 
+// History is owner-only: an owner-created key needs write:settings (snapshots hold
+// settings that the settings routes gate; read:entities is not enough), an editor-created key
+// never passes, and only GET on the three shapes is listed.
+func TestAuthOrAPIKeyHistory(t *testing.T) {
+	ownerKey := func(scope auth.APIKeyScope) *auth.APIKey {
+		k := testKey(scope)
+		k.CreatorRole = "owner"
+		return k
+	}
+	h := newKeyHarness(t, true, map[string]*auth.APIKey{
+		"settings": ownerKey(auth.ScopeWriteSettings),
+		"read":     ownerKey(auth.ScopeReadEntities),
+		"all":      ownerKey(auth.ScopeAll),
+		"menus":    ownerKey(auth.ScopeWriteMenus),
+		"editor":   testKey(auth.ScopeReadEntities),
+		"editAll":  testKey(auth.ScopeAll),
+	})
+	allowed := []string{"/api/v1/history", "/api/v1/history/", "/api/v1/history/menu/x", "/api/v1/history/theme_active/site/", "/api/v1/timeline", "/api/v1/timeline/"}
+	for _, p := range allowed {
+		for name, want := range map[string]bool{"settings": true, "read": false, "all": true, "menus": false, "editor": false, "editAll": false} {
+			wantCode := http.StatusForbidden
+			if want {
+				wantCode = http.StatusOK
+			}
+			if rec := do(h.handler, "GET", p, name); rec.Code != wantCode {
+				t.Errorf("GET %s with %s key: got %d want %d", p, name, rec.Code, wantCode)
+			}
+		}
+	}
+	for _, c := range [][2]string{
+		{"POST", "/api/v1/history"}, {"POST", "/api/v1/timeline"}, {"PUT", "/api/v1/history/menu/x"},
+		{"GET", "/api/v1/history/menu/a/b"}, {"GET", "/api/v1/history/menu"}, {"GET", "/api/v1/history/../users"},
+		{"GET", "/api/v1/history/menu/../../users"}, {"GET", "/api/v1/timeline/x"},
+	} {
+		if rec := do(h.handler, c[0], c[1], "all"); rec.Code != http.StatusForbidden {
+			t.Errorf("%s %s with owner * key: got %d want 403", c[0], c[1], rec.Code)
+		}
+	}
+}
+
 func TestAuthOrAPIKeySiteSettings(t *testing.T) {
 	ownerKey := func(scope auth.APIKeyScope) *auth.APIKey {
 		k := testKey(scope)
@@ -516,6 +556,15 @@ func TestDeniedRoutes(t *testing.T) {
 		{"PUT", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/items/x"},
 		{"POST", "/api/v1/menus/0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90/items/reorder/extra"},
 		{"GET", "/api/v1/menus/../users"},
+		// history: GET only, kind/id shape fixed
+		{"DELETE", "/api/v1/history/menu/x"},
+		{"GET", "/api/v1/history/menu/a/b"},
+		{"GET", "/api/v1/history/menu"},
+		{"GET", "/api/v1/history/Menu/x"},
+		{"GET", "/api/v1/history/../users"},
+		{"GET", "/api/v1/history/menu/../../users"},
+		{"GET", "/api/v1/timeline/x"},
+		{"PUT", "/api/v1/timeline"},
 		{"GET", "/api/v1/menus/x%2Fy"},
 		// redirects: list/explain/create/update/delete only, UUID ids
 		{"GET", "/api/v1/redirects/x"},
@@ -895,6 +944,9 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"PUT ^/api/v1/terms/" + formID + "/?$":                         auth.ScopeWriteTerms,
 		"DELETE ^/api/v1/terms/" + formID + "/?$":                      auth.ScopeWriteTerms,
 		"GET ^/api/v1/schemas/?$":                                      auth.ScopeReadEntities,
+		"GET ^/api/v1/history/?$":                                      auth.ScopeWriteSettings,
+		"GET ^/api/v1/history/[a-z_]+/[^/]+/?$":                        auth.ScopeWriteSettings,
+		"GET ^/api/v1/timeline/?$":                                     auth.ScopeWriteSettings,
 		"GET ^/api/v1/schemas/" + formID + "/?$":                       auth.ScopeReadEntities,
 	}
 	if len(keyRoutes) != len(wantScope) {

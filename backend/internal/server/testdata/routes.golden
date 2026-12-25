@@ -43,6 +43,8 @@ GET /api/v1/forms/ -> (*Server).handleListForms-fm
 GET /api/v1/forms/{id} -> (*Server).handleGetForm-fm
 GET /api/v1/forms/{id}/submissions -> (*Server).handleListFormSubmissions-fm
 GET /api/v1/forms/{id}/submissions/{submissionId} -> (*Server).handleGetFormSubmission-fm
+GET /api/v1/history -> (*Server).handleHistoryList-fm
+GET /api/v1/history/{kind}/{id} -> (*Server).handleHistoryAsOf-fm
 GET /api/v1/linking/equity -> (*Server).handleLinkingV2Equity-fm
 GET /api/v1/linking/inbound/{id} -> (*Server).handleLinkingV2InboundLinks-fm
 GET /api/v1/linking/resolve -> (*Server).handleLinkingV2Resolve-fm
@@ -78,6 +80,7 @@ GET /api/v1/settings/tracking/ -> (*trackingAccessHandlers).handleGetTracking-fm
 GET /api/v1/terms/ -> hatamoto.dev/core/internal/taxonomy.(*Handlers).ListTerms-fm
 GET /api/v1/themes/ -> (*themeSettingsHandlers).handleList-fm
 GET /api/v1/themes/{name}/settings -> (*themeSettingsHandlers).handleGetSettings-fm
+GET /api/v1/timeline -> (*Server).handleTimeline-fm
 GET /api/v1/users/ -> (*Server).handleListUsers-fm
 GET /api/v1/users/{id} -> (*Server).handleGetUser-fm
 GET /f/{slug} -> (*Server).handleFormPage-fm

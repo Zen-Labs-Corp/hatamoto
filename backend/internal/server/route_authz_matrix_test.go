@@ -106,6 +106,7 @@ func routeAuthzMatrixFor(t *testing.T, principals []principal) []string {
 		}
 		url := strings.ReplaceAll(path, "{$}", "")
 		url = strings.ReplaceAll(url, "{rest...}", "a/b")
+		url = strings.ReplaceAll(url, "{kind}", "menu") // a history kind name, not an id
 		url = paramRe.ReplaceAllString(url, "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90")
 		line := method + " " + path
 		for _, p := range principals {

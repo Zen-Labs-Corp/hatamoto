@@ -53,6 +53,11 @@ var (
 		{http.MethodGet, keyRoutePattern(`^/api/v1/entities/?$`), authz.ActionEntityRead},
 		{http.MethodGet, entityPath, authz.ActionEntityRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/entities/[^/]+/versions(/[^/]+)?/?$`), authz.ActionEntityRead},
+		// History for owner-created keys: raw versions, one object as of T, the site timeline.
+		// Object ids are text ("site", theme names), so the id segment is not a UUID.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/history/?$`), authz.ActionHistoryRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/history/[a-z_]+/[^/]+/?$`), authz.ActionHistoryRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/timeline/?$`), authz.ActionHistoryRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/render/theme/?$`), authz.ActionRenderPreview},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/render/preview/?$`), authz.ActionRenderPreview},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/entities/?$`), authz.ActionEntityCreate},
