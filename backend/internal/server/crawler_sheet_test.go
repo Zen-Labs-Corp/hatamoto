@@ -1,6 +1,8 @@
 package server
 
 import (
+	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -96,5 +98,39 @@ func TestCrawlerSheet_GatedTeaser(t *testing.T) {
 	}
 	if strings.Contains(got, teaserSecret) {
 		t.Errorf("gated body leaked: %q", got)
+	}
+}
+
+// The Source line cites the canonical the public page does.
+func TestCrawlerSheetPreview_SourceMatchesPageCanonical(t *testing.T) {
+	t.Parallel()
+	s := &Server{}
+	for _, c := range []struct{ name, canonical, want string }{
+		{"absolute", "https://other.io/a", "Source: https://other.io/a\n"},
+		{"root-relative", "/guides/go-servers", "Source: https://x.io/guides/go-servers\n"},
+		{"no host", "https://", ""},
+		{"bad host", "https://bad host/x", ""},
+		{"newline", "https://x.io/a\nPublished: 1999-01-01", ""},
+		{"relative newline", "/a\nPublished: 1999-01-01", ""},
+		{"protocol-relative", "//evil.io/a", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			attrs, _ := json.Marshal(map[string]string{"canonical_url": c.canonical})
+			r := httptest.NewRequest("GET", "https://x.io/admin", nil)
+			got, err := s.crawlerSheetPreview(r, sheetEntity(string(attrs), nil, time.Time{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(got, "1999") {
+				t.Fatalf("forged line in sheet: %q", got)
+			}
+			if c.want == "" {
+				if strings.Contains(got, "Source:") {
+					t.Fatalf("Source printed for an ignored canonical: %q", got)
+				}
+			} else if !strings.Contains(got, c.want) {
+				t.Fatalf("want %q in %q", c.want, got)
+			}
+		})
 	}
 }

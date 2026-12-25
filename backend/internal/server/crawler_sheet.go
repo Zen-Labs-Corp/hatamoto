@@ -89,7 +89,7 @@ func (s *Server) crawlerSheetPreview(r *http.Request, e *entity.Entity) (string,
 	if !set.LLMsOff {
 		f.LLMsURL = base + "/llms.txt"
 	}
-	if c := strings.TrimSpace(strAttr(entityAttrs(&cp), "canonical_url")); strings.HasPrefix(c, "https://") || strings.HasPrefix(c, "http://") {
+	if c := canonicalFromAttribute(strAttr(entityAttrs(&cp), "canonical_url"), base); c != "" {
 		f.URL = c
 	} else if s.db != nil {
 		f.URL = base + s.entityPublicPath(ctx, &cp)
