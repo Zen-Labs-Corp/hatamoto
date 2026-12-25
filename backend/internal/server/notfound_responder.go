@@ -37,7 +37,7 @@ func (s *Server) writeStandardNotFound(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h := s.renderHandlers; h != nil && h.engine != nil {
-		h, done := h.forRequest(w, r)
+		h, w, r, done := h.forRequest(w, r)
 		if done {
 			return
 		}

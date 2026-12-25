@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/comment/identity"
 	"hatamoto.dev/core/internal/commentsubmit"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/render"
 )
 
@@ -161,7 +162,7 @@ func (c *commentView) fill(ctx context.Context, r *http.Request, v *render.PageV
 
 	// Own non-public items, only for a cookie the service accepts. The render
 	// is then private: it must not enter the shared cache.
-	if known {
+	if known && contentsource.From(ctx) == nil { // the past view shows no pending items
 		own, err := c.reader.ViewerComments(ctx, id, cid)
 		if err != nil {
 			fail("comments: own items", err)

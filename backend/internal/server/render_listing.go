@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/person"
@@ -450,7 +451,11 @@ func (s *Server) fillListing(ctx context.Context, r *http.Request, lr *listingRo
 	if lr.Kind == render.KindSearch && f.Search == "" {
 		return nil
 	}
-	if err := s.fillItemsQ(ctx, r, v, f, lr.Path, query); err != nil {
+	listCtx := ctx
+	if lr.Kind == render.KindSearch {
+		listCtx = contentsource.Without(ctx) // history snapshots carry no search index: today's results
+	}
+	if err := s.fillItemsQ(listCtx, r, v, f, lr.Path, query); err != nil {
 		return err
 	}
 	if lr.Kind == render.KindTaxonomy && v.Pagination.Page == 1 {

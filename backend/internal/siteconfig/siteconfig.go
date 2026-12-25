@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"hatamoto.dev/core/internal/bizprofile"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
@@ -251,6 +252,20 @@ func NewStore(db *database.DB, logger *slog.Logger) *Store {
 // changes manually via admin UI (PR 2b will add the write path), never
 // via automated traffic.
 func (s *Store) Get(ctx context.Context) (*Config, error) {
+	if src := contentsource.From(ctx); src != nil {
+		// A content source reads its own copy, never through the process cache.
+		v, err := src.Memo("siteconfig", func() (any, error) {
+			load := s.loader
+			if load == nil {
+				load = s.load
+			}
+			return load(ctx)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return v.(*Config), nil
+	}
 	s.mu.RLock()
 	if s.cached != nil && time.Since(s.cachedAt) < cacheTTL {
 		c := s.cached
@@ -998,7 +1013,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 	var cspEnforce sql.NullBool
 	var mediaDocMB, mediaAVMB sql.NullInt32
 
-	err = conn.QueryRow(ctx, `
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, `
 		SELECT company_name, logo_url, custom_domain, primary_color,
 		       theme_extra, tagline, timezone, homepage_entity_id,
 		       notification_email, postal_address, language, phone, business_hours,
@@ -1020,7 +1035,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		FROM hatamoto_site_config
 		WHERE id = TRUE
 		LIMIT 1
-	`).Scan(
+	`)).Scan(
 		&cfg.CompanyName, &logoURL, &customDomain, &primaryColor,
 		&themeExtra, &tagline, &timezone, &homepageEntityID,
 		&notificationEmail, &postalAddress, &cfg.Language, &phone, &businessHours,

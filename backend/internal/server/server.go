@@ -324,6 +324,8 @@ type Server struct {
 	packages *packages.Manager
 	// preview signs and verifies theme-preview cookies (nil without packages).
 	preview *themePreview
+	// asOf gates as-of (past) rendering; nil disables.
+	asOf *asOfGate
 
 	// pluginSettings persists per-plugin settings (hatamoto_plugin_settings).
 	pluginSettings *pluginhost.SettingsStore

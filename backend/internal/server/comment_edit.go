@@ -33,12 +33,18 @@ type commentEditor interface {
 
 // handleCommentEdit takes POST /-/comments/edit/{commentID}.
 func (s *Server) handleCommentEdit(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	s.serveOwnComment(w, r, s.commentEditorOrNil(), false, time.Now())
 }
 
 // handleCommentDelete takes POST /-/comments/delete/{commentID}. The comment
 // goes to the trash (moderators still see it until the purge), never a hard delete.
 func (s *Server) handleCommentDelete(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	s.serveOwnComment(w, r, s.commentEditorOrNil(), true, time.Now())
 }
 

@@ -20,6 +20,9 @@ const maxFormPostBodySize = 1 << 20
 // the same code as the JSON endpoint and answers with a 303 back to the page.
 // Success appends ?submitted=1, any failure ?form_error=1.
 func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	slug := r.PathValue("slug")
 	if slug == "" {
 		writeError(w, http.StatusBadRequest, "form slug is required")

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/jsonx"
 )
@@ -300,7 +301,7 @@ func (r *PostgresSchemaRepository) List(ctx context.Context) ([]*EntitySchema, e
 		ORDER BY name ASC
 	`
 
-	rows, err := conn.Query(ctx, query)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list entity schemas: %w", err)
 	}

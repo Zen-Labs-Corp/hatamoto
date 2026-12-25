@@ -1695,6 +1695,24 @@ func (m *Manager) PreviewEngine(ctx context.Context, name string) (*render.Engin
 	return eng, nil
 }
 
+// ActiveThemeInputs returns what an engine needs to render the active theme: its layers,
+// settings and a key that changes with the package or its settings.
+func (m *Manager) ActiveThemeInputs(ctx context.Context) (layers []fs.FS, settings map[string]any, key string, err error) {
+	name := m.ActiveTheme()
+	layers, row, err := m.themeLayers(ctx, name)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	settings, err = m.ThemeSettings(ctx, name)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	m.mu.Lock()
+	stamp := m.theme.stamp
+	m.mu.Unlock()
+	return layers, settings, name + "|" + row.SHA256 + "|" + stamp, nil
+}
+
 // --- reconcile ----------------------------------------------------------------
 
 // Reconcile makes the running process match the database: plugins that are

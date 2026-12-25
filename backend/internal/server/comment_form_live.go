@@ -19,6 +19,9 @@ import (
 // and varies on the cookie because a locked form shows the signed-in state.
 // CORS headers come from the handleCORS mount.
 func (s *Server) handleCommentFormLive(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	if s.commentSubmit == nil || s.renderEngine == nil || s.commentSlot == nil {
 		http.NotFound(w, r)
 		return

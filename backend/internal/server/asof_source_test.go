@@ -1,0 +1,121 @@
+package server
+
+import (
+	"errors"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"hatamoto.dev/core/internal/contentsource"
+	"hatamoto.dev/core/internal/history"
+)
+
+var _ contentsource.Source = (*asOfSource)(nil)
+
+func TestAsOfSourceRelations(t *testing.T) {
+	a := newAsOfSource(asOfTestNow, time.Time{})
+	want := append(history.Tables(), asOfCommentsTable, asOfCommentEntitiesTable)
+	if got := a.Tables(); strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("Tables = %v, want %v", got, want)
+	}
+	for _, tbl := range want {
+		if a.Relation(tbl) == "" {
+			t.Errorf("no relation for %s", tbl)
+		}
+	}
+	if a.Relation("hatamoto_users") != "" {
+		t.Error("relation for a table that is not content")
+	}
+	if rel := a.Relation(asOfCommentsTable); !strings.Contains(rel, "2026-03-01T12:00:00Z") || !strings.Contains(rel, "approved_at") {
+		t.Errorf("comments relation = %s", rel)
+	}
+	if !a.ReadOnly() {
+		t.Error("as-of source is writable")
+	}
+}
+
+func TestAsOfSourceClampsToStart(t *testing.T) {
+	start := asOfTestNow.Add(-24 * time.Hour)
+	early := newAsOfSource(start.Add(-time.Hour), start)
+	if at, ok := early.At(); !ok || !at.Equal(start) {
+		t.Errorf("At = %v %v, want the history start %v", at, ok, start)
+	}
+	if !early.requested.Equal(start.Add(-time.Hour)) {
+		t.Errorf("requested = %v", early.requested)
+	}
+	late := newAsOfSource(start.Add(time.Hour), start)
+	if at, _ := late.At(); !at.Equal(start.Add(time.Hour)) {
+		t.Errorf("At = %v, want the requested time", at)
+	}
+	if at, _ := newAsOfSource(start.Add(-time.Hour), time.Time{}).At(); !at.Equal(start.Add(-time.Hour)) {
+		t.Errorf("unknown start clamped: %v", at)
+	}
+}
+
+func TestAsOfSourceMemo(t *testing.T) {
+	a := newAsOfSource(asOfTestNow, time.Time{})
+	builds := 0
+	for i := 0; i < 3; i++ {
+		v, err := a.Memo("k", func() (any, error) { builds++; return 42, nil })
+		if err != nil || v != 42 {
+			t.Fatalf("Memo = %v %v", v, err)
+		}
+	}
+	if builds != 1 {
+		t.Errorf("built %d times, want 1", builds)
+	}
+	boom := errors.New("boom")
+	if _, err := a.Memo("e", func() (any, error) { return nil, boom }); !errors.Is(err, boom) {
+		t.Fatalf("err = %v", err)
+	}
+	v, err := a.Memo("e", func() (any, error) { return "ok", nil })
+	if err != nil || v != "ok" {
+		t.Errorf("error was kept: %v %v", v, err)
+	}
+}
+
+func TestAsOfCacheLRU(t *testing.T) {
+	now := asOfTestNow
+	c := &asOfCache{now: func() time.Time { return now }}
+	srcs := map[string]*asOfSource{}
+	for _, k := range []string{"a", "b", "c", "d"} {
+		srcs[k] = newAsOfSource(asOfTestNow, time.Time{})
+		c.put(k, srcs[k])
+	}
+	if c.get("a") != srcs["a"] { // a becomes most recently used
+		t.Fatal("a missing")
+	}
+	c.put("e", newAsOfSource(asOfTestNow, time.Time{})) // evicts b, the least recently used
+	if c.get("b") != nil {
+		t.Error("b should be evicted")
+	}
+	for _, k := range []string{"a", "c", "d", "e"} {
+		if c.get(k) == nil {
+			t.Errorf("%s evicted", k)
+		}
+	}
+	if len(c.entries) != asOfCacheSize {
+		t.Errorf("size = %d", len(c.entries))
+	}
+	now = now.Add(asOfCacheTTL + time.Second)
+	if c.get("a") != nil {
+		t.Error("expired entry returned")
+	}
+}
+
+func TestAsOfRequestSource(t *testing.T) {
+	g := newTestAsOfGate(nil)
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("Cookie", "a=b; theme=dark")
+	if src, ok := g.requestSource(r); ok || src != nil {
+		t.Fatal("source without a cookie")
+	}
+	if n := testing.AllocsPerRun(100, func() { g.requestSource(r) }); n != 0 {
+		t.Errorf("allocs = %v, want 0", n)
+	}
+	var nilGate *asOfGate
+	if _, ok := nilGate.requestSource(r); ok {
+		t.Error("nil gate returned a source")
+	}
+}

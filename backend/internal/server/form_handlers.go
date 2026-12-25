@@ -780,6 +780,9 @@ func (s *Server) checkSpam(ctx context.Context, f *form.Form, data map[string]in
 // handleFormToken issues the timing token hm.js writes into hm_ts. It is
 // fetched at page load, never rendered, so cached pages stay visitor-neutral.
 func (s *Server) handleFormToken(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	slug := r.PathValue("slug")
 	if _, err := s.activeFormBySlug(r.Context(), slug); err != nil {
 		writeSubmitError(w, err)
@@ -810,6 +813,9 @@ func honeypotFilled(v interface{}) bool {
 
 // handlePublicFormSubmit handles public form submissions (no auth required).
 func (s *Server) handlePublicFormSubmit(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	if s.foreignOrigin(r) {
 		writeError(w, http.StatusForbidden, "origin not allowed")
 		return

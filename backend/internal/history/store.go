@@ -100,6 +100,28 @@ func (s *Store) Start(ctx context.Context, k Kind) (time.Time, bool, error) {
 	return *t, true, nil
 }
 
+// Earliest is the first instant every kind has state: the latest baseline time (the
+// baselines are taken by two migrations), or the first recorded time when no baseline
+// row is left. ok is false on an empty history.
+func (s *Store) Earliest(ctx context.Context) (time.Time, bool, error) {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	var t *time.Time
+	if err := conn.QueryRow(ctx, `SELECT coalesce(
+		(SELECT max(valid_from) FROM hatamoto_history WHERE op = 'baseline'),
+		(SELECT min(valid_from) FROM hatamoto_history))`).Scan(&t); err != nil {
+		return time.Time{}, false, fmt.Errorf("history earliest: %w", err)
+	}
+	if t == nil {
+		return time.Time{}, false, nil
+	}
+	return *t, true, nil
+}
+
 // Prune deletes states that ended before the given time and returns how many.
 // A zero time never prunes.
 func (s *Store) Prune(ctx context.Context, before time.Time) (int64, error) {

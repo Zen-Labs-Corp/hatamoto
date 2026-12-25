@@ -1,0 +1,289 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"strconv"
+	"sync"
+	"time"
+
+	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/pluginhost"
+	"hatamoto.dev/core/internal/render"
+)
+
+const (
+	asOfCommentsTable        = "hatamoto_comments"
+	asOfCommentEntitiesTable = "hatamoto_comment_entities"
+	defaultThemeKey          = "default"
+)
+
+// asOfTheme is the theme an as-of render uses; a theme history can supply the one active at T.
+type asOfTheme struct {
+	Layers   []fs.FS
+	Settings map[string]any
+	Key      string
+	Note     string
+}
+
+// asOfSource is the content state of the site as of one past time. It implements
+// contentsource.Source and owns the render engine of that state.
+type asOfSource struct {
+	requested time.Time // the time the viewer asked for
+	at        time.Time // what is shown: requested, but not before the history starts
+	start     time.Time // history start; zero when unknown
+	rels      map[string]string
+	tables    []string
+	location  *time.Location // the site time zone for the notice; nil is UTC
+	themeNote string         // why the theme differs from the one active then, "" normally
+
+	mu   sync.Mutex
+	memo map[string]any
+
+	engOnce     sync.Once
+	engine      *render.Engine
+	engErr      error
+	buildEngine func(a *asOfSource) (*render.Engine, error)
+}
+
+// newAsOfSource builds the source for requested; a time before start shows start.
+func newAsOfSource(requested, start time.Time) *asOfSource {
+	requested = requested.UTC()
+	a := &asOfSource{requested: requested, at: requested, start: start, rels: map[string]string{}}
+	if !start.IsZero() && requested.Before(start) {
+		a.at = start.UTC()
+	}
+	for _, t := range history.Tables() {
+		if rel, ok := history.Relation(t, a.at); ok {
+			a.rels[t] = rel
+			a.tables = append(a.tables, t)
+		}
+	}
+	a.rels[asOfCommentsTable] = visibleComments(a.at)
+	a.rels[asOfCommentEntitiesTable] = commentEntitiesRelation(a.at)
+	a.tables = append(a.tables, asOfCommentsTable, asOfCommentEntitiesTable)
+	return a
+}
+
+// asOfLiteral is a UTC timestamptz literal built from a time.Time only (same form as
+// the history relations).
+func asOfLiteral(at time.Time) string {
+	return `'` + at.UTC().Truncate(time.Microsecond).Format("2006-01-02T15:04:05.999999Z07:00") + `'::pg_catalog.timestamptz`
+}
+
+// visibleComments is the comments that existed and were approved by at. Comments have no
+// history, so text and status are today's.
+func visibleComments(at time.Time) string {
+	lit := asOfLiteral(at)
+	return `SELECT c.* FROM public.hatamoto_comments c WHERE c.created_at <= ` + lit +
+		` AND coalesce(c.approved_at, c.created_at) <= ` + lit
+}
+
+// commentEntitiesRelation keeps the per-entity mode and recounts approved comments over
+// the visible ones; nothing is pending in the past.
+func commentEntitiesRelation(at time.Time) string {
+	return `SELECT ce.entity_id, ce.mode, coalesce(x.n, 0)::integer AS comment_count, 0::integer AS pending_count, ce.updated_at` +
+		` FROM public.hatamoto_comment_entities ce LEFT JOIN (SELECT v.entity_id, count(*) AS n FROM (` + visibleComments(at) +
+		`) v WHERE v.status = 'approved' GROUP BY v.entity_id) x ON x.entity_id = ce.entity_id`
+}
+
+func (a *asOfSource) At() (time.Time, bool)    { return a.at, true }
+func (a *asOfSource) ReadOnly() bool           { return true }
+func (a *asOfSource) Relation(t string) string { return a.rels[t] }
+func (a *asOfSource) Tables() []string         { return a.tables }
+
+// Memo returns the value built for key; a failed build is not kept. Two racing first
+// calls may both build; the first stored value wins.
+func (a *asOfSource) Memo(key string, build func() (any, error)) (any, error) {
+	a.mu.Lock()
+	v, ok := a.memo[key]
+	a.mu.Unlock()
+	if ok {
+		return v, nil
+	}
+	v, err := build()
+	if err != nil {
+		return nil, err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if old, ok := a.memo[key]; ok {
+		return old, nil
+	}
+	if a.memo == nil {
+		a.memo = map[string]any{}
+	}
+	a.memo[key] = v
+	return v, nil
+}
+
+// engineFor returns the render engine of this source, built on first use.
+func (a *asOfSource) engineFor() (*render.Engine, error) {
+	a.engOnce.Do(func() {
+		if a.buildEngine == nil {
+			a.engErr = fmt.Errorf("as-of source has no engine builder")
+			return
+		}
+		a.engine, a.engErr = a.buildEngine(a)
+	})
+	return a.engine, a.engErr
+}
+
+// asOfSourceFor builds the source for requested: it reads where history starts (capped by
+// the owner's retention) and prepares the engine builder for theme th.
+func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOfTheme) (*asOfSource, error) {
+	var start time.Time
+	if s.db != nil {
+		first, ok, err := history.NewStore(s.db).Earliest(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			start = first
+		}
+		if s.siteConfig != nil && !start.IsZero() {
+			years, err := s.siteConfig.HistoryRetentionYears(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if years != nil {
+				if floor := time.Now().UTC().AddDate(-*years, 0, 0); floor.After(start) {
+					start = floor
+				}
+			}
+		}
+	}
+	a := newAsOfSource(requested, start)
+	a.themeNote = th.Note
+	if s.siteConfig != nil {
+		if cfg := s.siteConfig.Cached(); cfg != nil && cfg.Timezone != "" {
+			if loc, err := time.LoadLocation(cfg.Timezone); err == nil {
+				a.location = loc
+			}
+		}
+	}
+	a.buildEngine = func(a *asOfSource) (*render.Engine, error) {
+		eng, err := s.newAsOfEngine(a, th.Layers, th.Settings)
+		if err != nil && th.Layers != nil {
+			s.logger.Warn("as-of: theme engine failed, using the built-in theme", "error", err)
+			a.themeNote = "Shown with the built-in theme: the theme could not be loaded."
+			eng, err = s.newAsOfEngine(a, nil, nil)
+		}
+		return eng, err
+	}
+	return a, nil
+}
+
+func (s *Server) newAsOfEngine(a *asOfSource, layers []fs.FS, settings map[string]any) (*render.Engine, error) {
+	ad := &renderData{s: s, src: a}
+	return render.New(render.Options{
+		Layers: layers, Settings: settings, Preview: true,
+		HeadFilter: pluginhost.HeadFilter(s.hooks), SiteGraphFilter: pluginhost.SiteGraphFilter(s.hooks),
+		ExtSources: pluginhost.ExtSources(s.hooks), Data: ad, Refs: ad, Logger: s.logger,
+	})
+}
+
+// --- per-gate cache and request lookup -----------------------------------------
+
+const (
+	asOfCacheSize = 4
+	asOfCacheTTL  = 10 * time.Minute
+)
+
+type asOfCacheEntry struct {
+	key   string
+	src   *asOfSource
+	added time.Time
+}
+
+// asOfCache is a small LRU of sources keyed by time and theme.
+type asOfCache struct {
+	mu      sync.Mutex
+	entries []asOfCacheEntry // most recently used first
+	now     func() time.Time
+}
+
+func (c *asOfCache) get(key string) *asOfSource {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := c.now()
+	for i, e := range c.entries {
+		if e.key != key {
+			continue
+		}
+		if now.Sub(e.added) > asOfCacheTTL {
+			c.entries = append(c.entries[:i], c.entries[i+1:]...)
+			return nil
+		}
+		copy(c.entries[1:i+1], c.entries[:i])
+		c.entries[0] = e
+		return e.src
+	}
+	return nil
+}
+
+func (c *asOfCache) put(key string, src *asOfSource) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for i, e := range c.entries {
+		if e.key == key {
+			c.entries = append(c.entries[:i], c.entries[i+1:]...)
+			break
+		}
+	}
+	c.entries = append([]asOfCacheEntry{{key: key, src: src, added: c.now()}}, c.entries...)
+	if len(c.entries) > asOfCacheSize {
+		c.entries = c.entries[:asOfCacheSize]
+	}
+}
+
+// theme resolves the theme for at; a failure falls back to the built-in theme with a note.
+func (g *asOfGate) theme(ctx context.Context, at time.Time) asOfTheme {
+	if g.themeAt == nil {
+		return asOfTheme{Key: defaultThemeKey}
+	}
+	th, err := g.themeAt(ctx, at)
+	if err != nil {
+		return asOfTheme{Key: defaultThemeKey, Note: "Shown with the built-in theme: " + err.Error()}
+	}
+	return th
+}
+
+// requestSource returns the source of an as-of request: the cookie and session verify and
+// the source is found or built. Any failure is (nil, false), never a live-looking as-of.
+func (g *asOfGate) requestSource(r *http.Request) (*asOfSource, bool) {
+	at, ok := g.verify(r)
+	if !ok {
+		return nil, false
+	}
+	ctx := r.Context()
+	th := g.theme(ctx, at)
+	key := strconv.FormatInt(at.UnixNano(), 10) + "|" + th.Key
+	if src := g.sources.get(key); src != nil {
+		return src, true
+	}
+	if g.build == nil {
+		return nil, false
+	}
+	src, err := g.build(ctx, at, th)
+	if err != nil {
+		g.logger.Warn("as-of: source unavailable", "error", err)
+		return nil, false
+	}
+	g.sources.put(key, src)
+	return src, true
+}
+
+// defaultThemeAt is the active theme now: there is no theme history yet.
+func (s *Server) defaultThemeAt(ctx context.Context, _ time.Time) (asOfTheme, error) {
+	if s.packages == nil {
+		return asOfTheme{Key: defaultThemeKey}, nil
+	}
+	layers, settings, key, err := s.packages.ActiveThemeInputs(ctx)
+	if err != nil {
+		return asOfTheme{}, err
+	}
+	return asOfTheme{Layers: layers, Settings: settings, Key: key}, nil
+}
