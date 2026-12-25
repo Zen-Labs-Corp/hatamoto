@@ -156,7 +156,11 @@ func dotEndsSentence(prefix, rest []rune) bool {
 	case final:
 		return upper
 	}
-	before, _ := lastToken([]rune(strings.TrimRightFunc(string(prefix[:at]), unicode.IsSpace)))
+	head := prefix[:at]
+	for len(head) > 0 && unicode.IsSpace(head[len(head)-1]) {
+		head = head[:len(head)-1]
+	}
+	before, _ := lastToken(head)
 	b := []rune(before)
 	return upper && len(b) > 0 && unicode.IsLower(b[0])
 }

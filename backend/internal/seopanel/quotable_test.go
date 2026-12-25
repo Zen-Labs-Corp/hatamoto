@@ -104,6 +104,17 @@ func TestScoreSentences(t *testing.T) {
 			t.Errorf("got %d sentences, want 1", len(got))
 		}
 	})
+	t.Run("capitalised initials are linear", func(t *testing.T) {
+		t.Parallel()
+		start := time.Now()
+		got := ScoreSentences(strings.Repeat("J. ", 200000))
+		if d := time.Since(start); d > 2*time.Second {
+			t.Errorf("took %v for 200000 capitalised initials, want linear time", d)
+		}
+		if len(got) != 1 {
+			t.Errorf("got %d sentences, want 1", len(got))
+		}
+	})
 	t.Run("decimals do not split", func(t *testing.T) {
 		t.Parallel()
 		got := ScoreSentences("Price is 3.5 euros per unit here. Done well!")
