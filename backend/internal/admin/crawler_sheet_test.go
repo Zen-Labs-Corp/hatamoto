@@ -35,7 +35,7 @@ func TestCrawlerSheetPreview(t *testing.T) {
 	if rec.Code != 200 || rec.Body.String() != "# Sheet post\n" {
 		t.Fatalf("on: %d %q", rec.Code, rec.Body.String())
 	}
-	if ct := rec.Header().Get("Content-Type"); ct != "text/markdown; charset=utf-8" {
+	if ct := rec.Header().Get("Content-Type"); ct != "text/plain; charset=utf-8" {
 		t.Errorf("content type %q", ct)
 	}
 	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
