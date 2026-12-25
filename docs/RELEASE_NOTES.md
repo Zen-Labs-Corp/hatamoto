@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: API keys change tracking and site access over REST
+
+- **What.** `write:settings` now also unlocks `GET` and `PUT /api/v1/settings/tracking` and `GET` and `PUT /api/v1/settings/site-access`, with the same checks as the admin pages. `PUT` merges over the stored values. The site access password is write-only: responses carry `has_password` and never the password or its hash. Saves made with a key are audited as the key. REST `PATCH /api/v1/settings/site` now trims `custom_domain` and `notification_email`, and the notification email must be one address (no `,` or `;`) on both the admin form and REST.
+- **Compatibility.** Owner-created `write:settings` and `*` keys gain tracking and site access, which includes adding tracking scripts to every public page and closing the site to visitors. Keys created by an editor do not. Sessions behave as before. A comma list already stored as the notification email stays until the next save.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: API keys change site settings over REST
 
 - **What.** New owner-only scope `write:settings`: a key can read and change the site settings (`GET` and `PATCH /api/v1/settings/site/`, including `favicon_url`) and the theme design tokens (`GET` and `PUT /api/v1/settings/site/theme`). There is no read-only settings scope. Settings saves made with a key are audited as the key.
