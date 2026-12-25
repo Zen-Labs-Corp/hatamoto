@@ -710,7 +710,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 				writeCrawlerSheet(w, r, md) // never stored
 				return
 			}
-			h.logger.WarnContext(r.Context(), "render: crawler version", "error", err, "path", path)
+			h.logger.WarnContext(r.Context(), "render: crawler version", "error", err, "path", logSafe(path))
 		}
 	} else if tracks {
 		h.crawler.remember(path, false)
