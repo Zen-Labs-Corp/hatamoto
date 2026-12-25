@@ -3,6 +3,9 @@ package admin
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -230,6 +233,253 @@ func TestAnswerDraftStates(t *testing.T) {
 		get(draftRig(t, d, answersBody), "owner-token")
 		if r, s := d.calls(); r != 0 || s != 0 {
 			t.Errorf("GET made %d Rewrite and %d StageDraft calls", r, s)
+		}
+	})
+}
+
+// draftPost presses "Make a draft" for the first answer page. sum "" posts the
+// sum the page would show.
+func draftPost(g *rig, token, sum string, page uuid.UUID) *httptest.ResponseRecorder {
+	return g.do("POST", "/admin/analytics/answers/draft", token, url.Values{"page": {page.String()}, "sum": {sum}}, nil)
+}
+
+func currentSum(t *testing.T, body string) string {
+	t.Helper()
+	qa := seopanel.PageQuotability(body, "en")
+	c, _ := answerCandidates(qa, body)
+	return candidateSum(c)
+}
+
+func draftAudit(g *rig) *[]AuditEvent {
+	events := new([]AuditEvent)
+	g.a.deps.Audit = func(_ context.Context, e AuditEvent) { *events = append(*events, e) }
+	return events
+}
+
+func TestAnswerDraftNoSource(t *testing.T) {
+	t.Parallel()
+	const want = "No rewrite plugin is installed. No draft was made."
+	for name, d := range map[string]*fakeDrafter{"nil": nil, "zero": {n: 0}, "two": {plugin: "rw", n: 2}} {
+		g := draftRig(t, d, answersBody)
+		rec := draftPost(g, "owner-token", currentSum(t, answersBody), answerIDs()[0])
+		if rec.Code != 303 {
+			t.Errorf("%s: status %d", name, rec.Code)
+		}
+		if f := updateFlash(t, rec); f.Message != want || f.Kind != "error" {
+			t.Errorf("%s: flash = %+v", name, f)
+		}
+		if d != nil {
+			if r, s := d.calls(); r != 0 || s != 0 {
+				t.Errorf("%s: %d Rewrite and %d StageDraft calls", name, r, s)
+			}
+		}
+	}
+}
+
+func TestAnswerDraftPost(t *testing.T) {
+	t.Parallel()
+	sum := currentSum(t, answersBody)
+	const sentence = "We are a very popular company that offers many great solutions."
+	rw := func(text string) []sdk.RewriteText { return []sdk.RewriteText{{ID: "s1", Text: text}} }
+	one := func() *fakeDrafter {
+		return &fakeDrafter{plugin: "rw", n: 1, rewrites: rw("We serve 40 firms <b>well</b> & fast.")}
+	}
+
+	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		g := draftRig(t, d, answersBody)
+		events := draftAudit(g)
+		rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+		if rec.Code != 303 || rec.Header().Get("Location") != "/admin/analytics/answers?page="+answerIDs()[0].String() {
+			t.Fatalf("status %d, location %q", rec.Code, rec.Header().Get("Location"))
+		}
+		if f := updateFlash(t, rec); f.Kind != "success" || f.Message != "Draft ready: 1 of 1 skipped sentences rewritten, 0 left as it was." {
+			t.Errorf("flash = %+v", f)
+		}
+		if len(d.staged) != 1 || !strings.Contains(d.staged[0], "We serve 40 firms &lt;b&gt;well&lt;/b&gt; &amp; fast.") || strings.Contains(d.staged[0], sentence) {
+			t.Errorf("staged = %q", d.staged)
+		}
+		if len(d.inputs) != 1 || len(d.inputs[0].Sentences) != 1 || d.inputs[0].Sentences[0].Text != sentence || d.inputs[0].Locale != "en" {
+			t.Errorf("sent = %+v", d.inputs)
+		}
+		if len(*events) != 1 || (*events)[0].Action != "answers.draft" || (*events)[0].Detail["result"] != "staged" || (*events)[0].Detail["applied"] != 1 || (*events)[0].Detail["plugin"] != "rw" {
+			t.Errorf("audit = %+v", *events)
+		}
+	})
+
+	t.Run("sentinels", func(t *testing.T) {
+		t.Parallel()
+		for _, tc := range []struct {
+			err         error
+			word, flash string
+		}{
+			{ErrAnswerRewriteFailed, "failed", "The rewrite plugin did not answer. No draft was made."},
+			{ErrAnswerRewriteTimeout, "timeout", "The rewrite plugin did not answer in time. No draft was made."},
+			{ErrAnswerRewriteBusy, "busy", "The rewrite plugin is busy. Try again in a moment. No draft was made."},
+			{ErrAnswerRewritePaused, "paused", "The rewrite plugin is paused after repeated failures. Try again in a minute. No draft was made."},
+			{errors.New("anything else"), "failed", "The rewrite plugin did not answer. No draft was made."},
+		} {
+			d := one()
+			d.rewriteErr = tc.err
+			g := draftRig(t, d, answersBody)
+			events := draftAudit(g)
+			rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+			if f := updateFlash(t, rec); f.Message != tc.flash {
+				t.Errorf("%v: flash = %q", tc.err, f.Message)
+			}
+			if _, s := d.calls(); s != 0 || len(*events) != 1 || (*events)[0].Detail["result"] != tc.word {
+				t.Errorf("%v: %d stages, audit %+v", tc.err, s, *events)
+			}
+		}
+		for _, tc := range []struct {
+			err         error
+			word, flash string
+		}{
+			{ErrAnswerDraftOpen, "open", "“rw” already has a suggestion waiting for review on this page. No draft was made."},
+			{ErrAnswerDraftOwn, "own", "“rw” made this page, so it does not suggest edits to it. No draft was made."},
+			{errors.New("db down"), "failed", "The rewrite plugin did not answer. No draft was made."},
+		} {
+			d := one()
+			d.stageErr = tc.err
+			g := draftRig(t, d, answersBody)
+			events := draftAudit(g)
+			rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+			if f := updateFlash(t, rec); f.Message != tc.flash {
+				t.Errorf("stage %v: flash = %q", tc.err, f.Message)
+			}
+			if len(*events) != 1 || (*events)[0].Detail["result"] != tc.word {
+				t.Errorf("stage %v: audit %+v", tc.err, *events)
+			}
+		}
+	})
+
+	t.Run("error text never shown", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		d.rewriteErr = fmt.Errorf("provider said: cannot improve %q", sentence)
+		g := draftRig(t, d, answersBody)
+		events := draftAudit(g)
+		rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+		if f := updateFlash(t, rec); strings.Contains(f.Message, "cannot improve") || strings.Contains(f.Message, "popular") {
+			t.Errorf("flash leaks the error: %q", f.Message)
+		}
+		if raw := fmt.Sprint(*events); strings.Contains(raw, "cannot improve") || strings.Contains(raw, "popular") {
+			t.Errorf("audit leaks the error: %s", raw)
+		}
+	})
+
+	t.Run("open", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		d.open = &AnswerOpenDraft{ChangesetID: 3, ExpiresAt: time.Now()}
+		g := draftRig(t, d, answersBody)
+		rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+		if f := updateFlash(t, rec); !strings.HasPrefix(f.Message, "“rw” already has a suggestion waiting for review on this page.") {
+			t.Errorf("flash = %q", f.Message)
+		}
+		if r, s := d.calls(); r != 0 || s != 0 {
+			t.Errorf("%d Rewrite and %d StageDraft calls", r, s)
+		}
+	})
+
+	t.Run("lock", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		d.locked = true
+		g := draftRig(t, d, answersBody)
+		rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+		if f := updateFlash(t, rec); f.Message != "A draft is being made for this page. Wait for it to finish." {
+			t.Errorf("flash = %q", f.Message)
+		}
+		if r, s := d.calls(); r != 0 || s != 0 {
+			t.Errorf("%d Rewrite and %d StageDraft calls", r, s)
+		}
+	})
+
+	t.Run("wrong sum", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		g := draftRig(t, d, answersBody)
+		rec := draftPost(g, "owner-token", "0000000000000000", answerIDs()[0])
+		if f := updateFlash(t, rec); f.Message != "The page changed since you opened it. Check the sentences and press again." {
+			t.Errorf("flash = %q", f.Message)
+		}
+		if r, s := d.calls(); r != 0 || s != 0 {
+			t.Errorf("%d Rewrite and %d StageDraft calls", r, s)
+		}
+	})
+
+	t.Run("none placed", func(t *testing.T) {
+		t.Parallel()
+		for name, texts := range map[string][]sdk.RewriteText{
+			"unknown id": {{ID: "s99", Text: "Something else."}},
+			"unchanged":  rw(sentence),
+			"empty":      nil,
+		} {
+			d := one()
+			d.rewrites = texts
+			g := draftRig(t, d, answersBody)
+			rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+			if f := updateFlash(t, rec); f.Message != "The rewrite plugin answered, but none of its rewrites could be placed. No draft was made." {
+				t.Errorf("%s: flash = %q", name, f.Message)
+			}
+			if _, s := d.calls(); s != 0 {
+				t.Errorf("%s: staged", name)
+			}
+		}
+	})
+
+	t.Run("first rewrite per id wins", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		d.rewrites = []sdk.RewriteText{{ID: "s1", Text: "First answer."}, {ID: "s1", Text: "Second answer."}}
+		g := draftRig(t, d, answersBody)
+		draftPost(g, "owner-token", sum, answerIDs()[0])
+		if len(d.staged) != 1 || !strings.Contains(d.staged[0], "First answer.") || strings.Contains(d.staged[0], "Second") {
+			t.Errorf("staged = %q", d.staged)
+		}
+	})
+
+	t.Run("editor", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		g := draftRig(t, d, answersBody)
+		if rec := draftPost(g, "editor-token", sum, answerIDs()[0]); rec.Code != 403 {
+			t.Errorf("status %d, want 403", rec.Code)
+		}
+		if d.opens != 0 {
+			t.Error("a forbidden press reached the drafter")
+		}
+		if r, s := d.calls(); r != 0 || s != 0 {
+			t.Errorf("%d Rewrite and %d StageDraft calls", r, s)
+		}
+	})
+
+	t.Run("unreadable page", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		g := draftRig(t, d, answersBody)
+		for name, id := range map[string]uuid.UUID{"unknown": uuid.New(), "malformed": uuid.Nil} {
+			if rec := draftPost(g, "owner-token", sum, id); rec.Code != 404 {
+				t.Errorf("%s: status %d, want 404", name, rec.Code)
+			}
+		}
+		if r, s := d.calls(); r != 0 || s != 0 {
+			t.Errorf("%d Rewrite and %d StageDraft calls", r, s)
+		}
+	})
+
+	t.Run("csrf", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		g := draftRig(t, d, answersBody)
+		form := url.Values{"page": {answerIDs()[0].String()}, "sum": {sum}}
+		if rec := g.do("POST", "/admin/analytics/answers/draft", "owner-token", form, map[string]string{"X-CSRF-Token": ""}); rec.Code != 403 {
+			t.Errorf("no CSRF = %d, want 403", rec.Code)
+		}
+		if r, s := d.calls(); r != 0 || s != 0 {
+			t.Errorf("%d Rewrite and %d StageDraft calls", r, s)
 		}
 	})
 }

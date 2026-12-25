@@ -88,6 +88,7 @@ var auditLabels = map[string]string{
 	"settings.review":              "Turned review on or off",
 	"changeset.suggestion.approve": "Approved a plugin suggestion",
 	"changeset.suggestion.reject":  "Rejected a plugin suggestion",
+	"answers.draft":                "Asked a rewrite plugin for a draft",
 	"plugin.run.cancel":            "Cancelled a plugin run",
 	"plugin.mail_quota":            "Changed a plugin's mail quota",
 	"plugin.event_link":            "Switched a plugin event link",
