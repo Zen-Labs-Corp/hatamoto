@@ -195,6 +195,11 @@ type plugin struct {
 	mu     sync.RWMutex // RLock per call; Lock to close
 	closed bool
 
+	// closing ends closeGrace after close starts: it cancels the calls still
+	// in flight, so close does not wait out a long hook timeout.
+	closing       context.Context
+	cancelClosing context.CancelFunc
+
 	discarded atomic.Int64
 
 	brkMu    sync.Mutex
@@ -423,13 +428,16 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 	if err != nil {
 		return fmt.Errorf("wasmhost: compile %s: %w", m.Name, err)
 	}
+	closing, cancelClosing := context.WithCancel(context.Background())
 	p := &plugin{
-		manifest:  m,
-		compiled:  compiled,
-		slots:     make(chan struct{}, m.Limits.MaxInstances),
-		log:       h.log.With(slog.String("plugin", m.Name)),
-		wasmBytes: int64(len(wasm)),
-		now:       h.now,
+		closing:       closing,
+		cancelClosing: cancelClosing,
+		manifest:      m,
+		compiled:      compiled,
+		slots:         make(chan struct{}, m.Limits.MaxInstances),
+		log:           h.log.With(slog.String("plugin", m.Name)),
+		wasmBytes:     int64(len(wasm)),
+		now:           h.now,
 	}
 	// A wasm start section runs during instantiation: bound it like a cold
 	// start in Call.
@@ -460,7 +468,8 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 	return nil
 }
 
-// Unload removes the plugin and frees its runtime once in-flight calls end.
+// Unload removes the plugin and frees its runtime. Calls in flight get
+// closeGrace to finish, then are cancelled.
 func (h *Host) Unload(ctx context.Context, name string) bool {
 	h.mu.Lock()
 	old := *h.reg.Load()
@@ -625,8 +634,15 @@ func (h *Host) HasExport(name, export string) bool {
 	return inst.FunctionExists(export)
 }
 
+// closeGrace is how long close lets calls in flight finish before it cancels
+// them: short calls are never cut, a long hook timeout is not waited out.
+var closeGrace = 2 * time.Second
+
+// close frees the plugin once its calls in flight have returned, cancelling
+// those still running after closeGrace.
 func (p *plugin) close(ctx context.Context) {
-	p.mu.Lock() // waits for in-flight calls, each bounded by the timeout
+	defer time.AfterFunc(closeGrace, p.cancelClosing).Stop()
+	p.mu.Lock() // waits for the calls in flight to return
 	defer p.mu.Unlock()
 	p.closed = true
 	p.pmu.Lock()
@@ -746,6 +762,10 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		return nil, err
 	}
 	defer p.mu.RUnlock()
+	// A close of this plugin cancels the call, as a caller that went away.
+	ctx, cancelCaller := context.WithCancel(ctx)
+	defer cancelCaller()
+	defer context.AfterFunc(p.closing, cancelCaller)()
 	if !p.allow(export) {
 		return nil, fmt.Errorf("%w: %s.%s", ErrCircuitOpen, name, export)
 	}
