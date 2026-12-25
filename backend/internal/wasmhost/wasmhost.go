@@ -195,7 +195,7 @@ type plugin struct {
 	mu     sync.RWMutex // RLock per call; Lock to close
 	closed bool
 
-	// closing ends closeGrace after close starts: it cancels the calls still
+	// closing ends closeGraceFor after close starts: it cancels the calls still
 	// in flight, so close does not wait out a long hook timeout.
 	closing       context.Context
 	cancelClosing context.CancelFunc
@@ -469,7 +469,7 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 }
 
 // Unload removes the plugin and frees its runtime. Calls in flight get
-// closeGrace to finish, then are cancelled.
+// closeGraceFor to finish, then are cancelled.
 func (h *Host) Unload(ctx context.Context, name string) bool {
 	h.mu.Lock()
 	old := *h.reg.Load()
@@ -634,14 +634,25 @@ func (h *Host) HasExport(name, export string) bool {
 	return inst.FunctionExists(export)
 }
 
-// closeGrace is how long close lets calls in flight finish before it cancels
-// them: short calls are never cut, a long hook timeout is not waited out.
+// closeGrace is how long close lets the calls of a rewrite provider finish
+// before it cancels them: a short call is never cut, the provider's long
+// backstop is not waited out. Every other plugin gets its call backstop (see
+// closeGraceFor), so a reload or unload never cuts a call that its own
+// timeouts would let finish.
 var closeGrace = 2 * time.Second
 
+// closeGraceFor is the grace close gives the calls of a plugin in flight.
+func closeGraceFor(m sdk.Manifest) time.Duration {
+	if m.RewriteProvider {
+		return closeGrace
+	}
+	return time.Duration(callBackstopMS(m)) * time.Millisecond
+}
+
 // close frees the plugin once its calls in flight have returned, cancelling
-// those still running after closeGrace.
+// those still running after closeGraceFor.
 func (p *plugin) close(ctx context.Context) {
-	defer time.AfterFunc(closeGrace, p.cancelClosing).Stop()
+	defer time.AfterFunc(closeGraceFor(p.manifest), p.cancelClosing).Stop()
 	p.mu.Lock() // waits for the calls in flight to return
 	defer p.mu.Unlock()
 	p.closed = true

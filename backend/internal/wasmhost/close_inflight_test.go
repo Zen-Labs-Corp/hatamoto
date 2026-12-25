@@ -3,19 +3,24 @@ package wasmhost
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"hatamoto.dev/sdk"
 )
 
-// Unload does not wait out a long hook timeout: a call still running after
-// closeGrace is cancelled.
+// Unload does not wait out a rewrite provider's long backstop: a call still
+// running after closeGrace is cancelled.
 func TestUnloadCancelsInFlightCall(t *testing.T) {
 	defer func(g time.Duration) { closeGrace = g }(closeGrace)
 	closeGrace = 300 * time.Millisecond
 	h := newHost(t)
-	load(t, h, "slow", sdk.Limits{HookTimeoutsMS: timeouts(10000, "hostile_loop")})
+	m := manifest("slow", sdk.Limits{HookTimeoutsMS: timeouts(10000, "hostile_loop")})
+	m.RewriteProvider = true
+	if err := h.load(context.Background(), m, hostileWasm); err != nil {
+		t.Fatal(err)
+	}
 
 	done := make(chan error, 1)
 	go func() {
@@ -41,5 +46,50 @@ func TestUnloadCancelsInFlightCall(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("the in-flight call did not return")
+	}
+}
+
+// An ordinary plugin's grace is its call backstop, not closeGrace: a call that
+// outlives closeGrace still finishes across an unload.
+func TestUnloadLetsOrdinaryPluginCallFinish(t *testing.T) {
+	defer func(g time.Duration) { closeGrace = g }(closeGrace)
+	closeGrace = 100 * time.Millisecond
+	h := newHost(t)
+	h.SetHostCall(func(context.Context, string, []byte) []byte {
+		time.Sleep(700 * time.Millisecond)
+		return []byte("slept")
+	})
+	load(t, h, "plain", sdk.Limits{})
+
+	type result struct {
+		out string
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		out, err := call(h, "plain", "host_call", "x")
+		done <- result{out, err}
+	}()
+	time.Sleep(200 * time.Millisecond) // inside the host call, past closeGrace
+
+	if !h.Unload(context.Background(), "plain") {
+		t.Fatal("unload reported not loaded")
+	}
+	select {
+	case r := <-done:
+		if r.err != nil || !strings.Contains(r.out, "slept") {
+			t.Fatalf("the in-flight call was cut: %q %v", r.out, r.err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the in-flight call did not return")
+	}
+}
+
+func TestCloseGraceFor(t *testing.T) {
+	if got := closeGraceFor(sdk.Manifest{RewriteProvider: true}); got != closeGrace {
+		t.Errorf("rewrite provider: %s", got)
+	}
+	if got := closeGraceFor(sdk.Manifest{}); got != 10*time.Second {
+		t.Errorf("plain plugin: %s", got)
 	}
 }
