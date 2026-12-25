@@ -134,3 +134,28 @@ func TestPrivateAssetsFallsBackToToday(t *testing.T) {
 		t.Fatalf("no today engine: code %d, want 404", w.Code)
 	}
 }
+
+func TestPrivateAssetsDoesNotReflectMarkup(t *testing.T) {
+	const payload = "<script>alert(1)</script>"
+	// http.FileServer answers a path ending in /index.html with an HTML redirect
+	// body that echoes the request path; the handler below stands in for it.
+	echo := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusMovedPermanently)
+		_, _ = w.Write([]byte(`<a href="` + r.URL.Path + "?" + r.URL.RawQuery + `">Moved</a>`))
+	})
+	r := httptest.NewRequest("GET", "/theme/assets/x", nil)
+	r.URL.Path = "/theme/assets/" + payload
+	r.URL.RawQuery = payload
+	w := httptest.NewRecorder()
+	privateAssets(echo, nil).ServeHTTP(w, r)
+	if strings.Contains(w.Body.String(), "<script>") {
+		t.Fatalf("markup reflected unescaped: %q", w.Body.String())
+	}
+	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Fatalf("Content-Type = %q, want text/plain", ct)
+	}
+	if w.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal("missing nosniff")
+	}
+}
