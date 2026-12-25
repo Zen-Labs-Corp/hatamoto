@@ -21,7 +21,7 @@ func TestBlogEditorCrawlerSwitch(t *testing.T) {
 		if f.Get("seo_crawler") != "" || f.Get("_seo_crawler") != "1" {
 			t.Errorf("switch should be unchecked with its marker: %q %q", f.Get("seo_crawler"), f.Get("_seo_crawler"))
 		}
-		has(t, body, crawlerHint)
+		has(t, body, crawlerHint, `aria-describedby="seo_crawler-help seo_crawler-note"`)
 		lacks(t, body, `/edit/crawler-sheet`)
 		if at, seo := strings.Index(body, `name="seo_crawler"`), strings.Index(body, `id="be-tabpanel-seo"`); seo < 0 || at < seo {
 			t.Errorf("the switch is not in the SEO and AEO panel: %d %d", at, seo)

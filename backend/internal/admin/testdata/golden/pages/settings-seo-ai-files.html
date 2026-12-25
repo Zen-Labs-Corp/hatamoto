@@ -138,6 +138,10 @@
 <p class="hm-field__help" id="ai-full-help">Every page as Markdown, up to the size limit. Off answers 404.</p>
 </div>
 <div class="hm-field">
+<label class="hm-field__check hm-switch" for="ai-crawler"><input class="hm-field__box" type="checkbox" role="switch" id="ai-crawler" name="ai_crawler" value="true" aria-describedby="ai-crawler-help"><span>Serve crawler versions</span></label><input type="hidden" name="ai_crawler" value="false">
+<p class="hm-field__help" id="ai-crawler-help">AI crawlers get the fact sheet of posts with Crawler version on. People and search engines always get the page.</p>
+</div>
+<div class="hm-field">
 <label class="hm-field__label" for="ai-summary">Summary override</label>
 <textarea class="hm-field__control" id="ai-summary" name="ai_summary" rows="3" aria-describedby="ai-summary-help" maxlength="300">Acme Studio builds websites for small firms in Lisbon.</textarea>
 <p class="hm-field__help" id="ai-summary-help">Leave empty to use the site tagline or business profile.</p>
