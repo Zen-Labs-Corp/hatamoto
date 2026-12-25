@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Answers page makes a draft with better wording from a rewrite plugin
+
+- **What.** For a page with a skipped sentence, the Answers page detail shows what a draft would do. With no rewrite plugin installed it says so. With one, **Make a draft** sends the skipped sentences that can be changed in place (at most 20) and the locale to that plugin, and stages the better wording as a suggested edit; **Review the draft** opens it on the plugin's changeset page. Nothing is published until you approve it, and an undecided suggestion is deleted after 72 hours. Only a viewer with `plugin.changeset.review` sees the button. A press is refused while a suggestion for the page is open.
+- **Compatibility.** SDK 0.37.0 adds the `answers.rewrite` filter, permission and `rewrite_provider` manifest field, additive; existing plugins are unaffected.
+- **Plugins.** `^0.37` for a plugin that offers rewrites. See [answers.rewrite](site/plugins/hooks-and-events.md#answers-rewrite).
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: API keys install and activate themes over REST
 
 - **What.** `write:themes` now also unlocks `POST /api/v1/themes/upload` (a raw signed `.hmp`, `application/octet-stream`), `POST /api/v1/themes/install` (`{"name": "<theme>"}` from the registry) and `POST /api/v1/themes/{name}/activate`, with the same signature and confirmation rules as the admin. A replace that needs confirmation answers 409 until sent again with `?confirm=true`; an activation that would lose section types answers 409 until sent with `{"force":true}`. Changes are audited as the key, with `via: api`. In `PUT /api/v1/themes/{name}/settings` a `null` value now removes the stored value.
