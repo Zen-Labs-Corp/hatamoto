@@ -13,9 +13,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/auth"
+	"hatamoto.dev/core/internal/authzsubject"
 	"hatamoto.dev/core/internal/middleware"
-	"hatamoto.dev/core/internal/user"
 )
 
 const (
@@ -127,8 +128,14 @@ func (g *asOfGate) adminClaims(r *http.Request) (*auth.Claims, bool) {
 		return nil, false
 	}
 	claims, err := g.validate(r.Context(), c.Value)
-	if err != nil || claims == nil || !(claims.IsSuperadmin || claims.Role == string(user.RoleOwner)) {
+	if err != nil || claims == nil {
 		return nil, false
+	}
+	if !claims.IsSuperadmin {
+		ok, err := authz.Can(r.Context(), authzsubject.ForSession(claims.UserID.String(), claims.Role), authz.ActionAuditRead, authz.Object{})
+		if err != nil || !ok {
+			return nil, false
+		}
 	}
 	return claims, true
 }
