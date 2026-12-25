@@ -216,3 +216,14 @@ func TestAnswerPageKeepsLoadedSchema(t *testing.T) {
 		t.Errorf("status %d, schema slug seen by PublicPath %q, want page", rec.Code, gotSlug)
 	}
 }
+
+func TestAnswerPageNameFallsBackToPath(t *testing.T) {
+	t.Parallel()
+	ents := seedAnswerEntities(t)
+	ents.ents[answerIDs()[0]].Name = ""
+	g := answersRig(t, &fakeAgentStats{}, ents)
+	rec := g.do("GET", answerPageURL(""), "owner-token", nil, nil)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<h1>/e1</h1>") {
+		t.Errorf("status %d, heading is not the path", rec.Code)
+	}
+}

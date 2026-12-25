@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"hatamoto.dev/core/authz"
@@ -187,7 +186,7 @@ func (a *Admin) handleAnswerPage(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, "answers: page read failed", err)
 		return
 	}
-	d7, d30, ferr := stats.EntityAIFetches(ctx, id, time.Now().UTC().Truncate(24*time.Hour))
+	d7, d30, ferr := stats.EntityAIFetches(ctx, id, today())
 	body := a.answerDetail(ctx, e, d7, d30, ferr)
 	body.Back = back
 	v := a.NewView(w, r, body.Name)
@@ -225,6 +224,9 @@ func (a *Admin) answerDetail(ctx context.Context, e *entity.Entity, d7, d30 int6
 		if p := pp(ctx, e); p != "" {
 			out.Path = p
 		}
+	}
+	if out.Name == "" {
+		out.Name = out.Path
 	}
 	fetch30, fetch7 := fmtNum(d30), fmtNum(d7)
 	if ferr != nil {
