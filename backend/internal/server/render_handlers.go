@@ -690,11 +690,13 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	if rr.Locale != "" {
 		r = r.WithContext(entity.WithVisibleLocales(r.Context(), rr.Locale))
 	}
+	// Only a render that can store tells what the cached page is.
+	tracks := cv.on && pageN == 0 && !uncached && h.asOfReq == nil && fallback == ""
 	if cv.on && rr.Page != nil && switchedPost(rr.Page.Entity) {
 		if !crawlerVary(r.Context()) {
 			r = withCrawlerVary(r)
 		}
-		if pageN == 0 {
+		if tracks {
 			h.crawler.remember(path, true)
 		}
 		if cv.ai && q == "" && fallback == "" && !filtered && !uncached && ag == nil && h.asOfReq == nil && !h.crawler.withheld(r.Context(), rr.Page) {
@@ -705,7 +707,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 			}
 			h.logger.WarnContext(r.Context(), "render: crawler version", "error", err, "path", path)
 		}
-	} else if cv.on && pageN == 0 {
+	} else if tracks {
 		h.crawler.remember(path, false)
 	}
 	v, err := h.buildView(r.Context(), r, rr)

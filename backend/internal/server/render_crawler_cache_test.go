@@ -202,3 +202,20 @@ func TestCrawlerConcurrentMissNeverMixes(t *testing.T) {
 		t.Errorf("stores = %v, want one of %q", f.cache.sets, key)
 	}
 }
+
+// A render that cannot store (here a per-request uncached one that sees the
+// switch off) must not make the set forget the cached switched page.
+func TestCrawlerUncachedRenderKeepsTheSwitchedPath(t *testing.T) {
+	f := crawlerCacheFixture(t)
+	f.crawlerGet("GET", "/p", uaFirefox)
+	if !f.h.crawler.isSwitched("/p") {
+		t.Fatal("the switched path was not remembered")
+	}
+	f.next = crawlerEntityPage("Facts", "post", false)
+	f.crawlerGet("GET", "/p", uaFirefox, func(r *http.Request) {
+		*r = *r.WithContext(withUncachedRequest(r.Context()))
+	})
+	if !f.h.crawler.isSwitched("/p") {
+		t.Error("an uncached render removed the switched path")
+	}
+}
