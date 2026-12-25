@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -161,8 +162,29 @@ func (g *asOfGate) verify(r *http.Request) (time.Time, bool) {
 	return at, true
 }
 
+// asOfEntrySameSite reports whether the browser vouches that the entry link was followed
+// from this site or typed: Sec-Fetch-Site same-origin or none, or, from a browser that
+// sends no Sec-Fetch-Site, a Referer on this host. same-site is refused: a sibling
+// subdomain can be someone else's site.
+func asOfEntrySameSite(r *http.Request) bool {
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "same-origin", "none":
+		return true
+	case "":
+		ref := r.Header.Get("Referer")
+		if ref == "" {
+			return false
+		}
+		u, err := url.Parse(ref)
+		return err == nil && u.Host != "" && u.Host == r.Host
+	}
+	return false
+}
+
 // handleAsOfEntry sets (when=<RFC 3339 time>) or clears (when=off) the as-of cookie for an
-// owner or superadmin, then redirects to next.
+// owner or superadmin, then redirects to next. Setting needs a same-site signal
+// (asOfEntrySameSite) so another site cannot switch an owner into the past view; clearing
+// is always open.
 func (s *Server) handleAsOfEntry(w http.ResponseWriter, r *http.Request) {
 	g := s.asOf
 	if g == nil {
@@ -179,6 +201,11 @@ func (s *Server) handleAsOfEntry(w http.ResponseWriter, r *http.Request) {
 	if q.Get(asOfParam) == "off" {
 		c.MaxAge = -1
 	} else {
+		if !asOfEntrySameSite(r) {
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, "Open the past view from the admin Timeline.", http.StatusForbidden)
+			return
+		}
 		at, err := time.Parse(time.RFC3339, q.Get(asOfParam))
 		now := g.now()
 		if err != nil || at.After(now) {

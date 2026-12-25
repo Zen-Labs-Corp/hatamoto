@@ -129,6 +129,7 @@ func TestAsOfEntry(t *testing.T) {
 	s := &Server{asOf: g}
 	do := func(target, session string) *httptest.ResponseRecorder {
 		r := asOfRequest(target)
+		r.Header.Set("Sec-Fetch-Site", "same-origin")
 		if session != "" {
 			r.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: session})
 		}
