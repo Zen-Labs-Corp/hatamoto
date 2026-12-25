@@ -49,7 +49,7 @@ The Go tokens are `sdk.EntityCreated`, `sdk.EntityUpdated`, `sdk.EntityPublished
 
 ## Failure handling
 
-`comment.check`, described under [Comment hooks](#comment-hooks), and `answers.rewrite`, described under [answers.rewrite](#answersrewrite), fail closed; every other filter follows the rule below.
+`comment.check`, described under [Comment hooks](#comment-hooks), and `answers.rewrite`, described under [answers.rewrite](#answers-rewrite), fail closed; every other filter follows the rule below.
 
 A filter that returns non-zero, traps, runs out of memory, exceeds its timeout or returns output that does not decode leaves the value as it was before that plugin. It is logged, the request goes on and the other plugins still run. An empty output from a filter means "unchanged". The instance that failed is discarded, while a guest that only reports an ordinary error (an error message plus non-zero status, no trap) keeps its instance.
 
