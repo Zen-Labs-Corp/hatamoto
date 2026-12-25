@@ -41,6 +41,10 @@ var (
 	// /forms/export never reach a key.
 	formID = `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`
 
+	// themeName is one theme-name-shaped segment. Real names match sdk.NamePattern;
+	// the handler answers 404 for anything not installed.
+	themeName = `[a-z0-9][a-z0-9-]{0,39}`
+
 	// keyRoutes is the complete, fail-closed list of routes an API key may
 	// reach through AuthOrAPIKey. Anything not listed is 403, whatever the
 	// key's scopes (including "*"). Patterns are anchored; ids are one
@@ -76,6 +80,12 @@ var (
 		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/tracking/?$`), authz.ActionSettingsManage},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
 		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
+		// Themes: list installed themes and read and change a theme's settings
+		// values; write:themes (owner-created keys only). No install, upload or
+		// activate rows.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/themes/?$`), authz.ActionThemeManage},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/themes/` + themeName + `/settings/?$`), authz.ActionThemeManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/themes/` + themeName + `/settings/?$`), authz.ActionThemeManage},
 		// Media: list and upload only; per-item routes stay closed.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/media/?$`), authz.ActionMediaRead},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/media/upload/?$`), authz.ActionMediaUpload},
