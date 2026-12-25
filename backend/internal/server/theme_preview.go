@@ -280,7 +280,9 @@ func (p *privateWriter) WriteHeader(code int) {
 	p.wrote = true
 	p.ResponseWriter.Header().Set("Cache-Control", cachePrivate)
 	p.ResponseWriter.Header().Set("X-Content-Type-Options", "nosniff")
-	if strings.HasPrefix(strings.ToLower(p.ResponseWriter.Header().Get("Content-Type")), "text/html") {
+	if !staticAssetType(p.ResponseWriter.Header().Get("Content-Type")) {
+		// Anything that is not a known static asset (error pages, redirect
+		// links echoing the request path) is served as escaped plain text.
 		p.escape = true
 		p.ResponseWriter.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		p.ResponseWriter.Header().Del("Content-Length")
@@ -302,6 +304,22 @@ func (p *privateWriter) Write(b []byte) (int, error) {
 		return len(b), nil
 	}
 	return p.ResponseWriter.Write(b)
+}
+
+// staticAssetType reports whether ct is a non-HTML static asset type that may
+// be passed through unescaped.
+func staticAssetType(ct string) bool {
+	ct = strings.ToLower(strings.TrimSpace(strings.SplitN(ct, ";", 2)[0]))
+	switch {
+	case strings.HasPrefix(ct, "image/"), strings.HasPrefix(ct, "font/"), strings.HasPrefix(ct, "audio/"), strings.HasPrefix(ct, "video/"):
+		return ct != "image/svg+xml"
+	}
+	switch ct {
+	case "text/css", "text/javascript", "application/javascript", "application/json",
+		"application/font-woff", "application/font-woff2", "application/octet-stream", "application/wasm":
+		return true
+	}
+	return false
 }
 
 // release sends the held 404 with an empty body.
