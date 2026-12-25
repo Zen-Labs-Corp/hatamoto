@@ -1,0 +1,12 @@
+{{template "layouts/shell" .}}
+{{define "modules"}}@hm/aia{{end}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" .Title "Description" .Lede "CSRF" $.CSRF "Range" .Range}}
+{{if .RangeErr}}{{template "hm/flash" (dict "Kind" "error" "Message" (printf "%s. Showing the last 30 days." .RangeErr) "Inline" true)}}{{end}}
+{{if .Err}}{{template "hm/flash" (dict "Kind" "error" "Message" .Err "Inline" true)}}{{end}}
+{{with .Body}}<div class="hm-stack">
+{{template "hm/card-start" (dict "ID" "w-an-list" "Title" "Pages, most read by AI first" "Description" "Published pages AI agents fetched in the selected period, with the sentences an AI answer tool could quote." "Heading" "h2")}}
+<p class="hm-aia-small hm-aia-note hm-aia-lead">A quotable fact is a sentence with a number, a date, a name or a definition. This is a rule-based estimate for English text, not a prediction of what an AI tool will quote.</p>
+{{template "hm/aia-rows" .Rows}}
+{{template "hm/card-end"}}
+</div>{{end}}
+{{end}}{{end}}

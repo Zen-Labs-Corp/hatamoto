@@ -5,6 +5,7 @@ GET /admin/accept -> admin.(*Admin).handleAcceptForm-fm
 GET /admin/analytics -> admin.(*Admin).analyticsSectionSelect.func1
 GET /admin/analytics/agents/robots -> admin.redirect301.func1
 GET /admin/analytics/agents/{id} -> admin.(*Admin).handleAgentPage-fm
+GET /admin/analytics/answers -> admin.(*Admin).analyticsSection.func1
 GET /admin/analytics/content -> admin.(*Admin).analyticsSection.func1
 GET /admin/analytics/conversions -> admin.(*Admin).analyticsSection.func1
 GET /admin/analytics/conversions/export.csv -> admin.(*Admin).handleConversionsExport-fm

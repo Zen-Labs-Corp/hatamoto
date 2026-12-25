@@ -49,6 +49,7 @@ func (a *Admin) mountAnalytics(authed *httpx.Group) {
 	authed.HandleFunc("GET /analytics/conversions/export.csv", a.handleConversionsExport)
 	authed.HandleFunc("GET /analytics/crawlers", legacyTabs(a.adminPath, a.analyticsSection("ai-crawlers", a.buildCrawlers)))
 	authed.HandleFunc("GET /analytics/content", a.analyticsSection("ai-content", a.buildContent))
+	authed.HandleFunc("GET /analytics/answers", a.analyticsSection("ai-answers", a.buildAnswers))
 	authed.HandleFunc("GET /analytics/google", a.analyticsSection("ai-google", a.buildGoogle))
 	authed.HandleFunc("GET /analytics/referrals", a.analyticsSection("ai-referrals", a.buildReferrals))
 	authed.HandleFunc("GET /analytics/health", a.analyticsSection("ai-health", a.buildHealth))

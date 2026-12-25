@@ -155,6 +155,7 @@ func TestPagesDeclareEntryModules(t *testing.T) {
 		"analytics/overview":       {"@hm/aia"},
 		"analytics/crawlers":       {"@hm/aia"},
 		"analytics/content":        {"@hm/aia"},
+		"analytics/answers":        {"@hm/aia"},
 		"analytics/google":         {"@hm/aia"},
 		"analytics/traffic":        {"@hm/aia"},
 		"analytics/conversions":    {"@hm/aia"},

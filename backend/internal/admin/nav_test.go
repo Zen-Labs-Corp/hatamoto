@@ -223,7 +223,7 @@ func TestAnalyticsSubNavOrder(t *testing.T) {
 	for _, s := range analyticsArea.forPrefix("/admin", roleViewer("owner")) {
 		got = append(got, s.ID)
 	}
-	want := []string{"ai-overview", "ai-traffic", "ai-conversions", "ai-content", "ai-crawlers", "ai-google", "ai-referrals", "ai-health"}
+	want := []string{"ai-overview", "ai-traffic", "ai-conversions", "ai-content", "ai-answers", "ai-crawlers", "ai-google", "ai-referrals", "ai-health"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("analytics sub-nav = %v, want %v", got, want)
 	}

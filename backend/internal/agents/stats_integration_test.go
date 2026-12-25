@@ -37,21 +37,23 @@ func TestStatsRepository_Integration(t *testing.T) {
 
 	marker := "it-" + uuid.NewString()[:8]
 	aiSource := marker // unique rollup key so other rows in the DB do not skew counts
-	schemaID, entityID, neverID := uuid.New(), uuid.New(), uuid.New()
+	schemaID, draftSchemaID, entityID, neverID, draftID := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	path := "/" + marker
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 	t.Cleanup(func() {
 		p := db.Pool()
 		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_agent_hits WHERE path = $1`, path)
-		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_agent_daily WHERE agent_id = $1`, marker)
+		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_agent_daily WHERE agent_id = ANY($1)`, []string{marker, marker + "-draft"})
 		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_analytics_daily WHERE key = $1`, aiSource)
-		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_entities WHERE id = ANY($1)`, []uuid.UUID{entityID, neverID})
-		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_entity_schemas WHERE id = $1`, schemaID)
+		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_entities WHERE id = ANY($1)`, []uuid.UUID{entityID, neverID, draftID})
+		_, _ = p.Exec(ctx, `DELETE FROM hatamoto_entity_schemas WHERE id = ANY($1)`, []uuid.UUID{schemaID, draftSchemaID})
 	})
 
 	exec(`INSERT INTO hatamoto_entity_schemas (id, name, slug, schema) VALUES ($1, $2, $2, '{}')`, schemaID, marker)
-	exec(`INSERT INTO hatamoto_entities (id, schema_id, name, slug, status, published_at) VALUES ($1,$2,'Fetched',$3,'published',now()), ($4,$2,'Never',$5,'published',now())`,
-		entityID, schemaID, marker+"-a", neverID, marker+"-b")
+	// The draft lives in its own schema so the per-type counts of the other subtests stay exact.
+	exec(`INSERT INTO hatamoto_entity_schemas (id, name, slug, schema) VALUES ($1, $2, $2, '{}')`, draftSchemaID, marker+"-d")
+	exec(`INSERT INTO hatamoto_entities (id, schema_id, name, slug, status, published_at) VALUES ($1,$2,'Fetched',$3,'published',now()), ($4,$2,'Never',$5,'published',now()), ($6,$8,'Draft',$7,'draft',NULL)`,
+		entityID, schemaID, marker+"-a", neverID, marker+"-b", draftID, marker+"-c", draftSchemaID)
 
 	// Rollup: 10 AI hits (6 verified, 1 spoofed, 1 unverifiable, 2 pending) on the entity,
 	// 3 hits on a 404, 4 from a non-AI purpose (must not count as AI).
@@ -59,7 +61,8 @@ func TestStatsRepository_Integration(t *testing.T) {
 	exec(`INSERT INTO hatamoto_agent_daily (day, agent_id, path, status, operator, purpose, entity_id, hits, verified_hits, spoofed_hits, unverifiable_hits)
 		VALUES ($1,$2,$3,200,'OpenAI','training',$4,10,6,1,1),
 		       ($1,$2,$5,404,'OpenAI','training',NULL,3,0,0,3),
-		       ($1,$2,'/seo','200','Ahrefs','seo',NULL,4,0,0,4)`, day, marker, path, entityID, path+"-gone")
+		       ($1,$2,'/seo','200','Ahrefs','seo',NULL,4,0,0,4),
+		       ($1,$8,$6,200,'OpenAI','training',$7,5,0,0,5)`, day, marker, path, entityID, path+"-gone", path+"-draft", draftID, marker+"-draft")
 	// Old rollup day outside the range must not leak in.
 	exec(`INSERT INTO hatamoto_agent_daily (day, agent_id, path, status, operator, purpose, hits) VALUES ($1,$2,$3,200,'OpenAI','training',99)`,
 		today.AddDate(0, 0, -200), marker, path)
@@ -125,6 +128,34 @@ func TestStatsRepository_Integration(t *testing.T) {
 			if s.Key == "" {
 				t.Errorf("empty series key: %+v", s)
 			}
+		}
+	})
+
+	t.Run("published pages", func(t *testing.T) {
+		top, total, err := repo.TopPublishedPages(ctx, rg, Page{Limit: 500})
+		if err != nil || total == 0 {
+			t.Fatalf("top published pages: %v total=%d", err, total)
+		}
+		if total < len(top) {
+			t.Errorf("total %d < rows %d", total, len(top))
+		}
+		seen := 0
+		for _, p := range top {
+			switch {
+			case p.EntityID != nil && *p.EntityID == entityID:
+				seen++
+				// Only the rows attributed to the entity: the 10 rollup hits, not the entity-less InsertHits row.
+				if p.Path != path || p.Hits != 10 || p.EntityName == nil || *p.EntityName != "Fetched" || p.SchemaSlug == nil || *p.SchemaSlug != marker {
+					t.Errorf("published row = %+v", p)
+				}
+			case p.EntityID != nil && (*p.EntityID == neverID || *p.EntityID == draftID):
+				t.Errorf("unexpected entity in published pages: %+v", p)
+			case p.Path == path+"-gone" || p.Path == path+"-draft":
+				t.Errorf("unexpected path in published pages: %+v", p)
+			}
+		}
+		if seen != 1 {
+			t.Errorf("fetched entity appears %d times, want 1", seen)
 		}
 	})
 
