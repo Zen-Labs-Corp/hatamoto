@@ -69,7 +69,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	}
 	h := s.newRenderHandlers(s.renderEngine, s.infra.Cache)
 	s.renderHandlers = h
-	overrideAssets(h.preview, s.renderEngine)
+	overrideAssets(h.preview, s.asOf, s.renderEngine)
 	capture := func(next http.Handler) http.Handler {
 		return prefetchMiddleware(s.agentCaptureMiddleware(s.aiReferralMiddleware(next)))
 	}

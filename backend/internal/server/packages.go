@@ -8,6 +8,7 @@ import (
 
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/editionstate"
+	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/render"
@@ -95,6 +96,9 @@ func (s *Server) setupPackages() {
 				HeadFilter: pluginhost.HeadFilter(s.hooks), SiteGraphFilter: pluginhost.SiteGraphFilter(s.hooks), ExtSources: pluginhost.ExtSources(s.hooks), Data: s.renderData, Refs: s.renderData, Logger: s.logger,
 			})
 		}
+	}
+	if s.db != nil {
+		opts.History = history.NewStore(s.db)
 	}
 	s.packages = packages.NewManager(opts)
 	if s.plugins != nil {
