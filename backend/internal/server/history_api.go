@@ -95,6 +95,24 @@ func readableKinds(ctx context.Context) []history.Kind {
 	return out
 }
 
+// historyFloor is the oldest instant the kept history answers for; capped is false when the
+// owner keeps history forever (or no site config is wired).
+func (s *Server) historyFloor(ctx context.Context) (floor time.Time, capped bool, err error) {
+	read := s.historyYears
+	if read == nil {
+		if s.siteConfig == nil {
+			return time.Time{}, false, nil
+		}
+		read = s.siteConfig.HistoryRetentionYears
+	}
+	years, err := read(ctx)
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	floor, capped = history.RetentionFloor(time.Now(), years)
+	return floor, capped, nil
+}
+
 func toHistoryVersionDTO(v history.Version, withSnapshot bool) historyVersionDTO {
 	d := historyVersionDTO{
 		ID: v.ID, Kind: string(v.Kind), ObjectID: v.ObjectID, Op: v.Op,
@@ -165,6 +183,16 @@ func (s *Server) handleHistoryList(w http.ResponseWriter, r *http.Request) {
 	} else {
 		lq.Kinds = readableKinds(r.Context())
 	}
+	floor, capped, err := s.historyFloor(r.Context())
+	if err != nil {
+		s.logger.Error("history retention", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to read history")
+		return
+	}
+	if capped {
+		// Hide what Prune would delete; clamping From would also hide current states that began earlier.
+		lq.Floor = floor
+	}
 
 	page, err := s.historyAPI.List(r.Context(), lq)
 	switch {
@@ -212,6 +240,16 @@ func (s *Server) handleHistoryAsOf(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "as_of must not be in the future")
 			return
 		}
+	}
+	floor, capped, err := s.historyFloor(r.Context())
+	if err != nil {
+		s.logger.Error("history retention", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to read history")
+		return
+	}
+	if capped && at.Before(floor) {
+		writeError(w, http.StatusGone, "as_of is outside the kept history")
+		return
 	}
 	v, err := s.historyAPI.AsOf(r.Context(), kind, r.PathValue("id"), at)
 	switch {
@@ -270,10 +308,19 @@ func (s *Server) handleTimeline(w http.ResponseWriter, r *http.Request) {
 		tq.Kinds = readableKinds(r.Context())
 	}
 
+	floor, capped, err := s.historyFloor(r.Context())
+	if err != nil {
+		s.logger.Error("history retention", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to read history")
+		return
+	}
+	if capped && (tq.From.IsZero() || tq.From.Before(floor)) {
+		tq.From = floor
+	}
+
 	// An empty Kinds means every kind to the store, so "no readable kind" never reaches it.
 	var page history.TimelinePage
 	if tq.Kinds == nil || len(tq.Kinds) > 0 {
-		var err error
 		if page, err = s.historyAPI.Timeline(r.Context(), tq); err != nil {
 			s.logger.Error("history timeline failed", "error", err)
 			writeError(w, http.StatusInternalServerError, "failed to read history")
