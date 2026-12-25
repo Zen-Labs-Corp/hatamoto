@@ -92,6 +92,16 @@ func TestVersionRetentionHistoryYears(t *testing.T) {
 	if svc.years != nil || len(p.events) != 2 || p.events[1].Detail["new"] != "forever" || p.events[1].Detail["old"] != 5 {
 		t.Fatalf("years %v, audit %+v", svc.years, p.events)
 	}
+	// A form without the history field keeps a stored cap.
+	svc.years = ptr(5)
+	n := len(svc.yearsSaved)
+	if rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}}, nil); rec.Code != 303 {
+		t.Fatalf("keep-only save = %d", rec.Code)
+	}
+	if len(svc.yearsSaved) != n || svc.years == nil || *svc.years != 5 {
+		t.Fatalf("a post without history reset the cap: %v saved %v", svc.years, svc.yearsSaved)
+	}
+	svc.years = nil
 	// Unchanged: nothing saved, nothing audited.
 	p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}, "history": {"forever"}}, nil)
 	if len(svc.yearsSaved) != 2 || len(p.events) != 2 {

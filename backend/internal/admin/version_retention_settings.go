@@ -89,6 +89,10 @@ func (a *Admin) handleVersionRetentionSave(w http.ResponseWriter, r *http.Reques
 	raw := strings.TrimSpace(r.PostFormValue("keep"))
 	rawYears := strings.TrimSpace(r.PostFormValue("years"))
 	forever := r.PostFormValue("history") != "years"
+	if !r.PostForm.Has("history") && oldYears != nil {
+		// A form that does not carry the field (a tab left open across an upgrade) keeps the stored cap.
+		forever, rawYears = false, strconv.Itoa(*oldYears)
+	}
 	f := versionRetentionData{Keep: raw, Years: rawYears, HistoryOptions: historyOptions(forever)}
 
 	n, err := strconv.Atoi(raw)
