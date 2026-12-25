@@ -193,6 +193,9 @@ func TestCrawlerConcurrentMissNeverMixes(t *testing.T) {
 			assertSheet(t, "crawler", w, "# Facts\n")
 		} else {
 			assertPage(t, "browser", w)
+			if !hasVary(w, "User-Agent") {
+				t.Errorf("browser %d: Vary %q lacks User-Agent", i, w.Header().Values("Vary"))
+			}
 		}
 	}
 	if len(f.cache.sets) != 1 || f.cache.sets[0] != key {

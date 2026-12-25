@@ -904,6 +904,10 @@ func (h *renderHandlers) staticPage(r *http.Request, body []byte) ([]byte, bool)
 // page was cached wins, then validators (304) and the encoded variant. hitGen
 // is the cache token read before the page itself.
 func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, path, key string, body []byte, hitGen uint64) {
+	// A flight follower started before the leader recorded the path: re-check.
+	if !crawlerVary(r.Context()) && h.crawler.classify(r, h.hosting).on && h.crawler.isSwitched(path) {
+		r = withCrawlerVary(r)
+	}
 	// The redirect lookup is cheap (cached in the redirect service).
 	if h.redirectIfMatched(w, r, path) {
 		return
