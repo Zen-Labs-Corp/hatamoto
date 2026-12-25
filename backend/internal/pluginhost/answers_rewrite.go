@@ -49,6 +49,20 @@ func (r *Runtime) RewriteSource() (info RewriteSourceInfo, n int) {
 	return info, n
 }
 
+// RewriteUngranted names a loaded rewrite provider whose answers.rewrite filter
+// is not registered, which is the state before the owner grants the permission.
+// It is "" when there is none.
+func (r *Runtime) RewriteUngranted() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, s := range r.statuses {
+		if s.Loaded && s.Manifest.RewriteProvider && !slices.Contains(s.Hooks, sdk.AnswersRewriteF.Name) {
+			return s.Name
+		}
+	}
+	return ""
+}
+
 // Rewrite asks the plugin named plugin, the one the user was shown, for better
 // wording of in.Sentences. It calls only that plugin's filter, never the engine
 // chain, and only while it is still the single rewrite provider: otherwise it
@@ -186,14 +200,18 @@ func (r *Runtime) answersRewriteFilter(m sdk.Manifest, generic func(context.Cont
 }
 
 // cleanRewriteText makes s valid UTF-8 plain text on one line: control
-// characters are dropped (line breaks and tabs count as spaces) and runs of
-// whitespace collapse to one space. Markup is left as it is.
+// and format characters (bidi controls, zero-width) are dropped (line breaks
+// and tabs count as spaces) and runs of whitespace collapse to one space. The
+// zero-width non-joiner and joiner stay: spelling in Persian and Indic scripts
+// and emoji sequences need them. Markup is left as it is.
 func cleanRewriteText(s string) string {
 	s = strings.Map(func(r rune) rune {
 		switch {
 		case unicode.IsSpace(r):
 			return ' '
-		case unicode.IsControl(r):
+		case r == '\u200C' || r == '\u200D':
+			return r
+		case unicode.IsControl(r), unicode.Is(unicode.Cf, r):
 			return -1
 		}
 		return r

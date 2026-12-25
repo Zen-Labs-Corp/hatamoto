@@ -301,6 +301,7 @@ GET /plugin-ui/_sdk/bridge.js anon=404 read-only=404 author=404 contributor=404 
 GET /plugin-ui/{plugin}/{file...} anon=404 read-only=404 author=404 contributor=404 reviewer=404
 PATCH /admin/{rest...} anon=303 read-only=404 author=404 contributor=404 reviewer=404
 POST /admin/accept anon=200 read-only=200 author=200 contributor=200 reviewer=200
+POST /admin/analytics/answers/draft anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/analytics/crawlers/robots anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/analytics/traffic/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/builder/blocks/{id}/detach anon=303 read-only=403 author=403 contributor=403 reviewer=403

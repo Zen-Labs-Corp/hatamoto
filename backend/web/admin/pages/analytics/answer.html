@@ -11,9 +11,14 @@
 {{range .Paras}}<ul class="hm-aia-sentences">{{range .Sentences}}<li>{{template "hm/badge" (dict "Kind" .Kind "Label" .Label)}} {{.Text}} <span class="hm-aia-small">{{.Why}}</span></li>{{end}}</ul>{{end}}
 {{if .Paras}}<p class="hm-aia-small hm-aia-note">Key: {{template "hm/badge" (dict "Kind" "success" "Label" "Likely quoted")}} has a concrete fact; {{template "hm/badge" (dict "Kind" "warning" "Label" "Likely skipped")}} is vague, too short, too long or states no fact.</p>{{end}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" (dict "ID" "w-an-fix" "Title" "Fixes" "Description" "Rule-based suggestions. Edit the page, then watch AI fetches change." "Heading" "h3")}}
+{{$d := .Draft}}{{$edit := .EditHref}}{{if and $d $d.Show}}{{if $d.CanPress}}<form method="post" action="{{$d.Action}}" class="hm-cardform">
+{{template "hm/csrf" $}}<input type="hidden" name="page" value="{{$d.Page}}"><input type="hidden" name="sum" value="{{$d.Sum}}">
+{{end}}{{end}}{{template "hm/card-start" (dict "ID" "w-an-fix" "Title" "Fixes" "Description" "Rule-based suggestions. Edit the page, then watch AI fetches change." "Heading" "h3")}}
 {{if .State}}{{template "hm/empty" (dict "Title" "Not scored." "Compact" true)}}{{else if .Fixes}}<ol>{{range .Fixes}}<li>{{.}}</li>{{end}}</ol>{{else}}{{template "hm/empty" (dict "Title" "Nothing to fix: every sentence states a concrete fact." "Compact" true)}}{{end}}
-{{with .EditHref}}{{template "hm/button" (dict "Label" "Edit this page" "Href" . "Variant" "primary")}}{{end}}
-{{template "hm/card-end"}}
+{{if and $d $d.Show}}{{with $d.Line}}<p class="hm-aia-small hm-aia-note">{{.}}</p>{{end}}
+{{if or $edit $d.ReviewHref $d.CanPress}}{{template "hm/card-foot"}}{{with $d.ReviewHref}}{{template "hm/button" (dict "Label" "Review the draft" "Href" .)}}{{end}}{{if $d.CanPress}}{{template "hm/button" (dict "Label" "Make a draft" "Type" "submit")}}{{end}}{{with $edit}}{{template "hm/button" (dict "Label" "Edit this page" "Href" . "Variant" "primary")}}{{end}}{{template "hm/card-foot-end"}}{{else}}{{template "hm/card-end"}}{{end}}
+{{else}}{{with $edit}}{{template "hm/button" (dict "Label" "Edit this page" "Href" . "Variant" "primary")}}{{end}}
+{{template "hm/card-end"}}{{end}}
+{{if and $d $d.Show $d.CanPress}}</form>{{end}}
 </div></div>{{end}}
 {{end}}{{end}}

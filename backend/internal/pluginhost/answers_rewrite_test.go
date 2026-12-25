@@ -53,8 +53,15 @@ func TestAnswersRewrite_Gating(t *testing.T) {
 		if _, n := r.rt.RewriteSource(); n != 0 {
 			t.Fatalf("RewriteSource n = %d, want 0", n)
 		}
+		if got := r.rt.RewriteUngranted(); got != "rewriter" {
+			t.Fatalf("RewriteUngranted = %q, want rewriter", got)
+		}
 		if _, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn); !errors.Is(err, ErrNoRewriteSource) {
 			t.Fatalf("err = %v, want ErrNoRewriteSource", err)
+		}
+		r.grantTo(t, "rewriter", sdk.PermAnswersRewrite)
+		if got := r.rt.RewriteUngranted(); got != "" {
+			t.Fatalf("RewriteUngranted after the grant = %q, want none", got)
 		}
 	})
 	t.Run("not a provider", func(t *testing.T) {
@@ -376,5 +383,23 @@ func TestDecodeOutput_AnswersRewriteMalformed(t *testing.T) {
 	good := `{"rewrites":[{"id":"s1","text":"A."}]}`
 	if _, err := decodeOutput(rewriteIn, in, []byte(good)); err != nil {
 		t.Errorf("a good answer was refused: %v", err)
+	}
+}
+
+func TestCleanRewriteTextDropsFormatChars(t *testing.T) {
+	for _, tc := range []struct{ name, in, want string }{
+		{"rtl override", "a\u202Eb", "ab"},
+		{"zero width space", "a\u200Bb", "ab"},
+		{"isolate", "a\u2066b\u2069", "ab"},
+		{"bom", "\uFEFFab", "ab"},
+		{"zwnj kept", "می\u200Cخواهم", "می\u200Cخواهم"},
+		{"zwj kept", "👩\u200D💻", "👩\u200D💻"},
+		{"plain kept", "Don\u2019t panic, café", "Don\u2019t panic, café"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cleanRewriteText(tc.in); got != tc.want {
+				t.Fatalf("cleanRewriteText(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
 	}
 }

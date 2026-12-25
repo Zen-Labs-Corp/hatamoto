@@ -57,6 +57,7 @@ func (a *Admin) mountAnalytics(authed *httpx.Group) {
 	authed.HandleFunc("GET /analytics/agents/robots", redirect301(a.adminPath+"/analytics/crawlers#w-cr-list"))
 	authed.HandleFunc("GET /analytics/pageviews", redirect301(a.adminPath+"/analytics/referrals"))
 	authed.HandleFunc("POST /analytics/crawlers/robots", a.handleRobotsSave)
+	authed.HandleFunc("POST /analytics/answers/draft", a.handleAnswerDraft)
 	authed.HandleFunc("POST /analytics/traffic/settings", a.handleTrafficSettings)
 	data := authed.Group("/analytics/data")
 	data.HandleFunc("GET /overview.json", a.jsonEndpoint(a.overviewJSON))
