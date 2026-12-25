@@ -22,6 +22,7 @@ func TestUnloadCancelsInFlightCall(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	p := (*h.reg.Load())["slow"]
 	done := make(chan error, 1)
 	go func() {
 		_, err := call(h, "slow", "hostile_loop", "")
@@ -43,6 +44,11 @@ func TestUnloadCancelsInFlightCall(t *testing.T) {
 		}
 		if errors.Is(err, ErrCircuitOpen) {
 			t.Fatalf("err = %v", err)
+		}
+		p.brkMu.Lock()
+		defer p.brkMu.Unlock()
+		if b := p.breakers["hostile_loop"]; b != nil {
+			t.Fatalf("the cancelled call was charged to the breaker: %d failures", b.fails)
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("the in-flight call did not return")
