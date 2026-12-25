@@ -20,6 +20,9 @@ var quoteRules = struct {
 	Abbrev []string
 	// DefinitionVerbs follow the subject of a definition ("X is a Y").
 	DefinitionVerbs []string
+	// NotSubjects are pronouns and dummy subjects: a sentence that starts with
+	// one is not a definition ("It is a good idea", "This means we can").
+	NotSubjects []string
 }{
 	MinWords: 6,
 	MaxWords: 35,
@@ -35,6 +38,10 @@ var quoteRules = struct {
 	},
 	Abbrev:          []string{"e.g.", "i.e.", "etc.", "mr.", "mrs.", "ms.", "dr.", "vs.", "st."},
 	DefinitionVerbs: []string{"is a", "is an", "is the", "are a", "are the", "means"},
+	NotSubjects: []string{
+		"it", "this", "that", "there", "these", "those", "he", "she", "they",
+		"we", "you", "which", "what", "here",
+	},
 }
 
 // Reason codes of a scored sentence. The strings are stable.
@@ -191,7 +198,11 @@ func hasDate(words, toks []string) bool {
 }
 
 // hasDefinition reports a definition verb after a subject of one to six words.
+// A pronoun or dummy subject ("It is a ...") is not a definition.
 func hasDefinition(toks []string) bool {
+	if len(toks) == 0 || slices.Contains(quoteRules.NotSubjects, toks[0]) {
+		return false
+	}
 	for _, v := range quoteRules.DefinitionVerbs {
 		if i := findPhrase(toks, v); i >= 1 && i <= 6 {
 			return true
