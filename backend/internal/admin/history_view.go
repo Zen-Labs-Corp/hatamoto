@@ -19,10 +19,13 @@ type HistoryReader interface {
 	Earliest(ctx context.Context) (time.Time, bool, error)
 }
 
-// mountHistory adds the owner-only date-to-instant entry. It asks the same
+// mountHistory adds the owner-only History page and date-to-instant entry. It asks the same
 // action as the past-view entry on the public site.
 func (a *Admin) mountHistory(authed *httpx.Group) {
 	g := authed.Group("", a.RequireCan(authz.ActionAuditRead))
+	if a.deps.History != nil {
+		g.HandleFunc("GET "+historyRel, a.handleHistory)
+	}
 	if a.deps.AsOfLink != nil {
 		g.HandleFunc("GET "+historyRel+"/view", a.handleHistoryView)
 	}
