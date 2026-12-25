@@ -216,7 +216,14 @@ func overrideAssets(p *themePreview, g *asOfGate, active *render.Engine) {
 		if g != nil && asOfPresent(r) {
 			if src, ok := g.requestSource(r); ok {
 				if eng, _ = src.engineFor(); eng != nil {
-					return privateAssets(eng.AssetHandler())
+					return privateAssets(eng.AssetHandler(), func() http.Handler {
+						if te, err := src.todayEngine(); err == nil {
+							if e, ok := te.(*render.Engine); ok {
+								return e.AssetHandler()
+							}
+						}
+						return nil
+					})
 				}
 			}
 		}
@@ -226,37 +233,64 @@ func overrideAssets(p *themePreview, g *asOfGate, active *render.Engine) {
 		if eng == nil {
 			return nil
 		}
-		return privateAssets(eng.AssetHandler())
+		return privateAssets(eng.AssetHandler(), nil)
 	})
 }
 
 // privateAssets serves another theme's assets with private, no-store, whatever
 // the asset handler sets, so a shared cache never keeps them under a live URL.
-func privateAssets(h http.Handler) http.Handler {
+// A 404 from h falls through to today (when not nil): a page rendered in today's
+// theme after the old one failed links today's bundle, not the old one's.
+func privateAssets(h http.Handler, today func() http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h.ServeHTTP(&privateWriter{ResponseWriter: w}, r)
+		pw := &privateWriter{ResponseWriter: w, hold404: today != nil}
+		h.ServeHTTP(pw, r)
+		if !pw.held {
+			return
+		}
+		if th := today(); th != nil {
+			pw.held, pw.hold404 = false, false
+			th.ServeHTTP(pw, r)
+			return
+		}
+		pw.release()
 	})
 }
 
-// privateWriter forces Cache-Control to private, no-store when the header is written.
+// privateWriter forces Cache-Control to private, no-store when the header is
+// written and can hold back a 404 so another handler may answer instead.
 type privateWriter struct {
 	http.ResponseWriter
-	wrote bool
+	hold404, held, wrote bool
 }
 
 func (p *privateWriter) WriteHeader(code int) {
-	if !p.wrote {
-		p.wrote = true
-		p.ResponseWriter.Header().Set("Cache-Control", cachePrivate)
+	if p.wrote || p.held {
+		return
 	}
+	if p.hold404 && code == http.StatusNotFound {
+		p.held = true
+		return
+	}
+	p.wrote = true
+	p.ResponseWriter.Header().Set("Cache-Control", cachePrivate)
 	p.ResponseWriter.WriteHeader(code)
 }
 
 func (p *privateWriter) Write(b []byte) (int, error) {
+	if p.held {
+		return len(b), nil
+	}
 	if !p.wrote {
 		p.WriteHeader(http.StatusOK)
 	}
 	return p.ResponseWriter.Write(b)
+}
+
+// release sends the held 404 with an empty body.
+func (p *privateWriter) release() {
+	p.held, p.hold404 = false, false
+	p.WriteHeader(http.StatusNotFound)
 }
 
 // inPreviewTheme wraps a view builder so the view is built for the previewed

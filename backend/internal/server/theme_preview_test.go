@@ -108,11 +108,29 @@ func TestPrivateAssetsKeepsNoStore(t *testing.T) {
 		_, _ = w.Write([]byte("old"))
 	})
 	w := httptest.NewRecorder()
-	privateAssets(old).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/img/logo.png", nil))
+	privateAssets(old, nil).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/img/logo.png", nil))
 	if got := w.Header().Get("Cache-Control"); got != cachePrivate {
 		t.Fatalf("Cache-Control = %q, want %q", got, cachePrivate)
 	}
 	if w.Body.String() != "old" {
 		t.Fatalf("body = %q", w.Body.String())
+	}
+}
+
+func TestPrivateAssetsFallsBackToToday(t *testing.T) {
+	old := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
+	today := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		_, _ = w.Write([]byte("today css"))
+	})
+	w := httptest.NewRecorder()
+	privateAssets(old, func() http.Handler { return today }).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/theme.abc.css", nil))
+	if w.Code != 200 || w.Body.String() != "today css" || w.Header().Get("Cache-Control") != cachePrivate {
+		t.Fatalf("got %d %q cc=%q", w.Code, w.Body.String(), w.Header().Get("Cache-Control"))
+	}
+	w = httptest.NewRecorder()
+	privateAssets(old, func() http.Handler { return nil }).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/x.css", nil))
+	if w.Code != 404 {
+		t.Fatalf("no today engine: code %d, want 404", w.Code)
 	}
 }
