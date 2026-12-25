@@ -148,6 +148,9 @@ POST /api/v1/schemas/{id}/impact -> (*Server).handleSchemaImpact-fm
 POST /api/v1/section-templates/ -> (*Server).handleCreateSectionTemplate-fm
 POST /api/v1/section-templates/{id}/use -> (*Server).handleRecordSectionTemplateUsage-fm
 POST /api/v1/terms/ -> hatamoto.dev/core/internal/taxonomy.(*Handlers).CreateTerm-fm
+POST /api/v1/themes/install -> (*themeInstallHandlers).handleInstall-fm
+POST /api/v1/themes/upload -> (*themeInstallHandlers).handleUpload-fm
+POST /api/v1/themes/{name}/activate -> (*themeInstallHandlers).handleActivate-fm
 POST /api/v1/track -> hatamoto.dev/core/internal/analytics.(*Handlers).Track-fm
 POST /api/v1/users/ -> (*Server).handleCreateUser-fm
 POST /forms/{slug}/submit -> (*Server).handlePublicFormPost-fm
