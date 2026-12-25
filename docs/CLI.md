@@ -24,6 +24,7 @@ hatamoto import <file.tar.gz> [--force]                          # --force impor
 hatamoto import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects] [--form-file FILE]... [--form-entries] [--no-forms]
 hatamoto import substack|ghost|feed <file> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
 hatamoto static export [--out DIR] [--target dir|s3]       # plain files of the public site (not the archive export)
+hatamoto render --as-of TIME [--out DIR] (--all | PATH...)  # the public site's HTML as it was at TIME
 hatamoto gallery build <theme>@<version> --package F --bundle PATH --out DIR [--base-url URL] [--timeout D] [--max-files N] [--max-bytes SIZE]
 hatamoto gallery build-kit <kit>@<version>|FILE --out DIR [--grant P,P] [--base-url URL] [--timeout D] [--max-files N] [--max-bytes SIZE]
 hatamoto gallery publish <theme>@<version> --out DIR [--kit]
@@ -190,6 +191,41 @@ static: export failed, /srv/site-static unchanged
 - The command needs `DATABASE_URL` and never migrates: with pending migrations it asks you to run `hatamoto migrate` first. It starts no worker and no listener.
 - Run it as the service user from the service's directory (or with `HATAMOTO_DATA` and `MEDIA_UPLOAD_DIR` set) so the server secret and the media directory resolve.
 - The admin Hosting page and automatic triggers come in a later change; until then this command is the way to run an export.
+
+## render
+
+`hatamoto render` writes the public site's HTML as it was at a past time. It uses the kept history of pages, menus, redirects and settings, so it answers questions such as what a page said last March. It is an operator command with database access: it needs no admin session, and it ignores the switches of the public content API.
+
+```
+hatamoto render --as-of 2026-03-14T09:30 --out ./snap /pricing /about
+hatamoto render --as-of 2026-03-14 --all --out ./snap
+```
+
+```
+$ hatamoto render --as-of 2026-03-14T09:30 --out ./snap /pricing /about
+render: as of 2026-03-14 09:30 Europe/Stockholm (2026-03-14T08:30:00Z)
+render: 2 pages written to ./snap (0 failed), theme Kiri
+
+$ hatamoto render --as-of 2026-03-14 --all --out ./snap
+render: as of 2026-03-14 23:59 Europe/Stockholm (2026-03-14T22:59:59Z)
+render: 412 pages written to ./snap (0 failed), theme Kiri
+
+$ hatamoto render --as-of 2019-01-01 /pricing
+render: 2019-01-01 is before the kept history
+```
+
+- `--as-of TIME` is required. Use RFC 3339 (`2026-03-14T08:30:00Z`), or `YYYY-MM-DD` and `YYYY-MM-DDTHH:MM` in the site timezone. A date alone means the end of that day in the site timezone. A time in the future is a usage error.
+- `--out DIR` is where the files go. The default is `render-` plus the UTC time, for example `render-20260314T0830`.
+- `PATH...` renders the given paths. Each starts with `/` and has no `..` and no query string. Flags may come before, between or after the paths. Each page is written to the same file name that `static export` uses, for example `/pricing` becomes `pricing/index.html`.
+- `--all` renders every page of the sitemap set as it was then, together with the files those pages need. The directory must be missing or empty. Use either `--all` or paths, not both.
+- The output is the public view at that time: published content only, as a visitor saw it. It has no notice bar. Robots, sitemap, `llms.txt` and feed files are not written, because they describe the site as it is today.
+- If history starts after TIME, the command renders the earliest recorded state and prints the time it used. If the owner's history retention is shorter than the distance to TIME, the command stops with `render: TIME is before the kept history`.
+- The pages use the theme that is active now, because theme history is not kept yet. The summary names it. When that theme cannot load, the pages use the built-in theme and a line after the summary says so.
+- The command never records traffic. It writes no request log line, no 404 log entry, no redirect hit and no analytics, and it starts no export run. It does not touch the live caches, so a running server shows no change.
+- It refuses like `static export`: in the demo, while the site access gate is on, and when no site URL is set. The refusal is printed as `render: refused: ...`.
+- Exit codes: 0 ok, 1 a page failed to render, the time is before the kept history or the command was refused, 2 usage error. A path that did not exist at TIME fails with `render: PATH: HTTP 404`, and the other paths are still written.
+- The command needs `DATABASE_URL` and never migrates. It starts no worker and no listener.
+- Run it as the service user from the service's directory, as for `static export`.
 
 ## gallery
 
