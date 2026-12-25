@@ -180,10 +180,8 @@ func TestThemeSettingsREST_GetPut(t *testing.T) {
 	if e.ActorKind != audit.KindAPIKey || e.KeyID != key.ID.String() {
 		t.Fatalf("actor = %q key %q", e.ActorKind, e.KeyID)
 	}
-	for k, v := range e.Detail {
-		if s, ok := v.(string); ok && strings.Contains(s, "cc3333") {
-			t.Fatalf("a value reached the audit detail %q", k)
-		}
+	if raw, err := jsonx.Marshal(e.Detail); err != nil || strings.Contains(string(raw), "cc3333") {
+		t.Fatalf("a value reached the audit detail %s (%v)", raw, err)
 	}
 
 	saves := mgr.saves
@@ -296,5 +294,51 @@ func TestThemesREST_KeyMatrix(t *testing.T) {
 				t.Errorf("%s: %s %s = %d, want %d (%s)", c.name, rt.method, rt.path, rec.Code, c.want, rec.Body)
 			}
 		}
+	}
+}
+
+// requiredSettingsSchema has an optional enum without a default and a required
+// accent without one.
+const requiredSettingsSchema = `{"type":"object","required":["accent"],"properties":{
+	"accent":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},
+	"layout":{"type":"string","enum":["wide","narrow"]}}}`
+
+func TestThemeSettingsREST_NullRemoves(t *testing.T) {
+	mgr := newFakeThemeMgr()
+	mgr.schemas["kumo"] = requiredSettingsSchema
+	var events []admin.AuditEvent
+	h := themeRouter("", mgr, map[string]*auth.APIKey{"k": seoKey("deploy", auth.ScopeWriteThemes)}, &events)
+	const path = "/api/v1/themes/kumo/settings"
+
+	if rec := doTheme(h, "PUT", path, "k", `{"values":{"accent":"#112233","layout":"wide"}}`); rec.Code != 200 {
+		t.Fatalf("seed: %d %s", rec.Code, rec.Body)
+	}
+	rec := doTheme(h, "PUT", path, "k", `{"values":{"layout":null}}`)
+	if rec.Code != 200 {
+		t.Fatalf("null layout: %d %s", rec.Code, rec.Body)
+	}
+	if v := themeValues(t, rec); v["accent"] != "#112233" || v["layout"] != nil {
+		t.Fatalf("values after null = %v", v)
+	}
+	if v := themeValues(t, doTheme(h, "GET", path, "k", "")); v["layout"] != nil {
+		t.Fatalf("GET still has layout: %v", v)
+	}
+	changed, _ := events[len(events)-1].Detail["changed"].([]string)
+	if strings.Join(changed, ",") != "layout" {
+		t.Fatalf("changed = %v, want [layout]", changed)
+	}
+
+	saves, rows := mgr.saves, len(events)
+	rec = doTheme(h, "PUT", path, "k", `{"values":{"accent":null}}`)
+	body := decodeThemeBody(t, rec)
+	if fields, _ := body["fields"].(map[string]any); rec.Code != 422 || len(fields) == 0 {
+		t.Fatalf("required removal: %d %s", rec.Code, rec.Body)
+	}
+	if mgr.saves != saves || len(events) != rows {
+		t.Fatalf("a refused removal saved or audited")
+	}
+	var stored map[string]any
+	if err := jsonx.Unmarshal(mgr.stored["kumo"], &stored, jsonx.Stored); err != nil || stored["accent"] != "#112233" {
+		t.Fatalf("stored = %s (%v)", mgr.stored["kumo"], err)
 	}
 }
