@@ -167,10 +167,8 @@ func skippedElement(n *html.Node) bool {
 	return false
 }
 
-func textOf(n *html.Node) string { return textOfSkipping(n, false) }
-
-// textOfSkipping is textOf that leaves out skippedElement subtrees when skip is set.
-func textOfSkipping(n *html.Node, skip bool) string {
+// textOf returns the text of n. It leaves out skippedElement subtrees when skip is set.
+func textOf(n *html.Node, skip bool) string {
 	var b strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -205,12 +203,12 @@ func analyzeBody(content, siteHost string) docStats {
 // counts (links, images) still include navigation.
 func scanBody(content, siteHost string, skipChrome bool) docStats {
 	var st docStats
-	textOf := func(n *html.Node) string { return textOfSkipping(n, skipChrome) }
+	text := func(n *html.Node) string { return textOf(n, skipChrome) }
 	root, err := html.Parse(strings.NewReader(content))
 	if err != nil {
 		return st
 	}
-	st.Text = textOf(root)
+	st.Text = text(root)
 	st.Words = countWords(st.Text)
 	st.FAQ = len(entity.ExtractFAQItems(content))
 	pendingHeading := -1
@@ -227,11 +225,11 @@ func scanBody(content, siteHost string, skipChrome bool) docStats {
 		if n.Type == html.ElementNode && !inFAQ {
 			switch n.Data {
 			case "h1", "h2", "h3", "h4", "h5", "h6":
-				st.Headings = append(st.Headings, heading{Level: int(n.Data[1] - '0'), Text: textOf(n)})
+				st.Headings = append(st.Headings, heading{Level: int(n.Data[1] - '0'), Text: text(n)})
 				st.AfterHeading = append(st.AfterHeading, "")
 				pendingHeading = len(st.Headings) - 1
 			case "p":
-				if t := textOf(n); t != "" {
+				if t := text(n); t != "" {
 					st.Paragraphs = append(st.Paragraphs, t)
 					if pendingHeading >= 0 {
 						st.AfterHeading[pendingHeading] = t
