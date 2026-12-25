@@ -115,7 +115,9 @@ func runRender(ctx context.Context, args []string, out io.Writer) error {
 			Concurrency: 4,
 			Progress:    func(format string, v ...any) { fmt.Fprintf(os.Stderr, format+"\n", v...) },
 		})
-		if err != nil {
+		// Build returns the first page error alongside the report; keep going
+		// so every page error and the summary line are printed before exit 1.
+		if err != nil && len(rep.Errors) == 0 {
 			return err
 		}
 		written, failed = rep.Pages, len(rep.Errors)
