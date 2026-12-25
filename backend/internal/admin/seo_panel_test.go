@@ -38,14 +38,16 @@ func TestPartialSEOPanel(t *testing.T) {
 	s = checkPartial(t, a, "hm/seopanel", "crawler", data)
 	for _, want := range []string{
 		`name="_seo_crawler"`, `name="seo_crawler"`, `checked`, `href="/admin/entities/x/edit/crawler-sheet"`, `target="_blank"`, `rel="noopener"`,
+		`aria-describedby="seo_crawler-help"`,
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("crawler switch: missing %q", want)
 		}
 	}
 	data["CrawlerPreview"] = ""
-	if out, err := a.RenderPartial("hm/seopanel", data); err != nil || !strings.Contains(string(out), "Save with the switch on to preview it.") || strings.Contains(string(out), "crawler-sheet") {
-		t.Errorf("no stored version: the hint shows and the link does not: %v", err)
+	if out, err := a.RenderPartial("hm/seopanel", data); err != nil || !strings.Contains(string(out), "Save with the switch on to preview it.") || strings.Contains(string(out), "crawler-sheet") ||
+		!strings.Contains(string(out), `aria-describedby="seo_crawler-help seo_crawler-note"`) || !strings.Contains(string(out), `id="seo_crawler-note"`) {
+		t.Errorf("no stored version: the hint shows, tied to the switch, and the link does not: %v", err)
 	}
 	delete(data, "ShowCrawler")
 	if out, err := a.RenderPartial("hm/seopanel", data); err != nil || strings.Contains(string(out), "seo_crawler") {
