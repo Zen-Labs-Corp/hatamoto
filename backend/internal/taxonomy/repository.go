@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hatamoto.dev/core/internal/contentsource"
 	"sort"
 	"strings"
 	"time"
@@ -253,11 +254,11 @@ func (r *PostgresRepository) GetTermBySlug(ctx context.Context, kind, slug strin
 	defer conn.Release()
 	t := &Term{}
 	var raw []byte
-	err = conn.QueryRow(ctx, `
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, `
         SELECT `+termCols+`
           FROM hatamoto_terms
          WHERE kind = $1 AND slug = $2
-    `, kind, slug).Scan(termDest(t, &raw)...)
+    `), kind, slug).Scan(termDest(t, &raw)...)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrTermNotFound
@@ -360,11 +361,11 @@ func (r *PostgresRepository) ListTermsByIDs(ctx context.Context, ids []uuid.UUID
 		return nil, err
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
         SELECT `+termCols+`
           FROM hatamoto_terms
          WHERE id = ANY($1)
-    `, ids)
+    `), ids)
 	if err != nil {
 		return nil, err
 	}
@@ -429,13 +430,13 @@ func (r *PostgresRepository) ListTermsForEntity(ctx context.Context, entityID uu
 		return nil, err
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
         SELECT `+termColsT+`
           FROM hatamoto_terms t
           JOIN hatamoto_entity_terms et ON et.term_id = t.id
          WHERE et.entity_id = $1
          ORDER BY t.kind, t.sort_order, t.name
-    `, entityID)
+    `), entityID)
 	if err != nil {
 		return nil, err
 	}
@@ -648,7 +649,7 @@ func (r *PostgresRepository) ListPublicTerms(ctx context.Context, kind string, l
 	if manual {
 		order = "t.sort_order, t.name"
 	}
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
         SELECT `+termColsT+`, COUNT(e.id)
           FROM hatamoto_terms t
           JOIN hatamoto_entity_terms et ON et.term_id = t.id
@@ -659,7 +660,7 @@ func (r *PostgresRepository) ListPublicTerms(ctx context.Context, kind string, l
          GROUP BY t.id
          ORDER BY `+order+`
          LIMIT $2
-    `, kind, limit, entity.VisibleLocales(ctx))
+    `), kind, limit, entity.VisibleLocales(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -702,18 +703,18 @@ func (r *PostgresRepository) ListPublicTermsPage(ctx context.Context, kind strin
 	visible := entity.HiddenPersonFor("$2")
 	locales := entity.VisibleLocales(ctx)
 	var total int
-	if err := conn.QueryRow(ctx, `
+	if err := conn.QueryRow(ctx, contentsource.Shadow(ctx, `
         SELECT COUNT(DISTINCT t.id)`+from+visible+`
-         WHERE t.kind = $1`, kind, locales).Scan(&total); err != nil {
+         WHERE t.kind = $1`), kind, locales).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
         SELECT `+termColsT+`, COUNT(e.id)`+from+visible+`
          WHERE t.kind = $1
          GROUP BY t.id
          ORDER BY t.name, t.slug, t.id
          LIMIT $3 OFFSET $4
-    `, kind, locales, perPage, (page-1)*perPage)
+    `), kind, locales, perPage, (page-1)*perPage)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -819,7 +820,7 @@ func (r *PostgresRepository) Chains(ctx context.Context, ids []uuid.UUID) (map[u
 		return nil, err
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
         WITH RECURSIVE up(start_id, id, depth) AS (
             SELECT t.id, t.id, 1 FROM hatamoto_terms t WHERE t.id = ANY($1)
             UNION ALL
@@ -830,7 +831,7 @@ func (r *PostgresRepository) Chains(ctx context.Context, ids []uuid.UUID) (map[u
         SELECT up.start_id, `+termColsT+`
           FROM up JOIN hatamoto_terms t ON t.id = up.id
          ORDER BY up.start_id, up.depth DESC
-    `, ids, MaxDepth+1)
+    `), ids, MaxDepth+1)
 	if err != nil {
 		return nil, err
 	}

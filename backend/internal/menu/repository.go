@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hatamoto.dev/core/internal/contentsource"
 	"strings"
 	"time"
 
@@ -221,7 +222,7 @@ func (r *PostgresRepository) GetMenuByLocation(ctx context.Context, location str
 	`
 
 	var m Menu
-	err = conn.QueryRow(ctx, query, location).Scan(
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, query), location).Scan(
 		&m.ID, &m.Name, &m.Slug, &m.Location, &m.CreatedAt, &m.UpdatedAt,
 	)
 
@@ -570,7 +571,7 @@ func (r *PostgresRepository) GetMenuWithItems(ctx context.Context, menuID uuid.U
 		ORDER BY mi.position ASC
 	`
 
-	rows, err := conn.Query(ctx, query, menuID)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), menuID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get menu items: %w", err)
 	}
@@ -651,12 +652,12 @@ func (r *PostgresRepository) GetMenusWithItemsByLocations(ctx context.Context, l
 	}
 	defer conn.Release()
 
-	menuRows, err := conn.Query(ctx, `
+	menuRows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT DISTINCT ON (location) id, name, slug, location, created_at, updated_at
 		FROM hatamoto_menus
 		WHERE location = ANY($1)
 		ORDER BY location, created_at, id
-	`, locations)
+	`), locations)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get menus: %w", err)
 	}
@@ -682,10 +683,10 @@ func (r *PostgresRepository) GetMenusWithItemsByLocations(ctx context.Context, l
 		return out, nil
 	}
 
-	rows, err := conn.Query(ctx, "SELECT "+menuItemColumns+`
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, "SELECT "+menuItemColumns+`
 		WHERE mi.menu_id = ANY($1)
 		ORDER BY mi.position ASC
-	`, ids)
+	`), ids)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get menu items: %w", err)
 	}
