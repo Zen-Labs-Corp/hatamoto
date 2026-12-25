@@ -43,6 +43,9 @@ type commentPostHooks struct {
 // body, private and no-store; the values are never put in a URL or a cookie.
 // Every other answer is a redirect or a fragment built from fixed codes.
 func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	p := s.commentSubmit
 	id, err := uuid.Parse(r.PathValue("entityID"))
