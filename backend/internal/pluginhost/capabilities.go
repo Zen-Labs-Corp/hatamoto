@@ -276,11 +276,12 @@ func (r *Runtime) Grant(ctx context.Context, name string, perms []sdk.Permission
 			return st, err
 		}
 	}
-	registered := func() [3]bool {
-		return [3]bool{
+	registered := func() [4]bool {
+		return [4]bool{
 			r.caps.grants.Has(name, sdk.PermBuilderData),
 			r.caps.grants.Has(name, sdk.PermEntitiesFilter),
 			r.caps.grants.Has(name, sdk.PermCommentsRead),
+			r.caps.grants.Has(name, sdk.PermAnswersRewrite),
 		}
 	}
 	before := registered()
