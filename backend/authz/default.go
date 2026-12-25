@@ -64,6 +64,7 @@ var table = map[Action]rule{
 	ActionFormSettingsManage:           {editor: false, scope: ""},
 	ActionFormSubmissionManage:         {editor: true, scope: ""},
 	ActionFormSubmissionRead:           {editor: true, scope: "read:forms"},
+	ActionHistoryRead:                  {editor: false, scope: "read:entities"}, // owner sessions; owner-created keys with read:entities
 	ActionImportRun:                    {editor: false, scope: ""},
 	ActionKitApply:                     {editor: false, scope: ""},
 	ActionLinkInsert:                   {editor: true, scope: "write:entities"},

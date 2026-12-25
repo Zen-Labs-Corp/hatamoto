@@ -89,6 +89,9 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"GET /api/v1/entities/{id}":                    true,
 		"GET /api/v1/entities/{id}/versions":           true,
 		"GET /api/v1/entities/{id}/versions/{version}": true,
+		"GET /api/v1/history":                          true, // read:entities (owner-created)
+		"GET /api/v1/history/{kind}/{id}":              true,
+		"GET /api/v1/timeline":                         true,
 		"GET /api/v1/render/theme":                     true,
 		"POST /api/v1/render/preview":                  true,
 		"POST /api/v1/entities/":                       true, // create (write:entities)
@@ -149,7 +152,9 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 	for _, rt := range routes {
 		id := rt[0] + " " + strings.ReplaceAll(strings.ReplaceAll(rt[1], "{$}", ""), "/{rest...}", "")
 		seen[id] = true
-		url := paramRe.ReplaceAllString(strings.ReplaceAll(rt[1], "{$}", ""), "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90")
+		// {kind} is a history kind name; every other parameter is an id.
+		url := strings.ReplaceAll(strings.ReplaceAll(rt[1], "{$}", ""), "{kind}", "menu")
+		url = paramRe.ReplaceAllString(url, "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90")
 		req := httptest.NewRequest(rt[0], url, nil)
 		req.Header.Set("X-API-Key", "nxk_test")
 		rec := httptest.NewRecorder()

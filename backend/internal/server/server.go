@@ -121,6 +121,7 @@ type Server struct {
 	sessionStore   *session.Store
 	userTokens     *auth.UserTokens
 	siteConfig     *siteconfig.Store
+	historyAPI     historyReader               // nil: /api/v1/history answers 503
 	pluginSiteInfo *pluginhost.SiteInfoCache   // site.info outside runs; cleared on settings save
 	siteDerived    atomic.Pointer[siteDerived] // buildSiteView's decodes, per site config pointer
 	// accessSettings replaces the site-config read behind the site access gate
@@ -583,6 +584,7 @@ func (s *Server) setupDependencies() {
 		s.mediaNames = cachedMediaName(dbMediaName(s.db), time.Now)
 		s.bundles = media.NewBundleStore(s.db)
 		s.mediaService.SetFileRefs(history.NewStore(s.db).MediaReferenced)
+		s.historyAPI = history.NewStore(s.db)
 	}
 	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
 	s.mediaService.SetChangeObserver(s.onMediaChange)
