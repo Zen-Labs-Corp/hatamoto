@@ -1,0 +1,163 @@
+package history
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"hatamoto.dev/core/internal/database"
+)
+
+// Store reads (and prunes) the history table. The triggers own all writes.
+type Store struct{ db *database.DB }
+
+// NewStore returns a Store on db.
+func NewStore(db *database.DB) *Store { return &Store{db: db} }
+
+const versionCols = `id, kind, object_id, snapshot, op, valid_from, valid_to, changed_by, ended_by`
+
+func scanVersion(row pgx.Row) (Version, error) {
+	var v Version
+	var kind string
+	var snap []byte
+	if err := row.Scan(&v.ID, &kind, &v.ObjectID, &snap, &v.Op, &v.ValidFrom, &v.ValidTo, &v.ChangedBy, &v.EndedBy); err != nil {
+		return Version{}, err
+	}
+	v.Kind = Kind(kind)
+	v.Snapshot = snap
+	return v, nil
+}
+
+// AsOf returns the state of one object at the given time. It is strict: a time
+// before the first recorded state yields ErrNotFound.
+func (s *Store) AsOf(ctx context.Context, k Kind, objectID string, at time.Time) (*Version, error) {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	v, err := scanVersion(conn.QueryRow(ctx, `SELECT `+versionCols+` FROM hatamoto_history
+		WHERE kind = $1 AND object_id = $2 AND valid_from <= $3 AND (valid_to IS NULL OR valid_to > $3)
+		ORDER BY valid_from DESC LIMIT 1`, string(k), objectID, at))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("history as of: %w", err)
+	}
+	return &v, nil
+}
+
+// AllAsOf returns the state of every object of a kind at the given time,
+// ordered by object id.
+func (s *Store) AllAsOf(ctx context.Context, k Kind, at time.Time) ([]Version, error) {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	rows, err := conn.Query(ctx, `SELECT `+versionCols+` FROM hatamoto_history
+		WHERE kind = $1 AND valid_from <= $2 AND (valid_to IS NULL OR valid_to > $2)
+		ORDER BY object_id`, string(k), at)
+	if err != nil {
+		return nil, fmt.Errorf("history all as of: %w", err)
+	}
+	defer rows.Close()
+	var out []Version
+	for rows.Next() {
+		v, err := scanVersion(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan history: %w", err)
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// Start returns the earliest recorded time of a kind; ok is false when the
+// kind has no rows.
+func (s *Store) Start(ctx context.Context, k Kind) (time.Time, bool, error) {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	var t *time.Time
+	if err := conn.QueryRow(ctx, `SELECT min(valid_from) FROM hatamoto_history WHERE kind = $1`, string(k)).Scan(&t); err != nil {
+		return time.Time{}, false, fmt.Errorf("history start: %w", err)
+	}
+	if t == nil {
+		return time.Time{}, false, nil
+	}
+	return *t, true, nil
+}
+
+// Prune deletes states that ended before the given time and returns how many.
+// A zero time never prunes.
+func (s *Store) Prune(ctx context.Context, before time.Time) (int64, error) {
+	if before.IsZero() {
+		return 0, nil
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return 0, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	tag, err := conn.Exec(ctx, `DELETE FROM hatamoto_history WHERE valid_to IS NOT NULL AND valid_to < $1`, before)
+	if err != nil {
+		return 0, fmt.Errorf("prune history: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
+// MediaReferenced reports whether any of keys (storage paths or file names)
+// appears in recorded history other than the media item's own metadata, or in
+// an entity version.
+func (s *Store) MediaReferenced(ctx context.Context, mediaID string, keys []string) (bool, error) {
+	var ks []string
+	for _, k := range keys {
+		if k != "" {
+			ks = append(ks, k)
+		}
+	}
+	if len(ks) == 0 {
+		return false, nil
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return false, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	var ok bool
+	if err := conn.QueryRow(ctx, `SELECT
+		EXISTS (SELECT 1 FROM hatamoto_history h, unnest($2::text[]) k
+			WHERE NOT (h.kind = 'media_meta' AND h.object_id = $1) AND strpos(h.snapshot::text, k) > 0)
+		OR EXISTS (SELECT 1 FROM hatamoto_entity_versions v, unnest($2::text[]) k
+			WHERE strpos(v.attributes::text, k) > 0)`, mediaID, ks).Scan(&ok); err != nil {
+		return false, fmt.Errorf("history media referenced: %w", err)
+	}
+	return ok, nil
+}
+
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// SetActor records the acting user for the rest of the transaction; the
+// triggers read it. The setting is transaction-local.
+func SetActor(ctx context.Context, tx execer, id uuid.UUID) error {
+	if _, err := tx.Exec(ctx, `SELECT set_config('hatamoto.actor', $1, true)`, id.String()); err != nil {
+		return fmt.Errorf("set history actor: %w", err)
+	}
+	return nil
+}

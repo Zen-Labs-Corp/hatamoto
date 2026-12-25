@@ -329,6 +329,9 @@ func importArchive(ctx context.Context, pool *pgxpool.Pool, r io.Reader, opts Im
 			}
 		}
 	}
+	if err := backfillHistory(ctx, tx); err != nil {
+		return nil, fmt.Errorf("record history for imported rows: %w", err)
+	}
 	res.Users = res.Rows["hatamoto_users"]
 	if err := foldDefaultBusiness(ctx, tx); err != nil {
 		return nil, fmt.Errorf("fold the default locale's business details: %w", err)
@@ -931,4 +934,25 @@ func dropSlugIndexes(ctx context.Context, tx pgx.Tx) ([]string, error) {
 		defs = append(defs, def)
 	}
 	return defs, nil
+}
+
+// backfillHistory opens a history row for every imported menu item, term and
+// published entity: their history triggers were off during the load. The
+// snapshots match the migration baselines.
+func backfillHistory(ctx context.Context, tx pgx.Tx) error {
+	for _, k := range []struct{ kind, table, where, excl string }{
+		{"menu_item", "hatamoto_menu_items", "true", "{updated_at}"},
+		{"term", "hatamoto_terms", "true", "{updated_at}"},
+		{"entity_published", "hatamoto_entities", "r.status = 'published'", "{updated_at,updated_by,version,search_vector}"},
+	} {
+		if _, err := tx.Exec(ctx, `INSERT INTO hatamoto_history (kind, object_id, snapshot, op, valid_from, txid)
+			SELECT $1, r.id::text, to_jsonb(r) - $2::text[], 'insert', now(), txid_current()
+			FROM `+k.table+` r
+			WHERE `+k.where+` AND NOT EXISTS (
+				SELECT 1 FROM hatamoto_history h WHERE h.kind = $1 AND h.object_id = r.id::text AND h.valid_to IS NULL)`,
+			k.kind, k.excl); err != nil {
+			return fmt.Errorf("%s: %w", k.kind, err)
+		}
+	}
+	return nil
 }

@@ -45,6 +45,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/fonts"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/idle"
@@ -579,6 +580,7 @@ func (s *Server) setupDependencies() {
 	if s.db != nil {
 		s.mediaNames = cachedMediaName(dbMediaName(s.db), time.Now)
 		s.bundles = media.NewBundleStore(s.db)
+		s.mediaService.SetFileRefs(history.NewStore(s.db).MediaReferenced)
 	}
 	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
 	s.mediaService.SetChangeObserver(s.onMediaChange)
@@ -795,7 +797,8 @@ func (s *Server) setupDependencies() {
 
 		// Entity-version retention: coalesce identical-consecutive versions and
 		// keep the newest N per entity (Settings > Publishing > Versions, read on
-		// every run) plus every version live in the last 30 days.
+		// every run) plus every version that was ever live, unless the owner
+		// capped history in years.
 		if s.entityRepo != nil && workerJobEnabled("entity_versions") {
 			keep := func(ctx context.Context) (int, error) {
 				if s.siteConfig == nil {
@@ -810,7 +813,11 @@ func (s *Server) setupDependencies() {
 				}
 				return c.EntityVersionsKeep, nil
 			}
-			s.scheduler.SetEntityVersionWorker(worker.NewEntityVersionWorker(s.entityRepo, keep, s.logger))
+			vw := worker.NewEntityVersionWorker(s.entityRepo, keep, s.logger)
+			if s.db != nil && s.siteConfig != nil {
+				vw.SetHistory(history.NewStore(s.db), s.siteConfig.HistoryRetentionYears)
+			}
+			s.scheduler.SetEntityVersionWorker(vw)
 			if s.demoOn() {
 				s.scheduler.SetEntityVersionInterval(10 * time.Minute)
 			}
