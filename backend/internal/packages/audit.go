@@ -2,12 +2,14 @@ package packages
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/auditlog"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/logutil"
 )
 
 // Actor is who made a change: a signed-in admin user, the CLI, or an API key
@@ -74,5 +76,12 @@ func (m *Manager) Audit(ctx context.Context, action, target string, detail map[s
 	if err := (auditlog.Recorder{Pool: m.Pool}).Record(ctx, nil, ev); err != nil {
 		m.Logger.Error("packages: audit write failed", "action", action, "error", err)
 	}
-	m.Logger.Info("admin audit", "action", action, "actor", ev.Actor, "target", target, "detail", string(raw))
+	logAudit(m.Logger, action, ev.Actor, target, string(raw))
+}
+
+// logAudit writes the audit log line. Every value can carry request input, so
+// each goes through logutil.Line to keep a newline from forging a log entry.
+func logAudit(l *slog.Logger, action, actor, target, detail string) {
+	l.Info("admin audit", "action", logutil.Line(action), "actor", logutil.Line(actor),
+		"target", logutil.Line(target), "detail", logutil.Line(detail))
 }

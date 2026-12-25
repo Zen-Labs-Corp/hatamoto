@@ -40,3 +40,11 @@ func RedactHookSecret(rel string) string {
 	}
 	return "/hooks/" + rest[:i+1] + HookRedacted
 }
+
+// Line caps s and replaces CR and LF with spaces, so a request-supplied value
+// cannot start a second log line.
+func Line(s string) string {
+	s = strings.ReplaceAll(s, "\n", " ")
+	s = strings.ReplaceAll(s, "\r", " ")
+	return CapField(s)
+}
