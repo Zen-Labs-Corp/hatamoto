@@ -54,8 +54,16 @@ func (f *fakeHistory) Timeline(_ context.Context, q history.TimelineQuery) (hist
 // historyAPIMux mounts the history routes as server_core does: key or session
 // authentication, then the subject, then the RequireCan group. A session's role comes from
 // the X-Test-Role header.
-func historyAPIMux(f historyReader) http.Handler {
-	s := &Server{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+func historyAPIMux(f historyReader) http.Handler { return historyAPIMuxRetention(f, nil) }
+
+// historyAPIMuxYears is historyAPIMux with a retention cap in years.
+func historyAPIMuxYears(f historyReader, years int) http.Handler {
+	return historyAPIMuxRetention(f, func(context.Context) (*int, error) { return &years, nil })
+}
+
+// historyAPIMuxRetention is historyAPIMux with the retention-cap read replaced (nil = kept forever).
+func historyAPIMuxRetention(f historyReader, retention func(context.Context) (*int, error)) http.Handler {
+	s := &Server{logger: slog.New(slog.NewTextHandler(io.Discard, nil)), historyYears: retention}
 	if f != nil {
 		s.historyAPI = f
 	}
@@ -236,6 +244,70 @@ func TestHistoryAPIThemeKindsNeedWriteThemes(t *testing.T) {
 	historyGet(h, "/api/v1/timeline", "X-API-Key", "owner-all-key")
 	if f.timeline.Kinds != nil {
 		t.Errorf("owner * key timeline kinds = %v, want nil", f.timeline.Kinds)
+	}
+}
+
+func TestHistoryAPIRetentionFloor(t *testing.T) {
+	owner := []string{"X-Test-Role", "owner"}
+	now := time.Now().UTC()
+	day := func(t time.Time) string { return t.Format("2006-01-02") }
+	near := func(t *testing.T, what string, got, want time.Time) {
+		t.Helper()
+		if d := got.Sub(want); d < -time.Minute || d > time.Minute {
+			t.Errorf("%s = %v, want about %v", what, got, want)
+		}
+	}
+	floor := now.AddDate(-1, 0, 0)
+	newFake := func() *fakeHistory {
+		return &fakeHistory{version: &history.Version{ID: 1, Kind: history.KindMenu, ObjectID: "m1", Snapshot: jsontext.Value(`{}`)}}
+	}
+
+	f := newFake()
+	h := historyAPIMuxYears(f, 1)
+	rec := historyGet(h, "/api/v1/history/menu/m1?as_of="+day(now.AddDate(-2, 0, 0)), owner...)
+	if rec.Code != 410 || !strings.Contains(rec.Body.String(), "as_of is outside the kept history") {
+		t.Errorf("as_of before the floor: %d %s", rec.Code, rec.Body)
+	}
+	if f.asOfKind != "" {
+		t.Error("the store was asked for a state outside the kept history")
+	}
+	if rec := historyGet(h, "/api/v1/history/menu/m1?as_of="+day(now.AddDate(0, -6, 0)), owner...); rec.Code != 200 {
+		t.Errorf("as_of inside the cap: %d", rec.Code)
+	}
+
+	historyGet(h, "/api/v1/timeline", owner...)
+	near(t, "timeline from, none given", f.timeline.From, floor)
+	historyGet(h, "/api/v1/timeline?from="+now.AddDate(-3, 0, 0).Format(time.RFC3339), owner...)
+	near(t, "timeline from before the floor", f.timeline.From, floor)
+	week := now.AddDate(0, 0, -7)
+	historyGet(h, "/api/v1/timeline?from="+week.Format(time.RFC3339), owner...)
+	near(t, "timeline from after the floor", f.timeline.From, week)
+
+	historyGet(h, "/api/v1/history", owner...)
+	near(t, "list floor", f.list.Floor, floor)
+	if !f.list.From.IsZero() {
+		t.Errorf("list from = %v, want it left open", f.list.From)
+	}
+
+	// No cap: nothing changes.
+	f = newFake()
+	h = historyAPIMux(f)
+	historyGet(h, "/api/v1/history", owner...)
+	historyGet(h, "/api/v1/timeline", owner...)
+	if !f.list.Floor.IsZero() || !f.timeline.From.IsZero() {
+		t.Errorf("no cap: list floor %v, timeline from %v", f.list.Floor, f.timeline.From)
+	}
+	if rec := historyGet(h, "/api/v1/history/menu/m1?as_of="+day(now.AddDate(-2, 0, 0)), owner...); rec.Code != 200 {
+		t.Errorf("no cap as_of: %d", rec.Code)
+	}
+
+	// A failed cap read is a 500 on every route.
+	h = historyAPIMuxRetention(newFake(), func(context.Context) (*int, error) { return nil, errors.New("boom") })
+	for _, p := range []string{"/api/v1/history", "/api/v1/history/menu/m1", "/api/v1/timeline"} {
+		rec := historyGet(h, p, owner...)
+		if rec.Code != 500 || !strings.Contains(rec.Body.String(), "failed to read history") {
+			t.Errorf("GET %s with a failing cap read: %d %s", p, rec.Code, rec.Body)
+		}
 	}
 }
 
