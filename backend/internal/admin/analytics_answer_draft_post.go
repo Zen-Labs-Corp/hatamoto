@@ -147,6 +147,19 @@ func (a *Admin) answerDraftRun(w http.ResponseWriter, r *http.Request, drafter A
 	}
 	stageCtx, stageCancel := context.WithTimeout(detached, answerStageBudget)
 	defer stageCancel()
+	// The suggestion carries the whole body and approving it overwrites the live
+	// one, so edits made while the plugin was working must not be lost.
+	fresh, err := a.deps.Content.Entities.GetEntity(stageCtx, e.ID)
+	switch {
+	case errors.Is(err, entity.ErrEntityNotFound):
+		return changed
+	case err != nil:
+		a.logger().Warn("answers: page re-read failed", "entity", e.ID.String(), "plugin", plugin, "err", logutil.Line(err.Error()))
+		return answerDraftOutcome{"stage-failed", "error", "The rewrite plugin answered, but the draft could not be saved. No draft was made."}
+	}
+	if now, nowBlocks := entityBody(fresh); nowBlocks || now != body {
+		return changed
+	}
 	if _, err := drafter.StageDraft(stageCtx, plugin, e, attr, newBody); err != nil {
 		if errors.Is(err, ErrAnswerDraftOpen) || errors.Is(err, ErrAnswerDraftOwn) {
 			return answerDraftFlash(err, title)

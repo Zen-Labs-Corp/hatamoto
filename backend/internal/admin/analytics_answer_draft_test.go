@@ -413,6 +413,30 @@ func TestAnswerDraftPost(t *testing.T) {
 		}
 	})
 
+	t.Run("an edit during the plugin call stops the draft", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		g := draftRig(t, d, answersBody)
+		ents := g.a.deps.Content.Entities.(*fakeEntities)
+		d.onRewrite = func() { // an editor saves while the plugin works
+			raw, err := jsonx.Marshal(map[string]any{"content": answersBody + "<p>Added later.</p>"})
+			if err != nil {
+				t.Error(err)
+			}
+			ents.mu.Lock()
+			ents.ents[answerIDs()[0]].Attributes = raw
+			ents.mu.Unlock()
+		}
+		events := draftAudit(g)
+		rec := draftPost(g, "owner-token", sum, answerIDs()[0])
+		if f := updateFlash(t, rec); f.Kind != "error" || !strings.HasPrefix(f.Message, "The page changed since you opened it.") {
+			t.Errorf("flash = %+v", f)
+		}
+		if _, s := d.calls(); s != 0 || len(*events) != 1 || (*events)[0].Detail["result"] != "changed" {
+			t.Errorf("%d stages, audit %+v", s, *events)
+		}
+	})
+
 	t.Run("error text never shown", func(t *testing.T) {
 		t.Parallel()
 		d := one()
