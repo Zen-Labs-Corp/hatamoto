@@ -74,7 +74,7 @@ func TestTimelineAndAdjacentMenu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if prev == nil || next == nil || prev.Before(t1) || !prev.Before(t2) || !next.After(t2) || next.After(t3) {
+	if prev == nil || next == nil || prev.Before(t0) || !prev.Before(t1) || !next.After(t2) || next.After(t3) {
 		t.Fatalf("adjacent: prev %v next %v (t1 %v t2 %v t3 %v)", prev, next, t1, t2, t3)
 	}
 
@@ -85,5 +85,77 @@ func TestTimelineAndAdjacentMenu(t *testing.T) {
 	}
 	if prev, _, err := s.Adjacent(ctx, first); err != nil || prev != nil {
 		t.Fatalf("prev before first change: %v %v", prev, err)
+	}
+}
+
+// A save that touches several objects in one transaction is one step, however many
+// instants it wrote.
+func TestAdjacentStepsWholeTransactions(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := context.Background()
+	s := NewStore(db)
+
+	ids := []uuid.UUID{uuid.New(), uuid.New(), uuid.New()}
+	for _, id := range ids {
+		forgetHistory(t, db, KindMenu, id.String())
+	}
+	t.Cleanup(func() {
+		for _, id := range ids {
+			mustExec(t, db, `DELETE FROM hatamoto_menus WHERE id = $1`, id)
+		}
+	})
+	save := func(q string) {
+		t.Helper()
+		tx, err := db.Pool().Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range ids {
+			if _, err := tx.Exec(ctx, q, id, "ms-"+id.String()[:8]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	span := func(from, to time.Time) (lo, hi time.Time) {
+		t.Helper()
+		if err := db.Pool().QueryRow(ctx, `SELECT min(valid_from), max(valid_from) FROM hatamoto_history
+			WHERE kind = 'menu' AND op <> 'baseline' AND valid_from > $1 AND valid_from < $3 AND object_id = ANY($2)`,
+			from, []string{ids[0].String(), ids[1].String(), ids[2].String()}, to).Scan(&lo, &hi); err != nil {
+			t.Fatal(err)
+		}
+		return lo, hi
+	}
+
+	t0 := mark(t, db)
+	save(`INSERT INTO hatamoto_menus (id, name, slug) VALUES ($1, $2, $2)`)
+	t1 := mark(t, db)
+	save(`UPDATE hatamoto_menus SET name = name || '-b' WHERE id = $1 AND $2 <> ''`)
+	t2 := mark(t, db)
+	save(`UPDATE hatamoto_menus SET name = name || '-c' WHERE id = $1 AND $2 <> ''`)
+	t3 := mark(t, db)
+	lo1, hi1 := span(t0, t1)
+	lo2, hi2 := span(t1, t2)
+	lo3, hi3 := span(t2, t3)
+	if !lo1.Before(hi1) || !lo2.Before(hi2) || !lo3.Before(hi3) {
+		t.Fatalf("each save should write several instants: %v-%v %v-%v %v-%v", lo1, hi1, lo2, hi2, lo3, hi3)
+	}
+
+	// From the end of the last save, Previous is the end of the middle save, not a write inside the last.
+	prev, _, err := s.Adjacent(ctx, hi3)
+	if err != nil || prev == nil || !prev.Equal(hi2) {
+		t.Fatalf("prev from the last save: %v (want %v) %v", prev, hi2, err)
+	}
+	// From the middle of the middle save, Next is the end of the last save.
+	_, next, err := s.Adjacent(ctx, lo2)
+	if err != nil || next == nil || !next.Equal(hi3) {
+		t.Fatalf("next from the middle save: %v (want %v) %v", next, hi3, err)
+	}
+	// From a date between saves, Previous skips the save already on screen.
+	prev, _, err = s.Adjacent(ctx, t2)
+	if err != nil || prev == nil || !prev.Equal(hi1) {
+		t.Fatalf("prev from between saves: %v (want %v) %v", prev, hi1, err)
 	}
 }

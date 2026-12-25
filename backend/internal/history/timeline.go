@@ -239,16 +239,27 @@ func nullTime(t time.Time) *time.Time {
 	return &t
 }
 
-const adjacentSQL = `SELECT
-	greatest(
-		(SELECT valid_from FROM hatamoto_history WHERE op <> 'baseline' AND valid_from < $1 ORDER BY valid_from DESC LIMIT 1),
-		(SELECT valid_to FROM hatamoto_history WHERE valid_to IS NOT NULL AND valid_to < $1 ORDER BY valid_to DESC LIMIT 1)),
-	least(
-		(SELECT valid_from FROM hatamoto_history WHERE op <> 'baseline' AND valid_from > $1 ORDER BY valid_from LIMIT 1),
-		(SELECT valid_to FROM hatamoto_history WHERE valid_to IS NOT NULL AND valid_to > $1 ORDER BY valid_to LIMIT 1))`
+// adjacentSQL steps whole transactions. A change is a transaction's writes (they share a
+// txid and are microseconds apart); a removal that no later write replaces has no txid
+// and stands alone. cur is the change on screen at $1; prev and next are the nearest
+// other changes, reported at their last instant (the state a visitor saw after the save).
+const adjacentSQL = `WITH ev AS (
+	SELECT valid_from AS at, 't' || txid AS k FROM hatamoto_history WHERE op <> 'baseline'
+	UNION ALL
+	SELECT h.valid_to, 'e' || h.valid_to::text FROM hatamoto_history h
+	 WHERE h.valid_to IS NOT NULL
+	   AND NOT EXISTS (SELECT 1 FROM hatamoto_history n
+	                   WHERE n.kind = h.kind AND n.object_id = h.object_id AND n.valid_from = h.valid_to)
+), cur AS (
+	SELECT k FROM ev WHERE at <= $1 ORDER BY at DESC LIMIT 1
+)
+SELECT
+	(SELECT max(at) FROM ev WHERE k = (SELECT k FROM ev WHERE at < $1 AND k IS DISTINCT FROM (SELECT k FROM cur) ORDER BY at DESC LIMIT 1)),
+	(SELECT max(at) FROM ev WHERE k = (SELECT k FROM ev WHERE at > $1 AND k IS DISTINCT FROM (SELECT k FROM cur) ORDER BY at LIMIT 1))`
 
-// Adjacent returns the latest change instant before at and the earliest after
-// it (nil when none). Baselines are not changes.
+// Adjacent returns the last instant of the change before the one shown at at, and of the
+// change after it (nil when none). A change is a whole transaction. Baselines are not
+// changes.
 func (s *Store) Adjacent(ctx context.Context, at time.Time) (prev, next *time.Time, err error) {
 	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
 	if err != nil {
